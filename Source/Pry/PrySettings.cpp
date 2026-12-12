@@ -1,0 +1,332 @@
+#include "PrySettings.h"
+#include "PryConnection.h"
+#include "PryGame.h"
+#include "PryBlock.h"
+#include "PryChart.h"
+#include "PryPings.h"
+#include "Kismet/GameplayStatics.h"
+#include "PrySfx.h"
+#include "AudioDevice.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/ConfigCacheIni.h"
+
+namespace
+{
+    bool UseMatchSettingsConfig()
+    {
+#if !UE_BUILD_SHIPPING
+        const TCHAR* CommandLine=FCommandLine::Get();
+        if (FParse::Param(CommandLine,TEXT("PryWalkthrough")) &&
+            !FParse::Param(CommandLine,TEXT("PrySettings"))) return false;
+#endif
+        return GConfig && !GGameUserSettingsIni.IsEmpty();
+    }
+
+    void ApplyMasterVolume(UWorld& World,int32 Percent)
+    {
+        if (auto Device=World.GetAudioDevice(); Device.IsValid())
+            Device->SetTransientPrimaryVolume(Percent*.01f);
+    }
+}
+
+void APryCharacter::LoadMatchSettings()
+{
+    using namespace PrySettings;
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->GetBool(Section,Motion,bComfort,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,PrySettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
+        GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
+    }
+    if (GetWorld()->URL.HasOption(TEXT("Comfort"))) bComfort=true;
+    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    MasterVolume=FMath::Clamp(MasterVolume,0,100);
+    ApplyMasterVolume(*GetWorld(),MasterVolume);
+}
+
+bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
+{
+    using namespace PrySettings;
+    if (!IsLocallyControlled() || IsBot()) return false;
+    const TCHAR* Name=nullptr;
+    FString Value;
+    switch (Setting)
+    {
+    case EPrySetting::Motion:
+        bComfort=!bComfort;
+        Name=Motion;
+        Value=bComfort ? TEXT("True") : TEXT("False");
+        break;
+    case EPrySetting::Fov:
+    {
+        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
+        if (Next==BaseFov) return false;
+        BaseFov=Next;
+        Name=Fov;
+        Value=FString::SanitizeFloat(BaseFov);
+        break;
+    }
+    case EPrySetting::Sensitivity:
+    {
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
+        Sensitivity=Next;
+        Name=PrySettings::Sensitivity;
+        Value=FString::SanitizeFloat(Sensitivity);
+        break;
+    }
+    case EPrySetting::Confirmation:
+        bConfirmSound=!bConfirmSound;
+        Name=Confirmation;
+        Value=bConfirmSound ? TEXT("True") : TEXT("False");
+        break;
+    case EPrySetting::Volume:
+    {
+        const int32 Next=FMath::Clamp(MasterVolume+5*Direction,0,100);
+        if (Next==MasterVolume) return false;
+        MasterVolume=Next;
+        ApplyMasterVolume(*GetWorld(),MasterVolume);
+        Name=Volume;
+        Value=FString::FromInt(MasterVolume);
+        break;
+    }
+    default:
+        return false;
+    }
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+    return true;
+}
+
+FKey APryPlayerController::PingButton() const
+{
+    return PingChoice==1 ? EKeys::ThumbMouseButton : PingChoice==2 ? EKeys::ThumbMouseButton2 : EKeys::MiddleMouseButton;
+}
+
+const TCHAR* APryPlayerController::PingButtonName() const
+{
+    return PingChoice==1 ? TEXT("Lateral 1") : PingChoice==2 ? TEXT("Lateral 2") : TEXT("Clique da roda");
+}
+
+void APryPlayerController::SelectPingButton(int32 Step)
+{
+    PingChoice=(PingChoice+Step+3)%3;
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->SetInt(PrySettings::Section,TEXT("PingMouseButton"),PingChoice,GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+    PrySfx::MenuCue(this,true);
+}
+
+void APryPlayerController::SetMapOpen(bool bOpen)
+{
+    bMapOpen=bOpen;
+    if (bOpen)
+    {
+        if (auto* PlayerPawn=Cast<APryCharacter>(GetPawn())) PlayerPawn->SuspendMatchInput();
+        TArray<FKey> Held;
+        EKeys::GetAllKeys(Held);
+        for (const FKey& K : Held)
+            if (!K.IsAnalog() && IsInputKeyDown(K)) MenuKeys.Add(K);
+    }
+    FlushPressedKeys();
+    bShowMouseCursor=bOpen;
+    if (bOpen)
+        SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+
+bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
+{
+    auto* Runner=Cast<APryCharacter>(GetPawn());
+    if (IsLocalController())
+    {
+        const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
+        if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->Block && GS->Block->Shop.Open())
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                GS->Block->Shop.Input(*this,Key);
+            }
+            return true;
+        }
+        if (bMapOpen || (Runner && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))
+        {
+            if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick)
+            {
+                MenuKeys.Add(Key);
+                if (Key==EKeys::M || Key==EKeys::Escape) SetMapOpen(!bMapOpen);
+                else if (Runner && (Key==PingButton() || Key==EKeys::Y || Key==EKeys::LeftMouseButton))
+                {
+                    int32 W=0,H=0;
+                    float MX=0,MY=0;
+                    GetViewportSize(W,H);
+                    const auto* State=GetWorld()->GetGameState<APryGameState>();
+                    if (State && W>0 && H>0 && GetMousePosition(MX,MY))
+                    {
+                        const FPryChart Map(W,H,State->Block.IsValid());
+                        FVector Point;
+                        if (Map.Unproject(MX,MY,Point)) PryPings::Mark(*Runner,Point);
+                        else if (!Map.Dock && Key==EKeys::LeftMouseButton &&
+                            MX/Map.Scale>=Map.L+743 && MX/Map.Scale<=Map.L+956 &&
+                            MY/Map.Scale>=Map.T+522 && MY/Map.Scale<=Map.T+578) SetMapOpen(false);
+                    }
+                }
+            }
+            return true;
+        }
+        if (Trading())
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                TradeInput(Key);
+            }
+            return true;
+        }
+        if (bSettingsOpen || (Runner && Key==EKeys::Escape && Args.Event==IE_Pressed))
+        {
+            if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
+            if (Key==EKeys::Escape && Args.Event==IE_Pressed)
+            {
+                if (bSettingsControls) bSettingsControls=false;
+                else SetSettingsOpen(!bSettingsOpen);
+            }
+            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat))
+                SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
+            return true;
+        }
+        if (Runner && (Key==PingButton() || Key==EKeys::Y))
+        {
+            if (Args.Event==IE_Pressed) PryPings::Aim(*Runner,*this);
+            return true;
+        }
+        if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->bCity && Args.Event==IE_Pressed)
+        {
+            if (GS->Block && GS->Block->Input(*this,Key)) return true;
+            if (!GS->Block && Key==EKeys::K && Runner && Runner->OnFootNow() && bHasBase)
+            {
+                TradeMenu(false,true);
+                return true;
+            }
+            if (Key==EKeys::Home)
+            {
+                if (GetNetMode()==NM_ListenServer)
+                    CityNotice(TEXT("O anfitrião mantém a cidade aberta"));
+                else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
+                return true;
+            }
+            const int32 Choice=Key==EKeys::Left ? 1 : Key==EKeys::Up ? 2 : Key==EKeys::Right ? 3 : Key==EKeys::C ? 4 : 0;
+            if (Choice) { ServerCityAction(Choice); return true; }
+        }
+        // A held key that was consumed by the menu only resumes on a fresh press.
+        if (Args.Event==IE_Pressed) MenuKeys.Remove(Key);
+        else if (MenuKeys.Contains(Key)) return true;
+    }
+    return Super::InputKey(Args);
+}
+
+void APryPlayerController::SetSettingsOpen(bool bOpen)
+{
+    bSettingsOpen=bOpen;
+    bSettingsControls=false;
+    if (bOpen)
+    {
+        SettingsRow=0;
+        TArray<FKey> Keys;
+        EKeys::GetAllKeys(Keys);
+        for (const FKey& Key : Keys)
+            if (!Key.IsAnalog() && IsInputKeyDown(Key)) MenuKeys.Add(Key);
+        if (auto* Runner=Cast<APryCharacter>(GetPawn())) Runner->SuspendMatchInput();
+    }
+    FlushPressedKeys();
+    bShowMouseCursor=bOpen;
+    if (bOpen)
+        SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+
+void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,bool bRepeat)
+{
+    using namespace PrySettings;
+    if (bSettingsControls)
+    {
+        if (Key==EKeys::Enter && !bRepeat) bSettingsControls=false;
+        else if (!bRepeat && (Key==EKeys::Right || Key==EKeys::Left)) SelectPingButton(Key==EKeys::Right ? 1 : -1);
+        else if (!bRepeat && (Key==EKeys::ThumbMouseButton || Key==EKeys::ThumbMouseButton2 || Key==EKeys::MiddleMouseButton))
+            SelectPingButton((Key==EKeys::MiddleMouseButton ? 0 : Key==EKeys::ThumbMouseButton ? 1 : 2)-PingChoice);
+        else if (Key==EKeys::LeftMouseButton && !bRepeat)
+        {
+            int32 W=0,H=0;
+            float MouseX=0,MouseY=0;
+            GetViewportSize(W,H);
+            if (W>0 && H>0 && GetMousePosition(MouseX,MouseY))
+            {
+                const FLayout Layout(W,H);
+                const int32 Hit=Layout.HitRow(MouseX/Layout.Scale-Layout.X,MouseY/Layout.Scale-Layout.Y);
+                if (Hit==int32(EPrySetting::Return)) SelectPingButton(1);
+                if (Hit==int32(EPrySetting::Controls))
+                    bSettingsControls=false;
+            }
+        }
+        return;
+    }
+    if (Key==EKeys::Up || Key==EKeys::Down)
+    {
+        SettingsRow=(SettingsRow+Count+(Key==EKeys::Up ? -1 : 1))%Count;
+        PrySfx::MenuCue(this,false);
+        return;
+    }
+    int32 Direction=0;
+    if (Key==EKeys::LeftMouseButton && !bRepeat)
+    {
+        int32 W=0,H=0;
+        float MouseX=0,MouseY=0;
+        GetViewportSize(W,H);
+        if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return;
+        const FLayout Layout(W,H);
+        const float X=MouseX/Layout.Scale-Layout.X;
+        const int32 Row=Layout.HitRow(X,MouseY/Layout.Scale-Layout.Y);
+        if (Row==INDEX_NONE) return;
+        SettingsRow=Row;
+        if (Row==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
+        if (Row==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
+        if (FLayout::IsToggle(EPrySetting(Row)) || (X>=FLayout::Plus && X<FLayout::Plus+FLayout::ButtonWidth))
+            Direction=1;
+        else if (X>=FLayout::Minus && X<FLayout::Minus+FLayout::ButtonWidth) Direction=-1;
+    }
+    else if (Key==EKeys::Enter && !bRepeat)
+    {
+        if (SettingsRow==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
+        if (SettingsRow==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
+        if (FLayout::IsToggle(EPrySetting(SettingsRow))) Direction=1;
+    }
+    else if (Key==EKeys::Left || Key==EKeys::Right)
+    {
+        if (SettingsRow>=int32(EPrySetting::Controls))
+            SettingsRow=int32(Key==EKeys::Left ? EPrySetting::Controls : EPrySetting::Return);
+        Direction=Key==EKeys::Left ? -1 : 1;
+    }
+
+    const auto Setting=EPrySetting(SettingsRow);
+    if (Direction && !(bRepeat && FLayout::IsToggle(Setting)) && Runner.AdjustMatchSetting(Setting,Direction))
+        PrySfx::MenuCue(this,true);
+}
+
+void APryPlayerController::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (bMapOpen) SetMapOpen(false);
+    if (bSettingsOpen) SetSettingsOpen(false);
+    Super::EndPlay(Reason);
+}

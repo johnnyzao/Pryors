@@ -1,0 +1,27 @@
+#pragma once
+#include "CoreMinimal.h"
+
+class APryCharacter;
+class APryPlayerController;
+namespace PryHUDCanvas { struct FClay; struct FBruma; }
+
+// Owned by the standalone simulation, never by the profile or the shared city.
+struct FPryBlockShop
+{
+    inline static const FVector Counter{-1500,555,0};
+    enum class EView : uint8 { Closed, Shop, Inventory };
+    EView View=EView::Closed;
+    TArray<int32> Slots;
+    int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;
+    bool Open() const { return View!=EView::Closed; }
+    static FPryBlockShop* For(const APryCharacter& P);
+    static bool Near(const APryCharacter& P);
+    static bool Available(const APryCharacter& P);
+    static bool EmptyHands(const APryCharacter& P);
+    void SetView(APryPlayerController& PC,EView Next);
+    void Reset(APryPlayerController& PC,APryCharacter& P);
+    void Select(int32 Id,APryCharacter& P);
+    bool Input(APryPlayerController& PC,const FKey& Key);
+    void Draw(const PryHUDCanvas::FClay& Board,const APryPlayerController& PC) const;
+    void DrawGear(const PryHUDCanvas::FBruma& B,const APryCharacter& P) const;
+};
