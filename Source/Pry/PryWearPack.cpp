@@ -11,7 +11,7 @@ namespace
 {
     const FName PackTag(TEXT("PryWearPack"));
     const FName BodyAppearanceTag(TEXT("PryRunnerAppearance"));
-    const FName Spine(TEXT("spine_05"));
+    const FName PackSpine(TEXT("spine_05"));
 
     struct FPackFit
     {
@@ -54,7 +54,7 @@ void PryWearPack::Apply(APryCharacter* Runner, uint8 Id)
     if (!Skeleton) return;
 
     const FReferenceSkeleton& Ref = Skeleton->GetRefSkeleton();
-    const int32 SpineIndex = Ref.FindBoneIndex(Spine);
+    const int32 SpineIndex = Ref.FindBoneIndex(PackSpine);
     if (SpineIndex == INDEX_NONE) return;
     const FPackFit& Fit = Packs[Id - 1];
     const FString Path = FString::Printf(TEXT("/Game/Pry/Equipamento/%s.%s"), Fit.Asset, Fit.Asset);
@@ -79,7 +79,7 @@ void PryWearPack::Apply(APryCharacter* Runner, uint8 Id)
         Component->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Component->SetGenerateOverlapEvents(false);
         Component->SetCanEverAffectNavigation(false);
-        Component->SetupAttachment(Body, Spine);
+        Component->SetupAttachment(Body, PackSpine);
     }
     Component->SetStaticMesh(Mesh);
     Component->SetOwnerNoSee(Body->bOwnerNoSee);

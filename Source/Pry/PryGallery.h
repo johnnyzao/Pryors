@@ -41,6 +41,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 private:
     friend class UPryGalleryUI;
+    friend class UPryPlayTime;
     EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Hall;
     TArray<FPryEntry> Items;
     TArray<FString> SearchKeys;
