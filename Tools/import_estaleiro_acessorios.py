@@ -8,7 +8,7 @@ from pathlib import Path
 import unreal as ue
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "SourceArt" / "Estaleiro" / "Acessorios"
+SOURCE = Path(__file__).resolve().parents[1] / "Assets/Armas/Estaleiro/Arte" / "Acessorios"
 DESTINATION = "/Game/Pry/Estaleiro/Acessorios"
 PALETTE_BASE = "/Game/Pry/Art/Palette/M_Clay"
 MESHES = {

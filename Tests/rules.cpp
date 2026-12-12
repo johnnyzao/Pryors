@@ -1,10 +1,10 @@
-#include "../Source/Pry/PryDriving.h"
-#include "../Source/Pry/PryPlayTimeCounter.h"
-#include "../Source/Pry/PryRules.h"
-#include "../Source/Pry/PryTeams.h"
-#include "../Source/Pry/PryTradeRules.h"
+#include "../Source/Pry/Gameplay/Veiculos/PryDriving.h"
+#include "../Source/Pry/Core/PryPlayTimeCounter.h"
+#include "../Source/Pry/Gameplay/PryRules.h"
+#include "../Source/Pry/Gameplay/PryTeams.h"
+#include "../Source/Pry/Gameplay/PryTradeRules.h"
 
-#include "../Source/Pry/PryCatch.h"
+#include "../Source/Pry/Gameplay/PryCatch.h"
 #ifdef PRY_NO_CRT
 extern "C" { int _fltused=0; }
 #endif
