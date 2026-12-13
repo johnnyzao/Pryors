@@ -2,6 +2,7 @@
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
 #include "PryGame.h"
+#include "PryBlockShop.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
 namespace
@@ -144,6 +145,8 @@ namespace
         TransformBranch(Pose,Ref,Mid,FQuat::FindBetweenVectors(Calf,Origin+Axis*Distance-Knee),Pose[Mid].GetLocation());
     }
 }
+
+#include "PryFacetPose.inl"
 
 void UPryBodyMesh::BeginStrideBlend()
 {
@@ -424,6 +427,10 @@ void UPryBodyMesh::FinalizeBoneTransform()
             }
         }
     }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Facet &&
+        Runner->OnFootNow() && !Runner->HasCase() && !FPryBlockShop::EmptyHands(*Runner) && !IsSimulatingPhysics())
+        ApplyFacetArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,
+            RunPhase,RunWeight,FlatWeight,DiveYaw);
     Super::FinalizeBoneTransform();
 }
 
