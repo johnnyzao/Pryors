@@ -5,6 +5,8 @@ public class Pry : ModuleRules
     public Pry(ReadOnlyTargetRules Target) : base(Target)
     {
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
+        // The Pry source files use private helpers with names that repeat across files.
+        bUseUnity = false;
         PrivateIncludePaths.AddRange(new[] {
             System.IO.Path.Combine(ModuleDirectory, "Core"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay"),

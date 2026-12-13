@@ -22,6 +22,7 @@
 #include "Net/UnrealNetwork.h"
 #include "PryContact.h"
 #include "PrySfx.h"
+#include "PryWeaponAudio.h"
 #include "TimerManager.h"
 
 namespace
@@ -178,6 +179,11 @@ void APryCharacter::LoadRig()
         }
         for (const TCHAR* Key : EstaloMaterials)
             LoadEstaloTakes(EstaloSurfaces,Key);
+        for (const TCHAR* Key : PryWeaponAudio::PolpaReloads)
+            PolpaReloads.Add(PrySfx::Load(Key));
+        for (const auto& Takes : PryWeaponAudio::PolpaImpacts)
+            for (const TCHAR* Key : Takes)
+                PolpaImpacts.Add(PrySfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
         TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
@@ -446,7 +452,10 @@ void APryCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
 {
     StopReloadAudio();
     if (!PrySfx::CanPlay(GetWorld())) return;
-    if (auto* Cue=EstaloTake(EstaloReloads,Design))
+    const int32 Slot=PryWeaponAudio::ReloadSlot(Design,Ammo()==0);
+    auto* Cue=PolpaReloads.IsValidIndex(Slot) ? PolpaReloads[Slot].Get() : nullptr;
+    if (!Cue) Cue=EstaloTake(EstaloReloads,Design);
+    if (Cue)
     {
         // Play the original take at its authored speed. Let shorter takes enter later so
         // their final mechanical contact lands near the corresponding animation accent.
@@ -454,8 +463,7 @@ void APryCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
         const float Cycle=Cue->GetDuration()-FoleyTail;
         if (Cycle>0.f)
         {
-            const float Beat=Design==2 || Design==6 ? .66f : .71f;
-            const float Delay=FMath::Max(0.f,Seconds-Cycle)*Beat-Seconds*Phase;
+            const float Delay=FMath::Max(0.f,Seconds-Cycle)*PryWeaponAudio::ReloadAccent(Design)-Seconds*Phase;
             ReloadAudioUntil=ReloadUntil;
             if (Delay>0.f)
             {
@@ -472,6 +480,18 @@ void APryCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
         }
     }
     if (Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
+}
+
+void APryCharacter::RunnerImpact_Implementation(FVector_NetQuantize10 Point,bool bHead,uint8 Take)
+{
+    if (!PrySfx::CanPlay(GetWorld()) || Take>1) return;
+    const int32 Slot=(bHead ? 2 : 0)+Take;
+    if (!PolpaImpacts.IsValidIndex(Slot) || !PolpaImpacts[Slot]) return;
+    const auto* PC=GetWorld()->GetFirstPlayerController();
+    const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
+    if (!Listener) return;
+    const float Gain=.75f*FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
+    if (Gain>0.f) UGameplayStatics::PlaySoundAtLocation(this,PolpaImpacts[Slot],Point,Gain);
 }
 
 void APryCharacter::StopReloadAudio()

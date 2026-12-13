@@ -4,6 +4,7 @@
 #include "PryAccessories.h"
 #include "PryRange.h"
 #include "PrySfx.h"
+#include "PryWeaponAudio.h"
 #include "PryContact.h"
 #include "EngineUtils.h"
 #include "Audio.h"
@@ -577,6 +578,9 @@ void APryGallery::RangeTest(float Dt)
         }
         case 6:
             if (!R.ReloadCue || Stock.Loaded!=StartLoaded) return Finish(false);
+            if (!R.Study && R.SoundSet==0 && !R.Muted && PrySfx::CanPlay(GetWorld()) &&
+                (!R.HandlingSound.IsValid() || GetNameSafe(R.HandlingSound->GetSound())!=PryWeaponAudio::PolpaReloads[Index]))
+                return Finish(false);
             Shot(TEXT("reload"));
             Next=Now+(R.ReloadStop-R.Time)+.12;
             break;
