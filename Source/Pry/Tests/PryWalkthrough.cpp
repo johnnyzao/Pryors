@@ -34,6 +34,8 @@
 // independently checks pickup, delivery and reset against its replicated state.
 namespace PryWalkthrough
 {
+    void TickFleetNet(APryCharacter& Runner);
+
     static void TickPerspective(APryCharacter& Runner,APlayerController& PC,const APryGameState& GS)
     {
         UWorld* World=Runner.GetWorld();
@@ -455,6 +457,7 @@ namespace PryWalkthrough
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("PryPerspectiveTest")))
             return TickPerspective(Runner,*PC,*GS);
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryFleetNet"))) return TickFleetNet(Runner);
         const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("PrySettings"));
         if (!bSettingsTest) Runner.PerspectiveOptions.Mode=PrySettings::EPerspectiveMode::Third;
         if (FParse::Param(FCommandLine::Get(),TEXT("PryLocomotionTest")))

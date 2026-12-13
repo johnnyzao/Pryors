@@ -12,9 +12,8 @@ namespace
         const TCHAR* Slug;
         const TCHAR* Label;
         const TCHAR* Paint;
-        PryDriving::Tune Tune;
+        PryDriving::VehicleClass Class;
         double Boot;
-        float Mass;
         TConstArrayView<FPryCarShape> Shapes;
     };
 
@@ -38,10 +37,10 @@ namespace
         Section(-351,325,139,145,204), Section(-159,143,108,197,269)
     };
     const FVariant Variants[]={
-        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),{},183.,1.f,Mare},
-        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),{2080.f,.85f,238.5f,1.03f},162.70,.73f,Bica},
-        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),{1860.f,.68f,286.8f,.94f},231.80,1.48f,Cais},
-        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),{2310.f,.79f,493.5f,.88f},357.35,2.95f,Trovao},
+        {TEXT("mare"),TEXT("Maré GT"),TEXT("sea"),PryDriving::VehicleClass::Supercar,183.,Mare},
+        {TEXT("bica"),TEXT("Bica"),TEXT("foam"),PryDriving::VehicleClass::Compact,162.70,Bica},
+        {TEXT("cais"),TEXT("Cais"),TEXT("foam"),PryDriving::VehicleClass::Van,231.80,Cais},
+        {TEXT("trovao"),TEXT("Trovão"),TEXT("slate"),PryDriving::VehicleClass::OffRoad,357.35,Trovao},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==APryCar::LastGarageCar+1);
 }
@@ -51,7 +50,7 @@ const TCHAR* APryCar::FleetName(int32 Variant)
 {
     return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
 }
-PryDriving::Tune APryCar::DriveTune() const { return Variants[FleetVariant].Tune; }
+PryDriving::Tune APryCar::DriveTune() const { return PryDriving::Profile(Variants[FleetVariant].Class); }
 
 FVector APryCar::FleetExtent(int32 Variant)
 {
@@ -69,7 +68,7 @@ TConstArrayView<FPryCarShape> APryCar::CollisionShapes(int32 Variant)
 PryDriving::Body APryCar::CollisionBody() const
 {
     const auto Extent=CollisionExtent();
-    return {float(Extent.X),float(Extent.Y),Variants[FleetVariant].Mass};
+    return {float(Extent.X),float(Extent.Y),DriveTune().Mass};
 }
 
 bool APryCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query)
@@ -180,7 +179,7 @@ bool APryCar::ApplyFleetVariant(int32 Variant)
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
     UE_LOG(LogTemp,Display,TEXT("PRY_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d"),
-        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,Entry.Tune.ForwardSpeed,int32(GetNetMode()));
+        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,PryDriving::Profile(Entry.Class).ForwardSpeed,int32(GetNetMode()));
     return true;
 }
 
