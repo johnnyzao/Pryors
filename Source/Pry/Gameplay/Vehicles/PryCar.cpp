@@ -79,10 +79,13 @@ void APryCar::BeginPlay()
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=PrySfx::Load(TEXT("GT_Landing"));
     Smooth=GetActorLocation();
     SmoothYaw=GetActorRotation().Yaw;
+    FleetReady=true;
+    if (FleetVariant) ApplyFleetVariant(FleetVariant);
 }
 void APryCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(APryCar,FleetVariant);
     DOREPLIFETIME(APryCar,bEast);
     DOREPLIFETIME(APryCar,bOpen);
     DOREPLIFETIME(APryCar,OpenAngle);
@@ -105,11 +108,15 @@ int32 APryCar::Seats() const
 APryCar* APryCar::Near(AActor* Player,bool Rear)
 {
     APryCar* Best=nullptr;
+    const auto* Pawn=Cast<APawn>(Player);
+    const auto* PC=Pawn ? Pawn->GetController() : nullptr;
     double Dist=Rear ? 225 : (Player->GetActorLocation().X<-12600 ? 720 : 360);
     for (TActorIterator<APryCar> It(Player->GetWorld());It;++It)
     {
         if (!It->Running()) continue;
         const double D=FVector::Distance(Rear ? It->Boot() : It->GetActorLocation(),Player->GetActorLocation());
+        if (!Rear && PC && D<(Player->GetActorLocation().X<-12600 ? 720. : 360.) && It->GetOwner()==PC)
+            return *It;
         if (D<Dist) { Best=*It; Dist=D; }
     }
     return Best;
@@ -282,6 +289,11 @@ void APryCar::Tick(float Dt)
     ImpactCooldown=FMath::Max(0.f,ImpactCooldown-Dt);
     PairCooldown=FMath::Max(0.f,PairCooldown-Dt);
     const auto* GS=GetWorld()->GetGameState<APryGameState>();
+    if (HasAuthority() && bRemoveWhenVacant && (!GS || GS->Cargo!=this) && Seats()==0)
+    {
+        Destroy();
+        return;
+    }
     if (Track)
     {
         if (!Track->Paused && Track->Car.Get()==this) Track->Step(Dt);
@@ -316,7 +328,7 @@ void APryCar::Tick(float Dt)
         {
             const float Step=FMath::Min(Left,.016f);
             Left-=Step;
-            const float Yaw=PryDriving::Advance(Step,Gas*PryDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip)+RotatePush(Step);
+            const float Yaw=PryDriving::Advance(Step,Gas*PryDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune())+RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
             const FVector From=GetActorLocation();
             const FVector Travel=FRotator(0,Face.Yaw+Slip,0).Vector();
@@ -357,6 +369,7 @@ void APryCar::Tick(float Dt)
         Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
     }
     if (HasAuthority()) OpenAngle=FMath::FInterpTo(OpenAngle,bOpen ? 68.f : 0.f,Dt,9);
+    MoveFleetParts(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
     Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,82+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
@@ -436,6 +449,21 @@ void APryCharacter::ServerUseCar_Implementation()
     if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=3 || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
     FHitResult Check;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
+    if (Car->GetOwner()==GetController())
+    {
+        // Pawns can overlap at a city start. An overlapping capsule should not
+        // occlude access to the owner's parked car. World blockers still apply.
+        const auto* Capsule=GetCapsuleComponent();
+        for (TActorIterator<APryCharacter> It(GetWorld());It;++It)
+        {
+            if (*It==this) continue;
+            const auto* Other=It->GetCapsuleComponent();
+            const auto Delta=It->GetActorLocation()-GetActorLocation();
+            if (Delta.SizeSquared2D()<FMath::Square(Capsule->GetScaledCapsuleRadius()+Other->GetScaledCapsuleRadius()) &&
+                FMath::Abs(Delta.Z)<Capsule->GetScaledCapsuleHalfHeight()+Other->GetScaledCapsuleHalfHeight())
+                Q.AddIgnoredActor(*It);
+        }
+    }
     if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Visibility,Q) &&
         Check.GetActor()!=Car) return;
     Ride=Car;
