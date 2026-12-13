@@ -95,6 +95,13 @@ private:
 #endif
     int32 BaseRow=0;
     int32 BaseProfile=0;
+    int32 GarageCarIndex=1;
+    int32 GarageFocus=1;
+    bool bGarageMenu=false;
+    void EnterGarage();
+    void LeaveGarage();
+    bool ChooseGarageCar(int32 Variant);
+    TWeakObjectPtr<class APryCar> GarageCar;
     FString Address=TEXT("127.0.0.1:7777");
     PryCity::FBase Home;
     void BaseAction(FKey Key);
