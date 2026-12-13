@@ -312,8 +312,6 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
             switch (RowId)
             {
                 case PryMenu::Play: return TEXT("PRINCIPAL");
-                case PryMenu::Gallery: return TEXT("PAVILHÃO");
-                case PryMenu::Inventory: return TEXT("ARSENAL");
                 case PryMenu::Outfit: return TEXT("PROVADOR");
                 case PryMenu::Range: return TEXT("DOCA 07");
                 case PryMenu::Track: return TEXT("CIRCUITO");
@@ -327,8 +325,6 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
             switch (RowId)
             {
                 case PryMenu::Play: return TEXT("Perfis, cofre e servidores da Baía aberta");
-                case PryMenu::Gallery: return TEXT("Veículos da Garagem da Maré, armas e modelos à escala");
-                case PryMenu::Inventory: return TEXT("Equipamento aprovado, cargas e fichas técnicas");
                 case PryMenu::Outfit: return TEXT("Provador Bruma · Duarte, Leonor, vestuário e luvas");
                 case PryMenu::Range: return TEXT("Doca 07 · As sete armas do Estaleiro e três facas");
                 case PryMenu::Track: return TEXT("Condução arcade, derrapagem e saída em movimento");
