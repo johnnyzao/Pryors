@@ -4,7 +4,7 @@
 
 enum class EPrySetting : uint8
 {
-    Motion, Fov, Sensitivity, Confirmation, Volume, Controls, Return, Count
+    Motion, Fov, Sensitivity, Confirmation, Volume, Controls, Return, ExitMenu, Count
 };
 
 namespace PrySettings
@@ -22,7 +22,7 @@ namespace PrySettings
         static constexpr float Width=696.f,Height=550.f;
         static constexpr float RowLeft=28.f,RowWidth=640.f,FirstRow=122.f,RowStep=61.f,RowHeight=53.f;
         static constexpr float Minus=459.f,Plus=605.f,ButtonWidth=43.f;
-        static constexpr float ActionsTop=438.f,ActionHeight=51.f,ActionWidth=312.f;
+        static constexpr float ActionsTop=438.f,ActionHeight=51.f,ActionWidth=204.f,ActionGap=14.f;
         float Scale;
         float X,Y;
 
@@ -33,6 +33,7 @@ namespace PrySettings
         {}
 
         static float RowTop(int32 Row) { return FirstRow+RowStep*Row; }
+        static float ActionLeft(int32 Slot) { return RowLeft+Slot*(ActionWidth+ActionGap); }
         static bool IsToggle(EPrySetting Setting)
         {
             return Setting==EPrySetting::Motion || Setting==EPrySetting::Confirmation;
@@ -43,8 +44,9 @@ namespace PrySettings
             if (MouseX<RowLeft || MouseX>=RowLeft+RowWidth) return INDEX_NONE;
             if (MouseY>=ActionsTop && MouseY<ActionsTop+ActionHeight)
             {
-                if (MouseX<RowLeft+ActionWidth) return int32(EPrySetting::Controls);
-                if (MouseX>=RowLeft+RowWidth-ActionWidth) return int32(EPrySetting::Return);
+                if (MouseX<ActionLeft(0)+ActionWidth) return int32(EPrySetting::Controls);
+                if (MouseX>=ActionLeft(1) && MouseX<ActionLeft(1)+ActionWidth) return int32(EPrySetting::Return);
+                if (MouseX>=ActionLeft(2)) return int32(EPrySetting::ExitMenu);
             }
             for (int32 Row=0;Row<int32(EPrySetting::Controls);++Row)
             {

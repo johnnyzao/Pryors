@@ -1,4 +1,5 @@
 #include "PrySettings.h"
+#include "PryAdminMenu.h"
 #include "PryConnection.h"
 #include "PryGame.h"
 #include "PryBlock.h"
@@ -161,6 +162,22 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
+        if (Admin && Admin->bOpen)
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                Admin->Input(*this,Key);
+            }
+            return true;
+        }
+        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+            Key==EKeys::K && Args.Event==IE_Pressed)
+        {
+            MenuKeys.Add(Key);
+            Admin->SetOpen(*this,true);
+            return true;
+        }
         if (bMapOpen || (Runner && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick)
@@ -260,6 +277,18 @@ void APryPlayerController::SetSettingsOpen(bool bOpen)
 void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,bool bRepeat)
 {
     using namespace PrySettings;
+    const auto LeaveToMenu=[&]()
+    {
+        SetSettingsOpen(false);
+        const auto* GS=GetWorld() ? GetWorld()->GetGameState<APryGameState>() : nullptr;
+        if (GS && GS->bCity && !GS->Block)
+        {
+            if (GetNetMode()==NM_ListenServer)
+                CityNotice(TEXT("O anfitrião mantém a cidade aberta"));
+            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
+        }
+        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"));
+    };
     if (bSettingsControls)
     {
         if (Key==EKeys::Enter && !bRepeat) bSettingsControls=false;
@@ -274,10 +303,13 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
             if (W>0 && H>0 && GetMousePosition(MouseX,MouseY))
             {
                 const FLayout Layout(W,H);
-                const int32 Hit=Layout.HitRow(MouseX/Layout.Scale-Layout.X,MouseY/Layout.Scale-Layout.Y);
-                if (Hit==int32(EPrySetting::Return)) SelectPingButton(1);
-                if (Hit==int32(EPrySetting::Controls))
-                    bSettingsControls=false;
+                const float LX=MouseX/Layout.Scale-Layout.X;
+                const float LY=MouseY/Layout.Scale-Layout.Y;
+                if (LY>=FLayout::ActionsTop && LY<FLayout::ActionsTop+FLayout::ActionHeight)
+                {
+                    if (LX>=28.f && LX<340.f) bSettingsControls=false;
+                    else if (LX>=356.f && LX<668.f) SelectPingButton(1);
+                }
             }
         }
         return;
@@ -302,6 +334,7 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
         SettingsRow=Row;
         if (Row==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
         if (Row==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
+        if (Row==int32(EPrySetting::ExitMenu)) { LeaveToMenu(); return; }
         if (FLayout::IsToggle(EPrySetting(Row)) || (X>=FLayout::Plus && X<FLayout::Plus+FLayout::ButtonWidth))
             Direction=1;
         else if (X>=FLayout::Minus && X<FLayout::Minus+FLayout::ButtonWidth) Direction=-1;
@@ -310,12 +343,19 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
     {
         if (SettingsRow==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
         if (SettingsRow==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
+        if (SettingsRow==int32(EPrySetting::ExitMenu)) { LeaveToMenu(); return; }
         if (FLayout::IsToggle(EPrySetting(SettingsRow))) Direction=1;
     }
     else if (Key==EKeys::Left || Key==EKeys::Right)
     {
         if (SettingsRow>=int32(EPrySetting::Controls))
-            SettingsRow=int32(Key==EKeys::Left ? EPrySetting::Controls : EPrySetting::Return);
+        {
+            const int32 FirstAction=int32(EPrySetting::Controls);
+            const int32 ActionCount=Count-FirstAction;
+            SettingsRow=FirstAction+(SettingsRow-FirstAction+ActionCount+(Key==EKeys::Right ? 1 : -1))%ActionCount;
+            PrySfx::MenuCue(this,false);
+            return;
+        }
         Direction=Key==EKeys::Left ? -1 : 1;
     }
 
@@ -326,6 +366,7 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
 
 void APryPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
+    if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);
     if (bSettingsOpen) SetSettingsOpen(false);
     Super::EndPlay(Reason);

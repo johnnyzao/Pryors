@@ -204,9 +204,9 @@ void APryGallery::Test()
         break;
     }
     case 1:
-        Key(EKeys::Down);
-        if (MenuRow!=PryMenu::Gallery) return Finish(false);
-        Key(EKeys::Enter);
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
         break;
     case 2:
         if (View!=EGalleryView::Hall) return Finish(false);
@@ -274,8 +274,10 @@ void APryGallery::Test()
     case 22: Key(EKeys::Escape); break;
     case 23:
         if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
-        Key(EKeys::Down);
-        Key(EKeys::Enter); break;
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
+        break;
     case 24:
         if (View!=EGalleryView::Hall || Pin!=INDEX_NONE) return Finish(false);
         Key(EKeys::Escape); break;
@@ -297,12 +299,17 @@ void APryGallery::Test()
             Panel->NativeOnMouseButtonDown(Geometry,Mouse);
         };
         const auto& PlayRow=PryMenu::Rows[PryMenu::Play];
-        const auto& GalleryRow=PryMenu::Rows[PryMenu::Gallery];
+        const auto& OutfitRow=PryMenu::Rows[PryMenu::Outfit];
         // The space between rows must not activate either mode.
-        Click(FVector2D(PryMenu::Left+60,(PlayRow.Y+PlayRow.Height+GalleryRow.Y)*.5));
+        Click(FVector2D(PryMenu::Left+60,(PlayRow.Y+PlayRow.Height+OutfitRow.Y)*.5));
         if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
-        Click(FVector2D(PryMenu::Left+90,GalleryRow.Y+GalleryRow.Height*.5));
-        if (View!=EGalleryView::Hall || MenuRow!=PryMenu::Gallery) return Finish(false);
+        Click(FVector2D(PryMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
+        if (!bFitting || MenuRow!=PryMenu::Outfit) return Finish(false);
+        Key(EKeys::Escape);
+        Key(EKeys::Escape);
+        Pin=INDEX_NONE;
+        Jump(0);
+        SwitchView(EGalleryView::Hall);
         Key(EKeys::Two); Key(EKeys::Two); Key(EKeys::Two); break;
     }
     case 26:

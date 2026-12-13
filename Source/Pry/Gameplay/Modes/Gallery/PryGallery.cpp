@@ -290,13 +290,12 @@ void APryGallery::Action(FKey K)
         if (K==EKeys::Enter)
         {
             if (MenuRow!=PryMenu::Quit) PrySfx::MenuCue(this,true,MenuRow==PryMenu::Play);
-            if (MenuRow==PryMenu::Gallery) { Pin=INDEX_NONE; Jump(0); SwitchView(EGalleryView::Hall); }
-            else if (MenuRow==PryMenu::Inventory || MenuRow==PryMenu::Outfit)
+            if (MenuRow==PryMenu::Outfit)
             {
                 Pin=INDEX_NONE;
                 Jump(0);
-                Browse(MenuRow==PryMenu::Outfit ? 3 : 0);
-                if (MenuRow==PryMenu::Outfit && !Results.IsEmpty())
+                Browse(3);
+                if (!Results.IsEmpty())
                 {
                     FString Equipped=PryLook::Active();
                     if (!PryPeople::Supports(Equipped) &&

@@ -1,4 +1,5 @@
 #include "PryConnection.h"
+#include "PryAdminMenu.h"
 #include "PrySettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "PryGame.h"
@@ -81,6 +82,8 @@ void APryPlayerController::BeginPlay()
     PingChoice=FMath::Clamp(PingChoice,0,2);
     bShowMouseCursor=false;
     SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+    bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
+    if (bAdminMode) Admin=MakeShared<FPryAdminMenu>();
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UPryConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

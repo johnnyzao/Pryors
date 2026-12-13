@@ -9,5 +9,5 @@ for name,keys in poses.items():
  for t,*channels in keys:
   lines.append('    {'+str(t)+', {'+', '.join(map(str,channels))+'}},')
  lines.extend(['};',''])
-(root/'Source/Pry/Visuals/Personagens/PryFacetKeys.inl').write_text('\n'.join(lines),encoding='utf8')
+(root/'Source/Pry/Visuals/Characters/PryFacetKeys.inl').write_text('\n'.join(lines),encoding='utf8')
 
