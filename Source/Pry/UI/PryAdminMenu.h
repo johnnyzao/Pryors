@@ -18,7 +18,6 @@ struct FPryAdminMenu
         CaldeiraUtility,
         TradeItem,
         DrivableCar,
-        FleetVehicle,
         BuiltInProp,
         AssetMesh
     };

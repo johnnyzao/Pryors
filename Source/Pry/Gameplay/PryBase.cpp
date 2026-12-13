@@ -94,7 +94,7 @@ bool PryCity::FBase::Save() const
 void APryGallery::EnterGarage()
 {
     auto* Link=GetGameInstance()->GetSubsystem<UPryConnection>();
-    GarageCarIndex=FMath::Clamp(Link->LastGarageCar,APryCar::FirstGarageCar,APryCar::LastGarageCar);
+    GarageCarIndex=APryCar::GarageSelection(Link->LastGarageCar);
     bGarageMenu=false;
     if (!GarageCar.IsValid() && GetNetMode()==NM_Standalone)
     {
