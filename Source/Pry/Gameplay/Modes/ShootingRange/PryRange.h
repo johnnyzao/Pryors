@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "PryHitFeedback.h"
 #include "PryFacetas.h"
 #include "PryFpsRules.h"
 #include "PryPerspective.h"
@@ -58,6 +59,7 @@ struct FPryRange
     }
     TWeakObjectPtr<AActor> Tiles[TileCount];
     TWeakObjectPtr<AActor> Hand, Dummy;
+    FPryHitFeedback Feedback;
     bool Zones=false;
     int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FPryRangeHands> Hands;
@@ -105,6 +107,7 @@ struct FPryRange
     const PryRangePlay::FProfile& Profile() const { return PryRangePlay::Profiles[Index]; }
     void ResetScore()
     {
+        Feedback.Reset();
         Hits=Attempts=Chain=Best=Plates=HeadHits=BodyHits=LastZone=0;
         Motion=Pulse=Flash=Follow=0;
         for (auto& Timer:Down) Timer=0;

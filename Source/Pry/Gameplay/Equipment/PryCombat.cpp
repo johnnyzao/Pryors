@@ -85,11 +85,14 @@ void APryCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
-    if (!bDown || !bHead || !bConfirmSound || !PrySfx::CanPlay(GetWorld())) return;
+    if (!bDown || !bConfirmSound || !PrySfx::CanPlay(GetWorld())) return;
+    const double At=Feedback.EliminationAt;
+    const int32 Count=Feedback.Count;
     FTimerHandle PendingVoice;
-    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this]()
+    GetWorldTimerManager().SetTimer(PendingVoice,FTimerDelegate::CreateWeakLambda(this,[this,At,Count]()
     {
-        if (bConfirmSound && IsLocallyControlled()) PrySfx::PlayElimination(this);
+        if (Feedback.EliminationAt==At && Feedback.Count==Count && bConfirmSound && IsLocallyControlled())
+            Feedback.Announce(this);
     }),.078f,false);
 }
 void APryGameMode::Eliminate(APryCharacter* Victim)
@@ -106,7 +109,7 @@ void APryGameMode::Eliminate(APryCharacter* Victim)
 }
 void APryCharacter::ResetView_Implementation(FVector Place)
 {
-    Feedback={};
+    Feedback.Reset();
     NextAttempt=0;
     ResetLowMove();
     StopFire();
