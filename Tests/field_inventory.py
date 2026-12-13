@@ -15,7 +15,8 @@ from pry_output import OUTPUT, capture_directory
 
 
 ROOT = Path(__file__).resolve().parents[1]
-BAIA = "/Game/Pry/Maps/Baia?Profile=0"
+# The boot scenario needs a garage vehicle in the city.
+BAIA = "/Game/Pry/Maps/Baia?Profile=0?Garagem=1"
 PROBE_LINE = "PRY_FIELD_PROBE "
 
 

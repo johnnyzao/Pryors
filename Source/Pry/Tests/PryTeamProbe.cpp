@@ -244,6 +244,9 @@ void APryPlayerController::Probe()
         if (Verb==TEXT("bruma") && FParse::Param(FCommandLine::Get(),TEXT("PryHUDProbe")))
         {
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
+            if (Arg==TEXT("fire")) Tap(PryKeys::Get(EPryAction::Fire));
+            if (Arg==TEXT("reload")) Tap(PryKeys::Get(EPryAction::Reload));
+            if (Arg==TEXT("perspective")) Tap(PryKeys::Get(EPryAction::Perspective));
             if (Arg.StartsWith(TEXT("aim"))) Tap(EKeys::MiddleMouseButton);
             if (Arg==TEXT("look left")) SetControlRotation(FRotator(-25,-60,0));
             if (Arg==TEXT("look right")) SetControlRotation(FRotator(-15,120,0));
