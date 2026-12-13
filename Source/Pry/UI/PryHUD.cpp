@@ -4,6 +4,7 @@
 #endif
 #include "PryCaldeira.h"
 #include "PryCity.h"
+#include "PryBahia.h"
 #include "PryTrade.h"
 #include "PryFieldInventoryUI.h"
 #include "PryFieldCache.h"
@@ -64,7 +65,9 @@ void APryHUD::BeginPlay()
     MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/Mare12.Mare12"));
     BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/Barro.Barro"));
-    Chart=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/CartaBruma.CartaBruma"));
+    const auto* State=GetWorld()->GetGameState<APryGameState>();
+    Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
+        TEXT("/Game/Pry/Art/Barro/HUD/CartaBahia.CartaBahia") : TEXT("/Game/Pry/Art/Barro/HUD/CartaBruma.CartaBruma"));
     BrumaIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/BrumaIcons.BrumaIcons"));
 }
 
@@ -300,23 +303,12 @@ void APryHUD::DrawHUD()
             Task=TEXT("Vende o saque no ferry");
             Detail=TEXT("Convés de carga");
         }
-        else if (!GS->bLocked)
-        {
-            Goal=GS->Courier ? GS->Pier : GS->Bag;
-            GoalIcon=GS->Courier ? EBrumaIcon::Ferry : EBrumaIcon::Luggage;
-            Task=GS->Courier ? TEXT("Mala em trânsito") : TEXT("Recupera a mala");
-            Detail=GS->Courier ? TEXT("Cais de descarga") : GS->Cargo ? TEXT("Bagageira") : TEXT("Saque");
-        }
-        else if (!User->bCard)
-        {
-            Goal=Card;
-            Task=TEXT("Recolhe o cartão");
-            Detail=TEXT("Balcão amarelo do banco");
-        }
         else
         {
-            Task=!GS->bSealBroken ? TEXT("Destrói o lacre") : !User->Cipher ? TEXT("Liga o descodificador") : TEXT("Decifra o cofre");
-            Detail=TEXT("Banco da Baía");
+            const auto& Entry=PryBahia::NearestLoot(P->GetActorLocation());
+            Goal=Entry.Loot();
+            Task=TEXT("Explora a Bahia");
+            Detail=Entry.Name;
         }
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,FString(PryCity::Name(Job)).ToUpper(),Task,Detail,GoalIcon};

@@ -554,6 +554,8 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
         }
     }
     for (const auto& Group:Contacts) HitRunner(Group.Runner,Group.Points,Group.HeadMask);
+    if (auto* CityMode=GetWorld()->GetAuthGameMode<APryGameMode>())
+        for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
     RemotePulse(Ends);
 }
 

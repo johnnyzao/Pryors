@@ -270,7 +270,7 @@ void APryGallery::Test()
         const auto& PlayRow=PryMenu::Rows[PryMenu::Play];
         const auto& OutfitRow=PryMenu::Rows[PryMenu::Outfit];
         // The space between rows must not activate either mode.
-        Click(FVector2D(PryMenu::Left+60,(PlayRow.Y+PlayRow.Height+OutfitRow.Y)*.5));
+        Click(FVector2D(PryMenu::Left+60,(PlayRow.Y+PlayRow.Height+PryMenu::Rows[PryMenu::Base].Y)*.5));
         if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
         Click(FVector2D(PryMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
         if (!bFitting || MenuRow!=PryMenu::Outfit) return Finish(false);

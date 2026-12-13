@@ -185,7 +185,7 @@ void APryGameMode::CityAction(APryCharacter* Player,int32 Choice)
         }
         return;
     }
-    if (PS->Profile!=Thief || !GS->bLocked) return;
+    if (!Block || PS->Profile!=Thief || !GS->bLocked) return;
     if (!Choice && Near(Block ? FPryBlock::Card : Card))
     {
         bCard=true;

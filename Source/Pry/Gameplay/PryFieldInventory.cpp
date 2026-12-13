@@ -1,5 +1,6 @@
 #include "PryConnection.h"
 #include "PryFieldCache.h"
+#include "PryBahia.h"
 #include "PryFieldInventoryUI.h"
 #include "PryGame.h"
 #include "PryCar.h"
@@ -92,8 +93,14 @@ void APryGameMode::SpawnFieldCaches()
         Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
     const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
         Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
-    const TArray<uint8> Safe={Silk,Watch,Conserva,Dobra,Calafate,Silk,Norteiro,Fonte,Escuta,
-        Silk,Conserva,Dobra,Cafe,Silk,Fonte,Watch};
+    for (const auto& Entry:PryBahia::LootSites)
+    {
+        FVector Box=Entry.Loot();
+        FHitResult Floor;
+        if (GetWorld()->LineTraceSingleByObjectType(Floor,Box+FVector(0,0,100),Box-FVector(0,0,80),
+            FCollisionObjectQueryParams(ECC_WorldStatic))) Box.Z=Floor.ImpactPoint.Z+22.;
+        APryFieldCache::Create(*GetWorld(),APryFieldCache::Crate,Box,Entry.Name,Seed(*this,Crate));
+    }
     const auto& City=PryCity::Raids;
     APryFieldCache::Create(*GetWorld(),APryFieldCache::House,City[0]+FVector(-120,-255,-50),
         TEXT("Varanda"),Seed(*this,House));
@@ -101,8 +108,7 @@ void APryGameMode::SpawnFieldCaches()
         PryCity::Dispatch+FVector(-280,-230,-35),TEXT("Banco da Baía"),Seed(*this,Locker));
     APryFieldCache::Create(*GetWorld(),APryFieldCache::Crate,
         PryCity::Exchange+FVector(-390,-275,-52),TEXT("Cais de descarga"),Seed(*this,Crate));
-    APryFieldCache::Create(*GetWorld(),APryFieldCache::Safe,PryCity::Vault+FVector(-135,0,-20),
-        TEXT("Banco da Baía"),Seed(*this,Safe));
+
 }
 
 void APryPlayerController::BeginField(APryCharacter& Runner)

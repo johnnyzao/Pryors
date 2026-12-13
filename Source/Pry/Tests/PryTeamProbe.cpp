@@ -261,7 +261,7 @@ void APryPlayerController::Probe()
                 if (auto* View=World->GetGameViewport()->GetGameViewport())
                 {
                     const FIntPoint Size=View->GetSizeXY();
-                    const FPryChart Chart(Size.X,Size.Y,GS->Block.IsValid());
+                    const FPryChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity);
                     const FGeometry Geo=View->GetCachedGeometry();
                     const FVector2D Local=FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
                         Chart.T+Chart.H*.40)*Chart.Scale;

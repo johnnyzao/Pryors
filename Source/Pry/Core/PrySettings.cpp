@@ -404,7 +404,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     const auto* State=GetWorld()->GetGameState<APryGameState>();
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
-                        const FPryChart Map(W,H,State->Block.IsValid());
+                        const FPryChart Map(W,H,State->Block.IsValid(),State->bCity);
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) PryPings::Mark(*Runner,Point);
                         else if (!Map.Dock && Key==EKeys::LeftMouseButton &&

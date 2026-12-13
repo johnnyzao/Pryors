@@ -69,8 +69,20 @@ void APryGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UPryConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty()) Action(EKeys::Enter);
+    if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
+    {
+        MenuRow=PryMenu::Base;
+        Action(EKeys::Enter);
+    }
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")))
+    {
+        FTimerHandle PlayBahia;
+        GetWorldTimerManager().SetTimer(PlayBahia,FTimerDelegate::CreateWeakLambda(this,[this](){
+            UE_LOG(LogTemp,Display,TEXT("BAHIA_MENU row=%d"),MenuRow);
+            Action(EKeys::Enter);
+        }),4.f,false);
+    }
     int32 GarageTest=0;
     if (bBase && FParse::Value(FCommandLine::Get(),TEXT("PryGarageTest="),GarageTest))
     {
@@ -376,6 +388,12 @@ void APryGallery::Action(FKey K)
             else if (MenuRow==PryMenu::Track)
                 UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Treino"),true,bReduced?TEXT("Pista?Comfort"):TEXT("Pista"));
             else if (MenuRow==PryMenu::Play)
+            {
+                GarageCarIndex=APryCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryConnection>()->LastGarageCar);
+                BaseRow=3;
+                BaseAction(EKeys::Enter);
+            }
+            else if (MenuRow==PryMenu::Base)
             {
                 bBase=true;
                 BaseRow=BaseProfile;
