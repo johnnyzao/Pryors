@@ -8,6 +8,7 @@
 #include "PryContact.h"
 #include "PryConnection.h"
 #include "PryKeys.h"
+#include "PryBodyMesh.h"
 #include "PrySettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -34,7 +35,8 @@
 #include "Misc/Parse.h"
 #endif
 
-APryCharacter::APryCharacter()
+APryCharacter::APryCharacter(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UPryBodyMesh>(ACharacter::MeshComponentName))
 {
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(40,92);
@@ -43,7 +45,8 @@ APryCharacter::APryCharacter()
     bUseControllerRotationYaw = true;
     BaseEyeHeight = 68;
     GetCharacterMovement()->MaxWalkSpeed = 560;
-    GetCharacterMovement()->MaxWalkSpeedCrouched = 300;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = PryLocomotion::CrouchSpeed;
+    GetCharacterMovement()->SetCrouchedHalfHeight(PryLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     GetCharacterMovement()->JumpZVelocity = 455;
 
@@ -142,6 +145,7 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(PryKeys::Get(A::Jump),&APryCharacter::Jump,&APryCharacter::StopJumping);
     Bind(PryKeys::Get(A::Run),&APryCharacter::Run,&APryCharacter::Walk);
     Bind(PryKeys::Get(A::Crouch),&APryCharacter::Duck,&APryCharacter::Stand);
+    Bind(PryKeys::Get(A::Dive),&APryCharacter::StartDive);
     Bind(PryKeys::Get(A::Fire),&APryCharacter::StartFire,&APryCharacter::StopFire);
     Bind(PryKeys::Get(A::Aim),&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
     Bind(PryKeys::Get(A::Use),&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
@@ -171,15 +175,17 @@ void APryCharacter::Right(){ AddMovementInput(GetActorRightVector()); }
 void APryCharacter::Left(){ AddMovementInput(GetActorRightVector(),-1); }
 void APryCharacter::Duck()
 {
+    if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (GetVelocity().Size2D()>640 && GetCharacterMovement()->IsMovingOnGround() && Clock()>SlideEnd+.65)
+    if (Diving() || Prone())
     {
-        BeginSlide();
-        if (!HasAuthority()) ServerSlide();
+        RequestLowMove(EPryLowCommand::Recover);
+        return;
     }
+    RequestLowMove(EPryLowCommand::Slide);
     Crouch();
 }
-void APryCharacter::Stand(){ bDuckHeld=false; if (!Sliding()) UnCrouch(); }
+void APryCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EPryLowMove::None) UnCrouch(); }
 void APryCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
 void APryCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float APryCharacter::SprintSpeed() const
@@ -213,7 +219,7 @@ void APryCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (Diving() || bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -337,20 +343,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         ReloadUntil=0;
         ForceNetUpdate();
     }
-    if (HasAuthority() || IsLocallyControlled())
-    {
-        if (Sliding())
-        {
-            GetCharacterMovement()->MaxWalkSpeedCrouched=450+float(SlideEnd-Now)*950;
-            AddMovementInput(SlideDirection,1);
-        }
-        else if (bWasSliding)
-        {
-            GetCharacterMovement()->MaxWalkSpeedCrouched=300;
-            if (IsLocallyControlled() && !bDuckHeld) UnCrouch();
-        }
-        bWasSliding=Sliding();
-    }
+    UpdateLowMove();
     if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
     const auto* Shop=FPryBlockShop::For(*this);
     // Restore the purchased selection after a utility or a respawn, including a knife bought first.
@@ -395,7 +388,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         StopFire();
         EndAim();
     }
-    const bool bSightActive=bCanLook && bAiming;
+    const bool bSightActive=bCanLook && bAiming && !Diving();
     if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
@@ -433,7 +426,7 @@ void APryCharacter::ServerAttempt_Implementation()
     if (Utility || FPryBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Diving() || Now<ServerReady ||
         Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     ShieldUntil=0;
     const auto& Pattern=PryFps::Patterns[DesignIndex()];

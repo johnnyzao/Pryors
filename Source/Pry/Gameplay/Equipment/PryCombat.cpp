@@ -8,6 +8,7 @@
 #include "PryRunnerAppearance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
+#include "PryBodyMesh.h"
 #include "Components/PointLightComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -76,7 +77,8 @@ void APryGameMode::Eliminate(APryCharacter* Victim)
 }
 void APryCharacter::ResetView_Implementation(FVector Place)
 {
-    NextAttempt=SlideEnd=0;
+    NextAttempt=0;
+    ResetLowMove();
     StopFire();
     EndAim();
     UnCrouch();
@@ -130,6 +132,7 @@ void APryCharacter::UpdateState(float Dt)
         if (!OnFootNow())
         {
             StopReloadAudio();
+            ResetLowMove();
             const FVector Velocity=GetVelocity();
             Move->DisableMovement();
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -162,7 +165,7 @@ void APryCharacter::UpdateState(float Dt)
             BodyMesh->SetVisibility(true,true);
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
             Move->SetMovementMode(MOVE_Walking);
-            Move->MaxWalkSpeedCrouched=300;
+            Move->MaxWalkSpeedCrouched=PryLocomotion::CrouchSpeed;
         }
     }
     if (Ride)
@@ -209,7 +212,10 @@ void APryCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const float Third=Perspective.ThirdWeight();
         const FVector Eye=View.Location;
         const FRotator Look=GetBaseAimRotation();
-        View.Location=PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,Aim,bComfort,View.Rotation);
+        const auto* Body=CastChecked<UPryBodyMesh>(GetMesh());
+        const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
+        const float ShoulderHeightOffset=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
+        View.Location=PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,Aim,bComfort,View.Rotation,ShoulderHeightOffset);
         SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
         if (!bShowingFirstPerson)
             View.FOV=FMath::Lerp(View.FOV,BaseFov-7.f*Aim,Third);

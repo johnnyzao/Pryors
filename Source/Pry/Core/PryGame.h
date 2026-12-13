@@ -15,6 +15,7 @@
 #include "PryPerspective.h"
 #include "PrySettings.h"
 #include "PryKeys.h"
+#include "PryLocomotion.h"
 #include "PryGame.generated.h"
 
 class UAudioComponent;
@@ -192,7 +193,7 @@ class APryCharacter : public ACharacter
 {
     GENERATED_BODY()
 public:
-    APryCharacter();
+    APryCharacter(const FObjectInitializer& ObjectInitializer);
     int32 VisiblePack=0;
     float SprintSpeed() const;
     virtual void BeginPlay() override;
@@ -226,6 +227,8 @@ public:
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
     double Clock() const;
     bool Sliding() const;
+    bool Diving() const { return LowMove.Kind==EPryLowMove::Dive; }
+    bool Prone() const { return LowMove.Kind==EPryLowMove::Prone; }
     int32 Cleared = 0;
     int32 Chain = 0;
     double LastClear = -10;
@@ -385,19 +388,32 @@ private:
     double LastEcho=-10;
     double AnimStart=-1;
     float SlideBlend = 0;
-    double SlideEnd = -2;
-    FVector SlideDirection = FVector::ZeroVector;
+    FPryLowMove LowMove;
+    UPROPERTY(ReplicatedUsing=OnRep_LowMove) FPryLowMove NetworkLowMove;
+    UFUNCTION() void OnRep_LowMove();
+    UFUNCTION(Server, Reliable) void ServerLowMove(EPryLowCommand Command, uint16 Request);
+    uint16 LowMoveRequest=0;
+    double NextLowMove=0;
     bool bDuckHeld = false;
-    bool bWasSliding = false;
+    bool bRecoverLow = false;
+    bool CanUseLowMove() const;
+    bool TryLowMove(EPryLowCommand Command);
+    void RequestLowMove(EPryLowCommand Command);
+    void StartDive();
+    void SetLowMove(EPryLowMove Move, double Now, FVector Direction=FVector::ZeroVector);
+    void PublishLowMove();
+    void UpdateLowMove();
+    void UpdateLowPose(float Dt);
+    void ResetLowMove();
+    bool SetLowHeight(float HalfHeight);
+    float LowEyeHeight() const;
     void LoadRig();
     void UpdateRig(float Dt);
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
     void EmitPulse();
-    void BeginSlide();
     void Reload();
     void Swap();
-    UFUNCTION(Server, Reliable) void ServerSlide();
     UFUNCTION(Server, Reliable) void ServerReload();
     UFUNCTION(Server, Reliable) void ServerSwap();
     UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice);

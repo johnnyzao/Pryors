@@ -457,6 +457,8 @@ namespace PryWalkthrough
             return TickPerspective(Runner,*PC,*GS);
         const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("PrySettings"));
         if (!bSettingsTest) Runner.PerspectiveOptions.Mode=PrySettings::EPerspectiveMode::Third;
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryLocomotionTest")))
+            return TickLocomotion(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("PryHandlingTest")))
             return TickHandling(Runner,*PC,*GS);
 

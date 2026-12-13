@@ -14,14 +14,14 @@ void PryPerspective::FState::Restore(bool bFirst)
 }
 
 FVector PryPerspective::Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ThirdWeight,float ShoulderAim,bool bReduced,FRotator& OutLook)
+    float ThirdWeight,float ShoulderAim,bool bReduced,FRotator& OutLook,float ShoulderHeightOffset)
 {
     OutLook=Look;
     if (ThirdWeight<=0) return Eye;
 
     const FVector Offset(-FMath::Lerp(bReduced ? 220. : 257.,171.,double(ShoulderAim)),
         FMath::Lerp(82.,65.,double(ShoulderAim)),FMath::Lerp(21.,10.,double(ShoulderAim)));
-    const FVector Wanted=Eye+Look.RotateVector(Offset)*ThirdWeight;
+    const FVector Wanted=Eye+(Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset))*ThirdWeight;
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(PryShoulder),false,Ignore);
     FHitResult Hit;
     FVector Camera=Wanted;
