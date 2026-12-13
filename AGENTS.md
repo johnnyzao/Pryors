@@ -41,7 +41,7 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 
 - Trabalha na raiz de PRY. Core, Equipa e Mostruário estão integrados. As duas cópias isoladas foram retiradas a pedido do utilizador. Consulta o [arquivo histórico](Docs/Historico/PRY-Core-Equipa.zip) se precisares dos relatórios.
-- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Pry.ps1 Play -FromSource` ou o modo relevante.
+- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Pry.ps1 Play -FromSource` ou o modo relevante.
 - Coordena um único empacotamento com `Tools/Pry.ps1 Package` em `Builds/PRY/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Pry.ps1 Test -Suite All` e regista os resultados e limites em [Orquestração](Docs/Orquestracao.md).
 
 ## Ficheiros GLB e Blender
