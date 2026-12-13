@@ -787,11 +787,7 @@ void APryGallery::RangeFire(double At)
         if (R.Zones && Blocked && Backdrop.GetActor()==R.Dummy.Get())
         {
             Trail(Contact);
-            if (!Zone)
-            {
-                Zone=Backdrop.GetComponent()->ComponentHasTag(TEXT("Crown")) ? 1 : 2;
-                PryContact::Show(GetWorld(),Contact,Backdrop.ImpactNormal,PryContact::Metal,bReduced,false);
-            }
+            if (!Zone) Zone=Backdrop.GetComponent()->ComponentHasTag(TEXT("Crown")) ? 1 : 2;
             Scored=true;
             continue;
         }

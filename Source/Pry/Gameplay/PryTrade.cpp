@@ -60,6 +60,7 @@ void APryPlayerController::ServerEnterCity_Implementation(const FString& Data)
     if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || !Wallet.Decode(Data)) return;
     bHasBase=true;
     if (auto* PS=GetPlayerState<APryPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
+    if (auto* Runner=Cast<APryCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     ClientStatement(Wallet.Encode(),-1,0);
 }
 

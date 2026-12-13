@@ -91,7 +91,8 @@ void FPryAdminMenu::RefreshCatalog()
             Id <= PryTrade::Ribeira ? TEXT("Colete") :
             Id <= PryTrade::Norteiro ? TEXT("Utilitário") : TEXT("Consumível");
         Items.Add({PryTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), KindLabel, PryTrade::Price[Id]),
-            {}, Gear, TradeItem, Id});
+            Id == PryTrade::Plate ? TEXT("/Game/Pry/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
+            Gear, TradeItem, Id});
     }
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
@@ -117,6 +118,7 @@ void FPryAdminMenu::RefreshCatalog()
         const FString Type = Asset.AssetClassPath.GetAssetName().ToString();
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
+        if (Pkg == TEXT("/Game/Pry/Equipamento/Carvao/SM_Carvao")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pry/Estaleiro/")) || Pkg.StartsWith(TEXT("/Game/Pry/Facetas/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
@@ -260,12 +262,21 @@ void FPryAdminMenu::Execute(APryPlayerController& PC, APryCharacter& Runner, con
 
     case TradeItem:
     {
+        if (bForceWorldSpawn && Entry.Index == PryTrade::Plate)
+        {
+            SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
+            break;
+        }
         auto& Kit = PC.Wallet;
         if (PryTrade::Wear(Entry.Index))
         {
             Kit.Owned |= 1 << Entry.Index;
             if (Entry.Index <= PryTrade::Calafate) Kit.Pack = Entry.Index;
-            else Kit.Vest = Entry.Index;
+            else
+            {
+                Kit.Vest = Entry.Index;
+                PC.UpdateMarketVest(Runner,uint8(Kit.Vest),true);
+            }
             if (auto* PS = Runner.GetPlayerState<APryPlayerState>()) PS->MarketPack = uint8(Kit.Pack);
             Status = FString::Printf(TEXT("Equipado: %s"), *Entry.Name);
         }
@@ -499,7 +510,7 @@ void FPryAdminMenu::Draw(const PryHUDCanvas::FClay& Board, const APryPlayerContr
     }
 
     const FString Foot = Status.IsEmpty()
-        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas): gerar 3D   ·   K / Esc: fechar")
+        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   K / Esc: fechar")
         : Status;
     B.Say(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
 

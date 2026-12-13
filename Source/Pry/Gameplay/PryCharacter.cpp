@@ -1,4 +1,20 @@
 #include "PryGame.h"
+
+void APryCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
+{
+    PlateVest=Vest;
+    if (bResetArmor || !PryRules::VestPlates(PlateVest)) Armor=0;
+    Armor=FMath::Clamp(Armor,0,PryRules::PlateCapacity(PlateVest));
+    ForceNetUpdate();
+}
+
+bool APryCharacter::ApplyArmorPlate()
+{
+    if (!HasAuthority() || !PryRules::VestPlates(PlateVest) || Armor>=PryRules::PlateCapacity(PlateVest)) return false;
+    Armor=PryRules::ApplyPlate(Armor,PlateVest);
+    ForceNetUpdate();
+    return true;
+}
 #if !UE_BUILD_SHIPPING
 #include "PryDamageNet.h"
 #endif

@@ -22,8 +22,8 @@ if ($RemoteMotion -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest' -or !$C
     throw 'RemoteMotion requires ViewTest -Pair -Render -CaptureDirectory.'
 }
 if ($Scenario -in 'FleetNet','FleetChain' -and (!$Pair -or !$Render)) { throw 'Fleet tests require -Pair -Render for body mesh comparison.' }
-if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Scenario -in 'HandlingTest','PerspectiveTest' -and $Pair) { throw "$Scenario uses a standalone runner." }
+if ($ClientLocomotion -and (!$Pair -or $Scenario -ne 'LocomotionTest')) { throw 'ClientLocomotion requires LocomotionTest -Pair.' }
 if ($Accessories -and (!$Pair -or !$Render -or $Scenario -ne 'ViewTest')) { throw 'Accessories requires ViewTest -Pair -Render.' }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pry.uproject'
@@ -60,10 +60,10 @@ function Start-PryTest([string]$Role,[string]$Travel) {
     }
     if ($Scenario -ne 'Round') { $flags+=" -Pry$Scenario" }
     if ($Scenario -eq 'FleetChain') { $flags+=' -PryFleetNet' }
-    if ($Scenario -eq 'Settings') { $flags+=' -PryKeys' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -PryDrift" }
-    if ($ClientLocomotion) { $flags+=' -PryClientLocomotion' }
+    if ($Scenario -eq 'Settings') { $flags+=' -PryKeys' }
     if ($Scenario -eq 'PerspectiveTest' -or ($Scenario -eq 'LocomotionTest' -and !$Pair)) { $flags+=" -UseFixedTimeStep -FPS=$Fps" }
+    if ($ClientLocomotion) { $flags+=' -PryClientLocomotion' }
     if ($RemoteMotion) { $flags+=' -PryRemoteMotion' }
     if ($Accessories) {
         # Distinct local preferences. A remote mesh must use the other player's selection.

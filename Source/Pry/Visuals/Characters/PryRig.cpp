@@ -76,6 +76,8 @@ void APryCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(APryCharacter,BotNumber);
     DOREPLIFETIME(APryCharacter,bBotEast);
     DOREPLIFETIME(APryCharacter,HP);
+    DOREPLIFETIME(APryCharacter,Armor);
+    DOREPLIFETIME(APryCharacter,PlateVest);
     DOREPLIFETIME(APryCharacter,KOs);
     DOREPLIFETIME(APryCharacter,ReturnAt);
     DOREPLIFETIME(APryCharacter,ShieldUntil);
