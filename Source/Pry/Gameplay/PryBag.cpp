@@ -1,6 +1,7 @@
 #include "PryGame.h"
 #include "PryCar.h"
 #include "PryCatch.h"
+#include "PryConnection.h"
 #include "PrySfx.h"
 #include "EngineUtils.h"
 
@@ -39,6 +40,14 @@ void APryGameMode::Store(APryCar* Car)
 {
     auto* GS=GetGameState<APryGameState>();
     if (!Car || !Car->Running() || GS->Cargo || GS->bLocked || Rules.Outcome!=PryRules::Result::Open) return;
+    if (GS->bCity && !GS->Block &&
+        PryFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,PryFieldGrid::Case,0,false})==INDEX_NONE)
+    {
+        if (Holder.IsValid())
+            if (auto* PC=Cast<APryPlayerController>(Holder->GetController()))
+                PC->CityNotice(TEXT("Liberta uma área de dois por dois na bagageira"));
+        return;
+    }
     if (Holder.IsValid())
     {
         if (!Rules.Drop(Rules.Owner)) return;
@@ -80,6 +89,8 @@ void APryGameMode::AssignCargo(APryCharacter* Player)
 {
     auto* GS=GetGameState<APryGameState>();
     if (!Player->IsBot() && !Player->GetPlayerState()) return;
+    if (GS->bCity && !GS->Block)
+        if (auto* PC=Cast<APryPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase()) return;
     if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision,GS->Elapsed())) return;
     if (GS->bCity) Player->GetPlayerState<APryPlayerState>()->bWanted=true;
     GS->Cargo=nullptr;

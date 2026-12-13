@@ -25,6 +25,13 @@ void APryPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
     DOREPLIFETIME(APryPlayerController,Decoded);
     DOREPLIFETIME(APryPlayerController,Report);
     DOREPLIFETIME(APryPlayerController,ReportUntil);
+    DOREPLIFETIME(APryPlayerController,bFieldReady);
+    DOREPLIFETIME(APryPlayerController,FieldPack);
+    DOREPLIFETIME(APryPlayerController,FieldEquipment);
+    DOREPLIFETIME(APryPlayerController,FieldShortcuts);
+    DOREPLIFETIME(APryPlayerController,FieldExternal);
+    DOREPLIFETIME(APryPlayerController,FieldTitle);
+    DOREPLIFETIME(APryPlayerController,FieldSubtitle);
 }
 
 void APryPlayerController::CityNotice_Implementation(const FString& Message)
@@ -212,6 +219,12 @@ void APryGameMode::CityAction(APryCharacter* Player,int32 Choice)
         return;
     }
     if (++Decoded<3) return;
+    if (!Block && !PC->FieldFitsCase())
+    {
+        Decoded=2;
+        Notify(TEXT("Liberta uma área de dois por dois para a mala"));
+        return;
+    }
     if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision,GS->Elapsed())) return;
     Holder=Player;
     Cipher=Decoded=0;
@@ -251,7 +264,7 @@ void APryGameMode::CityTick(float Dt)
     if (Rules.Started<0) { Rules.Started=GS->Elapsed(); Publish(); return; }
     if (GS->Elapsed()-Rules.Started<PryRules::Round::Hold) return;
     auto* PC=Cast<APryPlayerController>(Runner->GetController());
-    const int32 Sale=PC ? PC->Goods().Value() : 0;
+    const int32 Sale=PC ? PC->Goods().Value()+PC->FieldLootValue() : 0;
     if (!GS->Block && (!PC || !PC->bHasBase)) return;
     ClearJob(Runner);
     ResetBank();

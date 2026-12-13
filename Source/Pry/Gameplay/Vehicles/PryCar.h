@@ -3,6 +3,7 @@
 #include "Engine/NetSerialization.h"
 #include "GameFramework/Actor.h"
 #include "PryDriving.h"
+#include "PryFieldGrid.h"
 #include "PryCar.generated.h"
 class APryCharacter;
 
@@ -38,6 +39,8 @@ public:
     UPROPERTY(Replicated) bool bBurnt=false;
     virtual float TakeDamage(float DamageAmount,const FDamageEvent& Event,AController* EventInstigator,AActor* DamageCauser) override;
     bool Running() const { return Integrity>PryDriving::DisabledAt; }
+    // Stock stays on the server. An authorized open view receives a private copy.
+    TArray<FPryFieldItem> FieldStock;
     // Replicated surface anchors are independent of structural deformation.
     UPROPERTY(ReplicatedUsing=OnRep_Pits) TArray<uint64> Pits;
     bool PanelContact(const FVector& Start,const FVector& End,FHitResult& Hit,uint64& Anchor,uint8& Kind);

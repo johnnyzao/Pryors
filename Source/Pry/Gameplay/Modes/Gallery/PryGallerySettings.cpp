@@ -1,0 +1,119 @@
+#include "PryGallery.h"
+#include "PryMenu.h"
+#include "PrySettingsPanel.h"
+#include "PrySfx.h"
+#include "Engine/World.h"
+
+void APryGallery::OpenSettings()
+{
+    bSettings=true;
+    Prefs=PrySettings::FValues();
+    Prefs.Load();
+    PingChoice=PrySettings::LoadPing();
+    SettingsPanel.Open(PrySettingsPanel::EContext::Menu);
+    UE_LOG(LogTemp,Display,TEXT("PRY_MENU settings=1 keys=%d"),PryKeys::Count);
+}
+
+FString APryGallery::PingName() const { return PrySettings::PingName(PingChoice); }
+
+bool APryGallery::SettingsStep(int32 StepRow,int32 Direction)
+{
+    if (StepRow==PrySettingsPanel::PingRow)
+    {
+        PingChoice=(PingChoice+Direction+3)%3;
+        PrySettings::SavePing(PingChoice);
+        return true;
+    }
+    return Prefs.Step(PrySettingsPanel::General[StepRow],Direction,GetWorld());
+}
+
+namespace
+{
+    void Answer(APryGallery& Gallery,PrySettingsPanel::EResult Result)
+    {
+        using PrySettingsPanel::EResult;
+        if (Result==EResult::Moved) PrySfx::MenuCue(&Gallery,false);
+        else if (Result==EResult::Changed) PrySfx::MenuCue(&Gallery,true);
+    }
+}
+
+void APryGallery::SettingsAction(FKey Key)
+{
+    using PrySettingsPanel::EResult;
+    const EResult Result=SettingsPanel.Input(Key,false,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); });
+    if (Result==EResult::Back || Result==EResult::ExitToMenu)
+    {
+        bSettings=false;
+        MenuRow=PryMenu::Settings;
+        PrySfx::MenuCue(this,false);
+        return;
+    }
+    Answer(*this,Result);
+}
+
+void APryGallery::SettingsPoint(FVector2D Position,bool bClick)
+{
+    using PrySettingsPanel::EResult;
+    const EResult Result=SettingsPanel.Point(Position,bClick,Prefs,[this](int32 StepRow,int32 Direction){ return SettingsStep(StepRow,Direction); });
+    if (Result==EResult::Back)
+    {
+        bSettings=false;
+        MenuRow=PryMenu::Settings;
+        PrySfx::MenuCue(this,false);
+        return;
+    }
+    Answer(*this,Result);
+}
+
+#if !UE_BUILD_SHIPPING
+#include "TimerManager.h"
+#include "UnrealClient.h"
+#include "Kismet/KismetSystemLibrary.h"
+
+// -PrySettingsProbe=<path>: opens Definições from the menu row, rejects a reserved key,
+// swaps two actions, captures both states and restores the defaults. The probe never
+// writes the player's key map (automated switches use the default map).
+void APryGallery::SettingsProbe(const FString& Path)
+{
+    struct FStep { float At; TFunction<void(APryGallery&)> Run; };
+    const TArray<FStep> Steps={
+        {1.5f,[](APryGallery& G){
+            G.MenuRow=0;
+            for (int32 I=0;I<PryMenu::Settings;++I) G.Action(EKeys::Down);
+            G.Action(EKeys::Enter);
+        }},
+        {2.2f,[Path](APryGallery& G){
+            G.Action(EKeys::Down);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".geral.png"),true,false);
+        }},
+        {3.0f,[Path](APryGallery& G){
+            G.Action(EKeys::Tab);
+            G.Action(EKeys::Enter);
+            G.Action(EKeys::M);
+            UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS reserved=%d capture=%d"),int32(G.SettingsPanel.Keys.bWarning),int32(G.SettingsPanel.Keys.bCapture));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".reservada.png"),true,false);
+        }},
+        {3.8f,[Path](APryGallery& G){
+            G.Action(EKeys::S);
+            UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS forward=%s backward=%s capture=%d"),
+                *PryKeys::Get(EPryAction::Forward).ToString(),*PryKeys::Get(EPryAction::Backward).ToString(),int32(G.SettingsPanel.Keys.bCapture));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".troca.png"),true,false);
+        }},
+        {4.6f,[](APryGallery& G){
+            G.SettingsPanel.Keys.ResetAll();
+            const bool bPass=PryKeys::IsDefault();
+            G.Action(EKeys::Escape);
+            UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS reset=%d settings=%d row=%d"),int32(bPass),int32(G.bSettings),G.MenuRow);
+        }},
+        {5.4f,[Path](APryGallery& G){
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".menu.png"),true,false);
+        }},
+        {6.4f,[](APryGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
+    };
+    for (const FStep& Step : Steps)
+    {
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(this,[this,Run=Step.Run](){ Run(*this); }),Step.At,false);
+    }
+}
+#endif

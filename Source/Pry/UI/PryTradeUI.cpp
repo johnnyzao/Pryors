@@ -1,4 +1,5 @@
 #include "PryTrade.h"
+#include "PryKeys.h"
 #include "PryConnection.h"
 #include "PryGame.h"
 #include "PryBrumaCanvas.h"
@@ -63,7 +64,11 @@ const TCHAR* PryTrade::ItemName(int Id)
 
 void APryPlayerController::ClientMarket_Implementation()
 {
-    if (!SettingsOpen() && !MapOpen() && bHasBase) TradeMenu(true,false);
+    if (!SettingsOpen() && !MapOpen() && bHasBase)
+    {
+        CloseFieldInventory();
+        TradeMenu(true,false);
+    }
 }
 
 void APryPlayerController::TradeMenu(bool Shop,bool Bag)
@@ -83,7 +88,7 @@ void APryPlayerController::TradeMenu(bool Shop,bool Bag)
 
 void APryPlayerController::TradeInput(FKey Key)
 {
-    if (Key==EKeys::Escape || Key==EKeys::K || Key==EKeys::E)
+    if (Key==EKeys::Escape || Key==PryKeys::Get(EPryAction::Inventory) || Key==PryKeys::Get(EPryAction::Use))
     {
         TradeMenu(false,false); return;
     }

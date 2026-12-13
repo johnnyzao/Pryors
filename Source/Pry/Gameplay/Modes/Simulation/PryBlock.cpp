@@ -1,4 +1,5 @@
 #include "PryBlock.h"
+#include "PryKeys.h"
 #include "PryCaldeira.h"
 #include "EngineUtils.h"
 #include "PryGame.h"
@@ -294,7 +295,7 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
         }
         if (Nearest) GM->Eliminate(Nearest);
     }
-    else if (Key==EKeys::P)
+    else if (Key==PryKeys::Get(EPryAction::Practice))
     {
         bPaused=!bPaused;
         if (bPaused)

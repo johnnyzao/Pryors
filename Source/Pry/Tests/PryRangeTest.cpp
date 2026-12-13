@@ -2,6 +2,7 @@
 #if !UE_BUILD_SHIPPING
 #include "PryEstaleiro.h"
 #include "PryAccessories.h"
+#include "PryKeys.h"
 #include "PryRange.h"
 #include "PrySfx.h"
 #include "PryWeaponAudio.h"
@@ -23,6 +24,7 @@
 
 void APryGallery::RangeTest(float Dt)
 {
+    using PrySettings::EPerspectiveMode;
     auto& R=*Range;
     static int32 Step=0;
     static double Next=1.5;
@@ -59,6 +61,112 @@ void APryGallery::RangeTest(float Dt)
             if (R.Fixture==Id) break;
         }
     };
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryRangePerspective")))
+    {
+        const auto* Camera=Lens->GetCameraComponent();
+        if (!Step)
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder);
+            bReduced=false;
+            R.Muted=true;
+            if (R.PerspectiveOptions.Mode!=EPerspectiveMode::Automatic) return Finish(false);
+        }
+        constexpr int32 Stages=5;
+        if (Step<Estaleiro::Count*Stages)
+        {
+            const int32 Index=Step/Stages;
+            switch (Step%Stages)
+            {
+            case 0:
+                Press(Estaleiro::Keys[Index]);
+                break;
+            case 1:
+            {
+                if (R.Index!=Index || !R.bThirdPersonVisible || !R.Hand->IsHidden() ||
+                    !FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.2f)) return Finish(false);
+                if (!Index) Capture(TEXT("perspetiva-ombro.png"));
+                const int32 Attempts=R.Attempts;
+                Press(EKeys::LeftMouseButton);
+                if (R.Attempts!=Attempts+1) return Finish(false);
+                break;
+            }
+            case 2:
+                if (!R.bThirdPersonVisible || R.Aim>.01f ||
+                    !FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.2f)) return Finish(false);
+                Input(EKeys::RightMouseButton,true);
+                break;
+            case 3:
+            {
+                const float Expected=R.BaseFov-Estaleiro::Designs[Index].Zoom-PryAccessories::Zoom(R.ActiveKit());
+                if (R.bThirdPersonVisible || R.Hand->IsHidden() || R.ScopeAim()<.98f ||
+                    !FMath::IsNearlyEqual(Camera->FieldOfView,Expected,.4f) ||
+                    !Lens->GetActorLocation().Equals(Walk,1.) || !Lens->GetActorRotation().Equals(Look,.1)) return Finish(false);
+                Capture(FString::Printf(TEXT("perspetiva-primeira-%d.png"),Index+1));
+                Input(EKeys::RightMouseButton,false);
+                break;
+            }
+            case 4:
+                if (!R.bThirdPersonVisible || R.Aim>.01f ||
+                    !FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.3f)) return Finish(false);
+                UE_LOG(LogTemp,Display,TEXT("PRY_RANGE_PERSPECTIVE model=%d direct=1 ads=1 restored=1"),Index+1);
+                break;
+            }
+        }
+        else if (Step==Estaleiro::Count*Stages)
+        {
+            R.PerspectiveOptions.bAimToggle=true;
+            Press(EKeys::RightMouseButton);
+        }
+        else if (Step==Estaleiro::Count*Stages+1)
+        {
+            if (R.bThirdPersonVisible || R.ScopeAim()<.98f) return Finish(false);
+            Press(EKeys::RightMouseButton);
+        }
+        else if (Step==Estaleiro::Count*Stages+2)
+        {
+            if (!R.bThirdPersonVisible || R.Aim>.01f) return Finish(false);
+            R.PerspectiveOptions.Mode=EPerspectiveMode::Third;
+            R.PerspectiveOptions.bAimToggle=false;
+            Input(EKeys::RightMouseButton,true);
+        }
+        else if (Step==Estaleiro::Count*Stages+3)
+        {
+            const bool bShoulder=R.bThirdPersonVisible && R.ScopeAim()==0.f &&
+                FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov-10.f,.4f);
+            if (!bShoulder) return Finish(false);
+            Input(EKeys::RightMouseButton,false);
+            Press(PryKeys::Get(EPryAction::Perspective));
+        }
+        else if (Step==Estaleiro::Count*Stages+4)
+        {
+            if (R.PerspectiveOptions.Mode!=EPerspectiveMode::First || R.bThirdPersonVisible ||
+                !FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.3f)) return Finish(false);
+            Input(EKeys::RightMouseButton,true);
+        }
+        else if (Step==Estaleiro::Count*Stages+5)
+        {
+            if (R.bThirdPersonVisible || R.ScopeAim()<.98f) return Finish(false);
+            Input(EKeys::RightMouseButton,false);
+        }
+        else if (Step==Estaleiro::Count*Stages+6)
+        {
+            if (R.bThirdPersonVisible || R.Aim>.01f) return Finish(false);
+            Press(PryKeys::Get(EPryAction::Perspective));
+        }
+        else
+        {
+            return Finish(R.PerspectiveOptions.Mode==EPerspectiveMode::Third && R.bThirdPersonVisible &&
+                FMath::IsNearlyEqual(Camera->FieldOfView,R.BaseFov,.3f));
+        }
+        ++Step;
+        return;
+    }
+    if (R.PerspectiveOptions.Mode!=EPerspectiveMode::First)
+    {
+        R.PerspectiveOptions.Mode=EPerspectiveMode::First;
+        R.Perspective.Restore(true);
+        RangePose();
+    }
 #if WITH_EDITOR
     if (FParse::Param(FCommandLine::Get(),TEXT("PryBakeReload")))
     {

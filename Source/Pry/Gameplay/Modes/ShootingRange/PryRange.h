@@ -2,6 +2,8 @@
 #include "CoreMinimal.h"
 #include "PryFacetas.h"
 #include "PryFpsRules.h"
+#include "PryPerspective.h"
+#include "PrySettings.h"
 
 namespace PryRangePlay
 {
@@ -60,10 +62,15 @@ struct FPryRange
     bool Zones=false;
     int32 HeadHits=0, BodyHits=0, LastZone=0;
     TSharedPtr<struct FPryRangeHands> Hands;
+    TSharedPtr<struct FPryRangeWorldView> WorldView;
+    PryPerspective::FState Perspective;
+    PrySettings::FPerspectiveOptions PerspectiveOptions;
+    bool bTogglePerspective=false, bThirdPersonVisible=false;
     TWeakObjectPtr<class UStaticMeshComponent> Tag;
     FPryRangeTrail Trails[8];
     int32 TrailCursor=0, Sequence=0;
     float Aim=0, Run=0, BaseFov=84.f;
+    float ScopeAim() const { return bThirdPersonVisible ? 0.f : Aim; }
     float SightHeight=0, MuzzleLength=0, Settle=0;
     int32 Pendant=0;
     uint64 AccessorySet=0;

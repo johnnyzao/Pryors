@@ -3,6 +3,7 @@
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "PryMenu.h"
+#include "PryBootBubble.h"
 #include "PryConnection.h"
 #include "Engine/GameInstance.h"
 #include "PryLook.h"
@@ -44,6 +45,10 @@ void APryGallery::BeginPlay()
     if (!bPractice) Pavilion();
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     LookoutArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Lookout.T_Lookout"), nullptr, LOAD_NoWarn);
+    BootBubbleTex=PryBootBubble::CreateDynamicRGBA(PryBootBubble::BubbleSize,PryBootBubble::BubbleSize);
+    BootSealLeftTex=PryBootBubble::BuildSealTexture(false);
+    BootSealRightTex=PryBootBubble::BuildSealTexture(true);
+    BootVignetteTex=PryBootBubble::BuildVignetteTexture();
     if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Estilos.Estilos"));
     if (!bPractice)
     {
@@ -108,6 +113,11 @@ void APryGallery::BeginPlay()
         }),1.2f,false);
     }
 #endif
+#if !UE_BUILD_SHIPPING
+    FString SettingsShots;
+    if (FParse::Value(FCommandLine::Get(),TEXT("PrySettingsProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        SettingsProbe(SettingsShots);
+#endif
     if (FParse::Param(FCommandLine::Get(),TEXT("PryWardrobe")))
     {
         MenuRow=PryMenu::Outfit;
@@ -165,10 +175,11 @@ void APryGallery::SwitchView(EGalleryView Next)
         bMenuBootDone=bAutoSkip;
         if (!MenuAmbience && PrySfx::CanPlay(GetWorld()))
         {
+            PrySfx::ApplyStoredMaster(GetWorld());
             if (auto* Waves=PrySfx::Load(TEXT("SFX_Harbour")))
             {
                 // Calm, soft coastal harbour ambience on menu entry
-                MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.035f);
+                MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
             }
         }
     }
@@ -221,16 +232,18 @@ void APryGallery::Jump(int32 Group)
 bool APryGallery::InputKey(const FInputKeyEventArgs& Args)
 {
     const bool Handled=Super::InputKey(Args);
+    const bool bRangeFire=Args.Key==PryKeys::Get(EPryAction::Fire);
+    const bool bRangeAim=Args.Key==PryKeys::Get(EPryAction::Aim);
     if (Panel && View==EGalleryView::Range &&
-        (Args.Key==EKeys::LeftMouseButton || Args.Key==EKeys::RightMouseButton))
+        (bRangeFire || bRangeAim))
     {
         if (Args.Event==IE_Released)
         {
-            if (Args.Key==EKeys::LeftMouseButton)
+            if (bRangeFire)
             {
                 Range->TriggerDown=false;
             }
-            else Range->AimDown=false;
+            else if (!Range->PerspectiveOptions.bAimToggle) Range->AimDown=false;
         }
         else if (Args.Event==IE_Pressed && !bShowMouseCursor) RangeAction(Args.Key);
         return true;
@@ -252,6 +265,7 @@ void APryGallery::Cycle(int32 Step)
 
 void APryGallery::Action(FKey K)
 {
+    if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (View==EGalleryView::Range) { RangeAction(K); return; }
     if (View==EGalleryView::Track) { TrackAction(K); return; }
     if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::F1 && K!=EKeys::SpaceBar)
@@ -307,6 +321,7 @@ void APryGallery::Action(FKey K)
                 }
             }
             else if (MenuRow==PryMenu::Range) EnterRange(0);
+            else if (MenuRow==PryMenu::Settings) OpenSettings();
             else if (MenuRow==PryMenu::Simulation)
             {
                 UE_LOG(LogTemp,Display,TEXT("PRY_BLOCK menu=1"));
@@ -419,6 +434,10 @@ void APryGallery::UpdateCamera(float Dt)
         if (!bMenuBootDone)
         {
             MenuBootTime+=Dt;
+            if (BootBubbleTex && MenuBootTime<3.95f)
+            {
+                PryBootBubble::RenderBubble(BootBubbleTex,FMath::Clamp(MenuBootTime/3.2f,0.f,1.f),MenuBootTime,bReduced);
+            }
             if (MenuBootTime>=4.95f) bMenuBootDone=true;
         }
         const double Orbit=FMath::Sin(MenuTime*.19);

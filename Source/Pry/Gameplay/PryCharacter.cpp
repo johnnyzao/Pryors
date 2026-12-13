@@ -7,6 +7,7 @@
 #include "PryCar.h"
 #include "PryContact.h"
 #include "PryConnection.h"
+#include "PryKeys.h"
 #include "PrySettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -117,10 +118,12 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         });
 #endif
     if (OnFoot) Local->RemoveMappingContext(OnFoot);
+    Enhanced->ClearActionBindings();
     OnFoot = NewObject<UInputMappingContext>(this);
     using Fn = void (APryCharacter::*)();
-    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false)
+    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
+        if (!Key.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         Action->ValueType = EInputActionValueType::Boolean;
         OnFoot->MapKey(Action, Key);
@@ -128,30 +131,38 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         if (Release)
         {
             Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
-            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Release);
+            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Cancel ? Cancel : Release);
         }
     };
-    Bind(EKeys::W,&APryCharacter::Forward,nullptr,true);
-    Bind(EKeys::S,&APryCharacter::Backward,nullptr,true);
-    Bind(EKeys::A,&APryCharacter::Left,nullptr,true);
-    Bind(EKeys::D,&APryCharacter::Right,nullptr,true);
-    Bind(EKeys::SpaceBar,&APryCharacter::Jump,&APryCharacter::StopJumping);
-    Bind(EKeys::LeftShift,&APryCharacter::Run,&APryCharacter::Walk);
-    Bind(EKeys::LeftControl,&APryCharacter::Duck,&APryCharacter::Stand);
-    Bind(EKeys::LeftMouseButton,&APryCharacter::StartFire,&APryCharacter::StopFire);
-    Bind(EKeys::RightMouseButton,&APryCharacter::StartAim,&APryCharacter::EndAim);
-    Bind(EKeys::E,&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
-    Bind(EKeys::F,&APryCharacter::UseCar);
-    Bind(EKeys::X,&APryCharacter::Hatch);
-    Bind(EKeys::V,&APryCharacter::Pass);
-    Bind(EKeys::P,&APryCharacter::PracticeMode);
-    Bind(EKeys::G,&APryCharacter::LeaveCase);
-    Bind(EKeys::R,&APryCharacter::Reload);
-    Bind(EKeys::Q,&APryCharacter::Swap);
-    Bind(EKeys::T,&APryCharacter::ResetPractice);
-    Bind(EKeys::H,&APryCharacter::ToggleGuide);
-    Bind(EKeys::B,&APryCharacter::ToggleSound);
+    using A=EPryAction;
+    Bind(PryKeys::Get(A::Forward),&APryCharacter::Forward,nullptr,true);
+    Bind(PryKeys::Get(A::Backward),&APryCharacter::Backward,nullptr,true);
+    Bind(PryKeys::Get(A::Left),&APryCharacter::Left,nullptr,true);
+    Bind(PryKeys::Get(A::Right),&APryCharacter::Right,nullptr,true);
+    Bind(PryKeys::Get(A::Jump),&APryCharacter::Jump,&APryCharacter::StopJumping);
+    Bind(PryKeys::Get(A::Run),&APryCharacter::Run,&APryCharacter::Walk);
+    Bind(PryKeys::Get(A::Crouch),&APryCharacter::Duck,&APryCharacter::Stand);
+    Bind(PryKeys::Get(A::Fire),&APryCharacter::StartFire,&APryCharacter::StopFire);
+    Bind(PryKeys::Get(A::Aim),&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
+    Bind(PryKeys::Get(A::Use),&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
+    Bind(PryKeys::Get(A::Car),&APryCharacter::UseCar);
+    Bind(PryKeys::Get(A::Hatch),&APryCharacter::Hatch);
+    Bind(PryKeys::Get(A::Pass),&APryCharacter::Pass);
+    Bind(PryKeys::Get(A::Practice),&APryCharacter::PracticeMode);
+    Bind(PryKeys::Get(A::Drop),&APryCharacter::LeaveCase);
+    Bind(PryKeys::Get(A::Reload),&APryCharacter::Reload);
+    Bind(PryKeys::Get(A::Swap),&APryCharacter::Swap);
+    Bind(PryKeys::Get(A::Garage),&APryCharacter::ResetPractice);
+    Bind(PryKeys::Get(A::Guide),&APryCharacter::ToggleGuide);
+    Bind(PryKeys::Get(A::Sound),&APryCharacter::ToggleSound);
+    KeyRevision=PryKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
+}
+
+void APryCharacter::RebindKeys()
+{
+    if (InputComponent && IsLocallyControlled() && !IsBot()) SetupPlayerInputComponent(InputComponent);
+    KeyRevision=PryKeys::Revision();
 }
 
 void APryCharacter::Forward(){ AddMovementInput(GetActorForwardVector()); }
@@ -197,10 +208,12 @@ float APryCharacter::MovementSpread() const
 }
 void APryCharacter::StartFire()
 {
+    if (const auto* PC=Cast<APryPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
-    if (bFiring || ReloadUntil || Clock()<EquipUntil || !OnFootNow() || HasCase()) return;
+    if (!OnFootNow() || HasCase()) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -208,11 +221,16 @@ void APryCharacter::StartFire()
 void APryCharacter::StopFire(){ bFiring=false; }
 void APryCharacter::StartAim()
 {
+    if (const auto* PC=Cast<APryPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryBlockShop::EmptyHands(*this)) return;
     if (Utility) { ServerUtility(0); return; }
     if (Facet) { FacetInput(Facetas::EClip::Right); return; }
-    bAiming=OnFootNow() && !HasCase();
+    bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
     UpdatePace();
+}
+void APryCharacter::ReleaseAim()
+{
+    if (!PerspectiveOptions.bAimToggle) EndAim();
 }
 void APryCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
 void APryCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
@@ -230,6 +248,13 @@ void APryCharacter::SuspendMatchInput()
     Walk();
     ReleaseUse();
     if (Ride && Ride->Driver==this) ServerDrive(0,0,false);
+}
+void APryCharacter::SuspendFieldPointer()
+{
+    StopFire();
+    bPressPending=false;
+    BurstLeft=0;
+    EndAim();
 }
 void APryCharacter::TryPickup()
 {
@@ -263,6 +288,7 @@ bool APryCharacter::HasCase() const
 void APryCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (KeyRevision!=PryKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<APryGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
@@ -295,6 +321,7 @@ void APryCharacter::Tick(float DeltaSeconds)
 #endif
     if (!OnFootNow())
     {
+        Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
         return;
@@ -330,7 +357,8 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (Shop && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=(Facet ? Estaleiro::Count+Facet-1 : DesignIndex()))
         ServerDesign(uint8(Shop->Selected));
-    if (PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !(Shop && Shop->Open()))
+    const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
+    if (bCanLook)
     {
         float X=0,Y=0;
         if (PC->WasInputKeyJustPressed(EKeys::F1)) AdjustMatchSetting(EPrySetting::Motion,1);
@@ -338,11 +366,17 @@ void APryCharacter::Tick(float DeltaSeconds)
         if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EPrySetting::Sensitivity,1);
         if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
-        if (!Shop)
+        if (!Shop && !PC->FieldReady())
         {
+            // Fixed slots: 1 rifle (last primary chosen), 2 pistol, 3 knife. 4–7 pick a rifle model directly.
             if (!Utility)
-                for(int32 I=0;I<Estaleiro::Count;++I)
+            {
+                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign);
+                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1);
+                else if (PC->WasInputKeyJustPressed(EKeys::Three) && !Facet) ServerDesign(uint8(Estaleiro::Count));
+                for(int32 I=3;I<Estaleiro::Count;++I)
                     if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I));
+            }
             for(int32 I=0;I<Facetas::Count;++I)
                 if (PC->WasInputKeyJustPressed(Facetas::Keys[I])) ServerDesign(uint8(Estaleiro::Count+I));
         }
@@ -356,8 +390,16 @@ void APryCharacter::Tick(float DeltaSeconds)
     }
     else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
     const auto* Identity=GetPlayerState<APryPlayerState>();
-    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==PryCity::Civil)) { StopFire(); EndAim(); }
-    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(EKeys::LeftAlt);
+    if (Utility || Facet || HasCase() || (Identity && Identity->Profile==PryCity::Civil))
+    {
+        StopFire();
+        EndAim();
+    }
+    const bool bSightActive=bCanLook && bAiming;
+    if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
+        PerspectiveOptions.ToggleView(bSightActive);
+    Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(PryKeys::Get(EPryAction::Slow));
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
@@ -365,7 +407,7 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil ||
         (Identity && Identity->Profile==PryCity::Civil) || (PC && PC->SettingsOpen()))
     {
-        StopFire();
+        bFiring=false;
         bPressPending=false;
         BurstLeft=0;
     }
@@ -468,6 +510,6 @@ void APryCharacter::ClientFeedback_Implementation(bool bCleared)
     }
     MarkerSeconds=bCleared ? .25f : .14f;
     USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
-    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.94f,
+    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.35f,
         bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
 }

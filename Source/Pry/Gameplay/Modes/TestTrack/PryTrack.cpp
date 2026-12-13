@@ -1,4 +1,5 @@
 #include "PryTrack.h"
+#include "PryKeys.h"
 #include "PryGallery.h"
 #include "PryCar.h"
 #include "PryContact.h"
@@ -161,7 +162,7 @@ void FPryTrack::DamageSample()
     C.RegisterPulse(Address);
     PryContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
     if (!Muted && PrySfx::CanPlay(C.GetWorld()))
-        if (auto* S=PrySfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.28f);
+        if (auto* S=PrySfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
 }
 
 void FPryTrack::StepPartner(float H)
@@ -248,7 +249,7 @@ void FPryTrack::Step(float Dt)
             if (To.Z<=Floor)
             {
                 ++Landings;
-                Cue(C.LandingSound,FMath::Clamp(-Vertical/1250.f,.2f,1.f));
+                Cue(C.LandingSound,FMath::Clamp(-Vertical/1000.f,.32f,1.f));
                 Air=false;
             }
         }
@@ -277,8 +278,7 @@ void APryGallery::SetupTrack()
         GConfig->GetInt(PrySettings::Section,PrySettings::Volume,Volume,GGameUserSettingsIni);
         GConfig->GetBool(PrySettings::Section,PrySettings::Motion,bReduced,GGameUserSettingsIni);
     }
-    if (auto Device=GetWorld()->GetAudioDevice(); Device.IsValid())
-        Device->SetTransientPrimaryVolume(FMath::Clamp(Volume,0,100)*.01f);
+    PrySfx::ApplyMaster(GetWorld(),Volume);
     bReduced|=GetWorld()->URL.HasOption(TEXT("Comfort"));
     T.Build(GetWorld());
     PryContact::Prepare(GetWorld());
@@ -317,10 +317,10 @@ void APryGallery::TrackTick(float Dt)
     auto& C=*T.Car.Get();
     T.Reduced=bReduced;
     auto Axis=[this](FKey A,FKey B){return int(IsInputKeyDown(A))-int(IsInputKeyDown(B));};
-    C.Gas=T.Lane==7 ? 0 : Axis(EKeys::W,EKeys::S);
-    if (!T.Paused && T.Lane==7 && IsInputKeyDown(EKeys::SpaceBar)) T.DamageSample();
-    C.Turn=Axis(EKeys::D,EKeys::A);
-    C.Brake=IsInputKeyDown(EKeys::SpaceBar);
+    C.Gas=T.Lane==7 ? 0 : Axis(PryKeys::Get(EPryAction::Forward),PryKeys::Get(EPryAction::Backward));
+    if (!T.Paused && T.Lane==7 && IsInputKeyDown(PryKeys::Get(EPryAction::Jump))) T.DamageSample();
+    C.Turn=Axis(PryKeys::Get(EPryAction::Right),PryKeys::Get(EPryAction::Left));
+    C.Brake=IsInputKeyDown(PryKeys::Get(EPryAction::Jump));
     const bool Manoeuvring=C.Gas<0 || C.Turn!=0 || C.Brake;
     const float Speed=FMath::Abs(C.Speed);
     FMinimalViewInfo Camera;

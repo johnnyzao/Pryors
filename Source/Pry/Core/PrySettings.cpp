@@ -1,4 +1,6 @@
 #include "PrySettings.h"
+#include "PrySettingsPanel.h"
+#include "PrySettingsWidget.h"
 #include "PryAdminMenu.h"
 #include "PryConnection.h"
 #include "PryGame.h"
@@ -19,7 +21,7 @@ namespace
     {
 #if !UE_BUILD_SHIPPING
         const TCHAR* CommandLine=FCommandLine::Get();
-        if (FParse::Param(CommandLine,TEXT("PryWalkthrough")) &&
+        if ((FParse::Param(CommandLine,TEXT("PryWalkthrough")) || FParse::Param(CommandLine,TEXT("PryRangeTest"))) &&
             !FParse::Param(CommandLine,TEXT("PrySettings"))) return false;
 #endif
         return GConfig && !GGameUserSettingsIni.IsEmpty();
@@ -27,17 +29,215 @@ namespace
 
     void ApplyMasterVolume(UWorld& World,int32 Percent)
     {
-        if (auto Device=World.GetAudioDevice(); Device.IsValid())
-            Device->SetTransientPrimaryVolume(Percent*.01f);
+        PrySfx::ApplyMaster(&World,Percent);
     }
+
+    using PrySettings::EPerspectiveMode;
+
+    EPerspectiveMode LoadPerspectiveMode()
+    {
+        using namespace PrySettings;
+        if (!UseMatchSettingsConfig()) return EPerspectiveMode::Automatic;
+        int32 Mode=INDEX_NONE;
+        if (GConfig->GetInt(Section,PerspectiveKey,Mode,GGameUserSettingsIni) &&
+            Mode>=0 && Mode<PerspectiveModeCount) return EPerspectiveMode(Mode);
+
+        // The old switch had no saved choice of fixed view.
+        bool bAutomatic=true;
+        GConfig->GetBool(Section,TEXT("AutoFirstPerson"),bAutomatic,GGameUserSettingsIni);
+        return bAutomatic ? EPerspectiveMode::Automatic : EPerspectiveMode::Third;
+    }
+
+    EPerspectiveMode CyclePerspective(EPerspectiveMode Mode,int32 Direction)
+    {
+        const int32 Count=PrySettings::PerspectiveModeCount;
+        return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
+    }
+
+    void SavePerspectiveMode(EPerspectiveMode Mode)
+    {
+        using namespace PrySettings;
+        if (!UseMatchSettingsConfig()) return;
+        GConfig->SetInt(Section,PerspectiveKey,int32(Mode),GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+
+}
+
+const TCHAR* PrySettings::PingName(int32 Choice)
+{
+    return Choice==1 ? TEXT("Lateral 1") : Choice==2 ? TEXT("Lateral 2") : TEXT("Roda");
+}
+
+int32 PrySettings::LoadPing()
+{
+    int32 Choice=0;
+    if (GConfig && !GGameUserSettingsIni.IsEmpty())
+        GConfig->GetInt(Section,TEXT("PingMouseButton"),Choice,GGameUserSettingsIni);
+    return FMath::Clamp(Choice,0,2);
+}
+
+void PrySettings::SavePing(int32 Choice)
+{
+    if (!UseMatchSettingsConfig()) return;
+    GConfig->SetInt(Section,TEXT("PingMouseButton"),FMath::Clamp(Choice,0,2),GGameUserSettingsIni);
+    GConfig->Flush(false,GGameUserSettingsIni);
+}
+
+void PrySettings::FValues::Load()
+{
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,PrySettings::Fov,Fov,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,PrySettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
+        GConfig->GetInt(Section,PrySettings::Volume,Volume,GGameUserSettingsIni);
+        PerspectiveMode=LoadPerspectiveMode();
+        GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+    }
+    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    Volume=FMath::Clamp(Volume,0,100);
+}
+
+const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
+{
+    switch (Setting)
+    {
+    case EPrySetting::Motion: return TEXT("Movimento reduzido");
+    case EPrySetting::Fov: return TEXT("Campo de visão");
+    case EPrySetting::Sensitivity: return TEXT("Sensibilidade do rato");
+    case EPrySetting::Confirmation: return TEXT("Som de confirmação");
+    case EPrySetting::Volume: return TEXT("Volume geral");
+    case EPrySetting::Perspective: return TEXT("Perspetiva");
+    case EPrySetting::AimBehavior: return TEXT("Modo de mira");
+    default: return TEXT("");
+    }
+}
+
+bool PrySettings::FValues::Enabled(EPrySetting Setting) const
+{
+    return Setting==EPrySetting::Motion ? bReducedMotion : Setting==EPrySetting::Confirmation && bConfirm;
+}
+
+FString PrySettings::FValues::Text(EPrySetting Setting) const
+{
+    switch (Setting)
+    {
+    case EPrySetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
+    case EPrySetting::Sensitivity: return FString::Printf(TEXT("%.2f"),Sensitivity).Replace(TEXT("."),TEXT(","));
+    case EPrySetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
+    case EPrySetting::Perspective:
+        return PerspectiveMode==EPerspectiveMode::First ? TEXT("Primeira") :
+            PerspectiveMode==EPerspectiveMode::Third ? TEXT("Terceira") : TEXT("Automática");
+    case EPrySetting::AimBehavior: return bAimToggle ? TEXT("Alternar") : TEXT("Segurar");
+    default: return Enabled(Setting) ? TEXT("Ativado") : TEXT("Desativado");
+    }
+}
+
+bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
+{
+    switch (Setting)
+    {
+    case EPrySetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
+    case EPrySetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
+    case EPrySetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
+    default: return false;
+    }
+}
+
+bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* World)
+{
+    const TCHAR* Name=nullptr;
+    FString Value;
+    switch (Setting)
+    {
+    case EPrySetting::Motion:
+        bReducedMotion=!bReducedMotion;
+        Name=Motion;
+        Value=bReducedMotion ? TEXT("True") : TEXT("False");
+        break;
+    case EPrySetting::Fov:
+    {
+        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
+        if (Next==Fov) return false;
+        Fov=Next;
+        Name=PrySettings::Fov;
+        Value=FString::SanitizeFloat(Fov);
+        break;
+    }
+    case EPrySetting::Sensitivity:
+    {
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
+        Sensitivity=Next;
+        Name=PrySettings::Sensitivity;
+        Value=FString::SanitizeFloat(Sensitivity);
+        break;
+    }
+    case EPrySetting::Confirmation:
+        bConfirm=!bConfirm;
+        Name=Confirmation;
+        Value=bConfirm ? TEXT("True") : TEXT("False");
+        break;
+    case EPrySetting::Volume:
+    {
+        const int32 Next=FMath::Clamp(Volume+5*Direction,0,100);
+        if (Next==Volume) return false;
+        Volume=Next;
+        if (World) ApplyMasterVolume(*World,Volume);
+        Name=PrySettings::Volume;
+        Value=FString::FromInt(Volume);
+        break;
+    }
+    case EPrySetting::Perspective:
+        PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
+        SavePerspectiveMode(PerspectiveMode);
+        return true;
+    case EPrySetting::AimBehavior:
+        bAimToggle=!bAimToggle;
+        Name=AimToggle;
+        Value=bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    default:
+        return false;
+    }
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+    return true;
+}
+
+void PrySettings::FPerspectiveOptions::Load()
+{
+    if (!UseMatchSettingsConfig()) return;
+    Mode=LoadPerspectiveMode();
+    GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+    GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
+}
+
+bool PrySettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming) const
+{
+    return Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+}
+
+void PrySettings::FPerspectiveOptions::ToggleView(bool bAiming)
+{
+    Mode=WantsFirstPerson(bAiming) ? EPerspectiveMode::Third : EPerspectiveMode::First;
+    SavePerspectiveMode(Mode);
 }
 
 void APryCharacter::LoadMatchSettings()
 {
     using namespace PrySettings;
+    PerspectiveOptions.Load();
+    Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
+    bComfort=PerspectiveOptions.bReducedMotion;
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetBool(Section,Motion,bComfort,GGameUserSettingsIni);
         GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PrySettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
@@ -96,6 +296,17 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
         Value=FString::FromInt(MasterVolume);
         break;
     }
+    case EPrySetting::Perspective:
+        EndAim();
+        PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
+        SavePerspectiveMode(PerspectiveOptions.Mode);
+        return true;
+    case EPrySetting::AimBehavior:
+        EndAim();
+        PerspectiveOptions.bAimToggle=!PerspectiveOptions.bAimToggle;
+        Name=AimToggle;
+        Value=PerspectiveOptions.bAimToggle ? TEXT("True") : TEXT("False");
+        break;
     default:
         return false;
     }
@@ -114,7 +325,7 @@ FKey APryPlayerController::PingButton() const
 
 const TCHAR* APryPlayerController::PingButtonName() const
 {
-    return PingChoice==1 ? TEXT("Lateral 1") : PingChoice==2 ? TEXT("Lateral 2") : TEXT("Clique da roda");
+    return PrySettings::PingName(PingChoice);
 }
 
 void APryPlayerController::SelectPingButton(int32 Step)
@@ -178,7 +389,8 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             Admin->SetOpen(*this,true);
             return true;
         }
-        if (bMapOpen || (Runner && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))
+        if (Runner && FieldInput(Args,*Runner)) return true;
+        if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick)
             {
@@ -215,13 +427,10 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (bSettingsOpen || (Runner && Key==EKeys::Escape && Args.Event==IE_Pressed))
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
-            if (Key==EKeys::Escape && Args.Event==IE_Pressed)
-            {
-                if (bSettingsControls) bSettingsControls=false;
-                else SetSettingsOpen(!bSettingsOpen);
-            }
+            if (!bSettingsOpen) SetSettingsOpen(true);
             else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat))
                 SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
+            else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
             return true;
         }
         if (Runner && (Key==PingButton() || Key==EKeys::Y))
@@ -232,11 +441,6 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->bCity && Args.Event==IE_Pressed)
         {
             if (GS->Block && GS->Block->Input(*this,Key)) return true;
-            if (!GS->Block && Key==EKeys::K && Runner && Runner->OnFootNow() && bHasBase)
-            {
-                TradeMenu(false,true);
-                return true;
-            }
             if (Key==EKeys::Home)
             {
                 if (GetNetMode()==NM_ListenServer)
@@ -257,10 +461,19 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
 void APryPlayerController::SetSettingsOpen(bool bOpen)
 {
     bSettingsOpen=bOpen;
-    bSettingsControls=false;
+    SettingsPanel.Open(PrySettingsPanel::EContext::Match);
+    if (bOpen && IsLocalController() && FApp::CanEverRender())
+    {
+        if (!SettingsView) SettingsView=CreateWidget<UPrySettingsWidget>(this,UPrySettingsWidget::StaticClass());
+        if (SettingsView && !SettingsView->IsInViewport())
+        {
+            SettingsView->SetVisibility(ESlateVisibility::HitTestInvisible);
+            SettingsView->AddToViewport(50);
+        }
+    }
+    else if (!bOpen && SettingsView) SettingsView->RemoveFromParent();
     if (bOpen)
     {
-        SettingsRow=0;
         TArray<FKey> Keys;
         EKeys::GetAllKeys(Keys);
         for (const FKey& Key : Keys)
@@ -274,10 +487,31 @@ void APryPlayerController::SetSettingsOpen(bool bOpen)
     else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
 }
 
-void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,bool bRepeat)
+PrySettings::FValues APryPlayerController::MatchPrefs() const
 {
-    using namespace PrySettings;
-    const auto LeaveToMenu=[&]()
+    PrySettings::FValues Prefs;
+    if (const auto* Runner=Cast<APryCharacter>(GetPawn()))
+    {
+        Prefs.bReducedMotion=Runner->bComfort;
+        Prefs.Fov=Runner->BaseFov;
+        Prefs.Sensitivity=Runner->Sensitivity;
+        Prefs.bConfirm=Runner->bConfirmSound;
+        Prefs.Volume=Runner->MasterVolume;
+        Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
+        Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
+    }
+    return Prefs;
+}
+
+void APryPlayerController::SettingsResult(PrySettingsPanel::EResult Result)
+{
+    using PrySettingsPanel::EResult;
+    switch (Result)
+    {
+    case EResult::Moved: PrySfx::MenuCue(this,false); break;
+    case EResult::Changed: PrySfx::MenuCue(this,true); break;
+    case EResult::Back: SetSettingsOpen(false); break;
+    case EResult::ExitToMenu:
     {
         SetSettingsOpen(false);
         const auto* GS=GetWorld() ? GetWorld()->GetGameState<APryGameState>() : nullptr;
@@ -288,80 +522,61 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
             else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
         }
         else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"));
-    };
-    if (bSettingsControls)
+        break;
+    }
+    default: break;
+    }
+}
+
+bool APryPlayerController::SettingsStep(int32 Row,int32 Direction)
+{
+    if (Row==PrySettingsPanel::PingRow)
     {
-        if (Key==EKeys::Enter && !bRepeat) bSettingsControls=false;
-        else if (!bRepeat && (Key==EKeys::Right || Key==EKeys::Left)) SelectPingButton(Key==EKeys::Right ? 1 : -1);
-        else if (!bRepeat && (Key==EKeys::ThumbMouseButton || Key==EKeys::ThumbMouseButton2 || Key==EKeys::MiddleMouseButton))
+        PingChoice=(PingChoice+Direction+3)%3;
+        PrySettings::SavePing(PingChoice);
+        return true;
+    }
+    auto* Runner=Cast<APryCharacter>(GetPawn());
+    return Runner && Row>=0 && Row<PrySettingsPanel::SettingCount &&
+        Runner->AdjustMatchSetting(PrySettingsPanel::General[Row],Direction);
+}
+
+void APryPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClick)
+{
+    if (!bSettingsOpen) return;
+    const auto Prefs=MatchPrefs();
+    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); }));
+}
+
+bool APryPlayerController::SettingsMouse(FVector2D& MenuPosition) const
+{
+    int32 W=0,H=0;
+    float MouseX=0,MouseY=0;
+    GetViewportSize(W,H);
+    if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return false;
+    MenuPosition=PrySettingsPanel::ToMenu(FVector2D(MouseX,MouseY),FVector2D(W,H));
+    return true;
+}
+
+void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,bool bRepeat)
+{
+    if (!SettingsPanel.Keys.bCapture && !bRepeat)
+    {
+        // The side and wheel buttons still pick the ping button directly.
+        if (Key==EKeys::ThumbMouseButton || Key==EKeys::ThumbMouseButton2 || Key==EKeys::MiddleMouseButton)
+        {
             SelectPingButton((Key==EKeys::MiddleMouseButton ? 0 : Key==EKeys::ThumbMouseButton ? 1 : 2)-PingChoice);
-        else if (Key==EKeys::LeftMouseButton && !bRepeat)
-        {
-            int32 W=0,H=0;
-            float MouseX=0,MouseY=0;
-            GetViewportSize(W,H);
-            if (W>0 && H>0 && GetMousePosition(MouseX,MouseY))
-            {
-                const FLayout Layout(W,H);
-                const float LX=MouseX/Layout.Scale-Layout.X;
-                const float LY=MouseY/Layout.Scale-Layout.Y;
-                if (LY>=FLayout::ActionsTop && LY<FLayout::ActionsTop+FLayout::ActionHeight)
-                {
-                    if (LX>=28.f && LX<340.f) bSettingsControls=false;
-                    else if (LX>=356.f && LX<668.f) SelectPingButton(1);
-                }
-            }
-        }
-        return;
-    }
-    if (Key==EKeys::Up || Key==EKeys::Down)
-    {
-        SettingsRow=(SettingsRow+Count+(Key==EKeys::Up ? -1 : 1))%Count;
-        PrySfx::MenuCue(this,false);
-        return;
-    }
-    int32 Direction=0;
-    if (Key==EKeys::LeftMouseButton && !bRepeat)
-    {
-        int32 W=0,H=0;
-        float MouseX=0,MouseY=0;
-        GetViewportSize(W,H);
-        if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return;
-        const FLayout Layout(W,H);
-        const float X=MouseX/Layout.Scale-Layout.X;
-        const int32 Row=Layout.HitRow(X,MouseY/Layout.Scale-Layout.Y);
-        if (Row==INDEX_NONE) return;
-        SettingsRow=Row;
-        if (Row==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
-        if (Row==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
-        if (Row==int32(EPrySetting::ExitMenu)) { LeaveToMenu(); return; }
-        if (FLayout::IsToggle(EPrySetting(Row)) || (X>=FLayout::Plus && X<FLayout::Plus+FLayout::ButtonWidth))
-            Direction=1;
-        else if (X>=FLayout::Minus && X<FLayout::Minus+FLayout::ButtonWidth) Direction=-1;
-    }
-    else if (Key==EKeys::Enter && !bRepeat)
-    {
-        if (SettingsRow==int32(EPrySetting::Return)) { SetSettingsOpen(false); return; }
-        if (SettingsRow==int32(EPrySetting::Controls)) { bSettingsControls=true; return; }
-        if (SettingsRow==int32(EPrySetting::ExitMenu)) { LeaveToMenu(); return; }
-        if (FLayout::IsToggle(EPrySetting(SettingsRow))) Direction=1;
-    }
-    else if (Key==EKeys::Left || Key==EKeys::Right)
-    {
-        if (SettingsRow>=int32(EPrySetting::Controls))
-        {
-            const int32 FirstAction=int32(EPrySetting::Controls);
-            const int32 ActionCount=Count-FirstAction;
-            SettingsRow=FirstAction+(SettingsRow-FirstAction+ActionCount+(Key==EKeys::Right ? 1 : -1))%ActionCount;
-            PrySfx::MenuCue(this,false);
             return;
         }
-        Direction=Key==EKeys::Left ? -1 : 1;
+        if (Key==EKeys::LeftMouseButton)
+        {
+            FVector2D Position;
+            if (SettingsMouse(Position)) SettingsPoint(Position,true);
+            return;
+        }
     }
-
-    const auto Setting=EPrySetting(SettingsRow);
-    if (Direction && !(bRepeat && FLayout::IsToggle(Setting)) && Runner.AdjustMatchSetting(Setting,Direction))
-        PrySfx::MenuCue(this,true);
+    const auto Prefs=MatchPrefs();
+    SettingsResult(SettingsPanel.Input(Key,bRepeat,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); }));
 }
 
 void APryPlayerController::EndPlay(const EEndPlayReason::Type Reason)

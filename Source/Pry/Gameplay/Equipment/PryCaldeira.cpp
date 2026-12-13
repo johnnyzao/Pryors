@@ -1,4 +1,5 @@
 #include "PryCaldeira.h"
+#include "PryKeys.h"
 #include "PryGame.h"
 #include "PryCity.h"
 #include "PryBlock.h"
@@ -112,7 +113,7 @@ void APryCharacter::UtilityInput()
     PrepareKit();
     auto* PC=Cast<APlayerController>(Controller);
     if (!PC || !Eligible(*this)) return;
-    if (PC->WasInputKeyJustPressed(EKeys::Z))
+    if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Caldeira)))
     {
         StopFire(); EndAim();
         ServerUtility(Utility ? 0 : LastUtility);

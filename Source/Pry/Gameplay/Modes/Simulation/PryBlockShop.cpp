@@ -1,4 +1,5 @@
 #include "PryBlockShop.h"
+#include "PryKeys.h"
 #include "PryBlock.h"
 #include "PryBrumaCanvas.h"
 #include "PryCity.h"
@@ -128,14 +129,14 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
     const bool Next=Key==EKeys::MouseScrollDown,Back=Key==EKeys::MouseScrollUp;
     if (!Open())
     {
-        if (Key==EKeys::E && Near(*P)) SetView(PC,EView::Shop);
-        else if (Key==EKeys::K) SetView(PC,EView::Inventory);
-        else if (P->Utility) return false; // Z has its own existing selection mode.
+        if (Key==PryKeys::Get(EPryAction::Use) && Near(*P)) SetView(PC,EView::Shop);
+        else if (Key==PryKeys::Get(EPryAction::Inventory)) SetView(PC,EView::Inventory);
+        else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
             if (Slots.IsValidIndex(Slot)) Select(Slots[Slot],*P);
         }
-        else if (Key==EKeys::Q) Select(Previous,*P);
+        else if (Key==PryKeys::Get(EPryAction::Swap)) Select(Previous,*P);
         else if (Next || Back)
         {
             const int32 I=Slots.IndexOfByKey(Selected);
@@ -146,7 +147,8 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
-    if (Key==EKeys::Escape || Key==EKeys::E || Key==EKeys::K || (Buying && !Near(*P)))
+    if (Key==EKeys::Escape || Key==PryKeys::Get(EPryAction::Use) ||
+        Key==PryKeys::Get(EPryAction::Inventory) || (Buying && !Near(*P)))
         SetView(PC,EView::Closed);
     else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
     else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;

@@ -12,6 +12,9 @@
 #include "PryFacetas.h"
 #include "PryPings.h"
 #include "PryReloadView.h"
+#include "PryPerspective.h"
+#include "PrySettings.h"
+#include "PryKeys.h"
 #include "PryGame.generated.h"
 
 class UAudioComponent;
@@ -21,7 +24,6 @@ class USoundBase;
 class UStaticMeshComponent;
 class APryCharacter;
 class APryCar;
-enum class EPrySetting : uint8;
 struct FPryLightTrail
 {
     FVector Start, End;
@@ -135,6 +137,9 @@ public:
     void CityAction(APryCharacter* Player, int32 Choice);
     void CityTick(float Dt);
     bool TradeAction(APryCharacter* Player,bool Drop);
+    int32 AllocateFieldItem() { return NextFieldItem++; }
+    void SpawnFieldCaches();
+    int32 NextFieldItem=1;
     void TradeStep();
     double RefillAt[2]{};
     void ResetBank();
@@ -208,6 +213,9 @@ public:
     // 0 retains the Estaleiro loadout. 1..3 displays a cosmetic Facetas model.
     UPROPERTY(Replicated) uint8 Facet = 0;
     int32 DesignIndex() const { return bCompact ? 1 : PrimaryDesign; }
+    // Picks a model through the server rules. Keys 1/2/3 are slots, so tests and menus choose models here.
+    void SelectDesign(uint8 Choice) { ServerDesign(Choice); }
+    void SuspendFieldPointer();
     UPROPERTY(Replicated) int32 Charge = 24;
     UPROPERTY(Replicated) int32 SpareCharge = 10;
     UPROPERTY(Replicated) double ReloadUntil = 0;
@@ -224,11 +232,16 @@ public:
     float Sensitivity = .12f;
     float BaseFov = 94;
     bool bComfort = false;
+    PrySettings::FPerspectiveOptions PerspectiveOptions;
+    bool ShowsFirstPerson() const { return bShowingFirstPerson; }
     int32 MasterVolume = 100;
     bool AdjustMatchSetting(EPrySetting Setting,int32 Direction);
     void SuspendMatchInput();
+    void RebindKeys();
+    uint32 KeyRevision = 0;
     void RefreshPractice();
     virtual void CalcCamera(float DeltaTime, FMinimalViewInfo& OutResult) override;
+    virtual FRotator GetBaseAimRotation() const override;
     UPROPERTY(Replicated) int32 BotNumber = 0;
     UPROPERTY(Replicated) bool bBotEast = false;
     UPROPERTY(Replicated) int32 HP = 100;
@@ -289,6 +302,9 @@ public:
     void Hatch(){ServerHatch();}
 private:
     void LoadMatchSettings();
+    PryPerspective::FState Perspective;
+    bool bShowingFirstPerson=false;
+    void SetPerspectiveVisibility(bool bFirstPerson);
     friend bool PryPings::Aim(APryCharacter& Player, const APlayerController& Controller);
     friend bool PryPings::Mark(APryCharacter& Player, const FVector& WorldPoint);
     friend TArray<PryPings::FMarker> PryPings::Active(const APryCharacter& Player);
@@ -405,6 +421,7 @@ private:
     void StartFire();
     void StopFire();
     void StartAim();
+    void ReleaseAim();
     void EndAim();
     void ToggleGuide();
     void ToggleSound();
@@ -428,5 +445,4 @@ private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
-    void DrawSettings(const APryCharacter& Player,const class APryPlayerController& PC);
 };
