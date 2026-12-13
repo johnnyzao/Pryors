@@ -427,5 +427,6 @@ public:
 private:
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Relief;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaIcons;
     void DrawSettings(const APryCharacter& Player,const class APryPlayerController& PC);
 };

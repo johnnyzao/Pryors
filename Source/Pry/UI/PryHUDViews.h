@@ -13,6 +13,7 @@ namespace PryHUDCanvas
     {
         FVector Point;
         FString Mode,Task,Detail;
+        EBrumaIcon Icon=EBrumaIcon::None;
     };
     // One draw only. The minimap, status list and world labels see the same players.
     struct FTeamOverlay
