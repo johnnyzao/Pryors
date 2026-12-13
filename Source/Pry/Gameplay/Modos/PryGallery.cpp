@@ -7,6 +7,7 @@
 #include "Engine/GameInstance.h"
 #include "PryLook.h"
 #include "PryRange.h"
+#include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "PrySfx.h"
 #include "Camera/CameraActor.h"
@@ -42,6 +43,7 @@ void APryGallery::BeginPlay()
     const bool bPractice=UGameplayStatics::GetCurrentLevelName(this,true)==TEXT("Treino");
     if (!bPractice) Pavilion();
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
+    LookoutArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Lookout.T_Lookout"), nullptr, LOAD_NoWarn);
     if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Estilos.Estilos"));
     if (!bPractice)
     {
@@ -141,6 +143,7 @@ void APryGallery::SetMenuIdleLimit(bool Enable)
 void APryGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
     SetMenuIdleLimit(false);
+    if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
     Super::EndPlay(Reason);
 }
 
@@ -152,6 +155,27 @@ void APryGallery::SwitchView(EGalleryView Next)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
         MenuRow=PryMenu::Play;
+        const bool bAutoSkip=bBase || bReduced ||
+            FParse::Param(FCommandLine::Get(),TEXT("PryBlockTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("PryGalleryTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("PryTrackTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("PryWardrobe")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("PryInventory"));
+        MenuBootTime=bAutoSkip ? 10.f : 0.f;
+        bMenuBootDone=bAutoSkip;
+        if (!MenuAmbience && PrySfx::CanPlay(GetWorld()))
+        {
+            if (auto* Waves=PrySfx::Load(TEXT("SFX_Harbour")))
+            {
+                // Calm, soft coastal harbour ambience on menu entry
+                MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.035f);
+            }
+        }
+    }
+    else if (MenuAmbience)
+    {
+        MenuAmbience->Stop();
+        MenuAmbience=nullptr;
     }
     SetCursorMode(View==EGalleryView::Menu || View==EGalleryView::Index || bFitting);
 }
@@ -393,6 +417,11 @@ void APryGallery::UpdateCamera(float Dt)
             SetMenuIdleLimit(Slate.GetCurrentTime()-LastActivity>=12.);
         }
         if (!bReduced) MenuTime+=Dt;
+        if (!bMenuBootDone)
+        {
+            MenuBootTime+=Dt;
+            if (MenuBootTime>=4.95f) bMenuBootDone=true;
+        }
         const double Orbit=FMath::Sin(MenuTime*.19);
         const FVector Eye(-525+34*Orbit,-124-59*Orbit,161+11*Orbit);
         const FVector Centre(0,-430,93);
