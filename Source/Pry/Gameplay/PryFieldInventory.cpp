@@ -6,7 +6,6 @@
 #include "PryGame.h"
 #include "PryCar.h"
 #include "PryEstaleiro.h"
-#include "PryFacetas.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 
@@ -172,7 +171,7 @@ void APryPlayerController::BeginField(APryCharacter& Runner)
         FieldEquipment={Primary,Secondary};
         FieldShortcuts[0]=Primary.Id;
         FieldShortcuts[1]=Secondary.Id;
-        for (uint8 Design=2; Design<Estaleiro::Count+Facetas::Count; ++Design)
+        for (uint8 Design=2; Design<Estaleiro::Count; ++Design)
             Insert(FieldPack,NewItem(*Game,WeaponBase+Design,true));
     }
     if (Wallet.Vest)
@@ -412,7 +411,7 @@ void APryPlayerController::ClearFieldLoot(APryCharacter* Runner,bool bDrop)
 
 void APryPlayerController::FieldDefaultWeapon(APryCharacter& Runner)
 {
-    const int32 Current=Runner.Facet ? Estaleiro::Count+Runner.Facet-1 : Runner.DesignIndex();
+    const int32 Current=Runner.DesignIndex();
     if (FieldOwnsDesign(uint8(Current))) return;
     if (const auto* Weapon=FieldEquipment.FindByPredicate([](const FPryFieldItem& Item){return IsWeapon(Item.Kind);}))
         Runner.SelectDesign(Weapon->Kind-WeaponBase);

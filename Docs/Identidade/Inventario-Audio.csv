@@ -341,26 +341,6 @@ Preservado;Utilitários Caldeira;Content/Pry/Caldeira/S_Lume.uasset;;;;3268cf0ed
 Preservado;Utilitários Caldeira;Content/Pry/Caldeira/S_Nevoa.uasset;;;;efafc587942b55633faeef08154c73e6a59666f5462fe0ff068daf23cb1693dd
 Preservado;Utilitários Caldeira;Content/Pry/Caldeira/S_Sismo.uasset;;;;3d67acf76e4965852485bd79abafe250a6d12449dbcec8d45f953458c3ee91c6
 Preservado;Utilitários Caldeira;Content/Pry/Caldeira/S_Voo.uasset;;;;c628064a2f4b67988bddb332fa5b642742483b7b71e331004f08d741605293e9
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Body1.uasset;;;;eefc9ba93b7c452fb699028295bf191cfd50b1603a94e65fddeb627b958d3b2c
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Body2.uasset;;;;3d728b42b7e2d3c0e328b76237d449b935bca81e3bb9d2ea7a4291c0afdda423
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/DuetoDraw.uasset;;;;503b93f5b188a553bb6495210e6d25d84cfc60367cb3f3a6b9e75e4119f3c0bf
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/DuetoInspect.uasset;;;;8d157015158a4342ddfd123c8a90b9bd0608f18914cddf87940b1e9fedf67f30
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Glass1.uasset;;;;b4dc5c2cfbb1f25122a22dab5d5ef9515058462ec873005a6b4dc63926f3ad12
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Glass2.uasset;;;;64d4117093687212015a33b6dbff9f33097e7b40f5ca5890d570697ee6e24474
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Metal1.uasset;;;;e4788680037c41ce31d8fde4c78c83df14d36d7cd02e559c1a6803f9828f0a01
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Metal2.uasset;;;;e34fcff53d4481a956db04d171afb5eb9cafab5364fd440983c160ecacc55d7f
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Stone1.uasset;;;;a56c3cb501ca72124ed7a369c2ab9884d150d6fd58a9d8c505b9eaa4a17aeb05
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Stone2.uasset;;;;791504e19850bec826866926bcb5c65d887c80292ce5d8c8fe920d388e2e1dd8
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/SwingL1.uasset;;;;613decf8b71b29cc926023d3aaf8046e85e3460057f301e9358ad9b4998fd162
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/SwingL2.uasset;;;;606ac0b07b4225ab8f5f8f48ff802e8d76ac0fd4ad618be56e34cf8be9c2dc5a
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/SwingR1.uasset;;;;bfa168d1beda191f9fa0637f4d8f1fa4d008b0444cb22a543b764e19f05aa408
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/SwingR2.uasset;;;;978c9bb392fec52b70ae51415763dde39e0e27bd8409e9ac4dcd042feedfd7c5
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/VazanteDraw.uasset;;;;b0456d89dfc1963a745b5ab5495aaf457c64974a8df8243fff87270f741f8bbc
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/VazanteInspect.uasset;;;;3411615eccbb3ecf89162ab030bd11a4eca99c782ece918da153dd296874d34b
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/VorticeDraw.uasset;;;;eebc17c00a6ae325d831b2a89f07af1bf0d095430b492d1d0441c0dfe06d3e76
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/VorticeInspect.uasset;;;;031a47c29ca946b9c2fb0c1078a45e7903b5fe6f547b9447505c504690a08a07
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Wood1.uasset;;;;f8d0a4bbfccdd0225d684ed435487f2e2f2506d624de93c676f035fdfb903d6d
-Preservado;Facetas · gesto ou contacto;Content/Pry/Facetas/Approved/Audio/Wood2.uasset;;;;1f0271ec17fa99fbfd8224b471b18069f90b422a91f97edecc2b8781613a846b
 Apoio V3;Passo em piso duro 1;Content/Pry/Audio/ApoioV3/Hard1.uasset;Assets/Partilhados/Audio/ApoioV3/Hard1.wav;0.126;Não;255794fbf7e300436116484bc303d5436287625d07fba042293947d68607731c
 Apoio V3;Passo em piso duro 2;Content/Pry/Audio/ApoioV3/Hard2.uasset;Assets/Partilhados/Audio/ApoioV3/Hard2.wav;0.126;Não;b87dbf7af8bbd95aec66e9bb09b93c8f9faa10ccd5dd92691011e743397b1347
 Apoio V3;Passo em piso duro 3;Content/Pry/Audio/ApoioV3/Hard3.uasset;Assets/Partilhados/Audio/ApoioV3/Hard3.wav;0.126;Não;8b8a5353d3ca1acd655b32e468aac6e9eaab0cce9b3b22dec7eae5748b4ae684

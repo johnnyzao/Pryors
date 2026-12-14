@@ -6,7 +6,6 @@
 #include "PryGame.h"
 #include "PryCar.h"
 #include "PryEstaleiro.h"
-#include "PryFacetas.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "InputKeyEventArgs.h"
@@ -79,7 +78,7 @@ PryFieldInventoryUI::FView APryPlayerController::FieldView() const
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<APryCharacter>(GetPawn());
-    const int32 Active=Runner ? (Runner->Facet ? Estaleiro::Count+Runner->Facet-1 : Runner->DesignIndex()) : INDEX_NONE;
+    const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
         const FPryFieldItem* Item=Find(FieldPack,FieldShortcuts[I]);

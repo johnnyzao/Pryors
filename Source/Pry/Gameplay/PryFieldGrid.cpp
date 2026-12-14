@@ -1,6 +1,5 @@
 #include "PryFieldGrid.h"
 #include "PryEstaleiro.h"
-#include "PryFacetas.h"
 #include "PryTrade.h"
 
 namespace
@@ -38,7 +37,7 @@ namespace
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==PryTrade::Count);
     static_assert(PryTrade::Count<=PryFieldGrid::WeaponBase);
-    static_assert(PryFieldGrid::WeaponBase+Estaleiro::Count+Facetas::Count<=PryFieldGrid::Silk);
+    static_assert(PryFieldGrid::WeaponBase+Estaleiro::Count<=PryFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
     {
@@ -47,7 +46,6 @@ namespace
         if (IsWeapon(Kind))
         {
             const int32 Design=Kind-WeaponBase;
-            if (Design>=Estaleiro::Count) return {TEXT("Faca"),2,1,1};
             return {Design==1 ? TEXT("Pistola") : TEXT("Arma principal"),2,2,1};
         }
         switch (Kind)
@@ -76,7 +74,7 @@ namespace
 
 bool PryFieldGrid::IsWeapon(uint8 Kind)
 {
-    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count+Facetas::Count;
+    return Kind>=WeaponBase && Kind<WeaponBase+Estaleiro::Count;
 }
 
 bool PryFieldGrid::IsVest(uint8 Kind)
@@ -104,7 +102,7 @@ PryFieldGrid::FDefinition PryFieldGrid::Describe(uint8 Kind)
     else if (IsWeapon(Kind))
     {
         const int32 Design=Kind-WeaponBase;
-        Name=Design<Estaleiro::Count ? Estaleiro::Designs[Design].Name : Facetas::Designs[Design-Estaleiro::Count].Name;
+        Name=Estaleiro::Designs[Design].Name;
     }
     else
     {

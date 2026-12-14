@@ -14,7 +14,6 @@ struct FPryAdminMenu
     enum EKind : uint8
     {
         WeaponDesign,
-        KnifeDesign,
         CaldeiraUtility,
         TradeItem,
         DrivableCar,

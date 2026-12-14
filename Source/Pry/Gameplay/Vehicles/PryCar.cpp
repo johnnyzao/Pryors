@@ -502,12 +502,6 @@ void APryCar::Follow(float Dt,FMinimalViewInfo& View)
 }
 void APryCharacter::UseCar()
 {
-    // Keep F for an available vehicle. I also works beside a parked car.
-    if (Facet && OnFootNow() && !HasCase() && !APryCar::Near(this))
-    {
-        FacetInput(Facetas::EClip::Inspect);
-        return;
-    }
     ServerUseCar();
 }
 void APryCharacter::ServerUseCar_Implementation()
