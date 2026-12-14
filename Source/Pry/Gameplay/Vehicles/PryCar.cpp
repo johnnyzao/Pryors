@@ -3,6 +3,7 @@
 #include "PryDents.h"
 #include "PryDriving.h"
 #include "PrySfx.h"
+#include "PryPanelAudio.h"
 #include "PryGame.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
@@ -73,6 +74,8 @@ void APryCar::BeginPlay()
     Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,82));
     Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pry/Art/Palette/M_rubber")));
+    if (PrySfx::CanPlay(GetWorld()))
+        if (auto* Bank=GetWorld()->GetSubsystem<UPryPanelAudio>()) Bank->Prepare();
     Motor->SetSound(PrySfx::Load(TEXT("EngineLoop")));
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=PrySfx::Load(TEXT("GT_Crash"));
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=PrySfx::Load(TEXT("GT_Wreck"));
@@ -155,6 +158,24 @@ void APryCar::ClearContact()
     ContactVelocity=ImpactDirection=FVector::ZeroVector;
     ImpactAge=1.f;
     ImpactStrength=ImpactCooldown=0.f;
+}
+
+bool APryCar::IsAudioTyre(const UPrimitiveComponent* Part) const
+{
+    if (!Part) return false;
+    for (const auto& Wheel : (FleetVariant ? FleetWheels : Wheels))
+        if (Part==Wheel.Get()) return true;
+    return false;
+}
+
+bool APryCar::IsAudioPanel(const UPrimitiveComponent* Part) const
+{
+    if (!Part) return false;
+    // The GT has a separate lens mesh. Lights and wheels are separate from the body.
+    if (!FleetVariant) return Part==Body.Get() || Part==Lid.Get();
+    if (IsAudioTyre(Part)) return false;
+    for (const auto& Panel:FleetParts) if (Part==Panel.Get()) return true;
+    return false;
 }
 
 bool APryCar::ReducedMotion() const

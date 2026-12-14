@@ -25,6 +25,7 @@
 #include "Net/UnrealNetwork.h"
 #include "PryContact.h"
 #include "PrySfx.h"
+#include "PryPanelAudio.h"
 #include "PryWeaponAudio.h"
 #include "TimerManager.h"
 #if !UE_BUILD_SHIPPING
@@ -553,6 +554,7 @@ FVector APryCharacter::MuzzlePoint(bool bView) const
 
 void APryCharacter::EmitPulse()
 {
+    UPryPanelAudio::NoteLocalShot(GetWorld());
     Pulse=1;
     LastShotAt=Clock();
     const int32 Index=DesignIndex();
@@ -615,7 +617,7 @@ void APryCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize>
         UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f));
 }
 
-void APryCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed)
+void APryCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre)
 {
     if (GetNetMode()==NM_DedicatedServer || !Surfaces.IsValidIndex(Surface)) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
@@ -623,6 +625,7 @@ void APryCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_Ne
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
     PryContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
     if (!IsLocallyControlled()) return;
+    if ((bCarPanel || bTyre) && UPryPanelAudio::Play(this,Surface,bTyre)) return;
     if (auto* Cue=EstaloTake(EstaloSurfaces,Surface))
         UGameplayStatics::PlaySound2D(this,Cue,1.05f);
     else if (Surfaces[Surface])

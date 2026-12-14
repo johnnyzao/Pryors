@@ -1,4 +1,6 @@
 #include "PrySfx.h"
+#include "PryPanelAudio.h"
+#include "PryContact.h"
 #include "AudioDeviceManager.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "AudioMixerDevice.h"
@@ -138,6 +140,7 @@ namespace PrySfx
 
         E Category(const FString& Name,bool Facet)
         {
+            if (Name.StartsWith(TEXT("Panel"))) return E::Impacts;
             if (Name==TEXT("SFX_Harbour")) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
             if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime")) return E::Interface;
@@ -263,7 +266,37 @@ namespace PrySfx
                 }),Time,false);
             };
             const bool bSupport=FParse::Param(FCommandLine::Get(),TEXT("PryAudioProbeSupport"));
-            if (bSupport)
+            const bool bPanels=FParse::Param(FCommandLine::Get(),TEXT("PryPanelProbe"));
+            const bool bPanelMix=FParse::Param(FCommandLine::Get(),TEXT("PryPanelMix"));
+            const bool bTyreMix=FParse::Param(FCommandLine::Get(),TEXT("PryTyreMix"));
+            if (bPanelMix || bTyreMix)
+            {
+                // Reference, then the same shot with the actual panel playback path.
+                for (int32 I=0;I<5;++I)
+                {
+                    const float At=.5f+1.4f*I;
+                    Play(At,TEXT("Lambda0_shot0_0"),1.05f);
+                    if (!I) continue;
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,bTyreMix]()
+                    {
+                        UPryPanelAudio::NoteLocalShot(World);
+                        UPryPanelAudio::Play(World,PryContact::Metal,bTyreMix);
+                    }),At,false);
+                }
+            }
+            else if (bPanels)
+            {
+                for (int32 I=0;I<10;++I)
+                {
+                    FTimerHandle Timer;
+                    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,I]()
+                    {
+                        UPryPanelAudio::Play(World,I<5 ? PryContact::Glass : PryContact::Metal);
+                    }),.5f+1.55f*I,false);
+                }
+            }
+            else if (bSupport)
             {
                 Play(.4f,TEXT("SFX_MenuConfirm"),.46f);
                 Play(1.f,TEXT("Equip"),.68f);
@@ -299,7 +332,7 @@ namespace PrySfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

@@ -367,3 +367,15 @@ Apoio V3;Passo em areia 1;Content/Pry/Audio/ApoioV3/Step1.uasset;Assets/Partilha
 Apoio V3;Passo em areia 2;Content/Pry/Audio/ApoioV3/Step2.uasset;Assets/Partilhados/Audio/ApoioV3/Step2.wav;0.139;Não;b97904dd20c78cf20b4df82b89c7835c33bb7f73022f11ae315d95e969fd63fd
 Apoio V3;Passo em areia 3;Content/Pry/Audio/ApoioV3/Step3.uasset;Assets/Partilhados/Audio/ApoioV3/Step3.wav;0.139;Não;576b37ce6da54605b0777ec3792828aecb9f5315efbda00fa882a2c2806b045a
 Apoio V3;Passo em areia 4;Content/Pry/Audio/ApoioV3/Step4.uasset;Assets/Partilhados/Audio/ApoioV3/Step4.wav;0.139;Não;684284d216dc979af5753975eec649904f2df9254e8c192c3533d0bb0ca52ede
+Painéis V4;Vidro automóvel 1;Content/Pry/Audio/PaineisV4/Glass1.uasset;Assets/Veiculos/Audio/PaineisV4/Glass1.wav;1.17904;Não;05a755e819fa439dc62180903c76b2c956cb273fcdb04148d50b707aa0ad66b7
+Painéis V4;Vidro automóvel 2;Content/Pry/Audio/PaineisV4/Glass2.uasset;Assets/Veiculos/Audio/PaineisV4/Glass2.wav;1.27717;Não;b4d9552798e1adb02d8e951b82517fdc31e61e47d5f71adf35d71cbffd6d63f2
+Painéis V4;Vidro automóvel 3;Content/Pry/Audio/PaineisV4/Glass3.uasset;Assets/Veiculos/Audio/PaineisV4/Glass3.wav;1.32;Não;8f3a1a56dd1e640914aac92d67d0854fc584cb29044c05cd3b6907b3a3c1d29a
+Painéis V4;Vidro automóvel 4;Content/Pry/Audio/PaineisV4/Glass4.uasset;Assets/Veiculos/Audio/PaineisV4/Glass4.wav;1.25;Não;200b1b4cc253e496450c076ad8b2bc1df00b64ffb85a7a5befeb34011a4b75be
+Painéis V4;Chapa automóvel 1;Content/Pry/Audio/PaineisV4/Panel1.uasset;Assets/Veiculos/Audio/PaineisV4/Panel1.wav;0.828;Não;346db4a5562af567fac3c4c70df1d13a758ae456b5b285e54c99aa9628a29676
+Painéis V4;Chapa automóvel 2;Content/Pry/Audio/PaineisV4/Panel2.uasset;Assets/Veiculos/Audio/PaineisV4/Panel2.wav;0.828;Não;fe528ef0db70cad33e6c5f3e1a92ba531c806538fcaa138deba0fc1f2b96e94f
+Painéis V4;Chapa automóvel 3;Content/Pry/Audio/PaineisV4/Panel3.uasset;Assets/Veiculos/Audio/PaineisV4/Panel3.wav;0.828;Não;fda5e6125c33ca7444cefde38fc4df8ac26ab2ec1e984005b67d7702a64fb5fa
+Painéis V4;Chapa automóvel 4;Content/Pry/Audio/PaineisV4/Panel4.uasset;Assets/Veiculos/Audio/PaineisV4/Panel4.wav;0.828;Não;a6991b6200b13466781b02b7bc0acb7eba99039eabd1103540bc2ed27bfefee3
+Painéis V4;Pneu a rebentar 1;Content/Pry/Audio/PaineisV4/Tyre1.uasset;Assets/Veiculos/Audio/PaineisV4/Tyre1.wav;1.303000;Não;28128ad9ae1b10a8cac383f65efb0a6344e59b739ac2fd0c1e89638488ea164f
+Painéis V4;Pneu a rebentar 2;Content/Pry/Audio/PaineisV4/Tyre2.uasset;Assets/Veiculos/Audio/PaineisV4/Tyre2.wav;1.403000;Não;9e8780850a845211d90ef54cb932bea8011c8a15383ba30fe4192fed79882967
+Painéis V4;Pneu a rebentar 3;Content/Pry/Audio/PaineisV4/Tyre3.uasset;Assets/Veiculos/Audio/PaineisV4/Tyre3.wav;1.243000;Não;0c97b5a1722a67dd8e898c6505a70cae55db375506ae04b1901c0d3e798f04c1
+Painéis V4;Pneu a rebentar 4;Content/Pry/Audio/PaineisV4/Tyre4.uasset;Assets/Veiculos/Audio/PaineisV4/Tyre4.wav;1.373000;Não;1d75fc83dc4729ee03f738f14d5d206d5d876460281c4ea8442d2e648ecb7d72

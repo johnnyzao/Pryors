@@ -602,11 +602,13 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
             continue;
         }
         const bool Repeat=Surface && Counted.Contains(Surface);
-        if (auto* Vehicle=Cast<APryCar>(Surface))
+        auto* Vehicle=Cast<APryCar>(Surface);
+        if (Vehicle)
             Vehicle->RegisterPulse(Address,!Repeat);
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
-        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryGenerated") || Surface->ActorHasTag("PryBlockScene")));
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryGenerated") || Surface->ActorHasTag("PryBlockScene")),
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()));
         if (auto* Plate = Cast<APryPlate>(Surface))
         {
             bool bCleared=false;
