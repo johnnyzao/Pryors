@@ -21,8 +21,8 @@ namespace
 
     bool PaceAllowed(const APryCharacter& P,int32 Id)
     {
-        return P.OnFootNow() && P.GetCharacterMovement()->IsMovingOnGround() &&
-            P.GetVelocity().Size2D()<=(PryTrade::Walk(Id) ? 565. : 5.);
+        return P.OnFootNow() && PryTrade::CanContinueUse(Id,
+            P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }
 }
 
@@ -143,12 +143,12 @@ void APryPlayerController::TradeTick(APryCharacter* Runner)
     static const bool bConsumeProbe=FParse::Param(FCommandLine::Get(),TEXT("PryConsumeTest"));
     if (bConsumeProbe && Runner->IsLocallyControlled()) return;
 #endif
-    // Finished, interrupted or reset elsewhere: put the supply away and draw the weapon again.
+    // Finished, interrupted or reset elsewhere: only changing equipment needs a draw delay.
     const auto FinishGesture=[Runner]()
     {
         if (!Runner->Consuming) return;
+        if (Wear(Runner->Consuming)) Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
         Runner->Consuming=0;
-        Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
         Runner->ForceNetUpdate();
     };
     if (Runner->Consuming!=Applying) FinishGesture();

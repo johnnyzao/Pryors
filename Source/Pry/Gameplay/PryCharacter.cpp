@@ -1,4 +1,5 @@
 #include "PryGame.h"
+#include "PryTradeRules.h"
 
 void APryCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
@@ -465,7 +466,7 @@ void APryCharacter::Tick(float DeltaSeconds)
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=PryFps::Patterns[DesignIndex()];
     // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
-    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || Consuming ||
+    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || PryTrade::Wear(Consuming) ||
         (Identity && Identity->Profile==PryCity::Civil) || (PC && PC->SettingsOpen()))
     {
         bFiring=false;

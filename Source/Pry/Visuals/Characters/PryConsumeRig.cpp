@@ -23,10 +23,18 @@ namespace
     }
 }
 
+bool APryCharacter::ShowConsumeGesture() const
+{
+    if (!Consuming || !OnFootNow()) return false;
+    const double Now=Clock();
+    // Give attacks the hands without changing the replicated application timer.
+    return Now<ConsumeEnd && Now-(IsLocallyControlled() ? LastShotAt : RemoteAt)>.3;
+}
+
 void APryCharacter::UpdateConsume(bool bCarry)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    const uint8 Item=OnFootNow() ? Consuming : 0;
+    const uint8 Item=ShowConsumeGesture() ? Consuming : 0;
     const auto Gesture=PryConsume::For(Item);
     const bool bUsing=Gesture!=PryConsume::EGesture::None && Clock()<ConsumeEnd;
     if (!bUsing && !bSupplyShown)
@@ -80,7 +88,7 @@ void APryCharacter::UpdateConsume(bool bCarry)
 
 void APryCharacter::PoseConsumeView()
 {
-    if (!Consuming || !OnFootNow()) return;
+    if (!ShowConsumeGesture()) return;
     const auto Gesture=PryConsume::For(Consuming);
     if (Gesture==PryConsume::EGesture::None) return;
     const double Now=Clock();
