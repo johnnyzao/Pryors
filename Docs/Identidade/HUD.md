@@ -28,7 +28,7 @@ Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a co
 
 A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação. O movimento reduzido fixa a caveira, retira as partículas de acerto e fixa os algarismos.
 
-No Unreal, abre o mapa de treino com `-game -PryRangeTest -PrySeriesTest` e som ativo para verificar oito eliminações. A opção `-PryFirstKill` troca apenas a abertura do treino por «First Kill».
+A interpretação aprovada em 14/12/2026 é [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). O jogo carrega as seis falas de `/Game/Pry/Audio/Laura1`. Para gravar a sequência no Unreal em desenvolvimento, abre Menu com `-game -PryWardrobe -PryAudioProbe=<pasta-absoluta> -PryAudioProbeSeries` e som ativo. A sessão de teste grava PryAudioProbe.wav e termina. A opção `-PryFirstKill` troca apenas a abertura do treino por «First Kill».
 
 [Originais e reprodução](../../Assets/Interface/HUD/Series13/Creditos.txt) · [Animação comum ao HUD e à Doca 07](../../Source/Pry/UI/PryHitFeedback.h)
 
