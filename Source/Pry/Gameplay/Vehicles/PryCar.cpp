@@ -37,8 +37,13 @@ APryCar::APryCar()
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetRelativeLocation(FVector(0,0,-59));
     Motor=CreateDefaultSubobject<UAudioComponent>(TEXT("Motor"));
-    Motor->SetupAttachment(Hull);
-    Motor->bAutoActivate=false;
+    RoadAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Rolling"));
+    SlipAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Skidding"));
+    for (UAudioComponent* Layer : {Motor.Get(),RoadAudio.Get(),SlipAudio.Get()})
+    {
+        Layer->SetupAttachment(Hull);
+        Layer->bAutoActivate=false;
+    }
 }
 void APryCar::BeginPlay()
 {
@@ -76,7 +81,18 @@ void APryCar::BeginPlay()
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pry/Art/Palette/M_rubber")));
     if (PrySfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UPryPanelAudio>()) Bank->Prepare();
-    Motor->SetSound(PrySfx::Load(TEXT("EngineLoop")));
+    if (PrySfx::CanPlay(GetWorld()))
+    {
+        auto Bind=[](UAudioComponent* Layer,const TCHAR* Path)
+        {
+            auto* Wave=LoadObject<USoundWave>(nullptr,Path);
+            PrySfx::Route(Wave);
+            Layer->SetSound(Wave);
+        };
+        Bind(Motor,TEXT("/Game/Pry/Audio/Rebite/Engine.Engine"));
+        Bind(RoadAudio,TEXT("/Game/Pry/Audio/Rebite/Road.Road"));
+        Bind(SlipAudio,TEXT("/Game/Pry/Audio/Rebite/Slip.Slip"));
+    }
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=PrySfx::Load(TEXT("GT_Crash"));
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=PrySfx::Load(TEXT("GT_Wreck"));
     Smooth=GetActorLocation();
@@ -93,6 +109,7 @@ void APryCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(APryCar,OpenAngle);
     DOREPLIFETIME(APryCar,Driver);
     DOREPLIFETIME(APryCar,Speed);
+    DOREPLIFETIME(APryCar,Gas);
     DOREPLIFETIME(APryCar,Slip);
     DOREPLIFETIME(APryCar,Rack);
     DOREPLIFETIME(APryCar,Integrity);
@@ -429,13 +446,38 @@ void APryCar::Tick(float Dt)
     Body->SetWorldLocationAndRotation((Precise ? GetActorLocation() : Smooth)-FVector(0,0,59),BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
     const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1e5;
-    if (Running() && Driver!=nullptr && Distance<3200)
+    if (!Motor->GetSound()) return;
+    const float Near=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
+    const float V=FMath::Min(K,1.f);
+    const bool Powered=Running() && Driver!=nullptr;
+    AudioLoad=FMath::FInterpTo(AudioLoad,Powered ? FMath::Abs(Gas) : 0.f,Dt,12.f);
+    const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
+    AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
+    auto Mix=[Near](UAudioComponent* Layer,float Gain,float Pitch)
     {
-        Motor->SetVolumeMultiplier((.25f+.27f*K)*FMath::Clamp(1-Distance/3200.f,0.f,1.f));
-        Motor->SetPitchMultiplier(.86f+1.55f*K+.34f*FMath::Frac(K*3));
-        if (!Motor->IsPlaying()) Motor->Play();
-    }
-    else if (Motor->IsPlaying()) Motor->Stop();
+        if (Gain*Near<.001f)
+        {
+            if (Layer->IsPlaying())
+            {
+                UE_LOG(LogTemp,Verbose,TEXT("Rebite stop %s"),*GetNameSafe(Layer->GetSound()));
+                Layer->Stop();
+            }
+            return;
+        }
+        Layer->SetVolumeMultiplier(Gain*Near);
+        Layer->SetPitchMultiplier(Pitch);
+        if (!Layer->IsPlaying())
+        {
+            Layer->Play();
+            UE_LOG(LogTemp,Verbose,TEXT("Rebite start %s playing=%d gain=%.3f pitch=%.3f"),
+                *GetNameSafe(Layer->GetSound()),int32(Layer->IsPlaying()),Gain*Near,Pitch);
+        }
+    };
+    Mix(Motor,Powered ? (.35f+.30f*V)*(.77f+.52f*AudioLoad) : 0.f,
+        .97f+1.07f*V+.48f*AudioLoad+.21f*FMath::Frac(3.f*V));
+    // Tyres still roll when the driver jumps out of a moving car.
+    Mix(RoadAudio,.25f*FMath::Sqrt(V),.32f+1.5f*V);
+    Mix(SlipAudio,.33f*AudioSlide,1.f);
 }
 void APryCar::Follow(float Dt,FMinimalViewInfo& View)
 {
