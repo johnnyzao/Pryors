@@ -608,7 +608,8 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryGenerated") || Surface->ActorHasTag("PryBlockScene")),
-            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()));
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()),
+            Vehicle && Vehicle->IsAudioLamp(Address));
         if (auto* Plate = Cast<APryPlate>(Surface))
         {
             bool bCleared=false;
