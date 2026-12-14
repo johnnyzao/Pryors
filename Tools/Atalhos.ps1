@@ -35,9 +35,6 @@ if ($Tecnicos) {
     $modes = [ordered]@{
         'Live' = 'Live -Base'
         'Editor' = 'Live'
-        'Campo de Treino' = 'Live -Range'
-        'Facetas' = 'Live -Range -RangeModel 9'
-        'Pista de Testes' = 'Live -Track'
         'Vestuário' = 'Live -Wardrobe'
         'Simulação' = 'Live -Simulation'
         'Treino de equipas' = 'Live -Training'
@@ -47,5 +44,4 @@ if ($Tecnicos) {
         New-PryShortcut $folder "PRY $($entry.Key)" 'Pry.ps1' $entry.Value
     }
     New-PryShortcut $folder 'PRY Caldeira' 'Caldeira/Caldeira.ps1' 'Jogar'
-    New-PryShortcut $folder 'PRY Foz' 'Foz.ps1' ''
 }

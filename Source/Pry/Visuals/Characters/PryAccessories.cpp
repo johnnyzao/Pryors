@@ -1,6 +1,5 @@
 #include "PryAccessories.h"
 #include "PryEstaleiro.h"
-#include "PryRange.h"
 #include "PryGame.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -110,11 +109,6 @@ namespace PryAccessories
     }
 }
 
-uint8 FPryRange::ActiveKit() const { return PryAccessories::Kit(AccessorySet,Index); }
-int32 FPryRange::Capacity(int32 Model) const
-{
-    return PryAccessories::Capacity(PryRangePlay::Profiles[Model].Capacity,PryAccessories::Kit(AccessorySet,Model));
-}
 uint8 APryCharacter::ActiveKit() const { return PryAccessories::Kit(AccessorySet,DesignIndex()); }
 int32 APryCharacter::Capacity() const
 {

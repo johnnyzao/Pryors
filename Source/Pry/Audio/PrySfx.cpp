@@ -240,7 +240,7 @@ namespace PrySfx
         ApplyMaster(World,Percent);
 #if !UE_BUILD_SHIPPING
         // -PryAudioProbe=<folder> [-PryAudioProbeVolume=60] records a local shot.
-        // Add -PryInventory -PryAudioProbeSuite for isolated UI, shot and harbour.
+        // Add -PryWardrobe -PryAudioProbeSuite for isolated UI, shot and harbour.
         FString Probe;
         static bool bProbed=false;
         if (CanPlay(World) && !bProbed && FParse::Value(FCommandLine::Get(),TEXT("PryAudioProbe="),Probe))

@@ -21,7 +21,7 @@ namespace
     {
 #if !UE_BUILD_SHIPPING
         const TCHAR* CommandLine=FCommandLine::Get();
-        if ((FParse::Param(CommandLine,TEXT("PryWalkthrough")) || FParse::Param(CommandLine,TEXT("PryRangeTest"))) &&
+        if (FParse::Param(CommandLine,TEXT("PryWalkthrough")) &&
             !FParse::Param(CommandLine,TEXT("PrySettings"))) return false;
 #endif
         return GConfig && !GGameUserSettingsIni.IsEmpty();
