@@ -70,6 +70,8 @@ APryCharacter::APryCharacter(const FObjectInitializer& ObjectInitializer)
     GetCharacterMovement()->SetCrouchedHalfHeight(PryLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
     GetCharacterMovement()->JumpZVelocity = 455;
+    // Turn rate while sprinting towards the path and when easing back to the view.
+    GetCharacterMovement()->RotationRate = FRotator(0,900,0);
 
     Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
     Eyes->SetupAttachment(GetCapsuleComponent());
@@ -191,10 +193,17 @@ void APryCharacter::RebindKeys()
     KeyRevision=PryKeys::Revision();
 }
 
-void APryCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : GetActorForwardVector()); }
-void APryCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : GetActorForwardVector(),-1); }
-void APryCharacter::Right(){ AddMovementInput(GetActorRightVector()); }
-void APryCharacter::Left(){ AddMovementInput(GetActorRightVector(),-1); }
+// Movement follows the view heading, not the body: while sprinting the body turns
+// towards its path and must not feed that turn back into the next input.
+static FVector ViewHeading(const APryCharacter& Runner,bool bRight)
+{
+    const FRotator Yaw(0,Runner.GetControlRotation().Yaw,0);
+    return bRight ? FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y) : Yaw.Vector();
+}
+void APryCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false)); }
+void APryCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false),-1); }
+void APryCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
+void APryCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
 void APryCharacter::Duck()
 {
     if (!OnFootNow()) return;
@@ -214,6 +223,7 @@ float APryCharacter::SprintSpeed() const
 void APryCharacter::UpdatePace()
 {
     const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
+    PaceMode=Mode;
     auto* Move=GetCharacterMovement();
     const float TargetSpeed=Mode==1 ? SprintSpeed() : PryFps::Pace(Mode);
     if (Move->MaxWalkSpeed==TargetSpeed) return;
@@ -222,7 +232,35 @@ void APryCharacter::UpdatePace()
 }
 void APryCharacter::ServerPace_Implementation(uint8 Mode)
 {
+    PaceMode=Mode;
     GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : PryFps::Pace(Mode);
+}
+bool APryCharacter::Sprinting() const
+{
+    return PaceMode==1 && OnFootNow() && !bIsCrouched && !Sliding() && !IsBot() &&
+        GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
+}
+void APryCharacter::UpdateFacing()
+{
+    // Sprinting turns the body towards the path. Releasing it eases back to the view
+    // heading before control yaw takes over again, so the aim never snaps.
+    if (!HasAuthority() && !IsLocallyControlled()) return;
+    auto* Move=GetCharacterMovement();
+    if (Sprinting())
+    {
+        bUseControllerRotationYaw=false;
+        Move->bUseControllerDesiredRotation=false;
+        Move->bOrientRotationToMovement=true;
+        return;
+    }
+    Move->bOrientRotationToMovement=false;
+    if (bUseControllerRotationYaw) return;
+    Move->bUseControllerDesiredRotation=true;
+    if (!Controller || FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-GetControlRotation().Yaw))<2.f)
+    {
+        Move->bUseControllerDesiredRotation=false;
+        bUseControllerRotationYaw=true;
+    }
 }
 float APryCharacter::MovementSpread() const
 {
@@ -236,7 +274,7 @@ void APryCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -365,6 +403,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         ForceNetUpdate();
     }
     UpdateLowMove();
+    UpdateFacing();
     if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
     const auto* Shop=FPryBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
@@ -425,7 +464,8 @@ void APryCharacter::Tick(float DeltaSeconds)
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=PryFps::Patterns[DesignIndex()];
-    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil ||
+    // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
+    if (PressModel!=DesignIndex() || Utility || Facet || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() ||
         (Identity && Identity->Profile==PryCity::Civil) || (PC && PC->SettingsOpen()))
     {
         bFiring=false;
