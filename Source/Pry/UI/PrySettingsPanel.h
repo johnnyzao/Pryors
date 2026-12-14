@@ -18,7 +18,7 @@ namespace PrySettingsPanel
         EPrySetting::Volume,EPrySetting::Sensitivity,EPrySetting::Fov,
         EPrySetting::Motion,EPrySetting::Confirmation,EPrySetting::Perspective,EPrySetting::AimBehavior,
         EPrySetting::Environment,EPrySetting::Weapons,EPrySetting::Impacts,
-        EPrySetting::Eliminations,EPrySetting::Effects,EPrySetting::Interface
+        EPrySetting::Eliminations,EPrySetting::Effects,EPrySetting::Interface,EPrySetting::Shoulder
     };
     inline constexpr int32 PingRow=SettingCount;
     inline constexpr int32 GeneralCount=SettingCount+1;
@@ -38,6 +38,10 @@ namespace PrySettingsPanel
         return KeyTop+KeyStep*(Index<PryKeys::SecondGroup ? Index : Index-PryKeys::SecondGroup);
     }
     inline float GeneralRowTop(int32 Row) { return GeneralTop+GeneralStep*Row; }
+    // Pages with four rows tighten the spacing so the last row clears "Sair para o menu".
+    inline constexpr float TightStep=86,TightHeight=78;
+    inline float GeneralRowTop(int32 Row,int32 Rows) { return GeneralTop+(Rows>3 ? TightStep : GeneralStep)*Row; }
+    inline float GeneralRowHeight(int32 Rows) { return Rows>3 ? TightHeight : GeneralHeight; }
     bool IsToggle(int32 Row);
 
     // Converts a position inside a widget or viewport to the 1280 × 720 menu space.

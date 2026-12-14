@@ -213,7 +213,7 @@ void FPryDamageNet::Tick(APryCharacter& Runner)
                 PreviousHit=Runner.Feedback.HitAt;
                 StartFrame=GFrameCounter;
                 if (Facet) Runner.ServerFacetGesture(Facet,uint8(C.Zone ? Facetas::EClip::Right : Facetas::EClip::Left));
-                else Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,false);
+                else Runner.ServerViewAttempt(Look,C.Third ? 255 : 0,0,false,127);
                 Signal(TEXT("sent"));
             }
             Since=Now;

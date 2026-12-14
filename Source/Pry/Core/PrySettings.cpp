@@ -56,6 +56,30 @@ namespace
         return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
     }
 
+    using PrySettings::EShoulderMode;
+
+    EShoulderMode LoadShoulderMode()
+    {
+        using namespace PrySettings;
+        int32 Mode=0;
+        if (UseMatchSettingsConfig()) GConfig->GetInt(Section,ShoulderKey,Mode,GGameUserSettingsIni);
+        return Mode>=0 && Mode<ShoulderModeCount ? EShoulderMode(Mode) : EShoulderMode::Automatic;
+    }
+
+    EShoulderMode CycleShoulder(EShoulderMode Mode,int32 Direction)
+    {
+        const int32 Count=PrySettings::ShoulderModeCount;
+        return EShoulderMode((int32(Mode)+Direction%Count+Count)%Count);
+    }
+
+    void SaveShoulderMode(EShoulderMode Mode)
+    {
+        using namespace PrySettings;
+        if (!UseMatchSettingsConfig()) return;
+        GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
+        GConfig->Flush(false,GGameUserSettingsIni);
+    }
+
     void SavePerspectiveMode(EPerspectiveMode Mode)
     {
         using namespace PrySettings;
@@ -97,6 +121,7 @@ void PrySettings::FValues::Load()
         GConfig->GetInt(Section,PrySettings::Volume,Volume,GGameUserSettingsIni);
         PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+        ShoulderMode=LoadShoulderMode();
     }
     Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -120,6 +145,7 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
     case EPrySetting::Interface: return TEXT("Interface");
     case EPrySetting::Perspective: return TEXT("Perspetiva");
     case EPrySetting::AimBehavior: return TEXT("Modo de mira");
+    case EPrySetting::Shoulder: return TEXT("Ombro");
     default: return TEXT("");
     }
 }
@@ -142,6 +168,9 @@ FString PrySettings::FValues::Text(EPrySetting Setting) const
         return PerspectiveMode==EPerspectiveMode::First ? TEXT("Primeira") :
             PerspectiveMode==EPerspectiveMode::Third ? TEXT("Terceira") : TEXT("Automática");
     case EPrySetting::AimBehavior: return bAimToggle ? TEXT("Alternar") : TEXT("Segurar");
+    case EPrySetting::Shoulder:
+        return ShoulderMode==EShoulderMode::Right ? TEXT("Direito") :
+            ShoulderMode==EShoulderMode::Left ? TEXT("Esquerdo") : TEXT("Automático");
     default: return Enabled(Setting) ? TEXT("Ativado") : TEXT("Desativado");
     }
 }
@@ -208,6 +237,10 @@ bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* Worl
         PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
         SavePerspectiveMode(PerspectiveMode);
         return true;
+    case EPrySetting::Shoulder:
+        ShoulderMode=CycleShoulder(ShoulderMode,Direction);
+        SaveShoulderMode(ShoulderMode);
+        return true;
     case EPrySetting::AimBehavior:
         bAimToggle=!bAimToggle;
         Name=AimToggle;
@@ -227,7 +260,9 @@ bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* Worl
 void PrySettings::FPerspectiveOptions::Load()
 {
     bViewFlipped=false;
+    bShoulderFlipped=false;
     if (!UseMatchSettingsConfig()) return;
+    ShoulderMode=LoadShoulderMode();
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
     GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
@@ -252,6 +287,7 @@ void APryCharacter::LoadMatchSettings()
     using namespace PrySettings;
     PerspectiveOptions.Load();
     Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
+    Shoulder.Restore(PerspectiveOptions.PreferredSide());
     bComfort=PerspectiveOptions.bReducedMotion;
     if (UseMatchSettingsConfig())
     {
@@ -319,6 +355,11 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
         PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
         PerspectiveOptions.bViewFlipped=false;
         SavePerspectiveMode(PerspectiveOptions.Mode);
+        return true;
+    case EPrySetting::Shoulder:
+        PerspectiveOptions.ShoulderMode=CycleShoulder(PerspectiveOptions.ShoulderMode,Direction);
+        PerspectiveOptions.bShoulderFlipped=false;
+        SaveShoulderMode(PerspectiveOptions.ShoulderMode);
         return true;
     case EPrySetting::AimBehavior:
         EndAim();
@@ -541,6 +582,7 @@ PrySettings::FValues APryPlayerController::MatchPrefs() const
         Prefs.Volume=Runner->MasterVolume;
         Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
+        Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
     }
     return Prefs;
 }

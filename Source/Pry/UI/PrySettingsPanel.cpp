@@ -18,15 +18,22 @@ namespace PrySettingsPanel
         };
         constexpr FSection Sections[]={
             {TEXT("Geral"),{3,4,6,-1,-1,-1,-1,-1}},
-            {TEXT("Gráficos"),{2,5,3,-1,-1,-1,-1,-1}},
+            {TEXT("Gráficos"),{2,5,13,3,-1,-1,-1,-1}},
             {TEXT("Controlos"),{1,6,PingRow,-1,-1,-1,-1,-1}},
             {TEXT("Áudio"),{0,7,8,9,10,11,12,4}},
             {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
+        static_assert(General[13]==EPrySetting::Shoulder);
+        // Rows drawn as three choice buttons: Perspetiva and Ombro.
         bool IsPerspective(int32 Row)
         {
-            return Row>=0 && Row<SettingCount && General[Row]==EPrySetting::Perspective;
+            return Row>=0 && Row<SettingCount &&
+                (General[Row]==EPrySetting::Perspective || General[Row]==EPrySetting::Shoulder);
+        }
+        int32 Chosen(EPrySetting Setting,const PrySettings::FValues& Prefs)
+        {
+            return Setting==EPrySetting::Shoulder ? int32(Prefs.ShoulderMode) : int32(Prefs.PerspectiveMode);
         }
     }
 
@@ -143,7 +150,7 @@ namespace PrySettingsPanel
         }
         int32 Index=INDEX_NONE;
         for (int32 I=0;I<Count();++I)
-            if (Hit(GeneralLeft,Page==EPage::Audio ? GeneralTop+I*40.f : GeneralRowTop(I),GeneralWidth,Page==EPage::Audio ? 38.f : GeneralHeight)) Index=I;
+            if (Hit(GeneralLeft,Page==EPage::Audio ? GeneralTop+I*40.f : GeneralRowTop(I,Count()),GeneralWidth,Page==EPage::Audio ? 38.f : GeneralRowHeight(Count()))) Index=I;
         if (Context==EContext::Match && Hit(80,ExitTop,360,ExitHeight)) Index=Count();
         if (Index==INDEX_NONE) return EResult::None;
         const bool Changed=Row!=Index;
@@ -158,7 +165,7 @@ namespace PrySettingsPanel
             const int32 Choice=FMath::FloorToInt(X/PerspectiveChoiceStep);
             if (Choice>=PrySettings::PerspectiveModeCount ||
                 X-Choice*PerspectiveChoiceStep>=PerspectiveChoiceWidth) return EResult::Moved;
-            const int32 Direction=Choice-int32(Prefs.PerspectiveMode);
+            const int32 Direction=Choice-Chosen(General[Id],Prefs);
             return Direction && Step(Id,Direction) ? EResult::Changed : EResult::Moved;
         }
         if (IsToggle(Id)) return Step(Id,1) ? EResult::Changed : EResult::None;
@@ -248,9 +255,9 @@ namespace PrySettingsPanel
             {
                 const int32 Row=Section.Rows[Index];
                 const bool Audio=Panel.Page==EPage::Audio;
-                const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index),Y=Top+(Audio ? -2.f : 26.f);
+                const float Top=Audio ? GeneralTop+Index*40.f : GeneralRowTop(Index,Panel.Count()),Y=Top+(Audio ? -2.f : Panel.Count()>3 ? 18.f : 26.f);
                 const bool Focus=Panel.Row==Index;
-                const float Height=Audio ? 38.f : GeneralHeight;
+                const float Height=Audio ? 38.f : GeneralRowHeight(Panel.Count());
                 Round(X,Top+Height-1,GeneralWidth,1,0,Line);
                 if (Focus)
                 {
@@ -261,14 +268,17 @@ namespace PrySettingsPanel
                 const bool bPing=Row==PingRow;
                 const EPrySetting Setting=bPing ? EPrySetting::Count : General[Row];
                 Text(X+28,Audio ? Top+7 : Y+6,Audio ? 15 : 17,bPing ? TEXT("Botão de ping") : PrySettings::FValues::Label(Setting),Ink,FName("Bold"));
-                if (Setting==EPrySetting::Perspective)
+                if (Setting==EPrySetting::Perspective || Setting==EPrySetting::Shoulder)
                 {
-                    constexpr const TCHAR* Choices[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};
-                    static_assert(UE_ARRAY_COUNT(Choices)==PrySettings::PerspectiveModeCount);
-                    for (int32 Choice=0;Choice<PrySettings::PerspectiveModeCount;++Choice)
+                    constexpr const TCHAR* Views[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};
+                    constexpr const TCHAR* Sides[]={TEXT("Auto"),TEXT("Dir."),TEXT("Esq.")};
+                    static_assert(UE_ARRAY_COUNT(Views)==PrySettings::PerspectiveModeCount);
+                    static_assert(UE_ARRAY_COUNT(Sides)==PrySettings::ShoulderModeCount);
+                    const auto& Choices=Setting==EPrySetting::Shoulder ? Sides : Views;
+                    for (int32 Choice=0;Choice<UE_ARRAY_COUNT(Choices);++Choice)
                     {
                         const float Left=X+StepperLeft+Choice*PerspectiveChoiceStep;
-                        const bool Selected=Choice==int32(Prefs.PerspectiveMode);
+                        const bool Selected=Choice==Chosen(Setting,Prefs);
                         Round(Left,Y+6,PerspectiveChoiceWidth,30,4,Selected ? Cyan :
                             FLinearColor::Transparent,Cyan,1.f);
                         Text(Left+27,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"));
