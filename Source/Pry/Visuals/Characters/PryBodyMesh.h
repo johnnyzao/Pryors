@@ -2,6 +2,7 @@
 
 #include "Components/SkeletalMeshComponent.h"
 #include "PryLocomotion.h"
+#include "PryGesto10.h"
 #include "PryBodyMesh.generated.h"
 
 UCLASS()
@@ -10,6 +11,7 @@ class UPryBodyMesh final : public USkeletalMeshComponent
     GENERATED_BODY()
 
 public:
+    FPryGesto10 Gesto;
     void UpdateLocomotion(EPryLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight(float PhysicalEyeHeight) const;
