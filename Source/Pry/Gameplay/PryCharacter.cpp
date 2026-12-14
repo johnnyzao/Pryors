@@ -268,6 +268,28 @@ float APryCharacter::MovementSpread() const
     const auto* Move=GetCharacterMovement();
     return PryFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f,Sliding());
 }
+void APryCharacter::UpdateClearance(FRotator Look)
+{
+    bool Blocked=false;
+    if (OnFootNow() && !Facet && !Utility && !HasCase() && !FPryBlockShop::EmptyHands(*this))
+    {
+        // Chest space, independent of shoulder camera, animated hands and current zoom.
+        const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight()-24.);
+        const FVector End=Start+Look.Vector()*(bTucked ? 55. : 45.);
+        Blocked=GetWorld()->SweepTestByChannel(Start,End,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(8.),FCollisionQueryParams(SCENE_QUERY_STAT(PryClearance),false,this));
+    }
+    if (Blocked!=bTucked)
+    {
+        bTucked=Blocked;
+        if (HasAuthority()) ForceNetUpdate();
+    }
+    if (Blocked)
+    {
+        bPressPending=false;
+        BurstLeft=ServerBurstLeft=0;
+    }
+}
 void APryCharacter::StartFire()
 {
     if (const auto* PC=Cast<APryPlayerController>(Controller); PC && PC->FieldOpen()) return;
@@ -386,6 +408,8 @@ void APryCharacter::Tick(float DeltaSeconds)
 #endif
     if (!OnFootNow())
     {
+        if (HasAuthority() || IsLocallyControlled()) bTucked=false;
+        TuckBlend=0;
         FootAudio={};
         Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
         bPressPending=false;
@@ -405,7 +429,12 @@ void APryCharacter::Tick(float DeltaSeconds)
     }
     UpdateLowMove();
     UpdateFacing();
-    if (!IsLocallyControlled() || IsBot()) { UpdateRig(DeltaSeconds); return; }
+    if (!IsLocallyControlled() || IsBot())
+    {
+        if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
+        UpdateRig(DeltaSeconds);
+        return;
+    }
     const auto* Shop=FPryBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
     const FVector At=GetActorLocation()-FPryBlock::Origin;
@@ -473,7 +502,8 @@ void APryCharacter::Tick(float DeltaSeconds)
         bPressPending=false;
         BurstLeft=0;
     }
-    const bool Repeating=Pattern.Trigger==PryFps::ETrigger::Repeat && bFiring;
+    UpdateClearance(GetBaseAimRotation());
+    const bool Repeating=!bTucked && Pattern.Trigger==PryFps::ETrigger::Repeat && bFiring;
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
         if (bPressPending && Pattern.Trigger==PryFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
@@ -511,6 +541,8 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
     const auto* GS=GetWorld()->GetGameState<APryGameState>();
     if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+    UpdateClearance(View);
+    if (bTucked) return;
     ShieldUntil=0;
     const auto& Pattern=PryFps::Patterns[DesignIndex()];
     if (Pattern.Trigger==PryFps::ETrigger::Burst)
