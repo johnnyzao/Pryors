@@ -80,7 +80,7 @@ bool APryCharacter::TrySlide()
         ? Side<0 ? EPryLowMove::SlideLeft : EPryLowMove::SlideRight : EPryLowMove::SlideFront;
     SetLowMove(Kind,Now);
     ApplyThrust(*Move,Direction,Speed);
-    if (Skid && IsLocallyControlled()) UGameplayStatics::PlaySound2D(this,Skid,.57f);
+    if (IsLocallyControlled()) FootAudio.Play(this,FPryFootAudio::Slide);
     return true;
 }
 
