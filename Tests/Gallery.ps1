@@ -77,12 +77,12 @@ try {
         $flags=$flags.Replace('t.MaxFPS 60','DisableAllScreenMessages,t.MaxFPS 60')
     }
     if ($Track) {
-        $flags='/Game/Pry/Maps/Mostruario '+$flags.Replace('-GalleryTest','-PryTrackTest')
+        $flags='/Game/Pry/Maps/Menu '+$flags.Replace('-GalleryTest','-PryTrackTest')
         $flags=$flags.Replace('t.MaxFPS 60','DisableAllScreenMessages,t.MaxFPS 60')
         $flags=$flags.Replace('-ResX=1152 -ResY=720',"-ResX=$Width -ResY=$Height")
     }
     if ($Fleet) {
-        $flags=$flags.Replace('/Game/Pry/Maps/Mostruario','/Game/Pry/Maps/Treino?Pista').Replace('-PryTrackTest','-PryFleetTest')
+        $flags=$flags.Replace('/Game/Pry/Maps/Menu','/Game/Pry/Maps/Treino?Pista').Replace('-PryTrackTest','-PryFleetTest')
     }
     $flags=$flags.Replace('t.MaxFPS 60',"t.MaxFPS $Fps")
     if ($FixedStep) {

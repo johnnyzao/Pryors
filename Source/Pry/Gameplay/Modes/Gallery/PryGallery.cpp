@@ -43,7 +43,8 @@ void APryGallery::BeginPlay()
     SetViewTarget(Lens);
     Catalog();
     const bool bPractice=UGameplayStatics::GetCurrentLevelName(this,true)==TEXT("Treino");
-    if (!bPractice) Pavilion();
+    if (!bPractice && (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
+        FParse::Param(FCommandLine::Get(),TEXT("PryInventory")))) Pavilion();
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     LookoutArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pry/Art/Menu/T_Lookout.T_Lookout"), nullptr, LOAD_NoWarn);
     BootBubbleTex=PryBootBubble::CreateDynamicRGBA(PryBootBubble::BubbleSize,PryBootBubble::BubbleSize);
@@ -54,7 +55,7 @@ void APryGallery::BeginPlay()
     if (!bPractice)
     {
         Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Rostos.Rostos"));
-        CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Categorias.Categorias"));
+        CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     }
     Panel=CreateWidget<UPryGalleryUI>(this,UPryGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
@@ -222,7 +223,7 @@ void APryGallery::SwitchView(EGalleryView Next)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
         MenuRow=PryMenu::Play;
-        const bool bAutoSkip=bBase || bReduced ||
+        const bool bAutoSkip=bMenuBootDone || bBase || bReduced ||
             FParse::Param(FCommandLine::Get(),TEXT("PryBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("PryGalleryTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("PryTrackTest")) ||
@@ -328,14 +329,19 @@ void APryGallery::Action(FKey K)
     if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::F1 && K!=EKeys::SpaceBar)
     {
         Dress(K);
-        if (!bFitting) SetCursorMode(false);
+        if (!bFitting && ReturnView==EGalleryView::Menu)
+        {
+            ClearStage();
+            SwitchView(EGalleryView::Menu);
+        }
+        else if (!bFitting) SetCursorMode(false);
         return;
     }
 #if WITH_EDITOR
     // Refresh the pavilion after a Live Coding update without restarting the editor.
     if (K==EKeys::F5 && !bFitting && GetNetMode()==NM_Standalone && !GIsEditor)
     {
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"));
         return;
     }
 #endif
@@ -364,18 +370,14 @@ void APryGallery::Action(FKey K)
             if (MenuRow==PryMenu::Outfit)
             {
                 Pin=INDEX_NONE;
-                Jump(0);
-                Browse(3);
-                if (!Results.IsEmpty())
+                const FString Active=PryLook::Active();
+                const FString Name=Active==TEXT("Quinn") || Active==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
+                const int32 Id=Items.IndexOfByPredicate([&](const FPryEntry& Item)
                 {
-                    FString Equipped=PryLook::Active();
-                    if (!PryPeople::Supports(Equipped) &&
-                        Results.ContainsByPredicate([&](int32 N){return Items[N].Name==TEXT("Duarte");}))
-                        Equipped=Equipped==TEXT("Quinn") ? TEXT("Leonor") : TEXT("Duarte");
-                    const auto* Id=Results.FindByPredicate([&](int32 N){return Items[N].Name==Equipped;});
-                    Inspect(Id ? *Id : Results[0],false);
-                    if (Customizable()) Action(EKeys::V);
-                }
+                    return Item.Kind==EExhibit::Person && Item.Name==Name;
+                });
+                Inspect(Id,false);
+                if (Customizable()) Action(EKeys::V);
             }
             else if (MenuRow==PryMenu::Range) EnterRange(0);
             else if (MenuRow==PryMenu::Settings) OpenSettings();

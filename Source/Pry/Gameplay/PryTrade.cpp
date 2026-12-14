@@ -83,7 +83,7 @@ void APryPlayerController::ClientStatement_Implementation(const FString& Data,in
     {
         GetGameInstance()->GetSubsystem<UPryConnection>()->LastSale=
             FString::Printf(TEXT("Venda no ferry   +%d créditos   ·   Saldo atualizado"),Value);
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"),true,TEXT("Base"));
         return;
     }
     CityNotice(FString::Printf(TEXT("%s   +%d"),Job==PryCity::Civil ? TEXT("Encomenda entregue") :

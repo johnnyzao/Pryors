@@ -274,8 +274,13 @@ void APryGallery::Test()
         if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
         Click(FVector2D(PryMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
         if (!bFitting || MenuRow!=PryMenu::Outfit) return Finish(false);
+        {
+            const int32 FirstAvatar=Selected;
+            Key(EKeys::PageDown);
+            if (!bFitting || Selected==FirstAvatar) return Finish(false);
+        }
         Key(EKeys::Escape);
-        Key(EKeys::Escape);
+        if (bFitting || View!=EGalleryView::Menu || !bShowMouseCursor) return Finish(false);
         Pin=INDEX_NONE;
         Jump(0);
         SwitchView(EGalleryView::Hall);
@@ -374,6 +379,8 @@ void APryGallery::Test()
         // The wardrobe previews the new pair without rewriting a legacy profile.
         // Re-open Quinn in the catalogue to exercise the previous customisation controls.
         Key(EKeys::Escape);
+        if (View!=EGalleryView::Menu) return Finish(false);
+        Browse(3);
         Inspect(Items.IndexOfByPredicate([](const FPryEntry& Entry){return Entry.Name==TEXT("Quinn");}),false);
         Key(EKeys::V);
         if (!bFitting || Items[Selected].Name!=TEXT("Quinn")) return Finish(false);

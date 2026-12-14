@@ -24,7 +24,7 @@ def check(pattern, seconds=30):
 def run():
     if b.args.capture:
         b.args.capture.mkdir(parents=True, exist_ok=True)
-        b.start("thief", "/Game/Pry/Maps/Mostruario", "-multiprocess", "-PryBlockTest")
+        b.start("thief", "/Game/Pry/Maps/Menu", "-multiprocess", "-PryBlockTest")
     else:
         # Cooked GT panels use the render mesh. NullRHI has no editor mesh fallback.
         b.start("thief", "/Game/Pry/Maps/Baia?Simulacao?Profile=1", "-multiprocess",

@@ -279,7 +279,7 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;
     if (Key==EKeys::Home)
-        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pry/Maps/Mostruario"));
+        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pry/Maps/Menu"));
     else if (Key==EKeys::F5 || Key==EKeys::F6) Reset(*GM,Key==EKeys::F6);
     else if (Key==EKeys::F7) Traffic(*GM,true);
     else if (Key==EKeys::F8)

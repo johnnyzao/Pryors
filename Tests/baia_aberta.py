@@ -109,7 +109,7 @@ def exercise():
     start("police", endpoint+"?Profile=1")
     wait("police", "job=1 ", 200)
     if args.capture:
-        start("thief", "/Game/Pry/Maps/Mostruario?Base", f"-PryBayFirst={args.port}")
+        start("thief", "/Game/Pry/Maps/Menu?Base", f"-PryBayFirst={args.port}")
     else:
         start("thief", endpoint)
     wait("thief", "job=0 players=3", 240)

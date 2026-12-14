@@ -12,7 +12,7 @@ from pry_output import OUTPUT, capture_directory
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "Builds/PRY/Windows/Pry/Binaries/Win64/Pry.exe"
 MAP = "/Game/Pry/Maps/Baia"
-MENU = "/Game/Pry/Maps/Mostruario"
+MENU = "/Game/Pry/Maps/Menu"
 
 
 def wait(label, predicate, timeout=35):

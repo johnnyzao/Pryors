@@ -457,7 +457,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             {
                 if (GetNetMode()==NM_ListenServer)
                     CityNotice(TEXT("O anfitrião mantém a cidade aberta"));
-                else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
+                else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"),true,TEXT("Base"));
                 return true;
             }
             const int32 Choice=Key==EKeys::Left ? 1 : Key==EKeys::Up ? 2 : Key==EKeys::Right ? 3 : Key==EKeys::C ? 4 : 0;
@@ -531,9 +531,9 @@ void APryPlayerController::SettingsResult(PrySettingsPanel::EResult Result)
         {
             if (GetNetMode()==NM_ListenServer)
                 CityNotice(TEXT("O anfitrião mantém a cidade aberta"));
-            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"),true,TEXT("Base"));
+            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"),true,TEXT("Base"));
         }
-        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Mostruario"));
+        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"));
         break;
     }
     default: break;
