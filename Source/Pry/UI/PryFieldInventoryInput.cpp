@@ -121,13 +121,14 @@ PryFieldInventoryUI::FView APryPlayerController::FieldView() const
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
-    V.Selected=FieldSelected;
+
     const auto* InPack=Find(FieldPack,FieldSelected);
     const auto* Equipped=Find(FieldEquipment,FieldSelected);
     const auto* InSource=Find(FieldExternal,FieldSelected);
     const auto* Selected=InPack ? InPack : Equipped ? Equipped : InSource;
     if (Selected)
     {
+        V.Selected=Selected->Id;
         V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind);
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
         if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Devolver") : TEXT("Recolher");
@@ -229,6 +230,8 @@ bool APryPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryCharact
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
+    if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
+        !Find(FieldExternal,FieldSelected)) FieldSelected=0;
     if (Press && Key==PryKeys::Get(EPryAction::Inventory) && !Runner.Out())
     {
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));

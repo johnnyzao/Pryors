@@ -213,7 +213,11 @@ void FPryBlock::Step(APryGameMode& GM)
         if (auto* P=Visitor(World))
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
-            if (auto* PC=Cast<APryPlayerController>(P->GetController())) PC->FieldTick(*P);
+            if (auto* PC=Cast<APryPlayerController>(P->GetController()))
+            {
+                PC->TradeTick(P);
+                PC->FieldTick(*P);
+            }
         }
         return;
     }
