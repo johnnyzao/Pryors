@@ -412,6 +412,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         TuckBlend=0;
         FootAudio={};
         Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
+        KeptThird=-1;
         bPressPending=false;
         BurstLeft=ServerBurstLeft=0;
         return;
@@ -489,6 +490,7 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    KeepAimPoint();
     bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(PryKeys::Get(EPryAction::Slow));
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
@@ -518,6 +520,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         NextAttempt=Now+(BurstLeft ? PryFps::BurstInterval : Pattern.Interval);
     }
     UpdateRig(DeltaSeconds);
+    KeepAimPoint();
 }
 
 void APryCharacter::ServerAttempt_Implementation()

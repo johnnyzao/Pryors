@@ -236,6 +236,39 @@ FRotator APryCharacter::GetBaseAimRotation() const
     return Controller && !InFreeCam() ? Controller->GetControlRotation() : Super::GetBaseAimRotation();
 }
 
+FVector APryCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim) const
+{
+    const auto* Body=CastChecked<UPryBodyMesh>(GetMesh());
+    const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
+    FRotator Unused;
+    return PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,bComfort,Unused,
+        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet);
+}
+
+void APryCharacter::KeepAimPoint()
+{
+    // Same rotation from a moved lens is a parallel ray: it would hit another point.
+    // When only the rig moves (perspective or shoulder zoom), turn the view onto the point the reticle held.
+    auto* PC=Cast<APlayerController>(Controller);
+    const float Third=Perspective.ThirdWeight();
+    const float PrevThird=KeptThird,PrevAim=KeptAim;
+    KeptThird=Third;
+    KeptAim=Aim;
+    if (!PC || PrevThird<0 || (PrevThird==Third && PrevAim==Aim) || (PrevThird<=0 && Third<=0)) return;
+    const FVector Eye=Eyes->GetComponentLocation();
+    const FRotator Look=PC->GetControlRotation();
+    const FVector Held=PryPerspective::Focus(*GetWorld(),this,ShoulderCamera(Eye,Look,PrevThird,PrevAim),Look);
+    FRotator Solved=Look;
+    for (int32 I=0;I<8;++I)
+    {
+        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Third,Aim);
+        // A point on top of the lens has no stable direction; leave the view as it is.
+        if (Toward.SizeSquared()<FMath::Square(40.)) return;
+        Solved=Toward.Rotation();
+    }
+    PC->SetControlRotation(FRotator(FMath::ClampAngle(Solved.Pitch,-84.f,84.f),Solved.Yaw,0));
+}
+
 void APryCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
 {
     Super::CalcCamera(Dt,View);
@@ -251,10 +284,8 @@ void APryCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const float Third=Perspective.ThirdWeight();
         const FVector Eye=View.Location;
         const FRotator Look=GetBaseAimRotation();
-        const auto* Body=CastChecked<UPryBodyMesh>(GetMesh());
-        const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
-        const float ShoulderHeightOffset=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
-        View.Location=PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,Aim,bComfort,View.Rotation,ShoulderHeightOffset);
+        View.Rotation=Look;
+        View.Location=ShoulderCamera(Eye,Look,Third,Aim);
         SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
         if (!bShowingFirstPerson)
             View.FOV=FMath::Lerp(View.FOV,BaseFov-7.f*Aim,Third);

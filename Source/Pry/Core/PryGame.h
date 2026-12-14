@@ -328,6 +328,10 @@ private:
     PryPerspective::FState Perspective;
     bool bShowingFirstPerson=false;
     void SetPerspectiveVisibility(bool bFirstPerson);
+    // Camera rig of the last aimed frame. Changing perspective or shoulder zoom keeps that world point under the reticle.
+    float KeptThird=-1.f,KeptAim=0.f;
+    FVector ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim) const;
+    void KeepAimPoint();
     friend bool PryPings::Aim(APryCharacter& Player, const APlayerController& Controller);
     friend bool PryPings::Mark(APryCharacter& Player, const FVector& WorldPoint);
     friend TArray<PryPings::FMarker> PryPings::Active(const APryCharacter& Player);

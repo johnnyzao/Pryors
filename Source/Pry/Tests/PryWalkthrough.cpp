@@ -1,4 +1,5 @@
 #include "PryWalkthrough.h"
+#include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
 #include "PryGame.h"
@@ -47,6 +48,7 @@ namespace PryWalkthrough
         static UBoxComponent* Panel=nullptr;
         static APryCar* Car=nullptr;
         static int32 AmmoBefore=0;
+        static FRotator Firing;
         static bool bDone=false;
         if (bDone) return;
         const auto Key=[&](FKey K,bool bDown)
@@ -72,6 +74,21 @@ namespace PryWalkthrough
         const auto Report=[&](const TCHAR* State)
         {
             UE_LOG(LogTemp,Display,TEXT("PRY_PERSPECTIVE %s elapsed_ms=%.0f offset=%.1f"),State,Age*1000.,Distance);
+        };
+        // The world point under the reticle must survive a change of perspective.
+        static FVector Held;
+        const auto Aimed=[&]()
+        {
+            FHitResult Hit;
+            const FVector End=View.Location+View.Rotation.Vector()*4500.;
+            return World->LineTraceSingleByChannel(Hit,View.Location,End,ECC_Visibility,
+                FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveHeld),false,&Runner)) ? FVector(Hit.ImpactPoint) : End;
+        };
+        const auto KeepsPoint=[&](const TCHAR* State)
+        {
+            const double Drift=FVector::Dist(Aimed(),Held);
+            UE_LOG(LogTemp,Display,TEXT("PRY_PERSPECTIVE %s held_drift=%.2f"),State,Drift);
+            return Drift<6.;
         };
         switch (Step)
         {
@@ -99,6 +116,7 @@ namespace PryWalkthrough
         case 1:
             if (Age<.20) return;
             if (Distance<235 || Runner.GetMesh()->bOwnerNoSee) return Finish(false);
+            Held=Aimed();
             Key(EKeys::W,true);
             Key(EKeys::Z,true);
             return Next();
@@ -117,7 +135,8 @@ namespace PryWalkthrough
                 return Finish(false);
             }
             if (Distance>.5) return;
-            if (Age<.11 || Age>.21 || !Runner.GetMesh()->bOwnerNoSee || Runner.GetVelocity().X<1) return Finish(false);
+            if (Age<.11 || Age>.21 || !Runner.GetMesh()->bOwnerNoSee || Runner.GetVelocity().X<1 ||
+                !KeepsPoint(TEXT("first-keeps-point"))) return Finish(false);
             Report(TEXT("manual-first"));
             Key(EKeys::W,false);
             Key(EKeys::Z,true);
@@ -127,6 +146,7 @@ namespace PryWalkthrough
             Key(EKeys::Z,false);
             if (Distance<267) return;
             if (Age<.07 || Age>.16) return Finish(false);
+            if (!KeepsPoint(TEXT("third-keeps-point"))) return Finish(false);
             Report(TEXT("manual-third"));
             // Put a collision surface just behind the pawn's eye.
             Panel->SetWorldLocation(Eye-FVector(65,0,0));
@@ -136,12 +156,13 @@ namespace PryWalkthrough
             Report(TEXT("wall"));
             Panel->SetWorldLocation(Eye+FVector(250,0,0));
             Runner.PerspectiveOptions.Mode=PrySettings::EPerspectiveMode::Automatic;
+            // The perspective switches turned the view onto the held point; firing must not turn it further.
+            Firing=PC.GetControlRotation();
             AmmoBefore=Runner.Ammo();
             Key(EKeys::LeftMouseButton,true);
             return Next();
         case 5:
-            if (!View.Rotation.Equals(FRotator::ZeroRotator,.01) ||
-                !PC.GetControlRotation().Equals(FRotator::ZeroRotator,.01)) return Finish(false);
+            if (!View.Rotation.Equals(Firing,.01) || !PC.GetControlRotation().Equals(Firing,.01)) return Finish(false);
             if (Age<.25) return;
             Panel->DestroyComponent();
             if (Runner.Ammo()>=AmmoBefore || Distance<235 || Runner.Aim>.01f ||
