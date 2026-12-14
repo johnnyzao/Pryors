@@ -48,6 +48,7 @@ void APryCharacter::HitRunner(APryCharacter* Other,TConstArrayView<FVector> Poin
         const FVector Forward=Other->GetActorForwardVector();
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=PryRules::Designs[DesignIndex()];
+        double Scaled=0.;
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
@@ -55,9 +56,10 @@ void APryCharacter::HitRunner(APryCharacter* Other,TConstArrayView<FVector> Poin
             const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? PryRules::HitZone::Head : PryRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
-            Total+=Profile.At(Zone);
+            Scaled+=Profile.At(Zone)*Profile.Scale(FVector::Dist(GetActorLocation(),Contact)*.01);
             if (Zone==PryRules::HitZone::Head && !Head) { Head=true; Point=Contact; }
         }
+        Total=PryRules::DamageProfile::Round(Scaled);
     }
     const PryRules::Protection Before{Other->HP,Other->Armor};
     const PryRules::Protection After=PryRules::ApplyDamage(Before,East()==Other->East(),Other->ShieldUntil>Clock(),Total);
