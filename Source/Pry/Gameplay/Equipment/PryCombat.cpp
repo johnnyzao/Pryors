@@ -86,7 +86,9 @@ void APryCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
-    if (!bDown || !bConfirmSound || !PrySfx::CanPlay(GetWorld())) return;
+    if (!bConfirmSound || !IsLocallyControlled() || !PrySfx::CanPlay(GetWorld())) return;
+    if (Damage>0) PrySfx::PlayHitConfirmation(this,bHead);
+    if (!bDown) return;
     const double At=Feedback.EliminationAt;
     const int32 Count=Feedback.Count;
     FTimerHandle PendingVoice;

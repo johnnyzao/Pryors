@@ -28,6 +28,8 @@ struct FPrySeriesMedia
 
 void FPryHitFeedback::Prepare()
 {
+    PrySfx::HitConfirmation(false);
+    PrySfx::HitConfirmation(true);
     if (!Media) Media=MakeShared<FPrySeriesMedia>();
 }
 

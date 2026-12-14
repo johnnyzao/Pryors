@@ -35,6 +35,8 @@ namespace PrySfx
     bool StepCategory(EPrySetting Setting,int32 Direction);
 
     FString WavePath(const TCHAR* Name);
+    USoundWave* HitConfirmation(bool bHead);
+    void PlayHitConfirmation(const UObject* Owner,bool bHead);
 
     inline USoundWave* Load(const TCHAR* Name)
     {

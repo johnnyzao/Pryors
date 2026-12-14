@@ -1,4 +1,5 @@
 #include "PryGame.h"
+#include "PrySfx.h"
 #include "PryTradeRules.h"
 
 void APryCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
@@ -139,6 +140,9 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     if (!Local) return;
     LoadMatchSettings();
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryHitDistanceProbe")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) && GetNetMode()==NM_Standalone)
+        PrySfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
     if (PC->PlayerInput)
         PC->PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
