@@ -231,8 +231,6 @@ public:
     int32 Ammo() const { return bCompact ? SpareCharge : Charge; }
     double Clock() const;
     bool Sliding() const;
-    bool Diving() const { return LowMove.Kind==EPryLowMove::Dive; }
-    bool Prone() const { return LowMove.Kind==EPryLowMove::Prone; }
     int32 Cleared = 0;
     int32 Chain = 0;
     double LastClear = -10;
@@ -402,16 +400,13 @@ private:
     FPryLowMove LowMove;
     UPROPERTY(ReplicatedUsing=OnRep_LowMove) FPryLowMove NetworkLowMove;
     UFUNCTION() void OnRep_LowMove();
-    UFUNCTION(Server, Reliable) void ServerLowMove(EPryLowCommand Command, uint16 Request);
+    UFUNCTION(Server, Reliable) void ServerLowMove(uint16 Request);
     uint16 LowMoveRequest=0;
     double NextLowMove=0;
     bool bDuckHeld = false;
-    bool bRecoverLow = false;
     bool CanUseLowMove() const;
-    bool TryLowMove(EPryLowCommand Command);
-    void RequestLowMove(EPryLowCommand Command);
-    void StartDive();
-    void SetLowMove(EPryLowMove Move, double Now, FVector Direction=FVector::ZeroVector);
+    bool TrySlide();
+    void SetLowMove(EPryLowMove Move, double Now);
     void PublishLowMove();
     void UpdateLowMove();
     void UpdateLowPose(float Dt);

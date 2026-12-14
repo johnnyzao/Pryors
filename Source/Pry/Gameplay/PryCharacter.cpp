@@ -167,7 +167,6 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(PryKeys::Get(A::Jump),&APryCharacter::Jump,&APryCharacter::StopJumping);
     Bind(PryKeys::Get(A::Run),&APryCharacter::Run,&APryCharacter::Walk);
     Bind(PryKeys::Get(A::Crouch),&APryCharacter::Duck,&APryCharacter::Stand);
-    Bind(PryKeys::Get(A::Dive),&APryCharacter::StartDive);
     Bind(PryKeys::Get(A::Fire),&APryCharacter::StartFire,&APryCharacter::StopFire);
     Bind(PryKeys::Get(A::Aim),&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
     Bind(PryKeys::Get(A::Use),&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
@@ -199,12 +198,7 @@ void APryCharacter::Duck()
 {
     if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (Diving() || Prone())
-    {
-        RequestLowMove(EPryLowCommand::Recover);
-        return;
-    }
-    RequestLowMove(EPryLowCommand::Slide);
+    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
     Crouch();
 }
 void APryCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EPryLowMove::None) UnCrouch(); }
@@ -241,7 +235,7 @@ void APryCharacter::StartFire()
     if (Utility) { ServerCast(Utility); return; }
     if (Facet) { FacetInput(Facetas::EClip::Left); return; }
     if (!OnFootNow() || HasCase()) return;
-    if (Diving() || bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
@@ -413,7 +407,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         StopFire();
         EndAim();
     }
-    const bool bSightActive=bCanLook && bAiming && !Diving();
+    const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
@@ -465,7 +459,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
     if (Utility || FPryBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Diving() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         Facet || (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     ShieldUntil=0;
     const auto& Pattern=PryFps::Patterns[DesignIndex()];

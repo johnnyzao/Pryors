@@ -26,7 +26,6 @@ namespace
             {TEXT("Jump"),TEXT("Saltar · travão"),EKeys::SpaceBar},
             {TEXT("Run"),TEXT("Correr"),EKeys::LeftShift},
             {TEXT("Crouch"),TEXT("Agachar / deslizar"),EKeys::LeftControl},
-            {TEXT("Dive"),TEXT("Mergulhar / deitar"),EKeys::N},
             {TEXT("Slow"),TEXT("Andar devagar"),EKeys::LeftAlt},
             {TEXT("Fire"),TEXT("Disparar"),EKeys::LeftMouseButton},
             {TEXT("Aim"),TEXT("Mirar"),EKeys::RightMouseButton},
@@ -121,8 +120,7 @@ void PryKeys::Load()
             if (Bindable(Key)) S.Keys[int32(EPryAction::Perspective)]=Key;
         }
         const int32 Inventory=int32(EPryAction::Inventory);
-        const int32 Dive=int32(EPryAction::Dive);
-        bool bSavedInventory=false, bSavedDive=false;
+        bool bSavedInventory=false;
         for (int32 I=0;I<Count;++I)
             if (GConfig->GetString(Section,Entry(EPryAction(I)).Id,Stored,GGameUserSettingsIni))
             {
@@ -131,17 +129,12 @@ void PryKeys::Load()
                 {
                     S.Keys[I]=Key;
                     if (I==Inventory) bSavedInventory=true;
-                    if (I==Dive) bSavedDive=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
         if (!bSavedInventory)
             for (int32 I=0;I<Count;++I)
                 if (I!=Inventory && S.Keys[I]==S.Keys[Inventory]) S.Keys[I]=Entry(EPryAction(I)).Default;
-        // A pre-existing custom binding to N keeps its action. The new action is reassignable.
-        if (!bSavedDive)
-            for (int32 I=0;I<Count;++I)
-                if (I!=Dive && S.Keys[I]==S.Keys[Dive]) { S.Keys[Dive]=FKey(); break; }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<Count;++I)
             for (int32 J=0;J<I;++J)
