@@ -159,7 +159,7 @@ void APryCharacter::LoadRig()
 {
     auto Sound=[](const TCHAR* Name)
     {
-        return LoadObject<USoundBase>(nullptr,*FString::Printf(TEXT("/Game/Pry/Audio/%s.%s"),Name,Name));
+        return PrySfx::Load(Name);
     };
     for (const auto& Style:Estaleiro::Designs)
     {

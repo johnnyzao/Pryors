@@ -168,6 +168,7 @@ void APryGallery::EnterRange(int32 Choice)
 void APryGallery::SetupRange()
 {
     using namespace PryRangeScene;
+    PrySfx::ApplyStoredMaster(GetWorld());
     MareSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/Mare12.Mare12"));
     BrumaPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Barro/HUD/BrumaPoints.BrumaPoints"));
     Range=MakeShared<FPryRange>();

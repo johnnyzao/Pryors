@@ -14,7 +14,9 @@ namespace Facetas
         constexpr const TCHAR* Finishes[]={TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood"),TEXT("Body")};
         USoundWave* Wave(const FString& Name)
         {
-            return LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Pry/Facetas/Approved/Audio/")+Name));
+            auto* Sample=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Pry/Facetas/Approved/Audio/")+Name));
+            PrySfx::Route(Sample);
+            return Sample;
         }
         FString Variation(const TCHAR* Base,int32 Take)
         {

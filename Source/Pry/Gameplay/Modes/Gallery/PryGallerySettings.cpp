@@ -86,6 +86,19 @@ void APryGallery::SettingsProbe(const FString& Path)
             G.Action(EKeys::Down);
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".geral.png"),true,false);
         }},
+        {2.45f,[Path](APryGallery& G){
+            using namespace PrySettingsPanel;
+            G.SettingsPoint(FVector2D(TabLeft(EPage::Graphics)+40,TabTop+20),true);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".graficos.png"),true,false);
+        }},
+        {2.7f,[Path](APryGallery& G){
+            G.Action(EKeys::Tab);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".controlos.png"),true,false);
+        }},
+        {2.85f,[Path](APryGallery& G){
+            G.Action(EKeys::Tab);
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".audio.png"),true,false);
+        }},
         {3.0f,[Path](APryGallery& G){
             G.Action(EKeys::Tab);
             G.Action(EKeys::Enter);

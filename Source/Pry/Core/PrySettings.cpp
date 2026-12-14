@@ -110,6 +110,12 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
     case EPrySetting::Sensitivity: return TEXT("Sensibilidade do rato");
     case EPrySetting::Confirmation: return TEXT("Som de confirmação");
     case EPrySetting::Volume: return TEXT("Volume geral");
+    case EPrySetting::Environment: return TEXT("Ambiente");
+    case EPrySetting::Weapons: return TEXT("Armas");
+    case EPrySetting::Impacts: return TEXT("Impactos");
+    case EPrySetting::Eliminations: return TEXT("Eliminações");
+    case EPrySetting::Effects: return TEXT("Outros efeitos");
+    case EPrySetting::Interface: return TEXT("Interface");
     case EPrySetting::Perspective: return TEXT("Perspetiva");
     case EPrySetting::AimBehavior: return TEXT("Modo de mira");
     default: return TEXT("");
@@ -123,6 +129,8 @@ bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 
 FString PrySettings::FValues::Text(EPrySetting Setting) const
 {
+    if (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count)
+        return FString::Printf(TEXT("%d%%"),PrySfx::CategoryVolume(Setting));
     switch (Setting)
     {
     case EPrySetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
@@ -138,6 +146,8 @@ FString PrySettings::FValues::Text(EPrySetting Setting) const
 
 bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
 {
+    if (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count)
+        return PrySfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
     case EPrySetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
@@ -149,6 +159,7 @@ bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
 
 bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)
@@ -254,6 +265,7 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
 {
     using namespace PrySettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)

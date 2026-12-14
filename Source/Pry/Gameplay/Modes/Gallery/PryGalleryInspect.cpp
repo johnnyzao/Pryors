@@ -1,4 +1,5 @@
 #include "PryGallery.h"
+#include "PrySfx.h"
 #include "PryGame.h"
 #include "PryLook.h"
 #include "PryPeople.h"
@@ -179,6 +180,7 @@ void APryGallery::Cue(bool bFx)
     if (IsValid(Sound) && Sound->IsPlaying()) { Sound->Stop(); Status.Reset(); return; }
     const FString Path=T.Kind==EExhibit::Sound ? T.Path : TEXT("/Game/Pry/Audio/")+T.Audio;
     auto* Wave=LoadObject<USoundBase>(nullptr,*Path);
+    PrySfx::Route(Wave);
     Sound=Wave ? UGameplayStatics::SpawnSound2D(this,Wave,.55f) : nullptr;
     Status=Sound ? FString() : TEXT("Áudio indisponível");
 }
