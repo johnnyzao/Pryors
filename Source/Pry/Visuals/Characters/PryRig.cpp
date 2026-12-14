@@ -43,9 +43,6 @@ namespace PryAimPoseTest
 namespace
 {
     constexpr int32 EstaloTakeCount=2;
-    constexpr const TCHAR* EstaloMaterials[]={TEXT("wall"),TEXT("metal"),TEXT("glass"),TEXT("wood")};
-    static_assert(UE_ARRAY_COUNT(EstaloMaterials)==PryContact::Count);
-
     void LoadEstaloTakes(TArray<TObjectPtr<USoundBase>>& Cues,const FString& Key)
     {
         for (int32 Take=0;Take<EstaloTakeCount;++Take)
@@ -183,8 +180,8 @@ void APryCharacter::LoadRig()
     HurtCue=Sound(TEXT("Hurt"));
     Ping=Sound(TEXT("Ping"));
     Chime=Sound(TEXT("Chime"));
-    for (const TCHAR* Name : {TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")})
-        Surfaces.Add(Sound(Name));
+    if (PrySfx::CanPlay(GetWorld()))
+        if (auto* Bank=GetWorld()->GetSubsystem<UPryPanelAudio>()) Bank->Prepare();
     if (GetNetMode()!=NM_DedicatedServer)
     {
         for (int32 Design=0;Design<Estaleiro::Count;++Design)
@@ -192,8 +189,6 @@ void APryCharacter::LoadRig()
             LoadEstaloTakes(EstaloShots,FString::Printf(TEXT("shot%d"),Design));
             LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
         }
-        for (const TCHAR* Key : EstaloMaterials)
-            LoadEstaloTakes(EstaloSurfaces,Key);
         for (const TCHAR* Key : PryWeaponAudio::PolpaReloads)
             PolpaReloads.Add(PrySfx::Load(Key));
         for (const auto& Takes : PryWeaponAudio::PolpaImpacts)
@@ -639,15 +634,13 @@ void APryCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuantize>
 
 void APryCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)
 {
-    if (GetNetMode()==NM_DedicatedServer || !Surfaces.IsValidIndex(Surface)) return;
+    if (GetNetMode()==NM_DedicatedServer) return;
+    const uint8 Visual=(Surface==PryContact::Brick || Surface==PryContact::Unmapped) ? uint8(PryContact::Stone) : Surface;
+    if (Visual>=PryContact::Count) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=PC ? Cast<APryCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
-    PryContact::Show(GetWorld(),Point,Normal,Surface,Viewer->bComfort,bFixed);
+    PryContact::Show(GetWorld(),Point,Normal,Visual,Viewer->bComfort,bFixed);
     if (!IsLocallyControlled()) return;
-    if ((bCarPanel || bTyre || bLamp) && UPryPanelAudio::Play(this,Surface,bTyre,bLamp)) return;
-    if (auto* Cue=EstaloTake(EstaloSurfaces,Surface))
-        UGameplayStatics::PlaySound2D(this,Cue,1.05f);
-    else if (Surfaces[Surface])
-        UGameplayStatics::PlaySound2D(this,Surfaces[Surface],1.2f,FMath::FRandRange(.92f,1.08f));
+    UPryPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
 }

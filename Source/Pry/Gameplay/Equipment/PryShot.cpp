@@ -103,7 +103,7 @@ void PryShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,FCol
     }
 
     // World and vehicle surfaces stay authoritative and block both body zones.
-    PryContact::Resolve(World,Start,End,Params,Hit,Kind,Address);
+    PryContact::Resolve(World,Start,End,Params,Hit,Kind,Address,/*AudioDetail=*/true);
     const FVector Delta=End-Start;
     const double Length=Delta.Size();
     if (Length<=UE_SMALL_NUMBER) return;

@@ -391,3 +391,67 @@ Laura 1;Fantastic;Content/Pry/Audio/Laura1/Series13_5.uasset;Assets/Interface/HU
 Laura 1;Unbelievable;Content/Pry/Audio/Laura1/Series13_6.uasset;Assets/Interface/HUD/Series13/Series13_6.wav;1.442792;Não;62dd5ac50d4cb025d0739e785885d196f48936b4e76f7233893b0affe0303d73
 Direto 11;Confirmação de acerto no corpo · tomada 01;Content/Pry/Audio/Direto11_body_01.uasset;Assets/Interface/HUD/Feedback11/Direto11_body_01.wav;0.082;Não;7b4c60b76619cdd5f3d3d4923645fd51d6f53654a470bbee009b3644b5fd32fe
 Cinema 10;Confirmação de acerto na cabeça · tomada 01;Content/Pry/Audio/Cinema10_head_01.uasset;Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav;0.405;Não;28996d39088496635cb5c07f30a64b7148e016a5154ed0b9401dba7cbcefe3e0
+Recorte 09;Café · 1 s · A;Content/Pry/Audio/Recorte09/Cafe_10_A.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_10_A.wav;1;Não;2283a7287896119a75a8e75e01ab21b4a6c979cdcb30a0793a738093bbce1655
+Recorte 09;Café · 1 s · B;Content/Pry/Audio/Recorte09/Cafe_10_B.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_10_B.wav;1;Não;396019e398aa6fd0a1f1cfaecb6c6bfa8a9cb36007a19381cf30d13cd4e3e248
+Recorte 09;Café · 1 s · C;Content/Pry/Audio/Recorte09/Cafe_10_C.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_10_C.wav;1;Não;b059247b20a926a7f86a2dfe220cadcc83812213a9b4a84e5c6216cf42e7b055
+Recorte 09;Café · 1.5 s · A;Content/Pry/Audio/Recorte09/Cafe_15_A.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_15_A.wav;1.5;Não;e3f05563daf28ba11515848be8c5ffdca162461168707d6a522b2d5adbe413fd
+Recorte 09;Café · 1.5 s · B;Content/Pry/Audio/Recorte09/Cafe_15_B.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_15_B.wav;1.5;Não;db4ab62c930c671db4164ef86fb534cc18c1ec37dccfdbc37732e4517f74d92b
+Recorte 09;Café · 1.5 s · C;Content/Pry/Audio/Recorte09/Cafe_15_C.uasset;Assets/Partilhados/Audio/Recorte09/Cafe_15_C.wav;1.5;Não;b78a196441b47f774925f81de551cf98da238cbe19e565b253c77b250deb1f0e
+Recorte 09;Colete · 2 s · A;Content/Pry/Audio/Recorte09/Colete_20_A.uasset;Assets/Partilhados/Audio/Recorte09/Colete_20_A.wav;2;Não;9e5847b249e959584ff1600f609e75d9d1ef0b1162f7f3b1f43cece0a9e0f5a3
+Recorte 09;Colete · 2 s · B;Content/Pry/Audio/Recorte09/Colete_20_B.uasset;Assets/Partilhados/Audio/Recorte09/Colete_20_B.wav;2;Não;f6887303bbdae9c19ca21449b969e55de8089b5d1855710d46d9357a0a948882
+Recorte 09;Colete · 2 s · C;Content/Pry/Audio/Recorte09/Colete_20_C.uasset;Assets/Partilhados/Audio/Recorte09/Colete_20_C.wav;2;Não;a84438cbdd6c7365d751bf1d763c16567b8cc792dbd4258f852de478c08d6f90
+Recorte 09;Conserva · 2 s · A;Content/Pry/Audio/Recorte09/Conserva_20_A.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_20_A.wav;2;Não;b7ab6508138a0a1a7f37112b03a820e03caef60ba4db04ba8c8449f28e90512d
+Recorte 09;Conserva · 2 s · B;Content/Pry/Audio/Recorte09/Conserva_20_B.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_20_B.wav;2;Não;12d16f8459ff1d15b05284658cc35d682cf8211b9d53da29b31c7715e50b440d
+Recorte 09;Conserva · 2 s · C;Content/Pry/Audio/Recorte09/Conserva_20_C.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_20_C.wav;2;Não;18fbe752bcd357e363ce92568bf580bcceb561f308188854d14f1cb1e6a61bf4
+Recorte 09;Conserva · 2.5 s · A;Content/Pry/Audio/Recorte09/Conserva_25_A.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_A.wav;2.5;Não;dae96846a6da6e4c74c9780f53638543bd90ce8d2f7bae8a73a13ced5ce41b37
+Recorte 09;Conserva · 2.5 s · B;Content/Pry/Audio/Recorte09/Conserva_25_B.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_B.wav;2.5;Não;8ea0a05d128014743d5242d5e254272e9bc41ddbc03fe8ca4053d7347ae8a8d3
+Recorte 09;Conserva · 2.5 s · C;Content/Pry/Audio/Recorte09/Conserva_25_C.uasset;Assets/Partilhados/Audio/Recorte09/Conserva_25_C.wav;2.5;Não;843c52151926cabb696d854e1f30d5895ed2678b1f785bfa2bc6163e0d16608e
+Recorte 09;Dobra · 1.5 s · A;Content/Pry/Audio/Recorte09/Dobra_15_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_A.wav;1.5;Não;bf07469c11d846935c557d3905a8c12b2914763c4e7dd4d72bc218340bcff6aa
+Recorte 09;Dobra · 1.5 s · B;Content/Pry/Audio/Recorte09/Dobra_15_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_B.wav;1.5;Não;11ecf45b3d9c4e3d12feea70122dbf7e51fed2a92cb1cf4d64eaf5f3660ac74e
+Recorte 09;Dobra · 1.5 s · C;Content/Pry/Audio/Recorte09/Dobra_15_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_15_C.wav;1.5;Não;bc40932c2813d2518005c933c9babcb7eef0c15df08e2de4321d06f3a5f889f3
+Recorte 09;Dobra · 2 s · A;Content/Pry/Audio/Recorte09/Dobra_20_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_A.wav;2;Não;9ce680b69ff62570aa98c4c548fe45819bf5b8a7b372b96f3fee4860a2220133
+Recorte 09;Dobra · 2 s · B;Content/Pry/Audio/Recorte09/Dobra_20_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_B.wav;2;Não;712749fea1d26d2e9e6eb22251cf5cfdcc7d9a2723c1c8e88ed7f7eef519d766
+Recorte 09;Dobra · 2 s · C;Content/Pry/Audio/Recorte09/Dobra_20_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_20_C.wav;2;Não;1c41b25b0bbfecd46b21a587978ccea803d4961c172c557d1696cdca6f388346
+Recorte 09;Dobra · 2.5 s · A;Content/Pry/Audio/Recorte09/Dobra_25_A.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_A.wav;2.5;Não;ec281b9421c2c323dd7a6c5b940207773218ddceb1755c424c55da8a80536efb
+Recorte 09;Dobra · 2.5 s · B;Content/Pry/Audio/Recorte09/Dobra_25_B.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_B.wav;2.5;Não;c5903c8263c15adb2f377860235eb542395f1f2930b2713b77ab1b31bc865d88
+Recorte 09;Dobra · 2.5 s · C;Content/Pry/Audio/Recorte09/Dobra_25_C.uasset;Assets/Partilhados/Audio/Recorte09/Dobra_25_C.wav;2.5;Não;9521b2d0e36ce16e7d83b8200341d13018b5d6e7c27b040daf8c5741b9f81367
+Recorte 09;Estiva · 6 s · A;Content/Pry/Audio/Recorte09/Estiva_60_A.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_A.wav;6;Não;ac3591729c10a70b53f0b4316eb452edb34a05dcbc8b1bc2bb206f216d7b4ecf
+Recorte 09;Estiva · 6 s · B;Content/Pry/Audio/Recorte09/Estiva_60_B.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_B.wav;6;Não;2bb1dd549a0692c91a4b3549d51bbb63737c43a7618038d2e86ba525a633fe19
+Recorte 09;Estiva · 6 s · C;Content/Pry/Audio/Recorte09/Estiva_60_C.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_60_C.wav;6;Não;f72df4dfcedc400d9b48658dfa44e8e8bb876e68e10dba0c408bc98739d1902a
+Recorte 09;Estiva · 6.5 s · A;Content/Pry/Audio/Recorte09/Estiva_65_A.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_65_A.wav;6.5;Não;8e78688fcde6a25b7d4558ea313b08bebd500778e29cca3c2a8b12f647b62f94
+Recorte 09;Estiva · 6.5 s · B;Content/Pry/Audio/Recorte09/Estiva_65_B.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_65_B.wav;6.5;Não;b70768a18bcfee5d4f3d784fbfde2364fd18652ab9bcf4ead66e5f9b26bd179a
+Recorte 09;Estiva · 6.5 s · C;Content/Pry/Audio/Recorte09/Estiva_65_C.uasset;Assets/Partilhados/Audio/Recorte09/Estiva_65_C.wav;6.5;Não;3f644d715aac77e3e9fdfdcbb2bea595abd144a5c85f02d07fa8cfb8ce30a821
+Recorte 09;Fonte · 1 s · A;Content/Pry/Audio/Recorte09/Fonte_10_A.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_10_A.wav;1;Não;c7b6c72a710622d638582b3f8c5f5684a52decccfb84a940d8a1506857c64f24
+Recorte 09;Fonte · 1 s · B;Content/Pry/Audio/Recorte09/Fonte_10_B.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_10_B.wav;1;Não;6209d0a59ffda16f1966d56c916007457076d1cfc21de9a9a0e458984e95550f
+Recorte 09;Fonte · 1 s · C;Content/Pry/Audio/Recorte09/Fonte_10_C.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_10_C.wav;1;Não;c4c7ea71bd71c776d605f65a7f17c27bb866488e3d919810ce3ff8834bc98b93
+Recorte 09;Fonte · 1.5 s · A;Content/Pry/Audio/Recorte09/Fonte_15_A.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_15_A.wav;1.5;Não;f9c3df6df55d63745fa4154d19c5ae4589fff1cabe3069c00f639587b45f2a31
+Recorte 09;Fonte · 1.5 s · B;Content/Pry/Audio/Recorte09/Fonte_15_B.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_15_B.wav;1.5;Não;e8ca3f2d53737b342093d4c72e16e18c514b0ad8eb0d7396885e236205a21eac
+Recorte 09;Fonte · 1.5 s · C;Content/Pry/Audio/Recorte09/Fonte_15_C.uasset;Assets/Partilhados/Audio/Recorte09/Fonte_15_C.wav;1.5;Não;62e224b64afabf1c6b70368a67122679da8c0bc97c89ac95075b302e43a2b459
+Recorte 09;Placa · 2 s · A;Content/Pry/Audio/Recorte09/Placa_20_A.uasset;Assets/Partilhados/Audio/Recorte09/Placa_20_A.wav;2;Não;4508c2183aed2c2e229ef86efb03ca3c3db22efe643a104b8e74594a003a4f97
+Recorte 09;Placa · 2 s · B;Content/Pry/Audio/Recorte09/Placa_20_B.uasset;Assets/Partilhados/Audio/Recorte09/Placa_20_B.wav;2;Não;45445609e63df1b08cad56a1c5443161a2078c26fef8a16d8ebf63eec399489f
+Recorte 09;Placa · 2 s · C;Content/Pry/Audio/Recorte09/Placa_20_C.uasset;Assets/Partilhados/Audio/Recorte09/Placa_20_C.wav;2;Não;6e295520d4ca253cba184957754caf51042913559ab6edfd7a412912f86e30aa
+Recorte 09;Posto · 5 s · A;Content/Pry/Audio/Recorte09/Posto_50_A.uasset;Assets/Partilhados/Audio/Recorte09/Posto_50_A.wav;5;Não;7572e3cc3c582242063314c274891e88fa30e651076aae5f2030cec08e592fb0
+Recorte 09;Posto · 5 s · B;Content/Pry/Audio/Recorte09/Posto_50_B.uasset;Assets/Partilhados/Audio/Recorte09/Posto_50_B.wav;5;Não;294835c1d1412ad38e4d0adc2c41264d446bb8a88710c5311c21b6a5124e4d5c
+Recorte 09;Posto · 5 s · C;Content/Pry/Audio/Recorte09/Posto_50_C.uasset;Assets/Partilhados/Audio/Recorte09/Posto_50_C.wav;5;Não;10aed643733e163e5ba753c06ba5808f0671c8664f7f5c79ab792da0b4192e27
+Recorte 09;Posto · 5.5 s · A;Content/Pry/Audio/Recorte09/Posto_55_A.uasset;Assets/Partilhados/Audio/Recorte09/Posto_55_A.wav;5.5;Não;2b079206e64c8b383986cdff3558ee716565f35e332f11a4c0e1e932c736656a
+Recorte 09;Posto · 5.5 s · B;Content/Pry/Audio/Recorte09/Posto_55_B.uasset;Assets/Partilhados/Audio/Recorte09/Posto_55_B.wav;5.5;Não;678ab474ff82d2789fea0ac5e238c090b1872d09c8ffc3f6d90ee874cfbe797c
+Recorte 09;Posto · 5.5 s · C;Content/Pry/Audio/Recorte09/Posto_55_C.uasset;Assets/Partilhados/Audio/Recorte09/Posto_55_C.wav;5.5;Não;d1b4cd7078093d0793c5466d2931c3f63f50decab080f0a24688daf7b8a8e5c6
+Materiais 11;Metal · Cinema · A;Content/Pry/Audio/Materiais11/Metal1.uasset;Assets/Partilhados/Audio/Materiais11/Metal1.wav;0.5400000;Não;9c29759466f8dca70884d270779d25af3829331b8dc45fe1f0ceb0529f01b1e9
+Materiais 11;Metal · Cinema · B;Content/Pry/Audio/Materiais11/Metal2.uasset;Assets/Partilhados/Audio/Materiais11/Metal2.wav;0.5400000;Não;d6ea8be74fe2c684292b9060de81f598e8d6f1c79d0c21d160ac4c36909e0879
+Materiais 11;Chapa · Cinema · A;Content/Pry/Audio/Materiais11/Panel1.uasset;Assets/Partilhados/Audio/Materiais11/Panel1.wav;0.5400000;Não;042405b2b88d82e56193fbac569aefe57a4382271195602f76407c61d9398261
+Materiais 11;Chapa · Cinema · B;Content/Pry/Audio/Materiais11/Panel2.uasset;Assets/Partilhados/Audio/Materiais11/Panel2.wav;0.5400000;Não;f69323774b9e135eb042eb9e67af9115d7b04d2fbe57a094d0435551112845b5
+Materiais 11;Chapa · Cinema · C;Content/Pry/Audio/Materiais11/Panel3.uasset;Assets/Partilhados/Audio/Materiais11/Panel3.wav;0.5400000;Não;0985b28c09c7cf7344dcb3e263c669d8c09e7356f06346096d24d0bca19640a3
+Materiais 11;Chapa · Cinema · D;Content/Pry/Audio/Materiais11/Panel4.uasset;Assets/Partilhados/Audio/Materiais11/Panel4.wav;0.5400000;Não;978ddd41a6ff1e685ee86731d4119054b183e931db85ab691ce9df11435c62ec
+Materiais 11;Madeira · Cinema · A;Content/Pry/Audio/Materiais11/Wood1.uasset;Assets/Partilhados/Audio/Materiais11/Wood1.wav;0.6400000;Não;28d316fdd48588c4f3153ef232ab1d193d3827c6da669a5b7ed728c90cc90d79
+Materiais 11;Madeira · Cinema · B;Content/Pry/Audio/Materiais11/Wood2.uasset;Assets/Partilhados/Audio/Materiais11/Wood2.wav;0.6400000;Não;04275796e44785b534a705ea7beee95ff46fb1ad8d4fe050e3f8f3ab13280263
+Materiais 11;Madeira · Cinema · C;Content/Pry/Audio/Materiais11/Wood3.uasset;Assets/Partilhados/Audio/Materiais11/Wood3.wav;0.6400000;Não;6986e01dda7b8ec746930958ec5f0f5a5ab6019e6ce1c0cbb6ca53841e5adad6
+Materiais 11;Tijolo · Cinema · A;Content/Pry/Audio/Materiais11/Brick1.uasset;Assets/Partilhados/Audio/Materiais11/Brick1.wav;0.6400000;Não;f4194f806f8f817326972dd932084c2dc7eb0e4718d569a4d88b7db13fb6d407
+Materiais 11;Tijolo · Cinema · B;Content/Pry/Audio/Materiais11/Brick2.uasset;Assets/Partilhados/Audio/Materiais11/Brick2.wav;0.6400000;Não;11fb954c335e08b591dbd323dd1bac5b43f99085ac65a8cb58904525a1688f70
+Materiais 11;Tijolo · Cinema · C;Content/Pry/Audio/Materiais11/Brick3.uasset;Assets/Partilhados/Audio/Materiais11/Brick3.wav;0.6400000;Não;c9b182810ea258a9338f49e2e6844e011693ce8857a5443f862861f57731cc53
+Materiais 11;Pedra · Cinema · A;Content/Pry/Audio/Materiais11/Stone1.uasset;Assets/Partilhados/Audio/Materiais11/Stone1.wav;0.6400000;Não;deac79d2a0e7b230f99a07b58409092f54e9a6594efebfec1b9c471ae2875ad7
+Materiais 11;Pedra · Cinema · B;Content/Pry/Audio/Materiais11/Stone2.uasset;Assets/Partilhados/Audio/Materiais11/Stone2.wav;0.6400000;Não;9536920213f0c626f52956fb45f341eb5b9e7a0378944cae7023ebaf1915e431
+Materiais 11;Pedra · Cinema · C;Content/Pry/Audio/Materiais11/Stone3.uasset;Assets/Partilhados/Audio/Materiais11/Stone3.wav;0.6400000;Não;bd5163ac6376d75ed2462dca1d49f3dc5f93657a4677bfc90611b0a54277009f
+Materiais 11;Farol · Direto 10 · A;Content/Pry/Audio/Materiais11/Lamp1.uasset;Assets/Partilhados/Audio/Materiais11/Lamp1.wav;0.5400000;Não;0f8c1759ecb2dcdcb16520597cd962c3f1632910bbbc0c3e8d3c1c32eeafd271
+Materiais 11;Farol · Direto 10 · B;Content/Pry/Audio/Materiais11/Lamp2.uasset;Assets/Partilhados/Audio/Materiais11/Lamp2.wav;0.5400000;Não;fb5f7f2efd3010d38e9986bcdad607a999ac1cbb4b7f45cb7387748ad353eed6
+Materiais 11;Farol · Direto 10 · C;Content/Pry/Audio/Materiais11/Lamp3.uasset;Assets/Partilhados/Audio/Materiais11/Lamp3.wav;0.5400000;Não;9b3a6526ecb5df76696c469549c4bd58444f7d2837c75bf819404fd761cbc3a8
+Materiais 11;Farol · Direto 10 · D;Content/Pry/Audio/Materiais11/Lamp4.uasset;Assets/Partilhados/Audio/Materiais11/Lamp4.wav;0.5400000;Não;e7a55514118daab0c6809353cd2fcceb4b5f311a7b4808a6862321034275c3d3
