@@ -1,4 +1,5 @@
 #include "PryBlockShop.h"
+#include "PryHomeMode.h"
 #include "PryKeys.h"
 #include "Engine/Texture2D.h"
 #include "PryCar.h"
@@ -135,6 +136,7 @@ bool FPryBlockShop::Available(const APryCharacter& P)
 
 bool FPryBlockShop::EmptyHands(const APryCharacter& P)
 {
+    if (P.GetWorld() && P.GetWorld()->GetAuthGameMode<APryHomeMode>()) return true;
     const auto* S=For(P);
     if (!S || P.Utility) return false;
     const int32 Current=P.Facet ? Estaleiro::Count+P.Facet-1 : P.DesignIndex();

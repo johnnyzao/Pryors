@@ -1,3 +1,4 @@
+#include "PryHomeMode.h"
 #include "PryGame.h"
 #if !UE_BUILD_SHIPPING
 #include "PryDamageNet.h"
@@ -102,6 +103,7 @@ void APryHUD::DrawHUD()
         Menu->Admin->Draw(Board,*Menu,Width,Height);
         return;
     }
+    if (World->GetAuthGameMode<APryHomeMode>()) return;
     const int32 Time=GS->Elapsed();
     // Keep pause controls accessible above the occlusion layer.
     bool bOccluded=false;

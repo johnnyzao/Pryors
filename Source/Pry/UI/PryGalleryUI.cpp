@@ -10,6 +10,7 @@
 #include "PryPlayTime.h"
 #include "PrySfx.h"
 #include "PryWardrobe.h"
+#include "PryWorldMap.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Components/AudioComponent.h"
 #include "Engine/GameInstance.h"
@@ -315,9 +316,9 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
             const float ShiftX=Active ? 12.f : 0.f;
             const float TextX=X+20.f+ShiftX;
             if (Active) Diamond(TextX-10.f,ItemY+Row.Height*.48f,4.5f,Cyan.CopyWithNewOpacity(ItemA));
-            const float FontPx=(I==PryMenu::Play) ? 23.f : (I==PryMenu::Quit ? 15.f : 18.f);
-            const FLinearColor LabelTint=Active ? (I==PryMenu::Play ? Cyan : White) : White.CopyWithNewOpacity(.70f);
-            BrumaText(TextX,ItemY+(I==PryMenu::Play ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
+            const float FontPx=(I==PryMenu::Map) ? 23.f : (I==PryMenu::Quit ? 15.f : 18.f);
+            const FLinearColor LabelTint=Active ? (I==PryMenu::Map ? Cyan : White) : White.CopyWithNewOpacity(.70f);
+            BrumaText(TextX,ItemY+(I==PryMenu::Map ? 12.f : 7.f),FontPx,Row.Label,LabelTint.CopyWithNewOpacity(LabelTint.A*ItemA));
         }
 
         // Bottom subtle key hints
@@ -431,6 +432,8 @@ int32 UPryGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,const
     const auto* P=GetOwningPlayer<APryGallery>();
     if (!P) return Layer;
     if (P->bFitting) return PaintWardrobe(*P,G,Out,Layer);
+    if (P->View==EGalleryView::Menu && P->bMap && !P->bBase && !P->bSettings)
+        return PryWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer,P->bReduced);
     if (P->View==EGalleryView::Menu) return PaintMenu(*P,G,Out,Layer);
     if (!P->Items.IsValidIndex(P->Selected)) return Layer;
     const auto& T=P->Items[P->Selected];
@@ -483,6 +486,8 @@ FReply UPryGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& 
         P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->bFaceMode?-14.:1.,76.);
     }
     else if (P && P->bSettings && P->View==EGalleryView::Menu) P->SettingsPoint(HoverPos,false);
+    else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
+        PryWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
     else if (P && !P->bBase && P->View==EGalleryView::Menu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
@@ -532,6 +537,7 @@ FReply UPryGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerE
         if (V.X>=810 && V.X<1204 && V.Y>=366 && V.Y<446)
         {
             P->LeaveGarage();
+            P->bMap=false;
             P->MenuRow=PryMenu::Lab;
             P->Action(EKeys::Enter);
             return FReply::Handled();
@@ -549,6 +555,11 @@ FReply UPryGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerE
         }
         return FReply::Handled();
     }
+    if (P->bMap && P->View==EGalleryView::Menu)
+    {
+        P->MapResult(PryWorldMap::MouseDown(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
+        return FReply::Handled().CaptureMouse(TakeWidget());
+    }
     if (P->bFitting)
     {
         bSpinning=!WardrobeClick(*P,V);
@@ -559,6 +570,14 @@ FReply UPryGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerE
     P->MenuRow=I;
     P->Action(EKeys::Enter);
     return FReply::Handled();
+}
+
+FReply UPryGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
+{
+    auto* P=GetOwningPlayer<APryGallery>();
+    if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu && E.GetEffectingButton()==EKeys::LeftMouseButton)
+        P->MapResult(PryWorldMap::MouseUp(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
+    return FReply::Handled().ReleaseMouseCapture();
 }
 
 FReply UPryGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)

@@ -57,18 +57,28 @@ void APryGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UPryConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
+    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
-        MenuRow=PryMenu::Base;
-        Action(EKeys::Enter);
+        FString Probe;
+        int32 GarageProbe=0;
+        if (!Link->Notice.IsEmpty() || FParse::Value(FCommandLine::Get(),TEXT("PryBayProbe="),Probe) ||
+            FParse::Value(FCommandLine::Get(),TEXT("PryGarageTest="),GarageProbe)) EnterBase();
+        else MapResult(PryWorldMap::EResult::EnterHome);
     }
 #if !UE_BUILD_SHIPPING
     if (FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")))
     {
         FTimerHandle PlayBahia;
         GetWorldTimerManager().SetTimer(PlayBahia,FTimerDelegate::CreateWeakLambda(this,[this](){
+            MenuRow=PryMenu::Map;
             UE_LOG(LogTemp,Display,TEXT("BAHIA_MENU row=%d"),MenuRow);
             Action(EKeys::Enter);
+            if (bMap)
+            {
+                Action(EKeys::One);
+                Action(EKeys::Enter);
+            }
         }),4.f,false);
     }
     int32 GarageTest=0;
@@ -218,10 +228,11 @@ void APryGallery::SwitchView(EGalleryView Next)
     if (View==EGalleryView::Menu)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
-        MenuRow=PryMenu::Play;
-        const bool bAutoSkip=bMenuBootDone || bBase || bReduced ||
+        MenuRow=PryMenu::Map;
+        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase || bReduced ||
             FParse::Param(FCommandLine::Get(),TEXT("PryBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("PryWardrobe"));
         MenuBootTime=bAutoSkip ? 10.f : 0.f;
         bMenuBootDone=bAutoSkip;
@@ -296,6 +307,7 @@ void APryGallery::Action(FKey K)
     if (View==EGalleryView::Menu)
     {
         if (bBase) { BaseAction(K); return; }
+        if (bMap) { MapResult(PryWorldMap::Key(WorldMap,K)); return; }
         if (K==EKeys::Down || K==EKeys::Up)
         {
             MenuRow=(MenuRow+PryMenu::Count+(K==EKeys::Down ? 1 : -1))%PryMenu::Count;
@@ -303,7 +315,7 @@ void APryGallery::Action(FKey K)
         }
         if (K==EKeys::Enter)
         {
-            if (MenuRow!=PryMenu::Quit) PrySfx::MenuCue(this,true,MenuRow==PryMenu::Play);
+            if (MenuRow!=PryMenu::Quit) PrySfx::MenuCue(this,true,MenuRow==PryMenu::Map);
             if (MenuRow==PryMenu::Outfit)
             {
                 const int32 Id=Items.IndexOfByPredicate([&](const FPryEntry& Item)
@@ -320,20 +332,7 @@ void APryGallery::Action(FKey K)
                 UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Patio"),true,
                     bReduced ? TEXT("Admin?Parque?Profile=1?Comfort") : TEXT("Admin?Parque?Profile=1"));
             }
-            else if (MenuRow==PryMenu::Play)
-            {
-                GarageCarIndex=APryCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryConnection>()->LastGarageCar);
-                BaseRow=3;
-                BaseAction(EKeys::Enter);
-            }
-            else if (MenuRow==PryMenu::Base)
-            {
-                bBase=true;
-                BaseRow=BaseProfile;
-                Status=Home.Load() ? TEXT("") : TEXT("Não foi possível ler o cofre local.");
-                EnterGarage();
-                UE_LOG(LogTemp,Display,TEXT("PRY_BASE credits=%d hauls=%d jobs=%d arrests=%d"),Home.Credits,Home.Hauls,Home.Deliveries,Home.Arrests);
-            }
+            else if (MenuRow==PryMenu::Map) OpenMap();
             else UKismetSystemLibrary::QuitGame(this,this,EQuitPreference::Quit,false);
         }
         return;
@@ -416,6 +415,7 @@ void APryGallery::PlayerTick(float Dt)
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
     UpdateCamera(Dt);
+    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(PryWorldMap::Tick(WorldMap,Dt,bReduced));
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

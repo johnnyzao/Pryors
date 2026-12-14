@@ -197,7 +197,7 @@ if ($Action -eq 'Live') {
         $options+='/Game/Pry/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Pry/Maps/Menu?Base -LiveCoding -ModelContextProtocolPort=18590'
+        $options+='/Game/Pry/Maps/Menu?game=/Script/Pry.PryHomeMode -LiveCoding -ModelContextProtocolPort=18590'
     } elseif ($Wardrobe) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Pry/Maps/Menu -LiveCoding -PryWardrobe -ModelContextProtocolPort=18378'

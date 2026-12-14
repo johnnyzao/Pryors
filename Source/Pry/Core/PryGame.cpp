@@ -1,4 +1,5 @@
 #include "PryGame.h"
+#include "PryHomeMode.h"
 #include "PryCity.h"
 #include "PryBahia.h"
 #include "PryScenery.h"
@@ -153,6 +154,7 @@ UStaticMeshComponent* PryShapes::SafeModel(AActor* Owner,FVector Position)
 void APryGameState::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetWorld()->GetAuthGameMode<APryHomeMode>()) return;
     if (Block) PryBlockScene::Build(GetWorld(),FPryBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
