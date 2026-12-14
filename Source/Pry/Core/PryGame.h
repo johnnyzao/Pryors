@@ -17,6 +17,7 @@
 #include "PryKeys.h"
 #include "PryLocomotion.h"
 #include "PryHitFeedback.h"
+#include "PryFootAudio.h"
 #include "PryGame.generated.h"
 
 class UAudioComponent;
@@ -362,6 +363,7 @@ private:
     FTimerHandle ReloadAudioStart;
     double ReloadAudioUntil=0;
     UPROPERTY() TObjectPtr<USoundBase> Click;
+    FPryFootAudio FootAudio;
     UPROPERTY() TObjectPtr<USoundBase> Skid;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;
