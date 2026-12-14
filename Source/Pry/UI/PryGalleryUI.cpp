@@ -221,7 +221,7 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
             Text(X,161,13,TEXT("TROCAR DE CARRO"),Lime,FName("Bold"));
             for (int32 Variant=APryCar::FirstGarageCar;Variant<=APryCar::LastGarageCar;++Variant)
             {
-                const float Y=205+(Variant-APryCar::FirstGarageCar)*64;
+                const float Y=192+(Variant-APryCar::FirstGarageCar)*58;
                 const bool Focus=Player.GarageFocus==Variant,Active=Player.GarageCarIndex==Variant;
                 Round(X,Y,378,54,8,Focus ? Cyan : Dark,Active ? Lime : Dark,Active ? 2 : 0);
                 Text(X+20,Y+12,17,APryCar::FleetName(Variant),Focus ? Cobalt : White,FName("Bold"));
@@ -558,7 +558,7 @@ int32 UPryGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,const
         {
             Rect(408,20,464,67,Ink);
             Text(424,24,16,GT->FleetName(),White,true);
-            Text(424,52,10,TEXT("0 Maré · 1 Bica · 2 Cais · 3 Trovão · 4 Vértice"),Dim);
+            Text(424,52,10,TEXT("0 Maré · 1 Bica · 2 Cais · 3 Trovão · 4 Vértice · 5 Regente"),Dim);
         }
         Text(48,607,33,FString::Printf(TEXT("%03d"),FMath::RoundToInt(T.Velocity)),White,true);
         Text(145,633,12,TEXT("km/h"),Dim,true);
@@ -970,7 +970,7 @@ FReply UPryGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerE
         {
             for (int32 Variant=APryCar::FirstGarageCar;Variant<=APryCar::LastGarageCar;++Variant)
             {
-                const float Top=205+(Variant-APryCar::FirstGarageCar)*64;
+                const float Top=192+(Variant-APryCar::FirstGarageCar)*58;
                 if (!PryBruma::In(V,PryMenu::Left,Top,378,54)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);

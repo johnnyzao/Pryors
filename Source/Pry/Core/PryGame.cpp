@@ -646,7 +646,7 @@ FString APryGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
             if (!Garage.IsEmpty())
             {
-                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('4'))
+                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('0')+APryCar::LastGarageCar)
                     return TEXT("Carro de garagem inválido.");
                 auto* DriverPC=Cast<APryPlayerController>(PC);
                 if (!DriverPC || !AssignGarageVehicle(*DriverPC,APryCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
