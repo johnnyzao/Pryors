@@ -224,21 +224,25 @@ bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* Worl
 
 void PrySettings::FPerspectiveOptions::Load()
 {
+    bViewFlipped=false;
     if (!UseMatchSettingsConfig()) return;
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
     GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
 }
 
-bool PrySettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming) const
+bool PrySettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
 {
-    return Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+    if (Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip) bViewFlipped=false;
+    const bool bDefaultFirst=Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+    return bDefaultFirst!=bViewFlipped;
 }
 
 void PrySettings::FPerspectiveOptions::ToggleView(bool bAiming)
 {
-    Mode=WantsFirstPerson(bAiming) ? EPerspectiveMode::Third : EPerspectiveMode::First;
-    SavePerspectiveMode(Mode);
+    const bool bAutoChanged=Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip;
+    bViewFlipped=bAutoChanged || !bViewFlipped;
+    bAimingAtFlip=bAiming;
 }
 
 void APryCharacter::LoadMatchSettings()
@@ -311,6 +315,7 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
     case EPrySetting::Perspective:
         EndAim();
         PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
+        PerspectiveOptions.bViewFlipped=false;
         SavePerspectiveMode(PerspectiveOptions.Mode);
         return true;
     case EPrySetting::AimBehavior:
@@ -416,7 +421,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     const auto* State=GetWorld()->GetGameState<APryGameState>();
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
-                        const FPryChart Map(W,H,State->Block.IsValid(),State->bCity);
+                        const FPryChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab);
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) PryPings::Mark(*Runner,Point);
                         else if (!Map.Dock && Key==EKeys::LeftMouseButton &&

@@ -276,8 +276,8 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
             Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
         Round(810,366,394,80,10,Dark,Lime,1.f);
-        Text(838,380,16,TEXT("SIMULAÇÃO    /    DOCA 09"),Lime,FName("Bold"));
-        Text(838,414,12,TEXT("Carros e personagens em ação"),White);
+        Text(838,380,16,TEXT("ZONA DE TESTES    /    ADMIN"),Lime,FName("Bold"));
+        Text(838,414,12,TEXT("Pátio da Foz · Ensaio livre"),White);
         const bool GarageFocus=Player.BaseRow==8;
         Round(810,462,394,65,12,GarageFocus ? Cyan : Dark,Lime,1);
         Text(838,470,11,TEXT("GARAGEM"),GarageFocus ? Cobalt : Lime,FName("Bold"));
@@ -988,7 +988,7 @@ FReply UPryGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerE
         if (V.X>=810 && V.X<1204 && V.Y>=366 && V.Y<446)
         {
             P->LeaveGarage();
-            P->MenuRow=PryMenu::Simulation;
+            P->MenuRow=PryMenu::Lab;
             P->Action(EKeys::Enter);
             return FReply::Handled();
         }

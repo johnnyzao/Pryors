@@ -8,17 +8,10 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
+#include "Misc/FileHelper.h"
 
 namespace
 {
-    const TCHAR* const FaceChoices[PryLook::FaceSlotCount][PryLook::FaceChoiceCount] = {
-        {TEXT("Natural"), TEXT("Estreito"), TEXT("Quadrado"), TEXT("Redondo"), TEXT("Angular"), TEXT("Comprido")},
-        {TEXT("Pêssego"), TEXT("Marfim"), TEXT("Areia"), TEXT("Rosado"), TEXT("Mel claro"), TEXT("Porcelana")},
-        {TEXT("Original"), TEXT("Rapado"), TEXT("Curto"), TEXT("Risca ao lado"), TEXT("Coque"), TEXT("Rabo de cavalo")},
-        {TEXT("Avelã"), TEXT("Louro cinza"), TEXT("Castanho"), TEXT("Cobre"), TEXT("Louro"), TEXT("Grisalho")},
-        {TEXT("Barbeado"), TEXT("Por fazer"), TEXT("Bigode"), TEXT("Pêra"), TEXT("Barba curta"), TEXT("Barba cheia")},
-        {TEXT("Sem marcas"), TEXT("Corte na sobrancelha"), TEXT("Cicatriz na face"), TEXT("Sinal"), TEXT("Sardas"), TEXT("Tatuagem da maré")}
-    };
     const TCHAR* const SkinTints[] = {TEXT("F0B798"), TEXT("F8D5B6"), TEXT("E9BD98"),
         TEXT("F1AEA2"), TEXT("DFA684"), TEXT("FADECF")};
     const TCHAR* const HairTints[] = {TEXT("855739"), TEXT("B5A483"), TEXT("654032"),
@@ -29,7 +22,7 @@ namespace
     FString ProfileFile()
     {
 #if !UE_BUILD_SHIPPING
-        if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")))
+        if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) || FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest")))
         {
             FString GalleryLogFile;
             FParse::Value(FCommandLine::Get(),TEXT("abslog="),GalleryLogFile);
@@ -39,11 +32,21 @@ namespace
         return FPaths::ProjectSavedDir()/TEXT("Mostruario.ini");
     }
 
-    FString ActiveAvatar(const FConfigFile& Profile)
+    bool WriteProfile(FConfigFile& Profile,const FString& File)
     {
-        FString Name;
-        Profile.GetString(TEXT("Avatar"), TEXT("Active"), Name);
-        return PryLook::Supports(Name) ? Name : FString();
+        // Live sessions use -multiprocess, where FConfigFile::Write can report
+        // success without writing. Serialize only our standalone wardrobe profile.
+        FString Data;
+        Profile.WriteToString(Data,File);
+        return !Data.IsEmpty() && FFileHelper::SaveStringToFile(Data,*File,FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+    }
+
+    // Keep the old sections intact until a first save under the approved avatar.
+    FString StoredSection(const FConfigFile& Profile,const FString& Name)
+    {
+        FString Old;
+        Profile.GetString(TEXT("Avatar"), TEXT("Active"), Old);
+        return PryPeople::Supports(Name) && (Old==TEXT("Duarte") || Old==TEXT("Leonor")) ? Old : Name;
     }
 
     TArray<int32> ReadOutfit(const FConfigFile& Profile, const FString& Name)
@@ -52,7 +55,7 @@ namespace
         Values.Init(0, PryWardrobe::SlotCount);
         for (int32 Slot = 0; Slot < Values.Num(); ++Slot)
         {
-            Profile.GetInt(*Name, *FString::FromInt(Slot), Values[Slot]);
+            Profile.GetInt(*(Name+TEXT(".Cais")), *FString::FromInt(Slot), Values[Slot]);
             Values[Slot] = FMath::Clamp(Values[Slot], 0, PryWardrobe::Count(Slot) - 1);
         }
         return Values;
@@ -65,7 +68,7 @@ namespace
 
     TArray<int32> ReadIdentity(const FConfigFile& Profile, const FString& Name)
     {
-        const FString Section = FaceSection(Name);
+        const FString Section = FaceSection(StoredSection(Profile,Name));
         TArray<int32> Face;
         Face.Init(0, PryLook::FaceSlotCount);
         for (int32 Slot = 0; Slot < Face.Num(); ++Slot)
@@ -100,7 +103,7 @@ namespace
         for (int32 Slot = 0; Slot < Values.Num(); ++Slot)
         {
             if (Values[Slot] < 0 || Values[Slot] >= PryWardrobe::Count(Slot)) return false;
-            Profile.SetString(*Name, *FString::FromInt(Slot), *FString::FromInt(Values[Slot]));
+            Profile.SetString(*(Name+TEXT(".Cais")), *FString::FromInt(Slot), *FString::FromInt(Values[Slot]));
         }
         return true;
     }
@@ -108,14 +111,12 @@ namespace
 
 bool PryLook::Supports(const FString& Name)
 {
-    return Name == TEXT("Manny") || Name == TEXT("Quinn") || PryPeople::Supports(Name);
+    return PryPeople::Supports(Name);
 }
 
 FString PryLook::Active()
 {
-    FConfigFile Profile;
-    Profile.Read(ProfileFile());
-    return ActiveAvatar(Profile);
+    return PryPeople::Avatar;
 }
 
 TArray<int32> PryLook::Read(const FString& Name)
@@ -131,7 +132,7 @@ bool PryLook::Save(const FString& Name, const TArray<int32>& Values)
     const FString File = ProfileFile();
     FConfigFile Profile;
     Profile.Read(File);
-    return SetOutfit(Profile, Name, Values) && Profile.Write(File);
+    return SetOutfit(Profile, Name, Values) && WriteProfile(Profile,File);
 }
 
 TArray<int32> PryLook::ReadFace(const FString& Name)
@@ -147,7 +148,7 @@ bool PryLook::SaveFace(const FString& Name, const TArray<int32>& Face)
     const FString File = ProfileFile();
     FConfigFile Profile;
     Profile.Read(File);
-    return SetFace(Profile, Name, Face) && Profile.Write(File);
+    return SetFace(Profile, Name, Face) && WriteProfile(Profile,File);
 }
 
 bool PryLook::SaveProfile(const FString& Name, const TArray<int32>& Values, const TArray<int32>& Face)
@@ -156,13 +157,7 @@ bool PryLook::SaveProfile(const FString& Name, const TArray<int32>& Values, cons
     const FString File = ProfileFile();
     FConfigFile Profile;
     Profile.Read(File);
-    return SetOutfit(Profile, Name, Values) && SetFace(Profile, Name, Face) && Profile.Write(File);
-}
-
-FString PryLook::FaceChoice(int32 Slot, int32 Choice)
-{
-    return Slot >= 0 && Slot < FaceSlotCount && Choice >= 0 && Choice < FaceChoiceCount
-        ? FString(FaceChoices[Slot][Choice]) : FString();
+    return SetOutfit(Profile, Name, Values) && SetFace(Profile, Name, Face) && WriteProfile(Profile,File);
 }
 
 FLinearColor PryLook::FaceColor(int32 Slot, int32 Choice)
@@ -179,8 +174,7 @@ void PryLook::PreviewFace(USkeletalMeshComponent* Skin, const FString& Name, con
     const TArray<int32>& Face)
 {
     if (!IsValid(Skin) || !Supports(Name) || Values.Num() != PryWardrobe::SlotCount) return;
-    const bool bQuinn = Name == TEXT("Quinn");
-    PryRunnerAppearance::Apply(*Skin, false, false, bQuinn, bQuinn ? 1 : 0, Values, Face);
+    PryRunnerAppearance::Apply(*Skin, false, false, false, 0, Values, Face);
 }
 
 void PryLook::Apply(USkeletalMeshComponent* Skin, const FString& Name, const TArray<int32>& Values,
@@ -204,29 +198,10 @@ TArray<int32> PryLook::EquipSolo(USkeletalMeshComponent* Skin, USkeletalMeshComp
     Face.Reset();
     FConfigFile Profile;
     Profile.Read(ProfileFile());
-    const FString Name = ActiveAvatar(Profile);
-    if (Name.IsEmpty()) return {};
-    if (PryPeople::Supports(Name))
-    {
-        auto* Human=LoadObject<USkeletalMesh>(nullptr,*PryPeople::Path(Name));
-        if (!Human) return {};
-        auto* const Physics=Skin->GetPhysicsAsset();
-        Skin->SetSkeletalMesh(Human);
-        if (Physics) Skin->SetPhysicsAsset(Physics,true);
-    }
-    else if (Name == TEXT("Quinn"))
-    {
-        auto* Mesh = LoadObject<USkeletalMesh>(nullptr,
-            TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple.SKM_Quinn_Simple"));
-        if (!Mesh) return {};
-        Skin->SetSkeletalMesh(Mesh);
-        Arms->SetSkeletalMesh(Mesh);
-        Arms->HideBoneByName(TEXT("neck_01"), PBO_None);
-        Arms->HideBoneByName(TEXT("thigh_l"), PBO_None);
-        Arms->HideBoneByName(TEXT("thigh_r"), PBO_None);
-    }
+    const FString Name = Active();
+    if (!Skin || !PryPeople::IsHuman(*Skin)) return {};
     TArray<int32> Values = ReadOutfit(Profile, Name);
-    // The legacy mannequin fitting room does not grant equipment in the city.
+    // The city grants backpacks through inventory, independently of fitting.
     if (Values.IsValidIndex(3)) Values[3]=0;
     Face = ReadIdentity(Profile, Name);
     PryWardrobe::Apply(Skin, Values);

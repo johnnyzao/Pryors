@@ -81,7 +81,7 @@ void APryCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
     HurtAt=ReactAt=Clock();
     Reaction=Direction;
-    if (IsLocallyControlled() && !IsBot() && Click) UGameplayStatics::PlaySound2D(this,Click,.64f,.68f);
+    if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
 }
 void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {

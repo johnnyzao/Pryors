@@ -164,7 +164,7 @@ void FPryTrack::DamageSample()
     C.RegisterPulse(Address);
     PryContact::Show(C.GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Kind,Reduced,false);
     if (!Muted && PrySfx::CanPlay(C.GetWorld()))
-        if (auto* S=PrySfx::Load(TEXT("Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
+        if (auto* S=PrySfx::Load(TEXT("GT_Metal"))) UGameplayStatics::PlaySound2D(&C,S,.4f);
 }
 
 void FPryTrack::StepPartner(float H)

@@ -81,6 +81,8 @@ public:
     static class APryCar* FieldNearbyBoot(APryCharacter& Runner);
     PryFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryCharacter& Runner);
+    void ResetPatioInventory(APryCharacter& Runner);
+    bool EquipPatioItem(APryCharacter& Runner,int32 Design);
     void ClearFieldLoot(APryCharacter* Runner,bool bDrop);
     void CloseFieldInventory();
     int32 FieldLootValue() const;

@@ -26,64 +26,182 @@
 #include "StaticMeshResources.h"
 #include "Misc/FileHelper.h"
 
-namespace
+#include "Engine/SkeletalMesh.h"
+#include "ImageUtils.h"
+
+// Native wardrobe regression and portrait sheet. Run -PryWardrobe -WardrobeTest
+// -GalleryShots=<folder> at 1280x720. Never writes the player's profile.
+void APryGallery::WardrobeTest()
 {
-    bool HasHandTint(const USkeletalMeshComponent& Rig, int32 Choice)
+    static int32 Phase=0;
+    static double Next=3.;
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (Now<Next || Phase<0) return;
+    Next=Now+.6;
+    auto Finish=[&](bool Ok)
     {
-        const FLinearColor Expected=PryWardrobe::Swatch(PryWardrobe::GloveSlot,Choice);
-        bool Left=false, Right=false;
-        for (USceneComponent* Child : Rig.GetAttachChildren())
+        UE_LOG(LogTemp,Display,TEXT("WARDROBE_TEST %s phase=%d"),Ok ? TEXT("PASS") : TEXT("FAIL"),Phase);
+        Phase=-1;
+        FPlatformMisc::RequestExit(false);
+    };
+    FString Folder;
+    if (!FParse::Value(FCommandLine::Get(),TEXT("GalleryShots="),Folder) ||
+        !bFitting || Display.Num()!=1 || !Customizable()) return Finish(false);
+    auto* Skin=Display[0]->FindComponentByClass<USkeletalMeshComponent>();
+    if (!Skin || !PryPeople::IsHuman(*Skin)) return Finish(false);
+    auto Shot=[&](const TCHAR* Name){ FScreenshotRequest::RequestScreenshot(Folder/Name,true,false); };
+    if (FParse::Param(FCommandLine::Get(),TEXT("CaisTest")))
+    {
+        if (Phase==0)
         {
-            auto* Part=Cast<UStaticMeshComponent>(Child);
-            if (!Part || !Part->ComponentHasTag(TEXT("PryRunnerAppearance"))) continue;
-            auto* Mat=Cast<UMaterialInstanceDynamic>(Part->GetMaterial(0));
-            if (!Mat || !Mat->K2_GetVectorParameterValue(TEXT("Tint")).Equals(Expected,.001f)) continue;
-            Left |= Part->GetAttachSocketName()==TEXT("hand_l");
-            Right |= Part->GetAttachSocketName()==TEXT("hand_r");
+            OpenCollection(0);
+            Dress(EKeys::BackSpace);
+            DressCategory(0);
+            Yaw=0;
         }
-        return Left && Right;
-    }
-
-    bool CheckSoloGloves(AActor& Model, const TArray<int32>& Outfit, const TArray<int32>& Face)
-    {
-        auto* Body=Model.FindComponentByClass<USkeletalMeshComponent>();
-        if (!Body || !HasHandTint(*Body,Outfit[PryWardrobe::GloveSlot])) return false;
-        auto* Probe=Model.GetWorld()->SpawnActor<AActor>();
-        auto* Arms=NewObject<USkeletalMeshComponent>(Probe);
-        Probe->SetRootComponent(Arms);
-        Arms->RegisterComponent();
-        Arms->SetSkeletalMesh(Body->GetSkeletalMeshAsset());
-        TArray<int32> Saved;
-        const auto Clothes=PryLook::EquipSolo(Body,Arms,Saved);
-        // The studio remembers the preview bag. Capacity belongs to the city inventory.
-        TArray<int32> ExpectedSolo=Outfit;
-        ExpectedSolo[3]=0;
-        const bool Ok=Clothes==ExpectedSolo && Saved==Face && PryLook::Read(PryLook::Active())==Outfit &&
-            PryRunnerAppearance::Apply(*Arms,false,true,false,0,Clothes,Saved) &&
-            HasHandTint(*Arms,Outfit[PryWardrobe::GloveSlot]);
-        Probe->Destroy();
-        return Ok;
-    }
-
-    bool ExportLook(AActor* Model,int32 Style)
-    {
-        FString Folder;
-        if (!FParse::Value(FCommandLine::Get(),TEXT("FleetExport="),Folder)) return true;
-        FString Lines;
-        TInlineComponentArray<UStaticMeshComponent*> Pieces(Model);
-        for (const auto* Part : Pieces)
+        else if (Phase==1) Shot(TEXT("front.png"));
+        else if (Phase==2) Yaw=180;
+        else if (Phase==3) Shot(TEXT("back.png"));
+        else if (Phase<=39)
         {
-            if (!Part->ComponentHasTag(TEXT("PryWardrobe"))) continue;
-            const auto T=Part->GetComponentTransform().GetRelativeTransform(Model->GetActorTransform());
-            const auto P=T.GetLocation(), S=T.GetScale3D();
-            const auto Q=T.GetRotation();
-            Lines+=FString::Printf(TEXT("%s %s %.4f %.4f %.4f %.6f %.6f %.6f %.6f %.6f %.6f %.6f\n"),
-                *Part->GetStaticMesh()->GetName(),*Part->GetMaterial(0)->GetName().Mid(2),
-                P.X,P.Y,P.Z,Q.W,Q.X,Q.Y,Q.Z,S.X,S.Y,S.Z);
+            const int32 LookId=(Phase-4)/6;
+            const int32 Pass=(Phase-4)%6;
+            if (Pass==0)
+            {
+                DressChoice(0,LookId);
+                DressChoice(1,LookId+1);
+                DressChoice(2,LookId+1);
+                DressChoice(3,(LookId+1)%6);
+                DressChoice(4,LookId);
+                DressChoice(PryPeople::Shoes,LookId);
+                DressCategory(1);
+                Yaw=18;
+            }
+            else if (Pass==2) { DressCategory(3); Yaw=198; }
+            else if (Pass==4) { DressCategory(0); Yaw=-23; }
+            else
+            {
+                Shot(*FString::Printf(TEXT("look%d-%d.png"),LookId,Pass));
+                int32 Parts=0;
+                for (USceneComponent* Child:Skin->GetAttachChildren())
+                {
+                    if (!Child->ComponentHasTag(TEXT("PryWardrobe"))) continue;
+                    ++Parts;
+                    if (auto* Cloth=Cast<USkeletalMeshComponent>(Child))
+                    {
+                        if (Cloth->LeaderPoseComponent.Get()!=Skin || !Cloth->GetSkeletalMeshAsset() ||
+                            Cloth->GetSkeletalMeshAsset()->GetOutermost()->GetName()!=PryWardrobe::Asset(0,LookId))
+                            return Finish(false);
+                    }
+                    else if (auto* Part=Cast<UStaticMeshComponent>(Child))
+                    {
+                        if (!Part->GetStaticMesh() || Part->GetAttachSocketName().IsNone()) return Finish(false);
+                        const auto Package=Part->GetStaticMesh()->GetOutermost()->GetName();
+                        bool Found=false;
+                        for (int32 Id=1;Id<=3;++Id) Found |= Package==PryWardrobe::Asset(Id,Outfit[Id]);
+                        if (!Found) return Finish(false);
+                    }
+                    else return Finish(false);
+                }
+                if (Parts!=(LookId==5 ? 3 : 4)) return Finish(false);
+            }
         }
-        return !Lines.IsEmpty() && FFileHelper::SaveStringToFile(Lines,*(Folder/FString::Printf(TEXT("Look%d.txt"),Style)),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM);
+        else if (Phase==40) { Dress(EKeys::BackSpace); DressCategory(3); Yaw=180; }
+        else if (Phase==41) Shot(TEXT("empty.png"));
+        else if (Phase==42)
+        {
+            if (!ClothingArt || !Portraits || Outfit!=TArray<int32>({0,0,0,0,0})) return Finish(false);
+            for (USceneComponent* Child:Skin->GetAttachChildren())
+                if (Child->ComponentHasTag(TEXT("PryWardrobe")) && !Cast<USkeletalMeshComponent>(Child))
+                    return Finish(false);
+            DressPreset(1);
+            Play();
+            Next=Now+.24;
+        }
+        else if (Phase==43)
+        {
+            if (!Skin->IsPlaying()) return Finish(false);
+            Shot(TEXT("run.png"));
+        }
+        else return Finish(true);
+        ++Phase;
+        return;
     }
+    if (Phase==0)
+    {
+        Shot(TEXT("original.png"));
+        Next=Now+1.;
+    }
+    else if (Phase==1)
+    {
+        Dress(EKeys::BackSpace);
+        ChooseFace(PryPeople::Shape,0);
+    }
+    else if (Phase<=17)
+    {
+        const int32 Index=(Phase-2)/2;
+        constexpr int32 W=324,H=360;
+        static TArray<FColor> Atlas;
+        static FDelegateHandle Handle;
+        static int32 Completed=0;
+        if (Phase==2)
+        {
+            Atlas.SetNumUninitialized(W*H*8);
+            Handle=UGameViewportClient::OnScreenshotCaptured().AddLambda([](int32 Width,int32 Height,const TArray<FColor>& Pixels)
+            {
+                const int32 X=FMath::RoundToInt(Width*.685)-W/2,Y=FMath::RoundToInt(Height*.305)-H/2;
+                if (X<0 || Y<0 || X+W>Width || Y+H>Height || Completed>=8) return;
+                for (int32 Line=0;Line<H;++Line)
+                    FMemory::Memcpy(Atlas.GetData()+(Line*8+Completed)*W,Pixels.GetData()+(Y+Line)*Width+X,W*sizeof(FColor));
+                ++Completed;
+            });
+        }
+        if (Phase%2==0)
+        {
+            FScreenshotRequest::RequestScreenshot(false);
+            ++Phase;
+            return;
+        }
+        if (Completed!=Index+1) return Finish(false);
+        if (Index<7) ChooseFace(PryPeople::Shape,Index+1);
+        else
+        {
+            UGameViewportClient::OnScreenshotCaptured().Remove(Handle);
+            TArray64<uint8> Data;
+            FImageUtils::PNGCompressImageArray(W*8,H,Atlas,Data);
+            if (!FFileHelper::SaveArrayToFile(Data,*(Folder/TEXT("RostosLadrao.png")))) return Finish(false);
+            Atlas.Reset();
+            for (int32 Field : {0,1,2,3,PryPeople::Style})
+                ChooseFace(Field,PryPeople::Limit(PryPeople::Avatar,Field)-1);
+            FrameWardrobe();
+        }
+    }
+    else if (Phase==18) Shot(TEXT("hair.png"));
+    else if (Phase==19) { OpenCollection(0); DressPreset(0); DressChoice(PryPeople::Shoes,3); }
+    else if (Phase==20) Shot(TEXT("outfit.png"));
+    else if (Phase==21) { DressCategory(1); DressChoice(1,2); }
+    else if (Phase==22) Shot(TEXT("hat.png"));
+    else if (Phase==23) { DressChoice(1,0); DressCategory(2); DressChoice(2,4); }
+    else if (Phase==24) Shot(TEXT("extras.png"));
+    else if (Phase==25) { DressCategory(3); DressChoice(3,3); }
+    else if (Phase==26) Shot(TEXT("pack.png"));
+    else
+    {
+        for (int32 SlotId=0;SlotId<=PryPeople::Shoes;++SlotId)
+        {
+            const int32 Count=SlotId==PryPeople::Shoes ? PryLook::FaceChoiceCount : PryWardrobe::Count(SlotId);
+            for (int32 Id=0;Id<Count;++Id)
+            {
+                DressChoice(SlotId,Id);
+                if (DressValue(SlotId)!=Id) return Finish(false);
+            }
+        }
+        Dress(EKeys::Enter);
+        return Finish(!bFitting && PryLook::Read(PryPeople::Avatar)==Outfit && PryLook::ReadFace(PryPeople::Avatar)==FaceDraft);
+    }
+    ++Phase;
 }
+
 
 void APryGallery::Test()
 {
@@ -107,16 +225,6 @@ void APryGallery::Test()
         for (auto Event : {IE_Pressed,IE_Released})
             InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
                 K,Event,Event==IE_Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
-    };
-    auto WardrobeClick=[&](float X,float Y)
-    {
-        const auto& G=Panel->GetCachedGeometry();
-        const FVector2D Size=G.GetLocalSize();
-        const double Scale=FMath::Min(Size.X/1280.,Size.Y/720.);
-        const auto At=G.LocalToAbsolute(Size*.5+(FVector2D(X,Y)-FVector2D(640,360))*Scale);
-        const TSet<FKey> Buttons{EKeys::LeftMouseButton};
-        const FPointerEvent Event(0,At,At,Buttons,EKeys::LeftMouseButton,0.f,FModifierKeysState());
-        Panel->NativeOnMouseButtonDown(G,Event);
     };
     if (bNextModel)
     {
@@ -144,7 +252,10 @@ void APryGallery::Test()
     {
     case 0:
     {
-        if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play || Clips.IsEmpty()) return Finish(false);
+        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST initial row=%d clips=%d"),MenuRow,Clips.Num());
+        if (View!=EGalleryView::Menu || Clips.IsEmpty()) return Finish(false);
+        // The desktop cursor may already be hovering another item.
+        MenuRow=PryMenu::Play;
         int32 Models=0, Cars=0;
         for (int32 I=0;I<Items.Num();++I)
         {
@@ -155,10 +266,15 @@ void APryGallery::Test()
             if (Items[I].Group) ++Models;
             if (Items[I].Group==2) ++Cars;
         }
-        Query=TEXT("visitante");
+        FilterGroup=3;
+        Query.Reset();
         Filter();
-        if (Models<16 || Cars!=2 || Results.IsEmpty() || Items[Results[0]].Group!=3) return Finish(false);
-        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST search=%d models=%d fixture=3"),Items.Num(),Models);
+        if (Models<16 || Cars!=2 || Results.Num()!=1 || Items[Results[0]].Path!=PryPeople::MainMesh) return Finish(false);
+        Query=TEXT("ladrao");
+        Filter();
+        if (Results.Num()!=1) return Finish(false);
+        FilterGroup=0;
+        UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST search=%d models=%d avatar=1"),Items.Num(),Models);
         Query.Reset();
         Filter();
         UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s"),MenuArt ? TEXT("loaded") : TEXT("fallback"));
@@ -166,7 +282,8 @@ void APryGallery::Test()
         {
             Jump(0);
             Browse(3);
-            Step=74;
+            Key(EKeys::Enter);
+            Step=57;
             return;
         }
         Capture(TEXT("menu.png"));
@@ -273,13 +390,30 @@ void APryGallery::Test()
         Click(FVector2D(PryMenu::Left+60,(PlayRow.Y+PlayRow.Height+PryMenu::Rows[PryMenu::Base].Y)*.5));
         if (View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
         Click(FVector2D(PryMenu::Left+90,OutfitRow.Y+OutfitRow.Height*.5));
-        if (!bFitting || MenuRow!=PryMenu::Outfit) return Finish(false);
+        if (View!=EGalleryView::Inspect || MenuRow!=PryMenu::Outfit || !bFitting || !PryPeople::Supports(Items[Selected].Name)) return Finish(false);
         {
             const int32 FirstAvatar=Selected;
             Key(EKeys::PageDown);
-            if (!bFitting || Selected==FirstAvatar) return Finish(false);
+            if (!bFitting || Selected!=FirstAvatar || Items[Selected].Path!=PryPeople::MainMesh) return Finish(false);
+            auto* Model=Display[0]->FindComponentByClass<USkeletalMeshComponent>();
+            if (!Model || !PryPeople::IsHuman(*Model)) return Finish(false);
+            ChooseFace(PryPeople::Shape,2);
+            ChooseFace(3,29);
+            ChooseFace(PryPeople::Style,1);
+            for (const bool Hair : {false,true})
+            {
+                const auto TargetName=PryPeople::Target(*Model->GetSkeletalMeshAsset(),Hair ? 0 : 2,Hair);
+                if (TargetName.IsNone() || Model->GetMorphTarget(TargetName)!=1.f) return Finish(false);
+            }
+            UndoLook();
+            if (FaceDraft[PryPeople::Style]!=0) return Finish(false);
+            OpenCollection(0);
+            DressPreset(1);
+            DressChoice(PryPeople::Shoes,3);
+            Key(EKeys::Enter);
+            if (PryLook::Read(PryPeople::Avatar)!=Outfit || PryLook::ReadFace(PryPeople::Avatar)!=FaceDraft)
+                return Finish(false);
         }
-        Key(EKeys::Escape);
         if (bFitting || View!=EGalleryView::Menu || !bShowMouseCursor) return Finish(false);
         Pin=INDEX_NONE;
         Jump(0);
@@ -321,37 +455,9 @@ void APryGallery::Test()
         break;
     }
     case 42:
-        Key(EKeys::Escape); Key(EKeys::Three);
-        Key(EKeys::E); Key(EKeys::V);
-        if (!bFitting || Outfit!=TArray<int32>({0,0,0,0,0})) return Finish(false);
+        Key(EKeys::Escape); Key(EKeys::Escape);
+        Step=51;
         break;
-    case 43: case 45: case 47:
-        for (int32 I=0;I<PryWardrobe::SlotCount;++I) { Key(EKeys::Right); Key(EKeys::Down); }
-        break;
-    case 44: case 46: case 48:
-    {
-        const int32 Style=(Step-42)/2;
-        if (Outfit!=TArray<int32>({Style,Style,Style,Style,Style}) || !ExportLook(Display[0],Style)) return Finish(false);
-        if (Style==1) Capture(TEXT("look1.png"));
-        if (Style==2) Capture(TEXT("look2.png"));
-        if (Style==3) Capture(TEXT("look3.png"));
-        break;
-    }
-    case 49:
-        Key(EKeys::Enter);
-        if (bFitting || PryLook::Read(Items[Selected].Name)!=Outfit) return Finish(false);
-        Key(EKeys::V); Key(EKeys::BackSpace); Key(EKeys::Escape);
-        if (bFitting || Outfit[0]!=3) return Finish(false);
-        Key(EKeys::PageDown); Key(EKeys::V);
-        if (!bFitting || Outfit[0]!=0) return Finish(false);
-        for (int32 I=0;I<PryWardrobe::SlotCount;++I) { Key(EKeys::Right); Key(EKeys::Down); }
-        break;
-    case 50:
-        if (Items[Selected].Name!=TEXT("Quinn")) return Finish(false);
-        Capture(TEXT("quinn.png")); Key(EKeys::Enter); Key(EKeys::SpaceBar); break;
-    case 51:
-        if (PryLook::Read(TEXT("Manny"))[0]!=3 || PryLook::Read(TEXT("Quinn"))[0]!=1) return Finish(false);
-        Key(EKeys::Escape); Key(EKeys::Escape); break;
     case 52:
         if(View!=EGalleryView::Menu || MenuRow!=PryMenu::Play) return Finish(false);
         SwitchView(EGalleryView::Hall);
@@ -374,260 +480,26 @@ void APryGallery::Test()
         Key(EKeys::Escape); Key(EKeys::Escape);
         for (int32 I=0;I<PryMenu::Outfit;++I) Key(EKeys::Down);
         Key(EKeys::Enter);
-        if (!bFitting || !bShowMouseCursor || Items[Selected].Name!=TEXT("Leonor") ||
-            PryLook::Active()!=TEXT("Quinn")) return Finish(false);
-        // The wardrobe previews the new pair without rewriting a legacy profile.
-        // Re-open Quinn in the catalogue to exercise the previous customisation controls.
+        if (!bFitting) return Finish(false);
         Key(EKeys::Escape);
         if (View!=EGalleryView::Menu) return Finish(false);
-        Browse(3);
-        Inspect(Items.IndexOfByPredicate([](const FPryEntry& Entry){return Entry.Name==TEXT("Quinn");}),false);
-        Key(EKeys::V);
-        if (!bFitting || Items[Selected].Name!=TEXT("Quinn")) return Finish(false);
-        DressPreset(0);
-        if (Outfit!=PryWardrobe::Preset(0)) return Finish(false);
+        Inspect(Items.IndexOfByPredicate([](const FPryEntry& Entry){return Entry.Path==PryPeople::MainMesh;}),false);
         break;
     case 57:
-        Capture(TEXT("provador.png")); break;
-    case 58:
-        Key(EKeys::Tab); Key(EKeys::Right);
-        if (!bFaceMode || FaceDraft==SavedFace) return Finish(false);
-        ChooseFace(2,3); ChooseFace(5,4);
-        break;
-    case 59:
-        Capture(TEXT("rosto.png")); break;
-    case 60:
-        Key(EKeys::Tab);
-        if (bFaceMode || FaceDraft[2]!=3) return Finish(false);
-        break;
-    case 61:
-        Capture(TEXT("combone.png")); break;
-    case 62:
-        Key(EKeys::Enter);
-        if (bFitting || PryLook::ReadFace(Items[Selected].Name)!=FaceDraft) return Finish(false);
-        Key(EKeys::V); Key(EKeys::Tab); Key(EKeys::Right);
-        if (!bFaceMode || FaceDraft==SavedFace) return Finish(false);
-        Key(EKeys::Escape);
-        if (FaceDraft!=SavedFace || PryLook::ReadFace(Items[Selected].Name)!=SavedFace) return Finish(false);
-        Key(EKeys::V);
-        Key(EKeys::BackSpace);
-        Key(EKeys::Down); Key(EKeys::Left);
-        if (Outfit[1]!=PryWardrobe::FullHelmet) return Finish(false);
-        Key(EKeys::Down); Key(EKeys::Left);
-        if (Outfit[2]!=6) return Finish(false);
-        break;
-    case 63:
-        Capture(TEXT("cruz.png")); break;
-    case 64:
-        Key(EKeys::Up);
-        break;
-    case 65:
-        Capture(TEXT("integral.png")); break;
-    case 66:
-        Key(EKeys::Up); Key(EKeys::Up);
-        if (Slot!=PryWardrobe::GloveSlot) return Finish(false);
-        for (int32 I=0; I<4; ++I) Key(EKeys::Right);
-        break;
-    case 67:
-        Capture(TEXT("luvas.png")); break;
-    case 68:
-        Key(EKeys::Tab);
-        if (!bFaceMode || FaceDraft!=SavedFace) return Finish(false);
-        ChooseFace(1,5); ChooseFace(2,5); ChooseFace(3,3);
-        break;
-    case 69:
-        Capture(TEXT("descoberto.png")); break;
-    case 70:
-        Key(EKeys::Enter);
-        Key(EKeys::V);
-        if (Outfit!=TArray<int32>({0,6,6,0,4}) || FaceDraft[1]!=5 || FaceDraft[2]!=5 || FaceDraft[3]!=3)
-            return Finish(false);
-        if (!CheckSoloGloves(*Display[0], Outfit, FaceDraft)) return Finish(false);
-        DressChoice(2,4);
-        if (!Display[0]->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("PryWardrobeAccessory")).IsEmpty())
-            return Finish(false);
-        DressChoice(1,0);
-        if (Display[0]->GetComponentsByTag(UStaticMeshComponent::StaticClass(), TEXT("PryWardrobeAccessory")).IsEmpty())
-            return Finish(false);
-        DressChoice(2,6);
-        break;
-    case 71:
-        Capture(TEXT("pendente.png")); break;
-    case 72:
-        Key(EKeys::Escape);
-        if (Outfit!=TArray<int32>({0,6,6,0,4}) || PryLook::Read(Items[Selected].Name)!=Outfit)
-            return Finish(false);
-        Key(EKeys::PageUp); Key(EKeys::V);
-        if (!bFitting || Items[Selected].Name!=TEXT("Manny")) return Finish(false);
-        DressChoice(1,PryWardrobe::FullHelmet); DressChoice(2,6); DressChoice(4,3);
-        Key(EKeys::Enter);
-        if (!CheckSoloGloves(*Display[0],Outfit,FaceDraft)) return Finish(false);
-        Key(EKeys::V); DressChoice(1,PryWardrobe::FullHelmet);
-        break;
-    case 73:
-        Capture(TEXT("manny-integral.png")); break;
-    case 74:
-        if (View!=EGalleryView::Index) {Key(EKeys::Escape); Key(EKeys::Escape);}
-        if (View!=EGalleryView::Index || FilterGroup!=3) return Finish(false);
-        {
-            WardrobeClick(720,42);
-            if (!bFitting || Items[Selected].Name!=TEXT("Duarte")) return Finish(false);
-        }
-        break;
-    case 75: case 79:
     {
-        if (!bFitting || Display.Num()!=1 || Items[Selected].Name!=(Step==75 ? TEXT("Duarte") : TEXT("Leonor"))) return Finish(false);
+        if (View!=EGalleryView::Inspect || Display.Num()!=1 || !Items.IsValidIndex(Selected) ||
+            Items[Selected].Path!=PryPeople::MainMesh || bFitting) return Finish(false);
         auto* Skin=Display[0]->FindComponentByClass<USkeletalMeshComponent>();
-        if (!Skin || !PryPeople::IsHuman(*Skin) || Skin->GetNumMaterials()<8 ||
-            Skin->GetBoneIndex(TEXT("head"))==INDEX_NONE || Skin->GetBoneIndex(TEXT("hand_l"))==INDEX_NONE)
+        if (!Skin || !Skin->GetSkeletalMeshAsset() || Skin->GetSkeletalMeshAsset()->GetOutermost()->GetName()!=PryPeople::MainMesh ||
+            !Skin->GetPhysicsAsset() || Skin->GetNumMaterials()!=2 || Skin->GetBoneIndex(TEXT("head"))==INDEX_NONE)
             return Finish(false);
-        for (int32 I=0;I<Skin->GetNumMaterials();++I)
-            if (!Cast<UMaterialInstanceDynamic>(Skin->GetMaterial(I))) return Finish(false);
-        Capture(Step==75 ? TEXT("duarte.png") : TEXT("leonor.png"));
-        break;
-    }
-    case 76:
-    {
-        if (!ClothingArt || ClothingArt->GetSizeX()!=1024 || ClothingArt->GetSizeY()!=1024 || !CategoryArt || !bFaceMode) return Finish(false);
-        if (!Portraits || Portraits->GetSizeX()!=2048 || Portraits->GetSizeY()!=512) return Finish(false);
-        auto* Rig=Display[0]->FindComponentByClass<USkeletalMeshComponent>();
-        if (FaceDraft[PryPeople::Shape]!=5 || !Rig) return Finish(false);
-        for (int32 I=0;I<8;++I)
-        {
-            WardrobeClick(105+81*(I%4),201+89*(I/4));
-            if (FaceDraft[PryPeople::Shape]!=I) return Finish(false);
-            for (int32 J=0;J<8;++J)
-            {
-                if (J==5) continue;
-                const auto Name=PryPeople::Target(*Rig->GetSkeletalMeshAsset(),J);
-                if (Name.IsNone() || !FMath::IsNearlyEqual(Rig->GetMorphTarget(Name),float(I==J)))
-                {
-                    UE_LOG(LogTemp,Error,TEXT("GALLERY_TEST missing face index=%d selected=%d name=%s"),J,I,*Name.ToString());
-                    return Finish(false);
-                }
-            }
-        }
-        WardrobeClick(484,204);
-        WardrobeClick(511,253);
-        WardrobeClick(551,393);
-        if (FaceDraft[1]!=2 || FaceDraft[0]!=3 || FaceDraft[2]!=29) return Finish(false);
-        Step=100;
-        return;
-    }
-    case 100:
-        Capture(TEXT("rosto-08.png")); break;
-    case 101:
-        WardrobeClick(40,221); WardrobeClick(345,408);
-        if (FaceDraft[3]!=29) return Finish(false);
-        WardrobeClick(365,650);
-        if (FaceDraft!=SavedFace) return Finish(false);
-        WardrobeClick(40,254);
-        WardrobeClick(268,249);
-        if (Outfit[0]!=2) return Finish(false);
-        WardrobeClick(40,291);
-        WardrobeClick(109,251);
-        if (Outfit[1]!=1 || Slot!=1) return Finish(false);
-        WardrobeClick(109,251);
-        if (Outfit[1]!=0) return Finish(false);
-        Key(EKeys::Z);
-        if (Outfit[1]!=1) return Finish(false);
-        Step=90;
-        return;
-    case 90:
-        Capture(TEXT("bruma-cabeca.png")); break;
-    case 91:
-        WardrobeClick(324,181);
-        WardrobeClick(276,245);
-        if (Outfit[3]!=3 || Slot!=3) return Finish(false);
-        break;
-    case 92:
-        Capture(TEXT("bruma-costas.png")); break;
-    case 93:
-        WardrobeClick(40,253);
-        WardrobeClick(329,182);
-        WardrobeClick(109,343);
-        if (DressValue(PryPeople::Shoes)!=3 || Slot!=PryPeople::Shoes) return Finish(false);
-        break;
-    case 94:
-        Capture(TEXT("bruma-calcado.png")); break;
-    case 95:
-        WardrobeClick(258,645);
-        if (DressValue(PryPeople::Shoes)!=0 || Outfit[3]!=3) return Finish(false);
-        WardrobeClick(40,325);
-        WardrobeClick(198,267);
-        if (!bSets || Outfit!=PryWardrobe::Preset(1)) return Finish(false);
-        break;
-    case 96:
-        Capture(TEXT("bruma-conjuntos.png")); break;
-    case 97:
-        WardrobeClick(368,650);
-        WardrobeClick(40,252);
-        if (bSets || Outfit!=SavedOutfit || FaceDraft!=SavedFace) return Finish(false);
-        WardrobeClick(40,185);
-        if (!bFaceMode) return Finish(false);
-        Step=77;
-        return;
-    case 80:
-        Key(EKeys::Tab);
-        if (!bFaceMode) return Finish(false);
-        break;
-    case 77: case 81:
-        Capture(Step==77 ? TEXT("duarte-face.png") : TEXT("leonor-face.png"));
-        break;
-    case 78:
-        WardrobeClick(1185,95);
-        if (!bFaceMode) return Finish(false);
-        Key(EKeys::Tab);
-        break;
-    case 82:
-        WardrobeClick(468,257); WardrobeClick(358,283); WardrobeClick(549,392);
-        Key(EKeys::PageUp);
-        if (Items[Selected].Name!=TEXT("Leonor") || FaceDraft[5]!=7 || FaceDraft[2]!=29) return Finish(false);
-        WardrobeClick(40,254);
-        WardrobeClick(321,181);
-        WardrobeClick(109,342);
-        WardrobeClick(111,648);
-        if (bFitting || PryLook::ReadFace(TEXT("Leonor"))[PryPeople::ShoeField]!=3) return Finish(false);
-        if (PryLook::Active()!=TEXT("Leonor") || PryLook::ReadFace(TEXT("Leonor"))[0]!=1 ||
-            PryLook::ReadFace(TEXT("Leonor"))[PryPeople::Shape]!=7 || PryLook::ReadFace(TEXT("Leonor"))[2]!=29) return Finish(false);
-        {
-            auto* Probe=GetWorld()->SpawnActor<AActor>();
-            auto* Body=NewObject<USkeletalMeshComponent>(Probe);
-            Probe->SetRootComponent(Body);
-            Body->RegisterComponent();
-            Body->SetSkeletalMesh(LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple")));
-            auto* Physics=Body->GetPhysicsAsset();
-            auto* Arms=NewObject<USkeletalMeshComponent>(Probe);
-            TArray<int32> Saved;
-            const auto Clothing=PryLook::EquipSolo(Body,Arms,Saved);
-            const bool Equipped=Clothing==Outfit && Saved==FaceDraft && PryPeople::IsHuman(*Body) &&
-                Body->GetPhysicsAsset()==Physics && Body->GetSkeletalMeshAsset()->GetFName()==TEXT("SK_Leonor") &&
-                PryRunnerAppearance::Apply(*Body,false,false,false,0,Clothing,Saved);
-            Probe->Destroy();
-            if (!Equipped) return Finish(false);
-        }
+        Capture(TEXT("ladrao.png"));
         Key(EKeys::SpaceBar);
-        if (!Display[0]->FindComponentByClass<USkeletalMeshComponent>()->IsPlaying()) return Finish(false);
         break;
-    case 83:
-        Capture(TEXT("leonor-motion.png"));
-        break;
-    case 84:
-        Key(EKeys::Escape);
-        break;
-    case 85:
-        if (View!=EGalleryView::Index) return Finish(false);
-        Capture(TEXT("bruma-inventario.png"));
-        Step=99;
-        return;
-    case 99:
-        Key(EKeys::Escape);
-        Step=86;
-        return;
-    case 86:
-        if (View!=EGalleryView::Hall) return Finish(false);
-        Key(EKeys::Escape);
-        return Finish(View==EGalleryView::Menu && MenuRow==PryMenu::Play);
+    }
+    case 58:
+        Capture(TEXT("corrida.png"));
+        return Finish(Display[0]->FindComponentByClass<USkeletalMeshComponent>()->IsPlaying());
     }
     ++Step;
 }

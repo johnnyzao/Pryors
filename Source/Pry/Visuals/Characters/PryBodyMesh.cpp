@@ -1,4 +1,5 @@
 #include "PryBodyMesh.h"
+#include "PrySoles.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
 #include "PryGame.h"
@@ -69,6 +70,14 @@ namespace
     // Rounded shoe and outsole in the same bind space as PryRunnerAppearance::BuildLeg.
     double ShoeClearance(const USkeletalMesh& Mesh,const FTransform& Bind,int32 Toe,const FQuat& Orientation)
     {
+        if (Mesh.GetFName()==TEXT("SK_Ladrao"))
+        {
+            const FVector Up=Orientation.UnrotateVector(FVector::UpVector);
+            double Support=-DBL_MAX;
+            for (const FVector& Point:PrySoles::ForFoot(Bind.GetLocation().X>0 ? 0 : 1))
+                Support=FMath::Max(Support,FVector::DotProduct(Up,Bind.GetLocation()-Point));
+            return Support;
+        }
         const auto Bounds=Mesh.GetImportedBounds();
         const double Scale=FMath::Clamp(Bounds.BoxExtent.Z/91.,.86,1.15);
         const FVector Ball=FAnimationRuntime::GetComponentSpaceTransformRefPose(Mesh.GetRefSkeleton(),Toe).GetLocation();

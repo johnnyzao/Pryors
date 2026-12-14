@@ -1,4 +1,5 @@
 #include "PryTrade.h"
+#include "PrySfx.h"
 #include "PryGame.h"
 #include "PryConnection.h"
 #include "PryPort.h"
@@ -78,6 +79,7 @@ void APryPlayerController::ClientStatement_Implementation(const FString& Data,in
         Job,int32(Saved),Wallet.Credits,Value,Wallet.Pack);
     if (!Saved) { CityNotice(TEXT("Cofre alterado ou inacessível. Operação por gravar.")); return; }
     LastSavedBase=Data;
+    if (Job==-2 && Value>0) PrySfx::PurchaseCue(this);
     if (Job<0) return;
     if (Job==PryCity::Thief && GetNetMode()!=NM_ListenServer)
     {

@@ -153,7 +153,7 @@ UStaticMeshComponent* PryShapes::SafeModel(AActor* Owner,FVector Position)
 void APryGameState::BeginPlay()
 {
     Super::BeginPlay();
-    if (Block) PryBlockScene::Build(GetWorld(),FPryBlock::Origin);
+    if (Block) PryBlockScene::Build(GetWorld(),FPryBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
         PryPort::Build(GetWorld());
@@ -199,6 +199,7 @@ void APryGameState::BeginPlay()
             }
         }
     }
+    if (Block && Block->Shop.bLab) return;
     CaseVisual=PryShapes::BagModel(this,Bag);
     auto* Safe=PryShapes::SafeModel(this,Block ? FPryBlock::Vault : PryCity::Vault);
     UStaticMeshComponent* Seal=nullptr;
@@ -403,10 +404,13 @@ void APryGameMode::InitGameState()
     FString TeamProbePath;
     GS->bCity=!FParse::Param(Args,TEXT("PryTraining")) && !FParse::Param(Args,TEXT("PryVaranda"))
         && !FParse::Param(Args,TEXT("PryWalkthrough")) && !FParse::Value(Args,TEXT("PryTeamProbe="),TeamProbePath);
-    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Simulacao")))
+    const bool Patio=GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
+    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Admin")) &&
+        ((Patio && GetWorld()->URL.HasOption(TEXT("Parque"))) || (!Patio && GetWorld()->URL.HasOption(TEXT("Simulacao")))))
     {
         GS->bCity=true;
         GS->Block=MakeShared<FPryBlock>();
+        GS->Block->Shop.bLab=Patio;
         GS->Pier=FPryBlock::Ferry;
         GS->Bag=CaseStart=FPryBlock::Vault;
     }
@@ -845,7 +849,7 @@ void APryGameMode::ResetRunner(APryCharacter* Player)
     if (Holder.Get()==Player) DropCase(true);
     if (auto* GS=GetGameState<APryGameState>(); GS->Block)
     {
-        Player->StartLife(GS->Block->Spawn(Player->BotNumber),FRotator::ZeroRotator);
+        Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
         if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
         return;
     }
@@ -891,7 +895,11 @@ void APryGameMode::Tick(float DeltaSeconds)
     Super::Tick(DeltaSeconds);
     auto* GS = GetGameState<APryGameState>();
     if (!GS || GS->StartSeconds<0) return;
-    if (GS->Block) GS->Block->Step(*this);
+    if (GS->Block)
+    {
+        GS->Block->Step(*this);
+        if (GS->Block->Shop.bLab) return;
+    }
     if (GS->bCity) { CityTick(DeltaSeconds); return; }
     // Distant pawns can leave a client's relevancy range. Keep scoreboard data on PlayerState.
     for (APlayerState* Entry : GS->PlayerArray)

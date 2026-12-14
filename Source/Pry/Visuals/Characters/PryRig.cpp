@@ -8,7 +8,7 @@
 #include "PryEstaleiro.h"
 #include "PryViewHandling.h"
 #include "PryWardrobe.h"
-#include "PryLook.h"
+#include "PryPeople.h"
 #include "PryWearPack.h"
 #include "PryRunnerAppearance.h"
 #include "Animation/AnimSequence.h"
@@ -104,7 +104,7 @@ void APryCharacter::Reload(){ ServerReload(); }
 void APryCharacter::ServerSwap_Implementation()
 {
     if (Utility) { ServerUtility_Implementation(0); return; }
-    if (FPryBlockShop::For(*this)) return;
+    if (const auto* Shop=FPryBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (const auto* PC=Cast<APryPlayerController>(GetController()); PC && PC->FieldReady() &&
         !PC->FieldOwnsDesign(Facet || bCompact ? PrimaryDesign : 1)) return;
@@ -116,7 +116,7 @@ void APryCharacter::ServerSwap_Implementation()
 void APryCharacter::ServerDesign_Implementation(uint8 Choice)
 {
     if (const auto* PC=Cast<APryPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
-    if (const auto* S=FPryBlockShop::For(*this); S && !S->Slots.Contains(Choice)) return;
+    if (const auto* S=FPryBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     if (Utility) return;
     if (Choice>=Estaleiro::Count+Facetas::Count || !OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (Choice>=Estaleiro::Count)
@@ -168,6 +168,8 @@ void APryCharacter::LoadRig()
     }
     Click=Sound(TEXT("Latch"));
     Skid=Sound(TEXT("Slide"));
+    EquipCue=Sound(TEXT("Equip"));
+    HurtCue=Sound(TEXT("Hurt"));
     Ping=Sound(TEXT("Ping"));
     Chime=Sound(TEXT("Chime"));
     for (const TCHAR* Name : {TEXT("Stone"),TEXT("Metal"),TEXT("Glass"),TEXT("Wood")})
@@ -188,8 +190,10 @@ void APryCharacter::LoadRig()
                 PolpaImpacts.Add(PrySfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
-        TEXT("/Game/Characters/Mannequins/Meshes/SKM_Manny_Simple.SKM_Manny_Simple"));
+        PryPeople::MainMesh);
     GetMesh()->SetSkeletalMesh(Body);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+        PryWardrobe::Attach(*GetMesh(),0,0);
     Arms->SetSkeletalMesh(Body);
     Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
     OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
@@ -222,31 +226,25 @@ void APryCharacter::UpdateRig(float Dt)
     if (bTestFacets && Local && GetNetMode()==NM_Standalone)
         PryFacetPoseTest::Tick(*this,*Arms,*OuterProp,FacetView);
 #endif
-    if (Local && LastPose<0 && GetNetMode()==NM_Standalone)
+    if (Local && LastPose<0 && GetNetMode()==NM_Standalone && PryPeople::Supports(PryLook::Active()))
+    {
         SoloOutfit=PryLook::EquipSolo(GetMesh(),Arms,SoloFace);
+        if (!SoloOutfit.IsEmpty()) PryPeople::Apply(*GetMesh(),SoloOutfit,SoloFace);
+    }
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
-        const auto* Player = GetPlayerState<APryPlayerState>();
-        const int32 Slot = IsBot() ? BotNumber - 1 : Player ? FMath::Max(0, Player->Seat) : 0;
-        const bool bEast = East();
-        const auto* Body = GetMesh()->GetSkeletalMeshAsset();
-        static const FName Quinn(TEXT("SKM_Quinn_Simple"));
-        const bool bQuinn = Body && Body->GetFName() == Quinn;
-        const int32 Variant = !SoloOutfit.IsEmpty() ? int32(bQuinn) : Slot % PryTeams::SideSize;
-        const bool bPonytail = bQuinn || (SoloOutfit.IsEmpty() && (Variant + int32(bEast)) % 2 == 0);
-        const int32 Look = PryRunnerAppearance::Atelier(Local ? Eyes.Get() : nullptr) * 16 + Variant * 4 + int32(bQuinn) * 2 + int32(bEast);
-        if (LastBodyLook != Look && PryRunnerAppearance::Apply(*GetMesh(), bEast, false, bPonytail, Variant, SoloOutfit, SoloFace))
+        if (Identity && VisiblePack!=Identity->MarketPack)
         {
-            LastBodyLook=Look;
-            VisiblePack=INDEX_NONE;
+            PryWearPack::Apply(this,Identity->MarketPack);
+            VisiblePack=Identity->MarketPack;
         }
-        if (Player && VisiblePack!=Player->MarketPack)
+        // The camera uses its own arms. The world mesh already includes the entire outfit.
+        if (Local)
         {
-            PryWearPack::Apply(this,Player->MarketPack);
-            VisiblePack=Player->MarketPack;
+            const int32 Look=PryRunnerAppearance::Atelier(Eyes.Get());
+            if (LastViewLook!=Look && PryRunnerAppearance::Apply(*Arms,false,true,false,0,SoloOutfit,SoloFace))
+                LastViewLook=Look;
         }
-        if (Local && LastViewLook != Look && PryRunnerAppearance::Apply(*Arms, bEast, true, bPonytail, Variant, SoloOutfit, SoloFace))
-            LastViewLook = Look;
     }
     const double Now=Clock();
     const float Speed=GetVelocity().Size2D();
@@ -326,8 +324,8 @@ void APryCharacter::UpdateRig(float Dt)
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)
             PlayReloadAudio(Design,Phase,ActionSeconds);
-        else if (Local && !Carry && !Facet && Action==3 && Click)
-            UGameplayStatics::PlaySound2D(this,Click,.74f,1.4f);
+        else if (Local && !Carry && !Facet && Action==3 && EquipCue)
+            UGameplayStatics::PlaySound2D(this,EquipCue,.68f);
         for (auto* Part : {Arms.Get(),GetMesh()})
         {
             if (Part==Arms && (!Local || InCollection)) continue;
@@ -362,7 +360,7 @@ void APryCharacter::UpdateRig(float Dt)
         if (FacetView.Index!=Facet-1)
         {
             const int32 Glove=SoloOutfit.IsValidIndex(PryWardrobe::GloveSlot) ? SoloOutfit[PryWardrobe::GloveSlot] : 0;
-            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() ? -1 : SoloOutfit[0],East());
+            FacetView.Equip(Eyes,Facet-1,Now,true,Glove,SoloOutfit.IsEmpty() || !SoloOutfit[0] ? -1 : SoloOutfit[0],East());
         }
         Aim=0;
         Kick=KickSpeed=Pulse=0;

@@ -225,7 +225,7 @@ if ($Action -eq 'Live') {
     } elseif ($Simulation) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $controlPort=if ($SimulationProfile -eq 0) {18748} else {18592}
-        $options+="/Game/Pry/Maps/Baia?Simulacao?Profile=$SimulationProfile -multiprocess -LiveCoding -ModelContextProtocolPort=$controlPort"
+        $options+="/Game/Pry/Maps/Baia?Admin?Simulacao?Profile=$SimulationProfile -multiprocess -LiveCoding -ModelContextProtocolPort=$controlPort"
     } elseif ($Menu) {
         if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Pry/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'

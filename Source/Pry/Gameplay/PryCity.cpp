@@ -97,6 +97,7 @@ void APryGameMode::CityAction(APryCharacter* Player,int32 Choice)
     auto* PS=Player->GetPlayerState<APryPlayerState>();
     const double Now=GetWorld()->GetTimeSeconds();
     auto* Block=GS->Block.Get();
+    if (Block && Block->Shop.bLab) return;
     auto* Agent=Block && Player->IsBot() ? &Block->Agents[Player->BotNumber] : nullptr;
     if (!PS || (!PC && !Agent)) return;
     if (!Block && !PC->bHasBase) return;

@@ -76,7 +76,7 @@ void APryCar::BeginPlay()
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pry/Art/Palette/M_rubber")));
     Motor->SetSound(PrySfx::Load(TEXT("EngineLoop")));
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=PrySfx::Load(TEXT("GT_Crash"));
-    if (GetNetMode()!=NM_DedicatedServer) WreckSound=PrySfx::Load(TEXT("GT_Landing"));
+    if (GetNetMode()!=NM_DedicatedServer) WreckSound=PrySfx::Load(TEXT("GT_Wreck"));
     Smooth=GetActorLocation();
     SmoothYaw=GetActorRotation().Yaw;
     FleetReady=true;
@@ -177,7 +177,7 @@ void APryCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQua
     if (!CrashSound || !PrySfx::CanPlay(GetWorld()) || (Track && Track->Muted)) return;
     const bool Glazed=Surface==PryContact::Glass;
     if (Glazed)
-        if (auto* Shards=PrySfx::Load(TEXT("Glass")))
+        if (auto* Shards=PrySfx::Load(TEXT("GT_Glass")))
             UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);
     const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
     if (Track) UGameplayStatics::PlaySound2D(this,CrashSound,Gain);

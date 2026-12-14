@@ -1,4 +1,5 @@
 #include "PryConnection.h"
+#include "PryBlock.h"
 #include "PryFieldCache.h"
 #include "PryBahia.h"
 #include "PryFieldInventoryUI.h"
@@ -53,7 +54,7 @@ namespace
     bool Bay(const UWorld* World)
     {
         const auto* State=World ? World->GetGameState<APryGameState>() : nullptr;
-        return State && State->bCity && !State->Block;
+        return State && State->bCity && (!State->Block || State->Block->Shop.bLab);
     }
 
     bool CanUseCar(const APryCharacter& Runner,const APryCar& Car)
@@ -109,6 +110,52 @@ void APryGameMode::SpawnFieldCaches()
     APryFieldCache::Create(*GetWorld(),APryFieldCache::Crate,
         PryCity::Exchange+FVector(-390,-275,-52),TEXT("Cais de descarga"),Seed(*this,Crate));
 
+}
+
+void APryPlayerController::ResetPatioInventory(APryCharacter& Runner)
+{
+    if (!AdminMode() || !GetWorld()->GetGameState<APryGameState>()->Block) return;
+    CloseFieldInventory();
+    FieldPack.Reset();
+    FieldEquipment.Reset();
+    FieldShortcuts.Init(0,5);
+    bFieldReady=true;
+    SyncFieldPack(Runner);
+}
+
+bool APryPlayerController::EquipPatioItem(APryCharacter& Runner,int32 Design)
+{
+    if (!AdminMode() || !bFieldReady || !GetWorld()->GetGameState<APryGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    const uint8 Kind=WeaponBase+Design;
+    const auto Same=[Kind](const FPryFieldItem& Item){return Item.Kind==Kind;};
+    if (!FieldEquipment.ContainsByPredicate(Same))
+    {
+        // Stage the swap so a full pack never loses the previous item.
+        auto Pack=FieldPack;
+        auto* Existing=Pack.FindByPredicate(Same);
+        FPryFieldItem Next=Existing ? *Existing : NewItem(*GetWorld()->GetAuthGameMode<APryGameMode>(),Kind,true);
+        if (Existing) Remove(Pack,Next.Id);
+        Next.Cell=Design==1 ? 1 : 0;
+        auto* Old=FieldEquipment.FindByPredicate([&](const FPryFieldItem& Item){return Item.Cell==Next.Cell;});
+        if (Old && !Insert(Pack,*Old)) return false;
+        if (Old)
+        {
+            const bool AlreadyBound=FieldShortcuts.Contains(Next.Id);
+            for (auto& Slot:FieldShortcuts) if (Slot==Old->Id) Slot=AlreadyBound ? 0 : Next.Id;
+            *Old=Next;
+        }
+        else FieldEquipment.Add(Next);
+        FieldPack=MoveTemp(Pack);
+        if (!FieldShortcuts.Contains(Next.Id))
+        {
+            const int32 Free=FieldShortcuts[Next.Cell] ? FieldShortcuts.IndexOfByKey(0) : Next.Cell;
+            if (Free!=INDEX_NONE) FieldShortcuts[Free]=Next.Id;
+        }
+    }
+    if (Runner.Utility) Runner.ServerUtility(0);
+    Runner.ReloadUntil=Runner.EquipUntil=0;
+    Runner.SelectDesign(Design);
+    return true;
 }
 
 void APryPlayerController::BeginField(APryCharacter& Runner)
@@ -232,7 +279,8 @@ void APryPlayerController::SyncFieldTarget(APryCharacter& Runner)
 
 void APryPlayerController::FieldTick(APryCharacter& Runner)
 {
-    if (!HasAuthority() || !bHasBase || !Bay(GetWorld())) return;
+    if (!HasAuthority() || !Bay(GetWorld())) return;
+    if (!bHasBase && !(AdminMode() && GetWorld()->GetGameState<APryGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
@@ -336,7 +384,12 @@ void APryPlayerController::ClearFieldLoot(APryCharacter* Runner,bool bDrop)
     for (const auto& Item : FieldPack)
         if (!Item.bPersonal && Item.Kind!=Case) Loss.Add(Item);
     for (const auto& Item : FieldEquipment)
-        if (!Item.bPersonal) Insert(Loss,Item);
+        if (!Item.bPersonal)
+        {
+            FPryFieldItem Dropped=Item;
+            if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
+            Insert(Loss,Dropped);
+        }
     if (bDrop && Runner && !Loss.IsEmpty())
     {
         const FVector Origin=Runner->GetActorLocation();
@@ -383,6 +436,7 @@ void APryPlayerController::ServerFieldMove_Implementation(int32 Request,int32 It
         External && Find(*External,ItemId) ? External : nullptr;
     if (!Source) return;
     FPryFieldItem Item=*Find(*Source,ItemId);
+    if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
     if (Source==External && (Item.Kind==Silk || Item.Kind==Watch || Item.Kind==Case))
     {
@@ -467,6 +521,7 @@ void APryPlayerController::ServerFieldMove_Implementation(int32 Request,int32 It
                     return;
                 }
                 FPryFieldItem Replaced=*Occupied;
+                if (IsVest(Replaced.Kind)) Replaced.StoredArmor=Runner->Armor;
                 Replaced.Cell=Item.Cell;
                 *Find(*Source,Item.Id)=Replaced;
                 Item.Cell=uint8(Cell);
@@ -481,12 +536,11 @@ void APryPlayerController::ServerFieldMove_Implementation(int32 Request,int32 It
         }
         if (IsVest(Item.Kind))
         {
-            if (Item.bPersonal) UpdateMarketVest(*Runner,Item.Kind,true);
-            else
-            {
-                Wallet.Vest=0;
-                Runner->SetPlateVest(Item.Kind,true);
-            }
+            // Keep the moved item and its identity, including for personal vests.
+            Wallet.Vest=Item.bPersonal ? Item.Kind : 0;
+            Runner->Armor=Item.StoredArmor;
+            Runner->SetPlateVest(Item.Kind,false);
+            Find(FieldEquipment,Item.Id)->StoredArmor=0;
             ClientStatement(Wallet.Encode(),-2,0);
         }
         if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);

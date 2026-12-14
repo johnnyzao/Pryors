@@ -51,10 +51,10 @@ void APryGallery::BeginPlay()
     BootSealLeftTex=PryBootBubble::BuildSealTexture(false);
     BootSealRightTex=PryBootBubble::BuildSealTexture(true);
     BootVignetteTex=PryBootBubble::BuildVignetteTexture();
-    if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Estilos.Estilos"));
+    if (!bPractice) ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Pessoas/Ladrao1024/Cais/T_Cais_UI.T_Cais_UI"));
     if (!bPractice)
     {
-        Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/Rostos.Rostos"));
+        Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/RostosLadrao.RostosLadrao"),nullptr,LOAD_NoWarn);
         CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pry/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     }
     Panel=CreateWidget<UPryGalleryUI>(this,UPryGalleryUI::StaticClass());
@@ -137,7 +137,7 @@ void APryGallery::BeginPlay()
             Link->LastProbeCommand=TEXT("starting");
             GetWorldTimerManager().SetTimer(SelectBlock,FTimerDelegate::CreateWeakLambda(this,[this,BayProbe](){
                 MenuRow=0;
-                for (int32 I=0;I<PryMenu::Simulation;++I) Action(EKeys::Down);
+                for (int32 I=0;I<PryMenu::Lab;++I) Action(EKeys::Down);
                 FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
                 FTimerHandle EnterBlock;
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
@@ -180,14 +180,44 @@ void APryGallery::BeginPlay()
     {
         MenuRow=PryMenu::Outfit;
         Action(EKeys::Enter);
-        UE_LOG(LogTemp,Display,TEXT("PRY_WARDROBE ready=%d avatar=%s"),int32(bFitting),
+        UE_LOG(LogTemp,Display,TEXT("PRY_WARDROBE ready=%d avatar=%s"),int32(View==EGalleryView::Inspect && bFitting),
             Items.IsValidIndex(Selected) ? *Items[Selected].Name : TEXT("none"));
     }
     else if (FParse::Param(FCommandLine::Get(),TEXT("PryInventory")))
     {
         Jump(0);
         Browse(0);
+#if !UE_BUILD_SHIPPING
+        FString Target;
+        if (FParse::Value(FCommandLine::Get(),TEXT("PryInspect="),Target) && !Target.IsEmpty())
+        {
+            const int32 Id=Items.IndexOfByPredicate([&Target](const FPryEntry& Entry)
+            {
+                return Entry.Group && Entry.Path.EndsWith(TEXT("/")+Target);
+            });
+            if (Items.IsValidIndex(Id))
+            {
+                Browse(Items[Id].Group);
+                Row=Results.IndexOfByKey(Id);
+                Inspect(Id,false);
+            }
+        }
+#endif
     }
+#if !UE_BUILD_SHIPPING
+    if (View==EGalleryView::Inspect)
+    {
+        FString Capture;
+        if (FParse::Value(FCommandLine::Get(),TEXT("PryInspectCapture="),Capture) && !Capture.IsEmpty())
+        {
+            FTimerHandle Timer;
+            GetWorldTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(this,[Capture]()
+            {
+                FScreenshotRequest::RequestScreenshot(Capture,true,false);
+            }),8.f,false);
+        }
+    }
+#endif
     UpdateCamera(0);
 }
 
@@ -370,25 +400,20 @@ void APryGallery::Action(FKey K)
             if (MenuRow==PryMenu::Outfit)
             {
                 Pin=INDEX_NONE;
-                const FString Active=PryLook::Active();
-                const FString Name=Active==TEXT("Quinn") || Active==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
                 const int32 Id=Items.IndexOfByPredicate([&](const FPryEntry& Item)
                 {
-                    return Item.Kind==EExhibit::Person && Item.Name==Name;
+                    return Item.Kind==EExhibit::Person && Item.Path==PryPeople::MainMesh;
                 });
                 Inspect(Id,false);
                 if (Customizable()) Action(EKeys::V);
             }
-            else if (MenuRow==PryMenu::Range) EnterRange(0);
             else if (MenuRow==PryMenu::Settings) OpenSettings();
-            else if (MenuRow==PryMenu::Simulation)
+            else if (MenuRow==PryMenu::Lab)
             {
                 UE_LOG(LogTemp,Display,TEXT("PRY_BLOCK menu=1"));
-                UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Baia"),true,
-                    bReduced ? TEXT("Simulacao?Profile=1?Comfort") : TEXT("Simulacao?Profile=1"));
+                UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Patio"),true,
+                    bReduced ? TEXT("Admin?Parque?Profile=1?Comfort") : TEXT("Admin?Parque?Profile=1"));
             }
-            else if (MenuRow==PryMenu::Track)
-                UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Treino"),true,bReduced?TEXT("Pista?Comfort"):TEXT("Pista"));
             else if (MenuRow==PryMenu::Play)
             {
                 GarageCarIndex=APryCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryConnection>()->LastGarageCar);
@@ -425,10 +450,7 @@ void APryGallery::Action(FKey K)
             Query.Reset();
             FilterGroup=3;
             Filter();
-            const FString Saved=PryLook::Active();
-            const FString Target=Saved==TEXT("Quinn") || Saved==TEXT("Leonor") ? TEXT("Leonor") : TEXT("Duarte");
-            Row=Results.IndexOfByPredicate([&](int32 Id){return Items[Id].Name==Target;});
-            if (Row==INDEX_NONE) {Row=0;return;}
+            Row=0;
         }
         if ((K==EKeys::Enter || K==EKeys::F2) && Results.IsValidIndex(Row))
         {
@@ -599,7 +621,8 @@ void APryGallery::PlayerTick(float Dt)
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    if (FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest"))) WardrobeTest();
+    else if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
     if (FParse::Param(FCommandLine::Get(),TEXT("PryTrackTest")) || FParse::Param(FCommandLine::Get(),TEXT("PryFleetTest"))) TrackTest();
 #endif
 }

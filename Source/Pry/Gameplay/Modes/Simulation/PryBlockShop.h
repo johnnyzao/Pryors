@@ -9,7 +9,15 @@ namespace PryHUDCanvas { struct FClay; struct FBruma; }
 struct FPryBlockShop
 {
     inline static const FVector Counter{-1500,555,0};
-    enum class EView : uint8 { Closed, Shop, Inventory };
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars };
+    bool bLab=false;
+    inline static const FVector EquipmentDesk{-3850,825,0};
+    inline static const FVector CarDesk{-3850,-825,0};
+    TArray<TWeakObjectPtr<class APryCar>> Fleet;
+    bool AtCars(const APryCharacter& P) const;
+    static class UTexture2D* Photo(bool Car,int32 Id);
+    void ClearFleet();
+    void BuyCar(APryPlayerController& PC);
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;

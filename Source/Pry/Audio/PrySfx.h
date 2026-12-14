@@ -34,12 +34,20 @@ namespace PrySfx
     int32 CategoryVolume(EPrySetting Setting);
     bool StepCategory(EPrySetting Setting,int32 Direction);
 
+    FString WavePath(const TCHAR* Name);
+
     inline USoundWave* Load(const TCHAR* Name)
     {
-        const FString Path=FString::Printf(TEXT("/Game/Pry/Audio/%s.%s"),Name,Name);
+        const FString Path=WavePath(Name);
         auto* Wave=LoadObject<USoundWave>(nullptr,*Path,nullptr,LOAD_NoWarn);
         Route(Wave);
         return Wave;
+    }
+
+    inline void PurchaseCue(const UObject* Owner)
+    {
+        if (!CanPlay(Owner->GetWorld())) return;
+        if (auto* Cue=Load(TEXT("Purchase"))) UGameplayStatics::PlaySound2D(Owner,Cue,.28f);
     }
 
     inline void MenuCue(const UObject* Owner,bool bConfirm,bool bTravelling=false)
