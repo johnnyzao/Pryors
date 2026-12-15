@@ -1,4 +1,7 @@
 #include "PryCar.h"
+#include "DrawDebugHelpers.h"
+#include "Engine/Engine.h"
+#include "TimerManager.h"
 #include "PryContact.h"
 #include "PryDents.h"
 #include "PryDriving.h"
@@ -112,6 +115,7 @@ void APryCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeP
     DOREPLIFETIME(APryCar,Gas);
     DOREPLIFETIME(APryCar,Slip);
     DOREPLIFETIME(APryCar,Rack);
+    DOREPLIFETIME(APryCar,bBicaRearLocked);
     DOREPLIFETIME(APryCar,Integrity);
     DOREPLIFETIME(APryCar,Crumple);
     DOREPLIFETIME(APryCar,SideFolds);
@@ -142,6 +146,8 @@ APryCar* APryCar::Near(AActor* Player,bool Rear)
 }
 void APryCar::Park()
 {
+    BicaMotion={};
+    bBicaRearLocked=false;
     Speed=Turn=Gas=Rack=Slip=0;
     Driver=nullptr;
     bOpen=Brake=bCoasting=bSlidingExit=false;
@@ -160,8 +166,10 @@ void APryCar::ReleaseDriver(bool bVoluntary)
     Driver=nullptr;
     Gas=Turn=0;
     Brake=true;
-    bSlidingExit=bVoluntary && FMath::Abs(Slip)>12.f && Speed>0;
-    bCoasting=bVoluntary && Speed!=0 && !bSlidingExit;
+    const bool bStopping=IsBica() && BicaMotion.Braking;
+    BicaMotion={};
+    bSlidingExit=bVoluntary && !bStopping && FMath::Abs(Slip)>12.f && Speed>0;
+    bCoasting=bVoluntary && !bStopping && Speed!=0 && !bSlidingExit;
     ForceNetUpdate();
 }
 void APryCar::ResetMotion()
@@ -368,14 +376,18 @@ void APryCar::Tick(float Dt)
         if (TrialSpeed>0) { Gas=TrialSpeed/2950.f; Brake=false; }
 #endif
         if (!Running()) { Gas=Turn=0; Brake=true; }
+        const bool bBica=IsBica();
+        bBicaRearLocked=bBica && Brake && !bSlidingExit && Speed!=0;
+        if (!Speed || bSlidingExit) BicaMotion.Entry=0;
+        if (Gas>=0) BicaMotion.Braking=false;
         float Left=FMath::Min(Dt,.15f);
         while (Left>0 && (Gas!=0 || Speed!=0 || YawKick!=0 || !ContactVelocity.IsZero()))
         {
-            const float Step=FMath::Min(Left,.016f);
+            const float Step=FMath::Min(Left,bBica ? 1.f/120.f : .016f);
             Left-=Step;
             float Yaw=0.f;
             if (bSlidingExit) PryDriving::CoastSideways(Step,Speed,Rack,Slip);
-            else Yaw=PryDriving::Advance(Step,Gas*PryDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune());
+            else Yaw=PryDriving::Advance(Step,Gas*PryDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),bBica ? &BicaMotion : nullptr);
             Yaw+=RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
             const FVector From=GetActorLocation();
@@ -553,6 +565,43 @@ void APryCharacter::Dismount(bool bForce,FRotator ExitView)
     }
     if (!Free && !bForce) return;
     Ride=nullptr;
+#if !UE_BUILD_SHIPPING
+    if (!bForce && Car->Driver==this && GetNetMode()==NM_Standalone &&
+        Car->FleetIndex()==1 && FParse::Param(FCommandLine::Get(),TEXT("BicaSaida")))
+    {
+        struct FExitTrace
+        {
+            FTimerHandle Timer;
+            FVector Last;
+            double Distance=0;
+            float Elapsed=0;
+        };
+        auto Trace=MakeShared<FExitTrace>();
+        Trace->Last=Car->GetActorLocation();
+        const TWeakObjectPtr<APryCar> Vehicle(Car);
+        GetWorldTimerManager().SetTimer(Trace->Timer,FTimerDelegate::CreateWeakLambda(this,[this,Vehicle,Trace,Exit]()
+        {
+            APryCar* Bica=Vehicle.Get();
+            Trace->Elapsed+=.025f;
+            if (!Bica || Ride || Bica->Driver || Trace->Elapsed>16.f)
+            {
+                GetWorldTimerManager().ClearTimer(Trace->Timer);
+                return;
+            }
+            const FVector Here=Bica->GetActorLocation();
+            Trace->Distance+=FVector::Dist2D(Trace->Last,Here);
+            const FVector Ground(0,0,66);
+            if (FVector::Dist2D(Trace->Last,Here)>.01)
+                DrawDebugLine(GetWorld(),Trace->Last-Ground,Here-Ground,FColor::Cyan,false,12.f,0,5.f);
+            Trace->Last=Here;
+            DrawDebugSphere(GetWorld(),Exit-FVector(0,0,85),18.f,12,FColor::Yellow,false,.04f,0,2.f);
+            if (GEngine)
+                GEngine->AddOnScreenDebugMessage(1731512,.15f,FColor::Cyan,
+                    FString::Printf(TEXT("BICA | Desde F: %.2f m  |  Personagem ao centro do carro: %.2f m"),
+                    Trace->Distance*.01,FVector::Dist2D(GetActorLocation(),Here)*.01));
+        }),.025f,true);
+    }
+#endif
     if (Car->Driver==this) Car->ReleaseDriver(!bForce);
     if (!Free && !Car->Running())
     {
