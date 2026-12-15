@@ -40,11 +40,18 @@ namespace PrySettings
         EShoulderMode ShoulderMode=EShoulderMode::Automatic;
         void Load();
         bool Step(EPrySetting Setting,int32 Direction,class UWorld* World);
+        // Continuous values drawn as a slider. Slide applies the value at once and
+        // PrySettings::Save writes it when the drag ends.
+        static bool IsRange(EPrySetting Setting);
+        float Fraction(EPrySetting Setting) const;
+        bool Slide(EPrySetting Setting,float Fraction,class UWorld* World);
         FString Text(EPrySetting Setting) const;
         bool Enabled(EPrySetting Setting) const;
         bool AtLimit(EPrySetting Setting,int32 Direction) const;
         static const TCHAR* Label(EPrySetting Setting);
     };
+
+    void Save();
 
     // Mouse button used for pings: 0 wheel click, 1 and 2 the side buttons.
     const TCHAR* PingName(int32 Choice);

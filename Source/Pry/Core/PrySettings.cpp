@@ -196,6 +196,53 @@ bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
     }
 }
 
+bool PrySettings::FValues::IsRange(EPrySetting Setting)
+{
+    return Setting==EPrySetting::Fov || Setting==EPrySetting::Sensitivity || Setting==EPrySetting::Volume ||
+        (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count);
+}
+
+float PrySettings::FValues::Fraction(EPrySetting Setting) const
+{
+    switch (Setting)
+    {
+    case EPrySetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
+    case EPrySetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
+    case EPrySetting::Volume: return Volume*.01f;
+    default: return PrySfx::CategoryVolume(Setting)*.01f;
+    }
+}
+
+bool PrySettings::FValues::Slide(EPrySetting Setting,float Fraction,UWorld* World)
+{
+    if (!IsRange(Setting)) return false;
+    Fraction=FMath::Clamp(Fraction,0.f,1.f);
+    const int32 Percent=FMath::RoundToInt(Fraction*100.f);
+    if (Setting>=EPrySetting::Environment) return PrySfx::SetCategory(Setting,Percent);
+    const bool bStore=UseMatchSettingsConfig();
+    if (Setting==EPrySetting::Volume)
+    {
+        if (Percent==Volume) return false;
+        Volume=Percent;
+        if (World) ApplyMasterVolume(*World,Volume);
+        if (bStore) GConfig->SetInt(Section,PrySettings::Volume,Volume,GGameUserSettingsIni);
+        return true;
+    }
+    const bool bFov=Setting==EPrySetting::Fov;
+    float& Value=bFov ? Fov : Sensitivity;
+    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
+    Value=Next;
+    if (bStore) GConfig->SetString(Section,bFov ? PrySettings::Fov : PrySettings::Sensitivity,
+        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    return true;
+}
+
+void PrySettings::Save()
+{
+    if (UseMatchSettingsConfig()) GConfig->Flush(false,GGameUserSettingsIni);
+}
+
 bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* World)
 {
     if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
@@ -422,6 +469,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
     if (IsLocalController())
     {
         const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->Block && GS->Block->Shop.Open())
         {
@@ -510,7 +558,8 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
             if (!bSettingsOpen) SetSettingsOpen(true);
-            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat))
+            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat ||
+                (Args.Event==IE_DoubleClick && Key==EKeys::LeftMouseButton)))
                 SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
             else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
             return true;
@@ -623,11 +672,25 @@ bool APryPlayerController::SettingsStep(int32 Row,int32 Direction)
         Runner->AdjustMatchSetting(PrySettingsPanel::General[Row],Direction);
 }
 
+bool APryPlayerController::SettingsSlide(int32 Row,float Fraction)
+{
+    auto* Runner=Cast<APryCharacter>(GetPawn());
+    auto Prefs=MatchPrefs();
+    if (!Runner || !Prefs.Slide(PrySettingsPanel::General[Row],Fraction,GetWorld())) return false;
+    Runner->BaseFov=Prefs.Fov;
+    Runner->Sensitivity=Prefs.Sensitivity;
+    Runner->MasterVolume=Prefs.Volume;
+    return true;
+}
+
+void APryPlayerController::SettingsRelease() { SettingsResult(SettingsPanel.Release()); }
+
 void APryPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClick)
 {
     if (!bSettingsOpen) return;
     const auto Prefs=MatchPrefs();
-    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); }));
+    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
+        [this](int32 Row,float Fraction){ return SettingsSlide(Row,Fraction); }));
 }
 
 bool APryPlayerController::SettingsMouse(FVector2D& MenuPosition) const

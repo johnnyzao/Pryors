@@ -32,6 +32,8 @@ namespace PrySfx
 
     void Route(USoundBase* Sound);
     int32 CategoryVolume(EPrySetting Setting);
+    // Changes the level heard now. The settings file is written by PrySettings::Save.
+    bool SetCategory(EPrySetting Setting,int32 Level);
     bool StepCategory(EPrySetting Setting,int32 Direction);
 
     FString WavePath(const TCHAR* Name);
