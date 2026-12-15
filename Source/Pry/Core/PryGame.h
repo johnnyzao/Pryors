@@ -17,6 +17,7 @@
 #include "PryLocomotion.h"
 #include "PryHitFeedback.h"
 #include "PryFootAudio.h"
+#include "PryCarLook.h"
 #include "PryGame.generated.h"
 
 class UAudioComponent;
@@ -236,6 +237,7 @@ public:
     float Aim = 0;
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
+    FPryCarLook CarLook;
     float Sensitivity = .12f;
     float BaseFov = 94;
     bool bComfort = false;

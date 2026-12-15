@@ -1,6 +1,7 @@
 ﻿[CmdletBinding()]
 param(
     [switch]$Pair,
+    [switch]$CarCamera,
     [switch]$DebugGame,
     [switch]$Render,
     [switch]$Atelier,
@@ -57,6 +58,10 @@ function Start-PryTest([string]$Role,[string]$Travel) {
     if ($Atelier) {
         if (!$prefix -or !$Render) { throw 'Atelier requires rendering from editor sources.' }
         $flags+=' -PryAtelier'
+    }
+    if ($CarCamera) {
+        if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
+        $flags+=' -PryCarCamera'
     }
     if ($Scenario -ne 'Round') { $flags+=" -Pry$Scenario" }
     if ($Scenario -eq 'FleetChain') { $flags+=' -PryFleetNet' }
