@@ -91,6 +91,7 @@ void APryCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(APryCharacter,ConsumeStart);
     DOREPLIFETIME(APryCharacter,ConsumeEnd);
     DOREPLIFETIME(APryCharacter,Ride);
+    DOREPLIFETIME(APryCharacter,RideSeat);
     DOREPLIFETIME(APryCharacter,NetworkLowMove);
 }
 

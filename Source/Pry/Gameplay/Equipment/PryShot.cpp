@@ -1,6 +1,7 @@
 #include "PryShot.h"
 #include "PryGame.h"
 #include "PryContact.h"
+#include "PryCar.h"
 #include "AnimationRuntime.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -22,6 +23,7 @@ namespace
 
     FHeadVolume HeadVolume(const APryCharacter& Runner)
     {
+        if (Runner.Ride) return {Runner.SeatedHead(),Runner.Ride->GetActorQuat(),1.};
         const auto& Body=*Runner.GetMesh();
         const auto* Mesh=Body.GetSkeletalMeshAsset();
         const int32 Index=Body.GetBoneIndex(ShotHead);
@@ -55,6 +57,8 @@ namespace
     double BodyFraction(const APryCharacter& Runner,const FHeadVolume& Head,
                         const FVector& Start,const FVector& Delta)
     {
+        if (Runner.Ride)
+            return EllipsoidFraction(Start,Delta,Head.Centre-FVector(0,0,40),Head.Rotation,FVector(15,22,30));
         const auto& Capsule=*Runner.GetCapsuleComponent();
         const FVector Origin=Capsule.GetComponentLocation();
         // Keep the full movement radius below the shoulders. Above it only
@@ -96,6 +100,11 @@ void PryShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,FCol
         auto* Runner=*It;
         if (Params.GetIgnoredSourceObjects().Contains(Runner->GetUniqueID())) continue;
         Params.AddIgnoredActor(Runner);
+        if (!Runner->Out() && Runner->Ride)
+        {
+            Runners.Add(Runner);
+            continue;
+        }
         if (Runner->OnFootNow() && Runner->GetActorEnableCollision() &&
             FVector::DistSquared(Runner->GetActorLocation(),FMath::ClosestPointOnSegment(
                 Runner->GetActorLocation(),Start,End))<=FMath::Square(155.))
@@ -119,7 +128,7 @@ void PryShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,FCol
 
         First=Fraction;
         const FVector Point=Start+Delta*Fraction;
-        const FVector Normal=(Point-(bHead ? Head.Centre : Runner->GetActorLocation())).GetSafeNormal();
+        const FVector Normal=(Point-(bHead ? Head.Centre : Runner->Ride ? Head.Centre-FVector(0,0,40) : Runner->GetActorLocation())).GetSafeNormal();
         Hit=FHitResult(Runner,Runner->GetCapsuleComponent(),Point,Normal);
         Hit.TraceStart=Start;
         Hit.TraceEnd=End;

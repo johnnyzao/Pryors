@@ -1,4 +1,5 @@
 #include "PryGame.h"
+#include "Animation/AnimSequence.h"
 #include "PryCity.h"
 #include "PrySfx.h"
 #include "TimerManager.h"
@@ -19,6 +20,21 @@
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundBase.h"
 
+FVector APryCharacter::SeatedHead() const
+{
+    if (!Ride) return GetActorLocation();
+    // Cabin coordinates relative to each chassis pivot, in garage order.
+    static const FVector FrontLeft[]={
+        {-22,-35,35}, {-4,-33,45}, {57,-40,87},
+        {83,-50,153}, {4,-42,70}, {-1,-40,58}
+    };
+    static_assert(UE_ARRAY_COUNT(FrontLeft)==APryCar::LastGarageCar+1);
+    FVector Seat=FrontLeft[Ride->FleetIndex()];
+    if (RideSeat==1) Seat.Y=-Seat.Y;
+    if (RideSeat==2) Seat=FVector(Seat.X-65.,0.,Seat.Z-5.);
+    return Ride->GetActorTransform().TransformPosition(Seat);
+}
+
 bool APryCharacter::East() const
 {
     const auto* PS=GetPlayerState<APryPlayerState>();
@@ -26,7 +42,7 @@ bool APryCharacter::East() const
 }
 void APryCharacter::HitRunner(APryCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
 {
-    if (!HasAuthority() || !Other || Other==this || !Other->OnFootNow() || Points.IsEmpty()) return;
+    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty()) return;
     if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<APryPlayerState>();
@@ -47,7 +63,8 @@ void APryCharacter::HitRunner(APryCharacter* Other,TConstArrayView<FVector> Poin
             const FVector Offset=Contact-Capsule->GetComponentLocation();
             const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
-            const auto Zone=bHead ? PryRules::HitZone::Head : PryRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
+            const auto Zone=bHead ? PryRules::HitZone::Head :
+                Other->Ride ? PryRules::HitZone::Torso : PryRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
@@ -86,6 +103,7 @@ void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 D
 void APryGameMode::Eliminate(APryCharacter* Victim)
 {
     if (!Victim || Victim->Out()) return;
+    if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<APryPlayerController>(Victim->GetController()); PC && PC->bHasBase)
         PC->LoseGoods(Victim,true);
     if (Holder.Get()==Victim) DropCase(false);
@@ -163,10 +181,20 @@ void APryCharacter::UpdateState(float Dt)
             const FVector Velocity=GetVelocity();
             Move->DisableMovement();
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-            BodyMesh->SetVisibility(!bSeated,true);
+            BodyMesh->SetVisibility(true,true);
+            if (bSeated)
+            {
+                SetPerspectiveVisibility(false);
+                if (Motions.IsValidIndex(8) && Motions[8]) BodyMesh->PlayAnimation(Motions[8],true);
+            }
             OuterProp->SetVisibility(false,true);
             if (Out())
             {
+                if (BodyMesh->GetAttachParent()!=GetCapsuleComponent())
+                {
+                    BodyMesh->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::KeepRelativeTransform);
+                    BodyMesh->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
+                }
                 BodyMesh->SetOwnerNoSee(false);
                 PryRunnerAppearance::UpdateOwnerVisibility(*BodyMesh);
                 BodyMesh->SetCollisionProfileName(TEXT("Ragdoll"));
@@ -198,6 +226,11 @@ void APryCharacter::UpdateState(float Dt)
     if (Ride)
     {
         SetActorLocation(Ride->GetActorLocation()+FVector(0,0,28),false,nullptr,ETeleportType::TeleportPhysics);
+        // The chassis moves in PostPhysics, after characters have updated.
+        if (BodyMesh->GetAttachParent()!=Ride->GetRootComponent())
+            BodyMesh->AttachToComponent(Ride->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
+        BodyMesh->SetWorldLocationAndRotation(SeatedHead()-FVector(0,0,SeatMeshHeight),
+            Ride->GetActorQuat()*FRotator(0,-90,0).Quaternion(),false,nullptr,ETeleportType::TeleportPhysics);
         if (auto* LocalPC=Cast<APryPlayerController>(Controller); LocalPC && IsLocallyControlled() &&
             !LocalPC->SettingsOpen() && !LocalPC->MapOpen() && !LocalPC->FieldOpen() && !LocalPC->Trading())
         {
