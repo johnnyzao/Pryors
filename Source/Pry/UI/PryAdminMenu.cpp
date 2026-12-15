@@ -333,7 +333,7 @@ bool FPryAdminMenu::Input(APryPlayerController& PC, const FKey& Key)
     auto* Runner = Cast<APryCharacter>(PC.GetPawn());
     if (!Runner) { SetOpen(PC, false); return true; }
 
-    if (Key == EKeys::Escape || Key == EKeys::K)
+    if (Key == EKeys::Escape || PryKeys::Is(EPryAction::Admin, Key))
     {
         SetOpen(PC, false);
         return true;
@@ -489,7 +489,7 @@ void FPryAdminMenu::Draw(const PryHUDCanvas::FClay& Board, const APryPlayerContr
     }
 
     const FString Foot = Status.IsEmpty()
-        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   K / Esc: fechar")
+        ? TEXT("Enter / Clique: equipar ou gerar   ·   Espaço (armas e placa): gerar 3D   ·   ") + PryKeys::Name(EPryAction::Admin) + TEXT(" / Esc: fechar")
         : Status;
     B.Say(Foot, X + 32.f, Y + 506.f, 14.f, Status.IsEmpty() ? Haze : Mint, 876.f);
 

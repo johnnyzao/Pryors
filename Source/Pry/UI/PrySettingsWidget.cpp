@@ -35,7 +35,7 @@ int32 UPrySettingsWidget::NativePaint(const FPaintArgs& Args,const FGeometry& Ge
     const auto* State=GetWorld() ? GetWorld()->GetGameState<APryGameState>() : nullptr;
     const FString Status=State && !State->bCity ? PryHUDCanvas::RoundClock(*State) : FString(TEXT("Baía aberta"));
     Out.PushClip(FSlateClippingZone(Geometry));
-    Layer=PrySettingsPanel::Paint({PC->Settings(),Prefs,PC->PingButtonName(),Status,true},Geometry,Out,Layer);
+    Layer=PrySettingsPanel::Paint({PC->Settings(),Prefs,Status,true},Geometry,Out,Layer);
     Out.PopClip();
     return Layer;
 }

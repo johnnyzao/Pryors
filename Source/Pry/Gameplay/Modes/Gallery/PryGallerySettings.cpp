@@ -10,21 +10,12 @@ void APryGallery::OpenSettings()
     bSettings=true;
     Prefs=PrySettings::FValues();
     Prefs.Load();
-    PingChoice=PrySettings::LoadPing();
     SettingsPanel.Open(PrySettingsPanel::EContext::Menu);
     UE_LOG(LogTemp,Display,TEXT("PRY_MENU settings=1 keys=%d"),PryKeys::Count);
 }
 
-FString APryGallery::PingName() const { return PrySettings::PingName(PingChoice); }
-
 bool APryGallery::SettingsStep(int32 StepRow,int32 Direction)
 {
-    if (StepRow==PrySettingsPanel::PingRow)
-    {
-        PingChoice=(PingChoice+Direction+3)%3;
-        PrySettings::SavePing(PingChoice);
-        return true;
-    }
     return Prefs.Step(PrySettingsPanel::General[StepRow],Direction,GetWorld());
 }
 
@@ -77,8 +68,8 @@ void APryGallery::SettingsRelease() { Answer(*this,SettingsPanel.Release()); }
 #include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 
-// -PrySettingsProbe=<path>: opens Definições from the menu row, rejects a reserved key,
-// swaps two actions, captures both states and restores the defaults. The probe never
+// -PrySettingsProbe=<path>: opens Definições from the menu row, binds a side button and
+// the wheel, rejects a gamepad key, swaps two actions, captures both states and restores the defaults. The probe never
 // writes the player's key map (automated switches use the default map).
 void APryGallery::SettingsProbe(const FString& Path)
 {
@@ -137,8 +128,30 @@ void APryGallery::SettingsProbe(const FString& Path)
         }},
         {3.0f,[Path](APryGallery& G){
             G.Action(EKeys::Tab);
-            G.Action(EKeys::Enter);
-            G.Action(EKeys::M);
+            // Mouse buttons and the wheel go through the same widget handlers as the player's input.
+            const TSharedRef<SWidget> Widget=G.Panel->TakeWidget();
+            const FGeometry Geo=Widget->GetCachedGeometry();
+            const auto Pointer=[](const FKey& Button,float Wheel)
+            {
+                return FPointerEvent(0,FVector2D::ZeroVector,FVector2D::ZeroVector,TSet<FKey>(),Button,Wheel,FModifierKeysState());
+            };
+            const auto Edit=[&](EPryAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
+            Edit(EPryAction::Slide);
+            Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
+            Edit(EPryAction::Reload);
+            Widget->OnMouseWheel(Geo,Pointer(EKeys::Invalid,-1));
+            Edit(EPryAction::Map);
+            G.Action(EKeys::One);
+            Edit(EPryAction::Menu);
+            G.Action(EKeys::F10);
+            const bool bPass=PryKeys::Get(EPryAction::Slide)==EKeys::ThumbMouseButton2 &&
+                PryKeys::Get(EPryAction::Crouch)==EKeys::LeftControl &&
+                PryKeys::Get(EPryAction::Reload)==EKeys::MouseScrollDown && PryKeys::Get(EPryAction::NextItem)==EKeys::R &&
+                PryKeys::Get(EPryAction::Map)==EKeys::One && PryKeys::Get(EPryAction::Slot1)==EKeys::M &&
+                PryKeys::Get(EPryAction::Menu)==EKeys::F10;
+            UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS any=%s"),bPass ? TEXT("PASS") : TEXT("FAIL"));
+            Edit(EPryAction::Forward);
+            G.Action(EKeys::Gamepad_FaceButton_Bottom);
             UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS reserved=%d capture=%d"),int32(G.SettingsPanel.Keys.bWarning),int32(G.SettingsPanel.Keys.bCapture));
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".reservada.png"),true,false);
         }},

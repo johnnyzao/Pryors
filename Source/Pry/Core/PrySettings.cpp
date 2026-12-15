@@ -91,26 +91,6 @@ namespace
 
 }
 
-const TCHAR* PrySettings::PingName(int32 Choice)
-{
-    return Choice==1 ? TEXT("Lateral 1") : Choice==2 ? TEXT("Lateral 2") : TEXT("Roda");
-}
-
-int32 PrySettings::LoadPing()
-{
-    int32 Choice=0;
-    if (GConfig && !GGameUserSettingsIni.IsEmpty())
-        GConfig->GetInt(Section,TEXT("PingMouseButton"),Choice,GGameUserSettingsIni);
-    return FMath::Clamp(Choice,0,2);
-}
-
-void PrySettings::SavePing(int32 Choice)
-{
-    if (!UseMatchSettingsConfig()) return;
-    GConfig->SetInt(Section,TEXT("PingMouseButton"),FMath::Clamp(Choice,0,2),GGameUserSettingsIni);
-    GConfig->Flush(false,GGameUserSettingsIni);
-}
-
 void PrySettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
@@ -237,6 +217,8 @@ bool PrySettings::FValues::Slide(EPrySetting Setting,float Fraction,UWorld* Worl
         *FString::SanitizeFloat(Value),GGameUserSettingsIni);
     return true;
 }
+
+bool PrySettings::UsesFile() { return UseMatchSettingsConfig(); }
 
 void PrySettings::Save()
 {
@@ -424,25 +406,9 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
     return true;
 }
 
-FKey APryPlayerController::PingButton() const
+static bool IsPing(const FKey& Key)
 {
-    return PingChoice==1 ? EKeys::ThumbMouseButton : PingChoice==2 ? EKeys::ThumbMouseButton2 : EKeys::MiddleMouseButton;
-}
-
-const TCHAR* APryPlayerController::PingButtonName() const
-{
-    return PrySettings::PingName(PingChoice);
-}
-
-void APryPlayerController::SelectPingButton(int32 Step)
-{
-    PingChoice=(PingChoice+Step+3)%3;
-    if (UseMatchSettingsConfig())
-    {
-        GConfig->SetInt(PrySettings::Section,TEXT("PingMouseButton"),PingChoice,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
-    }
-    PrySfx::MenuCue(this,true);
+    return PryKeys::Is(EPryAction::Ping,Key) || PryKeys::Is(EPryAction::PingSecond,Key);
 }
 
 void APryPlayerController::SetMapOpen(bool bOpen)
@@ -490,7 +456,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             return true;
         }
         if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
-            Key==EKeys::K && Args.Event==IE_Pressed)
+            PryKeys::Is(EPryAction::Admin,Key) && Args.Event==IE_Pressed)
         {
             MenuKeys.Add(Key);
             Admin->SetOpen(*this,true);
@@ -513,20 +479,20 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 }
                 return true;
             }
-            if (GetWorld()->GetAuthGameMode<APryHomeMode>() && (Key==EKeys::Escape || Key==EKeys::M))
+            if (GetWorld()->GetAuthGameMode<APryHomeMode>() && (PryKeys::Is(EPryAction::Menu,Key) || PryKeys::Is(EPryAction::Map,Key)))
             {
                 UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"),true,TEXT("WorldMap"));
                 return true;
             }
         }
         if (Runner && FieldInput(Args,*Runner)) return true;
-        if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && Key==EKeys::M && Args.Event==IE_Pressed))
+        if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && PryKeys::Is(EPryAction::Map,Key) && Args.Event==IE_Pressed))
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick)
             {
                 MenuKeys.Add(Key);
-                if (Key==EKeys::M || Key==EKeys::Escape) SetMapOpen(!bMapOpen);
-                else if (Runner && (Key==PingButton() || Key==EKeys::Y || Key==EKeys::LeftMouseButton))
+                if (PryKeys::Is(EPryAction::Map,Key) || Key==EKeys::Escape) SetMapOpen(!bMapOpen);
+                else if (Runner && (IsPing(Key) || Key==EKeys::LeftMouseButton))
                 {
                     int32 W=0,H=0;
                     float MX=0,MY=0;
@@ -554,7 +520,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
-        if (bSettingsOpen || (Runner && Key==EKeys::Escape && Args.Event==IE_Pressed))
+        if (bSettingsOpen || (Runner && PryKeys::Is(EPryAction::Menu,Key) && Args.Event==IE_Pressed))
         {
             if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
             if (!bSettingsOpen) SetSettingsOpen(true);
@@ -564,7 +530,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
             else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
             return true;
         }
-        if (Runner && (Key==PingButton() || Key==EKeys::Y))
+        if (Runner && IsPing(Key))
         {
             if (Args.Event==IE_Pressed) PryPings::Aim(*Runner,*this);
             return true;
@@ -572,14 +538,15 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->bCity && Args.Event==IE_Pressed)
         {
             if (GS->Block && GS->Block->Input(*this,Key)) return true;
-            if (Key==EKeys::Home)
+            if (PryKeys::Is(EPryAction::Leave,Key))
             {
                 if (GetNetMode()==NM_ListenServer)
                     CityNotice(TEXT("O anfitrião mantém a cidade aberta"));
                 else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pry/Maps/Menu"),true,TEXT("Base"));
                 return true;
             }
-            const int32 Choice=Key==EKeys::Left ? 1 : Key==EKeys::Up ? 2 : Key==EKeys::Right ? 3 : Key==EKeys::C ? 4 : 0;
+            const int32 Choice=PryKeys::Is(EPryAction::CipherLeft,Key) ? 1 : PryKeys::Is(EPryAction::CipherUp,Key) ? 2 :
+                PryKeys::Is(EPryAction::CipherRight,Key) ? 3 : PryKeys::Is(EPryAction::Report,Key) ? 4 : 0;
             if (Choice) { ServerCityAction(Choice); return true; }
         }
         // A held key that was consumed by the menu only resumes on a fresh press.
@@ -661,12 +628,6 @@ void APryPlayerController::SettingsResult(PrySettingsPanel::EResult Result)
 
 bool APryPlayerController::SettingsStep(int32 Row,int32 Direction)
 {
-    if (Row==PrySettingsPanel::PingRow)
-    {
-        PingChoice=(PingChoice+Direction+3)%3;
-        PrySettings::SavePing(PingChoice);
-        return true;
-    }
     auto* Runner=Cast<APryCharacter>(GetPawn());
     return Runner && Row>=0 && Row<PrySettingsPanel::SettingCount &&
         Runner->AdjustMatchSetting(PrySettingsPanel::General[Row],Direction);
@@ -707,12 +668,6 @@ void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,b
 {
     if (!SettingsPanel.Keys.bCapture && !bRepeat)
     {
-        // The side and wheel buttons still pick the ping button directly.
-        if (Key==EKeys::ThumbMouseButton || Key==EKeys::ThumbMouseButton2 || Key==EKeys::MiddleMouseButton)
-        {
-            SelectPingButton((Key==EKeys::MiddleMouseButton ? 0 : Key==EKeys::ThumbMouseButton ? 1 : 2)-PingChoice);
-            return;
-        }
         if (Key==EKeys::LeftMouseButton)
         {
             FVector2D Position;

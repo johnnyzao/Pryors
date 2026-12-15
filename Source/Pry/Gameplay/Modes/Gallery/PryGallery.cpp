@@ -174,6 +174,8 @@ void APryGallery::BeginPlay()
         SettingsProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("PryDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         DisplayProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("PryCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        CrosshairProbe(SettingsShots);
 #endif
     if (FParse::Param(FCommandLine::Get(),TEXT("PryWardrobe")))
     {

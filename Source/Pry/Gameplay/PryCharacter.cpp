@@ -175,7 +175,10 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(PryKeys::Get(A::Right),&APryCharacter::Right,nullptr,true);
     Bind(PryKeys::Get(A::Jump),&APryCharacter::Jump,&APryCharacter::StopJumping);
     Bind(PryKeys::Get(A::Run),&APryCharacter::Run,&APryCharacter::Walk);
-    Bind(PryKeys::Get(A::Crouch),&APryCharacter::Duck,&APryCharacter::Stand);
+    // Two mappings on one key would consume each other, so a shared key gets one combined action.
+    const FKey CrouchKey=PryKeys::Get(A::Crouch),SlideKey=PryKeys::Get(A::Slide);
+    Bind(CrouchKey,CrouchKey==SlideKey ? &APryCharacter::DuckOrSlide : &APryCharacter::Duck,&APryCharacter::Stand);
+    if (CrouchKey!=SlideKey) Bind(SlideKey,&APryCharacter::StartSlide);
     Bind(PryKeys::Get(A::Fire),&APryCharacter::StartFire,&APryCharacter::StopFire);
     Bind(PryKeys::Get(A::Aim),&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
     Bind(PryKeys::Get(A::Use),&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
@@ -214,8 +217,16 @@ void APryCharacter::Duck()
 {
     if (!OnFootNow()) return;
     bDuckHeld=true;
-    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
     Crouch();
+}
+void APryCharacter::StartSlide()
+{
+    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
+}
+void APryCharacter::DuckOrSlide()
+{
+    StartSlide();
+    Duck();
 }
 void APryCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EPryLowMove::None) UnCrouch(); }
 void APryCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
@@ -415,10 +426,10 @@ void APryCharacter::Tick(float DeltaSeconds)
         auto* GM=GetWorld()->GetAuthGameMode<APryGameMode>();
         if (GM && GM->bVaranda)
         {
-            if (PC->WasInputKeyJustPressed(EKeys::F5)) GM->PrepareTrial(1);
-            if (PC->WasInputKeyJustPressed(EKeys::F6)) GM->PrepareTrial(2);
-            if (PC->WasInputKeyJustPressed(EKeys::F7)) GM->PrepareTrial(3);
-            if (PC->WasInputKeyJustPressed(EKeys::F8) && HasCase()) GM->StartTrial(true);
+            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial1))) GM->PrepareTrial(1);
+            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial2))) GM->PrepareTrial(2);
+            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial3))) GM->PrepareTrial(3);
+            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial4)) && HasCase()) GM->StartTrial(true);
         }
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryWalkthrough")))
@@ -471,22 +482,22 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PC->WasInputKeyJustPressed(EKeys::F2)) AdjustMatchSetting(EPrySetting::Sensitivity,-1);
-        if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EPrySetting::Sensitivity,1);
-        if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
+        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::SensitivityDown))) AdjustMatchSetting(EPrySetting::Sensitivity,-1);
+        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::SensitivityUp))) AdjustMatchSetting(EPrySetting::Sensitivity,1);
+        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::FieldOfView))) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
-            // Fixed slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
+            // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
             if (!Utility)
             {
-                if (PC->WasInputKeyJustPressed(EKeys::One)) ServerDesign(PrimaryDesign,true);
-                else if (PC->WasInputKeyJustPressed(EKeys::Two)) ServerDesign(1,true);
+                if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Slot1))) ServerDesign(PrimaryDesign,true);
+                else if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Slot2))) ServerDesign(1,true);
                 for(int32 I=2;I<Estaleiro::Count;++I)
-                    if (PC->WasInputKeyJustPressed(Estaleiro::Keys[I])) ServerDesign(uint8(I),true);
+                    if (PC->WasInputKeyJustPressed(PryKeys::Get(PryKeys::Slot(I)))) ServerDesign(uint8(I),true);
             }
         }
-        if (PC->WasInputKeyJustPressed(EKeys::J)) ServerPendant();
+        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Pendant))) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(

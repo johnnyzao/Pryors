@@ -333,12 +333,12 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
         Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
         Announce(World,Move->IsFlying() ? TEXT("Voo · Orienta a câmara e avança") : TEXT("Voo desligado"));
     }
-    else if (Key==EKeys::Home)
+    else if (PryKeys::Is(EPryAction::Leave,Key))
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pry/Maps/Menu"));
     else if (Shop.bLab)
     {
-        if (Key==EKeys::F5) Reset(*GM,false);
-        else if (Key==EKeys::F7)
+        if (PryKeys::Is(EPryAction::Trial1,Key)) Reset(*GM,false);
+        else if (PryKeys::Is(EPryAction::Trial3,Key))
         {
             auto* P=Visitor(World);
             if (!P || !P->OnFootNow()) { Announce(World,TEXT("Sai do carro para ir aos alvos")); return true; }
@@ -350,7 +350,7 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
             }
             else Announce(World,TEXT("Acesso aos alvos ocupado"));
         }
-        else if (Key==EKeys::F6)
+        else if (PryKeys::Is(EPryAction::Trial2,Key))
         {
             if (auto* P=Visitor(World); P && !P->Ride)
             {
@@ -361,9 +361,10 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
         }
         else return false;
     }
-    else if (Key==EKeys::F5 || Key==EKeys::F6) Reset(*GM,Key==EKeys::F6);
-    else if (Key==EKeys::F7) Traffic(*GM,true);
-    else if (Key==EKeys::F8)
+    else if (PryKeys::Is(EPryAction::Trial1,Key) || PryKeys::Is(EPryAction::Trial2,Key))
+        Reset(*GM,PryKeys::Is(EPryAction::Trial2,Key));
+    else if (PryKeys::Is(EPryAction::Trial3,Key)) Traffic(*GM,true);
+    else if (PryKeys::Is(EPryAction::Trial4,Key))
     {
         APryCharacter* Nearest=nullptr;
         double Distance=1e9;

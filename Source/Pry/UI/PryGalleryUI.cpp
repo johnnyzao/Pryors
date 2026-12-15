@@ -178,7 +178,7 @@ int32 UPryGalleryUI::PaintMenu(const APryGallery& Player,const FGeometry& G,FSla
     const float X=PryMenu::Left;
     if (Player.bSettings)
     {
-        Layer=PrySettingsPanel::Paint({Player.SettingsPanel,Player.Prefs,Player.PingName()},G,Out,Layer);
+        Layer=PrySettingsPanel::Paint({Player.SettingsPanel,Player.Prefs},G,Out,Layer);
         Out.PopClip();
         return Layer;
     }
@@ -585,7 +585,7 @@ FReply UPryGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEve
 
 FReply UPryGalleryUI::NativeOnMouseWheel(const FGeometry&,const FPointerEvent& E)
 {
-    if (auto* P=GetOwningPlayer<APryGallery>(); P && !(P->bSettings && P->View==EGalleryView::Menu))
+    if (auto* P=GetOwningPlayer<APryGallery>(); P && (!(P->bSettings && P->View==EGalleryView::Menu) || P->SettingsPanel.Keys.bCapture))
         P->Action(E.GetWheelDelta()>0 ? EKeys::MouseScrollUp : EKeys::MouseScrollDown);
     return FReply::Handled();
 }
