@@ -1,5 +1,6 @@
 #include "PrySettings.h"
 #include "PryDisplay.h"
+#include "PryVideo.h"
 #include "PryHomeMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PrySettingsPanel.h"
@@ -111,6 +112,7 @@ void PrySettings::FValues::Load()
 
 const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
 {
+    if (Setting>=EPrySetting::VSync) return PryVideo::Label(Setting);
     switch (Setting)
     {
     case EPrySetting::Fov: return TEXT("Campo de visão");
@@ -135,6 +137,7 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
 
 bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 {
+    if (Setting>=EPrySetting::VSync) return PryVideo::Enabled(Setting);
     if (Setting==EPrySetting::Borderless) return PryDisplay::Borderless();
     if (Setting==EPrySetting::AutoReload) return bAutoReload;
     return Setting==EPrySetting::Confirmation && bConfirm;
@@ -142,7 +145,8 @@ bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 
 FString PrySettings::FValues::Text(EPrySetting Setting) const
 {
-    if (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count)
+    if (Setting>=EPrySetting::VSync) return PryVideo::Text(Setting);
+    if (Setting>=EPrySetting::Environment && Setting<=EPrySetting::Interface)
         return FString::Printf(TEXT("%d%%"),PrySfx::CategoryVolume(Setting));
     switch (Setting)
     {
@@ -167,7 +171,8 @@ FString PrySettings::FValues::Text(EPrySetting Setting) const
 
 bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
 {
-    if (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count)
+    if (Setting>=EPrySetting::VSync) return PryVideo::AtLimit(Setting,Direction);
+    if (Setting>=EPrySetting::Environment && Setting<=EPrySetting::Interface)
         return PrySfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
@@ -182,7 +187,7 @@ bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
 bool PrySettings::FValues::IsRange(EPrySetting Setting)
 {
     return Setting==EPrySetting::Fov || Setting==EPrySetting::Sensitivity || Setting==EPrySetting::Volume ||
-        (Setting>=EPrySetting::Environment && Setting<EPrySetting::Count);
+        (Setting>=EPrySetting::Environment && Setting<=EPrySetting::Interface);
 }
 
 float PrySettings::FValues::Fraction(EPrySetting Setting) const
@@ -201,7 +206,7 @@ bool PrySettings::FValues::Slide(EPrySetting Setting,float Fraction,UWorld* Worl
     if (!IsRange(Setting)) return false;
     Fraction=FMath::Clamp(Fraction,0.f,1.f);
     const int32 Percent=FMath::RoundToInt(Fraction*100.f);
-    if (Setting>=EPrySetting::Environment) return PrySfx::SetCategory(Setting,Percent);
+    if (Setting>=EPrySetting::Environment && Setting<=EPrySetting::Interface) return PrySfx::SetCategory(Setting,Percent);
     const bool bStore=UseMatchSettingsConfig();
     if (Setting==EPrySetting::Volume)
     {
@@ -230,6 +235,7 @@ void PrySettings::Save()
 
 bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting>=EPrySetting::VSync) return PryVideo::Step(Setting,Direction);
     if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
     if (Setting==EPrySetting::Resolution) return PryDisplay::StepResolution(Direction);
     if (Setting==EPrySetting::Borderless) { PryDisplay::ToggleBorderless(); return true; }
@@ -347,6 +353,7 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
 {
     using namespace PrySettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting>=EPrySetting::VSync) return PryVideo::Step(Setting,Direction);
     if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
     if (Setting==EPrySetting::Resolution) return PryDisplay::StepResolution(Direction);
     if (Setting==EPrySetting::Borderless) { PryDisplay::ToggleBorderless(); return true; }
