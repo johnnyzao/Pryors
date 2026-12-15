@@ -97,6 +97,11 @@ void APryCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
+    if (Damage>0)
+    {
+        bLastCleared=bDown;
+        MarkerSeconds=bDown ? .25f : .14f;
+    }
     if (!bConfirmSound || !IsLocallyControlled() || !PrySfx::CanPlay(GetWorld())) return;
     if (Damage>0) PrySfx::PlayHitConfirmation(this,bHead);
 }
