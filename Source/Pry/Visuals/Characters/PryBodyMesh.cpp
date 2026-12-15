@@ -472,6 +472,23 @@ void UPryBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton
     }
 }
 
+void UPryBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction)
+{
+    // An occluded proxy can receive the replicated pose without refreshing its hand socket.
+    // Keep the normal visibility budget outside the hold and its release frame.
+    const auto* Runner=Cast<APryCharacter>(GetOwner());
+    const bool bRefresh=Runner && Runner->GetLocalRole()==ROLE_SimulatedProxy && Runner->TuckBlend>0.f;
+    if (bRefresh || bWasTuckedProxy)
+    {
+        bWasTuckedProxy=bRefresh;
+        TGuardValue<EVisibilityBasedAnimTickOption> Refresh(VisibilityBasedAnimTickOption,
+            EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones);
+        Super::TickComponent(DeltaTime,TickType,TickFunction);
+        return;
+    }
+    Super::TickComponent(DeltaTime,TickType,TickFunction);
+}
+
 void UPryBodyMesh::FinalizeBoneTransform()
 {
     if (bFrontSlide || PoseDelta>.1f || (RunWeight<.001f && FMath::Max(CrouchWeight,SlideWeight)<.001f))

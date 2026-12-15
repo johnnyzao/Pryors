@@ -7,6 +7,9 @@ public class Pry : ModuleRules
         PCHUsage = PCHUsageMode.UseExplicitOrSharedPCHs;
         // The Pry source files use private helpers with names that repeat across files.
         bUseUnity = false;
+        // UE 5.9 excludes Tests/ from game targets. Non-shipping builds call these probes.
+        if (Target.Type == TargetType.Game && Target.Configuration != UnrealTargetConfiguration.Shipping)
+            bForceIncludeTestsFolder = true;
         PrivateIncludePaths.AddRange(new[] {
             System.IO.Path.Combine(ModuleDirectory, "Core"),
             System.IO.Path.Combine(ModuleDirectory, "Gameplay"),
