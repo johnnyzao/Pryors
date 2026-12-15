@@ -231,12 +231,15 @@ bool APryPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryCharact
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldExternal,FieldSelected)) FieldSelected=0;
-    if (Press && Key==PryKeys::Get(EPryAction::Inventory) && !Runner.Out())
+    const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
+        (Key.IsMouseButton() || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) &&
+        PryKeys::Is(EPryAction::FastMove,Key);
+    if (!DirectMove && Press && PryKeys::Is(EPryAction::Inventory,Key) && !Runner.Out())
     {
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));
         return true;
     }
-    if (Press && Key==PryKeys::Get(EPryAction::Use))
+    if (!DirectMove && Press && PryKeys::Is(EPryAction::Use,Key))
     {
         if (FieldLocalMode>Mode(EMode::Player)) return true;
         if (auto* Box=APryFieldCache::Nearby(Runner))
@@ -280,7 +283,7 @@ bool APryPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryCharact
     }
     if (!FieldOpen()) return false;
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&
-        (Key==PryKeys::Get(EPryAction::Fire) || Key==PryKeys::Get(EPryAction::Aim))) return true;
+        !DirectMove && (PryKeys::Is(EPryAction::Fire,Key) || PryKeys::Is(EPryAction::Aim,Key))) return true;
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&
         Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown &&
         Key!=EKeys::MiddleMouseButton && Key!=EKeys::ThumbMouseButton && Key!=EKeys::ThumbMouseButton2)
@@ -290,6 +293,21 @@ bool APryPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryCharact
     if (!FieldMouse(Position,Width,Height)) { bFieldPointerDown=false; return true; }
     const FView V=FieldView();
     const FHit Target=Hit(V,Width,Height,Position);
+    if (Press && FieldLocalMode>Mode(EMode::Player) && !bFieldPointerDown &&
+        Target.Id && (Target.Zone==EZone::Pack || Target.Zone==EZone::External))
+    {
+        for (bool Alt : {false,true})
+        {
+            const FKey Shortcut=PryKeys::Get(EPryAction::FastMove,Alt);
+            if (!Shortcut.IsValid()) continue;
+            const bool Direct=Shortcut.IsMouseButton() || Shortcut==EKeys::MouseScrollUp || Shortcut==EKeys::MouseScrollDown;
+            if (Direct ? Key!=Shortcut : (Key!=EKeys::LeftMouseButton || !IsInputKeyDown(Shortcut))) continue;
+            FieldSelected=FieldPressed=0;
+            const EZone Destination=Target.Zone==EZone::Pack ? EZone::External : EZone::Pack;
+            ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
+            return true;
+        }
+    }
     if (Key==EKeys::RightMouseButton && Press && Target.Zone==EZone::Hotbar && Target.Id)
         ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
     if (Key!=EKeys::LeftMouseButton) return true;

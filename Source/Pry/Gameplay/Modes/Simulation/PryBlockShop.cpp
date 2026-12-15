@@ -202,7 +202,7 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
             SetView(PC,View==Target ? EView::Closed : Target);
             return true;
         }
-        if (!Open() && AtCars(*P) && Key==PryKeys::Get(EPryAction::Use))
+        if (!Open() && AtCars(*P) && PryKeys::Is(EPryAction::Use,Key))
         {
             SetView(PC,EView::Cars);
             return true;
@@ -210,7 +210,7 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
         if (View==EView::Cars)
         {
             constexpr int32 Count=APryCar::LastGarageCar+1;
-            if (Key==EKeys::Escape || Key==PryKeys::Get(EPryAction::Use)) SetView(PC,EView::Closed);
+            if (Key==EKeys::Escape || PryKeys::Is(EPryAction::Use,Key)) SetView(PC,EView::Closed);
             else if (Key==EKeys::Left || Key==EKeys::Up || Key==EKeys::MouseScrollUp) Row=(Row+Count-1)%Count;
             else if (Key==EKeys::Right || Key==EKeys::Down || Key==EKeys::MouseScrollDown) Row=(Row+1)%Count;
             else if (Key==EKeys::Enter) BuyCar(PC);
@@ -230,9 +230,9 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
     const bool Back=Open() ? Key==EKeys::MouseScrollUp : PryKeys::Is(EPryAction::PreviousItem,Key);
     if (!Open())
     {
-        if (Key==PryKeys::Get(EPryAction::Use) && Near(*P)) SetView(PC,EView::Shop);
+        if (PryKeys::Is(EPryAction::Use,Key) && Near(*P)) SetView(PC,EView::Shop);
         else if (bLab) return false;
-        else if (Key==PryKeys::Get(EPryAction::Inventory)) SetView(PC,EView::Inventory);
+        else if (PryKeys::Is(EPryAction::Inventory,Key)) SetView(PC,EView::Inventory);
         else if (P->Utility) return false; // Caldeira handles its own selection.
         else if (Slot!=INDEX_NONE)
         {
@@ -245,7 +245,7 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
                     P->SelectDesign(uint8(Id),bSame);
             }
         }
-        else if (Key==PryKeys::Get(EPryAction::Swap)) Select(Previous,*P);
+        else if (PryKeys::Is(EPryAction::Swap,Key)) Select(Previous,*P);
         else if (Next || Back)
         {
             const int32 I=Slots.IndexOfByKey(Selected);
@@ -256,8 +256,8 @@ bool FPryBlockShop::Input(APryPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
-    if (Key==EKeys::Escape || Key==PryKeys::Get(EPryAction::Use) ||
-        Key==PryKeys::Get(EPryAction::Inventory) || (Buying && !bLab && !Near(*P)))
+    if (Key==EKeys::Escape || PryKeys::Is(EPryAction::Use,Key) ||
+        PryKeys::Is(EPryAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
     else if (Key==EKeys::Down || Next) Row=(Row+1)%ShopItemCount;
     else if (Key==EKeys::Up || Back) Row=(Row+ShopItemCount-1)%ShopItemCount;

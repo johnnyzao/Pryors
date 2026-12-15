@@ -155,12 +155,17 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Enhanced->ClearActionBindings();
     OnFoot = NewObject<UInputMappingContext>(this);
     using Fn = void (APryCharacter::*)();
-    auto Bind = [&](FKey Key, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
+    auto Bind = [&](EPryAction Binding, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
-        if (!Key.IsValid()) return;
+        const FKey Primary=PryKeys::Get(Binding),Secondary=PryKeys::Get(Binding,true);
+        if (!Primary.IsValid() && !Secondary.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         Action->ValueType = EInputActionValueType::Boolean;
-        OnFoot->MapKey(Action, Key);
+        // Crouch and slide may overlap on just one of the two bindings.
+        if (Binding==EPryAction::Crouch || Binding==EPryAction::Slide) Action->bConsumeInput=false;
+        // A shared action keeps a hold active until both keys are up.
+        if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
+        if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
         Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
         if (Release)
         {
@@ -169,29 +174,27 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         }
     };
     using A=EPryAction;
-    Bind(PryKeys::Get(A::Forward),&APryCharacter::Forward,nullptr,true);
-    Bind(PryKeys::Get(A::Backward),&APryCharacter::Backward,nullptr,true);
-    Bind(PryKeys::Get(A::Left),&APryCharacter::Left,nullptr,true);
-    Bind(PryKeys::Get(A::Right),&APryCharacter::Right,nullptr,true);
-    Bind(PryKeys::Get(A::Jump),&APryCharacter::Jump,&APryCharacter::StopJumping);
-    Bind(PryKeys::Get(A::Run),&APryCharacter::Run,&APryCharacter::Walk);
-    // Two mappings on one key would consume each other, so a shared key gets one combined action.
-    const FKey CrouchKey=PryKeys::Get(A::Crouch),SlideKey=PryKeys::Get(A::Slide);
-    Bind(CrouchKey,CrouchKey==SlideKey ? &APryCharacter::DuckOrSlide : &APryCharacter::Duck,&APryCharacter::Stand);
-    if (CrouchKey!=SlideKey) Bind(SlideKey,&APryCharacter::StartSlide);
-    Bind(PryKeys::Get(A::Fire),&APryCharacter::StartFire,&APryCharacter::StopFire);
-    Bind(PryKeys::Get(A::Aim),&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
-    Bind(PryKeys::Get(A::Use),&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
-    Bind(PryKeys::Get(A::Car),&APryCharacter::UseCar);
-    Bind(PryKeys::Get(A::Hatch),&APryCharacter::Hatch);
-    Bind(PryKeys::Get(A::Pass),&APryCharacter::Pass);
-    Bind(PryKeys::Get(A::Practice),&APryCharacter::PracticeMode);
-    Bind(PryKeys::Get(A::Drop),&APryCharacter::LeaveCase);
-    Bind(PryKeys::Get(A::Reload),&APryCharacter::Reload);
-    Bind(PryKeys::Get(A::Swap),&APryCharacter::Swap);
-    Bind(PryKeys::Get(A::Garage),&APryCharacter::ResetPractice);
-    Bind(PryKeys::Get(A::Guide),&APryCharacter::ToggleGuide);
-    Bind(PryKeys::Get(A::Sound),&APryCharacter::ToggleSound);
+    Bind(A::Forward,&APryCharacter::Forward,nullptr,true);
+    Bind(A::Backward,&APryCharacter::Backward,nullptr,true);
+    Bind(A::Left,&APryCharacter::Left,nullptr,true);
+    Bind(A::Right,&APryCharacter::Right,nullptr,true);
+    Bind(A::Jump,&APryCharacter::Jump,&APryCharacter::StopJumping);
+    Bind(A::Run,&APryCharacter::Run,&APryCharacter::Walk);
+    Bind(A::Slide,&APryCharacter::StartSlide);
+    Bind(A::Crouch,&APryCharacter::Duck,&APryCharacter::Stand);
+    Bind(A::Fire,&APryCharacter::StartFire,&APryCharacter::StopFire);
+    Bind(A::Aim,&APryCharacter::StartAim,&APryCharacter::ReleaseAim,false,&APryCharacter::EndAim);
+    Bind(A::Use,&APryCharacter::TryPickup,&APryCharacter::ReleaseUse);
+    Bind(A::Car,&APryCharacter::UseCar);
+    Bind(A::Hatch,&APryCharacter::Hatch);
+    Bind(A::Pass,&APryCharacter::Pass);
+    Bind(A::Practice,&APryCharacter::PracticeMode);
+    Bind(A::Drop,&APryCharacter::LeaveCase);
+    Bind(A::Reload,&APryCharacter::Reload);
+    Bind(A::Swap,&APryCharacter::Swap);
+    Bind(A::Garage,&APryCharacter::ResetPractice);
+    Bind(A::Guide,&APryCharacter::ToggleGuide);
+    Bind(A::Sound,&APryCharacter::ToggleSound);
     KeyRevision=PryKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
 }
@@ -215,12 +218,14 @@ void APryCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
 void APryCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
 void APryCharacter::Duck()
 {
+    if (const auto* PC=Cast<APryPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
     bDuckHeld=true;
     Crouch();
 }
 void APryCharacter::StartSlide()
 {
+    if (const auto* PC=Cast<APryPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
 }
 void APryCharacter::DuckOrSlide()
@@ -426,10 +431,10 @@ void APryCharacter::Tick(float DeltaSeconds)
         auto* GM=GetWorld()->GetAuthGameMode<APryGameMode>();
         if (GM && GM->bVaranda)
         {
-            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial1))) GM->PrepareTrial(1);
-            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial2))) GM->PrepareTrial(2);
-            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial3))) GM->PrepareTrial(3);
-            if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial4)) && HasCase()) GM->StartTrial(true);
+            if (PryKeys::Pressed(PC,EPryAction::Trial1)) GM->PrepareTrial(1);
+            if (PryKeys::Pressed(PC,EPryAction::Trial2)) GM->PrepareTrial(2);
+            if (PryKeys::Pressed(PC,EPryAction::Trial3)) GM->PrepareTrial(3);
+            if (PryKeys::Pressed(PC,EPryAction::Trial4) && HasCase()) GM->StartTrial(true);
         }
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryWalkthrough")))
@@ -482,22 +487,22 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::SensitivityDown))) AdjustMatchSetting(EPrySetting::Sensitivity,-1);
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::SensitivityUp))) AdjustMatchSetting(EPrySetting::Sensitivity,1);
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::FieldOfView))) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
+        if (PryKeys::Pressed(PC,EPryAction::SensitivityDown)) AdjustMatchSetting(EPrySetting::Sensitivity,-1);
+        if (PryKeys::Pressed(PC,EPryAction::SensitivityUp)) AdjustMatchSetting(EPrySetting::Sensitivity,1);
+        if (PryKeys::Pressed(PC,EPryAction::FieldOfView)) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
             // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
             if (!Utility)
             {
-                if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Slot1))) ServerDesign(PrimaryDesign,true);
-                else if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Slot2))) ServerDesign(1,true);
+                if (PryKeys::Pressed(PC,EPryAction::Slot1)) ServerDesign(PrimaryDesign,true);
+                else if (PryKeys::Pressed(PC,EPryAction::Slot2)) ServerDesign(1,true);
                 for(int32 I=2;I<Estaleiro::Count;++I)
-                    if (PC->WasInputKeyJustPressed(PryKeys::Get(PryKeys::Slot(I)))) ServerDesign(uint8(I),true);
+                    if (PryKeys::Pressed(PC,PryKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Pendant))) ServerPendant();
+        if (PryKeys::Pressed(PC,EPryAction::Pendant)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
         Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
         PC->SetControlRotation(FRotator(
@@ -513,10 +518,10 @@ void APryCharacter::Tick(float DeltaSeconds)
     }
     if (bHolstered && !Utility) EndAim();
     const bool bSightActive=bCanLook && bAiming;
-    if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
+    if (bCanLook && PryKeys::Pressed(PC,EPryAction::Perspective))
         PerspectiveOptions.ToggleView(bSightActive);
     Perspective.Update(DeltaSeconds,PerspectiveOptions.WantsFirstPerson(bSightActive));
-    if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Shoulder)))
+    if (bCanLook && PryKeys::Pressed(PC,EPryAction::Shoulder))
         PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
     UpdateShoulder(DeltaSeconds);
     if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
@@ -526,7 +531,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         else ForceNetUpdate();
     }
     KeepAimPoint();
-    bSlowHeld=PC && !PC->SettingsOpen() && PC->IsInputKeyDown(PryKeys::Get(EPryAction::Slow));
+    bSlowHeld=PC && !PC->SettingsOpen() && PryKeys::Down(PC,EPryAction::Slow);
     UpdatePace();
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);

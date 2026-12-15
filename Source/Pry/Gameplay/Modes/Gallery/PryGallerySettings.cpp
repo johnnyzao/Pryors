@@ -138,12 +138,16 @@ void APryGallery::SettingsProbe(const FString& Path)
             const auto Edit=[&](EPryAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
             Edit(EPryAction::Slide);
             Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EPryAction::Reload);
             Widget->OnMouseWheel(Geo,Pointer(EKeys::Invalid,-1));
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EPryAction::Map);
             G.Action(EKeys::One);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EPryAction::Menu);
             G.Action(EKeys::F10);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             const bool bPass=PryKeys::Get(EPryAction::Slide)==EKeys::ThumbMouseButton2 &&
                 PryKeys::Get(EPryAction::Crouch)==EKeys::LeftControl &&
                 PryKeys::Get(EPryAction::Reload)==EKeys::MouseScrollDown && PryKeys::Get(EPryAction::NextItem)==EKeys::R &&
@@ -157,6 +161,7 @@ void APryGallery::SettingsProbe(const FString& Path)
         }},
         {3.8f,[Path](APryGallery& G){
             G.Action(EKeys::S);
+            if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             UE_LOG(LogTemp,Display,TEXT("PRY_MENU_KEYS forward=%s backward=%s capture=%d"),
                 *PryKeys::Get(EPryAction::Forward).ToString(),*PryKeys::Get(EPryAction::Backward).ToString(),int32(G.SettingsPanel.Keys.bCapture));
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".troca.png"),true,false);

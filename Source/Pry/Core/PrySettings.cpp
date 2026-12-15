@@ -465,7 +465,7 @@ bool APryPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<APryGameState>();
-            if (bAdminMode && State && !State->Block && Key==PryKeys::Get(EPryAction::Flight))
+            if (bAdminMode && State && !State->Block && PryKeys::Is(EPryAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
                 if (!Runner->Ride && !Runner->Out())
@@ -666,7 +666,7 @@ bool APryPlayerController::SettingsMouse(FVector2D& MenuPosition) const
 
 void APryPlayerController::SettingsInput(APryCharacter& Runner,const FKey& Key,bool bRepeat)
 {
-    if (!SettingsPanel.Keys.bCapture && !bRepeat)
+    if ((!SettingsPanel.Keys.bCapture || SettingsPanel.Keys.bConfirm) && !bRepeat)
     {
         if (Key==EKeys::LeftMouseButton)
         {

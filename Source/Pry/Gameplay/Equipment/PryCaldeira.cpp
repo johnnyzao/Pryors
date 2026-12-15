@@ -113,7 +113,7 @@ void APryCharacter::UtilityInput()
     PrepareKit();
     auto* PC=Cast<APlayerController>(Controller);
     if (!PC || !Eligible(*this)) return;
-    if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Caldeira)))
+    if (PryKeys::Pressed(PC,EPryAction::Caldeira))
     {
         StopFire(); EndAim();
         ServerUtility(Utility ? 0 : LastUtility);
@@ -122,9 +122,9 @@ void APryCharacter::UtilityInput()
     {
         LastUtility=Utility;
         for (int32 I=0;I<Caldeira::Count;I++)
-            if (PC->WasInputKeyJustPressed(PryKeys::Get(PryKeys::Slot(I)))) { ServerUtility(I+1); return; }
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::NextItem))) ServerUtility(Utility%7+1);
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::PreviousItem))) ServerUtility((Utility+5)%7+1);
+            if (PryKeys::Pressed(PC,PryKeys::Slot(I))) { ServerUtility(I+1); return; }
+        if (PryKeys::Pressed(PC,EPryAction::NextItem)) ServerUtility(Utility%7+1);
+        if (PryKeys::Pressed(PC,EPryAction::PreviousItem)) ServerUtility((Utility+5)%7+1);
     }
 }
 void APryCharacter::ServerUtility_Implementation(uint8 Slot)

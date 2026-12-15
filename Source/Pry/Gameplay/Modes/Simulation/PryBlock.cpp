@@ -320,7 +320,7 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
     auto* GM=World->GetAuthGameMode<APryGameMode>();
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;
-    if (PC.AdminMode() && Key==PryKeys::Get(EPryAction::Flight))
+    if (PC.AdminMode() && PryKeys::Is(EPryAction::Flight,Key))
     {
         auto* P=Visitor(World);
         if (!P || P->Ride || P->Out()) return true;
@@ -377,7 +377,7 @@ bool FPryBlock::Input(APryPlayerController& PC,const FKey& Key)
         }
         if (Nearest) GM->Eliminate(Nearest);
     }
-    else if (Key==PryKeys::Get(EPryAction::Practice))
+    else if (PryKeys::Is(EPryAction::Practice,Key))
     {
         bPaused=!bPaused;
         if (bPaused)

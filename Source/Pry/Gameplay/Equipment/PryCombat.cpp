@@ -210,7 +210,7 @@ void APryCharacter::UpdateState(float Dt)
             SendAt=Now+.03;
             if (auto* PC=Cast<APryPlayerController>(Controller); PC && !PC->SettingsOpen())
             {
-                const auto Down=[PC](EPryAction Action){ return PC->IsInputKeyDown(PryKeys::Get(Action)); };
+                const auto Down=[PC](EPryAction Action){ return PryKeys::Down(PC,Action); };
                 ServerDrive(int(Down(EPryAction::Forward))-int(Down(EPryAction::Backward)),
                     int(Down(EPryAction::Right))-int(Down(EPryAction::Left)),Down(EPryAction::Jump));
             }

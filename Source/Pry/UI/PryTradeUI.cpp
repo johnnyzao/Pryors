@@ -89,7 +89,7 @@ void APryPlayerController::TradeMenu(bool Shop,bool Bag)
 
 void APryPlayerController::TradeInput(FKey Key)
 {
-    if (Key==EKeys::Escape || Key==PryKeys::Get(EPryAction::Inventory) || Key==PryKeys::Get(EPryAction::Use))
+    if (Key==EKeys::Escape || PryKeys::Is(EPryAction::Inventory,Key) || PryKeys::Is(EPryAction::Use,Key))
     {
         TradeMenu(false,false); return;
     }

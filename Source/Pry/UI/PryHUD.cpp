@@ -201,7 +201,7 @@ void APryHUD::DrawHUD()
         PryFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bOccluded || bMenu) return;
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr,bEast=P->East();
-    const bool bTeams=PC->IsInputKeyDown(PryKeys::Get(EPryAction::Scores));
+    const bool bTeams=PryKeys::Down(PC,EPryAction::Scores);
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
     if (!Menu) return;
     const FBruma Bruma{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,BrumaIcons.Get()}};
@@ -212,7 +212,7 @@ void APryHUD::DrawHUD()
         if (GetNetMode()!=NM_Standalone) return;
         auto* Link=World->GetGameInstance()->GetSubsystem<UPryConnection>();
         if (!Link || Link->Notice.IsEmpty()) return;
-        if (PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Trial4)))
+        if (PryKeys::Pressed(PC,EPryAction::Trial4))
         {
             Link->Notice.Reset();
             return;
