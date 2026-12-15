@@ -1,6 +1,7 @@
 #include "PrySfx.h"
 #include "PryPanelAudio.h"
 #include "PryContact.h"
+#include "PryWindowsVolume.h"
 #include "AudioDeviceManager.h"
 #include "AudioMixerBlueprintLibrary.h"
 #include "AudioMixerDevice.h"
@@ -264,6 +265,7 @@ namespace PrySfx
 
     void ApplyStoredMaster(UWorld* World)
     {
+        if (CanPlay(World)) PryWindowsVolume::RestoreChannels();
         int32 Percent=100;
         if (GConfig && !GGameUserSettingsIni.IsEmpty())
             GConfig->GetInt(PrySettings::Section,PrySettings::Volume,Percent,GGameUserSettingsIni);
