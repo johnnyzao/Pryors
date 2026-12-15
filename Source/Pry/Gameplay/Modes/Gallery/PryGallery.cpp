@@ -277,6 +277,7 @@ bool APryGallery::InputKey(const FInputKeyEventArgs& Args)
 
 void APryGallery::Action(FKey K)
 {
+    if (IsMenuLoading()) return;
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::SpaceBar)
     {
