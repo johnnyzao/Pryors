@@ -16,7 +16,7 @@ namespace PrySettingsPanel
     inline constexpr int32 SettingCount=PrySettings::Count;
     inline constexpr EPrySetting General[SettingCount]={
         EPrySetting::Volume,EPrySetting::Sensitivity,EPrySetting::Fov,
-        EPrySetting::Motion,EPrySetting::Confirmation,EPrySetting::Perspective,EPrySetting::AimBehavior,
+        EPrySetting::Confirmation,EPrySetting::Perspective,EPrySetting::AimBehavior,
         EPrySetting::Environment,EPrySetting::Weapons,EPrySetting::Impacts,
         EPrySetting::Eliminations,EPrySetting::Effects,EPrySetting::Interface,EPrySetting::Shoulder
     };

@@ -471,7 +471,6 @@ void APryCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PC->WasInputKeyJustPressed(EKeys::F1)) AdjustMatchSetting(EPrySetting::Motion,1);
         if (PC->WasInputKeyJustPressed(EKeys::F2)) AdjustMatchSetting(EPrySetting::Sensitivity,-1);
         if (PC->WasInputKeyJustPressed(EKeys::F3)) AdjustMatchSetting(EPrySetting::Sensitivity,1);
         if (PC->WasInputKeyJustPressed(EKeys::F4)) AdjustMatchSetting(EPrySetting::Fov,BaseFov>=110 ? -7 : 1);
@@ -505,7 +504,7 @@ void APryCharacter::Tick(float DeltaSeconds)
     const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Perspective)))
         PerspectiveOptions.ToggleView(bSightActive);
-    Perspective.Update(DeltaSeconds,bComfort,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    Perspective.Update(DeltaSeconds,PerspectiveOptions.WantsFirstPerson(bSightActive));
     if (bCanLook && PC->WasInputKeyJustPressed(PryKeys::Get(EPryAction::Shoulder)))
         PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
     UpdateShoulder(DeltaSeconds);
@@ -539,7 +538,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         {
             if (BurstLeft) --BurstLeft;
             EmitPulse();
-            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),bComfort,
+            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),
                 FMath::RoundToInt(127*Shoulder.Side()));
         }
         else { BurstLeft=0; Reload(); }
@@ -551,19 +550,19 @@ void APryCharacter::Tick(float DeltaSeconds)
 
 void APryCharacter::ServerAttempt_Implementation()
 {
-    ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0,false);
+    ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
 }
 
-void APryCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,bool bReduced,int8 Side)
+void APryCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
-    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,bReduced,FMath::Clamp(Side/127.f,-1.f,1.f));
+    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f));
 }
 
-void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,bool bReduced,float Side)
+void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side)
 {
     if (Utility || FPryBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
@@ -596,7 +595,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,b
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
         const float Offset=CastChecked<UPryBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
         FRotator Rotation;
-        Camera=PryPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,bReduced,Rotation,Offset,Side);
+        Camera=PryPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
     static_assert(UE_ARRAY_COUNT(PryRules::Designs)==Estaleiro::Count);

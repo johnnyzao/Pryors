@@ -114,7 +114,6 @@ void PrySettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PrySettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PrySettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
@@ -132,7 +131,6 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
 {
     switch (Setting)
     {
-    case EPrySetting::Motion: return TEXT("Movimento reduzido");
     case EPrySetting::Fov: return TEXT("Campo de visão");
     case EPrySetting::Sensitivity: return TEXT("Sensibilidade do rato");
     case EPrySetting::Confirmation: return TEXT("Som de confirmação");
@@ -152,7 +150,7 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
 
 bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 {
-    return Setting==EPrySetting::Motion ? bReducedMotion : Setting==EPrySetting::Confirmation && bConfirm;
+    return Setting==EPrySetting::Confirmation && bConfirm;
 }
 
 FString PrySettings::FValues::Text(EPrySetting Setting) const
@@ -195,11 +193,6 @@ bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* Worl
     FString Value;
     switch (Setting)
     {
-    case EPrySetting::Motion:
-        bReducedMotion=!bReducedMotion;
-        Name=Motion;
-        Value=bReducedMotion ? TEXT("True") : TEXT("False");
-        break;
     case EPrySetting::Fov:
     {
         const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
@@ -265,7 +258,6 @@ void PrySettings::FPerspectiveOptions::Load()
     ShoulderMode=LoadShoulderMode();
     Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
-    GConfig->GetBool(Section,Motion,bReducedMotion,GGameUserSettingsIni);
 }
 
 bool PrySettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
@@ -288,7 +280,6 @@ void APryCharacter::LoadMatchSettings()
     PerspectiveOptions.Load();
     Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
-    bComfort=PerspectiveOptions.bReducedMotion;
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
@@ -296,7 +287,6 @@ void APryCharacter::LoadMatchSettings()
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
     }
-    if (GetWorld()->URL.HasOption(TEXT("Comfort"))) bComfort=true;
     BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
@@ -312,11 +302,6 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
     FString Value;
     switch (Setting)
     {
-    case EPrySetting::Motion:
-        bComfort=!bComfort;
-        Name=Motion;
-        Value=bComfort ? TEXT("True") : TEXT("False");
-        break;
     case EPrySetting::Fov:
     {
         const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
@@ -575,7 +560,6 @@ PrySettings::FValues APryPlayerController::MatchPrefs() const
     PrySettings::FValues Prefs;
     if (const auto* Runner=Cast<APryCharacter>(GetPawn()))
     {
-        Prefs.bReducedMotion=Runner->bComfort;
         Prefs.Fov=Runner->BaseFov;
         Prefs.Sensitivity=Runner->Sensitivity;
         Prefs.bConfirm=Runner->bConfirmSound;

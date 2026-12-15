@@ -195,13 +195,6 @@ bool APryCar::IsAudioPanel(const UPrimitiveComponent* Part) const
     return false;
 }
 
-bool APryCar::ReducedMotion() const
-{
-    const auto* Player=GetWorld()->GetFirstPlayerController();
-    const auto* Viewer=Player ? Cast<APryCharacter>(Player->GetPawn()) : nullptr;
-    return Viewer && Viewer->bComfort;
-}
-
 void APryCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQuantizeNormal Normal,
                                         uint8 Surface,uint8 Strength)
 {
@@ -209,7 +202,7 @@ void APryCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_NetQua
     ImpactAge=0.f;
     ImpactStrength=Strength/255.f;
     ImpactDirection=Normal;
-    PryContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength,ReducedMotion());
+    PryContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength);
     if (!CrashSound || !PrySfx::CanPlay(GetWorld())) return;
     const bool Glazed=Surface==PryContact::Glass;
     if (Glazed)
@@ -435,7 +428,7 @@ void APryCar::Tick(float Dt)
     const bool Precise=bMala || HasAuthority();
     FRotator BodyAngle=Precise ? GetActorRotation() : FRotator(0,SmoothYaw,0);
     if (!bMala) BodyAngle.Roll+=Rack*K*2.7;
-    if (!bMala && ImpactAge<.42f && !ReducedMotion())
+    if (!bMala && ImpactAge<.42f)
     {
         const FVector Local=FRotator(0,BodyAngle.Yaw,0).UnrotateVector(ImpactDirection);
         const float Rock=ImpactStrength*FMath::Exp(-10.f*ImpactAge)*FMath::Sin(25.f*ImpactAge);
@@ -482,16 +475,15 @@ void APryCar::Tick(float Dt)
 void APryCar::Follow(float Dt,FMinimalViewInfo& View)
 {
     const FVector Pivot=Smooth+FVector(0,0,121);
-    const bool Calm=ReducedMotion();
-    const float ChaseYaw=SmoothYaw+(Calm ? 0.f : Slip*.46f);
+    const float ChaseYaw=SmoothYaw+Slip*.46f;
     const FVector Back=Pivot-FRotator(0,ChaseYaw,0).Vector()*690+FVector(0,0,165);
     FHitResult Hit;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(Chase),false,this);
     View.Location=GetWorld()->SweepSingleByChannel(Hit,Pivot,Back,FQuat::Identity,ECC_Camera,
         FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
     View.Rotation=FRotator(-13,ChaseYaw,0);
-    View.FOV=Calm ? 87 : 87+FMath::Abs(Speed)*.0035f;
-    if (!Calm && ImpactAge<.38f)
+    View.FOV=87+FMath::Abs(Speed)*.0035f;
+    if (ImpactAge<.38f)
     {
         const float Kick=ImpactStrength*FMath::Exp(-11.f*ImpactAge)*FMath::Sin(28.f*ImpactAge);
         const FVector Local=GetActorRotation().UnrotateVector(ImpactDirection);
