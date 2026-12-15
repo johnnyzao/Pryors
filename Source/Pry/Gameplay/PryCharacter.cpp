@@ -625,7 +625,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,f
     if (Third>0)
     {
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
-        const float Offset=CastChecked<UPryBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
+        const float Offset=CastChecked<UPryBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
         Camera=PryPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
     }

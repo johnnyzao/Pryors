@@ -14,7 +14,7 @@ public:
     FPryGesto10 Gesto;
     void UpdateLocomotion(EPryLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
-    float ShoulderHeight(float PhysicalEyeHeight) const;
+    float ShoulderHeight() const;
     // Raises or lowers the torso so the held barrel follows the view pitch.
     // Grip is the model rotation relative to HandGrip_R.
     void SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt,bool bInstant);

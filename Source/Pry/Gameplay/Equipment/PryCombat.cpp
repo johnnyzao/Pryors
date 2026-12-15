@@ -280,7 +280,7 @@ FVector APryCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,fl
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
     return PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,Unused,
-        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet,Side);
+        Body->ShoulderHeight()-EyeAboveFeet,Side);
 }
 
 void APryCharacter::UpdateShoulder(float DeltaSeconds)
@@ -292,7 +292,7 @@ void APryCharacter::UpdateShoulder(float DeltaSeconds)
     {
         const auto* Body=CastChecked<UPryBodyMesh>(GetMesh());
         const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
-        const float Height=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
+        const float Height=Body->ShoulderHeight()-EyeAboveFeet;
         const FVector Eye=Eyes->GetComponentLocation();
         const FRotator Look=GetBaseAimRotation();
         PreferredRoom=PryPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,Preferred);
