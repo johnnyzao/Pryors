@@ -1,6 +1,7 @@
 #include "PryGallery.h"
 #include "PryMenu.h"
 #include "PrySettingsPanel.h"
+#include "PryDisplay.h"
 #include "PrySfx.h"
 #include "Engine/World.h"
 
@@ -68,6 +69,9 @@ void APryGallery::SettingsPoint(FVector2D Position,bool bClick)
 #if !UE_BUILD_SHIPPING
 #include "TimerManager.h"
 #include "UnrealClient.h"
+#include "Engine/Engine.h"
+#include "Engine/GameViewportClient.h"
+#include "HAL/IConsoleManager.h"
 #include "Kismet/KismetSystemLibrary.h"
 
 // -PrySettingsProbe=<path>: opens Definições from the menu row, rejects a reserved key,
@@ -130,6 +134,50 @@ void APryGallery::SettingsProbe(const FString& Path)
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".menu.png"),true,false);
         }},
         {6.4f,[](APryGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
+    };
+    for (const FStep& Step : Steps)
+    {
+        FTimerHandle Handle;
+        GetWorldTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(this,[this,Run=Step.Run](){ Run(*this); }),Step.At,false);
+    }
+}
+
+// -PryDisplayProbe=<path>: changes the resolution and the window mode with the real rows of
+// Gráficos and logs the window after each step. Needs a visible window and its own -UserDir.
+// Rows are set directly because the pointer may hover another one after the window changes.
+void APryGallery::DisplayProbe(const FString& Path)
+{
+    const auto Report=[](const TCHAR* Step)
+    {
+        const auto* View=GEngine->GameViewport->Viewport;
+        const FIntPoint Size=View ? View->GetSizeXY() : FIntPoint::ZeroValue,Choice=PryDisplay::Resolution();
+        const auto* Scale=IConsoleManager::Get().FindConsoleVariable(TEXT("r.SecondaryScreenPercentage.GameViewport"));
+        UE_LOG(LogTemp,Display,TEXT("PRY_DISPLAY_PROBE %s borderless=%d viewport=%dx%d choice=%dx%d scale=%.2f"),Step,
+            int32(PryDisplay::Borderless()),Size.X,Size.Y,Choice.X,Choice.Y,Scale ? Scale->GetFloat() : -1.f);
+    };
+    struct FStep { float At; TFunction<void(APryGallery&)> Run; };
+    const TArray<FStep> Steps={
+        {2.f,[Report](APryGallery& G){
+            Report(TEXT("start"));
+            G.OpenSettings();
+            G.SettingsPanel.Select(PrySettingsPanel::EPage::Graphics);
+        }},
+        {2.5f,[Path](APryGallery&){ FScreenshotRequest::RequestScreenshot(Path+TEXT(".native.png"),true,false); }},
+        {3.f,[](APryGallery& G){ G.SettingsPanel.Row=0; G.Action(EKeys::Left); }},
+        {4.f,[Report,Path](APryGallery&){
+            Report(TEXT("lower"));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".lower.png"),true,false);
+        }},
+        {4.5f,[](APryGallery& G){ G.SettingsPanel.Row=1; G.Action(EKeys::Enter); }},
+        {6.f,[Report,Path](APryGallery&){
+            Report(TEXT("window"));
+            FScreenshotRequest::RequestScreenshot(Path+TEXT(".window.png"),true,false);
+        }},
+        {6.5f,[](APryGallery& G){ G.SettingsPanel.Row=0; G.Action(EKeys::Left); }},
+        {7.5f,[Report](APryGallery&){ Report(TEXT("window-lower")); }},
+        {8.f,[](APryGallery& G){ G.SettingsPanel.Row=1; G.Action(EKeys::Enter); }},
+        {9.5f,[Report](APryGallery&){ Report(TEXT("borderless")); }},
+        {10.f,[](APryGallery& G){ UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); }},
     };
     for (const FStep& Step : Steps)
     {

@@ -172,6 +172,8 @@ void APryGallery::BeginPlay()
     FString SettingsShots;
     if (FParse::Value(FCommandLine::Get(),TEXT("PrySettingsProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         SettingsProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("PryDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        DisplayProbe(SettingsShots);
 #endif
     if (FParse::Param(FCommandLine::Get(),TEXT("PryWardrobe")))
     {

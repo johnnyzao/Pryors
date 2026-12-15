@@ -1,4 +1,5 @@
 #include "PrySettings.h"
+#include "PryDisplay.h"
 #include "PryHomeMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PrySettingsPanel.h"
@@ -144,12 +145,15 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
     case EPrySetting::Perspective: return TEXT("Perspetiva");
     case EPrySetting::AimBehavior: return TEXT("Modo de mira");
     case EPrySetting::Shoulder: return TEXT("Ombro");
+    case EPrySetting::Resolution: return TEXT("Resolução");
+    case EPrySetting::Borderless: return TEXT("Janela em ecrã inteiro");
     default: return TEXT("");
     }
 }
 
 bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 {
+    if (Setting==EPrySetting::Borderless) return PryDisplay::Borderless();
     return Setting==EPrySetting::Confirmation && bConfirm;
 }
 
@@ -159,6 +163,11 @@ FString PrySettings::FValues::Text(EPrySetting Setting) const
         return FString::Printf(TEXT("%d%%"),PrySfx::CategoryVolume(Setting));
     switch (Setting)
     {
+    case EPrySetting::Resolution:
+    {
+        const FIntPoint Size=PryDisplay::Resolution();
+        return FString::Printf(TEXT("%d × %d"),Size.X,Size.Y);
+    }
     case EPrySetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
     case EPrySetting::Sensitivity: return FString::Printf(TEXT("%.2f"),Sensitivity).Replace(TEXT("."),TEXT(","));
     case EPrySetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
@@ -179,6 +188,7 @@ bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
         return PrySfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
+    case EPrySetting::Resolution: return PryDisplay::AtLimit(Direction);
     case EPrySetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
     case EPrySetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
     case EPrySetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
@@ -189,6 +199,8 @@ bool PrySettings::FValues::AtLimit(EPrySetting Setting,int32 Direction) const
 bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* World)
 {
     if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
+    if (Setting==EPrySetting::Resolution) return PryDisplay::StepResolution(Direction);
+    if (Setting==EPrySetting::Borderless) { PryDisplay::ToggleBorderless(); return true; }
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)
@@ -298,6 +310,8 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
     using namespace PrySettings;
     if (!IsLocallyControlled() || IsBot()) return false;
     if (Setting>=EPrySetting::Environment) return PrySfx::StepCategory(Setting,Direction);
+    if (Setting==EPrySetting::Resolution) return PryDisplay::StepResolution(Direction);
+    if (Setting==EPrySetting::Borderless) { PryDisplay::ToggleBorderless(); return true; }
     const TCHAR* Name=nullptr;
     FString Value;
     switch (Setting)
