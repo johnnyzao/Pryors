@@ -17,6 +17,7 @@
 #include "PryLocomotion.h"
 #include "PryHitFeedback.h"
 #include "PryFootAudio.h"
+#include "PryCarLook.h"
 #include "PryGame.generated.h"
 
 class UAudioComponent;
@@ -239,6 +240,7 @@ public:
     double ShotAge() const { return Clock()-LastShotAt; }
     UPROPERTY(Replicated) bool bTucked = false;
     float TuckBlend = 0;
+    FPryCarLook CarLook;
     float Sensitivity = .12f;
     float BaseFov = 94;
     PrySettings::FPerspectiveOptions PerspectiveOptions;
@@ -306,13 +308,13 @@ public:
     double LuredUntil = -10;
     FVector LurePoint = FVector::ZeroVector;
     void Think(float Dt);
-    void Dismount(bool bForce);
+    void Dismount(bool bForce,FRotator ExitView=FRotator::ZeroRotator);
     void UpdateState(float Dt);
     void UseCar();
     void Pass();
     void PracticeMode();
     void ReleaseUse();
-    UFUNCTION(Server,Reliable) void ServerUseCar();
+    UFUNCTION(Server,Reliable) void ServerUseCar(FRotator ExitView);
     UFUNCTION(Server,Reliable) void ServerHatch();
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
