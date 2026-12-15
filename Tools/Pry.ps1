@@ -1,16 +1,14 @@
 [CmdletBinding()]
 param(
-    [ValidateSet('Check','Build','Map','Play','Varanda','Test','Editor','Live','Solo','Host','Join','Pair','Package')]
+    [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Solo','Host','Join','Pair','Package')]
     [string]$Action='Check',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Address='127.0.0.1',
     [ValidateRange(1,65535)][int]$Port=7777,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
-    [switch]$Training,
     [switch]$Menu,
+    [switch]$Patio,
     [switch]$Base,
-    [switch]$Simulation,
-    [ValidateRange(0,2)][int]$SimulationProfile=1,
     [switch]$CityServer,
     [switch]$Wardrobe,
     [switch]$FromSource,
@@ -19,10 +17,10 @@ param(
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pry.uproject'
-$modes='Play','Solo','Varanda','Pair','Host','Join'
+$modes='Play','Solo','Pair','Host','Join'
 $portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Pry/Binaries/Win64/Pry.exe')
 if ($portable) {
-    if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Varanda, Pair, Host or Join.' }
+    if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Host, Join or Pair.' }
     $root=$PSScriptRoot
     $windows=$root
 } else {
@@ -33,12 +31,10 @@ if ($portable) {
 $map=Join-Path $root 'Content/Pry/Maps/Baia.umap'
 $game=Join-Path $windows 'Pry/Binaries/Win64/Pry.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
-if ($Menu -and ($Action -ne 'Live' -or $Training -or $Base -or $Simulation -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
-if ($PSBoundParameters.ContainsKey('SimulationProfile') -and !$Simulation) { throw 'SimulationProfile requires Live -Simulation.' }
-if ($Simulation -and ($Action -ne 'Live' -or $Training -or $Wardrobe -or $Base -or $CityServer)) { throw 'Use Live -Simulation without another location.' }
-if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Training -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
-if ($Wardrobe -and ($Action -ne 'Live' -or $Training)) { throw 'Wardrobe requires Live without another location.' }
-if ($Training -and $Action -notin 'Solo','Live') { throw 'Training requires Solo or Live.' }
+if ($Patio -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -Patio on its own.' }
+if ($Menu -and ($Action -ne 'Live' -or $Base -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
+if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
+if ($Wardrobe -and ($Action -ne 'Live')) { throw 'Wardrobe requires Live without another location.' }
 if ($PSBoundParameters.ContainsKey('Suite') -and $Action -ne 'Test') { throw 'Suite requires Test.' }
 if ($Action -eq 'Test') {
     if (!$PSBoundParameters.ContainsKey('Port')) { $Port=17847 }
@@ -107,8 +103,6 @@ function Start-PryGame([string]$Travel,[int]$Left) {
     $opts=$prefix + $Travel + ' -game -nosplash -NoSteam'
     # Two windows side by side. Every other launch follows the window chosen in Definições.
     if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
-    if ($Action -eq 'Varanda') { $opts+=' -PryVaranda' }
-    if ($Training) { $opts+=' -PryTraining' }
     Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
 }
 if($Action -eq 'Join' -and $Address -notmatch '^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$'){throw 'Invalid host.'}
@@ -124,7 +118,7 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
 }
 $nameOption=if ($Nickname) { "?PryName=$Nickname" } else { '' }
 if ($Action -eq 'Live') {
-    if (!($Simulation -or $Menu -or $Base -or $CityServer -or $Wardrobe -or $Training)) {
+    if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
@@ -136,78 +130,43 @@ if ($Action -eq 'Live') {
             $module=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$devName") -ErrorAction SilentlyContinue
         }
     }
-    # A separate DebugGame module can be tested while the player's Development session stays open.
-    $liveDebug=$false
-    if ($Simulation -or $Menu -or $Base -or $CityServer -or $Wardrobe -or $Training) {
-        # The editor resolves the DLL from its manifest. A numbered development
-        # build can coexist with a previous module held by another game window.
-        $debugManifest=Join-Path $root 'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
-        $debugModule=$null
-        if (Test-Path -LiteralPath $debugManifest) {
-            $debugName=(Get-Content -Raw -LiteralPath $debugManifest | ConvertFrom-Json).Modules.Pry
-            if ($debugName -and [IO.Path]::GetFileName($debugName) -eq $debugName) {
-                $debugModule=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$debugName") -ErrorAction SilentlyContinue
-            }
-        }
-        if ($debugModule -and (!$module -or $debugModule.LastWriteTimeUtc -gt $module.LastWriteTimeUtc)) {
-            $module=$debugModule
-            $liveDebug=$true
-        }
-    }
+    # Always launch the Development module built by Build-PryEditor.
     $newer=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
         Where-Object { $_.Extension -in '.cpp','.h','.inl','.cs' -and (!$module -or $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc) } |
         Select-Object -First 1
     if (!$module -or $newer) {
         $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
             Where-Object { $_.CommandLine -like "*$project*" }
-        $dock=if ($Simulation) {'09'} else {'07'}
-        $tested=Join-Path $root "Saved/Doca$dock-tested.sha256"
-        if ($active -and $Simulation -and $liveDebug -and (Test-Path -LiteralPath $tested) -and
-            ((Get-Content -Raw -LiteralPath $tested).Trim() -eq (Get-FileHash -LiteralPath $module.FullName).Hash)) {
-            Write-Warning "Source has newer edits. Opening the last tested Doca $dock module ($($module.Name)) without restarting any running games."
-        } elseif ($active -and ($Menu -or $Base -or $CityServer) -and $module -and
-            !(Get-ChildItem -LiteralPath (Join-Path $root 'Source/Pry') -Recurse -File |
-                Where-Object { $_.Name -match '^Pry(Bahia|Base|City|Port|Game|Gallery|GalleryUI|Connection|Settings|HUD|HUDViews|Chart|Rules|Menu)\.(cpp|h)$' -and $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc })) {
-            Write-Warning "Other source files changed. Opening the latest compiled Baia module ($($module.Name)) without restarting any running games."
-        } elseif ($active) {
-            Write-Warning 'PRY Live is open. Close it before relaunching to refresh the editor module.'
-            return
+        if ($active) {
+            throw 'PRY Live needs a rebuild. Close the active session before relaunching.'
         } else {
             Build-PryEditor
-            $liveDebug=$false
         }
     }
     if (!(Test-Path -LiteralPath $map)) { New-PryMap }
-    if (($Simulation -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Pry/Maps/Menu.umap'))) {
+    if (($Patio -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Pry/Maps/Menu.umap'))) {
         throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
     if ($CityServer) {
         if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "UDP $Port is in use." }
-        $serverExe=if ($liveDebug) { 'UnrealEditor-Win64-DebugGame-Cmd.exe' } else { 'UnrealEditor-Cmd.exe' }
-        $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/$serverExe"
+        $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
         $options+="/Game/Pry/Maps/Baia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
         $city=Start-Process -FilePath $serverPath -ArgumentList $options -WorkingDirectory $root -WindowStyle Hidden -PassThru
         Write-Output "Baía local 127.0.0.1:$Port   PID $($city.Id)"
         return
-    } elseif ($Simulation) {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $controlPort=if ($SimulationProfile -eq 0) {18748} else {18592}
-        $options+="/Game/Pry/Maps/Baia?Admin?Simulacao?Profile=$SimulationProfile -multiprocess -LiveCoding -ModelContextProtocolPort=$controlPort"
+    } elseif ($Patio) {
+        $options+='/Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -LiveCoding -ModelContextProtocolPort=18592'
     } elseif ($Menu) {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Pry/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Pry/Maps/Menu?game=/Script/Pry.PryHomeMode -LiveCoding -ModelContextProtocolPort=18590'
     } elseif ($Wardrobe) {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
         $options+='/Game/Pry/Maps/Menu -LiveCoding -PryWardrobe -ModelContextProtocolPort=18378'
     } else {
-        if ($liveDebug) { $editor=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe' }
-        $options+='/Game/Pry/Maps/Baia -LiveCoding -PryTraining -PryAtelier -ModelContextProtocolPort=18487'
+        $options+='/Game/Pry/Maps/Baia -LiveCoding -ModelContextProtocolPort=18487'
     }
-    if ($Simulation -or $Menu -or $Base -or $Training -or $Wardrobe) { $options+=' -game' }
+    $options+=' -game'
     Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
     return
 }
@@ -224,7 +183,6 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
 }
 switch ($Action) {
     'Play' { Start-PryGame '/Game/Pry/Maps/Menu' 10 }
-    'Varanda' { Start-PryGame '/Game/Pry/Maps/Baia' 10 }
     'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
     'Solo' { Start-PryGame "/Game/Pry/Maps/Baia$nameOption" 10 }
     'Host' { Start-PryGame "/Game/Pry/Maps/Baia?listen$nameOption -port=$Port" 10 }
