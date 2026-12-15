@@ -44,6 +44,11 @@ public:
     TArray<FPryCarContact,TInlineAllocator<16>> Contacts;
     UPROPERTY(Replicated) bool bBurnt=false;
     virtual float TakeDamage(float DamageAmount,const FDamageEvent& Event,AController* EventInstigator,AActor* DamageCauser) override;
+    double ExitSpeedCmSec() const
+    {
+        const FVector Travel = FRotator(0, GetActorRotation().Yaw + Slip, 0).Vector();
+        return (Travel * Speed + ContactVelocity).Size2D();
+    }
     bool Running() const { return Integrity>PryDriving::DisabledAt; }
     // Stock stays on the server. An authorized open view receives a private copy.
     TArray<FPryFieldItem> FieldStock;
