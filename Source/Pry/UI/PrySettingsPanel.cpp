@@ -17,15 +17,16 @@ namespace PrySettingsPanel
             int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("Geral"),{3,5,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Geral"),{3,5,15,-1,-1,-1,-1,-1}},
             {TEXT("Gráficos"),{13,14,2,4,12,-1,-1,-1}},
-            {TEXT("Controlos"),{1,5,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Controlos"),{1,5,15,-1,-1,-1,-1,-1}},
             {TEXT("Áudio"),{0,6,7,8,9,10,11,3}},
             {TEXT("Teclas"),{-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Mira"),{-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[12]==EPrySetting::Shoulder && General[13]==EPrySetting::Resolution && General[14]==EPrySetting::Borderless);
+        static_assert(General[15]==EPrySetting::AutoReload);
         // Rows drawn as three choice buttons: Perspetiva and Ombro.
         bool IsPerspective(int32 Row)
         {
@@ -55,7 +56,7 @@ namespace PrySettingsPanel
         if (Row<0 || Row>=SettingCount) return false;
         const EPrySetting Setting=General[Row];
         return Setting==EPrySetting::Confirmation || Setting==EPrySetting::AimBehavior ||
-            Setting==EPrySetting::Borderless;
+            Setting==EPrySetting::AutoReload || Setting==EPrySetting::Borderless;
     }
 
     bool IsSlider(int32 Row)

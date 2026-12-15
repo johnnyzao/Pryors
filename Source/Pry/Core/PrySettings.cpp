@@ -102,6 +102,7 @@ void PrySettings::FValues::Load()
         PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
         ShoulderMode=LoadShoulderMode();
+        GConfig->GetBool(Section,PrySettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -125,6 +126,7 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
     case EPrySetting::Perspective: return TEXT("Perspetiva");
     case EPrySetting::AimBehavior: return TEXT("Modo de mira");
     case EPrySetting::Shoulder: return TEXT("Ombro");
+    case EPrySetting::AutoReload: return TEXT("Recarga automática");
     case EPrySetting::Resolution: return TEXT("Resolução");
     case EPrySetting::Borderless: return TEXT("Janela em ecrã inteiro");
     default: return TEXT("");
@@ -134,6 +136,7 @@ const TCHAR* PrySettings::FValues::Label(EPrySetting Setting)
 bool PrySettings::FValues::Enabled(EPrySetting Setting) const
 {
     if (Setting==EPrySetting::Borderless) return PryDisplay::Borderless();
+    if (Setting==EPrySetting::AutoReload) return bAutoReload;
     return Setting==EPrySetting::Confirmation && bConfirm;
 }
 
@@ -280,6 +283,11 @@ bool PrySettings::FValues::Step(EPrySetting Setting,int32 Direction,UWorld* Worl
         Name=AimToggle;
         Value=bAimToggle ? TEXT("True") : TEXT("False");
         break;
+    case EPrySetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=PrySettings::AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
+        break;
     default:
         return false;
     }
@@ -327,6 +335,7 @@ void APryCharacter::LoadMatchSettings()
         GConfig->GetFloat(Section,PrySettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
+        GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
@@ -394,6 +403,11 @@ bool APryCharacter::AdjustMatchSetting(EPrySetting Setting,int32 Direction)
         PerspectiveOptions.bAimToggle=!PerspectiveOptions.bAimToggle;
         Name=AimToggle;
         Value=PerspectiveOptions.bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    case EPrySetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
         break;
     default:
         return false;
@@ -597,6 +611,7 @@ PrySettings::FValues APryPlayerController::MatchPrefs() const
         Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
         Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
+        Prefs.bAutoReload=Runner->bAutoReload;
     }
     return Prefs;
 }

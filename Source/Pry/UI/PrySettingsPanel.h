@@ -20,7 +20,7 @@ namespace PrySettingsPanel
         EPrySetting::Confirmation,EPrySetting::Perspective,EPrySetting::AimBehavior,
         EPrySetting::Environment,EPrySetting::Weapons,EPrySetting::Impacts,
         EPrySetting::Eliminations,EPrySetting::Effects,EPrySetting::Interface,EPrySetting::Shoulder,
-        EPrySetting::Resolution,EPrySetting::Borderless
+        EPrySetting::Resolution,EPrySetting::Borderless,EPrySetting::AutoReload
     };
     inline constexpr int32 KeyExtras=2;
 
