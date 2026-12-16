@@ -1,4 +1,5 @@
 #include "PryDisplay.h"
+#include "PryVideo.h"
 #include "PrySettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -191,6 +192,7 @@ void UPryDisplay::Initialize(FSubsystemCollectionBase& Collection)
     FViewport::ViewportResizedEvent.AddWeakLambda(this,[](FViewport*,uint32){ RefreshScale(); });
     FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); });
     if (!WindowFromCommandLine()) Apply();
+    PryVideo::Initialize();
 }
 
 void UPryDisplay::Deinitialize()

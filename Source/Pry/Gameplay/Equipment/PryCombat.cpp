@@ -99,6 +99,11 @@ void APryCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 D
     Feedback.Show(Clock(),Damage,bHead,bDown);
     Feedback.ArmorHit=bArmorHit;
     if (bArmorBreak && Damage>0) Feedback.ArmorBreakAt=Feedback.HitAt;
+    if (Damage>0)
+    {
+        bLastCleared=bDown;
+        MarkerSeconds=bDown ? .25f : .14f;
+    }
     if (!bConfirmSound || !IsLocallyControlled() || !PrySfx::CanPlay(GetWorld())) return;
     if (Damage>0) PrySfx::PlayHitConfirmation(this,bHead,bArmorHit,bArmorBreak);
 }
@@ -119,6 +124,7 @@ void APryCharacter::ResetView_Implementation(FVector Place)
 {
     Feedback.Reset();
     NextAttempt=0;
+    NextAutoReload=0;
     ResetLowMove();
     StopFire();
     EndAim();
@@ -285,7 +291,7 @@ FVector APryCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,fl
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
     return PryPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,Unused,
-        Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet,Side);
+        Body->ShoulderHeight()-EyeAboveFeet,Side);
 }
 
 void APryCharacter::UpdateShoulder(float DeltaSeconds)
@@ -297,7 +303,7 @@ void APryCharacter::UpdateShoulder(float DeltaSeconds)
     {
         const auto* Body=CastChecked<UPryBodyMesh>(GetMesh());
         const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
-        const float Height=Body->ShoulderHeight(EyeAboveFeet)-EyeAboveFeet;
+        const float Height=Body->ShoulderHeight()-EyeAboveFeet;
         const FVector Eye=Eyes->GetComponentLocation();
         const FRotator Look=GetBaseAimRotation();
         PreferredRoom=PryPerspective::Room(*GetWorld(),this,Eye,Look,Aim,Height,Preferred);

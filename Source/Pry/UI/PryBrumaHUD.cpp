@@ -1,4 +1,5 @@
 #include "PryHUDViews.h"
+#include "PryVideo.h"
 #include "PrySlotArt.h"
 #include "PryAmmoCard.h"
 #include "PryAccessories.h"
@@ -303,9 +304,11 @@ namespace PryHUDCanvas
         }
     }
 
-    void DrawBruma(const FBruma& B,UTexture2D* Map,const APryCharacter& P,
+    void DrawBruma(const FBruma& BaseHUD,UTexture2D* Map,const APryCharacter& P,
         const APryPlayerController& PC,const APryGameState& GS,const FObjective& Target)
     {
+        FBruma B=BaseHUD;
+        B.Scale*=PryVideo::HudScale();
         const float W=B.Canvas.SizeX/B.Scale,H=B.Canvas.SizeY/B.Scale;
         if (PC.FieldOpen())
         {

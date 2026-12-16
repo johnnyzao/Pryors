@@ -601,8 +601,24 @@ void APryCharacter::Tick(float DeltaSeconds)
             ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),
                 FMath::RoundToInt(127*Shoulder.Side()));
         }
-        else { BurstLeft=0; Reload(); }
+        else
+        {
+            BurstLeft=0;
+            if (bAutoReload)
+            {
+                Reload();
+                NextAutoReload=Now+.25;
+            }
+        }
         NextAttempt=Now+(BurstLeft ? PryFps::BurstInterval : Pattern.Interval);
+    }
+    if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
+        bCanLook && !bHolstered && !Utility && !HasCase() && !FPryBlockShop::EmptyHands(*this) &&
+        !(Identity && Identity->Profile==PryCity::Civil) && !PryTrade::Wear(Consuming) &&
+        Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
+    {
+        Reload();
+        NextAutoReload=Now+.25;
     }
     UpdateRig(DeltaSeconds);
     KeepAimPoint();
@@ -653,7 +669,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,f
     if (Third>0)
     {
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
-        const float Offset=CastChecked<UPryBodyMesh>(GetMesh())->ShoulderHeight(Height)-Height;
+        const float Offset=CastChecked<UPryBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
         Camera=PryPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
     }

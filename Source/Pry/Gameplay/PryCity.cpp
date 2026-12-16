@@ -233,7 +233,7 @@ void APryGameMode::CityAction(APryCharacter* Player,int32 Choice)
     GS->bLocked=false;
     BankTimeout=0;
     Publish();
-    Notify(TEXT("Cofre aberto   /   Leva a mala para dentro do ferry"));
+    Notify(TEXT("Cofre aberto   /   Leva a mala ao cais de carga"));
 }
 
 void APryGameMode::CityTick(float Dt)
@@ -257,7 +257,7 @@ void APryGameMode::CityTick(float Dt)
     }
     BankTimeout=0;
     if (!Runner->OnFootNow() || !Runner->GetCharacterMovement()->IsMovingOnGround() ||
-        !(GS->Block ? GS->Block->Aboard(Runner->GetActorLocation()) : PryPort::Aboard(Runner->GetActorLocation())))
+        !(GS->Block ? GS->Block->Aboard(Runner->GetActorLocation()) : PryPort::AtQuay(Runner->GetActorLocation())))
     {
         if (Rules.Started>=0) { Rules.Started=-1; Publish(); }
         return;

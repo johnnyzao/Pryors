@@ -403,16 +403,19 @@ void APryGameMode::InitGameState()
     Super::InitGameState();
     const TCHAR* Args=FCommandLine::Get();
     auto* GS=GetGameState<APryGameState>();
+    GS->bCity=true;
+#if !UE_BUILD_SHIPPING
+    // Only the automated regression harness can start the old round rules.
     FString TeamProbePath;
-    GS->bCity=!FParse::Param(Args,TEXT("PryTraining")) && !FParse::Param(Args,TEXT("PryVaranda"))
-        && !FParse::Param(Args,TEXT("PryWalkthrough")) && !FParse::Value(Args,TEXT("PryTeamProbe="),TeamProbePath);
+    GS->bCity=!FParse::Param(Args,TEXT("PryWalkthrough")) &&
+        !FParse::Value(Args,TEXT("PryTeamProbe="),TeamProbePath);
+#endif
     const bool Patio=GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
-    if (GetNetMode()==NM_Standalone && GetWorld()->URL.HasOption(TEXT("Admin")) &&
-        ((Patio && GetWorld()->URL.HasOption(TEXT("Parque"))) || (!Patio && GetWorld()->URL.HasOption(TEXT("Simulacao")))))
+    if (GetNetMode()==NM_Standalone && Patio)
     {
         GS->bCity=true;
         GS->Block=MakeShared<FPryBlock>();
-        GS->Block->Shop.bLab=Patio;
+        GS->Block->Shop.bLab=true;
         GS->Pier=FPryBlock::Ferry;
         GS->Bag=CaseStart=FPryBlock::Vault;
     }
@@ -494,8 +497,8 @@ void APryGameMode::BeginPlay()
             }
         }),.10f,true,1.5f);
     }
-    bVaranda=FParse::Param(Args,TEXT("PryVaranda"));
-    bSimulationAllowed=GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
+    bVaranda=!GS->bCity && FParse::Param(Args,TEXT("PryVaranda"));
+    bSimulationAllowed=!GS->bCity && GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
         (FParse::Param(Args,TEXT("PryTraining")) ||
          (FParse::Param(Args,TEXT("PryWalkthrough")) && FParse::Param(Args,TEXT("PryCity"))));
     bBots=bSimulationAllowed;

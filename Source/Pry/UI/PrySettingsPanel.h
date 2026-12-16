@@ -20,7 +20,28 @@ namespace PrySettingsPanel
         EPrySetting::Confirmation,EPrySetting::Perspective,EPrySetting::AimBehavior,
         EPrySetting::Environment,EPrySetting::Weapons,EPrySetting::Impacts,
         EPrySetting::Eliminations,EPrySetting::Effects,EPrySetting::Interface,EPrySetting::Shoulder,
-        EPrySetting::Resolution,EPrySetting::Borderless
+        EPrySetting::Resolution,EPrySetting::Borderless,
+        EPrySetting::VSync,
+        EPrySetting::FrameCap,
+        EPrySetting::RenderScale,
+        EPrySetting::HudScale,
+        EPrySetting::Preset,
+        EPrySetting::Texture,
+        EPrySetting::Shadow,
+        EPrySetting::ViewDistance,
+        EPrySetting::Reflection,
+        EPrySetting::Shading,
+        EPrySetting::VisualEffect,
+        EPrySetting::Foliage,
+        EPrySetting::PostProcessing,
+        EPrySetting::AntiAliasing,
+        EPrySetting::Method,
+        EPrySetting::Sharpness,
+        EPrySetting::Blur,
+        EPrySetting::Bloom,
+        EPrySetting::Dof,
+        EPrySetting::Anisotropy,
+        EPrySetting::AutoReload
     };
     inline constexpr int32 KeyExtras=2;
 
@@ -67,6 +88,7 @@ namespace PrySettingsPanel
     {
         EContext Context=EContext::Menu;
         EPage Page=EPage::General;
+        uint8 VideoGroup=0;
         bool OnKeys() const { return Page==EPage::Keys; }
         bool OnCrosshair() const { return Page==EPage::Crosshair; }
         void Select(EPage InPage);
