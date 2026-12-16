@@ -138,6 +138,12 @@ void APryCharacter::StartLife(FVector Where,FRotator Facing)
     UseStart=ReturnAt=0;
     HP=100;
     Armor=0;
+    // Every target in Pátio da Foz returns with a full vest.
+    if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
+    {
+        SetPlateVest(PryTrade::Lota,true);
+        Armor=PryRules::PlateCapacity(PlateVest);
+    }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) &&
         FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
