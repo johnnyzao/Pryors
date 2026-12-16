@@ -276,7 +276,7 @@ float APryCharacter::SprintSpeed() const
 }
 float APryCharacter::ApplyPaceLimit(uint8 Mode)
 {
-    const float Scale=ReloadUntil>Clock() ? .8f : 1.f;
+    const float Scale=ReloadUntil>Clock() ? .7f : 1.f;
     auto* Move=GetCharacterMovement();
     Move->MaxWalkSpeedCrouched=PryLocomotion::CrouchSpeed*Scale;
     Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : PryFps::Pace(Mode))*Scale;
