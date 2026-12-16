@@ -1,4 +1,5 @@
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
 #include "PryorsKeys.h"
 #include "PryorsCaldeira.h"
 #include "EngineUtils.h"
@@ -55,6 +56,13 @@ FVector FPryorsBlock::Spawn(int32 Id) const
 void FPryorsBlock::Begin(APryorsGameMode& GM)
 {
     UWorld* World=GM.GetWorld();
+    if (PryorsAlpha::Active(World))
+    {
+        // Only the players. The room is ready without waiting for the host's pawn.
+        bReady=true;
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_ALPHA room net=%d port=%d"),int32(World->GetNetMode()),World->URL.Port);
+        return;
+    }
     for (int32 I=Shop.bLab ? LabFirst : 1;I<=(Shop.bLab ? LabLast : 8);++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
@@ -214,6 +222,7 @@ void FPryorsBlock::Reward(APryorsGameMode& GM,uint8 Profile)
 void FPryorsBlock::Step(APryorsGameMode& GM)
 {
     auto* World=GM.GetWorld();
+    if (PryorsAlpha::Active(World)) { PryorsAlpha::Step(GM); return; }
     if (!bReady) { Reset(GM,false); return; }
     if (Shop.bLab)
     {
@@ -344,6 +353,13 @@ void FPryorsBlock::Roam(APryorsCharacter& Bot)
 bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
+    if (PryorsAlpha::Active(World))
+    {
+        // Every player leaves alone. The yard's reset, cars and shop belong to the solo rehearsal.
+        if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;
+        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Alpha"));
+        return true;
+    }
     auto* GM=World->GetAuthGameMode<APryorsGameMode>();
     if (!GM || !bReady) return false;
     if (Shop.Input(PC,Key)) return true;

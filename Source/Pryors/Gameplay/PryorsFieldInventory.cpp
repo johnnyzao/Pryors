@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "PryorsAlpha.h"
 #include "PryorsBlock.h"
 #include "PryorsFieldCache.h"
 #include "PryorsBahia.h"
@@ -118,6 +119,12 @@ void APryorsPlayerController::ResetPatioInventory(APryorsCharacter& Runner)
     FieldPack.Reset();
     FieldEquipment.Reset();
     FieldShortcuts.Init(0,5);
+    if (PryorsAlpha::Equips(GetWorld()))
+    {
+        bFieldReady=false;
+        EquipAlpha(Runner);
+        return;
+    }
     bFieldReady=true;
     SyncFieldPack(Runner);
 }
@@ -289,7 +296,8 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
 void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
-    if (!bHasBase && !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
+    if (!bHasBase && !PryorsAlpha::Active(GetWorld()) &&
+        !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
@@ -673,7 +681,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         return;
     }
     // The test yard uses a temporary wallet, independent of the city account.
-    if (Item->bPersonal && (!AdminMode() || !PryorsTrade::Amount(Wallet.Carry,Item->Kind))) return;
+    if (Item->bPersonal && ((!AdminMode() && !PryorsAlpha::Active(GetWorld())) || !PryorsTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;
 }

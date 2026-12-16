@@ -1,5 +1,6 @@
 #include "PryorsTrade.h"
 #include "PryorsSfx.h"
+#include "PryorsAlpha.h"
 #include "PryorsGame.h"
 #include "PryorsConnection.h"
 #include "PryorsPort.h"
@@ -67,6 +68,8 @@ void APryorsPlayerController::ServerEnterCity_Implementation(const FString& Data
 
 void APryorsPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
 {
+    // The free equipment of an Alpha-Tester room or the test zone never reaches the vault on this computer.
+    if (PryorsAlpha::Equips(GetWorld())) return;
     PryorsCity::FBase NewBase;
     if (!NewBase.Decode(Data)) return;
     Wallet=NewBase;

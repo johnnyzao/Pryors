@@ -1,4 +1,7 @@
 #include "PryorsHomeMode.h"
+#include "PryorsAlpha.h"
+#include "PryorsMenu.h"
+#include "PryorsSfx.h"
 #include "PryorsCity.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
@@ -219,6 +222,7 @@ void APryorsGallery::BaseAction(FKey Key)
         return;
     }
     auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
+    Link->bAlpha=false;
     Link->LastAddress=Address;
     Link->LastProfile=BaseProfile;
     Link->Notice.Reset();
@@ -232,4 +236,68 @@ void APryorsGallery::BaseAction(FKey Key)
     }
     else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Baia"),true,
         Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex));
+}
+
+void APryorsGallery::OpenAlpha()
+{
+    bMenuBootDone=true;
+    bMap=bBase=false;
+    bAlphaPage=true;
+    AlphaRow=PryorsMenu::Create;
+    Status.Reset();
+    Address=PryorsAlpha::LoadAddress(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastAddress);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_ALPHA page address=%s"),*Address);
+}
+
+void APryorsGallery::TypeAddress(const FString& Typed)
+{
+    Status.Reset();
+    for (const TCHAR C : Typed)
+        if (Address.Len()<21 && (FChar::IsDigit(C) || C=='.' || C==':')) Address.AppendChar(C);
+}
+
+void APryorsGallery::AlphaAction(FKey Key)
+{
+    using namespace PryorsMenu;
+    if (Key==EKeys::Escape || (Key==EKeys::Enter && AlphaRow==Back))
+    {
+        bAlphaPage=false;
+        MenuRow=Alpha;
+        Status.Reset();
+        return;
+    }
+    if (Key==EKeys::Down || Key==EKeys::Up)
+    {
+        AlphaRow=(AlphaRow+(Key==EKeys::Down ? 1 : AlphaCount-1))%AlphaCount;
+        PryorsSfx::MenuCue(this,false);
+        return;
+    }
+    if (Key==EKeys::BackSpace && AlphaRow==Endpoint && !Address.IsEmpty()) Address.LeftChopInline(1);
+    if (Key!=EKeys::Enter) return;
+    if (AlphaRow==Endpoint) { AlphaRow=Join; return; }
+    auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
+    if (AlphaRow==Join)
+    {
+        if (!Address.Contains(TEXT(":"))) Address+=TEXT(":7777");
+        if (!ValidEndpoint(Address))
+        {
+            Status=TEXT("Use the IPv4 address of whoever created the room, such as 100.64.0.10:7777.");
+            AlphaRow=Endpoint;
+            return;
+        }
+        PryorsAlpha::SaveAddress(Address);
+    }
+    Link->bAlpha=true;
+    Link->Notice.Reset();
+    PryorsSfx::MenuCue(this,true);
+    if (AlphaRow==Create)
+    {
+        Status=TEXT("Opening the room…");
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Patio"),true,PryorsAlpha::Room);
+    }
+    else
+    {
+        Status=TEXT("Joining the room…");
+        ClientTravel(Address+TEXT("?Alpha"),TRAVEL_Absolute);
+    }
 }

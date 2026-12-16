@@ -13,6 +13,7 @@ param(
     [switch]$CityServer,
     [switch]$Wardrobe,
     [switch]$FromSource,
+    [switch]$Alpha,
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
@@ -26,6 +27,7 @@ if ($legacyPatio) {
     if ($portable) { $Action='Solo' }
     else { $Action='Live'; $Patio=$true; $FromSource=$false }
 }
+if ($Alpha -and $Action -notin 'Host','Join','Pair') { throw 'Use -Alpha with Host, Join or Pair.' }
 if ($portable) {
     if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Host, Join or Pair.' }
     $root=$PSScriptRoot
@@ -35,7 +37,7 @@ if ($portable) {
     $dest=Join-Path $root 'Builds/Pryors'
     $windows=Join-Path $dest 'Windows'
 }
-$patioTravel='/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1'
+$patioTravel='/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1?Kit'
 if ($Patio -and !$portable) {
     if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Pryors/Maps/Patio.umap'))) { throw 'Missing Patio.umap.' }
     $localEngine=Join-Path $HOME "Epic Games/UE_$version"
@@ -136,6 +138,9 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
     throw "UDP $Port is in use."
 }
 $nameOption=if ($Nickname) { "?PryorsName=$Nickname" } else { '' }
+# An Alpha-Tester room is a listen game in the Pátio that equips everyone.
+$room=if ($Alpha) { '/Game/Pryors/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Pryors/Maps/Baia?listen' }
+$joinOption=if ($Alpha) { '?Alpha' } else { '' }
 if ($Action -eq 'Live') {
     if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
@@ -206,10 +211,10 @@ switch ($Action) {
     'Play' { Start-PryorsGame '/Game/Pryors/Maps/Menu' 10 }
     'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
     'Solo' { if ($legacyPatio) { Start-PryorsGame "$patioTravel$nameOption" 10 } else { Start-PryorsGame "/Game/Pryors/Maps/Baia$nameOption" 10 } }
-    'Host' { Start-PryorsGame "/Game/Pryors/Maps/Baia?listen$nameOption -port=$Port" 10 }
-    'Join' { Start-PryorsGame "$Address$nameOption" 930 }
+    'Host' { Start-PryorsGame "$room$nameOption -port=$Port" 10 }
+    'Join' { Start-PryorsGame "$Address$joinOption$nameOption" 930 }
     'Pair' {
-        $server=Start-PryorsGame "/Game/Pryors/Maps/Baia?listen$nameOption -port=$Port -MULTIHOME=127.0.0.1" 10
+        $server=Start-PryorsGame "$room$nameOption -port=$Port -MULTIHOME=127.0.0.1" 10
         $ready=$false
         for ($i=0; $i -lt 180; $i++) {
             Start-Sleep -Seconds 1
@@ -217,10 +222,11 @@ switch ($Action) {
             if (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $server.Id -ErrorAction SilentlyContinue) { $ready=$true;break }
         }
         if (!$ready) { throw "No server on UDP $Port. Check the host log and use Join once ready." }
-        Start-PryorsGame "127.0.0.1:$Port" 930
+        Start-PryorsGame "127.0.0.1:$Port$joinOption" 930
     }
     'Package' {
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -cook -map=/Game/Pryors/Maps/Baia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/Baia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')

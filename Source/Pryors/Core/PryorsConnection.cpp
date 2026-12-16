@@ -1,6 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsText.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsAlphaNet.h"
 #include "PryorsFonts.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
@@ -17,6 +18,9 @@
 void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+#if !UE_BUILD_SHIPPING
+    FPryorsAlphaNet::Start(*this);
+#endif
     GEngine->OnNetworkFailure().AddWeakLambda(this,[this](UWorld* World,UNetDriver* Driver,
         ENetworkFailure::Type Type,const FString& Error)
     {
@@ -24,12 +28,14 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
         if (Driver && Driver->NetDriverName!=NAME_GameNetDriver && Driver->NetDriverName!=NAME_PendingNetDriver) return;
         if (World && World->GetNetMode()==NM_ListenServer) return;
         // AGameSession also checks MaxPlayers between PreLogin and InitNewPlayer.
+        const bool bVersion=Type==ENetworkFailure::OutdatedClient || Type==ENetworkFailure::OutdatedServer;
         const bool bFull=Error.Contains(PryorsConnection::Full) || Error.Contains(TEXT("Server full."));
         if (!bFull && Notice==PryorsConnection::Full) return;
-        Notice=bFull ? PryorsConnection::Full :
+        if (!bVersion && Notice==PryorsConnection::Version) return;
+        Notice=bFull ? PryorsConnection::Full : bVersion ? PryorsConnection::Version :
             Type==ENetworkFailure::PendingConnectionFailure ? TEXT("Could not join the match.") :
             TEXT("Connection to the host lost.");
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_CONNECTION %s %s"),bFull ? TEXT("FULL") : TEXT("LOST"),*Notice);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_CONNECTION %s %s"),bFull ? TEXT("FULL") : bVersion ? TEXT("VERSION") : TEXT("LOST"),*Notice);
     });
     // Other default maps may have no gameplay HUD. Keep the notice above their UI.
     FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[this](UWorld* World)
@@ -49,7 +55,8 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
                 SNew(SBorder).Padding(12).BorderBackgroundColor(FLinearColor(.02f,.04f,.08f))
                 [
                     SNew(STextBlock).Font(PryorsType::Font(PryorsType::EFace::Text,11)).ColorAndOpacity(FLinearColor::White)
-                    .Text(FText::FromString(PryorsText::Show(Notice+TEXT("   Check the address in your base and try again."))))
+                    .Text(FText::FromString(PryorsText::Show(Notice==PryorsConnection::Version ? Notice :
+                        Notice+TEXT("   Check the address and try again."))))
                 ]
             ];
         Viewport->AddViewportWidgetContent(Banner,100);

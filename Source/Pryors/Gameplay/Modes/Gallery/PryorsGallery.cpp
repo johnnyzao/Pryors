@@ -56,6 +56,7 @@ void APryorsGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) OpenAlpha();
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
         FString Probe;
@@ -325,6 +326,7 @@ void APryorsGallery::Action(FKey K)
 #endif
     if (View==EGalleryView::Menu)
     {
+        if (bAlphaPage) { AlphaAction(K); return; }
         if (bBase)
         {
             const int32 Row=BaseRow,Car=GarageFocus;
@@ -360,9 +362,10 @@ void APryorsGallery::Action(FKey K)
                 LeaveMenu([](APryorsGallery& G)
                 {
                     UGameplayStatics::OpenLevel(&G,TEXT("/Game/Pryors/Maps/Patio"),true,
-                        TEXT("Admin?Parque?Profile=1"));
+                        TEXT("Admin?Parque?Profile=1?Kit"));
                 });
             }
+            else if (MenuRow==PryorsMenu::Alpha) OpenAlpha();
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }

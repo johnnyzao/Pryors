@@ -15,6 +15,7 @@ namespace PryorsFieldInventoryUI { struct FView; }
 namespace PryorsConnection
 {
     inline constexpr TCHAR Full[]=TEXT("Match full.");
+    inline constexpr TCHAR Version[]=TEXT("The two games have different versions. Update both and try again.");
 }
 
 // Keep the reason across the engine's return to the local map.
@@ -30,6 +31,8 @@ public:
     FString LastSale;
     int32 LastProfile=0;
     int32 LastGarageCar=1;
+    // The last visit was an Alpha-Tester room, so a lost connection returns to its page.
+    bool bAlpha=false;
     // Weapons loaded by the opening, one entry for each round of the cylinder.
     TArray<TSharedPtr<struct FStreamableHandle>> Arsenal;
 #if !UE_BUILD_SHIPPING
@@ -85,6 +88,8 @@ public:
     void FieldTick(APryorsCharacter& Runner);
     void ResetPatioInventory(APryorsCharacter& Runner);
     bool EquipPatioItem(APryorsCharacter& Runner,int32 Design);
+    // Full kit of an Alpha-Tester room, on arrival and after every knockout.
+    void EquipAlpha(APryorsCharacter& Runner);
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop);
     void CloseFieldInventory();
     int32 FieldLootValue() const;
@@ -126,6 +131,7 @@ public:
     void SettingsPoint(FVector2D MenuPosition,bool bClick);
     void SettingsRelease();
 private:
+    friend struct FPryorsAlphaNet;
     UPROPERTY(Replicated)
     bool bFieldReady=false;
     UPROPERTY(Replicated)

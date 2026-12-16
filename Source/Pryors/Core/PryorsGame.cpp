@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsAlpha.h"
 #include "PryorsHomeMode.h"
 #include "PryorsCity.h"
 #include "PryorsBahia.h"
@@ -66,6 +67,7 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsGameState,bCity);
+    DOREPLIFETIME(APryorsGameState,bAlpha);
     DOREPLIFETIME(APryorsGameState,bSealBroken);
     DOREPLIFETIME(APryorsGameState,Carrier);
     DOREPLIFETIME(APryorsGameState,Revision);
@@ -393,6 +395,7 @@ void APryorsGameMode::InitGameState()
     {
         GS->Block=MakeShared<FPryorsBlock>();
         GS->Block->Shop.bLab=true;
+        GS->bAlpha=UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));
         GS->Pier=FPryorsBlock::Ferry;
         GS->Bag=CaseStart=FPryorsBlock::Vault;
     }
@@ -613,7 +616,9 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     const auto* GS=GetGameState<APryorsGameState>();
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
-    if (GS->bCity)
+    if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return PryorsAlpha::WrongRoom;
+    if (GS->bAlpha) PryorsAlpha::AssignSide(*GetWorld(),*PS);
+    else if (GS->bCity)
     {
         const int32 Job=UGameplayStatics::GetIntOption(Options,TEXT("Profile"),0);
         if (Job<0 || Job>PryorsCity::Civil) return TEXT("Invalid role.");
@@ -680,6 +685,31 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
                 return Start;
             }
         return nullptr;
+    }
+    // Opponents start on separate sides of the yard, out of each other's sight.
+    if (PryorsAlpha::Active(GetWorld()))
+    {
+        const int32 First=FMath::RandRange(0,1);
+        for (int32 I=0;I<PryorsAlpha::EntryCount;++I)
+        {
+            const int32 Index=I^First;
+            const FTransform Entry=PryorsAlpha::Entry(PS->bEast,Index);
+            bool Taken=false;
+            for (TActorIterator<APryorsCharacter> It(GetWorld());It && !Taken;++It)
+                Taken=*It!=Player->GetPawn() && !It->Out() &&
+                    FVector::DistSquared2D(It->GetActorLocation(),Entry.GetLocation())<14400.;
+            if (Taken) continue;
+            const FName Tag(*FString::Printf(TEXT("Alpha_%d_%d"),int32(PS->bEast),Index));
+            for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                if (It->PlayerStartTag==Tag) return *It;
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Start=GetWorld()->SpawnActor<APlayerStart>(Entry.GetLocation(),Entry.Rotator(),Params);
+            if (!Start) continue;
+            Start->PlayerStartTag=Tag;
+            Start->SetActorEnableCollision(false);
+            return Start;
+        }
     }
     // The patio has one entrance. Reserve a free position for each live visitor.
     if (const auto* GS=GetGameState<APryorsGameState>(); GS && GS->Block)
@@ -812,6 +842,7 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player)
     {
         Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
         if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
+        if (auto* Tester=Cast<APryorsPlayerController>(Player->GetController())) Tester->EquipAlpha(*Player);
         return;
     }
     if (AController* PC = Player->GetController())
@@ -822,6 +853,7 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player)
             PC->SetControlRotation(Spawn->GetActorRotation());
             if (auto* LocalPC=Cast<APlayerController>(PC))
                 LocalPC->ClientSetRotation(Spawn->GetActorRotation(),true);
+            if (auto* Tester=Cast<APryorsPlayerController>(PC)) Tester->EquipAlpha(*Player);
         }
         else if (GetGameState<APryorsGameState>()->bCity)
         {
