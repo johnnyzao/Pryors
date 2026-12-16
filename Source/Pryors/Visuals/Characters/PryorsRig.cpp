@@ -32,6 +32,7 @@
 #if !UE_BUILD_SHIPPING
 namespace PryorsGestoTest { void Network(APryorsCharacter&,const FPryorsGesto10&,bool,bool); void Tick(APryorsCharacter&,const FPryorsGesto10&,UStaticMeshComponent&,UStaticMesh*); }
 namespace PryorsConsumeTest { void Tick(APryorsCharacter&); }
+namespace PryorsPoseMotionTest { void Tick(APryorsCharacter&); }
 namespace PryorsAimPoseTest
 {
     void Tick(APryorsCharacter&);
@@ -231,6 +232,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (bTestConsume) PryorsConsumeTest::Tick(*this);
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("PryorsAimPoseTest"));
     if (bTestAim && Local && GetNetMode()==NM_Standalone) PryorsAimPoseTest::Tick(*this);
+    static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("PryorsPoseMotionTest"));
+    if (bTestMotion && Local && GetNetMode()==NM_Standalone) PryorsPoseMotionTest::Tick(*this);
 #endif
     if (Local && LastPose<0 && GetNetMode()==NM_Standalone && PryorsPeople::Supports(PryorsLook::Active()))
     {
@@ -380,6 +383,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && bEvaluateBody)
     {
         CastChecked<UPryorsBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
+        CastChecked<UPryorsBodyMesh>(GetMesh())->SetCarry(bGun && !HasCase() && Action!=2 && !bRagdoll,Dt);
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.
@@ -392,6 +396,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         // While mirrored the body places the model itself (see UPryorsBodyMesh::HeldModel).
         const bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
         Body->HeldGrip=Estaleiro::ModelGrip(WorldDesign);
+        Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {
             Body->HeldModel=OuterProp;
