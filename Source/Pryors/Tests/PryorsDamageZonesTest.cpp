@@ -2,6 +2,8 @@
 
 #if !UE_BUILD_SHIPPING
 #include "PryorsCar.h"
+#include "Components/StaticMeshComponent.h"
+#include "PryorsFleetMeshes.h"
 #include "PryorsContact.h"
 #include "PryorsShot.h"
 #include "Engine/StaticMesh.h"
@@ -326,10 +328,10 @@ struct FPryorsDamageTest
             if (FApp::CanEverRender())
             {
                 const auto* After=Car->PanelMesh();
-                const int32 Slot=Before ? Before->GetMaterialIndex(TEXT("CabinGlass")) : INDEX_NONE;
+                const int32 Slot=Before ? Before->GetMaterialIndex(PryorsFleetMeshes::PaneSlot(4)) : INDEX_NONE;
                 const auto* Tint=Slot==INDEX_NONE ? nullptr : Before->GetMaterial(Slot);
                 const bool Rendered=Tint && Tint->GetBlendMode()==BLEND_Translucent &&
-                    After && After!=Before && After->GetNumTriangles(0)<Before->GetNumTriangles(0);
+                    After==Before && Car->Body->GetMaterial(Slot)==PryorsFleetMeshes::WindowMaterial(true);
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_GLASS_RENDER %s slot=%d before=%d after=%d"),
                     Rendered ? TEXT("PASS") : TEXT("FAIL"),Slot,Before ? Before->GetNumTriangles(0) : 0,
                     After ? After->GetNumTriangles(0) : 0);

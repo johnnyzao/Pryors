@@ -188,27 +188,26 @@ void APryorsCar::UpdateFleetDamage()
     const uint8 Changed=Panels->Broken^BrokenPanes;
     Panels->Broken=BrokenPanes;
     if (Changed && FleetOriginal)
-        for (int32 I=1;I<FleetParts.Num();++I)
-        {
-            const auto& Part=static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(I));
-            if (Part.PaneBits.ContainsByPredicate([Changed](uint8 Bit){ return (Bit&Changed)!=0; }))
-                if (auto* Updated=PryorsFleetMeshes::Build(Part,Part.Points,BrokenPanes))
-                    FleetParts[I]->SetStaticMesh(Updated);
-        }
+        for (auto& Part:FleetParts) PryorsFleetMeshes::ShowPanes(*Part,BrokenPanes);
+    if (Panels->Damage==Crumple && Panels->Folds==SideFolds) return;
     Panels->Damage=Crumple;
     Panels->Folds=SideFolds;
     auto& Points=Panels->Bent[0];
     Points.Reset();
     UStaticMesh* Mesh=FleetOriginal;
-    if (Crumple || SideFolds || BrokenPanes)
+    if (Crumple || SideFolds)
     {
         const auto& Source=static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(0));
         Points=Source.Points;
         FPryorsDents::Bend(Points,Source.Bounds,Crumple,SideFolds);
         if (FleetOriginal)
-            Mesh=PryorsFleetMeshes::Build(Source,Points,BrokenPanes);
+            Mesh=PryorsFleetMeshes::Build(Source,Points);
     }
-    if (Mesh) FleetParts[0]->SetStaticMesh(Mesh);
+    if (Mesh)
+    {
+        FleetParts[0]->SetStaticMesh(Mesh);
+        PryorsFleetMeshes::ShowPanes(*FleetParts[0],BrokenPanes);
+    }
 }
 
 void APryorsCar::PreparePanels()
