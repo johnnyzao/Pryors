@@ -586,6 +586,7 @@ void APryCharacter::Tick(float DeltaSeconds)
     const bool Repeating=!bTucked && Pattern.Trigger==PryFps::ETrigger::Repeat && bFiring;
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
+        const bool Continuing=Repeating && !bPressPending && Ammo()>0;
         if (bPressPending && Pattern.Trigger==PryFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
         bPressPending=false;
         if (Ammo()>0)
@@ -604,7 +605,8 @@ void APryCharacter::Tick(float DeltaSeconds)
                 NextAutoReload=Now+.25;
             }
         }
-        NextAttempt=Now+(BurstLeft ? PryFps::BurstInterval : Pattern.Interval);
+        NextAttempt=Continuing ? PryFps::NextRepeat(Now,NextAttempt,Pattern.Interval) :
+            Now+(BurstLeft ? PryFps::BurstInterval : Pattern.Interval);
     }
     if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FPryBlockShop::EmptyHands(*this) &&
@@ -654,7 +656,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,f
     }
     else ServerBurstLeft=0;
     // Leave room for packet jitter while keeping the server in charge of cadence.
-    ServerReady=Now+.81*(ServerBurstLeft ? PryFps::BurstInterval : Pattern.Interval);
+    ServerReady=Now+PryFps::ServerIntervalFactor*(ServerBurstLeft ? PryFps::BurstInterval : Pattern.Interval);
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
