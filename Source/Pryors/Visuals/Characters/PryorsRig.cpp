@@ -371,8 +371,15 @@ void APryorsCharacter::UpdateRig(float Dt)
         WorldReload.Update(*OuterProp,WorldDesign,State,false);
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
-    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    bool bEvaluateBody=FApp::CanEverRender();
+#if !UE_BUILD_SHIPPING
+    static const bool bMotionCheck=FParse::Param(FCommandLine::Get(),TEXT("PryorsMotionCheck"));
+    // The standalone pose test samples the local skeleton even under NullRHI.
+    bEvaluateBody|=bMotionCheck || (bTestAim && Local && GetNetMode()==NM_Standalone);
+#endif
+    if (GetNetMode()!=NM_DedicatedServer && bEvaluateBody)
     {
+        CastChecked<UPryorsBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active();
         UpdateLowPose(Dt);
         // The held model follows the view pitch, so the shoulder view and other players
         // see the barrel on the line of fire instead of the idle clip's level hold.

@@ -3,6 +3,7 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsGame.h"
 #include "PryorsPeople.h"
+#include "PryorsBodyMesh.h"
 #include "PryorsSoles.h"
 #include "AnimationRuntime.h"
 #include "Engine/SkeletalMesh.h"
@@ -28,6 +29,7 @@ namespace PryorsWalkthrough
     {
         UWorld* World=Runner.GetWorld();
         const double Now=World->GetTimeSeconds();
+        static const bool bPoseTest=FApp::CanEverRender() || FParse::Param(FCommandLine::Get(),TEXT("PryorsMotionCheck"));
         static int32 Step=0;
         static bool bDone=false;
         static double Changed=Now;
@@ -35,7 +37,8 @@ namespace PryorsWalkthrough
         static bool bFloor=false, bSawSlide=false;
         static double PreviousCamera=0., PreviousSpeed=0., PreviousSample=0., MaxCameraRate=0., MaxGlideAcceleration=0.;
         static bool bWasGliding=false;
-        static int32 Contacts=0;
+        static int32 Contacts=0,FrontContacts=0;
+        static double MaxFrontError=0.;
         static double MinSole=1000.,MaxSole=-1000.,MinKnee=1000.,MaxKnee=0.;
         static int32 Samples=0, MaxAccelerationStage=0;
         const bool bClientMoves=FParse::Param(FCommandLine::Get(),TEXT("PryorsClientLocomotion"));
@@ -45,6 +48,7 @@ namespace PryorsWalkthrough
         const auto Finish=[&](bool bPass)
         {
             bDone=true;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_LOCOMOTION frontal_samples=%d sole_error=%.3f"),FrontContacts,MaxFrontError);
             if (Contacts)
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_LOCOMOTION contacts=%d soles=%.2f..%.2f knees=%.2f..%.2f"),
                     Contacts,MinSole,MaxSole,MinKnee,MaxKnee);
@@ -147,7 +151,7 @@ namespace PryorsWalkthrough
             PreviousSample=Now;
             bWasGliding=bGliding;
         }
-        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=3 && Step<=8)
+        if (NetMode==NM_Standalone && bPoseTest && Step>=3 && Step<=8)
         {
             const double FloorZ=Start.Z-98.;
             const auto HeightOf=[&](FName Name){ return Runner.GetMesh()->GetSocketLocation(Name).Z-FloorZ; };
@@ -171,7 +175,24 @@ namespace PryorsWalkthrough
                 }
                 ++Contacts;
                 MinSole=FMath::Min3(MinSole,Shoe[0],Shoe[1]);
-                MaxSole=FMath::Max3(MaxSole,Shoe[0],Shoe[1]);
+                if (bSide) MaxSole=FMath::Max3(MaxSole,Shoe[0],Shoe[1]);
+                // The approved frontal slides on the knees. Both toes lift off the floor.
+                // Compare the sole heights to Gesto 11 at the rendered frame instead.
+                if (bFront)
+                {
+                    const auto& Player=CastChecked<UPryorsBodyMesh>(Skin)->Motion;
+                    if (Player.Clip()!=Gesto11::FrontSlide) return Finish(false);
+                    const double Frame=Player.Seconds()*60.;
+                    if (Frame>=28. && Frame<=38.)
+                    {
+                        static constexpr double Sole[][2]={{4.59,4.53},{4.22,4.57},{4.13,4.85},{4.11,5.03},{3.75,4.74},{2.76,3.23}};
+                        const double T=(Frame-28.)*.5;
+                        const int32 J=FMath::Min(4,FMath::FloorToInt(T));
+                        for (int I=0;I<2;++I)
+                            MaxFrontError=FMath::Max(MaxFrontError,FMath::Abs(Shoe[I]-FMath::Lerp(Sole[J][I],Sole[J+1][I],T-J)));
+                        ++FrontContacts;
+                    }
+                }
                 if (bFront)
                 {
                     MaxKnee=FMath::Max3(MaxKnee,HeightOf(TEXT("calf_l")),HeightOf(TEXT("calf_r")));
@@ -179,7 +200,7 @@ namespace PryorsWalkthrough
                 }
             }
         }
-        if (NetMode==NM_Standalone && FApp::CanEverRender() && Step>=2 && Step<=8)
+        if (NetMode==NM_Standalone && bPoseTest && Step>=2 && Step<=8)
         {
             // Measure actual joint excursions in mesh space, excluding the actor's travel.
             static const FName Joints[]={TEXT("pelvis"),TEXT("calf_l"),TEXT("calf_r"),TEXT("foot_l"),TEXT("foot_r"),
@@ -337,6 +358,7 @@ namespace PryorsWalkthrough
             if (!bClientMoves)
             {
                 Runner.StartLife(Start,FRotator::ZeroRotator);
+                if (FParse::Param(FCommandLine::Get(),TEXT("PryorsFreeHandsTest"))) Runner.bHolstered=true;
                 if (NetMode==NM_ListenServer)
                     for (TActorIterator<APryorsCharacter> It(World);It;++It)
                         if (*It!=&Runner && !It->IsBot() && It->GetController())
@@ -409,10 +431,10 @@ namespace PryorsWalkthrough
             if (Age>.35)
             {
                 const bool bContinuous=NetMode!=NM_Standalone || (Samples>=40 && MaxCameraRate<1450. && MaxGlideAcceleration<6500.);
-                const bool bSupported=NetMode!=NM_Standalone || !FApp::CanEverRender() ||
-                    (Contacts>=15 && MinSole>=-1. && MaxSole<3. && MinKnee>=5. && MaxKnee<14.);
+                const bool bSupported=NetMode!=NM_Standalone || !bPoseTest ||
+                    (Contacts>=15 && FrontContacts>=3 && MaxFrontError<.8 && MinSole>=-1. && MaxSole<3. && MinKnee>=5. && MaxKnee<14.);
                 if (Runner.bIsCrouched || Height<=90. || !bContinuous || !bSupported) return Finish(false);
-                if (NetMode!=NM_Standalone || !FApp::CanEverRender()) return Finish(true);
+                if (NetMode!=NM_Standalone || !bPoseTest) return Finish(true);
                 Key(EKeys::LeftControl,true);
                 Step=16;
                 Changed=Now;
@@ -520,7 +542,40 @@ namespace PryorsWalkthrough
             Key(EKeys::ThumbMouseButton2,false);
             PryorsKeys::Reset();
             UE_LOG(LogTemp,Display,TEXT("PRYORS_LOCOMOTION separate_keys crouched=%d sliding=%d"),Runner.bIsCrouched,Runner.Sliding());
-            return Finish(!Runner.Sliding() && !Runner.bIsCrouched && Speed<10.);
+            if (Runner.Sliding() || Runner.bIsCrouched || Speed>=10.) return Finish(false);
+            if (!FParse::Param(FCommandLine::Get(),TEXT("PryorsFreeHandsTest"))) return Finish(true);
+            Step=33;
+            Changed=Now;
+            return;
+        case 33:
+            // Reset rebuilds the mappings and discards keys already held.
+            if (Age<.2) return;
+            Key(EKeys::W,true);
+            Step=29;
+            Changed=Now;
+            return;
+        case 29:
+            if (Age<.8) return;
+            if (CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::Run) return Finish(false);
+            Key(EKeys::SpaceBar,true);
+            return Next();
+        case 30:
+            if (Age<.25) return;
+            Key(EKeys::SpaceBar,false);
+            if (!Runner.GetCharacterMovement()->IsFalling() ||
+                CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::RunningJump) return Finish(false);
+            Photo(TEXT("Locomocao-18-Salto.png"));
+            return Next();
+        case 31:
+            if (!Runner.GetCharacterMovement()->IsMovingOnGround() || Age<1.85) return;
+            if (CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->Motion.Clip()!=Gesto11::Run) return Finish(false);
+            Key(EKeys::W,false);
+            Key(EKeys::S,true);
+            return Next();
+        case 32:
+            if (Age<.85) return;
+            Key(EKeys::S,false);
+            return Finish(CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->Motion.Clip()==Gesto11::RunBack);
         }
     }
 }
