@@ -38,7 +38,7 @@ namespace PrySettingsPanel
         static_assert(UE_ARRAY_COUNT(Sections)==int32(EPage::Count));
         static_assert(General[12]==EPrySetting::Shoulder && General[13]==EPrySetting::Resolution && General[14]==EPrySetting::Borderless);
         static_assert(General[35]==EPrySetting::AutoReload);
-        // Rows drawn as three choice buttons: Perspetiva and Ombro.
+        // Rows drawn as choice buttons: Perspetiva (3) and Ombro (2).
         bool IsPerspective(int32 Row)
         {
             return Row>=0 && Row<SettingCount &&
@@ -275,12 +275,16 @@ namespace PrySettingsPanel
         const int32 Id=Current(*this).Rows[Row];
         if (IsPerspective(Id))
         {
+            const EPrySetting Setting=General[Id];
+            const bool bShoulder=Setting==EPrySetting::Shoulder;
+            const int32 Count=bShoulder ? PrySettings::ShoulderModeCount : PrySettings::PerspectiveModeCount;
+            const float ChoiceStep=bShoulder ? 150.f : PerspectiveChoiceStep;
+            const float ChoiceWidth=bShoulder ? 144.f : PerspectiveChoiceWidth;
             const float X=P.X-GeneralLeft-StepperLeft;
             if (X<0) return EResult::Moved;
-            const int32 Choice=FMath::FloorToInt(X/PerspectiveChoiceStep);
-            if (Choice>=PrySettings::PerspectiveModeCount ||
-                X-Choice*PerspectiveChoiceStep>=PerspectiveChoiceWidth) return EResult::Moved;
-            const int32 Direction=Choice-Chosen(General[Id],Prefs);
+            const int32 Choice=FMath::FloorToInt(X/ChoiceStep);
+            if (Choice>=Count || X-Choice*ChoiceStep>=ChoiceWidth) return EResult::Moved;
+            const int32 Direction=Choice-Chosen(Setting,Prefs);
             return Direction && Step(Id,Direction) ? EResult::Changed : EResult::Moved;
         }
         if (IsToggle(Id)) return Step(Id,1) ? EResult::Changed : EResult::None;
@@ -404,17 +408,22 @@ namespace PrySettingsPanel
                 if (Setting==EPrySetting::Perspective || Setting==EPrySetting::Shoulder)
                 {
                     constexpr const TCHAR* Views[]={TEXT("Auto"),TEXT("1.ª"),TEXT("3.ª")};
-                    constexpr const TCHAR* Sides[]={TEXT("Auto"),TEXT("Dir."),TEXT("Esq.")};
+                    constexpr const TCHAR* Sides[]={TEXT("Direito"),TEXT("Esquerdo")};
                     static_assert(UE_ARRAY_COUNT(Views)==PrySettings::PerspectiveModeCount);
                     static_assert(UE_ARRAY_COUNT(Sides)==PrySettings::ShoulderModeCount);
-                    const auto& Choices=Setting==EPrySetting::Shoulder ? Sides : Views;
-                    for (int32 Choice=0;Choice<UE_ARRAY_COUNT(Choices);++Choice)
+                    const bool bShoulder=Setting==EPrySetting::Shoulder;
+                    const int32 ChoiceCount=bShoulder ? UE_ARRAY_COUNT(Sides) : UE_ARRAY_COUNT(Views);
+                    const float ChoiceStep=bShoulder ? 150.f : PerspectiveChoiceStep;
+                    const float ChoiceWidth=bShoulder ? 144.f : PerspectiveChoiceWidth;
+                    const TCHAR* const* Choices=bShoulder ? Sides : Views;
+                    for (int32 Choice=0;Choice<ChoiceCount;++Choice)
                     {
-                        const float Left=X+StepperLeft+Choice*PerspectiveChoiceStep;
+                        const float Left=X+StepperLeft+Choice*ChoiceStep;
                         const bool Selected=Choice==Chosen(Setting,Prefs);
-                        Round(Left,Y+6,PerspectiveChoiceWidth,30,4,Selected ? Cyan :
+                        Round(Left,Y+6,ChoiceWidth,30,4,Selected ? Cyan :
                             FLinearColor::Transparent,Cyan,1.f);
-                        Text(Left+27,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"));
+                        const float Pad=bShoulder ? (Choice==0 ? 44.f : 36.f) : 27.f;
+                        Text(Left+Pad,Y+11,13,Choices[Choice],Selected ? Cobalt : Ink,FName("Bold"));
                     }
                     continue;
                 }
