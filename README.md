@@ -16,7 +16,7 @@ Instala o Git com Git LFS, o Unreal Engine 5.9 com os templates e o Visual Studi
 
 ~~~powershell
 git lfs install
-git clone https://github.com/johnnyzao/PRY.git
+git clone https://github.com/johnnyzao/Pryors.git
 cd Pryors
 git lfs pull
 .\Tools\Pryors.ps1 Build

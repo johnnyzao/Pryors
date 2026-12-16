@@ -1,6 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsText.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsFonts.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "PryorsGame.h"
@@ -47,7 +48,7 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
             [
                 SNew(SBorder).Padding(12).BorderBackgroundColor(FLinearColor(.02f,.04f,.08f))
                 [
-                    SNew(STextBlock).ColorAndOpacity(FLinearColor::White)
+                    SNew(STextBlock).Font(PryorsType::Font(PryorsType::EFace::Text,11)).ColorAndOpacity(FLinearColor::White)
                     .Text(FText::FromString(PryorsText::Show(Notice+TEXT("   Check the address in your base and try again."))))
                 ]
             ];

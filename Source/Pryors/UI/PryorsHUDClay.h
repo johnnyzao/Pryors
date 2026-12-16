@@ -1,10 +1,10 @@
 #pragma once
 #include "PryorsHUDCanvas.h"
-#include "PryorsText.h"
 #include "CanvasTypes.h"
 #include "Engine/Texture2D.h"
 #include "PryorsFonts.h"
 #include "Fonts/FontMeasure.h"
+#include "PryorsText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "Rendering/SlateRenderer.h"
 
@@ -78,17 +78,16 @@ namespace PryorsHUDCanvas
                         UV[I],UV[J],UV[I+1]-UV[I],UV[J+1]-UV[J]);
         }
         void DrawLabel(const FString& Source,float X,float MidY,float Pixels,const FLinearColor& Color,
-            float MaxWidth,int32 Align,bool Heavy,int32 Spacing,
+            float MaxWidth,int32 Align,PryorsType::EFace Face,int32 Spacing,
             const FLinearColor& Shadow=FLinearColor::Transparent) const
         {
             if (Source.IsEmpty() || !Canvas.Canvas) return;
             const FString Value=PryorsText::Show(Source);
-            static const auto Body=PryorsFace(TEXT("Bricolage-SemiBold.ttf"));
-            static const auto Title=PryorsFace(TEXT("ArchivoBlack.ttf"));
             const float DPI=Canvas.Canvas->GetDPIScale();
             const float PointsPerPixel=.75f/DPI;
-            int32 RasterPixels=FMath::Max(10,FMath::RoundToInt(Pixels*Scale));
-            FSlateFontInfo Font(Heavy ? Title : Body,RasterPixels*PointsPerPixel);
+            int32 RasterPixels=FMath::Max(10,FMath::RoundToInt(Pixels*Scale*PryorsType::Fit(Face)));
+            FSlateFontInfo Font=PryorsType::Font(Face,1.f);
+            Font.Size=RasterPixels*PointsPerPixel;
             Font.LetterSpacing=Spacing;
             const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
             FVector2D Extent=Measure->Measure(Value,Font,DPI);
@@ -120,14 +119,25 @@ namespace PryorsHUDCanvas
         }
 
         void Label(const FString& Value,float X,float MidY,float Pixels,FLinearColor Color=Ivory,
-            float MaxWidth=0,bool Center=false,bool Heavy=false) const
+            float MaxWidth=0,bool Center=false) const
         {
-            DrawLabel(Value,X,MidY,Pixels,Color,MaxWidth,Center ? 1 : 0,Heavy,0);
+            DrawLabel(Value,X,MidY,Pixels,Color,MaxWidth,Center ? 1 : 0,PryorsType::EFace::Label,0);
+        }
+        void Title(const FString& Value,float X,float MidY,float Pixels,FLinearColor Color=Ivory,
+            float MaxWidth=0,bool Center=false) const
+        {
+            DrawLabel(Value,X,MidY,Pixels,Color,MaxWidth,Center ? 1 : 0,PryorsType::EFace::Title,0);
+        }
+        // Sentences and explanations.
+        void Note(const FString& Value,float X,float MidY,float Pixels,FLinearColor Color=Ivory,
+            float MaxWidth=0,bool Center=false) const
+        {
+            DrawLabel(Value,X,MidY,Pixels,Color,MaxWidth,Center ? 1 : 0,PryorsType::EFace::Text,0);
         }
         void Text(const FString& Value,float X,float Y,FLinearColor Color=Ivory,float Size=1.f,
             float MaxWidth=0.f,bool Center=false) const
         {
-            Label(Value,X,Y+11*Size,17*Size,Color,MaxWidth,Center,Size>1.3f);
+            Note(Value,X,Y+11*Size,17*Size,Color,MaxWidth,Center);
         }
         void Shade() const
         {

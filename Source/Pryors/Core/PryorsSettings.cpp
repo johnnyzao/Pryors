@@ -736,9 +736,13 @@ void APryorsPlayerController::SettingsResult(PryorsSettingsPanel::EResult Result
     using PryorsSettingsPanel::EResult;
     switch (Result)
     {
-    case EResult::Moved: PryorsSfx::MenuCue(this,false); break;
-    case EResult::Changed: PryorsSfx::MenuCue(this,true); break;
-    case EResult::Back: SetSettingsOpen(false); break;
+    case EResult::Moved:
+    case EResult::Changed:
+    case EResult::Slid: PryorsSettingsPanel::Sound(this,SettingsPanel,Result); break;
+    case EResult::Back:
+        PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+        SetSettingsOpen(false);
+        break;
     case EResult::ExitToMenu:
     {
         SetSettingsOpen(false);
