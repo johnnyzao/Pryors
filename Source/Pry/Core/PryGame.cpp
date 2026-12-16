@@ -142,6 +142,7 @@ void APryGameState::BeginPlay()
         Block=MakeShared<FPryBlock>();
         Block->Shop.bLab=true;
     }
+    if (Block && Block->Shop.bLab && GetNetMode()!=NM_DedicatedServer) Block->Shop.PreloadCarPhotos();
     if (Block) PryBlockScene::Build(GetWorld(),FPryBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
