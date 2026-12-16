@@ -1,6 +1,27 @@
 #include "PryGame.h"
+#include "PryImpactRules.h"
 #include "PrySfx.h"
 #include "PryTradeRules.h"
+
+void APryCharacter::Landed(const FHitResult& Hit)
+{
+    const int32 Loss = HasAuthority() && OnFootNow() ? PryImpact::Landing(GetVelocity().Z) : 0;
+    Super::Landed(Hit);
+    ApplyImpactLoss(Loss);
+}
+
+void APryCharacter::ApplyImpactLoss(int32 Loss)
+{
+    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
+    auto* Mode = GetWorld()->GetAuthGameMode<APryGameMode>();
+    if (!Mode) return;
+    HP = FMath::Max(0, HP - Loss);
+    HealAt = Clock() + 4;
+    UseStart = 0;
+    React(FVector::UpVector);
+    if (!HP) Mode->Eliminate(this);
+    ForceNetUpdate();
+}
 
 void APryCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
@@ -54,6 +75,7 @@ bool APryCharacter::ApplyArmorPlate()
 #include "Sound/SoundBase.h"
 #if !UE_BUILD_SHIPPING
 #include "PryWalkthrough.h"
+#include "PryReloadStrideTest.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #endif
@@ -125,6 +147,16 @@ APryCharacter::APryCharacter(const FObjectInitializer& ObjectInitializer)
 void APryCharacter::BeginPlay()
 {
     Super::BeginPlay();
+#if !UE_BUILD_SHIPPING
+    // Deferred training bots enter the map before their first StartLife.
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
+    {
+        SetPlateVest(6,true);
+        Armor=PryRules::PlateCapacity(PlateVest);
+        UE_LOG(LogTemp,Display,TEXT("PRY_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
+    }
+#endif
     if (HasAuthority()) GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
     LoadRig();
 }
@@ -242,17 +274,26 @@ float APryCharacter::SprintSpeed() const
     const auto* State=GetWorld()->GetGameState();
     return PryFps::Pace(1)*(User && State && User->CoffeeUntil>State->GetServerWorldTimeSeconds() ? 1.08f : 1.f);
 }
+float APryCharacter::ApplyPaceLimit(uint8 Mode)
+{
+    const float Scale=ReloadUntil>Clock() ? .8f : 1.f;
+    auto* Move=GetCharacterMovement();
+    Move->MaxWalkSpeedCrouched=PryLocomotion::CrouchSpeed*Scale;
+    Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : PryFps::Pace(Mode))*Scale;
+    return Move->MaxWalkSpeed;
+}
 void APryCharacter::UpdatePace()
 {
     const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
     PaceMode=Mode;
     auto* Move=GetCharacterMovement();
-    const float TargetSpeed=Mode==1 ? SprintSpeed() : PryFps::Pace(Mode);
+    const float PreviousSpeed=Move->MaxWalkSpeed;
+    const float TargetSpeed=ApplyPaceLimit(Mode);
     // Slow walk can keep exactly the same pace when entering or leaving aim.
     const bool bPoseChanged=bAimPose!=bAiming;
-    if (Move->MaxWalkSpeed==TargetSpeed && !bPoseChanged) return;
+    if (PreviousSpeed==TargetSpeed && !bPoseChanged) return;
     bAimPose=bAiming;
-    Move->MaxWalkSpeed=TargetSpeed;
+
     if (!HasAuthority()) ServerPace(Mode,bAiming);
     else if (bPoseChanged) ForceNetUpdate();
 }
@@ -271,7 +312,7 @@ void APryCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
         ForceNetUpdate();
     }
     PaceMode=Mode;
-    GetCharacterMovement()->MaxWalkSpeed=Mode==1 ? SprintSpeed() : PryFps::Pace(Mode);
+    ApplyPaceLimit(Mode);
 }
 bool APryCharacter::Sprinting() const
 {
@@ -439,6 +480,8 @@ void APryCharacter::Tick(float DeltaSeconds)
     }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryWalkthrough")))
         PryWalkthrough::Tick(*this);
+    if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryReloadStrideTest")))
+        PryReloadStrideTest::Tick(*this);
 #endif
     if (!OnFootNow())
     {
@@ -463,6 +506,7 @@ void APryCharacter::Tick(float DeltaSeconds)
         ReloadUntil=0;
         ForceNetUpdate();
     }
+    if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     UpdateLowMove();
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())

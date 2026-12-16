@@ -185,7 +185,7 @@ void APryCharacter::UtilityDamage(int32 Amount,APryCharacter* Source,FVector Ori
         if (Source && Source!=this) ++Source->KOs;
         GetWorld()->GetAuthGameMode<APryGameMode>()->Eliminate(this);
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!HP,false,Before.HP+Before.Armor-HP-Armor,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();
 }
 

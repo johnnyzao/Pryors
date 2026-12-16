@@ -12,6 +12,8 @@ class UPryBodyMesh final : public USkeletalMeshComponent
 
 public:
     FPryGesto10 Gesto;
+    TWeakObjectPtr<UAnimSequence> ReloadJog;
+    float JogTime=0.f, JogWeight=0.f;
     void UpdateLocomotion(EPryLowMove Move,bool bCrouched,double Elapsed,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt);
     void BeginStrideBlend();
     float ShoulderHeight(float PhysicalEyeHeight) const;

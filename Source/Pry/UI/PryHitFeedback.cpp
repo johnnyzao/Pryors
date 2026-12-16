@@ -30,6 +30,8 @@ void FPryHitFeedback::Prepare()
 {
     PrySfx::HitConfirmation(false);
     PrySfx::HitConfirmation(true);
+    PrySfx::HitConfirmation(false,true,false);
+    PrySfx::HitConfirmation(false,true,true);
     if (!Media) Media=MakeShared<FPrySeriesMedia>();
 }
 
