@@ -1,4 +1,4 @@
-"""PRY listening studies. Pass the parent of extracted Kenney packs (flat folders)."""
+"""Pryors listening studies. Pass the parent of extracted Kenney packs (flat folders)."""
 import sys
 from pathlib import Path
 import numpy as np

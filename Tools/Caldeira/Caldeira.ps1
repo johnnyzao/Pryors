@@ -36,9 +36,9 @@ $root=Split-Path -Parent (Split-Path -Parent $PSScriptRoot)
 $outputRoot=Join-Path $root 'output'
 if($Acao -eq 'Captar'){
     if(!$Destino -or $Destino.Contains('"')){throw 'Indica uma subpasta em output/ para os WebP e MP4.'}
-    if(Test-Path -LiteralPath "$root/Pry.uproject"){
+    if(Test-Path -LiteralPath "$root/Pryors.uproject"){
         . (Join-Path $root 'Tests/Output.ps1')
-        $Destino=Resolve-PryTestOutput $Destino
+        $Destino=Resolve-PryorsTestOutput $Destino
         if($Destino.TrimEnd('\') -eq $outputRoot){throw 'Indica uma subpasta em output/ para cada captura.'}
     }
 }

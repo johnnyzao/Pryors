@@ -1,4 +1,4 @@
-"""Bake the CMU BVH excerpts into in-place joint tracks for UPryBodyMesh."""
+"""Bake the CMU BVH excerpts into in-place joint tracks for UPryorsBodyMesh."""
 import hashlib
 import tempfile
 import urllib.request
@@ -91,7 +91,7 @@ def main():
             lines.append(f'constexpr int16 {label}[][21]={{')
             lines.extend('    {'+','.join(map(str,row))+'},' for row in samples)
             lines.append('};')
-    (ROOT/'Source/Pry/Visuals/Characters/PryMotionData.inl').write_bytes(('\n'.join(lines)+'\n').encode())
+    (ROOT/'Source/Pryors/Visuals/Characters/PryorsMotionData.inl').write_bytes(('\n'.join(lines)+'\n').encode())
 
 if __name__=='__main__':
     main()

@@ -13,7 +13,7 @@ if ($EngineRoot) {
     $engineOption = ' -EngineRoot "{0}"' -f $EngineRoot
 }
 $shell = New-Object -ComObject WScript.Shell
-function New-PryShortcut([string]$Folder, [string]$Name, [string]$Script, [string]$Mode) {
+function New-PryorsShortcut([string]$Folder, [string]$Name, [string]$Script, [string]$Mode) {
     $launcher = Join-Path $PSScriptRoot $Script
     if (!(Test-Path -LiteralPath $launcher -PathType Leaf)) { throw "Missing launcher $launcher" }
     $path = Join-Path $Folder "$Name.lnk"
@@ -21,14 +21,14 @@ function New-PryShortcut([string]$Folder, [string]$Name, [string]$Script, [strin
     $shortcut.TargetPath = $target
     $shortcut.WorkingDirectory = $root
     $shortcut.Arguments = ('-NoProfile -ExecutionPolicy Bypass -File "{0}" {1}' -f $launcher, $Mode).TrimEnd() + $engineOption
-    $shortcut.Description = if ($Mode -eq 'Live -Menu') { 'Abre o menu do PRY em desenvolvimento' } else { $Name }
+    $shortcut.Description = if ($Mode -eq 'Live -Menu') { 'Abre o menu do Pryors em desenvolvimento' } else { $Name }
     $shortcut.IconLocation = "$icon,0"
     $shortcut.WindowStyle = 7
     $shortcut.Save()
     Get-Item -LiteralPath $path
 }
 
-New-PryShortcut $root 'Jogar PRY' 'Pry.ps1' 'Live -Menu'
+New-PryorsShortcut $root 'Play Pryors' 'Pryors.ps1' 'Live -Menu'
 if ($Tecnicos) {
     $folder = Join-Path $PSScriptRoot 'Atalhos'
     [void][IO.Directory]::CreateDirectory($folder)
@@ -38,6 +38,6 @@ if ($Tecnicos) {
         'Vestuário' = 'Live -Wardrobe'
     }
     foreach ($entry in $modes.GetEnumerator()) {
-        New-PryShortcut $folder "PRY $($entry.Key)" 'Pry.ps1' $entry.Value
+        New-PryorsShortcut $folder "Pryors $($entry.Key)" 'Pryors.ps1' $entry.Value
     }
 }

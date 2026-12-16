@@ -1,4 +1,4 @@
-"""UE 5.9 commandlet. Resources for the main PRY project in /Game/Pry/Caldeira."""
+"""UE 5.9 commandlet. Resources for the main Pryors project in /Game/Pryors/Caldeira."""
 import os, json
 from pathlib import Path
 import unreal as u
@@ -6,7 +6,7 @@ import unreal as u
 here=Path(__file__).resolve().parent
 models=here.parent/'Assets/Granadas/Caldeira/Modelos'
 audio=here.parent/'Assets/Granadas/Caldeira/Audio'
-folder='/Game/Pry/Caldeira'
+folder='/Game/Pryors/Caldeira'
 tools=u.AssetToolsHelpers.get_asset_tools()
 lib=u.EditorAssetLibrary
 ed=u.MaterialEditingLibrary

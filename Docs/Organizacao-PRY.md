@@ -1,17 +1,17 @@
-# PRY · Jogar e desenvolver
+# Pryors · Jogar e desenvolver
 
 ## Abrir o jogo
 
-Faz duplo clique em **Jogar PRY** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à Zona de testes e às Definições.
+Faz duplo clique em **Play Pryors** na raiz. O Unreal arranca em modo de jogo com Live Coding. O menu dá acesso a Jogar, à Base, ao Vestuário, à Zona de testes e às Definições.
 
 | Objetivo | A partir da raiz |
 |---|---|
-| Abrir o menu de desenvolvimento | `.\Tools\Pry.ps1 Live -Menu` |
+| Abrir o menu de desenvolvimento | `.\Tools\Pryors.ps1 Live -Menu` |
 | Criar ou atualizar o atalho neste PC | `.\Tools\Atalhos.ps1` |
-| Entrar diretamente na Base | `.\Tools\Pry.ps1 Live -Base` |
-| Abrir a edição Windows já instalada | `Builds\PRY\Windows\Pry.exe` |
+| Entrar diretamente na Base | `.\Tools\Pryors.ps1 Live -Base` |
+| Abrir a edição Windows já instalada | `Builds\Pryors\Windows\Pryors.exe` |
 
-Para criar também os 7 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Pry.ps1).
+Para criar também os 7 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Pryors.ps1).
 
 ## Atalhos técnicos
 
@@ -19,13 +19,13 @@ O menu é suficiente para o uso diário. Os atalhos opcionais servem para saltar
 
 | Atalho | Comando |
 |---|---|
-| PRY Live | `Tools/Pry.ps1 Live -Base` |
-| PRY Editor | `Tools/Pry.ps1 Live` |
-| PRY Vestuário | `Tools/Pry.ps1 Live -Wardrobe` |
-| PRY Simulação | `Tools/Pry.ps1 Live -Simulation` |
-| PRY Treino de equipas | `Tools/Pry.ps1 Live -Training` |
-| PRY - Caldeira na Baia | `Tools/Pry.ps1 Live -Simulation -SimulationProfile 0` |
-| PRY Caldeira | `Tools/Caldeira/Caldeira.ps1 Jogar` após compilar o estudo |
+| Pryors Live | `Tools/Pryors.ps1 Live -Base` |
+| Pryors Editor | `Tools/Pryors.ps1 Live` |
+| Pryors Vestuário | `Tools/Pryors.ps1 Live -Wardrobe` |
+| Pryors Simulação | `Tools/Pryors.ps1 Live -Simulation` |
+| Pryors Treino de equipas | `Tools/Pryors.ps1 Live -Training` |
+| Pryors - Caldeira na Baia | `Tools/Pryors.ps1 Live -Simulation -SimulationProfile 0` |
+| Pryors Caldeira | `Tools/Caldeira/Caldeira.ps1 Jogar` após compilar o estudo |
 
 ## Encontrar os originais
 
@@ -43,33 +43,33 @@ Em [Assets](../Assets/) começa pela família. Os materiais de estudo ficam sepa
 | Interface | [Interface](../Assets/Interface/) reúne menu, HUD, Bruma e os sons de navegação. |
 | Recursos comuns | [Partilhados](../Assets/Partilhados/) inclui a cena Blender com várias coleções e os sons comuns. |
 
-Os [importadores](../Tools/) levam os originais para [Content/Pry](../Content/Pry/). Mantém os caminhos internos `/Game/Pry/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` continuam a gerar a Foz dentro de `Baia.umap`.
+Os [importadores](../Tools/) levam os originais para [Content/Pryors](../Content/Pryors/). Mantém os caminhos internos `/Game/Pryors/…` quando mudares a organização dos originais. A Foz jogável fica em `Baia.umap`. O menu, a base e o Vestuário usam `Menu.umap` e a Zona de testes usa `Patio.umap`. Os módulos `Tools/foz_*.py` continuam a gerar a Foz dentro de `Baia.umap`.
 
 ## Alterar o jogo
 
-O Unreal Engine 5.9 está instalado fora do repositório. O [módulo Pry](../Source/Pry/Pry.Build.cs) mantém a configuração de compilação na raiz e organiza o código por responsabilidade.
+O Unreal Engine 5.9 está instalado fora do repositório. O [módulo Pryors](../Source/Pryors/Pryors.Build.cs) mantém a configuração de compilação na raiz e organiza o código por responsabilidade.
 
 | Pasta | Responsabilidade |
 |---|---|
-| [Core](../Source/Pry/Core/) | Sessão, ligação, definições e tempo jogado. |
-| [Gameplay](../Source/Pry/Gameplay/) | Regras, personagens, cidade, economia, modos, veículos e equipamento. |
-| [Visuals](../Source/Pry/Visuals/) | Cenários, aparência, animação e apresentação dos veículos. |
-| [UI](../Source/Pry/UI/) | Menu, HUD e painéis. |
-| [Audio](../Source/Pry/Audio/) | Reprodução e integração dos sons. |
-| [Tests](../Source/Pry/Tests/) | Cenários de teste compilados com o jogo. Os scripts externos ficam em [Tests na raiz](../Tests/). |
+| [Core](../Source/Pryors/Core/) | Sessão, ligação, definições e tempo jogado. |
+| [Gameplay](../Source/Pryors/Gameplay/) | Regras, personagens, cidade, economia, modos, veículos e equipamento. |
+| [Visuals](../Source/Pryors/Visuals/) | Cenários, aparência, animação e apresentação dos veículos. |
+| [UI](../Source/Pryors/UI/) | Menu, HUD e painéis. |
+| [Audio](../Source/Pryors/Audio/) | Reprodução e integração dos sons. |
+| [Tests](../Source/Pryors/Tests/) | Cenários de teste compilados com o jogo. Os scripts externos ficam em [Tests na raiz](../Tests/). |
 
 No VS Code, a vista de ficheiros omite pastas geradas. `Binaries` guarda módulos e executáveis, `Build` contém dados de compilação, `Intermediate` e `DerivedDataCache` são áreas de trabalho do Unreal. `Saved` também pode conter perfis. Os testes usam uma pasta por execução em `output`.
 
-Para verificar a organização, executa `python -B Tests/test_layout.py` e `.\Tests\PryLaunch.ps1`. O segundo comando simula arranques e valida o atalho sem abrir o motor. Para testar no Unreal, compila e executa `.\Tests\Gallery.ps1` com a configuração em uso.
+Para verificar a organização, executa `python -B Tests/test_layout.py` e `.\Tests\PryorsLaunch.ps1`. O segundo comando simula arranques e valida o atalho sem abrir o motor. Para testar no Unreal, compila e executa `.\Tests\Gallery.ps1` com a configuração em uso.
 
 ### Blender MCP
 
-Na raiz do PRY, confirma o servidor com `codex mcp get blender`. A configuração local está em `.codex/config.toml`. Se a sessão não apresentar as ferramentas, liga um cliente MCP por `stdio` com o comando e o ambiente dessa configuração.
+Na raiz do Pryors, confirma o servidor com `codex mcp get blender`. A configuração local está em `.codex/config.toml`. Se a sessão não apresentar as ferramentas, liga um cliente MCP por `stdio` com o comando e o ambiente dessa configuração.
 
-Para trabalhar sem interface, usa `get_blendfile_summary_datablocks_for_cli` e depois `execute_blender_code_for_cli`. Passa em `blend_file` o caminho absoluto do original ou, para um trabalho novo, de `%LOCALAPPDATA%\Programs\PRY\BlenderMCP\Vazio.blend`. Expande a variável antes da chamada e guarda o resultado noutro ficheiro.
+Para trabalhar sem interface, usa `get_blendfile_summary_datablocks_for_cli` e depois `execute_blender_code_for_cli`. Passa em `blend_file` o caminho absoluto do original ou, para um trabalho novo, de `%LOCALAPPDATA%\Programs\Pryors\BlenderMCP\Vazio.blend`. Expande a variável antes da chamada e guarda o resultado noutro ficheiro.
 
 Neste PC, a instalação portátil usa Blender 5.2.5 LTS e o [servidor do Blender Lab](https://projects.blender.org/lab/blender_mcp) na revisão `dbbf836ad4`. A cópia local de `blender_cli.py` lança o Blender com `stdin=subprocess.DEVNULL` para evitar o bloqueio da entrada do MCP no Windows. Volta a testar a leitura e a exportação depois de atualizar o servidor.
 
 ## Entregas Windows
 
-Mantém uma versão validada em `Builds/PRY/Windows` e o ZIP com a soma SHA-256 em `Builds/PRY`. O lançador e o binário interno pertencem à mesma instalação. Os executáveis, preferências e atalhos locais ficam fora do Git. As referências visuais aprovadas ficam em [Docs/Identidade](Identidade/).
+Mantém uma versão validada em `Builds/Pryors/Windows` e o ZIP com a soma SHA-256 em `Builds/Pryors`. O lançador e o binário interno pertencem à mesma instalação. Os executáveis, preferências e atalhos locais ficam fora do Git. As referências visuais aprovadas ficam em [Docs/Identidade](Identidade/).

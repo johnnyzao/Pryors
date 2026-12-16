@@ -1,4 +1,4 @@
-# HUD do PRY · Bruma
+# HUD do Pryors · Bruma
 
 **Direção visual aprovada pelo jogador em 12 de dezembro de 2026 · Série 02, proposta 05.** As palavras que orientam a escolha são «discreta, cinematográfica». A Baía ocupa o ecrã. O olhar encontra cada sinal perto daquilo a que diz respeito.
 
@@ -22,7 +22,7 @@ A [mira original](Mira.md) é a bolinha sem apontar e o ponto mais pequeno ao ap
 
 À direita, o nome e as munições partilham o rodapé do cartão. Nos espaços compactos, a contagem tem prioridade sobre o nome. Se a arma equipada perder o atalho, o seu cartão continua visível junto à mochila. O inventário de campo apresenta dois espaços largos e três compactos. A mochila mostra as células ocupadas na grelha pessoal de 24 células. A linha junto à zona da cidade continua a indicar a capacidade comercial. Na Doca 07, o segundo número do contador é a reserva. Na Baía, é a capacidade com os acessórios aplicados. A Brasa tem uma contagem própria. Os modelos principais partilham a carga da posição principal, limitada à capacidade de cada modelo.
 
-[Avaliação de funções para o PRY](HUD-Funcoes.md)
+[Avaliação de funções para o Pryors](HUD-Funcoes.md)
 
 ## Acertos Bruma e eliminações · Séries 13
 
@@ -30,15 +30,15 @@ As partículas e o halo de Acertos 03 rodeiam a mira num diâmetro de referênci
 
 A confirmação local de dano usa [Direto 11 · corpo 01](../../Assets/Interface/HUD/Feedback11/Direto11_body_01.wav) a 0,88 e [Cinema 10 · cabeça 01](../../Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav) a 1,05. Cada evento confirmado pelo servidor toca uma vez em 2D, com a zona indicada pelo servidor e sem atenuação por distância. Respeita a opção de confirmação e o volume de impactos. O impacto espacial continua para os outros jogadores e para quem acertou se desligar a confirmação. Nas eliminações, a Laura 1 entra 78 ms depois.
 
-Para verificar no Unreal em modo autónomo, abre `/Game/Pry/Maps/Patio?Admin?Parque?Profile=1` com `-game -PryHitDistanceProbe -PryAudioProbeVolume=100 -PryAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
+Para verificar no Unreal em modo autónomo, abre `/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1` com `-game -PryorsHitDistanceProbe -PryorsAudioProbeVolume=100 -PryorsAudioProbe=<pasta-absoluta>`. O ensaio usa os bots 6 e 7 a 3 e 65 metros, primeiro corpo e depois cabeça. Repete os quatro contactos com áudio de disparo. Na Baía, o mesmo teste compara o corpo com a confirmação ligada e desligada.
 
 Cada eliminação confirmada pelo servidor conta uma vez para o jogador que a conseguiu. A série recomeça ao renascer ou quando passam mais de cinco segundos entre eliminações. Um acerto sem eliminação não prolonga a janela. A Doca 07 simula uma eliminação por contacto na cabeça e reinicia a série ao repor o treino.
 
 A voz e a caveira avançam por **Elimination → Double Kill → Multi Kill → Ultra Kill → Fantastic → Unbelievable**. Da sexta em diante repetem-se a mesma gravação e animação, enquanto o contador continua a subir. A voz anterior desvanece-se em 25 ms quando começa outra. A pausa de 75 ms afeta apenas a animação.
 
-A interpretação aprovada em 14/12/2026 é [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). O jogo carrega as seis falas de `/Game/Pry/Audio/Laura1`. Para gravar a sequência no Unreal em desenvolvimento, abre Menu com `-game -PryWardrobe -PryAudioProbe=<pasta-absoluta> -PryAudioProbeSeries` e som ativo. A sessão de teste grava PryAudioProbe.wav e termina. A opção `-PryFirstKill` troca apenas a abertura do treino por «First Kill».
+A interpretação aprovada em 14/12/2026 é [Laura 1](../../Assets/Interface/HUD/Series13/Source/ElevenLabs/Laura-1.mp3). O jogo carrega as seis falas de `/Game/Pryors/Audio/Laura1`. Para gravar a sequência no Unreal em desenvolvimento, abre Menu com `-game -PryorsWardrobe -PryorsAudioProbe=<pasta-absoluta> -PryorsAudioProbeSeries` e som ativo. A sessão de teste grava PryorsAudioProbe.wav e termina. A opção `-PryorsFirstKill` troca apenas a abertura do treino por «First Kill».
 
-[Originais e reprodução](../../Assets/Interface/HUD/Series13/Creditos.txt) · [Animação comum ao HUD e à Doca 07](../../Source/Pry/UI/PryHitFeedback.h)
+[Originais e reprodução](../../Assets/Interface/HUD/Series13/Creditos.txt) · [Animação comum ao HUD e à Doca 07](../../Source/Pryors/UI/PryorsHitFeedback.h)
 
 ## Bruma em jogo · Aprovado para a Baía aberta em 12 de dezembro de 2026
 
@@ -63,9 +63,9 @@ Na Baía e na simulação da Doca 09, prime a roda do rato ou **Y** (predefiniç
 
 ### Reproduzir no Unreal 5.9
 
-A projeção comum fica em `PryChart.h`, o desenho em `PryBrumaHUD.cpp` e `PryHUDViews.cpp`, a marcação em `PryPings.cpp` e as teclas em `PryKeys.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Pry/Art/Barro/HUD/CartaBruma.uasset`.
+A projeção comum fica em `PryorsChart.h`, o desenho em `PryorsBrumaHUD.cpp` e `PryorsHUDViews.cpp`, a marcação em `PryorsPings.cpp` e as teclas em `PryorsKeys.cpp`. Para regenerar a carta, executar `python -B Tools/hud_baia.py --bruma` e depois o comando de importação histórico com `-BrumaChart`. A textura importada é `Content/Pryors/Art/Barro/HUD/CartaBruma.uasset`.
 
-Compilar PryEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/bruma_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
+Compilar PryorsEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -CaptureDirectory Bruma/Baia -Width 1600 -Height 900` para captar o HUD de referência. Executar `python -B Tests/bruma_pings.py` para a prova local em rede, com `--engine` se a instalação estiver noutro disco. Para os dez espaços da Doca 07, usar `Tests/Gallery.ps1 -DebugGame -Range -FixedStep -Fps 30 -Width 1600 -Height 900 -CaptureDirectory Bruma/Arsenal`. Cada captura abre no visor através de um endereço próprio.
 
 ## Inventário e provador
 
@@ -73,4 +73,4 @@ Compilar PryEditor Win64 DebugGame. Executar `Tests/HUD.ps1 -DebugGame -City -Ca
 
 No inventário, **F2** abre o editor de personagem. A composição segue a captura enviada pelo jogador. À esquerda, a barra vertical dá acesso a Rosto, Cabelo, Vestuário, Acessórios e Conjuntos. A grelha mostra oito cabeças em quatro colunas e duas linhas. As opções de pele, olhos e sobrancelhas ficam ao lado da grelha. A personagem ocupa a direita em plano de peito, sobre um fundo de estúdio. Os dois perfis no canto superior direito alternam entre Duarte e Leonor. A miniatura ativa recebe o contorno dourado e uma marca de seleção.
 
-A [base partilhada de Bruma](../../Source/Pry/UI/PryBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Assets/Personagens/Modelos/README.md), as [miniaturas dos rostos](../../Assets/Interface/Bruma/Rostos.png) e os [ícones de vestuário](../../Assets/Interface/Bruma/Estilos.svg) acompanham a implementação nativa.
+A [base partilhada de Bruma](../../Source/Pryors/UI/PryorsBruma.h) reúne a paleta, a tipografia e o desenho dos controlos do inventário e do provador. Os [modelos e controlos](../../Assets/Personagens/Modelos/README.md), as [miniaturas dos rostos](../../Assets/Interface/Bruma/Rostos.png) e os [ícones de vestuário](../../Assets/Interface/Bruma/Estilos.svg) acompanham a implementação nativa.

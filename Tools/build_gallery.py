@@ -2,14 +2,14 @@
 import os
 import unreal as ue
 
-practice = os.environ.get("PRY_CREATE_RANGE") == "1"
-path = "/Game/Pry/Maps/" + ("Treino" if practice else "Menu")
+practice = os.environ.get("PRYORS_CREATE_RANGE") == "1"
+path = "/Game/Pryors/Maps/" + ("Treino" if practice else "Menu")
 levels = ue.get_editor_subsystem(ue.LevelEditorSubsystem)
 actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 if ue.EditorAssetLibrary.does_asset_exist(path) or not levels.new_level(path):
     raise RuntimeError("The gallery level already exists or could not be created")
 world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
-world.get_world_settings().set_editor_property("default_game_mode", ue.PryGalleryMode.static_class())
+world.get_world_settings().set_editor_property("default_game_mode", ue.PryorsGalleryMode.static_class())
 
 
 def spawn(cls, x, y, z, pitch=0, yaw=0):
@@ -31,4 +31,4 @@ sky.get_component_by_class(ue.SkyLightComponent).set_mobility(ue.ComponentMobili
 actors.select_nothing()
 if not levels.save_current_level():
     raise RuntimeError("Could not save gallery")
-ue.log("PRY_GALLERY_MAP OK "+path)
+ue.log("PRYORS_GALLERY_MAP OK "+path)

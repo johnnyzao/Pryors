@@ -1,17 +1,17 @@
-# PRY Live · Estudo no Unreal
+# Pryors Live · Estudo no Unreal
 
 ## Ver alterações
 
-- O fluxo habitual usa a janela de jogo do Unreal com Live Coding. [Campo de treino](../Organizacao-PRY.md#atalhos-técnicos) equivale a `Tools/Pry.ps1 Live -Range` e abre o mapa Treino diretamente. A Doca 07 e o Mostruário usam a paleta normal do jogo.
+- O fluxo habitual usa a janela de jogo do Unreal com Live Coding. [Campo de treino](../Organizacao-PRY.md#atalhos-técnicos) equivale a `Tools/Pryors.ps1 Live -Range` e abre o mapa Treino diretamente. A Doca 07 e o Mostruário usam a paleta normal do jogo.
 
-- [PRY Mostruário](../Organizacao-PRY.md#atalhos-técnicos) equivale a `Tools/Pry.ps1 Live -Inventory`. Abre o inventário no UnrealEditor em modo de jogo, com Live Coding e o aspeto normal do projeto. Esc leva ao pavilhão. Outro Esc abre o menu, onde podes personalizar a personagem e jogar. Os ajustes experimentais do atelier ficam restritos ao treino e ao editor completo.
-- O executável em `Builds/PRY/Windows` corresponde à última entrega instalada. A revisão habitual usa as fontes e o conteúdo do projeto, sem novo empacotamento.
+- [Pryors Mostruário](../Organizacao-PRY.md#atalhos-técnicos) equivale a `Tools/Pryors.ps1 Live -Inventory`. Abre o inventário no UnrealEditor em modo de jogo, com Live Coding e o aspeto normal do projeto. Esc leva ao pavilhão. Outro Esc abre o menu, onde podes personalizar a personagem e jogar. Os ajustes experimentais do atelier ficam restritos ao treino e ao editor completo.
+- O executável em `Builds/Pryors/Windows` corresponde à última entrega instalada. A revisão habitual usa as fontes e o conteúdo do projeto, sem novo empacotamento.
 
-**Jogar PRY** abre o menu com `Tools/Pry.ps1 Live -Menu`. A entrada técnica **PRY Live** abre diretamente a Base. Para criar os atalhos opcionais em `Tools/Atalhos/`, executa `Tools/Atalhos.ps1 -Tecnicos`.
+**Play Pryors** abre o menu com `Tools/Pryors.ps1 Live -Menu`. A entrada técnica **Pryors Live** abre diretamente a Base. Para criar os atalhos opcionais em `Tools/Atalhos/`, executa `Tools/Atalhos.ps1 -Tecnicos`.
 
-O treino com o perfil do atelier usa `Tools/Pry.ps1 Live -Training`. Para abrir a interface completa do editor, usa `Tools/Pry.ps1 Live`. A janela de jogo corre a 1280 × 800 com limite de 60 FPS. As alterações estruturais de C++ podem exigir uma nova compilação.
+O treino com o perfil do atelier usa `Tools/Pryors.ps1 Live -Training`. Para abrir a interface completa do editor, usa `Tools/Pryors.ps1 Live`. A janela de jogo corre a 1280 × 800 com limite de 60 FPS. As alterações estruturais de C++ podem exigir uma nova compilação.
 
-O atelier lê [Assets/Personagens/Atelier.ini](../../Assets/Personagens/Atelier.ini) no editor com `-PryAtelier`. Quando o ficheiro muda, o motor volta a aplicar as peças sobre os esqueletos e os parâmetros da câmara. A verificação ocorre a cada 0,55 s. Para comparar, guarda `Active=False` e depois `Active=True`. Só as alterações ao perfil são automáticas. As alterações a C++ ainda requerem compilação. O [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) permite aplicar muitas delas com Ctrl + Alt + F11. Alterações estruturais podem exigir reiniciar o editor. Fecha as sessões com Live Coding antes de uma compilação externa normal.
+O atelier lê [Assets/Personagens/Atelier.ini](../../Assets/Personagens/Atelier.ini) no editor com `-PryorsAtelier`. Quando o ficheiro muda, o motor volta a aplicar as peças sobre os esqueletos e os parâmetros da câmara. A verificação ocorre a cada 0,55 s. Para comparar, guarda `Active=False` e depois `Active=True`. Só as alterações ao perfil são automáticas. As alterações a C++ ainda requerem compilação. O [Live Coding](https://dev.epicgames.com/documentation/en-us/unreal-engine/using-live-coding-to-recompile-unreal-engine-applications-at-runtime) permite aplicar muitas delas com Ctrl + Alt + F11. Alterações estruturais podem exigir reiniciar o editor. Fecha as sessões com Live Coding antes de uma compilação externa normal.
 
 | Campo | Função |
 | --- | --- |

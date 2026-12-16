@@ -1,0 +1,222 @@
+#include "PryorsTrade.h"
+#include "PryorsConnection.h"
+#include "PryorsGame.h"
+#include "PryorsCar.h"
+#include "EngineUtils.h"
+#include "GameFramework/CharacterMovementComponent.h"
+
+namespace
+{
+    const TCHAR* Refusal(PryorsTrade::Result Result)
+    {
+        switch (Result)
+        {
+        case PryorsTrade::Full: return TEXT("No space. Store an item first.");
+        case PryorsTrade::Poor: return TEXT("Insufficient balance");
+        case PryorsTrade::Already: return TEXT("You already carry this item");
+        case PryorsTrade::Missing: return TEXT("Item not in cargo");
+        default: return TEXT("Invalid request");
+        }
+    }
+
+    bool PaceAllowed(const APryorsCharacter& P,int32 Id)
+    {
+        return P.OnFootNow() && PryorsTrade::CanContinueUse(Id,
+            P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
+    }
+}
+
+void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
+{
+    using namespace PryorsTrade;
+    if (!Store && !Wear(Id) && !FieldFitsTradeItem(uint8(Id)))
+    {
+        CityNotice(TEXT("No space in backpack"));
+        return;
+    }
+    const int32 Balance=Wallet.Credits;
+    const auto Result=Order(Wallet,Id,Goods().Load(),Store);
+    if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
+    if (auto* PS=GetPlayerState<APryorsPlayerState>())
+    {
+        PS->MarketPack=uint8(Wallet.Pack);
+        PS->ForceNetUpdate();
+    }
+    if (Id>=Lota && Id<=Ribeira)
+        if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
+    CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Stored in the shop") :
+        Wear(Id) ? TEXT("Equipped") : TEXT("Added to cargo")));
+    ClientStatement(Wallet.Encode(),-2,Balance-Wallet.Credits);
+}
+
+void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool Use)
+{
+    using namespace PryorsTrade;
+    const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    auto* P=Cast<APryorsCharacter>(GetPawn());
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || !P->OnFootNow() ||
+        !Valid(Id) || Applying || Now<NextTrade) return;
+    NextTrade=Now+.15;
+    if (Use)
+    {
+        if (!Store && Amount(Wallet.Carry,Id))
+        {
+            FieldApplying=0;
+            StartUse(*P,Id);
+        }
+        return;
+    }
+    if (!PryorsCity::AtCounter(P->GetActorLocation(),PryorsCity::Market)) return;
+    if (Id>=Lota && Id<=Ribeira && !Store)
+    {
+        if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest")); return; }
+        Kit Trial=Wallet;
+        const auto Result=Order(Trial,Id,Goods().Load());
+        if (Result!=Ok) { CityNotice(Refusal(Result)); return; }
+        StartUse(*P,Id);
+        return;
+    }
+    FinishOrder(Id,Store);
+}
+
+void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
+{
+    using namespace PryorsTrade;
+    const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    if (Id==Escuta) { CityNotice(TEXT("Group voice not available yet")); return; }
+    if (Id==Norteiro) { CityNotice(TEXT("Dock heading active")); return; }
+    if (Id==Dobra || Id==Posto || Id==Conserva)
+    {
+        if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
+        if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
+    }
+    if (Id==Cafe && Now<CoffeeReady)
+    {
+        CityNotice(FString::Printf(TEXT("Next coffee in %d s"),FMath::CeilToInt32(CoffeeReady-Now)));
+        return;
+    }
+    if (Id==Fonte && (bWaterUsed || Now>=CoffeeReady))
+    {
+        CityNotice(TEXT("Use the canteen once between coffees")); return;
+    }
+    if (Id==Plate && (!PryorsRules::VestPlates(Runner.PlateVest) ||
+        Runner.Armor>=PryorsRules::PlateCapacity(Runner.PlateVest)))
+    {
+        CityNotice(!PryorsRules::VestPlates(Runner.PlateVest) ? TEXT("Put on a vest first") : TEXT("Protection full"));
+        return;
+    }
+    if (Id==Estiva)
+    {
+        double Best=360.;
+        RepairTarget.Reset();
+        for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
+        {
+            if (!It->Integrity || It->Integrity>=100 || It->bBurnt || FMath::Abs(It->Speed)>5) continue;
+            const double D=It->GetDistanceTo(&Runner);
+            if (D<Best) { Best=D; RepairTarget=*It; }
+        }
+        if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
+    }
+    const bool Quick=Id==Dobra && ((Wallet.Pack==Bica && !Bandages) || (Wallet.Vest==Turno && Bandages<2));
+    double Seconds=Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds : Id==Dobra && Quick ? 1.5 :
+        Id==Cafe || Id==Fonte ? 1. : 2.;
+    if (Id!=Plate && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
+        !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
+    Applying=Id;
+    ApplyEnd=Now+Seconds;
+    // Everyone sees the use: the controller state replicates to its owner only.
+    Runner.Consuming=uint8(Id);
+    Runner.ConsumeStart=Now;
+    Runner.ConsumeEnd=ApplyEnd;
+    Runner.ForceNetUpdate();
+    HealthAtUse=Runner.HP;
+    ArmorAtUse=Runner.Armor;
+}
+
+void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
+{
+    using namespace PryorsTrade;
+    const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+#if !UE_BUILD_SHIPPING
+    // The animation probe drives the host's replicated state without a purchase.
+    static const bool bConsumeProbe=FParse::Param(FCommandLine::Get(),TEXT("PryorsConsumeTest"));
+    if (bConsumeProbe && Runner->IsLocallyControlled()) return;
+#endif
+    // Finished, interrupted or reset elsewhere: only changing equipment needs a draw delay.
+    const auto FinishGesture=[Runner]()
+    {
+        if (!Runner->Consuming) return;
+        if (Wear(Runner->Consuming)) Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
+        Runner->Consuming=0;
+        Runner->ForceNetUpdate();
+    };
+    if (Runner->Consuming!=Applying) FinishGesture();
+    if (Meals)
+    {
+        if (Runner->HP<HealthAtUse || Runner->Out() || Runner->HP>=100) Meals=0;
+        else if (Now>=NextHeal)
+        {
+            Runner->HP=FMath::Min(100,Runner->HP+5);
+            HealthAtUse=Runner->HP;
+            NextHeal+=2.;
+            --Meals;
+        }
+    }
+    if (!Applying) return;
+    const auto* Car=RepairTarget.Get();
+    if (!PaceAllowed(*Runner,Applying) || Runner->HP<HealthAtUse || Runner->Armor<ArmorAtUse ||
+        (Wear(Applying) && !PryorsCity::AtCounter(Runner->GetActorLocation(),PryorsCity::Market)) ||
+        (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
+            Car->Integrity>=100 || FMath::Abs(Car->Speed)>5)))
+    {
+        Applying=FieldApplying=0;
+        FinishGesture();
+        CityNotice(TEXT("Interrupted   /   Item and balance kept"));
+        return;
+    }
+    HealthAtUse=Runner->HP;
+    ArmorAtUse=Runner->Armor;
+    if (Now<ApplyEnd) return;
+    const int32 Id=Applying;
+    Applying=0;
+    FinishGesture();
+    if (Wear(Id)) { FinishOrder(Id,false); return; }
+    const auto* FieldItem=FieldPack.FindByPredicate([this](const FPryorsFieldItem& Item){return Item.Id==FieldApplying;});
+    const bool bFieldSupply=FieldItem && !FieldItem->bPersonal;
+    if (bFieldSupply ? FieldItem->Kind!=Id : !Amount(Wallet.Carry,Id))
+    {
+        FieldApplying=0;
+        return;
+    }
+    if ((Id==Dobra || Id==Conserva || Id==Posto) && Runner->HP>=100)
+    {
+        FieldApplying=0;
+        CityNotice(TEXT("Health full   /   Item kept")); return;
+    }
+    switch (Id)
+    {
+    case Dobra: Runner->HP=FMath::Min(100,Runner->HP+15); ++Bandages; break;
+    case Posto: Runner->HP=100; break;
+    case Conserva: Meals=6; NextHeal=Now+2; break;
+    case Cafe: CoffeeUntil=Now+15.; CoffeeReady=Now+60.; bWaterUsed=false; break;
+    case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
+    case Fonte: CoffeeReady-=15.; bWaterUsed=true; break;
+    case Estiva: if (!RepairTarget->RepairInPlace()) return; break;
+    default: return;
+    }
+    if (bFieldSupply)
+    {
+        if (ConsumeFieldSupply(Id)) CityNotice(FString::Printf(TEXT("%s   /   Done"),ItemName(Id)));
+        return;
+    }
+    Wallet.Carry-=Unit(Id);
+    if (FieldApplying)
+    {
+        for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=0;
+        FieldPack.RemoveAll([this](const FPryorsFieldItem& Item){return Item.Id==FieldApplying;});
+        FieldApplying=0;
+    }
+    CityNotice(FString::Printf(TEXT("%s   /   Done"),ItemName(Id)));
+    if (!GetWorld()->GetGameState<APryorsGameState>()->Block) ClientStatement(Wallet.Encode(),-2,0);
+}

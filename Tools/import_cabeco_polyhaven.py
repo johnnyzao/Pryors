@@ -1,9 +1,9 @@
 """Import the Poly Haven bollard study and render a side-by-side capture in Unreal.
 
 Run as a commandlet with rendering (see Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven/README.md):
-  UnrealEditor-Cmd.exe Pry.uproject -run=pythonscript -script=Tools/import_cabeco_polyhaven.py
+  UnrealEditor-Cmd.exe Pryors.uproject -run=pythonscript -script=Tools/import_cabeco_polyhaven.py
       -AllowCommandletRendering -unattended -nosplash -nop4 -NoSound -NoLiveCoding
-Set PRY_CABECO_CAPTURE to a PNG path to also render the comparison.
+Set PRYORS_CABECO_CAPTURE to a PNG path to also render the comparison.
 """
 import os
 from pathlib import Path
@@ -13,7 +13,7 @@ import unreal as u
 project = Path(__file__).resolve().parent.parent
 study = project / "Assets/Ambientes/Foz/Modelos/Estudos/CabecoPolyHaven"
 textures = study / "Texturas"
-destination = "/Game/Pry/Ambientes/Estudos/CabecoPolyHaven"
+destination = "/Game/Pryors/Ambientes/Estudos/CabecoPolyHaven"
 assets = u.EditorAssetLibrary
 tools = u.AssetToolsHelpers.get_asset_tools()
 mel = u.MaterialEditingLibrary
@@ -80,7 +80,7 @@ def clay_instance(name, rgb):
     if assets.does_asset_exist(path):
         assets.delete_asset(path)
     inst = tools.create_asset(name, destination, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-    mel.set_material_instance_parent(inst, assets.load_asset("/Game/Pry/Art/Palette/M_Clay"))
+    mel.set_material_instance_parent(inst, assets.load_asset("/Game/Pryors/Art/Palette/M_Clay"))
     mel.set_material_instance_vector_parameter_value(inst, "Tint", u.LinearColor(*rgb, 1))
     assets.save_loaded_asset(inst)
     return inst
@@ -124,9 +124,9 @@ for key, (iron, stone) in materials.items():
     for mesh in found:
         box = mesh.get_bounding_box()
         size = box.max - box.min
-        u.log(f"PRY_CABECO {mesh.get_name()} size_cm=({size.x:.1f},{size.y:.1f},{size.z:.1f})")
+        u.log(f"PRYORS_CABECO {mesh.get_name()} size_cm=({size.x:.1f},{size.y:.1f},{size.z:.1f})")
 
-capture = os.environ.get("PRY_CABECO_CAPTURE")
+capture = os.environ.get("PRYORS_CABECO_CAPTURE")
 if capture:
     les = u.get_editor_subsystem(u.LevelEditorSubsystem)
     level = destination + "/L_Cabeco_Captura"
@@ -168,5 +168,5 @@ if capture:
     out = Path(capture)
     u.RenderingLibrary.export_render_target(world, rt, str(out.parent), out.name)
     les.save_current_level()
-    u.log(f"PRY_CABECO capture={out}")
-u.log("PRY_CABECO OK")
+    u.log(f"PRYORS_CABECO capture={out}")
+u.log("PRYORS_CABECO OK")

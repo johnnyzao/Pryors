@@ -5,8 +5,8 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[1] / "Assets/Veiculos/Modelos/Mare"
-DESTINATION = "/Game/Pry/Art/Mare"
-PALETTE = "/Game/Pry/Art/Palette"
+DESTINATION = "/Game/Pryors/Art/Mare"
+PALETTE = "/Game/Pryors/Art/Palette"
 MODELS = {
     "SM_MareBody": ((449, 211, 133), {"Clay", "rubber", "slate", "glass", "paving", "foam", "red", "steel"}),
     "SM_MareWheel": ((77, 33, 77), {"rubber", "slate", "paving", "steel"}),

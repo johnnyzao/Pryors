@@ -26,9 +26,9 @@ output_root.mkdir(exist_ok=True)
 out = Path(tempfile.mkdtemp(prefix="frota-rede-", dir=output_root))
 processes = {}
 models = {
-    1: ("bica", "Bica", 4, 0), 2: ("cais", "Cais", 4, 2),
-    3: ("trovao", "Trovão", 6, 0), 4: ("vertice", "Vértice", 4, 0),
-    5: ("regente", "Regente", 4, 0),
+    1: ("bica", "Bica", 4, 0), 2: ("cais", "Wharf", 4, 2),
+    3: ("trovao", "Thunder", 6, 0), 4: ("vertice", "Apex", 4, 0),
+    5: ("regente", "Regent", 4, 0),
 }
 
 
@@ -41,7 +41,7 @@ def launch(who, url, *extra):
         f"-UserDir={out / who}", f"-abslog={out / (who+'.log')}",
     ]
     processes[who] = subprocess.Popen(
-        [str(editor), str(ROOT / "Pry.uproject"), url, *options, *extra],
+        [str(editor), str(ROOT / "Pryors.uproject"), url, *options, *extra],
         cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
     )
 
@@ -62,7 +62,7 @@ def wait(who, pattern, seconds=100):
             raise RuntimeError(f"{who} exited before {pattern!r}")
         time.sleep(.25)
     for line in log(who).splitlines():
-        if "PRY_FLEET_" in line:
+        if "PRYORS_FLEET_" in line:
             print(line)
     raise TimeoutError(f"{who} did not log {pattern!r}")
 
@@ -85,12 +85,12 @@ def send(who, text):
 def snapshot(who, index, label):
     send(who, "fleet " + label)
     model = re.escape(models[index][1])
-    match = wait(who, rf"PRY_FLEET_RIDE mark={label} own=1 driver=1 speed=(-?\d+) x=(-?\d+) y=(-?\d+) car={model}", 8)
+    match = wait(who, rf"PRYORS_FLEET_RIDE mark={label} own=1 driver=1 speed=(-?\d+) x=(-?\d+) y=(-?\d+) car={model}", 8)
     return int(match[2]), int(match[3])
 
 
 try:
-    launch("server", "/Game/Pry/Maps/Baia", "-server", "-nullrhi",
+    launch("server", "/Game/Pryors/Maps/Baia", "-server", "-nullrhi",
            "-BahiaEntry=4", f"-port={args.port}", "-MULTIHOME=127.0.0.1")
     wait("server", rf"listening on port {args.port}")
     for pair, indexes in enumerate(((5, 1), (2, 3), (4, 5)), 1):
@@ -98,24 +98,24 @@ try:
         for index in indexes:
             slug, _, _, _ = models[index]
             client = f"{slug}-{pair}"
-            launch(client, "/Game/Pry/Maps/Menu?Base", "-RenderOffscreen",
-                   f"-PryBayProbe={out / (client+'.cmd')}", f"-PryBayFirst={args.port}", f"-PryBayGarage={index}")
+            launch(client, "/Game/Pryors/Maps/Menu?Base", "-RenderOffscreen",
+                   f"-PryorsBayProbe={out / (client+'.cmd')}", f"-PryorsBayFirst={args.port}", f"-PryorsBayGarage={index}")
             clients[client] = index
         for index in indexes:
             _, name, _, _ = models[index]
             if index == 5:
-                wait("server", r"PRY_FLEET selected=regente [^\r\n]*speed=2870 net=1")
-            wait("server", rf"PRY_GARAGE network={index} car={re.escape(name)} east=0 bay=[^\r\n]+")
+                wait("server", r"PRYORS_FLEET selected=regente [^\r\n]*speed=2870 net=1")
+            wait("server", rf"PRYORS_GARAGE network={index} car={re.escape(name)} east=0 bay=[^\r\n]+")
         for slug, index in clients.items():
             wait(slug, r"BAY_STATE job=0 players=2 ")
             for other in indexes:
                 model, _, wheels, doors = models[other]
                 if other == 5:
-                    wait(slug, r"PRY_FLEET selected=regente [^\r\n]*speed=2870 net=3")
-                wait(slug, rf"PRY_FLEET selected={model} wheels={wheels} doors={doors} [^\r\n]*net=3")
+                    wait(slug, r"PRYORS_FLEET selected=regente [^\r\n]*speed=2870 net=3")
+                wait(slug, rf"PRYORS_FLEET selected={model} wheels={wheels} doors={doors} [^\r\n]*net=3")
         for slug, index in clients.items():
             send(slug, "fleetview own")
-            wait(slug, "PRY_FLEET_VIEW car=" + models[index][1])
+            wait(slug, "PRYORS_FLEET_VIEW car=" + models[index][1])
             # Players can share a spawn point. Clear the other pawn before testing contact.
             time.sleep(1.)
             send(slug, "walk on")
@@ -132,15 +132,15 @@ try:
             send(slug, "fleetview own")
             time.sleep(.6)
             send(slug, "fleetclick on")
-            wait(slug, "PRY_FLEET_CLICK on", 6)
+            wait(slug, "PRYORS_FLEET_CLICK on", 6)
             time.sleep(.55)
             send(slug, "fleetclick off")
-            wait(slug, "PRY_FLEET_CLICK off", 6)
+            wait(slug, "PRYORS_FLEET_CLICK off", 6)
             time.sleep(.8)
             anchors = []
             for observer in clients:
                 send(observer, f"fleetmarks {index}")
-                match = wait(observer, rf"PRY_FLEET_MARK car={models[index][1]} anchor=(\d+)", 6)
+                match = wait(observer, rf"PRYORS_FLEET_MARK car={models[index][1]} anchor=(\d+)", 6)
                 anchors.append(match[1])
             if len(set(anchors)) != 1:
                 raise RuntimeError(f"Different surface contacts on {slug}: {anchors}")
@@ -161,7 +161,7 @@ try:
             if processes[slug].wait(20) != 0:
                 raise RuntimeError(f"{slug} exited unsuccessfully")
         time.sleep(1)
-    print("PASS: Bica, Cais, Trovão, Vértice and Regente selected, hit, replicated with matching surface anchors and driven.", flush=True)
+    print("PASS: Bica, Wharf, Thunder, Apex and Regent selected, hit, replicated with matching surface anchors and driven.", flush=True)
 finally:
     for process in reversed(list(processes.values())):
         if process.poll() is None:

@@ -1,10 +1,10 @@
-#include "../../Source/Pry/Gameplay/PryRules.h"
-#include "../../Source/Pry/Visuals/Characters/PryPlateMotion.h"
+#include "../../Source/Pryors/Gameplay/PryorsRules.h"
+#include "../../Source/Pryors/Visuals/Characters/PryorsPlateMotion.h"
 #include <cassert>
 #include <cstdio>
 int main()
 {
-    using namespace PryRules;
+    using namespace PryorsRules;
     static_assert(PlateSeconds==2.);
     constexpr int slots[]={4,4,3,2,1};
     for (int v=6;v<=10;++v)
@@ -21,7 +21,7 @@ int main()
     float last=0;
     for (int ms=0;ms<=2000;++ms)
     {
-        const auto m=PryConsume::PlateMotion(float(ms/(1000.*PlateSeconds)));
+        const auto m=PryorsConsume::PlateMotion(float(ms/(1000.*PlateSeconds)));
         assert(m.Slide>=last && m.Slide<=1);
         assert(m.Held==(ms>120 && ms<1620));
         assert(m.Release==0 || (!m.Held && m.Slide==1));

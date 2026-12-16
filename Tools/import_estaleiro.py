@@ -1,11 +1,11 @@
-﻿"""Run with the Unreal Python commandlet and PRY_ESTALEIRO_SRC set to the FBX staging directory."""
+﻿"""Run with the Unreal Python commandlet and PRYORS_ESTALEIRO_SRC set to the FBX staging directory."""
 import os, json
 from pathlib import Path
 import unreal as ue
 
-src=Path(os.environ['PRY_ESTALEIRO_SRC'])
-folder='/Game/Pry/Estaleiro'
-audio='/Game/Pry/Audio'
+src=Path(os.environ['PRYORS_ESTALEIRO_SRC'])
+folder='/Game/Pryors/Estaleiro'
+audio='/Game/Pryors/Audio'
 root=Path(__file__).resolve().parents[1]
 tools=ue.AssetToolsHelpers.get_asset_tools()
 lib=ue.EditorAssetLibrary

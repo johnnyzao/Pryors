@@ -10,11 +10,11 @@ import time
 ROOT = Path(__file__).resolve().parents[1]
 ARGS = argparse.ArgumentParser()
 ARGS.add_argument('--engine', type=Path, default=Path('E:/EpicGames/UE_5.9'))
-ARGS.add_argument('--executable', type=Path, help='Packaged Pry/Binaries/Win64/Pry.exe')
+ARGS.add_argument('--executable', type=Path, help='Packaged Pryors/Binaries/Win64/Pryors.exe')
 ARGS.add_argument('--dock', action='store_true', help='Exercise the Doca 09 training simulation')
 OPT = ARGS.parse_args()
 LAUNCH = ([OPT.executable.resolve(strict=True)] if OPT.executable else
-          [OPT.engine/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe', ROOT/'Pry.uproject'])
+          [OPT.engine/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe', ROOT/'Pryors.uproject'])
 
 
 def run(folder):
@@ -24,10 +24,10 @@ def run(folder):
     processes = []
     def launch(i):
         if OPT.dock:
-            address = '/Game/Pry/Maps/Baia?Admin?Simulacao?Profile=1'
+            address = '/Game/Pryors/Maps/Baia?Admin?Simulacao?Profile=1'
             flags = []
         else:
-            address = '/Game/Pry/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
+            address = '/Game/Pryors/Maps/Patio?Admin?Parque?listen' if i == 0 else f'127.0.0.1:{port}'
             address += f"?Profile={int(i != 1)}"
             flags = [f'-port={port}', '-MULTIHOME=127.0.0.1'] if i == 0 else []
         processes.append(subprocess.Popen([
@@ -35,8 +35,8 @@ def run(folder):
             '-multiprocess','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
             '-NoLiveCoding','-NoSteam','-NoAnalytics','-NoCrashDialog','-unattended','-nosplash','-nop4',
             '-forcelogflush','-NoLogTimes','-ExecCmds=t.MaxFPS 25',f'-ModelContextProtocolPort={18981+i}',
-            '-PryHUDProbe',f'-UserDir={folder / str(i)}',f'-abslog={folder / f"{i}.log"}',
-            f'-PryBayProbe={folder / f"{i}.cmd"}'], cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW,
+            '-PryorsHUDProbe',f'-UserDir={folder / str(i)}',f'-abslog={folder / f"{i}.log"}',
+            f'-PryorsBayProbe={folder / f"{i}.cmd"}'], cwd=ROOT,creationflags=subprocess.CREATE_NO_WINDOW,
             stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT))
 
     def last(i, tag):
@@ -54,7 +54,7 @@ def run(folder):
         while time.monotonic()<end:
             if func(): return
             time.sleep(.2)
-        raise AssertionError([last(i,'PRY_HUD ')+' '+last(i,'PRY_PATIO_STATE ') for i in range(len(processes))])
+        raise AssertionError([last(i,'PRYORS_HUD ')+' '+last(i,'PRYORS_PATIO_STATE ') for i in range(len(processes))])
 
     def send(i,command):
         temp=folder/f'{i}.tmp'
@@ -62,7 +62,7 @@ def run(folder):
         temp.replace(folder/f'{i}.cmd')
 
     def marks():
-        return [last(i,'PRY_HUD ') for i in range(3)]
+        return [last(i,'PRYORS_HUD ') for i in range(3)]
 
     def shared():
         a,b,c=marks()
@@ -71,7 +71,7 @@ def run(folder):
 
     def dock():
         launch(0)
-        hud = lambda: last(0, 'PRY_HUD ')
+        hud = lambda: last(0, 'PRYORS_HUD ')
         wait(lambda: 'city=1' in hud(), 130)
         assert 'count=0 own=0' in hud(), hud()
         send(0, 'look left')
@@ -104,9 +104,9 @@ def run(folder):
             return
         for i,profile in enumerate([1,0,1]):
             launch(i)
-            wait(lambda: f'profile={profile} ' in last(i,'PRY_PATIO_STATE '),130)
+            wait(lambda: f'profile={profile} ' in last(i,'PRYORS_PATIO_STATE '),130)
             print('Connected',i,profile,flush=True)
-        wait(lambda: all('humans=3' in last(i,'PRY_PATIO_STATE ') for i in range(3)))
+        wait(lambda: all('humans=3' in last(i,'PRYORS_PATIO_STATE ') for i in range(3)))
         send(2,'aim')
         wait(shared)
         print('Police only, same coordinates',marks(),flush=True)

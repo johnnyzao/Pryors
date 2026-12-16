@@ -1,8 +1,8 @@
-"""Generate eight facial presets and streetwear for the PRY avatar meshes.
+"""Generate eight facial presets and streetwear for the Pryors avatar meshes.
 
 Run from the root with Blender 4.5 in background mode. The input Blender files
 are the original C2 editions, preserved in the previous edition folder. Exports
-remain in .artifacts/human-pry/rostos until their review is complete.
+remain in .artifacts/human-pryors/rostos until their review is complete.
 """
 from pathlib import Path
 import math
@@ -13,7 +13,7 @@ from mathutils import Vector
 from mathutils.bvhtree import BVHTree
 
 ROOT=Path.cwd()
-OUTPUT=ROOT/'.artifacts/human-pry/rostos'
+OUTPUT=ROOT/'.artifacts/human-pryors/rostos'
 FBX=OUTPUT/'FBX'
 INPUT=OUTPUT/'C2'
 for folder in (OUTPUT,FBX):
@@ -314,7 +314,7 @@ def augment_mesh(character,name,coat_slot,skin_slot):
         add_part(label,points,faces,uvs,materials[coat_slot],groups)
 
     # Utility sling follows the existing chest drape. An asymmetric dark teal
-    # edge and stitched webbing tie the strap to the PRY workwear.
+    # edge and stitched webbing tie the strap to the Pryors workwear.
     coords=[]
     quads=[]
     uvs=[]

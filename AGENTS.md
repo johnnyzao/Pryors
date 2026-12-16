@@ -1,11 +1,11 @@
-# PRY
+# Pryors
 
 ## Git e entregas
 
 - Trabalha sempre na `main`. Faz os commits autorizados diretamente na `main` e envia-os para `origin/main`. Não cries nem publiques branches paralelas.
 - Antes de enviar, atualiza as referências remotas e integra na `main` o trabalho entretanto publicado pelos colegas. Preserva as alterações locais e confirma no remoto que a `main` contém os commits entregues. Nunca forces a escrita na `main`.
 
-O ponto de contacto do PRY é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
+O ponto de contacto do Pryors é a conversa do líder no BitBuddies. Consulta a conversa e a documentação da área para recuperar decisões, entregas e dependências. Confirma o estado atual antes de retomar trabalho e dá precedência às instruções mais recentes do utilizador.
 
 - O orquestrador recebe pedidos e responde a dúvidas, mudanças de prioridade e pedidos de estado durante a execução. Mantém a conversa disponível, delega trabalho independente em segundo plano e reúne os resultados aqui. Evita pedir ao utilizador que transporte mensagens entre agentes.
 - Para tarefas pequenas, trabalha diretamente. Para tarefas independentes, escolhe especialistas por necessidade, normalmente um e no máximo dois em simultâneo. Define o objetivo, os ficheiros de cada um, os testes e a entrega. Os agentes devolvem resultados e riscos ao orquestrador e não delegam de novo.
@@ -16,26 +16,26 @@ O ponto de contacto do PRY é a conversa do líder no BitBuddies. Consulta a con
 ## Interface dos menus
 
 - Usa a entrada e o ecrã de carregamento como referências visuais. As Definições ocupam uma página inteira, com Geral, Vídeo, Controlos, Áudio, Teclas e Mira.
-- Mantém o título PRY sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
+- Mantém o título Pryors sozinho. Até aprovação explícita da marca, não acrescentes grafismos ao título, slogans, subtítulos ou frases secundárias. Evita repetir a seleção em cartões ou etiquetas e nunca simules dados de estado. Conserva instruções necessárias, avisos e feedback das ações.
 
 ## Pasta de testes
 
-- Em todos os testes do PRY, incluindo os dos subagentes, guarda os ficheiros gerados em `output/` junto de `Pry.uproject`. Cria uma subpasta por execução para os scripts temporários, capturas, vídeos, logs, relatórios e previews de teste.
-- Resolve o caminho a partir da raiz do PRY, mesmo que a conversa comece noutra pasta. Passa esse destino às ferramentas de teste e de captura. Nunca uses as pastas datadas de `Documentos\Codex` para estes ficheiros.
+- Em todos os testes do Pryors, incluindo os dos subagentes, guarda os ficheiros gerados em `output/` junto de `Pryors.uproject`. Cria uma subpasta por execução para os scripts temporários, capturas, vídeos, logs, relatórios e previews de teste.
+- Resolve o caminho a partir da raiz do Pryors, mesmo que a conversa comece noutra pasta. Passa esse destino às ferramentas de teste e de captura. Nunca uses as pastas datadas de `Documentos\Codex` para estes ficheiros.
 - No fim, limpa apenas os temporários da tua execução. Preserva os resultados pedidos e as previews em revisão. Os testes de regressão reutilizáveis continuam em `Tests/`.
 
 ## Previews e direção artística
 
-- Para previews e direção artística do PRY, usa o Astra 6.3 com esforço `low`. Ao delegar, escolhe um agente `default` com `model="gpt-6.3-astra"` e `reasoning_effort="low"`. O papel `architect` tem esforço fixo em `high` e fica reservado às revisões técnicas previstas nas regras gerais.
+- Para previews e direção artística do Pryors, usa o Astra 6.3 com esforço `low`. Ao delegar, escolhe um agente `default` com `model="gpt-6.3-astra"` e `reasoning_effort="low"`. O papel `architect` tem esforço fixo em `high` e fica reservado às revisões técnicas previstas nas regras gerais.
 
 - **Previews só para PC.** Cria e valida as previews no Chrome de desktop, com rato e teclado. Dispensa layouts, modos, emulação e testes para telemóvel. Testa o som quando fizer parte da preview.
-- Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o PRY, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
-- Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do PRY. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.
-- **Sem movimento reduzido nas previews de browser:** nas previews web do PRY, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
+- Antes de gerar ou atualizar uma preview, ou de definir ou rever uma direção artística para o Pryors, pede ao utilizador autorização explícita para avançar com o Astra 6.3 (`gpt-6.3-astra`). Aguarda a autorização antes de iniciar esse trabalho e usa obrigatoriamente esse modelo. Se a sessão usar outro modelo, delega o trabalho abrangido ao Astra 6.3 após a autorização. Se o modelo estiver indisponível, comunica o bloqueio e deixa o trabalho pendente.
+- Usa obrigatoriamente o Astra 6.3 (`gpt-6.3-astra`) para criar ou rever sons do Pryors. A regra inclui foley, geração, seleção de tomadas, edição e mistura para o jogo e para estudos de áudio. Se a sessão usar outro modelo, delega o trabalho sonoro ao Astra 6.3.
+- **Sem movimento reduzido nas previews de browser:** nas previews web do Pryors, nunca aplicar `prefers-reduced-motion` automaticamente nem arrancar com movimento reduzido ligado por defeito. Todas as animações, transições e efeitos atmosféricos devem correr completos para refletir a experiência real; se existir controlo `F1`, fica apenas como opção manual.
 
 ## Identidade sonora obrigatória das armas
 
-- Lê e aplica a [identidade sonora das armas](Docs/Identidade/Som-Armas.md) antes de criar, rever ou integrar qualquer som de arma no PRY. Usa as referências aprovadas dessa identidade como padrão obrigatório de timbre, dinâmica e sincronização. Nas recargas, usa o Direto 06 como referência principal e consulta o arquivo da seleção completa para comparar propostas.
+- Lê e aplica a [identidade sonora das armas](Docs/Identidade/Som-Armas.md) antes de criar, rever ou integrar qualquer som de arma no Pryors. Usa as referências aprovadas dessa identidade como padrão obrigatório de timbre, dinâmica e sincronização. Nas recargas, usa o Direto 06 como referência principal e consulta o arquivo da seleção completa para comparar propostas.
 - Importa as tomadas aprovadas a partir dos WAV da identidade e verifica a correspondência amostra a amostra antes de os integrar no jogo.
 
 ## Ícones internos · Bruma
@@ -45,16 +45,16 @@ O ponto de contacto do PRY é a conversa do líder no BitBuddies. Consulta a con
 
 ## Previews com ações
 
-Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações) e usa a [preview aprovada do Estaleiro 07](../.runtime/previews/pry-estaleiro/index.html#norte) como base, com um painel de ações para as experimentar no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça, Corpo e Proteção. Permite isolar o impacto. Nas comparações de impactos do PRY, inclui também Pedra, Desconhecido, Chapa, Janela, Pneu e Farol no painel e nos testes. Distingue a janela do veículo do vidro do cenário. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
+Segue a [regra partilhada de previews com ações](../AGENTS.md#previews-com-ações) e usa a [preview aprovada do Estaleiro 07](../.runtime/previews/pry-estaleiro/index.html#norte) como base, com um painel de ações para as experimentar no browser. Mantém o visor, a coleção, o painel de ações sincronizadas e os controlos de audição e comparação. Apresenta cinco propostas distintas nas próximas comparações. Para som, oferece Direto, Cinema e três alternativas novas, com a versão anterior à parte. Os contactos iniciais são Ar, Personagem, Parede, Metal, Madeira e Vidro. No manequim do Estaleiro 07, distingue também Cabeça, Corpo e Proteção. Permite isolar o impacto. Nas comparações de impactos do Pryors, inclui também Pedra, Desconhecido, Chapa, Janela, Pneu e Farol no painel e nos testes. Distingue a janela do veículo do vidro do cenário. Ao acrescentar objetos ou superfícies, atualiza os contactos aplicáveis na preview, nos testes e nos dois ficheiros `AGENTS.md`.
 
 ## Direção do jogo · 12 de dezembro de 2026
 
-A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. Os testes de jogo da suite decorrem na Zona de Testes do Pátio da Foz, incluindo as sessões com vários clientes. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Pry.ps1 Live -Menu` ou o atalho **Jogar PRY**. Usa `Tools/Pry.ps1 Live -Base` para entrar diretamente na base.
+A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A base é privada e fica fora dos servidores. A cidade tem três perfis jogáveis com objetivos próprios, ladrão, polícia e civil com trabalho e denúncias. O saque vende-se na faixa marcada do cais de carga ou no balcão lateral. Uma ponte no mapa não é uma saída de extração. Preserva as atividades dos outros jogadores quando alguém entra, sai ou extrai. Os testes de jogo da suite decorrem na Zona de Testes do Pátio da Foz, incluindo as sessões com vários clientes. Os únicos destinos jogáveis são a base privada, a Bahia, o Vestuário e o Pátio da Foz. Abre o menu com `Tools/Pryors.ps1 Live -Menu` ou o atalho **Play Pryors**. Usa `Tools/Pryors.ps1 Live -Base` para entrar diretamente na base.
 
 ## Identidade obrigatória da câmara
 
 - Preserva a [regra aprovada da câmara](Docs/Identidade/Camera.md) em todas as funcionalidades novas. A pé, **Z** por defeito, reatribuível em **Teclas**, alterna entre as vistas fixas de primeira e terceira pessoa. Mantém disponíveis em **Definições** as três escolhas de **Perspetiva**, **Automática**, **Primeira** e **Terceira**.
-- **Automática** é a predefinição do PRY. Fora da mira, a câmara fica em terceira pessoa. Ao apontar com o botão direito, passa para primeira pessoa pela mira e regressa à terceira ao sair da mira. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção. Em **Ombro**, **Direito** é a predefinição e **Direito** ou **Esquerdo** fixam o lado na terceira pessoa, sem troca automática junto a paredes. **N**, reatribuível em **Teclas**, troca de ombro durante a partida.
+- **Automática** é a predefinição do Pryors. Fora da mira, a câmara fica em terceira pessoa. Ao apontar com o botão direito, passa para primeira pessoa pela mira e regressa à terceira ao sair da mira. O botão esquerdo, sozinho, dispara com a vista e o campo de visão atuais. Preserva **Segurar** como modo de mira predefinido e **Alternar** como opção. Em **Ombro**, **Direito** é a predefinição e **Direito** ou **Esquerdo** fixam o lado na terceira pessoa, sem troca automática junto a paredes. **N**, reatribuível em **Teclas**, troca de ombro durante a partida.
 - **Primeira** mantém a primeira pessoa e a mira do modelo. **Terceira** mantém a terceira pessoa, com aproximação sobre o ombro ao apontar. Os veículos usam a vista exterior para todos os lugares e recuperam a perspetiva escolhida ao sair. Ao alterar a câmara, mira, controlos, HUD de mira, veículos ou Definições, verifica a parte afetada destes comportamentos no Unreal, incluindo o ensaio de perspetiva da Baía.
 
 ## Identidade da mira
@@ -63,32 +63,33 @@ A [base e a Baía](Docs/BaiaAberta.md) são a referência do modo principal. A b
 
 ## Inventário de Administrador e nomes de pastas
 
-- **Regra obrigatória de itens:** sempre que for criado um novo item, arma, utilitário, peça de equipamento/loja, veículo ou objeto jogável no PRY, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Pry/UI/PryAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Caldeira`, `PryTrade`, `PryFleet::Catalog`) ou como asset sob `/Game/Pry/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FPryAdminMenu::RefreshCatalog()` e `FPryAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.
-- **Nomes de pastas no código:** todas as pastas em `Source/Pry/` têm de usar nomes em inglês (ex.: `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). Apenas o nome do jogo (**PRY**) e os textos apresentados na interface/conteúdo do jogo ficam em português.
+- **Regra obrigatória de itens:** sempre que for criado um novo item, arma, utilitário, peça de equipamento/loja, veículo ou objeto jogável no Pryors, tem de ficar automaticamente visível e gerável/equipável no **Menu de Administrador** dentro de **A minha base** (`K`, implementado em `Source/Pryors/UI/PryorsAdminMenu.cpp`). Regista o novo item na respetiva tabela canónica (`Estaleiro::Designs`, `Caldeira`, `PryorsTrade`, `PryorsFleet::Catalog`) ou como asset sob `/Game/Pryors/` — se introduzires uma nova família de itens que não passe por esses registos, liga-a também a `FPryorsAdminMenu::RefreshCatalog()` e `FPryorsAdminMenu::Execute()` no mesmo trabalho, sem o utilizador ter de pedir.
+- **Nomes de pastas no código:** todas as pastas em `Source/Pryors/` têm de usar nomes em inglês (ex.: `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). O projeto e os ficheiros mantêm o nome **Pryors**.
+- **Língua do jogo:** o inglês é a língua principal e o português de Portugal é a segunda. Escreve em inglês, no código, todos os textos que o jogador vê e acrescenta a tradução em `Source/Pryors/Core/PryorsPortuguese.inl` no mesmo trabalho. Desenha-os pelos auxiliares de texto existentes, que já traduzem com `PryorsText::Show`, ou chama essa função num ponto de desenho novo. Nos letreiros do cenário usa `PryorsText::Sign`. Mantém os identificadores internos. No fim corre `python Tests/idiomas.py`. Os nomes aprovados estão no [inventário](Docs/Inventario-Ingles.md) e o título do jogo é **Pryors**.
 
 ## Desenvolvimento e entrega
 
-- Segue a [organização do projeto](Docs/Organizacao-PRY.md). Guarda os originais em `Assets/` por família e o código em `Source/Pry/` por responsabilidade. Mantém só `Jogar PRY` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
+- Segue a [organização do projeto](Docs/Organizacao-PRY.md). Guarda os originais em `Assets/` por família e o código em `Source/Pryors/` por responsabilidade. Mantém só `Play Pryors` na raiz. Os atalhos técnicos são opcionais e pertencem a `Tools/Atalhos/`.
 
-- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o Vestuário com `Tools/Pry.ps1 Live -Wardrobe` ou o Pátio da Foz com `Live -Patio`. O jogo usa apenas três mapas: `Menu` (menu, base e Vestuário), `Baia` e `Patio` (Zona de testes). O antigo Treino (campo de tiro e pista), o Mostruário e o nível de inspeção da Foz foram retirados a 14 de dezembro de 2026. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. Para comparar com a entrega, abre o menu com `Live -Menu`.
+- A revisão habitual é no Unreal. Em desenvolvimento usa a sessão nativa do projeto. Usa por defeito UnrealEditor em modo de jogo com Live Coding. Abre o Vestuário com `Tools/Pryors.ps1 Live -Wardrobe` ou o Pátio da Foz com `Live -Patio`. O jogo usa apenas três mapas: `Menu` (menu, base e Vestuário), `Baia` e `Patio` (Zona de testes). O antigo Treino (campo de tiro e pista), o Mostruário e o nível de inspeção da Foz foram retirados a 14 de dezembro de 2026. Abre a interface completa do editor apenas a pedido. As janelas em modo de jogo usam UnrealEditor.exe com Live Coding. Para comparar com a entrega, abre o menu com `Live -Menu`.
 - Para cada alteração escolhe a atualização mínima compatível. Usa o perfil do atelier para os parâmetros suportados, Live Coding para C++ compatível e reinicia apenas a sessão necessária para alterações estruturais. Verifica no motor o resultado e diz qual a janela atualizada. Preserva as sessões do utilizador. Não abras o browser por rotina para mostrar o jogo. Reserva capturas web para pedidos explícitos ou para consulta remota.
 - Não empacotes por cada ajuste. O pacote Windows fica para entregas conjuntas, distribuição ou testes que precisem dele.
 
-- Trabalha na raiz de PRY. Usa os relatórios e a documentação das áreas integradas no projeto.
-- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Pry.ps1 Play -FromSource` ou o modo relevante.
-- Coordena um único empacotamento com `Tools/Pry.ps1 Package` em `Builds/PRY/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Pry.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
+- Trabalha na raiz de Pryors. Usa os relatórios e a documentação das áreas integradas no projeto.
+- Segue o [guia visual C2 · Barro mate](Docs/Identidade/Baia-em-jogo.md), a [paleta oficial Sal & Cobalto](Docs/Identidade/Paleta-Sal-Cobalto.md) e, para o HUD, a [referência aprovada 05 · Bruma](Docs/Identidade/HUD.md). Testa alterações em desenvolvimento com `Tools/Pryors.ps1 Play -FromSource` ou o modo relevante.
+- Coordena um único empacotamento com `Tools/Pryors.ps1 Package` em `Builds/Pryors/Windows` por entrega conjunta. Valida o pacote comum com `Tools/Pryors.ps1 Test -Suite All` e regista os resultados e limites na conversa de entrega.
 
 ## Ficheiros GLB e Blender
 
 - Podes usar qualquer MCP do Blender para criar, alterar ou exportar ficheiros `.glb` ou `.blend`, incluindo o [MCP do Blender Lab](https://www.blender.org/lab/mcp-server/) e o [blender-mcp](https://github.com/ahujasid/blender-mcp) da comunidade. Também podes usar outros MCP e ferramentas. As [instruções de ligação](Docs/Organizacao-PRY.md#blender-mcp) ajudam a trabalhar sem abrir a interface.
 
-## Estúdio PRY
+## Estúdio Pryors
 
 O jogador dirige a visão criativa e aprova os estudos que mudam a identidade do jogo. A produção executiva cabe ao orquestrador, que mantém esta conversa disponível, decide a ordem de integração e responde pelo resultado jogável. O jogador pode mudar prioridades a qualquer momento. Não o obrigar a gerir departamentos nem a repetir decisões.
 
 ### Como arrancar um trabalho
 
-1. Consultar a conversa do PRY e a documentação da área para confirmar a versão entregue, as decisões e as pendências. Distinguir um pedido de estudo de um pedido de implementação.
+1. Consultar a conversa do Pryors e a documentação da área para confirmar a versão entregue, as decisões e as pendências. Distinguir um pedido de estudo de um pedido de implementação.
 2. Produção descreve a experiência que o jogador deve conseguir ter, o responsável principal, as dependências, os ficheiros, o teste de aceitação e os limites. Escolher a menor fatia que se possa experimentar no Unreal.
 3. Ativar apenas os especialistas necessários. Em regra um, no máximo dois em simultâneo. Trabalhos pequenos e dependentes ficam com o orquestrador. As responsabilidades são estáveis, os agentes são temporários e não subdelegam. Um único responsável pode acumular áreas.
 4. Num pedido transversal, combinar primeiro as interfaces entre departamentos. Por exemplo, Veículos define o estado da saída em movimento, Animação trata da transição e QA verifica em solo e em rede que o condutor fica a pé e o carro continua livre.

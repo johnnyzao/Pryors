@@ -7,12 +7,12 @@ import subprocess
 import tempfile
 import time
 from pathlib import Path
-from pry_output import OUTPUT, capture_directory
+from pryors_output import OUTPUT, capture_directory
 
 ROOT = Path(__file__).resolve().parents[1]
-APP = ROOT / "Builds/PRY/Windows/Pry/Binaries/Win64/Pry.exe"
-MAP = "/Game/Pry/Maps/Patio?Admin?Parque?Profile=1"
-MENU = "/Game/Pry/Maps/Menu"
+APP = ROOT / "Builds/Pryors/Windows/Pryors/Binaries/Win64/Pryors.exe"
+MAP = "/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1"
+MENU = "/Game/Pryors/Maps/Menu"
 PATIO_TARGETS = 12
 
 
@@ -39,7 +39,7 @@ class Player:
         self.proc = subprocess.Popen(
             [str(app), url, "-game", "-NoSound", "-NoSteam", "-NoAnalytics", "-unattended",
              "-nosplash", "-NoCrashDialog", "-forcelogflush", "-NoLogTimes", "-ExecCmds=t.MaxFPS 35",
-             f"-abslog={self.log}", f"-UserDir={run / name}", f"-PryBayProbe={self.path}",
+             f"-abslog={self.log}", f"-UserDir={run / name}", f"-PryorsBayProbe={self.path}",
              *flags, *extra.split()],
             cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
 
@@ -52,12 +52,12 @@ class Player:
                         break
                     self.offset += len(raw)
                     line = raw.decode("utf8", errors="replace").strip()
-                    if "PRY_PATIO_STATE " in line:
+                    if "PRYORS_PATIO_STATE " in line:
                         self.last = dict(re.findall(r"(\w+)=([^ ]+)", line))
                         self.samples += 1
                         if self.last["map"] != "Patio" or self.last["city"] != "1":
                             raise AssertionError((self.name, line))
-                    elif any(s in line for s in ("PRY_CONNECTION", "Error:", "Fatal error",
+                    elif any(s in line for s in ("PRYORS_CONNECTION", "Error:", "Fatal error",
                                                   "Assertion failed", "listening on port", "Join succeeded")):
                         self.messages.append(line)
         if self.proc.poll() is not None:
@@ -83,7 +83,7 @@ class Player:
 
     def notice(self, value):
         self.read()
-        return any("PRY_CONNECTION " + value in m for m in self.messages)
+        return any("PRYORS_CONNECTION " + value in m for m in self.messages)
 
     def returned_to_menu(self):
         return self.notice(f"RETURN map={MENU}")
@@ -115,7 +115,7 @@ def exercise(app, run, port, pictures):
     active = []
 
     def start(name, url=None, render=False, extra=""):
-        player = Player(app, run, name, url or f"{addr}?Profile=0?PryName={name}", render, extra)
+        player = Player(app, run, name, url or f"{addr}?Profile=0?PryorsName={name}", render, extra)
         all_players.append(player)
         return player
 
@@ -153,7 +153,7 @@ def exercise(app, run, port, pictures):
         png.unlink()
 
     try:
-        host = start("Host", MAP+"?listen?MaxPlayers=3?PryName=Ines",
+        host = start("Host", MAP+"?listen?MaxPlayers=3?PryorsName=Ines",
                      extra=f"-port={port} -MULTIHOME=127.0.0.1")
         active.append(host)
         stable(cars=0)
@@ -168,7 +168,7 @@ def exercise(app, run, port, pictures):
         first.leave()
         active.remove(first)
         stable(cars=1, driver=-1)
-        second = start("Rui2", addr+"?Profile=0?PryName=Rui")
+        second = start("Rui2", addr+"?Profile=0?PryorsName=Rui")
         active.append(second)
         stable()
         assert second.last["me"] != first.last["me"] and second.last["name"] == "Rui"

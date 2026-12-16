@@ -1,0 +1,818 @@
+#include "PryorsSettings.h"
+#include "PryorsText.h"
+#include "PryorsDisplay.h"
+#include "PryorsVideo.h"
+#include "PryorsHomeMode.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "PryorsSettingsPanel.h"
+#include "PryorsSettingsWidget.h"
+#include "PryorsAdminMenu.h"
+#include "PryorsConnection.h"
+#include "PryorsGame.h"
+#include "PryorsBlock.h"
+#include "PryorsChart.h"
+#include "PryorsPings.h"
+#include "Kismet/GameplayStatics.h"
+#include "PryorsSfx.h"
+#include "AudioDevice.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputKeyEventArgs.h"
+#include "Misc/ConfigCacheIni.h"
+#include "Misc/DelayedAutoRegister.h"
+#include "Misc/Paths.h"
+
+namespace
+{
+    bool UseMatchSettingsConfig()
+    {
+#if !UE_BUILD_SHIPPING
+        const TCHAR* CommandLine=FCommandLine::Get();
+        if (FParse::Param(CommandLine,TEXT("PryorsWalkthrough")) &&
+            !FParse::Param(CommandLine,TEXT("PryorsSettings"))) return false;
+#endif
+        return GConfig && !GGameUserSettingsIni.IsEmpty();
+    }
+
+    void ApplyMasterVolume(UWorld& World,int32 Percent)
+    {
+        PryorsSfx::ApplyMaster(&World,Percent);
+    }
+
+    using PryorsSettings::EPerspectiveMode;
+
+    EPerspectiveMode LoadPerspectiveMode()
+    {
+        using namespace PryorsSettings;
+        if (!UseMatchSettingsConfig()) return EPerspectiveMode::Automatic;
+        int32 Mode=INDEX_NONE;
+        if (GConfig->GetInt(Section,PerspectiveKey,Mode,GGameUserSettingsIni) &&
+            Mode>=0 && Mode<PerspectiveModeCount) return EPerspectiveMode(Mode);
+
+        // The old switch had no saved choice of fixed view.
+        bool bAutomatic=true;
+        GConfig->GetBool(Section,TEXT("AutoFirstPerson"),bAutomatic,GGameUserSettingsIni);
+        return bAutomatic ? EPerspectiveMode::Automatic : EPerspectiveMode::Third;
+    }
+
+    EPerspectiveMode CyclePerspective(EPerspectiveMode Mode,int32 Direction)
+    {
+        const int32 Count=PryorsSettings::PerspectiveModeCount;
+        return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
+    }
+
+    using PryorsSettings::EShoulderMode;
+
+    EShoulderMode LoadShoulderMode()
+    {
+        using namespace PryorsSettings;
+        if (!UseMatchSettingsConfig()) return EShoulderMode::Right;
+        int32 Mode=INDEX_NONE;
+        if (GConfig->GetInt(Section,ShoulderKey,Mode,GGameUserSettingsIni) &&
+            Mode>=0 && Mode<ShoulderModeCount) return EShoulderMode(Mode);
+
+        // Previous profiles stored 0=Automatic, 1=Right, 2=Left under ShoulderMode.
+        int32 Legacy=INDEX_NONE;
+        if (GConfig->GetInt(Section,TEXT("ShoulderMode"),Legacy,GGameUserSettingsIni) && Legacy==2)
+            return EShoulderMode::Left;
+        return EShoulderMode::Right;
+    }
+
+    EShoulderMode CycleShoulder(EShoulderMode Mode,int32 Direction)
+    {
+        const int32 Count=PryorsSettings::ShoulderModeCount;
+        return EShoulderMode((int32(Mode)+Direction%Count+Count)%Count);
+    }
+
+    void SaveShoulderMode(EShoulderMode Mode)
+    {
+        using namespace PryorsSettings;
+        if (!UseMatchSettingsConfig()) return;
+        GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
+        PryorsSettings::Commit();
+    }
+
+    void SavePerspectiveMode(EPerspectiveMode Mode)
+    {
+        using namespace PryorsSettings;
+        if (!UseMatchSettingsConfig()) return;
+        GConfig->SetInt(Section,PerspectiveKey,int32(Mode),GGameUserSettingsIni);
+        PryorsSettings::Commit();
+    }
+
+}
+
+namespace
+{
+    using FStored=TMap<TPair<FString,FName>,FString>;
+    FStored Known; // player values as this window last read or wrote them
+    bool bProtected=false;
+
+    FStored PlayerValues(const FConfigFile& File)
+    {
+        FStored Result;
+        TArray<FString> Names;
+        File.GetKeys(Names);
+        for (const FString& Name : Names)
+            if (const FConfigSection* Values=Name.StartsWith(TEXT("Pryors.")) ? File.FindSection(Name) : nullptr)
+                for (FConfigSection::TConstIterator It(*Values);It;++It)
+                    Result.Add({Name,It.Key()},It.Value().GetSavedValueForWriting());
+        return Result;
+    }
+
+    // A test without its own -UserDir shares the player's file and must leave it alone.
+    bool OwnsFile()
+    {
+        const TCHAR* Line=FCommandLine::Get();
+        FString Folder;
+        return FParse::Value(Line,TEXT("UserDir="),Folder) ||
+            !(FApp::IsUnattended() || FParse::Param(Line,TEXT("RenderOffscreen")));
+    }
+
+    void PutValue(const TPair<FString,FName>& Key,const FString* Value)
+    {
+        const FString Name=Key.Value.ToString();
+        if (Value) GConfig->SetString(*Key.Key,*Name,**Value,GGameUserSettingsIni);
+        else GConfig->RemoveKey(*Key.Key,*Name,GGameUserSettingsIni);
+    }
+
+    // Servers skip the display subsystem but also save on exit.
+    FDelayedAutoRegisterHelper ProtectAtStart(EDelayedRegisterRunPhase::EndOfEngineInit,[](){ PryorsSettings::Protect(); });
+}
+
+void PryorsSettings::Protect()
+{
+    if (bProtected || GIsEditor || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    FConfigFile* File=GConfig->FindConfigFile(GGameUserSettingsIni);
+    if (!File) return;
+    File->NoSave=true;
+    Known=PlayerValues(*File);
+    bProtected=true;
+}
+
+void PryorsSettings::Commit()
+{
+    if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    Protect();
+    if (!bProtected)
+    {
+        GConfig->Flush(false,GGameUserSettingsIni);
+        return;
+    }
+    FConfigFile* File=GConfig->FindConfigFile(GGameUserSettingsIni);
+    if (!File || !OwnsFile()) return;
+    const FStored Mine=PlayerValues(*File);
+
+    // Keep what another window saved in the meantime, except where this one changed the same value.
+    FStored Merged;
+    FConfigFile Disk;
+    const FString Path=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
+    if (FPaths::FileExists(Path)) Disk.Read(Path);
+    if (Disk.Num()>0)
+    {
+        const FStored Theirs=PlayerValues(Disk);
+        TSet<TPair<FString,FName>> Keys;
+        for (const auto& Entry : Mine) Keys.Add(Entry.Key);
+        for (const auto& Entry : Theirs) Keys.Add(Entry.Key);
+        const auto Same=[](const FString* A,const FString* B){ return A && B ? A->Equals(*B) : A==B; };
+        for (const auto& Key : Keys)
+        {
+            const FString* Own=Mine.Find(Key);
+            const FString* Other=Theirs.Find(Key);
+            if (!Same(Own,Known.Find(Key)) || Same(Own,Other)) continue;
+            Merged.Add(Key,Own ? *Own : FString());
+            PutValue(Key,Other);
+        }
+    }
+    File->NoSave=false;
+    const bool bSaved=GConfig->Flush(false,GGameUserSettingsIni);
+    File->NoSave=true;
+    // This window keeps showing its own values, so a later save does not mistake them for a change.
+    for (const auto& Entry : Merged) PutValue(Entry.Key,Mine.Find(Entry.Key));
+    if (bSaved) Known=Mine;
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_SETTINGS saved=%d merged=%d"),int32(bSaved),Merged.Num());
+}
+
+void PryorsSettings::FValues::Load()
+{
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->GetFloat(Section,PryorsSettings::Fov,Fov,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
+        GConfig->GetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
+        PerspectiveMode=LoadPerspectiveMode();
+        GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+        ShoulderMode=LoadShoulderMode();
+        GConfig->GetBool(Section,PryorsSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
+    }
+    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    Volume=FMath::Clamp(Volume,0,100);
+}
+
+const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
+{
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Label(Setting);
+    switch (Setting)
+    {
+    case EPryorsSetting::Fov: return TEXT("Field of view");
+    case EPryorsSetting::Sensitivity: return TEXT("Mouse sensitivity");
+    case EPryorsSetting::Confirmation: return TEXT("Confirmation sound");
+    case EPryorsSetting::Volume: return TEXT("Master volume");
+    case EPryorsSetting::Environment: return TEXT("Ambience");
+    case EPryorsSetting::Weapons: return TEXT("Weapons");
+    case EPryorsSetting::Impacts: return TEXT("Impacts");
+    case EPryorsSetting::Eliminations: return TEXT("Eliminations");
+    case EPryorsSetting::Effects: return TEXT("Other effects");
+    case EPryorsSetting::Interface: return TEXT("Interface");
+    case EPryorsSetting::Perspective: return TEXT("Perspective");
+    case EPryorsSetting::AimBehavior: return TEXT("Aim mode");
+    case EPryorsSetting::Shoulder: return TEXT("Shoulder");
+    case EPryorsSetting::AutoReload: return TEXT("Auto reload");
+    case EPryorsSetting::Resolution: return TEXT("Resolution");
+    case EPryorsSetting::Borderless: return TEXT("Borderless fullscreen");
+    case EPryorsSetting::Language: return TEXT("Language");
+    default: return TEXT("");
+    }
+}
+
+bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
+{
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
+    if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
+    if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
+    return Setting==EPryorsSetting::Confirmation && bConfirm;
+}
+
+FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
+{
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
+        return FString::Printf(TEXT("%d%%"),PryorsSfx::CategoryVolume(Setting));
+    switch (Setting)
+    {
+    case EPryorsSetting::Resolution:
+    {
+        const FIntPoint Size=PryorsDisplay::Resolution();
+        return FString::Printf(TEXT("%d × %d"),Size.X,Size.Y);
+    }
+    case EPryorsSetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
+    case EPryorsSetting::Sensitivity:
+    {
+        const FString Value=FString::Printf(TEXT("%.2f"),Sensitivity);
+        return PryorsText::Portuguese() ? Value.Replace(TEXT("."),TEXT(",")) : Value;
+    }
+    case EPryorsSetting::Language: return PryorsText::Name(PryorsText::Current());
+    case EPryorsSetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
+    case EPryorsSetting::Perspective:
+        return PerspectiveMode==EPerspectiveMode::First ? TEXT("First") :
+            PerspectiveMode==EPerspectiveMode::Third ? TEXT("Third") : TEXT("Automatic");
+    case EPryorsSetting::AimBehavior: return bAimToggle ? TEXT("Toggle") : TEXT("Hold");
+    case EPryorsSetting::Shoulder:
+        return ShoulderMode==EShoulderMode::Left ? TEXT("Left") : TEXT("Right");
+    default: return Enabled(Setting) ? TEXT("On") : TEXT("Off");
+    }
+}
+
+bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) const
+{
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
+        return PryorsSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
+    switch (Setting)
+    {
+    case EPryorsSetting::Resolution: return PryorsDisplay::AtLimit(Direction);
+    case EPryorsSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
+    case EPryorsSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
+    case EPryorsSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
+    default: return false;
+    }
+}
+
+bool PryorsSettings::FValues::IsRange(EPryorsSetting Setting)
+{
+    return Setting==EPryorsSetting::Fov || Setting==EPryorsSetting::Sensitivity || Setting==EPryorsSetting::Volume ||
+        (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface);
+}
+
+float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
+{
+    switch (Setting)
+    {
+    case EPryorsSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
+    case EPryorsSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
+    case EPryorsSetting::Volume: return Volume*.01f;
+    default: return PryorsSfx::CategoryVolume(Setting)*.01f;
+    }
+}
+
+bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld* World)
+{
+    if (!IsRange(Setting)) return false;
+    Fraction=FMath::Clamp(Fraction,0.f,1.f);
+    const int32 Percent=FMath::RoundToInt(Fraction*100.f);
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface) return PryorsSfx::SetCategory(Setting,Percent);
+    const bool bStore=UseMatchSettingsConfig();
+    if (Setting==EPryorsSetting::Volume)
+    {
+        if (Percent==Volume) return false;
+        Volume=Percent;
+        if (World) ApplyMasterVolume(*World,Volume);
+        if (bStore) GConfig->SetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
+        return true;
+    }
+    const bool bFov=Setting==EPryorsSetting::Fov;
+    float& Value=bFov ? Fov : Sensitivity;
+    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
+    Value=Next;
+    if (bStore) GConfig->SetString(Section,bFov ? PryorsSettings::Fov : PryorsSettings::Sensitivity,
+        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    return true;
+}
+
+bool PryorsSettings::UsesFile() { return UseMatchSettingsConfig(); }
+
+void PryorsSettings::Save()
+{
+    if (UseMatchSettingsConfig()) Commit();
+}
+
+bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
+{
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
+    if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
+    if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
+    if (Setting==EPryorsSetting::Borderless) { PryorsDisplay::ToggleBorderless(); return true; }
+    if (Setting==EPryorsSetting::Language) { PryorsText::Step(Direction); return true; }
+    const TCHAR* Name=nullptr;
+    FString Value;
+    switch (Setting)
+    {
+    case EPryorsSetting::Fov:
+    {
+        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
+        if (Next==Fov) return false;
+        Fov=Next;
+        Name=PryorsSettings::Fov;
+        Value=FString::SanitizeFloat(Fov);
+        break;
+    }
+    case EPryorsSetting::Sensitivity:
+    {
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
+        Sensitivity=Next;
+        Name=PryorsSettings::Sensitivity;
+        Value=FString::SanitizeFloat(Sensitivity);
+        break;
+    }
+    case EPryorsSetting::Confirmation:
+        bConfirm=!bConfirm;
+        Name=Confirmation;
+        Value=bConfirm ? TEXT("True") : TEXT("False");
+        break;
+    case EPryorsSetting::Volume:
+    {
+        const int32 Next=FMath::Clamp(Volume+5*Direction,0,100);
+        if (Next==Volume) return false;
+        Volume=Next;
+        if (World) ApplyMasterVolume(*World,Volume);
+        Name=PryorsSettings::Volume;
+        Value=FString::FromInt(Volume);
+        break;
+    }
+    case EPryorsSetting::Perspective:
+        PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
+        SavePerspectiveMode(PerspectiveMode);
+        return true;
+    case EPryorsSetting::Shoulder:
+        ShoulderMode=CycleShoulder(ShoulderMode,Direction);
+        SaveShoulderMode(ShoulderMode);
+        return true;
+    case EPryorsSetting::AimBehavior:
+        bAimToggle=!bAimToggle;
+        Name=AimToggle;
+        Value=bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    case EPryorsSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=PryorsSettings::AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
+        break;
+    default:
+        return false;
+    }
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
+        PryorsSettings::Commit();
+    }
+    return true;
+}
+
+void PryorsSettings::FPerspectiveOptions::Load()
+{
+    bViewFlipped=false;
+    bShoulderFlipped=false;
+    if (!UseMatchSettingsConfig()) return;
+    ShoulderMode=LoadShoulderMode();
+    Mode=LoadPerspectiveMode();
+    GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
+}
+
+bool PryorsSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
+{
+    if (Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip) bViewFlipped=false;
+    const bool bDefaultFirst=Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
+    return bDefaultFirst!=bViewFlipped;
+}
+
+void PryorsSettings::FPerspectiveOptions::ToggleView(bool bAiming)
+{
+    const bool bAutoChanged=Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip;
+    bViewFlipped=bAutoChanged || !bViewFlipped;
+    bAimingAtFlip=bAiming;
+}
+
+void APryorsCharacter::LoadMatchSettings()
+{
+    using namespace PryorsSettings;
+    PerspectiveOptions.Load();
+    Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
+    Shoulder.Restore(PerspectiveOptions.PreferredSide());
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
+        GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
+        GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
+        GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
+    }
+    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    MasterVolume=FMath::Clamp(MasterVolume,0,100);
+    ApplyMasterVolume(*GetWorld(),MasterVolume);
+}
+
+bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction)
+{
+    using namespace PryorsSettings;
+    if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
+    if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
+    if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
+    if (Setting==EPryorsSetting::Borderless) { PryorsDisplay::ToggleBorderless(); return true; }
+    if (Setting==EPryorsSetting::Language) { PryorsText::Step(Direction); return true; }
+    const TCHAR* Name=nullptr;
+    FString Value;
+    switch (Setting)
+    {
+    case EPryorsSetting::Fov:
+    {
+        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
+        if (Next==BaseFov) return false;
+        BaseFov=Next;
+        Name=Fov;
+        Value=FString::SanitizeFloat(BaseFov);
+        break;
+    }
+    case EPryorsSetting::Sensitivity:
+    {
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
+        Sensitivity=Next;
+        Name=PryorsSettings::Sensitivity;
+        Value=FString::SanitizeFloat(Sensitivity);
+        break;
+    }
+    case EPryorsSetting::Confirmation:
+        bConfirmSound=!bConfirmSound;
+        Name=Confirmation;
+        Value=bConfirmSound ? TEXT("True") : TEXT("False");
+        break;
+    case EPryorsSetting::Volume:
+    {
+        const int32 Next=FMath::Clamp(MasterVolume+5*Direction,0,100);
+        if (Next==MasterVolume) return false;
+        MasterVolume=Next;
+        ApplyMasterVolume(*GetWorld(),MasterVolume);
+        Name=Volume;
+        Value=FString::FromInt(MasterVolume);
+        break;
+    }
+    case EPryorsSetting::Perspective:
+        EndAim();
+        PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
+        PerspectiveOptions.bViewFlipped=false;
+        SavePerspectiveMode(PerspectiveOptions.Mode);
+        return true;
+    case EPryorsSetting::Shoulder:
+        PerspectiveOptions.ShoulderMode=CycleShoulder(PerspectiveOptions.ShoulderMode,Direction);
+        PerspectiveOptions.bShoulderFlipped=false;
+        SaveShoulderMode(PerspectiveOptions.ShoulderMode);
+        return true;
+    case EPryorsSetting::AimBehavior:
+        EndAim();
+        PerspectiveOptions.bAimToggle=!PerspectiveOptions.bAimToggle;
+        Name=AimToggle;
+        Value=PerspectiveOptions.bAimToggle ? TEXT("True") : TEXT("False");
+        break;
+    case EPryorsSetting::AutoReload:
+        bAutoReload=!bAutoReload;
+        Name=AutoReload;
+        Value=bAutoReload ? TEXT("True") : TEXT("False");
+        break;
+    default:
+        return false;
+    }
+    if (UseMatchSettingsConfig())
+    {
+        GConfig->SetString(Section,Name,*Value,GGameUserSettingsIni);
+        PryorsSettings::Commit();
+    }
+    return true;
+}
+
+static bool IsPing(const FKey& Key)
+{
+    return PryorsKeys::Is(EPryorsAction::Ping,Key) || PryorsKeys::Is(EPryorsAction::PingSecond,Key);
+}
+
+void APryorsPlayerController::SetMapOpen(bool bOpen)
+{
+    bMapOpen=bOpen;
+    if (bOpen)
+    {
+        if (auto* PlayerPawn=Cast<APryorsCharacter>(GetPawn())) PlayerPawn->SuspendMatchInput();
+        TArray<FKey> Held;
+        EKeys::GetAllKeys(Held);
+        for (const FKey& K : Held)
+            if (!K.IsAnalog() && IsInputKeyDown(K)) MenuKeys.Add(K);
+    }
+    FlushPressedKeys();
+    bShowMouseCursor=bOpen;
+    if (bOpen)
+        SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+
+bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (IsLocalController())
+    {
+        const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
+        if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->Block && GS->Block->Shop.Open())
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                GS->Block->Shop.Input(*this,Key);
+            }
+            return true;
+        }
+        if (Admin && Admin->bOpen)
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                Admin->Input(*this,Key);
+            }
+            return true;
+        }
+        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+            PryorsKeys::Is(EPryorsAction::Admin,Key) && Args.Event==IE_Pressed)
+        {
+            MenuKeys.Add(Key);
+            Admin->SetOpen(*this,true);
+            return true;
+        }
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
+        {
+            const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+            if (bAdminMode && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
+            {
+                MenuKeys.Add(Key);
+                if (!Runner->Ride && !Runner->Out())
+                {
+                    auto* Move=Runner->GetCharacterMovement();
+                    Move->StopMovementImmediately();
+                    Move->MaxFlySpeed=1800.f;
+                    Move->BrakingDecelerationFlying=5000.f;
+                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_ADMIN flight=%d"),int32(Move->IsFlying()));
+                }
+                return true;
+            }
+            if (GetWorld()->GetAuthGameMode<APryorsHomeMode>() && (PryorsKeys::Is(EPryorsAction::Menu,Key) || PryorsKeys::Is(EPryorsAction::Map,Key)))
+            {
+                UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("WorldMap"));
+                return true;
+            }
+        }
+        if (Runner && FieldInput(Args,*Runner)) return true;
+        if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && PryorsKeys::Is(EPryorsAction::Map,Key) && Args.Event==IE_Pressed))
+        {
+            if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick)
+            {
+                MenuKeys.Add(Key);
+                if (PryorsKeys::Is(EPryorsAction::Map,Key) || Key==EKeys::Escape) SetMapOpen(!bMapOpen);
+                else if (Runner && (IsPing(Key) || Key==EKeys::LeftMouseButton))
+                {
+                    int32 W=0,H=0;
+                    float MX=0,MY=0;
+                    GetViewportSize(W,H);
+                    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+                    if (State && W>0 && H>0 && GetMousePosition(MX,MY))
+                    {
+                        const FPryorsChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab);
+                        FVector Point;
+                        if (Map.Unproject(MX,MY,Point)) PryorsPings::Mark(*Runner,Point);
+                        else if (!Map.Dock && Key==EKeys::LeftMouseButton &&
+                            MX/Map.Scale>=Map.L+743 && MX/Map.Scale<=Map.L+956 &&
+                            MY/Map.Scale>=Map.T+522 && MY/Map.Scale<=Map.T+578) SetMapOpen(false);
+                    }
+                }
+            }
+            return true;
+        }
+        if (Trading())
+        {
+            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up)))
+            {
+                MenuKeys.Add(Key);
+                TradeInput(Key);
+            }
+            return true;
+        }
+        if (bSettingsOpen || (Runner && PryorsKeys::Is(EPryorsAction::Menu,Key) && Args.Event==IE_Pressed))
+        {
+            if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) MenuKeys.Add(Key);
+            if (!bSettingsOpen) SetSettingsOpen(true);
+            else if (Runner && (Args.Event==IE_Pressed || Args.Event==IE_Repeat ||
+                (Args.Event==IE_DoubleClick && Key==EKeys::LeftMouseButton)))
+                SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
+            else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
+            return true;
+        }
+        if (Runner && IsPing(Key))
+        {
+            if (Args.Event==IE_Pressed) PryorsPings::Aim(*Runner,*this);
+            return true;
+        }
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity && Args.Event==IE_Pressed)
+        {
+            if (GS->Block && GS->Block->Input(*this,Key)) return true;
+            if (PryorsKeys::Is(EPryorsAction::Leave,Key))
+            {
+                if (GetNetMode()==NM_ListenServer)
+                    CityNotice(TEXT("The host is keeping the city open"));
+                else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
+                return true;
+            }
+            const int32 Choice=PryorsKeys::Is(EPryorsAction::CipherLeft,Key) ? 1 : PryorsKeys::Is(EPryorsAction::CipherUp,Key) ? 2 :
+                PryorsKeys::Is(EPryorsAction::CipherRight,Key) ? 3 : PryorsKeys::Is(EPryorsAction::Report,Key) ? 4 : 0;
+            if (Choice) { ServerCityAction(Choice); return true; }
+        }
+        // A held key that was consumed by the menu only resumes on a fresh press.
+        if (Args.Event==IE_Pressed) MenuKeys.Remove(Key);
+        else if (MenuKeys.Contains(Key)) return true;
+    }
+    return Super::InputKey(Args);
+}
+
+void APryorsPlayerController::SetSettingsOpen(bool bOpen)
+{
+    bSettingsOpen=bOpen;
+    SettingsPanel.Open(PryorsSettingsPanel::EContext::Match);
+    if (bOpen && IsLocalController() && FApp::CanEverRender())
+    {
+        if (!SettingsView) SettingsView=CreateWidget<UPryorsSettingsWidget>(this,UPryorsSettingsWidget::StaticClass());
+        if (SettingsView && !SettingsView->IsInViewport())
+        {
+            SettingsView->SetVisibility(ESlateVisibility::HitTestInvisible);
+            SettingsView->AddToViewport(50);
+        }
+    }
+    else if (!bOpen && SettingsView) SettingsView->RemoveFromParent();
+    if (bOpen)
+    {
+        TArray<FKey> Keys;
+        EKeys::GetAllKeys(Keys);
+        for (const FKey& Key : Keys)
+            if (!Key.IsAnalog() && IsInputKeyDown(Key)) MenuKeys.Add(Key);
+        if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) Runner->SuspendMatchInput();
+    }
+    FlushPressedKeys();
+    bShowMouseCursor=bOpen;
+    if (bOpen)
+        SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
+    else SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+
+PryorsSettings::FValues APryorsPlayerController::MatchPrefs() const
+{
+    PryorsSettings::FValues Prefs;
+    if (const auto* Runner=Cast<APryorsCharacter>(GetPawn()))
+    {
+        Prefs.Fov=Runner->BaseFov;
+        Prefs.Sensitivity=Runner->Sensitivity;
+        Prefs.bConfirm=Runner->bConfirmSound;
+        Prefs.Volume=Runner->MasterVolume;
+        Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
+        Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
+        Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
+        Prefs.bAutoReload=Runner->bAutoReload;
+    }
+    return Prefs;
+}
+
+void APryorsPlayerController::SettingsResult(PryorsSettingsPanel::EResult Result)
+{
+    using PryorsSettingsPanel::EResult;
+    switch (Result)
+    {
+    case EResult::Moved: PryorsSfx::MenuCue(this,false); break;
+    case EResult::Changed: PryorsSfx::MenuCue(this,true); break;
+    case EResult::Back: SetSettingsOpen(false); break;
+    case EResult::ExitToMenu:
+    {
+        SetSettingsOpen(false);
+        const auto* GS=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+        if (GS && GS->bCity && !GS->Block)
+        {
+            if (GetNetMode()==NM_ListenServer)
+                CityNotice(TEXT("The host is keeping the city open"));
+            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
+        }
+        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"));
+        break;
+    }
+    default: break;
+    }
+}
+
+bool APryorsPlayerController::SettingsStep(int32 Row,int32 Direction)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    return Runner && Row>=0 && Row<PryorsSettingsPanel::SettingCount &&
+        Runner->AdjustMatchSetting(PryorsSettingsPanel::General[Row],Direction);
+}
+
+bool APryorsPlayerController::SettingsSlide(int32 Row,float Fraction)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    auto Prefs=MatchPrefs();
+    if (!Runner || !Prefs.Slide(PryorsSettingsPanel::General[Row],Fraction,GetWorld())) return false;
+    Runner->BaseFov=Prefs.Fov;
+    Runner->Sensitivity=Prefs.Sensitivity;
+    Runner->MasterVolume=Prefs.Volume;
+    return true;
+}
+
+void APryorsPlayerController::SettingsRelease() { SettingsResult(SettingsPanel.Release()); }
+
+void APryorsPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClick)
+{
+    if (!bSettingsOpen) return;
+    const auto Prefs=MatchPrefs();
+    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
+        [this](int32 Row,float Fraction){ return SettingsSlide(Row,Fraction); }));
+}
+
+bool APryorsPlayerController::SettingsMouse(FVector2D& MenuPosition) const
+{
+    int32 W=0,H=0;
+    float MouseX=0,MouseY=0;
+    GetViewportSize(W,H);
+    if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return false;
+    MenuPosition=PryorsSettingsPanel::ToMenu(FVector2D(MouseX,MouseY),FVector2D(W,H));
+    return true;
+}
+
+void APryorsPlayerController::SettingsInput(APryorsCharacter& Runner,const FKey& Key,bool bRepeat)
+{
+    if ((!SettingsPanel.Keys.bCapture || SettingsPanel.Keys.bConfirm) && !bRepeat)
+    {
+        if (Key==EKeys::LeftMouseButton)
+        {
+            FVector2D Position;
+            if (SettingsMouse(Position)) SettingsPoint(Position,true);
+            return;
+        }
+    }
+    const auto Prefs=MatchPrefs();
+    SettingsResult(SettingsPanel.Input(Key,bRepeat,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); }));
+}
+
+void APryorsPlayerController::EndPlay(const EEndPlayReason::Type Reason)
+{
+    if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
+    if (bMapOpen) SetMapOpen(false);
+    if (bSettingsOpen) SetSettingsOpen(false);
+    Super::EndPlay(Reason);
+}

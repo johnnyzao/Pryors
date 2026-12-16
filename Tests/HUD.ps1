@@ -7,14 +7,14 @@ param(
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-$project=Join-Path $root 'Pry.uproject'
+$project=Join-Path $root 'Pryors.uproject'
 if (!$EngineRoot) {
     $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
 }
 $exe=if ($DebugGame) {'UnrealEditor-Win64-DebugGame-Cmd.exe'} else {'UnrealEditor-Cmd.exe'}
 . (Join-Path $PSScriptRoot 'Output.ps1')
-$dest=Resolve-PryTestOutput $CaptureDirectory
+$dest=Resolve-PryorsTestOutput $CaptureDirectory
 $run=New-Item -ItemType Directory -Path (Join-Path $root ('output/hud-'+[guid]::NewGuid().ToString('N')))
 $probe=Join-Path $run.FullName 'input'
 $log=Join-Path $run.FullName 'game.log'
@@ -25,8 +25,8 @@ function Wait-HUD([string]$Pattern,[int]$Seconds=20) {
         if ($game.HasExited) { throw "Editor exited before $Pattern" }
         if (Test-Path -LiteralPath $log) {
             $lines=Get-Content -LiteralPath $log -Tail 100
-            if ($Pattern.StartsWith('PRY_HUD ')) {
-                $lines=$lines | Where-Object {$_ -match 'PRY_HUD '} | Select-Object -Last 1
+            if ($Pattern.StartsWith('PRYORS_HUD ')) {
+                $lines=$lines | Where-Object {$_ -match 'PRYORS_HUD '} | Select-Object -Last 1
             }
             if ($lines -match 'Fatal error|Assertion failed') { throw 'Editor failure' }
             if ($lines -match $Pattern) { return }
@@ -50,35 +50,35 @@ function Save-HUD([string]$Title) {
     Move-Item -LiteralPath "$probe.png" -Destination (Join-Path $dest "$Title.png") -Force
 }
 try {
-    $opts='"'+$project+'" /Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -game -PryHUDProbe -PryKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
+    $opts='"'+$project+'" /Game/Pryors/Maps/Patio?Admin?Parque?Profile=1 -game -PryorsHUDProbe -PryorsKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
     if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/Baia?Profile=0 -game') }
-    $probeFlag='PryBayProbe'
+    $probeFlag='PryorsBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=Start-Process -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts -WorkingDirectory $root -WindowStyle Hidden -PassThru
-    if ($City) { Wait-HUD 'PRY_HUD .*city=1' 150 }
+    if ($City) { Wait-HUD 'PRYORS_HUD .*city=1' 150 }
     else {
-        Wait-HUD 'PRY_PATIO_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
+        Wait-HUD 'PRYORS_PATIO_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
         Send-HUD 'bruma patio'
-        Wait-HUD 'PRY_HUD .*ammo=24 design=0'
+        Wait-HUD 'PRYORS_HUD .*ammo=24 design=0'
     }
     if ($Reload) {
         foreach ($view in 'terceira','primeira') {
             if ($view -eq 'primeira') { Send-HUD 'bruma perspective' }
             Save-HUD "normal-$view"
             Send-HUD 'bruma fire'
-            Wait-HUD 'PRY_HUD .*ammo=23 '
+            Wait-HUD 'PRYORS_HUD .*ammo=23 '
             # Allow the 250 ms input probe to consume reload before the screenshot command.
             Send-HUD 'bruma reload' 500
             Save-HUD "recarga-$view"
-            Wait-HUD 'PRY_HUD .*ammo=24 '
+            Wait-HUD 'PRYORS_HUD .*ammo=24 '
         }
         Send-HUD 'bruma swap'
-        Wait-HUD 'PRY_HUD .*ammo=10 design=1 '
+        Wait-HUD 'PRYORS_HUD .*ammo=10 design=1 '
         Send-HUD 'bruma fire'
-        Wait-HUD 'PRY_HUD .*ammo=9 design=1 '
+        Wait-HUD 'PRYORS_HUD .*ammo=9 design=1 '
         Save-HUD 'brasa-ativa'
         Send-HUD 'bruma swap'
-        Wait-HUD 'PRY_HUD .*ammo=24 design=0 '
+        Wait-HUD 'PRYORS_HUD .*ammo=24 design=0 '
         Save-HUD 'brasa-inativa'
         Write-Output "HUD reload PASS ${Width}x$Height"
         return
@@ -106,62 +106,62 @@ try {
     if ($City) { Send-HUD 'place safe' }
     Save-HUD 'Entrada'
     Send-HUD 'bruma aim'
-    Wait-HUD 'PRY_HUD map=0 .*count=1 own=1'
+    Wait-HUD 'PRYORS_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'
     # The same two chart points cover a larger area in the city than in the patio.
     $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'1[789]..,34...','-[56]...,34...'}
     Send-HUD 'map on'
-    Wait-HUD 'PRY_HUD map=1 tab=0 settings=0'
+    Wait-HUD 'PRYORS_HUD map=1 tab=0 settings=0'
     Send-HUD 'bruma point'
-    Wait-HUD "PRY_HUD map=1 .*count=1 own=1 xy=$east ammo=24"
+    Wait-HUD "PRYORS_HUD map=1 .*count=1 own=1 xy=$east ammo=24"
     Save-HUD 'Mapa'
     Send-HUD 'bruma point mouse'
-    Wait-HUD 'PRY_HUD map=1 .*count=0 own=0'
+    Wait-HUD 'PRYORS_HUD map=1 .*count=0 own=0'
     Save-HUD 'Carta'
     Send-HUD 'bruma point west'
-    Wait-HUD "PRY_HUD map=1 .*count=1 own=1 xy=$west ammo=24"
+    Wait-HUD "PRYORS_HUD map=1 .*count=1 own=1 xy=$west ammo=24"
     Send-HUD 'map off'
-    Wait-HUD "PRY_HUD map=0 .*count=1 own=1 xy=$west ammo=24"
+    Wait-HUD "PRYORS_HUD map=0 .*count=1 own=1 xy=$west ammo=24"
     Save-HUD 'Marcador'
     Send-HUD 'tab on'
-    Wait-HUD 'PRY_HUD map=0 tab=1 settings=0'
+    Wait-HUD 'PRYORS_HUD map=0 tab=1 settings=0'
     Save-HUD 'Classificacoes'
     Send-HUD 'settings open'
-    Wait-HUD 'PRY_HUD map=0 tab=0 settings=1'
+    Wait-HUD 'PRYORS_HUD map=0 tab=0 settings=1'
     Save-HUD 'Definicoes'
     Send-HUD 'hudclick drag'
-    Wait-HUD 'PRY_CLICK action=drag controls=0 volume=30'
+    Wait-HUD 'PRYORS_CLICK action=drag controls=0 volume=30'
     Save-HUD 'Volume'
     Send-HUD 'hudclick volume'
-    Wait-HUD 'PRY_CLICK action=volume controls=0 volume=95'
+    Wait-HUD 'PRYORS_CLICK action=volume controls=0 volume=95'
     Send-HUD 'hudclick crosshair'
-    Wait-HUD 'PRY_CLICK action=crosshair controls=0 volume=95'
+    Wait-HUD 'PRYORS_CLICK action=crosshair controls=0 volume=95'
     Send-HUD 'hudclick controls'
-    Wait-HUD 'PRY_CLICK action=controls controls=1 volume=95'
+    Wait-HUD 'PRYORS_CLICK action=controls controls=1 volume=95'
     Save-HUD 'Controlos'
     Send-HUD 'hudclick ping'
-    Wait-HUD 'PRY_CLICK action=ping controls=1 volume=95'
+    Wait-HUD 'PRYORS_CLICK action=ping controls=1 volume=95'
     Send-HUD 'bruma side'
-    Wait-HUD 'PRY_HUD .*settings=1 .*bind=1'
+    Wait-HUD 'PRYORS_HUD .*settings=1 .*bind=1'
     $saved=Get-ChildItem -LiteralPath $run.FullName -Recurse -Filter GameUserSettings.ini -File |
         Select-String -Pattern '^Ping=ThumbMouseButton$'
     if (!$saved) { throw 'The local mouse button preference was not saved' }
     Write-Output 'Ping button persisted in isolated profile'
     Send-HUD 'hudclick back'
-    Wait-HUD 'PRY_CLICK action=back controls=0 volume=95'
+    Wait-HUD 'PRYORS_CLICK action=back controls=0 volume=95'
     Send-HUD 'tab off'
     Send-HUD 'settings close'
     Send-HUD 'bruma side again'
-    Wait-HUD 'PRY_HUD map=0 .*settings=0 count=1 own=1 .*bind=1'
+    Wait-HUD 'PRYORS_HUD map=0 .*settings=0 count=1 own=1 .*bind=1'
     Send-HUD 'bruma side remove'
-    Wait-HUD 'PRY_HUD map=0 .*settings=0 count=0 own=0 .*bind=1'
+    Wait-HUD 'PRYORS_HUD map=0 .*settings=0 count=0 own=0 .*bind=1'
     Send-HUD 'bruma swap'
-    Wait-HUD 'PRY_HUD .*ammo=10 design=1 bind=1'
+    Wait-HUD 'PRYORS_HUD .*ammo=10 design=1 bind=1'
     Save-HUD 'Troca'
     Send-HUD 'bruma swap'
-    Wait-HUD 'PRY_HUD .*ammo=24 design=0 bind=1'
+    Wait-HUD 'PRYORS_HUD .*ammo=24 design=0 bind=1'
     Save-HUD 'Selecao'
-    $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Pry.*dll' | Select-Object -First 1
+    $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Pryors.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }
     if (Select-String -LiteralPath $log -Pattern 'Failed to load .*Barro/HUD|Failed to load font|Fatal error|Assertion failed') {
         throw 'Missing HUD resources or runtime error'
@@ -169,7 +169,7 @@ try {
     Write-Output "HUD PASS ${Width}x$Height"
 } catch {
     if (Test-Path -LiteralPath $log) {
-        Select-String -LiteralPath $log -Pattern 'Error:|Fatal|PRY_HUD|PRY_CLICK|Assertion failed|Failed to load font' |
+        Select-String -LiteralPath $log -Pattern 'Error:|Fatal|PRYORS_HUD|PRYORS_CLICK|Assertion failed|Failed to load font' |
             Select-Object -Last 5 -ExpandProperty Line
     }
     throw

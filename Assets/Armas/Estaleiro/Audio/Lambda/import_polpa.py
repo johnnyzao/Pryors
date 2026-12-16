@@ -13,7 +13,7 @@ import zipfile
 import unreal
 
 
-DESTINATION = "/Game/Pry/Audio"
+DESTINATION = "/Game/Pryors/Audio"
 RELOADS = {
     "01-vaga.wav": "Polpa_reload0",
     "02-brasa.wav": "Polpa_reload1",

@@ -1,4 +1,4 @@
-"""Render seven original game cues for PRY's Estaleiro collection."""
+"""Render seven original game cues for Pryors's Estaleiro collection."""
 
 import argparse
 import math

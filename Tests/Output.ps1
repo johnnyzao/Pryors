@@ -1,4 +1,4 @@
-function Resolve-PryTestOutput([string]$Path) {
+function Resolve-PryorsTestOutput([string]$Path) {
     $outputRoot = Join-Path (Split-Path -Parent $PSScriptRoot) 'output'
     if (![IO.Path]::IsPathRooted($Path)) {
         $relative = $Path -replace '^(\.([\\/])+)+', '' -replace '^output([\\/]+|$)', ''

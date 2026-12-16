@@ -1,6 +1,6 @@
-#include "../Source/Pry/Gameplay/PryImpactRules.h"
+#include "../Source/Pryors/Gameplay/PryorsImpactRules.h"
 
-using namespace PryImpact;
+using namespace PryorsImpact;
 static_assert(Landing(1800) == 0 && Landing(-455) == 0);
 static_assert(Landing(-800) == 0 && Landing(-801) > 0);
 static_assert(Landing(-1799) < 100 && Landing(-1800) == 100);

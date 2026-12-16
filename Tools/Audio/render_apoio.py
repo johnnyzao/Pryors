@@ -1,4 +1,4 @@
-"""Rebuild PRY's support bank from archived CUDA takes and CC0 object recordings."""
+"""Rebuild Pryors's support bank from archived CUDA takes and CC0 object recordings."""
 
 import argparse
 from functools import lru_cache

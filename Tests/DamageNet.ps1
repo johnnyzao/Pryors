@@ -2,7 +2,7 @@
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
-$project=Join-Path $root 'Pry.uproject'
+$project=Join-Path $root 'Pryors.uproject'
 if (!$EngineRoot) {
     $version=(Get-Content -Raw -LiteralPath $project | ConvertFrom-Json).EngineAssociation
     $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
@@ -13,7 +13,7 @@ $held=$false
 $jobs=@{}
 function Start-DamagePeer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
-    $options='-PryDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
+    $options='-PryorsDamageNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $arguments='"'+$project+'" '+$travel+' '+$options
@@ -24,7 +24,7 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/damage-net-'+[guid]::NewGuid().ToString('N')))).FullName
-    Start-DamagePeer server "/Game/Pry/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
+    Start-DamagePeer server "/Game/Pryors/Maps/Patio?Admin?Parque -server -nullrhi -port=$Port -MULTIHOME=127.0.0.1"
     $end=(Get-Date).AddSeconds(180)
     do {
         Start-Sleep -Seconds 1
@@ -42,15 +42,15 @@ try {
             $log=Join-Path $dir "$role.log"
             if ($jobs[$role].HasExited) { throw "$role exited" }
             if (!(Test-Path -LiteralPath $log)) { continue }
-            $lines=Select-String -LiteralPath $log -Pattern 'PRY_NET FAIL|Fatal error|Assertion failed|PRY_NET DONE|Ensure condition failed'
+            $lines=Select-String -LiteralPath $log -Pattern 'PRYORS_NET FAIL|Fatal error|Assertion failed|PRYORS_NET DONE|Ensure condition failed'
             if ($lines -match 'FAIL|Fatal|Assertion|Ensure') { throw "$role failed" }
-            if ($lines -match 'PRY_NET DONE') { ++$done }
+            if ($lines -match 'PRYORS_NET DONE') { ++$done }
         }
         if ((Get-Date) -gt $end) { throw 'Damage test timeout' }
     } until ($done -eq 3)
     $matrix=@{}
     foreach ($role in $jobs.Keys) {
-        $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'PRY_NET OK role=(\w+) case=(\d+) value=(\d+)'
+        $rows=Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'PRYORS_NET OK role=(\w+) case=(\d+) value=(\d+)'
         if ($rows.Count -ne 66) { throw "Incomplete $role" }
         foreach ($row in $rows) {
             $g=$row.Matches[0].Groups
@@ -62,7 +62,7 @@ try {
         if ($null -eq $v -or $v -ne $matrix["attacker-$i"] -or $v -ne $matrix["victim-$i"]) { throw "Mismatch $i" }
     }
     foreach ($peer in 'first','second') {
-        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'PRY_FOLD role=(attacker|victim) down=([-.0-9]+) yaw=([-.0-9]+)')
+        $frames=@(Select-String -LiteralPath (Join-Path $dir "$peer.log") -Pattern 'PRYORS_FOLD role=(attacker|victim) down=([-.0-9]+) yaw=([-.0-9]+)')
         if ($frames.Count -ne 6) { throw "Expected three pose frames per obstruction on $peer, got $($frames.Count)" }
         Write-Output $frames[0].Line
         $side=$frames[0].Matches[0].Groups[1].Value
@@ -74,7 +74,7 @@ try {
     Write-Output ((0..65 | ForEach-Object { $matrix["server-$_"] }) -join ',')
 } catch {
     foreach ($role in $jobs.Keys) {
-        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'PRY_FOLD|PRY_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'PRYORS_FOLD|PRYORS_NET|Error:|Fatal|Failure|Join succeeded|Join request' -ErrorAction SilentlyContinue |
             Select-Object -Last 6 -ExpandProperty Line
     }
     throw

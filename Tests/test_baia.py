@@ -61,14 +61,14 @@ class TestBaia(unittest.TestCase):
         self.assertLess(sum(map(len,groups.values())),65000)
         for (mesh,colour,distance),pieces in groups.items():
             self.assertIn(colour,PALETTE)
-            self.assertTrue(mesh=="Box" or (ROOT/"Content/Pry/Art/Barro"/("SM_"+mesh+".uasset")).is_file())
-            self.assertTrue((ROOT/"Content/Pry/Art/Barro"/("M_"+colour+".uasset")).is_file())
+            self.assertTrue(mesh=="Box" or (ROOT/"Content/Pryors/Art/Barro"/("SM_"+mesh+".uasset")).is_file())
+            self.assertTrue((ROOT/"Content/Pryors/Art/Barro"/("M_"+colour+".uasset")).is_file())
             self.assertGreaterEqual(distance,0)
             for transform in pieces:
                 self.assertTrue(all(map(math.isfinite,transform)))
                 self.assertGreater(min(transform[3:6]),0)
         for model in ("Body","Wheel","Lid","Bag"):
-            self.assertTrue((ROOT/"Content/Pry/Art/Mare"/("SM_Mare"+model+".uasset")).is_file())
+            self.assertTrue((ROOT/"Content/Pryors/Art/Mare"/("SM_Mare"+model+".uasset")).is_file())
 
     def test_practice(self):
         self.assertEqual(len(set(STARTS)),6)

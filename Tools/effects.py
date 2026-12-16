@@ -3,13 +3,13 @@ import unreal as ue
 
 def build_effects():
     lib = ue.EditorAssetLibrary
-    burst = "/Game/Pry/Effects/NS_Ricochet"
+    burst = "/Game/Pryors/Effects/NS_Ricochet"
     if not lib.does_asset_exist(burst):
         source = ue.load_asset("/Niagara/DefaultAssets/Templates/Systems/DirectionalBurst")
-        fx = ue.AssetToolsHelpers.get_asset_tools().duplicate_asset("NS_Ricochet", "/Game/Pry/Effects", source)
+        fx = ue.AssetToolsHelpers.get_asset_tools().duplicate_asset("NS_Ricochet", "/Game/Pryors/Effects", source)
         if not fx or not lib.save_loaded_asset(fx):
             raise RuntimeError(burst)
-    folder = "/Game/Pry/Audio"
+    folder = "/Game/Pryors/Audio"
     name = "MS_Pulse"
     if lib.does_asset_exist(folder+"/"+name):
         return
@@ -39,7 +39,7 @@ def build_effects():
     wire(node(builder.add_graph_input_node("Tone", "Float", pitch)), pin("Pitch Shift"))
     wire(out("Out Mono"), channels[0])
     wire(out("On Finished"), done)
-    asset, status = editor.build_to_asset(builder,"PRY",name,folder)
+    asset, status = editor.build_to_asset(builder,"Pryors",name,folder)
     check(status)
     if not asset or not lib.save_asset(folder+"/"+name,False):
         raise RuntimeError(name)

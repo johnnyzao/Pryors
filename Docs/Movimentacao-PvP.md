@@ -1,10 +1,10 @@
-# PRY · Movimento e combate PvP
+# Pryors · Movimento e combate PvP
 
-Estudo de 14/12/2026 sobre a base 8ca247f. O dano e a recolha por proximidade estão implementados. A saída, as mudanças de direção e o ritmo permanecem em estudo. Os parâmetros de movimento são propostas para o PRY, sem medições.
+Estudo de 14/12/2026 sobre a base 8ca247f. O dano e a recolha por proximidade estão implementados. A saída, as mudanças de direção e o ritmo permanecem em estudo. Os parâmetros de movimento são propostas para o Pryors, sem medições.
 
-## PRY atual e proposta para ensaio
+## Pryors atual e proposta para ensaio
 
-[Dismount](../Source/Pry/Gameplay/Vehicles/PryCar.cpp) procura chão e espaço nos lados e extremos. Acima de 420 cm/s em módulo exclui posições na trajetória do carro. Sem lugar, o pedido normal falha. Com sucesso liberta o lugar, reposiciona e orienta a vista pelo carro. [ResolveAttempt](../Source/Pry/Gameplay/PryCharacter.cpp) exige estar a pé e valida fase, carga, cadência, troca e recarga. A oclusão de um contacto depois de consumir munição é diferente de recusar a ação antes do consumo.
+[Dismount](../Source/Pryors/Gameplay/Vehicles/PryorsCar.cpp) procura chão e espaço nos lados e extremos. Acima de 420 cm/s em módulo exclui posições na trajetória do carro. Sem lugar, o pedido normal falha. Com sucesso liberta o lugar, reposiciona e orienta a vista pelo carro. [ResolveAttempt](../Source/Pryors/Gameplay/PryorsCharacter.cpp) exige estar a pé e valida fase, carga, cadência, troca e recarga. A oclusão de um contacto depois de consumir munição é diferente de recusar a ação antes do consumo.
 
 Separar três estados independentes. A posição é do servidor, a câmara responde localmente e a silhueta comunica o estado aos outros jogadores. Nenhuma transição visual deve reter o comando seguinte.
 
@@ -29,13 +29,13 @@ PC, 60 e 120 fps, solo e dois clientes com 0 e 50 ms de atraso configurado. Regi
 
 ## Recolha por proximidade implementada
 
-Em [PryCharacter.cpp](../Source/Pry/Gameplay/PryCharacter.cpp), a personagem a pé testa um volume esférico de raio 8 cm desde 24 cm abaixo da altura dos olhos, na direção da vista. Percorre 45 cm para recolher e 55 cm para libertar. Contra uma parede frontal plana, o alcance total é portanto 53 e 63 cm a partir do eixo da personagem. Conta a colisão de visibilidade de cenário e personagens, incluindo aliados. A câmara de ombro não desloca a origem. Utilitários e transporte de carga ficam de fora.
+Em [PryorsCharacter.cpp](../Source/Pryors/Gameplay/PryorsCharacter.cpp), a personagem a pé testa um volume esférico de raio 8 cm desde 24 cm abaixo da altura dos olhos, na direção da vista. Percorre 45 cm para recolher e 55 cm para libertar. Contra uma parede frontal plana, o alcance total é portanto 53 e 63 cm a partir do eixo da personagem. Conta a colisão de visibilidade de cenário e personagens, incluindo aliados. A câmara de ombro não desloca a origem. Utilitários e transporte de carga ficam de fora.
 
 O bloqueio é imediato e termina na primeira avaliação livre além da margem, dispensando os dois passos propostos acima. A animação demora cerca de 83 ms por sentido. A margem de 10 cm evita oscilações sem acrescentar espera ao comando. Um clique largado ou uma série interrompida não ficam em fila. O modo contínuo volta a responder se o botão continuar premido. O servidor repete a prova com a orientação do pedido antes de gastar munição, retirar proteção ou alterar cadência. O dono prevê a recolha e os observadores recebem o estado do servidor.
 
 ## Dano efetivo integrado
 
-Valores de [Designs](../Source/Pry/Gameplay/PryRules.h) mantidos por compatibilidade com [DanoPorZona](DanoPorZona.md). Esta tabela complementa a anterior com a queda por distância e a proteção atuais. Valores por contacto até ao primeiro limite. Entre limites, interpolação linear até à percentagem mínima, mantida daí em diante.
+Valores de [Designs](../Source/Pryors/Gameplay/PryorsRules.h) mantidos por compatibilidade com [DanoPorZona](DanoPorZona.md). Esta tabela complementa a anterior com a queda por distância e a proteção atuais. Valores por contacto até ao primeiro limite. Entre limites, interpolação linear até à percentagem mínima, mantida daí em diante.
 
 | Modelo | Cabeça | Tronco | Braços | Pernas | Intervalo em m | Mínimo |
 | --- | ---: | ---: | ---: | ---: | ---: | ---: |
@@ -47,21 +47,21 @@ Valores de [Designs](../Source/Pry/Gameplay/PryRules.h) mantidos por compatibili
 | Norte | 44 | 20 | 16 | 14 | 10–35 | 45% |
 | Basalto | 36 | 22 | 18 | 15 | 10–30 | 35% |
 
-[HitRunner](../Source/Pry/Gameplay/Equipment/PryCombat.cpp) exige autoridade, alvo distinto a pé e contactos. Na cidade, civis ficam excluídos. O servidor calcula a máscara de cabeça. No resto do corpo, altura relativa inferior a −0,15 conta como pernas, depois desvio lateral absoluto ≥ 0,55 do raio conta como braço, restantes contactos como tronco. Equipa, proteção inicial e vida esgotada anulam a perda.
+[HitRunner](../Source/Pryors/Gameplay/Equipment/PryorsCombat.cpp) exige autoridade, alvo distinto a pé e contactos. Na cidade, civis ficam excluídos. O servidor calcula a máscara de cabeça. No resto do corpo, altura relativa inferior a −0,15 conta como pernas, depois desvio lateral absoluto ≥ 0,55 do raio conta como braço, restantes contactos como tronco. Equipa, proteção inicial e vida esgotada anulam a perda.
 
 DamageEvent soma os contactos por alvo após ajustar cada distância e arredonda uma vez ao inteiro mais próximo, com meios para cima. Todas as zonas descontam primeiro a [proteção](Economia.md#proteção-dos-coletes), no máximo 100 com 4, 3, 2 ou 1 placas. O resto desconta vida até zero. A confirmação inclui ambas as perdas. Com 100+100, 150 deixa 50+0. Com 7+25, 73 confirma apenas 32. Sete contactos de 12 a 25 m somam 16,8 e confirmam 17.
 
 ### Repetição
 
 - Numa pasta nova em output, no terminal de desenvolvimento MSVC x64, executar `cl /std:c++20 /EHsc ../../Tests/DamageBalance.cpp` e `DamageBalance.exe`. Repetir com `../../Tests/rules.cpp` e `rules.exe`. Manter as asserções ativas.
-- Unreal 5.9 Development Editor, Pátio em `/Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -game`, executar `Pry.TestDamageZones`. Esperar PRY_DAMAGE PASS checks=163/163 e PRY_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
-- Na raiz, `./Tests/DamageNet.ps1` e `./Tests/DamageNet.ps1 -LagMs 50` com a fila Unreal livre. Esperar 66 eventos iguais entre servidor, atacante e vítima por execução. Os quatro últimos alternam jogador próximo, espaço livre, parede e espaço livre. O atacante força um pedido mesmo com a pose recolhida. Em solo verificar também PRY_CLEARANCE PASS. A matriz de coletes é local.
+- Unreal 5.9 Development Editor, Pátio em `/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1 -game`, executar `Pryors.TestDamageZones`. Esperar PRYORS_DAMAGE PASS checks=163/163 e PRYORS_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
+- Na raiz, `./Tests/DamageNet.ps1` e `./Tests/DamageNet.ps1 -LagMs 50` com a fila Unreal livre. Esperar 66 eventos iguais entre servidor, atacante e vítima por execução. Os quatro últimos alternam jogador próximo, espaço livre, parede e espaço livre. O atacante força um pedido mesmo com a pose recolhida. Em solo verificar também PRYORS_CLEARANCE PASS. A matriz de coletes é local.
 
 ### Resultados de 14/12/2026
 
-Windows x64, Unreal 5.9, Baía em treino. MSVC passou 196 combinações, agregação e rules.cpp. Solo sem renderização passou 163/163 e os dois casos adicionais de colete. SHA-256 do módulo UnrealEditor-Pry.dll em solo `9A85C79A997228F636BB792F54314BE67811ABD0BC4B0026764A9141DBAD857D`.
+Windows x64, Unreal 5.9, Baía em treino. MSVC passou 196 combinações, agregação e rules.cpp. Solo sem renderização passou 163/163 e os dois casos adicionais de colete. SHA-256 do módulo UnrealEditor-Pryors.dll em solo `9A85C79A997228F636BB792F54314BE67811ABD0BC4B0026764A9141DBAD857D`.
 
-O primeiro ensaio de rede esperava dano máximo mesmo fora do intervalo inicial. Corrigiram-se as expectativas independentes em [PryDamageNet.cpp](../Source/Pry/Tests/PryDamageNet.cpp), preservando a geometria. Exemplo de controlo, Brasa no tronco a 16,6 m de contacto dá 24 × (1 − 0,5 × 4,6 / 28) ≈ 22. Após recompilar, servidor dedicado e dois clientes com renderização fora do ecrã passaram 62/62 a 0 e 62/62 a 50 ms pedidos, com valores idênticos nas duas séries. SHA-256 do módulo de rede `FBD32B32921E300B126D15B84B7182F3D01636A425CDEB2D2C29787D238A5FEA`. O atraso efetivo não foi instrumentado. A imunidade civil foi revista no código, fora deste cenário de treino.
+O primeiro ensaio de rede esperava dano máximo mesmo fora do intervalo inicial. Corrigiram-se as expectativas independentes em [PryorsDamageNet.cpp](../Source/Pryors/Tests/PryorsDamageNet.cpp), preservando a geometria. Exemplo de controlo, Brasa no tronco a 16,6 m de contacto dá 24 × (1 − 0,5 × 4,6 / 28) ≈ 22. Após recompilar, servidor dedicado e dois clientes com renderização fora do ecrã passaram 62/62 a 0 e 62/62 a 50 ms pedidos, com valores idênticos nas duas séries. SHA-256 do módulo de rede `FBD32B32921E300B126D15B84B7182F3D01636A425CDEB2D2C29787D238A5FEA`. O atraso efetivo não foi instrumentado. A imunidade civil foi revista no código, fora deste cenário de treino.
 
 ### Recolha · validação no Unreal 5.9
 

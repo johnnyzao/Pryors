@@ -1,6 +1,6 @@
 # PRY · Originais
 
-Consulta o [índice por família](../Docs/Organizacao-PRY.md#encontrar-os-originais) para encontrar arte, modelos, áudio e estudos. Os recursos importados ficam em [Content/Pry](../Content/Pry/).
+Consulta o [índice por família](../Docs/Organizacao-PRY.md#encontrar-os-originais) para encontrar arte, modelos, áudio e estudos. Os recursos importados ficam em [Content/Pryors](../Content/Pryors/).
 
 ## Estúdio 3D
 
@@ -39,7 +39,7 @@ Para reimportar, prepara uma pasta temporária vazia em .artifacts e aponta PRY_
 ~~~powershell
 blender -b --factory-startup --python-exit-code 1 -P Tools/export_estaleiro.py -- $env:PRY_ESTALEIRO_SRC
 if ($LASTEXITCODE) { throw 'Falha ao exportar o Estaleiro' }
-& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Pry.uproject" -run=pythonscript "-script=$PWD/Tools/import_estaleiro.py" -NullRHI -unattended -NoSound -NoLiveCoding -nop4 -ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=False
+& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Pryors.uproject" -run=pythonscript "-script=$PWD/Tools/import_estaleiro.py" -NullRHI -unattended -NoSound -NoLiveCoding -nop4 -ini:Engine:[ConsoleVariables]:Interchange.FeatureFlags.Import.FBX=False
 if ($LASTEXITCODE) { throw 'Falha ao importar o Estaleiro' }
 ~~~
 

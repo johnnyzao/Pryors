@@ -1,0 +1,787 @@
+#include "PryorsGame.h"
+#include "PryorsImpactRules.h"
+#include "PryorsSfx.h"
+#include "PryorsTradeRules.h"
+
+void APryorsCharacter::Landed(const FHitResult& Hit)
+{
+    const int32 Loss = HasAuthority() && OnFootNow() ? PryorsImpact::Landing(GetVelocity().Z) : 0;
+    Super::Landed(Hit);
+    ApplyImpactLoss(Loss);
+}
+
+void APryorsCharacter::ApplyImpactLoss(int32 Loss)
+{
+    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
+    auto* Mode = GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Mode) return;
+    HP = FMath::Max(0, HP - Loss);
+    HealAt = Clock() + 4;
+    UseStart = 0;
+    React(FVector::UpVector);
+    if (!HP) Mode->Eliminate(this);
+    ForceNetUpdate();
+}
+
+void APryorsCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
+{
+    PlateVest=Vest;
+    if (bResetArmor || !PryorsRules::VestPlates(PlateVest)) Armor=0;
+    Armor=FMath::Clamp(Armor,0,PryorsRules::PlateCapacity(PlateVest));
+    ForceNetUpdate();
+}
+
+bool APryorsCharacter::ApplyArmorPlate()
+{
+    if (!HasAuthority() || !PryorsRules::VestPlates(PlateVest) || Armor>=PryorsRules::PlateCapacity(PlateVest)) return false;
+    Armor=PryorsRules::ApplyPlate(Armor,PlateVest);
+    ForceNetUpdate();
+    return true;
+}
+#if !UE_BUILD_SHIPPING
+#include "PryorsDamageNet.h"
+#endif
+#include "PryorsBlockShop.h"
+#include "PryorsBlock.h"
+#include "PryorsAccessories.h"
+#include "PryorsCaldeira.h"
+#include "PryorsCity.h"
+#include "PryorsEstaleiro.h"
+#include "PryorsCar.h"
+#include "PryorsContact.h"
+#include "EngineUtils.h"
+#include "PryorsShot.h"
+#include "PryorsConnection.h"
+#include "PryorsKeys.h"
+#include "PryorsBodyMesh.h"
+#include "PryorsSettings.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#include "Net/UnrealNetwork.h"
+#include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/LocalPlayer.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "EnhancedInputComponent.h"
+#include "EnhancedInputSubsystems.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/PlayerInput.h"
+#include "InputAction.h"
+#include "InputMappingContext.h"
+#include "Kismet/GameplayStatics.h"
+#include "Materials/MaterialInterface.h"
+#include "Sound/SoundBase.h"
+#if !UE_BUILD_SHIPPING
+#include "PryorsWalkthrough.h"
+#include "PryorsReloadStrideTest.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#endif
+
+APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UPryorsBodyMesh>(ACharacter::MeshComponentName))
+{
+    PrimaryActorTick.bCanEverTick = true;
+    GetCapsuleComponent()->InitCapsuleSize(40,92);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
+    bUseControllerRotationYaw = true;
+    BaseEyeHeight = 68;
+    GetCharacterMovement()->MaxWalkSpeed = 560;
+    GetCharacterMovement()->MaxWalkSpeedCrouched = PryorsLocomotion::CrouchSpeed;
+    GetCharacterMovement()->SetCrouchedHalfHeight(PryorsLocomotion::CrouchHalfHeight);
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+    GetCharacterMovement()->JumpZVelocity = 455;
+    // Turn rate while sprinting towards the path and when easing back to the view.
+    GetCharacterMovement()->RotationRate = FRotator(0,900,0);
+
+    Eyes = CreateDefaultSubobject<UCameraComponent>(TEXT("Eyes"));
+    Eyes->SetupAttachment(GetCapsuleComponent());
+    Eyes->bUsePawnControlRotation = true;
+    Eyes->SetRelativeLocation(FVector(0,0,68));
+    Eyes->SetFieldOfView(94);
+    // Flat painted surfaces on the bay do not need a full screen reflections pass.
+    Eyes->PostProcessSettings.bOverride_ScreenSpaceReflectionIntensity=true;
+    Eyes->PostProcessSettings.ScreenSpaceReflectionIntensity=0;
+    Eyes->PostProcessSettings.bOverride_AmbientOcclusionQuality=true;
+    Eyes->PostProcessSettings.AmbientOcclusionQuality=35;
+
+    GetMesh()->SetOwnerNoSee(true);
+    GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
+    GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    Arms = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Arms"));
+    Arms->SetupAttachment(Eyes);
+    Prop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroLocal"));
+    Prop->SetupAttachment(Arms);
+    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroRemote"));
+    OuterProp->SetupAttachment(GetMesh());
+    OuterProp->SetOwnerNoSee(true);
+    OuterProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    LocalTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("LocalTag"));
+    LocalTag->SetupAttachment(Prop);
+    RemoteTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteTag"));
+    RemoteTag->SetupAttachment(OuterProp);
+    RemoteTag->SetOwnerNoSee(true);
+    RemoteTag->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    UMeshComponent* LocalParts[]={Arms.Get(), Prop.Get(), LocalTag.Get()};
+    for (auto* Part : LocalParts)
+    {
+        Part->SetOnlyOwnerSee(true);
+        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Part->SetCastShadow(false);
+        Part->SetFirstPersonPrimitiveType(EFirstPersonPrimitiveType::FirstPerson);
+    }
+    Eyes->bEnableFirstPersonScale = true;
+    Eyes->FirstPersonScale = .58f;
+    Flash = CreateDefaultSubobject<UPointLightComponent>(TEXT("PulseFlash"));
+    Flash->SetupAttachment(Eyes);
+    Flash->SetRelativeLocation(FVector(67,9,-7));
+    Flash->SetLightColor(FLinearColor(1,.52f,.14f));
+    Flash->SetCastShadows(false);
+    Flash->SetAttenuationRadius(210);
+    Flash->SetIntensity(0);
+}
+
+void APryorsCharacter::BeginPlay()
+{
+    Super::BeginPlay();
+#if !UE_BUILD_SHIPPING
+    // Deferred patio bots enter the map before their first StartLife.
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateTest")))
+    {
+        SetPlateVest(6,true);
+        Armor=PryorsRules::PlateCapacity(PlateVest);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
+    }
+#endif
+    if (HasAuthority()) GetMesh()->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::AlwaysTickPoseAndRefreshBones;
+    LoadRig();
+}
+
+void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
+{
+    Super::SetupPlayerInputComponent(Input);
+    auto* PC = Cast<APlayerController>(GetController());
+    if (!PC || !PC->GetLocalPlayer()) return;
+    Feedback.Prepare();
+    auto* Local = PC->GetLocalPlayer()->GetSubsystem<UEnhancedInputLocalPlayerSubsystem>();
+    auto* Enhanced = CastChecked<UEnhancedInputComponent>(Input);
+    if (!Local) return;
+    LoadMatchSettings();
+#if !UE_BUILD_SHIPPING
+    if ((FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("PryorsRecorteTest"))) &&
+        GetNetMode()==NM_Standalone)
+        PryorsSfx::ApplyStoredMaster(GetWorld());
+    // The development build binds our guide/trial keys to renderer debug modes.
+    if (PC->PlayerInput)
+        PC->PlayerInput->DebugExecBindings.RemoveAll([](const FKeyBind& B){
+            return B.Command.StartsWith(TEXT("viewmode ")) &&
+                (B.Key==EKeys::F1 || B.Key==EKeys::F2 || B.Key==EKeys::F3 || B.Key==EKeys::F4 || B.Key==EKeys::F5);
+        });
+#endif
+    if (OnFoot) Local->RemoveMappingContext(OnFoot);
+    Enhanced->ClearActionBindings();
+    OnFoot = NewObject<UInputMappingContext>(this);
+    using Fn = void (APryorsCharacter::*)();
+    auto Bind = [&](EPryorsAction Binding, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
+    {
+        const FKey Primary=PryorsKeys::Get(Binding),Secondary=PryorsKeys::Get(Binding,true);
+        if (!Primary.IsValid() && !Secondary.IsValid()) return;
+        auto* Action = NewObject<UInputAction>(OnFoot);
+        Action->ValueType = EInputActionValueType::Boolean;
+        // Crouch and slide may overlap on just one of the two bindings.
+        if (Binding==EPryorsAction::Crouch || Binding==EPryorsAction::Slide) Action->bConsumeInput=false;
+        // A shared action keeps a hold active until both keys are up.
+        if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
+        if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
+        Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
+        if (Release)
+        {
+            Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
+            Enhanced->BindAction(Action,ETriggerEvent::Canceled,this,Cancel ? Cancel : Release);
+        }
+    };
+    using A=EPryorsAction;
+    Bind(A::Forward,&APryorsCharacter::Forward,nullptr,true);
+    Bind(A::Backward,&APryorsCharacter::Backward,nullptr,true);
+    Bind(A::Left,&APryorsCharacter::Left,nullptr,true);
+    Bind(A::Right,&APryorsCharacter::Right,nullptr,true);
+    Bind(A::Jump,&APryorsCharacter::Jump,&APryorsCharacter::StopJumping);
+    Bind(A::Run,&APryorsCharacter::Run,&APryorsCharacter::Walk);
+    Bind(A::Slide,&APryorsCharacter::StartSlide);
+    Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand);
+    Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::StopFire);
+    Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
+    Bind(A::Use,&APryorsCharacter::TryPickup,&APryorsCharacter::ReleaseUse);
+    Bind(A::Car,&APryorsCharacter::UseCar);
+    Bind(A::Hatch,&APryorsCharacter::Hatch);
+    Bind(A::Pass,&APryorsCharacter::Pass);
+    Bind(A::Drop,&APryorsCharacter::LeaveCase);
+    Bind(A::Reload,&APryorsCharacter::Reload);
+    Bind(A::Swap,&APryorsCharacter::Swap);
+    Bind(A::Guide,&APryorsCharacter::ToggleGuide);
+    Bind(A::Sound,&APryorsCharacter::ToggleSound);
+    KeyRevision=PryorsKeys::Revision();
+    Local->AddMappingContext(OnFoot,0);
+}
+
+void APryorsCharacter::RebindKeys()
+{
+    if (InputComponent && IsLocallyControlled() && !IsBot()) SetupPlayerInputComponent(InputComponent);
+    KeyRevision=PryorsKeys::Revision();
+}
+
+// Movement follows the view heading, not the body: while sprinting the body turns
+// towards its path and must not feed that turn back into the next input.
+static FVector ViewHeading(const APryorsCharacter& Runner,bool bRight)
+{
+    const FRotator Yaw(0,Runner.GetControlRotation().Yaw,0);
+    return bRight ? FRotationMatrix(Yaw).GetUnitAxis(EAxis::Y) : Yaw.Vector();
+}
+void APryorsCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false)); }
+void APryorsCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false),-1); }
+void APryorsCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
+void APryorsCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
+void APryorsCharacter::Duck()
+{
+    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (!OnFootNow()) return;
+    bDuckHeld=true;
+    Crouch();
+}
+void APryorsCharacter::StartSlide()
+{
+    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
+}
+void APryorsCharacter::DuckOrSlide()
+{
+    StartSlide();
+    Duck();
+}
+void APryorsCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EPryorsLowMove::None) UnCrouch(); }
+void APryorsCharacter::Run(){ bShiftHeld=true; UpdatePace(); }
+void APryorsCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
+float APryorsCharacter::SprintSpeed() const
+{
+    const auto* User=Cast<APryorsPlayerController>(Controller);
+    const auto* State=GetWorld()->GetGameState();
+    return PryorsFps::Pace(1)*(User && State && User->CoffeeUntil>State->GetServerWorldTimeSeconds() ? 1.08f : 1.f);
+}
+float APryorsCharacter::ApplyPaceLimit(uint8 Mode)
+{
+    const float Scale=ReloadUntil>Clock() ? .7f : 1.f;
+    auto* Move=GetCharacterMovement();
+    Move->MaxWalkSpeedCrouched=PryorsLocomotion::CrouchSpeed*Scale;
+    Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : PryorsFps::Pace(Mode))*Scale;
+    return Move->MaxWalkSpeed;
+}
+void APryorsCharacter::UpdatePace()
+{
+    const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld ? 1 : 0;
+    PaceMode=Mode;
+    auto* Move=GetCharacterMovement();
+    const float PreviousSpeed=Move->MaxWalkSpeed;
+    const float TargetSpeed=ApplyPaceLimit(Mode);
+    // Slow walk can keep exactly the same pace when entering or leaving aim.
+    const bool bPoseChanged=bAimPose!=bAiming;
+    if (PreviousSpeed==TargetSpeed && !bPoseChanged) return;
+    bAimPose=bAiming;
+
+    if (!HasAuthority()) ServerPace(Mode,bAiming);
+    else if (bPoseChanged) ForceNetUpdate();
+}
+void APryorsCharacter::ServerLeftHold_Implementation(bool bLeft)
+{
+    if (bLeftHold==bLeft) return;
+    bLeftHold=bLeft;
+    ForceNetUpdate();
+}
+void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
+{
+    const bool bNewPose=bWantsAimPose && OnFootNow() && !HasCase() && !Utility && !bHolstered;
+    if (bAimPose!=bNewPose)
+    {
+        bAimPose=bNewPose;
+        ForceNetUpdate();
+    }
+    PaceMode=Mode;
+    ApplyPaceLimit(Mode);
+}
+bool APryorsCharacter::Sprinting() const
+{
+    return PaceMode==1 && OnFootNow() && !bIsCrouched && !Sliding() && !IsBot() &&
+        GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
+}
+void APryorsCharacter::UpdateFacing()
+{
+    // Movement turns the body towards the path across walk, run and sprint.
+    // Firing or aiming eases the body back to the view heading before control yaw takes over.
+    if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
+    auto* Move=GetCharacterMovement();
+    const double Now=Clock();
+    const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
+    const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<.45);
+    if (!bLockFacing)
+    {
+        bUseControllerRotationYaw=false;
+        Move->bUseControllerDesiredRotation=false;
+        Move->bOrientRotationToMovement=true;
+        return;
+    }
+    Move->bOrientRotationToMovement=false;
+    if (bUseControllerRotationYaw) return;
+    Move->bUseControllerDesiredRotation=true;
+    if (!Controller || FMath::Abs(FRotator::NormalizeAxis(GetActorRotation().Yaw-GetControlRotation().Yaw))<2.f)
+    {
+        Move->bUseControllerDesiredRotation=false;
+        bUseControllerRotationYaw=true;
+    }
+}
+float APryorsCharacter::MovementSpread() const
+{
+    const auto* Move=GetCharacterMovement();
+    return PryorsFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f,Sliding());
+}
+void APryorsCharacter::UpdateClearance(FRotator Look)
+{
+    bool Blocked=false;
+    if (OnFootNow() && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this))
+    {
+        // Chest space, independent of shoulder camera, animated hands and current zoom.
+        const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight()-24.);
+        const FVector End=Start+Look.Vector()*(bTucked ? 55. : 45.);
+        Blocked=GetWorld()->SweepTestByChannel(Start,End,FQuat::Identity,ECC_Visibility,
+            FCollisionShape::MakeSphere(8.),FCollisionQueryParams(SCENE_QUERY_STAT(PryorsClearance),false,this));
+    }
+    if (Blocked!=bTucked)
+    {
+        bTucked=Blocked;
+        if (HasAuthority()) ForceNetUpdate();
+    }
+    if (Blocked)
+    {
+        bPressPending=false;
+        BurstLeft=ServerBurstLeft=0;
+    }
+}
+void APryorsCharacter::StartFire()
+{
+    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (FPryorsBlockShop::EmptyHands(*this)) return;
+    if (Utility) { ServerCast(Utility); return; }
+    if (!OnFootNow() || HasCase()) return;
+    if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
+    bFiring=true;
+    PressModel=DesignIndex();
+    bPressPending=Clock()>=NextAttempt && !BurstLeft;
+}
+void APryorsCharacter::StopFire(){ bFiring=false; }
+void APryorsCharacter::StartAim()
+{
+    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (FPryorsBlockShop::EmptyHands(*this)) return;
+    if (Utility) { ServerUtility(0); return; }
+    bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
+    UpdatePace();
+}
+void APryorsCharacter::ReleaseAim()
+{
+    if (!PerspectiveOptions.bAimToggle) EndAim();
+}
+void APryorsCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
+void APryorsCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
+void APryorsCharacter::ToggleSound(){ AdjustMatchSetting(EPryorsSetting::Confirmation,1); }
+void APryorsCharacter::SuspendMatchInput()
+{
+    StopFire();
+    bPressPending=false;
+    BurstLeft=0;
+    EndAim();
+    StopJumping();
+    Stand();
+    ConsumeMovementInputVector();
+    bSlowHeld=false;
+    Walk();
+    ReleaseUse();
+    if (Ride && Ride->Driver==this) ServerDrive(0,0,false);
+}
+void APryorsCharacter::SuspendFieldPointer()
+{
+    StopFire();
+    bPressPending=false;
+    BurstLeft=0;
+    EndAim();
+}
+void APryorsCharacter::TryPickup()
+{
+    if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
+        ServerInteract(GS->Revision,false);
+}
+void APryorsCharacter::LeaveCase()
+{
+    if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
+        ServerInteract(GS->Revision,true);
+}
+void APryorsCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
+{
+    if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>())
+        GM->Interact(this,ExpectedRevision,bDrop);
+}
+bool APryorsCharacter::HasCase() const
+{
+    const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    return GS && GS->Courier==this;
+}
+
+void APryorsCharacter::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+    if (FPryorsDamageNet::Enabled()) FPryorsDamageNet::Tick(*this);
+#endif
+    if (KeyRevision!=PryorsKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();
+    if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
+        if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->ResetRunner(this);
+    UpdateState(DeltaSeconds);
+    UpdateConsumeAudio();
+    if (!bKitSent && IsLocallyControlled() && !IsBot() && GetController())
+    {
+        bKitSent=true;
+        ServerAccessorySet(PryorsAccessories::Load());
+    }
+    UtilityTick();
+    auto* PC=Cast<APryorsPlayerController>(Controller);
+    if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
+        (PC->bShop && !PryorsCity::AtCounter(GetActorLocation(),PryorsCity::Market))))
+        PC->TradeMenu(false,false);
+#if !UE_BUILD_SHIPPING
+    if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
+    {
+        auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (GM && GM->bVaranda)
+        {
+            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial1)) GM->PrepareTrial(1);
+            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial2)) GM->PrepareTrial(2);
+            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial3)) GM->PrepareTrial(3);
+            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial4) && HasCase()) GM->StartTrial(true);
+        }
+    }
+    if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsWalkthrough")))
+        PryorsWalkthrough::Tick(*this);
+    if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadStrideTest")))
+        PryorsReloadStrideTest::Tick(*this);
+#endif
+    if (!OnFootNow())
+    {
+        if (HasAuthority() || IsLocallyControlled()) bTucked=false;
+        TuckBlend=0;
+        FootAudio={};
+        Perspective.Restore(PerspectiveOptions.WantsFirstPerson(false));
+        Shoulder.Restore(PerspectiveOptions.PreferredSide());
+        KeptThird=-1;
+        bPressPending=false;
+        BurstLeft=ServerBurstLeft=0;
+        return;
+    }
+    const double Now=Clock();
+    if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
+    {
+        if (!HasCase())
+        {
+            int32& Loaded=bCompact ? SpareCharge : Charge;
+            Loaded+=PryorsFps::ReloadAmount(Loaded,Capacity(),Capacity());
+        }
+        ReloadUntil=0;
+        ForceNetUpdate();
+    }
+    if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
+    UpdateLowMove();
+    UpdateFacing();
+    if (!IsLocallyControlled() || IsBot())
+    {
+        if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
+        UpdateRig(DeltaSeconds);
+        return;
+    }
+    const auto* Shop=FPryorsBlockShop::For(*this);
+    const FVector FootVelocity=GetVelocity();
+    const FVector At=GetActorLocation()-FPryorsBlock::Origin;
+    // The test yard and quay are painted over a single shared collider.
+    const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
+        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+    FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
+        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Sliding(),bSand,GetMesh());
+    // Restore the purchased selection after a utility or a respawn.
+    if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
+        Shop->Selected!=DesignIndex())
+        ServerDesign(uint8(Shop->Selected));
+    const bool bCanLook=PC && !PC->SettingsOpen() && !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !(Shop && Shop->Open());
+    if (bCanLook)
+    {
+        float X=0,Y=0;
+        if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityDown)) AdjustMatchSetting(EPryorsSetting::Sensitivity,-1);
+        if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityUp)) AdjustMatchSetting(EPryorsSetting::Sensitivity,1);
+        if (PryorsKeys::Pressed(PC,EPryorsAction::FieldOfView)) AdjustMatchSetting(EPryorsSetting::Fov,BaseFov>=110 ? -7 : 1);
+        UtilityInput();
+        if (!Shop && !PC->FieldReady())
+        {
+            // Slots: 1 rifle (last primary chosen), 2 pistol. 3–7 pick a rifle model directly.
+            if (!Utility)
+            {
+                if (PryorsKeys::Pressed(PC,EPryorsAction::Slot1)) ServerDesign(PrimaryDesign,true);
+                else if (PryorsKeys::Pressed(PC,EPryorsAction::Slot2)) ServerDesign(1,true);
+                for(int32 I=2;I<Estaleiro::Count;++I)
+                    if (PryorsKeys::Pressed(PC,PryorsKeys::Slot(I))) ServerDesign(uint8(I),true);
+            }
+        }
+        if (PryorsKeys::Pressed(PC,EPryorsAction::Pendant)) ServerPendant();
+        PC->GetInputMouseDelta(X,Y);
+        Sway=FMath::FInterpTo(Sway,FMath::Clamp(X*.14f,-2.f,2.f),DeltaSeconds,12);
+        PC->SetControlRotation(FRotator(
+            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
+            PC->GetControlRotation().Yaw + X*Sensitivity,0));
+    }
+    else Sway=FMath::FInterpTo(Sway,0.f,DeltaSeconds,12);
+    const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    if (Utility || HasCase() || (Identity && Identity->Profile==PryorsCity::Civil))
+    {
+        StopFire();
+        EndAim();
+    }
+    if (bHolstered && !Utility) EndAim();
+    const bool bSightActive=bCanLook && bAiming;
+    if (bCanLook && PryorsKeys::Pressed(PC,EPryorsAction::Perspective))
+        PerspectiveOptions.ToggleView(bSightActive);
+    Perspective.Update(DeltaSeconds,PerspectiveOptions.WantsFirstPerson(bSightActive));
+    if (bCanLook && PryorsKeys::Pressed(PC,EPryorsAction::Shoulder))
+        PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+    UpdateShoulder(DeltaSeconds);
+    if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
+    {
+        bLeftHold=bLeft;
+        if (!HasAuthority()) ServerLeftHold(bLeft);
+        else ForceNetUpdate();
+    }
+    KeepAimPoint();
+    bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
+    UpdatePace();
+    MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
+    Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
+    const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
+    // Walking keeps the trigger. A sprint releases it; the player presses again after the sprint.
+    if (bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil || Sprinting() || PryorsTrade::Wear(Consuming) ||
+        (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen()))
+    {
+        bFiring=false;
+        bPressPending=false;
+        BurstLeft=0;
+    }
+    UpdateClearance(GetBaseAimRotation());
+    const bool Repeating=!bTucked && Pattern.Trigger==PryorsFps::ETrigger::Repeat && bFiring;
+    if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
+    {
+        const bool Continuing=Repeating && !bPressPending && Ammo()>0;
+        if (bPressPending && Pattern.Trigger==PryorsFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
+        bPressPending=false;
+        if (Ammo()>0)
+        {
+            if (BurstLeft) --BurstLeft;
+            EmitPulse();
+            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Perspective.ThirdWeight()),FMath::RoundToInt(255*Aim),
+                FMath::RoundToInt(127*Shoulder.Side()));
+        }
+        else
+        {
+            BurstLeft=0;
+            if (bAutoReload)
+            {
+                Reload();
+                NextAutoReload=Now+.25;
+            }
+        }
+        NextAttempt=Continuing ? PryorsFps::NextRepeat(Now,NextAttempt,Pattern.Interval) :
+            Now+(BurstLeft ? PryorsFps::BurstInterval : Pattern.Interval);
+    }
+    if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
+        bCanLook && !bHolstered && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this) &&
+        !(Identity && Identity->Profile==PryorsCity::Civil) && !PryorsTrade::Wear(Consuming) &&
+        Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
+    {
+        Reload();
+        NextAutoReload=Now+.25;
+    }
+    UpdateRig(DeltaSeconds);
+    KeepAimPoint();
+}
+
+void APryorsCharacter::ServerAttempt_Implementation()
+{
+    ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
+}
+
+void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ThirdWeight,uint8 ShoulderAim,int8 Side)
+{
+    if (Look.ContainsNaN()) return;
+    Look.Normalize();
+    if (FMath::Abs(Look.Pitch)>84.1) return;
+    Look.Roll=0;
+    ResolveAttempt(Look,ThirdWeight/255.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f));
+}
+
+void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side)
+{
+    if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    if (!OnFootNow() || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+        (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+    UpdateClearance(View);
+    if (bTucked) return;
+    ShieldUntil=0;
+    const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
+    if (Pattern.Trigger==PryorsFps::ETrigger::Burst)
+    {
+        if (!ServerBurstLeft || Now>ServerBurstUntil)
+        {
+            ServerBurstLeft=FMath::Min(3,Ammo());
+            ServerBurstUntil=Now+.42;
+        }
+        --ServerBurstLeft;
+    }
+    else ServerBurstLeft=0;
+    // Leave room for packet jitter while keeping the server in charge of cadence.
+    ServerReady=Now+PryorsFps::ServerIntervalFactor*(ServerBurstLeft ? PryorsFps::BurstInterval : Pattern.Interval);
+    if (!IsLocallyControlled()) LastShotAt=Clock();
+    const int32 Sequence=Capacity()-Ammo();
+    --(bCompact ? SpareCharge : Charge);
+    const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
+    const double Reach=IsBot() ? 4500. : 20000.;
+    FVector Camera=Start;
+    if (Third>0)
+    {
+        const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
+        const float Offset=CastChecked<UPryorsBodyMesh>(GetMesh())->ShoulderHeight()-Height;
+        FRotator Rotation;
+        Camera=PryorsPerspective::Place(*GetWorld(),this,Start,View,Third,ShoulderAim,Rotation,Offset,Side);
+    }
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
+    static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==Estaleiro::Count);
+    struct FContacts
+    {
+        APryorsCharacter* Runner;
+        TArray<FVector,TInlineAllocator<7>> Points;
+        uint8 HeadMask=0;
+    };
+    TArray<FContacts,TInlineAllocator<7>> Contacts;
+    TArray<AActor*,TInlineAllocator<7>> Counted;
+    TArray<FVector_NetQuantize> Ends;
+    Ends.Reserve(Pattern.Samples);
+    // Only the reticle selects characters. The eye path still checks scenery and vehicles,
+    // including cover behind a character that is outside the reticle.
+    FCollisionQueryParams CoverParams=Params;
+    if (!Camera.Equals(Start))
+    {
+        for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
+            CoverParams.AddIgnoredActor(*It);
+    }
+    const float MoveSpread=IsBot() ? 0.f : MovementSpread();
+    for (int32 N=0;N<Pattern.Samples;++N)
+    {
+        const FVector Direction=PryorsFps::SampleDirection(View,DesignIndex(),N,Sequence,MoveSpread);
+        const FVector End=Camera+Direction*(Reach+FVector::DotProduct(Start-Camera,Direction));
+#if !UE_BUILD_SHIPPING
+        if (!N && FParse::Param(FCommandLine::Get(),TEXT("PryorsHandlingTest")))
+        {
+            const double Delta=(Direction-View.Vector()).Size();
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK centre=%d speed=%.1f delta=%.8f"),DesignIndex()+1,GetVelocity().Size2D(),Delta);
+            if (Delta>1.e-6) UE_LOG(LogTemp,Error,TEXT("PRYORS_TEST FAIL centre drift"));
+        }
+#endif
+        FHitResult Hit;
+        uint8 Kind=PryorsContact::Stone;
+        uint64 Address=0;
+        // Recheck both the camera ray and the path from the eyes after each
+        // pane breaks. A pillar or another occupant can still obstruct the shot.
+        bool Blocked=false;
+        for (;;)
+        {
+            Hit=FHitResult();
+            Address=0;
+            PryorsShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
+            if (!Camera.Equals(Start))
+            {
+                // The camera selects the visible point. Cover between the eyes and that point wins.
+                const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+                if (FVector::DotProduct(Visible-Start,Direction)<=0) { Blocked=true; break; }
+                FHitResult Cover;
+                uint8 CoverKind=PryorsContact::Stone;
+                uint64 CoverAddress=0;
+                PryorsContact::Resolve(GetWorld(),Start,Visible,CoverParams,Cover,CoverKind,CoverAddress,/*AudioDetail=*/true);
+                if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
+                {
+                    Hit=Cover;
+                    Kind=CoverKind;
+                    Address=CoverAddress;
+                }
+            }
+            if (!Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
+            auto* Car=Cast<APryorsCar>(Hit.GetActor());
+            if (!Car || !Car->BreakPane(Address)) break;
+            Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,false,true,false,false);
+        }
+        if (Blocked) continue;
+        const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+        Ends.Emplace(Contact);
+        Caldeira::Cut(GetWorld(),Start,Contact);
+        if (!Hit.bBlockingHit) continue;
+        AActor* Surface=Hit.GetActor();
+        if (auto* Enemy=Cast<APryorsCharacter>(Surface))
+        {
+            auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });
+            if (!Group) Group=&Contacts.Add_GetRef(FContacts{Enemy,{}});
+            if (PryorsShot::IsHead(Hit)) Group->HeadMask|=uint8(1u<<Group->Points.Num());
+            Group->Points.Add(Contact);
+            continue;
+        }
+        const bool Repeat=Surface && Counted.Contains(Surface);
+        auto* Vehicle=Cast<APryorsCar>(Surface);
+        if (Vehicle)
+            Vehicle->RegisterPulse(Address,!Repeat);
+        if (Repeat) continue;
+        if (Surface) Counted.Add(Surface);
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryorsGenerated") || Surface->ActorHasTag("PryorsBlockScene")),
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()),
+            Vehicle && Vehicle->IsAudioLamp(Address));
+        if (auto* Plate = Cast<APryorsPlate>(Surface))
+        {
+            bool bCleared=false;
+            if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
+        }
+    }
+    for (const auto& Group:Contacts) HitRunner(Group.Runner,Group.Points,Group.HeadMask);
+    if (auto* CityMode=GetWorld()->GetAuthGameMode<APryorsGameMode>())
+        for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
+    RemotePulse(Ends);
+}
+
+void APryorsCharacter::ClientFeedback_Implementation(bool bCleared)
+{
+    bLastCleared=bCleared;
+    if (bCleared)
+    {
+        ++Cleared;
+        Chain=Clock()-LastClear<3 ? Chain+1 : 1;
+        LastClear=Clock();
+    }
+    MarkerSeconds=bCleared ? .25f : .14f;
+    USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
+    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.35f,
+        bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
+}

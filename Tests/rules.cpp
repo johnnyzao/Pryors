@@ -1,10 +1,10 @@
-#include "../Source/Pry/Gameplay/Vehicles/PryDriving.h"
-#include "../Source/Pry/Core/PryPlayTimeCounter.h"
-#include "../Source/Pry/Gameplay/PryRules.h"
-#include "../Source/Pry/Gameplay/PryTradeRules.h"
+#include "../Source/Pryors/Gameplay/Vehicles/PryorsDriving.h"
+#include "../Source/Pryors/Core/PryorsPlayTimeCounter.h"
+#include "../Source/Pryors/Gameplay/PryorsRules.h"
+#include "../Source/Pryors/Gameplay/PryorsTradeRules.h"
 
-#include "../Source/Pry/Gameplay/PryCatch.h"
-#ifdef PRY_NO_CRT
+#include "../Source/Pryors/Gameplay/PryorsCatch.h"
+#ifdef PRYORS_NO_CRT
 extern "C" { int _fltused=0; }
 #endif
 
@@ -15,24 +15,24 @@ extern "C" int RunTests()
     // Bica preview: accelerate, turn on the handbrake, release steering first.
     for (int direction=-1;direction<=1;direction+=2)
     {
-        const auto compact=PryDriving::Profile(PryDriving::VehicleClass::Compact);
+        const auto compact=PryorsDriving::Profile(PryorsDriving::VehicleClass::Compact);
         float speed=0,rack=0,slip=0,peak=0,rotation=0,counter=0;
-        PryDriving::BicaState motion;
+        PryorsDriving::BicaState motion;
         for (int i=0;i<672;++i)
         {
             const float turn=i>=210 && i<298 ? float(direction) : 0.f;
-            const float yaw=PryDriving::Advance(1.f/120, i<432 ? 1.f : 0.f,turn,
+            const float yaw=PryorsDriving::Advance(1.f/120, i<432 ? 1.f : 0.f,turn,
                 i>=210 && i<327,speed,rack,slip,compact,&motion);
-            if (PryDriving::Abs(slip)>peak) peak=PryDriving::Abs(slip);
-            if (PryDriving::Abs(yaw)*120>rotation) rotation=PryDriving::Abs(yaw)*120;
+            if (PryorsDriving::Abs(slip)>peak) peak=PryorsDriving::Abs(slip);
+            if (PryorsDriving::Abs(yaw)*120>rotation) rotation=PryorsDriving::Abs(yaw)*120;
             if (i>=298 && -direction*rack>counter) counter=-direction*rack;
         }
         CHECK(peak>28.f && peak<=31.f);
         CHECK(rotation>139.f && rotation<144.f);
         CHECK(counter>.2f && counter<=.641f);
-        CHECK(motion.Entry==0 && PryDriving::Abs(slip)<.1f);
+        CHECK(motion.Entry==0 && PryorsDriving::Abs(slip)<.1f);
         speed=1800; rack=0; slip=-20;
-        PryDriving::Advance(.008f,1,1,true,speed,rack,slip,compact,&motion);
+        PryorsDriving::Advance(.008f,1,1,true,speed,rack,slip,compact,&motion);
         CHECK(rack>0);
         // Sustained throttle must support a turn, even below the old slide cutoff.
         for (int initial=480;initial<=2080;initial+=1600)
@@ -41,15 +41,15 @@ extern "C" int RunTests()
             float yawRate=0;
             for (int i=0;i<1200;++i)
             {
-                yawRate=120*PryDriving::Advance(1.f/120,1,float(direction),true,speed,rack,slip,compact,&motion);
+                yawRate=120*PryorsDriving::Advance(1.f/120,1,float(direction),true,speed,rack,slip,compact,&motion);
                 CHECK(speed>0 && speed<=compact.ForwardSpeed);
             }
             CHECK(speed>1250 && speed<1450 && yawRate*direction>110 && slip*direction<-22);
             for (int i=0;i<90;++i)
-                PryDriving::Advance(1.f/120,1,0,true,speed,rack,slip,compact,&motion);
+                PryorsDriving::Advance(1.f/120,1,0,true,speed,rack,slip,compact,&motion);
             CHECK(speed>0 && speed<1800);
             for (int i=0;i<240;++i)
-                PryDriving::Advance(1.f/120,0,float(direction),true,speed,rack,slip,compact,&motion);
+                PryorsDriving::Advance(1.f/120,0,float(direction),true,speed,rack,slip,compact,&motion);
             CHECK(speed==0);
         }
         // Full steering from 74.88 km/h, with and without a delayed brake.
@@ -62,21 +62,21 @@ extern "C" int RunTests()
             {
                 const float before=speed;
                 const bool brake=delay>=0 && i>=delay;
-                heading+=PryDriving::Advance(1.f/120,brake ? -1.f : 0.f,float(direction),
+                heading+=PryorsDriving::Advance(1.f/120,brake ? -1.f : 0.f,float(direction),
                     true,speed,rack,slip,compact,&motion);
                 CHECK(speed>=0 && speed<=before);
             }
             CHECK(speed==0);
             if (delay<0) CHECK(heading*direction>85 && heading*direction<100);
-            PryDriving::Advance(.008f,0,0,false,speed,rack,slip,compact,&motion);
-            PryDriving::Advance(.008f,-1,0,false,speed,rack,slip,compact,&motion);
+            PryorsDriving::Advance(.008f,0,0,false,speed,rack,slip,compact,&motion);
+            PryorsDriving::Advance(.008f,-1,0,false,speed,rack,slip,compact,&motion);
             CHECK(speed<0);
         }
         for (int brake=0;brake<=1;++brake)
         {
             motion={}; speed=2080; rack=slip=0;
             for (int i=0;i<120;++i)
-                PryDriving::Advance(1.f/120,-float(brake),float(direction),false,speed,rack,slip,compact,&motion);
+                PryorsDriving::Advance(1.f/120,-float(brake),float(direction),false,speed,rack,slip,compact,&motion);
             CHECK(brake ? speed==0 : speed>0 && speed<800);
         }
     }
@@ -85,19 +85,19 @@ extern "C" int RunTests()
     {
         const double X=Metres*100./11.5;
         const double Travel=20000./11.5;
-        const double Entry=PryRules::SegmentEllipsoid(-X,0,0,Travel,0,0);
+        const double Entry=PryorsRules::SegmentEllipsoid(-X,0,0,Travel,0,0);
         CHECK(Entry>=0. && Entry<=1.);
         CHECK(Entry*Travel>X-1.00001 && Entry*Travel<X-.99999);
-        CHECK(PryRules::SegmentEllipsoid(-X,1.01,0,Travel,0,0)<0.);
-        CHECK(PryRules::SegmentEllipsoid(-X,0,0,X-2.,0,0)<0.);
-        CHECK(PryRules::SegmentEllipsoid(-X,0,-X,Travel,0,Travel)>0.);
+        CHECK(PryorsRules::SegmentEllipsoid(-X,1.01,0,Travel,0,0)<0.);
+        CHECK(PryorsRules::SegmentEllipsoid(-X,0,0,X-2.,0,0)<0.);
+        CHECK(PryorsRules::SegmentEllipsoid(-X,0,-X,Travel,0,Travel)>0.);
     }
-    CHECK(PryRules::SegmentEllipsoid(0,0,0,0,0,0)==0.);
-    CHECK(PryRules::SegmentEllipsoid(2,0,0,0,0,0)<0.);
-    CHECK(PryRules::SegmentCapsule(-3,0,0,6,0,0,-1,1)>0.);
-    CHECK(PryRules::SegmentCapsule(-3,0,2.1,6,0,0,-1,1)<0.);
+    CHECK(PryorsRules::SegmentEllipsoid(0,0,0,0,0,0)==0.);
+    CHECK(PryorsRules::SegmentEllipsoid(2,0,0,0,0,0)<0.);
+    CHECK(PryorsRules::SegmentCapsule(-3,0,0,6,0,0,-1,1)>0.);
+    CHECK(PryorsRules::SegmentCapsule(-3,0,2.1,6,0,0,-1,1)<0.);
     {
-        PryPlayTime::FCounter Clock;
+        PryorsPlayTime::FCounter Clock;
         // A departure before the first checkpoint keeps both whole and partial milliseconds.
         Clock.Accumulate(.0005);
         Clock.Accumulate(2.);
@@ -116,7 +116,7 @@ extern "C" int RunTests()
         CHECK(!Clock.CheckpointDue() && Clock.Pending()==0);
     }
     {
-        using namespace PryTrade;
+        using namespace PryorsTrade;
         Kit K;
         CHECK(K.Check() && K.Capacity()==2 && K.Used()==0);
         CHECK(Order(K,Bica,0)==Poor && K.Credits==0 && !K.Has(Bica));
@@ -191,14 +191,14 @@ extern "C" int RunTests()
         CHECK(Order(Packed,Giro,0)==Full && !Packed.Has(Giro) && Packed.Pack==Mareta);
         CHECK(Packed.Credits==Saved && Packed.Check());
     }
-    PryRules::CaseState city;
+    PryorsRules::CaseState city;
     CHECK(city.Pickup(7,0));
     CHECK(!city.Pickup(8,0));
     CHECK(city.Drop(7) && city.Pickup(8,2));
     const int rates[]={64,120,240};
-    using PryDriving::AgainstWall;
+    using PryorsDriving::AgainstWall;
     {
-        using namespace PryDriving;
+        using namespace PryorsDriving;
         CHECK(CrashCost(169.f,false)==0 && CrashCost(169.f,true)==0);
         CHECK(CrashCost(170.f,false)==2 && CrashCost(170.f,true)==2);
         CHECK(CrashCost(450.f,false)==6 && CrashCost(2950.f,false)==57);
@@ -278,7 +278,7 @@ extern "C" int RunTests()
     const int frameRates[]={10,30,60};
     for (const int hz : frameRates)
     {
-        using namespace PryDriving;
+        using namespace PryorsDriving;
         int hp=100;
         unsigned dents=0;
         for (int hit=0;hit<4;++hit)
@@ -304,7 +304,7 @@ extern "C" int RunTests()
     }
     for (int hz=30;hz<=120;hz*=2)
     {
-        using namespace PryDriving;
+        using namespace PryorsDriving;
         auto suv=Profile(VehicleClass::SportSUV);
         CHECK(suv.Kilograms()==2100.f && suv.ForwardSpeed==2870 && suv.ReverseSpeed==760);
         float v=0,r=0,a=0;
@@ -367,39 +367,39 @@ extern "C" int RunTests()
     {
         float speed=2000, rack=0, slip=0, heading=0;
         for (int i=0;i<hz/2;++i)
-            heading+=PryDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
+            heading+=PryorsDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
         CHECK(slip<=-40 && slip>=-43 && speed>1820 && speed<1900 && heading>65 && heading<80);
         // At 54 km/h, shed 5-8 km/h in a powered slide and settle within 350 ms.
-        for (int model=0;model<int(PryDriving::VehicleClass::Count);++model)
+        for (int model=0;model<int(PryorsDriving::VehicleClass::Count);++model)
         {
-            const auto tune=PryDriving::Profile(PryDriving::VehicleClass(model));
+            const auto tune=PryorsDriving::Profile(PryorsDriving::VehicleClass(model));
             float v=1500, steering=0, angle=0, yaw=0;
             for (int i=0;i<7*hz/10;++i)
-                yaw+=PryDriving::Advance(1.f/hz,1,-1,true,v,steering,angle,tune);
+                yaw+=PryorsDriving::Advance(1.f/hz,1,-1,true,v,steering,angle,tune);
             CHECK(v>1280 && v<1360 && angle>=26 && angle<=31 && yaw<=-70 && yaw>=-90);
             for (int i=0;i<35*hz/100;++i)
-                PryDriving::Advance(1.f/hz,1,0,false,v,steering,angle,tune);
-            CHECK(PryDriving::Abs(angle)<2 && steering==0);
+                PryorsDriving::Advance(1.f/hz,1,0,false,v,steering,angle,tune);
+            CHECK(PryorsDriving::Abs(angle)<2 && steering==0);
         }
         for (int i=0;i<hz/2;++i)
-            PryDriving::Advance(1.f/hz,1,0,false,speed,rack,slip);
-        CHECK(PryDriving::Abs(slip)<2 && rack==0 && speed>2000);
+            PryorsDriving::Advance(1.f/hz,1,0,false,speed,rack,slip);
+        CHECK(PryorsDriving::Abs(slip)<2 && rack==0 && speed>2000);
         for (int i=0;i<hz;++i)
-            PryDriving::Advance(1.f/hz,1,0,true,speed,rack,slip);
+            PryorsDriving::Advance(1.f/hz,1,0,true,speed,rack,slip);
         CHECK(!speed && !slip);
         for (int i=0;i<hz;++i)
-            heading=PryDriving::Advance(1.f/hz,-1,1,false,speed,rack,slip);
+            heading=PryorsDriving::Advance(1.f/hz,-1,1,false,speed,rack,slip);
         CHECK(speed==-980 && heading<0 && !slip);
         speed=1750; rack=slip=heading=0;
         for (int i=0;i<hz/2;++i)
-            heading+=PryDriving::Advance(1.f/hz,0,-1,true,speed,rack,slip);
+            heading+=PryorsDriving::Advance(1.f/hz,0,-1,true,speed,rack,slip);
         CHECK(slip>26 && slip<35 && heading<-58 && heading>-70 && speed>1280 && speed<1400);
         // Even the slowest steering response must complete a handbrake turn
         // from 65 km/h while the vehicle is still sliding.
-        const auto heavy=PryDriving::Profile(PryDriving::VehicleClass::OffRoad);
+        const auto heavy=PryorsDriving::Profile(PryorsDriving::VehicleClass::OffRoad);
         speed=1800; rack=slip=heading=0;
         for (int i=0;i<2*hz && heading<180.f;++i)
-            heading+=PryDriving::Advance(1.f/hz,1,1,true,speed,rack,slip,heavy);
+            heading+=PryorsDriving::Advance(1.f/hz,1,1,true,speed,rack,slip,heavy);
         CHECK(heading>=180.f && speed>900.f && slip<-20.f);
         float previousPeak=0.f;
         const float entries[]={800.f,1100.f,1500.f,1900.f,2400.f};
@@ -409,7 +409,7 @@ extern "C" int RunTests()
             float peak=0.f;
             for (int i=0;i<hz;++i)
             {
-                PryDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
+                PryorsDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
                 if (-slip>peak) peak=-slip;
             }
             CHECK(peak>=previousPeak && peak<=43.f);
@@ -420,13 +420,13 @@ extern "C" int RunTests()
         speed=1700.f; slip=-55.f; rack=1.f;
         for (int i=0;i<hz;++i)
         {
-            PryDriving::CoastSideways(1.f/hz,speed,rack,slip);
+            PryorsDriving::CoastSideways(1.f/hz,speed,rack,slip);
             CHECK(!speed || slip==-55.f);
         }
         CHECK(!speed && !slip && !rack);
         speed=450; rack=slip=0;
         for (int i=0;i<hz/3;++i)
-            PryDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
+            PryorsDriving::Advance(1.f/hz,1,1,true,speed,rack,slip);
         CHECK(!speed && !slip);
     }
     const float exitSpeeds[]={2000,-950};
@@ -438,18 +438,18 @@ extern "C" int RunTests()
         for (int i=0;i<4*hz;++i)
         {
             const float previous=speed;
-            PryDriving::Advance(dt,0,0,false,speed,rack,slip);
-            CHECK(speed*initial>=0 && PryDriving::Abs(speed)<=PryDriving::Abs(previous));
-            distance+=PryDriving::Abs(speed)*dt;
-            if (i==hz/4) CHECK(PryDriving::Abs(speed)>PryDriving::Abs(initial)*.7f && speed!=initial);
+            PryorsDriving::Advance(dt,0,0,false,speed,rack,slip);
+            CHECK(speed*initial>=0 && PryorsDriving::Abs(speed)<=PryorsDriving::Abs(previous));
+            distance+=PryorsDriving::Abs(speed)*dt;
+            if (i==hz/4) CHECK(PryorsDriving::Abs(speed)>PryorsDriving::Abs(initial)*.7f && speed!=initial);
         }
-        CHECK(!speed && distance>PryDriving::Abs(initial)*.65f);
+        CHECK(!speed && distance>PryorsDriving::Abs(initial)*.65f);
     }
-    using namespace PryRules;
+    using namespace PryorsRules;
     // 0.4 replay, local cm. Outside even the chassis (half width 107), moving sideways.
     const int dx=0, dy=120, dz=0;
     const bool legacyCatch=dx*dx+dy*dy+dz*dz<133*133;
-    using namespace PryCatch;
+    using namespace PryorsCatch;
     auto cast=[](V a,V b,bool open=true,int id=0) {
         return Sweep(a,b,Bag,open ? .374607 : 1.,open ? .927184 : 0.,open,id);
     };
@@ -639,6 +639,6 @@ extern "C" int RunTests()
     return 0;
 }
 
-#ifndef PRY_NO_CRT
+#ifndef PRYORS_NO_CRT
 int main() { return RunTests(); }
 #endif

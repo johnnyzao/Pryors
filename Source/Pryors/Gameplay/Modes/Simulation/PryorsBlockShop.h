@@ -1,0 +1,38 @@
+#pragma once
+#include "CoreMinimal.h"
+
+class APryorsCharacter;
+class APryorsPlayerController;
+namespace PryorsHUDCanvas { struct FClay; struct FBruma; }
+
+// Owned by the standalone simulation, never by the profile or the shared city.
+struct FPryorsBlockShop
+{
+    inline static const FVector Counter{-1500,555,0};
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars };
+    bool bLab=false;
+    inline static const FVector EquipmentDesk{-3850,825,0};
+    inline static const FVector CarDesk{-3850,-825,0};
+    TArray<TWeakObjectPtr<class APryorsCar>> Fleet;
+    bool AtCars(const APryorsCharacter& P) const;
+    static class UTexture2D* ItemPhoto(int32 Id);
+    void PreloadCarPhotos();
+    TArray<TSoftObjectPtr<UTexture2D>> CarPhotos;
+    TSharedPtr<struct FStreamableHandle> CarPhotoLoad;
+    void ClearFleet();
+    void BuyCar(APryorsPlayerController& PC);
+    EView View=EView::Closed;
+    TArray<int32> Slots;
+    int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;
+    bool Open() const { return View!=EView::Closed; }
+    static FPryorsBlockShop* For(const APryorsCharacter& P);
+    static bool Near(const APryorsCharacter& P);
+    static bool Available(const APryorsCharacter& P);
+    static bool EmptyHands(const APryorsCharacter& P);
+    void SetView(APryorsPlayerController& PC,EView Next);
+    void Reset(APryorsPlayerController& PC,APryorsCharacter& P);
+    void Select(int32 Id,APryorsCharacter& P);
+    bool Input(APryorsPlayerController& PC,const FKey& Key);
+    void Draw(const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& PC) const;
+    void DrawGear(const PryorsHUDCanvas::FBruma& B,const APryorsCharacter& P) const;
+};

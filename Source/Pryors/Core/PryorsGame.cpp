@@ -1,0 +1,865 @@
+#include "PryorsGame.h"
+#include "PryorsHomeMode.h"
+#include "PryorsCity.h"
+#include "PryorsBahia.h"
+#include "PryorsScenery.h"
+#include "Components/HierarchicalInstancedStaticMeshComponent.h"
+#include "PryorsBahiaTest.h"
+#include "PryorsPort.h"
+#include "PryorsBlock.h"
+#include "PryorsBlockScene.h"
+#include "PryorsConnection.h"
+#include "PryorsCar.h"
+#include "PryorsSfx.h"
+#include "Kismet/GameplayStatics.h"
+#include "Sound/SoundWave.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "PryorsShapes.h"
+#include "UObject/ConstructorHelpers.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/AudioComponent.h"
+#include "Components/StaticMeshComponent.h"
+#include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
+#include "Engine/TargetPoint.h"
+#include "EngineUtils.h"
+#include "GameFramework/PlayerStart.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Materials/MaterialInterface.h"
+#include "Net/UnrealNetwork.h"
+#include "TimerManager.h"
+
+namespace
+{
+    void FinishShape(UStaticMeshComponent* Shape, const TCHAR* Name)
+    {
+        Shape->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube")));
+        const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/Palette/M_%s.M_%s"),Name,Name);
+        if (UMaterialInterface* Material = LoadObject<UMaterialInterface>(nullptr, *Path))
+            Shape->SetMaterial(0,Material);
+    }
+
+    int32 RunnerId(const APawn* Runner)
+    {
+        if (const auto* Bot=Cast<APryorsCharacter>(Runner); Bot && Bot->IsBot()) return 10000+Bot->BotNumber;
+        const auto* PS = Runner ? Runner->GetPlayerState() : nullptr;
+        return PS ? PS->GetPlayerId() : -1;
+    }
+}
+
+void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(APryorsPlayerState,Profile);
+    DOREPLIFETIME(APryorsPlayerState,MarketPack);
+    DOREPLIFETIME(APryorsPlayerState,bWanted);
+    DOREPLIFETIME(APryorsPlayerState,bEast);
+    DOREPLIFETIME(APryorsPlayerState,Knockouts);
+    DOREPLIFETIME(APryorsPlayerState,bReturning);
+}
+
+void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(APryorsGameState,bCity);
+    DOREPLIFETIME(APryorsGameState,bSealBroken);
+    DOREPLIFETIME(APryorsGameState,Carrier);
+    DOREPLIFETIME(APryorsGameState,Revision);
+    DOREPLIFETIME(APryorsGameState,Courier);
+    DOREPLIFETIME(APryorsGameState,Cargo);
+    DOREPLIFETIME(APryorsGameState,bLocked);
+    DOREPLIFETIME(APryorsGameState,bFlying);
+    DOREPLIFETIME(APryorsGameState,BagYaw);
+    DOREPLIFETIME(APryorsGameState,BotCount);
+    DOREPLIFETIME(APryorsGameState,Beacon);
+    DOREPLIFETIME(APryorsGameState,BeaconTime);
+    DOREPLIFETIME(APryorsGameState,Bag);
+    DOREPLIFETIME(APryorsGameState,Pier);
+    DOREPLIFETIME(APryorsGameState,StartSeconds);
+    DOREPLIFETIME(APryorsGameState,HoldStart);
+}
+
+int32 APryorsGameState::Elapsed() const
+{
+    return StartSeconds < 0 ? 0 :
+        static_cast<int32>((GetServerWorldTimeSeconds()-StartSeconds)*1000.0);
+}
+
+UStaticMeshComponent* PryorsShapes::BagModel(AActor* Owner,FVector Bag)
+{
+    auto* CaseVisual = NewObject<UStaticMeshComponent>(Owner);
+    CaseVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Mare/SM_MareBag.SM_MareBag")))
+    {
+        CaseVisual->SetStaticMesh(Mesh);
+        CaseVisual->SetWorldLocation(Bag);
+        CaseVisual->RegisterComponent();
+        return CaseVisual;
+    }
+    FinishShape(CaseVisual,TEXT("bag"));
+    CaseVisual->SetWorldScale3D(FVector(.32,.68,.46));
+    CaseVisual->SetWorldLocation(Bag);
+    CaseVisual->RegisterComponent();
+    PryorsShapes::Detail(CaseVisual,FVector(0,0,26),FVector(8,24,7),TEXT("slate"));
+    for (int32 Side : {-1,1})
+        PryorsShapes::Detail(CaseVisual,FVector(0,Side*22,0),FVector(34,5,47),TEXT("slate"));
+    return CaseVisual;
+}
+
+UStaticMeshComponent* PryorsShapes::SafeModel(AActor* Owner,FVector Position)
+{
+    auto* Safe=NewObject<UStaticMeshComponent>(Owner);
+    Safe->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    FinishShape(Safe,TEXT("steel"));
+    if (auto* Rounded=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Barro/SM_Bevel.SM_Bevel")))
+        Safe->SetStaticMesh(Rounded);
+    Safe->SetWorldScale3D(FVector(.88,1.35,1.26));
+    Safe->SetWorldLocation(Position);
+    Safe->RegisterComponent();
+    PryorsShapes::Detail(Safe,FVector(-45,0,0),FVector(5,119,108),TEXT("rubber"));
+    PryorsShapes::Detail(Safe,FVector(-49,0,0),FVector(4,105,95),TEXT("slate"));
+    PryorsShapes::Detail(Safe,FVector(-53,0,29),FVector(5,91,5),TEXT("bag"));
+    PryorsShapes::Detail(Safe,FVector(-54,23,-7),FVector(7,28,33),TEXT("steel"));
+    for (int32 I=0;I<3;++I)
+    {
+        PryorsShapes::Detail(Safe,FVector(-59,23,-15+I*8),FVector(3,18,3),TEXT("cyan"));
+        PryorsShapes::Detail(Safe,FVector(-48,-54,-35+I*35),FVector(11,14,15),TEXT("paving"));
+    }
+    PryorsShapes::Detail(Safe,FVector(-59,-18,-8),FVector(10,9,38),TEXT("foam"));
+    return Safe;
+}
+
+void APryorsGameState::BeginPlay()
+{
+    Super::BeginPlay();
+    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return;
+    if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    {
+        Block=MakeShared<FPryorsBlock>();
+        Block->Shop.bLab=true;
+    }
+    if (Block && Block->Shop.bLab && GetNetMode()!=NM_DedicatedServer) Block->Shop.PreloadCarPhotos();
+    if (Block) PryorsBlockScene::Build(GetWorld(),FPryorsBlock::Origin,Block->Shop.bLab);
+    else if (bCity)
+    {
+        PryorsPort::Build(GetWorld());
+        // The original district's painted horizon overlaps the playable Porto bank.
+        // Leave the actual Foz scenery and all collidable geometry intact.
+        for (TActorIterator<APryorsScenery> It(GetWorld());It;++It)
+        {
+            if (!It->ActorHasTag("PryorsGenerated") || It->ActorHasTag("FozWorld") || It->GetActorEnableCollision()) continue;
+            auto* Instances=It->Pieces.Get();
+            TArray<int32> Backdrop;
+            for (int32 I=Instances->GetInstanceCount()-1;I>=0;--I)
+            {
+                FTransform T;
+                if (Instances->GetInstanceTransform(I,T,true) && T.GetLocation().Y>19000.) Backdrop.Add(I);
+            }
+            if (!Backdrop.IsEmpty()) Instances->RemoveInstances(Backdrop,true);
+        }
+    }
+    if (GetNetMode()==NM_DedicatedServer) return;
+    SetActorHiddenInGame(false);
+    SetNetUpdateFrequency(50);
+    if (FApp::CanEverRender()) PrepareEffects();
+    if (PryorsSfx::CanPlay(GetWorld()))
+    {
+        for (const TCHAR* Name : {TEXT("Siren"),TEXT("Horn")})
+            RoundSounds.Add(PryorsSfx::Load(Name));
+        for (const TCHAR* Name : {TEXT("SFX_CaseThrow"),TEXT("SFX_CaseCatch"),TEXT("SFX_CaseBounce")})
+            CaseSounds.Add(PryorsSfx::Load(Name));
+        if (auto* Waves=PryorsSfx::Load(TEXT("SFX_Harbour")))
+        {
+            HarbourAudio=UGameplayStatics::SpawnSound2D(this,Waves,.045f);
+            if (HarbourAudio)
+            {
+                GetWorldTimerManager().SetTimer(HarbourTimer,FTimerDelegate::CreateWeakLambda(this,[this](){
+                    const auto* PC=GetWorld()->GetFirstPlayerController();
+                    if (!HarbourAudio || !PC || !PC->IsLocalController()) return;
+                    FVector Listener;
+                    FRotator Rotation;
+                    PC->GetPlayerViewPoint(Listener,Rotation);
+                    const float Near=FMath::Clamp(1.f-float(FVector::Dist2D(Listener,Pier))/12000.f,0.f,1.f);
+                    HarbourAudio->SetVolumeMultiplier(FMath::Lerp(.045f,.22f,Near));
+                }),.5f,true);
+            }
+        }
+    }
+    if (Block && Block->Shop.bLab) return;
+    CaseVisual=PryorsShapes::BagModel(this,Bag);
+    auto* Safe=PryorsShapes::SafeModel(this,Block ? FPryorsBlock::Vault : PryorsCity::Vault);
+    UStaticMeshComponent* Seal=nullptr;
+    if (bCity)
+    {
+        Seal=PryorsShapes::Detail(Safe,{-67,0,0},{9,147,21},TEXT("coral"));
+        PryorsShapes::Detail(Seal,{-6,0,0},{5,25,26},TEXT("bag"));
+        const auto Station=[this](FVector At,const TCHAR* Color)
+        {
+            auto* Box=NewObject<UStaticMeshComponent>(this);
+            FinishShape(Box,Color);
+            Box->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Box->SetWorldLocation(At-FVector(0,0,42));
+            Box->SetWorldScale3D(FVector(.66,.93,1.04));
+            Box->RegisterComponent();
+            PryorsShapes::Detail(Box,{0,0,53},{70,96,7},TEXT("slate"));
+            PryorsShapes::Detail(Box,{0,0,60},{27,43,6},TEXT("foam"));
+            PryorsShapes::Detail(Box,{0,0,64},{26,9,3},Color);
+        };
+        if (Block) Station(FPryorsBlock::Card,TEXT("bag"));
+        Station(Block ? FPryorsBlock::Dispatch : PryorsCity::Dispatch,TEXT("mint"));
+        Station(Block ? FPryorsBlock::Depot : PryorsCity::Depot,TEXT("mint"));
+    }
+    if (bCity && !Block)
+    {
+        Safe->SetVisibility(false,true);
+        CaseVisual->SetVisibility(false,true);
+        return;
+    }
+    GetWorldTimerManager().SetTimer(VisualTimer, FTimerDelegate::CreateWeakLambda(this,[this,Safe,Seal](){
+        FVector Location=Bag;
+        const int32 Sound=bLastLocked && !bLocked ? 0 : -1;
+        bLastLocked=bLocked;
+        if (RoundSounds.IsValidIndex(Sound) && RoundSounds[Sound])
+            UGameplayStatics::PlaySound2D(this,RoundSounds[Sound],.66f);
+        bool bShow=true;
+        if (Courier)
+        {
+            Location=Courier->GetActorLocation()+Courier->GetActorRightVector()*50
+                +Courier->GetActorForwardVector()*25-FVector(0,0,27);
+            bShow=Courier->IsBot() || !Courier->IsLocallyControlled();
+        }
+        else if (Cargo) Location=Cargo->Boot();
+        if (Safe->IsVisible()!=(bLocked)) Safe->SetVisibility(bLocked,true);
+        if (Seal && Seal->IsVisible()!=(bLocked && !bSealBroken)) Seal->SetVisibility(bLocked && !bSealBroken,true);
+        const bool Visible=bShow && !Cargo && !bLocked;
+        if (CaseVisual->IsVisible()!=Visible) CaseVisual->SetVisibility(Visible,true);
+        if (!Visible) return;
+        CaseVisual->SetWorldLocationAndRotation(Location,FRotator(0,BagYaw,0));
+    }),.016f,true);
+}
+
+void APryorsGameState::CaseSound_Implementation(uint8 Cue,FVector_NetQuantize At)
+{
+    if (!CaseSounds.IsValidIndex(Cue) || !CaseSounds[Cue]) return;
+    const auto* PC=GetWorld()->GetFirstPlayerController();
+    if (!PC || !PC->IsLocalController()) return;
+    const auto* Runner=Cast<APryorsCharacter>(PC->GetPawn());
+    if (Cue==PryorsSfx::Catch && Runner && !Runner->bConfirmSound) return;
+    FVector Listener;
+    FRotator Rotation;
+    PC->GetPlayerViewPoint(Listener,Rotation);
+    const float Distance=float(FVector::Dist(Listener,At));
+    const float Gain=.75f*FMath::Clamp((4200.f-Distance)/3200.f,0.f,1.f);
+    if (Gain>.01f) UGameplayStatics::PlaySoundAtLocation(this,CaseSounds[Cue],At,Gain);
+}
+
+APryorsPlate::APryorsPlate()
+{
+    bReplicates = true;
+    PrimaryActorTick.bCanEverTick=true;
+    PrimaryActorTick.bStartWithTickEnabled=false;
+    SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
+    Board = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("Plate"));
+    Board->SetupAttachment(GetRootComponent());
+    Hinge=CreateDefaultSubobject<USceneComponent>(TEXT("Hinge"));
+    Hinge->SetupAttachment(GetRootComponent());
+    Hinge->SetRelativeLocation(FVector(0,0,-68));
+    static ConstructorHelpers::FObjectFinder<UStaticMesh> RoundMesh(TEXT("/Engine/BasicShapes/Cylinder.Cylinder"));
+    Disc=RoundMesh.Object;
+}
+
+void APryorsPlate::BeginPlay()
+{
+    Super::BeginPlay();
+    FinishShape(Board,TEXT("slate"));
+    Board->SetWorldScale3D(FVector(.14,1.05,1.35));
+    Board->SetVisibility(false);
+    Board->SetCastShadow(false);
+    // Keep the server hit volume independent of the local hinge animation.
+    auto Part=[&](USceneComponent* Parent,FVector Loc,FVector Size,const TCHAR* Color,bool Round=false)
+    {
+        auto* C=NewObject<UStaticMeshComponent>(this);
+        C->SetupAttachment(Parent);
+        C->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        FinishShape(C,Color);
+        if (Round) { C->SetStaticMesh(Disc); C->SetRelativeRotation(FRotator(90,0,0)); }
+        C->SetRelativeLocation(Loc);
+        C->SetRelativeScale3D(Size/100.);
+        C->SetCastShadow(!Round);
+        C->RegisterComponent();
+        return C;
+    };
+    Part(Hinge,{0,0,68},{12,105,135},TEXT("rubber"));
+    Part(Hinge,{-6.5,0,68},{2,96,124},TEXT("steel"));
+    Part(Hinge,{-8,0,68},{2,89,116},TEXT("slate"));
+    for (int32 Sign : {-1,1})
+    {
+        Part(Hinge,{-9,Sign*49.,75},{3,5,96},TEXT("coral"));
+        Part(Hinge,{-9,Sign*38.,16},{3,10,5},TEXT("foam"));
+        Part(GetRootComponent(),{0,Sign*55.,-68},{18,13,16},TEXT("steel"));
+    }
+    const TCHAR* Rings[]={TEXT("foam"),TEXT("red"),TEXT("rubber"),TEXT("coral"),TEXT("foam"),TEXT("red"),TEXT("light")};
+    const double Sizes[]={86,78,62,54,39,30,13};
+    for (int32 I=0;I<7;++I)
+        Part(Hinge,{-10.-I*.8,0,77},{Sizes[I],Sizes[I],1.2},Rings[I],true);
+    for (int32 I=0;I<3;++I)
+        Lamps.Add(Part(Hinge,{-11,(I-1)*21.,18},{3,16,7},TEXT("cyan")));
+    Part(GetRootComponent(),{0,0,-72},{21,114,10},TEXT("rubber"));
+    Part(GetRootComponent(),{-11,0,-72},{2,89,3},TEXT("amber"));
+    LitLamp=Lamps[0]->GetMaterial(0);
+    DarkLamp=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Palette/M_rubber"));
+    Board->SetCollisionResponseToAllChannels(ECR_Ignore);
+    Board->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
+    OnRep_Cleared();
+}
+
+void APryorsPlate::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME(APryorsPlate,Remaining);
+}
+
+void APryorsPlate::OnRep_Cleared()
+{
+    Board->SetCollisionEnabled(Remaining==0 ? ECollisionEnabled::NoCollision : ECollisionEnabled::QueryOnly);
+    for (int32 I=0;I<Lamps.Num();++I)
+        Lamps[I]->SetMaterial(0,I<Remaining ? LitLamp.Get() : DarkLamp.Get());
+    if (Remaining!=3) AngularSpeed=Remaining ? 182.f : 410.f;
+    SetActorTickEnabled(true);
+}
+
+void APryorsPlate::Tick(float Dt)
+{
+    Super::Tick(Dt);
+    const float Target=Remaining ? 0.f : 88.f;
+    float Left=FMath::Min(Dt,.2f);
+    while (Left>0)
+    {
+        const float Step=FMath::Min(Left,.008f);
+        Left-=Step;
+        AngularSpeed+=((Target-Angle)*(Remaining ? 440 : 220)-AngularSpeed*(Remaining ? 25 : 15))*Step;
+        Angle+=AngularSpeed*Step;
+        if (Angle>91) {Angle=91; AngularSpeed*=-.23f;}
+    }
+    if (FMath::Abs(Angle-Target)<.08 && FMath::Abs(AngularSpeed)<1)
+    {
+        Angle=Target;
+        AngularSpeed=0;
+        SetActorTickEnabled(false);
+    }
+    Hinge->SetRelativeRotation(FRotator(-Angle,0,0));
+}
+
+bool APryorsPlate::RegisterHit(bool& bCleared)
+{
+    if (!HasAuthority() || Remaining==0 || !Counter.Hit(FMath::FloorToInt(GetWorld()->GetTimeSeconds()*1000.0)))
+        return false;
+    Remaining=Counter.Remaining;
+    bCleared = Remaining == 0;
+    OnRep_Cleared();
+    ForceNetUpdate();
+    if (bCleared)
+    {
+        GetWorldTimerManager().SetTimer(ResetTimer,FTimerDelegate::CreateWeakLambda(this,[this](){
+            Remaining = 3;
+            OnRep_Cleared();
+            ForceNetUpdate();
+        }),1.6f,false);
+    }
+    return true;
+}
+
+APryorsGameMode::APryorsGameMode()
+{
+    PrimaryActorTick.bCanEverTick = true;
+    PrimaryActorTick.TickGroup=TG_PostUpdateWork; // Controllers, then cars, then swept bag.
+    DefaultPawnClass = APryorsCharacter::StaticClass();
+    PlayerControllerClass = APryorsPlayerController::StaticClass();
+    HUDClass = APryorsHUD::StaticClass();
+    PlayerStateClass = APryorsPlayerState::StaticClass();
+    GameStateClass = APryorsGameState::StaticClass();
+}
+
+void APryorsGameMode::InitGameState()
+{
+    Super::InitGameState();
+    auto* GS=GetGameState<APryorsGameState>();
+    GS->bCity=true;
+    if (GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    {
+        GS->Block=MakeShared<FPryorsBlock>();
+        GS->Block->Shop.bLab=true;
+        GS->Pier=FPryorsBlock::Ferry;
+        GS->Bag=CaseStart=FPryorsBlock::Vault;
+    }
+}
+
+void APryorsGameMode::BeginPlay()
+{
+    Super::BeginPlay();
+    auto* GS = GetGameState<APryorsGameState>();
+    if (GS->Block)
+    {
+        GS->StartSeconds=GS->GetServerWorldTimeSeconds();
+        GS->Block->Begin(*this);
+#if !UE_BUILD_SHIPPING
+        const TCHAR* Args=FCommandLine::Get();
+        if (FParse::Param(Args,TEXT("PryorsWalkthrough")))
+        {
+            bVaranda=FParse::Param(Args,TEXT("PryorsVaranda")) || FParse::Param(Args,TEXT("PryorsPass")) ||
+                FParse::Param(Args,TEXT("PryorsDuel"));
+            if (FParse::Param(Args,TEXT("PryorsVaranda")))
+                for (int32 Side : {-1,1})
+                    if (auto* Car=GetWorld()->SpawnActor<APryorsCar>(FVector(-3500,44175+Side*450,73),FRotator::ZeroRotator))
+                    {
+                        Car->bEast=Side>0;
+                        Car->SetGarageHome(Car->GetActorLocation());
+                        Car->Park();
+                    }
+        }
+#endif
+        return;
+    }
+    for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
+    {
+        const FVector P = It->GetActorLocation();
+        if (It->ActorHasTag(TEXT("CaseStart"))) CaseStart = P;
+        if (It->ActorHasTag(TEXT("Ferry"))) GS->Pier = P;
+    }
+    GS->Bag = CaseStart;
+    GS->Pier=PryorsPort::Destination();
+    SpawnFieldCaches();
+    GS->StartSeconds=GS->GetServerWorldTimeSeconds();
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY active=%d"),int32(GS->bCity));
+    const auto& URL=GetWorld()->URL;
+    const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
+        ? APryorsCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
+#if !UE_BUILD_SHIPPING
+    const TCHAR* Args=FCommandLine::Get();
+    if (GS->bCity) PryorsBahiaTest::Run(*GetWorld());
+    int32 GarageTest=0;
+    if (Variant && FParse::Value(Args,TEXT("PryorsGarageTest="),GarageTest))
+    {
+        struct FGarageRun { int32 Steps=0; FVector Start; bool Mounted=false; };
+        const auto Run=MakeShared<FGarageRun>();
+        FTimerHandle GarageTestTimer;
+        GetWorldTimerManager().SetTimer(GarageTestTimer,FTimerDelegate::CreateWeakLambda(this,[this,Run,GarageTest]()
+        {
+            auto* PC=GetWorld()->GetFirstPlayerController();
+            auto* Player=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+            if (Player && !Run->Mounted)
+            {
+                Player->UseCar();
+                Run->Mounted=Player->Ride && FString(Player->Ride->FleetName())==APryorsCar::FleetName(GarageTest);
+                if (Run->Mounted)
+                {
+                    Run->Start=Player->Ride->GetActorLocation();
+                    PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                        EKeys::W,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+                }
+                else if (Player->Ride) Player->UseCar();
+            }
+            double Moved=0;
+            if (Run->Mounted && Player && Player->Ride)
+            {
+                Moved=FVector::Dist2D(Run->Start,Player->Ride->GetActorLocation());
+            }
+            if (Moved>450 || ++Run->Steps>=70)
+            {
+                if (Run->Mounted && PC)
+                    PC->InputKey(FInputKeyEventArgs(GetWorld()->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                        EKeys::W,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE_TEST %s city=%d mounted=%d moved_cm=%.0f"),
+                    Moved>450 ? TEXT("PASS") : TEXT("FAIL"),GarageTest,int32(Run->Mounted),Moved);
+                FPlatformMisc::RequestExit(false);
+            }
+        }),.10f,true,1.5f);
+    }
+#endif
+}
+
+namespace
+{
+    bool BahiaFloor(UWorld& World,FVector& At,const AActor* Ignore=nullptr)
+    {
+        FHitResult Hit;
+        const FCollisionQueryParams Q(SCENE_QUERY_STAT(BahiaFloor),false,Ignore);
+        if (!World.LineTraceSingleByChannel(Hit,At+FVector(0,0,180),At-FVector(0,0,70),ECC_WorldStatic,Q)
+            || Hit.ImpactNormal.Z<.9 || FMath::Abs(Hit.ImpactPoint.Z-At.Z)>35.) return false;
+        At.Z=Hit.ImpactPoint.Z;
+        return true;
+    }
+
+    bool BahiaFree(UWorld& World,FVector& At,const APawn* Ignore=nullptr)
+    {
+        if (!BahiaFloor(World,At,Ignore)) return false;
+        At.Z+=105;
+        if (World.OverlapBlockingTestByChannel(At,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(44.f,99.f),
+            FCollisionQueryParams(SCENE_QUERY_STAT(BahiaSpawn),false,Ignore))) return false;
+        const auto* GM=World.GetAuthGameMode<APryorsGameMode>();
+        return GM && GM->IsBahiaClear(At,Ignore);
+    }
+
+    TArray<int32> BahiaOrder(int32 Preferred=INDEX_NONE)
+    {
+        TArray<int32> Order;
+        for (int32 I=0;I<PryorsBahia::Count;++I) Order.Add(I);
+        for (int32 I=Order.Num()-1;I>0;--I) Order.Swap(I,FMath::RandHelper(I+1));
+#if !UE_BUILD_SHIPPING
+        int32 Id=0;
+        if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BahiaEntry="),Id)
+            && Id>0)
+            for (int32 I=0;I<PryorsBahia::Count;++I)
+                if (PryorsBahia::EntryIds[I]==Id) { Preferred=I; break; }
+#endif
+        if (Preferred!=INDEX_NONE) Order.Swap(0,Order.IndexOfByKey(Preferred));
+        return Order;
+    }
+}
+
+void APryorsGameMode::NoteBahiaConflict(FVector From,FVector To)
+{
+    const auto* GS=GetGameState<APryorsGameState>();
+    if (!GS || !GS->bCity || GS->Block) return;
+    From.Z=To.Z=0.;
+    for (int32 Id=0;Id<PryorsBahia::Count;++Id)
+    {
+        FVector Point=PryorsBahia::Entries[Id].Floor();
+        Point.Z=0.;
+        if (FVector::DistSquared2D(Point,FMath::ClosestPointOnSegment(Point,From,To))<=FMath::Square(PryorsBahia::ConflictRadius+650.))
+            BahiaQuietUntil.Add(Id,GetWorld()->GetTimeSeconds()+PryorsBahia::QuietSeconds);
+    }
+}
+
+bool APryorsGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
+{
+    const int32 Id=int32(&PryorsBahia::Nearest(At)-PryorsBahia::Entries);
+    if (BahiaQuietUntil.FindRef(Id)>GetWorld()->GetTimeSeconds()) return false;
+    for (const auto& Entry:PryorsBahia::LootSites)
+        if (FVector::DistSquared2D(Entry.Loot(),At)<FMath::Square(7500.)) return false;
+    const auto Scenery=FCollisionObjectQueryParams(ECC_WorldStatic);
+    FCollisionQueryParams CoverQuery(SCENE_QUERY_STAT(BahiaCover),false,Ignore);
+    for (TActorIterator<APryorsCar> Car(GetWorld());Car;++Car) CoverQuery.AddIgnoredActor(*Car);
+    for (TActorIterator<APryorsCharacter> Runner(GetWorld());Runner;++Runner) CoverQuery.AddIgnoredActor(*Runner);
+    // A lateral parking bay must preserve the same cover as the centre.
+    if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),
+            PryorsBahia::Entries[Id].Loot()+FVector(0,0,145),Scenery,CoverQuery)) return false;
+    for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
+    {
+        if (*It==Ignore || It->Out()) continue;
+        const FVector Other=It->Ride ? It->Ride->GetActorLocation() : It->GetActorLocation();
+        const double Distance2=FVector::DistSquared2D(Other,At);
+        if (Distance2<FMath::Square(PryorsBahia::Separation)) return false;
+        if (Distance2>FMath::Square(PryorsBahia::VisibleRange)) continue;
+        // Only permanent cover counts. Another pawn or a parked car can move.
+        if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),Other+FVector(0,0,65),Scenery,CoverQuery)) return false;
+    }
+    return true;
+}
+
+bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast)
+{
+    const FVector Extent=APryorsCar::FleetExtent(Variant);
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
+    auto* World=GetWorld();
+    const auto Order=BahiaOrder();
+    for (double Lane : {0.,-650.,650.})
+        for (int32 Id:Order)
+        {
+            const auto& Entry=PryorsBahia::Entries[Id];
+            FVector Foot=Entry.Floor()+FVector(Lane,0,0);
+            FVector Spot=Foot+FVector(0,285,0);
+            if (!BahiaFree(*World,Foot) || !BahiaFloor(*World,Spot)) continue;
+            Spot.Z+=73.;
+            bool Reserved=false;
+            for (TActorIterator<APryorsCar> It(World);It;++It)
+            {
+                const auto Delta=It->Home()-Spot;
+                const FVector Width=It->CollisionExtent();
+                if (FMath::Abs(Delta.X)<Extent.X+Width.X+55. &&
+                    FMath::Abs(Delta.Y)<Extent.Y+Width.Y+40.)
+                {
+                    Reserved=true;
+                    break;
+                }
+            }
+            if (Reserved || APryorsCar::IsParkingBlocked(*World,Variant,Spot,Query)) continue;
+
+            FActorSpawnParameters Spawn;
+            Spawn.Owner=&PC;
+            Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator,Spawn);
+            if (!Car) return false;
+            Car->bEast=bEast;
+            Car->SetGarageHome(Spot);
+            if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
+            Car->Park();
+            PC.GarageVehicle=Car;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE network=%d car=%s east=%d bay=%s"),
+                Variant,Car->FleetName(),int32(bEast),*Spot.ToString());
+            return true;
+        }
+    return false;
+}
+
+FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal)
+{
+    // PreLogin is not a reservation. Claim on the game thread before Super selects a start.
+    auto* PS=PC->GetPlayerState<APryorsPlayerState>();
+    const auto* GS=GetGameState<APryorsGameState>();
+    if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
+        return TEXT("This match only accepts players.");
+    if (GS->bCity)
+    {
+        const int32 Job=UGameplayStatics::GetIntOption(Options,TEXT("Profile"),0);
+        if (Job<0 || Job>PryorsCity::Civil) return TEXT("Invalid role.");
+        PS->Profile=uint8(Job);
+        PS->bEast=Job==PryorsCity::Police;
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY profile=%d"),Job);
+        if (!GS->Block)
+        {
+            const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
+            if (!Garage.IsEmpty())
+            {
+                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('0')+APryorsCar::LastGarageCar)
+                    return TEXT("Invalid garage car.");
+                auto* DriverPC=Cast<APryorsPlayerController>(PC);
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,APryorsCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
+                    return TEXT("No safe entry for you and your car. Try again in a moment.");
+            }
+            else if (!ChoosePlayerStart_Implementation(PC))
+                return TEXT("All entries to the Bay are occupied or contested. Try again in a moment.");
+        }
+    }
+    const FString Error=Super::InitNewPlayer(PC,UniqueId,Options,FString());
+    if (!Error.IsEmpty())
+    {
+        if (auto* DriverPC=Cast<APryorsPlayerController>(PC); DriverPC && DriverPC->GarageVehicle.IsValid())
+            DriverPC->GarageVehicle->ReleaseGarageOwner();
+        return Error;
+    }
+    FString Alias=UGameplayStatics::ParseOption(Options,TEXT("PryorsName")).Left(10);
+    for (TCHAR C : Alias)
+        if (!FChar::IsAlnum(C) && C!='_' && C!='-') { Alias.Reset(); break; }
+    ChangeName(PC,Alias.IsEmpty() ? TEXT("Player") : Alias,false);
+    PS->ForceNetUpdate();
+    return FString();
+}
+
+AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
+{
+    auto* PS = Player ? Player->GetPlayerState<APryorsPlayerState>() : nullptr;
+    if (!PS) return Super::ChoosePlayerStart_Implementation(Player);
+    if (const auto* GS=GetGameState<APryorsGameState>(); GS && GS->bCity && !GS->Block)
+    {
+        const auto* PC=Cast<APryorsPlayerController>(Player);
+        const auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
+        const int32 Preferred=Car && !Player->GetPawn() ? int32(&PryorsBahia::Nearest(Car->Home())-PryorsBahia::Entries) : INDEX_NONE;
+        const auto Order=BahiaOrder(Preferred);
+        for (double Lane : {0.,-650.,650.})
+            for (int32 Id:Order)
+            {
+                const auto& Entry=PryorsBahia::Entries[Id];
+                FVector P=Entry.Floor()+FVector(Lane,0,0);
+                if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
+                if (!BahiaFree(*GetWorld(),P,Player->GetPawn())) continue;
+                const FName Tag(*FString::Printf(TEXT("Bahia_%d_%d"),Id,int32(P.X)));
+                for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                    if (It->PlayerStartTag==Tag) return *It;
+                FActorSpawnParameters Params;
+                Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+                auto* Start=GetWorld()->SpawnActor<APlayerStart>(P,FRotator(0,Entry.Yaw,0),Params);
+                if (!Start) continue;
+                Start->PlayerStartTag=Tag;
+                Start->SetActorEnableCollision(false);
+                UE_LOG(LogTemp,Display,TEXT("BAHIA_ENTRY id=%d location=%s"),PryorsBahia::EntryIds[Id],*P.ToString());
+                return Start;
+            }
+        return nullptr;
+    }
+    // The patio has one entrance. Reserve a free position for each live visitor.
+    if (const auto* GS=GetGameState<APryorsGameState>(); GS && GS->Block)
+    {
+        const FVector Origin=GS->Block->Spawn(0);
+        for (int32 I=0;I<32;++I)
+        {
+            const FVector P=Origin+FVector(-180*(I/8),180*((I%8+1)/2)*(I%2 ? 1 : -1),0);
+            bool Taken=false;
+            for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
+                if (*It!=Player->GetPawn() && !It->Out() && FVector::DistSquared2D(It->GetActorLocation(),P)<14400.)
+                { Taken=true; break; }
+            if (Taken) continue;
+            const FName Tag(*FString::Printf(TEXT("Patio_%d"),I));
+            for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                if (It->PlayerStartTag==Tag) return *It;
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Start=GetWorld()->SpawnActor<APlayerStart>(P,FRotator::ZeroRotator,Params);
+            if (!Start) continue;
+            Start->PlayerStartTag=Tag;
+            Start->SetActorEnableCollision(false);
+            return Start;
+        }
+    }
+    return Super::ChoosePlayerStart_Implementation(Player);
+}
+
+void APryorsGameMode::Publish()
+{
+    auto* GS = GetGameState<APryorsGameState>();
+    GS->Carrier = Rules.Owner;
+    GS->Courier=Holder.Get();
+    GS->Revision = Rules.Revision;
+    GS->HoldStart = Rules.Started;
+    GS->ForceNetUpdate();
+}
+
+void APryorsGameMode::DropCase(bool bRecover)
+{
+    if (!Rules.Drop(Rules.Owner)) return;
+    auto* GS = GetGameState<APryorsGameState>();
+    GS->Bag = CaseStart;
+    if (Holder.IsValid() && !bRecover)
+    {
+        FHitResult Floor;
+        FVector From = Holder->GetActorLocation();
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(BagDrop),false,Holder.Get());
+        const FVector Beside=From+Holder->GetActorRightVector()*92;
+        if (!GetWorld()->LineTraceTestByChannel(From,Beside,ECC_Visibility,Params) &&
+            GetWorld()->LineTraceSingleByChannel(Floor,Beside,Beside-FVector(0,0,158),ECC_Visibility,Params)
+            && Floor.ImpactNormal.Z>.8 && Floor.ImpactPoint.Z>=-1)
+            From=Beside;
+        if (GetWorld()->LineTraceSingleByChannel(Floor,From,From-FVector(0,0,240),ECC_Visibility,Params)
+            && Floor.ImpactNormal.Z > .8 && Floor.ImpactPoint.Z >= -1)
+            GS->Bag = Floor.ImpactPoint + FVector(0,0,25);
+    }
+    Holder.Reset();
+    Publish();
+}
+
+void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,bool bDrop)
+{
+    auto* GS = GetGameState<APryorsGameState>();
+    if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision ||
+        GS->Elapsed()<0) return;
+    if (GS->bCity)
+    {
+        auto* PS=Player->GetPlayerState<APryorsPlayerState>();
+        if (!PS) return;
+        if (!GS->Block && TradeAction(Player,bDrop)) return;
+        if (!bDrop && (PS->Profile!=PryorsCity::Thief || GS->bLocked))
+        {
+            CityAction(Player,0);
+            return;
+        }
+        if (PS->Profile!=PryorsCity::Thief) return;
+    }
+    if (bDrop)
+    {
+        if (Holder.Get() == Player) DropCase(false);
+        return;
+    }
+    if (Holder.Get()==Player)
+    {
+        if (auto* Car=APryorsCar::Near(Player,true); Car && FMath::Abs(Car->Speed)<60) Store(Car);
+        return;
+    }
+    if (Rules.Owner>=0) return;
+    if (GS->Cargo)
+    {
+        if (APryorsCar::Near(Player,true)!=GS->Cargo || FMath::Abs(GS->Cargo->Speed)>=60) return;
+    }
+    else if (FVector::DistSquared(Player->GetActorLocation(),GS->Bag) > FMath::Square(235.0)) return;
+    FCollisionQueryParams Params(SCENE_QUERY_STAT(BagPickup),false,Player);
+    if (!GS->Cargo && GetWorld()->LineTraceTestByChannel(Player->GetPawnViewLocation(),GS->Bag,ECC_Visibility,Params))
+        return;
+    if (GS->bCity && !GS->Block)
+        if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase())
+        {
+            PC->CityNotice(TEXT("Free a two-by-two area for the bag"));
+            return;
+        }
+    if (GS->bLocked || GS->Cargo)
+    {
+        if (!Player->UseStart)
+        {
+            Player->UseStart=Player->Clock();
+            Player->UseLength=GS->bLocked ? 2 : 1;
+            Player->UseRevision=ExpectedRevision;
+        }
+        return;
+    }
+    if (Rules.Pickup(RunnerId(Player),ExpectedRevision))
+    {
+        GS->bFlying=false;
+        if (GS->bCity) Player->GetPlayerState<APryorsPlayerState>()->bWanted=true;
+        Holder = Player;
+        Publish();
+    }
+}
+
+void APryorsGameMode::ResetRunner(APryorsCharacter* Player)
+{
+    if (!Player) return;
+    if (GetGameState<APryorsGameState>()->bCity) ClearJob(Player);
+    if (Player->Ride) Player->Dismount(true);
+    if (Holder.Get()==Player) DropCase(true);
+    if (auto* GS=GetGameState<APryorsGameState>(); GS->Block && (Player->IsBot() || GetNetMode()==NM_Standalone))
+    {
+        Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
+        if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
+        return;
+    }
+    if (AController* PC = Player->GetController())
+    {
+        if (AActor* Spawn = ChoosePlayerStart(PC))
+        {
+            Player->StartLife(Spawn->GetActorLocation(),Spawn->GetActorRotation());
+            PC->SetControlRotation(Spawn->GetActorRotation());
+            if (auto* LocalPC=Cast<APlayerController>(PC))
+                LocalPC->ClientSetRotation(Spawn->GetActorRotation(),true);
+        }
+        else if (GetGameState<APryorsGameState>()->bCity)
+        {
+            Player->ReturnAt=Player->Clock()+1.;
+            Player->ForceNetUpdate();
+        }
+    }
+}
+
+void APryorsGameMode::LeavePlay(AController* Exiting)
+{
+    if (auto* P=Cast<APryorsCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);
+    if (Holder.IsValid() && Holder->GetController()==Exiting) DropCase(false);
+}
+
+void APryorsGameMode::Logout(AController* Exiting)
+{
+    LeavePlay(Exiting);
+    if (auto* DriverPC=Cast<APryorsPlayerController>(Exiting); DriverPC && DriverPC->GarageVehicle.IsValid())
+        DriverPC->GarageVehicle->ReleaseGarageOwner();
+    Super::Logout(Exiting);
+}
+
+void APryorsGameMode::Tick(float DeltaSeconds)
+{
+    Super::Tick(DeltaSeconds);
+    auto* GS = GetGameState<APryorsGameState>();
+    if (!GS || GS->StartSeconds<0) return;
+    if (GS->Block)
+    {
+        GS->Block->Step(*this);
+        if (GS->Block->Shop.bLab)
+        {
+#if !UE_BUILD_SHIPPING
+            if (bVaranda) AdvanceBag(DeltaSeconds);
+#endif
+            return;
+        }
+    }
+    CityTick(DeltaSeconds);
+}

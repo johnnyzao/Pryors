@@ -4,23 +4,23 @@ A coleção usa o esqueleto e o espaço de referência do Ladrão 1024. As peça
 
 ## Reconstrução
 
-Na raiz do PRY, com Blender, Python, NumPy, OpenCV, Pillow e Unreal 5.9 disponíveis, executa este bloco em PowerShell. A importação substitui os 31 recursos em `/Game/Pry/Pessoas/Ladrao1024/Cais`. Não substitui o esqueleto partilhado nem o corpo.
+Na raiz do Pryors, com Blender, Python, NumPy, OpenCV, Pillow e Unreal 5.9 disponíveis, executa este bloco em PowerShell. A importação substitui os 31 recursos em `/Game/Pryors/Pessoas/Ladrao1024/Cais`. Não substitui o esqueleto partilhado nem o corpo.
 
 ```powershell
 $ue = 'E:/EpicGames/UE_5.9/Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 $run = New-Item -ItemType Directory -Path "output/cais-$([guid]::NewGuid().ToString('N'))"
 try {
-    $env:PRY_CAIS = $run.FullName
+    $env:PRYORS_CAIS = $run.FullName
     blender -b --factory-startup --python-exit-code 1 -P Tools/Cais/model.py -- $run.FullName
     if ($LASTEXITCODE) { throw 'Falha ao modelar a coleção.' }
     python Tools/Cais/atlas.py $run.FullName
     if ($LASTEXITCODE) { throw 'Falha ao gerar a textura e as miniaturas.' }
-    & $ue "$PWD/Pry.uproject" -run=pythonscript "-script=$PWD/Tools/Cais/import_cais.py" -AllowCommandletRendering -unattended -NoLiveCoding "-abslog=$($run.FullName)/import.log"
+    & $ue "$PWD/Pryors.uproject" -run=pythonscript "-script=$PWD/Tools/Cais/import_cais.py" -AllowCommandletRendering -unattended -NoLiveCoding "-abslog=$($run.FullName)/import.log"
     if ($LASTEXITCODE -or !(Select-String -Quiet -Path "$($run.FullName)/import.log" -Pattern 'CAIS_OK')) {
         throw 'Falha ao importar a coleção.'
     }
 } finally {
-    Remove-Item Env:PRY_CAIS -ErrorAction SilentlyContinue
+    Remove-Item Env:PRYORS_CAIS -ErrorAction SilentlyContinue
     if ($run.FullName.StartsWith((Join-Path $PWD 'output') + [IO.Path]::DirectorySeparatorChar)) {
         Remove-Item -LiteralPath $run.FullName -Recurse -Force
     }

@@ -29,7 +29,7 @@ def build():
         task.automated=True
         task.replace_existing=True
         task.filename=str(dest)
-        task.destination_path="/Game/Pry/Audio"
+        task.destination_path="/Game/Pryors/Audio"
         u.AssetToolsHelpers.get_asset_tools().import_asset_tasks([task])
         sound=u.load_asset(task.destination_path+"/"+name)
         sound.set_editor_property("looping",name=="EngineLoop")

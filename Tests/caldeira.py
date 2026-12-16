@@ -14,7 +14,7 @@ import shutil
 import socket
 import json
 from statistics import median
-from pry_output import OUTPUT, capture_directory
+from pryors_output import OUTPUT, capture_directory
 
 root = Path(__file__).resolve().parents[1]
 cli = argparse.ArgumentParser()
@@ -29,7 +29,7 @@ if not engine:
         engine = winreg.QueryValueEx(k,'InstalledDirectory')[0]
 editor = Path(engine)/'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe'
 manifest = root/'Binaries/Win64/UnrealEditor-Win64-DebugGame.modules'
-module = manifest.parent/json.loads(manifest.read_text(encoding="utf-8-sig"))["Modules"]["Pry"]
+module = manifest.parent/json.loads(manifest.read_text(encoding="utf-8-sig"))["Modules"]["Pryors"]
 fingerprint = hashlib.sha256(module.read_bytes()).hexdigest().upper()
 processes = {}
 out = args.capture
@@ -40,21 +40,21 @@ def verify_module(who):
     # Check what Unreal loaded before accepting input from either player.
     with (tmp/(who+'.log')).open(encoding='utf8', errors='replace') as stream:
         for line in stream:
-            match = re.search(r"InternalLoadLibrary: 'Pry' \('([^']+)'\)", line)
+            match = re.search(r"InternalLoadLibrary: 'Pryors' \('([^']+)'\)", line)
             if match:
                 loaded = Path(match.group(1))
                 if loaded != module or hashlib.sha256(loaded.read_bytes()).hexdigest().upper() != fingerprint:
                     raise RuntimeError(f'{who}: expected {module.name} {fingerprint}, loaded {loaded}')
                 print(who, loaded.name, fingerprint, flush=True)
                 return
-    raise RuntimeError(f'{who}: missing Pry module in the Unreal log')
+    raise RuntimeError(f'{who}: missing Pryors module in the Unreal log')
 
 def start(who, url, *flags):
-    opts = [str(editor),str(root/'Pry.uproject'),url,'-game','-multiprocess','-NoLiveCoding','-NoSound',
+    opts = [str(editor),str(root/'Pryors.uproject'),url,'-game','-multiprocess','-NoLiveCoding','-NoSound',
             '-unattended','-NoSteam','-NoAnalytics','-NoCrashDialog','-nosplash','-nop4','-NoLogTimes',
             '-forcelogflush','-windowed','-ResX=1152','-ResY=720','-ExecCmds=t.MaxFPS 40',
             '-CaldeiraTest','-NoAssetRegistryCacheWrite','-NoShaderWorker','-NoSaveConfig',
-            f'-PryBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
+            f'-PryorsBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
             f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
             '-RenderOffscreen' if out else '-nullrhi',*flags]
     processes[who]=subprocess.Popen(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
@@ -138,7 +138,7 @@ def stage(n,low=False):
     if not args.solo: send('kit back','b',.31)
 
 def dock():
-    start('a','/Game/Pry/Maps/Baia?Admin?Simulacao?Profile=0')
+    start('a','/Game/Pryors/Maps/Baia?Admin?Simulacao?Profile=0')
     check('a','n2=',420)
     verify_module('a')
     for kind,pattern,tag in [
@@ -172,7 +172,7 @@ def run():
         return
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.bind(('127.0.0.1',args.port))
-    start('a','/Game/Pry/Maps/Baia?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
+    start('a','/Game/Pryors/Maps/Baia?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
     check('a','players=1',420)
     verify_module('a')
     if not args.solo:
@@ -305,5 +305,5 @@ with tempfile.TemporaryDirectory(dir=OUTPUT,prefix='kit-bay-') as name:
                 try:p.wait(7)
                 except subprocess.TimeoutExpired:p.kill();p.wait()
             if out and (tmp/(who+'.log')).exists():
-                info=[line for line in (tmp/(who+'.log')).read_text(encoding='utf8',errors='replace').splitlines() if 'KIT slot=' in line or 'Error:' in line or 'Failed to compile' in line or 'PRY_FALL' in line or "InternalLoadLibrary: 'Pry'" in line]
+                info=[line for line in (tmp/(who+'.log')).read_text(encoding='utf8',errors='replace').splitlines() if 'KIT slot=' in line or 'Error:' in line or 'Failed to compile' in line or 'PRYORS_FALL' in line or "InternalLoadLibrary: 'Pryors'" in line]
                 (out/(who+'.txt')).write_text('\n'.join(info),encoding='utf8')
