@@ -11,7 +11,7 @@ Faz duplo clique em **Play Pryors** na raiz. O Unreal arranca em modo de jogo co
 | Entrar diretamente na Base | `.\Tools\Pryors.ps1 Live -Base` |
 | Abrir a edição Windows já instalada | `Builds\Pryors\Windows\Pryors.exe` |
 
-Para criar também os 7 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#primeira-instalação-no-windows). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Pryors.ps1).
+Para criar também os 7 atalhos técnicos em `Tools/Atalhos/`, executa `.\Tools\Atalhos.ps1 -Tecnicos`. São locais a cada PC e podem apontar para estudos separados. Num clone novo, segue a [instalação inicial](../README.md#getting-started). O instalador cria a entrada principal. Os destinos de teste também estão disponíveis por [comando](../Tools/Pryors.ps1).
 
 ## Atalhos técnicos
 
