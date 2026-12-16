@@ -211,11 +211,12 @@ void APryorsGallery::SettingsProbe(const FString& Path)
         }},
         {5.0f,[](APryorsGallery& G){
             G.Action(EKeys::Enter);
+            const bool bRemembered=G.SettingsPanel.Page==PryorsSettingsPanel::EPage::Keys;
             G.SettingsPoint(FVector2D(120,58),true);
             const bool bTitleIgnored=G.bSettings;
             G.SettingsPoint(FVector2D(1140,58),true);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_MENU_BACK titleIgnored=%d closed=%d row=%d"),
-                int32(bTitleIgnored),int32(!G.bSettings),G.MenuRow);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_MENU_BACK titleIgnored=%d closed=%d row=%d remembered=%d"),
+                int32(bTitleIgnored),int32(!G.bSettings),G.MenuRow,int32(bRemembered));
         }},
         {5.4f,[Path](APryorsGallery& G){
             FScreenshotRequest::RequestScreenshot(Path+TEXT(".menu.png"),true,false);

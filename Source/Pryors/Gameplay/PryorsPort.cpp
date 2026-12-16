@@ -1,10 +1,10 @@
 ﻿#include "PryorsPort.h"
-#include "PryorsText.h"
 
 #include "PryorsCity.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "PryorsText.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"

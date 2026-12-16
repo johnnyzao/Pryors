@@ -1,11 +1,11 @@
 #include "PryorsBlockScene.h"
-#include "PryorsText.h"
 #include "PryorsBlockShop.h"
 #include "PryorsScenery.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
+#include "PryorsText.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"

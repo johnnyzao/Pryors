@@ -94,6 +94,7 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
     GetCharacterMovement()->MaxWalkSpeedCrouched = PryorsLocomotion::CrouchSpeed;
     GetCharacterMovement()->SetCrouchedHalfHeight(PryorsLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanSwim = false;
     GetCharacterMovement()->JumpZVelocity = 455;
     // Turn rate while sprinting towards the path and when easing back to the view.
     GetCharacterMovement()->RotationRate = FRotator(0,900,0);
