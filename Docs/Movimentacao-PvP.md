@@ -54,7 +54,7 @@ DamageEvent soma os contactos por alvo após ajustar cada distância e arredonda
 ### Repetição
 
 - Numa pasta nova em output, no terminal de desenvolvimento MSVC x64, executar `cl /std:c++20 /EHsc ../../Tests/DamageBalance.cpp` e `DamageBalance.exe`. Repetir com `../../Tests/rules.cpp` e `rules.exe`. Manter as asserções ativas.
-- Unreal 5.9 Development Editor, Baía em `-game -PryTraining -NoBots`, executar `Pry.TestDamageZones`. Esperar PRY_DAMAGE PASS checks=163/163 e PRY_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
+- Unreal 5.9 Development Editor, Pátio em `/Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -game`, executar `Pry.TestDamageZones`. Esperar PRY_DAMAGE PASS checks=163/163 e PRY_VEST_ZONES PASS. A contagem 155 do documento antigo está desatualizada.
 - Na raiz, `./Tests/DamageNet.ps1` e `./Tests/DamageNet.ps1 -LagMs 50` com a fila Unreal livre. Esperar 66 eventos iguais entre servidor, atacante e vítima por execução. Os quatro últimos alternam jogador próximo, espaço livre, parede e espaço livre. O atacante força um pedido mesmo com a pose recolhida. Em solo verificar também PRY_CLEARANCE PASS. A matriz de coletes é local.
 
 ### Resultados de 14/12/2026

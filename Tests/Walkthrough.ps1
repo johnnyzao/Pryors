@@ -11,7 +11,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Round','Duel','City','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Round',
+    [ValidateSet('Range','Duel','Pass','Varanda','ViewTest','Facets','Art','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest')][string]$Scenario='Range',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -68,7 +68,7 @@ function Start-PryTest([string]$Role,[string]$Travel) {
         if ($Scenario -ne 'PerspectiveTest') { throw 'CarCamera requires PerspectiveTest.' }
         $flags+=' -PryCarCamera'
     }
-    if ($Scenario -ne 'Round') { $flags+=" -Pry$Scenario" }
+    $flags+=" -Pry$Scenario"
     if ($Scenario -eq 'FleetChain') { $flags+=' -PryFleetNet' }
     if ($Scenario -eq 'DriftExit') { $flags+=" -PryDrift" }
     if ($Scenario -eq 'Settings') { $flags+=' -PryKeys' }
@@ -93,7 +93,7 @@ function Start-PryTest([string]$Role,[string]$Travel) {
         } finally { $listener.Stop() }
     }
     if ($Scenario -eq 'Contacts' -and !$Render) { throw 'Contacts needs -Render for its local effects checks.' }
-    if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800')+' -PryTraining' }
+    if ($Scenario -eq 'Art') { $flags=$flags.Replace('-ResX=960 -ResY=600','-ResX=1280 -ResY=800') }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
     if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain')) {
@@ -117,24 +117,29 @@ function Read-PryResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'PRY_TEST|PRY_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
+    if ($Scenario -in 'Duel','Varanda','Coast','Contacts','FleetNet','FleetChain','HandlingTest','PerspectiveTest','LocomotionTest') {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'PRY_TEST|PRY_FLEET_NET|PRY_CHECK|PRY_TRIAL|PRY_CONTACT|PRY_HANDLING|PRY_PERSPECTIVE|PRY_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
+    $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $map=if ($patio) {'/Game/Pry/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Pry/Maps/Baia'}
+    if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
+    if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
-        Start-PryTest 'host' "/Game/Pry/Maps/Baia?listen -port=$Port -MULTIHOME=127.0.0.1"
+        Start-PryTest 'host' "${map}?listen -port=$Port -MULTIHOME=127.0.0.1"
         $startupSeconds=if ($Scenario -eq 'Contacts') { 360 } else { 180 }
         $end=(Get-Date).AddSeconds($startupSeconds)
         do {
             Start-Sleep -Seconds 2
             if ($sessions['host'].HasExited -or (Get-Date) -gt $end) {throw 'Host failed to start'}
         } until (Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $sessions['host'].Id -ErrorAction SilentlyContinue)
-        Start-PryTest 'client' "127.0.0.1:$Port"
+        $profile=if ($Scenario -eq 'Duel') {1} else {0}
+        Start-PryTest 'client' "127.0.0.1:${Port}?Admin?Profile=$profile"
     } else {
-        Start-PryTest 'solo' '/Game/Pry/Maps/Baia'
+        Start-PryTest 'solo' $map
     }
     $end=(Get-Date).AddSeconds(300)
     $passed=@{}

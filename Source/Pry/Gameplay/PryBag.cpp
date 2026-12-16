@@ -17,9 +17,9 @@ void APryCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 }
 void APryGameMode::Throw(APryCharacter* Player,int32 ExpectedRevision)
 {
-    if (!Player || !Player->OnFootNow() || Holder.Get()!=Player || Rules.Outcome!=PryRules::Result::Open) return;
+    if (!Player || !Player->OnFootNow() || Holder.Get()!=Player) return;
     auto* GS=GetGameState<APryGameState>();
-    if (Rules.Revision!=ExpectedRevision || GS->Elapsed()<0 || (!GS->bCity && GS->Elapsed()>=PryRules::Round::Limit) ||
+    if (Rules.Revision!=ExpectedRevision || GS->Elapsed()<0 ||
         !Rules.Drop(Rules.Owner)) return;
     FlightRevision=Rules.Revision;
 #if !UE_BUILD_SHIPPING
@@ -39,7 +39,7 @@ void APryGameMode::Throw(APryCharacter* Player,int32 ExpectedRevision)
 void APryGameMode::Store(APryCar* Car)
 {
     auto* GS=GetGameState<APryGameState>();
-    if (!Car || !Car->Running() || GS->Cargo || GS->bLocked || Rules.Outcome!=PryRules::Result::Open) return;
+    if (!Car || !Car->Running() || GS->Cargo || GS->bLocked) return;
     if (GS->bCity && !GS->Block &&
         PryFieldGrid::FirstFit(Car->FieldStock,{MAX_int32,PryFieldGrid::Case,0,false})==INDEX_NONE)
     {
@@ -93,7 +93,7 @@ void APryGameMode::AssignCargo(APryCharacter* Player)
     if (!Player->IsBot() && !Player->GetPlayerState()) return;
     if (GS->bCity && !GS->Block)
         if (auto* PC=Cast<APryPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase()) return;
-    if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision,GS->Elapsed())) return;
+    if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision)) return;
     if (GS->bCity) Player->GetPlayerState<APryPlayerState>()->bWanted=true;
     GS->Cargo=nullptr;
     GS->bLocked=false;

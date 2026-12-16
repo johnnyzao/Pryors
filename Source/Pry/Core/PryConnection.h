@@ -14,7 +14,7 @@ namespace PryFieldInventoryUI { struct FView; }
 
 namespace PryConnection
 {
-    inline constexpr TCHAR Full[]=TEXT("Partida cheia (6/6).");
+    inline constexpr TCHAR Full[]=TEXT("Partida cheia.");
 }
 
 // Keep the reason across the engine's return to the local map.

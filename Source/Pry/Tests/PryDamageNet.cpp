@@ -79,8 +79,7 @@ namespace
 
 bool FPryDamageNet::Enabled()
 {
-    static const bool Active=FParse::Param(FCommandLine::Get(),TEXT("PryDamageNet")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryTraining"));
+    static const bool Active=FParse::Param(FCommandLine::Get(),TEXT("PryDamageNet"));
     return Active;
 }
 
@@ -102,7 +101,7 @@ void FPryDamageNet::Tick(APryCharacter& Runner)
     if (!Server && (World->GetNetMode()!=NM_Client || !Runner.IsLocallyControlled())) return;
     const auto* PS=Runner.GetPlayerState<APryPlayerState>();
     const auto* GS=World->GetGameState<APryGameState>();
-    if (!PS || PS->Seat<0 || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
+    if (!PS || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
     if (FParse::Param(FCommandLine::Get(),TEXT("PryGlassNet")))

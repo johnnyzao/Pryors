@@ -33,7 +33,7 @@ int32 UPrySettingsWidget::NativePaint(const FPaintArgs& Args,const FGeometry& Ge
     if (!PC || !PC->SettingsOpen()) return Layer;
     const auto Prefs=PC->MatchPrefs();
     const auto* State=GetWorld() ? GetWorld()->GetGameState<APryGameState>() : nullptr;
-    const FString Status=State && !State->bCity ? PryHUDCanvas::RoundClock(*State) : FString(TEXT("Baía aberta"));
+    const FString Status=State && State->Block ? FString(TEXT("Pátio da Foz")) : FString(TEXT("Baía aberta"));
     Out.PushClip(FSlateClippingZone(Geometry));
     Layer=PrySettingsPanel::Paint({PC->Settings(),Prefs,Status,true},Geometry,Out,Layer);
     Out.PopClip();

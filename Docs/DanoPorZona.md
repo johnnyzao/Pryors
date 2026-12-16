@@ -60,7 +60,7 @@ Em terceira pessoa, o servidor reconstrói a vista com a orientação enviada no
 
 O ensaio `Tests/DamageNet.ps1` compara a vida no servidor, a confirmação no HUD e a vida replicada em dois clientes. Inclui alvos parados a 5, 44, 46, 80 e 120 m, desníveis e falhas laterais. O parâmetro `-LagMs` pede latência simulada ao Unreal.
 
-Ao acrescentar um modelo, registar o perfil em [PryRules.h](../Source/Pry/Gameplay/PryRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Pry/Tests/PryDamageZonesTest.cpp). Abrir a Baía em desenvolvimento numa sessão local isolada com `-game -PryTraining -NoBots` e executar `Pry.TestDamageZones`. O resultado esperado é `PRY_DAMAGE PASS checks=155/155`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
+Ao acrescentar um modelo, registar o perfil em [PryRules.h](../Source/Pry/Gameplay/PryRules.h) pela ordem do Estaleiro e atualizar o [teste no motor](../Source/Pry/Tests/PryDamageZonesTest.cpp). Abrir o Pátio em desenvolvimento numa sessão local isolada com `/Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -game` e executar `Pry.TestDamageZones`. O resultado esperado é `PRY_DAMAGE PASS checks=155/155`. O teste usa 200 pontos temporários para medir o dano bruto de 150 e testa a limitação pela vida restante separadamente.
 
 ## Vidros dos veículos
 

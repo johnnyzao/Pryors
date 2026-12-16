@@ -349,7 +349,7 @@ namespace PrySfx
             const bool bSeries=FParse::Param(FCommandLine::Get(),TEXT("PryAudioProbeSeries"));
             const bool bHit=FParse::Param(FCommandLine::Get(),TEXT("PryAudioProbeHit"));
             const bool bDistance=FParse::Param(FCommandLine::Get(),TEXT("PryHitDistanceProbe")) &&
-                FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) && World->GetNetMode()==NM_Standalone;
+                World->GetNetMode()==NM_Standalone;
             const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("PryRecorteTest"));
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("PryMaterialsProbe"));
             const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("PryAudioProbeFarol"));

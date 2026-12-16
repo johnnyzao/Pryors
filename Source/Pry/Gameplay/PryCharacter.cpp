@@ -149,9 +149,8 @@ void APryCharacter::BeginPlay()
 {
     Super::BeginPlay();
 #if !UE_BUILD_SHIPPING
-    // Deferred training bots enter the map before their first StartLife.
-    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
+    // Deferred patio bots enter the map before their first StartLife.
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
     {
         SetPlateVest(6,true);
         Armor=PryRules::PlateCapacity(PlateVest);
@@ -175,7 +174,7 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 #if !UE_BUILD_SHIPPING
     if ((FParse::Param(FCommandLine::Get(),TEXT("PryHitDistanceProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("PryRecorteTest"))) &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) && GetNetMode()==NM_Standalone)
+        GetNetMode()==NM_Standalone)
         PrySfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
     if (PC->PlayerInput)
@@ -221,11 +220,9 @@ void APryCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Car,&APryCharacter::UseCar);
     Bind(A::Hatch,&APryCharacter::Hatch);
     Bind(A::Pass,&APryCharacter::Pass);
-    Bind(A::Practice,&APryCharacter::PracticeMode);
     Bind(A::Drop,&APryCharacter::LeaveCase);
     Bind(A::Reload,&APryCharacter::Reload);
     Bind(A::Swap,&APryCharacter::Swap);
-    Bind(A::Garage,&APryCharacter::ResetPractice);
     Bind(A::Guide,&APryCharacter::ToggleGuide);
     Bind(A::Sound,&APryCharacter::ToggleSound);
     KeyRevision=PryKeys::Revision();
@@ -430,14 +427,6 @@ void APryCharacter::LeaveCase()
 {
     if (const auto* GS=GetWorld()->GetGameState<APryGameState>())
         ServerInteract(GS->Revision,true);
-}
-void APryCharacter::ResetPractice(){ ServerReset(); }
-void APryCharacter::ServerReset_Implementation()
-{
-    if (const auto* GS=GetWorld()->GetGameState<APryGameState>(); GS && GS->bCity) return;
-    if (Out() || Clock()<NextManualReset || Ride || HasCase()) return;
-    NextManualReset=Clock()+4;
-    if (auto* GM=GetWorld()->GetAuthGameMode<APryGameMode>()) GM->ResetRunner(this);
 }
 void APryCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
 {
@@ -648,7 +637,7 @@ void APryCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,f
     if (Utility || FPryBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryGameState>();
-    if (!OnFootNow() || !GS || GS->Outcome || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
+    if (!OnFootNow() || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
         (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;

@@ -145,8 +145,7 @@ void APryCharacter::StartLife(FVector Where,FRotator Facing)
         Armor=PryRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
-    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryTraining")) &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
+    if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryPlateTest")))
     {
         SetPlateVest(6,true);
         Armor=PryRules::PlateCapacity(PlateVest);
@@ -172,7 +171,7 @@ void APryCharacter::UpdateState(float Dt)
     auto* BodyMesh=GetMesh();
     auto* GS=GetWorld()->GetGameState<APryGameState>();
     if (!GS) return;
-    if (HasAuthority() && Out() && ReturnAt<=Now && !GS->Outcome)
+    if (HasAuthority() && Out() && ReturnAt<=Now)
         GetWorld()->GetAuthGameMode<APryGameMode>()->ResetRunner(this);
     const auto* Customer=Cast<APryPlayerController>(Controller);
     if (HasAuthority() && OnFootNow() && HP<100 && Now>=HealAt &&
@@ -282,7 +281,7 @@ void APryCharacter::UpdateState(float Dt)
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
     const FVector Local=GetActorTransform().InverseTransformVectorNoScale(Reaction);
     BodyMesh->SetRelativeRotation(FRotator(Weight*Local.Y*13,-90,Weight*Local.X*12));
-    if (IsBot() && HasAuthority() && !GS->Outcome && GS->Elapsed()>=0) Think(Dt);
+    if (IsBot() && HasAuthority() && GS->Elapsed()>=0) Think(Dt);
 }
 FRotator APryCharacter::GetBaseAimRotation() const
 {

@@ -88,8 +88,7 @@ void APryPlayerController::BeginPlay()
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UPryConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING
-    if ((FParse::Value(FCommandLine::Get(),TEXT("PryTeamProbe="),ProbePath) ||
-        FParse::Value(FCommandLine::Get(),TEXT("PryBayProbe="),ProbePath)) && !ProbePath.IsEmpty())
+    if (FParse::Value(FCommandLine::Get(),TEXT("PryBayProbe="),ProbePath) && !ProbePath.IsEmpty())
         GetWorldTimerManager().SetTimer(ProbeTimer,this,&APryPlayerController::Probe,.25f,true);
 #endif
 }

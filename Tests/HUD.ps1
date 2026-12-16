@@ -50,13 +50,17 @@ function Save-HUD([string]$Title) {
     Move-Item -LiteralPath "$probe.png" -Destination (Join-Path $dest "$Title.png") -Force
 }
 try {
-    $opts='"'+$project+'" /Game/Pry/Maps/Baia -game -PryTraining -PryHUDProbe -PryKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
-    if ($City) { $opts=$opts.Replace('/Maps/Baia -game -PryTraining','/Maps/Baia?Profile=0 -game') }
-    $probeFlag=if ($City){'PryBayProbe'} else {'PryTeamProbe'}
+    $opts='"'+$project+'" /Game/Pry/Maps/Patio?Admin?Parque?Profile=1 -game -PryHUDProbe -PryKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
+    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/Baia?Profile=0 -game') }
+    $probeFlag='PryBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=Start-Process -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts -WorkingDirectory $root -WindowStyle Hidden -PassThru
     if ($City) { Wait-HUD 'PRY_HUD .*city=1' 150 }
-    else { Wait-HUD 'PRY_TEAM .*bots=5/5 .*ms=[1-9][0-9]{2,}' 150 }
+    else {
+        Wait-HUD 'PRY_PATIO_STATE .*bots=12 .*ms=[1-9][0-9]{2,}' 150
+        Send-HUD 'bruma patio'
+        Wait-HUD 'PRY_HUD .*ammo=24 design=0'
+    }
     if ($Reload) {
         foreach ($view in 'terceira','primeira') {
             if ($view -eq 'primeira') { Send-HUD 'bruma perspective' }
@@ -100,16 +104,12 @@ try {
         Write-Output "Bruma pixels $ink dark / $paper light"
     } finally { $frame.Dispose() }
     if ($City) { Send-HUD 'place safe' }
-    else {
-        Send-HUD 'safe 0'
-        Wait-HUD 'startxy=9[0-9][0-9],0'
-    }
-    Save-HUD 'Varanda'
+    Save-HUD 'Entrada'
     Send-HUD 'bruma aim'
     Wait-HUD 'PRY_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'
-    # The same two chart points cover a larger area in the city than in training.
-    $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'4[1234]..,2[6789]..','4[1234]..,-9[45678]..'}
+    # The same two chart points cover a larger area in the city than in the patio.
+    $east,$west=if ($City) {'-109..,5[67]...','-109..,1[78]...'} else {'1[789]..,34...','-[56]...,34...'}
     Send-HUD 'map on'
     Wait-HUD 'PRY_HUD map=1 tab=0 settings=0'
     Send-HUD 'bruma point'
@@ -158,14 +158,8 @@ try {
     Send-HUD 'bruma swap'
     Wait-HUD 'PRY_HUD .*ammo=10 design=1 bind=1'
     Save-HUD 'Troca'
-    if ($City) {
-        # The city starts with two occupied hotbar slots. Return from the compact weapon to the primary.
-        Send-HUD 'bruma swap'
-        Wait-HUD 'PRY_HUD .*ammo=24 design=0 bind=1'
-    } else {
-        Send-HUD 'bruma design'
-        Wait-HUD 'PRY_HUD .*ammo=24 design=2 bind=1'
-    }
+    Send-HUD 'bruma swap'
+    Wait-HUD 'PRY_HUD .*ammo=24 design=0 bind=1'
     Save-HUD 'Selecao'
     $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Pry.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }

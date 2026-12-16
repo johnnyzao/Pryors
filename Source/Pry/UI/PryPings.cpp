@@ -16,10 +16,7 @@ namespace
     bool IsAlly(const APryGameState& State, const APryPlayerState& A, const APryPlayerState& B)
     {
         if (&A == &B || A.bReturning || B.bReturning) return false;
-        // Patrol is a shared role. Away from the training teams, other visits are independent.
-        if (State.bCity) return A.Profile == PryCity::Police && B.Profile == PryCity::Police;
-        return A.Seat >= 0 && A.Seat < PryTeams::Capacity &&
-            B.Seat >= 0 && B.Seat < PryTeams::Capacity && A.bEast == B.bEast;
+        return State.bCity && A.Profile==PryCity::Police && B.Profile==PryCity::Police;
     }
 
     bool CanMark(const APryCharacter& Player)

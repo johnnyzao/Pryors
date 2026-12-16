@@ -22,7 +22,7 @@ struct FPryDamageTest
     static void TestDamageZones(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<APryGameMode>() ||
-            !FParse::Param(FCommandLine::Get(),TEXT("PryTraining"))) return;
+            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
 
         // Synthetic runners have no city profiles. Restore city rules when the command ends.
         TGuardValue<bool> Training(World->GetGameState<APryGameState>()->bCity,false);
@@ -326,7 +326,7 @@ struct FPryDamageTest
 };
 namespace
 {
-    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Pry.TestDamageZones"),TEXT("Check training HP deltas."),
+    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Pry.TestDamageZones"),TEXT("Check patio HP deltas."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FPryDamageTest::TestDamageZones));
 }
 #endif

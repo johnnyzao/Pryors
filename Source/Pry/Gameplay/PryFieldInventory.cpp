@@ -124,7 +124,17 @@ void APryPlayerController::ResetPatioInventory(APryCharacter& Runner)
 
 bool APryPlayerController::EquipPatioItem(APryCharacter& Runner,int32 Design)
 {
-    if (!AdminMode() || !bFieldReady || !GetWorld()->GetGameState<APryGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    if (!GetWorld()->GetGameState<APryGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    bool Allowed=AdminMode();
+#if !UE_BUILD_SHIPPING
+    if (HasAuthority() && GetPawn()==&Runner && FParse::Param(FCommandLine::Get(),TEXT("PryWalkthrough")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("PryDuel")))
+    {
+        if (!bFieldReady) BeginField(Runner);
+        Allowed=true;
+    }
+#endif
+    if (!Allowed || !bFieldReady) return false;
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FPryFieldItem& Item){return Item.Kind==Kind;};
     if (!FieldEquipment.ContainsByPredicate(Same))

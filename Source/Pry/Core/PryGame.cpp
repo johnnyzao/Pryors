@@ -58,25 +58,8 @@ void APryPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
     DOREPLIFETIME(APryPlayerState,MarketPack);
     DOREPLIFETIME(APryPlayerState,bWanted);
     DOREPLIFETIME(APryPlayerState,bEast);
-    DOREPLIFETIME(APryPlayerState,Seat);
     DOREPLIFETIME(APryPlayerState,Knockouts);
     DOREPLIFETIME(APryPlayerState,bReturning);
-}
-
-FPryRoster APryGameState::Roster() const
-{
-    FPryRoster Result;
-    for (const APlayerState* Entry : PlayerArray)
-    {
-        const auto* PS=Cast<APryPlayerState>(Entry);
-        if (!IsValid(PS) || PS->Seat<0 || PS->Seat>=PryTeams::Capacity) continue;
-        auto& Occupant=Result.Players[PS->Seat];
-        // A replacement may replicate just before the old PlayerState disappears.
-        if (!Occupant) ++Result.Humans;
-        if (!Occupant || PS->GetPlayerId()>Occupant->GetPlayerId()) Occupant=PS;
-        Result.Occupied |= 1u<<PS->Seat;
-    }
-    return Result;
 }
 
 void APryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -98,7 +81,6 @@ void APryGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLif
     DOREPLIFETIME(APryGameState,Pier);
     DOREPLIFETIME(APryGameState,StartSeconds);
     DOREPLIFETIME(APryGameState,HoldStart);
-    DOREPLIFETIME(APryGameState,Outcome);
 }
 
 int32 APryGameState::Elapsed() const
@@ -155,6 +137,11 @@ void APryGameState::BeginPlay()
 {
     Super::BeginPlay();
     if (GetWorld()->GetAuthGameMode<APryHomeMode>()) return;
+    if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    {
+        Block=MakeShared<FPryBlock>();
+        Block->Shop.bLab=true;
+    }
     if (Block) PryBlockScene::Build(GetWorld(),FPryBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
@@ -233,10 +220,8 @@ void APryGameState::BeginPlay()
     }
     GetWorldTimerManager().SetTimer(VisualTimer, FTimerDelegate::CreateWeakLambda(this,[this,Safe,Seal](){
         FVector Location=Bag;
-        const bool bHorn=!bCity && Elapsed()>=PryRules::Round::Limit-10000;
-        const int32 Sound=bLastLocked && !bLocked ? 0 : !bLastHorn && bHorn ? 1 : -1;
+        const int32 Sound=bLastLocked && !bLocked ? 0 : -1;
         bLastLocked=bLocked;
-        bLastHorn=bHorn;
         if (RoundSounds.IsValidIndex(Sound) && RoundSounds[Sound])
             UGameplayStatics::PlaySound2D(this,RoundSounds[Sound],.66f);
         bool bShow=true;
@@ -247,9 +232,9 @@ void APryGameState::BeginPlay()
             bShow=Courier->IsBot() || !Courier->IsLocallyControlled();
         }
         else if (Cargo) Location=Cargo->Boot();
-        if (Safe->IsVisible()!=(bLocked && !Outcome)) Safe->SetVisibility(bLocked && !Outcome,true);
+        if (Safe->IsVisible()!=(bLocked)) Safe->SetVisibility(bLocked,true);
         if (Seal && Seal->IsVisible()!=(bLocked && !bSealBroken)) Seal->SetVisibility(bLocked && !bSealBroken,true);
-        const bool Visible=bShow && !Cargo && !bLocked && !Outcome;
+        const bool Visible=bShow && !Cargo && !bLocked;
         if (CaseVisual->IsVisible()!=Visible) CaseVisual->SetVisibility(Visible,true);
         if (!Visible) return;
         CaseVisual->SetWorldLocationAndRotation(Location,FRotator(0,BagYaw,0));
@@ -401,25 +386,15 @@ APryGameMode::APryGameMode()
 void APryGameMode::InitGameState()
 {
     Super::InitGameState();
-    const TCHAR* Args=FCommandLine::Get();
     auto* GS=GetGameState<APryGameState>();
     GS->bCity=true;
-#if !UE_BUILD_SHIPPING
-    // Only the automated regression harness can start the old round rules.
-    FString TeamProbePath;
-    GS->bCity=!FParse::Param(Args,TEXT("PryWalkthrough")) &&
-        !FParse::Value(Args,TEXT("PryTeamProbe="),TeamProbePath);
-#endif
-    const bool Patio=GetWorld()->GetMapName().EndsWith(TEXT("Patio"));
-    if (GetNetMode()==NM_Standalone && Patio)
+    if (GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
     {
-        GS->bCity=true;
         GS->Block=MakeShared<FPryBlock>();
         GS->Block->Shop.bLab=true;
         GS->Pier=FPryBlock::Ferry;
         GS->Bag=CaseStart=FPryBlock::Vault;
     }
-    Rules.Continuous=GS->bCity;
 }
 
 void APryGameMode::BeginPlay()
@@ -430,32 +405,38 @@ void APryGameMode::BeginPlay()
     {
         GS->StartSeconds=GS->GetServerWorldTimeSeconds();
         GS->Block->Begin(*this);
+#if !UE_BUILD_SHIPPING
+        const TCHAR* Args=FCommandLine::Get();
+        if (FParse::Param(Args,TEXT("PryWalkthrough")))
+        {
+            bVaranda=FParse::Param(Args,TEXT("PryVaranda")) || FParse::Param(Args,TEXT("PryPass")) ||
+                FParse::Param(Args,TEXT("PryDuel"));
+            if (FParse::Param(Args,TEXT("PryVaranda")))
+                for (int32 Side : {-1,1})
+                    if (auto* Car=GetWorld()->SpawnActor<APryCar>(FVector(-3500,44175+Side*450,73),FRotator::ZeroRotator))
+                    {
+                        Car->bEast=Side>0;
+                        Car->SetGarageHome(Car->GetActorLocation());
+                        Car->Park();
+                    }
+        }
+#endif
         return;
     }
     for (TActorIterator<ATargetPoint> It(GetWorld()); It; ++It)
     {
         const FVector P = It->GetActorLocation();
-        if (!GS->bCity && It->ActorHasTag(TEXT("Practice")))
-            GetWorld()->SpawnActor<APryPlate>(P, FRotator::ZeroRotator);
         if (It->ActorHasTag(TEXT("CaseStart"))) CaseStart = P;
         if (It->ActorHasTag(TEXT("Ferry"))) GS->Pier = P;
     }
     GS->Bag = CaseStart;
-    if (GS->bCity) GS->Pier=PryPort::Destination();
-    if (GS->bCity) SpawnFieldCaches();
-    GS->StartSeconds = GS->GetServerWorldTimeSeconds()+(GS->bCity ? 0 : 3);
+    GS->Pier=PryPort::Destination();
+    SpawnFieldCaches();
+    GS->StartSeconds=GS->GetServerWorldTimeSeconds();
     UE_LOG(LogTemp,Display,TEXT("PRY_CITY active=%d"),int32(GS->bCity));
     const auto& URL=GetWorld()->URL;
     const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
         ? APryCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
-    if (!GS->bCity)
-    {
-        for (int32 Side : {-1,1})
-        {
-            auto* Car=GetWorld()->SpawnActor<APryCar>(FVector(-13500,Side*11500+590,73),FRotator::ZeroRotator);
-            if (Car) { Car->bEast=Side>0; Car->Park(); }
-        }
-    }
 #if !UE_BUILD_SHIPPING
     const TCHAR* Args=FCommandLine::Get();
     if (GS->bCity) PryBahiaTest::Run(*GetWorld());
@@ -497,19 +478,7 @@ void APryGameMode::BeginPlay()
             }
         }),.10f,true,1.5f);
     }
-    bVaranda=!GS->bCity && FParse::Param(Args,TEXT("PryVaranda"));
-    bSimulationAllowed=!GS->bCity && GetNetMode()==NM_Standalone && !bVaranda && !FParse::Param(Args,TEXT("NoBots")) &&
-        (FParse::Param(Args,TEXT("PryTraining")) ||
-         (FParse::Param(Args,TEXT("PryWalkthrough")) && FParse::Param(Args,TEXT("PryCity"))));
-    bBots=bSimulationAllowed;
 #endif
-}
-
-void APryGameMode::PreLogin(const FString& Options,const FString& Address,const FUniqueNetIdRepl& UniqueId,FString& ErrorMessage)
-{
-    Super::PreLogin(Options,Address,UniqueId,ErrorMessage);
-    if (const auto* GS=GetGameState<APryGameState>(); GS && !GS->bCity && GS->Roster().Humans>=PryTeams::Capacity)
-        ErrorMessage=PryConnection::Full;
 }
 
 namespace
@@ -665,19 +634,11 @@ FString APryGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl
                 return TEXT("Todas as entradas da Bahia estão ocupadas ou em conflito. Tenta novamente dentro de instantes.");
         }
     }
-    else
-    {
-        const int32 Seat=PryTeams::NextSeat(GS->Roster().Occupied);
-        if (Seat==INDEX_NONE) return PryConnection::Full;
-        PS->Seat=Seat;
-        PS->bEast=Seat>=PryTeams::SideSize;
-    }
     const FString Error=Super::InitNewPlayer(PC,UniqueId,Options,FString());
     if (!Error.IsEmpty())
     {
         if (auto* DriverPC=Cast<APryPlayerController>(PC); DriverPC && DriverPC->GarageVehicle.IsValid())
             DriverPC->GarageVehicle->ReleaseGarageOwner();
-        PS->Seat=INDEX_NONE;
         return Error;
     }
     FString Alias=UGameplayStatics::ParseOption(Options,TEXT("PryName")).Left(10);
@@ -719,35 +680,30 @@ AActor* APryGameMode::ChoosePlayerStart_Implementation(AController* Player)
             }
         return nullptr;
     }
-    const FName Side = PS->bEast ? FName(TEXT("Nascente")) : FName(TEXT("Poente"));
-    APlayerStart* Best = nullptr;
-    const double CenterY = PS->bEast ? 11500.0 : -11500.0;
-    // Teammates can pass through each other. ECC_Pawn therefore cannot tell us
-    // whether another runner is already at an entrance. Give each seat its lane.
-    constexpr double Lanes[]={0.,-300.,300.};
-    static_assert(UE_ARRAY_COUNT(Lanes)==PryTeams::SideSize);
-    const auto* DriverPC=Cast<APryPlayerController>(Player);
-    const auto* GarageCar=DriverPC ? DriverPC->GarageVehicle.Get() : nullptr;
-    const double HomeY=GarageCar ? GarageCar->Home().Y : CenterY+Lanes[FMath::Max(PS->Seat,0)%PryTeams::SideSize];
-    double BestScore=TNumericLimits<double>::Max();
-    for (TActorIterator<APlayerStart> It(GetWorld()); It; ++It)
+    // The patio has one entrance. Reserve a free position for each live visitor.
+    if (const auto* GS=GetGameState<APryGameState>(); GS && GS->Block)
     {
-        if (It->PlayerStartTag != Side) continue;
-        const FVector P=It->GetActorLocation();
-        const bool bBlocked=GetWorld()->OverlapAnyTestByChannel(P,
-            FQuat::Identity, ECC_Pawn, FCollisionShape::MakeCapsule(40.f,92.f),
-            FCollisionQueryParams(SCENE_QUERY_STAT(FreeStart),false,Player->GetPawn()));
-        if (bBlocked) continue;
-        double Score=FMath::Abs(P.Y-HomeY);
-        for (TActorIterator<APryCharacter> Other(GetWorld());Other;++Other)
+        const FVector Origin=GS->Block->Spawn(0);
+        for (int32 I=0;I<32;++I)
         {
-            if (*Other==Player->GetPawn() || Other->Out() || Other->Ride) continue;
-            const FVector Offset=Other->GetActorLocation()-P;
-            if (Offset.SizeSquared2D()<100.*100. && FMath::Abs(Offset.Z)<180.) { Score+=1000.; break; }
+            const FVector P=Origin+FVector(-180*(I/8),180*((I%8+1)/2)*(I%2 ? 1 : -1),0);
+            bool Taken=false;
+            for (TActorIterator<APryCharacter> It(GetWorld());It;++It)
+                if (*It!=Player->GetPawn() && !It->Out() && FVector::DistSquared2D(It->GetActorLocation(),P)<14400.)
+                { Taken=true; break; }
+            if (Taken) continue;
+            const FName Tag(*FString::Printf(TEXT("Patio_%d"),I));
+            for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
+                if (It->PlayerStartTag==Tag) return *It;
+            FActorSpawnParameters Params;
+            Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Start=GetWorld()->SpawnActor<APlayerStart>(P,FRotator::ZeroRotator,Params);
+            if (!Start) continue;
+            Start->PlayerStartTag=Tag;
+            Start->SetActorEnableCollision(false);
+            return Start;
         }
-        if (Score<BestScore) { BestScore=Score; Best=*It; }
     }
-    if (Best) return Best;
     return Super::ChoosePlayerStart_Implementation(Player);
 }
 
@@ -758,7 +714,6 @@ void APryGameMode::Publish()
     GS->Courier=Holder.Get();
     GS->Revision = Rules.Revision;
     GS->HoldStart = Rules.Started;
-    GS->Outcome = static_cast<uint8>(Rules.Outcome);
     GS->ForceNetUpdate();
 }
 
@@ -788,8 +743,8 @@ void APryGameMode::DropCase(bool bRecover)
 void APryGameMode::Interact(APryCharacter* Player,int32 ExpectedRevision,bool bDrop)
 {
     auto* GS = GetGameState<APryGameState>();
-    if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision || Rules.Outcome != PryRules::Result::Open ||
-        GS->Elapsed()<0 || (!GS->bCity && GS->Elapsed()>=PryRules::Round::Limit)) return;
+    if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision ||
+        GS->Elapsed()<0) return;
     if (GS->bCity)
     {
         auto* PS=Player->GetPlayerState<APryPlayerState>();
@@ -837,7 +792,7 @@ void APryGameMode::Interact(APryCharacter* Player,int32 ExpectedRevision,bool bD
         }
         return;
     }
-    if (Rules.Pickup(RunnerId(Player),ExpectedRevision,GS->Elapsed()))
+    if (Rules.Pickup(RunnerId(Player),ExpectedRevision))
     {
         GS->bFlying=false;
         if (GS->bCity) Player->GetPlayerState<APryPlayerState>()->bWanted=true;
@@ -852,15 +807,10 @@ void APryGameMode::ResetRunner(APryCharacter* Player)
     if (GetGameState<APryGameState>()->bCity) ClearJob(Player);
     if (Player->Ride) Player->Dismount(true);
     if (Holder.Get()==Player) DropCase(true);
-    if (auto* GS=GetGameState<APryGameState>(); GS->Block)
+    if (auto* GS=GetGameState<APryGameState>(); GS->Block && (Player->IsBot() || GetNetMode()==NM_Standalone))
     {
         Player->StartLife(GS->Block->Spawn(Player->BotNumber),GS->Block->Shop.bLab && Player->IsBot() ? FRotator(0,180,0) : FRotator::ZeroRotator);
         if (auto* PC=Player->GetController()) PC->SetControlRotation(FRotator::ZeroRotator);
-        return;
-    }
-    if (Player->IsBot())
-    {
-        Player->StartLife(FVector(-10800,(Player->East()?11500:-11500)+180*(Player->BotNumber%3-1),105),FRotator::ZeroRotator);
         return;
     }
     if (AController* PC = Player->GetController())
@@ -891,7 +841,6 @@ void APryGameMode::Logout(AController* Exiting)
     LeavePlay(Exiting);
     if (auto* DriverPC=Cast<APryPlayerController>(Exiting); DriverPC && DriverPC->GarageVehicle.IsValid())
         DriverPC->GarageVehicle->ReleaseGarageOwner();
-    if (auto* PS=Exiting->GetPlayerState<APryPlayerState>()) PS->Seat=INDEX_NONE;
     Super::Logout(Exiting);
 }
 
@@ -903,61 +852,13 @@ void APryGameMode::Tick(float DeltaSeconds)
     if (GS->Block)
     {
         GS->Block->Step(*this);
-        if (GS->Block->Shop.bLab) return;
-    }
-    if (GS->bCity) { CityTick(DeltaSeconds); return; }
-    // Distant pawns can leave a client's relevancy range. Keep scoreboard data on PlayerState.
-    for (APlayerState* Entry : GS->PlayerArray)
-    {
-        auto* PS=Cast<APryPlayerState>(Entry);
-        const auto* Runner=PS ? Cast<APryCharacter>(PS->GetPawn()) : nullptr;
-        if (Runner && (PS->Knockouts!=Runner->KOs || PS->bReturning!=Runner->Out()))
+        if (GS->Block->Shop.bLab)
         {
-            PS->Knockouts=Runner->KOs;
-            PS->bReturning=Runner->Out();
-            PS->ForceNetUpdate();
+#if !UE_BUILD_SHIPPING
+            if (bVaranda) AdvanceBag(DeltaSeconds);
+#endif
+            return;
         }
     }
-    if (RestartAt>=0)
-    {
-        if (GetWorld()->GetTimeSeconds() < RestartAt) return;
-        const int32 NextRevision = Rules.Revision+1;
-        Rules = {};
-        Rules.Revision = NextRevision;
-        Holder.Reset();
-        GS->Bag = CaseStart;
-        GS->StartSeconds = GS->GetServerWorldTimeSeconds()+3;
-        GS->bLocked=true;
-        GS->bFlying=false;
-        GS->Cargo=nullptr;
-        GS->Beacon=CaseStart;
-        GS->BeaconTime=0;
-        SafeBag=CaseStart;
-        RestartAt = -1;
-#if !UE_BUILD_SHIPPING
-        Trial=0;
-#endif
-        Publish();
-        for (TActorIterator<APryCharacter> It(GetWorld()); It; ++It) {It->KOs=0; ResetRunner(*It);}
-        for (TActorIterator<APryCar> It(GetWorld()); It; ++It) It->Park();
-        return;
-    }
-    if (bBots && GetWorld()->GetTimeSeconds()>BalanceAt)
-    {
-        FillTeams();
-        BalanceAt=GetWorld()->GetTimeSeconds()+1;
-    }
-    if (GS->Elapsed()<0) return;
-#if !UE_BUILD_SHIPPING
-    if (bVaranda && !Trial) PrepareTrial(1);
-#endif
-    AdvanceBag(DeltaSeconds);
-    if (Rules.Owner>=0 && (!Holder.IsValid() || (!Holder->IsBot() && !Holder->GetController()))) DropCase(true);
-    const FVector Offset = Holder.IsValid() ? Holder->GetActorLocation()-GS->Pier : FVector(1e6);
-    const bool Inside = Holder.IsValid() && Holder->OnFootNow() && Holder->GetCharacterMovement()->IsMovingOnGround() &&
-        FMath::Abs(Offset.X)<340 && FMath::Abs(Offset.Y)<1300 && FMath::Abs(Offset.Z)<65;
-    const int32 Previous = Rules.Started;
-    Rules.Advance(GS->Elapsed(),Inside,Holder.IsValid() && Holder->East());
-    if (Rules.Outcome!=PryRules::Result::Open) RestartAt=GetWorld()->GetTimeSeconds()+5;
-    if (Rules.Started!=Previous || RestartAt>=0) Publish();
+    CityTick(DeltaSeconds);
 }
