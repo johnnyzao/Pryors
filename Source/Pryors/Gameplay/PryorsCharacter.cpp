@@ -173,6 +173,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     LoadMatchSettings();
 #if !UE_BUILD_SHIPPING
     if ((FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("PryorsRimProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("PryorsRecorteTest"))) &&
         GetNetMode()==NM_Standalone)
         PryorsSfx::ApplyStoredMaster(GetWorld());
@@ -692,6 +693,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     };
     TArray<FContacts,TInlineAllocator<7>> Contacts;
     TArray<AActor*,TInlineAllocator<7>> Counted;
+    TArray<const UPrimitiveComponent*,TInlineAllocator<7>> Struck;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
     // Only the reticle selects characters and vehicles. The body sits beside the lens, so its own path would
@@ -765,12 +767,23 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
         }
         const bool Repeat=Surface && Counted.Contains(Surface);
         auto* Vehicle=Cast<APryorsCar>(Surface);
+        // Asked before the hit, since the shot that bursts a tyre still lands on rubber.
+        const bool Rubber=Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent());
         if (Vehicle)
+        {
             Vehicle->RegisterPulse(Address,!Repeat);
+            // One shot wears each tyre once, however many pellets land. Wheels never cost chassis health.
+            const auto* Part=Hit.GetComponent();
+            if (Rubber && !Struck.Contains(Part))
+            {
+                Struck.Add(Part);
+                Vehicle->HitTyre(Part);
+            }
+        }
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryorsGenerated") || Surface->ActorHasTag("PryorsBlockScene")),
-            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Vehicle && Vehicle->IsAudioTyre(Hit.GetComponent()),
+            Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
         if (auto* Plate = Cast<APryorsPlate>(Surface))
         {

@@ -18,6 +18,7 @@ struct FPryorsPanelSource
     FBox Bounds{ForceInit};
     static constexpr int32 BatchSize=64;
     TArray<FBox> Batches;
+    TSharedPtr<struct FPryorsTyreShape> Tyre; // wheels only
 };
 
 namespace PryorsFleetMeshes

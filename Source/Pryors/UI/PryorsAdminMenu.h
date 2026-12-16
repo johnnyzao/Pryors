@@ -17,6 +17,7 @@ struct FPryorsAdminMenu
         CaldeiraUtility,
         TradeItem,
         DrivableCar,
+        CarOption,
         BuiltInProp,
         AssetMesh
     };

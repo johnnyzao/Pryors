@@ -50,7 +50,7 @@ namespace
 
 bool APryorsCar::RepairInPlace()
 {
-    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty() && !BrokenPanes) || bBurnt || FMath::Abs(Speed)>5) return false;
+    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty() && !BrokenPanes && !TyreHits) || bBurnt || FMath::Abs(Speed)>5) return false;
     ResetDamage();
     ForceNetUpdate();
     return true;
@@ -64,6 +64,7 @@ void APryorsCar::ResetDamage()
     SideFolds=0;
     Contacts.Reset();
     BrokenPanes=0;
+    TyreHits=0;
     Pits.Reset();
     MotorHits=ReserveHits=0;
     OnRep_Pits();

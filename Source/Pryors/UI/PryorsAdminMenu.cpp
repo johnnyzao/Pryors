@@ -47,6 +47,7 @@ namespace
         case FPryorsAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
         case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
+        case FPryorsAdminMenu::CarOption: return Mesh(TEXT("/Game/Pryors/Art/Mare/SM_MareWheel"));
         case FPryorsAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
         default: return Mesh(Entry.AssetPath);
@@ -55,7 +56,7 @@ namespace
 
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
-        return Entry.Kind <= FPryorsAdminMenu::TradeItem ? TEXT("Equip") : TEXT("Spawn");
+        return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
     FVector SpawnPointInFront(const APryorsCharacter& Runner, float Distance, float Lift = 0.f)
@@ -120,6 +121,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Tidal GT · East"), TEXT("Drivable · Orange"), {}, Vehicles, DrivableCar, 1});
     for (int32 Variant=APryorsCar::FirstGarageCar; Variant<=APryorsCar::LastGarageCar; ++Variant)
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
+    Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
     // 5. Built-in props + auto-discovered /Game/Pryors meshes from AssetRegistry.
     Items.Add({TEXT("Bag"), TEXT("Game object"), {}, Objects, BuiltInProp, 0});
@@ -324,6 +326,18 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         break;
     }
 
+    case CarOption:
+    {
+        auto* Car = Runner.Ride ? Runner.Ride.Get() : APryorsCar::Near(&Runner);
+        if (!Car)
+        {
+            Status = TEXT("Move closer to a car first.");
+            break;
+        }
+        Car->SetArmouredTyres(!Car->bArmouredTyres);
+        Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
+        break;
+    }
 
     case BuiltInProp:
     {
