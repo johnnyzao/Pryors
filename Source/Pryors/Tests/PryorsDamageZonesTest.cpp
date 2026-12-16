@@ -346,7 +346,7 @@ struct FPryorsDamageTest
                 CheckSurface({65,0,180},{65,0,0},PryorsContact::Glass) &&
                 CheckSurface({-114,0,180},{-114,0,0},PryorsContact::Glass) &&
                 CheckSurface({-38,0,180},{-38,0,0},PryorsContact::Metal) &&
-                CheckSurface({-22,-310,48},{-22,0,48},PryorsContact::Metal) &&
+                CheckSurface({-22,-310,58},{-22,0,58},PryorsContact::Metal) &&
                 !CheckSurface({-22,-310,37},{-22,0,37},PryorsContact::Glass);
             Through=Intact && Car->BrokenPanes==4 && Target->Out() && !Target->Ride && !Car->Driver;
             FHitResult Face;

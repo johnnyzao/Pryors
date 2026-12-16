@@ -5,6 +5,7 @@
 #include "PryorsContact.h"
 #include "PryorsDents.h"
 #include "PryorsDriving.h"
+#include "PryorsFleetHeight.h"
 #include "PryorsImpactRules.h"
 #include "PryorsSfx.h"
 #include "PryorsPanelAudio.h"
@@ -22,6 +23,11 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Net/UnrealNetwork.h"
 #include "Sound/SoundWave.h"
+
+namespace
+{
+    const double LidHeight=PryorsFleetHeight::Raise(0,82.+PryorsFleetHeight::GTBase)-PryorsFleetHeight::GTBase;
+}
 
 APryorsCar::APryorsCar()
 {
@@ -81,7 +87,7 @@ void APryorsCar::BeginPlay()
     for (int32 Slot=0;Slot<Body->GetNumMaterials();++Slot)
         if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")))
             Paint=Body->CreateDynamicMaterialInstance(Slot);
-    Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,82));
+    Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,LidHeight));
     Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Palette/M_rubber")));
     if (PryorsSfx::CanPlay(GetWorld()))
@@ -103,7 +109,7 @@ void APryorsCar::BeginPlay()
     Smooth=GetActorLocation();
     SmoothYaw=GetActorRotation().Yaw;
     FleetReady=true;
-    if (FleetVariant) ApplyFleetVariant(FleetVariant);
+    ApplyFleetVariant(FleetVariant);
 }
 void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -435,7 +441,7 @@ void APryorsCar::Tick(float Dt)
     MoveFleetParts(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
-    Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,82+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
+    Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,LidHeight+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);
     if (FVector::DistSquared(Smooth,GetActorLocation())>1e6) Smooth=GetActorLocation();
     Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
     SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);

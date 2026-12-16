@@ -6,6 +6,7 @@
 #include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsCar.h"
+#include "PryorsFleetHeight.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsRunnerAppearance.h"
@@ -29,7 +30,11 @@ FVector APryorsCharacter::SeatedHead() const
         {83,-50,153}, {4,-42,70}, {-1,-40,58}
     };
     static_assert(UE_ARRAY_COUNT(FrontLeft)==APryorsCar::LastGarageCar+1);
-    FVector Seat=FrontLeft[Ride->FleetIndex()];
+    const int32 Model=Ride->FleetIndex();
+    FVector Seat=FrontLeft[Model];
+    // Rise with the cabin, keeping the head level with its headrest and
+    // window. The pivot sits 73 cm above the road.
+    Seat.Z=PryorsFleetHeight::Raise(Model,Seat.Z+73.)-73.;
     if (RideSeat==1) Seat.Y=-Seat.Y;
     if (RideSeat==2) Seat=FVector(Seat.X-65.,0.,Seat.Z-5.);
     return Ride->GetActorTransform().TransformPosition(Seat);
