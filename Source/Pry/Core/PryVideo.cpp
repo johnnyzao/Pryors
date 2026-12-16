@@ -1,4 +1,5 @@
 #include "PryVideo.h"
+#include "PrySettings.h"
 #include "Engine/Engine.h"
 #include "GameFramework/GameUserSettings.h"
 #include "HAL/IConsoleManager.h"
@@ -161,7 +162,7 @@ namespace PryVideo
         for (const auto& Entry : Options)
             GConfig->SetInt(Section,Entry.Key,Entry.Value,GGameUserSettingsIni);
         User->SaveSettings();
-        GConfig->Flush(false,GGameUserSettingsIni);
+        PrySettings::Commit();
         UE_LOG(LogTemp,Display,TEXT("PRY_VIDEO %s=%s"),Item.Key,*Text(Id));
         return true;
     }

@@ -113,6 +113,7 @@ namespace
         Settings->ConfirmVideoMode();
         // The engine reads these before the module loads, so the next launch opens the right window at once.
         Settings->SaveSettings();
+        PrySettings::Commit();
         RefreshScale();
         UE_LOG(LogTemp,Display,TEXT("PRY_DISPLAY borderless=%d chosen=%dx%d"),int32(bBorderless),
             Chosen(bBorderless).X,Chosen(bBorderless).Y);
@@ -123,7 +124,7 @@ namespace
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         GConfig->SetBool(PrySettings::Section,BorderlessKey,bBorderless,GGameUserSettingsIni);
         GConfig->SetInt(PrySettings::Section,HeightKey,Height,GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        PrySettings::Commit();
     }
 
     bool WindowFromCommandLine()
@@ -184,6 +185,7 @@ bool UPryDisplay::ShouldCreateSubsystem(UObject* Outer) const
 void UPryDisplay::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
+    PrySettings::Protect();
     if (GConfig && !GGameUserSettingsIni.IsEmpty())
     {
         GConfig->GetBool(PrySettings::Section,BorderlessKey,bBorderless,GGameUserSettingsIni);
@@ -197,6 +199,7 @@ void UPryDisplay::Initialize(FSubsystemCollectionBase& Collection)
 
 void UPryDisplay::Deinitialize()
 {
+    PrySettings::Commit();
     FViewport::ViewportResizedEvent.RemoveAll(this);
     FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);
     Super::Deinitialize();

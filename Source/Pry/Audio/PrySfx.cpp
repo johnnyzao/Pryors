@@ -204,7 +204,7 @@ namespace PrySfx
     bool StepCategory(E Setting,int32 Direction)
     {
         if (!SetCategory(Setting,CategoryVolume(Setting)+Direction*5)) return false;
-        GConfig->Flush(false,GGameUserSettingsIni);
+        PrySettings::Commit();
         return true;
     }
 

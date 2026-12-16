@@ -1,6 +1,7 @@
 #include "PryAccessories.h"
 #include "PryEstaleiro.h"
 #include "PryGame.h"
+#include "PrySettings.h"
 #include "Misc/ConfigCacheIni.h"
 
 namespace PryAccessories
@@ -34,7 +35,7 @@ namespace PryAccessories
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         for (int32 I=0;I<Models;++I)
             GConfig->SetInt(Section,Estaleiro::Designs[I].Asset,Kit(Selection,I),GGameUserSettingsIni);
-        GConfig->Flush(false,GGameUserSettingsIni);
+        PrySettings::Commit();
     }
 
     // Display meshes have centred pivots and no sockets. These art offsets are in
