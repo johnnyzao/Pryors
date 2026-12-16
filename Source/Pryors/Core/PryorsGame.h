@@ -275,6 +275,7 @@ public:
     void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask=0x80);
     friend struct FPryorsDamageTest;
     friend struct FPryorsDamageNet;
+    friend struct FPryorsLowShotTest;
     friend struct FPryorsAimPoseTest;
     friend struct FPryorsConsumeTest;
     // Caldeira. Slot zero leaves the previous loadout in the player's hands.
