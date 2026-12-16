@@ -1,14 +1,10 @@
 #include "PryorsGallery.h"
-#include "PryorsPeople.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "AssetRegistry/AssetData.h"
 
-// The Vestuário shows the playable character. Its animation clips stay available
-// to the preview (Espaço) without listing the rest of the project.
+// Animation clips for the preview of the Vestuário (Espaço).
 void APryorsGallery::Catalog()
 {
-    Items.Add({TEXT("Thief"),TEXT("Playable"),TEXT("Yellow jacket · Main character"),
-        3,EExhibit::Person,PryorsPeople::MainMesh,{},FVector::ZeroVector,160,182});
     auto& Registry=FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
     // Editor -game can start before the initial discovery pass has been scheduled.
     if (!FPlatformProperties::RequiresCookedData())
@@ -22,10 +18,6 @@ void APryorsGallery::Catalog()
     Registry.GetAssets(Filter,Assets);
     Assets.Sort([](const FAssetData& A,const FAssetData& B){return A.AssetName.LexicalLess(B.AssetName);});
     for (const auto& Asset : Assets)
-    {
-        Clips.Add(Items.Num());
-        Items.Add({Asset.AssetName.ToString(),TEXT("Animation"),Asset.PackagePath.ToString(),0,EExhibit::Clip,
-            Asset.GetSoftObjectPath().ToString(),{}});
-    }
+        Clips.Add({Asset.AssetName.ToString(),Asset.GetSoftObjectPath().ToString()});
     UE_LOG(LogTemp,Display,TEXT("PRYORS_GALLERY clips=%d"),Clips.Num());
 }

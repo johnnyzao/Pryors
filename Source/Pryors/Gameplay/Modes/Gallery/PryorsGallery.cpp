@@ -1,13 +1,11 @@
 #include "PryorsGallery.h"
 #include "PryorsCar.h"
-#include "PryorsPeople.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "PryorsMenu.h"
 #include "PryorsIntro.h"
 #include "PryorsConnection.h"
 #include "Engine/GameInstance.h"
-#include "PryorsLook.h"
 #include "Components/AudioComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "PryorsSfx.h"
@@ -45,9 +43,6 @@ void APryorsGallery::BeginPlay()
     PryorsSfx::WarmMenu(GetWorld());
     MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
     NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Tambor/T_Pryors.T_Pryors"), nullptr, LOAD_NoWarn);
-    ClothingArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Pessoas/Ladrao1024/Cais/T_Cais_UI.T_Cais_UI"));
-    Portraits=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Bruma/RostosLadrao.RostosLadrao"),nullptr,LOAD_NoWarn);
-    CategoryArt=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Bruma/CategoriasBruma.CategoriasBruma"));
     Panel=CreateWidget<UPryorsGalleryUI>(this,UPryorsGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
@@ -182,8 +177,7 @@ void APryorsGallery::BeginPlay()
     {
         MenuRow=PryorsMenu::Outfit;
         Action(EKeys::Enter);
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_WARDROBE ready=%d avatar=%s"),int32(View==EGalleryView::Inspect && bFitting),
-            Items.IsValidIndex(Selected) ? *Items[Selected].Name : TEXT("none"));
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_WARDROBE ready=%d"),int32(View==EGalleryView::Inspect && bFitting));
     }
 #if !UE_BUILD_SHIPPING
     if (View==EGalleryView::Inspect)
@@ -305,15 +299,14 @@ void APryorsGallery::Action(FKey K)
         return;
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
-    if (bFitting && K!=EKeys::MouseScrollDown && K!=EKeys::MouseScrollUp && K!=EKeys::R && K!=EKeys::SpaceBar)
+    if (bFitting)
     {
-        Dress(K);
-        if (!bFitting && ReturnView==EGalleryView::Menu)
+        if (!StreetKey(K))
         {
-            ClearStage();
-            SwitchView(EGalleryView::Menu);
+            if (K==EKeys::MouseScrollUp) Zoom=FMath::Max(.135,Zoom/1.12);
+            else if (K==EKeys::MouseScrollDown) Zoom=FMath::Min(2.6,Zoom*1.12);
+            else if (K==EKeys::SpaceBar) Play();
         }
-        else if (!bFitting) SetCursorMode(false);
         return;
     }
 #if WITH_EDITOR
@@ -346,15 +339,7 @@ void APryorsGallery::Action(FKey K)
         {
             FireRow();
             PryorsSfx::Menu(this,PryorsSfx::EMenu::Fire,true);
-            if (MenuRow==PryorsMenu::Outfit)
-            {
-                const int32 Id=Items.IndexOfByPredicate([&](const FPryorsEntry& Item)
-                {
-                    return Item.Kind==EExhibit::Person && Item.Path==PryorsPeople::MainMesh;
-                });
-                Inspect(Id);
-                if (Customizable()) Action(EKeys::V);
-            }
+            if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
             else if (MenuRow==PryorsMenu::Lab)
             {
@@ -369,18 +354,7 @@ void APryorsGallery::Action(FKey K)
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
-        return;
     }
-    if (K==EKeys::V && Customizable()) { Dress(K); SetCursorMode(bFitting); }
-    else if (K==EKeys::Escape || K==EKeys::RightMouseButton)
-    {
-        ClearStage();
-        SwitchView(ReturnView);
-    }
-    else if (K==EKeys::MouseScrollUp || K==EKeys::Up) Zoom=FMath::Max(bFitting ? .135 : .32,Zoom/1.12);
-    else if (K==EKeys::MouseScrollDown || K==EKeys::Down) Zoom=FMath::Min(2.6,Zoom*1.12);
-    else if (K==EKeys::R) { Zoom=1; Yaw=0; Pitch=12; if (bFitting) FrameWardrobe(); }
-    else if (K==EKeys::SpaceBar) Play();
 }
 
 void APryorsGallery::UpdateCamera(float Dt)
@@ -451,22 +425,16 @@ void APryorsGallery::UpdateCamera(float Dt)
         Lens->SetActorLocationAndRotation(Eye,Aim);
         return;
     }
-    float DX,DY;
-    GetInputMouseDelta(DX,DY);
-    if (bFitting) DX=DY=0;
-    const auto Axis=[this](FKey Plus,FKey Minus){ return int(IsInputKeyDown(Plus))-int(IsInputKeyDown(Minus)); };
     Cam->SetFieldOfView(54);
-    Yaw+=DX*.38+(bFitting ? 0. : Dt*65*Axis(EKeys::Right,EKeys::Left));
-    const bool Portrait=bFitting && bFaceMode && Items.IsValidIndex(Selected) && PryorsPeople::Supports(Items[Selected].Name);
-    Pitch=FMath::Clamp(Pitch-DY*.2,Portrait ? -14. : 1.,76.);
+    Pitch=FMath::Clamp(Pitch,1.,76.);
     for (AActor* A : Display) A->SetActorRotation(FRotator(0,Yaw,0));
     const FRotator Rot(-Pitch,0,0);
     int32 W=0,H=0;
     GetViewportSize(W,H);
     const double Aspect=W>0 && H>0 ? double(W)/H : 16./9.;
-    const double Frame=bFitting ? FMath::Max(1.,Aspect/(16./9.)) : 1.;
+    const double Frame=FMath::Max(1.,Aspect/(16./9.));
     const double Distance=Radius*Zoom*Frame;
-    const double Centre=bFitting ? -Distance*(Portrait ? .185 : .191)/Frame : 0.;
+    const double Centre=-Distance*.191/Frame;
     Lens->SetActorLocationAndRotation(FVector(12000,Centre,Lift)-Rot.Vector()*Distance,Rot);
 }
 
@@ -480,7 +448,7 @@ void APryorsGallery::PlayerTick(float Dt)
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING
-    if (FParse::Param(FCommandLine::Get(),TEXT("WardrobeTest"))) WardrobeTest();
-    else if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    if (FParse::Param(FCommandLine::Get(),TEXT("GalleryTest"))) Test();
+    else StreetProbe();
 #endif
 }

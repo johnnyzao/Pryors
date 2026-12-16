@@ -8,6 +8,7 @@
 #include "PryorsKeys.h"
 #include "PryorsSettings.h"
 #include "PryorsSettingsPanel.h"
+#include "PryorsStreet.h"
 #include "PryorsTambor.h"
 #include "PryorsWorldMap.h"
 #include "PryorsGallery.generated.h"
@@ -21,18 +22,7 @@ public:
 };
 
 enum class EGalleryView { Menu, Inspect };
-enum class EExhibit { Person, Clip };
-
-struct FPryorsEntry
-{
-    FString Name, Variant, Place;
-    int32 Group;
-    EExhibit Kind;
-    FString Path, Audio;
-    FVector Base = FVector::ZeroVector;
-    double Width = 0, Height = 0;
-    FString Title() const { return Group ? Name + TEXT("  /  ") + Variant : Name; }
-};
+struct FPryorsClip { FString Name, Path; };
 
 UCLASS()
 class APryorsGallery : public APlayerController
@@ -47,30 +37,21 @@ private:
     friend class UPryorsGalleryUI;
     friend struct FPryorsAlphaNet;
     friend class UPryorsPlayTime;
-    EGalleryView View=EGalleryView::Menu, ReturnView=EGalleryView::Menu;
-    TArray<FPryorsEntry> Items;
-    TArray<int32> Clips;
-    TArray<int32> Outfit;
-    int32 Slot=0;
+    EGalleryView View=EGalleryView::Menu;
+    TArray<FPryorsClip> Clips;
+    // Vestuário. See PryorsGalleryStreet.cpp.
     bool bFitting=false;
-    bool bFaceMode=false;
-    int32 FaceSlot=0;
-    bool bSets=false;
-    TArray<TArray<int32>> DressHistory;
-    void RememberLook();
-    void UndoLook();
-    void DressCategory(int32 Id);
-    int32 DressValue(int32 Id) const;
-    void OpenCollection(int32 Mode);
-    TArray<int32> FaceDraft,SavedFace;
-    void ChooseFace(int32 Category,int32 Choice);
-    void PreviewDraft(int32 ChangedSlot=INDEX_NONE);
-    TArray<int32> SavedOutfit;
-    FString EquippedAvatar;
-    void DressChoice(int32 InSlot,int32 Choice);
-    void DressPreset(int32 Preset);
-    void FrameWardrobe();
-    void Dress(FKey Key);
+    int32 StreetSection=0, StreetArea=INDEX_NONE;
+    PryorsStreet::FLook Street, StreetSaved;
+    TArray<PryorsStreet::FLook> StreetHistory;
+    UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> StreetSheet;
+    void OpenWardrobe();
+    void FrameStreet();
+    void OpenStreetSection(int32 Section);
+    void WearStreet(const PryorsStreet::FLook& Next);
+    void ChooseStreet(int32 Field,int32 Choice);
+    bool StreetKey(FKey Key);
     float MenuTime=0;
     // Cylinder, rounds and shots of the menu. Only the painting advances it.
     mutable PryorsTambor::FMenu Stage;
@@ -125,8 +106,7 @@ private:
     PryorsCity::FBase Home;
     void BaseAction(FKey Key);
     void SetCursorMode(bool bEnable);
-    bool Customizable() const;
-    int32 MenuRow=0, Selected=INDEX_NONE, ClipIndex=-1;
+    int32 MenuRow=0, ClipIndex=-1;
     FString Status;
     double Radius=0, Lift=0, Yaw=0, Pitch=0, Zoom=1;
     UPROPERTY() TObjectPtr<class UPryorsGalleryUI> Panel;
@@ -136,22 +116,17 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class APryorsIntro> Intro;
-    UPROPERTY() TObjectPtr<class UTexture2D> ClothingArt;
-    UPROPERTY() TObjectPtr<class UTexture2D> Portraits;
-    UPROPERTY() TObjectPtr<class UTexture2D> CategoryArt;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     void Catalog();
-    AActor* Model(const FPryorsEntry& Item, FVector Base);
     void SwitchView(EGalleryView Next);
     void Action(FKey Key);
-    void Inspect(int32 Id);
     void ClearStage();
     void Play();
     void UpdateCamera(float Dt);
 #if !UE_BUILD_SHIPPING
     void Test();
-    void WardrobeTest();
+    void StreetProbe();
 #endif
 };
 
@@ -173,7 +148,7 @@ private:
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
     mutable PryorsTambor::FClock ShotClock;
-    int32 PaintWardrobe(const APryorsGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
-    bool WardrobeClick(APryorsGallery& P,FVector2D V);
+    int32 PaintStreet(const APryorsGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
+    bool StreetClick(APryorsGallery& P,FVector2D V);
     int32 PaintMenu(const APryorsGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;
 };

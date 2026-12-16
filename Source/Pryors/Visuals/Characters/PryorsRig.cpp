@@ -7,10 +7,12 @@
 #include "PryorsCity.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsViewHandling.h"
-#include "PryorsWardrobe.h"
-#include "PryorsPeople.h"
 #include "PryorsWearPack.h"
 #include "PryorsRunnerAppearance.h"
+#include "PryorsStreet.h"
+#if !UE_BUILD_SHIPPING
+void PryorsStreetRunTick(class APryorsCharacter& Runner);
+#endif
 #include "Animation/AnimSequence.h"
 #include "Animation/AnimSingleNodeInstance.h"
 #include "Camera/CameraComponent.h"
@@ -196,10 +198,10 @@ void APryorsCharacter::LoadRig()
                 PolpaImpacts.Add(PryorsSfx::Load(Key));
     }
     auto* Body=LoadObject<USkeletalMesh>(nullptr,
-        PryorsPeople::MainMesh);
+        PryorsStreet::Driver);
     GetMesh()->SetSkeletalMesh(Body);
-    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
-        PryorsWardrobe::Attach(*GetMesh(),0,0);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender() && PryorsStreet::Available())
+        PryorsStreet::Hide(*GetMesh());
     Arms->SetSkeletalMesh(Body);
     Prop->AttachToComponent(Arms,FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
     OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
@@ -234,12 +236,10 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (bTestAim && Local && GetNetMode()==NM_Standalone) PryorsAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("PryorsPoseMotionTest"));
     if (bTestMotion && Local && GetNetMode()==NM_Standalone) PryorsPoseMotionTest::Tick(*this);
+    if (Local && GetNetMode()==NM_Standalone) PryorsStreetRunTick(*this);
 #endif
-    if (Local && LastPose<0 && GetNetMode()==NM_Standalone && PryorsPeople::Supports(PryorsLook::Active()))
-    {
-        SoloOutfit=PryorsLook::EquipSolo(GetMesh(),Arms,SoloFace);
-        if (!SoloOutfit.IsEmpty()) PryorsPeople::Apply(*GetMesh(),SoloOutfit,SoloFace);
-    }
+    const bool bStreet=PryorsStreet::Available();
+    if (bStreet) UpdateStreet(Local);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         if (Identity && VisiblePack!=Identity->MarketPack)
@@ -249,12 +249,10 @@ void APryorsCharacter::UpdateRig(float Dt)
             if (Local && VisiblePack && FootAudio.Started)
                 FootAudio.Play(this,FPryorsFootAudio::Pack);
         }
-        // The camera uses its own arms. The world mesh already includes the entire outfit.
         if (Local)
         {
-            const int32 Look=PryorsRunnerAppearance::Atelier(Eyes.Get());
-            if (LastViewLook!=Look && PryorsRunnerAppearance::Apply(*Arms,false,true,false,0,SoloOutfit,SoloFace))
-                LastViewLook=Look;
+            PryorsRunnerAppearance::Atelier(Eyes.Get());
+            if (!bStreet && !bPlainArms) bPlainArms=PryorsRunnerAppearance::PlainArms(*Arms);
         }
     }
     const double Now=Clock();
