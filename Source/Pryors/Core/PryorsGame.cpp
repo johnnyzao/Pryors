@@ -144,7 +144,6 @@ void APryorsGameState::BeginPlay()
         Block=MakeShared<FPryorsBlock>();
         Block->Shop.bLab=true;
     }
-    if (Block && Block->Shop.bLab && GetNetMode()!=NM_DedicatedServer) Block->Shop.PreloadCarPhotos();
     if (Block) PryorsBlockScene::Build(GetWorld(),FPryorsBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {

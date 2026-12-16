@@ -1,6 +1,7 @@
 #include "PryorsConnection.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsAdminMenu.h"
 #include "PryorsGame.h"
 #include "PryorsCaldeira.h"
 #include "PryorsCity.h"
@@ -17,6 +18,7 @@
 #include "PryorsSettings.h"
 #include "PryorsCrosshair.h"
 #include "PryorsChart.h"
+#include "PryorsStore.h"
 #include "Slate/SceneViewport.h"
 #include "Engine/GameInstance.h"
 #include "Engine/GameViewportClient.h"
@@ -171,8 +173,8 @@ void APryorsPlayerController::Probe()
                         const int32 Id=FCString::Atoi(*Arg.Mid(6));
                         const FIntPoint Size=View->GetSizeXY();
                         const FGeometry Geo=View->GetCachedGeometry();
-                        const FVector2D Offset(136+448*(Id/5)+356-576,146+57*(Id%5)+26-342);
-                        const FVector2D Pt=FVector2D(Size)*.5+Offset*FMath::Min(Size.X/1152.,Size.Y/684.);
+                        const FVector2D Offset=PryorsStore::CardCentre(Id)-FVector2D(640,360);
+                        const FVector2D Pt=FVector2D(Size)*.5+Offset*FMath::Min(Size.X/1280.,Size.Y/720.);
                         const auto Pos=Geo.LocalToAbsolute(Pt*Geo.GetLocalSize()/FVector2D(Size));
                         const TSet<FKey> Buttons;
                         View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
@@ -396,10 +398,28 @@ void APryorsPlayerController::Probe()
                     int32(ControlsOpen()),CastChecked<APryorsCharacter>(GetPawn())->MasterVolume);
             }
         }
+        // Any key by name, and the pointer in the 1280 by 720 units of the menus.
+        if (Verb==TEXT("press")) { const FKey K(FName(*Arg.Left(Arg.Find(TEXT(" "))==INDEX_NONE ? Arg.Len() : Arg.Find(TEXT(" "))))); Key(K,true); Key(K,false); }
+        if (Verb==TEXT("hover") || Verb==TEXT("press2d"))
+            if (auto* View=World->GetGameViewport()->GetGameViewport())
+            {
+                FString AtX,AtY;
+                Arg.Split(TEXT(" "),&AtX,&AtY);
+                const FIntPoint Size=View->GetSizeXY();
+                const FGeometry Geo=View->GetCachedGeometry();
+                const FVector2D Pt=FVector2D(Size)*.5+FVector2D(FCString::Atof(*AtX)-640,FCString::Atof(*AtY)-360)*FMath::Min(Size.X/1280.,Size.Y/720.);
+                const auto Pos=Geo.LocalToAbsolute(Pt*Geo.GetLocalSize()/FVector2D(Size));
+                const TSet<FKey> Buttons;
+                View->OnMouseMove(Geo,FPointerEvent(0,Pos,Pos,Buttons,EKeys::Invalid,0,FModifierKeysState()));
+                if (Verb==TEXT("press2d")) { Key(EKeys::LeftMouseButton,true); Key(EKeys::LeftMouseButton,false); }
+            }
         if (Verb==TEXT("practice")) Key(EKeys::P,Arg==TEXT("on"));
         if (Verb==TEXT("shot")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),false,false);
         // With the Slate panels, which "shot" leaves out.
         if (Verb==TEXT("shotui")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),true,false);
+        if (Verb==TEXT("photos") && Admin)
+            for (const auto& Item:Admin->Items)
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_PHOTO item %d %s %s"),int32(Item.Category),*FPryorsAdminMenu::PhotoKey(Item),*Item.Name);
         if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
         if (Verb==TEXT("join") && Arg.IsNumeric())
             ClientTravel(TEXT("127.0.0.1:")+Arg,TRAVEL_Absolute);

@@ -170,6 +170,9 @@ private:
     bool bSettingsOpen=false;
     PryorsSettingsPanel::FPanel SettingsPanel;
     UPROPERTY() TObjectPtr<class UPryorsSettingsWidget> SettingsView;
+public:
+    UPROPERTY() TObjectPtr<class UPryorsStoreWidget> StoreView;
+private:
     void SettingsResult(PryorsSettingsPanel::EResult Result);
     bool SettingsStep(int32 Row,int32 Direction);
     bool SettingsSlide(int32 Row,float Fraction);

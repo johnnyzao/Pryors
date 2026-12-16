@@ -6,7 +6,7 @@
 #include "PryorsCaldeira.h"
 #include "PryorsCity.h"
 #include "PryorsGame.h"
-#include "PryorsHUDClay.h"
+#include "PryorsTamborCanvas.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "Engine/World.h"
@@ -35,11 +35,14 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     if (Shop.bLab)
     {
         const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
-        UI.Panel(24,22,321,65,Paint(0x0C1726,.88f),8);
-        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),40,41,14,Paint(0x4AD8E8));
-        if (GS.bAlpha)
-            UI.Say(PryorsKeys::Name(EPryorsAction::Inventory)+TEXT(" Inventory   ")+PryorsKeys::Name(EPryorsAction::Caldeira)+TEXT(" Utilities   ")+PryorsKeys::Name(EPryorsAction::Leave)+TEXT(" Leave"),40,68,15,Paper,289);
-        else UI.Say(PryorsKeys::Name(EPryorsAction::YardCars)+TEXT(" Cars   ")+PryorsKeys::Name(EPryorsAction::YardShop)+TEXT(" Shop   ")+PryorsKeys::Name(EPryorsAction::Trial3)+TEXT(" Bots   ")+PryorsKeys::Name(EPryorsAction::Flight)+TEXT(" Flight"),40,68,15,Paper,289);
+        const FTambor Strip{UI};
+        UI.Fade(0,20,470,72,.78f,0,true);
+        Strip.Round(24,33,27,12);
+        UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),59,39,16,Paper);
+        const TPair<EPryorsAction,const TCHAR*> Alpha[]={{EPryorsAction::Inventory,TEXT("Inventory")},{EPryorsAction::Caldeira,TEXT("Utilities")},{EPryorsAction::Leave,TEXT("Leave")}};
+        const TPair<EPryorsAction,const TCHAR*> Admin[]={{EPryorsAction::YardCars,TEXT("Cars")},{EPryorsAction::YardShop,TEXT("Shop")},{EPryorsAction::Trial3,TEXT("Bots")},{EPryorsAction::Flight,TEXT("Flight")}};
+        float Next=26;
+        for (const auto& H:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,PryorsKeys::Name(H.Key),H.Value,14);
         if (GS.bAlpha && GS.PlayerArray.Num()<2)
         {
             const UWorld* World=P.GetWorld();
@@ -51,11 +54,17 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
                 // The private network address comes first. The port is the one the room really opened.
                 const auto& Addresses=PryorsAlpha::HostAddresses();
                 UI.Say(Addresses.IsEmpty() ? TEXT("No local network available") :
-                    FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Paint(0x4AD8E8),289);
+                    FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Sand,289);
             }
         }
         if (!GS.bAlpha && Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
-            Label(PryorsKeys::Name(EPryorsAction::Use)+(Shop.AtCars(P) ? TEXT("   Buy car") : TEXT("   Buy equipment")),Mid,H*.5f+80,20,Light,420,true);
+        {
+            const FString Use=PryorsKeys::Name(EPryorsAction::Use),What=Shop.AtCars(P) ? TEXT("Buy car") : TEXT("Buy equipment");
+            Strip.Band(Mid,H*.5f+60,380,40);
+            Strip.Key(Mid-(Strip.Wide(Use,18)+Strip.Wide(What,18)+26)*.5f,H*.5f+80,Use,What,18);
+        }
+        if (Now<NoticeUntil || Now<PC.MessageUntil)
+            Strip.Band(Mid,H-208,620,36);
         if (Now<NoticeUntil || Now<PC.MessageUntil)
             Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520);
         if (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen())
@@ -68,7 +77,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
                 const auto Pt=Chart.Project(Origin+FVector(X,Y,0));
                 UI.Say(Caption,Pt.X,Pt.Y,15,Paper,135,1);
             };
-            UI.Frame(Mid-255,H*.5f-154,510,308,Paint(0x4AD8E8),3);
+            UI.Frame(Mid-255,H*.5f-154,510,308,Sand,3);
             Mark(-5000,0,TEXT("SHOPS")); Mark(3000,-3500,TEXT("RAMPS"));
             Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,*(GS.bAlpha ? FString(TEXT("TARGETS")) : PryorsKeys::Name(EPryorsAction::Trial3)+TEXT("  TARGETS"))); Mark(-7000,4000,TEXT("SLALOM"));
             for (const auto& Agent:Agents) if (Agent.Pawn.IsValid())

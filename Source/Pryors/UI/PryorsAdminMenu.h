@@ -6,7 +6,7 @@
 class AActor;
 class APryorsCharacter;
 class APryorsPlayerController;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsStore { struct FPage; }
 
 struct FPryorsAdminMenu
 {
@@ -35,6 +35,8 @@ struct FPryorsAdminMenu
     int32 Tab = 0;
     int32 Row = 0;
     FString Status;
+    FString Query;
+    bool bTyping = false;
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
@@ -43,10 +45,15 @@ struct FPryorsAdminMenu
     void Filter();
     void SetOpen(APryorsPlayerController& PC, bool bEnable);
     bool Input(APryorsPlayerController& PC, const FKey& Key);
-    void Draw(const PryorsHUDCanvas::FClay& Board, const APryorsPlayerController& PC, float Width, float Height) const;
+    void Page(PryorsStore::FPage& Out) const;
     void ClearSpawned();
 
+    // Key of the photograph of an item, for the tests.
+    static FString PhotoKey(const FEntry& Entry);
+
 private:
+    bool Type(const APryorsPlayerController& PC, const FKey& Key);
+    void Choose(const APryorsPlayerController& PC, int32 NextTab);
     void Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);
     AActor* SpawnMeshInFront(APryorsPlayerController& PC, APryorsCharacter& Runner, const FString& Path, const FString& Label);
 };

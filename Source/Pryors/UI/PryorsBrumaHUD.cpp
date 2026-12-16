@@ -1,4 +1,5 @@
 #include "PryorsHUDViews.h"
+#include "PryorsTamborCanvas.h"
 #include "PryorsText.h"
 #include "PryorsVideo.h"
 #include "PryorsSlotArt.h"
@@ -66,8 +67,7 @@ namespace PryorsHUDCanvas
                 if (I%12==0 && Opacity>.2f) B.Say(Points[(I/12+8)%8],Pos,82,FMath::Abs(Offset)<39 ? 21 : 16,
                     (FMath::Abs(Offset)<39 ? Sand : Paper).CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
             }
-            if (!B.BrumaIcon(EBrumaIcon::Compass,X,36,22,false,-45.f-Angle))
-                for (int I=0;I<10;++I) B.Box(X-6+I*.6f,38+I,12-I*1.2f,1.3f,Sand);
+            FTambor{B}.Fan({{X-8,29},{X+8,29},{X,43}},Paint(0xFFD24A),Paint(0xF2A60C));
         }
 
         void PlateCapsules(const FBruma& B,const APryorsCharacter& P,const APryorsGameState& GS,
@@ -105,7 +105,7 @@ namespace PryorsHUDCanvas
                         }
                     }
                 }
-                B.Panel(Left,Y,Fill,7,Sand,3.5f);
+                B.Panel(Left,Y,Fill,7,Shield,3.5f);
                 if (Fill>4) B.Panel(Left+2,Y+2,Fill-4,3,Paint(0xf1ffff),1.5f);
             }
         }
@@ -113,9 +113,28 @@ namespace PryorsHUDCanvas
         // Bruma Refinado: 0.46% of the 1600-unit design width.
         void StatusBar(const FBruma& B,float X,float Y,float Width,float Percent,FLinearColor Color)
         {
-            constexpr float Height=7.4f;
-            B.Panel(X,Y,Width,Height,Paper.CopyWithNewOpacity(.32f),Height*.5f);
-            B.Panel(X,Y,Width*FMath::Clamp(Percent*.01f,0.f,1.f),Height,Color,Height*.5f);
+            constexpr float Height=9.f;
+            const float Fill=Width*FMath::Clamp(Percent*.01f,0.f,1.f);
+            B.Panel(X-1.5f,Y-1.5f,Width+3,Height+3,Night.CopyWithNewOpacity(.7f),3);
+            B.Panel(X,Y,Width,Height,Paper.CopyWithNewOpacity(.24f),2);
+            B.Panel(X,Y,Fill,Height,Color,2);
+            // The brass end marks the level at a glance.
+            if (Fill>6) B.Box(X+Fill-4,Y,4,Height,Sand);
+        }
+
+        // Health just lost stays lit for a moment.
+        float LostHealth(const APryorsCharacter& P,float HP)
+        {
+            static TWeakObjectPtr<const APryorsCharacter> Who;
+            static PryorsTambor::FClock Clock;
+            static float Trail=0,Hold=0,Last=0;
+            const float Dt=Clock.Tick();
+            if (Who!=&P || Clock.bFresh || HP>Trail) { Who=&P; Trail=HP; }
+            if (HP<Last) Hold=.45f;
+            Last=HP;
+            Hold-=Dt;
+            if (Hold<=0) Trail=FMath::Max(HP,Trail-90*Dt);
+            return Trail;
         }
 
         void VitalSigns(const FBruma& B,const APryorsCharacter& P,const APryorsGameState& GS,const APryorsPlayerController& PC,float Bottom,
@@ -148,18 +167,23 @@ namespace PryorsHUDCanvas
                 B.Box(32,Y+14,356,3,Paper.CopyWithNewOpacity(.28f));
                 B.Box(32,Y+14,356*Frac,3,Frac<.35f ? Alarm : Color);
             }
-            B.Shape(53,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-            B.Box(42,Bottom-3,22,6,C); B.Box(50,Bottom-11,6,22,C);
-            B.Say(FString::FromInt(HP),83,Bottom,44,C,84,0,-18);
+            B.Fade(0,Bottom-40,520,76,.72f,0,true);
+            B.Shape(53,Bottom,24,false,Steel);
+            B.Shape(53,Bottom,21,false,Night);
+            B.Box(42,Bottom-3.5f,22,7,C); B.Box(49.5f,Bottom-11,7,22,C);
+            B.SayTitle(FString::FromInt(HP),86,Bottom,42,C,98);
             const auto* PS=P.GetPlayerState<APryorsPlayerState>();
+            constexpr float Meter=200.f;
             const FString Title=PS ? PryorsType::Upper(PryorsCity::Name(PS->Profile)) : FString();
             const int Slots=PryorsRules::VestPlates(P.PlateVest);
-            B.Say(Title,178,Bottom-(Slots ? 16 : 11),16,Paper,185,0,120);
+            B.Say(Title,Meter,Bottom-(Slots ? 17 : 12),17,Paper,185,0,120);
             constexpr float Width=210.f;
-            PlateCapsules(B,P,GS,PC,178,Bottom-2,Width);
-            StatusBar(B,178,Bottom+9,Width,HP,C);
+            PlateCapsules(B,P,GS,PC,Meter,Bottom-3,Width);
+            StatusBar(B,Meter,Bottom+9,Width,HP,C);
+            if (const float Lost=LostHealth(P,HP); Lost>HP)
+                B.Box(Meter+Width*HP*.01f,Bottom+9,Width*(Lost-HP)*.01f,9,Alarm);
 
-            float X=425;
+            float X=447;
             if (!Team.IsEmpty())
             {
                 B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
@@ -193,11 +217,11 @@ namespace PryorsHUDCanvas
             if (P.ShieldUntil>P.Clock())
             {
                 B.Shape(X,Bottom,21,false,Night.CopyWithNewOpacity(.72f));
-                B.Line(X-9,Bottom-9,X+9,Bottom-9,Sand,2);
+                B.Line(X-9,Bottom-9,X+9,Bottom-9,Shield,2);
                 for (float D : {-9.f,9.f})
                 {
-                    B.Line(X+D,Bottom-9,X+D,Bottom+3,Sand,2);
-                    B.Line(X+D,Bottom+3,X,Bottom+11,Sand,2);
+                    B.Line(X+D,Bottom-9,X+D,Bottom+3,Shield,2);
+                    B.Line(X+D,Bottom+3,X,Bottom+11,Shield,2);
                 }
                 X+=49;
             }
@@ -207,6 +231,36 @@ namespace PryorsHUDCanvas
                 B.Ring(X,Bottom,16,Alarm);
                 B.Say(TEXT("!"),X,Bottom,24,Alarm,0,1);
             }
+        }
+
+        // The weapon in hand: a chamber turns with every shot and the cylinder fills while reloading.
+        void Cylinder(const FBruma& B,const APryorsCharacter& P,const APryorsPlayerController& PC,float W,float H)
+        {
+            const auto Card=FPryorsAmmoCard::For(P,P.DesignIndex());
+            if (P.Ride || P.HasCase() || P.Utility || P.Out() || !PC.FieldReady() || FPryorsBlockShop::EmptyHands(P) || Card.Capacity<=0) return;
+            static PryorsTambor::FClock Clock;
+            static PryorsTambor::FSpring Spin;
+            static int32 Fired=0,Loaded=-1,Design=-1;
+            const float Dt=Clock.Tick();
+            if (Clock.bFresh || Design!=P.DesignIndex()) { Design=P.DesignIndex(); Loaded=Card.Loaded; }
+            if (Card.Loaded<Loaded) Fired+=Loaded-Card.Loaded;
+            Loaded=Card.Loaded;
+            const bool bReload=Card.Reload>=0;
+            if (bReload) { Spin.X-=Dt*7; Spin.V=0; Fired=FMath::RoundToInt(-Spin.X/PryorsTambor::Notch); }
+            else Spin.To(-Fired*PryorsTambor::Notch,Dt,900,46);
+            const float Level=bReload ? Card.Reload : float(Card.Loaded)/Card.Capacity;
+            uint32 Mask=0;
+            for (int32 I=0;I<FMath::CeilToInt(Level*PryorsTambor::Chambers);++I) Mask|=1u<<((Fired%PryorsTambor::Chambers+I)%PryorsTambor::Chambers);
+
+            constexpr float R=37;
+            const float Y=H-100.f/PryorsVideo::HudScale()-16-R,X=W-34-R;
+            const FTambor T{B};
+            B.Fade(W-330,Y-R-2,330,2*R+4,0,.74f,true);
+            T.Wheel(X,Y,R,Spin.X,Mask);
+            const FString Total=FString::Printf(TEXT("/%d"),Card.Capacity);
+            const float Right=X-R-12,Small=T.Wide(Total,22);
+            B.Say(Total,Right,Y+9,22,Haze,0,2);
+            B.SayTitle(FString::FromInt(Card.Loaded),Right-Small-5,Y,50,bReload ? Haze : Card.Loaded<=3 ? Alarm : Paper,0,2);
         }
 
         void Equipment(const FBruma& B,const APryorsCharacter& P,const APryorsPlayerController& PC,
@@ -249,13 +303,21 @@ namespace PryorsHUDCanvas
             }
             if (P.Ride)
             {
-                // Same right edge and material as the shortcut cards below.
-                B.Panel(W-296,Y-164,264,130,Night.CopyWithNewOpacity(.72f),5);
-                B.BrumaIcon(EBrumaIcon::Car,W-52,Y-128,22);
-                B.Say(FString::Printf(TEXT("%.0f km/h"),FMath::Abs(P.Ride->Speed)*.036),W-72,Y-128,50,Sand,212,2);
+                // The cylinder is the gauge: a chamber lights up for every 25 km/h.
+                const float Kmh=FMath::Abs(P.Ride->Speed)*.036f;
+                const float Top=H-100.f/PryorsVideo::HudScale()-16-118,R=48;
+                const FTambor T{B};
+                B.Fade(W-470,Top,470,118,0,.78f,true);
+                uint32 Mask=0;
+                for (int32 I=0;I<FMath::Clamp(FMath::CeilToInt((Kmh-2)/25),0,PryorsTambor::Chambers);++I) Mask|=1u<<I;
+                const float X=W-34-R;
+                T.Wheel(X,Top+59,R,0,Mask);
+                const float Right=X-R-14;
+                B.Say(TEXT("km/h"),Right,Top+45,20,Haze,0,2);
+                B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),Right-T.Wide(TEXT("km/h"),20)-7,Top+36,52,Paper,0,2);
                 B.Say(GS.Cargo==P.Ride ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
-                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),W-72,Y-86,20,Paper,212,2);
-                StatusBar(B,W-280,Y-61,208,P.Ride->Integrity,P.Ride->Integrity<=40 ? Alarm : Sea);
+                    P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),Right,Top+76,20,Paper,212,2);
+                StatusBar(B,Right-208,Top+96,208,P.Ride->Integrity,P.Ride->Integrity<=40 ? Alarm : Paper);
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {
@@ -350,12 +412,12 @@ namespace PryorsHUDCanvas
         else if (ShowGuide)
         {
             // Extends the chart frame and clears before the compass.
-            B.Fade(247,41,410,162,.80f,0,true);
+            B.Fade(140,44,540,154,.92f,0,true);
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
-            if (!B.BrumaIcon(Target.Icon,283,73,24)) B.Box(267,71,32,4,Sand);
+            if (!B.BrumaIcon(Target.Icon,283,73,24)) FTambor{B}.Round(266,66,34,14);
             B.Say(Target.Mode,311,73,18,Sand,235,0,160);
-            B.Say(Target.Task,266,119,44,Paper,362,0,0);
+            B.SayTitle(PryorsType::Upper(PryorsText::Show(Target.Task)),266,119,31,Paper,372);
             B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(P.GetActorLocation(),Target.Point)/100),
                 267,165,22,Paper.CopyWithNewOpacity(.88f),347);
             B.Say(GS.Block ? FString(TEXT("DOCK 09")) : PryorsType::Upper(FString(District(P.GetActorLocation()))),W-73,66,22,Paper,369,2,160);
@@ -388,6 +450,7 @@ namespace PryorsHUDCanvas
             VitalSigns(B,P,GS,PC,H-50,Overlay);
         }
         Equipment(B,P,PC,GS,W,H);
+        if (!GS.bCity || !PS || PS->Profile!=PryorsCity::Civil) Cylinder(B,P,PC,W,H);
         DrawWorldPings(B,P,PC,Overlay);
     }
 }

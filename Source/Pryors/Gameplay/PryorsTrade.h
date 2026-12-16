@@ -8,6 +8,7 @@
 class APryorsPlayerController;
 class APryorsCharacter;
 namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsStore { struct FPage; }
 
 UCLASS()
 class APryorsConsignment : public AActor
@@ -25,6 +26,8 @@ namespace PryorsTrade
     const TCHAR* ItemName(int Id);
     void Draw(const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& User,
         APryorsCharacter* Runner,float W,float H);
+    // Tide House and the cargo, on the same page as the other shops.
+    void Page(const APryorsPlayerController& User,PryorsStore::FPage& Out);
     void DrawMap(const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& User,
         const FVector& Position,float L,float T);
 }
