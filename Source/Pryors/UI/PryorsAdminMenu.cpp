@@ -134,10 +134,16 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Safe"), TEXT("Game object"), {}, Objects, BuiltInProp, 1});
     Items.Add({TEXT("Practice plate"), TEXT("Interactive target"), {}, Objects, BuiltInProp, 2});
 
+    Filter();
+}
+
+void FPryorsAdminMenu::LoadObjects()
+{
+    if (bObjectsReady) return;
     auto& Registry = FModuleManager::LoadModuleChecked<FAssetRegistryModule>("AssetRegistry").Get();
-    if (!FPlatformProperties::RequiresCookedData())
-        Registry.ScanPathsSynchronous({TEXT("/Game/Pryors")});
-    Registry.WaitForCompletion();
+    // Use the registry snapshot. Retry on the next visit if discovery is still running.
+    bObjectsReady = !Registry.IsLoadingAssets();
+    Items.RemoveAll([](const FEntry& Entry) { return Entry.Kind == AssetMesh; });
     TArray<FAssetData> Assets;
     Registry.GetAssetsByPath(TEXT("/Game/Pryors"), Assets, true, true);
     Assets.Sort([](const FAssetData& A, const FAssetData& B) { return A.AssetName.LexicalLess(B.AssetName); });
@@ -156,11 +162,11 @@ void FPryorsAdminMenu::RefreshCatalog()
             Asset.GetSoftObjectPath().ToString(), Objects, AssetMesh, 0});
     }
 
-    Filter();
 }
 
 void FPryorsAdminMenu::Filter()
 {
+    if (Tab == Objects) LoadObjects();
     Visible.Reset();
     for (int32 I = 0; I < Items.Num(); ++I)
         if (Items[I].Category == Tab && (Query.IsEmpty() || Plain(Items[I].Name).Contains(Plain(Query)) ||

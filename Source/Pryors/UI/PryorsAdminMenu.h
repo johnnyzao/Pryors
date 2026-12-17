@@ -42,6 +42,8 @@ struct FPryorsAdminMenu
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
 
+    bool bObjectsReady = false;
+    void LoadObjects();
     void RefreshCatalog();
     void Filter();
     void SetOpen(APryorsPlayerController& PC, bool bEnable);
