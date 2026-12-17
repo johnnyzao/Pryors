@@ -102,6 +102,7 @@ void FPryorsDamageNet::ObserveTile(bool Mare,int Tile,double HitAt)
 void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsTyreNet"))) return TickTyres(Runner);
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsRespawnNet"))) return TickRespawn(Runner);
     UWorld* World=Runner.GetWorld();
     const bool Server=World->GetNetMode()==NM_DedicatedServer || (World->GetNetMode()==NM_ListenServer && FParse::Param(FCommandLine::Get(),TEXT("PryorsKillNet")));
     if (!Server && (World->GetNetMode()!=NM_Client || !Runner.IsLocallyControlled())) return;
