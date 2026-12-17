@@ -40,6 +40,9 @@ namespace PryorsNametags
     void DressBot(APryorsPlayerState& Bot);
     // Network check driven by -PryorsNametagTest (Tests/PryorsNametagTest.cpp).
     void TestTick(APlayerController& PC,APryorsCharacter& Self);
+    // What the last frame drew, read by the tests: dots per player and the stamped name.
+    struct FFrame { TMap<const APryorsCharacter*,float> Dots; const APryorsCharacter* Named=nullptr; };
+    extern FFrame LastFrame;
 
     // Rows of Definições → General → Nametags and Guild emblem (PryorsSettingsPanel).
     inline bool Owns(EPryorsSetting S) { return S>=EPryorsSetting::NametagNames && S<EPryorsSetting::Count; }
