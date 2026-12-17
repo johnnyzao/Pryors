@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsGlassBurst.h"
 #include "PryorsContact.h"
 #include "PryorsDents.h"
 #include "PryorsPitting.h"
@@ -388,8 +389,28 @@ bool APryorsCar::BreakPane(uint64 Anchor)
     const uint8 Bit=Panels->Source(PitPart(Anchor)).Pane(PitFace(Anchor));
     if (!Bit || (BrokenPanes&Bit)) return false;
     BrokenPanes|=Bit;
+    GlassBurst(Anchor);
     ForceNetUpdate();
     return true;
+}
+
+void APryorsCar::GlassBurst_Implementation(uint64 Anchor)
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || IsHidden()) return;
+    const int32 Part=PitPart(Anchor), Face=PitFace(Anchor);
+    if (FleetVariant && !FleetParts.IsValidIndex(Part)) return;
+    PreparePanels();
+    auto* Piece=ContactPart(Part);
+    if (!Piece || !Panels || !Panels->Shapes[Part]) return;
+    const auto& Source=Panels->Source(Part);
+    if (!Source.Faces.IsValidIndex(Face)) return;
+    const uint8 Bit=Source.Pane(Face);
+    if (!Bit) return;
+    const auto& Points=Panels->Vertices(Part);
+    FVector N;
+    const FVector Origin=Barycentre(Points,Source.Faces[Face],Anchor,N);
+    auto* FX=NewObject<UPryorsGlassBurst>(this);
+    FX->Start(*Piece,Source.PaneBits,Source.Faces,Points,Bit,Origin);
 }
 
 void APryorsCar::RegisterPulse(uint64 Anchor,bool CountDamage)
