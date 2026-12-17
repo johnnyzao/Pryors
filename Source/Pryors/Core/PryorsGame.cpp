@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsNametags.h"
 #include "PryorsAlpha.h"
 #include "PryorsHomeMode.h"
 #include "PryorsCity.h"
@@ -62,6 +63,8 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,bEast);
     DOREPLIFETIME(APryorsPlayerState,Knockouts);
     DOREPLIFETIME(APryorsPlayerState,bReturning);
+    DOREPLIFETIME(APryorsPlayerState,GuildTag);
+    DOREPLIFETIME(APryorsPlayerState,GuildLook);
 }
 
 void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -647,12 +650,16 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
             DriverPC->GarageVehicle->ReleaseGarageOwner();
         return Error;
     }
-    FString Alias=UGameplayStatics::ParseOption(Options,TEXT("PryorsName")).Left(10);
-    for (TCHAR C : Alias)
-        if (!FChar::IsAlnum(C) && C!='_' && C!='-') { Alias.Reset(); break; }
-    ChangeName(PC,Alias.IsEmpty() ? TEXT("Player") : Alias,false);
+    // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
+    ChangeName(PC,PryorsNametags::CleanName(UGameplayStatics::ParseOption(Options,TEXT("PryorsName")),PS->GetPlayerId()),false);
     PS->ForceNetUpdate();
     return FString();
+}
+
+void APryorsGameMode::ChangeName(AController* Controller,const FString& NewName,bool bNameChange)
+{
+    const auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
+    Super::ChangeName(Controller,PryorsNametags::CleanName(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
 }
 
 AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)

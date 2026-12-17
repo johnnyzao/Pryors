@@ -1,4 +1,5 @@
 #include "PryorsBlock.h"
+#include "PryorsNametags.h"
 #include "PryorsAlpha.h"
 #include "PryorsKeys.h"
 #include "PryorsCaldeira.h"
@@ -75,6 +76,7 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
         PS->Profile=Shop.bLab ? PryorsCity::Thief : I==3 ? PryorsCity::Civil : I==2 || I==5 || I>=6 ? PryorsCity::Police : PryorsCity::Thief;
+        if (Shop.bLab) PryorsNametags::DressBot(*PS);
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==PryorsCity::Police;
         Bot->SetPlayerState(PS);

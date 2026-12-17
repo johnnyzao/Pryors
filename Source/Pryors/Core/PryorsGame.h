@@ -47,6 +47,11 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Knockouts = 0;
     UPROPERTY(Replicated) bool bReturning = false;
+    // Guild shown on the nametag (UI/PryorsNametags.cpp): exactly three letters A to Z and the
+    // packed emblem of PryorsGuildEmblem, or an empty tag and -1 without a guild.
+    UPROPERTY(Replicated) FString GuildTag;
+    UPROPERTY(Replicated) int32 GuildLook = -1;
+    UFUNCTION(Server,Reliable) void ServerGuild(const FString& Tag,int32 Look);
 };
 
 UCLASS()
@@ -130,6 +135,8 @@ class APryorsGameMode : public AGameModeBase
 public:
     APryorsGameMode();
     virtual void InitGameState() override;
+    // Every rename (login, setname) keeps the 3 to 10 character rule of the nametags.
+    virtual void ChangeName(AController* Controller,const FString& NewName,bool bNameChange) override;
     void CityAction(APryorsCharacter* Player, int32 Choice);
     void CityTick(float Dt);
     bool TradeAction(APryorsCharacter* Player,bool Drop);

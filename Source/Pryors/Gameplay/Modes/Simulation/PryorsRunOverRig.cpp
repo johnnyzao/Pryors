@@ -1,4 +1,5 @@
 #include "PryorsBlock.h"
+#include "PryorsNametags.h"
 #include "PryorsCar.h"
 #include "PryorsCity.h"
 #include "PryorsGame.h"
@@ -30,6 +31,7 @@ void FPryorsBlock::BuildRig(APryorsGameMode& GM)
         PS->Profile=PryorsCity::Thief;
         Bot->BotNumber=Id;
         Bot->bBotEast=PS->bEast=false;
+        PryorsNametags::DressBot(*PS);
         Bot->SetPlayerState(PS);
         auto* Movement=Bot->GetCharacterMovement();
         Movement->bRunPhysicsWithNoController=true;

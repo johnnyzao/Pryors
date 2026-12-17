@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsNametags.h"
 #include "PryorsText.h"
 #include "PryorsDisplay.h"
 #include "PryorsVideo.h"
@@ -213,6 +214,7 @@ void PryorsSettings::FValues::Load()
 
 const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Label(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Label(Setting);
     switch (Setting)
     {
@@ -239,6 +241,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 
 bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Enabled(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
     if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
     if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
@@ -247,6 +250,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 
 FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Text(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
         return FString::Printf(TEXT("%d%%"),PryorsSfx::CategoryVolume(Setting));
@@ -277,6 +281,7 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 
 bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
         return PryorsSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
@@ -341,6 +346,7 @@ void PryorsSettings::Save()
 
 bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
     if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
@@ -460,6 +466,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
 {
     using namespace PryorsSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
     if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
