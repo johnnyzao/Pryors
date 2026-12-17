@@ -81,7 +81,8 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     if (!bFieldReady) return V;
     if (GetWorld()->GetTimeSeconds()<MessageUntil && FieldOpen()) V.Notice=CityMessage;
     const auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    V.UtilityCapacity=UtilitySlots;
+    V.SlotCount=FMath::Clamp(FieldShortcuts.Num(),2,6);
+    V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
     const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
@@ -148,9 +149,10 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
-        else if (Selected->Kind>=PryorsTrade::Escuta && Selected->Kind<PryorsTrade::Count) V.PrimaryAction=TEXT("Use");
+        else if (Selected->Kind>=PryorsTrade::Escuta && Selected->Kind<PryorsTrade::Count &&
+            Selected->Kind!=PryorsTrade::Estiva) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
-            (!IsUtility(Selected->Kind) || V.bSelectedBound || V.UtilityCount<V.UtilityCapacity))
+            (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
     }
     float Width=0,Height=0;
@@ -174,10 +176,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             else if (Target.Zone==EZone::Equipment)
                 V.bCanDrop=Target.Cell==2 ? IsVest(Item->Kind) : IsWeapon(Item->Kind);
             else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=Item->Kind!=Case &&
-                    (!IsUtility(Item->Kind) || V.UtilityCount<V.UtilityCapacity || FieldShortcuts.Contains(Item->Id) ||
-                        V.Hotbar.ContainsByPredicate([&](const FItem& Entry){ return Entry.Cell==Target.Cell && Entry.UtilityIndex!=INDEX_NONE; })) &&
-                    (Find(FieldPack,Item->Id) || Find(FieldEquipment,Item->Id));
+                V.bCanDrop=CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
         }
     }
     return V;
@@ -225,7 +224,7 @@ void APryorsPlayerController::FieldButton(int32 Action)
     if (Action==1)
     {
         const bool Bound=FieldShortcuts.Contains(FieldSelected);
-        const int32 Slot=Bound ? INDEX_NONE : FieldShortcuts.IndexOfByKey(0);
+        const int32 Slot=Bound ? INDEX_NONE : FreeShortcut(FieldShortcuts,Item->Kind);
         if (Bound || Slot!=INDEX_NONE) ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Slot);
         else CityNotice(TEXT("Hotbar full. Drag onto the number you want to replace."));
         return;
@@ -238,6 +237,7 @@ void APryorsPlayerController::FieldButton(int32 Action)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
     else
     {
+        if (Item->Kind==PryorsTrade::Estiva) return;
         const bool Throw=IsUtility(Item->Kind);
         SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
@@ -247,12 +247,17 @@ void APryorsPlayerController::FieldButton(int32 Action)
 uint8 APryorsPlayerController::HeldSupply() const
 {
     const auto* Item=HeldFieldId && bFieldReady ? Find(FieldPack,HeldFieldId) : nullptr;
-    // Cocaine is never held: its hotbar key starts the use straight away.
-    return Item && Item->Kind>=PryorsTrade::Estiva && Item->Kind<PryorsTrade::Count && Item->Kind!=PryorsTrade::Cocaine ? Item->Kind : 0;
+    return Item && Item->Kind>PryorsTrade::Estiva && Item->Kind<PryorsTrade::Count && Item->Kind!=PryorsTrade::Cocaine ? Item->Kind : 0;
 }
 
 void APryorsPlayerController::SelectFieldItem(int32 Id)
 {
+    const auto* Item=Find(FieldPack,Id);
+    if (Item && Item->Kind==PryorsTrade::Estiva)
+    {
+        if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
+        return;
+    }
     const int32 Previous=HeldFieldId;
     HeldFieldId=HeldFieldId==Id ? 0 : Id;
     if (!HeldFieldId) return;
@@ -262,7 +267,6 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
         return;
     }
     // Cocaine is used at once: whatever was selected before, a weapon or a held item, stays selected and comes back after the use.
-    const auto* Item=Find(FieldPack,Id);
     const bool bCocaine=Item && Item->Kind==PryorsTrade::Cocaine;
     HeldFieldId=bCocaine ? Previous : 0;
     if (bCocaine && FieldOpen()) CloseFieldInventory();
@@ -294,7 +298,11 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     if (!DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
     {
-        if (FieldLocalMode>Mode(EMode::Player)) return true;
+        if (FieldLocalMode>Mode(EMode::Player))
+        {
+            if (FieldLocalMode==Mode(EMode::Vehicle)) RequestField(0);
+            return true;
+        }
         if (auto* Box=APryorsFieldCache::Nearby(Runner))
         {
             RequestField(Mode(EMode::Loot),Box);
@@ -318,7 +326,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         else if (FieldLocalMode==Mode(EMode::Player))
         {
             const auto* Supply=FieldPack.FindByPredicate([](const FPryorsFieldItem& Item)
-                { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count; });
+                { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::Estiva; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;

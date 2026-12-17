@@ -84,7 +84,7 @@ void APryorsGallery::BeginPlay()
             const FKey Down=EKeys::Down, Enter=EKeys::Enter;
             const auto Check=[this](int32 Variant)
             {
-                return GarageCar.IsValid() && GarageCarIndex==Variant &&
+                return GarageCar.IsValid() && GarageCarIndex==Variant && GarageCar->FleetIndex()==Variant &&
                     FString(GarageCar->FleetName())==APryorsCar::FleetName(Variant);
             };
             bool OK=Check(1);

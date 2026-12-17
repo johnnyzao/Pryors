@@ -3,6 +3,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsGame.h"
 #include "PryorsCar.h"
+#include "PryorsRepair.h"
 #include "PryorsDownRules.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -56,6 +57,12 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
 
 void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool Use)
 {
+    ProcessTrade(Id,Store,Use,0);
+}
+
+void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId)
+{
+    if (Use && Id==PryorsTrade::Estiva && (!ItemId || !FieldShortcuts.Contains(ItemId))) return;
     using namespace PryorsTrade;
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     auto* P=Cast<APryorsCharacter>(GetPawn());
@@ -69,8 +76,8 @@ void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,boo
     {
         if (!Store && Amount(Wallet.Carry,Id))
         {
-            FieldApplying=0;
             StartUse(*P,Id);
+            FieldApplying=Applying==Id ? ItemId : 0;
         }
         return;
     }
@@ -120,13 +127,14 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
     }
     if (Id==Estiva)
     {
-        double Best=360.;
+        if (!PaceAllowed(Runner,Id)) { CityNotice(TEXT("Stand still to repair the car")); return; }
+        double Best=PryorsRepair::Reach;
         RepairTarget.Reset();
         for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
         {
-            if (!It->Integrity || (It->Integrity>=100 && !It->TyreHits) || It->bBurnt || FMath::Abs(It->Speed)>5) continue;
-            const double D=It->GetDistanceTo(&Runner);
-            if (D<Best) { Best=D; RepairTarget=*It; }
+            if (!PryorsRepair::CanRepair(**It)) continue;
+            const double D=PryorsRepair::Distance(**It,Runner);
+            if (D<=Best) { Best=D; RepairTarget=*It; }
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
@@ -137,6 +145,11 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
     Applying=Id;
     ApplyEnd=Now+Seconds;
+    if (Id==Estiva)
+    {
+        RepairTarget->bRepairHood=true;
+        RepairTarget->ForceNetUpdate();
+    }
     // Everyone sees the use: the controller state replicates to its owner only.
     Runner.Consuming=uint8(Id);
     Runner.ConsumeStart=Now;
@@ -181,8 +194,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     const int32 Watched=Applying==Seringa ? Runner->DownHP : Runner->HP;
     if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !PryorsCity::AtCounter(Runner->GetActorLocation(),PryorsCity::Market)) ||
-        (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
-            (Car->Integrity>=100 && !Car->TyreHits) || FMath::Abs(Car->Speed)>5)))
+        (Applying==Estiva && (!Car || PryorsRepair::Distance(*Car,*Runner)>PryorsRepair::Reach || !PryorsRepair::CanRepair(*Car))))
     {
         Applying=FieldApplying=0;
         FinishGesture();

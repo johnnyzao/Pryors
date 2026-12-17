@@ -38,7 +38,7 @@ namespace
         }
         else
             for (int32 I=PryorsTrade::Escuta;I<PryorsTrade::Count;++I)
-                if (PryorsTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
+                if (I!=PryorsTrade::Estiva && PryorsTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
         return Items;
     }
     const TCHAR* Action(const APryorsPlayerController& User,int32 Id)

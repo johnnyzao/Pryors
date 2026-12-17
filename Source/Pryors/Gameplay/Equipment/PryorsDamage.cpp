@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsRepair.h"
 #include "PryorsDents.h"
 #include "PryorsContact.h"
 #include "PryorsGame.h"
@@ -50,7 +51,7 @@ namespace
 
 bool APryorsCar::RepairInPlace()
 {
-    if (!HasAuthority() || !Integrity || (Integrity>=100 && Pits.IsEmpty() && !BrokenPanes && !TyreHits) || bBurnt || FMath::Abs(Speed)>5) return false;
+    if (!HasAuthority() || !PryorsRepair::CanRepair(*this)) return false;
     ResetDamage();
     ForceNetUpdate();
     return true;
