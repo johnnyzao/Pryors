@@ -1,6 +1,8 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsTrade.h"
+#include "PryorsCaldeira.h"
+static_assert(Caldeira::Count==7);
 
 namespace
 {
@@ -42,6 +44,8 @@ namespace
     FTraits Traits(uint8 Kind)
     {
         using namespace PryorsFieldGrid;
+        if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
+        if (IsPouch(Kind)) return {TEXT("Utility pouch"),uint8(Kind==PouchBase ? 1 : Kind==PouchBase+1 ? 3 : 4),1,1};
         if (PryorsTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -92,6 +96,12 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
     const FTraits Shape=Traits(Kind);
     if (!Shape.Width) return {};
 
+    if (IsUtility(Kind)) return {Caldeira::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
+    if (IsPouch(Kind))
+    {
+        static const TCHAR* Names[]={TEXT("Green pouch"),TEXT("Purple pouch"),TEXT("Legendary pouch")};
+        return {Names[Kind-PouchBase],FString::Printf(TEXT("%d utility shortcuts"),2+Kind-PouchBase),0,Shape.Rarity};
+    }
     const TCHAR* Name=TEXT("");
     int32 Value=0;
     if (PryorsTrade::Valid(Kind))

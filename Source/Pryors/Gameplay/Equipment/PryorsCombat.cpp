@@ -1,5 +1,6 @@
 #include "PryorsGame.h"
 #include "Animation/AnimSequence.h"
+#include "PryorsCaldeira.h"
 #include "PryorsCity.h"
 #include "PryorsSfx.h"
 #include "TimerManager.h"
@@ -45,6 +46,40 @@ bool APryorsCharacter::East() const
     const auto* PS=GetPlayerState<APryorsPlayerState>();
     return IsBot() ? bBotEast : PS && PS->bEast;
 }
+void APryorsGameState::AnnounceKill_Implementation(const FString& KillerName,uint8 KillerRole,
+    const FString& VictimName,uint8 VictimRole,const FString& AssistName,uint8 AssistRole,
+    bool bHead,bool bSmoke,bool bBlind)
+{
+    if (GetNetMode()==NM_DedicatedServer) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    Kills.RemoveAll([Now](const FPryorsKill& Row){return Now-Row.At>=3.89;});
+    if (Kills.Num()>=32) Kills.RemoveAt(0);
+    Kills.Add(FPryorsKill{KillerName,VictimName,AssistName,KillerRole,VictimRole,AssistRole,
+        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),Now});
+}
+
+void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmoke)
+{
+    auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    if (!HasAuthority() || !GS) return;
+    const auto NameOf=[](const APryorsCharacter& Runner)->FString
+    {
+        if (Runner.IsBot()) return FString::Printf(TEXT("Bot %02d"),Runner.BotNumber);
+        const auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
+        return PS ? PS->GetPlayerName().Left(64) : FString(TEXT("Player"));
+    };
+    const auto RoleOf=[](const APryorsCharacter& Runner)->uint8
+    {
+        if (const auto* PS=Runner.GetPlayerState<APryorsPlayerState>()) return PS->Profile;
+        return Runner.East() ? PryorsCity::Police : PryorsCity::Thief;
+    };
+    const double Now=Clock();
+    const auto* Helper=Victim.FlashSource.Get();
+    const bool Assisted=Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Now;
+    GS->AnnounceKill(NameOf(*this),RoleOf(*this),NameOf(Victim),RoleOf(Victim),
+        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now);
+}
+
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty()) return;
@@ -87,6 +122,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
+        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point));
         ++KOs;
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
     }

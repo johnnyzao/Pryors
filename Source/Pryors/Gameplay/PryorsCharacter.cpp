@@ -216,7 +216,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Run,&APryorsCharacter::Run,&APryorsCharacter::Walk);
     Bind(A::Slide,&APryorsCharacter::StartSlide);
     Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand);
-    Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::StopFire);
+    Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::ReleaseFire,false,&APryorsCharacter::StopFire);
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
     Bind(A::Use,&APryorsCharacter::TryPickup,&APryorsCharacter::ReleaseUse);
     Bind(A::Car,&APryorsCharacter::UseCar);
@@ -376,19 +376,40 @@ void APryorsCharacter::StartFire()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
-    if (Utility) { ServerCast(Utility); return; }
+    if (Utility)
+    {
+        const double Now=Clock();
+        if (OnFootNow() && !HasCase() && Now>=EquipUntil &&
+            (!UtilityReady.IsValidIndex(Utility-1) || Now>=UtilityReady[Utility-1]))
+        {
+            PreparedUtility=Utility;
+            if (!HasAuthority()) ServerPrepareThrow(Utility);
+        }
+        return;
+    }
     if (!OnFootNow() || HasCase()) return;
     if (bFiring || ReloadUntil || Clock()<EquipUntil || Sprinting()) return;
     bFiring=true;
     PressModel=DesignIndex();
     bPressPending=Clock()>=NextAttempt && !BurstLeft;
 }
-void APryorsCharacter::StopFire(){ bFiring=false; }
+void APryorsCharacter::ReleaseFire()
+{
+    const uint8 Slot=PreparedUtility;
+    StopFire();
+    if (Slot && Slot==Utility) ServerCast(Slot);
+}
+void APryorsCharacter::StopFire()
+{
+    if (PreparedUtility && IsLocallyControlled() && !HasAuthority()) ServerPrepareThrow(0);
+    PreparedUtility=0;
+    bFiring=false;
+}
 void APryorsCharacter::StartAim()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
-    if (Utility) { ServerUtility(0); return; }
+    if (Utility) { StopFire(); ServerUtility(0); return; }
     bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
     UpdatePace();
 }
@@ -553,7 +574,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
     if (Utility || HasCase() || (Identity && Identity->Profile==PryorsCity::Civil))
     {
-        StopFire();
+        if (Utility) bFiring=false;
+        else StopFire();
         EndAim();
     }
     if (bHolstered && !Utility) EndAim();
@@ -725,9 +747,10 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
         uint64 Address=0;
         // Recheck both the camera ray and the path from the eyes after each
         // pane breaks. A pillar or occupant under the reticle can still obstruct the shot.
-        bool Blocked=false;
+        bool Blocked=false,BodyCoverHit=false;
         for (;;)
         {
+            BodyCoverHit=false;
             Hit=FHitResult();
             Address=0;
             PryorsShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
@@ -742,6 +765,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
                 PryorsContact::Resolve(GetWorld(),Start,Visible,CoverParams,Cover,CoverKind,CoverAddress,/*AudioDetail=*/true);
                 if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
                 {
+                    BodyCoverHit=true;
                     Hit=Cover;
                     Kind=CoverKind;
                     Address=CoverAddress;
@@ -755,7 +779,11 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
         if (Blocked) continue;
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         Ends.Emplace(Contact);
-        Caldeira::Cut(GetWorld(),Start,Contact);
+        // Start on the sampled reticle ray at player depth unless cover intercepted the shot.
+        FVector SmokeStart=Start;
+        if (Third>0 && !Camera.Equals(Start) && !BodyCoverHit)
+            SmokeStart=FMath::ClosestPointOnSegment(Start,Camera,Contact);
+        Caldeira::Cut(GetWorld(),SmokeStart,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* Enemy=Cast<APryorsCharacter>(Surface))

@@ -105,6 +105,12 @@ void FPryorsAdminMenu::RefreshCatalog()
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
     }
 
+    for (int32 K=PryorsFieldGrid::PouchBase; K<PryorsFieldGrid::PouchBase+3; ++K)
+    {
+        const auto Def=PryorsFieldGrid::Describe(K);
+        Items.Add({Def.Name, Def.Detail, {}, Utilities, CaldeiraUtility, K});
+    }
+
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
     for (int32 Id = PryorsTrade::Bica; Id < PryorsTrade::Count; ++Id)
     {
@@ -264,6 +270,11 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         break;
 
     case CaldeiraUtility:
+        if (PryorsFieldGrid::IsPouch(Entry.Index))
+        {
+            Status=PC.AdminPouch(Entry.Index) ? Entry.Name : TEXT("Pouch unavailable");
+            break;
+        }
         if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;
         Runner.ServerUtility(uint8(Entry.Index + 1));
         Status = FString::Printf(TEXT("Utility ready: %s"), *Entry.Name);

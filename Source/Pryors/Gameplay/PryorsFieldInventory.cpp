@@ -88,11 +88,11 @@ void APryorsGameMode::SpawnFieldCaches()
 {
     using namespace PryorsTrade;
     using namespace PryorsFieldGrid;
-    const TArray<uint8> House={Conserva,Fonte,Cafe,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
+    const TArray<uint8> House={PouchBase,Conserva,Fonte,Cafe,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
         Norteiro,Escuta,Bica,Dobra,Fonte,Conserva};
-    const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cafe,Escuta,
+    const TArray<uint8> Locker={PouchBase+1,Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cafe,Escuta,
         Posto,Dobra,Conserva,Norteiro,Fonte,Conserva};
-    const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
+    const TArray<uint8> Crate={PouchBase+2,Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cafe,Fonte,Dobra,Watch,
         Escuta,Conserva,Silk,Fonte,Dobra,Conserva};
     for (const auto& Entry:PryorsBahia::LootSites)
     {
@@ -112,19 +112,48 @@ void APryorsGameMode::SpawnFieldCaches()
 
 }
 
+bool APryorsPlayerController::CanSelectUtility(uint8 Slot) const
+{
+    if (!bFieldReady || AdminMode()) return true;
+    for (const auto& Item:FieldPack)
+        if (Item.Kind==UtilityBase+Slot-1)
+            return FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id);
+    return false;
+}
+
+void APryorsPlayerController::TrimUtilityKeys()
+{
+    int32 Left=PouchCapacity(FieldEquipment);
+    for (int32& Key:FieldShortcuts)
+        if (const auto* Item=Find(FieldPack,Key); Item && IsUtility(Item->Kind) && --Left<0) Key=0;
+}
+
+bool APryorsPlayerController::AdminPouch(uint8 Kind)
+{
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !AdminMode() || !IsPouch(Kind)) return false;
+    FieldEquipment.RemoveAll([](const FPryorsFieldItem& Item){return IsPouch(Item.Kind);});
+    FieldEquipment.Add({Game->AllocateFieldItem(),Kind,3,true});
+    TrimUtilityKeys();
+    ForceNetUpdate();
+    return true;
+}
+
 void APryorsPlayerController::ResetPatioInventory(APryorsCharacter& Runner)
 {
     if (!AdminMode() || !GetWorld()->GetGameState<APryorsGameState>()->Block) return;
     CloseFieldInventory();
     FieldPack.Reset();
     FieldEquipment.Reset();
-    FieldShortcuts.Init(0,5);
+    FieldShortcuts.Init(0,6);
     if (PryorsAlpha::Equips(GetWorld()))
     {
         bFieldReady=false;
         EquipAlpha(Runner);
         return;
     }
+    for (uint8 K=UtilityBase;IsUtility(K);++K)
+        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<APryorsGameMode>(),K,true));
     bFieldReady=true;
     SyncFieldPack(Runner);
 }
@@ -179,7 +208,9 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     const auto* Identity=Runner.GetPlayerState<APryorsPlayerState>();
     if (!Game || !Identity) return;
-    FieldShortcuts.Init(0,5);
+    FieldShortcuts.Init(0,6);
+    for (uint8 K=UtilityBase;IsUtility(K);++K)
+        Insert(FieldPack,NewItem(*GetWorld()->GetAuthGameMode<APryorsGameMode>(),K,true));
     if (Identity->Profile!=PryorsCity::Civil)
     {
         FPryorsFieldItem Primary=NewItem(*Game,WeaponBase,true);
@@ -422,6 +453,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         { return !Item.bPersonal && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
     FieldEquipment.RemoveAll([](const FPryorsFieldItem& Item){ return !Item.bPersonal; });
+    TrimUtilityKeys();
     FieldApplying=0;
     if (Runner) FieldDefaultWeapon(*Runner);
     ForceNetUpdate();
@@ -468,6 +500,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
     if (Zone==EZone::Hotbar)
     {
         if (FieldAuthorityMode!=Mode(EMode::Player) || Source==External || Item.Kind==Case) return;
+        if (IsPouch(Item.Kind)) return;
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
         {
@@ -477,7 +510,17 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         {
             if (!FieldShortcuts.IsValidIndex(Cell)) return;
             if (Previous!=INDEX_NONE) Swap(FieldShortcuts[Previous],FieldShortcuts[Cell]);
-            else FieldShortcuts[Cell]=ItemId;
+            else
+            {
+                if (IsUtility(Item.Kind))
+                {
+                    int32 Left=PouchCapacity(FieldEquipment);
+                    for (int32 Key:FieldShortcuts)
+                        if (const auto* Bound=Find(FieldPack,Key); Key!=FieldShortcuts[Cell] && Bound && IsUtility(Bound->Kind)) --Left;
+                    if (Left<=0) { CityNotice(TEXT("Equip a larger pouch")); return; }
+                }
+                FieldShortcuts[Cell]=ItemId;
+            }
         }
         ForceNetUpdate();
         return;
@@ -510,10 +553,11 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
     {
         if (Cell==INDEX_NONE)
         {
-            if (IsVest(Item.Kind)) Cell=2;
+            if (IsPouch(Item.Kind)) Cell=3;
+            else if (IsVest(Item.Kind)) Cell=2;
             else Cell=FieldEquipment.ContainsByPredicate([](const FPryorsFieldItem& P){return P.Cell==0;}) ? 1 : 0;
         }
-        if ((Cell!=2 || !IsVest(Item.Kind)) && ((Cell!=0 && Cell!=1) || !IsWeapon(Item.Kind)))
+        if ((Cell!=3 || !IsPouch(Item.Kind)) && (Cell!=2 || !IsVest(Item.Kind)) && ((Cell!=0 && Cell!=1) || !IsWeapon(Item.Kind)))
         {
             CityNotice(TEXT("Incompatible equipment slot"));
             return;
@@ -577,6 +621,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
                 if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
             }
         }
+        TrimUtilityKeys();
         if (IsWeapon(Item.Kind)) Runner->SelectDesign(Item.Kind-WeaponBase);
         ForceNetUpdate();
         return;
@@ -654,6 +699,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         ClientStatement(Wallet.Encode(),-2,0);
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
+    TrimUtilityKeys();
     FieldDefaultWeapon(*Runner);
     CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,
         Destination==&FieldPack ? TEXT("Backpack") : *FieldTitle));
@@ -667,6 +713,12 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     const FPryorsFieldItem* Item=Find(FieldEquipment,ItemId);
     if (!Item) Item=Find(FieldPack,ItemId);
     if (!Item || (!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player))) return;
+    if (IsUtility(Item->Kind))
+    {
+        const uint8 Slot=Item->Kind-UtilityBase+1;
+        Runner->ServerUtility(Runner->Utility==Slot ? 0 : Slot);
+        return;
+    }
     if (IsWeapon(Item->Kind))
     {
         if (FieldOwnsDesign(Item->Kind-WeaponBase)) Runner->SelectDesign(Item->Kind-WeaponBase,true);
