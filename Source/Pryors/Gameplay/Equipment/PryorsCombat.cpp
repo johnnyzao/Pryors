@@ -48,17 +48,17 @@ bool APryorsCharacter::East() const
 }
 void APryorsGameState::AnnounceKill_Implementation(const FString& KillerName,uint8 KillerRole,
     const FString& VictimName,uint8 VictimRole,const FString& AssistName,uint8 AssistRole,
-    bool bHead,bool bSmoke,bool bBlind)
+    bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
     const double Now=GetWorld()->GetTimeSeconds();
     Kills.RemoveAll([Now](const FPryorsKill& Row){return Now-Row.At>=3.89;});
     if (Kills.Num()>=32) Kills.RemoveAt(0);
     Kills.Add(FPryorsKill{KillerName,VictimName,AssistName,KillerRole,VictimRole,AssistRole,
-        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),Now});
+        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
 }
 
-void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmoke)
+void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId)
 {
     auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!HasAuthority() || !GS) return;
@@ -77,7 +77,7 @@ void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmok
     const auto* Helper=Victim.FlashSource.Get();
     const bool Assisted=Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Now;
     GS->AnnounceKill(NameOf(*this),RoleOf(*this),NameOf(Victim),RoleOf(Victim),
-        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now);
+        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now,WeaponId);
 }
 
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
@@ -122,7 +122,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point));
+        RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         ++KOs;
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
     }
@@ -307,8 +307,11 @@ void APryorsCharacter::UpdateState(float Dt)
             if (auto* PC=Cast<APryorsPlayerController>(Controller); PC && !PC->SettingsOpen())
             {
                 const auto Down=[PC](EPryorsAction Action){ return PryorsKeys::Down(PC,Action); };
-                ServerDrive(int(Down(EPryorsAction::Forward))-int(Down(EPryorsAction::Backward)),
-                    int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left)),Down(EPryorsAction::Jump));
+                // Overlapping pedals brake to rest, without requesting a rear lock or reversing.
+                const bool bAccelerate=Down(EPryorsAction::Forward);
+                const bool bReverse=Down(EPryorsAction::Backward);
+                ServerDrive(bReverse ? -1 : int(bAccelerate),
+                    int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left)),Down(EPryorsAction::Jump) || (bAccelerate && bReverse));
             }
         }
     }

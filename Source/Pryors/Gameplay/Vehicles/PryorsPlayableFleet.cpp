@@ -80,7 +80,15 @@ const TCHAR* APryorsCar::FleetName(int32 Variant)
 {
     return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
 }
-PryorsDriving::Tune APryorsCar::DriveTune() const { return PryorsDriving::Profile(Variants[FleetVariant].Class); }
+PryorsDriving::Tune APryorsCar::DriveTune() const
+{
+    const auto Model=Variants[FleetVariant].Class;
+#if !UE_BUILD_SHIPPING
+    static const bool Preview=FParse::Param(FCommandLine::Get(),TEXT("FleetBalance"));
+    if (Preview && GetNetMode()==NM_Standalone) return PryorsDriving::PreviewProfile(Model);
+#endif
+    return PryorsDriving::Profile(Model);
+}
 
 FVector APryorsCar::FleetExtent(int32 Variant)
 {
@@ -218,6 +226,11 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
             FleetHubs.Add(Component->GetRelativeLocation());
         }
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("FleetBalance")))
+    {
+        const auto Balance=PryorsDriving::PreviewProfile(Entry.Class);
+        UE_LOG(LogTemp,Display,TEXT("FLEET_BALANCE %s front=%.2f height=%.2f inertia=%.2f"),Entry.Slug,Balance.FrontShare,Balance.CentreHeight,Balance.YawInertia);
     }
     UE_LOG(LogTemp,Display,TEXT("PRYORS_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d"),
         Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,PryorsDriving::Profile(Entry.Class).ForwardSpeed,int32(GetNetMode()));

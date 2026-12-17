@@ -22,6 +22,7 @@ namespace
 
     bool PaceAllowed(const APryorsCharacter& P,int32 Id)
     {
+        if (P.Ride && !P.Out() && Id>=PryorsTrade::Fonte && Id<PryorsTrade::Count) return true;
         return P.OnFootNow() && PryorsTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }
@@ -56,7 +57,8 @@ void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,boo
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     auto* P=Cast<APryorsCharacter>(GetPawn());
     const double Now=GetWorld()->GetTimeSeconds();
-    if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || !P->OnFootNow() ||
+    if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
+        (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
         !Valid(Id) || Applying || Now<NextTrade) return;
     NextTrade=Now+.15;
     if (Use)

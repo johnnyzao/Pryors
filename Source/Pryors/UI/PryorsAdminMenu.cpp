@@ -1,4 +1,5 @@
 #include "PryorsAdminMenu.h"
+#include "PryorsBlockShop.h"
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
 #include "PryorsCaldeira.h"
@@ -96,12 +97,6 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (int32 I = 0; I < Caldeira::Count; ++I)
     {
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
-    }
-
-    for (int32 K=PryorsFieldGrid::PouchBase; K<PryorsFieldGrid::PouchBase+3; ++K)
-    {
-        const auto Def=PryorsFieldGrid::Describe(K);
-        Items.Add({Def.Name, Def.Detail, {}, Utilities, CaldeiraUtility, K});
     }
 
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
@@ -260,10 +255,32 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         }
         else
         {
-            if (Runner.Utility) Runner.ServerUtility(0);
-            Runner.bHolstered = false;
-            Runner.bCompact = Entry.Index == 1;
-            if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
+            auto* Shop = FPryorsBlockShop::For(Runner);
+            if (Shop && Shop->bLab)
+            {
+                if (!Runner.OnFootNow() || Runner.HasCase())
+                {
+                    Status = TEXT("Equip on foot without the case");
+                    return;
+                }
+                if (!PC.EquipPatioItem(Runner, Entry.Index) || Runner.DesignIndex() != Entry.Index || Runner.bHolstered)
+                {
+                    Status = TEXT("Could not equip weapon. Check backpack space.");
+                    return;
+                }
+            }
+            else
+            {
+                if (Runner.Utility) Runner.ServerUtility(0);
+                Runner.bHolstered = false;
+                Runner.bCompact = Entry.Index == 1;
+                if (Entry.Index != 1) Runner.PrimaryDesign = uint8(Entry.Index);
+            }
+            if (Shop)
+            {
+                Shop->Slots.AddUnique(Entry.Index);
+                Shop->Selected = Entry.Index;
+            }
             Runner.Charge = Runner.Capacity();
             Runner.SpareCharge = 10;
             Runner.ReloadUntil = 0;
@@ -273,11 +290,6 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         break;
 
     case CaldeiraUtility:
-        if (PryorsFieldGrid::IsPouch(Entry.Index))
-        {
-            Status=PC.AdminPouch(Entry.Index) ? Entry.Name : TEXT("Pouch unavailable");
-            break;
-        }
         if (Runner.UtilityReady.IsValidIndex(Entry.Index)) Runner.UtilityReady[Entry.Index] = 0.0;
         Runner.ServerUtility(uint8(Entry.Index + 1));
         Status = FString::Printf(TEXT("Utility ready: %s"), *Entry.Name);

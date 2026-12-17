@@ -7,13 +7,13 @@ namespace
     template<class TMemory>
     void ApplyConsumeArms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner)
     {
-        const auto Gesture=PryorsConsume::For(Runner.Consuming);
+        const auto Gesture=PryorsConsume::For(Runner.SupplyInHand());
         if (Gesture==PryorsConsume::EGesture::None) return;
         const double Now=Runner.Clock();
-        const float Weight=PryorsConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
+        const float Weight=!Runner.Consuming ? 1.f : PryorsConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
         if (Weight<=0.f) return;
-        const auto Hands=PryorsConsume::Body(Gesture,PryorsConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now),
-            Now-Runner.ConsumeStart);
+        const auto Hands=PryorsConsume::Body(Gesture,!Runner.Consuming ? .35f : PryorsConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now),
+            Runner.Consuming ? Now-Runner.ConsumeStart : .5);
         // Bend forward and twist along the spine. A negative turn about X brings the chest over the hands.
         static const FName Chain[]={TEXT("spine_01"),TEXT("spine_03"),TEXT("spine_05")};
         constexpr double Share[]={.3,.35,.35};

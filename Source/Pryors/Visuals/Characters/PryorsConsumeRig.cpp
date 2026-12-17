@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsConnection.h"
 #include "PryorsConsume.h"
 #include "PryorsPlateMotion.h"
 #include "Camera/CameraComponent.h"
@@ -24,9 +25,17 @@ namespace
     }
 }
 
+uint8 APryorsCharacter::SupplyInHand() const
+{
+    if (Consuming) return Consuming;
+    const auto* PC=Cast<APryorsPlayerController>(GetController());
+    return PC && IsLocallyControlled() && !Out() && !HasCase() ? PC->HeldSupply() : 0;
+}
+
 bool APryorsCharacter::ShowConsumeGesture() const
 {
-    if (!Consuming || !OnFootNow()) return false;
+    if (Out() || !SupplyInHand()) return false;
+    if (!Consuming) return true;
     const double Now=Clock();
     // Give attacks the hands without changing the replicated application timer.
     return Now<ConsumeEnd && Now-(IsLocallyControlled() ? LastShotAt : RemoteAt)>.3;
@@ -35,9 +44,9 @@ bool APryorsCharacter::ShowConsumeGesture() const
 void APryorsCharacter::UpdateConsume(bool bCarry)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    const uint8 Item=ShowConsumeGesture() ? Consuming : 0;
+    const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=PryorsConsume::For(Item);
-    const bool bUsing=Gesture!=PryorsConsume::EGesture::None && Clock()<ConsumeEnd;
+    const bool bUsing=Gesture!=PryorsConsume::EGesture::None;
     if (!bUsing && !bSupplyShown)
     {
         // Parent visibility changes propagate to children when switching poses.
@@ -65,7 +74,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         DressedSupply=Item;
     }
     // Vests are put on with empty hands.
-    const float Phase=PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Clock());
+    const float Phase=!Consuming ? .35f : PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Clock());
     const bool bPlate=Gesture==PryorsConsume::EGesture::Plate;
     const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || PryorsConsume::PlateMotion(Phase).Held);
     // Follow the perspective switch, which only walks the components that existed at the time.
@@ -90,12 +99,12 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
 void APryorsCharacter::PoseConsumeView()
 {
     if (!ShowConsumeGesture()) return;
-    const auto Gesture=PryorsConsume::For(Consuming);
+    const auto Gesture=PryorsConsume::For(SupplyInHand());
     if (Gesture==PryorsConsume::EGesture::None) return;
     const double Now=Clock();
-    const float Weight=PryorsConsume::Blend(ConsumeStart,ConsumeEnd,Now);
+    const float Weight=!Consuming ? 1.f : PryorsConsume::Blend(ConsumeStart,ConsumeEnd,Now);
     if (Weight<=0.f) return;
-    const auto View=PryorsConsume::View(Gesture,PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Now),Now-ConsumeStart);
+    const auto View=PryorsConsume::View(Gesture,!Consuming ? .35f : PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Now),Consuming ? Now-ConsumeStart : .5);
     // Same base as the Caldeira hold: the free hand pose of the compact clip, low in the frame.
     const FQuat Turn=FRotator(2+View.Turn.Pitch,-89-Sway*.45f+View.Turn.Yaw,View.Turn.Roll).Quaternion();
     // Rotate around the upper body, keeping the grip in frame during large turns.
