@@ -86,8 +86,14 @@ void APryorsCar::BeginPlay()
         Dents->Prepare(Body,Lenses);
     }
     for (int32 Slot=0;Slot<Body->GetNumMaterials();++Slot)
-        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")))
+        if (Body->GetMaterial(Slot) && Body->GetMaterial(Slot)->GetName().Contains(TEXT("Body")) &&
+            Slot!=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet")))
             Paint=Body->CreateDynamicMaterialInstance(Slot);
+    if (Paint && Body->GetStaticMesh())
+    {
+        const int32 HoodSlot=Body->GetStaticMesh()->GetMaterialIndex(TEXT("GTBonnet"));
+        if (HoodSlot!=INDEX_NONE) Body->SetMaterial(HoodSlot,Paint);
+    }
     Lid=Part(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube")),FVector(-175,0,LidHeight));
     Lid->SetRelativeScale3D(FVector(.53,1.28,.045));
     Lid->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Palette/M_rubber")));
@@ -129,6 +135,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(APryorsCar,Crumple);
     DOREPLIFETIME(APryorsCar,SideFolds);
     DOREPLIFETIME(APryorsCar,BrokenPanes);
+    DOREPLIFETIME(APryorsCar,bRepairHood);
     DOREPLIFETIME(APryorsCar,TyreHits);
     DOREPLIFETIME(APryorsCar,bArmouredTyres);
     DOREPLIFETIME(APryorsCar,Pits);
@@ -504,6 +511,7 @@ void APryorsCar::Tick(float Dt)
         }
     }
     MoveFleetParts(Dt);
+    UpdateHood(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
     Lid->SetRelativeLocationAndRotation(FVector(-149+18.*Tail,0,LidHeight+6.*Tail)+Tilt.RotateVector(FVector(-26,0,0)),Tilt);

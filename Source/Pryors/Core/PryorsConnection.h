@@ -150,6 +150,8 @@ public:
     void SettingsRelease();
 private:
     friend struct FPryorsAlphaNet;
+    friend struct FPryorsDamageTest;
+    void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
     UPROPERTY(Replicated)
     bool bFieldReady=false;
     UPROPERTY(Replicated)
