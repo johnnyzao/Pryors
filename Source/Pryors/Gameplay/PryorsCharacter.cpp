@@ -392,13 +392,13 @@ void APryorsCharacter::StartFire()
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility)
     {
-        const double Now=Clock();
-        if (OnFootNow() && !HasCase() && Now>=EquipUntil &&
-            (!UtilityReady.IsValidIndex(Utility-1) || Now>=UtilityReady[Utility-1]))
+        // Left click throws, with or without the trajectory shown by the right button.
+        if (UtilityHandReady())
         {
-            PreparedUtility=Utility;
+            const uint8 Slot=Utility;
             UpdateFacing();
-            if (!HasAuthority()) ServerPrepareThrow(Utility);
+            StopFire();
+            ServerCast(Slot);
         }
         return;
     }
@@ -410,10 +410,22 @@ void APryorsCharacter::StartFire()
 }
 void APryorsCharacter::ReleaseFire()
 {
-    const uint8 Slot=PreparedUtility;
-    if (PreparingThrow()) UpdateFacing();
+    // Releasing the left button keeps the right-button trajectory up.
+    if (Utility) { bFiring=false; return; }
     StopFire();
-    if (Slot && Slot==Utility) ServerCast(Slot);
+}
+bool APryorsCharacter::UtilityHandReady() const
+{
+    const double Now=Clock();
+    return Utility && OnFootNow() && !HasCase() && Now>=EquipUntil &&
+        (!UtilityReady.IsValidIndex(Utility-1) || Now>=UtilityReady[Utility-1]);
+}
+void APryorsCharacter::PrepareThrow()
+{
+    if (!UtilityHandReady()) return;
+    PreparedUtility=Utility;
+    UpdateFacing();
+    if (!HasAuthority()) ServerPrepareThrow(Utility);
 }
 void APryorsCharacter::StopFire()
 {
@@ -425,7 +437,13 @@ void APryorsCharacter::StartAim()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
-    if (Utility) { StopFire(); ServerUtility(0); return; }
+    if (Utility)
+    {
+        // Right button shows the trajectory: held by default, or toggled with Alternar.
+        if (PerspectiveOptions.bAimToggle && PreparingThrow()) StopFire();
+        else PrepareThrow();
+        return;
+    }
     if (PerspectiveOptions.bAimToggle && bAiming)
     {
         // Toggle: a second press leaves the sight, held after a shot like a released button.
@@ -440,6 +458,7 @@ void APryorsCharacter::StartAim()
 void APryorsCharacter::ReleaseAim()
 {
     if (PerspectiveOptions.bAimToggle) return;
+    if (Utility) { if (PreparingThrow()) StopFire(); return; }
     if (bAiming && Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=true;
     else EndAim();
 }
