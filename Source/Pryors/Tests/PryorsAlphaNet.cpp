@@ -142,7 +142,7 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
             else ++Count.FindOrAdd(Item.Kind);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
-    if (Weapons==Estaleiro::Count && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==5 &&
+    if (Weapons==Estaleiro::Count && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==2 && PC.FieldShortcuts.Num()==2 &&
         Count.FindRef(PryorsTrade::Dobra)==PryorsAlpha::Bandages && Count.FindRef(PryorsTrade::Posto)==PryorsAlpha::Kits &&
         Count.FindRef(PryorsTrade::Seringa)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d syringes=%d cocaine=%d vest=%d keys=%d"),Weapons,
@@ -289,7 +289,9 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
         if (PC.FieldPack.FilterByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate; }).Num()<PryorsAlpha::Plates)
         { Advance(Stage,TEXT("plate-used")); return; }
-        if (!PC.Applying) PC.ServerFieldUse(PC.FieldShortcuts[2]);
+        if (!PC.Applying)
+            if (const auto* Plate=PC.FieldPack.FindByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate; }))
+                PC.ServerFieldUse(Plate->Id);
         break;
     case 2:
         if (Runner.Out()) Advance(Stage,TEXT("out"));

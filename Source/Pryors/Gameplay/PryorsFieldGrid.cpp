@@ -165,3 +165,54 @@ int32 PryorsFieldGrid::Used(const TArray<FPryorsFieldItem>& Items)
     }
     return Total;
 }
+
+int32 PryorsFieldGrid::HotbarSize(int32 Pack)
+{
+    using namespace PryorsTrade;
+    switch (Pack)
+    {
+    case Bica: case Vazante: return 3;
+    case Giro: return 4;
+    case Mareta: return 5;
+    case Calafate: return 6;
+    default: return 2;
+    }
+}
+
+bool PryorsFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
+{
+    using namespace PryorsTrade;
+    switch (Cell)
+    {
+    case 0: case 1: return IsWeapon(Kind);
+    case 2: case 3: return Kind!=Case && !IsWeapon(Kind);
+    case 4:
+        return Kind==UtilityBase+Caldeira::Mist || Kind==UtilityBase+Caldeira::Shock ||
+            Kind==UtilityBase+Caldeira::Light || Kind==UtilityBase+Caldeira::Gas ||
+            Kind==UtilityBase+Caldeira::Decoy;
+    case 5: return Kind==Dobra || Kind==Posto || Kind==Conserva;
+    default: return false;
+    }
+}
+
+int32 PryorsFieldGrid::FreeShortcut(const TArray<int32>& Keys,uint8 Kind)
+{
+    // Fill dedicated slots before consuming a flexible slot.
+    for (int32 Cell : {4,5,0,1,2,3})
+        if (Keys.IsValidIndex(Cell) && !Keys[Cell] && AcceptsShortcut(Cell,Kind)) return Cell;
+    return INDEX_NONE;
+}
+
+bool PryorsFieldGrid::CanBindShortcut(const TArray<int32>& Keys,const TArray<FPryorsFieldItem>& Pack,
+    const TArray<FPryorsFieldItem>& Equipment,const FPryorsFieldItem& Item,int32 Cell)
+{
+    if (!Keys.IsValidIndex(Cell) || !AcceptsShortcut(Cell,Item.Kind)) return false;
+    const auto Matches=[&](const FPryorsFieldItem& Entry){return Entry.Id==Item.Id;};
+    if (!(IsWeapon(Item.Kind) ? Equipment : Pack).ContainsByPredicate(Matches)) return false;
+    const int32 Previous=Keys.IndexOfByKey(Item.Id);
+    if (Previous==INDEX_NONE || !Keys[Cell]) return true;
+    const auto Other=[&](const FPryorsFieldItem& Entry){return Entry.Id==Keys[Cell];};
+    const auto* Bound=Pack.FindByPredicate(Other);
+    if (!Bound) Bound=Equipment.FindByPredicate(Other);
+    return Bound && AcceptsShortcut(Previous,Bound->Kind);
+}
