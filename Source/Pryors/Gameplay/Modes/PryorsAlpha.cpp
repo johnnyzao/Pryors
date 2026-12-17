@@ -89,7 +89,7 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         Identity->ForceNetUpdate();
     }
     Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits+
-        Unit(Seringa)*PryorsAlpha::Syringes+Unit(Cocaine)*PryorsAlpha::Cocaines;
+        Unit(Seringa)*PryorsAlpha::Syringes+Unit(Cocaine)*PryorsAlpha::Cocaines+Unit(Estiva)*PryorsAlpha::RepairKits;
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);
