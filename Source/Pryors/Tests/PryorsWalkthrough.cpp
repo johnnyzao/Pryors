@@ -134,7 +134,8 @@ namespace PryorsWalkthrough
             PlaceBox(Start-FVector(0,0,118),FVector(30000,900,20));
             Runner.StartLife(Start,FRotator::ZeroRotator);
             PC.SetControlRotation(FRotator::ZeroRotator);
-            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCarCamera")))
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCarCamera")) ||
+                FParse::Param(FCommandLine::Get(),TEXT("PryorsLookBack")))
             {
                 Step=107;
                 Changed=Now;
@@ -304,10 +305,51 @@ namespace PryorsWalkthrough
             Car=World->SpawnActor<APryorsCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
             Car->bEast=Runner.East();
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsLookBack")))
+            {
+                Car->Driver=&Runner;
+                Runner.Ride=Car;
+                Runner.RideSeat=0;
+                Step=300;
+                Changed=Now;
+                return;
+            }
             Key(EKeys::RightMouseButton,true);
             Step=8;
             Changed=Now;
             return;
+        case 300:
+            // Seating resets the orbit on the next character tick.
+            if (Age<.25) return;
+            Runner.CarLook={67,5,true};
+            return Next();
+        case 301:
+        case 302:
+        case 303:
+            if (Age<.2) return;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_LOOKBACK step=%d yaw=%.1f car=%.1f"),Step,View.Rotation.Yaw,Car->GetActorRotation().Yaw);
+            if (Runner.Ride!=Car) return Finish(false);
+            if (Step==302)
+            {
+                if (FVector::DotProduct(View.Rotation.Vector(),Car->GetActorForwardVector())>-.9) return Finish(false);
+            }
+            else if (!View.Rotation.Equals(FRotator(-8,67,0),.1)) return Finish(false);
+            if (Step==303)
+            {
+                Key(PryorsKeys::Get(EPryorsAction::Use),true);
+                return Next();
+            }
+            Key(PryorsKeys::Get(EPryorsAction::LookBack),Step==301);
+            return Next();
+        case 304:
+        case 305:
+        case 306:
+            if (Age<.2) return;
+            Key(PryorsKeys::Get(EPryorsAction::Use),Step==305);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TRUNK step=%d open=%d"),Step,int(Car->bOpen));
+            if (Step==304 && !Car->bOpen) return Finish(false);
+            if (Step==306) return Finish(!Car->bOpen);
+            return Next();
         case 8:
             if (Distance>ThirdNear || Distance<1) return;
             Key(EKeys::F,true);
@@ -2044,12 +2086,12 @@ namespace PryorsWalkthrough
             }
             else if (Step==1 && Runner.Ride)
             {
-                Key(EKeys::F,false); Key(EKeys::X,true); Key(EKeys::W,true);
+                Key(EKeys::F,false); Key(PryorsKeys::Get(EPryorsAction::Use),true); Key(EKeys::W,true);
                 Advance();
             }
             else if (Step==2 && Runner.Ride && Runner.Ride->bOpen && Runner.Ride->Speed>500)
             {
-                Key(EKeys::W,false); Key(EKeys::X,false); Key(EKeys::SpaceBar,true);
+                Key(EKeys::W,false); Key(PryorsKeys::Get(EPryorsAction::Use),false); Key(EKeys::SpaceBar,true);
                 Advance();
             }
             else if (Step==3 && Runner.Ride && FMath::Abs(Runner.Ride->Speed)<20)

@@ -329,7 +329,8 @@ void APryorsCharacter::UpdateState(float Dt)
         {
             float DX=0,DY=0;
             LocalPC->GetInputMouseDelta(DX,DY);
-            CarLook.Update(DX,DY,Sensitivity);
+            if (!PryorsKeys::Down(LocalPC,EPryorsAction::LookBack))
+                CarLook.Update(DX,DY,Sensitivity);
         }
         if (IsLocallyControlled() && Ride->Driver==this && Now>=SendAt)
         {
@@ -419,7 +420,16 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     if (Ride)
     {
         bShowingFirstPerson=false;
-        Ride->Follow(Dt,CarLook,View);
+        const auto* PC=Cast<APryorsPlayerController>(Controller);
+        if (PC && IsLocallyControlled() && !PC->SettingsOpen() && !PC->MapOpen() &&
+            !PC->FieldOpen() && !PC->Trading() && PryorsKeys::Down(PC,EPryorsAction::LookBack))
+        {
+            // BeginView adds the vehicle heading. Keep the normal orbit intact for release and exit.
+            FPryorsCarLook Rear;
+            Rear.Yaw=180.f;
+            Ride->Follow(0.f,Rear,View);
+        }
+        else Ride->Follow(Dt,CarLook,View);
         return;
     }
     if (!Out())

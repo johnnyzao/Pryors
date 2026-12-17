@@ -662,7 +662,7 @@ void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
 }
 void APryorsCharacter::ServerHatch_Implementation()
 {
-    APryorsCar* Car=Ride ? Ride.Get() : APryorsCar::Near(this,true);
+    APryorsCar* Car=Ride ? Ride.Get() : APryorsPlayerController::FieldNearbyBoot(*this);
     if (!Out() && Car && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<APryorsGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }

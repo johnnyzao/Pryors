@@ -221,7 +221,6 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
     Bind(A::Use,&APryorsCharacter::TryPickup,&APryorsCharacter::ReleaseUse);
     Bind(A::Car,&APryorsCharacter::PressCar,&APryorsCharacter::ReleaseCar);
-    Bind(A::Hatch,&APryorsCharacter::Hatch);
     Bind(A::Pass,&APryorsCharacter::Pass);
     Bind(A::Drop,&APryorsCharacter::LeaveCase);
     Bind(A::Reload,&APryorsCharacter::Reload);
@@ -457,8 +456,15 @@ void APryorsCharacter::SuspendFieldPointer()
 }
 void APryorsCharacter::TryPickup()
 {
+    if (Ride) return ServerHatch();
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
+    {
+        const auto* PC=Cast<APryorsPlayerController>(Controller);
+        if ((!PC || !PC->FieldReady()) && !HasCase())
+            if (auto* Car=APryorsPlayerController::FieldNearbyBoot(*this); Car && GS->Cargo!=Car)
+                return ServerHatch();
         ServerInteract(GS->Revision,false);
+    }
 }
 void APryorsCharacter::LeaveCase()
 {

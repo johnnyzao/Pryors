@@ -292,7 +292,11 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     if (!DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
     {
-        if (FieldLocalMode>Mode(EMode::Player)) return true;
+        if (FieldLocalMode>Mode(EMode::Player))
+        {
+            if (FieldLocalMode==Mode(EMode::Vehicle)) RequestField(0);
+            return true;
+        }
         if (auto* Box=APryorsFieldCache::Nearby(Runner))
         {
             RequestField(Mode(EMode::Loot),Box);

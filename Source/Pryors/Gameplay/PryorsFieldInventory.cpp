@@ -345,6 +345,28 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uint8 Wanted,AActor* Target)
 {
     FieldAuthorityRequest=Request;
+    if (FieldAuthorityMode==Mode(EMode::Vehicle))
+    {
+        if (auto* Car=Cast<APryorsCar>(FieldTarget.Get()); Car && Car->bOpen)
+        {
+            bool OtherViewer=false;
+            for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+            {
+                const auto* Other=Cast<APryorsPlayerController>(It->Get());
+                if (Other && Other!=this && Other->FieldTarget.Get()==Car &&
+                    Other->FieldAuthorityMode==Mode(EMode::Vehicle))
+                {
+                    OtherViewer=true;
+                    break;
+                }
+            }
+            if (!OtherViewer)
+            {
+                Car->bOpen=false;
+                Car->ForceNetUpdate();
+            }
+        }
+    }
     FieldAuthorityMode=0;
     FieldTarget.Reset();
     FieldExternal.Reset();
