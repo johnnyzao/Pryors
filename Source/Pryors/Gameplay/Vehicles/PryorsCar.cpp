@@ -560,6 +560,29 @@ void APryorsCharacter::UseCar()
 {
     ServerUseCar(Ride && CarLook.bInitialized ? CarLook.Rotation() : GetControlRotation());
 }
+// Only the local player holds the car key, so one hold per process is enough.
+static struct { TWeakObjectPtr<const APryorsCharacter> Who; double Start=0; } GCarHold;
+void APryorsCharacter::PressCar()
+{
+    GCarHold={};
+    if (!Ride) { UseCar(); return; }
+    GCarHold={this,GetWorld()->GetTimeSeconds()};
+}
+void APryorsCharacter::ReleaseCar(){ if (GCarHold.Who==this) GCarHold={}; }
+float APryorsCharacter::CarHoldFraction() const
+{
+    if (GCarHold.Who!=this || !GCarHold.Start || !Ride) return 0.f;
+    return FMath::Clamp(float((GetWorld()->GetTimeSeconds()-GCarHold.Start)/CarHoldSeconds),0.f,1.f);
+}
+void APryorsCharacter::CarHoldTick()
+{
+    if (GCarHold.Who!=this || !GCarHold.Start) return;
+    if (!Ride || !IsLocallyControlled() || Out()) { GCarHold={}; return; }
+    if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
+    // One exit per hold: release and press again to retry if the car is still too fast.
+    GCarHold={};
+    UseCar();
+}
 void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
 {
     if (Out()) return;
