@@ -3,6 +3,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsGame.h"
 #include "PryorsCar.h"
+#include "PryorsDownRules.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -22,6 +23,8 @@ namespace
 
     bool PaceAllowed(const APryorsCharacter& P,int32 Id)
     {
+        // The syringe is the only supply a knocked runner can use, and only while knocked.
+        if (Id==PryorsTrade::Seringa) return P.Downed();
         if (P.Ride && !P.Out() && Id>=PryorsTrade::Fonte && Id<PryorsTrade::Count) return true;
         return P.OnFootNow() && PryorsTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
@@ -59,6 +62,7 @@ void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,boo
     const double Now=GetWorld()->GetTimeSeconds();
     if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
         (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
+        (!P->Ride && !(P->OnFootNow() || (Use && Id==Seringa && P->Downed()))) ||
         !Valid(Id) || Applying || Now<NextTrade) return;
     NextTrade=Now+.15;
     if (Use)
@@ -89,19 +93,24 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if (Id==Escuta) { CityNotice(TEXT("Group voice not available yet")); return; }
     if (Id==Norteiro) { CityNotice(TEXT("Dock heading active")); return; }
+    if (Id==Seringa && (!Runner.Downed() || Runner.Rescuer))
+    {
+        CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
+        return;
+    }
     if (Id==Dobra || Id==Posto || Id==Conserva)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
         if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
     }
-    if (Id==Cafe && Now<CoffeeReady)
+    if (Id==Cocaine && Now<CocaineReady)
     {
-        CityNotice(FString::Printf(TEXT("Next coffee in %d s"),FMath::CeilToInt32(CoffeeReady-Now)));
+        CityNotice(FString::Printf(TEXT("Next dose in %d s"),FMath::CeilToInt32(CocaineReady-Now)));
         return;
     }
-    if (Id==Fonte && (bWaterUsed || Now>=CoffeeReady))
+    if (Id==Fonte && (bWaterUsed || Now>=CocaineReady))
     {
-        CityNotice(TEXT("Use the canteen once between coffees")); return;
+        CityNotice(TEXT("Use the canteen once between doses")); return;
     }
     if (Id==Plate && (!PryorsRules::VestPlates(Runner.PlateVest) ||
         Runner.Armor>=PryorsRules::PlateCapacity(Runner.PlateVest)))
@@ -122,9 +131,9 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
     const bool Quick=Id==Dobra && ((Wallet.Pack==Bica && !Bandages) || (Wallet.Vest==Turno && Bandages<2));
-    double Seconds=Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds : Id==Dobra && Quick ? 1.5 :
-        Id==Cafe || Id==Fonte ? 1. : 2.;
-    if (Id!=Plate && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
+    double Seconds=Id==Seringa ? PryorsDown::SyringeSeconds : Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds : Id==Dobra && Quick ? 1.5 :
+        Id==Cocaine ? PryorsTrade::CocaineSeconds : Id==Fonte ? 1. : 2.;
+    if (Id!=Plate && Id!=Seringa && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
         !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
     Applying=Id;
     ApplyEnd=Now+Seconds;
@@ -133,7 +142,8 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
     Runner.ConsumeStart=Now;
     Runner.ConsumeEnd=ApplyEnd;
     Runner.ForceNetUpdate();
-    HealthAtUse=Runner.HP;
+    // The syringe watches knock health: any damage interrupts it.
+    HealthAtUse=Id==Seringa ? Runner.DownHP : Runner.HP;
     ArmorAtUse=Runner.Armor;
 }
 
@@ -168,7 +178,8 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     }
     if (!Applying) return;
     const auto* Car=RepairTarget.Get();
-    if (!PaceAllowed(*Runner,Applying) || Runner->HP<HealthAtUse || Runner->Armor<ArmorAtUse ||
+    const int32 Watched=Applying==Seringa ? Runner->DownHP : Runner->HP;
+    if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !PryorsCity::AtCounter(Runner->GetActorLocation(),PryorsCity::Market)) ||
         (Applying==Estiva && (!Car || Car->GetDistanceTo(Runner)>360 || Car->Integrity==0 ||
             (Car->Integrity>=100 && !Car->TyreHits) || FMath::Abs(Car->Speed)>5)))
@@ -178,7 +189,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         CityNotice(TEXT("Interrupted   /   Item and balance kept"));
         return;
     }
-    HealthAtUse=Runner->HP;
+    HealthAtUse=Watched;
     ArmorAtUse=Runner->Armor;
     if (Now<ApplyEnd) return;
     const int32 Id=Applying;
@@ -202,10 +213,11 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     case Dobra: Runner->HP=FMath::Min(100,Runner->HP+15); ++Bandages; break;
     case Posto: Runner->HP=100; break;
     case Conserva: Meals=6; NextHeal=Now+2; break;
-    case Cafe: CoffeeUntil=Now+15.; CoffeeReady=Now+60.; bWaterUsed=false; break;
+    case Cocaine: CocaineUntil=Now+PryorsTrade::CocaineBoost; CocaineReady=Now+PryorsTrade::CocaineWait; bWaterUsed=false; break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
-    case Fonte: CoffeeReady-=15.; bWaterUsed=true; break;
+    case Fonte: CocaineReady-=15.; bWaterUsed=true; break;
     case Estiva: if (!RepairTarget->RepairInPlace()) return; break;
+    case Seringa: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(PryorsDown::SyringeHealth); break;
     default: return;
     }
     if (bFieldSupply)

@@ -2,6 +2,12 @@
 #include "PryorsConnection.h"
 #include "PryorsConsume.h"
 #include "PryorsPlateMotion.h"
+#include "PryorsTradeRules.h"
+#include "PryorsBodyMesh.h"
+#include "PryorsSnortClip.h"
+#include "Engine/StaticMesh.h"
+#include "Materials/MaterialInterface.h"
+#include "UObject/UObjectHash.h"
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -23,6 +29,40 @@ namespace
         Part->RegisterComponent();
         return Part;
     }
+
+    // Cocaine: the bag rides hand_r as recorded from the study, the pinch of powder sits in the
+    // thumb's hollow on the back of the left hand. Both follow PryorsSnortClip's timeline.
+    void PlaceInHand(UStaticMeshComponent* Part,const USkeletalMeshComponent& Body,FName Bone,const FTransform& InHand)
+    {
+        const FTransform Hand=Body.GetSocketTransform(Bone);
+        const FTransform Socket=Body.GetSocketTransform(Part->GetAttachSocketName());
+        const FVector Place=Hand.TransformPositionNoScale(InHand.GetLocation());
+        const FQuat Turn=Hand.GetRotation()*InHand.GetRotation();
+        Part->SetRelativeLocationAndRotation(Socket.InverseTransformPositionNoScale(Place),Socket.GetRotation().Inverse()*Turn);
+    }
+
+    void ShowPowder(APryorsCharacter* Owner,bool bShow,const FVector& InHand,bool bOwnerNoSee)
+    {
+        auto* Powder=FindObjectFast<UStaticMeshComponent>(Owner,TEXT("SupplyPowder"));
+        if (!Powder && !bShow) return;
+        if (!Powder)
+        {
+            Powder=NewObject<UStaticMeshComponent>(Owner,TEXT("SupplyPowder"));
+            Powder->SetupAttachment(Owner->GetMesh(),TEXT("hand_l"));
+            Powder->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Powder->SetGenerateOverlapEvents(false);
+            Powder->SetCastShadow(false);
+            Powder->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
+            if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipamento/Cocaine/MI_Equip_powder.MI_Equip_powder")))
+                Powder->SetMaterial(0,Paint);
+            // A small heap of 1.1 x 1.1 x 0.6 cm.
+            Powder->SetRelativeScale3D(FVector(.011,.011,.006));
+            Powder->RegisterComponent();
+        }
+        if (bShow) Powder->SetRelativeLocation(InHand);
+        if (Powder->bOwnerNoSee!=bOwnerNoSee) Powder->SetOwnerNoSee(bOwnerNoSee);
+        if (Powder->IsVisible()!=bShow) Powder->SetVisibility(bShow);
+    }
 }
 
 uint8 APryorsCharacter::SupplyInHand() const
@@ -35,6 +75,8 @@ uint8 APryorsCharacter::SupplyInHand() const
 bool APryorsCharacter::ShowConsumeGesture() const
 {
     if (Out() || !SupplyInHand()) return false;
+    // Knocked: only the legendary syringe, injected even while crawling.
+    if (Downed() && SupplyInHand()!=PryorsTrade::Seringa) return false;
     if (!Consuming) return true;
     const double Now=Clock();
     // Give attacks the hands without changing the replicated application timer.
@@ -52,6 +94,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         // Parent visibility changes propagate to children when switching poses.
         if (ViewSupply && ViewSupply->IsVisible()) ViewSupply->SetVisibility(false);
         if (BodySupply && BodySupply->IsVisible()) BodySupply->SetVisibility(false);
+        ShowPowder(this,false,FVector::ZeroVector,false);
         return;
     }
     if (bUsing && !BodySupply)
@@ -76,12 +119,28 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     // Vests are put on with empty hands.
     const float Phase=!Consuming ? .35f : PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Clock());
     const bool bPlate=Gesture==PryorsConsume::EGesture::Plate;
-    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || PryorsConsume::PlateMotion(Phase).Held);
+    const bool bInject=Gesture==PryorsConsume::EGesture::Inject;
+    // Cocaine follows the recorded clip: the bag is out from 0.6 to 1.3 s, the powder from 0.9 to 1.36 s.
+    const bool bSnort=Gesture==PryorsConsume::EGesture::Snort && PryorsSnortClip::Seconds()>0.;
+    const double SnortAt=Consuming ? PryorsSnortClip::Seconds()*Phase : .8;
+    FTransform BagInHand;
+    FVector PowderInHand;
+    const bool bBag=bSnort && PryorsSnortClip::Bag(SnortAt,BagInHand);
+    const bool bPowder=bSnort && Consuming && PryorsSnortClip::Powder(SnortAt,PowderInHand);
+    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || PryorsConsume::PlateMotion(Phase).Held) &&
+        (!bInject || PryorsConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the perspective switch, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
     if (ViewSupply->bOwnerNoSee!=Arms->bOwnerNoSee) ViewSupply->SetOwnerNoSee(Arms->bOwnerNoSee);
     BodySupply->SetVisibility(bUsing && bProp && !bRagdoll);
     ViewSupply->SetVisibility(bUsing && bProp && IsLocallyControlled() && Arms->IsVisible());
+    if (bInject && bUsing && bProp)
+    {
+        PryorsConsume::AimSyringe(BodySupply,*GetMesh());
+        PryorsConsume::AimSyringe(ViewSupply,*Arms);
+    }
+    if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
+    ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);
     if (bUsing)
     {
         // The weapon is stowed for the whole use and drawn again by the equip clip afterwards.
@@ -98,6 +157,20 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
 
 void APryorsCharacter::PoseConsumeView()
 {
+    // Reviving: both hands low in front, pressing on the squad mate.
+    const auto* Body=Cast<UPryorsBodyMesh>(GetMesh());
+    if (!ShowConsumeGesture() && Body && Body->ReviveBlend()>0.f)
+    {
+        const float Weight=FMath::SmoothStep(0.f,1.f,Body->ReviveBlend());
+        const float Press=2.f*FMath::Max(0.f,float(FMath::Sin(Clock()*2.*PI*1.4)));
+        const FQuat Turn=FRotator(-42.f-3.f*Press,-89.f-Sway*.45f,0).Quaternion();
+        const FVector Pivot(0,0,145);
+        const FVector Place=FVector(2.f-Inertia,2.f-Lean,-166.f-Dip-Press)+Pivot-Turn.RotateVector(Pivot);
+        const FTransform Current=Arms->GetRelativeTransform();
+        Arms->SetRelativeLocationAndRotation(FMath::Lerp(Current.GetLocation(),Place,double(Weight)),
+            FQuat::Slerp(Current.GetRotation(),Turn,Weight));
+        return;
+    }
     if (!ShowConsumeGesture()) return;
     const auto Gesture=PryorsConsume::For(SupplyInHand());
     if (Gesture==PryorsConsume::EGesture::None) return;

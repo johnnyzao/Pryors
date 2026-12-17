@@ -10,7 +10,7 @@ void APryorsCharacter::Pass()
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>()) ServerPass(GS->Revision);
 }
 void APryorsCharacter::ReleaseUse(){ ServerRelease(); }
-void APryorsCharacter::ServerRelease_Implementation(){ UseStart=0; }
+void APryorsCharacter::ServerRelease_Implementation(){ UseStart=0; if (Patient) StopRescue(true); }
 void APryorsCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 {
     if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->Throw(this,ExpectedRevision);

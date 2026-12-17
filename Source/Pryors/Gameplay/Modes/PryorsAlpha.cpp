@@ -80,7 +80,8 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
     Wallet.Vest=Vigia;
     Wallet.Owned=1<<Vigia;
-    Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits;
+    Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits+
+        Unit(Seringa)*PryorsAlpha::Syringes+Unit(Cocaine)*PryorsAlpha::Cocaines;
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);

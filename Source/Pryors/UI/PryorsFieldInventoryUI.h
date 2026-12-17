@@ -22,6 +22,8 @@ namespace PryorsFieldInventoryUI
         bool bMissionCase=false;
         FPryorsAmmoCard Ammo{};
         int32 UtilityIndex=INDEX_NONE;
+        // Seconds until this item can be used again (cocaine doses). Zero hides the countdown.
+        float Wait=0;
     };
 
     struct FView

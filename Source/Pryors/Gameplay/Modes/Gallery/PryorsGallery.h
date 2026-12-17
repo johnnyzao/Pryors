@@ -5,6 +5,7 @@
 #include "GameFramework/GameModeBase.h"
 #include "GameFramework/PlayerController.h"
 #include "PryorsCity.h"
+#include "PryorsGuildPage.h"
 #include "PryorsKeys.h"
 #include "PryorsSettings.h"
 #include "PryorsSettingsPanel.h"
@@ -70,6 +71,13 @@ private:
     void OpenAlpha();
     void AlphaAction(FKey Key);
     void TypeAddress(const FString& Typed);
+    // Guild page: guild, squad and the squad's visit to the Bay. See PryorsGuildPage.cpp.
+    PryorsGuildPage::FPage GuildPage;
+    void OpenGuild();
+    void GuildAction(FKey Key);
+    void GuildType(const FString& Typed);
+    void GuildTick(float Dt);
+    void GuildGo();
     // Mapa do mundo: substitui «Jogar Bahia» e «A minha base» no menu.
     bool bMap=false;
     PryorsWorldMap::FMap WorldMap;

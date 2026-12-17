@@ -320,6 +320,7 @@ void APryorsGallery::Action(FKey K)
     if (View==EGalleryView::Menu)
     {
         if (bAlphaPage) { AlphaAction(K); return; }
+        if (GuildPage.bOpen) { GuildAction(K); return; }
         if (bBase)
         {
             const int32 Row=BaseRow,Car=GarageFocus;
@@ -351,6 +352,7 @@ void APryorsGallery::Action(FKey K)
                 });
             }
             else if (MenuRow==PryorsMenu::Alpha) OpenAlpha();
+            else if (MenuRow==PryorsMenu::Guild) OpenGuild();
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
@@ -445,6 +447,7 @@ void APryorsGallery::PlayerTick(float Dt)
     UpdateCamera(Dt);
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(PryorsWorldMap::Tick(WorldMap,Dt));
+    GuildTick(Dt);
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

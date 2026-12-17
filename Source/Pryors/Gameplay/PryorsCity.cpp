@@ -19,7 +19,8 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,SaleStart);
     DOREPLIFETIME(APryorsPlayerController,Applying);
     DOREPLIFETIME(APryorsPlayerController,ApplyEnd);
-    DOREPLIFETIME(APryorsPlayerController,CoffeeUntil);
+    DOREPLIFETIME(APryorsPlayerController,CocaineUntil);
+    DOREPLIFETIME(APryorsPlayerController,CocaineReady);
     DOREPLIFETIME(APryorsPlayerController,bCard);
     DOREPLIFETIME(APryorsPlayerController,Cipher);
     DOREPLIFETIME(APryorsPlayerController,Decoded);

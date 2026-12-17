@@ -59,6 +59,7 @@ struct FPryorsBlock
     void Step(APryorsGameMode& GM);
     void Walk(APryorsCharacter& Bot);
     void Roam(APryorsCharacter& Bot);
+    bool SquadFollow(APryorsCharacter& Bot);
     void Announce(UWorld* World,const FString& Line);
     void Reward(APryorsGameMode& GM,uint8 Profile);
     void ReportCrime(UWorld* World);

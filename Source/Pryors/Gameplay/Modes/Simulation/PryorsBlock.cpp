@@ -76,9 +76,9 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
         PS->SetPlayerId(10000+I);
         PS->SetIsABot(true);
         PS->Profile=Shop.bLab ? PryorsCity::Thief : I==3 ? PryorsCity::Civil : I==2 || I==5 || I>=6 ? PryorsCity::Police : PryorsCity::Thief;
-        if (Shop.bLab) PryorsNametags::DressBot(*PS);
         Bot->BotNumber=I;
         Bot->bBotEast=PS->bEast=PS->Profile==PryorsCity::Police;
+        if (Shop.bLab) PryorsNametags::DressBot(*PS);
         Bot->SetPlayerState(PS);
         auto* Movement=Bot->GetCharacterMovement();
         Movement->bRunPhysicsWithNoController=true;
@@ -338,9 +338,39 @@ void FPryorsBlock::Walk(APryorsCharacter& Bot)
     }
 }
 
+// A target bot lent to the player's squad from the admin menu: it follows and revives its mates.
+bool FPryorsBlock::SquadFollow(APryorsCharacter& Bot)
+{
+    auto* World=Bot.GetWorld();
+    auto* GM=World->GetAuthGameMode<APryorsGameMode>();
+    if (!GM || !Bot.OnFootNow()) return Bot.Downed();
+    if (Bot.Patient) return true;
+    APryorsCharacter* Lead=nullptr;
+    APryorsCharacter* Hurt=nullptr;
+    for (TActorIterator<APryorsCharacter> It(World);It;++It)
+    {
+        if (*It==&Bot || It->Out() || !Bot.SquadMate(**It)) continue;
+        if (It->Downed()) { if (!It->Rescuer) Hurt=*It; }
+        else if (!It->IsBot()) Lead=*It;
+    }
+    auto* Goal=Hurt ? Hurt : Lead;
+    if (!Goal) return false;
+    const FVector Way=Goal->GetActorLocation()-Bot.GetActorLocation();
+    const FRotator Facing(0,Way.Rotation().Yaw,0);
+    Bot.SetActorRotation(FMath::RInterpConstantTo(Bot.GetActorRotation(),Facing,World->GetDeltaSeconds(),540));
+    if (Way.Size2D()<=(Hurt ? 120. : 260.))
+    {
+        if (Hurt) GM->SquadInteract(&Bot);
+        return true;
+    }
+    Bot.AddMovementInput(Way.GetSafeNormal2D(),1.f,true);
+    return true;
+}
+
 void FPryorsBlock::Roam(APryorsCharacter& Bot)
 {
     if (!bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
+    if (Bot.SquadId() && SquadFollow(Bot)) return;
     const double Now=Bot.GetWorld()->GetTimeSeconds();
     auto& A=Agents[Bot.BotNumber];
     // The deadline also covers a blocked path, so a bot never pushes against a parked car for long.

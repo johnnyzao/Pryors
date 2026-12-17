@@ -2,6 +2,7 @@
 #include "../Source/Pryors/Core/PryorsPlayTimeCounter.h"
 #include "../Source/Pryors/Gameplay/PryorsRules.h"
 #include "../Source/Pryors/Gameplay/PryorsTradeRules.h"
+#include "DownRules.cpp"
 
 #include "../Source/Pryors/Gameplay/PryorsCatch.h"
 #ifdef PRYORS_NO_CRT

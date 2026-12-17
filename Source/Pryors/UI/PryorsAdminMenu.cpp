@@ -2,6 +2,11 @@
 #include "PryorsBlockShop.h"
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
+#include "PryorsBlock.h"
+#include "PryorsCity.h"
+#include "PryorsGuildEmblem.h"
+#include "PryorsDownRules.h"
+#include "EngineUtils.h"
 #include "PryorsCaldeira.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -15,6 +20,7 @@
 #include "AssetRegistry/AssetData.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
@@ -27,7 +33,8 @@ namespace
         TEXT("Utilities"),
         TEXT("Equipment"),
         TEXT("Vehicles"),
-        TEXT("Objects")
+        TEXT("Objects"),
+        TEXT("Tests")
     };
 
     // Accents do not matter when searching.
@@ -59,6 +66,7 @@ namespace
 
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
+        if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
         return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -80,6 +88,83 @@ namespace
         return Origin;
     }
 
+}
+
+FString FPryorsAdminMenu::SquadBot(APryorsCharacter& Runner)
+{
+    UWorld* World = Runner.GetWorld();
+    auto* GM = World ? World->GetAuthGameMode<APryorsGameMode>() : nullptr;
+    auto* Mine = Runner.GetPlayerState<APryorsPlayerState>();
+    if (!GM || !Mine) return TEXT("Not available here.");
+    TArray<APryorsCharacter*> Targets;
+    for (TActorIterator<APryorsCharacter> It(World); It; ++It)
+        if (It->IsBot() && It->BotNumber >= FPryorsBlock::LabFirst && It->BotNumber <= FPryorsBlock::LabLast)
+            Targets.Add(*It);
+    if (Targets.IsEmpty()) return TEXT("No test bots here. Use the Test Zone.");
+    // A second use sends the lent bot back to its post.
+    for (APryorsCharacter* Bot : Targets)
+        if (Mine->Squad && Bot->SquadId() == Mine->Squad)
+        {
+            auto* PS = Bot->GetPlayerState<APryorsPlayerState>();
+            GM->LeaveSquad(PS);
+            if (PS)
+            {
+                PS->Squad = 0;
+                PS->Profile = PryorsCity::Thief;
+                PS->bEast = false;
+                PS->GuildTag.Reset();
+                PS->GuildLook = -1;
+                PS->bGuildSigned = false;
+                PS->ForceNetUpdate();
+            }
+            Bot->bBotEast = false;
+            return TEXT("Squad bot left your squad.");
+        }
+    APryorsCharacter* Pick = nullptr;
+    double Best = 1e12;
+    for (APryorsCharacter* Bot : Targets)
+    {
+        if (!Bot->OnFootNow() || Bot->SquadId()) continue;
+        const double D = FVector::DistSquared2D(Bot->GetActorLocation(), Runner.GetActorLocation());
+        if (D < Best) { Best = D; Pick = Bot; }
+    }
+    auto* PS = Pick ? Pick->GetPlayerState<APryorsPlayerState>() : nullptr;
+    if (!PS) return TEXT("No free test bot.");
+    if (!Mine->Squad) Mine->Squad = GM->NextSquad++;
+    PS->Squad = Mine->Squad;
+    Pick->bBotEast = Runner.East();
+    PS->Profile = Mine->Profile;
+    PS->bEast = Mine->bEast;
+    // Name and guild for the nametag test: the bot shows as a squad mate of the FOZ guild.
+    PS->SetPlayerName(TEXT("Marujo"));
+    PryorsGuildEmblem::FDesign Emblem = PryorsGuildEmblem::Defaults().Num() > 1 ? PryorsGuildEmblem::Defaults()[1] : PryorsGuildEmblem::FDesign();
+    Emblem.Tag = TEXT("FOZ");
+    PS->GuildTag = Emblem.Tag;
+    PS->GuildLook = int32(PryorsGuildEmblem::PackLook(Emblem));
+    PS->bGuildSigned = true;
+    PS->ForceNetUpdate();
+    Pick->GetCharacterMovement()->StopMovementImmediately();
+    Pick->TeleportTo(SpawnPointInFront(Runner, 180.f, 92.f), Runner.GetActorRotation());
+    UE_LOG(LogTemp, Display, TEXT("PRYORS_SQUAD admin_bot=%d squad=%d"), Pick->BotNumber, Mine->Squad);
+    return TEXT("Squad bot joined. It revives you when you are knocked.");
+}
+
+FString FPryorsAdminMenu::TakeHit(APryorsCharacter& Runner)
+{
+    auto* GM = Runner.GetWorld() ? Runner.GetWorld()->GetAuthGameMode<APryorsGameMode>() : nullptr;
+    if (!GM || Runner.Out()) return TEXT("Not available right now.");
+    if (Runner.Ride) return TEXT("Get out of the car first.");
+    if (Runner.Downed())
+    {
+        Runner.DownHP = PryorsDown::AfterHit(Runner.DownHP, 60);
+        if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
+        return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
+    }
+    Runner.HP = FMath::Max(0, Runner.HP - 60);
+    if (Runner.HP <= 0) GM->Fall(&Runner);
+    Runner.ForceNetUpdate();
+    return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
+        Runner.Downed() ? TEXT("Knocked.") : TEXT("Hit for 60.");
 }
 
 void FPryorsAdminMenu::RefreshCatalog()
@@ -122,6 +207,10 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Safe"), TEXT("Game object"), {}, Objects, BuiltInProp, 1});
     Items.Add({TEXT("Practice plate"), TEXT("Interactive target"), {}, Objects, BuiltInProp, 2});
 
+    // 6. Tests — knockdown and squads, with the test zone bots.
+    Items.Add({TEXT("Squad bot"), TEXT("Test zone · Join your squad or leave it"), {}, Testing, TestAction, 0});
+    Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
+
     Filter();
 }
 
@@ -140,7 +229,8 @@ void FPryorsAdminMenu::LoadObjects()
         const FString Type = Asset.AssetClassPath.GetAssetName().ToString();
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
-        if (Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao")) continue;
+        // Already listed as trade items: the plate and the cocaine bag.
+        if (Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
@@ -364,6 +454,10 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
         break;
     }
+
+    case TestAction:
+        Status = Entry.Index == 0 ? SquadBot(Runner) : TakeHit(Runner);
+        break;
 
     case BuiltInProp:
     {

@@ -10,7 +10,7 @@ namespace PryorsStore { struct FPage; }
 
 struct FPryorsAdminMenu
 {
-    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, CategoryCount };
+    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, CategoryCount };
     enum EKind : uint8
     {
         WeaponDesign,
@@ -19,8 +19,12 @@ struct FPryorsAdminMenu
         DrivableCar,
         CarOption,
         BuiltInProp,
-        AssetMesh
+        AssetMesh,
+        TestAction
     };
+
+    static FString SquadBot(class APryorsCharacter& Runner);
+    static FString TakeHit(class APryorsCharacter& Runner);
 
     struct FEntry
     {

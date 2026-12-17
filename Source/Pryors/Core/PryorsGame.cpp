@@ -1,5 +1,11 @@
 #include "PryorsGame.h"
 #include "PryorsNametags.h"
+#if !UE_BUILD_SHIPPING
+#include "PryorsDownTest.h"
+#endif
+#include "PryorsGuildTicket.h"
+#include "PryorsGuildEmblem.h"
+#include "PryorsDownRules.h"
 #include "PryorsAlpha.h"
 #include "PryorsHomeMode.h"
 #include "PryorsCity.h"
@@ -61,6 +67,8 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,Street);
     DOREPLIFETIME(APryorsPlayerState,bWanted);
     DOREPLIFETIME(APryorsPlayerState,bEast);
+    DOREPLIFETIME(APryorsPlayerState,Squad);
+    DOREPLIFETIME(APryorsPlayerState,SquadInviteFrom);
     DOREPLIFETIME(APryorsPlayerState,Knockouts);
     DOREPLIFETIME(APryorsPlayerState,bReturning);
     DOREPLIFETIME(APryorsPlayerState,GuildTag);
@@ -617,6 +625,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     // PreLogin is not a reservation. Claim on the game thread before Super selects a start.
     auto* PS=PC->GetPlayerState<APryorsPlayerState>();
     const auto* GS=GetGameState<APryorsGameState>();
+    PryorsGuildTicket::FSquad TicketSquad;
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
     if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return PryorsAlpha::WrongRoom;
@@ -628,6 +637,13 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
         PS->Profile=uint8(Job);
         PS->bEast=Job==PryorsCity::Police;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY profile=%d"),Job);
+        // Guild squad ticket: checked offline before anything is reserved for this player.
+        if (const FString Ticket=UGameplayStatics::ParseOption(Options,TEXT("Squad")); !Ticket.IsEmpty() && !GS->Block)
+        {
+            const FString Refusal=PryorsGuildTicket::Verify(Ticket,UGameplayStatics::ParseOption(Options,TEXT("Player")),
+                Job,PryorsGuildTicket::TrustedKey(),FDateTime::UtcNow().ToUnixTimestamp(),TicketSquad);
+            if (!Refusal.IsEmpty()) return Refusal;
+        }
         if (!GS->Block)
         {
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
@@ -652,6 +668,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     }
     // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
     ChangeName(PC,PryorsNametags::CleanName(UGameplayStatics::ParseOption(Options,TEXT("PryorsName")),PS->GetPlayerId()),false);
+    if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
     PS->ForceNetUpdate();
     return FString();
 }
@@ -660,6 +677,27 @@ void APryorsGameMode::ChangeName(AController* Controller,const FString& NewName,
 {
     const auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
     Super::ChangeName(Controller,PryorsNametags::CleanName(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
+}
+
+void APryorsGameMode::JoinGuildSquad(APryorsPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem)
+{
+    // The nametag shows what the service signed, not what the client claims.
+    PryorsGuildEmblem::FDesign Design;
+    if (PryorsGuildEmblem::ValidTag(Tag) && PryorsGuildEmblem::Decode(Emblem,Design))
+    {
+        PS.GuildTag=Tag;
+        PS.GuildLook=int32(PryorsGuildEmblem::PackLook(Design));
+        PS.bGuildSigned=true;
+    }
+    // The service id maps to one room squad id; the room still enforces three per squad.
+    int32& Squad=GuildSquads.FindOrAdd(GuildSquad);
+    if (!Squad) Squad=NextSquad++;
+    int32 Members=0;
+    for (const APlayerState* Other : GetGameState<APryorsGameState>()->PlayerArray)
+        if (const auto* Mine=Cast<APryorsPlayerState>(Other); Mine && Mine!=&PS && Mine->Squad==Squad) ++Members;
+    if (Members>=PryorsDown::SquadSize) return;
+    PS.Squad=Squad;
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_SQUAD guild=%s room=%d members=%d"),*GuildSquad,Squad,Members+1);
 }
 
 AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
@@ -781,6 +819,7 @@ void APryorsGameMode::DropCase(bool bRecover)
 void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,bool bDrop)
 {
     auto* GS = GetGameState<APryorsGameState>();
+    if (!bDrop && GS->Elapsed()>=0 && SquadInteract(Player)) return;
     if (!Player || !Player->OnFootNow() || ExpectedRevision != Rules.Revision ||
         GS->Elapsed()<0) return;
     if (GS->bCity)
@@ -874,6 +913,8 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 {
     if (auto* P=Cast<APryorsCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);
     if (Holder.IsValid() && Holder->GetController()==Exiting) DropCase(false);
+    // Leaving the room leaves the squad; a knocked runner without a syringe is eliminated.
+    LeaveSquad(Exiting->GetPlayerState<APryorsPlayerState>());
 }
 
 void APryorsGameMode::Logout(AController* Exiting)
@@ -887,6 +928,9 @@ void APryorsGameMode::Logout(AController* Exiting)
 void APryorsGameMode::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+#if !UE_BUILD_SHIPPING
+    if (FPryorsDownTest::Enabled()) FPryorsDownTest::Tick(*this);
+#endif
     auto* GS = GetGameState<APryorsGameState>();
     if (!GS || GS->StartSeconds<0) return;
     if (GS->Block)

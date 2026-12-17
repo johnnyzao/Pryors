@@ -105,7 +105,7 @@ void PryorsShot::Resolve(UWorld* World,const FVector& Start,const FVector& End,F
             Runners.Add(Runner);
             continue;
         }
-        if (Runner->OnFootNow() && Runner->GetActorEnableCollision() &&
+        if (Runner->Present() && Runner->GetActorEnableCollision() &&
             FVector::DistSquared(Runner->GetActorLocation(),FMath::ClosestPointOnSegment(
                 Runner->GetActorLocation(),Start,End))<=FMath::Square(155.))
             Runners.Add(Runner);

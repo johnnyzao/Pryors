@@ -1,4 +1,4 @@
-"""Import only the support bank. Run in UE with -PryorsVerifySupport to check disk assets."""
+"""Import only the support bank (-PryorsCocaine imports the two sniff takes). Run in UE with -PryorsVerifySupport to check disk assets."""
 from pathlib import Path
 import tempfile
 import wave
@@ -24,7 +24,11 @@ LAMPS = "-pryorscarlamps" in ue.SystemLibrary.get_command_line().lower()
 TYRES = "-pryorscartyres" in ue.SystemLibrary.get_command_line().lower()
 PANELS = TYRES or "-pryorscarpanels" in ue.SystemLibrary.get_command_line().lower()
 REBITE = "-pryorsrebite" in ue.SystemLibrary.get_command_line().lower()
-if REBITE:
+COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
+if COCAINE:
+    BANK = BANK.with_name("Cocaine")
+    NAMES = ["Cocaine_32_A", "Cocaine_32_B"]
+elif REBITE:
     BANK = ROOT / "Assets/Veiculos/Audio/Rebite"
     NAMES = ["Engine", "Road", "Slip"]
     LOOPS = set(NAMES)
@@ -49,6 +53,8 @@ elif V3:
 
 
 def destination(name):
+    if COCAINE:
+        return DEST + "/Cocaine"
     if REBITE:
         return DEST + "/Rebite"
     if MATERIAIS11:

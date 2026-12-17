@@ -144,9 +144,9 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
     if (Weapons==Estaleiro::Count && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==5 &&
         Count.FindRef(PryorsTrade::Dobra)==PryorsAlpha::Bandages && Count.FindRef(PryorsTrade::Posto)==PryorsAlpha::Kits &&
-        Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
-    return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d vest=%d keys=%d"),Weapons,
-        Count.FindRef(PryorsTrade::Plate),Count.FindRef(PryorsTrade::Dobra),Count.FindRef(PryorsTrade::Posto),Runner.PlateVest,Keys);
+        Count.FindRef(PryorsTrade::Seringa)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+    return FString::Printf(TEXT("kit weapons=%d plates=%d bandages=%d kits=%d syringes=%d cocaine=%d vest=%d keys=%d"),Weapons,
+        Count.FindRef(PryorsTrade::Plate),Count.FindRef(PryorsTrade::Dobra),Count.FindRef(PryorsTrade::Posto),Count.FindRef(PryorsTrade::Seringa),Count.FindRef(PryorsTrade::Cocaine),Runner.PlateVest,Keys);
 }
 
 void FPryorsAlphaNet::Host(UWorld& World)

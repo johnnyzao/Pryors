@@ -131,7 +131,7 @@ void APryorsPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 In
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     // Only the project's own assets, the same ones the catalogue lists.
-    if (!AdminMode() || !Runner || Kind>FPryorsAdminMenu::AssetMesh ||
+    if (!AdminMode() || !Runner || Kind>FPryorsAdminMenu::TestAction ||
         (!Path.IsEmpty() && !Path.StartsWith(TEXT("/Game/Pryors/")))) return;
     FPryorsAdminMenu::FEntry Entry;
     Entry.Kind=FPryorsAdminMenu::EKind(Kind);

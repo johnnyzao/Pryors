@@ -1,0 +1,224 @@
+#if !UE_BUILD_SHIPPING
+#include "PryorsDownTest.h"
+#include "PryorsGame.h"
+#include "PryorsConnection.h"
+#include "PryorsAdminMenu.h"
+#include "PryorsPings.h"
+#include "UnrealClient.h"
+#include "PryorsDownRules.h"
+#include "PryorsTradeRules.h"
+#include "EngineUtils.h"
+#include "Kismet/KismetSystemLibrary.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+
+// -PryorsDownTest on the Pátio: knockdown, bleeding, revive, squad wipe, syringe, interruption and finish.
+// Runs on the standalone server with the local player and two bots, then quits.
+namespace
+{
+    int32 Step=0, Failures=0;
+    double Mark=0;
+    double Deadline=0;
+    TWeakObjectPtr<APryorsCharacter> Mate, Rival, Lent;
+
+    void Check(bool bOk,const TCHAR* What,const FString& Detail)
+    {
+        if (!bOk) ++Failures;
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_DOWN_TEST %s %s %s"),bOk ? TEXT("ok") : TEXT("FAIL"),What,*Detail);
+    }
+    FString State(const APryorsCharacter& P)
+    {
+        return FString::Printf(TEXT("hp=%d knocked=%d downhp=%d out=%d use=%d"),P.HP,int32(P.bKnocked),P.DownHP,int32(P.Out()),int32(P.Consuming));
+    }
+}
+
+bool FPryorsDownTest::Enabled()
+{
+    static const bool bOn=FParse::Param(FCommandLine::Get(),TEXT("PryorsDownTest"));
+    return bOn;
+}
+
+void FPryorsDownTest::Tick(APryorsGameMode& Mode)
+{
+    if (Step<0) return;
+    UWorld* World=Mode.GetWorld();
+    APryorsCharacter* P=nullptr;
+    for (TActorIterator<APryorsCharacter> It(World);It;++It)
+        if (!It->IsBot() && It->IsLocallyControlled()) P=*It;
+    if (!P) return;
+    auto* PC=Cast<APryorsPlayerController>(P->GetController());
+    auto* PS=P->GetPlayerState<APryorsPlayerState>();
+    const double Now=P->Clock();
+    APryorsCharacter* B=Mate.Get();
+    const auto Keep=[&]()
+    {
+        // The squad mate stays beside the player and nobody else interferes.
+        P->ShieldUntil=Now+60;
+        if (B && !B->Out())
+        {
+            B->ShieldUntil=Now+60;
+            // Out of the bot's own revive reach while the bleeding is measured; step 2 brings it in.
+            B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*(Step<=2 ? 300. : 120.),false,nullptr,ETeleportType::TeleportPhysics);
+        }
+    };
+    const auto Next=[&](double Wait){ ++Step; Mark=Now+Wait; };
+    if (Now<Mark) { Keep(); return; }
+    switch (Step)
+    {
+    case 0:
+        Mark=Now+4;
+        ++Step;
+        return;
+    case 1:
+    {
+        for (TActorIterator<APryorsCharacter> It(World);It;++It)
+        {
+            if (!It->IsBot() || It->Out() || !It->GetPlayerState<APryorsPlayerState>()) continue;
+            if (!Mate.IsValid()) Mate=*It;
+            else if (!Rival.IsValid()) Rival=*It;
+        }
+        B=Mate.Get();
+        if (!B || !Rival.IsValid() || !PS || !PC)
+        {
+            Check(false,TEXT("setup"),TEXT("needs the player and two bots with a player state"));
+            Step=99;
+            return;
+        }
+        B->bBotEast=P->East();
+        Rival->bBotEast=!P->East();
+        PS->Squad=B->GetPlayerState<APryorsPlayerState>()->Squad=99;
+        Keep();
+        P->HP=0;
+        Mode.Fall(P);
+        Check(P->Downed() && P->DownHP==PryorsDown::Health,TEXT("knocked_with_mate"),State(*P));
+        Next(3);
+        return;
+    }
+    case 2:
+        Check(P->Downed() && P->DownHP>=86 && P->DownHP<=92,TEXT("bleeds"),State(*P));
+        B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*120.,false,nullptr,ETeleportType::TeleportPhysics);
+        Check(Mode.SquadInteract(B) && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
+        Next(PryorsDown::ReviveSeconds+.4);
+        return;
+    case 3:
+        Check(!P->bKnocked && P->HP>=PryorsDown::ReviveHealth && P->HP<PryorsDown::ReviveHealth+5 && !B->Patient,
+            TEXT("revived_75"),State(*P));
+        P->HP=0;
+        Mode.Fall(P);
+        Mode.Eliminate(B);
+        Check(P->Out(),TEXT("last_standing_wipes_squad"),State(*P));
+        Next(.5);
+        return;
+    case 4:
+        if (P->Out() || B->Out()) { Mark=Now+.5; return; }
+        PS->Squad=0;
+        PC->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Seringa);
+        P->HP=0;
+        Mode.Fall(P);
+        Check(P->Downed(),TEXT("solo_syringe_knocks"),State(*P));
+        PC->StartUse(*P,PryorsTrade::Seringa);
+        Check(P->Consuming==PryorsTrade::Seringa,TEXT("syringe_starts"),State(*P));
+        Next(2);
+        return;
+    case 5:
+        Check(P->Downed() && P->DownHP==PryorsDown::Health,TEXT("no_bleed_while_injecting"),State(*P));
+        Next(PryorsDown::SyringeSeconds-2+.4);
+        return;
+    case 6:
+        Check(!P->bKnocked && P->HP==PryorsDown::SyringeHealth &&
+            !PryorsTrade::Amount(PC->Wallet.Carry,PryorsTrade::Seringa),TEXT("syringe_stands_100"),State(*P));
+        PC->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Seringa);
+        P->HP=0;
+        Mode.Fall(P);
+        PC->StartUse(*P,PryorsTrade::Seringa);
+        Next(1);
+        return;
+    case 7:
+        P->DownHP-=10;
+        Next(.3);
+        return;
+    case 8:
+        Check(P->Downed() && !P->Consuming && PryorsTrade::Amount(PC->Wallet.Carry,PryorsTrade::Seringa),
+            TEXT("damage_interrupts_syringe"),State(*P));
+        Check(Mode.SquadInteract(B)==false || !P->Rescuer,TEXT("no_revive_outside_squad"),State(*P));
+        Next(.1);
+        return;
+    case 9:
+    {
+        P->ShieldUntil=0;
+        auto* R=Rival.Get();
+        const int32 Before=R->KOs;
+        for (int32 Shot=0;Shot<40 && !P->Out();++Shot)
+        {
+            const FVector Body=P->GetActorLocation();
+            R->HitRunner(P,MakeArrayView(&Body,1));
+        }
+        Check(P->Out() && R->KOs==Before+1,TEXT("finisher_eliminates"),State(*P));
+        PC->Wallet.Carry&=~(uint64(15)<<((PryorsTrade::Seringa-PryorsTrade::Escuta)*4));
+        if (auto* MS=B ? B->GetPlayerState<APryorsPlayerState>() : nullptr) MS->Squad=0;
+        Mate.Reset();
+        Next(6);
+        return;
+    }
+    case 10:
+    {
+        // Admin menu, Tests tab: lend a test zone bot, take two hits, and the bot walks over to revive.
+        PS->Squad=0;
+        P->ShieldUntil=Now+60;
+        const FString Joined=FPryorsAdminMenu::SquadBot(*P);
+        for (TActorIterator<APryorsCharacter> It(World);It;++It)
+            if (It->IsBot() && PS->Squad && It->SquadId()==PS->Squad) Lent=*It;
+        auto* L=Lent.Get();
+        const auto* LS=L ? L->GetPlayerState<APryorsPlayerState>() : nullptr;
+        Check(LS && LS->GuildTag==TEXT("FOZ") && LS->GuildLook>=0 && LS->GetPlayerName()==TEXT("Marujo"),TEXT("admin_squad_bot_joins"),Joined);
+        if (!L) { Step=99; return; }
+        Check(PryorsPings::AreAllies(*P,*L) && PryorsPings::AreAllies(*L,*P),TEXT("admin_squad_bot_is_ally"),TEXT(""));
+        // Face the bot for the nametag capture.
+        PC->SetControlRotation(FRotator(-4,(L->GetActorLocation()-P->GetActorLocation()).Rotation().Yaw,0));
+        Next(2.5);
+        return;
+    }
+    case 11:
+    {
+        P->ShieldUntil=Now+60;
+        FString Shot;
+        if (FParse::Value(FCommandLine::Get(),TEXT("DownShot="),Shot)) FScreenshotRequest::RequestScreenshot(Shot,true,false);
+        Next(.5);
+        return;
+    }
+    case 12:
+    {
+        auto* L=Lent.Get();
+        if (!L) { Step=99; return; }
+        L->SetActorLocation(P->GetActorLocation()+P->GetActorForwardVector()*600.,false,nullptr,ETeleportType::TeleportPhysics);
+        FPryorsAdminMenu::TakeHit(*P);
+        const FString Hit=FPryorsAdminMenu::TakeHit(*P);
+        Check(P->Downed(),TEXT("admin_take_hit_knocks"),Hit+TEXT(" ")+State(*P));
+        Deadline=Now+18;
+        Next(0);
+        return;
+    }
+    case 13:
+        P->ShieldUntil=Now+60;
+        if (P->Downed() && Now<Deadline) return;
+        Check(!P->bKnocked && !P->Out() && P->HP>=PryorsDown::ReviveHealth,TEXT("admin_squad_bot_revives"),State(*P));
+        Next(0);
+        return;
+    case 14:
+    {
+        const FString Left=FPryorsAdminMenu::SquadBot(*P);
+        auto* L=Lent.Get();
+        const auto* LS=L ? L->GetPlayerState<APryorsPlayerState>() : nullptr;
+        Check(LS && LS->Squad==0 && LS->GuildTag.IsEmpty() && PS->Squad==0,TEXT("admin_squad_bot_leaves"),Left);
+        Step=99;
+        return;
+    }
+    default:
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_DOWN_TEST %s failures=%d"),Failures ? TEXT("FAILED") : TEXT("PASSED"),Failures);
+        Step=-1;
+        if (FParse::Param(FCommandLine::Get(),TEXT("DownExit")))
+            UKismetSystemLibrary::QuitGame(World,nullptr,EQuitPreference::Quit,false);
+        return;
+    }
+}
+#endif

@@ -16,6 +16,8 @@ namespace
     bool IsAlly(const APryorsGameState& State, const APryorsPlayerState& A, const APryorsPlayerState& B)
     {
         if (&A == &B || A.bReturning || B.bReturning) return false;
+        // A squad is always on one side: its members are allies, thieves included.
+        if (A.Squad && A.Squad == B.Squad) return true;
         return State.bCity && A.Profile==PryorsCity::Police && B.Profile==PryorsCity::Police;
     }
 
@@ -73,8 +75,10 @@ bool PryorsPings::AreAllies(const APryorsCharacter& Observer, const APryorsChara
     const auto* State = Observer.GetWorld()->GetGameState<APryorsGameState>();
     const auto* A = Observer.GetPlayerState<APryorsPlayerState>();
     const auto* B = Other.GetPlayerState<APryorsPlayerState>();
-    return Observer.GetWorld() == Other.GetWorld() && IsValid(State) && IsValid(A) && IsValid(B) &&
-        !Observer.IsBot() && !Other.IsBot() && IsAlly(*State, *A, *B);
+    if (Observer.GetWorld() != Other.GetWorld() || !IsValid(State) || !IsValid(A) || !IsValid(B)) return false;
+    // Bots are never allies, except a bot lent to the squad from the admin menu.
+    if (Observer.IsBot() || Other.IsBot()) return A->Squad && A->Squad == B->Squad && !A->bReturning && !B->bReturning;
+    return IsAlly(*State, *A, *B);
 }
 
 TArray<PryorsPings::FMarker> PryorsPings::Active(const APryorsCharacter& Player)
