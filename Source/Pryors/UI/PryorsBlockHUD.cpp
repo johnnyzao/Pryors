@@ -36,10 +36,11 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     {
         const FBruma UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.BrumaAtlas}};
         const FTambor Strip{UI};
-        UI.Fade(0,20,470,72,.78f,0,true);
+        UI.Fade(0,20,GS.bAlpha ? 760 : 470,72,.78f,0,true);
         Strip.Round(24,33,27,12);
         UI.Say(GS.bAlpha ? TEXT("ALPHA-TESTER     /     RIVERMOUTH YARD") : TEXT("RIVERMOUTH YARD     /     ADMIN"),59,39,16,Paper);
-        const TPair<EPryorsAction,const TCHAR*> Alpha[]={{EPryorsAction::Inventory,TEXT("Inventory")},{EPryorsAction::Caldeira,TEXT("Utilities")},{EPryorsAction::Leave,TEXT("Leave")}};
+        const TPair<EPryorsAction,const TCHAR*> Alpha[]={{EPryorsAction::Inventory,TEXT("Inventory")},{EPryorsAction::Caldeira,TEXT("Utilities")},
+            {EPryorsAction::YardCars,TEXT("Cars")},{EPryorsAction::YardShop,TEXT("Shop")},{EPryorsAction::Flight,TEXT("Flight")},{EPryorsAction::Leave,TEXT("Leave")}};
         const TPair<EPryorsAction,const TCHAR*> Admin[]={{EPryorsAction::YardCars,TEXT("Cars")},{EPryorsAction::YardShop,TEXT("Shop")},{EPryorsAction::Trial3,TEXT("Bots")},{EPryorsAction::Flight,TEXT("Flight")}};
         float Next=26;
         for (const auto& H:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,PryorsKeys::Name(H.Key),H.Value,14);
@@ -57,7 +58,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
                     FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Sand,289);
             }
         }
-        if (!GS.bAlpha && Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
+        if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
         {
             const FString Use=PryorsKeys::Name(EPryorsAction::Use),What=Shop.AtCars(P) ? TEXT("Buy car") : TEXT("Buy equipment");
             Strip.Band(Mid,H*.5f+60,380,40);

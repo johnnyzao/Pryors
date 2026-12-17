@@ -355,9 +355,18 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
     auto* World=PC.GetWorld();
     if (PryorsAlpha::Active(World))
     {
-        // Every player leaves alone. The yard's reset, cars and shop belong to the solo rehearsal.
-        if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;
-        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Alpha"));
+        // Every player leaves alone. The cars, shop and flight of the admin run on the server.
+        // The yard reset, bots and clearing stay with the solo rehearsal: they would change the room for everyone.
+        if (PryorsKeys::Is(EPryorsAction::Leave,Key))
+        {
+            UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Alpha"));
+            return true;
+        }
+        if (Shop.Input(PC,Key)) return true;
+        if (!PC.AdminMode() || !PryorsKeys::Is(EPryorsAction::Flight,Key)) return false;
+        auto* P=Cast<APryorsCharacter>(PC.GetPawn());
+        if (P && !P->Ride && !P->Out())
+            Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
         return true;
     }
     auto* GM=World->GetAuthGameMode<APryorsGameMode>();
@@ -367,14 +376,7 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
     {
         auto* P=Visitor(World);
         if (!P || P->Ride || P->Out()) return true;
-        auto* Move=P->GetCharacterMovement();
-        Move->StopMovementImmediately();
-        if (!Move->IsFlying()) WalkAcceleration=Move->MaxAcceleration;
-        Move->MaxFlySpeed=Shop.bLab ? 5400.f : 1800.f;
-        Move->MaxAcceleration=Shop.bLab && !Move->IsFlying() ? 20000.f : WalkAcceleration;
-        Move->BrakingDecelerationFlying=Shop.bLab ? 24000.f : 5000.f;
-        Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-        Announce(World,Move->IsFlying() ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
+        Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
     }
     else if (PryorsKeys::Is(EPryorsAction::Leave,Key))
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"));

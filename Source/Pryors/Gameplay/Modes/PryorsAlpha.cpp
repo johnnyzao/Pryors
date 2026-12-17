@@ -77,12 +77,13 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     Runner.UtilityReady.Reset();
     // This wallet only exists in this session. The player's vault is neither read nor written.
     Wallet={};
-    Wallet.Vest=Lota;
-    Wallet.Owned=1<<Lota;
+    // Lookout: the two-plate vest, so a plate change happens early in every duel.
+    Wallet.Vest=Vigia;
+    Wallet.Owned=1<<Vigia;
     Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits;
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
-    UpdateMarketVest(Runner,Lota,true);
+    UpdateMarketVest(Runner,Vigia,true);
     Runner.Armor=PryorsRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
     for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})

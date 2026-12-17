@@ -4,6 +4,7 @@
 #include "Engine/Texture2D.h"
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
 #include "PryorsBrumaCanvas.h"
 #include "PryorsCity.h"
 #include "PryorsConnection.h"
@@ -66,7 +67,10 @@ FPryorsBlockShop* FPryorsBlockShop::For(const APryorsCharacter& P)
 
 bool FPryorsBlockShop::Near(const APryorsCharacter& P)
 {
-    if (const auto* Shop=For(P); Shop && Shop->bLab)
+    // The yard desks also serve the players of an Alpha-Tester room, which For leaves out.
+    const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+    const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
+    if (Shop && Shop->bLab)
         return FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,95))<340;
     const FVector Local=P.GetActorLocation()-FPryorsBlock::Origin-Counter;
     return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105;
@@ -86,34 +90,57 @@ void FPryorsBlockShop::ClearFleet()
 void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 {
     if (!PC.AdminMode() || !bLab || Row<0 || Row>APryorsCar::LastGarageCar) return;
+    const int32 Model=Row;
+    SetView(PC,EView::Closed);
+    if (PC.HasAuthority()) DeliverCar(PC,Model);
+    else PC.ServerYardCar(Model);
+}
+
+void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
+{
     auto* World=PC.GetWorld();
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || Model<0 || Model>APryorsCar::LastGarageCar) return;
     auto& Lab=*World->GetGameState<APryorsGameState>()->Block;
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
-    for (int32 I : {2,1,3,0,4})
+    // The host reads the yard banner. A guest receives the same line in their own HUD.
+    const auto Say=[&](const FString& Text)
     {
-        const FVector Spot=FPryorsBlock::Origin+FVector(-2300,-1320+660*I,73);
-        if (APryorsCar::IsParkingBlocked(*World,Row,Spot,Query)) continue;
-        auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator);
-        if (!Car) continue;
-        if (!Car->SelectFleetCar(Row))
+        if (PC.IsLocalController()) Lab.Announce(World,Text);
+        else PC.CityNotice(Text);
+    };
+    const bool bShared=PryorsAlpha::Active(World);
+    Fleet.RemoveAll([](const TWeakObjectPtr<APryorsCar>& Car){ return !Car.IsValid(); });
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
+    // A shared room has no clearing key: the oldest empty car makes room for the new one.
+    for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
+    {
+        for (int32 I : {2,1,3,0,4})
         {
-            Car->Destroy();
-            SetView(PC,EView::Closed);
-            Lab.Announce(World,TEXT("Model unavailable"));
+            const FVector Spot=FPryorsBlock::Origin+FVector(-2300,-1320+660*I,73);
+            if (APryorsCar::IsParkingBlocked(*World,Model,Spot,Query)) continue;
+            auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator);
+            if (!Car) continue;
+            if (!Car->SelectFleetCar(Model))
+            {
+                Car->Destroy();
+                Say(TEXT("Model unavailable"));
+                return;
+            }
+            Car->SetGarageHome(Spot);
+            Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
+            Car->ResetMotion();
+            Fleet.Add(Car);
+            if (PC.IsLocalController()) PryorsSfx::PurchaseCue(&PC);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_PATIO car=%d bay=%d"),Model,I+1);
+            Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
-        Car->SetGarageHome(Spot);
-        Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
-        Car->ResetMotion();
-        Fleet.Add(Car);
-        PryorsSfx::PurchaseCue(&PC);
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_PATIO car=%d bay=%d"),Row,I+1);
-        SetView(PC,EView::Closed);
-        Lab.Announce(World,FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
-        return;
+        const int32 Oldest=Fleet.IndexOfByPredicate([](const TWeakObjectPtr<APryorsCar>& Car){ return !Car->Driver; });
+        if (!bShared || Oldest==INDEX_NONE) break;
+        Fleet[Oldest]->Destroy();
+        Fleet.RemoveAt(Oldest);
     }
-    SetView(PC,EView::Closed);
-    Lab.Announce(World,TEXT("Spots occupied   /   ")+PryorsKeys::Name(EPryorsAction::Trial2)+TEXT(" to clear"));
+    Say(bShared ? FString(TEXT("Spots occupied")) :
+        TEXT("Spots occupied   /   ")+PryorsKeys::Name(EPryorsAction::Trial2)+TEXT(" to clear"));
 }
 
 bool FPryorsBlockShop::Available(const APryorsCharacter& P)

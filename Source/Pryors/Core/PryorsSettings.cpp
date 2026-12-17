@@ -584,28 +584,20 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
-        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+        if (AdminMode() && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
             PryorsKeys::Is(EPryorsAction::Admin,Key) && Args.Event==IE_Pressed)
         {
             MenuKeys.Add(Key);
-            Admin->SetOpen(*this,true);
+            AdminMenu().SetOpen(*this,true);
             return true;
         }
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-            if (bAdminMode && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
+            if (AdminMode() && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
-                if (!Runner->Ride && !Runner->Out())
-                {
-                    auto* Move=Runner->GetCharacterMovement();
-                    Move->StopMovementImmediately();
-                    Move->MaxFlySpeed=1800.f;
-                    Move->BrakingDecelerationFlying=5000.f;
-                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-                    UE_LOG(LogTemp,Display,TEXT("PRYORS_ADMIN flight=%d"),int32(Move->IsFlying()));
-                }
+                if (!Runner->Ride && !Runner->Out()) ToggleAdminFlight(*Runner);
                 return true;
             }
             if (GetWorld()->GetAuthGameMode<APryorsHomeMode>() && (PryorsKeys::Is(EPryorsAction::Menu,Key) || PryorsKeys::Is(EPryorsAction::Map,Key)))

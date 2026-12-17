@@ -1,4 +1,6 @@
 #include "PryorsAdminMenu.h"
+#include "PryorsAdminProp.h"
+#include "PryorsAlpha.h"
 #include "PryorsCaldeira.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -77,15 +79,6 @@ namespace
         return Origin;
     }
 
-    AActor* MakeAnchor(UWorld* World, const FVector& At, const FRotator& Rot)
-    {
-        auto* Actor = World->SpawnActor<AActor>(At, Rot);
-        auto* Root = NewObject<USceneComponent>(Actor);
-        Actor->SetRootComponent(Root);
-        Root->RegisterComponent();
-        Actor->SetActorLocationAndRotation(At, Rot);
-        return Actor;
-    }
 }
 
 void FPryorsAdminMenu::RefreshCatalog()
@@ -180,8 +173,20 @@ void FPryorsAdminMenu::SetOpen(APryorsPlayerController& PC, bool bEnable)
         PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
 }
 
-void FPryorsAdminMenu::ClearSpawned()
+int32 FPryorsAdminMenu::SpawnedCount() const
 {
+    int32 Count = RemoteSpawned;
+    for (const auto& Ref : Spawned) Count += Ref.IsValid();
+    return Count;
+}
+
+void FPryorsAdminMenu::ClearSpawned(APryorsPlayerController& PC)
+{
+    if (!PC.HasAuthority())
+    {
+        PC.ServerAdminClear();
+        return;
+    }
     int32 Removed = 0;
     for (auto& Ref : Spawned)
     {
@@ -197,47 +202,33 @@ void FPryorsAdminMenu::ClearSpawned()
 
 AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsCharacter& Runner, const FString& Path, const FString& Label)
 {
-    UObject* Asset = LoadObject<UObject>(nullptr, *Path);
-    if (!Asset)
+    if (!LoadObject<UObject>(nullptr, *Path))
     {
         Status = FString::Printf(TEXT("Mesh unavailable: %s"), *Label);
         return nullptr;
     }
     const FVector At = SpawnPointInFront(Runner, 220.f, 0.f);
     const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-    AActor* Actor = MakeAnchor(PC.GetWorld(), At, Facing);
-    UMeshComponent* Mesh = nullptr;
-    if (auto* Static = Cast<UStaticMesh>(Asset))
-    {
-        auto* Comp = NewObject<UStaticMeshComponent>(Actor);
-        Comp->SetupAttachment(Actor->GetRootComponent());
-        Comp->SetStaticMesh(Static);
-        Comp->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
-        Comp->SetCollisionResponseToAllChannels(ECR_Block);
-        Comp->RegisterComponent();
-        Mesh = Comp;
-    }
-    else if (auto* Skel = Cast<USkeletalMesh>(Asset))
-    {
-        auto* Comp = NewObject<USkeletalMeshComponent>(Actor);
-        Comp->SetupAttachment(Actor->GetRootComponent());
-        Comp->SetSkeletalMesh(Skel);
-        Comp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Comp->RegisterComponent();
-        Mesh = Comp;
-    }
-    if (Mesh)
-    {
-        const FBox Box = Mesh->Bounds.GetBox();
-        if (Box.IsValid)
-            Mesh->AddWorldOffset(FVector(0.f, 0.f, At.Z - Box.Min.Z));
-    }
+    auto* Actor = APryorsAdminProp::Create(*PC.GetWorld(), At, Facing, Path, APryorsAdminProp::Asset);
+    if (!Actor) return nullptr;
     Spawned.Add(Actor);
     Status = FString::Printf(TEXT("Spawned: %s"), *Label);
     return Actor;
 }
 
 void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
+{
+    if (PC.HasAuthority()) Apply(PC, Runner, Entry, bForceWorldSpawn);
+    else
+    {
+        PC.ServerAdminItem(uint8(Entry.Kind), Entry.Index, Entry.AssetPath, Entry.Name, bForceWorldSpawn);
+        Status.Reset();
+    }
+    PryorsStore::Fire();
+    PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Fire);
+}
+
+void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
     UWorld* World = PC.GetWorld();
     if (!World) return;
@@ -248,6 +239,12 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
+        }
+        else if (PryorsAlpha::Active(World))
+        {
+            // The room's weapons live in the field inventory, the same path as the yard shop.
+            Status = PC.EquipPatioItem(Runner, Entry.Index) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
+                FString(TEXT("No space in backpack"));
         }
         else
         {
@@ -296,7 +293,7 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
             const int32 Need = PryorsTrade::Size[Entry.Index - PryorsTrade::Escuta];
             if (Have >= MaxStack)
                 Status = FString::Printf(TEXT("You already have the maximum of %s."), *Entry.Name);
-            else if (Kit.Used() + Need > Kit.Capacity())
+            else if (PryorsAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Kit.Used() + Need > Kit.Capacity())
                 Status = FString::Printf(TEXT("No space in backpack (%d/%d). Equip a larger backpack."), Kit.Used(), Kit.Capacity());
             else
             {
@@ -353,12 +350,12 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         }
         else
         {
-            AActor* Actor = MakeAnchor(World, At, Facing);
-            auto* Shape = Entry.Index == 0 ? PryorsShapes::BagModel(Actor, At + FVector(0, 0, 23.5f)) :
-                PryorsShapes::SafeModel(Actor, At + FVector(0, 0, 63.f));
-            if (Shape) Shape->AttachToComponent(Actor->GetRootComponent(), FAttachmentTransformRules::KeepWorldTransform);
-            Spawned.Add(Actor);
-            Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
+            if (auto* Actor = APryorsAdminProp::Create(*World, At, Facing, FString(),
+                Entry.Index == 0 ? APryorsAdminProp::Bag : APryorsAdminProp::Safe))
+            {
+                Spawned.Add(Actor);
+                Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
+            }
         }
         break;
     }
@@ -367,9 +364,6 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
         break;
     }
-
-    PryorsStore::Fire();
-    PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Fire);
 }
 
 void FPryorsAdminMenu::Choose(const APryorsPlayerController& PC, int32 NextTab)
@@ -438,7 +432,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
     if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
-        ClearSpawned();
+        ClearSpawned(PC);
         PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch);
         return true;
     }
@@ -463,7 +457,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
         case PryorsStore::EZone::Tab: Choose(PC, Hit.Index); break;
         case PryorsStore::EZone::Card: Row = Hit.Index; Execute(PC, *Runner, Items[Visible[Row]], false); break;
         case PryorsStore::EZone::Action: Execute(PC, *Runner, Items[Visible[Row]], false); break;
-        case PryorsStore::EZone::Second: ClearSpawned(); PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch); break;
+        case PryorsStore::EZone::Second: ClearSpawned(PC); PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch); break;
         default: break;
         }
     }
@@ -473,7 +467,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
 void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
 {
     Out.Title = TEXT("Item inventory");
-    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), Spawned.Num());
+    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), SpawnedCount());
     for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
     Out.Tab = Tab;
     Out.Row = Row;
@@ -486,7 +480,7 @@ void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
         Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
     Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
     Out.Second = TEXT("Clear spawned  (Backspace)");
-    Out.bSecondLive = !Spawned.IsEmpty();
+    Out.bSecondLive = SpawnedCount() > 0;
     if (Visible.IsValidIndex(Row))
     {
         const auto& Entry = Items[Visible[Row]];
