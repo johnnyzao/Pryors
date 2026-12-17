@@ -198,7 +198,6 @@ void PryorsSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,PryorsSettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
@@ -207,7 +206,7 @@ void PryorsSettings::FValues::Load()
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,PryorsSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Fov=PryorsSettings::FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     Volume=FMath::Clamp(Volume,0,100);
 }
@@ -327,13 +326,11 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
         if (bStore) GConfig->SetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    const bool bFov=Setting==EPryorsSetting::Fov;
-    float& Value=bFov ? Fov : Sensitivity;
-    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
-    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
-    Value=Next;
-    if (bStore) GConfig->SetString(Section,bFov ? PryorsSettings::Fov : PryorsSettings::Sensitivity,
-        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    if (Setting!=EPryorsSetting::Sensitivity) return false;
+    const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
+    Sensitivity=Next;
+    if (bStore) GConfig->SetString(Section,PryorsSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
     return true;
 }
 
@@ -356,15 +353,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
     FString Value;
     switch (Setting)
     {
-    case EPryorsSetting::Fov:
-    {
-        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
-        if (Next==Fov) return false;
-        Fov=Next;
-        Name=PryorsSettings::Fov;
-        Value=FString::SanitizeFloat(Fov);
-        break;
-    }
+    case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -450,13 +439,12 @@ void APryorsCharacter::LoadMatchSettings()
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    BaseFov=FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
     ApplyMasterVolume(*GetWorld(),MasterVolume);
@@ -476,15 +464,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     FString Value;
     switch (Setting)
     {
-    case EPryorsSetting::Fov:
-    {
-        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
-        if (Next==BaseFov) return false;
-        BaseFov=Next;
-        Name=Fov;
-        Value=FString::SanitizeFloat(BaseFov);
-        break;
-    }
+    case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);

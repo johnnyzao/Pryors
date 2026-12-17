@@ -530,7 +530,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         float X=0,Y=0;
         if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityDown)) AdjustMatchSetting(EPryorsSetting::Sensitivity,-1);
         if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityUp)) AdjustMatchSetting(EPryorsSetting::Sensitivity,1);
-        if (PryorsKeys::Pressed(PC,EPryorsAction::FieldOfView)) AdjustMatchSetting(EPryorsSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
