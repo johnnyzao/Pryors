@@ -426,14 +426,28 @@ void APryorsCharacter::StartAim()
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility) { StopFire(); ServerUtility(0); return; }
-    bAiming=OnFootNow() && !HasCase() && (!PerspectiveOptions.bAimToggle || !bAiming);
+    if (PerspectiveOptions.bAimToggle && bAiming)
+    {
+        // Toggle: a second press leaves the sight, held after a shot like a released button.
+        if (Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=!bAimReleasePending;
+        else EndAim();
+        return;
+    }
+    bAimReleasePending=false;
+    bAiming=OnFootNow() && !HasCase();
     UpdatePace();
 }
 void APryorsCharacter::ReleaseAim()
 {
-    if (!PerspectiveOptions.bAimToggle) EndAim();
+    if (PerspectiveOptions.bAimToggle) return;
+    if (bAiming && Clock()-LastShotAt<PryorsFps::ShotAimLock) bAimReleasePending=true;
+    else EndAim();
 }
-void APryorsCharacter::EndAim(){ if (bAiming) { bAiming=false; UpdatePace(); } }
+void APryorsCharacter::EndAim()
+{
+    bAimReleasePending=false;
+    if (bAiming) { bAiming=false; UpdatePace(); }
+}
 void APryorsCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
 void APryorsCharacter::ToggleSound(){ AdjustMatchSetting(EPryorsSetting::Confirmation,1); }
 void APryorsCharacter::SuspendMatchInput()
@@ -628,6 +642,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         EndAim();
     }
     if (bHolstered && !Utility) EndAim();
+    // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
+    if (bAimReleasePending && Now-LastShotAt>=PryorsFps::ShotAimLock) EndAim();
     const bool bSightActive=bCanLook && bAiming;
     if (bCanLook && PryorsKeys::Pressed(PC,EPryorsAction::Perspective))
         PerspectiveOptions.ToggleView(bSightActive);
