@@ -30,6 +30,21 @@ struct FPryorsBlock
         FVector Goal=FVector::ZeroVector;
     };
     FAgent Agents[LabLast+1];
+    // Run-over rig in the test zone (PryorsRunOverRig.cpp), beside the entrance.
+    // Shunt lane: your car, a parked car and someone standing just ahead of it.
+    // Open lane: someone standing alone, level with the first. Offsets from Origin.
+    static constexpr int32 RigFirst=LabLast+1, RigLast=LabLast+2;
+    inline static const FVector RigStart{-9000,-3000,73};
+    inline static const FVector RigParked{-5000,-3000,73};
+    inline static const FVector RigOpen{0,-4200,0};
+    TWeakObjectPtr<APryorsCharacter> RigBots[RigLast-RigFirst+1];
+    TWeakObjectPtr<APryorsCar> RigCars[2];
+    double RigIdleAt=0;
+    static FVector RigPost(int32 Id);
+    void BuildRig(APryorsGameMode& GM);
+    void ResetRig(APryorsGameMode& GM);
+    bool HoldRig(APryorsCharacter& Bot);
+    void TendRig(UWorld& World);
     FPryorsBlockShop Shop;
     TWeakObjectPtr<APryorsCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;

@@ -219,7 +219,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::ReleaseFire,false,&APryorsCharacter::StopFire);
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
     Bind(A::Use,&APryorsCharacter::TryPickup,&APryorsCharacter::ReleaseUse);
-    Bind(A::Car,&APryorsCharacter::UseCar);
+    Bind(A::Car,&APryorsCharacter::PressCar,&APryorsCharacter::ReleaseCar);
     Bind(A::Hatch,&APryorsCharacter::Hatch);
     Bind(A::Pass,&APryorsCharacter::Pass);
     Bind(A::Drop,&APryorsCharacter::LeaveCase);
@@ -479,6 +479,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         ServerAccessorySet(PryorsAccessories::Load());
     }
     UtilityTick();
+    CarHoldTick();
     auto* PC=Cast<APryorsPlayerController>(Controller);
     if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
         (PC->bShop && !PryorsCity::AtCounter(GetActorLocation(),PryorsCity::Market))))
@@ -550,7 +551,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         float X=0,Y=0;
         if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityDown)) AdjustMatchSetting(EPryorsSetting::Sensitivity,-1);
         if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityUp)) AdjustMatchSetting(EPryorsSetting::Sensitivity,1);
-        if (PryorsKeys::Pressed(PC,EPryorsAction::FieldOfView)) AdjustMatchSetting(EPryorsSetting::Fov,BaseFov>=110 ? -7 : 1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {

@@ -52,7 +52,9 @@ void APryorsPlayerController::ServerCityAction_Implementation(int32 Choice)
 void APryorsGameMode::ClearJob(APryorsCharacter* Player)
 {
     if (auto* PS=Player->GetPlayerState<APryorsPlayerState>()) PS->bWanted=false;
-    if (auto* GS=GetGameState<APryorsGameState>(); GS->Block && Player->IsBot())
+    // Rig rivals in the test zone keep ids beyond the agents and have no job to clear.
+    if (auto* GS=GetGameState<APryorsGameState>(); GS->Block && Player->IsBot() &&
+        Player->BotNumber<UE_ARRAY_COUNT(GS->Block->Agents))
     {
         auto& Visit=GS->Block->Agents[Player->BotNumber];
         Visit.bCard=Visit.bParcel=false;

@@ -41,6 +41,8 @@ struct FPryorsAdminMenu
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;
+    // Items a client spawned through the server, as the server reports them.
+    int32 RemoteSpawned = 0;
 
     bool bObjectsReady = false;
     void LoadObjects();
@@ -49,7 +51,10 @@ struct FPryorsAdminMenu
     void SetOpen(APryorsPlayerController& PC, bool bEnable);
     bool Input(APryorsPlayerController& PC, const FKey& Key);
     void Page(PryorsStore::FPage& Out) const;
-    void ClearSpawned();
+    void ClearSpawned(APryorsPlayerController& PC);
+    int32 SpawnedCount() const;
+    // Runs on the authority: the listen host directly, a client through ServerAdminItem.
+    void Apply(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);
 
     // Key of the photograph of an item, for the tests.
     static FString PhotoKey(const FEntry& Entry);

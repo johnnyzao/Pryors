@@ -19,6 +19,8 @@ struct FPryorsBlockShop
     static class UTexture2D* ItemPhoto(int32 Id);
     void ClearFleet();
     void BuyCar(APryorsPlayerController& PC);
+    // Authority only. A shared room delivers the car of every player through the host's yard.
+    void DeliverCar(APryorsPlayerController& PC,int32 Model);
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;

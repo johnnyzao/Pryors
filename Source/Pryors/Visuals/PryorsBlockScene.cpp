@@ -1,5 +1,6 @@
 #include "PryorsBlockScene.h"
 #include "PryorsBlockShop.h"
+#include "PryorsBlock.h"
 #include "PryorsScenery.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -189,6 +190,17 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         }
         for (int I=0;I<7;++I)
             Solid({-9600.+I*940,3600.+(I%2)*890,55},{110,110,110},TEXT("azul"));
+        // Run-over rig: shunt lane and open lane, start line, parked bay and the two marks.
+        for (const double Lane : {FPryorsBlock::RigStart.Y,FPryorsBlock::RigOpen.Y})
+        {
+            for (const double Edge : {-1.,1.})
+                Paint({(FPryorsBlock::RigStart.X+FPryorsBlock::RigPost(FPryorsBlock::RigFirst).X+600.)*.5,Lane+Edge*450,1},
+                      {FPryorsBlock::RigPost(FPryorsBlock::RigFirst).X+600.-FPryorsBlock::RigStart.X,14,1},TEXT("ivory"));
+            Paint({FPryorsBlock::RigStart.X+320,Lane,1},{18,900,1},TEXT("ivory"));
+        }
+        Paint({FPryorsBlock::RigParked.X,FPryorsBlock::RigParked.Y,.8},{560,260,1},TEXT("azul"));
+        for (int32 Id=FPryorsBlock::RigFirst;Id<=FPryorsBlock::RigLast;++Id)
+            Paint(FPryorsBlock::RigPost(Id)+FVector(0,0,1.2),{150,150,1},TEXT("terracotta"));
         return;
     }
 

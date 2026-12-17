@@ -1,7 +1,10 @@
 #include "PryorsConnection.h"
 #include "PryorsText.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsAlpha.h"
 #include "PryorsAlphaNet.h"
+#include "PryorsBlock.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsFonts.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
@@ -82,6 +85,94 @@ void APryorsPlayerController::PawnLeavingGame()
     Super::PawnLeavingGame();
 }
 
+bool APryorsPlayerController::AdminMode() const
+{
+    return bAdminMode || PryorsAlpha::Active(GetWorld());
+}
+
+FPryorsAdminMenu& APryorsPlayerController::AdminMenu()
+{
+    if (!Admin) Admin=MakeShared<FPryorsAdminMenu>();
+    return *Admin;
+}
+
+void APryorsPlayerController::ApplyAdminFlight(APryorsCharacter& Runner,bool bFly)
+{
+    auto* Move=Runner.GetCharacterMovement();
+    if (!Move || bFly==Move->IsFlying()) return;
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    const bool bLab=State && State->Block && State->Block->Shop.bLab;
+    Move->StopMovementImmediately();
+    if (bFly) FlightWalkAcceleration=Move->MaxAcceleration;
+    Move->MaxFlySpeed=bLab ? 5400.f : 1800.f;
+    Move->BrakingDecelerationFlying=bLab ? 24000.f : 5000.f;
+    if (bLab && bFly) Move->MaxAcceleration=20000.f;
+    else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
+    Move->SetMovementMode(bFly ? MOVE_Flying : MOVE_Falling);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_ADMIN flight=%d server=%d"),int32(bFly),int32(HasAuthority()));
+}
+
+bool APryorsPlayerController::ToggleAdminFlight(APryorsCharacter& Runner)
+{
+    const bool bFly=!Runner.GetCharacterMovement()->IsFlying();
+    ApplyAdminFlight(Runner,bFly);
+    if (!HasAuthority()) ServerAdminFlight(bFly);
+    return bFly;
+}
+
+void APryorsPlayerController::ServerAdminFlight_Implementation(bool bFly)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!AdminMode() || !Runner || Runner->Ride || Runner->Out()) return;
+    ApplyAdminFlight(*Runner,bFly);
+}
+
+void APryorsPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 Index,const FString& Path,const FString& Name,bool bGround)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    // Only the project's own assets, the same ones the catalogue lists.
+    if (!AdminMode() || !Runner || Kind>FPryorsAdminMenu::AssetMesh ||
+        (!Path.IsEmpty() && !Path.StartsWith(TEXT("/Game/Pryors/")))) return;
+    FPryorsAdminMenu::FEntry Entry;
+    Entry.Kind=FPryorsAdminMenu::EKind(Kind);
+    Entry.Index=Index;
+    Entry.AssetPath=Path;
+    Entry.Name=Name.Left(80);
+    auto& Menu=AdminMenu();
+    Menu.Apply(*this,*Runner,Entry,bGround);
+    ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void APryorsPlayerController::ServerAdminClear_Implementation()
+{
+    if (!AdminMode()) return;
+    auto& Menu=AdminMenu();
+    Menu.ClearSpawned(*this);
+    ClientAdminStatus(Menu.Status,0);
+}
+
+void APryorsPlayerController::ClientAdminStatus_Implementation(const FString& Status,int32 Spawned)
+{
+    auto& Menu=AdminMenu();
+    Menu.Status=Status;
+    Menu.RemoteSpawned=Spawned;
+}
+
+void APryorsPlayerController::ServerYardEquip_Implementation(int32 Design)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
+    if (!EquipPatioItem(*Runner,Design)) CityNotice(TEXT("No space in backpack"));
+}
+
+void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
+{
+    auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!AdminMode() || !State || !State->Block || !Runner || !FPryorsBlockShop::Available(*Runner)) return;
+    State->Block->Shop.DeliverCar(*this,Model);
+}
+
 void APryorsPlayerController::BeginPlay()
 {
     Super::BeginPlay();
@@ -93,7 +184,7 @@ void APryorsPlayerController::BeginPlay()
 #else
     bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
 #endif
-    if (bAdminMode) Admin=MakeShared<FPryorsAdminMenu>();
+    if (AdminMode()) AdminMenu();
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UPryorsConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

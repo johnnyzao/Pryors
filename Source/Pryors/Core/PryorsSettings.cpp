@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsNametags.h"
 #include "PryorsText.h"
 #include "PryorsDisplay.h"
 #include "PryorsVideo.h"
@@ -197,7 +198,6 @@ void PryorsSettings::FValues::Load()
 {
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,PryorsSettings::Fov,Fov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
@@ -206,13 +206,14 @@ void PryorsSettings::FValues::Load()
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,PryorsSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    Fov=FMath::IsFinite(Fov) ? FMath::Clamp(Fov,82.f,110.f) : 94.f;
+    Fov=PryorsSettings::FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     Volume=FMath::Clamp(Volume,0,100);
 }
 
 const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Label(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Label(Setting);
     switch (Setting)
     {
@@ -239,6 +240,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 
 bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Enabled(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
     if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
     if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
@@ -247,6 +249,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 
 FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Text(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
         return FString::Printf(TEXT("%d%%"),PryorsSfx::CategoryVolume(Setting));
@@ -277,6 +280,7 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 
 bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) const
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
         return PryorsSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
@@ -322,13 +326,11 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
         if (bStore) GConfig->SetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
-    const bool bFov=Setting==EPryorsSetting::Fov;
-    float& Value=bFov ? Fov : Sensitivity;
-    const float Next=bFov ? 82.f+FMath::RoundToInt(Fraction*28.f) : .01f*(3+FMath::RoundToInt(Fraction*29.f));
-    if (FMath::IsNearlyEqual(Next,Value,.0001f)) return false;
-    Value=Next;
-    if (bStore) GConfig->SetString(Section,bFov ? PryorsSettings::Fov : PryorsSettings::Sensitivity,
-        *FString::SanitizeFloat(Value),GGameUserSettingsIni);
+    if (Setting!=EPryorsSetting::Sensitivity) return false;
+    const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
+    if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
+    Sensitivity=Next;
+    if (bStore) GConfig->SetString(Section,PryorsSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
     return true;
 }
 
@@ -341,6 +343,7 @@ void PryorsSettings::Save()
 
 bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
 {
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
     if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
@@ -350,15 +353,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
     FString Value;
     switch (Setting)
     {
-    case EPryorsSetting::Fov:
-    {
-        const float Next=FMath::Clamp(Fov+4*Direction,82.f,110.f);
-        if (Next==Fov) return false;
-        Fov=Next;
-        Name=PryorsSettings::Fov;
-        Value=FString::SanitizeFloat(Fov);
-        break;
-    }
+    case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -444,13 +439,12 @@ void APryorsCharacter::LoadMatchSettings()
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
-        GConfig->GetFloat(Section,Fov,BaseFov,GGameUserSettingsIni);
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
-    BaseFov=FMath::IsFinite(BaseFov) ? FMath::Clamp(BaseFov,82.f,110.f) : 94.f;
+    BaseFov=FixedFov;
     Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
     ApplyMasterVolume(*GetWorld(),MasterVolume);
@@ -460,6 +454,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
 {
     using namespace PryorsSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
     if (Setting==EPryorsSetting::Resolution) return PryorsDisplay::StepResolution(Direction);
@@ -469,15 +464,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     FString Value;
     switch (Setting)
     {
-    case EPryorsSetting::Fov:
-    {
-        const float Next=FMath::Clamp(BaseFov+4*Direction,82.f,110.f);
-        if (Next==BaseFov) return false;
-        BaseFov=Next;
-        Name=Fov;
-        Value=FString::SanitizeFloat(BaseFov);
-        break;
-    }
+    case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
         const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
@@ -584,28 +571,20 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
-        if (bAdminMode && Admin && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
+        if (AdminMode() && Runner && !Trading() && !bSettingsOpen && !bMapOpen &&
             PryorsKeys::Is(EPryorsAction::Admin,Key) && Args.Event==IE_Pressed)
         {
             MenuKeys.Add(Key);
-            Admin->SetOpen(*this,true);
+            AdminMenu().SetOpen(*this,true);
             return true;
         }
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-            if (bAdminMode && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
+            if (AdminMode() && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
-                if (!Runner->Ride && !Runner->Out())
-                {
-                    auto* Move=Runner->GetCharacterMovement();
-                    Move->StopMovementImmediately();
-                    Move->MaxFlySpeed=1800.f;
-                    Move->BrakingDecelerationFlying=5000.f;
-                    Move->SetMovementMode(Move->IsFlying() ? MOVE_Falling : MOVE_Flying);
-                    UE_LOG(LogTemp,Display,TEXT("PRYORS_ADMIN flight=%d"),int32(Move->IsFlying()));
-                }
+                if (!Runner->Ride && !Runner->Out()) ToggleAdminFlight(*Runner);
                 return true;
             }
             if (GetWorld()->GetAuthGameMode<APryorsHomeMode>() && (PryorsKeys::Is(EPryorsAction::Menu,Key) || PryorsKeys::Is(EPryorsAction::Map,Key)))

@@ -42,7 +42,16 @@ namespace PryorsSettingsPanel
         EPryorsSetting::Dof,
         EPryorsSetting::Anisotropy,
         EPryorsSetting::AutoReload,
-        EPryorsSetting::Language
+        EPryorsSetting::Language,
+        EPryorsSetting::NametagNames,
+        EPryorsSetting::ColorVision,
+        EPryorsSetting::FriendColor,
+        EPryorsSetting::EnemyColor,
+        EPryorsSetting::Guild,
+        EPryorsSetting::GuildShape,
+        EPryorsSetting::GuildSymbol,
+        EPryorsSetting::GuildAccent,
+        EPryorsSetting::GuildColor
     };
     inline constexpr int32 KeyExtras=2;
 
