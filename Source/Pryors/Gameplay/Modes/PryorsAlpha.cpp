@@ -1,6 +1,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsGame.h"
 #include "PryorsSettings.h"
 #include "PryorsTradeRules.h"
@@ -79,7 +80,14 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     Wallet={};
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
     Wallet.Vest=Vigia;
-    Wallet.Owned=1<<Vigia;
+    // The travel backpack opens all six hotbar keys, so the kit's supplies have room next to the weapons.
+    Wallet.Pack=Calafate;
+    Wallet.Owned=1<<Vigia|1<<Calafate;
+    if (auto* Identity=GetPlayerState<APryorsPlayerState>())
+    {
+        Identity->MarketPack=uint8(Calafate);
+        Identity->ForceNetUpdate();
+    }
     Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits+
         Unit(Seringa)*PryorsAlpha::Syringes+Unit(Cocaine)*PryorsAlpha::Cocaines;
     // Weapons and shortcuts chosen by the player survive a knockout.
@@ -87,6 +95,14 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     UpdateMarketVest(Runner,Vigia,true);
     Runner.Armor=PryorsRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
+    // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
+    for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
+    {
+        const auto Bound=[&](const FPryorsFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
+        const auto* Item=FieldPack.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
+        const int32 Free=PryorsFieldGrid::FreeShortcut(FieldShortcuts,Kind);
+        if (Item && Free!=INDEX_NONE && !FieldPack.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
+    }
     FieldDefaultWeapon(Runner);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
