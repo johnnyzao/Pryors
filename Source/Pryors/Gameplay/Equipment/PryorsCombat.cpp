@@ -11,6 +11,7 @@
 #include "PryorsFleetHeight.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
+#include "PryorsNametags.h"
 #include "PryorsRunnerAppearance.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
@@ -47,16 +48,21 @@ bool APryorsCharacter::East() const
     const auto* PS=GetPlayerState<APryorsPlayerState>();
     return IsBot() ? bBotEast : PS && PS->bEast;
 }
-void APryorsGameState::AnnounceKill_Implementation(const FString& KillerName,uint8 KillerRole,
-    const FString& VictimName,uint8 VictimRole,const FString& AssistName,uint8 AssistRole,
+void APryorsGameState::AnnounceKill_Implementation(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
+    const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
+    const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
     bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
     const double Now=GetWorld()->GetTimeSeconds();
     Kills.RemoveAll([Now](const FPryorsKill& Row){return Now-Row.At>=3.89;});
     if (Kills.Num()>=32) Kills.RemoveAt(0);
-    Kills.Add(FPryorsKill{KillerName,VictimName,AssistName,KillerRole,VictimRole,AssistRole,
-        bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
+    // Only a valid three-letter sigla reaches the feed, and the emblem only with it.
+    const auto Tag=[](const FString& T){ return PryorsGuildEmblem::ValidTag(T) ? T : FString(); };
+    const auto Look=[](const FString& T,int32 L){ return PryorsGuildEmblem::ValidTag(T) && L>=0 && L<=0xFFFF ? L : -1; };
+    Kills.Add(FPryorsKill{KillerName,VictimName,AssistName,Tag(KillerTag),Tag(VictimTag),Tag(AssistTag),
+        Look(KillerTag,KillerLook),Look(VictimTag,VictimLook),Look(AssistTag,AssistLook),
+        KillerRole,VictimRole,AssistRole,bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
 }
 
 void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId)
@@ -65,9 +71,22 @@ void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmok
     if (!HasAuthority() || !GS) return;
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
     {
-        if (Runner.IsBot()) return FString::Printf(TEXT("Bot %02d"),Runner.BotNumber);
+        // The same name the nametag stamps: street bots carry theirs in the player state too.
         const auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
-        return PS ? PS->GetPlayerName().Left(64) : FString(TEXT("Player"));
+        const FString Name=PS ? PS->GetPlayerName().TrimStartAndEnd().Left(PryorsNametags::MaxName) : FString();
+        if (!Name.IsEmpty()) return Name;
+        return Runner.IsBot() ? FString::Printf(TEXT("Bot %02d"),Runner.BotNumber) : FString(TEXT("Player"));
+    };
+    // The sigla the nametag stamps next to the name.
+    const auto TagOf=[](const APryorsCharacter& Runner)->FString
+    {
+        const auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
+        return PS && PS->GuildLook>=0 && PryorsGuildEmblem::ValidTag(PS->GuildTag) ? PS->GuildTag : FString();
+    };
+    const auto LookOf=[&TagOf](const APryorsCharacter& Runner)->int32
+    {
+        const auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
+        return PS && !TagOf(Runner).IsEmpty() ? PS->GuildLook : -1;
     };
     const auto RoleOf=[](const APryorsCharacter& Runner)->uint8
     {
@@ -77,8 +96,11 @@ void APryorsCharacter::RecordKill(APryorsCharacter& Victim,bool bHead,bool bSmok
     const double Now=Clock();
     const auto* Helper=Victim.FlashSource.Get();
     const bool Assisted=Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Now;
-    GS->AnnounceKill(NameOf(*this),RoleOf(*this),NameOf(Victim),RoleOf(Victim),
-        Assisted ? NameOf(*Helper) : FString(),Assisted ? RoleOf(*Helper) : 0,bHead,bSmoke,BlindUntil>Now,WeaponId);
+    GS->AnnounceKill(NameOf(*this),TagOf(*this),LookOf(*this),RoleOf(*this),
+        NameOf(Victim),TagOf(Victim),LookOf(Victim),RoleOf(Victim),
+        Assisted ? NameOf(*Helper) : FString(),Assisted ? TagOf(*Helper) : FString(),Assisted ? LookOf(*Helper) : -1,
+        Assisted ? RoleOf(*Helper) : 0,
+        bHead,bSmoke,BlindUntil>Now,WeaponId);
 }
 
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
