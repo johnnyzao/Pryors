@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsChatComponent.h"
+#include "PryorsVoiceComponent.h"
 #include "PryorsText.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsAlpha.h"
@@ -177,6 +178,7 @@ void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
 
 APryorsPlayerController::APryorsPlayerController()
 {
+    CreateDefaultSubobject<UPryorsVoiceComponent>(TEXT("SquadVoice"));
     Chat=CreateDefaultSubobject<UPryorsChatComponent>(TEXT("MatchChat"));
 }
 

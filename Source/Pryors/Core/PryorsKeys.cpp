@@ -43,7 +43,7 @@ namespace
             {TEXT("Car"),TEXT("Enter or exit car"),EKeys::F},
             {TEXT("LookBack"),TEXT("Look back in vehicle"),EKeys::X},
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
-            {TEXT("Pass"),TEXT("Throw the bag"),EKeys::V},
+            {TEXT("Pass"),TEXT("Throw the bag"),EKeys::Z},
             {TEXT("Caldeira"),TEXT("Caldera"),EKeys::U},
             {TEXT("Ping"),TEXT("Ping"),EKeys::MiddleMouseButton},
             {TEXT("PingSecond"),TEXT("Ping · 2nd key"),EKeys::Y},
@@ -84,6 +84,7 @@ namespace
             {TEXT("Trial3"),TEXT("Practice · targets and cars"),EKeys::F7},
             {TEXT("Trial4"),TEXT("Practice · eliminate bot"),EKeys::F8},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
+            {TEXT("PushToTalk"),TEXT("Proximity voice (hold)"),EKeys::V},
         };
         return Actions[FMath::Clamp(int32(Action),0,PryorsKeys::Count-1)];
     }
@@ -138,6 +139,7 @@ namespace
     bool Allowed(int32 I,const FKey& Key)
     {
         if (Key==FKey()) return true;
+        if (I%KeyActionCount==int32(EPryorsAction::PushToTalk) && (Key==EKeys::Enter || Key==EKeys::Escape)) return false;
         if (I%KeyActionCount==Fast && (Key==EKeys::LeftMouseButton || Key==EKeys::RightMouseButton)) return false;
         return !PryorsKeys::Reserved(Key);
     }
@@ -207,7 +209,7 @@ void PryorsKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EPryorsAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EPryorsAction::Inventory);
-        bool bSavedInventory=false,bSavedSlide=false;
+        bool bSavedInventory=false,bSavedSlide=false,bSavedVoice=false;
         for (int32 I=0;I<2*Count;++I)
             if (GConfig->GetString(Section,*SlotId(I),Stored,GGameUserSettingsIni))
             {
@@ -217,6 +219,7 @@ void PryorsKeys::Load()
                 {
                     S.Keys[I]=bUnbound ? FKey() : Key;
                     if (I==Inventory) bSavedInventory=true;
+                    if (I==int32(EPryorsAction::PushToTalk)) bSavedVoice=true;
                     if (I==int32(EPryorsAction::Slide)) bSavedSlide=true;
                 }
             }
@@ -226,6 +229,20 @@ void PryorsKeys::Load()
                 if (I!=Inventory && S.Keys[I]==S.Keys[Inventory]) S.Keys[I]=Entry(EPryorsAction(I)).Default;
         // Profiles saved before the split used the crouch key for both.
         if (!bSavedSlide) S.Keys[int32(EPryorsAction::Slide)]=S.Keys[int32(EPryorsAction::Crouch)];
+        // Do not take a key already assigned in an older profile, including secondary bindings.
+        const int32 Voice=int32(EPryorsAction::PushToTalk);
+        const int32 Bag=int32(EPryorsAction::Pass);
+        // Migrate the former defaults together without overwriting a custom Z binding.
+        if (!bSavedVoice && S.Keys[Bag]==EKeys::V)
+        {
+            bool Free=true;
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Voice && S.Keys[I]==EKeys::Z) Free=false;
+            if (Free) { S.Keys[Bag]=EKeys::Z; S.Keys[Voice]=EKeys::V; }
+        }
+        if (!bSavedVoice)
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Voice && S.Keys[I]==S.Keys[Voice]) { S.Keys[Voice]=FKey(); break; }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)

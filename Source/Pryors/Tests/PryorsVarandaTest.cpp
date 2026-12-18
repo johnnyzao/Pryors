@@ -118,12 +118,12 @@ void TickVaranda(APryorsCharacter& Runner)
         Revision=GS->Revision;
         GM->Throw(&Runner,Revision-1);
         if (!Runner.HasCase()) { Finish(false); return; }
-        Key(EKeys::V,true);
+        Key(PryorsKeys::Get(EPryorsAction::Pass),true);
         Next();
     }
     else if ((Step==2 || Step==5 || Step==8) && Air && GS->Revision==Revision+1)
     {
-        Key(EKeys::V,false);
+        Key(PryorsKeys::Get(EPryorsAction::Pass),false);
         Next();
     }
     else if (Step==3 || Step==6)

@@ -1841,12 +1841,12 @@ namespace PryorsWalkthrough
             }
             else if (Step==1 && Runner.HasCase() && Now-Changed>.35)
             {
-                Key(EKeys::V,true);
+                Key(PryorsKeys::Get(EPryorsAction::Pass),true);
                 Advance();
             }
             else if (Step==2 && GS->bFlying)
             {
-                Key(EKeys::V,false);
+                Key(PryorsKeys::Get(EPryorsAction::Pass),false);
                 Advance();
             }
             else if (Step==3 && GS->Cargo==Car.Get() && !GS->bFlying && GS->Carrier<0 && !Car->bOpen)

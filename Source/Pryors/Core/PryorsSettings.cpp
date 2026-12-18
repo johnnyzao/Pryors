@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsVoiceComponent.h"
 #include "PryorsNametags.h"
 #include "PryorsText.h"
 #include "PryorsDisplay.h"
@@ -489,6 +490,8 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
     if (IsLocalController())
     {
         const FKey& Key=Args.Key;
+        if (Args.Event==IE_Released)
+            if (auto* Voice=FindComponentByClass<UPryorsVoiceComponent>()) Voice->Release(Key);
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->Block && GS->Block->Shop.Open())
@@ -508,6 +511,11 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 Admin->Input(*this,Key);
             }
             return true;
+        }
+        if (Args.Event==IE_Pressed && Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            Key!=EKeys::Enter && PryorsKeys::Is(EPryorsAction::PushToTalk,Key))
+        {
+            if (auto* Voice=FindComponentByClass<UPryorsVoiceComponent>()) Voice->Press(Key);
         }
         if (Key==EKeys::Enter && Args.Event==IE_Pressed && Runner && !Trading() &&
             !bSettingsOpen && !bMapOpen && !FieldOpen() && OpenChat()) return true;
