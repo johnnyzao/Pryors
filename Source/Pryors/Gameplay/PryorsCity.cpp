@@ -33,6 +33,8 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldExternal);
     DOREPLIFETIME(APryorsPlayerController,FieldTitle);
     DOREPLIFETIME(APryorsPlayerController,FieldSubtitle);
+    DOREPLIFETIME(APryorsPlayerController,FieldOwnerTag);
+    DOREPLIFETIME(APryorsPlayerController,FieldOwner);
 }
 
 void APryorsPlayerController::CityNotice_Implementation(const FString& Message)
