@@ -46,6 +46,12 @@ class APryorsPlayerController : public APlayerController
 {
     GENERATED_BODY()
 public:
+    APryorsPlayerController();
+    UPROPERTY() TObjectPtr<class UPryorsChatComponent> Chat;
+    TSharedPtr<class SPryorsChat> ChatView;
+    void LayoutChat(float Scale,int32 Allies);
+    bool OpenChat();
+    void RemoveChat();
     virtual void PawnLeavingGame() override;
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;

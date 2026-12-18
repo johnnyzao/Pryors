@@ -4,6 +4,7 @@
 #include "PryorsDownTest.h"
 #endif
 #include "PryorsGuildTicket.h"
+#include "PryorsChatComponent.h"
 #include "PryorsGuild.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsDownRules.h"
@@ -675,6 +676,8 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
         if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UPryorsGuild>() : nullptr) Wanted=Guild->TravelName();
     ChangeName(PC,PryorsNametags::CleanName(Wanted,PS->GetPlayerId()),false);
     if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
+    if (auto* Chat=PC->FindComponentByClass<UPryorsChatComponent>())
+        Chat->SetVerifiedGuild(TicketSquad.Guild);
     PS->ForceNetUpdate();
     return FString();
 }

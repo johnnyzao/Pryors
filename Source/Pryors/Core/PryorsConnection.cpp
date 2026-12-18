@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "PryorsChatComponent.h"
 #include "PryorsText.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsAlpha.h"
@@ -172,6 +173,11 @@ void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!AdminMode() || !State || !State->Block || !Runner || !FPryorsBlockShop::Available(*Runner)) return;
     State->Block->Shop.DeliverCar(*this,Model);
+}
+
+APryorsPlayerController::APryorsPlayerController()
+{
+    Chat=CreateDefaultSubobject<UPryorsChatComponent>(TEXT("MatchChat"));
 }
 
 void APryorsPlayerController::BeginPlay()
