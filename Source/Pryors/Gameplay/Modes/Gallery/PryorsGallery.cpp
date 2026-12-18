@@ -4,6 +4,7 @@
 #include "TimerManager.h"
 #include "PryorsMenu.h"
 #include "PryorsIntro.h"
+#include "PryorsFicha.h"
 #include "PryorsConnection.h"
 #include "Engine/GameInstance.h"
 #include "Components/AudioComponent.h"
@@ -237,20 +238,9 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsMenuProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
-        if (!bMenuBootDone && !Intro)
-        {
-            Intro=GetWorld()->SpawnActor<APryorsIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
-            Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
-        }
-        if (!MenuAmbience && PryorsSfx::CanPlay(GetWorld()))
-        {
-            PryorsSfx::ApplyStoredMaster(GetWorld());
-            if (auto* Waves=PryorsSfx::Load(TEXT("SFX_Harbour")))
-            {
-                // Calm, soft coastal harbour ambience on menu entry
-                MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
-            }
-        }
+        // A profile's first entry passes through the custody room before the opening.
+        if (!bMenuBootDone && !Intro && !Ficha && FPryorsFicha::Wanted()) Ficha=MakeShared<FPryorsFicha>(this);
+        if (!Ficha) StartOpening();
     }
     else if (MenuAmbience)
     {
@@ -258,6 +248,25 @@ void APryorsGallery::SwitchView(EGalleryView Next)
         MenuAmbience=nullptr;
     }
     SetCursorMode(View==EGalleryView::Menu || bFitting);
+}
+
+void APryorsGallery::StartOpening()
+{
+    if (View!=EGalleryView::Menu) return;
+    if (!bMenuBootDone && !Intro)
+    {
+        Intro=GetWorld()->SpawnActor<APryorsIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
+        Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+    }
+    if (!MenuAmbience && PryorsSfx::CanPlay(GetWorld()))
+    {
+        PryorsSfx::ApplyStoredMaster(GetWorld());
+        if (auto* Waves=PryorsSfx::Load(TEXT("SFX_Harbour")))
+        {
+            // Calm, soft coastal harbour ambience on menu entry
+            MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
+        }
+    }
 }
 
 void APryorsGallery::SetCursorMode(bool bEnable)
@@ -362,6 +371,26 @@ void APryorsGallery::Action(FKey K)
 void APryorsGallery::UpdateCamera(float Dt)
 {
     auto* Cam=Lens->GetCameraComponent();
+    if (Ficha)
+    {
+        Ficha->Tick(Dt);
+        if (Ficha->Finished())
+        {
+            Ficha.Reset();
+            StartOpening();
+#if !UE_BUILD_SHIPPING
+            // The probe also shows the hand-over to the Tambor opening, then closes the game.
+            FString Folder;
+            if (FParse::Value(FCommandLine::Get(),TEXT("PryorsFichaProbe="),Folder))
+            {
+                FTimerHandle Shot,Quit;
+                GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("tambor.png")),true,false); }),1.5f,false);
+                GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),3.f,false);
+            }
+#endif
+        }
+        return;
+    }
     if (Intro && IsMenuLoading())
     {
         int32 W=0,H=0;

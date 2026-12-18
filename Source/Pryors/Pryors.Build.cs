@@ -26,7 +26,9 @@ public class Pryors : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Tests"),
             System.IO.Path.Combine(ModuleDirectory, "Online"),
         });
-        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json" });
+        PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
+            // The first-entry cinematic plays Content/Movies/Ficha.mp4 through Electra (UI/PryorsFicha.cpp).
+            "Media", "MediaAssets" });
         // Ed25519 check of the guild squad tickets (Online/PryorsGuildTicket.cpp).
         AddEngineThirdPartyPrivateStaticDependencies(Target, "OpenSSL");
         PublicDependencyModuleNames.AddRange(new[] {

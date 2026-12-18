@@ -1,4 +1,5 @@
 #include "PryorsGuildPage.h"
+#include "PryorsFicha.h"
 
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
@@ -53,6 +54,9 @@ TArray<FRow> PryorsGuildPage::Rows(const UPryorsGuild& Guild,const FPage& Page)
 
 FString PryorsGuildPage::DefaultName()
 {
+    // The name signed on the board of the first-entry cinematic comes first.
+    const FString Signed=FPryorsFicha::StoredName();
+    if (!Signed.IsEmpty()) return Signed;
     FString Name;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
         if (FChar::IsAlnum(C) && C<128) Name.AppendChar(C);

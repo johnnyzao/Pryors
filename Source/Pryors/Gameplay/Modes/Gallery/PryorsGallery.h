@@ -124,6 +124,9 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class APryorsIntro> Intro;
+    // First-entry cinematic (UI/PryorsFicha.cpp). It plays before the Tambor opening and hands over to it.
+    TSharedPtr<class FPryorsFicha> Ficha;
+    void StartOpening();
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
     void Catalog();
