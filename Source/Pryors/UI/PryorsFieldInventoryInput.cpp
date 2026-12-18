@@ -298,7 +298,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         RequestField(FieldLocalMode==Mode(EMode::Player) ? 0 : Mode(EMode::Player));
         return true;
     }
-    if (!DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
+    if (!Runner.Downed() && !DirectMove && Press && PryorsKeys::Is(EPryorsAction::Use,Key))
     {
         if (FieldLocalMode>Mode(EMode::Player))
         {

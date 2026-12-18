@@ -58,7 +58,7 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         {
             B->ShieldUntil=Now+60;
             // Out of the bot's own revive reach while the bleeding is measured; step 2 brings it in.
-            B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*(Step<=2 ? 300. : 120.),false,nullptr,ETeleportType::TeleportPhysics);
+            B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*(Step<=2 ? 300. : (Step==41 || Step==43) ? 190. : 120.),false,nullptr,ETeleportType::TeleportPhysics);
         }
     };
     const auto Next=[&](double Wait){ ++Step; Mark=Now+Wait; };
@@ -99,7 +99,30 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*120.,false,nullptr,ETeleportType::TeleportPhysics);
         P->GiveUpInput(true);
         Check(Mode.SquadInteract(B) && !P->UseStart && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
-        Next(PryorsDown::ReviveSeconds+.4);
+        Step=40;
+        Mark=Now+1;
+        return;
+    case 40:
+        B->ReleaseUse();
+        Check(!B->Patient && !P->Rescuer && P->Downed(),TEXT("release_frees_patient"),State(*P));
+        Next(1.3);
+        Keep();
+        return;
+    case 41:
+        Check(Mode.SquadInteract(B) && FMath::Abs(P->RescueStart-Now)<.05,TEXT("revive_decay_to_zero"),State(*P));
+        Next(3);
+        return;
+    case 42:
+        B->ReleaseUse();
+        Check(!P->Rescuer && FMath::Abs(P->RescueEnd-Now-3.)<.15,TEXT("revive_release_at_three"),State(*P));
+        Next(1);
+        Keep();
+        return;
+    case 43:
+        Check(Mode.SquadInteract(B) && P->Rescuer==B && FMath::Abs(Now-P->RescueStart-2.)<.15 &&
+            FMath::Abs(P->RescueEnd-Now-3.)<.15,TEXT("revive_resume_3_minus_1"),State(*P));
+        Step=3;
+        Mark=Now+3.4;
         return;
     case 3:
         Check(!P->bKnocked && P->HP>=PryorsDown::ReviveHealth && P->HP<PryorsDown::ReviveHealth+5 && !B->Patient,
@@ -118,13 +141,27 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         Mode.Fall(P);
         Check(P->Downed(),TEXT("solo_syringe_knocks"),State(*P));
         P->GiveUpInput(true);
-        PC->StartUse(*P,PryorsTrade::Seringa);
+        P->TryPickup();
         Check(!P->UseStart && P->Consuming==PryorsTrade::Seringa,TEXT("syringe_starts"),State(*P));
-        Next(2);
+        P->ReleaseUse();
+        Check(!PC->Applying && !P->Consuming && P->Downed() && P->CarriesSyringe(),TEXT("release_keeps_syringe"),State(*P));
+        P->TryPickup();
+        Next(3);
         return;
     case 5:
         Check(P->Downed() && P->DownHP==PryorsDown::Health,TEXT("no_bleed_while_injecting"),State(*P));
-        Next(PryorsDown::SyringeSeconds-2+.4);
+        P->ReleaseUse();
+        Mark=Now+1;
+        Step=50;
+        return;
+    case 50:
+        Check(P->Downed() && !P->Consuming && P->CarriesSyringe() && P->DownHP<PryorsDown::Health,
+            TEXT("syringe_decay_bleeds"),State(*P));
+        P->TryPickup();
+        Check(P->Consuming==PryorsTrade::Seringa && FMath::Abs(Now-P->ConsumeStart-2.)<.15 &&
+            FMath::Abs(PC->ApplyEnd-Now-2.)<.15,TEXT("syringe_resume_3_minus_1"),State(*P));
+        Step=5;
+        Next(2.4);
         return;
     case 6:
         Check(!P->bKnocked && P->HP==PryorsDown::SyringeHealth &&
@@ -132,10 +169,23 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         PC->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Seringa);
         P->HP=0;
         Mode.Fall(P);
-        PC->StartUse(*P,PryorsTrade::Seringa);
+        P->TryPickup();
         Next(1);
         return;
     case 7:
+        P->ReleaseUse();
+        Mark=Now+1.3;
+        Step=51;
+        return;
+    case 51:
+        P->TryPickup();
+        Check(P->Consuming==PryorsTrade::Seringa && FMath::Abs(P->ConsumeStart-Now)<.05,
+            TEXT("syringe_decay_to_zero"),State(*P));
+        Step=52;
+        Mark=Now+.5;
+        return;
+    case 52:
+        Step=7;
         P->DownHP-=10;
         Next(.3);
         return;
