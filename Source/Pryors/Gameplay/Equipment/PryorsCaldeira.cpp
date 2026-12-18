@@ -255,7 +255,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
             if (Source && Source!=this && !bPracticeTarget) ++Source->KOs;
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(this);
         }
-        if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!DownHP,false,Before-DownHP,false,false);
+        if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!DownHP,false,Before-DownHP,0,false);
         ForceNetUpdate();
         return;
     }
@@ -275,7 +275,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
             ++Source->KOs;
         }
     }
-    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-HP-Armor,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
+    if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-After.HP-After.Armor,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
     ForceNetUpdate();
 }
 

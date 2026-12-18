@@ -151,7 +151,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
-        if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,false,false);
+        if (!IsBot()) ConfirmOpponent(Left==0,Event.Head,Applied,0,false);
         return;
     }
     const PryorsRules::Protection Before{Other->HP,Other->Armor};
@@ -175,7 +175,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         }
     }
     Other->ForceNetUpdate();
-    if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor>After.Armor,Before.Armor>0 && After.Armor==0);
+    if (!IsBot()) ConfirmOpponent(Other->Out(),Head,Result.Applied,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);
 }
 void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
@@ -183,18 +183,19 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
     Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && HurtCue) UGameplayStatics::PlaySound2D(this,HurtCue,.58f);
 }
-void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,bool bArmorHit,bool bArmorBreak)
+void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak)
 {
     Feedback.Show(Clock(),Damage,bHead,bDown);
-    Feedback.ArmorHit=bArmorHit;
+    Feedback.ArmorDamage=ArmorDamage;
     if (bArmorBreak && Damage>0) Feedback.ArmorBreakAt=Feedback.HitAt;
     if (Damage>0)
     {
         bLastCleared=bDown;
+        bHeadMarker=bHead;
         MarkerSeconds=bDown ? .25f : .14f;
     }
     if (!bConfirmSound || !IsLocallyControlled() || !PryorsSfx::CanPlay(GetWorld())) return;
-    if (Damage>0) PryorsSfx::PlayHitConfirmation(this,bHead,bArmorHit,bArmorBreak);
+    if (Damage>0) PryorsSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
 }
 void APryorsGameMode::Eliminate(APryorsCharacter* Victim)
 {

@@ -948,6 +948,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
 void APryorsCharacter::ClientFeedback_Implementation(bool bCleared)
 {
     bLastCleared=bCleared;
+    bHeadMarker=false;
     if (bCleared)
     {
         ++Cleared;

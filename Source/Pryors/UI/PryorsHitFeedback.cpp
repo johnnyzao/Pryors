@@ -48,7 +48,7 @@ void FPryorsHitFeedback::Show(double Now,int32 Amount,bool HeadHit,bool Eliminat
     HitAt=Now;
     Damage=Amount;
     Head=HeadHit;
-    Alternate=!Alternate;
+    ArmorDamage=0;
     if (!Eliminated) return;
     Prepare();
     Count=Count && Now>=EliminationAt && Now-EliminationAt<=Window ? Count+1 : 1;
