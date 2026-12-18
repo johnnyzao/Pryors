@@ -15,7 +15,7 @@ namespace
         {PryorsTrade::Conserva,20,2,TEXT("Conserva")}, {PryorsTrade::Conserva,25,2,TEXT("Conserva")},
         {PryorsTrade::Dobra,15,3,TEXT("Dobra")}, {PryorsTrade::Dobra,20,3,TEXT("Dobra")}, {PryorsTrade::Dobra,25,3,TEXT("Dobra")},
         {PryorsTrade::Posto,50,4,TEXT("Posto")}, {PryorsTrade::Posto,55,4,TEXT("Posto")},
-        {PryorsTrade::Estiva,60,5,TEXT("Estiva")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva")},
+        {PryorsTrade::Estiva,60,5,TEXT("Estiva"),TEXT("Screwdriver")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva"),TEXT("Screwdriver")},
         {PryorsTrade::Plate,20,6,TEXT("Placa")}, {PryorsTrade::Lota,20,7,TEXT("Colete")}
     };
 }
