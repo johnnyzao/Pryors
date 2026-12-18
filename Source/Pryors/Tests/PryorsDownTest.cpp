@@ -97,7 +97,8 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
     case 2:
         Check(P->Downed() && P->DownHP>=86 && P->DownHP<=92,TEXT("bleeds"),State(*P));
         B->SetActorLocation(P->GetActorLocation()+P->GetActorRightVector()*120.,false,nullptr,ETeleportType::TeleportPhysics);
-        Check(Mode.SquadInteract(B) && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
+        P->GiveUpInput(true);
+        Check(Mode.SquadInteract(B) && !P->UseStart && P->Rescuer==B && B->Patient==P,TEXT("revive_starts"),State(*P));
         Next(PryorsDown::ReviveSeconds+.4);
         return;
     case 3:
@@ -116,8 +117,9 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         P->HP=0;
         Mode.Fall(P);
         Check(P->Downed(),TEXT("solo_syringe_knocks"),State(*P));
+        P->GiveUpInput(true);
         PC->StartUse(*P,PryorsTrade::Seringa);
-        Check(P->Consuming==PryorsTrade::Seringa,TEXT("syringe_starts"),State(*P));
+        Check(!P->UseStart && P->Consuming==PryorsTrade::Seringa,TEXT("syringe_starts"),State(*P));
         Next(2);
         return;
     case 5:
@@ -210,9 +212,22 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         auto* L=Lent.Get();
         const auto* LS=L ? L->GetPlayerState<APryorsPlayerState>() : nullptr;
         Check(LS && LS->Squad==0 && LS->GuildTag.IsEmpty() && PS->Squad==0,TEXT("admin_squad_bot_leaves"),Left);
-        Step=99;
+        P->Knock();
+        P->GiveUpInput(true);
+        Check(P->UseStart>0 && P->Downed(),TEXT("give_up_started"),State(*P));
+        P->GiveUpInput(false);
+        Next(PryorsDown::GiveUpSeconds+.25);
         return;
     }
+    case 15:
+        Check(!P->UseStart && P->Downed(),TEXT("give_up_cancelled"),State(*P));
+        P->GiveUpInput(true);
+        Next(PryorsDown::GiveUpSeconds+.25);
+        return;
+    case 16:
+        Check(P->Out(),TEXT("give_up_eliminated"),State(*P));
+        Step=99;
+        return;
     default:
         UE_LOG(LogTemp,Display,TEXT("PRYORS_DOWN_TEST %s failures=%d"),Failures ? TEXT("FAILED") : TEXT("PASSED"),Failures);
         Step=-1;

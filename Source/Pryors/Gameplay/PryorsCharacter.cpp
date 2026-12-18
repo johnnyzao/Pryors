@@ -471,8 +471,21 @@ void APryorsCharacter::SuspendFieldPointer()
     BurstLeft=0;
     EndAim();
 }
+// Bag revisions are non-negative. Bind a downed interaction to this knock
+// so a delayed pickup cannot start a surrender (or vice versa).
+static int32 KnockRevision(double DownAt)
+{
+    return -1-2*FMath::RoundToInt(DownAt*1000.);
+}
+
+void APryorsCharacter::GiveUpInput(bool bHeld)
+{
+    if (Downed()) ServerInteract(KnockRevision(DownAt),!bHeld);
+}
+
 void APryorsCharacter::TryPickup()
 {
+    if (Downed()) return;
     if (Ride) return ServerHatch();
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
     {
@@ -490,6 +503,15 @@ void APryorsCharacter::LeaveCase()
 }
 void APryorsCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
 {
+    if (Downed() || ExpectedRevision<0)
+    {
+        if (!Downed()) return;
+        if (ExpectedRevision!=KnockRevision(DownAt)) return;
+        if (bDrop) UseStart=0;
+        else if (!UseStart && !Rescuer && Consuming!=PryorsTrade::Seringa) UseStart=Clock();
+        ForceNetUpdate();
+        return;
+    }
     if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>())
         GM->Interact(this,ExpectedRevision,bDrop);
 }
@@ -509,6 +531,19 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
         if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
+    if (Downed() && IsLocallyControlled() && !IsBot())
+    {
+        if (auto* Local=Cast<APryorsPlayerController>(Controller))
+        {
+            const bool bMenu=Local->SettingsOpen() || Local->Trading() || Local->MapOpen() ||
+                Local->FieldOpen() || Local->bShowMouseCursor;
+            if (Local->WasInputKeyJustReleased(EKeys::SpaceBar) || (bMenu && UseStart))
+                GiveUpInput(false);
+            else if (!bMenu && bWasDown && Local->WasInputKeyJustPressed(EKeys::SpaceBar) &&
+                Local->IsInputKeyDown(EKeys::SpaceBar))
+                GiveUpInput(true);
+        }
+    }
     DownTick(DeltaSeconds);
     UpdateConsumeAudio();
     if (!bKitSent && IsLocallyControlled() && !IsBot() && GetController())

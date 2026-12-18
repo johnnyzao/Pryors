@@ -570,6 +570,8 @@ private:
     void EndAim();
     void ToggleGuide();
     void ToggleSound();
+    friend struct FPryorsDownTest;
+    void GiveUpInput(bool bHeld);
     void TryPickup();
     void LeaveCase();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);

@@ -118,7 +118,16 @@ void APryorsCharacter::DownTick(float Dt)
         }
     }
     // Bleeding pauses while a squad mate revives or the syringe is going in.
-    if (Rescuer || Consuming==PryorsTrade::Seringa) return;
+    if (Rescuer || Consuming==PryorsTrade::Seringa)
+    {
+        UseStart=0;
+        return;
+    }
+    if (UseStart && Now-UseStart>=PryorsDown::GiveUpSeconds)
+    {
+        if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->Eliminate(this);
+        return;
+    }
     BleedCarry+=Dt*float(PryorsDown::BleedRate);
     const int32 Loss=FMath::FloorToInt32(BleedCarry);
     if (Loss<=0) return;
@@ -211,6 +220,7 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
     if (Best)
     {
         if (Player->Patient) Player->StopRescue(false);
+        Best->UseStart=0;
         Best->Rescuer=Player;
         Best->RescueStart=Now;
         Best->RescueEnd=Now+PryorsDown::ReviveSeconds;

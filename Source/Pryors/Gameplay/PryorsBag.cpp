@@ -9,7 +9,7 @@ void APryorsCharacter::Pass()
 {
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>()) ServerPass(GS->Revision);
 }
-void APryorsCharacter::ReleaseUse(){ ServerRelease(); }
+void APryorsCharacter::ReleaseUse(){ if (!Downed()) ServerRelease(); }
 void APryorsCharacter::ServerRelease_Implementation(){ UseStart=0; if (Patient) StopRescue(true); }
 void APryorsCharacter::ServerPass_Implementation(int32 ExpectedRevision)
 {
@@ -223,7 +223,7 @@ void APryorsGameMode::AdvanceBag(float Dt)
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         auto* P=*It;
-        if (!P->UseStart) continue;
+        if (!P->UseStart || P->Downed()) continue;
         const bool InReach=GS->Cargo ? APryorsCar::Near(P,true)==GS->Cargo && FMath::Abs(GS->Cargo->Speed)<60 :
             GS->bLocked && FVector::DistSquared(P->GetActorLocation(),GS->Bag)<FMath::Square(235.0);
         if (!InReach || !P->OnFootNow() || Rules.Revision!=P->UseRevision) P->UseStart=0;
