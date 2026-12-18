@@ -1,4 +1,4 @@
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
 #include "Components/AudioComponent.h"

@@ -2,7 +2,7 @@
 #include "PryorsPitting.h"
 #include "Algo/Count.h"
 #include "PryorsCar.h"
-#include "PryorsGame.h"
+#include "PryorsPlate.h"
 #include "PryorsScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"

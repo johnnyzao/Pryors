@@ -1,7 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsChatComponent.h"
 #include "PryorsVoiceComponent.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsFonts.h"
 #include "PryorsText.h"
 #include "Engine/GameViewportClient.h"

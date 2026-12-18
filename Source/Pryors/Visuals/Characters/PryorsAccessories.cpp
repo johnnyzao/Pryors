@@ -1,6 +1,6 @@
 #include "PryorsAccessories.h"
 #include "PryorsEstaleiro.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
 

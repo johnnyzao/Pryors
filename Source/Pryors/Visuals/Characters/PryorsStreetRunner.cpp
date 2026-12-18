@@ -1,4 +1,5 @@
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsCharacter.h"
 #include "PryorsStreet.h"
 #include "Misc/App.h"
 

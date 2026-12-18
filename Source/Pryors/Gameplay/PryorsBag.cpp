@@ -1,4 +1,7 @@
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
 #include "PryorsCar.h"
 #include "PryorsCatch.h"
 #include "PryorsConnection.h"

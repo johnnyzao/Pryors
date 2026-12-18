@@ -1,5 +1,6 @@
 #include "PryorsFieldCache.h"
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"

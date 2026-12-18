@@ -1,6 +1,6 @@
 #include "PryorsMotionPlayer.h"
 #include "PryorsConsume.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "Engine/SkeletalMesh.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"

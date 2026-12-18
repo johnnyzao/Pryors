@@ -8,7 +8,7 @@
 #include "Engine/SkeletalMeshSocket.h"
 #include "Animation/AnimSequence.h"
 #include "Animation/Skeleton.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsBlockShop.h"
 #include "PryorsImpactRules.h"
 #include "PryorsRiseClip.h"

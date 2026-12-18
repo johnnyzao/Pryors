@@ -3,7 +3,7 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
 #include "PryorsTrade.h"
 #include "Engine/World.h"
 #include "Widgets/Layout/SBox.h"

@@ -1,7 +1,8 @@
 #include "PryorsVoiceComponent.h"
 
 #include "PryorsConnection.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsBlock.h"
 #include "Components/AudioComponent.h"

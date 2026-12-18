@@ -2,7 +2,7 @@
 // Knockdown pose review: -PryorsDownPoseTest -DownShots=<folder> [-DownExit], standalone.
 // Knocks the local runner, crawls, is revived by a spawned squad mate, injects the syringe and stands alone, then repeats
 // the knock from the player's own camera and revives the mate. Writes captures and PRYORS_TEST lines to the log.
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsConnection.h"
 #include "PryorsDownRules.h"

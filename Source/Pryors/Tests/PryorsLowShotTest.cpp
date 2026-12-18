@@ -1,4 +1,6 @@
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
 
 #if !UE_BUILD_SHIPPING
 #include "PryorsBodyMesh.h"

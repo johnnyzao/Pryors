@@ -1,5 +1,7 @@
 // Squads inside a room, knockdown, revive and the legendary syringe.
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsDownRules.h"
 #include "PryorsTradeRules.h"

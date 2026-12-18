@@ -1,4 +1,7 @@
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
 #include "PryorsDownRules.h"
 #include "Animation/AnimSequence.h"
 #include "PryorsCaldeira.h"

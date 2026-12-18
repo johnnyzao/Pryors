@@ -1,7 +1,8 @@
 #include "PryorsWalkthrough.h"
 
 #if !UE_BUILD_SHIPPING
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #include "PryorsStreet.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsSoles.h"

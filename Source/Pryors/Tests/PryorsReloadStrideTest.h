@@ -1,5 +1,5 @@
 #pragma once
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 

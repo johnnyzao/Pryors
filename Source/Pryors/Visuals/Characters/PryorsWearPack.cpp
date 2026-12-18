@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 
 void PryorsWearPack::Apply(APryorsCharacter* Runner,uint8 Id)
 {

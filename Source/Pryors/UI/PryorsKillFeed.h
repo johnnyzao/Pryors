@@ -1,5 +1,5 @@
 #pragma once
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
 #include "UnrealClient.h"
 #include "PryorsCity.h"
 #include "PryorsTamborCanvas.h"

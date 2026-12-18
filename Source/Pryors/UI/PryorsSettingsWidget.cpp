@@ -1,6 +1,6 @@
 #include "PryorsSettingsWidget.h"
 #include "PryorsConnection.h"
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
 #include "PryorsHUDViews.h"
 #include "PryorsSettingsPanel.h"
 #include "Engine/World.h"

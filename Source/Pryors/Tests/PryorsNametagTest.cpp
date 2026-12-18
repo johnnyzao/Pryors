@@ -2,7 +2,9 @@
 // The host places both players 8 m apart, aims at the other one, looks away and writes three frames.
 // Every window logs PRYORS_NAMETAG with the replicated guild of each player.
 #include "PryorsNametags.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsBlock.h"
 #include "PryorsCaldeira.h"

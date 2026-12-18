@@ -19,7 +19,7 @@ namespace PryorsMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "PryorsCar.h"
 #include "PryorsDamageNet.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "TimerManager.h"

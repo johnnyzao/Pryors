@@ -1,6 +1,7 @@
 #if !UE_BUILD_SHIPPING
 #include "Algo/Count.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsCharacter.h"
 #include "PryorsTradeRules.h"
 #include "PryorsCity.h"
 #include "Components/StaticMeshComponent.h"

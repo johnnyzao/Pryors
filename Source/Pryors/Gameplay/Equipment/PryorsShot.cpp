@@ -1,5 +1,5 @@
 #include "PryorsShot.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsContact.h"
 #include "PryorsCar.h"
 #include "AnimationRuntime.h"

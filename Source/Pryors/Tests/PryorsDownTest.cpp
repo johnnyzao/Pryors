@@ -1,6 +1,8 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsDownTest.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsPings.h"

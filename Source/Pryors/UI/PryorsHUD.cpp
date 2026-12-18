@@ -1,7 +1,10 @@
+#include "PryorsHUD.h"
 #include "PryorsHomeMode.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsDamageNet.h"
 #endif

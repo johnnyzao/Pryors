@@ -2,7 +2,7 @@
 #include "PryorsCaldeira.h"
 #include "PryorsCar.h"
 #include "PryorsEstaleiro.h"
-#include "PryorsGame.h"
+#include "PryorsPlate.h"
 #include "PryorsShapes.h"
 #include "PryorsTrade.h"
 #include "Async/Async.h"

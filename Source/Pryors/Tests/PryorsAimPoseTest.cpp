@@ -1,5 +1,5 @@
 #if !UE_BUILD_SHIPPING
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"

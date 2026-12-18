@@ -1,5 +1,5 @@
 #include "PryorsLocomotion.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsGlideMotion.h"
 #include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"

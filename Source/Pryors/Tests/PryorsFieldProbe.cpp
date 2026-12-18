@@ -9,7 +9,7 @@
 #include "PryorsEstaleiro.h"
 #include "PryorsFieldCache.h"
 #include "PryorsFieldInventoryUI.h"
-#include "PryorsGame.h"
+#include "PryorsCharacter.h"
 #include "PryorsTrade.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"

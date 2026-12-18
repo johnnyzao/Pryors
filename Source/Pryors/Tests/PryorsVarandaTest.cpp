@@ -1,7 +1,10 @@
 #include "PryorsWalkthrough.h"
 
 #if !UE_BUILD_SHIPPING
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
+#include "GameFramework/PlayerState.h"
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "Components/BoxComponent.h"

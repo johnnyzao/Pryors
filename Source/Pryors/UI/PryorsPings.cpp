@@ -3,7 +3,9 @@
 #include "Engine/World.h"
 #include "PryorsCar.h"
 #include "PryorsCity.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #include "GameFramework/PlayerController.h"
 
 namespace

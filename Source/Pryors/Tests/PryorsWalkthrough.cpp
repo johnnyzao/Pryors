@@ -2,7 +2,12 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsPlate.h"
+#include "PryorsGameMode.h"
+#include "PryorsCharacter.h"
+#include "GameFramework/HUD.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsConnection.h"
 #include "PryorsRunnerAppearance.h"

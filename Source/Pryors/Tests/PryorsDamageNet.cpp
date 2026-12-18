@@ -2,7 +2,9 @@
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
 #include "PryorsCaldeira.h"
-#include "PryorsGame.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 
 #if !UE_BUILD_SHIPPING
 #include "Engine/World.h"

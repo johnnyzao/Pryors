@@ -5,7 +5,8 @@
 #include "PryorsConnection.h"
 #include "PryorsTrade.h"
 #include "PryorsPings.h"
-#include "PryorsGame.h"
+#include "PryorsGameState.h"
+#include "PryorsCharacter.h"
 #include "PryorsCar.h"
 #include "EngineUtils.h"
 

@@ -1,0 +1,76 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "GameFramework/GameModeBase.h"
+#include "PryorsRules.h"
+#include "PryorsGameMode.generated.h"
+
+class APryorsCharacter;
+class APryorsCar;
+
+UCLASS()
+class APryorsGameMode : public AGameModeBase
+{
+    GENERATED_BODY()
+public:
+    APryorsGameMode();
+    virtual void InitGameState() override;
+    // Every rename (login, setname) keeps the 3 to 10 character rule of the nametags.
+    virtual void ChangeName(AController* Controller,const FString& NewName,bool bNameChange) override;
+    void CityAction(APryorsCharacter* Player, int32 Choice);
+    void CityTick(float Dt);
+    bool TradeAction(APryorsCharacter* Player,bool Drop);
+    int32 AllocateFieldItem() { return NextFieldItem++; }
+    void SpawnFieldCaches();
+    void NoteBahiaConflict(FVector From,FVector To);
+    bool IsBahiaClear(FVector At,const APawn* Ignore) const;
+    TMap<int32,double> BahiaQuietUntil;
+    int32 NextFieldItem=1;
+    void TradeStep();
+    double RefillAt[2]{};
+    void ResetBank();
+    void ClearJob(APryorsCharacter* Player);
+    double BankTimeout=0;
+    virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal) override;
+    void LeavePlay(AController* Exiting);
+    virtual void BeginPlay() override;
+    virtual void Tick(float DeltaSeconds) override;
+    virtual void Logout(AController* Exiting) override;
+    virtual AActor* ChoosePlayerStart_Implementation(AController* Player) override;
+    void Interact(APryorsCharacter* Player, int32 ExpectedRevision, bool bDrop);
+    void ResetRunner(APryorsCharacter* Player);
+    void Eliminate(APryorsCharacter* Victim);
+    // Health reached zero from damage: knocked when a squad mate stands or the runner carries a syringe.
+    void Fall(APryorsCharacter* Victim);
+    // Knocked squad mates die when nobody in the squad stands any more.
+    void CheckSquadWipe(int32 Squad);
+    bool SquadInteract(APryorsCharacter* Player);
+    void LeaveSquad(class APryorsPlayerState* PS);
+    int32 NextSquad=1;
+    // Guild squads (PryorsGuildTicket) by service id, mapped to room squad ids.
+    TMap<FString,int32> GuildSquads;
+    void JoinGuildSquad(class APryorsPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem);
+    void Throw(APryorsCharacter* Player,int32 ExpectedRevision);
+#if !UE_BUILD_SHIPPING
+    bool bVaranda=false;
+    int32 Trial=0;
+    int32 MetalHits=0;
+    void PrepareTrial(int32 Mode);
+    void StartTrial(bool Early=false);
+#endif
+    void AdvanceBag(float Dt);
+    void Store(APryorsCar* Car);
+    void ReleaseCargo(APryorsCar* Car);
+    void AssignCargo(APryorsCharacter* Player);
+private:
+    PryorsRules::CaseState Rules;
+    TWeakObjectPtr<APryorsCharacter> Holder;
+    FVector CaseStart = FVector(1000,0,265);
+    FVector Flight = FVector::ZeroVector;
+    double FlightEnd = 0;
+    int32 FlightRevision=-1;
+    FVector SafeBag = FVector(1000,0,265);
+    bool AssignGarageVehicle(class APryorsPlayerController& PC,int32 Variant,bool bEast);
+    void DropCase(bool bRecover);
+    void Publish();
+};
