@@ -6,6 +6,7 @@
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
 #include "PryorsConnection.h"
+#include "PryorsGuild.h"
 #include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
 #include "Kismet/GameplayStatics.h"
@@ -227,8 +228,8 @@ void APryorsGallery::BaseAction(FKey Key)
     Link->LastProfile=BaseProfile;
     Link->Notice.Reset();
     const bool bAdmin=BaseRow==6;
-    const FString Options=FString::Printf(TEXT("Profile=%d%s"),BaseProfile,
-        bAdmin ? TEXT("?Admin") : TEXT(""));
+    const FString Options=FString::Printf(TEXT("Profile=%d%s?PryorsName=%s"),BaseProfile,
+        bAdmin ? TEXT("?Admin") : TEXT(""),*GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName());
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the Bay…");
@@ -298,6 +299,6 @@ void APryorsGallery::AlphaAction(FKey Key)
     else
     {
         Status=TEXT("Joining the room…");
-        ClientTravel(Address+TEXT("?Alpha"),TRAVEL_Absolute);
+        ClientTravel(Address+TEXT("?Alpha?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
     }
 }

@@ -4,6 +4,7 @@
 #include "PryorsDownTest.h"
 #endif
 #include "PryorsGuildTicket.h"
+#include "PryorsGuild.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsDownRules.h"
 #include "PryorsAlpha.h"
@@ -668,7 +669,11 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
         return Error;
     }
     // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
-    ChangeName(PC,PryorsNametags::CleanName(UGameplayStatics::ParseOption(Options,TEXT("PryorsName")),PS->GetPlayerId()),false);
+    // The host and solo player also get the name signed at the opening when the map opened without one.
+    FString Wanted=UGameplayStatics::ParseOption(Options,TEXT("PryorsName"));
+    if (Wanted.IsEmpty() && PC->IsLocalController())
+        if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UPryorsGuild>() : nullptr) Wanted=Guild->TravelName();
+    ChangeName(PC,PryorsNametags::CleanName(Wanted,PS->GetPlayerId()),false);
     if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
     PS->ForceNetUpdate();
     return FString();
