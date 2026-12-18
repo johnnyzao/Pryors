@@ -221,6 +221,7 @@ namespace
     }
 }
 
+#include "PryorsFootFloor.inl"
 #include "PryorsConsumePose.inl"
 #include "PryorsDownPose.inl"
 #include "PryorsDownRules.h"
@@ -994,6 +995,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 TransformBranch(Animated,Ref,Foot,Before*Animated[Foot].GetRotation().Inverse(),Animated[Foot].GetLocation());
             }
         }
+        if (bSampled && Movement->IsMovingOnGround()) PryorsFootFloor::Keep(Animated,Mesh->GetRefSkeleton(),GroundOffset);
     }
     if (!bSampled && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !IsSimulatingPhysics() && (JogWeight>0.f || RunWeight>.001f || PreviousStride.Num()>0 || FMath::Max(CrouchWeight,SlideWeight)>.001f || FMath::Abs(LegYaw)>.15f))
@@ -1145,6 +1147,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 const FQuat Tilt=FQuat::FindBetweenNormals(FVector::UpVector,FMath::Lerp(FVector::UpVector,Normal,double(LowWeight)).GetSafeNormal());
                 TransformBranch(Pose,Ref,Hips,Tilt,Tilt.RotateVector(Target)+FVector(0,0,FloorZ*LowWeight));
             }
+            if (bSupported) PryorsFootFloor::Keep(Pose,Ref,FloorZ);
         }
     }
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
@@ -1464,7 +1467,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         for (const USceneComponent* Child : GetAttachChildren())
             if (const auto* Part=Cast<USkeletalMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("PryorsStreet"))) Worn=Part;
         // AimWeight only says the weapon is ready in hand; the sight hold is ShootWeight.
-        const double Free=(1.-ShootWeight)*(1.-MirrorWeight);
+        // The left-shoulder carry (MirrorWeight) is no exception: its free arm sinks the same way.
+        const double Free=1.-ShootWeight;
         const double Weight[2]={Free,Free};
         SkinClearance.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Worn,Weight,GetWorld()->GetDeltaSeconds());
     }
