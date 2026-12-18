@@ -55,6 +55,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsBodyMesh.h"
+#include "PryorsViewArms.h"
 #include "PryorsSettings.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -114,7 +115,7 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
     GetMesh()->SetOwnerNoSee(true);
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Arms = CreateDefaultSubobject<USkeletalMeshComponent>(TEXT("Arms"));
+    Arms = CreateDefaultSubobject<UPryorsViewArms>(TEXT("Arms"));
     Arms->SetupAttachment(Eyes);
     Prop = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroLocal"));
     Prop->SetupAttachment(Arms);
