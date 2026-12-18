@@ -18,7 +18,6 @@ namespace PryorsGestoTest
         static double Start=-1;
         static bool Hidden=false,Moving=false,Photo=false,Done=false;
         if (Done) return;
-        P.PerspectiveOptions.Mode=PryorsSettings::EPerspectiveMode::Third;
         auto* PC=Cast<APryorsPlayerController>(P.GetController());
         if (!PC) return;
         const double Now=P.GetWorld()->GetTimeSeconds();

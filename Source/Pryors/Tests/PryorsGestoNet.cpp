@@ -62,7 +62,6 @@ namespace PryorsGestoTest
         if (World->GetNetMode()!=NM_Client) return;
         if (P.IsLocallyControlled())
         {
-            P.PerspectiveOptions.Mode=PryorsSettings::EPerspectiveMode::Third;
             P.PerspectiveOptions.bAimToggle=false;
             if (P.GetController()) P.GetController()->SetControlRotation(FRotator::ZeroRotator);
         }

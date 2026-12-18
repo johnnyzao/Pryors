@@ -141,9 +141,7 @@ void APryorsGallery::CrosshairProbe(const FString& Path)
         {6.8f,[Report,Click](APryorsGallery& G){
             Click(G,PryorsCrosshairPage::Reset);
             Report(TEXT("reset"),Current()==FStyle());
-            Click(G,Sight);
         }},
-        {7.2f,[Shot](APryorsGallery&){ Shot(TEXT("apontar")); }},
         {7.6f,[Report](APryorsGallery& G){
             G.Action(EKeys::Tab);
             Report(TEXT("next"),!G.SettingsPanel.OnCrosshair());

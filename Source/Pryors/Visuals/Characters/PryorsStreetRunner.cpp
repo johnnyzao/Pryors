@@ -39,6 +39,5 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     for (const uint8 Value : StreetWorn) Codes+=FString::Printf(TEXT("%d."),Value);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_STREET local=%d bot=%d look=%s"),bLocal,IsBot(),*Codes);
 #endif
-    PryorsStreet::Wear(*GetMesh(),Look,false);
-    if (bLocal) PryorsStreet::Wear(*Arms,Look,true);
+    PryorsStreet::Wear(*GetMesh(),Look);
 }

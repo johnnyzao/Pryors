@@ -16,7 +16,6 @@ struct FPryorsBlockShop
     inline static const FVector CarDesk{-3850,-825,0};
     TArray<TWeakObjectPtr<class APryorsCar>> Fleet;
     bool AtCars(const APryorsCharacter& P) const;
-    static class UTexture2D* ItemPhoto(int32 Id);
     void ClearFleet();
     void BuyCar(APryorsPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's yard.

@@ -17,7 +17,7 @@ namespace PryorsSettingsPanel
     inline constexpr int32 SettingCount=PryorsSettings::Count;
     inline constexpr EPryorsSetting General[SettingCount]={
         EPryorsSetting::Volume,EPryorsSetting::Sensitivity,EPryorsSetting::Fov,
-        EPryorsSetting::Confirmation,EPryorsSetting::Perspective,EPryorsSetting::AimBehavior,
+        EPryorsSetting::Confirmation,EPryorsSetting::AimBehavior,
         EPryorsSetting::Environment,EPryorsSetting::Weapons,EPryorsSetting::Impacts,
         EPryorsSetting::Eliminations,EPryorsSetting::Effects,EPryorsSetting::Interface,EPryorsSetting::Shoulder,
         EPryorsSetting::Resolution,EPryorsSetting::Borderless,
@@ -69,11 +69,10 @@ namespace PryorsSettingsPanel
     inline constexpr int32 MaxScroll=16;
     inline float KeyLeft(int32 I)
     {
-        return I==int32(EPryorsAction::FastMove) || (I/15)%2 ? 652.f : 80.f;
+        return (I/15)%2 ? 652.f : 80.f;
     }
     inline int32 KeyLine(int32 I)
     {
-        if (I==int32(EPryorsAction::FastMove)) return 15;
         return I%15+(I>=30 ? 17 : 0);
     }
     inline float KeyRowTop(int32 I) { return KeyTop+KeyLine(I)*KeyStep; }

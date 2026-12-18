@@ -11,17 +11,6 @@ namespace
     }
 }
 
-void PryorsPerspective::FState::Update(float Dt,bool bFirst)
-{
-    const float Step=Dt/(bFirst ? .15f : .10f);
-    Third=FMath::Clamp(Third+(bFirst ? -Step : Step),0.f,1.f);
-}
-
-void PryorsPerspective::FState::Restore(bool bFirst)
-{
-    Third=bFirst ? 0.f : 1.f;
-}
-
 void PryorsPerspective::FShoulder::Update(float Dt,float Preferred)
 {
     Wanted=Preferred<0 ? -1.f : 1.f;
@@ -35,13 +24,11 @@ void PryorsPerspective::FShoulder::Restore(float Preferred)
 }
 
 FVector PryorsPerspective::Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ThirdWeight,float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset,float Side)
+    float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset,float Side)
 {
     OutLook=Look;
-    if (ThirdWeight<=0) return Eye;
-
     const FVector Offset=BoomOffset(ShoulderAim,Side);
-    const FVector Wanted=Eye+(Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset))*ThirdWeight;
+    const FVector Wanted=Eye+Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsShoulder),false,Ignore);
     FHitResult Hit;
     if (World.SweepSingleByChannel(Hit,Eye,Wanted,FQuat::Identity,ECC_Camera,FCollisionShape::MakeSphere(12.f),Query))

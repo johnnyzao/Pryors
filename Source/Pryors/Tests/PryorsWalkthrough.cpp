@@ -37,7 +37,7 @@ namespace PryorsWalkthrough
 {
     void TickFleetNet(APryorsCharacter& Runner);
 
-    static void TickPerspective(APryorsCharacter& Runner,APlayerController& PC,const APryorsGameState& GS)
+    static void TickShoulder(APryorsCharacter& Runner,APlayerController& PC,const APryorsGameState& GS)
     {
         UWorld* World=Runner.GetWorld();
         if (GS.Elapsed()<0) return;
@@ -61,7 +61,7 @@ namespace PryorsWalkthrough
         const auto Finish=[&](bool bPass)
         {
             bDone=true;
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s perspective step=%d age=%.3f"),bPass ? TEXT("PASS") : TEXT("FAIL"),Step,Now-Changed);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s shoulder step=%d age=%.3f"),bPass ? TEXT("PASS") : TEXT("FAIL"),Step,Now-Changed);
         };
         if (Now-Changed>4.) return Finish(false);
         FMinimalViewInfo View;
@@ -71,8 +71,9 @@ namespace PryorsWalkthrough
         if (!Eyes) return Finish(false);
         const FVector Eye=Eyes->GetComponentLocation();
         const double Distance=FVector::Dist(View.Location,Eye);
-        // The hip boom is about 205 cm from the eye (2b, 17 Dec 2026): near is clearly third person, full is the settled lens.
-        constexpr double ThirdNear=180.,ThirdFull=202.;
+        // The hip boom is about 205 cm from the eye (2b, 17 Dec 2026). Aiming over the shoulder brings it to about 110 cm.
+        constexpr double ThirdNear=180.,AimFar=130.,AimNear=60.;
+        const auto AimsOverShoulder=[&](){ return Runner.Aim>.98f && Distance<AimFar && Distance>AimNear && View.FOV<Runner.BaseFov-5.f; };
         // Positive over the right shoulder, negative over the left.
         const double Lateral=FVector::DotProduct(View.Location-Eye,FRotationMatrix(View.Rotation).GetUnitAxis(EAxis::Y));
         const double Age=Now-Changed;
@@ -80,7 +81,7 @@ namespace PryorsWalkthrough
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE %s elapsed_ms=%.0f offset=%.1f"),State,Age*1000.,Distance);
         };
-        // The world point under the reticle must survive a change of perspective.
+        // The world point under the reticle must survive aiming in and out.
         static FVector Held;
         const auto Aimed=[&]()
         {
@@ -164,48 +165,22 @@ namespace PryorsWalkthrough
         case 202:
             if (Runner.bIsCrouched || Age<.5) return;
             if (FMath::Abs(View.Location.Z-StandingZ)>1.) return Finish(false);
-            Step=1;
-            Held=Aimed();
-            Key(EKeys::W,true);
-            Key(EKeys::Z,true);
-            return Next();
-        case 2:
-        {
-            Key(EKeys::Z,false);
-            FHitResult Hit;
-            const FVector End=View.Location+PC.GetControlRotation().Vector()*4500.;
-            World->LineTraceSingleByChannel(Hit,View.Location,End,ECC_Visibility,
-                FCollisionQueryParams(SCENE_QUERY_STAT(PerspectiveTest),false,&Runner));
-            const double Centre=FVector::DotProduct((Hit.ImpactPoint-View.Location).GetSafeNormal(),View.Rotation.Vector());
-            if (Hit.GetComponent()!=Panel || Centre<.99999)
-            {
-                UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE centre=%.8f hit=%s eye=%s rot=%s"),
-                    Centre,*GetNameSafe(Hit.GetComponent()),*Eye.ToString(),*View.Rotation.ToString());
-                return Finish(false);
-            }
-            if (Distance>.5) return;
-            if (Age<.11 || Age>.21 || !Runner.GetMesh()->bOwnerNoSee || Runner.GetVelocity().X<1 ||
-                !KeepsPoint(TEXT("first-keeps-point"))) return Finish(false);
-            Report(TEXT("manual-first"));
-            Key(EKeys::W,false);
-            Key(EKeys::Z,true);
-            return Next();
-        }
-        case 3:
-            Key(EKeys::Z,false);
-            if (Distance<ThirdFull) return;
-            if (Age<.07 || Age>.16) return Finish(false);
-            if (!KeepsPoint(TEXT("third-keeps-point"))) return Finish(false);
-            Report(TEXT("manual-third"));
-            // Put a collision surface just behind the pawn's eye.
+            Step=2;
+            Changed=Now;
+            // A collision surface just behind the eye pulls the lens in instead of crossing it.
             Panel->SetWorldLocation(Eye-FVector(65,0,0));
-            return Next();
+            return;
+        case 2:
+            if (Age<.3) return;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_PERSPECTIVE wall offset=%.1f"),Distance);
+            if (Distance>70.) return Finish(false);
+            Step=4;
+            Changed=Now;
+            [[fallthrough]];
         case 4:
-            if (Distance>.5 || !Runner.GetMesh()->bOwnerNoSee) return Finish(false);
             Report(TEXT("wall"));
             Panel->SetWorldLocation(Eye+FVector(250,0,0));
-            Runner.PerspectiveOptions.Mode=PryorsSettings::EPerspectiveMode::Automatic;
-            // The perspective switches turned the view onto the held point; firing must not turn it further.
+            // Firing alone must not turn the view.
             Firing=PC.GetControlRotation();
             AmmoBefore=Runner.Ammo();
             Key(EKeys::LeftMouseButton,true);
@@ -223,9 +198,8 @@ namespace PryorsWalkthrough
             return Next();
         case 6:
             if (Age<.35) return;
-            if (Distance>.5 || !Runner.ShowsFirstPerson() || Runner.Aim<.98f || View.FOV>=Runner.BaseFov-5.f)
-                return Finish(false);
-            Report(TEXT("aim-held-first"));
+            if (!AimsOverShoulder()) return Finish(false);
+            Report(TEXT("aim-held-shoulder"));
             Firing=PC.GetControlRotation();
             Key(EKeys::RightMouseButton,false);
             return Next();
@@ -267,7 +241,7 @@ namespace PryorsWalkthrough
             if (Age<.4) return;
             if (Lateral>-40 || !Holds(TEXT("hold-left"),true)) return Finish(false);
             Report(TEXT("shoulder-key-left"));
-            // From the left shoulder: aim into first person and back, keeping the point under the reticle.
+            // From the left shoulder: aim in and back out, keeping the point under the reticle.
             // A panel ahead gives the reticle a real point, as in the right-shoulder checks.
             Panel=PlaceBox(Eye+View.Rotation.Vector()*1000,FVector(10,300,250));
             Step=106;
@@ -282,8 +256,8 @@ namespace PryorsWalkthrough
             return;
         case 104:
             if (Age<.35) return;
-            if (Distance>.5 || !Runner.ShowsFirstPerson() || !KeepsPoint(TEXT("left-first-keeps-point"))) return Finish(false);
-            Report(TEXT("left-aim-first"));
+            if (!AimsOverShoulder() || Lateral>-30 || !KeepsPoint(TEXT("left-aim-keeps-point"))) return Finish(false);
+            Report(TEXT("left-aim-shoulder"));
             Key(EKeys::RightMouseButton,false);
             Step=105;
             Changed=Now;
@@ -444,11 +418,9 @@ namespace PryorsWalkthrough
             }
             Report(TEXT("driver"));
             Key(EKeys::RightMouseButton,false);
-            Key(EKeys::Z,true);
             Key(EKeys::W,true);
             return Next();
         case 10:
-            Key(EKeys::Z,false);
             // With the mouse at rest, the moving car draws the view back behind it.
             if (Car->Speed<450. || !View.Rotation.Equals(FRotator(-13.,Car->GetActorRotation().Yaw,0.),2.)) return;
             Report(TEXT("driver_follows"));
@@ -489,13 +461,9 @@ namespace PryorsWalkthrough
             if (!View.Rotation.Equals(BeforeExit,.1) ||
                 FMath::Abs(FRotator::NormalizeAxis(Runner.GetActorRotation().Yaw-BeforeExit.Yaw))>.1) return Finish(false);
             Report(TEXT("moving-exit-third"));
-            Key(EKeys::Z,true);
             return Next();
         case 12:
-            Key(EKeys::Z,false);
-            if (Distance>.5) return;
-            if (Age>.25) return Finish(false);
-            Report(TEXT("moving-exit-first"));
+            if (Age<.2) return;
             Car->Speed=0;
             Car->SetActorLocation(Runner.GetActorLocation()+FVector(0,220,-32),false,nullptr,ETeleportType::TeleportPhysics);
             {
@@ -525,27 +493,23 @@ namespace PryorsWalkthrough
             // Leaving a car takes a held key (CarHoldSeconds); keep the view the rider had on the last riding frame.
             if (Runner.Ride && Age<APryorsCharacter::CarHoldSeconds+.4) { BeforeExit=View.Rotation; return; }
             Key(EKeys::F,false);
-            if (Runner.Ride || Distance>.5 || !Runner.ShowsFirstPerson()) return Finish(false);
+            if (Runner.Ride || Distance<ThirdNear-50) return Finish(false);
             if (!View.Rotation.Equals(BeforeExit,.1)) return Finish(false);
-            Report(TEXT("passenger-exit-first"));
+            Report(TEXT("passenger-exit-third"));
             Runner.PerspectiveOptions.bAimToggle=true;
-            Key(EKeys::Z,true);
             return Next();
         case 16:
-            Key(EKeys::Z,false);
-            if (Age<.15) return;
-            if (Distance<ThirdNear) return Finish(false);
-            Runner.PerspectiveOptions.Mode=PryorsSettings::EPerspectiveMode::Automatic;
+            if (Age<.3) return;
             Key(EKeys::RightMouseButton,true);
             return Next();
         case 17:
             if (Age<.35) return;
-            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            if (!AimsOverShoulder()) return Finish(false);
             Key(EKeys::RightMouseButton,false);
             return Next();
         case 18:
             if (Age<.25) return;
-            if (Distance>.5 || Runner.Aim<.98f) return Finish(false);
+            if (!AimsOverShoulder()) return Finish(false);
             Report(TEXT("toggle-keeps-aim"));
             Key(EKeys::RightMouseButton,true);
             return Next();
@@ -555,194 +519,6 @@ namespace PryorsWalkthrough
             if (Distance<ThirdNear || Runner.Aim>.01f || !FMath::IsNearlyEqual(View.FOV,Runner.BaseFov,.3f)) return Finish(false);
             Report(TEXT("toggle-second-press-third"));
             return Finish(true);
-        }
-    }
-
-    static void TickHandling(APryorsCharacter& Runner,APlayerController& PC,const APryorsGameState& GS)
-    {
-        UWorld* World=Runner.GetWorld();
-        const double Now=World->GetTimeSeconds();
-        auto* Movement=Runner.GetCharacterMovement();
-        static int32 Model=0, Stage=0;
-        static double Changed=Now;
-        static bool bFinished=false;
-        static FTransform ReadyPose;
-        static float ReadyFov=0;
-        static double AtSpeed=0;
-        if (bFinished || GS.Elapsed()<0) return;
-
-        auto Key=[&](FKey K,bool bDown)
-        {
-            if (PC.IsInputKeyDown(K)!=bDown)
-                PC.InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,
-                    FInputDeviceId::CreateFromInternalId(0),K,bDown ? IE_Pressed : IE_Released,
-                    bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
-        };
-        auto Next=[&](){ ++Stage; Changed=Now; };
-        auto Finish=[&](bool bPass)
-        {
-            bFinished=true;
-            for (const FKey& K:{EKeys::W,EKeys::LeftAlt,EKeys::LeftShift,EKeys::LeftControl,EKeys::R,
-                    EKeys::RightMouseButton,EKeys::LeftMouseButton}) Key(K,false);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s handling model=%d stage=%d speed=%.1f aim=%.3f ammo=%d slide=%d crouch=%d"),
-                bPass ? TEXT("PASS") : TEXT("FAIL"),Model+1,Stage,Runner.GetVelocity().Size2D(),
-                Runner.Aim,Runner.Ammo(),Runner.Sliding(),Movement->IsCrouching());
-        };
-        if (World->GetNetMode()!=NM_Standalone || Now-Changed>15.)
-            return Finish(false);
-
-        UStaticMeshComponent* ModelMesh=nullptr;
-        if (Stage>=2)
-        {
-            TInlineComponentArray<UStaticMeshComponent*> Pieces(&Runner);
-            for (auto* Item:Pieces)
-                if (Item->GetFName()==TEXT("EstaleiroLocal")) { ModelMesh=Item; break; }
-        }
-        auto* Arms=ModelMesh ? Cast<USkeletalMeshComponent>(ModelMesh->GetAttachParent()) : nullptr;
-        auto* Eyes=Arms ? Cast<UCameraComponent>(Arms->GetAttachParent()) : nullptr;
-        if (Stage>=2 && (!Arms || !Eyes || !ModelMesh->GetStaticMesh() ||
-            ModelMesh->GetAttachSocketName()!=TEXT("HandGrip_R") ||
-            !ModelMesh->GetStaticMesh()->GetPathName().StartsWith(Estaleiro::Designs[Model].MeshPath())))
-            return Finish(false);
-
-        const auto Pose=[&](){ return Arms->GetRelativeTransform(); };
-        const auto Clip=[&](const TCHAR* Name)
-        {
-            auto* Node=Arms->GetSingleNodeInstance();
-            return Node && GetNameSafe(Node->GetCurrentAsset()).Contains(Name);
-        };
-        const auto Photo=[&](const TCHAR* Name)
-        {
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_HANDLING model=%d state=%s speed=%.1f ammo=%d fov=%.2f"),
-                Model+1,Name,Runner.GetVelocity().Size2D(),Runner.Ammo(),Eyes->FieldOfView);
-            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCapture")))
-                FScreenshotRequest::RequestScreenshot(
-                    FPaths::ProjectSavedDir()/FString::Printf(TEXT("Handling-%d-%s.png"),Model+1,Name),false,false);
-        };
-        const double Age=Now-Changed;
-        const double Speed=Runner.GetVelocity().Size2D();
-        // Explicit fixtures set the position and stock. Selection and every move
-        // and action under test go through the ordinary input bindings.
-        switch (Stage)
-        {
-        case 0:
-            Runner.StartLife(FVector(-14200,-11500,105),FRotator::ZeroRotator);
-            PC.SetControlRotation(FRotator::ZeroRotator);
-            // Keys 1/2 are rifle and pistol slots; Salina has no direct key.
-            if (Model==2) Runner.SelectDesign(2); else Key(PryorsKeys::Get(PryorsKeys::Slot(Model)),true);
-            return Next();
-        case 1:
-            if (Model!=2) Key(PryorsKeys::Get(PryorsKeys::Slot(Model)),false);
-            if (Age<.8 || Runner.DesignIndex()!=Model || !Movement->IsMovingOnGround()) return;
-            return Next();
-        case 2:
-            ReadyPose=Pose();
-            ReadyFov=Eyes->FieldOfView;
-            AtSpeed=0;
-            Key(EKeys::W,true);
-            Key(EKeys::LeftShift,true);
-            return Next();
-        case 3:
-            // Velocity changes before UpdateRig. Sample after the gait blend has settled.
-            if (Speed<800.) { AtSpeed=0; return; }
-            if (!AtSpeed) AtSpeed=Now;
-            if (Now-AtSpeed<.32) return;
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK sprint model=%d dt=%.3f fov=%.2f ready=%.2f shift=%.2f"),
-                Model+1,Age,Eyes->FieldOfView,ReadyFov,FVector::Dist(Pose().GetLocation(),ReadyPose.GetLocation()));
-            if (Pose().Equals(ReadyPose,1.f) || Eyes->FieldOfView<=ReadyFov+.2f) return Finish(false);
-            Photo(TEXT("Run"));
-            Key(EKeys::LeftControl,true);
-            return Next();
-        case 4:
-            if (!Runner.Sliding() || !Movement->IsCrouching() || Age<.15) return;
-            if (Pose().Equals(ReadyPose,1.f)) return Finish(false);
-            Photo(TEXT("Slide"));
-            Key(EKeys::W,false);
-            Key(EKeys::LeftShift,false);
-            return Next();
-        case 5:
-            if (Runner.Sliding() || Speed>20. || Age<.65) return;
-            if (!Movement->IsCrouching() || Pose().Equals(ReadyPose,.2f)) return Finish(false);
-            Photo(TEXT("Crouch"));
-            Key(EKeys::RightMouseButton,true);
-            return Next();
-        case 6:
-            if (Runner.Aim<.98f) return;
-            Key(EKeys::LeftMouseButton,true);
-            return Next();
-        case 7:
-            if (Age>.24) return Finish(false);
-            if (Runner.Ammo()==Runner.Capacity()) return;
-            if (Runner.Ammo()!=Runner.Capacity()-1) return Finish(false);
-            Key(EKeys::LeftMouseButton,false);
-            Key(EKeys::RightMouseButton,false);
-            Key(EKeys::LeftControl,false);
-            return Next();
-        case 8:
-            if (Age<.65 || Runner.Aim>.01f || Movement->IsCrouching()) return;
-            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
-            Key(EKeys::R,true);
-            return Next();
-        case 9:
-            Key(EKeys::R,false);
-            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
-            if (!Clip(TEXT("Reload"))) return Finish(false);
-            Photo(TEXT("Partial"));
-            return Next();
-        case 10:
-            if (Runner.ReloadUntil>0 || Age<.25) return;
-            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
-            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=0;
-            Key(EKeys::R,true);
-            return Next();
-        case 11:
-            Key(EKeys::R,false);
-            if (Runner.ReloadUntil<=Runner.Clock() || Age<.2) return;
-            if (!Clip(TEXT("Reload")) || Runner.Ammo()!=0) return Finish(false);
-            Photo(TEXT("Empty"));
-            return Next();
-        case 12:
-            if (Runner.ReloadUntil>0 || Age<.25) return;
-            if (Runner.Ammo()!=Runner.Capacity()) return Finish(false);
-            Key(EKeys::W,true);
-            Key(EKeys::LeftShift,true);
-            return Next();
-        case 13:
-            if (Age<.4 || Speed<690.) return;
-            Key(EKeys::RightMouseButton,true);
-            return Next();
-        case 14:
-            if (Age<.42 || Runner.Aim<.98f) return;
-            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f) return Finish(false);
-            Key(EKeys::LeftMouseButton,true);
-            return Next();
-        case 15:
-            if (Runner.Ammo()==Runner.Capacity()) return;
-            Key(EKeys::LeftMouseButton,false);
-            if (Age<.35) return;
-            if (Runner.Ammo()!=Runner.Capacity()-(Model==4 ? 3 : 1)) return Finish(false);
-            Key(EKeys::LeftShift,false);
-            Key(EKeys::RightMouseButton,false);
-            Key(EKeys::LeftAlt,true);
-            return Next();
-        case 16:
-            if (Age<.4) return;
-            if (Speed<100. || Speed>185. || Movement->MaxWalkSpeed!=175.f || Runner.Aim>.01f) return Finish(false);
-            Key(EKeys::LeftAlt,false);
-            return Next();
-        case 17:
-            if (Age<.45 || Speed<480.) return;
-            if (Movement->MaxWalkSpeed!=560.f) return Finish(false);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK pace=%d ads_shift=slow alt=slow release=walk"),Model+1);
-            Key(EKeys::W,false);
-            if (Model==Estaleiro::Count-1) return Next();
-            ++Model;
-            Stage=0;
-            Changed=Now;
-            return;
-        case 18:
-            if (Age>.2) Finish(true);
-            return;
         }
     }
 
@@ -907,17 +683,14 @@ namespace PryorsWalkthrough
             }
             return;
         }
-        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPerspectiveTest")))
-            return TickPerspective(Runner,*PC,*GS);
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsShoulderTest")))
+            return TickShoulder(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsFleetNet"))) return TickFleetNet(Runner);
         const bool bSettingsTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsSettings"));
-        if (!bSettingsTest) Runner.PerspectiveOptions.Mode=PryorsSettings::EPerspectiveMode::Third;
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCameraStudy")))
             return TickCameraStudy(Runner,*PC,*GS);
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsLocomotionTest")))
             return TickLocomotion(Runner,*PC,*GS);
-        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsHandlingTest")))
-            return TickHandling(Runner,*PC,*GS);
 
         static int32 Step = 0;
         static double Start = World->GetTimeSeconds();
@@ -988,9 +761,9 @@ namespace PryorsWalkthrough
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Tab); Tap(EKeys::PageUp); // Vídeo > HUD e câmara (no field of view row: everyone plays at 94°)
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First) return Finish(false);
+                if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Left) return Finish(false);
                 Tap(EKeys::Right);
-                if (Runner.PerspectiveOptions.Mode!=EPerspectiveMode::Third) return Finish(false);
+                if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Right) return Finish(false);
                 Tap(EKeys::Left);
                 Tap(EKeys::Tab); Tap(EKeys::Right);
                 Tap(EKeys::Tab);
@@ -1005,7 +778,7 @@ namespace PryorsWalkthrough
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
                     Runner.BaseFov!=FixedFov || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
-                    Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.Mode!=EPerspectiveMode::First ||
+                    Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Left ||
                     !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
                     return Finish(false);
@@ -1020,7 +793,7 @@ namespace PryorsWalkthrough
                 if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
-                    !Saved.GetInt(Section,PerspectiveKey,SavedMode) || SavedMode!=int32(EPerspectiveMode::First) ||
+                    !Saved.GetInt(Section,ShoulderKey,SavedMode) || SavedMode!=int32(EShoulderMode::Left) ||
                     !Saved.GetBool(Section,AimToggle,bToggle) || !bToggle ||
                     !Saved.GetBool(Section,AutoReload,bAutoReloadSaved) || bAutoReloadSaved)
                     return Finish(false);
@@ -1034,13 +807,13 @@ namespace PryorsWalkthrough
                 if (Now-Changed<.4) break;
                 Tap(EKeys::Tab);
                 if (!Controller->ControlsOpen()) return Finish(false);
-                for (int32 I=0;I<int32(EPryorsAction::Perspective);++I) Tap(EKeys::Down);
-                if (Controller->Keys().Action()!=EPryorsAction::Perspective) return Finish(false);
+                for (int32 I=0;I<int32(EPryorsAction::Shoulder);++I) Tap(EKeys::Down);
+                if (Controller->Keys().Action()!=EPryorsAction::Shoulder) return Finish(false);
                 Tap(EKeys::Enter);
                 Tap(EKeys::Gamepad_FaceButton_Bottom);
                 if (!Controller->Keys().bWarning || !Controller->CapturingKey()) return Finish(false);
                 Tap(EKeys::O);
-                if (Controller->CapturingKey() || PryorsKeys::Get(EPryorsAction::Perspective)!=EKeys::O) return Finish(false);
+                if (Controller->CapturingKey() || PryorsKeys::Get(EPryorsAction::Shoulder)!=EKeys::O) return Finish(false);
                 // Agachar and Deslizar start on one key. Moving Deslizar leaves Agachar on Ctrl.
                 if (PryorsKeys::Get(EPryorsAction::Slide)!=PryorsKeys::Get(EPryorsAction::Crouch)) return Finish(false);
                 while (Controller->Keys().Row>int32(EPryorsAction::Slide)) Tap(EKeys::Up);
@@ -1059,8 +832,8 @@ namespace PryorsWalkthrough
                 PryorsKeys::Load();
                 if (PryorsKeys::Get(EPryorsAction::Slide)!=EKeys::ThumbMouseButton2 || PryorsKeys::Get(EPryorsAction::Crouch)!=EKeys::LeftControl ||
                     PryorsKeys::Get(EPryorsAction::Reload)!=EKeys::M || PryorsKeys::Get(EPryorsAction::Map)!=EKeys::R) return Finish(false);
-                if (SavedPerspective.Mode!=EPerspectiveMode::First ||
-                    !SavedPerspective.bAimToggle || PryorsKeys::Get(EPryorsAction::Perspective)!=EKeys::O)
+                if (SavedPerspective.ShoulderMode!=EShoulderMode::Left ||
+                    !SavedPerspective.bAimToggle || PryorsKeys::Get(EPryorsAction::Shoulder)!=EKeys::O)
                     return Finish(false);
                 Photo(TEXT("Controlos.png"));
                 Advance();

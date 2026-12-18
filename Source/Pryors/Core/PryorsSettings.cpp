@@ -40,28 +40,6 @@ namespace
         PryorsSfx::ApplyMaster(&World,Percent);
     }
 
-    using PryorsSettings::EPerspectiveMode;
-
-    EPerspectiveMode LoadPerspectiveMode()
-    {
-        using namespace PryorsSettings;
-        if (!UseMatchSettingsConfig()) return EPerspectiveMode::Automatic;
-        int32 Mode=INDEX_NONE;
-        if (GConfig->GetInt(Section,PerspectiveKey,Mode,GGameUserSettingsIni) &&
-            Mode>=0 && Mode<PerspectiveModeCount) return EPerspectiveMode(Mode);
-
-        // The old switch had no saved choice of fixed view.
-        bool bAutomatic=true;
-        GConfig->GetBool(Section,TEXT("AutoFirstPerson"),bAutomatic,GGameUserSettingsIni);
-        return bAutomatic ? EPerspectiveMode::Automatic : EPerspectiveMode::Third;
-    }
-
-    EPerspectiveMode CyclePerspective(EPerspectiveMode Mode,int32 Direction)
-    {
-        const int32 Count=PryorsSettings::PerspectiveModeCount;
-        return EPerspectiveMode((int32(Mode)+Direction%Count+Count)%Count);
-    }
-
     using PryorsSettings::EShoulderMode;
 
     EShoulderMode LoadShoulderMode()
@@ -90,14 +68,6 @@ namespace
         using namespace PryorsSettings;
         if (!UseMatchSettingsConfig()) return;
         GConfig->SetInt(Section,ShoulderKey,int32(Mode),GGameUserSettingsIni);
-        PryorsSettings::Commit();
-    }
-
-    void SavePerspectiveMode(EPerspectiveMode Mode)
-    {
-        using namespace PryorsSettings;
-        if (!UseMatchSettingsConfig()) return;
-        GConfig->SetInt(Section,PerspectiveKey,int32(Mode),GGameUserSettingsIni);
         PryorsSettings::Commit();
     }
 
@@ -201,7 +171,6 @@ void PryorsSettings::FValues::Load()
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
-        PerspectiveMode=LoadPerspectiveMode();
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
         ShoulderMode=LoadShoulderMode();
         GConfig->GetBool(Section,PryorsSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
@@ -227,7 +196,6 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     case EPryorsSetting::Eliminations: return TEXT("Eliminations");
     case EPryorsSetting::Effects: return TEXT("Other effects");
     case EPryorsSetting::Interface: return TEXT("Interface");
-    case EPryorsSetting::Perspective: return TEXT("Perspective");
     case EPryorsSetting::AimBehavior: return TEXT("Aim mode");
     case EPryorsSetting::Shoulder: return TEXT("Shoulder");
     case EPryorsSetting::AutoReload: return TEXT("Auto reload");
@@ -268,9 +236,6 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
     }
     case EPryorsSetting::Language: return PryorsText::Name(PryorsText::Current());
     case EPryorsSetting::Volume: return FString::Printf(TEXT("%d%%"),Volume);
-    case EPryorsSetting::Perspective:
-        return PerspectiveMode==EPerspectiveMode::First ? TEXT("First") :
-            PerspectiveMode==EPerspectiveMode::Third ? TEXT("Third") : TEXT("Automatic");
     case EPryorsSetting::AimBehavior: return bAimToggle ? TEXT("Toggle") : TEXT("Hold");
     case EPryorsSetting::Shoulder:
         return ShoulderMode==EShoulderMode::Left ? TEXT("Left") : TEXT("Right");
@@ -378,10 +343,6 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
         Value=FString::FromInt(Volume);
         break;
     }
-    case EPryorsSetting::Perspective:
-        PerspectiveMode=CyclePerspective(PerspectiveMode,Direction);
-        SavePerspectiveMode(PerspectiveMode);
-        return true;
     case EPryorsSetting::Shoulder:
         ShoulderMode=CycleShoulder(ShoulderMode,Direction);
         SaveShoulderMode(ShoulderMode);
@@ -409,33 +370,16 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
 
 void PryorsSettings::FPerspectiveOptions::Load()
 {
-    bViewFlipped=false;
     bShoulderFlipped=false;
     if (!UseMatchSettingsConfig()) return;
     ShoulderMode=LoadShoulderMode();
-    Mode=LoadPerspectiveMode();
     GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
-}
-
-bool PryorsSettings::FPerspectiveOptions::WantsFirstPerson(bool bAiming)
-{
-    if (Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip) bViewFlipped=false;
-    const bool bDefaultFirst=Mode==EPerspectiveMode::First || (Mode==EPerspectiveMode::Automatic && bAiming);
-    return bDefaultFirst!=bViewFlipped;
-}
-
-void PryorsSettings::FPerspectiveOptions::ToggleView(bool bAiming)
-{
-    const bool bAutoChanged=Mode==EPerspectiveMode::Automatic && bAiming!=bAimingAtFlip;
-    bViewFlipped=bAutoChanged || !bViewFlipped;
-    bAimingAtFlip=bAiming;
 }
 
 void APryorsCharacter::LoadMatchSettings()
 {
     using namespace PryorsSettings;
     PerspectiveOptions.Load();
-    Perspective.Restore(PerspectiveOptions.WantsFirstPerson(bAiming));
     Shoulder.Restore(PerspectiveOptions.PreferredSide());
     if (UseMatchSettingsConfig())
     {
@@ -489,12 +433,6 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
         Value=FString::FromInt(MasterVolume);
         break;
     }
-    case EPryorsSetting::Perspective:
-        EndAim();
-        PerspectiveOptions.Mode=CyclePerspective(PerspectiveOptions.Mode,Direction);
-        PerspectiveOptions.bViewFlipped=false;
-        SavePerspectiveMode(PerspectiveOptions.Mode);
-        return true;
     case EPryorsSetting::Shoulder:
         PerspectiveOptions.ShoulderMode=CycleShoulder(PerspectiveOptions.ShoulderMode,Direction);
         PerspectiveOptions.bShoulderFlipped=false;
@@ -702,7 +640,6 @@ PryorsSettings::FValues APryorsPlayerController::MatchPrefs() const
         Prefs.Sensitivity=Runner->Sensitivity;
         Prefs.bConfirm=Runner->bConfirmSound;
         Prefs.Volume=Runner->MasterVolume;
-        Prefs.PerspectiveMode=Runner->PerspectiveOptions.Mode;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;
         Prefs.ShoulderMode=Runner->PerspectiveOptions.ShoulderMode;
         Prefs.bAutoReload=Runner->bAutoReload;

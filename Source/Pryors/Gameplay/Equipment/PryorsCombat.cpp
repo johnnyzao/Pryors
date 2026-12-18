@@ -286,7 +286,6 @@ void APryorsCharacter::UpdateState(float Dt)
         bRagdoll=Out();
         bFiring=bAiming=false;
         Flash->SetIntensity(0);
-        Arms->SetVisibility(false,true);
         OuterProp->SetVisibility(false,true);
         LastPose=-1;
         if (!OnFootNow())
@@ -299,7 +298,7 @@ void APryorsCharacter::UpdateState(float Dt)
             BodyMesh->SetVisibility(true,true);
             if (bSeated)
             {
-                SetPerspectiveVisibility(false);
+                SetOwnBodyHidden(false);
                 if (Motions.IsValidIndex(8) && Motions[8]) BodyMesh->PlayAnimation(Motions[8],true);
             }
             OuterProp->SetVisibility(false,true);
@@ -331,7 +330,7 @@ void APryorsCharacter::UpdateState(float Dt)
             BodyMesh->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             BodyMesh->AttachToComponent(GetCapsuleComponent(),FAttachmentTransformRules::KeepRelativeTransform);
             BodyMesh->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
-            BodyMesh->SetOwnerNoSee(true);
+            BodyMesh->SetOwnerNoSee(false);
             PryorsRunnerAppearance::UpdateOwnerVisibility(*BodyMesh);
             BodyMesh->SetVisibility(true,true);
             GetCapsuleComponent()->SetCollisionEnabled(ECollisionEnabled::QueryAndPhysics);
@@ -373,7 +372,7 @@ void APryorsCharacter::UpdateState(float Dt)
     if (IsBot() || !IsLocallyControlled())
     {
         const bool bLit=Now-RemoteAt<.07;
-        if (bLit && !Utility) Flash->SetWorldLocation(MuzzlePoint(false));
+        if (bLit && !Utility) Flash->SetWorldLocation(MuzzlePoint());
         Flash->SetIntensity(bLit ? 11.f : 0.f);
     }
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
@@ -388,12 +387,12 @@ FRotator APryorsCharacter::GetBaseAimRotation() const
     return Controller && !InFreeCam() ? Controller->GetControlRotation() : Super::GetBaseAimRotation();
 }
 
-FVector APryorsCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,float Third,float ShoulderAim,float Side) const
+FVector APryorsCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look,float ShoulderAim,float Side) const
 {
     const auto* Body=CastChecked<UPryorsBodyMesh>(GetMesh());
     const float EyeAboveFeet=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Eyes->GetRelativeLocation().Z;
     FRotator Unused;
-    return PryorsPerspective::Place(*GetWorld(),this,Eye,Look,Third,ShoulderAim,Unused,
+    return PryorsPerspective::Place(*GetWorld(),this,Eye,Look,ShoulderAim,Unused,
         Body->ShoulderHeight()-EyeAboveFeet,Side);
 }
 
@@ -405,23 +404,21 @@ void APryorsCharacter::UpdateShoulder(float DeltaSeconds)
 void APryorsCharacter::KeepAimPoint()
 {
     // Same rotation from a moved lens is a parallel ray: it would hit another point.
-    // When only the rig moves (perspective, shoulder zoom or side), turn the view onto the point the reticle held.
+    // When only the rig moves (shoulder zoom or side), turn the view onto the point the reticle held.
     auto* PC=Cast<APlayerController>(Controller);
-    const float Third=Perspective.ThirdWeight();
     const float Side=Shoulder.Side();
-    const float PrevThird=KeptThird,PrevAim=KeptAim,PrevSide=KeptSide;
-    KeptThird=Third;
+    const float PrevAim=KeptAim,PrevSide=KeptSide;
     KeptAim=Aim;
     KeptSide=Side;
-    if (!PC || PrevThird<0 || (PrevThird==Third && PrevAim==Aim && PrevSide==Side) || (PrevThird<=0 && Third<=0)) return;
+    if (!PC || PrevAim<0 || (PrevAim==Aim && PrevSide==Side)) return;
     const FVector Eye=Eyes->GetComponentLocation();
     const FRotator Look=PC->GetControlRotation();
-    const FVector Lens=ShoulderCamera(Eye,Look,PrevThird,PrevAim,PrevSide);
+    const FVector Lens=ShoulderCamera(Eye,Look,PrevAim,PrevSide);
     // Keeping a point a step away from the lens means swinging the view onto the nearest wall or corner,
     // which reads as aim assist.
     // Closer hits are replaced by a far point on the same ray, so the view barely turns.
     // A shoulder swap moves the lens furthest sideways, so it only keeps distant points.
-    const bool bOnlySide=PrevThird==Third && PrevAim==Aim;
+    const bool bOnlySide=PrevAim==Aim;
     const double NearestHeld=bOnlySide ? 2500. : 800.;
     const FVector Hit=PryorsPerspective::Focus(*GetWorld(),this,Lens,Look);
     const double Reach=FVector::Dist(Lens,Hit);
@@ -429,7 +426,7 @@ void APryorsCharacter::KeepAimPoint()
     FRotator Solved=Look;
     for (int32 I=0;I<8;++I)
     {
-        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Third,Aim,Side);
+        const FVector Toward=Held-ShoulderCamera(Eye,Solved,Aim,Side);
         // A point on top of the lens has no stable direction; leave the view as it is.
         if (Toward.SizeSquared()<FMath::Square(40.)) return;
         Solved=Toward.Rotation();
@@ -442,7 +439,6 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     Super::CalcCamera(Dt,View);
     if (Ride)
     {
-        bShowingFirstPerson=false;
         const auto* PC=Cast<APryorsPlayerController>(Controller);
         if (PC && IsLocallyControlled() && !PC->SettingsOpen() && !PC->MapOpen() &&
             !PC->FieldOpen() && !PC->Trading() && PryorsKeys::Down(PC,EPryorsAction::LookBack))
@@ -458,17 +454,15 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
     if (!Out())
     {
         if (!IsLocallyControlled()) return;
-        const float Third=Perspective.ThirdWeight();
         const FVector Eye=View.Location;
         const FRotator Look=GetBaseAimRotation();
         View.Rotation=Look;
-        View.Location=ShoulderCamera(Eye,Look,Third,Aim,Shoulder.Side());
-        SetPerspectiveVisibility(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
-        if (!bShowingFirstPerson)
-            View.FOV=FMath::Lerp(View.FOV,BaseFov-9.f*Aim,Third);
+        View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
+        // In a tight corner the lens falls back to the eye: hide the own body instead of looking out of the head.
+        SetOwnBodyHidden(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
+        View.FOV=BaseFov-9.f*Aim;
         return;
     }
-    bShowingFirstPerson=false;
     const FVector Anchor=GetActorLocation();
     const FVector Wanted=Anchor-GetActorForwardVector()*300+FVector(0,0,180);
     FHitResult Hit;
@@ -489,15 +483,7 @@ namespace
     }
 }
 
-void APryorsCharacter::SetPerspectiveVisibility(bool bFirstPerson)
+void APryorsCharacter::SetOwnBodyHidden(bool bHide)
 {
-    bShowingFirstPerson=bFirstPerson;
-    // Knocked, standing back up or reviving in first person: the player sees their own body play the
-    // Caído clips, with the head folded away (UPryorsBodyMesh), and the camera arms stay hidden.
-    const bool bBody=bFirstPerson && CastChecked<UPryorsBodyMesh>(GetMesh())->ShowsOwnBody();
-    SetOwnerHidden(*GetMesh(),bFirstPerson && !bBody);
-    // Hair and face parts ride the head socket rigidly and do not fold with the head: hide them.
-    for (USceneComponent* Child : GetMesh()->GetAttachChildren())
-        if (Child && Child->GetAttachSocketName()==TEXT("head")) SetOwnerHidden(*Child,bFirstPerson);
-    SetOwnerHidden(*Eyes,!bFirstPerson || bBody);
+    SetOwnerHidden(*GetMesh(),bHide);
 }
