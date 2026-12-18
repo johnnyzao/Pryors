@@ -20,7 +20,10 @@ namespace
 
     FPryorsFieldItem NewItem(APryorsGameMode& Game,uint8 Kind,bool bPersonal=false)
     {
-        return {Game.AllocateFieldItem(),Kind,0,bPersonal};
+        FPryorsFieldItem Item{Game.AllocateFieldItem(),Kind,0,bPersonal};
+        // A new weapon starts at the lowest rarity its class allows; loot and the admin menu can raise it.
+        if (IsWeapon(Kind)) Item.Rarity=LowestRarity(Kind-WeaponBase);
+        return Item;
     }
 
     FPryorsFieldItem* Find(TArray<FPryorsFieldItem>& Items,int32 Id)
@@ -140,14 +143,14 @@ void APryorsPlayerController::ResetPatioInventory(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
 }
 
-bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Design)
+bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
 {
     if (!GetWorld()->GetGameState<APryorsGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
     if (!HasAuthority())
     {
         // The pack belongs to the server. It answers with a notice when the pack is full.
         if (!AdminMode() || !bFieldReady) return false;
-        ServerYardEquip(Design);
+        ServerYardEquip(Design,Rarity);
         return true;
     }
     bool Allowed=AdminMode();
@@ -168,14 +171,18 @@ bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Desi
     if (!Allowed || !bFieldReady) return false;
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
-    if (!FieldEquipment.ContainsByPredicate(Same))
+    // A requested rarity (admin menu) applies to the equipped copy; the shop keeps the copy's own rarity.
+    const auto Grade=[&](FPryorsFieldItem& Item){if (Rarity!=INDEX_NONE) Item.Rarity=ClampRarity(Design,uint8(Rarity));};
+    if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Grade(*Worn);
+    else
     {
         // Stage the swap so a full pack never loses the previous item.
         auto Pack=FieldPack;
         auto* Existing=Pack.FindByPredicate(Same);
         FPryorsFieldItem Next=Existing ? *Existing : NewItem(*GetWorld()->GetAuthGameMode<APryorsGameMode>(),Kind,true);
         if (Existing) Remove(Pack,Next.Id);
-        Next.Cell=Design==1 ? 1 : 0;
+        Grade(Next);
+        Next.Cell=IsPistol(Kind) ? 1 : 0;
         auto* Old=FieldEquipment.FindByPredicate([&](const FPryorsFieldItem& Item){return Item.Cell==Next.Cell;});
         if (Old && !Insert(Pack,*Old))
         {
@@ -183,6 +190,8 @@ bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Desi
             if (!AdminMode() || Same(*Old) || !Old->bPersonal || !IsWeapon(Old->Kind) || Find(FieldPack,Next.Id)) return false;
             Next=*Old;
             Next.Kind=Kind;
+            Next.Rarity=LowestRarity(Design);
+            Grade(Next);
         }
         if (Old)
         {
@@ -194,7 +203,7 @@ bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Desi
         FieldPack=MoveTemp(Pack);
         if (!FieldShortcuts.Contains(Next.Id))
         {
-            const int32 Free=FieldShortcuts[Next.Cell] ? FreeShortcut(FieldShortcuts,WeaponBase) : Next.Cell;
+            const int32 Free=FieldShortcuts[Next.Cell] ? FreeShortcut(FieldShortcuts,Next.Kind) : Next.Cell;
             if (Free!=INDEX_NONE) FieldShortcuts[Free]=Next.Id;
         }
     }
@@ -571,9 +580,10 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         if (Cell==INDEX_NONE)
         {
             if (IsVest(Item.Kind)) Cell=2;
-            else Cell=FieldEquipment.ContainsByPredicate([](const FPryorsFieldItem& P){return P.Cell==0;}) ? 1 : 0;
+            else Cell=IsPistol(Item.Kind) ? 1 : 0;
         }
-        if ((Cell!=2 || !IsVest(Item.Kind)) && ((Cell!=0 && Cell!=1) || !IsWeapon(Item.Kind)))
+        // Primary mount: any weapon but a pistol. Secondary mount: pistols only.
+        if ((Cell!=2 || !IsVest(Item.Kind)) && (!IsWeapon(Item.Kind) || Cell!=(IsPistol(Item.Kind) ? 1 : 0)))
         {
             CityNotice(TEXT("Incompatible equipment slot"));
             return;
@@ -633,7 +643,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
             }
             else if (!FieldShortcuts.Contains(Item.Id))
             {
-                const int32 Free=FieldShortcuts.IsValidIndex(Cell) && !FieldShortcuts[Cell] ? Cell : FreeShortcut(FieldShortcuts,WeaponBase);
+                const int32 Free=FieldShortcuts.IsValidIndex(Cell) && !FieldShortcuts[Cell] ? Cell : FreeShortcut(FieldShortcuts,Item.Kind);
                 if (Free!=INDEX_NONE) FieldShortcuts[Free]=Item.Id;
             }
         }

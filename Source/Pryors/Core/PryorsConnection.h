@@ -92,7 +92,8 @@ public:
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
     void ResetPatioInventory(APryorsCharacter& Runner);
-    bool EquipPatioItem(APryorsCharacter& Runner,int32 Design);
+    // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
+    bool EquipPatioItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(APryorsCharacter& Runner);
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop);
@@ -136,7 +137,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminClear();
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the yard desks of a shared room run on the server.
-    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design);
+    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
