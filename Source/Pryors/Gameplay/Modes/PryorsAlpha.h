@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 
 class APryorsGameMode;
+class APryorsCharacter;
 class APryorsPlayerState;
 class UWorld;
 
@@ -17,6 +18,7 @@ namespace PryorsAlpha
     inline constexpr int32 EntryCount=6;
 
     bool Active(const UWorld* World);
+    bool IsPracticeTarget(const APryorsCharacter& Runner);
     // The room, or a solo test zone opened with the Kit option. Both hand out free equipment.
     bool Equips(const UWorld* World);
     // The smaller side takes the newcomer, so the first two players are always opponents.

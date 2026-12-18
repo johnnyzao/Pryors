@@ -176,6 +176,35 @@ void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
     State->Block->Shop.DeliverCar(*this,Model);
 }
 
+void APryorsPlayerController::ServerYardPractice_Implementation(EPryorsYardPractice Action)
+{
+    auto* World=GetWorld();
+    auto* State=World->GetGameState<APryorsGameState>();
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!AdminMode() || !PryorsAlpha::Active(World) || !State->Block || !Runner) return;
+    auto& Yard=*State->Block;
+    switch (Action)
+    {
+    case EPryorsYardPractice::Restart:
+        if (auto* Game=World->GetAuthGameMode<APryorsGameMode>())
+        {
+            if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
+            Game->ResetRunner(Runner);
+            ResetPatioInventory(*Runner);
+            Yard.Shop.ClearDeliveredCars(*this);
+            CityNotice(TEXT("Rivermouth Yard   /   Free practice"));
+        }
+        break;
+    case EPryorsYardPractice::ClearCars:
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the yard"));
+        else CityNotice(Yard.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        break;
+    case EPryorsYardPractice::Targets:
+        Yard.GoToTargets(*this);
+        break;
+    }
+}
+
 APryorsPlayerController::APryorsPlayerController()
 {
     CreateDefaultSubobject<UPryorsVoiceComponent>(TEXT("SquadVoice"));

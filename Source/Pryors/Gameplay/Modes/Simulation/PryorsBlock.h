@@ -37,6 +37,7 @@ struct FPryorsBlock
     inline static const FVector RigStart{-9000,-3000,73};
     inline static const FVector RigParked{-5000,-3000,73};
     inline static const FVector RigOpen{0,-4200,0};
+    inline static const FVector TargetAccess=Origin+FVector(6550,0,100);
     TWeakObjectPtr<APryorsCharacter> RigBots[RigLast-RigFirst+1];
     TWeakObjectPtr<APryorsCar> RigCars[2];
     double RigIdleAt=0;
@@ -49,11 +50,15 @@ struct FPryorsBlock
     TWeakObjectPtr<APryorsCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
     bool bPaused=false,bCollision=false,bReady=false;
+    bool bPracticeBuilt=false;
     float WalkAcceleration=2048.f;
     int32 Crashes=0,Falls=0,Arrests=0,Hauls=0,Deliveries=0,Reports=0;
     FString Bulletin;
     FVector Spawn(int32 Id) const;
     void Begin(APryorsGameMode& GM);
+    int32 NextTarget=LabFirst;
+    void BuildBots(APryorsGameMode& GM,bool bOneTarget=false);
+    void EnsurePractice(APryorsGameMode& GM);
     void Reset(APryorsGameMode& GM,bool Cycle);
     void Traffic(APryorsGameMode& GM,bool Force);
     void Step(APryorsGameMode& GM);
@@ -63,6 +68,7 @@ struct FPryorsBlock
     void Announce(UWorld* World,const FString& Line);
     void Reward(APryorsGameMode& GM,uint8 Profile);
     void ReportCrime(UWorld* World);
+    void GoToTargets(APryorsPlayerController& PC);
     bool Input(APryorsPlayerController& PC,const FKey& Key);
     void Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
               const APryorsGameState& GS,float Width,float Height) const;

@@ -13,6 +13,8 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Kismet/GameplayStatics.h"
 
+namespace PryorsStreet { bool PracticeLooksReady(); }
+
 namespace
 {
     APryorsCharacter* Visitor(UWorld* World)
@@ -60,12 +62,34 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
     UWorld* World=GM.GetWorld();
     if (PryorsAlpha::Active(World))
     {
-        // Only the players. The room is ready without waiting for the host's pawn.
         bReady=true;
+        BuildRig(GM);
+        ResetRig(GM);
+        PryorsStreet::PracticeLooksReady();
         UE_LOG(LogTemp,Display,TEXT("PRYORS_ALPHA room net=%d port=%d"),int32(World->GetNetMode()),World->URL.Port);
         return;
     }
-    for (int32 I=Shop.bLab ? LabFirst : 1;I<=(Shop.bLab ? LabLast : 8);++I)
+    // The driving lane is next to spawn. Build the distant range over successive
+    // frames once the player has control, instead of dressing twelve bots at once.
+    if (Shop.bLab) { BuildRig(GM); PryorsStreet::PracticeLooksReady(); return; }
+    BuildBots(GM);
+    for (int32 I=0;I<3;++I)
+    {
+        auto* Car=World->SpawnActor<APryorsCar>(Parking(I),FRotator::ZeroRotator);
+        if (!Car) continue;
+        Cars[I]=Car;
+        Car->bEast=I==1;
+        ReturnCar(*Car,I);
+    }
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK bots=%d cars=%d"),GM.GetGameState<APryorsGameState>()->BotCount,
+        int32(Cars[0].IsValid())+int32(Cars[1].IsValid())+int32(Cars[2].IsValid()));
+}
+
+void FPryorsBlock::BuildBots(APryorsGameMode& GM,bool bOneTarget)
+{
+    UWorld* World=GM.GetWorld();
+    const int32 Last=Shop.bLab ? (bOneTarget ? NextTarget : LabLast) : 8;
+    for (int32 I=Shop.bLab ? NextTarget : 1;I<=Last;++I)
     {
         const FTransform T(FRotator::ZeroRotator,Spawn(I));
         auto* Bot=World->SpawnActorDeferred<APryorsCharacter>(APryorsCharacter::StaticClass(),T,nullptr,nullptr,
@@ -86,26 +110,23 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
         Movement->SetMovementMode(MOVE_Walking);
         Bot->FinishSpawning(T);
         Agents[I].Pawn=Bot;
+        if (Shop.bLab) GM.ResetRunner(Bot);
         ++GM.GetGameState<APryorsGameState>()->BotCount;
     }
     if (Shop.bLab)
     {
-        // The run-over rig stays apart from the targets: its two rivals are not counted as bots.
-        BuildRig(GM);
+        NextTarget=Last+1;
+        if (NextTarget<=LabLast) return;
+        bPracticeBuilt=true;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_PATIO bots=%d cars=%d rig=%d"),GM.GetGameState<APryorsGameState>()->BotCount,
             int32(RigCars[0].IsValid())+int32(RigCars[1].IsValid()),int32(RigBots[0].IsValid())+int32(RigBots[1].IsValid()));
-        return;
     }
-    for (int32 I=0;I<3;++I)
-    {
-        auto* Car=World->SpawnActor<APryorsCar>(Parking(I),FRotator::ZeroRotator);
-        if (!Car) continue;
-        Cars[I]=Car;
-        Car->bEast=I==1;
-        ReturnCar(*Car,I);
-    }
-    UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK bots=%d cars=%d"),GM.GetGameState<APryorsGameState>()->BotCount,
-        int32(Cars[0].IsValid())+int32(Cars[1].IsValid())+int32(Cars[2].IsValid()));
+}
+
+void FPryorsBlock::EnsurePractice(APryorsGameMode& GM)
+{
+    if (bPracticeBuilt) return;
+    BuildBots(GM);
 }
 
 void FPryorsBlock::Announce(UWorld* World,const FString& Line)
@@ -229,10 +250,17 @@ void FPryorsBlock::Reward(APryorsGameMode& GM,uint8 Profile)
 void FPryorsBlock::Step(APryorsGameMode& GM)
 {
     auto* World=GM.GetWorld();
-    if (PryorsAlpha::Active(World)) { PryorsAlpha::Step(GM); return; }
+    if (PryorsAlpha::Active(World))
+    {
+        PryorsAlpha::Step(GM);
+        if (!bPracticeBuilt && PryorsStreet::PracticeLooksReady()) BuildBots(GM,true);
+        TendRig(*World);
+        return;
+    }
     if (!bReady) { Reset(GM,false); return; }
     if (Shop.bLab)
     {
+        if (!bPracticeBuilt && !Shop.Open() && PryorsStreet::PracticeLooksReady()) BuildBots(GM,true);
         if (auto* P=Visitor(World))
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
@@ -388,20 +416,49 @@ void FPryorsBlock::Roam(APryorsCharacter& Bot)
     Bot.AddMovementInput(Way.GetSafeNormal2D(),FMath::Clamp(Way.Size2D()/150.,.25,1.),true);
 }
 
+void FPryorsBlock::GoToTargets(APryorsPlayerController& PC)
+{
+    if (!PC.HasAuthority() || !bReady || !Shop.bLab) return;
+    auto* P=Cast<APryorsCharacter>(PC.GetPawn());
+    const auto Say=[&](const FString& Line)
+    {
+        if (PryorsAlpha::Active(PC.GetWorld())) PC.CityNotice(Line);
+        else Announce(PC.GetWorld(),Line);
+    };
+    if (!P || !P->OnFootNow())
+    {
+        Say(TEXT("Exit the car to go to the targets"));
+        return;
+    }
+    P->GetCharacterMovement()->StopMovementImmediately();
+    if (!P->TeleportTo(TargetAccess,FRotator::ZeroRotator))
+    {
+        Say(TEXT("Target access is occupied"));
+        return;
+    }
+    PC.SetControlRotation(FRotator::ZeroRotator);
+    PC.ClientSetRotation(FRotator::ZeroRotator,true);
+    if (auto* Game=PC.GetWorld()->GetAuthGameMode<APryorsGameMode>()) EnsurePractice(*Game);
+    Say(FString::Printf(TEXT("Targets   /   %d bots with vests"),LabLast-LabFirst+1));
+}
+
 bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
     if (PryorsAlpha::Active(World))
     {
-        // Every player leaves alone. The cars, shop and flight of the admin run on the server.
-        // The yard reset, bots and clearing stay with the solo rehearsal: they would change the room for everyone.
+        // The server scopes practice actions to the requesting tester.
         if (PryorsKeys::Is(EPryorsAction::Leave,Key))
         {
             UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Alpha"));
             return true;
         }
         if (Shop.Input(PC,Key)) return true;
-        if (!PC.AdminMode() || !PryorsKeys::Is(EPryorsAction::Flight,Key)) return false;
+        if (!PC.AdminMode()) return false;
+        if (PryorsKeys::Is(EPryorsAction::Trial1,Key)) { PC.ServerYardPractice(EPryorsYardPractice::Restart); return true; }
+        if (PryorsKeys::Is(EPryorsAction::Trial2,Key)) { PC.ServerYardPractice(EPryorsYardPractice::ClearCars); return true; }
+        if (PryorsKeys::Is(EPryorsAction::Trial3,Key)) { PC.ServerYardPractice(EPryorsYardPractice::Targets); return true; }
+        if (!PryorsKeys::Is(EPryorsAction::Flight,Key)) return false;
         auto* P=Cast<APryorsCharacter>(PC.GetPawn());
         if (P && !P->Ride && !P->Out())
             Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
@@ -421,18 +478,7 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
     else if (Shop.bLab)
     {
         if (PryorsKeys::Is(EPryorsAction::Trial1,Key)) Reset(*GM,false);
-        else if (PryorsKeys::Is(EPryorsAction::Trial3,Key))
-        {
-            auto* P=Visitor(World);
-            if (!P || !P->OnFootNow()) { Announce(World,TEXT("Exit the car to go to the targets")); return true; }
-            P->GetCharacterMovement()->StopMovementImmediately();
-            if (P->TeleportTo(Origin+FVector(6550,0,100),FRotator::ZeroRotator))
-            {
-                PC.SetControlRotation(FRotator::ZeroRotator);
-                Announce(World,FString::Printf(TEXT("Targets   /   %d bots with vests"),LabLast-LabFirst+1));
-            }
-            else Announce(World,TEXT("Target access is occupied"));
-        }
+        else if (PryorsKeys::Is(EPryorsAction::Trial3,Key)) GoToTargets(PC);
         else if (PryorsKeys::Is(EPryorsAction::Trial2,Key))
         {
             if (auto* P=Visitor(World); P && !P->Ride)

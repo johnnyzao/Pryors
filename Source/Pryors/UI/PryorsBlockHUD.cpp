@@ -43,8 +43,12 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             {EPryorsAction::YardCars,TEXT("Cars")},{EPryorsAction::YardShop,TEXT("Shop")},{EPryorsAction::Flight,TEXT("Flight")},{EPryorsAction::Leave,TEXT("Leave")}};
         const TPair<EPryorsAction,const TCHAR*> Admin[]={{EPryorsAction::YardCars,TEXT("Cars")},{EPryorsAction::YardShop,TEXT("Shop")},{EPryorsAction::Trial3,TEXT("Bots")},{EPryorsAction::Flight,TEXT("Flight")}};
         float Next=26;
-        for (const auto& H:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,PryorsKeys::Name(H.Key),H.Value,14);
-        if (GS.bAlpha && GS.PlayerArray.Num()<2)
+        for (const auto& Hint:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,PryorsKeys::Name(Hint.Key),Hint.Value,14);
+        int32 People=0;
+        if (GS.bAlpha)
+            for (const APlayerState* Player:GS.PlayerArray)
+                if (Player && !Player->IsABot() && !Player->IsInactive() && ++People>=2) break;
+        if (GS.bAlpha && People<2)
         {
             const UWorld* World=P.GetWorld();
             UI.Panel(24,95,321,62,Paint(0x0C1726,.88f),8);

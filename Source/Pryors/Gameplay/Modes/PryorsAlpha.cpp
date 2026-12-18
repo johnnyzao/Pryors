@@ -22,6 +22,11 @@ bool PryorsAlpha::Active(const UWorld* World)
     return State && State->bAlpha;
 }
 
+bool PryorsAlpha::IsPracticeTarget(const APryorsCharacter& Runner)
+{
+    return Runner.BotNumber>=FPryorsBlock::LabFirst && Runner.BotNumber<=FPryorsBlock::RigLast && Active(Runner.GetWorld());
+}
+
 bool PryorsAlpha::Equips(const UWorld* World)
 {
     if (Active(World)) return true;
@@ -35,7 +40,7 @@ void PryorsAlpha::AssignSide(const UWorld& World,APryorsPlayerState& Player)
     int32 Balance=0;
     if (const auto* State=World.GetGameState<APryorsGameState>())
         for (const auto& Other : State->PlayerArray)
-            if (const auto* Rival=Cast<APryorsPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive())
+            if (const auto* Rival=Cast<APryorsPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive() && !Rival->IsABot())
                 Balance+=Rival->bEast ? -1 : 1;
     Player.bEast=Balance>0;
     Player.Profile=Player.bEast ? PryorsCity::Police : PryorsCity::Thief;

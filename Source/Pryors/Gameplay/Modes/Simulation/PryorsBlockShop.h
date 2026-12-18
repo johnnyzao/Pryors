@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 
 class APryorsCharacter;
+class APryorsCar;
 class APryorsPlayerController;
 namespace PryorsHUDCanvas { struct FBruma; }
 namespace PryorsStore { struct FPage; }
@@ -14,9 +15,13 @@ struct FPryorsBlockShop
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
     inline static const FVector CarDesk{-3850,-825,0};
-    TArray<TWeakObjectPtr<class APryorsCar>> Fleet;
+    TArray<TWeakObjectPtr<APryorsCar>> Fleet;
+    TMap<TWeakObjectPtr<APryorsCar>,TWeakObjectPtr<APryorsPlayerController>> Deliveries;
     bool AtCars(const APryorsCharacter& P) const;
+    uint64 NextOrder=0;
+    TMap<TWeakObjectPtr<APryorsPlayerController>,uint64> PendingCars;
     void ClearFleet();
+    int32 ClearDeliveredCars(APryorsPlayerController& PC);
     void BuyCar(APryorsPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's yard.
     void DeliverCar(APryorsPlayerController& PC,int32 Model);

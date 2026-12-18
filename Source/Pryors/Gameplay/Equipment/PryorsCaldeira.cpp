@@ -4,6 +4,7 @@
 #include "PryorsGame.h"
 #include "PryorsCity.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
 #include "PryorsConnection.h"
 #include "PryorsEstaleiro.h"
 #include "Engine/World.h"
@@ -243,6 +244,7 @@ void APryorsCharacter::ResetUtilities()
 void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVector Origin,uint8 Kind)
 {
     if (!HasAuthority() || Amount<=0 || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
+    const bool bPracticeTarget=PryorsAlpha::IsPracticeTarget(*this);
     if (Downed())
     {
         const int32 Before=DownHP;
@@ -250,7 +252,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
         React((GetActorLocation()-Origin).GetSafeNormal());
         if (!DownHP)
         {
-            if (Source && Source!=this) ++Source->KOs;
+            if (Source && Source!=this && !bPracticeTarget) ++Source->KOs;
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(this);
         }
         if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(!DownHP,false,Before-DownHP,false,false);
@@ -267,7 +269,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
     if (!HP)
     {
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(this);
-        if (Source && Source!=this && Out())
+        if (Source && Source!=this && Out() && !bPracticeTarget)
         {
             Source->RecordKill(*this,false,false,uint8(0x80 | Kind));
             ++Source->KOs;
@@ -379,7 +381,8 @@ void APryorsCloud::Affect()
     for(TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         APryorsCharacter& P=**It;
-        if (!P.Present() || P.ShieldUntil>Now || Civilian(P) || (&P!=Source && P.East()==bSourceEast)) continue;
+        if (!P.Present() || P.ShieldUntil>Now || Civilian(P) ||
+            (&P!=Source && P.East()==bSourceEast && !PryorsAlpha::IsPracticeTarget(P))) continue;
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);

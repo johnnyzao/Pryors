@@ -136,6 +136,13 @@ void APryorsCar::ReleaseGarageOwner()
     bRemoveWhenVacant=true;
 }
 
+bool PryorsFleetMeshes::PrepareGarageCar(int32 Variant)
+{
+    if (Variant<=0 || Variant>=UE_ARRAY_COUNT(Variants) || !FApp::CanEverRender()) return true;
+    const auto& Entry=Variants[Variant];
+    return PryorsFleetMeshes::Prepare(Variant,Entry.Slug,Entry.Paint);
+}
+
 bool APryorsCar::SelectFleetCar(int32 Variant)
 {
     if (!HasAuthority() || Driver || FMath::Abs(Speed)>25.f ||

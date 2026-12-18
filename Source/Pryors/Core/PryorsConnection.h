@@ -12,6 +12,9 @@
 class APryorsCharacter;
 namespace PryorsFieldInventoryUI { struct FView; }
 
+UENUM()
+enum class EPryorsYardPractice : uint8 { Restart, ClearCars, Targets };
+
 namespace PryorsConnection
 {
     inline constexpr TCHAR Full[]=TEXT("Match full.");
@@ -148,6 +151,7 @@ public:
     // Purchases at the yard desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
+    UFUNCTION(Server,Reliable) void ServerYardPractice(EPryorsYardPractice Action);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const PryorsKeys::FEditor& Keys() const { return SettingsPanel.Keys; }

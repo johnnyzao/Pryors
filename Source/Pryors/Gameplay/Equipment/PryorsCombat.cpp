@@ -6,6 +6,7 @@
 #include "PryorsSfx.h"
 #include "TimerManager.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsCar.h"
 #include "PryorsFleetHeight.h"
@@ -112,6 +113,8 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         const auto* B=Other->GetPlayerState<APryorsPlayerState>();
         if (!A || !B || A->Profile==PryorsCity::Civil || B->Profile==PryorsCity::Civil) return;
     }
+    const bool bPracticeTarget=PryorsAlpha::IsPracticeTarget(*Other);
+    const bool bSameSide=East()==Other->East() && !bPracticeTarget;
     PryorsRules::DamageEvent Event;
     FVector Point=Points[0];
     {
@@ -135,7 +138,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     if (Other->Downed())
     {
         // Knock health takes the shot directly. Finishing the runner counts as the elimination.
-        const int32 Damage=East()==Other->East() || Other->ShieldUntil>Clock() ? 0 : PryorsRules::DamageProfile::Round(Event.Total);
+        const int32 Damage=bSameSide || Other->ShieldUntil>Clock() ? 0 : PryorsRules::DamageProfile::Round(Event.Total);
         if (Damage<=0) return;
         const int32 Left=PryorsDown::AfterHit(Other->DownHP,Damage);
         RunnerImpact(FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
@@ -144,7 +147,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
         if (!Left)
         {
-            ++KOs;
+            if (!bPracticeTarget) ++KOs;
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
@@ -152,7 +155,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         return;
     }
     const PryorsRules::Protection Before{Other->HP,Other->Armor};
-    const auto Result=Event.Resolve(Before,East()==Other->East(),Other->ShieldUntil>Clock());
+    const auto Result=Event.Resolve(Before,bSameSide,Other->ShieldUntil>Clock());
     if (!Result.Applied) return;
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
@@ -165,7 +168,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     if (!After.HP)
     {
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
-        if (Other->Out())
+        if (Other->Out() && !bPracticeTarget)
         {
             RecordKill(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             ++KOs;
