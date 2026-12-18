@@ -1,5 +1,6 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsGame.h"
+#include "PryorsCarryStudy.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsKeys.h"
 #include "EngineUtils.h"
@@ -70,6 +71,12 @@ namespace PryorsGestoTest
         static double Start=Now,Last=-1.;
         const double T=Now-Start;
         if (T>25.) return;
+        static bool Reported=false;
+        if (!Reported && PryorsCarryLayers::WeightFor(&P)>.99 && P.GetVelocity().Size2D()>85.)
+        {
+            UE_LOG(LogTemp,Display,TEXT("CARRY_NET moving role=%s"),P.IsLocallyControlled() ? TEXT("owner") : TEXT("proxy"));
+            Reported=true;
+        }
         if (P.IsLocallyControlled())
         {
             auto* PC=Cast<APlayerController>(P.GetController());

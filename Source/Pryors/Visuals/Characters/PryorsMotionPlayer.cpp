@@ -440,6 +440,10 @@ namespace Gesto11
     }
 }
 
+#if !UE_BUILD_SHIPPING
+#include "PryorsCarryLayers.h"
+#endif
+
 bool PryorsConsume::RepairGASP()
 {
 #if UE_BUILD_SHIPPING
@@ -488,6 +492,9 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,EPryorsLowMove Mo
     using namespace Gesto11;
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FPryorsMotionPlayer(); return; }
+#if !UE_BUILD_SHIPPING
+    PryorsCarryLayers::Update(Actor,Dt);
+#endif
     bAlt=Alternate();
     UpdateLow();
     GGround=GroundAlternate(PryorsConsume::RepairGASP());

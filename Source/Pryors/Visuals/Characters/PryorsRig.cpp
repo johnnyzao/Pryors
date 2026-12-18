@@ -8,6 +8,7 @@
 #include "PryorsCity.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsWearPack.h"
+#include "PryorsCarryStudy.h"
 #include "PryorsRunnerAppearance.h"
 #include "PryorsStreet.h"
 #if !UE_BUILD_SHIPPING
@@ -403,7 +404,12 @@ void APryorsCharacter::UpdateRig(float Dt)
         const float LeftHold=bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UPryorsBodyMesh::HeldModel).
-        const bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
+        bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
+#if !UE_BUILD_SHIPPING
+        // The study calibrates both grips on the final pose, including the
+        // right shoulder which normally bypasses PlaceHeldModel via its socket.
+        bPlaced|=bGun && PryorsCarryLayers::WeightFor(this)>.001;
+#endif
         Body->HeldGrip=Estaleiro::BodyGrip(WorldDesign);
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
