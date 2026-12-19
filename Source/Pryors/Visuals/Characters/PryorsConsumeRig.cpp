@@ -5,6 +5,7 @@
 #include "PryorsTradeRules.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsSnortClip.h"
+#include "PryorsMedkit.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "UObject/UObjectHash.h"
@@ -80,6 +81,9 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=PryorsConsume::For(Item);
     const bool bUsing=Gesture!=PryorsConsume::EGesture::None;
+    const bool bKit=Gesture==PryorsConsume::EGesture::Kit && !bRagdoll && OnFootNow();
+    const bool bCostelas=(bKit || bSupplyShown) && PryorsMedkit::Props(*this,bKit,
+        bKit ? PryorsConsume::Progress(ConsumeStart,ConsumeEnd,Clock()) : 0.);
     if (!bUsing && !bSupplyShown)
     {
         // Parent visibility changes propagate to children when switching poses.
@@ -116,7 +120,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         (!bInject || PryorsConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
-    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll);
+    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bCostelas);
     if (Gesture==PryorsConsume::EGesture::Repair && bUsing && bProp &&
         BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva"))
     {

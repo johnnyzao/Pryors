@@ -17,6 +17,7 @@
 #include "PryorsImpactRules.h"
 #include "PryorsRiseClip.h"
 #include "PryorsSnortClip.h"
+#include "PryorsMedkit.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
 
@@ -1918,7 +1919,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const bool bSnort=PryorsConsume::For(Runner->SupplyInHand())==PryorsConsume::EGesture::Snort;
         const double Snort=PryorsSnortClip::Seconds();
         const double At=Runner->Consuming ? Snort*PryorsConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : .8;
-        if (!bSnort || !PryorsSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.))
+        const bool bCostelas=PryorsConsume::For(Runner->SupplyInHand())==PryorsConsume::EGesture::Kit &&
+            PryorsMedkit::Apply(*Mesh,GetEditableComponentSpaceTransforms(),
+                PryorsConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()),Runner->GetVelocity().Size2D());
+        if (!bCostelas && (!bSnort || !PryorsSnortClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),At,1.)))
             ApplyConsumeArms<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner);
     }
     // A clip that starts or ends in one frame (the end of a reload, a weapon swap, a new crouch clip) would
