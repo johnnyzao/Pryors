@@ -190,6 +190,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     {
     case EPryorsSetting::Fov: return TEXT("Field of view");
     case EPryorsSetting::Sensitivity: return TEXT("Mouse sensitivity");
+    case EPryorsSetting::ScopeSensitivity: return TEXT("Scope sensitivity");
     case EPryorsSetting::Confirmation: return TEXT("Confirmation sound");
     case EPryorsSetting::Volume: return TEXT("Master volume");
     case EPryorsSetting::Environment: return TEXT("Ambience");
@@ -232,8 +233,9 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
     }
     case EPryorsSetting::Fov: return FString::Printf(TEXT("%.0f°"),Fov);
     case EPryorsSetting::Sensitivity:
+    case EPryorsSetting::ScopeSensitivity:
     {
-        const FString Value=FString::Printf(TEXT("%.2f"),Sensitivity);
+        const FString Value=FString::Printf(TEXT("%.2f"),Setting==EPryorsSetting::Sensitivity ? Sensitivity : ScopeSensitivity());
         return PryorsText::Portuguese() ? Value.Replace(TEXT("."),TEXT(",")) : Value;
     }
     case EPryorsSetting::Language: return PryorsText::Name(PryorsText::Current());
@@ -256,6 +258,8 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
     case EPryorsSetting::Resolution: return PryorsDisplay::AtLimit(Direction);
     case EPryorsSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
     case EPryorsSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
+    case EPryorsSetting::ScopeSensitivity:
+        return Direction<0 ? ScopeSensitivity()<=ScopeLeast+.001f : ScopeSensitivity()>=ScopeMost-.001f;
     case EPryorsSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
     default: return false;
     }
@@ -264,6 +268,7 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
 bool PryorsSettings::FValues::IsRange(EPryorsSetting Setting)
 {
     return Setting==EPryorsSetting::Fov || Setting==EPryorsSetting::Sensitivity || Setting==EPryorsSetting::Volume ||
+        Setting==EPryorsSetting::ScopeSensitivity ||
         (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface);
 }
 
@@ -273,6 +278,7 @@ float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
     {
     case EPryorsSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
     case EPryorsSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
+    case EPryorsSetting::ScopeSensitivity: return (ScopeSensitivity()-ScopeLeast)/(ScopeMost-ScopeLeast);
     case EPryorsSetting::Volume: return Volume*.01f;
     default: return PryorsSfx::CategoryVolume(Setting)*.01f;
     }
@@ -293,11 +299,44 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
         if (bStore) GConfig->SetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
         return true;
     }
+    if (Setting==EPryorsSetting::ScopeSensitivity) return SetScopeSensitivity(FMath::Lerp(ScopeLeast,ScopeMost,Fraction));
     if (Setting!=EPryorsSetting::Sensitivity) return false;
     const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
     if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
     Sensitivity=Next;
     if (bStore) GConfig->SetString(Section,PryorsSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
+    return true;
+}
+
+namespace
+{
+    constexpr TCHAR ScopeKey[]=TEXT("ScopeSensitivity");
+    float CleanScope(float Value)
+    {
+        using namespace PryorsSettings;
+        return FMath::IsFinite(Value) ? FMath::Clamp(ScopeNotch*FMath::RoundToInt(Value/ScopeNotch),ScopeLeast,ScopeMost) : 1.f;
+    }
+    float& ScopeValue()
+    {
+        static float Value=[]
+        {
+            float Saved=1.f;
+            if (UseMatchSettingsConfig()) GConfig->GetFloat(PryorsSettings::Section,ScopeKey,Saved,GGameUserSettingsIni);
+            return CleanScope(Saved);
+        }();
+        return Value;
+    }
+}
+
+float PryorsSettings::ScopeSensitivity() { return ScopeValue(); }
+
+bool PryorsSettings::SetScopeSensitivity(float Value)
+{
+    Value=CleanScope(Value);
+    if (FMath::IsNearlyEqual(Value,ScopeValue(),.001f)) return false;
+    ScopeValue()=Value;
+    if (UseMatchSettingsConfig())
+        GConfig->SetString(Section,ScopeKey,*FString::Printf(TEXT("%.2f"),Value),GGameUserSettingsIni);
     return true;
 }
 
@@ -310,6 +349,12 @@ void PryorsSettings::Save()
 
 bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting==EPryorsSetting::ScopeSensitivity)
+    {
+        if (!SetScopeSensitivity(ScopeSensitivity()+ScopeNotch*Direction)) return false;
+        Save();
+        return true;
+    }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
@@ -400,6 +445,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
 {
     using namespace PryorsSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
+    if (Setting==EPryorsSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);

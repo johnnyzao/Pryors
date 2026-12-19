@@ -26,7 +26,7 @@ namespace PryorsSettingsPanel
         constexpr FSection Sections[]={
             {TEXT("General"),{3,4,34,35,-1,-1,-1,-1}},
             {TEXT("VIDEO"),{12,13,14,15,16,-1,-1,-1}},
-            {TEXT("Controls"),{1,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1}}
@@ -65,6 +65,7 @@ namespace PryorsSettingsPanel
         static_assert(General[11]==EPryorsSetting::Shoulder && General[12]==EPryorsSetting::Resolution && General[13]==EPryorsSetting::Borderless);
         static_assert(General[34]==EPryorsSetting::AutoReload && General[35]==EPryorsSetting::Language);
         static_assert(General[36]==EPryorsSetting::NametagNames && General[40]==EPryorsSetting::Guild && General[44]==EPryorsSetting::GuildColor);
+        static_assert(General[45]==EPryorsSetting::ScopeSensitivity);
         // Rows drawn as choice buttons: Ombro (Right, Left).
         bool IsChoice(int32 Row)
         {

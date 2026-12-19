@@ -51,7 +51,8 @@ namespace PryorsSettingsPanel
         EPryorsSetting::GuildShape,
         EPryorsSetting::GuildSymbol,
         EPryorsSetting::GuildAccent,
-        EPryorsSetting::GuildColor
+        EPryorsSetting::GuildColor,
+        EPryorsSetting::ScopeSensitivity
     };
     inline constexpr int32 KeyExtras=2;
 

@@ -24,10 +24,10 @@ void PryorsPerspective::FShoulder::Restore(float Preferred)
 }
 
 FVector PryorsPerspective::Place(UWorld& World,const AActor* Ignore,const FVector& Eye,const FRotator& Look,
-    float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset,float Side)
+    float ShoulderAim,FRotator& OutLook,float ShoulderHeightOffset,float Side,bool bScope)
 {
     OutLook=Look;
-    const FVector Offset=BoomOffset(ShoulderAim,Side);
+    const FVector Offset=bScope ? FVector::ZeroVector : BoomOffset(ShoulderAim,Side);
     const FVector Wanted=Eye+Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsShoulder),false,Ignore);
     FHitResult Hit;

@@ -684,9 +684,10 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         }
         if (PryorsKeys::Pressed(PC,EPryorsAction::Pendant)) ServerPendant();
         PC->GetInputMouseDelta(X,Y);
+        const float Turn=Sensitivity*LookScale();
         PC->SetControlRotation(FRotator(
-            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Sensitivity,-84.f,84.f),
-            PC->GetControlRotation().Yaw + X*Sensitivity,0));
+            FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn,-84.f,84.f),
+            PC->GetControlRotation().Yaw + X*Turn,0));
         if (PreparingThrow()) UpdateFacing();
     }
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
@@ -822,7 +823,8 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
         const float Height=GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+LowEyeHeight();
         const float Offset=CastChecked<UPryorsBodyMesh>(GetMesh())->ShoulderHeight()-Height;
         FRotator Rotation;
-        Camera=PryorsPerspective::Place(*GetWorld(),this,Start,View,ShoulderAim,Rotation,Offset,Side);
+        Camera=PryorsPerspective::Place(*GetWorld(),this,Start,View,ShoulderAim,Rotation,Offset,Side,
+            PryorsPerspective::Scoped(DesignIndex(),ShoulderAim));
         Shoulders.Z+=Offset;
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
