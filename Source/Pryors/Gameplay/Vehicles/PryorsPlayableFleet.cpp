@@ -1,6 +1,7 @@
 #include "PryorsCar.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsFleetHeight.h"
+#include "PryorsDrivingPose.h"
 
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -232,6 +233,14 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         }
     }
     if (!FleetReady) return true;
+    if (bRender && !PryorsDrivingPose::HasProfile(Variant)) SteeringWheel->SetStaticMesh(nullptr);
+    else if (bRender)
+    {
+        const auto Fit=PryorsDrivingPose::Fit(Variant);
+        SteeringWheel->SetStaticMesh(PryorsFleetMeshes::BuildSteering(Variant,Parts));
+        SteeringWheel->SetRelativeLocation(FVector(Fit.RimX,Fit.Y,Fit.RimZ+59.));
+        SteeringWheel->SetRelativeRotation(PryorsDrivingPose::WheelRotation(Variant,SteeringPose()));
+    }
     if (!Variant) VisibleIntegrity=255;
     Body->SetVisibility(!Variant);
     if (Lenses) Lenses->SetVisibility(!Variant);
@@ -298,7 +307,7 @@ void APryorsCar::MoveFleetParts(float Dt)
         const auto& Wheel=FleetWheels[Index];
         const FVector Hub=WheelHub(Index);
         const bool bFront=Hub.X>0;
-        const double Steer=bFront ? Rack*.54 : 0.;
+        const double Steer=bFront ? (Speed==0 ? Handwheel : Rack)*.54 : 0.;
         const double RadiusCm=FMath::Max(15.,Hub.Z+14.-TyreSink[Index]);
         // Project chassis translation and rotation onto this tyre's rolling direction.
         const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)

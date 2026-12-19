@@ -13,6 +13,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "PryorsCar.h"
 #include "PryorsFleetHeight.h"
+#include "PryorsDrivingPose.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsNametags.h"
@@ -38,6 +39,12 @@ FVector APryorsCharacter::SeatedHead() const
     };
     static_assert(UE_ARRAY_COUNT(FrontLeft)==APryorsCar::LastGarageCar+1);
     const int32 Model=Ride->FleetIndex();
+    static_assert(UE_ARRAY_COUNT(PryorsDrivingPose::Profiles)<=UE_ARRAY_COUNT(FrontLeft));
+    if (RideSeat==0 && PryorsDrivingPose::HasProfile(Model))
+    {
+        const auto Driver=PryorsDrivingPose::Fit(Model);
+        return Ride->GetActorTransform().TransformPosition(FVector(Driver.X,Driver.Y,Driver.Z));
+    }
     FVector Seat=FrontLeft[Model];
     // Rise with the cabin, keeping the head level with its headrest and
     // window. The pivot sits 73 cm above the road.
@@ -348,11 +355,15 @@ void APryorsCharacter::UpdateState(float Dt)
     if (Ride)
     {
         SetActorLocation(Ride->GetActorLocation()+FVector(0,0,28),false,nullptr,ETeleportType::TeleportPhysics);
-        // The chassis moves in PostPhysics, after characters have updated.
-        if (BodyMesh->GetAttachParent()!=Ride->GetRootComponent())
-            BodyMesh->AttachToComponent(Ride->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
-        BodyMesh->SetWorldLocationAndRotation(SeatedHead()-FVector(0,0,SeatMeshHeight),
-            Ride->GetActorQuat()*FRotator(0,-90,0).Quaternion(),false,nullptr,ETeleportType::TeleportPhysics);
+        // Follow the rendered seat, including suspension, drift lean and
+        // network smoothing. Keep server damage anchors in chassis space.
+        const bool bDriverPose=RideSeat==0 && PryorsDrivingPose::HasProfile(Ride->FleetIndex());
+        auto* Frame=bDriverPose ? Ride->CabinFrame() : Ride->GetRootComponent();
+        if (BodyMesh->GetAttachParent()!=Frame)
+            BodyMesh->AttachToComponent(Frame,FAttachmentTransformRules::KeepWorldTransform);
+        const FVector Seat=Ride->GetActorTransform().InverseTransformPosition(SeatedHead());
+        BodyMesh->SetRelativeLocationAndRotation(Seat+FVector(0,0,(bDriverPose ? 59. : 0.)-SeatMeshHeight),
+            FRotator(0,-90,0),false,nullptr,ETeleportType::TeleportPhysics);
         if (auto* LocalPC=Cast<APryorsPlayerController>(Controller); LocalPC && IsLocallyControlled() &&
             !LocalPC->SettingsOpen() && !LocalPC->MapOpen() && !LocalPC->FieldOpen() && !LocalPC->Trading())
         {
