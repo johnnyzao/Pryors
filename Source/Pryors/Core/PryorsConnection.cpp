@@ -191,7 +191,7 @@ void APryorsPlayerController::ServerYardPractice_Implementation(EPryorsYardPract
         if (auto* Game=World->GetAuthGameMode<APryorsGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
-            Game->ResetRunner(Runner);
+            Game->ResetRunner(Runner,true);
             ResetPatioInventory(*Runner);
             Yard.Shop.ClearDeliveredCars(*this);
             CityNotice(TEXT("Rivermouth Yard   /   Free practice"));

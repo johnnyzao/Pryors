@@ -57,7 +57,7 @@ void FPryorsBlock::BuildRig(APryorsGameMode& GM)
 
 void FPryorsBlock::ResetRig(APryorsGameMode& GM)
 {
-    for (auto& Bot:RigBots) if (Bot.IsValid()) GM.ResetRunner(Bot.Get());
+    for (auto& Bot:RigBots) if (Bot.IsValid()) GM.ResetRunner(Bot.Get(),true);
     for (auto& Car:RigCars) if (Car.IsValid() && Car->Seats()==0) Car->Park();
     RigIdleAt=0;
 }
