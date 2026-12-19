@@ -57,7 +57,8 @@ namespace PryorsStore
             UTexture* Image=nullptr;
             const auto State=bLarge ? PryorsStudio::Portrait(Card.Photo,Image) : PryorsStudio::Photo(Card.Photo,Image);
             if (Image && (Card.Photo.Kind==PryorsStudio::FSubject::Cash ||
-                Card.Photo.Kind==PryorsStudio::FSubject::Ammo || Card.Photo.Kind==PryorsStudio::FSubject::Pouch))
+                Card.Photo.Kind==PryorsStudio::FSubject::Ammo || Card.Photo.Kind==PryorsStudio::FSubject::Pouch ||
+                Card.Photo.Kind==PryorsStudio::FSubject::Card))
             {
                 // A square picture, unlike the studio prints: keep its shape.
                 const float Side=FMath::Min(W,H)*.92f;

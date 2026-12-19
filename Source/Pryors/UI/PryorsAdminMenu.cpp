@@ -203,7 +203,13 @@ void FPryorsAdminMenu::RefreshCatalog()
         const TCHAR* KindLabel = Id <= PryorsTrade::Calafate ? TEXT("Backpack") :
             Id <= PryorsTrade::Ribeira ? TEXT("Vest") :
             Id <= PryorsTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
-        Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), KindLabel, PryorsTrade::Price[Id]),
+        // The shop and the field inventory call the same item by different names: the card shows both.
+        // The bag has one name and five levels, so its card shows the rarity.
+        const auto Def = PryorsFieldGrid::Describe(uint8(Id));
+        const FString Field = Id <= PryorsTrade::Calafate ? FString(Rarities[Def.Rarity]) : Def.Detail;
+        const FString Label = Field.IsEmpty() || Field == PryorsTrade::ItemName(Id) ? FString(KindLabel) :
+            FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
+        Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, PryorsTrade::Price[Id]),
             Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
             Gear, TradeItem, Id});
     }
@@ -278,9 +284,14 @@ void FPryorsAdminMenu::Filter()
 {
     if (Tab == Objects) LoadObjects();
     Visible.Reset();
+    // The search reads the name and the line under it, in English and in the player's language.
+    const FString Wanted = Plain(Query);
+    const auto Says = [&](const FString& Text)
+    {
+        return Plain(Text).Contains(Wanted) || Plain(PryorsText::Show(Text)).Contains(Wanted);
+    };
     for (int32 I = 0; I < Items.Num(); ++I)
-        if (Items[I].Category == Tab && (Query.IsEmpty() || Plain(Items[I].Name).Contains(Plain(Query)) ||
-            Plain(PryorsText::Show(Items[I].Name)).Contains(Plain(Query)))) Visible.Add(I);
+        if (Items[I].Category == Tab && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
     Row = Visible.IsEmpty() ? 0 : FMath::Clamp(Row, 0, Visible.Num() - 1);
 }
 
