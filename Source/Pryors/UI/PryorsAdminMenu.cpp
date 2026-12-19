@@ -192,7 +192,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     }
 
     // 2. Utilities (Caldeira) — automatically reflects every registered utility.
-    for (int32 I = 0; I < Caldeira::Count; ++I)
+    for (const int32 I : Caldeira::Active)
     {
         Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
     }
@@ -269,7 +269,8 @@ void FPryorsAdminMenu::LoadObjects()
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
         if (Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/"))) continue;
+        if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/")) ||
+            Pkg.StartsWith(TEXT("/Game/Pryors/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         Nice.RemoveFromStart(TEXT("SKM_"));
