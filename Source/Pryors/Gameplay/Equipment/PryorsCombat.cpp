@@ -231,8 +231,9 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim)
     if (Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
     Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);
-    if (auto* PC=Cast<APryorsPlayerController>(Victim->GetController()); PC && PC->bHasBase)
-        PC->LoseGoods(Victim,true);
+    if (auto* PC=Cast<APryorsPlayerController>(Victim->GetController()); PC &&
+        (PC->bHasBase || (PryorsAlpha::Equips(GetWorld()) && !PryorsAlpha::Active(GetWorld()))))
+        PC->LoseGoods(Victim,true,true);
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<APryorsGameState>()->Block;

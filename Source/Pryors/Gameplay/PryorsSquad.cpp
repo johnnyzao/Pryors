@@ -48,7 +48,7 @@ bool APryorsCharacter::CarriesSyringe() const
 
 bool APryorsPlayerController::FieldCarries(uint8 Kind) const
 {
-    return FieldPack.ContainsByPredicate([Kind](const FPryorsFieldItem& Item) { return Item.Kind==Kind; });
+    return FieldCarried().ContainsByPredicate([Kind](const FPryorsFieldItem& Item) { return Item.Kind==Kind; });
 }
 
 void APryorsCharacter::StopRescue(bool bNotice)

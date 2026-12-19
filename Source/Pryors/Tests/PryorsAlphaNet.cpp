@@ -139,7 +139,7 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
 {
     TMap<int32,int32> Count,Stacks;
     int32 Weapons=0;
-    for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment})
+    for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment,&PC.FieldPouch})
         for (const auto& Item : *Items)
             if (PryorsFieldGrid::IsWeapon(Item.Kind)) ++Weapons;
             else
@@ -361,7 +361,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         break;
     case 1:
         {
-            // The guest wears a pouch and puts cash inside, all through the server, before the knockout.
+            // The guest wears a pouch and puts the bandages of the kit inside, all through the server, before the knockout.
             using namespace PryorsFieldGrid;
             static int32 Packed=0;
             const auto IdOf=[&PC](uint8 Kind)
@@ -372,14 +372,13 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             if (!Packed)
             {
                 PC.ServerAdminItem(FPryorsAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
-                PC.ServerAdminItem(FPryorsAdminMenu::CashStack,5000,FString(),TEXT("Cash"),false);
                 ++Packed;
             }
-            else if (Packed==1 && IdOf(PouchBase) && IdOf(Cash))
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(PryorsTrade::Dobra))
             {
                 PC.ServerFieldAccess(0,uint8(PryorsFieldInventoryUI::EMode::Player),nullptr);
                 PC.ServerFieldMove(0,IdOf(PouchBase),uint8(PryorsFieldInventoryUI::EZone::Equipment),INDEX_NONE);
-                PC.ServerFieldMove(0,IdOf(Cash),uint8(PryorsFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(PryorsTrade::Dobra),uint8(PryorsFieldInventoryUI::EZone::Pouch),INDEX_NONE);
                 PC.ServerFieldAccess(0,0,nullptr);
                 ++Packed;
             }
@@ -407,7 +406,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=PryorsFieldGrid::Cash || PC.FieldPouch[0].Count!=5000)
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=PryorsTrade::Dobra || PC.FieldPouch[0].Count!=PryorsAlpha::Bandages)
         { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
         Advance(Stage,TEXT("returned-with-pouch"));
         break;

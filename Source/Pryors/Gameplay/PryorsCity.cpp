@@ -288,7 +288,6 @@ void APryorsGameMode::CityTick(float Dt)
     }
     if (PC)
     {
-        PC->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && PC->IsLocalController()) ResetRunner(Runner);
         PC->CityReward(PryorsCity::Thief,Sale,true);
     }

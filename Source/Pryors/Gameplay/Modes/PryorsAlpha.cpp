@@ -86,6 +86,9 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     Applying=FieldApplying=Meals=Bandages=0;
     Runner.Consuming=0;
     Runner.UtilityReady.Reset();
+    // A room fills the kit again for every life. Alone in the test zone, what a death took stays lost until a restart.
+    const bool bFill=!bFieldReady || PryorsAlpha::Active(GetWorld());
+    const uint64 Left=Wallet.Carry;
     // This wallet only exists in this session. The player's vault is neither read nor written.
     Wallet={};
     // Lookout: the two-plate vest, so a plate change happens early in every duel.
@@ -98,8 +101,16 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         Identity->MarketPack=uint8(Calafate);
         Identity->ForceNetUpdate();
     }
-    Wallet.Carry=Unit(Plate)*PryorsAlpha::Plates+Unit(Dobra)*PryorsAlpha::Bandages+Unit(Posto)*PryorsAlpha::Kits+
-        Unit(Seringa)*PryorsAlpha::Syringes+Unit(Cocaine)*PryorsAlpha::Cocaines+Unit(Estiva)*PryorsAlpha::RepairKits;
+    const TPair<int32,int32> Kit[]={{Plate,PryorsAlpha::Plates},{Dobra,PryorsAlpha::Bandages},{Posto,PryorsAlpha::Kits},
+        {Seringa,PryorsAlpha::Syringes},{Cocaine,PryorsAlpha::Cocaines},{Estiva,PryorsAlpha::RepairKits}};
+    Wallet.Carry=Left;
+    if (bFill)
+    {
+        Wallet.Carry=0;
+        // What the pouch kept counts as part of the new kit.
+        for (const auto& Supply : Kit)
+            Wallet.Carry+=Unit(Supply.Key)*FMath::Max(0,Supply.Value-PryorsFieldGrid::Units(FieldPouch,uint8(Supply.Key)));
+    }
     // Weapons and shortcuts chosen by the player survive a knockout.
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Vigia,true);
@@ -109,9 +120,10 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     for (const uint8 Kind : {uint8(Plate),uint8(Dobra),uint8(Posto)})
     {
         const auto Bound=[&](const FPryorsFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
-        const auto* Item=FieldPack.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
+        const auto Carried=FieldCarried();
+        const auto* Item=Carried.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
         const int32 Free=PryorsFieldGrid::FreeShortcut(FieldShortcuts,Kind);
-        if (Item && Free!=INDEX_NONE && !FieldPack.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
+        if (Item && Free!=INDEX_NONE && !Carried.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
     }
     FieldDefaultWeapon(Runner);
     Runner.ForceNetUpdate();

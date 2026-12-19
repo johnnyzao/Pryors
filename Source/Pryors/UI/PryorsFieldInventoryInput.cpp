@@ -107,7 +107,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
-        const FPryorsFieldItem* Item=Find(FieldPack,FieldShortcuts[I]);
+        const FPryorsFieldItem* Item=FindCarried(FieldShortcuts[I]);
         if (!Item) Item=Find(FieldEquipment,FieldShortcuts[I]);
         if (!Item) continue;
         auto Shortcut=Card(*Item);
@@ -200,12 +200,12 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
         if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : TEXT("Take");
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : TEXT("Remove");
-        else if (Equipped || Pouched) V.PrimaryAction=TEXT("Store");
+        else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=PryorsTrade::Escuta && Selected->Kind<PryorsTrade::Count &&
             Selected->Kind!=PryorsTrade::Estiva) V.PrimaryAction=TEXT("Use");
-        if (V.Mode==EMode::Player && Selected->Kind!=Case && !Pouched &&
+        if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
     }
@@ -238,7 +238,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             else if (Target.Zone==EZone::Pouch) V.bCanDrop=CanPouch(FieldPouch,V.PouchSpaces,*Item,Target.Cell);
             else if (Target.Zone==EZone::Hotbar)
                 V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :
-                    CanBindShortcut(FieldShortcuts,FieldPack,FieldEquipment,*Item,Target.Cell);
+                    CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,*Item,Target.Cell);
         }
     }
     return V;
@@ -297,7 +297,8 @@ void APryorsPlayerController::FieldButton(int32 Action)
         TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(InPack ? EZone::External : EZone::Pack),INDEX_NONE);
     }
-    else if (!InPack)
+    // A consumable of the pouch is used from there, like one of the backpack.
+    else if (!InPack && !Find(FieldPouch,FieldSelected))
     {
         TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Pack),INDEX_NONE);
@@ -318,7 +319,7 @@ void APryorsPlayerController::FieldButton(int32 Action)
 
 void APryorsPlayerController::SelectFieldItem(int32 Id)
 {
-    const auto* Item=Find(FieldPack,Id);
+    const auto* Item=FindCarried(Id);
     if (Item && Item->Kind==PryorsTrade::Estiva)
     {
         if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
@@ -375,7 +376,8 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         if (FieldSelected) FieldButton(0);
         else if (FieldLocalMode==Mode(EMode::Player))
         {
-            const auto* Supply=FieldPack.FindByPredicate([](const FPryorsFieldItem& Item)
+            const auto Carried=FieldCarried();
+            const auto* Supply=Carried.FindByPredicate([](const FPryorsFieldItem& Item)
                 { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::Estiva; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
@@ -395,7 +397,8 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 if (FieldMouse(Point,Width,Height))
                 {
                     const FHit Over=Hit(FieldView(),Width,Height,Point);
-                    if (Over.Id && (Over.Zone==EZone::Pack || Over.Zone==EZone::Equipment || Over.Zone==EZone::External)) Chosen=Over.Id;
+                    if (Over.Id && (Over.Zone==EZone::Pack || Over.Zone==EZone::Equipment ||
+                        Over.Zone==EZone::External || Over.Zone==EZone::Pouch)) Chosen=Over.Id;
                 }
                 if (Chosen) ServerFieldMove(FieldRequest,Chosen,Zone(EZone::Hotbar),I);
             }
@@ -495,7 +498,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         // back to the backpack); with only the backpack, weapons and vests go on or off. Anything else is only
         // selected, for Enter, the right button or a shortcut key.
         FieldSelected=Target.Id;
-        const auto* Packed=Find(FieldPack,Target.Id);
+        const auto* Packed=FindCarried(Target.Id);
         const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind) ||
             IsPouch(Packed->Kind);
         if (Moves && Target.Zone!=EZone::Hotbar)
