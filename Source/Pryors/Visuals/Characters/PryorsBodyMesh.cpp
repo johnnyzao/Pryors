@@ -1957,13 +1957,13 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             if (!bMotionFree) PlaceHeldModel(Bones,Ref);
         }
     }
-    // The support hand takes the Breaker's handguard when the sights come up.
+    // The support hand takes the Breaker's and the Crag's handguard when the sights come up.
     const float SupportWeight=ShootWeight*float(1.-SlidePose);
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==0 && SupportWeight>0.f &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && (Runner->DesignIndex()==0 || Runner->DesignIndex()==3) && SupportWeight>0.f &&
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
-        // Raised Breaker: the left hand closes round the handguard, as in the camera arms (PryorsSupportGrip).
-        // Only the Breaker for now; the other weapons keep the clip's hand.
+        // Raised weapon: the left hand closes round the handguard, as in the camera arms (PryorsSupportGrip).
+        // Only the Breaker and the Crag for now; the other weapons keep the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
@@ -1971,7 +1971,23 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         auto& Pose=GetEditableComponentSpaceTransforms();
         if (Pose.IsValidIndex(Grip))
             PryorsSupportGrip::Apply(Pose,Ref,HeldGrip*(Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity)*Pose[Grip],
-                0,SupportWeight*(1.f-MirrorWeight));
+                Runner->DesignIndex(),SupportWeight*(1.f-MirrorWeight));
+    }
+    // Crag: once the magazine is in, the right hand works the bolt while the model stays where it was held.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==PryorsBolt::Design &&
+        Runner->ReloadUntil>Runner->Clock() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !IsSimulatingPhysics())
+    {
+        const double Phase=1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::MatchSlot(Runner->bCompact).ReloadSeconds;
+        const double Weight=PryorsBolt::Hand(Phase);
+        const auto* Held=HeldModel.Get();
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        if (Weight>0. && Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Pose.IsValidIndex(GripBone))
+        {
+            const FTransform Bolt=PryorsBolt::At(Phase);
+            const double Lift=FMath::RadiansToDegrees(Bolt.GetRotation().GetAngle());
+            PryorsSupportGrip::Bolt(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),HeldGrip*GripRight*Pose[GripBone],
+                Bolt.TransformPosition(PryorsBolt::Knob),50.+.5*Lift,Weight);
+        }
     }
 #if !UE_BUILD_SHIPPING
     if (bSampled && Runner && ShootClip.Get() && !Runner->Downed() && !Runner->ShowConsumeGesture() &&
