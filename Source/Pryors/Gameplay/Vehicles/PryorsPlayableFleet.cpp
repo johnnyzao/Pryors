@@ -95,11 +95,12 @@ const TCHAR* APryorsCar::FleetName(int32 Variant)
 PryorsDriving::Tune APryorsCar::DriveTune() const
 {
     const auto Model=Variants[FleetVariant].Class;
+    bool Trial=false;
 #if !UE_BUILD_SHIPPING
     static const bool Preview=FParse::Param(FCommandLine::Get(),TEXT("FleetBalance"));
-    if (Preview && GetNetMode()==NM_Standalone) return PryorsDriving::PreviewProfile(Model);
+    Trial=Preview && GetNetMode()==NM_Standalone;
 #endif
-    return PryorsDriving::Profile(Model);
+    return PryorsDriving::FleetProfile(Model,FleetVariant,Trial);
 }
 
 FVector APryorsCar::FleetExtent(int32 Variant)
