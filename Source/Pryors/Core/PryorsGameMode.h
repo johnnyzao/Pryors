@@ -13,6 +13,10 @@ class APryorsGameMode : public AGameModeBase
 {
     GENERATED_BODY()
 public:
+    void RecoverInventoryCase(APryorsCharacter* Player)
+    {
+        if (Holder.Get()==Player) DropCase(true);
+    }
     APryorsGameMode();
     virtual void InitGameState() override;
     // Every rename (login, setname) keeps the 3 to 10 character rule of the nametags.

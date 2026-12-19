@@ -171,6 +171,7 @@ void PryorsSettings::FValues::Load()
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,ConfirmDelete,bConfirmDelete,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirm,GGameUserSettingsIni);
         GConfig->GetInt(Section,PryorsSettings::Volume,Volume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AimToggle,bAimToggle,GGameUserSettingsIni);
@@ -191,6 +192,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     case EPryorsSetting::Fov: return TEXT("Field of view");
     case EPryorsSetting::Sensitivity: return TEXT("Mouse sensitivity");
     case EPryorsSetting::ScopeSensitivity: return TEXT("Scope sensitivity");
+    case EPryorsSetting::ConfirmDelete: return TEXT("Confirm item deletion");
     case EPryorsSetting::Confirmation: return TEXT("Confirmation sound");
     case EPryorsSetting::Volume: return TEXT("Master volume");
     case EPryorsSetting::Environment: return TEXT("Ambience");
@@ -215,6 +217,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
     if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
     if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
+    if (Setting==EPryorsSetting::ConfirmDelete) return bConfirmDelete;
     return Setting==EPryorsSetting::Confirmation && bConfirm;
 }
 
@@ -375,6 +378,11 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
         Value=FString::SanitizeFloat(Sensitivity);
         break;
     }
+    case EPryorsSetting::ConfirmDelete:
+        bConfirmDelete=!bConfirmDelete;
+        Name=ConfirmDelete;
+        Value=bConfirmDelete ? TEXT("True") : TEXT("False");
+        break;
     case EPryorsSetting::Confirmation:
         bConfirm=!bConfirm;
         Name=Confirmation;
@@ -431,6 +439,7 @@ void APryorsCharacter::LoadMatchSettings()
     if (UseMatchSettingsConfig())
     {
         GConfig->GetFloat(Section,PryorsSettings::Sensitivity,Sensitivity,GGameUserSettingsIni);
+        GConfig->GetBool(Section,ConfirmDelete,bConfirmDelete,GGameUserSettingsIni);
         GConfig->GetBool(Section,Confirmation,bConfirmSound,GGameUserSettingsIni);
         GConfig->GetInt(Section,Volume,MasterVolume,GGameUserSettingsIni);
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
@@ -466,6 +475,11 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
         Value=FString::SanitizeFloat(Sensitivity);
         break;
     }
+    case EPryorsSetting::ConfirmDelete:
+        bConfirmDelete=!bConfirmDelete;
+        Name=ConfirmDelete;
+        Value=bConfirmDelete ? TEXT("True") : TEXT("False");
+        break;
     case EPryorsSetting::Confirmation:
         bConfirmSound=!bConfirmSound;
         Name=Confirmation;
@@ -702,6 +716,7 @@ PryorsSettings::FValues APryorsPlayerController::MatchPrefs() const
     {
         Prefs.Fov=Runner->BaseFov;
         Prefs.Sensitivity=Runner->Sensitivity;
+        Prefs.bConfirmDelete=Runner->bConfirmDelete;
         Prefs.bConfirm=Runner->bConfirmSound;
         Prefs.Volume=Runner->MasterVolume;
         Prefs.bAimToggle=Runner->PerspectiveOptions.bAimToggle;

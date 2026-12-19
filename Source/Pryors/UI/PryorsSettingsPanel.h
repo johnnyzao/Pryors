@@ -52,7 +52,7 @@ namespace PryorsSettingsPanel
         EPryorsSetting::GuildSymbol,
         EPryorsSetting::GuildAccent,
         EPryorsSetting::GuildColor,
-        EPryorsSetting::ScopeSensitivity
+        EPryorsSetting::ScopeSensitivity,EPryorsSetting::ConfirmDelete
     };
     inline constexpr int32 KeyExtras=2;
 
