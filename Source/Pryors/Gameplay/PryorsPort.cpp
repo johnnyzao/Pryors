@@ -1,6 +1,7 @@
 ﻿#include "PryorsPort.h"
 
 #include "PryorsCity.h"
+#include "PryorsRoads.h"
 #include "Components/PointLightComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/TextRenderComponent.h"
@@ -47,6 +48,7 @@ void PryorsPort::Build(UWorld* World)
     for (TActorIterator<AActor> It(World); It; ++It)
         if (It->ActorHasTag(PortDressingTag)) return;
 
+    PryorsRoads::JoinRoads(World);
     auto* Cube = LoadObject<UStaticMesh>(nullptr, TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (!Cube) return;
 

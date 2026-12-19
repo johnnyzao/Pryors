@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+
 #include "PryorsRepair.h"
 #include "PryorsDents.h"
 #include "PryorsContact.h"
@@ -61,6 +62,7 @@ bool APryorsCar::RepairInPlace()
 void APryorsCar::ResetDamage()
 {
     Integrity=100;
+    CollisionRemainder=0;
     bBurnt=false;
     Crumple=0;
     SideFolds=0;
@@ -95,13 +97,16 @@ float APryorsCar::TakeDamage(float DamageAmount,const FDamageEvent& Event,AContr
 }
 
 void APryorsCar::RecordCollision(const FVector& Outward,const FVector& Arm,const FVector& Impulse,
-                                  float Closing,bool Pair,bool Pane)
+                                  float Closing,bool Pair,bool Pane,float OtherMass)
 {
     const FRotator Rotation=GetActorRotation();
     const auto Local=Rotation.UnrotateVector(Arm);
     const auto Side=Rotation.UnrotateVector(Outward);
     const uint8 Panel=FMath::Abs(Side.X)>=FMath::Abs(Side.Y) ? (Side.X>=0 ? 0 : 1) : (Side.Y<0 ? 2 : 3);
-    const int32 Cost=PryorsDriving::CrashCost(Pane ? Closing*.62f : Closing,Pair,DriveTune().Mass);
+    const int32 Units=DriveTune().CollisionUnits(Pane ? Closing*.62f : Closing,OtherMass,Panel);
+    CollisionRemainder+=Units;
+    const int32 Cost=CollisionRemainder/PryorsDriving::DamageScale;
+    CollisionRemainder%=PryorsDriving::DamageScale;
     const uint8 Prior=Integrity;
     DamageBody(Outward,Cost,PryorsDriving::CanIgnite(Pair,Closing),Local.X);
     if (Contacts.Num()>=16) Contacts.RemoveAt(0,1,EAllowShrinking::No);
@@ -229,11 +234,9 @@ FVector APryorsCar::ResolvePair(APryorsCar& Other,const FHitResult& Hit,const FP
     if (Closing<=0) return Safe;
     const auto Lever=[](const FVector& R,const FVector& Axis){return float(FVector::CrossProduct(R,Axis).Z);};
     const auto ModelA=CollisionBody(), ModelB=Other.CollisionBody();
-    const float J=PryorsDriving::NormalImpulse(Closing,Lever(ArmA,Normal),Lever(ArmB,Normal),ModelA,ModelB);
-    const float SpinA=Lever(ArmA,Tangent),SpinB=Lever(ArmB,Tangent);
-    const float SlipSpeed=Relative.Dot(Tangent);
-    const float Grip=FMath::Clamp(SlipSpeed/PryorsDriving::EffectiveInvMass(ModelA,ModelB,SpinA,SpinB),-.24f*J,.24f*J);
-    const FVector Push=Normal*J+Tangent*Grip;
+    const auto Impulse=PryorsDriving::SolvePair(Closing,Relative.Dot(Tangent),
+        Lever(ArmA,Normal),Lever(ArmB,Normal),Lever(ArmA,Tangent),Lever(ArmB,Tangent),ModelA,ModelB);
+    const FVector Push=Normal*Impulse.Normal+Tangent*Impulse.Tangent;
     ReceivePush(Velocity+Push*ModelA.InvMass(),ArmA,Push);
     Other.ReceivePush(Counter-Push*ModelB.InvMass(),ArmB,-Push);
     // Suppress repeated bumper pressure only between these two cars. A third
@@ -248,8 +251,8 @@ FVector APryorsCar::ResolvePair(APryorsCar& Other,const FHitResult& Hit,const FP
         const uint8 Strength=uint8(FMath::Min(255.f,Closing*255.f/3900.f));
         WallImpact(Patch,Normal,PryorsContact::Metal,Strength);
         Other.WallImpact(Patch,-Normal,PryorsContact::Metal,Strength);
-        RecordCollision(-Normal,ArmA,Push,Closing,true);
-        Other.RecordCollision(Normal,ArmB,-Push,Closing,true);
+        RecordCollision(-Normal,ArmA,Push,Closing,true,false,ModelB.Mass);
+        Other.RecordCollision(Normal,ArmB,-Push,Closing,true,false,ModelA.Mass);
     }
     return Safe;
 }

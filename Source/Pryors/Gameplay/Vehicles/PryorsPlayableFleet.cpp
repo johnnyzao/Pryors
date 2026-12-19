@@ -1,7 +1,11 @@
 #include "PryorsCar.h"
+#include "PryorsBike.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsDrivingPose.h"
+#include "PryorsSideDoors.h"
+#include "Engine/World.h"
+#include "HAL/IConsoleManager.h"
 
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -56,6 +60,14 @@ namespace
         Section(-234,-155,94,16,85), Section(-155,145,98,13,80),
         Section(145,235,91,14,61), Section(-110,75,74,79,119)
     };
+    const FPryorsCarShape Vento[]={
+        Section(-123,-56,11.5,12,71), Section(-77,61,27.6,16,105),
+        Section(34,92,34.5,67,136), Section(55,122,10.4,12,71)
+    };
+    const FPryorsCarShape Faisca[]={
+        Section(-118,-52,11.5,12,71), Section(-75,58,25.3,16,99),
+        Section(32,90,33.4,63,124), Section(52,117,10.4,12,71)
+    };
     const FVariant Variants[]={
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),PryorsDriving::VehicleClass::Supercar,183.,Mare},
         {TEXT("bica"),TEXT("Bica"),TEXT("foam"),PryorsDriving::VehicleClass::Compact,162.70,Bica},
@@ -65,6 +77,8 @@ namespace
         {TEXT("regente"),TEXT("Regent"),TEXT("foam"),PryorsDriving::VehicleClass::SportSedan,256.,Regente},
         {TEXT("mare"),TEXT("Tidal GT"),TEXT("sea"),PryorsDriving::VehicleClass::Supercar,218.,Tidal},
         {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,235.,Lambo},
+        {TEXT("vento"),TEXT("Wind RS"),TEXT("foam"),PryorsDriving::VehicleClass::TouringBike,90.,Vento},
+        {TEXT("faisca"),TEXT("Spark 600"),TEXT("slate"),PryorsDriving::VehicleClass::StreetBike,86.,Faisca},
     };
     static_assert(UE_ARRAY_COUNT(Variants)==APryorsCar::LastGarageCar+1);
     static_assert(UE_ARRAY_COUNT(PryorsFleetHeight::Profiles)==UE_ARRAY_COUNT(Variants));
@@ -92,15 +106,37 @@ const TCHAR* APryorsCar::FleetName(int32 Variant)
 {
     return Variant>=0 && Variant<UE_ARRAY_COUNT(Variants) ? Variants[Variant].Label : TEXT("");
 }
-PryorsDriving::Tune APryorsCar::DriveTune() const
+#if !UE_BUILD_SHIPPING
+static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Pryors.FleetHandling"),0,
+    TEXT("Standalone handling comparison: 0 previous, 1 fleet trial."));
+static TAutoConsoleVariable<int32> BicaDriftMode(TEXT("Pryors.BicaDrift"),0,
+    TEXT("Standalone Bica drift comparison: 0 approved, 1 experimental."));
+#endif
+static PryorsDriving::Tune GarageTune(int32 Variant,ENetMode Mode)
 {
-    const auto Model=Variants[FleetVariant].Class;
+    const auto Model=Variants[Variant].Class;
+    // Bikes use the same garage profile on the client and the authority.
     bool Trial=false;
 #if !UE_BUILD_SHIPPING
     static const bool Preview=FParse::Param(FCommandLine::Get(),TEXT("FleetBalance"));
-    Trial=Preview && GetNetMode()==NM_Standalone;
+    Trial=Preview && Mode==NM_Standalone;
 #endif
-    return PryorsDriving::FleetProfile(Model,FleetVariant,Trial);
+    auto Tune=PryorsDriving::FleetProfile(Model,Variant,Trial);
+#if !UE_BUILD_SHIPPING
+    if (Mode==NM_Standalone && FleetHandlingMode.GetValueOnGameThread()==1)
+        return PryorsDriving::FleetHandlingTrial(Tune,Variant);
+    if (Variant==1 && Mode==NM_Standalone && BicaDriftMode.GetValueOnGameThread()==1)
+    {
+        Tune.ProgressiveDrift=true;
+        Tune.DriftCarry=.38f;
+    }
+#endif
+    return Tune;
+}
+
+PryorsDriving::Tune APryorsCar::DriveTune() const
+{
+    return GarageTune(FleetVariant,GetNetMode());
 }
 
 FVector APryorsCar::FleetExtent(int32 Variant)
@@ -166,6 +202,13 @@ bool APryorsCar::SelectFleetCar(int32 Variant)
 bool APryorsCar::ApplyFleetVariant(int32 Variant)
 {
     if (Variant<0 || Variant>=UE_ARRAY_COUNT(Variants)) return false;
+    // FleetLineup selects the model before BeginPlay. Validate the constructor's
+    // chassis before replacing any parts or changing collision on the actor.
+    if (!IsValid(GetRootComponent()) || Hull.Get()!=GetRootComponent())
+    {
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_FLEET invalid chassis actor=%s variant=%d"),*GetName(),Variant);
+        return false;
+    }
     TArray<PryorsFleetMeshes::FPart> Parts;
     const auto& Entry=Variants[Variant];
     // Dedicated and headless instances simulate the same footprint without creating render resources.
@@ -180,33 +223,37 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
     TArray<TSharedPtr<FPryorsPanelSource>> Sources;
     for (const auto& Part:Parts)
     {
-        auto* Mesh=bRender ? PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points) : nullptr;
+        UStaticMesh* Mesh=nullptr;
+        if (bRender)
+            Mesh=Part.Name.ToString().StartsWith(TEXT("Roda_"))
+                ? PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points)
+                : PryorsFleetMeshes::BuildDentable(*Part.Geometry);
         if (bRender && !Mesh) return false;
         Meshes.Add(Mesh);
         Sources.Add(Part.Geometry);
     }
     TArray<PryorsFleetMeshes::FPart> Bay;
-    if (bRender && Variant && (!PryorsFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
+    if (bRender && Variant && Variant<=LastFourWheelVariant && (!PryorsFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6 && Bay.Num()!=9))) return false;
+    ResetSideDoors();
     for (auto& Piece:MotorParts) Piece->DestroyComponent();
     MotorParts.Reset();
     ReleaseGTBonnet();
     Bonnet=nullptr;
     HoodPhase=0;
     HoodOpen=false;
-    PrepareFleetPanels(Sources);
     FleetOriginal=Meshes.IsEmpty() ? nullptr : Meshes[0];
     for (const auto& Part:FleetParts) Part->DestroyComponent();
     FleetParts.Reset();
     FleetWheels.Reset();
+    for (auto& Caliper:FleetBrakes) Caliper->DestroyComponent();
+    FleetBrakes.Reset();
     FleetHubs.Reset();
     TyreSink.Reset();
     DriveMotion={};
+    LeanRoll=LeanPitch=LeanLastSpeed=0.f;
     WheelAngles.Reset();
     WheelLastYaw=GetActorRotation().Yaw;
     FleetDoors.Reset();
-    DoorOccupied[0]=DoorOccupied[1]=false;
-    DoorTime[0]=DoorTime[1]=0.f;
-    DoorRiders=0;
     const FVector Extent=FleetExtent(Variant);
     BootDistance=Entry.Boot;
     Hull->SetCollisionEnabled(ECollisionEnabled::NoCollision);
@@ -235,7 +282,7 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         }
     }
     if (!FleetReady) return true;
-    if (bRender && !PryorsDrivingPose::HasProfile(Variant)) SteeringWheel->SetStaticMesh(nullptr);
+    if (bRender && (Variant>LastFourWheelVariant || !PryorsDrivingPose::HasProfile(Variant))) SteeringWheel->SetStaticMesh(nullptr);
     else if (bRender)
     {
         const auto Fit=PryorsDrivingPose::Fit(Variant);
@@ -268,12 +315,27 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         if (Name=="Hood") Bonnet=Component;
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
+    if (bRender && !Parts.IsEmpty())
+    {
+        const auto& Brakes=Parts[0].Geometry->Brakes;
+        for (int32 I=0;I<Brakes.Num();++I)
+        {
+            auto* Caliper=NewObject<UStaticMeshComponent>(this);
+            Caliper->SetupAttachment(Body);
+            Caliper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Caliper->SetCanEverAffectNavigation(false);
+            Caliper->SetStaticMesh(PryorsFleetMeshes::Build(*Brakes[I],Brakes[I]->Points));
+            Caliper->SetRelativeLocation(FleetHubs[I]);
+            Caliper->RegisterComponent();
+            FleetBrakes.Add(Caliper);
+        }
+    }
     for (const auto& Part:Bay)
     {
         auto* Piece=NewObject<UStaticMeshComponent>(this);
         Piece->SetupAttachment(Body);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Piece->SetStaticMesh(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points));
+        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(*Part.Geometry));
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;
@@ -288,13 +350,24 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
     }
+    PrepareFleetPanels(Sources);
+    // Prepare the moving panels during yard delivery, before the first interaction.
+    // City traffic builds them on demand so parked cars do not retain extra meshes.
+    if (bRender && Variant >= 1 && Variant <= 6 && GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
+    {
+        SideDoorVisual = MakeShared<FPryorsSideDoors>();
+        if (!SideDoorVisual->Build(Variant,*Body,FleetParts)) ResetSideDoors();
+    }
+    // On authority, SelectFleetCar commits FleetVariant only after this succeeds.
+    const auto Performance=GarageTune(Variant,GetNetMode());
     if (FParse::Param(FCommandLine::Get(),TEXT("FleetBalance")))
     {
-        const auto Balance=PryorsDriving::PreviewProfile(Entry.Class);
+        const auto& Balance=Performance;
         UE_LOG(LogTemp,Display,TEXT("FLEET_BALANCE %s front=%.2f height=%.2f inertia=%.2f"),Entry.Slug,Balance.FrontShare,Balance.CentreHeight,Balance.YawInertia);
     }
-    UE_LOG(LogTemp,Display,TEXT("PRYORS_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d"),
-        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,PryorsDriving::Profile(Entry.Class).ForwardSpeed,int32(GetNetMode()));
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_FLEET selected=%s wheels=%d doors=%d length=%.0f width=%.0f speed=%.0f net=%d kmh=%.0f launch=%.2f falloff=%.3f brake=%.2f"),
+        Entry.Slug,FleetWheels.Num(),FleetDoors.Num(),Extent.X*2,Extent.Y*2,Performance.ForwardSpeed,int32(GetNetMode()),
+        Performance.ForwardSpeed*.036f,Performance.Launch,Performance.Falloff,Performance.ServiceBrake());
     return true;
 }
 
@@ -309,33 +382,24 @@ void APryorsCar::MoveFleetParts(float Dt)
         const auto& Wheel=FleetWheels[Index];
         const FVector Hub=WheelHub(Index);
         const bool bFront=Hub.X>0;
-        const double Steer=bFront ? (Speed==0 ? Handwheel : Rack)*.54 : 0.;
-        const double RadiusCm=FMath::Max(15.,Hub.Z+14.-TyreSink[Index]);
+        const double Steer=!bFront ? 0. : IsMotorcycle()
+            ? PryorsBike::Curve(Speed,Speed==0 ? Handwheel : Rack,DriveTune(),PryorsBike::Grip(TyreFlats())).Fork
+                +FMath::DegreesToRadians(.65f*FMath::Clamp(Slip,-18.f,18.f))*FMath::Clamp(-Slip*Rack,0.f,1.f)
+            : (Speed==0 ? Handwheel : Rack)*.54;
+        const float Sink=TyreSink.IsValidIndex(Index) ? TyreSink[Index] : 0.f;
+        const double RadiusCm=FMath::Max(15.,Hub.Z+14.-Sink);
         // Project chassis translation and rotation onto this tyre's rolling direction.
         const double Travel=Speed*Dt*FMath::Cos(FMath::DegreesToRadians(double(Slip))-Steer)
             +DeltaYaw*(Hub.X*FMath::Sin(Steer)-Hub.Y*FMath::Cos(Steer));
         double& Pitch=WheelAngles[Index];
         if ((bFront || !bRearLocked) && Speed!=0)
             Pitch=FMath::Fmod(Pitch-FMath::RadiansToDegrees(Travel/RadiusCm),360.);
-        Wheel->SetRelativeLocationAndRotation(Hub+FVector(0,0,TyreLift[Index]),FRotator(Pitch,FMath::RadiansToDegrees(Steer),0));
-    }
-    // The last two shell pieces pivot at the A pillars. Occupancy replicates
-    // independently of the boot, so each client can play the entry/exit cycle.
-    if (FleetVariant==7 && FleetParts.Num()==8)
-    {
-        const bool Occupied[]={Occupant(0)!=nullptr,Occupant(1)!=nullptr};
-        // Changing seat inside the cabin opens no door.
-        const int32 Riders=int32(Occupied[0])+int32(Occupied[1]);
-        const bool bDoorUsed=Riders!=DoorRiders;
-        DoorRiders=Riders;
-        for (int32 I=0;I<2;++I)
-        {
-            if (bDoorUsed && Occupied[I]!=DoorOccupied[I]) DoorTime[I]=1.f;
-            DoorOccupied[I]=Occupied[I];
-            DoorTime[I]=FMath::Max(0.f,DoorTime[I]-Dt);
-            const float Lift=FMath::Sin(PI*DoorTime[I]);
-            FleetParts[6+I]->SetRelativeRotation(FRotator(-56.*Lift*Lift,(I ? -1. : 1.)*12.*Lift,0));
-        }
+        const float Lift=TyreLift.IsValidIndex(Index) ? TyreLift[Index] : 0.f;
+        const FVector Centre=Hub+FVector(0,0,Lift+WheelStroke(Index));
+        const double Yaw=FMath::RadiansToDegrees(Steer);
+        Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
+        if (FleetBrakes.IsValidIndex(Index))
+            FleetBrakes[Index]->SetRelativeLocationAndRotation(Centre,FRotator(0,Yaw,0));
     }
     for (const auto& Door:FleetDoors)
     {
@@ -347,7 +411,8 @@ void APryorsCar::MoveFleetParts(float Dt)
             continue;
         }
         // OpenAngle stays in the replicated 0..68 range used for receiving bags.
-        const double Pitch=FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
+        const double Pitch=IsMotorcycle() ? -55. :
+            FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
         const FQuat Swing=FRotator(Pitch*Travel,0,0).Quaternion();
         Door->SetRelativeRotation(Swing);
         if (MotorParts.Num()!=9) continue;

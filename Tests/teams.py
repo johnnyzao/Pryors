@@ -8,6 +8,7 @@ import tempfile
 import time
 from pathlib import Path
 from pryors_output import OUTPUT, capture_directory
+from pryors_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
 APP = ROOT / "Builds/Pryors/Windows/Pryors/Binaries/Win64/Pryors.exe"
@@ -38,7 +39,7 @@ class Player:
         self.messages = []
         self.samples = 0
         flags = ["-RenderOffscreen", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384", "-windowed", "-ResX=900", "-ResY=600"] if render else ["-nullrhi"]
-        self.proc = subprocess.Popen(
+        self.proc = launch_game(
             [str(app), url, "-game", "-NoSound", "-NoSteam", "-NoAnalytics", "-unattended",
              "-nosplash", "-NoCrashDialog", "-forcelogflush", "-NoLogTimes", "-ExecCmds=t.MaxFPS 35",
              f"-abslog={self.log}", f"-UserDir={run / name}", f"-PryorsBayProbe={self.path}",

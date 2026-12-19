@@ -21,9 +21,14 @@ function New-FixtureFile([string]$Path, [string]$Content = '', [int]$AgeMinutes 
 
 try {
     [void][IO.Directory]::CreateDirectory($tools)
-    foreach ($name in 'Pryors.ps1', 'Atalhos.ps1') {
+    foreach ($name in 'Pryors.ps1', 'Atalhos.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
         Copy-Item -LiteralPath (Join-Path "$PSScriptRoot/../Tools" $name) -Destination $tools
     }
+    # Keep both contenders on the same isolated mutex, away from real sessions.
+    $runner=Join-Path $tools 'Invoke-PryorsEditor.ps1'
+    $gateName='PryorsEditorStartup'
+    $copy=[IO.File]::ReadAllText($runner)
+    [IO.File]::WriteAllText($runner,$copy.Replace($gateName,($gateName+[guid]::NewGuid().ToString('N'))))
     New-FixtureFile 'Pryors.uproject' '{"EngineAssociation":"5.9"}'
     New-FixtureFile 'Content/Pryors/Maps/Baia.umap'
     New-FixtureFile 'Content/Pryors/Maps/Menu.umap'
@@ -37,6 +42,20 @@ try {
         '{"Modules":{"Pryors":"UnrealEditor-Pryors-selected-Win64-DebugGame.dll"}}'
     New-FixtureFile 'Source/Pryors/Audio/PryorsSfx.cpp' -AgeMinutes 10
     New-FixtureFile 'Source/Pryors/UI/PryorsMenu.cpp' -AgeMinutes 40
+    $objects='Intermediate/Build/Win64/x64/UnrealEditor/Development/Pryors'
+    $header=Join-Path $fixture 'Source/Pryors/PryorsCar.h'
+    New-FixtureFile 'Source/Pryors/PryorsCar.h' 'first layout' 25
+    $inputs=@()
+    foreach ($unit in 'PryorsCar','PryorsPlayableFleet') {
+        New-FixtureFile "Source/Pryors/$unit.cpp" '' 25
+        $deps=@{Data=@{Source=(Join-Path $fixture "Source/Pryors/$unit.cpp");Includes=@($header)}}
+        New-FixtureFile "$objects/$unit.cpp.dep.json" ($deps | ConvertTo-Json -Depth 4)
+        New-FixtureFile "$objects/$unit.cpp.obj" 'object' 20
+        $inputs+='"'+(Join-Path $fixture "$objects/$unit.cpp.obj")+'"'
+    }
+    foreach ($suffix in '','-7493') {
+        Set-Content -LiteralPath (Join-Path $fixture "$objects/UnrealEditor-Pryors$suffix.dll.rsp") -Value $inputs -Encoding Ascii
+    }
 
     $shortcut = & $installer -EngineRoot $engine
     $shell = New-Object -ComObject WScript.Shell
@@ -71,13 +90,36 @@ try {
         Microsoft.PowerShell.Management\Get-ChildItem -LiteralPath $LiteralPath -Recurse:$Recurse -File:$File
     }
     function Get-CimInstance($ClassName, $Filter) {
+        if ($Filter -match 'dotnet') {
+            if ($buildState.Pending) {
+                return [pscustomobject]@{ CommandLine = "dotnet UnrealBuildTool.dll PryorsEditor Win64 Development -Project=$($project.Replace('\','/'))" }
+            }
+            return
+        }
         [pscustomobject]@{ CommandLine = "UnrealEditor-Cmd.exe `"$project`" /Game/Pryors/Maps/Baia -server -port=7777" }
     }
-    function Start-Process($FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle) {
+    function Start-Process($FilePath, $ArgumentList, $WorkingDirectory, $WindowStyle, [switch]$PassThru) {
+        $ArgumentList=$ArgumentList -join ' '
         Confirm (Test-Path -LiteralPath $FilePath -PathType Leaf) "Unexpected executable: $FilePath"
         $runs.Add(@{ FilePath = $FilePath; Arguments = $ArgumentList; WorkingDirectory = $WorkingDirectory })
+        $proc=[pscustomobject]@{HasExited=$false;Modules=@();Polls=0}
+        $proc | Add-Member ScriptMethod Refresh {
+            $this.Polls++
+            if ($this.Polls -gt 1) {
+                $name=(Get-Content -Raw "$fixture/Binaries/Win64/UnrealEditor.modules" | ConvertFrom-Json).Modules.Pryors
+                $this.Modules=@([pscustomobject]@{FileName=(Get-Item "$fixture/Binaries/Win64/$name").FullName})
+            }
+        }
+        return $proc
     }
 
+    $buildState=@{Pending=$false}
+    function Start-Sleep($Seconds,$Milliseconds) {
+        if ($Milliseconds) { $buildState.Polls++; return }
+        Confirm ($buildState.Pending -and $runs.Count -eq 4) 'Unexpected wait or early launch.'
+        $buildState.Pending=$false
+        New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Pryors":"UnrealEditor-Pryors.dll"}}'
+    }
     New-FixtureFile 'Saved/LiveTestResolution.ini' '1920x1080'
     & $launcher Live -Menu -EngineRoot $engine -WarningVariable menuWarnings -WarningAction SilentlyContinue
     Confirm ($runs.Count -eq 1) 'Expected one Menu launch alongside the server.'
@@ -122,6 +164,63 @@ try {
     $failure = $null
     try { & $launcher Live -Menu -EngineRoot $engine } catch { $failure = $_ }
     Confirm ($runs.Count -eq 4 -and $failure.Exception.Message -match 'requires Development') 'DebugGame manifest was not blocked.'
+    New-FixtureFile 'Binaries/Win64/UnrealEditor-Pryors.dll' 'ready'
+    $manifest=Join-Path $fixture 'Binaries/Win64/UnrealEditor.modules'
+    Remove-Item -LiteralPath $manifest
+    foreach ($invalid in $null,'{','{}','{"Modules":{"Pryors":"UnrealEditor-Pryors-123.dll"}}') {
+        if ($invalid) { New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' $invalid }
+        $failure=$null
+        try { & $launcher Live -Menu -EngineRoot $engine } catch { $failure=$_ }
+        Confirm ($runs.Count -eq 4 -and $failure.Exception.Message -match 'needs a rebuild') 'Invalid module allowed a launch.'
+    }
+    Remove-Item -LiteralPath $manifest
+    $buildState.Pending=$true
+    & $launcher Live -Menu -EngineRoot $engine
+    Confirm (!$buildState.Pending -and $runs.Count -eq 5) 'Launch did not resume after compilation.'
+    Confirm ($buildState.Polls -eq 5) 'Did not wait for each process to load its module.'
+    # Reproduce a relink where Car.cpp picked up the new layout but Fleet.cpp did not.
+    New-FixtureFile 'Source/Pryors/PryorsCar.h' 'new layout' 15
+    New-FixtureFile "$objects/PryorsCar.cpp.obj" 'updated' 10
+    $failure=$null
+    try { & (Join-Path $tools 'Wait-PryorsModule.ps1') } catch { $failure=$_ }
+    Confirm ($failure.Exception.Message -match 'PryorsPlayableFleet.cpp.obj predates') 'Mixed class layouts passed validation.'
+    New-FixtureFile "$objects/PryorsPlayableFleet.cpp.obj" 'updated' 10
+    $null=& (Join-Path $tools 'Wait-PryorsModule.ps1')
+    # Two independent processes contend for the real gate. The first build
+    # modifies a source once, so its retry must precede the next build.
+    New-FixtureFile 'fake-build.cmd' @'
+@echo off
+if /i not "%2"=="-WaitMutex" exit /b 31
+if "%1"=="fail" exit /b 32
+echo begin %1>>"%~dp0sequence.txt"
+if not exist "%~dp0edited" (
+  echo edit>>"%~dp0Source\Pryors\UI\PryorsMenu.cpp"
+  echo yes>"%~dp0edited"
+)
+powershell.exe -NoProfile -Command "Start-Sleep -Milliseconds 350"
+echo end %1>>"%~dp0sequence.txt"
+exit /b 0
+'@
+    $fake=Join-Path $fixture 'fake-build.cmd'
+    $jobs=foreach ($label in 'A','B') {
+        Start-Job -ArgumentList $runner,$fake,$label -ScriptBlock {
+            param($runner,$fake,$label)
+            & $runner -Build -FilePath $fake -ArgumentList @($label)
+        }
+    }
+    try {
+        $jobs | Wait-Job | Receive-Job -ErrorAction Stop
+    } finally { $jobs | Remove-Job -Force }
+    $sequence=(Get-Content (Join-Path $fixture 'sequence.txt')) -join ','
+    Confirm ($sequence -in 'begin A,end A,begin A,end A,begin B,end B','begin B,end B,begin B,end B,begin A,end A') "Concurrent build sequence: $sequence"
+    $failure=$null
+    try { & $runner -Build -FilePath $fake -ArgumentList @('fail') } catch { $failure=$_ }
+    Confirm ($failure.Exception.Message -match 'UnrealBuildTool: 32') 'Failed build was accepted.'
+    $failure=$null
+    try { & (Join-Path $tools 'Wait-PryorsModule.ps1') } catch { $failure=$_ }
+    Confirm ($failure.Exception.Message -match 'Unverified') 'Failed build left an eligible DLL.'
+    & $runner -Build -FilePath $fake -ArgumentList @('recovery')
+    $null=& (Join-Path $tools 'Wait-PryorsModule.ps1')
     Write-Output 'Pryors launcher PASS'
 } finally {
     $resolved = (Resolve-Path -LiteralPath $fixture).ProviderPath

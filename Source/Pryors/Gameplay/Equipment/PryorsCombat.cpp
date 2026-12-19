@@ -36,7 +36,7 @@ FVector APryorsCharacter::SeatedHead() const
     // Cabin coordinates relative to each chassis pivot, in garage order.
     static const FVector FrontLeft[]={
         {-22,-35,35}, {-4,-33,45}, {57,-40,87},
-        {83,-50,153}, {4,-42,70}, {-1,-40,58}, {-22,-35,35}, {-24,-36,25}
+        {83,-50,153}, {4,-42,70}, {-1,-40,58}, {-22,-35,35}, {-24,-36,25}, {-9,0,89}, {-10,0,87}
     };
     static_assert(UE_ARRAY_COUNT(FrontLeft)==APryorsCar::LastGarageCar+1);
     const int32 Model=Ride->FleetIndex();
@@ -44,6 +44,8 @@ FVector APryorsCharacter::SeatedHead() const
     if ((RideSeat==0 && PryorsDrivingPose::HasProfile(Model)) || PryorsPassengerPose::HasSeat(Model,RideSeat))
     {
         const auto Occupant=PryorsPassengerPose::Fit(Model,RideSeat);
+        if (Ride->IsMotorcycle() && Ride->CabinFrame())
+            return Ride->CabinFrame()->GetComponentTransform().TransformPosition(FVector(Occupant.X,Occupant.Y,Occupant.Z+59.));
         return Ride->GetActorTransform().TransformPosition(FVector(Occupant.X,Occupant.Y,Occupant.Z));
     }
     FVector Seat=FrontLeft[Model];
@@ -376,7 +378,10 @@ void APryorsCharacter::UpdateState(float Dt)
         auto* Frame=bCabinPose ? Ride->CabinFrame() : Ride->GetRootComponent();
         if (BodyMesh->GetAttachParent()!=Frame)
             BodyMesh->AttachToComponent(Frame,FAttachmentTransformRules::KeepWorldTransform);
-        const FVector Seat=Ride->GetActorTransform().InverseTransformPosition(SeatedHead());
+        // A rider already inherits the entire bank through CabinFrame.
+        const FVector Seat=Ride->IsMotorcycle() && bCabinPose
+            ? Frame->GetComponentTransform().InverseTransformPosition(SeatedHead())-FVector(0,0,59.)
+            : Ride->GetActorTransform().InverseTransformPosition(SeatedHead());
         BodyMesh->SetRelativeLocationAndRotation(Seat+FVector(0,0,(bCabinPose ? 59. : 0.)-SeatMeshHeight),
             FRotator(0,-90,0),false,nullptr,ETeleportType::TeleportPhysics);
         if (auto* LocalPC=Cast<APryorsPlayerController>(Controller); LocalPC && IsLocallyControlled() &&
@@ -492,9 +497,14 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
             // BeginView adds the vehicle heading. Keep the normal orbit intact for release and exit.
             FPryorsCarLook Rear;
             Rear.Yaw=180.f;
-            Ride->Follow(0.f,Rear,View);
+            Rear.BeginView(Ride->CameraHeading());
+            Ride->PlaceCamera(Rear,View);
         }
-        else Ride->Follow(Dt,CarLook,View);
+        else
+        {
+            if (!CarLook.bInitialized) CarLook.BeginView(Ride->CameraHeading());
+            Ride->PlaceCamera(CarLook,View);
+        }
         return;
     }
     if (!Out())

@@ -7,6 +7,7 @@ import subprocess
 import tempfile
 
 from field_inventory import BAIA, ROOT, Probe, engine_editor
+from pryors_editor import launch_game
 from pryors_output import OUTPUT
 
 
@@ -80,7 +81,7 @@ def main():
         port = reservation.getsockname()[1]
     with tempfile.TemporaryDirectory(prefix="utility-switch-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
-        process = subprocess.Popen([
+        process = launch_game([
             str(editor), str(ROOT / "Pryors.uproject"), BAIA, "-game", "-RenderOffscreen",
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig", "-NoAnalytics",

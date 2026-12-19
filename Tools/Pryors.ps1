@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [ValidateSet('Check','Build','Map','Play','Test','Editor','Live','Varanda','Solo','Host','Join','Pair','Package')]
     [string]$Action='Check',
@@ -8,6 +8,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$Patio,
+    [switch]$BikePair,
     [switch]$Training,
     [switch]$Base,
     [switch]$CityServer,
@@ -94,15 +95,22 @@ if (!$usePackage) {
     if (!$framework) { throw 'The Unreal Editor build requires the .NET Framework SDK (4.8 recommended).' }
 }
 function Build-PryorsEditor {
-    & (Join-Path $PSScriptRoot 'Compilar.ps1') -Project $project -EngineRoot $EngineRoot
-    if ($LASTEXITCODE) {throw "UnrealBuildTool: $LASTEXITCODE"}
+    $build=Join-Path $EngineRoot "Engine/Build/BatchFiles/Build.bat"
+    $buildArgs=@('PryorsEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
+    if ($Action -eq "Package" -and (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue)) {
+        # Preserve the editor modules used by open sessions during package preparation.
+        do { $suffix=Get-Random -Minimum 1000 -Maximum 9999 }
+        while (Test-Path "$root/Binaries/Win64/UnrealEditor-Pryors-$suffix.dll")
+        $buildArgs+="-ModuleWithSuffix=Pryors,$suffix"
+    }
+    & $editorRunner -Build -FilePath $build -ArgumentList $buildArgs
     # The Niagara template stays in the developer's engine installation.
     $effect=Join-Path $root 'Content/Pryors/Effects/NS_Ricochet.uasset'
     if (!(Test-Path -LiteralPath $effect)) {
         $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
         $script=Join-Path $PSScriptRoot 'effects.py'
         $opts='"'+$project+'" -run=pythonscript -script="'+$script+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
-        $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -WindowStyle Hidden -PassThru
+        $run=& $editorRunner -FilePath $commandlet -ArgumentList $opts -Wait
         if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $effect)) {
             throw 'Niagara setup failed. See Saved/Logs/Pryors.log.'
         }
@@ -114,7 +122,7 @@ function New-PryorsMap {
     if (Test-Path -LiteralPath $marker) {Remove-Item -LiteralPath $marker}
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
     $opts='"' + $project + '" -run=pythonscript -script="' + $script + '" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
-    $process=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Hidden
+    $process=& $editorRunner -FilePath $commandlet -ArgumentList $opts
     $process.WaitForExit()
     if($process.ExitCode -ne 0 -or !(Test-Path -LiteralPath $marker) -or !(Test-Path -LiteralPath $map)){
         throw 'Map generation failed. See Saved/Logs/Pryors.log.'
@@ -128,6 +136,7 @@ function Start-PryorsGame([string]$Travel,[int]$Left) {
     if ($LowMem) { $opts+=' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384' }
     # Two windows side by side. Every other launch follows the window chosen in Definições.
     if ($Action -eq 'Pair') { $opts+=' -windowed -ResX=900 -ResY=600 -WinX=' + $Left + ' -WinY=70' }
+    if (!$usePackage) { return & $editorRunner -FilePath $app -ArgumentList $opts -WindowStyle Normal }
     Start-Process -FilePath $app -ArgumentList $opts -WorkingDirectory $root -PassThru -WindowStyle Normal
 }
 if($Action -eq 'Join' -and $Address -notmatch '^[a-zA-Z0-9.-]+(:[0-9]{1,5})?$'){throw 'Invalid host.'}
@@ -145,19 +154,14 @@ $nameOption=if ($Nickname) { "?PryorsName=$Nickname" } else { '' }
 # An Alpha-Tester room is a listen game in the Pátio that equips everyone.
 $room=if ($Alpha) { '/Game/Pryors/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Pryors/Maps/Baia?listen' }
 $joinOption=if ($Alpha) { '?Alpha' } else { '' }
+$checkModule=Join-Path $PSScriptRoot 'Wait-PryorsModule.ps1'
+$editorRunner=Join-Path $PSScriptRoot 'Invoke-PryorsEditor.ps1'
 if ($Action -eq 'Live') {
     if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
-    $module=Get-Item -LiteralPath (Join-Path $root 'Binaries/Win64/UnrealEditor-Pryors.dll') -ErrorAction SilentlyContinue
-    $devManifest=Join-Path $root 'Binaries/Win64/UnrealEditor.modules'
-    if (Test-Path -LiteralPath $devManifest) {
-        $devName=(Get-Content -Raw -LiteralPath $devManifest | ConvertFrom-Json).Modules.Pryors
-        if ($devName -and [IO.Path]::GetFileName($devName) -eq $devName) {
-            $module=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$devName") -ErrorAction SilentlyContinue
-        }
-    }
+    $module=& $checkModule -AllowMissing
     # Always launch the Development module built by Build-PryorsEditor.
     $newer=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
         Where-Object { $_.Extension -in '.cpp','.h','.inl','.cs' -and (!$module -or $_.LastWriteTimeUtc -gt $module.LastWriteTimeUtc) } |
@@ -171,6 +175,7 @@ if ($Action -eq 'Live') {
             throw 'Pryors Live needs a rebuild. Close the active session before relaunching.'
         } else {
             Build-PryorsEditor
+            $null=& $checkModule
         }
     }
     if (!$Patio -and !(Test-Path -LiteralPath $map)) { New-PryorsMap }
@@ -182,11 +187,12 @@ if ($Action -eq 'Live') {
         if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "UDP $Port is in use." }
         $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
         $options+="/Game/Pryors/Maps/Baia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
-        $city=Start-Process -FilePath $serverPath -ArgumentList $options -WorkingDirectory $root -WindowStyle Hidden -PassThru
+        $city=& $editorRunner -FilePath $serverPath -ArgumentList $options
         Write-Output "Baía local 127.0.0.1:$Port   PID $($city.Id)"
         return
     } elseif ($Patio) {
         $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=18592"
+        if ($BikePair) { $options+=' -BikePair -ExecCmds="Pryors.DoorLineup"' }
     } elseif ($Menu) {
         $options+='/Game/Pryors/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
@@ -206,14 +212,12 @@ if ($Action -eq 'Live') {
     }
     if ($LowMem) { $options+=' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384' }
     # Verify the final command and manifest after any rebuild, including Live Coding suffixes.
-    $liveModule = if (Test-Path -LiteralPath $devManifest) {
-        (Get-Content -Raw -LiteralPath $devManifest | ConvertFrom-Json).Modules.Pryors
-    }
+    $liveModule=(& $checkModule).Name
     if ((Split-Path -Leaf $editor) -ne 'UnrealEditor.exe' -or
         $options -match '(?:^|\s)-debug(?:game)?(?:\s|$)' -or $liveModule -match 'DebugGame') {
         throw 'Pryors Live requires Development. DebugGame launch blocked.'
     }
-    Start-Process -FilePath $editor -ArgumentList $options -WorkingDirectory $root -WindowStyle Normal
+    $null=& $editorRunner -FilePath $editor -ArgumentList $options -WindowStyle Normal
     return
 }
 if (!$usePackage) { Build-PryorsEditor }
@@ -224,12 +228,12 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
     $generator=Join-Path $PSScriptRoot 'build_gallery.py'
     $commandlet=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
     $opts='"'+$project+'" -run=pythonscript -script="'+$generator+'" -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics'
-    $run=Start-Process -FilePath $commandlet -ArgumentList $opts -WorkingDirectory $root -Wait -PassThru -WindowStyle Hidden
+    $run=& $editorRunner -FilePath $commandlet -ArgumentList $opts -Wait
     if ($run.ExitCode -ne 0 -or !(Test-Path -LiteralPath $gallery)) { throw 'Gallery generation failed.' }
 }
 switch ($Action) {
     'Play' { Start-PryorsGame '/Game/Pryors/Maps/Menu' 10 }
-    'Editor' { Start-Process -FilePath $editor -ArgumentList ('"' + $project + '"') -WorkingDirectory $root }
+    'Editor' { $null=& $editorRunner -FilePath $editor -ArgumentList ('"' + $project + '"') -WindowStyle Normal }
     'Solo' { if ($legacyPatio) { Start-PryorsGame "$patioTravel$nameOption" 10 } else { Start-PryorsGame "/Game/Pryors/Maps/Baia$nameOption" 10 } }
     'Host' { Start-PryorsGame "$room$nameOption -port=$Port" 10 }
     'Join' { Start-PryorsGame "$Address$joinOption$nameOption" 930 }
@@ -246,7 +250,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/Baia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/Baia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')

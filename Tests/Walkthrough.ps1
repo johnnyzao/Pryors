@@ -1,4 +1,4 @@
-﻿[CmdletBinding()]
+[CmdletBinding()]
 param(
     [switch]$Pair,
     [switch]$CarCamera,
@@ -45,7 +45,7 @@ if (!$Executable) {
         $EngineRoot=(Get-ItemProperty -LiteralPath "HKLM:/SOFTWARE/EpicGames/Unreal Engine/$version").InstalledDirectory
     }
     $Executable=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-    if ($DebugGame) { $Executable=Join-Path $EngineRoot 'Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame-Cmd.exe' }
+
     $prefix='"'+$project+'" '
 }
 if (!(Test-Path -LiteralPath $Executable)) { throw "Missing $Executable" }
@@ -113,7 +113,7 @@ function Start-PryorsTest([string]$Role,[string]$Travel) {
     }
     $flags+=' -UserDir="'+(Join-Path $run.FullName $Role)+'"'
     $arg=$prefix+$Travel+' '+$flags+' -abslog="'+$log+'"'
-    $sessions[$Role]=Start-Process -FilePath $Executable -ArgumentList $arg -WorkingDirectory $root -WindowStyle Hidden -PassThru
+    $sessions[$Role]=& (Join-Path $root 'Tools/Invoke-PryorsEditor.ps1') -FilePath $Executable -ArgumentList $arg
     Write-Output "$Role pid=$($sessions[$Role].Id)"
 }
 function Read-PryorsResult([string]$Role) {
@@ -132,7 +132,10 @@ function Read-PryorsResult([string]$Role) {
 }
 try {
     $patio=$Scenario -in 'Range','Duel','Pass','Varanda','Settings','Coast','Drift','DriftExit','CameraStudy' -or ($Scenario -eq 'ViewTest' -and !$Pair)
-    $map=if ($patio) {'/Game/Pryors/Maps/Patio?Admin?Parque?Profile=0'} else {'/Game/Pryors/Maps/Baia'}
+    # Shoulder checks need the same equipped weapon as Live -Patio, including after leaving a car.
+    $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1?Kit'}
+         elseif ($patio) {'/Game/Pryors/Maps/Patio?Admin?Parque?Profile=0'}
+         else {'/Game/Pryors/Maps/Baia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -in 'Pass','Range' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
@@ -172,7 +175,7 @@ try {
         if ((Get-Date) -gt $end) {throw 'Timed out'}
     } until ($passed.Count -eq $sessions.Count)
     # Match PryorsFleetNetTest's LastGarageCar + 1, including the base GT.
-    $fleetSize=8
+    $fleetSize=10
     if ($Scenario -in 'FleetNet','FleetChain') {
         $chain=$Scenario -eq 'FleetChain'
         $count=if ($chain) {4} else {$fleetSize*$fleetSize}

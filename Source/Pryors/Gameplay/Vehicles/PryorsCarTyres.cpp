@@ -61,6 +61,7 @@ PryorsDriving::Flats APryorsCar::TyreFlats() const
         ++Count[Corner];
     }
     for (int32 I=0;I<4;++I) if (Count[I]) Loss[I]/=Count[I];
+    if (IsMotorcycle()) return {Loss[0],Loss[0],Loss[2],Loss[2]};
     return {Loss[0],Loss[1],Loss[2],Loss[3]};
 }
 
