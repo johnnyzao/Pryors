@@ -32,6 +32,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,bFieldReady);
     DOREPLIFETIME(APryorsPlayerController,FieldPack);
     DOREPLIFETIME(APryorsPlayerController,FieldEquipment);
+    DOREPLIFETIME(APryorsPlayerController,FieldPouch);
     DOREPLIFETIME(APryorsPlayerController,FieldShortcuts);
     DOREPLIFETIME(APryorsPlayerController,FieldExternal);
     DOREPLIFETIME(APryorsPlayerController,FieldTitle);
@@ -287,6 +288,7 @@ void APryorsGameMode::CityTick(float Dt)
     }
     if (PC)
     {
+        PC->SellFieldPouch();
         if (GetNetMode()==NM_ListenServer && PC->IsLocalController()) ResetRunner(Runner);
         PC->CityReward(PryorsCity::Thief,Sale,true);
     }

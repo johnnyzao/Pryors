@@ -43,13 +43,20 @@ namespace
     static_assert(PryorsFieldGrid::Cash<PryorsFieldGrid::UtilityBase);
     static_assert(PryorsFieldGrid::UtilityBase+Caldeira::Count<=PryorsFieldGrid::PouchBase);
     static_assert(PryorsFieldGrid::Epic+PryorsFieldGrid::PouchCount==PryorsFieldGrid::RarityCount);
+
+    constexpr const TCHAR* PouchDetails[]={
+        TEXT("Protects 2 items on death"),
+        TEXT("Protects 4 items on death"),
+        TEXT("Protects 6 items on death")
+    };
+    static_assert(UE_ARRAY_COUNT(PouchDetails)==PryorsFieldGrid::PouchCount);
     static_assert(PryorsFieldGrid::WeaponBase+Estaleiro::Count<=PryorsFieldGrid::Silk);
 
     FTraits Traits(uint8 Kind)
     {
         using namespace PryorsFieldGrid;
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
-        if (IsPouch(Kind)) return {TEXT("Equipment"),uint8(Epic+Kind-PouchBase),1,1};
+        if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
         if (PryorsTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -216,6 +223,22 @@ int32 PryorsFieldGrid::FindStack(const TArray<FPryorsFieldItem>& Items,const FPr
         return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
             Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
     });
+}
+
+bool PryorsFieldGrid::FitsPouch(uint8 Kind)
+{
+    const FTraits Shape=Traits(Kind);
+    return Shape.Width==1 && Shape.Height==1 && !IsPouch(Kind);
+}
+
+bool PryorsFieldGrid::CanPouch(const TArray<FPryorsFieldItem>& Pouch,int32 Spaces,const FPryorsFieldItem& Item,int32 Cell)
+{
+    // Personal supplies already survive a knockout. Stolen silk is the one personal object at risk.
+    if (Cell<0 || Cell>=Spaces || !FitsPouch(Item.Kind) || (Item.bPersonal && Item.Kind!=Silk)) return false;
+    if (Pouch.ContainsByPredicate([&Item](const FPryorsFieldItem& Present){ return Present.Id==Item.Id; })) return true;
+    FPryorsFieldItem Arriving=Item;
+    Arriving.bPersonal=false;
+    return CanPlace(Pouch,Arriving,Cell) || FindStack(Pouch,Arriving,Cell)!=INDEX_NONE;
 }
 
 bool PryorsFieldGrid::AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId)

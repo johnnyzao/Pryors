@@ -8,6 +8,7 @@
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
 #include "PryorsEstaleiro.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsGallery.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -351,6 +352,40 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         Advance(Stage,TEXT("kit"));
         break;
     case 1:
+        {
+            // The guest wears a pouch and puts cash inside, all through the server, before the knockout.
+            using namespace PryorsFieldGrid;
+            static int32 Packed=0;
+            const auto IdOf=[&PC](uint8 Kind)
+            {
+                const auto* Item=PC.FieldPack.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
+                return Item ? Item->Id : 0;
+            };
+            if (!Packed)
+            {
+                PC.ServerAdminItem(FPryorsAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
+                PC.ServerAdminItem(FPryorsAdminMenu::CashStack,5000,FString(),TEXT("Cash"),false);
+                ++Packed;
+            }
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(Cash))
+            {
+                PC.ServerFieldAccess(0,uint8(PryorsFieldInventoryUI::EMode::Player),nullptr);
+                PC.ServerFieldMove(0,IdOf(PouchBase),uint8(PryorsFieldInventoryUI::EZone::Equipment),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(Cash),uint8(PryorsFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldAccess(0,0,nullptr);
+                ++Packed;
+            }
+            if (Packed==2 && PC.FieldPouch.Num()==1 && PC.FieldPouchSpaces()==2)
+            {
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET pouch worn and filled"));
+                ++Packed;
+            }
+            if (Packed<3)
+            {
+                if (Waited(12.)) Finish(FString::Printf(TEXT("pouch step=%d inside=%d"),Packed,PC.FieldPouch.Num()));
+                return;
+            }
+        }
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
         if (PC.FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate && Item.Count<PryorsAlpha::Plates; }))
         { Advance(Stage,TEXT("plate-used")); return; }
@@ -364,7 +399,9 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        Advance(Stage,TEXT("returned"));
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=PryorsFieldGrid::Cash || PC.FieldPouch[0].Count!=5000)
+        { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
+        Advance(Stage,TEXT("returned-with-pouch"));
         break;
     case 4:
         // By now the host has sent a statement with free equipment. The vault must stay closed.
