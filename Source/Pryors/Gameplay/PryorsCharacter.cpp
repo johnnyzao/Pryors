@@ -53,6 +53,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsEstaleiro.h"
 #include "PryorsCar.h"
 #include "PryorsContact.h"
+#include "PryorsShoulderCover.h"
 #include "EngineUtils.h"
 #include "PryorsShot.h"
 #include "PryorsConnection.h"
@@ -909,10 +910,18 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
                 PryorsContact::Resolve(GetWorld(),Start,Visible,CoverParams,Cover,CoverKind,CoverAddress,/*AudioDetail=*/true);
                 if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || (CoverKind!=Kind && Cover.Distance+0.1f<FVector::Distance(Start,Visible))))
                 {
-                    BodyCoverHit=true;
-                    Hit=Cover;
-                    Kind=CoverKind;
-                    Address=CoverAddress;
+                    FCollisionQueryParams EdgeParams=Params;
+                    const auto* Target=Cast<APryorsCharacter>(Hit.GetActor());
+                    if (Target) EdgeParams.AddIgnoredActor(Target);
+                    if (!Target || Cast<APryorsCharacter>(Cover.GetActor()) || Cast<APryorsCar>(Cover.GetActor()) ||
+                        !PryorsShoulderCover::Clear(*GetWorld(),Start,Camera,FRotationMatrix(View).GetUnitAxis(EAxis::Y),
+                            Visible,Cover,EdgeParams))
+                    {
+                        BodyCoverHit=true;
+                        Hit=Cover;
+                        Kind=CoverKind;
+                        Address=CoverAddress;
+                    }
                 }
             }
             if (!Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
