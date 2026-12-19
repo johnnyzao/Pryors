@@ -61,6 +61,7 @@ namespace
         case FPryorsAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
         case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
+        case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
         case FPryorsAdminMenu::CarOption: return Mesh(TEXT("/Game/Pryors/Art/Mare/SM_MareWheel"));
         case FPryorsAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
@@ -71,6 +72,7 @@ namespace
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
         if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
+        if (Entry.Kind == FPryorsAdminMenu::CashStack) return TEXT("Add");
         return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -202,6 +204,10 @@ void FPryorsAdminMenu::RefreshCatalog()
             Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
             Gear, TradeItem, Id});
     }
+
+    // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
+    for (const int32 Amount : {5000, 10000, 25000, PryorsFieldGrid::CashStack})
+        Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
     Items.Add({TEXT("Tidal GT · West"), TEXT("Drivable · Green"), {}, Vehicles, DrivableCar, 0});
@@ -468,6 +474,13 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
         break;
     }
+
+    case CashStack:
+        if (Entry.Index <= 0) return;
+        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
+        else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
+            FString(TEXT("No space in backpack"));
+        break;
 
     case TestAction:
         Status = Entry.Index == 0 ? SquadBot(Runner) : TakeHit(Runner);

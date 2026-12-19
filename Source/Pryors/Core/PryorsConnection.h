@@ -110,6 +110,8 @@ public:
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop);
     void CloseFieldInventory();
     int32 FieldLootValue() const;
+    // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
+    bool GrantFieldCash(int32 Amount);
     bool FieldOwnsDesign(uint8 Design) const;
     bool FieldFitsCase() const;
     bool FieldFitsTradeItem(uint8 Kind) const;
@@ -164,6 +166,7 @@ public:
 private:
     friend struct FPryorsAlphaNet;
     friend struct FPryorsDamageTest;
+    friend struct FPryorsFieldProbeAccess;
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
     UPROPERTY(Replicated)
     bool bFieldReady=false;

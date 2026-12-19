@@ -20,6 +20,7 @@ struct FPryorsAdminMenu
         CarOption,
         BuiltInProp,
         AssetMesh,
+        CashStack,
         TestAction
     };
 

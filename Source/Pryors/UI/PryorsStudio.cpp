@@ -1,4 +1,5 @@
 #include "PryorsStudio.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsCaldeira.h"
 #include "PryorsCar.h"
 #include "PryorsEstaleiro.h"
@@ -501,6 +502,11 @@ namespace PryorsStudio
     EState Photo(const FSubject& Subject,UTexture*& Out)
     {
         Out=nullptr;
+        if (Subject.Kind==FSubject::Cash)
+        {
+            Out=PryorsFieldInventoryUI::CashPicture(Subject.Index);
+            return Out ? EState::Ready : EState::Missing;
+        }
         if (Subject.Kind==FSubject::Car)
         {
             const auto State=GaragePhoto(Subject.Index,Out);
@@ -522,7 +528,7 @@ namespace PryorsStudio
     {
         // The card is a good stand-in until the larger print is ready.
         const EState State=Photo(Subject,Out);
-        if (State==EState::Missing || (Subject.Kind==FSubject::Car &&
+        if (State==EState::Missing || Subject.Kind==FSubject::Cash || (Subject.Kind==FSubject::Car &&
             (State==EState::Waiting || Cast<UTexture2D>(Out)))) return State;
         auto* S=Open();
         S->Focus=Subject;

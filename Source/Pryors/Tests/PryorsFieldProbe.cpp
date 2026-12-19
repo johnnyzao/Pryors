@@ -1,7 +1,9 @@
 #include "PryorsFieldProbe.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsAdminMenu.h"
 #include "PryorsCar.h"
+#include "Engine/Texture2D.h"
 #include "PryorsCaldeira.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -18,6 +20,11 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Slate/SceneViewport.h"
+
+struct FPryorsFieldProbeAccess
+{
+    static TArray<FPryorsFieldItem>& Pack(APryorsPlayerController& PC) { return PC.FieldPack; }
+};
 
 namespace
 {
@@ -275,6 +282,96 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             bOk&=Expect(TEXT("joined"),Stored(Dobra),{2});
             Controller.ServerFieldAccess(0,0,nullptr);
         }
+    }
+    else if (Verb==TEXT("cash") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace PryorsFieldGrid;
+        auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
+        auto* Box=APryorsFieldCache::Nearby(*Runner);
+        const auto Values=[](const TArray<FPryorsFieldItem>& Items)
+        {
+            TArray<int32> Result;
+            for (const auto& Item : Items) if (Item.Kind==Cash) Result.Add(Item.Count);
+            Result.Sort(TGreater<>());
+            return Result;
+        };
+        const auto Check=[](const TCHAR* Step,bool bPass)
+        {
+            if (!bPass) UE_LOG(LogTemp,Error,TEXT("PRYORS_CASH failed: %s"),Step);
+            return bPass;
+        };
+        bOk=Check(TEXT("tiers"),!CashTier(1) && !CashTier(9999) && CashTier(10000)==1 && CashTier(24999)==1 &&
+            CashTier(25000)==2 && CashTier(49999)==2 && CashTier(50000)==3);
+        // The grid alone: limit, two stacks, and all or nothing when the backpack is full.
+        TArray<FPryorsFieldItem> Grid;
+        int32 Next=1;
+        const auto NextId=[&Next]{ return Next++; };
+        bOk&=Check(TEXT("split"),AddUnits(Grid,Cash,65000,false,NextId) && Values(Grid)==TArray<int32>{50000,15000});
+        bOk&=Check(TEXT("full grid"),AddUnits(Grid,Cash,CashStack*Capacity-65000,false,NextId) && Grid.Num()==Capacity &&
+            !AddUnits(Grid,Cash,1,false,NextId) && Grid.Num()==Capacity);
+        if (Check(TEXT("box"),Box!=nullptr))
+        {
+            // The administrator menu hands it out, as the player would do.
+            auto& Menu=Controller.AdminMenu();
+            Menu.RefreshCatalog();
+            const auto Give=[&](int32 Amount)
+            {
+                const auto* Entry=Menu.Items.FindByPredicate([&](const FPryorsAdminMenu::FEntry& Item)
+                    { return Item.Kind==FPryorsAdminMenu::CashStack && Item.Index==Amount; });
+                if (Entry) Menu.Apply(Controller,*Runner,FPryorsAdminMenu::FEntry(*Entry),false);
+            };
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return !IsWeapon(Item.Kind);});
+            const int32 Loot=Controller.FieldLootValue();
+            for (const int32 Amount : {50000,10000,5000}) Give(Amount);
+            bOk&=Check(TEXT("menu"),Values(FieldPack)==TArray<int32>{50000,15000} &&
+                Controller.FieldLootValue()-Loot==65000);
+            const auto Shows=[](int32 Value,const TCHAR* Asset)
+            {
+                const UTexture2D* Picture=CashPicture(Value);
+                return Picture && Picture->GetName()==Asset;
+            };
+            bOk&=Check(TEXT("pictures"),Shows(5000,TEXT("T_Cash_5k")) && Shows(15000,TEXT("T_Cash_10k")) &&
+                Shows(25000,TEXT("T_Cash_25k")) && Shows(50000,TEXT("T_Cash_50k")));
+            const auto Move=[&](TArray<FPryorsFieldItem>& From,int32 Value,EZone Zone,int32 Cell=INDEX_NONE)
+            {
+                if (const auto* Item=From.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Cash && Entry.Count==Value;}))
+                    Controller.ServerFieldMove(0,Item->Id,uint8(Zone),Cell);
+            };
+            Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            // The house box is full, so make room for the two stacks.
+            Box->Stock.SetNum(2);
+            Move(FieldPack,15000,EZone::External);
+            Move(FieldPack,50000,EZone::External);
+            bOk&=Check(TEXT("stored"),Values(Box->Stock)==TArray<int32>{50000,15000} && Values(FieldPack).IsEmpty());
+            Give(45000+5000);
+            FieldPack.FindByPredicate([](const FPryorsFieldItem& Item){return Item.Kind==Cash;})->Count=45000;
+            // Taking 15,000 fills the open stack to the limit and keeps the rest apart.
+            Move(Box->Stock,15000,EZone::Pack);
+            bOk&=Check(TEXT("joined"),Values(FieldPack)==TArray<int32>{50000,10000} && Values(Box->Stock)==TArray<int32>{50000});
+            // Cash takes no hotbar key.
+            Move(FieldPack,10000,EZone::Hotbar,2);
+            bOk&=Check(TEXT("hotbar"),!AcceptsShortcut(2,Cash) && !AcceptsShortcut(3,Cash) &&
+                Values(FieldPack)==TArray<int32>{50000,10000});
+            Controller.ServerFieldAccess(0,0,nullptr);
+            // One stack per picture for the capture.
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return Item.Kind==Cash;});
+            for (const int32 Value : {5000,15000,25000,50000})
+            {
+                FPryorsFieldItem Item{900000+Value,Cash};
+                Item.Count=Value;
+                Insert(FieldPack,Item);
+            }
+        }
+    }
+    else if (Verb==TEXT("cashmenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        Menu.Tab=FPryorsAdminMenu::Gear;
+        Menu.Query=TEXT("cash");
+        Menu.Filter();
+        Menu.SetOpen(Controller,true);
+        bOk=Menu.Visible.Num()==4;
     }
     else if (Verb==TEXT("health") && Parts.Num()==3)
     {
