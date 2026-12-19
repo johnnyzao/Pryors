@@ -36,7 +36,7 @@ Levantado do código em `Source/Pryors/` (sem os testes), dos letreiros do mapa 
 | Aço enegrecido | Blackened steel |
 | Areia e basalto | Sand and basalt |
 | Verde-oliva | Olive green |
-| Azul-petróleo | Petrol blue |
+| Liga clara e preto | Light alloy and black |
 | Óxido e madeira | Oxide and wood |
 | Cinza-metal e preto | Gunmetal and black |
 
