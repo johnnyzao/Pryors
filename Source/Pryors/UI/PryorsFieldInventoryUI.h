@@ -72,4 +72,12 @@ namespace PryorsFieldInventoryUI
     // Positions and dimensions are in the same reference units as FClay.
     FHit Hit(const FView& View,float Width,float Height,FVector2D Position);
     void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
+
+    // Seat picker of a car (PryorsSeats), drawn with the same veil, tiles and key caps as the inventory.
+    struct FSeat
+    {
+        FString Key, Place, Rider;
+        bool bMine=false, bFree=false;
+    };
+    void DrawSeats(const PryorsHUDCanvas::FClay& Board,const TArray<FSeat>& Seats,float X,float Y);
 }

@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsSeats.h"
 #include "DrawDebugHelpers.h"
 #include "Engine/Engine.h"
 #include "TimerManager.h"
@@ -414,9 +415,8 @@ void APryorsCar::Tick(float Dt)
         ResetMotion();
         if (!IsValid(Driver) || Driver->Ride!=this)
         {
-            Driver=nullptr;
-            for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
-                if (It->Ride==this) {Driver=*It; Driver->RideSeat=0; Driver->ForceNetUpdate(); break;}
+            // An empty wheel stays empty: passengers only take it through the seat picker.
+            Driver=Occupant(0);
         }
         if (Driver)
         {
@@ -653,6 +653,7 @@ float APryorsCharacter::CarHoldFraction() const
 }
 void APryorsCharacter::CarHoldTick()
 {
+    if (!PryorsSeats::IsOpen(*this)) PryorsSeats::Close(*this);
     if (GCarHold.Who!=this || !GCarHold.Start) return;
     if (!Ride || !IsLocallyControlled() || Out() || bKnocked) { GCarHold={}; return; }
     if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
@@ -667,7 +668,7 @@ void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
     if (HasCase()) return;
     auto* Car=APryorsCar::Near(this);
     const auto* Bay=GetWorld()->GetGameState<APryorsGameState>();
-    if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=(Car->FleetIndex()==7 ? 2 : 3) || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
+    if (!Car || FMath::Abs(Car->Speed)>120 || Car->Seats()>=Car->SeatCount() || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
     FHitResult Check;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
     if (Car->GetOwner()==GetController())
@@ -687,15 +688,12 @@ void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
     }
     if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Visibility,Q) &&
         Check.GetActor()!=Car) return;
-    RideSeat=0;
-    if (Car->Driver)
-    {
-        RideSeat=1;
-        for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
-            if (It->Ride==Car && It->RideSeat==1) { RideSeat=2; break; }
-    }
+    uint8 Free=0;
+    while (Car->Occupant(Free)) ++Free;
+    if (Free>=Car->SeatCount()) return;
+    RideSeat=Free;
     Ride=Car;
-    if (!Car->Driver) Car->Driver=this;
+    if (!Free) Car->Driver=this;
     UseStart=ReloadUntil=0;
     ForceNetUpdate();
 }

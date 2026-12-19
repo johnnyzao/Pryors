@@ -11,6 +11,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "Components/StaticMeshComponent.h"
+#include "PryorsSeats.h"
 #include "PryorsCar.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsPassengerPose.h"
@@ -382,7 +383,8 @@ void APryorsCharacter::UpdateState(float Dt)
         {
             float DX=0,DY=0;
             LocalPC->GetInputMouseDelta(DX,DY);
-            if (!PryorsKeys::Down(LocalPC,EPryorsAction::LookBack))
+            const float Pointer=PryorsSeats::PointerScale(Sensitivity);
+            if (!MoveSeatPointer(DX*Pointer,DY*Pointer) && !PryorsKeys::Down(LocalPC,EPryorsAction::LookBack))
                 CarLook.Update(DX,DY,Sensitivity);
         }
         if (IsLocallyControlled() && Ride->Driver==this && Now>=SendAt)

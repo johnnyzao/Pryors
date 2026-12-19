@@ -14,6 +14,9 @@
 #include "PryorsCharacter.h"
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
+#include "PryorsSeats.h"
+#include "PryorsFieldInventoryUI.h"
+#include "PryorsKeys.h"
 #include "PryorsConnection.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsCaldeira.h"
@@ -342,6 +345,24 @@ namespace PryorsHUDCanvas
                 Cell(Alarm,0,0,[&](float X,float Y){ B.SayTitle(TEXT("!"),X,Y,26,Alarm,0,1); });
         }
 
+        void SeatPicker(const FBruma& B,const APryorsCharacter& P,float X,float Y)
+        {
+            static const TCHAR* const Places[]={TEXT("Driver"),TEXT("Passenger"),TEXT("Rear seat")};
+            TArray<PryorsFieldInventoryUI::FSeat> Seats;
+            for (int32 N=0;N<P.Ride->SeatCount();++N)
+            {
+                const auto* Rider=P.Ride->Occupant(N);
+                const auto* Identity=Rider ? Rider->GetPlayerState<APryorsPlayerState>() : nullptr;
+                auto& Seat=Seats.AddDefaulted_GetRef();
+                Seat.Key=PryorsKeys::Name(PryorsKeys::Slot(N));
+                Seat.Place=Places[N];
+                Seat.bMine=Rider==&P;
+                Seat.bFree=!Rider;
+                Seat.Rider=Seat.bMine ? FString(TEXT("You")) : Seat.bFree ? FString(TEXT("Free")) : Identity ? Identity->GetPlayerName() : FString(TEXT("Bot"));
+            }
+            PryorsFieldInventoryUI::DrawSeats(B,Seats,X,Y);
+        }
+
         void Equipment(const FBruma& B,const APryorsCharacter& P,const APryorsPlayerController& PC,
             const APryorsGameState& GS,float W,float H)
         {
@@ -397,6 +418,9 @@ namespace PryorsHUDCanvas
                 B.Say(GS.Cargo==P.Ride ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
                     P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName(),Right,Top+76,20,Paper,212,2);
                 StatusBar(B,Right-208,Top+96,208,P.Ride->Integrity,P.Ride->Integrity<=40 ? Alarm : Paper);
+                // Leaves the row of effect icons free.
+                if (PryorsSeats::IsOpen(P))
+                    SeatPicker(B,P,W-34-PryorsSeats::Width,Top-62-PryorsSeats::Height(P.Ride->SeatCount()));
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {

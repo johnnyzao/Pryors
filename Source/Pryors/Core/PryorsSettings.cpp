@@ -542,6 +542,13 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 return true;
             }
         }
+        // Before the hotbar: with the seat picker open, the number keys choose a seat.
+        if (Runner && Runner->Ride && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) && Runner->SeatInput(Key))
+        {
+            MenuKeys.Add(Key);
+            return true;
+        }
         if (Runner && FieldInput(Args,*Runner)) return true;
         if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && PryorsKeys::Is(EPryorsAction::Map,Key) && Args.Event==IE_Pressed))
         {
