@@ -69,12 +69,10 @@ void PryorsAlpha::Step(APryorsGameMode& Game)
     {
         auto* Runner=Cast<APryorsCharacter>(It->GetPawn());
         if (!Runner) continue;
-        if (!It->FieldReady())
-        {
-            It->EquipAlpha(*Runner);
-            // The same opening protection as every return.
-            Runner->ShieldUntil=Runner->Clock()+EntryProtection;
-        }
+        const bool bArriving=!It->FieldReady();
+        if (bArriving) It->EquipAlpha(*Runner);
+        // The same opening protection as every return. It starts when the player takes control, not while their game loads.
+        if (bArriving || It->AcknowledgedPawn!=Runner) Runner->ShieldUntil=Runner->Clock()+EntryProtection;
         if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
         It->TradeTick(Runner);
         It->FieldTick(*Runner);
