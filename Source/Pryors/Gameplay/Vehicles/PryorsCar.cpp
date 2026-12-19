@@ -5,6 +5,7 @@
 #include "PryorsContact.h"
 #include "PryorsDents.h"
 #include "PryorsDriving.h"
+#include "PryorsDrivingPose.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsImpactRules.h"
 #include "PryorsSfx.h"
@@ -33,6 +34,11 @@ namespace
     const double LidHeight=PryorsFleetHeight::Raise(0,82.+PryorsFleetHeight::GTBase)-PryorsFleetHeight::GTBase;
 }
 
+USceneComponent* APryorsCar::CabinFrame() const
+{
+    return Body.Get();
+}
+
 APryorsCar::APryorsCar()
 {
     bReplicates=true;
@@ -51,6 +57,10 @@ APryorsCar::APryorsCar()
     Body->SetupAttachment(Hull);
     Body->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     Body->SetRelativeLocation(FVector(0,0,-59));
+    SteeringWheel=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("SteeringWheel"));
+    SteeringWheel->SetupAttachment(Body);
+    SteeringWheel->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+    SteeringWheel->SetCanEverAffectNavigation(false);
     Motor=CreateDefaultSubobject<UAudioComponent>(TEXT("Motor"));
     RoadAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Rolling"));
     SlipAudio=CreateDefaultSubobject<UAudioComponent>(TEXT("Skidding"));
@@ -134,6 +144,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(APryorsCar,Gas);
     DOREPLIFETIME(APryorsCar,Slip);
     DOREPLIFETIME(APryorsCar,Rack);
+    DOREPLIFETIME(APryorsCar,Turn);
     DOREPLIFETIME(APryorsCar,bRearLocked);
     DOREPLIFETIME(APryorsCar,Integrity);
     DOREPLIFETIME(APryorsCar,Crumple);
@@ -171,7 +182,7 @@ void APryorsCar::Park()
 {
     DriveMotion={};
     bRearLocked=false;
-    Speed=Turn=Gas=Rack=Slip=0;
+    Speed=Turn=Gas=Rack=Slip=Handwheel=RenderedHandwheel=0;
     Driver=nullptr;
     bOpen=Brake=bCoasting=bSlidingExit=false;
     SetActorLocationAndRotation(Home(),FRotator::ZeroRotator);
@@ -462,6 +473,12 @@ void APryorsCar::Tick(float Dt)
         }
         if (!Speed && ContactVelocity.IsZero()) Lent=FVector::ZeroVector;
     }
+    // Latch the same angle for the rim and any pending hand IK.
+    SteeringFrame=GFrameCounter;
+    RenderedHandwheel=Handwheel;
+    if (SteeringWheel->GetStaticMesh() && PryorsDrivingPose::HasProfile(FleetVariant))
+        SteeringWheel->SetRelativeRotation(PryorsDrivingPose::WheelRotation(FleetVariant,RenderedHandwheel));
+    const float TargetSteer=Driver && Running() ? (FMath::Abs(Speed)<5.f ? Turn : Rack) : 0.f;
     UpdateBodyDamage(Dt);
     const int32 Tint=bBurnt ? 2 : int32(bEast);
     if (Scheme!=Tint && Paint)
@@ -480,7 +497,7 @@ void APryorsCar::Tick(float Dt)
         const int32 Panel=(I%2 ? 3 : 0)+(I<2 ? 2 : 0);
         const double SideDamage=((SideFolds>>(8*Panel))&255ull)*.01;
         const FVector Centre(I<2 ? 151.-23.*Damage : -141.+17.*Damage,Side*(87.-6.*Damage-23.*SideDamage),26.+(FleetVariant ? 0.f : TyreLift[I]));
-        const double Yaw=(I%2 ? 0 : 180)+(I<2 ? Rack*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
+        const double Yaw=(I%2 ? 0 : 180)+(I<2 ? (Speed==0 ? Handwheel : Rack)*24 : 0)+Side*(Buckled*(I%2 ? 13. : 20.)+SideDamage*(I<2 ? 14. : -14.));
         Wheels[I]->SetRelativeLocationAndRotation(Centre,FRotator(I%2 ? -Spin : Spin,Yaw,Buckled*10.));
     }
     // Recover progress from the physical angle so reversing mid-stroke stays continuous.
@@ -524,6 +541,7 @@ void APryorsCar::Tick(float Dt)
         }
     }
     MoveFleetParts(Dt);
+    Handwheel=FMath::FInterpConstantTo(Handwheel,TargetSteer,Dt,4.5f);
     UpdateHood(Dt);
     const double Tail=((Crumple>>8)&255u)*.01;
     const FRotator Tilt(-OpenAngle+10.*Tail,0,3.*Tail);
