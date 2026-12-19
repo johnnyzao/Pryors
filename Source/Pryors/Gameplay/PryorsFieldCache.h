@@ -20,7 +20,7 @@ public:
     virtual void BeginPlay() override;
     static APryorsFieldCache* Nearby(const APryorsCharacter& Runner);
     static APryorsFieldCache* Create(UWorld& World, EKind Kind, const FVector& Position,
-        const FString& Name, TArray<FPryorsFieldItem> Contents);
+        const FString& Name, TArray<FPryorsFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
     bool CanReach(const APryorsCharacter& Runner) const;
     static const TCHAR* Label(EKind Kind);
 

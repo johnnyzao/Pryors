@@ -26,6 +26,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "PryorsDropNet.inl"
 
 namespace
 {
@@ -108,6 +109,7 @@ void FPryorsDamageNet::ObserveTile(bool Blue,int Tile,double HitAt)
 
 void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
 {
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDropNet"))) return TickDropNet(Runner);
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsTyreNet"))) return TickTyres(Runner);
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsRespawnNet"))) return TickRespawn(Runner);
     UWorld* World=Runner.GetWorld();
