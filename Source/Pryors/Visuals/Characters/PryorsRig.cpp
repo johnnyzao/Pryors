@@ -6,6 +6,7 @@
 #include "PryorsBlockShop.h"
 #include "PryorsTradeRules.h"
 #include "PryorsAccessories.h"
+#include "PryorsCasings.h"
 #include "PryorsCaldeira.h"
 #include "PryorsCity.h"
 #include "PryorsEstaleiro.h"
@@ -123,8 +124,8 @@ void APryorsCharacter::RefreshPractice()
     bHolstered=false;
     ReloadUntil=EquipUntil=ServerReady=0;
     ResetLowMove();
-    Charge=PryorsAccessories::Capacity(PryorsFps::Primary.Capacity,PryorsAccessories::Kit(AccessorySet,PrimaryDesign));
-    SpareCharge=PryorsAccessories::Capacity(PryorsFps::Compact.Capacity,PryorsAccessories::Kit(AccessorySet,1));
+    Charge=PryorsFps::Magazine(PrimaryDesign);
+    SpareCharge=PryorsFps::Magazine(1);
 }
 void APryorsCharacter::Swap(){ ServerSwap(); }
 void APryorsCharacter::Reload(){ ServerReload(); }
@@ -177,8 +178,12 @@ void APryorsCharacter::ServerPendant_Implementation()
 void APryorsCharacter::ServerReload_Implementation()
 {
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
-    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil ||
-        !PryorsFps::ReloadAmount(Ammo(),Capacity(),Capacity())) return;
+    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if (!Reserve())
+    {
+        if (auto* PC=Cast<APryorsPlayerController>(GetController())) PC->CityNotice(TEXT("No ammo for this weapon"));
+        return;
+    }
     ReloadUntil=Clock()+PryorsFps::MatchSlot(bCompact).ReloadSeconds;
     ForceNetUpdate();
 }
@@ -625,6 +630,7 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
             // Start at the barrel in the body's hands, as everyone sees it.
             const FVector Origin=MuzzlePoint();
             for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
         }
     }
     if (Local) return;

@@ -28,6 +28,9 @@ struct FPryorsBlockShop
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;
+    // Section of the yard shop: weapons or ammunition.
+    int32 Tab=0;
+    bool SellsAmmo() const { return bLab && View==EView::Shop && Tab==1; }
     bool Open() const { return View!=EView::Closed; }
     static FPryorsBlockShop* For(const APryorsCharacter& P);
     static bool Near(const APryorsCharacter& P);

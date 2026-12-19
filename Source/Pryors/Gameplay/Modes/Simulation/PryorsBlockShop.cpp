@@ -25,6 +25,18 @@ namespace PryorsDockStore
     constexpr int32 ShopItemCount=Estaleiro::Count;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050};
     static_assert(ShopItemCount==8 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
+    // One full stack of each calibre, in the order of PryorsFieldGrid::EAmmo.
+    constexpr int32 AmmoPrices[]={60,140,180,225,120};
+    static_assert(UE_ARRAY_COUNT(AmmoPrices)==PryorsFieldGrid::AmmoCount);
+    const TCHAR* const Sections[]={TEXT("Weapons"),TEXT("Ammo")};
+    // The weapons that fire a calibre, for the panel of its card.
+    FString Users(int32 Ammo)
+    {
+        FString Text;
+        for (int32 I=0;I<Estaleiro::Count;++I)
+            if (PryorsFieldGrid::AmmoOf(I)==PryorsFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(Estaleiro::Designs[I].Name);
+        return Text;
+    }
     FString Digit(int32 I) { return PryorsKeys::Name(PryorsKeys::Slot(I)); }
     int32 Shortcut(const FKey& Key)
     {
@@ -207,6 +219,7 @@ void FPryorsBlockShop::SetView(APryorsPlayerController& PC,EView Next)
     if (Open())
     {
         if (auto* P=Cast<APryorsCharacter>(PC.GetPawn())) P->SuspendMatchInput();
+        Tab=0;
         Row=View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
     PC.FlushPressedKeys();
@@ -307,10 +320,18 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
     }
 
     const bool Buying=View==EView::Shop;
+    const auto Section=[&](int32 Wanted)
+    {
+        if (Wanted==Tab) return;
+        Tab=Wanted;
+        Row=0;
+        PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Tab);
+    };
+    if (bLab && Buying && Key==EKeys::Tab) { Section(1-Tab); return true; }
     if (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Use,Key) ||
         PryorsKeys::Is(EPryorsAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
-    else if (Browse(PC,Key,Row,ShopItemCount)) return true;
+    else if (Browse(PC,Key,Row,SellsAmmo() ? int32(PryorsFieldGrid::AmmoCount) : ShopItemCount)) return true;
     else if (Slot!=INDEX_NONE && !bLab)
     {
         if (Buying)
@@ -326,8 +347,19 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         {
             const auto Hit=Press(PC,*this);
             if (Hit.Is(PryorsStore::EZone::Back)) { SetView(PC,EView::Closed); return true; }
+            if (Hit.Is(PryorsStore::EZone::Tab)) { Section(Hit.Index); return true; }
             if (Hit.Is(PryorsStore::EZone::Card)) Row=Hit.Index;
             else if (!Hit.Is(PryorsStore::EZone::Action)) return true;
+        }
+        if (SellsAmmo())
+        {
+            if (PC.BuyPatioAmmo(Row))
+            {
+                PryorsStore::Fire();
+                PryorsSfx::PurchaseCue(&PC);
+            }
+            else PC.CityNotice(TEXT("No space in backpack"));
+            return true;
         }
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
         if (bLab)
@@ -357,7 +389,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
 {
     using namespace PryorsDockStore;
     Out.Row=Row;
-    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
+    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
         PryorsFleetMeshes::PrepareGarageCar(Row);
@@ -379,6 +411,29 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     Out.Note=bLab ? TEXT("Buying equips the item and stores the previous one in your backpack.") :
         Buying && Slots.Contains(Row) && Slots.Num()>1 ? TEXT("To move the highlighted item, press the key of another occupied slot.") :
         Buying ? TEXT("Each purchase takes the next free shortcut.") : TEXT("To buy more items, visit the shop on the right, past the car.");
+    if (bLab && Buying)
+    {
+        Out.Tab=Tab;
+        for (const auto* Name:Sections) Out.Tabs.Add(Name);
+        Out.Hints.Add({TEXT("Tab"),TEXT("Section")});
+    }
+    if (SellsAmmo())
+    {
+        Out.Note=TEXT("Each purchase puts one full stack in your backpack.");
+        for (int32 I=0;I<PryorsFieldGrid::AmmoCount;++I)
+        {
+            const uint8 Kind=uint8(PryorsFieldGrid::AmmoBase+I);
+            auto& Card=Out.Cards.AddDefaulted_GetRef();
+            Card.Photo=PryorsStudio::Ammo(I);
+            Card.Name=PryorsFieldGrid::Describe(Kind).Name;
+            Card.Detail=FString::Printf(TEXT("Ammunition · ×%d"),PryorsFieldGrid::StackLimit(Kind));
+            Card.Price=FString::Printf(TEXT("%d cr"),AmmoPrices[I]);
+            Card.Body=Users(I);
+        }
+        Out.Action=[](int32) { return FString(TEXT("Buy")); };
+        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::YardShop),TEXT("Close")});
+        return;
+    }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
     for (int32 I=0;I<ShopItemCount;++I)
     {

@@ -907,7 +907,7 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
 {
     if (!Player) return;
     const bool bKeep=!bNewLife && !Player->Out() && (Player->HP>0 || Player->bKnocked);
-    const int32 HP=Player->HP,Armor=Player->Armor,DownHP=Player->DownHP;
+    const int32 HP=Player->HP,Armor=Player->Armor,DownHP=Player->DownHP,Charge=Player->Charge,SpareCharge=Player->SpareCharge;
     const bool bKnocked=Player->bKnocked;
     if (bKeep) Player->StopRescue(false);
     const auto Begin=[&](const FVector& Where,const FRotator& Facing)
@@ -915,11 +915,14 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
         Player->StartLife(Where,Facing);
         auto* Tester=Cast<APryorsPlayerController>(Player->GetController());
         if (Tester && (!bKeep || !Tester->FieldReady())) Tester->EquipAlpha(*Player);
+        if (Tester && !bKeep) Tester->RestockFieldAmmo();
         // Moving a living runner without a new life keeps the short protection.
         if (Tester && !bKeep && PryorsAlpha::Active(GetWorld()))
             Player->ShieldUntil=Player->Clock()+PryorsAlpha::EntryProtection;
         if (!bKeep) return;
         Player->HP=HP;
+        Player->Charge=Charge;
+        Player->SpareCharge=SpareCharge;
         Player->Armor=Armor;
         Player->bKnocked=bKnocked;
         Player->DownHP=DownHP;

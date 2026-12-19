@@ -1,7 +1,12 @@
 #include "PryorsFieldProbe.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsBlock.h"
+#include "PryorsFpsRules.h"
+#include "PryorsGameMode.h"
+#include "PryorsGameState.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsCasings.h"
 #include "PryorsCar.h"
 #include "Engine/Texture2D.h"
 #include "PryorsCaldeira.h"
@@ -182,7 +187,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d dobra=%d dobra_cell=%d ")
             TEXT("hp=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d water=%d meals=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d"),
+            TEXT("cocaine=%d water=%d meals=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.Sliding()),int32(Runner.bIsCrouched),
@@ -197,7 +202,8 @@ namespace
             FMath::RoundToInt(Runner.Aim*100.f),
             PryorsTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
             int32(PC.CocaineUntil>Runner.Clock()),int32(PC.bWaterUsed),PC.Meals,TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
-            Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5));
+            Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
+            Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()));
     }
 }
 
@@ -366,6 +372,154 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 Insert(FieldPack,Item);
             }
         }
+    }
+    else if (Verb==TEXT("start") && Parts.Num()==2 && Controller.FieldReady())
+    {
+        // Every life: a legendary Dune and Ember, both full, with one stack each. Nothing else to shoot with.
+        using namespace PryorsFieldGrid;
+        const auto& Worn=FPryorsFieldProbeAccess::Equipment(Controller);
+        const auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
+        bOk=Controller.FieldOwnsDesign(4) && Controller.FieldOwnsDesign(1) && Runner->DesignIndex()==4 &&
+            Units(FieldPack,AmmoOf(4))==120 && Units(FieldPack,AmmoOf(1))==60 &&
+            Runner->Charge==30 && Runner->SpareCharge==12 &&
+            !FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){return IsWeapon(Item.Kind);});
+        for (const auto& Item : Worn) if (IsWeapon(Item.Kind)) bOk&=Item.Rarity==Legendary;
+    }
+    else if (Verb==TEXT("arm") && Parts.Num()==5 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        // arm <design> <rounds inside> <rounds in the backpack>: moves the weapon to its mount as the player does.
+        using namespace PryorsFieldGrid;
+        const int32 Design=FCString::Atoi(*Parts[2]);
+        auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+        auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
+        const auto Next=[Game]{return Game->AllocateFieldItem();};
+        if (Design>=0 && Design<Estaleiro::Count)
+        {
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return IsAmmo(Item.Kind);});
+            Runner->ReloadUntil=Runner->EquipUntil=0;
+            const uint8 Kind=uint8(WeaponBase+Design);
+            const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
+            if (!Controller.FieldOwnsDesign(uint8(Design)))
+            {
+                if (!FieldPack.ContainsByPredicate(Same)) Insert(FieldPack,{Next(),Kind,0,true});
+                if (const auto* Item=FieldPack.FindByPredicate(Same))
+                {
+                    Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+                    Controller.ServerFieldMove(0,Item->Id,uint8(EZone::Equipment),INDEX_NONE);
+                    Controller.ServerFieldAccess(0,0,nullptr);
+                }
+            }
+            else if (Runner->DesignIndex()!=Design) Runner->SelectDesign(uint8(Design));
+            if (const int32 Inside=FCString::Atoi(*Parts[3]); Inside>=0) (Runner->bCompact ? Runner->SpareCharge : Runner->Charge)=Inside;
+            const int32 Spare=FCString::Atoi(*Parts[4]);
+            bOk=Runner->DesignIndex()==Design && (!Spare || AddUnits(FieldPack,AmmoOf(Design),Spare,false,Next));
+        }
+    }
+    else if (Verb==TEXT("casings") && Parts.Num()==3)
+    {
+        // Cases of this runner on screen: at least this many, or none for zero.
+        const int32 Least=FCString::Atoi(*Parts[2]),Live=PryorsCasings::Count(*Runner);
+        bOk=Least ? Live>=Least : !Live;
+    }
+    else if (Verb==TEXT("shop") && Parts.Num()==2)
+    {
+        // The yard shop: the ammunition section, one purchase of each calibre and the page left open.
+        using namespace PryorsFieldGrid;
+        auto* State=World->GetGameState<APryorsGameState>();
+        if (State && State->Block)
+        {
+            auto& Shop=State->Block->Shop;
+            auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
+            Shop.SetView(Controller,FPryorsBlockShop::EView::Shop);
+            bOk=!Shop.SellsAmmo() && Shop.Input(Controller,EKeys::Tab) && Shop.SellsAmmo();
+            for (int32 I=0;I<AmmoCount && bOk;++I)
+            {
+                const uint8 Kind=uint8(AmmoBase+I);
+                const int32 Before=Units(FieldPack,Kind);
+                Shop.Row=I;
+                Shop.Input(Controller,EKeys::Enter);
+                bOk&=Units(FieldPack,Kind)==Before+StackLimit(Kind);
+            }
+            Shop.Row=RifleAmmo;
+        }
+    }
+    else if (Verb==TEXT("ammo") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace PryorsFieldGrid;
+        auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
+        auto* Box=APryorsFieldCache::Nearby(*Runner);
+        const auto Check=[](const TCHAR* Step,bool bPass)
+        {
+            if (!bPass) UE_LOG(LogTemp,Error,TEXT("PRYORS_AMMO failed: %s"),Step);
+            return bPass;
+        };
+        const auto Units=[](const TArray<FPryorsFieldItem>& Items,uint8 Kind)
+        {
+            TArray<int32> Result;
+            for (const auto& Item : Items) if (Item.Kind==Kind) Result.Add(Item.Count);
+            Result.Sort(TGreater<>());
+            return Result;
+        };
+        static const TCHAR* const Pictures[]={TEXT("T_Ammo_Pistol"),TEXT("T_Ammo_SMG"),TEXT("T_Ammo_Rifle"),TEXT("T_Ammo_Sniper"),TEXT("T_Ammo_Shotgun")};
+        static_assert(UE_ARRAY_COUNT(Pictures)==AmmoCount);
+        bOk=Check(TEXT("box"),Box!=nullptr);
+        if (bOk)
+        {
+            auto& Menu=Controller.AdminMenu();
+            Menu.RefreshCatalog();
+            const auto Give=[&](int32 Id)
+            {
+                const auto* Entry=Menu.Items.FindByPredicate([Id](const FPryorsAdminMenu::FEntry& Item)
+                    { return Item.Kind==FPryorsAdminMenu::AmmoStack && Item.Index==Id; });
+                if (Entry) Menu.Apply(Controller,*Runner,FPryorsAdminMenu::FEntry(*Entry),false);
+                return Entry!=nullptr;
+            };
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return !IsWeapon(Item.Kind);});
+            const int32 Loaded=Runner->Ammo();
+            for (int32 Id=0;Id<AmmoCount;++Id)
+            {
+                const uint8 Kind=uint8(AmmoBase+Id);
+                const int32 Limit=StackLimit(Kind);
+                const UTexture2D* Cutout=AmmoPicture(Id);
+                const UTexture2D* Plain=AmmoPicture(Id,true);
+                bOk&=Check(TEXT("pictures"),Cutout && Cutout->GetName()==Pictures[Id] &&
+                    Plain && Plain->GetName()==FString(Pictures[Id])+TEXT("_Card"));
+                bOk&=Check(TEXT("menu"),Give(Id) && Units(FieldPack,Kind)==TArray<int32>{Limit});
+                bOk&=Check(TEXT("hotbar"),!AcceptsShortcut(2,Kind) && !AcceptsShortcut(3,Kind));
+            }
+            // A full stack on top of an open one fills it and opens another.
+            const uint8 Shells=AmmoBase+ShotgunShells;
+            const auto Open=[&](const FPryorsFieldItem& Item){return Item.Kind==Shells;};
+            FieldPack.FindByPredicate(Open)->Count=10;
+            Give(ShotgunShells);
+            bOk&=Check(TEXT("split"),Units(FieldPack,Shells)==TArray<int32>{24,10});
+            // Into the box and back, with the number of units intact.
+            Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
+            Box->Stock.SetNum(2);
+            for (int32 Pass=0;Pass<2;++Pass)
+                if (const auto* Item=FieldPack.FindByPredicate(Open))
+                    Controller.ServerFieldMove(0,Item->Id,uint8(EZone::External),INDEX_NONE);
+            bOk&=Check(TEXT("stored"),Units(Box->Stock,Shells)==TArray<int32>{24,10} && Units(FieldPack,Shells).IsEmpty());
+            if (const auto* Item=Box->Stock.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Shells && Entry.Count==10;}))
+                Controller.ServerFieldMove(0,Item->Id,uint8(EZone::Pack),INDEX_NONE);
+            bOk&=Check(TEXT("taken"),Units(FieldPack,Shells)==TArray<int32>{10} && Units(Box->Stock,Shells)==TArray<int32>{24});
+            Controller.ServerFieldAccess(0,0,nullptr);
+            bOk&=Check(TEXT("magazine untouched"),Runner->Ammo()==Loaded);
+        }
+    }
+    else if (Verb==TEXT("ammomenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        Menu.Tab=FPryorsAdminMenu::Gear;
+        Menu.Query.Reset();
+        Menu.Filter();
+        TArray<int32> Ammo;
+        for (int32 I=0;I<Menu.Visible.Num();++I)
+            if (Menu.Items[Menu.Visible[I]].Kind==FPryorsAdminMenu::AmmoStack) Ammo.Add(I);
+        bOk=Ammo.Num()==PryorsFieldGrid::AmmoCount;
+        if (bOk) Menu.Row=Ammo[0];
+        Menu.SetOpen(Controller,true);
     }
     else if (Verb==TEXT("pouch") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {

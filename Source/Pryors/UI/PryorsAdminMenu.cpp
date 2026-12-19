@@ -62,6 +62,7 @@ namespace
         case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
         case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
+        case FPryorsAdminMenu::AmmoStack: return Ammo(Entry.Index);
         case FPryorsAdminMenu::PouchItem: return Pouch(PryorsFieldGrid::Epic + Entry.Index);
         case FPryorsAdminMenu::CarOption: return Mesh(TEXT("/Game/Pryors/Art/Mare/SM_MareWheel"));
         case FPryorsAdminMenu::BuiltInProp:
@@ -73,7 +74,8 @@ namespace
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
         if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
-        if (Entry.Kind == FPryorsAdminMenu::CashStack || Entry.Kind == FPryorsAdminMenu::PouchItem) return TEXT("Add");
+        if (Entry.Kind == FPryorsAdminMenu::CashStack || Entry.Kind == FPryorsAdminMenu::AmmoStack ||
+            Entry.Kind == FPryorsAdminMenu::PouchItem) return TEXT("Add");
         return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -209,6 +211,14 @@ void FPryorsAdminMenu::RefreshCatalog()
     // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
     for (const int32 Amount : {5000, 10000, 25000, PryorsFieldGrid::CashStack})
         Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
+
+    // Ammunition: one full stack of each calibre, straight from the field inventory table.
+    for (int32 Id = 0; Id < PryorsFieldGrid::AmmoCount; ++Id)
+    {
+        const uint8 Kind = uint8(PryorsFieldGrid::AmmoBase + Id);
+        Items.Add({PryorsFieldGrid::Describe(Kind).Name, FString::Printf(TEXT("Ammunition · ×%d"), PryorsFieldGrid::StackLimit(Kind)),
+            {}, Gear, AmmoStack, Id});
+    }
 
     // The pouch, once per rarity, best first like the weapons.
     for (int32 Id = PryorsFieldGrid::PouchCount - 1; Id >= 0; --Id)
@@ -397,8 +407,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
                 Shop->Slots.AddUnique(Design);
                 Shop->Selected = Design;
             }
-            Runner.Charge = Runner.Capacity();
-            Runner.SpareCharge = 10;
+            (Runner.bCompact ? Runner.SpareCharge : Runner.Charge) = Runner.Capacity();
             Runner.ReloadUntil = 0;
             Runner.EquipUntil = 0;
             Status = FString::Printf(TEXT("Equipped: %s (Space spawns it on the ground)"), *Entry.Name);
@@ -487,6 +496,13 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         if (Entry.Index <= 0) return;
         if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
+            FString(TEXT("No space in backpack"));
+        break;
+
+    case AmmoStack:
+        if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::AmmoCount) return;
+        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the Bay or the test zone.");
+        else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 

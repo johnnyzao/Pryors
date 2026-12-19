@@ -11,6 +11,7 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGallery.h"
 #include "PryorsGameState.h"
+#include "PryorsCasings.h"
 #include "PryorsCharacter.h"
 #include "PryorsMenu.h"
 #include "Containers/Ticker.h"
@@ -155,7 +156,7 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
             return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
-    if (Weapons==2+PryorsAlpha::ReserveWeapons && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
+    if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
         Count.FindRef(PryorsTrade::Dobra)==PryorsAlpha::Bandages && Count.FindRef(PryorsTrade::Posto)==PryorsAlpha::Kits &&
         Count.FindRef(PryorsTrade::Seringa)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines &&
         Count.FindRef(PryorsTrade::Estiva)==PryorsAlpha::RepairKits && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
@@ -266,8 +267,15 @@ void FPryorsAlphaNet::Host(UWorld& World)
         Advance(Stage,TEXT("return-with-kit"));
         break;
     case 4:
-        if (!Remote) Advance(Stage,TEXT("guest-left"));
+    {
+        // The guest fires before leaving: the host must see its empty case.
+        static bool bCase=false;
+        if (Rival) bCase|=PryorsCasings::Count(*Rival)>0;
+        if (Remote) break;
+        if (!bCase) { Finish(TEXT("guest case not seen")); return; }
+        Advance(Stage,TEXT("guest-left"));
         break;
+    }
     case 5:
         if (!Rival || !Remote->FieldReady()) return;
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
@@ -406,6 +414,41 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
     case 4:
         // By now the host has sent a statement with free equipment. The vault must stay closed.
         if (!Waited(2.)) return;
+        {
+            // A guest fires, reloads from the backpack and buys a stack. The server keeps the count of all three.
+            using namespace PryorsFieldGrid;
+            static int32 Step=0;
+            static double StepAt=0;
+            const uint8 Rounds=AmmoOf(4),Bought=uint8(AmmoBase+SMGAmmo);
+            const int32 Spare=Units(PC.FieldPack,Rounds),Extra=Units(PC.FieldPack,Bought);
+            if (!StepAt) StepAt=Runner.Clock();
+            if (Step<3 && Runner.Clock()>StepAt+8.)
+            {
+                Finish(FString::Printf(TEXT("reload step=%d loaded=%d spare=%d bought=%d"),Step,Runner.Ammo(),Spare,Extra));
+                return;
+            }
+            if (Step==0)
+            {
+                if (Runner.Ammo()==30) { if (Spare==120) Runner.ServerViewAttempt(Runner.GetBaseAimRotation(),0,127); return; }
+                StepAt=Runner.Clock();
+                ++Step;
+                return;
+            }
+            if (Step==1)
+            {
+                if (Runner.Clock()<StepAt+.5) return;
+                Runner.Reload();
+                PC.BuyPatioAmmo(SMGAmmo);
+                ++Step;
+                return;
+            }
+            if (Step==2)
+            {
+                if (Runner.ReloadUntil>0 || Runner.Ammo()!=30 || Spare>=120 || Extra!=StackLimit(Bought)) return;
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET reload loaded=%d spare=%d bought=%d"),Runner.Ammo(),Spare,Extra);
+                ++Step;
+            }
+        }
         if (VaultTouched()) { Finish(TEXT("vault written")); return; }
         Advance(Stage,TEXT("vault-closed"));
         // The same path as the Leave key.

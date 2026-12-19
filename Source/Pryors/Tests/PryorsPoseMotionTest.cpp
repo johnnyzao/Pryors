@@ -482,7 +482,9 @@ struct FPryorsPoseMotionTest
         if (FCString::Strcmp(Case.Name,TEXT("reload"))==0 && Age>.8 && !Asked)
         {
             Asked=true;
-            R.Charge=R.SpareCharge=1;
+            R.Charge=R.SpareCharge=0;
+            if (auto* Shooter=Cast<APryorsPlayerController>(R.GetController()); Shooter && !R.Reserve())
+                Shooter->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             R.Reload();
         }
         const double Dt=R.GetWorld()->GetDeltaSeconds();

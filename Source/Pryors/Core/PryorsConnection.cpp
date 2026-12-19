@@ -170,6 +170,13 @@ void APryorsPlayerController::ServerYardEquip_Implementation(int32 Design,int32 
     if (!EquipPatioItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
 }
 
+void APryorsPlayerController::ServerYardAmmo_Implementation(int32 Ammo)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
+    if (!BuyPatioAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+}
+
 void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
 {
     auto* State=GetWorld()->GetGameState<APryorsGameState>();

@@ -638,7 +638,9 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         if (!HasCase())
         {
             int32& Loaded=bCompact ? SpareCharge : Charge;
-            Loaded+=PryorsFps::ReloadAmount(Loaded,Capacity(),Capacity());
+            const int32 Rounds=PryorsFps::ReloadAmount(Loaded,Capacity(),Reserve());
+            auto* Shooter=Cast<APryorsPlayerController>(GetController());
+            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
         }
         ReloadUntil=0;
         ForceNetUpdate();
@@ -753,7 +755,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
                     PryorsSfx::Route(Cue);
                     UGameplayStatics::PlaySound2D(this,Cue,.9f);
                 }
-            if (bAutoReload)
+            if (bAutoReload && (FreshPress || Reserve()>0))
             {
                 Reload();
                 NextAutoReload=Now+.25;
@@ -762,7 +764,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         NextAttempt=Continuing ? PryorsFps::NextRepeat(Now,NextAttempt,Pattern.Interval) :
             Now+(BurstLeft ? PryorsFps::BurstInterval : Pattern.Interval);
     }
-    if (bAutoReload && Ammo()==0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
+    if (bAutoReload && Ammo()==0 && Reserve()>0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this) &&
         !(Identity && Identity->Profile==PryorsCity::Civil) && !PryorsTrade::Wear(Consuming) &&
         Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
@@ -840,6 +842,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     }
     static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==Estaleiro::Count);
     static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Magazines)==Estaleiro::Count);
     struct FContacts
     {
         APryorsCharacter* Runner;

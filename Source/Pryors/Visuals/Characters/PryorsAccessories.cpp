@@ -1,6 +1,8 @@
 #include "PryorsAccessories.h"
 #include "PryorsEstaleiro.h"
 #include "PryorsCharacter.h"
+#include "PryorsConnection.h"
+#include "PryorsFpsRules.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
 
@@ -77,6 +79,12 @@ namespace PryorsAccessories
             FVector(Original->GetBoundingBox().Max.X,0,Layout[Model].TipZ));
     }
 
+    FVector Port(const UStaticMeshComponent& Display,int32 Model)
+    {
+        if (Model<0 || Model>=Models) return Display.GetComponentLocation();
+        return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,2.5,Layout[Model].TipZ));
+    }
+
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)
     {
         if (!Parent || Model<0 || Model>=Models) return false;
@@ -128,7 +136,13 @@ namespace PryorsAccessories
 uint8 APryorsCharacter::ActiveKit() const { return PryorsAccessories::Kit(AccessorySet,DesignIndex()); }
 int32 APryorsCharacter::Capacity() const
 {
-    return PryorsAccessories::Capacity(PryorsFps::MatchSlot(bCompact).Capacity,ActiveKit());
+    // The magazine is the maximum: accessories change its looks only.
+    return PryorsFps::Magazine(DesignIndex());
+}
+int32 APryorsCharacter::Reserve() const
+{
+    const auto* PC=Cast<APryorsPlayerController>(GetController());
+    return PC && PC->FieldReady() ? PC->FieldReserve(DesignIndex()) : Capacity();
 }
 
 void APryorsCharacter::ServerAccessorySet_Implementation(uint64 Selection)
@@ -136,6 +150,5 @@ void APryorsCharacter::ServerAccessorySet_Implementation(uint64 Selection)
     if (bKitLocked || (Selection&~PryorsAccessories::Mask) || IsBot()) return;
     bKitLocked=true;
     AccessorySet=Selection;
-    // A profile may increase the next refill, but cannot create extra charges in play.
     ForceNetUpdate();
 }
