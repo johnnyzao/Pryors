@@ -34,7 +34,7 @@ Levantado do código em `Source/Pryors/` (sem os testes), dos letreiros do mapa 
 | --- | --- |
 | Grafite e aço | Graphite and steel |
 | Aço enegrecido | Blackened steel |
-| Areia e basalto | Sand and basalt |
+| Nogueira e aço | Walnut and steel |
 | Verde-oliva | Olive green |
 | Liga clara e preto | Light alloy and black |
 | Óxido e madeira | Oxide and wood |
