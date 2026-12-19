@@ -229,6 +229,8 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
         FPryorsFieldItem Primary=NewItem(*Game,WeaponBase,true);
         FPryorsFieldItem Secondary=NewItem(*Game,WeaponBase+1,true);
         Secondary.Cell=1;
+        // An Alpha-Tester room hands out the rifle and the pistol at the top rarity.
+        if (PryorsAlpha::Active(GetWorld())) Primary.Rarity=Secondary.Rarity=Legendary;
         FieldEquipment={Primary,Secondary};
         FieldShortcuts[0]=Primary.Id;
         FieldShortcuts[1]=Secondary.Id;
@@ -273,14 +275,28 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
         for (int32 I=FieldPack.Num()-1;I>=0;--I)
         {
             if (!FieldPack[I].bPersonal || FieldPack[I].Kind!=Kind) continue;
-            if (++Present<=Count) continue;
+            const int32 Keep=FMath::Min<int32>(FieldPack[I].Count,Count-Present);
+            Present+=Keep;
+            if (Keep>0) { FieldPack[I].Count=uint8(Keep); continue; }
             for (int32& Key : FieldShortcuts) if (Key==FieldPack[I].Id) Key=0;
             FieldPack.RemoveAt(I);
         }
-        for (int32 I=Present;I<Count;++I)
+        while (Present<Count)
         {
-            if (FirstFit(FieldPack,{1,Kind,0,true})==INDEX_NONE) break;
-            Insert(FieldPack,NewItem(*Game,Kind,true));
+            FPryorsFieldItem Extra{0,Kind,0,true};
+            if (const int32 Stack=FindStack(FieldPack,Extra); Stack!=INDEX_NONE)
+            {
+                const int32 Added=FMath::Min(Count-Present,StackLimit(Kind)-FieldPack[Stack].Count);
+                FieldPack[Stack].Count+=uint8(Added);
+                Present+=Added;
+                continue;
+            }
+            Extra.Id=1;
+            if (FirstFit(FieldPack,Extra)==INDEX_NONE) break;
+            Extra=NewItem(*Game,Kind,true);
+            Extra.Count=uint8(FMath::Min(Count-Present,StackLimit(Kind)));
+            Insert(FieldPack,Extra);
+            Present+=Extra.Count;
         }
     };
     for (uint8 Kind=PryorsTrade::Escuta;Kind<PryorsTrade::Count;++Kind)
@@ -434,7 +450,7 @@ bool APryorsPlayerController::FieldFitsCase() const
 
 bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
 {
-    return !bFieldReady || FirstFit(FieldPack,{1,Kind,0,true})!=INDEX_NONE;
+    return !bFieldReady || FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE || FirstFit(FieldPack,{1,Kind,0,true})!=INDEX_NONE;
 }
 
 bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
@@ -445,8 +461,15 @@ bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
 
 bool APryorsPlayerController::ConsumeFieldSupply(int32 Kind)
 {
-    const auto* P=Find(FieldPack,FieldApplying);
+    auto* P=Find(FieldPack,FieldApplying);
     if (!P || P->Kind!=Kind || P->bPersonal) return false;
+    if (P->Count>1)
+    {
+        --P->Count;
+        FieldApplying=0;
+        ForceNetUpdate();
+        return true;
+    }
     // Cocaine keeps its hotbar slot while another bag is in the pack, so the slot can count down to the next dose.
     const FPryorsFieldItem* Next=Kind==PryorsTrade::Cocaine ? FieldPack.FindByPredicate([&](const FPryorsFieldItem& Item)
         { return Item.Kind==Kind && Item.Id!=FieldApplying && !Item.bPersonal && !FieldShortcuts.Contains(Item.Id); }) : nullptr;
@@ -548,7 +571,17 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         {
             if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return;
             ServerFieldMove_Implementation(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
-            if (!Find(FieldPack,ItemId)) return;
+            const auto* Taken=Find(FieldPack,ItemId);
+            if (!Taken)
+            {
+                // The units joined a stack already in the backpack, which takes the key. Nothing moved: no key.
+                const auto* Left=Find(*External,ItemId);
+                if (Left && Left->Count==Item.Count) return;
+                Taken=FieldPack.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Item.Kind && !Entry.bPersonal;});
+                if (!Taken) return;
+            }
+            Item=*Taken;
+            ItemId=Item.Id;
         }
         const int32 Previous=FieldShortcuts.IndexOfByKey(ItemId);
         if (Cell==INDEX_NONE)
@@ -665,8 +698,53 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         return;
     }
 
-    if (Cell==INDEX_NONE) Cell=FirstFit(*Destination,Item,Source==Destination ? ItemId : 0);
-    if (!CanPlace(*Destination,Item,Cell,Source==Destination ? ItemId : 0))
+    // Equal supplies join: a quick transfer fills the open stacks first, a drop fills the stack under the pointer.
+    const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
+    if (bGivesUp && PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
+    const int32 Ignored=Source==Destination ? ItemId : 0;
+    if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored))
+    {
+        FPryorsFieldItem Arriving=Item;
+        if (Destination==External) Arriving.bPersonal=false;
+        int32 Joined=0,Into=0;
+        for (int32 Stack=FindStack(*Destination,Arriving,Cell);Stack!=INDEX_NONE && Arriving.Count;
+            Stack=Cell==INDEX_NONE ? FindStack(*Destination,Arriving) : INDEX_NONE)
+        {
+            auto& Open=(*Destination)[Stack];
+            const int32 Added=FMath::Min<int32>(Arriving.Count,StackLimit(Item.Kind)-Open.Count);
+            Open.Count+=uint8(Added);
+            Arriving.Count-=uint8(Added);
+            Joined+=Added;
+            Into=Open.Id;
+        }
+        if (Joined)
+        {
+            if (bGivesUp)
+            {
+                Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*Joined;
+                ClientStatement(Wallet.Encode(),-2,0);
+            }
+            Item.Count=Arriving.Count;
+            if (Item.Count) Find(*Source,ItemId)->Count=Item.Count;
+            else
+            {
+                // Inside the backpack the key follows the units to the stack that took them.
+                const int32 Key=Source==&FieldPack && Destination==&FieldPack && !FieldShortcuts.Contains(Into) ? Into : 0;
+                for (int32& Slot : FieldShortcuts) if (Slot==ItemId) Slot=Key;
+                Remove(*Source,ItemId);
+            }
+            if (!Item.Count || Cell!=INDEX_NONE || FirstFit(*Destination,Item)==INDEX_NONE)
+            {
+                if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
+                if (Source!=Destination) CityNotice(FString::Printf(TEXT("%s · %s"),*Describe(Item.Kind).Name,
+                    Destination==&FieldPack ? TEXT("Backpack") : *FieldTitle));
+                ForceNetUpdate();
+                return;
+            }
+        }
+    }
+    if (Cell==INDEX_NONE) Cell=FirstFit(*Destination,Item,Ignored);
+    if (!CanPlace(*Destination,Item,Cell,Ignored))
     {
         CityNotice(TEXT("The item does not fit there"));
         return;
@@ -711,8 +789,8 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
             else if (Item.Kind==Watch) { if (!Watches) return; --Watches; }
             else
             {
-                if (!PryorsTrade::Amount(Wallet.Carry,Item.Kind)) return;
-                Wallet.Carry-=PryorsTrade::Unit(Item.Kind);
+                if (PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
+                Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*Item.Count;
                 ClientStatement(Wallet.Encode(),-2,0);
             }
             Item.bPersonal=false;

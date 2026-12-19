@@ -194,6 +194,22 @@ int32 PryorsFieldGrid::Used(const TArray<FPryorsFieldItem>& Items)
     return Total;
 }
 
+int32 PryorsFieldGrid::StackLimit(uint8 Kind)
+{
+    return PryorsTrade::Valid(Kind) ? PryorsTrade::Stack(Kind) : 1;
+}
+
+int32 PryorsFieldGrid::FindStack(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell)
+{
+    const FTraits Shape=Traits(Item.Kind);
+    if (Cell!=INDEX_NONE && !Fits(Cell,Shape)) return INDEX_NONE;
+    return Items.IndexOfByPredicate([&](const FPryorsFieldItem& Present)
+    {
+        return Present.Id!=Item.Id && Present.Kind==Item.Kind && Present.bPersonal==Item.bPersonal &&
+            Present.Count<StackLimit(Item.Kind) && (Cell==INDEX_NONE || Overlaps(Cell,Shape,Present.Cell,Shape));
+    });
+}
+
 int32 PryorsFieldGrid::HotbarSize(int32 Pack)
 {
     using namespace PryorsTrade;
@@ -251,5 +267,5 @@ bool PryorsFieldGrid::CanTakeToShortcut(const TArray<int32>& Keys,const TArray<F
     const FPryorsFieldItem& Item,int32 Cell)
 {
     return Keys.IsValidIndex(Cell) && !IsWeapon(Item.Kind) && AcceptsShortcut(Cell,Item.Kind) &&
-        FirstFit(Pack,Item)!=INDEX_NONE;
+        (FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item)!=INDEX_NONE);
 }

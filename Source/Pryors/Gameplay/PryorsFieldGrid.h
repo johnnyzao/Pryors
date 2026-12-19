@@ -16,11 +16,13 @@ struct FPryorsFieldItem
     UPROPERTY() int32 StoredArmor=0;
     // Per-instance rarity of a weapon (PryorsFieldGrid::ERarity). Other items take the rarity of their kind.
     UPROPERTY() uint8 Rarity=0;
+    // Units in this stack, up to PryorsFieldGrid::StackLimit.
+    UPROPERTY() uint8 Count=1;
 
     bool operator==(const FPryorsFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count;
     }
 };
 
@@ -69,4 +71,8 @@ namespace PryorsFieldGrid
     int32 FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId=0);
     bool Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell=INDEX_NONE);
     int32 Used(const TArray<FPryorsFieldItem>& Items);
+    // Equal supplies with the same owner share a cell up to this many units.
+    int32 StackLimit(uint8 Kind);
+    // The stack with room for this item: the one under its footprint at Cell, or the first one without a cell.
+    int32 FindStack(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell=INDEX_NONE);
 }

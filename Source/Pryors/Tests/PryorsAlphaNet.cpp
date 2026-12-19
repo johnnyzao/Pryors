@@ -135,12 +135,23 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
 
 FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCharacter& Runner,int32 Plates)
 {
-    TMap<int32,int32> Count;
+    TMap<int32,int32> Count,Stacks;
     int32 Weapons=0;
     for (const auto* Items : {&PC.FieldPack,&PC.FieldEquipment})
         for (const auto& Item : *Items)
             if (PryorsFieldGrid::IsWeapon(Item.Kind)) ++Weapons;
-            else ++Count.FindOrAdd(Item.Kind);
+            else
+            {
+                Count.FindOrAdd(Item.Kind)+=Item.Count;
+                ++Stacks.FindOrAdd(Item.Kind);
+            }
+    // Every supply of the kit fits in one stack; the rifle and the pistol come at the top rarity.
+    for (const int32 Kind : {int32(PryorsTrade::Plate),int32(PryorsTrade::Dobra),int32(PryorsTrade::Posto),
+        int32(PryorsTrade::Seringa),int32(PryorsTrade::Cocaine),int32(PryorsTrade::Estiva)})
+        if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
+    for (const auto& Item : PC.FieldEquipment)
+        if (PryorsFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=PryorsFieldGrid::Legendary)
+            return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
     if (Weapons==2+PryorsAlpha::ReserveWeapons && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==5 && PC.FieldShortcuts.Num()==6 &&
@@ -327,7 +338,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         break;
     case 1:
         if (Runner.Armor>=100 || Runner.Armor<=0 || !Waited(1.)) return;
-        if (PC.FieldPack.FilterByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate; }).Num()<PryorsAlpha::Plates)
+        if (PC.FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate && Item.Count<PryorsAlpha::Plates; }))
         { Advance(Stage,TEXT("plate-used")); return; }
         if (!PC.Applying)
             if (const auto* Plate=PC.FieldPack.FindByPredicate([](const FPryorsFieldItem& Item){ return Item.Kind==PryorsTrade::Plate; }))
