@@ -21,6 +21,7 @@ struct FPryorsAdminMenu
         BuiltInProp,
         AssetMesh,
         CashStack,
+        PouchItem,
         TestAction
     };
 

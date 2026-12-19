@@ -56,7 +56,8 @@ namespace PryorsStore
             Pen.Box(X,Y,W,H,RGB(0x142338,Alpha),FMath::Min(6.f,H*.1f));
             UTexture* Image=nullptr;
             const auto State=bLarge ? PryorsStudio::Portrait(Card.Photo,Image) : PryorsStudio::Photo(Card.Photo,Image);
-            if (Image && Card.Photo.Kind==PryorsStudio::FSubject::Cash)
+            if (Image && (Card.Photo.Kind==PryorsStudio::FSubject::Cash ||
+                Card.Photo.Kind==PryorsStudio::FSubject::Pouch))
             {
                 // A square picture, unlike the studio prints: keep its shape.
                 const float Side=FMath::Min(W,H)*.92f;

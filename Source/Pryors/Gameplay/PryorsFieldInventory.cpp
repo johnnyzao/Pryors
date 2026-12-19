@@ -504,6 +504,15 @@ bool APryorsPlayerController::GrantFieldCash(int32 Amount)
     return true;
 }
 
+bool APryorsPlayerController::GrantFieldPouch(int32 Pouch)
+{
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !bFieldReady || Pouch<0 || Pouch>=PouchCount) return false;
+    if (!AddUnits(FieldPack,uint8(PouchBase+Pouch),1,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
+    return true;
+}
+
 void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop)
 {
     if (!HasAuthority() || !bFieldReady) return;

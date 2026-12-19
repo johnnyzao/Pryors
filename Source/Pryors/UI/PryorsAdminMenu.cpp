@@ -62,6 +62,7 @@ namespace
         case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
         case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
+        case FPryorsAdminMenu::PouchItem: return Pouch(PryorsFieldGrid::Epic + Entry.Index);
         case FPryorsAdminMenu::CarOption: return Mesh(TEXT("/Game/Pryors/Art/Mare/SM_MareWheel"));
         case FPryorsAdminMenu::BuiltInProp:
             return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
@@ -72,7 +73,7 @@ namespace
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
         if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
-        if (Entry.Kind == FPryorsAdminMenu::CashStack) return TEXT("Add");
+        if (Entry.Kind == FPryorsAdminMenu::CashStack || Entry.Kind == FPryorsAdminMenu::PouchItem) return TEXT("Add");
         return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
     }
 
@@ -208,6 +209,13 @@ void FPryorsAdminMenu::RefreshCatalog()
     // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
     for (const int32 Amount : {5000, 10000, 25000, PryorsFieldGrid::CashStack})
         Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
+
+    // The pouch, once per rarity, best first like the weapons.
+    for (int32 Id = PryorsFieldGrid::PouchCount - 1; Id >= 0; --Id)
+    {
+        const auto Pouch = PryorsFieldGrid::Describe(uint8(PryorsFieldGrid::PouchBase + Id));
+        Items.Add({Pouch.Name, Rarities[Pouch.Rarity], {}, Gear, PouchItem, Id});
+    }
 
     // 4. Vehicles. The playable catalogue also feeds the garage.
     Items.Add({TEXT("Tidal GT · West"), TEXT("Drivable · Green"), {}, Vehicles, DrivableCar, 0});
@@ -479,6 +487,13 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         if (Entry.Index <= 0) return;
         if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
+            FString(TEXT("No space in backpack"));
+        break;
+
+    case PouchItem:
+        if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::PouchCount) return;
+        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the Bay or the test zone.");
+        else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 
