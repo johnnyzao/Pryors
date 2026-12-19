@@ -179,13 +179,13 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
             B.Label(FString::Printf(TEXT("Dock  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
         }
         FString Prompt;
-        if (User.Applying) Prompt=FString::Printf(TEXT("%s   /   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now));
-        else if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("Selling at the dock   /   %d cr"),G.Value());
+        if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("Selling at the dock   /   %d cr"),G.Value());
         else if (PryorsCity::AtCounter(Here,PryorsCity::Market)) Prompt=TEXT("Tide House   /   Buy equipment");
         else if (Thief && APryorsConsignment::Nearby(Runner)) Prompt=TEXT("Pick up dropped goods");
         else if (Thief && PryorsCity::AtCounter(Here,PryorsCity::Raids[0])) Prompt=TEXT("Rob the fabric shop   /   Silk   ·   1 slot");
         else if (Thief && PryorsCity::AtCounter(Here,PryorsCity::Raids[1])) Prompt=TEXT("Rob the jewelry store   /   Watch   ·   2 slots");
-        if (!Prompt.IsEmpty() && !Notice && Runner->OnFootNow())
+        // The use bar near the crosshair covers an item in use.
+        if (!Prompt.IsEmpty() && !User.Applying && !Notice && Runner->OnFootNow())
         {
             FTambor{{B}}.Band(CX,H-150,620,54);
             B.Label(Prompt,CX,H-123,17,Ivory,413,true);
