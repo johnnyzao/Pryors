@@ -223,6 +223,10 @@ void APryorsCharacter::LoadRig()
                 for (int32 Take=0;Take<EstaloTakeCount;++Take) EstaloReloads.Add(Wave);
             }
             else LoadEstaloTakes(EstaloReloads,FString::Printf(TEXT("reload%d"),Design));
+            const TCHAR* Empty=Estaleiro::Designs[Design].ReloadEmpty;
+            auto* Wave=Empty ? LoadObject<USoundWave>(nullptr,Empty,nullptr,LOAD_NoWarn) : nullptr;
+            if (Wave) PryorsSfx::Route(Wave);
+            EmptyReloads.Add(Wave);
         }
         for (const TCHAR* Key : PryorsWeaponAudio::PolpaReloads)
             PolpaReloads.Add(PryorsSfx::Load(Key));
@@ -391,7 +395,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
-        WorldReload.Update(*OuterProp,WorldDesign,State);
+        // Only the owner knows the magazine count, so the others always see the partial reload.
+        WorldReload.Update(*OuterProp,WorldDesign,State,Local && Ammo()==0);
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     bool bEvaluateBody=FApp::CanEverRender();
@@ -531,6 +536,7 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const int32 Slot=PryorsWeaponAudio::ReloadSlot(Design,Ammo()==0);
     auto* Cue=PolpaReloads.IsValidIndex(Slot) ? PolpaReloads[Slot].Get() : nullptr;
+    if (!Cue && Ammo()==0 && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];
     if (!Cue) Cue=EstaloTake(EstaloReloads,Design);
     if (Cue)
     {
