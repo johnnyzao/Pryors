@@ -918,37 +918,17 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         FHitResult Hit;
         uint8 Kind=PryorsContact::Stone;
         uint64 Address=0;
-        // Recheck both the camera ray and the path from the eyes after each
-        // pane breaks. A pillar or occupant under the reticle can still obstruct the shot.
+        const FVector Right=FRotationMatrix(View).GetUnitAxis(EAxis::Y);
+        PryorsShoulderCover::FPath Path;
         bool Blocked=false;
         for (;;)
         {
             Hit=FHitResult();
             Address=0;
-            PryorsShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address,Age);
-            if (!Camera.Equals(Start))
+            if (!PryorsShoulderCover::ResolveView(*GetWorld(),*this,Start,Camera,Right,End,Params,Hit,Kind,Address,Path,Age))
             {
-                // The camera selects the visible point. Cover between the eyes and that point wins.
-                const FVector Visible=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
-                if (FVector::DotProduct(Visible-Start,Direction)<=0) { Blocked=true; break; }
-                FHitResult Cover;
-                uint8 CoverKind=PryorsContact::Stone;
-                uint64 CoverAddress=0;
-                PryorsShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress,Age);
-                if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || Cover.Distance+0.1f<FVector::Distance(Start,Visible)))
-                {
-                    FCollisionQueryParams EdgeParams=Params;
-                    const auto* Target=Cast<APryorsCharacter>(Hit.GetActor());
-                    if (Target) EdgeParams.AddIgnoredActor(Target);
-                    if (!Target || Cast<APryorsCharacter>(Cover.GetActor()) || Cast<APryorsCar>(Cover.GetActor()) ||
-                        !PryorsShoulderCover::Clear(*GetWorld(),Start,Camera,FRotationMatrix(View).GetUnitAxis(EAxis::Y),
-                            Visible,Cover,EdgeParams))
-                    {
-                        Hit=Cover;
-                        Kind=CoverKind;
-                        Address=CoverAddress;
-                    }
-                }
+                Blocked=true;
+                break;
             }
             if (Visual || !Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
             auto* Car=Cast<APryorsCar>(Hit.GetActor());
@@ -960,7 +940,13 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         if (Visual)
         {
-            if (TrailState) TrailState->ShowTrail(Barrel,Contact,DesignIndex());
+            if (TrailState)
+            {
+                const FVector Join=PryorsShoulderCover::TrailJoin(*GetWorld(),*this,Barrel,Contact,
+                    Start,Right,FVector::DotProduct(Camera-Start,Right));
+                if (!Join.Equals(Barrel)) TrailState->ShowTrail(Barrel,Join,DesignIndex());
+                TrailState->ShowTrail(Join,Contact,DesignIndex());
+            }
             if (N==0)
             {
                 const auto* Passenger=Cast<APryorsCharacter>(Hit.GetActor());

@@ -1,4 +1,5 @@
 #include "PryorsRewind.h"
+#include "PryorsShoulderCover.h"
 #include "PryorsSCView.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
@@ -730,11 +731,20 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
         auto* State=GetWorld()->GetGameState<APryorsGameState>();
         if (Viewer && State)
         {
-            // Start at the barrel in the body's hands, as everyone sees it.
             if (!Local)
             {
-                const FVector Origin=MuzzlePoint();
-                for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+                // Remote poses can differ from the firing frame. Keep the server
+                // endpoint and check the visible muzzle against local scenery.
+                const FVector Barrel=MuzzlePoint();
+                const FVector Eye=ShotOrigin();
+                const FVector Right=FRotationMatrix(GetBaseAimRotation()).GetUnitAxis(EAxis::Y);
+                const double Offset=(bLeftHold ? -1. : 1.)*GetCapsuleComponent()->GetScaledCapsuleRadius();
+                for (const auto& EndPoint:EndPoints)
+                {
+                    const FVector Join=PryorsShoulderCover::TrailJoin(*GetWorld(),*this,Barrel,EndPoint,Eye,Right,Offset);
+                    if (!Join.Equals(Barrel)) State->ShowTrail(Barrel,Join,DesignIndex());
+                    State->ShowTrail(Join,EndPoint,DesignIndex());
+                }
             }
             else if (PryorsRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
