@@ -836,7 +836,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
     FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight());
-    const double Reach=IsBot() ? 4500. : 20000.;
+    const double Reach=PryorsFps::IsShotgun(DesignIndex()) ? 2000. : (IsBot() ? 4500. : 20000.);
     FVector Camera=Start, Shoulders=Start;
     if (Third>0)
     {
