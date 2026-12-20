@@ -94,7 +94,6 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,BlindUntil);
     DOREPLIFETIME(APryorsCharacter,GasUntil);
     DOREPLIFETIME(APryorsCharacter,BurnUntil);
-    DOREPLIFETIME_CONDITION(APryorsCharacter,UtilityReady,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(APryorsCharacter,Charge,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(APryorsCharacter,SpareCharge,COND_OwnerOnly);
     DOREPLIFETIME(APryorsCharacter,ReloadUntil);
