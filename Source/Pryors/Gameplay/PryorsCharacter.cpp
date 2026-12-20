@@ -377,6 +377,7 @@ void APryorsCharacter::UpdateClearance(FRotator Look)
 }
 void APryorsCharacter::StartFire()
 {
+    if (const auto* OwnerPC=Cast<APryorsPlayerController>(Controller); OwnerPC && OwnerPC->CashDirection) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility)
@@ -563,6 +564,8 @@ bool APryorsCharacter::HasCase() const
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
+        if (auto* LocalPC=Cast<APryorsPlayerController>(Controller)) LocalPC->CashTick(*this);
     UpdateScopeZoom(DeltaSeconds);
     if (HasAuthority() && GetNetMode()!=NM_Standalone) PryorsRewind::Record(this);
 #if !UE_BUILD_SHIPPING

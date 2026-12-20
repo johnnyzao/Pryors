@@ -1,4 +1,5 @@
 #include "PryorsHUD.h"
+#include "PryorsText.h"
 #include "PryorsGuild.h"
 #include "Misc/ScopeExit.h"
 #include "PryorsHomeMode.h"
@@ -358,6 +359,12 @@ void APryorsHUD::DrawHUD()
     {
         PryorsStore::Show(*Menu);
         return;
+    }
+    if (Menu && Menu->bCashNear && !bMenu)
+    {
+        const FString Pattern=PryorsText::Show(TEXT("Table {0}   |   Available {1}   |   E Deposit   R Withdraw"));
+        Board.Label(FString::Format(*Pattern,{Menu->CashBalance,Menu->PocketCash()}),CX,Height-168,17,Ivory,590,true);
+        if (!Menu->bCashHome) Board.Label(TEXT("T  Add 50,000 practice credits"),CX,Height-144,15,Ivory,360,true);
     }
     if (auto* Home=World->GetAuthGameMode<APryorsHomeMode>())
     {

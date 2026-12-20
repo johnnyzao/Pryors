@@ -7,6 +7,7 @@
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PryorsCity.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsCashRules.h"
 #include "PryorsConnection.generated.h"
 
 class APryorsCharacter;
@@ -111,6 +112,18 @@ public:
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath=false);
     void CloseFieldInventory();
     int32 FieldLootValue() const;
+    void CashTick(APryorsCharacter& Runner);
+    bool CashKey(FKey Key,EInputEvent Event);
+    int32 PocketCash() const;
+    bool MoveCash(int32 Amount,bool Deposit);
+    TWeakObjectPtr<AActor> CashDesk;
+    TWeakObjectPtr<class UInstancedStaticMeshComponent> CashPile,CashHand;
+    PryorsCashRules::Layout CashLayout;
+    FTransform CashCentre;
+    float CashHeight=0,CashWeight=0;
+    int32 CashBalance=0,CashAmount=0,CashHeld=0,CashDirection=0,CashSlot=0;
+    double CashStart=0;
+    bool bCashNear=false,bCashDone=false,bCashHome=false,bCashDirty=true;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
     // Puts one full stack of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.

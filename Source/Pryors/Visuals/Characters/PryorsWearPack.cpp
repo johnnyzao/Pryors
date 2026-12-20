@@ -4,7 +4,9 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
+#include "PryorsCashCadence.h"
 #include "PryorsCharacter.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsCar.h"
 #include "PryorsStreet.h"
 #include "PryorsTradeRules.h"
@@ -134,5 +136,26 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
         if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
+    const double T=Runner ? PryorsCashCadence::Phase(*Runner) : -1.;
+    if (T>=0.)
+    {
+        const double Weight=PryorsCashCadence::Blend(T);
+        FTransform Bag=PryorsCashCadence::Duffel(T);
+        Bag.AddToTranslation(FVector(0,0,-FMath::Clamp(double(Runner->GetCharacterMovement()->CurrentFloor.GetDistanceToFloor()),0.,4.)));
+        const FTransform MountSpace=Driver->GetSocketTransform(Mount,RTS_Component);
+        // Blend from the actual fitted body on entry and restore it on exit.
+        if (Weight<1.) Fit(*Driver);
+        FTransform Local=GetRelativeTransform();
+        Local.BlendWith(Bag.GetRelativeTransform(MountSpace),Weight);
+        SetRelativeTransform(Local);
+        // The worn strap is skinned to the back. Do not leave it floating there.
+        if (auto* Band=Strap.Get()) Band->SetHiddenInGame(Weight>.5);
+        return;
+    }
+    if (GetComponentTickInterval()==0.f)
+    {
+        SetComponentTickInterval(.5f);
+        if (auto* Band=Strap.Get()) Band->SetHiddenInGame(false);
+    }
     Fit(*Driver);
 }

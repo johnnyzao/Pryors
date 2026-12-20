@@ -5,6 +5,7 @@
 #include "PryorsGesto10.h"
 #include "PryorsMotionPlayer.h"
 #include "PryorsFreeArm.h"
+#include "PryorsCashCadence.h"
 #include "PryorsSkinClearance.h"
 #include "PryorsBodyMesh.generated.h"
 
@@ -120,6 +121,7 @@ private:
     TBitArray<> ShootTracked;
     FQuat ShootRoot=FQuat::Identity;
     FPryorsFreeArm FreeArm;
+    PryorsCashCadence::FGripSurface CashSurface;
     FPryorsSkinClearance SkinClearance;
     // Hip turn the one-handed carry follows, eased.
     double CarryStanceYaw=0.;
