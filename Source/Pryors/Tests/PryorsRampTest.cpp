@@ -257,7 +257,7 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT(
             for (int32 Lane=0;Lane<2;++Lane)
             for (int32 Side : {-1,1})
             {
-                const bool Bike=Model>APryorsCar::LastFourWheelVariant;
+                const bool Bike=Model>APryorsCar::LastFourWheelVariant && Model!=APryorsCar::UrusVariant;
                 if (Bike && Side<0) continue;
                 FActorSpawnParameters Params;
                 Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
