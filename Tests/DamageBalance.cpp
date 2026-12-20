@@ -65,7 +65,7 @@ int main()
         assert(fps<60 ? norte<=vaga : norte<vaga);
         assert(elapsed(8,PryorsFps::NorteInterval)>vaga);
     }
-    assert(PryorsFps::BrasaInterval==.27);
+    assert(PryorsFps::BrasaInterval==.050);
     assert(PryorsFps::BasaltoInterval==.93);
     assert(PryorsFps::CorrenteInterval==.060 && PryorsFps::DunaInterval==.150);
 
