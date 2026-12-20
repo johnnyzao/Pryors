@@ -551,6 +551,11 @@ void APryorsPlayerController::SetMapOpen(bool bOpen)
 
 bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
 {
+    if (IsLocalController() && bRoomOpen)
+    {
+        if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && Args.Key==EKeys::BackSpace)) RoomInput(Args.Key);
+        return true;
+    }
     if (IsLocalController() && PryorsPremiumStore::IsOpen()) return true;
     if (IsLocalController() && Args.Event==IE_Pressed && PryorsSCView::Shortcut(*this,Args.Key)) return true;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
@@ -683,6 +688,12 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 (Args.Event==IE_DoubleClick && Key==EKeys::LeftMouseButton)))
                 SettingsInput(*Runner,Key,Args.Event==IE_Repeat);
             else if (Key==EKeys::Escape && Args.Event==IE_Pressed) SetSettingsOpen(false);
+            return true;
+        }
+        if (Runner && Key==EKeys::F4 && Args.Event==IE_Pressed && GetNetMode()==NM_Standalone &&
+            GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) && GetWorld()->URL.HasOption(TEXT("Kit")))
+        {
+            RoomInput(Key);
             return true;
         }
         if (Runner && IsPing(Key))

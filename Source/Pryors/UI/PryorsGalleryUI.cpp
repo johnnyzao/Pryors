@@ -18,7 +18,6 @@
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
 #include "Fonts/FontMeasure.h"
-#include "Misc/NetworkVersion.h"
 #include "PryorsText.h"
 #include "Framework/Application/SlateApplication.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -169,7 +168,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
     // Farol left architectural readability gradient (fades in with the menu UI)
-    const bool bPage=Player.bBase || Player.bAlphaPage || Player.bSettings || Player.GuildPage.bOpen;
+    const bool bPage=Player.bBase || Player.bSettings || Player.GuildPage.bOpen;
     if (MenuMaster>.005f || bPage)
     {
         const float GA=bPage ? 1.f : MenuMaster;
@@ -186,36 +185,6 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     if (Player.bSettings)
     {
         Layer=PryorsSettingsPanel::Paint({Player.SettingsPanel,Player.Prefs},G,Out,Layer);
-        Out.PopClip();
-        return Layer;
-    }
-    if (Player.bAlphaPage)
-    {
-        using namespace PryorsMenu;
-        const auto Dark=Color(12,23,38,.92f);
-        Pen.Heading(TEXT("Alpha-Tester"),T*.12f,1,108);
-        Text(X,172,13,TEXT("DUEL IN TestZone"),Fog,FName("Bold"));
-        const TCHAR* Labels[AlphaCount]={TEXT("Create room"),*Player.Address,TEXT("Join room"),TEXT("Back")};
-        for (int32 I=0;I<AlphaCount;++I)
-        {
-            const float Y=AlphaTop[I],Middle=Y+AlphaHeight[I]*.5f;
-            const bool Focus=Player.AlphaRow==I;
-            if (Focus) Pen.Round(X,Y,AlphaWidth+AlphaHeight[I]*.6f,AlphaHeight[I]);
-            else Round(X,Y,AlphaWidth,AlphaHeight[I],4,Dark,Color(255,255,255,.14f),1.f);
-            if (I==Endpoint) Text(X+26,Middle-9,11,TEXT("IP AND PORT"),Focus ? Cobalt : Fog,FName("Bold"));
-            Text(X+(I==Endpoint ? 142 : 26),Middle-(I==Create || I==Join ? 13 : 11),I==Create || I==Join ? 17 : 14,Labels[I],Focus ? Cobalt : White,FName("Bold"));
-            if (I==Endpoint && Focus && FMath::Fmod(Player.MenuTime,1.f)<.55f)
-            {
-                const float Caret=FSlateApplication::Get().GetRenderer()->GetFontMeasureService()
-                    ->Measure(Player.Address,PryorsType::Font(PryorsType::Face(FName("Bold")),14)).X;
-                Round(X+145+Caret,Middle-9,2,18,0,Cobalt);
-            }
-        }
-        Text(X,452,12,TEXT("The room closes when its creator leaves. Both players need the same version of the game."),Fog);
-        if (!Player.Status.IsEmpty()) Text(X,480,13,*Player.Status,White);
-        // The same number that the engine compares when someone joins.
-        Text(X,512,12,TEXT("Version"),Fog,FName("Bold"));
-        Text(X+58,512,12,*FNetworkVersion::GetProjectVersion(),White,FName("Bold"));
         Out.PopClip();
         return Layer;
     }
@@ -550,7 +519,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
             Text(1036,324,14,*PlayTime->DisplayTotal(),White,FName("Bold"));
         }
         Round(810,366,394,80,10,Dark,Lime,1.f);
-        Text(838,380,16,TEXT("TestZone    /    ADMIN"),Lime,FName("Bold"));
+        Text(838,380,16,TEXT("TESTZONE    /    ADMIN"),Lime,FName("Bold"));
         Text(838,414,12,TEXT("TestZone · Free practice"),White);
         const bool GarageFocus=Player.BaseRow==8;
         Round(810,462,394,65,12,GarageFocus ? Gold : Dark,Lime,1);
@@ -690,11 +659,6 @@ FReply UPryorsGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent&
         P->Ficha->Type(E.GetCharacter());
         return FReply::Handled();
     }
-    if (P && P->bAlphaPage && P->AlphaRow==PryorsMenu::Endpoint)
-    {
-        P->TypeAddress(FString::Chr(E.GetCharacter()));
-        return FReply::Handled();
-    }
     if (P && P->GuildPage.bOpen)
     {
         P->GuildType(FString::Chr(E.GetCharacter()));
@@ -721,19 +685,6 @@ FReply UPryorsGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent
     if (P->bSettings && E.IsRepeat() && (P->SettingsPanel.Keys.bCapture ||
         (E.GetKey()!=EKeys::Up && E.GetKey()!=EKeys::Down && E.GetKey()!=EKeys::Left && E.GetKey()!=EKeys::Right)))
         return FReply::Handled();
-    if (P->bAlphaPage && P->AlphaRow==PryorsMenu::Endpoint)
-    {
-        // Addresses usually arrive by chat, so the field accepts a paste and a held Backspace.
-        if (E.IsControlDown() && E.GetKey()==EKeys::V && !E.IsRepeat())
-        {
-            FString Pasted;
-            FPlatformApplicationMisc::ClipboardPaste(Pasted);
-            P->Address.Reset();
-            P->TypeAddress(Pasted);
-            return FReply::Handled();
-        }
-        if (E.GetKey()==EKeys::BackSpace) { P->Action(E.GetKey()); return FReply::Handled(); }
-    }
     if (P->GuildPage.bOpen)
     {
         if (E.IsControlDown() && E.GetKey()==EKeys::V && !E.IsRepeat())
@@ -766,7 +717,7 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
     }
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
         PryorsWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
-    else if (P && !P->bBase && !P->bAlphaPage && !P->GuildPage.bOpen && P->View==EGalleryView::Menu)
+    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
         if (I>=0 && I!=P->MenuRow)
@@ -813,17 +764,6 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
                 P->GetGameInstance()->GetSubsystem<UPryorsGuild>()->State.Members.IsValidIndex(List[P->GuildPage.Focus].Index))
                 P->GuildPage.SelectedMember=P->GetGameInstance()->GetSubsystem<UPryorsGuild>()->State.Members[List[P->GuildPage.Focus].Index].Id;
             if (!PryorsGuildPage::IsField(List[P->GuildPage.Focus].Kind)) P->Action(EKeys::Enter);
-            break;
-        }
-        return FReply::Handled();
-    }
-    if (P->bAlphaPage && P->View==EGalleryView::Menu)
-    {
-        for (int32 Row=0;Row<PryorsMenu::AlphaCount;++Row)
-        {
-            if (!PryorsBruma::In(V,PryorsMenu::Left,PryorsMenu::AlphaTop[Row],PryorsMenu::AlphaWidth,PryorsMenu::AlphaHeight[Row])) continue;
-            P->AlphaRow=Row;
-            if (Row!=PryorsMenu::Endpoint) P->Action(EKeys::Enter);
             break;
         }
         return FReply::Handled();

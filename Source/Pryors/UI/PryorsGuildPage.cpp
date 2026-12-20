@@ -236,7 +236,7 @@ FString PryorsGuildPage::HostAddress()
 void APryorsGallery::OpenGuild()
 {
     bMenuBootDone=true;
-    bMap=bBase=bAlphaPage=false;
+    bMap=bBase=false;
     auto* Guild=GetGameInstance()->GetSubsystem<UPryorsGuild>();
     GuildPage=FPage();
     GuildPage.bOpen=true;
