@@ -231,7 +231,7 @@ void FPryorsAdminMenu::RefreshCatalog()
         const FString Label = Field.IsEmpty() || Field == PryorsTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
         Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, PryorsTrade::Price[Id]),
-            Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao.SM_Carvao") : TEXT(""),
+            Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha") : TEXT(""),
             Gear, TradeItem, Id});
     }
 
@@ -302,7 +302,7 @@ void FPryorsAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine")) continue;
+        if (Pkg == TEXT("/Game/Pryors/Equipamento/Bastilha/SM_Bastilha") || Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/")) ||
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();

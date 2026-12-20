@@ -7,6 +7,7 @@
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsStudio.h"
 #include "PryorsAlpha.h"
 #include "PryorsCasings.h"
 #include "PryorsCar.h"
@@ -836,6 +837,20 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             bOk&=Controller.Applying==PryorsTrade::Seringa;
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
+    }
+    else if (Verb==TEXT("bastilhamenu") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        auto& Menu=Controller.AdminMenu();
+        Menu.RefreshCatalog();
+        Menu.Tab=FPryorsAdminMenu::Gear;
+        const auto Item=PryorsTrade::Plate;
+        Menu.Query=PryorsTrade::ItemName(Item);
+        Menu.Filter();
+        Menu.SetOpen(Controller,true);
+        UTexture* Card=nullptr;
+        bOk=Menu.Visible.Num()==1 &&
+            PryorsStudio::Photo(PryorsStudio::Gear(Item),Card)==PryorsStudio::EState::Ready &&
+            Card && Card->GetFName()==TEXT("T_Supply_Bastilha_Card");
     }
     else if (Verb==TEXT("yarddeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {

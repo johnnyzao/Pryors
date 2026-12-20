@@ -489,7 +489,7 @@ namespace PryorsStudio
     FSubject Gear(int32 Id)
     {
         using namespace PryorsTrade;
-        if (Id==Plate) return Mesh(TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao.SM_Carvao"));
+        if (Id==Plate) return Card(TEXT("/Game/Pryors/Equipamento/Bastilha/T_Supply_Bastilha_Card.T_Supply_Bastilha_Card"));
         if (Id==Seringa) return Mesh(TEXT("/Game/Pryors/Equipamento/Seringa/SM_Seringa.SM_Seringa"));
         if (Id==Cocaine) return Mesh(TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine.SM_Cocaine"));
         if (Id>=Bica && Id<=Calafate)
