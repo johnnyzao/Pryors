@@ -1,6 +1,9 @@
 #include "PryorsHitFeedback.h"
 #include "PryorsSfx.h"
+#include "PryorsPanelAudio.h"
+#include "PryorsSettings.h"
 #include "Components/AudioComponent.h"
+#include "TimerManager.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -12,27 +15,23 @@ struct FPryorsSeriesMedia
     TStrongObjectPtr<USoundWave> Voices[FPryorsHitFeedback::Levels];
     TStrongObjectPtr<USoundWave> Opening;
 
-    FPryorsSeriesMedia()
+    // Keep the existing bank layout for live sessions. Prestige slots remain empty.
+    void PrepareBase()
     {
-        for (int32 I=0; I<FPryorsHitFeedback::Levels; ++I)
-        {
-            const FString Name=FString::Printf(TEXT("Series13_%d"),I+1);
-            const FString Path=TEXT("/Game/Pryors/Art/Barro/HUD/")+Name+TEXT(".")+Name;
-            Sheets[I].Reset(LoadObject<UTexture2D>(nullptr,*Path));
-            Voices[I].Reset(PryorsSfx::Load(*Name));
-        }
-        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsFirstKill")))
-            Opening.Reset(PryorsSfx::Load(TEXT("Series13_First")));
+        if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("SangriaQueda")))
+            Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Barro/HUD/SangriaQueda.SangriaQueda")));
+        if (!Voices[0].IsValid() || Voices[0]->GetFName()!=FName(TEXT("Series13_Cofre")))
+            Voices[0].Reset(PryorsSfx::Load(TEXT("Series13_Cofre")));
     }
 };
 
 void FPryorsHitFeedback::Prepare()
 {
     PryorsSfx::HitConfirmation(false);
-    PryorsSfx::HitConfirmation(true);
     PryorsSfx::HitConfirmation(false,true,false);
     PryorsSfx::HitConfirmation(false,true,true);
     if (!Media) Media=MakeShared<FPryorsSeriesMedia>();
+    Media->PrepareBase();
 }
 
 void FPryorsHitFeedback::Reset()
@@ -45,37 +44,37 @@ void FPryorsHitFeedback::Reset()
 
 void FPryorsHitFeedback::Show(double Now,int32 Amount,bool HeadHit,bool Eliminated)
 {
-    HitAt=Now;
-    Damage=Amount;
-    Head=HeadHit;
-    ArmorDamage=0;
+    if (Amount>0)
+    {
+        HitAt=Now;
+        Damage=Amount;
+        Head=HeadHit;
+        ArmorDamage=0;
+        ArmorRemaining=false;
+    }
     if (!Eliminated) return;
     Prepare();
     Count=Count && Now>=EliminationAt && Now-EliminationAt<=Window ? Count+1 : 1;
     EliminationAt=Now;
 }
 
-void FPryorsHitFeedback::Announce(const UObject* Owner,bool Opening)
+void FPryorsHitFeedback::Announce(UObject* Owner)
 {
-    if (!Count || !Media || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
-    USoundWave* Cue=Opening && Media->Opening.IsValid() ? Media->Opening.Get() : Media->Voices[Level()-1].Get();
-    if (!Cue) return;
-    if (Voice.IsValid()) Voice->FadeOut(.025f,0.f);
-    Voice=UGameplayStatics::SpawnSound2D(Owner,Cue,.59f);
+    if (!Media || !Media->Voices[0].IsValid() || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
+    // Leave room for the hit transient during a burst. Delayed kills keep the isolated mix.
+    auto* World=Owner->GetWorld();
+    const auto* Shots=World->GetSubsystem<UPryorsPanelAudio>();
+    const bool InBurst=Shots && Shots->HasRecentShot(World->GetTimeSeconds()) &&
+        PryorsSfx::CategoryVolume(EPryorsSetting::Weapons)>0;
+    FTimerHandle Handle;
+    World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(Owner,[this,Owner,InBurst]()
+    {
+        if (Count && Media && Media->Voices[0].IsValid())
+            Voice=UGameplayStatics::SpawnSound2D(Owner,Media->Voices[0].Get(),InBurst ? .65f : .19f);
+    }),InBurst ? .110f : Contact,false);
 }
 
 UTexture2D* FPryorsHitFeedback::Sheet() const
 {
-    return Count && Media ? Media->Sheets[Level()-1].Get() : nullptr;
-}
-
-FString FPryorsHitFeedback::Caption() const
-{
-    static const TCHAR* Names[]={TEXT("ELIMINATION"),TEXT("DOUBLE KILL"),TEXT("MULTI KILL"),
-        TEXT("ULTRA KILL"),TEXT("FANTASTIC"),TEXT("UNBELIEVABLE")};
-    static_assert(UE_ARRAY_COUNT(Names)==Levels);
-    if (Count<2) return FString();
-    // From the eighth elimination the series reads as endless: ∞ replaces the ×N counter.
-    return Count>=8 ? FString::Printf(TEXT("%s   ∞"),Names[Level()-1])
-        : FString::Printf(TEXT("%s   ×%d"),Names[Level()-1],Count);
+    return Count && Media ? Media->Sheets[0].Get() : nullptr;
 }

@@ -95,9 +95,12 @@ FPryorsKillCredit APryorsCharacter::KillCredit(const APryorsCharacter& Victim,bo
 
 void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit)
 {
-    const auto* Killer=Credit.Killer.Get();
+    auto* Killer=Credit.Killer.Get();
     auto* GS=Victim.GetWorld()->GetGameState<APryorsGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
+    // A reliable, damage-free notification also covers bleed-out and squad wipes.
+    // Only the credited player receives the badge and Cofre.
+    if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false);
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
     {
         // The same name the nametag stamps: street bots carry theirs in the player state too.
@@ -215,17 +218,27 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 }
 void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak)
 {
-    Feedback.Show(Clock(),Damage,bHead,bDown);
-    Feedback.ArmorDamage=ArmorDamage;
-    if (bArmorBreak && Damage>0) Feedback.ArmorBreakAt=Feedback.HitAt;
-    if (Damage>0)
+    // Positive damage drives the marker and hit sound only. RecordKill owns the reward.
+    if (bDown && Damage==0)
     {
-        bLastCleared=bDown;
-        bHeadMarker=bHead;
-        MarkerSeconds=bDown ? .25f : .14f;
+        Feedback.Show(Clock(),0,bHead,true);
+        bLastCleared=true;
+        MarkerSeconds=.25f;
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKillNet")))
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_COFRE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
+        if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this);
+        return;
     }
-    if (!bConfirmSound || !IsLocallyControlled() || !PryorsSfx::CanPlay(GetWorld())) return;
-    if (Damage>0) PryorsSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
+    if (Damage<=0) return;
+    Feedback.Show(Clock(),Damage,bHead,false);
+    Feedback.ArmorRemaining=ArmorDamage>0 && !bArmorBreak;
+    Feedback.ArmorDamage=ArmorDamage;
+    if (bArmorBreak) Feedback.ArmorBreakAt=Feedback.HitAt;
+    bLastCleared=bDown;
+    bHeadMarker=bHead;
+    MarkerSeconds=bDown ? .25f : .14f;
+    if (bConfirmSound && IsLocallyControlled() && PryorsSfx::CanPlay(GetWorld()))
+        PryorsSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
 }
 void APryorsGameMode::Eliminate(APryorsCharacter* Victim)
 {
