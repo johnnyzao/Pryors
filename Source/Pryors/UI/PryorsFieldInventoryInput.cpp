@@ -488,7 +488,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             if (Runner.bConfirmDelete)
             {
                 FieldPendingDelete=Pressed;
-                PryorsSfx::Menu(this,PryorsSfx::EMenu::Latch);
+                PryorsSfx::Menu(this,PryorsSfx::EMenu::DeleteWarning);
             }
             else
             {
