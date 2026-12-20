@@ -114,6 +114,7 @@ namespace
         if (!PryorsTrade::Valid(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
+                Id==PryorsTrade::Estiva ? TEXT("/Game/Pryors/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
     }

@@ -45,6 +45,7 @@ namespace
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
             Entry=LoadObject<UTexture2D>(nullptr,
+                Kind==PryorsTrade::Estiva ? TEXT("/Game/Pryors/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
         }
         return Entry.Get();
