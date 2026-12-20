@@ -4,6 +4,7 @@
 #include "PryorsFieldCache.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsMare.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsCar.h"
@@ -369,7 +370,11 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         !Find(FieldPouch,FieldPendingDelete)) FieldPendingDelete=0;
     if (FieldPendingDelete && FieldOpen())
     {
-        const bool Confirm=Key==EKeys::E && Args.Event==IE_Pressed;
+        FVector2D Position;
+        float Width=0,Height=0;
+        const bool bClickedConfirm=Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
+            FieldMouse(Position,Width,Height) && PryorsMare::Centered(Width,Height).Button(true).Contains(Position);
+        const bool Confirm=(Key==EKeys::E && Args.Event==IE_Pressed) || bClickedConfirm;
         if (Confirm || (Press && (Key==EKeys::Escape || Key==EKeys::RightMouseButton || Key==EKeys::LeftMouseButton)))
         {
             if (Confirm) ServerFieldDelete(FieldRequest,FieldPendingDelete);
