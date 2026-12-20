@@ -357,7 +357,11 @@ void APryorsHUD::DrawHUD()
         PryorsStore::Show(*Menu);
         return;
     }
-    if (World->GetAuthGameMode<APryorsHomeMode>()) return;
+    if (auto* Home=World->GetAuthGameMode<APryorsHomeMode>())
+    {
+        if (Menu && !bMenu) Home->Bunker.Draw(*this,*Canvas,*Menu);
+        return;
+    }
     const int32 Time=GS->Elapsed();
     // Keep pause controls accessible above the occlusion layer.
     // A flash hides the HUD. Smoke around the camera, which aiming pulls in, only hides the world behind it.

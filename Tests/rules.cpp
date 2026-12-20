@@ -4,6 +4,7 @@
 #include "../Source/Pryors/Gameplay/PryorsRules.h"
 #include "../Source/Pryors/Gameplay/PryorsTradeRules.h"
 #include "DownRules.cpp"
+#include "FarmRules.cpp"
 
 #include "../Source/Pryors/Gameplay/PryorsCatch.h"
 #ifdef PRYORS_NO_CRT
@@ -14,6 +15,7 @@ extern "C" { int _fltused=0; }
 
 extern "C" int RunTests()
 {
+    if (const int failure = FarmChecks::Run()) return failure;
     // Bica: powered left drift from 54 km/h, then release and recover.
     {
         using namespace PryorsDriving;

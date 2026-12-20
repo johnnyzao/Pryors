@@ -1,4 +1,6 @@
 #include "PryorsAdminMenu.h"
+#include "PryorsHomeMode.h"
+#include "Farm/PryorsFarmStore.h"
 #include "PryorsBlockShop.h"
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
@@ -248,6 +250,10 @@ void FPryorsAdminMenu::RefreshCatalog()
     // 6. Tests — knockdown and squads, with the test zone bots.
     Items.Add({TEXT("Squad bot"), TEXT("Test zone · Join your squad or leave it"), {}, Testing, TestAction, 0});
     Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
+#if UE_BUILD_DEVELOPMENT
+    Items.Add({TEXT("Advance farm time by 1 hour"),TEXT("The Basement"),{},Testing,TestAction,121901});
+    Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
+#endif
 
     Filter();
 }
@@ -359,6 +365,19 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
 
 void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
+#if UE_BUILD_DEVELOPMENT
+    if (Entry.Kind==TestAction && (Entry.Index==121901 || Entry.Index==121910))
+    {
+        if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return;
+        auto& Farm=PryorsFarm::GetStore(PryorsFarm::LocalWallet());
+        PryorsFarm::Report Summary{};
+        const auto Now=FDateTime::UtcNow().ToUnixTimestamp();
+        const bool Done=Farm.Open(Now,Summary) &&
+            Farm.Open(Now+3600*(Entry.Index-121900),Summary) && Farm.Open(Now,Summary);
+        Status=Done ? Entry.Name : FString(PryorsFarm::StoreWarning());
+        return;
+    }
+#endif
     if (PC.HasAuthority()) Apply(PC, Runner, Entry, bForceWorldSpawn);
     else
     {

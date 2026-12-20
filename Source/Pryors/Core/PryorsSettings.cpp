@@ -573,6 +573,16 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             }
             return true;
         }
+        if (auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+        {
+            if (Home->Bunker.Modal()) return Super::InputKey(Args);
+            if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+                PryorsKeys::Is(EPryorsAction::Use,Key))
+            {
+                if (Args.Event==IE_Pressed) Home->Bunker.Use();
+                return Super::InputKey(Args);
+            }
+        }
         if (Args.Event==IE_Pressed && Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
             Key!=EKeys::Enter && PryorsKeys::Is(EPryorsAction::PushToTalk,Key))
         {
