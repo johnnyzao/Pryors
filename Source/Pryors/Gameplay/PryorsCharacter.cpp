@@ -562,6 +562,7 @@ bool APryorsCharacter::HasCase() const
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    UpdateScopeZoom(DeltaSeconds);
 #if !UE_BUILD_SHIPPING
     if (FPryorsDamageNet::Enabled()) FPryorsDamageNet::Tick(*this);
 #endif
