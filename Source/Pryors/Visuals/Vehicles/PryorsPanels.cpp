@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsRewind.h"
 #include "Async/Async.h"
 #include "PryorsGlassBurst.h"
 #include "PryorsContact.h"
@@ -748,7 +749,7 @@ void APryorsCar::RefreshPits(bool Rebuild)
 }
 
 void PryorsContact::Resolve(UWorld* World,const FVector& Start,const FVector& End,
-                          FCollisionQueryParams Params,FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail)
+                          FCollisionQueryParams Params,FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail,double SecondsAgo)
 {
     // Compare the vehicle-specific contact with scenery, using the nearest hit.
     TArray<APryorsCar*,TInlineAllocator<8>> Vehicles;
@@ -762,5 +763,26 @@ void PryorsContact::Resolve(UWorld* World,const FVector& Start,const FVector& En
     World->LineTraceSingleByChannel(Hit,Start,End,ECC_Visibility,Params);
     Kind=Surface(Hit,AudioDetail);
     if (Hit.bBlockingHit) Dress(World,Hit,Kind,AudioDetail);
-    for (auto* Vehicle:Vehicles) Vehicle->PanelContact(Start,End,Hit,Address,Kind);
+    for (auto* Vehicle:Vehicles)
+    {
+        if (SecondsAgo<=0.)
+        {
+            Vehicle->PanelContact(Start,End,Hit,Address,Kind);
+            continue;
+        }
+        // Move the ray into the current chassis frame, preserving the world occlusion limit.
+        const auto Past=PryorsRewind::Chassis(Vehicle,SecondsAgo);
+        const auto Now=Vehicle->GetActorTransform();
+        const FQuat Rotation=Now.GetRotation()*Past.GetRotation().Inverse();
+        auto Map=[&](FVector Point) { return Now.GetLocation()+Rotation.RotateVector(Point-Past.GetLocation()); };
+        FHitResult Candidate=Hit;
+        if (Hit.bBlockingHit) Candidate.ImpactPoint=Map(Hit.ImpactPoint);
+        if (!Vehicle->PanelContact(Map(Start),Map(End),Candidate,Address,Kind)) continue;
+        Hit=Candidate;
+        Hit.TraceStart=Start;
+        Hit.TraceEnd=End;
+        Hit.Location=Hit.ImpactPoint=Past.GetLocation()+Rotation.UnrotateVector(Candidate.ImpactPoint-Now.GetLocation());
+        Hit.Normal=Hit.ImpactNormal=Rotation.UnrotateVector(Candidate.ImpactNormal);
+        Hit.Distance=FVector::Distance(Start,Hit.ImpactPoint);
+    }
 }

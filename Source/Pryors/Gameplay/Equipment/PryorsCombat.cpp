@@ -1,4 +1,5 @@
 #include "PryorsPlayerState.h"
+#include "PryorsRewind.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
@@ -130,7 +131,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
         Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
 }
 
-void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask)
+void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask,double ShotAge)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
@@ -145,15 +146,17 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     FVector Point=Points[0];
     {
         const auto* Capsule=Other->GetCapsuleComponent();
-        const double Radius=Capsule->GetScaledCapsuleRadius();
-        const FVector Forward=Other->GetActorForwardVector();
+        double Radius=Capsule->GetScaledCapsuleRadius(),HalfHeight=Capsule->GetScaledCapsuleHalfHeight();
+        FVector Forward=Other->GetActorForwardVector(),Centre=Capsule->GetComponentLocation();
+        if (ShotAge>0. && !Other->Ride)
+            PryorsRewind::BodyFrame(Other,ShotAge,Centre,Forward,Radius,HalfHeight);
         const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=PryorsRules::Designs[DesignIndex()];
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
-            const FVector Offset=Contact-Capsule->GetComponentLocation();
-            const double Along=Offset.Z/Capsule->GetScaledCapsuleHalfHeight();
+            const FVector Offset=Contact-Centre;
+            const double Along=Offset.Z/HalfHeight;
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? PryorsRules::HitZone::Head :
                 Other->Ride ? PryorsRules::HitZone::Torso : PryorsRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);

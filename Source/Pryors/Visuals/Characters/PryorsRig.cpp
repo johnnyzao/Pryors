@@ -1,3 +1,4 @@
+#include "PryorsRewind.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -719,8 +720,13 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
         if (Viewer && State)
         {
             // Start at the barrel in the body's hands, as everyone sees it.
-            const FVector Origin=MuzzlePoint();
-            for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            if (!Local)
+            {
+                const FVector Origin=MuzzlePoint();
+                for (const auto& EndPoint:EndPoints) State->ShowTrail(Origin,EndPoint,DesignIndex());
+            }
+            else if (PryorsRewind::Testing())
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
             PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
         }
     }

@@ -11,6 +11,9 @@
 #include "PryorsCar.h"
 #include "PryorsContact.h"
 #include "PryorsShot.h"
+#include "PryorsRewind.h"
+#include "PryorsBodyMesh.h"
+#include "Components/CapsuleComponent.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "GameFramework/HUD.h"
@@ -121,6 +124,104 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
     if (Server && GS->Block && !GS->Block->bReady) return;
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
+    if (PryorsRewind::Testing())
+    {
+        if (Victim || Runner.IsBot()) return;
+        APryorsCharacter* Moving=nullptr;
+        for (TActorIterator<APryorsCharacter> It(World);It;++It)
+            if (!It->IsBot() && It->East() && It->GetPlayerState()) { Moving=*It; break; }
+        if (!Moving) return;
+        const FVector Station(-12000,-11500,5000);
+        const FVector Lane=Station+FVector(0,4000,0);
+        const double Time=World->GetTimeSeconds();
+        if (Server)
+        {
+            static double Begin=-1.;
+            static TWeakObjectPtr<APryorsCar> Car;
+            if (Begin<0.)
+            {
+                if (!Moving->GetController()) return;
+                auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
+                if (!PC || !PC->EquipPatioItem(Runner,0)) return;
+                Begin=Time;
+                for (auto* P : {&Runner,Moving})
+                {
+                    P->GetCharacterMovement()->StopMovementImmediately();
+                    P->GetCharacterMovement()->DisableMovement();
+                    P->ShieldUntil=0;
+                    P->Armor=0;
+                    P->ForceNetUpdate();
+                }
+                Runner.SetActorLocation(Station);
+                Runner.Charge=Runner.Capacity();
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST clamp=%d"),
+                    int32(PryorsRewind::FromPing(0)==0 && PryorsRewind::FromPing(900)==.225 &&
+                          PryorsRewind::FromPing(125)>.125 && PryorsRewind::FromPing(125)<.225 &&
+                          PryorsRewind::ValidatedAge(.2,66.,PryorsRewind::Stamp(65.7))==.2 &&
+                          PryorsRewind::ValidatedAge(.2,66.,PryorsRewind::Stamp(66.1))==.2 &&
+                          FMath::IsNearlyEqual(PryorsRewind::ValidatedAge(.2,65.6,PryorsRewind::Stamp(65.42)),.18)));
+            }
+            const double T=Time-Begin;
+            const double X=600.*(FMath::Abs(FMath::Fmod(T,4.)-2.)-1.);
+            const FVector At=Lane+FVector(X,0,0);
+            // A slow client may finish loading after the first crossing.
+            if (Runner.Ammo()==Runner.Capacity() && !Car.IsValid())
+            {
+                Moving->SetActorLocation(At);
+                Moving->ForceNetUpdate();
+            }
+            else
+            {
+                if (!Car.IsValid())
+                {
+                    Car=World->SpawnActor<APryorsCar>(At,FRotator::ZeroRotator);
+                    if (!Car.IsValid()) return;
+                    Car->SetActorTickEnabled(false);
+                    Moving->Ride=Car.Get();
+                    Moving->RideSeat=0;
+                    Car->Driver=Moving;
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST phase=car"));
+                    Moving->ForceNetUpdate();
+                }
+                Car->SetActorLocation(At);
+                Car->ForceNetUpdate();
+            }
+            return;
+        }
+        static double Ready=-1.,Next=0.;
+        static bool Foot=false,Seat=false;
+        Runner.ReleaseFire();
+        if (!Runner.GetActorLocation().Equals(Station,3.) || Runner.DesignIndex()!=0) return;
+        // Let the four one-second UE ping buckets roll past map loading.
+        if (Ready<0.) Ready=Time+6.;
+        const bool Riding=Moving->Ride!=nullptr;
+        if (Riding && !Seat && Foot && Next<Time && Next>0.)
+        {
+            Ready=Time+1.;
+            Next=0.;
+        }
+        if (Time<Ready || Time<Next || (Riding ? Seat : Foot)) return;
+        // Aim at the rendered mesh. The replicated capsule and chassis lead it during smoothing.
+        const FVector Mark=Moving->GetMesh()->GetComponentTransform().TransformPosition(
+            FVector(0,0,Riding ? APryorsCharacter::SeatMeshHeight-3. : 92.));
+        if (FMath::Abs(Mark.X-Lane.X)>180. || FMath::Abs(Mark.Y-Lane.Y)>200.) return;
+        const FVector Eye=Runner.ShotOrigin();
+        const float Height=Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+Runner.LowEyeHeight();
+        const float Offset=CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->ShoulderHeight()-Height;
+        FRotator Look=(Mark-Eye).Rotation(),Unused;
+        for (int I=0;I<4;++I)
+        {
+            const FVector Lens=PryorsPerspective::Place(*World,&Runner,Eye,Look,Runner.Aim,Unused,Offset,
+                Runner.Shoulder.Side(),PryorsPerspective::Scoped(Runner.DesignIndex(),Runner.Aim));
+            Look=(Mark-Lens).Rotation();
+        }
+        Runner.GetController()->SetControlRotation(Look);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST aim=%s seated=%d"),*Mark.ToString(),int32(Riding));
+        Runner.StartFire();
+        if (Runner.bPressPending) (Riding ? Seat : Foot)=true;
+        Next=Time+.5;
+        return;
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKillNet")))
     {
         if (!Server) return;
@@ -482,7 +583,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
         {
             if (!Runner.OnFootNow() || !Runner.GetActorLocation().Equals(Victim ? End : Origin,2.)) return;
             // After teleport, allow the skeletal pose and both clients to settle.
-            if ((C.Range || C.Wall) && Now-Since<.35) return;
+            if (Now-Since<.35) return;
             if (Victim)
             {
                 if (Runner.HP!=C.Life || Runner.Armor!=Vest) return;

@@ -56,6 +56,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsShoulderCover.h"
 #include "EngineUtils.h"
 #include "PryorsShot.h"
+#include "PryorsRewind.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsBodyMesh.h"
@@ -563,6 +564,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
     UpdateScopeZoom(DeltaSeconds);
+    if (HasAuthority() && GetNetMode()!=NM_Standalone) PryorsRewind::Record(this);
 #if !UE_BUILD_SHIPPING
     if (FPryorsDamageNet::Enabled()) FPryorsDamageNet::Tick(*this);
 #endif
@@ -760,9 +762,17 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         if (Ammo()>0)
         {
             if (BurstLeft) --BurstLeft;
+            const auto Look=GetBaseAimRotation();
+            const uint8 Zoom=FMath::RoundToInt(255*Aim);
+            const int8 ShoulderSide=FMath::RoundToInt(127*Shoulder.Side());
             EmitPulse();
-            ServerViewAttempt(GetBaseAimRotation(),FMath::RoundToInt(255*Aim),
-                FMath::RoundToInt(127*Shoulder.Side()));
+            uint16 Seen=0;
+            if (!bTucked && FApp::CanEverRender())
+            {
+                if (PryorsRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=click frame=%llu"),GFrameCounter);
+                Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true);
+            }
+            ServerViewAttempt(Look,Zoom,ShoulderSide,Seen);
         }
         else
         {
@@ -800,17 +810,17 @@ void APryorsCharacter::ServerAttempt_Implementation()
     ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
 }
 
-void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side)
+void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
     // Players always shoot from the shoulder lens (first person retired 18 Dec 2026).
-    ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f));
+    ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f),Seen);
 }
 
-void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side)
+void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
@@ -836,6 +846,25 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
+    TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen);
+}
+
+double PryorsRewind::Seconds(const APryorsCharacter& Shooter)
+{
+    if (!Shooter.HasAuthority() || Shooter.IsBot() || Shooter.IsLocallyControlled() ||
+        Shooter.GetNetMode()==NM_Standalone) return 0.;
+    const auto* Player=Shooter.GetPlayerState();
+    return Player ? FromPing(Player->GetPingInMilliseconds()) : 0.;
+}
+
+uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen)
+{
+    const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
+    const double Age=Visual ? 0. : PryorsRewind::ValidatedAge(PryorsRewind::Seconds(*this),GetWorld()->GetTimeSeconds(),Seen);
+    auto* TrailState=Visual ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+    const FVector Barrel=TrailState ? MuzzlePoint() : FVector::ZeroVector;
+    int32 Panes=0;
+    bool LiveMiss=false;
     const FVector Start=ShotOrigin();
     const double Reach=PryorsFps::IsShotgun(DesignIndex()) ? 2000. : (IsBot() ? 4500. : 20000.);
     FVector Camera=Start;
@@ -877,7 +906,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
         {
             Hit=FHitResult();
             Address=0;
-            PryorsShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address);
+            PryorsShot::Resolve(GetWorld(),Camera,End,Params,Hit,Kind,Address,Age);
             if (!Camera.Equals(Start))
             {
                 // The camera selects the visible point. Cover between the eyes and that point wins.
@@ -886,7 +915,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
                 FHitResult Cover;
                 uint8 CoverKind=PryorsContact::Stone;
                 uint64 CoverAddress=0;
-                PryorsShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress);
+                PryorsShot::Resolve(GetWorld(),Start,Visible,Params,Cover,CoverKind,CoverAddress,Age);
                 if (Cover.bBlockingHit && (!Hit.bBlockingHit || Cover.GetActor()!=Hit.GetActor() || Cover.Distance+0.1f<FVector::Distance(Start,Visible)))
                 {
                     FCollisionQueryParams EdgeParams=Params;
@@ -902,19 +931,42 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
                     }
                 }
             }
-            if (!Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
+            if (Visual || !Hit.bBlockingHit || Kind!=PryorsContact::Glass) break;
             auto* Car=Cast<APryorsCar>(Hit.GetActor());
             if (!Car || !Car->BreakPane(Address)) break;
+            ++Panes;
             Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,false,true,false,false);
         }
         if (Blocked) continue;
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
+        if (Visual)
+        {
+            if (TrailState) TrailState->ShowTrail(Barrel,Contact,DesignIndex());
+            if (N==0)
+            {
+                const auto* Passenger=Cast<APryorsCharacter>(Hit.GetActor());
+                const auto* Vehicle=Passenger ? Passenger->Ride.Get() : Cast<APryorsCar>(Hit.GetActor());
+                if (Vehicle) Seen=Vehicle->RenderedStamp();
+            }
+            continue;
+        }
         Ends.Emplace(Contact);
         Caldeira::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* Enemy=Cast<APryorsCharacter>(Surface))
         {
+            if (PryorsRewind::Testing())
+            {
+                // Cover can be the winning ray. Compare both paths after pane penetration.
+                FHitResult Current,CurrentCover;
+                uint8 Material=0;
+                uint64 Part=0;
+                PryorsShot::Resolve(GetWorld(),Camera,End,Params,Current,Material,Part);
+                const FVector Visible=Current.bBlockingHit ? FVector(Current.ImpactPoint) : End;
+                PryorsShot::Resolve(GetWorld(),Start,Visible,Params,CurrentCover,Material,Part);
+                LiveMiss=Current.GetActor()!=Enemy && CurrentCover.GetActor()!=Enemy;
+            }
             auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });
             if (!Group) Group=&Contacts.Add_GetRef(FContacts{Enemy,{}});
             if (PryorsShot::IsHead(Hit)) Group->HeadMask|=uint8(1u<<Group->Points.Num());
@@ -947,10 +999,21 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
             if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
         }
     }
-    for (const auto& Group:Contacts) HitRunner(Group.Runner,Group.Points,Group.HeadMask);
+    if (Visual) return Seen;
+    if (PryorsRewind::Testing())
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST seconds=%.6f ping=%.2f contacts=%d seated=%d glass=%d liveMiss=%d"),
+            Age,GetPlayerState() ? GetPlayerState()->GetPingInMilliseconds() : 0.f,Contacts.Num(),
+            int32(!Contacts.IsEmpty() && Contacts[0].Runner->Ride!=nullptr),Panes,int32(LiveMiss));
+    for (const auto& Group:Contacts)
+    {
+        const int32 Before=Group.Runner->HP;
+        HitRunner(Group.Runner,Group.Points,Group.HeadMask,Age);
+        if (PryorsRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST loss=%d"),Before-Group.Runner->HP);
+    }
     if (auto* CityMode=GetWorld()->GetAuthGameMode<APryorsGameMode>())
         for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
     RemotePulse(Ends);
+    return 0;
 }
 
 void APryorsCharacter::ClientFeedback_Implementation(bool bCleared)
