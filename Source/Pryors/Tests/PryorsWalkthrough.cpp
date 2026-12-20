@@ -324,6 +324,13 @@ namespace PryorsWalkthrough
             [[fallthrough]];
         case 107:
             if (Age<.4) return;
+            // Start the moving camera check on the clear Patio road at driving height.
+            if (int32 RoadModel=0; !AllBoots && !FParse::Param(FCommandLine::Get(),TEXT("PryorsLookBack")) &&
+                !FParse::Value(FCommandLine::Get(),TEXT("CameraModel="),RoadModel))
+            {
+                const FVector Road=FPryorsBlock::Origin+FVector(-6000,8175,0);
+                Runner.SetActorLocation(Road+FVector(0,-220,105),false,nullptr,ETeleportType::TeleportPhysics);
+            }
             Car=World->SpawnActor<APryorsCar>(Runner.GetActorLocation()+FVector(0,220,-32),FRotator::ZeroRotator);
             if (!Car) return Finish(false);
             Car->bEast=Runner.East();
