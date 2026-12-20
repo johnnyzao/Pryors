@@ -24,7 +24,7 @@ if not os.getenv('PRYORS_TESTAR') or not out.is_relative_to((root / 'output').re
     parser.error('Usa Tools/Testar.py e uma pasta nova dentro de output/.')
 out.mkdir(parents=True)
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-command = [str(exe), str(root / 'Pryors.uproject'), '/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1?Kit',
+command = [str(exe), str(root / 'Pryors.uproject'), '/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit',
            '-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding', '-NoAnalytics',
            '-NoSteam', '-NoSaveConfig', '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog',
            '-NoPryorsFicha', '-RenderOffscreen', '-windowed', '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384',

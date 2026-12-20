@@ -15,7 +15,7 @@ class APryorsCharacter;
 namespace PryorsFieldInventoryUI { struct FView; }
 
 UENUM()
-enum class EPryorsYardPractice : uint8 { Restart, ClearCars, Targets };
+enum class EPryorsTestZonePractice : uint8 { Restart, ClearCars, Targets };
 
 namespace PryorsConnection
 {
@@ -113,9 +113,9 @@ public:
     static class APryorsCar* FieldNearbyBoot(APryorsCharacter& Runner);
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
-    void ResetPatioInventory(APryorsCharacter& Runner);
+    void ResetTestZoneInventory(APryorsCharacter& Runner);
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
-    bool EquipPatioItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
+    bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(APryorsCharacter& Runner);
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
@@ -143,8 +143,8 @@ public:
     bool GrantHeistItem(uint8 Kind);
     // Puts one full stack of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
     bool GrantFieldAmmo(int32 Ammo);
-    // The same stack from the yard shop. A guest asks the server.
-    bool BuyPatioAmmo(int32 Ammo);
+    // The same stack from the TestZone shop. A guest asks the server.
+    bool BuyTestZoneAmmo(int32 Ammo);
     // Rounds in the backpack and the pouch for a weapon design, and the ones a finished reload takes out.
     int32 FieldReserve(int32 Design) const;
     int32 TakeFieldAmmo(int32 Design,int32 Rounds);
@@ -197,11 +197,11 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminItem(uint8 Kind,int32 Index,const FString& Path,const FString& Name,bool bGround);
     UFUNCTION(Server,Reliable) void ServerAdminClear();
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
-    // Purchases at the yard desks of a shared room run on the server.
-    UFUNCTION(Server,Reliable) void ServerYardEquip(int32 Design,int32 Rarity);
-    UFUNCTION(Server,Reliable) void ServerYardAmmo(int32 Ammo);
-    UFUNCTION(Server,Reliable) void ServerYardCar(int32 Model);
-    UFUNCTION(Server,Reliable) void ServerYardPractice(EPryorsYardPractice Action);
+    // Purchases at the TestZone desks of a shared room run on the server.
+    UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
+    UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
+    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model);
+    UFUNCTION(Server,Reliable) void ServerTestZonePractice(EPryorsTestZonePractice Action);
     bool ControlsOpen() const { return SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return SettingsPanel.Keys.bCapture; }
     const PryorsKeys::FEditor& Keys() const { return SettingsPanel.Keys; }

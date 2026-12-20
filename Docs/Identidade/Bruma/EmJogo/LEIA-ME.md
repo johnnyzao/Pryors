@@ -14,7 +14,7 @@ A referência aprovada é a Baía aberta. A galeria Estaleiro mostra fotogramas 
 
 Este arquivo contém as fontes do HUD e dos pings, a carta importável com o respetivo gerador, as fontes tipográficas, os testes e o código do visor. As capturas encontram-se em cenas/ junto ao index.html da galeria. A pasta Visor/ do ZIP é a fonte editável da página e usa essa mesma pasta cenas/ e os ficheiros WOFF2 da galeria.
 
-A reprodução no motor requer a raiz do projeto PRY, o módulo PryorsEditor Win64 DebugGame e Unreal Engine 5.9. O ZIP documenta a alteração no próprio projeto. Mantém as restantes dependências do PRY, incluindo os níveis /Game/Pryors/Maps/PortoGaia e /Game/Pryors/Maps/Patio, as malhas, os materiais, as animações e a iluminação desses níveis. O HUD usa a câmara da personagem e a da Doca 07. Os testes usam perfis isolados, sem afetar as preferências do jogador.
+A reprodução no motor requer a raiz do projeto PRY, o módulo PryorsEditor Win64 DebugGame e Unreal Engine 5.9. O ZIP documenta a alteração no próprio projeto. Mantém as restantes dependências do PRY, incluindo os níveis /Game/Pryors/Maps/PortoGaia e /Game/Pryors/Maps/TestZone, as malhas, os materiais, as animações e a iluminação desses níveis. O HUD usa a câmara da personagem e a da Doca 07. Os testes usam perfis isolados, sem afetar as preferências do jogador.
 
 A partir da raiz do PRY, em PowerShell, com o módulo compilado, executa
 

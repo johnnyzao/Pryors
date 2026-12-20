@@ -77,8 +77,8 @@ namespace
             {TEXT("Garage"),TEXT("Return to garage"),EKeys::T},
             {TEXT("Flight"),TEXT("Admin flight"),EKeys::L},
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
-            {TEXT("YardCars"),TEXT("Yard · cars"),EKeys::F2},
-            {TEXT("YardShop"),TEXT("Yard · equipment"),EKeys::F3},
+            {TEXT("TestZoneCars"),TEXT("TestZone · cars"),EKeys::F2},
+            {TEXT("TestZoneShop"),TEXT("TestZone · equipment"),EKeys::F3},
             {TEXT("Trial1"),TEXT("Practice · restart"),EKeys::F5},
             {TEXT("Trial2"),TEXT("Practice · clear"),EKeys::F6},
             {TEXT("Trial3"),TEXT("Practice · targets and cars"),EKeys::F7},
@@ -155,8 +155,8 @@ namespace
         if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EPryorsAction Pairs[][2]={
             {EPryorsAction::Crouch,EPryorsAction::Slide},
-            {EPryorsAction::SensitivityDown,EPryorsAction::YardCars},
-            {EPryorsAction::SensitivityUp,EPryorsAction::YardShop}
+            {EPryorsAction::SensitivityDown,EPryorsAction::TestZoneCars},
+            {EPryorsAction::SensitivityUp,EPryorsAction::TestZoneShop}
         };
         for (const auto& Pair : Pairs)
             if ((A==int32(Pair[0]) && B==int32(Pair[1])) || (A==int32(Pair[1]) && B==int32(Pair[0]))) return true;

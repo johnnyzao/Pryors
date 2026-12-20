@@ -164,22 +164,22 @@ void APryorsPlayerController::ClientAdminStatus_Implementation(const FString& St
     Menu.RemoteSpawned=Spawned;
 }
 
-void APryorsPlayerController::ServerYardEquip_Implementation(int32 Design,int32 Rarity)
+void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,int32 Rarity)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
     // Only the admin menu chooses a rarity; the server ignores it from anyone else.
-    if (!EquipPatioItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
 }
 
-void APryorsPlayerController::ServerYardAmmo_Implementation(int32 Ammo)
+void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    if (!BuyPatioAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
 }
 
-void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
+void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model)
 {
     auto* State=GetWorld()->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
@@ -187,31 +187,31 @@ void APryorsPlayerController::ServerYardCar_Implementation(int32 Model)
     State->Block->Shop.DeliverCar(*this,Model);
 }
 
-void APryorsPlayerController::ServerYardPractice_Implementation(EPryorsYardPractice Action)
+void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZonePractice Action)
 {
     auto* World=GetWorld();
     auto* State=World->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!AdminMode() || !PryorsAlpha::Active(World) || !State->Block || !Runner) return;
-    auto& Yard=*State->Block;
+    auto& TestZone=*State->Block;
     switch (Action)
     {
-    case EPryorsYardPractice::Restart:
+    case EPryorsTestZonePractice::Restart:
         if (auto* Game=World->GetAuthGameMode<APryorsGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
             Game->ResetRunner(Runner,true);
-            ResetPatioInventory(*Runner);
-            Yard.Shop.ClearDeliveredCars(*this);
-            CityNotice(TEXT("Rivermouth Yard   /   Free practice"));
+            ResetTestZoneInventory(*Runner);
+            TestZone.Shop.ClearDeliveredCars(*this);
+            CityNotice(TEXT("TestZone   /   Free practice"));
         }
         break;
-    case EPryorsYardPractice::ClearCars:
-        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the yard"));
-        else CityNotice(Yard.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+    case EPryorsTestZonePractice::ClearCars:
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"));
+        else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
         break;
-    case EPryorsYardPractice::Targets:
-        Yard.GoToTargets(*this);
+    case EPryorsTestZonePractice::Targets:
+        TestZone.GoToTargets(*this);
         break;
     }
 }

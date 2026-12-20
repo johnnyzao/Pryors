@@ -39,7 +39,7 @@ namespace
         if (!Mesh.GetStaticMesh() || !Mesh.GetNumMaterials()) return;
         auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipamento/Armas/M_MareFinish.M_MareFinish"));
         if (!Base) return;
-        const TCHAR* Weapon=PryorsSC::Products()[Id].Weapon;
+        const TCHAR* Weapon=Estaleiro::IdForName(PryorsSC::Products()[Id].Weapon);
         auto* Paint=UMaterialInstanceDynamic::Create(Base,&Mesh);
         for (const TCHAR* Map:{TEXT("BaseColor"),TEXT("Normal"),TEXT("RM")})
         {
@@ -131,7 +131,7 @@ namespace
     TUniquePtr<FInspection> Scene;
     int32 TrialId(const UWorld& World)
     {
-        return World.GetNetMode()==NM_Standalone && World.GetMapName().EndsWith(TEXT("Patio"))
+        return World.GetNetMode()==NM_Standalone && World.GetMapName().EndsWith(TEXT("TestZone"))
             ? FCString::Atoi(World.URL.GetOption(TEXT("SCTrial="),TEXT("-1"))) : INDEX_NONE;
     }
 }
@@ -149,7 +149,7 @@ void Trial(APlayerController& PC,int32 Id)
 {
     if (DesignFor(Id)==INDEX_NONE || PC.GetNetMode()!=NM_Standalone) return;
     Clear();
-    UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Patio"),true,
+    UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/TestZone"),true,
         FString::Printf(TEXT("Admin?Parque?Profile=1?Kit?SCTrial=%d"),Id));
 }
 
@@ -162,7 +162,7 @@ void BeginTrial(APryorsPlayerController& PC)
     PC.GetWorldTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(&PC,[&PC,Design,Id]()
     {
         auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
-        if (Runner && PC.FieldReady() && PC.EquipPatioItem(*Runner,Design))
+        if (Runner && PC.FieldReady() && PC.EquipTestZoneItem(*Runner,Design))
         {
             PC.CityNotice(TEXT("Store trial · Esc to return"));
             UE_LOG(LogTemp,Display,TEXT("SC_TRIAL id=%d design=%d"),Id,Design);

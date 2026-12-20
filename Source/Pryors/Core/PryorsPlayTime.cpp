@@ -43,9 +43,9 @@ namespace
     {
         static const FName Twin(TEXT("/Game/Pryors/Maps/PortoGaia"));
         static const FName Marina(TEXT("/Game/Pryors/Maps/Marina"));
-        static const FName Patio(TEXT("/Game/Pryors/Maps/Patio"));
+        static const FName TestZone(TEXT("/Game/Pryors/Maps/TestZone"));
         const FName Map=World.GetOutermost()->GetFName();
-        return Map==Twin || Map==Marina || Map==Patio;
+        return Map==Twin || Map==Marina || Map==TestZone;
     }
 }
 

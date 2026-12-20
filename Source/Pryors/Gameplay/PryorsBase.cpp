@@ -490,7 +490,7 @@ void APryorsGallery::AlphaAction(FKey Key)
     if (AlphaRow==Create)
     {
         Status=TEXT("Opening the room…");
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Patio"),true,PryorsAlpha::Room);
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,PryorsAlpha::Room);
     }
     else
     {

@@ -22,7 +22,7 @@ struct FPryorsLowShotTest
     static void Run(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<APryorsGameMode>() ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
 
         auto* GS=World->GetGameState<APryorsGameState>();
         TGuardValue<bool> Training(GS->bCity,false);

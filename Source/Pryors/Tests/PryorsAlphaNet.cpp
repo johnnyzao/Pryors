@@ -171,7 +171,7 @@ void FPryorsAlphaNet::Host(UWorld& World)
     APryorsPlayerController* Remote=nullptr;
     for (TActorIterator<APryorsPlayerController> It(&World);It;++It) if (*It!=PC) Remote=*It;
     auto* Rival=Remote ? Cast<APryorsCharacter>(Remote->GetPawn()) : nullptr;
-    auto& Yard=*World.GetGameState<APryorsGameState>()->Block;
+    auto& TestZone=*World.GetGameState<APryorsGameState>()->Block;
     static FVector HostPracticeStart,GuestPracticeStart;
     static TWeakObjectPtr<APryorsCar> HostCar;
     if (!Own) return;
@@ -202,7 +202,7 @@ void FPryorsAlphaNet::Host(UWorld& World)
         if (!PC->FieldReady()) { Finish(TEXT("host without kit")); return; }
         if (Own->ShieldUntil<PryorsAlpha::EntryProtection) { Finish(FString::Printf(TEXT("host protection until %.1f"),Own->ShieldUntil)); return; }
         if (World.GetGameState<APryorsGameState>()->BotCount!=FPryorsBlock::LabLast-FPryorsBlock::LabFirst+1 ||
-            !Yard.RigBots[0].IsValid() || !Yard.RigBots[1].IsValid())
+            !TestZone.RigBots[0].IsValid() || !TestZone.RigBots[1].IsValid())
         {
             if (Waited(30.)) Finish(TEXT("missing practice bots before guest entry"));
             return;
@@ -281,8 +281,8 @@ void FPryorsAlphaNet::Host(UWorld& World)
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         HostPracticeStart=Own->GetActorLocation();
         GuestPracticeStart=Rival->GetActorLocation();
-        PC->ServerYardCar(1);
-        for (const auto& Entry:Yard.Shop.Deliveries)
+        PC->ServerTestZoneCar(1);
+        for (const auto& Entry:TestZone.Shop.Deliveries)
             if (Entry.Value.Get()==PC) HostCar=Entry.Key;
         if (!HostCar.IsValid()) { Finish(TEXT("missing host delivery")); return; }
         Advance(Stage,TEXT("guest-rejoined"));
@@ -291,12 +291,12 @@ void FPryorsAlphaNet::Host(UWorld& World)
     {
         if (!Rival || FVector::Dist2D(Rival->GetActorLocation(),FPryorsBlock::TargetAccess)>180) return;
         if (World.GetGameState<APryorsGameState>()->BotCount!=FPryorsBlock::LabLast-FPryorsBlock::LabFirst+1 ||
-            !Yard.RigBots[0].IsValid() || !Yard.RigBots[1].IsValid() ||
-            !Yard.RigCars[0].IsValid() || !Yard.RigCars[1].IsValid())
+            !TestZone.RigBots[0].IsValid() || !TestZone.RigBots[1].IsValid() ||
+            !TestZone.RigCars[0].IsValid() || !TestZone.RigCars[1].IsValid())
         { Finish(TEXT("incomplete practice targets or rig")); return; }
         if (FVector::Dist2D(Own->GetActorLocation(),HostPracticeStart)>20) { Finish(TEXT("guest shortcut moved the host")); return; }
         bool GuestCar=false;
-        for (const auto& Entry:Yard.Shop.Deliveries)
+        for (const auto& Entry:TestZone.Shop.Deliveries)
             GuestCar|=Entry.Key.IsValid() && Entry.Value.Get()==Remote;
         if (!GuestCar) { Finish(TEXT("missing guest delivery")); return; }
         Advance(Stage,TEXT("guest-at-targets"));
@@ -306,7 +306,7 @@ void FPryorsAlphaNet::Host(UWorld& World)
         if (!Rival || FVector::Dist2D(Rival->GetActorLocation(),GuestPracticeStart)>1600) return;
         if (!HostCar.IsValid() || FVector::Dist2D(Own->GetActorLocation(),HostPracticeStart)>20)
         { Finish(TEXT("guest practice reset affected the host")); return; }
-        for (const auto& Entry:Yard.Shop.Deliveries)
+        for (const auto& Entry:TestZone.Shop.Deliveries)
             if (Entry.Value.Get()==Remote) { Finish(TEXT("guest car was not cleared")); return; }
         if (const FString Error=Fault(*Remote,*Rival,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         Advance(Stage,TEXT("practice-isolated"));
@@ -333,7 +333,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         if (!Visits)
         {
-            // The admin of a tester: a car from the yard desk, a bag from the inventory and flight, all through the server.
+            // The admin of a tester: a car from the TestZone desk, a bag from the inventory and flight, all through the server.
             static double Asked=0;
             const FVector Bay=FPryorsBlock::Origin+FVector(-2300,-1320+660*2,73);
             int32 Cars=0,Props=0;
@@ -343,7 +343,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             {
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
-                PC.ServerYardCar(1);
+                PC.ServerTestZoneCar(1);
                 PC.ServerAdminItem(FPryorsAdminMenu::BuiltInProp,0,FString(),TEXT("Bag"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
@@ -437,7 +437,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             {
                 if (Runner.Clock()<StepAt+.5) return;
                 Runner.Reload();
-                PC.BuyPatioAmmo(SMGAmmo);
+                PC.BuyTestZoneAmmo(SMGAmmo);
                 ++Step;
                 return;
             }
@@ -457,7 +457,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (!Waited(2.) || Runner.Armor!=100) return;
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
-        PC.ServerYardCar(1);
+        PC.ServerTestZoneCar(1);
         PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Input(PC,PryorsKeys::Get(EPryorsAction::Trial3));
         Advance(Stage,TEXT("rejoined"));
         break;

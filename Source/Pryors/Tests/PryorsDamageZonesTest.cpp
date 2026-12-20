@@ -310,7 +310,7 @@ struct FPryorsDamageTest
 
     static void TestRepairHood(UWorld* World)
     {
-        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
         if (!PC || !PC->GetPawn() || PC->Applying) return;
         const FVector Centre(0,0,12000);
@@ -407,7 +407,7 @@ struct FPryorsDamageTest
     static void TestDamageZones(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<APryorsGameMode>() ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
 
         bool Falloff=PryorsCheckFalloff();
         for (int Model : {2,6})
@@ -440,7 +440,7 @@ struct FPryorsDamageTest
         Target->BotNumber=1;
         Target->bBotEast=true;
         Target->StartLife(Centre,Facing);
-        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
+        Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
             {35,30,30,30,22},{27,20,20,20,15},{17,16,16,16,11},{150,95,95,95,62},
@@ -666,7 +666,7 @@ struct FPryorsDamageTest
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
         if (Target->HP==0 && Target->Out() && Source->Feedback.Damage==7 && Source->KOs==1) ++Passed;
         Target->StartLife(Centre,Facing);
-        Target->Armor=0; // Patio spawns wear a vest, these checks measure unarmoured damage.
+        Target->Armor=0; // TestZone spawns wear a vest, these checks measure unarmoured damage.
         Source->HitRunner(Target,MakeArrayView(&Centre,1));
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
@@ -852,7 +852,7 @@ namespace
         FConsoleCommandWithWorldDelegate::CreateStatic(&FPryorsDamageTest::TestFleetCollisions));
     FAutoConsoleCommandWithWorld RepairHoodTest(TEXT("Pryors.TestRepairHood"),TEXT("Check repair from all sides."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FPryorsDamageTest::TestRepairHood));
-    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Pryors.TestDamageZones"),TEXT("Check patio HP deltas."),
+    FAutoConsoleCommandWithWorld DamageZoneTest(TEXT("Pryors.TestDamageZones"),TEXT("Check testzone HP deltas."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FPryorsDamageTest::TestDamageZones));
 }
 #include "PryorsRepairNet.inl"

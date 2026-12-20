@@ -7,7 +7,7 @@ param(
     [ValidateRange(1,65535)][int]$Port=7777,
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
-    [switch]$Patio,
+    [switch]$TestZone,
     [switch]$CarryLayers,
     [switch]$Urus,
     [switch]$UrusLab,
@@ -22,18 +22,18 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
-if ($CarryLayers -and ($Action -ne 'Live' -or !$Patio -or $Training)) {
-    throw 'Use Live -Patio -CarryLayers.'
+if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
+    throw 'Use Live -TestZone -CarryLayers.'
 }
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pryors.uproject'
 $modes='Play','Solo','Pair','Host','Join'
 $portable=Test-Path -LiteralPath (Join-Path $PSScriptRoot 'Pryors/Binaries/Win64/Pryors.exe')
-$legacyPatio=$Training -or $Action -eq 'Varanda'
-if ($legacyPatio) {
-    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -Patio on its own.' }
+$legacyTestZone=$Training -or $Action -eq 'Varanda'
+if ($legacyTestZone) {
+    if ($Action -notin 'Varanda','Live','Solo' -or $Menu -or $Base -or $Wardrobe -or $CityServer) { throw 'Use Live -TestZone on its own.' }
     if ($portable) { $Action='Solo' }
-    else { $Action='Live'; $Patio=$true; $FromSource=$false }
+    else { $Action='Live'; $TestZone=$true; $FromSource=$false }
 }
 if ($Alpha -and $Action -notin 'Host','Join','Pair') { throw 'Use -Alpha with Host, Join or Pair.' }
 if ($portable) {
@@ -45,16 +45,16 @@ if ($portable) {
     $dest=Join-Path $root 'Builds/Pryors'
     $windows=Join-Path $dest 'Windows'
 }
-$patioTravel='/Game/Pryors/Maps/Patio?Admin?Parque?Profile=1?Kit'
-if ($Patio -and !$portable) {
-    if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Pryors/Maps/Patio.umap'))) { throw 'Missing Patio.umap.' }
+$testzoneTravel='/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'
+if ($TestZone -and !$portable) {
+    if (!(Test-Path -LiteralPath (Join-Path $root 'Content/Pryors/Maps/TestZone.umap'))) { throw 'Missing TestZone.umap.' }
     $localEngine=Join-Path $HOME "Epic Games/UE_$version"
     if (!$EngineRoot -and (Test-Path "$localEngine/Engine/Binaries/Win64/UnrealEditor.exe")) { $EngineRoot=$localEngine }
 }
 $map=Join-Path $root 'Content/Pryors/Maps/PortoGaia.umap'
 $game=Join-Path $windows 'Pryors/Binaries/Win64/Pryors.exe'
 if ($FromSource -and $Action -notin $modes) { throw 'FromSource requires a game mode.' }
-if ($Patio -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -Patio on its own.' }
+if ($TestZone -and ($Action -ne 'Live' -or $Menu -or $Base -or $Wardrobe -or $CityServer)) { throw 'Use Live -TestZone on its own.' }
 if ($Menu -and ($Action -ne 'Live' -or $Base -or $CityServer -or $Wardrobe)) { throw 'Use Live -Menu without another location.' }
 if (($Base -or $CityServer) -and ($Action -ne 'Live' -or $Wardrobe -or ($Base -and $CityServer))) { throw 'Use Live -Base or Live -CityServer.' }
 if ($Wardrobe -and ($Action -ne 'Live')) { throw 'Wardrobe requires Live without another location.' }
@@ -159,13 +159,13 @@ if ($Action -in 'Pair','Host' -and (Get-NetUDPEndpoint -LocalPort $Port -ErrorAc
     throw "UDP $Port is in use."
 }
 $nameOption=if ($Nickname) { "?PryorsName=$Nickname" } else { '' }
-# An Alpha-Tester room is a listen game in the Pátio that equips everyone.
-$room=if ($Alpha) { '/Game/Pryors/Maps/Patio?listen?Alpha?MaxPlayers=4' } else { '/Game/Pryors/Maps/PortoGaia?listen' }
+# An Alpha-Tester room is a listen game in the TestZone that equips everyone.
+$room=if ($Alpha) { '/Game/Pryors/Maps/TestZone?listen?Alpha?MaxPlayers=4' } else { '/Game/Pryors/Maps/PortoGaia?listen' }
 $joinOption=if ($Alpha) { '?Alpha' } else { '' }
 $checkModule=Join-Path $PSScriptRoot 'Wait-PryorsModule.ps1'
 $editorRunner=Join-Path $PSScriptRoot 'Invoke-PryorsEditor.ps1'
 if ($Action -eq 'Live') {
-    if (!($Patio -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
+    if (!($TestZone -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
     }
     # A packaged build does not refresh the editor DLL. Rebuild only when stale.
@@ -177,8 +177,8 @@ if ($Action -eq 'Live') {
     if (!$module -or $newer) {
         $active=Get-CimInstance Win32_Process -Filter "Name LIKE 'UnrealEditor%.exe'" |
             Where-Object { $_.CommandLine -like "*$project*" }
-        if ($active -and $legacyPatio -and $module) {
-            Write-Warning "Opening Patio with the existing module $($module.Name). Pending source changes are not compiled."
+        if ($active -and $legacyTestZone -and $module) {
+            Write-Warning "Opening TestZone with the existing module $($module.Name). Pending source changes are not compiled."
         } elseif ($active) {
             throw 'Pryors Live needs a rebuild. Close the active session before relaunching.'
         } else {
@@ -186,8 +186,8 @@ if ($Action -eq 'Live') {
             $null=& $checkModule
         }
     }
-    if (!$Patio -and !(Test-Path -LiteralPath $map)) { New-PryorsMap }
-    if (($Patio -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Pryors/Maps/Menu.umap'))) {
+    if (!$TestZone -and !(Test-Path -LiteralPath $map)) { New-PryorsMap }
+    if (($TestZone -or $Menu -or $Base -or $Wardrobe) -and !(Test-Path -LiteralPath (Join-Path $root 'Content/Pryors/Maps/Menu.umap'))) {
         throw 'Missing Menu.umap. Restore the gallery map before starting Live.'
     }
     $options='"' + $project + '" '
@@ -198,9 +198,9 @@ if ($Action -eq 'Live') {
         $city=& $editorRunner -FilePath $serverPath -ArgumentList $options
         Write-Output "Porto/Gaia local 127.0.0.1:$Port   PID $($city.Id)"
         return
-    } elseif ($Patio) {
-        $patioMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
-        $options+="$patioTravel$nameOption -LiveCoding -ModelContextProtocolPort=$patioMcp"
+    } elseif ($TestZone) {
+        $testzoneMcp=if ($UrusLab) { 18595 } elseif ($CarryLayers) { 18596 } else { 18592 }
+        $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
@@ -246,7 +246,7 @@ if (!$usePackage -and $Action -in 'Play','Package' -and !(Test-Path -LiteralPath
 switch ($Action) {
     'Play' { Start-PryorsGame '/Game/Pryors/Maps/Menu' 10 }
     'Editor' { $null=& $editorRunner -FilePath $editor -ArgumentList ('"' + $project + '"') -WindowStyle Normal }
-    'Solo' { if ($legacyPatio) { Start-PryorsGame "$patioTravel$nameOption" 10 } else { Start-PryorsGame "/Game/Pryors/Maps/PortoGaia$nameOption" 10 } }
+    'Solo' { if ($legacyTestZone) { Start-PryorsGame "$testzoneTravel$nameOption" 10 } else { Start-PryorsGame "/Game/Pryors/Maps/PortoGaia$nameOption" 10 } }
     'Host' { Start-PryorsGame "$room$nameOption -port=$Port" 10 }
     'Join' { Start-PryorsGame "$Address$joinOption$nameOption" 930 }
     'Pair' {
@@ -262,7 +262,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Marina+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/Patio -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Marina+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')

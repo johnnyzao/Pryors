@@ -10,7 +10,7 @@ $job='lambo-'+(Get-Date -Format 'yyyyMMdd-HHmmssfff')
 $out=New-Item -ItemType Directory -Path (Join-Path $root "output/$job")
 $exe='UnrealEditor-Cmd.exe'
 $log=Join-Path $out.FullName 'game.log'
-$flags='"'+$root+'\Pryors.uproject" /Game/Pryors/Maps/Patio?Admin?Parque?Profile=1 -game -PryorsWalkthrough -LamboCheck -LamboShots='+$job
+$flags='"'+$root+'\Pryors.uproject" /Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1 -game -PryorsWalkthrough -LamboCheck -LamboShots='+$job
 if ($Inspect) { $flags=$flags.Replace('-LamboCheck -LamboShots=', '-LamboInspect=') }
 if ($CloseUp) { $flags+=' -FleetCloseUp' }
 if ($Reference) { $flags+=' -LamboReference' }
@@ -29,7 +29,7 @@ if (!$proc.WaitForExit(180000)) {
 Select-String -Path $log -Pattern 'LAMBO_CHECK|LAMBO_PARTS|PRYORS_FLEET selected=lambo' | ForEach-Object Line
 if ($Inspect) {
     $slug=if ($Reference) {'mare'} elseif ($RegentReference) {'regente'} else {'lambo'}
-    if (!(Select-String -Path $log -SimpleMatch "PRYORS_FLEET selected=$slug wheels=4" -Quiet)) {throw "Missing $slug in the yard"}
+    if (!(Select-String -Path $log -SimpleMatch "PRYORS_FLEET selected=$slug wheels=4" -Quiet)) {throw "Missing $slug in the TestZone"}
     $expected=if ($CloseUp) {10} else {4}
     if ($proc.ExitCode -ne 0 -or (Get-ChildItem $out.FullName -Filter 'angle*.png').Count -ne $expected) {throw 'Missing Lambo inspection images'}
     return

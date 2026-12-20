@@ -283,7 +283,7 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     RescueStart=RescueEnd=0;
     HP=100;
     Armor=0;
-    // Every target in Pátio da Foz returns with a full vest.
+    // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
     {
         SetPlateVest(PryorsTrade::Lota,true);

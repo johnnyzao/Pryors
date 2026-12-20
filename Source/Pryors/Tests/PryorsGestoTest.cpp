@@ -11,7 +11,7 @@
 
 namespace PryorsGestoTest
 {
-    // Standalone Patio?Admin?Parque -PryorsGestoTest [-GestoShots=...]
+    // Standalone TestZone?Admin?Parque -PryorsGestoTest [-GestoShots=...]
     void Tick(APryorsCharacter& P,const FPryorsGesto10& G,UStaticMeshComponent& Item,UStaticMesh* Expected)
     {
         static int32 Step=-1,Seen=0,Errors=0;
@@ -93,7 +93,7 @@ namespace PryorsGestoTest
                 PC->InputKey(FInputKeyEventArgs(P.GetWorld()->GetGameViewport()->Viewport,
                     FInputDeviceId::CreateFromInternalId(0),Key,Event,Event==IE_Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
         }
-        else if (!PC->EquipPatioItem(P,Next)) P.SelectDesign(Next);
+        else if (!PC->EquipTestZoneItem(P,Next)) P.SelectDesign(Next);
     }
 }
 #endif

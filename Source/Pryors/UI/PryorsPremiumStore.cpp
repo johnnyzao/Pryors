@@ -1,4 +1,5 @@
 ﻿#include "PryorsPremiumStore.h"
+#include "PryorsEstaleiro.h"
 #include "PryorsConnection.h"
 
 #include "../Commerce/PryorsLocalCommerce.h"
@@ -61,7 +62,7 @@ void UPryorsPremiumStore::BeginStore(int32 InitialPage)
     Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Baia.T_Baia"));
     for (int32 I = 0; I < PryorsSC::CosmeticCount; ++I)
     {
-        const TCHAR* Name = PryorsSC::Products()[I].Weapon;
+        const TCHAR* Name = Estaleiro::IdForName(PryorsSC::Products()[I].Weapon);
         const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
@@ -746,7 +747,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         else Model(Item,640,353,780,365,0);
         P.Note(83,612,17,TEXT("Drag to rotate. Scroll to zoom."),Fog,486);
         Button(720,589,196,46,bOriginal ? TEXT("Finish##skin") : TEXT("Original"),EAction::Original);
-        Button(928,589,272,46,TEXT("Try in yard"),EAction::Trial,0,true);
+        Button(928,589,272,46,TEXT("Try in TestZone"),EAction::Trial,0,true);
         return Layer;
     }
 

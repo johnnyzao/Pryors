@@ -28,7 +28,7 @@ struct FPryorsDoorTest
 {
     static void Network(UWorld* World,ELevelTick,float Dt)
     {
-        if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("Patio")) ||
+        if (!World || !World->IsGameWorld() || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
             (World->GetNetMode()!=NM_ListenServer && World->GetNetMode()!=NM_Client)) return;
         auto* PC=World->GetFirstPlayerController();
         auto* Me=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
@@ -119,7 +119,7 @@ struct FPryorsDoorTest
         UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
         auto* PC=W ? W->GetFirstPlayerController() : nullptr;
         if (!PC || !W->HasBegunPlay()) return true;
-        if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+        if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
         Wait+=Dt;
         if (!Car.IsValid())
         {
@@ -361,10 +361,10 @@ static FDelayedAutoRegisterHelper GExitNetRegistration(EDelayedRegisterRunPhase:
         FWorldDelegates::OnWorldTickEnd.AddStatic(&FPryorsDoorTest::Network);
 });
 
-static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Pryors.DoorLineup"),TEXT("Park the six door models in the standalone yard."),
+static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Pryors.DoorLineup"),TEXT("Park the six door models in the standalone testzone."),
     FConsoleCommandWithWorldDelegate::CreateLambda([](UWorld* World)
     {
-        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         auto* State=World->GetGameState<APryorsGameState>();
         if (!State || !State->Block || !State->Block->Shop.bLab) return;
         const bool Bikes=FParse::Param(FCommandLine::Get(),TEXT("BikePair"));
@@ -407,7 +407,7 @@ static FAutoConsoleCommandWithWorld DoorLineupCommand(TEXT("Pryors.DoorLineup"),
         }
     }));
 
-static FAutoConsoleCommand DoorTestCommand(TEXT("Pryors.TestSideDoors"),TEXT("Check fleet doors in standalone Patio."),
+static FAutoConsoleCommand DoorTestCommand(TEXT("Pryors.TestSideDoors"),TEXT("Check fleet doors in standalone TestZone."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([S=FPryorsDoorTest()](float Dt) mutable {return S.Tick(Dt);}));
     }));

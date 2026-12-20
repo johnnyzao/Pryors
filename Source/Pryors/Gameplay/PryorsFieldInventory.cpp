@@ -27,7 +27,7 @@ namespace
     using PryorsFieldInventoryUI::EMode;
     using PryorsFieldInventoryUI::EZone;
     constexpr int32 MissionId=MAX_int32;
-    // Everyone starts with the Dune and the Ember. Other weapons come from the shop, loot or the administrator.
+    // Everyone starts with the KA-47 and the PX9-S. Other weapons come from the shop, loot or the administrator.
     constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
@@ -179,7 +179,7 @@ bool APryorsPlayerController::CanSelectUtility(uint8 Slot) const
     });
 }
 
-void APryorsPlayerController::ResetPatioInventory(APryorsCharacter& Runner)
+void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
 {
     if (!AdminMode() || !GetWorld()->GetGameState<APryorsGameState>()->Block) return;
     CloseFieldInventory();
@@ -198,14 +198,14 @@ void APryorsPlayerController::ResetPatioInventory(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
 }
 
-bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
+bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
 {
     if (!GetWorld()->GetGameState<APryorsGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
     if (!HasAuthority())
     {
         // The pack belongs to the server. It answers with a notice when the pack is full.
         if (!AdminMode() || !bFieldReady) return false;
-        ServerYardEquip(Design,Rarity);
+        ServerTestZoneEquip(Design,Rarity);
         return true;
     }
     bool Allowed=AdminMode();
@@ -700,12 +700,12 @@ bool APryorsPlayerController::GrantFieldAmmo(int32 Ammo)
     return true;
 }
 
-bool APryorsPlayerController::BuyPatioAmmo(int32 Ammo)
+bool APryorsPlayerController::BuyTestZoneAmmo(int32 Ammo)
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block || !AdminMode() || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
     if (HasAuthority()) return GrantFieldAmmo(Ammo);
-    ServerYardAmmo(Ammo);
+    ServerTestZoneAmmo(Ammo);
     return true;
 }
 
@@ -1363,7 +1363,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId)
         ProcessTrade(Item->Kind,false,true,ItemId);
         return;
     }
-    // The test yard uses a temporary wallet, independent of the city account.
+    // TestZone uses a temporary wallet, independent of the city account.
     if (Item->bPersonal && ((!AdminMode() && !PryorsAlpha::Active(GetWorld())) || !PryorsTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;

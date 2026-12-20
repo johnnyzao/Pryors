@@ -14,8 +14,8 @@ void PryorsRoles::SetEnlisted(bool bEnlisted) { bWantsPolice=bEnlisted; }
 // Contract only. B1 replaces these bodies and keeps the signatures.
 bool PryorsRoles::FreeRules(const UWorld* World)
 {
-    static const FName Patio(TEXT("/Game/Pryors/Maps/Patio"));
-    return World && World->GetOutermost()->GetFName()==Patio;
+    static const FName TestZone(TEXT("/Game/Pryors/Maps/TestZone"));
+    return World && World->GetOutermost()->GetFName()==TestZone;
 }
 
 bool PryorsRoles::CanUseWeapons(const APryorsCharacter& Runner)

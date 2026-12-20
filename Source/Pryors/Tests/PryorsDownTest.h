@@ -2,7 +2,7 @@
 #if !UE_BUILD_SHIPPING
 class APryorsGameMode;
 
-// Knockdown regression for the Pátio (PryorsDownTest.cpp).
+// Knockdown regression for the TestZone (PryorsDownTest.cpp).
 struct FPryorsDownTest
 {
     static bool Enabled();

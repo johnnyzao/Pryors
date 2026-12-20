@@ -494,7 +494,7 @@ namespace PryorsHUDCanvas
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.BrumaIcon(EBrumaIcon::Lighthouse,46,47,20);
-            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("RIVERMOUTH YARD")) : PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("TestZone")) : PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
             if (P.Ride)
             {
                 B.BrumaIcon(EBrumaIcon::Car,W-27,47,20);

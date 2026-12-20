@@ -145,7 +145,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
             {
                 if (!Moving->GetController()) return;
                 auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
-                if (!PC || !PC->EquipPatioItem(Runner,0)) return;
+                if (!PC || !PC->EquipTestZoneItem(Runner,0)) return;
                 Begin=Time;
                 for (auto* P : {&Runner,Moving})
                 {
@@ -545,7 +545,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 P->ForceNetUpdate();
             }
             auto* Controller=Cast<APryorsPlayerController>(Runner.GetController());
-            if (!Controller || !Controller->EquipPatioItem(Runner,C.Model))
+            if (!Controller || !Controller->EquipTestZoneItem(Runner,C.Model))
             {
                 UE_LOG(LogTemp,Error,TEXT("PRYORS_NET FAIL inventory case=%d"),Index);
                 return;

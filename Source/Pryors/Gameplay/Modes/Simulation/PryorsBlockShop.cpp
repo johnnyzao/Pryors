@@ -71,7 +71,7 @@ FPryorsBlockShop* FPryorsBlockShop::For(const APryorsCharacter& P)
 
 bool FPryorsBlockShop::Near(const APryorsCharacter& P)
 {
-    // The yard desks also serve the players of an Alpha-Tester room, which For leaves out.
+    // The TestZone desks also serve the players of an Alpha-Tester room, which For leaves out.
     const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<APryorsGameState>() : nullptr;
     const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
     if (Shop && Shop->bLab)
@@ -117,7 +117,7 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
     const int32 Model=APryorsCar::GarageCars[Row];
     SetView(PC,EView::Closed);
     if (PC.HasAuthority()) DeliverCar(PC,Model);
-    else PC.ServerYardCar(Model);
+    else PC.ServerTestZoneCar(Model);
 }
 
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
@@ -142,7 +142,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
         return;
     }
     auto& Lab=*World->GetGameState<APryorsGameState>()->Block;
-    // The host reads the yard banner. A guest receives the same line in their own HUD.
+    // The host reads the TestZone banner. A guest receives the same line in their own HUD.
     const auto Say=[&](const FString& Text)
     {
         if (PC.IsLocalController()) Lab.Announce(World,Text);
@@ -151,7 +151,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
     const bool bShared=PryorsAlpha::Active(World);
     Fleet.RemoveAll([](const TWeakObjectPtr<APryorsCar>& Car){ return !Car.IsValid(); });
     for (auto It=Deliveries.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
-    FCollisionQueryParams Query(SCENE_QUERY_STAT(PatioDelivery),false);
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(TestZoneDelivery),false);
     // Reclaim the requester's empty cars or cars left behind after their tester disconnected.
     for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
     {
@@ -173,7 +173,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
             Fleet.Add(Car);
             if (bShared) Deliveries.Add(TWeakObjectPtr<APryorsCar>(Car),TWeakObjectPtr<APryorsPlayerController>(&PC));
             if (PC.IsLocalController()) PryorsSfx::PurchaseCue(&PC);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_PATIO car=%d bay=%d"),Model,I+1);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE car=%d bay=%d"),Model,I+1);
             Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
@@ -262,9 +262,9 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
     }
     if (bLab && PC.AdminMode())
     {
-        if (PryorsKeys::Is(EPryorsAction::YardCars,Key) || PryorsKeys::Is(EPryorsAction::YardShop,Key))
+        if (PryorsKeys::Is(EPryorsAction::TestZoneCars,Key) || PryorsKeys::Is(EPryorsAction::TestZoneShop,Key))
         {
-            const EView Target=PryorsKeys::Is(EPryorsAction::YardCars,Key) ? EView::Cars : EView::Shop;
+            const EView Target=PryorsKeys::Is(EPryorsAction::TestZoneCars,Key) ? EView::Cars : EView::Shop;
             SetView(PC,View==Target ? EView::Closed : Target);
             return true;
         }
@@ -354,7 +354,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         }
         if (SellsAmmo())
         {
-            if (PC.BuyPatioAmmo(Row))
+            if (PC.BuyTestZoneAmmo(Row))
             {
                 PryorsStore::Fire();
                 PryorsSfx::PurchaseCue(&PC);
@@ -365,7 +365,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
         if (bLab)
         {
-            if (PC.EquipPatioItem(*P,Row))
+            if (PC.EquipTestZoneItem(*P,Row))
             {
                 Slots.AddUnique(Row);
                 Selected=Row;
@@ -402,7 +402,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         for (int32 I:APryorsCar::GarageCars)
             Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::YardCars),TEXT("Close")});
+        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::TestZoneCars),TEXT("Close")});
         return;
     }
     const bool Buying=View==EView::Shop;
@@ -431,7 +431,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             Card.Body=Users(I);
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::YardShop),TEXT("Close")});
+        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::TestZoneShop),TEXT("Close")});
         return;
     }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
@@ -459,7 +459,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         if (!Buying && !Slots.IsValidIndex(I)) return FString();
         return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
     };
-    Out.Hints.Add({bLab ? PryorsKeys::Name(EPryorsAction::YardShop) : FString(TEXT("Esc")),TEXT("Close")});
+    Out.Hints.Add({bLab ? PryorsKeys::Name(EPryorsAction::TestZoneShop) : FString(TEXT("Esc")),TEXT("Close")});
 }
 
 void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FBruma& B,const APryorsCharacter& P) const
@@ -471,7 +471,7 @@ void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FBruma& B,const APryorsCh
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Empty hands"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? PryorsKeys::Name(EPryorsAction::YardShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? PryorsKeys::Name(EPryorsAction::TestZoneShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

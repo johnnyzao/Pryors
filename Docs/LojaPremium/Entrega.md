@@ -8,7 +8,7 @@
 
 A proposta 1 foi escolhida. Abre a loja no menu ou com F6. Na base local, K → Economia dá acesso às operações de teste. Um perfil novo recebe 850 SC. Para testar o fluxo completo, escolhe Solstice por 1 200 SC, carrega os 350 SC em falta, confirma a compra separadamente e equipa o acabamento. O carregamento, por si só, não entrega a skin. O dinheiro da Bahia fica intacto.
 
-O fornecedor [local](../../Source/Pryors/Commerce/PryorsLocalCommerce.cpp) guarda os dados em `Saved/CommerceSimulation`. A reposição no K exige repetir a ação dentro de quatro segundos. Os [conjuntos](../../Source/Pryors/Commerce/PryorsSCOutfits.cpp) ficam separados por profissão. O [visor](../../Source/Pryors/UI/PryorsSCView.cpp) aplica cor ao material do modelo existente. A opção de ensaio usa o Pátio privado e Esc volta à loja.
+O fornecedor [local](../../Source/Pryors/Commerce/PryorsLocalCommerce.cpp) guarda os dados em `Saved/CommerceSimulation`. A reposição no K exige repetir a ação dentro de quatro segundos. Os [conjuntos](../../Source/Pryors/Commerce/PryorsSCOutfits.cpp) ficam separados por profissão. O [visor](../../Source/Pryors/UI/PryorsSCView.cpp) aplica cor ao material do modelo existente. A opção de ensaio usa a TestZone privado e Esc volta à loja.
 
 **Cobertura atual.** Seis acabamentos de armas, pacotes de SC, histórico, favoritos, conjuntos e simulações de passe, Club, fundador e oferta a um destinatário de teste. Sem cobranças ou renovação real. A propriedade é local. Não há recuperação por conta após reinstalação, sincronização com outros jogadores ou transferência visual no saque. Faltam os outros 22 artigos do catálogo piloto, a produção artística das recompensas e a validação de rede e desempenho. As fases abaixo continuam a descrever o objetivo completo.
 
@@ -48,7 +48,7 @@ Integrar a secção Economy em [PryorsAdminMenu.cpp](../../Source/Pryors/UI/Pryo
 ## 2 · Loja jogável e conteúdo piloto
 
 1. **Navegação e compras.** Integrar [menu](../../Source/Pryors/UI/PryorsMenu.h), [HUD](../../Source/Pryors/UI/PryorsHUD.cpp), [Tambor](../../Source/Pryors/UI/PryorsTambor.h) e [cartões e navegação](../../Source/Pryors/UI/PryorsStore.h). Criar em UI as páginas PryorsPremiumStore, PryorsCreditPage, PryorsPurchaseDialog e PryorsPurchaseHistory.
-2. **Inspeção e ensaio.** Reutilizar [Studio](../../Source/Pryors/UI/PryorsStudio.h) e [Vestuário](../../Source/Pryors/UI/PryorsGalleryUI.cpp). Criar Commerce/PryorsTrial para a sessão privada do Pátio. Conservar seleção, posição e filtros no regresso.
+2. **Inspeção e ensaio.** Reutilizar [Studio](../../Source/Pryors/UI/PryorsStudio.h) e [Vestuário](../../Source/Pryors/UI/PryorsGalleryUI.cpp). Criar Commerce/PryorsTrial para a sessão privada da TestZone. Conservar seleção, posição e filtros no regresso.
 3. **Coleção.** UI/PryorsCollection, Commerce/PryorsCosmetics e PryorsLoadouts aplicam preferências, perfis, favoritos, equipamento e regras de saque. Nenhuma seleção local pode conceder um direito.
 4. **Benefícios simulados.** UI/PryorsSeasonPass, UI/PryorsClub e Commerce/PryorsRewards. Incluir dez níveis de ensaio, adesão, fundadores, presentes entre perfis de teste e histórico.
 5. **Idiomas e registo.** Introduzir as traduções em [PryorsPortuguese.inl](../../Source/Pryors/Core/PryorsPortuguese.inl). Verificar no K todos os novos itens aplicáveis, incluindo geração e equipamento. Guardar os originais em Assets por família e distinguir conteúdo temporário do aprovado.
@@ -67,7 +67,7 @@ Integrar a secção Economy em [PryorsAdminMenu.cpp](../../Source/Pryors/UI/Pryo
 
 Os seis packs, passe, Club e Founder's Pack são ofertas adicionais. A validação funcional pode começar com os recursos instalados. Não fechar a produção artística com referências provisórias. Seguir as aprovações do projeto para arte, som e animação.
 
-**Saída.** Completar o percurso de compra e as verificações de coleção, Pátio, rede, idiomas, regressão e desempenho descritas abaixo. O MVP termina aqui.
+**Saída.** Completar o percurso de compra e as verificações de coleção, TestZone, rede, idiomas, regressão e desempenho descritas abaixo. O MVP termina aqui.
 
 ## 3 · Backend e administração
 
@@ -120,7 +120,7 @@ Ensaiar duas vezes a skin Solstício de 1 200 SC com 850 SC iniciais. Primeiro c
 | Presentes | Limites de 72 horas e cinco por dia, saldo elegível, compra concorrente pelo destinatário e presente sem duplicação |
 | Devoluções | Fronteiras de sete dias e três por ano, restauração dos lotes, equipamento ativo, bundles e exceções |
 | Temporadas e Club | Compra tardia, fim de época, repetição da reclamação, prémios de 700 SC no percurso completo, renovação, expiração e cancelamento |
-| Pátio e rede | Dois clientes, aparência do equipamento saqueado, regresso sem direito indevido, ensaio isolado e sem recompensas |
+| TestZone e rede | Dois clientes, aparência do equipamento saqueado, regresso sem direito indevido, ensaio isolado e sem recompensas |
 | Interface | PC, rato, teclado, retorno e foco, EN e PT-PT, textos longos, vazio, indisponível, pendente e recuperação |
 | Integridade | Dinheiro da Bahia, inventário, lojas existentes, mira e câmara preservados. Sem SC na partida |
 | Desempenho e animações | A/B após aquecimento, condições equivalentes, FPS, tempos de fotograma e memória. Aplicar o protocolo de anatomia, pegas, perfis, ombros e rede do projeto a ações novas |

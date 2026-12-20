@@ -381,7 +381,7 @@ void APryorsGallery::Action(FKey K)
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
                 LeaveMenu([](APryorsGallery& G)
                 {
-                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Pryors/Maps/Patio"),true,
+                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Pryors/Maps/TestZone"),true,
                         TEXT("Admin?Parque?Profile=1?Kit"));
                 });
             }

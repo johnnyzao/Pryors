@@ -14,7 +14,7 @@
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 
-// -PryorsDownTest on the Pátio: knockdown, bleeding, revive, squad wipe, syringe, interruption and finish.
+// -PryorsDownTest on the TestZone: knockdown, bleeding, revive, squad wipe, syringe, interruption and finish.
 // Runs on the standalone server with the local player and two bots, then quits.
 namespace
 {
@@ -239,7 +239,7 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
     }
     case 10:
     {
-        // Admin menu, Tests tab: lend a test zone bot, take two hits, and the bot walks over to revive.
+        // Admin menu, Tests tab: lend a TestZone bot, take two hits, and the bot walks over to revive.
         PS->Squad=0;
         P->ShieldUntil=Now+60;
         const FString Joined=FPryorsAdminMenu::SquadBot(*P);

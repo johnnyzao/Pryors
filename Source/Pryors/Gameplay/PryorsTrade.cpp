@@ -137,7 +137,7 @@ void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
 
 void APryorsPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
 {
-    // The free equipment of an Alpha-Tester room or the test zone never reaches the vault on this computer.
+    // The free equipment of an Alpha-Tester room or the TestZone never reaches the vault on this computer.
     if (PryorsAlpha::Equips(GetWorld()) || !VaultSession) return;
     PryorsCity::FBase NewBase;
     auto& Journal=VaultSession->Journal;

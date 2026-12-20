@@ -16,13 +16,13 @@ static FVector LamboRampStart(int32 Side)
     return FPryorsBlock::Origin+FVector(-6500,-4600+Side*575,73);
 }
 
-static FAutoConsoleCommand RampDriveCommand(TEXT("Pryors.DriveRamps"),TEXT("Start a manual Lambo run in the standalone Patio."),
+static FAutoConsoleCommand RampDriveCommand(TEXT("Pryors.DriveRamps"),TEXT("Start a manual Lambo run in the standalone TestZone."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             auto* PC=W->GetFirstPlayerController();
             auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
             auto* GS=W->GetGameState<APryorsGameState>();
@@ -58,7 +58,7 @@ static FAutoConsoleCommand RampThrottleCommand(TEXT("Pryors.TestRampThrottle"),T
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             auto* PC=W->GetFirstPlayerController();
             auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
             auto* GS=W->GetGameState<APryorsGameState>();
@@ -119,7 +119,7 @@ static FAutoConsoleCommand EdgeFlightCommand(TEXT("Pryors.TestEdgeFlight"),TEXT(
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Side : {-1,1})
             for (int32 Hz : {30,60,120})
             {
@@ -164,13 +164,13 @@ static FAutoConsoleCommand EdgeFlightCommand(TEXT("Pryors.TestEdgeFlight"),TEXT(
         }));
     }));
 
-static FAutoConsoleCommand RollTestCommand(TEXT("Pryors.TestRollover"),TEXT("Drive both edges of the high ramp in Patio."),
+static FAutoConsoleCommand RollTestCommand(TEXT("Pryors.TestRollover"),TEXT("Drive both edges of the high ramp in TestZone."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Model:APryorsCar::GarageCars)
             if (Model<=APryorsCar::LastFourWheelVariant)
             for (int32 Side : {-1,1})
@@ -247,13 +247,13 @@ static FAutoConsoleCommand RollTestCommand(TEXT("Pryors.TestRollover"),TEXT("Dri
         }),3.f);
     }));
 
-static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT("Check independent suspension in Patio."),
+static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT("Check independent suspension in TestZone."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Model:APryorsCar::GarageCars)
             for (int32 Lane=0;Lane<2;++Lane)
             for (int32 Side : {-1,1})
@@ -304,13 +304,13 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT(
         }),3.f);
     }));
 
-static FAutoConsoleCommand RampTestCommand(TEXT("Pryors.TestRamps"),TEXT("Drive the Patio slopes."),
+static FAutoConsoleCommand RampTestCommand(TEXT("Pryors.TestRamps"),TEXT("Drive the TestZone slopes."),
     FConsoleCommandDelegate::CreateLambda([](){
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([](float)
         {
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
             if (!W || !W->HasBegunPlay()) return true;
-            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("Patio"))) return false;
+            if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Model:APryorsCar::GarageCars)
             if (Model<=APryorsCar::LastFourWheelVariant)
             for (int32 Lane=0;Lane<2;++Lane)

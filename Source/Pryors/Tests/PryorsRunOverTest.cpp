@@ -18,7 +18,7 @@
 #include "GameFramework/PlayerController.h"
 #include "UnrealClient.h"
 
-// Pryors.TestRunOver in the Pátio: a car flattens people on the spot and rolls on over them.
+// Pryors.TestRunOver in the TestZone: a car flattens people on the spot and rolls on over them.
 // No damage and no push at any speed. Someone a crawling car meets holds it like a wall.
 // Someone a car stops on gets up beside it, on the nearest side.
 struct FPryorsRunOverTest
@@ -26,7 +26,7 @@ struct FPryorsRunOverTest
     static void Run(UWorld* World)
     {
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetAuthGameMode<APryorsGameMode>() ||
-            !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+            !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         using namespace PryorsImpact::RunOver;
         TGuardValue<bool> Training(World->GetGameState<APryorsGameState>()->bCity,false);
         const FVector Centre(0,0,12000);
@@ -177,13 +177,13 @@ struct FPryorsRunOverTest
     }
 };
 
-// Pryors.TestRunOverDrive in the Pátio: a real drive through the open-lane mark at 50 km/h, with the world ticking.
+// Pryors.TestRunOverDrive in the TestZone: a real drive through the open-lane mark at 50 km/h, with the world ticking.
 // The car flattens the mark once and rolls on over the body. It never pushes or carries it.
 struct FPryorsRunOverDrive
 {
     static void Run(UWorld* World)
     {
-        if (!World || !World->GetAuthGameMode<APryorsGameMode>() || !World->GetMapName().EndsWith(TEXT("Patio"))) return;
+        if (!World || !World->GetAuthGameMode<APryorsGameMode>() || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         APryorsCharacter* Mark=nullptr;
         for (TActorIterator<APryorsCharacter> It(World);It;++It) if (It->BotNumber==FPryorsBlock::RigLast) Mark=*It;
         if (!Mark) { UE_LOG(LogTemp,Error,TEXT("PRYORS_RUNOVER_DRIVE FAIL no mark")); return; }

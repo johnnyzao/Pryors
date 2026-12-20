@@ -4,7 +4,7 @@
 #include "PryorsTrade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
-// Only under -PryorsDamageNet -PryorsDropNet in the local Patio test room.
+// Only under -PryorsDamageNet -PryorsDropNet in the local TestZone test room.
 static void TickDropNet(APryorsCharacter& Runner)
 {
     using namespace PryorsFieldInventoryUI;

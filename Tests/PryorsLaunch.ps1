@@ -21,7 +21,7 @@ function New-FixtureFile([string]$Path, [string]$Content = '', [int]$AgeMinutes 
 
 try {
     [void][IO.Directory]::CreateDirectory($tools)
-    foreach ($name in 'Pryors.ps1', 'Atalhos.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
+    foreach ($name in 'Bulk.py', 'Pryors.ps1', 'Atalhos.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
         Copy-Item -LiteralPath (Join-Path "$PSScriptRoot/../Tools" $name) -Destination $tools
     }
     # Keep both contenders on the same isolated mutex, away from real sessions.
@@ -69,14 +69,14 @@ try {
     Confirm ($link.Arguments -eq ('-NoProfile -ExecutionPolicy Bypass -File "{0}" Live -Menu' -f $launcher)) 'Shortcut should autodetect the engine without an explicit root.'
 
     Confirm (!(Test-Path -LiteralPath "$tools/Atalhos")) 'Technical shortcuts should be optional.'
-    New-FixtureFile 'Content/Pryors/Maps/Patio.umap'
+    New-FixtureFile 'Content/Pryors/Maps/TestZone.umap'
     New-FixtureFile 'Binaries/Win64/UnrealEditor-Pryors-7493.dll' -AgeMinutes 5
     New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Pryors":"UnrealEditor-Pryors-7493.dll"}}'
     $all = @(& $installer -EngineRoot $engine -Tecnicos)
-    Confirm ($all.Count -eq 4 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 3) 'Wrong shortcut count.'
+    Confirm ($all.Count -eq 5 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 4) 'Wrong shortcut count.'
     Confirm (Test-Path -LiteralPath "$tools/Atalhos/Pryors Vestuário.lnk") 'Missing wardrobe shortcut.'
-    $patioLink = $shell.CreateShortcut("$tools/Atalhos/Pryors Pátio da Foz.lnk")
-    Confirm ($patioLink.Arguments -like '*Live -Patio -EngineRoot *') 'Wrong Patio shortcut.'
+    $testzoneLink = $shell.CreateShortcut("$tools/Atalhos/Pryors TestZone.lnk")
+    Confirm ($testzoneLink.Arguments -like '*Live -TestZone -EngineRoot *') 'Wrong TestZone shortcut.'
     Confirm (@(Get-ChildItem -LiteralPath $fixture -Filter '*.lnk').Count -eq 1) 'Extra root shortcuts.'
 
     # Stub environment checks and the active local server. No Unreal executable is run.
@@ -151,8 +151,8 @@ try {
     Confirm ($failure.Exception.Message -match '^Missing Menu\.umap' -and $runs.Count -eq 2) 'Expected the menu map to be required.'
     New-FixtureFile 'Content/Pryors/Maps/Menu.umap'
     New-FixtureFile 'Source/Pryors/Audio/PryorsSfx.cpp' -AgeMinutes 40
-    & $launcher Live -Patio -EngineRoot $engine
-    Confirm ($runs[2].Arguments -match '/Patio\?Admin\?Parque\?Profile=1\?Kit -LiveCoding -ModelContextProtocolPort=18592 -game -ResX=1920 -ResY=1080$') 'Wrong Patio launch.'
+    & $launcher Live -TestZone -EngineRoot $engine
+    Confirm ($runs[2].Arguments -match '/TestZone\?Admin\?Parque\?Profile=1\?Kit -LiveCoding -ModelContextProtocolPort=18592 -game -ResX=1920 -ResY=1080$') 'Wrong TestZone launch.'
     & $launcher Live -Wardrobe -EngineRoot $engine
     Confirm ($runs.Count -eq 4 -and $runs[3].Arguments -match '-PryorsWardrobe') 'Wrong wardrobe launch.'
     foreach ($run in $runs) {

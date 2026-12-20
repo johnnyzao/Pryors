@@ -25,7 +25,7 @@
 namespace PryorsUrusTest
 {
     constexpr int32 Urus=APryorsCar::UrusVariant, Apex=4, Tidal=6, Lambo=7;
-    const FVector PatioSpot=FPryorsBlock::Origin+FVector(2094,8175,73);
+    const FVector TestZoneSpot=FPryorsBlock::Origin+FVector(2094,8175,73);
     const FName WheelNames[]={TEXT("Roda_DE"),TEXT("Roda_DD"),TEXT("Roda_TE"),TEXT("Roda_TD")};
     const FName DoorNames[]={TEXT("Front-1"),TEXT("Front1"),TEXT("Rear-1"),TEXT("Rear1")};
     TWeakObjectPtr<APryorsCar> Car;
@@ -206,7 +206,7 @@ namespace PryorsUrusTest
         }
         if (!Car.IsValid())
         {
-            FVector Location=PatioSpot;
+            FVector Location=TestZoneSpot;
             if (bBay)
             {
                 const FVector Nearby=Runner.GetActorLocation()+Runner.GetActorForwardVector()*500.;
@@ -312,11 +312,11 @@ namespace PryorsUrusTest
         if (!Guest) return;
         if (Step==0)
         {
-            Car=Spawn(World,PatioSpot,Urus);
+            Car=Spawn(World,TestZoneSpot,Urus);
             if (!Car.IsValid()) return Finish(false,TEXT("network spawn"));
             Car->bEast=Runner.East();
-            Runner.StartLife(PatioSpot+FVector(0,-195,28),FRotator(0,90,0));
-            Guest->StartLife(PatioSpot+FVector(0,195,28),FRotator(0,-90,0));
+            Runner.StartLife(TestZoneSpot+FVector(0,-195,28),FRotator(0,90,0));
+            Guest->StartLife(TestZoneSpot+FVector(0,195,28),FRotator(0,-90,0));
             Next(Now);
         }
         else if (Step==1 && Age>.5)
@@ -351,12 +351,12 @@ namespace PryorsUrusTest
         const auto Use=PryorsKeys::Get(EPryorsAction::Car);
         if (Step==0)
         {
-            Car=Spawn(World,PatioSpot,Urus);
+            Car=Spawn(World,TestZoneSpot,Urus);
             if (!Car.IsValid() || !RigReady(*Car) || Car->SeatCount()!=3)
                 return Finish(false,TEXT("missing Urus rig or wrong seat count"));
             StartOnRoad=Car->GetActorLocation();
             Car->bEast=Runner.East();
-            Runner.StartLife(PatioSpot+FVector(0,-195,28),FRotator(0,90,0));
+            Runner.StartLife(TestZoneSpot+FVector(0,-195,28),FRotator(0,90,0));
             PC.SetControlRotation(FRotator(-10,90,0));
             Next(Now);
         }
@@ -487,7 +487,7 @@ namespace PryorsUrusTest
         if (Done || !World || !World->IsGameWorld() || !World->GetGameViewport() ||
             !World->GetGameState<APryorsGameState>() || World->GetTimeSeconds()<3.) return;
         const bool bHome=Mode==TEXT("admin"), bBay=Mode==TEXT("bay");
-        if (!World->GetMapName().EndsWith(bHome ? TEXT("Menu") : bBay ? TEXT("Baia") : TEXT("Patio"))) return;
+        if (!World->GetMapName().EndsWith(bHome ? TEXT("Menu") : bBay ? TEXT("Baia") : TEXT("TestZone"))) return;
         auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
         auto* Runner=PC && PC->IsLocalController() ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (!Runner) return;

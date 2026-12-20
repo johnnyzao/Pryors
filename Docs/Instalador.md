@@ -25,7 +25,7 @@ Escolhe o número a partir da última versão publicada. Sobe o último algarism
 ```powershell
 .\Tools\Installer\Release.ps1 -Version 0.4.2 -Notes 'O que mudou e o que testar.'
 .\Tools\Pryors.ps1 Test -Suite All
-python -B Tests/patio_foz.py --executable Builds/Pryors/Windows/Pryors/Binaries/Win64/Pryors.exe
+python -B Tests/TestZone.py --executable Builds/Pryors/Windows/Pryors/Binaries/Win64/Pryors.exe
 python -B Tests/instalador.py
 ```
 
