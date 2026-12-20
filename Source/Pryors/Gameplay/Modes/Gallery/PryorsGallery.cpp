@@ -1,4 +1,5 @@
 #include "PryorsGallery.h"
+#include "PryorsFitting.h"
 #include "PryorsCar.h"
 #include "UnrealClient.h"
 #include "TimerManager.h"
@@ -496,6 +497,8 @@ void APryorsGallery::PlayerTick(float Dt)
 {
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
+    if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
+        StreetFitting::Update(*StreetRig,Street[PryorsStreet::Sex]);
     UpdateCamera(Dt);
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(PryorsWorldMap::Tick(WorldMap,Dt));
