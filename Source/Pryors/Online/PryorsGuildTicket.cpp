@@ -1,4 +1,12 @@
 #include "PryorsGuildTicket.h"
+#include "PryorsPlayerState.h"
+#include "PryorsGameMode.h"
+#include "PryorsGameState.h"
+#include "PryorsGuildEmblem.h"
+#include "PryorsChatComponent.h"
+#include "PryorsGuild.h"
+#include "Engine/World.h"
+#include "Engine/GameInstance.h"
 
 #include "Dom/JsonObject.h"
 #include "Misc/Base64.h"
@@ -58,10 +66,10 @@ FString PryorsGuildTicket::Verify(const FString& Ticket,const FString& Player,in
     Payload->TryGetStringField(TEXT("g"),Squad.Guild);
     Payload->TryGetStringField(TEXT("t"),Squad.Tag);
     Payload->TryGetStringField(TEXT("m"),Squad.Emblem);
-    if (Squad.Players.IsEmpty() || Squad.Players.Num()>3) return Invalid;
+    if (Squad.Side<0 || Squad.Side>2 || Squad.Players.IsEmpty() || Squad.Players.Num()>3) return Invalid;
     if (Now>Squad.Expires) return TEXT("The squad pass has expired. The leader can start the visit again.");
     if (!Squad.Players.Contains(Player)) return TEXT("You are not in this squad.");
-    if (Profile!=Squad.Side) return Squad.Side==1 ? TEXT("This squad plays police.") : TEXT("This squad plays thieves.");
+    if (Profile!=Squad.Side) return Squad.Side==2 ? TEXT("This squad plays civilians.") : Squad.Side==1 ? TEXT("This squad plays police.") : TEXT("This squad plays thieves.");
     Out=MoveTemp(Squad);
     return FString();
 }
@@ -70,8 +78,71 @@ FString PryorsGuildTicket::TrustedKey()
 {
     FString Text,Key;
     TSharedPtr<FJsonObject> Json;
-    if (FFileHelper::LoadFileToString(Text,*FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Pryors"),TEXT("Guild.json"))) &&
+    if (FFileHelper::LoadFileToString(Text,*UPryorsGuild::IdentityFile()) &&
         FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) && Json.IsValid())
         Json->TryGetStringField(TEXT("key"),Key);
     return Key;
+}
+
+void APryorsPlayerState::ServerSocialChallenge_Implementation()
+{
+    const double Now=FPlatformTime::Seconds();
+    if (Now-ChallengeAt<5 || IsABot()) return;
+    ChallengeAt=Now;
+    SocialChallenge=FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    ForceNetUpdate();
+}
+
+void APryorsPlayerState::ServerSocialProof_Implementation(const FString& Ticket)
+{
+    if (SocialChallenge.IsEmpty() || Ticket.Len()>2300 || IsABot()) return;
+    const FString Nonce=SocialChallenge;
+    SocialChallenge.Reset();
+    auto* Mode=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    if (!Mode || !GS) return;
+    const auto* Service=GetGameInstance()->GetSubsystem<UPryorsGuild>();
+    FString Body,SignatureText;
+    TArray<uint8> Signature,Key,Json;
+    if (!Service || !Ticket.Split(TEXT("."),&Body,&SignatureText) || !Decode(SignatureText,Signature) ||
+        !Decode(Service->PublicKey,Key) || !Decode(Body,Json) || !CheckSignature(Body,Signature,Key)) return;
+    TSharedPtr<FJsonObject> Payload;
+    const FString Text(FUTF8ToTCHAR(reinterpret_cast<const ANSICHAR*>(Json.GetData()),Json.Num()));
+    if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Payload) || !Payload) return;
+    FString Id,Alias,Number,Guild,Tag,Emblem,Challenge;
+    int64 Expires=0;
+    int32 Version=0;
+    if (!Payload->TryGetNumberField(TEXT("v"),Version) || Version!=2 ||
+        !Payload->TryGetStringField(TEXT("c"),Challenge) || Challenge!=Nonce ||
+        !Payload->TryGetNumberField(TEXT("e"),Expires) || Expires<=FDateTime::UtcNow().ToUnixTimestamp() ||
+        !Payload->TryGetStringField(TEXT("id"),Id) || Id.IsEmpty() ||
+        !Payload->TryGetStringField(TEXT("alias"),Alias) || !Payload->TryGetStringField(TEXT("tag"),Number) ||
+        (!ExpectedPlayer.IsEmpty() && ExpectedPlayer!=Id) || (!SocialPlayerId.IsEmpty() && SocialPlayerId!=Id)) return;
+    for (const APlayerState* Entry:GS->PlayerArray)
+        if (const auto* Other=Cast<APryorsPlayerState>(Entry); Other && Other!=this && Other->SocialPlayerId==Id) return;
+    Payload->TryGetStringField(TEXT("g"),Guild);
+    Payload->TryGetStringField(TEXT("t"),Tag);
+    Payload->TryGetStringField(TEXT("m"),Emblem);
+    ProofUntil=FPlatformTime::Seconds()+90;
+    SocialPlayerId=Id;
+    SocialName=Alias+TEXT("#")+Number;
+    bGuildSigned=true;
+    GuildTag.Reset(); GuildLook=-1;
+    if (!Guild.IsEmpty() && PryorsGuildEmblem::ValidTag(Tag))
+    {
+        PryorsGuildEmblem::FDesign Design;
+        if (!Emblem.IsEmpty()) PryorsGuildEmblem::Decode(Emblem,Design);
+        GuildTag=Tag;
+        GuildLook=int32(PryorsGuildEmblem::PackLook(Design));
+    }
+    if (AActor* Controller=GetOwner())
+        if (auto* Chat=Controller->FindComponentByClass<UPryorsChatComponent>()) Chat->SetVerifiedGuild(Guild);
+    if (!PendingSquad.IsEmpty())
+    {
+        if (Guild==PendingGuild && !Guild.IsEmpty() && Profile==SquadProfile)
+            Mode->JoinGuildSquad(*this,PendingSquad,Tag,Emblem);
+        PendingSquad.Reset(); PendingGuild.Reset();
+    }
+    ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_SOCIAL verified=1 guild=%d squad=%d profile=%d"),int32(!Guild.IsEmpty()),Squad,int32(Profile));
 }

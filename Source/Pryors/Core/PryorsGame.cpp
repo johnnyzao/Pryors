@@ -76,6 +76,9 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,SquadInviteFrom);
     DOREPLIFETIME(APryorsPlayerState,Knockouts);
     DOREPLIFETIME(APryorsPlayerState,bReturning);
+    DOREPLIFETIME(APryorsPlayerState,SocialPlayerId);
+    DOREPLIFETIME(APryorsPlayerState,SocialName);
+    DOREPLIFETIME_CONDITION(APryorsPlayerState,SocialChallenge,COND_OwnerOnly);
     DOREPLIFETIME(APryorsPlayerState,GuildTag);
     DOREPLIFETIME(APryorsPlayerState,GuildLook);
 }
@@ -689,11 +692,26 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
         PS->bEast=Job==PryorsCity::Police;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY profile=%d"),Job);
         // Guild squad ticket: checked offline before anything is reserved for this player.
-        if (const FString Ticket=UGameplayStatics::ParseOption(Options,TEXT("Squad")); !Ticket.IsEmpty() && !GS->Block)
+        if (const FString Ticket=UGameplayStatics::ParseOption(Options,TEXT("Squad")); !Ticket.IsEmpty())
         {
             const FString Refusal=PryorsGuildTicket::Verify(Ticket,UGameplayStatics::ParseOption(Options,TEXT("Player")),
                 Job,PryorsGuildTicket::TrustedKey(),FDateTime::UtcNow().ToUnixTimestamp(),TicketSquad);
             if (!Refusal.IsEmpty()) return Refusal;
+            PS->ExpectedPlayer=UGameplayStatics::ParseOption(Options,TEXT("Player"));
+            PS->PendingSquad=TicketSquad.Squad;
+            PS->PendingGuild=TicketSquad.Guild;
+            PS->ReservationUntil=FPlatformTime::Seconds()+45;
+            PS->SquadProfile=Job;
+            const int32 Room=GuildSquads.FindRef(TicketSquad.Squad);
+            int32 Count=0;
+            for (const APlayerState* Entry:GS->PlayerArray)
+                if (const auto* Other=Cast<APryorsPlayerState>(Entry); Other && Other!=PS)
+                {
+                    if (Other->ExpectedPlayer==PS->ExpectedPlayer || Other->SocialPlayerId==PS->ExpectedPlayer)
+                        return TEXT("This player is already connected.");
+                    if ((Room && Other->Squad==Room) || Other->PendingSquad==PS->PendingSquad) ++Count;
+                }
+            if (Count>=PryorsDown::SquadSize) return TEXT("Your squad is full");
         }
         if (!GS->Block)
         {
@@ -723,9 +741,28 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     if (Wanted.IsEmpty() && PC->IsLocalController())
         if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UPryorsGuild>() : nullptr) Wanted=Guild->TravelName();
     ChangeName(PC,PryorsNametags::CleanName(Wanted,PS->GetPlayerId()),false);
-    if (!TicketSquad.Squad.IsEmpty()) JoinGuildSquad(*PS,TicketSquad.Squad,TicketSquad.Tag,TicketSquad.Emblem);
-    if (auto* Chat=PC->FindComponentByClass<UPryorsChatComponent>())
-        Chat->SetVerifiedGuild(TicketSquad.Guild);
+    PS->SocialChallenge=FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    PS->ChallengeAt=FPlatformTime::Seconds();
+    // Credentials expire independently of gameplay. Leaving a social guild must not break a rescue.
+    FTimerHandle SocialLease;
+    GetWorldTimerManager().SetTimer(SocialLease,FTimerDelegate::CreateWeakLambda(PS,[PS]()
+    {
+        const double Now=FPlatformTime::Seconds();
+        auto* Mode=PS->GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (Mode && PS->Squad && PS->SquadProfile!=INDEX_NONE && PS->Profile!=PS->SquadProfile)
+            Mode->LeaveSquad(PS);
+        if (!PS->PendingSquad.IsEmpty() && Now>=PS->ReservationUntil)
+        {
+            PS->PendingSquad.Reset(); PS->PendingGuild.Reset(); PS->ExpectedPlayer.Reset();
+            if (auto* Player=Cast<APryorsPlayerController>(PS->GetOwner()))
+                Player->CityNotice(TEXT("Squad verification timed out. You are playing solo."));
+        }
+        if (PS->SocialPlayerId.IsEmpty() || Now<PS->ProofUntil) return;
+        PS->SocialPlayerId.Reset(); PS->SocialName.Reset(); PS->GuildTag.Reset(); PS->GuildLook=-1;
+        if (AActor* Controller=PS->GetOwner())
+            if (auto* Chat=Controller->FindComponentByClass<UPryorsChatComponent>()) Chat->SetVerifiedGuild(FString());
+        PS->ForceNetUpdate();
+    }),2.f,true);
     PS->ForceNetUpdate();
     return FString();
 }
@@ -754,6 +791,7 @@ void APryorsGameMode::JoinGuildSquad(APryorsPlayerState& PS,const FString& Guild
         if (const auto* Mine=Cast<APryorsPlayerState>(Other); Mine && Mine!=&PS && Mine->Squad==Squad) ++Members;
     if (Members>=PryorsDown::SquadSize) return;
     PS.Squad=Squad;
+    PS.SquadProfile=PS.Profile;
     UE_LOG(LogTemp,Display,TEXT("PRYORS_SQUAD guild=%s room=%d members=%d"),*GuildSquad,Squad,Members+1);
 }
 

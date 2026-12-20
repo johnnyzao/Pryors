@@ -38,6 +38,7 @@ private:
     friend class UPryorsGalleryUI;
     friend struct FPryorsAlphaNet;
     friend class UPryorsPlayTime;
+    friend class UPryorsGuild;
     EGalleryView View=EGalleryView::Menu;
     TArray<FPryorsClip> Clips;
     // Vestuário. See PryorsGalleryStreet.cpp.
