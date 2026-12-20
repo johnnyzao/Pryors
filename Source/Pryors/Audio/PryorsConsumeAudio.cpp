@@ -1,4 +1,5 @@
 #include "PryorsCharacter.h"
+#include "PryorsConsume.h"
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
 #include "Components/AudioComponent.h"
@@ -10,13 +11,12 @@ namespace
     constexpr int32 MaxTakes=3;
     constexpr FRecorteClip RecorteClips[]={
         // Cocaine: the approved Discreta sniff, two takes that alternate. The sniff starts at 1.20 s, fist at the nose.
-        {PryorsTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("Cocaine"),2},
+        {PryorsTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("GestoArma"),2},
         {PryorsTrade::Fonte,10,1,TEXT("Fonte")}, {PryorsTrade::Fonte,15,1,TEXT("Fonte")},
         {PryorsTrade::Conserva,20,2,TEXT("Conserva")}, {PryorsTrade::Conserva,25,2,TEXT("Conserva")},
-        {PryorsTrade::Dobra,15,3,TEXT("Dobra")}, {PryorsTrade::Dobra,20,3,TEXT("Dobra")}, {PryorsTrade::Dobra,25,3,TEXT("Dobra")},
-        {PryorsTrade::Posto,50,4,TEXT("Posto")}, {PryorsTrade::Posto,55,4,TEXT("Posto")},
-        {PryorsTrade::Estiva,60,5,TEXT("Estiva"),TEXT("Screwdriver")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva"),TEXT("Screwdriver")},
-        {PryorsTrade::Plate,20,6,TEXT("Placa")}, {PryorsTrade::Lota,20,7,TEXT("Colete")}
+        {PryorsTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {PryorsTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
+        {PryorsTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
+        {PryorsTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {PryorsTrade::Lota,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }
 
@@ -53,7 +53,9 @@ void APryorsCharacter::UpdateConsumeAudio()
                 ConsumeBank.Add(Wave);
             }
     }
-    if (!ShowConsumeGesture())
+    // The weapon goes away and comes back within the same take.
+    if (!ShowConsumeGesture() && (!Consuming ||
+        PryorsConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Clock())==PryorsConsume::EBeat::Hands))
     {
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
         return;

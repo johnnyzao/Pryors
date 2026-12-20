@@ -42,6 +42,7 @@ struct FPryorsAdminMenu
 
     bool bOpen = false;
     int32 Tab = 0;
+    bool bHeists = false;
     int32 Row = 0;
     FString Status;
     FString Query;
@@ -69,6 +70,7 @@ struct FPryorsAdminMenu
     static FString PhotoKey(const FEntry& Entry);
 
 private:
+    void SwitchCatalog(const APryorsPlayerController& PC, bool bEnter);
     bool Type(const APryorsPlayerController& PC, const FKey& Key);
     void Choose(const APryorsPlayerController& PC, int32 NextTab);
     void Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn);

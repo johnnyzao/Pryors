@@ -15,7 +15,6 @@
 #include "SubmixEffects/AudioMixerSubmixEffectDynamicsProcessor.h"
 #if !UE_BUILD_SHIPPING
 #include "Audio.h"
-namespace PryorsMaterialsTest { void Start(UWorld* World); }
 #include "ISubmixBufferListener.h"
 #include "PryorsCar.h"
 #include "PryorsDamageNet.h"
@@ -429,7 +428,7 @@ namespace PryorsSfx
                 Play(3.8f,TEXT("Hard1"),.21f);
                 Play(4.2f,TEXT("Equip"),.68f);
             }
-            else if (bMaterials) PryorsMaterialsTest::Start(World);
+            else if (bMaterials) {}
             else if (bDistance && World->GetMapName().EndsWith(TEXT("Patio")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.

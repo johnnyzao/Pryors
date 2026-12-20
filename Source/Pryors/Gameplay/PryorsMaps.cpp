@@ -1,0 +1,229 @@
+#include "PryorsMaps.h"
+
+#include "PryorsCity.h"
+#include "Heists/HeistContracts.h"
+#include "Heists/Events/EventRules.h"
+#include "Heists/Missions/MissionRules.h"
+#include "Heists/TierFourLayout.h"
+#include "Engine/World.h"
+
+namespace
+{
+    #include "PryorsTwinData.h"
+
+    // A city built from a plan. The test yard has none: its pieces stand where they were authored.
+    struct FCity
+    {
+        PryorsMaps::FEntries Entries;
+        TConstArrayView<FCitySite> Sites,Shops,Quays,Parking;
+        const FCitySite* Find(int32 Site) const
+        {
+            for (const auto& Entry:Sites) if (Entry.Id==Site) return &Entry;
+            return nullptr;
+        }
+    };
+
+    template<SIZE_T E,SIZE_T I,SIZE_T L,SIZE_T S,SIZE_T B,SIZE_T Q,SIZE_T P>
+    FCity Make(const PryorsBahia::FEntry (&Entries)[E],const int32 (&Ids)[I],const PryorsBahia::FEntry (&Loot)[L],
+        const FCitySite (&Sites)[S],const FCitySite (&Shops)[B],const FCitySite (&Quays)[Q],const FCitySite (&Parking)[P])
+    {
+        static_assert(E==PryorsBahia::Count && I==PryorsBahia::Count && B==Q);
+        static_assert(L==PryorsBahia::LootCount && P==UE_ARRAY_COUNT(BahiaHeists::Events::Parking));
+        return {{Entries,Loot,Ids},Sites,Shops,Quays,Parking};
+    }
+
+    const FCity* City(const UWorld* World)
+    {
+        static const FCity Twin=Make(TwinEntries,TwinIds,TwinLoot,TwinSites,TwinShops,TwinQuays,TwinParking);
+        static const FCity Marina=Make(MarinaEntries,MarinaIds,MarinaLoot,MarinaSites,MarinaShops,MarinaQuays,MarinaParking);
+        return PryorsMaps::IsTwin(World) ? &Twin : PryorsMaps::IsMarina(World) ? &Marina : nullptr;
+    }
+
+    FTransform Pose(const FCitySite& At)
+    {
+        return FTransform(FRotator(0,At.Yaw,0),FVector(At.X,At.Y,At.Z)*100.);
+    }
+
+    FTransform Moved(const FCitySite& At,const FVector& Origin)
+    {
+        return FTransform(-Origin)*Pose(At);
+    }
+
+    template<class Place>
+    FVector Closest(const UWorld* World,const FVector& Near,const FVector& Point,Place At)
+    {
+        FVector Best=At(World,0).TransformPosition(Point);
+        for (int32 I=1;I<PryorsMaps::Counters(World);++I)
+        {
+            const FVector Other=At(World,I).TransformPosition(Point);
+            if (FVector::DistSquared(Near,Other)<FVector::DistSquared(Near,Best)) Best=Other;
+        }
+        return Best;
+    }
+}
+
+bool PryorsMaps::IsTwin(const UWorld* World)
+{
+    return World && World->GetMapName().EndsWith(TEXT("PortoGaia"));
+}
+
+bool PryorsMaps::IsMarina(const UWorld* World)
+{
+    return World && World->GetMapName().EndsWith(TEXT("Marina"));
+}
+
+bool PryorsMaps::IsCity(const UWorld* World)
+{
+    return IsTwin(World) || IsMarina(World);
+}
+
+const TCHAR* PryorsMaps::Name(const UWorld* World)
+{
+    return IsTwin(World) ? TEXT("Porto/Gaia") : IsMarina(World) ? TEXT("Marina") : TEXT("Test yard");
+}
+
+const TCHAR* PryorsMaps::Explore(const UWorld* World)
+{
+    return IsMarina(World) ? TEXT("Explore the Marina") : TEXT("Explore Porto/Gaia");
+}
+
+int32 PryorsMaps::FEntries::Nearest(const FVector& P) const
+{
+    int32 Best=0;
+    for (int32 I=1;I<Entries.Num();++I)
+        if (FVector::DistSquared(P,Entries[I].Floor())<FVector::DistSquared(P,Entries[Best].Floor())) Best=I;
+    return Best;
+}
+
+const PryorsBahia::FEntry& PryorsMaps::FEntries::NearestLoot(const FVector& P) const
+{
+    const PryorsBahia::FEntry* Best=&LootSites[0];
+    for (const auto& Entry:LootSites)
+        if (FVector::DistSquared(P,Entry.Loot())<FVector::DistSquared(P,Best->Loot())) Best=&Entry;
+    return *Best;
+}
+
+const PryorsMaps::FEntries& PryorsMaps::Entries(const UWorld* World)
+{
+    static const FEntries Twin{TwinEntries,TwinLoot,TwinIds};
+    const auto* Plan=City(World);
+    return Plan ? Plan->Entries : Twin;
+}
+
+bool PryorsMaps::HasSite(const UWorld* World,int32 Site)
+{
+    const auto* Plan=City(World);
+    return !Plan || (Site>=BahiaHeists::Events::FirstCrate &&
+        Site<BahiaHeists::Events::FirstCrate+BahiaHeists::Events::Crates) || Plan->Find(Site);
+}
+
+FTransform PryorsMaps::Site(const UWorld* World,int32 Site,const FVector& Floor)
+{
+    const auto* Plan=City(World);
+    const auto* At=Plan ? Plan->Find(Site) : nullptr;
+    return At ? Pose(*At) : FTransform(Floor);
+}
+
+FVector PryorsMaps::Turn(const UWorld* World,int32 Site,const FVector& Offset)
+{
+    const auto* Plan=City(World);
+    const auto* At=Plan ? Plan->Find(Site) : nullptr;
+    return At ? FRotator(0,At->Yaw,0).RotateVector(Offset) : Offset;
+}
+
+int32 PryorsMaps::Counters(const UWorld* World)
+{
+    const auto* Plan=City(World);
+    return Plan ? Plan->Shops.Num() : 1;
+}
+
+FTransform PryorsMaps::Shop(const UWorld* World,int32 Index)
+{
+    const auto* Plan=City(World);
+    return Plan ? Moved(Plan->Shops[Index],FVector(PryorsCity::Market.X,PryorsCity::Market.Y,0)) : FTransform::Identity;
+}
+
+FTransform PryorsMaps::Quay(const UWorld* World,int32 Index)
+{
+    const auto* Plan=City(World);
+    return Plan ? Moved(Plan->Quays[Index],FVector(15250,0,0)) : FTransform::Identity;
+}
+
+bool PryorsMaps::AtMarket(const UWorld* World,const FVector& Here)
+{
+    for (int32 I=0;I<Counters(World);++I)
+        if (PryorsCity::AtCounter(Shop(World,I).InverseTransformPosition(Here),PryorsCity::Market)) return true;
+    return false;
+}
+
+bool PryorsMaps::AtExchange(const UWorld* World,const FVector& Here)
+{
+    return FVector::DistSquared(Here,Exchange(World,Here))<FMath::Square(135.);
+}
+
+FVector PryorsMaps::Market(const UWorld* World,const FVector& Near)
+{
+    return Closest(World,Near,PryorsCity::Market,Shop);
+}
+
+FVector PryorsMaps::Exchange(const UWorld* World,const FVector& Near)
+{
+    return Closest(World,Near,PryorsCity::Exchange,Quay);
+}
+
+FVector PryorsMaps::Depot(const UWorld* World,const FVector& Near)
+{
+    return Closest(World,Near,PryorsCity::Depot,Quay);
+}
+
+FVector PryorsMaps::Dispatch(const UWorld* World)
+{
+    // Outside the bank, on the pavement between the two front columns.
+    return IsCity(World) ? Site(World,36,FVector::ZeroVector).TransformPosition(FVector(0,-1000,91)) : PryorsCity::Dispatch;
+}
+
+FVector PryorsMaps::Vault(const UWorld* World)
+{
+    return IsCity(World) ? Site(World,36,FVector::ZeroVector).TransformPosition(FVector(0,0,100)) : PryorsCity::Vault;
+}
+
+FTransform PryorsMaps::Parking(const UWorld* World,int32 Stop)
+{
+    if (const auto* Plan=City(World)) return Pose(Plan->Parking[Stop]);
+    const auto& P=BahiaHeists::Events::Parking[Stop];
+    return FTransform(FVector(P.X,P.Y,P.Z));
+}
+
+const TCHAR* PryorsMaps::ParkingName(const UWorld* World,int32 Stop)
+{
+    static const TCHAR* Stops[]={TEXT("Gas Station 1"),TEXT("Dock Warehouse"),TEXT("Pawn Shop"),
+        TEXT("Hospital"),TEXT("Electronics Store")};
+    static_assert(UE_ARRAY_COUNT(Stops)==UE_ARRAY_COUNT(BahiaHeists::Events::Parking));
+    if (IsMarina(World) && Stop==0) return TEXT("Gas Station 2");
+    return IsTwin(World) && Stop==4 ? TEXT("Jewelry Store") : Stops[Stop];
+}
+
+int32 PryorsMaps::BlackoutSite(const UWorld* World,int32 Zone)
+{
+    const int32 Site=BahiaHeists::Events::ZoneSites[Zone];
+    return Site==34 && IsTwin(World) ? 36 : Site;
+}
+
+const TCHAR* PryorsMaps::BlackoutName(const UWorld* World,int32 Zone)
+{
+    static const TCHAR* Zones[]={TEXT("Jewelry Store"),TEXT("Hospital"),TEXT("Marina Yacht")};
+    static_assert(UE_ARRAY_COUNT(Zones)==UE_ARRAY_COUNT(BahiaHeists::Events::ZoneSites));
+    return IsTwin(World) && Zone==2 ? TEXT("Bay Bank") : Zones[Zone];
+}
+
+bool PryorsMaps::Offers(const UWorld* World,int32 Mission)
+{
+    return Mission!=BahiaHeists::Missions::CaptainsSafe || HasSite(World,34);
+}
+
+const PryorsMaps::FChart& PryorsMaps::Chart(const UWorld* World)
+{
+    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Pryors/Art/Barro/HUD/CartaPortoGaia.CartaPortoGaia")};
+    static const FChart Marina{113000,69100,21900,TEXT("/Game/Pryors/Art/Barro/HUD/CartaMarina.CartaMarina")};
+    return IsMarina(World) ? Marina : Twin;
+}

@@ -75,7 +75,7 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
     // The driving lane is next to spawn. Build the distant range over successive
     // frames once the player has control, instead of dressing twelve bots at once.
     if (Shop.bLab) { BuildRig(GM); PryorsStreet::PracticeLooksReady(); return; }
-    BuildBots(GM);
+    if (!World->URL.HasOption(TEXT("VaultPractice"))) BuildBots(GM);
     for (int32 I=0;I<3;++I)
     {
         auto* Car=World->SpawnActor<APryorsCar>(Parking(I),FRotator::ZeroRotator);

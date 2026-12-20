@@ -51,7 +51,7 @@ function Save-HUD([string]$Title) {
 }
 try {
     $opts='"'+$project+'" /Game/Pryors/Maps/Patio?Admin?Parque?Profile=1 -game -PryorsHUDProbe -PryorsKeys -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -windowed -RenderOffscreen -ModelContextProtocolPort=18486 -ExecCmds="t.MaxFPS 45"'
-    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/Baia?Profile=0 -game') }
+    if ($City) { $opts=$opts.Replace('/Maps/Patio?Admin?Parque?Profile=1 -game','/Maps/PortoGaia?Profile=0 -game') }
     $probeFlag='PryorsBayProbe'
     $opts+=" -Multiprocess -MultiprocessSaveConfig -NoAssetRegistryCacheWrite -ResX=$Width -ResY=$Height -$probeFlag=`"$probe`" -abslog=`"$log`" -UserDir=`"$($run.FullName)`""
     $game=& (Join-Path $PSScriptRoot '../Tools/Invoke-PryorsEditor.ps1') -FilePath (Join-Path $EngineRoot "Engine/Binaries/Win64/$exe") -ArgumentList $opts

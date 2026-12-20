@@ -1,4 +1,8 @@
 #include "PryorsTrade.h"
+#include "PryorsMaps.h"
+#include "PryorsShops.h"
+#include "PryorsRoles.h"
+#include "Heists/TierTwo.h"
 #include "PryorsConnection.h"
 #include "PryorsAlpha.h"
 #include "PryorsPlayerState.h"
@@ -7,6 +11,7 @@
 #include "PryorsCar.h"
 #include "PryorsRepair.h"
 #include "PryorsDownRules.h"
+#include "PryorsConsume.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
 
@@ -69,10 +74,14 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     auto* P=Cast<APryorsCharacter>(GetPawn());
     const double Now=GetWorld()->GetTimeSeconds();
+    // Check the full RPC id before narrowing it to a field kind.
+    const bool bTool=Id==BahiaHeists::PickKind || Id==BahiaHeists::CrowbarKind || Id==BahiaHeists::DrillKind;
     if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
         (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
         (!P->Ride && !(P->OnFootNow() || (Use && Id==Seringa && P->Downed()))) ||
-        !Valid(Id) || Applying || Now<NextTrade) return;
+        (!Valid(Id) && !bTool) || Applying || Now<NextTrade) return;
+    if (bTool && (!HasAuthority() || Store || Use || ItemId || bVaultRejected || VaultSale || VaultPicks ||
+        !bFieldReady || GS->bAlpha || !PryorsRoles::CanRob(*P) || !Wallet.Check())) return;
     NextTrade=Now+.15;
     if (Use)
     {
@@ -83,7 +92,21 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
         }
         return;
     }
-    if (!PryorsCity::AtCounter(P->GetActorLocation(),PryorsCity::Market)) return;
+    if (!PryorsMaps::AtMarket(GetWorld(),P->GetActorLocation())) return;
+    if (bTool)
+    {
+        const uint8 Kind=uint8(Id);
+        const auto Def=PryorsFieldGrid::Describe(Kind);
+        const int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
+        if (Cost<=0) return;
+        if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor)); return; }
+        // Grant is all-or-nothing, including partial stacks. Only the debit belongs in the vault.
+        if (!GrantHeistItem(Kind)) { CityNotice(TEXT("No space in backpack")); return; }
+        Wallet.Credits-=Cost;
+        CityNotice(FString::Printf(TEXT("%s   /   %s"),*Def.Name,TEXT("Added to cargo")));
+        ClientStatement(Wallet.Encode(),-2,Cost);
+        return;
+    }
     if (Id>=Lota && Id<=Ribeira && !Store)
     {
         if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest")); return; }
@@ -131,6 +154,17 @@ void APryorsPlayerController::EndSyringeHold(APryorsCharacter& Runner)
     ForceNetUpdate();
 }
 
+void APryorsPlayerController::CancelUseOnShot(APryorsCharacter& Runner)
+{
+    if (!HasAuthority() || GetPawn()!=&Runner || !PryorsConsume::ShotCancels(Applying)) return;
+    Applying=FieldApplying=0;
+    ApplyEnd=Runner.ConsumeStart=Runner.ConsumeEnd=0;
+    Runner.Consuming=0;
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+    CityNotice(TEXT("Interrupted   /   Item and balance kept"));
+}
+
 void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
 {
     using namespace PryorsTrade;
@@ -142,7 +176,7 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
         return;
     }
-    if (Id==Dobra || Id==Posto || Id==Conserva || Id==Pills)
+    if (Id==Posto || Id==Conserva || Id==Pills)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
         if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
@@ -175,11 +209,9 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
-    const bool Quick=Id==Dobra && ((Wallet.Pack==Bica && !Bandages) || (Wallet.Vest==Turno && Bandages<2));
-    double Seconds=Id==Seringa ? PryorsDown::SyringeSeconds : Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds : Id==Dobra && Quick ? 1.5 :
+    double Seconds=Id==Seringa ? PryorsDown::SyringeSeconds : Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds :
         Id==Cocaine ? PryorsTrade::CocaineSeconds : Id==Fonte ? 1. : 2.;
-    if (Id!=Plate && Id!=Seringa && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6 &&
-        !(Id==Dobra && Wallet.Vest==Turno && Quick)) Seconds+=.5;
+    if (Id!=Plate && Id!=Seringa && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
     bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
@@ -208,15 +240,10 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     static const bool bConsumeProbe=FParse::Param(FCommandLine::Get(),TEXT("PryorsConsumeTest"));
     if (bConsumeProbe && Runner->IsLocallyControlled()) return;
 #endif
-    // Finished, interrupted or reset elsewhere: changing equipment and the cocaine need a draw delay.
+    // Finished, interrupted or reset elsewhere. The draw is part of the gesture (PryorsConsume::GestureBeat).
     const auto FinishGesture=[Runner]()
     {
         if (!Runner->Consuming) return;
-        // Cocaine stows the weapon for the whole sniff: the draw clip brings the hands back onto it.
-        if (Wear(Runner->Consuming)) Runner->EquipUntil=FMath::Max(Runner->EquipUntil,Runner->Clock()+.47);
-        // Timed from the end of the sniff, as the clients already draw it (PryorsRig.cpp).
-        else if (Runner->Consuming==Cocaine)
-            Runner->EquipUntil=FMath::Max(Runner->EquipUntil,FMath::Min(Runner->Clock(),Runner->ConsumeEnd)+CocaineDraw);
         Runner->Consuming=0;
         Runner->ForceNetUpdate();
     };
@@ -236,7 +263,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     const auto* Car=RepairTarget.Get();
     const int32 Watched=Applying==Seringa ? Runner->DownHP : Runner->HP;
     if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
-        (Wear(Applying) && !PryorsCity::AtCounter(Runner->GetActorLocation(),PryorsCity::Market)) ||
+        (Wear(Applying) && !PryorsMaps::AtMarket(GetWorld(),Runner->GetActorLocation())) ||
         (Applying==Estiva && (!Car || PryorsRepair::Distance(*Car,*Runner)>PryorsRepair::Reach || !PryorsRepair::CanRepair(*Car))))
     {
         Applying=FieldApplying=0;
@@ -260,14 +287,13 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         FieldApplying=0;
         return;
     }
-    if ((Id==Dobra || Id==Conserva || Id==Posto || Id==Pills) && Runner->HP>=100)
+    if ((Id==Conserva || Id==Posto || Id==Pills) && Runner->HP>=100)
     {
         FieldApplying=0;
         CityNotice(TEXT("Health full   /   Item kept")); return;
     }
     switch (Id)
     {
-    case Dobra: Runner->HP=FMath::Min(100,Runner->HP+15); ++Bandages; break;
     case Posto: Runner->HP=100; break;
     case Pills: Runner->HP=FMath::Min(100,Runner->HP+25); break;
     case Conserva: Meals=6; NextHeal=Now+2; break;

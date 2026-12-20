@@ -41,10 +41,11 @@ namespace
 
     bool IsPlayableMap(const UWorld& World)
     {
-        static const FName City(TEXT("/Game/Pryors/Maps/Baia"));
+        static const FName Twin(TEXT("/Game/Pryors/Maps/PortoGaia"));
+        static const FName Marina(TEXT("/Game/Pryors/Maps/Marina"));
         static const FName Patio(TEXT("/Game/Pryors/Maps/Patio"));
         const FName Map=World.GetOutermost()->GetFName();
-        return Map==City || Map==Patio;
+        return Map==Twin || Map==Marina || Map==Patio;
     }
 }
 

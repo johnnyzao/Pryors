@@ -6,8 +6,9 @@
 #include "GameFramework/PlayerController.h"
 #include "Subsystems/GameInstanceSubsystem.h"
 #include "PryorsCity.h"
-#include "PryorsFieldGrid.h"
 #include "PryorsCashRules.h"
+#include "PryorsFieldGrid.h"
+#include "Heists/PoliceShift.h"
 #include "PryorsConnection.generated.h"
 
 class APryorsCharacter;
@@ -66,6 +67,7 @@ public:
     UPROPERTY(Replicated) int32 Cipher=0;
     UPROPERTY(Replicated) int32 Decoded=0;
     UPROPERTY(Replicated) FVector Report=FVector::ZeroVector;
+    BahiaHeists::PoliceShift Shift;
     UPROPERTY(Replicated) double ReportUntil=0;
     double NextReport=0;
     double NextAction=0;
@@ -76,6 +78,12 @@ public:
     PryorsCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;
     FString LastSavedBase;
+    TSharedPtr<class FPryorsVaultSession> VaultSession;
+    bool bVaultRejected=false;
+    int32 VaultPicks=0;
+    int32 VaultSale=0;
+    UFUNCTION(Server,Reliable) void ServerVaultResult(int32 Operation,bool Saved);
+    void DeliverReservedPicks(APryorsCharacter& Runner);
     TWeakObjectPtr<class APryorsCar> GarageVehicle;
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
@@ -86,11 +94,13 @@ public:
     // Server world time of the next allowed dose. Replicated so the hotbar can count it down.
     UPROPERTY(Replicated) double CocaineReady=0;
     double NextTrade=0, NextHeal=0;
-    int32 Bandages=0, Meals=0, HealthAtUse=0,ArmorAtUse=0;
+    int32 Meals=0, HealthAtUse=0,ArmorAtUse=0;
     bool bWaterUsed=false;
     bool bHoldingSyringe=false;
     void BeginSyringeHold(APryorsCharacter& Runner);
     void EndSyringeHold(APryorsCharacter& Runner);
+    // Server: an accepted shot drops a plate or medkit in progress. The next use starts from zero.
+    void CancelUseOnShot(APryorsCharacter& Runner);
     TWeakObjectPtr<class APryorsCar> RepairTarget;
     int32 ShopTab=0, ShopRow=0;
     bool bShop=false, bBagMenu=false;
@@ -111,7 +121,7 @@ public:
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath=false);
     void CloseFieldInventory();
-    int32 FieldLootValue() const;
+    int32 FieldLootValue(bool IncludeSaleBonus=true) const;
     void CashTick(APryorsCharacter& Runner);
     bool CashKey(FKey Key,EInputEvent Event);
     int32 PocketCash() const;
@@ -126,6 +136,11 @@ public:
     bool bCashNear=false,bCashDone=false,bCashTaking=false,bCashHeld=false,bCashDirty=true;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
+    bool GrantMissionPicks(int32 Count);
+    bool SpendHeistTool(uint8 Kind);
+    bool HasHeistGold() const;
+    const TArray<FPryorsFieldItem>& SeizablePack() const { return FieldPack; }
+    bool GrantHeistItem(uint8 Kind);
     // Puts one full stack of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
     bool GrantFieldAmmo(int32 Ammo);
     // The same stack from the yard shop. A guest asks the server.
@@ -221,6 +236,8 @@ private:
     FString FieldTitle;
     UPROPERTY(Replicated)
     FString FieldSubtitle;
+    UPROPERTY(Replicated)
+    uint8 FieldContainerCells=30;
     // Who owns the open container (a garage car): guild tag and player name. Empty for an unowned source.
     UPROPERTY(Replicated)
     FString FieldOwnerTag;
@@ -228,6 +245,13 @@ private:
     FString FieldOwner;
     void FieldCarOwner(const class APryorsCar& Car);
     int32 FieldRequest=0,FieldAuthorityRequest=0;
+    bool bHoldingFurniture=false;
+    FTimerHandle FurnitureTimer;
+    TWeakObjectPtr<class APryorsFieldCache> OpeningFurniture;
+    TWeakObjectPtr<APryorsCharacter> OpeningRunner;
+    int32 OpeningHealth=0;
+    void AdvanceFurniture();
+    void ReleaseFurniture();
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;
     int32 FieldPendingDelete=0;

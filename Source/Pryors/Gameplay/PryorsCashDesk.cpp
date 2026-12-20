@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsCashCadence.h"
+#include "PryorsWearPack.h"
 #include "PryorsCharacter.h"
 #include "PryorsHomeMode.h"
 #include "PryorsText.h"
@@ -187,6 +188,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
             bCashDone=false;
             CashHeight=Height(CashAmount);
             CashSlot=CashLayout.Target();
+            PryorsCashCadence::ChooseHand(Runner);
             CashHand->SetVisibility(false);
             CashHand->ClearInstances();
             Add(*CashHand,CashAmount,CashSlot,FVector(0,0,-CashHeight*.5));
@@ -195,7 +197,8 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
     if (CashAmount)
     {
         const FVector Target=Slot(CashSlot);
-        const FVector Stand(-59,Target.Y,Local.Z);
+        const bool bMirror=PryorsCashCadence::Mirrored(Runner);
+        const FVector Stand(PryorsCashCadence::Stand(Target,bMirror),Local.Z);
         const FVector Delta=Stand-Local;
         if (!bCashDone && Delta.Size()>3. && CashWeight==0)
         {
@@ -219,12 +222,12 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
         Runner.SetActorRotation(Desk.Rotator());
         const double T=FMath::Clamp((Now-CashStart)/PryorsCashCadence::Duration,0.,1.);
         const FVector Seat=Target+FVector(0,0,CashHeight*.5);
-        // The approved take starts 48 cm from the body on a 78 cm high desk.
-        // Account for both rows and fractional bundles, fading back to the bag path.
-        FTransform Clip=PryorsCashCadence::Bundle(T);
-        const FVector Offset(-Target.Y+Local.Y,Target.X-Local.X-48.,Seat.Z-4.5);
-        Clip.AddToTranslation(Offset*(1.-FMath::SmoothStep(.39,.57,T)));
         const FTransform Anchor(FRotator(0,-90,0),FVector(Local.X,Local.Y,-78.));
+        FVector Mouth;
+        const bool bBag=PryorsWearPack::Mouth(Runner,Mouth);
+        if (bBag) Mouth=(Anchor*Desk).InverseTransformPosition(Mouth);
+        // Seat of the stack seen from the runner: X left, Y forward, Z above the floor.
+        const FTransform Clip=PryorsCashCadence::Carry(T,Target,FVector(Local.Y-Target.Y,Target.X-Local.X,78.+Seat.Z),bBag ? &Mouth : nullptr,bMirror);
         // Each instance already has a quarter turn in Add. Keep the table orientation at pickup.
         CashCentre=FTransform(FRotator(0,90,0))*Clip*Anchor*Desk;
         CashWeight=FMath::Max(.001,PryorsCashCadence::Blend(T));

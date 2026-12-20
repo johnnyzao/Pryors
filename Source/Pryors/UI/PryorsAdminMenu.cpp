@@ -1,6 +1,7 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
+#include "PryorsHeistAdmin.h"
 #include "PryorsHomeMode.h"
 #include "Farm/PryorsFarmStore.h"
 #include "PryorsBlockShop.h"
@@ -94,6 +95,8 @@ namespace
     {
         if (Entry.Kind==FPryorsAdminMenu::LocalEconomy)
             return Entry.Index>=Skin ? TEXT("Unlock and equip") : TEXT("Use");
+        if (Entry.Kind == FPryorsAdminMenu::TestAction && Entry.Index >= PryorsHeistAdmin::Open)
+            return PryorsHeistAdmin::Verb(Entry.Index);
         if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
         if (Entry.Kind == FPryorsAdminMenu::CashStack || Entry.Kind == FPryorsAdminMenu::AmmoStack ||
             Entry.Kind == FPryorsAdminMenu::PouchItem) return TEXT("Add");
@@ -200,6 +203,7 @@ FString FPryorsAdminMenu::TakeHit(APryorsCharacter& Runner)
 void FPryorsAdminMenu::RefreshCatalog()
 {
     Items.Reset();
+    bObjectsReady = false;
 
     // 1. Weapons (Estaleiro) — automatically reflects every registered design, once per rarity it can have,
     //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
@@ -221,6 +225,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
     for (int32 Id = PryorsTrade::Bica; Id < PryorsTrade::Count; ++Id)
     {
+        if (!PryorsTrade::Valid(Id)) continue;
         const TCHAR* KindLabel = Id <= PryorsTrade::Calafate ? TEXT("Backpack") :
             Id <= PryorsTrade::Ribeira ? TEXT("Vest") :
             Id <= PryorsTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
@@ -281,6 +286,7 @@ void FPryorsAdminMenu::RefreshCatalog()
         const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Product.Weapon);
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
+    PryorsHeistAdmin::Append(Items);
     Filter();
 }
 
@@ -315,7 +321,8 @@ void FPryorsAdminMenu::LoadObjects()
 
 void FPryorsAdminMenu::Filter()
 {
-    if (Tab == Objects) LoadObjects();
+    if (!bHeists && Tab == Objects) LoadObjects();
+    const int32 Category = bHeists ? CategoryCount + Tab : Tab;
     Visible.Reset();
     // The search reads the name and the line under it, in English and in the player's language.
     const FString Wanted = Plain(Query);
@@ -324,7 +331,7 @@ void FPryorsAdminMenu::Filter()
         return Plain(Text).Contains(Wanted) || Plain(PryorsText::Show(Text)).Contains(Wanted);
     };
     for (int32 I = 0; I < Items.Num(); ++I)
-        if (Items[I].Category == Tab && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
+        if (Items[I].Category == Category && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
     Row = Visible.IsEmpty() ? 0 : FMath::Clamp(Row, 0, Visible.Num() - 1);
 }
 
@@ -437,6 +444,11 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         }
         Status=PryorsSC::ResultText(Result);
         PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Latch);
+        return;
+    }
+    if (Entry.Kind == TestAction && Entry.Index == PryorsHeistAdmin::Open)
+    {
+        SwitchCatalog(PC, true);
         return;
     }
 #if UE_BUILD_DEVELOPMENT
@@ -599,21 +611,21 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case CashStack:
         if (Entry.Index <= 0) return;
-        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
             FString(TEXT("No space in backpack"));
         break;
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::AmmoCount) return;
-        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
 
     case PouchItem:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::PouchCount) return;
-        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the Bay or the test zone.");
+        if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or the test zone.");
         else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
             FString(TEXT("No space in backpack"));
         break;
@@ -635,6 +647,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
                 Status = Runner.Armor ? TEXT("Vest hit.") : TEXT("Armor depleted.");
             }
         }
+        else PryorsHeistAdmin::Apply(*this, PC, Runner, Entry.Index, SpawnPointInFront);
         break;
 
     case BuiltInProp:
@@ -665,6 +678,15 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
         break;
     }
+}
+
+void FPryorsAdminMenu::SwitchCatalog(const APryorsPlayerController& PC, bool bEnter)
+{
+    bHeists = bEnter;
+    bTyping = false;
+    Query.Reset();
+    Tab = INDEX_NONE;
+    Choose(PC, bEnter ? 0 : int32(Testing));
 }
 
 void FPryorsAdminMenu::Choose(const APryorsPlayerController& PC, int32 NextTab)
@@ -698,9 +720,10 @@ bool FPryorsAdminMenu::Type(const APryorsPlayerController& PC, const FKey& Key)
     Row = 0;
     Filter();
     // The item may live in another section.
-    for (int32 I = 1; I < CategoryCount && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
+    const int32 Count = bHeists ? PryorsHeistAdmin::TabCount : int32(CategoryCount);
+    for (int32 I = 1; I < Count && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
     {
-        Tab = (Tab + 1) % CategoryCount;
+        Tab = (Tab + 1) % Count;
         Filter();
     }
     return true;
@@ -711,6 +734,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
     auto* Runner = Cast<APryorsCharacter>(PC.GetPawn());
     if (!Runner) { SetOpen(PC, false); return true; }
     if (bTyping && Type(PC, Key)) return true;
+    if (bHeists && Key == EKeys::Escape) { SwitchCatalog(PC, false); return true; }
 
     if (Key == EKeys::Escape || PryorsKeys::Is(EPryorsAction::Admin, Key))
     {
@@ -721,7 +745,8 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
     if (Key == EKeys::Tab)
     {
         const bool bBack = PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
-        Choose(PC, (Tab + CategoryCount + (bBack ? -1 : 1)) % CategoryCount);
+        const int32 Count = bHeists ? PryorsHeistAdmin::TabCount : int32(CategoryCount);
+        Choose(PC, (Tab + Count + (bBack ? -1 : 1)) % Count);
         return true;
     }
     const int32 Before = Row;
@@ -733,7 +758,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
     if (Key == EKeys::F) { bTyping = true; return true; }
     if (Key == EKeys::BackSpace)
     {
-        if (Tab==Economy) return true;
+        if (!bHeists && Tab==Economy) return true;
         ClearSpawned(PC);
         PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch);
         return true;
@@ -753,6 +778,7 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
         switch (Hit.Zone)
         {
         case PryorsStore::EZone::Back:
+            if (bHeists) { SwitchCatalog(PC, false); break; }
             SetOpen(PC, false);
             PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Back);
             break;
@@ -769,10 +795,15 @@ bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
 void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
 {
     Out.Title = TEXT("Item inventory");
-    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Items.Num(), SpawnedCount());
-    for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
+    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Visible.Num(), SpawnedCount());
+    if (bHeists)
+    {
+        Out.Title = TEXT("Heists");
+        for (const TCHAR* Label : PryorsHeistAdmin::Labels) Out.Tabs.Add(Label);
+    }
+    else for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
     Out.Tab = Tab;
-    if (Tab==Economy)
+    if (!bHeists && Tab==Economy)
     {
         Out.Title=TEXT("Economy");
         Out.Corner=FString::Printf(TEXT("%d SC"),PryorsSC::Get().Balance());
@@ -792,9 +823,16 @@ void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
             Out.Cards.Last().bEmpty=Id<0;
             if (Id>=0 && PryorsSC::Get().Equipped(Id)) Out.Cards.Last().Mark=TEXT("Equipped");
         }
+        if (bHeists)
+        {
+            auto& Card = Out.Cards.Last();
+            Card.bEmpty = true;
+            if (Items[I].Category == PryorsHeistAdmin::Sites ||
+                Items[I].Category == PryorsHeistAdmin::Missions) Card.Mark = Items[I].Detail;
+        }
     }
     Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
-    if (Tab!=Economy)
+    if (bHeists || Tab!=Economy)
     {
         Out.Second = TEXT("Clear spawned  (Backspace)");
         Out.bSecondLive = SpawnedCount() > 0;

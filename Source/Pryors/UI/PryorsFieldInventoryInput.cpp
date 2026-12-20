@@ -2,6 +2,7 @@
 #include "PryorsBlock.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
+#include "Heists/HeistCapacity.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -159,6 +160,13 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
+    BahiaHeists::StockGrid ContainerGrid{FieldContainerCells};
+    if (V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
+    {
+        for (const auto& Entry:V.External)
+            ContainerGrid.Occupied|=ContainerGrid.Mask(Entry.Cell,Entry.Width,Entry.Height);
+        V.ExternalMask=ContainerGrid.Slots();
+    }
     V.SourceOwnerTag=FieldOwnerTag;
     V.SourceOwner=FieldOwner;
     // Inventory study 01 shows the rounds of each weapon, the protection left in each vest and the backpack worn.
@@ -217,6 +225,9 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         FVector2D::Distance(V.Cursor,FieldPressPoint)>5)
     {
         V.Dragged=FieldPressed;
+        if (V.Mode==EMode::Loot && FieldContainerCells==2)
+            if (const auto* Held=Find(FieldPack,FieldPressed))
+                V.ExternalMask=ContainerGrid.Slots(Describe(Held->Kind).Height);
         V.GrabOffset=FieldGrabOffset;
         const FHit Target=Hit(V,Width,Height,V.Cursor);
         const auto* Item=Find(FieldPack,FieldPressed);
@@ -234,6 +245,9 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 FPryorsFieldItem Moving=*Item;
                 if (Target.Zone==EZone::External) Moving.bPersonal=false;
                 V.bCanDrop=Cell>=0 && (!Seat || FitsUnderSeat(Item->Kind,Cell)) && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
+                if (Target.Zone==EZone::External && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
+                    V.bCanDrop=Cell>=0 && BahiaHeists::PlanDeposit(FieldContainerCells,Dest,*Item,Cell,
+                        Find(FieldExternal,Item->Id)!=nullptr,Describe,StackLimit,FindStack).Allowed;
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
@@ -250,6 +264,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
 
 void APryorsPlayerController::ClientFieldAccess_Implementation(int32 Request,uint8 ModeValue)
 {
+    if (Request==FieldRequest) bHoldingFurniture=false;
     if (Request==FieldRequest) SetFieldMode(ModeValue);
 }
 
@@ -271,7 +286,9 @@ void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
 
 void APryorsPlayerController::RequestField(uint8 ModeValue,AActor* Target)
 {
-    SetFieldMode(ModeValue);
+    const auto* Box=Cast<APryorsFieldCache>(Target);
+    bHoldingFurniture=Box && Box->FurnitureIndex!=INDEX_NONE;
+    if (!bHoldingFurniture) SetFieldMode(ModeValue);
     ServerFieldAccess(++FieldRequest,ModeValue,Target);
 }
 
@@ -336,6 +353,11 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
 
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
+    if (bHoldingFurniture && Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key))
+    {
+        RequestField(0);
+        return true;
+    }
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->bCity || (State->Block && !State->Block->Shop.bLab) || !bFieldReady || Trading() || SettingsOpen() || MapOpen())
         return false;
@@ -508,6 +530,24 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             if (From!=Target.Zone && (Target.Zone!=EZone::Hotbar || From==EZone::External)) TransferCue(this);
             ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
         }
+        return true;
+    }
+    if (FieldLocalMode==Mode(EMode::Loot) && Target.Zone==EZone::External && (Pressed || Target.Id))
+    {
+        // Another player may have emptied or replaced the stack between press and release.
+        if (!Pressed || Pressed!=Target.Id) return true;
+        const auto* Loot=Find(FieldExternal,Pressed);
+        if (!Loot) return true;
+        FieldSelected=0;
+        // Auto-placement can merge only part of a stack when there is no free footprint.
+        auto Pack=FieldPack;
+        if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Pressed](){ return Pressed; }))
+        {
+            CityNotice(TEXT("The item does not fit there"));
+            return true;
+        }
+        TransferCue(this);
+        ServerFieldMove(FieldRequest,Pressed,Zone(EZone::Pack),INDEX_NONE);
         return true;
     }
     if (Target.Zone==EZone::Action)

@@ -240,7 +240,7 @@ void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int3
     if (bConfirmSound && IsLocallyControlled() && PryorsSfx::CanPlay(GetWorld()))
         PryorsSfx::PlayHitConfirmation(this,bHead,ArmorDamage>0,bArmorBreak);
 }
-void APryorsGameMode::Eliminate(APryorsCharacter* Victim)
+void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
 {
     if (!Victim || Victim->Out()) return;
     // Finished, bled out, gave up or lost the squad: every end of a knockdown reaches the feed here.
@@ -249,7 +249,7 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim)
     if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<APryorsPlayerController>(Victim->GetController()); PC &&
         (PC->bHasBase || (PryorsAlpha::Equips(GetWorld()) && !PryorsAlpha::Active(GetWorld()))))
-        PC->LoseGoods(Victim,true,true);
+        if (!bArrest) PC->LoseGoods(Victim,true,true);
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<APryorsGameState>()->Block;

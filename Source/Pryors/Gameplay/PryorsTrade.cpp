@@ -1,4 +1,10 @@
 #include "PryorsTrade.h"
+#include "PryorsMaps.h"
+#include "PryorsCar.h"
+#include "PryorsVault.h"
+#include "PryorsRoles.h"
+#include "Heists/HouseRules.h"
+#include "Heists/Missions/HeistMissions.h"
 #include "PryorsSfx.h"
 #include "PryorsAlpha.h"
 #include "PryorsPlayerState.h"
@@ -53,39 +59,131 @@ APryorsConsignment* APryorsConsignment::Nearby(APryorsCharacter* Runner)
 
 void APryorsPlayerController::ClientAskBase_Implementation()
 {
-    PryorsCity::FBase Home;
-    if (!Home.Load()) { CityNotice(TEXT("Vault unreadable. Purchases and deposits suspended.")); return; }
-    LastSavedBase=Home.Encode();
+    if (PryorsAlpha::Equips(GetWorld()) || VaultSession || bVaultRejected) return;
+    VaultSession=MakeShared<FPryorsVaultSession>();
+    if (!VaultSession->Open())
+    {
+        const bool Busy=!VaultSession->Locked();
+        const bool Recovery=VaultSession->NeedsRecovery();
+        VaultSession.Reset();
+        ServerVaultResult(-1,false);
+        CityNotice(Busy ? TEXT("Vault in use or unavailable. Close the other session and rejoin.") :
+            Recovery ? TEXT("Unresolved vault transaction. Keep the pending receipt for recovery.") :
+            TEXT("Vault unreadable. Purchases and deposits suspended."));
+        return;
+    }
+    LastSavedBase=VaultSession->Journal.Current;
     ServerEnterCity(LastSavedBase);
 }
 
 void APryorsPlayerController::ServerEnterCity_Implementation(const FString& Data)
 {
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
-    if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || !Wallet.Decode(Data)) return;
+    if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || bVaultRejected ||
+        VaultPicks || !Wallet.Decode(Data)) return;
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (Runner && Wallet.MissionPicks>0 && PryorsRoles::CanRob(*Runner))
+    {
+        // No field inventory or economic actions until the owner confirms the debit.
+        VaultPicks=FMath::Min(5,Wallet.MissionPicks);
+        auto Debited=Wallet;
+        Debited.MissionPicks-=VaultPicks;
+        ClientStatement(Debited.Encode(),PryorsVault::Reserve,VaultPicks);
+        return;
+    }
+    bHasBase=true;
+    if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
+    if (Runner) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
+    ClientStatement(Wallet.Encode(),-1,0);
+}
+
+void APryorsPlayerController::ServerVaultResult_Implementation(int32 Operation,bool Saved)
+{
+    const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bVaultRejected) return;
+    if (!Saved)
+    {
+        bVaultRejected=true;
+        bHasBase=false;
+        VaultSale=VaultPicks=0;
+        SaleStart=-1;
+        return;
+    }
+    if (Operation==PryorsVault::Quote && VaultSale>0 && bHasBase)
+    {
+        // TradeStep rechecks the cargo, position and hold before accepting this quote.
+        VaultSale=-VaultSale;
+        return;
+    }
+    if (Operation!=PryorsVault::Reserve || bHasBase || VaultPicks<=0 || VaultPicks>Wallet.MissionPicks) return;
+    Wallet.MissionPicks-=VaultPicks;
     bHasBase=true;
     if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
     if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     ClientStatement(Wallet.Encode(),-1,0);
 }
 
+void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
+{
+    if (!HasAuthority() || !bHasBase || bVaultRejected || VaultPicks<=0) return;
+    const int32 Count=VaultPicks;
+    VaultPicks=0;
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !PryorsRoles::CanRob(Runner) || !PryorsFieldGrid::AddUnits(
+        FieldPack,BahiaHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
+        Wallet.MissionPicks+=Count;
+    ClientStatement(Wallet.Encode(),PryorsVault::Delivered,0);
+}
+
 void APryorsPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
 {
     // The free equipment of an Alpha-Tester room or the test zone never reaches the vault on this computer.
-    if (PryorsAlpha::Equips(GetWorld())) return;
+    if (PryorsAlpha::Equips(GetWorld()) || !VaultSession) return;
     PryorsCity::FBase NewBase;
-    if (!NewBase.Decode(Data)) return;
+    auto& Journal=VaultSession->Journal;
+    bool Valid=NewBase.Decode(Data) && NewBase.Encode()==Data;
+    if (Job==PryorsVault::Reserve || Job==PryorsVault::Quote)
+    {
+        PryorsCity::FBase Expected;
+        Valid=Valid && Expected.Decode(Journal.Current) && Value>0;
+        if (Job==PryorsVault::Reserve && Valid && Value==FMath::Min(5,Expected.MissionPicks))
+            Expected.MissionPicks-=Value;
+        else if (Job==PryorsVault::Quote && Valid && Value<=PryorsTrade::Limit-Expected.Credits)
+            Expected.Credits+=Value;
+        else Valid=false;
+        Valid=Valid && Expected.Encode()==Data;
+    }
+    if (Job==-1 && Valid && !Journal.Rejected && Data==Journal.Current)
+    {
+        Wallet=NewBase;
+        bHasBase=true;
+        return;
+    }
+    const bool Saved=Valid && Job!=-1 && Journal.Apply(*VaultSession,Data,Job);
+    if (!Saved)
+    {
+        Journal.Reject();
+        ServerVaultResult(Job,false);
+        bVaultRejected=true;
+        bHasBase=false;
+        UE_LOG(LogTemp,Warning,TEXT("PRYORS_CITY payout=%d saved=0 credits=%d value=%d"),Job,NewBase.Credits,Value);
+        CityNotice(Journal.Conflict && Journal.Pending ? TEXT("Unresolved vault transaction. Keep the pending receipt for recovery.") :
+            Journal.Pending ? TEXT("Vault payment pending. Rejoin to retry.") :
+            TEXT("Vault changed or inaccessible. Transaction not saved."));
+        return;
+    }
+    LastSavedBase=Journal.Current;
+    if (Job==PryorsVault::Reserve || Job==PryorsVault::Quote)
+    {
+        ServerVaultResult(Job,true);
+        return;
+    }
+    if (Job==PryorsVault::Cancel) return;
     Wallet=NewBase;
-    bHasBase=true;
-    if (Job==-1) return;
-    PryorsCity::FBase Disk;
-    // Refuse to overwrite another active window's profile or a damaged save.
-    const bool Saved=Disk.Load() && Disk.Encode()==LastSavedBase && Wallet.Save();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY payout=%d saved=%d credits=%d value=%d pack=%d"),
         Job,int32(Saved),Wallet.Credits,Value,Wallet.Pack);
-    if (!Saved) { CityNotice(TEXT("Vault changed or inaccessible. Transaction not saved.")); return; }
-    LastSavedBase=Data;
     if (Job==-2 && Value>0) PryorsSfx::PurchaseCue(this);
+    if (Job==-2 && Value==-PryorsRoles::SalaryPay) CityNotice(FString::Printf(TEXT("Police salary   +%d"),-Value));
     if (Job<0) return;
     if (Job==PryorsCity::Thief && GetNetMode()!=NM_ListenServer)
     {
@@ -139,9 +237,8 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop)
     using namespace PryorsCity;
     auto* PC=Cast<APryorsPlayerController>(Player->GetController());
     auto* PS=Player->GetPlayerState<APryorsPlayerState>();
-    if (!PC || !PS) return false;
+    if (!PC || !PS || PC->bVaultRejected) return false;
     const FVector Here=Player->GetActorLocation();
-    const double Now=GetWorld()->GetTimeSeconds();
     if (Drop)
     {
         if (Holder.Get()==Player || !PC->Goods().Any()) return false;
@@ -150,7 +247,7 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop)
         return true;
     }
     if (!PC->bHasBase) return true;
-    if (AtCounter(Here,Market))
+    if (PryorsMaps::AtMarket(GetWorld(),Here))
     {
         PC->ClientMarket();
         return true;
@@ -175,20 +272,6 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop)
         PC->CityNotice(TEXT("Goods picked up   /   Sell at the dock"));
         return true;
     }
-    for (int32 I=0;I<2;++I)
-    {
-        if (!AtCounter(Here,Raids[I])) continue;
-        if (Now<RefillAt[I]) PC->CityNotice(FString::Printf(TEXT("Shop empty   /   Reopens in %d s"),FMath::CeilToInt32(RefillAt[I]-Now)));
-        else if (Free<1+I) PC->CityNotice(I ? TEXT("You need two free slots") : TEXT("You need one free slot"));
-        else
-        {
-            ++(I ? PC->Watches : PC->Cloth);
-            PS->bWanted=true;
-            RefillAt[I]=Now+60.;
-            PC->CityNotice(I ? TEXT("Watch   /   Worth 950 at the dock") : TEXT("Silk   /   Worth 450 at the dock"));
-        }
-        return true;
-    }
     return false;
 }
 
@@ -197,32 +280,63 @@ void APryorsGameMode::TradeStep()
     auto* GS=GetGameState<APryorsGameState>();
     for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
     {
+        // A slow listen host and a remote client can advance at different rates.
+        // Expire the fixed report on the same clock that issued it.
+        if (GS && GS->bCity && !GS->Block && It->ReportUntil>0 && It->ReportUntil<=GS->GetServerWorldTimeSeconds())
+        {
+            It->ReportUntil=0;
+            It->ForceNetUpdate();
+        }
         auto* Runner=Cast<APryorsCharacter>(It->GetPawn());
+        It->Shift.Step(*It,GS,It->GetPlayerState<APryorsPlayerState>(),Runner);
         if (!Runner) continue;
         if (!It->bAskedForBase)
         {
             It->bAskedForBase=true;
             It->ClientAskBase();
         }
-        if (!It->bHasBase) continue;
+        if (!It->bHasBase || It->bVaultRejected) continue;
         It->TradeTick(Runner);
         It->FieldTick(*Runner);
+        if (!It->bHasBase || It->bVaultRejected) continue;
         const FVector Here=Runner->GetActorLocation();
         // Goods alone can be sold at the side desk or in the main extraction strip.
         // The bank case always uses the central delivery lane.
-        const bool Desk=FVector::DistSquared(Here,PryorsCity::Exchange)<FMath::Square(135.);
-        if (It->Goods().Value()+It->FieldLootValue()<=0 || Holder.Get()==Runner || !Runner->OnFootNow() ||
-            !Runner->GetCharacterMovement()->IsMovingOnGround() || (!Desk && !PryorsPort::AtQuay(Here)))
+        const bool Desk=PryorsMaps::AtExchange(GetWorld(),Here);
+        const int32 Sale=It->Goods().Value()+It->FieldLootValue();
+        const bool AtDock=Sale>0 && Holder.Get()!=Runner && Runner->OnFootNow() &&
+            Runner->GetCharacterMovement()->IsMovingOnGround() && (Desk || PryorsPort::AtQuay(GetWorld(),Here));
+        const bool OverLimit=AtDock && Sale>PryorsTrade::Limit-It->Wallet.Credits;
+        if (!AtDock || OverLimit || (It->VaultSale<0 && (Sale!=-It->VaultSale || It->SaleStart<0)))
         {
-            It->SaleStart=-1;
+            if (It->VaultSale<0)
+            {
+                It->VaultSale=0;
+                It->ClientStatement(It->Wallet.Encode(),PryorsVault::Cancel,0);
+            }
+            if (OverLimit && It->SaleStart!=-2) It->CityNotice(TEXT("Balance limit reached. You kept the loot."));
+            It->SaleStart=OverLimit ? -2 : -1;
             continue;
         }
+        if (It->VaultSale>0) continue;
         const double Now=GS->GetServerWorldTimeSeconds();
         if (It->SaleStart<0) It->SaleStart=Now;
         if ((Now-It->SaleStart)*1000<PryorsRules::CaseState::Hold) continue;
-        const int32 Sale=It->Goods().Value()+It->FieldLootValue();
+        if (!It->VaultSale)
+        {
+            auto Offer=It->Wallet;
+            Offer.Credits+=Sale;
+            It->VaultSale=Sale;
+            It->ClientStatement(Offer.Encode(),PryorsVault::Quote,Sale);
+            continue;
+        }
+        It->VaultSale=0;
+        // First Night may issue its own reliable statement inside Sale. It must
+        // include the dock credit even if persistence fails before the next RPC.
+        It->Wallet.Credits+=Sale;
+        if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
-        It->CityReward(PryorsCity::Thief,Sale);
+        It->ClientStatement(It->Wallet.Encode(),PryorsCity::Thief,Sale);
     }
 }

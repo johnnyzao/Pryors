@@ -1,4 +1,6 @@
 #include "PryorsCharacter.h"
+#include "PryorsMaps.h"
+#include "Heists/Security/HeistSecurity.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsPlate.h"
@@ -265,6 +267,7 @@ float APryorsCharacter::SprintSpeed() const
 {
     const auto* User=Cast<APryorsPlayerController>(Controller);
     const auto* State=GetWorld()->GetGameState();
+    if (User && User->HasHeistGold()) return PryorsFps::Pace(0);
     return PryorsFps::Pace(1)*(User && State && User->CocaineUntil>State->GetServerWorldTimeSeconds() ? 1.15f : 1.f);
 }
 float APryorsCharacter::ApplyPaceLimit(uint8 Mode)
@@ -615,7 +618,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     CarHoldTick();
     auto* PC=Cast<APryorsPlayerController>(Controller);
     if (PC && IsLocallyControlled() && PC->Trading() && (!OnFootNow() ||
-        (PC->bShop && !PryorsCity::AtCounter(GetActorLocation(),PryorsCity::Market))))
+        (PC->bShop && !PryorsMaps::AtMarket(GetWorld(),GetActorLocation()))))
         PC->TradeMenu(false,false);
 #if !UE_BUILD_SHIPPING
     if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
@@ -684,7 +687,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     UpdateLowMove();
-    UpdateFacing();
+    if (const auto* DeskPC=Cast<APryorsPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
         if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
@@ -754,7 +757,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
-    const bool bTriggerBlocked=bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
+    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
         PryorsTrade::Wear(Consuming) || (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=PryorsFps::ShotHold))
@@ -841,6 +844,7 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
 
 void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
+    if (const auto* Carrier=Cast<APryorsPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
@@ -849,6 +853,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     UpdateClearance(View);
     if (bTucked) return;
     ShieldUntil=0;
+    if (auto* Shooter=Cast<APryorsPlayerController>(Controller)) Shooter->CancelUseOnShot(*this);
     const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
     if (Pattern.Trigger==PryorsFps::ETrigger::Burst)
     {
@@ -959,6 +964,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         Caldeira::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
+        if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
         if (auto* Enemy=Cast<APryorsCharacter>(Surface))
         {
             if (PryorsRewind::Testing())
@@ -1023,6 +1029,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
 
 void APryorsCharacter::ClientFeedback_Implementation(bool bCleared)
 {
+    Feedback.ArmorRemaining=false;
     bLastCleared=bCleared;
     bHeadMarker=false;
     if (bCleared)

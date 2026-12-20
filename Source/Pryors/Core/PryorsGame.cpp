@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsMaps.h"
 #include "PryorsNametags.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsDownTest.h"
@@ -204,7 +205,7 @@ void APryorsGameState::BeginPlay()
                     FVector Listener;
                     FRotator Rotation;
                     PC->GetPlayerViewPoint(Listener,Rotation);
-                    const float Near=FMath::Clamp(1.f-float(FVector::Dist2D(Listener,Pier))/12000.f,0.f,1.f);
+                    const float Near=FMath::Clamp(1.f-float(FVector::Dist2D(Listener,bCity && !Block ? PryorsPort::Destination(GetWorld(),Listener) : Pier))/12000.f,0.f,1.f);
                     HarbourAudio->SetVolumeMultiplier(FMath::Lerp(.045f,.22f,Near));
                 }),.5f,true);
             }
@@ -212,7 +213,7 @@ void APryorsGameState::BeginPlay()
     }
     if (Block && Block->Shop.bLab) return;
     CaseVisual=PryorsShapes::BagModel(this,Bag);
-    auto* Safe=PryorsShapes::SafeModel(this,Block ? FPryorsBlock::Vault : PryorsCity::Vault);
+    auto* Safe=PryorsShapes::SafeModel(this,Block ? FPryorsBlock::Vault : PryorsMaps::Vault(GetWorld()));
     UStaticMeshComponent* Seal=nullptr;
     if (bCity)
     {
@@ -231,8 +232,10 @@ void APryorsGameState::BeginPlay()
             PryorsShapes::Detail(Box,{0,0,64},{26,9,3},Color);
         };
         if (Block) Station(FPryorsBlock::Card,TEXT("bag"));
-        Station(Block ? FPryorsBlock::Dispatch : PryorsCity::Dispatch,TEXT("mint"));
-        Station(Block ? FPryorsBlock::Depot : PryorsCity::Depot,TEXT("mint"));
+        Station(Block ? FPryorsBlock::Dispatch : PryorsMaps::Dispatch(GetWorld()),TEXT("mint"));
+        if (Block) Station(FPryorsBlock::Depot,TEXT("mint"));
+        else for (int32 I=0;I<PryorsMaps::Counters(GetWorld());++I)
+            Station(PryorsMaps::Quay(GetWorld(),I).TransformPosition(PryorsCity::Depot),TEXT("mint"));
     }
     if (bCity && !Block)
     {
@@ -413,8 +416,10 @@ void APryorsGameMode::InitGameState()
     if (GetWorld()->GetMapName().EndsWith(TEXT("Patio")))
     {
         GS->Block=MakeShared<FPryorsBlock>();
-        GS->Block->Shop.bLab=true;
         GS->bAlpha=UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));
+        // Opt into the original solo vault drill without changing the normal yard or Alpha.
+        GS->Block->Shop.bLab=GS->bAlpha || GetNetMode()!=NM_Standalone ||
+            !UGameplayStatics::HasOption(OptionsString,TEXT("VaultPractice"));
         GS->Pier=FPryorsBlock::Ferry;
         GS->Bag=CaseStart=FPryorsBlock::Vault;
     }
@@ -469,7 +474,7 @@ void APryorsGameMode::BeginPlay()
         if (It->ActorHasTag(TEXT("Ferry"))) GS->Pier = P;
     }
     GS->Bag = CaseStart;
-    GS->Pier=PryorsPort::Destination();
+    GS->Pier=PryorsPort::Destination(GetWorld(),FVector::ZeroVector);
     SpawnFieldCaches();
     GS->StartSeconds=GS->GetServerWorldTimeSeconds();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY active=%d"),int32(GS->bCity));
@@ -573,7 +578,7 @@ namespace
         return GM && GM->IsBahiaClear(At,Ignore);
     }
 
-    TArray<int32> BahiaOrder(int32 Preferred=INDEX_NONE)
+    TArray<int32> BahiaOrder(const UWorld* World,int32 Preferred=INDEX_NONE)
     {
         TArray<int32> Order;
         for (int32 I=0;I<PryorsBahia::Count;++I) Order.Add(I);
@@ -583,7 +588,7 @@ namespace
         if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BahiaEntry="),Id)
             && Id>0)
             for (int32 I=0;I<PryorsBahia::Count;++I)
-                if (PryorsBahia::EntryIds[I]==Id) { Preferred=I; break; }
+                if (PryorsMaps::Entries(World).Ids[I]==Id) { Preferred=I; break; }
 #endif
         if (Preferred!=INDEX_NONE) Order.Swap(0,Order.IndexOfByKey(Preferred));
         return Order;
@@ -597,7 +602,7 @@ void APryorsGameMode::NoteBahiaConflict(FVector From,FVector To)
     From.Z=To.Z=0.;
     for (int32 Id=0;Id<PryorsBahia::Count;++Id)
     {
-        FVector Point=PryorsBahia::Entries[Id].Floor();
+        FVector Point=PryorsMaps::Entries(GetWorld()).Entries[Id].Floor();
         Point.Z=0.;
         if (FVector::DistSquared2D(Point,FMath::ClosestPointOnSegment(Point,From,To))<=FMath::Square(PryorsBahia::ConflictRadius+650.))
             BahiaQuietUntil.Add(Id,GetWorld()->GetTimeSeconds()+PryorsBahia::QuietSeconds);
@@ -606,9 +611,10 @@ void APryorsGameMode::NoteBahiaConflict(FVector From,FVector To)
 
 bool APryorsGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
 {
-    const int32 Id=int32(&PryorsBahia::Nearest(At)-PryorsBahia::Entries);
+    const auto& Map=PryorsMaps::Entries(GetWorld());
+    const int32 Id=Map.Nearest(At);
     if (BahiaQuietUntil.FindRef(Id)>GetWorld()->GetTimeSeconds()) return false;
-    for (const auto& Entry:PryorsBahia::LootSites)
+    for (const auto& Entry:Map.LootSites)
         if (FVector::DistSquared2D(Entry.Loot(),At)<FMath::Square(7500.)) return false;
     const auto Scenery=FCollisionObjectQueryParams(ECC_WorldStatic);
     FCollisionQueryParams CoverQuery(SCENE_QUERY_STAT(BahiaCover),false,Ignore);
@@ -616,7 +622,7 @@ bool APryorsGameMode::IsBahiaClear(FVector At,const APawn* Ignore) const
     for (TActorIterator<APryorsCharacter> Runner(GetWorld());Runner;++Runner) CoverQuery.AddIgnoredActor(*Runner);
     // A lateral parking bay must preserve the same cover as the centre.
     if (!GetWorld()->LineTraceTestByObjectType(At+FVector(0,0,60),
-            PryorsBahia::Entries[Id].Loot()+FVector(0,0,145),Scenery,CoverQuery)) return false;
+            Map.Entries[Id].Loot()+FVector(0,0,145),Scenery,CoverQuery)) return false;
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         if (*It==Ignore || It->Out()) continue;
@@ -635,11 +641,11 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
     const FVector Extent=APryorsCar::FleetExtent(Variant);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
     auto* World=GetWorld();
-    const auto Order=BahiaOrder();
+    const auto Order=BahiaOrder(World);
     for (double Lane : {0.,-650.,650.})
         for (int32 Id:Order)
         {
-            const auto& Entry=PryorsBahia::Entries[Id];
+            const auto& Entry=PryorsMaps::Entries(GetWorld()).Entries[Id];
             FVector Foot=Entry.Floor()+FVector(Lane,0,0);
             FVector Spot=Foot+FVector(0,285,0);
             if (!BahiaFree(*World,Foot) || !BahiaFloor(*World,Spot)) continue;
@@ -726,7 +732,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))
-                return TEXT("All entries to the Bay are occupied or contested. Try again in a moment.");
+                return TEXT("All entries to the city are occupied or contested. Try again in a moment.");
         }
     }
     const FString Error=Super::InitNewPlayer(PC,UniqueId,Options,FString());
@@ -804,8 +810,8 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
     {
         const auto* PC=Cast<APryorsPlayerController>(Player);
         const auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
-        const int32 Preferred=Car && !Player->GetPawn() ? int32(&PryorsBahia::Nearest(Car->Home())-PryorsBahia::Entries) : INDEX_NONE;
-        const auto Order=BahiaOrder(Preferred);
+        const int32 Preferred=Car && !Player->GetPawn() ? PryorsMaps::Entries(GetWorld()).Nearest(Car->Home()) : INDEX_NONE;
+        const auto Order=BahiaOrder(GetWorld(),Preferred);
 #if !UE_BUILD_SHIPPING
         if (!Car && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("FleetLineup")))
         {
@@ -817,7 +823,7 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
             for (int32 Id:Order)
             for (double Offset:{-850.,850.})
             {
-                const FVector Origin=PryorsBahia::Entries[Id].Floor();
+                const FVector Origin=PryorsMaps::Entries(GetWorld()).Entries[Id].Floor();
                 FVector Foot=Origin;
                 if (!BahiaFree(*GetWorld(),Foot,Player->GetPawn())) continue;
                 TArray<FVector> Spots;
@@ -854,7 +860,7 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
         for (double Lane : {0.,-650.,650.})
             for (int32 Id:Order)
             {
-                const auto& Entry=PryorsBahia::Entries[Id];
+                const auto& Entry=PryorsMaps::Entries(GetWorld()).Entries[Id];
                 FVector P=Entry.Floor()+FVector(Lane,0,0);
                 if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
                 if (!BahiaFree(*GetWorld(),P,Player->GetPawn())) continue;
@@ -867,7 +873,7 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
                 if (!Start) continue;
                 Start->PlayerStartTag=Tag;
                 Start->SetActorEnableCollision(false);
-                UE_LOG(LogTemp,Display,TEXT("BAHIA_ENTRY id=%d location=%s"),PryorsBahia::EntryIds[Id],*P.ToString());
+                UE_LOG(LogTemp,Display,TEXT("BAHIA_ENTRY id=%d location=%s"),PryorsMaps::Entries(GetWorld()).Ids[Id],*P.ToString());
                 return Start;
             }
         return nullptr;

@@ -27,7 +27,9 @@ namespace PryorsCity
 
     struct FBase : PryorsTrade::Kit
     {
+        FString LocalRevision;
         int32 TableCash=0;
+        int32 MissionPicks=0;
         int32 Hauls=0, Arrests=0, Deliveries=0;
         bool Load();
         bool Decode(const FString& Data);

@@ -1,4 +1,9 @@
 #include "PryorsTrade.h"
+#include "PryorsMaps.h"
+#include "PryorsPort.h"
+#include "PryorsShops.h"
+#include "PryorsRoles.h"
+#include "Heists/TierTwo.h"
 #include "PryorsKeys.h"
 #include "PryorsConnection.h"
 #include "PryorsPlayerState.h"
@@ -15,7 +20,7 @@ namespace
     constexpr int32 First[]={1,6,11,14,20};
     const TCHAR* const Tabs[]={TEXT("Backpacks"),TEXT("Vests"),TEXT("Utilities"),TEXT("Consumables")};
     const TCHAR* const Info[]={
-        TEXT("Two pockets available."),TEXT("4 slots · First Wrap in 1.5 s"),
+        TEXT("Two pockets available."),TEXT("4 slots"),
         TEXT("5 slots"),TEXT("6 slots"),
         TEXT("8 slots · Above 6, using items takes 0.5 s longer"),
         TEXT("5 slots · The first Dockhand takes only 1"),
@@ -24,23 +29,35 @@ namespace
         TEXT("Legendary · full protection with one plate"),
         TEXT("Group signal not available yet"),TEXT("Group voice not available yet"),
         TEXT("Shows the way to the dock outside the map"),TEXT("Repairs a stopped car in 6 s"),
-        TEXT("Cuts the wait between doses by 15 s"),TEXT("Restores 15 health in 2 s"),
+        TEXT("Cuts the wait between doses by 15 s"),TEXT(""),
         TEXT("Restores 30 health over 12 s"),TEXT("Restores full health in 5 s"),
         TEXT("15% faster sprint for 10 s"),TEXT("One plate for any vest"),
         TEXT("Stand up on your own while knocked, in 4 s")
     };
-    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,1,2,3,0,4};
+    constexpr int32 Rarity[]={0,0,1,2,3,4,0,0,2,3,4,2,4,3,0,0,0,2,3,0,4};
     const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
     TArray<int32,TInlineAllocator<8>> Rows(const APryorsPlayerController& User)
     {
         TArray<int32,TInlineAllocator<8>> Items;
         if (User.bShop)
         {
-            for (int32 I=First[User.ShopTab];I<First[User.ShopTab+1];++I) Items.Add(I);
+            for (int32 I=First[User.ShopTab];I<First[User.ShopTab+1];++I)
+                if (PryorsTrade::Valid(I)) Items.Add(I);
+            if (User.ShopTab==2)
+            {
+                const auto* Runner=Cast<APryorsCharacter>(User.GetPawn());
+                if (Runner && PryorsRoles::CanRob(*Runner))
+                {
+                    static const auto Tools=PryorsShops::Catalogue(PryorsShops::EShop::Legal).FilterByPredicate(
+                        [](const auto& Offer) { return Offer.Kind==BahiaHeists::PickKind ||
+                            Offer.Kind==BahiaHeists::CrowbarKind || Offer.Kind==BahiaHeists::DrillKind; });
+                    for (const auto& Offer:Tools) Items.Add(Offer.Kind);
+                }
+            }
         }
         else
             for (int32 I=PryorsTrade::Escuta;I<PryorsTrade::Count;++I)
-                if (I!=PryorsTrade::Estiva && PryorsTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
+                if (I!=PryorsTrade::Estiva && PryorsTrade::Valid(I) && PryorsTrade::Amount(User.Wallet.Carry,I)) Items.Add(I);
         return Items;
     }
     const TCHAR* Action(const APryorsPlayerController& User,int32 Id)
@@ -48,6 +65,7 @@ namespace
         using namespace PryorsTrade;
         if (!Id) return TEXT("Close");
         if (!User.bShop) return Id<=Norteiro ? TEXT("View") : TEXT("Use");
+        if (!Valid(Id)) return TEXT("Buy");
         const auto& Account=User.Wallet;
         if (Id==Account.Pack || Id==Account.Vest) return TEXT("Equipped");
         if (Account.Has(Id)) return TEXT("Equip");
@@ -62,9 +80,10 @@ const TCHAR* PryorsTrade::ItemName(int Id)
     static const TCHAR* const Names[]={
         TEXT("Pockets"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),TEXT("Duffel bag"),
         TEXT("Fishmarket"),TEXT("Harbor"),TEXT("Shift##vest"),TEXT("Lookout"),TEXT("Riverside"),
-        TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT("Wrap"),
+        TEXT("Comms"),TEXT("Pathfinder"),TEXT("Dockhand"),TEXT("Spring"),TEXT(""),
         TEXT("Tin"),TEXT("Station 9"),TEXT("Cocaine"),TEXT("Armor plate"),TEXT("Syringe"),TEXT("Pills")
     };
+    static_assert(UE_ARRAY_COUNT(Names)==Count);
     return Names[Valid(Id) ? Id : 0];
 }
 
@@ -141,6 +160,16 @@ void APryorsPlayerController::TradeInput(FKey Key)
     const int32 Id=Items[ShopRow];
     if (bShop)
     {
+        if (!PryorsTrade::Valid(Id))
+        {
+            if (Key!=EKeys::Enter) return;
+            const uint8 Kind=uint8(Id);
+            const int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,PryorsFieldGrid::Describe(Kind).Rarity);
+            if (Cost>0 && Wallet.Credits>=Cost && (PryorsFieldGrid::FindStack(FieldPack,{0,Kind})!=INDEX_NONE ||
+                PryorsFieldGrid::FirstFit(FieldPack,{1,Kind})!=INDEX_NONE)) PryorsStore::Fire();
+            ServerTrade(Id,false,false);
+            return;
+        }
         // The server decides. The round only leaves when the same rules accept the order here.
         PryorsTrade::Kit Trial=Wallet;
         if (Key==EKeys::Enter && PryorsTrade::Order(Trial,Id,Goods().Load())==PryorsTrade::Ok) PryorsStore::Fire();
@@ -174,16 +203,14 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
         if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),Right,146,15,Sand,234,2);
         if (Amount(A.Carry,Norteiro))
         {
-            const FVector Delta=User.GetWorld()->GetGameState<APryorsGameState>()->Pier-Here;
+            const FVector Delta=PryorsPort::Destination(User.GetWorld(),Here)-Here;
             B.Icon(Pointer,CX-51,96,32,Delta.Rotation().Yaw-User.GetControlRotation().Yaw);
             B.Label(FString::Printf(TEXT("Dock  %.0f m"),Delta.Size()/100),CX-28,96,16,Mint,124);
         }
         FString Prompt;
         if (User.SaleStart>=0) Prompt=FString::Printf(TEXT("Selling at the dock   /   %d cr"),G.Value());
-        else if (PryorsCity::AtCounter(Here,PryorsCity::Market)) Prompt=TEXT("Tide House   /   Buy equipment");
+        else if (PryorsMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
         else if (Thief && APryorsConsignment::Nearby(Runner)) Prompt=TEXT("Pick up dropped goods");
-        else if (Thief && PryorsCity::AtCounter(Here,PryorsCity::Raids[0])) Prompt=TEXT("Rob the fabric shop   /   Silk   ·   1 slot");
-        else if (Thief && PryorsCity::AtCounter(Here,PryorsCity::Raids[1])) Prompt=TEXT("Rob the jewelry store   /   Watch   ·   2 slots");
         // The use bar near the crosshair covers an item in use.
         if (!Prompt.IsEmpty() && !User.Applying && !Notice && Runner->OnFootNow())
         {
@@ -214,6 +241,20 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     for (const int32 Id:Items)
     {
         auto& Card=Out.Cards.AddDefaulted_GetRef();
+        // Visit tools live in the field grid, outside the fixed gear tables and reserve.
+        if (!Valid(Id))
+        {
+            const uint8 Kind=uint8(Id);
+            const auto Def=PryorsFieldGrid::Describe(Kind);
+            Card.Name=Def.Name;
+            Card.Detail=Def.Detail;
+            if (Def.Rarity<UE_ARRAY_COUNT(Tints)) Card.Tint=Tints[Def.Rarity];
+            Card.Mark=TEXT("This visit only");
+            Card.Price=FString::Printf(TEXT("%d cr"),PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity));
+            Card.Body=FString::Printf(TEXT("%d × %d   ·   Stack limit %d   ·   Carrying %d"),Def.Width,Def.Height,
+                PryorsFieldGrid::StackLimit(Kind),PryorsFieldGrid::Units(User.SeizablePack(),Kind));
+            continue;
+        }
         const bool Worn=Id==A.Pack || Id==A.Vest;
         Card.Photo=PryorsStudio::Gear(Id);
         Card.Name=ItemName(Id);
@@ -228,30 +269,40 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
             FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,Id)) : Id<=Norteiro && Amount(A.Carry,Id) ? FString(TEXT("In cargo")) : FString();
     }
     Out.Action=[&User,Items](int32 I) { return Items.IsValidIndex(I) ? FString(Action(User,Items[I])) : FString(); };
-    if (Shop)
+    const int32 Chosen=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
+    const bool bTool=Shop && Chosen && !Valid(Chosen);
+    if (Shop && !bTool)
     {
         Out.Second=TEXT("Store");
-        const int32 Id=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
-        Out.bSecondLive=Id && (Id==A.Pack || Id==A.Vest || Amount(A.Carry,Id));
+        Out.bSecondLive=Chosen && (Chosen==A.Pack || Chosen==A.Vest || Amount(A.Carry,Chosen));
     }
     auto& Load=Out.Load;
-    Load.Cells=A.Capacity();
-    Load.Own=A.Used();
-    Load.Used=Load.Own+G.Load();
-    Load.Name=ItemName(A.Pack);
-    Load.Value=FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value());
-    Load.Goods=FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches);
-    Load.Note=PryorsText::Show(Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped."))+
-        TEXT("  ·  ")+PryorsText::Show(TEXT("Personal equipment is protected"));
+    if (bTool)
+    {
+        Load.Name=TEXT("Backpack");
+        Load.Cells=PryorsFieldGrid::Capacity;
+        Load.Used=PryorsFieldGrid::Used(User.SeizablePack());
+        Load.Note=TEXT("Tools use backpack space and cannot be stored at Tide House.");
+    }
+    else
+    {
+        Load.Cells=A.Capacity();
+        Load.Own=A.Used();
+        Load.Used=Load.Own+G.Load();
+        Load.Name=ItemName(A.Pack);
+        Load.Value=FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value());
+        Load.Goods=FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches);
+        Load.Note=PryorsText::Show(Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped."))+
+            TEXT("  ·  ")+PryorsText::Show(TEXT("Personal equipment is protected"));
+    }
     const auto* World=User.GetWorld();
     const double Now=World->GetGameState() ? World->GetGameState()->GetServerWorldTimeSeconds() : 0;
     if (User.Applying) Out.Status=FString::Printf(TEXT("Applying %s   ·   %.1f s"),ItemName(User.Applying),FMath::Max(0.,User.ApplyEnd-Now));
     else if (World->GetTimeSeconds()<User.MessageUntil) Out.Status=User.CityMessage;
-    const int32 Chosen=Items.IsValidIndex(User.ShopRow) ? Items[User.ShopRow] : 0;
     if (!Chosen || (Chosen!=A.Pack && Chosen!=A.Vest)) Out.Hints.Add({TEXT("Enter"),Action(User,Chosen)});
     if (Shop)
     {
-        Out.Hints.Add({TEXT("Backspace"),TEXT("Store")});
+        if (!bTool) Out.Hints.Add({TEXT("Backspace"),TEXT("Store")});
         Out.Hints.Add({TEXT("Tab"),TEXT("Section")});
     }
     Out.Hints.Add({TEXT("Esc"),TEXT("Close")});
@@ -260,13 +311,14 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
 void PryorsTrade::DrawMap(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& User,const FVector& Position,float L,float T)
 {
     using namespace PryorsHUDCanvas;
-    const FVector Places[]={PryorsCity::Market,PryorsCity::Raids[0],PryorsCity::Raids[1],PryorsCity::Exchange};
-    const TCHAR* const Names[]={TEXT("Tide House"),TEXT("Fabric Shop"),TEXT("Jewelry Store"),TEXT("Dock · Sell")};
-    for (int I=0;I<4;++I)
+    const FVector Places[]={PryorsMaps::Market(User.GetWorld(),Position),PryorsMaps::Exchange(User.GetWorld(),Position)};
+    const auto& Map=PryorsMaps::Chart(User.GetWorld());
+    const TCHAR* const Names[]={TEXT("Tide House"),TEXT("Dock · Sell")};
+    for (int I=0;I<UE_ARRAY_COUNT(Places);++I)
     {
         const auto& At=Places[I];
-        const float X=L+655*(At.Y+27000)/150000.f,Y=T+655*(35100-At.X)/150000.f;
-        const auto Tint=I==0 ? Mint : I==3 ? Yellow : Coral;
+        const float X=L+655*(At.Y-Map.West)/Map.Span,Y=T+655*(Map.North-At.X)/Map.Span;
+        const auto Tint=I==0 ? Mint : Yellow;
         B.Line(X,Y,X+19,Y-14,Tint,2);
         B.Panel(X+12,Y-29,23,23,Tint,7);
         B.Label(FString::FromInt(I+1),X+23,Y-18,15,Ink,16,true);

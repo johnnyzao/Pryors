@@ -1,4 +1,11 @@
 #include "PryorsConnection.h"
+#include "PryorsMaps.h"
+#include "PryorsRoles.h"
+#include "Heists/PryorsHouse.h"
+#include "Heists/Security/HeistSecurity.h"
+#include "Heists/Events/HeistEvents.h"
+#include "Heists/Missions/HeistMissions.h"
+#include "TimerManager.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
 #include "PryorsFieldCache.h"
@@ -83,7 +90,7 @@ namespace
 
     bool Supplies(uint8 Kind)
     {
-        return Kind>=PryorsTrade::Escuta && Kind<PryorsTrade::Count;
+        return Kind>=PryorsTrade::Escuta && PryorsTrade::Valid(Kind);
     }
 
     TArray<FPryorsFieldItem> Seed(APryorsGameMode& Game,const TArray<uint8>& Kinds)
@@ -98,13 +105,39 @@ void APryorsGameMode::SpawnFieldCaches()
 {
     using namespace PryorsTrade;
     using namespace PryorsFieldGrid;
-    const TArray<uint8> House={Conserva,Fonte,Cocaine,Dobra,Silk,Conserva,Calafate,Silk,Posto,Fonte,
-        Norteiro,Escuta,Bica,Dobra,Fonte,Conserva};
-    const TArray<uint8> Locker={Lota,Dobra,Fonte,Calafate,Dobra,Conserva,Silk,Fonte,Cocaine,Escuta,
-        Posto,Dobra,Pills,Norteiro,Fonte,Conserva};
-    const TArray<uint8> Crate={Conserva,Bica,Fonte,Dobra,Vazante,Silk,Cocaine,Fonte,Dobra,Watch,
-        Escuta,Pills,Silk,Fonte,Dobra,Conserva};
-    for (const auto& Entry:PryorsBahia::LootSites)
+    const TArray<uint8> House={Conserva,Fonte,Cocaine,Pills,Silk,Conserva,Calafate,Silk,Posto,Fonte,
+        Norteiro,Escuta,Bica,Pills,Fonte,Conserva};
+#if !UE_BUILD_SHIPPING
+    if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsFieldTest")))
+    {
+        if (auto* Fixture=APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::House,
+            FVector(13500,900,23),TEXT("Balcony"),Seed(*this,House)))
+            Fixture->Tags.Add(TEXT("FieldTestHouse"));
+    }
+#endif
+    if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity && !GS->Block
+#if !UE_BUILD_SHIPPING
+        && !(FParse::Param(FCommandLine::Get(),TEXT("HeistPerf")) && FParse::Param(FCommandLine::Get(),TEXT("HeistBaseline")))
+#endif
+        )
+    {
+        for (int32 Site=0;Site<BahiaHeists::SiteCount;++Site)
+        {
+            if (!PryorsMaps::HasSite(GetWorld(),Site)) continue;
+            auto* Home=GetWorld()->SpawnActorDeferred<APryorsHouse>(APryorsHouse::StaticClass(),
+                FTransform::Identity,nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+            if (!Home) continue;
+            Home->SiteId=Site;
+            Home->FinishSpawning(FTransform::Identity);
+        }
+        if (!AHeistEvents::Find(GetWorld())) GetWorld()->SpawnActor<AHeistEvents>();
+        return;
+    }
+    const TArray<uint8> Locker={Lota,Pills,Fonte,Calafate,Pills,Conserva,Silk,Fonte,Cocaine,Escuta,
+        Posto,Pills,Pills,Norteiro,Fonte,Conserva};
+    const TArray<uint8> Crate={Conserva,Bica,Fonte,Pills,Vazante,Silk,Cocaine,Fonte,Pills,Watch,
+        Escuta,Pills,Silk,Fonte,Pills,Conserva};
+    for (const auto& Entry:PryorsMaps::Entries(GetWorld()).LootSites)
     {
         FVector Box=Entry.Loot();
         FHitResult Floor;
@@ -252,6 +285,7 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
     }
     bFieldReady=true;
     SyncFieldPack(Runner);
+    DeliverReservedPicks(Runner);
     RestockFieldAmmo();
     Runner.ReloadUntil=Runner.EquipUntil=0;
     FieldDefaultWeapon(Runner);
@@ -309,7 +343,7 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
         }
     };
     for (uint8 Kind=PryorsTrade::Escuta;Kind<PryorsTrade::Count;++Kind)
-        Sync(Kind,PryorsTrade::Amount(Wallet.Carry,Kind));
+        if (PryorsTrade::Valid(Kind)) Sync(Kind,PryorsTrade::Amount(Wallet.Carry,Kind));
     Sync(Silk,Cloth);
     Sync(Watch,Watches);
     SyncCase(FieldPack,Runner.HasCase());
@@ -332,7 +366,18 @@ APryorsCar* APryorsPlayerController::FieldNearbyBoot(APryorsCharacter& Runner)
 
 bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runner) const
 {
-    if (const auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get())) return Box->CanReach(Runner);
+    if (const auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get()))
+    {
+        if (Box->FurnitureIndex!=INDEX_NONE)
+        {
+            const auto* Home=Cast<APryorsHouse>(Box->GetOwner());
+            auto* Controlled=Cast<APryorsCharacter>(GetPawn());
+            if (Home && Home->SiteId==36 && Box->FurnitureIndex==15 &&
+                (!Home->Security.IsValid() || !Home->Security->GoldReady())) return false;
+            if (!Home || Controlled!=&Runner || !Home->Permitted(*Controlled) || !Home->Cycle.Locks[Box->FurnitureIndex].Open || !PryorsRoles::CanRob(Runner)) return false;
+        }
+        return Box->CanReach(Runner);
+    }
     if (const auto* Car=Cast<APryorsCar>(FieldTarget.Get())) return CanUseCar(Runner,*Car);
     return false;
 }
@@ -354,7 +399,12 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
         FieldSubtitle=TEXT("Out of reach");
         return;
     }
-    if (const auto* Box=Cast<APryorsFieldCache>(Target)) FieldSubtitle=Box->Title;
+    if (auto* Box=Cast<APryorsFieldCache>(Target))
+    {
+        FieldSubtitle=Box->Title;
+        const uint8 Status=Box->Stock.IsEmpty() ? 2 : 1;
+        if ((Box->FurnitureIndex!=INDEX_NONE || Box->HeistSite<=-2) && Box->FurnitureState!=Status) Box->SetFurnitureState(Status);
+    }
     if (auto* Car=Cast<APryorsCar>(Target))
     {
         FieldSubtitle=Car->FleetName();
@@ -384,6 +434,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 
 void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uint8 Wanted,AActor* Target)
 {
+    ReleaseFurniture();
     FieldAuthorityRequest=Request;
     if (FieldAuthorityMode==Mode(EMode::Vehicle))
     {
@@ -412,8 +463,9 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     FieldExternal.Reset();
     FieldTitle.Reset();
     FieldSubtitle.Reset();
+    FieldContainerCells=Columns*Rows;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!Wanted || !Runner || Runner->Out() || !bFieldReady || !Bay(GetWorld()))
+    if (!Wanted || !Runner || Runner->Out() || bVaultRejected || !bFieldReady || !Bay(GetWorld()))
     {
         ClientFieldAccess(Request,0);
         return;
@@ -421,12 +473,74 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     if (Wanted==Mode(EMode::Player)) FieldAuthorityMode=Wanted;
     else if (Wanted==Mode(EMode::Loot))
     {
-        if (const auto* Box=Cast<APryorsFieldCache>(Target); Box && Box->CanReach(*Runner))
+        if (auto* Box=Cast<APryorsFieldCache>(Target); Box && Box->CanReach(*Runner))
         {
+            if (Box->FurnitureIndex!=INDEX_NONE)
+            {
+                auto* Home=Cast<APryorsHouse>(Box->GetOwner());
+                if (Home && (BahiaHeists::IsControl(Home->SiteId,Box->FurnitureIndex) ||
+                    BahiaHeists::HasSidePanel(Home->SiteId,Box->FurnitureIndex)))
+                {
+                    if (Home->Resolve(*Runner))
+                    {
+                        CityNotice(TEXT("Incident resolved"));
+                        ClientFieldAccess(Request,0);
+                        return;
+                    }
+                    if (Home->SiteId>=31)
+                    {
+                        ClientFieldAccess(Request,0);
+                        return;
+                    }
+                }
+                if (!Home || !Home->Permitted(*Runner) || !PryorsRoles::CanRob(*Runner))
+                {
+                    ClientFieldAccess(Request,0);
+                    return;
+                }
+                if (Home->Cycle.Locks[Box->FurnitureIndex].Open && BahiaHeists::IsControl(Home->SiteId,Box->FurnitureIndex))
+                {
+                    ClientFieldAccess(Request,0);
+                    return;
+                }
+                if (Home->SiteId==36)
+                {
+                    const int32 Index=Box->FurnitureIndex;
+                    if (Index==13 || Index==14 || Index>=17)
+                    {
+                        if (Home->Security.IsValid()) Home->Security->UseVault(*Runner,Index);
+                        ClientFieldAccess(Request,0);
+                        return;
+                    }
+                    if (Index==15 && (!Home->Security.IsValid() || !Home->Security->GoldReady()))
+                    {
+                        ClientFieldAccess(Request,0);
+                        return;
+                    }
+                }
+                if (Home->Cycle.Locks[Box->FurnitureIndex].Open)
+                {
+                    auto* Events=AHeistEvents::Find(GetWorld());
+                    if (Events) Events->ReadCode(*Runner,*Box);
+                    if (Home->SiteId==33 && Box->FurnitureIndex==0 && (!Events || !Events->ShipmentActive()))
+                        Home->GrantCode(*Runner);
+                }
+                if (!Home->Cycle.Locks[Box->FurnitureIndex].Open)
+                {
+                    OpeningFurniture=Box;
+                    OpeningRunner=Runner;
+                    OpeningHealth=Runner->HP+Runner->Armor;
+                    GetWorldTimerManager().SetTimer(FurnitureTimer,this,&APryorsPlayerController::AdvanceFurniture,.05f,true);
+                    AdvanceFurniture();
+                    return;
+                }
+            }
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=APryorsFieldCache::Label(static_cast<APryorsFieldCache::EKind>(Box->Kind));
             FieldSubtitle=Box->Title;
+            if (Box->FurnitureIndex!=INDEX_NONE)
+                FieldContainerCells=BahiaHeists::ContainerAt(Box->HeistSite,Box->FurnitureIndex).Cells;
             FieldOwnerTag.Reset();
             FieldOwner.Reset();
         }
@@ -506,18 +620,42 @@ const FPryorsFieldItem* APryorsPlayerController::FindCarried(int32 Id) const
     return Item ? Item : Find(FieldPouch,Id);
 }
 
-int32 APryorsPlayerController::FieldLootValue() const
+int32 APryorsPlayerController::FieldLootValue(bool IncludeSaleBonus) const
 {
     PryorsTrade::Goods Loot;
     int32 Money=0;
+    const auto* Events=AHeistEvents::Find(GetWorld());
     for (const auto& Item : FieldPack)
     {
         if (Item.bPersonal) continue;
+        if (IncludeSaleBonus && Events && IsValuable(Item.Kind)) Money+=Events->Bonus(Item.Kind,Describe(Item.Kind).Value*Item.Count);
         if (Item.Kind==Silk) ++Loot.Cloth;
         if (Item.Kind==Watch) ++Loot.Watches;
         if (Item.Kind==Cash) Money+=Item.Count;
+        if (Item.Kind>=110 && IsValuable(Item.Kind)) Money+=Describe(Item.Kind).Value*Item.Count;
     }
     return Loot.Value()+Money;
+}
+
+bool APryorsPlayerController::HasHeistGold() const
+{
+    return FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){return Item.Kind==130 && Item.Count>0;});
+}
+
+bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
+{
+    if (!HasAuthority() || !bFieldReady || (Kind<100 && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) || Kind==109 || Kind>137) return false;
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !AddUnits(FieldPack,Kind,1,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
+    return true;
+}
+
+bool APryorsPlayerController::GrantMissionPicks(int32 Count)
+{
+    if (!HasAuthority() || !bHasBase || Count<=0 || Count>PryorsTrade::Limit-Wallet.MissionPicks) return false;
+    Wallet.MissionPicks+=Count;
+    return true;
 }
 
 bool APryorsPlayerController::GrantFieldCash(int32 Amount)
@@ -729,7 +867,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!ItemId || Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
-        !bFieldReady || !Bay(GetWorld())) return;
+        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return;
     SyncFieldPack(*Runner);
     SyncMagazines(*Runner);
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
@@ -785,7 +923,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
-        !bFieldReady || !Bay(GetWorld())) return;
+        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return;
     if (FieldAuthorityMode>Mode(EMode::Player) && !CanAccessFieldTarget(*Runner))
     {
         SyncFieldTarget(*Runner);
@@ -805,16 +943,53 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {
         const auto* Identity=Runner->GetPlayerState<APryorsPlayerState>();
-        if (!Identity || Identity->Profile!=PryorsCity::Thief)
+        if (!Identity || !PryorsRoles::CanRob(*Runner))
         {
             CityNotice(TEXT("Only the thief can collect valuables to extract"));
             return;
         }
     }
 
+    bool Reported=false;
+    const auto Transferred=[&,this,Kind=Item.Kind](int32 Count,int32 IntoId,bool Withdraw)
+    {
+        if (Count<=0) return;
+        auto* Missions=FindComponentByClass<UHeistMissions>();
+        int32 Original=0;
+        if (Withdraw)
+        {
+            if (auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get()))
+                if (auto* Home=Cast<APryorsHouse>(Box->GetOwner()))
+                {
+                    if (!Reported) Home->Crime(*Runner,true);
+                    if (int32* Left=Home->OriginalUnits.Find(ItemId); Left && *Left>0)
+                    {
+                        Original=FMath::Min(Count,*Left);
+                        *Left-=Original;
+                        if (Missions && Home->SiteId<BahiaHeists::SiteCount)
+                            Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,ItemId,IntoId);
+                    }
+                }
+            if (!Reported)
+                if (auto* Identity=Runner->GetPlayerState<APryorsPlayerState>();
+                    Identity && Identity->Profile==PryorsCity::Thief && PryorsRoles::CanRob(*Runner))
+                    Identity->bWanted=true;
+            Reported=true;
+        }
+        if (Missions && IntoId!=ItemId && Count>Original) Missions->MoveUnits(ItemId,IntoId,Count-Original);
+    };
     if (Zone==EZone::Pouch)
     {
+        auto* Box=Source==External ? Cast<APryorsFieldCache>(FieldTarget.Get()) : nullptr;
+        if (Box && Box->HeistSite==37) return;
+        const auto Before=FieldPouch;
         MoveToFieldPouch(*Runner,*Source,Item,Cell);
+        for (const auto& Entry:FieldPouch)
+        {
+            if (Entry.Kind!=Item.Kind) continue;
+            const auto* Previous=Before.FindByPredicate([&](const auto& Old){return Old.Id==Entry.Id;});
+            Transferred(Entry.Count-(Previous ? Previous->Count : 0),Entry.Id,Box && Box->FurnitureIndex!=INDEX_NONE);
+        }
         return;
     }
 
@@ -979,11 +1154,25 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         CityNotice(TEXT("Empty the pouch before taking it off"));
         return;
     }
-    const auto MarkWanted=[Runner]
+    const auto* FurnitureBox=Cast<APryorsFieldCache>(FieldTarget.Get());
+    const bool FromHouse=FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE && Source==External;
+    int32 FurnitureCell=INDEX_NONE;
+    if (Destination==External && FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE)
     {
-        if (auto* Identity=Runner->GetPlayerState<APryorsPlayerState>(); Identity && Identity->Profile==PryorsCity::Thief)
-            Identity->bWanted=true;
-    };
+        if (FurnitureBox->HeistSite==37 && Source!=Destination) return;
+        const int32 Cells=BahiaHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
+        const auto Plan=BahiaHeists::PlanDeposit(Cells,*Destination,Item,Cell,Source==Destination,
+            Describe,StackLimit,FindStack);
+        if (!Plan.Allowed)
+        {
+            CityNotice(TEXT("The item does not fit there"));
+            return;
+        }
+        if (Source==Destination && Plan.Cell==INDEX_NONE)
+            if (const auto* Home=Cast<APryorsHouse>(FurnitureBox->GetOwner());
+                Home && Home->OriginalUnits.FindRef(ItemId)>0) return;
+        FurnitureCell=Plan.Cell;
+    }
     // Equal supplies join: a quick transfer fills the open stacks first, a drop fills the stack under the pointer.
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
     if (bGivesUp && PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return;
@@ -992,6 +1181,20 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
     {
         FPryorsFieldItem Arriving=Item;
         if (Destination==External) Arriving.bPersonal=false;
+        // A click must leave the entire stack untouched if the remainder cannot fit.
+        if (Source==External && Destination==&FieldPack && Cell==INDEX_NONE &&
+            FirstFit(*Destination,Arriving)==INDEX_NONE)
+        {
+            int32 Room=0;
+            for (const auto& Entry : *Destination)
+                if (Entry.Kind==Arriving.Kind && Entry.bPersonal==Arriving.bPersonal && Entry.Id!=Arriving.Id)
+                    Room+=FMath::Max(0,StackLimit(Entry.Kind)-Entry.Count);
+            if (Room<Arriving.Count)
+            {
+                CityNotice(TEXT("The item does not fit there"));
+                return;
+            }
+        }
         int32 Joined=0,Into=0;
         for (int32 Stack=FindStack(*Destination,Arriving,Cell);Stack!=INDEX_NONE && Arriving.Count;
             Stack=Cell==INDEX_NONE ? FindStack(*Destination,Arriving) : INDEX_NONE)
@@ -1002,10 +1205,10 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
             Arriving.Count-=Added;
             Joined+=Added;
             Into=Open.Id;
+            Transferred(Added,Into,Source!=Destination && (FromHouse || (Source==External && IsValuable(Item.Kind))));
         }
         if (Joined)
         {
-            if (Source==External && IsValuable(Item.Kind)) MarkWanted();
             if (bGivesUp)
             {
                 Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*Joined;
@@ -1030,7 +1233,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
             }
         }
     }
-    if (Cell==INDEX_NONE) Cell=FirstFit(*Destination,Item,Ignored);
+    if (Cell==INDEX_NONE) Cell=FurnitureCell!=INDEX_NONE ? FurnitureCell : FirstFit(*Destination,Item,Ignored);
     if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored))
     {
         CityNotice(TEXT("The item does not fit there"));
@@ -1088,7 +1291,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         if (Destination==External || (Source==&FieldEquipment && IsWeapon(Item.Kind)))
             for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
     }
-    if (Source==External && IsValuable(Item.Kind)) MarkWanted();
+    if (Source!=Destination && (FromHouse || (Source==External && IsValuable(Item.Kind)))) Transferred(Item.Count,ItemId,true);
     if (Source==&FieldEquipment && IsVest(Item.Kind))
     {
         if (Item.bPersonal) UpdateMarketVest(*Runner,0,true);
@@ -1109,7 +1312,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
 void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
+    if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
     const FPryorsFieldItem* Item=Find(FieldEquipment,ItemId);
     if (!Item) Item=FindCarried(ItemId);
     if (!Item) return;
@@ -1151,4 +1354,24 @@ void APryorsPlayerController::FieldCarOwner(const APryorsCar& Car)
     const auto* State=CarController ? CarController->GetPlayerState<APryorsPlayerState>() : nullptr;
     FieldOwnerTag=State && !State->GuildTag.IsEmpty() ? FString::Printf(TEXT("[%s]"),*State->GuildTag) : FString();
     FieldOwner=State ? State->GetPlayerName() : FString();
+}
+
+bool APryorsPlayerController::SpendHeistTool(uint8 Kind)
+{
+    if (!HasAuthority() || !bFieldReady || Kind<100 || Kind>108) return false;
+    const int32 Slot=FieldPack.IndexOfByPredicate([Kind](const FPryorsFieldItem& Item)
+        {return Item.Kind==Kind && Item.Count>0;});
+    if (Slot==INDEX_NONE) return false;
+    if (Kind==BahiaHeists::CrowbarKind) return true;
+    if (Kind!=BahiaHeists::DrillKind || ++FieldPack[Slot].DrillUses>=3)
+    {
+        if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->MoveUnits(FieldPack[Slot].Id,0,1);
+        if (--FieldPack[Slot].Count==0)
+        {
+            for (auto& Shortcut:FieldShortcuts) if (Shortcut==FieldPack[Slot].Id) Shortcut=0;
+            FieldPack.RemoveAt(Slot);
+        }
+    }
+    ForceNetUpdate();
+    return true;
 }

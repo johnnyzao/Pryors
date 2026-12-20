@@ -1,8 +1,10 @@
 #include "PryorsHomeMode.h"
+#include "PryorsMaps.h"
 #include "PryorsAlpha.h"
 #include "PryorsMenu.h"
 #include "PryorsSfx.h"
 #include "PryorsCity.h"
+#include "PryorsVault.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
 #include "../Commerce/PryorsSCOutfits.h"
@@ -10,9 +12,16 @@
 #include "PryorsGuild.h"
 #include "Engine/GameInstance.h"
 #include "HAL/FileManager.h"
+#include "HAL/PlatformFileManager.h"
 #include "Kismet/GameplayStatics.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Misc/Crc.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#else
+#include <cstdio>
+#endif
 
 namespace
 {
@@ -42,15 +51,179 @@ namespace
         }
         return true;
     }
+
+    using FVaultRecord=PryorsVault::TRecord<FString>;
+    // Keep an unwriteable receipt across controller destruction and travel. Never
+    // let another visit proceed past it in this process without retrying the write.
+    struct FUnwrittenReceipt { FString Data,Stamp; };
+    TMap<FString,FUnwrittenReceipt> UnwrittenReceipts;
+
+    bool VaultStamp(const FString& Path,FString& Stamp);
+
+    bool WriteVaultFile(const FString& Path,const FString& Data,const FString* Expected=nullptr)
+    {
+        const FString Temp=Path+TEXT(".tmp");
+        auto& Files=FPlatformFileManager::Get().GetPlatformFile();
+        TUniquePtr<IFileHandle> File(Files.OpenWrite(*Temp));
+        if (!File) return false;
+        FTCHARToUTF8 Bytes(*Data);
+        const bool Written=File->Write(reinterpret_cast<const uint8*>(Bytes.Get()),Bytes.Length()) && File->Flush(true);
+        File.Reset();
+        // IFileManager::Move can unlink the good copy before the rename fails.
+        FString Stamp;
+        if (Written && (!Expected || (VaultStamp(Path,Stamp) && Stamp==*Expected)))
+        {
+#if PLATFORM_WINDOWS
+            if (::MoveFileExW(*Temp,*Path,MOVEFILE_REPLACE_EXISTING | MOVEFILE_WRITE_THROUGH)) return true;
+#else
+            if (std::rename(TCHAR_TO_UTF8(*Temp),TCHAR_TO_UTF8(*Path))==0) return true;
+#endif
+        }
+        Files.DeleteFile(*Temp);
+        return false;
+    }
+
+    bool VaultStamp(const FString& Path,FString& Stamp)
+    {
+#if PLATFORM_WINDOWS
+        HANDLE File=::CreateFileW(*Path,FILE_READ_ATTRIBUTES,FILE_SHARE_READ | FILE_SHARE_WRITE | FILE_SHARE_DELETE,
+            nullptr,OPEN_EXISTING,FILE_ATTRIBUTE_NORMAL,nullptr);
+        if (File==INVALID_HANDLE_VALUE)
+        {
+            if (::GetLastError()!=ERROR_FILE_NOT_FOUND) return false;
+            Stamp=TEXT("missing");
+            return true;
+        }
+        BY_HANDLE_FILE_INFORMATION Info{};
+        const bool Ok=::GetFileInformationByHandle(File,&Info)!=0;
+        ::CloseHandle(File);
+        if (!Ok || Info.nFileSizeHigh || Info.nFileSizeLow>512) return false;
+        Stamp=FString::Printf(TEXT("%08x%08x%08x%08x"),uint32(Info.nFileIndexHigh),uint32(Info.nFileIndexLow),
+            uint32(Info.ftLastWriteTime.dwHighDateTime),uint32(Info.ftLastWriteTime.dwLowDateTime));
+#else
+        const auto Info=IFileManager::Get().GetStatData(*Path);
+        if (Info.FileSize>512) return false;
+        Stamp=Info.bIsValid ? LexToString(Info.ModificationTime.GetTicks()) : FString(TEXT("missing"));
+#endif
+        return true;
+    }
+}
+
+bool FPryorsVaultSession::Open()
+{
+    Path=FPaths::ConvertRelativePathToFull(VaultFile());
+    if (!IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true)) return false;
+    Lock.Reset(FPlatformFileManager::Get().GetPlatformFile().OpenWrite(*(Path+TEXT(".lock")),false,false));
+    if (!Lock) return false;
+    if (const auto* Receipt=UnwrittenReceipts.Find(Path))
+    {
+        if (!WriteVaultFile(Path+TEXT(".retry"),Receipt->Data,&Receipt->Stamp)) return false;
+        UnwrittenReceipts.Remove(Path);
+    }
+    return Journal.Open(*this);
+}
+
+bool FPryorsVaultSession::Read(FString& Data,FString& Revision) const
+{
+    if (!VaultStamp(Path,Revision)) return false;
+    PryorsCity::FBase Base;
+    if (Revision!=TEXT("missing"))
+    {
+        FString Raw,End;
+        if (!FFileHelper::LoadFileToString(Raw,*Path) || !Base.Decode(Raw) ||
+            !VaultStamp(Path,End) || End!=Revision) return false;
+    }
+    Data=Base.Encode();
+    return true;
+}
+
+bool FPryorsVaultSession::NeedsRecovery() const
+{
+    return UnwrittenReceipts.Contains(Path) || IFileManager::Get().FileExists(*(Path+TEXT(".pending"))) ||
+        IFileManager::Get().FileExists(*(Path+TEXT(".retry")));
+}
+
+bool FPryorsVaultSession::AddsReward(const FString& Before,const FString& After) const
+{
+    // A second reward may already have been in flight when the first write failed.
+    // Never let a purchase, replay or older snapshot replace an unpaid receipt.
+    PryorsCity::FBase A,B;
+    if (!A.Decode(Before) || !B.Decode(After) || B.Credits<A.Credits || B.MissionPicks<A.MissionPicks ||
+        B.Hauls<A.Hauls || B.Arrests<A.Arrests || B.Deliveries<A.Deliveries ||
+        (B.Credits==A.Credits && B.MissionPicks==A.MissionPicks)) return false;
+    A.Credits=B.Credits;
+    A.MissionPicks=B.MissionPicks;
+    A.Hauls=B.Hauls;
+    A.Arrests=B.Arrests;
+    A.Deliveries=B.Deliveries;
+    return A.Encode()==After;
+}
+
+bool FPryorsVaultSession::LoadRecord(FVaultRecord& Record,bool& Found) const
+{
+    // A replacement may have failed because another program is reading the
+    // primary receipt. A durable fallback supersedes that earlier snapshot.
+    FString File=Path+TEXT(".retry");
+    FString Stamp,Data;
+    if (!VaultStamp(File,Stamp)) return false;
+    if (Stamp==TEXT("missing"))
+    {
+        File=Path+TEXT(".pending");
+        if (!VaultStamp(File,Stamp)) return false;
+    }
+    Found=Stamp!=TEXT("missing");
+    if (!Found) return true;
+    if (!FFileHelper::LoadFileToString(Data,*File)) return false;
+    TArray<FString> Parts;
+    Data.ParseIntoArray(Parts,TEXT("|"),false);
+    PryorsCity::FBase Base;
+    if (Parts.Num()!=5 || Parts[0].Len()!=1 || Parts[0][0]<'0' || Parts[0][0]>'3' ||
+        Parts[1].IsEmpty() || !Base.Decode(Parts[2]) || Base.Encode()!=Parts[2] ||
+        !Base.Decode(Parts[3]) || Base.Encode()!=Parts[3]) return false;
+    const FString Body=Data.LeftChop(Parts[4].Len()+1);
+    if (Parts[4]!=LexToString(FCrc::StrCrc32(*Body))) return false;
+    Record={PryorsVault::EKind(Parts[0][0]-'0'),Parts[1],Parts[2],Parts[3]};
+    return true;
+}
+
+bool FPryorsVaultSession::Stage(const FVaultRecord& Record) const
+{
+    FString Data=FString::Printf(TEXT("%d|%s|%s|%s"),int32(Record.Kind),*Record.Revision,*Record.Before,*Record.After);
+    Data+=TEXT("|")+LexToString(FCrc::StrCrc32(*Data));
+    const FString Retry=Path+TEXT(".retry");
+    FString Stamp;
+    const bool Known=VaultStamp(Retry,Stamp);
+    if (Known && Stamp==TEXT("missing") && WriteVaultFile(Path+TEXT(".pending"),Data))
+    {
+        UnwrittenReceipts.Remove(Path);
+        return true;
+    }
+    if (Record.Kind==PryorsVault::EKind::Payment || Record.Kind==PryorsVault::EKind::Conflict)
+    {
+        if (Known && WriteVaultFile(Retry,Data,&Stamp)) UnwrittenReceipts.Remove(Path);
+        else UnwrittenReceipts.Add(Path,FUnwrittenReceipt{Data,Stamp});
+    }
+    return false;
+}
+
+bool FPryorsVaultSession::Clear() const
+{
+    auto& Files=IFileManager::Get();
+    return Files.Delete(*(Path+TEXT(".pending"))) && Files.Delete(*(Path+TEXT(".retry")));
+}
+
+bool FPryorsVaultSession::Replace(const FString& Data) const
+{
+    return WriteVaultFile(Path,Data,&Journal.Revision);
 }
 
 bool PryorsCity::FBase::Load()
 {
     *this={};
-    if (!IFileManager::Get().FileExists(*VaultFile())) return true;
-    FString Data;
-    if (!FFileHelper::LoadFileToString(Data,*VaultFile())) return false;
-    return Decode(Data);
+    FPryorsVaultSession Visit;
+    if (!Visit.Open() || !Decode(Visit.Journal.Current)) return false;
+    LocalRevision=Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current;
+    return true;
 }
 
 bool PryorsCity::FBase::Decode(const FString& Data)
@@ -59,18 +232,24 @@ bool PryorsCity::FBase::Decode(const FString& Data)
     if (Data.Len()>130) return false;
     TArray<FString> Values;
     Data.ParseIntoArray(Values,TEXT(","),false);
-    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10) return false;
+    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11) return false;
     FBase Next;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
     {
-        if (Values[I].IsEmpty() || Values[I].Len()>(I<7 ? 10 : 11)) return false;
+        // The last four-bit supply slot can take a valid stock past 11 digits.
+        if (Values[I].IsEmpty() || Values[I].Len()>((I==7 || I==8) ? 12 : I<7 ? 10 : 11)) return false;
         for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
         const int64 V=FCString::Atoi64(*Values[I]);
         if (I<7)
         {
             if (V>PryorsTrade::Limit) return false;
             *Fields[I]=int32(V);
+        }
+        else if (I==10)
+        {
+            if (V>PryorsTrade::Limit) return false;
+            Next.MissionPicks=int32(V);
         }
         else if (I==9)
         {
@@ -87,20 +266,21 @@ bool PryorsCity::FBase::Decode(const FString& Data)
 FString PryorsCity::FBase::Encode() const
 {
     FString Data=FString::Printf(TEXT("%d,%d,%d,%d"),Credits,Hauls,Arrests,Deliveries);
-    if (Owned || Carry || Reserve || TableCash)
+    if (Owned || Carry || Reserve || TableCash || MissionPicks)
         Data+=FString::Printf(TEXT(",%d,%d,%d,%llu,%llu"),Owned,Pack,Vest,
             static_cast<unsigned long long>(Carry),static_cast<unsigned long long>(Reserve));
-    if (TableCash) Data+=FString::Printf(TEXT(",%d"),TableCash);
+    if (TableCash || MissionPicks) Data+=FString::Printf(TEXT(",%d"),TableCash);
+    if (MissionPicks) Data+=FString::Printf(TEXT(",%d"),MissionPicks);
     return Data;
 }
 
 bool PryorsCity::FBase::Save() const
 {
-    if (!Check()) return false;
-    const FString Path=VaultFile(),Temp=Path+TEXT(".tmp");
-    IFileManager::Get().MakeDirectory(*FPaths::GetPath(Path),true);
-    const FString Data=Encode();
-    return FFileHelper::SaveStringToFile(Data,*Temp) && IFileManager::Get().Move(*Path,*Temp,true);
+    if (!Check() || LocalRevision.IsEmpty()) return false;
+    FPryorsVaultSession Visit;
+    FBase Valid;
+    return Visit.Open() && LocalRevision==Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current &&
+        Valid.Decode(Encode()) && Visit.Replace(Encode());
 }
 
 void APryorsGallery::EnterGarage()
@@ -140,12 +320,15 @@ void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
     case PryorsWorldMap::EResult::Close:
         bMap=false;
         break;
-    case PryorsWorldMap::EResult::EnterBay:
+    case PryorsWorldMap::EResult::EnterTwin:
+    case PryorsWorldMap::EResult::EnterMarina:
+        CityMap=Result==PryorsWorldMap::EResult::EnterTwin ? PryorsMaps::TwinPath : PryorsMaps::MarinaPath;
         // O mesmo arranque que o antigo «Jogar Bahia»: solo, último perfil e último carro da garagem.
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA enter=bay"));
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA enter=%s"),Result==PryorsWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
         GarageCarIndex=APryorsCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCar);
         BaseRow=3;
         BaseAction(EKeys::Enter);
+        CityMap.Reset();
         break;
     case PryorsWorldMap::EResult::EnterHome:
         UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA enter=home"));
@@ -245,10 +428,10 @@ void APryorsGallery::BaseAction(FKey Key)
         bAdmin ? TEXT("?Admin") : TEXT(""),*GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName());
     if (BaseRow==5)
     {
-        Status=TEXT("Connecting to the Bay…");
+        Status=TEXT("Connecting to the city…");
         ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex),TRAVEL_Absolute);
     }
-    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Baia"),true,
+    else UGameplayStatics::OpenLevel(this,CityMap.IsEmpty() ? FName(PryorsMaps::TwinPath) : FName(*CityMap),true,
         Options+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex));
 }
 

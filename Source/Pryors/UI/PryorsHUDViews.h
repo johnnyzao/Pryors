@@ -7,7 +7,7 @@ class APryorsGameState;
 class APryorsPlayerController;
 namespace PryorsHUDCanvas
 {
-    const TCHAR* District(const FVector& Position);
+    const TCHAR* District(const UWorld* World,const FVector& Position);
     struct FObjective
     {
         FVector Point;
