@@ -78,7 +78,7 @@ static FAutoConsoleCommand NorthWallTest(TEXT("Pryors.TestNorthWall"),TEXT("Driv
             const FVector Runs[]={{3900,-21300,0},{4600,-21500,0},{4800,-21700,0},
                 {4900,-21800,30},{4900,-21800,60},{4900,-21800,90},
                 {5100,-21800,90},{5300,-21800,90},{5500,-21800,90}};
-            for (int32 Model=0;Model<=APryorsCar::LastGarageCar;++Model)
+            for (int32 Model:APryorsCar::GarageCars)
             {
                 for (const FVector& Run:Runs)
                     for (float Pace : {400.f,1200.f,2400.f})

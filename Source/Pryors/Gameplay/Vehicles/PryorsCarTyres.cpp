@@ -12,7 +12,7 @@
 int32 APryorsCar::TyreIndex(const UPrimitiveComponent* Part) const
 {
     if (!Part) return INDEX_NONE;
-    return (FleetVariant ? FleetWheels : Wheels).IndexOfByPredicate(
+    return FleetWheels.IndexOfByPredicate(
         [Part](const TObjectPtr<UStaticMeshComponent>& Wheel) { return Wheel.Get()==Part; });
 }
 
@@ -23,8 +23,7 @@ PryorsTyres::State APryorsCar::TyreState(int32 Wheel) const
 
 FVector APryorsCar::WheelHub(int32 Wheel) const
 {
-    if (FleetVariant) return FleetHubs.IsValidIndex(Wheel) ? FleetHubs[Wheel] : FVector::ZeroVector;
-    return {Wheel<2 ? 151. : -141.,Wheel%2 ? 87. : -87.,26.};
+    return FleetHubs.IsValidIndex(Wheel) ? FleetHubs[Wheel] : FVector::ZeroVector;
 }
 
 bool APryorsCar::HitTyre(const UPrimitiveComponent* Part)
@@ -53,7 +52,7 @@ PryorsDriving::Flats APryorsCar::TyreFlats() const
     if (!TyreHits) return Out;
     float Loss[4]={};
     int32 Count[4]={};
-    for (int32 I=0;I<(FleetVariant ? FleetWheels : Wheels).Num();++I)
+    for (int32 I=0;I<FleetWheels.Num();++I)
     {
         const FVector Hub=WheelHub(I);
         const int32 Corner=(Hub.X>0 ? 0 : 2)+(Hub.Y>0 ? 1 : 0);
@@ -74,12 +73,12 @@ float APryorsCar::TyreDrop(int32 Wheel)
 void APryorsCar::UpdateTyres(float Dt)
 {
     using namespace PryorsTyres;
-    const auto& Parts=FleetVariant ? FleetWheels : Wheels;
+    const auto& Parts=FleetWheels;
     const int32 Count=Parts.Num();
     if (TyreSink.Num()!=Count || SoundWheels.Num()!=Count)
     {
         SoundWheels.Reset();
-        for (const auto& Part:Parts) SoundWheels.Add(FleetVariant ? Part->GetStaticMesh().Get() : OriginalWheel.Get());
+        for (const auto& Part:Parts) SoundWheels.Add(Part->GetStaticMesh().Get());
         TyreSink.Init(0.f,Count);
         bTyresShown=false;
     }

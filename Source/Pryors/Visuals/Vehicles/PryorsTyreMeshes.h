@@ -19,5 +19,4 @@ namespace PryorsTyreMeshes
     TSharedPtr<FPryorsTyreShape> Shape(const FPryorsPanelSource& Source,const TBitArray<>& Rubber,const TBitArray<>& Trim);
     // The wheel without its tyre. Built once per model, then shared.
     UStaticMesh* Fleet(const PryorsFleetMeshes::FGeometry& Source);
-    UStaticMesh* GT(UStaticMesh& Wheel,const FPryorsPanelSource& Source);
 }

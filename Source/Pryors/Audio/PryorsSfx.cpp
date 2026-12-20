@@ -329,7 +329,7 @@ namespace PryorsSfx
                 {
                     auto* Car=World->SpawnActor<APryorsCar>(FVector(0,0,5000),FRotator::ZeroRotator);
                     if (!Car) return;
-                    for (int32 Model=0;Model<=APryorsCar::LastGarageCar;++Model)
+                    for (int32 Model:APryorsCar::GarageCars)
                     {
                         if (!Car->SelectFleetCar(Model)) break;
                         const auto Pose=Car->GetActorTransform();

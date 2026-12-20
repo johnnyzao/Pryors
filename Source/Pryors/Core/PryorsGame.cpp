@@ -719,10 +719,10 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
             const FString Garage=UGameplayStatics::ParseOption(Options,TEXT("Garagem"));
             if (!Garage.IsEmpty())
             {
-                if (Garage.Len()!=1 || Garage[0]<TEXT('1') || Garage[0]>TEXT('0')+APryorsCar::LastGarageCar)
+                if (Garage!=FString::FromInt(FCString::Atoi(*Garage)) || !APryorsCar::IsGarageCar(FCString::Atoi(*Garage)))
                     return TEXT("Invalid garage car.");
                 auto* DriverPC=Cast<APryorsPlayerController>(PC);
-                if (!DriverPC || !AssignGarageVehicle(*DriverPC,APryorsCar::GarageSelection(Garage[0]-TEXT('0')),PS->bEast))
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))
@@ -812,7 +812,7 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
             const FName RowTag(TEXT("BahiaFleetLineup"));
             for (TActorIterator<APlayerStart> It(GetWorld());It;++It)
                 if (It->PlayerStartTag==RowTag) return *It;
-            constexpr int32 Models[]={1,2,3,4,5,0,6,7,8,9};
+            const auto& Models=APryorsCar::GarageCars;
             const FCollisionQueryParams Query(SCENE_QUERY_STAT(FleetLineup),false);
             for (int32 Id:Order)
             for (double Offset:{-850.,850.})
@@ -823,13 +823,13 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
                 TArray<FVector> Spots;
                 for (int32 Model:Models)
                 {
-                    FVector Spot=Origin+FVector(Offset,(Spots.Num()-4.5)*500.,0);
+                    FVector Spot=Origin+FVector(Offset,(Spots.Num()-(APryorsCar::GarageCount-1)*.5)*500.,0);
                     if (!BahiaFloor(*GetWorld(),Spot)) break;
                     Spot.Z+=73.;
                     if (APryorsCar::IsParkingBlocked(*GetWorld(),Model,Spot,Query)) break;
                     Spots.Add(Spot);
                 }
-                if (Spots.Num()!=10) continue;
+                if (Spots.Num()!=APryorsCar::GarageCount) continue;
                 FActorSpawnParameters Spawn;
                 Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
                 auto* Start=GetWorld()->SpawnActor<APlayerStart>(Foot,FRotator(0,Offset>0 ? 0. : 180.,0),Spawn);

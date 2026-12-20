@@ -113,8 +113,8 @@ int32 FPryorsBlockShop::ClearDeliveredCars(APryorsPlayerController& PC)
 
 void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 {
-    if (!PC.AdminMode() || !bLab || Row<0 || Row>APryorsCar::LastGarageCar) return;
-    const int32 Model=Row;
+    if (!PC.AdminMode() || !bLab || Row<0 || Row>=APryorsCar::GarageCount) return;
+    const int32 Model=APryorsCar::GarageCars[Row];
     SetView(PC,EView::Closed);
     if (PC.HasAuthority()) DeliverCar(PC,Model);
     else PC.ServerYardCar(Model);
@@ -123,7 +123,7 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || Model<0 || Model>APryorsCar::LastGarageCar) return;
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model)) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after F5/F6.
     PendingCars.Remove(&PC);
@@ -275,7 +275,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         }
         if (View==EView::Cars)
         {
-            constexpr int32 Count=APryorsCar::LastGarageCar+1;
+            constexpr int32 Count=APryorsCar::GarageCount;
             if (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Use,Key)) SetView(PC,EView::Closed);
             else if (Browse(PC,Key,Row,Count)) return true;
             else if (Key==EKeys::Enter) BuyCar(PC);
@@ -393,15 +393,14 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
     if (View==EView::Cars)
     {
-        PryorsFleetMeshes::PrepareGarageCar(Row);
+        if (Row>=0 && Row<APryorsCar::GarageCount) PryorsFleetMeshes::PrepareGarageCar(APryorsCar::GarageCars[Row]);
         Out.Title=TEXT("Buy car");
         Out.Corner=TEXT("Unlimited balance");
         Out.Note=TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Compact"),TEXT("Van"),TEXT("Off-road"),TEXT("SUV"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV")};
         static_assert(UE_ARRAY_COUNT(Models)==APryorsCar::LastGarageCar+1);
-        // Car 0 of the studio is the same Tidal GT the yard delivers.
-        for (int32 I=0;I<UE_ARRAY_COUNT(Models);++I)
-            Out.Cards.Add({PryorsStudio::Car(I ? I+1 : 0),APryorsCar::FleetName(I),Models[I]});
+        for (int32 I:APryorsCar::GarageCars)
+            Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
         Out.Hints.Add({PryorsKeys::Name(EPryorsAction::YardCars),TEXT("Close")});
         return;

@@ -78,7 +78,7 @@ namespace PryorsWalkthrough
         static FVector Previous[3];
         static uint32 Original[3];
         // Rear car, middle car, side-on target. Rotate all four classes through each role.
-        constexpr int32 Cases[][3]={{3,1,2},{1,0,3},{0,2,1},{2,3,0}};
+        constexpr int32 Cases[][3]={{3,1,2},{1,7,3},{7,2,1},{2,3,7}};
         if (Phase<0) return;
         APryorsCar* Cars[3]={};
         const bool Staged=World->GetGameState<APryorsGameState>() && StageFleet(*World,Cars);
@@ -198,7 +198,7 @@ namespace PryorsWalkthrough
         static FVector Previous[2];
         static bool AllOk=true;
         static TWeakObjectPtr<ACameraActor> Camera;
-        constexpr int32 Count=APryorsCar::LastGarageCar+1;
+        constexpr int32 Count=APryorsCar::GarageCount;
         constexpr float Turned[2]={240.f,-25.f};
         if (Phase<0 || !PC) return;
         APryorsCar* Cars[2]={};
@@ -250,7 +250,7 @@ namespace PryorsWalkthrough
                 {
                     Car->SetActorTickEnabled(true);
                     Car->Park();
-                    if (!Car->SelectFleetCar(Trial)) return Finish(false);
+                    if (!Car->SelectFleetCar(APryorsCar::GarageCars[Trial])) return Finish(false);
                 }
                 const double Gap=A->CollisionExtent().X+B->CollisionExtent().Y+15.;
                 A->SetActorLocationAndRotation(Target+FVector(Gap,55,0),FRotator(0,180,0));
@@ -259,7 +259,7 @@ namespace PryorsWalkthrough
             }
             return Advance(1);
         }
-        if (FString(A->FleetName())!=APryorsCar::FleetName(Trial) || FString(B->FleetName())!=APryorsCar::FleetName(Trial)) return;
+        if (FString(A->FleetName())!=APryorsCar::FleetName(APryorsCar::GarageCars[Trial]) || FString(B->FleetName())!=APryorsCar::FleetName(APryorsCar::GarageCars[Trial])) return;
         if (Phase==1)
         {
             if (A->Integrity!=100 || B->Integrity!=100 || A->Crumple || A->SideFolds || B->Crumple || B->SideFolds ||
@@ -348,7 +348,7 @@ namespace PryorsWalkthrough
         static double Since=Now;
         static int32 Trial=0, Phase=0;
         static uint32 BeforeA=0,BeforeB=0;
-        constexpr int32 Count=APryorsCar::LastGarageCar+1;
+        constexpr int32 Count=APryorsCar::GarageCount;
         if (Phase<0) return;
         APryorsCar* Cars[2]={};
         const bool Staged=World->GetGameState<APryorsGameState>() && StageFleet(*World,Cars);
@@ -379,7 +379,7 @@ namespace PryorsWalkthrough
             const FString Path=Dir/FString::Printf(TEXT("fleet-%d-%d.ready"),Trial,Phase);
             return Client ? FFileHelper::SaveStringToFile(TEXT("ok"),*Path) : FPaths::FileExists(Path);
         };
-        const int32 I=Trial/Count,J=Trial%Count;
+        const int32 I=APryorsCar::GarageCars[Trial/Count],J=APryorsCar::GarageCars[Trial%Count];
         const FVector Target=FleetStage;
         if (Phase==0)
         {

@@ -178,7 +178,7 @@ void APryorsGallery::LeaveGarage()
 
 bool APryorsGallery::ChooseGarageCar(int32 Variant)
 {
-    if (!bBase || Variant<APryorsCar::FirstGarageCar || Variant>APryorsCar::LastGarageCar) return false;
+    if (!bBase || !APryorsCar::IsGarageCar(Variant)) return false;
     if (!GarageCar.IsValid() || !GarageCar->SelectFleetCar(Variant))
     {
         Status=TEXT("Could not load the car.");
@@ -199,10 +199,14 @@ void APryorsGallery::BaseAction(FKey Key)
         if (Key==EKeys::Escape) bGarageMenu=false;
         if (Key==EKeys::Up || Key==EKeys::Down)
         {
-            constexpr int32 Count=APryorsCar::LastGarageCar-APryorsCar::FirstGarageCar+1;
+            constexpr int32 Count=APryorsCar::GarageCount;
             const int32 Step=Key==EKeys::Down ? 1 : -1;
-            GarageFocus=APryorsCar::FirstGarageCar+
-                (GarageFocus-APryorsCar::FirstGarageCar+Step+Count)%Count;
+            for (int32 I=0;I<Count;++I)
+                if (APryorsCar::GarageCars[I]==GarageFocus)
+                {
+                    GarageFocus=APryorsCar::GarageCars[(I+Step+Count)%Count];
+                    break;
+                }
         }
         if (Key==EKeys::Enter && ChooseGarageCar(GarageFocus)) bGarageMenu=false;
         return;

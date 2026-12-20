@@ -91,15 +91,16 @@ void APryorsGallery::BeginPlay()
                 return GarageCar.IsValid() && GarageCarIndex==Variant && GarageCar->FleetIndex()==Variant &&
                     FString(GarageCar->FleetName())==APryorsCar::FleetName(Variant);
             };
-            bool OK=Check(1);
+            bool OK=Check(1) && !GarageCar->SelectFleetCar(0) && Check(1) && !*APryorsCar::FleetName(0);
             BaseRow=8;
             Action(Enter);
             OK=OK && bGarageMenu;
             Action(Down);
             Action(EKeys::Escape);
             OK=OK && Check(1) && !bGarageMenu;
-            for (int32 Variant=2;Variant<=APryorsCar::LastGarageCar && OK;++Variant)
+            for (int32 Variant:APryorsCar::GarageCars)
             {
+                if (!OK || Variant==1) continue;
                 Action(Enter);
                 Action(Down);
                 Action(Enter);
@@ -108,7 +109,7 @@ void APryorsGallery::BeginPlay()
             if (GarageTest!=GarageCarIndex)
             {
                 Action(Enter);
-                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) Action(EKeys::Up);
+                for (int32 Step=GarageCarIndex;Step>GarageTest;--Step) if (APryorsCar::IsGarageCar(Step)) Action(EKeys::Up);
                 Action(Enter);
                 OK=OK && Check(GarageTest);
             }
