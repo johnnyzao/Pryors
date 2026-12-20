@@ -5,6 +5,8 @@
 #include "PryorsTrade.h"
 #include "PryorsBruma.h"
 #include "PryorsMenu.h"
+#include "PryorsPremiumStore.h"
+#include "../Commerce/PryorsLocalCommerce.h"
 #include "PryorsTambor.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsCar.h"
@@ -623,6 +625,10 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
             Pen.Label(Start+12*Pop,Middle,30+4*Pop,PryorsMenu::Names[I],
                 FMath::Lerp(White,Ink,Pop*PlateA).CopyWithNewOpacity(FMath::Lerp(.88f,1.f,Pop)*A),0,false,Pop<.2f);
         }
+        const float WalletAlpha=PryorsTambor::Out(Enter,.5f,.9f);
+        Pen.Box(1020,48,184,44,Deep.CopyWithNewOpacity(.82f*WalletAlpha),6);
+        Pen.Label(1112,70,23,FString::Printf(TEXT("%d SC   +"),PryorsSC::Get().Balance()),
+            PryorsTambor::Gold.CopyWithNewOpacity(WalletAlpha),166,true);
         constexpr FHint Keys[]={{TEXT("↑ ↓"),TEXT("Navigate")},{TEXT("Enter"),TEXT("Confirm")}};
         Pen.Hints(1204,676,Keys,true,PryorsTambor::Out(Enter,.5f,.9f));
     }
@@ -871,6 +877,11 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     if (P->bFitting)
     {
         bSpinning=!StreetClick(*P,V);
+        return FReply::Handled();
+    }
+    if (P->View==EGalleryView::Menu && PryorsBruma::In(V,1020,48,184,44))
+    {
+        PryorsPremiumStore::Open(*P,6);
         return FReply::Handled();
     }
     const int32 I=GalleryUI::Hit(G,E,P->View);

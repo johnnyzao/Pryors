@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "PryorsSCView.h"
 #include "PryorsChatComponent.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsText.h"
@@ -232,6 +233,11 @@ void APryorsPlayerController::BeginPlay()
     bAdminMode=GetNetMode()==NM_Standalone && GetWorld() && GetWorld()->URL.HasOption(TEXT("Admin"));
 #endif
     if (AdminMode()) AdminMenu();
+    PryorsSCView::BeginTrial(*this);
+#if !UE_BUILD_SHIPPING
+    extern void RunPryorsSCProbe(APlayerController&);
+    RunPryorsSCProbe(*this);
+#endif
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UPryorsConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING

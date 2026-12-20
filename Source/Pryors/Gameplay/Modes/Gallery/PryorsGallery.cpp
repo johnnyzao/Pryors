@@ -3,6 +3,8 @@
 #include "UnrealClient.h"
 #include "TimerManager.h"
 #include "PryorsMenu.h"
+#include "PryorsPremiumStore.h"
+#include "../../../Commerce/PryorsSCOutfits.h"
 #include "PryorsIntro.h"
 #include "PryorsFicha.h"
 #include "PryorsConnection.h"
@@ -194,6 +196,18 @@ void APryorsGallery::BeginPlay()
         }
     }
 #endif
+    auto& Looks=PryorsSC::Outfits();
+    Looks.Restore(Looks.CurrentProfession());
+#if !UE_BUILD_SHIPPING
+    extern void RunPryorsSCProbe(APlayerController&);
+    RunPryorsSCProbe(*this);
+#endif
+    if (GetWorld()->URL.HasOption(TEXT("SCBack")))
+    {
+        MenuRow=PryorsMenu::Premium;
+        const int32 Id=FCString::Atoi(GetWorld()->URL.GetOption(TEXT("SCBack="),TEXT("0")));
+        PryorsPremiumStore::Open(*this,10+FMath::Clamp(Id,0,5));
+    }
     UpdateCamera(0);
 }
 
@@ -229,10 +243,11 @@ void APryorsGallery::SwitchView(EGalleryView Next)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
         MenuRow=PryorsMenu::Map;
-        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || bBase ||
+        const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || GetWorld()->URL.HasOption(TEXT("SCBack")) || bBase ||
             FParse::Param(FCommandLine::Get(),TEXT("PryorsBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("BahiaMenuTest")) ||
+            FParse::Param(FCommandLine::Get(),TEXT("MareProbe")) ||
             FParse::Param(FCommandLine::Get(),TEXT("PryorsWardrobe")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsSettingsProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsMenuProbe=")) ||
@@ -281,6 +296,7 @@ void APryorsGallery::SetCursorMode(bool bEnable)
 
 bool APryorsGallery::InputKey(const FInputKeyEventArgs& Args)
 {
+    if (PryorsPremiumStore::IsOpen()) return true;
     const bool Handled=Super::InputKey(Args);
     if (Panel && !bShowMouseCursor && Args.Event==IE_Pressed) Action(Args.Key);
     return Handled;
@@ -301,6 +317,7 @@ void APryorsGallery::LeaveMenu(TFunction<void(APryorsGallery&)> Go)
 
 void APryorsGallery::Action(FKey K)
 {
+    if (PryorsPremiumStore::IsOpen()) return;
     if (GetWorldTimerManager().IsTimerActive(Leaving)) return;
     if (IsMenuLoading())
     {
@@ -308,6 +325,11 @@ void APryorsGallery::Action(FKey K)
         return;
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
+    if (K==EKeys::F6 && !bMap && !bAlphaPage && !GuildPage.bOpen)
+    {
+        PryorsPremiumStore::Open(*this,bFitting ? 3 : 0);
+        return;
+    }
     if (bFitting)
     {
         if (!StreetKey(K))
@@ -350,6 +372,7 @@ void APryorsGallery::Action(FKey K)
             FireRow();
             PryorsSfx::Menu(this,PryorsSfx::EMenu::Fire,true);
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
+            else if (MenuRow==PryorsMenu::Premium) PryorsPremiumStore::Open(*this);
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
             else if (MenuRow==PryorsMenu::Lab)
             {

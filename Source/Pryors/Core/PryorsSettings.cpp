@@ -9,6 +9,8 @@
 #include "PryorsSettingsPanel.h"
 #include "PryorsSettingsWidget.h"
 #include "PryorsAdminMenu.h"
+#include "PryorsPremiumStore.h"
+#include "PryorsSCView.h"
 #include "PryorsConnection.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -547,6 +549,8 @@ void APryorsPlayerController::SetMapOpen(bool bOpen)
 
 bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
 {
+    if (IsLocalController() && PryorsPremiumStore::IsOpen()) return true;
+    if (IsLocalController() && Args.Event==IE_Pressed && PryorsSCView::Shortcut(*this,Args.Key)) return true;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (IsLocalController())
     {

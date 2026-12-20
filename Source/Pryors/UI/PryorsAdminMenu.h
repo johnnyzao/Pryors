@@ -10,7 +10,7 @@ namespace PryorsStore { struct FPage; }
 
 struct FPryorsAdminMenu
 {
-    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, CategoryCount };
+    enum ECategory : int32 { Weapons, Utilities, Gear, Vehicles, Objects, Testing, Economy, CategoryCount };
     enum EKind : uint8
     {
         WeaponDesign,
@@ -23,7 +23,8 @@ struct FPryorsAdminMenu
         CashStack,
         AmmoStack,
         PouchItem,
-        TestAction
+        TestAction,
+        LocalEconomy // Beyond the accepted ServerAdminItem range.
     };
 
     static FString SquadBot(class APryorsCharacter& Runner);
@@ -45,6 +46,7 @@ struct FPryorsAdminMenu
     FString Status;
     FString Query;
     bool bTyping = false;
+    double ConfirmResetUntil = 0;
     TArray<FEntry> Items;
     TArray<int32> Visible;
     TArray<TWeakObjectPtr<AActor>> Spawned;

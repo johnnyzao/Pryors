@@ -36,6 +36,7 @@ public:
     virtual bool InputKey(const FInputKeyEventArgs& Args) override;
 private:
     friend class UPryorsGalleryUI;
+    friend struct FPryorsSCProbe;
     friend struct FPryorsAlphaNet;
     friend class UPryorsPlayTime;
     friend class UPryorsGuild;

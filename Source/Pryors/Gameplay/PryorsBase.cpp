@@ -5,6 +5,7 @@
 #include "PryorsCity.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
+#include "../Commerce/PryorsSCOutfits.h"
 #include "PryorsConnection.h"
 #include "PryorsGuild.h"
 #include "Engine/GameInstance.h"
@@ -226,6 +227,8 @@ void APryorsGallery::BaseAction(FKey Key)
     Link->bAlpha=false;
     Link->LastAddress=Address;
     Link->LastProfile=BaseProfile;
+    if (BaseProfile>=0 && BaseProfile<PryorsSC::ProfessionCount)
+        PryorsSC::Outfits().Rotate(static_cast<PryorsSC::EProfession>(BaseProfile));
     Link->Notice.Reset();
     const bool bAdmin=BaseRow==6;
     const FString Options=FString::Printf(TEXT("Profile=%d%s?PryorsName=%s"),BaseProfile,

@@ -1,4 +1,5 @@
 #include "PryorsRewind.h"
+#include "PryorsSCView.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -385,6 +386,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     {
         Gesture.Shown=WorldDesign;
         OuterProp->SetStaticMesh(Models[WorldDesign]);
+        PryorsSCView::Dress(*OuterProp,Utility || Releasing ? INDEX_NONE : WorldDesign,Local);
         Estaleiro::AttachModel(OuterProp,WorldDesign,true);
         Estaleiro::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Utility || Releasing)
