@@ -39,7 +39,7 @@ namespace PryorsCashCadence
     double Phase(const APryorsCharacter& Runner)
     {
         const auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
-        if (!PC || PC->GetPawn()!=&Runner || PC->CashDirection>=0 || PC->CashWeight<=0 || !PC->CashAmount) return -1.;
+        if (!PC || PC->GetPawn()!=&Runner || !PC->bCashTaking || PC->CashWeight<=0 || !PC->CashAmount) return -1.;
         return FMath::Clamp((Runner.GetWorld()->GetTimeSeconds()-PC->CashStart)/Duration,0.,1.);
     }
 

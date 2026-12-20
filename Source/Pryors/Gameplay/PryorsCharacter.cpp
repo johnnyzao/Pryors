@@ -377,7 +377,7 @@ void APryorsCharacter::UpdateClearance(FRotator Look)
 }
 void APryorsCharacter::StartFire()
 {
-    if (const auto* OwnerPC=Cast<APryorsPlayerController>(Controller); OwnerPC && OwnerPC->CashDirection) return;
+    if (const auto* OwnerPC=Cast<APryorsPlayerController>(Controller); OwnerPC && OwnerPC->bCashTaking) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility)
