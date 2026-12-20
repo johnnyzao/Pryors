@@ -62,7 +62,7 @@ namespace PryorsPoseSkin
         if (!Lod) return;
         const FSkinWeightVertexBuffer& Weights=*Worn->GetSkinWeightBuffer(0);
         const auto& Ref=Worn->GetSkeletalMeshAsset()->GetRefSkeleton();
-        const uint32 Every=(FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
+        const uint32 Every=(FCString::Strcmp(Case,TEXT("seringa"))==0 || FCString::Strcmp(Case,TEXT("medkit"))==0 || FCString::Strncmp(Case,TEXT("plate_"),6)==0) ? 1 : 3;
         TArray<FVector3f> Rest;
         PryorsSkinSample::Bind(*Worn,Rest);
         const FString Base=Folder/TEXT("skin");

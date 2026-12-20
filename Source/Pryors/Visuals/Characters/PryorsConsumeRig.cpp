@@ -12,6 +12,7 @@
 #include "Camera/CameraComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
+#include "PryorsSyringe.inl"
 
 namespace
 {
@@ -171,7 +172,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         const FVector Origin=Position-Rotation.RotateVector(Bounds.GetCenter()*BodySupply->GetComponentScale());
         BodySupply->SetRelativeLocationAndRotation(Socket.InverseTransformPosition(Origin),Socket.GetRotation().Inverse()*Rotation);
     }
-    if (bInject && bUsing && bProp) PryorsConsume::AimSyringe(BodySupply,*GetMesh());
+    if (bInject || bSupplyShown) PryorsSyringe::Update(*this,*BodySupply,bInject && bUsing && bProp,Phase);
     if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
     ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);
     if (bUsing)

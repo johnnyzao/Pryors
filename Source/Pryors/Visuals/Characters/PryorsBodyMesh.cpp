@@ -783,8 +783,9 @@ void UPryorsBodyMesh::BuildDown(TArrayView<FTransform> Pose,const FReferenceSkel
     if (Runner.Consuming==PryorsTrade::Seringa && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
     {
         const double Weight=PryorsConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
-        const double At=PryorsConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now)*Seconds(EClip::Seringa);
-        if (Weight>0. && Sample(*Mesh,EClip::Seringa,At,false,Part)) Mix(Body,Part,Weight);
+        const EClip Injection=SyringeClip();
+        const double At=PryorsConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now)*Seconds(Injection);
+        if (Weight>0. && Sample(*Mesh,Injection,At,false,Part)) Mix(Body,Part,Weight);
     }
     // The fall, handing over to lying still over its last quarter second.
     if (Fall<Drop && Sample(*Mesh,EClip::Queda,Fall,false,Part)) Mix(Body,Part,1.-FMath::SmoothStep(Drop-.25,Drop,Fall));
