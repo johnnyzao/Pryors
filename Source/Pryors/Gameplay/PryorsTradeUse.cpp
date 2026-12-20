@@ -32,7 +32,7 @@ namespace
     bool PaceAllowed(const APryorsCharacter& P,int32 Id)
     {
         // The syringe is the only supply a knocked runner can use, and only while knocked.
-        if (Id==PryorsTrade::Seringa) return P.Downed();
+        if (Id==PryorsTrade::Syringe) return P.Downed();
         if (P.Ride && !P.Out() && Id>=PryorsTrade::Fonte && Id<PryorsTrade::Count) return true;
         return P.OnFootNow() && PryorsTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
@@ -69,7 +69,7 @@ void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,boo
 
 void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId)
 {
-    if (Use && Id==PryorsTrade::Estiva && (!ItemId || !FieldShortcuts.Contains(ItemId))) return;
+    if (Use && Id==PryorsTrade::RepairKit && (!ItemId || !FieldShortcuts.Contains(ItemId))) return;
     using namespace PryorsTrade;
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     auto* P=Cast<APryorsCharacter>(GetPawn());
@@ -78,7 +78,7 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
     const bool bTool=Id==BahiaHeists::PickKind || Id==BahiaHeists::CrowbarKind || Id==BahiaHeists::DrillKind;
     if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
         (P->Ride && (!Use || Store || Id<Fonte || Id>=Count)) ||
-        (!P->Ride && !(P->OnFootNow() || (Use && Id==Seringa && P->Downed()))) ||
+        (!P->Ride && !(P->OnFootNow() || (Use && Id==Syringe && P->Downed()))) ||
         (!Valid(Id) && !bTool) || Applying || Now<NextTrade) return;
     if (bTool && (!HasAuthority() || Store || Use || ItemId || bVaultRejected || VaultSale || VaultPicks ||
         !bFieldReady || GS->bAlpha || !PryorsRoles::CanRob(*P) || !Wallet.Check())) return;
@@ -123,15 +123,15 @@ void APryorsPlayerController::BeginSyringeHold(APryorsCharacter& Runner)
 {
     using namespace PryorsTrade;
     if (!HasAuthority() || GetPawn()!=&Runner || !Runner.Downed() || Runner.Rescuer || Applying || Runner.Consuming) return;
-    const bool bPersonal=Amount(Wallet.Carry,Seringa)>0;
+    const bool bPersonal=Amount(Wallet.Carry,Syringe)>0;
     const auto Carried=FieldCarried();
     const auto* Item=Carried.FindByPredicate([bPersonal](const FPryorsFieldItem& Entry)
-        { return Entry.Kind==Seringa && (!Entry.bPersonal || bPersonal); });
+        { return Entry.Kind==Syringe && (!Entry.bPersonal || bPersonal); });
     if (!Item && !bPersonal) return;
     // While idle after a release, ConsumeEnd is the server time when progress reaches zero.
     const double Saved=Runner.ConsumeStart==0 ? FMath::Clamp(Runner.ConsumeEnd-Runner.Clock(),0.,PryorsDown::SyringeSeconds) : 0.;
-    StartUse(Runner,Seringa);
-    if (Applying!=Seringa) return;
+    StartUse(Runner,Syringe);
+    if (Applying!=Syringe) return;
     FieldApplying=Item ? Item->Id : 0;
     Runner.ConsumeStart-=Saved;
     Runner.ConsumeEnd-=Saved;
@@ -141,7 +141,7 @@ void APryorsPlayerController::BeginSyringeHold(APryorsCharacter& Runner)
 
 void APryorsPlayerController::EndSyringeHold(APryorsCharacter& Runner)
 {
-    if (!bHoldingSyringe || Applying!=PryorsTrade::Seringa || GetPawn()!=&Runner) return;
+    if (!bHoldingSyringe || Applying!=PryorsTrade::Syringe || GetPawn()!=&Runner) return;
     bHoldingSyringe=false;
     const double Now=Runner.Clock();
     if (Now>=ApplyEnd) return;
@@ -171,15 +171,19 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if (Id==Escuta) { CityNotice(TEXT("Group voice not available yet")); return; }
     if (Id==Norteiro) { CityNotice(TEXT("Dock heading active")); return; }
-    if (Id==Seringa && (!Runner.Downed() || Runner.Rescuer))
+    if (Id==Syringe && (!Runner.Downed() || Runner.Rescuer))
     {
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"));
         return;
     }
-    if (Id==Posto || Id==Conserva || Id==Pills)
+    if (Id==MedicKit || Id==Conserva || Id==Pills)
     {
         if (Runner.HP>=100) { CityNotice(TEXT("Health full")); return; }
-        if (Meals) { CityNotice(TEXT("Recovery in progress")); return; }
+        if (Meals || (Id==Pills && Runner.RecoveringFromPainkillers()))
+        {
+            CityNotice(TEXT("Recovery in progress"));
+            return;
+        }
     }
     // The shortcut already displays the remaining cooldown.
     if (Id==Cocaine && Now<CocaineReady) return;
@@ -193,7 +197,7 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         CityNotice(!PryorsRules::VestPlates(Runner.PlateVest) ? TEXT("Put on a vest first") : TEXT("Protection full"));
         return;
     }
-    if (Id==Estiva)
+    if (Id==RepairKit)
     {
         if (!PaceAllowed(Runner,Id)) { CityNotice(TEXT("Stand still to repair the car")); return; }
         double Best=PryorsRepair::Reach;
@@ -206,26 +210,53 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         }
         if (!RepairTarget.IsValid()) { CityNotice(TEXT("Move close to a damaged, stopped car")); return; }
     }
-    double Seconds=Id==Seringa ? PryorsDown::SyringeSeconds : Id==Estiva ? 6. : Id==Posto ? 5. : Id==Plate ? PryorsRules::PlateSeconds :
+    double Seconds=Id==Syringe ? PryorsDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? PryorsRules::PlateSeconds :
         Id==Cocaine ? PryorsTrade::CocaineSeconds : Id==Fonte ? 1. : 2.;
-    if (Id!=Plate && Id!=Seringa && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
+    if (Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Mareta && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
     bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
-    if (Id==Estiva)
+    if (Id==RepairKit)
     {
         RepairTarget->bRepairHood=true;
         RepairTarget->ForceNetUpdate();
     }
     // Everyone sees the use: the controller state replicates to its owner only.
-    if (Id==Seringa) Runner.UseStart=0;
+    if (Id==Syringe) Runner.UseStart=0;
     Runner.Consuming=uint8(Id);
     Runner.ConsumeStart=Now;
     Runner.ConsumeEnd=ApplyEnd;
     Runner.ForceNetUpdate();
     // The syringe watches knock health: any damage interrupts it.
-    HealthAtUse=Id==Seringa ? Runner.DownHP : Runner.HP;
+    HealthAtUse=Id==Syringe ? Runner.DownHP : Runner.HP;
     ArmorAtUse=Runner.Armor;
+}
+
+void APryorsCharacter::StartPainkillerRecovery(double Now)
+{
+    if (!HasAuthority() || RecoveringFromPainkillers()) return;
+    PainkillerRecoveryStart=Now;
+    PainkillerRecoveryGranted=0;
+}
+
+int32 APryorsCharacter::TickPainkillerRecovery(double Now)
+{
+    if (!HasAuthority() || !RecoveringFromPainkillers()) return 0;
+    if (HP<=0 || Downed() || Out())
+    {
+        PainkillerRecoveryStart=-1.;
+        return 0;
+    }
+
+    constexpr double Duration=4.;
+    constexpr int32 Total=50;
+    const double Progress=FMath::Clamp((Now-PainkillerRecoveryStart)/Duration,0.,1.);
+    const int32 Due=FMath::FloorToInt(Progress*Total);
+    const int32 Recovered=FMath::Min(100-HP,Due-PainkillerRecoveryGranted);
+    HP+=Recovered;
+    PainkillerRecoveryGranted=Due;
+    if (Due==Total) PainkillerRecoveryStart=-1.;
+    return Recovered;
 }
 
 void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
@@ -245,6 +276,9 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         Runner->ForceNetUpdate();
     };
     if (Runner->Consuming!=Applying) FinishGesture();
+    const int32 Recovered=Runner->TickPainkillerRecovery(Now);
+    // Keep health gained this tick from masking damage that would interrupt an action.
+    if (Meals || (Applying && Applying!=Syringe)) HealthAtUse+=Recovered;
     if (Meals)
     {
         if (Runner->HP<HealthAtUse || Runner->Out() || Runner->HP>=100) Meals=0;
@@ -258,10 +292,10 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     }
     if (!Applying) return;
     const auto* Car=RepairTarget.Get();
-    const int32 Watched=Applying==Seringa ? Runner->DownHP : Runner->HP;
+    const int32 Watched=Applying==Syringe ? Runner->DownHP : Runner->HP;
     if (!PaceAllowed(*Runner,Applying) || Watched<HealthAtUse || Runner->Armor<ArmorAtUse ||
         (Wear(Applying) && !PryorsMaps::AtMarket(GetWorld(),Runner->GetActorLocation())) ||
-        (Applying==Estiva && (!Car || PryorsRepair::Distance(*Car,*Runner)>PryorsRepair::Reach || !PryorsRepair::CanRepair(*Car))))
+        (Applying==RepairKit && (!Car || PryorsRepair::Distance(*Car,*Runner)>PryorsRepair::Reach || !PryorsRepair::CanRepair(*Car))))
     {
         Applying=FieldApplying=0;
         FinishGesture();
@@ -284,21 +318,21 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         FieldApplying=0;
         return;
     }
-    if ((Id==Conserva || Id==Posto || Id==Pills) && Runner->HP>=100)
+    if ((Id==Conserva || Id==MedicKit || Id==Pills) && Runner->HP>=100)
     {
         FieldApplying=0;
         CityNotice(TEXT("Health full   /   Item kept")); return;
     }
     switch (Id)
     {
-    case Posto: Runner->HP=100; break;
-    case Pills: Runner->HP=FMath::Min(100,Runner->HP+25); break;
+    case MedicKit: Runner->HP=100; break;
+    case Pills: Runner->StartPainkillerRecovery(Now); break;
     case Conserva: Meals=6; NextHeal=Now+2; break;
     case Cocaine: CocaineUntil=Now+PryorsTrade::CocaineBoost; CocaineReady=Now+PryorsTrade::CocaineWait; bWaterUsed=false; break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
     case Fonte: CocaineReady-=15.; bWaterUsed=true; break;
-    case Estiva: if (!RepairTarget->RepairInPlace()) return; break;
-    case Seringa: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(PryorsDown::SyringeHealth); break;
+    case RepairKit: if (!RepairTarget->RepairInPlace()) return; break;
+    case Syringe: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(PryorsDown::SyringeHealth); break;
     default: return;
     }
     if (bFieldSupply)

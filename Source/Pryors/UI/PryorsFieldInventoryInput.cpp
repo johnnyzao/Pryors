@@ -52,7 +52,9 @@ namespace
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
             Entry=LoadObject<UTexture2D>(nullptr,
-                Kind==PryorsTrade::Estiva ? TEXT("/Game/Pryors/Equipamento/Estiva/HD/T_Field_13.T_Field_13") :
+                Kind==PryorsTrade::Pills ? TEXT("/Game/Pryors/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
+                Kind==PryorsTrade::MedicKit ? TEXT("/Game/Pryors/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Kind==PryorsTrade::RepairKit ? TEXT("/Game/Pryors/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
         }
         return Entry.Get();
@@ -221,7 +223,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=PryorsTrade::Escuta && Selected->Kind<PryorsTrade::Count &&
-            Selected->Kind!=PryorsTrade::Estiva) V.PrimaryAction=TEXT("Use");
+            Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
@@ -337,7 +339,7 @@ void APryorsPlayerController::FieldButton(int32 Action)
     }
     else
     {
-        if (Item->Kind==PryorsTrade::Estiva) return;
+        if (Item->Kind==PryorsTrade::RepairKit) return;
         const bool Throw=IsUtility(Item->Kind);
         SelectFieldItem(FieldSelected);
         if (Throw) CloseFieldInventory();
@@ -347,13 +349,13 @@ void APryorsPlayerController::FieldButton(int32 Action)
 void APryorsPlayerController::SelectFieldItem(int32 Id)
 {
     const auto* Item=FindCarried(Id);
-    if (Item && Item->Kind==PryorsTrade::Estiva)
+    if (Item && Item->Kind==PryorsTrade::RepairKit)
     {
         if (!FieldOpen() && !Applying && FieldShortcuts.Contains(Id)) ServerFieldUse(Id);
         return;
     }
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
-    if (Item && Item->Kind>PryorsTrade::Estiva && Item->Kind<PryorsTrade::Count && FieldOpen()) CloseFieldInventory();
+    if (Item && Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count && FieldOpen()) CloseFieldInventory();
     ServerFieldUse(Id);
 }
 
@@ -427,7 +429,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         {
             const auto Carried=FieldCarried();
             const auto* Supply=Carried.FindByPredicate([](const FPryorsFieldItem& Item)
-                { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::Estiva; });
+                { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::RepairKit; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;

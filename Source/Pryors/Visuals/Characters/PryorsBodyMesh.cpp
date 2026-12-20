@@ -782,7 +782,7 @@ void UPryorsBodyMesh::BuildDown(TArrayView<FTransform> Pose,const FReferenceSkel
     const double Help=FMath::SmoothStep(0.,1.,double(HelpWeight));
     if (Help>0. && Sample(*Mesh,EClip::ReviverCaido,Now-Runner.RescueStart,false,Part)) Mix(Body,Part,Help);
     // The syringe, stretched over the use.
-    if (Runner.Consuming==PryorsTrade::Seringa && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
+    if (Runner.Consuming==PryorsTrade::Syringe && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
     {
         const double Weight=PryorsConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
         const EClip Injection=SyringeClip();

@@ -409,8 +409,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
     }
     const PryorsRules::Protection Before{HP,Armor};
     const PryorsRules::Protection After=PryorsRules::ApplyDamage(Before,false,false,Amount);
-    HP=After.HP;
-    Armor=After.Armor;
+    SetHealthAfterDamage(After.HP,After.Armor);
     UseStart=0;
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)

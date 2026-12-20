@@ -7,7 +7,7 @@ namespace PryorsSyringe
     void Update(APryorsCharacter& Runner,UStaticMeshComponent& Supply,bool Inject,float Phase)
     {
         auto* Piston=FindObjectFast<UStaticMeshComponent>(&Runner,TEXT("SyringePlunger"));
-        const bool UseV6=Inject && PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SeringaGASP;
+        const bool UseV6=Inject && PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SyringeGASP;
         if (!UseV6)
         {
             if (Piston)
@@ -17,8 +17,8 @@ namespace PryorsSyringe
             }
             if (Inject)
             {
-                if (Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_SeringaCorpo"))
-                    PryorsConsume::Dress(&Supply,PryorsTrade::Seringa);
+                if (Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_SyringeBarrel"))
+                    PryorsConsume::Dress(&Supply,PryorsTrade::Syringe);
                 PryorsConsume::AimSyringe(&Supply,*Runner.GetMesh());
             }
             return;
@@ -26,7 +26,7 @@ namespace PryorsSyringe
 
         if (!Piston)
         {
-            auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipamento/Seringa/SM_SeringaEmbolo.SM_SeringaEmbolo"));
+            auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Syringe/SM_SyringePlunger.SM_SyringePlunger"));
             if (Mesh)
             {
                 Piston=NewObject<UStaticMeshComponent>(&Runner,TEXT("SyringePlunger"));
@@ -37,9 +37,9 @@ namespace PryorsSyringe
                 Piston->RegisterComponent();
             }
         }
-        if (Piston && Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_Seringa"))
+        if (Piston && Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_Syringe"))
         {
-            if (auto* Barrel=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipamento/Seringa/SM_SeringaCorpo.SM_SeringaCorpo")))
+            if (auto* Barrel=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Syringe/SM_SyringeBarrel.SM_SyringeBarrel")))
                 Supply.SetStaticMesh(Barrel);
         }
         // The approved viewer normalises the model's 13.56 cm span to 13 cm.
@@ -51,7 +51,7 @@ namespace PryorsSyringe
         Supply.SetRelativeLocationAndRotation(Local.GetLocation(),Local.GetRotation());
         if (Piston)
         {
-            const bool Visible=Supply.IsVisible() && Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_SeringaCorpo");
+            const bool Visible=Supply.IsVisible() && Supply.GetStaticMesh() && Supply.GetStaticMesh()->GetFName()==TEXT("SM_SyringeBarrel");
             Piston->SetOwnerNoSee(Supply.bOwnerNoSee);
             Piston->SetHiddenInGame(!Visible);
             Piston->SetVisibility(Visible);

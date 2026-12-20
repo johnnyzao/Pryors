@@ -188,7 +188,7 @@ namespace
         const FItem* Hot3=View.Hotbar.FindByPredicate([](const FItem& Item){return Item.Cell==2;});
         const FItem* PackWide=Bag(View.Pack);
         const FItem* ExternalWide=Bag(View.External);
-        const FItem* Pills=Named(View.External,TEXT("Pills"));
+        const FItem* Pills=Named(View.External,PryorsTrade::ItemName(PryorsTrade::Pills));
         const auto* Wide=PackWide ? PackWide : ExternalWide;
         const auto* Boot=PC.FieldNearbyBoot(Runner);
         const auto* Supply=SupplyKind ? Named(View.Pack,PryorsTrade::ItemName(SupplyKind)) : nullptr;
@@ -288,7 +288,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         using namespace PryorsTrade;
         const int32 Kind=FCString::Atoi(*Parts[2]);
-        if (Kind>=Estiva && Kind<Count && Controller.FieldReady())
+        if (Kind>=RepairKit && Kind<Count && Controller.FieldReady())
         {
             SupplyKind=Kind;
             Controller.Wallet.Owned|=(1<<Calafate)|(1<<Barra);
@@ -322,7 +322,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         {
             Controller.Wallet.Owned|=1<<Calafate;
             Controller.Wallet.Pack=Calafate;
-            Controller.Wallet.Carry=Unit(Plate)*7+Unit(Seringa)*2+Unit(Cocaine)*10;
+            Controller.Wallet.Carry=Unit(Plate)*7+Unit(Syringe)*2+Unit(Cocaine)*10;
             Controller.FieldTick(*Runner);
             const int32 Ticket=FPryorsFieldProbeAccess::NextRequest(Controller);
             Controller.ServerFieldAccess(Ticket,uint8(EMode::Loot),Box);
@@ -334,7 +334,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 return Result;
             };
             const auto Pack=[&](int32 Kind){ return Counts(Controller.FieldView().Pack,Kind); };
-            bOk=Expect(TEXT("plates"),Pack(Plate),{5,2}) && Expect(TEXT("syringes"),Pack(Seringa),{1,1}) &&
+            bOk=Expect(TEXT("plates"),Pack(Plate),{5,2}) && Expect(TEXT("syringes"),Pack(Syringe),{1,1}) &&
                 Expect(TEXT("cocaine"),Pack(Cocaine),{10});
             const auto Move=[&](int32 Kind,int32 Units)
             {
@@ -506,6 +506,33 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Shop.Row=RifleAmmo;
         }
     }
+    else if (Verb==TEXT("supplycards") && Parts.Num()==2 && !Controller.FieldOpen())
+    {
+        using namespace PryorsTrade;
+        const struct { int32 Id; const TCHAR* Asset; } Cards[]={
+            {RepairKit,TEXT("T_Supply_RepairKit_Card")},{MedicKit,TEXT("T_Supply_MedicKit_Card")},
+            {Cocaine,TEXT("T_Supply_Cocaine_Card")},{Plate,TEXT("T_Supply_ArmorPlate_Card")},
+            {Syringe,TEXT("T_Supply_Syringe_Card")},{Pills,TEXT("T_Supply_Pills_Card")}};
+        bOk=PryorsFieldGrid::Describe(Syringe).Rarity==PryorsFieldGrid::Legendary &&
+            PryorsFieldGrid::StackLimit(Pills)==6;
+        for (const auto& Entry : Cards)
+        {
+            UTexture* Card=nullptr;
+            bOk&=PryorsStudio::Photo(PryorsStudio::Gear(Entry.Id),Card)==PryorsStudio::EState::Ready &&
+                Card && Card->GetName()==Entry.Asset;
+        }
+    }
+    else if (Verb==TEXT("fieldbox") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        // Keep the transfer test independent of the retired Bahia balcony coordinates.
+        for (TActorIterator<APryorsFieldCache> It(Runner->GetWorld());It;++It)
+        {
+            if (!It->ActorHasTag(TEXT("FieldTestHouse"))) continue;
+            It->SetActorLocation(Runner->GetActorLocation()+Runner->GetActorForwardVector()*130.-FVector(0,0,45));
+            bOk=It->CanReach(*Runner) && APryorsFieldCache::Nearby(*Runner)==*It;
+            break;
+        }
+    }
     else if (Verb==TEXT("ammo") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
         using namespace PryorsFieldGrid;
@@ -646,7 +673,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Controller.Wallet.Pack=PryorsTrade::Calafate;
         Controller.Wallet.Owned|=1<<PryorsTrade::Calafate;
         // The next sync of the backpack places them in cells 1 and 2.
-        Controller.Wallet.Carry=PryorsTrade::Unit(PryorsTrade::Conserva)+PryorsTrade::Unit(PryorsTrade::Posto);
+        Controller.Wallet.Carry=PryorsTrade::Unit(PryorsTrade::Conserva)+PryorsTrade::Unit(PryorsTrade::MedicKit);
     }
     else if (Verb==TEXT("pouchcount") && Parts.Num()==4)
         bOk=Controller.FieldPouchSpaces()==FCString::Atoi(*Parts[2]) &&
@@ -675,7 +702,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         int32 Next=910000;
         const auto Give=[&Next](TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Amount,bool bPersonal=false)
             { return AddUnits(Items,Kind,Amount,bPersonal,[&Next]{return ++Next;}); };
-        using PryorsTrade::Pills; using PryorsTrade::Posto; using PryorsTrade::Seringa; using PryorsTrade::Plate;
+        using PryorsTrade::Pills; using PryorsTrade::MedicKit; using PryorsTrade::Syringe; using PryorsTrade::Plate;
         const auto Own=[&](uint64 Carry){ Controller.Wallet.Carry=Carry; Move(0,EZone::Pack); };
         const uint8 Rounds=AmmoOf(4);
         Controller.Wallet.Carry=0;
@@ -683,8 +710,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Pouch.Reset();
         Worn.RemoveAll([](const FPryorsFieldItem& Item){return IsPouch(Item.Kind);});
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
-        Give(Pack,Seringa,1);
-        Move(IdOf(Pack,Seringa),EZone::Pouch);
+        Give(Pack,Syringe,1);
+        Move(IdOf(Pack,Syringe),EZone::Pouch);
         Check(TEXT("no pouch"),Pouch.IsEmpty() && Pack.Num()==1);
         for (int32 Grade=0;Grade<PouchCount;++Grade)
         {
@@ -697,17 +724,17 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Pouch.Reset();
             for (int32 I=0;I<=Spaces/2;++I)
             {
-                Give(Pack,Posto,StackLimit(Posto));
-                Move(IdOf(Pack,Posto),EZone::Pouch);
+                Give(Pack,MedicKit,StackLimit(MedicKit));
+                Move(IdOf(Pack,MedicKit),EZone::Pouch);
             }
-            Check(TEXT("two slots per stack"),Pouch.Num()==Spaces/2 && Units(Pack,Posto)==StackLimit(Posto));
+            Check(TEXT("two slots per stack"),Pouch.Num()==Spaces/2 && Units(Pack,MedicKit)==StackLimit(MedicKit));
             Pouch.Reset();
             for (int32 I=0;I<Spaces;++I)
             {
                 Give(Pack,Pills,StackLimit(Pills));
                 Move(IdOf(Pack,Pills),EZone::Pouch);
             }
-            Check(TEXT("spaces"),Pouch.Num()==Spaces && IdOf(Pack,Posto));
+            Check(TEXT("spaces"),Pouch.Num()==Spaces && IdOf(Pack,MedicKit));
             Move(IdOf(Worn,Kind),EZone::Pack);
             Check(TEXT("full pouch stays on"),IdOf(Worn,Kind) && Pouch.Num()==Spaces);
         }
@@ -736,7 +763,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Controller.GrantFieldPouch(2);
         Move(IdOf(Pack,PouchBase+2),EZone::Equipment);
         Check(TEXT("gold capacity"),Controller.FieldPouchSpaces()==6);
-        const int32 Accepted[]={PryorsTrade::Estiva,PryorsTrade::Fonte,PryorsTrade::Conserva,Posto,PryorsTrade::Cocaine,Plate,Seringa,Pills,
+        const int32 Accepted[]={PryorsTrade::RepairKit,PryorsTrade::Fonte,PryorsTrade::Conserva,MedicKit,PryorsTrade::Cocaine,Plate,Syringe,Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
@@ -762,8 +789,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         // A reload takes the rounds at risk first and then the ones of the pouch.
         Check(TEXT("reserve"),Controller.FieldReserve(4)==Full+10);
         Check(TEXT("reload"),Controller.TakeFieldAmmo(4,30)==30 && Pack.IsEmpty() && Units(Pouch,Rounds)==Full-20);
-        Give(Pack,Seringa,1);
-        Move(IdOf(Pack,Seringa),EZone::Pouch);
+        Give(Pack,Syringe,1);
+        Move(IdOf(Pack,Syringe),EZone::Pouch);
         Check(TEXT("second object"),Pouch.Num()==2 && Pack.IsEmpty());
         if (Pouch.Num()==2)
         {
@@ -781,12 +808,12 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         const auto OwnedBefore=Controller.Wallet.Owned;
         Controller.Wallet.Owned|=1<<PryorsTrade::Calafate;
         Controller.Wallet.Pack=PryorsTrade::Calafate;
-        Own(PryorsTrade::Unit(Pills)*5);
+        Own(PryorsTrade::Unit(Pills)*6);
         const int32 Boxed=IdOf(Pack,Pills);
         const auto Bound=[&]{ return Controller.FieldView().Hotbar.ContainsByPredicate([Boxed](const FItem& Item){return Item.Id==Boxed;}); };
         Move(Boxed,EZone::Hotbar,2);
         Move(Boxed,EZone::Pouch);
-        Check(TEXT("own supplies"),!Controller.Wallet.Carry && Units(Pouch,Pills)==5 && !IdOf(Pack,Pills) && Bound());
+        Check(TEXT("own supplies"),!Controller.Wallet.Carry && Units(Pouch,Pills)==6 && !IdOf(Pack,Pills) && Bound());
         Move(Boxed,EZone::Hotbar,INDEX_NONE);
         Check(TEXT("key off"),!Bound());
         Move(Boxed,EZone::Hotbar,2);
@@ -800,8 +827,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Pouch.Reset();
             Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
             Box->Stock.Reset();
-            Give(Box->Stock,Posto,1);
-            Move(IdOf(Box->Stock,Posto),EZone::Pouch);
+            Give(Box->Stock,MedicKit,1);
+            Move(IdOf(Box->Stock,MedicKit),EZone::Pouch);
             Check(TEXT("from the box"),Pouch.Num()==1 && Box->Stock.IsEmpty());
             if (Pouch.Num()) Move(Pouch[0].Id,EZone::External);
             Check(TEXT("to the box"),Pouch.IsEmpty() && Box->Stock.Num()==1);
@@ -811,7 +838,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Pouch.Reset();
         Pack.Reset();
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
-        Own(PryorsTrade::Unit(Posto)*2+PryorsTrade::Unit(Seringa)+PryorsTrade::Unit(Plate)*3);
+        Own(PryorsTrade::Unit(MedicKit)*2+PryorsTrade::Unit(Syringe)+PryorsTrade::Unit(Plate)*3);
         Give(Pack,Rounds,50);
         Give(Pack,Cash,9000);
         Controller.GrantFieldPouch(0);
@@ -822,17 +849,17 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         {
             int32 Found=0;
             for (TActorIterator<APryorsFieldCache> It(World);It;++It)
-                Found+=It->Kind==APryorsFieldCache::Person && Units(It->Stock,Posto)==2 && Units(It->Stock,Seringa)==1 && !Units(It->Stock,Plate);
+                Found+=It->Kind==APryorsFieldCache::Person && Units(It->Stock,MedicKit)==2 && Units(It->Stock,Syringe)==1 && !Units(It->Stock,Plate);
             return Found;
         };
         const int32 Before=Boxes();
         Game->Eliminate(Runner);
         Check(TEXT("death"),Runner->Out() && !Controller.Wallet.Carry && IdOf(Worn,PouchBase+2) && Units(Pouch,Plate)==3 && Pouch.Num()==1 &&
-            !IdOf(Pack,Posto) && !IdOf(Pack,Seringa) && !IdOf(Pack,Rounds) && !IdOf(Pack,Cash) && !IdOf(Pack,PouchBase));
+            !IdOf(Pack,MedicKit) && !IdOf(Pack,Syringe) && !IdOf(Pack,Rounds) && !IdOf(Pack,Cash) && !IdOf(Pack,PouchBase));
         Check(TEXT("dropped once"),Boxes()==Before+1);
         Game->ResetRunner(Runner,true);
         Check(TEXT("respawn"),!Runner->Out() && IdOf(Worn,PouchBase+2) && Units(Pouch,Plate)==3 && !Controller.Wallet.Carry &&
-            !IdOf(Pack,Posto) && !IdOf(Pack,Seringa));
+            !IdOf(Pack,MedicKit) && !IdOf(Pack,Syringe));
     }
     else if (Verb==TEXT("pouchheal") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
     {
@@ -846,19 +873,28 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             FPryorsFieldProbeAccess::Pack(Controller).Reset();
             Pouch.Reset();
             Pouch.Add({920001,PryorsTrade::Pills,0,false,0,0,2});
-            Pouch.Add({920002,PryorsTrade::Seringa,2,false});
+            Pouch.Add({920002,PryorsTrade::Syringe,2,false});
             Runner->HP=50;
             Controller.ServerFieldUse(920001);
             bOk=Controller.Applying==PryorsTrade::Pills;
         }
-        else if (Step==1) bOk=!Controller.Applying && Runner->HP==75 && Units(Pouch,PryorsTrade::Pills)==1 && Pouch.Num()==2;
+        else if (Step==4 || Step==5)
+        {
+            // A second dose is refused while the first is active, then allowed immediately after a hit.
+            const bool bActive=Step==4;
+            bOk=Runner->RecoveringFromPainkillers()==bActive && Units(Pouch,PryorsTrade::Pills)==1;
+            Controller.ServerFieldUse(920001);
+            bOk&=bActive ? !Controller.Applying : Controller.Applying==PryorsTrade::Pills;
+            bOk&=Units(Pouch,PryorsTrade::Pills)==1;
+        }
+        else if (Step==1) bOk=!Controller.Applying && Runner->HP==100 && Units(Pouch,PryorsTrade::Pills)==1 && Pouch.Num()==2;
         else if (Step==2)
         {
             Runner->HP=0;
             World->GetAuthGameMode<APryorsGameMode>()->Fall(Runner);
             bOk=Runner->Downed() && Runner->CarriesSyringe();
             Controller.BeginSyringeHold(*Runner);
-            bOk&=Controller.Applying==PryorsTrade::Seringa;
+            bOk&=Controller.Applying==PryorsTrade::Syringe;
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
     }
@@ -875,7 +911,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             const auto* Item=Pack.FindByPredicate([Kind](const FPryorsFieldItem& Entry){return Entry.Kind==Kind;});
             Controller.ServerFieldMove(0,Item ? Item->Id : 0,uint8(To),INDEX_NONE);
         };
-        const bool bKit=Own(PryorsTrade::Posto)==PryorsAlpha::Kits && Own(PryorsTrade::Plate)==PryorsAlpha::Plates;
+        const bool bKit=Own(PryorsTrade::MedicKit)==PryorsAlpha::Kits && Own(PryorsTrade::Plate)==PryorsAlpha::Plates;
         Controller.GrantFieldPouch(1);
         Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
         Move(PouchBase+1,EZone::Equipment);
@@ -884,41 +920,41 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Game->Eliminate(Runner);
         Game->ResetRunner(Runner);
         const bool bKept=!Runner->Out() && !Controller.Wallet.Carry && Units(Pouch,PryorsTrade::Plate)==PryorsAlpha::Plates &&
-            !Units(Pack,PryorsTrade::Posto) && !Units(Pack,PryorsTrade::Seringa) && Controller.FieldPouchSpaces()==4;
+            !Units(Pack,PryorsTrade::MedicKit) && !Units(Pack,PryorsTrade::Syringe) && Controller.FieldPouchSpaces()==4;
         Game->ResetRunner(Runner,true);
         Controller.ResetTestZoneInventory(*Runner);
-        const bool bFilled=Own(PryorsTrade::Posto)==PryorsAlpha::Kits && Own(PryorsTrade::Plate)==PryorsAlpha::Plates && Pouch.IsEmpty();
+        const bool bFilled=Own(PryorsTrade::MedicKit)==PryorsAlpha::Kits && Own(PryorsTrade::Plate)==PryorsAlpha::Plates && Pouch.IsEmpty();
         UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE_DEATH kit=%d kept=%d filled=%d"),int32(bKit),int32(bKept),int32(bFilled));
         bOk=bKit && bKept && bFilled;
     }
-    else if ((Verb==TEXT("estivamenu") || Verb==TEXT("bastilhamenu")) && Parts.Num()==2 && !Controller.FieldOpen())
+    else if ((Verb==TEXT("repairkitmenu") || Verb==TEXT("armorplatemenu")) && Parts.Num()==2 && !Controller.FieldOpen())
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
         Menu.Tab=FPryorsAdminMenu::Gear;
-        const bool bPlate=Verb==TEXT("bastilhamenu");
-        const auto Item=bPlate ? PryorsTrade::Plate : PryorsTrade::Estiva;
+        const bool bPlate=Verb==TEXT("armorplatemenu");
+        const auto Item=bPlate ? PryorsTrade::Plate : PryorsTrade::RepairKit;
         Menu.Query=PryorsTrade::ItemName(Item);
         Menu.Filter();
         Menu.SetOpen(Controller,true);
         UTexture* Card=nullptr;
         bOk=Menu.Visible.Num()==1 &&
             PryorsStudio::Photo(PryorsStudio::Gear(Item),Card)==PryorsStudio::EState::Ready &&
-            Card && Card->GetFName()==(bPlate ? TEXT("T_Supply_Bastilha_Card") : TEXT("T_Supply_Estiva_Card"));
+            Card && Card->GetFName()==(bPlate ? TEXT("T_Supply_ArmorPlate_Card") : TEXT("T_Supply_RepairKit_Card"));
     }
-    else if (Verb==TEXT("estiva") && Parts.Num()==3)
+    else if (Verb==TEXT("repairkit") && Parts.Num()==3)
     {
         const auto View=Controller.FieldView();
-        const auto* Kit=Named(View.Pack,PryorsTrade::ItemName(PryorsTrade::Estiva));
+        const auto* Kit=Named(View.Pack,PryorsTrade::ItemName(PryorsTrade::RepairKit));
         bool Box=false,Tool=false;
         for (auto* Part:TInlineComponentArray<UStaticMeshComponent*>(Runner))
         {
             if (!Part->IsVisible() || !Part->GetStaticMesh()) continue;
             const FName Model=Part->GetStaticMesh()->GetFName();
-            Box|=Model==TEXT("SM_Estiva_Case") && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
-            Tool|=Model==TEXT("SM_Estiva");
+            Box|=Model==TEXT("SM_RepairKit_Case") && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision;
+            Tool|=Model==TEXT("SM_RepairKit");
         }
-        if (Parts[2]==TEXT("icon")) bOk=Kit && Kit->Icon && Kit->Icon->GetPathName()==TEXT("/Game/Pryors/Equipamento/Estiva/HD/T_Field_13.T_Field_13");
+        if (Parts[2]==TEXT("icon")) bOk=Kit && Kit->Icon && Kit->Icon->GetPathName()==TEXT("/Game/Pryors/Equipment/RepairKit/HD/T_Field_13.T_Field_13");
         if (Parts[2]==TEXT("active")) bOk=Box && Tool;
         if (Parts[2]==TEXT("clear")) bOk=!Box && !Tool;
     }
@@ -944,10 +980,10 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     }
     else if (Verb==TEXT("health") && Parts.Num()==3)
     {
-        Runner->HP=FMath::Clamp(FCString::Atoi(*Parts[2]),1,100);
+        Runner->SetHealthAfterDamage(FMath::Clamp(FCString::Atoi(*Parts[2]),1,100),Runner->Armor);
         bOk=true;
     }
-    else if (Verb==TEXT("estivacar") && Parts.Num()==2 && !Controller.FieldOpen())
+    else if (Verb==TEXT("repairkitcar") && Parts.Num()==2 && !Controller.FieldOpen())
     {
         // Keep the fixture on the playable TestZone floor, beside the player's actual spawn.
         FActorSpawnParameters Params;
@@ -1028,7 +1064,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 AcceptsShortcut(1,WeaponBase+1) && !AcceptsShortcut(1,WeaponBase) && IsPistol(WeaponBase+1) &&
                 !IsPistol(WeaponBase) && FreeShortcut({0,0,0,0,0,0},WeaponBase+1)==1 && !AcceptsShortcut(1,Pills) &&
                 AcceptsShortcut(4,UtilityBase) && !AcceptsShortcut(4,Plate) &&
-                AcceptsShortcut(5,Posto) && AcceptsShortcut(5,Conserva) &&
+                AcceptsShortcut(5,MedicKit) && AcceptsShortcut(5,Conserva) &&
                 AcceptsShortcut(5,PryorsTrade::Pills) &&
                 !AcceptsShortcut(5,UtilityBase) && !AcceptsShortcut(5,Plate);
             const TArray<FPryorsFieldItem> Pack={{1,UtilityBase},{2,Plate}};

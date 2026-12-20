@@ -40,7 +40,7 @@ static void TickDropNet(APryorsCharacter& Runner)
         if (World->GetNetMode()==NM_ListenServer)
         {
             static int32 Count=0;
-            const int32 Current=PryorsFieldGrid::Units(It->Stock,PryorsTrade::Posto);
+            const int32 Current=PryorsFieldGrid::Units(It->Stock,PryorsTrade::MedicKit);
             if (Current!=Count)
             {
                 UE_LOG(LogTemp,Display,TEXT("DROP_NET server kits=%d mesh=%s"),Current,*GetNameSafe(Mesh->GetStaticMesh()));
@@ -97,7 +97,7 @@ static void TickDropNet(APryorsCharacter& Runner)
         }
         const auto View=PC->FieldView();
         if (View.Mode!=EMode::Loot) return;
-        const FString Name=PryorsFieldGrid::Describe(PryorsTrade::Posto).Name;
+        const FString Name=PryorsFieldGrid::Describe(PryorsTrade::MedicKit).Name;
         if (Step==3)
         {
             for (const auto& Item:View.External)

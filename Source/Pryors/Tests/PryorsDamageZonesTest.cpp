@@ -328,7 +328,7 @@ struct FPryorsDamageTest
                 {
                     Mechanic->SetActorLocation(Centre+Offset);
                     Car->BrokenPanes=1;
-                    PC->StartUse(*Mechanic,PryorsTrade::Estiva);
+                    PC->StartUse(*Mechanic,PryorsTrade::RepairKit);
                     if (!PC->Applying)
                         UE_LOG(LogTemp,Error,TEXT("PRYORS_KIT_START model=%d grounded=%d speed=%.2f onfoot=%d"),
                             Model,int(Mechanic->GetCharacterMovement()->IsMovingOnGround()),Mechanic->GetVelocity().Size2D(),int(Mechanic->OnFootNow()));
@@ -355,7 +355,7 @@ struct FPryorsDamageTest
                 TGuardValue<int32> SelectedItem(PC->FieldSelected,90001);
                 auto& Kit=PC->FieldPack.AddDefaulted_GetRef();
                 Kit.Id=90001;
-                Kit.Kind=PryorsTrade::Estiva;
+                Kit.Kind=PryorsTrade::RepairKit;
                 auto* Move=Player->GetCharacterMovement();
                 const FVector OldPosition=Player->GetActorLocation(),OldVelocity=Move->Velocity;
                 const auto OldMode=Move->MovementMode;
@@ -382,7 +382,7 @@ struct FPryorsDamageTest
                 const bool Walking=!PC->Applying;
                 Move->StopMovementImmediately();
                 Press();
-                const bool Started=PC->Applying==PryorsTrade::Estiva && PC->RepairTarget.Get()==Car;
+                const bool Started=PC->Applying==PryorsTrade::RepairKit && PC->RepairTarget.Get()==Car;
                 Move->Velocity=FVector(10,0,0);
                 PC->TradeTick(Player);
                 const bool Kept=!PC->Applying && PC->FieldPack.Num()==1 && PC->FieldShortcuts[2]==90001 && Car->BrokenPanes;

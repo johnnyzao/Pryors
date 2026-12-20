@@ -193,7 +193,7 @@ FString FPryorsAdminMenu::TakeHit(APryorsCharacter& Runner)
         if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
         return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
     }
-    Runner.HP = FMath::Max(0, Runner.HP - 60);
+    Runner.SetHealthAfterDamage(FMath::Max(0, Runner.HP - 60), Runner.Armor);
     if (Runner.HP <= 0) GM->Fall(&Runner);
     Runner.ForceNetUpdate();
     return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
@@ -232,11 +232,11 @@ void FPryorsAdminMenu::RefreshCatalog()
         // The shop and the field inventory call the same item by different names: the card shows both.
         // Bags and Kevlar share a name across levels. Show the rarity.
         const auto Def = PryorsFieldGrid::Describe(uint8(Id));
-        const FString Field = PryorsTrade::Wear(Id) ? FString(Rarities[Def.Rarity]) : Def.Detail;
+        const FString Field = (PryorsTrade::Wear(Id) || Id == PryorsTrade::Syringe) ? FString(Rarities[Def.Rarity]) : Def.Detail;
         const FString Label = Field.IsEmpty() || Field == PryorsTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
         Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, PryorsTrade::Price[Id]),
-            Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipamento/Bastilha/SM_Bastilha.SM_Bastilha") : TEXT(""),
+            Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate.SM_ArmorPlate") : TEXT(""),
             Gear, TradeItem, Id});
     }
 
@@ -306,7 +306,7 @@ void FPryorsAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Pryors/Equipamento/Bastilha/SM_Bastilha") || Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipamento/Cocaine/SM_Cocaine")) continue;
+        if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/")) ||
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldeira/"))) continue;
         FString Nice = Asset.AssetName.ToString();
@@ -645,7 +645,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             else if (Runner.Armor <= 0) Status = TEXT("No armor left. Add a plate first.");
             else
             {
-                Runner.Armor = FMath::Max(0, Runner.Armor - 60);
+                Runner.SetHealthAfterDamage(Runner.HP, FMath::Max(0, Runner.Armor - 60));
                 Runner.UseStart = 0;
                 Runner.React(-Runner.GetActorForwardVector());
                 Runner.ForceNetUpdate();

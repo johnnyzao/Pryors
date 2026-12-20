@@ -100,8 +100,8 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         Identity->MarketPack=uint8(Calafate);
         Identity->ForceNetUpdate();
     }
-    const TPair<int32,int32> Kit[]={{Plate,PryorsAlpha::Plates},{Posto,PryorsAlpha::Kits},
-        {Seringa,PryorsAlpha::Syringes},{Cocaine,PryorsAlpha::Cocaines},{Estiva,PryorsAlpha::RepairKits}};
+    const TPair<int32,int32> Kit[]={{Plate,PryorsAlpha::Plates},{MedicKit,PryorsAlpha::Kits},
+        {Syringe,PryorsAlpha::Syringes},{Cocaine,PryorsAlpha::Cocaines},{RepairKit,PryorsAlpha::RepairKits}};
     Wallet.Carry=Left;
     if (bFill)
     {
@@ -116,7 +116,7 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     Runner.Armor=PryorsRules::PlateCapacity(Runner.PlateVest);
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
-    for (const uint8 Kind : {uint8(Plate),uint8(Posto)})
+    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit)})
     {
         const auto Bound=[&](const FPryorsFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
         const auto Carried=FieldCarried();

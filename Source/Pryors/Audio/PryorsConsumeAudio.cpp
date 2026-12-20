@@ -14,8 +14,8 @@ namespace
         {PryorsTrade::Cocaine,32,0,TEXT("Cocaine"),TEXT("GestoArma"),2},
         {PryorsTrade::Fonte,10,1,TEXT("Fonte")}, {PryorsTrade::Fonte,15,1,TEXT("Fonte")},
         {PryorsTrade::Conserva,20,2,TEXT("Conserva")}, {PryorsTrade::Conserva,25,2,TEXT("Conserva")},
-        {PryorsTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {PryorsTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
-        {PryorsTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
+        {PryorsTrade::MedicKit,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {PryorsTrade::MedicKit,55,4,TEXT("Kit"),TEXT("PlacaKit")},
+        {PryorsTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("GestoArma")}, {PryorsTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("GestoArma")},
         {PryorsTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {PryorsTrade::Barra,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }

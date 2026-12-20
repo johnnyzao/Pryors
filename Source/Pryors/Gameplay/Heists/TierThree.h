@@ -99,7 +99,7 @@ namespace BahiaHeists
             else if (Box == 1)
             {
                 Put(Medicine, 1);
-                const int Supply = Rand(0, 1) ? PryorsTrade::Pills : PryorsTrade::Posto;
+                const int Supply = Rand(0, 1) ? PryorsTrade::Pills : PryorsTrade::MedicKit;
                 Put(Supply, Rand(1, 2));
             }
             else if (Box == 2)

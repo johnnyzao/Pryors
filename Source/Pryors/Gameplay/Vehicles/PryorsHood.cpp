@@ -26,7 +26,7 @@ void APryorsCar::UpdateHood(float Dt,bool Toggle,float Cycle)
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {
             const auto* PC=Cast<APryorsPlayerController>(It->Get());
-            if (PC && PC->Applying==PryorsTrade::Estiva && PC->RepairTarget.Get()==this && PC->GetPawn())
+            if (PC && PC->Applying==PryorsTrade::RepairKit && PC->RepairTarget.Get()==this && PC->GetPawn())
             {
                 Active=true;
                 break;

@@ -158,8 +158,8 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
                 ++Stacks.FindOrAdd(Item.Kind);
             }
     // Every supply of the kit fits in one stack; the rifle and the pistol come at the top rarity.
-    for (const int32 Kind : {int32(PryorsTrade::Plate),int32(PryorsTrade::Posto),
-        int32(PryorsTrade::Seringa),int32(PryorsTrade::Cocaine),int32(PryorsTrade::Estiva)})
+    for (const int32 Kind : {int32(PryorsTrade::Plate),int32(PryorsTrade::MedicKit),
+        int32(PryorsTrade::Syringe),int32(PryorsTrade::Cocaine),int32(PryorsTrade::RepairKit)})
         if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
     for (const auto& Item : PC.FieldEquipment)
         if (PryorsFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=PryorsFieldGrid::Legendary)
@@ -167,11 +167,11 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
     if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==4 && PC.FieldShortcuts.Num()==6 &&
-        Count.FindRef(PryorsTrade::Posto)==PryorsAlpha::Kits &&
-        Count.FindRef(PryorsTrade::Seringa)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines &&
-        Count.FindRef(PryorsTrade::Estiva)==PryorsAlpha::RepairKits && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+        Count.FindRef(PryorsTrade::MedicKit)==PryorsAlpha::Kits &&
+        Count.FindRef(PryorsTrade::Syringe)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines &&
+        Count.FindRef(PryorsTrade::RepairKit)==PryorsAlpha::RepairKits && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d kits=%d syringes=%d cocaine=%d repair=%d vest=%d keys=%d"),Weapons,
-        Count.FindRef(PryorsTrade::Plate),Count.FindRef(PryorsTrade::Posto),Count.FindRef(PryorsTrade::Seringa),Count.FindRef(PryorsTrade::Cocaine),Count.FindRef(PryorsTrade::Estiva),Runner.PlateVest,Keys);
+        Count.FindRef(PryorsTrade::Plate),Count.FindRef(PryorsTrade::MedicKit),Count.FindRef(PryorsTrade::Syringe),Count.FindRef(PryorsTrade::Cocaine),Count.FindRef(PryorsTrade::RepairKit),Runner.PlateVest,Keys);
 }
 
 void FPryorsAlphaNet::Host(UWorld& World)
@@ -384,11 +384,11 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
                 PC.ServerAdminItem(FPryorsAdminMenu::PouchItem,0,FString(),TEXT("Pouch"),false);
                 ++Packed;
             }
-            else if (Packed==1 && IdOf(PouchBase) && IdOf(PryorsTrade::Posto))
+            else if (Packed==1 && IdOf(PouchBase) && IdOf(PryorsTrade::MedicKit))
             {
                 PC.ServerFieldAccess(0,uint8(PryorsFieldInventoryUI::EMode::Player),nullptr);
                 PC.ServerFieldMove(0,IdOf(PouchBase),uint8(PryorsFieldInventoryUI::EZone::Equipment),INDEX_NONE);
-                PC.ServerFieldMove(0,IdOf(PryorsTrade::Posto),uint8(PryorsFieldInventoryUI::EZone::Pouch),INDEX_NONE);
+                PC.ServerFieldMove(0,IdOf(PryorsTrade::MedicKit),uint8(PryorsFieldInventoryUI::EZone::Pouch),INDEX_NONE);
                 PC.ServerFieldAccess(0,0,nullptr);
                 ++Packed;
             }
@@ -416,7 +416,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
     case 3:
         if (Runner.Out() || Runner.Armor!=100 || !Waited(1.)) return;
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { if (Waited(8.)) Finish(Error); return; }
-        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=PryorsTrade::Posto || PC.FieldPouch[0].Count!=PryorsAlpha::Kits)
+        if (PC.FieldPouchSpaces()!=2 || PC.FieldPouch.Num()!=1 || PC.FieldPouch[0].Kind!=PryorsTrade::MedicKit || PC.FieldPouch[0].Count!=PryorsAlpha::Kits)
         { Finish(FString::Printf(TEXT("pouch lost after the knockout: spaces=%d inside=%d"),PC.FieldPouchSpaces(),PC.FieldPouch.Num())); return; }
         Advance(Stage,TEXT("returned-with-pouch"));
         break;

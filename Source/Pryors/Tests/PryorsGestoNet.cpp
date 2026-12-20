@@ -67,8 +67,8 @@ namespace PryorsGestoTest
                 static int32 Phase=0;
                 if (!Phase && P.Clock()-Start>3.)
                 {
-                    if (!PryorsTrade::Amount(Owner->Wallet.Carry,PryorsTrade::Seringa))
-                        Owner->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Seringa);
+                    if (!PryorsTrade::Amount(Owner->Wallet.Carry,PryorsTrade::Syringe))
+                        Owner->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Syringe);
                     P.HP=0;
                     P.Knock();
                     P.ForceNetUpdate();
@@ -110,14 +110,14 @@ namespace PryorsGestoTest
         {
             if (!Actor) return;
             static bool Seen=false;
-            if (P.Downed() && P.Consuming==PryorsTrade::Seringa)
+            if (P.Downed() && P.Consuming==PryorsTrade::Syringe)
             {
                 Seen=true;
                 const auto* Mesh=P.GetMesh();
                 const FVector Hand=Mesh->GetSocketTransform(TEXT("hand_r"),RTS_Component).GetLocation()
                     -Mesh->GetSocketTransform(TEXT("thigh_r"),RTS_Component).GetLocation();
                 UE_LOG(LogTemp,Display,TEXT("SYR_NET owner=%d gasp=%d t=%.4f hand=%.3f %.3f %.3f"),
-                    int32(P.IsLocallyControlled()),int32(PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SeringaGASP),
+                    int32(P.IsLocallyControlled()),int32(PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SyringeGASP),
                     P.Clock()-P.ConsumeStart,Hand.X,Hand.Y,Hand.Z);
             }
             else if (Seen && !P.Downed())

@@ -22,11 +22,19 @@ void APryorsCharacter::ApplyImpactLoss(int32 Loss)
     if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0) return;
     auto* Mode = GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Mode) return;
-    HP = FMath::Max(0, HP - Loss);
+    SetHealthAfterDamage(FMath::Max(0, HP - Loss),Armor);
     UseStart = 0;
     React(FVector::UpVector);
     if (!HP) Mode->Fall(this);
     ForceNetUpdate();
+}
+
+void APryorsCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)
+{
+    if (!HasAuthority()) return;
+    if (Health<HP || Protection<Armor) PainkillerRecoveryStart=-1.;
+    HP=Health;
+    Armor=Protection;
 }
 
 void APryorsCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
@@ -565,7 +573,7 @@ void APryorsCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool
         }
         if (ExpectedRevision!=KnockRevision(DownAt)) return;
         if (bDrop) UseStart=0;
-        else if (!UseStart && !Rescuer && Consuming!=PryorsTrade::Seringa) UseStart=Clock();
+        else if (!UseStart && !Rescuer && Consuming!=PryorsTrade::Syringe) UseStart=Clock();
         ForceNetUpdate();
         return;
     }

@@ -44,7 +44,7 @@ bool APryorsCharacter::CarriesSyringe() const
 {
     const auto* PC=Cast<APryorsPlayerController>(GetController());
     if (!PC) return false;
-    return PryorsTrade::Amount(PC->Wallet.Carry,PryorsTrade::Seringa) || PC->FieldCarries(PryorsTrade::Seringa);
+    return PryorsTrade::Amount(PC->Wallet.Carry,PryorsTrade::Syringe) || PC->FieldCarries(PryorsTrade::Syringe);
 }
 
 bool APryorsPlayerController::FieldCarries(uint8 Kind) const
@@ -121,7 +121,7 @@ void APryorsCharacter::DownTick(float Dt)
         }
     }
     // Bleeding pauses while a squad mate revives or the syringe is going in.
-    if (Rescuer || Consuming==PryorsTrade::Seringa)
+    if (Rescuer || Consuming==PryorsTrade::Syringe)
     {
         UseStart=0;
         return;
@@ -171,6 +171,7 @@ void APryorsCharacter::Knock()
     ConsumeStart=ConsumeEnd=0;
     BleedCarry=0;
     HP=0;
+    PainkillerRecoveryStart=-1.;
     ReloadUntil=EquipUntil=UseStart=0;
     bFiring=bAiming=false;
     ForceNetUpdate();
@@ -220,7 +221,7 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
     double BestDistance=PryorsDown::ReviveReach;
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
-        if (!Player->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==PryorsTrade::Seringa) continue;
+        if (!Player->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==PryorsTrade::Syringe) continue;
         const double Distance=FVector::Dist(It->GetActorLocation(),Player->GetActorLocation());
         if (Distance<=BestDistance) { Best=*It; BestDistance=Distance; }
     }

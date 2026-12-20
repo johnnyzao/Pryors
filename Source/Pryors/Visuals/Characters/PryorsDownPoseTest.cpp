@@ -164,7 +164,7 @@ namespace PryorsDownPoseTest
             // The body and props are from the pose evaluated on the previous tick.
             if (!SkinFolder.IsEmpty() && Injections==1 && Age>0.)
             {
-                PryorsPoseSkin::Dump(R,*R.GetMesh(),SkinFolder,TEXT("seringa"),R.DesignIndex(),
+                PryorsPoseSkin::Dump(R,*R.GetMesh(),SkinFolder,TEXT("syringe"),R.DesignIndex(),
                     FMath::Max(0.,Age-double(World->GetDeltaSeconds())));
                 ++SkinSamples;
             }
@@ -181,7 +181,7 @@ namespace PryorsDownPoseTest
             const FVector Spot=R.GetActorLocation()+Right*72.+Fwd*15.+Up*(Other->GetSimpleCollisionHalfHeight()-R.GetSimpleCollisionHalfHeight());
             Other->SetActorLocationAndRotation(Spot,(R.GetActorLocation()-Spot).GetSafeNormal2D().Rotation());
         }
-        if (R.Consuming==PryorsTrade::Seringa && World->GetTimeSeconds()>0. && R.Clock()>=R.ConsumeEnd)
+        if (R.Consuming==PryorsTrade::Syringe && World->GetTimeSeconds()>0. && R.Clock()>=R.ConsumeEnd)
         {
             R.Consuming=0;
             R.StandUp(PryorsDown::SyringeHealth);
@@ -231,14 +231,14 @@ namespace PryorsDownPoseTest
                 StartAt=T;
                 ++Injections;
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST syringe_variant=%s attempt=%d design=%d"),
-                    PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SeringaGASP ? TEXT("B") : TEXT("A"),Injections,R.DesignIndex());
-                R.Consuming=PryorsTrade::Seringa;
+                    PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SyringeGASP ? TEXT("B") : TEXT("A"),Injections,R.DesignIndex());
+                R.Consuming=PryorsTrade::Syringe;
                 R.ConsumeStart=R.Clock();
                 R.ConsumeEnd=R.Clock()+PryorsDown::SyringeSeconds;
                 // The controller keeps the gesture only while it is applying the same item.
                 if (auto* Owner=Cast<APryorsPlayerController>(PC))
                 {
-                    Owner->Applying=PryorsTrade::Seringa;
+                    Owner->Applying=PryorsTrade::Syringe;
                     Owner->ApplyEnd=R.ConsumeEnd;
                     Owner->HealthAtUse=R.DownHP;
                 }

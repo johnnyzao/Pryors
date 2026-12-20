@@ -32,7 +32,7 @@ namespace
     // once per use, independently of the hand, so turning does not drag it around.
     void RepairCase(APryorsCharacter& Runner, bool Active)
     {
-        static const FName Name(TEXT("EstivaCase"));
+        static const FName Name(TEXT("RepairKitCase"));
         auto* Case=FindObjectFast<UStaticMeshComponent>(&Runner,Name);
         if (!Active)
         {
@@ -45,7 +45,7 @@ namespace
         }
         if (Case && Case->GetStaticMesh()) return;
         UWorld* World=Runner.GetWorld();
-        FCollisionQueryParams Query(SCENE_QUERY_STAT(EstivaGround),false,&Runner);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(RepairKitGround),false,&Runner);
         const FVector Origin=Runner.GetActorLocation();
         const FVector Right=Runner.GetActorRightVector();
         const FVector Forward=Runner.GetActorForwardVector();
@@ -60,7 +60,7 @@ namespace
             if (World->OverlapBlockingTestByChannel(Hit.ImpactPoint+Up*9.,Rotation,ECC_Visibility,
                 FCollisionShape::MakeBox(FVector(16.2,9.5,8.2)),Query)) continue;
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,
-                TEXT("/Game/Pryors/Equipamento/Estiva/HD/SM_Estiva_Case.SM_Estiva_Case"));
+                TEXT("/Game/Pryors/Equipment/RepairKit/HD/SM_RepairKit_Case.SM_RepairKit_Case"));
             if (!Mesh) return;
             if (!Case)
             {
@@ -100,7 +100,7 @@ namespace
             Powder->SetGenerateOverlapEvents(false);
             Powder->SetCastShadow(false);
             Powder->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Sphere.Sphere")));
-            if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipamento/Cocaine/MI_Equip_powder.MI_Equip_powder")))
+            if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Cocaine/MI_Equip_powder.MI_Equip_powder")))
                 Powder->SetMaterial(0,Paint);
             // A small heap of 1.1 x 1.1 x 0.6 cm.
             Powder->SetRelativeScale3D(FVector(.011,.011,.006));
@@ -121,7 +121,7 @@ bool APryorsCharacter::ShowConsumeGesture() const
 {
     if (Out() || !SupplyInHand()) return false;
     // Knocked: only the legendary syringe, injected even while crawling.
-    if (Downed() && SupplyInHand()!=PryorsTrade::Seringa) return false;
+    if (Downed() && SupplyInHand()!=PryorsTrade::Syringe) return false;
     const double Now=Clock();
     // Give attacks the hands without changing the replicated application timer.
     const double ShotAt=IsLocallyControlled() ? LastShotAt : RemoteAt;
@@ -137,7 +137,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=PryorsConsume::For(Item);
     const bool bUsing=Gesture!=PryorsConsume::EGesture::None;
-    if (Gesture==PryorsConsume::EGesture::Repair || DressedSupply==PryorsTrade::Estiva)
+    if (Gesture==PryorsConsume::EGesture::Repair || DressedSupply==PryorsTrade::RepairKit)
         RepairCase(*this,Gesture==PryorsConsume::EGesture::Repair && !bRagdoll && OnFootNow());
     const bool bKit=Gesture==PryorsConsume::EGesture::Kit && !bRagdoll && OnFootNow();
     const bool bCostelas=(bKit || bSupplyShown) && PryorsMedkit::Props(*this,bKit,
@@ -184,7 +184,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
     BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bCostelas);
     if (Gesture==PryorsConsume::EGesture::Repair && bUsing && bProp &&
-        BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_Estiva"))
+        BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit"))
     {
         // Locate the cylinder OUTSIDE the palm, tangent to the closed fingers.
         // The tool and knuckles share one rigid frame even when turning or leaning.
