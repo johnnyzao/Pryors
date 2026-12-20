@@ -7,6 +7,7 @@
 #include "Animation/AnimSequence.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/Texture2D.h"
+#include "ImageUtils.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Engine/World.h"
@@ -73,6 +74,14 @@ void APryorsGallery::OpenWardrobe()
     Radius=182*FMath::Max(Aspect,1.78)*1.79+57;
     bFitting=true;
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Pessoas/Rua/Texturas/T_Rua_UI.T_Rua_UI"),nullptr,LOAD_NoWarn);
+#if WITH_EDITOR
+    if (!RavenPortrait && PryorsStreet::RavenAvailable())
+    {
+        const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),
+            TEXT("Humanoit/PrivateAssets/Raven-Fit10-Blender/Fit12/Unreal/FitLab/EvelynMercer.png"));
+        if (FPaths::FileExists(Photo)) RavenPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
+    }
+#endif
     Street=StreetSaved=PryorsStreet::Read();
     StreetHistory.Reset();
     StreetPieces=StreetPiecesSaved=StreetFitting::Read();

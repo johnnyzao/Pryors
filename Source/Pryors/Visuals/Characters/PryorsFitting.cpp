@@ -99,6 +99,7 @@ void Dress(USkeletalMeshComponent& Rig,const PryorsStreet::FLook& Look,int32 Pie
 {
     using namespace PryorsStreet;
     const int32 S=Look[Sex];
+    if (S==1 && RavenAvailable()) Pieces=0;
     for (const int32 Piece : {Jacket,(Pieces&Onda) ? Onda : Mask})
     {
         const FName Tag=Piece==Jacket ? TEXT("RuaJacket") : TEXT("RuaMask");
