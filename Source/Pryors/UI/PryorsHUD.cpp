@@ -27,6 +27,8 @@
 #include "PryorsPings.h"
 #include "PryorsNametags.h"
 #include "PryorsShot.h"
+#include "PryorsShoulderCover.h"
+#include "PryorsContact.h"
 #include "PryorsStore.h"
 #include "PryorsTamborCanvas.h"
 #include "PryorsNametags.h"
@@ -543,6 +545,37 @@ void APryorsHUD::DrawHUD()
         !(GS->bCity && LocalProfile && LocalProfile->Profile==PryorsCity::Civil))
     {
         DrawCrosshair(*Canvas,*PC,*P,P->CrosshairSpread(),P->ShotAge());
+        if (!P->Utility && !P->HasCase())
+        {
+            FVector Lens;
+            FRotator Look;
+            PC->GetPlayerViewPoint(Lens,Look);
+            const FVector Eye=P->ShotOrigin();
+            const FVector End=Lens+Look.Vector()*20000.;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsCoverHUD),false,P);
+            FHitResult Sight,Cover;
+            uint8 Kind=0;
+            uint64 Address=0;
+            PryorsShot::Resolve(GetWorld(),Lens,End,Query,Sight,Kind,Address);
+            const FVector Target=Sight.bBlockingHit ? FVector(Sight.ImpactPoint) : End;
+            PryorsShot::Resolve(GetWorld(),Eye,Target,Query,Cover,Kind,Address);
+            if (Cover.bBlockingHit && Cover.Distance<500 && Kind!=PryorsContact::Glass &&
+                !Cast<APryorsCharacter>(Cover.GetActor()) && Cover.Distance+1.<FVector::Distance(Eye,Target))
+            {
+                const auto* Victim=Cast<APryorsCharacter>(Sight.GetActor());
+                if (Victim) Query.AddIgnoredActor(Victim);
+                const bool Exposed=Victim && !Cast<APryorsCar>(Cover.GetActor()) &&
+                    PryorsShoulderCover::Clear(*GetWorld(),Eye,Lens,FRotationMatrix(Look).GetUnitAxis(EAxis::Y),
+                        Target,Cover,Query);
+                const FVector Screen=Canvas->Project(Cover.ImpactPoint);
+                const float R=FMath::Max(4.f,Canvas->SizeY/180.f);
+                if (!Exposed && Screen.Z>0)
+                {
+                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor::Black,5);
+                    DrawLine(Screen.X-R,Screen.Y,Screen.X+R,Screen.Y,FLinearColor(1.f,.38f,.06f),2);
+                }
+            }
+        }
         if (P->MarkerSeconds>0)
         {
             const float Duration=P->bLastCleared ? .25f : .14f;
