@@ -1188,14 +1188,46 @@ void APryorsCharacter::UseCar()
     ServerUseCar(Ride && CarLook.bInitialized ? CarLook.Rotation() : GetControlRotation());
 }
 // Only the local player holds the car key, so one hold per process is enough.
-static struct { TWeakObjectPtr<const APryorsCharacter> Who; double Start=0; } GCarHold;
+static struct
+{
+    TWeakObjectPtr<const APryorsCharacter> Who;
+    double Start=0;
+    TWeakObjectPtr<APryorsCar> Car;
+    uint8 Seat=0;
+    bool Opening=false;
+} GCarHold;
+
+void APryorsCharacter::ServerExitHold_Implementation(bool Start)
+{
+    if (!Ride) return;
+    if (Start && (Out() || bKnocked || !PryorsImpact::CanExit(Ride->ExitSpeedCmSec(),false))) return;
+    Ride->ExitHold(RideSeat,Start);
+}
+
 void APryorsCharacter::PressCar()
 {
-    GCarHold={};
+    if (GCarHold.Who==this) return;
     if (!Ride) { UseCar(); return; }
-    GCarHold={this,GetWorld()->GetTimeSeconds()};
+    const bool Opening=Ride->FleetIndex()>=1 && Ride->FleetIndex()<=7 &&
+        PryorsImpact::CanExit(Ride->ExitSpeedCmSec(),false);
+    GCarHold={this,GetWorld()->GetTimeSeconds(),Ride.Get(),RideSeat,Opening};
+    if (Opening)
+    {
+        if (!HasAuthority()) Ride->ExitHold(RideSeat,true);
+        ServerExitHold(true);
+    }
 }
-void APryorsCharacter::ReleaseCar(){ if (GCarHold.Who==this) GCarHold={}; }
+void APryorsCharacter::ReleaseCar()
+{
+    if (GCarHold.Who!=this) return;
+    if (GCarHold.Opening && GCarHold.Car.IsValid())
+    {
+        if (!HasAuthority() || Ride!=GCarHold.Car.Get() || RideSeat!=GCarHold.Seat)
+            GCarHold.Car->ExitHold(GCarHold.Seat,false);
+        if (Ride==GCarHold.Car.Get() && RideSeat==GCarHold.Seat) ServerExitHold(false);
+    }
+    GCarHold={};
+}
 float APryorsCharacter::CarHoldFraction() const
 {
     if (GCarHold.Who!=this || !GCarHold.Start || !Ride) return 0.f;
@@ -1205,7 +1237,8 @@ void APryorsCharacter::CarHoldTick()
 {
     if (!PryorsSeats::IsOpen(*this)) PryorsSeats::Close(*this);
     if (GCarHold.Who!=this || !GCarHold.Start) return;
-    if (!Ride || !IsLocallyControlled() || Out() || bKnocked) { GCarHold={}; return; }
+    if (!Ride || Ride!=GCarHold.Car.Get() || RideSeat!=GCarHold.Seat ||
+        !IsLocallyControlled() || Out() || bKnocked) { ReleaseCar(); return; }
     if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
     // One exit per hold: release and press again to retry if the car is still too fast.
     GCarHold={};
@@ -1214,7 +1247,12 @@ void APryorsCharacter::CarHoldTick()
 void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
 {
     if (Out() || bKnocked) return;
-    if (Ride) { Dismount(false,ExitView); return; }
+    if (Ride)
+    {
+        Dismount(false,ExitView);
+        if (Ride) Ride->ExitHold(RideSeat,false);
+        return;
+    }
     if (HasCase()) return;
     auto* Car=APryorsCar::Near(this);
     const auto* Bay=GetWorld()->GetGameState<APryorsGameState>();
@@ -1283,6 +1321,8 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
             && !GetWorld()->LineTraceTestByChannel(Exit,Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
     }
     if (!Free && !bForce) return;
+    if (bForce || (RideSeat>=2 && Car->GetActorTransform().InverseTransformPosition(Exit).Y<=0.))
+        Car->ExitHold(RideSeat,false);
     if (!bForce) Car->UseSideDoor(RideSeat,Exit,true);
     RideSeat=0;
     Ride=nullptr;

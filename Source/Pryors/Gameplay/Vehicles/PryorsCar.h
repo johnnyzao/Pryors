@@ -127,6 +127,7 @@ public:
     void PlaceCamera(const struct FPryorsCarLook& Look,FMinimalViewInfo& View) const;
     int32 Seats() const;
     void UseSideDoor(int32 Seat, const FVector& Position, bool bExit);
+    void ExitHold(uint8 Seat,bool Start);
     // Seat 0 is the wheel, 1 the front passenger and 2 the back (PryorsSeats.cpp).
     int32 SeatCount() const;
     APryorsCharacter* Occupant(int32 Seat) const;
@@ -144,8 +145,8 @@ public:
     static APryorsCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FPryorsDoorTest;
-    UFUNCTION(NetMulticast, Unreliable)
-    void AnimateSideDoor(uint8 Door, bool bExit);
+    UFUNCTION(NetMulticast, Reliable)
+    void AnimateSideDoor(uint8 Door, bool bExit, bool bPreparing, bool bCancel);
     void TickSideDoors(float Dt);
     void ResetSideDoors();
     TSharedPtr<struct FPryorsSideDoors> SideDoorVisual;
@@ -155,6 +156,9 @@ private:
         float Initial = 0.f;
         float Angle = 0.f;
         bool bExit = false;
+        bool Preparing = false;
+        bool Cancelling = false;
+        double Started = 0.;
         bool bActive = false;
     };
     FDoorMotion SideMotion[4];
