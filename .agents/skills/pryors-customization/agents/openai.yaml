@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pryors · Personalização"
+  short_description: "Adiciona opções independentes de rosto e corpo"
+  default_prompt: "Usa $pryors-customization para preparar uma barba independente do cabelo."

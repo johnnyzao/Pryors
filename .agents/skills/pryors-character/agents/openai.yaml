@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pryors · Personagens"
+  short_description: "Cria personagens do Humanoit ao Unreal Engine"
+  default_prompt: "Usa $pryors-character para preparar uma nova personagem com as referências locais e validar o resultado no Vestuário e em partida."
