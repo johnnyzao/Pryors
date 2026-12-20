@@ -150,16 +150,14 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         FVector Forward=Other->GetActorForwardVector(),Centre=Capsule->GetComponentLocation();
         if (ShotAge>0. && !Other->Ride)
             PryorsRewind::BodyFrame(Other,ShotAge,Centre,Forward,Radius,HalfHeight);
-        const FVector Right=FVector::CrossProduct(FVector::UpVector,Forward);
         const auto& Profile=PryorsRules::Designs[DesignIndex()];
         for (int32 Index=0;Index<Points.Num();++Index)
         {
             const FVector& Contact=Points[Index];
-            const FVector Offset=Contact-Centre;
-            const double Along=Offset.Z/HalfHeight;
+            const double Along=(Contact.Z-Centre.Z)/HalfHeight;
             const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
             const auto Zone=bHead ? PryorsRules::HitZone::Head :
-                Other->Ride ? PryorsRules::HitZone::Torso : PryorsRules::BodyZoneAt(Along,Offset.Dot(Right)/Radius);
+                Other->Ride ? PryorsRules::HitZone::Upper : PryorsRules::BodyZoneAt(Along);
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
