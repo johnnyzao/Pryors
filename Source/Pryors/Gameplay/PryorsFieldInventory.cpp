@@ -165,7 +165,7 @@ bool APryorsPlayerController::EquipPatioItem(APryorsCharacter& Runner,int32 Desi
     bool Allowed=AdminMode();
 #if !UE_BUILD_SHIPPING
     if (HasAuthority() && GetPawn()==&Runner && GetNetMode()==NM_DedicatedServer &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")))
+        (FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")) || FParse::Param(FCommandLine::Get(),TEXT("PryorsGestoNet"))))
     {
         if (!bFieldReady) BeginField(Runner);
         Allowed=true;
@@ -568,7 +568,7 @@ void APryorsPlayerController::SyncMagazines(APryorsCharacter& Runner)
     if (!HasAuthority() || !bFieldReady) return;
     for (int32 Cell=0;Cell<2;++Cell)
     {
-        const int32 Design=Cell ? 1 : Runner.PrimaryDesign;
+        const int32 Design=Cell ? Runner.SidearmDesign : Runner.PrimaryDesign;
         int32& Pool=Cell ? Runner.SpareCharge : Runner.Charge;
         auto* Item=FieldEquipment.FindByPredicate([&](const FPryorsFieldItem& Entry)
             { return Entry.Cell==Cell && Entry.Kind==WeaponBase+Design; });

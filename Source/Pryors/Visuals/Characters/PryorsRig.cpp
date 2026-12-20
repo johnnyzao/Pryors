@@ -79,6 +79,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,bCompact);
     DOREPLIFETIME_CONDITION(APryorsCharacter,bTucked,COND_SimulatedOnly);
     DOREPLIFETIME(APryorsCharacter,PrimaryDesign);
+    DOREPLIFETIME(APryorsCharacter,SidearmDesign);
     DOREPLIFETIME(APryorsCharacter,Pendant);
     DOREPLIFETIME(APryorsCharacter,AccessorySet);
     DOREPLIFETIME(APryorsCharacter,Utility);
@@ -131,7 +132,7 @@ void APryorsCharacter::RefreshPractice()
     ReloadUntil=EquipUntil=ServerReady=0;
     ResetLowMove();
     Charge=PryorsFps::Magazine(PrimaryDesign);
-    SpareCharge=PryorsFps::Magazine(1);
+    SpareCharge=PryorsFps::Magazine(SidearmDesign);
 }
 void APryorsCharacter::Swap(){ ServerSwap(); }
 void APryorsCharacter::Reload(){ ServerReload(); }
@@ -141,7 +142,7 @@ void APryorsCharacter::ServerSwap_Implementation()
     if (const auto* Shop=FPryorsBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
     if (const auto* PC=Cast<APryorsPlayerController>(GetController()); PC && PC->FieldReady() &&
-        !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : 1)) return;
+        !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     bCompact=!bCompact;
     bHolstered=false;
     EquipUntil=Clock()+.47;
@@ -164,12 +165,10 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
-        bCompact=Choice==1;
-        if (!bCompact)
-        {
-            PrimaryDesign=Choice;
-            Charge=FMath::Min(Charge,Capacity());
-        }
+        bCompact=Estaleiro::IsPistol(Choice);
+        (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
+        int32& Loaded=bCompact ? SpareCharge : Charge;
+        Loaded=FMath::Min(Loaded,Capacity());
     }
     bHolstered=false;
     EquipUntil=Clock()+.47;
