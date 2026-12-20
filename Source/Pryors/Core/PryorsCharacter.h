@@ -4,6 +4,7 @@
 #include "GameFramework/Character.h"
 #include "PryorsRules.h"
 #include "PryorsFpsRules.h"
+#include "PryorsRecoil.h"
 #include "PryorsPings.h"
 #include "PryorsReloadView.h"
 #include "PryorsPerspective.h"
@@ -308,6 +309,7 @@ private:
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     UPROPERTY() TObjectPtr<USoundBase> Chime;
     double NextAttempt = 0;
+    PryorsFps::FVerticalRecoil VerticalRecoil;
     double NextAutoReload = 0;
     double ServerReady = 0;
     bool bFiring = false;
