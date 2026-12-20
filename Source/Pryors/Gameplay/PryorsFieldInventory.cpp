@@ -146,7 +146,7 @@ void APryorsGameMode::SpawnFieldCaches()
         if (!AHeistEvents::Find(GetWorld())) GetWorld()->SpawnActor<AHeistEvents>();
         return;
     }
-    const TArray<uint8> Locker={Lota,Pills,Fonte,Calafate,Pills,Conserva,Silk,Fonte,Cocaine,Escuta,
+    const TArray<uint8> Locker={Barra,Pills,Fonte,Calafate,Pills,Conserva,Silk,Fonte,Cocaine,Escuta,
         Posto,Pills,Pills,Norteiro,Fonte,Conserva};
     const TArray<uint8> Crate={Conserva,Bica,Fonte,Pills,Vazante,Silk,Cocaine,Fonte,Pills,Watch,
         Escuta,Pills,Silk,Fonte,Pills,Conserva};
@@ -306,7 +306,7 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
 
 void APryorsPlayerController::UpdateMarketVest(APryorsCharacter& Runner,uint8 Vest,bool bResetArmor)
 {
-    if (Vest && (Vest<PryorsTrade::Lota || Vest>PryorsTrade::Ribeira)) return;
+    if (Vest && (Vest<PryorsTrade::Barra || Vest>PryorsTrade::Ribeira)) return;
     Wallet.Vest=Vest;
     Runner.SetPlateVest(Vest,bResetArmor);
     if (!bFieldReady) return;
@@ -1064,13 +1064,6 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
         (Source==&FieldEquipment || Destination==&FieldEquipment))
     {
         if (Applying) { CityNotice(TEXT("Finish applying before changing vests")); return; }
-        auto Next=Wallet;
-        Next.Vest=Destination==&FieldEquipment && Item.bPersonal ? Item.Kind : 0;
-        if (Next.Used()+Goods().Load()>Next.Capacity())
-        {
-            CityNotice(TEXT("Free cargo space before removing the Fishmarket"));
-            return;
-        }
     }
 
     if (Zone==EZone::Equipment)

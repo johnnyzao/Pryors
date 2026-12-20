@@ -145,7 +145,7 @@ void APryorsCharacter::BeginPlay()
     // Deferred TestZone bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateTest")))
     {
-        SetPlateVest(6,true);
+        SetPlateVest(PryorsTrade::Barra,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
     }

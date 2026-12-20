@@ -16,7 +16,7 @@ namespace
         {PryorsTrade::Conserva,20,2,TEXT("Conserva")}, {PryorsTrade::Conserva,25,2,TEXT("Conserva")},
         {PryorsTrade::Posto,50,4,TEXT("Kit"),TEXT("PlacaKit")}, {PryorsTrade::Posto,55,4,TEXT("Kit"),TEXT("PlacaKit")},
         {PryorsTrade::Estiva,60,5,TEXT("Estiva"),TEXT("GestoArma")}, {PryorsTrade::Estiva,65,5,TEXT("Estiva"),TEXT("GestoArma")},
-        {PryorsTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {PryorsTrade::Lota,20,7,TEXT("Colete"),TEXT("GestoArma")}
+        {PryorsTrade::Plate,20,6,TEXT("Placa"),TEXT("PlacaKit")}, {PryorsTrade::Barra,20,7,TEXT("Colete"),TEXT("GestoArma")}
     };
 }
 
@@ -61,7 +61,7 @@ void APryorsCharacter::UpdateConsumeAudio()
         return;
     }
     // Pills borrow the approved Sardines mix (same Eat gesture and length) until a take of their own is approved.
-    const int32 Item=Consuming>=PryorsTrade::Lota && Consuming<=PryorsTrade::Ribeira ? PryorsTrade::Lota :
+    const int32 Item=Consuming>=PryorsTrade::Barra && Consuming<=PryorsTrade::Ribeira ? PryorsTrade::Barra :
         Consuming==PryorsTrade::Pills ? PryorsTrade::Conserva : Consuming;
     const int32 Tenths=FMath::RoundToInt((ConsumeEnd-ConsumeStart)*10.);
     int32 Group=INDEX_NONE;

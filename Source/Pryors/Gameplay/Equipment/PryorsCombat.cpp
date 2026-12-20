@@ -286,13 +286,13 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
     {
-        SetPlateVest(PryorsTrade::Lota,true);
+        SetPlateVest(PryorsTrade::Barra,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateTest")))
     {
-        SetPlateVest(6,true);
+        SetPlateVest(PryorsTrade::Barra,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_PLATE_TEST bot armor=%d"),Armor);
     }

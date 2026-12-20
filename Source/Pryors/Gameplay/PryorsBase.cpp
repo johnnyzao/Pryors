@@ -258,6 +258,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         }
         else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
     }
+    PryorsTrade::UpgradeVest(Next);
     if (!Next.Check()) return false;
     *this=Next;
     return true;

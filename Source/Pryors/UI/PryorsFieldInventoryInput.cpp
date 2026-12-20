@@ -37,9 +37,14 @@ namespace
         if (!PryorsTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
-        auto& Entry=Textures.FindOrAdd(Kind);
+        auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(PryorsTrade::Barra) : Kind);
         if (!Entry.IsValid())
         {
+            if (IsVest(Kind))
+            {
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Colete/T_Vest.T_Vest"));
+                return Entry.Get();
+            }
             if (Kind>=PryorsTrade::Bica && Kind<=PryorsTrade::Calafate)
             {
                 Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));
