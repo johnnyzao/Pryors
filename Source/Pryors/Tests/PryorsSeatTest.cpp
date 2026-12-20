@@ -1,3 +1,4 @@
+#include "Misc/DelayedAutoRegister.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsSeats.h"
 #include "PryorsCar.h"
@@ -230,12 +231,10 @@ namespace
         else Host(*World,*Me,World->GetTimeSeconds());
     }
 
-    struct FSeatTestStart
+    // The packaged executable initializes its command line after static construction.
+    FDelayedAutoRegisterHelper GSeatTestStart(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
     {
-        FSeatTestStart()
-        {
-            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsSeatTest"))) FWorldDelegates::OnWorldTickEnd.AddStatic(&Tick);
-        }
-    } GSeatTestStart;
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsSeatTest"))) FWorldDelegates::OnWorldTickEnd.AddStatic(&Tick);
+    });
 }
 #endif
