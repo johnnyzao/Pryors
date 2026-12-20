@@ -712,7 +712,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             if (!Pouch.IsEmpty() || Pack.Num()!=1) UE_LOG(LogTemp,Error,TEXT("PRYORS_POUCH kind %d"),Kind);
             Check(TEXT("refused"),Pouch.IsEmpty() && Pack.Num()==1);
         }
-        const int32 Accepted[]={PryorsTrade::Estiva,PryorsTrade::Fonte,Dobra,PryorsTrade::Conserva,Posto,PryorsTrade::Cocaine,Plate,Seringa,
+        const int32 Accepted[]={PryorsTrade::Estiva,PryorsTrade::Fonte,Dobra,PryorsTrade::Conserva,Posto,PryorsTrade::Cocaine,Plate,Seringa,PryorsTrade::Pills,
             AmmoBase,AmmoBase+1,AmmoBase+2,AmmoBase+3,AmmoBase+4};
         for (const int32 Kind : Accepted)
         {
@@ -963,6 +963,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 !IsPistol(WeaponBase) && FreeShortcut({0,0,0,0,0,0},WeaponBase+1)==1 && !AcceptsShortcut(1,Dobra) &&
                 AcceptsShortcut(4,UtilityBase) && !AcceptsShortcut(4,Plate) &&
                 AcceptsShortcut(5,Dobra) && AcceptsShortcut(5,Posto) && AcceptsShortcut(5,Conserva) &&
+                AcceptsShortcut(5,PryorsTrade::Pills) &&
                 !AcceptsShortcut(5,UtilityBase) && !AcceptsShortcut(5,Plate);
             const TArray<FPryorsFieldItem> Pack={{1,UtilityBase},{2,Plate}};
             const TArray<int32> Keys={0,0,2,0,1,0};
