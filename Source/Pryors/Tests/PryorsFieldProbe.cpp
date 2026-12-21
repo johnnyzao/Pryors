@@ -12,6 +12,7 @@
 #include "PryorsStudio.h"
 #include "Engine/StaticMesh.h"
 #include "PryorsAlpha.h"
+#include "PryorsMaps.h"
 #include "PryorsCasings.h"
 #include "PryorsCar.h"
 #include "Engine/Texture2D.h"
@@ -110,6 +111,12 @@ namespace
         return PC.GetMousePosition(Actual.X,Actual.Y) && Match(Actual);
     }
 
+    // A clear straight road with room to drive towards -X. Porto/Gaia: Rua das Traseiras, street level at 402.
+    FVector ClearRoad(const UWorld* World)
+    {
+        return PryorsMaps::IsTwin(World) ? FVector(6000,83100,402) : FVector(11000,21400,0);
+    }
+
     bool PlaceAtHouse(APryorsPlayerController& PC,APryorsCharacter& Runner)
     {
         if (Runner.Ride || PC.FieldOpen()) return false;
@@ -139,10 +146,10 @@ namespace
         {
             if (It->Driver || !It->Running()) continue;
             It->Park();
-            // Outer road beyond the blocks. Leave room for both moves at full throttle.
-            It->SetActorLocationAndRotation(FVector(11000,21400,73),FRotator(0,180,0));
+            const FVector Road=ClearRoad(Runner.GetWorld());
+            It->SetActorLocationAndRotation(Road+FVector(0,0,73),FRotator(0,180,0));
             It->ResetMotion();
-            Runner.StartLife(FVector(bAtBoot ? 11185 : 10815,21230,100),FRotator(0,180,0));
+            Runner.StartLife(Road+FVector(bAtBoot ? 185 : -185,-170,100),FRotator(0,180,0));
             return APryorsCar::Near(&Runner)==*It;
         }
         return false;
@@ -1142,13 +1149,15 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     else if (Verb==TEXT("road") && Parts.Num()==2 && !Runner->Ride && !Controller.FieldOpen())
     {
         // The quay approach crosses the bank. Use the clear outer road for the sprint.
-        Runner->StartLife(FVector(11600,21400,100),FRotator(0,180,0));
+        Runner->StartLife(ClearRoad(World)+FVector(600,0,100),FRotator(0,180,0));
         Controller.SetControlRotation(FRotator(0,180,0));
         bOk=true;
     }
     else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
     else if ((Verb==TEXT("car") || Verb==TEXT("carfront")) && Parts.Num()==2)
         bOk=PlaceCar(Controller,*Runner,Verb==TEXT("car"));
+    else if (Verb==TEXT("carkey") && Parts.Num()==3)
+        bOk=PryorsKeys::Set(EPryorsAction::Car,KeyByName(Parts[2]))!=PryorsKeys::EResult::Reserved;
     else if (Verb==TEXT("dual") && Parts.Num()==2)
     {
         using A=EPryorsAction;

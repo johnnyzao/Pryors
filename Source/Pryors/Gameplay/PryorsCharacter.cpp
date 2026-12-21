@@ -190,7 +190,11 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     using Fn = void (APryorsCharacter::*)();
     auto Bind = [&](EPryorsAction Binding, Fn Press, Fn Release=nullptr, bool bContinuous=false, Fn Cancel=nullptr)
     {
-        const FKey Primary=PryorsKeys::Get(Binding),Secondary=PryorsKeys::Get(Binding,true);
+        FKey Primary=PryorsKeys::Get(Binding),Secondary=PryorsKeys::Get(Binding,true);
+        // PressUse handles a key shared with the car.
+        if (Binding==EPryorsAction::Car)
+            for (FKey* Key : {&Primary,&Secondary})
+                if (PryorsKeys::Is(EPryorsAction::Use,*Key)) *Key=FKey();
         if (!Primary.IsValid() && !Secondary.IsValid()) return;
         auto* Action = NewObject<UInputAction>(OnFoot);
         // UE suppresses held Boolean keys when a pawn installs its mappings.
@@ -218,7 +222,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand);
     Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::ReleaseFire,false,&APryorsCharacter::StopFire);
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
-    Bind(A::Use,&APryorsCharacter::TryPickup,&APryorsCharacter::ReleaseUse);
+    Bind(A::Use,&APryorsCharacter::PressUse,&APryorsCharacter::ReleaseUseKey);
     Bind(A::Car,&APryorsCharacter::PressCar,&APryorsCharacter::ReleaseCar);
     Bind(A::Pass,&APryorsCharacter::Pass);
     Bind(A::Drop,&APryorsCharacter::LeaveCase);
@@ -491,6 +495,7 @@ void APryorsCharacter::SuspendMatchInput()
     ConsumeMovementInputVector();
     bSlowHeld=false;
     Walk();
+    CancelUseTap();
     ReleaseUse();
     if (Ride && Ride->Driver==this) ServerDrive(0,0,false,0);
 }

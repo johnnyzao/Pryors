@@ -25,6 +25,14 @@
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
+#include "PryorsBlock.h"
+#include "PryorsCity.h"
+#include "PryorsDownRules.h"
+#include "PryorsKeys.h"
+#include "PryorsMaps.h"
+#include "PryorsPlayerState.h"
+#include "PryorsTrade.h"
+#include "PryorsTradeRules.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
@@ -1455,6 +1463,88 @@ static struct
     bool Opening=false;
 } GCarHold;
 
+// Press of the shared interact key inside a car, until it is known to be a tap or a hold.
+static struct
+{
+    TWeakObjectPtr<const APryorsCharacter> Who;
+    double Start=0;
+} GUseTap;
+
+// The car that ServerUseCar would let this runner enter.
+static bool CanBoard(APryorsCharacter& Runner)
+{
+    if (!Runner.OnFootNow() || Runner.HasCase()) return false;
+    const auto* Car=APryorsCar::Near(&Runner);
+    const auto* GS=Runner.GetWorld()->GetGameState<APryorsGameState>();
+    return Car && !(Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) && !Car->IsOverturned() &&
+        FMath::Abs(Car->Speed)<=120 && Car->Seats()<Car->SeatCount() && ((GS && GS->bCity) || Car->bEast==Runner.East());
+}
+
+// Something in reach that the interact key would use. Mirrors APryorsGameMode::Interact with
+// replicated state. A new squad invite does not count, so a friend beside the car never blocks the door.
+static bool HasInteraction(APryorsCharacter& Runner)
+{
+    const auto* World=Runner.GetWorld();
+    const auto* GS=World->GetGameState<APryorsGameState>();
+    const auto* Mine=Runner.GetPlayerState<APryorsPlayerState>();
+    if (!GS) return true;
+    if (APryorsPlayerController::FieldNearbyBoot(Runner)) return true;
+    const FVector Here=Runner.GetActorLocation();
+    const FVector View=Runner.GetControlRotation().Vector().GetSafeNormal2D();
+    for (TActorIterator<APryorsCharacter> It(World);It;++It)
+    {
+        if (*It==&Runner) continue;
+        const FVector Offset=It->GetActorLocation()-Here;
+        if (Runner.SquadMate(**It) && It->Downed() && !It->Rescuer && It->Consuming!=PryorsTrade::Syringe &&
+            Offset.Size()<=PryorsDown::ReviveReach) return true;
+        const auto* Other=It->GetPlayerState<APryorsPlayerState>();
+        if (!Mine || !Other || !It->OnFootNow()) continue;
+        if (Mine->SquadInviteFrom && Mine->SquadInviteFrom==Other->GetPlayerId() && Offset.Size2D()<=250. &&
+            FVector::DotProduct(Offset.GetSafeNormal2D(),View)>=.85) return true;
+        if (GS->bCity && Mine->Profile==PryorsCity::Police && Other->Profile==PryorsCity::Thief && Other->bWanted &&
+            Offset.Size()<=210.) return true;
+    }
+    const auto Near=[&Here](const FVector& Point){ return FVector::DistSquared(Here,Point)<=FMath::Square(PryorsCity::Reach); };
+    const bool bBlock=GS->Block.IsValid();
+    if (GS->bCity)
+    {
+        if (!bBlock && PryorsMaps::AtMarket(World,Here)) return true;
+        if (!Mine) return false;
+        // The TestZone has no job points, only the bag.
+        if (bBlock && GS->Block->Shop.bLab && (GS->bLocked || Mine->Profile!=PryorsCity::Thief)) return false;
+        if (Mine->Profile==PryorsCity::Civil)
+        {
+            const auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
+            if (!PC) return false;
+            if (PC->bParcel) return Near(bBlock ? FPryorsBlock::Depot : PryorsMaps::Depot(World,Here));
+            return Near(bBlock ? FPryorsBlock::Dispatch : PryorsMaps::Dispatch(World));
+        }
+        if (Mine->Profile!=PryorsCity::Thief) return false;
+        if (!bBlock && APryorsConsignment::Nearby(&Runner)) return true;
+        if (GS->bLocked) return bBlock && (Near(FPryorsBlock::Card) || Near(FPryorsBlock::Vault));
+    }
+    if (GS->Carrier>=0) return false;
+    if (GS->Cargo) return APryorsCar::Near(&Runner,true)==GS->Cargo && FMath::Abs(GS->Cargo->Speed)<60;
+    return FVector::DistSquared(Here,GS->Bag)<=FMath::Square(235.);
+}
+
+void APryorsCharacter::PressUse()
+{
+    if (!PryorsKeys::CarSharesUse() || Downed()) { TryPickup(); return; }
+    if (Ride) { GUseTap={this,GetWorld()->GetTimeSeconds()}; return; }
+    if (CanBoard(*this) && !HasInteraction(*this)) UseCar();
+    else TryPickup();
+}
+void APryorsCharacter::ReleaseUseKey()
+{
+    const bool bTap=GUseTap.Who==this && Ride && !Out() && !bKnocked;
+    CancelUseTap();
+    if (bTap) ServerHatch();
+    else if (PryorsKeys::CarSharesUse()) ReleaseCar();
+    ReleaseUse();
+}
+void APryorsCharacter::CancelUseTap() { GUseTap={}; }
+
 void APryorsCharacter::ServerExitHold_Implementation(bool Start)
 {
     if (!Ride) return;
@@ -1494,6 +1584,15 @@ float APryorsCharacter::CarHoldFraction() const
 void APryorsCharacter::CarHoldTick()
 {
     if (!PryorsSeats::IsOpen(*this)) PryorsSeats::Close(*this);
+    if (GUseTap.Who==this)
+    {
+        if (!Ride || !IsLocallyControlled() || Out() || bKnocked) CancelUseTap();
+        else if (GetWorld()->GetTimeSeconds()-GUseTap.Start>=UseTapSeconds)
+        {
+            CancelUseTap();
+            PressCar();
+        }
+    }
     if (GCarHold.Who!=this || !GCarHold.Start) return;
     if (!Ride || Ride!=GCarHold.Car.Get() || RideSeat!=GCarHold.Seat ||
         !IsLocallyControlled() || Out() || bKnocked) { ReleaseCar(); return; }

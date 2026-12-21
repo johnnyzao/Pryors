@@ -9,6 +9,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
+#include "PryorsKeys.h"
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsMaps.h"
@@ -507,7 +508,7 @@ void APryorsPlayerController::Probe()
             if (Verb==TEXT("walk")) Key(EKeys::W,Arg==TEXT("on"));
         }
         if (Verb==TEXT("use")) Key(EKeys::E,Arg==TEXT("on"));
-        if (Verb==TEXT("car")) Key(EKeys::F,Arg==TEXT("on"));
+        if (Verb==TEXT("car")) Key(PryorsKeys::Get(EPryorsAction::Car),Arg==TEXT("on"));
         if (Verb==TEXT("tab")) Key(EKeys::Tab,Arg==TEXT("on"));
         if (Verb==TEXT("map") && MapOpen()!=(Arg==TEXT("on"))) { Key(EKeys::M,true); Key(EKeys::M,false); }
         if (Verb==TEXT("haze") && FParse::Param(FCommandLine::Get(),TEXT("PryorsHUDProbe")))

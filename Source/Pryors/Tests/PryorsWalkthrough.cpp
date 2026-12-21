@@ -721,6 +721,13 @@ namespace PryorsWalkthrough
         const auto* GS = World->GetGameState<APryorsGameState>();
         const auto* PS = Runner.GetPlayerState<APryorsPlayerState>();
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
+        // These scripts press F for the car and E for the trunk as separate keys.
+        // Pryors.TestCarKey covers the default, where E does both.
+        static bool bSplitCarKey=false;
+        if (!bSplitCarKey && !FParse::Param(FCommandLine::Get(),TEXT("PryorsKeys")) &&
+            !FParse::Param(FCommandLine::Get(),TEXT("PryorsSettings")))
+            PryorsKeys::Set(EPryorsAction::Car,EKeys::F);
+        bSplitCarKey=true;
         FString Inspection;
         if (World->GetNetMode()==NM_Standalone && FParse::Value(FCommandLine::Get(),TEXT("LamboInspect="),Inspection))
         {

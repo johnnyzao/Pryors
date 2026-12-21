@@ -5,6 +5,7 @@
 #include "PryorsBay.h"
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"
+#include "PryorsKeys.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/FileHelper.h"
@@ -54,8 +55,8 @@ namespace
                 if (Driving)
                 {
                     Car=World.SpawnActor<APryorsCar>(Path[0]+FVector(0,0,73),Facing);
-                    Key(EKeys::F,true);
-                    Key(EKeys::F,false);
+                    Key(PryorsKeys::Get(EPryorsAction::Car),true);
+                    Key(PryorsKeys::Get(EPryorsAction::Car),false);
                 }
                 return;
             }

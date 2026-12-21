@@ -123,7 +123,7 @@ void APryorsGameMode::SpawnFieldCaches()
     if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsFieldTest")))
     {
         if (auto* Fixture=APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::House,
-            FVector(13500,900,23),TEXT("Balcony"),Seed(*this,House)))
+            PryorsMaps::IsTwin(GetWorld()) ? FVector(8000,83100,425) : FVector(13500,900,23),TEXT("Balcony"),Seed(*this,House)))
             Fixture->Tags.Add(TEXT("FieldTestHouse"));
     }
 #endif
