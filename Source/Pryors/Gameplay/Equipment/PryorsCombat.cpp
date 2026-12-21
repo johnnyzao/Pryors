@@ -444,8 +444,9 @@ void APryorsCharacter::UpdateState(float Dt)
                 // Overlapping pedals brake to rest, without requesting a rear lock or reversing.
                 const bool bAccelerate=Down(EPryorsAction::Forward);
                 const bool bReverse=Down(EPryorsAction::Backward);
+                const int8 PitchInput=Ride->IsMotorcycle() ? int(Down(EPryorsAction::Run))-int(Down(EPryorsAction::Crouch)) : 0;
                 ServerDrive(bReverse ? -1 : int(bAccelerate),
-                    int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left)),Down(EPryorsAction::Jump) || (bAccelerate && bReverse));
+                    int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left)),Down(EPryorsAction::Jump) || (bAccelerate && bReverse),PitchInput);
             }
         }
     }
