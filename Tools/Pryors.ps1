@@ -13,6 +13,7 @@ param(
     [switch]$Urus,
     [switch]$UrusLab,
     [switch]$BikePair,
+    [switch]$DoorLineup,
     [switch]$Training,
     [switch]$Base,
     [switch]$CityServer,
@@ -216,6 +217,7 @@ if ($Action -eq 'Live') {
         if ($Urus -or $UrusLab) { $options+=" -TestUrus" }
         if ($UrusLab) { $options+=" -UrusLab" }
         if ($BikePair) { $options+=' -BikePair -ExecCmds="Pryors.DoorLineup"' }
+        elseif ($DoorLineup) { $options+=' -DoorLineup -ExecCmds="Pryors.DoorLineup"' }
     } elseif ($Menu) {
         $options+='/Game/Pryors/Maps/Menu -LiveCoding -ModelContextProtocolPort=18593'
     } elseif ($Base) {
