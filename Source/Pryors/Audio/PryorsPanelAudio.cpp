@@ -49,7 +49,7 @@ void UPryorsPanelAudio::Prepare()
         {
             // Only the knock on the rubber. The air leaves with the burst, in APryorsCar::PlayBurst.
             const FString Path=FString::Printf(TEXT("%s%s%d.%s%d"),
-                Group==Rubber ? TEXT("/Game/Pryors/Audio/Rim/") : Set.Original ? TEXT("/Game/Pryors/Audio/PaineisV4/") : TEXT("/Game/Pryors/Audio/Materiais11/"),
+                Group==Rubber ? TEXT("/Game/Pryors/Audio/Rim/") : Set.Original ? TEXT("/Game/Pryors/Audio/PanelsV4/") : TEXT("/Game/Pryors/Audio/Materials11/"),
                 Set.Stem,I+1,Set.Stem,I+1);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
             PryorsSfx::Route(Wave);

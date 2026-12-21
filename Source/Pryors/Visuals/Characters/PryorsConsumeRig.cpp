@@ -142,6 +142,9 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     const bool bKit=Gesture==PryorsConsume::EGesture::Kit && !bRagdoll && OnFootNow();
     const bool bRibs=(bKit || bSupplyShown) && PryorsMedkit::Props(*this,bKit,
         bKit ? PryorsConsume::HandProgress(Consuming,ConsumeStart,ConsumeEnd,Clock()) : 0.);
+    const bool bTablets=Gesture==PryorsConsume::EGesture::Eat && !bRagdoll && OnFootNow();
+    const bool bToss=(bTablets || bSupplyShown) && PryorsMedkit::PillProps(*this,bTablets,
+        bTablets ? PryorsConsume::HandProgress(Consuming,ConsumeStart,ConsumeEnd,Clock()) : 0.);
     if (!bUsing && !bSupplyShown)
     {
         // Parent visibility changes propagate to children when switching poses.
@@ -182,7 +185,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         (!bInject || PryorsConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
-    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bRibs);
+    BodySupply->SetVisibility(bUsing && bProp && !bRagdoll && !bRibs && !bToss);
     if (Gesture==PryorsConsume::EGesture::Repair && bUsing && bProp &&
         BodySupply->GetStaticMesh()->GetFName()==TEXT("SM_RepairKit"))
     {

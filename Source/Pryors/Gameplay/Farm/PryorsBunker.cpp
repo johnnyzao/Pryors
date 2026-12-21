@@ -16,14 +16,14 @@
 
 namespace
 {
-    constexpr auto Concrete=TEXT("/Game/Pryors/Ambientes/Estudos/CabecoPolyHaven/M_Cabeco_Betao_PH");
-    constexpr auto Steel=TEXT("/Game/Pryors/Ambientes/Estudos/CabecoPolyHaven/M_Cabeco_Ferro_PH");
-    constexpr auto Dark=TEXT("/Game/Pryors/Art/Barro/M_ink");
-    constexpr auto Salt=TEXT("/Game/Pryors/Art/Barro/M_ivory");
-    constexpr auto Cobalt=TEXT("/Game/Pryors/Art/Barro/M_petrol");
-    constexpr auto Rubber=TEXT("/Game/Pryors/Ambientes/Farm/Farm_Rubber");
-    constexpr auto Zinc=TEXT("/Game/Pryors/Ambientes/Farm/Farm_Zinc");
-    constexpr auto Brass=TEXT("/Game/Pryors/Ambientes/Farm/Farm_Brass");
+    constexpr auto Concrete=TEXT("/Game/Pryors/Environments/Studies/KnollPolyHaven/M_Knoll_Concrete_PH");
+    constexpr auto Steel=TEXT("/Game/Pryors/Environments/Studies/KnollPolyHaven/M_Knoll_Iron_PH");
+    constexpr auto Dark=TEXT("/Game/Pryors/Art/Clay/M_ink");
+    constexpr auto Salt=TEXT("/Game/Pryors/Art/Clay/M_ivory");
+    constexpr auto Cobalt=TEXT("/Game/Pryors/Art/Clay/M_petrol");
+    constexpr auto Rubber=TEXT("/Game/Pryors/Environments/Farm/Farm_Rubber");
+    constexpr auto Zinc=TEXT("/Game/Pryors/Environments/Farm/Farm_Zinc");
+    constexpr auto Brass=TEXT("/Game/Pryors/Environments/Farm/Farm_Brass");
     constexpr auto Cube=TEXT("/Engine/BasicShapes/Cube");
     constexpr auto Cylinder=TEXT("/Engine/BasicShapes/Cylinder");
 
@@ -42,7 +42,7 @@ namespace
 
     UStaticMesh* FarmMesh(const TCHAR* Name)
     {
-        const FString Path=FString(TEXT("/Game/Pryors/Ambientes/Farm/"))+Name;
+        const FString Path=FString(TEXT("/Game/Pryors/Environments/Farm/"))+Name;
         if (FPackageName::DoesPackageExist(Path)) return LoadObject<UStaticMesh>(nullptr,*Path);
         UE_LOG(LogTemp,Warning,TEXT("PRYORS_BASEMENT missing %s"),*Path);
         return nullptr;
@@ -174,10 +174,10 @@ namespace
 
     FString PartPath(int Index)
     {
-        static constexpr const TCHAR* Names[]={TEXT("Boia"),TEXT("VigiaFarol"),TEXT("Astrolabio"),
-            TEXT("DobraCais"),TEXT("EstivaDupla"),TEXT("PorDoSol"),TEXT("Concha"),TEXT("Rebojo"),TEXT("BrumaBaixa")};
+        static constexpr const TCHAR* Names[]={TEXT("Buoy"),TEXT("LighthouseKeeper"),TEXT("Astrolabe"),
+            TEXT("DocksideWrap"),TEXT("DoubleStow"),TEXT("Sunset"),TEXT("Seashell"),TEXT("Backwash"),TEXT("LowMist")};
         static_assert(UE_ARRAY_COUNT(Names)==PryorsFarm::PartCount);
-        return FString(TEXT("/Game/Pryors/Estaleiro/Acessorios/SM_"))+Names[Index];
+        return FString(TEXT("/Game/Pryors/Shipyard/Accessories/SM_"))+Names[Index];
     }
 }
 

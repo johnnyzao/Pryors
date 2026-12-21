@@ -38,7 +38,7 @@ void AHeistParkedVan::BeginPlay()
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
     // Same shared meshes and hinge convention as PryorsPlayableFleet.
     // The parked actor origin is already at ground level.
-    for (const TCHAR* Slug : {TEXT("cais"),TEXT("caisBay")})
+    for (const TCHAR* Slug : {TEXT("wharf"),TEXT("wharfBay")})
     {
         TArray<PryorsFleetMeshes::FPart> Parts;
         if (!PryorsFleetMeshes::LoadRaised(2,Slug,TEXT("foam"),Parts)) continue;

@@ -5,7 +5,7 @@ import unreal as ue
 
 HERE = Path(__file__).resolve().parent
 SRC = HERE.parents[2] / "output" / "caldeira-hd"
-FOLDER = "/Game/Pryors/Caldeira"
+FOLDER = "/Game/Pryors/Caldera"
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary

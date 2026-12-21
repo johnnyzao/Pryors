@@ -89,7 +89,7 @@ void PryorsPort::Build(UWorld* World)
         UMaterialInterface*& Material = Materials.FindOrAdd(FName(Color));
         if (!Material)
         {
-            const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/Barro/M_%s.M_%s"), Color, Color);
+            const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/Clay/M_%s.M_%s"), Color, Color);
             Material = LoadObject<UMaterialInterface>(nullptr, *Path);
         }
         if (Material) Mesh->SetMaterial(0, Material);

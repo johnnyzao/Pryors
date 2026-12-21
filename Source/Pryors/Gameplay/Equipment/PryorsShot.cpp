@@ -300,11 +300,12 @@ bool PryorsShoulderCover::Over(UWorld& World,const APryorsCharacter& Shooter,con
 
 // Fix the corner ray against scenery before considering any damage volumes.
 // A player may shorten the ray, but cannot open a route around an obstacle.
+// The shot has a single origin, the gun line, and never moves sideways at a corner.
 bool PryorsShoulderCover::ResolveView(UWorld& World,const APryorsCharacter& Shooter,
     const FVector& Eye,const FVector& Lens,const FVector& Right,const FVector& End,
     const FCollisionQueryParams& Query,FHitResult& Hit,uint8& Kind,uint64& Address,FPath& Path,double Age)
 {
-    Path={Eye,End,false};
+    Path={Eye,End};
     if (Lens.Equals(Eye))
     {
         PryorsShot::Resolve(&World,Eye,End,Query,Hit,Kind,Address,Age);
@@ -313,6 +314,10 @@ bool PryorsShoulderCover::ResolveView(UWorld& World,const APryorsCharacter& Shoo
 
     FCollisionQueryParams Geometry=Query;
     for (TActorIterator<APryorsCharacter> It(&World);It;++It) Geometry.AddIgnoredActor(*It);
+    // The gun line stays inside the body. Scenery inside that gap closes it.
+    const FVector Origin=Gun(Eye,Lens,Right);
+    if (!World.LineTraceTestByChannel(Eye,Origin,ECC_Visibility,Geometry)) Path.Origin=Origin;
+    const FVector From=Path.Origin;
     FHitResult Background,Obstacle;
     uint8 Material=0;
     uint64 Part=0;
@@ -321,45 +326,31 @@ bool PryorsShoulderCover::ResolveView(UWorld& World,const APryorsCharacter& Shoo
     PryorsContact::Resolve(&World,Lens,End,Geometry,Background,BackgroundKind,BackgroundPart,true,Age);
     if (Background.bBlockingHit) Path.Goal=Background.ImpactPoint;
     if (FVector::DotProduct(Path.Goal-Eye,End-Lens)<=0.) return false;
-    PryorsContact::Resolve(&World,Eye,Path.Goal,Geometry,Obstacle,Material,Part,false,Age);
+    PryorsContact::Resolve(&World,From,Path.Goal,Geometry,Obstacle,Material,Part,false,Age);
     const bool Edge=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
-        Obstacle.Distance+.1<FVector::Distance(Eye,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
+        Obstacle.Distance+.1<FVector::Distance(From,Path.Goal) && FMath::Abs(Obstacle.ImpactNormal.Z)<=.35 &&
         !Cast<APryorsCar>(Obstacle.GetActor());
     FVector Top;
     const bool Covered=Obstacle.bBlockingHit && !Obstacle.bStartPenetrating &&
-        Obstacle.Distance+.1<FVector::Distance(Eye,Path.Goal);
-    const bool Raised=Covered && Over(World,Shooter,Eye,Path.Goal,Geometry,Top,Age);
+        Obstacle.Distance+.1<FVector::Distance(From,Path.Goal);
+    const bool Raised=Covered && Over(World,Shooter,From,Path.Goal,Geometry,Top,Age);
     if (Raised) Path.Origin=Top;
     Path.Low=Covered && (Cast<APryorsCar>(Obstacle.GetActor()) ||
-        !World.LineTraceTestByChannel(FVector(Eye.X,Eye.Y,FMath::Max(Eye.Z,Lens.Z)),
-            Path.Goal-(Path.Goal-Eye).GetSafeNormal()*.1,ECC_Visibility,Geometry));
-    if (Edge && !Raised && Shooter.Present() && Shooter.GetActorEnableCollision())
+        !World.LineTraceTestByChannel(FVector(From.X,From.Y,FMath::Max(From.Z,Lens.Z)),
+            Path.Goal-(Path.Goal-From).GetSafeNormal()*.1,ECC_Visibility,Geometry));
+    // Someone under the sight and in front of the obstruction is still the target.
+    bool Nearer=false;
+    if (Edge && !Raised)
     {
-        FVector From=Shoulder(Shooter,Eye,Lens,Right);
-        const auto Pose=Capture(Shooter);
-        // A strafe can dip the animated shoulders below the nominal exit.
-        // Track the same upper boundary as incoming damage, with 1 mm clearance.
-        const double Nominal=From.Z;
-        if (!Pose.Ride.IsValid()) From.Z=FMath::Min(Nominal,ShoulderHeight(Pose.Head)-.1);
-        static const bool ProbeCorner=FParse::Param(FCommandLine::Get(),TEXT("PryorsCornerProbe"));
-        if (ProbeCorner && Shooter.IsLocallyControlled() && !Shooter.IsBot())
-        {
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_EDGE y=%.1f speed=%.1f correction=%.2f body=%d"),
-                Eye.Y,Shooter.GetVelocity().Size2D(),Nominal-From.Z,
-                int32(BodyFraction(Pose,Pose.Head,Path.Goal,From-Path.Goal)>=0.));
-        }
-        // The reverse direction must meet the real damage volume. The forward
-        // trace below stops at the first blocker, so the same segment is open back.
-        if (FVector::DistSquared2D(Eye,From)>=1. &&
-            !World.LineTraceTestByChannel(Eye,From,ECC_Visibility,Geometry) &&
-            BodyFraction(Pose,Pose.Head,Path.Goal,From-Path.Goal)>=0.)
-        {
-            Path.Origin=From;
-            Path.Shoulder=true;
-        }
+        FHitResult Sight;
+        uint8 SightKind=0;
+        uint64 SightPart=0;
+        PryorsShot::Resolve(&World,Lens,End,Query,Sight,SightKind,SightPart,Age);
+        Nearer=Cast<APryorsCharacter>(Sight.GetActor()) &&
+            FVector::Distance(From,Sight.ImpactPoint)<Obstacle.Distance;
     }
 
-    if (Edge && !Raised)
+    if (Edge && !Raised && !Nearer)
     {
         PryorsShot::Resolve(&World,Path.Origin,Path.Goal,Query,Hit,Kind,Address,Age);
         if (!Hit.bBlockingHit && Background.bBlockingHit)

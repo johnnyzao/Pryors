@@ -276,7 +276,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (const auto& Product:PryorsSC::Products())
     {
         if (Product.Id>=PryorsSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     PryorsHeistAdmin::Append(Items);
@@ -299,9 +299,9 @@ void FPryorsAdminMenu::LoadObjects()
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipamento/Carvao/SM_Carvao") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Pryors/Estaleiro/")) ||
-            Pkg.StartsWith(TEXT("/Game/Pryors/Caldeira/"))) continue;
+        if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipment/Charcoal/SM_Charcoal") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
+        if (Pkg.StartsWith(TEXT("/Game/Pryors/Shipyard/")) ||
+            Pkg.StartsWith(TEXT("/Game/Pryors/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         Nice.RemoveFromStart(TEXT("SKM_"));

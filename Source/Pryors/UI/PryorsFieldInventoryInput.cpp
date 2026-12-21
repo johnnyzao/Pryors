@@ -42,12 +42,12 @@ namespace
         {
             if (IsVest(Kind))
             {
-                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Colete/T_Vest.T_Vest"));
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipment/Vest/T_Vest.T_Vest"));
                 return Entry.Get();
             }
             if (Kind>=PryorsTrade::Duffel1 && Kind<=PryorsTrade::Duffel5)
             {
-                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));
+                Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/T_Duffel_Icon2D.T_Duffel_Icon2D"));
                 return Entry.Get();
             }
             const auto Asset=FString::Printf(TEXT("T_Field_%d"),Kind);
@@ -55,7 +55,7 @@ namespace
                 Kind==PryorsTrade::Pills ? TEXT("/Game/Pryors/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
                 Kind==PryorsTrade::MedicKit ? TEXT("/Game/Pryors/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
                 Kind==PryorsTrade::RepairKit ? TEXT("/Game/Pryors/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
-                *FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/%s.%s"),*Asset,*Asset));
+                *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/%s.%s"),*Asset,*Asset));
         }
         return Entry.Get();
     }

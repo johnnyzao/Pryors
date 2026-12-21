@@ -45,8 +45,8 @@ void APryorsGallery::BeginPlay()
     Catalog();
     PryorsDrumMenu::Warm();
     PryorsSfx::WarmMenu(GetWorld());
-    MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Baia.T_Baia"), nullptr, LOAD_NoWarn);
-    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Tambor/T_Pryors.T_Pryors"), nullptr, LOAD_NoWarn);
+    MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Bay.T_Bay"), nullptr, LOAD_NoWarn);
+    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Drum/T_Pryors.T_Pryors"), nullptr, LOAD_NoWarn);
     Panel=CreateWidget<UPryorsGalleryUI>(this,UPryorsGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
@@ -404,7 +404,7 @@ void APryorsGallery::UpdateCamera(float Dt)
 #if !UE_BUILD_SHIPPING
             // The probe also shows the hand-over to the Drum menu opening, then closes the game.
             FString Folder;
-            if (FParse::Value(FCommandLine::Get(),TEXT("PryorsFichaProbe="),Folder))
+            if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBookingProbe="),Folder))
             {
                 FTimerHandle Shot,Quit;
                 GetWorldTimerManager().SetTimer(Shot,FTimerDelegate::CreateLambda([Folder]{ FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,TEXT("drum.png")),true,false); }),1.5f,false);

@@ -16,7 +16,7 @@ struct FPryorsFootSamples
                 for (int32 Take=0;Take<4;++Take)
                 {
                     const FString Name=FString::Printf(TEXT("M12_%s_%s_%d"),Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
-                    const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/Movimento12/%s.%s"),*Name,*Name);
+                    const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/Movement12/%s.%s"),*Name,*Name);
                     auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
                     PryorsSfx::Route(Wave);
                     Waves[I][Floor][Take].Reset(Wave);

@@ -3,7 +3,7 @@
 namespace PryorsConsume
 {
     bool PlateB();
-    // Proposal 04, recorded in PlacaPalma.bin (PryorsMedkit).
+    // Proposal 04, recorded in PlatePalm.bin (PryorsMedkit).
     bool PlatePalm();
 
     // Arco, proposal 02. Shoulder coordinates in cm, seconds and degrees.

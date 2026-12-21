@@ -188,7 +188,7 @@ namespace PryorsUrusTest
     {
         const bool bCompare=Mode==TEXT("compare"), bBay=Mode==TEXT("bay");
         const int32 Models[]={Urus,Lambo,Tidal,Apex};
-        const TCHAR* Names[]={TEXT("urus"),TEXT("lambo"),TEXT("mare"),TEXT("apex")};
+        const TCHAR* Names[]={TEXT("urus"),TEXT("lambo"),TEXT("tide"),TEXT("apex")};
         const int32 Model=bCompare ? Step/UE_ARRAY_COUNT(Comparison) : 0;
         const int32 V=bCompare ? Step%UE_ARRAY_COUNT(Comparison) : Step;
         const int32 Views=bCompare || bBay ? UE_ARRAY_COUNT(Comparison) :
@@ -487,7 +487,7 @@ namespace PryorsUrusTest
         if (Done || !World || !World->IsGameWorld() || !World->GetGameViewport() ||
             !World->GetGameState<APryorsGameState>() || World->GetTimeSeconds()<3.) return;
         const bool bHome=Mode==TEXT("admin"), bBay=Mode==TEXT("bay");
-        if (!World->GetMapName().EndsWith(bHome ? TEXT("Menu") : bBay ? TEXT("Baia") : TEXT("TestZone"))) return;
+        if (!World->GetMapName().EndsWith(bHome ? TEXT("Menu") : bBay ? TEXT("Bay") : TEXT("TestZone"))) return;
         auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
         auto* Runner=PC && PC->IsLocalController() ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (!Runner) return;

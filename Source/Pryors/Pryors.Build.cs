@@ -27,7 +27,7 @@ public class Pryors : ModuleRules
             System.IO.Path.Combine(ModuleDirectory, "Online"),
         });
         PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
-            // The first-entry cinematic plays Content/Movies/Ficha.mp4 through Electra (UI/PryorsBooking.cpp).
+            // The first-entry cinematic plays Content/Movies/Booking.mp4 through Electra (UI/PryorsBooking.cpp).
             "Media", "MediaAssets" });
         if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("Crypt32.lib");
         // Ed25519 check of the guild squad tickets (Online/PryorsGuildTicket.cpp).

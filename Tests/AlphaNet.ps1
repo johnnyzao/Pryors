@@ -24,7 +24,7 @@ $jobs=[ordered]@{}
 $passed=$false
 function Start-AlphaPeer([string]$role) {
     $log=Join-Path $dir "$role.log"
-    $options="-game -NoPryorsFicha -PryorsAlphaNet=$role -PryorsAlphaPort=$Port -PryorsAlphaShots=`"$dir`" -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
+    $options="-game -NoPryorsBooking -PryorsAlphaNet=$role -PryorsAlphaPort=$Port -PryorsAlphaShots=`"$dir`" -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
     $options+=' -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($role -eq 'host') { $options+=" -port=$Port" }

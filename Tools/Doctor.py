@@ -26,7 +26,7 @@ def read_json(path):
 
 
 def bulk():
-    db = ROOT / "Intermediate/Compilar/bulk.sqlite"
+    db = ROOT / "Intermediate/BuildQueue/bulk.sqlite"
     if not db.exists():
         return {}
     import sqlite3
@@ -41,7 +41,7 @@ def bulk():
 
 def queue():
     tickets = []
-    for path in (Path(tempfile.gettempdir()) / "Pryors-Testar").glob("*.json"):
+    for path in (Path(tempfile.gettempdir()) / "Pryors-TestQueue").glob("*.json"):
         try:
             row = read_json(path)
             tickets.append({key: row.get(key) for key in ("pid", "running", "n")})

@@ -21,6 +21,7 @@
 // Actor: ?Profile=1?PryorsName=GestureA. Observer: ?Profile=0?PryorsName=GestureB.
 // Only the owning client sends input. Both clients sample the same world rig.
 namespace PryorsPoseSkin { void Dump(APryorsCharacter&,USkeletalMeshComponent&,const FString&,const TCHAR*,int32,double); }
+namespace PryorsPoseMotionTest { void ShellNetwork(APryorsCharacter&); void ShellAmmo(APryorsPlayerController&,APryorsCharacter&); }
 namespace PryorsGestureTest
 {
     void Network(APryorsCharacter& P,const FPryorsGesture10& G,bool Visible,bool Aim)
@@ -100,11 +101,19 @@ namespace PryorsGestureTest
             {
                 auto* Control=Cast<APryorsPlayerController>(P.GetController());
                 UE_LOG(LogTemp,Display,TEXT("GESTURENET pistol=%d equipped=%d"),Pistol,int(Control && Control->EquipTestZoneItem(P,Pistol)));
+                // -ShellNet empties the magazine and loads it whole, then part of another.
+                if (Control && FParse::Param(FCommandLine::Get(),TEXT("ShellNet"))) PryorsPoseMotionTest::ShellAmmo(*Control,P);
             }
             UE_LOG(LogTemp,Display,TEXT("GESTURENET placed"));
             return;
         }
         if (World->GetNetMode()!=NM_Client) return;
+        static const bool ShellNet=FParse::Param(FCommandLine::Get(),TEXT("ShellNet"));
+        if (ShellNet)
+        {
+            if (Actor) PryorsPoseMotionTest::ShellNetwork(P);
+            return;
+        }
         static const bool NeckNet=FParse::Param(FCommandLine::Get(),TEXT("PryorsNeckNet"));
         if (SyringeNet)
         {

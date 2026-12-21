@@ -125,7 +125,7 @@ namespace
     bool SavePart(const UStaticMesh& Source,FMeshDescription Description,const TCHAR* Suffix,int32& BuiltTriangles)
     {
         const FString Name=Source.GetName()+Suffix;
-        const FString Path=TEXT("/Game/Pryors/Estaleiro/Recarga/")+Name;
+        const FString Path=TEXT("/Game/Pryors/Shipyard/Reload/")+Name;
         FString Filename;
         if (!FPackageName::TryConvertLongPackageNameToFilename(Path,Filename,FPackageName::GetAssetPackageExtension())) return false;
         const FString ObjectPath=Path+TEXT(".")+Name;

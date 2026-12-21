@@ -116,7 +116,7 @@ UStaticMeshComponent* PryorsShapes::BagModel(AActor* Owner,FVector Bag)
 {
     auto* CaseVisual = NewObject<UStaticMeshComponent>(Owner);
     CaseVisual->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Mare/SM_MareBag.SM_MareBag")))
+    if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Tide/SM_TideBag.SM_TideBag")))
     {
         CaseVisual->SetStaticMesh(Mesh);
         CaseVisual->SetWorldLocation(Bag);
@@ -138,7 +138,7 @@ UStaticMeshComponent* PryorsShapes::SafeModel(AActor* Owner,FVector Position)
     auto* Safe=NewObject<UStaticMeshComponent>(Owner);
     Safe->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     FinishShape(Safe,TEXT("steel"));
-    if (auto* Rounded=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Barro/SM_Bevel.SM_Bevel")))
+    if (auto* Rounded=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Clay/SM_Bevel.SM_Bevel")))
         Safe->SetStaticMesh(Rounded);
     Safe->SetWorldScale3D(FVector(.88,1.35,1.26));
     Safe->SetWorldLocation(Position);

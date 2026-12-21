@@ -145,9 +145,9 @@ void APryorsCar::BeginPlay()
             PryorsSfx::Route(Wave);
             Layer->SetSound(Wave);
         };
-        Bind(Motor,TEXT("/Game/Pryors/Audio/Rebite/Engine.Engine"));
-        Bind(RoadAudio,TEXT("/Game/Pryors/Audio/Rebite/Road.Road"));
-        Bind(SlipAudio,TEXT("/Game/Pryors/Audio/Rebite/Slip.Slip"));
+        Bind(Motor,TEXT("/Game/Pryors/Audio/Rivet/Engine.Engine"));
+        Bind(RoadAudio,TEXT("/Game/Pryors/Audio/Rivet/Road.Road"));
+        Bind(SlipAudio,TEXT("/Game/Pryors/Audio/Rivet/Slip.Slip"));
     }
     if (GetNetMode()!=NM_DedicatedServer) CrashSound=PryorsSfx::Load(TEXT("GT_Crash"));
     if (GetNetMode()!=NM_DedicatedServer) WreckSound=PryorsSfx::Load(TEXT("GT_Wreck"));
@@ -1212,18 +1212,18 @@ void APryorsCar::Tick(float Dt)
         USoundWave* Drive=nullptr;
         const FString Model=FString(FleetVariant==UrusVariant ? FleetName(4) : FleetName()).Replace(TEXT(" "),TEXT("_"));
         // Keep the generic engine available in builds without the bike bank.
-        if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Audio/Motores/")+Model+TEXT("_Start")))
+        if (!IsMotorcycle() || FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Audio/Engines/")+Model+TEXT("_Start")))
         {
             auto LoadCue=[&Model](const TCHAR* Cue)
             {
                 const FString Name=Model+TEXT("_")+Cue;
-                auto* Wave=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Pryors/Audio/Motores/")+Name+TEXT(".")+Name));
+                auto* Wave=LoadObject<USoundWave>(nullptr,*(TEXT("/Game/Pryors/Audio/Engines/")+Name+TEXT(".")+Name));
                 PryorsSfx::Route(Wave);
                 return Wave;
             };
             Idle=LoadCue(TEXT("Idle"));
             const bool bLegacyBike=IsMotorcycle() &&
-                !FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Audio/Motores/")+Model+TEXT("_KeyStart"));
+                !FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Audio/Engines/")+Model+TEXT("_KeyStart"));
             Start=LoadCue(bLegacyBike ? TEXT("Start") : TEXT("KeyStart"));
             Drive=LoadCue(TEXT("Torque"));
             BassAudio->SetSound(LoadCue(TEXT("Bass")));
@@ -1233,7 +1233,7 @@ void APryorsCar::Tick(float Dt)
         }
         if (!Idle || !Start || !Drive)
         {
-            Idle=LoadObject<USoundWave>(nullptr,TEXT("/Game/Pryors/Audio/Rebite/Engine.Engine"));
+            Idle=LoadObject<USoundWave>(nullptr,TEXT("/Game/Pryors/Audio/Rivet/Engine.Engine"));
             PryorsSfx::Route(Idle);
             Start=Drive=nullptr;
         }

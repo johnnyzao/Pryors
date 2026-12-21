@@ -6,10 +6,10 @@ param(
     [switch]$DebugGame,
     [ValidateSet(10,30,60,120)][int]$Fps=60
 )
-# Menu smoke test: menu art, Vestuário round trip and the wardrobe assets in the cook.
+# Menu smoke test: menu art, Wardrobe round trip and the wardrobe assets in the cook.
 $ErrorActionPreference='Stop'
 . (Join-Path $PSScriptRoot 'Queued.ps1')
-if (!$env:PRYORS_TESTAR) {
+if (!$env:PRYORS_IN_QUEUE) {
     Invoke-PryorsQueuedTest $PSCommandPath $PSBoundParameters 1
     return
 }
@@ -43,8 +43,8 @@ try {
     if (!$process.WaitForExit(300000)) {throw 'Gallery timeout'}
     $output=Get-Content -LiteralPath $log -Encoding utf8
     $output | Select-String 'GALLERY_TEST|PRYORS_GALLERY|Error:|Fatal error|Failed to find|Warning: Failed to load|Ensure condition|Game class is|LoadMap:' | Select-Object -Last 25 | ForEach-Object {$_.Line}
-    # The wardrobe loads Bruma textures at runtime. A fallback can hide an incomplete cook.
-    $missing=$output -match '(Failed to find object|Failed to load|Couldn.t find file for package).*/Game/Pryors/Art/Bruma/'
+    # The wardrobe loads Haze textures at runtime. A fallback can hide an incomplete cook.
+    $missing=$output -match '(Failed to find object|Failed to load|Couldn.t find file for package).*/Game/Pryors/Art/Haze/'
     if ($missing) { throw ("Missing wardrobe assets in the menu: " + ($missing -join [Environment]::NewLine)) }
     if (!($output -match 'GALLERY_TEST menu art=loaded')) { throw 'Menu background not loaded.' }
     if ($process.ExitCode -ne 0 -or !($output -match 'GALLERY_TEST PASS') -or ($output -match 'GALLERY_TEST FAIL|Fatal error|Ensure condition failed|\bSet new viewmode: Wireframe|: Error:')) {

@@ -3,7 +3,7 @@ from pathlib import Path
 from pryors_editor import run_game
 import argparse, os, subprocess, sys, uuid, winreg
 
-if os.environ.get('PRYORS_TESTAR') != '1':
+if os.environ.get('PRYORS_IN_QUEUE') != '1':
     sys.exit('Use python Tools/RunTest.py -n 1 -- Tests/commerce.py')
 parser = argparse.ArgumentParser()
 parser.add_argument('--render', action='store_true')

@@ -127,7 +127,7 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
 
     GetMesh()->SetRelativeLocationAndRotation(FVector(0,0,-92),FRotator(0,-90,0));
     GetMesh()->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("EstaleiroRemote"));
+    OuterProp = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("ShipyardRemote"));
     OuterProp->SetupAttachment(GetMesh());
     OuterProp->SetCollisionEnabled(ECollisionEnabled::NoCollision);
     RemoteTag = CreateDefaultSubobject<UStaticMeshComponent>(TEXT("RemoteTag"));
@@ -327,7 +327,7 @@ void APryorsCharacter::UpdateFacing()
     }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
-    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<PryorsFps::ShotHold);
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<PryorsFps::ShotHoldSeconds(DesignIndex()));
     if (!bLockFacing)
     {
         bUseControllerRotationYaw=false;
@@ -392,7 +392,7 @@ void APryorsCharacter::StartFire()
         return;
     }
     if (!OnFootNow() || HasCase()) return;
-    if (bFiring || ReloadUntil || Clock()<EquipUntil) return;
+    if (bFiring || (ReloadUntil && !CanBreakReload()) || Clock()<EquipUntil) return;
     // A new press wins over a held sprint, on the ground or in a jump. The pace drops this tick.
     bFireBreaksSprint=bShiftHeld;
     bFiring=true;
@@ -670,13 +670,20 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         if (!HasCase())
         {
             int32& Loaded=bCompact ? SpareCharge : Charge;
-            const int32 Rounds=PryorsFps::ReloadAmount(Loaded,Capacity(),Reserve());
+            const bool bShells=PryorsFps::LoadsByShell(DesignIndex());
+            const int32 Rounds=PryorsFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
             auto* Shooter=Cast<APryorsPlayerController>(GetController());
             Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
+            bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
         }
-        ReloadUntil=0;
+        else bReloadChain=false;
+        ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+PryorsFps::ReloadSeconds(DesignIndex()) : 0;
+        bReloadChain=bReloadChain && ShellFollows();
         ForceNetUpdate();
     }
+    // The next shell starts on the shared clock, without waiting for the server's update.
+    if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && PryorsFps::LoadsByShell(DesignIndex()))
+        ReloadUntil+=PryorsFps::ReloadSeconds(DesignIndex());
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
     if (const auto* DeskPC=Cast<APryorsPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
@@ -752,7 +759,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
-    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || ReloadUntil || Now<EquipUntil ||
+    const bool bTriggerBlocked=(PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
         PryorsTrade::Wear(Consuming) || (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=PryorsFps::ShotHold))
@@ -778,6 +785,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         bPressPending=false;
         if (Ammo()>0)
         {
+            // The server confirms it. Until then the owner already drops the shell gesture.
+            if (!bTucked && CanBreakReload()) ReloadUntil=0;
             if (BurstLeft) --BurstLeft;
             const auto Look=GetBaseAimRotation();
             const uint8 Zoom=FMath::RoundToInt(255*Aim);
@@ -856,9 +865,16 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     const double Now=GetWorld()->GetTimeSeconds();
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!OnFootNow() || Patient || !GS || GS->Elapsed()<0 || HasCase() || Now<ServerReady ||
-        (!IsBot() && !GetController()) || Ammo()<=0 || ReloadUntil || Now<EquipUntil) return;
+        (!IsBot() && !GetController()) || Ammo()<=0 || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil) return;
     UpdateClearance(View);
     if (bTucked) return;
+    // Firing between shells keeps the ones already in the tube.
+    if (ReloadUntil)
+    {
+        ReloadUntil=0;
+        bReloadChain=false;
+        ForceNetUpdate();
+    }
     ShieldUntil=0;
     if (auto* Shooter=Cast<APryorsPlayerController>(Controller)) Shooter->CancelUseOnShot(*this);
     const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
@@ -916,8 +932,6 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     {
         for (int32 I=0; I<UE_ARRAY_COUNT(PryorsFps::Climb); ++I)
         {
-            // Only the original AWX still awaits tuning.
-            if (PryorsFps::Climb[I]==0. && I==3) continue;
             if (!(PryorsFps::Climb[I]>0.)) return false;
         }
         return true;
@@ -966,10 +980,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         {
             if (TrailState)
             {
-                const FVector Join=PryorsShoulderCover::TrailJoin(*GetWorld(),*this,Barrel,Contact,
-                    Start,Right,FVector::DotProduct(Camera-Start,Right));
-                if (!Join.Equals(Barrel)) TrailState->ShowTrail(Barrel,Join,DesignIndex());
-                TrailState->ShowTrail(Join,Contact,DesignIndex());
+                TrailState->ShowTrail(PryorsShoulderCover::TrailStart(*GetWorld(),*this,Barrel,Contact,Path.Origin),
+                    Contact,DesignIndex());
             }
             if (N==0)
             {
@@ -980,7 +992,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             continue;
         }
         Ends.Emplace(Contact);
-        Caldera::Cut(GetWorld(),Start,Contact);
+        Caldera::Cut(GetWorld(),Path.Origin,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
@@ -994,7 +1006,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
                 uint64 Part=0;
                 PryorsShot::Resolve(GetWorld(),Camera,End,Params,Current,Material,Part);
                 const FVector Visible=Current.bBlockingHit ? FVector(Current.ImpactPoint) : End;
-                PryorsShot::Resolve(GetWorld(),Start,Visible,Params,CurrentCover,Material,Part);
+                PryorsShot::Resolve(GetWorld(),Path.Origin,Visible,Params,CurrentCover,Material,Part);
                 LiveMiss=Current.GetActor()!=Enemy && CurrentCover.GetActor()!=Enemy;
             }
             auto* Group=Contacts.FindByPredicate([Enemy](const FContacts& Item){ return Item.Runner==Enemy; });

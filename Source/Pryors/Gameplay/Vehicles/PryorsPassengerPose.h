@@ -33,7 +33,7 @@ namespace PryorsPassengerPose
             const auto& R=Rear[Model];
             Pose.X=R.X;
             Pose.Y=R.Y;
-            Pose.Z=R.Z;
+            Pose.Z=R.Z-PryorsDrivingPose::TorsoDrop(Model);
             Pose.FootForward=R.Forward;
             Pose.FootHeight=R.Height;
         }
@@ -45,7 +45,7 @@ namespace PryorsPassengerPose
     constexpr double RearTop(int32 Model)
     {
         constexpr double Drop[]={12.35,14.,12.,15.85,14.6,14.1,12.35,0.,0.,0.,14.6};
-        return Fit(Model,2).Z-Drop[Model];
+        return Fit(Model,2).Z+PryorsDrivingPose::TorsoDrop(Model)-Drop[Model];
     }
     constexpr double DonorPanTop=74.637497;
 }

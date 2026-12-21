@@ -59,7 +59,7 @@ void UPryorsPremiumStore::BeginStore(int32 InitialPage)
     PC->bShowMouseCursor = true;
     SetIsFocusable(true);
     PryorsDrumMenu::Warm();
-    Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Baia.T_Baia"));
+    Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Bay.T_Bay"));
     for (int32 I = 0; I < PryorsSC::CosmeticCount; ++I)
     {
         const TCHAR* Name = Shipyard::IdForName(PryorsSC::Products()[I].Weapon);

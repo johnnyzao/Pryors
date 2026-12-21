@@ -56,13 +56,13 @@ namespace
         FRiseClip()
         {
             if (!(bValid=Load()))
-                UE_LOG(LogTemp,Error,TEXT("PryorsRiseClip: invalid or missing Pryors/Motion/Erguer.bin"));
+                UE_LOG(LogTemp,Error,TEXT("PryorsRiseClip: invalid or missing Pryors/Motion/Rise.bin"));
         }
 
         bool Load()
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Erguer.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Rise.bin")))) return false;
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Count=0;
             Reader << Magic << Version << Bones << Count << Hz << Duration;
