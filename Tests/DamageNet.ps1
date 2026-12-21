@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,59)][int]$From=0)
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,59)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pryors.uproject'
@@ -17,7 +17,7 @@ function Start-DamagePeer([string]$role,[string]$travel) {
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($Vest) { $options+=" -PryorsVestNet" }
     if ($From) { $options+=" -PryorsNetFrom=$From" }
-    if ($KillFeed) { $options+=" -PryorsKillNet" }
+    if ($KillFeed) { $options+=" -PryorsKillNet -KillWeapon=$KillWeapon" }
     if ($Bleed) { $options+=" -PryorsKillBleed" }
     if ($Repair) { $options=$options.Replace('-PryorsDamageNet','-PryorsRepairNet') }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
