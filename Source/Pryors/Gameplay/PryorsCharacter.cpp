@@ -105,7 +105,7 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
     bUseControllerRotationYaw = true;
     BaseEyeHeight = 68;
-    GetCharacterMovement()->MaxWalkSpeed = 560;
+    GetCharacterMovement()->MaxWalkSpeed = PryorsFps::Pace(0);
     GetCharacterMovement()->MaxWalkSpeedCrouched = PryorsLocomotion::CrouchSpeed;
     GetCharacterMovement()->SetCrouchedHalfHeight(PryorsLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
@@ -347,7 +347,7 @@ void APryorsCharacter::UpdateFacing()
 float APryorsCharacter::MovementSpread() const
 {
     const auto* Move=GetCharacterMovement();
-    return PryorsFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f);
+    return PryorsFps::Movement(GetVelocity().Size2D(),PryorsFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
 void APryorsCharacter::UpdateClearance(FRotator Look)
 {
