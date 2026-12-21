@@ -78,7 +78,7 @@ namespace
         {TEXT("apex"),TEXT("Apex"),TEXT("amber"),PryorsDriving::VehicleClass::SportSUV,236.312,ApexShape},
         {TEXT("regent"),TEXT("Regent"),TEXT("foam"),PryorsDriving::VehicleClass::SportSedan,256.,RegentShape},
         {TEXT("tide"),TEXT("Tidal GT"),TEXT("sea"),PryorsDriving::VehicleClass::Supercar,218.,Tidal},
-        {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,235.,Lambo},
+        {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,-235.,Lambo},
         {TEXT("wind"),TEXT("Wind RS"),TEXT("foam"),PryorsDriving::VehicleClass::TouringBike,90.,WindShape},
         {TEXT("spark"),TEXT("Spark 600"),TEXT("slate"),PryorsDriving::VehicleClass::StreetBike,86.,SparkShape},
         {TEXT("urus"),TEXT("Urus"),TEXT("foam"),PryorsDriving::VehicleClass::SportSUV,235.,Urus},
@@ -323,7 +323,11 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
             FleetHubs.Add(Component->GetRelativeLocation());
         }
         if (Name=="Boot") FleetDoors.Add(Component);
-        if (Name=="Hood") Bonnet=Component;
+        if (Name=="Hood")
+        {
+            if (BootDistance<0.) FleetDoors.Add(Component);
+            else Bonnet=Component;
+        }
         if (Name.StartsWith(TEXT("Porta_"))) FleetDoors.Add(Component);
     }
     if (bRender && !Parts.IsEmpty())
@@ -351,7 +355,11 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;
         if (Variant==UrusVariant) Piece->ComponentTags.Add(Part.Name);
-        if (Part.Name=="Boot") FleetDoors.Add(Piece);
+        if (Part.Name=="Boot")
+        {
+            if (BootDistance<0.) Bonnet=Piece;
+            else FleetDoors.Add(Piece);
+        }
         // Keep the upper strut mount in the moving hatch frame, the lower one in body space.
         if (Index>=5 && Part.Name.ToString().StartsWith(TEXT("shaft")) && FleetDoors.Num()==1)
         {
@@ -483,7 +491,7 @@ void APryorsCar::MoveFleetParts(float Dt)
         // OpenAngle stays in the replicated 0..68 range used for receiving bags.
         const double Pitch=(IsMotorcycle() || FleetVariant==UrusVariant) ? -55. :
             FleetVariant==3 ? FMath::RadiansToDegrees(1.56) : FleetVariant==6 ? -35. : -40.;
-        const FQuat Swing=FRotator(Pitch*Travel,0,0).Quaternion();
+        const FQuat Swing=FRotator(Pitch*Travel*EngineEnd(),0,0).Quaternion();
         Door->SetRelativeRotation(Swing);
         if (MotorParts.Num()!=9) continue;
         for (int32 I=5;I<9;I+=2)

@@ -26,7 +26,7 @@ if (!$proc.WaitForExit(180000)) {
     $proc.Kill()
     throw 'Lambo check timed out'
 }
-Select-String -Path $log -Pattern 'LAMBO_CHECK|LAMBO_PARTS|PRYORS_FLEET selected=lambo' | ForEach-Object Line
+Select-String -Path $log -Pattern 'LAMBO_CHECK|LAMBO_PARTS|LAMBO_LUGGAGE|PRYORS_FLEET selected=lambo' | ForEach-Object Line
 if ($Inspect) {
     $slug=if ($Reference) {'mare'} elseif ($RegentReference) {'regente'} else {'lambo'}
     if (!(Select-String -Path $log -SimpleMatch "PRYORS_FLEET selected=$slug wheels=4" -Quiet)) {throw "Missing $slug in the TestZone"}
