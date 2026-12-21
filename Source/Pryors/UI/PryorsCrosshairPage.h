@@ -7,7 +7,7 @@
 class FSlateWindowElementList;
 struct FGeometry;
 
-// The Mira page of Definições. Same 1280 × 720 menu space as PryorsSettingsPanel.
+// The Crosshair page of Settings. Same 1280 × 720 menu space as PryorsSettingsPanel.
 namespace PryorsCrosshairPage
 {
     enum class EAnswer : uint8 { None, Moved, Changed, Slid, Exit };

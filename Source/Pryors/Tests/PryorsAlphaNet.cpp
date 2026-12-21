@@ -7,7 +7,7 @@
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsShipyard.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGallery.h"
 #include "PryorsGameState.h"
@@ -169,7 +169,7 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
     if (Weapons==2 && PC.FieldOwnsDesign(4) && PC.FieldOwnsDesign(1) && Count.FindRef(PryorsTrade::Plate)==Plates && Keys==4 && PC.FieldShortcuts.Num()==6 &&
         Count.FindRef(PryorsTrade::MedicKit)==PryorsAlpha::Kits &&
         Count.FindRef(PryorsTrade::Syringe)==PryorsAlpha::Syringes && Count.FindRef(PryorsTrade::Cocaine)==PryorsAlpha::Cocaines &&
-        Count.FindRef(PryorsTrade::RepairKit)==PryorsAlpha::RepairKits && Count.FindRef(PryorsTrade::Vigia)==1 && Runner.PlateVest==PryorsTrade::Vigia && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
+        Count.FindRef(PryorsTrade::RepairKit)==PryorsAlpha::RepairKits && Count.FindRef(PryorsTrade::Lookout)==1 && Runner.PlateVest==PryorsTrade::Lookout && PC.FieldOwnsDesign(Runner.DesignIndex())) return {};
     return FString::Printf(TEXT("kit weapons=%d plates=%d kits=%d syringes=%d cocaine=%d repair=%d vest=%d keys=%d"),Weapons,
         Count.FindRef(PryorsTrade::Plate),Count.FindRef(PryorsTrade::MedicKit),Count.FindRef(PryorsTrade::Syringe),Count.FindRef(PryorsTrade::Cocaine),Count.FindRef(PryorsTrade::RepairKit),Runner.PlateVest,Keys);
 }
@@ -343,7 +343,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         if (!Visits)
         {
-            // The admin of a tester: a car from the TestZone desk, a bag from the inventory and flight, all through the server.
+            // The admin of a tester: a car from the TestZone desk, an object from the inventory and flight, all through the server.
             static double Asked=0;
             const FVector Bay=FPryorsBlock::Origin+FVector(-2300,-1320+660*2,73);
             int32 Cars=0,Props=0;
@@ -354,11 +354,11 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
                 PC.ServerTestZoneCar(1);
-                PC.ServerAdminItem(FPryorsAdminMenu::BuiltInProp,0,FString(),TEXT("Bag"),false);
+                PC.ServerAdminItem(FPryorsAdminMenu::AssetMesh,0,TEXT("/Game/Pryors/Equipamento/SM_Macaco.SM_Macaco"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
             }
-            // The flight must hold from the first moment, not only when the car and the bag arrive.
+            // The flight must hold from the first moment, not only when the car and the object arrive.
             if (!Runner.GetCharacterMovement()->IsFlying()) { Finish(TEXT("server corrected the flight")); return; }
             if (Runner.Clock()<Asked+1. || ((!Cars || !Props) && Runner.Clock()<Asked+6.)) return;
             if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }

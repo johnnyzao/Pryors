@@ -262,6 +262,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
     }
     PryorsTrade::UpgradeVest(Next);
+    PryorsTrade::DropRetired(Next);
     if (!Next.Check()) return false;
     *this=Next;
     return true;
@@ -314,7 +315,7 @@ void APryorsGallery::OpenMap()
     }
     PryorsWorldMap::Open(WorldMap);
     bMap=true;
-    UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA open"));
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP open"));
 }
 
 void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
@@ -327,15 +328,15 @@ void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
     case PryorsWorldMap::EResult::EnterTwin:
     case PryorsWorldMap::EResult::EnterMarina:
         CityMap=Result==PryorsWorldMap::EResult::EnterTwin ? PryorsMaps::TwinPath : PryorsMaps::MarinaPath;
-        // O mesmo arranque que o antigo «Jogar Bahia»: solo, último perfil e último carro da garagem.
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA enter=%s"),Result==PryorsWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
+        // Same start as the old "Play Bay": solo, last profile and last garage car.
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=%s"),Result==PryorsWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
         GarageCarIndex=APryorsCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCar);
         BaseRow=3;
         BaseAction(EKeys::Enter);
         CityMap.Reset();
         break;
     case PryorsWorldMap::EResult::EnterHome:
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAPA enter=home"));
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=home"));
         APryorsHomeMode::Travel(this);
         break;
     default:
@@ -345,8 +346,8 @@ void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
 
 void APryorsGallery::EnterBase()
 {
-    // A base ainda não tem lugar no mundo: no mapa é um terreno vazio e lá dentro mantém perfis, garagem e cofre.
-    // Ao sair da base volta-se ao mapa.
+    // The base has no place in the world yet: the map shows an empty plot, and inside it keeps profiles, garage and vault.
+    // Leaving the base returns to the map.
     if (!bMap) OpenMap();
     bBase=true;
     BaseRow=BaseProfile;

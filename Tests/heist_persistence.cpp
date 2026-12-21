@@ -181,7 +181,7 @@ static void Legacy()
 {
     PryorsTrade::Kit K;
     K.Credits=1200;
-    assert(PryorsTrade::Order(K,PryorsTrade::Bica,0)==PryorsTrade::Ok);
+    assert(PryorsTrade::Order(K,PryorsTrade::Duffel1,0)==PryorsTrade::Ok);
     assert(K.Credits==0 && K.Pack==1 && K.Owned==2);
     Storage S;
     Visit V;

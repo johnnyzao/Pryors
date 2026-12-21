@@ -6,9 +6,9 @@
 #include <numeric>
 #include <random>
 
-using namespace BahiaHeists;
+using namespace BayHeists;
 static_assert(PickKind == 100 && Furniture[2].RequiredItem == PickKind);
-static_assert(PryorsTrade::Fonte == 14 && PryorsTrade::Pills == 21);
+static_assert(PryorsTrade::RetiredCanteen == 14 && PryorsTrade::Pills == 21);
 
 struct Box
 {
@@ -49,9 +49,9 @@ Box Roll(int Index, Random Rand)
     }
     if (Index == 1)
     {
-        assert(B.Stacks >= 3 && Cash >= 50 && Cash <= 150);
+        assert(B.Stacks >= 2 && Cash >= 50 && Cash <= 150);
         assert(B.Count[64] + B.Count[21] == 1);
-        assert((B.Count[14] != 0) != (B.Count[80] != 0));
+        assert(!B.Count[14]);
     }
     if (Index == 2)
     {
@@ -102,7 +102,7 @@ int main()
     double Seconds = TravelMetres / MetresPerSecond + InteractionOverhead;
     for (const auto& Entry : Furniture) Seconds += Entry.OpenSeconds;
     std::printf("trial_seconds=%.2f gross_per_minute=%.2f\n", Seconds, 60.*Mean/Seconds);
-    for (int Bag=PryorsTrade::Bica; Bag<=PryorsTrade::Calafate; ++Bag)
+    for (int Bag=PryorsTrade::Duffel1; Bag<=PryorsTrade::Duffel5; ++Bag)
     {
         int Trips=0;
         for (int Run=0; Run<1000; ++Run)

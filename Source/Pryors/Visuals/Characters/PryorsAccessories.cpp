@@ -1,5 +1,5 @@
 #include "PryorsAccessories.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsShipyard.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFpsRules.h"
@@ -8,7 +8,7 @@
 
 namespace PryorsAccessories
 {
-    static_assert(Estaleiro::Count==Models);
+    static_assert(Shipyard::Count==Models);
     static constexpr const TCHAR* Section=TEXT("Pryors.Estaleiro");
     static constexpr const TCHAR* Names[Rows][Columns]={
         {TEXT("Original"),TEXT("Buoy"),TEXT("Lighthouse Keeper"),TEXT("Astrolabe")},
@@ -30,7 +30,7 @@ namespace PryorsAccessories
         for (int32 I=0;I<Models;++I)
         {
             int32 Entry=0;
-            const auto& Design=Estaleiro::Designs[I];
+            const auto& Design=Shipyard::Designs[I];
             if ((GConfig->GetInt(Section,Design.Id,Entry,GGameUserSettingsIni) ||
                  (I<UE_ARRAY_COUNT(PreviousKeys) && GConfig->GetInt(Section,PreviousKeys[I],Entry,GGameUserSettingsIni))) && Entry>=0 && Entry<=63)
                 Value|=uint64(Entry)<<(I*6);
@@ -41,7 +41,7 @@ namespace PryorsAccessories
     {
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         for (int32 I=0;I<Models;++I)
-            GConfig->SetInt(Section,Estaleiro::Designs[I].Id,Kit(Selection,I),GGameUserSettingsIni);
+            GConfig->SetInt(Section,Shipyard::Designs[I].Id,Kit(Selection,I),GGameUserSettingsIni);
         PryorsSettings::Commit();
     }
 

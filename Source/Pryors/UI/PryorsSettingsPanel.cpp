@@ -2,8 +2,8 @@
 #include "PryorsFonts.h"
 #include "PryorsText.h"
 #include "PryorsSfx.h"
-#include "PryorsTambor.h"
-#include "PryorsMare.h"
+#include "PryorsDrumMenu.h"
+#include "PryorsTide.h"
 #include "PryorsNametags.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
@@ -38,7 +38,7 @@ namespace PryorsSettingsPanel
             {TEXT("Image"),{28,27,33,29,26,30,31,32}},
             {TEXT("HUD and camera"),{17,11,-1,-1,-1,-1,-1,-1}}
         };
-        // Definições → General also holds the nametags and the guild emblem.
+        // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
             Sections[int32(EPage::General)],
             {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1}},
@@ -363,7 +363,7 @@ namespace PryorsSettingsPanel
         };
         if (Keys.bConfirm || bResetPrompt)
         {
-            const auto Modal=PryorsMare::Centered(1280,720);
+            const auto Modal=PryorsTide::Centered(1280,720);
             if (bClick && Modal.Button(false).Contains(P)) return Input(EKeys::Escape,false,Prefs,Step);
             if (bClick && Modal.Button(true).Contains(P)) return Input(EKeys::Enter,false,Prefs,Step);
             return EResult::None;
@@ -592,7 +592,7 @@ namespace PryorsSettingsPanel
         };
         // Approved Sal & Cobalto palette (main menu).
         const auto Cobalt=Color(12,23,38);
-        const auto Gold=PryorsTambor::Gold;
+        const auto Gold=PryorsDrumMenu::Gold;
         const auto Alert=Color(255,107,61);
         const auto Lime=Color(184,242,90);
         const auto White=Color(255,255,255);
@@ -643,11 +643,11 @@ namespace PryorsSettingsPanel
             {FVector2f(ViewSize.X,0),Color(8,17,30,.83f)}
         },Orient_Vertical);
         // The cylinder turns one chamber for each section and its round slides to the chosen tab.
-        static PryorsTambor::FClock Clock;
-        static PryorsTambor::FSpring Spin,Tab,Mark;
+        static PryorsDrumMenu::FClock Clock;
+        static PryorsDrumMenu::FSpring Spin,Tab,Mark;
         static float Entered=0;
-        const PryorsTambor::FPen Pen(G,Out,Layer,S,nullptr);
-        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*PryorsTambor::Notch;
+        const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+        const float Dt=Clock.Tick(),TabGoal=TabLeft(Panel.Page),SpinGoal=-int32(Panel.Page)*PryorsDrumMenu::Notch;
         if (Clock.bFresh)
         {
             Entered=0;
@@ -657,7 +657,7 @@ namespace PryorsSettingsPanel
         Entered+=Dt;
         Tab.To(TabGoal,Dt,620,36);
         Spin.To(SpinGoal,Dt,330,21);
-        Pen.Heading(TEXT("SETTINGS"),Spin.X,PryorsTambor::Smooth(Entered,0,.16f));
+        Pen.Heading(TEXT("SETTINGS"),Spin.X,PryorsDrumMenu::Smooth(Entered,0,.16f));
         Text(BackLeft-156,48,12,View.Status,Fog,Bold);
         const auto BackTint=Panel.Keys.bCapture ? Fog.CopyWithNewOpacity(.45f) : Gold;
         Pen.Chevron(BackLeft+18,BackTop+28,-1,BackTint);
@@ -734,7 +734,7 @@ namespace PryorsSettingsPanel
                     // Safety catch: the round slides in when it is on.
                     Round(CX-32,Y+5,64,32,16,On ? Gold.CopyWithNewOpacity(.28f) : Color(6,13,24,.8f),On ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
                     if (On) Pen.Brass({CX+16,Y+21},13);
-                    else Round(CX-27,Y+10,22,22,11,PryorsTambor::Steel,Fog,1.5f);
+                    else Round(CX-27,Y+10,22,22,11,PryorsDrumMenu::Steel,Fog,1.5f);
                     continue;
                 }
                 if (IsSlider(Row))
@@ -869,7 +869,7 @@ namespace PryorsSettingsPanel
                 FName("Regular"));
         }
         {
-            using PryorsTambor::FHint;
+            using PryorsDrumMenu::FHint;
             constexpr FHint Pages[]={{TEXT("Tab"),TEXT("Switch section")},{TEXT("↑ ↓"),TEXT("Select")},{TEXT("← →"),TEXT("Adjust")},
                 {TEXT("Enter"),TEXT("Change")},{TEXT("I"),TEXT("Info")},{TEXT("Esc"),TEXT("Back")}};
             constexpr FHint Editing[]={{TEXT("Enter"),TEXT("Edit")},{TEXT("Delete"),TEXT("Remove")},{TEXT("Backspace"),TEXT("Reset")},
@@ -878,11 +878,11 @@ namespace PryorsSettingsPanel
             if (Panel.Keys.bCapture) Text(X+120,670,12,TEXT("Press the new key"),Lime,Bold);
             Pen.Hints(X,680,Panel.Keys.bCapture ? TConstArrayView<FHint>(Waiting) : Panel.OnKeys() ? TConstArrayView<FHint>(Editing) : TConstArrayView<FHint>(Pages));
         }
-        static PryorsMare::FEntrance Entrance;
+        static PryorsTide::FEntrance Entrance;
         const float Entry=Entrance.Update(Panel.bResetPrompt ? 2 : Panel.Keys.bConfirm ? 1 : 0);
         if (Panel.Keys.bConfirm || Panel.bResetPrompt)
         {
-            auto Modal=PryorsMare::Centered(1280,720);
+            auto Modal=PryorsTide::Centered(1280,720);
             Modal.Entry=Entry;
             const auto Box=[&](float X,float Y,float W,float H,FLinearColor Tint,float Radius)
             {
@@ -895,11 +895,11 @@ namespace PryorsSettingsPanel
                 else Pen.Label(X,Y,Size,Caption,Tint,76,true,true);
             };
             FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(),FCoreStyle::Get().GetBrush("WhiteBrush"),
-                ESlateDrawEffect::None,PryorsMare::Dim);
-            PryorsMare::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
+                ESlateDrawEffect::None,PryorsTide::Dim);
+            PryorsTide::Heading(Modal,Panel.bResetPrompt ? FString(TEXT("Reset all keys and remove the secondary bindings?")) : Panel.Keys.Notice,
                 FString(),Panel.bResetPrompt,Box,Write);
-            PryorsMare::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
-            PryorsMare::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
+            PryorsTide::Action(Modal,Panel.bResetPrompt ? TEXT("Enter   Reset") : TEXT("Enter   Confirm"),true,false,Box,Write);
+            PryorsTide::Action(Modal,TEXT("Esc   Cancel"),false,false,Box,Write);
         }
         return Layer;
     }

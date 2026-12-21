@@ -10,11 +10,11 @@
 
 namespace PryorsStore
 {
-    using namespace PryorsTambor;
-    using PryorsBruma::Ivory;
-    using PryorsBruma::Fog;
-    using PryorsBruma::RGB;
-    using PryorsBruma::In;
+    using namespace PryorsDrumMenu;
+    using PryorsHaze::Ivory;
+    using PryorsHaze::Fog;
+    using PryorsHaze::RGB;
+    using PryorsHaze::In;
 
     namespace
     {
@@ -356,7 +356,7 @@ namespace PryorsStore
             Pen.Label(PanelX+PanelW*.5f,SecondY+SecondH*.5f-5,15,Page.Second,
                 (bLit ? Gold : Page.bSecondLive ? Ivory : Fog.CopyWithNewOpacity(.6f)).CopyWithNewOpacity(In2*(Page.bSecondLive ? 1.f : .6f)),PanelW-48,true);
         }
-        TArray<PryorsTambor::FHint> Keys;
+        TArray<PryorsDrumMenu::FHint> Keys;
         for (const auto& H:Page.Hints) Keys.Add({*H.Key,*H.Action});
         Pen.Hints(Left,684,Keys,false,In2);
         M.Shot.Paint(Pen);
@@ -406,7 +406,7 @@ int32 UPryorsStoreWidget::NativePaint(const FPaintArgs& Args,const FGeometry& Ge
     const float Scale=FMath::Min(Size.X/1280.f,Size.Y/720.f);
     if (Scale<=0) return Layer;
     Out.PushClip(FSlateClippingZone(Geometry));
-    const PryorsTambor::FPen Pen(Geometry,Out,Layer,Scale,nullptr);
+    const PryorsDrumMenu::FPen Pen(Geometry,Out,Layer,Scale,nullptr);
     PryorsStore::Paint(Page,PryorsStore::Pointer(*PC),Pen);
     Out.PopClip();
     return Layer;

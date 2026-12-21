@@ -5,7 +5,7 @@
 #include "PryorsSfx.h"
 #include "TimerManager.h"
 
-namespace BahiaHeists::Audio
+namespace BayHeists::Audio
 {
     // Local playback only. The replicated house owns the alarm interval.
     inline UAudioComponent* StartAlarm(AActor* Source)

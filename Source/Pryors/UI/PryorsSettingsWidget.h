@@ -4,7 +4,7 @@
 #include "Blueprint/UserWidget.h"
 #include "PryorsSettingsWidget.generated.h"
 
-// Draws the shared Definições panel over the match. Input stays with the player
+// Draws the shared Settings panel over the match. Input stays with the player
 // controller, so the widget never takes focus or mouse hits.
 UCLASS()
 class UPryorsSettingsWidget : public UUserWidget

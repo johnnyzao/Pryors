@@ -37,7 +37,7 @@ void APryorsGameMode::Throw(APryorsCharacter* Player,int32 ExpectedRevision)
         !Rules.Drop(Rules.Owner)) return;
     FlightRevision=Rules.Revision;
 #if !UE_BUILD_SHIPPING
-    if (bVaranda && Player->IsLocallyControlled()) StartTrial();
+    if (bBalcony && Player->IsLocallyControlled()) StartTrial();
 #endif
     SafeBag=Player->GetActorLocation()-FVector(0,0,60);
     GS->Bag=Player->GetActorLocation()+FVector(0,0,46);
@@ -213,8 +213,8 @@ void APryorsGameMode::AdvanceBag(float Dt)
                     GS->CaseSound(PryorsSfx::Bounce,GS->Bag);
                 }
 #if !UE_BUILD_SHIPPING
-                if (bVaranda && Target) ++MetalHits;
-                if (bVaranda && (!Target || MetalHits==1))
+                if (bBalcony && Target) ++MetalHits;
+                if (bBalcony && (!Target || MetalHits==1))
                     UE_LOG(LogTemp,Display,TEXT("PRYORS_CONTACT kind=%d pos=%s v=%s"),int(Best.kind),*GS->Bag.ToString(),*Flight.ToString());
 #endif
             }

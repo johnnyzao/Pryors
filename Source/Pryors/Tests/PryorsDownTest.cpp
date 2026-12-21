@@ -231,7 +231,7 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
             R->HitRunner(P,MakeArrayView(&Body,1));
         }
         Check(P->Out() && R->KOs==Before+1,TEXT("finisher_eliminates"),State(*P));
-        PC->Wallet.Carry&=~(uint64(15)<<((PryorsTrade::Syringe-PryorsTrade::Escuta)*4));
+        PC->Wallet.Carry&=~(uint64(15)<<((PryorsTrade::Syringe-PryorsTrade::FirstStock)*4));
         if (auto* MS=B ? B->GetPlayerState<APryorsPlayerState>() : nullptr) MS->Squad=0;
         Mate.Reset();
         Next(6);

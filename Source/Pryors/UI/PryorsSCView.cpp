@@ -2,7 +2,7 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsShipyard.h"
 #include "PryorsHomeMode.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
@@ -22,8 +22,8 @@ namespace
     int32 DesignFor(int32 Id)
     {
         if (Id>=0 && Id<PryorsSC::CosmeticCount)
-            for (int32 I=0;I<Estaleiro::Count;++I)
-                if (FCString::Strcmp(Estaleiro::Designs[I].Name,PryorsSC::Products()[Id].Weapon)==0) return I;
+            for (int32 I=0;I<Shipyard::Count;++I)
+                if (FCString::Strcmp(Shipyard::Designs[I].Name,PryorsSC::Products()[Id].Weapon)==0) return I;
         return INDEX_NONE;
     }
 
@@ -39,7 +39,7 @@ namespace
         if (!Mesh.GetStaticMesh() || !Mesh.GetNumMaterials()) return;
         auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipamento/Armas/M_MareFinish.M_MareFinish"));
         if (!Base) return;
-        const TCHAR* Weapon=Estaleiro::IdForName(PryorsSC::Products()[Id].Weapon);
+        const TCHAR* Weapon=Shipyard::IdForName(PryorsSC::Products()[Id].Weapon);
         auto* Paint=UMaterialInstanceDynamic::Create(Base,&Mesh);
         for (const TCHAR* Map:{TEXT("BaseColor"),TEXT("Normal"),TEXT("RM")})
         {
@@ -102,7 +102,7 @@ namespace
             {
                 const int32 Design=DesignFor(Id);
                 if (Design==INDEX_NONE) return nullptr;
-                auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Estaleiro::Designs[Design].MeshPath());
+                auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Shipyard::Designs[Design].MeshPath());
                 if (!Mesh) return nullptr;
                 Model->EmptyOverrideMaterials();
                 Model->SetStaticMesh(Mesh);

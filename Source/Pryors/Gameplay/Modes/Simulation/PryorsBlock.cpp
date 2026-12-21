@@ -2,7 +2,7 @@
 #include "PryorsNametags.h"
 #include "PryorsAlpha.h"
 #include "PryorsKeys.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "EngineUtils.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
@@ -338,7 +338,7 @@ void FPryorsBlock::Walk(APryorsCharacter& Bot)
     else if (Bot.BotNumber==2)
     {
         if (!Wanted) PatrolAt=0;
-        if (Wanted && PatrolAt && Now>=PatrolAt && Caldeira::CanSee(Bot,Thief->GetActorLocation()))
+        if (Wanted && PatrolAt && Now>=PatrolAt && Caldera::CanSee(Bot,Thief->GetActorLocation()))
         {
             Goal=Thief->GetActorLocation();
             if (FVector::Dist(Goal,At)<190 && Now>=A.NextAction)

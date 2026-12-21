@@ -10,7 +10,7 @@
 #include "PryorsSettings.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsStreet.h"
-#include "PryorsTambor.h"
+#include "PryorsDrumMenu.h"
 #include "PryorsWorldMap.h"
 #include "PryorsGallery.generated.h"
 
@@ -42,7 +42,7 @@ private:
     friend class UPryorsGuild;
     EGalleryView View=EGalleryView::Menu;
     TArray<FPryorsClip> Clips;
-    // Vestuário. See PryorsGalleryStreet.cpp.
+    // Wardrobe. See PryorsGalleryStreet.cpp.
     bool bFitting=false;
     int32 StreetSection=0, StreetArea=INDEX_NONE;
     PryorsStreet::FLook Street, StreetSaved;
@@ -60,7 +60,7 @@ private:
     bool StreetKey(FKey Key);
     float MenuTime=0;
     // Cylinder, rounds and shots of the menu. Only the painting advances it.
-    mutable PryorsTambor::FMenu Stage;
+    mutable PryorsDrumMenu::FMenu Stage;
     FTimerHandle Leaving;
     void FireRow();
     void LeaveMenu(TFunction<void(APryorsGallery&)> Go);
@@ -77,7 +77,7 @@ private:
     void GuildType(const FString& Typed);
     void GuildTick(float Dt);
     void GuildGo();
-    // Mapa do mundo: substitui «Jogar Bahia» e «A minha base» no menu.
+    // World map: replaces "Play Bay" and "My base" in the menu.
     bool bMap=false;
     PryorsWorldMap::FMap WorldMap;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapTerrain;
@@ -85,7 +85,7 @@ private:
     void OpenMap();
     void MapResult(PryorsWorldMap::EResult Result);
     void EnterBase();
-    // Definições of the main menu: general preferences and the key map.
+    // Settings of the main menu: general preferences and the key map.
     bool bSettings=false;
     PryorsSettingsPanel::FPanel SettingsPanel;
     PryorsSettings::FValues Prefs;
@@ -125,11 +125,11 @@ private:
     UPROPERTY() TObjectPtr<class UTexture2D> MenuArt;
     UPROPERTY() TObjectPtr<class UTexture2D> NameArt;
     UPROPERTY() TObjectPtr<class APryorsIntro> Intro;
-    // First-entry cinematic (UI/PryorsFicha.cpp). It plays before the Tambor opening and hands over to it.
-    TSharedPtr<class FPryorsFicha> Ficha;
+    // First-entry cinematic (UI/PryorsBooking.cpp). It plays before the Drum menu opening and hands over to it.
+    TSharedPtr<class FPryorsBooking> Booking;
     void StartOpening();
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MareSheet;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> BrumaPoints;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> TideSheet;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazePoints;
     void Catalog();
     void SwitchView(EGalleryView Next);
     void Action(FKey Key);
@@ -159,7 +159,7 @@ public:
 private:
     FVector2D HoverPos=FVector2D(-1,-1);
     bool bSpinning=false;
-    mutable PryorsTambor::FClock ShotClock;
+    mutable PryorsDrumMenu::FClock ShotClock;
     int32 PaintStreet(const APryorsGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
     bool StreetClick(APryorsGallery& P,FVector2D V);
     int32 PaintMenu(const APryorsGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;

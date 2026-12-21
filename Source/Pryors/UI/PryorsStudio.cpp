@@ -1,9 +1,8 @@
 #include "PryorsStudio.h"
 #include "PryorsFieldInventoryUI.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "PryorsCar.h"
-#include "PryorsEstaleiro.h"
-#include "PryorsPlate.h"
+#include "PryorsShipyard.h"
 #include "PryorsShapes.h"
 #include "PryorsTrade.h"
 #include "Async/Async.h"
@@ -246,20 +245,7 @@ namespace PryorsStudio
                     if (!Car->SelectFleetCar(Subject.Index-1)) { Car->Destroy(); return nullptr; }
                     return Car;
                 }
-                if (Subject.Kind==FSubject::Plate)
-                {
-                    auto* Plate=GetWorld()->SpawnActor<APryorsPlate>();
-                    if (Plate) Plate->DispatchBeginPlay();
-                    return Plate;
-                }
                 AActor* Actor=Anchor();
-                if (Subject.Kind==FSubject::Bag || Subject.Kind==FSubject::Safe)
-                {
-                    auto* Shape=Subject.Kind==FSubject::Bag ? PryorsShapes::BagModel(Actor,FVector::ZeroVector) :
-                        PryorsShapes::SafeModel(Actor,FVector::ZeroVector);
-                    if (Shape) Shape->AttachToComponent(Actor->GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
-                    return Actor;
-                }
                 UObject* Asset=Loading.IsValid() ? Loading->GetLoadedAsset() : nullptr;
                 if (!Asset) Asset=FSoftObjectPath(Subject.Path).ResolveObject();
                 UMeshComponent* Part=nullptr;
@@ -288,8 +274,7 @@ namespace PryorsStudio
             float Turn(const FVector& Extent) const
             {
                 if (Subject.Kind==FSubject::Car) return 38;
-                if (Subject.Kind==FSubject::Plate) return 148; // its face looks the other way
-                if (Subject.Path.Contains(TEXT("/Estaleiro/"))) return -62;
+                if (Subject.Path.Contains(TEXT("/Shipyard/"))) return -62;
                 // Printed or dished on one side only, modelled facing away from the camera.
                 if (Subject.Path.Contains(TEXT("Nota"))) return 118;
                 if (Cast<USkeletalMesh>(FSoftObjectPath(Subject.Path).ResolveObject())) return 66;
@@ -475,7 +460,7 @@ namespace PryorsStudio
 
     FSubject Weapon(int32 Design)
     {
-        return Design>=0 && Design<Estaleiro::Count ? Mesh(Estaleiro::Designs[Design].MeshPath()) : FSubject();
+        return Design>=0 && Design<Shipyard::Count ? Mesh(Shipyard::Designs[Design].MeshPath()) : FSubject();
     }
 
     FSubject Utility(int32 Kind)
@@ -497,19 +482,19 @@ namespace PryorsStudio
             return Card(FString::Printf(TEXT("/Game/Pryors/Equipment/Medical/Icons2D/T_Supply_%s_Card.T_Supply_%s_Card"),Name,Name));
         }
         if (Id==Cocaine) return Card(TEXT("/Game/Pryors/Equipment/Cocaine/Icons2D/T_Supply_Cocaine_Card.T_Supply_Cocaine_Card"));
-        if (Id>=Bica && Id<=Calafate)
+        if (Id>=Duffel1 && Id<=Duffel5)
         {
             const int32 Rarity=PryorsFieldGrid::Describe(uint8(Id)).Rarity;
             return Card(FString::Printf(TEXT("/Game/Pryors/Equipamento/Saco/T_Duffel_%d.T_Duffel_%d"),Rarity,Rarity));
         }
-        if (Id>=Barra && Id<=Ribeira)
+        if (Id>=Harbor && Id<=Riverside)
         {
             const int32 Rarity=PryorsFieldGrid::Describe(uint8(Id)).Rarity;
             return Card(FString::Printf(TEXT("/Game/Pryors/Equipamento/Colete/T_Vest_%d.T_Vest_%d"),Rarity,Rarity));
         }
-        constexpr const TCHAR* Models[]={TEXT("Fonia"),TEXT("Navegante"),TEXT("Macaco"),TEXT("Cantaro"),TEXT(""),TEXT("Lata"),TEXT("Socorro"),TEXT("Bule")};
-        const int32 At=Id-Escuta;
-        if (!Valid(Id) || At<0 || At>=UE_ARRAY_COUNT(Models)) return {};
+        constexpr const TCHAR* Models[]={TEXT(""),TEXT(""),TEXT("Macaco"),TEXT(""),TEXT(""),TEXT(""),TEXT("Socorro"),TEXT("Bule")};
+        const int32 At=Id-FirstStock;
+        if (!Valid(Id) || At<0 || At>=UE_ARRAY_COUNT(Models) || !*Models[At]) return {};
         return Mesh(FString::Printf(TEXT("/Game/Pryors/Equipamento/SM_%s.SM_%s"),Models[At],Models[At]));
     }
 

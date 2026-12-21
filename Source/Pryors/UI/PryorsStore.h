@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
 #include "PryorsStudio.h"
-#include "PryorsTambor.h"
+#include "PryorsDrumMenu.h"
 
 class APryorsPlayerController;
 
@@ -60,9 +60,9 @@ namespace PryorsStore
     // Springs of the page that is on screen. One player, one page at a time.
     struct FMotion
     {
-        PryorsTambor::FClock Clock;
-        PryorsTambor::FSpring Scroll,TabX,Spin,FocusX,FocusY;
-        PryorsTambor::FShot Shot;
+        PryorsDrumMenu::FClock Clock;
+        PryorsDrumMenu::FSpring Scroll,TabX,Spin,FocusX,FocusY;
+        PryorsDrumMenu::FShot Shot;
         float Entered=0,Moved=10;
         int32 Tab=INDEX_NONE,Row=INDEX_NONE;
         FString Title;
@@ -78,7 +78,7 @@ namespace PryorsStore
     bool Move(const FKey& Key,int32& Row,int32 Count);
     // The round of the confirm button leaves the cylinder.
     void Fire();
-    void Paint(const FPage& Page,FVector2D Pt,const PryorsTambor::FPen& Pen);
+    void Paint(const FPage& Page,FVector2D Pt,const PryorsDrumMenu::FPen& Pen);
 
     // Called by the HUD on the frames a page is open.
     void Show(APryorsPlayerController& PC);

@@ -1,5 +1,5 @@
 #pragma once
-#include "PryorsBrumaCanvas.h"
+#include "PryorsHazeCanvas.h"
 #include "PryorsPings.h"
 
 class APryorsCharacter;
@@ -12,7 +12,7 @@ namespace PryorsHUDCanvas
     {
         FVector Point;
         FString Mode,Task,Detail;
-        EBrumaIcon Icon=EBrumaIcon::None;
+        EHazeIcon Icon=EHazeIcon::None;
     };
     // One draw only. The minimap, status list and world labels see the same players.
     struct FTeamOverlay
@@ -21,9 +21,9 @@ namespace PryorsHUDCanvas
         TArray<PryorsPings::FMarker> Markers;
         FTeamOverlay(const APryorsCharacter& Player,const APryorsGameState& State,bool IncludeAllies=true);
     };
-    void DrawChart(const FBruma& B,UTexture2D* Map,const APryorsCharacter& Player,
+    void DrawChart(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini);
-    void DrawBruma(const FBruma& B,UTexture2D* Map,const APryorsCharacter& Player,
+    void DrawHaze(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target);
 }

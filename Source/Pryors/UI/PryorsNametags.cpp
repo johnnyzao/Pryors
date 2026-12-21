@@ -1,14 +1,14 @@
 #include "PryorsNametags.h"
 #include "PryorsSpeaker.h"
 #include "PryorsVoiceComponent.h"
-#include "PryorsBrumaCanvas.h"
+#include "PryorsHazeCanvas.h"
 #include "PryorsPlayerState.h"
 #include "PryorsCharacter.h"
 #include "PryorsPings.h"
 #include "PryorsShot.h"
 #include "PryorsText.h"
 #include "PryorsGuild.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "Engine/GameInstance.h"
 #include "EngineUtils.h"
 #include "Misc/ConfigCacheIni.h"
@@ -26,7 +26,7 @@ namespace
     const TCHAR* const Section=TEXT("Pryors.Nametags");
     using FV=FVector2D;
 
-    // Reference size: 22 px in a 1920 window, in the 1600-wide Bruma units of the HUD.
+    // Reference size: 22 px in a 1920 window, in the 1600-wide Haze units of the HUD.
     constexpr float Unit=22.f*1600.f/1920.f;
     constexpr float In=.16f, Linger=.3f, Out=.2f, DotRange=5000.f;
     const FLinearColor Ink(FColor(0x06,0x0D,0x18));
@@ -45,7 +45,7 @@ namespace
     // Smooth back-out ease of the stamp, as cubic-bezier(.34,1.56,.64,1) in the study.
     float Back(float P) { const float Q=P-1; return 1+2.7f*Q*Q*Q+1.7f*Q*Q; }
 
-    void Fan(const PryorsHUDCanvas::FBruma& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
+    void Fan(const PryorsHUDCanvas::FHaze& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
     {
         if (Rim.Num()<3) return;
         FCanvasTriangleItem Item(Mid,Rim[0],Rim[1],GWhiteTexture);
@@ -62,7 +62,7 @@ namespace
         B.Canvas.DrawItem(Item);
     }
     // Ellipse in HUD units.
-    void Disc(const PryorsHUDCanvas::FBruma& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
+    void Disc(const PryorsHUDCanvas::FHaze& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
     {
         TArray<FV> Rim;
         for (int32 I=0;I<Sides;++I)
@@ -73,7 +73,7 @@ namespace
         Fan(B,At*B.Scale,Rim,Inner,Outer);
     }
 
-    float Measure(const PryorsHUDCanvas::FBruma& B,const FString& Source,float Pixels,PryorsType::EFace Face)
+    float Measure(const PryorsHUDCanvas::FHaze& B,const FString& Source,float Pixels,PryorsType::EFace Face)
     {
         if (Source.IsEmpty() || !B.Canvas.Canvas) return 0;
         const FString Value=PryorsText::Show(Source);
@@ -99,7 +99,7 @@ namespace
         auto* PS=Self.GetPlayerState<APryorsPlayerState>();
         if (!PS || (Now<NextSend && Now>NextSend-5)) return;
         // The guild of the service wins; its emblem falls back to the local design when it has none.
-        // Without one, the guild chosen in Definições shows (tests and solo play).
+        // Without one, the guild chosen in Settings shows (tests and solo play).
         const FPrefs& Own=Prefs();
         PryorsGuildEmblem::FDesign Design=Own.Guild;
         bool bOn=Own.bGuild;
@@ -410,7 +410,7 @@ FLinearColor Swatch(EPryorsSetting S)
     return FLinearColor(S==EPryorsSetting::FriendColor ? Prefs().Friend : Prefs().Enemy);
 }
 
-void Draw(const PryorsHUDCanvas::FBruma& B,APlayerController& PC,APryorsCharacter& Self)
+void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter& Self)
 {
     UWorld* World=Self.GetWorld();
     if (!World || !B.Canvas.Canvas) return;
@@ -440,7 +440,7 @@ void Draw(const PryorsHUDCanvas::FBruma& B,APlayerController& PC,APryorsCharacte
     const auto Visible=[&](APryorsCharacter& Other,const FVector& Head)
     {
         return !bBlind && PC.LineOfSightTo(&Other,Eye)
-            && !(Caldeira::Obscured(World,Eye,Head) && Caldeira::Obscured(World,Eye,Other.GetActorLocation()));
+            && !(Caldera::Obscured(World,Eye,Head) && Caldera::Obscured(World,Eye,Other.GetActorLocation()));
     };
     const auto HeadOf=[](const APryorsCharacter& Other)
     {

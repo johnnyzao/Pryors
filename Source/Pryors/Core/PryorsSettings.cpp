@@ -659,7 +659,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     if (State && W>0 && H>0 && GetMousePosition(MX,MY))
                     {
                         const FPryorsChart Map(W,H,State->Block.IsValid(),State->bCity,State->Block && State->Block->Shop.bLab,GetWorld());
-                        if (Map.Bahia && Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
+                        if (Map.Bay && Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
                             PryorsHUDCanvas::ClickHeistMap(Map,*Runner,*this,MX,MY)) return true;
                         FVector Point;
                         if (Map.Unproject(MX,MY,Point)) PryorsPings::Mark(*Runner,Point);

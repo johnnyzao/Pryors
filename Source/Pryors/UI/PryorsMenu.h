@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "PryorsTambor.h"
+#include "PryorsDrumMenu.h"
 
 namespace PryorsMenu
 {
@@ -13,8 +13,8 @@ namespace PryorsMenu
     };
     // The rows follow the edge of the cylinder, one for each chamber.
     constexpr float RowStep = 56, RowWidth = 380;
-    inline float RowMiddle(int32 Row) { return PryorsTambor::HubY + (Row - (Count - 1) * .5f) * RowStep; }
-    inline float RowLeft(int32 Row) { return PryorsTambor::RowLeft(RowMiddle(Row)); }
+    inline float RowMiddle(int32 Row) { return PryorsDrumMenu::HubY + (Row - (Count - 1) * .5f) * RowStep; }
+    inline float RowLeft(int32 Row) { return PryorsDrumMenu::RowLeft(RowMiddle(Row)); }
 
     inline int32 Hit(FVector2D Position)
     {

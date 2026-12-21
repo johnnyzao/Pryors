@@ -3,12 +3,12 @@
 #include "Heists/Security/HeistSecurity.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
-#include "PryorsPlate.h"
 #include "PryorsGameMode.h"
 #include "PryorsImpactRules.h"
 #include "PryorsDownRules.h"
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
+#include "PryorsShipyard.h"
 
 void APryorsCharacter::Landed(const FHitResult& Hit)
 {
@@ -58,9 +58,8 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsBlockShop.h"
 #include "PryorsBlock.h"
 #include "PryorsAccessories.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "PryorsCity.h"
-#include "PryorsEstaleiro.h"
 #include "PryorsCar.h"
 #include "PryorsContact.h"
 #include "PryorsShoulderCover.h"
@@ -153,7 +152,7 @@ void APryorsCharacter::BeginPlay()
     // Deferred TestZone bots enter the map before their first StartLife.
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateTest")))
     {
-        SetPlateVest(PryorsTrade::Barra,true);
+        SetPlateVest(PryorsTrade::Harbor,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_PLATE_TEST spawn bot=%d armor=%d"),int32(BotNumber),Armor);
     }
@@ -175,7 +174,7 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
 #if !UE_BUILD_SHIPPING
     if ((FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("PryorsRimProbe")) ||
-         FParse::Param(FCommandLine::Get(),TEXT("PryorsRecorteTest"))) &&
+         FParse::Param(FCommandLine::Get(),TEXT("PryorsSliceTest"))) &&
         GetNetMode()==NM_Standalone)
         PryorsSfx::ApplyStoredMaster(GetWorld());
     // The development build binds our guide/trial keys to renderer debug modes.
@@ -430,7 +429,7 @@ void APryorsCharacter::ReleaseFire()
                 LocalCastDeadline=FMath::Max(Now+ThrowForward,LocalPullStarted+ThrowWindup);
             }
 #if !UE_BUILD_SHIPPING
-            if (FParse::Param(FCommandLine::Get(),TEXT("CaldeiraTest")))
+            if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
                 UE_LOG(LogTemp,Display,TEXT("GrenadeInput release"));
 #endif
             ServerCast(Utility);
@@ -630,7 +629,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
     {
         auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-        if (GM && GM->bVaranda)
+        if (GM && GM->bBalcony)
         {
             if (PryorsKeys::Pressed(PC,EPryorsAction::Trial1)) GM->PrepareTrial(1);
             if (PryorsKeys::Pressed(PC,EPryorsAction::Trial2)) GM->PrepareTrial(2);
@@ -657,7 +656,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         if (Downed())
         {
             // Knocked: the mouse orbits the camera freely around the body. The body turns only
-            // towards the crawl (the four Caído crawl clips cover what is left), never with the view.
+            // towards the crawl (the four Downed crawl clips cover what is left), never with the view.
             if (!IsBot() && (HasAuthority() || IsLocallyControlled()))
             {
                 auto* Move=GetCharacterMovement();
@@ -728,7 +727,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             {
                 if (PryorsKeys::Pressed(PC,EPryorsAction::Slot1)) ServerDesign(PrimaryDesign,true);
                 else if (PryorsKeys::Pressed(PC,EPryorsAction::Slot2)) ServerDesign(SidearmDesign,true);
-                for(int32 I=2;I<Estaleiro::Count;++I)
+                for(int32 I=2;I<Shipyard::Count;++I)
                     if (PryorsKeys::Pressed(PC,PryorsKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }
@@ -823,7 +822,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         {
             BurstLeft=0;
             // Local feedback only: one click per press, so a held trigger does not rattle.
-            if (const TCHAR* Dry=Estaleiro::Designs[DesignIndex()].Dry; FreshPress && Dry && PryorsSfx::CanPlay(GetWorld()))
+            if (const TCHAR* Dry=Shipyard::Designs[DesignIndex()].Dry; FreshPress && Dry && PryorsSfx::CanPlay(GetWorld()))
                 if (auto* Cue=LoadObject<USoundWave>(nullptr,Dry,nullptr,LOAD_NoWarn))
                 {
                     PryorsSfx::Route(Cue);
@@ -924,9 +923,9 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             PryorsPerspective::Scoped(DesignIndex(),ShoulderAim));
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
-    static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==Estaleiro::Count);
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==Estaleiro::Count);
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Climb)==Estaleiro::Count,
+    static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Climb)==Shipyard::Count,
         "Add a vertical recoil profile for each new Estaleiro firearm.");
     static_assert([]() constexpr
     {
@@ -938,7 +937,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         }
         return true;
     }(), "New firearms require positive vertical recoil.");
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Magazines)==Estaleiro::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Magazines)==Shipyard::Count);
     struct FContacts
     {
         APryorsCharacter* Runner;
@@ -996,7 +995,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             continue;
         }
         Ends.Emplace(Contact);
-        Caldeira::Cut(GetWorld(),Start,Contact);
+        Caldera::Cut(GetWorld(),Start,Contact);
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);
@@ -1039,11 +1038,6 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryorsGenerated") || Surface->ActorHasTag("PryorsBlockScene")),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
-        if (auto* Plate = Cast<APryorsPlate>(Surface))
-        {
-            bool bCleared=false;
-            if (!IsBot() && Plate->RegisterHit(bCleared)) ClientFeedback(bCleared);
-        }
     }
     if (Visual) return Seen;
     if (PryorsRewind::Testing())
@@ -1057,24 +1051,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         if (PryorsRewind::Testing()) UE_LOG(LogTemp,Display,TEXT("PRYORS_REWIND_TEST loss=%d"),Before-Group.Runner->HP);
     }
     if (auto* CityMode=GetWorld()->GetAuthGameMode<APryorsGameMode>())
-        for (const auto& End:Ends) CityMode->NoteBahiaConflict(GetActorLocation(),End);
+        for (const auto& End:Ends) CityMode->NoteBayConflict(GetActorLocation(),End);
     RemotePulse(Ends);
     return 0;
 }
 
-void APryorsCharacter::ClientFeedback_Implementation(bool bCleared)
-{
-    Feedback.ArmorRemaining=false;
-    bLastCleared=bCleared;
-    bHeadMarker=false;
-    if (bCleared)
-    {
-        ++Cleared;
-        Chain=Clock()-LastClear<3 ? Chain+1 : 1;
-        LastClear=Clock();
-    }
-    MarkerSeconds=bCleared ? .25f : .14f;
-    USoundBase* Cue=bCleared ? Chime.Get() : Ping.Get();
-    if (bConfirmSound && Cue) UGameplayStatics::PlaySound2D(this,Cue,.35f,
-        bCleared ? 1.f+.045f*FMath::Min(Chain-1,5) : 1.f);
-}

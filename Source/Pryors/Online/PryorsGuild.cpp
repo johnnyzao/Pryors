@@ -1,5 +1,5 @@
 #include "PryorsGuild.h"
-#include "PryorsFicha.h"
+#include "PryorsBooking.h"
 #include "Misc/Base64.h"
 #include "HAL/FileManager.h"
 #if PLATFORM_WINDOWS
@@ -449,7 +449,7 @@ FString UPryorsGuild::TravelOptions() const
 FString UPryorsGuild::TravelName() const
 {
     const auto Valid=[](const FString& Name){ return PryorsNametags::CleanName(Name,0)==Name; };
-    if (const FString Signed=FPryorsFicha::StoredName(); Valid(Signed)) return Signed;
+    if (const FString Signed=FPryorsBooking::StoredName(); Valid(Signed)) return Signed;
     if (Valid(Alias)) return Alias;
     FString Windows;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
@@ -461,7 +461,7 @@ void UPryorsGuild::SyncAlias()
 {
     // The account follows the name signed on the opening board, once per session: a taken name keeps the old alias.
     static FString Tried;
-    const FString Signed=FPryorsFicha::StoredName();
+    const FString Signed=FPryorsBooking::StoredName();
     if (!Registered() || bBusy || Signed==Alias || Signed==Tried || PryorsNametags::CleanName(Signed,0)!=Signed) return;
     Tried=Signed;
     const auto Body=MakeShared<FJsonObject>();

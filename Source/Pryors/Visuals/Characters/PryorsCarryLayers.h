@@ -1,5 +1,5 @@
 #pragma once
-// Private to PryorsMotionPlayer.cpp, where the validated Gesto11 clip reader lives.
+// Private to PryorsMotionPlayer.cpp, where the validated Gesture11 clip reader lives.
 #include "Engine/Engine.h"
 #include "Misc/DelayedAutoRegister.h"
 #include "Engine/World.h"
@@ -14,7 +14,7 @@ namespace PryorsCarryLayers
     static double Mix=0.;
     static bool NetworkProbe(const AActor* Actor)
     {
-        static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsGestoNet"));
+        static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsGestureNet"));
         return Probe && Actor && Actor->GetNetMode()==NM_Client && Actor->GetWorld()->GetMapName().EndsWith(TEXT("TestZone"));
     }
     double WeightFor(const AActor* OwnerActor)
@@ -51,13 +51,13 @@ namespace PryorsCarryLayers
     }
 
     // Sample the rotation relative to the centre of this take, never its rest orientation.
-    FQuat Delta(const Gesto11::FGroundOverlay& Bank,int32 Id,double Phase,int32 Track)
+    FQuat Delta(const Gesture11::FGroundOverlay& Bank,int32 Id,double Phase,int32 Track)
     {
-        if (!Gesto11::IsGait(Id) || Gesto11::IsLowClip(Id) || !Bank.Has[Id]) return FQuat::Identity;
+        if (!Gesture11::IsGait(Id) || Gesture11::IsLowClip(Id) || !Bank.Has[Id]) return FQuat::Identity;
         const auto& Clip=Bank.Clips[Id];
         const double Frame=FMath::Clamp(Phase,0.,1.)*(Clip.Frames-1);
         const int32 J=FMath::Min(FMath::FloorToInt(Frame),Clip.Frames-2);
-        const int32 Width=Gesto11::Library().Width;
+        const int32 Width=Gesture11::Library().Width;
         const float* A=Clip.Data.GetData()+Width*J+5+4*Track;
         const float* B=A+Width;
         const FQuat Q=FQuat::Slerp(FQuat(A[0],A[1],A[2],A[3]),FQuat(B[0],B[1],B[2],B[3]),Frame-J);
@@ -67,7 +67,7 @@ namespace PryorsCarryLayers
 
 void FPryorsMotionPlayer::LayerCarry(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Weight) const
 {
-    using namespace Gesto11;
+    using namespace Gesture11;
     Weight*=FMath::SmoothStep(0.,1.,PryorsCarryLayers::Mix);
     if (!PryorsCarryLayers::Active ||
         Weight<=.001 || !IsGait(Current) || IsLowClip(Current) || !bReady || Pose.Num()!=Ref.GetNum()) return;

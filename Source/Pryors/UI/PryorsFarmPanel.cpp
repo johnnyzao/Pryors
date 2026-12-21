@@ -8,7 +8,7 @@
 #include "PryorsKeys.h"
 #include "PryorsSfx.h"
 #include "PryorsStore.h"
-#include "PryorsTamborCanvas.h"
+#include "PryorsDrumCanvas.h"
 
 namespace
 {
@@ -192,7 +192,7 @@ namespace
 
     bool Over(FVector2D Pt,float X,float Y,float W,float H)
     {
-        return PryorsBruma::In(Pt,X,Y,W,H);
+        return PryorsHaze::In(Pt,X,Y,W,H);
     }
 
     int HitRow(FVector2D Pt,int Count)
@@ -225,7 +225,7 @@ void FPryorsFarmPanel::Open(APryorsPlayerController& PC,EPage Page)
     PC.bShowMouseCursor=true;
     PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
         .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-    PryorsTambor::Warm();
+    PryorsDrumMenu::Warm();
     PryorsSfx::Menu(&PC,ECue::Tab);
 }
 
@@ -363,7 +363,7 @@ void FPryorsFarmPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     const float Scale=FMath::Min(Canvas.SizeX/1280.f,Canvas.SizeY/720.f);
     const float W=Canvas.SizeX/Scale,H=Canvas.SizeY/Scale,X=(W-1280)*.5f,Y=(H-720)*.5f;
     const FClay Board{{HUD,Canvas,Scale},nullptr,nullptr};
-    const FTambor P{{Board}};
+    const FDrum P{{Board}};
     if (!bOpen)
     {
         const float A=FMath::Clamp(float(ReturnUntil-At)*2.f,0.f,1.f);
@@ -385,10 +385,10 @@ void FPryorsFarmPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     const int Count=Tabs(Station),N=Rows(Station,Category);
     const auto Pt=PryorsStore::Pointer(PC);
     const FChoice C=Choice(S,Station,Category,Row,Credits);
-    const float Motion=PryorsTambor::Out(float(At-ChangedAt),0,.22f);
+    const float Motion=PryorsDrumMenu::Out(float(At-ChangedAt),0,.22f);
     const auto Upper=[](const FString& Text){ return PryorsType::Upper(PryorsText::Show(Text)); };
     P.Fade(0,0,W,H,.88f,.97f);
-    P.Wheel(X+113,Y+57,34,PryorsTambor::Notch*(Row+Tab+Motion-1),255);
+    P.Wheel(X+113,Y+57,34,PryorsDrumMenu::Notch*(Row+Tab+Motion-1),255);
     P.SayTitle(Upper(Heading(Cargo ? EPage::Cargo : Station)),X+165,Y+57,40,Paper,660);
     if ((Station==EPage::Weapons || Station==EPage::Upgrades) && Credits>=0)
         P.Say(Price(Credits),X+1063,Y+57,22,Haze,200,2);

@@ -2,7 +2,6 @@
 #include "PryorsPitting.h"
 #include "Algo/Count.h"
 #include "PryorsCar.h"
-#include "PryorsPlate.h"
 #include "PryorsScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -43,7 +42,7 @@ namespace PryorsContact
         const auto* Actor=Hit.GetActor();
         if (Actor)
         {
-            if (Actor->ActorHasTag("Metal") || Actor->IsA<APryorsPlate>() || Actor->IsA<APryorsCar>()) return Metal;
+            if (Actor->ActorHasTag("Metal") || Actor->IsA<APryorsCar>()) return Metal;
             if (Actor->ActorHasTag("Glass")) return Glass;
             if (Actor->ActorHasTag("Wood")) return Wood;
             if (AudioDetail && Actor->ActorHasTag("Brick")) return Brick;
@@ -90,7 +89,7 @@ namespace PryorsContact
                     Kind=Material;
                 };
                 // Foz street kits share one palette material. The local +Y faces
-                // below follow the pane, bars and shutter in Tools/foz_pecas.py.
+                // below follow the pane, bars and shutter in Tools/foz_parts.py.
                 if (Window)
                 {
                     Face(FBox(FVector(-74,8.35,0),FVector(74,8.5,191)),Stone);

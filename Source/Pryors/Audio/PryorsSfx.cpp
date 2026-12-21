@@ -257,7 +257,7 @@ namespace PryorsSfx
         // Local HUD cue. Only the separate world impact follows the target.
         if (auto* Cue=HitConfirmation(bHead,bArmorHit,bArmorBreak))
         {
-            // HUD confirmations are mixed against the local weapon after Farol.
+            // HUD confirmations are mixed against the local weapon after Lighthouse.
             const float Gain=bArmorBreak ? .075f : bArmorHit ? 1.51f : 1.92f;
             // Network confirmation already arrives after the local shot.
             UWorld* World=Owner->GetWorld();
@@ -282,7 +282,7 @@ namespace PryorsSfx
         Device->SetTransientPrimaryVolume(MasterGain);
         InstallLimiter(World,*Device,Main);
         Main.SetSubmixOutputVolume(World,FMath::Clamp(Percent,0,100)*.01f);
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_AUDIO master=%d%% chain=%d mix=categories profile=Farol"),Percent,Main.SubmixEffectChain.Num());
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_AUDIO master=%d%% chain=%d mix=categories profile=Lighthouse"),Percent,Main.SubmixEffectChain.Num());
     }
 
     void ApplyStoredMaster(UWorld* World)
@@ -352,12 +352,12 @@ namespace PryorsSfx
             const bool bHit=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeHit"));
             const bool bDistance=FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) &&
                 World->GetNetMode()==NM_Standalone;
-            const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("PryorsRecorteTest"));
+            const bool bConsume=FParse::Param(FCommandLine::Get(),TEXT("PryorsSliceTest"));
             const bool bMaterials=FParse::Param(FCommandLine::Get(),TEXT("PryorsMaterialsProbe"));
-            const bool bFarol=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeFarol"));
+            const bool bLighthouse=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeLighthouse"));
             const bool bMovement=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeMovement"));
-            const bool bCofreBurst=FParse::Param(FCommandLine::Get(),TEXT("PryorsCofreBurst"));
-            if (bCofreBurst)
+            const bool bKillCueBurst=FParse::Param(FCommandLine::Get(),TEXT("PryorsKillCueBurst"));
+            if (bKillCueBurst)
             {
                 // Same five shots twice, with a confirmed elimination on shot four of the second burst.
                 for (int32 I=0;I<10;++I)
@@ -381,7 +381,7 @@ namespace PryorsSfx
                     }),2.f+3.f*(I/5)+.150f*(I%5),false);
                 }
             }
-            else if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCofreProbe")))
+            else if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKillCueProbe")))
             {
                 // Capture the same hit and elimination dispatch used in a match.
                 for (int32 I=0;I<5;++I)
@@ -414,7 +414,7 @@ namespace PryorsSfx
                     }),1.f+.72f*I,false);
                 }
             }
-            else if (bFarol)
+            else if (bLighthouse)
             {
                 // A steady bed with isolated triggers, then the approved overlap.
                 Play(.1f,TEXT("EngineLoop"),.25f);
@@ -569,7 +569,7 @@ namespace PryorsSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bCofreBurst ? 7.5f : bRims ? 24.f : bMovement ? 14.5f : bFarol ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bKillCueBurst ? 7.5f : bRims ? 24.f : bMovement ? 14.5f : bLighthouse ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

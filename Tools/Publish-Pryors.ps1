@@ -59,5 +59,5 @@ foreach ($change in $changes) {
     }
 }
 Copy-Item -LiteralPath (Join-Path $PSScriptRoot 'Pryors.ps1') -Destination (Join-Path $target 'Pryors.ps1')
-Copy-Item -LiteralPath (Join-Path $root 'Docs/Equipa.md') -Destination (Join-Path $target 'Equipa.md')
+Copy-Item -LiteralPath (Join-Path $root 'Docs/Team.md') -Destination (Join-Path $target 'Team.md')
 Write-Output "Pryors Win64 installed and verified. SHA256 $ExpectedGameHash"

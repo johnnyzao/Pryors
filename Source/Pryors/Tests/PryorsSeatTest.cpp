@@ -14,7 +14,7 @@
 #include "Misc/Parse.h"
 #include "UnrealClient.h"
 
-// -PryorsSeatTest on a listen server and one client (Tests/lugares_rede.py).
+// -PryorsSeatTest on a listen server and one client (Tests/seats_network.py).
 // The client only presses keys. The host checks who really holds each seat.
 namespace
 {

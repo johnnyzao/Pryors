@@ -1,7 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "PryorsBahia.h"
+#include "PryorsBay.h"
 
 class UWorld;
 
@@ -21,10 +21,10 @@ namespace PryorsMaps
 
     struct FEntries
     {
-        TConstArrayView<PryorsBahia::FEntry> Entries,LootSites;
+        TConstArrayView<PryorsBay::FEntry> Entries,LootSites;
         TConstArrayView<int32> Ids;
         int32 Nearest(const FVector& P) const;
-        const PryorsBahia::FEntry& NearestLoot(const FVector& P) const;
+        const PryorsBay::FEntry& NearestLoot(const FVector& P) const;
     };
     const FEntries& Entries(const UWorld* World);
 

@@ -3,11 +3,11 @@
 #include "PryorsNametags.h"
 #include "PryorsKeys.h"
 #include "PryorsTrade.h"
-#include "PryorsBruma.h"
+#include "PryorsHaze.h"
 #include "PryorsMenu.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
-#include "PryorsTambor.h"
+#include "PryorsDrumMenu.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsCar.h"
 #include "PryorsPlayTime.h"
@@ -24,7 +24,7 @@
 #include "HAL/PlatformTime.h"
 #include "HAL/FileManager.h"
 #include "PryorsIntro.h"
-#include "PryorsFicha.h"
+#include "PryorsBooking.h"
 #include "Layout/Clipping.h"
 #include "Misc/Paths.h"
 #include "Rendering/DrawElements.h"
@@ -74,7 +74,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     // Approved Sal & Cobalto palette
     const auto Cobalt=Color(12,23,38);
     const auto CobaltDeep=Color(6,13,24);
-    const auto Gold=PryorsTambor::Gold;
+    const auto Gold=PryorsDrumMenu::Gold;
     const auto Lime=Color(184,242,90);
     const auto White=Color(255,255,255);
     const auto Fog=Color(168,189,208);
@@ -96,7 +96,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         Y-=PryorsType::Lift(Face,Size);
         FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),PryorsText::Show(Label),Font,ESlateDrawEffect::None,Tint);
     };
-    const PryorsTambor::FPen Pen(G,Out,Layer,S,nullptr);
+    const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
 
     const float T=Player.MenuTime;
     const float NormX=HoverPos.X>=0.f ? FMath::Clamp((float(HoverPos.X)-640.f)/640.f,-1.f,1.f) : 0.f;
@@ -119,7 +119,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     }
     const float SceneA=bShowBoot ? Smooth(.02f,.62f,RevealT) : 1.f;
 
-    // 1. Live Farol · Sol da Foz full-bleed backdrop with breathing & cursor parallax
+    // 1. Live Lighthouse · Sol da Foz full-bleed backdrop with breathing & cursor parallax
     if (Player.MenuArt)
     {
         FSlateBrush BgBrush;
@@ -167,7 +167,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
 
     const float MenuMaster=bShowBoot ? EaseOut(.15f,1.05f,RevealT) : 1.f;
 
-    // Farol left architectural readability gradient (fades in with the menu UI)
+    // Lighthouse left architectural readability gradient (fades in with the menu UI)
     const bool bPage=Player.bBase || Player.bSettings || Player.GuildPage.bOpen;
     if (MenuMaster>.005f || bPage)
     {
@@ -540,7 +540,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     // 2. The cylinder holds one round for each row. The chosen round sits in front of its chamber.
     auto& Stage=Player.Stage;
     {
-        using namespace PryorsTambor;
+        using namespace PryorsDrumMenu;
         const float Dt=Stage.Clock.Tick();
         if (Stage.Page!=0) { Stage.Page=0; Stage.Entered=0; Stage.Row=INDEX_NONE; }
         Stage.Entered=bShowBoot ? RevealT : FMath::Max(Stage.Entered+Dt,0.f);
@@ -570,14 +570,14 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         Stage.PlateY.To(Mid,Dt,900,44);
         if (Enter>.22f) Stage.PlateW.To(PlateGoal,Dt,620,32);
 
-        const float Roll=PryorsTambor::Out(Enter,0,.62f),Kick=Stage.Shot.T<.4f ? FMath::Exp(-Stage.Shot.T*13)*13 : 0.f;
+        const float Roll=PryorsDrumMenu::Out(Enter,0,.62f),Kick=Stage.Shot.T<.4f ? FMath::Exp(-Stage.Shot.T*13)*13 : 0.f;
         const FVector2f Hub(HubX-(1-Roll)*430-Kick+NormX*5,HubY+NormY*3);
         const float Idle=.012f*FMath::Sin(T*.7f);
         const bool bGone=Stage.Shot.T<1.f && Stage.Fired==Row;
-        Pen.Wheel(Hub,HubR,Stage.Spin.X-(1-Roll)*3.4f+Idle,255&~(Enter>.22f ? 1u<<Row : 0u),PryorsTambor::Smooth(Enter,0,.2f));
+        Pen.Wheel(Hub,HubR,Stage.Spin.X-(1-Roll)*3.4f+Idle,255&~(Enter>.22f ? 1u<<Row : 0u),PryorsDrumMenu::Smooth(Enter,0,.2f));
 
         // The chosen row, then the others on top of the photo.
-        const float PlateA=bGone ? 0.f : PryorsTambor::Smooth(Enter,.2f,.3f);
+        const float PlateA=bGone ? 0.f : PryorsDrumMenu::Smooth(Enter,.2f,.3f);
         const float PlateX=RowLeft(Stage.PlateY.X)-14-Kick+NormX*5;
         if (PlateA>0)
         {
@@ -586,21 +586,21 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         }
         for (int32 I=0;I<PryorsMenu::Count;++I)
         {
-            const float A=PryorsTambor::Out(Enter,.16f+I*.05f,.48f+I*.05f);
+            const float A=PryorsDrumMenu::Out(Enter,.16f+I*.05f,.48f+I*.05f);
             if (A<=.005f) continue;
             const float Middle=PryorsMenu::RowMiddle(I),Start=PryorsMenu::RowLeft(I)+(1-A)*-46+NormX*5;
             // The lettering turns dark where the round covers it.
-            const float Pop=bGone ? 0.f : 1-PryorsTambor::Smooth(FMath::Abs(Stage.PlateY.X-Middle),4,22);
+            const float Pop=bGone ? 0.f : 1-PryorsDrumMenu::Smooth(FMath::Abs(Stage.PlateY.X-Middle),4,22);
             if (I==Row && bGone) continue;
             Pen.Label(Start+12*Pop,Middle,30+4*Pop,PryorsMenu::Names[I],
                 FMath::Lerp(White,Ink,Pop*PlateA).CopyWithNewOpacity(FMath::Lerp(.88f,1.f,Pop)*A),0,false,Pop<.2f);
         }
-        const float WalletAlpha=PryorsTambor::Out(Enter,.5f,.9f);
+        const float WalletAlpha=PryorsDrumMenu::Out(Enter,.5f,.9f);
         Pen.Box(1020,48,184,44,Deep.CopyWithNewOpacity(.82f*WalletAlpha),6);
         Pen.Label(1112,70,23,FString::Printf(TEXT("%d SC   +"),PryorsSC::Get().Balance()),
-            PryorsTambor::Gold.CopyWithNewOpacity(WalletAlpha),166,true);
+            PryorsDrumMenu::Gold.CopyWithNewOpacity(WalletAlpha),166,true);
         constexpr FHint Keys[]={{TEXT("↑ ↓"),TEXT("Navigate")},{TEXT("Enter"),TEXT("Confirm")}};
-        Pen.Hints(1204,676,Keys,true,PryorsTambor::Out(Enter,.5f,.9f));
+        Pen.Hints(1204,676,Keys,true,PryorsDrumMenu::Out(Enter,.5f,.9f));
     }
 
     // 3. The finished name lands from the opening and stays as the menu title
@@ -628,7 +628,7 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
     const auto* P=GetOwningPlayer<APryorsGallery>();
     if (!P) return Layer;
     if (P->bFitting) return PaintStreet(*P,G,Out,Layer);
-    if (P->Ficha) return P->Ficha->Paint(G,Out,Layer);
+    if (P->Booking) return P->Booking->Paint(G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
         auto& Shot=P->Stage.Shot;
@@ -640,10 +640,10 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
             Layer=PryorsWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
         }
         else Layer=PaintMenu(*P,G,Out,Layer);
-        const PryorsTambor::FPen Pen(G,Out,Layer,Scale(G),nullptr);
+        const PryorsDrumMenu::FPen Pen(G,Out,Layer,Scale(G),nullptr);
         // The map opens through the barrel of the shot.
         if (bMap && Shot.T<.75f)
-            Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,PryorsTambor::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,PryorsTambor::Smooth(Shot.T,0,.4f))},
+            Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,PryorsDrumMenu::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,PryorsDrumMenu::Smooth(Shot.T,0,.4f))},
                 30+3300*FMath::Pow(Shot.T/.75f,2.6f));
         Shot.Paint(Pen);
         return Layer;
@@ -654,9 +654,9 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
 FReply UPryorsGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->Ficha)
+    if (P && P->Booking)
     {
-        P->Ficha->Type(E.GetCharacter());
+        P->Booking->Type(E.GetCharacter());
         return FReply::Handled();
     }
     if (P && P->GuildPage.bOpen)
@@ -676,9 +676,9 @@ FReply UPryorsGalleryUI::NativeOnKeyChar(const FGeometry&,const FCharacterEvent&
 FReply UPryorsGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->Ficha)
+    if (P && P->Booking)
     {
-        if (!E.IsRepeat() || E.GetKey()==EKeys::BackSpace) P->Ficha->Key(E.GetKey());
+        if (!E.IsRepeat() || E.GetKey()==EKeys::BackSpace) P->Booking->Key(E.GetKey());
         return FReply::Handled();
     }
     if (!P || !P->bShowMouseCursor) return FReply::Unhandled();
@@ -732,10 +732,10 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
 FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->Ficha)
+    if (P && P->Booking)
     {
         if (E.GetEffectingButton()==EKeys::LeftMouseButton)
-            P->Ficha->Click((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
+            P->Booking->Click((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
         return FReply::Handled();
     }
     if (P && P->IsMenuLoading()) { P->Action(E.GetEffectingButton()); return FReply::Handled(); }
@@ -757,7 +757,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
         const int32 Shown=FMath::Min(PryorsGuildPage::VisibleRows,List.Num()-First);
         for (int32 Visible=0;Visible<Shown;++Visible)
         {
-            if (!PryorsBruma::In(V,PryorsMenu::Left,PryorsGuildPage::RowTop(Visible),PryorsGuildPage::Width,PryorsGuildPage::Height)) continue;
+            if (!PryorsHaze::In(V,PryorsMenu::Left,PryorsGuildPage::RowTop(Visible),PryorsGuildPage::Width,PryorsGuildPage::Height)) continue;
             P->GuildPage.Focus=First+Visible;
             if (P->GuildPage.Step==PryorsGuildPage::EStep::Members && List.IsValidIndex(P->GuildPage.Focus) &&
                 List[P->GuildPage.Focus].Kind==PryorsGuildPage::ERow::Member &&
@@ -776,15 +776,15 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
             {
                 const int32 Variant=APryorsCar::GarageCars[GarageRow];
                 const float Top=192+GarageRow*32;
-                if (!PryorsBruma::In(V,PryorsMenu::Left,Top,378,29)) continue;
+                if (!PryorsHaze::In(V,PryorsMenu::Left,Top,378,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);
                 return FReply::Handled();
             }
-            if (PryorsBruma::In(V,PryorsMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);
+            if (PryorsHaze::In(V,PryorsMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);
             return FReply::Handled();
         }
-        if (PryorsBruma::In(V,810,462,394,65))
+        if (PryorsHaze::In(V,810,462,394,65))
         {
             P->BaseRow=8;
             P->BaseAction(EKeys::Enter);
@@ -821,7 +821,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
         bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
-    if (P->View==EGalleryView::Menu && PryorsBruma::In(V,1020,48,184,44))
+    if (P->View==EGalleryView::Menu && PryorsHaze::In(V,1020,48,184,44))
     {
         PryorsPremiumStore::Open(*P,6);
         return FReply::Handled();

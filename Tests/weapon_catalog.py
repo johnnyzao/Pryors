@@ -20,7 +20,7 @@ def read(path):
 
 
 def main():
-    designs = read("Gameplay/Equipment/PryorsEstaleiro.h").split("Designs[]={", 1)[1].split("};", 1)[0]
+    designs = read("Gameplay/Equipment/PryorsShipyard.h").split("Designs[]={", 1)[1].split("};", 1)[0]
     rows = re.findall(r'\{TEXT\("([^"]+)"\),TEXT\("([^"]+)"\)', designs)
     prices = re.findall(r'\{TEXT\("([^"]+)"\),\{[0-9,]+\}\}', read("Gameplay/PryorsShops.cpp"))
     translations = read("Core/PryorsPortuguese.inl")

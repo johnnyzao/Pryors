@@ -6,7 +6,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
 #include "PryorsPort.h"
@@ -163,7 +163,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
             const auto* Other=It->GetPlayerState<APryorsPlayerState>();
             if (!Other || Other->Profile!=Thief || !Other->bWanted || !It->OnFootNow()) continue;
             const double D=FVector::Dist(Here,It->GetActorLocation());
-            if (D>Distance || !Caldeira::CanSee(*Player,It->GetActorLocation())) continue;
+            if (D>Distance || !Caldera::CanSee(*Player,It->GetActorLocation())) continue;
             if (PC)
             {
                 if (!PC->LineOfSightTo(*It,Player->GetPawnViewLocation())) continue;

@@ -1,11 +1,11 @@
 $ErrorActionPreference = 'Stop'
 . (Join-Path $PSScriptRoot 'Output.ps1')
-$fixture = Resolve-PryorsTestOutput ('pry-launch ' + [guid]::NewGuid().ToString('N'))
+$fixture = Resolve-PryorsTestOutput ('pryors-launch ' + [guid]::NewGuid().ToString('N'))
 $project = Join-Path $fixture 'Pryors.uproject'
 $tools = Join-Path $fixture 'Tools'
 $engine = Join-Path $fixture 'Engine local'
 $launcher = Join-Path $tools 'Pryors.ps1'
-$installer = Join-Path $tools 'Atalhos.ps1'
+$installer = Join-Path $tools 'Shortcuts.ps1'
 $now = [datetime]::UtcNow
 
 function Confirm([bool]$Condition, [string]$Message) {
@@ -21,7 +21,7 @@ function New-FixtureFile([string]$Path, [string]$Content = '', [int]$AgeMinutes 
 
 try {
     [void][IO.Directory]::CreateDirectory($tools)
-    foreach ($name in 'Bulk.py', 'Pryors.ps1', 'Atalhos.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
+    foreach ($name in 'Bulk.py', 'Pryors.ps1', 'Shortcuts.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
         Copy-Item -LiteralPath (Join-Path "$PSScriptRoot/../Tools" $name) -Destination $tools
     }
     # Keep both contenders on the same isolated mutex, away from real sessions.
@@ -68,14 +68,14 @@ try {
     $link = $shell.CreateShortcut($shortcut.FullName)
     Confirm ($link.Arguments -eq ('-NoProfile -ExecutionPolicy Bypass -File "{0}" Live -Menu' -f $launcher)) 'Shortcut should autodetect the engine without an explicit root.'
 
-    Confirm (!(Test-Path -LiteralPath "$tools/Atalhos")) 'Technical shortcuts should be optional.'
+    Confirm (!(Test-Path -LiteralPath "$tools/Shortcuts")) 'Technical shortcuts should be optional.'
     New-FixtureFile 'Content/Pryors/Maps/TestZone.umap'
     New-FixtureFile 'Binaries/Win64/UnrealEditor-Pryors-7493.dll' -AgeMinutes 5
     New-FixtureFile 'Binaries/Win64/UnrealEditor.modules' '{"Modules":{"Pryors":"UnrealEditor-Pryors-7493.dll"}}'
-    $all = @(& $installer -EngineRoot $engine -Tecnicos)
-    Confirm ($all.Count -eq 5 -and @(Get-ChildItem -LiteralPath "$tools/Atalhos" -Filter '*.lnk').Count -eq 4) 'Wrong shortcut count.'
-    Confirm (Test-Path -LiteralPath "$tools/Atalhos/Pryors Vestuário.lnk") 'Missing wardrobe shortcut.'
-    $testzoneLink = $shell.CreateShortcut("$tools/Atalhos/Pryors TestZone.lnk")
+    $all = @(& $installer -EngineRoot $engine -Technical)
+    Confirm ($all.Count -eq 5 -and @(Get-ChildItem -LiteralPath "$tools/Shortcuts" -Filter '*.lnk').Count -eq 4) 'Wrong shortcut count.'
+    Confirm (Test-Path -LiteralPath "$tools/Shortcuts/Pryors Wardrobe.lnk") 'Missing wardrobe shortcut.'
+    $testzoneLink = $shell.CreateShortcut("$tools/Shortcuts/Pryors TestZone.lnk")
     Confirm ($testzoneLink.Arguments -like '*Live -TestZone -EngineRoot *') 'Wrong TestZone shortcut.'
     Confirm (@(Get-ChildItem -LiteralPath $fixture -Filter '*.lnk').Count -eq 1) 'Extra root shortcuts.'
 

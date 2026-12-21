@@ -130,7 +130,7 @@ void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
     VaultPicks=0;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !PryorsRoles::CanRob(Runner) || !PryorsFieldGrid::AddUnits(
-        FieldPack,BahiaHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
+        FieldPack,BayHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
         Wallet.MissionPicks+=Count;
     ClientStatement(Wallet.Encode(),PryorsVault::Delivered,0);
 }
@@ -228,7 +228,7 @@ void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool 
     }
     Cloth=Watches=0;
     SaleStart=-1;
-    Applying=Meals=0;
+    Applying=0;
     RepairTarget.Reset();
 }
 

@@ -4,11 +4,11 @@
 #include "PryorsFieldCache.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsFieldInventoryUI.h"
-#include "PryorsMare.h"
+#include "PryorsTide.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsCar.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsShipyard.h"
 #include "PryorsSfx.h"
 #include "PryorsTrade.h"
 #include "Engine/Texture2D.h"
@@ -37,7 +37,7 @@ namespace
         if (!PryorsTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
-        auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(PryorsTrade::Barra) : Kind);
+        auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(PryorsTrade::Harbor) : Kind);
         if (!Entry.IsValid())
         {
             if (IsVest(Kind))
@@ -45,7 +45,7 @@ namespace
                 Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Colete/T_Vest.T_Vest"));
                 return Entry.Get();
             }
-            if (Kind>=PryorsTrade::Bica && Kind<=PryorsTrade::Calafate)
+            if (Kind>=PryorsTrade::Duffel1 && Kind<=PryorsTrade::Duffel5)
             {
                 Entry=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Equipamento/Saco/T_Duffel_Icon2D.T_Duffel_Icon2D"));
                 return Entry.Get();
@@ -77,7 +77,7 @@ namespace
         return Result;
     }
 
-    // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventario/Audio/InventoryTransfer.wav.
+    // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
     void TransferCue(const UObject* Owner)
     {
         if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
@@ -141,7 +141,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     {
         // An equipped model can have its shortcut removed or replaced.
         if (Runner && V.ActiveSlot==INDEX_NONE && !Runner->Utility && !Runner->Ride &&
-            !Runner->HasCase() && Active>=0 && Active<Estaleiro::Count)
+            !Runner->HasCase() && Active>=0 && Active<Shipyard::Count)
         {
             for (const auto& Item : FieldEquipment)
             {
@@ -168,7 +168,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
     V.SourceName=FieldTitle;
     V.SourceDetail=FieldSubtitle;
-    BahiaHeists::StockGrid ContainerGrid{FieldContainerCells};
+    BayHeists::StockGrid ContainerGrid{FieldContainerCells};
     if (V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
     {
         for (const auto& Entry:V.External)
@@ -222,7 +222,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
-        else if (Selected->Kind>=PryorsTrade::Escuta && Selected->Kind<PryorsTrade::Count &&
+        else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count &&
             Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
@@ -254,7 +254,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (Target.Zone==EZone::External) Moving.bPersonal=false;
                 V.bCanDrop=Cell>=0 && (!Seat || FitsUnderSeat(Item->Kind,Cell)) && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
                 if (Target.Zone==EZone::External && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
-                    V.bCanDrop=Cell>=0 && BahiaHeists::PlanDeposit(FieldContainerCells,Dest,*Item,Cell,
+                    V.bCanDrop=Cell>=0 && BayHeists::PlanDeposit(FieldContainerCells,Dest,*Item,Cell,
                         Find(FieldExternal,Item->Id)!=nullptr,Describe,StackLimit,FindStack).Allowed;
             }
             // Equipping only works with the backpack alone (the server refuses it with a container open).
@@ -380,7 +380,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         FVector2D Position;
         float Width=0,Height=0;
         const bool bClickedConfirm=Key==EKeys::LeftMouseButton && Args.Event==IE_Pressed &&
-            FieldMouse(Position,Width,Height) && PryorsMare::Centered(Width,Height).Button(true).Contains(Position);
+            FieldMouse(Position,Width,Height) && PryorsTide::Centered(Width,Height).Button(true).Contains(Position);
         const bool Confirm=(Key==EKeys::E && Args.Event==IE_Pressed) || bClickedConfirm;
         if (Confirm || (Press && (Key==EKeys::Escape || Key==EKeys::RightMouseButton || Key==EKeys::LeftMouseButton)))
         {
@@ -429,7 +429,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         {
             const auto Carried=FieldCarried();
             const auto* Supply=Carried.FindByPredicate([](const FPryorsFieldItem& Item)
-                { return Item.Kind>=PryorsTrade::Escuta && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::RepairKit; });
+                { return Item.Kind>=PryorsTrade::FirstStock && Item.Kind<PryorsTrade::Count && Item.Kind!=PryorsTrade::RepairKit; });
             if (Supply) { FieldSelected=Supply->Id; SelectFieldItem(Supply->Id); }
         }
         return true;

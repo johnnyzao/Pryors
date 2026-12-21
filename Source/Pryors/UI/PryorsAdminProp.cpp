@@ -1,5 +1,4 @@
 #include "PryorsAdminProp.h"
-#include "PryorsShapes.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -14,7 +13,7 @@ APryorsAdminProp::APryorsAdminProp()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Anchor")));
 }
 
-APryorsAdminProp* APryorsAdminProp::Create(UWorld& World,const FVector& At,const FRotator& Facing,const FString& Path,EShape Shape)
+APryorsAdminProp* APryorsAdminProp::Create(UWorld& World,const FVector& At,const FRotator& Facing,const FString& Path)
 {
     FActorSpawnParameters Spawn;
     Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -22,7 +21,6 @@ APryorsAdminProp* APryorsAdminProp::Create(UWorld& World,const FVector& At,const
     auto* Prop=World.SpawnActor<APryorsAdminProp>(At,Facing,Spawn);
     if (!Prop) return nullptr;
     Prop->Path=Path;
-    Prop->Shape=Shape;
     Prop->FinishSpawning(FTransform(Facing,At));
     return Prop;
 }
@@ -31,7 +29,6 @@ void APryorsAdminProp::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME_CONDITION(APryorsAdminProp,Path,COND_InitialOnly);
-    DOREPLIFETIME_CONDITION(APryorsAdminProp,Shape,COND_InitialOnly);
 }
 
 void APryorsAdminProp::BeginPlay()
@@ -47,16 +44,9 @@ void APryorsAdminProp::OnRep_Look()
 
 void APryorsAdminProp::Build()
 {
-    if (bBuilt || (Shape==Asset && Path.IsEmpty())) return;
+    if (bBuilt || Path.IsEmpty()) return;
     bBuilt=true;
     const FVector At=GetActorLocation();
-    if (Shape!=Asset)
-    {
-        auto* Model=Shape==Bag ? PryorsShapes::BagModel(this,At+FVector(0,0,23.5f)) :
-            PryorsShapes::SafeModel(this,At+FVector(0,0,63.f));
-        if (Model) Model->AttachToComponent(GetRootComponent(),FAttachmentTransformRules::KeepWorldTransform);
-        return;
-    }
     UObject* Loaded=LoadObject<UObject>(nullptr,*Path);
     UMeshComponent* Mesh=nullptr;
     if (auto* Static=Cast<UStaticMesh>(Loaded))

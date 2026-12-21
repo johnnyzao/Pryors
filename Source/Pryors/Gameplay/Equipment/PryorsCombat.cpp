@@ -5,7 +5,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsDownRules.h"
 #include "Animation/AnimSequence.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsSfx.h"
 #include "TimerManager.h"
@@ -99,7 +99,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
     auto* GS=Victim.GetWorld()->GetGameState<APryorsGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
     // A reliable, damage-free notification also covers bleed-out and squad wipes.
-    // Only the credited player receives the badge and Cofre.
+    // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false);
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
     {
@@ -178,7 +178,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         if (!Left)
         {
             if (!bPracticeTarget) ++KOs;
-            Other->DownCredit=KillCredit(*Other,Event.Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
@@ -196,7 +196,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        const auto Credit=KillCredit(*Other,Head,Caldeira::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+        const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
         if (Other->Out())
         {
@@ -224,7 +224,7 @@ void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int3
         bLastCleared=true;
         MarkerSeconds=.25f;
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKillNet")))
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_COFRE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_KILL_CUE count=%d atlas=%d"),Feedback.Count,int32(Feedback.Sheet()!=nullptr));
         if (bConfirmSound && IsLocallyControlled()) Feedback.Announce(this);
         return;
     }
@@ -286,13 +286,13 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     // Every target in TestZone returns with a full vest.
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
     {
-        SetPlateVest(PryorsTrade::Barra,true);
+        SetPlateVest(PryorsTrade::Harbor,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
     }
 #if !UE_BUILD_SHIPPING
     if (IsBot() && GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateTest")))
     {
-        SetPlateVest(PryorsTrade::Barra,true);
+        SetPlateVest(PryorsTrade::Harbor,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_PLATE_TEST bot armor=%d"),Armor);
     }

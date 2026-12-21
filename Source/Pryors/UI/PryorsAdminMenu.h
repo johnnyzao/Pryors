@@ -14,11 +14,10 @@ struct FPryorsAdminMenu
     enum EKind : uint8
     {
         WeaponDesign,
-        CaldeiraUtility,
+        CalderaUtility,
         TradeItem,
         DrivableCar,
         CarOption,
-        BuiltInProp,
         AssetMesh,
         CashStack,
         AmmoStack,

@@ -2,15 +2,15 @@
 #include "PryorsGameState.h"
 #include "UnrealClient.h"
 #include "PryorsCity.h"
-#include "PryorsTamborCanvas.h"
+#include "PryorsDrumCanvas.h"
 #include "PryorsKillIcons.h"
-#include "PryorsCaldeira.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsCaldera.h"
+#include "PryorsShipyard.h"
 #include "PryorsGuildEmblem.h"
 
 namespace PryorsHUDCanvas
 {
-    inline void DrawKillFeed(const FBruma& B,const TArray<FPryorsKill>& Rows,double NowSeconds)
+    inline void DrawKillFeed(const FHaze& B,const TArray<FPryorsKill>& Rows,double NowSeconds)
     {
         if (Rows.IsEmpty() || !B.Canvas.Canvas) return;
         const float DPI=B.Canvas.Canvas->GetDPIScale();
@@ -81,7 +81,7 @@ namespace PryorsHUDCanvas
             Emblem(K.VictimLook,K.VictimTag,K.VictimJob,Right-16-VN-VT-MarkGap-Mark*.5f);
             X+=A+H+9;
             const auto White=Paint(0xffffff,Alpha);
-            static_assert(Estaleiro::Count==9,"Add a kill icon for each new weapon");
+            static_assert(Shipyard::Count==9,"Add a kill icon for each new weapon");
             for (const auto& R:PryorsKillIcons::Weapon(K.WeaponId))
                 B.Box(X+R.X,Y+6.5f+R.Y,R.W,R.H,White);
             // Utility damage can arrive long after the thrower changed weapons.
@@ -113,9 +113,9 @@ namespace PryorsHUDCanvas
                 };
                 switch (K.WeaponId & 0x7f)
                 {
-                case Caldeira::Shock: Glyph=MakeArrayView(Grenade); break;
-                case Caldeira::Fire: Glyph=MakeArrayView(Flame); break;
-                case Caldeira::Gas: Glyph=MakeArrayView(Respirator); break;
+                case Caldera::Shock: Glyph=MakeArrayView(Grenade); break;
+                case Caldera::Fire: Glyph=MakeArrayView(Flame); break;
+                case Caldera::Gas: Glyph=MakeArrayView(Respirator); break;
                 default: B.Box(X+21,Y+17,12,2,White); break;
                 }
                 for (const auto& R:Glyph)

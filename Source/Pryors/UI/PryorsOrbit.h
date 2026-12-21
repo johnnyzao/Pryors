@@ -2,7 +2,7 @@
 
 #include "PryorsHUDClay.h"
 
-// Órbita. Times are seconds relative to the action's own clock, never wall time.
+// Orbit. Times are seconds relative to the action's own clock, never wall time.
 namespace PryorsOrbit
 {
     inline void Draw(const PryorsHUDCanvas::FClay& B,float X,float Y,const FString& Name,

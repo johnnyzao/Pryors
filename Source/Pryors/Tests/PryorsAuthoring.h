@@ -43,9 +43,9 @@ struct FPryorsAuthoring
             if (ToShop<Distance) { Best.Pose=Shop; Distance=ToShop; }
             if (ToQuay<Distance) { Best.Pose=Quay; Distance=ToQuay; }
         }
-        for (int32 I=0;I<BahiaHeists::SiteCount;++I)
+        for (int32 I=0;I<BayHeists::SiteCount;++I)
         {
-            const bool Crate=I>=BahiaHeists::Events::FirstCrate && I<BahiaHeists::Events::FirstCrate+BahiaHeists::Events::Crates;
+            const bool Crate=I>=BayHeists::Events::FirstCrate && I<BayHeists::Events::FirstCrate+BayHeists::Events::Crates;
             if (Crate || !PryorsMaps::HasSite(World,I)) continue;
             const auto Frame=Site(World,I);
             const double Next=FVector::DistSquared2D(Frame.Pose.GetLocation(),Here);

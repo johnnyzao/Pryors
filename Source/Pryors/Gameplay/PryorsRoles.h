@@ -27,7 +27,7 @@ namespace PryorsRoles
     bool CanUseWeapons(const APryorsCharacter& Runner);
     bool CanRob(const APryorsCharacter& Runner);
     bool Masked(const APryorsPlayerState& State);
-    // Server. False when the runner is police, already masked or outside Bahia.
+    // Server. False when the runner is police, already masked or outside the Bay.
     bool PutMask(APryorsCharacter& Runner);
     // Server. A player hurt or knocked out another one. Takes reputation when the victim is a civilian.
     void Harmed(APryorsCharacter& Attacker,APryorsCharacter& Victim,bool bKilled);

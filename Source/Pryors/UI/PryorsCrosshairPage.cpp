@@ -1,6 +1,6 @@
 #include "PryorsCrosshairPage.h"
 #include "PryorsFonts.h"
-#include "PryorsTambor.h"
+#include "PryorsDrumMenu.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
 #include "Fonts/FontMeasure.h"
 #include "PryorsText.h"
@@ -503,7 +503,7 @@ namespace PryorsCrosshairPage
             return FLinearColor::FromSRGBColor(FColor(R,Green,B)).CopyWithNewOpacity(Alpha);
         };
         // Sal & Cobalto, as in PryorsSettingsPanel.
-        const auto Cobalt=Tint(12,23,38),Gold=PryorsTambor::Gold,Alert=Tint(255,107,61),Lime=Tint(184,242,90);
+        const auto Cobalt=Tint(12,23,38),Gold=PryorsDrumMenu::Gold,Alert=Tint(255,107,61),Lime=Tint(184,242,90);
         const auto White=FLinearColor::White,Fog=Tint(168,189,208),Dark=Tint(12,23,38,.92f),Line=FLinearColor(1,1,1,.12f);
         const FName Bold("Bold"),Regular("Regular");
 
@@ -562,7 +562,7 @@ namespace PryorsCrosshairPage
             Mesh(Points);
         };
 
-        const PryorsTambor::FPen Pen(G,Out,Layer,S,nullptr);
+        const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
         // Live preview, at the size the crosshair has in the match.
         const FBox2D Stage=Area(Preview,Style);
         FSlateDrawElement::MakeGradient(Out,++Layer,GeoOf(Stage),{
@@ -648,7 +648,7 @@ namespace PryorsCrosshairPage
                     Text(X-14,Y+7,12,*Flag ? TEXT("On") : TEXT("Off"),*Flag ? Gold : Fog,Bold,1.f);
                     Round(Box(X,Y+4,48,24),12,*Flag ? Gold.CopyWithNewOpacity(.28f) : Dark,*Flag ? Gold : Fog.CopyWithNewOpacity(.5f),1.5f);
                     if (*Flag) Pen.Brass({X+36,float(Y)+16},9);
-                    else Round(Box(X+4,Y+8,16,16),8,PryorsTambor::Steel,Fog,1.5f);
+                    else Round(Box(X+4,Y+8,16,16),8,PryorsDrumMenu::Steel,Fog,1.5f);
                     continue;
                 }
                 const FRange Slider=Range(Row,Style);

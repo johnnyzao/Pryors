@@ -3,7 +3,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGallery.h"
 #include "PryorsText.h"
-#include "PryorsFicha.h"
+#include "PryorsBooking.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "Dom/JsonObject.h"
@@ -251,7 +251,7 @@ bool UPryorsGuild::SocialTick(float)
         if (!bBusy && !bSigningIn && Now>=NextSignIn && !FParse::Param(FCommandLine::Get(),TEXT("unattended")))
         {
             NextSignIn=Now+120;
-            if (FPryorsFicha::StoredName().IsEmpty()) return true;
+            if (FPryorsBooking::StoredName().IsEmpty()) return true;
             bSigningIn=true;
             Send(TEXT("GET"),TEXT("/v1/health"),nullptr,[this](int32 Code,const auto&)
             {

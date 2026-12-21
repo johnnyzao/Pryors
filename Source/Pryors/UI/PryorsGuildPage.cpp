@@ -1,5 +1,5 @@
 #include "PryorsGuildPage.h"
-#include "PryorsFicha.h"
+#include "PryorsBooking.h"
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
 #include "PryorsNametags.h"
@@ -138,7 +138,7 @@ TArray<FRow> PryorsGuildPage::Rows(const UPryorsGuild& Guild,const FPage& Page)
 
 FString PryorsGuildPage::DefaultName()
 {
-    const FString Signed=FPryorsFicha::StoredName();
+    const FString Signed=FPryorsBooking::StoredName();
     if (!Signed.IsEmpty()) return Signed;
     FString Name;
     for (TCHAR C : FString(FPlatformProcess::UserName()))

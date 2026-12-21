@@ -12,13 +12,12 @@
 #include "PryorsGuildEmblem.h"
 #include "PryorsDownRules.h"
 #include "EngineUtils.h"
-#include "PryorsCaldeira.h"
+#include "PryorsCaldera.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
-#include "PryorsEstaleiro.h"
+#include "PryorsShipyard.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsPlayerState.h"
-#include "PryorsPlate.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
@@ -78,15 +77,13 @@ namespace
         {
         case FPryorsAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
-        case FPryorsAdminMenu::CaldeiraUtility: return Utility(Entry.Index);
+        case FPryorsAdminMenu::CalderaUtility: return Utility(Entry.Index);
         case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
         case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
         case FPryorsAdminMenu::AmmoStack: return Ammo(Entry.Index);
         case FPryorsAdminMenu::PouchItem: return Pouch(PryorsFieldGrid::Epic + Entry.Index);
         case FPryorsAdminMenu::CarOption: return Card(TEXT("/Game/Pryors/Art/HUD/Seats/T_Seat_Wheel.T_Seat_Wheel"));
-        case FPryorsAdminMenu::BuiltInProp:
-            return {Entry.Index == 0 ? FSubject::Bag : Entry.Index == 1 ? FSubject::Safe : FSubject::Plate};
         default: return Mesh(Entry.AssetPath);
         }
     }
@@ -205,30 +202,29 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Reset();
     bObjectsReady = false;
 
-    // 1. Weapons (Estaleiro) — automatically reflects every registered design, once per rarity it can have,
+    // 1. Weapons (Shipyard) — automatically reflects every registered design, once per rarity it can have,
     //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
     static const TCHAR* const Rarities[] = {TEXT("Common"), TEXT("Uncommon"), TEXT("Rare"), TEXT("Epic"), TEXT("Covert"), TEXT("Legendary")};
     static_assert(UE_ARRAY_COUNT(Rarities) == PryorsFieldGrid::RarityCount);
-    for (int32 I = 0; I < Estaleiro::Count; ++I)
+    for (int32 I = 0; I < Shipyard::Count; ++I)
     {
-        const auto& D = Estaleiro::Designs[I];
+        const auto& D = Shipyard::Designs[I];
         for (int32 R = PryorsFieldGrid::Legendary; R >= PryorsFieldGrid::LowestRarity(I); --R)
             Items.Add({D.Name, FString::Printf(TEXT("Weapon · %s · %s"), Rarities[R], D.Finish), D.MeshPath(), Weapons, WeaponDesign, I | (R << 8)});
     }
 
-    // 2. Utilities (Caldeira) — automatically reflects every registered utility.
-    for (const int32 I : Caldeira::Active)
+    // 2. Utilities (Caldera) — automatically reflects every registered utility.
+    for (const int32 I : Caldera::Active)
     {
-        Items.Add({Caldeira::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CaldeiraUtility, I});
+        Items.Add({Caldera::Label(I), TEXT("Caldera · Equip with no cooldown"), {}, Utilities, CalderaUtility, I});
     }
 
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
-    for (int32 Id = PryorsTrade::Bica; Id < PryorsTrade::Count; ++Id)
+    for (int32 Id = PryorsTrade::Duffel1; Id < PryorsTrade::Count; ++Id)
     {
         if (!PryorsTrade::Valid(Id)) continue;
-        const TCHAR* KindLabel = Id <= PryorsTrade::Calafate ? TEXT("Backpack") :
-            Id <= PryorsTrade::Ribeira ? TEXT("Vest") :
-            Id <= PryorsTrade::Norteiro ? TEXT("Utility") : TEXT("Consumable");
+        const TCHAR* KindLabel = Id <= PryorsTrade::Duffel5 ? TEXT("Backpack") :
+            Id <= PryorsTrade::Riverside ? TEXT("Vest") : TEXT("Consumable");
         // The shop and the field inventory call the same item by different names: the card shows both.
         // Bags and Kevlar share a name across levels. Show the rarity.
         const auto Def = PryorsFieldGrid::Describe(uint8(Id));
@@ -264,10 +260,7 @@ void FPryorsAdminMenu::RefreshCatalog()
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
-    // 5. Built-in props + auto-discovered /Game/Pryors meshes from AssetRegistry.
-    Items.Add({TEXT("Bag"), TEXT("Game object"), {}, Objects, BuiltInProp, 0});
-    Items.Add({TEXT("Safe"), TEXT("Game object"), {}, Objects, BuiltInProp, 1});
-    Items.Add({TEXT("Practice plate"), TEXT("Interactive target"), {}, Objects, BuiltInProp, 2});
+    // 5. Objects: auto-discovered /Game/Pryors meshes from AssetRegistry.
 
     // 6. Tests — knockdown and squads, with the TestZone bots.
     Items.Add({TEXT("Squad bot"), TEXT("TestZone · Join your squad or leave it"), {}, Testing, TestAction, 0});
@@ -283,7 +276,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (const auto& Product:PryorsSC::Products())
     {
         if (Product.Id>=PryorsSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Estaleiro::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Barro/HUD/Inventario/Armas/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     PryorsHeistAdmin::Append(Items);
@@ -390,7 +383,7 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
     }
     const FVector At = SpawnPointInFront(Runner, 220.f, 0.f);
     const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-    auto* Actor = APryorsAdminProp::Create(*PC.GetWorld(), At, Facing, Path, APryorsAdminProp::Asset);
+    auto* Actor = APryorsAdminProp::Create(*PC.GetWorld(), At, Facing, Path);
     if (!Actor) return nullptr;
     Spawned.Add(Actor);
     Status = FString::Printf(TEXT("Spawned: %s"), *Label);
@@ -486,7 +479,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     {
         const int32 Design = Entry.Index & 0xff;
         const int32 Rarity = Entry.Index >> 8;
-        if (Design >= Estaleiro::Count) return;
+        if (Design >= Shipyard::Count) return;
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);
@@ -517,7 +510,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             {
                 if (Runner.Utility) Runner.ServerUtility(0);
                 Runner.bHolstered = false;
-                Runner.bCompact = Estaleiro::IsPistol(Design);
+                Runner.bCompact = Shipyard::IsPistol(Design);
                 (Runner.bCompact ? Runner.SidearmDesign : Runner.PrimaryDesign) = uint8(Design);
             }
             if (Shop)
@@ -533,7 +526,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         break;
     }
 
-    case CaldeiraUtility:
+    case CalderaUtility:
         if (PC.FieldReady() && !PC.CanSelectUtility(uint8(Entry.Index+1)) &&
             !PC.GrantHeistItem(uint8(PryorsFieldGrid::UtilityBase+Entry.Index)))
         {
@@ -555,7 +548,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         if (PryorsTrade::Wear(Entry.Index))
         {
             Kit.Owned |= 1 << Entry.Index;
-            if (Entry.Index <= PryorsTrade::Calafate) Kit.Pack = Entry.Index;
+            if (Entry.Index <= PryorsTrade::Duffel5) Kit.Pack = Entry.Index;
             else
             {
                 Kit.Vest = Entry.Index;
@@ -567,7 +560,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         else
         {
             const int32 Have = PryorsTrade::Amount(Kit.Carry, Entry.Index);
-            const int32 MaxStack = Entry.Index <= PryorsTrade::Norteiro ? 1 : PryorsTrade::MaxLoad;
+            const int32 MaxStack = PryorsTrade::MaxLoad;
             auto Next = Kit;
             if (Have < MaxStack) Next.Carry += PryorsTrade::Unit(Entry.Index);
             if (Have >= MaxStack)
@@ -654,30 +647,6 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         }
         else PryorsHeistAdmin::Apply(*this, PC, Runner, Entry.Index, SpawnPointInFront);
         break;
-
-    case BuiltInProp:
-    {
-        const FVector At = SpawnPointInFront(Runner, 240.f, 0.f);
-        const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
-        if (Entry.Index == 2)
-        {
-            if (auto* Plate = World->SpawnActor<APryorsPlate>(At + FVector(0, 0, 77.f), Facing))
-            {
-                Spawned.Add(Plate);
-                Status = TEXT("Spawned: Practice plate");
-            }
-        }
-        else
-        {
-            if (auto* Actor = APryorsAdminProp::Create(*World, At, Facing, FString(),
-                Entry.Index == 0 ? APryorsAdminProp::Bag : APryorsAdminProp::Safe))
-            {
-                Spawned.Add(Actor);
-                Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
-            }
-        }
-        break;
-    }
 
     case AssetMesh:
         SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);

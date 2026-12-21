@@ -3,7 +3,7 @@
 #include "PryorsFarmRules.h"
 #include "PryorsFarmStore.h"
 #include "PryorsAdminMenu.h"
-#include "PryorsBrumaCanvas.h"
+#include "PryorsHazeCanvas.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
@@ -246,7 +246,7 @@ void FPryorsBunker::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerController& PC)
     if (Panel.IsOpen()) return;
     using namespace PryorsHUDCanvas;
     const float Scale=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
-    const FBruma Board{{{HUD,Canvas,Scale},nullptr,nullptr}};
+    const FHaze Board{{{HUD,Canvas,Scale},nullptr,nullptr}};
     const float X=Canvas.SizeX*.5f/Scale,Y=Canvas.SizeY*.81f/Scale;
     const FString Warning=StoreWarning();
     if (!Warning.IsEmpty() || NoticeSeconds>0)
