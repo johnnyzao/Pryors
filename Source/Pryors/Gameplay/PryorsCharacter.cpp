@@ -198,8 +198,6 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         const bool bTravel=Binding==EPryorsAction::Forward || Binding==EPryorsAction::Backward ||
             Binding==EPryorsAction::Left || Binding==EPryorsAction::Right || Binding==EPryorsAction::Run;
         Action->ValueType=bTravel ? EInputActionValueType::Axis1D : EInputActionValueType::Boolean;
-        // Crouch and slide may overlap on just one of the two bindings.
-        if (Binding==EPryorsAction::Crouch || Binding==EPryorsAction::Slide) Action->bConsumeInput=false;
         // A shared action keeps a hold active until both keys are up.
         if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
         if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
@@ -217,7 +215,6 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Right,&APryorsCharacter::Right,nullptr,true);
     Bind(A::Jump,&APryorsCharacter::Jump,&APryorsCharacter::StopJumping);
     Bind(A::Run,&APryorsCharacter::Run,&APryorsCharacter::Walk);
-    Bind(A::Slide,&APryorsCharacter::StartSlide);
     Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand);
     Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::ReleaseFire,false,&APryorsCharacter::StopFire);
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
@@ -254,20 +251,9 @@ void APryorsCharacter::Duck()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
-    bDuckHeld=true;
     Crouch();
 }
-void APryorsCharacter::StartSlide()
-{
-    if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
-    if (bShiftHeld && TrySlide() && !HasAuthority()) ServerLowMove(++LowMoveRequest);
-}
-void APryorsCharacter::DuckOrSlide()
-{
-    StartSlide();
-    Duck();
-}
-void APryorsCharacter::Stand(){ bDuckHeld=false; if (LowMove.Kind==EPryorsLowMove::None) UnCrouch(); }
+void APryorsCharacter::Stand(){ UnCrouch(); }
 void APryorsCharacter::Run(){ bShiftHeld=true; bFireBreaksSprint=false; UpdatePace(); }
 void APryorsCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float APryorsCharacter::SprintSpeed() const
@@ -319,7 +305,7 @@ void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 }
 bool APryorsCharacter::Sprinting() const
 {
-    return PaceMode==1 && OnFootNow() && !bIsCrouched && !Sliding() && !IsBot() &&
+    return PaceMode==1 && OnFootNow() && !bIsCrouched && !IsBot() &&
         GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
 }
 void APryorsCharacter::UpdateFacing()
@@ -361,7 +347,7 @@ void APryorsCharacter::UpdateFacing()
 float APryorsCharacter::MovementSpread() const
 {
     const auto* Move=GetCharacterMovement();
-    return PryorsFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f,Sliding());
+    return PryorsFps::Movement(GetVelocity().Size2D(),560.,bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
 void APryorsCharacter::UpdateClearance(FRotator Look)
 {
@@ -692,7 +678,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         ForceNetUpdate();
     }
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
-    UpdateLowMove();
     if (const auto* DeskPC=Cast<APryorsPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
@@ -707,7 +692,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
         FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
-        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Sliding(),bSand,GetMesh());
+        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,bSand,GetMesh());
     // Restore the purchased selection after a utility or a respawn.
     if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=DesignIndex())

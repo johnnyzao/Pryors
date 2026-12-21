@@ -29,7 +29,6 @@ namespace
             {TEXT("Jump"),TEXT("Jump · brake"),EKeys::SpaceBar},
             {TEXT("Run"),TEXT("Sprint"),EKeys::LeftShift},
             {TEXT("Crouch"),TEXT("Crouch"),EKeys::LeftControl},
-            {TEXT("Slide"),TEXT("Slide"),EKeys::LeftControl},
             {TEXT("Slow"),TEXT("Walk"),EKeys::LeftAlt},
             {TEXT("Fire"),TEXT("Fire"),EKeys::LeftMouseButton},
             {TEXT("Aim"),TEXT("Aim"),EKeys::RightMouseButton},
@@ -154,7 +153,6 @@ namespace
         A%=PryorsKeys::Count; B%=PryorsKeys::Count;
         if ((A==Fast)!=(B==Fast)) return true;
         static constexpr EPryorsAction Pairs[][2]={
-            {EPryorsAction::Crouch,EPryorsAction::Slide},
             {EPryorsAction::SensitivityDown,EPryorsAction::TestZoneCars},
             {EPryorsAction::SensitivityUp,EPryorsAction::TestZoneShop}
         };
@@ -209,7 +207,7 @@ void PryorsKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EPryorsAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EPryorsAction::Inventory);
-        bool bSavedInventory=false,bSavedSlide=false,bSavedVoice=false;
+        bool bSavedInventory=false,bSavedVoice=false;
         for (int32 I=0;I<2*Count;++I)
             if (GConfig->GetString(Section,*SlotId(I),Stored,GGameUserSettingsIni))
             {
@@ -220,15 +218,12 @@ void PryorsKeys::Load()
                     S.Keys[I]=bUnbound ? FKey() : Key;
                     if (I==Inventory) bSavedInventory=true;
                     if (I==int32(EPryorsAction::PushToTalk)) bSavedVoice=true;
-                    if (I==int32(EPryorsAction::Slide)) bSavedSlide=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
         if (!bSavedInventory)
             for (int32 I=0;I<Count;++I)
                 if (I!=Inventory && S.Keys[I]==S.Keys[Inventory]) S.Keys[I]=Entry(EPryorsAction(I)).Default;
-        // Profiles saved before the split used the crouch key for both.
-        if (!bSavedSlide) S.Keys[int32(EPryorsAction::Slide)]=S.Keys[int32(EPryorsAction::Crouch)];
         // Do not take a key already assigned in an older profile, including secondary bindings.
         const int32 Voice=int32(EPryorsAction::PushToTalk);
         const int32 Bag=int32(EPryorsAction::Pass);
