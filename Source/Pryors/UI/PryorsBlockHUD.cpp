@@ -10,6 +10,7 @@
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsDrumCanvas.h"
+#include "PryorsPrompt.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "Engine/World.h"
@@ -28,11 +29,6 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     {
         B.Label(Text,X+1.2f,Y+1.4f,Size,Black,Limit,Centre);
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
-    };
-    const auto Message=[&](FString Text,float X,float Y,float Size,FLinearColor Color,float Limit)
-    {
-        B.Note(Text,X+1.2f,Y+1.4f,Size,Black,Limit,true);
-        B.Note(Text,X,Y,Size,Color,Limit,true);
     };
     const auto Tint=[](int32 Profile){return Profile==PryorsCity::Civil ? Mint : Profile==PryorsCity::Thief ? Yellow : Blue;};
     if (Shop.bLab)
@@ -90,14 +86,12 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         }
         if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
         {
-            const FString Use=PryorsKeys::Name(EPryorsAction::Use),What=Shop.AtCars(P) ? TEXT("Buy car") : TEXT("Buy equipment");
-            Strip.Band(Mid,H*.5f+60,380,40);
-            Strip.Key(Mid-(Strip.Wide(Use,18)+Strip.Wide(What,18)+26)*.5f,H*.5f+80,Use,What,18);
+            const bool bCars=Shop.AtCars(P);
+            PryorsPrompt::Action(B,PC,Origin+(bCars ? FPryorsBlockShop::CarDesk : FPryorsBlockShop::EquipmentDesk)+FVector(0,0,110),
+                bCars ? TEXT("Buy car") : TEXT("Buy equipment"));
         }
-        if (Now<NoticeUntil || Now<PC.MessageUntil)
-            Strip.Band(Mid,H-208,620,36);
-        if (Now<NoticeUntil || Now<PC.MessageUntil)
-            Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-190,20,Light,520);
+        if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
+        else if (Now<NoticeUntil) PryorsPrompt::Event(B,Bulletin);
         if (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen())
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
@@ -269,6 +263,6 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             B.Label(Digits[PC.Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10],Mid+95-I*95,H*.5f+144,21,
                 PC.Decoded>I ? Mint : Gold,84,true);
     }
-    if (Now<PC.MessageUntil || Now<NoticeUntil)
-        Message(Now<PC.MessageUntil ? PC.CityMessage : Bulletin,Mid,H-137,18,Light,490);
+    if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
+    else if (Now<NoticeUntil) PryorsPrompt::Event(B,Bulletin);
 }

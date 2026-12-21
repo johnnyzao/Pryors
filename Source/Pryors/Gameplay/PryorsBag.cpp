@@ -59,7 +59,7 @@ void APryorsGameMode::Store(APryorsCar* Car)
     {
         if (Holder.IsValid())
             if (auto* PC=Cast<APryorsPlayerController>(Holder->GetController()))
-                PC->CityNotice(TEXT("Free a two-by-two area in the trunk"));
+                PC->CityNotice(TEXT("Free a two-by-two area in the trunk"),true);
         return;
     }
     if (Holder.IsValid())

@@ -359,7 +359,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
                 PryorsStore::Fire();
                 PryorsSfx::PurchaseCue(&PC);
             }
-            else PC.CityNotice(TEXT("No space in backpack"));
+            else PC.CityNotice(TEXT("No space in backpack"),true);
             return true;
         }
         const bool bNewPurchase=Buying && !Slots.Contains(Row);
@@ -373,7 +373,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
                 if (bNewPurchase) PryorsSfx::PurchaseCue(&PC);
                 else PryorsSfx::MenuCue(&PC,true);
             }
-            else PC.CityNotice(TEXT("No space in backpack"));
+            else PC.CityNotice(TEXT("No space in backpack"),true);
             return true;
         }
         if (Buying) Slots.AddUnique(Row);

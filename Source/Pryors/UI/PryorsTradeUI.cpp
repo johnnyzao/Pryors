@@ -13,6 +13,7 @@
 #include "PryorsSfx.h"
 #include "PryorsStore.h"
 #include "PryorsDrumCanvas.h"
+#include "PryorsPrompt.h"
 #include "PryorsHUDViews.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -191,8 +192,6 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
     const auto& A=User.Wallet;
     const auto G=User.Goods();
     const int32 Used=A.Used()+G.Load();
-    const bool Notice=User.GetWorld()->GetTimeSeconds()<User.MessageUntil;
-    const float CX=W*.5f;
     if (!User.Trading())
     {
         const auto Here=Runner->GetActorLocation();
@@ -204,15 +203,12 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
         const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*PryorsVideo::HudScale()/B.Scale;
         Scene.Say(Summary,MiniColumn::L*Unit,MiniColumn::Pack*Unit,17*Unit,Paper,240*Unit);
         if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),MiniColumn::L*Unit,MiniColumn::Sale*Unit,17*Unit,Sand,240*Unit);
-        FString Prompt;
         if (User.SaleStart>=0) return;
-        if (PryorsMaps::AtMarket(User.GetWorld(),Here)) Prompt=TEXT("Tide House   /   Buy equipment");
-        else if (Thief && APryorsConsignment::Nearby(Runner)) Prompt=TEXT("Pick up dropped goods");
-        if (!Prompt.IsEmpty() && !User.Applying && !Notice && Runner->OnFootNow())
-        {
-            FDrum{{B}}.Band(CX,H-150,620,54);
-            B.Label(Prompt,CX,H-123,17,Ivory,413,true);
-        }
+        if (User.Applying || !Runner->OnFootNow()) return;
+        if (PryorsMaps::AtMarket(User.GetWorld(),Here))
+            PryorsPrompt::Action(B,User,PryorsMaps::Market(User.GetWorld(),Here),TEXT("Shop at Tide House"));
+        else if (const auto* Goods=Thief ? APryorsConsignment::Nearby(Runner) : nullptr)
+            PryorsPrompt::Action(B,User,Goods->GetActorLocation(),TEXT("Pick up dropped goods"));
     }
 }
 

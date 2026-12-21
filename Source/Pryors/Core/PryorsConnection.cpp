@@ -169,14 +169,14 @@ void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,in
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
     // Only the admin menu chooses a rarity; the server ignores it from anyone else.
-    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"));
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"));
+    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model)
@@ -207,7 +207,7 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
         }
         break;
     case EPryorsTestZonePractice::ClearCars:
-        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"));
+        if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"),true);
         else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
         break;
     case EPryorsTestZonePractice::Targets:

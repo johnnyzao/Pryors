@@ -707,7 +707,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             if (PryorsKeys::Is(EPryorsAction::Leave,Key))
             {
                 if (GetNetMode()==NM_ListenServer)
-                    CityNotice(TEXT("The host is keeping the city open"));
+                    CityNotice(TEXT("The host is keeping the city open"),true);
                 else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
                 return true;
             }
@@ -787,7 +787,7 @@ void APryorsPlayerController::SettingsResult(PryorsSettingsPanel::EResult Result
         if (GS && GS->bCity && !GS->Block)
         {
             if (GetNetMode()==NM_ListenServer)
-                CityNotice(TEXT("The host is keeping the city open"));
+                CityNotice(TEXT("The host is keeping the city open"),true);
             else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
         }
         else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"));
