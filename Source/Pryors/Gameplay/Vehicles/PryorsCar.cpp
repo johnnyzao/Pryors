@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsRoadStep.h"
 #include "PryorsRewind.h"
 #include "AudioDeviceManager.h"
 #include "Misc/PackageName.h"
@@ -181,6 +182,8 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(APryorsCar,WheelTravel);
     DOREPLIFETIME(APryorsCar,SuspensionTilt);
     DOREPLIFETIME(APryorsCar,Gas);
+    DOREPLIFETIME(APryorsCar,bBurnout);
+    DOREPLIFETIME(APryorsCar,bFullSupport);
     DOREPLIFETIME(APryorsCar,Slip);
     DOREPLIFETIME(APryorsCar,Rack);
     DOREPLIFETIME(APryorsCar,Turn);
@@ -220,6 +223,9 @@ APryorsCar* APryorsCar::Near(AActor* Player,bool Rear)
 }
 void APryorsCar::Park()
 {
+    bBurnout=false;
+    RoadState={};
+    bFullSupport=true;
     ResetSuspension();
     bAirborne=false;
     DriveMotion={};
@@ -243,6 +249,8 @@ void APryorsCar::Park()
 void APryorsCar::TakeWheel(APryorsCharacter* NewDriver)
 {
     BikePitchInput=0;
+    AcceptedRoad=0;
+    LastRoadReply=-1;
     Driver=NewDriver;
     Gas=0;
     DriveReadyAt=GetWorld()->TimeSeconds+IgnitionSeconds(*this);
@@ -250,6 +258,8 @@ void APryorsCar::TakeWheel(APryorsCharacter* NewDriver)
 
 void APryorsCar::ReleaseDriver(bool bVoluntary)
 {
+    RoadState={};
+    bBurnout=false;
     const bool bStopping=Gas*Speed<0;
     Driver=nullptr;
     Gas=Turn=0;
@@ -608,7 +618,7 @@ FVector APryorsCar::SweepDrive(const FVector& From,const FVector& To,FRotator& F
     Speed=Tangent.Dot(DriveDirection);
     if (FMath::Abs(Speed)<1.f) Speed=0.f;
     ContactVelocity=Tangent-DriveDirection*Speed+(bHardHit ? Normal*Contact.Rebound : FVector::ZeroVector);
-    if (bHardHit) { Rack*=.55f; DriveMotion.Spin*=.4f; }
+    if (bHardHit) { RoadState.Rolling=false; Rack*=.55f; DriveMotion.Spin*=.4f; }
     if (!Speed) Slip=Rack=0.f;
 
     // Finish the remaining time sliding along the obstacle. Sweep again so a
@@ -737,8 +747,6 @@ void APryorsCar::Tick(float Dt)
             if (!bAirborne)
             {
                 if (bSlidingExit) PryorsDriving::CoastSideways(Step,Speed,Rack,Slip);
-                else if (IsMotorcycle())
-                    Yaw=PryorsBike::AdvanceBike(Step,Gas*PryorsDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion,Flats,PryorsBike::LiftWeight(WheelieDrive));
                 // Only release automatic parking resistance for collision-driven motion.
                 // A player holding the brake retains full control.
                 else if (!Driver && Brake && !Gas && !Lent.IsZero() && bActiveSession &&
@@ -747,13 +755,32 @@ void APryorsCar::Tick(float Dt)
                     Speed=PryorsDriving::RollUnderPush(Speed,Step);
                     if (!Speed) { Rack=Slip=0; DriveMotion={}; }
                 }
+                else if (Driver)
+                {
+                    Yaw=PryorsRoad::Advance(RoadState,Step,Gas*PryorsDriving::Power(Integrity),
+                        Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion,Flats,FleetVariant,
+                        PryorsBike::LiftWeight(WheelieDrive));
+                    bRearLocked=Brake && !RoadState.Burnout;
+                }
                 else Yaw=PryorsDriving::Advance(Step,Gas*PryorsDriving::Power(Integrity),Turn,Brake,Speed,Rack,Slip,DriveTune(),DriveMotion,Flats);
             }
             else
             {
                 // No tyre forces in flight. Retain external collision impulses.
-                Rack=Slip=0.f;
-                DriveMotion={};
+                if (Driver)
+                {
+                    RoadState.Rolling=false;
+                    Rack=0;
+                    DriveMotion.Spin*=FMath::Exp(-.5f*Step);
+                    Yaw=FMath::RadiansToDegrees(DriveMotion.Spin*Step);
+                    Slip=FRotator::NormalizeAxis(Slip-Yaw);
+                    if (FMath::Abs(Slip)>90.f)
+                    {
+                        Speed=-Speed;
+                        Slip=FRotator::NormalizeAxis(Slip+180.f);
+                    }
+                }
+                else { Rack=Slip=0.f; DriveMotion={}; }
             }
             Yaw+=RotatePush(Step);
             FRotator Face=GetActorRotation()+FRotator(0,Yaw,0);
@@ -1088,6 +1115,13 @@ void APryorsCar::Tick(float Dt)
         if (!Speed && !bAirborne) VerticalSpeed=0;
         if (!Speed && ContactVelocity.IsZero()) Lent=FVector::ZeroVector;
     }
+    if (HasAuthority())
+    {
+        if (bAirborne || bTumbling || bOnRoof) bFullSupport=false;
+        bBurnout=Driver && !bAirborne && !bTumbling && !bOnRoof && RoadState.Burnout;
+        if (bTumbling || bOnRoof) RoadState={};
+    }
+    UpdateRoadPrediction(Dt);
     // A non-rendering observer receives replicated damage but has no visual
     // wheel buffers. Keep server simulation and regular clients unchanged.
     if (GetNetMode()==NM_Client && !FApp::CanEverRender()) return;
@@ -1096,7 +1130,7 @@ void APryorsCar::Tick(float Dt)
     RenderedHandwheel=Handwheel;
     if (SteeringWheel->GetStaticMesh() && PryorsDrivingPose::HasProfile(FleetVariant))
         SteeringWheel->SetRelativeRotation(PryorsDrivingPose::WheelRotation(FleetVariant,RenderedHandwheel));
-    const float TargetSteer=Driver && !bAirborne && Running() ? (FMath::Abs(Speed)<5.f || GetActorUpVector().Z<.5 ? Turn : Rack) : 0.f;
+    const float TargetSteer=Driver && !bAirborne && Running() ? (FMath::Abs(Speed)<5.f || GetActorUpVector().Z<.5 ? Turn : (Predicting ? Forecast.Rack : Rack)) : 0.f;
     UpdateBodyDamage(Dt);
     const float K=FMath::Abs(Speed)/DriveTune().ForwardSpeed;
     UpdateTyres(Dt);
@@ -1125,10 +1159,13 @@ void APryorsCar::Tick(float Dt)
     if (bSideDoorMoving) TickSideDoors(Dt);
     Handwheel=FMath::FInterpConstantTo(Handwheel,TargetSteer,Dt,4.5f);
     UpdateHood(Dt);
-    const bool SnapChassis=FVector::DistSquared(Smooth,GetActorLocation())>1e6;
-    if (SnapChassis) Smooth=GetActorLocation();
-    Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
-    SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
+    const bool SnapChassis=!Predicting && FVector::DistSquared(Smooth,GetActorLocation())>1e6;
+    if (!Predicting)
+    {
+        if (SnapChassis) Smooth=GetActorLocation();
+        Smooth=FMath::VInterpTo(Smooth,GetActorLocation(),Dt,20);
+        SmoothYaw+=FRotator::NormalizeAxis(GetActorRotation().Yaw-SmoothYaw)*FMath::Min(1.f,Dt*18);
+    }
     const bool bTrunk=bOpen || (GS && (GS->bFlying || GS->Cargo==this));
     const bool Precise=bTrunk || HasAuthority();
     // Interpolate the server sample time with the same weight as the visible
@@ -1351,18 +1388,19 @@ void APryorsCar::Tick(float Dt)
 void APryorsCar::UpdateLean(float Dt)
 {
     if (Dt<=0) return;
-    const double Yaw=GetActorRotation().Yaw;
+    const double Yaw=Predicting ? SmoothYaw : GetActorRotation().Yaw;
+    const float VisibleSpeed=DriverSpeed();
     // m/s². A crash or a teleport is not a suspension load.
-    const float Along=FMath::Clamp((Speed-LeanLastSpeed)*.01f/Dt,-22.f,22.f);
-    const float Across=FMath::Clamp(Speed*.01f*float(FMath::DegreesToRadians(FRotator::NormalizeAxis(Yaw-LeanLastYaw)))/Dt,-26.f,26.f);
-    LeanLastSpeed=Speed;
+    const float Along=FMath::Clamp((VisibleSpeed-LeanLastSpeed)*.01f/Dt,-22.f,22.f);
+    const float Across=FMath::Clamp(VisibleSpeed*.01f*float(FMath::DegreesToRadians(FRotator::NormalizeAxis(Yaw-LeanLastYaw)))/Dt,-26.f,26.f);
+    LeanLastSpeed=VisibleSpeed;
     LeanLastYaw=Yaw;
     // Squat under power, dive under braking and roll towards the outside of the bend.
     LeanPitch=FMath::FInterpTo(LeanPitch,Along*.075f,Dt,7.f);
     // A motorcycle banks into the turn. Smooth replicated heading steps as well.
     if (IsMotorcycle())
     {
-        const auto Arc=PryorsBike::Curve(Speed,Rack,DriveTune(),PryorsBike::Grip(TyreFlats()));
+        const auto Arc=PryorsBike::Curve(VisibleSpeed,Predicting ? Forecast.Rack : Rack,DriveTune(),PryorsBike::Grip(TyreFlats()));
         const float Target=Driver && Running() ? Arc.Bank : 0.f;
         // Bound the roll rate through centre even when a network update skips rack samples.
         const float Response=FleetVariant==8 ? 15.f : 18.f;

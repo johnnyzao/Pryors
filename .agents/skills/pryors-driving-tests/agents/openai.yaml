@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pryors Driving Tests"
+  short_description: "Test handling, latency and replay across the Pryors fleet"
+  default_prompt: "Use $pryors-driving-tests to compare local handling with high-latency multiplayer driving in Pryors."

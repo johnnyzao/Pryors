@@ -443,8 +443,15 @@ void APryorsCharacter::UpdateState(float Dt)
                 const bool bAccelerate=Down(EPryorsAction::Forward);
                 const bool bReverse=Down(EPryorsAction::Backward);
                 const int8 PitchInput=Ride->IsMotorcycle() ? int(Down(EPryorsAction::Run))-int(Down(EPryorsAction::Crouch)) : 0;
-                ServerDrive(bReverse ? -1 : int(bAccelerate),
-                    int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left)),Down(EPryorsAction::Jump) || (bAccelerate && bReverse),PitchInput);
+                const int8 Pedal=bReverse ? -1 : int(bAccelerate);
+                const int8 Steering=int(Down(EPryorsAction::Right))-int(Down(EPryorsAction::Left));
+                const bool Hand=Down(EPryorsAction::Jump) || (bAccelerate && bReverse);
+                if (!Ride->HasAuthority())
+                {
+                    const uint32 Command=Ride->QueueRoadInput(Pedal,Steering,Hand,PitchInput);
+                    ServerRoadInput(Ride,Command,Pedal,Steering,Hand,PitchInput);
+                }
+                else ServerDrive(Pedal,Steering,Hand,PitchInput);
             }
         }
     }
