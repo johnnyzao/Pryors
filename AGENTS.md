@@ -47,6 +47,8 @@ All agents and subagents must read and apply [pryors-graphics](.agents/skills/pr
 
 For skins, patterns and finish variants of already approved parts, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
 
+To create, rebuild or repair cars and other bodied vehicles, including from a Tripo model, all agents and subagents read and apply [pryors-vehicles](.agents/skills/pryors-vehicles/SKILL.md) together with the concept process below.
+
 To create, redesign or adjust modular clothing and wearable accessories on the Humanoits, use [pryors-wardrobe](.agents/skills/pryors-wardrobe/SKILL.md) autonomously.
 
 To create, redesign or finish ordinary elements of the map scenery, all agents and subagents use [blender-vtd-pbr](.agents/skills/blender-vtd-pbr/SKILL.md) by default, without Nano Banana. This includes street furniture, containers, street lighting, facade modules, paving and interior decoration. Reuse or model in Blender and apply PBR materials with VibeTextureDesigner. Do not ask for a PNG to start. Adjust the detail to the camera distance, the function and the number of instances. Keep the rules for the city, the Basement, approval and validation in Unreal.
