@@ -327,7 +327,7 @@ void APryorsCharacter::UpdateFacing()
     }
     const bool bFiringNow=IsLocallyControlled() ? (bFiring || bPressPending || BurstLeft>0) : (ServerBurstLeft>0);
     const bool bAimingNow=IsLocallyControlled() ? bAiming : bAimPose;
-    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<PryorsFps::ShotHoldSeconds(DesignIndex()));
+    const bool bLockFacing=!Sprinting() && (bFiringNow || bAimingNow || Now-LastShotAt<PryorsFps::ShotHoldSeconds(DesignIndex(),bIsCrouched));
     if (!bLockFacing)
     {
         bUseControllerRotationYaw=false;
