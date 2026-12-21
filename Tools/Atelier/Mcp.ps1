@@ -1,5 +1,5 @@
 ﻿# .\Tools\Atelier\Mcp.ps1 Sessions
-# .\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Pryors.SlideGASP
+# .\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Pryors.Salto
 param(
     [ValidateSet('Sessions','Get')][string]$McpAction='Sessions',
     [Alias('Port')][ValidateRange(1,65535)][int]$McpPort,

@@ -172,7 +172,7 @@ void APryorsGallery::SettingsProbe(const FString& Path)
                 return FPointerEvent(0,FVector2D::ZeroVector,FVector2D::ZeroVector,TSet<FKey>(),Button,Wheel,FModifierKeysState());
             };
             const auto Edit=[&](EPryorsAction Action) { G.SettingsPanel.Keys.Row=int32(Action); G.Action(EKeys::Enter); };
-            Edit(EPryorsAction::Slide);
+            Edit(EPryorsAction::Slow);
             Widget->OnMouseButtonDown(Geo,Pointer(EKeys::ThumbMouseButton2,0));
             if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
             Edit(EPryorsAction::Reload);
@@ -184,7 +184,7 @@ void APryorsGallery::SettingsProbe(const FString& Path)
             Edit(EPryorsAction::Menu);
             G.Action(EKeys::F10);
             if (G.SettingsPanel.Keys.bConfirm) G.Action(EKeys::Enter);
-            const bool bPass=PryorsKeys::Get(EPryorsAction::Slide)==EKeys::ThumbMouseButton2 &&
+            const bool bPass=PryorsKeys::Get(EPryorsAction::Slow)==EKeys::ThumbMouseButton2 &&
                 PryorsKeys::Get(EPryorsAction::Crouch)==EKeys::LeftControl &&
                 PryorsKeys::Get(EPryorsAction::Reload)==EKeys::MouseScrollDown && PryorsKeys::Get(EPryorsAction::NextItem)==EKeys::R &&
                 PryorsKeys::Get(EPryorsAction::Map)==EKeys::One && PryorsKeys::Get(EPryorsAction::Slot1)==EKeys::M &&

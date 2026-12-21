@@ -178,7 +178,6 @@ void APryorsCharacter::Tumble_Implementation(FVector_NetQuantizeNormal Direction
     EndAim();
     bFiring=false;
     StopReloadAudio();
-    ResetLowMove();
     IgnoreCars(*this,true);
     RememberFirstPass(*this);
     // Flat where they stand: no throw, no slide, the car rolls on over them.
