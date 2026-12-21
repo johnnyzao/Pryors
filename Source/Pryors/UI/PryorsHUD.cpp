@@ -235,8 +235,11 @@ void APryorsHUD::BeginPlay()
     HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/HazePoints.HazePoints"));
     Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Clay.Clay"));
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-    Chart=LoadObject<UTexture2D>(nullptr,State && State->bCity && !State->Block ?
+    const bool bCityChart=State && State->bCity && !State->Block;
+    Chart=LoadObject<UTexture2D>(nullptr,bCityChart ?
         PryorsMaps::Chart(GetWorld()).Texture : TEXT("/Game/Pryors/Art/Clay/HUD/HazeChart.HazeChart"));
+    if (bCityChart) MiniChart=LoadObject<UTexture2D>(nullptr,PryorsMaps::Chart(GetWorld()).Mini);
+    if (!MiniChart) MiniChart=Chart;
     HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/HazeIcons.HazeIcons"));
 }
 
@@ -729,7 +732,7 @@ void APryorsHUD::DrawHUD()
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Task,Detail,GoalIcon};
         if (bMap) { DrawChart(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
-        DrawHaze(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target);
+        DrawHaze(HazeBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
         if (!User->FieldOpen()) PryorsTrade::Draw(Board,*User,P,Width,Height);
         if (User->FieldReady())
         {
