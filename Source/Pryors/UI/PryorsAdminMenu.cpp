@@ -578,7 +578,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case DrivableCar:
     {
-        const FVector At = SpawnPointInFront(Runner, 460.f, Entry.Index > APryorsCar::LastFourWheelVariant + 1 ? 73.f : 65.f);
+        const FVector At = SpawnPointInFront(Runner, 460.f, APryorsCar::IsFourWheeled(Entry.Index - 1) && !APryorsCar::HasDoorParts(Entry.Index - 1) ? 65.f : 73.f);
         const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 90.f, 0.f);
         if (auto* Car = World->SpawnActor<APryorsCar>(At, Facing))
         {

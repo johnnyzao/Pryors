@@ -318,16 +318,18 @@ void APryorsGameMode::BeginPlay()
         GS->StartSeconds=GS->GetServerWorldTimeSeconds();
         GS->Block->Begin(*this);
 #if !UE_BUILD_SHIPPING
-        const bool DeliverUrus=FParse::Param(FCommandLine::Get(),TEXT("TestUrus"));
-        if (GetNetMode()==NM_Standalone && (DeliverUrus || FParse::Param(FCommandLine::Get(),TEXT("TestLambo"))))
+        int32 Delivered=FParse::Param(FCommandLine::Get(),TEXT("TestAuroch")) ? APryorsCar::AurochVariant :
+            FParse::Param(FCommandLine::Get(),TEXT("TestLambo")) ? APryorsCar::LamboVariant : 0;
+        FParse::Value(FCommandLine::Get(),TEXT("TestCar="),Delivered); // Any garage ID
+        if (GetNetMode()==NM_Standalone && APryorsCar::IsGarageCar(Delivered))
         {
             FTimerHandle Delivery;
-            GetWorldTimerManager().SetTimer(Delivery,FTimerDelegate::CreateWeakLambda(this,[this,DeliverUrus]()
+            GetWorldTimerManager().SetTimer(Delivery,FTimerDelegate::CreateWeakLambda(this,[this,Delivered]()
             {
                 auto* PC=Cast<APryorsPlayerController>(GetWorld()->GetFirstPlayerController());
                 if (!PC) return;
                 auto& Shop=GetGameState<APryorsGameState>()->Block->Shop;
-                Shop.DeliverCar(*PC,DeliverUrus ? APryorsCar::UrusVariant : 7);
+                Shop.DeliverCar(*PC,Delivered);
                 if (Shop.Fleet.IsEmpty() || !Shop.Fleet.Last().IsValid() || !PC->GetPawn()) return;
                 const auto* Car=Shop.Fleet.Last().Get();
                 PC->GetPawn()->TeleportTo(Car->GetActorLocation()+FVector(-95,-204,30),FRotator(0,70,0));
@@ -364,7 +366,7 @@ void APryorsGameMode::BeginPlay()
     UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY active=%d"),int32(GS->bCity));
     const auto& URL=GetWorld()->URL;
     const int32 Variant=GetNetMode()==NM_Standalone && GS->bCity && URL.HasOption(TEXT("Garagem"))
-        ? APryorsCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("1")))) : 0;
+        ? APryorsCar::GarageSelection(FCString::Atoi(URL.GetOption(TEXT("Garagem="),TEXT("0")))) : 0;
 #if !UE_BUILD_SHIPPING
     const TCHAR* Args=FCommandLine::Get();
     if (GS->bCity) PryorsBayTest::Run(*GetWorld());

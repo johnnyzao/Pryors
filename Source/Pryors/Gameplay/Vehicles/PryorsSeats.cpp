@@ -1,5 +1,6 @@
 #include "PryorsSeats.h"
 #include "PryorsCar.h"
+#include "PryorsPassengerPose.h"
 #include "PryorsCharacter.h"
 #include "PryorsKeys.h"
 #include "EngineUtils.h"
@@ -35,7 +36,7 @@ void PryorsSeats::Close(const APryorsCharacter& Runner)
     if (GPicker.Who==&Runner) GPicker={};
 }
 
-int32 APryorsCar::SeatCount() const { return IsMotorcycle() ? 1 : FleetVariant==7 ? 2 : 3; }
+int32 APryorsCar::SeatCount() const { return IsMotorcycle() ? 1 : PryorsPassengerPose::HasSeat(FleetVariant,2) ? 3 : 2; }
 APryorsCharacter* APryorsCar::Occupant(int32 Seat) const
 {
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)

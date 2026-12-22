@@ -998,7 +998,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         TestCar=Runner->GetWorld()->SpawnActor<APryorsCar>(Runner->GetActorLocation()+FVector(0,200,-28),
             FRotator::ZeroRotator,Params);
-        if (TestCar.IsValid() && TestCar->SelectFleetCar(1)) { TestCar->Integrity=45; bOk=true; }
+        if (TestCar.IsValid() && TestCar->SelectFleetCar(APryorsCar::DefaultCar)) { TestCar->Integrity=45; bOk=true; }
     }
     else if (Verb==TEXT("repair") && Parts.Num()==2 && PlaceCar(Controller,*Runner,true))
     {

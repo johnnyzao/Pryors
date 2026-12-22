@@ -529,7 +529,7 @@ static FAutoConsoleCommand RecoveryTestCommand(TEXT("Pryors.TestRollRecovery"),T
                 Bike->Destroy();
             }
             for (int32 Model:APryorsCar::GarageCars)
-            if (Model<=APryorsCar::LastFourWheelVariant || Model==APryorsCar::UrusVariant)
+            if (APryorsCar::IsFourWheeled(Model))
             for (int32 Side : {-1,1})
             for (int32 Hz : {30,60,120})
             for (bool Early : {false,true})
@@ -615,7 +615,7 @@ static FAutoConsoleCommand RollTestCommand(TEXT("Pryors.TestRollover"),TEXT("Dri
             if (!W || !W->HasBegunPlay()) return true;
             if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Model:APryorsCar::GarageCars)
-            if (Model<=APryorsCar::LastFourWheelVariant || Model==APryorsCar::UrusVariant)
+            if (APryorsCar::IsFourWheeled(Model))
             for (int32 Side : {-1,1})
             for (int32 Hz : {30,60,120})
             {
@@ -698,7 +698,7 @@ static FAutoConsoleCommand LedgeTestCommand(TEXT("Pryors.TestRampLedge"),TEXT("C
             if (!W || !W->HasBegunPlay()) return true;
             if (W->GetNetMode()!=NM_Standalone || !W->GetMapName().EndsWith(TEXT("TestZone"))) return false;
             for (int32 Model:APryorsCar::GarageCars)
-            if (Model<=APryorsCar::LastFourWheelVariant || Model==APryorsCar::UrusVariant || Model==8 || Model==9)
+            if (APryorsCar::IsGarageCar(Model))
             for (int32 Side : {-1,1})
             for (bool Reverse : {false,true})
             if (Reverse || (Model!=8 && Model!=9))
@@ -751,7 +751,7 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT(
             for (int32 Lane=0;Lane<2;++Lane)
             for (int32 Side : {-1,1})
             {
-                const bool Bike=Model>APryorsCar::LastFourWheelVariant && Model!=APryorsCar::UrusVariant;
+                const bool Bike=!APryorsCar::IsFourWheeled(Model);
                 if (Bike && Side<0) continue;
                 FActorSpawnParameters Params;
                 Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
@@ -782,7 +782,7 @@ static FAutoConsoleCommand WheelTestCommand(TEXT("Pryors.TestWheelTravel"),TEXT(
                         Residual=FMath::Max(Residual,FMath::Abs(double(Stroke)));
                     }
                     Split=FMath::Max(Split,High-Low);
-                    Valid &= Car->WheelTravel.Num()==(Bike ? 2 : Model==3 ? 6 : 4) &&
+                    Valid &= Car->WheelTravel.Num()==(Bike ? 2 : 4) &&
                         Low>=(Bike ? -16. : -12.) && High<=(Bike ? 13. : 10.) && !Car->IsAirborne() && FMath::Abs(Roll)<31.;
                     if (!Bike && Bank>=18.) break;
                     if (Car->Speed==0) break;
@@ -841,7 +841,7 @@ static FAutoConsoleCommand RampTestCommand(TEXT("Pryors.TestRamps"),TEXT("Drive 
             // Drop the side panel across the join between the two slopes.
             // Corner-only support misses the crest directly under the doors.
             for (int32 Model:APryorsCar::GarageCars)
-            if (Model<=APryorsCar::LastFourWheelVariant || Model==APryorsCar::UrusVariant)
+            if (APryorsCar::IsFourWheeled(Model))
             for (int32 Side : {-1,1})
             for (int32 Lane=0;Lane<2;++Lane)
             {
