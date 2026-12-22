@@ -46,6 +46,10 @@ struct FPryorsBlock
     void ResetRig(APryorsGameMode& GM);
     bool HoldRig(APryorsCharacter& Bot);
     void TendRig(UWorld& World);
+    // Furniture under test, in front of the TestZone entrance and facing it. It closes and refills when you walk away.
+    inline static const FVector FurniturePost{-4720,210,0};
+    TWeakObjectPtr<class APryorsFieldCache> Furniture;
+    void TendFurniture(APryorsGameMode& GM,const APryorsCharacter& Runner);
     FPryorsBlockShop Shop;
     TWeakObjectPtr<APryorsCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;

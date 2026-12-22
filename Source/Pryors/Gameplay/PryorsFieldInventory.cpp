@@ -544,6 +544,15 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
                     return;
                 }
             }
+            else if (!Box->FurnitureState && Box->OpenSeconds()>0)
+            {
+                OpeningFurniture=Box;
+                OpeningRunner=Runner;
+                OpeningHealth=Runner->HP+Runner->Armor;
+                GetWorldTimerManager().SetTimer(FurnitureTimer,this,&APryorsPlayerController::AdvanceFurniture,.05f,true);
+                AdvanceFurniture();
+                return;
+            }
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=APryorsFieldCache::Label(static_cast<APryorsFieldCache::EKind>(Box->Kind));
