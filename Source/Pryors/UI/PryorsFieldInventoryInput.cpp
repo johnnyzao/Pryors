@@ -156,11 +156,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 break;
             }
         }
-        for (const auto& Item : FieldPack)
-        {
-            const auto Def=Describe(Item.Kind);
-            if (Item.Id) V.UsedCells+=Def.Width*Def.Height;
-        }
+        V.UsedCells=Used(FieldPack);
         return V;
     }
 
@@ -200,8 +196,8 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     Detail(V.Pack,FieldPack,false);
     Detail(V.Equipment,FieldEquipment,true);
     Detail(V.External,FieldExternal,false);
-    for (const auto& Item : FieldPack)
-        if (Item.Id) { const auto Def=Describe(Item.Kind); V.UsedCells+=Def.Width*Def.Height; }
+    V.Pack.RemoveAll([](const FItem& Entry){return Entry.Cell==HotbarCell;});
+    V.UsedCells=Used(FieldPack);
     V.PackName=PryorsTrade::ItemName(Wallet.Pack);
     if (PryorsTrade::Valid(Wallet.Pack))
     {

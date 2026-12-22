@@ -122,7 +122,11 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         const auto Carried=FieldCarried();
         const auto* Item=Carried.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
         const int32 Free=PryorsFieldGrid::FreeShortcut(FieldShortcuts,Kind);
-        if (Item && Free!=INDEX_NONE && !Carried.ContainsByPredicate(Bound)) FieldShortcuts[Free]=Item->Id;
+        if (Item && Free!=INDEX_NONE && !Carried.ContainsByPredicate(Bound))
+        {
+            FieldShortcuts[Free]=Item->Id;
+            for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=PryorsFieldGrid::HotbarCell;
+        }
     }
     FieldDefaultWeapon(Runner);
     Runner.ForceNetUpdate();

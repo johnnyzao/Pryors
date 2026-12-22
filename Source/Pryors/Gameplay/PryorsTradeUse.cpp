@@ -335,6 +335,8 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         if (PryorsAlpha::Equips(GetWorld()))
             if (const auto* Spare=FieldPack.FindByPredicate([this,Id](const FPryorsFieldItem& Item)
                 { return Item.bPersonal && Item.Kind==Id && Item.Id!=FieldApplying && !FieldShortcuts.Contains(Item.Id); })) Next=Spare->Id;
+        if (Next && FieldShortcuts.Contains(FieldApplying))
+            for (auto& Entry : FieldPack) if (Entry.Id==Next) Entry.Cell=PryorsFieldGrid::HotbarCell;
         for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=Next;
         FieldPack.RemoveAll([this](const FPryorsFieldItem& Item){return Item.Id==FieldApplying;});
         FieldApplying=0;
