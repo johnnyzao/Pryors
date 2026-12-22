@@ -7,6 +7,7 @@
 #include "PryorsPremiumStore.h"
 #include "../../../Commerce/PryorsSCOutfits.h"
 #include "PryorsIntro.h"
+#include "PryorsMenuScene.h"
 #include "PryorsBooking.h"
 #include "PryorsConnection.h"
 #include "Engine/GameInstance.h"
@@ -189,6 +190,8 @@ void APryorsGallery::BeginPlay()
         SettingsProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("PryorsMenuProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         MenuProbe(SettingsShots);
+    if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBasementProbe="),SettingsShots) && !SettingsShots.IsEmpty())
+        BasementProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("PryorsDisplayProbe="),SettingsShots) && !SettingsShots.IsEmpty())
         DisplayProbe(SettingsShots);
     if (FParse::Value(FCommandLine::Get(),TEXT("PryorsCrosshairProbe="),SettingsShots) && !SettingsShots.IsEmpty())
@@ -270,18 +273,34 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             FParse::Param(FCommandLine::Get(),TEXT("PryorsWardrobe")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsSettingsProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsMenuProbe=")) ||
+            FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsBasementProbe=")) ||
             FCString::Strifind(FCommandLine::Get(),TEXT("-PryorsCrosshairProbe="));
         bMenuBootDone=bAutoSkip;
         // A profile's first entry passes through the custody room before the opening.
         if (!bMenuBootDone && !Intro && !Booking && FPryorsBooking::Wanted()) Booking=MakeShared<FPryorsBooking>(this);
         if (!Booking) StartOpening();
+        if (!bBase)
+        {
+            // Another scene on every entry, with the look the player has now.
+            if (!Basement) Basement=GetWorld()->SpawnActor<APryorsMenuScene>();
+            Basement->Enter();
+        }
     }
     else if (MenuAmbience)
     {
         MenuAmbience->Stop();
         MenuAmbience=nullptr;
     }
+    UpdateBasement();
     SetCursorMode(View==EGalleryView::Menu || bFitting);
+}
+
+// On screen behind the menu, Settings and Guild. The map covers it and the other places have their own light.
+void APryorsGallery::UpdateBasement()
+{
+    if (!Basement) return;
+    const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=PryorsMenu::SceneAt);
+    Basement->Show(View==EGalleryView::Menu && !bBase && !bMap && !Booking && bOpened);
 }
 
 void APryorsGallery::StartOpening()
@@ -323,9 +342,8 @@ bool APryorsGallery::InputKey(const FInputKeyEventArgs& Args)
 
 void APryorsGallery::FireRow()
 {
-    const float Middle=PryorsMenu::RowMiddle(MenuRow);
-    Stage.Shot.Fire(PryorsMenu::RowLeft(MenuRow)-14,Middle-24,FMath::Max(150.f,Stage.PlateW.X),48);
-    Stage.Fired=MenuRow;
+    // The map opens from here.
+    Stage.Shot.Fire(PryorsMenu::Edge,PryorsMenu::RowMiddle(MenuRow)-24,150,48);
 }
 
 // The shot is seen before the level changes or the game closes.
@@ -388,7 +406,7 @@ void APryorsGallery::Action(FKey K)
         if (K==EKeys::Enter)
         {
             FireRow();
-            PryorsSfx::Menu(this,PryorsSfx::EMenu::Fire,true);
+            PryorsSfx::Menu(this,MenuRow==PryorsMenu::Map ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
             else if (MenuRow==PryorsMenu::Premium) PryorsPremiumStore::Open(*this);
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
@@ -457,7 +475,7 @@ void APryorsGallery::UpdateCamera(float Dt)
         if (FParse::Value(FCommandLine::Get(),TEXT("PryorsIntroProbe="),Folder))
         {
             static int32 Shot=0;
-            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsIntroSkip")) && Intro->Elapsed()>.5f) Action(EKeys::Enter);
+            if (!bMenuBootDone && FParse::Param(FCommandLine::Get(),TEXT("PryorsIntroSkip")) && Intro->Elapsed()>.5f) Action(EKeys::Enter);
             if (bMenuBootDone || Intro->Elapsed()>=Shot*.1f)
                 FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%03d.png"),Shot++)),true,false);
             if (bMenuBootDone)
@@ -548,6 +566,7 @@ void APryorsGallery::PlayerTick(float Dt)
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
         StreetFitting::Update(*StreetRig,Street[PryorsStreet::Sex]);
     UpdateCamera(Dt);
+    UpdateBasement();
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (bMap && !bBase && View==EGalleryView::Menu) MapResult(PryorsWorldMap::Tick(WorldMap,Dt));
     GuildTick(Dt);

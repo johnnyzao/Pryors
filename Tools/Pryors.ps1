@@ -277,7 +277,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Marina+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Marina+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/MenuBasement+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')

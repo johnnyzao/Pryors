@@ -49,16 +49,6 @@ namespace PryorsDrumMenu
         return Dt;
     }
 
-    float RowLeft(float Middle)
-    {
-        return HubX+FMath::Sqrt(FMath::Max(0.f,FMath::Square(HubR+24)-FMath::Square(Middle-HubY)));
-    }
-
-    float RowSpin(int32 Row,float Middle)
-    {
-        return FMath::Atan2(RowLeft(Middle)-HubX,HubY-Middle)-Row*Notch;
-    }
-
     float FPen::Width(const FString& Source,float Px,PryorsType::EFace Face)
     {
         return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(PryorsText::Show(Source),PryorsType::Font(Face,Px*.75f)).X;
