@@ -31,7 +31,13 @@ COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
 KILL_GRUNTS = "-pryorskillgrunts" in ue.SystemLibrary.get_command_line().lower()
-if KILL_GRUNTS:
+FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
+if FOOTSTEPS:
+    # Same names and take count as PryorsFootAudio.cpp.
+    BANK = BANK.with_name("Movement13")
+    NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
+             for floor in ("Hard", "Sand") for i in range(1, 11)]
+elif KILL_GRUNTS:
     BANK = BANK.with_name("KillGrunts")
     NAMES = [f"Series13_{who}_{v}" for who in ("Hush", "Raven") for v in "AB"]
 elif FURNITURE:
@@ -74,6 +80,8 @@ elif V3:
 
 
 def destination(name):
+    if FOOTSTEPS:
+        return DEST + "/Movement13"
     if KILL_GRUNTS:
         return DEST + '/KillGrunts'
     if FURNITURE:
