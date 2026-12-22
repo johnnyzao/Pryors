@@ -101,6 +101,11 @@ void APryorsGallery::OpenWardrobe()
     bFitting=true;
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/People/Street/Textures/T_Street_UI.T_Street_UI"),nullptr,LOAD_NoWarn);
 #if WITH_EDITOR
+    if (!HushPortrait && PryorsStreet::Fit07FEnabled())
+    {
+        const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),TEXT("Humanoit/PrivateAssets/Pryors/Hush/EliasWard.png"));
+        if (FPaths::FileExists(Photo)) HushPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
+    }
     if (!RavenPortrait && PryorsStreet::RavenAvailable())
     {
         const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),
@@ -111,8 +116,7 @@ void APryorsGallery::OpenWardrobe()
     Street=StreetSaved=PryorsStreet::Read();
     StreetHistory.Reset();
     StreetPieces=StreetPiecesSaved=StreetFitting::Read();
-    OpenStreetSection(FParse::Param(FCommandLine::Get(),TEXT("PryorsWardrobe")) &&
-        StreetFitting::Installed() && !FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ? 8 : 0);
+    OpenStreetSection(0);
     if (PryorsStreet::Available())
     {
         StreetRig=PryorsStreet::Spawn(*A);
