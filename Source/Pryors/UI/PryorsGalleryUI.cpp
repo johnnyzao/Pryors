@@ -1,4 +1,5 @@
 #include "PryorsGallery.h"
+#include "PryorsWardrobeSet.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsNametags.h"
 #include "PryorsKeys.h"
@@ -709,8 +710,8 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
-        P->Pitch=FMath::Clamp(P->Pitch+E.GetCursorDelta().Y*.14,P->RavenCloseUp() ? -18. : 1.,76.);
     }
+    else if (P && P->bFitting) P->StreetHover=P->WardrobeSet ? P->WardrobeSet->PhotoAt(HoverPos) : INDEX_NONE;
     else if (P && P->bSettings && P->View==EGalleryView::Menu)
     {
         if (!E.IsMouseButtonDown(EKeys::LeftMouseButton)) P->SettingsRelease();

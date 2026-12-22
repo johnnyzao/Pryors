@@ -11,6 +11,7 @@
 #include "PryorsSettingsPanel.h"
 #include "PryorsStreet.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsWardrobeSet.h"
 #include "PryorsWorldMap.h"
 #include "PryorsGallery.generated.h"
 
@@ -50,15 +51,16 @@ private:
     TArray<FStreetEdit> StreetHistory;
     int32 StreetPieces=0, StreetPiecesSaved=0;
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetRig;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> StreetSheet;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HushPortrait;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> RavenPortrait;
+    // The corner of the basement with the photographs, while the Wardrobe is open.
+    UPROPERTY(Transient) TObjectPtr<class APryorsWardrobeSet> WardrobeSet;
+    int32 StreetHover=INDEX_NONE;   // photograph under the cursor
+    uint32 StreetChosen=0;          // one bit for each photograph with the gold ring
     void OpenWardrobe();
     void FrameStreet();
+    void AimStreet(float Seconds=.76f);
     bool RavenCloseUp() const;
-    void SetPortraitLights(bool bEnable);
-    TMap<TWeakObjectPtr<class UDirectionalLightComponent>,float> PortraitLights;
-    UPROPERTY(Transient) TObjectPtr<class UPointLightComponent> StreetFill;
+    APryorsWardrobeSet::FShot StreetShot;   // the picture the wall hangs for
+    void HangStreet();
     void OpenStreetSection(int32 Section);
     void WearStreet(const PryorsStreet::FLook& Next,int32 Pieces=INDEX_NONE);
     void ChooseStreet(int32 Field,int32 Choice);
@@ -120,7 +122,7 @@ private:
     void SetCursorMode(bool bEnable);
     int32 MenuRow=0, ClipIndex=-1;
     FString Status;
-    double Radius=0, Lift=0, Yaw=0, Pitch=0, Zoom=1;
+    double Yaw=0, Zoom=1;
     UPROPERTY() TObjectPtr<class UPryorsGalleryUI> Panel;
     UPROPERTY() TObjectPtr<class ACameraActor> Lens;
     UPROPERTY() TArray<TObjectPtr<AActor>> Display;
