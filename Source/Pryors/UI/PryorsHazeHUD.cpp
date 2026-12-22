@@ -87,9 +87,7 @@ namespace PryorsHUDCanvas
             auto& View=P.LocalPlateDisplay;
             const double Now=GS.GetServerWorldTimeSeconds();
             const bool Local=PC.GetPawn()==&P;
-            const double Applying=Local ? (PC.Applying==PryorsTrade::Plate ? PC.ApplyEnd : 0.)
-                : (P.Consuming==PryorsTrade::Plate ? P.ConsumeEnd : 0.);
-            View.Update(P.PlateVest,P.Armor,Now,Applying);
+            View.Update(P.PlateVest,P.Armor,Now);
             const int Slots=PryorsRules::VestPlates(P.PlateVest);
             if (!Slots || P.Out()) return;
             const float Gap=Compact ? (Local ? 7.f : 5.f) : 4.f, Height=Compact ? 4.f : 7.f;
