@@ -2493,13 +2493,14 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     if (bDownPose) BuildDown(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,Turned);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && CarFloored(*Runner) && !IsSimulatingPhysics())
     {
-        // Run over (PryorsImpact::RunOver): flat at once in the first frame of the study's
-        // Self-rise, held on the ground, then the whole clip. It hands back to the
+        // Run over (PryorsImpact::RunOver): down into the first frame of the study's
+        // Self-rise, held on the ground, then the whole clip, sped up to the time given. It hands back to the
         // standing layers over its last quarter second.
         using namespace PryorsImpact::RunOver;
         const double Since=Runner->Clock()-Runner->TumbleAt, Up=Since-FallSeconds-GroundSeconds;
         const double Weight=Up<0. ? Flat(Since) : 1.-FMath::SmoothStep(RiseSeconds-.25,RiseSeconds,Up);
-        PryorsRiseClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),FMath::Max(0.,Up),Weight);
+        PryorsRiseClip::Apply(*Mesh,GetEditableComponentSpaceTransforms(),
+            FMath::Max(0.,Up)*PryorsRiseClip::Seconds()/RiseSeconds,Weight);
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Turned!=0. &&
         (Runner->OnFootNow() || bDownPose || CarFloored(*Runner)) && !IsSimulatingPhysics())
