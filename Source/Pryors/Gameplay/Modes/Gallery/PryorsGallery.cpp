@@ -56,7 +56,7 @@ void APryorsGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
+    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap(true);
     else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=PryorsMenu::Map; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
@@ -76,7 +76,9 @@ void APryorsGallery::BeginPlay()
             Action(EKeys::Enter);
             if (bMap)
             {
-                Action(EKeys::One);
+                Action(EKeys::Two);
+                // The first one skips the camera move.
+                Action(EKeys::Enter);
                 Action(EKeys::Enter);
             }
         }),4.f,false);
@@ -152,14 +154,14 @@ void APryorsGallery::BeginPlay()
                 MenuRow=0;
                 Action(EKeys::Enter);
                 Action(EKeys::Four);
-                // The map opens through the barrel first.
+                // The camera goes to the bench first.
                 FTimerHandle Picture,EnterBlock;
                 GetWorldTimerManager().SetTimer(Picture,FTimerDelegate::CreateWeakLambda(this,[BayProbe](){
                     FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
-                }),1.5f,false);
+                }),2.6f,false);
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
                     Action(EKeys::Enter);
-                }),1.8f,false);
+                }),3.f,false);
             }),1.2f,false);
         }
         else UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu_return=1"));
@@ -287,6 +289,7 @@ void APryorsGallery::SwitchView(EGalleryView Next)
         {
             // Another scene on every entry, with the look the player has now.
             if (!Basement) Basement=GetWorld()->SpawnActor<APryorsMenuScene>();
+            if (!bMap) WorldMap=PryorsWorldMap::FMap();
             Basement->Enter();
         }
     }
@@ -299,12 +302,13 @@ void APryorsGallery::SwitchView(EGalleryView Next)
     SetCursorMode(View==EGalleryView::Menu || bFitting);
 }
 
-// On screen behind the menu, Settings and Guild. The map covers it and the other places have their own light.
+// On screen behind the menu, Settings, Guild and the map, which lies on its bench. The other places have their own light.
 void APryorsGallery::UpdateBasement()
 {
     if (!Basement) return;
     const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=PryorsMenu::SceneAt);
-    Basement->Show(View==EGalleryView::Menu && !bBase && !bMap && !Booking && bOpened);
+    Basement->Map=WorldMap;
+    Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
 }
 
 void APryorsGallery::StartOpening()
@@ -344,13 +348,7 @@ bool APryorsGallery::InputKey(const FInputKeyEventArgs& Args)
     return Handled;
 }
 
-void APryorsGallery::FireRow()
-{
-    // The map opens from here.
-    Stage.Shot.Fire(PryorsMenu::Edge,PryorsMenu::RowMiddle(MenuRow)-24,150,48);
-}
-
-// The shot is seen before the level changes or the game closes.
+// The choice is heard before the level changes or the game closes.
 void APryorsGallery::LeaveMenu(TFunction<void(APryorsGallery&)> Go)
 {
     GetWorldTimerManager().SetTimer(Leaving,FTimerDelegate::CreateWeakLambda(this,[this,Go]{ Go(*this); }),.34f,false);
@@ -402,6 +400,12 @@ void APryorsGallery::Action(FKey K)
             return;
         }
         if (bMap) { MapResult(PryorsWorldMap::Key(WorldMap,K)); return; }
+        // The camera is still coming back from the map: only Enter counts, and turns it round.
+        if (WorldMap.Fly>=PryorsWorldMap::NearMenu)
+        {
+            if (K==EKeys::Enter) OpenMap();
+            return;
+        }
         if (K==EKeys::Down || K==EKeys::Up)
         {
             MenuRow=(MenuRow+PryorsMenu::Count+(K==EKeys::Down ? 1 : -1))%PryorsMenu::Count;
@@ -409,7 +413,6 @@ void APryorsGallery::Action(FKey K)
         }
         if (K==EKeys::Enter)
         {
-            FireRow();
             PryorsSfx::Menu(this,MenuRow==PryorsMenu::Map ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
             else if (MenuRow==PryorsMenu::Premium) PryorsPremiumStore::Open(*this);
@@ -561,9 +564,9 @@ void APryorsGallery::PlayerTick(float Dt)
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
         StreetFitting::Update(*StreetRig,Street[PryorsStreet::Sex]);
     UpdateCamera(Dt);
-    UpdateBasement();
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
-    if (bMap && !bBase && View==EGalleryView::Menu) MapResult(PryorsWorldMap::Tick(WorldMap,Dt));
+    if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
+    UpdateBasement();
     GuildTick(Dt);
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);

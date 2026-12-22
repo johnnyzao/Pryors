@@ -560,17 +560,20 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     Stage.Entered=bShowBoot ? FMath::Max(0.f,(RevealT-.8f)*.8f) : Stage.Entered+Dt;
     const float Enter=Stage.Entered;
     const int32 Row=FMath::Clamp(Player.MenuRow,0,PryorsMenu::Count-1);
+    // PLAY: the rows go back to the edge from the bottom up while the camera leaves for the map.
+    const float Leaving=(1.f-Player.WorldMap.Rows)*.31f,Stay=1.f-PryorsDrumMenu::Part(Leaving,0,.2f);
     for (int32 I=0;I<PryorsMenu::Count;++I)
     {
-        const float A=PryorsDrumMenu::Out(Enter,I*.04f,.32f+I*.04f);
+        const float Gone=PryorsDrumMenu::Part(Leaving,(PryorsMenu::Count-1-I)*.022f,(PryorsMenu::Count-1-I)*.022f+.2f);
+        const float A=PryorsDrumMenu::Out(Enter,I*.04f,.32f+I*.04f)*(1.f-Gone);
         if (A<=.005f) continue;
-        const float Start=PryorsMenu::Edge-16.f*(1.f-A),Middle=PryorsMenu::RowMiddle(I);
+        const float Start=PryorsMenu::Edge-16.f*(1.f-A)-46.f*Gone*Gone,Middle=PryorsMenu::RowMiddle(I);
         const auto Ink=(I==Row ? Gold : White).CopyWithNewOpacity((I==Row || I==0 ? 1.f : .72f)*A);
         // Nominal sizes. The condensed face is drawn 12 % larger, which gives the approved height.
         if (I==0) Pen.Title(Start,Middle,74.7f,PryorsMenu::Names[I],Ink);
         else Pen.Label(Start,Middle,27.4f,PryorsMenu::Names[I],Ink);
     }
-    const float Late=PryorsDrumMenu::Out(Enter,.3f,.7f);
+    const float Late=PryorsDrumMenu::Out(Enter,.3f,.7f)*Stay;
     Pen.Note(PryorsMenu::Edge,667,15.2f,PryorsMenu::Hints[Row],White.CopyWithNewOpacity(.82f*Late));
 
     const auto RightLabel=[&](float Middle,float Px,const FString& Value,FLinearColor Tint)
@@ -593,7 +596,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         const float W=FMath::Lerp(APryorsIntro::NameWidth,330.f,Glide), H=W*APryorsIntro::NameHeight/APryorsIntro::NameWidth;
         const float NameX=FMath::Lerp(640.f-APryorsIntro::NameWidth*.5f,PryorsMenu::Edge,Glide);
         const float NameY=FMath::Lerp(360.f,66.f,Glide)-H*.5f;
-        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : 1.f;
+        const float NameA=bShowBoot ? Smooth(0.f,.14f,RevealT) : Stay;
         FSlateBrush NameBrush;
         NameBrush.SetResourceObject(Player.NameArt);
         if (NameA>.005f)
@@ -619,20 +622,14 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
     if (P->Booking) return P->Booking->Paint(G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
-        auto& Shot=P->Stage.Shot;
-        Shot.T+=ShotClock.Tick();
-        const bool bMap=P->bMap && !P->bBase && !P->bSettings;
-        if (bMap)
+        Layer=PaintMenu(*P,G,Out,Layer);
+        if (!P->bBase && !P->bSettings && !P->GuildPage.bOpen && P->WorldMap.Fly>0)
         {
-            P->Stage.Page=2;
-            Layer=PryorsWorldMap::Paint(P->WorldMap,P->MapTerrain,P->MapFog,G,Out,Layer);
+            const auto& Map=P->WorldMap;
+            Map.bSpots=P->Basement!=nullptr;
+            for (int32 I=0;I<PryorsWorldMap::PlaceCount && Map.bSpots;++I) Map.bSpots=P->Basement->Where(I,Map.Spot[I]);
+            Layer=PryorsWorldMap::Paint(Map,G,Out,Layer);
         }
-        else Layer=PaintMenu(*P,G,Out,Layer);
-        const PryorsDrumMenu::FPen Pen(G,Out,Layer,Scale(G),nullptr);
-        // The map opens through the barrel of the shot.
-        if (bMap && Shot.T<.75f)
-            Pen.Barrel({FMath::Lerp(Shot.X+90,640.f,PryorsDrumMenu::Smooth(Shot.T,0,.4f)),FMath::Lerp(Shot.Y+24,360.f,PryorsDrumMenu::Smooth(Shot.T,0,.4f))},
-                30+3300*FMath::Pow(Shot.T/.75f,2.6f));
         return Layer;
     }
     return Layer;
@@ -703,8 +700,8 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
         P->SettingsPoint(HoverPos,false);
     }
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
-        PryorsWorldMap::MouseMove(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition()));
-    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu)
+        PryorsWorldMap::MouseMove(P->WorldMap,HoverPos);
+    else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu && P->WorldMap.Fly<PryorsWorldMap::NearMenu)
     {
         const int32 I=GalleryUI::Hit(G,E,P->View);
         if (I>=0 && I!=P->MenuRow)
@@ -799,14 +796,15 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     }
     if (P->bMap && P->View==EGalleryView::Menu)
     {
-        P->MapResult(PryorsWorldMap::MouseDown(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
-        return FReply::Handled().CaptureMouse(TakeWidget());
+        P->MapResult(PryorsWorldMap::MouseDown(P->WorldMap,V));
+        return FReply::Handled();
     }
     if (P->bFitting)
     {
         bSpinning=!StreetClick(*P,V);
         return FReply::Handled();
     }
+    if (P->View==EGalleryView::Menu && P->WorldMap.Fly>=PryorsWorldMap::NearMenu) return FReply::Handled();
     if (P->View==EGalleryView::Menu && PryorsHaze::In(V,PryorsMenu::WalletX,PryorsMenu::WalletY,PryorsMenu::WalletW,PryorsMenu::WalletH))
     {
         PryorsPremiumStore::Open(*P,6);
@@ -823,8 +821,6 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointer
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) P->SettingsRelease();
-    if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu && E.GetEffectingButton()==EKeys::LeftMouseButton)
-        P->MapResult(PryorsWorldMap::MouseUp(P->WorldMap,G.AbsoluteToLocal(E.GetScreenSpacePosition())));
     return FReply::Handled().ReleaseMouseCapture();
 }
 

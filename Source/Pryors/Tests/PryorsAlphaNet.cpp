@@ -130,6 +130,7 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
         break;
     case 1:
         Advance(MenuStage,TEXT("enter-testzone"));
+        if (!Gallery.WorldMap.There()) Gallery.Action(EKeys::Enter);
         Gallery.Action(EKeys::Enter);
         break;
     case 4:
@@ -138,6 +139,8 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
         Advance(MenuStage,TEXT("back-in-menu"));
         Gallery.Action(EKeys::Enter);
         Gallery.Action(EKeys::Four);
+        // The first one skips the camera move.
+        Gallery.Action(EKeys::Enter);
         Gallery.Action(EKeys::Enter);
         break;
     case 6:
