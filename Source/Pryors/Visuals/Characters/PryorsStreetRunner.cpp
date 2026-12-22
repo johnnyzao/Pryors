@@ -12,6 +12,22 @@ void APryorsPlayerState::ServerStreet_Implementation(const TArray<uint8>& Look)
     ForceNetUpdate();
 }
 
+namespace
+{
+    // Runners without a saved look, bots included, get the same character on every machine.
+    TArray<uint8> DefaultStreet(const APryorsPlayerState* PS)
+    {
+        return PryorsStreet::Pack(PryorsStreet::Hero((PS ? PS->GetPlayerId() : 0)%PryorsStreet::Heroes));
+    }
+}
+
+bool APryorsCharacter::WearsRaven() const
+{
+    const auto* PS=GetPlayerState<APryorsPlayerState>();
+    PryorsStreet::FLook Look;
+    return PryorsStreet::Unpack(PS && !PS->Street.IsEmpty() ? PS->Street : DefaultStreet(PS),Look) && Look[PryorsStreet::Sex]==1;
+}
+
 void APryorsCharacter::UpdateStreet(bool bLocal)
 {
     auto* PS=GetPlayerState<APryorsPlayerState>();
@@ -29,7 +45,7 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     {
         // Bots never send a look. A player without one gets the same character after a short wait.
         if (!IsBot() && Now-StreetSince<3.) return;
-        Wanted=PryorsStreet::Pack(PryorsStreet::Hero((PS ? PS->GetPlayerId() : 0)%PryorsStreet::Heroes));
+        Wanted=DefaultStreet(PS);
     }
     if (Wanted==StreetWorn) return;
     PryorsStreet::FLook Look;

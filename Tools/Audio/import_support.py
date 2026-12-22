@@ -30,7 +30,11 @@ CONSUMABLES = "-pryorsconsumables" in ue.SystemLibrary.get_command_line().lower(
 COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
-if FURNITURE:
+KILL_GRUNTS = "-pryorskillgrunts" in ue.SystemLibrary.get_command_line().lower()
+if KILL_GRUNTS:
+    BANK = BANK.with_name("KillGrunts")
+    NAMES = [f"Series13_{who}_{v}" for who in ("Hush", "Raven") for v in "AB"]
+elif FURNITURE:
     BANK = BANK.with_name("Furniture")
     NAMES = ["Drawer_A", "Drawer_B"]
 elif GESTURE:
@@ -70,6 +74,8 @@ elif V3:
 
 
 def destination(name):
+    if KILL_GRUNTS:
+        return DEST + '/KillGrunts'
     if FURNITURE:
         return DEST + '/Furniture'
     if GESTURE:
