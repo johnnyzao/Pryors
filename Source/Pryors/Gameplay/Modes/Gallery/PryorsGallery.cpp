@@ -57,7 +57,7 @@ void APryorsGallery::BeginPlay()
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
     if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap();
-    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=PryorsMenu::Lab; Link->bAlpha=false; }
+    else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=PryorsMenu::Map; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
         FString Probe;
@@ -150,12 +150,16 @@ void APryorsGallery::BeginPlay()
             Link->LastProbeCommand=TEXT("starting");
             GetWorldTimerManager().SetTimer(SelectBlock,FTimerDelegate::CreateWeakLambda(this,[this,BayProbe](){
                 MenuRow=0;
-                for (int32 I=0;I<PryorsMenu::Lab;++I) Action(EKeys::Down);
-                FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
-                FTimerHandle EnterBlock;
+                Action(EKeys::Enter);
+                Action(EKeys::Four);
+                // The map opens through the barrel first.
+                FTimerHandle Picture,EnterBlock;
+                GetWorldTimerManager().SetTimer(Picture,FTimerDelegate::CreateWeakLambda(this,[BayProbe](){
+                    FScreenshotRequest::RequestScreenshot(BayProbe+TEXT(".menu.png"),true,false);
+                }),1.5f,false);
                 GetWorldTimerManager().SetTimer(EnterBlock,FTimerDelegate::CreateWeakLambda(this,[this](){
                     Action(EKeys::Enter);
-                }),.65f,false);
+                }),1.8f,false);
             }),1.2f,false);
         }
         else UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu_return=1"));
@@ -410,15 +414,6 @@ void APryorsGallery::Action(FKey K)
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
             else if (MenuRow==PryorsMenu::Premium) PryorsPremiumStore::Open(*this);
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
-            else if (MenuRow==PryorsMenu::Lab)
-            {
-                UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
-                LeaveMenu([](APryorsGallery& G)
-                {
-                    UGameplayStatics::OpenLevel(&G,TEXT("/Game/Pryors/Maps/TestZone"),true,
-                        TEXT("Admin?Parque?Profile=1?Kit"));
-                });
-            }
             else if (MenuRow==PryorsMenu::Guild) OpenGuild();
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });

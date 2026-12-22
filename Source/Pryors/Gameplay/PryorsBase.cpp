@@ -339,6 +339,10 @@ void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
         UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=home"));
         APryorsHomeMode::Travel(this);
         break;
+    case PryorsWorldMap::EResult::EnterTestZone:
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,TEXT("Admin?Parque?Profile=1?Kit"));
+        break;
     default:
         break;
     }

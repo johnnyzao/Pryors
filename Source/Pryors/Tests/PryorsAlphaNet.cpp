@@ -121,8 +121,10 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
     switch (MenuStage)
     {
     case 0:
-        for (int32 I=0;I<PryorsMenu::Lab;++I) Gallery.Action(EKeys::Down);
-        if (Gallery.MenuRow!=PryorsMenu::Lab) { Finish(TEXT("menu row")); return; }
+        Gallery.MenuRow=PryorsMenu::Map;
+        Gallery.Action(EKeys::Enter);
+        Gallery.Action(EKeys::Four);
+        if (!Gallery.bMap || Gallery.WorldMap.Focus!=PryorsWorldMap::TestZone) { Finish(TEXT("map destination")); return; }
         if (bHost) Shot(TEXT("menu.png"));
         Advance(MenuStage,TEXT("menu"));
         break;
@@ -132,13 +134,15 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
         break;
     case 4:
         if (bHost || Visits!=1) { if (Waited(40.)) Finish(TEXT("travel failed: ")+Gallery.Status); return; }
-        if (Gallery.MenuRow!=PryorsMenu::Lab) { Finish(TEXT("wrong return row")); return; }
+        if (Gallery.MenuRow!=PryorsMenu::Map) { Finish(TEXT("wrong return row")); return; }
         Advance(MenuStage,TEXT("back-in-menu"));
+        Gallery.Action(EKeys::Enter);
+        Gallery.Action(EKeys::Four);
         Gallery.Action(EKeys::Enter);
         break;
     case 6:
         if (Visits<2) { if (Waited(40.)) Finish(TEXT("rejoin failed")); return; }
-        if (Gallery.MenuRow!=PryorsMenu::Lab) { Finish(TEXT("host loss selected wrong destination")); return; }
+        if (Gallery.MenuRow!=PryorsMenu::Map) { Finish(TEXT("host loss selected wrong destination")); return; }
         if (VaultTouched()) { Finish(TEXT("vault written")); return; }
         Finish();
         break;
@@ -291,7 +295,7 @@ void FPryorsAlphaNet::Host(UWorld& World)
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         HostPracticeStart=Own->GetActorLocation();
         GuestPracticeStart=Rival->GetActorLocation();
-        PC->ServerTestZoneCar(1);
+        PC->ServerTestZoneCar(7);
         for (const auto& Entry:TestZone.Shop.Deliveries)
             if (Entry.Value.Get()==PC) HostCar=Entry.Key;
         if (!HostCar.IsValid()) { Finish(TEXT("missing host delivery")); return; }
@@ -353,7 +357,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             {
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=Runner.Clock();
-                PC.ServerTestZoneCar(1);
+                PC.ServerTestZoneCar(7);
                 PC.ServerAdminItem(FPryorsAdminMenu::AssetMesh,0,TEXT("/Game/Pryors/Equipment/SM_Jack.SM_Jack"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
@@ -467,7 +471,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (!Waited(2.) || Runner.Armor!=100) return;
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
-        PC.ServerTestZoneCar(1);
+        PC.ServerTestZoneCar(7);
         PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Input(PC,PryorsKeys::Get(EPryorsAction::Trial3));
         Advance(Stage,TEXT("rejoined"));
         break;

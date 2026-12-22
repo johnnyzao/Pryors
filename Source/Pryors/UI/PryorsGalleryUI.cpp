@@ -781,8 +781,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
         {
             P->LeaveGarage();
             P->bMap=false;
-            P->MenuRow=PryorsMenu::Lab;
-            P->Action(EKeys::Enter);
+            P->MapResult(PryorsWorldMap::EResult::EnterTestZone);
             return FReply::Handled();
         }
         if (V.X>=PryorsMenu::Left && V.X<PryorsMenu::Left+474)
