@@ -360,6 +360,13 @@ void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_Net
 void APryorsCharacter::StartFire()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (!Utility && OnFootNow() && !HasCase() &&
+        (bHolstered || (HolsteredModel==DesignIndex() && Clock()<EquipUntil)))
+    {
+        HolsteredModel=DesignIndex();
+        bHeldForRedraw=true;
+        return;
+    }
     // A shot always goes first.
     PryorsLootGesture::Cancel(*this);
     if (auto* Taker=Cast<APryorsPlayerController>(Controller))
@@ -393,6 +400,7 @@ void APryorsCharacter::StartFire()
 }
 void APryorsCharacter::ReleaseFire()
 {
+    bHeldForRedraw=false;
     if (Utility)
     {
         bFiring=false;
@@ -429,6 +437,7 @@ void APryorsCharacter::PrepareThrow()
 }
 void APryorsCharacter::StopFire()
 {
+    bHeldForRedraw=false;
     if (!WindingUp()) LocalCastDeadline=-1.;
     if (HeldUtility && IsLocallyControlled() && !HasAuthority()) ServerHoldUtility(0);
     HeldUtility=0;
@@ -624,6 +633,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     TumbleTick();
     if (!OnFootNow())
     {
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
         VerticalRecoil={};
         DrawIn=0;
         FootAudio={};
@@ -725,6 +736,26 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             PC->GetControlRotation().Yaw + X*Turn,0));
     }
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    // Keep a held trigger only across a redraw of the same weapon. A release
+    // cancels it without queuing a tap or starting a burst.
+    if (!bCanLook || Utility || HasCase() || PC->HasHeistGold() || ReloadUntil ||
+        (Identity && Identity->Profile==PryorsCity::Civil))
+    {
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
+    }
+    else if (bHolstered)
+    {
+        HolsteredModel=DesignIndex();
+        bHeldForRedraw|=bFiring && PressModel==HolsteredModel;
+    }
+    else if (HolsteredModel!=INDEX_NONE && (HolsteredModel!=DesignIndex() || Now>=EquipUntil))
+    {
+        const bool Resume=bHeldForRedraw && HolsteredModel==DesignIndex() && !bFiring;
+        HolsteredModel=INDEX_NONE;
+        bHeldForRedraw=false;
+        if (Resume) StartFire();
+    }
     if (Utility || HasCase() || (Identity && Identity->Profile==PryorsCity::Civil))
     {
         if (Utility) bFiring=false;
