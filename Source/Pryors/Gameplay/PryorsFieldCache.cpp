@@ -294,6 +294,15 @@ FVector APryorsFieldCache::Handle() const
     return GetActorLocation()+FVector(0,0,FurnitureIndex==INDEX_NONE && HeistSite<=-2 ? 45. : 0.);
 }
 
+bool APryorsFieldCache::LootPoint(FVector& Point) const
+{
+    const auto* Drawers=SlidingDrawers.Get();
+    if (!Drawers || !Drawers->GetStaticMesh() || Slid<=0) return false;
+    const FBox Box=Drawers->GetStaticMesh()->GetBoundingBox();
+    Point=Drawers->GetComponentTransform().TransformPosition(FVector(Box.Max.X-14.,Box.GetCenter().Y,Box.Max.Z-6.));
+    return true;
+}
+
 bool APryorsFieldCache::CanReach(const APryorsCharacter& Runner) const
 {
     if (HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28)) return false;

@@ -9,4 +9,4 @@ Rebuild, from the root: `blender -b --factory-startup --python-exit-code 1 -P As
 
 Import: `import_open.py` through the editor, with `-RenderOffscreen -ExecutePythonScript=`. It uses the materials in `/Game/Pryors/Equipment/Duffel`.
 
-The movement is recorded by `node Tools/Atelier/BakeCash.cjs`. If the timings change, update `PryorsCashCadence.h`.
+The movement is recorded by `node Tools/Atelier/BakeCash.cjs`. If the timings change, update `PryorsLootGesture.h`.

@@ -15,6 +15,7 @@
 #include "PryorsFootAudio.h"
 #include "PryorsCarLook.h"
 #include "PryorsRoadAck.h"
+#include "PryorsLootGesture.h"
 #include "PryorsCharacter.generated.h"
 
 class UAudioComponent;
@@ -39,7 +40,10 @@ class APryorsCharacter : public ACharacter
     GENERATED_BODY()
 public:
     APryorsCharacter(const FObjectInitializer& ObjectInitializer);
-    bool CashGrip(FTransform& WorldCentre,float& HeightCm,float& Weight) const;
+    // The object on its way to the backpack (PryorsLootGesture.cpp). Only drawn, never decides what is taken.
+    FPryorsLootThrow Loot;
+    // An item left a container at this point. Full marks a complete stack of cash.
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From);
     int32 VisiblePack=0;
     virtual void Landed(const FHitResult& Hit) override;
     virtual void PostNetReceiveLocationAndRotation() override;

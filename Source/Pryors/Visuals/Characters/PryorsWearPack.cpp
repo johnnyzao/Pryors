@@ -4,7 +4,7 @@
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "Engine/StaticMesh.h"
-#include "PryorsCashCadence.h"
+#include "PryorsLootGesture.h"
 #include "PryorsCharacter.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsCar.h"
@@ -205,10 +205,10 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
         if (auto* Top=Lid.Get()) Top->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
-    // A cash pickup raises the rate so the bag follows the back. Drop it again afterwards.
-    const double T=Runner ? PryorsCashCadence::Phase(*Runner) : -1.;
+    // A loot gesture raises the rate so the bag follows the back. Drop it again afterwards.
+    const double T=Runner ? PryorsLootGesture::Phase(*Runner) : -1.;
     Fit(*Driver);
-    // Opens as the pickup starts and closes once the stack is inside. Stays open between stacks while the key is held.
-    Unzip(*Driver,DeltaTime,T>=0. && (T<PryorsCashCadence::Stowed || PryorsCashCadence::Held(*Runner)));
+    // Opens as the gesture starts and closes once the object is inside, unless another one follows.
+    Unzip(*Driver,DeltaTime,T>=0. && (T<PryorsLootGesture::Stowed || PryorsLootGesture::Waiting(*Runner)));
     if (GetComponentTickInterval()==0.f && T<0. && Open<=0.f) SetComponentTickInterval(.5f);
 }

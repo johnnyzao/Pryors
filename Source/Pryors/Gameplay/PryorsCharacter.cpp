@@ -371,10 +371,20 @@ void APryorsCharacter::UpdateClearance(FRotator Look)
         if (HasAuthority()) ForceNetUpdate();
     }
 }
+void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
+{
+    PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
+}
 void APryorsCharacter::StartFire()
 {
-    if (const auto* OwnerPC=Cast<APryorsPlayerController>(Controller); OwnerPC && OwnerPC->bCashTaking) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    // A shot always goes first.
+    PryorsLootGesture::Cancel(*this);
+    if (auto* Taker=Cast<APryorsPlayerController>(Controller))
+    {
+        Taker->bCashTaking=Taker->bCashHeld=false;
+        Taker->CashAmount=0;
+    }
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility)
     {
@@ -686,7 +696,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && PryorsFps::LoadsByShell(DesignIndex()))
         ReloadUntil+=PryorsFps::ReloadSeconds(DesignIndex());
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);
-    if (const auto* DeskPC=Cast<APryorsPlayerController>(Controller); !DeskPC || !DeskPC->CashWeight) UpdateFacing();
+    UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
         if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
