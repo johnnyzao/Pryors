@@ -42,7 +42,7 @@ void APryorsGallery::StreetProbe()
     if (Acts.IsEmpty())
     {
         if (!bOutfit) WearStreet(Street,0);
-        if (Fit07FEnabled() && FParse::Param(FCommandLine::Get(),TEXT("Fit07FProof")))
+        if (HushAvailable() && FParse::Param(FCommandLine::Get(),TEXT("HushProof")))
         {
             Acts.Add([this]{ WearStreet(Hero(Heroes),0); OpenStreetSection(0); });
             Acts.Add([this,Expect,Shot]{
@@ -79,7 +79,7 @@ void APryorsGallery::StreetProbe()
                 });
             }
             Acts.Add([this,Expect]{
-                if (FParse::Param(FCommandLine::Get(),TEXT("Fit07F")))
+                if (FParse::Param(FCommandLine::Get(),TEXT("HushProof")))
                 {
                     Expect(PryorsStreet::Save(Street) && PryorsStreet::Read()==Street,TEXT("Hush profile"));
                 }

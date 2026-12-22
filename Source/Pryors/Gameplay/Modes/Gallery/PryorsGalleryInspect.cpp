@@ -101,7 +101,7 @@ void APryorsGallery::OpenWardrobe()
     bFitting=true;
     StreetSheet=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/People/Street/Textures/T_Street_UI.T_Street_UI"),nullptr,LOAD_NoWarn);
 #if WITH_EDITOR
-    if (!HushPortrait && PryorsStreet::Fit07FEnabled())
+    if (!HushPortrait && PryorsStreet::HushAvailable())
     {
         const FString Photo=FPaths::Combine(FPlatformProcess::UserHomeDir(),TEXT("Humanoit/PrivateAssets/Pryors/Hush/EliasWard.png"));
         if (FPaths::FileExists(Photo)) HushPortrait=FImageUtils::ImportFileAsTexture2D(Photo);
