@@ -1,6 +1,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsCharacter.h"
 #include "PryorsStreet.h"
+#include "PryorsBodyMesh.h"
 #include "Misc/App.h"
 
 void APryorsPlayerState::ServerStreet_Implementation(const TArray<uint8>& Look)
@@ -57,4 +58,5 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     UE_LOG(LogTemp,Display,TEXT("PRYORS_STREET local=%d bot=%d look=%s"),bLocal,IsBot(),*Codes);
 #endif
     PryorsStreet::Wear(*GetMesh(),Look);
+    if (auto* Body=Cast<UPryorsBodyMesh>(GetMesh())) Body->Throw.bHush=PryorsStreet::IsHush(Look);
 }
