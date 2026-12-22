@@ -1058,7 +1058,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         }
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
-        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,Surface && (Surface->ActorHasTag("PryorsGenerated") || Surface->ActorHasTag("PryorsBlockScene")),
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,PryorsContact::Keeps(Surface),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
     }

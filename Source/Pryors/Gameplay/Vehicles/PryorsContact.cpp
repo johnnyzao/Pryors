@@ -1,4 +1,5 @@
 #include "PryorsContact.h"
+#include "PryorsBulletMarks.h"
 #include "PryorsPitting.h"
 #include "Algo/Count.h"
 #include "PryorsCar.h"
@@ -138,9 +139,13 @@ namespace PryorsContact
     {
         if (auto* Fx=Pool(World)) Fx->PlayDrag(Ground,Side,Velocity);
     }
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Fixed)
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind)
     {
-        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,Fixed);
+        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,false);
+    }
+    bool Keeps(const AActor* Actor)
+    {
+        return Actor && (Actor->ActorHasTag("PryorsGenerated") || Actor->ActorHasTag("PryorsBlockScene"));
     }
     void ShatterGlass(UWorld* World,const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry)
     {
@@ -352,6 +357,7 @@ void APryorsContactFX::ResetPool()
     for (auto& Mesh:Chips) Mesh->SetVisibility(false);
     for (auto& Mesh:Marks) Mesh->SetVisibility(false);
     NextChip=NextPrint=0;
+    PryorsBulletMarks::Clear(GetWorld());
     SetActorTickEnabled(false);
 }
 
@@ -366,7 +372,7 @@ void APryorsContactFX::PlayContact(FVector Point,FVector Normal,uint8 Kind,bool 
     LastPoint=Point;
     LastKind=Kind;
 #endif
-    // A small irregular two-tone impression on immobile faces only.
+    // The star a car leaves on glass. Shots leave their own marks in PryorsBulletMarks.
     if (Fixed)
     {
         const int32 Slot=NextPrint;
@@ -474,6 +480,9 @@ void APryorsContactFX::Tick(float Dt)
 }
 
 #if !UE_BUILD_SHIPPING
-int32 APryorsContactFX::MarkCount() const { return Algo::CountIf(Prints,[](const FMark& M){return M.Left>0;}); }
+int32 APryorsContactFX::MarkCount() const
+{
+    return Algo::CountIf(Prints,[](const FMark& M){return M.Left>0;})+PryorsBulletMarks::Count(GetWorld());
+}
 int32 APryorsContactFX::ChipCount() const { return Algo::CountIf(Flight,[](const FChip& C){return C.Life>0;}); }
 #endif

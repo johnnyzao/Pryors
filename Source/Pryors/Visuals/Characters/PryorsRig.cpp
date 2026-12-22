@@ -10,6 +10,8 @@
 #include "PryorsTradeRules.h"
 #include "PryorsAccessories.h"
 #include "PryorsCasings.h"
+#include "PryorsBulletMarks.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsShipyard.h"
@@ -828,6 +830,23 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
             else if (PryorsRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
             PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
+            const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
+            if (Ammo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)
+            {
+                // Impact reports one contact per object. Every pellet leaves its own hole, found again at its endpoint.
+                const FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsPelletMark),false,this);
+                for (const FVector EndPoint:EndPoints)
+                {
+                    if (FVector::DistSquared(Viewer->GetActorLocation(),EndPoint)>FMath::Square(5400.)) continue;
+                    const FVector Travel=(EndPoint-ShotOrigin()).GetSafeNormal();
+                    FHitResult Hit;
+                    uint8 Kind=PryorsContact::Stone;
+                    uint64 Address=0;
+                    PryorsContact::Resolve(GetWorld(),EndPoint-Travel*30.,EndPoint+Travel*6.,Query,Hit,Kind,Address);
+                    if (Hit.bBlockingHit && PryorsContact::Keeps(Hit.GetActor()))
+                        PryorsBulletMarks::Add(GetWorld(),Hit.ImpactPoint,Hit.ImpactNormal,Travel,PryorsContact::Look(Kind),Ammo);
+                }
+            }
         }
     }
     if (Local) return;
@@ -848,12 +867,16 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
 void APryorsCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
-    const uint8 Visual=(Surface==PryorsContact::Brick || Surface==PryorsContact::Unmapped) ? uint8(PryorsContact::Stone) : Surface;
+    const uint8 Visual=PryorsContact::Look(Surface);
     if (Visual>=PryorsContact::Count) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
-    PryorsContact::Show(GetWorld(),Point,Normal,Visual,bFixed);
+    PryorsContact::Show(GetWorld(),Point,Normal,Visual);
+    // The pellets of a shotgun are marked one by one in RemotePulse.
+    const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
+    if (bFixed && Ammo!=PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)
+        PryorsBulletMarks::Add(GetWorld(),Point,Normal,Point-ShotOrigin(),Visual,Ammo);
     if (!IsLocallyControlled()) return;
     UPryorsPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
 }
