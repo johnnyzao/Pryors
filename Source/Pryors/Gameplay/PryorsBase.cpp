@@ -240,8 +240,8 @@ bool PryorsCity::FBase::Decode(const FString& Data)
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
     {
-        // The last four-bit supply slot can take a valid stock past 11 digits.
-        if (Values[I].IsEmpty() || Values[I].Len()>((I==7 || I==8) ? 12 : I<7 ? 10 : 11)) return false;
+        // Wide stock values use up to 63 bits.
+        if (Values[I].IsEmpty() || Values[I].Len()>((I==7 || I==8) ? 19 : I<7 ? 10 : 11)) return false;
         for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
         const int64 V=FCString::Atoi64(*Values[I]);
         if (I<7)
@@ -259,7 +259,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
             if (V>PryorsTrade::Limit) return false;
             Next.TableCash=int32(V);
         }
-        else (I==7 ? Next.Carry : Next.Reserve)=uint64(V);
+        else if (V<0 || !PryorsTrade::DecodeStock(uint64(V),I==7 ? Next.Carry : Next.Reserve)) return false;
     }
     PryorsTrade::UpgradeVest(Next);
     PryorsTrade::DropRetired(Next);
@@ -273,7 +273,7 @@ FString PryorsCity::FBase::Encode() const
     FString Data=FString::Printf(TEXT("%d,%d,%d,%d"),Credits,Hauls,Arrests,Deliveries);
     if (Owned || Carry || Reserve || TableCash || MissionPicks)
         Data+=FString::Printf(TEXT(",%d,%d,%d,%llu,%llu"),Owned,Pack,Vest,
-            static_cast<unsigned long long>(Carry),static_cast<unsigned long long>(Reserve));
+            static_cast<unsigned long long>(PryorsTrade::EncodeStock(Carry)),static_cast<unsigned long long>(PryorsTrade::EncodeStock(Reserve)));
     if (TableCash || MissionPicks) Data+=FString::Printf(TEXT(",%d"),TableCash);
     if (MissionPicks) Data+=FString::Printf(TEXT(",%d"),MissionPicks);
     return Data;

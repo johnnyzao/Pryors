@@ -15,7 +15,7 @@ namespace
         uint8 Height;
     };
 
-    // Dimensions are explicit per item. The old market capacity still uses PryorsTrade::Kit.
+    static_assert(PryorsFieldGrid::Capacity==PryorsTrade::BackpackCells);
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
         // One bag, five levels. The rarity tells them apart.
@@ -42,6 +42,11 @@ namespace
         {TEXT("Restores 50 HP over 4 s"),1,1,1}
     };
     static_assert(UE_ARRAY_COUNT(TradeTraits)==PryorsTrade::Count);
+    static_assert([] {
+        for (int Id=PryorsTrade::FirstStock;Id<PryorsTrade::Count;++Id)
+            if (PryorsTrade::Valid(Id) && TradeTraits[Id].Width*TradeTraits[Id].Height!=PryorsTrade::Size[Id-PryorsTrade::FirstStock]) return false;
+        return true;
+    }());
     static_assert(PryorsTrade::Count<=PryorsFieldGrid::WeaponBase);
     static_assert(PryorsFieldGrid::Cash<PryorsFieldGrid::UtilityBase);
     static_assert(PryorsFieldGrid::UtilityBase+Caldera::Count<=PryorsFieldGrid::PouchBase);
@@ -263,7 +268,7 @@ int32 PryorsFieldGrid::Used(const TArray<FPryorsFieldItem>& Items)
 
 int32 PryorsFieldGrid::StackLimit(uint8 Kind)
 {
-    if (IsUtility(Kind)) return Kind==UtilityBase+Caldera::Shock ? 1 : 2;
+    if (IsUtility(Kind)) return 5;
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;

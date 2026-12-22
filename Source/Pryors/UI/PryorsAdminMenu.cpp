@@ -527,7 +527,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     }
 
     case CalderaUtility:
-        if (PC.FieldReady() && !PC.CanSelectUtility(uint8(Entry.Index+1)) &&
+        if (PC.FieldReady() &&
             !PC.GrantHeistItem(uint8(PryorsFieldGrid::UtilityBase+Entry.Index)))
         {
             Status = TEXT("No space in backpack");
@@ -559,17 +559,12 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         }
         else
         {
-            const int32 Have = PryorsTrade::Amount(Kit.Carry, Entry.Index);
-            const int32 MaxStack = PryorsTrade::MaxLoad;
-            auto Next = Kit;
-            if (Have < MaxStack) Next.Carry += PryorsTrade::Unit(Entry.Index);
-            if (Have >= MaxStack)
-                Status = FString::Printf(TEXT("You already have the maximum of %s."), *Entry.Name);
-            else if (PryorsAlpha::Active(World) ? !PC.FieldFitsTradeItem(uint8(Entry.Index)) : Next.Used() > Next.Capacity())
-                Status = FString::Printf(TEXT("No space in backpack (%d/%d). Equip a larger backpack."), Kit.Used(), Kit.Capacity());
+            if (!PC.FieldFitsTradeItem(uint8(Entry.Index)))
+                Status = TEXT("No space in backpack");
             else
             {
-                Kit.Carry = Next.Carry;
+                Kit.Carry += PryorsTrade::Unit(Entry.Index);
+                PC.FieldTick(Runner);
                 Status = FString::Printf(TEXT("Added to cargo: %s"), *Entry.Name);
             }
         }

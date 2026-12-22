@@ -48,8 +48,10 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         return;
     }
     const int32 Balance=Wallet.Credits;
-    const auto Result=Order(Wallet,Id,Goods().Load(),Store);
+    const auto Result=Order(Wallet,Id,Goods().Load(),Store,bFieldReady);
     if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
+    if (bFieldReady)
+        if (auto* PawnRunner=Cast<APryorsCharacter>(GetPawn())) SyncFieldPack(*PawnRunner);
     if (auto* PS=GetPlayerState<APryorsPlayerState>())
     {
         PS->MarketPack=uint8(Wallet.Pack);
@@ -111,7 +113,7 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
     {
         if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest"),true); return; }
         Kit Trial=Wallet;
-        const auto Result=Order(Trial,Id,Goods().Load());
+        const auto Result=Order(Trial,Id,Goods().Load(),false,bFieldReady);
         if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
         StartUse(*P,Id);
         return;
