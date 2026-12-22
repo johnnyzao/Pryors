@@ -89,6 +89,8 @@ namespace
         if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
         if (IsAmmo(Kind)) return {TEXT("Ammunition"),Uncommon,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
+        if (Kind==PryorsTrade::Adrenaline) return {TEXT("25 HP + 25 temporary HP for 15 s"),Legendary,1,1};
+        if (Kind==PryorsTrade::Regenerator) return {TEXT("Restores 80 HP over 8 s"),Legendary,1,1};
         if (PryorsTrade::Valid(Kind)) return TradeTraits[Kind];
         if (IsWeapon(Kind))
         {
@@ -184,7 +186,8 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
     FString Name;
     int32 Value=0;
-    if (PryorsTrade::Valid(Kind))
+    if (PryorsTrade::TrialKit(Kind)) Name=PryorsTrade::ItemName(Kind);
+    else if (PryorsTrade::Valid(Kind))
     {
         Name=PryorsTrade::ItemName(Kind);
         Value=PryorsTrade::Price[Kind];
@@ -456,7 +459,7 @@ bool PryorsFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==MedicKit || Kind==Pills;
+    case 5: return Kind==MedicKit || Kind==Pills || TrialKit(Kind);
     default: return false;
     }
 }

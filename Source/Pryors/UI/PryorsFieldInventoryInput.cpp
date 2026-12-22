@@ -34,7 +34,7 @@ namespace
         if (IsUtility(Kind)) return GrenadePicture(Kind-UtilityBase);
         if (IsAmmo(Kind)) return AmmoPicture(Kind-AmmoBase);
         if (IsPouch(Kind)) return PouchPicture();
-        if (!PryorsTrade::Valid(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
+        if (!PryorsTrade::Valid(Kind) && !PryorsTrade::TrialKit(Kind) && Kind!=Silk && Kind!=Watch && Kind!=Case)
             return nullptr;
         static TMap<uint8,TWeakObjectPtr<UTexture2D>> Textures;
         auto& Entry=Textures.FindOrAdd(IsVest(Kind) ? uint8(PryorsTrade::Harbor) : Kind);
@@ -221,7 +221,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : TEXT("Remove");
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
-        else if (IsUtility(Selected->Kind)) V.PrimaryAction=TEXT("Use");
+        else if (IsUtility(Selected->Kind) || PryorsTrade::TrialKit(Selected->Kind)) V.PrimaryAction=TEXT("Use");
         else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count &&
             Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
@@ -357,7 +357,7 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
         return;
     }
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
-    if (Item && Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count && FieldOpen()) CloseFieldInventory();
+    if (Item && Item->Kind>PryorsTrade::RepairKit && (Item->Kind<PryorsTrade::Count || PryorsTrade::TrialKit(Item->Kind)) && FieldOpen()) CloseFieldInventory();
     ServerFieldUse(Id);
 }
 

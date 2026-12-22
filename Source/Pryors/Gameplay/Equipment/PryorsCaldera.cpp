@@ -407,9 +407,9 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
         ForceNetUpdate();
         return;
     }
-    const PryorsRules::Protection Before{HP,Armor};
+    const PryorsRules::Protection Before{EffectiveHealth(),Armor};
     const PryorsRules::Protection After=PryorsRules::ApplyDamage(Before,false,false,Amount);
-    SetHealthAfterDamage(After.HP,After.Armor);
+    ApplyEffectiveDamage(After.HP,After.Armor);
     UseStart=0;
     React((GetActorLocation()-Origin).GetSafeNormal());
     if (!HP)

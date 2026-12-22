@@ -103,6 +103,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,BotNumber);
     DOREPLIFETIME(APryorsCharacter,bBotEast);
     DOREPLIFETIME(APryorsCharacter,HP);
+    DOREPLIFETIME(APryorsCharacter,TemporaryHP);
     DOREPLIFETIME(APryorsCharacter,Armor);
     DOREPLIFETIME(APryorsCharacter,PlateVest);
     DOREPLIFETIME(APryorsCharacter,KOs);

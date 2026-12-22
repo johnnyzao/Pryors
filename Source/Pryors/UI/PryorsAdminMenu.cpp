@@ -78,7 +78,7 @@ namespace
         case FPryorsAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FPryorsAdminMenu::CalderaUtility: return Utility(Entry.Index);
-        case FPryorsAdminMenu::TradeItem: return PryorsStudio::Gear(Entry.Index);
+        case FPryorsAdminMenu::TradeItem: return PryorsTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
         case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
         case FPryorsAdminMenu::AmmoStack: return Ammo(Entry.Index);
@@ -190,7 +190,7 @@ FString FPryorsAdminMenu::TakeHit(APryorsCharacter& Runner)
         if (Runner.DownHP <= 0) GM->Eliminate(&Runner);
         return Runner.Out() ? TEXT("Finished.") : TEXT("Hit while knocked.");
     }
-    Runner.SetHealthAfterDamage(FMath::Max(0, Runner.HP - 60), Runner.Armor);
+    Runner.ApplyEffectiveDamage(FMath::Max(0, Runner.EffectiveHealth() - 60), Runner.Armor);
     if (Runner.HP <= 0) GM->Fall(&Runner);
     Runner.ForceNetUpdate();
     return Runner.Out() ? TEXT("Eliminated. No squad mate standing and no syringe.") :
@@ -220,6 +220,12 @@ void FPryorsAdminMenu::RefreshCatalog()
     }
 
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
+    for (const int32 Id : {PryorsTrade::Adrenaline, PryorsTrade::Regenerator})
+    {
+        const auto Def = PryorsFieldGrid::Describe(uint8(Id));
+        Items.Add({Def.Name, Def.Detail, FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d_Card.T_Field_%d_Card"), Id, Id),
+            Gear, TradeItem, Id});
+    }
     for (int32 Id = PryorsTrade::Duffel1; Id < PryorsTrade::Count; ++Id)
     {
         if (!PryorsTrade::Valid(Id)) continue;
@@ -539,6 +545,14 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case TradeItem:
     {
+        if (PryorsTrade::TrialKit(Entry.Index))
+        {
+            if (!PC.FieldReady() || !PC.GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+                Status = TEXT("Drink this in TestZone");
+            else Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
+                TEXT("No space in backpack");
+            break;
+        }
         if (bForceWorldSpawn && Entry.Index == PryorsTrade::Plate)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);

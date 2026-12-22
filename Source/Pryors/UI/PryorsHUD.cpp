@@ -116,8 +116,8 @@ namespace
 
     UTexture2D* SupplyIcon(int32 Id)
     {
-        static TStrongObjectPtr<UTexture2D> Icons[PryorsTrade::Count];
-        if (!PryorsTrade::Valid(Id)) return nullptr;
+        static TStrongObjectPtr<UTexture2D> Icons[PryorsTrade::Regenerator+1];
+        if (!PryorsTrade::Valid(Id) && !PryorsTrade::TrialKit(Id)) return nullptr;
         if (!Icons[Id].IsValid())
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 Id>=PryorsTrade::Harbor && Id<=PryorsTrade::Riverside ? TEXT("/Game/Pryors/Equipment/Vest/T_Vest.T_Vest") :
