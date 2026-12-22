@@ -81,10 +81,10 @@ namespace
     };
     const FVariant Variants[]={
         {},{},{},{},{},{},{}, // Retired IDs
-        {TEXT("lambo"),TEXT("Lambo"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,-235.,Lambo},
+        {TEXT("lambo"),TEXT("Auroch Sturm"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,-235.,Lambo},
         {TEXT("wind"),TEXT("Wind RS"),TEXT("foam"),PryorsDriving::VehicleClass::TouringBike,90.,WindShape},
         {TEXT("spark"),TEXT("Spark 600"),TEXT("slate"),PryorsDriving::VehicleClass::StreetBike,86.,SparkShape},
-        {TEXT("auroch"),TEXT("Auroch Matador"),TEXT("foam"),PryorsDriving::VehicleClass::SportSUV,235.,Auroch},
+        {TEXT("auroch"),TEXT("Auroch Koloss"),TEXT("foam"),PryorsDriving::VehicleClass::SportSUV,235.,Auroch},
         {TEXT("tartan"),TEXT("Tartan Mulligan"),TEXT("foam"),PryorsDriving::VehicleClass::Compact,198.,Tartan},
         {TEXT("stern"),TEXT("Stern Kanzler"),TEXT("foam"),PryorsDriving::VehicleClass::SportSedan,239.,Stern},
         {TEXT("nightline"),TEXT("Nightline Kaiju"),TEXT("foam"),PryorsDriving::VehicleClass::Supercar,211.,Nightline},
