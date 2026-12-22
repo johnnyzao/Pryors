@@ -1021,7 +1021,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         {
             if (TrailState)
             {
-                TrailState->ShowTrail(PryorsShoulderCover::TrailStart(*GetWorld(),*this,Barrel,Contact,Path.Origin),
+                TrailState->ShowTrail(PryorsShoulderCover::TrailStart(Barrel,Contact,Path.Origin),
                     Contact,DesignIndex());
             }
             if (N==0)

@@ -814,19 +814,11 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
         {
             if (!Local)
             {
-                // Remote poses can differ from the firing frame. Keep the server
-                // endpoint and check the visible muzzle against local scenery.
+                // Remote poses can differ from the firing frame. Keep the server endpoint.
                 const FVector Barrel=MuzzlePoint();
                 const FVector Eye=ShotOrigin();
-                const FVector Right=FRotationMatrix(GetBaseAimRotation()).GetUnitAxis(EAxis::Y);
-                const double Side=bLeftHold ? -1. : 1.;
-                const FVector Lens=ShoulderCamera(Eye,GetBaseAimRotation(),bAimPose ? 1.f : 0.f,float(Side));
                 for (const auto& EndPoint:EndPoints)
-                {
-                    const FVector Origin=PryorsShoulderCover::RemoteOrigin(*GetWorld(),*this,Eye,Lens,EndPoint,Right,Side);
-                    State->ShowTrail(PryorsShoulderCover::TrailStart(*GetWorld(),*this,Barrel,EndPoint,Origin),
-                        EndPoint,DesignIndex());
-                }
+                    State->ShowTrail(PryorsShoulderCover::TrailStart(Barrel,EndPoint,Eye),EndPoint,DesignIndex());
             }
             else if (PryorsRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
