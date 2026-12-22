@@ -81,7 +81,6 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME_CONDITION(APryorsCharacter,bLeftHold,COND_SkipOwner);
     DOREPLIFETIME(APryorsCharacter,bHolstered);
     DOREPLIFETIME(APryorsCharacter,bCompact);
-    DOREPLIFETIME_CONDITION(APryorsCharacter,bTucked,COND_SimulatedOnly);
     DOREPLIFETIME(APryorsCharacter,PrimaryDesign);
     DOREPLIFETIME(APryorsCharacter,SidearmDesign);
     DOREPLIFETIME(APryorsCharacter,Pendant);
@@ -365,20 +364,9 @@ void APryorsCharacter::UpdateRig(float Dt)
     const int32 Design=DesignIndex();
     const auto& Style=Shipyard::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Carry && !bConsuming;
-    // Firing and aiming win over the fold beside an obstacle, for the owner and for everyone watching.
+    // The sights are up while firing or aiming, for the owner and for everyone watching.
     const bool bSightUp=!Sprinting() && (Now-(Local ? LastShotAt : RemoteAt)<PryorsFps::ShotHoldSeconds(Design,bIsCrouched) ||
         (Local ? (bFiring || bAiming) : bAimPose));
-    bool bRetract=bTucked && !bSightUp;
-    if (bGun && Action<2 && !bRetract && !bSightUp)
-    {
-        const FRotator Facing=GetBaseAimRotation();
-        const FVector Chest=ShotOrigin()-FVector(0,0,18);
-        const FVector Tip=Chest+Facing.Vector()*((bCompact ? 62. : 94.)+(TuckBlend>0 ? 5. : 0.))
-            +FRotationMatrix(Facing).GetUnitAxis(EAxis::Y)*18.;
-        bRetract=GetWorld()->SweepTestByChannel(Chest,Tip,FQuat::Identity,ECC_Visibility,
-            FCollisionShape::MakeSphere(9.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponPullback),false,this));
-    }
-    TuckBlend=bGun && Action<2 ? FMath::FInterpConstantTo(TuckBlend,bRetract ? 1.f : 0.f,Dt,bRetract ? 8.f : bSightUp ? 20.f : 6.f) : 0.f;
     // A raised weapon that does not fit ahead is drawn in to the chest instead of going through the obstacle.
     float Barrel=bCompact ? 30.f : 62.f;
     if (bGun && bSightUp && OuterProp && OuterProp->GetStaticMesh())
@@ -594,7 +582,7 @@ void APryorsCharacter::UpdateRig(float Dt)
                 else Shipyard::AttachModel(OuterProp,WorldDesign,true);
             }
         }
-        Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch)*(1.f-TuckBlend),bReady ? 1.f : 0.f,
+        Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch),bReady ? 1.f : 0.f,
             Body->HeldGrip.GetRotation(),Dt,Local);
         Body->SightReach=SightReach;
         Body->SightBarrel=Barrel;

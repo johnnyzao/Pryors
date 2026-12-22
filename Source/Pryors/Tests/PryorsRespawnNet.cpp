@@ -74,10 +74,10 @@ namespace
     FString State(const APryorsCharacter& R)
     {
         const auto* Body=CastChecked<UPryorsBodyMesh>(R.GetMesh());
-        return FString::Printf(TEXT("loc=%s half=%.1f crouch=%d mode=%d meshrel=%s meshrot=%s shoulder=%.1f tucked=%d yaw=%.1f"),
+        return FString::Printf(TEXT("loc=%s half=%.1f crouch=%d mode=%d meshrel=%s meshrot=%s shoulder=%.1f yaw=%.1f"),
             *R.GetActorLocation().ToCompactString(),R.GetCapsuleComponent()->GetUnscaledCapsuleHalfHeight(),int32(R.bIsCrouched),
             int32(R.GetCharacterMovement()->MovementMode),*R.GetMesh()->GetRelativeLocation().ToCompactString(),
-            *R.GetMesh()->GetRelativeRotation().ToCompactString(),Body->ShoulderHeight(),int32(R.bTucked),R.GetActorRotation().Yaw);
+            *R.GetMesh()->GetRelativeRotation().ToCompactString(),Body->ShoulderHeight(),R.GetActorRotation().Yaw);
     }
 
     APryorsCharacter* Other(UWorld* World,bool bEast)

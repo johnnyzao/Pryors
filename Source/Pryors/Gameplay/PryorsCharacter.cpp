@@ -353,24 +353,6 @@ float APryorsCharacter::MovementSpread() const
     const auto* Move=GetCharacterMovement();
     return PryorsFps::Movement(GetVelocity().Size2D(),PryorsFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
-// Only the resting pose reads this. The trigger stays live: the shot itself stops at the obstacle.
-void APryorsCharacter::UpdateClearance(FRotator Look)
-{
-    bool Blocked=false;
-    if (OnFootNow() && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this))
-    {
-        // Chest space, independent of shoulder camera, animated hands and current zoom.
-        const FVector Start=GetActorLocation()+FVector(0,0,LowEyeHeight()-24.);
-        const FVector End=Start+Look.Vector()*(bTucked ? 55. : 45.);
-        Blocked=GetWorld()->SweepTestByChannel(Start,End,FQuat::Identity,ECC_Visibility,
-            FCollisionShape::MakeSphere(8.),FCollisionQueryParams(SCENE_QUERY_STAT(PryorsClearance),false,this));
-    }
-    if (Blocked!=bTucked)
-    {
-        bTucked=Blocked;
-        if (HasAuthority()) ForceNetUpdate();
-    }
-}
 void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
 {
     PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
@@ -643,8 +625,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (!OnFootNow())
     {
         VerticalRecoil={};
-        if (HasAuthority() || IsLocallyControlled()) bTucked=false;
-        TuckBlend=DrawIn=0;
+        DrawIn=0;
         FootAudio={};
         Shoulder.Restore(PerspectiveOptions.PreferredSide());
         KeptAim=-1;
@@ -699,7 +680,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
-        if (HasAuthority()) UpdateClearance(IsBot() ? AimBot.Rotation() : GetBaseAimRotation());
         UpdateRig(DeltaSeconds);
         return;
     }
@@ -786,7 +766,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         bPressPending=false;
         BurstLeft=0;
     }
-    UpdateClearance(GetBaseAimRotation());
     const bool Repeating=Pattern.Trigger==PryorsFps::ETrigger::Repeat && bFiring;
     if ((bPressPending || BurstLeft || Repeating) && Now>=NextAttempt)
     {
