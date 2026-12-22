@@ -18,6 +18,7 @@
 #include "PryorsSlotArt.h"
 #include "PryorsStore.h"
 #include "PryorsAmmoCard.h"
+#include "PryorsTurntable.h"
 #include "Engine/World.h"
 
 namespace PryorsDockStore
@@ -115,12 +116,15 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 {
     if (!PC.AdminMode() || !bLab || Row<0 || Row>=APryorsCar::GarageCount) return;
     const int32 Model=APryorsCar::GarageCars[Row];
+    const bool bShowroom=View==EView::Showroom;
     SetView(PC,EView::Closed);
-    if (PC.HasAuthority()) DeliverCar(PC,Model);
-    else PC.ServerTestZoneCar(Model);
+    // From the catalogue the next colour is up to the shop.
+    const int32 Coat=bShowroom ? ShownCoat : INDEX_NONE;
+    if (PC.HasAuthority()) DeliverCar(PC,Model,Coat);
+    else PC.ServerTestZoneCar(Model,Coat);
 }
 
-void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
+void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat)
 {
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model)) return;
@@ -131,13 +135,13 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model]
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat]
         {
             if (PC.GetWorld()!=World) return;
             auto* State=World->GetGameState<APryorsGameState>();
             if (!State || !State->Block) return;
             auto& Shop=State->Block->Shop;
-            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model);
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat);
         }));
         return;
     }
@@ -167,7 +171,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
                 Say(TEXT("Model unavailable"));
                 return;
             }
-            Car->SetCoat(NextCoat++%APryorsCar::Coats().Num()); // each order comes in the next colour
+            Car->SetCoat(APryorsCar::Coats().IsValidIndex(Coat) ? Coat : NextCoat++%APryorsCar::Coats().Num()); // each order comes in the next colour
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
@@ -221,7 +225,8 @@ void FPryorsBlockShop::SetView(APryorsPlayerController& PC,EView Next)
     {
         if (auto* P=Cast<APryorsCharacter>(PC.GetPawn())) P->SuspendMatchInput();
         Tab=0;
-        Row=View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
+        bTurning=false;
+        Row=View==EView::Showroom ? Shown : View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
     PC.FlushPressedKeys();
     PC.bShowMouseCursor=Open();
@@ -271,7 +276,38 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         }
         if (!Open() && AtCars(*P) && PryorsKeys::Is(EPryorsAction::Use,Key))
         {
-            SetView(PC,EView::Cars);
+            SetView(PC,EView::Showroom);
+            return true;
+        }
+        if (View==EView::Showroom)
+        {
+            const auto Pick=[&](int32& Value,int32 Next)
+            {
+                if (Value==Next) return;
+                Value=Next;
+                PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Move);
+            };
+            constexpr int32 Cars=APryorsCar::GarageCount;
+            const int32 Coats=APryorsCar::Coats().Num();
+            const auto Step=[&](int32 By) { Pick(Row,(Row+Cars+By)%Cars); };
+            if (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Use,Key)) SetView(PC,EView::Closed);
+            else if (Key==EKeys::Left || Key==EKeys::MouseScrollUp) Step(-1);
+            else if (Key==EKeys::Right || Key==EKeys::MouseScrollDown) Step(1);
+            else if (Key==EKeys::Up || Key==EKeys::Down) Pick(ShownCoat,(ShownCoat+Coats+(Key==EKeys::Down ? 1 : -1))%Coats);
+            else if (Key==EKeys::Enter) BuyCar(PC);
+            else if (Key==EKeys::LeftMouseButton)
+            {
+                const auto Hit=PryorsTurntable::Under(PryorsStore::Pointer(PC),Row);
+                switch (Hit.Zone)
+                {
+                case PryorsTurntable::EZone::Previous: Step(-1); break;
+                case PryorsTurntable::EZone::Next: Step(1); break;
+                case PryorsTurntable::EZone::Coat: Pick(ShownCoat,Hit.Coat); break;
+                case PryorsTurntable::EZone::Buy: BuyCar(PC); break;
+                case PryorsTurntable::EZone::Bar: break;
+                default: bTurning=true; break;
+                }
+            }
             return true;
         }
         if (View==EView::Cars)

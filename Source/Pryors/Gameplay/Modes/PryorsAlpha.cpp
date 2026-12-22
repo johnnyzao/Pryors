@@ -51,9 +51,8 @@ void PryorsAlpha::AssignSide(const UWorld& World,APryorsPlayerState& Player)
 
 FVector PryorsAlpha::EntryCentre()
 {
-    // Level with the customers' side of both counters, so each is equally close.
-    const FVector Desks=(FPryorsBlockShop::CarDesk+FPryorsBlockShop::EquipmentDesk)*.5;
-    return FPryorsBlock::Origin+Desks+FVector(-350,0,100);
+    // Between the two shops, so each is equally close.
+    return FPryorsBlock::Origin+FVector(-4200,0,100);
 }
 
 FTransform PryorsAlpha::Entry(int32 Index)

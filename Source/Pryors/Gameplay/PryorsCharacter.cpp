@@ -378,9 +378,9 @@ float APryorsCharacter::CrosshairSpread() const
     const auto Open=ShotSpread();
     return float(PryorsFps::DriftOf(DesignIndex(),Open.Drift))+Open.Random;
 }
-void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From)
+void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside)
 {
-    PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),true);
+    PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),bInside);
 }
 void APryorsCharacter::StartFire()
 {

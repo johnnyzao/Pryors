@@ -11,10 +11,12 @@ namespace PryorsStore { struct FPage; }
 struct FPryorsBlockShop
 {
     inline static const FVector Counter{-1500,555,0};
-    enum class EView : uint8 { Closed, Shop, Inventory, Cars };
+    // Cars is the catalogue on its page. Showroom looks at the turntable, see PryorsTurntable.h.
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom };
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
-    inline static const FVector CarDesk{-3850,-825,0};
+    // Kiosk of the car dealer, in front of the turntable.
+    inline static const FVector CarDesk{-4310,-825,0};
     TArray<TWeakObjectPtr<APryorsCar>> Fleet;
     TMap<TWeakObjectPtr<APryorsCar>,TWeakObjectPtr<APryorsPlayerController>> Deliveries;
     bool AtCars(const APryorsCharacter& P) const;
@@ -25,7 +27,10 @@ struct FPryorsBlockShop
     int32 ClearDeliveredCars(APryorsPlayerController& PC);
     void BuyCar(APryorsPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's TestZone.
-    void DeliverCar(APryorsPlayerController& PC,int32 Model);
+    void DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat=INDEX_NONE);
+    // Car and colour on the turntable, chosen on each machine by its own player.
+    int32 Shown=4,ShownCoat=4;
+    bool bTurning=false;
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;

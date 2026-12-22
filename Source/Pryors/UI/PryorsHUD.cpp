@@ -37,6 +37,7 @@
 #include "PryorsContact.h"
 #include "PryorsShoulderCover.h"
 #include "PryorsStore.h"
+#include "PryorsTurntable.h"
 #include "PryorsDrumCanvas.h"
 #include "PryorsNametags.h"
 #include "PryorsKillFeed.h"
@@ -331,7 +332,8 @@ void APryorsHUD::DrawHUD()
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
-        PryorsStore::Show(*Menu);
+        if (GS->Block->Shop.View==FPryorsBlockShop::EView::Showroom) PryorsTurntable::Draw(Board,*Menu,GS->Block->Shop);
+        else PryorsStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
         return;
     }
@@ -402,7 +404,7 @@ void APryorsHUD::DrawHUD()
     // One bar for every timed action on foot or in a seat: supplies, plates, the repair kit, gear and the bag.
     const bool bUsing=!P->Downed() && P->Consuming && P->ConsumeEnd>P->ConsumeStart;
     const bool bTaking=!P->Downed() && !bUsing && P->UseStart>0;
-    const auto Offer=[&](const FVector& Where,const FString& What,int32 Seconds=0)
+    const auto Offer=[&](const FVector& Where,const FString& What,float Seconds=0)
     {
         if (!bUsing && !bTaking && Menu->SaleStart<0) PryorsPrompt::Action(Board,*Menu,Where,What,Seconds);
     };
@@ -652,6 +654,44 @@ void APryorsHUD::DrawHUD()
 #endif
         });
     }
+    // Name of the furniture within reach, and the wait while it opens. The TestZone has the same furniture.
+    const auto FurnitureCaption=[&]()
+    {
+        if (const auto* Cache=APryorsFieldCache::Nearby(*P))
+        {
+            if (Cache->IsShelf())
+            {
+                FVector Eye,Where;
+                FRotator Look;
+                PC->GetPlayerViewPoint(Eye,Look);
+                const auto* Item=Cache->FurnitureIndex==INDEX_NONE || PryorsRoles::CanRob(*P) ? Cache->FindShown(Cache->Aimed(Eye,Look.Vector(),Where)) : nullptr;
+                if (Item) Offer(Where,FString::Printf(TEXT("Take %s"),*PryorsText::Show(PryorsFieldGrid::Describe(Item->Kind).Name)));
+                return;
+            }
+            // Loot and furniture that is already open need no caption.
+            if (!Cache->FurnitureState && (Cache->FurnitureIndex!=INDEX_NONE ? PryorsRoles::CanRob(*P) : Cache->HeistSite<=-2))
+            {
+                const double Seconds=Cache->OpenSeconds();
+                const FString Label=PryorsText::Show(Cache->Title);
+                if (Cache->OpeningUntil>0)
+                {
+                    const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                    Progress(Label,End-Seconds,End,Sand);
+                }
+                else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
+                    Offer(PryorsPrompt::Middle(*Cache),Label);
+                // Panels and switches are not opened, so they only show their name.
+                else if (BayHeists::IsControl(Cache->HeistSite,Cache->FurnitureIndex))
+                    Offer(PryorsPrompt::Middle(*Cache),Label,Seconds);
+                else
+                {
+                    FString Name=Label;
+                    if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
+                    Offer(PryorsPrompt::Middle(*Cache),FString::Printf(TEXT("Open %s"),*Name),Seconds);
+                }
+            }
+        }
+    };
     if (GS->Block && GS->Block->Shop.bLab)
     {
         const FObjective Target{P->GetActorLocation(),TEXT("ADMIN"),TEXT("TESTZONE"),TEXT("Free practice"),EHazeIcon::None};
@@ -660,6 +700,7 @@ void APryorsHUD::DrawHUD()
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
             if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
+            if (Menu->FieldReady() && !GS->bAlpha) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;
@@ -728,31 +769,7 @@ void APryorsHUD::DrawHUD()
         {
             PryorsFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
             if (User->FieldOpen()) return;
-            if (const auto* Cache=APryorsFieldCache::Nearby(*P))
-            {
-                // Loot and furniture that is already open need no caption.
-                if (!Cache->FurnitureState && (Cache->FurnitureIndex!=INDEX_NONE ? PryorsRoles::CanRob(*P) : Cache->OpenSeconds()>0))
-                {
-                    const int32 Seconds=Cache->OpenSeconds();
-                    const FString Label=PryorsText::Show(Cache->Title);
-                    if (Cache->OpeningUntil>0)
-                    {
-                        const double End=Now+Cache->OpeningUntil-GS->GetServerWorldTimeSeconds();
-                        Progress(Label,End-Seconds,End,Sand);
-                    }
-                    else if (Cache->HeistSite==36 && (Cache->FurnitureIndex==13 || Cache->FurnitureIndex==14 || Cache->FurnitureIndex>=17))
-                        Offer(PryorsPrompt::Middle(*Cache),Label);
-                    // Panels and switches are not opened, so they only show their name.
-                    else if (BayHeists::IsControl(Cache->HeistSite,Cache->FurnitureIndex))
-                        Offer(PryorsPrompt::Middle(*Cache),Label,Seconds);
-                    else
-                    {
-                        FString Name=Label;
-                        if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
-                        Offer(PryorsPrompt::Middle(*Cache),FString::Printf(TEXT("Open %s"),*Name),Seconds);
-                    }
-                }
-            }
+            FurnitureCaption();
         }
         if (Job!=Thief)
         {

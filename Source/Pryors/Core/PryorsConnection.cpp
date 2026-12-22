@@ -179,12 +179,12 @@ void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
     if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
 }
 
-void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model)
+void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat)
 {
     auto* State=GetWorld()->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!AdminMode() || !State || !State->Block || !Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    State->Block->Shop.DeliverCar(*this,Model);
+    State->Block->Shop.DeliverCar(*this,Model,Coat);
 }
 
 void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZonePractice Action)

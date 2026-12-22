@@ -50,6 +50,9 @@ struct FPryorsBlock
     inline static const FVector FurniturePost{-4720,210,0};
     TWeakObjectPtr<class APryorsFieldCache> Furniture;
     void TendFurniture(APryorsGameMode& GM,const APryorsCharacter& Runner);
+    // Furniture of the town, one piece spawned per frame. Each closes and refills when you walk away.
+    TArray<TWeakObjectPtr<class APryorsFieldCache>> TownFurniture;
+    void TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner);
     FPryorsBlockShop Shop;
     TWeakObjectPtr<APryorsCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
