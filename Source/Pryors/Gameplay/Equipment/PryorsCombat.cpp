@@ -134,7 +134,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
         Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
 }
 
-void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint8 HeadMask,double ShotAge)
+void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
@@ -158,9 +158,12 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         {
             const FVector& Contact=Points[Index];
             const double Along=(Contact.Z-Centre.Z)/HalfHeight;
-            const bool bHead=HeadMask==0x80 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
+            const bool bHead=HeadMask==0x8000 ? Along>=.62 : (HeadMask&(1u<<Index))!=0;
+            // A traced shot knows the volume it met. Other callers only have the height.
+            const auto Part=LegMask==0x8000 ? PryorsRules::BodyZoneAt(Along) :
+                (LegMask&(1u<<Index)) ? PryorsRules::HitZone::Legs : PryorsRules::HitZone::Upper;
             const auto Zone=bHead ? PryorsRules::HitZone::Head :
-                Other->Ride ? PryorsRules::HitZone::Upper : PryorsRules::BodyZoneAt(Along);
+                Other->Ride ? PryorsRules::HitZone::Upper : Part;
             if (bHead && !Event.Head) Point=Contact;
             Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
         }
