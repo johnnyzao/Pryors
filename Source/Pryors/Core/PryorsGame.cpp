@@ -522,7 +522,7 @@ bool APryorsGameMode::IsBayClear(FVector At,const APawn* Ignore) const
     return true;
 }
 
-bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast)
+bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast,int32 Coat)
 {
     const FVector Extent=APryorsCar::FleetExtent(Variant);
     const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
@@ -558,6 +558,7 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
             Car->bEast=bEast;
             Car->SetGarageHome(Spot);
             if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
+            Car->SetCoat(Coat);
             Car->Park();
             PC.GarageVehicle=Car;
             UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE network=%d car=%s east=%d bay=%s"),
@@ -614,7 +615,8 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
                 if (Garage!=FString::FromInt(FCString::Atoi(*Garage)) || !APryorsCar::IsGarageCar(FCString::Atoi(*Garage)))
                     return TEXT("Invalid garage car.");
                 auto* DriverPC=Cast<APryorsPlayerController>(PC);
-                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast))
+                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast,
+                    FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Coat")))))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))

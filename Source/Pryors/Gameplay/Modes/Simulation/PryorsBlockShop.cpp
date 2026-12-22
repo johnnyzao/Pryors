@@ -167,6 +167,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model)
                 Say(TEXT("Model unavailable"));
                 return;
             }
+            Car->SetCoat(NextCoat++%APryorsCar::Coats().Num()); // each order comes in the next colour
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();

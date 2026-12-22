@@ -197,6 +197,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsCar,FleetVariant);
+    DOREPLIFETIME(APryorsCar,Coat);
     DOREPLIFETIME(APryorsCar,bRearAccessLeft);
     DOREPLIFETIME(APryorsCar,ChassisStamp);
     DOREPLIFETIME(APryorsCar,bEast);

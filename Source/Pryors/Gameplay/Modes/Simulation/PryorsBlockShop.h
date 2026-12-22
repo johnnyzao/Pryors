@@ -19,6 +19,7 @@ struct FPryorsBlockShop
     TMap<TWeakObjectPtr<APryorsCar>,TWeakObjectPtr<APryorsPlayerController>> Deliveries;
     bool AtCars(const APryorsCharacter& P) const;
     uint64 NextOrder=0;
+    int32 NextCoat=0;
     TMap<TWeakObjectPtr<APryorsPlayerController>,uint64> PendingCars;
     void ClearFleet();
     int32 ClearDeliveredCars(APryorsPlayerController& PC);
