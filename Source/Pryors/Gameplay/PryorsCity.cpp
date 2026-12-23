@@ -38,6 +38,8 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldPouch);
     DOREPLIFETIME(APryorsPlayerController,FieldShortcuts);
     DOREPLIFETIME(APryorsPlayerController,FieldExternal);
+    DOREPLIFETIME(APryorsPlayerController,FieldClosed);
+    DOREPLIFETIME(APryorsPlayerController,FieldPace);
     DOREPLIFETIME(APryorsPlayerController,FieldTitle);
     DOREPLIFETIME(APryorsPlayerController,FieldSubtitle);
     DOREPLIFETIME(APryorsPlayerController,FieldContainerCells);

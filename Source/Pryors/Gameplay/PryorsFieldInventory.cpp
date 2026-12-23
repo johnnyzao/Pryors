@@ -422,12 +422,14 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
         FieldAuthorityMode=0;
         FieldTarget.Reset();
         FieldExternal.Reset();
+        FieldClosed.Reset();
         ClientFieldAccess(FieldAuthorityRequest,0);
         return;
     }
     if (!CanAccessFieldTarget(Runner))
     {
         FieldExternal.Reset();
+        FieldClosed.Reset();
         FieldSubtitle=TEXT("Out of reach");
         return;
     }
@@ -437,11 +439,14 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
         const uint8 Status=Box->Stock.IsEmpty() ? 2 : 1;
         if ((Box->FurnitureIndex!=INDEX_NONE || Box->HeistSite<=-2) && Box->FurnitureState!=Status) Box->SetFurnitureState(Status);
         Box->Search();
-        // Only what has already appeared leaves the server.
+        // Only what has already appeared leaves the server. Of the rest of an open drawer, just its place and size.
+        auto Closed=Box->Closed();
         const auto Seen=Box->Stock.FilterByPredicate([Box](const FPryorsFieldItem& Item){return !Box->IsHidden(Item.Id);});
-        if (Seen!=FieldExternal)
+        if (Seen!=FieldExternal || Closed!=FieldClosed)
         {
             FieldExternal=Seen;
+            FieldClosed=MoveTemp(Closed);
+            FieldPace=Box->Tempo();
             ForceNetUpdate();
         }
         return;
@@ -502,6 +507,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     FieldAuthorityMode=0;
     FieldTarget.Reset();
     FieldExternal.Reset();
+    FieldClosed.Reset();
     FieldTitle.Reset();
     FieldSubtitle.Reset();
     FieldContainerCells=Columns*Rows;
@@ -1273,6 +1279,8 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         Zone==EZone::Equipment && FieldAuthorityMode==Mode(EMode::Player) ? &FieldEquipment :
         Zone==EZone::External ? External : nullptr;
     if (!Destination || Cell<INDEX_NONE || Cell>=Capacity) return 0;
+    // A drop never joins a stack that is still closed.
+    if (Destination==External && Searched && Cell!=INDEX_NONE && Searched->HidesCell(Cell)) return 0;
     if (Destination==External && Item.bPersonal && !Supplies(Item.Kind) && Item.Kind!=Silk && Item.Kind!=Watch)
         return 0;
 
