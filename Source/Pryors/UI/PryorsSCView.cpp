@@ -17,8 +17,6 @@
 
 namespace PryorsSCView
 {
-namespace
-{
     int32 DesignFor(int32 Id)
     {
         if (Id>=0 && Id<PryorsSC::CosmeticCount)
@@ -52,6 +50,8 @@ namespace
         Mesh.SetMaterial(0,Paint);
     }
 
+namespace
+{
     class FInspection final : public FPreviewScene
     {
         UStaticMeshComponent* Model;

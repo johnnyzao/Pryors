@@ -336,6 +336,25 @@ bool AtLimit(EPryorsSetting S,int32 Direction)
     }
 }
 
+bool Range(EPryorsSetting S,int32& Index,int32& Last)
+{
+    using namespace PryorsGuildEmblem;
+    const FPrefs& P=Prefs();
+    const auto Give=[&](int32 Value,int32 Count) { Index=Value; Last=Count-1; return true; };
+    switch (S)
+    {
+    case EPryorsSetting::ColorVision: return Give(P.Vision,VisionCount);
+    case EPryorsSetting::FriendColor:
+    case EPryorsSetting::EnemyColor: return Give(SwatchIndex(S),Swatches(S).Num());
+    case EPryorsSetting::Guild: return Give(GuildIndex(),GuildLast()+1);
+    case EPryorsSetting::GuildShape: return Give(P.Guild.Shape,ShapeCount);
+    case EPryorsSetting::GuildSymbol: return Give(P.Guild.Symbol,SymbolCount);
+    case EPryorsSetting::GuildAccent: return Give(P.Guild.Accent,AccentCount);
+    case EPryorsSetting::GuildColor: return Give(P.Guild.Color,ColorCount);
+    default: return false;
+    }
+}
+
 bool Step(EPryorsSetting S,int32 Direction)
 {
     FPrefs P=Prefs();

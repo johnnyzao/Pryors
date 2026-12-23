@@ -10,5 +10,7 @@ namespace PryorsVideo
     FString Text(EPryorsSetting Setting);
     bool AtLimit(EPryorsSetting Setting,int32 Direction);
     bool Enabled(EPryorsSetting Setting);
+    // Position of the value on its list and the last position. INDEX_NONE when the quality levels are mixed.
+    void Range(EPryorsSetting Setting,int32& Index,int32& Last);
     bool Step(EPryorsSetting Setting,int32 Direction);
 }

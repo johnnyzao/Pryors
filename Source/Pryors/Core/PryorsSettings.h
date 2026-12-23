@@ -53,6 +53,9 @@ namespace PryorsSettings
         FString Text(EPryorsSetting Setting) const;
         bool Enabled(EPryorsSetting Setting) const;
         bool AtLimit(EPryorsSetting Setting,int32 Direction) const;
+        // Position on the list of a setting with separate values, and the last position.
+        // INDEX_NONE means none of them. False for switches and continuous values.
+        bool Range(EPryorsSetting Setting,int32& Index,int32& Last) const;
         static const TCHAR* Label(EPryorsSetting Setting);
     };
 

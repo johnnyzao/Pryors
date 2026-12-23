@@ -1,4 +1,5 @@
 #include "PryorsGallery.h"
+#include "PryorsTrust.h"
 #include "PryorsFitting.h"
 #include "PryorsCar.h"
 #include "UnrealClient.h"
@@ -18,6 +19,7 @@
 #include "PryorsSfx.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Engine/GameViewportClient.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "Framework/Application/SlateApplication.h"
@@ -48,8 +50,7 @@ void APryorsGallery::BeginPlay()
     Catalog();
     PryorsDrumMenu::Warm();
     PryorsSfx::WarmMenu(GetWorld());
-    MenuArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Bay.T_Bay"), nullptr, LOAD_NoWarn);
-    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Drum/T_Pryors.T_Pryors"), nullptr, LOAD_NoWarn);
+    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/T_EntryName.T_EntryName"), nullptr, LOAD_NoWarn);
     Panel=CreateWidget<UPryorsGalleryUI>(this,UPryorsGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
@@ -254,7 +255,7 @@ void APryorsGallery::BeginPlay()
     {
         MenuRow=PryorsMenu::Premium;
         const int32 Id=FCString::Atoi(GetWorld()->URL.GetOption(TEXT("SCBack="),TEXT("0")));
-        PryorsPremiumStore::Open(*this,10+FMath::Clamp(Id,0,5));
+        OpenStore(FMath::Clamp(Id,0,5),true);
     }
     UpdateCamera(0);
 }
@@ -280,6 +281,7 @@ void APryorsGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
     SetMenuIdleLimit(false);
     if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
+    if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=false;
     Super::EndPlay(Reason);
 }
 
@@ -310,13 +312,16 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             // Another scene on every entry, with the look the player has now.
             if (!Basement) Basement=GetWorld()->SpawnActor<APryorsMenuScene>();
             if (!bMap) WorldMap=PryorsWorldMap::FMap();
-            Basement->Enter();
+            Phone=PryorsPhone::FPhone();
+            Cabinet=PryorsGuildCabinet::FCabinet();
+            if (!Store.bOpen) Store=PryorsStoreCase::FCase();
+            SettingsWall=PryorsSettingsWall::FWall();
+            GuildPage=PryorsGuildPage::FPage();
+            PryorsTrust::Reload();
+            // The opening shows the character loading and brings the player in. Without it that happens here.
+            if (Intro && !bMenuBootDone) Intro->Await(Basement,false);
+            else Basement->Enter();
         }
-    }
-    else if (MenuAmbience)
-    {
-        MenuAmbience->Stop();
-        MenuAmbience=nullptr;
     }
     UpdateBasement();
     SetCursorMode(View==EGalleryView::Menu || bFitting);
@@ -326,9 +331,18 @@ void APryorsGallery::SwitchView(EGalleryView Next)
 void APryorsGallery::UpdateBasement()
 {
     if (!Basement) return;
-    const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=PryorsMenu::SceneAt);
+    const bool bOpened=!IsMenuLoading() || (Intro && Intro->Reveal()>=Intro->SceneAt());
     Basement->Map=WorldMap;
+    Basement->Phone=Phone.View;
+    Basement->Paper(Phone.Paper());
+    Basement->Guild=Cabinet.View;
+    Basement->GuildPaper(Cabinet.Paper());
+    Basement->Store=Store.View;
+    Basement->StorePaper(Store.Paper());
+    Basement->Settings=SettingsWall.View;
+    Basement->SettingsPaper(SettingsWall.Paper());
     Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
+    if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
 
 void APryorsGallery::StartOpening()
@@ -338,16 +352,56 @@ void APryorsGallery::StartOpening()
     {
         Intro=GetWorld()->SpawnActor<APryorsIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
         Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+        // After the custody room the character is already dressed.
+        if (Basement) Intro->Await(Basement,true);
     }
-    if (!MenuAmbience && PryorsSfx::CanPlay(GetWorld()))
+    if (!MenuAmbience && PryorsSfx::CanPlay(GetWorld())) PryorsSfx::ApplyStoredMaster(GetWorld());
+}
+
+// Every page of the menu is the same basement, so its background never changes: it only steps back inside a page.
+// My Base is outside and keeps the harbour.
+void APryorsGallery::MenuSound(float Dt)
+{
+    if (!PryorsSfx::CanPlay(GetWorld())) return;
+    const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
+    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
+    if (Place!=PlaceSound)
     {
-        PryorsSfx::ApplyStoredMaster(GetWorld());
-        if (auto* Waves=PryorsSfx::Load(TEXT("SFX_Harbour")))
+        PlaceSound=Place;
+        if (MenuAmbience) MenuAmbience->FadeOut(.6f,0.f);
+        MenuAmbience=nullptr;
+        if (auto* Wave=Place==EPlaceSound::None ? nullptr : PryorsSfx::Load(Place==EPlaceSound::Base ? TEXT("SFX_Harbour") : TEXT("Cave_Room")))
         {
-            // Calm, soft coastal harbour ambience on menu entry
-            MenuAmbience=UGameplayStatics::SpawnSound2D(this,Waves,.1f);
+            MenuAmbience=UGameplayStatics::CreateSound2D(this,Wave,Place==EPlaceSound::Base ? .1f : .28f);
+            if (MenuAmbience) MenuAmbience->FadeIn(1.6f,bNear || Place==EPlaceSound::Base ? 1.f : .8f);
         }
     }
+    else if (bNear!=bPlaceNear && MenuAmbience && Place==EPlaceSound::Basement) MenuAmbience->AdjustVolume(1.3f,bNear ? 1.f : .8f);
+    bPlaceNear=bNear;
+    if (Place!=EPlaceSound::Basement || (NextAbove-=Dt)>0) return;
+    struct FAbove { const TCHAR* Name; float Gain; };
+    static constexpr FAbove Building[]={{TEXT("Cave_Steps"),.22f},{TEXT("Cave_Door"),.19f},{TEXT("Cave_Street"),.27f}};
+    constexpr int32 Many=UE_ARRAY_COUNT(Building);
+    LastAbove=LastAbove==INDEX_NONE ? FMath::RandHelper(Many) : (LastAbove+FMath::RandRange(1,Many-1))%Many;
+    NextAbove=FMath::FRandRange(22.f,48.f);
+    if (auto* Wave=PryorsSfx::Load(Building[LastAbove].Name)) UGameplayStatics::PlaySound2D(this,Wave,Building[LastAbove].Gain*FMath::FRandRange(.75f,1.f));
+}
+
+void APryorsGallery::OpenPhone()
+{
+    PryorsPhone::Open(Phone);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_PHONE open trust=%d taken=%d"),PryorsTrust::Ksum().Trust,PryorsTrust::Ksum().Taken);
+}
+
+void APryorsGallery::PhoneTick(float Dt)
+{
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    const bool bNear=!bSettings && !bMap && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen() && !Away();
+    PryorsPhone::Tick(Phone,bNear,Dt);
+    if (PryorsSfx::CanPlay(GetWorld()))
+        for (const auto& Cue : Phone.Cues)
+            if (auto* Wave=PryorsSfx::Load(Cue.Name)) UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    Phone.Cues.Reset();
 }
 
 void APryorsGallery::SetCursorMode(bool bEnable)
@@ -384,9 +438,11 @@ void APryorsGallery::Action(FKey K)
         return;
     }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
-    if (K==EKeys::F6 && !bMap && !GuildPage.bOpen)
+    if (Store.bOpen && View==EGalleryView::Menu) { PryorsStoreCase::Key(Store,K,false); return; }
+    if (K==EKeys::F6 && !bMap && !Phone.bOpen && !GuildPage.bOpen)
     {
-        PryorsPremiumStore::Open(*this,bFitting ? 3 : 0);
+        if (bFitting || bBase) PryorsPremiumStore::Open(*this,bFitting ? 3 : 0);
+        else if (!Away()) OpenStore();
         return;
     }
     if (bFitting)
@@ -417,25 +473,33 @@ void APryorsGallery::Action(FKey K)
             return;
         }
         if (bMap) { MapResult(PryorsWorldMap::Key(WorldMap,K)); return; }
-        // The camera is still coming back from the map: only Enter counts, and turns it round.
-        if (WorldMap.Fly>=PryorsWorldMap::NearMenu)
+        if (Phone.bOpen) { PryorsPhone::Key(Phone,K); return; }
+        // The camera is still coming back: only Enter counts, and turns it round.
+        if (Away())
         {
-            if (K==EKeys::Enter) OpenMap();
+            if (K==EKeys::Enter && SettingsWall.View.Fly>0) OpenSettings();
+            else if (K==EKeys::Enter && Store.View.Fly>0) OpenStore();
+            else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
+            else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
+            else if (K==EKeys::Enter) OpenMap();
             return;
         }
-        if (K==EKeys::Down || K==EKeys::Up)
+        // The bar is a line: left and right. Up and down still work.
+        const bool bNext=K==EKeys::Right || K==EKeys::Down;
+        if (bNext || K==EKeys::Left || K==EKeys::Up)
         {
-            MenuRow=(MenuRow+PryorsMenu::Count+(K==EKeys::Down ? 1 : -1))%PryorsMenu::Count;
+            MenuRow=(MenuRow+PryorsMenu::Count+(bNext ? 1 : -1))%PryorsMenu::Count;
             PryorsSfx::Menu(this,PryorsSfx::EMenu::Move);
         }
         if (K==EKeys::Enter)
         {
             PryorsSfx::Menu(this,MenuRow==PryorsMenu::Map ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
-            else if (MenuRow==PryorsMenu::Premium) PryorsPremiumStore::Open(*this);
+            else if (MenuRow==PryorsMenu::Premium) OpenStore();
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
             else if (MenuRow==PryorsMenu::Guild) OpenGuild();
             else if (MenuRow==PryorsMenu::Map) OpenMap();
+            else if (MenuRow==PryorsMenu::Phone) OpenPhone();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
     }
@@ -452,7 +516,7 @@ void APryorsGallery::UpdateCamera(float Dt)
             Booking.Reset();
             StartOpening();
 #if !UE_BUILD_SHIPPING
-            // The probe also shows the hand-over to the Drum menu opening, then closes the game.
+            // The probe also shows the hand-over to the coin of the menu opening, then closes the game.
             FString Folder;
             if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBookingProbe="),Folder))
             {
@@ -471,7 +535,7 @@ void APryorsGallery::UpdateCamera(float Dt)
         Intro->Advance(Dt);
         Intro->Frame(Cam,FVector2D(W,H));
         MenuTime+=Dt;
-        bMenuBootDone=Intro->Reveal()>=1.75f;
+        bMenuBootDone=Intro->Reveal()>=Intro->EndAt();
 #if !UE_BUILD_SHIPPING
         // -PryorsIntroProbe=<folder> saves ten frames of the opening each second and the finished menu.
         FString Folder;
@@ -483,7 +547,7 @@ void APryorsGallery::UpdateCamera(float Dt)
                 FScreenshotRequest::RequestScreenshot(FPaths::Combine(Folder,FString::Printf(TEXT("%03d.png"),Shot++)),true,false);
             if (bMenuBootDone)
             {
-                UE_LOG(LogTemp,Display,TEXT("PRYORS_INTRO done time=%.2f rounds=%d"),Intro->Elapsed(),Intro->Rounds());
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_INTRO done time=%.2f loaded=%.2f"),Intro->Elapsed(),Intro->Progress());
                 FTimerHandle Quit;
                 GetWorldTimerManager().SetTimer(Quit,FTimerDelegate::CreateLambda([]{ FPlatformMisc::RequestExit(false); }),1.5f,false);
             }
@@ -493,7 +557,6 @@ void APryorsGallery::UpdateCamera(float Dt)
     }
     if (Intro)
     {
-        Cam->PostProcessSettings.bOverride_MotionBlurAmount=false;
         Cam->bOverrideAspectRatioAxisConstraint=false;
         Intro->Destroy();
         Intro=nullptr;
@@ -552,8 +615,16 @@ void APryorsGallery::PlayerTick(float Dt)
     UpdateCamera(Dt);
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
-    UpdateBasement();
+    PhoneTick(Dt);
     GuildTick(Dt);
+    StoreTick(Dt);
+    SettingsTick(Dt);
+    UpdateBasement();
+    MenuSound(Dt);
+    // The Store covers the whole screen: the room behind it is neither drawn nor moved.
+    const bool bCovered=PryorsPremiumStore::IsOpen();
+    if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=bCovered;
+    if (Basement && Basement->IsActorTickEnabled()==bCovered) Basement->SetActorTickEnabled(!bCovered);
     // The full-screen panel paints into a fixed SBox. Animation does not change its layout.
     if (const auto Widget=Panel->GetCachedWidget()) Widget->Invalidate(EInvalidateWidgetReason::Paint);
 #if !UE_BUILD_SHIPPING

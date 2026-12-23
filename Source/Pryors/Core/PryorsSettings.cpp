@@ -8,6 +8,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsSettingsWidget.h"
+#include "PryorsSettingsWall.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsPremiumStore.h"
 #include "PryorsSCView.h"
@@ -269,6 +270,25 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
     case EPryorsSetting::Volume: return Direction<0 ? Volume<=0 : Volume>=100;
     default: return false;
     }
+}
+
+bool PryorsSettings::FValues::Range(EPryorsSetting Setting,int32& Index,int32& Last) const
+{
+    if (IsRange(Setting)) return false;
+    if (PryorsNametags::Owns(Setting)) return PryorsNametags::Range(Setting,Index,Last);
+    Last=1;
+    switch (Setting)
+    {
+    case EPryorsSetting::AimBehavior: Index=int32(bAimToggle); return true;
+    // From left to right, as on the screen.
+    case EPryorsSetting::Shoulder: Index=ShoulderMode==EShoulderMode::Right ? 1 : 0; return true;
+    case EPryorsSetting::Language: Index=int32(PryorsText::Portuguese()); return true;
+    case EPryorsSetting::Resolution: PryorsDisplay::Range(Index,Last); return true;
+    default: break;
+    }
+    if (Setting<EPryorsSetting::VSync) return false;
+    PryorsVideo::Range(Setting,Index,Last);
+    return Last>1;
 }
 
 bool PryorsSettings::FValues::IsRange(EPryorsSetting Setting)
@@ -724,8 +744,12 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
 
 void APryorsPlayerController::SetSettingsOpen(bool bOpen)
 {
+    const bool bWas=bSettingsOpen;
     bSettingsOpen=bOpen;
-    SettingsPanel.Open(PryorsSettingsPanel::EContext::Match);
+    // The page stays as it is while the door shuts over it.
+    if (bOpen) SettingsPanel.Open(PryorsSettingsPanel::EContext::Match);
+    else SettingsPanel.Release();
+    if (bOpen!=bWas) PryorsSettingsPanel::Play(this,bOpen ? TEXT("Latch") : TEXT("Shut"),.33f);
     if (bOpen && IsLocalController() && FApp::CanEverRender())
     {
         if (!SettingsView) SettingsView=CreateWidget<UPryorsSettingsWidget>(this,UPryorsSettingsWidget::StaticClass());
@@ -735,7 +759,6 @@ void APryorsPlayerController::SetSettingsOpen(bool bOpen)
             SettingsView->AddToViewport(50);
         }
     }
-    else if (!bOpen && SettingsView) SettingsView->RemoveFromParent();
     if (bOpen)
     {
         TArray<FKey> Keys;
@@ -776,25 +799,27 @@ void APryorsPlayerController::SettingsResult(PryorsSettingsPanel::EResult Result
     case EResult::Moved:
     case EResult::Changed:
     case EResult::Slid: PryorsSettingsPanel::Sound(this,SettingsPanel,Result); break;
-    case EResult::Back:
-        PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
-        SetSettingsOpen(false);
-        break;
+    case EResult::Back: SetSettingsOpen(false); break;
     case EResult::ExitToMenu:
-    {
-        SetSettingsOpen(false);
-        const auto* GS=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
-        if (GS && GS->bCity && !GS->Block)
-        {
-            if (GetNetMode()==NM_ListenServer)
-                CityNotice(TEXT("The host is keeping the city open"),true);
-            else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
-        }
-        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"));
+        // The breaker is seen and heard going off before the match ends.
+        PryorsSettingsPanel::Sound(this,SettingsPanel,Result);
+        GetWorldTimerManager().SetTimer(LeavingMatch,this,&APryorsPlayerController::LeaveMatch,.22f,false);
         break;
-    }
     default: break;
     }
+}
+
+void APryorsPlayerController::LeaveMatch()
+{
+    SetSettingsOpen(false);
+    const auto* GS=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+    if (GS && GS->bCity && !GS->Block)
+    {
+        if (GetNetMode()==NM_ListenServer)
+            CityNotice(TEXT("The host is keeping the city open"),true);
+        else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
+    }
+    else UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"));
 }
 
 bool APryorsPlayerController::SettingsStep(int32 Row,int32 Direction)
@@ -821,7 +846,13 @@ void APryorsPlayerController::SettingsPoint(FVector2D MenuPosition,bool bClick)
 {
     if (!bSettingsOpen) return;
     const auto Prefs=MatchPrefs();
-    SettingsResult(SettingsPanel.Point(MenuPosition,bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
+    if (bClick && !SettingsPanel.Dragging() && PryorsSettingsWall::OnMatchBack(MenuPosition))
+    {
+        if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) SettingsInput(*Runner,EKeys::Escape,false);
+        else SetSettingsOpen(false);
+        return;
+    }
+    SettingsResult(SettingsPanel.Point(PryorsSettingsPlane::FromMatch(MenuPosition),bClick,Prefs,[this](int32 Row,int32 Direction){ return SettingsStep(Row,Direction); },
         [this](int32 Row,float Fraction){ return SettingsSlide(Row,Fraction); }));
 }
 
@@ -831,7 +862,7 @@ bool APryorsPlayerController::SettingsMouse(FVector2D& MenuPosition) const
     float MouseX=0,MouseY=0;
     GetViewportSize(W,H);
     if (W<=0 || H<=0 || !GetMousePosition(MouseX,MouseY)) return false;
-    MenuPosition=PryorsSettingsPanel::ToMenu(FVector2D(MouseX,MouseY),FVector2D(W,H));
+    MenuPosition=(FVector2D(MouseX,MouseY)-FVector2D(W,H)*.5)/FMath::Min(W/1280.,H/720.)+FVector2D(640,360);
     return true;
 }
 
@@ -857,5 +888,6 @@ void APryorsPlayerController::EndPlay(const EEndPlayReason::Type Reason)
     if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);
     if (bSettingsOpen) SetSettingsOpen(false);
+    if (SettingsView) SettingsView->RemoveFromParent();
     Super::EndPlay(Reason);
 }

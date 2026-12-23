@@ -2,10 +2,11 @@
 
 #include "CoreMinimal.h"
 #include "Blueprint/UserWidget.h"
+#include "PryorsSettingsWall.h"
 #include "PryorsSettingsWidget.generated.h"
 
-// Draws the shared Settings panel over the match. Input stays with the player
-// controller, so the widget never takes focus or mouse hits.
+// The electrical panel of Settings over the match. Input stays with the player controller, so the widget never takes focus
+// or mouse hits. After closing it stays until its door has shut, and then removes itself.
 UCLASS()
 class UPryorsSettingsWidget : public UUserWidget
 {
@@ -16,5 +17,6 @@ public:
         FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle& Style,bool bEnabled) const override;
     virtual void NativeTick(const FGeometry& Geometry,float DeltaTime) override;
 private:
+    PryorsSettingsWall::FScreen Screen;
     FVector2D LastMouse=FVector2D(-1,-1);
 };

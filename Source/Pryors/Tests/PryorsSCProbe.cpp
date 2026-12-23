@@ -47,7 +47,7 @@ struct FPryorsSCProbe
             {
                 if (PC.GetWorld()->URL.GetOption(TEXT("SCBack="),nullptr))
                 {
-                    Check(PryorsPremiumStore::IsOpen() && !Wallet.Owns(1) && Wallet.Balance()==500,TEXT("trial return"));
+                    Check(Menu->Store.bOpen && Menu->Store.Finish==1 && !Wallet.Owns(1) && Wallet.Balance()==500,TEXT("trial return"));
                     UE_LOG(LogTemp,Display,TEXT("SC_PROBE DONE balance=%d"),Wallet.Balance());
                     FPlatformMisc::RequestExit(false);
                     return;
@@ -57,7 +57,10 @@ struct FPryorsSCProbe
                 {
                     Menu->MenuRow=PryorsMenu::Premium;
                     Menu->Action(EKeys::Enter);
-                    Check(PryorsPremiumStore::IsOpen(),TEXT("menu entry"));
+                    Check(Menu->Store.bOpen,TEXT("menu entry"));
+                    // The flat Store that My base still opens is what the next steps press.
+                    Menu->Store=PryorsStoreCase::FCase();
+                    PryorsPremiumStore::Open(*Menu);
                 }
                 if (Step<3) return;
                 UPryorsPremiumStore* UI=nullptr;

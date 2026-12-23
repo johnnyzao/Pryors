@@ -50,6 +50,8 @@ namespace PryorsNametags
     bool Enabled(EPryorsSetting S);
     FString Text(EPryorsSetting S);
     bool AtLimit(EPryorsSetting S,int32 Direction);
+    // Position of the value on its list and the last position. INDEX_NONE for a colour outside the list.
+    bool Range(EPryorsSetting S,int32& Index,int32& Last);
     // Direction 0 on the Guild row pastes a CLA1 code from the clipboard.
     bool Step(EPryorsSetting S,int32 Direction);
     // Colour of the Friend and Enemy rows.
