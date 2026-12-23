@@ -231,11 +231,7 @@ void APryorsCharacter::ServerReload_Implementation()
 {
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
-    if (!Reserve())
-    {
-        if (auto* PC=Cast<APryorsPlayerController>(GetController())) PC->CityNotice(TEXT("No ammo for this weapon"),true);
-        return;
-    }
+    if (!Reserve()) return;
     bReloadChain=PryorsFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+PryorsFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();
