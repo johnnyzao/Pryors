@@ -28,7 +28,7 @@ public:
     bool Permitted(APryorsCharacter& Runner) const;
     bool DoorOpen(int32 Side) const;
     bool CameraIntact(int32 Index) const;
-    bool UseVault(APryorsCharacter& Runner,int32 Index);
+    bool UseVault(APryorsCharacter& Runner,APryorsFieldCache* Panel);
     bool GateReady() const;
     bool GoldReady() const;
     bool DrillJammed() const;

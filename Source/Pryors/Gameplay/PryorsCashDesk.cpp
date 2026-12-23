@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "PryorsInteraction.h"
 #include "PryorsLootGesture.h"
 #include "PryorsCharacter.h"
 #include "PryorsHomeMode.h"
@@ -150,7 +151,8 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
     bCashNear=Local.X>=-125 && Local.X<-20 && FMath::Abs(Local.Y)<87 && FMath::Abs(Local.Z)<50 &&
         Runner.OnFootNow() && !Runner.Out() && !Runner.Downed() && !Runner.Ride && !Trading() && !FieldOpen() &&
         !bSettingsOpen && !bMapOpen && !(Admin && Admin->bOpen) && Runner.GetCharacterMovement()->IsMovingOnGround() &&
-        FVector::DotProduct(GetControlRotation().Vector(),Desk.GetUnitAxis(EAxis::X))>.45;
+        (bCashTaking || bCashHeld || FPryorsInteractionRay(Runner).Score(
+            Desk.TransformPosition(FVector(12,0,4)),FVector(38,75,22),Desk.GetRotation())<DBL_MAX);
     auto Stop=[&]()
     {
         CashAmount=0;

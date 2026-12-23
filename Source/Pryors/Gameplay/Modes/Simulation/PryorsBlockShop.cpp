@@ -1,4 +1,5 @@
 #include "PryorsBlockShop.h"
+#include "PryorsInteraction.h"
 #include "TimerManager.h"
 #include "PryorsHomeMode.h"
 #include "PryorsKeys.h"
@@ -76,14 +77,17 @@ bool FPryorsBlockShop::Near(const APryorsCharacter& P)
     const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<APryorsGameState>() : nullptr;
     const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
     if (Shop && Shop->bLab)
-        return FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,95))<340;
+        return FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,95))<340 &&
+        FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
     const FVector Local=P.GetActorLocation()-FPryorsBlock::Origin-Counter;
-    return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105;
+    return Local.X<=0 && Local.X>=-288 && FMath::Abs(Local.Y)<164 && FMath::Abs(Local.Z-95)<105 &&
+        FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+Counter+FVector(0,0,80),FVector(48,155,80))<DBL_MAX;
 }
 
 bool FPryorsBlockShop::AtCars(const APryorsCharacter& P) const
 {
-    return bLab && FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+CarDesk+FVector(0,0,95))<340;
+    return bLab && FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+CarDesk+FVector(0,0,95))<340 &&
+        FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
 }
 
 void FPryorsBlockShop::ClearFleet()

@@ -552,7 +552,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
                     const int32 Index=Box->FurnitureIndex;
                     if (Index==13 || Index==14 || Index>=17)
                     {
-                        if (Home->Security.IsValid()) Home->Security->UseVault(*Runner,Index);
+                        if (Home->Security.IsValid()) Home->Security->UseVault(*Runner,Box);
                         ClientFieldAccess(Request,0);
                         return;
                     }

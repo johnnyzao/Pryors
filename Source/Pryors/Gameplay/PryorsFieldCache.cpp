@@ -917,40 +917,6 @@ bool APryorsFieldCache::LootPoint(FVector& Point,int32 Item) const
     return true;
 }
 
-bool APryorsFieldCache::CanReach(const APryorsCharacter& Runner) const
-{
-    if (bBare) return false;
-    if (HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28)) return false;
-    if (!Runner.OnFootNow() ||
-        FVector::DistSquared(Runner.GetActorLocation(),Handle())>FMath::Square(252.)) return false;
-    if (Kind==Safe)
-    {
-        const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-        if (!State || State->bLocked) return false;
-    }
-    FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldCacheUse),false,&Runner);
-    // Trace to the face of the control, above the solid pedestal supporting it.
-    const bool OnStand=HeistSite==36 && (FurnitureIndex==0 || FurnitureIndex==13 ||
-        FurnitureIndex==14 || FurnitureIndex>=16);
-    const FVector Target=Kind==Person ? Mesh->Bounds.Origin :
-        Handle()+FVector(0,0,OnStand ? 20. : 0.);
-    return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),Target,ECC_Visibility,Trace);
-}
-
-APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner)
-{
-    APryorsFieldCache* Result=nullptr;
-    double Best=FMath::Square(252.);
-    for (TActorIterator<APryorsFieldCache> It(Runner.GetWorld());It;++It)
-    {
-        const double Distance=FVector::DistSquared(Runner.GetActorLocation(),It->Handle());
-        if (Distance>=Best || !It->CanReach(Runner)) continue;
-        Result=*It;
-        Best=Distance;
-    }
-    return Result;
-}
-
 APryorsFieldCache* APryorsFieldCache::Create(UWorld& World,EKind Type,const FVector& Position,
     const FString& Name,TArray<FPryorsFieldItem> Contents,FRotator Rotation)
 {

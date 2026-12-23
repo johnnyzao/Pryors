@@ -18,6 +18,7 @@ public:
     APryorsConsignment();
     // Server only. No account data, outfit, purchase or personal item lives on a drop.
     PryorsTrade::Goods Contents;
+    bool CanTake(const APryorsCharacter& Runner) const;
     static APryorsConsignment* Nearby(APryorsCharacter* Runner);
 };
 

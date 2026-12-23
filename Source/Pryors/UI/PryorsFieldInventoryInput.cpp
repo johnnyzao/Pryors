@@ -2,6 +2,7 @@
 #include "PryorsBlock.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
+#include "PryorsInteraction.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsLootReveal.h"
 #include "PryorsRoles.h"
@@ -645,6 +646,22 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             }
             RequestField(Mode(EMode::Loot),Box);
             return true;
+        }
+        if (!FieldOpen() && !Runner.HasCase())
+        {
+            if (!State->Block && PryorsRoles::CanRob(Runner))
+                if (auto* Goods=APryorsConsignment::Nearby(&Runner))
+                {
+                    ServerUseLoose(State->Revision,Goods);
+                    return true;
+                }
+            if (!State->Cargo && State->Carrier<0 &&
+                FVector::DistSquared(Runner.GetActorLocation(),State->Bag)<=FMath::Square(235.) &&
+                FPryorsInteractionRay(Runner).Score(State->Bag,FVector(32,25,24))<DBL_MAX)
+            {
+                ServerUseLoose(State->Revision,GetWorld()->GetGameState<APryorsGameState>());
+                return true;
+            }
         }
         if (auto* Car=FieldNearbyBoot(Runner))
         {

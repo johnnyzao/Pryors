@@ -1,4 +1,5 @@
 #include "PryorsTrade.h"
+#include "PryorsInteraction.h"
 #include "PryorsMaps.h"
 #include "PryorsCar.h"
 #include "PryorsVault.h"
@@ -40,21 +41,33 @@ APryorsConsignment::APryorsConsignment()
     InitialLifeSpan=120;
 }
 
+bool APryorsConsignment::CanTake(const APryorsCharacter& Runner) const
+{
+    if (!Runner.OnFootNow() || FVector::DistSquared(Runner.GetActorLocation(),GetActorLocation())>FMath::Square(185.)) return false;
+    FCollisionQueryParams Trace(SCENE_QUERY_STAT(TradeParcel),false,&Runner);
+    return !GetWorld()->LineTraceTestByChannel(Runner.GetPawnViewLocation(),GetActorLocation(),ECC_Visibility,Trace);
+}
+
 APryorsConsignment* APryorsConsignment::Nearby(APryorsCharacter* Runner)
 {
-    double Best=FMath::Square(185.);
+    const FPryorsInteractionRay Ray(*Runner);
+    double Best=DBL_MAX;
     APryorsConsignment* Found=nullptr;
     for (TActorIterator<APryorsConsignment> It(Runner->GetWorld());It;++It)
     {
-        const double Distance=FVector::DistSquared(Runner->GetActorLocation(),It->GetActorLocation());
-        if (Distance>=Best || !IsValid(*It)) continue;
-        FCollisionQueryParams Trace(SCENE_QUERY_STAT(TradeParcel),false,Runner);
-        if (Runner->GetWorld()->LineTraceTestByChannel(Runner->GetPawnViewLocation(),It->GetActorLocation(),
-            ECC_Visibility,Trace)) continue;
+        const double Score=Ray.Score(It->GetActorLocation(),FVector(21.5,18,12.5),It->GetActorQuat());
+        if (Score>=Best || !It->CanTake(*Runner)) continue;
         Found=*It;
-        Best=Distance;
+        Best=Score;
     }
     return Found;
+}
+
+void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActor* Target)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (Runner && GM && IsValid(Target)) GM->Interact(Runner,Revision,false,Target);
 }
 
 void APryorsPlayerController::ClientAskBase_Implementation()
@@ -232,7 +245,7 @@ void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool 
     RepairTarget.Reset();
 }
 
-bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop)
+bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Target)
 {
     using namespace PryorsCity;
     auto* PC=Cast<APryorsPlayerController>(Player->GetController());
@@ -246,13 +259,13 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop)
         return true;
     }
     if (!PC->bHasBase) return true;
-    if (PryorsMaps::AtMarket(GetWorld(),Here))
+    if (!Target && PryorsMaps::AtMarket(GetWorld(),Here))
     {
         PC->ClientMarket();
         return true;
     }
     if (PS->Profile!=Thief) return false;
-    if (auto* Box=APryorsConsignment::Nearby(Player))
+    if (auto* Box=Cast<APryorsConsignment>(Target); Box && Box->CanTake(*Player))
     {
         // Simulate the same insertion order as SyncFieldPack, including fragmented rows.
         PC->FieldTick(*Player);

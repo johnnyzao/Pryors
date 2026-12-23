@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsInteraction.h"
 #include "PryorsFarmApi.h"
 
 namespace PryorsFarm
@@ -30,6 +31,6 @@ namespace PryorsFarm
         FVector Shelf() const;
         FVector Locker() const;
         FVector Panel() const;
-        FFocus Find(const State& Farm,FVector Position,FVector Direction,bool Inside) const;
+        FFocus Find(const State& Farm,FVector Position,FVector Direction,bool Inside,const FPryorsInteractionRay* Ray=nullptr,const FFocus* Held=nullptr) const;
     };
 }
