@@ -18,27 +18,27 @@ namespace PryorsSettingsPanel
         struct FSection
         {
             const TCHAR* Name;
-            int32 Rows[8]={-1,-1,-1,-1,-1,-1,-1,-1};
+            int32 Rows[9]={-1,-1,-1,-1,-1,-1,-1,-1,-1};
         };
         constexpr FSection Sections[]={
-            {TEXT("General"),{3,4,34,35,46,-1,-1,-1}},
-            {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1}},
-            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1}},
-            {TEXT("Audio"),{0,5,6,7,8,9,10,3}},
-            {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1}},
-            {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1}}
+            {TEXT("General"),{3,4,34,35,46,-1,-1,-1,-1}},
+            {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1,-1}},
+            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Audio"),{0,48,5,6,7,8,9,10,3}},
+            {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}},
+            {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}}
         };
         constexpr FSection Video[]={
             Sections[int32(EPage::Graphics)],
-            {TEXT("Quality"),{18,19,20,21,22,23,24,25}},
-            {TEXT("Image"),{28,27,33,29,26,30,31,32}},
-            {TEXT("HUD and camera"),{17,11,47,-1,-1,-1,-1,-1}}
+            {TEXT("Quality"),{18,19,20,21,22,23,24,25,-1}},
+            {TEXT("Image"),{28,27,33,29,26,30,31,32,-1}},
+            {TEXT("HUD and camera"),{17,11,47,-1,-1,-1,-1,-1,-1}}
         };
         // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
             Sections[int32(EPage::General)],
-            {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1}},
-            {TEXT("Guild emblem"),{40,41,42,43,44,-1,-1,-1}}
+            {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1,-1}},
+            {TEXT("Guild emblem"),{40,41,42,43,44,-1,-1,-1,-1}}
         };
         TConstArrayView<FSection> Groups(EPage Page)
         {
@@ -123,7 +123,7 @@ namespace PryorsSettingsPanel
         static_assert(General[11]==EPryorsSetting::Shoulder && General[12]==EPryorsSetting::Resolution && General[13]==EPryorsSetting::Borderless);
         static_assert(General[34]==EPryorsSetting::AutoReload && General[35]==EPryorsSetting::Language);
         static_assert(General[36]==EPryorsSetting::NametagNames && General[40]==EPryorsSetting::Guild && General[44]==EPryorsSetting::GuildColor);
-        static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics);
+        static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics && General[48]==EPryorsSetting::Music);
 
         EResult Result(PryorsCrosshairPage::EAnswer Answer)
         {
@@ -214,7 +214,7 @@ namespace PryorsSettingsPanel
         return !bQuit && (OnCrosshair() ? Crosshair.Focus==C.Id : Row==Index);
     }
 
-    float FPanel::RowStep() const { return OnCrosshair() ? Crosshair.RowStep() : 78.f; }
+    float FPanel::RowStep() const { return OnCrosshair() ? Crosshair.RowStep() : Page==EPage::Audio ? 75.f : 78.f; }
     float FPanel::RowY(int32 Index) const { return (OnCrosshair() ? Crosshair.RowTop() : GroupCount()>1 ? 226.f : 172.f)+RowStep()*Index; }
 
     const TCHAR* FPanel::Note() const
@@ -592,11 +592,10 @@ namespace PryorsSettingsPanel
 
     void Play(const UObject* Owner,const TCHAR* Name,float Volume,int32 Takes)
     {
-        if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
         // The takes follow each other, so the same one never repeats.
         static int32 Turn=0;
         const FString Wave=TEXT("Cave_Panel")+FString(Name)+(Takes>1 ? FString::FromInt(++Turn%Takes+1) : FString());
-        if (auto* Sound=PryorsSfx::Load(*Wave)) UGameplayStatics::PlaySound2D(Owner,Sound,Volume);
+        PryorsSfx::PlayMenu(Owner,*Wave,Volume);
     }
 
     void Sound(const UObject* Owner,FPanel& Panel,EResult Answer)

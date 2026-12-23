@@ -205,6 +205,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     case EPryorsSetting::Eliminations: return TEXT("Eliminations");
     case EPryorsSetting::Effects: return TEXT("Other effects");
     case EPryorsSetting::Interface: return TEXT("Interface");
+    case EPryorsSetting::Music: return TEXT("Music");
     case EPryorsSetting::AimBehavior: return TEXT("Aim mode");
     case EPryorsSetting::Shoulder: return TEXT("Shoulder");
     case EPryorsSetting::AutoReload: return TEXT("Auto reload");
@@ -229,7 +230,7 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 {
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Text(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
-    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music)
         return FString::Printf(TEXT("%d%%"),PryorsSfx::CategoryVolume(Setting));
     switch (Setting)
     {
@@ -258,7 +259,7 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
 {
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
-    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface)
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music)
         return PryorsSfx::CategoryVolume(Setting)==(Direction<0 ? 0 : 100);
     switch (Setting)
     {
@@ -295,7 +296,7 @@ bool PryorsSettings::FValues::IsRange(EPryorsSetting Setting)
 {
     return Setting==EPryorsSetting::Fov || Setting==EPryorsSetting::Sensitivity || Setting==EPryorsSetting::Volume ||
         Setting==EPryorsSetting::ScopeSensitivity ||
-        (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface);
+        (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music);
 }
 
 float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
@@ -315,7 +316,7 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
     if (!IsRange(Setting)) return false;
     Fraction=FMath::Clamp(Fraction,0.f,1.f);
     const int32 Percent=FMath::RoundToInt(Fraction*100.f);
-    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Interface) return PryorsSfx::SetCategory(Setting,Percent);
+    if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music) return PryorsSfx::SetCategory(Setting,Percent);
     const bool bStore=UseMatchSettingsConfig();
     if (Setting==EPryorsSetting::Volume)
     {

@@ -341,10 +341,8 @@ void APryorsGallery::GuildTick(float Dt)
     Guild->Poll(Dt,GuildPage.bOpen);
     if (GuildPage.bOpen) GuildFollow(Dt);
     PryorsGuildCabinet::Tick(Cabinet,*Guild,GuildPage,Status,Dt);
-    if (PryorsSfx::CanPlay(GetWorld()))
-        for (const auto& Cue : Cabinet.Cues)
-            if (auto* Wave=PryorsSfx::Load(*(Cue.Take==INDEX_NONE ? FString(Cue.Name) : FString::Printf(TEXT("%s%d"),Cue.Name,Cue.Take+1))))
-                UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    for (const auto& Cue : Cabinet.Cues)
+        PryorsSfx::PlayMenu(this,*(Cue.Take==INDEX_NONE ? FString(Cue.Name) : FString::Printf(TEXT("%s%d"),Cue.Name,Cue.Take+1)),Cue.Gain);
     Cabinet.Cues.Reset();
 }
 

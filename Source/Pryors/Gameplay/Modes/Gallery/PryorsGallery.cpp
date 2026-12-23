@@ -8,6 +8,7 @@
 #include "PryorsPremiumStore.h"
 #include "../../../Commerce/PryorsSCOutfits.h"
 #include "PryorsIntro.h"
+#include "PryorsMenuMusic.h"
 #include "PryorsMenuScene.h"
 #include "PryorsWardrobeSet.h"
 #include "PryorsBooking.h"
@@ -281,6 +282,8 @@ void APryorsGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
     SetMenuIdleLimit(false);
     if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
+    if (Music) Music->Stop();
+    PryorsSfx::SetBasement(false);
     if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=false;
     Super::EndPlay(Reason);
 }
@@ -352,6 +355,7 @@ void APryorsGallery::StartOpening()
     {
         Intro=GetWorld()->SpawnActor<APryorsIntro>(FVector(-40000,0,12000),FRotator::ZeroRotator);
         Intro->Frame(Lens->GetCameraComponent(),FVector2D(1280,720));
+        Intro->Beat=[this]{ return Music ? Music->ToSixteenth() : -1.f; };
         // After the custody room the character is already dressed.
         if (Basement) Intro->Await(Basement,true);
     }
@@ -365,6 +369,13 @@ void APryorsGallery::MenuSound(float Dt)
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
     const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
+    PryorsSfx::SetBasement(Place==EPlaceSound::Basement);
+    if (!Music) Music=MakeShared<FPryorsMenuMusic>();
+    if (Place!=EPlaceSound::Basement) Music->Stop();
+    else if (Music->Playing()) { if (Music->Opening() && (!Intro || Intro->Seated())) Music->Arrive(); }
+    else if (Intro && !Intro->Seated()) Music->Open(this);
+    else Music->Theme(this);
+    Music->Tick(this,Dt,bNear);
     if (Place!=PlaceSound)
     {
         PlaceSound=Place;
@@ -397,10 +408,9 @@ void APryorsGallery::PhoneTick(float Dt)
 {
     if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
     const bool bNear=!bSettings && !bMap && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen() && !Away();
+    Phone.ToBar=Music ? Music->ToBar() : -1.f;
     PryorsPhone::Tick(Phone,bNear,Dt);
-    if (PryorsSfx::CanPlay(GetWorld()))
-        for (const auto& Cue : Phone.Cues)
-            if (auto* Wave=PryorsSfx::Load(Cue.Name)) UGameplayStatics::PlaySound2D(this,Wave,Cue.Gain);
+    for (const auto& Cue : Phone.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Phone.Cues.Reset();
 }
 
