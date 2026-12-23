@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "../PryorsInteraction.h"
 #include "PryorsRoadStep.h"
 #include "PryorsRewind.h"
 #include "AudioDeviceManager.h"
@@ -248,6 +249,68 @@ APryorsCar* APryorsCar::Near(AActor* Player,bool Rear)
     }
     return Best;
 }
+static bool InBoardRange(const APryorsCharacter& Runner,const APryorsCar& Car)
+{
+    const FVector Here=Runner.GetActorLocation();
+    return FVector::DistSquared(Here,Car.GetActorLocation())<FMath::Square(Here.X<-12600 ? 720. : 360.);
+}
+
+APryorsCar* APryorsCar::UnderCrosshair(const APryorsCharacter& Runner,bool& bBoot)
+{
+    bBoot=false;
+    if (!Runner.OnFootNow()) return nullptr;
+    const FPryorsInteractionRay Ray(Runner);
+    APryorsCar* Result=nullptr;
+    double Best=DBL_MAX;
+    for (TActorIterator<APryorsCar> It(Runner.GetWorld());It;++It)
+    {
+        if (!It->Running() || (!InBoardRange(Runner,**It) &&
+            FVector::DistSquared(Runner.GetActorLocation(),It->Boot())>FMath::Square(225.))) continue;
+        const FTransform& Pose=It->GetActorTransform();
+        double Score=DBL_MAX;
+        for (const auto& Shape:CollisionShapes(It->FleetIndex()))
+            Score=FMath::Min(Score,Ray.Score(Pose.TransformPosition(Shape.Centre),Shape.Extent,Pose.GetRotation()));
+        // The luggage anchor can sit above the collision hull, especially on bikes and low bonnets.
+        const bool Bike=It->IsMotorcycle();
+        const double Lid=Ray.Score(It->Boot(),Bike ? FVector(32,22,25) : FVector(34,It->CollisionExtent().Y*.75,24),Pose.GetRotation());
+        Score=FMath::Min(Score,Lid);
+        double Distance=Score>=Ray.Depth ? Score-Ray.Depth : Score;
+        bool LevelBoot=false;
+        // A level shoulder camera looks above a nearby hatch. Keep the width of
+        // the luggage end and prefer any direct vehicle hit over this allowance.
+        if (!Bike && Score==DBL_MAX && It->CanAccessBoot(Runner))
+        {
+            const FVector Size=It->CollisionExtent();
+            const FVector Centre=Pose.TransformPosition(FVector(-It->EngineEnd()*Size.X*.8,0,0));
+            const double Top=Pose.InverseTransformPosition(Runner.GetActorLocation()).Z+110.;
+            if (Top<=0.) continue;
+            const double End=Ray.Score(Centre+Pose.GetUnitAxis(EAxis::Z)*(Top*.5),
+                FVector(Size.X*.2,Size.Y*.92,Top*.5),Pose.GetRotation());
+            if (End==DBL_MAX) continue;
+            Distance=End>=Ray.Depth ? End-Ray.Depth : End;
+            Score=2.*Ray.Depth+End;
+            LevelBoot=true;
+        }
+        if (Score>=Best) continue;
+        const FVector Point=Ray.Origin+Ray.Direction*Distance;
+        // A vehicle between the third-person camera and the player is behind the interaction.
+        if (FVector::DotProduct(Point-Runner.GetActorLocation(),Ray.Direction.GetSafeNormal2D())<-Ray.Margin) continue;
+        FCollisionQueryParams Trace(SCENE_QUERY_STAT(CarCrosshair),false,&Runner);
+        Trace.AddIgnoredActor(*It);
+        if (Runner.GetWorld()->LineTraceTestByChannel(Ray.Origin,Point,ECC_Visibility,Trace) ||
+            Runner.GetWorld()->LineTraceTestByChannel(Ray.Origin,Point,ECC_Pawn,Trace)) continue;
+        const FVector Local=Pose.InverseTransformPosition(Point);
+        // Aim anywhere on the luggage end, including the bumper or rear glass.
+        // On a bike only the seat, not the rear wheel, opens storage.
+        const double Along=-Local.X*It->EngineEnd();
+        bBoot=LevelBoot || Score==Lid || (Bike ? Along>=It->BootDistance-44. && Local.Z>=0. :
+            Along>=It->CollisionExtent().X*.6);
+        Best=Score;
+        Result=*It;
+    }
+    return Result;
+}
+
 void APryorsCar::Park()
 {
     bBurnout=false;
@@ -1470,25 +1533,24 @@ static struct
     double Start=0;
 } GUseTap;
 
-// The car that ServerUseCar would let this runner enter.
-static bool CanBoard(APryorsCharacter& Runner)
+// Shared by input and the authoritative boarding request.
+static bool CanBoard(APryorsCharacter& Runner,const APryorsCar* Car)
 {
     if (!Runner.OnFootNow() || Runner.HasCase()) return false;
-    const auto* Car=APryorsCar::Near(&Runner);
     const auto* GS=Runner.GetWorld()->GetGameState<APryorsGameState>();
-    return Car && !(Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) && !Car->IsOverturned() &&
+    return IsValid(Car) && Car->Running() && InBoardRange(Runner,*Car) && !(Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) && !Car->IsOverturned() &&
         FMath::Abs(Car->Speed)<=120 && Car->Seats()<Car->SeatCount() && ((GS && GS->bCity) || Car->bEast==Runner.East());
 }
 
 // Something in reach that the interact key would use. Mirrors APryorsGameMode::Interact with
 // replicated state. A new squad invite does not count, so a friend beside the car never blocks the door.
-static bool HasInteraction(APryorsCharacter& Runner)
+static bool HasInteraction(APryorsCharacter& Runner,bool bBoot)
 {
     const auto* World=Runner.GetWorld();
     const auto* GS=World->GetGameState<APryorsGameState>();
     const auto* Mine=Runner.GetPlayerState<APryorsPlayerState>();
     if (!GS) return true;
-    if (APryorsPlayerController::FieldNearbyBoot(Runner)) return true;
+    if (bBoot) return true;
     const FVector Here=Runner.GetActorLocation();
     const FVector View=Runner.GetControlRotation().Vector().GetSafeNormal2D();
     for (TActorIterator<APryorsCharacter> It(World);It;++It)
@@ -1532,7 +1594,9 @@ void APryorsCharacter::PressUse()
 {
     if (!PryorsKeys::CarSharesUse() || Downed()) { TryPickup(); return; }
     if (Ride) { GUseTap={this,GetWorld()->GetTimeSeconds()}; return; }
-    if (CanBoard(*this) && !HasInteraction(*this)) UseCar();
+    bool bBoot=false;
+    auto* Target=APryorsCar::UnderCrosshair(*this,bBoot);
+    if (CanBoard(*this,Target) && !HasInteraction(*this,bBoot && Target->CanAccessBoot(*this))) ServerUseVehicle(Target,GetControlRotation());
     else TryPickup();
 }
 void APryorsCharacter::ReleaseUseKey()
@@ -1555,7 +1619,12 @@ void APryorsCharacter::ServerExitHold_Implementation(bool Start)
 void APryorsCharacter::PressCar()
 {
     if (GCarHold.Who==this) return;
-    if (!Ride) { UseCar(); return; }
+    if (!Ride)
+    {
+        bool bBoot=false;
+        if (auto* Target=APryorsCar::UnderCrosshair(*this,bBoot)) ServerUseVehicle(Target,GetControlRotation());
+        return;
+    }
     const bool Opening=APryorsCar::HasScissorDoors(Ride->FleetIndex()) &&
         PryorsImpact::CanExit(Ride->ExitSpeedCmSec(),false);
     GCarHold={this,GetWorld()->GetTimeSeconds(),Ride.Get(),RideSeat,Opening};
@@ -1601,20 +1670,23 @@ void APryorsCharacter::CarHoldTick()
     GCarHold={};
     UseCar();
 }
-void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
+// Scripted garage starts and test fixtures have no displayed aim frame.
+void APryorsCharacter::ServerUseCar(FRotator ExitView)
+{
+    ServerUseVehicle(Ride ? nullptr : APryorsCar::Near(this),ExitView);
+}
+
+void APryorsCharacter::ServerUseVehicle_Implementation(APryorsCar* Car,FRotator ExitView)
 {
     if (Out() || bKnocked) return;
     if (Ride)
     {
+        if (Car) return;
         Dismount(false,ExitView);
         if (Ride) Ride->ExitHold(RideSeat,false);
         return;
     }
-    if (HasCase()) return;
-    auto* Car=APryorsCar::Near(this);
-    const auto* Bay=GetWorld()->GetGameState<APryorsGameState>();
-    if (Car && Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) return;
-    if (!Car || Car->IsOverturned() || FMath::Abs(Car->Speed)>120 || Car->Seats()>=Car->SeatCount() || ((!Bay || !Bay->bCity) && Car->bEast!=East())) return;
+    if (!CanBoard(*this,Car)) return;
     FHitResult Check;
     FCollisionQueryParams Q(SCENE_QUERY_STAT(EnterCar),false,this);
     if (Car->GetOwner()==GetController())
@@ -1634,6 +1706,8 @@ void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
     }
     if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Visibility,Q) &&
         Check.GetActor()!=Car) return;
+    if (GetWorld()->LineTraceSingleByChannel(Check,GetActorLocation(),Car->GetActorLocation(),ECC_Pawn,Q) &&
+        Check.GetActor()!=Car) return;
     uint8 Free=0;
     while (Car->Occupant(Free)) ++Free;
     if (Free>=Car->SeatCount()) return;
@@ -1649,9 +1723,10 @@ void APryorsCharacter::ServerUseCar_Implementation(FRotator ExitView)
     UseStart=ReloadUntil=0;
     ForceNetUpdate();
 }
-void APryorsCharacter::ServerHatch_Implementation()
+void APryorsCharacter::ServerHatch_Implementation(APryorsCar* Target)
 {
-    APryorsCar* Car=Ride ? Ride.Get() : APryorsPlayerController::FieldNearbyBoot(*this);
+    if (Target && (Ride || !IsValid(Target) || !Target->CanAccessBoot(*this))) return;
+    APryorsCar* Car=Ride ? Ride.Get() : Target;
     if (!Out() && Car && (!Car->IsMotorcycle() || (!Ride && !Car->Driver)) && Car->Running() && (!Ride || Car->Driver==this) && GetWorld()->GetGameState<APryorsGameState>()->Cargo!=Car)
     { Car->bOpen=!Car->bOpen; Car->ForceNetUpdate(); }
 }

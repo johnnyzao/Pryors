@@ -384,19 +384,16 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
     SyncCase(FieldPack,Runner.HasCase());
 }
 
+bool APryorsCar::CanAccessBoot(const APryorsCharacter& Runner) const
+{
+    return CanUseCar(Runner,*this);
+}
+
 APryorsCar* APryorsPlayerController::FieldNearbyBoot(APryorsCharacter& Runner)
 {
-    if (!Runner.OnFootNow()) return nullptr;
-    APryorsCar* Nearest=nullptr;
-    double Best=FMath::Square(225.);
-    for (TActorIterator<APryorsCar> It(Runner.GetWorld());It;++It)
-    {
-        const double Distance=FVector::DistSquared(Runner.GetActorLocation(),It->Boot());
-        if (Distance>=Best || !CanUseCar(Runner,**It)) continue;
-        Nearest=*It;
-        Best=Distance;
-    }
-    return Nearest;
+    bool bBoot=false;
+    auto* Car=APryorsCar::UnderCrosshair(Runner,bBoot);
+    return bBoot && Car && CanUseCar(Runner,*Car) ? Car : nullptr;
 }
 
 bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runner) const

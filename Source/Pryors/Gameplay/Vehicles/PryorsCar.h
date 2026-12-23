@@ -205,6 +205,8 @@ public:
         return IsGarageCar(Variant) ? Variant : DefaultCar;
     }
     PryorsDriving::Tune DriveTune() const;
+    static APryorsCar* UnderCrosshair(const APryorsCharacter& Runner,bool& bBoot);
+    bool CanAccessBoot(const APryorsCharacter& Runner) const;
     static APryorsCar* Near(AActor* Player,bool Rear=false);
 private:
     friend struct FPryorsDoorTest;

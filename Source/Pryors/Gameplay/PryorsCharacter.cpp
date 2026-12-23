@@ -575,7 +575,7 @@ void APryorsCharacter::TryPickup()
         const auto* PC=Cast<APryorsPlayerController>(Controller);
         if ((!PC || !PC->FieldReady()) && !HasCase())
             if (auto* Car=APryorsPlayerController::FieldNearbyBoot(*this); Car && GS->Cargo!=Car)
-                return ServerHatch();
+                return ServerHatch(Car);
         ServerInteract(GS->Revision,false);
     }
 }
