@@ -1,5 +1,6 @@
 #include "PryorsFieldCache.h"
 #include "PryorsFurnitureMeshes.h"
+#include "PryorsGlass.h"
 #include "Heists/HeistCatalog.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -106,6 +107,9 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(APryorsFieldCache,bBare);
     DOREPLIFETIME(APryorsFieldCache,OnBoards);
     DOREPLIFETIME(APryorsFieldCache,Dressed);
+    DOREPLIFETIME(APryorsFieldCache,Struck);
+    DOREPLIFETIME(APryorsFieldCache,Blows);
+    DOREPLIFETIME(APryorsFieldCache,Damage);
 }
 
 void APryorsFieldCache::OnRep_Kind()
@@ -161,6 +165,10 @@ void APryorsFieldCache::SetFurnitureState(uint8 State)
     OpeningUntil=0;
     OpeningBy.Reset();
     bDrilling=false;
+    // Broken by whoever opened it. A piece that is only empty keeps its glass.
+    Damage=State && (Blows || Damage==2) ? 2 : 0;
+    Blows=0;
+    if (!State) Struck=FIntPoint::ZeroValue;
     if (!State)
     {
         // Closed again, with whatever the refill puts inside.
@@ -313,6 +321,14 @@ void APryorsFieldCache::Publish(int32 Opened,uint8 Lit,int32 Item)
 
 void APryorsFieldCache::SetOpening(double Until)
 {
+    if (Until<=0. && OpeningUntil>0. && Blows)
+    {
+        // Called off: the glass keeps what the elbow did to it.
+        const double Left=OpeningUntil-PryorsGlass::Last-GetWorld()->GetTimeSeconds();
+        if (Left<=0.) Damage=2;
+        else if (Blows>1 && Left<=PryorsGlass::Again) Damage=1;
+    }
+    Blows=0;
     OpeningUntil=Until;
     OnRep_Furniture();
     ForceNetUpdate();
@@ -322,6 +338,81 @@ double APryorsFieldCache::OpenSeconds() const
 {
     if (FurnitureIndex==INDEX_NONE) return BayHeists::LooseSeconds(ModelId());
     return BayHeists::OneTouch(HeistSite,FurnitureIndex) ? 0. : BayHeists::ContainerAt(HeistSite,FurnitureIndex).OpenSeconds;
+}
+
+bool APryorsFieldCache::HasGlass() const { return PryorsGlass::Find(ModelId()) && HoldsLoot(); }
+
+bool APryorsFieldCache::AimBlow(const APryorsCharacter& Runner,double Seconds,FVector& At)
+{
+    const auto* Pane=PryorsGlass::Find(ModelId());
+    if (!HasAuthority() || !Pane || FurnitureState || Damage==2) return false;
+    const FTransform Space=Stand*GetActorTransform();
+    // A cracked pane is struck again in the same place.
+    if (!Damage)
+    {
+        const FVector Hit=PryorsGlass::Strike(*Pane,Space.InverseTransformPosition(Runner.GetActorLocation()),Runner.bIsCrouched,Runner.LeftHold());
+        Struck=FIntPoint(FMath::RoundToInt32(Hit.Y),FMath::RoundToInt32(Hit.Z));
+    }
+    Blows=Seconds>=PryorsGlass::Twice ? 2 : 1;
+    At=Space.TransformPosition(FVector(Pane->X,Struck.X,Struck.Y));
+    OnRep_Furniture();
+    ForceNetUpdate();
+    return true;
+}
+
+void APryorsFieldCache::ShowGlass()
+{
+    const auto* Pane=PryorsGlass::Find(ModelId());
+    if (!Pane || !HoldsLoot() || GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    const auto* State=GetWorld()->GetGameState();
+    // Until the glass breaks.
+    const double Left=OpeningUntil-PryorsGlass::Last-(State ? State->GetServerWorldTimeSeconds() : Now);
+    const bool bWaits=OpeningUntil>0. && Blows;
+    const uint8 Level=Damage==2 || (bWaits && Left<=0.) ? 2 :
+        Damage==1 || (bWaits && Blows>1 && Left<=PryorsGlass::Again) ? 1 : 0;
+    if (bWaits && Level<2)
+        GetWorldTimerManager().SetTimer(GlassTimer,this,&APryorsFieldCache::ShowGlass,
+            float(FMath::Max(.002,!Level && Blows>1 ? Left-PryorsGlass::Again : Left)),false);
+    else GetWorldTimerManager().ClearTimer(GlassTimer);
+    const FIntPoint Point=Struck;
+    auto* Intact=Panes[Pane->bTwin && Point.X>0 ? 1 : 0].Get();
+    if (!Intact) return;
+    if (Level && (!Shards || ShardsOf!=Point))
+        if (auto* Pieces=PryorsGlass::Shatter(*Pane,FVector(Pane->X,Point.X,Point.Y)))
+        {
+            if (!Shards)
+            {
+                Shards=NewObject<UStaticMeshComponent>(this);
+                Shards->SetupAttachment(Mesh);
+                Shards->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Shards->SetGenerateOverlapEvents(false);
+                Shards->SetCanEverAffectNavigation(false);
+                Shards->SetCastShadow(false);
+                Shards->SetCullDistance(3000.f);
+                // The pieces fall further than the pane itself reaches.
+                Shards->SetBoundsScale(2.5f);
+                Shards->RegisterComponent();
+            }
+            Shards->SetStaticMesh(Pieces);
+            ShardPaint=Shards->CreateDynamicMaterialInstance(0,Pieces->GetMaterial(0));
+            ShardsOf=Point;
+        }
+    if (bWaits) BlowDue=Now+Left;
+    // Late arrivals find the pieces gone and only the teeth in the frame.
+    const bool bFresh=bWaits ? Left>-.3 : Now-BlowDue<.6;
+    if (Level==2 && GlassShown!=2) BrokeAt=bFresh ? FMath::Min(Now,Now+(bWaits ? Left : 0.)) : Now-60.;
+    if (Level>GlassShown && bFresh) SoundGlass(Level==2);
+    GlassShown=Level;
+    const bool bShards=Level && Shards && ShardPaint && ShardsOf==Point;
+    if (bShards)
+    {
+        ShardPaint->SetScalarParameterValue(TEXT("BrokeAt"),Level==2 ? float(BrokeAt) : 1e6f);
+        ShardPaint->SetScalarParameterValue(TEXT("Crack"),float(PryorsGlass::Crack));
+        Shards->SetRelativeTransform(Intact->GetRelativeTransform());
+    }
+    if (Shards) Shards->SetVisibility(bShards);
+    Intact->SetVisibility(!Level);
 }
 
 bool APryorsFieldCache::HoldsLoot() const
@@ -342,9 +433,9 @@ LootRules::EShape APryorsFieldCache::Shape() const
     return HeistSite==36 && Model==23 ? LootRules::EShape::Drawer : LootRules::Shape(Model);
 }
 
-void APryorsFieldCache::SoundDrawer() const
+// How far furniture is heard.
+static USoundAttenuation* FurnitureRoom()
 {
-    if (!PryorsSfx::CanPlay(GetWorld())) return;
     static TStrongObjectPtr<USoundAttenuation> Room;
     if (!Room.IsValid())
     {
@@ -354,9 +445,29 @@ void APryorsFieldCache::SoundDrawer() const
         Room->Attenuation.AttenuationShapeExtents=FVector(500.);
         Room->Attenuation.FalloffDistance=900.f;
     }
+    return Room.Get();
+}
+
+void APryorsFieldCache::SoundDrawer() const
+{
+    if (!PryorsSfx::CanPlay(GetWorld())) return;
     if (auto* Cue=PryorsSfx::Load(Drawn%2 ? TEXT("Drawer_A") : TEXT("Drawer_B")))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
-            FRotator::ZeroRotator,.14f,1.f,0.f,Room.Get());
+            FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
+}
+
+void APryorsFieldCache::SoundGlass(bool bBreaks)
+{
+    if (!PryorsSfx::CanPlay(GetWorld())) return;
+    // Three takes of each, never the same one twice in a row.
+    GlassTake=uint8(GlassTake ? 1+(GlassTake-1+FMath::RandRange(1,2))%3 : FMath::RandRange(1,3));
+    const FString Name=FString::Printf(TEXT("Glass_%s_%d"),bBreaks ? TEXT("Break") : TEXT("Crack"),GlassTake);
+    auto* Cue=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/Glass/%s.%s"),*Name,*Name));
+    if (!Cue) return;
+    PryorsSfx::Route(Cue);
+    const auto* Pane=PryorsGlass::Find(ModelId());
+    UGameplayStatics::PlaySoundAtLocation(this,Cue,(Stand*GetActorTransform()).TransformPosition(FVector(Pane->X,Struck.X,Struck.Y)),
+        FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
 }
 
 bool APryorsFieldCache::HasLock() const
@@ -422,6 +533,8 @@ void APryorsFieldCache::OnRep_Furniture()
         double Wanted=FurnitureState ? LootRules::Open(Way,Group,Drawn) : 0.;
         // Until the drawers are imported one by one, the three move out together, a step for each.
         if (bJoined) Wanted=Group || !FurnitureState ? 0. : .25*Drawn;
+        // The front of the counter is broken, so nobody slides the back open.
+        if (Piece==12 && HasGlass()) Wanted=0.;
         if (bAtOnce) Slid[Group]=Goal[Group]=Wanted;
         else if (Goal[Group]!=Wanted)
         {
@@ -581,8 +694,15 @@ void APryorsFieldCache::LayOut()
             }
             Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Turn,Facing.RotateVector(At-FVector(0,0,FloorOffset))));
         };
+        Stand=FTransform(Facing,FVector(0,0,-FloorOffset));
+        int32 Pane=0;
         // Always in the same order, since each component keeps its place in the list.
-        for (const auto& Extra:Set->Extras) if (Extra.bAlways) Carry(Extra);
+        for (const auto& Extra:Set->Extras)
+            if (Extra.bAlways)
+            {
+                Carry(Extra);
+                if (Pane<UE_ARRAY_COUNT(Panes)) Panes[Pane++]=FurnitureParts[N-1];
+            }
         for (int32 I=0;I<Set->Moves.Num();++I)
         {
             // Nobody has opened it yet: the parts are not even created.
@@ -597,6 +717,7 @@ void APryorsFieldCache::LayOut()
             Piece->SetRelativeTransform(FTransform(Facing.Quaternion()*Swing.Quaternion(),
                 Facing.RotateVector(Move.Pivot+Move.Slide*Out-FVector(0,0,FloorOffset))));
             if (Model==0) Trays[I]=Piece;
+            if (Move.bLifts) Panes[0]=Piece;
             const UStaticMesh* Panel=Piece->GetStaticMesh();
             if (!Panel || Move.bLifts || Model==0) continue;
             // The front of a drawer, the whole of a door or lid.
@@ -610,6 +731,7 @@ void APryorsFieldCache::LayOut()
         if (Model==0)
             for (int32 Group=0;Group<Groups;++Group)
                 Place(Faces[Group],FVector(20,0,17+28*Group),FVector(3,74,26),Set->Moves[0].Slide,false);
+        ShowGlass();
         return;
     }
 #include "Heists/HouseBlocks.inl"

@@ -18,6 +18,7 @@
 #include "PryorsLootGesture.h"
 #include "PryorsDrink.h"
 #include "PryorsUnlock.h"
+#include "PryorsSmash.h"
 #include "PryorsGesture10.h"
 #include "PryorsCharacter.generated.h"
 
@@ -51,11 +52,16 @@ public:
     // Opening a locked piece of loot with the pick (PryorsUnlock.cpp). Zero while nothing is being opened.
     UPROPERTY(Replicated) double UnlockStart=0;
     UPROPERTY(Replicated) double UnlockEnd=0;
-    // The handle of the piece, which the body turns to.
+    // The handle of the piece, which the body turns to. For glass, the point of the blow.
     UPROPERTY(Replicated) FVector_NetQuantize UnlockAt=FVector::ZeroVector;
+    // Model of a glass piece, which is broken with the elbow instead (PryorsSmash.cpp).
+    UPROPERTY(Replicated) uint8 UnlockGlass=0;
     FPryorsUnlock Unlock;
+    FPryorsSmash Smash;
+    // The free arm is at the glass and the other keeps the weapon.
+    bool Smashing() const { return Smash.bOwns; }
     // Server only.
-    void BeginUnlock(const FVector& Handle,double Seconds);
+    void BeginUnlock(const FVector& Handle,double Seconds,uint8 Glass=0);
     void EndUnlock();
     // A supply or a lock has both hands, and the weapon is away.
     bool HandsTaken() const { return ShowConsumeGesture() || Unlock.bHands; }

@@ -770,6 +770,12 @@ Cave;Menu da cave, nível Baixo · Drum_Turn4;Content/Pryors/Audio/Menu/InMenu/D
 Cave;Menu da cave, nível Baixo · Drum_Value1;Content/Pryors/Audio/Menu/InMenu/Drum_Value1.uasset;Assets/Interface/Menu/Basement/Audio/InMenu/Drum_Value1.wav;0.09;Não;82acf040469c81086b4ca4b905d618f0faf7b40d6f7985d7ab5cf25276884dc2
 Cave;Menu da cave, nível Baixo · Drum_Value2;Content/Pryors/Audio/Menu/InMenu/Drum_Value2.uasset;Assets/Interface/Menu/Basement/Audio/InMenu/Drum_Value2.wav;0.09;Não;862342119b7e57b8cb967f1b2ec94e74b7c8f1534935605550c578d609889de7
 Cave;Menu da cave, nível Baixo · Drum_Value3;Content/Pryors/Audio/Menu/InMenu/Drum_Value3.uasset;Assets/Interface/Menu/Basement/Audio/InMenu/Drum_Value3.wav;0.09;Não;aad946dc4e33af7856b8375638e3c2ac5ef25e0e5cbe150c9fd9a34c9800f7d2
+Partir vidro;Racha 1;Content/Pryors/Audio/Glass/Glass_Crack_1.uasset;Assets/Shared/Audio/Glass/Glass_Crack_1.wav;0.1570;Não;1c950cb8c698d9a2009b91f1aa6cda890319a7cb89b24aed58d4a36771c71f53
+Partir vidro;Racha 2;Content/Pryors/Audio/Glass/Glass_Crack_2.uasset;Assets/Shared/Audio/Glass/Glass_Crack_2.wav;0.1570;Não;afe0d3f40a6fa6c30e24fe9f5c945ee6ce10184e1d63963478ccb8410db1625d
+Partir vidro;Racha 3;Content/Pryors/Audio/Glass/Glass_Crack_3.uasset;Assets/Shared/Audio/Glass/Glass_Crack_3.wav;0.1570;Não;07428d4732d87081d12da9937f97b75d015d7af51da471fde0c94af28e0ddeff
+Partir vidro;Parte 1;Content/Pryors/Audio/Glass/Glass_Break_1.uasset;Assets/Shared/Audio/Glass/Glass_Break_1.wav;0.6379;Não;5f7f7c532a3fec642c800321eaceed37a5751a23f965f0a3c216d6fc4153d694
+Partir vidro;Parte 2;Content/Pryors/Audio/Glass/Glass_Break_2.uasset;Assets/Shared/Audio/Glass/Glass_Break_2.wav;0.6325;Não;3523af483cecc60d8f2a4be045a82edd4ee173e8d58eb4a1204c26993b79a4ea
+Partir vidro;Parte 3;Content/Pryors/Audio/Glass/Glass_Break_3.uasset;Assets/Shared/Audio/Glass/Glass_Break_3.wav;0.6416;Não;1c9b86e2a950686deb5f5882126f73cba6298e6cd4e4e16911bb7c1c4e84a789
 Arrastar loot;Notas, a mexer;Content/Pryors/Audio/LootDrag/LootDrag_Notes.uasset;Assets/Shared/Audio/LootDrag/LootDrag_Notes.wav;3.7000;Não;d7aebc9994c18adf5feb93ab0c78b0168510f6aa4992968bb2746566c7dd052f
 Arrastar loot;Notas, fecho;Content/Pryors/Audio/LootDrag/LootDrag_Notes_Close.uasset;Assets/Shared/Audio/LootDrag/LootDrag_Notes_Close.wav;0.5450;Não;d28312052387b44047477545586b0fd02df5f2581aea8a37ecaeaaca61263f2c
 Arrastar loot;Ouro, a mexer;Content/Pryors/Audio/LootDrag/LootDrag_Gold.uasset;Assets/Shared/Audio/LootDrag/LootDrag_Gold.wav;3.7000;Não;0ffa389b1c30c241e486bf2dba6eba5f27fa3ea0d984c0d30073e805f4355fcc

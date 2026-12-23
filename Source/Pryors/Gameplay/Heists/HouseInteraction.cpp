@@ -9,6 +9,15 @@
 #include "PryorsPlayerState.h"
 #include "TimerManager.h"
 
+// The gesture of whoever opens a piece with loot: the elbow through its glass, or the pick on its lock.
+static void BeginGesture(APryorsFieldCache& Box,APryorsCharacter& Runner,double Seconds)
+{
+    if (!Box.HoldsLoot()) return;
+    FVector At;
+    if (!Box.HasGlass()) Runner.BeginUnlock(Box.Handle(),Seconds);
+    else if (Box.AimBlow(Runner,Seconds,At)) Runner.BeginUnlock(At,Seconds,uint8(Box.GlassModel()));
+}
+
 void APryorsPlayerController::ReleaseFurniture()
 {
     GetWorldTimerManager().ClearTimer(FurnitureTimer);
@@ -64,7 +73,7 @@ void APryorsPlayerController::AdvanceFurniture()
         {
             Box->OpeningBy=this;
             Box->SetOpening(Now+Box->OpenSeconds());
-            if (Box->HoldsLoot()) Runner->BeginUnlock(Box->Handle(),Box->OpenSeconds());
+            BeginGesture(*Box,*Runner,Box->OpenSeconds());
         }
         if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
         if (!Box->FurnitureState) Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
@@ -131,7 +140,7 @@ void APryorsPlayerController::AdvanceFurniture()
         {
             Box->SetOpening(Now+Spec.OpenSeconds-Lock.Progress);
             // A drill does the work by itself, and panels and switches have no lock to pick.
-            if (!Box->bDrilling && Spec.RequiredItem!=BayHeists::DrillKind && Box->HoldsLoot()) Runner->BeginUnlock(Box->Handle(),Spec.OpenSeconds-Lock.Progress);
+            if (!Box->bDrilling && Spec.RequiredItem!=BayHeists::DrillKind) BeginGesture(*Box,*Runner,Spec.OpenSeconds-Lock.Progress);
         }
         // The first second mounts the drill. The site owns the rest of the cycle.
         if (Spec.RequiredItem==BayHeists::DrillKind && Lock.Progress>=1)
