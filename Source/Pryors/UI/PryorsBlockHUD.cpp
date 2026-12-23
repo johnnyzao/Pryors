@@ -34,17 +34,6 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     if (Shop.bLab)
     {
         const FHaze UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.HazeAtlas}};
-        const FDrum Strip{UI};
-        UI.Fade(0,20,GS.bAlpha ? 760 : 580,72,.78f,0,true);
-        Strip.Round(24,33,27,12);
-        UI.Say(GS.bAlpha ? TEXT("TESTZONE     /     ROOM") : TEXT("TESTZONE     /     ADMIN"),59,39,16,Paper);
-        const TPair<EPryorsAction,const TCHAR*> Alpha[]={{EPryorsAction::Inventory,TEXT("Inventory")},{EPryorsAction::Caldera,TEXT("Utilities")},
-            {EPryorsAction::TestZoneCars,TEXT("Cars")},{EPryorsAction::TestZoneShop,TEXT("Shop")},{EPryorsAction::Flight,TEXT("Flight")},{EPryorsAction::Leave,TEXT("Leave")}};
-        const TPair<EPryorsAction,const TCHAR*> Admin[]={{EPryorsAction::TestZoneCars,TEXT("Cars")},{EPryorsAction::TestZoneShop,TEXT("Shop")},{EPryorsAction::Trial3,TEXT("Bots")},{EPryorsAction::Flight,TEXT("Flight")}};
-        float Next=26;
-        for (const auto& Hint:GS.bAlpha ? MakeArrayView(Alpha) : MakeArrayView(Admin)) Next=Strip.Key(Next,69,PryorsKeys::Name(Hint.Key),Hint.Value,14);
-        if (!GS.bAlpha && PC.GetNetMode()==NM_Standalone && P.GetWorld()->URL.HasOption(TEXT("Kit")))
-            Strip.Key(Next,69,TEXT("F4"),TEXT("Room"),14);
         if (PC.bRoomOpen)
         {
             const float X=Mid-224,Y=H*.5f-104;
@@ -127,7 +116,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         FHaze{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
-        B.Label(TEXT("TESTZONE    /    ADMIN"),L+31,T+35,20,Light,460);
+        B.Label(TEXT("TESTZONE"),L+31,T+35,20,Light,460);
         B.Label(bPaused ? TEXT("Activity paused") : TEXT("Activity running"),L+627,T+35,17,Gold,212);
         const FPryorsChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true);
         const auto Point=[&](FVector At){ return Chart.Project(At); };
