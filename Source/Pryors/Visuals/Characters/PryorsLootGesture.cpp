@@ -165,7 +165,7 @@ namespace PryorsLootGesture
     bool Busy(const APryorsCharacter& Runner)
     {
         return Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Runner.Utility ||
-            Runner.ShowConsumeGesture() || Runner.Drinking() || Runner.ReloadUntil>Runner.Clock();
+            Runner.HandsTaken() || Runner.Drinking() || Runner.ReloadUntil>Runner.Clock();
     }
     void Clear(FPryorsLootThrow& Loot)
     {

@@ -124,6 +124,9 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,Consuming);
     DOREPLIFETIME(APryorsCharacter,ConsumeStart);
     DOREPLIFETIME(APryorsCharacter,ConsumeEnd);
+    DOREPLIFETIME(APryorsCharacter,UnlockStart);
+    DOREPLIFETIME(APryorsCharacter,UnlockEnd);
+    DOREPLIFETIME(APryorsCharacter,UnlockAt);
     DOREPLIFETIME(APryorsCharacter,Ride);
     DOREPLIFETIME(APryorsCharacter,RideSeat);
 }
@@ -132,6 +135,21 @@ double APryorsCharacter::Clock() const
 {
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     return GS ? GS->GetServerWorldTimeSeconds() : GetWorld()->GetTimeSeconds();
+}
+
+void APryorsCharacter::BeginUnlock(const FVector& Handle,double Seconds)
+{
+    if (!HasAuthority() || Seconds<PryorsUnlock::Shortest) return;
+    UnlockAt=Handle;
+    UnlockStart=Clock();
+    UnlockEnd=UnlockStart+Seconds;
+    ForceNetUpdate();
+}
+void APryorsCharacter::EndUnlock()
+{
+    if (!HasAuthority() || UnlockStart<=0.) return;
+    UnlockStart=UnlockEnd=0;
+    ForceNetUpdate();
 }
 
 void APryorsCharacter::RefreshPractice()
@@ -150,7 +168,7 @@ void APryorsCharacter::TickDrawClock(float Dt)
     if (!HasAuthority()) return;
     const double Now=Clock();
     // These poses own the hands and give the weapon back without the draw gesture.
-    if (Utility || HasCase() || Patient || ReloadUntil || ShowConsumeGesture() ||
+    if (Utility || HasCase() || Patient || ReloadUntil || HandsTaken() ||
         Now-ThrowAt<UPryorsBodyMesh::FThrowPose::End-UPryorsBodyMesh::FThrowPose::Release)
     {
         DrawClock={};
@@ -328,6 +346,8 @@ void APryorsCharacter::UpdateRig(float Dt)
 #endif
     const bool bStreet=PryorsStreet::Available();
     if (bStreet) UpdateStreet(Local);
+    // Also on the server: it judges head shots against the pose.
+    PryorsUnlock::Update(*this,Dt);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         PryorsLootGesture::Update(*this,Dt);
@@ -402,7 +422,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     // A supply in use stows the weapon and takes the free-hand pose of the compact clip.
     // Reviving a squad mate also stows the weapon and frees both hands.
     const bool bReviving=OnFootNow() && Patient!=nullptr;
-    const bool bConsuming=ShowConsumeGesture() || bReviving;
+    // So does a lock: the pick and the wrench take both.
+    const bool bConsuming=HandsTaken() || bReviving;
     auto& Throw=CastChecked<UPryorsBodyMesh>(GetMesh())->Throw;
     {
         const bool bBusy=!OnFootNow() || Downed() || HasCase() || bConsuming;
@@ -427,7 +448,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
-    const bool bFreeHands=Carry || (bConsuming && (SupplyInHand()==PryorsTrade::Cocaine || PryorsTrade::Wear(SupplyInHand())));
+    const bool bFreeHands=Carry || Unlock.bHands || (bConsuming && (SupplyInHand()==PryorsTrade::Cocaine || PryorsTrade::Wear(SupplyInHand())));
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Shipyard::Designs[Design];
@@ -486,13 +507,14 @@ void APryorsCharacter::UpdateRig(float Dt)
 #endif
     const bool bJustShot=Now-(Local ? LastShotAt : RemoteAt)<.3;
     // A shot that interrupts a supply needs the weapon in the hand at once, without the draw.
-    if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || PryorsConsume::ShotCancels(Consuming)))
+    if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || Unlock.Start>=0. || PryorsConsume::ShotCancels(Consuming)))
         Gesture.Initialized=false;
     const auto Beat=PryorsConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Now);
     const bool bPutAway=Consuming && !bJustShot && Now<ConsumeEnd && Beat!=PryorsConsume::EBeat::Draw &&
         (Beat==PryorsConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=PryorsConsume::ShotPause(Consuming));
     // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
-    if (bWorldGesture) Gesture.Tick(Carry || bPutAway ? INDEX_NONE : Design,bPutAway ? Dt*.406/PryorsConsume::StowTime(Consuming) : Dt);
+    if (bWorldGesture) Gesture.Tick(Carry || bPutAway || Unlock.bStow ? INDEX_NONE : Design,
+        bPutAway ? Dt*.406/PryorsConsume::StowTime(Consuming) : Unlock.bStow ? Dt*.406/PryorsUnlock::Stow : Dt);
     // The recorded hands start and end over a moving arm, also with the weapons that share their clip.
     if (bSupplyShown!=bConsuming && !bReviving && Consuming &&
         (PryorsConsume::For(Consuming)==PryorsConsume::EGesture::Plate || PryorsConsume::HasBeats(Consuming)))
@@ -606,7 +628,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         const bool bReady=bGun && Action<2 && !bRagdoll;
         auto* Body=CastChecked<UPryorsBodyMesh>(GetMesh());
         // Over the left shoulder the body holds the weapon left-handed. Consumables and the case keep their right-hand poses.
-        const bool bHandHold=!ShowConsumeGesture() && !HasCase();
+        const bool bHandHold=!HandsTaken() && !HasCase();
         // A loot gesture keeps the weapon in the hand it started with.
         const float LeftHold=PryorsDrink::Active(*this) && !Body->bMotionFree ? (Drink.bMirror ? 1.f : 0.f) :
             PryorsLootGesture::Phase(*this)>=0. && !Body->bMotionFree ? (Loot.bMirror ? 1.f : 0.f) : bHandHold ? (Local ? .5f*(1.f-Shoulder.Side()) : bLeftHold ? 1.f : 0.f) : 0.f;
@@ -701,6 +723,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     // Until the hand is at the belt the weapon stays in it, if there was one. A grenade put away goes back there.
     if (!bStow && !bConsuming && (Held || Utility))
         if (const bool bShow=Held || Throw.bGun; OuterProp->IsVisible()!=bShow) OuterProp->SetVisibility(bShow,true);
+    // Seen from halfway, the weapon never went through the holster.
+    if (Unlock.bHands && OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
     // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
     if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
