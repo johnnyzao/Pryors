@@ -85,7 +85,11 @@ EGesture For(int32 Item)
     }
 }
 
-bool ShotCancels(int32 Item) { return Item==PryorsTrade::Plate || Item==PryorsTrade::MedicKit; }
+bool ShotCancels(int32 Item)
+{
+    using namespace PryorsTrade;
+    return Item==Plate || Item==MedicKit || Item==Pills || Item==Cocaine || TrialKit(Item) || Item==RepairKit;
+}
 
 float Progress(double Start,double End,double Now)
 {

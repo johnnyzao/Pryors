@@ -106,6 +106,11 @@ public:
     void BeginSyringeHold(APryorsCharacter& Runner);
     void EndSyringeHold(APryorsCharacter& Runner);
     // Server: an accepted shot drops a plate or medkit in progress. The next use starts from zero.
+    UFUNCTION(Client,Reliable) void ClientUseInterrupted(int32 ItemId,uint8 Kind);
+    int32 InterruptedItemId=0;
+    uint8 InterruptedKind=0;
+    double InterruptedAt=-1.;
+    void InterruptUse(APryorsCharacter& Runner);
     void CancelUseOnShot(APryorsCharacter& Runner);
     TWeakObjectPtr<class APryorsCar> RepairTarget;
     int32 ShopTab=0, ShopRow=0;

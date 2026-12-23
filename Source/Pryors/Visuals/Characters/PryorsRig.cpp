@@ -104,6 +104,10 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,bBotEast);
     DOREPLIFETIME(APryorsCharacter,HP);
     DOREPLIFETIME(APryorsCharacter,TemporaryHP);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,TemporaryUntil,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,AdrenalineReady,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,RegeneratorStart,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,PainkillerRecoveryStart,COND_OwnerOnly);
     DOREPLIFETIME(APryorsCharacter,Armor);
     DOREPLIFETIME(APryorsCharacter,PlateVest);
     DOREPLIFETIME(APryorsCharacter,KOs);

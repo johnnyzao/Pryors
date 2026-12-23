@@ -4,7 +4,6 @@
 #include "PryorsRoles.h"
 #include "Heists/TierTwo.h"
 #include "PryorsConnection.h"
-#include "PryorsAlpha.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -157,15 +156,52 @@ void APryorsPlayerController::EndSyringeHold(APryorsCharacter& Runner)
     ForceNetUpdate();
 }
 
+void APryorsPlayerController::ClientUseInterrupted_Implementation(int32 ItemId,uint8 Kind)
+{
+    InterruptedItemId=ItemId;
+    InterruptedKind=Kind;
+    InterruptedAt=GetWorld()->GetTimeSeconds();
+}
+
 void APryorsPlayerController::CancelUseOnShot(APryorsCharacter& Runner)
 {
-    if (!HasAuthority() || GetPawn()!=&Runner || !PryorsConsume::ShotCancels(Applying)) return;
+    if (!HasAuthority() || GetPawn()!=&Runner) return;
+    // The hands leave the lock, so the piece stays closed.
+    if (Runner.UnlockStart>0. && OpeningFurniture.IsValid())
+    {
+        ReleaseFurniture();
+        ClientFieldAccess(FieldAuthorityRequest,0);
+    }
+    if (PryorsConsume::ShotCancels(Applying)) InterruptUse(Runner);
+}
+
+void APryorsPlayerController::InterruptUse(APryorsCharacter& Runner)
+{
+    ClientUseInterrupted(FieldApplying,Applying);
     Applying=FieldApplying=0;
     ApplyEnd=Runner.ConsumeStart=Runner.ConsumeEnd=0;
     Runner.Consuming=0;
     Runner.ForceNetUpdate();
     ForceNetUpdate();
-    CityNotice(TEXT("Interrupted   /   Item and balance kept"));
+}
+
+double APryorsCharacter::RecoveryWait(int32 Id,double Now,float& Duration) const
+{
+    using namespace PryorsTrade;
+    double End=0.;
+    Duration=0;
+    if (Id==Adrenaline) { End=AdrenalineReady; Duration=float(AdrenalineCooldown); }
+    else if (Id==Regenerator && RegeneratorStart>=0.)
+    {
+        End=RegeneratorStart+RegenDuration;
+        Duration=float(RegenDuration);
+    }
+    else if (Id==Pills && RecoveringFromPainkillers())
+    {
+        End=PainkillerRecoveryStart+PillsDuration;
+        Duration=float(PillsDuration);
+    }
+    return FMath::Max(0.,End-Now);
 }
 
 void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
@@ -178,33 +214,15 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         return;
     }
     if (TrialKit(Id) && !PaceAllowed(Runner,Id)) return;
-    if (Id==Adrenaline && Now<Runner.AdrenalineReady)
-    {
-        CityNotice(TEXT("ADREX cooling down"),true);
-        return;
-    }
-    if ((TrialKit(Id) || Id==Pills || Id==MedicKit) &&
-        (Now<Runner.TemporaryUntil || (Runner.RecoveringFromPainkillers() && (TrialKit(Id) || Runner.bRegeneratorRecovery))))
-    {
-        CityNotice(TEXT("Recovery in progress"),true);
-        return;
-    }
-    if (Id==MedicKit || Id==Pills || Id==Regenerator)
-    {
-        if (Runner.HP>=100) { CityNotice(TEXT("Health full"),true); return; }
-        if (Id==Pills && Runner.RecoveringFromPainkillers())
-        {
-            CityNotice(TEXT("Recovery in progress"),true);
-            return;
-        }
-    }
+    float Duration;
+    if (Runner.RecoveryWait(Id,Now,Duration)>0.) return;
+    if ((Id==MedicKit || Id==Pills || Id==Regenerator) && Runner.HP>=100) return;
     // The shortcut already displays the remaining cooldown.
     if (Id==Cocaine && Now<CocaineReady) return;
-    if (Id==Plate && (!PryorsRules::VestPlates(Runner.PlateVest) ||
-        Runner.Armor>=PryorsRules::PlateCapacity(Runner.PlateVest)))
+    if (Id==Plate)
     {
-        CityNotice(!PryorsRules::VestPlates(Runner.PlateVest) ? TEXT("Put on a vest first") : TEXT("Protection full"),true);
-        return;
+        if (!PryorsRules::VestPlates(Runner.PlateVest)) { CityNotice(TEXT("Put on a vest first"),true); return; }
+        if (Runner.Armor>=PryorsRules::PlateCapacity(Runner.PlateVest)) return;
     }
     if (Id==RepairKit)
     {
@@ -244,29 +262,33 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
 void APryorsCharacter::StartPainkillerRecovery(double Now)
 {
     if (!HasAuthority() || RecoveringFromPainkillers()) return;
-    bRegeneratorRecovery=false;
     PainkillerRecoveryStart=Now;
     PainkillerRecoveryGranted=0;
 }
 
 int32 APryorsCharacter::TickPainkillerRecovery(double Now)
 {
-    if (!HasAuthority() || !RecoveringFromPainkillers()) return 0;
+    if (!HasAuthority() || (!RecoveringFromPainkillers() && RegeneratorStart<0.)) return 0;
     if (HP<=0 || Downed() || Out())
     {
-        PainkillerRecoveryStart=-1.;
+        PainkillerRecoveryStart=RegeneratorStart=-1.;
         return 0;
     }
 
-    const double Duration=bRegeneratorRecovery ? PryorsTrade::RegenDuration : 4.;
-    const int32 Total=bRegeneratorRecovery ? PryorsTrade::RegenTotal : 50;
-    const double Progress=FMath::Clamp((Now-PainkillerRecoveryStart)/Duration,0.,1.);
-    const int32 Due=FMath::FloorToInt(Progress*Total);
-    const int32 Recovered=FMath::Min(100-HP,Due-PainkillerRecoveryGranted);
-    HP+=Recovered;
-    PainkillerRecoveryGranted=Due;
-    if (Due==Total || (bRegeneratorRecovery && HP>=100)) PainkillerRecoveryStart=-1.;
-    return Recovered;
+    const int32 Before=HP;
+    const auto Heal=[this,Now](double& Start,int32& Granted,double Duration,int32 Total)
+    {
+        if (Start<0.) return;
+        const double Progress=FMath::Clamp((Now-Start)/Duration,0.,1.);
+        const int32 Due=FMath::FloorToInt32(Progress*Total);
+        HP+=FMath::Clamp(Due-Granted,0,100-HP);
+        Granted=Due;
+        if (Due==Total) Start=-1.;
+    };
+    Heal(PainkillerRecoveryStart,PainkillerRecoveryGranted,PryorsTrade::PillsDuration,50);
+    Heal(RegeneratorStart,RegeneratorGranted,PryorsTrade::RegenDuration,PryorsTrade::RegenTotal);
+    if (HP>=100) RegeneratorStart=-1.;
+    return HP-Before;
 }
 
 void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
@@ -297,9 +319,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         (Wear(Applying) && !PryorsMaps::AtMarket(GetWorld(),Runner->GetActorLocation())) ||
         (Applying==RepairKit && (!Car || PryorsRepair::Distance(*Car,*Runner)>PryorsRepair::Reach || !PryorsRepair::CanRepair(*Car))))
     {
-        Applying=FieldApplying=0;
-        FinishGesture();
-        CityNotice(TEXT("Interrupted   /   Item and balance kept"));
+        InterruptUse(*Runner);
         return;
     }
     HealthAtUse=Watched;
@@ -321,7 +341,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     if ((Id==MedicKit || Id==Pills || Id==Regenerator) && Runner->HP>=100)
     {
         FieldApplying=0;
-        CityNotice(TEXT("Health full   /   Item kept"),true); return;
+        return;
     }
     switch (Id)
     {
@@ -332,8 +352,8 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         Runner->AdrenalineReady=Now+AdrenalineCooldown;
         break;
     case Regenerator:
-        Runner->StartPainkillerRecovery(Now);
-        Runner->bRegeneratorRecovery=true;
+        Runner->RegeneratorStart=Now;
+        Runner->RegeneratorGranted=0;
         break;
     case MedicKit: Runner->HP=100; break;
     case Pills: Runner->StartPainkillerRecovery(Now); break;
@@ -343,30 +363,9 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     case Syringe: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(PryorsDown::SyringeHealth); break;
     default: return;
     }
-    if (bFieldSupply)
-    {
-        ConsumeFieldSupply(Id);
-        return;
-    }
+    if (FieldItem) ConsumeFieldSupply(Id);
+    else FieldApplying=0;
+    if (bFieldSupply) return;
     Wallet.Carry-=Unit(Id);
-    if (FieldItem && FieldItem->Count>1)
-    {
-        // The rest of the stack keeps its cell and its key.
-        --FieldItem->Count;
-        FieldApplying=0;
-    }
-    if (FieldApplying)
-    {
-        int32 Next=0;
-        // In a duel the key keeps serving the same supply until it runs out.
-        if (PryorsAlpha::Equips(GetWorld()))
-            if (const auto* Spare=FieldPack.FindByPredicate([this,Id](const FPryorsFieldItem& Item)
-                { return Item.bPersonal && Item.Kind==Id && Item.Id!=FieldApplying && !FieldShortcuts.Contains(Item.Id); })) Next=Spare->Id;
-        if (Next && FieldShortcuts.Contains(FieldApplying))
-            for (auto& Entry : FieldPack) if (Entry.Id==Next) Entry.Cell=PryorsFieldGrid::HotbarCell;
-        for (int32& Key : FieldShortcuts) if (Key==FieldApplying) Key=Next;
-        FieldPack.RemoveAll([this](const FPryorsFieldItem& Item){return Item.Id==FieldApplying;});
-        FieldApplying=0;
-    }
     if (!GetWorld()->GetGameState<APryorsGameState>()->Block) ClientStatement(Wallet.Encode(),-2,0);
 }
