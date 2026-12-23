@@ -1,6 +1,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsMaps.h"
 #include "Heists/Security/HeistSecurity.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
@@ -981,6 +982,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
     TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen);
+    if (auto* Dossier=UPryorsCaseWatch::Of(*this)) Dossier->Night.Shot();
 }
 
 double PryorsRewind::Seconds(const APryorsCharacter& Shooter)

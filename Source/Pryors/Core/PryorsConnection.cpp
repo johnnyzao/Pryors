@@ -1,6 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsSCView.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "PryorsChatComponent.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsText.h"
@@ -237,6 +238,7 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
 APryorsPlayerController::APryorsPlayerController()
 {
     CreateDefaultSubobject<UHeistMissions>(TEXT("HeistMissions"));
+    CreateDefaultSubobject<UPryorsCaseWatch>(TEXT("CaseWatch"));
     CreateDefaultSubobject<UPryorsVoiceComponent>(TEXT("SquadVoice"));
     Chat=CreateDefaultSubobject<UPryorsChatComponent>(TEXT("MatchChat"));
 }

@@ -5,6 +5,7 @@
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/Events/HeistEvents.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "TimerManager.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
@@ -1198,6 +1199,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                     {
                         Original=FMath::Min(Count,*Left);
                         *Left-=Original;
+                        if (auto* Dossier=UPryorsCaseWatch::Of(this)) Dossier->Took(*Home,*Box,Kind);
                         if (Missions && Home->SiteId<BayHeists::SiteCount)
                             Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,ItemId,IntoId);
                     }
@@ -1526,6 +1528,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         }
         ClientStatement(Wallet.Encode(),-2,0);
     }
+    if (Vehicle && !bUnderSeat) if (auto* Dossier=UPryorsCaseWatch::Of(this)) Dossier->Stowed(*Vehicle);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
     FieldDefaultWeapon(*Runner);
     ForceNetUpdate();

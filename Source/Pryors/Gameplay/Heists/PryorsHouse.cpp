@@ -10,6 +10,7 @@
 #include "Security/HeistSecurity.h"
 #include "PryorsTradeRules.h"
 #include "Missions/HeistMissions.h"
+#include "PryorsCaseWatch.h"
 #include "Net/UnrealNetwork.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -214,6 +215,12 @@ bool APryorsHouse::AdminCommand(int32 Action,APryorsCharacter& Runner)
     return true;
 }
 
+bool APryorsHouse::Emptied() const
+{
+    for (const auto& Box : Boxes) if (!Box.IsValid() || Box->Stock.Num()) return false;
+    return true;
+}
+
 void APryorsHouse::DisableControl()
 {
     if (SiteId==29)
@@ -254,6 +261,7 @@ void APryorsHouse::Check()
         if (SiteId==32 || SiteId==35) Cycle.Alert.State=BayHeists::Alarm::Loud;
         if (SiteId>=31) CloseAt=Now+60;
         Publish(2);
+        UPryorsCaseWatch::Raised(*this);
         for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
         {
             const auto* Officer=It->GetPlayerState<APryorsPlayerState>();

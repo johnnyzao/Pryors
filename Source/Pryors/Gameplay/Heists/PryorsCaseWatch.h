@@ -1,0 +1,56 @@
+#pragma once
+
+#include "CoreMinimal.h"
+#include "Components/ActorComponent.h"
+#include "PryorsRecordRules.h"
+#include "PryorsCaseWatch.generated.h"
+
+class APryorsCar;
+class APryorsCharacter;
+class APryorsFieldCache;
+class APryorsHouse;
+class APryorsPlayerController;
+
+// What the police learn about one player during a visit. On the owning PlayerController: the server collects the facts
+// and sends the player only what they prove. The rules are Core/PryorsRecordRules.h, the file Core/PryorsRecord.h.
+UCLASS()
+class UPryorsCaseWatch final : public UActorComponent
+{
+    GENERATED_BODY()
+public:
+    UPryorsCaseWatch();
+    virtual void BeginPlay() override;
+    virtual void TickComponent(float Delta,ELevelTick Type,FActorComponentTickFunction* Tick) override;
+
+    // Server. Null for bots, for who is not a thief and where nothing counts: the TestZone and the Alpha-Tester rooms.
+    static UPryorsCaseWatch* Of(const AController* Player);
+    static UPryorsCaseWatch* Of(const APryorsCharacter& Runner);
+    // The police were told about this place: it goes to whoever set the alarm off.
+    static void Raised(APryorsHouse& Home);
+
+    // Facts without more to look at go straight to the rules.
+    PryorsRecord::FNight Night;
+    void Took(APryorsHouse& Home,APryorsFieldCache& Box,uint8 Kind);
+    void Sold(int32 Credits);
+    void Stowed(const APryorsCar& Car);
+
+private:
+    UFUNCTION(Client,Reliable) void ClientNotes(const TArray<FIntPoint>& Notes);
+    APryorsPlayerController* Controller() const;
+    int32 Gold() const;
+    void Look(APryorsCharacter& Runner);
+    void Follow(APryorsCar& Car,const APryorsCharacter& Runner);
+
+    // The item leaves its container after the note is taken, so the container is looked at on the next tick.
+    struct FTaken
+    {
+        PryorsRecord::FTake What;
+        TWeakObjectPtr<APryorsHouse> Home;
+        TWeakObjectPtr<APryorsFieldCache> Box;
+    };
+    TArray<FTaken> Taken;
+    TWeakObjectPtr<APryorsHouse> Alarm;      // last place that rang because of this player
+    TWeakObjectPtr<APryorsCharacter> Body;
+    int32 Bank=0;                               // bank of the river: 1 Porto, 2 Gaia, 0 not known
+    bool bHadArmour=false;
+};

@@ -2,6 +2,7 @@
 #include "PryorsMaps.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
@@ -206,6 +207,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
                 {
                     const int32 Value=Other->Goods().Value()+Other->FieldLootValue(false);
                     UHeistMissions::Arrested(PC,Suspect,Value);
+                    if (auto* Dossier=UPryorsCaseWatch::Of(Other)) Dossier->Night.Arrest();
                     // Only goods that ClearJob is about to confiscate can enter evidence.
                     for (TActorIterator<APryorsHouse> It(GetWorld());It;++It)
                         if (It->SiteId==35)

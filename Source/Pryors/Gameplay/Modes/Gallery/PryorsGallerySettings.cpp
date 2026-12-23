@@ -242,6 +242,23 @@ void APryorsGallery::BasementProbe(const FString& Folder)
     Press(10.7f,EKeys::Escape);
     Press(12.6f,EKeys::Escape);
     Time+=14.6f;
+    // The police file: open, half way through a turn, the last sheet, the cover falling, and back.
+    At(Time,[](APryorsGallery& G) { G.MenuRow=PryorsMenu::File; G.Action(EKeys::Enter); });
+    const auto FileClock=MakeShared<TPair<double,uint64>>();
+    At(Time+3.4f,Shot(TEXT("file")));
+    At(Time+3.6f,[FileClock](APryorsGallery&) { *FileClock={FPlatformTime::Seconds(),GFrameCounter}; });
+    At(Time+5.6f,[FileClock](APryorsGallery&)
+    {
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_BASEMENT file ms=%.2f gpu=%.2f"),(FPlatformTime::Seconds()-FileClock->Key)*1000./
+            FMath::Max<uint64>(1,GFrameCounter-FileClock->Value),FPlatformTime::ToMilliseconds(RHIGetGPUFrameCycles()));
+    });
+    Press(5.8f,EKeys::E);
+    At(Time+6.15f,Shot(TEXT("file-turn")));
+    Press(7.2f,EKeys::E);
+    At(Time+8.4f,Shot(TEXT("file-last")));
+    Press(8.6f,EKeys::Escape);
+    At(Time+8.95f,Shot(TEXT("file-shut")));
+    Time+=12.f;
     Page(TEXT("wardrobe"),PryorsMenu::Outfit);
     At(Time+1.f,Shot(TEXT("back")));
     At(Time+2.f,[](APryorsGallery&) { FPlatformMisc::RequestExit(false); });

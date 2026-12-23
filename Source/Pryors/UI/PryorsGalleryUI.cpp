@@ -390,6 +390,11 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
             for (int32 I=0;I<PryorsPhone::PointCount && Phone.bSpots;++I) Phone.bSpots=P->Basement->Where(PryorsPhone::EPoint(I),Phone.Spot[I]);
             Layer=PryorsPhone::Paint(Phone,G,Out,Layer);
         }
+        if (const auto& Dossier=P->Dossier;Dossier.View.Fly>0 && !P->bBase)
+        {
+            Dossier.bSpot=P->Basement && P->Basement->FileEdge(Dossier.Spot);
+            Layer=PryorsPoliceFile::Paint(Dossier,G,Out,Layer);
+        }
         if (const auto& Cabinet=P->Cabinet;Cabinet.View.Fly>0 && !P->bBase)
         {
             using namespace PryorsGuildCabinet;
@@ -608,6 +613,11 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     if (P->Phone.bOpen && P->View==EGalleryView::Menu)
     {
         PryorsPhone::MouseDown(P->Phone,V);
+        return FReply::Handled();
+    }
+    if (P->Dossier.bOpen && P->View==EGalleryView::Menu)
+    {
+        PryorsPoliceFile::MouseDown(P->Dossier,V);
         return FReply::Handled();
     }
     if (P->Store.bOpen && P->View==EGalleryView::Menu)

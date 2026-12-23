@@ -1,6 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsHouse.h"
 #include "Missions/HeistMissions.h"
+#include "PryorsCaseWatch.h"
 #include "PryorsCharacter.h"
 #include "PryorsFieldCache.h"
 #include "PryorsFieldInventoryUI.h"
@@ -143,6 +144,11 @@ void APryorsPlayerController::AdvanceFurniture()
         return;
     }
     Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+    if (auto* Dossier=UPryorsCaseWatch::Of(this))
+    {
+        Dossier->Night.Open(Home->SiteId,Index,Home->LootCycle);
+        if (Home->SiteId==29 && BayHeists::IsControl(29,Index)) Dossier->Night.SwitchCameras();
+    }
     if (Home->SiteId==32 && Index<4)
         if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(Home->SiteId,Index);
     Home->Crime(*Runner);

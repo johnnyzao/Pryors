@@ -316,6 +316,7 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             if (!Basement) Basement=GetWorld()->SpawnActor<APryorsMenuScene>();
             if (!bMap) WorldMap=PryorsWorldMap::FMap();
             Phone=PryorsPhone::FPhone();
+            Dossier=PryorsPoliceFile::FDossier();
             Cabinet=PryorsGuildCabinet::FCabinet();
             if (!Store.bOpen) Store=PryorsStoreCase::FCase();
             SettingsWall=PryorsSettingsWall::FWall();
@@ -344,6 +345,8 @@ void APryorsGallery::UpdateBasement()
     Basement->StorePaper(Store.Paper());
     Basement->Settings=SettingsWall.View;
     Basement->SettingsPaper(SettingsWall.Paper());
+    Basement->Dossier=Dossier.View;
+    Basement->FilePapers(Dossier);
     Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
     if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
@@ -368,7 +371,7 @@ void APryorsGallery::MenuSound(float Dt)
 {
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
-    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
+    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
     PryorsSfx::SetBasement(Place==EPlaceSound::Basement);
     if (!Music) Music=MakeShared<FPryorsMenuMusic>();
     if (Place!=EPlaceSound::Basement) Music->Stop();
@@ -412,6 +415,20 @@ void APryorsGallery::PhoneTick(float Dt)
     PryorsPhone::Tick(Phone,bNear,Dt);
     for (const auto& Cue : Phone.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Phone.Cues.Reset();
+}
+
+void APryorsGallery::OpenFile()
+{
+    PryorsPoliceFile::Open(Dossier);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_FILE open proven=%d fame=%d"),Dossier.File.ProvenCount(),Dossier.File.Fame);
+}
+
+void APryorsGallery::FileTick(float Dt)
+{
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    PryorsPoliceFile::Tick(Dossier,Dt);
+    for (const auto& Cue : Dossier.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
+    Dossier.Cues.Reset();
 }
 
 void APryorsGallery::SetCursorMode(bool bEnable)
@@ -470,6 +487,7 @@ void APryorsGallery::Action(FKey K)
         }
         if (bMap) { MapResult(PryorsWorldMap::Key(WorldMap,K)); return; }
         if (Phone.bOpen) { PryorsPhone::Key(Phone,K); return; }
+        if (Dossier.bOpen) { PryorsPoliceFile::Key(Dossier,K); return; }
         // The camera is still coming back: only Enter counts, and turns it round.
         if (Away())
         {
@@ -477,6 +495,7 @@ void APryorsGallery::Action(FKey K)
             else if (K==EKeys::Enter && Store.View.Fly>0) OpenStore();
             else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
             else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
+            else if (K==EKeys::Enter && Dossier.View.Fly>0) OpenFile();
             else if (K==EKeys::Enter) OpenMap();
             return;
         }
@@ -496,6 +515,7 @@ void APryorsGallery::Action(FKey K)
             else if (MenuRow==PryorsMenu::Guild) OpenGuild();
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else if (MenuRow==PryorsMenu::Phone) OpenPhone();
+            else if (MenuRow==PryorsMenu::File) OpenFile();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
     }
@@ -612,6 +632,7 @@ void APryorsGallery::PlayerTick(float Dt)
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
     PhoneTick(Dt);
+    FileTick(Dt);
     GuildTick(Dt);
     StoreTick(Dt);
     SettingsTick(Dt);

@@ -6,6 +6,7 @@
 #include "PryorsRoles.h"
 #include "Heists/HouseRules.h"
 #include "Heists/Missions/HeistMissions.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "PryorsSfx.h"
 #include "PryorsAlpha.h"
 #include "PryorsPlayerState.h"
@@ -357,6 +358,7 @@ void APryorsGameMode::TradeStep()
         // include the dock credit even if persistence fails before the next RPC.
         It->Wallet.Credits+=Sale;
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
+        if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Sale);
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->ClientStatement(It->Wallet.Encode(),PryorsCity::Thief,Sale);

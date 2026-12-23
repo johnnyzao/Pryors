@@ -3,6 +3,7 @@
 #include "../TierThreeLayout.h"
 #include "../TierFourLayout.h"
 #include "PryorsCar.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "Heists/PryorsHouse.h"
 #include "PryorsCharacter.h"
 #include "PryorsCity.h"
@@ -883,6 +884,7 @@ void UHeistMissions::Finish(const TCHAR* Failure)
         const int32 Amount=FMath::Min(Prize,PryorsTrade::Limit-PC->Wallet.Credits);
         auto* Member=Ending->Find(Board);
         Board->Tell(JobDone);
+        if (auto* Dossier=UPryorsCaseWatch::Of(PC)) Dossier->Night.Finish();
         const bool Parcel=Ending->Task==Jobs::BankParcel && Board==this;
         const bool Paid=Member && Member->Reward.Pay(Amount,[PC,Picks,Parcel](int Value)
         {
