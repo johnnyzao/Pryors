@@ -58,5 +58,9 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     UE_LOG(LogTemp,Display,TEXT("PRYORS_STREET local=%d bot=%d look=%s"),bLocal,IsBot(),*Codes);
 #endif
     PryorsStreet::Wear(*GetMesh(),Look);
-    if (auto* Body=Cast<UPryorsBodyMesh>(GetMesh())) Body->Throw.bHush=PryorsStreet::IsHush(Look);
+    if (auto* Body=Cast<UPryorsBodyMesh>(GetMesh()))
+    {
+        Body->Throw.bHush=PryorsStreet::IsHush(Look);
+        Body->bRavenHands=Look[PryorsStreet::Sex]==1;
+    }
 }

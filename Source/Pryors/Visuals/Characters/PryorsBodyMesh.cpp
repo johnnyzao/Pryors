@@ -2585,7 +2585,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
         if (!HandlingShells() || !Held)
         {
-            PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack());
+            const double Lift=Runner->DesignIndex()==PryorsPump::Design ? 9. : 0.;
+            PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack(),0.,Lift,nullptr,bRavenHands);
             return;
         }
         const double Share=RestWeight>0.f ? Weight/RestWeight : 0.;
@@ -2746,7 +2747,6 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (PryorsSupportGrip).
-        // Only the pistols keep the clip's hand.
         static const FName GripName(TEXT("HandGrip_R"));
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(GripName);
@@ -2883,6 +2883,26 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 Left.NormalizeRotation();
                 PryorsSupportGrip::Stock(Pose,Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),Left*Pose[GripPartner],MirrorWeight,false);
             }
+        }
+    }
+    // After the carry layers. Release before the hands exchange roles on a shoulder switch.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootWeight>0.f && !Runner->Utility &&
+        ShootClip.Get() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() &&
+        !Runner->HandsTaken() && !IsSimulatingPhysics() && !bLoot && !HandGesture.Moving &&
+        !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()))
+    {
+        const auto* Held=HeldModel.Get();
+        const double Contact=ShootWeight*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        if (MirrorMesh.Get()!=Mesh || MirrorPartner.Num()!=Ref.GetNum()) BuildMirror(Ref);
+        if (Contact>0. && Pose.IsValidIndex(GripBone))
+        {
+            // The default shoulder uses HandGrip_R directly, even before the first mirror.
+            const FTransform Weapon=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None
+                ? Held->GetRelativeTransform() : HeldGrip*GripRight*Pose[GripBone];
+            const auto Fit=Shipyard::IsPistol(Runner->DesignIndex()) ? PryorsSupportGrip::Pistol : PryorsSupportGrip::LongGun;
+            Fit(Pose,Ref,Weapon,Runner->DesignIndex(),Contact,MirrorWeight>.5f,bRavenHands);
         }
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Runner && LoadingShells()) PlaceShell();

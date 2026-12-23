@@ -635,8 +635,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         Body->SetHandMirror(LeftHold,Dt,false);
         // While mirrored the body places the model itself (see UPryorsBodyMesh::HeldModel).
         bool bPlaced=LeftHold>0.f || Body->HandMirror()>0.f;
-        // The AWX stays put while the right hand leaves the grip to work the bolt.
-        bPlaced|=bGun && Action==2 && WorldDesign==PryorsBolt::Design;
+        // The AWX stays put through the fitted grip and bolt operation.
+        bPlaced|=bGun && WorldDesign==PryorsBolt::Design;
         // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
         bPlaced|=bGun && Shipyard::StockGrip(WorldDesign,Stock);
