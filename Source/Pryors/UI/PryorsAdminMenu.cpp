@@ -2,6 +2,7 @@
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "PryorsHeistAdmin.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsHomeMode.h"
 #include "Farm/PryorsFarmStore.h"
 #include "PryorsBlockShop.h"
@@ -70,16 +71,30 @@ namespace
         return Out;
     }
 
-    // Every entry is photographed from the model the game uses.
+    // Keep the mesh path for spawning, even when the catalogue uses an illustrated card.
     PryorsStudio::FSubject Subject(const FPryorsAdminMenu::FEntry& Entry)
     {
         using namespace PryorsStudio;
         switch (Entry.Kind)
         {
+        case FPryorsAdminMenu::WeaponDesign:
+        {
+            const auto& Design=Shipyard::Designs[Entry.Index & 255];
+            const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
+            return Card(FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
+        }
+        case FPryorsAdminMenu::TestAction:
+        {
+            const int32 Id=Entry.Index-PryorsHeistAdmin::Item;
+            if (Entry.Category==PryorsHeistAdmin::Loot && PryorsFieldInventoryUI::HasLootIcon(Id))
+                return Card(PryorsFieldInventoryUI::FieldIconPath(Id));
+            return {};
+        }
         case FPryorsAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FPryorsAdminMenu::CalderaUtility: return Utility(Entry.Index);
-        case FPryorsAdminMenu::TradeItem: return PryorsTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : PryorsStudio::Gear(Entry.Index);
+        case FPryorsAdminMenu::TradeItem:
+            return PryorsTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : PryorsStudio::Gear(Entry.Index);
         case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
         case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
         case FPryorsAdminMenu::AmmoStack: return Ammo(Entry.Index);
@@ -285,7 +300,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (const auto& Product:PryorsSC::Products())
     {
         if (Product.Id>=PryorsSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     PryorsHeistAdmin::Append(Items);
@@ -825,7 +840,7 @@ void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
         if (bHeists)
         {
             auto& Card = Out.Cards.Last();
-            Card.bEmpty = true;
+            Card.bEmpty = Card.Photo.Kind!=PryorsStudio::FSubject::Card;
             if (Items[I].Category == PryorsHeistAdmin::Sites ||
                 Items[I].Category == PryorsHeistAdmin::Missions) Card.Mark = Items[I].Detail;
         }

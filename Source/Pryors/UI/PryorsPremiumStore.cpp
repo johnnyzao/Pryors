@@ -63,7 +63,7 @@ void UPryorsPremiumStore::BeginStore(int32 InitialPage)
     for (int32 I = 0; I < PryorsSC::CosmeticCount; ++I)
     {
         const TCHAR* Name = Shipyard::IdForName(PryorsSC::Products()[I].Weapon);
-        const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
+        const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
     Page = FMath::Clamp(InitialPage, 0, 5);

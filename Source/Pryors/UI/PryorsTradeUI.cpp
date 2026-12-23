@@ -5,6 +5,7 @@
 #include "PryorsShops.h"
 #include "PryorsRoles.h"
 #include "Heists/TierTwo.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsKeys.h"
 #include "PryorsConnection.h"
 #include "PryorsPlayerState.h"
@@ -240,6 +241,8 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
         {
             const uint8 Kind=uint8(Id);
             const auto Def=PryorsFieldGrid::Describe(Kind);
+            if (PryorsFieldInventoryUI::HasLootIcon(Kind))
+                Card.Photo=PryorsStudio::Card(PryorsFieldInventoryUI::FieldIconPath(Kind));
             Card.Name=Def.Name;
             Card.Detail=Def.Detail;
             if (Def.Rarity<UE_ARRAY_COUNT(Tints)) Card.Tint=Tints[Def.Rarity];

@@ -125,7 +125,8 @@ namespace
             Icons[Id].Reset(LoadObject<UTexture2D>(nullptr,
                 Id>=PryorsTrade::Harbor && Id<=PryorsTrade::Riverside ? TEXT("/Game/Pryors/Equipment/Vest/T_Vest.T_Vest") :
                 Id==PryorsTrade::Pills ? TEXT("/Game/Pryors/Equipment/Pills/Icons2D/T_Supply_Painkillers.T_Supply_Painkillers") :
-                Id==PryorsTrade::MedicKit ? TEXT("/Game/Pryors/Equipment/MedicKit/Icons2D/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Id==PryorsTrade::MedicKit ? TEXT("/Game/Pryors/Equipment/MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit.T_Supply_MedicKit") :
+                Id==PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipment/ArmorPlate/V3Adaptive/T_Field_19.T_Field_19") :
                 Id==PryorsTrade::RepairKit ? TEXT("/Game/Pryors/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
                 *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
