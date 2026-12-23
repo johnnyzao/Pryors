@@ -138,22 +138,49 @@ void APryorsCharacter::RefreshPractice()
 {
     bAimPose=false;
     bHolstered=false;
-    ReloadUntil=EquipUntil=ServerReady=0;
+    ReloadUntil=EquipUntil=SwapReady=ServerReady=0;
+    DrawClock={};
     Charge=PryorsFps::Magazine(PrimaryDesign);
     SpareCharge=PryorsFps::Magazine(SidearmDesign);
 }
 void APryorsCharacter::Swap(){ ServerSwap(); }
 void APryorsCharacter::Reload(){ ServerReload(); }
+void APryorsCharacter::TickDrawClock(float Dt)
+{
+    if (!HasAuthority()) return;
+    const double Now=Clock();
+    // These poses own the hands and give the weapon back without the draw gesture.
+    if (Utility || HasCase() || Patient || ReloadUntil || ShowConsumeGesture() ||
+        Now-ThrowAt<UPryorsBodyMesh::FThrowPose::End-UPryorsBodyMesh::FThrowPose::Release)
+    {
+        DrawClock={};
+        // A weapon chosen meanwhile starts from the one in the hand.
+        if (Dt>0.f) return;
+    }
+    const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    const int32 Target=FPryorsBlockShop::EmptyHands(*this) ||
+        (Identity && Identity->Profile==PryorsCity::Civil) ? INDEX_NONE : DesignIndex();
+    DrawClock.Tick(Target,Dt);
+    // Covers the draws that start without a weapon key, such as the first weapon taken with empty hands.
+    const double Left=DrawClock.Remaining(Target);
+    if (Dt>0.f && Left>0. && EquipUntil<Now+Left-.05)
+    {
+        EquipUntil=Now+Left;
+        ForceNetUpdate();
+    }
+}
 void APryorsCharacter::ServerSwap_Implementation()
 {
     if (Utility) { ServerUtility_Implementation(0); return; }
     if (const auto* Shop=FPryorsBlockShop::For(*this); Shop && !Shop->bLab) return;
-    if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil) return;
+    if (!OnFootNow() || HasCase() || ReloadUntil || SwapLocked()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(GetController()); PC && PC->FieldReady() &&
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
+    TickDrawClock(0.f);
     bCompact=!bCompact;
     bHolstered=false;
-    EquipUntil=Clock()+.47;
+    SwapReady=Clock()+.47;
+    EquipUntil=Clock()+DrawClock.Remaining(DesignIndex());
     ForceNetUpdate();
 }
 void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
@@ -162,15 +189,20 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
-    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && Clock()<EquipUntil)) return;
+    if (Choice>=Shipyard::Count || !OnFootNow() || HasCase() || ReloadUntil || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
+    else TickDrawClock(0.f);
     {
         if (!bStow && Choice==DesignIndex())
         {
             if (!bToggle && !bHolstered) return;
             bHolstered=!bHolstered;
             if (bHolstered) { bAimPose=false; EndAim(); }
-            else EquipUntil=Clock()+.15;
+            else
+            {
+                SwapReady=Clock()+.15;
+                EquipUntil=Clock()+DrawClock.Remaining(Choice);
+            }
             ForceNetUpdate();
             return;
         }
@@ -180,7 +212,9 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
         Loaded=FMath::Min(Loaded,Capacity());
     }
     bHolstered=false;
-    EquipUntil=Clock()+.47;
+    SwapReady=Clock()+.47;
+    // A grenade put away leaves the weapon in the hand with the throw pose, in 0.25 s.
+    EquipUntil=Clock()+(bStow ? UPryorsBodyMesh::FThrowPose::DrawSeconds : DrawClock.Remaining(Choice));
     ForceNetUpdate();
 }
 void APryorsCharacter::ServerPendant_Implementation()
@@ -386,7 +420,14 @@ void APryorsCharacter::UpdateRig(float Dt)
     // The grenade is shown until the hand reaches the belt, also while it is being put away.
     const uint8 Held=Throw.Shown;
     const int32 Model=Utility || Releasing || bConsuming || bCompact ? 1 : 0;
-    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : EquipUntil>Now ? 3 : Running ? 1 : 0;
+    // The body clip under the draw gesture leaves before the gesture ends, so the arms land on the weapon hold.
+    if (EquipSeen!=EquipUntil)
+    {
+        EquipSeen=EquipUntil;
+        const double Left=EquipUntil-Now;
+        EquipShown=Now+(Left>.58 ? .47 : Left>.26 ? .15 : Left);
+    }
+    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : EquipShown>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
@@ -421,7 +462,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     }
     DrawIn=FMath::FInterpConstantTo(DrawIn,SightReach-Room,Dt,SightReach-Room>DrawIn ? 600.f : 240.f);
     const float ActionSeconds=Action==2 ? float(PryorsFps::ReloadSeconds(Design)) : .47f;
-    const double ActionEnd=Action==2 ? ReloadUntil : EquipUntil;
+    const double ActionEnd=Action==2 ? ReloadUntil : EquipShown;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Held ? 100+Held : Design;
     const uint8 Kit=Held || Releasing ? 0 : ActiveKit();

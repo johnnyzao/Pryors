@@ -2,7 +2,8 @@
 #include "CoreMinimal.h"
 #include "PryorsShipyard.h"
 
-// Visual clock only. The inventory remains authoritative even during a reversal.
+// The body runs one as a visual clock. The server runs its own (APryorsCharacter::DrawClock) to hold the shot
+// until the weapon is out. The inventory remains authoritative even during a reversal.
 struct FPryorsGesture10
 {
     int32 Model=INDEX_NONE;
@@ -96,6 +97,18 @@ struct FPryorsGesture10
             }
         }
         Release=FMath::Max(0.,Release-Dt);
+    }
+
+    // Seconds until Target is in the hand, following the same path as Advance.
+    double Remaining(int32 Target) const
+    {
+        if (!Initialized || Target==INDEX_NONE) return 0.;
+        if (Model==Target) return FMath::Max(0.,Duration()-Time);
+        FPryorsGesture10 Next;
+        Next.Model=Target;
+        if (Model==INDEX_NONE) return Next.Duration();
+        const double Turn=FMath::Min(Time,Gesture()*.36);
+        return Time-Turn+Next.Duration()-Turn/Gesture()*Next.Gesture();
     }
 
     double Sample() const
