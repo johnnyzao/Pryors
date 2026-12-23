@@ -611,7 +611,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         if (FieldLocalMode>Mode(EMode::Player))
         {
-            if (FieldLocalMode==Mode(EMode::Vehicle)) RequestField(0);
+            RequestField(0);
             return true;
         }
         if (auto* Box=APryorsFieldCache::Nearby(Runner))
