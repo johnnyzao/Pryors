@@ -87,7 +87,9 @@ bool FPryorsBlockShop::Near(const APryorsCharacter& P)
 bool FPryorsBlockShop::AtCars(const APryorsCharacter& P) const
 {
     return bLab && FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+CarDesk+FVector(0,0,95))<340 &&
-        FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
+        // The showroom camera faces the car, so only require a sightline to enter.
+        (View==EView::Showroom ||
+            FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+CarDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX);
 }
 
 void FPryorsBlockShop::ClearFleet()
