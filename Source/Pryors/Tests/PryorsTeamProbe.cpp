@@ -29,6 +29,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsBlock.h"
+#include "PryorsTestTown.h"
 #include "PryorsContact.h"
 #include "PryorsCar.h"
 #include "PryorsSettings.h"
@@ -198,6 +199,25 @@ void APryorsPlayerController::Probe()
             {
                 if (auto* Bot=GS->Block->Agents[7].Pawn.Get())
                     World->GetAuthGameMode<APryorsGameMode>()->Eliminate(Bot);
+            }
+            // Loot corner of the warehouse: stand before the chest of drawers or the cash table, or go back to the entrance.
+            if (Verb==TEXT("testzone") && (Arg==TEXT("drawers") || Arg==TEXT("cash") || Arg==TEXT("entrance")) &&
+                HasAuthority() && AdminMode() && GS->Block && GS->Block->Shop.bLab && GetPawn() &&
+                FParse::Param(FCommandLine::Get(),TEXT("HeistTest")))
+            {
+                FVector Spot=GS->Block->Spawn(0);
+                FRotator Aim=FRotator::ZeroRotator;
+                if (Arg!=TEXT("entrance"))
+                {
+                    FTransform Place=PryorsTestTown::CashTable();
+                    if (Arg==TEXT("drawers"))
+                        for (const auto& Piece:PryorsTestTown::Pieces())
+                            if (!Piece.Model) Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At);
+                    Spot=FPryorsBlock::Origin+Place.TransformPosition(FVector(85,0,100));
+                    Aim=FRotator(-24,Place.Rotator().Yaw+180,0);
+                }
+                GetPawn()->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);
+                SetControlRotation(Aim);
             }
             if (Verb==TEXT("catalog") && GS->Block && GS->Block->Shop.bLab && AdminMode() &&
                 FParse::Param(FCommandLine::Get(),TEXT("TestZonePhotos")) && Arg.IsNumeric())

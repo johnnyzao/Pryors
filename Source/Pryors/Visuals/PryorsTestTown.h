@@ -15,5 +15,7 @@ namespace PryorsTestTown
         double Yaw;
     };
     TConstArrayView<FPiece> Pieces();
+    // Middle of the cash table on the floor, from FPryorsBlock::Origin. Its front is +X.
+    FTransform CashTable();
     void Build(AActor& Owner);
 }

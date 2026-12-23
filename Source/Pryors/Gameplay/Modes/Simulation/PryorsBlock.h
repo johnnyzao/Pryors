@@ -46,10 +46,6 @@ struct FPryorsBlock
     void ResetRig(APryorsGameMode& GM);
     bool HoldRig(APryorsCharacter& Bot);
     void TendRig(UWorld& World);
-    // Furniture under test, in front of the TestZone entrance and facing it. It closes and refills when you walk away.
-    inline static const FVector FurniturePost{-4720,210,0};
-    TWeakObjectPtr<class APryorsFieldCache> Furniture;
-    void TendFurniture(APryorsGameMode& GM,const APryorsCharacter& Runner);
     // Furniture of the town, one piece spawned per frame. Each closes and refills when you walk away.
     TArray<TWeakObjectPtr<class APryorsFieldCache>> TownFurniture;
     void TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner);

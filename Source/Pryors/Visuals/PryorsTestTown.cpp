@@ -303,6 +303,12 @@ TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
     return List;
 }
 
+FTransform PryorsTestTown::CashTable()
+{
+#define TOWN_CASH(X,Y,Yaw) return FTransform(FRotator(0,Yaw,0),FVector(X,Y,0));
+#include "PryorsTestTownPlan.inl"
+}
+
 void PryorsTestTown::Build(AActor& Owner)
 {
     auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
