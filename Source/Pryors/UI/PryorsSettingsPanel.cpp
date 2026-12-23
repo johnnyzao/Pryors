@@ -32,7 +32,7 @@ namespace PryorsSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{18,19,20,21,22,23,24,25,-1}},
             {TEXT("Image"),{28,27,33,29,26,30,31,32,-1}},
-            {TEXT("HUD and camera"),{17,11,47,-1,-1,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{17,11,49,47,-1,-1,-1,-1,-1}}
         };
         // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
@@ -112,6 +112,8 @@ namespace PryorsSettingsPanel
                 return TEXT("Shows FPS in the top right corner. Detailed adds the 1% low, CPU and GPU times and, online, ping and packet loss.");
             case EPryorsSetting::Shoulder:
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
+            case EPryorsSetting::DrivingCrosshair:
+                return TEXT("Keeps your crosshair on screen while you drive a car or motorcycle.");
             case EPryorsSetting::ScopeSensitivity:
                 return TEXT("Mouse multiplier when looking through a sniper scope. At 1.00, aim slows down in proportion to the zoom.");
             default:
@@ -124,6 +126,7 @@ namespace PryorsSettingsPanel
         static_assert(General[34]==EPryorsSetting::AutoReload && General[35]==EPryorsSetting::Language);
         static_assert(General[36]==EPryorsSetting::NametagNames && General[40]==EPryorsSetting::Guild && General[44]==EPryorsSetting::GuildColor);
         static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics && General[48]==EPryorsSetting::Music);
+        static_assert(General[49]==EPryorsSetting::DrivingCrosshair);
 
         EResult Result(PryorsCrosshairPage::EAnswer Answer)
         {

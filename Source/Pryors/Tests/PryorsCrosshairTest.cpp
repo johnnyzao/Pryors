@@ -140,6 +140,14 @@ void APryorsGallery::CrosshairProbe(const FString& Path)
         {6.8f,[Report,Click](APryorsGallery& G){
             Click(G,PryorsCrosshairPage::Reset);
             Report(TEXT("reset"),Current()==FStyle());
+            // The crosshair at the wheel starts on, switches from its row and is written to the file.
+            const int32 Row=int32(EPryorsSetting::Count)-1;
+            bool bSaved=true;
+            const bool bStart=PryorsSettings::DrivingCrosshair();
+            const bool bOff=G.Prefs.Step(PryorsSettingsPanel::General[Row],1,G.GetWorld()) && !PryorsSettings::DrivingCrosshair();
+            GConfig->GetBool(PryorsSettings::Section,TEXT("DrivingCrosshair"),bSaved,GGameUserSettingsIni);
+            Report(TEXT("driving"),bStart && bOff && !bSaved && G.Prefs.Step(EPryorsSetting::DrivingCrosshair,1,G.GetWorld()) &&
+                PryorsSettings::DrivingCrosshair());
         }},
         {7.6f,[Report](APryorsGallery& G){
             G.Action(EKeys::Tab);

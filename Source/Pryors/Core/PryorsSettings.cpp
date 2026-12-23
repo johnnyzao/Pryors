@@ -212,6 +212,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     case EPryorsSetting::Resolution: return TEXT("Resolution");
     case EPryorsSetting::Borderless: return TEXT("Borderless fullscreen");
     case EPryorsSetting::Language: return TEXT("Language");
+    case EPryorsSetting::DrivingCrosshair: return TEXT("Crosshair while driving");
     default: return TEXT("");
     }
 }
@@ -223,6 +224,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
     if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
     if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
     if (Setting==EPryorsSetting::ConfirmDelete) return bConfirmDelete;
+    if (Setting==EPryorsSetting::DrivingCrosshair) return DrivingCrosshair();
     return Setting==EPryorsSetting::Confirmation && bConfirm;
 }
 
@@ -367,6 +369,30 @@ bool PryorsSettings::SetScopeSensitivity(float Value)
     return true;
 }
 
+namespace
+{
+    constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
+    bool& DrivingCrosshairValue()
+    {
+        static bool bValue=[]
+        {
+            bool bSaved=true;
+            if (UseMatchSettingsConfig()) GConfig->GetBool(PryorsSettings::Section,DrivingCrosshairKey,bSaved,GGameUserSettingsIni);
+            return bSaved;
+        }();
+        return bValue;
+    }
+}
+
+bool PryorsSettings::DrivingCrosshair() { return DrivingCrosshairValue(); }
+
+void PryorsSettings::SetDrivingCrosshair(bool bShow)
+{
+    DrivingCrosshairValue()=bShow;
+    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,DrivingCrosshairKey,bShow,GGameUserSettingsIni);
+    Save();
+}
+
 bool PryorsSettings::UsesFile() { return UseMatchSettingsConfig(); }
 
 void PryorsSettings::Save()
@@ -382,6 +408,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
         Save();
         return true;
     }
+    if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
@@ -479,6 +506,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     using namespace PryorsSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
     if (Setting==EPryorsSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
+    if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
