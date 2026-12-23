@@ -166,12 +166,6 @@ void APryorsPlayerController::ClientUseInterrupted_Implementation(int32 ItemId,u
 void APryorsPlayerController::CancelUseOnShot(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || GetPawn()!=&Runner) return;
-    // The hands leave the lock, so the piece stays closed.
-    if (Runner.UnlockStart>0. && OpeningFurniture.IsValid())
-    {
-        ReleaseFurniture();
-        ClientFieldAccess(FieldAuthorityRequest,0);
-    }
     if (PryorsConsume::ShotCancels(Applying)) InterruptUse(Runner);
 }
 
