@@ -130,6 +130,7 @@ public:
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
     void ResetTestZoneInventory(APryorsCharacter& Runner);
+    bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
     bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.

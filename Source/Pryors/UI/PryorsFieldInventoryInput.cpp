@@ -100,6 +100,14 @@ namespace
     }
 }
 
+PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
+{
+    FPryorsFieldItem Item{1,Kind,0,true};
+    Item.Rarity=PryorsFieldGrid::Legendary;
+    Item.Count=Count;
+    return Card(Item);
+}
+
 bool APryorsPlayerController::FieldMouse(FVector2D& Position,float& Width,float& Height) const
 {
     int32 W=0,H=0;

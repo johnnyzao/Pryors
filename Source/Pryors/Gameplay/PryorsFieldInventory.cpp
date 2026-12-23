@@ -9,6 +9,7 @@
 #include "TimerManager.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
+#include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "PryorsLootReveal.h"
 #include "PryorsBay.h"
@@ -196,6 +197,53 @@ void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
     GiveTestZoneGrenades(*GetWorld(),FieldPack);
     bFieldReady=true;
     SyncFieldPack(Runner);
+}
+
+bool APryorsPlayerController::ChooseCombatKit(APryorsCharacter& Runner,int32 Choice)
+{
+    namespace Kits=PryorsCombatKits;
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    auto* Shop=FPryorsBlockShop::For(Runner);
+    if (!Game || !Shop || !Shop->bLab || Shop->View!=FPryorsBlockShop::EView::CombatKits ||
+        GetNetMode()!=NM_Standalone || !AdminMode() || GetPawn()!=&Runner || !bFieldReady ||
+        Choice<0 || Choice>=Kits::Count || FieldShortcuts.Num()<2) return false;
+
+    // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.
+    const auto Pair=Kits::Choices[Choice];
+    auto Gear=FieldEquipment;
+    auto Pack=FieldPack;
+    auto Carry=Wallet.Carry;
+    Pack.RemoveAll([](const FPryorsFieldItem& Item){return IsAmmo(Item.Kind);});
+    const auto Allocate=[Game]{return Game->AllocateFieldItem();};
+    for (const uint8 Kind:Kits::Supplies)
+    {
+        const int32 Target=Kits::SupplyCount(Kind);
+        const int32 Missing=Target-Units(Pack,Kind);
+        const bool Trial=PryorsTrade::TrialKit(Kind);
+        if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate))) return false;
+        if (!Trial) Carry=Carry-PryorsTrade::Unit(Kind)*PryorsTrade::Amount(Carry,Kind)+PryorsTrade::Unit(Kind)*Target;
+    }
+    for (int32 Slot=0;Slot<2;++Slot)
+    {
+        const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;
+        auto* Weapon=Find(Gear,FieldShortcuts[Slot]);
+        if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
+        Weapon->Kind=uint8(WeaponBase+Design);
+        Weapon->Loaded=INDEX_NONE;
+        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),false,Allocate)) return false;
+    }
+    FieldEquipment=MoveTemp(Gear);
+    FieldPack=MoveTemp(Pack);
+    Wallet.Carry=Carry;
+    MagazineItem[0]=MagazineItem[1]=0;
+    Runner.PrimaryDesign=Pair.Primary;
+    Runner.SidearmDesign=Pair.Sidearm;
+    Runner.SelectDesign(Pair.Primary);
+    SyncMagazines(Runner);
+    SyncFieldPack(Runner);
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+    return true;
 }
 
 bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)

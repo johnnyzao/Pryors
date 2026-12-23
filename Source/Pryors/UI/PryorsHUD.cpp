@@ -334,6 +334,14 @@ void APryorsHUD::DrawHUD()
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         if (GS->Block->Shop.View==FPryorsBlockShop::EView::Showroom) PryorsTurntable::Draw(Board,*Menu,GS->Block->Shop);
+        else if (GS->Block->Shop.View==FPryorsBlockShop::EView::CombatKits)
+        {
+            auto& Kits=GS->Block->Shop;
+            const int32 Hover=Kits.HoverKit(*Menu);
+            if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
+            Kits.LastKitHover=Hover;
+            PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
+        }
         else PryorsStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
         return;

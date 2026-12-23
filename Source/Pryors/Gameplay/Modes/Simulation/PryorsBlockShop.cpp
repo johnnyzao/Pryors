@@ -1,4 +1,5 @@
 #include "PryorsBlockShop.h"
+#include "PryorsCombatKits.h"
 #include "PryorsInteraction.h"
 #include "TimerManager.h"
 #include "PryorsHomeMode.h"
@@ -262,10 +263,41 @@ void FPryorsBlockShop::Select(int32 Id,APryorsCharacter& P)
     P.EquipUntil=0;
 }
 
+int32 FPryorsBlockShop::HoverKit(const APryorsPlayerController& PC) const
+{
+    int32 W=0,H=0;
+    float X=0,Y=0;
+    PC.GetViewportSize(W,H);
+    const float Scale=FMath::Min(W/1152.f,H/684.f);
+    if (Scale<=0 || !PC.GetMousePosition(X,Y)) return INDEX_NONE;
+    return PryorsCombatKits::Hit(FVector2D(X-W*.5f,Y-H*.5f)/Scale);
+}
+
 bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
 {
     using namespace PryorsDockStore;
     auto* P=Cast<APryorsCharacter>(PC.GetPawn());
+    if (View==EView::CombatKits)
+    {
+        if (!P || Key==EKeys::Escape)
+            SetView(PC,EView::Closed);
+        else if (Key==EKeys::Down || Key==EKeys::MouseScrollDown || Key==EKeys::Right)
+            Row=(Row+1)%PryorsCombatKits::Count;
+        else if (Key==EKeys::Up || Key==EKeys::MouseScrollUp || Key==EKeys::Left)
+            Row=(Row+PryorsCombatKits::Count-1)%PryorsCombatKits::Count;
+        else if (Key==EKeys::Enter || Key==EKeys::LeftMouseButton)
+        {
+            if (Key==EKeys::LeftMouseButton)
+            {
+                const int32 Hit=HoverKit(PC);
+                if (Hit==INDEX_NONE) return true;
+                Row=Hit;
+            }
+            if (PC.ChooseCombatKit(*P,Row)) SetView(PC,EView::Closed);
+            else PC.CityNotice(TEXT("No space in backpack"),true);
+        }
+        return true;
+    }
     if (!P || !Available(*P))
     {
         if (Open()) { SetView(PC,EView::Closed); return true; }
