@@ -18,6 +18,8 @@ namespace
         {PryorsTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {PryorsTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
         // ADREX and ORVEX: the cap between the teeth and the gulp.
         {PryorsTrade::Adrenaline,25,3,TEXT("Drink"),TEXT("Consumables")},
+        // Syringe while knocked: the needle and the plunger. A new hold resumes from the saved progress.
+        {PryorsTrade::Syringe,40,1,TEXT("Syringe"),TEXT("Consumables")},
         {PryorsTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {PryorsTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
     };
 }
