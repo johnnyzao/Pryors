@@ -123,7 +123,8 @@ struct FPryorsSCProbe
             if (Step==5)
             {
                 Key(EKeys::F6);
-                Check(PryorsPremiumStore::IsOpen(),TEXT("base shortcut"));
+                Check(!PryorsPremiumStore::IsOpen(),TEXT("no base shortcut"));
+                PryorsPremiumStore::Open(PC);
             }
             if (Step==6)
             {

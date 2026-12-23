@@ -8,6 +8,7 @@
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
+#include "PryorsGameState.h"
 #include "PryorsCity.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsDownRules.h"
@@ -272,6 +273,8 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Squad bot"), TEXT("TestZone · Join your squad or leave it"), {}, Testing, TestAction, 0});
     Items.Add({TEXT("Take a hit"), TEXT("60 damage to yourself · Knocks you or finishes you"), {}, Testing, TestAction, 1});
     Items.Add({TEXT("Hit vest"), TEXT("Up to 60 armor damage · No health loss"), {}, Testing, TestAction, 2});
+    Items.Add({TEXT("Restart practice"), TEXT("TestZone"), {}, Testing, TestAction, 3});
+    Items.Add({TEXT("Clear cars"), TEXT("TestZone"), {}, Testing, TestAction, 4});
 #if UE_BUILD_DEVELOPMENT
     Items.Add({TEXT("Advance farm time by 1 hour"),TEXT("The Basement"),{},Testing,TestAction,121901});
     Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
@@ -443,6 +446,19 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         }
         Status=PryorsSC::ResultText(Result);
         PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Latch);
+        return;
+    }
+    if (Entry.Kind==TestAction && (Entry.Index==3 || Entry.Index==4))
+    {
+        const auto* State=PC.GetWorld()->GetGameState<APryorsGameState>();
+        if (!PC.AdminMode() || !State || !State->Block)
+        {
+            Status=TEXT("Only available in TestZone");
+            return;
+        }
+        const bool Restart=Entry.Index==3;
+        SetOpen(PC,false);
+        PC.ServerTestZonePractice(Restart ? EPryorsTestZonePractice::Restart : EPryorsTestZonePractice::ClearCars);
         return;
     }
     if (Entry.Kind == TestAction && Entry.Index == PryorsHeistAdmin::Open)

@@ -234,7 +234,7 @@ struct FPryorsLootTest
                 if (!bItems)
                 {
                     if (Case==Mirrored || Case==Shot)
-                        for (const EInputEvent Event:{IE_Pressed,IE_Released}) Press(EKeys::N,Event);
+                        Runner->PerspectiveOptions.bShoulderFlipped=true;
                     return true;
                 }
             }

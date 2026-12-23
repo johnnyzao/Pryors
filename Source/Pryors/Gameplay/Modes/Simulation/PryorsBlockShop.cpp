@@ -129,7 +129,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
     auto* World=PC.GetWorld();
     if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model)) return;
     // A cold order waits for render buffers without blocking play. Revalidate
-    // the controller, world and request on every retry, including after F5/F6.
+    // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
     if (!PryorsFleetMeshes::PrepareGarageCar(Model))
     {
@@ -176,7 +176,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
             Fleet.Add(Car);
-            if (bShared) Deliveries.Add(TWeakObjectPtr<APryorsCar>(Car),TWeakObjectPtr<APryorsPlayerController>(&PC));
+            Deliveries.Add(TWeakObjectPtr<APryorsCar>(Car),TWeakObjectPtr<APryorsPlayerController>(&PC));
             if (PC.IsLocalController()) PryorsSfx::PurchaseCue(&PC);
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE car=%d bay=%d"),Model,I+1);
             Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
@@ -192,8 +192,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
         Deliveries.Remove(Fleet[Oldest]);
         Fleet.RemoveAt(Oldest);
     }
-    Say(bShared ? FString(TEXT("Spots occupied")) :
-        TEXT("Spots occupied   /   ")+PryorsKeys::Name(EPryorsAction::Trial2)+TEXT(" to clear"));
+    Say(TEXT("Spots occupied"));
 }
 
 bool FPryorsBlockShop::Available(const APryorsCharacter& P)
@@ -268,12 +267,6 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
     }
     if (bLab && PC.AdminMode())
     {
-        if (PryorsKeys::Is(EPryorsAction::TestZoneCars,Key) || PryorsKeys::Is(EPryorsAction::TestZoneShop,Key))
-        {
-            const EView Target=PryorsKeys::Is(EPryorsAction::TestZoneCars,Key) ? EView::Cars : EView::Shop;
-            SetView(PC,View==Target ? EView::Closed : Target);
-            return true;
-        }
         if (!Open() && AtCars(*P) && PryorsKeys::Is(EPryorsAction::Use,Key))
         {
             SetView(PC,EView::Showroom);
@@ -439,7 +432,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         for (int32 I:APryorsCar::GarageCars)
             Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I-APryorsCar::FirstGarageCar]});
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::TestZoneCars),TEXT("Close")});
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
     const bool Buying=View==EView::Shop;
@@ -468,7 +461,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             Card.Body=Users(I);
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
-        Out.Hints.Add({PryorsKeys::Name(EPryorsAction::TestZoneShop),TEXT("Close")});
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
     const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
@@ -496,7 +489,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         if (!Buying && !Slots.IsValidIndex(I)) return FString();
         return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
     };
-    Out.Hints.Add({bLab ? PryorsKeys::Name(EPryorsAction::TestZoneShop) : FString(TEXT("Esc")),TEXT("Close")});
+    Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
 }
 
 void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCharacter& P) const
@@ -508,7 +501,7 @@ void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCha
     if (Slots.IsEmpty())
     {
         B.Say(TEXT("Empty hands"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? PryorsKeys::Name(EPryorsAction::TestZoneShop)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
+        B.Say(bLab ? PryorsKeys::Name(EPryorsAction::Admin)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
         return;
     }
     for (int32 I=0;I<Slots.Num();++I)

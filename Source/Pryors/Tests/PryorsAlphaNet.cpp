@@ -475,13 +475,13 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (const FString Error=Fault(PC,Runner,PryorsAlpha::Plates); !Error.IsEmpty()) { Finish(Error); return; }
         ++Visits;
         PC.ServerTestZoneCar(7);
-        PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Input(PC,PryorsKeys::Get(EPryorsAction::Trial3));
+        PC.ServerTestZonePractice(EPryorsTestZonePractice::Targets);
         Advance(Stage,TEXT("rejoined"));
         break;
     case 6:
         if (!Waited(1.5) || FVector::Dist2D(Runner.GetActorLocation(),FPryorsBlock::TargetAccess)>180) return;
-        PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Input(PC,PryorsKeys::Get(EPryorsAction::Trial2));
-        PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Input(PC,PryorsKeys::Get(EPryorsAction::Trial1));
+        PC.ServerTestZonePractice(EPryorsTestZonePractice::ClearCars);
+        PC.ServerTestZonePractice(EPryorsTestZonePractice::Restart);
         Advance(Stage,TEXT("practice-reset-requested"));
         break;
     default: break;

@@ -8,6 +8,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsAlphaNet.h"
 #include "PryorsBlock.h"
+#include "PryorsCar.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsFonts.h"
 #include "PryorsSettings.h"
@@ -114,12 +115,15 @@ void APryorsPlayerController::ApplyAdminFlight(APryorsCharacter& Runner,bool bFl
     Move->BrakingDecelerationFlying=bLab ? 24000.f : 5000.f;
     if (bLab && bFly) Move->MaxAcceleration=20000.f;
     else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
+    if (!bFly && !Runner.CanExitNoclip())
+        Runner.SetActorLocation(Runner.LastClearPosition,false,nullptr,ETeleportType::TeleportPhysics);
     Move->SetMovementMode(bFly ? MOVE_Flying : MOVE_Falling);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_ADMIN flight=%d server=%d"),int32(bFly),int32(HasAuthority()));
 }
 
 bool APryorsPlayerController::ToggleAdminFlight(APryorsCharacter& Runner)
 {
+    if (!AdminMode() || Runner.Ride || Runner.Out() || GetPawn()!=&Runner) return false;
     const bool bFly=!Runner.GetCharacterMovement()->IsFlying();
     ApplyAdminFlight(Runner,bFly);
     if (!HasAuthority()) ServerAdminFlight(bFly);
@@ -192,7 +196,9 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
     auto* World=GetWorld();
     auto* State=World->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!AdminMode() || !PryorsAlpha::Active(World) || !State->Block || !Runner) return;
+    if (!AdminMode() || !State || !State->Block || !Runner) return;
+    const bool Solo=GetNetMode()==NM_Standalone && !PryorsAlpha::Active(World);
+    if (!Solo && !PryorsAlpha::Active(World)) return;
     auto& TestZone=*State->Block;
     switch (Action)
     {
@@ -200,6 +206,7 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
         if (auto* Game=World->GetAuthGameMode<APryorsGameMode>())
         {
             if (Runner->GetCharacterMovement()->IsFlying()) ApplyAdminFlight(*Runner,false);
+            if (Solo) { TestZone.Reset(*Game,false); return; }
             Game->ResetRunner(Runner,true);
             ResetTestZoneInventory(*Runner);
             TestZone.Shop.ClearDeliveredCars(*this);
@@ -208,7 +215,18 @@ void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZ
         break;
     case EPryorsTestZonePractice::ClearCars:
         if (Runner->Ride) CityNotice(TEXT("Exit the car before clearing the TestZone"),true);
-        else CityNotice(TestZone.Shop.ClearDeliveredCars(*this) ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        else
+        {
+            int32 Cleared=TestZone.Shop.ClearDeliveredCars(*this);
+            if (Admin)
+            {
+                for (auto& Ref:Admin->Spawned)
+                    if (auto* Car=Cast<APryorsCar>(Ref.Get()); Car && !Car->Driver && !Car->Seats() && Car->Destroy()) ++Cleared;
+                Admin->Spawned.RemoveAll([](const auto& Ref){ return !Ref.IsValid(); });
+                if (!IsLocalController()) ClientAdminStatus(FString(),Admin->SpawnedCount());
+            }
+            CityNotice(Cleared ? TEXT("Your empty cars were cleared") : TEXT("No empty cars of yours to clear"));
+        }
         break;
     case EPryorsTestZonePractice::Targets:
         TestZone.GoToTargets(*this);

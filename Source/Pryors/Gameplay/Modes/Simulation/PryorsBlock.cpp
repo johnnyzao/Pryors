@@ -535,13 +535,10 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
         }
         if (Shop.Input(PC,Key)) return true;
         if (!PC.AdminMode()) return false;
-        if (PryorsKeys::Is(EPryorsAction::Trial1,Key)) { PC.ServerTestZonePractice(EPryorsTestZonePractice::Restart); return true; }
-        if (PryorsKeys::Is(EPryorsAction::Trial2,Key)) { PC.ServerTestZonePractice(EPryorsTestZonePractice::ClearCars); return true; }
-        if (PryorsKeys::Is(EPryorsAction::Trial3,Key)) { PC.ServerTestZonePractice(EPryorsTestZonePractice::Targets); return true; }
         if (!PryorsKeys::Is(EPryorsAction::Flight,Key)) return false;
         auto* P=Cast<APryorsCharacter>(PC.GetPawn());
         if (P && !P->Ride && !P->Out())
-            Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
+            Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Noclip · Point the camera and move forward") : TEXT("Noclip off"));
         return true;
     }
     auto* GM=World->GetAuthGameMode<APryorsGameMode>();
@@ -551,54 +548,10 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
     {
         auto* P=Visitor(World);
         if (!P || P->Ride || P->Out()) return true;
-        Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Flight · Point the camera and move forward") : TEXT("Flight off"));
+        Announce(World,PC.ToggleAdminFlight(*P) ? TEXT("Noclip · Point the camera and move forward") : TEXT("Noclip off"));
     }
     else if (PryorsKeys::Is(EPryorsAction::Leave,Key))
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"));
-    else if (Shop.bLab)
-    {
-        if (PryorsKeys::Is(EPryorsAction::Trial1,Key)) Reset(*GM,false);
-        else if (PryorsKeys::Is(EPryorsAction::Trial3,Key)) GoToTargets(PC);
-        else if (PryorsKeys::Is(EPryorsAction::Trial2,Key))
-        {
-            if (auto* P=Visitor(World); P && !P->Ride)
-            {
-                Shop.ClearFleet();
-                Announce(World,TEXT("TestZone cleared of cars"));
-            }
-            else Announce(World,TEXT("Exit the car before clearing the TestZone"));
-        }
-        else return false;
-    }
-    else if (PryorsKeys::Is(EPryorsAction::Trial1,Key) || PryorsKeys::Is(EPryorsAction::Trial2,Key))
-        Reset(*GM,PryorsKeys::Is(EPryorsAction::Trial2,Key));
-    else if (PryorsKeys::Is(EPryorsAction::Trial3,Key)) Traffic(*GM,true);
-    else if (PryorsKeys::Is(EPryorsAction::Trial4,Key))
-    {
-        APryorsCharacter* Nearest=nullptr;
-        double Distance=1e9;
-        for (int32 I : {4,5,1,2})
-        {
-            auto* Bot=Agents[I].Pawn.Get();
-            if (!Bot || Bot->Out() || !PC.GetPawn()) continue;
-            const double D=FVector::Dist2D(PC.GetPawn()->GetActorLocation(),Bot->GetActorLocation());
-            if (D<Distance) { Distance=D; Nearest=Bot; }
-        }
-        if (Nearest) GM->Eliminate(Nearest);
-    }
-    else if (PryorsKeys::Is(EPryorsAction::Practice,Key))
-    {
-        bPaused=!bPaused;
-        if (bPaused)
-        {
-            for (auto& Agent : Agents)
-                if (Agent.Pawn.IsValid()) Agent.Pawn->GetCharacterMovement()->StopMovementImmediately();
-            for (int32 I=0;I<2;++I)
-                if (auto* Car=Cars[I].Get(); Car && !Car->Driver) { Car->Speed=0; Car->ClearContact(); }
-        }
-        else TrafficAt=World->GetTimeSeconds()+1;
-        Announce(World,bPaused ? TEXT("Automatic activity paused") : TEXT("Activity resumed"));
-    }
     else return false;
     return true;
 }

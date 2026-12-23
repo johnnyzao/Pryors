@@ -93,7 +93,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             };
             UI.Frame(Mid-255,H*.5f-154,510,308,Sand,3);
             Mark(-5000,0,TEXT("SHOPS")); Mark(3000,-3500,TEXT("RAMPS"));
-            Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,*(GS.bAlpha ? FString(TEXT("TARGETS")) : PryorsKeys::Name(EPryorsAction::Trial3)+TEXT("  TARGETS"))); Mark(-7000,4000,TEXT("SLALOM"));
+            Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,TEXT("TARGETS")); Mark(-7000,4000,TEXT("SLALOM"));
             for (const auto& Agent:Agents) if (Agent.Pawn.IsValid())
             {
                 const auto Pt=Chart.Project(Agent.Pawn->GetActorLocation());
@@ -107,7 +107,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             auto Here=Chart.Project(P.GetActorLocation());
             B.Icon(Pointer,Here.X,Here.Y,24,90+PC.GetControlRotation().Yaw);
             if (GS.bAlpha) UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Leave room"),Mid,H*.5f+185,17,Haze,600,1);
-            else UI.Say(PryorsKeys::Name(EPryorsAction::Trial1)+TEXT("   Restart      ")+PryorsKeys::Name(EPryorsAction::Trial2)+TEXT("   Clear cars      ")+PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
+            else UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
         }
         return;
     }
@@ -127,7 +127,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         B.Label(TEXT("SLALOM"),L+408,T+182,14,Mint,90);
         B.Label(TEXT("PRACTICE"),L+150,T+182,14,Mint,90);
         B.Label(TEXT("DOCK 09"),L+269,T+342,14,Gold,94);
-        B.Label(PryorsKeys::Name(EPryorsAction::Flight)+TEXT("  Flight    ")+PryorsKeys::Name(EPryorsAction::Trial1)+TEXT("  Restart    ")+PryorsKeys::Name(EPryorsAction::Trial2)+TEXT("  Role"),L+53,T+386,14,Light,490);
+        B.Label(PryorsKeys::Name(EPryorsAction::Flight)+TEXT("  Noclip"),L+53,T+386,14,Light,490);
         const auto Store=Point(Origin+FPryorsBlockShop::Counter);
         B.Shape(Store.X,Store.Y,6,false,Sea);
         B.Label(TEXT("SHOP"),Store.X-18,Store.Y+10,13,Light,55);

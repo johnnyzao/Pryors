@@ -243,7 +243,6 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Reload,&APryorsCharacter::Reload);
     Bind(A::Swap,&APryorsCharacter::Swap);
     Bind(A::Guide,&APryorsCharacter::ToggleGuide);
-    Bind(A::Sound,&APryorsCharacter::ToggleSound);
     KeyRevision=PryorsKeys::Revision();
     Local->AddMappingContext(OnFoot,0);
 }
@@ -526,7 +525,6 @@ void APryorsCharacter::EndAim()
     if (bAiming) { bAiming=false; UpdatePace(); }
 }
 void APryorsCharacter::ToggleGuide(){ bShowGuide=!bShowGuide; }
-void APryorsCharacter::ToggleSound(){ AdjustMatchSetting(EPryorsSetting::Confirmation,1); }
 void APryorsCharacter::SuspendMatchInput()
 {
     StopFire();
@@ -615,9 +613,35 @@ bool APryorsCharacter::HasCase() const
     return GS && GS->Courier==this;
 }
 
+bool APryorsCharacter::CanExitNoclip() const
+{
+    const auto* Capsule=GetCapsuleComponent();
+    return !GetWorld()->OverlapBlockingTestByChannel(GetActorLocation(),FQuat::Identity,
+        Capsule->GetCollisionObjectType(),Capsule->GetCollisionShape(),
+        FCollisionQueryParams(SCENE_QUERY_STAT(NoclipExit),false,this),FCollisionResponseParams(WalkingResponses));
+}
+
+void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
+{
+    Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    auto* Capsule=GetCapsuleComponent();
+    if (GetCharacterMovement()->IsFlying() && PreviousMode!=MOVE_Flying)
+    {
+        LastClearPosition=GetActorLocation();
+        WalkingResponses=Capsule->GetCollisionResponseToChannels();
+        Capsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+    }
+    else if (PreviousMode==MOVE_Flying && !GetCharacterMovement()->IsFlying())
+    {
+        Capsule->SetCollisionResponseToChannels(WalkingResponses);
+    }
+}
+
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (GetCharacterMovement()->IsFlying() && (HasAuthority() || IsLocallyControlled()) && CanExitNoclip())
+        LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
         if (auto* LocalPC=Cast<APryorsPlayerController>(Controller)) LocalPC->CashTick(*this);
     UpdateScopeZoom(DeltaSeconds);
@@ -656,17 +680,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         (PC->bShop && !PryorsMaps::AtMarket(GetWorld(),GetActorLocation()))))
         PC->TradeMenu(false,false);
 #if !UE_BUILD_SHIPPING
-    if (IsLocallyControlled() && HasAuthority() && PC && !PC->SettingsOpen())
-    {
-        auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-        if (GM && GM->bBalcony)
-        {
-            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial1)) GM->PrepareTrial(1);
-            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial2)) GM->PrepareTrial(2);
-            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial3)) GM->PrepareTrial(3);
-            if (PryorsKeys::Pressed(PC,EPryorsAction::Trial4) && HasCase()) GM->StartTrial(true);
-        }
-    }
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsWalkthrough")))
         PryorsWalkthrough::Tick(*this);
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadStrideTest")))
@@ -755,8 +768,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bCanLook)
     {
         float X=0,Y=0;
-        if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityDown)) AdjustMatchSetting(EPryorsSetting::Sensitivity,-1);
-        if (PryorsKeys::Pressed(PC,EPryorsAction::SensitivityUp)) AdjustMatchSetting(EPryorsSetting::Sensitivity,1);
         UtilityInput();
         if (!Shop && !PC->FieldReady())
         {
@@ -809,8 +820,19 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bHolstered && !Utility) EndAim();
     // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
     if (bAimReleasePending && Now-LastShotAt>=PryorsFps::ShotAimLock) EndAim();
-    if (bCanLook && PryorsKeys::Pressed(PC,EPryorsAction::Shoulder))
-        PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+    if (bCanLook)
+    {
+        for (bool Alt : {false,true})
+        {
+            const FKey Key=PryorsKeys::Get(EPryorsAction::Shoulder,Alt);
+            if (!Key.IsValid() || (PC->AdminMode() && PryorsKeys::Is(EPryorsAction::Flight,Key))) continue;
+            if (PC->WasInputKeyJustPressed(Key))
+            {
+                PerspectiveOptions.bShoulderFlipped=!PerspectiveOptions.bShoulderFlipped;
+                break;
+            }
+        }
+    }
     UpdateShoulder(DeltaSeconds);
     if (const bool bLeft=Shoulder.Side()<0.f; bLeft!=bLeftHold)
     {

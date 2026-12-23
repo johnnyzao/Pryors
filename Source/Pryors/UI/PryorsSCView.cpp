@@ -3,8 +3,6 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsShipyard.h"
-#include "PryorsHomeMode.h"
-#include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
@@ -174,21 +172,16 @@ void BeginTrial(APryorsPlayerController& PC)
 
 bool Shortcut(APryorsPlayerController& PC,FKey Key)
 {
-    if (Key!=EKeys::Escape && Key!=EKeys::F6) return false;
+    if (Key!=EKeys::Escape) return false;
     if (PC.Trading() || PC.FieldOpen() || PC.SettingsOpen() || PC.MapOpen() ||
         (PC.Admin && PC.Admin->bOpen) || PC.GetNetMode()!=NM_Standalone) return false;
     const int32 Id=TrialId(*PC.GetWorld());
-    if (Key==EKeys::Escape && DesignFor(Id)!=INDEX_NONE)
+    if (DesignFor(Id)!=INDEX_NONE)
     {
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true,FString::Printf(TEXT("SCBack=%d"),Id));
         return true;
     }
-    const auto* Home=PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>();
-    if (Key!=EKeys::F6 || !Home || Home->Bunker.Modal() || PC.bShowMouseCursor) return false;
-    if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn())) Runner->SuspendMatchInput();
-    PC.FlushPressedKeys();
-    PryorsPremiumStore::Open(PC);
-    return true;
+    return false;
 }
 
 void Dress(UStaticMeshComponent& Part,int32 Design,bool bLocal)
