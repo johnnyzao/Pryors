@@ -229,8 +229,8 @@ namespace PryorsSfx
             return FString::Printf(TEXT("/Game/Pryors/Audio/Menu/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Drawer_"),7)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/Furniture/%s.%s"),Name,Name);
-        if (FCString::Strnicmp(Name,TEXT("Series13_Hush_"),14)==0 || FCString::Strnicmp(Name,TEXT("Series13_Raven_"),15)==0)
-            return FString::Printf(TEXT("/Game/Pryors/Audio/KillGrunts/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Series13_Bone_"),14)==0)
+            return FString::Printf(TEXT("/Game/Pryors/Audio/KillBone/%s.%s"),Name,Name);
         static const TSet<FName> Replacements={
             TEXT("GT_Crash"),TEXT("GT_Landing"),TEXT("GT_Skid"),
             TEXT("EngineLoop"),TEXT("Horn"),TEXT("Siren"),TEXT("SFX_Harbour"),

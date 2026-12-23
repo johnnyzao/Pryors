@@ -30,7 +30,7 @@ CONSUMABLES = "-pryorsconsumables" in ue.SystemLibrary.get_command_line().lower(
 COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
-KILL_GRUNTS = "-pryorskillgrunts" in ue.SystemLibrary.get_command_line().lower()
+KILL_BONE = "-pryorskillbone" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
@@ -49,9 +49,10 @@ elif GRENADES:
     counts = {"Pin": 3, "Throw": 3, "Mist_Bounce": 3, "Tremor_Bounce": 3, "Glare_Bounce": 3, "Kelp_Bounce": 3,
               "Mist": 2, "Tremor": 3, "Glare": 3, "Kelp": 2}
     NAMES = [f"S_{cue}_{i}" for cue, count in counts.items() for i in range(1, count+1)]
-elif KILL_GRUNTS:
-    BANK = BANK.with_name("KillGrunts")
-    NAMES = [f"Series13_{who}_{v}" for who in ("Hush", "Raven") for v in "AB"]
+elif KILL_BONE:
+    # Same names as PryorsHitFeedback.cpp. The only stereo bank.
+    BANK = BANK.with_name("KillBone")
+    NAMES = [f"Series13_Bone_{v}" for v in "AB"]
 elif FURNITURE:
     BANK = BANK.with_name("Furniture")
     NAMES = ["Drawer_A", "Drawer_B"]
@@ -98,8 +99,8 @@ def destination(name):
         return DEST + "/WeaponSwap"
     if GRENADES:
         return "/Game/Pryors/Caldera"
-    if KILL_GRUNTS:
-        return DEST + '/KillGrunts'
+    if KILL_BONE:
+        return DEST + '/KillBone'
     if FURNITURE:
         return DEST + '/Furniture'
     if GESTURE:
@@ -128,10 +129,11 @@ def destination(name):
 
 def pcm(path):
     with wave.open(str(path), "rb") as stream:
-        if stream.getparams()[:3] != (1, 2, 48000) or not stream.getnframes():
-            raise ValueError(f"Expected mono PCM16/48 kHz: {path}")
+        channels = 2 if KILL_BONE else 1
+        if stream.getparams()[:3] != (channels, 2, 48000) or not stream.getnframes():
+            raise ValueError(f"Expected {channels} channel PCM16/48 kHz: {path}")
         data = stream.readframes(stream.getnframes())
-        if len(data) != 2 * stream.getnframes() or not any(data):
+        if len(data) != 2 * channels * stream.getnframes() or not any(data):
             raise ValueError(f"Truncated or empty: {path}")
         return memoryview(data).cast("h")
 
