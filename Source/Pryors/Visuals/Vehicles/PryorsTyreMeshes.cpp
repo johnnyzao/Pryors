@@ -91,6 +91,7 @@ UStaticMesh* PryorsTyreMeshes::Fleet(const PryorsFleetMeshes::FGeometry& Source)
     const auto& Shape=*Source.Tyre;
     PryorsFleetMeshes::FGeometry Bare;
     Bare.Paint=Source.Paint;
+    Bare.Atlas=Source.Atlas;
     int32 Index=0;
     for (const auto& Section:Source.Sections)
     {
