@@ -275,7 +275,7 @@ int32 PryorsFieldGrid::StackLimit(uint8 Kind)
     if (Kind==Cash) return CashStack;
     if (Kind==100) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
-    return PryorsTrade::Valid(Kind) ? PryorsTrade::Stack(Kind) : 1;
+    return PryorsTrade::Valid(Kind) || PryorsTrade::TrialKit(Kind) ? PryorsTrade::Stack(Kind) : 1;
 }
 
 int32 PryorsFieldGrid::FindStack(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell)

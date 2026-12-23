@@ -16,6 +16,7 @@
 #include "PryorsCarLook.h"
 #include "PryorsRoadAck.h"
 #include "PryorsLootGesture.h"
+#include "PryorsDrink.h"
 #include "PryorsCharacter.generated.h"
 
 class UAudioComponent;
@@ -42,6 +43,10 @@ public:
     APryorsCharacter(const FObjectInitializer& ObjectInitializer);
     // The object on its way to the backpack (PryorsLootGesture.cpp). Only drawn, never decides what is taken.
     FPryorsLootThrow Loot;
+    // ADREX and ORVEX, drunk with the free hand (PryorsDrink.cpp).
+    FPryorsDrink Drink;
+    bool Drinking() const { return Drink.Start>=0. && Drink.bOwns; }
+    double ShownShotAt() const { return IsLocallyControlled() ? LastShotAt : RemoteAt; }
     // An item left a container at this point. Full marks a complete stack of cash.
     UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside=true);
     int32 VisiblePack=0;

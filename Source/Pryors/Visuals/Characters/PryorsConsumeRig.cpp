@@ -120,6 +120,8 @@ uint8 APryorsCharacter::SupplyInHand() const
 bool APryorsCharacter::ShowConsumeGesture() const
 {
     if (Out() || !SupplyInHand()) return false;
+    // ADREX and ORVEX leave the weapon in the hand (PryorsDrink.cpp).
+    if (PryorsTrade::TrialKit(SupplyInHand())) return false;
     // Knocked: only the legendary syringe, injected even while crawling.
     if (Downed() && SupplyInHand()!=PryorsTrade::Syringe) return false;
     const double Now=Clock();

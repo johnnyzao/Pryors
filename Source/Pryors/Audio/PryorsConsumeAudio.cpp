@@ -16,6 +16,8 @@ namespace
         {PryorsTrade::Pills,20,2,TEXT("Pills"),TEXT("Consumables")}, {PryorsTrade::Pills,25,2,TEXT("Pills"),TEXT("Consumables")},
         {PryorsTrade::MedicKit,50,4,TEXT("Kit"),TEXT("Consumables")}, {PryorsTrade::MedicKit,55,4,TEXT("Kit"),TEXT("Consumables")},
         {PryorsTrade::RepairKit,60,5,TEXT("RepairKit"),TEXT("WeaponGesture")}, {PryorsTrade::RepairKit,65,5,TEXT("RepairKit"),TEXT("WeaponGesture")},
+        // ADREX and ORVEX: the cap between the teeth and the gulp.
+        {PryorsTrade::Adrenaline,25,3,TEXT("Drink"),TEXT("Consumables")},
         {PryorsTrade::Plate,20,6,TEXT("Plate"),TEXT("Consumables")}, {PryorsTrade::Harbor,20,7,TEXT("Vest"),TEXT("WeaponGesture")}
     };
 }
@@ -54,13 +56,14 @@ void APryorsCharacter::UpdateConsumeAudio()
             }
     }
     // The weapon goes away and comes back within the same take.
-    if (!ShowConsumeGesture() && (!Consuming ||
+    // The vial only sounds while the free hand holds it.
+    if (PryorsTrade::TrialKit(Consuming) ? !Drinking() : !ShowConsumeGesture() && (!Consuming ||
         PryorsConsume::GestureBeat(Consuming,ConsumeStart,ConsumeEnd,Clock())==PryorsConsume::EBeat::Hands))
     {
         if (AudioUseGroup!=INDEX_NONE) StopConsumeAudio();
         return;
     }
-    const int32 Item=Consuming>=PryorsTrade::Harbor && Consuming<=PryorsTrade::Riverside ? PryorsTrade::Harbor : Consuming;
+    const int32 Item=PryorsTrade::TrialKit(Consuming) ? PryorsTrade::Adrenaline : Consuming>=PryorsTrade::Harbor && Consuming<=PryorsTrade::Riverside ? PryorsTrade::Harbor : Consuming;
     const int32 Tenths=FMath::RoundToInt((ConsumeEnd-ConsumeStart)*10.);
     int32 Group=INDEX_NONE;
     for (int32 Index=0;Index<int32(UE_ARRAY_COUNT(SliceClips));++Index)
