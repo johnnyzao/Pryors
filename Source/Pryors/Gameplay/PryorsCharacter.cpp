@@ -382,6 +382,14 @@ void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_Net
 {
     PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),bInside);
 }
+void APryorsCharacter::ShowSweep_Implementation(APryorsFieldCache* Shelf,const TArray<uint8>& Places)
+{
+    if (Shelf) PryorsLootGesture::PlayShelf(*this,*Shelf,Places);
+}
+void APryorsCharacter::StopSweep_Implementation()
+{
+    PryorsLootGesture::StopShelf(*this);
+}
 void APryorsCharacter::StartFire()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;

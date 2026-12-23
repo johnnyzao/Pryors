@@ -299,6 +299,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         else Box.Stock=Fill(Model);
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
+        Box.Dress();
         UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
     };
     if (TownFurniture.Num()<Pieces.Num())

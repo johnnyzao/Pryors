@@ -2919,14 +2919,14 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         auto* Held=HeldModel.Get();
         const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
         const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
-        PryorsLootGesture::Apply(Animated,Ref,*Runner,Floor);
+        PryorsLootGesture::Apply(Animated,Ref,*Runner,Floor,LastTurned);
         // Already placed by the layers above: it goes with the hand that holds it.
         if (bPlaced)
         {
             const FTransform Moved=Model*Animated[Holding];
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
-        PryorsLootGesture::Place(Animated,Ref,*Runner,Floor);
+        PryorsLootGesture::Place(Animated,Ref,*Runner,Floor,LastTurned);
     }
     // ADREX and ORVEX: the free hand drinks over the finished pose and the other keeps the weapon.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && PryorsDrink::Active(*Runner) &&
