@@ -4,6 +4,8 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
+#include "PryorsPlayerState.h"
+#include "PryorsCombatKits.h"
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
@@ -11,6 +13,7 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGallery.h"
 #include "PryorsGameState.h"
+#include "PryorsGameMode.h"
 #include "PryorsCasings.h"
 #include "PryorsCharacter.h"
 #include "PryorsMenu.h"
@@ -25,7 +28,7 @@
 
 namespace
 {
-    bool bHost=false, bOver=false;
+    bool bHost=false, bOver=false, bTeamsOnly=false;
     int32 Stage=0, MenuStage=0, Port=0, Visits=0;
     double Since=0;
     FString Folder;
@@ -52,6 +55,8 @@ void FPryorsAlphaNet::Start(UPryorsConnection& Link)
     FString Role;
     if (!FParse::Value(FCommandLine::Get(),TEXT("PryorsAlphaNet="),Role)) return;
     bHost=Role==TEXT("host");
+    bTeamsOnly=FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams"));
+    if (bTeamsOnly) MenuStage=2;
     FParse::Value(FCommandLine::Get(),TEXT("PryorsAlphaPort="),Port);
     FParse::Value(FCommandLine::Get(),TEXT("PryorsAlphaShots="),Folder);
     Since=FPlatformTime::Seconds();
@@ -75,6 +80,33 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
         if (World->GetNetMode()!=NM_Standalone || !PC->GetPawn() || !PC->FieldReady() || !Waited(1.)) return;
         if (MenuStage==2)
         {
+            if (bTeamsOnly)
+            {
+                auto& Block=*World->GetGameState<APryorsGameState>()->Block;
+                if (FVector::Dist2D(PC->GetPawn()->GetActorLocation(),Block.Spawn(0))>10.)
+                { Finish(TEXT("solo entry moved")); return; }
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET solo entry verified"));
+                auto& Shop=Block.Shop;
+                if (Shop.View!=FPryorsBlockShop::EView::Teams) { Finish(TEXT("missing team menu")); return; }
+                static bool TeamShot=false;
+                if (!TeamShot)
+                {
+                    Shot(bHost ? TEXT("team-host.png") : TEXT("team-guest.png"));
+                    TeamShot=true;
+                    Since=FPlatformTime::Seconds();
+                    return;
+                }
+                Shop.Row=0;
+                Shop.Input(*PC,bHost ? EKeys::Up : EKeys::Down);
+                Shop.Input(*PC,EKeys::Enter);
+                if (PC->RoomTeam!=(bHost ? 2 : 1) || Shop.View!=FPryorsBlockShop::EView::CombatKits)
+                { Finish(TEXT("team selection")); return; }
+                Shop.Row=bHost ? 2 : 0;
+                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FPryorsBlockShop::EView::CarDraw) { Finish(TEXT("kit selection")); return; }
+                // This fixture opens a room immediately, before solo practice starts.
+                Shop.SetView(*PC,FPryorsBlockShop::EView::Closed);
+            }
             PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::F4,IE_Pressed,1.f));
             if (!PC->bRoomOpen) { Finish(TEXT("room controls unavailable")); return; }
             if (!bHost)
@@ -103,6 +135,82 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
             PC->RoomRow=2;
             Advance(MenuStage,TEXT("reconnect"));
             PC->RoomInput(EKeys::Enter);
+        }
+        return;
+    }
+    if (bTeamsOnly)
+    {
+        if (Waited(90.)) { Finish(TEXT("team replication timeout")); return; }
+        if (!PC->FieldReady()) return;
+        static bool CheckingReturn=false;
+        if (CheckingReturn)
+        {
+            auto& Shop=World->GetGameState<APryorsGameState>()->Block->Shop;
+            if (!bHost && Shop.View==FPryorsBlockShop::EView::Teams)
+            {
+                if (!PC->bChoosingReturn || !PC->bShowMouseCursor) { Finish(TEXT("return focus")); return; }
+                Shop.Row=2;
+                Shop.Input(*PC,EKeys::Enter);
+                if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("return kit missing")); return; }
+                Shop.Row=1;
+                Shop.Input(*PC,EKeys::Enter);
+                return;
+            }
+            if (!bHost && (PC->bChoosingReturn || Shop.Open())) return;
+            for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+            {
+                if (bHost && *It==PC) continue;
+                auto* Body=Cast<APryorsCharacter>(It->GetPawn());
+                if (!Body || Body->Out() || !Body->East() || !It->FieldOwnsDesign(PryorsCombatKits::Choices[1].Primary)) return;
+                if (FVector::Dist2D(Body->GetActorLocation(),PryorsAlpha::EntryCentre(true))>PryorsAlpha::EntryRadius) return;
+                Advance(Stage,TEXT("death-team-kit-east"));
+                Finish();
+                return;
+            }
+            return;
+        }
+        if (bHost && !Stage)
+        {
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET room port=%d"),World->URL.Port);
+            Advance(Stage,TEXT("waiting"));
+        }
+        const auto* Own=PC->GetPlayerState<APryorsPlayerState>();
+        if (!Own) return;
+        for (const auto& Entry:World->GetGameState<APryorsGameState>()->PlayerArray)
+        {
+            const auto* Other=Cast<APryorsPlayerState>(Entry.Get());
+            if (!Other || Other==Own || Other->IsABot() || Other->IsInactive()) continue;
+            const auto Kit=PryorsCombatKits::Choices[bHost ? 2 : 0];
+            if (Own->bEast!=bHost || Other->bEast==bHost || Own->Profile==Other->Profile ||
+                !PC->FieldOwnsDesign(Kit.Primary) || !PC->FieldOwnsDesign(Kit.Sidearm) ||
+                PC->FieldReserve(Kit.Primary)!=PryorsCombatKits::Reserve(Kit.Primary)) return;
+            if (bHost)
+            {
+                auto* HostPawn=Cast<APryorsCharacter>(PC->GetPawn());
+                auto* GuestPawn=Cast<APryorsCharacter>(Other->GetPawn());
+                if (!HostPawn || !GuestPawn) return;
+                const auto InRing=[](const APryorsCharacter& Runner,bool East)
+                {
+                    return FVector::Dist2D(Runner.GetActorLocation(),PryorsAlpha::EntryCentre(East))<=PryorsAlpha::EntryRadius;
+                };
+                if (!InRing(*HostPawn,true) || !InRing(*GuestPawn,false))
+                { Finish(TEXT("incorrect initial team entry")); return; }
+                auto* Mode=World->GetAuthGameMode<APryorsGameMode>();
+                const FVector Occupied=GuestPawn->GetActorLocation();
+                GuestPawn->SetActorLocation(HostPawn->GetActorLocation()+FVector(0,160,0));
+                HostPawn->SetActorLocation(Occupied);
+                Mode->ResetRunner(GuestPawn,true);
+                const double Gap=FVector::Dist2D(HostPawn->GetActorLocation(),GuestPawn->GetActorLocation());
+                if (!InRing(*GuestPawn,false) || Gap<120.)
+                { Finish(TEXT("blocked west respawn")); return; }
+                Mode->ResetRunner(HostPawn,true);
+                if (!InRing(*HostPawn,true)) { Finish(TEXT("incorrect east respawn")); return; }
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET team entries and returns verified occupied gap=%.0f"),Gap);
+            }
+            Advance(Stage,TEXT("replicated-teams-and-kit"));
+            CheckingReturn=true;
+            if (bHost) World->GetAuthGameMode<APryorsGameMode>()->Eliminate(Cast<APryorsCharacter>(Other->GetPawn()));
+            return;
         }
         return;
     }
@@ -202,7 +310,7 @@ void FPryorsAlphaNet::Host(UWorld& World)
         const double Gap=FVector::Dist2D(Own->GetActorLocation(),Rival->GetActorLocation());
         if (Gap<120) return FString::Printf(TEXT("entries overlap %.0f"),Gap);
         for (const auto* Runner : {Own,Rival})
-            if (const double Away=FVector::Dist2D(Runner->GetActorLocation(),PryorsAlpha::EntryCentre()); Away>PryorsAlpha::EntryRadius)
+            if (const double Away=FVector::Dist2D(Runner->GetActorLocation(),PryorsAlpha::EntryCentre(Runner->East())); Away>PryorsAlpha::EntryRadius)
                 return FString::Printf(TEXT("entry outside the circle %.0f"),Away);
         UE_LOG(LogTemp,Display,TEXT("ALPHA_NET entries gap=%.0f"),Gap);
         return {};

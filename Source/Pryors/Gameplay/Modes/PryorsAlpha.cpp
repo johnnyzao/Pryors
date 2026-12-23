@@ -1,4 +1,5 @@
 #include "PryorsAlpha.h"
+#include "PryorsCombatKits.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
 #include "PryorsFieldGrid.h"
@@ -38,28 +39,71 @@ bool PryorsAlpha::Equips(const UWorld* World)
         World->URL.HasOption(TEXT("Kit"));
 }
 
-void PryorsAlpha::AssignSide(const UWorld& World,APryorsPlayerState& Player)
+void PryorsAlpha::AssignSide(const UWorld& World,APryorsPlayerState& Player,const FString& Side)
 {
     int32 Balance=0;
     if (const auto* State=World.GetGameState<APryorsGameState>())
         for (const auto& Other : State->PlayerArray)
             if (const auto* Rival=Cast<APryorsPlayerState>(Other.Get()); Rival && Rival!=&Player && !Rival->IsInactive() && !Rival->IsABot())
                 Balance+=Rival->bEast ? -1 : 1;
-    Player.bEast=Balance>0;
+    Player.bEast=Side==TEXT("East") || (Side!=TEXT("West") && Balance>0);
     Player.Profile=Player.bEast ? PryorsCity::Police : PryorsCity::Thief;
 }
 
-FVector PryorsAlpha::EntryCentre()
+FVector PryorsAlpha::EntryCentre(bool bEast)
 {
-    // Between the two shops, so each is equally close.
-    return FPryorsBlock::Origin+FVector(-4200,0,100);
+    // Mirror the two rings across the old shared entrance.
+    return FPryorsBlock::Origin+FVector(-4200+(bEast ? 650 : -650),0,100);
 }
 
-FTransform PryorsAlpha::Entry(int32 Index)
+FTransform PryorsAlpha::Entry(bool bEast,int32 Index)
 {
     // The ring leaves the capsule inside the circle and 250 cm between neighbours.
     const FVector Arm=FRotator(0,30+Index*360./EntryCount,0).Vector()*(EntryRadius-80);
-    return FTransform(FRotator::ZeroRotator,EntryCentre()+Arm);
+    return FTransform(FRotator::ZeroRotator,EntryCentre(bEast)+Arm);
+}
+
+void APryorsPlayerController::ClientChooseReturn_Implementation(int32 Team,int32 Kit)
+{
+    auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block) return;
+    CloseFieldInventory();
+    RoomTeam=Team;
+    RoomKit=Kit;
+    bChoosingReturn=true;
+    State->Block->Shop.OpenTeams(*this);
+}
+
+void APryorsPlayerController::ServerChooseReturn_Implementation(int32 Team,int32 Kit)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    auto* Identity=GetPlayerState<APryorsPlayerState>();
+    auto* Mode=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!bAwaitingReturn || !Runner || !Runner->Out() || !Mode || !Identity ||
+        !PryorsAlpha::Equips(GetWorld()) || Team<0 || Team>=PryorsCombatKits::TeamCount ||
+        Kit<0 || Kit>=PryorsCombatKits::Count) return;
+    RoomTeam=Team;
+    RoomKit=Kit;
+    if (PryorsAlpha::Active(GetWorld()))
+    {
+        PryorsAlpha::AssignSide(*GetWorld(),*Identity,Team==1 ? TEXT("West") : Team==2 ? TEXT("East") : TEXT(""));
+        Identity->ForceNetUpdate();
+    }
+    Mode->ResetRunner(Runner,true);
+    if (Runner->Out()) return;
+    ResetTestZoneInventory(*Runner);
+    bAwaitingReturn=false;
+    ClientReturnReady();
+}
+
+void APryorsPlayerController::ClientReturnReady_Implementation()
+{
+    bChoosingReturn=false;
+    auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block) return;
+    auto& Shop=State->Block->Shop;
+    if (GetNetMode()==NM_Standalone) Shop.BeginCarDraw(*this);
+    else Shop.SetView(*this,FPryorsBlockShop::EView::Closed);
 }
 
 void PryorsAlpha::Step(APryorsGameMode& Game)
@@ -110,6 +154,7 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
             Wallet.Carry+=Unit(Supply.Key)*FMath::Max(0,Supply.Value-PryorsFieldGrid::Units(FieldPouch,uint8(Supply.Key)));
     }
     // Weapons and shortcuts chosen by the player survive a knockout.
+    const bool bFirstKit=!bFieldReady && (PryorsAlpha::Active(GetWorld()) || bAwaitingReturn) && RoomKit!=INDEX_NONE;
     if (!bFieldReady) BeginField(Runner);
     UpdateMarketVest(Runner,Lookout,true);
     Runner.Armor=PryorsRules::PlateCapacity(Runner.PlateVest);
@@ -128,6 +173,8 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         }
     }
     FieldDefaultWeapon(Runner);
+    if (bFirstKit && !ApplyCombatKit(Runner,RoomKit))
+        UE_LOG(LogTemp,Warning,TEXT("PRYORS_ALPHA failed to apply entry kit %d"),RoomKit);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_ALPHA kit player=%d east=%d pack=%d equipment=%d armor=%d at=%s"),

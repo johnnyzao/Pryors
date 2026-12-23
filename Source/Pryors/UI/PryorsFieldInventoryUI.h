@@ -6,6 +6,7 @@
 class UTexture2D;
 namespace PryorsHUDCanvas { struct FClay; }
 
+struct FPryorsBlockShop;
 namespace PryorsFieldInventoryUI
 {
     enum class EMode : uint8 { Closed, Player, Loot, Vehicle };
@@ -129,7 +130,8 @@ namespace PryorsFieldInventoryUI
     FHit Hit(const FView& View,float Width,float Height,FVector2D Position);
     void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
     FItem KitCard(uint8 Kind,int32 Count);
-    void DrawCombatKits(const PryorsHUDCanvas::FClay& Board,float Width,float Height,int32 Row);
+    void DrawCarDraw(const PryorsHUDCanvas::FClay& Board,float Width,float Height,const FPryorsBlockShop& Shop);
+    void DrawCombatKits(const PryorsHUDCanvas::FClay& Board,float Width,float Height,int32 Row,bool Teams);
 
     // Seat picker of a car (PryorsSeats), drawn with the same veil, tiles and key caps as the inventory.
     struct FSeat

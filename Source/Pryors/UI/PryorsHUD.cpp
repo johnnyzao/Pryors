@@ -334,13 +334,16 @@ void APryorsHUD::DrawHUD()
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         if (GS->Block->Shop.View==FPryorsBlockShop::EView::Showroom) PryorsTurntable::Draw(Board,*Menu,GS->Block->Shop);
-        else if (GS->Block->Shop.View==FPryorsBlockShop::EView::CombatKits)
+        else if (GS->Block->Shop.View==FPryorsBlockShop::EView::CarDraw)
+            PryorsFieldInventoryUI::DrawCarDraw(Board,Width,Height,GS->Block->Shop);
+        else if (GS->Block->Shop.View==FPryorsBlockShop::EView::CombatKits ||
+            GS->Block->Shop.View==FPryorsBlockShop::EView::Teams)
         {
             auto& Kits=GS->Block->Shop;
             const int32 Hover=Kits.HoverKit(*Menu);
             if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
             Kits.LastKitHover=Hover;
-            PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
+            PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row,Kits.View==FPryorsBlockShop::EView::Teams);
         }
         else PryorsStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);

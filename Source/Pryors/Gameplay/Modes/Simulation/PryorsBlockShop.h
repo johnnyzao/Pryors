@@ -12,7 +12,14 @@ struct FPryorsBlockShop
 {
     inline static const FVector Counter{-1500,555,0};
     // Cars is the catalogue on its page. Showroom looks at the turntable, see PryorsTurntable.h.
-    enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom, CombatKits };
+    enum class EView : uint8 { Closed, Shop, Inventory, Cars, Showroom, Teams, CombatKits, CarDraw };
+    TArray<int32> DrawCars;
+    float DrawTime=0;
+    static constexpr float SpinSeconds=3.2f;
+    static constexpr float RevealSeconds=.95f;
+    void BeginCarDraw(APryorsPlayerController& PC);
+    void TickCarDraw(APryorsPlayerController& PC,float Delta);
+    float ReelPosition() const;
     bool bLab=false;
     inline static const FVector EquipmentDesk{-3850,825,0};
     // Kiosk of the car dealer, in front of the turntable.
@@ -27,7 +34,7 @@ struct FPryorsBlockShop
     int32 ClearDeliveredCars(APryorsPlayerController& PC);
     void BuyCar(APryorsPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's TestZone.
-    void DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat=INDEX_NONE);
+    void DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat=INDEX_NONE,bool bStartDriving=false);
     // Car and colour on the turntable, chosen on each machine by its own player.
     int32 Shown=4,ShownCoat=4;
     bool bTurning=false;
@@ -47,6 +54,7 @@ struct FPryorsBlockShop
     void Select(int32 Id,APryorsCharacter& P);
     bool Input(APryorsPlayerController& PC,const FKey& Key);
     int32 HoverKit(const APryorsPlayerController& PC) const;
+    void OpenTeams(APryorsPlayerController& PC);
     int32 LastKitHover=INDEX_NONE;
     void Page(const APryorsPlayerController& PC,PryorsStore::FPage& Out) const;
     void DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCharacter& P) const;

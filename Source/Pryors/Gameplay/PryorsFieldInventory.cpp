@@ -182,7 +182,8 @@ bool APryorsPlayerController::CanSelectUtility(uint8 Slot) const
 
 void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
 {
-    if (!AdminMode() || !GetWorld()->GetGameState<APryorsGameState>()->Block) return;
+    if (!HasAuthority() || (!AdminMode() && !PryorsAlpha::Active(GetWorld())) ||
+        !GetWorld()->GetGameState<APryorsGameState>()->Block) return;
     CloseFieldInventory();
     FieldPack.Reset();
     FieldEquipment.Reset();
@@ -201,11 +202,18 @@ void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
 
 bool APryorsPlayerController::ChooseCombatKit(APryorsCharacter& Runner,int32 Choice)
 {
+    auto* Shop=FPryorsBlockShop::For(Runner);
+    if (!Shop || !Shop->bLab || Shop->View!=FPryorsBlockShop::EView::CombatKits ||
+        GetNetMode()!=NM_Standalone || !AdminMode() || !ApplyCombatKit(Runner,Choice)) return false;
+    RoomKit=Choice;
+    return true;
+}
+
+bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choice)
+{
     namespace Kits=PryorsCombatKits;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-    auto* Shop=FPryorsBlockShop::For(Runner);
-    if (!Game || !Shop || !Shop->bLab || Shop->View!=FPryorsBlockShop::EView::CombatKits ||
-        GetNetMode()!=NM_Standalone || !AdminMode() || GetPawn()!=&Runner || !bFieldReady ||
+    if (!Game || GetPawn()!=&Runner || !bFieldReady ||
         Choice<0 || Choice>=Kits::Count || FieldShortcuts.Num()<2) return false;
 
     // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.
