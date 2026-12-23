@@ -317,6 +317,7 @@ void APryorsGallery::SwitchView(EGalleryView Next)
             if (!bMap) WorldMap=PryorsWorldMap::FMap();
             Phone=PryorsPhone::FPhone();
             Dossier=PryorsPoliceFile::FDossier();
+            Shelf=PryorsShelf::FShelf();
             Cabinet=PryorsGuildCabinet::FCabinet();
             if (!Store.bOpen) Store=PryorsStoreCase::FCase();
             SettingsWall=PryorsSettingsWall::FWall();
@@ -347,6 +348,8 @@ void APryorsGallery::UpdateBasement()
     Basement->SettingsPaper(SettingsWall.Paper());
     Basement->Dossier=Dossier.View;
     Basement->FilePapers(Dossier);
+    Basement->Shelf=Shelf.View;
+    Basement->ShelfPapers(Shelf.Paper(),Shelf.Fresh);
     Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
     if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
@@ -371,7 +374,7 @@ void APryorsGallery::MenuSound(float Dt)
 {
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const EPlaceSound Place=Booking || (View!=EGalleryView::Menu && !bFitting) ? EPlaceSound::None : bBase ? EPlaceSound::Base : EPlaceSound::Basement;
-    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
+    const bool bNear=!bFitting && !bSettings && !bMap && !Phone.bOpen && !Dossier.bOpen && !Shelf.bOpen && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen();
     PryorsSfx::SetBasement(Place==EPlaceSound::Basement);
     if (!Music) Music=MakeShared<FPryorsMenuMusic>();
     if (Place!=EPlaceSound::Basement) Music->Stop();
@@ -429,6 +432,23 @@ void APryorsGallery::FileTick(float Dt)
     PryorsPoliceFile::Tick(Dossier,Dt);
     for (const auto& Cue : Dossier.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Dossier.Cues.Reset();
+    if (Dossier.bBurn) { Dossier.bBurn=false; OpenShelf(true); }
+}
+
+void APryorsGallery::OpenShelf(bool bKeep)
+{
+    PryorsShelf::Open(Shelf,bKeep);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_SHELF open has=%d new=%d burning=%d"),FMath::CountBits(Shelf.View.On),FMath::CountBits(Shelf.Fresh),int32(bKeep));
+}
+
+void APryorsGallery::ShelfTick(float Dt)
+{
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    PryorsShelf::Tick(Shelf,Dt);
+    for (const auto& Cue : Shelf.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
+    Shelf.Cues.Reset();
+    if (Shelf.bMoved) PryorsSfx::Menu(this,PryorsSfx::EMenu::Move);
+    Shelf.bMoved=false;
 }
 
 void APryorsGallery::SetCursorMode(bool bEnable)
@@ -488,6 +508,7 @@ void APryorsGallery::Action(FKey K)
         if (bMap) { MapResult(PryorsWorldMap::Key(WorldMap,K)); return; }
         if (Phone.bOpen) { PryorsPhone::Key(Phone,K); return; }
         if (Dossier.bOpen) { PryorsPoliceFile::Key(Dossier,K); return; }
+        if (Shelf.bOpen) { PryorsShelf::Key(Shelf,K); return; }
         // The camera is still coming back: only Enter counts, and turns it round.
         if (Away())
         {
@@ -496,6 +517,7 @@ void APryorsGallery::Action(FKey K)
             else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
             else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
             else if (K==EKeys::Enter && Dossier.View.Fly>0) OpenFile();
+            else if (K==EKeys::Enter && Shelf.View.Fly>0) OpenShelf();
             else if (K==EKeys::Enter) OpenMap();
             return;
         }
@@ -516,6 +538,7 @@ void APryorsGallery::Action(FKey K)
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else if (MenuRow==PryorsMenu::Phone) OpenPhone();
             else if (MenuRow==PryorsMenu::File) OpenFile();
+            else if (MenuRow==PryorsMenu::Shelf) OpenShelf();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }
     }
@@ -633,6 +656,7 @@ void APryorsGallery::PlayerTick(float Dt)
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
     PhoneTick(Dt);
     FileTick(Dt);
+    ShelfTick(Dt);
     GuildTick(Dt);
     StoreTick(Dt);
     SettingsTick(Dt);

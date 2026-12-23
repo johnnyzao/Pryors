@@ -395,6 +395,7 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
             Dossier.bSpot=P->Basement && P->Basement->FileEdge(Dossier.Spot);
             Layer=PryorsPoliceFile::Paint(Dossier,G,Out,Layer);
         }
+        if (P->Shelf.View.Fly>0 && !P->bBase) Layer=PryorsShelf::Paint(P->Shelf,G,Out,Layer);
         if (const auto& Cabinet=P->Cabinet;Cabinet.View.Fly>0 && !P->bBase)
         {
             using namespace PryorsGuildCabinet;
@@ -477,6 +478,7 @@ FReply UPryorsGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent
 FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
+    if (P && P->Shelf.bOpen) { PryorsShelf::KeyUp(P->Shelf,E.GetKey()); return FReply::Handled(); }
     if (!P || !P->Store.bOpen) return FReply::Unhandled();
     PryorsStoreCase::KeyUp(P->Store,E.GetKey());
     return FReply::Handled();
@@ -485,7 +487,7 @@ FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 void UPryorsGalleryUI::NativeOnFocusLost(const FFocusEvent& E)
 {
     Super::NativeOnFocusLost(E);
-    if (auto* P=GetOwningPlayer<APryorsGallery>()) PryorsStoreCase::Release(P->Store);
+    if (auto* P=GetOwningPlayer<APryorsGallery>()) { PryorsStoreCase::Release(P->Store); PryorsShelf::Release(P->Shelf); }
 }
 
 FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)
@@ -506,6 +508,11 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
     else if (P && P->bMap && !P->bBase && P->View==EGalleryView::Menu)
         PryorsWorldMap::MouseMove(P->WorldMap,HoverPos);
     else if (P && P->Phone.bOpen) PryorsPhone::MouseMove(P->Phone,HoverPos);
+    else if (P && P->Shelf.bOpen)
+    {
+        if (!E.IsMouseButtonDown(EKeys::LeftMouseButton) && P->Shelf.Drag>=0) PryorsShelf::MouseUp(P->Shelf);
+        PryorsShelf::MouseMove(P->Shelf,HoverPos);
+    }
     else if (P && P->GuildPage.bOpen) P->GuildPoint(HoverPos,FKey());
     else if (P && P->Store.bOpen)
     {
@@ -620,6 +627,12 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
         PryorsPoliceFile::MouseDown(P->Dossier,V);
         return FReply::Handled();
     }
+    if (P->Shelf.bOpen && P->View==EGalleryView::Menu)
+    {
+        PryorsShelf::MouseDown(P->Shelf,V);
+        // Turning the object continues outside the window.
+        return FReply::Handled().CaptureMouse(TakeWidget());
+    }
     if (P->Store.bOpen && P->View==EGalleryView::Menu)
     {
         PryorsStoreCase::MouseDown(P->Store,V);
@@ -637,7 +650,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
 FReply UPryorsGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); PryorsStoreCase::MouseUp(P->Store); }
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); PryorsStoreCase::MouseUp(P->Store); PryorsShelf::MouseUp(P->Shelf); }
     return FReply::Handled().ReleaseMouseCapture();
 }
 
