@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsMaps.h"
+#include "PryorsRules.h"
 #include "PryorsRoles.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -8,6 +9,7 @@
 #include "Heists/PryorsCaseWatch.h"
 #include "TimerManager.h"
 #include "PryorsAlpha.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
@@ -519,9 +521,44 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
     if (const auto* Items=Stock(Target); Items && *Items!=FieldExternal) FieldExternal=*Items;
 }
 
+void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
+{
+    const FVector Local=Runner.GetActorLocation()-FPryorsBlock::Origin;
+    int32 Point=INDEX_NONE;
+    if (Runner.OnFootNow() && !Runner.Downed() && !Runner.Out() &&
+        Runner.GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Local.Z-90)<80)
+        for (int32 I=0;I<UE_ARRAY_COUNT(PryorsAlpha::SalePoints);++I)
+            if (FMath::Max(FMath::Abs(Local.X-PryorsAlpha::SalePoints[I].X),FMath::Abs(Local.Y-PryorsAlpha::SalePoints[I].Y))<=PryorsAlpha::SaleRadius) { Point=I; break; }
+    const int32 Value=Point==INDEX_NONE ? 0 : FieldLootValue(false);
+    if (Value<=0 || Value>PryorsTrade::Limit-PracticeCredits)
+    {
+        if (Value>0 && SaleStart!=-2) CityNotice(TEXT("Balance limit reached. You kept the loot."));
+        SaleStart=Value>0 ? -2 : -1;
+        PracticePoint=INDEX_NONE;
+        return;
+    }
+    const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    if (Point!=PracticePoint || SaleStart<0) SaleStart=Now;
+    PracticePoint=Point;
+    if ((Now-SaleStart)*1000<PryorsRules::CaseState::Hold) return;
+
+    // Match FieldLootValue exactly. Keep the kit, personal items and the secure pouch.
+    FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
+    {
+        if (Item.bPersonal || !PryorsFieldGrid::IsValuable(Item.Kind)) return false;
+        for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+        return true;
+    });
+    PracticeCredits+=Value;
+    SaleStart=-1;
+    PracticePoint=INDEX_NONE;
+    ForceNetUpdate();
+}
+
 void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
+    if (bFieldReady && PryorsAlpha::Equips(GetWorld())) TickPracticeSale(Runner);
     if (!bHasBase && !PryorsAlpha::Active(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);

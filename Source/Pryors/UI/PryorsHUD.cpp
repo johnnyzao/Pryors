@@ -25,6 +25,7 @@
 #include "Heists/HeistCatalog.h"
 #include "PryorsRoles.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
 #include "PryorsShipyard.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -526,7 +527,27 @@ void APryorsHUD::DrawHUD()
             const double Start=Now-(Time-GS->HoldStart)*.001;
             Progress(TEXT("Boarding"),Start,Start+HoldSeconds,Sand);
         }
-        if (GS->bCity && Menu->SaleStart>=0 && P->OnFootNow())
+        if (PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
+        {
+            const int32 Value=Menu->FieldLootValue(false);
+            for (const FVector& Offset:PryorsAlpha::SalePoints)
+            {
+                const FVector Point=FPryorsBlock::Origin+Offset;
+                const double Distance=FVector::Dist2D(P->GetActorLocation(),Point);
+                if (Distance>3000 && !Value) continue;
+                const FVector Screen=Canvas->Project(Point+FVector(0,0,180));
+                if (Screen.Z>0 && Distance>240)
+                    Board.Label(FString::Printf(TEXT("SELL   /   %d m"),FMath::RoundToInt32(Distance/100.)),Screen.X,Screen.Y,14,Sand,150,true);
+                if (Distance<=240)
+                    Board.Label(FString::Printf(TEXT("Practice balance   /   %d cr"),Menu->PracticeCredits),CX,Height-210,16,Ivory,360,true);
+            }
+            if (Menu->SaleStart>=0 && P->OnFootNow())
+            {
+                const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
+                Progress(FString::Printf(TEXT("Selling loot   /   %d cr"),Value),Start,Start+HoldSeconds,Sand);
+            }
+        }
+        else if (GS->bCity && !GS->Block && Menu->SaleStart>=0 && P->OnFootNow())
         {
             const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
             Progress(FString::Printf(TEXT("Selling at the dock   /   %d cr"),Menu->Goods().Value()),Start,Start+HoldSeconds,Sand);
@@ -710,7 +731,7 @@ void APryorsHUD::DrawHUD()
             if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
             // Beside the cash table the key takes the money.
-            if (Menu->FieldReady() && !GS->bAlpha && !Menu->bCashNear) FurnitureCaption();
+            if (Menu->FieldReady() && !Menu->bCashNear) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
         return;
