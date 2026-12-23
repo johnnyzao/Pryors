@@ -701,9 +701,13 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         }
         if (auto* Box=APryorsFieldCache::Nearby(Runner))
         {
-            if (Box->IsShelf() && !FieldOpen())
+            if (Box->InSight() && !FieldOpen())
             {
-                if (Box->Shown().Num()) ServerEmptyShelf(Box);
+                if (Box->Shown().Num())
+                {
+                    if (Box->IsCart()) PileAsked=GetWorld()->GetTimeSeconds();
+                    else ServerEmptyShelf(Box);
+                }
                 return true;
             }
             RequestField(Mode(EMode::Loot),Box);

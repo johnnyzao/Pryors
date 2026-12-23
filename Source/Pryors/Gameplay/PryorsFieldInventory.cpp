@@ -9,6 +9,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
 #include "PryorsFieldCache.h"
+#include "PryorsLootReveal.h"
 #include "PryorsBay.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsPlayerState.h"
@@ -1016,8 +1017,8 @@ static constexpr int32 QuietRequest=-1;
 void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!Shelf || !Shelf->IsShelf() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
-        !Shelf->CanReach(*Runner)) return;
+    if (!Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+        !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture shows exactly these objects.
     const bool bThief=PryorsRoles::CanRob(*Runner);
     bool bForbidden=false,bLoot=false;
@@ -1075,7 +1076,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     if (ShelfPlan.Num()==1) { AdvanceShelf(); return; }
     Runner->ShowSweep(Shelf,Places);
     GetWorldTimerManager().SetTimer(ShelfTimer,this,&APryorsPlayerController::AdvanceShelf,
-        float(PryorsLootReveal::SweepGap(ShelfPlan.Num())),true,float(PryorsLootReveal::SweepFirst));
+        float(Shelf->IsCart() ? PryorsLootReveal::DragGap(ShelfPlan.Num()) : PryorsLootReveal::SweepGap(ShelfPlan.Num())),true,float(PryorsLootReveal::SweepFirst));
 }
 
 void APryorsPlayerController::ReleaseShelf()
@@ -1097,7 +1098,8 @@ void APryorsPlayerController::AdvanceShelf()
     };
     // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.
     if (!Shelf || !Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() || FieldAuthorityMode || !ShelfPlan.IsValidIndex(ShelfNext) ||
-        OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner))
+        OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner) ||
+        (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves))
     {
         Interrupt();
         return;
@@ -1171,7 +1173,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     {
         if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
-        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->IsShelf());
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->InSight());
     };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {

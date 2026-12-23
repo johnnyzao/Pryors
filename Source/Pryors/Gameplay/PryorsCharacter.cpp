@@ -412,7 +412,7 @@ void APryorsCharacter::StartFire()
     PryorsLootGesture::Cancel(*this);
     if (auto* Taker=Cast<APryorsPlayerController>(Controller))
     {
-        Taker->bCashTaking=Taker->bCashHeld=false;
+        Taker->bCashTaking=false;
         Taker->CashAmount=0;
     }
     if (FPryorsBlockShop::EmptyHands(*this)) return;
@@ -644,6 +644,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
         if (auto* LocalPC=Cast<APryorsPlayerController>(Controller)) LocalPC->CashTick(*this);
+    if (IsLocallyControlled())
+        if (auto* LocalPC=Cast<APryorsPlayerController>(Controller)) LocalPC->PileTick(*this);
     UpdateScopeZoom(DeltaSeconds);
     if (HasAuthority() && GetNetMode()!=NM_Standalone) PryorsRewind::Record(this);
 #if !UE_BUILD_SHIPPING

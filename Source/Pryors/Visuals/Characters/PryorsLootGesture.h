@@ -16,7 +16,7 @@ struct FPryorsLootThrow
         TWeakObjectPtr<UStaticMesh> Mesh;
         FTransform Home;       // Where it lies in the world. The location is its centre.
         bool bInside=false;    // It comes out of a drawer, so it grows on the way to the hand.
-        TSharedPtr<FPryorsShelfSweep> Sweep; // A whole shelf: the object is the open sack.
+        TSharedPtr<FPryorsShelfSweep> Sweep; // A whole shelf, with the open sack as the object, or a pile.
     };
     FItem Item;
     TOptional<FItem> Next;
@@ -47,6 +47,10 @@ namespace PryorsLootGesture
     void Play(APryorsCharacter& Runner,uint8 Kind,int32 Count,const FTransform& Home,bool bInside);
     // A whole shelf in one gesture, with the places in the order they are emptied.
     void PlayShelf(APryorsCharacter& Runner,APryorsFieldCache& Shelf,const TArray<uint8>& Places);
+    // A pile in one drag of the free hand, in the order it leaves. Two objects or more, and only while the runner stands still.
+    void PlayPile(APryorsCharacter& Runner,TArray<FPryorsPileItem> Items,APryorsFieldCache* Shelf=nullptr,const TArray<uint8>& Places={});
+    // Slow enough to take a pile.
+    bool Stands(const APryorsCharacter& Runner);
     void Cancel(APryorsCharacter& Runner);
     // Only a shelf: what is still on the boards stays there.
     void StopShelf(APryorsCharacter& Runner);
