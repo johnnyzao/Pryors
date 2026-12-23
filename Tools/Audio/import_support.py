@@ -32,12 +32,17 @@ SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower(
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
 KILL_GRUNTS = "-pryorskillgrunts" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
+SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 if FOOTSTEPS:
     # Same names and take count as PryorsFootAudio.cpp.
     BANK = BANK.with_name("Movement13")
     NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
              for floor in ("Hard", "Sand") for i in range(1, 11)]
+elif SWAP:
+    # Same names and take count as PryorsFootAudio.cpp.
+    BANK = BANK.with_name("WeaponSwap")
+    NAMES = [f"Swap_Key_{i}" for i in range(1, 5)]
 elif GRENADES:
     # Same names and take counts as Cues in PryorsCaldera.cpp.
     BANK = ROOT / "Assets/Grenades/Caldera/Audio/Throw"
@@ -89,6 +94,8 @@ elif V3:
 def destination(name):
     if FOOTSTEPS:
         return DEST + "/Movement13"
+    if SWAP:
+        return DEST + "/WeaponSwap"
     if GRENADES:
         return "/Game/Pryors/Caldera"
     if KILL_GRUNTS:
