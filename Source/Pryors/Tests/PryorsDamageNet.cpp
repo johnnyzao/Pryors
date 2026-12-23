@@ -126,6 +126,49 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
     const auto* GS=World->GetGameState<APryorsGameState>();
     if (!PS || !GS || GS->Elapsed()<0 || !Runner.GetController()) return;
     if (Server && GS->Block && !GS->Block->bReady) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsFeedRadius")))
+    {
+        static bool Done=false;
+        if (Done) return;
+        if (!Server)
+        {
+            // Ordered reliable calls: the distant assist is the final marker for every peer.
+            if (GS->Kills.IsEmpty() || GS->Kills.Last().WeaponId!=4) return;
+            FString Sequence;
+            for (const auto& Row:GS->Kills) Sequence+=FString::FromInt(Row.WeaponId);
+            UE_LOG(LogTemp,Display,TEXT("FEED_RADIUS sequence=%s assist=%d"),*Sequence,int32(!GS->Kills.Last().Assist.IsEmpty()));
+            Done=true;
+            return;
+        }
+        TArray<APryorsCharacter*> Players;
+        for (auto It=World->GetPlayerControllerIterator();It;++It)
+        {
+            auto* PC=Cast<APryorsPlayerController>(It->Get());
+            auto* Player=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+            if (Player && Player->GetPlayerState()) Players.Add(Player);
+        }
+        if (Players.Num()!=3) return;
+        static const double Start=World->GetTimeSeconds();
+        if (World->GetTimeSeconds()<Start+5.) return;
+        Done=true;
+        const FVector Origin=Players[1]->GetActorLocation();
+        const auto Move=[&](int32 Index,FVector Offset)
+        {
+            Players[Index]->SetActorLocation(Origin+Offset,false,nullptr,ETeleportType::TeleportPhysics);
+        };
+        Move(0,FVector(30000,0,0));
+        FPryorsKillCredit Credit;
+        Credit.Killer=Players[0];
+        const FVector Offsets[]={ {14999,0,0},{9000,12000,30000},{15001,0,0},{0,-15000,0},{30000,1000,0} };
+        for (uint8 Id=0;Id<UE_ARRAY_COUNT(Offsets);++Id)
+        {
+            Move(2,Offsets[Id]);
+            Credit.WeaponId=Id;
+            if (Id==4) Credit.Helper=Players[2];
+            APryorsCharacter::RecordKill(*Players[1],Credit);
+        }
+        return;
+    }
     const bool Victim=PS->bEast;
     if (Server && Victim) return;
     if (PryorsRewind::Testing())
