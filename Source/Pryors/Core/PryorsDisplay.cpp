@@ -1,5 +1,6 @@
 #include "PryorsDisplay.h"
 #include "PryorsVideo.h"
+#include "PryorsPerformance.h"
 #include "PryorsSettings.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -217,13 +218,15 @@ void UPryorsDisplay::Initialize(FSubsystemCollectionBase& Collection)
         GConfig->GetInt(PryorsSettings::Section,HeightKey,Height,GGameUserSettingsIni);
     }
     FViewport::ViewportResizedEvent.AddWeakLambda(this,[](FViewport*,uint32){ RefreshScale(); });
-    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); });
+    FCoreUObjectDelegates::PostLoadMapWithWorld.AddWeakLambda(this,[](UWorld*){ RefreshScale(); PryorsPerformance::Refresh(); });
     if (!WindowFromCommandLine()) Apply();
     PryorsVideo::Initialize();
+    PryorsPerformance::Refresh();
 }
 
 void UPryorsDisplay::Deinitialize()
 {
+    PryorsPerformance::Close();
     PryorsSettings::Commit();
     FViewport::ViewportResizedEvent.RemoveAll(this);
     FCoreUObjectDelegates::PostLoadMapWithWorld.RemoveAll(this);

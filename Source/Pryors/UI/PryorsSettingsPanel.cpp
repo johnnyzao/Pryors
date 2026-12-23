@@ -32,7 +32,7 @@ namespace PryorsSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{18,19,20,21,22,23,24,25}},
             {TEXT("Image"),{28,27,33,29,26,30,31,32}},
-            {TEXT("HUD and camera"),{17,11,-1,-1,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{17,11,47,-1,-1,-1,-1,-1}}
         };
         // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
@@ -108,6 +108,8 @@ namespace PryorsSettingsPanel
                 return TEXT("Blurs areas outside the camera's focal plane for a cinematic look.");
             case EPryorsSetting::HudScale:
                 return TEXT("Scales on-screen match elements such as health, ammo, and alerts without affecting menus.");
+            case EPryorsSetting::Statistics:
+                return TEXT("Shows FPS in the top right corner. Detailed adds the 1% low, CPU and GPU times and, online, ping and packet loss.");
             case EPryorsSetting::Shoulder:
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
             case EPryorsSetting::ScopeSensitivity:
@@ -121,7 +123,7 @@ namespace PryorsSettingsPanel
         static_assert(General[11]==EPryorsSetting::Shoulder && General[12]==EPryorsSetting::Resolution && General[13]==EPryorsSetting::Borderless);
         static_assert(General[34]==EPryorsSetting::AutoReload && General[35]==EPryorsSetting::Language);
         static_assert(General[36]==EPryorsSetting::NametagNames && General[40]==EPryorsSetting::Guild && General[44]==EPryorsSetting::GuildColor);
-        static_assert(General[45]==EPryorsSetting::ScopeSensitivity);
+        static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics);
 
         EResult Result(PryorsCrosshairPage::EAnswer Answer)
         {

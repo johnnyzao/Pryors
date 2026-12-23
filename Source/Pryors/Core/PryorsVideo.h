@@ -6,6 +6,8 @@ namespace PryorsVideo
 {
     void Initialize();
     float HudScale();
+    // Performance line (UI/PryorsPerformance.h): 0 off, 1 only the FPS, 2 every reading.
+    int32 Statistics();
     const TCHAR* Label(EPryorsSetting Setting);
     FString Text(EPryorsSetting Setting);
     bool AtLimit(EPryorsSetting Setting,int32 Direction);

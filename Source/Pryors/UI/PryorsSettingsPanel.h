@@ -53,7 +53,8 @@ namespace PryorsSettingsPanel
         EPryorsSetting::GuildSymbol,
         EPryorsSetting::GuildAccent,
         EPryorsSetting::GuildColor,
-        EPryorsSetting::ScopeSensitivity,EPryorsSetting::ConfirmDelete
+        EPryorsSetting::ScopeSensitivity,EPryorsSetting::ConfirmDelete,
+        EPryorsSetting::Statistics
     };
 
     enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };
