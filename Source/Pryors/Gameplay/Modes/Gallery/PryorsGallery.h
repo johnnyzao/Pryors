@@ -15,6 +15,7 @@
 #include "PryorsWardrobeSet.h"
 #include "PryorsPhone.h"
 #include "PryorsPoliceFile.h"
+#include "PryorsShelf.h"
 #include "PryorsStoreCase.h"
 #include "PryorsWorldMap.h"
 #include "PryorsGallery.generated.h"
@@ -104,13 +105,17 @@ private:
     PryorsPoliceFile::FDossier Dossier;
     void OpenFile();
     void FileTick(float Dt);
+    // SHELF: rare objects, and what stays when the police file burns. See UI/PryorsShelf.h.
+    PryorsShelf::FShelf Shelf;
+    void OpenShelf(bool bKeep=false);
+    void ShelfTick(float Dt);
     // STORE: a hard case on its bench. See UI/PryorsStorePage.cpp.
     PryorsStoreCase::FCase Store;
     void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false);
     void StoreTick(float Dt);
     // How much of the bar is in place, and whether the camera is far from the menu.
-    float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min3(Store.Rows,SettingsWall.Rows,Dossier.Rows)); }
-    bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max3(Store.View.Fly,SettingsWall.View.Fly,Dossier.View.Fly))>=PryorsWorldMap::NearMenu; }
+    float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min3(Store.Rows,SettingsWall.Rows,FMath::Min(Dossier.Rows,Shelf.Rows))); }
+    bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max3(Store.View.Fly,SettingsWall.View.Fly,FMath::Max(Dossier.View.Fly,Shelf.View.Fly)))>=PryorsWorldMap::NearMenu; }
     void EnterBase();
     // SETTINGS: an electrical panel on the wall. See UI/PryorsSettingsWall.h. Without the basement it is drawn flat, as in the match.
     bool bSettings=false;

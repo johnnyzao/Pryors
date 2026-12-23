@@ -1,5 +1,6 @@
 #include "PryorsGallery.h"
 #include "PryorsMenu.h"
+#include "PryorsRecord.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsDisplay.h"
 #include "PryorsSfx.h"
@@ -259,6 +260,30 @@ void APryorsGallery::BasementProbe(const FString& Folder)
     Press(8.6f,EKeys::Escape);
     At(Time+8.95f,Shot(TEXT("file-shut")));
     Time+=12.f;
+    // The shelf: as it is, with everything on it, one in the hand, and the choice before the fire.
+    At(Time,[](APryorsGallery& G) { G.MenuRow=PryorsMenu::Shelf; G.Action(EKeys::Enter); });
+    At(Time+3.f,Shot(TEXT("shelf-bare")));
+    At(Time+3.2f,[](APryorsGallery& G)
+    {
+        PryorsRecord::Change([](PryorsRecord::FFile& File)
+        {
+            File.Number=3;
+            for (int32 I=0;I<PryorsRecord::TrophyCount;++I) File.Shelf[I]={1201+I,I==PryorsRecord::Lighthouse ? 1 : 0};
+            return true;
+        });
+        PryorsShelf::Open(G.Shelf);
+        G.Shelf.Fresh=0;
+        G.Shelf.Pad.Reset();
+        PryorsShelf::Open(G.Shelf,true);
+    });
+    At(Time+4.6f,Shot(TEXT("shelf-keep")));
+    Press(4.8f,EKeys::Escape);
+    Press(5.f,EKeys::E);
+    At(Time+6.4f,Shot(TEXT("shelf-hand")));
+    Press(6.6f,EKeys::E);
+    At(Time+7.8f,Shot(TEXT("shelf")));
+    Press(8.f,EKeys::Escape);
+    Time+=10.4f;
     Page(TEXT("wardrobe"),PryorsMenu::Outfit);
     At(Time+1.f,Shot(TEXT("back")));
     At(Time+2.f,[](APryorsGallery&) { FPlatformMisc::RequestExit(false); });
