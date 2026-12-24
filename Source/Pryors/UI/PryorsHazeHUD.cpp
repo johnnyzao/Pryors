@@ -376,8 +376,8 @@ namespace PryorsHUDCanvas
         {
             const auto* PS=P.GetPlayerState<APryorsPlayerState>();
             const bool Civil=GS.bCity && PS && PS->Profile==PryorsCity::Civil;
-            const bool Busy=P.Ride || P.HasCase();
-            const bool Tool=Caldera::IsActive(P.Utility-1);
+            const bool Busy=P.HasCase();
+            const bool Tool=!P.Ride && Caldera::IsActive(P.Utility-1);
             const float Y=H-78;
             if (!Civil && GS.Block && !PC.FieldReady()) GS.Block->Shop.DrawGear(B,P);
             else if (!Civil && !PC.FieldReady())

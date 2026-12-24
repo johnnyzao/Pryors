@@ -1637,7 +1637,8 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId)
     if (!Item) return;
     // Knocked: only the syringe.
     if (Runner->Downed() && Item->Kind!=PryorsTrade::Syringe) return;
-    const bool Portable=Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count;
+    const bool Portable=(Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count) ||
+        PryorsTrade::TrialKit(Item->Kind) || IsWeapon(Item->Kind);
     if (Runner->Ride && !Portable) return;
     if (Item->Kind<PryorsTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))

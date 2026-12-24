@@ -136,7 +136,8 @@ bool APryorsCharacter::ShowConsumeGesture() const
 void APryorsCharacter::UpdateConsume(bool bCarry)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
-    const uint8 Item=ShowConsumeGesture() ? SupplyInHand() : 0;
+    // In a seat the hands stay on the wheel and hold nothing.
+    const uint8 Item=!Ride && ShowConsumeGesture() ? SupplyInHand() : 0;
     const auto Gesture=PryorsConsume::For(Item);
     const bool bUsing=Gesture!=PryorsConsume::EGesture::None;
     if (Gesture==PryorsConsume::EGesture::Repair || DressedSupply==PryorsTrade::RepairKit)

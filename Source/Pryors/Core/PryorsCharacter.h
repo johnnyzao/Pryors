@@ -231,6 +231,7 @@ public:
     void StartLife(FVector Where, FRotator Facing);
     void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000);
     friend struct FPryorsDamageTest;
+    friend struct FPryorsSeatTest;
     friend struct FPryorsDamageNet;
     friend struct FPryorsStreetRun;
     friend struct FPryorsLowShotTest;
@@ -449,6 +450,11 @@ private:
     // Visible barrel tip of the model in the body's hands.
     FVector MuzzlePoint() const;
     void Reload();
+    // Server and owner: the magazine or the next shell goes in, on foot or in a seat.
+    void TickReload();
+    // In a seat: reloads and supplies run on their clock and sound, with no gesture and nothing in the hands.
+    void SeatTick(float Dt);
+    int32 SeatModel=INDEX_NONE; // The weapon chosen in the seat, to hear each change.
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
     UFUNCTION(Server, Reliable) void ServerSwap();
