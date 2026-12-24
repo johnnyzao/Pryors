@@ -5,6 +5,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsWeaponAccess.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsConnection.h"
 #include "PryorsBlockShop.h"
@@ -218,7 +219,7 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
     const bool bSeat=Ride && !Out() && !bKnocked;
-    if (Choice>=Shipyard::Count || (!OnFootNow() && !bSeat) || HasCase() || (!bStow && SwapLocked())) return;
+    if (Choice>=Shipyard::Count || (!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
     else TickDrawClock(0.f);
     {
@@ -282,7 +283,7 @@ void APryorsCharacter::ServerReload_Implementation()
     // In a seat the hands hold nothing, so a selected grenade does not get in the way.
     const bool bSeat=Ride && !Out() && !bKnocked;
     if ((Utility && !bSeat) || FPryorsBlockShop::EmptyHands(*this)) return;
-    if ((!OnFootNow() && !bSeat) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if ((!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
     if (!Reserve()) return;
     // A supply in use keeps the hands: the automatic reload would otherwise cut it short.
     if (Consuming && !bSeat) return;

@@ -77,6 +77,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsCar.h"
+#include "PryorsWeaponAccess.h"
 #include "PryorsContact.h"
 #include "PryorsShoulderCover.h"
 #include "EngineUtils.h"
@@ -695,9 +696,12 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         PryorsReloadStrideTest::Tick(*this);
 #endif
     TumbleTick();
+    const bool bPrepareWeapon=PryorsWeaponAccess::CanPrepare(*this);
+    if (bPrepareWeapon) TickDrawClock(DeltaSeconds);
+    else DrawClock={};
+    const double Now=Clock();
     if (!OnFootNow())
     {
-        DrawClock={};
         HolsteredModel=INDEX_NONE;
         bHeldForRedraw=false;
         VerticalRecoil={};
@@ -733,8 +737,6 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         else if (Ride && !Out()) SeatTick(DeltaSeconds);
         return;
     }
-    TickDrawClock(DeltaSeconds);
-    const double Now=Clock();
     TickReload();
     SeatModel=INDEX_NONE;
     if (HasAuthority() && !IsLocallyControlled() && !IsBot()) ApplyPaceLimit(PaceMode);

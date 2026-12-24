@@ -11,6 +11,7 @@
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsCar.h"
+#include "PryorsWeaponAccess.h"
 #include "PryorsShipyard.h"
 #include "PryorsSfx.h"
 #include "PryorsTrade.h"
@@ -168,7 +169,9 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
     const auto* State=GetWorld()->GetGameState();
     const double Now=State ? State->GetServerWorldTimeSeconds() : 0.;
-    const int32 Active=Runner ? Runner->DesignIndex() : INDEX_NONE;
+    const bool ShowWeapon=Runner && (!Runner->Ride || Runner->Ride->IsMotorcycle() ||
+        (!Runner->bHolstered && PryorsWeaponAccess::CanPrepare(*Runner)));
+    const int32 Active=ShowWeapon ? Runner->DesignIndex() : INDEX_NONE;
     for (int32 I=0;I<FieldShortcuts.Num();++I)
     {
         const FPryorsFieldItem* Item=FindCarried(FieldShortcuts[I]);

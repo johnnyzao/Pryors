@@ -36,12 +36,21 @@
 
 struct FPryorsFieldProbeAccess
 {
+    static bool Kit(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Choice)
+    {
+        return PC.ApplyCombatKit(Runner,Choice);
+    }
     static TArray<int32>& Keys(APryorsPlayerController& PC) { return PC.FieldShortcuts; }
     static int32 NextRequest(APryorsPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FPryorsFieldItem>& Pack(APryorsPlayerController& PC) { return PC.FieldPack; }
     static TArray<FPryorsFieldItem>& Equipment(APryorsPlayerController& PC) { return PC.FieldEquipment; }
     static TArray<FPryorsFieldItem>& Pouch(APryorsPlayerController& PC) { return PC.FieldPouch; }
 };
+
+bool PryorsFieldProbe::PrepareCombatKit(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Choice)
+{
+    return PC.HasAuthority() && FPryorsFieldProbeAccess::Kit(PC,Runner,Choice);
+}
 
 namespace
 {
@@ -1401,6 +1410,11 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         bOk=true;
     }
     else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
+    else if (Verb==TEXT("board") && Parts.Num()==2 && Runner->HasAuthority() && !Runner->Ride)
+    {
+        Runner->ServerUseCar(Controller.GetControlRotation());
+        bOk=Runner->Ride && !Runner->Ride->IsMotorcycle();
+    }
     else if ((Verb==TEXT("car") || Verb==TEXT("carfront")) && Parts.Num()==2)
         bOk=PlaceCar(Controller,*Runner,Verb==TEXT("car"));
     else if (Verb==TEXT("carkey") && Parts.Num()==3)
