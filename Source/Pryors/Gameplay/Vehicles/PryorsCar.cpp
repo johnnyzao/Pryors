@@ -1546,7 +1546,7 @@ void APryorsCar::Tick(float Dt)
             }
             return;
         }
-        Layer->SetVolumeMultiplier(Gain*Falloff);
+        Layer->SetVolumeMultiplier(PryorsVehicleLevel*Gain*Falloff);
         Layer->SetPitchMultiplier(Pitch);
         if (!Layer->IsPlaying())
         {
@@ -1566,7 +1566,7 @@ void APryorsCar::Tick(float Dt)
                 FParse::Param(FCommandLine::Get(),TEXT("PryorsCarCamera")))
                 UE_LOG(LogTemp,Display,TEXT("Ignition %s target=%.3fs total=%.3fs"),
                     *Start->GetName(),IgnitionSeconds(*this),StartRemaining);
-            IgnitionAudio->SetVolumeMultiplier(.34f*Near);
+            IgnitionAudio->SetVolumeMultiplier(PryorsVehicleLevel*.34f*Near);
             SendMotorEcho(IgnitionAudio,.27f);
             IgnitionAudio->Play();
         }
@@ -1581,7 +1581,7 @@ void APryorsCar::Tick(float Dt)
         const float RunningGain=Powered ? FMath::Max(1.f-FMath::Clamp(StartRemaining/.20f,0.f,1.f),
             FMath::Min(1.f,V*12.f)) : 0.f;
         if (IgnitionAudio->IsPlaying())
-            IgnitionAudio->SetVolumeMultiplier(.34f*Near*(1.f-.8f*RunningGain));
+            IgnitionAudio->SetVolumeMultiplier(PryorsVehicleLevel*.34f*Near*(1.f-.8f*RunningGain));
         if (Powered)
         {
             const bool bReverse=Speed<-5.f;
