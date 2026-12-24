@@ -389,6 +389,8 @@ void APryorsHUD::DrawHUD()
             bInSmoke=true;
         }
     }
+    const bool bMap=Menu && Menu->MapOpen();
+    if (!bFlashed && !bMenu && Menu && !bMap && P->ScopeView()) DrawScope(*Canvas,PryorsPerspective::ScopeBlend(P->Aim));
     if (!bFlashed && !bMenu && !P->Out() && (Now<P->BurnUntil || Now<P->GasUntil))
     {
         const bool Hot=Now<P->BurnUntil;
@@ -400,8 +402,6 @@ void APryorsHUD::DrawHUD()
         PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bMenu || !Menu) return;
     const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,HazeIcons.Get()}};
-    const bool bMap=Menu->MapOpen();
-    if (!bFlashed && !bMap && P->ScopeView()) DrawScope(*Canvas,PryorsPerspective::ScopeBlend(P->Aim));
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
     if (!bFlashed && !bInSmoke && !bMap) PryorsNametags::Draw(HazeBoard,*PC,*P);
     // Draw after the global Haze shading, including on early returns during a flash.
