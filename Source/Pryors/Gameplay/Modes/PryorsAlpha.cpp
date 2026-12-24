@@ -144,9 +144,7 @@ void APryorsPlayerController::ClientReturnReady_Implementation()
     bChoosingReturn=false;
     auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block) return;
-    auto& Shop=State->Block->Shop;
-    if (GetNetMode()==NM_Standalone) Shop.BeginCarDraw(*this);
-    else Shop.SetView(*this,FPryorsBlockShop::EView::Closed);
+    State->Block->Shop.BeginCarDraw(*this);
 }
 
 void PryorsAlpha::Step(APryorsGameMode& Game)

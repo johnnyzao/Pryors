@@ -205,8 +205,9 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 if (bHost && *It==PC) continue;
                 auto* Body=Cast<APryorsCharacter>(It->GetPawn());
                 if (!Body || Body->Out() || Me->RoomTeam!=PryorsAlpha::FirstTeam+1 || PryorsAlpha::Members(World,1).Num()!=2 || !It->FieldOwnsDesign(PryorsCombatKits::Choices[1].Primary)) return;
-                if (FVector::Dist2D(Body->GetActorLocation(),PryorsAlpha::EntryCentre(true))>PryorsAlpha::EntryRadius) return;
-                Advance(Stage,TEXT("death-team-kit-east"));
+                if (!Body->Ride || Body->Ride->Driver!=Body || Body->RideSeat!=0) return;
+                if (!bHost && (Shop.DrawCars.IsEmpty() || Body->Ride->FleetIndex()!=Shop.DrawCars[0] || PC->bShowMouseCursor)) return;
+                Advance(Stage,TEXT("death-team-kit-car"));
                 Finish();
                 return;
             }
@@ -317,7 +318,8 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
             const auto* Other=Cast<APryorsPlayerState>(Entry.Get());
             if (!Other || Other==Own || Other->IsABot() || Other->IsInactive()) continue;
             const auto Kit=PryorsCombatKits::Choices[bHost ? 2 : 0];
-            if (PC->bChoosingReturn) return;
+            auto& Shop=World->GetGameState<APryorsGameState>()->Block->Shop;
+            if (PC->bChoosingReturn || Shop.Open()) return;
             if (bHost)
                 for (TActorIterator<APryorsPlayerController> It(World);It;++It) if (It->bArrivalChoice) return;
             if (Own->bEast!=bHost || Other->bEast==bHost || Own->Profile==Other->Profile ||
@@ -325,6 +327,42 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 PC->FieldReserve(Kit.Primary)!=PryorsCombatKits::Reserve(Kit.Primary)) return;
             for (const auto Type:Caldera::Active)
                 if (PryorsFieldGrid::Units(PC->SeizablePack(),uint8(PryorsFieldGrid::UtilityBase+Type))!=5) return;
+            static bool DrawVerified=false,GuestSeated=false,ClearedDraw=false;
+            if (!DrawVerified)
+            {
+                auto* MePawn=Cast<APryorsCharacter>(PC->GetPawn());
+                if (!MePawn || !MePawn->Ride || MePawn->Ride->Driver!=MePawn || MePawn->RideSeat!=0 ||
+                    Shop.DrawCars.IsEmpty() || MePawn->Ride->FleetIndex()!=Shop.DrawCars[0] || PC->bShowMouseCursor) return;
+                DrawVerified=true;
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK room car draw role=%s model=%d"),bHost ? TEXT("host") : TEXT("guest"),Shop.DrawCars[0]);
+                if (!bHost) MePawn->ServerUseVehicle(nullptr,FRotator::ZeroRotator);
+            }
+            if (!ClearedDraw)
+            {
+                auto* MePawn=Cast<APryorsCharacter>(PC->GetPawn());
+                if (bHost)
+                {
+                    auto* GuestPawn=Cast<APryorsCharacter>(Other->GetPawn());
+                    if (!MePawn || !GuestPawn) return;
+                    if (!GuestSeated)
+                    {
+                        if (!GuestPawn->Ride || GuestPawn->Ride->Driver!=GuestPawn) return;
+                        GuestSeated=true;
+                        return;
+                    }
+                    if (GuestPawn->Ride) return;
+                    auto* Mode=World->GetAuthGameMode<APryorsGameMode>();
+                    Mode->ResetRunner(MePawn,true);
+                    Mode->ResetRunner(GuestPawn,true);
+                    Shop.ClearFleet();
+                    ClearedDraw=true;
+                }
+                else
+                {
+                    if (!MePawn || MePawn->Ride) return;
+                    ClearedDraw=true;
+                }
+            }
             if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomCars")))
             {
                 static bool Requested=false;

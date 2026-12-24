@@ -378,7 +378,6 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
         {
             if (auto* PC=Cast<APryorsPlayerController>(P->GetController()))
             {
-                Shop.TickCarDraw(*PC,World->GetDeltaSeconds());
 #if !UE_BUILD_SHIPPING
                 static bool CheckingDraw=false;
                 if (CheckingDraw)

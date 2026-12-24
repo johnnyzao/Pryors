@@ -159,7 +159,8 @@ void FPryorsBlockShop::TickCarDraw(APryorsPlayerController& PC,float Delta)
         PC.CityNotice(TEXT("Car delivery unavailable"),true);
         return;
     }
-    DeliverCar(PC,Model,INDEX_NONE,true);
+    if (PC.HasAuthority()) DeliverCar(PC,Model,INDEX_NONE,true);
+    else PC.ServerTestZoneCar(Model,INDEX_NONE,true);
 }
 
 void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
@@ -177,23 +178,24 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model)) return;
+    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
+        (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
     auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
     if (!Runner || !Available(*Runner)) return;
-    if (!bStartDriving && !PryorsFleetMeshes::PrepareGarageCar(Model))
+    if (!PryorsFleetMeshes::PrepareGarageCar(Model))
     {
         const auto Token=++NextOrder;
         PendingCars.Add(&PC,Token);
-        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat]
+        World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateWeakLambda(&PC,[World,&PC,Token,Model,Coat,bStartDriving]
         {
             if (PC.GetWorld()!=World) return;
             auto* State=World->GetGameState<APryorsGameState>();
             if (!State || !State->Block) return;
             auto& Shop=State->Block->Shop;
-            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat);
+            if (Shop.PendingCars.FindRef(&PC)==Token) Shop.DeliverCar(PC,Model,Coat,bStartDriving);
         }));
         return;
     }
@@ -240,6 +242,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
                     continue;
                 }
                 PC.SetControlRotation(Car->GetActorRotation());
+                PC.ClientSetRotation(Car->GetActorRotation(),true);
             }
             Fleet.Add(Car);
             Deliveries.Add(TWeakObjectPtr<APryorsCar>(Car),TWeakObjectPtr<APryorsPlayerController>(&PC));

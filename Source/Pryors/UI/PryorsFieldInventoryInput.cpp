@@ -483,6 +483,12 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
 void APryorsPlayerController::PlayerTick(float DeltaTime)
 {
     Super::PlayerTick(DeltaTime);
+    if (IsLocalController())
+    {
+        if (auto* State=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+            State && State->Block && State->Block->Shop.bLab)
+            State->Block->Shop.TickCarDraw(*this,DeltaTime);
+    }
     FieldRevealTick();
     FieldSweepTick();
     FieldQueueTick();
