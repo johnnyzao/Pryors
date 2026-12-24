@@ -169,6 +169,10 @@ $room=if ($Alpha) { '/Game/Pryors/Maps/TestZone?listen?Alpha?MaxPlayers=4' } els
 $joinOption=if ($Alpha) { '?Alpha' } else { '' }
 $checkModule=Join-Path $PSScriptRoot 'Wait-PryorsModule.ps1'
 $editorRunner=Join-Path $PSScriptRoot 'Invoke-PryorsEditor.ps1'
+# The menu's guild page needs its local service (Docs/Guilds.md). The packaged copy has none.
+if (!$portable -and !$CityServer -and $Action -in 'Live','Play','Solo','Host','Join','Pair') {
+    & (Join-Path $PSScriptRoot 'GuildService.ps1')
+}
 if ($Action -eq 'Live') {
     if (!($TestZone -or $Menu -or $Base -or $CityServer -or $Wardrobe)) {
         $Menu=$true
