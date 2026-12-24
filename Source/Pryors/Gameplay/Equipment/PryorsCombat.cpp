@@ -235,8 +235,13 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
 }
 void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
-    HurtAt=ReactAt=Clock();
-    Reaction=Direction;
+    HurtAt=Clock();
+    // Keep the helper aligned with the patient without losing damage feedback.
+    if (!Patient)
+    {
+        ReactAt=HurtAt;
+        Reaction=Direction;
+    }
     if (IsLocallyControlled() && !IsBot() && HurtCue)
     {
         // Never the same take twice in a row. The first one is HurtCue itself.

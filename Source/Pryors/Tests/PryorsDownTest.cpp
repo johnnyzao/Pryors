@@ -225,8 +225,9 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         Next(.3);
         return;
     case 8:
-        Check(P->Downed() && !P->Consuming && PryorsTrade::Amount(PC->Wallet.Carry,PryorsTrade::Syringe),
-            TEXT("damage_interrupts_syringe"),State(*P));
+        Check(P->Downed() && P->Consuming==PryorsTrade::Syringe && PC->Applying==PryorsTrade::Syringe &&
+            P->CarriesSyringe() && PC->ApplyEnd==P->ConsumeEnd,
+            TEXT("nonlethal_damage_keeps_syringe"),State(*P));
         Check(Mode.SquadInteract(B)==false || !P->Rescuer,TEXT("no_revive_outside_squad"),State(*P));
         Next(.1);
         return;
