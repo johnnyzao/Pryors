@@ -493,8 +493,10 @@ Gesto e arma;Reparação · 6,5 s · B;Content/Pryors/Audio/WeaponGesture/Repair
 Gesto e arma;Reparação · 6,5 s · C;Content/Pryors/Audio/WeaponGesture/RepairKit_65_C.uasset;Assets/Shared/Audio/WeaponGesture/RepairKit_65_C.wav;6,5;Não;bf319945fb3590519f677c278cfef055c221ad88d893db53b94af6385cebe04d
 Mobiliário;Abrir a gaveta · A;Content/Pryors/Audio/Furniture/Drawer_A.uasset;Assets/Shared/Audio/Furniture/Drawer_A.wav;0.8;Não;a320c382b8207fb33e78e96e092531060d68788232953d14f36b4cbc7d093a38
 Mobiliário;Abrir a gaveta · B;Content/Pryors/Audio/Furniture/Drawer_B.uasset;Assets/Shared/Audio/Furniture/Drawer_B.wav;0.8;Não;b30db2fc27d5c0c227b794c9672d6fa1d33edabf8dab4586e3466abcb82dad20
-Kill cue;Elimination · A;Content/Pryors/Audio/KillBone/Series13_Bone_A.uasset;Assets/Shared/Audio/KillBone/Series13_Bone_A.wav;1.350;Não;dc606698b1c50ecf585e2558dc57466ff1d963be5d3469c36287eb34731dacd1
-Kill cue;Elimination · B;Content/Pryors/Audio/KillBone/Series13_Bone_B.uasset;Assets/Shared/Audio/KillBone/Series13_Bone_B.wav;1.350;Não;ba454cd27397978a78eff958197864585241426cb8a92c83c779141fcbd7be1b
+Kill cue;Knock · A;Content/Pryors/Audio/KnockKill/Series13_Knock_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_A.wav;1.300;Não;dccffe82a6a5b3db7ebfae0a505ffc368a12fc7238603c79996a787b3f7e6221
+Kill cue;Knock · B;Content/Pryors/Audio/KnockKill/Series13_Knock_B.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_B.wav;1.300;Não;7cc17355224973a045b86b420fec09a1f336338764e2451dfb2a5daf1cff3272
+Kill cue;Elimination · A;Content/Pryors/Audio/KnockKill/Series13_Kill_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Kill_A.wav;1.300;Não;766c6a2a4df68ff69119c1b67dca36a6d3d9f722ba7e5b06e43342f34ddc7258
+Kill cue;Elimination · B;Content/Pryors/Audio/KnockKill/Series13_Kill_B.uasset;Assets/Shared/Audio/KnockKill/Series13_Kill_B.wav;1.300;Não;44dee739ab77456c09db11361099f80b3b99ecadcb6f231449752f4958d73e0e
 Caldeira;Lançamento de granadas;Content/Pryors/Caldera/S_Pin_1.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_1.wav;0.3;Não;c446c57003ae3edef312fe25388e0b76aca4056bf87b50be02f5dc5d0263b8aa
 Caldeira;Lançamento de granadas;Content/Pryors/Caldera/S_Pin_2.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_2.wav;0.3;Não;b80dd8e3f72c8af7f86ffdf05f0be89aad07f5975761ba7a6de3597c63c32106
 Caldeira;Lançamento de granadas;Content/Pryors/Caldera/S_Pin_3.uasset;Assets/Grenades/Caldera/Audio/Throw/S_Pin_3.wav;0.3;Não;dbbe87288a340c7fee6370aa117e0ebe981d5fd648e3b3cfffaf20c55b45147a
