@@ -222,6 +222,8 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
         if (Primary.IsValid()) OnFoot->MapKey(Action,Primary);
         if (Secondary.IsValid() && Secondary!=Primary) OnFoot->MapKey(Action,Secondary);
         Enhanced->BindAction(Action,bContinuous ? ETriggerEvent::Triggered : ETriggerEvent::Started,this,Press);
+        // Held, the jump key also climbs in noclip.
+        if (Binding==EPryorsAction::Jump) Enhanced->BindAction(Action,ETriggerEvent::Triggered,this,&APryorsCharacter::Rise);
         if (Release)
         {
             Enhanced->BindAction(Action,ETriggerEvent::Completed,this,Release);
@@ -266,6 +268,7 @@ void APryorsCharacter::Forward(){ AddMovementInput(GetCharacterMovement()->IsFly
 void APryorsCharacter::Backward(){ AddMovementInput(GetCharacterMovement()->IsFlying() ? GetControlRotation().Vector() : ViewHeading(*this,false),-1); }
 void APryorsCharacter::Right(){ AddMovementInput(ViewHeading(*this,true)); }
 void APryorsCharacter::Left(){ AddMovementInput(ViewHeading(*this,true),-1); }
+void APryorsCharacter::Rise(){ if (GetCharacterMovement()->IsFlying()) AddMovementInput(FVector::UpVector); }
 void APryorsCharacter::Duck()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
@@ -636,6 +639,8 @@ void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 Pr
     else if (PreviousMode==MOVE_Flying && !GetCharacterMovement()->IsFlying())
     {
         Capsule->SetCollisionResponseToChannels(WalkingResponses);
+        // Resets and knocks also end the flight, without going through the admin toggle.
+        GetCharacterMovement()->MaxAcceleration=GetDefault<APryorsCharacter>(GetClass())->GetCharacterMovement()->MaxAcceleration;
     }
 }
 
