@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "../../Tests/PryorsPoleTest.h"
 #include "../Vehicles/PryorsPit.h"
 
 #include "PryorsRepair.h"
@@ -233,6 +234,10 @@ void APryorsCar::CheckPit(APryorsCar& Ahead,const FVector& Arm,const FVector& Ah
         Ahead.CollisionBody().HalfLength,Arm.Dot(Nose),CollisionBody().HalfLength,Kick);
     if (!Shove) return;
     Ahead.RoadState.Pit=PryorsPit::Duration;
+#if !UE_BUILD_SHIPPING
+    if (this==PryorsPoleTest::Back && &Ahead==PryorsPoleTest::Front && !PryorsPoleTest::Pit)
+        PryorsPoleTest::Pit=++PryorsPoleTest::Sequence;
+#endif
     Ahead.RoadState.Shove=Shove;
     Ahead.bTyresTakePush=bTyresTakePush=true;
 }
@@ -258,6 +263,12 @@ FVector APryorsCar::ResolvePair(APryorsCar& Other,const FHitResult& Hit,const FP
     const FVector Relative=AtContact(Counter,ArmB,Other.YawKick)-AtContact(Velocity,ArmA,YawKick);
     const float Closing=Relative.Dot(Normal);
     if (Closing<=0) return Safe;
+#if !UE_BUILD_SHIPPING
+    if (!PryorsPoleTest::Bumper && Closing>=170.f &&
+        ((this==PryorsPoleTest::Back && &Other==PryorsPoleTest::Front) ||
+         (this==PryorsPoleTest::Front && &Other==PryorsPoleTest::Back)))
+        PryorsPoleTest::Bumper=++PryorsPoleTest::Sequence;
+#endif
     const auto Lever=[](const FVector& R,const FVector& Axis){return float(FVector::CrossProduct(R,Axis).Z);};
     const auto ModelA=CollisionBody(), ModelB=Other.CollisionBody();
     const auto Impulse=PryorsDriving::SolvePair(Closing,Relative.Dot(Tangent),

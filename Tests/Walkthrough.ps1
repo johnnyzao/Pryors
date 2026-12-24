@@ -137,6 +137,10 @@ try {
     $testzone=$Scenario -in 'Duel','Pass','Balcony','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     # Shoulder checks need the same equipped weapon as Live -TestZone, including after leaving a car.
     $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
+         elseif ($Scenario -eq 'Coast' -and $Extra -match '-StreetPost\b') {
+             if ($Extra -match '-MarinaPost\b') {'/Game/Pryors/Maps/Marina?Admin?Profile=2'}
+             else {'/Game/Pryors/Maps/PortoGaia?Admin?Profile=2'}
+         }
          elseif ($testzone) {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=0'}
          else {'/Game/Pryors/Maps/PortoGaia'}
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
