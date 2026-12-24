@@ -231,6 +231,14 @@ FTransform PryorsRewind::Chassis(APryorsCar* Car,double Age)
     return CarHistory.Read(Car,Age,Car->GetActorTransform(),BlendShotTransform);
 }
 
+PryorsShot::FSightPoints PryorsShot::SightPoints(const APryorsCharacter& Runner)
+{
+    const FVector Head=HeadVolume(Runner).Centre;
+    if (Runner.Ride) return {{Head,Head-FVector(0,0,40),Head-FVector(0,0,40)}};
+    const FLimb Torso=BodyVolume(Runner).Torso;
+    return {{Head,Torso.High,Torso.Low}};
+}
+
 bool PryorsShot::IsHead(const FHitResult& Hit) { return Hit.BoneName==ShotHead; }
 bool PryorsShot::IsLegs(const FHitResult& Hit) { return Hit.BoneName==ShotLegs; }
 
