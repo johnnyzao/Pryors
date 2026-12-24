@@ -11,7 +11,7 @@
 // across respawns so a collection cannot stall a rapid sequence.
 struct FPryorsSeriesMedia
 {
-    TStrongObjectPtr<UTexture2D> Sheets[FPryorsHitFeedback::Levels];
+    TStrongObjectPtr<UTexture2D> Kill,Knock,Shield;
     TStrongObjectPtr<USoundWave> Voices[FPryorsHitFeedback::Levels];
     TStrongObjectPtr<USoundWave> Opening;
     TStrongObjectPtr<USoundWave> Knocks[2];
@@ -19,8 +19,14 @@ struct FPryorsSeriesMedia
     // Keep the existing bank layout for live sessions. Prestige slots remain empty.
     void PrepareBase()
     {
-        if (!Sheets[0].IsValid() || Sheets[0]->GetFName()!=FName(TEXT("BoneKill")))
-            Sheets[0].Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/BoneKill.BoneKill")));
+        const auto Load=[](TStrongObjectPtr<UTexture2D>& Sheet,const FPryorsHitFeedback::FMark& Mark)
+        {
+            if (!Sheet.IsValid())
+                Sheet.Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/%s.%s"),Mark.Name,Mark.Name)));
+        };
+        Load(Kill,FPryorsHitFeedback::KillMark);
+        Load(Knock,FPryorsHitFeedback::KnockMark);
+        Load(Shield,FPryorsHitFeedback::BreakMark);
         // Two stereo takes per cue, the same for every victim.
         static constexpr const TCHAR* Cues[]={TEXT("Series13_Kill_A"),TEXT("Series13_Kill_B")};
         static constexpr const TCHAR* KnockCues[]={TEXT("Series13_Knock_A"),TEXT("Series13_Knock_B")};
@@ -97,7 +103,8 @@ void FPryorsHitFeedback::Announce(UObject* Owner,bool bKnock)
     }),InBurst ? .110f : Contact,false);
 }
 
-UTexture2D* FPryorsHitFeedback::Sheet() const
+UTexture2D* FPryorsHitFeedback::Sheet(const FMark* Mark) const
 {
-    return Count && Media ? Media->Sheets[0].Get() : nullptr;
+    if (!Media || (!Mark && !Count)) return nullptr;
+    return Mark==&KnockMark ? Media->Knock.Get() : Mark==&BreakMark ? Media->Shield.Get() : Media->Kill.Get();
 }

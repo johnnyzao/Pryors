@@ -260,9 +260,10 @@ void APryorsCharacter::ConfirmKnock_Implementation()
 {
     if (FParse::Param(FCommandLine::Get(),TEXT("PryorsKillNet")))
         UE_LOG(LogTemp,Display,TEXT("PRYORS_KNOCK_CUE local=%d"),int32(IsLocallyControlled()));
-    if (!bConfirmSound || !IsLocallyControlled()) return;
+    if (!IsLocallyControlled()) return;
     Feedback.Prepare();
-    Feedback.Announce(this,true);
+    Feedback.KnockAt=Clock();
+    if (bConfirmSound) Feedback.Announce(this,true);
 }
 void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int32 Damage,int32 ArmorDamage,bool bArmorBreak,bool bRaven)
 {
