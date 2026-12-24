@@ -713,7 +713,7 @@ void APryorsCloud::Affect()
     {
         APryorsCharacter& P=**It;
         if (!P.Present() || P.ShieldUntil>Now || Civilian(P) ||
-            (&P!=Source && P.East()==bSourceEast && !PryorsAlpha::IsPracticeTarget(P))) continue;
+            (&P!=Source && (Source ? PryorsAlpha::SameTeam(P,*Source) : P.East()==bSourceEast) && !PryorsAlpha::IsPracticeTarget(P))) continue;
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);

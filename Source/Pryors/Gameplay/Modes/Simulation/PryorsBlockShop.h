@@ -55,6 +55,7 @@ struct FPryorsBlockShop
     bool Input(APryorsPlayerController& PC,const FKey& Key);
     int32 HoverKit(const APryorsPlayerController& PC) const;
     void OpenTeams(APryorsPlayerController& PC);
+    void OpenKits(APryorsPlayerController& PC);
     int32 LastKitHover=INDEX_NONE;
     void Page(const APryorsPlayerController& PC,PryorsStore::FPage& Out) const;
     void DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCharacter& P) const;

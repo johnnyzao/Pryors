@@ -536,7 +536,6 @@ void APryorsPlayerController::RoomInput(FKey Key)
     Link->Notice.Reset();
     PryorsSfx::MenuCue(this,true);
     FString Loadout;
-    if (RoomTeam) Loadout=RoomTeam==1 ? TEXT("?TestSide=West") : TEXT("?TestSide=East");
     if (RoomKit!=INDEX_NONE) Loadout+=FString::Printf(TEXT("?TestKit=%d"),RoomKit);
     if (RoomRow==Create)
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,FString(PryorsAlpha::Room)+Loadout);

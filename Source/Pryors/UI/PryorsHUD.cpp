@@ -347,7 +347,8 @@ void APryorsHUD::DrawHUD()
             const int32 Hover=Kits.HoverKit(*Menu);
             if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
             Kits.LastKitHover=Hover;
-            PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row,Kits.View==FPryorsBlockShop::EView::Teams);
+            if (Kits.View==FPryorsBlockShop::EView::Teams) PryorsFieldInventoryUI::DrawRoomTeams(Board,Width,Height,Kits.Row,*Menu);
+            else PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
         }
         else PryorsStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);

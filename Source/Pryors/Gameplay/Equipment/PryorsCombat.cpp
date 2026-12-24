@@ -91,7 +91,7 @@ FPryorsKillCredit APryorsCharacter::KillCredit(const APryorsCharacter& Victim,bo
     Credit.bBlind=BlindUntil>Clock();
     Credit.WeaponId=WeaponId;
     auto* Helper=Victim.FlashSource.Get();
-    if (Helper && Helper!=this && Helper!=&Victim && Helper->East()==East() && Victim.BlindUntil>Clock()) Credit.Helper=Helper;
+    if (Helper && Helper!=this && Helper!=&Victim && PryorsAlpha::SameTeam(*Helper,*this) && Victim.BlindUntil>Clock()) Credit.Helper=Helper;
     return Credit;
 }
 
@@ -161,7 +161,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         if (!A || !B || A->Profile==PryorsCity::Civil || B->Profile==PryorsCity::Civil) return;
     }
     const bool bPracticeTarget=PryorsAlpha::IsPracticeTarget(*Other);
-    const bool bSameSide=East()==Other->East() && !bPracticeTarget;
+    const bool bSameSide=PryorsAlpha::SameTeam(*this,*Other) && !bPracticeTarget;
     PryorsRules::DamageEvent Event;
     FVector Point=Points[0];
     {

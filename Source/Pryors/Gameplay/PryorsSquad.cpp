@@ -7,6 +7,7 @@
 #include "PryorsDownRules.h"
 #include "PryorsTradeRules.h"
 #include "PryorsCity.h"
+#include "PryorsAlpha.h"
 #include "PryorsKeys.h"
 #include "EngineUtils.h"
 #include "Components/CapsuleComponent.h"
@@ -231,6 +232,8 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         if (*It==Player || It->IsBot() || !It->OnFootNow() || !It->GetPlayerState<APryorsPlayerState>() || It->GetPlayerState<APryorsPlayerState>()->Profile!=Mine->Profile) continue;
+        // Rival room teams never share a squad.
+        if (!PryorsAlpha::SameTeam(*Player,**It)) continue;
         const FVector Offset=It->GetActorLocation()-Player->GetActorLocation();
         const double Distance=Offset.Size2D();
         if (Distance>Closest || FVector::DotProduct(Offset.GetSafeNormal2D(),View)<.85) continue;

@@ -116,7 +116,7 @@ void UPryorsChatComponent::ServerSend_Implementation(uint8 Channel, const FStrin
         if (!CanDeliver(Channel, bSameSquad, bSameGuild)) continue;
 
         const bool bEnemy = State->bAlpha
-            ? Author->bEast != Recipient->bEast
+            ? Author->RoomTeam != Recipient->RoomTeam
             : Author->Profile != PryorsCity::Civil && Recipient->Profile != PryorsCity::Civil &&
                 Author->Profile != Recipient->Profile;
         Chat->ClientReceive(Channel, RelationFor(Author == Recipient, bSameSquad, bSameGuild, bEnemy),
