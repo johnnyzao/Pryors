@@ -567,7 +567,7 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
 
     const auto* PS=N.Who->GetPlayerState<APryorsPlayerState>();
     FString Name=PS ? PS->GetPlayerName() : FString(TEXT("Bot"));
-    // Names are 3 to 10 characters (server login and guild service); anything longer is cut here too.
+    // Names are 3 to 14 characters (server login and guild service); anything longer is cut here too.
     Name=Name.Left(MaxName).ToUpper();
     PryorsGuildEmblem::FDesign Emblem;
     const bool bGuild=PS && PS->GuildLook>=0 && PryorsGuildEmblem::ValidTag(PS->GuildTag);

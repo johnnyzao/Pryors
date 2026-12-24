@@ -644,7 +644,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
             DriverPC->GarageVehicle->ReleaseGarageOwner();
         return Error;
     }
-    // 3 to 10 characters, or a unique PlayerNNNN: nobody joins without a name.
+    // 3 to 14 characters, or a unique PlayerNNNN: nobody joins without a name.
     // The host and solo player also get the name signed at the opening when the map opened without one.
     FString Wanted=UGameplayStatics::ParseOption(Options,TEXT("PryorsName"));
     if (Wanted.IsEmpty() && PC->IsLocalController())
