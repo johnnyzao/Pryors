@@ -557,7 +557,9 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
             if (Source && Source!=this)
             {
                 if (!bPracticeTarget) ++Source->KOs;
-                DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
+                // The kill stays with whoever knocked the runner.
+                if (!DownCredit.Killer.IsValid())
+                    DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
             }
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(this);
         }

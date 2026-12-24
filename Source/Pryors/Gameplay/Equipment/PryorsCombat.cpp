@@ -187,7 +187,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     }
     if (Other->Downed())
     {
-        // Knock health takes the shot directly. Finishing the runner counts as the elimination.
+        // Knock health takes the shot directly. The kill stays with whoever knocked the runner.
         const int32 Damage=bSameSide || Other->ShieldUntil>Clock() ? 0 : PryorsRules::DamageProfile::Round(Event.Total);
         if (Damage<=0) return;
         const int32 Left=PryorsDown::AfterHit(Other->DownHP,Damage);
@@ -198,7 +198,9 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         if (!Left)
         {
             if (!bPracticeTarget) ++KOs;
-            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            // Without a knocker, as after a fall, the finisher takes it.
+            if (!Other->DownCredit.Killer.IsValid())
+                Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();

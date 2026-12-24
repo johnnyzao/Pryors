@@ -2,6 +2,7 @@
 #include "PryorsDownTest.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameMode.h"
+#include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsAdminMenu.h"
@@ -234,12 +235,17 @@ void FPryorsDownTest::Tick(APryorsGameMode& Mode)
         P->ShieldUntil=0;
         auto* R=Rival.Get();
         const int32 Before=R->KOs;
+        // Somebody else knocked the player, with another weapon: the feed must show that weapon.
+        const uint8 KnockWeapon=R->DesignIndex()==4 ? 5 : 4;
+        if (B) P->DownCredit=B->KillCredit(*P,false,false,KnockWeapon);
         for (int32 Shot=0;Shot<40 && !P->Out();++Shot)
         {
             const FVector Body=P->GetActorLocation();
             R->HitRunner(P,MakeArrayView(&Body,1));
         }
         Check(P->Out() && R->KOs==Before+1,TEXT("finisher_eliminates"),State(*P));
+        const auto* Feed=World->GetGameState<APryorsGameState>();
+        Check(B && Feed && !Feed->Kills.IsEmpty() && Feed->Kills.Last().WeaponId==KnockWeapon,TEXT("feed_credits_knocker"),State(*P));
         PC->Wallet.Carry&=~(uint64(15)<<((PryorsTrade::Syringe-PryorsTrade::FirstStock)*4));
         if (auto* MS=B ? B->GetPlayerState<APryorsPlayerState>() : nullptr) MS->Squad=0;
         Mate.Reset();
