@@ -228,15 +228,12 @@ void APryorsIntro::Await(APryorsMenuScene* Set, bool bAlready)
     bEntered = bAlready;
     if (bEntered) return;
     Wants = APryorsMenuScene::Needs();
-    // The hair is the last of the list, after the body and its pose. The light cuts are plain meshes and do not need it.
-    if (Wants.Num() > 2 && !Wants.Last().GetAssetName().StartsWith(TEXT("SM_")))
-        Springs = UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(TEXT("/HairStrands/Emitters/StableSpringsSystem.StableSpringsSystem")));
     Fetch();
 }
 
 void APryorsIntro::Fetch()
 {
-    if (Wants.IsEmpty() || !Settled(Springs)) return;
+    if (Wants.IsEmpty()) return;
     Character = UAssetManager::GetStreamableManager().RequestAsyncLoad(MoveTemp(Wants));
     Wants.Reset();
 }

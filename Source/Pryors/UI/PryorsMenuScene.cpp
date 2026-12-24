@@ -246,16 +246,12 @@ TArray<FSoftObjectPath> APryorsMenuScene::Needs()
     {
         if (FPackageName::DoesPackageExist(Path)) Out.Add(FSoftObjectPath(Path+TEXT(".")+FPackageName::GetShortName(Path)));
     };
-    const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven && IsHush(Now);
-    Add(Folder+(bRaven ? RavenMeshName : bHush ? HushMeshName : TEXT("SK_Street_M")));
+    const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven;
+    Add(Folder+(bRaven ? RavenMeshName : HushMeshName));
     // The body starts in this pose. The hair stays last: the opening looks at it.
     Add(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"));
     if (bRaven && !Now[HideHair]) Add(RavenCutPath(RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0));
-    if (bHush && HushCutAvailable(Now[Cut]-1)) 
-    {
-        const FString Locks=Folder+TEXT("Hair/SM_")+HushCuts[Now[Cut]-1].Id;
-        Add(FPackageName::DoesPackageExist(Locks) ? Locks : Folder+TEXT("Hair/")+HushCuts[Now[Cut]-1].Id);
-    }
+    if (bHush && HushCutAvailable(Now[Cut]-1)) Add(HushCutPath(Now[Cut]-1));
     return Out;
 }
 
@@ -286,9 +282,9 @@ void APryorsMenuScene::Dress()
     StreetFitting::Dress(*Rig,Look,Pieces);
     const USkeletalMesh* Mesh=Rig->GetSkeletalMeshAsset();
     if (!Mesh) return;
-    // Each body has its own solved motion. The other men share one, and the object follows their hand.
+    // Each body has its own solved motion.
     const FString Name=Mesh->GetName();
-    if (!Body.Load(Name==PryorsStreet::RavenMeshName ? TEXT("Raven") : Name==PryorsStreet::HushMeshName ? TEXT("Hush") : TEXT("Street")) && !Body.Load(TEXT("Street")))
+    if (!Body.Load(Name==PryorsStreet::HushMeshName ? TEXT("Hush") : TEXT("Raven")))
     {
         UE_LOG(LogTemp,Warning,TEXT("PRYORS_MENU motion missing for %s"),*Name);
         return;

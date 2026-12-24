@@ -26,7 +26,7 @@
 // and the colours of -StreetSkin=N and -StreetHair=N.
 static PryorsStreet::FLook TestHush()
 {
-    auto Look=PryorsStreet::Hero(PryorsStreet::Heroes);
+    auto Look=PryorsStreet::Hero(0);
     FParse::Value(FCommandLine::Get(),TEXT("StreetCut="),Look[PryorsStreet::Cut]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetBeard="),Look[PryorsStreet::Beard]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetScar="),Look[PryorsStreet::Mark]);
@@ -125,7 +125,7 @@ static void MeasureRavenCrowd(APryorsCharacter& Runner,const FString& Folder)
     if (++Frame==Block*int32(UE_ARRAY_COUNT(Plan))) FPlatformMisc::RequestExit(false);
 }
 
-// -StreetRun=<folder> in a solo TestZone?Admin?Parque?Kit: pictures of the four street characters
+// -StreetRun=<folder> in a solo TestZone?Admin?Parque?Kit: pictures of the two characters
 // standing, crouched, driving and fallen, with the frame time beside the empty frame.
 struct FPryorsStreetRun
 {

@@ -46,7 +46,7 @@ void APryorsGallery::OpenWardrobe()
         {
             StreetOther=PryorsStreet::Spawn(*WardrobeSet);
             StreetOther->AttachToComponent(WardrobeSet->GetRootComponent(),FAttachmentTransformRules::KeepRelativeTransform);
-            StreetOtherLook=PryorsStreet::LastLook(Street[PryorsStreet::Sex]==1 ? PryorsStreet::Heroes : 1);
+            StreetOtherLook=PryorsStreet::LastLook(Street[PryorsStreet::Sex]==1 ? 0 : 1);
             PryorsStreet::Apply(*StreetOther,StreetOtherLook);
             StreetFitting::Dress(*StreetOther,StreetOtherLook,0);
             StreetOther->PrestreamTextures(10.f,true);

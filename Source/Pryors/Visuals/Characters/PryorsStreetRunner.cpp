@@ -60,7 +60,9 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     PryorsStreet::Wear(*GetMesh(),Look);
     if (auto* Body=Cast<UPryorsBodyMesh>(GetMesh()))
     {
-        Body->Throw.bHush=PryorsStreet::IsHush(Look);
-        Body->bRavenHands=Look[PryorsStreet::Sex]==1;
+        // The hands follow the body that is drawn here.
+        const bool bHush=PryorsStreet::HushAvailable() && (PryorsStreet::IsHush(Look) || !PryorsStreet::RavenAvailable());
+        Body->Throw.bHush=bHush;
+        Body->bRavenHands=!bHush;
     }
 }

@@ -24,15 +24,6 @@ class FPryorsGameModule final : public FDefaultGameModuleImpl
         MeshSave=FCoreUObjectDelegates::OnObjectPreSave.AddLambda([](UObject* Object,FObjectPreSaveContext Context)
         {
             if (!Context.IsCooking()) return;
-            // The street body: the skin clearance (PryorsSkinClearance) reads the visible skin with its morphs
-            // from LOD 0 on the CPU, as in the editor.
-            if (auto* Body=Cast<USkeletalMesh>(Object))
-            {
-                const auto Name=Body->GetPathName();
-                if (Name==TEXT("/Game/Pryors/People/Street/SK_Street_M.SK_Street_M"))
-                    if (FSkeletalMeshLODInfo* Lod=Body->GetLODInfo(0)) Lod->bAllowCPUAccess=true;
-                return;
-            }
             auto* Mesh=Cast<UStaticMesh>(Object);
             if (!Mesh) return;
             const auto Path=Mesh->GetPathName();
