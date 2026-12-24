@@ -233,6 +233,13 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
         if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate))) return false;
         if (!Trial) Carry=Carry-PryorsTrade::Unit(Kind)*PryorsTrade::Amount(Carry,Kind)+PryorsTrade::Unit(Kind)*Target;
     }
+    // Every kit carries a full stack of each grenade, online rooms included. Stacks already in the pack are topped up.
+    for (const auto Type:Caldera::Active)
+    {
+        const uint8 Kind=uint8(UtilityBase+Type);
+        const int32 Missing=Kits::SupplyCount(Kind)-Units(Pack,Kind);
+        if (Missing>0 && !AddUnits(Pack,Kind,Missing,true,Allocate)) return false;
+    }
     for (int32 Slot=0;Slot<2;++Slot)
     {
         const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;

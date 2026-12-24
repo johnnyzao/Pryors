@@ -473,6 +473,8 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
                         }
                         for (uint8 Kind:Kits::Supplies)
                             Passed&=Grid::Units(PC->SeizablePack(),Kind)==Kits::SupplyCount(Kind);
+                        for (const auto Type:Caldera::Active)
+                            Passed&=Grid::Units(PC->SeizablePack(),uint8(Grid::UtilityBase+Type))==5;
                         const auto& Pack=PC->SeizablePack();
                         int32 PlateStacks=0;
                         TSet<int32> Ids;
