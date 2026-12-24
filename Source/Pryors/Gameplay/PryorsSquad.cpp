@@ -218,6 +218,9 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
         Best->RescueEnd=Best->RescueStart+PryorsDown::ReviveSeconds;
         Player->Patient=Best;
         Player->ReloadUntil=0;
+        // Reviving takes both hands.
+        if (auto* User=Cast<APryorsPlayerController>(Player->GetController())) User->DropUse(*Player);
+        if (Player->Utility) Player->ServerUtility(0);
         Best->ForceNetUpdate();
         Player->ForceNetUpdate();
         return true;

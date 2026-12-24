@@ -949,7 +949,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     if (bAutoReload && Ammo()==0 && Reserve()>0 && !ReloadUntil && Now>=EquipUntil && Now>=NextAutoReload &&
         bCanLook && !bHolstered && !Utility && !HasCase() && !FPryorsBlockShop::EmptyHands(*this) &&
-        !(Identity && Identity->Profile==PryorsCity::Civil) && !PryorsTrade::Wear(Consuming) &&
+        !(Identity && Identity->Profile==PryorsCity::Civil) && (!Consuming || Ride) &&
         Now-LastShotAt>=FMath::Min(Pattern.Interval,.22))
     {
         Reload();

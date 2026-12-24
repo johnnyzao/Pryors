@@ -877,6 +877,7 @@ void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,b
     {
         if (!Player->UseStart)
         {
+            if (auto* User=Cast<APryorsPlayerController>(Player->GetController())) User->DropUse(*Player);
             Player->UseStart=Player->Clock();
             Player->UseLength=GS->bLocked ? 2 : 1;
             Player->UseRevision=ExpectedRevision;
