@@ -40,6 +40,17 @@ void APryorsCar::AnimateSideDoor_Implementation(uint8 Door, bool bExit, bool bPr
     Motion.bExit = bExit;
     Motion.bActive = true;
     bSideDoorMoving = true;
+    // Only from shut. A door already open, held for the exit, makes no second sound.
+    if (!bCancel && Motion.Initial < 1.f) SoundSideDoor(Door == 1, true);
+}
+
+void APryorsCar::SoundSideDoor(bool bRight, bool bOpening)
+{
+    if (GetNetMode() == NM_DedicatedServer) return;
+    const FVector Latch(-25., (bRight ? 1. : -1.) * CollisionExtent().Y, 0.);
+    const FVector At = GetActorTransform().TransformPosition(Latch);
+    FPryorsArc::Emit(*this, EPryorsCue::Door, At, PryorsDoorAudio::Reach);
+    PryorsDoorAudio::Play(GetWorld(), At, bOpening);
 }
 
 void APryorsCar::ResetSideDoors()
@@ -98,11 +109,7 @@ void APryorsCar::TickSideDoors(float Dt)
         }
     for (int32 I = 0; I < 2; ++I)
     {
-        if (!(Closed & (1 << I))) continue;
-        const FVector Latch(-25., (I ? 1. : -1.) * CollisionExtent().Y, 0.);
-        const FVector At = GetActorTransform().TransformPosition(Latch);
-        FPryorsArc::Emit(*this, EPryorsCue::Door, At, PryorsDoorAudio::Reach);
-        PryorsDoorAudio::Play(GetWorld(), At);
+        if (Closed & (1 << I)) SoundSideDoor(I == 1, false);
     }
     bSideDoorMoving = bMoving;
 }

@@ -38,11 +38,6 @@ public:
     bool AddEventLoot(int32 Index,uint8 Kind,int32 Count);
     void RefreshCode();
     bool GrantCode(APryorsCharacter& Runner);
-    UFUNCTION() void OnRep_Alarm();
-    virtual void EndPlay(const EEndPlayReason::Type Reason) override;
-    UPROPERTY(ReplicatedUsing=OnRep_Alarm) double SirenEnds=0;
-    TWeakObjectPtr<class UAudioComponent> Siren;
-    FTimerHandle SirenTimer;
     bool Permitted(APryorsCharacter& Runner) const;
     bool Resolve(APryorsCharacter& Officer);
     int32 DispatchCode=0;

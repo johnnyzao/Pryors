@@ -47,8 +47,6 @@ void APryorsGameMode::Throw(APryorsCharacter* Player,int32 ExpectedRevision)
     GS->bFlying=true;
     Holder.Reset();
     Publish();
-    GS->LastBounceAudio=-1.0;
-    GS->CaseSound(PryorsSfx::Throw,GS->Bag);
 }
 void APryorsGameMode::Store(APryorsCar* Car)
 {
@@ -74,7 +72,6 @@ void APryorsGameMode::Store(APryorsCar* Car)
     Car->bOpen=false;
     Car->ForceNetUpdate();
     Publish();
-    GS->CaseSound(PryorsSfx::Catch,GS->Bag);
 }
 void APryorsGameMode::ReleaseCargo(APryorsCar* Car)
 {
@@ -208,11 +205,6 @@ void APryorsGameMode::AdvanceBag(float Dt)
                 const FVector Relative=Flight-Surface;
                 Flight=Surface+Relative.MirrorByVector(Normal)*.39;
                 Settle=!Target && Normal.Z>.7 && Flight.Size()<200;
-                if (-FVector::DotProduct(Relative,Normal)>260 && Now-GS->LastBounceAudio>=.18)
-                {
-                    GS->LastBounceAudio=Now;
-                    GS->CaseSound(PryorsSfx::Bounce,GS->Bag);
-                }
 #if !UE_BUILD_SHIPPING
                 if (bBalcony && Target) ++MetalHits;
                 if (bBalcony && (!Target || MetalHits==1))

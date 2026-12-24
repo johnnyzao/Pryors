@@ -5,7 +5,7 @@ Rebite;Derrapagem da frota;Content/Pryors/Audio/Rivet/Slip.uasset;Assets/Vehicle
 Apoio V2;Mala no mostruário;Content/Pryors/Audio/SupportV2/CatchBag.uasset;Assets/Shared/Audio/SupportV2/CatchBag.wav;0.35058;Não;2385b22ba0b276adc5fa9f68da01869be01b580981f613c9473d807fc0e3a071
 Apoio V2;Conclusão de placa de treino;Content/Pryors/Audio/SupportV2/Chime.uasset;Assets/Shared/Audio/SupportV2/Chime.wav;0.434;Não;c41452c6a6a592abda04e76dbfbb64bc5ac462c7cb355531a2a9054f33ac8294
 Apoio V2;Motor;Content/Pryors/Audio/SupportV2/EngineLoop.uasset;Assets/Shared/Audio/SupportV2/EngineLoop.wav;2.41;Sim;19e1f32963fbc143895d9d5c514995b0f042ae4c2c8397f439a114ba80fb518d
-Apoio V2;Colisão;Content/Pryors/Audio/SupportV2/GT_Crash.uasset;Assets/Shared/Audio/SupportV2/GT_Crash.wav;0.68096;Não;cbb6d852f0845b556353f8dd4828f77421e1c9afcdbb1547c2fe090f23522c61
+Apoio V2;Colisão;Content/Pryors/Audio/SupportV2/GT_Crash.uasset;Assets/Shared/Audio/SupportV2/GT_Crash.wav;1.0556667;Não;50b79091a38860375dab5fcddc11a7b36fb83938ddf346414e1abdf6805cbf0e
 Apoio V2;Aterragem do veículo;Content/Pryors/Audio/SupportV2/GT_Landing.uasset;Assets/Shared/Audio/SupportV2/GT_Landing.wav;0.47744;Não;a59ec21272621b4b6c37a07e5c1ed210ebf86f93fb32edd65e451b8686edb919
 Apoio V2;Derrapagem;Content/Pryors/Audio/SupportV2/GT_Skid.uasset;Assets/Shared/Audio/SupportV2/GT_Skid.wav;1.73527;Sim;2e5a7f8bcda153e477fa8a06412380b4a051767640fcbbc2e860a4b37b7d0600
 Apoio V2;Ferry no fim da ronda;Content/Pryors/Audio/SupportV2/Horn.uasset;Assets/Shared/Audio/SupportV2/Horn.wav;2.15385;Não;bdd7c37508fb7845a81512e930deef8dabc08c012ec8d920ad38382fadcf49e5
@@ -79,13 +79,16 @@ Preservado;Disparo;Content/Pryors/Audio/Shipyard_B_Vaga_Out_Shot3.uasset;;;;60ba
 Preservado;Disparo;Content/Pryors/Audio/Falesia.uasset;;;;c8cef48fb2122257b63660aae92582f2c14236a2155682d9c846cc10c0068830
 Preservado;Impacto de arma;Content/Pryors/Audio/Glass.uasset;;;;b665a97328927899fe50b940f4e84e8cc462413c975fddf4aa2eeb56e86cc990
 Arquivo anterior;Colisão;Content/Pryors/Audio/GT_Crash.uasset;;;;8dbc8fb23716db58437e9f2b048c49a6339257824c087a1c9e3679d15b7cf35d
-Apoio V2;Vidro do veículo;Content/Pryors/Audio/GT_Glass.uasset;Assets/Shared/Audio/SupportV2/GT_Glass.wav;0.97346;Não;96c3f8d5b29c9b8aa9f70b9b8331607dc82cfc1cb89259c7240eebab1ebb16ef
+Apoio V2;Vidro do veículo;Content/Pryors/Audio/GT_Glass.uasset;Assets/Shared/Audio/SupportV2/GT_Glass.wav;0.76075;Não;8004d4b26366f5f6323f521f6fd559609c1e13aa444a722fe4dc5ee933eeecd3
 Arquivo anterior;Aterragem do veículo;Content/Pryors/Audio/GT_Landing.uasset;;;;1792db920c9c59e7e28e36ad055a7d19f1924420998b0bc370d7155f3bf9e823
 Apoio V2;Contacto metálico na pista;Content/Pryors/Audio/GT_Metal.uasset;Assets/Shared/Audio/SupportV2/GT_Metal.wav;0.43921;Não;cc5f10c80bd1a67e37d442d47e624f09a887983e0c3ad7baa05a939851c678f5
 Arquivo anterior;Derrapagem;Content/Pryors/Audio/GT_Skid.uasset;;;;33129ef3315d9daba55f0ccba4765d4397254e14d6639173f0f32faed0f8dceb
-Apoio V2;Destruição do veículo;Content/Pryors/Audio/GT_Wreck.uasset;Assets/Shared/Audio/SupportV2/GT_Wreck.wav;2.4321;Não;5360430bab67ef726cdd54858eacaa6bf0775f6077511f38f4c9fdde37d38e06
+Apoio V2;Destruição do veículo;Content/Pryors/Audio/GT_Wreck.uasset;Assets/Shared/Audio/SupportV2/GT_Wreck.wav;1.9662292;Não;c2bddd0f742f103c30488926400a38d181b5e43a8dcb2e6d98705377b3e98e18
 Arquivo anterior;Ferry no fim da ronda;Content/Pryors/Audio/Horn.uasset;;;;e9902e429df4964cbc6fb2b6c0fbb7b883d4d30bf9df624674341ef721f9fd4a
-Apoio V2;Reação a dano;Content/Pryors/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.27885;Não;e18febb7359a4eac22c6fd76012927ff22fb99781f26550b0ec3331941497bc9
+Apoio V2;Reação a dano;Content/Pryors/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.3;Não;bacd97302b24678f8cfa131ae75397a00445cbc91778203de76e66adc622b3c9
+Apoio V2;Reação a dano 2;Content/Pryors/Audio/Hurt2.uasset;Assets/Shared/Audio/SupportV2/Hurt2.wav;0.3;Não;4124b54b60ab97ed4b2d68cd6925912719e934633a3bf4f3ca072b37fd033cde
+Apoio V2;Reação a dano 3;Content/Pryors/Audio/Hurt3.uasset;Assets/Shared/Audio/SupportV2/Hurt3.wav;0.3141875;Não;f703e72ec84eadee217116f47527c8b447b14bbe16930a2cb09710c0b73c0b11
+Apoio V2;Reação a dano 4;Content/Pryors/Audio/Hurt4.uasset;Assets/Shared/Audio/SupportV2/Hurt4.wav;0.2864583;Não;9942549a7b5efd7a501347882ecb4dfa2afbf23a1fc5bedf5f896e711dc55968
 Apoio V2;Salto;Content/Pryors/Audio/Jump.uasset;Assets/Shared/Audio/SupportV2/Jump.wav;0.36029;Não;50bf93c4f49398a1739fa2d3ebcd4541153dc858801b9e417ae53470e97a7fe3
 Preservado;Impacto de arma;Content/Pryors/Audio/Lambda0_body_0.uasset;;;;9b667610f6f6f1a2e3f0ceef4305a107f72694ddc245c4b67ad0e81e1738ea02
 Preservado;Impacto de arma;Content/Pryors/Audio/Lambda0_body_1.uasset;;;;d337d07894007546169a80ce8d6190545135d258318cbb5494214160caad3c06
@@ -343,15 +346,15 @@ Apoio V3;Passo em piso duro 1;Content/Pryors/Audio/SupportV3/Hard1.uasset;Assets
 Apoio V3;Passo em piso duro 2;Content/Pryors/Audio/SupportV3/Hard2.uasset;Assets/Shared/Audio/SupportV3/Hard2.wav;0.126;Não;8de166de9178720138b413365a58a3d482247521dc8a4f3bbc16d7c7282f7890
 Apoio V3;Passo em piso duro 3;Content/Pryors/Audio/SupportV3/Hard3.uasset;Assets/Shared/Audio/SupportV3/Hard3.wav;0.126;Não;d6a8ee096c23997a8939c5d211fcdca2aeb70d232936ae0dc8b5287c19d7bf25
 Apoio V3;Passo em piso duro 4;Content/Pryors/Audio/SupportV3/Hard4.uasset;Assets/Shared/Audio/SupportV3/Hard4.wav;0.126;Não;aaf7e94debcceb0ca9e26de39595be9b3001dc0737b01501aaad08e4301a6526
-Apoio V3;Compra confirmada;Content/Pryors/Audio/SupportV3/Purchase.uasset;Assets/Shared/Audio/SupportV3/Purchase.wav;0.303;Não;bb5138c5e77bf90df4c87aa78495021656e77ad7beca3e95fe541ef0af5a31c7
+Apoio V3;Compra confirmada;Content/Pryors/Audio/SupportV3/Purchase.uasset;Assets/Shared/Audio/SupportV3/Purchase.wav;0.935;Não;6172b48358c407ce39f78e6cc98e1c7ed001ffe7883b21cbd7f707fee64bcc1b
 Apoio V3;Passo em areia 1;Content/Pryors/Audio/SupportV3/Step1.uasset;Assets/Shared/Audio/SupportV3/Step1.wav;0.139;Não;3ee3788f0e35008c7490abd5a93fcd7bb2300eb8609f9fd158aac29497099a14
 Apoio V3;Passo em areia 2;Content/Pryors/Audio/SupportV3/Step2.uasset;Assets/Shared/Audio/SupportV3/Step2.wav;0.139;Não;f9d0e8967542431e18791c18f850908a2752b800551dab24b47104f6bd76a309
 Apoio V3;Passo em areia 3;Content/Pryors/Audio/SupportV3/Step3.uasset;Assets/Shared/Audio/SupportV3/Step3.wav;0.139;Não;3f3b29dc8e0fcd5344deefbeb0c650e93a833fe972518a9a5f2b3d448d2908ed
 Apoio V3;Passo em areia 4;Content/Pryors/Audio/SupportV3/Step4.uasset;Assets/Shared/Audio/SupportV3/Step4.wav;0.139;Não;a1cd9ababc642957de2827302fb45f52ff7537b07e75bc1fff38a5798cbe4a8d
-Painéis V4;Vidro automóvel 1;Content/Pryors/Audio/PanelsV4/Glass1.uasset;Assets/Vehicles/Audio/PanelsV4/Glass1.wav;1.17904;Não;64224cfe25b1889a005e3507cc8b73f54a34e25ecea6df9b6d0f7d6e65e83f3c
-Painéis V4;Vidro automóvel 2;Content/Pryors/Audio/PanelsV4/Glass2.uasset;Assets/Vehicles/Audio/PanelsV4/Glass2.wav;1.27717;Não;d25b1e9bd1688147658090678dcc8f2d3c365a6cb73294e5c6b988010d089bff
-Painéis V4;Vidro automóvel 3;Content/Pryors/Audio/PanelsV4/Glass3.uasset;Assets/Vehicles/Audio/PanelsV4/Glass3.wav;1.32;Não;6bb8acb5e27eb41253587aa9b6967cbb27a984fb3424fc975995b28702a37be2
-Painéis V4;Vidro automóvel 4;Content/Pryors/Audio/PanelsV4/Glass4.uasset;Assets/Vehicles/Audio/PanelsV4/Glass4.wav;1.25;Não;378f8ad87b57de8a22218127837271091499595dbc1bcb782868a0cdef1a15da
+Painéis V4;Vidro automóvel 1;Content/Pryors/Audio/PanelsV4/Glass1.uasset;Assets/Vehicles/Audio/PanelsV4/Glass1.wav;0.75;Não;056d073176d0eaee31aef92eb4357e6f889a5b66a8b574b06a566e6a533a2e89
+Painéis V4;Vidro automóvel 2;Content/Pryors/Audio/PanelsV4/Glass2.uasset;Assets/Vehicles/Audio/PanelsV4/Glass2.wav;0.75;Não;a6ff3d70a7c2941b883fec7677823e6c739506e9b56e05e9a5c0f9583d5b2980
+Painéis V4;Vidro automóvel 3;Content/Pryors/Audio/PanelsV4/Glass3.uasset;Assets/Vehicles/Audio/PanelsV4/Glass3.wav;0.7283333;Não;fa5df1be0624f6d2bf472ba604de94bebc25ce4446a25a59ac62481b8d1ff308
+Painéis V4;Vidro automóvel 4;Content/Pryors/Audio/PanelsV4/Glass4.uasset;Assets/Vehicles/Audio/PanelsV4/Glass4.wav;0.7286458;Não;34a966f9514b7dbe47597bb8b3dcb2c7f0b335145742908af97d2b949a7655b6
 Painéis V4;Chapa automóvel 1;Content/Pryors/Audio/PanelsV4/Panel1.uasset;Assets/Vehicles/Audio/PanelsV4/Panel1.wav;0.828;Não;81bdad0eda683c0e529657b6b5c6644ba18bfe30641414df0bdae27da4b3075d
 Painéis V4;Chapa automóvel 2;Content/Pryors/Audio/PanelsV4/Panel2.uasset;Assets/Vehicles/Audio/PanelsV4/Panel2.wav;0.828;Não;566316831a61b92d7af198d243842be60a257bb4eed4c400102d74f33980097e
 Painéis V4;Chapa automóvel 3;Content/Pryors/Audio/PanelsV4/Panel3.uasset;Assets/Vehicles/Audio/PanelsV4/Panel3.wav;0.828;Não;92c604877378ae5aa04e4b1b3c4241aa6b848a18537e9e274fe588ccbf01b83e
@@ -393,25 +396,26 @@ Consumíveis limpos;Seringa · 4 s · A;Content/Pryors/Audio/Consumables/Syringe
 Consumíveis limpos;Seringa · 4 s · B;Content/Pryors/Audio/Consumables/Syringe_40_B.uasset;Assets/Shared/Audio/Consumables/Syringe_40_B.wav;4;Não;13370bf89400e7fdb6e1f539d3d8eac6b8ad5c67647c3e9d79c58691cbdaadf3
 Consumíveis limpos;Seringa · 4 s · C;Content/Pryors/Audio/Consumables/Syringe_40_C.uasset;Assets/Shared/Audio/Consumables/Syringe_40_C.wav;4;Não;2288554c3d91538ae44d160ade84fbd819b9f5d3d59dd61c25ebb1343869634d
 Cinema 06 Plus;Confirmação de acerto no corpo · tomada 03 com compressão suave;Content/Pryors/Audio/Cinema06_body_03_Plus.uasset;Assets/Interface/HUD/Feedback06/Cinema06_body_03_Plus.wav;0.1766875;Não;fcce99bb5a200780a10a4575d5757e78ecdb5a8a2d20a88d0435cd54e8a23105
-Materiais 11;Metal · Cinema · A;Content/Pryors/Audio/Materials11/Metal1.uasset;Assets/Shared/Audio/Materials11/Metal1.wav;0.5400000;Não;64c6f8eb4288c32c9fa44327be5e68b064edc6026683b7e78fbee8849f92f214
-Materiais 11;Metal · Cinema · B;Content/Pryors/Audio/Materials11/Metal2.uasset;Assets/Shared/Audio/Materials11/Metal2.wav;0.5400000;Não;18f72bce47aca9fb0ed8d3024b68540e339fbe07db4b4e37e379b9fd8f5b3c35
-Materiais 11;Chapa · Cinema · A;Content/Pryors/Audio/Materials11/Panel1.uasset;Assets/Shared/Audio/Materials11/Panel1.wav;0.5400000;Não;bde042ad0c18dad153d7fc1c06c8c1f80177b550b0f9c9b2e10940d7c87fed0c
-Materiais 11;Chapa · Cinema · B;Content/Pryors/Audio/Materials11/Panel2.uasset;Assets/Shared/Audio/Materials11/Panel2.wav;0.5400000;Não;cbc729ff0a4fdbd77ee55dfa99a1a6df21056574f26942480a4db0ae37bf8e75
-Materiais 11;Chapa · Cinema · C;Content/Pryors/Audio/Materials11/Panel3.uasset;Assets/Shared/Audio/Materials11/Panel3.wav;0.5400000;Não;b916f813b9a7ee49a8242c37e9dbbb7b97e6caf1e1566a57b7a8cdea20dd70f0
-Materiais 11;Chapa · Cinema · D;Content/Pryors/Audio/Materials11/Panel4.uasset;Assets/Shared/Audio/Materials11/Panel4.wav;0.5400000;Não;4bc3ba4662a170b0db6ed1684ec915db7f4d3f810ef9468674c3627446a0afa4
-Materiais 11;Madeira · Cinema · A;Content/Pryors/Audio/Materials11/Wood1.uasset;Assets/Shared/Audio/Materials11/Wood1.wav;0.6400000;Não;4e3b9ea3b51a4445fc582f964d525a455265b7235a9f1eb48b333373cd54564f
-Materiais 11;Madeira · Cinema · B;Content/Pryors/Audio/Materials11/Wood2.uasset;Assets/Shared/Audio/Materials11/Wood2.wav;0.6400000;Não;08a6bd18d1208ed4c3d67ff808003f7365b57234472c30745cc260bae4a7f7d1
-Materiais 11;Madeira · Cinema · C;Content/Pryors/Audio/Materials11/Wood3.uasset;Assets/Shared/Audio/Materials11/Wood3.wav;0.6400000;Não;f4dc1fd56df63fbc13e05c9a7d033200c49e795d98b32654a8c450a3daff595a
-Materiais 11;Tijolo · Cinema · A;Content/Pryors/Audio/Materials11/Brick1.uasset;Assets/Shared/Audio/Materials11/Brick1.wav;0.6400000;Não;e7a77573b783b9b1e5afb1d80acdc63283d1955d195b55ca8a3ca5ff97073bd6
-Materiais 11;Tijolo · Cinema · B;Content/Pryors/Audio/Materials11/Brick2.uasset;Assets/Shared/Audio/Materials11/Brick2.wav;0.6400000;Não;fc2930c6ee6b4c94b1d412b450f7eba2e1ebe7275d2cc6b29ee30065ae7e3ef2
-Materiais 11;Tijolo · Cinema · C;Content/Pryors/Audio/Materials11/Brick3.uasset;Assets/Shared/Audio/Materials11/Brick3.wav;0.6400000;Não;9bee86483537b5d3daadceca4a13797eeff3ca1f89e44eee6fe06239f4050fa1
-Materiais 11;Pedra · Cinema · A;Content/Pryors/Audio/Materials11/Stone1.uasset;Assets/Shared/Audio/Materials11/Stone1.wav;0.6400000;Não;3bf64e5761f31186afc2131eaa9fcf3ebb619aec77af4a4341e2fb031219040b
-Materiais 11;Pedra · Cinema · B;Content/Pryors/Audio/Materials11/Stone2.uasset;Assets/Shared/Audio/Materials11/Stone2.wav;0.6400000;Não;87b49590c74449c30b92844a8327caef447ab0311652931c7b984405802b7244
-Materiais 11;Pedra · Cinema · C;Content/Pryors/Audio/Materials11/Stone3.uasset;Assets/Shared/Audio/Materials11/Stone3.wav;0.6400000;Não;95849ea8242fe9e24f262db521e77a695a5fd088cf39f7dc7f4b734a39425cb3
-Materiais 11;Farol · Direto 10 · A;Content/Pryors/Audio/Materials11/Lamp1.uasset;Assets/Shared/Audio/Materials11/Lamp1.wav;0.5400000;Não;1be84668eec4389fff1317eb91670fc83af7b8c068d137988b2c457861b72dd8
-Materiais 11;Farol · Direto 10 · B;Content/Pryors/Audio/Materials11/Lamp2.uasset;Assets/Shared/Audio/Materials11/Lamp2.wav;0.5400000;Não;6e2c4c4c9f14e942f11316ca59d2b41a71335d5f96c8cfb3248aaedd8374566f
-Materiais 11;Farol · Direto 10 · C;Content/Pryors/Audio/Materials11/Lamp3.uasset;Assets/Shared/Audio/Materials11/Lamp3.wav;0.5400000;Não;2caade350dbf0cda694d9b2554b3e1c1295e255a46315740ebe6efaa2611e9be
-Materiais 11;Farol · Direto 10 · D;Content/Pryors/Audio/Materials11/Lamp4.uasset;Assets/Shared/Audio/Materials11/Lamp4.wav;0.5400000;Não;efa8147871e8f7ddfa35172213a8c458da28a8bb0d3fb8e58072fe85fddc0627
+Materiais 11;Metal · Cinema · A;Content/Pryors/Audio/Materials11/Metal1.uasset;Assets/Shared/Audio/Materials11/Metal1.wav;0.6;Não;ade13221073ca823d2ed32fa2d8eaa73c24b5fca3e53d68271e072512a9fe6ef
+Materiais 11;Metal · Cinema · B;Content/Pryors/Audio/Materials11/Metal2.uasset;Assets/Shared/Audio/Materials11/Metal2.wav;0.6;Não;810e4dbb6eca921115451aceaacfe1dd0f2c6d20ec65e4df7649112141554bfd
+Materiais 11;Metal · C;Content/Pryors/Audio/Materials11/Metal3.uasset;Assets/Shared/Audio/Materials11/Metal3.wav;0.6;Não;bcad3de989fda2bacab424a2d7edda1c32c1e51e640943f88b752c0733abe957
+Materiais 11;Chapa · Cinema · A;Content/Pryors/Audio/Materials11/Panel1.uasset;Assets/Shared/Audio/Materials11/Panel1.wav;0.5;Não;2429425b413c8b1f542ac7d3c4007fb5c2afb8d1c5c4827a7c3cf33cc2b15157
+Materiais 11;Chapa · Cinema · B;Content/Pryors/Audio/Materials11/Panel2.uasset;Assets/Shared/Audio/Materials11/Panel2.wav;0.5;Não;074274e67a4c9934dcf39b9ef035802758614c2272d903671cb8f2954a169139
+Materiais 11;Chapa · Cinema · C;Content/Pryors/Audio/Materials11/Panel3.uasset;Assets/Shared/Audio/Materials11/Panel3.wav;0.4692083;Não;59c51825718efc922ec9f3b304e702d6f579d000e4e80ae4e3869fede5a4c6ef
+Materiais 11;Chapa · Cinema · D;Content/Pryors/Audio/Materials11/Panel4.uasset;Assets/Shared/Audio/Materials11/Panel4.wav;0.4857708;Não;f833adfb98fc51107de605766b0931bbaa5eb02937346783978f687ffcfeae5f
+Materiais 11;Madeira · Cinema · A;Content/Pryors/Audio/Materials11/Wood1.uasset;Assets/Shared/Audio/Materials11/Wood1.wav;0.7;Não;c283be08469e524e2f5e730467fc5e49fceb0c34e526c7666069e43f9e26fb04
+Materiais 11;Madeira · Cinema · B;Content/Pryors/Audio/Materials11/Wood2.uasset;Assets/Shared/Audio/Materials11/Wood2.wav;0.7;Não;3b55985f5d07cc5feb750990995b11b07ab2f5266103ca4a533539db62489188
+Materiais 11;Madeira · Cinema · C;Content/Pryors/Audio/Materials11/Wood3.uasset;Assets/Shared/Audio/Materials11/Wood3.wav;0.7;Não;25d2a588c2b1d092fee1d8d17234bd31bfba07dfebc0e01dcd2ac58b81a71299
+Materiais 11;Tijolo · Cinema · A;Content/Pryors/Audio/Materials11/Brick1.uasset;Assets/Shared/Audio/Materials11/Brick1.wav;0.7354583;Não;a71e248b13183c53142b63f6e13b6fd9a706d7f4c864ef1ff4c091b9e21a685c
+Materiais 11;Tijolo · Cinema · B;Content/Pryors/Audio/Materials11/Brick2.uasset;Assets/Shared/Audio/Materials11/Brick2.wav;0.77825;Não;a733cb0ecceb59b0ed5f1757410f878c229e9a9a26eb931cab7c59321eb4b03f
+Materiais 11;Tijolo · Cinema · C;Content/Pryors/Audio/Materials11/Brick3.uasset;Assets/Shared/Audio/Materials11/Brick3.wav;0.6944167;Não;1b0ae30f73a70b6d7ad3274be662adb3a35a75c9edbfa1062c425942ad814237
+Materiais 11;Pedra · Cinema · A;Content/Pryors/Audio/Materials11/Stone1.uasset;Assets/Shared/Audio/Materials11/Stone1.wav;0.8;Não;5b4beab1952daf3a48174586eaa14c45ba3781f95689b106b082548c31ed5391
+Materiais 11;Pedra · Cinema · B;Content/Pryors/Audio/Materials11/Stone2.uasset;Assets/Shared/Audio/Materials11/Stone2.wav;0.8;Não;7cf8c2f1f539d930a1d9ce490b3a2de3aa9f3e07d03736b3f3a42399e2b0ee12
+Materiais 11;Pedra · Cinema · C;Content/Pryors/Audio/Materials11/Stone3.uasset;Assets/Shared/Audio/Materials11/Stone3.wav;0.7691875;Não;408cdcb44e1d6f65785fcbb306f96f2d55365ec5e8306bfdbca035ccea22fc07
+Materiais 11;Farol · Direto 10 · A;Content/Pryors/Audio/Materials11/Lamp1.uasset;Assets/Shared/Audio/Materials11/Lamp1.wav;0.4;Não;918b16ff1bf05f691e4a4f0234e41cf344ac3349a76cacc6845e243eb4c1f617
+Materiais 11;Farol · Direto 10 · B;Content/Pryors/Audio/Materials11/Lamp2.uasset;Assets/Shared/Audio/Materials11/Lamp2.wav;0.4;Não;918cbb2a36adcf9869383ff7ff6bc8cb94326cbd0017707d8234e2e1d10cb521
+Materiais 11;Farol · Direto 10 · C;Content/Pryors/Audio/Materials11/Lamp3.uasset;Assets/Shared/Audio/Materials11/Lamp3.wav;0.4;Não;ed66d3019909462fac4c41ab08db35c94a334ab7d4d537fb8d520ffe758fa869
+Materiais 11;Farol · Direto 10 · D;Content/Pryors/Audio/Materials11/Lamp4.uasset;Assets/Shared/Audio/Materials11/Lamp4.wav;0.3886042;Não;1d83d98991c017e21fbd886fd3c462c6ba8b85fbd6fa927cced27a8a2578ce5b
 Direto 11;Confirmação de acerto no corpo · tomada 01;Content/Pryors/Audio/Direct11_body_01.uasset;Assets/Interface/HUD/Feedback11/Direct11_body_01.wav;0.082;Não;ac1fdeb4818609a4d6fe776370cec08c9294ee3f09e290b12694f2ced05d52a3
 Cinema 10;Confirmação de acerto na cabeça · tomada 01;Content/Pryors/Audio/Cinema10_head_01.uasset;Assets/Interface/HUD/Feedback11/Cinema10_head_01.wav;0.405;Não;545aacad9efe42c846940d4c4d53da26912505593e45243acb9d2e78cd27ede5
 Movimento 12;Agachado em piso duro 1;Content/Pryors/Audio/Movement12/M12_Crouch_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Crouch_Hard_1.wav;0.24;NÃ£o;4bbb07db3e876b136d39f1d3a222dabb47ad2265d0be4333bb64f2864189560f
@@ -446,14 +450,14 @@ Movimento 12;Aterragem em areia 1;Content/Pryors/Audio/Movement12/M12_Land_Sand_
 Movimento 12;Aterragem em areia 2;Content/Pryors/Audio/Movement12/M12_Land_Sand_2.uasset;Assets/Shared/Audio/Movement12/M12_Land_Sand_2.wav;0.44;NÃ£o;d686b1e8f55d4d252ff8f8286c84ccb423f7f7858e923c7d624c889a08976280
 Movimento 12;Aterragem em areia 3;Content/Pryors/Audio/Movement12/M12_Land_Sand_3.uasset;Assets/Shared/Audio/Movement12/M12_Land_Sand_3.wav;0.44;NÃ£o;56a0596d6bca5dee903cf7fefd8791ac499e1dd0440edfd39efba9dac1c6568b
 Movimento 12;Aterragem em areia 4;Content/Pryors/Audio/Movement12/M12_Land_Sand_4.uasset;Assets/Shared/Audio/Movement12/M12_Land_Sand_4.wav;0.44;NÃ£o;d9d3e8a6890830ab585f09bde8fdbbd89bbbf5616fdffc0b31d2e1c1c48797f6
-Movimento 12;Mochila em piso duro 1;Content/Pryors/Audio/Movement12/M12_Pack_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_1.wav;0.33;NÃ£o;50fed7a037581f28129439b5f287e1f264c4ff9d2bb3bb6cb499d8cd8a6d8de2
-Movimento 12;Mochila em piso duro 2;Content/Pryors/Audio/Movement12/M12_Pack_Hard_2.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_2.wav;0.33;NÃ£o;cd53531140b7a3b403953b3a96b137557bb43724349ecfb9aa8daf2430cc9734
-Movimento 12;Mochila em piso duro 3;Content/Pryors/Audio/Movement12/M12_Pack_Hard_3.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_3.wav;0.33;NÃ£o;30c352d9a0f59a14382889b38382beddf3bcb47db0c1621688461edd1777a3ca
-Movimento 12;Mochila em piso duro 4;Content/Pryors/Audio/Movement12/M12_Pack_Hard_4.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_4.wav;0.33;NÃ£o;f3de05f556b0bae5a4bffddec2db2e66335f7178297276dc2f1d49252eeac598
-Movimento 12;Mochila em areia 1;Content/Pryors/Audio/Movement12/M12_Pack_Sand_1.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_1.wav;0.33;NÃ£o;d8326dfde0546ce68a9580fd641d3ec24cb0302dad8b4bf3c6ae089d32626ed4
-Movimento 12;Mochila em areia 2;Content/Pryors/Audio/Movement12/M12_Pack_Sand_2.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_2.wav;0.33;NÃ£o;291fa36d8c40d6b88f60fd9b4362fa2a227523a192b880fa1356b1bfe76ec50c
-Movimento 12;Mochila em areia 3;Content/Pryors/Audio/Movement12/M12_Pack_Sand_3.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_3.wav;0.33;NÃ£o;478de03121cd1cd8f36fce66ddf43aff9e2f19337f0ea2dcbd699bc8f2fff433
-Movimento 12;Mochila em areia 4;Content/Pryors/Audio/Movement12/M12_Pack_Sand_4.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_4.wav;0.33;NÃ£o;0de4543f1c6b2fb94d9c58e89162e56b64abf35d7c5a8ad48193d20b847e87a1
+Movimento 12;Mochila em piso duro 1;Content/Pryors/Audio/Movement12/M12_Pack_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_1.wav;0.466875;NÃ£o;0f2ed0b71d9ad1cfcfe09df62c0980292b676e280d2d4eecffac023186cbcdc1
+Movimento 12;Mochila em piso duro 2;Content/Pryors/Audio/Movement12/M12_Pack_Hard_2.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_2.wav;0.4889583;NÃ£o;c627a122e3bbb048c13a47444ee76bbe9540c6c6e147c66c6295b6a0a48b4369
+Movimento 12;Mochila em piso duro 3;Content/Pryors/Audio/Movement12/M12_Pack_Hard_3.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_3.wav;0.451;NÃ£o;393b147cd3b10a0fef6dfe370e3efd6b5f14d74c1b5c5cda919a1214080a8094
+Movimento 12;Mochila em piso duro 4;Content/Pryors/Audio/Movement12/M12_Pack_Hard_4.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Hard_4.wav;0.4777917;NÃ£o;9c01ceb536868abaa9e87023f0eb9c3ce3efe76132db22ef0b2df1d15e72aff2
+Movimento 12;Mochila em areia 1;Content/Pryors/Audio/Movement12/M12_Pack_Sand_1.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_1.wav;0.458875;NÃ£o;32453f68d1556e87a50a377ab3b5869cec0882fe8cc4c639e5ad911f252a4b0e
+Movimento 12;Mochila em areia 2;Content/Pryors/Audio/Movement12/M12_Pack_Sand_2.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_2.wav;0.4946667;NÃ£o;30fa55524d1230e60dba3bdf922cd71c2c5164ad34bef14dd22cf91b6a09c0e3
+Movimento 12;Mochila em areia 3;Content/Pryors/Audio/Movement12/M12_Pack_Sand_3.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_3.wav;0.4457917;NÃ£o;6c52b01f2723de496de3e87b8eb051c882049ba37bfbbbf854594873797bd285
+Movimento 12;Mochila em areia 4;Content/Pryors/Audio/Movement12/M12_Pack_Sand_4.uasset;Assets/Shared/Audio/Movement12/M12_Pack_Sand_4.wav;0.4722917;NÃ£o;0198f99fcb8ad46b8ff45d0a1837815ad1fe73ee276db6ac2b6464861ed93a5a
 Movimento 12;Correr em piso duro 1;Content/Pryors/Audio/Movement12/M12_Run_Hard_1.uasset;Assets/Shared/Audio/Movement12/M12_Run_Hard_1.wav;0.2;NÃ£o;08ee4f5e999b96c6e391dcf1f47fd621055c5debb86bbc474e0e49620087f7db
 Movimento 12;Correr em piso duro 2;Content/Pryors/Audio/Movement12/M12_Run_Hard_2.uasset;Assets/Shared/Audio/Movement12/M12_Run_Hard_2.wav;0.2;NÃ£o;ceff0b276b2b165b1edbe3f24f9e5952dabfe02f2c4314c785009666d545a790
 Movimento 12;Correr em piso duro 3;Content/Pryors/Audio/Movement12/M12_Run_Hard_3.uasset;Assets/Shared/Audio/Movement12/M12_Run_Hard_3.wav;0.2;NÃ£o;e1109f92feb9d96548560a329f28378e0f10fce319f32adb4ad51f4132972169
