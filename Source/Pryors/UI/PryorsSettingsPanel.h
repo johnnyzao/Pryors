@@ -55,7 +55,7 @@ namespace PryorsSettingsPanel
         EPryorsSetting::GuildColor,
         EPryorsSetting::ScopeSensitivity,EPryorsSetting::ConfirmDelete,
         EPryorsSetting::Statistics,EPryorsSetting::Music,
-        EPryorsSetting::DrivingCrosshair
+        EPryorsSetting::DrivingCrosshair,EPryorsSetting::AdsSensitivity
     };
 
     enum class EPage : uint8 { General, Graphics, Controls, Audio, Keys, Crosshair, Count };
