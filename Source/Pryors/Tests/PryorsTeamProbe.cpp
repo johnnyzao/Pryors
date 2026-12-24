@@ -799,12 +799,14 @@ void APryorsPlayerController::Probe()
                     GS->Bag=Runner->GetActorLocation();
                     Mode->Interact(Runner,GS->Revision,false,GS);
                 }
-                if (Verb==TEXT("drive"))
+                const bool bArcBike=Verb==TEXT("arcbike") && FParse::Param(FCommandLine::Get(),TEXT("PryorsArcProbe"));
+                if (Verb==TEXT("drive") || bArcBike)
                 {
                     const FVector At=FPryorsBlock::Origin+FVector(-3500,-1800,73);
                     if (auto* Car=World->SpawnActor<APryorsCar>(At,FRotator::ZeroRotator))
                     {
-                        Runner->StartLife(At+FVector(0,155,27),FRotator::ZeroRotator);
+                        if (bArcBike && !Car->SelectFleetCar(8)) return;
+                        Runner->StartLife(At+FVector(0,bArcBike ? 95 : 155,27),FRotator::ZeroRotator);
                         Runner->UseCar();
                     }
                 }

@@ -1,4 +1,5 @@
 #include "PryorsRewind.h"
+#include "PryorsArc.h"
 #include "PryorsShoulderCover.h"
 #include "PryorsSCView.h"
 #include "PryorsPlayerState.h"
@@ -931,6 +932,7 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
     if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     if (Distance>4900) return;
+    FPryorsArc::Emit(*this,EPryorsCue::Gunfire,GetActorLocation(),4900.f);
     const int32 Index=DesignIndex();
     const float Gain=.7f*PryorsAccessories::Gain(ActiveKit())*(1-Distance/5000)*Shipyard::Designs[Index].ShotGain;
     if (auto* Cue=SnapTake(SnapShots,Index))

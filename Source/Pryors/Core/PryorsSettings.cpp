@@ -256,6 +256,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
     case EPryorsSetting::Borderless: return TEXT("Borderless fullscreen");
     case EPryorsSetting::Language: return TEXT("Language");
     case EPryorsSetting::DrivingCrosshair: return TEXT("Crosshair while driving");
+    case EPryorsSetting::VisualSoundEffects: return TEXT("Visual sound effects");
     default: return TEXT("");
     }
 }
@@ -268,6 +269,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
     if (Setting==EPryorsSetting::AutoReload) return bAutoReload;
     if (Setting==EPryorsSetting::ConfirmDelete) return bConfirmDelete;
     if (Setting==EPryorsSetting::DrivingCrosshair) return DrivingCrosshair();
+    if (Setting==EPryorsSetting::VisualSoundEffects) return VisualSoundEffects();
     return Setting==EPryorsSetting::Confirmation && bConfirm;
 }
 
@@ -386,6 +388,18 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
 
 namespace
 {
+    constexpr TCHAR VisualSoundEffectsKey[]=TEXT("VisualSoundEffects");
+    bool& VisualSoundEffectsValue()
+    {
+        static bool bValue=[]
+        {
+            bool bSaved=false;
+            if (UseMatchSettingsConfig()) GConfig->GetBool(PryorsSettings::Section,VisualSoundEffectsKey,bSaved,GGameUserSettingsIni);
+            return bSaved;
+        }();
+        return bValue;
+    }
+
     constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
     bool& DrivingCrosshairValue()
     {
@@ -397,6 +411,15 @@ namespace
         }();
         return bValue;
     }
+}
+
+bool PryorsSettings::VisualSoundEffects() { return VisualSoundEffectsValue(); }
+
+void PryorsSettings::SetVisualSoundEffects(bool bShow)
+{
+    VisualSoundEffectsValue()=bShow;
+    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,VisualSoundEffectsKey,bShow,GGameUserSettingsIni);
+    Save();
 }
 
 bool PryorsSettings::DrivingCrosshair() { return DrivingCrosshairValue(); }
@@ -417,6 +440,7 @@ void PryorsSettings::Save()
 
 bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
 {
+    if (Setting==EPryorsSetting::VisualSoundEffects) { SetVisualSoundEffects(!VisualSoundEffects()); return true; }
     if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity)
     {
         if (!AimMultiplier(Setting).Set(AimMultiplier(Setting).Value+ScopeNotch*Direction)) return false;
@@ -520,7 +544,8 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
 {
     using namespace PryorsSettings;
     if (!IsLocallyControlled() || IsBot()) return false;
-    if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity) return FValues().Step(Setting,Direction,GetWorld());
+    if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity ||
+        Setting==EPryorsSetting::VisualSoundEffects) return FValues().Step(Setting,Direction,GetWorld());
     if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
