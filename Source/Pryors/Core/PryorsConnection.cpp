@@ -26,6 +26,11 @@
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
 
+namespace PryorsConnection
+{
+    constexpr auto HostLost=TEXT("Connection to the host lost.");
+}
+
 void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
@@ -45,7 +50,7 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
         if (!bVersion && Notice==PryorsConnection::Version) return;
         Notice=bFull ? PryorsConnection::Full : bVersion ? PryorsConnection::Version :
             Type==ENetworkFailure::PendingConnectionFailure ? TEXT("Could not join the match.") :
-            TEXT("Connection to the host lost.");
+            PryorsConnection::HostLost;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_CONNECTION %s %s"),bFull ? TEXT("FULL") : bVersion ? TEXT("VERSION") : TEXT("LOST"),*Notice);
     });
     // Other default maps may have no gameplay HUD. Keep the notice above their UI.
@@ -71,11 +76,13 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
                 ]
             ];
         Viewport->AddViewportWidgetContent(Banner,100);
+        const bool bHostLost=Notice==PryorsConnection::HostLost;
+        if (bHostLost) HostNotice=Banner;
         Notice.Reset();
         FTimerHandle Expire;
         World->GetTimerManager().SetTimer(Expire,FTimerDelegate::CreateWeakLambda(Viewport,[Viewport,Banner](){
             Viewport->RemoveViewportWidgetContent(Banner);
-        }),20.f,false);
+        }),bHostLost ? 5.f : 20.f,false);
     });
 }
 

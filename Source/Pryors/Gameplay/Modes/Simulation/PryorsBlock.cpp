@@ -359,14 +359,25 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
     if (Shop.bLab)
     {
         if (!bPracticeBuilt && !Shop.Open() && PryorsStreet::PracticeLooksReady()) BuildBots(GM,true);
-        if (auto* P=Visitor(World))
+        auto* P=Visitor(World);
+        if (P)
         {
             if (P->GetActorLocation().Z < -500) GM.ResetRunner(P);
             TendTown(GM,*P);
+        }
+        // Every training player owns a separate use timer and inventory.
+        for (auto It=World->GetPlayerControllerIterator();It;++It)
+        {
+            auto* Player=Cast<APryorsPlayerController>(It->Get());
+            auto* Runner=Player ? Player->GetPawn<APryorsCharacter>() : nullptr;
+            if (!Runner) continue;
+            Player->TradeTick(Runner);
+            Player->FieldTick(*Runner);
+        }
+        if (P)
+        {
             if (auto* PC=Cast<APryorsPlayerController>(P->GetController()))
             {
-                PC->TradeTick(P);
-                PC->FieldTick(*P);
                 Shop.TickCarDraw(*PC,World->GetDeltaSeconds());
 #if !UE_BUILD_SHIPPING
                 static bool CheckingDraw=false;

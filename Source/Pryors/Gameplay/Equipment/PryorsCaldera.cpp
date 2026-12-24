@@ -1,4 +1,5 @@
 #include "PryorsCaldera.h"
+#include "PryorsArc.h"
 #include "PryorsFpsRules.h"
 #include "PryorsDownRules.h"
 #include "PryorsKeys.h"
@@ -137,6 +138,21 @@ namespace
         const auto* P=Cast<APryorsCharacter>(PC->GetPawn());
         float Distance=FVector::Dist(Point,Eyes);
         if (Distance>Reach) return nullptr;
+        if (const auto* Grenade=Cast<APryorsCloud>(&Emitter); Grenade && Caldera::IsActive(Grenade->Kind))
+        {
+            const uint8 Kind=Grenade->Kind;
+            const bool bBurst=FCString::Strcmp(Cue,IDs[Kind])==0;
+            if (bBurst || FCString::Strstr(Cue,TEXT("_Bounce")))
+            {
+                EPryorsCue Icon=Kind==Caldera::Shock ? EPryorsCue::Frag :
+                    Kind==Caldera::Light ? EPryorsCue::Flash :
+                    Kind==Caldera::Mist ? EPryorsCue::Smoke : EPryorsCue::Gas;
+                if (bBurst && (Kind==Caldera::Shock || Kind==Caldera::Light) && P &&
+                    FVector::Dist(Point,P->GetActorLocation())<=Radius[Kind])
+                    Icon=EPryorsCue::Explosion;
+                FPryorsArc::Emit(Emitter,Icon,Point,Reach);
+            }
+        }
         float Level=Volume*FMath::Square(1.f-Distance/Reach);
         if (P && P->BlindUntil>P->Clock())Level*=.54f;
         if (auto* S=Resource<USoundWave>(Name))

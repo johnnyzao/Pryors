@@ -1005,7 +1005,7 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 {
     if (auto* P=Cast<APryorsCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);
     if (Holder.IsValid() && Holder->GetController()==Exiting) DropCase(false);
-    // Leaving the room leaves the squad; a knocked runner without a syringe is eliminated.
+    // Leaving the room leaves the squad.
     LeaveSquad(Exiting->GetPlayerState<APryorsPlayerState>());
 }
 

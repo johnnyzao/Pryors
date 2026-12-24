@@ -23,7 +23,7 @@ namespace PryorsSettingsPanel
         constexpr FSection Sections[]={
             {TEXT("General"),{3,4,34,35,46,-1,-1,-1,-1}},
             {TEXT("Graphics"),{12,13,14,15,16,-1,-1,-1,-1}},
-            {TEXT("Controls"),{1,45,4,34,-1,-1,-1,-1,-1}},
+            {TEXT("Controls"),{1,50,45,4,34,-1,-1,-1,-1}},
             {TEXT("Audio"),{0,48,5,6,7,8,9,10,3}},
             {TEXT("Keys"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}},
             {TEXT("Crosshair"),{-1,-1,-1,-1,-1,-1,-1,-1,-1}}
@@ -40,8 +40,13 @@ namespace PryorsSettingsPanel
             {TEXT("Nametags"),{36,37,38,39,-1,-1,-1,-1,-1}},
             {TEXT("Guild emblem"),{40,41,42,43,44,-1,-1,-1,-1}}
         };
+        constexpr FSection AudioGroups[]={
+            Sections[int32(EPage::Audio)],
+            {TEXT("Accessibility"),{51,-1,-1,-1,-1,-1,-1,-1,-1}}
+        };
         TConstArrayView<FSection> Groups(EPage Page)
         {
+            if (Page==EPage::Audio) return AudioGroups;
             if (Page==EPage::Graphics) return Video;
             if (Page==EPage::General) return Match;
             return {};
@@ -62,6 +67,8 @@ namespace PryorsSettingsPanel
         {
             switch (Setting)
             {
+            case EPryorsSetting::VisualSoundEffects:
+                return TEXT("Show where nearby sounds come from.");
             case EPryorsSetting::Confirmation:
                 return TEXT("Plays a short audio cue when a shot hits or confirms an elimination.");
             case EPryorsSetting::AimBehavior:
@@ -114,6 +121,8 @@ namespace PryorsSettingsPanel
                 return TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key.");
             case EPryorsSetting::DrivingCrosshair:
                 return TEXT("Keeps your crosshair on screen while you drive a car or motorcycle.");
+            case EPryorsSetting::AdsSensitivity:
+                return TEXT("Mouse multiplier when aiming over the shoulder. Sniper scopes use Scope sensitivity instead.");
             case EPryorsSetting::ScopeSensitivity:
                 return TEXT("Mouse multiplier when looking through a sniper scope. At 1.00, aim slows down in proportion to the zoom.");
             default:
@@ -126,7 +135,8 @@ namespace PryorsSettingsPanel
         static_assert(General[34]==EPryorsSetting::AutoReload && General[35]==EPryorsSetting::Language);
         static_assert(General[36]==EPryorsSetting::NametagNames && General[40]==EPryorsSetting::Guild && General[44]==EPryorsSetting::GuildColor);
         static_assert(General[45]==EPryorsSetting::ScopeSensitivity && General[47]==EPryorsSetting::Statistics && General[48]==EPryorsSetting::Music);
-        static_assert(General[49]==EPryorsSetting::DrivingCrosshair);
+        static_assert(General[49]==EPryorsSetting::DrivingCrosshair && General[50]==EPryorsSetting::AdsSensitivity);
+        static_assert(General[51]==EPryorsSetting::VisualSoundEffects);
 
         EResult Result(PryorsCrosshairPage::EAnswer Answer)
         {
@@ -179,7 +189,7 @@ namespace PryorsSettingsPanel
     FString FPanel::GroupName(int32 Group) const
     {
         return PryorsType::Upper(Say(OnCrosshair() ? Sight[Group] : Group ? Groups(Page)[Group].Name :
-            Page==EPage::Graphics ? TEXT("Display") : TEXT("General")));
+            Page==EPage::Graphics ? TEXT("Display") : Page==EPage::Audio ? TEXT("Sound") : TEXT("General")));
     }
 
     FBox2D FPanel::GroupArea(int32 Group) const

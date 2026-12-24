@@ -100,7 +100,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
     auto* Killer=Credit.Killer.Get();
     auto* GS=Victim.GetWorld()->GetGameState<APryorsGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
-    // A reliable, damage-free notification also covers bleed-out and squad wipes.
+    // A reliable, damage-free notification also covers bleed-out.
     // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
@@ -276,7 +276,6 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
     Victim->StopRescue(false);
     Victim->ReturnAt=Victim->Clock()+(Block ? 3.5 : PryorsRules::Respawn*.001);
     Victim->ForceNetUpdate();
-    CheckSquadWipe(Victim->SquadId());
 }
 void APryorsCharacter::ResetView_Implementation(FVector Place)
 {
@@ -513,7 +512,12 @@ bool APryorsCharacter::ScopeView() const
 float APryorsCharacter::LookScale() const
 {
     // Through the glass, the same hand movement crosses the same share of the screen, times the player's own scope sensitivity.
-    if (!ScopeView()) return 1.f;
+    if (!ScopeView())
+    {
+        const bool bAds=bAiming && OnFootNow() && !Utility && !bHolstered && !HasCase() &&
+            !PryorsPerspective::IsSniper(DesignIndex());
+        return bAds ? PryorsSettings::AdsSensitivity() : 1.f;
+    }
     return PryorsSettings::ScopeSensitivity()*FMath::Tan(FMath::DegreesToRadians(ScopeCurrentFov*.5f))/FMath::Tan(FMath::DegreesToRadians(BaseFov*.5f));
 }
 
@@ -603,8 +607,7 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const FRotator Look=GetBaseAimRotation();
         View.Rotation=Look;
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
-        // In a tight corner the lens falls back to the eye: hide the own body instead of looking out of the head.
-        SetOwnBodyHidden(FVector::DistSquared(View.Location,Eye)<FMath::Square(88.));
+        SetOwnBodyHidden(bScoped);
         View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,PryorsPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
         return;
     }

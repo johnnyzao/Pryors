@@ -1,4 +1,5 @@
 #include "PryorsHUD.h"
+#include "PryorsSettings.h"
 #include "PryorsOrbit.h"
 #include "PryorsPrompt.h"
 #include "PryorsMaps.h"
@@ -323,6 +324,7 @@ void APryorsHUD::DrawHUD()
     if (!Canvas || !P || !GS || Canvas->SizeX<=0 || Canvas->SizeY<=0) return;
     auto* Menu=Cast<APryorsPlayerController>(PC);
     const bool bMenu=Menu && Menu->SettingsOpen();
+    if (bMenu || !PryorsSettings::VisualSoundEffects() || P->Out()) SoundArcs.Reset();
 
     using namespace PryorsHUDCanvas;
     const float W=Canvas->SizeX,H=Canvas->SizeY;
@@ -564,6 +566,8 @@ void APryorsHUD::DrawHUD()
     }
 
     const auto* LocalProfile=P->GetPlayerState<APryorsPlayerState>();
+    if (!SoundArcs.IsEmpty() && !bMap && !Menu->Trading() && !Menu->FieldOpen() && !bMenu)
+        DrawSoundArcs(*P,W,H);
     // At the wheel the crosshair is a player's choice. The car's speed is not weapon spread, so it stays closed.
     if (bDriving && P->Ride->Driver==P && PryorsSettings::DrivingCrosshair() && !bMap && !Menu->FieldOpen())
         DrawCrosshair(*Canvas,*PC,*P,0.f,P->ShotAge());
