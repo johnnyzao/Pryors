@@ -1759,7 +1759,7 @@ void APryorsCharacter::CancelUseTap() { GUseTap={}; }
 void APryorsCharacter::ServerExitHold_Implementation(bool Start)
 {
     if (!Ride) return;
-    if (Start && (Out() || bKnocked || !PryorsImpact::CanExit(Ride->ExitSpeedCmSec(),false))) return;
+    if (Start && (Out() || bKnocked)) return;
     Ride->ExitHold(RideSeat,Start);
 }
 
@@ -1772,8 +1772,7 @@ void APryorsCharacter::PressCar()
         if (auto* Target=APryorsCar::UnderCrosshair(*this,bBoot)) ServerUseVehicle(Target,GetControlRotation());
         return;
     }
-    const bool Opening=APryorsCar::HasScissorDoors(Ride->FleetIndex()) &&
-        PryorsImpact::CanExit(Ride->ExitSpeedCmSec(),false);
+    const bool Opening=APryorsCar::HasScissorDoors(Ride->FleetIndex());
     GCarHold={this,GetWorld()->GetTimeSeconds(),Ride.Get(),RideSeat,Opening};
     if (Opening)
     {
@@ -1813,7 +1812,7 @@ void APryorsCharacter::CarHoldTick()
     if (!Ride || Ride!=GCarHold.Car.Get() || RideSeat!=GCarHold.Seat ||
         !IsLocallyControlled() || Out() || bKnocked) { ReleaseCar(); return; }
     if (GetWorld()->GetTimeSeconds()-GCarHold.Start<CarHoldSeconds) return;
-    // One exit per hold: release and press again to retry if the car is still too fast.
+    // One exit per hold: release and press again to retry if every way out was blocked.
     GCarHold={};
     UseCar();
 }
@@ -1883,7 +1882,9 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
 {
     if (!Ride) return;
     auto* Car=Ride.Get();
-    if (!PryorsImpact::CanExit(Car->ExitSpeedCmSec(), bForce)) return;
+    // Read before the driver lets go. Forced exits (arrest, wreck, leaving the match) never hurt.
+    const double ExitSpeed=Car->ExitSpeedCmSec();
+    const int32 Loss=bForce ? 0 : PryorsImpact::Exit(ExitSpeed);
     FVector Exit=Car->GetActorLocation();
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
@@ -1945,6 +1946,9 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
         // The owning client retains its latest local camera while waiting for Ride to replicate.
         if (bForce) PC->ClientSetRotation(Facing,true);
     }
+    if (Loss>0) UE_LOG(LogTemp,Display,TEXT("PRYORS_CAR_EXIT speed=%.0f loss=%d"),ExitSpeed,Loss);
+    // Last: it can knock the person out, who by now is on foot beside the car.
+    ApplyImpactLoss(Loss);
     ForceNetUpdate();
 }
 void APryorsCharacter::ServerDrive_Implementation(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput)
