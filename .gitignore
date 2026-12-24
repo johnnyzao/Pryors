@@ -28,9 +28,28 @@ node_modules/
 
 # Personagens de rua: derivam do pacote licenciado do MetaHuman e ficam só neste PC
 /Content/Pryors/Pessoas/Rua/
-/Content/Pryors/People/Street/
+/Content/Pryors/People/Street/*
+# Raven is a normal asset of the game: see Assets/Characters/Models/Street/RavenRights.md
+!/Content/Pryors/People/Street/SK_Raven.uasset
+!/Content/Pryors/People/Street/Hair/
+/Content/Pryors/People/Street/Hair/*
+!/Content/Pryors/People/Street/Hair/SM_Groom_Raven_*.uasset
+!/Content/Pryors/People/Street/Hair/SM_Raven*.uasset
+!/Content/Pryors/People/Street/Hair/M_Raven_*.uasset
+/Content/Pryors/People/Street/Hair/M_Raven_Locks.uasset
+!/Content/Pryors/People/Street/Hair/T_Hair_*.uasset
+!/Content/Pryors/People/Street/Materials/
+/Content/Pryors/People/Street/Materials/*
+!/Content/Pryors/People/Street/Materials/M_Raven_*.uasset
+!/Content/Pryors/People/Street/Textures/
+/Content/Pryors/People/Street/Textures/*
+!/Content/Pryors/People/Street/Textures/T_Raven_*.uasset
+!/Content/Pryors/People/Street/Photos/
+/Content/Pryors/People/Street/Photos/*
+!/Content/Pryors/People/Street/Photos/Raven*.jpg
+!/Content/Pryors/People/Street/Photos/PaletteRaven*.png
 /Assets/Characters/Models/Street/fbx/
 /Assets/Characters/Models/Street/out/
 
-# Exclude old Raven card experiments and unreviewed private files.
+# The retired body of Raven, kept only on this PC.
 /Private/Raven/

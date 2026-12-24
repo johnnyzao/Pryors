@@ -12,6 +12,9 @@ void APryorsGallery::ClearStage()
     Display.Reset();
     bFitting=false;
     StreetRig=nullptr;
+    StreetOther=nullptr;
+    bStreetPair=false;
+    StreetCut=-1;
     WardrobeSet=nullptr;
     StreetHover=INDEX_NONE;
     Status.Reset();
@@ -26,9 +29,9 @@ void APryorsGallery::OpenWardrobe()
     WardrobeSet=GetWorld()->SpawnActor<APryorsWardrobeSet>();
     Display.Add(WardrobeSet);
     bFitting=true;
-    Street=StreetSaved=PryorsStreet::Read();
+    Street=PryorsStreet::Read();
     StreetHistory.Reset();
-    StreetPieces=StreetPiecesSaved=StreetFitting::Read();
+    StreetPieces=StreetFitting::Read();
     OpenStreetSection(0);
     AimStreet(0);
     if (PryorsStreet::Available())
@@ -38,6 +41,19 @@ void APryorsGallery::OpenWardrobe()
         PryorsStreet::Apply(*StreetRig,Street);
         StreetFitting::Dress(*StreetRig,Street,StreetPieces);
         StreetRig->PrestreamTextures(10.f,true);
+        // Two characters on this PC: the page opens with both, to choose one.
+        if (PryorsStreet::HushAvailable() && PryorsStreet::RavenAvailable())
+        {
+            StreetOther=PryorsStreet::Spawn(*WardrobeSet);
+            StreetOther->AttachToComponent(WardrobeSet->GetRootComponent(),FAttachmentTransformRules::KeepRelativeTransform);
+            StreetOtherLook=PryorsStreet::LastLook(Street[PryorsStreet::Sex]==1 ? PryorsStreet::Heroes : 1);
+            PryorsStreet::Apply(*StreetOther,StreetOtherLook);
+            StreetFitting::Dress(*StreetOther,StreetOtherLook,0);
+            StreetOther->PrestreamTextures(10.f,true);
+            PairStreet();
+            AimStreet(0);
+            StreetCut=-1;
+        }
     }
     else Status=TEXT("The characters are not installed on this PC");
     SwitchView(EGalleryView::Inspect);

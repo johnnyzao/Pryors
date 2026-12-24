@@ -1,5 +1,6 @@
 #include "PryorsSkinClearance.h"
 #include "PryorsSkinSample.h"
+#include "PryorsStreet.h"
 #include "AnimationRuntime.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -50,7 +51,8 @@ void FPryorsSkinClearance::Build(const USkeletalMeshComponent& Worn,const FRefer
     bReady=false;
     Bands.Reset();
     static const TCHAR* const Spine[]={TEXT("pelvis"),TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
-    if (Mesh && Mesh->GetFName()==TEXT("SK_Hush"))
+    // Raven's own body is new and keeps the measures that the motion was approved with.
+    if (Mesh && (Mesh->GetFName()==TEXT("SK_Hush") || Mesh->GetFName()==PryorsStreet::RavenMeshName))
     {
         TArray<FVector3f> Unused;
         Shape=0;
