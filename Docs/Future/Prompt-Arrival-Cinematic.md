@@ -22,7 +22,7 @@ Confirm in the code before touching anything:
 - The name is in `Saved/Booking.ini` and is read with `StoredName()`, used in `PryorsGuild.cpp` and `PryorsGuildPage.cpp`. The rule is 3 to 10 characters: letters, numbers, `_` or `-`.
 - `APryorsGallery::SwitchView` decides whether the Booking runs and `StartOpening()` opens the Drum. `PryorsGalleryUI.cpp` routes the painting, the keys and the mouse.
 - The character editor is the Wardrobe: `OpenWardrobe()`, in `PryorsGalleryInspect.cpp`, and `PryorsGalleryStreet.cpp`. It saves in `Saved/Street.ini`.
-- `PryorsStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Driver` skeleton. That is how the body in the scene receives it.
+- `PryorsStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Model_F` skeleton. That is how the body in the scene receives it.
 - The Duffel bag (`PryorsWearPack`) can serve as luggage. `UPryorsDuffelPart::Dress` only needs the body.
 - The characters have no bones or morphs for facial expression. They cannot smile: the ending lives from the gesture, the head and the gaze.
 - The lobby does not exist yet.

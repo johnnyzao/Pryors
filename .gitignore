@@ -30,7 +30,7 @@ node_modules/
 /Content/Pryors/Pessoas/Rua/
 /Content/Pryors/People/Street/*
 # Raven is a normal asset of the game: see Assets/Characters/Models/Street/RavenRights.md
-!/Content/Pryors/People/Street/SK_Raven.uasset
+!/Content/Pryors/People/Street/SK_Model_F.uasset
 !/Content/Pryors/People/Street/Hair/
 /Content/Pryors/People/Street/Hair/*
 !/Content/Pryors/People/Street/Hair/SM_Groom_Raven_*.uasset
