@@ -894,6 +894,13 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     MarkerSeconds=FMath::Max(0.f,MarkerSeconds-DeltaSeconds);
     Pulse=FMath::Max(0.f,Pulse-DeltaSeconds*8.f);
     const auto& Pattern=PryorsFps::Patterns[DesignIndex()];
+    if (AttemptModel!=DesignIndex())
+    {
+        // As in SwapCadence, for the owner's own clock.
+        if (AttemptModel==PryorsBolt::Design) { BoltAttempt=NextAttempt; NextAttempt=0; }
+        else if (DesignIndex()==PryorsBolt::Design) NextAttempt=FMath::Max(NextAttempt,BoltAttempt);
+        AttemptModel=DesignIndex();
+    }
     // Walking keeps the trigger. Starting a sprint releases it; a new press breaks the sprint.
     if (bTriggerBlocked || Sprinting())
     {
@@ -1013,6 +1020,7 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     else ServerBurstLeft=0;
     // Leave room for packet jitter while keeping the server in charge of cadence.
     ServerReady=Now+PryorsFps::ServerIntervalFactor*(ServerBurstLeft ? PryorsFps::BurstInterval : Pattern.Interval);
+    if (DesignIndex()==PryorsBolt::Design) BoltReady=ServerReady;
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);

@@ -159,7 +159,7 @@ void APryorsCharacter::RefreshPractice()
 {
     bAimPose=false;
     bHolstered=false;
-    ReloadUntil=EquipUntil=SwapReady=ServerReady=0;
+    ReloadUntil=EquipUntil=SwapReady=ServerReady=BoltReady=0;
     DrawClock={};
     Charge=PryorsFps::Magazine(PrimaryDesign);
     SpareCharge=PryorsFps::Magazine(SidearmDesign);
@@ -199,7 +199,9 @@ void APryorsCharacter::ServerSwap_Implementation()
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
     TickDrawClock(0.f);
     CancelReload();
+    const int32 Before=DesignIndex();
     bCompact=!bCompact;
+    SwapCadence(Before);
     bHolstered=false;
     SwapReady=Clock()+.47;
     EquipUntil=Clock()+DrawClock.Remaining(DesignIndex());
@@ -230,8 +232,10 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             return;
         }
         CancelReload();
+        const int32 Before=DesignIndex();
         bCompact=Shipyard::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
+        if (!bStow) SwapCadence(Before);
         int32& Loaded=bCompact ? SpareCharge : Charge;
         Loaded=FMath::Min(Loaded,Capacity());
     }
@@ -247,6 +251,13 @@ void APryorsCharacter::ServerPendant_Implementation()
     Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
     ForceNetUpdate();
 }
+// The AWX's long interval stays with the AWX: the next weapon waits only for its draw, and coming back does not skip the bolt.
+void APryorsCharacter::SwapCadence(int32 From)
+{
+    if (From==DesignIndex()) return;
+    if (From==PryorsBolt::Design) ServerReady=0;
+    else if (DesignIndex()==PryorsBolt::Design) ServerReady=FMath::Max(ServerReady,BoltReady);
+}
 // Another weapon, the holster or a grenade cuts the reload short. The rounds move only at its end, so none are lost.
 void APryorsCharacter::CancelReload()
 {
@@ -261,6 +272,7 @@ void APryorsCharacter::ServerReload_Implementation()
 {
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     if (!OnFootNow() || HasCase() || ReloadUntil || Clock()<EquipUntil || Ammo()>=Capacity()) return;
+    if (PryorsFps::ReloadsOnlyEmpty(DesignIndex()) && Ammo()>0) return;
     if (!Reserve()) return;
     bReloadChain=PryorsFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
     ReloadUntil=Clock()+PryorsFps::ReloadSeconds(DesignIndex());
@@ -308,6 +320,11 @@ void APryorsCharacter::LoadRig()
         }
         for (const TCHAR* Key : PryorsWeaponAudio::PulpReloads)
             PulpReloads.Add(PryorsSfx::Load(Key));
+        if (auto* Bolt=LoadObject<USoundWave>(nullptr,PryorsWeaponAudio::BoltCycle,nullptr,LOAD_NoWarn))
+        {
+            PryorsSfx::Route(Bolt);
+            BoltCycle=Bolt;
+        }
         for (const TCHAR* Key : PryorsWeaponAudio::PulpImpacts[0])
             PulpImpacts.Add(PryorsSfx::Load(Key));
     }
@@ -850,6 +867,11 @@ void APryorsCharacter::PlayPumpAudio(int32 Design)
 {
     if (auto* Voice=PumpAudio.Get()) Voice->FadeOut(.025f,0.f);
     PumpAudio.Reset();
+    if (Design==PryorsBolt::Design)
+    {
+        if (BoltCycle && PryorsSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f);
+        return;
+    }
     const int32 Slot=Design==INDEX_NONE ? INDEX_NONE : PryorsWeaponAudio::ReloadSlot(Design,false);
     if (PulpReloads.IsValidIndex(Slot) && PulpReloads[Slot] && PryorsSfx::CanPlay(GetWorld()))
         PumpAudio=UGameplayStatics::SpawnSound2D(this,PulpReloads[Slot],.75f);

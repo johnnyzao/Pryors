@@ -6,6 +6,7 @@
 #include "PryorsMotionPlayer.h"
 #include "PryorsFreeArm.h"
 #include "PryorsSkinClearance.h"
+#include "PryorsReloadView.h"
 #include "PryorsBodyMesh.generated.h"
 
 UCLASS()
@@ -81,6 +82,13 @@ public:
     double PumpBack() const { return FMath::Max(Load.Back,ShotPump.Back); }
     // The sound of the pump, once: 1 to start it, -1 to cut it short.
     int32 TakePumpCue() { const int32 Cue=PumpCue; PumpCue=0; return Cue; }
+    // The AWX's bolt is worked after a shot.
+    bool WorkingBolt() const { return BoltShot.At>=0. || BoltShot.CutAt>=0.; }
+    // Seconds since that shot, or where the gesture was when a reload cut it.
+    double BoltSeconds() const;
+    // The gesture at this frame's clock, so the part and the hand that moves it never drift a frame apart.
+    PryorsBolt::FShot BoltState() const;
+    double BoltWeight() const { return BoltState().Hand; }
     // The AWX's reload as shown: the support hand with the magazine. Part is its middle in the held model's space.
     struct FMagLoad
     {
@@ -186,6 +194,10 @@ private:
     bool bLoadCued=false;
     int32 PumpCue=0;
     void UpdateShotPump(const class APryorsCharacter& Runner);
+    // The AWX's bolt after a shot. At is that shot, until the hand is back on the grip. CutAt is when a reload cut it, at Seconds.
+    struct FBoltShot { double At=-1., Seen=-1., CutAt=-1., Seconds=0.; bool bCued=false; };
+    FBoltShot BoltShot;
+    void UpdateBoltShot(const class APryorsCharacter& Runner);
     FMagLoad Magazine;
     void UpdateMag(const class APryorsCharacter& Runner);
     TWeakObjectPtr<class UStaticMeshComponent> MagPiece, MagStyle;
