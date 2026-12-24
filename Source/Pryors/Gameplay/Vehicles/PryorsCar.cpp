@@ -400,8 +400,9 @@ void APryorsCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_Net
     ImpactStrength=Strength/255.f;
     ImpactDirection=Normal;
     PryorsContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength);
-    if (!CrashSound || !PryorsSfx::CanPlay(GetWorld())) return;
     const bool Glazed=Surface==PryorsContact::Glass;
+    FPryorsArc::Emit(*this,Glazed ? EPryorsCue::Glass : EPryorsCue::Crash,Point,4500.f);
+    if (!CrashSound || !PryorsSfx::CanPlay(GetWorld())) return;
     if (Glazed)
         if (auto* Shards=PryorsSfx::Load(TEXT("GT_Glass")))
             UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,.27f+.48f*ImpactStrength);

@@ -68,7 +68,7 @@ namespace PryorsSettingsPanel
             switch (Setting)
             {
             case EPryorsSetting::VisualSoundEffects:
-                return TEXT("Show where nearby sounds come from.");
+                return TEXT("Show where nearby sounds come from: around the crosshair, under the compass or as loose icons.");
             case EPryorsSetting::Confirmation:
                 return TEXT("Plays a short audio cue when a shot hits or confirms an elimination.");
             case EPryorsSetting::AimBehavior:

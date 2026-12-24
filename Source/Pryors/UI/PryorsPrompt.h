@@ -4,6 +4,7 @@
 #include "PryorsDownRules.h"
 #include "PryorsDrumCanvas.h"
 #include "PryorsKeys.h"
+#include "PryorsSettings.h"
 #include "PryorsText.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/World.h"
@@ -157,7 +158,9 @@ namespace PryorsPrompt
             Head=PryorsType::Upper(Head.TrimStartAndEnd());
             Next.TrimStartAndEndInline();
             // Long lines go below the objective, which reaches x=626.
-            const float Y=FMath::Max(Wide(B,Head,26,PryorsType::EFace::Title),Wide(B,Next,24))<=340 ? 132 : 225;
+            // The visual sounds take the row under the compass when that style is on.
+            const bool bFree=PryorsSettings::SoundStyle()!=PryorsSettings::ESoundStyle::Compass;
+            const float Y=bFree && FMath::Max(Wide(B,Head,26,PryorsType::EFace::Title),Wide(B,Next,24))<=340 ? 132 : 225;
             Ink(B,Head,X,Y,26,Paper,760,1,PryorsType::EFace::Title);
             Ink(B,Next,X,Y+32,24,Paper,760,1);
         }

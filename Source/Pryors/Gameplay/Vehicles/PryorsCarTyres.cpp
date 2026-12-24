@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsArc.h"
 #include "PryorsContact.h"
 #include "PryorsSfx.h"
 #include "Components/AudioComponent.h"
@@ -142,12 +143,14 @@ void APryorsCar::UpdateTyres(float Dt)
 void APryorsCar::PlayBurst(int32 Wheel)
 {
     const auto* PC=GetWorld()->GetFirstPlayerController();
+    constexpr float Reach=9000.f;
+    FPryorsArc::Emit(*this,EPryorsCue::Tyre,GetActorLocation(),Reach);
     if (Bursts.IsEmpty() || !PC || !PC->GetPawn()) return;
     // Each tyre of a car sounds different from the last one.
     static int32 Take=0;
     auto* Wave=Bursts[Take++%Bursts.Num()].Get();
     // A bang carries much further than the rolling sounds of the car.
-    const float Near=FMath::Clamp(1.f-FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation())/9000.f,0.f,1.f);
+    const float Near=FMath::Clamp(1.f-FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation())/Reach,0.f,1.f);
     const float Gain=.8f*FMath::Square(Near);
     if (!Wave || Gain<.005f) return;
     // Same trick as the rims: further out, so that the side is clear from the chase camera.

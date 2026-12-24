@@ -299,6 +299,12 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
     case EPryorsSetting::AimBehavior: return bAimToggle ? TEXT("Toggle") : TEXT("Hold");
     case EPryorsSetting::Shoulder:
         return ShoulderMode==EShoulderMode::Left ? TEXT("Left") : TEXT("Right");
+    case EPryorsSetting::VisualSoundEffects:
+    {
+        constexpr const TCHAR* Styles[]={TEXT("Off"),TEXT("Crosshair"),TEXT("Compass"),TEXT("Icons")};
+        static_assert(UE_ARRAY_COUNT(Styles)==int32(ESoundStyle::Count));
+        return Styles[int32(SoundStyle())];
+    }
     default: return Enabled(Setting) ? TEXT("On") : TEXT("Off");
     }
 }
@@ -334,6 +340,7 @@ bool PryorsSettings::FValues::Range(EPryorsSetting Setting,int32& Index,int32& L
     case EPryorsSetting::Shoulder: Index=ShoulderMode==EShoulderMode::Right ? 1 : 0; return true;
     case EPryorsSetting::Language: Index=int32(PryorsText::Portuguese()); return true;
     case EPryorsSetting::Resolution: PryorsDisplay::Range(Index,Last); return true;
+    case EPryorsSetting::VisualSoundEffects: Index=int32(SoundStyle()); Last=int32(ESoundStyle::Count)-1; return true;
     default: break;
     }
     if (Setting<EPryorsSetting::VSync) return false;
@@ -388,16 +395,23 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
 
 namespace
 {
-    constexpr TCHAR VisualSoundEffectsKey[]=TEXT("VisualSoundEffects");
-    bool& VisualSoundEffectsValue()
+    constexpr TCHAR SoundStyleKey[]=TEXT("VisualSoundStyle");
+    PryorsSettings::ESoundStyle& SoundStyleValue()
     {
-        static bool bValue=[]
+        using PryorsSettings::ESoundStyle;
+        static ESoundStyle Value=[]
         {
-            bool bSaved=false;
-            if (UseMatchSettingsConfig()) GConfig->GetBool(PryorsSettings::Section,VisualSoundEffectsKey,bSaved,GGameUserSettingsIni);
-            return bSaved;
+            int32 Saved=0;
+            if (UseMatchSettingsConfig() && !GConfig->GetInt(PryorsSettings::Section,SoundStyleKey,Saved,GGameUserSettingsIni))
+            {
+                // Whoever had the first version switched on keeps the arcs.
+                bool bArcs=false;
+                GConfig->GetBool(PryorsSettings::Section,TEXT("VisualSoundEffects"),bArcs,GGameUserSettingsIni);
+                Saved=int32(bArcs);
+            }
+            return ESoundStyle(FMath::Clamp(Saved,0,int32(ESoundStyle::Count)-1));
         }();
-        return bValue;
+        return Value;
     }
 
     constexpr TCHAR DrivingCrosshairKey[]=TEXT("DrivingCrosshair");
@@ -413,12 +427,12 @@ namespace
     }
 }
 
-bool PryorsSettings::VisualSoundEffects() { return VisualSoundEffectsValue(); }
+PryorsSettings::ESoundStyle PryorsSettings::SoundStyle() { return SoundStyleValue(); }
 
-void PryorsSettings::SetVisualSoundEffects(bool bShow)
+void PryorsSettings::SetSoundStyle(ESoundStyle Style)
 {
-    VisualSoundEffectsValue()=bShow;
-    if (UseMatchSettingsConfig()) GConfig->SetBool(Section,VisualSoundEffectsKey,bShow,GGameUserSettingsIni);
+    SoundStyleValue()=Style;
+    if (UseMatchSettingsConfig()) GConfig->SetInt(Section,SoundStyleKey,int32(Style),GGameUserSettingsIni);
     Save();
 }
 
@@ -440,7 +454,13 @@ void PryorsSettings::Save()
 
 bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld* World)
 {
-    if (Setting==EPryorsSetting::VisualSoundEffects) { SetVisualSoundEffects(!VisualSoundEffects()); return true; }
+    if (Setting==EPryorsSetting::VisualSoundEffects)
+    {
+        const auto Next=ESoundStyle(FMath::Clamp(int32(SoundStyle())+Direction,0,int32(ESoundStyle::Count)-1));
+        if (Next==SoundStyle()) return false;
+        SetSoundStyle(Next);
+        return true;
+    }
     if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity)
     {
         if (!AimMultiplier(Setting).Set(AimMultiplier(Setting).Value+ScopeNotch*Direction)) return false;

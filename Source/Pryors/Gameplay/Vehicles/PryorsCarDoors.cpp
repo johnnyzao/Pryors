@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsArc.h"
 #include "PryorsCharacter.h"
 #include "Engine/World.h"
 #include "PryorsDoorAudio.h"
@@ -99,7 +100,9 @@ void APryorsCar::TickSideDoors(float Dt)
     {
         if (!(Closed & (1 << I))) continue;
         const FVector Latch(-25., (I ? 1. : -1.) * CollisionExtent().Y, 0.);
-        PryorsDoorAudio::Play(GetWorld(), GetActorTransform().TransformPosition(Latch));
+        const FVector At = GetActorTransform().TransformPosition(Latch);
+        FPryorsArc::Emit(*this, EPryorsCue::Door, At, PryorsDoorAudio::Reach);
+        PryorsDoorAudio::Play(GetWorld(), At);
     }
     bSideDoorMoving = bMoving;
 }

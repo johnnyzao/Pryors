@@ -1,4 +1,5 @@
 #include "PryorsFieldCache.h"
+#include "PryorsArc.h"
 #include "PryorsFurnitureMeshes.h"
 #include "PryorsGlass.h"
 #include "Heists/HeistCatalog.h"
@@ -434,6 +435,7 @@ LootRules::EShape APryorsFieldCache::Shape() const
 }
 
 // How far furniture is heard.
+static constexpr float FurnitureNear=500.f,FurnitureReach=1400.f;
 static USoundAttenuation* FurnitureRoom()
 {
     static TStrongObjectPtr<USoundAttenuation> Room;
@@ -442,14 +444,15 @@ static USoundAttenuation* FurnitureRoom()
         Room.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
         Room->Attenuation.bAttenuate=Room->Attenuation.bSpatialize=true;
         // Full level for the player at the drawers, whose camera sits behind them. Gone two rooms away.
-        Room->Attenuation.AttenuationShapeExtents=FVector(500.);
-        Room->Attenuation.FalloffDistance=900.f;
+        Room->Attenuation.AttenuationShapeExtents=FVector(FurnitureNear);
+        Room->Attenuation.FalloffDistance=FurnitureReach-FurnitureNear;
     }
     return Room.Get();
 }
 
 void APryorsFieldCache::SoundDrawer() const
 {
+    FPryorsArc::Emit(*this,EPryorsCue::Drawer,GetActorLocation()+FVector(0,0,60),FurnitureReach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     if (auto* Cue=PryorsSfx::Load(Drawn%2 ? TEXT("Drawer_A") : TEXT("Drawer_B")))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
@@ -458,6 +461,9 @@ void APryorsFieldCache::SoundDrawer() const
 
 void APryorsFieldCache::SoundGlass(bool bBreaks)
 {
+    const auto* Pane=PryorsGlass::Find(ModelId());
+    const FVector At=(Stand*GetActorTransform()).TransformPosition(FVector(Pane->X,Struck.X,Struck.Y));
+    FPryorsArc::Emit(*this,EPryorsCue::Glass,At,FurnitureReach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     // Three takes of each, never the same one twice in a row.
     GlassTake=uint8(GlassTake ? 1+(GlassTake-1+FMath::RandRange(1,2))%3 : FMath::RandRange(1,3));
@@ -465,8 +471,7 @@ void APryorsFieldCache::SoundGlass(bool bBreaks)
     auto* Cue=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/Glass/%s.%s"),*Name,*Name));
     if (!Cue) return;
     PryorsSfx::Route(Cue);
-    const auto* Pane=PryorsGlass::Find(ModelId());
-    UGameplayStatics::PlaySoundAtLocation(this,Cue,(Stand*GetActorTransform()).TransformPosition(FVector(Pane->X,Struck.X,Struck.Y)),
+    UGameplayStatics::PlaySoundAtLocation(this,Cue,At,
         FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
 }
 

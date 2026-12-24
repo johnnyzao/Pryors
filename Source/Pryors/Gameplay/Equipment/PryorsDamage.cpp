@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsArc.h"
 #include "../../Tests/PryorsPoleTest.h"
 #include "../Vehicles/PryorsPit.h"
 
@@ -304,6 +305,7 @@ void APryorsCar::WreckBurst_Implementation()
     for (double Side:{-1.,1.})
         PryorsContact::ShowCar(GetWorld(),Centre+GetActorRightVector()*Side*76,
             (GetActorRightVector()*Side+FVector::UpVector).GetSafeNormal(),PryorsContact::Metal,.95f);
+    FPryorsArc::Emit(*this,EPryorsCue::Explosion,Centre,6000.f);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const float DistanceGain=PC && PC->GetPawn() ?
