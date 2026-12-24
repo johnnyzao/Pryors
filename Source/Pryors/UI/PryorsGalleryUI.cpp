@@ -534,6 +534,10 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
 FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
+    // Reveal the menu without consuming the click that selected a control.
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton)
+        if (auto Banner=P->GetGameInstance()->GetSubsystem<UPryorsConnection>()->HostNotice.Pin())
+            Banner->SetVisibility(EVisibility::Collapsed);
     if (P && P->Booking)
     {
         if (E.GetEffectingButton()==EKeys::LeftMouseButton)
