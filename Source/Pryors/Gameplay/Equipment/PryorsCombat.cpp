@@ -100,7 +100,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
     auto* Killer=Credit.Killer.Get();
     auto* GS=Victim.GetWorld()->GetGameState<APryorsGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
-    // A reliable, damage-free notification also covers bleed-out and squad wipes.
+    // A reliable, damage-free notification also covers bleed-out.
     // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
@@ -276,7 +276,6 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
     Victim->StopRescue(false);
     Victim->ReturnAt=Victim->Clock()+(Block ? 3.5 : PryorsRules::Respawn*.001);
     Victim->ForceNetUpdate();
-    CheckSquadWipe(Victim->SquadId());
 }
 void APryorsCharacter::ResetView_Implementation(FVector Place)
 {
