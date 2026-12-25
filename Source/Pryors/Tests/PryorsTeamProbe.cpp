@@ -16,6 +16,8 @@
 #include "PryorsAuthoring.h"
 #include "PryorsTrade.h"
 #include "PryorsTradeRules.h"
+#include "PryorsFieldGrid.h"
+#include "PryorsPlateDeadline.h"
 #include "PryorsFieldProbe.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -558,6 +560,38 @@ void APryorsPlayerController::Probe()
                         if (Arg.StartsWith(TEXT("silk"))) It->StartLife(PryorsCity::Raids[0]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("watch"))) It->StartLife(PryorsCity::Raids[1]-FVector(145,0,-12),FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("exchange"))) Put(**It,Quay,PryorsCity::Exchange);
+                        if (Arg.StartsWith(TEXT("platekit ")) && FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateWatch")))
+                        {
+                            using namespace PryorsTrade;
+                            auto* User=Cast<APryorsPlayerController>(It->GetController());
+                            int32 VestId=0,Stock=0;
+                            if (!User || !User->FieldReady() || User->Applying ||
+                                !FParse::Value(*Arg,TEXT("vest="),VestId) || !PryorsRules::VestPlates(VestId) ||
+                                !FParse::Value(*Arg,TEXT("stock="),Stock) || Stock<1 || Stock>Stack(Plate)) continue;
+                            User->Wallet.Owned|=(1<<Duffel4)|(1<<VestId);
+                            User->Wallet.Pack=Duffel4;
+                            User->Wallet.Carry=Unit(Plate)*Stock;
+                            User->UpdateMarketVest(**It,uint8(VestId),true);
+                            int32 InitialArmor=0;
+                            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateDeadline")) &&
+                                FParse::Value(*Arg,TEXT("initial="),InitialArmor) && InitialArmor>0 && InitialArmor<100)
+                            {
+                                PryorsPlateDeadline::Arm(**It,InitialArmor,Arg.Contains(TEXT("hitfirst")));
+                                if (Arg.Contains(TEXT("burst")))
+                                    if (auto* SourcePawn=Cast<APryorsCharacter>(GetPawn()))
+                                        PryorsPlateDeadline::ArmBurst(**It,*SourcePawn,
+                                            Arg.Contains(TEXT("middle")) ? 1. : Arg.Contains(TEXT("crossing")) ? .105 : 0.);
+                            }
+                            User->SyncFieldPack(**It);
+                            for (auto& Entry:User->FieldPack)
+                            {
+                                if (Entry.Kind!=Plate || !Entry.bPersonal) continue;
+                                User->FieldShortcuts[2]=Entry.Id;
+                                Entry.Cell=PryorsFieldGrid::HotbarCell;
+                                break;
+                            }
+                            User->ForceNetUpdate();
+                        }
                         if (Arg==TEXT("platehit") && FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
                         {
                             It->Armor=FMath::Max(0,It->Armor-20);
@@ -894,6 +928,10 @@ void APryorsPlayerController::Probe()
         if (FParse::Param(FCommandLine::Get(),TEXT("TradeTest")))
         {
             int32 Boxes=0,Seen=0;
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsPlateWatch")))
+                UE_LOG(LogTemp,Display,TEXT("PLATE_STATE vest=%d armor=%d segments=%d stock=%d applying=%d down=%d"),
+                    int32(P->PlateVest),int32(P->Armor),P->Plates(),PryorsFieldGrid::Units(FieldPack,PryorsTrade::Plate),
+                    int32(P->Consuming),int32(P->Downed()));
             for (TActorIterator<APryorsConsignment> It(World);It;++It) ++Boxes;
             for (TActorIterator<APryorsCharacter> It(World);It;++It)
                 if (auto* Member=It->GetPlayerState<APryorsPlayerState>(); Member && Member->Profile==PryorsCity::Thief)

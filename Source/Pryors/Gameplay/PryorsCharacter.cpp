@@ -55,6 +55,7 @@ void APryorsCharacter::SetHealthAfterDamage(int32 Health,int32 Protection)
 
 void APryorsCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 {
+    if (bResetArmor || PlateVest!=Vest) PlateRemainder=0;
     PlateVest=Vest;
     if (bResetArmor || !PryorsRules::VestPlates(PlateVest)) Armor=0;
     Armor=FMath::Clamp(Armor,0,PryorsRules::PlateCapacity(PlateVest));
@@ -64,7 +65,7 @@ void APryorsCharacter::SetPlateVest(uint8 Vest,bool bResetArmor)
 bool APryorsCharacter::ApplyArmorPlate()
 {
     if (!HasAuthority() || !PryorsRules::VestPlates(PlateVest) || Armor>=PryorsRules::PlateCapacity(PlateVest)) return false;
-    Armor=PryorsRules::ApplyPlate(Armor,PlateVest);
+    Armor=PryorsRules::ApplyPlate(Armor,PlateVest,PlateRemainder);
     ForceNetUpdate();
     return true;
 }

@@ -15,6 +15,9 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsPort.h"
+#if !UE_BUILD_SHIPPING
+#include "../Tests/PryorsPlateDeadline.h"
+#endif
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/GameInstance.h"
@@ -319,7 +322,13 @@ void APryorsGameMode::TradeStep()
             It->ClientAskBase();
         }
         if (!It->bHasBase || It->bVaultRejected) continue;
-        It->TradeTick(Runner);
+#if !UE_BUILD_SHIPPING
+        if (PryorsPlateDeadline::Subject.Get()==Runner &&
+            GS && PryorsPlateDeadline::Ready(**It,GS->GetServerWorldTimeSeconds()))
+            PryorsPlateDeadline::Tick(**It,*Runner,GS->GetServerWorldTimeSeconds());
+        else
+#endif
+            It->TradeTick(Runner);
         It->FieldTick(*Runner);
         if (!It->bHasBase || It->bVaultRejected) continue;
         const FVector Here=Runner->GetActorLocation();
