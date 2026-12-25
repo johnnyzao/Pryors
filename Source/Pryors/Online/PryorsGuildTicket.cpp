@@ -1,5 +1,6 @@
 #include "PryorsGuildTicket.h"
 #include "PryorsPlayerState.h"
+#include "PryorsConnection.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
 #include "PryorsGuildEmblem.h"
@@ -118,6 +119,7 @@ void APryorsPlayerState::ServerSocialProof_Implementation(const FString& Ticket)
         !Payload->TryGetStringField(TEXT("id"),Id) || Id.IsEmpty() ||
         !Payload->TryGetStringField(TEXT("alias"),Alias) || !Payload->TryGetStringField(TEXT("tag"),Number) ||
         (!ExpectedPlayer.IsEmpty() && ExpectedPlayer!=Id) || (!SocialPlayerId.IsEmpty() && SocialPlayerId!=Id)) return;
+    if (const auto* PC=Cast<APryorsPlayerController>(GetOwner()); PC && !PC->GarageAccount.IsEmpty() && PC->GarageAccount!=Id) return;
     for (const APlayerState* Entry:GS->PlayerArray)
         if (const auto* Other=Cast<APryorsPlayerState>(Entry); Other && Other!=this && Other->SocialPlayerId==Id) return;
     Payload->TryGetStringField(TEXT("g"),Guild);
@@ -125,6 +127,7 @@ void APryorsPlayerState::ServerSocialProof_Implementation(const FString& Ticket)
     Payload->TryGetStringField(TEXT("m"),Emblem);
     ProofUntil=FPlatformTime::Seconds()+90;
     SocialPlayerId=Id;
+    if (auto* PC=Cast<APryorsPlayerController>(GetOwner())) Mode->ResolveGarageVisit(*PC);
     SocialName=Alias+TEXT("#")+Number;
     bGuildSigned=true;
     GuildTag.Reset(); GuildLook=-1;

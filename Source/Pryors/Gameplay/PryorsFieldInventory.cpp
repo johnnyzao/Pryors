@@ -3,6 +3,7 @@
 #include "PryorsRules.h"
 #include "PryorsRoles.h"
 #include "Heists/PryorsHouse.h"
+#include "Heists/HouseRules.h"
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/Events/HeistEvents.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -451,6 +452,13 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
     SyncCase(FieldPack,Runner.HasCase());
 }
 
+bool APryorsCar::AllowsStorage(const APryorsCharacter& Runner) const
+{
+    if (AllowsOccupant(Runner)) return true;
+    const auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
+    return Runner.OnFootNow() && PC && PC->FieldCarries(BayHeists::PickKind);
+}
+
 bool APryorsCar::CanAccessBoot(const APryorsCharacter& Runner) const
 {
     return CanUseCar(Runner,*this);
@@ -477,7 +485,7 @@ bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runne
         }
         return Box->CanReach(Runner);
     }
-    if (const auto* Car=Cast<APryorsCar>(FieldTarget.Get())) return CanUseCar(Runner,*Car);
+    if (const auto* Car=Cast<APryorsCar>(FieldTarget.Get())) return CanUseCar(Runner,*Car) && Car->AllowsStorage(Runner);
     return false;
 }
 
@@ -707,6 +715,12 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     {
         if (auto* Car=Cast<APryorsCar>(Target); Car && Runner->OnFootNow() && CanUseCar(*Runner,*Car))
         {
+            if (!Car->AllowsStorage(*Runner))
+            {
+                CityNotice(TEXT("Lockpick required"),true);
+                ClientFieldAccess(Request,0);
+                return;
+            }
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=Car->IsMotorcycle() ? TEXT("Underseat storage") : TEXT("Trunk");

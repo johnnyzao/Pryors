@@ -485,20 +485,23 @@ bool APryorsGameMode::IsBayClear(FVector At,const APawn* Ignore) const
 bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast,int32 Coat)
 {
     const FVector Extent=APryorsCar::FleetExtent(Variant);
-    const FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false);
+    auto* Previous=PC.GarageVehicle.Get();
+    FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false,Previous);
     auto* World=GetWorld();
-    const auto Order=BayOrder(World);
+    const APawn* Pawn=PC.GetPawn();
+    const auto Order=BayOrder(World,Pawn ? PryorsMaps::Entries(World).Nearest(Pawn->GetActorLocation()) : INDEX_NONE);
     for (double Lane : {0.,-650.,650.})
         for (int32 Id:Order)
         {
             const auto& Entry=PryorsMaps::Entries(GetWorld()).Entries[Id];
             FVector Foot=Entry.Floor()+FVector(Lane,0,0);
             FVector Spot=Foot+FVector(0,285,0);
-            if (!BayFree(*World,Foot) || !BayFloor(*World,Spot)) continue;
+            if (!BayFree(*World,Foot,Pawn) || !BayFloor(*World,Spot)) continue;
             Spot.Z+=73.;
             bool Reserved=false;
             for (TActorIterator<APryorsCar> It(World);It;++It)
             {
+                if (*It==Previous) continue;
                 const auto Delta=It->Home()-Spot;
                 const FVector Width=It->CollisionExtent();
                 if (FMath::Abs(Delta.X)<Extent.X+Width.X+55. &&
@@ -519,6 +522,7 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
             Car->SetGarageHome(Spot);
             if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
             Car->SetCoat(Coat);
+            if (Previous && !Previous->RetireDelivery(Car)) { Car->Destroy(); return false; }
             Car->Park();
             PC.GarageVehicle=Car;
             UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE network=%d car=%s east=%d bay=%s"),
@@ -588,8 +592,18 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
                 if (Garage!=FString::FromInt(FCString::Atoi(*Garage)) || !APryorsCar::IsGarageCar(FCString::Atoi(*Garage)))
                     return TEXT("Invalid garage car.");
                 auto* DriverPC=Cast<APryorsPlayerController>(PC);
-                if (!DriverPC || !AssignGarageVehicle(*DriverPC,FCString::Atoi(*Garage),PS->bEast,
-                    FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Coat")))))
+                if (!DriverPC) return TEXT("Invalid garage car.");
+                const int32 Model=FCString::Atoi(*Garage);
+                const int32 Paint=FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Coat")));
+                if (GetNetMode()!=NM_Standalone)
+                {
+                    // A returning owner must be identified before any new vehicle is created.
+                    DriverPC->PendingGarageModel=Model;
+                    DriverPC->PendingGarageCoat=Paint;
+                    if (!ChoosePlayerStart_Implementation(PC))
+                        return TEXT("All entries to the city are occupied or contested. Try again in a moment.");
+                }
+                else if (!AssignGarageVehicle(*DriverPC,Model,PS->bEast,Paint))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))
@@ -858,7 +872,8 @@ void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,b
     if (Rules.Owner>=0) return;
     if (GS->Cargo)
     {
-        if (APryorsCar::Near(Player,true)!=GS->Cargo || FMath::Abs(GS->Cargo->Speed)>=60) return;
+        if (APryorsCar::Near(Player,true)!=GS->Cargo || FMath::Abs(GS->Cargo->Speed)>=60 ||
+            !GS->Cargo->AllowsStorage(*Player)) return;
     }
     // The crosshair choice comes from the field inventory. Without it, the use key still picks up by reach.
     else if (const auto* Tester=Cast<APryorsPlayerController>(Player->GetController());
@@ -961,8 +976,47 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
     }
 }
 
+void APryorsGameMode::PostLogin(APlayerController* NewPlayer)
+{
+    Super::PostLogin(NewPlayer);
+    if (auto* PC=Cast<APryorsPlayerController>(NewPlayer); PC && GetNetMode()!=NM_Standalone)
+        PC->bAwaitingGarage=true;
+}
+
+void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
+{
+    const auto* Verified=PC.GetPlayerState<APryorsPlayerState>();
+    if (!PC.bAwaitingGarage || !Verified || Verified->SocialPlayerId.IsEmpty()) return;
+    const FString& Account=Verified->SocialPlayerId;
+    for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+        if (const auto* Other=Cast<APryorsPlayerController>(It->Get()); Other && Other!=&PC &&
+            Other->GarageAccount==Account)
+        {
+            PC.CityNotice(TEXT("Car delivery unavailable"),true);
+            return;
+        }
+    PC.GarageAccount=Account;
+    PC.bAwaitingGarage=false;
+    const int32 Model=PC.PendingGarageModel;
+    PC.PendingGarageModel=INDEX_NONE;
+    for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
+    {
+        if (!It->RestoreGarageOwner(PC,Account)) continue;
+        auto* GS=GetGameState<APryorsGameState>();
+        if (GS->Block && GS->Block->Shop.Fleet.Contains(*It))
+            GS->Block->Shop.Deliveries.Add(*It,&PC);
+        else PC.GarageVehicle=*It;
+        return;
+    }
+    const auto* PS=PC.GetPlayerState<APryorsPlayerState>();
+    if (Model!=INDEX_NONE && PS && !AssignGarageVehicle(PC,Model,PS->bEast,PC.PendingGarageCoat))
+        PC.CityNotice(TEXT("No safe entry for you and your car. Try again in a moment."),true);
+}
+
 void APryorsGameMode::LeavePlay(AController* Exiting)
 {
+    // Includes TestZone deliveries and borrowed vehicles parked away from the player.
+    for (TActorIterator<APryorsCar> It(GetWorld());It;++It) It->PlayerLeaving(Exiting);
     if (auto* P=Cast<APryorsCharacter>(Exiting->GetPawn()); P && P->Ride) P->Dismount(true);
     if (Holder.IsValid() && Holder->GetController()==Exiting) DropCase(false);
     // Leaving the room leaves the squad.
@@ -972,8 +1026,6 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 void APryorsGameMode::Logout(AController* Exiting)
 {
     LeavePlay(Exiting);
-    if (auto* DriverPC=Cast<APryorsPlayerController>(Exiting); DriverPC && DriverPC->GarageVehicle.IsValid())
-        DriverPC->GarageVehicle->ReleaseGarageOwner();
     Super::Logout(Exiting);
 }
 

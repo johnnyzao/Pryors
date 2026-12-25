@@ -111,7 +111,7 @@ int32 FPryorsBlockShop::ClearDeliveredCars(APryorsPlayerController& PC)
         const auto Ref=It.Key();
         auto* Car=Ref.Get();
         if (Car && (It.Value().Get()!=&PC || Car->Driver || Car->Seats()!=0)) continue;
-        if (Car && !Car->Destroy()) continue;
+        if (Car && !Car->RetireDelivery()) continue;
         Fleet.Remove(Ref);
         It.RemoveCurrent();
         if (Car) ++Cleared;
@@ -178,7 +178,7 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
+    if (!PC.HasAuthority() || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
@@ -210,14 +210,26 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
     Fleet.RemoveAll([](const TWeakObjectPtr<APryorsCar>& Car){ return !Car.IsValid(); });
     for (auto It=Deliveries.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
     FCollisionQueryParams Query(SCENE_QUERY_STAT(TestZoneDelivery),false);
-    // Reclaim the requester's empty cars or cars left behind after their tester disconnected.
-    for (int32 Attempt=0;Attempt<(bShared ? 2 : 1);++Attempt)
+    TWeakObjectPtr<APryorsCar> PreviousCar;
+    for (const auto& Entry:Deliveries)
+        if (Entry.Value.Get()==&PC) { PreviousCar=Entry.Key; break; }
+    if (PreviousCar.IsValid())
+    {
+        if (PreviousCar->Driver || PreviousCar->Seats() || PreviousCar->HasRemainingRiders()) { Say(TEXT("Car delivery unavailable")); return; }
+        if (PreviousCar->FieldStock.IsEmpty()) Query.AddIgnoredActor(PreviousCar.Get());
+    }
+    // Only reclaim abandoned deliveries when all bays are blocked.
+    const int32 RetryBay=PreviousCar.IsValid() && !PreviousCar->FieldStock.IsEmpty() ? 1 : 0;
+    for (int32 Attempt=0;Attempt<=RetryBay+int32(bShared);++Attempt)
     {
         for (int32 I : {2,1,3,0,4})
         {
             const FVector Spot=FPryorsBlock::Origin+FVector(-2300,-1320+660*I,73);
             if (APryorsCar::IsParkingBlocked(*World,Model,Spot,Query)) continue;
-            auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator);
+            FActorSpawnParameters Spawn;
+            Spawn.Owner=&PC;
+            Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator,Spawn);
             if (!Car) continue;
             if (!Car->SelectFleetCar(Model))
             {
@@ -229,9 +241,9 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
+            const FVector Before=Runner->GetActorLocation();
             if (bStartDriving)
             {
-                const FVector Before=Runner->GetActorLocation();
                 Car->bEast=Runner->East();
                 Runner->SetActorLocation(Spot+FVector(0,-Car->CollisionExtent().Y-80,25),false,nullptr,ETeleportType::TeleportPhysics);
                 Runner->ServerUseVehicle(Car,FRotator::ZeroRotator);
@@ -244,6 +256,22 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
                 PC.SetControlRotation(Car->GetActorRotation());
                 PC.ClientSetRotation(Car->GetActorRotation(),true);
             }
+            if (PreviousCar.IsValid())
+            {
+                if (!PreviousCar->RetireDelivery(Car))
+                {
+                    if (bStartDriving)
+                    {
+                        Runner->Dismount(true);
+                        Runner->SetActorLocation(Before,false,nullptr,ETeleportType::TeleportPhysics);
+                    }
+                    Car->Destroy();
+                    Say(TEXT("Car delivery unavailable"));
+                    return;
+                }
+                Deliveries.Remove(PreviousCar);
+                Fleet.Remove(PreviousCar);
+            }
             Fleet.Add(Car);
             Deliveries.Add(TWeakObjectPtr<APryorsCar>(Car),TWeakObjectPtr<APryorsPlayerController>(&PC));
             if (!bStartDriving && PC.IsLocalController()) PryorsSfx::PurchaseCue(&PC);
@@ -251,14 +279,19 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
             if (!bStartDriving) Say(FString::Printf(TEXT("%s   /   Spot 0%d"),Car->FleetName(),I+1));
             return;
         }
-        if (!bShared || Attempt!=0) break;
-        const int32 Oldest=Fleet.IndexOfByPredicate([this,&PC](const TWeakObjectPtr<APryorsCar>& Car)
+        if (Attempt<RetryBay)
+        {
+            Query.AddIgnoredActor(PreviousCar.Get());
+            continue;
+        }
+        if (!bShared || Attempt!=RetryBay) break;
+        const int32 Oldest=Fleet.IndexOfByPredicate([this](const TWeakObjectPtr<APryorsCar>& Car)
         {
             const auto* Buyer=Deliveries.Find(Car);
-            return Buyer && (!Buyer->IsValid() || Buyer->Get()==&PC) && !Car->Driver && Car->Seats()==0;
+            return Buyer && !Buyer->IsValid() && !Car->HasRemainingRiders() && !Car->Driver && Car->Seats()==0;
         });
         if (Oldest==INDEX_NONE) break;
-        if (!Fleet[Oldest]->Destroy()) break;
+        if (!Fleet[Oldest]->RetireDelivery()) break;
         Deliveries.Remove(Fleet[Oldest]);
         Fleet.RemoveAt(Oldest);
     }
