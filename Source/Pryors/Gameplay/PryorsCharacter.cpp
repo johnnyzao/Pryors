@@ -1,4 +1,6 @@
 #include "PryorsCharacter.h"
+#include "PryorsBlockShop.h"
+#include "PryorsBlock.h"
 #include "PryorsArc.h"
 #include "PryorsMaps.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -11,12 +13,47 @@
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
 #include "PryorsShipyard.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "Engine/World.h"
+
+static bool FootSurfaceIsSand(const FPryorsBlockShop* Shop,const FVector& Position)
+{
+    const FVector At=Position-FPryorsBlock::Origin;
+    // The TestZone and quay are painted over a single shared collider.
+    return Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
+        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+}
 
 void APryorsCharacter::Landed(const FHitResult& Hit)
 {
-    const int32 Loss = HasAuthority() && OnFootNow() ? PryorsImpact::Landing(GetVelocity().Z) : 0;
+    const bool bOnFoot=HasAuthority() && OnFootNow();
+    const double Vertical=GetVelocity().Z;
+    const int32 Loss=bOnFoot ? PryorsImpact::Landing(Vertical) : 0;
+    constexpr double MinRemoteDropCm=15.;
+    const double Drop=FallOriginZ.IsSet() ? *FallOriginZ-Hit.ImpactPoint.Z : 0.;
+    FallOriginZ.Reset();
+    if (bOnFoot && Drop>=MinRemoteDropCm)
+        JumpLanding(GetActorLocation(),-Vertical);
+#if !UE_BUILD_SHIPPING
+    if (bOnFoot && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsLandingProbe")))
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_LANDING jumps=%d speed=%.1f z=%.1f drop=%.6f"),JumpCurrentCount,-Vertical,GetActorLocation().Z,Drop);
+#endif
     Super::Landed(Hit);
     ApplyImpactLoss(Loss);
+}
+
+void APryorsCharacter::JumpLanding_Implementation(FVector_NetQuantize10 At,float FallSpeed)
+{
+    if (GetNetMode()==NM_DedicatedServer || (IsLocallyControlled() && !IsBot())) return;
+    const auto* Local=GetWorld()->GetFirstPlayerController();
+    const APawn* Listener=Local ? Local->GetPawn() : nullptr;
+    if (!Listener || Listener==this) return;
+    constexpr float Range=FPryorsFootAudio::SprintRange;
+    const float Distance=FVector::Dist(At,Listener->GetActorLocation());
+    if (Distance>=Range) return;
+    FPryorsArc::Emit(*this,EPryorsCue::Steps,At,Range);
+    FootAudio.RemoteLanding(*this,FallSpeed,FootSurfaceIsSand(FPryorsBlockShop::For(*this),At),Distance,Range);
 }
 
 void APryorsCharacter::ApplyImpactLoss(int32 Loss)
@@ -72,8 +109,6 @@ bool APryorsCharacter::ApplyArmorPlate()
 #if !UE_BUILD_SHIPPING
 #include "PryorsDamageNet.h"
 #endif
-#include "PryorsBlockShop.h"
-#include "PryorsBlock.h"
 #include "PryorsAccessories.h"
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
@@ -96,11 +131,8 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "Components/StaticMeshComponent.h"
 #include "Engine/LocalPlayer.h"
 #include "Engine/StaticMesh.h"
-#include "Engine/World.h"
 #include "EnhancedInputComponent.h"
 #include "EnhancedInputSubsystems.h"
-#include "GameFramework/CharacterMovementComponent.h"
-#include "GameFramework/PlayerController.h"
 #include "GameFramework/PlayerInput.h"
 #include "InputAction.h"
 #include "InputMappingContext.h"
@@ -628,9 +660,27 @@ bool APryorsCharacter::CanExitNoclip() const
         FCollisionQueryParams(SCENE_QUERY_STAT(NoclipExit),false,this),FCollisionResponseParams(WalkingResponses));
 }
 
+void APryorsCharacter::NotifyJumpApex()
+{
+    if (HasAuthority() && FallOriginZ.IsSet())
+        FallOriginZ=FMath::Max(*FallOriginZ,GetCharacterMovement()->GetActorFeetLocation().Z);
+    Super::NotifyJumpApex();
+}
+
 void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
 {
     Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    if (HasAuthority())
+    {
+        auto* Move=GetCharacterMovement();
+        FallOriginZ.Reset();
+        if (Move->IsFalling())
+        {
+            const bool FromGround=PreviousMode==MOVE_Walking || PreviousMode==MOVE_NavWalking;
+            FallOriginZ=Move->GetActorFeetLocation().Z-(FromGround ? GroundClearance : 0.);
+            if (Move->Velocity.Z>0.) Move->bNotifyApex=true;
+        }
+    }
     auto* Capsule=GetCapsuleComponent();
     if (GetCharacterMovement()->IsFlying() && PreviousMode!=MOVE_Flying)
     {
@@ -649,6 +699,10 @@ void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 Pr
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    // Unreal clears CurrentFloor before entering falling mode. Exclude its walking gap from ledge height.
+    const auto* FloorMove=GetCharacterMovement();
+    if (HasAuthority() && FloorMove->IsMovingOnGround() && FloorMove->CurrentFloor.IsWalkableFloor())
+        GroundClearance=FloorMove->GetActorFeetLocation().Z-FloorMove->CurrentFloor.HitResult.ImpactPoint.Z;
     if (GetCharacterMovement()->IsFlying() && (HasAuthority() || IsLocallyControlled()) && CanExitNoclip())
         LastClearPosition=GetActorLocation();
     if (IsLocallyControlled() && GetNetMode()==NM_Standalone)
@@ -744,7 +798,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     UpdateFacing();
     if (!IsLocallyControlled() || IsBot())
     {
-        // The footfalls of other players: heard, and shown by the visual sound effects over the same range.
+        // The remote range check gates both playback and HUD cues before either is dispatched.
         if (GetNetMode()!=NM_DedicatedServer && Present())
         {
             const double Pace=GetVelocity().Size2D();
@@ -772,7 +826,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
                 }
                 if (Grounded)
                 {
-                    FPryorsArc::Emit(*this,EPryorsCue::Steps,Here,Reach);
+                    if (!bIsCrouched)
+                        FPryorsArc::Emit(*this,EPryorsCue::Steps,Here,Reach);
                     FootAudio.UpdateRemote(*this,DeltaSeconds,Pace,bIsCrouched,GetMesh(),
                         FVector::Dist(Here,Listener->GetActorLocation()),Reach);
                 }
@@ -783,10 +838,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     const auto* Shop=FPryorsBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
-    const FVector At=GetActorLocation()-FPryorsBlock::Origin;
-    // The TestZone and quay are painted over a single shared collider.
-    const bool bSand=Shop && (Shop->bLab ? FMath::Abs(At.X)<11900 && FMath::Abs(At.Y)<6700 :
-        FMath::Abs(At.X)<3020 && FMath::Abs(At.Y-1370)<510);
+    const bool bSand=FootSurfaceIsSand(Shop,GetActorLocation());
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
         GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,bSand,GetMesh());
     // Restore the purchased selection after a utility or a respawn.
