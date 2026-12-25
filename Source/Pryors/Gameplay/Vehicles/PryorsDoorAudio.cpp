@@ -1,4 +1,5 @@
 #include "PryorsDoorAudio.h"
+#include "PryorsSfx.h"
 #include "Components/AudioComponent.h"
 #include "Engine/World.h"
 #include "Kismet/GameplayStatics.h"
@@ -31,6 +32,7 @@ void PryorsDoorAudio::Play(UWorld* World, const FVector& Position, bool bOpening
     Wave->NumChannels = 1;
     Wave->Duration = Clip.Num() / (48000.f * 2.f);
     Wave->QueueAudio(Clip.GetData(), Clip.Num());
+    PryorsSfx::Route(Wave); // The Effects volume, like every other gesture.
 
     auto* Space = NewObject<USoundAttenuation>(Wave);
     Space->Attenuation.bSpatialize = true;

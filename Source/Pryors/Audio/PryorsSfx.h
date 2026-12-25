@@ -8,6 +8,7 @@
 #include "Misc/Parse.h"
 #include "Sound/SoundWave.h"
 
+class USoundAttenuation;
 enum class EPryorsSetting : uint8;
 
 namespace PryorsSfx
@@ -33,6 +34,10 @@ namespace PryorsSfx
     // Changes the level heard now. The settings file is written by PryorsSettings::Save.
     bool SetCategory(EPryorsSetting Setting,int32 Level);
     bool StepCategory(EPryorsSetting Setting,int32 Direction);
+
+    // Direction of a sound in the world. Without it Unreal plays the sound centred, on stereo and surround alike.
+    // The caller's gain carries the distance. Far also dulls the highs of shots beyond 40 m.
+    USoundAttenuation* Direction(bool bFar=false);
 
     FString WavePath(const TCHAR* Name);
     USoundWave* HitConfirmation(bool bHead,bool bArmorHit=false,bool bArmorBreak=false);

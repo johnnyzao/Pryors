@@ -1,5 +1,6 @@
 #include "PryorsCaldera.h"
 #include "PryorsArc.h"
+#include "PryorsSfx.h"
 #include "PryorsFpsRules.h"
 #include "PryorsDownRules.h"
 #include "PryorsKeys.h"
@@ -159,7 +160,7 @@ namespace
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
                 UE_LOG(LogTemp,Display,TEXT("CALDERA_AUDIO %s %s level=%.3f"),*Emitter.GetName(),*S->GetName(),Level);
-            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level);
+            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level,1.f,0.f,PryorsSfx::Direction());
         }
         return nullptr;
     }
