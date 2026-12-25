@@ -480,7 +480,8 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
     }
     // Every supply is used at once, without a second click. The selected weapon stays selected and comes back after the use.
     if (Item && Item->Kind>PryorsTrade::RepairKit && (Item->Kind<PryorsTrade::Count || PryorsTrade::TrialKit(Item->Kind)) && FieldOpen()) CloseFieldInventory();
-    ServerFieldUse(Id);
+    const auto* UserPawn=Cast<APryorsCharacter>(GetPawn());
+    ServerFieldUse(Id,UserPawn && UserPawn->ReloadUntil>UserPawn->Clock() ? UserPawn->ReloadUntil : 0.);
 }
 
 void APryorsPlayerController::PlayerTick(float DeltaTime)
