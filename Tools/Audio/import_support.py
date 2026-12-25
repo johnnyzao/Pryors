@@ -31,6 +31,7 @@ COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
 KNOCK_KILL = "-pryorsknockkill" in ue.SystemLibrary.get_command_line().lower()
+HIT_TAKEN = "-pryorshittaken" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-pryorsunlock" in ue.SystemLibrary.get_command_line().lower()
@@ -68,6 +69,10 @@ elif KNOCK_KILL:
     # Same names as PryorsHitFeedback.cpp. The only stereo bank.
     BANK = BANK.with_name("KnockKill")
     NAMES = [f"Series13_{cue}_{v}" for cue in ("Knock", "Kill") for v in "AB"]
+elif HIT_TAKEN:
+    # Same names as LoadRig in PryorsRig.cpp.
+    BANK = BANK.with_name("HitTaken")
+    NAMES = ["Hurt_Bone", "Hurt_Vest", "Hurt_Punch"]
 elif FURNITURE:
     BANK = BANK.with_name("Furniture")
     NAMES = ["Drawer_A", "Drawer_B"]
@@ -122,6 +127,8 @@ def destination(name):
         return "/Game/Pryors/Caldera"
     if KNOCK_KILL:
         return DEST + '/KnockKill'
+    if HIT_TAKEN:
+        return DEST + '/HitTaken'
     if FURNITURE:
         return DEST + '/Furniture'
     if GESTURE:

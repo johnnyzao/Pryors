@@ -85,10 +85,10 @@ Apoio V2;Contacto metálico na pista;Content/Pryors/Audio/GT_Metal.uasset;Assets
 Arquivo anterior;Derrapagem;Content/Pryors/Audio/GT_Skid.uasset;;;;33129ef3315d9daba55f0ccba4765d4397254e14d6639173f0f32faed0f8dceb
 Apoio V2;Destruição do veículo;Content/Pryors/Audio/GT_Wreck.uasset;Assets/Shared/Audio/SupportV2/GT_Wreck.wav;1.9662292;Não;c2bddd0f742f103c30488926400a38d181b5e43a8dcb2e6d98705377b3e98e18
 Arquivo anterior;Ferry no fim da ronda;Content/Pryors/Audio/Horn.uasset;;;;e9902e429df4964cbc6fb2b6c0fbb7b883d4d30bf9df624674341ef721f9fd4a
-Apoio V2;Reação a dano;Content/Pryors/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.3;Não;bacd97302b24678f8cfa131ae75397a00445cbc91778203de76e66adc622b3c9
-Apoio V2;Reação a dano 2;Content/Pryors/Audio/Hurt2.uasset;Assets/Shared/Audio/SupportV2/Hurt2.wav;0.3;Não;4124b54b60ab97ed4b2d68cd6925912719e934633a3bf4f3ca072b37fd033cde
-Apoio V2;Reação a dano 3;Content/Pryors/Audio/Hurt3.uasset;Assets/Shared/Audio/SupportV2/Hurt3.wav;0.3141875;Não;f703e72ec84eadee217116f47527c8b447b14bbe16930a2cb09710c0b73c0b11
-Apoio V2;Reação a dano 4;Content/Pryors/Audio/Hurt4.uasset;Assets/Shared/Audio/SupportV2/Hurt4.wav;0.2864583;Não;9942549a7b5efd7a501347882ecb4dfa2afbf23a1fc5bedf5f896e711dc55968
+Arquivo V2;Reação a dano;Content/Pryors/Audio/Hurt.uasset;Assets/Shared/Audio/SupportV2/Hurt.wav;0.3;Não;bacd97302b24678f8cfa131ae75397a00445cbc91778203de76e66adc622b3c9
+Arquivo V2;Reação a dano 2;Content/Pryors/Audio/Hurt2.uasset;Assets/Shared/Audio/SupportV2/Hurt2.wav;0.3;Não;4124b54b60ab97ed4b2d68cd6925912719e934633a3bf4f3ca072b37fd033cde
+Arquivo V2;Reação a dano 3;Content/Pryors/Audio/Hurt3.uasset;Assets/Shared/Audio/SupportV2/Hurt3.wav;0.3141875;Não;f703e72ec84eadee217116f47527c8b447b14bbe16930a2cb09710c0b73c0b11
+Arquivo V2;Reação a dano 4;Content/Pryors/Audio/Hurt4.uasset;Assets/Shared/Audio/SupportV2/Hurt4.wav;0.2864583;Não;9942549a7b5efd7a501347882ecb4dfa2afbf23a1fc5bedf5f896e711dc55968
 Apoio V2;Salto;Content/Pryors/Audio/Jump.uasset;Assets/Shared/Audio/SupportV2/Jump.wav;0.36029;Não;50bf93c4f49398a1739fa2d3ebcd4541153dc858801b9e417ae53470e97a7fe3
 Preservado;Impacto de arma;Content/Pryors/Audio/Lambda0_body_0.uasset;;;;9b667610f6f6f1a2e3f0ceef4305a107f72694ddc245c4b67ad0e81e1738ea02
 Preservado;Impacto de arma;Content/Pryors/Audio/Lambda0_body_1.uasset;;;;d337d07894007546169a80ce8d6190545135d258318cbb5494214160caad3c06
@@ -497,6 +497,9 @@ Gesto e arma;Reparação · 6,5 s · B;Content/Pryors/Audio/WeaponGesture/Repair
 Gesto e arma;Reparação · 6,5 s · C;Content/Pryors/Audio/WeaponGesture/RepairKit_65_C.uasset;Assets/Shared/Audio/WeaponGesture/RepairKit_65_C.wav;6,5;Não;bf319945fb3590519f677c278cfef055c221ad88d893db53b94af6385cebe04d
 Mobiliário;Abrir a gaveta · A;Content/Pryors/Audio/Furniture/Drawer_A.uasset;Assets/Shared/Audio/Furniture/Drawer_A.wav;0.8;Não;a320c382b8207fb33e78e96e092531060d68788232953d14f36b4cbc7d093a38
 Mobiliário;Abrir a gaveta · B;Content/Pryors/Audio/Furniture/Drawer_B.uasset;Assets/Shared/Audio/Furniture/Drawer_B.wav;0.8;Não;b30db2fc27d5c0c227b794c9672d6fa1d33edabf8dab4586e3466abcb82dad20
+Dano recebido;Dano recebido · osso;Content/Pryors/Audio/HitTaken/Hurt_Bone.uasset;Assets/Shared/Audio/HitTaken/Hurt_Bone.wav;0.0608125;Não;cbcbb65e4d8082eb453418dba4e55192e7e01744f79eb1e854af5f51d7bc0440
+Dano recebido;Dano recebido · colete;Content/Pryors/Audio/HitTaken/Hurt_Vest.uasset;Assets/Shared/Audio/HitTaken/Hurt_Vest.wav;0.0854167;Não;aa5c76db075d4897129d8e7cb5a2bd0a326f22c61834f23ba56d2eaa3b04a3e5
+Dano recebido;Dano recebido · murro;Content/Pryors/Audio/HitTaken/Hurt_Punch.uasset;Assets/Shared/Audio/HitTaken/Hurt_Punch.wav;0.0596250;Não;51826de3a5e24864455bf73b95aa4623c3b1c327d5cb98c5ded1c35694819b1b
 Kill cue;Knock · A;Content/Pryors/Audio/KnockKill/Series13_Knock_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_A.wav;1.300;Não;dccffe82a6a5b3db7ebfae0a505ffc368a12fc7238603c79996a787b3f7e6221
 Kill cue;Knock · B;Content/Pryors/Audio/KnockKill/Series13_Knock_B.uasset;Assets/Shared/Audio/KnockKill/Series13_Knock_B.wav;1.300;Não;7cc17355224973a045b86b420fec09a1f336338764e2451dfb2a5daf1cff3272
 Kill cue;Elimination · A;Content/Pryors/Audio/KnockKill/Series13_Kill_A.uasset;Assets/Shared/Audio/KnockKill/Series13_Kill_A.wav;1.300;Não;766c6a2a4df68ff69119c1b67dca36a6d3d9f722ba7e5b06e43342f34ddc7258

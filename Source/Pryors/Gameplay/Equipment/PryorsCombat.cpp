@@ -193,7 +193,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         const int32 Damage=bSameSide || Other->ShieldUntil>Clock() ? 0 : PryorsRules::DamageProfile::Round(Event.Total);
         if (Damage<=0) return;
         const int32 Left=PryorsDown::AfterHit(Other->DownHP,Damage);
-        RunnerImpact(FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
+        RunnerImpact(Other,FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
         const int32 Applied=Other->DownHP-Left;
         Other->DownHP=Left;
         Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
@@ -214,7 +214,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     if (!Result.Applied) return;
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
-    RunnerImpact(FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
+    RunnerImpact(Other,FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
     Other->ApplyEffectiveDamage(After.HP,After.Armor);
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
@@ -242,17 +242,14 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
         ReactAt=HurtAt;
         Reaction=Direction;
     }
-    if (IsLocallyControlled() && !IsBot() && HurtCue)
+    if (IsLocallyControlled() && !IsBot() && !HurtCues.IsEmpty())
     {
-        // Never the same take twice in a row. The first one is HurtCue itself.
-        static constexpr const TCHAR* Takes[]={TEXT("Hurt2"),TEXT("Hurt3"),TEXT("Hurt4")};
-        static TStrongObjectPtr<USoundWave> More[UE_ARRAY_COUNT(Takes)];
+        // Never the same sound twice in a row.
         static int32 Last=0;
-        constexpr int32 Total=UE_ARRAY_COUNT(Takes)+1;
-        Last=(Last+FMath::RandRange(1,Total-1))%Total;
-        if (Last && !More[Last-1].IsValid()) More[Last-1].Reset(PryorsSfx::Load(Takes[Last-1]));
-        USoundBase* Take=Last ? static_cast<USoundBase*>(More[Last-1].Get()) : HurtCue.Get();
-        UGameplayStatics::PlaySound2D(this,Take ? Take : HurtCue.Get(),.58f);
+        Last=(Last+FMath::RandRange(1,HurtCues.Num()-1))%HurtCues.Num();
+        if (HurtCues[Last]) UGameplayStatics::PlaySound2D(this,HurtCues[Last],.8f);
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")))
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_HURT take=%d loaded=%d"),Last,int32(HurtCues[Last]!=nullptr));
     }
 }
 void APryorsCharacter::RecordKnock(const FPryorsKillCredit& Credit)
