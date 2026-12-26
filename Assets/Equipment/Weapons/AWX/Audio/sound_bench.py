@@ -1,5 +1,5 @@
 """Sound bench of the AWX 01 preview. Approved sources (Estalo, Polpa, Direto 06) + comparison interpretations.
-Usage: python -B sound_bench.py <Pryors root> <preview audio folder>"""
+Usage: python -B sound_bench.py <PRYORS root> <preview audio folder>"""
 import base64, io, json, re, sys, wave, zipfile
 from pathlib import Path
 import numpy as np

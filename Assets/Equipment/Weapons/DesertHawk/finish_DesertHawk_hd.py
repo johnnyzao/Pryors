@@ -1,6 +1,6 @@
 """DesertHawk · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Usage (Blender 4.5, from the Pryors root):
+Usage (Blender 4.5, from the PRYORS root):
     blender -b --factory-startup -P Assets/Equipment/Weapons/DesertHawk/finish_DesertHawk_hd.py -- <decoded original.glb>
 
 DesertHawk_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with

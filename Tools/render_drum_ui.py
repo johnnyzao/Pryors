@@ -1,4 +1,4 @@
-"""Imagens do tambor, da moeda e da bala para os menus. Na raiz do Pryors:
+"""Imagens do tambor, da moeda e da bala para os menus. Na raiz do PRYORS:
 blender -b -P Tools/render_drum_ui.py
 
 Uses the 3D pieces of the intro. The drum has eight identical chambers, so eight frames are enough

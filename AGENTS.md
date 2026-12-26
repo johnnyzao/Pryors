@@ -1,4 +1,15 @@
-# Pryors
+# PRYORS
+
+## Name and brand
+
+Decided by the player on 26 December 2026. These rules replace every older title, logo, icon and brand instruction.
+
+- The game is **PRYORS** (*pry* + *priors*). **Pryors** is only the city inside the game, as in Porto/Gaia Police, and the technical name of folders, classes, assets and commands until the planned code rename. Do not rename those one by one.
+- Inside the game, on objects, paints, signs, menus and the opening, the brand is always the **whole word** PRYORS. Never use the Y alone there and do not add the brand where nobody asked for it.
+- As a brand, the word always uses the approved letters with running paint and the crowbar as the Y: `Assets/Interface/Brand/LogoDark.png` on light surfaces and `LogoLight.png` on dark ones. Never type it in another typeface or generate new letters. Running text, the window title and documents use normal text.
+- The Y icon is only for the program icon, the installer and Discord. `Icon.png` is the official one, `IconRound.png` is for Discord and other round crops, and `IconWindows.png`, a round bone disc, is the Windows icon in every size. See the [brand files](Assets/Interface/Brand/README.md).
+- The old mask with the plaster, the gold coin with it and the Pryors wordmark are retired. Do not use them in new work. The opening is the [painted wall](Docs/Identity/Entry.md), approved on 26 December 2026.
+- Do not place the new brand on old art such as the drum or the navy and yellow pages. A screen gets a new design, with an approved preview, or stays as it is.
 
 ## Required reading per task
 
@@ -73,7 +84,7 @@ In every process, only consider new 3D generation in Tripo after demonstrating a
 - All agents and subagents must work without stashes across the whole repository. Do not use `git stash` or operations that create stashes automatically. Use `--no-autostash` in the operations that support it. Preserve local changes in the working directory and, if necessary, keep a backup in `output/` before integrating changes.
 - Before pushing, update the remote references and integrate into `main` the work published by colleagues in the meantime. Preserve local changes and confirm on the remote that `main` contains the delivered commits. Never force a write to `main`.
 
-The contact point for Pryors is the leader's conversation in BitBuddies. Consult the conversation and the documentation of the area to recover decisions, deliveries and dependencies. Confirm the current state before resuming work and give precedence to the user's most recent instructions.
+The contact point for the game is the leader's conversation in BitBuddies. Consult the conversation and the documentation of the area to recover decisions, deliveries and dependencies. Confirm the current state before resuming work and give precedence to the user's most recent instructions.
 
 - The orchestrator receives requests and answers questions, changes of priority and status requests during execution. Keep the conversation available, delegate independent work in the background and gather the results here. Avoid asking the user to carry messages between agents.
 - For small tasks, work directly. For independent tasks, choose specialists by need, normally one and at most two at the same time. Define the goal, the files of each one, the tests and the delivery. The agents return results and risks to the orchestrator and do not delegate again.
@@ -87,8 +98,8 @@ Before editing the game, integrating, compiling or updating live, read and follo
 
 ## Test folder
 
-- In all Pryors tests, including those of subagents, keep the generated files in `output/` next to `Pryors.uproject`. Create one subfolder per run for temporary scripts, captures, videos, logs, reports and test previews.
-- Resolve the path from the Pryors root, even if the conversation starts in another folder. Pass that destination to the test and capture tools. Never use the dated folders in `Documentos\Codex` for these files.
+- In all tests of the game, including those of subagents, keep the generated files in `output/` next to `Pryors.uproject`. Create one subfolder per run for temporary scripts, captures, videos, logs, reports and test previews.
+- Resolve the path from the project root, even if the conversation starts in another folder. Pass that destination to the test and capture tools. Never use the dated folders in `Documentos\Codex` for these files.
 - At the end, clean up only the temporary files of your own run. Preserve requested results and previews under review. Reusable regression tests stay in `Tests/`.
 
 ## Previews and art direction

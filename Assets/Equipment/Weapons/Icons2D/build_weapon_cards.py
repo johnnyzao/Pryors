@@ -1,4 +1,4 @@
-"""Loot cards for the Pryors weapons from the 2D concepts (Nano Banana).
+"""Loot cards for the PRYORS weapons from the 2D concepts (Nano Banana).
 
 Reproducible: python Assets/Equipment/Weapons/Icons2D/build_weapon_cards.py [--preview FOLDER]
 

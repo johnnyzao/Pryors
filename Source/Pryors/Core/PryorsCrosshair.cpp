@@ -213,7 +213,7 @@ namespace PryorsCrosshair
             FStyle Tee=Make(EShape::Cross,EMotion::Static,7,3,Lime);
             Tee.bTee=Tee.bCentreDot=true;
             return TArray<FPreset>{
-                {TEXT("Pryors"),FStyle()},
+                {TEXT("PRYORS"),FStyle()},
                 {TEXT("Dynamic quadrant"),Make(EShape::Quadrant,EMotion::Dynamic,11,8,Green)},
                 {TEXT("Static cross"),Make(EShape::Cross,EMotion::Static,6,3,Cyan)},
                 {TEXT("Dynamic cross"),Make(EShape::Cross,EMotion::Dynamic,8,4,Salt)},

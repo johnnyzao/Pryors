@@ -1,4 +1,4 @@
-// Pryors guild service. Plain web APIs only (Request, Response, crypto.subtle), so the same
+// PRYORS guild service. Plain web APIs only (Request, Response, crypto.subtle), so the same
 // handler runs in a Cloudflare Worker with D1 and in the local Node service (local/server.mjs).
 //
 // env.DB           D1 database or the local adapter (prepare/bind/first/all/run, batch).

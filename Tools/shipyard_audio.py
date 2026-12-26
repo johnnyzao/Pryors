@@ -1,4 +1,4 @@
-"""Render seven original game cues for Pryors's Shipyard collection."""
+"""Render seven original game cues for the PRYORS Shipyard collection."""
 
 import argparse
 import math

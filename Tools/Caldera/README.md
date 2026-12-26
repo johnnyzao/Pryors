@@ -1,8 +1,8 @@
-# Pryors · Caldera
+# PRYORS · Caldera
 
-To test the integration with characters in Pryors, open [Pryors - Caldeira na Baia](../../Docs/Organization.md#atalhos-técnicos). Consult the [Dock 09 controls](../../Docs/OpenBay.md#caldeira). The instructions below concern the original room.
+To test the integration with characters in PRYORS, open [Pryors - Caldeira na Baia](../../Docs/Organization.md#atalhos-técnicos). Consult the [Dock 09 controls](../../Docs/OpenBay.md#caldeira). The instructions below concern the original room.
 
-Isolated playable study for Unreal Engine 5.9 on Windows. The folder Tools/Caldera is a review project inside the Pryors root. It uses the empty map /Engine/Maps/Entry and builds the wharf, the lighting, the marker and the camera in Bench.cpp. It does not require a copy of the Bay. The study does not change the Pryors package, the match inventory, the network or the scoring rules.
+Isolated playable study for Unreal Engine 5.9 on Windows. The folder Tools/Caldera is a review project inside the PRYORS root. It uses the empty map /Engine/Maps/Entry and builds the wharf, the lighting, the marker and the camera in Bench.cpp. It does not require a copy of the Bay. The study does not change the PRYORS package, the match inventory, the network or the scoring rules.
 
 ## Open
 
@@ -15,10 +15,10 @@ Isolated playable study for Unreal Engine 5.9 on Windows. The folder Tools/Calde
 
 The kit includes the ready UE resources in Content/Caldera. You only need to import if you change the originals. From Tools/Caldera, with Python 3 and `python -m pip install numpy scipy Pillow imageio-ffmpeg`:
 
-- The seven FBX and GLB pairs and the palette are in Assets/Grenades/Caldera/Models. To regenerate the meshes in Pryors, use the [Blender Lab MCP](../../Docs/Organization.md#blender-mcp) with the code of `modelos.py`.
+- The seven FBX and GLB pairs and the palette are in Assets/Grenades/Caldera/Models. To regenerate the meshes in PRYORS, use the [Blender Lab MCP](../../Docs/Organization.md#blender-mcp) with the code of `modelos.py`.
 - `python sounds.py` synthesises the original audio again, without external samples, in mono PCM at 44.1 kHz.
 - `./Caldera.ps1 Importar` imports FBX and WAV, assigns matte materials and builds the volumetric material from tide.hlsl. The colours come from the palette, without external textures. Close the Caldera instance before importing or compiling again.
-- `./Caldera.ps1 Teste` goes through the keys in the rendered room. To repeat the renders and the review mix, use `./Caldera.ps1 Captar -Destino 'output/caldeira-captura-01'`. Choose a new subfolder per run in the Pryors root. The capture contains 48 angles, profile and top per piece and nine clips of 6 s at 24 fps. The gallery audio uses the same WAV files synchronised with the instants of the simulation. The native sound is played by Unreal.
+- `./Caldera.ps1 Teste` goes through the keys in the rendered room. To repeat the renders and the review mix, use `./Caldera.ps1 Captar -Destino 'output/caldeira-captura-01'`. Choose a new subfolder per run in the PRYORS root. The capture contains 48 angles, profile and top per piece and nine clips of 6 s at 24 fps. The gallery audio uses the same WAV files synchronised with the instants of the simulation. The native sound is played by Unreal.
 - The scale in the inspection is normalised per piece. On the wharf the pieces appear enlarged so they can be told apart in the isometric framing. The importable files keep the source proportions.
 
 ## Proposed trial

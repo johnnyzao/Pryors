@@ -1,6 +1,6 @@
 """AWX · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Usage (Blender 4.5, from the Pryors root):
+Usage (Blender 4.5, from the PRYORS root):
     blender -b --factory-startup -P Assets/Equipment/Weapons/AWX/finish_AWX_hd.py -- <AWX_Tripo_Original.fbx>
 
 The FBX is the export of the original model in Tripo (blender preset, embedded textures): same mesh and same UVs as

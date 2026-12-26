@@ -50,7 +50,7 @@ const server = createServer(async (incoming, outgoing) => {
 });
 server.listen(port, host, () => {
     const key = JSON.parse(env.SIGNING_KEY).x;
-    console.log(`Pryors guild service on http://${host}:${port}  data=${data}`);
+    console.log(`PRYORS guild service on http://${host}:${port}  data=${data}`);
     console.log(`Ticket key (Ed25519): ${key}`);
 });
 const stop = () => server.close(() => { env.DB.close(); process.exit(0); });

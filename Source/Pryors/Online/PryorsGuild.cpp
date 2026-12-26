@@ -52,13 +52,13 @@ namespace
         if (Id==TEXT("wrong_profile")) return TEXT("Choose a squad with the same profile.");
         if (Id==TEXT("no_launch")) return TEXT("The squad leader must start a new visit.");
         if (Id==TEXT("request_limit")) return TEXT("You have too many pending requests or the guild has changed.");
-        if (Id==TEXT("identity_unknown")) return TEXT("Restore your Pryors identity.");
+        if (Id==TEXT("identity_unknown")) return TEXT("Restore your PRYORS identity.");
         if (Id==TEXT("invalid_emblem")) return TEXT("Invalid emblem.");
         if (Id==TEXT("name_taken")) return TEXT("That name is taken. Choose another.");
         if (Id==TEXT("guild_missing")) return TEXT("That guild no longer exists.");
         if (Id==TEXT("squad_missing")) return TEXT("That squad no longer exists.");
         if (Status==403) return TEXT("You do not have permission for this action.");
-        if (Status==401) return TEXT("Restore your Pryors identity.");
+        if (Status==401) return TEXT("Restore your PRYORS identity.");
         return TEXT("The guild service refused the request.");
     }
     // Ids from the service are lowercase letters and digits. Anything else is refused before it reaches a URL.

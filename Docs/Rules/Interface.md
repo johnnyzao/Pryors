@@ -5,7 +5,7 @@ Apply [pryors-ui](../../.agents/skills/pryors-ui/SKILL.md) automatically for UI 
 ## Menu interface
 
 - The main menu follows the approved [Basement](../../Docs/Identity/Menu.md): the live scene behind and text rows with no plates. Settings is an electrical panel on its wall, with General, Graphics, Controls, Audio, Keys and Crosshair, and the same panel opens in a match. The pages that have not changed yet keep `PryorsDrumMenu`.
-- Keep the title Pryors on its own. Until the brand is explicitly approved, do not add graphics to the title, slogans, subtitles or secondary phrases. Avoid repeating the selection in cards or labels and never simulate status data. Keep necessary instructions, warnings and action feedback.
+- The title is **PRYORS**, under the [name and brand rules](../../AGENTS.md#name-and-brand). Keep it on its own, with no slogans, subtitles or secondary phrases. Avoid repeating the selection in cards or labels and never simulate status data. Keep necessary instructions, warnings and action feedback.
 
 ## Key prompts · Tinta
 
@@ -33,9 +33,9 @@ Mandatory for every key shown in the game, now and in the future. The player app
 
 ## Admin inventory and folder names
 
-- **Mandatory item rule:** whenever a new item, weapon, utility, equipment/shop piece, vehicle or playable object is created in Pryors, it must automatically be visible and spawnable/equippable in the **Admin menu** inside **My Base** (`K`, implemented in `Source/Pryors/UI/PryorsAdminMenu.cpp`). Register the new item in its canonical table (`Shipyard::Designs`, `Caldeira`, `PryorsTrade`, `PryorsFleet::Catalog`) or as an asset under `/Game/Pryors/` — if you introduce a new family of items that does not go through those registries, also connect it to `FPryorsAdminMenu::RefreshCatalog()` and `FPryorsAdminMenu::Execute()` in the same piece of work, without the user having to ask.
-- **Folder names in the code:** all folders in `Source/Pryors/` must use English names (e.g. `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). The project and the files keep the name **Pryors**.
-- **Game language:** English is the main language and European Portuguese is the second. Write in English, in the code, every text the player sees and add the translation in `Source/Pryors/Core/PryorsPortuguese.inl` in the same piece of work. Draw them through the existing text helpers, which already translate with `PryorsText::Show`, or call that function at a new drawing point. For signs in the scenery use `PryorsText::Sign`. Keep the internal identifiers. At the end run `python Tests/languages.py`. The approved names are in the [inventory](../../Docs/English-Inventory.md) and the title of the game is **Pryors**.
+- **Mandatory item rule:** whenever a new item, weapon, utility, equipment/shop piece, vehicle or playable object is created, it must automatically be visible and spawnable/equippable in the **Admin menu** inside **My Base** (`K`, implemented in `Source/Pryors/UI/PryorsAdminMenu.cpp`). Register the new item in its canonical table (`Shipyard::Designs`, `Caldeira`, `PryorsTrade`, `PryorsFleet::Catalog`) or as an asset under `/Game/Pryors/` — if you introduce a new family of items that does not go through those registries, also connect it to `FPryorsAdminMenu::RefreshCatalog()` and `FPryorsAdminMenu::Execute()` in the same piece of work, without the user having to ask.
+- **Folder names in the code:** all folders in `Source/Pryors/` must use English names (e.g. `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). The project and the files keep the technical name `Pryors` until the planned code rename.
+- **Game language:** English is the main language and European Portuguese is the second. Write in English, in the code, every text the player sees and add the translation in `Source/Pryors/Core/PryorsPortuguese.inl` in the same piece of work. Draw them through the existing text helpers, which already translate with `PryorsText::Show`, or call that function at a new drawing point. For signs in the scenery use `PryorsText::Sign`. Keep the internal identifiers. At the end run `python Tests/languages.py`. The approved names are in the [inventory](../../Docs/English-Inventory.md) and the title of the game is **PRYORS**. Pryors stays as the name of the city.
 
 ## Base HUD
 

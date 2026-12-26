@@ -1,4 +1,4 @@
-# Pryors characters
+# PRYORS characters
 
 The only playable characters are the [street characters](Street/README.md), with body, face, hair, beard, make-up, marks and tattoos to choose in the Wardrobe.
 

@@ -1,4 +1,4 @@
-"""Generate the original Pryors Ecos 07 preview bank from local audio and synthesis."""
+"""Generate the original PRYORS Ecos 07 preview bank from local audio and synthesis."""
 
 import argparse
 import base64

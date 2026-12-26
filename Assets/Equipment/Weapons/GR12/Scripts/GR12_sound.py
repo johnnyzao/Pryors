@@ -1,5 +1,5 @@
 # GR12 · assembly of the sound proposals (Direto, Cinema, Tambor, Seco, Mola) + Previous + contacts.
-# python -B som.py <Pryors root> <raw folder> <preview som/> <Assets Audio/>
+# python -B som.py <PRYORS root> <raw folder> <preview som/> <Assets Audio/>
 import sys, os, json, wave, glob
 import numpy as np
 from scipy import signal

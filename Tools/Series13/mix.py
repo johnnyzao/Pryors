@@ -1,4 +1,4 @@
-"""Pryors · Vozes da Maré 12 for series. Renders the full takes at 48 kHz mono."""
+"""PRYORS · Vozes da Maré 12 for series. Renders the full takes at 48 kHz mono."""
 from pathlib import Path
 import numpy as np
 from scipy import signal

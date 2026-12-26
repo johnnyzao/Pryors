@@ -1,4 +1,4 @@
-"""2D inventory icons and cards for the Pryors ammunition.
+"""2D inventory icons and cards for the PRYORS ammunition.
 
 Reproducible: python Assets/Equipment/Ammo/Icons2D/build_cards.py
 

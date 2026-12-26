@@ -9,7 +9,7 @@
 | Surface / Night | **Night Cobalt** | `#0C1726` | `12, 23, 38` | Translucent panel backgrounds, reading veils, preloading and context cards. |
 | Text / Ivory | **Salt White** | `#FFFFFF` | `255, 255, 255` | Main typography ([Contentor](Typography.md)), crosshair, normal health, ammunition and menu items. |
 | Main Accent | **Signal Cyan** | `#4AD8E8` | `74, 216, 232` | In the match HUD: vest plates, shield and own marks. The focus, the compass and the objective use the gold `#FFC01A` of the [Drum](HUD.md). |
-| Alert / Critical | **Alert Orange** | `#FF6B3D` | `255, 107, 61` | Critical health, extraction alerts, hostile warnings and the second signature bar of the `Pryors` wordmark. |
+| Alert / Critical | **Alert Orange** | `#FF6B3D` | `255, 107, 61` | Critical health, extraction alerts, hostile warnings. |
 | Allies / Active | **Tactical Lime** | `#B8F25A` | `184, 242, 90` | Allies, server/active state indicator in the Bay and instant peripheral detection. |
 | Fog / Secondary | **Fog** | `#A8BDD0` | `168, 189, 208` | Captions, server metadata, secondary compass directions and utilities on standby. |
 

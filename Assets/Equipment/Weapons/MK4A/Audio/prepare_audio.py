@@ -1,6 +1,6 @@
-"""Pryors · MK4A · prepares the preview and delivery sounds.
+"""PRYORS · MK4A · prepares the preview and delivery sounds.
 
-Usage, from the Pryors root:
+Usage, from the PRYORS root:
     python -B Assets/Equipment/Weapons/MK4A/Audio/prepare_audio.py <temporary folder> <preview sound folder>
 
 - Converts the ElevenLabs dry-fire take (MP3) to 16-bit PCM WAV, mono, 48 kHz, without gain or

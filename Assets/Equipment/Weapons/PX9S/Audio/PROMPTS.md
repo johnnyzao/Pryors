@@ -30,6 +30,6 @@ It keeps Direto 06 (`02-brasa.wav`, marks at 208 and 667 ms). It is not generate
 
 ## Preview proposals
 
-`build_sound_preview.py` (run from the Pryors root) writes `.runtime/previews/pryors-px9s-01/som/`:
+`build_sound_preview.py` (run from the PRYORS root) writes `.runtime/previews/pryors-px9s-01/som/`:
 Direto = B dry; Cinema = A with short reflections; Polpa = B with low end; Trinco = B with the metal of the bolt; Camurça = A soft and short.
 `Provisional/` holds the old syntheses of the shot, for history only. Nothing is integrated in the game yet. The integration is up to the orchestrator.

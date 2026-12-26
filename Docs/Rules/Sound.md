@@ -4,7 +4,7 @@
 
 ## Mandatory sound identity of the weapons
 
-- Read and apply the [sound identity of the weapons](../../Docs/Identity/Weapon-Sound.md) before creating, reviewing or integrating any weapon sound in Pryors. Use the approved references of that identity as the mandatory standard for timbre, dynamics and synchronisation. For reloads, use Direto 06 as the main reference and consult the archive of the complete selection to compare proposals.
+- Read and apply the [sound identity of the weapons](../../Docs/Identity/Weapon-Sound.md) before creating, reviewing or integrating any weapon sound in the game. Use the approved references of that identity as the mandatory standard for timbre, dynamics and synchronisation. For reloads, use Direto 06 as the main reference and consult the archive of the complete selection to compare proposals.
 - Import the approved takes from the WAV files of the identity and check the sample-by-sample match before integrating them into the game.
 
 ## Sounds in the world

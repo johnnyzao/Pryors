@@ -1,6 +1,6 @@
 # Pryors
 
-![Pryors main menu overlooking the Bay, with the revolver cylinder navigation and logo](Docs/images/menu.jpg)
+![PRYORS main menu overlooking the Bay, with the revolver cylinder navigation and the previous logo, Pryors](Docs/images/menu.jpg)
 
 Pryors is a third-person multiplayer crime-and-pursuit game for Windows, built with **Unreal Engine 5.9**. Enter an open coastal city as a **thief, police officer or civilian**, work on foot or behind the wheel, and return to a private base that stays off the servers. Players join and leave without restarting anyone else's session.
 

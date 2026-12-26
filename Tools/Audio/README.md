@@ -1,10 +1,10 @@
-# Local Pryors foley
+# Local PRYORS foley
 
 The generator produces short foley sources to be assembled with the recordings and timings of the game's animations. The Stable Audio 3 code is in `.runtime/audio/stable-audio-3`, separate from the Unreal assets. The weights and the Python environment are also in `.runtime/audio/`.
 
 ## Install on Windows
 
-In the Pryors root, in PowerShell 7, with `git`, `uv` and an NVIDIA card with a CUDA driver available, run `./Tools/Audio/Install-StableAudio.ps1`. The installer pins the revision of the code and the weights and checks access to the GPU.
+In the PRYORS root, in PowerShell 7, with `git`, `uv` and an NVIDIA card with a CUDA driver available, run `./Tools/Audio/Install-StableAudio.ps1`. The installer pins the revision of the code and the weights and checks access to the GPU.
 
 ## Generate foley sources
 

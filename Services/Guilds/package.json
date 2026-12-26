@@ -2,7 +2,7 @@
   "name": "pryors-guilds",
   "private": true,
   "type": "module",
-  "description": "Pryors guild service. Runs locally on Node 24 with no dependencies, or as a Cloudflare Worker with D1.",
+  "description": "PRYORS guild service. Runs locally on Node 24 with no dependencies, or as a Cloudflare Worker with D1.",
   "scripts": {
     "start": "node local/server.mjs",
     "test": "node --test test/*.test.mjs"

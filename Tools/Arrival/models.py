@@ -1,4 +1,4 @@
-"""Sets and props of the city arrival. From the Pryors root: blender -b -P Tools/Arrival/models.py
+"""Sets and props of the city arrival. From the PRYORS root: blender -b -P Tools/Arrival/models.py
 
 Coordinates are Unreal's, in metres: X forward, Y to the right and Z up."""
 import math

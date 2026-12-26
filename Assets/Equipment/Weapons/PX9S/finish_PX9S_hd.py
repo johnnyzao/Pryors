@@ -1,6 +1,6 @@
 """PX9S · finish and export of the original HD Tripo mesh (no retopology), to enter Unreal with Nanite.
 
-Usage (Blender 4.5, from the Pryors root):
+Usage (Blender 4.5, from the PRYORS root):
     blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S_hd.py -- <decoded original.glb>
 
 PX9S_Tripo_Original.glb uses EXT_meshopt_compression, which Blender cannot read: decode it first with

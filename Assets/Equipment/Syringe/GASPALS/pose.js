@@ -1,4 +1,4 @@
-// Pryors · Seringa GASPALS v6. The same transformations as the approved
+// PRYORS · Seringa GASPALS v6. The same transformations as the approved
 // Chrome study, without its UI, renderer, second actor or decorative geometry.
 import * as T from 'three'
 import {GLTFLoader} from './loaders/GLTFLoader.js'

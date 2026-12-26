@@ -1,4 +1,4 @@
-# Pryors · modelling and rendering of the weapon inventory icons (Blender 4.5, Cycles).
+# PRYORS · modelling and rendering of the weapon inventory icons (Blender 4.5, Cycles).
 #
 # Uso (modo background):
 #   blender -b --factory-startup -P build_icon_models.py -- --renders DIR [--glb DIR] [--blend FILE]

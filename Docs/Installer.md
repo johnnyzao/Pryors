@@ -70,7 +70,7 @@ The code has to be 0 and the version the new one. Open `jogo\Pryors Launcher.exe
 
 ### 6. Announce on Discord
 
-Post the `discord.txt` in [alpha-tester](https://discord.com/channels/1582787911298846973/1582795637068537987), on the Pryors server, with the mention `@🧪 Tester` at the top. The testers are all in that room. Use `anúncios`, which calls everyone, only if the user asks for it. The pinned message does not change, because the link always points to the latest version.
+Post the `discord.txt` in [alpha-tester](https://discord.com/channels/1582787911298846973/1582795637068537987), on the PRYORS server, with the mention `@🧪 Tester` at the top. The testers are all in that room. Use `anúncios`, which calls everyone, only if the user asks for it. The pinned message does not change, because the link always points to the latest version.
 
 Do this through the browser, with the user's session. If it is not signed in, ask them to sign in or give them the text to paste. Never use the account token.
 

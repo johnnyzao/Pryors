@@ -1,6 +1,6 @@
-# Pryors · MK4A (id interno MK4A) · acabamento do modelo Tripo no Blender 4.5.
+# PRYORS · MK4A (id interno MK4A) · acabamento do modelo Tripo no Blender 4.5.
 #
-# Uso (modo background, a partir da raiz do Pryors):
+# Uso (modo background, a partir da raiz do PRYORS):
 #   blender -b --factory-startup -P Assets/Equipment/Weapons/MK4A/finish_MK4A.py -- <decoded low.glb> <output folder>
 #
 # The Tripo GLB comes with EXT_meshopt_compression, which the Blender 4.5 importer cannot read. Decode it first with

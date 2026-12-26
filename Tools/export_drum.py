@@ -1,4 +1,4 @@
-"""Peças da entrada Drum. Na raiz do Pryors: blender -b -P Tools/export_drum.py"""
+"""Peças da entrada Drum. Na raiz do PRYORS: blender -b -P Tools/export_drum.py"""
 import json
 import math
 import random

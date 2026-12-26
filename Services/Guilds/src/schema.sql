@@ -1,4 +1,4 @@
--- Pryors guilds. The same schema runs in Cloudflare D1 and in the local Node service.
+-- PRYORS guilds. The same schema runs in Cloudflare D1 and in the local Node service.
 CREATE TABLE IF NOT EXISTS players (
     id TEXT PRIMARY KEY,
     alias TEXT NOT NULL,

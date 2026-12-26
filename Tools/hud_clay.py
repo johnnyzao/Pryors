@@ -1,4 +1,4 @@
-"""Bake the Pryors HUD reliefs. Python + Pillow + scipy + numpy, no engine required."""
+"""Bake the PRYORS HUD reliefs. Python + Pillow + scipy + numpy, no engine required."""
 from pathlib import Path
 from math import sin, cos, pi
 import numpy as np

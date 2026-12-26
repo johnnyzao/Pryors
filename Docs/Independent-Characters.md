@@ -2,7 +2,7 @@
 
 ## The player's latest directions
 
-Conversation of 13 December 2026 on BitBuddies. The player rejected Sarja because they recognised the previous base and found the movement strange. They asked for the study to stay completely apart from Pryors.
+Conversation of 13 December 2026 on BitBuddies. The player rejected Sarja because they recognised the previous base and found the movement strange. They asked for the study to stay completely apart from PRYORS.
 
 > «Eu não quero que compres nada.»
 >
@@ -10,11 +10,11 @@ Conversation of 13 December 2026 on BitBuddies. The player rejected Sarja becaus
 >
 > «Estas personagens são completamente à parte»
 
-Use public photographs and videos to assess proportions, quality of skin, hair, clothing, textures, posture and movement of original characters. Without buying resources or reusing Pryors's models, skeletons, animations or art direction. Keep Sarja discarded. The player asked for Astra 6.3 for this art direction. There is no approval of the latest proposals and no integration request at this stage.
+Use public photographs and videos to assess proportions, quality of skin, hair, clothing, textures, posture and movement of original characters. Without buying resources or reusing PRYORS models, skeletons, animations or art direction. Keep Sarja discarded. The player asked for Astra 6.3 for this art direction. There is no approval of the latest proposals and no integration request at this stage.
 
 ## Where to resume
 
-The [independent study](Studies/Urban-Figures/README.md) is stored in the documentation, outside the playable content. To continue, extract the [complete version 01](Studies/Urban-Figures/Urban-Figures-01.zip) to a working folder outside Pryors. Preserve this version for comparison.
+The [independent study](Studies/Urban-Figures/README.md) is stored in the documentation, outside the playable content. To continue, extract the [complete version 01](Studies/Urban-Figures/Urban-Figures-01.zip) to a working folder outside PRYORS. Preserve this version for comparison.
 
 | Reference | Status on 13 December |
 |---|---|

@@ -1,4 +1,4 @@
-# Pryors · Warden: espingarda de assalto tipo carabina M4 (Blender 4.5, Cycles).
+# PRYORS · Warden: espingarda de assalto tipo carabina M4 (Blender 4.5, Cycles).
 #
 # Reuses the geometry, materials and studio of build_icon_models.py. Five proposals of the
 # same weapon (part and finish configurations), rendered in the approved finish

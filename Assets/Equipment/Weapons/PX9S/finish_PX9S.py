@@ -1,6 +1,6 @@
-# Pryors · PX9S (internal id PX9S) · finish of the Tripo model in Blender 4.5.
+# PRYORS · PX9S (internal id PX9S) · finish of the Tripo model in Blender 4.5.
 #
-# Usage (background mode, from the Pryors root):
+# Usage (background mode, from the PRYORS root):
 #   blender -b --factory-startup -P Assets/Equipment/Weapons/PX9S/finish_PX9S.py -- <decoded low.glb> <output folder>
 #
 # The Tripo GLB comes with EXT_meshopt_compression, which the Blender 4.5 importer cannot read. Decode it first

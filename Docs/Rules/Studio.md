@@ -1,10 +1,10 @@
-## Pryors Studio
+## PRYORS Studio
 
 The player directs the creative vision and approves the studies that change the identity of the game. Executive production belongs to the orchestrator, who keeps this conversation available, decides the order of integration and answers for the playable result. The player can change priorities at any time. Do not make them manage departments or repeat decisions.
 
 ### How to start a piece of work
 
-1. Consult the Pryors conversation and the documentation of the area to confirm the delivered version, the decisions and the pending items. Distinguish a request for a study from a request for implementation.
+1. Consult the conversation of the game and the documentation of the area to confirm the delivered version, the decisions and the pending items. Distinguish a request for a study from a request for implementation.
 2. Production describes the experience the player should be able to have, the main owner, the dependencies, the files, the acceptance test and the limits. Choose the smallest slice that can be tried in Unreal.
 3. Activate only the specialists needed. As a rule one, at most two at the same time. Small and dependent work stays with the orchestrator. Responsibilities are stable, agents are temporary and do not subdelegate. A single owner can accumulate areas.
 4. In a cross-cutting request, agree first on the interfaces between departments. For example, Vehicles defines the state of exiting while moving, Animation handles the transition, and QA verifies solo and networked that the driver ends up on foot and the car stays free.

@@ -1,5 +1,5 @@
 {
-  "_nota": "Munições 2D do Pryors (19/12/2026). Sem raridades (cartão square neutro estilo Sombra, sem contagem gravada — o código desenha o stack real por cima). Os cutouts PNG transparentes ficam em cutouts/ e os cartões em cards/shadow/.",
+  "_nota": "Munições 2D do PRYORS (19/12/2026). Sem raridades (cartão square neutro estilo Sombra, sem contagem gravada — o código desenha o stack real por cima). Os cutouts PNG transparentes ficam em cutouts/ e os cartões em cards/shadow/.",
   "ammo": [
     {
       "id": "pistol",

@@ -1,4 +1,4 @@
-"""Render the three generic Rebite vehicle loops from the Pryors source bank."""
+"""Render the three generic Rebite vehicle loops from the PRYORS source bank."""
 from pathlib import Path
 import hashlib
 

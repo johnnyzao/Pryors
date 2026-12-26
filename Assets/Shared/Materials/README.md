@@ -1,4 +1,4 @@
-# Pryors shared materials
+# PRYORS shared materials
 
 Search by use or name with `rg -i "asphalt|tarmac" Assets/Shared/Materials/README.md`. Open the folder from the link or look up the paths and hashes in the [JSON catalogue](catalog.json). Before creating a texture, test the closest base at game scale. First try an instance with an adjustment of colour, roughness, scale or mask. If a surface is missing, record the gap and add the new family with origin, licence, scale, recipe, channels and hashes. Preserve the previous versions.
 

@@ -1,4 +1,4 @@
-# Pryors · MK4A · preview images with actions (Blender 4.5, EEVEE). Provisional until there is a capture in Unreal.
+# PRYORS · MK4A · preview images with actions (Blender 4.5, EEVEE). Provisional until there is a capture in Unreal.
 #
 #   blender -b --factory-startup -P render_preview.py -- <model.glb|.blend> <folder> <set> [--res 1400]
 #

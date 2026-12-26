@@ -4,7 +4,7 @@
 
 ## Responsibilities and environments
 
-The Unreal Engine 5.9 client presents the store, collects intents and shows the confirmed response. A C++ commerce subsystem consumes the same contract through a simulated local provider or over HTTPS and JSON. The Pryors account is created automatically after the backend validates the Steam identity. Separating the account ID from the external identities allows other platforms to be linked in the future.
+The Unreal Engine 5.9 client presents the store, collects intents and shows the confirmed response. A C++ commerce subsystem consumes the same contract through a simulated local provider or over HTTPS and JSON. The PRYORS account is created automatically after the backend validates the Steam identity. Separating the account ID from the external identities allows other platforms to be linked in the future.
 
 The modular commerce service in ASP.NET Core and C# manages the catalogue, wallet, entitlements, support and the Steam integration. PostgreSQL stores the history. The private Next.js and TypeScript panel uses the administrative API. The match servers check the right to use each look and the compatible profile, without receiving charging permissions.
 
@@ -85,7 +85,7 @@ Require multi-factor authentication, session revocation, permissions checked on 
 | Analyst | Aggregate statistics |
 | Developer | Development and tests with no issuing in production |
 
-**Players.** Search by name, SteamID or Pryors ID. Limit the fields by role. Include creation, last access, state, balance by origin, purchases, collection, pass, membership, gifts, restrictions, tickets and interventions. Before a bulk operation show the affected accounts and the impact, require a reason and reinforced confirmation. Each account receives the compensation only once, even after a partial resumption.
+**Players.** Search by name, SteamID or PRYORS ID. Limit the fields by role. Include creation, last access, state, balance by origin, purchases, collection, pass, membership, gifts, restrictions, tickets and interventions. Before a bulk operation show the affected accounts and the impact, require a reason and reinforced confirmation. Each account receives the compensation only once, even after a partial resumption.
 
 **Catalogue.** Draft → Scheduled → Published → Withdrawn, with immediate suspension. Versions reference only known and installed assets. Validate EN/PT names, compatibility, prices, deadline, discounts, stacking, refunds and gifting. Keep historical versions and prices. Campaigns allow category, item, bundle, seasonal occasion, top-up bonus, code, welcome offer and community event. Show the estimated impact and limits before publishing. Refuse negative prices and accidental free items. Never fake discounts or scarcity.
 

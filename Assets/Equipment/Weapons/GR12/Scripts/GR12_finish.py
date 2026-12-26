@@ -1,4 +1,4 @@
-# GR12 (drum shotgun) finishing pass: Tripo low poly -> Pryors-ready parts.
+# GR12 (drum shotgun) finishing pass: Tripo low poly -> PRYORS-ready parts.
 # Usage: blender -b --factory-startup -P finish.py -- <low.glb> <out_dir> <legacy GR12.glb>
 import bpy, bmesh, sys, json, os
 import numpy as np
