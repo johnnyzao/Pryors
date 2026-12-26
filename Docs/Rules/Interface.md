@@ -29,6 +29,10 @@ The player approved it on 26 December 2026 for the settings panel, the guild cab
 
 The inventory in the match and the city shops keep their layout, colours, prices and numbers, chosen on 26 December 2026. Only their titles, object names, tabs, buttons and key captions use Grenze Gotisch, with the first letter as a capital. No ink on these pages, and the hotbar stays as it is.
 
+### Field inventory weapon tooltip · Ruled A
+
+The approved weapon card uses a horizontal rarity gradient, thin row dividers and a white body damage curve. Use Grenze Gotisch Bold for the weapon name, attribute labels, graph caption, pellet qualifier and magazine caption. Use Barlow Medium for the description and Barlow Condensed Bold for values, units and axis labels. Show the loaded count and capacity separately from any item price. Read damage and cadence from the combat profiles, including the per-target pellet cap.
+
 ## Notices · Traço
 
 Mandatory for every loose notice over the game or the basement, now and in the future. The player approved it on 26 December 2026.

@@ -16,6 +16,8 @@
 #include "PryorsCaldera.h"
 #include "PryorsTradeRules.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsFpsRules.h"
+#include "../Gameplay/PryorsRules.h"
 #include "PryorsLootReveal.h"
 #include "PryorsShipyard.h"
 #include "PryorsSeats.h"
@@ -351,7 +353,7 @@ namespace
 
     // Rounded box whose colour runs from Top to Bottom. The fan vertices take the colour of their height, so the
     // vertical gradient is exact inside each triangle.
-    void FadePanel(const FClay& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius)
+    void FadePanel(const FClay& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius,bool Horizontal=false)
     {
         if (A.W<=0.f || A.H<=0.f) return;
         const float R=FMath::Min3(Radius,A.W*.5f,A.H*.5f);
@@ -364,7 +366,7 @@ namespace
                 const float Angle=(Corner-1+float(Step)/Steps)*(UE_PI*.5f);
                 Points[Corner*(Steps+1)+Step]=Centers[Corner]+FVector2D(FMath::Cos(Angle),FMath::Sin(Angle))*R;
             }
-        const auto At=[&](const FVector2D& P){ return Top+(Bottom-Top)*FMath::Clamp((P.Y-A.Y)/A.H,0.f,1.f); };
+        const auto At=[&](const FVector2D& P){ return Top+(Bottom-Top)*FMath::Clamp(Horizontal ? (P.X-A.X)/A.W : (P.Y-A.Y)/A.H,0.f,1.f); };
         const FVector2D Center(A.CX(),A.CY());
         FCanvasTriangleItem Fan(Points[0]*B.Scale,Points[1]*B.Scale,Points[2]*B.Scale,GWhiteTexture);
         Fan.TriangleList.SetNum(Sides);
@@ -1128,17 +1130,115 @@ namespace
         if (!I || V.Dragged) return;
         const auto F=[Fade](FLinearColor C){ return C.CopyWithNewOpacity(C.A*Fade); };
 
-        const float S=L.S, W=Study::TipW*S, Inner=W-32*S;
+        // FieldGrid::Describe supplies the canonical, untranslated Shipyard name in every container.
+        static_assert(Shipyard::Count==UE_ARRAY_COUNT(PryorsRules::Designs));
+        static_assert(Shipyard::Count==UE_ARRAY_COUNT(PryorsFps::Patterns));
+        int32 Model=INDEX_NONE;
+        if (I->Ammo.Capacity>0)
+            for (int32 N=0;N<Shipyard::Count;++N)
+                if (I->Name==Shipyard::Designs[N].Name) { Model=N; break; }
+        const bool Weapon=Model!=INDEX_NONE;
         const bool HasDetail=!I->Detail.IsEmpty() && I->Detail!=I->Name;
+        const float Units=Weapon ? 409.f : 44+12+(HasDetail ? 34 : 0)+26+14;
+        const float CardWidth=Weapon ? 343.f : Study::TipW;
+        const float S=FMath::Min3(L.S,Width/(CardWidth+12),Height/(Units+12));
+        const float W=CardWidth*S, Inner=W-32*S;
         const float HeadH=44*S;
-        const float H=HeadH+(12+(HasDetail ? 34 : 0)+26+14)*S;
+        const float H=Units*S;
         const FArea At=L.Place(V,*I);
         float X=At.X+At.W+10*S;
         if (X+W>Width-6*S) X=At.X-W-10*S;
-        const float Y=FMath::Clamp(At.Y,6.f,Height-H-6*S)+4*S*(1.f-Fade);
+        X=FMath::Clamp(X,6*S,Width-W-6*S);
+        const float Y=FMath::Clamp(At.Y+4*S*(1.f-Fade),6*S,Height-H-6*S);
         const FArea A{X,Y,W,H};
         const uint32 Tone=Rarities[Rank(*I)];
         const auto C=Paint(Tone);
+        if (Weapon)
+        {
+            // Ruled A. Keep the captions distinct from the numerical readouts.
+            static constexpr const TCHAR* Descriptions[]={
+                TEXT("Automatic assault rifle."),TEXT("Pistol."),TEXT("Pump-action shotgun."),
+                TEXT("Precision rifle."),TEXT("Automatic assault rifle."),TEXT("Compact automatic."),
+                TEXT("Shotgun."),TEXT("Compact automatic."),TEXT("Heavy pistol.")
+            };
+            static_assert(UE_ARRAY_COUNT(Descriptions)==Shipyard::Count);
+            B.Panel(X,Y,W,H,F(Paint(0x333435)),4*S);
+            FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
+            B.Panel(X,Y+49*S,W,S,F(C.CopyWithNewOpacity(.45f)),0);
+            B.DrawLabel(I->Name,X+18*S,Y+25*S,23*S,F(C),W-36*S,0,EFace::Name,0);
+            B.Note(Descriptions[Model],X+18*S,Y+72*S,14*S,F(Paint(0xd4d3ce)),W-36*S);
+            B.Panel(X+18*S,Y+94*S,W-36*S,267*S,F(Paint(0x242526)),4*S);
+            using PryorsRules::HitZone;
+            const auto& Profile=PryorsRules::Designs[Model];
+            const auto& Pattern=PryorsFps::Patterns[Model];
+            const auto Damage=[&](HitZone Zone,double Metres)
+            {
+                PryorsRules::DamageEvent Shot;
+                for (int32 N=0;N<Pattern.Samples;++N) Shot.Add(Profile,Zone,Metres);
+                return Shot.Total;
+            };
+            const auto Ink=F(Paint(0xfafafa)), Dim=F(Paint(0xc1c1c1));
+            const float Left=X+30*S, Right=X+W-30*S;
+            const auto Stat=[&](float Offset,const TCHAR* Caption,const FString& Value)
+            {
+                const float Mid=Y+Offset*S;
+                B.DrawLabel(Caption,Left,Mid,15.5f*S,F(Paint(0xd9dbdc)),188*S,0,EFace::Name,0);
+                B.DrawLabel(Value,Right,Mid,18*S,Ink,90*S,2,EFace::Label,0);
+                B.Line(Left,Mid+15*S,Right,Mid+15*S,F(Paint(0x3a3b3b)),S);
+            };
+            const double Body=Damage(HitZone::Upper,0);
+            Stat(111,TEXT("Body / head damage"),FString::Printf(TEXT("%d / %d"),
+                Profile.Round(Body),Profile.Round(Damage(HitZone::Head,0))));
+            Stat(141,TEXT("Fire rate"),FString::Printf(TEXT("%d rpm"),int32(FMath::RoundToInt(60./Pattern.Interval))));
+            Stat(171,TEXT("Magazine capacity"),FString::FromInt(I->Ammo.Capacity));
+            B.DrawLabel(TEXT("Body damage by distance"),Left,Y+206*S,15.5f*S,Ink,
+                Pattern.Samples>1 ? 197*S : Right-Left,0,EFace::Name,0);
+            if (Pattern.Samples>1)
+                B.DrawLabel(TEXT("All pellets"),Right,Y+206*S,13*S,Dim,81*S,2,EFace::Name,0);
+
+            // The grid is evenly spaced. Damage knots use their true distance.
+            const float Start=Left+15*S, Span=Right-Left-30*S, Base=Y+328*S;
+            const auto Grid=F(Paint(0x4d4e4f));
+            for (int32 N=0;N<=10;++N)
+            {
+                const float GX=Start+Span*N/10.f;
+                B.Line(GX,Base,GX,Base-76*S,Grid,1.5f*S);
+            }
+            B.Line(Start,Base,Start+Span,Base,Dim,2*S);
+            B.Line(Start,Base,Start,Base-76*S,Dim,2*S);
+            double Previous=0;
+            float LastLabel=Start, LastX=Start, LastY=Base-70*S;
+            for (int32 N=-1;N<=FMath::Max(1,Profile.PointCount);++N)
+            {
+                const double Metres=N<0 ? 0. : N==0 ? Profile.Near :
+                    Profile.Curve ? Profile.Curve[N-1].Metres : Profile.Far;
+                const double Value=Damage(HitZone::Upper,Metres);
+                const float PX=Start+Span*float(Metres/Profile.Far);
+                const float PY=Base-70*S*float(Value/Body);
+                if (Metres>Previous) B.Line(LastX,LastY,PX,PY,Ink,2*S);
+                B.Line(PX,PY-4*S,PX,PY+4*S,Ink,2.5f*S);
+                // Keep closely spaced knots on the line without overlapping their labels.
+                if (N<0 || PX-LastLabel>=34*S || N==FMath::Max(1,Profile.PointCount))
+                {
+                    B.Panel(PX-11*S,PY-20*S,22*S,15*S,F(Paint(0x242526)),0);
+                    B.DrawLabel(FString::FromInt(Profile.Round(Value)),PX,PY-12*S,14*S,Ink,32*S,1,EFace::Label,0);
+                    B.DrawLabel(FString::Printf(TEXT("%d m"),int32(FMath::RoundToInt(Metres))),PX,Base+13*S,13*S,Dim,36*S,1,EFace::Label,0);
+                    LastLabel=PX;
+                }
+                Previous=Metres;
+                LastX=PX;
+                LastY=PY;
+            }
+            const float Foot=Y+384*S;
+            B.DrawLabel(TEXT("Magazine"),X+18*S,Foot,15.5f*S,Dim,105*S,0,EFace::Name,0);
+            const bool HasPrice=I->Value>0 && !I->bCash;
+            B.DrawLabel(FString::Printf(TEXT("%d / %d"),I->Ammo.Loaded,I->Ammo.Capacity),
+                HasPrice ? X+130*S : X+W-18*S,Foot,16*S,Ink,82*S,HasPrice ? 0 : 2,EFace::Label,0);
+            if (HasPrice)
+                B.DrawLabel(TEXT("$")+Thousands(I->Value*I->Count),X+W-18*S,Foot,16*S,Ink,106*S,2,EFace::Label,0);
+            return;
+        }
+
         // Proposal 01: matte charcoal body, rarity-tinted header gradient, optional ~$ price.
         B.Panel(A.X,A.Y,A.W,A.H,F(Paint(0x262624,.96f)),6*S);
         FadePanel(B,{A.X,A.Y,A.W,HeadH},F(Blend(Tone,0x1e201e,.34f).CopyWithNewOpacity(.96f)),F(Paint(0x262624,.96f)),6*S);
