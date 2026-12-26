@@ -119,3 +119,20 @@ The trial runs in the browser with the Thief, the `design4` poses and the `grips
 6. The `HandGrip_R` socket and the final grip were not checked in the engine.
 7. The original Tripo GLBs are in meshopt; to open them in Blender, use the FBX zips.
 8. On integration, register the weapon in the **Admin menu (`K`)** (the KA47 slot is already in `Shipyard::Designs`) and confirm that the name «KA47» has a translation in `PryorsPortuguese.inl`.
+
+## Clean base · 26-12-2026
+
+New mesh with the detail in the textures, made with the skill `pryors-weapons`. **The player approved the look on 26-12-2026 ("Aprovado."), engraving included. In the game since 26-12-2026 and closed by the player the same day.**
+
+- **Frozen:** `uv.json` 5fa1138409726e985720efae1bcd1cb4, `levels.npz` 3a73ba71f2609e58a1de2f7f6ca52b07.
+- **Sources:** `Base/` (mesh description, paint, UV, levels, `final.blend`, FBX and sheets). The HD and the older generations stay.
+- **Triangles:** 13 930, 7 787, 2 329 and 638 (the import drops one empty triangle of the first level). Before, the game drew 15 137, without levels.
+- **Assets:** `SM_KA47`, `SM_KA47_Fixed` and `SM_KA47_Piece` (magazine), same names, one material.
+- **Second material:** `M_KA47_SteelDark` is no longer used. No code and no other asset names it. The file stays in the folder; the player has not decided yet whether to delete it.
+- **Fit, read from the imported mesh:** hands, sights, trigger, handle, magazine, muzzle and butt within 0.3 cm of the mesh before, so no number of the code changes.
+- **Changed on purpose:** engraving "KA-47 / CAL 7.62 MM" on the left, clean selector lever, redder grip, less varnished black.
+- **Import read back:** four levels, no Nanite, one slot, no simple collision, 2048 sheets, green flipped only on the relief, corner shade added to the material. Levels 1 to 3 start at 0.131, 0.052 and 0.020 of the screen.
+- **Far levels:** photographed on the imported asset (`output/weapon-base/KA47/tools/photo_import.py`), `recompute_normals` off. At 40 m the magazine is straight and there is a slit of some millimetres above the grip.
+- **Placed:** the files in `Content/Pryors/Equipment/Weapons/KA47/` are equal to the imported ones (md5). No C++ changed.
+- **To go back:** the previous files are in git, in the last commit of that folder. `import_KA47.py` is history: running it puts the HD weapon back.
+- **Not reported on one by one by the player:** hands, reload, attachments, store finish, level change at 6, 15 and 40 m. Frame time, network and the packaged build were not measured.
