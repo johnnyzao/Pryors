@@ -1,5 +1,8 @@
 #ifndef PRYORS_PROVENANCE_TEST
 #include "HeistMissions.h"
+#include "Campaign.h"
+#include "KillContracts.h"
+#include "PryorsText.h"
 #include "../TierThreeLayout.h"
 #include "../TierFourLayout.h"
 #include "PryorsCar.h"
@@ -221,6 +224,7 @@ namespace
     {
         switch (Task)
         {
+        case Jobs::ContractA: case Jobs::ContractB: case Jobs::ContractC: return KillContracts::Name(Task);
         case Jobs::FirstNight: return TEXT("First Night");
         case Jobs::ShoppingList: return TEXT("Shopping List");
         case Jobs::QuietHands: return TEXT("Quiet Hands");
@@ -299,7 +303,6 @@ struct FHeistMissionRun
     struct FMember
     {
         TWeakObjectPtr<UHeistMissions> Board;
-        BayHeists::Reward Reward;
         bool bMedicines=false;
         bool bStock=false, bLastDisplay=false, bMountedDrill=false;
         int32 Seized=0;
@@ -309,6 +312,7 @@ struct FHeistMissionRun
     TMap<int32,Jobs::StockEntry> Sources;
     Jobs::Provenance Loot;
     TArray<FMember> Members;
+    TArray<FString> Victims;
     Jobs::Job Task=Jobs::None;
     int32 Slot=0, Squad=0, House=INDEX_NONE;
     bool bFinished=false;
@@ -328,9 +332,7 @@ struct FHeistMissionRun
     TWeakObjectPtr<APryorsCharacter> Suspect;
     double ReportUntil=0;
     double RefillDue=0;
-    int32 Seized=0, TargetKind=0;
-    bool bAwaitingCard=false;
-    double RetryCardAt=0;
+    int32 TargetKind=0;
 
     APryorsFieldCache* Fixture(int32 Id,int32 Index) const
     {
@@ -557,6 +559,9 @@ UHeistMissions::UHeistMissions()
 void UHeistMissions::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(UHeistMissions,Completed,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UHeistMissions,Branch,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(UHeistMissions,TrustScores,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UHeistMissions,Active,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UHeistMissions,Serial,COND_OwnerOnly);
     DOREPLIFETIME_CONDITION(UHeistMissions,Status,COND_OwnerOnly);
@@ -600,12 +605,12 @@ bool UHeistMissions::Eligible() const
 
 uint8 UHeistMissions::PageForProfile() const
 {
-    return OfferPage<Jobs::Pages(Profile()) ? OfferPage : 0;
+    return OfferPage<=Jobs::Pages(Profile()) ? OfferPage : 0;
 }
 
 void UHeistMissions::NextOffers()
 {
-    const int32 Pages=Jobs::Pages(Profile());
+    const int32 Pages=Jobs::Pages(Profile())+1;
     if (!Active && Pages) OfferPage=uint8((PageForProfile()+1)%Pages);
 }
 
@@ -616,51 +621,58 @@ FString UHeistMissions::MissionName(int32 Id)
 
 FString UHeistMissions::OfferName(int32 Slot) const
 {
+    if (Journal()) return Slot==0 ? TEXT("The missing ledger") : Slot==1 ? TEXT("Trader standing") : TEXT("Perks");
     return Title(OfferAt(GetWorld(),Profile(),Slot,PageForProfile()));
 }
 
 FString UHeistMissions::OfferDetail(int32 Slot) const
 {
+    if (Journal()) return JournalDetail(Slot);
     const Jobs::Job Task=OfferAt(GetWorld(),Profile(),Slot,PageForProfile());
-    const int32 Prize=Jobs::Credits[Task];
+    if (Task>=Jobs::ContractA) return KillContracts::Detail(Task);
+    if (BayHeists::Campaign::Record{Completed,Branch}.Chapter()==3)
+    {
+        if (Task==Jobs::InsideJob) return TEXT("Steal cash, take a phone and visit the bank counter. Permanently side with Ksum and lose Vera's passes.");
+        if (Task==Jobs::RecoveredGoods) return TEXT("Return seized loot to the Police Station. Permanently side with Vera and lose Ksum's passes.");
+    }
     switch (Task)
     {
     case Jobs::FirstNight:
-        return FString::Printf(TEXT("Steal from a fresh small house and sell at the dock. %d credits and %d lockpicks."),Prize,Jobs::Picks);
+        return TEXT("Steal from a fresh small house and sell at the dock.");
     case Jobs::ShoppingList:
-        return FString::Printf(TEXT("Carry cash, a lockpick and silk from three different sites. %d credits."),Prize);
+        return TEXT("Carry cash, a lockpick and silk from three different sites.");
     case Jobs::QuietHands:
-        return FString::Printf(TEXT("Empty the drawers, wardrobe and safe in one fresh small house without an alarm. %d credits."),Prize);
+        return TEXT("Empty the drawers, wardrobe and safe in one fresh small house without an alarm.");
     case Jobs::Patrol:
-        return FString::Printf(TEXT("Visit H%d to H%d in any order, on foot or by car. %d credits."),Slot+1,Slot+4,Prize);
+        return FString::Printf(TEXT("Visit H%d to H%d in any order, on foot or by car."),Slot+1,Slot+4);
     case Jobs::AlarmResponse:
-        return FString::Printf(TEXT("Reach the next alarm in under %d seconds. %d credits."),Jobs::ResponseSeconds,Prize);
+        return FString::Printf(TEXT("Reach the next alarm in under %d seconds."),Jobs::ResponseSeconds);
     case Jobs::PharmacyRun:
-        return FString::Printf(TEXT("Collect medicine at the hospital and deliver on foot to H%d and H%d. %d credits."),Slot*2+1,Slot*2+2,Prize);
+        return FString::Printf(TEXT("Collect medicine at the hospital and deliver on foot to H%d and H%d."),Slot*2+1,Slot*2+2);
     case Jobs::SmashAndRun:
-        return FString::Printf(TEXT("Break four jewelry displays and escape in %d s. Bring a crowbar. %d credits."),Jobs::SmashSeconds,Prize);
+        return FString::Printf(TEXT("Break four jewelry displays and escape in %d s. Bring a crowbar."),Jobs::SmashSeconds);
     case Jobs::NightShift:
-        return FString::Printf(TEXT("Take hospital antibiotics unseen by cameras. %d credits and a police pass."),Prize);
+        return TEXT("Take hospital antibiotics unseen by cameras.");
     case Jobs::WrongPainting:
-        return FString::Printf(TEXT("Find the painting that matches the clue in one of three wardrobes. %d credits."),Prize);
+        return TEXT("Find the painting that matches the clue in one of three wardrobes.");
     case Jobs::SpecialDelivery:
-        return FString::Printf(TEXT("Drive special cargo from the warehouse to the dock in a Proxity Hauler without damage. %d credits."),Prize);
+        return TEXT("Drive special cargo from the warehouse to the dock in a Proxity Hauler without damage.");
     case Jobs::LostEvidence:
-        return FString::Printf(TEXT("Take the evidence bag from the Police Station. Bring a police pass. %d credits."),Prize);
+        return TEXT("Take the evidence bag from the Police Station. Bring a police pass.");
     case Jobs::InsideJob:
-        return FString::Printf(TEXT("Steal cash, take a phone and visit the bank counter. %d credits and a bank pass."),Prize);
+        return TEXT("Steal cash, take a phone and visit the bank counter.");
     case Jobs::CaptainsSafe:
-        return FString::Printf(TEXT("Open the yacht safe and leave via the marina. Bring a lockpick and a drill. %d credits."),Prize);
+        return TEXT("Open the yacht safe and leave via the marina. Bring a lockpick and a drill.");
     case Jobs::RecoveredGoods:
-        return TEXT("Return seized loot to the Police Station for a tenth of its value.");
+        return TEXT("Return seized loot to the Police Station.");
     case Jobs::Stakeout:
-        return FString::Printf(TEXT("Guard the marked site continuously for %d minutes. %d credits."),Jobs::GuardSeconds/60,Prize);
+        return FString::Printf(TEXT("Guard the marked site continuously for %d minutes."),Jobs::GuardSeconds/60);
     case Jobs::BankParcel:
-        return FString::Printf(TEXT("Collect the bank parcel and deliver it to the dock. %d credits."),Prize);
+        return TEXT("Collect the bank parcel and deliver it to the dock.");
     case Jobs::ShopRestock:
-        return FString::Printf(TEXT("Take supplies from the dock to a robbed corner store to speed up restocking. %d credits."),Prize);
+        return TEXT("Take supplies from the dock to a robbed corner store to speed up restocking.");
     case Jobs::GoodWitness:
-        return FString::Printf(TEXT("Report a wanted thief. Police must arrest them within %d seconds. %d credits."),Jobs::ReportSeconds,Prize);
+        return FString::Printf(TEXT("Report a wanted thief. Police must arrest them within %d seconds."),Jobs::ReportSeconds);
     default: return {};
     }
 }
@@ -677,6 +689,7 @@ FString UHeistMissions::ProgressText() const
         const int32 Seconds=FMath::CeilToInt32(ReadyAt-Now());
         return Seconds>0 ? FString::Printf(TEXT("Mission cancelled. Wait %d s."),Seconds) : FString();
     }
+    if (ContractId()) return PryorsText::Show(KillContracts::Detail(Active))+TEXT(" ")+Status;
     FString Line=Status;
     if (RespondBy>0) Line+=FString::Printf(TEXT("   ·   %d s"),FMath::Max(0,FMath::CeilToInt32(RespondBy-Now())));
     // Local direction follows the map axes (+X north, +Y east). No periodic
@@ -694,12 +707,12 @@ FString UHeistMissions::ProgressText() const
 
 void UHeistMissions::Choose(int32 Slot)
 {
-    if (!Active && Slot>=0 && Slot<3) ServerChoose(Slot,Profile(),PageForProfile());
+    if (!Journal() && !Active && Slot>=0 && Slot<3) ServerChoose(Slot,Profile(),PageForProfile());
 }
 
 void UHeistMissions::AdminMission(int32 Id)
 {
-    if (!Active && Id>Jobs::None && Id<=Jobs::GoodWitness) ServerAdminMission(Id);
+    if (!Active && Id>Jobs::None && Id<=Jobs::ContractC) ServerAdminMission(Id);
 }
 
 void UHeistMissions::ServerAdminMission_Implementation(int32 Id)
@@ -715,7 +728,7 @@ void UHeistMissions::CancelMission()
 
 void UHeistMissions::ServerChoose_Implementation(int32 Slot,uint8 OfferedProfile,uint8 Page)
 {
-    if (OfferedProfile==Profile()) BeginMission(OfferAt(GetWorld(),OfferedProfile,Slot,Page),Slot);
+    if (OfferedProfile==Profile() && Page<Jobs::Pages(Profile()) && Slot>=0 && Slot<3) BeginMission(OfferAt(GetWorld(),OfferedProfile,Slot,Page),Slot);
 }
 
 void UHeistMissions::BeginMission(int32 Id,int32 Slot)
@@ -732,12 +745,12 @@ void UHeistMissions::BeginMission(int32 Id,int32 Slot)
     const int32 Squad=Body->SquadId();
     // Only the two original multi-route jobs distinguish identical offers by slot.
     if (Task!=Jobs::Patrol && Task!=Jobs::PharmacyRun) Slot=0;
-    if (Squad)
+    if (Squad && Task<Jobs::ContractA)
     {
         for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
         {
             const auto* Mate=It->FindComponentByClass<UHeistMissions>();
-            if (!Mate || !Mate->Run || Mate->Run->bFinished || Mate->Run->bAwaitingCard || Mate->Run->Slot!=Slot ||
+            if (!Mate || !Mate->Run || Mate->Run->bFinished || Mate->Run->Slot!=Slot ||
                 Mate->Run->Task!=Task || Mate->Run->Squad!=Squad || !Mate->Eligible() ||
                 It->GetPlayerState<APryorsPlayerState>()->Squad!=Squad) continue;
             Run=Mate->Run;
@@ -751,9 +764,10 @@ void UHeistMissions::BeginMission(int32 Id,int32 Slot)
         Run->Task=Task;
         Run->Slot=Slot;
         Run->Squad=Squad;
-        if (!Run->Prepare(GetWorld())) { Leave(TEXT("Target unavailable")); return; }
+        if (Task<Jobs::ContractA && !Run->Prepare(GetWorld())) { Leave(TEXT("Target unavailable")); return; }
     }
     Run->Members.AddDefaulted_GetRef().Board=this;
+    Status.Reset();
     Active=uint8(Task);
     ++Serial;
     SetComponentTickEnabled(true);
@@ -761,11 +775,20 @@ void UHeistMissions::BeginMission(int32 Id,int32 Slot)
     PC->ForceNetUpdate();
 }
 
+void UHeistMissions::ContractProgress(const FString& VictimId,int32 Goal)
+{
+    if (!ContractId() || !Run || !Eligible() || Goal!=KillContracts::Goal(Active) || VictimId.IsEmpty()) return;
+    if (!BayHeists::Campaign::Register(Run->Victims,VictimId)) return;
+    const int32 Count=Run->Victims.Num();
+    if (Count>=Goal) { Finish(); return; }
+    Status=FString::Printf(TEXT("%d/%d"),Count,Goal);
+}
+
 void UHeistMissions::ServerCancel_Implementation(int32 Revision)
 {
     if (!Run || Run->bFinished || Serial!=Revision) return;
     const double Time=Now();
-    ReadyAt=Time+Jobs::CancelSeconds;
+    ReadyAt=Time+(BayHeists::Campaign::Record{Completed,Branch}.FastCalls() ? 60 : Jobs::CancelSeconds);
     CancellationDeadline(Controller(),Time,ReadyAt);
     Tell(JobDropped);
     Leave(TEXT("Mission cancelled"));
@@ -773,7 +796,9 @@ void UHeistMissions::ServerCancel_Implementation(int32 Revision)
 
 void UHeistMissions::Tell(EOutcome Outcome)
 {
-    if (Run && PryorsTrust::IsKsum(Run->Task)) ClientOutcome(uint8(Run->Task),Outcome);
+    if (Run) ResolveCampaign(Run->Task,Outcome==JobDone);
+    if (!Run || !PryorsTrust::IsKsum(Run->Task)) return;
+    ClientOutcome(uint8(Run->Task),Outcome);
 }
 
 void UHeistMissions::ClientOutcome_Implementation(uint8 Task,uint8 Outcome)
@@ -787,6 +812,11 @@ void UHeistMissions::ClientOutcome_Implementation(uint8 Task,uint8 Outcome)
 void UHeistMissions::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetOwner()->HasAuthority())
+    {
+        GetWorld()->GetTimerManager().SetTimer(IdentityTimer,this,&UHeistMissions::LoadCampaign,2.f,true);
+        LoadCampaign();
+    }
     if (GetNetMode()==NM_DedicatedServer) return;
     PryorsTrust::Reload();
     GetWorld()->GetTimerManager().SetTimer(Phone,this,&UHeistMissions::PhoneJob,3.f,true);
@@ -809,6 +839,8 @@ void UHeistMissions::PhoneJob()
 
 void UHeistMissions::EndPlay(const EEndPlayReason::Type Reason)
 {
+    GetWorld()->GetTimerManager().ClearTimer(IdentityTimer);
+    GetWorld()->GetTimerManager().ClearTimer(Phone);
     if (Run) Leave({});
     Super::EndPlay(Reason);
 }
@@ -839,35 +871,11 @@ void UHeistMissions::Finish(const TCHAR* Failure)
         if (auto* Board=Member.Board.Get(); Board && Board->Run==Ending)
             Participants.Add(Board);
 
-    // Freeze the set before changing membership. A disconnected player cannot
-    // claim a share and delegating the sale to a squad mate never pays twice.
+    // Freeze eligibility before changing squad membership.
     TArray<UHeistMissions*> Qualified;
     for (auto* Board : Participants)
         if (Board->Eligible()) Qualified.Add(Board);
 
-    // Both access passes are single physical rewards. Claim one for the crew,
-    // trying the finisher first. Do not lose the pass or pay twice on a full pack.
-    const uint8 Pass=Ending->Task==Jobs::NightShift ? BayHeists::PolicePass :
-        Ending->Task==Jobs::InsideJob ? BayHeists::BankPass : 0;
-    UHeistMissions* Recipient=nullptr;
-    if (!Failure && Pass && Qualified.Num())
-    {
-        if (Qualified.Contains(this) && Controller()->GrantHeistItem(Pass)) Recipient=this;
-        else for (auto* Board : Qualified)
-            if (Board!=this && Board->Controller()->GrantHeistItem(Pass)) { Recipient=Board; break; }
-        if (!Recipient)
-        {
-            Ending->bAwaitingCard=true;
-            Ending->RetryCardAt=Now()+1.;
-            Ending->bFinished=false;
-            for (auto* Board : Qualified)
-            {
-                Board->Status=TEXT("Free one backpack slot for the access pass.");
-                Board->Destination=FVector::ZeroVector;
-            }
-            return;
-        }
-    }
     for (auto* Board : Participants)
     {
         const int32 Index=Qualified.IndexOfByKey(Board);
@@ -879,26 +887,14 @@ void UHeistMissions::Finish(const TCHAR* Failure)
             continue;
         }
         auto* PC=Board->Controller();
-        const int32 Prize=Jobs::Share(Jobs::Prize(Ending->Task,Ending->Seized),Qualified.Num(),Index);
-        const int32 Picks=Ending->Task==Jobs::FirstNight ? Jobs::Share(Jobs::Picks,Qualified.Num(),Index) : 0;
-        const int32 Amount=FMath::Min(Prize,PryorsTrade::Limit-PC->Wallet.Credits);
-        auto* Member=Ending->Find(Board);
         Board->Tell(JobDone);
         if (auto* Dossier=UPryorsCaseWatch::Of(PC)) Dossier->Night.Finish();
-        const bool Parcel=Ending->Task==Jobs::BankParcel && Board==this;
-        const bool Paid=Member && Member->Reward.Pay(Amount,[PC,Picks,Parcel](int Value)
+        if (Ending->Task==Jobs::BankParcel && Board==this && PC->Wallet.Deliveries<PryorsTrade::Limit)
         {
-            if (Picks && !PC->GrantMissionPicks(Picks)) return false;
-            PC->Wallet.Credits+=Value;
-            if (Parcel && PC->Wallet.Deliveries<PryorsTrade::Limit) ++PC->Wallet.Deliveries;
-            PC->ClientStatement(PC->Wallet.Encode(),Parcel ? int32(PryorsCity::Civil) : -2,Parcel ? Value : 0);
-            return true;
-        });
-        if (Board==Recipient)
-            Board->Leave(FString::Printf(TEXT("Mission complete. +%d credits and %s."),Amount,*PryorsFieldGrid::Describe(Pass).Name));
-        else if (!Paid) Board->Leave(TEXT("Mission reward limit reached"));
-        else if (Picks) Board->Leave(FString::Printf(TEXT("Mission complete. +%d credits, +%d picks."),Amount,Picks));
-        else Board->Leave(FString::Printf(TEXT("Mission complete. +%d credits."),Amount));
+            ++PC->Wallet.Deliveries;
+            PC->ClientStatement(PC->Wallet.Encode(),-2,0);
+        }
+        Board->Leave(TEXT("Mission complete"));
     }
 }
 
@@ -921,7 +917,7 @@ void UHeistMissions::MoveUnits(int32 FromId,int32 ToId,int32 Count)
 
 void UHeistMissions::Record(int32 SiteId,int32 Kind,int32 Count,int32 Value,int32 ItemId,int32 IntoId)
 {
-    if (!Run || Run->bFinished || Run->bAwaitingCard || !Eligible() || Count<=0 || Kind<=0 || Kind>255 ||
+    if (!Run || Run->bFinished || !Eligible() || Count<=0 || Kind<=0 || Kind>255 ||
         SiteId<0 || SiteId>=BayHeists::SiteCount || ItemId<=0 || IntoId<=0 || !(Run->Fresh & Jobs::Bit(SiteId))) return;
     const auto* Home=Run->Sites[SiteId].Get();
     const auto* Body=Cast<APryorsCharacter>(Controller()->GetPawn());
@@ -995,7 +991,7 @@ void UHeistMissions::Opened(int32 SiteId,int32 Index)
 
 void UHeistMissions::Seen(int32 SiteId)
 {
-    if (SiteId==31 && Run && Run->Task==Jobs::NightShift && !Run->bAwaitingCard && Eligible())
+    if (SiteId==31 && Run && Run->Task==Jobs::NightShift && Eligible())
         Finish(TEXT("Mission failed. A hospital camera spotted you."));
 }
 
@@ -1024,7 +1020,7 @@ void UHeistMissions::Arrested(APryorsPlayerController* Officer,APryorsCharacter*
         auto& Job=*Board->Run;
         if (Job.Task==Jobs::GoodWitness && Jobs::Witnessed(Job.Suspect.Get()==Suspect,Job.ReportUntil,Board->Now()))
             Board->Finish();
-        else if (*It==Officer && Job.Task==Jobs::RecoveredGoods && Jobs::Prize(Job.Task,SeizedValue)>0)
+        else if (*It==Officer && Job.Task==Jobs::RecoveredGoods && SeizedValue>0)
         {
             if (auto* Member=Job.Find(Board); Member && !Member->Seized) Member->Seized=SeizedValue;
         }
@@ -1037,8 +1033,7 @@ bool UHeistMissions::DeliverParcel()
     const auto* Body=Cast<APryorsCharacter>(Controller()->GetPawn());
     if (!Jobs::ParcelDelivery(Run->Task,Controller()->bParcel,Body->OnFootNow(),
         Near(Body->GetActorLocation(),PryorsMaps::Depot(GetWorld(),Body->GetActorLocation()),PryorsCity::Reach))) return false;
-    // The ordinary delivery uses CityReward. When this call owns the delivery,
-    // one shared payout replaces it, including the courier's delivery counter.
+    // The contract consumes this delivery before the ordinary courier payout.
     Finish();
     return true;
 }
@@ -1068,9 +1063,9 @@ void UHeistMissions::Update()
     const auto* Timeout=TEXT("Mission failed. Time ran out.");
     Destination=FVector::ZeroVector;
     RespondBy=0;
-    if (Run->bAwaitingCard)
+    if (ContractId())
     {
-        if (Now()>=Run->RetryCardAt) Finish();
+        if (Status.IsEmpty()) Status=FString::Printf(TEXT("0/%d"),KillContracts::Goal(Active));
         return;
     }
 
@@ -1334,12 +1329,10 @@ void UHeistMissions::Update()
         Destination=FTierFourLayout::Pose(GetWorld(),35).TransformPosition(FVector(0,-640,94));
         if (CanDeliver(*Body,Destination))
         {
-            Run->Seized=Member->Seized;
             Finish();
             return;
         }
-        Status=FString::Printf(TEXT("Return seized goods to the Police Station entrance. %d credits."),
-            Jobs::Prize(Run->Task,Member->Seized));
+        Status=TEXT("Return seized goods to the Police Station entrance.");
         return;
     }
     case Jobs::Stakeout:

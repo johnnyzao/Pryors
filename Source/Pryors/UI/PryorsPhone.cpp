@@ -111,7 +111,7 @@ namespace
                 const float Y=184+I*93,U=Sheet.bPortuguese ? 512 : 0,V=RowOf(Note.Job)*128;
                 Words(37.6f,Y,U,V,512,52,bNew ? Part(T,0,.55f) : 1,bOffer ? Faint : Pencil);
                 Words(37.6f,Y+30.7f,U,V+52,512,39,bNew ? Part(T,.45f,1) : 1,bOffer ? Faint : Soft);
-                Words(37.6f,Y+53.7f,U,V+91,512,37,bNew ? Part(T,.95f,1.5f) : 1,bOffer ? Faint : Soft);
+                if (V>=512) Words(37.6f,Y+53.7f,U,V+91,512,37,bNew ? Part(T,.95f,1.5f) : 1,bOffer ? Faint : Soft);
                 const float Shown=bFresh ? Part(T,0,.22f) : 1;
                 if (Note.Mark==PryorsTrust::Taken) Stroke({FVector2f(18,Y+18),FVector2f(23,Y+25),FVector2f(32,Y+8)},Shown,3.4f,Pencil);
                 else if (!bOffer)

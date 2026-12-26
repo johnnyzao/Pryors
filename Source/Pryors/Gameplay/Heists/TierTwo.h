@@ -72,7 +72,7 @@ namespace BayHeists
     inline constexpr TierTwoFixture TierTwoFixtures[][4] = {
         {{16,4,1.5,PickKind}, {6,6,5,PickKind}, {2,8,1.5,0}, {31,0,3,0}},
         {{9,2,3,0}, {10,6,2,0}, {14,6,1.5,PickKind}},
-        {{11,2,1,CrowbarKind}, {15,4,1.5,0}, {34,0,3,0}},
+        {{11,2,1,CrowbarKind}, {15,6,1.5,0}, {34,0,3,0}},
         {{9,2,3,0}, {11,2,1,CrowbarKind}, {20,8,30,PolicePass}}
     };
 

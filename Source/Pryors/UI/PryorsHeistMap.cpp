@@ -81,7 +81,7 @@ namespace PryorsHUDCanvas
             {
                 B.SayTitle(Active,X,Panel.Top+78,23,Paper,258);
                 Paragraph(Missions->ProgressText(),Panel.Top+118,9);
-                B.SayNote(TEXT("Cancelling starts a 2 min wait."),X,Panel.Top+327,16,Haze,258);
+                B.SayNote(Missions->CancelHint(),X,Panel.Top+327,16,Haze,258);
                 Panel.Cancel().Draw(B,Mouse,TEXT("Cancel mission"));
                 return;
             }
@@ -97,7 +97,7 @@ namespace PryorsHUDCanvas
                 }
                 B.SayTitle(Name,X,Y+18,22,Paper,258);
                 Paragraph(Missions->OfferDetail(Slot),Y+50,6);
-                Panel.Accept(Slot).Draw(B,Mouse,TEXT("Accept mission"));
+                if (!Missions->Journal()) Panel.Accept(Slot).Draw(B,Mouse,TEXT("Accept mission"));
             }
         }
     }

@@ -28,12 +28,12 @@ def run():
     state = probe(COP, server=True)
     h.check(state["active"] == "Alarm Response" and state["credits"] == "0", state)
     probe(COP, "site", 0, server=True)
-    expect(COP, "", 500, prefix="Mission complete")
+    expect(COP, "", 0, prefix="Mission complete")
     probe(COP, "site", 0, server=True)
-    expect(COP, "", 500)
+    expect(COP, "", 0)
     saved = bay.folder / f"{COP}.cmd.base"
-    h.check(saved.read_text(encoding="utf-8-sig").split(",")[0] == "500", "disk")
-    print("PASS Alarm Response, remote wardrobe, server alarm and single saved reward")
+    h.check(not saved.exists() or saved.read_text(encoding="utf-8-sig").split(",")[0] == "0", "disk")
+    print("PASS Alarm Response, remote wardrobe, server alarm and no mission payout")
 
 
 if __name__ == "__main__":

@@ -149,6 +149,11 @@ public:
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
     void ResetTestZoneInventory(APryorsCharacter& Runner);
+    // In the lobby: what the saved profile would take to the city, as a copy.
+    void EquipLobby(APryorsCharacter& Runner);
+    // Load the saved field kit for a private standalone mission. This uses the
+    // same storage path as the lobby and never grants the TestZone practice kit.
+    bool EquipHardcore(APryorsCharacter& Runner,bool bHardcore=true);
     void KeepKit(APryorsCharacter& Runner);
     void TakeKitBack(APryorsCharacter& Runner);
     bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);
@@ -157,7 +162,7 @@ public:
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(APryorsCharacter& Runner);
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
-    void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath=false);
+    void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath=false,bool bHardcore=false);
     void CloseFieldInventory();
     int32 FieldLootValue(bool IncludeSaleBonus=true) const;
     void CashTick(APryorsCharacter& Runner);
@@ -195,8 +200,8 @@ public:
     int32 TakeFieldAmmo(int32 Design,int32 Rounds);
     // Keeps the rounds inside each equipped weapon with that weapon when it is swapped, stored or dropped.
     bool UsesHomeStorage() const;
-    bool TakeHome(APryorsCharacter& Runner,bool bMove);
-    void OpenHomePack();
+    bool TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore=false);
+    bool OpenHomePack(bool bHardcore=false);
     void SyncMagazines(APryorsCharacter& Runner);
     // Every life starts with at least one stack for each equipped weapon.
     void RestockFieldAmmo();
@@ -396,7 +401,7 @@ private:
     void EndFieldSweep();
     void SetFieldMode(uint8 Mode);
     void RequestField(uint8 Mode,AActor* Target=nullptr);
-    void BeginField(APryorsCharacter& Runner);
+    bool BeginField(APryorsCharacter& Runner,bool bHardcore=false);
     void SyncFieldPack(APryorsCharacter& Runner);
     void SyncFieldTarget(APryorsCharacter& Runner);
     bool CanAccessFieldTarget(const APryorsCharacter& Runner) const;

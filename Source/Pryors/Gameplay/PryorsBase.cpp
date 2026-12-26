@@ -1,3 +1,4 @@
+#include "PryorsLobbyMode.h"
 #include "Framework/Application/SlateApplication.h"
 #include "PryorsCharacter.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -388,6 +389,9 @@ void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
         BaseRow=3;
         BaseAction(EKeys::Enter);
         CityMap.Reset();
+        break;
+    case PryorsWorldMap::EResult::EnterPipas:
+        APryorsLobbyMode::Travel(this);
         break;
     case PryorsWorldMap::EResult::EnterHome:
         UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=home"));

@@ -10,7 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 ART = ROOT / 'Assets/Interface/Menu/Basement/Phone'
 read = lambda path: (ROOT / path).read_text(encoding='utf-8')
 pose = json.loads((ART / 'pose.json').read_text())
-scene, rules, page = read('Source/Pryors/UI/PryorsMenuScene.cpp'), read('Source/Pryors/Gameplay/Heists/Missions/MissionRules.h'), read('Source/Pryors/UI/PryorsPhone.cpp')
+scene, page = read('Source/Pryors/UI/PryorsMenuScene.cpp'), read('Source/Pryors/UI/PryorsPhone.cpp')
 numbers = lambda name: [float(v) for v in re.search(name + r'\(([-\d.,]+)\)', scene)[1].split(',')]
 errors = []
 
@@ -24,10 +24,8 @@ same('Hook', numbers('Hook'), pose['hook'])
 same('HookWay', numbers('HookWay'), [c - a - b for a, b, c in zip(pose['handset'], pose['hook'], pose['hook_lifted'])], .003)
 same('Press', numbers('Press'), pose['press'])
 same('Turned', numbers('Turned'), pose['turn_xyzw'])
-pay = [int(v) for v in re.search(r'Credits\[\]=\{([\d,]+)\}', rules)[1].split(',')]
-ink = json.loads((ART / 'ink.json').read_text())
-same('Prizes written on the page', ink['pay'], [pay[i] for i in (1, 3, 2)])
-same('Lockpicks written on the page', [ink['picks']], [int(re.search(r'Picks=(\d+)', rules)[1])])
+if 'if (V>=512) Words(37.6f,Y+53.7f' not in page:
+    errors.append('The old quest payout row must stay hidden')
 # The recipe of a light page: Docs/Identity/Menu.md.
 if pose['total'] > 15000 or max(pose['triangles'].values()) > 5000:
     errors.append(f"too many triangles: {pose['triangles']}")

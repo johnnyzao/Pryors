@@ -22,6 +22,9 @@
 #include "PryorsKeys.h"
 #include "PryorsNametags.h"
 #include "PryorsRunnerAppearance.h"
+#include "Heists/Missions/HeistMissions.h"
+#include "Heists/Missions/KillContracts.h"
+#include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "Camera/CameraComponent.h"
 #include "Components/CapsuleComponent.h"
 #include "PryorsBodyMesh.h"
@@ -118,6 +121,11 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
         Killer->ForceNetUpdate();
     }
     if (bRevived) return;
+    if (auto* Operation=Victim.GetWorld()->GetAuthGameMode<APryorsHardcoreMode>())
+        Operation->Confirmed(Victim,*Killer);
+    if (!Killer->IsBot())
+        if (auto* PC=Cast<APryorsPlayerController>(Killer->GetController()))
+            PryorsKillContracts::Record(PC->FindComponentByClass<UHeistMissions>(),*Killer,Victim,Credit);
     // A reliable, damage-free notification also covers bleed-out.
     // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());

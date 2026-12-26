@@ -1,7 +1,7 @@
 """Paper textures of the phone page: python textures.py
 
 T_PhoneDesk: the torn note, the notepad and the pencil. T_PhoneInk: every line Ksum's page can show, in pencil, English on
-the left and Portuguese on the right. The amounts are read from MissionRules.h; Tests/phone_page.py checks they still match.
+the left and Portuguese on the right. Mission payouts are blank; Tests/phone_page.py checks they still match.
 """
 import json
 import re
@@ -10,19 +10,16 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
-RULES = (HERE.parents[4] / 'Source/Pryors/Gameplay/Heists/Missions/MissionRules.h').read_text(encoding='utf-8')
-PAY = [int(v) for v in re.search(r'Credits\[\]=\{([\d,]+)\}', RULES)[1].split(',')]
-PICKS = int(re.search(r'Picks=(\d+)', RULES)[1])
 HAND = 'C:/Windows/Fonts/segoescb.ttf'
 cash = lambda n: f'{n:,}'.replace(',', ' ')
 # In the order of PryorsTrust::KsumJobs.
 LINES = [
-    [('First Night', 'Small house, sell at the dock', f'{cash(PAY[1])} cr + {PICKS} lockpicks'),
-     ('Primeira noite', 'Casa pequena, vender no cais', f'{cash(PAY[1])} cr + {PICKS} gazuas')],
-    [('Quiet Hands', 'Empty a house, no alarm', f'{cash(PAY[3])} cr'),
-     ('Mãos leves', 'Limpar uma casa, sem alarme', f'{cash(PAY[3])} cr')],
-    [('Shopping List', 'Cash, lockpick, silk: 3 places', f'{cash(PAY[2])} cr'),
-     ('Lista de compras', 'Notas, gazua, seda: 3 sítios', f'{cash(PAY[2])} cr')]]
+    [('First Night', 'Small house, sell at the dock', ''),
+     ('Primeira noite', 'Casa pequena, vender no cais', '')],
+    [('Quiet Hands', 'Empty a house, no alarm', ''),
+     ('Mãos leves', 'Limpar uma casa, sem alarme', '')],
+    [('Shopping List', 'Cash, lockpick, silk: 3 places', ''),
+     ('Lista de compras', 'Notas, gazua, seda: 3 sítios', '')]]
 
 
 def write(draw, x, y, text, px, limit=0):
@@ -46,7 +43,7 @@ def ink():
     white = Image.new('RGBA', page.size, (255, 255, 255, 0))
     white.putalpha(page)
     white.save(HERE / 'T_PhoneInk.png')
-    (HERE / 'ink.json').write_text(json.dumps(dict(pay=[PAY[i] for i in (1, 3, 2)], picks=PICKS)) + '\n', encoding='utf-8')
+    (HERE / 'ink.json').write_text(json.dumps(dict()) + '\n', encoding='utf-8')
 
 
 def desk():

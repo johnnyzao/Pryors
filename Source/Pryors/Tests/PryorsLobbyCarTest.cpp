@@ -1,5 +1,5 @@
 #include "CoreMinimal.h"
-#if !UE_BUILD_SHIPPING && __has_include("PryorsLobbyMode.h")
+#if !UE_BUILD_SHIPPING && __has_include("PryorsLobbyMode.h") && __has_include("PryorsYardGames.h")
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"

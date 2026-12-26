@@ -261,6 +261,41 @@ void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
 }
 
+void APryorsPlayerController::EquipLobby(APryorsCharacter& Runner)
+{
+    if (!HasAuthority() || !GetWorld()->GetGameState<APryorsGameState>()->bLobby) return;
+    EquipHardcore(Runner,false);
+}
+
+bool APryorsPlayerController::EquipHardcore(APryorsCharacter& Runner,bool bHardcore)
+{
+    if (!HasAuthority() || !GetWorld() ||
+        (!GetWorld()->GetGameState<APryorsGameState>()->bLobby && GetWorld()->GetNetMode()!=NM_Standalone)) return false;
+    CloseFieldInventory();
+    if (Applying) InterruptUse(Runner);
+    Runner.ResetUtilities();
+    PryorsCity::FBase Saved;
+    const bool bRead=Saved.Load();
+    if (bHardcore && (!bRead || Saved.LocalRevision.IsEmpty() || GetNetMode()!=NM_Standalone)) return false;
+    Wallet=bRead ? Saved : PryorsCity::FBase();
+    FieldPack.Reset();
+    FieldEquipment.Reset();
+    FieldPouch.Reset();
+    MagazineItem[0]=MagazineItem[1]=0;
+    bFieldReady=false;
+    if (auto* Identity=GetPlayerState<APryorsPlayerState>())
+    {
+        Identity->MarketPack=uint8(Wallet.Pack);
+        Identity->ForceNetUpdate();
+    }
+    UpdateMarketVest(Runner,uint8(Wallet.Vest),true);
+    if (!BeginField(Runner,bHardcore)) return false;
+    SyncMagazines(Runner);
+    Runner.ForceNetUpdate();
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_LOBBY kit saved=%d pack=%d equipment=%d vest=%d"),int32(bRead),FieldPack.Num(),FieldEquipment.Num(),Wallet.Vest);
+    return true;
+}
+
 void APryorsPlayerController::KeepKit(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !bFieldReady || KitAside) return;
@@ -469,13 +504,13 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     return true;
 }
 
-void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
+bool APryorsPlayerController::BeginField(APryorsCharacter& Runner,bool bHardcore)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     const auto* Identity=Runner.GetPlayerState<APryorsPlayerState>();
-    if (!Game || !Identity) return;
+    if (!Game || !Identity) return false;
     FieldShortcuts.Init(0,HotbarSize(Wallet.Pack));
-    GiveTestZoneGrenades(*GetWorld(),FieldPack);
+    if (!bHardcore) GiveTestZoneGrenades(*GetWorld(),FieldPack);
     if (Identity->Profile!=PryorsCity::Civil)
     {
         FPryorsFieldItem Primary=NewItem(*Game,WeaponBase+StartRifle,true);
@@ -509,10 +544,11 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
     DeliverReservedPicks(Runner);
     RestockFieldAmmo();
-    OpenHomePack();
+    if (!OpenHomePack(bHardcore)) return false;
     Runner.ReloadUntil=Runner.EquipUntil=0;
     FieldDefaultWeapon(Runner);
     ForceNetUpdate();
+    return true;
 }
 
 void APryorsPlayerController::UpdateMarketVest(APryorsCharacter& Runner,uint8 Vest,bool bResetArmor)
@@ -1157,9 +1193,10 @@ bool APryorsPlayerController::UsesHomeStorage() const
     return State && State->bCity && !State->Block && !State->bAlpha && !PryorsOnline::On();
 }
 
-bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove)
+bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore)
 {
-    if (!HasAuthority() || !bFieldReady || !UsesHomeStorage()) return true;
+    const bool bPrivateStandalone=bHardcore && GetWorld() && GetWorld()->GetNetMode()==NM_Standalone;
+    if (!HasAuthority() || !bFieldReady || (!UsesHomeStorage() && !bPrivateStandalone)) return true;
     SyncMagazines(Runner);
     // The rounds every visit starts with are free, so only the others are kept.
     int32 Free[AmmoCount]={};
@@ -1188,7 +1225,9 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove)
             if (!PryorsHomeStore::Arrive(Home,Item)) return false;
             Taken.Add(Item.Id,Item.Count);
         }
-    if (!bMove || Taken.IsEmpty()) return true;
+    const bool bStoreChanged=!Taken.IsEmpty() || bPrivateStandalone;
+    if (!bMove || !bStoreChanged) return true;
+    if (bPrivateStandalone && !Home.Save()) return false;
     // A host stays in the city after a sale, so nothing may exist twice.
     for (auto* Items : {&FieldPack,&FieldPouch,&FieldEquipment})
         Items->RemoveAll([&](FPryorsFieldItem& Item)
@@ -1205,11 +1244,14 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove)
     return true;
 }
 
-void APryorsPlayerController::OpenHomePack()
+bool APryorsPlayerController::OpenHomePack(bool bHardcore)
 {
     auto& Packed=Wallet.Rooms[PryorsCity::FBase::Backpack];
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-    if (!Game || !HasAuthority() || (!bHasBase) || Packed.IsEmpty() || !UsesHomeStorage()) return;
+    const bool bPrivateStandalone=bHardcore && Game && GetWorld()->GetNetMode()==NM_Standalone;
+    if (!Game || !HasAuthority()) return false;
+    if ((!bPrivateStandalone && !bHasBase && !GetWorld()->GetGameState<APryorsGameState>()->bLobby) || Packed.IsEmpty()) return true;
+    if (!UsesHomeStorage() && !bPrivateStandalone) return true;
     const int32 Before=Packed.Num();
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
@@ -1220,7 +1262,18 @@ void APryorsPlayerController::OpenHomePack()
         return Insert(FieldPack,Out);
     });
     // From here on these objects are at risk like any other. Saved at once, so they are never in two places.
-    if (Packed.Num()!=Before) ClientStatement(Wallet.Encode(),-2,0);
+    if (Packed.Num()!=Before)
+    {
+        if (bPrivateStandalone)
+        {
+            if (!Wallet.Save()) return false;
+            PryorsCity::FBase Current;
+            if (!Current.Load()) return false;
+            Wallet=MoveTemp(Current);
+        }
+        else ClientStatement(Wallet.Encode(),-2,0);
+    }
+    return true;
 }
 
 bool APryorsPlayerController::GrantFieldPouch(int32 Pouch)
@@ -1296,9 +1349,10 @@ int32 APryorsPlayerController::MoveToFieldPouch(APryorsCharacter& Runner,TArray<
     return Left || !Find(FieldPouch,Item.Id) ? Into : Item.Id;
 }
 
-void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath)
+void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath,bool bHardcore)
 {
     if (!HasAuthority() || !bFieldReady) return;
+    const bool bPrivateStandalone=bHardcore && GetWorld() && GetWorld()->GetNetMode()==NM_Standalone;
     if (Runner && bDeath && bDrop) SyncFieldPack(*Runner);
     if (Runner) SyncMagazines(*Runner);
     TArray<FPryorsFieldItem> Loss;
@@ -1319,7 +1373,11 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         Wallet.Carry=0;
         FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.Kind!=Case; });
         if (bDrop) Wallet.Vest=0;
-        ClientStatement(Wallet.Encode(),-2,0);
+        if (bPrivateStandalone)
+        {
+            if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
+        }
+        else ClientStatement(Wallet.Encode(),-2,0);
     }
     const auto LoseMount=[bDeath,bDrop](const FPryorsFieldItem& Item)
     {

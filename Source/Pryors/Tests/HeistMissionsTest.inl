@@ -1,3 +1,44 @@
+// Private test input stays in a separate process and an isolated probe save.
+#if !UE_BUILD_SHIPPING
+if (Verb==TEXT("privatequest") && Arg==TEXT("enter") && GS->bLobby && GS->Block &&
+    World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) &&
+    FParse::Param(FCommandLine::Get(),TEXT("unattended")) && FParse::Param(FCommandLine::Get(),TEXT("multiprocess")))
+{
+    const auto Spot=PryorsMatinePlan::Use(PryorsMatinePlan::Shop);
+    GetPawn()->SetActorLocation(PryorsMatine::Point(Spot.At.X,Spot.At.Y,1.),false,nullptr,ETeleportType::TeleportPhysics);
+    Key(PryorsKeys::Get(EPryorsAction::Use),true);
+    Key(PryorsKeys::Get(EPryorsAction::Use),false);
+    return;
+}
+if (Verb==TEXT("privatequest") && GS->Block && World->GetNetMode()==NM_Standalone &&
+    FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) &&
+    FParse::Param(FCommandLine::Get(),TEXT("unattended")) &&
+    FParse::Param(FCommandLine::Get(),TEXT("multiprocess")) &&
+    World->URL.GetOption(TEXT("Mission="),nullptr))
+{
+    auto* Self=Cast<APryorsCharacter>(GetPawn());
+    auto* Mode=World->GetAuthGameMode<APryorsGameMode>();
+    if (!Self || !Mode) return;
+    if (Arg==TEXT("fail")) Mode->Eliminate(Self);
+    else if (Arg==TEXT("ferry"))
+        Self->SetActorLocation(FPryorsBlock::Ferry,false,nullptr,ETeleportType::TeleportPhysics);
+    else if (Arg.StartsWith(TEXT("target")))
+    {
+        const int32 Target=FCString::Atoi(*Arg.Mid(6));
+        for (TActorIterator<APryorsCharacter> It(World);It;++It)
+            if (It->BotNumber==Target && Target>0 && !It->Out())
+            {
+                FPryorsKillCredit Credit;
+                Credit.Killer=Self;
+                APryorsCharacter::RecordKill(**It,Credit);
+                break;
+            }
+    }
+    UE_LOG(LogTemp,Display,TEXT("PRIVATE_QUEST action=%s bots=%d ready=%d pack=%d"),
+        *Arg,GS->BotCount,int32(bFieldReady),FieldPack.Num());
+    return;
+}
+#endif
 // Included in the Bay branch of APryorsPlayerController::Probe().
 #if !UE_BUILD_SHIPPING
 if (Verb==TEXT("missions") && !GS->Block && IsLocalController() &&
@@ -34,6 +75,7 @@ if (Verb==TEXT("missions") && !GS->Block && IsLocalController() &&
     if (Id==INDEX_NONE)
     {
         if (Op==TEXT("choose") && Value>=0 && Value<3) { Board->Choose(Value); Ok=true; }
+        if (Op==TEXT("next")) { Board->NextOffers(); Ok=true; }
         if (Op==TEXT("cancel")) { Board->CancelMission(); Ok=true; }
     }
     else

@@ -1,6 +1,9 @@
+#include "PryorsText.h"
+#include "PryorsLobbyMode.h"
 #include "Misc/NetworkVersion.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
+#include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsKeys.h"
 #include "PryorsHUDViews.h"
 #include "PryorsChart.h"
@@ -31,6 +34,17 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
     };
     const auto Tint=[](int32 Profile){return Profile==PryorsCity::Civil ? Mint : Profile==PryorsCity::Thief ? Yellow : Blue;};
+    if (bLobby)
+    {
+        if (APryorsLobbyMode::AtShop(P))
+        {
+            const auto* Hint=APryorsHardcoreMode::NextMission()==22 ?
+                TEXT("Private ledger mission (gear lost on death)") :
+                TEXT("Private shipment mission (gear lost on death)");
+            Label(PryorsKeys::Name(EPryorsAction::Use)+TEXT("  ")+PryorsText::Show(Hint),Mid,H*.78f,18,Light,650,true);
+        }
+        return;
+    }
     if (Shop.bLab)
     {
         const FHaze UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.HazeAtlas}};
@@ -112,12 +126,14 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         }
         return;
     }
+    const auto* Operation=P.GetWorld()->GetAuthGameMode<APryorsHardcoreMode>();
+    const int32 Courier=Operation ? Operation->Courier() : 0;
     if (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen())
     {
         FHaze{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
-        B.Label(TEXT("TESTZONE"),L+31,T+35,20,Light,460);
+        B.Label(Operation ? TEXT("Hardcore") : TEXT("TESTZONE"),L+31,T+35,20,Light,460);
         B.Label(bPaused ? TEXT("Activity paused") : TEXT("Activity running"),L+627,T+35,17,Gold,212);
         const FPryorsChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true);
         const auto Point=[&](FVector At){ return Chart.Project(At); };
@@ -128,7 +144,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         B.Label(TEXT("SLALOM"),L+408,T+182,14,Mint,90);
         B.Label(TEXT("PRACTICE"),L+150,T+182,14,Mint,90);
         B.Label(TEXT("DOCK 09"),L+269,T+342,14,Gold,94);
-        B.Label(PryorsKeys::Name(EPryorsAction::Flight)+TEXT("  Noclip"),L+53,T+386,14,Light,490);
+        if (!Operation) B.Label(PryorsKeys::Name(EPryorsAction::Flight)+TEXT("  Noclip"),L+53,T+386,14,Light,490);
         const auto Store=Point(Origin+FPryorsBlockShop::Counter);
         B.Shape(Store.X,Store.Y,6,false,Sea);
         B.Label(TEXT("SHOP"),Store.X-18,Store.Y+10,13,Light,55);
@@ -169,7 +185,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             B.Label(Captions[I],L+603,Y,18,Light,188);
             B.Label(FString::FromInt(Counts[I]),L+806,Y,21,Gold,40,true);
         }
-        B.Note(TEXT("Practice does not affect your vault."),L+603,T+369,15,Muted,240);
+        B.Note(Operation ? TEXT("Death or quitting costs your kit.") : TEXT("Practice does not affect your vault."),L+603,T+369,15,Muted,240);
         return;
     }
 
@@ -177,7 +193,21 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     FVector Goal=Card;
     FString Objective;
     EHazeIcon GoalIcon=EHazeIcon::None;
-    if (Job==PryorsCity::Police)
+    if (Operation)
+    {
+        if (Courier)
+        {
+            if (const auto* Bot=Agents[Courier].Pawn.Get()) Goal=Bot->GetActorLocation();
+            Objective=Courier==2 ? TEXT("Eliminate courier 02") : TEXT("Eliminate courier 05");
+        }
+        else
+        {
+            Goal=Ferry;
+            GoalIcon=EHazeIcon::Ferry;
+            Objective=TEXT("Board the ferry");
+        }
+    }
+    else if (Job==PryorsCity::Police)
     {
         const bool Alert=PC.ReportUntil>GS.GetServerWorldTimeSeconds();
         Goal=Alert ? PC.Report : Vault;
@@ -209,9 +239,9 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const auto Delta=Goal-P.GetActorLocation();
     const FHaze Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.HazeAtlas}};
     const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Objective,
-        Goal==Ferry || Goal==Depot ? TEXT("Dock") : TEXT("Bank"),GoalIcon};
+        Goal==Ferry || Goal==Depot ? TEXT("Dock") : Operation ? TEXT("Courier") : TEXT("Bank"),GoalIcon};
     DrawHaze(Overlay,nullptr,P,PC,GS,Target);
-    if (Shop.Available(P) && Shop.Near(P))
+    if (!Operation && Shop.Available(P) && Shop.Near(P))
         PryorsPrompt::Action(B,PC,Origin+FPryorsBlockShop::Counter+FVector(0,0,110),TEXT("Practice shop"));
     FVector2D Screen;
     for (const auto& Agent : Agents)
@@ -224,7 +254,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         if (!Other || !PC.ProjectWorldLocationToScreen(Bot->GetActorLocation()+FVector(0,0,126),Screen)) continue;
         Screen/=B.Scale;
         if (Screen.Y<108 || Screen.Y>H-115) continue;
-        Label(Other->bWanted ? TEXT("Wanted") : PryorsCity::Name(Other->Profile),Screen.X,Screen.Y,15,
+        Label(Courier && Bot->BotNumber==Courier ? TEXT("Courier") : Other->bWanted ? TEXT("Wanted") : PryorsCity::Name(Other->Profile),Screen.X,Screen.Y,15,
             Other->bWanted ? Red : Tint(Other->Profile),102,true);
     }
     if (PC.Cipher && GS.bLocked && PC.bCard && Delta.Size()<=PryorsCity::Reach)

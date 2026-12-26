@@ -1,3 +1,4 @@
+#include "Heists/Missions/HeistMissions.h"
 #include "PryorsTrade.h"
 #include "PryorsVideo.h"
 #include "PryorsMaps.h"
@@ -58,6 +59,9 @@ namespace
                         [](const auto& Offer) { return Offer.Kind==BayHeists::PickKind ||
                             Offer.Kind==BayHeists::CrowbarKind || Offer.Kind==BayHeists::DrillKind; });
                     for (const auto& Offer:Tools) Items.Add(Offer.Kind);
+                    if (const auto* Board=User.FindComponentByClass<UHeistMissions>())
+                        for (int32 Pass:{BayHeists::PolicePass,BayHeists::BankPass})
+                            if (Board->TradePrice(Pass,0)>0) Items.Add(Pass);
                 }
             }
         }
@@ -171,7 +175,8 @@ void APryorsPlayerController::TradeInput(FKey Key)
         {
             if (Key!=EKeys::Enter) return;
             const uint8 Kind=uint8(Id);
-            const int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,PryorsFieldGrid::Describe(Kind).Rarity);
+            int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,PryorsFieldGrid::Describe(Kind).Rarity);
+            if (const auto* Board=FindComponentByClass<UHeistMissions>()) Cost=Board->TradePrice(Kind,Cost);
             if (Cost>0 && Wallet.Credits>=Cost && (PryorsFieldGrid::FindStack(FieldPack,{0,Kind})!=INDEX_NONE ||
                 PryorsFieldGrid::FirstFit(FieldPack,{1,Kind})!=INDEX_NONE)) PryorsStore::Fire();
             ServerTrade(Id,false,false);
@@ -247,7 +252,9 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
             Card.Detail=Def.Detail;
             if (Def.Rarity<UE_ARRAY_COUNT(Tints)) Card.Tint=Tints[Def.Rarity];
             Card.Mark=TEXT("This visit only");
-            Card.Price=FString::Printf(TEXT("%d cr"),PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity));
+            int32 PriceNow=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
+            if (const auto* Board=User.FindComponentByClass<UHeistMissions>()) PriceNow=Board->TradePrice(Kind,PriceNow);
+            Card.Price=FString::Printf(TEXT("%d cr"),PriceNow);
             Card.Body=FString::Printf(TEXT("%d × %d   ·   Stack limit %d   ·   Carrying %d"),Def.Width,Def.Height,
                 PryorsFieldGrid::StackLimit(Kind),PryorsFieldGrid::Units(User.SeizablePack(),Kind));
             continue;

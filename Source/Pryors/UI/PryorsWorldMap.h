@@ -15,7 +15,7 @@ namespace PryorsWorldMap
 {
     // In the order of the keys 1 to 4. TestZone is temporary.
     enum EPlace : int32 { Twin, Marina, Home, TestZone, PlaceCount };
-    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone };
+    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone, EnterPipas };
 
     // Seconds of the shot: its length, when each lamp strikes and until when the menu rows are in view.
     constexpr float Length = 1.8f, LampAt = .88f, SpotAt = 1.22f, NearMenu = .75f;

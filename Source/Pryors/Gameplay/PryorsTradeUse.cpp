@@ -1,3 +1,4 @@
+#include "Heists/Missions/HeistMissions.h"
 #include "PryorsTrade.h"
 #include "PryorsMaps.h"
 #include "PryorsShops.h"
@@ -78,7 +79,8 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
     auto* P=Cast<APryorsCharacter>(GetPawn());
     const double Now=GetWorld()->GetTimeSeconds();
     // Check the full RPC id before narrowing it to a field kind.
-    const bool bTool=Id==BayHeists::PickKind || Id==BayHeists::CrowbarKind || Id==BayHeists::DrillKind;
+    const bool bTool=Id==BayHeists::PickKind || Id==BayHeists::CrowbarKind || Id==BayHeists::DrillKind ||
+        Id==BayHeists::PolicePass || Id==BayHeists::BankPass;
     if (!GS || !GS->bCity || GS->Block || !bHasBase || !P || P->Out() ||
         (P->Ride && (!Use || Store || Id<=RepairKit || Id>=Count)) ||
         (!P->Ride && !(P->OnFootNow() || (Use && Id==Syringe && P->Downed()))) ||
@@ -100,7 +102,8 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
     {
         const uint8 Kind=uint8(Id);
         const auto Def=PryorsFieldGrid::Describe(Kind);
-        const int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
+        int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
+        if (const auto* Board=FindComponentByClass<UHeistMissions>()) Cost=Board->TradePrice(Kind,Cost);
         if (Cost<=0) return;
         if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor),true); return; }
         // Grant is all-or-nothing, including partial stacks. Only the debit belongs in the vault.

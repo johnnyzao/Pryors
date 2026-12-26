@@ -41,6 +41,9 @@ public:
     UPROPERTY(Replicated) bool bCity = false;
     // Alpha-Tester room in TestZone. Set once by the server.
     UPROPERTY(Replicated) bool bAlpha = false;
+    // The lobby: nobody shoots, throws or gets hurt. Set once by the server.
+    UPROPERTY() bool bPeaceful = false;
+    UPROPERTY() bool bLobby = false;
     UPROPERTY(Replicated) bool bSealBroken = false;
     UPROPERTY(Replicated) int32 Carrier = -1;
     UPROPERTY(Replicated) int32 Revision = 0;

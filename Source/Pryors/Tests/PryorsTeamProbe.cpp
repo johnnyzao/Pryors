@@ -33,6 +33,8 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsBlock.h"
+#include "PryorsMatine.h"
+#include "PryorsMatinePlan.h"
 #include "PryorsTestTown.h"
 #include "PryorsContact.h"
 #include "PryorsCar.h"

@@ -84,7 +84,7 @@ namespace PryorsHeistAdmin
             for (int32 Action = 0; Action < Actions; ++Action)
                 Add(Sites, Site + Id * Actions + Action, Label, Commands[Action]);
         }
-        for (int32 Id = Jobs::FirstNight; Id <= Jobs::GoodWitness; ++Id)
+        for (int32 Id = Jobs::FirstNight; Id <= Jobs::ContractC; ++Id)
             Add(Missions, Mission + Id, UHeistMissions::MissionName(Id),
                 Jobs::Allowed(0, Id) ? TEXT("Thief") : Jobs::Allowed(1, Id) ? TEXT("Police") : TEXT("Civilian"));
         for (int32 Id = 0; Id < City::Count; ++Id)
@@ -144,7 +144,7 @@ namespace PryorsHeistAdmin
             if (auto* House = FindSite(World, Id))
                 Menu.Status = House->AdminCommand(Action, Runner) ? TEXT("Site updated") : TEXT("Site busy");
         }
-        else if (Index >= Mission + Jobs::FirstNight && Index <= Mission + Jobs::GoodWitness)
+        else if (Index >= Mission + Jobs::FirstNight && Index <= Mission + Jobs::ContractC)
         {
             auto* Board = PC.FindComponentByClass<UHeistMissions>();
             if (!Board) return;

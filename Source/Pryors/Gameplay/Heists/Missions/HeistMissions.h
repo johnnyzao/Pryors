@@ -29,6 +29,14 @@ public:
     void CancelMission();
     void NextOffers();
     static FString MissionName(int32 Id);
+    int32 ContractId() const { return Active>=19 && Active<=21 ? Active : 0; }
+    void ContractProgress(const FString& VictimId,int32 Goal);
+    static int32 NextPrivateMission();
+    static bool CompletePrivate(int32 Id);
+    int32 TradePrice(int32 Kind,int32 Normal) const;
+    FString CosmeticFor(int32 Id) const;
+    FString CancelHint() const;
+    bool Journal() const;
     void AdminMission(int32 Id);
 
     // Server inventory, once per committed destination. Record the original
@@ -64,6 +72,14 @@ private:
     UPROPERTY(Replicated) double RespondBy=0;
     UPROPERTY(Replicated) FVector Destination=FVector::ZeroVector;
 
+    UPROPERTY(Replicated) int32 Completed=0;
+    UPROPERTY(Replicated) int32 Branch=0;
+    UPROPERTY(Replicated) FIntVector TrustScores=FIntVector::ZeroValue;
+    FString RecordPath;
+    FTimerHandle IdentityTimer;
+    void LoadCampaign();
+    void ResolveCampaign(int32 Id,bool Success);
+    FString JournalDetail(int32 Slot) const;
     TSharedPtr<FHeistMissionRun> Run;
     double NextChoice=0;
     uint8 OfferPage=0;

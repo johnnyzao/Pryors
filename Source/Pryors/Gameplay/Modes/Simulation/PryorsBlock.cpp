@@ -1,5 +1,8 @@
 #include "PryorsBlock.h"
 #include "PryorsHideLocker.h"
+#include "PryorsMatine.h"
+#include "PryorsLobbyMode.h"
+#include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsHomeMode.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsNeighbourhoodPlan.h"
@@ -52,6 +55,7 @@ namespace
 
 FVector FPryorsBlock::Spawn(int32 Id) const
 {
+    if (bLobby) return PryorsMatine::Start().GetLocation()+FVector(0,0,100);
     if (bHome) return PryorsNeighbourhood::Start().GetLocation()+FVector(0,0,100);
     if (Shop.bLab)
     {
@@ -196,6 +200,7 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
         Shop.ClearFleet();
         Shop.Reset(*PC,*P);
         GM.ResetRunner(P,true);
+        if (bLobby) { PC->EquipLobby(*P); bReady=true; return; }
         PC->ResetTestZoneInventory(*P);
         if (bHome)
         {
@@ -219,6 +224,8 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
         Announce(World,TEXT("TestZone   /   Free practice"));
         return;
     }
+    const bool bOperation=GM.IsA<APryorsHardcoreMode>();
+    if (bOperation && bReady) return;
     GM.ResetBank();
     PC->ReportUntil=PC->NextReport=PC->NextAction=PC->MessageUntil=0;
     if (Cycle) PS->Profile=(PS->Profile+1)%3;
@@ -226,7 +233,8 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
     P->SuspendMatchInput();
     Shop.Reset(*PC,*P);
     P->KOs=0;
-    GM.ResetRunner(P,true);
+    // A private operation already loaded the at-risk backpack. ResetRunner clears it.
+    if (!bOperation) GM.ResetRunner(P,true);
     for (int32 I=1;I<=8;++I)
     {
         auto& A=Agents[I];
@@ -244,7 +252,7 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
     EnterAt=World->GetTimeSeconds();
     TrafficAt=EnterAt+2.5;
     PatrolAt=StepAt=0;
-    Announce(World,FString::Printf(TEXT("Dock 09   /   %s   /   Free practice"),PryorsCity::Name(PS->Profile)));
+    if (!bOperation) Announce(World,FString::Printf(TEXT("Dock 09   /   %s   /   Free practice"),PryorsCity::Name(PS->Profile)));
     UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK reset profile=%d"),int32(PS->Profile));
 }
 
@@ -704,6 +712,19 @@ void FPryorsBlock::GoToTargets(APryorsPlayerController& PC)
 bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
+    if (bLobby)
+    {
+        if (!PryorsKeys::Is(EPryorsAction::Use,Key)) return false;
+        if (const auto* Player=Visitor(World); Player && APryorsLobbyMode::AtShop(*Player))
+            APryorsHardcoreMode::Launch(&PC,APryorsHardcoreMode::NextMission());
+        return true;
+    }
+    if (auto* Operation=World->GetAuthGameMode<APryorsHardcoreMode>())
+    {
+        if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;
+        if (auto* Player=Visitor(World)) Operation->Eliminate(Player);
+        return true;
+    }
     if (PryorsAlpha::Active(World))
     {
         // The server scopes practice actions to the requesting tester.

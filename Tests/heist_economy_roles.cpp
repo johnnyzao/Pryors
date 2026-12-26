@@ -29,7 +29,7 @@ constexpr int Hours = 10000, Seed = 1283, Hour = 3600;
 constexpr double End = (Hours+1.)*Hour; // discard the first hour
 constexpr int PickPrice = 100, BarPrice = 400, DrillPrice = 3000;
 constexpr int OldDrill = 6000, OldPharmacy = 500; // L83, before duty pay
-static_assert(Jobs::Prize(Jobs::PharmacyRun,0)==1050);
+static_assert(Jobs::Prize(Jobs::PharmacyRun,0)==0);
 constexpr int Arrest = 450, Close = 200, Salary = 5000, Shift = 1800;
 constexpr int AlertLife = 90, Idle = 300;
 
@@ -55,7 +55,7 @@ void Contracts()
     using std::to_string;
     CheckSource("PryorsShops.cpp",{"Kind==100?"+to_string(PickPrice)+":Kind==101?"+
         to_string(BarPrice)+":"+to_string(DrillPrice)});
-    CheckSource("PryorsTrade.cpp",{"Job==Police?"+to_string(Arrest)+":"+to_string(Jobs::Prize(Jobs::BankParcel,0)),
+    CheckSource("PryorsTrade.cpp",{"Job==Police?"+to_string(Arrest)+":"+to_string(300),
         "->Shift.Step("});
     CheckSource("PryorsRoles.h",{"SalaryPay="+to_string(Salary),"SalarySeconds="+to_string(Shift),"IdleSeconds="+to_string(Idle)});
     CheckSource("Heists/PoliceShift.h",{"ActiveUntil=Now+IdleSeconds","Earned-=SalarySeconds","Wallet.Credits+=SalaryPay"});
@@ -115,7 +115,8 @@ struct Account
         const double Scale=1./(Hours*Players), Mean=Total*Scale;
         const double Low=std::accumulate(Net.begin(),Net.begin()+Hours/10,0LL)*Scale*10;
         const double High=std::accumulate(Net.end()-Hours/10,Net.end(),0LL)*Scale*10;
-        assert(Low<=Mean && Mean<=High && Paid>0);
+        assert(Low<=Mean && Mean<=High);
+        if (!Paid) assert(!Lost && !Potential && !Cost && !Total && !Low && !High);
         std::printf("%-21s %-6s potential=%.2f lost=%.2f paid=%.2f cost=%.2f net=%.2f "
             "lower10=%.2f upper10=%.2f target=%d..%d %s\n",Name,Version,Potential*Scale,
             Lost*Scale,Paid*Scale,Cost*Scale,Mean,Low,High,Min,Max,
@@ -630,12 +631,13 @@ double CivilRun(const char* Name, int ParcelPercent=50, int Interrupted=10, doub
         }
         if (Lost) { Now+=30; Here=Entries[Risk(0,7)]; }
     }
-    assert(!A.After.Cost && (Interrupted ? A.After.Lost>0 : !A.After.Lost));
+    assert(!A.After.Cost && !A.After.Paid && !A.After.Lost);
+    assert(Interrupted ? Failed>0 : !Failed);
     assert((ParcelPercent>0)==(Parcels>0) && (ParcelPercent<100)==(Pharmacy>0));
     assert(A.After.Paid==Parcels*Jobs::Prize(Jobs::BankParcel,0)+Pharmacy*Jobs::Prize(Jobs::PharmacyRun,0));
     assert(A.After.Paid-A.Before.Paid==Pharmacy*(Jobs::Prize(Jobs::PharmacyRun,0)-OldPharmacy));
     std::printf("  parcels=%d pharmacy=%d blocked=%d failed=%d\n",Parcels,Pharmacy,Blocked,Failed);
-    return A.Report(Name,1,8000,12000);
+    return A.Report(Name,1,0,0);
 }
 }
 
@@ -670,7 +672,7 @@ int main()
     PoliceRun("police/480s wait",480);
     Stakeouts();
     const double Civil=CivilRun("civil/base");
-    assert(CivilRun("civil/no loss",50,0)>Civil);
+    assert(Civil==0 && CivilRun("civil/no loss",50,0)==0);
     CivilRun("civil/parcels",100);
     CivilRun("civil/pharmacy",0);
     CivilRun("civil/4 m per s",50,10,4);

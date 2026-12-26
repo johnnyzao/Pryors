@@ -63,14 +63,7 @@ Width and height count separately. Six scattered cells may not fit a server. The
 <a id="prémios-e-acontecimentos"></a>
 ### Rewards and events
 
-The amounts in [MissionRules.h](../Source/Pryors/Gameplay/Heists/Missions/MissionRules.h) are totals per mission. The eligible participants share credits and lockpicks. Passes have one recipient. The sale reward and the mission reward are separate accounts.
-
-| Profile | Missions and rewards in credits |
-|---|---|
-| Thief | First Night 500 and 3 lockpicks · Shopping List 1 500 · Quiet Hands 1 200 · Smash and Run 2 500 (45 s) · Night Shift 3 000 and police pass |
-| Thief | The Wrong Painting 2 800 · Special Delivery 3 500 · Lost Evidence 5 000 · Inside Job 1 000 and bank pass · Captain's Safe 4 000 |
-| Police | Patrol 600 · Alarm Response 500 (60 s) · Recovered Goods 10% of the seized value, rounded down · Stakeout 900 (180 s) |
-| Civilian | Bank Parcel 300 · Pharmacy Run 1 050 · Shop Restock 600 · Good Witness 400 |
+As of 26 December 2026 all mission rewards are cosmetic only. The 18 original jobs, three PvP contracts and two private operations start with an undefined cosmetic. See [Campaign](Campaign.md). Historical payout simulations below predate this change. Sales, salaries, non-contract courier work and arrest pay are separate from mission completion.
 
 Outside missions, closing an eligible incident pays up to 200 cr and an arrest pays 450 cr. [PryorsRoles.h](../Source/Pryors/Gameplay/PryorsRoles.h) sets the salary at 5 000 cr per 30 min of duty and the inactivity threshold at 5 min.
 

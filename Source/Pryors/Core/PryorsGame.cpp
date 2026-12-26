@@ -161,7 +161,7 @@ UStaticMeshComponent* PryorsShapes::SafeModel(AActor* Owner,FVector Position)
 void APryorsGameState::BeginPlay()
 {
     Super::BeginPlay();
-    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+    if (bLobby || GetWorld()->GetAuthGameMode<APryorsHomeMode>())
     {
         // Only the tracers and marks of the shots of a trial raid.
         SetActorHiddenInGame(false);

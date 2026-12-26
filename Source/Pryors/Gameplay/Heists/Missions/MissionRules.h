@@ -9,11 +9,9 @@ namespace BayHeists::Missions
     {
         None, FirstNight, ShoppingList, QuietHands, Patrol, AlarmResponse, PharmacyRun,
         SmashAndRun, NightShift, WrongPainting, SpecialDelivery, LostEvidence, InsideJob,
-        CaptainsSafe, RecoveredGoods, Stakeout, BankParcel, ShopRestock, GoodWitness
+        CaptainsSafe, RecoveredGoods, Stakeout, BankParcel, ShopRestock, GoodWitness, ContractA, ContractB, ContractC
     };
-    inline constexpr int Credits[]={0,500,1500,1200,600,500,1050,2500,3000,2800,3500,5000,1000,4000,0,900,300,600,400};
-    static_assert(sizeof(Credits)/sizeof(Credits[0])==GoodWitness+1);
-    inline constexpr int Picks=3, CancelSeconds=120, ResponseSeconds=60;
+    inline constexpr int CancelSeconds=120, ResponseSeconds=60;
     inline constexpr int SmashSeconds=45, GuardSeconds=180, ReportSeconds=30;
     inline constexpr int Antibiotics=129, Evidence=133, Cargo=134, FirstPainting=135, CargoVan=17; // APryorsCar::ProxityVariant
     inline constexpr double VisitCm=1500.;
@@ -29,7 +27,7 @@ namespace BayHeists::Missions
         return QuietResult::Cleared;
     }
 
-    constexpr int Pages(int Profile) { return Profile==0 ? 4 : Profile==1 || Profile==2 ? 2 : 0; }
+    constexpr int Pages(int Profile) { return Profile==0 ? 5 : Profile==1 || Profile==2 ? 2 : 0; }
 
     constexpr Job Offer(int Profile,int Slot,int Page=0)
     {
@@ -39,27 +37,25 @@ namespace BayHeists::Missions
             {SmashAndRun,NightShift,WrongPainting},
             {SpecialDelivery,LostEvidence,InsideJob},
             {CaptainsSafe,ShoppingList,QuietHands},
+            {ContractA,ContractB,ContractC},
             {Patrol,AlarmResponse,Patrol},
             {RecoveredGoods,Stakeout,AlarmResponse},
             {PharmacyRun,PharmacyRun,PharmacyRun},
             {BankParcel,ShopRestock,GoodWitness}
         };
-        return Rows[(Profile==0 ? 0 : Profile==1 ? 4 : 6)+Page][Slot];
+        return Rows[(Profile==0 ? 0 : Profile==1 ? 5 : 7)+Page][Slot];
     }
 
     constexpr bool Allowed(int Profile,int Id)
     {
-        if (Id<=None || Id>GoodWitness) return false;
+        if (Id<=None || Id>ContractC) return false;
         for (int Page=0;Page<Pages(Profile);++Page)
             for (int Slot=0;Slot<3;++Slot)
                 if (Offer(Profile,Slot,Page)==Id) return true;
         return false;
     }
 
-    constexpr int Prize(Job Task,int Seized)
-    {
-        return Task==RecoveredGoods ? (Seized>0 ? Seized/10 : 0) : Credits[Task];
-    }
+    constexpr int Prize(Job,int) { return 0; }
 
     constexpr bool CanAdminister(bool Authority,bool Admin,int Profile,int Id)
     {

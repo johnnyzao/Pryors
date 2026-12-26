@@ -140,6 +140,7 @@ int32 Paint(const FMap& M, const FGeometry& G, FSlateWindowElementList& Out, int
 EResult Key(FMap& M, const FKey& K)
 {
     if (M.Entering != INDEX_NONE) return EResult::None;
+    if (K == EKeys::P) return EResult::EnterPipas;
     if (K == EKeys::Escape) return Leave(M);
     if (K == EKeys::Enter || K == EKeys::SpaceBar) return Confirmed(M);
     if (K == EKeys::One || K == EKeys::NumPadOne) Choose(M, 0);

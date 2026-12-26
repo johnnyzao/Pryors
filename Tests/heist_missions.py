@@ -92,10 +92,12 @@ def unchanged(saved):
 
 def first_night():
     choose(THIEF, 0, 0)
-    # Only skip travel. Use the actual drawer, pointer hit-test, sale and return to base.
-    stock = h.items(h.command(HOST, "drawer", ids[THIEF]), "box0")
+    # Only skip travel. Use the actual wardrobe, pointer hit-test, sale and return to base.
+    stock = h.items(h.command(HOST, "left", ids[THIEF]), "box1")
     cash = next(row for row in stock if row[1] == h.CASH)
-    before = h.until(THIEF, lambda s: s["near"] == "0", "H1 drawer")
+    h.until(THIEF, lambda s: abs(float(s["x"]) + 345) < 10, "H1 arrival")
+    h.command(THIEF, "look", 0)
+    before = h.until(THIEF, lambda s: s["near"] == "1", "H1 wardrobe")
     bag = h.totals(h.items(before))
     h.command(THIEF, "use", 1)
     try:
@@ -106,14 +108,14 @@ def first_night():
     h.command(THIEF, "close")
     expect(THIEF, "First Night", 0, prefix="Sell the stolen goods")
     probe(THIEF, "exchange", server=True)
-    total = cash[2] + 500
+    total = cash[2]
     bay.wait(THIEF, rf"PRYORS_CITY payout=0 saved=1 credits={total} value={cash[2]}\b", 45)
     bay.returned(THIEF)
     bay.wait(HOST, "players=2 ", 60)
     saved = bay.folder / f"{THIEF}.cmd.base"
     fields = list(map(int, saved.read_text(encoding="utf-8-sig").split(",")))
-    h.check(len(fields) == 11 and fields[0] == total and fields[10] == 3,
-            "sale + First Night credits and pending picks", fields, total)
+    h.check(len(fields) >= 4 and fields[0] == total and (len(fields) < 11 or fields[10] == 0),
+            "sale only, no mission credits or picks", fields, total)
     return total
 
 
@@ -171,25 +173,37 @@ def run():
     saved = {COP: patrol, CIV: delivered}
     join(THIEF, 0, 3)
     unchanged(saved)
+    for _ in range(4):
+        contracts = probe(THIEF, "next")
+    h.check(tuple(contracts[f"n{i}"] for i in range(3)) ==
+            ("Clean Work", "Smoke and Silence", "Fight in the Fog"), contracts)
+    journal = probe(THIEF, "next")
+    h.check(journal["n0"] == "The missing ledger" and "First Night" in journal["d0"], journal)
+    h.check(not probe(THIEF, "choose", 0)["active"], "journal cannot start a job")
+    h.check(probe(THIEF, "next")["n0"] == "First Night", "board did not cycle")
     total = first_night()
     unchanged(saved)
 
     for done, site in enumerate(route[1:3], 2):
         partial(COP, "site", site, f"{done}/4 visited")
-    for who, action, site, reward in ((COP, "site", route[-1], 600), (CIV, "deliver", 5, 1050)):
+    for who, action, site, reward in ((COP, "site", route[-1], 0), (CIV, "deliver", 5, 0)):
         probe(who, action, site, server=True)
         expect(who, "", reward, prefix="Mission complete")
         probe(who, action, site, server=True)
         expect(who, "", reward)
 
+    probe(COP, "next")
+    journal = probe(COP, "next")
+    h.check("Vera 2" in journal["d1"], journal)
+    probe(COP, "next")
     bay.retire(THIEF)
     join(THIEF, 0, 3)
-    h.until(THIEF, lambda s: int(s["credits"]) == total and h.totals(h.items(s))[h.PICK] == 3,
-            "persisted First Night payout and picks", 30)
+    h.until(THIEF, lambda s: int(s["credits"]) == total and h.totals(h.items(s)).get(h.PICK, 0) == 0,
+            "persisted sale with no quest payout", 30)
     fail(THIEF, 2, total)
-    fail(COP, 1, 600)
-    fail(CIV, 0, 1050)
-    cancel_all({THIEF: total, COP: 600, CIV: 1050})
+    fail(COP, 1, 0)
+    fail(CIV, 0, 0)
+    cancel_all({THIEF: total, COP: 0, CIV: 0})
     for path in bay.folder.glob("*.log"):
         log = path.read_text(encoding="utf8", errors="replace")
         h.check("Fatal error:" not in log and "Ensure condition failed" not in log, path)
