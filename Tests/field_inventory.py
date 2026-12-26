@@ -679,9 +679,19 @@ def exercise_delete(probe, capture):
     state = probe.tap("B")
     assert state["view"] == 1 and state["confirm_delete"] and state["primary"], state
     weapon = state["primary"]
+    probe.key("W", True)
+    probe.until(lambda s: s["w"] and s["pawn_speed"] > 0, "walk from inside inventory")
+    probe.key("W", False)
+    probe.until(lambda s: s["view"] == 1 and not s["w"] and not s["pawn_speed"], "stop inside inventory")
     for key in ("Escape", "right", "left"):
+        if key == "Escape":
+            probe.key("W", True)
+            probe.until(lambda s: s["w"] and s["pawn_speed"] > 0, "walk before confirmation")
         hover, state = probe.drag("equipment", 0, "ground", -2)
         assert hover["dragged"] == state["pending"] == weapon
+        if key == "Escape":
+            probe.key("W", False)
+            probe.until(lambda s: s["pending"] and not s["w"] and not s["pawn_speed"], "stop during confirmation")
         if capture and key == "Escape":
             time.sleep(.3)
             probe.screenshot(capture, "mare-delete")

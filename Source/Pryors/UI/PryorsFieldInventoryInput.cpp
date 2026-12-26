@@ -21,6 +21,10 @@
 #include "GameFramework/GameStateBase.h"
 #include "InputKeyEventArgs.h"
 #include "Components/AudioComponent.h"
+#if PLATFORM_WINDOWS
+#include "Windows/WindowsHWrapper.h"
+#include "Engine/GameViewportClient.h"
+#endif
 
 namespace
 {
@@ -522,6 +526,28 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
 
 void APryorsPlayerController::PlayerTick(float DeltaTime)
 {
+#if PLATFORM_WINDOWS
+    // Cursor capture can hand key-up to another window. Repair only stale travel
+    // keys during the inventory and the first frames back in game mode.
+    if (IsLocalController() && FieldOpenedAt>0 && (FieldOpen() || GetWorld()->GetRealTimeSeconds()-FieldOpenedAt<.25) &&
+        !FApp::IsUnattended() && FApp::HasFocus())
+    {
+        auto* Client=GetWorld()->GetGameViewport();
+        using A=EPryorsAction;
+        if (Client && Client->Viewport)
+        for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
+        for (bool Alt : {false,true})
+        {
+            const FKey Key=PryorsKeys::Get(Action,Alt);
+            if (!Key.IsValid() || Key.IsMouseButton() || Key.IsGamepadKey() || !IsInputKeyDown(Key)) continue;
+            const uint32 *Code=nullptr,*CharCode=nullptr;
+            FInputKeyManager::Get().GetCodesFromKey(Key,Code,CharCode);
+            if (Code && *Code && *Code<256 && !(::GetKeyState(*Code)&0x8000))
+                Super::InputKey(FInputKeyEventArgs(Client->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    Key,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+        }
+    }
+#endif
     Super::PlayerTick(DeltaTime);
     if (IsLocalController())
     {
@@ -733,6 +759,13 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
+    // The dialog consumes presses, but a movement hold may predate the dialog.
+    if (FieldPendingDelete && Args.Event==IE_Released && !Key.IsMouseButton())
+    {
+        using A=EPryorsAction;
+        for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
+            if (PryorsKeys::Is(Action,Key)) return false;
+    }
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldPouch,FieldSelected) && !Find(FieldExternal,FieldSelected)) FieldSelected=0;
     if (FieldPendingDelete && !Find(FieldPack,FieldPendingDelete) && !Find(FieldEquipment,FieldPendingDelete) &&
