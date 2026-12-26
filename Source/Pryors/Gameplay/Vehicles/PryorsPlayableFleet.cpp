@@ -205,7 +205,15 @@ TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
     static const FSkin List[]={
         {TEXT(""),TEXT(""),INDEX_NONE},
         {TEXT("Breakout"),TEXT("breakout"),TartanVariant},
-        {TEXT("Redhorn"),TEXT("redhorn"),LamboVariant}};
+        {TEXT("Redhorn"),TEXT("redhorn"),LamboVariant},
+        {TEXT("Timberline"),TEXT("timberline"),AurochVariant},
+        {TEXT("Mesa"),TEXT("mesa"),IronhornVariant},
+        {TEXT("Switchback"),TEXT("switchback"),KoukiVariant},
+        {TEXT("Prism Fold"),TEXT("prismfold"),NightlineVariant},
+        {TEXT("Slipway"),TEXT("slipway"),ProxityVariant},
+        {TEXT("Slipstream"),TEXT("slipstream"),RennardVariant},
+        {TEXT("Cherry Curl"),TEXT("cherrycurl"),SopraVariant},
+        {TEXT("Regent"),TEXT("regent"),SternVariant}};
     return List;
 }
 

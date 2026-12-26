@@ -118,7 +118,7 @@ def main():
     name, folder = a.car.capitalize(), ROOT / f"Assets/Vehicles/{a.car.capitalize()}/Skins"
     base = np.asarray(Image.open(ROOT / f"Assets/Vehicles/{name}/Atlas/T_{name}_Base.png"))[..., :3]
     source = (ROOT / "Source/Pryors/Gameplay/Vehicles/PryorsPlayableFleet.cpp").read_text("utf8")
-    table = re.findall(r'\{TEXT\("(\w+)"\),TEXT\("(\w+)"\),(\w+)Variant\}', source)
+    table = re.findall(r'\{TEXT\("([^"]+)"\),TEXT\("(\w+)"\),(\w+)Variant\}', source)
     skins = {p.stem: json.loads(p.read_text("utf8")) for p in folder.glob("*.json")}
     assert skins and {(s["name"], k) for k, s in skins.items()} == {(n, k) for n, k, v in table if v == name}, table
     cars = list(levels(a.car))
