@@ -137,11 +137,28 @@ The springs and the damping use the game tuning mass per support and the load di
 
 In the TestZone, Development 9507 solo, 301 cases passed in `output/crestFleet3/patio.log`. They include 32 falls on the side up to the first contact at the crest, 60 head-on passes of the ten vehicles and six kerb tests. The Wind RS and the Spark 600 crossed 6 and 12 cm and stopped at 30 cm at about 23 km/h. The native capture `output/crestShot2/crest.png` shows the first contact of the Lambo on the high ramp. It does not cover all the angles, the city routes or replication.
 
-## Starting at the wheel · 20 December 2026
+## Starting at the wheel · 26 December 2026
 
-The server blocks acceleration and reverse for 1.5 seconds whenever someone takes the wheel of a car, including when getting back in or changing seat. Steering and brakes remain available. The car keeps its inertia and, if the player keeps the throttle held down, it sets off without needing to press again. On the Wind RS and the Spark 600, the block lasts 1.2 seconds (`BikeIgnitionSeconds`) whenever the player takes over the driving. The recordings in `Assets/Vehicles/Audio/Motorbikes/*_KeyStart.wav` extend the cadence of each starter motor, keeping the original pitch, click and combustion. They are imported with `Tools/Audio/import_bike_key_start.py`.
+The server blocks acceleration and reverse whenever someone takes the wheel of a vehicle, including when getting back in or changing seat. Steering and brakes remain available. The vehicle keeps its inertia and, if the player keeps the throttle held down, it sets off as soon as ignition completes without needing to press again.
 
-In the cars, the engine catches after 1.5 seconds, when the server unlocks the throttle (`CarIgnitionSeconds`). The `*_KeyStart.wav` recordings in `Assets/Vehicles/Audio/Engines/` extend only the starter motor. The initial click and the transition to the running engine are heard once, at the original speed and pitch. If the wait changes, also adjust the WAVs and import them again with `Tools/Audio/import_key_start.py`.
+On 26 December 2026 the flat 1.50 s car / 1.20 s bike waits were replaced with per-model ignition timings, giving supercars and sport models a quicker start and heavy utility vehicles a slightly longer crank (`IgnitionSeconds` in `Source/Pryors/Gameplay/Vehicles/PryorsCar.cpp`).
+
+| ID | Vehicle | Class | Ignition | Audio cue |
+| ---: | --- | --- | ---: | --- |
+| 7 | Auroch Sturm (Lambo) | Supercar | 0.80 s | `Assets/Vehicles/Audio/Engines/Auroch_Sturm_KeyStart.wav` |
+| 16 | Rennard Blitz (911) | Supercar | 0.80 s | `Assets/Vehicles/Audio/Engines/Rennard_Blitz_KeyStart.wav` |
+| 8 | Wind RS | Touring bike | 0.80 s | `Assets/Vehicles/Audio/Motorbikes/Wind_RS_KeyStart.wav` |
+| 13 | Nightline Kaiju (R34) | Supercar | 0.85 s | `Assets/Vehicles/Audio/Engines/Nightline_Kaiju_KeyStart.wav` |
+| 15 | Sopra Kaido (Supra) | Supercar | 0.85 s | `Assets/Vehicles/Audio/Engines/Sopra_Kaido_KeyStart.wav` |
+| 9 | Spark 600 | Street bike | 0.85 s | `Assets/Vehicles/Audio/Motorbikes/Spark_600_KeyStart.wav` |
+| 12 | Stern Kanzler (S-Class) | Sport sedan | 0.90 s | `Assets/Vehicles/Audio/Engines/Stern_Kanzler_KeyStart.wav` |
+| 14 | Kouki Touge (S14) | Supercar | 0.90 s | `Assets/Vehicles/Audio/Engines/Kouki_Touge_KeyStart.wav` |
+| 10 | Auroch Koloss (Urus) | Sport SUV | 0.95 s | `Assets/Vehicles/Audio/Engines/Auroch_Koloss_KeyStart.wav` |
+| 11 | Tartan Mulligan (Golf) | Compact (starter) | 1.00 s | `Assets/Vehicles/Audio/Engines/Tartan_Mulligan_KeyStart.wav` |
+| 18 | Ironhorn Goliath (Ram 3500) | Pickup | 1.10 s | `Assets/Vehicles/Audio/Engines/Ironhorn_Goliath_KeyStart.wav` |
+| 17 | Proxity Hauler (Proace City) | Van | 1.15 s | `Assets/Vehicles/Audio/Engines/Proxity_Hauler_KeyStart.wav` |
+
+Each `*_KeyStart.wav` trims only the starter motor cranking phase so combustion catches at the exact target time while preserving the initial key click, combustion transient and original pitch. Reimport cars with `Tools/Audio/import_key_start.py` and motorcycles with `Tools/Audio/import_bike_key_start.py` whenever any ignition time changes.
 
 ## Volume of the vehicles · 24 December 2026
 

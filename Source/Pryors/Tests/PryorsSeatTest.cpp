@@ -106,7 +106,7 @@ namespace
             Me.UseCar();
             Verdict(Me.Ride==Car.Get() && Me.RideSeat==0 && Car->Driver==&Me,TEXT("outsider_gets_first_free"),*Guest);
             Me.ServerDrive_Implementation(1,0,false,0);
-            Verdict(Car->Gas==0 && FMath::IsNearlyEqual(Car->DriveReadyAt-Now,1.5,.01),TEXT("ignition_forward"),*Guest);
+            Verdict(Car->Gas==0 && FMath::IsNearlyEqual(Car->DriveReadyAt-Now,1.0,.01),TEXT("ignition_forward"),*Guest);
             Me.ServerDrive_Implementation(-1,1,true,0);
             Verdict(Car->Gas==0 && Car->Turn==1 && Car->Brake,TEXT("ignition_reverse"),*Guest);
             Me.ServerDrive_Implementation(0,0,false,0);
@@ -117,7 +117,7 @@ namespace
             Next();
             return;
         case 6:
-            if (Age<1.5) return;
+            if (Age<1.01) return;
             // The client now sees the host at the wheel and moves beside them with the mouse.
             if (!Expect(Guest->RideSeat==1 && Car->Driver==&Me,TEXT("click_moves"))) return;
             Me.ServerDrive_Implementation(1,0,false,0);
@@ -149,14 +149,15 @@ namespace
             Me.RideSeat=0;
             Bike->TakeWheel(&Me);
             Me.ServerDrive_Implementation(1,0,false,0);
-            Verdict(Bike->Gas==0 && FMath::IsNearlyEqual(Bike->DriveReadyAt-Now,1.2,.01),
+            const double ExpectedBikeIgnition=Stage==8 ? 0.80 : 0.85;
+            Verdict(Bike->Gas==0 && FMath::IsNearlyEqual(Bike->DriveReadyAt-Now,ExpectedBikeIgnition,.01),
                 Stage==8 ? TEXT("wind_start") : TEXT("spark_start"),*Guest);
             Next();
             return;
         }
         case 9:
         case 11:
-            if (Age<1.21) return;
+            if (Age<(Stage==9 ? 0.81 : 0.86)) return;
             Me.ServerDrive_Implementation(1,0,false,0);
             Verdict(Car->Gas==1,Stage==9 ? TEXT("wind_ready") : TEXT("spark_ready"),*Guest);
             Me.ServerDrive_Implementation(0,0,false,0);

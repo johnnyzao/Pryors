@@ -58,12 +58,27 @@ void PlayHoodAudio(AActor* Car,const FVector& Point,bool bOpening);
 
 namespace
 {
-    constexpr float CarIgnitionSeconds=1.5f;
-    constexpr float BikeIgnitionSeconds=1.2f;
+    constexpr float DefaultCarIgnitionSeconds=1.00f;
+    constexpr float DefaultBikeIgnitionSeconds=0.85f;
 
     float IgnitionSeconds(const APryorsCar& Vehicle)
     {
-        return Vehicle.IsMotorcycle() ? BikeIgnitionSeconds : CarIgnitionSeconds;
+        switch (Vehicle.FleetIndex())
+        {
+        case 7:  return 0.80f; // Auroch Sturm (Lambo)
+        case 8:  return 0.80f; // Wind RS
+        case 9:  return 0.85f; // Spark 600
+        case 10: return 0.95f; // Auroch Koloss (Urus)
+        case 11: return 1.00f; // Tartan Mulligan (Golf)
+        case 12: return 0.90f; // Stern Kanzler (S-Class)
+        case 13: return 0.85f; // Nightline Kaiju (R34)
+        case 14: return 0.90f; // Kouki Touge (S14)
+        case 15: return 0.85f; // Sopra Kaido (Supra)
+        case 16: return 0.80f; // Rennard Blitz (Porsche 911)
+        case 17: return 1.15f; // Proxity Hauler (Proace City)
+        case 18: return 1.10f; // Ironhorn Goliath (Ram 3500)
+        default: return Vehicle.IsMotorcycle() ? DefaultBikeIgnitionSeconds : DefaultCarIgnitionSeconds;
+        }
     }
 
     // People who jumped out of a rolling car. It may slide towards their side, and
