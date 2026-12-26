@@ -102,6 +102,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME_CONDITION(APryorsCharacter,SpareCharge,COND_OwnerOnly);
     DOREPLIFETIME(APryorsCharacter,ReloadUntil);
     DOREPLIFETIME(APryorsCharacter,bReloadChain);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,bReloadEmpty,COND_OwnerOnly);
     DOREPLIFETIME(APryorsCharacter,EquipUntil);
     DOREPLIFETIME(APryorsCharacter,BotNumber);
     DOREPLIFETIME(APryorsCharacter,bBotEast);
@@ -165,6 +166,9 @@ void APryorsCharacter::RefreshPractice()
     bAimPose=false;
     bHolstered=false;
     ReloadUntil=EquipUntil=SwapReady=ServerReady=BoltReady=0;
+    bReloadChain=bReloadEmpty=bReloadCommitted=false;
+    ReloadCancelDesign=INDEX_NONE;
+    ReloadCancelExpire=0.;
     DrawClock={};
     Charge=PryorsFps::Magazine(PrimaryDesign);
     SpareCharge=PryorsFps::Magazine(SidearmDesign);
@@ -207,6 +211,8 @@ void APryorsCharacter::ServerSwap_Implementation()
     if (!OnFootNow() || HasCase() || SwapLocked()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(GetController()); PC && PC->FieldReady() &&
         !PC->FieldOwnsDesign(bCompact ? PrimaryDesign : SidearmDesign)) return;
+    const double Now=Clock();
+    const bool bFromCommittedReload=ReloadUntil>0 && bReloadCommitted;
     TickDrawClock(0.f);
     CancelReload();
     if (auto* User=Cast<APryorsPlayerController>(Controller)) User->DropUse(*this);
@@ -214,8 +220,23 @@ void APryorsCharacter::ServerSwap_Implementation()
     bCompact=!bCompact;
     SwapCadence(Before);
     bHolstered=false;
-    SwapReady=Clock()+.47;
-    EquipUntil=Clock()+DrawClock.Remaining(DesignIndex());
+    const int32 After=DesignIndex();
+    const bool bCancelReturn=!bFromCommittedReload && After==ReloadCancelDesign && Now<=ReloadCancelExpire;
+    if (bFromCommittedReload)
+    {
+        ReloadCancelDesign=Before;
+        ReloadCancelExpire=Now+1.;
+        SwapReady=Now+PryorsFps::ReloadCancelSwapLock;
+        EquipUntil=Now+DrawClock.Remaining(After);
+    }
+    else
+    {
+        ReloadCancelDesign=INDEX_NONE;
+        ReloadCancelExpire=0.;
+        SwapReady=Now+.47;
+        const double Left=DrawClock.Remaining(After);
+        EquipUntil=Now+(bCancelReturn ? FMath::Max(Left,PryorsFps::ReloadCancelMinDraw(After)) : Left);
+    }
     ForceNetUpdate();
 }
 void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
@@ -246,6 +267,8 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
             ForceNetUpdate();
             return;
         }
+        const double Now=Clock();
+        const bool bFromCommittedReload=!bStow && !bSeat && ReloadUntil>0 && bReloadCommitted;
         CancelReload();
         // The hands change weapon or use the supply, never both. In a seat neither has a gesture.
         if (auto* User=Cast<APryorsPlayerController>(Controller); User && !bSeat) User->DropUse(*this);
@@ -255,12 +278,27 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
         if (!bStow) SwapCadence(Before);
         int32& Loaded=bCompact ? SpareCharge : Charge;
         Loaded=FMath::Min(Loaded,Capacity());
+        bHolstered=false;
+        const bool bCancelReturn=!bStow && !bSeat && !bFromCommittedReload && Choice==ReloadCancelDesign && Now<=ReloadCancelExpire;
+        if (bFromCommittedReload)
+        {
+            ReloadCancelDesign=Before;
+            ReloadCancelExpire=Now+1.;
+            SwapReady=Now+PryorsFps::ReloadCancelSwapLock;
+            EquipUntil=Now+DrawClock.Remaining(Choice);
+        }
+        else
+        {
+            ReloadCancelDesign=INDEX_NONE;
+            ReloadCancelExpire=0.;
+            SwapReady=Now+.47;
+            // A grenade put away leaves the weapon in the hand with the throw pose, in 0.25 s.
+            const double Left=bStow ? UPryorsBodyMesh::FThrowPose::DrawSeconds : DrawClock.Remaining(Choice);
+            EquipUntil=Now+(bCancelReturn ? FMath::Max(Left,PryorsFps::ReloadCancelMinDraw(Choice)) : Left);
+        }
+        ForceNetUpdate();
+        return;
     }
-    bHolstered=false;
-    SwapReady=Clock()+.47;
-    // A grenade put away leaves the weapon in the hand with the throw pose, in 0.25 s.
-    EquipUntil=Clock()+(bStow ? UPryorsBodyMesh::FThrowPose::DrawSeconds : DrawClock.Remaining(Choice));
-    ForceNetUpdate();
 }
 void APryorsCharacter::ServerPendant_Implementation()
 {
@@ -275,11 +313,13 @@ void APryorsCharacter::SwapCadence(int32 From)
     if (From==PryorsBolt::Design) ServerReady=0;
     else if (DesignIndex()==PryorsBolt::Design) ServerReady=FMath::Max(ServerReady,BoltReady);
 }
-// Another weapon, the holster or a grenade cuts the reload short. The rounds move only at its end, so none are lost.
+// Another weapon, the holster or a grenade cuts the reload short. Rounds committed past ReloadCommitPhase stay loaded.
 void APryorsCharacter::CancelReload()
 {
     ReloadUntil=0;
     bReloadChain=false;
+    bReloadEmpty=false;
+    bReloadCommitted=false;
 }
 bool APryorsCharacter::CanBreakReload() const
 {
@@ -294,7 +334,9 @@ void APryorsCharacter::ServerReload_Implementation()
     if (!Reserve()) return;
     // A supply in use keeps the hands: the automatic reload would otherwise cut it short.
     if (Consuming && !bSeat) return;
-    bReloadChain=PryorsFps::LoadsByShell(DesignIndex()) && Ammo()==0 && ShellFollows();
+    bReloadEmpty=Ammo()==0;
+    bReloadCommitted=false;
+    bReloadChain=PryorsFps::LoadsByShell(DesignIndex()) && bReloadEmpty && ShellFollows();
     ReloadUntil=Clock()+PryorsFps::ReloadSeconds(DesignIndex());
     ForceNetUpdate();
 }
@@ -325,21 +367,37 @@ namespace
 void APryorsCharacter::TickReload()
 {
     const double Now=Clock();
-    if (HasAuthority() && ReloadUntil>0 && (HasCase() || Now>=ReloadUntil))
+    if (HasAuthority() && ReloadUntil>0)
     {
-        if (!HasCase())
+        const int32 Design=DesignIndex();
+        const bool bShells=PryorsFps::LoadsByShell(Design);
+        const double Length=PryorsFps::ReloadSeconds(Design);
+        const double CommitAt=ReloadUntil-Length*(1.-PryorsFps::ReloadCommitPhase(Design,bReloadEmpty));
+        if (!HasCase() && !bShells && !bReloadCommitted && Now>=CommitAt)
         {
             int32& Loaded=bCompact ? SpareCharge : Charge;
-            const bool bShells=PryorsFps::LoadsByShell(DesignIndex());
-            const int32 Rounds=PryorsFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
+            const int32 Rounds=PryorsFps::ReloadAmount(Loaded,Capacity(),Reserve());
             auto* Shooter=Cast<APryorsPlayerController>(GetController());
-            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(DesignIndex(),Rounds) : Rounds;
-            bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
+            Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(Design,Rounds) : Rounds;
+            bReloadCommitted=true;
+            ForceNetUpdate();
         }
-        else bReloadChain=false;
-        ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+PryorsFps::ReloadSeconds(DesignIndex()) : 0;
-        bReloadChain=bReloadChain && ShellFollows();
-        ForceNetUpdate();
+        if (HasCase() || Now>=ReloadUntil)
+        {
+            if (!HasCase() && !bReloadCommitted)
+            {
+                int32& Loaded=bCompact ? SpareCharge : Charge;
+                const int32 Rounds=PryorsFps::ReloadAmount(Loaded,bShells ? FMath::Min(Loaded+1,Capacity()) : Capacity(),Reserve());
+                auto* Shooter=Cast<APryorsPlayerController>(GetController());
+                Loaded+=Shooter && Shooter->FieldReady() ? Shooter->TakeFieldAmmo(Design,Rounds) : Rounds;
+                bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
+            }
+            else bReloadChain=false;
+            ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+PryorsFps::ReloadSeconds(Design) : 0;
+            bReloadChain=bReloadChain && ShellFollows();
+            if (!ReloadUntil) { bReloadEmpty=false; bReloadCommitted=false; }
+            ForceNetUpdate();
+        }
     }
     // The next shell starts on the shared clock, without waiting for the server's update.
     if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && PryorsFps::LoadsByShell(DesignIndex()))
@@ -744,7 +802,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
         // Only the owner knows the magazine count, so the others always see the partial reload.
-        WorldReload.Update(*OuterProp,WorldDesign,State,Local && Ammo()==0);
+        WorldReload.Update(*OuterProp,WorldDesign,State,Local && (bReloadEmpty || Ammo()==0));
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     // Headless listen servers also need the downed pose for shot history.
@@ -926,7 +984,7 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const bool Local=IsLocallyControlled() && !IsBot();
     // Only the owner receives the round count. Observers use the standard take.
-    const bool Empty=Local && Ammo()==0;
+    const bool Empty=Local && (bReloadEmpty || Ammo()==0);
     const int32 Slot=PryorsWeaponAudio::ReloadSlot(Design,Empty);
     auto* Cue=PulpReloads.IsValidIndex(Slot) ? PulpReloads[Slot].Get() : nullptr;
     if (!Cue && Empty && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];

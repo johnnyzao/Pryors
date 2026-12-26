@@ -2699,7 +2699,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     // That is only known to the player who holds it, and the handle is out of reach from the left shoulder.
     const bool bDrum=Runner && Runner->DesignIndex()==PryorsDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
     const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::ReloadSeconds(Runner->DesignIndex()) : 1.;
-    const bool bDrumEmpty=bDrum && Runner->IsLocallyControlled() && !Runner->IsBot() && Runner->Ammo()==0;
+    const bool bDrumEmpty=bDrum && Runner->IsLocallyControlled() && !Runner->IsBot() && (Runner->bReloadEmpty || Runner->Ammo()==0);
     const float RestWeight=(bDrum ? 1.f : FMath::Max(ShootWeight,float(Load.Weight)));
     // The AWX's takes the magazine out and in, then holds the fore-end while the right hand works the bolt (UpdateMag).
     const bool bMag=Magazine.bOn || Magazine.Weight>0.;

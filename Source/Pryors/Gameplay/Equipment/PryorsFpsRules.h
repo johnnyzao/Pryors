@@ -34,6 +34,25 @@ namespace PryorsFps
             MatchSlot(Design==1 || Design==8).ReloadSeconds;
     }
 
+    // Phase (0..1) of the reload cycle when the rounds commit to the magazine.
+    // Switching away after this beat keeps the loaded rounds (intentional CS-style animation cancel).
+    // Empty AWX and GR-12 reloads wait for the bolt / charging handle before committing.
+    inline constexpr double ReloadCommitPhase(int32 Design,bool bEmpty)
+    {
+        if (LoadsByShell(Design)) return 1.;
+        if (Design==3) return bEmpty ? .93 : .70;
+        if (Design==6) return bEmpty ? .841 : .71;
+        if (Design==0 || Design==5 || Design==7) return .71;
+        return .73;
+    }
+
+    // Minimum re-draw time when reversing a quick-switch that cancelled a committed reload (anti-macro floor).
+    inline constexpr double ReloadCancelMinDraw(int32 Design)
+    {
+        return Design==3 ? .38 : .16;
+    }
+    inline constexpr double ReloadCancelSwapLock=.05;
+
     enum class ETrigger : uint8 { Tap, Repeat, Burst };
     struct FPattern
     {

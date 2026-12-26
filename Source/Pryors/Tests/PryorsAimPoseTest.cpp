@@ -139,15 +139,17 @@ struct FPryorsAimPoseTest
         }
     }
 
-    // Interrupt an automatic MX7 reload, a manual one and an R-880 shell chain.
+    // Interrupt an automatic MX7 reload, a manual one, an R-880 shell chain,
+    // an MX7 committed quick-switch cancel, an AWX tactical quick-switch cancel,
+    // and an AWX empty reload cancelled before the bolt closes.
     static void CheckReloadSwap(APryorsCharacter& R,APryorsPlayerController& PC,double Now)
     {
         static int32 Case=0,Phase=0,Reserve=0;
         static double At=0,Deadline=0;
         static bool Ok=true;
-        if (Case>=3 || Now<At) return;
-        const int32 Model=Case==2 ? 2 : 5;
-        const int32 Loaded=Case==1 ? 3 : 0;
+        if (Case>=6 || Now<At) return;
+        const int32 Model=Case==2 ? 2 : (Case==4 || Case==5) ? 3 : 5;
+        const int32 Loaded=Case==1 || Case==3 ? 3 : Case==4 ? 2 : 0;
         if (Phase==0)
         {
             if (!PC.FieldReady() && Now<5.) return;
@@ -155,7 +157,7 @@ struct FPryorsAimPoseTest
             Ok&=PC.EquipTestZoneItem(R,Model) && R.DesignIndex()==Model;
             R.Charge=R.Capacity();
             R.SpareCharge=8;
-            if (R.Reserve()<2)
+            if (R.Reserve()<R.Capacity())
                 Ok&=PC.BuyTestZoneAmmo(PryorsFieldGrid::AmmoOf(Model)-PryorsFieldGrid::AmmoBase);
             At=Now+1.;
             Phase=1;
@@ -167,31 +169,52 @@ struct FPryorsAimPoseTest
             R.Charge=Loaded;
             Reserve=R.Reserve();
             if (Case!=0) R.Reload();
-            At=Now+(Case==0 ? .15 : .7);
+            const double Wait=Case==0 ? .15 : Case==3 ? .98 : Case==4 ? 2.02 : Case==5 ? 2.05 : .7;
+            At=Now+Wait;
             Phase=2;
             return;
         }
-        const int32 Shells=Case==2 ? 1 : 0;
+        const bool bQuickCancel=Case==3 || Case==4;
+        const int32 ExpectedGain=Case==2 ? 1 : bQuickCancel ? R.Capacity()-Loaded : 0;
         if (Phase==2)
         {
             Deadline=R.ReloadUntil;
             R.SelectDesign(Model,true);
             Ok&=Deadline>Now && R.ReloadUntil==Deadline && !R.bHolstered;
-            if (Case==1) R.Swap();
+            if (bQuickCancel) Ok&=R.Charge==R.Capacity();
+            if (Case==1 || bQuickCancel) R.Swap();
             else R.SelectDesign(1,true);
             Ok&=R.DesignIndex()==1 && !R.ReloadUntil && !R.bReloadChain && R.EquipUntil>Now;
             UE_LOG(LogTemp,Display,TEXT("RELOAD_SWAP case=%d remaining=%.3f draw=%.3f ok=%d"),
                 Case,Deadline-Now,R.EquipUntil-Now,int(Ok));
             R.bAutoReload=false;
+            if (bQuickCancel)
+            {
+                At=Now+PryorsFps::ReloadCancelSwapLock+.02;
+                Phase=3;
+                return;
+            }
             At=FMath::Max(Deadline,R.EquipUntil)+.2;
-            Phase=3;
+            Phase=4;
             return;
         }
-        Ok&=R.SpareCharge==8 && R.Charge==Loaded+Shells && !R.ReloadUntil;
-        R.SelectDesign(Model);
-        Ok&=R.DesignIndex()==Model && R.Reserve()==Reserve-Shells;
+        if (Phase==3)
+        {
+            R.Swap();
+            const double MinDraw=PryorsFps::ReloadCancelMinDraw(Model);
+            const double DrawLeft=R.EquipUntil-Now;
+            Ok&=R.DesignIndex()==Model && R.Charge==R.Capacity() && DrawLeft>=MinDraw-.02 && R.EquipUntil<Deadline-.05;
+            UE_LOG(LogTemp,Display,TEXT("RELOAD_CANCEL case=%d model=%d draw=%.3f saved=%.3f ok=%d"),
+                Case,Model,DrawLeft,Deadline-R.EquipUntil,int(Ok));
+            At=FMath::Max(Deadline,R.EquipUntil)+.2;
+            Phase=4;
+            return;
+        }
+        Ok&=R.SpareCharge==8 && R.Charge==Loaded+ExpectedGain && !R.ReloadUntil;
+        if (R.DesignIndex()!=Model) R.SelectDesign(Model);
+        Ok&=R.DesignIndex()==Model && R.Reserve()==Reserve-ExpectedGain;
         Phase=0;
-        if (++Case==3)
+        if (++Case==6)
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s reload swap"),Ok ? TEXT("PASS") : TEXT("FAIL"));
             FPlatformMisc::RequestExit(false);
@@ -242,7 +265,8 @@ struct FPryorsAimPoseTest
         // Wait past the end to catch an extra shell.
         if (Now-At<Seconds[Case]+.8) return;
         Runner.StopFire();
-        const bool Pass=Steps && Runner.Charge==Final[Case] && !Runner.ReloadUntil && FMath::Abs(Finished-Seconds[Case])<.12;
+        const double ExpectedCommit=Seconds[Case]*PryorsFps::ReloadCommitPhase(Models[Case],Loaded[Case]==0);
+        const bool Pass=Steps && Runner.Charge==Final[Case] && !Runner.ReloadUntil && FMath::Abs(Finished-ExpectedCommit)<.12;
         Ok&=Pass;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_SHELLS case=%d model=%d loaded=%d seconds=%.3f ok=%d"),
             Case,Models[Case],Runner.Charge,Finished,int(Pass));

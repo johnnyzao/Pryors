@@ -123,6 +123,12 @@ public:
     UPROPERTY(Replicated) double ReloadUntil = 0;
     // The R-880 was empty and another shell follows the one going in.
     UPROPERTY(Replicated) bool bReloadChain = false;
+    // Whether the current reload started from an empty magazine (kept stable after mid-reload commit).
+    UPROPERTY(Replicated) bool bReloadEmpty = false;
+    // Server-only: rounds already committed at ReloadCommitPhase, and quick-switch cancel tracking.
+    bool bReloadCommitted = false;
+    int32 ReloadCancelDesign = INDEX_NONE;
+    double ReloadCancelExpire = 0.;
     bool ShellFollows() const { return Ammo()+1<Capacity() && Reserve()>1; }
     // A shot may interrupt a reload that loads shell by shell. Bots always finish it.
     bool CanBreakReload() const;
