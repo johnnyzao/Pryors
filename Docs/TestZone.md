@@ -38,6 +38,7 @@ Walls, roofs, roads and pavements use the shared surfaces of [Town](../Assets/En
 - [PryorsTestTownBuildings.inl](../Source/Pryors/Visuals/PryorsTestTownBuildings.inl) holds the building types. `python Tools/build_testzone_buildings.py` takes them out of the city plans. To add one, name it in `TYPES`, run the tool and place it with `TOWN_BUILDING`.
 - [PryorsTestTown.cpp](../Source/Pryors/Visuals/PryorsTestTown.cpp) builds it, on the server and on every client.
 - `FPryorsBlock::TendTown` spawns the furniture, one piece per frame. Pieces that open ask for the key held down, without tools ([times](Heists.md#opening-times)). An opened piece closes and refills when the player is more than 6 m away, and all of them hold loot, the fridge included. Shelves show five or ten small things, taken all at once ([rules](Heists.md#shelves)). Alpha-Tester rooms get the buildings without this furniture.
+- The furniture that opens gives the sets of `PryorsTownLootRules.h`, one after the other on each refill, so every rarity turns up without luck. See [TestZone loot](Heists.md#testzone-loot). `python Tests/town_loot.py` checks the sets and reads the pieces from `PryorsTestTownPlan.inl`: run it after adding or removing a `TOWN_PIECE`.
 - `TOWN_CASH` places the cash table, which `APryorsPlayerController::CashTick` builds for an administrator playing alone. One press of **E**, standing still, takes everything within reach that fits in the backpack. While the player can take money, the furniture beside it shows no caption, because the key belongs to the table.
 
 `TOWN_PROP` uses `/Game/Pryors/Environments/Interiors/SM_<Asset>` when it has been imported and a plain block of the same size until then, so a finished prop appears without a code change. `TOWN_PIECE` draws a model of the furniture block kit; its final meshes take over once imported, through `PryorsFurnitureMeshes.h`. The seven targets at the end of the range do the same with `SM_RangeTarget`.
@@ -48,6 +49,7 @@ To bring in the final look, run `Tools/import_town_surfaces.py` then `Tools/impo
 
 ```
 python Tests/testzone_town.py
+python Tests/town_loot.py
 python Tests/furniture_meshes.py
 python Tests/languages.py
 ```

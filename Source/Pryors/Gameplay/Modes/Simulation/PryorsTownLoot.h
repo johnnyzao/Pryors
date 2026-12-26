@@ -1,0 +1,54 @@
+#pragma once
+
+#include "PryorsGameMode.h"
+#include "PryorsFieldGrid.h"
+#include "PryorsRules.h"
+#include "PryorsShipyard.h"
+#include "PryorsTestTown.h"
+#include "PryorsTownLootRules.h"
+#include "PryorsTradeRules.h"
+
+// Puts the sets of PryorsTownLootRules.h into the furniture of the TestZone town. The heist sites keep their own tables.
+namespace PryorsTownLoot
+{
+    static_assert(Bag1==PryorsTrade::Duffel1 && Vest1==PryorsTrade::Harbor && RepairKit==PryorsTrade::RepairKit &&
+        MedicKit==PryorsTrade::MedicKit && Pills==PryorsTrade::Pills && Regenerator==PryorsTrade::Regenerator);
+    static_assert(MK4A==PryorsFieldGrid::WeaponBase && DesertHawk==MK4A+Shipyard::Count-1);
+    static_assert(Silk==PryorsFieldGrid::Silk && Watch==PryorsFieldGrid::Watch && Cash==PryorsFieldGrid::Cash);
+    static_assert(Mist==PryorsFieldGrid::UtilityBase+Caldera::Mist && Shock==PryorsFieldGrid::UtilityBase+Caldera::Shock &&
+        Light==PryorsFieldGrid::UtilityBase+Caldera::Light && Gas==PryorsFieldGrid::UtilityBase+Caldera::Gas);
+    static_assert(PistolAmmo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::PistolAmmo &&
+        Shells==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells && Pouch1==PryorsFieldGrid::PouchBase);
+    static_assert(int(Legendary)==int(PryorsFieldGrid::Legendary));
+
+    // Index is the place of the piece in PryorsTestTown::Pieces. Each call moves that piece on to its next set.
+    inline TArray<FPryorsFieldItem> Fill(APryorsGameMode& GM,int32 Index,int32 Model)
+    {
+        // A new world starts over, so the first walk is always the same.
+        static TWeakObjectPtr<UWorld> World;
+        static TMap<int32,int32> Visits;
+        if (World.Get()!=GM.GetWorld())
+        {
+            World=GM.GetWorld();
+            Visits.Reset();
+        }
+        const auto Pieces=PryorsTestTown::Pieces();
+        int32 Twin=0;
+        for (int32 I=0;I<Index;++I) Twin+=Pieces[I].Model==Model;
+        TArray<FPryorsFieldItem> Stock;
+        const FSet* Set=At(Model,Twin,Visits.FindOrAdd(Index)++);
+        if (!Set) return Stock;
+        for (const FPick& Pick:Set->Picks)
+        {
+            if (!Pick.Kind) break;
+            FPryorsFieldItem Item{GM.AllocateFieldItem(),uint8(Pick.Kind),0,false};
+            Item.Count=FMath::RandRange(Pick.Low,Pick.High);
+            Item.Rarity=uint8(Pick.Rarity);
+            // A vest found here is whole, ready to wear.
+            if (PryorsFieldGrid::IsVest(Item.Kind)) Item.StoredArmor=PryorsRules::PlateCapacity(Item.Kind);
+            if (!PryorsFieldGrid::Insert(Stock,Item))
+                UE_LOG(LogTemp,Error,TEXT("PRYORS_TESTZONE loot does not fit: model=%d kind=%d"),Model,Pick.Kind);
+        }
+        return Stock;
+    }
+}

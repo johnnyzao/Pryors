@@ -297,7 +297,9 @@ void APryorsPlayerController::Probe()
                     if (Arg==TEXT("drawers"))
                         for (const auto& Piece:PryorsTestTown::Pieces())
                             if (!Piece.Model) Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At);
-                    Spot=FPryorsBlock::Origin+Place.TransformPosition(FVector(85,0,100));
+                    // Offset the pawn so the right shoulder ray hits the drawers, not the gap beside them.
+                    const FVector Stand=Arg==TEXT("drawers") ? FVector(135,60,100) : FVector(85,0,100);
+                    Spot=FPryorsBlock::Origin+Place.TransformPosition(Stand);
                     Aim=FRotator(-24,Place.Rotator().Yaw+180,0);
                 }
                 GetPawn()->SetActorLocation(Spot,false,nullptr,ETeleportType::TeleportPhysics);

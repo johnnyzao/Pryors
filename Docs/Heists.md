@@ -192,3 +192,30 @@ It only runs while the player stands still, on foot, crouched or not. A press on
 The gold cart uses the server path of the shelves, item by item. The path of the hand and the flight are in [PryorsDragSolver.inl](../Source/Pryors/Visuals/Characters/PryorsDragSolver.inl), at most nine objects are in the air at once, without shadows, and the sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Safes and car boots do not use it, because their loot is not in sight.
 
 [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.
+
+### TestZone loot
+
+The furniture of the town exists to try the effects above, so nothing rare depends on luck. Each model has its own sets of items in [PryorsTownLootRules.h](../Source/Pryors/Gameplay/Modes/Simulation/PryorsTownLootRules.h), and a piece moves on to its next set every time it refills. Only the amounts are drawn. Two pieces of the same model start at different sets. A new match starts over.
+
+| Piece | Sets | What it gives |
+|---|---|---|
+| Drawers | 3 | Lockpick, cash, ring, coins, diamonds, backpack, pistol, documents, pouch, gold bar |
+| Nightstand | 4 | Pistol, painkillers, cash, watch, ring, necklace, diamonds, syringe |
+| Double wardrobe | 4 | Backpacks, vests, silk, camera, console, plates, SMG, pouch, painting, violin |
+| Kitchen cabinet | 4 | Cutlery, liquor, medic kit, cash, coins, statuette, pistol, cocaine, gold bar |
+| Fridge | 4 | Liquor, medicine, adrenaline, regenerator, cocaine, surgical supplies, antibiotics, pistol, cash |
+| Safes | 4 small, 3 large | Cash up to full stacks, jewels, documents, gold bars, statuette, painting, violin, pistol or SMG, pouch |
+| Register | 4 | Cash, tobacco, phone, pistol, coins, diamonds, gold bar |
+| Glass display | 4 | Three pistols, jewels, coins and gold, or electronics |
+| Jewelry counter | 3 | Jewels, watches, statuette, gold bars, pistol |
+| ATM | 4 | Cash only, one amount for each picture of a stack |
+| Metal locker | 4 | Weapons from Common to Covert with their ammunition, grenades, vest, backpack, medic kit, syringe |
+| Filing cabinet, office desk | 4 each | Documents, laptop, phone, camera, necklace, cash, pistol, pouch, gold bar |
+| Pharmacy cabinet, nursing cart | 3 each | Painkillers, medic kits, medicine, surgical supplies, antibiotics, syringe, adrenaline, regenerator, cocaine, backpack |
+| Evidence box | 4 | Weapons, ammunition, cocaine, grenades, crowbar, phone, jewels, cash, gold bar |
+| Gun cabinet | 4 | Six weapons, one of each rarity. Also Legendary rifles and sniper, all grenades, plates, vest, ammunition |
+| Wooden crate | 4 | Grenades, repair kit, rifle and shotgun, SMG, liquor, console, painting |
+| Shipping container | 3 | Every backpack and a server, tools and SMG, or electronics, painting and violin |
+| Bookcase, shop shelf | 3 each | Small things with a model of their own: liquor, tobacco, perfume, medicine, supplies, cash, grenades |
+
+Every piece with reels goes through the six rarities within its three or four sets, with at least two items in each. The ATM is the exception. The first nightstand, wardrobe, kitchen cabinet and fridge show the six between them on the first visit. Vests come whole. `python Tests/town_loot.py` checks this against the sizes, stacks and pictures of the game, and `--list` prints every set.

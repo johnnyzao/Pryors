@@ -17,7 +17,7 @@
 #include "PryorsContact.h"
 #include "PryorsFieldCache.h"
 #include "PryorsTestTown.h"
-#include "Heists/HouseLoot.h"
+#include "PryorsTownLoot.h"
 #include "Heists/HouseDraw.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -271,42 +271,13 @@ static bool OpensInTown(int32 Model) { return Model==4 || PryorsHeistAdmin::Stor
 void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
 {
     const auto Pieces=PryorsTestTown::Pieces();
-    const auto Fill=[&GM](int32 Model)
-    {
-        TArray<FPryorsFieldItem> Stock;
-        const auto Put=[&](int32 Kind,int32 Count)
-        {
-            FPryorsFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
-            Item.Count=Count;
-            Stock.Add(Item);
-        };
-        // Shelves show small things that fit in one hand: 112 to 119 are bottles, tobacco, perfume and medicine.
-        if (Model==5 || Model==10)
-        {
-            using namespace PryorsTrade;
-            static constexpr int32 Shop[]={112,112,112,112,112,113,114,119,114,113,
-                Pills,Syringe,Plate,Cocaine,Pills};
-            static constexpr int32 Home[]={112,112,114,113,PryorsFieldGrid::Cash};
-            const auto Goods=Model==10 ? MakeArrayView(Shop) : MakeArrayView(Home);
-            for (const int32 Kind:Goods) Put(Kind,Kind==PryorsFieldGrid::Cash ? FMath::RandRange(30,90) : 1);
-            return Stock;
-        }
-        if (!OpensInTown(Model)) return Stock;
-        const auto Roll=[](int32 Low,int32 High) { return FMath::RandRange(Low,High); };
-        BayHeists::RollHouse(!Model ? 0 : Model==7 || Model==8 ? 2 : 1,Roll,[&](int32 Kind,int32 Count)
-        {
-            FPryorsFieldItem Item{GM.AllocateFieldItem(),uint8(Kind),uint8(Stock.Num()),false};
-            Item.Count=Count;
-            Stock.Add(Item);
-        });
-        return Stock;
-    };
     // Everything that opens holds something here, so it can be tried at any time. The draw of the heist sites stays there.
-    const auto Refill=[&](APryorsFieldCache& Box,int32 Model)
+    const auto Refill=[&](APryorsFieldCache& Box,int32 Index)
     {
+        const int32 Model=Pieces[Index].Model;
         const bool bBare=!OpensInTown(Model);
         if (bBare) Box.Stock.Reset();
-        else Box.Stock=Fill(Model);
+        else Box.Stock=PryorsTownLoot::Fill(GM,Index,Model);
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
         Box.Dress();
@@ -320,7 +291,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         if (Box)
         {
             Box->HeistSite=-2-Piece.Model;
-            Refill(*Box,Piece.Model);
+            Refill(*Box,TownFurniture.Num());
         }
         TownFurniture.Add(Box);
         if (TownFurniture.Num()==Pieces.Num())
@@ -341,7 +312,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     };
     for (int32 I=0;I<Pieces.Num();++I)
         if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState && Away(*Box))
-            Refill(*Box,Pieces[I].Model);
+            Refill(*Box,I);
 }
 
 void FPryorsBlock::Step(APryorsGameMode& GM)

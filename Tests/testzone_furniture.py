@@ -30,15 +30,15 @@ def shot(name):
 
 def refills():
     text = (bay.folder / f"{who}.log").read_text(encoding="utf-8", errors="replace")
-    return len(re.findall(r"PRYORS_TESTZONE furniture=Drawers items=2", text))
+    return [int(n) for n in re.findall(r"PRYORS_TESTZONE furniture=Drawers items=(\d+)", text)]
 
 
 def run():
     h.start_checked(who, "/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=0", "-HeistTest", "-multiprocess",
                     "-NoSaveConfig", "-NoAssetRegistryCacheWrite", render=True)
     bay.wait(who, r"PRYORS_TESTZONE_STATE .* ms=\d{4,} ", 240)
-    time.sleep(4)
-    h.check(refills() == 1, "furniture missing", refills())
+    bay.wait(who, "PRYORS_TESTZONE town furniture=", 60)
+    h.check(refills() == [6], "unexpected first drawer set", refills())
     shot("entrance")
     bay.send(who, "testzone cash")
     time.sleep(1)
@@ -68,7 +68,7 @@ def run():
     shot("open-closed-panel")
     bay.send(who, "testzone entrance")
     time.sleep(1)
-    h.check(refills() == 2, "no refill after walking away", refills())
+    h.check(refills() == [6, 5], "unexpected drawer refill after walking away", refills())
     shot("away")
     print("PASS TestZone furniture: present, opened, refilled", bay.folder, flush=True)
 
