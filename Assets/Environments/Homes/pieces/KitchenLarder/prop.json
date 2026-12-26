@@ -1,0 +1,32 @@
+{
+ "id": "KitchenLarder",
+ "family": "HomeKitchen",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "floor",
+ "budget": 290,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  82.0,
+  71.3,
+  185.0
+ ]
+}

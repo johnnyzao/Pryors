@@ -1,0 +1,93 @@
+{
+ "id": "Hoist",
+ "title": "Engine hoist",
+ "family": "HoistProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  100,
+  160,
+  180
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Hoist"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -74.0,
+      0.0,
+      9.25
+     ],
+     "size_cm": [
+      12,
+      100,
+      18.5
+     ]
+    },
+    {
+     "centre_cm": [
+      6.0,
+      -45.0,
+      8.75
+     ],
+     "size_cm": [
+      148,
+      9.0,
+      17.5
+     ]
+    },
+    {
+     "centre_cm": [
+      6.0,
+      45.0,
+      8.75
+     ],
+     "size_cm": [
+      148,
+      9.0,
+      17.5
+     ]
+    },
+    {
+     "centre_cm": [
+      -67.0,
+      0.0,
+      90.25
+     ],
+     "size_cm": [
+      26,
+      12,
+      143.5
+     ]
+    },
+    {
+     "centre_cm": [
+      -0.5,
+      0.0,
+      167.0
+     ],
+     "size_cm": [
+      107,
+      10,
+      26
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

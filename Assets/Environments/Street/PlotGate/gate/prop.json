@@ -1,0 +1,157 @@
+{
+ "family": "GateProps",
+ "sheet": "..",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "content": "Neighbourhood",
+ "tile": "x",
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "id": "PlotGate",
+ "title": "Portão blindado",
+ "size_cm": [
+  1129,
+  124,
+  330
+ ],
+ "mount": "floor",
+ "budget": 2000,
+ "moves": {
+  "Leaf": {
+   "offset_cm": [
+    0,
+    540,
+    0
+   ]
+  }
+ },
+ "meshes": {
+  "_PillarLeft": {
+   "parts": [
+    "PillarLeft"
+   ],
+   "pivot_cm": [
+    0,
+    280,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      165
+     ],
+     "size_cm": [
+      60,
+      60,
+      330
+     ]
+    }
+   ]
+  },
+  "_PillarRight": {
+   "parts": [
+    "PillarRight"
+   ],
+   "pivot_cm": [
+    0,
+    -280,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      165
+     ],
+     "size_cm": [
+      60,
+      60,
+      330
+     ]
+    }
+   ]
+  },
+  "_Track": {
+   "parts": [
+    "Track"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -70.5,
+      334,
+      21.5
+     ],
+     "size_cm": [
+      25,
+      32,
+      43
+     ]
+    },
+    {
+     "centre_cm": [
+      -65,
+      285,
+      148
+     ],
+     "size_cm": [
+      8,
+      8,
+      296
+     ]
+    },
+    {
+     "centre_cm": [
+      -47,
+      -272,
+      142
+     ],
+     "size_cm": [
+      24,
+      20,
+      284
+     ]
+    }
+   ]
+  },
+  "_Leaf": {
+   "parts": [
+    "Leaf"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -47,
+      0,
+      78
+     ],
+     "size_cm": [
+      8,
+      530,
+      148
+     ]
+    },
+    {
+     "centre_cm": [
+      -47,
+      0,
+      226
+     ],
+     "size_cm": [
+      8,
+      530,
+      108
+     ]
+    }
+   ]
+  }
+ }
+}

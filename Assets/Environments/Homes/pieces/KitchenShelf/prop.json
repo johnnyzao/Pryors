@@ -1,0 +1,32 @@
+{
+ "id": "KitchenShelf",
+ "family": "HomeKitchen",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "wall",
+ "budget": 670,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  124.0,
+  26.0,
+  75.0
+ ]
+}

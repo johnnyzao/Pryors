@@ -1,0 +1,17 @@
+{
+ "SM_PlotWall_Base_L0": 18,
+ "SM_PlotWall_Base_L1": 14,
+ "SM_PlotWall_Base_L2": 10,
+ "SM_PlotWall_Bars_L0": 412,
+ "SM_PlotWall_Bars_L1": 220,
+ "SM_PlotWall_Bars_L2": 124,
+ "SM_PlotWall_Post_L0": 20,
+ "SM_PlotWall_Post_L1": 10,
+ "SM_PlotWall_Post_L2": 8,
+ "SM_PlotWall_Pillar_L0": 60,
+ "SM_PlotWall_Pillar_L1": 20,
+ "SM_PlotWall_Pillar_L2": 18,
+ "SM_PlotWall_Corner_L0": 60,
+ "SM_PlotWall_Corner_L1": 20,
+ "SM_PlotWall_Corner_L2": 18
+}

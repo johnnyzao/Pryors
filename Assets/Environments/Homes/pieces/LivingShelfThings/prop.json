@@ -1,0 +1,32 @@
+{
+ "id": "LivingShelfThings",
+ "family": "HomeLiving",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "floor",
+ "budget": 280,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  133.07,
+  28.44,
+  71.0
+ ]
+}

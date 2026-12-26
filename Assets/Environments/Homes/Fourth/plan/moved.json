@@ -1,0 +1,1485 @@
+{
+ "axes": "old_box_plan and new_box_plan: x0, y0, x1, y1 in metres of plan.json, street gate line at y 17. old_solid and new_solid: the same box in the axes of FourthSolids (y + 4.28), floor height, height",
+ "moved": [
+  {
+   "id": "mesinha",
+   "name": "Mesa baixa",
+   "pieces": [
+    "LivingLowTable"
+   ],
+   "old_box_plan": [
+    -23.3,
+    -7.2,
+    -22.1,
+    -6.5
+   ],
+   "old_z": 0.0,
+   "old_height": 0.42,
+   "new_box_plan": [
+    -23.3,
+    -7.17,
+    -22.1,
+    -6.52
+   ],
+   "new_z": 0.0,
+   "new_height": 0.42,
+   "old_solid": [
+    [
+     -23.3,
+     -2.92,
+     -22.1,
+     -2.22
+    ],
+    0.0,
+    0.42
+   ],
+   "new_solid": [
+    [
+     -23.3,
+     -2.89,
+     -22.1,
+     -2.24
+    ],
+    0.0,
+    0.42
+   ]
+  },
+  {
+   "id": "tv",
+   "name": "Televisão em caixotes",
+   "pieces": [],
+   "old_box_plan": [
+    -23.6,
+    -9.6,
+    -21.8,
+    -9.1
+   ],
+   "old_z": 0.0,
+   "old_height": 1.2,
+   "new_box_plan": [
+    -23.52,
+    -9.67,
+    -21.88,
+    -9.02
+   ],
+   "new_z": 0.0,
+   "new_height": 1.04,
+   "old_solid": [
+    [
+     -23.6,
+     -5.32,
+     -21.8,
+     -4.82
+    ],
+    0.0,
+    1.2
+   ],
+   "new_solid": [
+    [
+     -23.52,
+     -5.39,
+     -21.88,
+     -4.74
+    ],
+    0.0,
+    1.04
+   ]
+  },
+  {
+   "id": "comoda",
+   "name": "Cómoda",
+   "pieces": [
+    "OldDresser"
+   ],
+   "old_box_plan": [
+    -26.0,
+    -8.9,
+    -25.5,
+    -7.9
+   ],
+   "old_z": 0.0,
+   "old_height": 0.85,
+   "new_box_plan": [
+    -25.97,
+    -8.98,
+    -25.44,
+    -7.86
+   ],
+   "new_z": 0.0,
+   "new_height": 0.85,
+   "old_solid": [
+    [
+     -26.0,
+     -4.62,
+     -25.5,
+     -3.62
+    ],
+    0.0,
+    0.85
+   ],
+   "new_solid": [
+    [
+     -25.97,
+     -4.7,
+     -25.44,
+     -3.58
+    ],
+    0.0,
+    0.85
+   ]
+  },
+  {
+   "id": "caixas1",
+   "name": "Caixas por abrir",
+   "pieces": [
+    "OldBoxShut",
+    "OldBoxShut",
+    "OldBoxShut"
+   ],
+   "old_box_plan": [
+    -19.5,
+    -12.6,
+    -18.6,
+    -11.6
+   ],
+   "old_z": 0.0,
+   "old_height": 0.8,
+   "new_box_plan": [
+    -19.94,
+    -12.57,
+    -18.65,
+    -12.02
+   ],
+   "new_z": 0.0,
+   "new_height": 0.84,
+   "old_solid": [
+    [
+     -19.5,
+     -8.32,
+     -18.6,
+     -7.32
+    ],
+    0.0,
+    0.8
+   ],
+   "new_solid": [
+    [
+     -19.94,
+     -8.29,
+     -18.65,
+     -7.74
+    ],
+    0.0,
+    0.84
+   ]
+  },
+  {
+   "id": "tabuas",
+   "name": "Tábuas e baldes de tinta",
+   "pieces": [
+    "BrickBoardsLeaning"
+   ],
+   "old_box_plan": [
+    -26.0,
+    -12.6,
+    -24.2,
+    -12.0
+   ],
+   "old_z": 0.0,
+   "old_height": 0.5,
+   "new_box_plan": [
+    -25.96,
+    -12.6,
+    -23.52,
+    -12.22
+   ],
+   "new_z": 0.0,
+   "new_height": 1.21,
+   "old_solid": [
+    [
+     -26.0,
+     -8.32,
+     -24.2,
+     -7.72
+    ],
+    0.0,
+    0.5
+   ],
+   "new_solid": [
+    [
+     -25.96,
+     -8.32,
+     -23.52,
+     -7.94
+    ],
+    0.0,
+    1.21
+   ]
+  },
+  {
+   "id": "aparador",
+   "name": "Aparador",
+   "pieces": [
+    "OldDresser"
+   ],
+   "old_box_plan": [
+    -14.65,
+    -9.5,
+    -14.2,
+    -8.5
+   ],
+   "old_z": 0.0,
+   "old_height": 0.85,
+   "new_box_plan": [
+    -14.76,
+    -9.43,
+    -14.23,
+    -8.31
+   ],
+   "new_z": 0.0,
+   "new_height": 0.85,
+   "old_solid": [
+    [
+     -14.65,
+     -5.22,
+     -14.2,
+     -4.22
+    ],
+    0.0,
+    0.85
+   ],
+   "new_solid": [
+    [
+     -14.76,
+     -5.15,
+     -14.23,
+     -4.03
+    ],
+    0.0,
+    0.85
+   ]
+  },
+  {
+   "id": "caixas2",
+   "name": "Caixas por abrir",
+   "pieces": [
+    "OldBoxShut",
+    "OldBoxShut"
+   ],
+   "old_box_plan": [
+    -18.4,
+    -12.5,
+    -17.7,
+    -11.6
+   ],
+   "old_z": 0.0,
+   "old_height": 0.7,
+   "new_box_plan": [
+    -18.36,
+    -12.57,
+    -17.7,
+    -12.03
+   ],
+   "new_z": 0.0,
+   "new_height": 0.84,
+   "old_solid": [
+    [
+     -18.4,
+     -8.22,
+     -17.7,
+     -7.32
+    ],
+    0.0,
+    0.7
+   ],
+   "new_solid": [
+    [
+     -18.36,
+     -8.29,
+     -17.7,
+     -7.75
+    ],
+    0.0,
+    0.84
+   ]
+  },
+  {
+   "id": "balcao",
+   "name": "Balcão da cozinha",
+   "pieces": [
+    "Counter"
+   ],
+   "old_box_plan": [
+    -14.0,
+    -8.82,
+    -9.95,
+    -8.2
+   ],
+   "old_z": 0.0,
+   "old_height": 0.9,
+   "new_box_plan": [
+    -13.99,
+    -8.82,
+    -9.92,
+    -8.2
+   ],
+   "new_z": 0.0,
+   "new_height": 0.9,
+   "old_solid": [
+    [
+     -14.0,
+     -4.54,
+     -9.95,
+     -3.92
+    ],
+    0.0,
+    0.9
+   ],
+   "new_solid": [
+    [
+     -13.99,
+     -4.54,
+     -9.92,
+     -3.92
+    ],
+    0.0,
+    0.9
+   ]
+  },
+  {
+   "id": "fogao",
+   "name": "Fogão",
+   "pieces": [
+    "Cooker"
+   ],
+   "old_box_plan": [
+    -14.0,
+    -9.5,
+    -13.35,
+    -8.85
+   ],
+   "old_z": 0.0,
+   "old_height": 0.9,
+   "new_box_plan": [
+    -14.0,
+    -9.46,
+    -13.36,
+    -8.86
+   ],
+   "new_z": 0.0,
+   "new_height": 0.88,
+   "old_solid": [
+    [
+     -14.0,
+     -5.22,
+     -13.35,
+     -4.57
+    ],
+    0.0,
+    0.9
+   ],
+   "new_solid": [
+    [
+     -14.0,
+     -5.18,
+     -13.36,
+     -4.58
+    ],
+    0.0,
+    0.88
+   ]
+  },
+  {
+   "id": "frigorifico",
+   "name": "Frigorífico",
+   "pieces": [
+    "KitchenLarder"
+   ],
+   "old_box_plan": [
+    -8.95,
+    -12.6,
+    -8.2,
+    -11.9
+   ],
+   "old_z": 0.0,
+   "old_height": 1.8,
+   "new_box_plan": [
+    -8.94,
+    -12.56,
+    -8.23,
+    -11.74
+   ],
+   "new_z": 0.0,
+   "new_height": 1.85,
+   "old_solid": [
+    [
+     -8.95,
+     -8.32,
+     -8.2,
+     -7.62
+    ],
+    0.0,
+    1.8
+   ],
+   "new_solid": [
+    [
+     -8.94,
+     -8.28,
+     -8.23,
+     -7.46
+    ],
+    0.0,
+    1.85
+   ]
+  },
+  {
+   "id": "mesa",
+   "name": "Mesa",
+   "pieces": [
+    "BanditTable"
+   ],
+   "old_box_plan": [
+    -12.3,
+    -11.1,
+    -10.6,
+    -10.2
+   ],
+   "old_z": 0.0,
+   "old_height": 0.76,
+   "new_box_plan": [
+    -12.4,
+    -11.15,
+    -10.5,
+    -10.15
+   ],
+   "new_z": 0.0,
+   "new_height": 0.76,
+   "old_solid": [
+    [
+     -12.3,
+     -6.82,
+     -10.6,
+     -5.92
+    ],
+    0.0,
+    0.76
+   ],
+   "new_solid": [
+    [
+     -12.4,
+     -6.87,
+     -10.5,
+     -5.87
+    ],
+    0.0,
+    0.76
+   ]
+  },
+  {
+   "id": "cama",
+   "name": "Cama",
+   "pieces": [
+    "OldBed"
+   ],
+   "old_box_plan": [
+    -23.5,
+    -20.8,
+    -21.7,
+    -18.7
+   ],
+   "old_z": 0.0,
+   "old_height": 0.55,
+   "new_box_plan": [
+    -23.48,
+    -20.77,
+    -21.72,
+    -18.53
+   ],
+   "new_z": 0.0,
+   "new_height": 1.0,
+   "old_solid": [
+    [
+     -23.5,
+     -16.52,
+     -21.7,
+     -14.42
+    ],
+    0.0,
+    0.55
+   ],
+   "new_solid": [
+    [
+     -23.48,
+     -16.49,
+     -21.72,
+     -14.25
+    ],
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "id": "roupeiro",
+   "name": "Roupeiro",
+   "pieces": [
+    "HomeWardrobe"
+   ],
+   "old_box_plan": [
+    -20.59,
+    -17.0,
+    -20.0,
+    -15.4
+   ],
+   "old_z": 0.0,
+   "old_height": 2.1,
+   "new_box_plan": [
+    -20.62,
+    -18.46,
+    -20.03,
+    -15.26
+   ],
+   "new_z": 0.0,
+   "new_height": 2.0,
+   "old_solid": [
+    [
+     -20.59,
+     -12.72,
+     -20.0,
+     -11.12
+    ],
+    0.0,
+    2.1
+   ],
+   "new_solid": [
+    [
+     -20.62,
+     -14.18,
+     -20.03,
+     -10.98
+    ],
+    0.0,
+    2.0
+   ]
+  },
+  {
+   "id": "comoda2",
+   "name": "Cómoda",
+   "pieces": [
+    "OldDresser"
+   ],
+   "old_box_plan": [
+    -26.0,
+    -20.8,
+    -25.2,
+    -20.3
+   ],
+   "old_z": 0.0,
+   "old_height": 0.85,
+   "new_box_plan": [
+    -25.94,
+    -20.77,
+    -24.82,
+    -20.24
+   ],
+   "new_z": 0.0,
+   "new_height": 0.85,
+   "old_solid": [
+    [
+     -26.0,
+     -16.52,
+     -25.2,
+     -16.02
+    ],
+    0.0,
+    0.85
+   ],
+   "new_solid": [
+    [
+     -25.94,
+     -16.49,
+     -24.82,
+     -15.96
+    ],
+    0.0,
+    0.85
+   ]
+  },
+  {
+   "id": "duche",
+   "name": "Duche",
+   "pieces": [
+    "OldShower"
+   ],
+   "old_box_plan": [
+    -17.7,
+    -20.8,
+    -16.6,
+    -19.7
+   ],
+   "old_z": 0.0,
+   "old_height": 2.0,
+   "new_box_plan": [
+    -17.62,
+    -20.77,
+    -16.63,
+    -19.78
+   ],
+   "new_z": 0.0,
+   "new_height": 1.78,
+   "old_solid": [
+    [
+     -17.7,
+     -16.52,
+     -16.6,
+     -15.42
+    ],
+    0.0,
+    2.0
+   ],
+   "new_solid": [
+    [
+     -17.62,
+     -16.49,
+     -16.63,
+     -15.5
+    ],
+    0.0,
+    1.78
+   ]
+  },
+  {
+   "id": "sanita1",
+   "name": "Sanita",
+   "pieces": [
+    "OldToilet"
+   ],
+   "old_box_plan": [
+    -19.0,
+    -20.8,
+    -18.55,
+    -20.1
+   ],
+   "old_z": 0.0,
+   "old_height": 0.8,
+   "new_box_plan": [
+    -18.98,
+    -20.77,
+    -18.52,
+    -20.08
+   ],
+   "new_z": 0.0,
+   "new_height": 0.9,
+   "old_solid": [
+    [
+     -19.0,
+     -16.52,
+     -18.55,
+     -15.82
+    ],
+    0.0,
+    0.8
+   ],
+   "new_solid": [
+    [
+     -18.98,
+     -16.49,
+     -18.52,
+     -15.8
+    ],
+    0.0,
+    0.9
+   ]
+  },
+  {
+   "id": "lavatorio1",
+   "name": "Lavatório",
+   "pieces": [
+    "OldBasin"
+   ],
+   "old_box_plan": [
+    -17.08,
+    -19.0,
+    -16.6,
+    -18.3
+   ],
+   "old_z": 0.0,
+   "old_height": 0.88,
+   "new_box_plan": [
+    -17.11,
+    -18.98,
+    -16.63,
+    -18.33
+   ],
+   "new_z": 0.0,
+   "new_height": 1.0,
+   "old_solid": [
+    [
+     -17.08,
+     -14.72,
+     -16.6,
+     -14.02
+    ],
+    0.0,
+    0.88
+   ],
+   "new_solid": [
+    [
+     -17.11,
+     -14.7,
+     -16.63,
+     -14.05
+    ],
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "id": "banheira",
+   "name": "Banheira",
+   "pieces": [
+    "BanditBathtub"
+   ],
+   "old_box_plan": [
+    -19.8,
+    -17.9,
+    -18.1,
+    -17.15
+   ],
+   "old_z": 0.0,
+   "old_height": 0.55,
+   "new_box_plan": [
+    -19.77,
+    -17.87,
+    -18.07,
+    -17.12
+   ],
+   "new_z": 0.0,
+   "new_height": 0.71,
+   "old_solid": [
+    [
+     -19.8,
+     -13.62,
+     -18.1,
+     -12.87
+    ],
+    0.0,
+    0.55
+   ],
+   "new_solid": [
+    [
+     -19.77,
+     -13.59,
+     -18.07,
+     -12.84
+    ],
+    0.0,
+    0.71
+   ]
+  },
+  {
+   "id": "sanita2",
+   "name": "Sanita",
+   "pieces": [
+    "HomeToilet"
+   ],
+   "old_box_plan": [
+    -17.3,
+    -17.3,
+    -16.6,
+    -16.85
+   ],
+   "old_z": 0.0,
+   "old_height": 0.8,
+   "new_box_plan": [
+    -17.34,
+    -17.29,
+    -16.63,
+    -16.87
+   ],
+   "new_z": 0.0,
+   "new_height": 0.82,
+   "old_solid": [
+    [
+     -17.3,
+     -13.02,
+     -16.6,
+     -12.57
+    ],
+    0.0,
+    0.8
+   ],
+   "new_solid": [
+    [
+     -17.34,
+     -13.01,
+     -16.63,
+     -12.59
+    ],
+    0.0,
+    0.82
+   ]
+  },
+  {
+   "id": "lavatorio2",
+   "name": "Lavatório",
+   "pieces": [
+    "OldBasin"
+   ],
+   "old_box_plan": [
+    -19.8,
+    -16.1,
+    -19.32,
+    -15.4
+   ],
+   "old_z": 0.0,
+   "old_height": 0.88,
+   "new_box_plan": [
+    -19.77,
+    -16.12,
+    -19.29,
+    -15.48
+   ],
+   "new_z": 0.0,
+   "new_height": 1.0,
+   "old_solid": [
+    [
+     -19.8,
+     -11.82,
+     -19.32,
+     -11.12
+    ],
+    0.0,
+    0.88
+   ],
+   "new_solid": [
+    [
+     -19.77,
+     -11.84,
+     -19.29,
+     -11.2
+    ],
+    0.0,
+    1.0
+   ]
+  },
+  {
+   "id": "cama2",
+   "name": "Colchão no chão",
+   "pieces": [
+    "BrickMattress"
+   ],
+   "old_box_plan": [
+    -16.4,
+    -17.6,
+    -14.6,
+    -15.6
+   ],
+   "old_z": 0.0,
+   "old_height": 0.3,
+   "new_box_plan": [
+    -16.3,
+    -17.6,
+    -15.14,
+    -15.66
+   ],
+   "new_z": 0.0,
+   "new_height": 0.23,
+   "old_solid": [
+    [
+     -16.4,
+     -13.32,
+     -14.6,
+     -11.32
+    ],
+    0.0,
+    0.3
+   ],
+   "new_solid": [
+    [
+     -16.3,
+     -13.32,
+     -15.14,
+     -11.38
+    ],
+    0.0,
+    0.23
+   ]
+  },
+  {
+   "id": "caixas3",
+   "name": "Caixas por abrir",
+   "pieces": [
+    "Crate",
+    "Crate",
+    "Crate"
+   ],
+   "old_box_plan": [
+    -11.9,
+    -16.1,
+    -10.8,
+    -15.2
+   ],
+   "old_z": 0.0,
+   "old_height": 1.0,
+   "new_box_plan": [
+    -11.67,
+    -16.16,
+    -10.83,
+    -15.23
+   ],
+   "new_z": 0.0,
+   "new_height": 0.9,
+   "old_solid": [
+    [
+     -11.9,
+     -11.82,
+     -10.8,
+     -10.92
+    ],
+    0.0,
+    1.0
+   ],
+   "new_solid": [
+    [
+     -11.67,
+     -11.88,
+     -10.83,
+     -10.95
+    ],
+    0.0,
+    0.9
+   ]
+  },
+  {
+   "id": "pneus",
+   "name": "Pneus",
+   "pieces": [
+    "BrickTyres",
+    "BrickTyres"
+   ],
+   "old_box_plan": [
+    -8.0,
+    -1.9,
+    -7.3,
+    -0.4
+   ],
+   "old_z": 0.0,
+   "old_height": 1.2,
+   "new_box_plan": [
+    -7.97,
+    -2.54,
+    -7.24,
+    -1.05
+   ],
+   "new_z": 0.0,
+   "new_height": 0.87,
+   "old_solid": [
+    [
+     -8.0,
+     2.38,
+     -7.3,
+     3.88
+    ],
+    0.0,
+    1.2
+   ],
+   "new_solid": [
+    [
+     -7.97,
+     1.74,
+     -7.24,
+     3.23
+    ],
+    0.0,
+    0.87
+   ]
+  },
+  {
+   "id": "estante",
+   "name": "Estante metálica",
+   "pieces": [
+    "Rack",
+    "Crate",
+    "OldBoxShut",
+    "OldBoxShut"
+   ],
+   "old_box_plan": [
+    -6.5,
+    -10.2,
+    -5.1,
+    -9.72
+   ],
+   "old_z": 0.0,
+   "old_height": 1.9,
+   "new_box_plan": [
+    -6.5,
+    -10.17,
+    -5.1,
+    -9.66
+   ],
+   "new_z": 0.0,
+   "new_height": 1.9,
+   "old_solid": [
+    [
+     -6.5,
+     -5.92,
+     -5.1,
+     -5.44
+    ],
+    0.0,
+    1.9
+   ],
+   "new_solid": [
+    [
+     -6.5,
+     -5.89,
+     -5.1,
+     -5.38
+    ],
+    0.0,
+    1.9
+   ]
+  },
+  {
+   "id": "armazem",
+   "name": "Armazém",
+   "pieces": [
+    "OldLocker",
+    "OldLocker",
+    "OldLocker",
+    "OldLocker"
+   ],
+   "old_box_plan": [
+    -7.3,
+    -14.8,
+    -3.3,
+    -14.2
+   ],
+   "old_z": 0.0,
+   "old_height": 1.9,
+   "new_box_plan": [
+    -7.08,
+    -14.77,
+    -3.58,
+    -14.28
+   ],
+   "new_z": 0.0,
+   "new_height": 1.5,
+   "old_solid": [
+    [
+     -7.3,
+     -10.52,
+     -3.3,
+     -9.92
+    ],
+    0.0,
+    1.9
+   ],
+   "new_solid": [
+    [
+     -7.08,
+     -10.49,
+     -3.58,
+     -10.0
+    ],
+    0.0,
+    1.5
+   ]
+  },
+  {
+   "id": "caixotes",
+   "name": "Caixotes de madeira",
+   "pieces": [
+    "BanditCrate",
+    "BanditCrate"
+   ],
+   "old_box_plan": [
+    -8.0,
+    -11.6,
+    -7.0,
+    -10.4
+   ],
+   "old_z": 0.0,
+   "old_height": 1.0,
+   "new_box_plan": [
+    -7.97,
+    -12.11,
+    -7.16,
+    -10.45
+   ],
+   "new_z": 0.0,
+   "new_height": 0.7,
+   "old_solid": [
+    [
+     -8.0,
+     -7.32,
+     -7.0,
+     -6.12
+    ],
+    0.0,
+    1.0
+   ],
+   "new_solid": [
+    [
+     -7.97,
+     -7.83,
+     -7.16,
+     -6.17
+    ],
+    0.0,
+    0.7
+   ]
+  },
+  {
+   "id": "pc",
+   "name": "Secretária e computador",
+   "pieces": [
+    "BrickBossDesk",
+    "OldLaptop"
+   ],
+   "old_box_plan": [
+    -0.9,
+    -11.2,
+    1.2,
+    -10.4
+   ],
+   "old_z": 0.0,
+   "old_height": 0.76,
+   "new_box_plan": [
+    -0.85,
+    -11.33,
+    1.15,
+    -10.43
+   ],
+   "new_z": 0.0,
+   "new_height": 0.77,
+   "old_solid": [
+    [
+     -0.9,
+     -6.92,
+     1.2,
+     -6.12
+    ],
+    0.0,
+    0.76
+   ],
+   "new_solid": [
+    [
+     -0.85,
+     -7.05,
+     1.15,
+     -6.15
+    ],
+    0.0,
+    0.77
+   ]
+  },
+  {
+   "id": "arquivo",
+   "name": "Arquivo de metal",
+   "pieces": [
+    "OldLocker"
+   ],
+   "old_box_plan": [
+    2.3,
+    -11.7,
+    2.8,
+    -10.6
+   ],
+   "old_z": 0.0,
+   "old_height": 1.35,
+   "new_box_plan": [
+    2.28,
+    -11.52,
+    2.77,
+    -10.68
+   ],
+   "new_z": 0.0,
+   "new_height": 1.5,
+   "old_solid": [
+    [
+     2.3,
+     -7.42,
+     2.8,
+     -6.32
+    ],
+    0.0,
+    1.35
+   ],
+   "new_solid": [
+    [
+     2.28,
+     -7.24,
+     2.77,
+     -6.39
+    ],
+    0.0,
+    1.5
+   ]
+  },
+  {
+   "id": "matraquilhos",
+   "name": "Matraquilhos",
+   "pieces": [
+    "BanditFoosball"
+   ],
+   "old_box_plan": [
+    -12.7,
+    -13.6,
+    -11.6,
+    -12.2
+   ],
+   "old_z": -3.3,
+   "old_height": 0.9,
+   "new_box_plan": [
+    -12.98,
+    -13.61,
+    -11.62,
+    -12.29
+   ],
+   "new_z": -3.3,
+   "new_height": 0.91,
+   "old_solid": [
+    [
+     -12.7,
+     -9.32,
+     -11.6,
+     -7.92
+    ],
+    -3.3,
+    0.9
+   ],
+   "new_solid": [
+    [
+     -12.98,
+     -9.33,
+     -11.62,
+     -8.01
+    ],
+    -3.3,
+    0.91
+   ]
+  },
+  {
+   "id": "sofacave",
+   "name": "Sofá velho",
+   "pieces": [
+    "BrickSofaLeather"
+   ],
+   "old_box_plan": [
+    -18.2,
+    -13.1,
+    -16.0,
+    -12.2
+   ],
+   "old_z": -3.3,
+   "old_height": 0.85,
+   "new_box_plan": [
+    -18.11,
+    -13.09,
+    -16.09,
+    -12.23
+   ],
+   "new_z": -3.3,
+   "new_height": 0.81,
+   "old_solid": [
+    [
+     -18.2,
+     -8.82,
+     -16.0,
+     -7.92
+    ],
+    -3.3,
+    0.85
+   ],
+   "new_solid": [
+    [
+     -18.11,
+     -8.81,
+     -16.09,
+     -7.95
+    ],
+    -3.3,
+    0.81
+   ]
+  },
+  {
+   "id": "estantec",
+   "name": "Estante metálica",
+   "pieces": [
+    "Rack",
+    "Rack",
+    "Crate",
+    "Crate",
+    "Crate",
+    "LivingShelfThings"
+   ],
+   "old_box_plan": [
+    -23.8,
+    -18.6,
+    -23.2,
+    -15.6
+   ],
+   "old_z": -3.3,
+   "old_height": 1.9,
+   "new_box_plan": [
+    -23.77,
+    -18.55,
+    -23.31,
+    -15.71
+   ],
+   "new_z": -3.3,
+   "new_height": 1.9,
+   "old_solid": [
+    [
+     -23.8,
+     -14.32,
+     -23.2,
+     -11.32
+    ],
+    -3.3,
+    1.9
+   ],
+   "new_solid": [
+    [
+     -23.77,
+     -14.27,
+     -23.31,
+     -11.43
+    ],
+    -3.3,
+    1.9
+   ]
+  },
+  {
+   "id": "caixotesc",
+   "name": "Caixotes de madeira",
+   "pieces": [
+    "BanditCrate",
+    "BanditCrate"
+   ],
+   "old_box_plan": [
+    -20.0,
+    -19.3,
+    -19.0,
+    -17.5
+   ],
+   "old_z": -3.3,
+   "old_height": 1.0,
+   "new_box_plan": [
+    -19.84,
+    -19.26,
+    -19.03,
+    -17.59
+   ],
+   "new_z": -3.3,
+   "new_height": 0.7,
+   "old_solid": [
+    [
+     -20.0,
+     -15.02,
+     -19.0,
+     -13.22
+    ],
+    -3.3,
+    1.0
+   ],
+   "new_solid": [
+    [
+     -19.84,
+     -14.98,
+     -19.03,
+     -13.31
+    ],
+    -3.3,
+    0.7
+   ]
+  },
+  {
+   "id": "sanitac",
+   "name": "Sanita",
+   "pieces": [
+    "HomeToilet"
+   ],
+   "old_box_plan": [
+    -8.9,
+    -12.08,
+    -8.45,
+    -11.4
+   ],
+   "old_z": -3.3,
+   "old_height": 0.8,
+   "new_box_plan": [
+    -8.89,
+    -12.14,
+    -8.47,
+    -11.43
+   ],
+   "new_z": -3.3,
+   "new_height": 0.82,
+   "old_solid": [
+    [
+     -8.9,
+     -7.8,
+     -8.45,
+     -7.12
+    ],
+    -3.3,
+    0.8
+   ],
+   "new_solid": [
+    [
+     -8.89,
+     -7.86,
+     -8.47,
+     -7.15
+    ],
+    -3.3,
+    0.82
+   ]
+  },
+  {
+   "id": "lavatorioc",
+   "name": "Lavatório",
+   "pieces": [
+    "Basin"
+   ],
+   "old_box_plan": [
+    -8.68,
+    -14.3,
+    -8.2,
+    -13.65
+   ],
+   "old_z": -3.3,
+   "old_height": 0.88,
+   "new_box_plan": [
+    -8.69,
+    -14.28,
+    -8.23,
+    -13.68
+   ],
+   "new_z": -3.3,
+   "new_height": 0.86,
+   "old_solid": [
+    [
+     -8.68,
+     -10.02,
+     -8.2,
+     -9.37
+    ],
+    -3.3,
+    0.88
+   ],
+   "new_solid": [
+    [
+     -8.69,
+     -10.0,
+     -8.23,
+     -9.4
+    ],
+    -3.3,
+    0.86
+   ]
+  }
+ ]
+}

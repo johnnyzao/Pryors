@@ -1,0 +1,12 @@
+.
+Traceback (most recent call last):
+  File "C:\Users\local\Projects\Pryors\.agents\skills\pryors-3d-assets\scripts\detail.py", line 59, in <module>
+    for a in sys.argv[1:]: main(a)
+                           ~~~~^^^
+  File "C:\Users\local\Projects\Pryors\.agents\skills\pryors-3d-assets\scripts\detail.py", line 42, in main
+    for name, p, t, base, nor, orm in read(path):
+                                      ~~~~^^^^^^
+  File "C:\Users\local\Projects\Pryors\.agents\skills\pryors-3d-assets\scripts\detail.py", line 13, in read
+    b = open(path, 'rb').read(); n = struct.unpack_from('<I', b, 12)[0]; d = json.loads(b[20:20 + n]); s = 28 + n
+        ~~~~^^^^^^^^^^^^
+PermissionError: [Errno 13] Permission denied: '.'

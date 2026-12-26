@@ -1,0 +1,83 @@
+{
+ "id": "ContainerGoods",
+ "title": "Estante e caixas do contentor",
+ "family": "ContainerGoods",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  1024
+ ],
+ "size_cm": [
+  474.9,
+  387.4,
+  212
+ ],
+ "mount": "wall",
+ "budget": 900,
+ "content": "Interiors",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Rack",
+    "Goods",
+    "Crates"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      248,
+      208,
+      122
+     ],
+     "size_cm": [
+      262,
+      56,
+      212
+     ]
+    },
+    {
+     "centre_cm": [
+      118,
+      -193,
+      82
+     ],
+     "size_cm": [
+      134,
+      94,
+      132
+     ]
+    },
+    {
+     "centre_cm": [
+      250,
+      -199,
+      71
+     ],
+     "size_cm": [
+      104,
+      74,
+      110
+     ]
+    },
+    {
+     "centre_cm": [
+      382,
+      -210,
+      55
+     ],
+     "size_cm": [
+      122,
+      52,
+      78
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ]
+}

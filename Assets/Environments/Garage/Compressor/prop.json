@@ -1,0 +1,57 @@
+{
+ "id": "Compressor",
+ "title": "Air compressor",
+ "family": "CompressorProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  140,
+  50,
+  110
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Compressor"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      33.5
+     ],
+     "size_cm": [
+      50,
+      136,
+      67
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      1,
+      88.5
+     ],
+     "size_cm": [
+      42,
+      78,
+      43
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

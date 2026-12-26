@@ -1,0 +1,32 @@
+{
+ "id": "HomeFloorLamp",
+ "family": "HomeLiving",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "floor",
+ "budget": 240,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  43.33,
+  44.0,
+  160.0
+ ]
+}

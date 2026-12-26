@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_LargeContainerInside_Room_LOD0": 226,
+  "total": 226,
+  "size_cm": [
+   1207.7,
+   477.4,
+   261.6
+  ]
+ },
+ "LOD1": {
+  "SM_LargeContainerInside_Room_LOD1": 112,
+  "total": 112,
+  "size_cm": [
+   1207.7,
+   477.4,
+   261.6
+  ]
+ },
+ "LOD2": {
+  "SM_LargeContainerInside_Room_LOD2": 38,
+  "total": 38,
+  "size_cm": [
+   1207.7,
+   477.4,
+   261.6
+  ]
+ }
+}

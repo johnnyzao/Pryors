@@ -1,0 +1,57 @@
+{
+ "id": "Welder",
+ "title": "Welding trolley",
+ "family": "WelderProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  75,
+  55,
+  145
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Welder"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      60.5
+     ],
+     "size_cm": [
+      55,
+      75,
+      121
+     ]
+    },
+    {
+     "centre_cm": [
+      3.5,
+      15.5,
+      133
+     ],
+     "size_cm": [
+      12,
+      12,
+      24
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

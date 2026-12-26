@@ -1,0 +1,684 @@
+{
+ "meshes": {
+  "SM_FirstRooms_Plaster_LOD0": {
+   "sheet": "OldPlaster",
+   "tris": 50,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Boards_LOD0": {
+   "sheet": "OldBoards",
+   "tris": 8,
+   "box": [
+    [
+     0.6,
+     -0.2,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Tile_LOD0": {
+   "sheet": "OldTile",
+   "tris": 20,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     3.0,
+     3.0,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Siding_LOD0": {
+   "sheet": "OldSiding",
+   "tris": 162,
+   "box": [
+    [
+     -0.2,
+     -0.2,
+     -0.12
+    ],
+    [
+     8.6,
+     6.622,
+     4.04
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Shingle_LOD0": {
+   "sheet": "OldShingle",
+   "tris": 72,
+   "box": [
+    [
+     -0.6,
+     -0.65,
+     2.993
+    ],
+    [
+     9.0,
+     7.05,
+     4.135
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_House_LOD0": {
+   "sheet": "OldHouse",
+   "tris": 1208,
+   "box": [
+    [
+     -3.45,
+     -8.98,
+     -0.32
+    ],
+    [
+     9.03,
+     7.19,
+     7.68
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Marks_LOD0": {
+   "sheet": "OldMarks",
+   "tris": 204,
+   "box": [
+    [
+     -0.207,
+     -0.207,
+     -0.12
+    ],
+    [
+     8.607,
+     6.607,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_House_LOD0": {
+   "sheet": "OldHouse",
+   "tris": 2021,
+   "box": [
+    [
+     -0.29,
+     -0.32,
+     -0.04
+    ],
+    [
+     8.69,
+     5.66,
+     2.5
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Room_LOD0": {
+   "sheet": "OldRoom",
+   "tris": 4951,
+   "box": [
+    [
+     0.6,
+     -0.0,
+     -0.001
+    ],
+    [
+     8.41,
+     6.4,
+     3.0
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_FirstRooms_Litter_LOD0": {
+   "sheet": "OldLitter",
+   "tris": 1046,
+   "box": [
+    [
+     0.721,
+     0.277,
+     0.0
+    ],
+    [
+     8.326,
+     6.405,
+     1.921
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstLitter_Litter_LOD0": {
+   "sheet": "OldLitter",
+   "tris": 2160,
+   "box": [
+    [
+     3.329,
+     0.709,
+     0.002
+    ],
+    [
+     7.884,
+     5.466,
+     0.252
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorFront_LOD0": {
+   "sheet": "OldHouse",
+   "tris": 172,
+   "box": [
+    [
+     -1.597,
+     -0.116,
+     0.01
+    ],
+    [
+     0.002,
+     0.066,
+     2.39
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorInner_LOD0": {
+   "sheet": "OldHouse",
+   "tris": 172,
+   "box": [
+    [
+     -0.066,
+     -1.597,
+     0.01
+    ],
+    [
+     0.116,
+     0.002,
+     2.39
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Plaster_LOD1": {
+   "sheet": "OldPlaster",
+   "tris": 50,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Boards_LOD1": {
+   "sheet": "OldBoards",
+   "tris": 8,
+   "box": [
+    [
+     0.6,
+     -0.2,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Tile_LOD1": {
+   "sheet": "OldTile",
+   "tris": 20,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     3.0,
+     3.0,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Siding_LOD1": {
+   "sheet": "OldSiding",
+   "tris": 162,
+   "box": [
+    [
+     -0.2,
+     -0.2,
+     -0.12
+    ],
+    [
+     8.6,
+     6.622,
+     4.04
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Shingle_LOD1": {
+   "sheet": "OldShingle",
+   "tris": 12,
+   "box": [
+    [
+     -0.6,
+     -0.65,
+     3.01
+    ],
+    [
+     9.0,
+     7.05,
+     4.135
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_House_LOD1": {
+   "sheet": "OldHouse",
+   "tris": 843,
+   "box": [
+    [
+     -3.45,
+     -8.98,
+     -0.32
+    ],
+    [
+     9.03,
+     7.19,
+     7.68
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Marks_LOD1": {
+   "sheet": "OldMarks",
+   "tris": 204,
+   "box": [
+    [
+     -0.207,
+     -0.207,
+     -0.12
+    ],
+    [
+     8.607,
+     6.607,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_House_LOD1": {
+   "sheet": "OldHouse",
+   "tris": 1528,
+   "box": [
+    [
+     -0.29,
+     -0.32,
+     -0.04
+    ],
+    [
+     8.69,
+     5.66,
+     2.5
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Room_LOD1": {
+   "sheet": "OldRoom",
+   "tris": 2521,
+   "box": [
+    [
+     0.6,
+     -0.0,
+     -0.0
+    ],
+    [
+     8.403,
+     6.4,
+     3.0
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_FirstRooms_Litter_LOD1": {
+   "sheet": "OldLitter",
+   "tris": 536,
+   "box": [
+    [
+     0.721,
+     0.277,
+     0.0
+    ],
+    [
+     8.325,
+     6.405,
+     1.921
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstLitter_Litter_LOD1": {
+   "sheet": "OldLitter",
+   "tris": 960,
+   "box": [
+    [
+     3.329,
+     0.709,
+     0.002
+    ],
+    [
+     7.885,
+     5.466,
+     0.252
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorFront_LOD1": {
+   "sheet": "OldHouse",
+   "tris": 106,
+   "box": [
+    [
+     -1.597,
+     -0.116,
+     0.01
+    ],
+    [
+     -0.003,
+     0.066,
+     2.39
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorInner_LOD1": {
+   "sheet": "OldHouse",
+   "tris": 106,
+   "box": [
+    [
+     -0.066,
+     -1.597,
+     0.01
+    ],
+    [
+     0.116,
+     -0.003,
+     2.39
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Plaster_LOD2": {
+   "sheet": "OldPlaster",
+   "tris": 50,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Boards_LOD2": {
+   "sheet": "OldBoards",
+   "tris": 8,
+   "box": [
+    [
+     0.6,
+     -0.2,
+     0.0
+    ],
+    [
+     8.4,
+     6.4,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Tile_LOD2": {
+   "sheet": "OldTile",
+   "tris": 20,
+   "box": [
+    [
+     0.0,
+     -0.0,
+     0.0
+    ],
+    [
+     3.0,
+     3.0,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Siding_LOD2": {
+   "sheet": "OldSiding",
+   "tris": 90,
+   "box": [
+    [
+     -0.2,
+     -0.2,
+     -0.12
+    ],
+    [
+     8.6,
+     6.622,
+     4.04
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_Shingle_LOD2": {
+   "sheet": "OldShingle",
+   "tris": 8,
+   "box": [
+    [
+     -0.6,
+     -0.65,
+     3.01
+    ],
+    [
+     9.0,
+     7.05,
+     4.1
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstShell_House_LOD2": {
+   "sheet": "OldHouse",
+   "tris": 371,
+   "box": [
+    [
+     -3.45,
+     -8.98,
+     -0.32
+    ],
+    [
+     9.03,
+     7.19,
+     7.68
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Marks_LOD2": {
+   "sheet": "OldMarks",
+   "tris": 126,
+   "box": [
+    [
+     -0.204,
+     -0.204,
+     -0.12
+    ],
+    [
+     8.604,
+     6.604,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_House_LOD2": {
+   "sheet": "OldHouse",
+   "tris": 380,
+   "box": [
+    [
+     -0.28,
+     -0.32,
+     -0.04
+    ],
+    [
+     8.68,
+     5.65,
+     2.5
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstRooms_Room_LOD2": {
+   "sheet": "OldRoom",
+   "tris": 865,
+   "box": [
+    [
+     0.6,
+     -0.0,
+     0.0
+    ],
+    [
+     8.391,
+     6.4,
+     2.799
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_FirstRooms_Litter_LOD2": {
+   "sheet": "OldLitter",
+   "tris": 360,
+   "box": [
+    [
+     0.721,
+     0.277,
+     0.0
+    ],
+    [
+     8.311,
+     6.405,
+     1.92
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstLitter_Litter_LOD2": {
+   "sheet": "OldLitter",
+   "tris": 380,
+   "box": [
+    [
+     3.329,
+     0.709,
+     0.002
+    ],
+    [
+     7.884,
+     5.462,
+     0.252
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorFront_LOD2": {
+   "sheet": "OldHouse",
+   "tris": 10,
+   "box": [
+    [
+     -1.597,
+     -0.05,
+     0.01
+    ],
+    [
+     -0.003,
+     0.0,
+     2.39
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_FirstDoorInner_LOD2": {
+   "sheet": "OldHouse",
+   "tris": 10,
+   "box": [
+    [
+     -0.0,
+     -1.597,
+     0.01
+    ],
+    [
+     0.05,
+     -0.003,
+     2.39
+    ]
+   ],
+   "glow": 0
+  }
+ },
+ "leaves": {
+  "SM_FirstDoorFront": [
+   8.1,
+   0,
+   0
+  ],
+  "SM_FirstDoorInner": [
+   3.0,
+   2.55,
+   0
+  ]
+ },
+ "safe": [
+  5.04,
+  6.17,
+  0
+ ]
+}

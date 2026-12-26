@@ -1,0 +1,126 @@
+{
+ "lote": [
+  -13.44,
+  -26.6,
+  18.76,
+  0
+ ],
+ "tramos": {
+  "frente": [
+   2,
+   3
+  ],
+  "tras": 6,
+  "lados": 5
+ },
+ "area": 857,
+ "regra": {
+  "container": [
+   10.55,
+   -25.2,
+   15.45,
+   -13.0
+  ],
+  "pad": [
+   8.0,
+   -26.1,
+   18.0,
+   -12.1
+  ]
+ },
+ "casa": [
+  [
+   -9.9,
+   -19.75,
+   -1.1,
+   -16.4
+  ],
+  [
+   -9.3,
+   -23.2,
+   -1.1,
+   -19.75
+  ]
+ ],
+ "grelha": [
+  4.6,
+  -21.5
+ ],
+ "quadro": [
+  -5.0,
+  -26.380000000000003
+ ],
+ "carro": [
+  -8.2,
+  -6.0
+ ],
+ "folgas": {
+  "esquerda": 3.37,
+  "tras": 3.23,
+  "frente": 16.23,
+  "casa_contentor": 11.65,
+  "contentor_direita": 3.14,
+  "contentor_tras": 1.23
+ },
+ "a_pe": {
+  "porta": 16.4,
+  "contentor": 17.8,
+  "grelha": 21.4,
+  "quadro": 28.9,
+  "carro": 12.0,
+  "atras_contentor": 31.7,
+  "ligado": 100
+ },
+ "carros": {
+  "Auroch Sturm": {
+   "in": 1.45,
+   "back": 2.72,
+   "out": 1.51
+  },
+  "Auroch Koloss": {
+   "in": 1.42,
+   "back": 2.51,
+   "out": 1.48
+  },
+  "Tartan Mulligan": {
+   "in": 1.55,
+   "back": 2.94,
+   "out": 1.61
+  },
+  "Stern Kanzler": {
+   "in": 1.49,
+   "back": 2.43,
+   "out": 1.54
+  },
+  "Nightline Kaiju": {
+   "in": 1.56,
+   "back": 2.76,
+   "out": 1.62
+  },
+  "Kouki Touge": {
+   "in": 1.59,
+   "back": 2.8,
+   "out": 1.65
+  },
+  "Sopra Kaido": {
+   "in": 1.55,
+   "back": 2.81,
+   "out": 1.61
+  },
+  "Rennard Blitz": {
+   "in": 1.5,
+   "back": 2.81,
+   "out": 1.57
+  },
+  "Proxity Hauler": {
+   "in": 1.51,
+   "back": 2.69,
+   "out": 1.57
+  },
+  "Ironhorn Goliath": {
+   "in": 1.38,
+   "back": 2.04,
+   "out": 1.45
+  }
+ }
+}

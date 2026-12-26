@@ -1,0 +1,6450 @@
+{
+  "status": "por ver pelo utilizador",
+  "origin": {
+    "kind": "approved plot origin",
+    "at": [
+      0,
+      0,
+      0
+    ],
+    "description": "X right along the street, Y towards the gate/street, Z up. Units are metres."
+  },
+  "geometry_basis": "Source meshes use Blender Z-up. Static FBX groups map plot [x,y,z] metres to Blender/Unreal [x,-y,z].",
+  "placement_transform": {
+    "source": "places.json",
+    "at": "[x, y, z] in metres",
+    "front": "2D direction in plan X/Y. mesh_front records local front axis (+Y for second/ranch, +X for first/game).",
+    "rotation_degrees": "Use the local -X front for first, game and garage. Use +Y for Second and Ranch.",
+    "scale": "uniform; default 1",
+    "centre": "Use the floor pivot of the complete assembly, including local node transforms. Never centre individual parts.",
+    "export_position": "FBX position = [x, -y, z]. The original plan coordinates remain in placements.",
+    "reference": "This matches the house shell mesh conversion and door/window transforms in the preview."
+  },
+  "static_meshes": {
+    "SM_SecondHouse_RanchBoards_LOD0": {
+      "sheet": "M_RanchBoards",
+      "triangles": 78,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_TownPlaster_LOD0": {
+      "sheet": "M_TownPlaster",
+      "triangles": 184,
+      "bounds_m": [
+        [
+          -19.2,
+          -0.4,
+          3.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownPlaster_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_TownConcrete_LOD0": {
+      "sheet": "M_TownConcrete",
+      "triangles": 244,
+      "bounds_m": [
+        [
+          -12.392,
+          -16.102,
+          -0.08
+        ],
+        [
+          17.992,
+          11.1,
+          0.0256
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchLino_LOD0": {
+      "sheet": "M_RanchLino",
+      "triangles": 8,
+      "bounds_m": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondPeel_LOD0": {
+      "sheet": "M_SecondPeel",
+      "triangles": 182,
+      "bounds_m": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchRoof_LOD0": {
+      "sheet": "M_RanchRoof",
+      "triangles": 431,
+      "bounds_m": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondProps_LOD0": {
+      "sheet": "M_SecondProps",
+      "triangles": 60,
+      "bounds_m": [
+        [
+          -18.2706,
+          -0.0809,
+          3.6104
+        ],
+        [
+          3.094,
+          9.7645,
+          4.4725
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondSiding_LOD0": {
+      "sheet": "M_SecondSiding",
+      "triangles": 306,
+      "bounds_m": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchParts_LOD0": {
+      "sheet": "M_RanchParts",
+      "triangles": 1232,
+      "bounds_m": [
+        [
+          -20.025,
+          -1.085,
+          -0.005
+        ],
+        [
+          4.085,
+          11.825,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchWall_LOD0": {
+      "sheet": "M_RanchWall",
+      "triangles": 470,
+      "bounds_m": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_RanchParts_LOD0": {
+      "sheet": "M_RanchParts",
+      "triangles": 1336,
+      "bounds_m": [
+        [
+          -19.5,
+          -0.7,
+          0.95
+        ],
+        [
+          3.7,
+          11.3,
+          2.32
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_SecondGlass_LOD0": {
+      "sheet": "M_SecondGlass",
+      "triangles": 18,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_SecondProps_LOD0": {
+      "sheet": "M_SecondProps",
+      "triangles": 480,
+      "bounds_m": [
+        [
+          -19.447,
+          -0.647,
+          0.95
+        ],
+        [
+          3.647,
+          11.247,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_SecondProps_LOD0": {
+      "sheet": "M_SecondProps",
+      "triangles": 2988,
+      "bounds_m": [
+        [
+          -19.18,
+          -0.38,
+          0.0
+        ],
+        [
+          3.407,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_RanchParts_LOD0": {
+      "sheet": "M_RanchParts",
+      "triangles": 1590,
+      "bounds_m": [
+        [
+          -18.9937,
+          -0.3471,
+          0.0
+        ],
+        [
+          2.8716,
+          10.6994,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_OldRoom_LOD0": {
+      "sheet": "M_OldRoom",
+      "triangles": 4732,
+      "bounds_m": [
+        [
+          -19.2,
+          0.5672,
+          -0.0006
+        ],
+        [
+          -3.6,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_OldLitter_LOD0": {
+      "sheet": "M_OldLitter",
+      "triangles": 7556,
+      "bounds_m": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.37,
+          10.8588,
+          1.8315
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_OldHouse_LOD0": {
+      "sheet": "M_OldHouse",
+      "triangles": 1070,
+      "bounds_m": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD0": {
+      "sheet": "M_WorkbenchProps",
+      "triangles": 1693,
+      "bounds_m": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_HomeBath_LOD0": {
+      "sheet": "M_HomeBath",
+      "triangles": 958,
+      "bounds_m": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_HouseFurniture_LOD0": {
+      "sheet": "M_HouseFurniture",
+      "triangles": 568,
+      "bounds_m": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_SteelProps_LOD0": {
+      "sheet": "M_SteelProps",
+      "triangles": 272,
+      "bounds_m": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_YardProps_LOD0": {
+      "sheet": "M_YardProps",
+      "triangles": 860,
+      "bounds_m": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchBoards_LOD1": {
+      "sheet": "M_RanchBoards",
+      "triangles": 78,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_TownPlaster_LOD1": {
+      "sheet": "M_TownPlaster",
+      "triangles": 50,
+      "bounds_m": [
+        [
+          -19.2,
+          -0.4,
+          3.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownPlaster_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_TownConcrete_LOD1": {
+      "sheet": "M_TownConcrete",
+      "triangles": 202,
+      "bounds_m": [
+        [
+          -12.392,
+          -16.102,
+          -0.08
+        ],
+        [
+          17.992,
+          11.1,
+          0.018
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchLino_LOD1": {
+      "sheet": "M_RanchLino",
+      "triangles": 8,
+      "bounds_m": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondPeel_LOD1": {
+      "sheet": "M_SecondPeel",
+      "triangles": 182,
+      "bounds_m": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchRoof_LOD1": {
+      "sheet": "M_RanchRoof",
+      "triangles": 162,
+      "bounds_m": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondProps_LOD1": {
+      "sheet": "M_SecondProps",
+      "triangles": 60,
+      "bounds_m": [
+        [
+          -18.2706,
+          -0.0809,
+          3.6104
+        ],
+        [
+          3.094,
+          9.7645,
+          4.4725
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondSiding_LOD1": {
+      "sheet": "M_SecondSiding",
+      "triangles": 172,
+      "bounds_m": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchParts_LOD1": {
+      "sheet": "M_RanchParts",
+      "triangles": 640,
+      "bounds_m": [
+        [
+          -20.025,
+          -1.085,
+          -0.005
+        ],
+        [
+          4.085,
+          11.825,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchWall_LOD1": {
+      "sheet": "M_RanchWall",
+      "triangles": 284,
+      "bounds_m": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_RanchParts_LOD1": {
+      "sheet": "M_RanchParts",
+      "triangles": 776,
+      "bounds_m": [
+        [
+          -19.5,
+          -0.7,
+          0.95
+        ],
+        [
+          3.7,
+          11.3,
+          2.32
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_SecondGlass_LOD1": {
+      "sheet": "M_SecondGlass",
+      "triangles": 18,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_SecondProps_LOD1": {
+      "sheet": "M_SecondProps",
+      "triangles": 160,
+      "bounds_m": [
+        [
+          -19.437,
+          -0.637,
+          0.95
+        ],
+        [
+          3.637,
+          11.237,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_SecondProps_LOD1": {
+      "sheet": "M_SecondProps",
+      "triangles": 1420,
+      "bounds_m": [
+        [
+          -19.18,
+          -0.38,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_RanchParts_LOD1": {
+      "sheet": "M_RanchParts",
+      "triangles": 288,
+      "bounds_m": [
+        [
+          -18.9937,
+          -0.3471,
+          0.0131
+        ],
+        [
+          2.7258,
+          10.6174,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_OldRoom_LOD1": {
+      "sheet": "M_OldRoom",
+      "triangles": 2344,
+      "bounds_m": [
+        [
+          -19.2,
+          0.5672,
+          -0.0004
+        ],
+        [
+          -3.6,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_OldLitter_LOD1": {
+      "sheet": "M_OldLitter",
+      "triangles": 3137,
+      "bounds_m": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.3704,
+          10.8596,
+          1.8315
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_OldHouse_LOD1": {
+      "sheet": "M_OldHouse",
+      "triangles": 704,
+      "bounds_m": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD1": {
+      "sheet": "M_WorkbenchProps",
+      "triangles": 569,
+      "bounds_m": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_HomeBath_LOD1": {
+      "sheet": "M_HomeBath",
+      "triangles": 426,
+      "bounds_m": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_HouseFurniture_LOD1": {
+      "sheet": "M_HouseFurniture",
+      "triangles": 224,
+      "bounds_m": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_SteelProps_LOD1": {
+      "sheet": "M_SteelProps",
+      "triangles": 94,
+      "bounds_m": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_YardProps_LOD1": {
+      "sheet": "M_YardProps",
+      "triangles": 250,
+      "bounds_m": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchBoards_LOD2": {
+      "sheet": "M_RanchBoards",
+      "triangles": 10,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_TownConcrete_LOD2": {
+      "sheet": "M_TownConcrete",
+      "triangles": 8,
+      "bounds_m": [
+        [
+          -12.392,
+          -16.102,
+          0.0
+        ],
+        [
+          17.992,
+          11.1,
+          0.018
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchLino_LOD2": {
+      "sheet": "M_RanchLino",
+      "triangles": 2,
+      "bounds_m": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_SecondPeel_LOD2": {
+      "sheet": "M_SecondPeel",
+      "triangles": 182,
+      "bounds_m": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchRoof_LOD2": {
+      "sheet": "M_RanchRoof",
+      "triangles": 33,
+      "bounds_m": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_SecondSiding_LOD2": {
+      "sheet": "M_SecondSiding",
+      "triangles": 170,
+      "bounds_m": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchParts_LOD2": {
+      "sheet": "M_RanchParts",
+      "triangles": 244,
+      "bounds_m": [
+        [
+          -19.885,
+          -1.085,
+          0.0
+        ],
+        [
+          4.085,
+          11.685,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchWall_LOD2": {
+      "sheet": "M_RanchWall",
+      "triangles": 278,
+      "bounds_m": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_RanchParts_LOD2": {
+      "sheet": "M_RanchParts",
+      "triangles": 180,
+      "bounds_m": [
+        [
+          -19.43,
+          -0.63,
+          0.95
+        ],
+        [
+          3.63,
+          11.23,
+          2.3
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_SecondGlass_LOD2": {
+      "sheet": "M_SecondGlass",
+      "triangles": 18,
+      "bounds_m": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_SecondProps_LOD2": {
+      "sheet": "M_SecondProps",
+      "triangles": 32,
+      "bounds_m": [
+        [
+          -19.437,
+          -0.637,
+          0.95
+        ],
+        [
+          3.637,
+          11.237,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_SecondProps_LOD2": {
+      "sheet": "M_SecondProps",
+      "triangles": 532,
+      "bounds_m": [
+        [
+          -19.184,
+          -0.384,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_RanchParts_LOD2": {
+      "sheet": "M_RanchParts",
+      "triangles": 128,
+      "bounds_m": [
+        [
+          -18.7418,
+          -0.3471,
+          0.0131
+        ],
+        [
+          2.7206,
+          10.2887,
+          2.45
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_OldRoom_LOD2": {
+      "sheet": "M_OldRoom",
+      "triangles": 888,
+      "bounds_m": [
+        [
+          -19.2,
+          0.5672,
+          0.0
+        ],
+        [
+          -3.6,
+          11.0,
+          2.62
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_OldLitter_LOD2": {
+      "sheet": "M_OldLitter",
+      "triangles": 1385,
+      "bounds_m": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.3704,
+          10.8596,
+          1.83
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_OldHouse_LOD2": {
+      "sheet": "M_OldHouse",
+      "triangles": 188,
+      "bounds_m": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD2": {
+      "sheet": "M_WorkbenchProps",
+      "triangles": 138,
+      "bounds_m": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_HomeBath_LOD2": {
+      "sheet": "M_HomeBath",
+      "triangles": 174,
+      "bounds_m": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_HouseFurniture_LOD2": {
+      "sheet": "M_HouseFurniture",
+      "triangles": 116,
+      "bounds_m": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_SteelProps_LOD2": {
+      "sheet": "M_SteelProps",
+      "triangles": 28,
+      "bounds_m": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_YardProps_LOD2": {
+      "sheet": "M_YardProps",
+      "triangles": 170,
+      "bounds_m": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD2.fbx",
+      "lod": 2
+    }
+  },
+  "meshes": {
+    "SM_SecondHouse_RanchBoards_LOD0": {
+      "sheet": "RanchBoards",
+      "tris": 78,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_TownPlaster_LOD0": {
+      "sheet": "TownPlaster",
+      "tris": 184,
+      "box": [
+        [
+          -19.2,
+          -0.4,
+          3.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownPlaster_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_TownConcrete_LOD0": {
+      "sheet": "TownConcrete",
+      "tris": 244,
+      "box": [
+        [
+          -12.392,
+          -16.102,
+          -0.08
+        ],
+        [
+          17.992,
+          11.1,
+          0.0256
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchLino_LOD0": {
+      "sheet": "RanchLino",
+      "tris": 8,
+      "box": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondPeel_LOD0": {
+      "sheet": "SecondPeel",
+      "tris": 182,
+      "box": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchRoof_LOD0": {
+      "sheet": "RanchRoof",
+      "tris": 431,
+      "box": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondProps_LOD0": {
+      "sheet": "SecondProps",
+      "tris": 60,
+      "box": [
+        [
+          -18.2706,
+          -0.0809,
+          3.6104
+        ],
+        [
+          3.094,
+          9.7645,
+          4.4725
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_SecondSiding_LOD0": {
+      "sheet": "SecondSiding",
+      "tris": 306,
+      "box": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchParts_LOD0": {
+      "sheet": "RanchParts",
+      "tris": 1232,
+      "box": [
+        [
+          -20.025,
+          -1.085,
+          -0.005
+        ],
+        [
+          4.085,
+          11.825,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchWall_LOD0": {
+      "sheet": "RanchWall",
+      "tris": 470,
+      "box": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_RanchParts_LOD0": {
+      "sheet": "RanchParts",
+      "tris": 1336,
+      "box": [
+        [
+          -19.5,
+          -0.7,
+          0.95
+        ],
+        [
+          3.7,
+          11.3,
+          2.32
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_SecondGlass_LOD0": {
+      "sheet": "SecondGlass",
+      "tris": 18,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondJoinery_SecondProps_LOD0": {
+      "sheet": "SecondProps",
+      "tris": 480,
+      "box": [
+        [
+          -19.447,
+          -0.647,
+          0.95
+        ],
+        [
+          3.647,
+          11.247,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_SecondProps_LOD0": {
+      "sheet": "SecondProps",
+      "tris": 2988,
+      "box": [
+        [
+          -19.18,
+          -0.38,
+          0.0
+        ],
+        [
+          3.407,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_RanchParts_LOD0": {
+      "sheet": "RanchParts",
+      "tris": 1590,
+      "box": [
+        [
+          -18.9937,
+          -0.3471,
+          0.0
+        ],
+        [
+          2.8716,
+          10.6994,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_OldRoom_LOD0": {
+      "sheet": "OldRoom",
+      "tris": 4732,
+      "box": [
+        [
+          -19.2,
+          0.5672,
+          -0.0006
+        ],
+        [
+          -3.6,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_OldLitter_LOD0": {
+      "sheet": "OldLitter",
+      "tris": 7556,
+      "box": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.37,
+          10.8588,
+          1.8315
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_OldHouse_LOD0": {
+      "sheet": "OldHouse",
+      "tris": 1070,
+      "box": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD0": {
+      "sheet": "WorkbenchProps",
+      "tris": 1693,
+      "box": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondFurnish_HomeBath_LOD0": {
+      "sheet": "HomeBath",
+      "tris": 958,
+      "box": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_HouseFurniture_LOD0": {
+      "sheet": "HouseFurniture",
+      "tris": 568,
+      "box": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_SteelProps_LOD0": {
+      "sheet": "SteelProps",
+      "tris": 272,
+      "box": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondInterior_YardProps_LOD0": {
+      "sheet": "YardProps",
+      "tris": 860,
+      "box": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD0.fbx",
+      "lod": 0
+    },
+    "SM_SecondHouse_RanchBoards_LOD1": {
+      "sheet": "RanchBoards",
+      "tris": 78,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_TownPlaster_LOD1": {
+      "sheet": "TownPlaster",
+      "tris": 50,
+      "box": [
+        [
+          -19.2,
+          -0.4,
+          3.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownPlaster_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_TownConcrete_LOD1": {
+      "sheet": "TownConcrete",
+      "tris": 202,
+      "box": [
+        [
+          -12.392,
+          -16.102,
+          -0.08
+        ],
+        [
+          17.992,
+          11.1,
+          0.018
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchLino_LOD1": {
+      "sheet": "RanchLino",
+      "tris": 8,
+      "box": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondPeel_LOD1": {
+      "sheet": "SecondPeel",
+      "tris": 182,
+      "box": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchRoof_LOD1": {
+      "sheet": "RanchRoof",
+      "tris": 162,
+      "box": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondProps_LOD1": {
+      "sheet": "SecondProps",
+      "tris": 60,
+      "box": [
+        [
+          -18.2706,
+          -0.0809,
+          3.6104
+        ],
+        [
+          3.094,
+          9.7645,
+          4.4725
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_SecondSiding_LOD1": {
+      "sheet": "SecondSiding",
+      "tris": 172,
+      "box": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchParts_LOD1": {
+      "sheet": "RanchParts",
+      "tris": 640,
+      "box": [
+        [
+          -20.025,
+          -1.085,
+          -0.005
+        ],
+        [
+          4.085,
+          11.825,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchWall_LOD1": {
+      "sheet": "RanchWall",
+      "tris": 284,
+      "box": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_RanchParts_LOD1": {
+      "sheet": "RanchParts",
+      "tris": 776,
+      "box": [
+        [
+          -19.5,
+          -0.7,
+          0.95
+        ],
+        [
+          3.7,
+          11.3,
+          2.32
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_SecondGlass_LOD1": {
+      "sheet": "SecondGlass",
+      "tris": 18,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondJoinery_SecondProps_LOD1": {
+      "sheet": "SecondProps",
+      "tris": 160,
+      "box": [
+        [
+          -19.437,
+          -0.637,
+          0.95
+        ],
+        [
+          3.637,
+          11.237,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_SecondProps_LOD1": {
+      "sheet": "SecondProps",
+      "tris": 1420,
+      "box": [
+        [
+          -19.18,
+          -0.38,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_RanchParts_LOD1": {
+      "sheet": "RanchParts",
+      "tris": 288,
+      "box": [
+        [
+          -18.9937,
+          -0.3471,
+          0.0131
+        ],
+        [
+          2.7258,
+          10.6174,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_OldRoom_LOD1": {
+      "sheet": "OldRoom",
+      "tris": 2344,
+      "box": [
+        [
+          -19.2,
+          0.5672,
+          -0.0004
+        ],
+        [
+          -3.6,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_OldLitter_LOD1": {
+      "sheet": "OldLitter",
+      "tris": 3137,
+      "box": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.3704,
+          10.8596,
+          1.8315
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_OldHouse_LOD1": {
+      "sheet": "OldHouse",
+      "tris": 704,
+      "box": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD1": {
+      "sheet": "WorkbenchProps",
+      "tris": 569,
+      "box": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondFurnish_HomeBath_LOD1": {
+      "sheet": "HomeBath",
+      "tris": 426,
+      "box": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_HouseFurniture_LOD1": {
+      "sheet": "HouseFurniture",
+      "tris": 224,
+      "box": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_SteelProps_LOD1": {
+      "sheet": "SteelProps",
+      "tris": 94,
+      "box": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondInterior_YardProps_LOD1": {
+      "sheet": "YardProps",
+      "tris": 250,
+      "box": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD1.fbx",
+      "lod": 1
+    },
+    "SM_SecondHouse_RanchBoards_LOD2": {
+      "sheet": "RanchBoards",
+      "tris": 10,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          0.0
+        ],
+        [
+          -3.5,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchBoards_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_TownConcrete_LOD2": {
+      "sheet": "TownConcrete",
+      "tris": 8,
+      "box": [
+        [
+          -12.392,
+          -16.102,
+          0.0
+        ],
+        [
+          17.992,
+          11.1,
+          0.018
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_TownConcrete_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchLino_LOD2": {
+      "sheet": "RanchLino",
+      "tris": 2,
+      "box": [
+        [
+          -12.5,
+          8.3,
+          0.0
+        ],
+        [
+          -9.1,
+          11.1,
+          0.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchLino_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_SecondPeel_LOD2": {
+      "sheet": "SecondPeel",
+      "tris": 182,
+      "box": [
+        [
+          -19.196,
+          -0.396,
+          0.15
+        ],
+        [
+          3.396,
+          10.996,
+          2.965
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondPeel_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchRoof_LOD2": {
+      "sheet": "RanchRoof",
+      "tris": 33,
+      "box": [
+        [
+          -19.85,
+          -1.05,
+          2.7697
+        ],
+        [
+          4.05,
+          11.65,
+          5.685
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchRoof_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_SecondSiding_LOD2": {
+      "sheet": "SecondSiding",
+      "tris": 170,
+      "box": [
+        [
+          -19.4,
+          -0.6,
+          0.0
+        ],
+        [
+          3.6,
+          11.2,
+          5.515
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_SecondSiding_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchParts_LOD2": {
+      "sheet": "RanchParts",
+      "tris": 244,
+      "box": [
+        [
+          -19.885,
+          -1.085,
+          0.0
+        ],
+        [
+          4.085,
+          11.685,
+          5.67
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondHouse_RanchWall_LOD2": {
+      "sheet": "RanchWall",
+      "tris": 278,
+      "box": [
+        [
+          -19.2,
+          -0.4,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondHouse_RanchWall_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_RanchParts_LOD2": {
+      "sheet": "RanchParts",
+      "tris": 180,
+      "box": [
+        [
+          -19.43,
+          -0.63,
+          0.95
+        ],
+        [
+          3.63,
+          11.23,
+          2.3
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_SecondGlass_LOD2": {
+      "sheet": "SecondGlass",
+      "tris": 18,
+      "box": [
+        [
+          -19.3,
+          -0.5,
+          1.05
+        ],
+        [
+          3.5,
+          11.1,
+          2.15
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondGlass_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondJoinery_SecondProps_LOD2": {
+      "sheet": "SecondProps",
+      "tris": 32,
+      "box": [
+        [
+          -19.437,
+          -0.637,
+          0.95
+        ],
+        [
+          3.637,
+          11.237,
+          2.25
+        ]
+      ],
+      "fbx": "fbx/SM_SecondJoinery_SecondProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_SecondProps_LOD2": {
+      "sheet": "SecondProps",
+      "tris": 532,
+      "box": [
+        [
+          -19.184,
+          -0.384,
+          0.0
+        ],
+        [
+          3.4,
+          11.0,
+          3.0
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SecondProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_RanchParts_LOD2": {
+      "sheet": "RanchParts",
+      "tris": 128,
+      "box": [
+        [
+          -18.7418,
+          -0.3471,
+          0.0131
+        ],
+        [
+          2.7206,
+          10.2887,
+          2.45
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_RanchParts_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_OldRoom_LOD2": {
+      "sheet": "OldRoom",
+      "tris": 888,
+      "box": [
+        [
+          -19.2,
+          0.5672,
+          0.0
+        ],
+        [
+          -3.6,
+          11.0,
+          2.62
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldRoom_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_OldLitter_LOD2": {
+      "sheet": "OldLitter",
+      "tris": 1385,
+      "box": [
+        [
+          -19.1326,
+          -6.3527,
+          0.0
+        ],
+        [
+          3.3704,
+          10.8596,
+          1.83
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_OldLitter_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_OldHouse_LOD2": {
+      "sheet": "OldHouse",
+      "tris": 188,
+      "box": [
+        [
+          -12.2,
+          8.4,
+          0.0
+        ],
+        [
+          -10.74,
+          11.0,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_OldHouse_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_WorkbenchProps_LOD2": {
+      "sheet": "WorkbenchProps",
+      "tris": 138,
+      "box": [
+        [
+          2.56,
+          2.44,
+          0.0
+        ],
+        [
+          3.4,
+          7.6,
+          2.18
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_WorkbenchProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondFurnish_HomeBath_LOD2": {
+      "sheet": "HomeBath",
+      "tris": 174,
+      "box": [
+        [
+          -12.406,
+          8.99,
+          0.0
+        ],
+        [
+          -11.51,
+          10.99,
+          0.9176
+        ]
+      ],
+      "fbx": "fbx/SM_SecondFurnish_HomeBath_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_HouseFurniture_LOD2": {
+      "sheet": "HouseFurniture",
+      "tris": 116,
+      "box": [
+        [
+          -9.685,
+          5.25,
+          0.0
+        ],
+        [
+          -5.4,
+          6.82,
+          2.1
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_HouseFurniture_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_SteelProps_LOD2": {
+      "sheet": "SteelProps",
+      "tris": 28,
+      "box": [
+        [
+          -13.72,
+          10.255,
+          0.0
+        ],
+        [
+          -12.98,
+          10.995,
+          1.85
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_SteelProps_LOD2.fbx",
+      "lod": 2
+    },
+    "SM_SecondInterior_YardProps_LOD2": {
+      "sheet": "YardProps",
+      "tris": 170,
+      "box": [
+        [
+          -7.725,
+          5.475,
+          0.0
+        ],
+        [
+          -4.875,
+          5.995,
+          1.88
+        ]
+      ],
+      "fbx": "fbx/SM_SecondInterior_YardProps_LOD2.fbx",
+      "lod": 2
+    }
+  },
+  "placements": {
+    "note": "python place.py   Where every piece stands: ../places.json, used by the page and by the game. Metres of the plot (x right, y to the street, z up).\nfront: the side the piece looks to. mesh_front says which axis of the mesh that is: '+Y' in this house and the ranch (plot axes, FBX -Y), '+X' in the first house and in the game.\ncentre: the origin of the mesh is not in the middle; put the middle of its box, on the floor, at the point.",
+    "pieces": [
+      {
+        "mesh": "SM_SecondMetalRack",
+        "source": "second",
+        "at": [
+          3.15,
+          -9.95,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondMetalRack",
+        "source": "second",
+        "at": [
+          -3.15,
+          -10.0,
+          0.0
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondOldSofa",
+        "source": "second",
+        "at": [
+          -16.0,
+          -0.025,
+          0.0
+        ],
+        "front": [
+          0.0,
+          -1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondOldSofa",
+        "source": "second",
+        "at": [
+          -18.775,
+          -2.4,
+          0.0
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondOldArmchair",
+        "source": "second",
+        "at": [
+          -15.6,
+          -3.45,
+          0.0
+        ],
+        "front": [
+          -0.1736,
+          0.9848
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondLowTable",
+        "source": "second",
+        "at": [
+          -16.7,
+          -2.1,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondKitchenCounter",
+        "source": "second",
+        "at": [
+          -15.8,
+          -10.69,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondWallCupboard",
+        "source": "second",
+        "at": [
+          -18.15,
+          -11,
+          1.45
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondKitchenTable",
+        "source": "second",
+        "at": [
+          -16.3,
+          -8.375,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondThreeLamp",
+        "source": "second",
+        "at": [
+          -16.3,
+          -8.375,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondMetalBin",
+        "source": "second",
+        "at": [
+          -5.25,
+          -1.58,
+          0.0
+        ],
+        "front": [
+          -0.342,
+          0.9397
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondMetalBin",
+        "source": "second",
+        "at": [
+          -4.55,
+          -1.62,
+          0.0
+        ],
+        "front": [
+          -0.6428,
+          -0.766
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondCrateLarge",
+        "source": "second",
+        "at": [
+          -8.0,
+          -1.62,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondCrateLarge",
+        "source": "second",
+        "at": [
+          -8,
+          -1.62,
+          0.56
+        ],
+        "front": [
+          0,
+          1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondFileBox",
+        "source": "second",
+        "at": [
+          -13.25,
+          0.085,
+          0.0
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondFileBox",
+        "source": "second",
+        "at": [
+          -13.25,
+          0.085,
+          0.32
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondFileBoxOpen",
+        "source": "second",
+        "at": [
+          -13.25,
+          -0.365,
+          0
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondCrateLarge",
+        "source": "second",
+        "at": [
+          -6.9,
+          -2.56,
+          0.0
+        ],
+        "front": [
+          0.0,
+          -1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondCrateSmall",
+        "source": "second",
+        "at": [
+          -6.08,
+          -2.48,
+          0.0
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondCrateSmall",
+        "source": "second",
+        "at": [
+          -6.08,
+          -2.48,
+          0.3
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondFileBox",
+        "source": "second",
+        "at": [
+          -6.9,
+          -2.56,
+          0.56
+        ],
+        "front": [
+          0,
+          -1
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -18.4,
+          -10.2,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -13.6,
+          -7.1,
+          0.0
+        ],
+        "front": [
+          -0.766,
+          0.6428
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -18.3,
+          -4.2,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -13.3,
+          0.0,
+          0.0
+        ],
+        "front": [
+          -0.342,
+          0.9397
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -8.2,
+          -10.3,
+          0.0
+        ],
+        "front": [
+          -0.2588,
+          0.9659
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -8.3,
+          -3.0,
+          0.0
+        ],
+        "front": [
+          -0.9397,
+          0.342
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -11.7,
+          -5.8,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          2.4,
+          -3.0,
+          0.0
+        ],
+        "front": [
+          -0.6428,
+          0.766
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SecondPlasterChips",
+        "source": "second",
+        "at": [
+          -2.6,
+          -6.2,
+          0.0
+        ],
+        "front": [
+          -0.1736,
+          0.9848
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBed",
+        "source": "first",
+        "at": [
+          -3.6,
+          -8.52,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldDresser",
+        "source": "first",
+        "at": [
+          -5.36,
+          -11,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldDresser",
+        "source": "first",
+        "at": [
+          -12.6,
+          -1.65,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldDesk",
+        "source": "first",
+        "at": [
+          -18.4,
+          -5.6,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLaptop",
+        "source": "first",
+        "at": [
+          -18.4,
+          -5.27,
+          0.76
+        ],
+        "front": [
+          -0.0698,
+          0.9976
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldChair",
+        "source": "first",
+        "at": [
+          -18.35,
+          -4.35,
+          0.0
+        ],
+        "front": [
+          0.2756,
+          -0.9613
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -17.85,
+          -5.25,
+          0.762
+        ],
+        "front": [
+          -0.2079,
+          0.9781
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldToilet",
+        "source": "first",
+        "at": [
+          -10.975,
+          -11,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBasin",
+        "source": "first",
+        "at": [
+          -11.775,
+          -8.4,
+          0.0
+        ],
+        "front": [
+          0.0,
+          -1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldMirror",
+        "source": "first",
+        "at": [
+          -11.775,
+          -8.4,
+          1.2
+        ],
+        "front": [
+          0.0,
+          -1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldRug",
+        "source": "first",
+        "at": [
+          -16.6,
+          -2.2,
+          0.0
+        ],
+        "front": [
+          -0.0698,
+          0.9976
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldDoormat",
+        "source": "first",
+        "at": [
+          -10.8,
+          -2.75,
+          0.0
+        ],
+        "front": [
+          0.0523,
+          -0.9986
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLamp",
+        "source": "first",
+        "at": [
+          -16.3,
+          -2.6,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLamp",
+        "source": "first",
+        "at": [
+          -6.3,
+          -8.4,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLamp",
+        "source": "first",
+        "at": [
+          -6.3,
+          -4.1,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLamp",
+        "source": "first",
+        "at": [
+          -10.8,
+          -5.0,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldLamp",
+        "source": "first",
+        "at": [
+          -10.8,
+          -9.7,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldChair",
+        "source": "first",
+        "at": [
+          -16.8,
+          -9.25,
+          0.0
+        ],
+        "front": [
+          0.2079,
+          0.9781
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldChair",
+        "source": "first",
+        "at": [
+          -15.2,
+          -8.3,
+          0.0
+        ],
+        "front": [
+          -0.9397,
+          -0.342
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBag",
+        "source": "first",
+        "at": [
+          -3.0,
+          -7.7,
+          0.0
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBag",
+        "source": "first",
+        "at": [
+          -3.72,
+          -1.55,
+          0.0
+        ],
+        "front": [
+          -0.5,
+          0.866
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBag",
+        "source": "first",
+        "at": [
+          -13.4,
+          -9.7,
+          0.0
+        ],
+        "front": [
+          -0.5,
+          -0.866
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          3.13,
+          -10.4,
+          0.55
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          3.13,
+          -9.5,
+          0.98
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          3.13,
+          -10.35,
+          1.41
+        ],
+        "front": [
+          -0.9976,
+          -0.0698
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          -3.13,
+          -9.55,
+          0.12
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxOpen",
+        "source": "first",
+        "at": [
+          -3.13,
+          -10.35,
+          0.98
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          -3.13,
+          -9.6,
+          1.41
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          -8.6,
+          -10.6,
+          0.0
+        ],
+        "front": [
+          -0.1392,
+          0.9903
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          -8.6,
+          -10.6,
+          0.42
+        ],
+        "front": [
+          0.1045,
+          0.9945
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxOpen",
+        "source": "first",
+        "at": [
+          -4.6,
+          -2.6,
+          0.0
+        ],
+        "front": [
+          0.0872,
+          -0.9962
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_OldBoxShut",
+        "source": "first",
+        "at": [
+          -9.6,
+          -7.8,
+          0.0
+        ],
+        "front": [
+          -0.9962,
+          -0.0872
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_RanchPendant",
+        "source": "ranch",
+        "at": [
+          0,
+          -4.6,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_RanchPendant",
+        "source": "ranch",
+        "at": [
+          0,
+          -8.8,
+          3.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+Y",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_Workbench",
+        "source": "garage",
+        "at": [
+          2.98,
+          -6.4,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "tool_board_offset_m": [
+          -0.006,
+          2.76,
+          0.18
+        ]
+      },
+      {
+        "mesh": "SM_HomeBath",
+        "source": "interiors",
+        "at": [
+          -11.95,
+          -10.0,
+          0.0
+        ],
+        "front": [
+          1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0
+      },
+      {
+        "mesh": "SM_SmallSafe",
+        "source": "game",
+        "at": [
+          -3.84,
+          -10.81,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Wardrobe",
+        "source": "game",
+        "at": [
+          -6.0,
+          -6.51,
+          0.0
+        ],
+        "front": [
+          0.0,
+          -1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Fridge",
+        "source": "game",
+        "at": [
+          -13.35,
+          -10.625,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_DrawerChest",
+        "source": "game",
+        "at": [
+          -9.445,
+          -5.65,
+          0.0
+        ],
+        "front": [
+          -1.0,
+          0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Locker",
+        "source": "game",
+        "at": [
+          -7.5,
+          -5.735,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Locker",
+        "source": "game",
+        "at": [
+          -6.9,
+          -5.735,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Locker",
+        "source": "game",
+        "at": [
+          -6.3,
+          -5.735,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Locker",
+        "source": "game",
+        "at": [
+          -5.7,
+          -5.735,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_Locker",
+        "source": "game",
+        "at": [
+          -5.1,
+          -5.735,
+          0.0
+        ],
+        "front": [
+          0.0,
+          1.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "centre": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          -15.163,
+          -1.294,
+          0.022
+        ],
+        "front": [
+          0.9613,
+          0.2756
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -12.87,
+          -1.53,
+          0.858
+        ],
+        "front": [
+          -0.2079,
+          -0.9781
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -13.495,
+          -4.689,
+          0.003
+        ],
+        "front": [
+          -0.1908,
+          -0.9816
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -17.421,
+          -2.364,
+          0.022
+        ],
+        "front": [
+          0.454,
+          -0.891
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -18.821,
+          -4.13,
+          0.003
+        ],
+        "front": [
+          -0.9816,
+          -0.1908
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -13.402,
+          -1.165,
+          0.003
+        ],
+        "front": [
+          -0.8387,
+          0.5446
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -14.117,
+          -4.551,
+          0.003
+        ],
+        "front": [
+          0.6691,
+          -0.7431
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanRed",
+        "source": "first",
+        "at": [
+          -13.672,
+          -4.169,
+          0.003
+        ],
+        "front": [
+          -0.9781,
+          0.2079
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -15.665,
+          -1.64,
+          0.022
+        ],
+        "front": [
+          -0.9613,
+          0.2756
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          -16.83,
+          -2.13,
+          0.453
+        ],
+        "front": [
+          -0.866,
+          0.5
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          -17.092,
+          -2.043,
+          0.022
+        ],
+        "front": [
+          -0.0175,
+          0.9998
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -14.832,
+          -3.475,
+          0.003
+        ],
+        "front": [
+          -0.9272,
+          -0.3746
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -13.989,
+          -2.704,
+          0.003
+        ],
+        "front": [
+          -0.9135,
+          -0.4067
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -16.013,
+          -1.495,
+          0.022
+        ],
+        "front": [
+          -0.3584,
+          0.9336
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -13.049,
+          -5.177,
+          0.003
+        ],
+        "front": [
+          1.0,
+          -0.0
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -16.48,
+          -8.4,
+          0.763
+        ],
+        "front": [
+          0.4695,
+          -0.8829
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -18.846,
+          -10.485,
+          0.003
+        ],
+        "front": [
+          -0.9063,
+          0.4226
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -13.169,
+          -9.796,
+          0.003
+        ],
+        "front": [
+          0.9994,
+          0.0349
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -13.322,
+          -6.367,
+          0.003
+        ],
+        "front": [
+          -0.829,
+          -0.5592
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -14.41,
+          -7.033,
+          0.003
+        ],
+        "front": [
+          0.7771,
+          0.6293
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -18.68,
+          -6.349,
+          0.003
+        ],
+        "front": [
+          -0.5446,
+          0.8387
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanRed",
+        "source": "first",
+        "at": [
+          -13.391,
+          -9.136,
+          0.003
+        ],
+        "front": [
+          0.454,
+          0.891
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -15.629,
+          -9.263,
+          0.003
+        ],
+        "front": [
+          -0.9135,
+          -0.4067
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          -17.835,
+          -10.34,
+          0.003
+        ],
+        "front": [
+          -0.809,
+          0.5878
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          -14.765,
+          -6.115,
+          0.003
+        ],
+        "front": [
+          -0.848,
+          0.5299
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -18.609,
+          -6.161,
+          0.003
+        ],
+        "front": [
+          0.2079,
+          -0.9781
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -16.465,
+          -9.608,
+          0.003
+        ],
+        "front": [
+          0.5592,
+          -0.829
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -13.942,
+          -8.604,
+          0.003
+        ],
+        "front": [
+          -0.4695,
+          -0.8829
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -18.566,
+          -6.486,
+          0.003
+        ],
+        "front": [
+          -0.2079,
+          0.9781
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -2.29,
+          -4.7,
+          0.003
+        ],
+        "front": [
+          0.309,
+          0.9511
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -2.439,
+          -7.137,
+          0.003
+        ],
+        "front": [
+          -0.809,
+          0.5878
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          2.137,
+          -8.283,
+          0.003
+        ],
+        "front": [
+          -0.2924,
+          -0.9563
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          3.096,
+          -3.712,
+          0.003
+        ],
+        "front": [
+          0.1564,
+          0.9877
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          1.423,
+          -6.772,
+          0.003
+        ],
+        "front": [
+          -0.9659,
+          -0.2588
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -0.763,
+          -2.595,
+          0.003
+        ],
+        "front": [
+          0.2419,
+          0.9703
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanRed",
+        "source": "first",
+        "at": [
+          -1.001,
+          -9.969,
+          0.003
+        ],
+        "front": [
+          -0.9903,
+          -0.1392
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          1.749,
+          -3.587,
+          0.003
+        ],
+        "front": [
+          -0.766,
+          -0.6428
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          1.773,
+          -4.346,
+          0.003
+        ],
+        "front": [
+          0.9397,
+          -0.342
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -6.956,
+          -7.741,
+          0.003
+        ],
+        "front": [
+          -0.9816,
+          -0.1908
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -6.369,
+          -7.467,
+          0.003
+        ],
+        "front": [
+          0.9336,
+          -0.3584
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -7.29,
+          -6.729,
+          0.003
+        ],
+        "front": [
+          0.809,
+          -0.5878
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanRed",
+        "source": "first",
+        "at": [
+          -6.074,
+          -9.647,
+          0.003
+        ],
+        "front": [
+          0.8829,
+          -0.4695
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -6.478,
+          -7.27,
+          0.003
+        ],
+        "front": [
+          0.7986,
+          -0.6018
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          -4.654,
+          -7.046,
+          0.003
+        ],
+        "front": [
+          0.9272,
+          -0.3746
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          -4.015,
+          -6.683,
+          0.003
+        ],
+        "front": [
+          0.1219,
+          -0.9925
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -6.159,
+          -10.002,
+          0.003
+        ],
+        "front": [
+          0.8572,
+          0.515
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -5.194,
+          -9.978,
+          0.003
+        ],
+        "front": [
+          0.9816,
+          0.1908
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -5.912,
+          -3.57,
+          0.003
+        ],
+        "front": [
+          -0.4848,
+          -0.8746
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -5.706,
+          -3.221,
+          0.003
+        ],
+        "front": [
+          0.7547,
+          -0.6561
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -7.932,
+          -4.289,
+          0.003
+        ],
+        "front": [
+          0.809,
+          -0.5878
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -7.649,
+          -3.505,
+          0.003
+        ],
+        "front": [
+          0.7314,
+          -0.682
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -8.499,
+          -4.191,
+          0.003
+        ],
+        "front": [
+          -0.9877,
+          0.1564
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -11.959,
+          -7.179,
+          0.003
+        ],
+        "front": [
+          -0.9135,
+          -0.4067
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -11.628,
+          -6.856,
+          0.003
+        ],
+        "front": [
+          -0.225,
+          0.9744
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -10.89,
+          -5.846,
+          0.003
+        ],
+        "front": [
+          0.6428,
+          -0.766
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -10.566,
+          -6.616,
+          0.003
+        ],
+        "front": [
+          0.5736,
+          0.8192
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -12.098,
+          -5.711,
+          0.003
+        ],
+        "front": [
+          -0.9848,
+          -0.1736
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          -9.938,
+          -9.952,
+          0.003
+        ],
+        "front": [
+          -0.225,
+          0.9744
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -10.505,
+          -10.51,
+          0.003
+        ],
+        "front": [
+          0.2756,
+          -0.9613
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          -4.928,
+          3.815,
+          0.028
+        ],
+        "front": [
+          0.2588,
+          0.9659
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          0.822,
+          2.585,
+          0.028
+        ],
+        "front": [
+          0.9205,
+          0.3907
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -1.292,
+          2.208,
+          0.028
+        ],
+        "front": [
+          -0.7771,
+          0.6293
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsOpen",
+        "source": "first",
+        "at": [
+          -1.849,
+          3.685,
+          0.028
+        ],
+        "front": [
+          0.2588,
+          0.9659
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldBottle",
+        "source": "first",
+        "at": [
+          2.616,
+          4.025,
+          0.028
+        ],
+        "front": [
+          -0.809,
+          -0.5878
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          1.722,
+          -0.593,
+          0.028
+        ],
+        "front": [
+          -0.6293,
+          0.7771
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanFlat",
+        "source": "first",
+        "at": [
+          -2.21,
+          4.075,
+          0.028
+        ],
+        "front": [
+          -0.7771,
+          0.6293
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          -1.447,
+          6.174,
+          0.028
+        ],
+        "front": [
+          -0.7071,
+          -0.7071
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanRed",
+        "source": "first",
+        "at": [
+          -3.82,
+          1.12,
+          0.028
+        ],
+        "front": [
+          -0.9659,
+          -0.2588
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNotes",
+        "source": "first",
+        "at": [
+          2.669,
+          2.286,
+          0.028
+        ],
+        "front": [
+          0.2419,
+          0.9703
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldNewsFolded",
+        "source": "first",
+        "at": [
+          1.965,
+          3.928,
+          0.028
+        ],
+        "front": [
+          -0.9976,
+          -0.0698
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      },
+      {
+        "mesh": "SM_OldCanGreen",
+        "source": "first",
+        "at": [
+          2.772,
+          3.172,
+          0.028
+        ],
+        "front": [
+          -0.5,
+          -0.866
+        ],
+        "mesh_front": "+X",
+        "scale": 1.0,
+        "litter": true
+      }
+    ],
+    "use": [
+      {
+        "id": "bed",
+        "piece": "Cama",
+        "feet": [
+          -6.3,
+          -8.5
+        ],
+        "look": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "safe",
+        "piece": "Cofre",
+        "feet": [
+          -4.1,
+          -10.05
+        ],
+        "look": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "storage",
+        "piece": "Armazém",
+        "feet": [
+          -6.3,
+          -4.9
+        ],
+        "look": [
+          0,
+          -1
+        ]
+      },
+      {
+        "id": "bench",
+        "piece": "Bancada",
+        "feet": [
+          2.05,
+          -6.4
+        ],
+        "look": [
+          1,
+          0
+        ]
+      },
+      {
+        "id": "computer",
+        "piece": "Secretária e computador",
+        "feet": [
+          -17.2,
+          -4.4
+        ],
+        "look": [
+          -0.78,
+          -0.63
+        ]
+      }
+    ],
+    "lights": [
+      {
+        "room": "Garagem",
+        "at": [
+          0,
+          -4.6,
+          2.2
+        ]
+      },
+      {
+        "room": "Garagem",
+        "at": [
+          0,
+          -8.8,
+          2.2
+        ]
+      },
+      {
+        "room": "Sala",
+        "at": [
+          -16.3,
+          -2.6,
+          2.3
+        ]
+      },
+      {
+        "room": "Cozinha",
+        "at": [
+          -16.3,
+          -8.375,
+          2.1
+        ]
+      },
+      {
+        "room": "Quarto",
+        "at": [
+          -6.3,
+          -8.4,
+          2.3
+        ]
+      },
+      {
+        "room": "Arrumos",
+        "at": [
+          -6.3,
+          -4.1,
+          2.3
+        ]
+      },
+      {
+        "room": "Entrada",
+        "at": [
+          -10.8,
+          -5.0,
+          2.3
+        ]
+      },
+      {
+        "room": "Casa de banho",
+        "at": [
+          -10.8,
+          -9.7,
+          2.3
+        ]
+      }
+    ]
+  },
+  "doors": {
+    "asset": "SM_RanchDoor",
+    "source": "../casa-dono-rancho/modelo",
+    "records": [
+      {
+        "id": "Porta da entrada",
+        "at": [
+          -11.600000000000001,
+          -2.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "street": true,
+        "side": 1
+      },
+      {
+        "id": "Portão da garagem",
+        "gate": true,
+        "at": [
+          0,
+          -2.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4
+      },
+      {
+        "id": "Cozinha para o quintal",
+        "at": [
+          -19.299999999999997,
+          -8.0,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": true,
+        "side": -1
+      },
+      {
+        "id": "Entrada para a cozinha",
+        "at": [
+          -12.5,
+          -7.8999999999999995,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Entrada para a sala",
+        "at": [
+          -12.5,
+          -4.8999999999999995,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Sala para a cozinha",
+        "at": [
+          -15.4,
+          -5.699999999999999,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Quarto para a casa de banho",
+        "at": [
+          -9.1,
+          -10.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Entrada para o quarto",
+        "at": [
+          -9.1,
+          -8.0,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Entrada para os arrumos",
+        "at": [
+          -9.1,
+          -4.8999999999999995,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Entrada para a casa de banho",
+        "at": [
+          -11.100000000000001,
+          -8.3,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      },
+      {
+        "id": "Arrumos para a garagem",
+        "at": [
+          -3.5,
+          -4.8999999999999995,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "street": false,
+        "side": 0
+      }
+    ],
+    "record_note": "at is the lower opening edge at the start of along; along is a unit horizontal axis; out is the opening normal; side selects the opening side; gate=true uses SM_RanchGate."
+  },
+  "door_assets": {
+    "SM_SecondDoor": {
+      "source": "SM_RanchDoor",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondDoor_LOD0.fbx",
+        "fbx/SM_SecondDoor_LOD1.fbx",
+        "fbx/SM_SecondDoor_LOD2.fbx"
+      ]
+    },
+    "SM_SecondGarageGateRails": {
+      "source": "SM_RanchGate_Rails",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondGarageGateRails_LOD0.fbx",
+        "fbx/SM_SecondGarageGateRails_LOD1.fbx",
+        "fbx/SM_SecondGarageGateRails_LOD2.fbx"
+      ]
+    },
+    "SM_SecondGarageGateSection1": {
+      "source": "SM_RanchGate_Section1",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondGarageGateSection1_LOD0.fbx",
+        "fbx/SM_SecondGarageGateSection1_LOD1.fbx",
+        "fbx/SM_SecondGarageGateSection1_LOD2.fbx"
+      ]
+    },
+    "SM_SecondGarageGateSection2": {
+      "source": "SM_RanchGate_Section2",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondGarageGateSection2_LOD0.fbx",
+        "fbx/SM_SecondGarageGateSection2_LOD1.fbx",
+        "fbx/SM_SecondGarageGateSection2_LOD2.fbx"
+      ]
+    },
+    "SM_SecondGarageGateSection3": {
+      "source": "SM_RanchGate_Section3",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondGarageGateSection3_LOD0.fbx",
+        "fbx/SM_SecondGarageGateSection3_LOD1.fbx",
+        "fbx/SM_SecondGarageGateSection3_LOD2.fbx"
+      ]
+    },
+    "SM_SecondGarageGateSection4": {
+      "source": "SM_RanchGate_Section4",
+      "reused_approved_ranch_asset": true,
+      "lod_files": [
+        "fbx/SM_SecondGarageGateSection4_LOD0.fbx",
+        "fbx/SM_SecondGarageGateSection4_LOD1.fbx",
+        "fbx/SM_SecondGarageGateSection4_LOD2.fbx"
+      ]
+    }
+  },
+  "windows": {
+    "static_geometry_included": true,
+    "records": [
+      {
+        "at": [
+          -10.2,
+          -11.1,
+          1.3
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          -1,
+          0
+        ],
+        "wide": 0.9
+      },
+      {
+        "at": [
+          -6.3,
+          -11.1,
+          1
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          -1,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          0,
+          -11.1,
+          1
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          -1,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          -15.8,
+          -11.1,
+          1
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          -1,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          -6.4,
+          -2.1,
+          1
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          3.5,
+          -6.4,
+          1
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          -19.299999999999997,
+          -9.6,
+          1
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          -1,
+          0,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          -19.299999999999997,
+          -2.4,
+          1
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          -1,
+          0,
+          0
+        ],
+        "wide": 1.8
+      },
+      {
+        "at": [
+          -16,
+          0.5,
+          1
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.8
+      }
+    ]
+  },
+  "collisions": {
+    "source": "../plan.json solids",
+    "format": "axis-aligned boxes in plot metres",
+    "records": [
+      {
+        "b": [
+          -12.4,
+          -11.2,
+          -10.65,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -10.65,
+          -11.2,
+          -9.75,
+          -11
+        ],
+        "z0": 0,
+        "z1": 1.3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -10.65,
+          -11.2,
+          -9.75,
+          -11
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -10.65,
+          -11.2,
+          -9.75,
+          -11
+        ],
+        "z0": 1.3,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -9.75,
+          -11.2,
+          -7.2,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.2,
+          -11.2,
+          -5.4,
+          -11
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.2,
+          -11.2,
+          -5.4,
+          -11
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.2,
+          -11.2,
+          -5.4,
+          -11
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -5.4,
+          -11.2,
+          -0.9,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -0.9,
+          -11.2,
+          0.9,
+          -11
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -0.9,
+          -11.2,
+          0.9,
+          -11
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -0.9,
+          -11.2,
+          0.9,
+          -11
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          0.9,
+          -11.2,
+          3.6,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -11.2,
+          -16.7,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.7,
+          -11.2,
+          -14.9,
+          -11
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.7,
+          -11.2,
+          -14.9,
+          -11
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.7,
+          -11.2,
+          -14.9,
+          -11
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -14.9,
+          -11.2,
+          -12.4,
+          -11
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.4,
+          -2.2,
+          -11.6,
+          -2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -11.6,
+          -2.2,
+          -10,
+          -2
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -10,
+          -2.2,
+          -7.3,
+          -2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.3,
+          -2.2,
+          -5.5,
+          -2
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.3,
+          -2.2,
+          -5.5,
+          -2
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -7.3,
+          -2.2,
+          -5.5,
+          -2
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -5.5,
+          -2.2,
+          -2.2,
+          -2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -2.2,
+          -2.2,
+          2.2,
+          -2
+        ],
+        "z0": 2.6,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          2.2,
+          -2.2,
+          3.6,
+          -2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          3.4,
+          -11.2,
+          3.6,
+          -7.3
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          3.4,
+          -7.3,
+          3.6,
+          -5.5
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          3.4,
+          -7.3,
+          3.6,
+          -5.5
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          3.4,
+          -7.3,
+          3.6,
+          -5.5
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          3.4,
+          -5.5,
+          3.6,
+          -2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -11.2,
+          -19.2,
+          -10.5
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -10.5,
+          -19.2,
+          -8.7
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -10.5,
+          -19.2,
+          -8.7
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -10.5,
+          -19.2,
+          -8.7
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -19.4,
+          -8.7,
+          -19.2,
+          -8
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -8,
+          -19.2,
+          -6.4
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -6.4,
+          -19.2,
+          -3.3
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -3.3,
+          -19.2,
+          -1.5
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -3.3,
+          -19.2,
+          -1.5
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          -3.3,
+          -19.2,
+          -1.5
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -19.4,
+          -1.5,
+          -19.2,
+          0.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.4,
+          0.4,
+          -16.9,
+          0.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.9,
+          0.4,
+          -15.1,
+          0.6
+        ],
+        "z0": 0,
+        "z1": 1,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.9,
+          0.4,
+          -15.1,
+          0.6
+        ],
+        "z0": 2.2,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -16.9,
+          0.4,
+          -15.1,
+          0.6
+        ],
+        "z0": 1,
+        "z1": 2.2,
+        "type": "glass"
+      },
+      {
+        "b": [
+          -15.1,
+          0.4,
+          -12.4,
+          0.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.6,
+          -11,
+          -12.4,
+          -7.9
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.6,
+          -7.9,
+          -12.4,
+          -6.3
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.6,
+          -6.3,
+          -12.4,
+          -4.9
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.6,
+          -4.9,
+          -12.4,
+          -3.3
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.6,
+          -3.3,
+          -12.4,
+          0.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -19.2,
+          -5.8,
+          -15.4,
+          -5.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -15.4,
+          -5.8,
+          -13.8,
+          -5.6
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -13.8,
+          -5.8,
+          -12.6,
+          -5.6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -11,
+          -9,
+          -10.5
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -10.5,
+          -9,
+          -8.9
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -8.9,
+          -9,
+          -8
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -8,
+          -9,
+          -6.4
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -6.4,
+          -9,
+          -4.9
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -4.9,
+          -9,
+          -3.3
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.2,
+          -3.3,
+          -9,
+          -2.2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -12.4,
+          -8.4,
+          -11.1,
+          -8.2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -11.1,
+          -8.4,
+          -9.5,
+          -8.2
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9.5,
+          -8.4,
+          -9.2,
+          -8.2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -9,
+          -6.2,
+          -3.6,
+          -6
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -3.6,
+          -11,
+          -3.4,
+          -4.9
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -3.6,
+          -4.9,
+          -3.4,
+          -3.3
+        ],
+        "z0": 2.4,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -3.6,
+          -3.3,
+          -3.4,
+          -2.2
+        ],
+        "z0": 0,
+        "z1": 3,
+        "type": "wall"
+      },
+      {
+        "b": [
+          -5.84,
+          -9.4,
+          -3.6,
+          -7.64
+        ],
+        "z0": 0,
+        "z1": 0.55,
+        "type": "thing",
+        "id": "cama"
+      },
+      {
+        "b": [
+          -4.08,
+          -11,
+          -3.6,
+          -10.62
+        ],
+        "z0": 0,
+        "z1": 0.38,
+        "type": "thing",
+        "id": "cofre"
+      },
+      {
+        "b": [
+          -6.6,
+          -6.82,
+          -5.4,
+          -6.2
+        ],
+        "z0": 0,
+        "z1": 2.1,
+        "type": "thing",
+        "id": "roupeiro"
+      },
+      {
+        "b": [
+          -5.92,
+          -11,
+          -4.8,
+          -10.47
+        ],
+        "z0": 0,
+        "z1": 0.9,
+        "type": "thing",
+        "id": "comoda2"
+      },
+      {
+        "b": [
+          -7.8,
+          -6,
+          -4.8,
+          -5.4
+        ],
+        "z0": 0,
+        "z1": 1.9,
+        "type": "thing",
+        "id": "armazem"
+      },
+      {
+        "b": [
+          -7.4,
+          -2.9,
+          -5.4,
+          -2.2
+        ],
+        "z0": 0,
+        "z1": 0.9,
+        "type": "thing",
+        "id": "caixotes"
+      },
+      {
+        "b": [
+          -1.03,
+          -9.55,
+          1.03,
+          -3.5
+        ],
+        "z0": 0,
+        "z1": 1.4,
+        "type": "car",
+        "id": "carro"
+      },
+      {
+        "b": [
+          2.56,
+          -7.6,
+          3.4,
+          -5.2
+        ],
+        "z0": 0,
+        "z1": 0.9,
+        "type": "thing",
+        "id": "bancada"
+      },
+      {
+        "b": [
+          2.9,
+          -10.9,
+          3.4,
+          -9
+        ],
+        "z0": 0,
+        "z1": 1.9,
+        "type": "thing",
+        "id": "estante1"
+      },
+      {
+        "b": [
+          -3.4,
+          -10.9,
+          -2.9,
+          -9.1
+        ],
+        "z0": 0,
+        "z1": 1.9,
+        "type": "thing",
+        "id": "estante2"
+      },
+      {
+        "b": [
+          -3.35,
+          -8.2,
+          -2.65,
+          -7.2
+        ],
+        "z0": 0,
+        "z1": 0.7,
+        "type": "thing",
+        "id": "sacos"
+      },
+      {
+        "b": [
+          -9.6,
+          -6.1,
+          -9.2,
+          -5.2
+        ],
+        "z0": 0,
+        "z1": 0.85,
+        "type": "thing",
+        "id": "aparador"
+      },
+      {
+        "b": [
+          -12.4,
+          -11,
+          -11.5,
+          -9
+        ],
+        "z0": 0,
+        "z1": 0.55,
+        "type": "thing",
+        "id": "banheira"
+      },
+      {
+        "b": [
+          -11.2,
+          -11,
+          -10.75,
+          -10.32
+        ],
+        "z0": 0,
+        "z1": 0.8,
+        "type": "thing",
+        "id": "sanita"
+      },
+      {
+        "b": [
+          -12.1,
+          -8.86,
+          -11.45,
+          -8.4
+        ],
+        "z0": 0,
+        "z1": 0.88,
+        "type": "thing",
+        "id": "lavatorio"
+      },
+      {
+        "b": [
+          -17,
+          -0.45,
+          -15,
+          0.4
+        ],
+        "z0": 0,
+        "z1": 0.85,
+        "type": "thing",
+        "id": "sofa1"
+      },
+      {
+        "b": [
+          -19.2,
+          -3.4,
+          -18.35,
+          -1.4
+        ],
+        "z0": 0,
+        "z1": 0.85,
+        "type": "thing",
+        "id": "sofa2"
+      },
+      {
+        "b": [
+          -16.1,
+          -3.9,
+          -15.1,
+          -3
+        ],
+        "z0": 0,
+        "z1": 0.85,
+        "type": "thing",
+        "id": "poltrona"
+      },
+      {
+        "b": [
+          -17.2,
+          -2.5,
+          -16.2,
+          -1.7
+        ],
+        "z0": 0,
+        "z1": 0.45,
+        "type": "thing",
+        "id": "mesinha"
+      },
+      {
+        "b": [
+          -13.1,
+          -2.2,
+          -12.6,
+          -1.1
+        ],
+        "z0": 0,
+        "z1": 0.9,
+        "type": "thing",
+        "id": "comoda"
+      },
+      {
+        "b": [
+          -19.2,
+          -5.6,
+          -17.6,
+          -4.85
+        ],
+        "z0": 0,
+        "z1": 0.76,
+        "type": "thing",
+        "id": "pc"
+      },
+      {
+        "b": [
+          -13.6,
+          -0.5,
+          -12.7,
+          0.3
+        ],
+        "z0": 0,
+        "z1": 0.7,
+        "type": "thing",
+        "id": "caixas"
+      },
+      {
+        "b": [
+          -17.4,
+          -11,
+          -14.2,
+          -10.38
+        ],
+        "z0": 0,
+        "z1": 0.9,
+        "type": "thing",
+        "id": "balcao"
+      },
+      {
+        "b": [
+          -13.7,
+          -11,
+          -13,
+          -10.3
+        ],
+        "z0": 0,
+        "z1": 1.8,
+        "type": "thing",
+        "id": "frigorifico"
+      },
+      {
+        "b": [
+          -17,
+          -8.8,
+          -15.6,
+          -7.95
+        ],
+        "z0": 0,
+        "z1": 0.76,
+        "type": "thing",
+        "id": "mesa"
+      },
+      {
+        "b": [
+          -5.6,
+          -1.9,
+          -4.2,
+          -1.3
+        ],
+        "z0": 0,
+        "z1": 0.95,
+        "type": "thing",
+        "id": "lixo"
+      },
+      {
+        "b": [
+          -8.9,
+          0.05,
+          -8.7,
+          0.25
+        ],
+        "z0": 0,
+        "z1": 2.6,
+        "type": "thing",
+        "id": "poste"
+      },
+      {
+        "b": [
+          -12.4,
+          -11.2,
+          3.6,
+          -2
+        ],
+        "z0": 3,
+        "z1": 3.2,
+        "type": "roof"
+      },
+      {
+        "b": [
+          -19.4,
+          -11.2,
+          -12.4,
+          0.6
+        ],
+        "z0": 3,
+        "z1": 3.2,
+        "type": "roof"
+      },
+      {
+        "b": [
+          -12.4,
+          -2,
+          -8.6,
+          0.4
+        ],
+        "z0": 3,
+        "z1": 3.2,
+        "type": "roof"
+      }
+    ]
+  },
+  "workshop": {
+    "enabled": false
+  },
+  "external_meshes": {
+    "first": "SM_Old* placements are baked into SM_SecondInterior_*",
+    "ranch": "SM_RanchPendant is baked into SM_SecondInterior_*; SM_RanchDoor and SM_RanchGate remain separate animated assets",
+    "garage": "SM_Workbench is baked into SM_SecondInterior_*",
+    "interiors": "SM_HomeBath is baked into SM_SecondInterior_*",
+    "game": "SM_DrawerChest, SM_Fridge, SM_Locker and SM_Wardrobe are baked into SM_SecondInterior_*; SM_SmallSafe is not included"
+  }
+}

@@ -1,0 +1,2772 @@
+{
+ "leia": "Everything the game needs of the first house in one file: entrega.json. python entregar.py\nMetres. x = 0 the middle of the gate, right seen from the street; y = 0 the line of the gate pillars, negative inwards. For the axes of the game (middle of the plot) add 13.3 to every y. Turns are Unreal yaw of the plot frame.",
+ "estado": {
+  "aprovado_pelo_utilizador": "planta, aspeto, terreno de terreno.json e os 47 modelos (25/12/2026)",
+  "por_ver_pelo_utilizador": "terreno alargado com a oficina, plantas mudadas e todas as marcas de \"propostas\""
+ },
+ "soma_ao_y_para_o_jogo": 13.3,
+ "lote": [
+  -13.44,
+  -26.6,
+  34.72,
+  0
+ ],
+ "tramos": {
+  "esquerda": 2,
+  "direita": 6,
+  "fundo": 5,
+  "tras": 9
+ },
+ "portao": {
+  "meio": [
+   0,
+   0
+  ],
+  "aberto": [
+   -8.7,
+   -0.8,
+   -2.5,
+   -0.17
+  ],
+  "poste": [
+   6.3,
+   -1.0,
+   6.5,
+   -0.8
+  ],
+  "armario": [
+   3.9,
+   -0.55,
+   4.5,
+   -0.17
+  ]
+ },
+ "contentor": {
+  "caixa": [
+   10.55,
+   -25.2,
+   15.45,
+   -13.0
+  ],
+  "chao": [
+   8.0,
+   -26.1,
+   18.0,
+   -12.1
+  ],
+  "portas": [
+   13.0,
+   -13.0
+  ],
+  "elevador": [
+   13,
+   -23.5
+  ],
+  "respiradouro": [
+   4.6,
+   -21.5
+  ]
+ },
+ "quadro_eletrico": [
+  -5.0,
+  -26.380000000000003
+ ],
+ "carro": [
+  -8.2,
+  -6.0,
+  180
+ ],
+ "entrada_do_jogador": [
+  0,
+  5,
+  -90
+ ],
+ "oficina": {
+  "meio": [
+   25.7,
+   -13.2
+  ],
+  "rotacao_graus": 180,
+  "chao": [
+   18.7,
+   -23.2,
+   32.7,
+   -3.1999999999999993
+  ],
+  "lona": [
+   18.34,
+   -23.56,
+   34.25,
+   -2.84
+  ],
+  "entrada": {
+   "lado": "esquerdo, virado para o portão",
+   "vao": [
+    -9.87,
+    -3.2
+   ],
+   "x": 18.7,
+   "linha_do_carro": -6.53
+  },
+  "carro": [
+   23.7,
+   -6.53,
+   0
+  ],
+  "pecas": [
+   {
+    "id": "CarLift",
+    "meio": [
+     23.7,
+     -6.53
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Workbench",
+    "meio": [
+     31.92,
+     -5.0
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "ToolChest",
+    "meio": [
+     31.94,
+     -7.25
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "TyreRack",
+    "meio": [
+     31.855,
+     -9.4
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "TyreRack",
+    "meio": [
+     31.855,
+     -21.1
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Compressor",
+    "meio": [
+     31.9,
+     -11.6
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Hoist",
+    "meio": [
+     30.85,
+     -13.1
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Drums",
+    "meio": [
+     31.675,
+     -14.9
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Welder",
+    "meio": [
+     31.925,
+     -16.575
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "PaintShelf",
+    "meio": [
+     31.95,
+     -18.5
+    ],
+    "rotacao_graus": 180
+   }
+  ],
+  "postes": [
+   [
+    18.64,
+    -3.26,
+    18.76,
+    -3.14
+   ],
+   [
+    18.64,
+    -9.927,
+    18.76,
+    -9.807
+   ],
+   [
+    18.64,
+    -16.593,
+    18.76,
+    -16.473
+   ],
+   [
+    18.64,
+    -23.26,
+    18.76,
+    -23.14
+   ],
+   [
+    32.64,
+    -3.26,
+    32.76,
+    -3.14
+   ],
+   [
+    32.64,
+    -9.927,
+    32.76,
+    -9.807
+   ],
+   [
+    32.64,
+    -16.593,
+    32.76,
+    -16.473
+   ],
+   [
+    32.64,
+    -23.26,
+    32.76,
+    -23.14
+   ]
+  ],
+  "espias": [
+   [
+    34.11,
+    -23.26,
+    34.25,
+    -23.14
+   ],
+   [
+    34.11,
+    -16.59,
+    34.25,
+    -16.47
+   ],
+   [
+    34.11,
+    -9.93,
+    34.25,
+    -9.81
+   ],
+   [
+    34.11,
+    -3.26,
+    34.25,
+    -3.14
+   ]
+  ]
+ },
+ "casa": {
+  "origem": [
+   -9.7,
+   -16.6
+  ],
+  "teto": 3.0,
+  "paredes": [
+   {
+    "caixa": [
+     -9.9,
+     -16.6,
+     -5.8,
+     -16.4
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -5.8,
+     -16.6,
+     -4.7,
+     -16.4
+    ],
+    "z0": 0,
+    "z1": 1.05
+   },
+   {
+    "caixa": [
+     -5.8,
+     -16.6,
+     -4.7,
+     -16.4
+    ],
+    "z0": 2.35,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -4.7,
+     -16.6,
+     -3.2,
+     -16.4
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -3.2,
+     -16.6,
+     -1.6,
+     -16.4
+    ],
+    "z0": 2.4,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.6,
+     -16.6,
+     -1.1,
+     -16.4
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.3,
+     -23.2,
+     -1.1,
+     -23.0
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.3,
+     -18.55,
+     -1.1,
+     -16.6
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.3,
+     -19.65,
+     -1.1,
+     -18.55
+    ],
+    "z0": 0,
+    "z1": 1.05
+   },
+   {
+    "caixa": [
+     -1.3,
+     -19.65,
+     -1.1,
+     -18.55
+    ],
+    "z0": 2.35,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.3,
+     -20.05,
+     -1.1,
+     -19.65
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.3,
+     -21.15,
+     -1.1,
+     -20.05
+    ],
+    "z0": 0,
+    "z1": 1.05
+   },
+   {
+    "caixa": [
+     -1.3,
+     -21.15,
+     -1.1,
+     -20.05
+    ],
+    "z0": 2.35,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -1.3,
+     -23.0,
+     -1.1,
+     -21.15
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.9,
+     -17.15,
+     -9.7,
+     -16.6
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.9,
+     -18.05,
+     -9.7,
+     -17.15
+    ],
+    "z0": 0,
+    "z1": 1.05
+   },
+   {
+    "caixa": [
+     -9.9,
+     -18.05,
+     -9.7,
+     -17.15
+    ],
+    "z0": 2.35,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.9,
+     -19.6,
+     -9.7,
+     -18.05
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.3,
+     -21.0,
+     -9.1,
+     -19.75
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.3,
+     -22.1,
+     -9.1,
+     -21.0
+    ],
+    "z0": 0,
+    "z1": 1.05
+   },
+   {
+    "caixa": [
+     -9.3,
+     -22.1,
+     -9.1,
+     -21.0
+    ],
+    "z0": 2.35,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.3,
+     -23.0,
+     -9.1,
+     -22.1
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -9.9,
+     -19.75,
+     -6.55,
+     -19.6
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -6.7,
+     -17.55,
+     -6.55,
+     -16.6
+    ],
+    "z0": 0,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -6.7,
+     -19.15,
+     -6.55,
+     -17.55
+    ],
+    "z0": 2.4,
+    "z1": 3.0
+   },
+   {
+    "caixa": [
+     -6.7,
+     -19.6,
+     -6.55,
+     -19.15
+    ],
+    "z0": 0,
+    "z1": 3.0
+   }
+  ],
+  "divisoes": [
+   {
+    "nome": "Quarto, sala e cozinha",
+    "caixas": [
+     [
+      -6.55,
+      -19.75,
+      -1.3,
+      -16.6
+     ],
+     [
+      -9.1,
+      -23.0,
+      -1.3,
+      -19.75
+     ]
+    ],
+    "chao": "madeira"
+   },
+   {
+    "nome": "Casa de banho",
+    "caixas": [
+     [
+      -9.7,
+      -19.6,
+      -6.7,
+      -16.6
+     ]
+    ],
+    "chao": "azulejo"
+   }
+  ],
+  "portas": [
+   {
+    "nome": "Porta da rua",
+    "peca": "OldDoorFront",
+    "eixo": [
+     -1.6,
+     -16.6
+    ],
+    "vao": 1.6,
+    "alto": 2.4,
+    "abre": "para dentro",
+    "rotacao_fechada": 90.0,
+    "rotacao_aberta": -180.0
+   },
+   {
+    "nome": "Porta da casa de banho",
+    "peca": "OldDoorInner",
+    "eixo": [
+     -6.7,
+     -19.15
+    ],
+    "vao": 1.6,
+    "alto": 2.4,
+    "abre": "para a casa de banho",
+    "rotacao_fechada": 0.0,
+    "rotacao_aberta": 90.0
+   }
+  ],
+  "janelas": "vão de z 1,05 a 2,35; ver paredes",
+  "telhado": {
+   "cumeeira_z": 4.1,
+   "cumeeira_y": -19.8,
+   "descida_por_metro": 0.27
+  }
+ },
+ "lugares": {
+  "cama": {
+   "meio": [
+    -2.175,
+    -21.925
+   ],
+   "frente": 180,
+   "pes": [
+    -3.4,
+    -21.5
+   ]
+  },
+  "cofre": {
+   "meio": [
+    -4.66,
+    -22.77
+   ],
+   "frente": 90,
+   "pes": [
+    -4.66,
+    -22.08
+   ]
+  },
+  "armazem": {
+   "meio": [
+    -7.825,
+    -20.0
+   ],
+   "frente": -90,
+   "pes": [
+    -7.825,
+    -20.75
+   ]
+  },
+  "computador": {
+   "meio": [
+    -8.725,
+    -21.6
+   ],
+   "frente": 0,
+   "pes": [
+    -7.85,
+    -22.28
+   ]
+  }
+ },
+ "luzes": [
+  {
+   "x": -4.35,
+   "y": -19.8,
+   "z": 2.2
+  },
+  {
+   "x": -7.7,
+   "y": -21.5,
+   "z": 2.2
+  },
+  {
+   "x": -8.2,
+   "y": -18.1,
+   "z": 2.2
+  }
+ ],
+ "quintal": [
+  {
+   "tipo": "arvore",
+   "caixa": [
+    -12.2,
+    -13.5,
+    -11.6,
+    -12.9
+   ]
+  },
+  {
+   "tipo": "arvore",
+   "caixa": [
+    -11.9,
+    -24.9,
+    -11.3,
+    -24.3
+   ]
+  },
+  {
+   "tipo": "arvore",
+   "caixa": [
+    5.9,
+    -25.0,
+    6.5,
+    -24.4
+   ]
+  },
+  {
+   "tipo": "arbusto",
+   "caixa": [
+    -8.6,
+    -16.2,
+    -7.2,
+    -15.3
+   ]
+  },
+  {
+   "tipo": "arbusto",
+   "caixa": [
+    -0.7,
+    -20.6,
+    0.3,
+    -18.9
+   ]
+  },
+  {
+   "tipo": "arvore",
+   "caixa": [
+    31.2,
+    -1.9,
+    31.8,
+    -1.3
+   ]
+  },
+  {
+   "tipo": "arbusto",
+   "caixa": [
+    28.4,
+    -1.9,
+    29.6,
+    -0.9
+   ]
+  }
+ ],
+ "propostas": {
+  "porta": {
+   "x": -2.4,
+   "y": -16.5,
+   "z": 0,
+   "olha": 1,
+   "ao_longo_de_x": false
+  },
+  "porta_de_tras": null,
+  "camara": {
+   "x": -1.25,
+   "y": -16.3,
+   "z": 2.6,
+   "olha": 1,
+   "ao_longo_de_x": false
+  },
+  "sirene": {
+   "x": -5.5,
+   "y": -19.8,
+   "z": 4.1,
+   "olha": 1,
+   "ao_longo_de_x": false
+  },
+  "chaveiro": {
+   "x": -3.58,
+   "y": -16.62,
+   "z": 1.65,
+   "olha": -1,
+   "ao_longo_de_x": false
+  },
+  "unidade_central": [
+   {
+    "x": -4.6,
+    "y": -23.6,
+    "z": 0,
+    "olha": -1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": -6.6,
+    "y": -26.1,
+    "z": 0,
+    "olha": 1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": -10.2,
+    "y": -21.6,
+    "z": 0,
+    "olha": -1,
+    "ao_longo_de_x": true
+   },
+   {
+    "x": -6.95,
+    "y": -22.75,
+    "z": 0,
+    "olha": 1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": 15.75,
+    "y": -21,
+    "z": 0,
+    "olha": 1,
+    "ao_longo_de_x": true
+   },
+   {
+    "x": -10.2,
+    "y": -18,
+    "z": 0,
+    "olha": -1,
+    "ao_longo_de_x": true
+   }
+  ],
+  "terminais": [
+   {
+    "x": -6.35,
+    "y": -22.98,
+    "z": 1.1,
+    "olha": 1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": -6.98,
+    "y": -19.77,
+    "z": 1.1,
+    "olha": -1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": -9.25,
+    "y": -16.62,
+    "z": 1.1,
+    "olha": -1,
+    "ao_longo_de_x": false
+   }
+  ],
+  "rondas": [
+   [
+    {
+     "x": 1.6,
+     "y": -3.2,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": -3.6,
+     "y": -9.5,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 0.8,
+     "y": -14.6,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 7.6,
+     "y": -9.6,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    }
+   ],
+   [
+    {
+     "x": 9.2,
+     "y": -11.6,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 17.2,
+     "y": -11.8,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 17.2,
+     "y": -22,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 8.6,
+     "y": -19,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    }
+   ],
+   [
+    {
+     "x": 23,
+     "y": -13.5,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 29,
+     "y": -13.5,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 29.5,
+     "y": -5,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    },
+    {
+     "x": 19,
+     "y": -1.7,
+     "z": 0,
+     "olha": 1,
+     "ao_longo_de_x": false
+    }
+   ]
+  ],
+  "paragens": [
+   {
+    "x": -3.8,
+    "y": -17.8,
+    "z": 0,
+    "olha": 1,
+    "ao_longo_de_x": false
+   },
+   {
+    "x": 17.2,
+    "y": -11.8,
+    "z": 0,
+    "olha": 1,
+    "ao_longo_de_x": false
+   }
+  ],
+  "rotas": [
+   {
+    "nome": "Pela porta, até ao cofre",
+    "via": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      -4
+     ],
+     [
+      -2.4,
+      -12
+     ],
+     [
+      -2.4,
+      -15.6
+     ],
+     [
+      -2.5,
+      -17.5
+     ],
+     [
+      -3.3,
+      -20.2
+     ],
+     [
+      -4.66,
+      -22.08
+     ]
+    ]
+   },
+   {
+    "nome": "Pela porta, até ao armazém",
+    "via": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      -4
+     ],
+     [
+      -2.4,
+      -12
+     ],
+     [
+      -2.4,
+      -15.6
+     ],
+     [
+      -2.5,
+      -17.5
+     ],
+     [
+      -6.0,
+      -20.3
+     ],
+     [
+      -7.825,
+      -20.75
+     ]
+    ]
+   },
+   {
+    "nome": "Ao contentor",
+    "via": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      -5
+     ],
+     [
+      8,
+      -7
+     ],
+     [
+      13,
+      -10
+     ]
+    ]
+   },
+   {
+    "nome": "À oficina",
+    "via": [
+     [
+      0,
+      2
+     ],
+     [
+      0,
+      -5
+     ],
+     [
+      8,
+      -6.5
+     ],
+     [
+      19.5,
+      -6.5
+     ],
+     [
+      24,
+      -13
+     ]
+    ]
+   }
+  ]
+ },
+ "modelos": {
+  "pasta": "modelo/entrega/<peca>.glb com texturas dentro (só nível 0); três níveis em modelo/fbx/SM_<peca>_L0..2.fbx (eixos de export_prop.py) e em modelo/pecas/<peca>/SM_<peca>_LOD0..2.glb",
+  "texturas": "modelo/folhas/T_<familia>_BaseColor|Normal|ORM.png; normal OpenGL",
+  "familias": {
+   "OldBag": "OldLitter",
+   "OldBasin": "OldHouse",
+   "OldBed": "OldRoom",
+   "OldBottle": "OldLitter",
+   "OldBoxOpen": "OldLitter",
+   "OldBoxShut": "OldLitter",
+   "OldBrick": "OldLitter",
+   "OldCanFlat": "OldLitter",
+   "OldCanGreen": "OldLitter",
+   "OldCanRed": "OldLitter",
+   "OldChair": "OldRoom",
+   "OldDesk": "OldRoom",
+   "OldDoorFront": "OldHouse",
+   "OldDoorFrontFrame": "OldHouse",
+   "OldDoorInner": "OldHouse",
+   "OldDoorInnerFrame": "OldHouse",
+   "OldDoormat": "OldLitter",
+   "OldDownpipe": "OldHouse",
+   "OldDresser": "OldRoom",
+   "OldGutter": "OldHouse",
+   "OldHouseBath": "OldTile",
+   "OldHouseFloor": "OldBoards",
+   "OldHouseMarks": "OldMarks",
+   "OldHouseRoof": "OldShingle",
+   "OldHouseSiding": "OldSiding",
+   "OldHouseTrim": "OldHouse",
+   "OldHouseWalls": "OldPlaster",
+   "OldKitchen": "OldRoom",
+   "OldLamp": "OldRoom",
+   "OldLaptop": "OldRoom",
+   "OldLocker": "OldRoom",
+   "OldMirror": "OldHouse",
+   "OldMug": "OldRoom",
+   "OldNewsFolded": "OldLitter",
+   "OldNewsOpen": "OldLitter",
+   "OldNotes": "OldLitter",
+   "OldPathSlab": "OldHouse",
+   "OldPole": "OldHouse",
+   "OldPoleWires": "OldHouse",
+   "OldRug": "OldRoom",
+   "OldShower": "OldHouse",
+   "OldShowerGlass": "OldMarks",
+   "OldSocket": "OldRoom",
+   "OldSwitch": "OldRoom",
+   "OldToilet": "OldHouse",
+   "OldWindow": "OldHouse",
+   "OldWindowGlass": "OldMarks"
+  },
+  "triangulos": {
+   "OldBag": [
+    324,
+    120,
+    48
+   ],
+   "OldBasin": [
+    532,
+    340,
+    50
+   ],
+   "OldBed": [
+    1134,
+    430,
+    118
+   ],
+   "OldBottle": [
+    130,
+    49,
+    35
+   ],
+   "OldBoxOpen": [
+    34,
+    34,
+    34
+   ],
+   "OldBoxShut": [
+    36,
+    16,
+    10
+   ],
+   "OldBrick": [
+    30,
+    10,
+    10
+   ],
+   "OldCanFlat": [
+    140,
+    60,
+    26
+   ],
+   "OldCanGreen": [
+    92,
+    60,
+    16
+   ],
+   "OldCanRed": [
+    92,
+    60,
+    16
+   ],
+   "OldChair": [
+    184,
+    152,
+    56
+   ],
+   "OldDesk": [
+    308,
+    156,
+    52
+   ],
+   "OldDoorFront": [
+    172,
+    106,
+    10
+   ],
+   "OldDoorFrontFrame": [
+    54,
+    54,
+    22
+   ],
+   "OldDoorInner": [
+    172,
+    106,
+    10
+   ],
+   "OldDoorInnerFrame": [
+    50,
+    50,
+    18
+   ],
+   "OldDoormat": [
+    10,
+    10,
+    10
+   ],
+   "OldDownpipe": [
+    236,
+    170,
+    40
+   ],
+   "OldDresser": [
+    192,
+    52,
+    28
+   ],
+   "OldGutter": [
+    32,
+    24,
+    16
+   ],
+   "OldHouseBath": [
+    20,
+    20,
+    20
+   ],
+   "OldHouseFloor": [
+    8,
+    8,
+    8
+   ],
+   "OldHouseMarks": [
+    180,
+    180,
+    102
+   ],
+   "OldHouseRoof": [
+    72,
+    12,
+    8
+   ],
+   "OldHouseSiding": [
+    58,
+    58,
+    58
+   ],
+   "OldHouseTrim": [
+    84,
+    84,
+    68
+   ],
+   "OldHouseWalls": [
+    50,
+    50,
+    50
+   ],
+   "OldKitchen": [
+    626,
+    418,
+    50
+   ],
+   "OldLamp": [
+    242,
+    106,
+    32
+   ],
+   "OldLaptop": [
+    62,
+    22,
+    22
+   ],
+   "OldLocker": [
+    80,
+    28,
+    28
+   ],
+   "OldMirror": [
+    26,
+    26,
+    18
+   ],
+   "OldMug": [
+    64,
+    22,
+    13
+   ],
+   "OldNewsFolded": [
+    40,
+    16,
+    2
+   ],
+   "OldNewsOpen": [
+    64,
+    16,
+    4
+   ],
+   "OldNotes": [
+    24,
+    6,
+    6
+   ],
+   "OldPathSlab": [
+    22,
+    10,
+    2
+   ],
+   "OldPole": [
+    104,
+    71,
+    35
+   ],
+   "OldPoleWires": [
+    160,
+    96,
+    48
+   ],
+   "OldRug": [
+    60,
+    18,
+    2
+   ],
+   "OldShower": [
+    307,
+    180,
+    52
+   ],
+   "OldShowerGlass": [
+    4,
+    4,
+    4
+   ],
+   "OldSocket": [
+    30,
+    10,
+    10
+   ],
+   "OldSwitch": [
+    30,
+    10,
+    10
+   ],
+   "OldToilet": [
+    512,
+    338,
+    120
+   ],
+   "OldWindow": [
+    108,
+    108,
+    20
+   ],
+   "OldWindowGlass": [
+    4,
+    4,
+    4
+   ]
+  },
+  "repeticoes": {
+   "OldHouseWalls": 1,
+   "OldHouseFloor": 1,
+   "OldHouseBath": 1,
+   "OldHouseSiding": 1,
+   "OldHouseRoof": 1,
+   "OldHouseTrim": 1,
+   "OldHouseMarks": 1,
+   "OldPoleWires": 1,
+   "OldDoorFrontFrame": 1,
+   "OldDoorInnerFrame": 1,
+   "OldPole": 1,
+   "OldBed": 1,
+   "OldDresser": 1,
+   "OldBoxOpen": 2,
+   "SmallSafe": 1,
+   "OldDesk": 1,
+   "OldLaptop": 1,
+   "OldMug": 1,
+   "OldNotes": 4,
+   "OldNewsFolded": 6,
+   "OldChair": 1,
+   "OldLocker": 1,
+   "OldBoxShut": 3,
+   "OldKitchen": 1,
+   "OldLamp": 1,
+   "OldRug": 1,
+   "OldDoormat": 1,
+   "OldBag": 2,
+   "OldToilet": 1,
+   "OldBasin": 1,
+   "OldMirror": 1,
+   "OldShower": 1,
+   "OldSwitch": 2,
+   "OldSocket": 3,
+   "OldDownpipe": 2,
+   "OldGutter": 8,
+   "OldPathSlab": 6,
+   "OldNewsOpen": 4,
+   "OldCanGreen": 4,
+   "OldCanFlat": 5,
+   "OldCanRed": 2,
+   "OldBottle": 2,
+   "OldBrick": 4,
+   "OldWindow": 5,
+   "OldWindowGlass": 5,
+   "OldDoorFront": 1,
+   "OldDoorInner": 1,
+   "OldShowerGlass": 1
+  },
+  "colocacao": [
+   {
+    "peca": "OldHouseWalls",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldHouseFloor",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldHouseBath",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldHouseSiding",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldHouseRoof",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "roof"
+   },
+   {
+    "peca": "OldHouseTrim",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "roof"
+   },
+   {
+    "peca": "OldHouseMarks",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldPoleWires",
+    "x": -9.7,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldDoorFrontFrame",
+    "x": -2.4,
+    "y": -16.5,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDoorInnerFrame",
+    "x": -6.625,
+    "y": -18.35,
+    "z": 0,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldPole",
+    "x": -12.4,
+    "y": -15.15,
+    "z": -0.12,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldBed",
+    "x": -2.175,
+    "y": -23.0,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDresser",
+    "x": -3.7,
+    "y": -23.0,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBoxOpen",
+    "x": -3.48,
+    "y": -22.73,
+    "z": 0.855,
+    "rotacao": 82.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBoxOpen",
+    "x": -5.3,
+    "y": -22.68,
+    "z": 0,
+    "rotacao": 96.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "SmallSafe",
+    "x": -4.66,
+    "y": -22.77,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDesk",
+    "x": -9.1,
+    "y": -21.6,
+    "z": 0,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldLaptop",
+    "x": -8.77,
+    "y": -21.55,
+    "z": 0.76,
+    "rotacao": -4.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldMug",
+    "x": -8.72,
+    "y": -21.98,
+    "z": 0.76,
+    "rotacao": -30.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldNotes",
+    "x": -8.78,
+    "y": -22.18,
+    "z": 0.762,
+    "rotacao": -12.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -8.75,
+    "y": -21.02,
+    "z": 0.762,
+    "rotacao": -8.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldChair",
+    "x": -7.98,
+    "y": -21.53,
+    "z": 0,
+    "rotacao": 166.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldLocker",
+    "x": -7.825,
+    "y": -19.75,
+    "z": 0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBoxShut",
+    "x": -8.65,
+    "y": -20.0,
+    "z": 0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBoxShut",
+    "x": -8.63,
+    "y": -20.01,
+    "z": 0.42,
+    "rotacao": -95.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBoxShut",
+    "x": -7.86,
+    "y": -20.0,
+    "z": 1.5,
+    "rotacao": -86.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldKitchen",
+    "x": -5.25,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldLamp",
+    "x": -4.35,
+    "y": -19.8,
+    "z": 3.0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldRug",
+    "x": -4.7,
+    "y": -19.7,
+    "z": 0.002,
+    "rotacao": -85.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDoormat",
+    "x": -2.45,
+    "y": -17.15,
+    "z": 0.002,
+    "rotacao": 87.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBag",
+    "x": -1.7,
+    "y": -18.58,
+    "z": 0,
+    "rotacao": -180.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBag",
+    "x": -1.77,
+    "y": -19.2,
+    "z": 0,
+    "rotacao": 50.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldToilet",
+    "x": -9.7,
+    "y": -17.575,
+    "z": 0,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldBasin",
+    "x": -8.175,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldMirror",
+    "x": -8.175,
+    "y": -16.6,
+    "z": 1.2,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldShower",
+    "x": -9.7,
+    "y": -19.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldSwitch",
+    "x": -3.42,
+    "y": -16.6,
+    "z": 1.15,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldSwitch",
+    "x": -6.55,
+    "y": -19.4,
+    "z": 1.15,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldSocket",
+    "x": -4.55,
+    "y": -23.0,
+    "z": 0.55,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldSocket",
+    "x": -9.1,
+    "y": -22.55,
+    "z": 0.3,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldSocket",
+    "x": -3.72,
+    "y": -16.6,
+    "z": 1.12,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDownpipe",
+    "x": -9.68,
+    "y": -16.4,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldDownpipe",
+    "x": -1.35,
+    "y": -23.2,
+    "z": 0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -9.1,
+    "y": -15.95,
+    "z": 3.0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -6.7,
+    "y": -15.95,
+    "z": 3.0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -4.3,
+    "y": -15.95,
+    "z": 3.0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -1.9,
+    "y": -15.95,
+    "z": 3.0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -9.1,
+    "y": -23.65,
+    "z": 3.0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -6.7,
+    "y": -23.65,
+    "z": 3.0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -4.3,
+    "y": -23.65,
+    "z": 3.0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldGutter",
+    "x": -1.9,
+    "y": -23.65,
+    "z": 3.0,
+    "rotacao": -90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.36,
+    "y": -15.62,
+    "z": -0.125,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.45,
+    "y": -14.16,
+    "z": -0.125,
+    "rotacao": -1.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.34,
+    "y": -12.7,
+    "z": -0.125,
+    "rotacao": -91.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.4,
+    "y": -11.24,
+    "z": -0.125,
+    "rotacao": -178.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.44,
+    "y": -9.78,
+    "z": -0.125,
+    "rotacao": 88.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldPathSlab",
+    "x": -2.35,
+    "y": -8.32,
+    "z": -0.125,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "out"
+   },
+   {
+    "peca": "OldNewsOpen",
+    "x": -4.1,
+    "y": -20.5,
+    "z": 0.02,
+    "rotacao": 65.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsOpen",
+    "x": -5.35,
+    "y": -19.05,
+    "z": 0.02,
+    "rotacao": -50.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsOpen",
+    "x": -4.25,
+    "y": -18.75,
+    "z": 0.02,
+    "rotacao": 10.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsOpen",
+    "x": -5.95,
+    "y": -20.55,
+    "z": 0.002,
+    "rotacao": 80.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -4.7,
+    "y": -19.95,
+    "z": 0.02,
+    "rotacao": 30.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -5.15,
+    "y": -20.55,
+    "z": 0.02,
+    "rotacao": -110.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -5.65,
+    "y": -18.15,
+    "z": 0.002,
+    "rotacao": -10.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -3.2,
+    "y": -21.7,
+    "z": 0.002,
+    "rotacao": 50.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNewsFolded",
+    "x": -6.15,
+    "y": -21.6,
+    "z": 0.002,
+    "rotacao": 150.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNotes",
+    "x": -3.35,
+    "y": -19.35,
+    "z": 0.002,
+    "rotacao": 70.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNotes",
+    "x": -4.95,
+    "y": -21.75,
+    "z": 0.002,
+    "rotacao": -130.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldNotes",
+    "x": -6.05,
+    "y": -17.55,
+    "z": 0.002,
+    "rotacao": 45.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanGreen",
+    "x": -4.45,
+    "y": -19.6,
+    "z": 0.02,
+    "rotacao": 60.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanGreen",
+    "x": -5.1,
+    "y": -18.8,
+    "z": 0.02,
+    "rotacao": -5.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanGreen",
+    "x": -3.75,
+    "y": -19.95,
+    "z": 0.02,
+    "rotacao": 150.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanGreen",
+    "x": -3.25,
+    "y": -18.95,
+    "z": 0.002,
+    "rotacao": 80.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanFlat",
+    "x": -4.65,
+    "y": -19.1,
+    "z": 0.02,
+    "rotacao": 20.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanFlat",
+    "x": -3.95,
+    "y": -20.2,
+    "z": 0.02,
+    "rotacao": -70.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanFlat",
+    "x": -5.5,
+    "y": -19.9,
+    "z": 0.02,
+    "rotacao": -130.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanFlat",
+    "x": -3.5,
+    "y": -18.65,
+    "z": 0.002,
+    "rotacao": 110.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanFlat",
+    "x": -3.35,
+    "y": -22.0,
+    "z": 0.002,
+    "rotacao": 45.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanRed",
+    "x": -4.85,
+    "y": -19.45,
+    "z": 0.02,
+    "rotacao": -30.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldCanRed",
+    "x": -5.8,
+    "y": -21.95,
+    "z": 0.002,
+    "rotacao": 75.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBottle",
+    "x": -1.85,
+    "y": -19.75,
+    "z": 0.002,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBottle",
+    "x": -2.0,
+    "y": -19.65,
+    "z": 0.002,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBrick",
+    "x": -4.25,
+    "y": -19.2,
+    "z": 0.02,
+    "rotacao": 20.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBrick",
+    "x": -5.05,
+    "y": -18.45,
+    "z": 0.02,
+    "rotacao": 75.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBrick",
+    "x": -6.0,
+    "y": -20.95,
+    "z": 0.002,
+    "rotacao": 40.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldBrick",
+    "x": -6.2,
+    "y": -20.8,
+    "z": 0.002,
+    "rotacao": -20.0,
+    "escala_y": 1,
+    "parte": "litter"
+   },
+   {
+    "peca": "OldWindow",
+    "x": -5.25,
+    "y": -16.5,
+    "z": 1.05,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindowGlass",
+    "x": -5.25,
+    "y": -16.5,
+    "z": 1.05,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindow",
+    "x": -1.2,
+    "y": -20.6,
+    "z": 1.05,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindowGlass",
+    "x": -1.2,
+    "y": -20.6,
+    "z": 1.05,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindow",
+    "x": -1.2,
+    "y": -19.1,
+    "z": 1.05,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindowGlass",
+    "x": -1.2,
+    "y": -19.1,
+    "z": 1.05,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindow",
+    "x": -9.2,
+    "y": -21.55,
+    "z": 1.05,
+    "rotacao": -180.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindowGlass",
+    "x": -9.2,
+    "y": -21.55,
+    "z": 1.05,
+    "rotacao": -180.0,
+    "escala_y": 1,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindow",
+    "x": -9.8,
+    "y": -17.6,
+    "z": 1.05,
+    "rotacao": -180.0,
+    "escala_y": 0.818,
+    "parte": "in"
+   },
+   {
+    "peca": "OldWindowGlass",
+    "x": -9.8,
+    "y": -17.6,
+    "z": 1.05,
+    "rotacao": -180.0,
+    "escala_y": 0.818,
+    "parte": "in"
+   },
+   {
+    "peca": "OldDoorFront",
+    "x": -1.6,
+    "y": -16.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "door"
+   },
+   {
+    "peca": "OldDoorInner",
+    "x": -6.7,
+    "y": -19.15,
+    "z": 0,
+    "rotacao": 0.0,
+    "escala_y": 1,
+    "parte": "door"
+   },
+   {
+    "peca": "OldShowerGlass",
+    "x": -9.7,
+    "y": -19.6,
+    "z": 0,
+    "rotacao": 90.0,
+    "escala_y": 1,
+    "parte": "in"
+   }
+  ]
+ },
+ "colisoes": {
+  "paredes": "casa.paredes; mais uma caixa para o telhado",
+  "pecas": [
+   {
+    "peca": "OldDoorFrontFrame",
+    "centro": [
+     -2.4,
+     -16.453,
+     1.23
+    ],
+    "tamanho": [
+     0.345,
+     1.8,
+     2.54
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldDoorInnerFrame",
+    "centro": [
+     -6.625,
+     -18.35,
+     1.25
+    ],
+    "tamanho": [
+     0.2,
+     1.8,
+     2.5
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldPole",
+    "centro": [
+     -12.4,
+     -15.13,
+     3.68
+    ],
+    "tamanho": [
+     0.321,
+     1.5,
+     8.0
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldBed",
+    "centro": [
+     -2.171,
+     -21.879,
+     0.5
+    ],
+    "tamanho": [
+     2.243,
+     1.762,
+     1.0
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldDresser",
+    "centro": [
+     -3.7,
+     -22.736,
+     0.428
+    ],
+    "tamanho": [
+     0.528,
+     1.12,
+     0.855
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldBoxOpen",
+    "centro": [
+     -3.482,
+     -22.724,
+     1.112
+    ],
+    "tamanho": [
+     0.781,
+     0.905,
+     0.515
+    ],
+    "rotacao": 82.0
+   },
+   {
+    "peca": "OldBoxOpen",
+    "centro": [
+     -5.304,
+     -22.674,
+     0.257
+    ],
+    "tamanho": [
+     0.781,
+     0.905,
+     0.515
+    ],
+    "rotacao": 96.0
+   },
+   {
+    "peca": "OldDesk",
+    "centro": [
+     -8.696,
+     -21.6,
+     0.38
+    ],
+    "tamanho": [
+     0.808,
+     1.6,
+     0.76
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldLaptop",
+    "centro": [
+     -8.813,
+     -21.547,
+     0.885
+    ],
+    "tamanho": [
+     0.31,
+     0.38,
+     0.25
+    ],
+    "rotacao": -4.0
+   },
+   {
+    "peca": "OldChair",
+    "centro": [
+     -7.958,
+     -21.536,
+     0.448
+    ],
+    "tamanho": [
+     0.506,
+     0.48,
+     0.896
+    ],
+    "rotacao": 166.0
+   },
+   {
+    "peca": "OldLocker",
+    "centro": [
+     -7.825,
+     -19.995,
+     0.75
+    ],
+    "tamanho": [
+     0.49,
+     0.85,
+     1.5
+    ],
+    "rotacao": -90.0
+   },
+   {
+    "peca": "OldBoxShut",
+    "centro": [
+     -8.65,
+     -20.0,
+     0.211
+    ],
+    "tamanho": [
+     0.44,
+     0.603,
+     0.421
+    ],
+    "rotacao": -90.0
+   },
+   {
+    "peca": "OldBoxShut",
+    "centro": [
+     -8.63,
+     -20.01,
+     0.631
+    ],
+    "tamanho": [
+     0.44,
+     0.603,
+     0.421
+    ],
+    "rotacao": -95.0
+   },
+   {
+    "peca": "OldBoxShut",
+    "centro": [
+     -7.86,
+     -20.0,
+     1.711
+    ],
+    "tamanho": [
+     0.44,
+     0.603,
+     0.421
+    ],
+    "rotacao": -86.0
+   },
+   {
+    "peca": "OldKitchen",
+    "centro": [
+     -5.24,
+     -16.929,
+     0.586
+    ],
+    "tamanho": [
+     0.659,
+     2.62,
+     1.172
+    ],
+    "rotacao": -90.0
+   },
+   {
+    "peca": "OldBag",
+    "centro": [
+     -1.722,
+     -18.567,
+     0.269
+    ],
+    "tamanho": [
+     0.697,
+     0.665,
+     0.538
+    ],
+    "rotacao": -180.0
+   },
+   {
+    "peca": "OldBag",
+    "centro": [
+     -1.746,
+     -19.192,
+     0.269
+    ],
+    "tamanho": [
+     0.697,
+     0.665,
+     0.538
+    ],
+    "rotacao": 50.0
+   },
+   {
+    "peca": "OldToilet",
+    "centro": [
+     -9.353,
+     -17.575,
+     0.449
+    ],
+    "tamanho": [
+     0.695,
+     0.47,
+     0.899
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldBasin",
+    "centro": [
+     -8.175,
+     -16.84,
+     0.502
+    ],
+    "tamanho": [
+     0.48,
+     0.65,
+     1.005
+    ],
+    "rotacao": -90.0
+   },
+   {
+    "peca": "OldShower",
+    "centro": [
+     -9.15,
+     -19.05,
+     0.07
+    ],
+    "tamanho": [
+     1.1,
+     1.1,
+     0.14
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldShower",
+    "centro": [
+     -9.15,
+     -18.525,
+     1.0
+    ],
+    "tamanho": [
+     0.05,
+     1.1,
+     2.0
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.36,
+     -15.62,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.45,
+     -14.16,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": -1.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.34,
+     -12.7,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": -91.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.4,
+     -11.24,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": -178.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.44,
+     -9.78,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": 88.0
+   },
+   {
+    "peca": "OldPathSlab",
+    "centro": [
+     -2.35,
+     -8.32,
+     -0.129
+    ],
+    "tamanho": [
+     1.4,
+     1.4,
+     0.111
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldWindow",
+    "centro": [
+     -5.25,
+     -16.495,
+     1.715
+    ],
+    "tamanho": [
+     0.37,
+     1.42,
+     1.51
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldWindow",
+    "centro": [
+     -1.195,
+     -20.6,
+     1.715
+    ],
+    "tamanho": [
+     0.37,
+     1.42,
+     1.51
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldWindow",
+    "centro": [
+     -1.195,
+     -19.1,
+     1.715
+    ],
+    "tamanho": [
+     0.37,
+     1.42,
+     1.51
+    ],
+    "rotacao": 0.0
+   },
+   {
+    "peca": "OldWindow",
+    "centro": [
+     -9.205,
+     -21.55,
+     1.715
+    ],
+    "tamanho": [
+     0.37,
+     1.42,
+     1.51
+    ],
+    "rotacao": -180.0
+   },
+   {
+    "peca": "OldWindow",
+    "centro": [
+     -9.805,
+     -17.6,
+     1.715
+    ],
+    "tamanho": [
+     0.37,
+     1.162,
+     1.51
+    ],
+    "rotacao": -180.0
+   },
+   {
+    "peca": "OldDoorFront",
+    "centro": [
+     -2.398,
+     -16.575,
+     1.2
+    ],
+    "tamanho": [
+     0.182,
+     1.599,
+     2.38
+    ],
+    "rotacao": 90.0
+   },
+   {
+    "peca": "OldDoorInner",
+    "centro": [
+     -6.675,
+     -18.352,
+     1.2
+    ],
+    "tamanho": [
+     0.182,
+     1.599,
+     2.38
+    ],
+    "rotacao": 0.0
+   }
+  ]
+ }
+}

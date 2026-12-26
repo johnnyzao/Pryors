@@ -1,0 +1,14 @@
+{
+ "SM_PlotGate_PillarLeft_L0": 192,
+ "SM_PlotGate_PillarLeft_L1": 44,
+ "SM_PlotGate_PillarLeft_L2": 42,
+ "SM_PlotGate_PillarRight_L0": 192,
+ "SM_PlotGate_PillarRight_L1": 44,
+ "SM_PlotGate_PillarRight_L2": 42,
+ "SM_PlotGate_Track_L0": 384,
+ "SM_PlotGate_Track_L1": 189,
+ "SM_PlotGate_Track_L2": 64,
+ "SM_PlotGate_Leaf_L0": 526,
+ "SM_PlotGate_Leaf_L1": 286,
+ "SM_PlotGate_Leaf_L2": 104
+}

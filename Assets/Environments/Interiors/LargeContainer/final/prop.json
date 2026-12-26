@@ -1,0 +1,197 @@
+{
+ "id": "LargeContainer",
+ "title": "Contentor grande",
+ "family": "ContainerProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "size_cm": [
+  490.8,
+  1223.5,
+  290.4
+ ],
+ "mount": "floor",
+ "budget": 4000,
+ "content": "Interiors",
+ "moves": {
+  "Left": {
+   "pivot_cm": [
+    608.5,
+    229,
+    0
+   ],
+   "yaw": 98,
+   "label": "Portas"
+  },
+  "Right": {
+   "pivot_cm": [
+    608.5,
+    -229,
+    0
+   ],
+   "yaw": -98,
+   "label": "Portas"
+  }
+ },
+ "meshes": {
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      241,
+      145
+     ],
+     "size_cm": [
+      1220,
+      8,
+      290
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -241,
+      145
+     ],
+     "size_cm": [
+      1220,
+      8,
+      290
+     ]
+    },
+    {
+     "centre_cm": [
+      -606,
+      0,
+      145
+     ],
+     "size_cm": [
+      8,
+      474,
+      290
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      0,
+      284
+     ],
+     "size_cm": [
+      1220,
+      474,
+      12
+     ]
+    },
+    {
+     "centre_cm": [
+      161,
+      0,
+      8
+     ],
+     "size_cm": [
+      894,
+      474,
+      16
+     ]
+    },
+    {
+     "centre_cm": [
+      -440,
+      198.5,
+      8
+     ],
+     "size_cm": [
+      310,
+      77,
+      16
+     ]
+    },
+    {
+     "centre_cm": [
+      -440,
+      -198.5,
+      8
+     ],
+     "size_cm": [
+      310,
+      77,
+      16
+     ]
+    },
+    {
+     "centre_cm": [
+      -600,
+      0,
+      8
+     ],
+     "size_cm": [
+      10,
+      474,
+      16
+     ]
+    }
+   ]
+  },
+  "_Left": {
+   "parts": [
+    "Left"
+   ],
+   "pivot_cm": [
+    608.5,
+    229,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -2,
+      -114.5,
+      146
+     ],
+     "size_cm": [
+      9,
+      229,
+      258
+     ]
+    }
+   ]
+  },
+  "_Right": {
+   "parts": [
+    "Right"
+   ],
+   "pivot_cm": [
+    608.5,
+    -229,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -2,
+      114.5,
+      146
+     ],
+     "size_cm": [
+      9,
+      229,
+      258
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "tile": "x"
+}

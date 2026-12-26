@@ -1,0 +1,974 @@
+{
+ "meshes": {
+  "SM_ThirdAccess_OldPlaster_LOD0": {
+   "sheet": "OldPlaster",
+   "tris": 160,
+   "box": [
+    [
+     -20.2,
+     2.2,
+     0.0
+    ],
+    [
+     3.4,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldTile_LOD0": {
+   "sheet": "OldTile",
+   "tris": 26,
+   "box": [
+    [
+     -10.2,
+     2.2,
+     0.0
+    ],
+    [
+     -7.2,
+     5.7,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldBoards_LOD0": {
+   "sheet": "OldBoards",
+   "tris": 26,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     0.0
+    ],
+    [
+     3.6,
+     14.0,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_GarageFloor_LOD0": {
+   "sheet": "GarageFloor",
+   "tris": 90,
+   "box": [
+    [
+     -12.9,
+     -17.1,
+     -0.12
+    ],
+    [
+     18.0,
+     11.2,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditRender_LOD0": {
+   "sheet": "BanditRender",
+   "tris": 178,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     -3.3
+    ],
+    [
+     3.6,
+     14.0,
+     4.81
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_Town_Concrete_LOD0": {
+   "sheet": "Town_Concrete",
+   "tris": 248,
+   "box": [
+    [
+     -20.4,
+     -0.9,
+     -3.3
+    ],
+    [
+     -4.6,
+     16.5,
+     1.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_RanchBrick_LOD0": {
+   "sheet": "RanchBrick",
+   "tris": 62,
+   "box": [
+    [
+     -16.7,
+     1.95,
+     -3.3
+    ],
+    [
+     -10.2,
+     13.8,
+     5.56
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditParts_LOD0": {
+   "sheet": "BanditParts",
+   "tris": 5814,
+   "box": [
+    [
+     -19.7,
+     1.98,
+     -3.3
+    ],
+    [
+     3.62,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldShingle_LOD0": {
+   "sheet": "OldShingle",
+   "tris": 124,
+   "box": [
+    [
+     -20.9,
+     -0.95,
+     2.81
+    ],
+    [
+     4.1,
+     14.5,
+     4.955
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldHouse_LOD0": {
+   "sheet": "OldHouse",
+   "tris": 4122,
+   "box": [
+    [
+     -20.93,
+     -0.96,
+     -3.3
+    ],
+    [
+     4.13,
+     14.52,
+     4.955
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditMarks_LOD0": {
+   "sheet": "BanditMarks",
+   "tris": 230,
+   "box": [
+    [
+     -20.407,
+     -17.09,
+     -3.3
+    ],
+    [
+     3.607,
+     16.15,
+     2.467
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SecondProps_LOD0": {
+   "sheet": "SecondProps",
+   "tris": 1178,
+   "box": [
+    [
+     -19.0,
+     2.2,
+     -3.3
+    ],
+    [
+     -12.4,
+     13.8,
+     1.171
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SteelProps_LOD0": {
+   "sheet": "SteelProps",
+   "tris": 272,
+   "box": [
+    [
+     -20.2,
+     3.0,
+     0.0
+    ],
+    [
+     -19.5,
+     3.7,
+     1.85
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdDetail_OldLitter_LOD0": {
+   "sheet": "OldLitter",
+   "tris": 734,
+   "box": [
+    [
+     -20.2,
+     2.339,
+     0.0
+    ],
+    [
+     -12.165,
+     13.734,
+     2.104
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_WorkbenchProps_LOD0": {
+   "sheet": "WorkbenchProps",
+   "tris": 1693,
+   "box": [
+    [
+     -0.0,
+     10.5,
+     0.0
+    ],
+    [
+     2.5,
+     11.2,
+     2.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldPlaster_LOD1": {
+   "sheet": "OldPlaster",
+   "tris": 160,
+   "box": [
+    [
+     -20.2,
+     2.2,
+     0.0
+    ],
+    [
+     3.4,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldTile_LOD1": {
+   "sheet": "OldTile",
+   "tris": 26,
+   "box": [
+    [
+     -10.2,
+     2.2,
+     0.0
+    ],
+    [
+     -7.2,
+     5.7,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldBoards_LOD1": {
+   "sheet": "OldBoards",
+   "tris": 26,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     0.0
+    ],
+    [
+     3.6,
+     14.0,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_GarageFloor_LOD1": {
+   "sheet": "GarageFloor",
+   "tris": 90,
+   "box": [
+    [
+     -12.9,
+     -17.1,
+     -0.12
+    ],
+    [
+     18.0,
+     11.2,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditRender_LOD1": {
+   "sheet": "BanditRender",
+   "tris": 178,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     -3.3
+    ],
+    [
+     3.6,
+     14.0,
+     4.81
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_Town_Concrete_LOD1": {
+   "sheet": "Town_Concrete",
+   "tris": 180,
+   "box": [
+    [
+     -20.4,
+     -0.9,
+     -3.3
+    ],
+    [
+     -4.6,
+     16.5,
+     1.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_RanchBrick_LOD1": {
+   "sheet": "RanchBrick",
+   "tris": 62,
+   "box": [
+    [
+     -16.7,
+     1.95,
+     -3.3
+    ],
+    [
+     -10.2,
+     13.8,
+     5.56
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditParts_LOD1": {
+   "sheet": "BanditParts",
+   "tris": 4014,
+   "box": [
+    [
+     -19.7,
+     1.98,
+     -3.3
+    ],
+    [
+     3.62,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldShingle_LOD1": {
+   "sheet": "OldShingle",
+   "tris": 76,
+   "box": [
+    [
+     -20.9,
+     -0.95,
+     2.81
+    ],
+    [
+     4.1,
+     14.5,
+     4.955
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldHouse_LOD1": {
+   "sheet": "OldHouse",
+   "tris": 3154,
+   "box": [
+    [
+     -20.93,
+     -0.96,
+     -3.3
+    ],
+    [
+     4.13,
+     14.52,
+     4.955
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditMarks_LOD1": {
+   "sheet": "BanditMarks",
+   "tris": 230,
+   "box": [
+    [
+     -20.407,
+     -17.09,
+     -3.3
+    ],
+    [
+     3.607,
+     16.15,
+     2.467
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SecondProps_LOD1": {
+   "sheet": "SecondProps",
+   "tris": 566,
+   "box": [
+    [
+     -19.0,
+     2.2,
+     -3.3
+    ],
+    [
+     -12.4,
+     13.8,
+     1.169
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SteelProps_LOD1": {
+   "sheet": "SteelProps",
+   "tris": 94,
+   "box": [
+    [
+     -20.2,
+     3.0,
+     0.0
+    ],
+    [
+     -19.5,
+     3.7,
+     1.85
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdDetail_OldLitter_LOD1": {
+   "sheet": "OldLitter",
+   "tris": 326,
+   "box": [
+    [
+     -20.2,
+     2.339,
+     0.0
+    ],
+    [
+     -12.165,
+     13.734,
+     2.104
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_WorkbenchProps_LOD1": {
+   "sheet": "WorkbenchProps",
+   "tris": 569,
+   "box": [
+    [
+     -0.0,
+     10.5,
+     0.0
+    ],
+    [
+     2.5,
+     11.2,
+     2.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldPlaster_LOD2": {
+   "sheet": "OldPlaster",
+   "tris": 160,
+   "box": [
+    [
+     -20.2,
+     2.2,
+     0.0
+    ],
+    [
+     3.4,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldTile_LOD2": {
+   "sheet": "OldTile",
+   "tris": 26,
+   "box": [
+    [
+     -10.2,
+     2.2,
+     0.0
+    ],
+    [
+     -7.2,
+     5.7,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldBoards_LOD2": {
+   "sheet": "OldBoards",
+   "tris": 26,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     0.0
+    ],
+    [
+     3.6,
+     14.0,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_GarageFloor_LOD2": {
+   "sheet": "GarageFloor",
+   "tris": 90,
+   "box": [
+    [
+     -12.9,
+     -17.1,
+     -0.12
+    ],
+    [
+     18.0,
+     11.2,
+     0.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditRender_LOD2": {
+   "sheet": "BanditRender",
+   "tris": 178,
+   "box": [
+    [
+     -20.4,
+     2.0,
+     -3.3
+    ],
+    [
+     3.6,
+     14.0,
+     4.81
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_Town_Concrete_LOD2": {
+   "sheet": "Town_Concrete",
+   "tris": 180,
+   "box": [
+    [
+     -20.4,
+     -0.9,
+     -3.3
+    ],
+    [
+     -4.6,
+     16.5,
+     1.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_RanchBrick_LOD2": {
+   "sheet": "RanchBrick",
+   "tris": 62,
+   "box": [
+    [
+     -16.7,
+     1.95,
+     -3.3
+    ],
+    [
+     -10.2,
+     13.8,
+     5.56
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditParts_LOD2": {
+   "sheet": "BanditParts",
+   "tris": 2052,
+   "box": [
+    [
+     -19.7,
+     1.98,
+     -3.3
+    ],
+    [
+     3.62,
+     13.8,
+     3.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_OldShingle_LOD2": {
+   "sheet": "OldShingle",
+   "tris": 20,
+   "box": [
+    [
+     -20.9,
+     -0.95,
+     2.81
+    ],
+    [
+     4.1,
+     14.5,
+     4.92
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_OldHouse_LOD2": {
+   "sheet": "OldHouse",
+   "tris": 1178,
+   "box": [
+    [
+     -20.93,
+     -0.93,
+     -3.3
+    ],
+    [
+     4.13,
+     14.52,
+     4.955
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdAccess_BanditMarks_LOD2": {
+   "sheet": "BanditMarks",
+   "tris": 218,
+   "box": [
+    [
+     -20.407,
+     -12.213,
+     -3.3
+    ],
+    [
+     3.607,
+     16.15,
+     2.467
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SecondProps_LOD2": {
+   "sheet": "SecondProps",
+   "tris": 240,
+   "box": [
+    [
+     -19.0,
+     2.2,
+     -3.3
+    ],
+    [
+     -12.4,
+     13.8,
+     0.904
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_SteelProps_LOD2": {
+   "sheet": "SteelProps",
+   "tris": 28,
+   "box": [
+    [
+     -20.2,
+     3.0,
+     0.0
+    ],
+    [
+     -19.5,
+     3.7,
+     1.85
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdDetail_OldLitter_LOD2": {
+   "sheet": "OldLitter",
+   "tris": 164,
+   "box": [
+    [
+     -20.2,
+     7.9,
+     0.0
+    ],
+    [
+     -15.2,
+     9.6,
+     0.536
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_Third_WorkbenchProps_LOD2": {
+   "sheet": "WorkbenchProps",
+   "tris": 138,
+   "box": [
+    [
+     -0.0,
+     10.5,
+     0.0
+    ],
+    [
+     2.5,
+     11.2,
+     2.0
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldMarks_LOD0": {
+   "sheet": "OldMarks",
+   "tris": 436,
+   "box": [
+    [
+     -20.404,
+     1.996,
+     -3.3
+    ],
+    [
+     3.604,
+     16.3,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldRoom_LOD0": {
+   "sheet": "OldRoom",
+   "tris": 2200,
+   "box": [
+    [
+     -20.2,
+     8.5,
+     -3.3
+    ],
+    [
+     -7.2,
+     12.2,
+     1.01
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_ThirdWear_HouseFurniture_LOD0": {
+   "sheet": "OldRoom",
+   "tris": 550,
+   "box": [
+    [
+     -13.2,
+     13.2,
+     0.0
+    ],
+    [
+     -11.9,
+     13.8,
+     2.1
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldMarks_LOD1": {
+   "sheet": "OldMarks",
+   "tris": 436,
+   "box": [
+    [
+     -20.404,
+     1.996,
+     -3.3
+    ],
+    [
+     3.604,
+     16.3,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldRoom_LOD1": {
+   "sheet": "OldRoom",
+   "tris": 924,
+   "box": [
+    [
+     -20.2,
+     8.5,
+     -3.3
+    ],
+    [
+     -7.2,
+     12.2,
+     1.01
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_ThirdWear_HouseFurniture_LOD1": {
+   "sheet": "OldRoom",
+   "tris": 212,
+   "box": [
+    [
+     -13.2,
+     13.2,
+     0.0
+    ],
+    [
+     -11.9,
+     13.8,
+     2.1
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldMarks_LOD2": {
+   "sheet": "OldMarks",
+   "tris": 368,
+   "box": [
+    [
+     -20.404,
+     1.996,
+     -3.3
+    ],
+    [
+     3.604,
+     16.3,
+     3.02
+    ]
+   ],
+   "glow": 0
+  },
+  "SM_ThirdWear_OldRoom_LOD2": {
+   "sheet": "OldRoom",
+   "tris": 388,
+   "box": [
+    [
+     -20.2,
+     8.5,
+     -3.3
+    ],
+    [
+     -7.2,
+     12.2,
+     1.01
+    ]
+   ],
+   "glow": 6
+  },
+  "SM_ThirdWear_HouseFurniture_LOD2": {
+   "sheet": "OldRoom",
+   "tris": 72,
+   "box": [
+    [
+     -13.2,
+     13.2,
+     0.0
+    ],
+    [
+     -11.9,
+     13.8,
+     2.1
+    ]
+   ],
+   "glow": 0
+  }
+ },
+ "lights": [
+  [
+   -16.8,
+   -8.0,
+   2.35
+  ],
+  [
+   -11.9,
+   -4.050000000000001,
+   2.35
+  ],
+  [
+   -10.3,
+   -6.95,
+   2.35
+  ],
+  [
+   -8.7,
+   -3.95,
+   2.35
+  ],
+  [
+   -10.2,
+   -11.0,
+   2.35
+  ],
+  [
+   -5.8,
+   -5.1,
+   2.35
+  ],
+  [
+   -0.5000000000000002,
+   -6.699999999999999,
+   2.35
+  ],
+  [
+   -11.2,
+   -9.5,
+   -0.9499999999999997
+  ],
+  [
+   -17.8,
+   -10.7,
+   -0.9499999999999997
+  ],
+  [
+   -5.8,
+   -6.1,
+   -0.9499999999999997
+  ]
+ ]
+}

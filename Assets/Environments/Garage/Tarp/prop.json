@@ -1,0 +1,131 @@
+{
+ "id": "GarageTarp",
+ "title": "Lona da garagem",
+ "family": "TarpProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "size_cm": [
+  2072.8,
+  1587.7,
+  450
+ ],
+ "mount": "floor",
+ "budget": 4000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Canvas",
+    "Frame"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      700,
+      -1000,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      700,
+      -333.33,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      700,
+      333.33,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      700,
+      1000,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      -700,
+      -1000,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      -700,
+      -333.33,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      -700,
+      333.33,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    },
+    {
+     "centre_cm": [
+      -700,
+      1000,
+      155
+     ],
+     "size_cm": [
+      12,
+      12,
+      310
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ],
+ "tile": "x"
+}

@@ -1,0 +1,4065 @@
+{
+  "meshes": {
+    "SM_FourthHouse_FourthRender_LOD0": {
+      "sheet": "FourthRender",
+      "tris": 180,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD0": {
+      "sheet": "FourthSiding",
+      "tris": 332,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD0": {
+      "sheet": "FourthRoof",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD0": {
+      "sheet": "FourthPaving",
+      "tris": 46,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD0": {
+      "sheet": "FourthWall",
+      "tris": 726,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD0": {
+      "sheet": "FourthDrywall",
+      "tris": 58,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD0": {
+      "sheet": "FourthBoards",
+      "tris": 102,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD0": {
+      "sheet": "FourthTile",
+      "tris": 114,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD0": {
+      "sheet": "FourthConcrete",
+      "tris": 132,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthCeiling_LOD0": {
+      "sheet": "FourthCeiling",
+      "tris": 200,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          3.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD0": {
+      "sheet": "FourthParts",
+      "tris": 5478,
+      "uv_fixes": 48,
+      "box": [
+        [
+          -26.815,
+          0.0,
+          -0.05
+        ],
+        [
+          3.615,
+          38.615,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthGlass_LOD0": {
+      "sheet": "FourthGlass",
+      "tris": 24,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.0,
+          0.8
+        ],
+        [
+          2.9,
+          37.9,
+          2.3
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD0": {
+      "sheet": "OldRoom",
+      "tris": 2518,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD0": {
+      "sheet": "BrickWorks",
+      "tris": 1076,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.045,
+          0.0
+        ],
+        [
+          -7.24,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD0": {
+      "sheet": "OldLitter",
+      "tris": 252,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.66,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.601
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD0": {
+      "sheet": "HomeKitchen",
+      "tris": 280,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD0": {
+      "sheet": "HomeBedroom",
+      "tris": 376,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD0": {
+      "sheet": "OldHouse",
+      "tris": 2169,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD0": {
+      "sheet": "HomeBath",
+      "tris": 459,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD0": {
+      "sheet": "WorkbenchProps",
+      "tris": 1693,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD0": {
+      "sheet": "ToolChestProps",
+      "tris": 1394,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD0": {
+      "sheet": "BanditParts",
+      "tris": 60,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.158,
+          29.115,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD0": {
+      "sheet": "BrickOffice",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD0": {
+      "sheet": "RanchProps",
+      "tris": 40,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.615,
+          1.567
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD0": {
+      "sheet": "FourthWall",
+      "tris": 164,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD0": {
+      "sheet": "FourthTile",
+      "tris": 54,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD0": {
+      "sheet": "FourthConcrete",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthCeiling_LOD0": {
+      "sheet": "FourthCeiling",
+      "tris": 48,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          28.4,
+          -0.3
+        ],
+        [
+          -8.2,
+          37.8,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD0": {
+      "sheet": "FourthParts",
+      "tris": 468,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.69,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD0": {
+      "sheet": "BanditParts",
+      "tris": 1172,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.842,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.62,
+          36.26,
+          -2.392
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD0": {
+      "sheet": "BrickOffice",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.49
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD0": {
+      "sheet": "HomeLiving",
+      "tris": 262,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD0": {
+      "sheet": "HomeBath",
+      "tris": 459,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRender_LOD1": {
+      "sheet": "FourthRender",
+      "tris": 110,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD1": {
+      "sheet": "FourthSiding",
+      "tris": 200,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD1": {
+      "sheet": "FourthRoof",
+      "tris": 86,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD1": {
+      "sheet": "FourthPaving",
+      "tris": 46,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD1": {
+      "sheet": "FourthWall",
+      "tris": 440,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD1": {
+      "sheet": "FourthDrywall",
+      "tris": 32,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD1": {
+      "sheet": "FourthBoards",
+      "tris": 102,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD1": {
+      "sheet": "FourthTile",
+      "tris": 78,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD1": {
+      "sheet": "FourthConcrete",
+      "tris": 56,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.016
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthCeiling_LOD1": {
+      "sheet": "FourthCeiling",
+      "tris": 72,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          3.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD1": {
+      "sheet": "FourthParts",
+      "tris": 2642,
+      "uv_fixes": 12,
+      "box": [
+        [
+          -26.815,
+          0.0,
+          -0.05
+        ],
+        [
+          3.615,
+          38.615,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthGlass_LOD1": {
+      "sheet": "FourthGlass",
+      "tris": 24,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.0,
+          0.8
+        ],
+        [
+          2.9,
+          37.9,
+          2.3
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD1": {
+      "sheet": "OldRoom",
+      "tris": 982,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD1": {
+      "sheet": "BrickWorks",
+      "tris": 400,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.051,
+          0.0
+        ],
+        [
+          -7.28,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD1": {
+      "sheet": "OldLitter",
+      "tris": 112,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.659,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.601
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD1": {
+      "sheet": "HomeKitchen",
+      "tris": 52,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD1": {
+      "sheet": "HomeBedroom",
+      "tris": 126,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD1": {
+      "sheet": "OldHouse",
+      "tris": 1378,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD1": {
+      "sheet": "HomeBath",
+      "tris": 225,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD1": {
+      "sheet": "WorkbenchProps",
+      "tris": 569,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD1": {
+      "sheet": "ToolChestProps",
+      "tris": 484,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD1": {
+      "sheet": "BanditParts",
+      "tris": 20,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.156,
+          29.116,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD1": {
+      "sheet": "BrickOffice",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD1": {
+      "sheet": "RanchProps",
+      "tris": 22,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.396,
+          1.567
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD1": {
+      "sheet": "FourthWall",
+      "tris": 88,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD1": {
+      "sheet": "FourthTile",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD1": {
+      "sheet": "FourthConcrete",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthCeiling_LOD1": {
+      "sheet": "FourthCeiling",
+      "tris": 14,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          28.4,
+          -0.3
+        ],
+        [
+          -8.2,
+          37.8,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD1": {
+      "sheet": "FourthParts",
+      "tris": 346,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.8,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD1": {
+      "sheet": "BanditParts",
+      "tris": 822,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.844,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.62,
+          36.26,
+          -2.392
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD1": {
+      "sheet": "BrickOffice",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.499
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD1": {
+      "sheet": "HomeLiving",
+      "tris": 157,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD1": {
+      "sheet": "HomeBath",
+      "tris": 225,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRender_LOD2": {
+      "sheet": "FourthRender",
+      "tris": 104,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD2": {
+      "sheet": "FourthSiding",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD2": {
+      "sheet": "FourthRoof",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD2": {
+      "sheet": "FourthPaving",
+      "tris": 8,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD2": {
+      "sheet": "FourthWall",
+      "tris": 428,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD2": {
+      "sheet": "FourthDrywall",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD2": {
+      "sheet": "FourthBoards",
+      "tris": 14,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD2": {
+      "sheet": "FourthTile",
+      "tris": 56,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD2": {
+      "sheet": "FourthConcrete",
+      "tris": 8,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.016
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD2": {
+      "sheet": "FourthParts",
+      "tris": 784,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.685,
+          16.515,
+          -0.005
+        ],
+        [
+          3.485,
+          38.485,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD2": {
+      "sheet": "OldRoom",
+      "tris": 582,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD2": {
+      "sheet": "BrickWorks",
+      "tris": 250,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.091,
+          0.0
+        ],
+        [
+          -7.26,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD2": {
+      "sheet": "OldLitter",
+      "tris": 70,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.659,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.6
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD2": {
+      "sheet": "HomeKitchen",
+      "tris": 32,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD2": {
+      "sheet": "HomeBedroom",
+      "tris": 52,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD2": {
+      "sheet": "OldHouse",
+      "tris": 342,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD2": {
+      "sheet": "HomeBath",
+      "tris": 120,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD2": {
+      "sheet": "WorkbenchProps",
+      "tris": 138,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD2": {
+      "sheet": "ToolChestProps",
+      "tris": 118,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD2": {
+      "sheet": "BanditParts",
+      "tris": 20,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.156,
+          29.116,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD2": {
+      "sheet": "BrickOffice",
+      "tris": 64,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD2": {
+      "sheet": "RanchProps",
+      "tris": 10,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.396,
+          1.04
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD2": {
+      "sheet": "FourthWall",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD2": {
+      "sheet": "FourthTile",
+      "tris": 28,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD2": {
+      "sheet": "FourthConcrete",
+      "tris": 168,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD2": {
+      "sheet": "FourthParts",
+      "tris": 222,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.8,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD2": {
+      "sheet": "BanditParts",
+      "tris": 184,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.844,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.9,
+          36.26,
+          -2.4
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD2": {
+      "sheet": "BrickOffice",
+      "tris": 154,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.49
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD2": {
+      "sheet": "HomeLiving",
+      "tris": 91,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD2": {
+      "sheet": "HomeBath",
+      "tris": 120,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    }
+  },
+  "door_openings": {
+    "house_lod0": [
+      {
+        "id": "Porta da frente",
+        "at": [
+          -17.5,
+          -25.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Entrada"
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto grande para o quintal",
+        "at": [
+          -26.1,
+          -34.900000000000006,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto grande",
+          null
+        ]
+      },
+      {
+        "id": "Sala para o quintal",
+        "at": [
+          -26.1,
+          -28.6,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 2,
+        "side": -1,
+        "rooms": [
+          "Sala",
+          null
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto pequeno para o quintal",
+        "at": [
+          -13.200000000000001,
+          -37.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto pequeno",
+          null
+        ]
+      },
+      {
+        "id": "Escritório para o quintal",
+        "at": [
+          0.7,
+          -31.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Escritório",
+          null
+        ]
+      },
+      {
+        "id": "Garagem para o quintal",
+        "at": [
+          2.9,
+          -25.08,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ]
+      },
+      {
+        "id": "Portão da garagem 1",
+        "at": [
+          0,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Portão da garagem 2",
+        "at": [
+          -5.4,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Entrada para a sala",
+        "at": [
+          -18.5,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Sala"
+        ]
+      },
+      {
+        "id": "Entrada para a cozinha",
+        "at": [
+          -14.1,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Entrada"
+        ]
+      },
+      {
+        "id": "Corredor para o armazém",
+        "at": [
+          -8.1,
+          -31.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Armazém",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Cozinha para a garagem",
+        "at": [
+          -8.1,
+          -27.0,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Cozinha"
+        ]
+      },
+      {
+        "id": "Sala para o corredor",
+        "at": [
+          -23.1,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Entrada para o corredor",
+        "at": [
+          -17.3,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Corredor"
+        ],
+        "open": true
+      },
+      {
+        "id": "Cozinha para o corredor",
+        "at": [
+          -12.100000000000001,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto grande",
+        "at": [
+          -22.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Corredor para a casa de banho",
+        "at": [
+          -19.0,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Casa de banho"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto pequeno",
+        "at": [
+          -14.600000000000001,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto pequeno"
+        ]
+      },
+      {
+        "id": "Corredor para a escada",
+        "at": [
+          -10.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Escada"
+        ],
+        "open": true
+      },
+      {
+        "id": "Quarto grande para a sua casa de banho",
+        "at": [
+          -19.9,
+          -37.2,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Banho do quarto",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Armazém para a garagem",
+        "at": [
+          -4.8999999999999995,
+          -27.3,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Armazém"
+        ]
+      },
+      {
+        "id": "Armazém para o escritório",
+        "at": [
+          -2.6,
+          -29.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escritório",
+          "Armazém"
+        ]
+      }
+    ],
+    "cellar_lod0": [
+      {
+        "id": "Cave para o quintal",
+        "at": [
+          -23.5,
+          -37.9,
+          -3.3
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Arrecadação da cave",
+          "Poço"
+        ]
+      },
+      {
+        "id": "Arrecadação para a sala da cave",
+        "at": [
+          -18.9,
+          -34.0,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala da cave",
+          "Arrecadação da cave"
+        ]
+      },
+      {
+        "id": "Escada para a sala da cave",
+        "at": [
+          -10.7,
+          -37.78,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escada da cave",
+          "Sala da cave"
+        ],
+        "open": true
+      },
+      {
+        "id": "Sala da cave para o WC",
+        "at": [
+          -10.7,
+          -31.4,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "WC da cave",
+          "Sala da cave"
+        ]
+      }
+    ],
+    "house_lod1": [
+      {
+        "id": "Porta da frente",
+        "at": [
+          -17.5,
+          -25.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Entrada"
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto grande para o quintal",
+        "at": [
+          -26.1,
+          -34.900000000000006,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto grande",
+          null
+        ]
+      },
+      {
+        "id": "Sala para o quintal",
+        "at": [
+          -26.1,
+          -28.6,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 2,
+        "side": -1,
+        "rooms": [
+          "Sala",
+          null
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto pequeno para o quintal",
+        "at": [
+          -13.200000000000001,
+          -37.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto pequeno",
+          null
+        ]
+      },
+      {
+        "id": "Escritório para o quintal",
+        "at": [
+          0.7,
+          -31.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Escritório",
+          null
+        ]
+      },
+      {
+        "id": "Garagem para o quintal",
+        "at": [
+          2.9,
+          -25.08,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ]
+      },
+      {
+        "id": "Portão da garagem 1",
+        "at": [
+          0,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Portão da garagem 2",
+        "at": [
+          -5.4,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Entrada para a sala",
+        "at": [
+          -18.5,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Sala"
+        ]
+      },
+      {
+        "id": "Entrada para a cozinha",
+        "at": [
+          -14.1,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Entrada"
+        ]
+      },
+      {
+        "id": "Corredor para o armazém",
+        "at": [
+          -8.1,
+          -31.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Armazém",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Cozinha para a garagem",
+        "at": [
+          -8.1,
+          -27.0,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Cozinha"
+        ]
+      },
+      {
+        "id": "Sala para o corredor",
+        "at": [
+          -23.1,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Entrada para o corredor",
+        "at": [
+          -17.3,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Corredor"
+        ],
+        "open": true
+      },
+      {
+        "id": "Cozinha para o corredor",
+        "at": [
+          -12.100000000000001,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto grande",
+        "at": [
+          -22.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Corredor para a casa de banho",
+        "at": [
+          -19.0,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Casa de banho"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto pequeno",
+        "at": [
+          -14.600000000000001,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto pequeno"
+        ]
+      },
+      {
+        "id": "Corredor para a escada",
+        "at": [
+          -10.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Escada"
+        ],
+        "open": true
+      },
+      {
+        "id": "Quarto grande para a sua casa de banho",
+        "at": [
+          -19.9,
+          -37.2,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Banho do quarto",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Armazém para a garagem",
+        "at": [
+          -4.8999999999999995,
+          -27.3,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Armazém"
+        ]
+      },
+      {
+        "id": "Armazém para o escritório",
+        "at": [
+          -2.6,
+          -29.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escritório",
+          "Armazém"
+        ]
+      }
+    ],
+    "cellar_lod1": [
+      {
+        "id": "Cave para o quintal",
+        "at": [
+          -23.5,
+          -37.9,
+          -3.3
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Arrecadação da cave",
+          "Poço"
+        ]
+      },
+      {
+        "id": "Arrecadação para a sala da cave",
+        "at": [
+          -18.9,
+          -34.0,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala da cave",
+          "Arrecadação da cave"
+        ]
+      },
+      {
+        "id": "Escada para a sala da cave",
+        "at": [
+          -10.7,
+          -37.78,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escada da cave",
+          "Sala da cave"
+        ],
+        "open": true
+      },
+      {
+        "id": "Sala da cave para o WC",
+        "at": [
+          -10.7,
+          -31.4,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "WC da cave",
+          "Sala da cave"
+        ]
+      }
+    ],
+    "house_lod2": [
+      {
+        "id": "Porta da frente",
+        "at": [
+          -17.5,
+          -25.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Entrada"
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto grande para o quintal",
+        "at": [
+          -26.1,
+          -34.900000000000006,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto grande",
+          null
+        ]
+      },
+      {
+        "id": "Sala para o quintal",
+        "at": [
+          -26.1,
+          -28.6,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 2,
+        "side": -1,
+        "rooms": [
+          "Sala",
+          null
+        ],
+        "double": true
+      },
+      {
+        "id": "Quarto pequeno para o quintal",
+        "at": [
+          -13.200000000000001,
+          -37.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Quarto pequeno",
+          null
+        ]
+      },
+      {
+        "id": "Escritório para o quintal",
+        "at": [
+          0.7,
+          -31.9,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Escritório",
+          null
+        ]
+      },
+      {
+        "id": "Garagem para o quintal",
+        "at": [
+          2.9,
+          -25.08,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ]
+      },
+      {
+        "id": "Portão da garagem 1",
+        "at": [
+          0,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Portão da garagem 2",
+        "at": [
+          -5.4,
+          -17.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 4.4,
+        "side": 1,
+        "rooms": [
+          null,
+          "Garagem e oficina"
+        ],
+        "gate": true
+      },
+      {
+        "id": "Entrada para a sala",
+        "at": [
+          -18.5,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Sala"
+        ]
+      },
+      {
+        "id": "Entrada para a cozinha",
+        "at": [
+          -14.1,
+          -28.200000000000003,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Entrada"
+        ]
+      },
+      {
+        "id": "Corredor para o armazém",
+        "at": [
+          -8.1,
+          -31.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Armazém",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Cozinha para a garagem",
+        "at": [
+          -8.1,
+          -27.0,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Cozinha"
+        ]
+      },
+      {
+        "id": "Sala para o corredor",
+        "at": [
+          -23.1,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Entrada para o corredor",
+        "at": [
+          -17.3,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2,
+        "side": 0,
+        "rooms": [
+          "Entrada",
+          "Corredor"
+        ],
+        "open": true
+      },
+      {
+        "id": "Cozinha para o corredor",
+        "at": [
+          -12.100000000000001,
+          -29.7,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Cozinha",
+          "Corredor"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto grande",
+        "at": [
+          -22.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Corredor para a casa de banho",
+        "at": [
+          -19.0,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Casa de banho"
+        ]
+      },
+      {
+        "id": "Corredor para o quarto pequeno",
+        "at": [
+          -14.600000000000001,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Quarto pequeno"
+        ]
+      },
+      {
+        "id": "Corredor para a escada",
+        "at": [
+          -10.6,
+          -32.1,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 2.4,
+        "side": 0,
+        "rooms": [
+          "Corredor",
+          "Escada"
+        ],
+        "open": true
+      },
+      {
+        "id": "Quarto grande para a sua casa de banho",
+        "at": [
+          -19.9,
+          -37.2,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Banho do quarto",
+          "Quarto grande"
+        ]
+      },
+      {
+        "id": "Armazém para a garagem",
+        "at": [
+          -4.8999999999999995,
+          -27.3,
+          0
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Garagem e oficina",
+          "Armazém"
+        ]
+      },
+      {
+        "id": "Armazém para o escritório",
+        "at": [
+          -2.6,
+          -29.5,
+          0
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escritório",
+          "Armazém"
+        ]
+      }
+    ],
+    "cellar_lod2": [
+      {
+        "id": "Cave para o quintal",
+        "at": [
+          -23.5,
+          -37.9,
+          -3.3
+        ],
+        "along": [
+          1,
+          0,
+          0
+        ],
+        "out": [
+          0,
+          1,
+          0
+        ],
+        "wide": 1.6,
+        "side": -1,
+        "rooms": [
+          "Arrecadação da cave",
+          "Poço"
+        ]
+      },
+      {
+        "id": "Arrecadação para a sala da cave",
+        "at": [
+          -18.9,
+          -34.0,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Sala da cave",
+          "Arrecadação da cave"
+        ]
+      },
+      {
+        "id": "Escada para a sala da cave",
+        "at": [
+          -10.7,
+          -37.78,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "Escada da cave",
+          "Sala da cave"
+        ],
+        "open": true
+      },
+      {
+        "id": "Sala da cave para o WC",
+        "at": [
+          -10.7,
+          -31.4,
+          -3.3
+        ],
+        "along": [
+          0,
+          1,
+          0
+        ],
+        "out": [
+          1,
+          0,
+          0
+        ],
+        "wide": 1.6,
+        "side": 0,
+        "rooms": [
+          "WC da cave",
+          "Sala da cave"
+        ]
+      }
+    ]
+  },
+  "boxes": {
+    "mesinha": [
+      [
+        -23.3,
+        -24.17,
+        -22.1,
+        -23.52,
+        0.0,
+        0.42
+      ]
+    ],
+    "comoda": [
+      [
+        -25.97,
+        -25.98,
+        -25.442,
+        -24.86,
+        0.0,
+        0.855
+      ]
+    ],
+    "tabuas": [
+      [
+        -25.96,
+        -29.6,
+        -23.52,
+        -29.216,
+        0.0,
+        1.207
+      ]
+    ],
+    "caixas1": [
+      [
+        -19.252,
+        -29.57,
+        -18.649,
+        -29.13,
+        0.0,
+        0.421
+      ],
+      [
+        -19.941,
+        -29.57,
+        -19.299,
+        -29.071,
+        0.0,
+        0.421
+      ],
+      [
+        -19.35,
+        -29.55,
+        -18.69,
+        -29.023,
+        0.42,
+        0.841
+      ]
+    ],
+    "aparador": [
+      [
+        -14.758,
+        -26.43,
+        -14.23,
+        -25.31,
+        0.0,
+        0.855
+      ]
+    ],
+    "caixas2": [
+      [
+        -18.361,
+        -29.57,
+        -17.758,
+        -29.13,
+        0.0,
+        0.421
+      ],
+      [
+        -18.357,
+        -29.55,
+        -17.703,
+        -29.032,
+        0.42,
+        0.841
+      ]
+    ],
+    "balcao": [
+      [
+        -13.99,
+        -25.82,
+        -9.92,
+        -25.2,
+        0.0,
+        1.201
+      ]
+    ],
+    "fogao": [
+      [
+        -14.0,
+        -26.46,
+        -13.36,
+        -25.86,
+        0.0,
+        1.0
+      ]
+    ],
+    "frigorifico": [
+      [
+        -8.943,
+        -29.56,
+        -8.23,
+        -28.74,
+        0.0,
+        1.85
+      ]
+    ],
+    "mesa": [
+      [
+        -12.4,
+        -28.15,
+        -10.5,
+        -27.15,
+        0.0,
+        0.76
+      ]
+    ],
+    "cama": [
+      [
+        -23.481,
+        -37.77,
+        -21.719,
+        -35.527,
+        0.0,
+        1.0
+      ]
+    ],
+    "roupeiro": [
+      [
+        -20.62,
+        -35.46,
+        -20.03,
+        -32.26,
+        0.0,
+        2.0
+      ]
+    ],
+    "comoda2": [
+      [
+        -25.94,
+        -37.77,
+        -24.82,
+        -37.242,
+        0.0,
+        0.855
+      ]
+    ],
+    "duche": [
+      [
+        -17.62,
+        -37.77,
+        -16.63,
+        -36.78,
+        0.0,
+        1.782
+      ]
+    ],
+    "sanita1": [
+      [
+        -18.985,
+        -37.77,
+        -18.515,
+        -37.075,
+        0.0,
+        0.899
+      ]
+    ],
+    "lavatorio1": [
+      [
+        -17.11,
+        -35.975,
+        -16.63,
+        -35.325,
+        0.0,
+        1.005
+      ]
+    ],
+    "banheira": [
+      [
+        -19.768,
+        -34.87,
+        -18.072,
+        -34.122,
+        0.0,
+        0.715
+      ]
+    ],
+    "sanita2": [
+      [
+        -17.336,
+        -34.294,
+        -16.63,
+        -33.866,
+        0.0,
+        0.82
+      ]
+    ],
+    "lavatorio2": [
+      [
+        -19.77,
+        -33.125,
+        -19.29,
+        -32.475,
+        0.0,
+        1.005
+      ]
+    ],
+    "cama2": [
+      [
+        -16.297,
+        -34.6,
+        -15.14,
+        -32.66,
+        0.0,
+        0.232
+      ]
+    ],
+    "caixas3": [
+      [
+        -11.65,
+        -32.68,
+        -10.85,
+        -32.23,
+        0.0,
+        0.45
+      ],
+      [
+        -11.67,
+        -33.16,
+        -10.87,
+        -32.71,
+        0.0,
+        0.45
+      ],
+      [
+        -11.674,
+        -32.904,
+        -10.826,
+        -32.36,
+        0.45,
+        0.9
+      ]
+    ],
+    "bancada": [
+      [
+        -2.6,
+        -27.2,
+        -0.2,
+        -26.36,
+        0.0,
+        2.0
+      ]
+    ],
+    "ferramentas": [
+      [
+        0.1,
+        -27.2,
+        1.6,
+        -26.42,
+        0.0,
+        1.45
+      ]
+    ],
+    "pneus": [
+      [
+        -7.97,
+        -18.755,
+        -7.24,
+        -18.045,
+        0.0,
+        0.87
+      ],
+      [
+        -7.97,
+        -19.544,
+        -7.275,
+        -18.796,
+        0.0,
+        0.87
+      ]
+    ],
+    "estante": [
+      [
+        -6.5,
+        -27.17,
+        -5.1,
+        -26.71,
+        0.0,
+        1.9
+      ],
+      [
+        -6.45,
+        -27.16,
+        -5.65,
+        -26.71,
+        0.62,
+        1.07
+      ],
+      [
+        -5.818,
+        -27.15,
+        -5.182,
+        -26.66,
+        1.18,
+        1.601
+      ],
+      [
+        -6.401,
+        -27.15,
+        -5.799,
+        -26.71,
+        0.1,
+        0.521
+      ]
+    ],
+    "armazem": [
+      [
+        -7.075,
+        -31.77,
+        -6.225,
+        -31.28,
+        0.0,
+        1.5
+      ],
+      [
+        -6.195,
+        -31.77,
+        -5.345,
+        -31.28,
+        0.0,
+        1.5
+      ],
+      [
+        -5.315,
+        -31.77,
+        -4.465,
+        -31.28,
+        0.0,
+        1.5
+      ],
+      [
+        -4.435,
+        -31.77,
+        -3.585,
+        -31.28,
+        0.0,
+        1.5
+      ]
+    ],
+    "caixotes": [
+      [
+        -7.97,
+        -28.25,
+        -7.21,
+        -27.45,
+        0.0,
+        0.7
+      ],
+      [
+        -7.97,
+        -29.115,
+        -7.158,
+        -28.265,
+        0.0,
+        0.7
+      ]
+    ],
+    "pc": [
+      [
+        -0.85,
+        -28.33,
+        1.15,
+        -27.43,
+        0.0,
+        0.77
+      ],
+      [
+        -0.04,
+        -28.03,
+        0.34,
+        -27.72,
+        0.77,
+        1.02
+      ]
+    ],
+    "arquivo": [
+      [
+        2.28,
+        -28.525,
+        2.77,
+        -27.675,
+        0.0,
+        1.5
+      ]
+    ],
+    "bilhar": [
+      [
+        -16.3,
+        -33.9,
+        -13.5,
+        -32.3,
+        -3.3,
+        -2.44
+      ]
+    ],
+    "matraquilhos": [
+      [
+        -12.98,
+        -30.61,
+        -11.62,
+        -29.29,
+        -3.3,
+        -2.392
+      ]
+    ],
+    "sofacave": [
+      [
+        -18.106,
+        -30.095,
+        -16.094,
+        -29.23,
+        -3.3,
+        -2.49
+      ]
+    ],
+    "estantec": [
+      [
+        -23.77,
+        -35.55,
+        -23.31,
+        -34.15,
+        -3.3,
+        -1.4
+      ],
+      [
+        -23.77,
+        -34.11,
+        -23.31,
+        -32.71,
+        -3.3,
+        -1.4
+      ],
+      [
+        -23.76,
+        -35.5,
+        -23.31,
+        -34.7,
+        -2.68,
+        -2.23
+      ],
+      [
+        -23.76,
+        -33.6,
+        -23.31,
+        -32.8,
+        -3.2,
+        -2.75
+      ],
+      [
+        -23.76,
+        -34.0,
+        -23.31,
+        -33.2,
+        -2.12,
+        -1.67
+      ],
+      [
+        -23.66,
+        -35.465,
+        -23.376,
+        -34.135,
+        -1.58,
+        -0.87
+      ]
+    ],
+    "caixotesc": [
+      [
+        -19.79,
+        -36.26,
+        -19.03,
+        -35.46,
+        -3.3,
+        -2.6
+      ],
+      [
+        -19.842,
+        -35.445,
+        -19.03,
+        -34.595,
+        -3.3,
+        -2.6
+      ]
+    ],
+    "sanitac": [
+      [
+        -8.894,
+        -29.136,
+        -8.466,
+        -28.43,
+        -3.3,
+        -2.48
+      ]
+    ],
+    "lavatorioc": [
+      [
+        -8.69,
+        -31.28,
+        -8.23,
+        -30.68,
+        -3.3,
+        -2.29
+      ]
+    ]
+  }
+}

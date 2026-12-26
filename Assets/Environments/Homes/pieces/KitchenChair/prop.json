@@ -1,0 +1,32 @@
+{
+ "id": "KitchenChair",
+ "family": "HomeKitchen",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "floor",
+ "budget": 110,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  40.6,
+  39.1,
+  94.0
+ ]
+}

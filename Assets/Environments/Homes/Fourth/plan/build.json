@@ -1,0 +1,6240 @@
+{
+  "schema": "pryors.house-build.v1",
+  "asset": "FourthHouse",
+  "state": "por ver pelo utilizador",
+  "units": "metres for plan and placement; collision dimensions exported in centimetres",
+  "coordinate_frame": {
+    "origin": "street gate centre",
+    "x_positive": "right when looking from street",
+    "y_positive": "toward street",
+    "z_positive": "up",
+    "yaw_zero": "toward street",
+    "yaw_positive": "toward right",
+    "global_game_translation": "apply the selected plot actor transform"
+  },
+  "mesh_grouping": "Static geometry and fixed furniture transforms are baked into the grouped FBXs. Apply only the plot actor transform; do not reapply placement transforms to grouped furniture.",
+  "texture_materials": {
+    "BanditParts": {
+      "slot": "M_BanditParts",
+      "maps": {
+        "BaseColor": "T_BanditParts_BaseColor.png",
+        "Normal": "T_BanditParts_Normal.png",
+        "ORM": "T_BanditParts_ORM.png"
+      }
+    },
+    "BrickOffice": {
+      "slot": "M_BrickOffice",
+      "maps": {
+        "BaseColor": "T_BrickOffice_BaseColor.png",
+        "Normal": "T_BrickOffice_Normal.png",
+        "ORM": "T_BrickOffice_ORM.png"
+      }
+    },
+    "BrickWorks": {
+      "slot": "M_BrickWorks",
+      "maps": {
+        "BaseColor": "T_BrickWorks_BaseColor.png",
+        "Normal": "T_BrickWorks_Normal.png",
+        "ORM": "T_BrickWorks_ORM.png"
+      }
+    },
+    "FourthBoards": {
+      "slot": "M_FourthBoards",
+      "maps": {
+        "BaseColor": "T_FourthBoards_BaseColor.png",
+        "Normal": "T_FourthBoards_Normal.png",
+        "ORM": "T_FourthBoards_ORM.png"
+      }
+    },
+    "FourthCeiling": {
+      "slot": "M_FourthCeiling",
+      "maps": {
+        "BaseColor": "T_FourthCeiling_BaseColor.png",
+        "Normal": "T_FourthCeiling_Normal.png",
+        "ORM": "T_FourthCeiling_ORM.png"
+      }
+    },
+    "FourthConcrete": {
+      "slot": "M_FourthConcrete",
+      "maps": {
+        "BaseColor": "T_FourthConcrete_BaseColor.png",
+        "Normal": "T_FourthConcrete_Normal.png",
+        "ORM": "T_FourthConcrete_ORM.png"
+      }
+    },
+    "FourthDrywall": {
+      "slot": "M_FourthDrywall",
+      "maps": {
+        "BaseColor": "T_FourthDrywall_BaseColor.png",
+        "Normal": "T_FourthDrywall_Normal.png",
+        "ORM": "T_FourthDrywall_ORM.png"
+      }
+    },
+    "FourthGlass": {
+      "slot": "M_FourthGlass",
+      "maps": {
+        "BaseColor": "T_FourthGlass_BaseColor.png",
+        "Normal": "T_FourthGlass_Normal.png",
+        "ORM": "T_FourthGlass_ORM.png"
+      }
+    },
+    "FourthParts": {
+      "slot": "M_FourthParts",
+      "maps": {
+        "BaseColor": "T_FourthParts_BaseColor.png",
+        "Normal": "T_FourthParts_Normal.png",
+        "ORM": "T_FourthParts_ORM.png"
+      }
+    },
+    "FourthPaving": {
+      "slot": "M_FourthPaving",
+      "maps": {
+        "BaseColor": "T_FourthPaving_BaseColor.png",
+        "Normal": "T_FourthPaving_Normal.png",
+        "ORM": "T_FourthPaving_ORM.png"
+      }
+    },
+    "FourthRender": {
+      "slot": "M_FourthRender",
+      "maps": {
+        "BaseColor": "T_FourthRender_BaseColor.png",
+        "Normal": "T_FourthRender_Normal.png",
+        "ORM": "T_FourthRender_ORM.png"
+      }
+    },
+    "FourthRoof": {
+      "slot": "M_FourthRoof",
+      "maps": {
+        "BaseColor": "T_FourthRoof_BaseColor.png",
+        "Normal": "T_FourthRoof_Normal.png",
+        "ORM": "T_FourthRoof_ORM.png"
+      }
+    },
+    "FourthSiding": {
+      "slot": "M_FourthSiding",
+      "maps": {
+        "BaseColor": "T_FourthSiding_BaseColor.png",
+        "Normal": "T_FourthSiding_Normal.png",
+        "ORM": "T_FourthSiding_ORM.png"
+      }
+    },
+    "FourthTile": {
+      "slot": "M_FourthTile",
+      "maps": {
+        "BaseColor": "T_FourthTile_BaseColor.png",
+        "Normal": "T_FourthTile_Normal.png",
+        "ORM": "T_FourthTile_ORM.png"
+      }
+    },
+    "FourthWall": {
+      "slot": "M_FourthWall",
+      "maps": {
+        "BaseColor": "T_FourthWall_BaseColor.png",
+        "Normal": "T_FourthWall_Normal.png",
+        "ORM": "T_FourthWall_ORM.png"
+      }
+    },
+    "HomeBath": {
+      "slot": "M_HomeBath",
+      "maps": {
+        "BaseColor": "T_HomeBath_BaseColor.png",
+        "Normal": "T_HomeBath_Normal.png",
+        "ORM": "T_HomeBath_ORM.png"
+      }
+    },
+    "HomeBedroom": {
+      "slot": "M_HomeBedroom",
+      "maps": {
+        "BaseColor": "T_HomeBedroom_BaseColor.png",
+        "Normal": "T_HomeBedroom_Normal.png",
+        "ORM": "T_HomeBedroom_ORM.png"
+      }
+    },
+    "HomeKitchen": {
+      "slot": "M_HomeKitchen",
+      "maps": {
+        "BaseColor": "T_HomeKitchen_BaseColor.png",
+        "Normal": "T_HomeKitchen_Normal.png",
+        "ORM": "T_HomeKitchen_ORM.png"
+      }
+    },
+    "HomeLiving": {
+      "slot": "M_HomeLiving",
+      "maps": {
+        "BaseColor": "T_HomeLiving_BaseColor.png",
+        "Normal": "T_HomeLiving_Normal.png",
+        "ORM": "T_HomeLiving_ORM.png"
+      }
+    },
+    "OldHouse": {
+      "slot": "M_OldHouse",
+      "maps": {
+        "BaseColor": "T_OldHouse_BaseColor.png",
+        "Normal": "T_OldHouse_Normal.png",
+        "ORM": "T_OldHouse_ORM.png"
+      }
+    },
+    "OldLitter": {
+      "slot": "M_OldLitter",
+      "maps": {
+        "BaseColor": "T_OldLitter_BaseColor.png",
+        "Normal": "T_OldLitter_Normal.png",
+        "ORM": "T_OldLitter_ORM.png"
+      }
+    },
+    "OldRoom": {
+      "slot": "M_OldRoom",
+      "maps": {
+        "BaseColor": "T_OldRoom_BaseColor.png",
+        "Normal": "T_OldRoom_Normal.png",
+        "ORM": "T_OldRoom_ORM.png"
+      }
+    },
+    "RanchProps": {
+      "slot": "M_RanchProps",
+      "maps": {
+        "BaseColor": "T_RanchProps_BaseColor.png",
+        "Normal": "T_RanchProps_Normal.png",
+        "ORM": "T_RanchProps_ORM.png"
+      }
+    },
+    "ToolChestProps": {
+      "slot": "M_ToolChestProps",
+      "maps": {
+        "BaseColor": "T_ToolChestProps_BaseColor.png",
+        "Normal": "T_ToolChestProps_Normal.png",
+        "ORM": "T_ToolChestProps_ORM.png"
+      }
+    },
+    "WorkbenchProps": {
+      "slot": "M_WorkbenchProps",
+      "maps": {
+        "BaseColor": "T_WorkbenchProps_BaseColor.png",
+        "Normal": "T_WorkbenchProps_Normal.png",
+        "ORM": "T_WorkbenchProps_ORM.png"
+      }
+    }
+  },
+  "approved_plan": "plan.json",
+  "approved_plot_bounds_m": [
+    -29.4,
+    -25.56,
+    18.76,
+    17
+  ],
+  "proposed_plot_extension": {
+    "status": "por ver pelo utilizador",
+    "extra_right_m": 15.96,
+    "new_max_x_m": 34.72,
+    "workshop_source": "../primeira-casa/oficina.json",
+    "workshop": {
+      "estado": "por ver pelo utilizador",
+      "eixos": "metros; x = 0 no meio do portão, positivo para a direita de quem está na rua; y = 0 na linha dos pilares do portão, negativo para dentro",
+      "oficina": {
+        "meio": [
+          25.7,
+          -13.2
+        ],
+        "rotacao_graus": 180,
+        "chao": [
+          18.7,
+          -23.2,
+          32.7,
+          -3.1999999999999993
+        ],
+        "lona": [
+          18.34,
+          -23.56,
+          34.25,
+          -2.84
+        ],
+        "entrada": {
+          "lado": "esquerdo, virado para o portão",
+          "vao": [
+            -9.87,
+            -3.2
+          ],
+          "x": 18.7,
+          "linha_do_carro": -6.53
+        },
+        "carro": [
+          23.7,
+          -6.53,
+          0
+        ],
+        "pecas": [
+          {
+            "id": "CarLift",
+            "meio": [
+              23.7,
+              -6.53
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "Workbench",
+            "meio": [
+              31.92,
+              -5.0
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "ToolChest",
+            "meio": [
+              31.94,
+              -7.25
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "TyreRack",
+            "meio": [
+              31.855,
+              -9.4
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "TyreRack",
+            "meio": [
+              31.855,
+              -21.1
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "Compressor",
+            "meio": [
+              31.9,
+              -11.6
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "Hoist",
+            "meio": [
+              30.85,
+              -13.1
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "Drums",
+            "meio": [
+              31.675,
+              -14.9
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "Welder",
+            "meio": [
+              31.925,
+              -16.575
+            ],
+            "rotacao_graus": 180
+          },
+          {
+            "id": "PaintShelf",
+            "meio": [
+              31.95,
+              -18.5
+            ],
+            "rotacao_graus": 180
+          }
+        ],
+        "postes": [
+          [
+            18.64,
+            -3.26,
+            18.76,
+            -3.14
+          ],
+          [
+            18.64,
+            -9.927,
+            18.76,
+            -9.807
+          ],
+          [
+            18.64,
+            -16.593,
+            18.76,
+            -16.473
+          ],
+          [
+            18.64,
+            -23.26,
+            18.76,
+            -23.14
+          ],
+          [
+            32.64,
+            -3.26,
+            32.76,
+            -3.14
+          ],
+          [
+            32.64,
+            -9.927,
+            32.76,
+            -9.807
+          ],
+          [
+            32.64,
+            -16.593,
+            32.76,
+            -16.473
+          ],
+          [
+            32.64,
+            -23.26,
+            32.76,
+            -23.14
+          ]
+        ],
+        "espias": [
+          [
+            34.11,
+            -23.26,
+            34.25,
+            -23.14
+          ],
+          [
+            34.11,
+            -16.59,
+            34.25,
+            -16.47
+          ],
+          [
+            34.11,
+            -9.93,
+            34.25,
+            -9.81
+          ],
+          [
+            34.11,
+            -3.26,
+            34.25,
+            -3.14
+          ]
+        ]
+      },
+      "muro": {
+        "tramos_novos_a_direita": 3,
+        "x_aprovado": 18.76,
+        "x_novo": 34.72,
+        "tramo": 5.32
+      },
+      "folgas": {
+        "contentor_postes": 3.19,
+        "postes_muro_direito": 1.79,
+        "espias_muro_direito": 0.3,
+        "postes_muro_da_rua": 2.97,
+        "postes_muro_de_tras_primeira": 3.17,
+        "portas_contentor_vao": 0.72
+      },
+      "casas": {
+        "primeira": {
+          "lote": [
+            -13.44,
+            -26.6,
+            34.72,
+            0
+          ],
+          "largura": 48.16,
+          "fundo": 26.6,
+          "tramos": {
+            "esquerda": 2,
+            "direita": 6,
+            "fundo": 5,
+            "tras": 9
+          },
+          "plantas_a_mudar": [
+            {
+              "peca": "tree",
+              "sitio": [
+                16.9,
+                -4.2
+              ],
+              "para": [
+                31.5,
+                -1.6
+              ]
+            },
+            {
+              "peca": "bush",
+              "sitio": [
+                17.0,
+                -9.5
+              ],
+              "para": [
+                29.0,
+                -1.4
+              ]
+            }
+          ],
+          "a_pe": {
+            "contentor": true,
+            "contentor_direita": true,
+            "oficina_meio": true,
+            "oficina_tras": true,
+            "oficina_direita": true,
+            "oficina_frente": true,
+            "bancada": true
+          },
+          "carros": {
+            "Auroch Sturm": {
+              "in": 0.76,
+              "back": 0.76,
+              "front": 1.33,
+              "out": 1.44
+            },
+            "Auroch Koloss": {
+              "in": 0.74,
+              "back": 0.74,
+              "front": 1.29,
+              "out": 1.39
+            },
+            "Tartan Mulligan": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Stern Kanzler": {
+              "in": 0.8,
+              "back": 0.8,
+              "front": 1.35,
+              "out": 1.45
+            },
+            "Nightline Kaiju": {
+              "in": 0.87,
+              "back": 0.87,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Kouki Touge": {
+              "in": 0.9,
+              "back": 0.9,
+              "front": 1.49,
+              "out": 1.58
+            },
+            "Sopra Kaido": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.54
+            },
+            "Rennard Blitz": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.41,
+              "out": 1.5
+            },
+            "Proxity Hauler": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.38,
+              "out": 1.5
+            },
+            "Ironhorn Goliath": {
+              "in": 0.71,
+              "back": 0.71,
+              "front": 1.23,
+              "out": 1.32
+            }
+          }
+        },
+        "segunda": {
+          "lote": [
+            -24.08,
+            -31.92,
+            34.72,
+            0
+          ],
+          "largura": 58.8,
+          "fundo": 31.92,
+          "tramos": {
+            "esquerda": 4,
+            "direita": 6,
+            "fundo": 6,
+            "tras": 11
+          },
+          "plantas_a_mudar": [
+            {
+              "peca": "bush",
+              "sitio": [
+                12.25,
+                -4.86
+              ]
+            },
+            {
+              "peca": "bush",
+              "sitio": [
+                17.4,
+                -4.06
+              ]
+            }
+          ],
+          "a_pe": {
+            "contentor": true,
+            "contentor_direita": true,
+            "oficina_meio": true,
+            "oficina_tras": true,
+            "oficina_direita": true,
+            "oficina_frente": true,
+            "bancada": true
+          },
+          "carros": {
+            "Auroch Sturm": {
+              "in": 0.76,
+              "back": 0.76,
+              "front": 1.33,
+              "out": 1.44
+            },
+            "Auroch Koloss": {
+              "in": 0.74,
+              "back": 0.74,
+              "front": 1.29,
+              "out": 1.39
+            },
+            "Tartan Mulligan": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Stern Kanzler": {
+              "in": 0.8,
+              "back": 0.8,
+              "front": 1.35,
+              "out": 1.45
+            },
+            "Nightline Kaiju": {
+              "in": 0.87,
+              "back": 0.87,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Kouki Touge": {
+              "in": 0.9,
+              "back": 0.9,
+              "front": 1.49,
+              "out": 1.58
+            },
+            "Sopra Kaido": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.54
+            },
+            "Rennard Blitz": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.41,
+              "out": 1.5
+            },
+            "Proxity Hauler": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.38,
+              "out": 1.5
+            },
+            "Ironhorn Goliath": {
+              "in": 0.71,
+              "back": 0.71,
+              "front": 1.23,
+              "out": 1.04
+            }
+          }
+        },
+        "terceira": {
+          "lote": [
+            -24.08,
+            -37.24,
+            34.72,
+            0
+          ],
+          "largura": 58.8,
+          "fundo": 37.24,
+          "tramos": {
+            "esquerda": 4,
+            "direita": 6,
+            "fundo": 7,
+            "tras": 11
+          },
+          "plantas_a_mudar": [
+            {
+              "peca": "tree",
+              "sitio": [
+                16.6,
+                -3.5
+              ]
+            }
+          ],
+          "a_pe": {
+            "contentor": true,
+            "contentor_direita": true,
+            "oficina_meio": true,
+            "oficina_tras": true,
+            "oficina_direita": true,
+            "oficina_frente": true,
+            "bancada": true
+          },
+          "carros": {
+            "Auroch Sturm": {
+              "in": 0.76,
+              "back": 0.76,
+              "front": 1.33,
+              "out": 1.44
+            },
+            "Auroch Koloss": {
+              "in": 0.74,
+              "back": 0.74,
+              "front": 1.29,
+              "out": 1.39
+            },
+            "Tartan Mulligan": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Stern Kanzler": {
+              "in": 0.8,
+              "back": 0.8,
+              "front": 1.35,
+              "out": 1.45
+            },
+            "Nightline Kaiju": {
+              "in": 0.87,
+              "back": 0.87,
+              "front": 1.45,
+              "out": 1.55
+            },
+            "Kouki Touge": {
+              "in": 0.9,
+              "back": 0.9,
+              "front": 1.49,
+              "out": 1.58
+            },
+            "Sopra Kaido": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 1.54
+            },
+            "Rennard Blitz": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.41,
+              "out": 1.5
+            },
+            "Proxity Hauler": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.38,
+              "out": 1.5
+            },
+            "Ironhorn Goliath": {
+              "in": 0.71,
+              "back": 0.71,
+              "front": 1.23,
+              "out": 1.32
+            }
+          }
+        },
+        "quarta": {
+          "lote": [
+            -29.4,
+            -42.56,
+            34.72,
+            0
+          ],
+          "largura": 64.12,
+          "fundo": 42.56,
+          "tramos": {
+            "esquerda": 5,
+            "direita": 6,
+            "fundo": 8,
+            "tras": 12
+          },
+          "plantas_a_mudar": [
+            {
+              "peca": "bush",
+              "sitio": [
+                9.4,
+                -3.9
+              ]
+            }
+          ],
+          "a_pe": {
+            "contentor": true,
+            "contentor_direita": true,
+            "oficina_meio": true,
+            "oficina_tras": true,
+            "oficina_direita": true,
+            "oficina_frente": true,
+            "bancada": true
+          },
+          "carros": {
+            "Auroch Sturm": {
+              "in": 0.76,
+              "back": 0.76,
+              "front": 1.33,
+              "out": 0.76
+            },
+            "Auroch Koloss": {
+              "in": 0.74,
+              "back": 0.74,
+              "front": 1.29,
+              "out": 1.39
+            },
+            "Tartan Mulligan": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 0.97
+            },
+            "Stern Kanzler": {
+              "in": 0.8,
+              "back": 0.8,
+              "front": 1.35,
+              "out": 1.45
+            },
+            "Nightline Kaiju": {
+              "in": 0.87,
+              "back": 0.87,
+              "front": 1.45,
+              "out": 0.8
+            },
+            "Kouki Touge": {
+              "in": 0.9,
+              "back": 0.9,
+              "front": 1.49,
+              "out": 0.84
+            },
+            "Sopra Kaido": {
+              "in": 0.86,
+              "back": 0.86,
+              "front": 1.45,
+              "out": 0.82
+            },
+            "Rennard Blitz": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.41,
+              "out": 0.84
+            },
+            "Proxity Hauler": {
+              "in": 0.82,
+              "back": 0.82,
+              "front": 1.38,
+              "out": 1.48
+            },
+            "Ironhorn Goliath": {
+              "in": 0.71,
+              "back": 0.71,
+              "front": 1.23,
+              "out": 1.08
+            }
+          }
+        }
+      }
+    }
+  },
+  "meshes": {
+    "SM_FourthHouse_FourthRender_LOD0": {
+      "sheet": "FourthRender",
+      "tris": 180,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD0": {
+      "sheet": "FourthSiding",
+      "tris": 332,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD0": {
+      "sheet": "FourthRoof",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD0": {
+      "sheet": "FourthPaving",
+      "tris": 46,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD0": {
+      "sheet": "FourthWall",
+      "tris": 726,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD0": {
+      "sheet": "FourthDrywall",
+      "tris": 58,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD0": {
+      "sheet": "FourthBoards",
+      "tris": 102,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD0": {
+      "sheet": "FourthTile",
+      "tris": 114,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD0": {
+      "sheet": "FourthConcrete",
+      "tris": 132,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthCeiling_LOD0": {
+      "sheet": "FourthCeiling",
+      "tris": 200,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          3.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD0": {
+      "sheet": "FourthParts",
+      "tris": 5478,
+      "uv_fixes": 48,
+      "box": [
+        [
+          -26.815,
+          0.0,
+          -0.05
+        ],
+        [
+          3.615,
+          38.615,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthGlass_LOD0": {
+      "sheet": "FourthGlass",
+      "tris": 24,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.0,
+          0.8
+        ],
+        [
+          2.9,
+          37.9,
+          2.3
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD0": {
+      "sheet": "OldRoom",
+      "tris": 2518,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD0": {
+      "sheet": "BrickWorks",
+      "tris": 1076,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.045,
+          0.0
+        ],
+        [
+          -7.24,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD0": {
+      "sheet": "OldLitter",
+      "tris": 252,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.66,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.601
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD0": {
+      "sheet": "HomeKitchen",
+      "tris": 280,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD0": {
+      "sheet": "HomeBedroom",
+      "tris": 376,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD0": {
+      "sheet": "OldHouse",
+      "tris": 2169,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD0": {
+      "sheet": "HomeBath",
+      "tris": 459,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD0": {
+      "sheet": "WorkbenchProps",
+      "tris": 1693,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD0": {
+      "sheet": "ToolChestProps",
+      "tris": 1394,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD0": {
+      "sheet": "BanditParts",
+      "tris": 60,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.158,
+          29.115,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD0": {
+      "sheet": "BrickOffice",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD0": {
+      "sheet": "RanchProps",
+      "tris": 40,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.615,
+          1.567
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD0": {
+      "sheet": "FourthWall",
+      "tris": 164,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD0": {
+      "sheet": "FourthTile",
+      "tris": 54,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD0": {
+      "sheet": "FourthConcrete",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthCeiling_LOD0": {
+      "sheet": "FourthCeiling",
+      "tris": 48,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          28.4,
+          -0.3
+        ],
+        [
+          -8.2,
+          37.8,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD0": {
+      "sheet": "FourthParts",
+      "tris": 468,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.69,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD0": {
+      "sheet": "BanditParts",
+      "tris": 1172,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.842,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.62,
+          36.26,
+          -2.392
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD0": {
+      "sheet": "BrickOffice",
+      "tris": 286,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.49
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD0": {
+      "sheet": "HomeLiving",
+      "tris": 262,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD0": {
+      "sheet": "HomeBath",
+      "tris": 459,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRender_LOD1": {
+      "sheet": "FourthRender",
+      "tris": 110,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD1": {
+      "sheet": "FourthSiding",
+      "tris": 200,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD1": {
+      "sheet": "FourthRoof",
+      "tris": 86,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD1": {
+      "sheet": "FourthPaving",
+      "tris": 46,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD1": {
+      "sheet": "FourthWall",
+      "tris": 440,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD1": {
+      "sheet": "FourthDrywall",
+      "tris": 32,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD1": {
+      "sheet": "FourthBoards",
+      "tris": 102,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD1": {
+      "sheet": "FourthTile",
+      "tris": 78,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD1": {
+      "sheet": "FourthConcrete",
+      "tris": 56,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.016
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthCeiling_LOD1": {
+      "sheet": "FourthCeiling",
+      "tris": 72,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          3.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD1": {
+      "sheet": "FourthParts",
+      "tris": 2642,
+      "uv_fixes": 12,
+      "box": [
+        [
+          -26.815,
+          0.0,
+          -0.05
+        ],
+        [
+          3.615,
+          38.615,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthGlass_LOD1": {
+      "sheet": "FourthGlass",
+      "tris": 24,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.0,
+          0.8
+        ],
+        [
+          2.9,
+          37.9,
+          2.3
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD1": {
+      "sheet": "OldRoom",
+      "tris": 982,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD1": {
+      "sheet": "BrickWorks",
+      "tris": 400,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.051,
+          0.0
+        ],
+        [
+          -7.28,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD1": {
+      "sheet": "OldLitter",
+      "tris": 112,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.659,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.601
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD1": {
+      "sheet": "HomeKitchen",
+      "tris": 52,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD1": {
+      "sheet": "HomeBedroom",
+      "tris": 126,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD1": {
+      "sheet": "OldHouse",
+      "tris": 1378,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD1": {
+      "sheet": "HomeBath",
+      "tris": 225,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD1": {
+      "sheet": "WorkbenchProps",
+      "tris": 569,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD1": {
+      "sheet": "ToolChestProps",
+      "tris": 484,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD1": {
+      "sheet": "BanditParts",
+      "tris": 20,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.156,
+          29.116,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD1": {
+      "sheet": "BrickOffice",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD1": {
+      "sheet": "RanchProps",
+      "tris": 22,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.396,
+          1.567
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD1": {
+      "sheet": "FourthWall",
+      "tris": 88,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD1": {
+      "sheet": "FourthTile",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD1": {
+      "sheet": "FourthConcrete",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthCeiling_LOD1": {
+      "sheet": "FourthCeiling",
+      "tris": 14,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          28.4,
+          -0.3
+        ],
+        [
+          -8.2,
+          37.8,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD1": {
+      "sheet": "FourthParts",
+      "tris": 346,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.8,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD1": {
+      "sheet": "BanditParts",
+      "tris": 822,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.844,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.62,
+          36.26,
+          -2.392
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD1": {
+      "sheet": "BrickOffice",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.499
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD1": {
+      "sheet": "HomeLiving",
+      "tris": 157,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD1": {
+      "sheet": "HomeBath",
+      "tris": 225,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRender_LOD2": {
+      "sheet": "FourthRender",
+      "tris": 104,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.0,
+          0.0
+        ],
+        [
+          3.0,
+          25.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthSiding_LOD2": {
+      "sheet": "FourthSiding",
+      "tris": 196,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.2,
+          17.2,
+          0.0
+        ],
+        [
+          3.0,
+          38.0,
+          4.875
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthRoof_LOD2": {
+      "sheet": "FourthRoof",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.65,
+          16.55,
+          3.06
+        ],
+        [
+          3.45,
+          38.45,
+          5.01
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthPaving_LOD2": {
+      "sheet": "FourthPaving",
+      "tris": 8,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.5,
+          0.0,
+          0.022
+        ],
+        [
+          2.9,
+          25.0,
+          0.022
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthWall_LOD2": {
+      "sheet": "FourthWall",
+      "tris": 428,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          17.2,
+          0.0
+        ],
+        [
+          2.8,
+          37.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthDrywall_LOD2": {
+      "sheet": "FourthDrywall",
+      "tris": 30,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.0,
+          27.4,
+          0.0
+        ],
+        [
+          -2.7,
+          31.8,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthBoards_LOD2": {
+      "sheet": "FourthBoards",
+      "tris": 14,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.1,
+          21.1,
+          0.0
+        ],
+        [
+          2.9,
+          37.9,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthTile_LOD2": {
+      "sheet": "FourthTile",
+      "tris": 56,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.9,
+          25.1,
+          0.0
+        ],
+        [
+          -8.1,
+          37.9,
+          3.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthConcrete_LOD2": {
+      "sheet": "FourthConcrete",
+      "tris": 8,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.1,
+          5.408,
+          0.0
+        ],
+        [
+          15.492,
+          31.9,
+          0.016
+        ]
+      ]
+    },
+    "SM_FourthHouse_FourthParts_LOD2": {
+      "sheet": "FourthParts",
+      "tris": 784,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -26.685,
+          16.515,
+          -0.005
+        ],
+        [
+          3.485,
+          38.485,
+          4.995
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldRoom_LOD2": {
+      "sheet": "OldRoom",
+      "tris": 582,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.97,
+          23.52,
+          0.0
+        ],
+        [
+          2.77,
+          37.77,
+          1.5
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickWorks_LOD2": {
+      "sheet": "BrickWorks",
+      "tris": 250,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -25.96,
+          18.091,
+          0.0
+        ],
+        [
+          -7.26,
+          34.6,
+          1.207
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldLitter_LOD2": {
+      "sheet": "OldLitter",
+      "tris": 70,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.941,
+          26.659,
+          0.0
+        ],
+        [
+          -5.182,
+          29.57,
+          1.6
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeKitchen_LOD2": {
+      "sheet": "HomeKitchen",
+      "tris": 32,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.943,
+          28.74,
+          0.0
+        ],
+        [
+          -8.23,
+          29.56,
+          1.85
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBedroom_LOD2": {
+      "sheet": "HomeBedroom",
+      "tris": 52,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -20.62,
+          32.26,
+          0.0
+        ],
+        [
+          -20.03,
+          35.46,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_OldHouse_LOD2": {
+      "sheet": "OldHouse",
+      "tris": 342,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.77,
+          32.475,
+          0.0
+        ],
+        [
+          -16.63,
+          37.77,
+          1.782
+        ]
+      ]
+    },
+    "SM_FourthHouse_HomeBath_LOD2": {
+      "sheet": "HomeBath",
+      "tris": 120,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -17.336,
+          33.866,
+          0.0
+        ],
+        [
+          -16.63,
+          34.294,
+          0.82
+        ]
+      ]
+    },
+    "SM_FourthHouse_WorkbenchProps_LOD2": {
+      "sheet": "WorkbenchProps",
+      "tris": 138,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -2.6,
+          26.36,
+          0.0
+        ],
+        [
+          -0.2,
+          27.2,
+          2.0
+        ]
+      ]
+    },
+    "SM_FourthHouse_ToolChestProps_LOD2": {
+      "sheet": "ToolChestProps",
+      "tris": 118,
+      "uv_fixes": 0,
+      "box": [
+        [
+          0.1,
+          26.42,
+          0.0
+        ],
+        [
+          1.6,
+          27.2,
+          1.45
+        ]
+      ]
+    },
+    "SM_FourthHouse_BanditParts_LOD2": {
+      "sheet": "BanditParts",
+      "tris": 20,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -7.97,
+          27.45,
+          0.0
+        ],
+        [
+          -7.156,
+          29.116,
+          0.7
+        ]
+      ]
+    },
+    "SM_FourthHouse_BrickOffice_LOD2": {
+      "sheet": "BrickOffice",
+      "tris": 64,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.448,
+          22.645,
+          0.0
+        ],
+        [
+          1.15,
+          28.33,
+          0.77
+        ]
+      ]
+    },
+    "SM_FourthHouse_RanchProps_LOD2": {
+      "sheet": "RanchProps",
+      "tris": 10,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.075,
+          26.104,
+          0.45
+        ],
+        [
+          -22.311,
+          26.396,
+          1.04
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthWall_LOD2": {
+      "sheet": "FourthWall",
+      "tris": 74,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.8,
+          29.2,
+          -3.3
+        ],
+        [
+          -8.2,
+          37.8,
+          0.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthTile_LOD2": {
+      "sheet": "FourthTile",
+      "tris": 28,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -10.6,
+          28.3,
+          -3.3
+        ],
+        [
+          -8.1,
+          31.9,
+          -0.3
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthConcrete_LOD2": {
+      "sheet": "FourthConcrete",
+      "tris": 168,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.0,
+          29.1,
+          -3.3
+        ],
+        [
+          -8.2,
+          40.5,
+          1.0
+        ]
+      ]
+    },
+    "SM_FourthCellar_FourthParts_LOD2": {
+      "sheet": "FourthParts",
+      "tris": 222,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -24.04,
+          29.8,
+          -3.3
+        ],
+        [
+          -8.23,
+          40.54,
+          1.06
+        ]
+      ]
+    },
+    "SM_FourthCellar_BanditParts_LOD2": {
+      "sheet": "BanditParts",
+      "tris": 184,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -19.844,
+          29.29,
+          -3.3
+        ],
+        [
+          -11.9,
+          36.26,
+          -2.4
+        ]
+      ]
+    },
+    "SM_FourthCellar_BrickOffice_LOD2": {
+      "sheet": "BrickOffice",
+      "tris": 154,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -18.106,
+          29.23,
+          -3.3
+        ],
+        [
+          -16.094,
+          30.095,
+          -2.49
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeLiving_LOD2": {
+      "sheet": "HomeLiving",
+      "tris": 91,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -23.66,
+          34.135,
+          -1.58
+        ],
+        [
+          -23.376,
+          35.465,
+          -0.87
+        ]
+      ]
+    },
+    "SM_FourthCellar_HomeBath_LOD2": {
+      "sheet": "HomeBath",
+      "tris": 120,
+      "uv_fixes": 0,
+      "box": [
+        [
+          -8.894,
+          28.43,
+          -3.3
+        ],
+        [
+          -8.466,
+          29.136,
+          -2.48
+        ]
+      ]
+    }
+  },
+  "door_openings": [
+    {
+      "id": "Porta da frente",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -17.5,
+        -25.1,
+        0
+      ],
+      "width_m": 2.4,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        null,
+        "Entrada"
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 2,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Quarto grande para o quintal",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -26.1,
+        -34.9,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Quarto grande",
+        null
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Sala para o quintal",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -26.1,
+        -28.6,
+        0
+      ],
+      "width_m": 2.0,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Sala",
+        null
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 2,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Quarto pequeno para o quintal",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -13.2,
+        -37.9,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Quarto pequeno",
+        null
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Escritório para o quintal",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        0.7,
+        -31.9,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Escritório",
+        null
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Garagem para o quintal",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        2.9,
+        -25.08,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        null,
+        "Garagem e oficina"
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Portão da garagem 1",
+      "area": "ground",
+      "kind": "garage_gate",
+      "position_m": [
+        0,
+        -17.1,
+        0
+      ],
+      "width_m": 4.4,
+      "height_m": 2.6,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        null,
+        "Garagem e oficina"
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchGate_LOD0",
+      "garage_gate_origin_m": [
+        0,
+        -17.1,
+        0
+      ],
+      "mesh_count": 4
+    },
+    {
+      "id": "Portão da garagem 2",
+      "area": "ground",
+      "kind": "garage_gate",
+      "position_m": [
+        -5.4,
+        -17.1,
+        0
+      ],
+      "width_m": 4.4,
+      "height_m": 2.6,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        null,
+        "Garagem e oficina"
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchGate_LOD0",
+      "garage_gate_origin_m": [
+        -5.4,
+        -17.1,
+        0
+      ],
+      "mesh_count": 4
+    },
+    {
+      "id": "Entrada para a sala",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -18.5,
+        -28.2,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Entrada",
+        "Sala"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Entrada para a cozinha",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -14.1,
+        -28.2,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Cozinha",
+        "Entrada"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Corredor para o armazém",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -8.1,
+        -31.5,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Armazém",
+        "Corredor"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Cozinha para a garagem",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -8.1,
+        -27.0,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Garagem e oficina",
+        "Cozinha"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Sala para o corredor",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -23.1,
+        -29.7,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Sala",
+        "Corredor"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Entrada para o corredor",
+      "area": "ground",
+      "kind": "open_arch",
+      "position_m": [
+        -17.3,
+        -29.7,
+        0
+      ],
+      "width_m": 2.0,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Entrada",
+        "Corredor"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": null
+    },
+    {
+      "id": "Cozinha para o corredor",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -12.1,
+        -29.7,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Cozinha",
+        "Corredor"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Corredor para o quarto grande",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -22.6,
+        -32.1,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Corredor",
+        "Quarto grande"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Corredor para a casa de banho",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -19.0,
+        -32.1,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Corredor",
+        "Casa de banho"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Corredor para o quarto pequeno",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -14.6,
+        -32.1,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Corredor",
+        "Quarto pequeno"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Corredor para a escada",
+      "area": "ground",
+      "kind": "open_arch",
+      "position_m": [
+        -10.6,
+        -32.1,
+        0
+      ],
+      "width_m": 2.4,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Corredor",
+        "Escada"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": null
+    },
+    {
+      "id": "Quarto grande para a sua casa de banho",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -19.9,
+        -37.2,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Banho do quarto",
+        "Quarto grande"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Armazém para a garagem",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -4.9,
+        -27.3,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Garagem e oficina",
+        "Armazém"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Armazém para o escritório",
+      "area": "ground",
+      "kind": "door",
+      "position_m": [
+        -2.6,
+        -29.5,
+        0
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Escritório",
+        "Armazém"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Cave para o quintal",
+      "area": "cellar",
+      "kind": "door",
+      "position_m": [
+        -23.5,
+        -37.9,
+        -3.3
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        0,
+        1,
+        0
+      ],
+      "along_plan": [
+        1,
+        0,
+        0
+      ],
+      "yaw_deg": 0.0,
+      "rooms": [
+        "Arrecadação da cave",
+        "Poço"
+      ],
+      "street_exterior": true,
+      "mesh_in_shell": false,
+      "mesh": "SM_RanchDoor_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Arrecadação para a sala da cave",
+      "area": "cellar",
+      "kind": "door",
+      "position_m": [
+        -18.9,
+        -34.0,
+        -3.3
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Sala da cave",
+        "Arrecadação da cave"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    },
+    {
+      "id": "Escada para a sala da cave",
+      "area": "cellar",
+      "kind": "open_arch",
+      "position_m": [
+        -10.7,
+        -37.78,
+        -3.3
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "Escada da cave",
+        "Sala da cave"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": null
+    },
+    {
+      "id": "Sala da cave para o WC",
+      "area": "cellar",
+      "kind": "door",
+      "position_m": [
+        -10.7,
+        -31.4,
+        -3.3
+      ],
+      "width_m": 1.6,
+      "height_m": 2.4,
+      "normal_plan": [
+        1,
+        0,
+        0
+      ],
+      "along_plan": [
+        0,
+        1,
+        0
+      ],
+      "yaw_deg": 90.0,
+      "rooms": [
+        "WC da cave",
+        "Sala da cave"
+      ],
+      "street_exterior": false,
+      "mesh_in_shell": false,
+      "mesh": "SM_OldDoorInner_LOD0",
+      "leaf_count": 1,
+      "hinge_anchor": "left edge of leaf in local +X"
+    }
+  ],
+  "placements": [
+    {
+      "id": "sofa1",
+      "label_source": "Sofá de canto",
+      "room_level": "ground",
+      "position_m": [
+        -23.6,
+        -21.85,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -26.0,
+        -22.5,
+        -21.2,
+        -21.2,
+        0.0,
+        0.85
+      ],
+      "mesh": "SM_FourthHouse_FourthParts_LOD0.fbx",
+      "asset_kind": "grouped_custom",
+      "component": "CornerSofa",
+      "anchor": "model_origin",
+      "plan_id": "sofa1",
+      "interactive": false
+    },
+    {
+      "id": "sofa2",
+      "combined_into": "sofa1",
+      "room_level": "ground"
+    },
+    {
+      "id": "mesinha",
+      "label_source": "Mesa baixa",
+      "room_level": "ground",
+      "position_m": [
+        -22.7,
+        -23.845,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -23.3,
+        -24.17,
+        -22.1,
+        -23.52,
+        0.0,
+        0.42
+      ],
+      "mesh": "output/bairro/interiores/cozinha/pecas/LivingLowTable/SM_LivingLowTable_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "mesinha",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "LivingLowTable",
+          "back_x": -22.7,
+          "back_y": -24.17,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "tv",
+      "label_source": "Televisão em caixotes",
+      "room_level": "ground",
+      "position_m": [
+        -22.7,
+        -26.35,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -23.52,
+        -26.67,
+        -21.88,
+        -26.02,
+        0.0,
+        1.04
+      ],
+      "mesh": "output/bairro/casa-dono-rancho/modelo/glb/SM_RanchOldTv_LOD0.glb",
+      "asset_kind": "reused",
+      "support": "two Crate components of FourthParts, 45 cm high",
+      "plan_id": "tv",
+      "interactive": false
+    },
+    {
+      "id": "comoda",
+      "label_source": "Cómoda",
+      "room_level": "ground",
+      "position_m": [
+        -25.706,
+        -25.42,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -25.97,
+        -25.98,
+        -25.442,
+        -24.86,
+        0.0,
+        0.855
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldDresser/SM_OldDresser_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "comoda",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldDresser",
+          "back_x": -25.97,
+          "back_y": -25.42,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "caixas1",
+      "label_source": "Caixas por abrir",
+      "room_level": "ground",
+      "position_m": [
+        -19.295,
+        -29.297,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -19.941,
+        -29.57,
+        -18.649,
+        -29.023,
+        0.0,
+        0.841
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldBoxShut/SM_OldBoxShut_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "caixas1",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldBoxShut",
+          "back_x": -18.95,
+          "back_y": -29.57,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldBoxShut",
+          "back_x": -19.62,
+          "back_y": -29.57,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 6,
+          "scale": 1
+        },
+        {
+          "piece": "OldBoxShut",
+          "back_x": -19.02,
+          "back_y": -29.55,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0.42,
+          "turn": -9,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "tabuas",
+      "label_source": "Tábuas e baldes de tinta",
+      "room_level": "ground",
+      "position_m": [
+        -24.74,
+        -29.408,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -25.96,
+        -29.6,
+        -23.52,
+        -29.216,
+        0.0,
+        1.207
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickBoardsLeaning/SM_BrickBoardsLeaning_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "paint_buckets": "existing workshop clutter asset",
+      "plan_id": "tabuas",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BrickBoardsLeaning",
+          "back_x": -24.74,
+          "back_y": -29.6,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 180,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "aparador",
+      "label_source": "Aparador",
+      "room_level": "ground",
+      "position_m": [
+        -14.494,
+        -25.87,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -14.758,
+        -26.43,
+        -14.23,
+        -25.31,
+        0.0,
+        0.855
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldDresser/SM_OldDresser_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "aparador",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldDresser",
+          "back_x": -14.229999999999999,
+          "back_y": -25.87,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "caixas2",
+      "label_source": "Caixas por abrir",
+      "room_level": "ground",
+      "position_m": [
+        -18.032,
+        -29.301,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -18.361,
+        -29.57,
+        -17.703,
+        -29.032,
+        0.0,
+        0.841
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldBoxShut/SM_OldBoxShut_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "caixas2",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldBoxShut",
+          "back_x": -18.06,
+          "back_y": -29.57,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldBoxShut",
+          "back_x": -18.03,
+          "back_y": -29.55,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0.42,
+          "turn": 8,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "balcao",
+      "label_source": "Balcão da cozinha",
+      "room_level": "ground",
+      "position_m": [
+        -11.955,
+        -25.51,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -13.99,
+        -25.82,
+        -9.92,
+        -25.2,
+        0.0,
+        0.9
+      ],
+      "mesh": "FourthParts:Counter",
+      "asset_kind": "baked_in_group",
+      "component": "Counter",
+      "anchor": "minimum_x_y",
+      "plan_id": "balcao",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Counter",
+          "back_x": -11.955,
+          "back_y": -25.2,
+          "looks_to": "back",
+          "mirror": 1,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "fogao",
+      "label_source": "Fogão",
+      "room_level": "ground",
+      "position_m": [
+        -13.68,
+        -26.16,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -14.0,
+        -26.46,
+        -13.36,
+        -25.86,
+        0.0,
+        0.88
+      ],
+      "mesh": "FourthParts:Cooker",
+      "asset_kind": "baked_in_group",
+      "component": "Cooker",
+      "anchor": "minimum_x_y",
+      "plan_id": "fogao",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Cooker",
+          "back_x": -14,
+          "back_y": -26.16,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "frigorifico",
+      "label_source": "Frigorífico",
+      "room_level": "ground",
+      "position_m": [
+        -8.587,
+        -29.15,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -8.943,
+        -29.56,
+        -8.23,
+        -28.74,
+        0.0,
+        1.85
+      ],
+      "mesh": "output/bairro/interiores/cozinha/pecas/KitchenLarder/SM_KitchenLarder_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "frigorifico",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "KitchenLarder",
+          "back_x": -8.229999999999999,
+          "back_y": -29.15,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "mesa",
+      "label_source": "Mesa",
+      "room_level": "ground",
+      "position_m": [
+        -11.45,
+        -27.65,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -12.4,
+        -28.15,
+        -10.5,
+        -27.15,
+        0.0,
+        0.76
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditTable/SM_BanditTable_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "mesa",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditTable",
+          "back_x": -11.45,
+          "back_y": -27.15,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "cama",
+      "label_source": "Cama",
+      "room_level": "ground",
+      "position_m": [
+        -22.6,
+        -36.648,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -23.481,
+        -37.77,
+        -21.719,
+        -35.527,
+        0.0,
+        1.0
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldBed/SM_OldBed_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "cama",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldBed",
+          "back_x": -22.6,
+          "back_y": -37.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "roupeiro",
+      "label_source": "Roupeiro",
+      "room_level": "ground",
+      "position_m": [
+        -20.325,
+        -33.86,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -20.62,
+        -35.46,
+        -20.03,
+        -32.26,
+        0.0,
+        2.0
+      ],
+      "mesh": "output/bairro/interiores/cozinha/pecas/HomeWardrobe/SM_HomeWardrobe_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "roupeiro",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "HomeWardrobe",
+          "back_x": -20.03,
+          "back_y": -33.86,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "comoda2",
+      "label_source": "Cómoda",
+      "room_level": "ground",
+      "position_m": [
+        -25.38,
+        -37.506,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -25.94,
+        -37.77,
+        -24.82,
+        -37.242,
+        0.0,
+        0.855
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldDresser/SM_OldDresser_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "comoda2",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldDresser",
+          "back_x": -25.38,
+          "back_y": -37.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "duche",
+      "label_source": "Duche",
+      "room_level": "ground",
+      "position_m": [
+        -17.125,
+        -37.275,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -17.62,
+        -37.77,
+        -16.63,
+        -36.78,
+        0.0,
+        1.782
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldShower/SM_OldShower_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "duche",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldShower",
+          "back_x": -16.630000000000003,
+          "back_y": -37.275,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 0.9
+        }
+      ]
+    },
+    {
+      "id": "sanita1",
+      "label_source": "Sanita",
+      "room_level": "ground",
+      "position_m": [
+        -18.75,
+        -37.422,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -18.985,
+        -37.77,
+        -18.515,
+        -37.075,
+        0.0,
+        0.899
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldToilet/SM_OldToilet_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "sanita1",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldToilet",
+          "back_x": -18.75,
+          "back_y": -37.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "lavatorio1",
+      "label_source": "Lavatório",
+      "room_level": "ground",
+      "position_m": [
+        -16.87,
+        -35.65,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -17.11,
+        -35.975,
+        -16.63,
+        -35.325,
+        0.0,
+        1.005
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldBasin/SM_OldBasin_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "lavatorio1",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldBasin",
+          "back_x": -16.630000000000003,
+          "back_y": -35.65,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "banheira",
+      "label_source": "Banheira",
+      "room_level": "ground",
+      "position_m": [
+        -18.92,
+        -34.496,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -19.768,
+        -34.87,
+        -18.072,
+        -34.122,
+        0.0,
+        0.715
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditBathtub/SM_BanditBathtub_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "banheira",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditBathtub",
+          "back_x": -18.92,
+          "back_y": -34.87,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "sanita2",
+      "label_source": "Sanita",
+      "room_level": "ground",
+      "position_m": [
+        -16.983,
+        -34.08,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -17.336,
+        -34.294,
+        -16.63,
+        -33.866,
+        0.0,
+        0.82
+      ],
+      "mesh": "output/bairro/interiores/cozinha/pecas/HomeToilet/SM_HomeToilet_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "sanita2",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "HomeToilet",
+          "back_x": -16.630000000000003,
+          "back_y": -34.08,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "lavatorio2",
+      "label_source": "Lavatório",
+      "room_level": "ground",
+      "position_m": [
+        -19.53,
+        -32.8,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -19.77,
+        -33.125,
+        -19.29,
+        -32.475,
+        0.0,
+        1.005
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldBasin/SM_OldBasin_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "lavatorio2",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldBasin",
+          "back_x": -19.77,
+          "back_y": -32.8,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "cama2",
+      "label_source": "Colchão no chão",
+      "room_level": "ground",
+      "position_m": [
+        -15.719,
+        -33.63,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -16.297,
+        -34.6,
+        -15.14,
+        -32.66,
+        0.0,
+        0.232
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickMattress/SM_BrickMattress_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "cama2",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BrickMattress",
+          "back_x": -15.14,
+          "back_y": -33.63,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "caixas3",
+      "label_source": "Caixas por abrir",
+      "room_level": "ground",
+      "position_m": [
+        -11.25,
+        -32.695,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -11.674,
+        -33.16,
+        -10.826,
+        -32.23,
+        0.0,
+        0.9
+      ],
+      "mesh": "FourthParts:Crate",
+      "asset_kind": "baked_in_group",
+      "component": "Crate",
+      "anchor": "model_origin",
+      "plan_id": "caixas3",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Crate",
+          "back_x": -11.25,
+          "back_y": -32.23,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -11.27,
+          "back_y": -32.71,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -11.25,
+          "back_y": -32.36,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0.45,
+          "turn": 7,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "halteres",
+      "label_source": "Banco e halteres",
+      "room_level": "ground",
+      "position_m": [
+        -14.87,
+        -36.74,
+        0.0
+      ],
+      "yaw_deg": 90,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -15.42,
+        -37.59,
+        -14.16,
+        -35.89,
+        0.0,
+        1.19
+      ],
+      "mesh": "SM_FourthHouse_FourthParts_LOD0.fbx",
+      "asset_kind": "grouped_custom",
+      "component": "WeightBench",
+      "anchor": "model_origin",
+      "plan_id": "halteres",
+      "interactive": false
+    },
+    {
+      "id": "carro1",
+      "label_source": "Carro",
+      "room_level": "ground",
+      "position_m": [
+        0.0,
+        -22.1,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -1.03,
+        -25.13,
+        1.03,
+        -19.07,
+        0.0,
+        1.4
+      ],
+      "mesh": "VehicleSpawnSlot",
+      "asset_kind": "game_spawn",
+      "slot": 1,
+      "plan_id": "carro1",
+      "interactive": true
+    },
+    {
+      "id": "carro2",
+      "label_source": "Carro",
+      "room_level": "ground",
+      "position_m": [
+        -5.4,
+        -22.1,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -6.43,
+        -25.13,
+        -4.37,
+        -19.07,
+        0.0,
+        1.4
+      ],
+      "mesh": "VehicleSpawnSlot",
+      "asset_kind": "game_spawn",
+      "slot": 2,
+      "plan_id": "carro2",
+      "interactive": true
+    },
+    {
+      "id": "bancada",
+      "label_source": "Bancada da oficina",
+      "room_level": "ground",
+      "position_m": [
+        -1.4,
+        -26.78,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -2.6,
+        -27.2,
+        -0.2,
+        -26.36,
+        0.0,
+        0.9
+      ],
+      "mesh": "output/bairro/garagem/bancada/SM_Workbench_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "bancada",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Workbench",
+          "back_x": -1.4,
+          "back_y": -27.2,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "ferramentas",
+      "label_source": "Armário de ferramentas",
+      "room_level": "ground",
+      "position_m": [
+        0.85,
+        -26.81,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        0.1,
+        -27.2,
+        1.6,
+        -26.42,
+        0.0,
+        1.45
+      ],
+      "mesh": "output/bairro/garagem/armario/SM_ToolChest_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "ferramentas",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "ToolChest",
+          "back_x": 0.85,
+          "back_y": -27.2,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "pneus",
+      "label_source": "Pneus",
+      "room_level": "ground",
+      "position_m": [
+        -7.605,
+        -18.794,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -7.97,
+        -19.544,
+        -7.24,
+        -18.045,
+        0.0,
+        0.87
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickTyres/SM_BrickTyres_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "pneus",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BrickTyres",
+          "back_x": -7.97,
+          "back_y": -18.4,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "BrickTyres",
+          "back_x": -7.97,
+          "back_y": -19.17,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 40,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "estante",
+      "label_source": "Estante metálica",
+      "room_level": "ground",
+      "position_m": [
+        -5.8,
+        -26.915,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -6.5,
+        -27.17,
+        -5.1,
+        -26.66,
+        0.0,
+        1.9
+      ],
+      "mesh": "FourthParts:Crate, FourthParts:Rack, output/bairro/primeira-casa/modelo/pecas/OldBoxShut/SM_OldBoxShut_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "estante",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Rack",
+          "back_x": -5.8,
+          "back_y": -27.17,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -6.05,
+          "back_y": -27.16,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0.62,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldBoxShut",
+          "back_x": -5.5,
+          "back_y": -27.15,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 1.18,
+          "turn": 5,
+          "scale": 1
+        },
+        {
+          "piece": "OldBoxShut",
+          "back_x": -6.1,
+          "back_y": -27.15,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0.1,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "armazem",
+      "label_source": "Armazém",
+      "room_level": "ground",
+      "position_m": [
+        -5.33,
+        -31.525,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -7.075,
+        -31.77,
+        -3.585,
+        -31.28,
+        0.0,
+        1.5
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldLocker/SM_OldLocker_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "armazem",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldLocker",
+          "back_x": -6.65,
+          "back_y": -31.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldLocker",
+          "back_x": -5.7700000000000005,
+          "back_y": -31.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldLocker",
+          "back_x": -4.890000000000001,
+          "back_y": -31.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldLocker",
+          "back_x": -4.01,
+          "back_y": -31.77,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "caixotes",
+      "label_source": "Caixotes de madeira",
+      "room_level": "ground",
+      "position_m": [
+        -7.564,
+        -28.282,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -7.97,
+        -29.115,
+        -7.158,
+        -27.45,
+        0.0,
+        0.7
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditCrate/SM_BanditCrate_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "caixotes",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditCrate",
+          "back_x": -7.97,
+          "back_y": -27.85,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "BanditCrate",
+          "back_x": -7.97,
+          "back_y": -28.69,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 4,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "pc",
+      "label_source": "Secretária e computador",
+      "room_level": "ground",
+      "position_m": [
+        0.15,
+        -27.88,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -0.85,
+        -28.33,
+        1.15,
+        -27.43,
+        0.0,
+        0.77
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickBossDesk/SM_BrickBossDesk_LOD0.glb, output/bairro/primeira-casa/modelo/pecas/OldLaptop/SM_OldLaptop_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "screen": "output/bairro/primeira-casa/modelo/pecas/OldLaptop/SM_OldLaptop_LOD0.glb",
+      "plan_id": "pc",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BrickBossDesk",
+          "back_x": 0.15,
+          "back_y": -28.33,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "OldLaptop",
+          "back_x": 0.15,
+          "back_y": -27.72,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0.77,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "cofre",
+      "label_source": "Cofre",
+      "room_level": "ground",
+      "position_m": [
+        -2.2,
+        -31.5,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -2.5,
+        -31.8,
+        -1.9,
+        -31.2,
+        0.0,
+        0.6
+      ],
+      "mesh": "SmallSafe",
+      "asset_kind": "reused_game_asset",
+      "plan_id": "cofre",
+      "interactive": false
+    },
+    {
+      "id": "arquivo",
+      "label_source": "Arquivo de metal",
+      "room_level": "ground",
+      "position_m": [
+        2.525,
+        -28.1,
+        0.0
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        2.28,
+        -28.525,
+        2.77,
+        -27.675,
+        0.0,
+        1.5
+      ],
+      "mesh": "output/bairro/primeira-casa/modelo/pecas/OldLocker/SM_OldLocker_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "arquivo",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "OldLocker",
+          "back_x": 2.77,
+          "back_y": -28.1,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "guarda1",
+      "label_source": "Muro do poço",
+      "room_level": "ground",
+      "position_m": [
+        -20.67,
+        -40.4,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -24.0,
+        -40.5,
+        -17.34,
+        -40.3,
+        0.0,
+        1.0
+      ],
+      "mesh": "included_in_cellar_mesh",
+      "asset_kind": "built_in",
+      "plan_id": "guarda1",
+      "interactive": false
+    },
+    {
+      "id": "guarda2",
+      "label_source": "Muro do poço",
+      "room_level": "ground",
+      "position_m": [
+        -23.9,
+        -39.15,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -24.0,
+        -40.3,
+        -23.8,
+        -38.0,
+        0.0,
+        1.0
+      ],
+      "mesh": "included_in_cellar_mesh",
+      "asset_kind": "built_in",
+      "plan_id": "guarda2",
+      "interactive": false
+    },
+    {
+      "id": "lixo",
+      "label_source": "Contentores do lixo",
+      "room_level": "ground",
+      "position_m": [
+        3.55,
+        -19.6,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        3.2,
+        -20.4,
+        3.9,
+        -18.8,
+        0.0,
+        1.05
+      ],
+      "mesh": "existing_trash_container_asset",
+      "asset_kind": "reused_game_asset",
+      "plan_id": "lixo",
+      "interactive": false
+    },
+    {
+      "id": "tapete",
+      "label_source": "Tapete vermelho",
+      "room_level": "ground",
+      "position_m": [
+        -22.8,
+        -24.1,
+        0.0
+      ],
+      "yaw_deg": 0,
+      "scale": [
+        1,
+        1,
+        1
+      ],
+      "target_bounds_m": [
+        -24.4,
+        -25.5,
+        -21.2,
+        -22.7,
+        0.0,
+        0.01
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickRedRug/SM_BrickRedRug_LOD0.glb",
+      "asset_kind": "reused",
+      "plan_id": "tapete",
+      "interactive": false
+    },
+    {
+      "id": "bilhar",
+      "label_source": "Bilhar",
+      "room_level": "cellar",
+      "position_m": [
+        -14.9,
+        -33.1,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -16.3,
+        -33.9,
+        -13.5,
+        -32.3,
+        -3.3,
+        -2.44
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditBilliards/SM_BanditBilliards_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "bilhar",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditBilliards",
+          "back_x": -14.9,
+          "back_y": -33.9,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "matraquilhos",
+      "label_source": "Matraquilhos",
+      "room_level": "cellar",
+      "position_m": [
+        -12.3,
+        -29.95,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -12.98,
+        -30.61,
+        -11.62,
+        -29.29,
+        -3.3,
+        -2.392
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditFoosball/SM_BanditFoosball_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "matraquilhos",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditFoosball",
+          "back_x": -12.3,
+          "back_y": -30.61,
+          "looks_to": "street",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "sofacave",
+      "label_source": "Sofá velho",
+      "room_level": "cellar",
+      "position_m": [
+        -17.1,
+        -29.663,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -18.106,
+        -30.095,
+        -16.094,
+        -29.23,
+        -3.3,
+        -2.49
+      ],
+      "mesh": "output/bairro/casa-dono-tijolo/modelo/pecas/BrickSofaLeather/SM_BrickSofaLeather_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "sofacave",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BrickSofaLeather",
+          "back_x": -17.1,
+          "back_y": -29.23,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "estantec",
+      "label_source": "Estante metálica",
+      "room_level": "cellar",
+      "position_m": [
+        -23.54,
+        -34.13,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -23.77,
+        -35.55,
+        -23.31,
+        -32.71,
+        -3.3,
+        -1.4
+      ],
+      "mesh": "FourthParts:Crate, FourthParts:Rack, output/bairro/interiores/cozinha/pecas/LivingShelfThings/SM_LivingShelfThings_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "estantec",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Rack",
+          "back_x": -23.77,
+          "back_y": -34.85,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Rack",
+          "back_x": -23.77,
+          "back_y": -33.41,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -23.76,
+          "back_y": -35.1,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0.62,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -23.76,
+          "back_y": -33.2,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 0.1,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "Crate",
+          "back_x": -23.76,
+          "back_y": -33.6,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 1.18,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "LivingShelfThings",
+          "back_x": -23.66,
+          "back_y": -34.8,
+          "looks_to": "right",
+          "mirror": 0,
+          "up": 1.72,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "caixotesc",
+      "label_source": "Caixotes de madeira",
+      "room_level": "cellar",
+      "position_m": [
+        -19.436,
+        -35.427,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -19.842,
+        -36.26,
+        -19.03,
+        -34.595,
+        -3.3,
+        -2.6
+      ],
+      "mesh": "output/bairro/terceira-casa/modelo/pecas/BanditCrate/SM_BanditCrate_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "caixotesc",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "BanditCrate",
+          "back_x": -19.03,
+          "back_y": -35.86,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        },
+        {
+          "piece": "BanditCrate",
+          "back_x": -19.03,
+          "back_y": -35.02,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": -4,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "sanitac",
+      "label_source": "Sanita",
+      "room_level": "cellar",
+      "position_m": [
+        -8.68,
+        -28.783,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -8.894,
+        -29.136,
+        -8.466,
+        -28.43,
+        -3.3,
+        -2.48
+      ],
+      "mesh": "output/bairro/interiores/cozinha/pecas/HomeToilet/SM_HomeToilet_LOD0.glb",
+      "asset_kind": "baked_in_group",
+      "plan_id": "sanitac",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "HomeToilet",
+          "back_x": -8.68,
+          "back_y": -28.43,
+          "looks_to": "back",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    },
+    {
+      "id": "lavatorioc",
+      "label_source": "Lavatório",
+      "room_level": "cellar",
+      "position_m": [
+        -8.46,
+        -30.98,
+        -3.3
+      ],
+      "scale": "own size, see pieces",
+      "target_bounds_m": [
+        -8.69,
+        -31.28,
+        -8.23,
+        -30.68,
+        -3.3,
+        -2.44
+      ],
+      "mesh": "FourthParts:Basin",
+      "asset_kind": "baked_in_group",
+      "plan_id": "lavatorioc",
+      "interactive": false,
+      "pieces": [
+        {
+          "piece": "Basin",
+          "back_x": -8.229999999999999,
+          "back_y": -30.98,
+          "looks_to": "left",
+          "mirror": 0,
+          "up": 0,
+          "turn": 0,
+          "scale": 1
+        }
+      ]
+    }
+  ],
+  "collisions": {
+    "ground": "SM_FourthHouse_*",
+    "cellar": "SM_FourthCellar_*",
+    "boxes": [
+      {
+        "id": "x_wall_0_0",
+        "centre_cm": [
+          -1805.0,
+          -2510.0,
+          150.0
+        ],
+        "size_cm": [
+          110.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_0_1",
+        "centre_cm": [
+          -1155.0,
+          -2510.0,
+          150.0
+        ],
+        "size_cm": [
+          710.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_0_2",
+        "centre_cm": [
+          -1630.0,
+          -2510.0,
+          270.0
+        ],
+        "size_cm": [
+          240.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_1_3",
+        "centre_cm": [
+          -1850.0,
+          -2300.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          400.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_2_4",
+        "centre_cm": [
+          -2230.0,
+          -2110.0,
+          150.0
+        ],
+        "size_cm": [
+          780.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_3_5",
+        "centre_cm": [
+          -2610.0,
+          -3645.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          310.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_3_6",
+        "centre_cm": [
+          -2610.0,
+          -3095.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          470.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_3_7",
+        "centre_cm": [
+          -2610.0,
+          -2390.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          540.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_3_8",
+        "centre_cm": [
+          -2610.0,
+          -3410.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_3_9",
+        "centre_cm": [
+          -2610.0,
+          -2760.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          200.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_4_10",
+        "centre_cm": [
+          -1960.0,
+          -3790.0,
+          150.0
+        ],
+        "size_cm": [
+          1280.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_4_11",
+        "centre_cm": [
+          -980.0,
+          -3790.0,
+          150.0
+        ],
+        "size_cm": [
+          360.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_4_12",
+        "centre_cm": [
+          -1240.0,
+          -3790.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_5_13",
+        "centre_cm": [
+          -810.0,
+          -3500.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          560.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_6_14",
+        "centre_cm": [
+          -365.0,
+          -3190.0,
+          150.0
+        ],
+        "size_cm": [
+          870.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_6_15",
+        "centre_cm": [
+          265.0,
+          -3190.0,
+          150.0
+        ],
+        "size_cm": [
+          70.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_6_16",
+        "centre_cm": [
+          150.0,
+          -3190.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_7_17",
+        "centre_cm": [
+          290.0,
+          -2844.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          672.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_7_18",
+        "centre_cm": [
+          290.0,
+          -2034.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          628.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_7_19",
+        "centre_cm": [
+          290.0,
+          -2428.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_8_20",
+        "centre_cm": [
+          -790.0,
+          -1710.0,
+          150.0
+        ],
+        "size_cm": [
+          60.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_8_21",
+        "centre_cm": [
+          -270.0,
+          -1710.0,
+          150.0
+        ],
+        "size_cm": [
+          100.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_8_22",
+        "centre_cm": [
+          260.0,
+          -1710.0,
+          150.0
+        ],
+        "size_cm": [
+          80.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_8_23",
+        "centre_cm": [
+          0.0,
+          -1710.0,
+          280.0
+        ],
+        "size_cm": [
+          440.0,
+          20.0,
+          40.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_8_24",
+        "centre_cm": [
+          -540.0,
+          -1710.0,
+          280.0
+        ],
+        "size_cm": [
+          440.0,
+          20.0,
+          40.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_9_25",
+        "centre_cm": [
+          -810.0,
+          -2110.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          780.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_10_26",
+        "centre_cm": [
+          -1850.0,
+          -2890.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          140.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_10_27",
+        "centre_cm": [
+          -1850.0,
+          -2590.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          140.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_10_28",
+        "centre_cm": [
+          -1850.0,
+          -2740.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_11_29",
+        "centre_cm": [
+          -1410.0,
+          -2890.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          140.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_11_30",
+        "centre_cm": [
+          -1410.0,
+          -2590.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          140.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_11_31",
+        "centre_cm": [
+          -1410.0,
+          -2740.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_12_32",
+        "centre_cm": [
+          -810.0,
+          -3185.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          70.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_12_33",
+        "centre_cm": [
+          -810.0,
+          -2845.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          290.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_12_34",
+        "centre_cm": [
+          -810.0,
+          -2520.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          40.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_12_35",
+        "centre_cm": [
+          -810.0,
+          -3070.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_12_36",
+        "centre_cm": [
+          -810.0,
+          -2620.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_13_37",
+        "centre_cm": [
+          -2455.0,
+          -2970.0,
+          150.0
+        ],
+        "size_cm": [
+          290.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_13_38",
+        "centre_cm": [
+          -1940.0,
+          -2970.0,
+          150.0
+        ],
+        "size_cm": [
+          420.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_13_39",
+        "centre_cm": [
+          -1370.0,
+          -2970.0,
+          150.0
+        ],
+        "size_cm": [
+          320.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_13_40",
+        "centre_cm": [
+          -935.0,
+          -2970.0,
+          150.0
+        ],
+        "size_cm": [
+          230.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_13_41",
+        "centre_cm": [
+          -2230.0,
+          -2970.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_13_42",
+        "centre_cm": [
+          -1630.0,
+          -2970.0,
+          270.0
+        ],
+        "size_cm": [
+          200.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_13_43",
+        "centre_cm": [
+          -1130.0,
+          -2970.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_14_44",
+        "centre_cm": [
+          -2430.0,
+          -3210.0,
+          150.0
+        ],
+        "size_cm": [
+          340.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_14_45",
+        "centre_cm": [
+          -2000.0,
+          -3210.0,
+          150.0
+        ],
+        "size_cm": [
+          200.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_14_46",
+        "centre_cm": [
+          -1600.0,
+          -3210.0,
+          150.0
+        ],
+        "size_cm": [
+          280.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_14_47",
+        "centre_cm": [
+          -1180.0,
+          -3210.0,
+          150.0
+        ],
+        "size_cm": [
+          240.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_14_48",
+        "centre_cm": [
+          -2180.0,
+          -3210.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_14_49",
+        "centre_cm": [
+          -1820.0,
+          -3210.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_14_50",
+        "centre_cm": [
+          -1380.0,
+          -3210.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_15_51",
+        "centre_cm": [
+          -1990.0,
+          -3750.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          60.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_15_52",
+        "centre_cm": [
+          -1990.0,
+          -3390.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          340.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_15_53",
+        "centre_cm": [
+          -1990.0,
+          -3640.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_16_54",
+        "centre_cm": [
+          -1820.0,
+          -3500.0,
+          150.0
+        ],
+        "size_cm": [
+          320.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_17_55",
+        "centre_cm": [
+          -1650.0,
+          -3500.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          560.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_18_56",
+        "centre_cm": [
+          -1070.0,
+          -3500.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          560.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_19_57",
+        "centre_cm": [
+          -645.0,
+          -2730.0,
+          150.0
+        ],
+        "size_cm": [
+          310.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_19_58",
+        "centre_cm": [
+          -25.0,
+          -2730.0,
+          150.0
+        ],
+        "size_cm": [
+          610.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_19_59",
+        "centre_cm": [
+          -410.0,
+          -2730.0,
+          270.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_20_60",
+        "centre_cm": [
+          -260.0,
+          -3065.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          230.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_20_61",
+        "centre_cm": [
+          -260.0,
+          -2765.0,
+          150.0
+        ],
+        "size_cm": [
+          20.0,
+          50.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_20_62",
+        "centre_cm": [
+          -260.0,
+          -2870.0,
+          270.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_0_0",
+        "centre_cm": [
+          -2375.0,
+          -3790.0,
+          -180.0
+        ],
+        "size_cm": [
+          50.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_0_1",
+        "centre_cm": [
+          -1495.0,
+          -3790.0,
+          -180.0
+        ],
+        "size_cm": [
+          1390.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_lintel_0_2",
+        "centre_cm": [
+          -2270.0,
+          -3790.0,
+          -60.0
+        ],
+        "size_cm": [
+          160.0,
+          20.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_1_3",
+        "centre_cm": [
+          -2390.0,
+          -3460.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          640.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_2_4",
+        "centre_cm": [
+          -2140.0,
+          -3150.0,
+          -180.0
+        ],
+        "size_cm": [
+          480.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_3_5",
+        "centre_cm": [
+          -1890.0,
+          -3590.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          380.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_3_6",
+        "centre_cm": [
+          -1890.0,
+          -3070.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          340.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_3_7",
+        "centre_cm": [
+          -1890.0,
+          -3320.0,
+          -60.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_4_8",
+        "centre_cm": [
+          -1470.0,
+          -2910.0,
+          -180.0
+        ],
+        "size_cm": [
+          820.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_5_9",
+        "centre_cm": [
+          -1070.0,
+          -3379.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          478.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_5_10",
+        "centre_cm": [
+          -1070.0,
+          -2950.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          60.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_5_11",
+        "centre_cm": [
+          -1070.0,
+          -3698.0,
+          -60.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_lintel_5_12",
+        "centre_cm": [
+          -1070.0,
+          -3060.0,
+          -60.0
+        ],
+        "size_cm": [
+          20.0,
+          160.0,
+          60.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_6_13",
+        "centre_cm": [
+          -940.0,
+          -3190.0,
+          -180.0
+        ],
+        "size_cm": [
+          240.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_7_14",
+        "centre_cm": [
+          -940.0,
+          -2830.0,
+          -180.0
+        ],
+        "size_cm": [
+          240.0,
+          20.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_8_15",
+        "centre_cm": [
+          -810.0,
+          -3300.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          960.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_9_16",
+        "centre_cm": [
+          -1070.0,
+          -2860.0,
+          -180.0
+        ],
+        "size_cm": [
+          20.0,
+          80.0,
+          300.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "x_wall_10_17",
+        "centre_cm": [
+          -2067.0,
+          -4040.0,
+          -165.0
+        ],
+        "size_cm": [
+          666.0,
+          20.0,
+          330.0
+        ],
+        "kind": "box"
+      },
+      {
+        "id": "y_wall_11_18",
+        "centre_cm": [
+          -2390.0,
+          -3915.0,
+          -165.0
+        ],
+        "size_cm": [
+          20.0,
+          230.0,
+          330.0
+        ],
+        "kind": "box"
+      }
+    ]
+  },
+  "notes": [
+    "The exterior workshop uses the shared 15.88 x 20.73 m package in oficina.json. It remains separate from the approved house plan.",
+    "Window frames and panes are part of the grouped house/cellar meshes. Door leaves and the two garage doors are separate.",
+    "The front 2.4 m opening and the 2.0 m living-room garden opening are two-leaf doors. Other 1.6 m openings use 0.8 m leaf models and need integration fit review.",
+    "Garage bay and guard-rule/camera positions must be copied into the game from this placement table and checked against the gameplay camera."
+  ]
+}

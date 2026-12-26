@@ -1,0 +1,38 @@
+{
+  "id": "Camera",
+  "family": "Camera",
+  "content": "Interiors",
+  "sheet": ".",
+  "atlas": 1024,
+  "size_cm": [
+    13.36,
+    36.97,
+    19.68
+  ],
+  "lod_screen": [
+    1.0,
+    0.3,
+    0.12
+  ],
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": [
+        {
+          "centre_cm": [
+            0.0,
+            0.0,
+            9.84
+          ],
+          "size_cm": [
+            36.97,
+            13.36,
+            19.68
+          ]
+        }
+      ]
+    }
+  }
+}

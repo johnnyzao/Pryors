@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_LargeContainer_Body_LOD0": 646,
+  "SM_LargeContainer_Left_LOD0": 580,
+  "SM_LargeContainer_Right_LOD0": 580,
+  "total": 1806,
+  "size_cm": [
+   1223.5,
+   490.8,
+   290.4
+  ]
+ },
+ "LOD1": {
+  "SM_LargeContainer_Body_LOD1": 154,
+  "SM_LargeContainer_Left_LOD1": 90,
+  "SM_LargeContainer_Right_LOD1": 90,
+  "total": 334,
+  "size_cm": [
+   1223.5,
+   490.8,
+   290.4
+  ]
+ },
+ "LOD2": {
+  "SM_LargeContainer_Body_LOD2": 114,
+  "SM_LargeContainer_Left_LOD2": 18,
+  "SM_LargeContainer_Right_LOD2": 20,
+  "total": 152,
+  "size_cm": [
+   1223.5,
+   490.8,
+   290.4
+  ]
+ }
+}

@@ -1,0 +1,69 @@
+{
+ "id": "Drums",
+ "title": "Oil drums",
+ "family": "DrumsProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  120,
+  115,
+  88
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Drums"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      28.5,
+      5,
+      44
+     ],
+     "size_cm": [
+      52,
+      52,
+      88
+     ]
+    },
+    {
+     "centre_cm": [
+      -28.5,
+      -31,
+      44
+     ],
+     "size_cm": [
+      52,
+      52,
+      88
+     ]
+    },
+    {
+     "centre_cm": [
+      -28.5,
+      31,
+      44
+     ],
+     "size_cm": [
+      52,
+      52,
+      88
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

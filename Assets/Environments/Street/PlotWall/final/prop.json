@@ -1,0 +1,119 @@
+{
+ "id": "PlotWall",
+ "title": "Muro aberto",
+ "family": "PlotWallProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "size_cm": [
+  602,
+  70,
+  300
+ ],
+ "mount": "floor",
+ "budget": 700,
+ "content": "Neighbourhood",
+ "tile": "x",
+ "moves": {},
+ "meshes": {
+  "_Base": {
+   "parts": [
+    "Base"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      60
+     ],
+     "size_cm": [
+      34,
+      532,
+      120
+     ]
+    }
+   ]
+  },
+  "_Bars": {
+   "parts": [
+    "Bars"
+   ],
+   "collision": []
+  },
+  "_Post": {
+   "parts": [
+    "Post"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      207.5
+     ],
+     "size_cm": [
+      8,
+      8,
+      175
+     ]
+    }
+   ]
+  },
+  "_Pillar": {
+   "parts": [
+    "Pillar"
+   ],
+   "pivot_cm": [
+    0,
+    266,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      150
+     ],
+     "size_cm": [
+      44,
+      60,
+      300
+     ]
+    }
+   ]
+  },
+  "_Corner": {
+   "parts": [
+    "Corner"
+   ],
+   "pivot_cm": [
+    0,
+    -266,
+    0
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      150
+     ],
+     "size_cm": [
+      60,
+      60,
+      300
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ]
+}

@@ -1,0 +1,63 @@
+{
+ "family": "GateProps",
+ "sheet": "..",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "content": "Neighbourhood",
+ "tile": "x",
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "id": "PlotGateBox",
+ "title": "Armário com barra",
+ "size_cm": [
+  36.45,
+  15,
+  176.6
+ ],
+ "mount": "wall",
+ "budget": 600,
+ "moves": {},
+ "meshes": {
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      6.3,
+      0,
+      27
+     ],
+     "size_cm": [
+      12.6,
+      36,
+      54
+     ]
+    }
+   ]
+  },
+  "_Lights": {
+   "parts": [
+    "Lights"
+   ],
+   "collision": []
+  },
+  "_Siren": {
+   "parts": [
+    "Siren"
+   ],
+   "pivot_cm": [
+    7,
+    0,
+    54
+   ],
+   "collision": []
+  }
+ }
+}

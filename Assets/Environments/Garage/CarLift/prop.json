@@ -1,0 +1,57 @@
+{
+ "id": "CarLift",
+ "title": "Elevador de carros",
+ "family": "CarLiftProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  1024
+ ],
+ "size_cm": [
+  416,
+  225,
+  295
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Lift"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      -188.75,
+      147.5
+     ],
+     "size_cm": [
+      34,
+      28.5,
+      295
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      188.75,
+      147.5
+     ],
+     "size_cm": [
+      34,
+      28.5,
+      295
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

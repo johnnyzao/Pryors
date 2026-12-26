@@ -1,0 +1,14 @@
+
+FBX export starting... 'C:\\Users\\local\\Projects\\Pryors\\output\\bairro\\contentor\\carga/fbx/SM_ContainerGoods_L0.fbx'
+export finished in 0.0341 sec.
+
+FBX export starting... 'C:\\Users\\local\\Projects\\Pryors\\output\\bairro\\contentor\\carga/fbx/SM_ContainerGoods_L1.fbx'
+export finished in 0.0181 sec.
+
+FBX export starting... 'C:\\Users\\local\\Projects\\Pryors\\output\\bairro\\contentor\\carga/fbx/SM_ContainerGoods_L2.fbx'
+export finished in 0.0090 sec.
+TRIANGLES {'SM_ContainerGoods_L0': 506, 'SM_ContainerGoods_L1': 298, 'SM_ContainerGoods_L2': 172}
+Blender 4.5.15 LTS (hash 5afeabba6097 built 2026-10-22 01:35:27)
+Read blend: "C:\Users\local\Projects\Pryors\output\bairro\contentor\carga\ContainerGoods.blend"
+
+Blender quit

@@ -1,0 +1,45 @@
+{
+ "id": "Workbench",
+ "title": "Workbench",
+ "family": "WorkbenchProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  1024
+ ],
+ "size_cm": [
+  240,
+  84,
+  200
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Bench"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      2,
+      0,
+      47
+     ],
+     "size_cm": [
+      80,
+      240,
+      94
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

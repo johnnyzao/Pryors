@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_ContainerGoods_Rack_LOD0": 122,
+  "SM_ContainerGoods_Goods_LOD0": 244,
+  "SM_ContainerGoods_Crates_LOD0": 140,
+  "total": 506,
+  "size_cm": [
+   387.42,
+   474.87,
+   212.0
+  ]
+ },
+ "LOD1": {
+  "SM_ContainerGoods_Rack_LOD1": 66,
+  "SM_ContainerGoods_Goods_LOD1": 144,
+  "SM_ContainerGoods_Crates_LOD1": 88,
+  "total": 298,
+  "size_cm": [
+   387.42,
+   474.87,
+   212.0
+  ]
+ },
+ "LOD2": {
+  "SM_ContainerGoods_Rack_LOD2": 28,
+  "SM_ContainerGoods_Goods_LOD2": 78,
+  "SM_ContainerGoods_Crates_LOD2": 66,
+  "total": 172,
+  "size_cm": [
+   387.42,
+   474.87,
+   212.0
+  ]
+ }
+}

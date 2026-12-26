@@ -1,0 +1,45 @@
+{
+ "id": "PaintShelf",
+ "title": "Paint shelf",
+ "family": "PaintShelfProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  180,
+  50,
+  180
+ ],
+ "mount": "floor",
+ "budget": 2200,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "PaintShelf"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      90
+     ],
+     "size_cm": [
+      50,
+      180,
+      180
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

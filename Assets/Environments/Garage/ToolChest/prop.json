@@ -1,0 +1,57 @@
+{
+ "id": "ToolChest",
+ "title": "Tool chest",
+ "family": "ToolChestProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  1024
+ ],
+ "size_cm": [
+  150,
+  78,
+  145
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Chest"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -0.5,
+      -2.5,
+      53
+     ],
+     "size_cm": [
+      77,
+      145,
+      106
+     ]
+    },
+    {
+     "centre_cm": [
+      -8,
+      -2.5,
+      125.5
+     ],
+     "size_cm": [
+      62,
+      132,
+      39
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

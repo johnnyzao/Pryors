@@ -1,0 +1,45 @@
+{
+ "id": "TyreRack",
+ "title": "Tyre rack",
+ "family": "TyreRackProps",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  512
+ ],
+ "size_cm": [
+  200,
+  55,
+  175
+ ],
+ "mount": "floor",
+ "budget": 3000,
+ "content": "Neighbourhood",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Rack"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      87.5
+     ],
+     "size_cm": [
+      55,
+      200,
+      175
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.35,
+  0.12
+ ]
+}

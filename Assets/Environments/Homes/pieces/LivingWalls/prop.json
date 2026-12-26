@@ -1,0 +1,32 @@
+{
+ "id": "LivingWalls",
+ "family": "HomeShell",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "wall",
+ "budget": 90,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  960.0,
+  1280.0,
+  260.0
+ ]
+}

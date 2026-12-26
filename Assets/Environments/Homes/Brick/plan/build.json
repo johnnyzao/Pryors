@@ -1,0 +1,877 @@
+{
+  "source": "output\\bairro\\casa-dono-tijolo\\modelo\\place.json",
+  "y_shift": 4.91,
+  "placements": 341,
+  "static_placements": 324,
+  "buckets": {
+    "_Brick": {
+      "LOD0": {
+        "file": "SM_Brick_Brick_LOD0.fbx",
+        "triangles": 293,
+        "bounds": [
+          [
+            -20.45,
+            -20.61,
+            -0.1
+          ],
+          [
+            11.62,
+            19.53,
+            6.238
+          ]
+        ],
+        "materials": [
+          "M_BrickFace",
+          "M_BrickRoof",
+          "M_BrickTan"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Brick_LOD1.fbx",
+        "triangles": 293,
+        "bounds": [
+          [
+            -20.45,
+            -20.61,
+            -0.1
+          ],
+          [
+            11.62,
+            19.53,
+            6.238
+          ]
+        ],
+        "materials": [
+          "M_BrickFace",
+          "M_BrickRoof",
+          "M_BrickTan"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Brick_LOD2.fbx",
+        "triangles": 235,
+        "bounds": [
+          [
+            -20.45,
+            -20.44,
+            -0.1
+          ],
+          [
+            11.45,
+            19.36,
+            6.21
+          ]
+        ],
+        "materials": [
+          "M_BrickFace",
+          "M_BrickRoof",
+          "M_BrickTan"
+        ]
+      }
+    },
+    "_Wall": {
+      "LOD0": {
+        "file": "SM_Brick_Wall_LOD0.fbx",
+        "triangles": 1032,
+        "bounds": [
+          [
+            -20.499,
+            -20.44,
+            -0.1
+          ],
+          [
+            11.45,
+            19.36,
+            6.22
+          ]
+        ],
+        "materials": [
+          "M_BrickBlock",
+          "M_BrickBoard",
+          "M_BrickCement",
+          "M_BrickHouse",
+          "M_BrickTile",
+          "M_OldBoards",
+          "M_OldMarks",
+          "M_OldPlaster",
+          "M_OldTile"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Wall_LOD1.fbx",
+        "triangles": 1032,
+        "bounds": [
+          [
+            -20.499,
+            -20.44,
+            -0.1
+          ],
+          [
+            11.45,
+            19.36,
+            6.22
+          ]
+        ],
+        "materials": [
+          "M_BrickBlock",
+          "M_BrickBoard",
+          "M_BrickCement",
+          "M_BrickHouse",
+          "M_BrickTile",
+          "M_OldBoards",
+          "M_OldMarks",
+          "M_OldPlaster",
+          "M_OldTile"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Wall_LOD2.fbx",
+        "triangles": 794,
+        "bounds": [
+          [
+            -20.48,
+            -20.44,
+            -0.1
+          ],
+          [
+            11.45,
+            19.36,
+            6.22
+          ]
+        ],
+        "materials": [
+          "M_BrickBlock",
+          "M_BrickBoard",
+          "M_BrickCement",
+          "M_BrickHouse",
+          "M_BrickTile",
+          "M_OldBoards",
+          "M_OldMarks",
+          "M_OldPlaster",
+          "M_OldTile"
+        ]
+      }
+    },
+    "_Trim": {
+      "LOD0": {
+        "file": "SM_Brick_Trim_LOD0.fbx",
+        "triangles": 6366,
+        "bounds": [
+          [
+            -20.14,
+            -20.17,
+            -0.12
+          ],
+          [
+            11.14,
+            18.99,
+            3.0
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse",
+          "M_BrickWorks",
+          "M_OldHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Trim_LOD1.fbx",
+        "triangles": 5162,
+        "bounds": [
+          [
+            -20.14,
+            -20.17,
+            -0.12
+          ],
+          [
+            11.14,
+            18.99,
+            3.0
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse",
+          "M_BrickWorks",
+          "M_OldHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Trim_LOD2.fbx",
+        "triangles": 1886,
+        "bounds": [
+          [
+            -20.14,
+            -20.17,
+            -0.08
+          ],
+          [
+            11.14,
+            18.99,
+            2.98
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse",
+          "M_BrickWorks",
+          "M_OldHouse"
+        ]
+      }
+    },
+    "_Glass": {
+      "LOD0": {
+        "file": "SM_Brick_Glass_LOD0.fbx",
+        "triangles": 68,
+        "bounds": [
+          [
+            -19.903,
+            -19.993,
+            0.25
+          ],
+          [
+            10.903,
+            18.812,
+            2.35
+          ]
+        ],
+        "materials": [
+          "M_OldMarks"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Glass_LOD1.fbx",
+        "triangles": 68,
+        "bounds": [
+          [
+            -19.903,
+            -19.993,
+            0.25
+          ],
+          [
+            10.903,
+            18.812,
+            2.35
+          ]
+        ],
+        "materials": [
+          "M_OldMarks"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Glass_LOD2.fbx",
+        "triangles": 68,
+        "bounds": [
+          [
+            -19.903,
+            -19.993,
+            0.25
+          ],
+          [
+            10.903,
+            18.812,
+            2.35
+          ]
+        ],
+        "materials": [
+          "M_OldMarks"
+        ]
+      }
+    },
+    "_Props": {
+      "LOD0": {
+        "file": "SM_Brick_Props_LOD0.fbx",
+        "triangles": 38485,
+        "bounds": [
+          [
+            -28.86,
+            -19.59,
+            -0.06
+          ],
+          [
+            32.41,
+            23.761,
+            2.995
+          ]
+        ],
+        "materials": [
+          "M_BrickOffice",
+          "M_BrickWorks",
+          "M_HomeBath",
+          "M_HomeKitchen",
+          "M_HomeLiving",
+          "M_HouseFurniture",
+          "M_HouseSoft",
+          "M_OldHouse",
+          "M_OldLitter",
+          "M_OldRoom",
+          "M_RanchProps",
+          "M_SteelProps",
+          "M_YardProps"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Props_LOD1.fbx",
+        "triangles": 21390,
+        "bounds": [
+          [
+            -28.86,
+            -19.59,
+            -0.06
+          ],
+          [
+            32.41,
+            23.719,
+            2.995
+          ]
+        ],
+        "materials": [
+          "M_BrickOffice",
+          "M_BrickWorks",
+          "M_HomeBath",
+          "M_HomeKitchen",
+          "M_HomeLiving",
+          "M_HouseFurniture",
+          "M_HouseSoft",
+          "M_OldHouse",
+          "M_OldLitter",
+          "M_OldRoom",
+          "M_RanchProps",
+          "M_SteelProps",
+          "M_YardProps"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Props_LOD2.fbx",
+        "triangles": 8631,
+        "bounds": [
+          [
+            -28.85,
+            -19.59,
+            -0.06
+          ],
+          [
+            32.4,
+            23.719,
+            2.995
+          ]
+        ],
+        "materials": [
+          "M_BrickOffice",
+          "M_BrickWorks",
+          "M_HomeBath",
+          "M_HomeKitchen",
+          "M_HomeLiving",
+          "M_HouseFurniture",
+          "M_HouseSoft",
+          "M_OldHouse",
+          "M_OldLitter",
+          "M_OldRoom",
+          "M_RanchProps",
+          "M_SteelProps",
+          "M_YardProps"
+        ]
+      }
+    }
+  },
+  "moving": {
+    "_Door": {
+      "LOD0": {
+        "file": "SM_Brick_Door_LOD0.fbx",
+        "triangles": 112,
+        "bounds": [
+          [
+            -0.003,
+            -0.102,
+            0.01
+          ],
+          [
+            1.596,
+            0.052,
+            2.394
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Door_LOD1.fbx",
+        "triangles": 78,
+        "bounds": [
+          [
+            0.004,
+            -0.102,
+            0.01
+          ],
+          [
+            1.596,
+            0.052,
+            2.394
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Door_LOD2.fbx",
+        "triangles": 10,
+        "bounds": [
+          [
+            0.004,
+            -0.05,
+            0.01
+          ],
+          [
+            1.596,
+            0.0,
+            2.394
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      }
+    },
+    "_Gate_Section1": {
+      "LOD0": {
+        "file": "SM_Brick_Gate_Section1_LOD0.fbx",
+        "triangles": 38,
+        "bounds": [
+          [
+            -2.26,
+            -0.045,
+            0.003
+          ],
+          [
+            2.26,
+            0.07,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Gate_Section1_LOD1.fbx",
+        "triangles": 8,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Gate_Section1_LOD2.fbx",
+        "triangles": 4,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      }
+    },
+    "_Gate_Section2": {
+      "LOD0": {
+        "file": "SM_Brick_Gate_Section2_LOD0.fbx",
+        "triangles": 28,
+        "bounds": [
+          [
+            -2.26,
+            -0.01,
+            0.003
+          ],
+          [
+            2.26,
+            0.07,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Gate_Section2_LOD1.fbx",
+        "triangles": 8,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Gate_Section2_LOD2.fbx",
+        "triangles": 4,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      }
+    },
+    "_Gate_Section3": {
+      "LOD0": {
+        "file": "SM_Brick_Gate_Section3_LOD0.fbx",
+        "triangles": 28,
+        "bounds": [
+          [
+            -2.26,
+            -0.01,
+            0.003
+          ],
+          [
+            2.26,
+            0.07,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Gate_Section3_LOD1.fbx",
+        "triangles": 8,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Gate_Section3_LOD2.fbx",
+        "triangles": 4,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      }
+    },
+    "_Gate_Section4": {
+      "LOD0": {
+        "file": "SM_Brick_Gate_Section4_LOD0.fbx",
+        "triangles": 28,
+        "bounds": [
+          [
+            -2.26,
+            -0.01,
+            0.003
+          ],
+          [
+            2.26,
+            0.07,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD1": {
+        "file": "SM_Brick_Gate_Section4_LOD1.fbx",
+        "triangles": 8,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      },
+      "LOD2": {
+        "file": "SM_Brick_Gate_Section4_LOD2.fbx",
+        "triangles": 4,
+        "bounds": [
+          [
+            -2.2,
+            -0.01,
+            0.003
+          ],
+          [
+            2.2,
+            0.03,
+            0.647
+          ]
+        ],
+        "materials": [
+          "M_BrickHouse"
+        ]
+      }
+    }
+  },
+  "dynamic_door_placements": 8,
+  "interactive_model_placements": [
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -4.175,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -3.725,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -3.275,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -2.825,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -2.375,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -19.54,
+      "y": -1.925,
+      "z": 0.0,
+      "face": 90,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -6.46,
+      "y": -3.96,
+      "z": 0.0,
+      "face": 270,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -6.46,
+      "y": -3.51,
+      "z": 0.0,
+      "face": 270,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -6.46,
+      "y": -3.06,
+      "z": 0.0,
+      "face": 270,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Locker",
+      "x": -6.46,
+      "y": -2.61,
+      "z": 0.0,
+      "face": 270,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "Bed",
+      "x": -18.75,
+      "y": -11.7,
+      "z": 0.0,
+      "face": 0,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "BrickBossDesk",
+      "x": -1.6,
+      "y": -11.55,
+      "z": 0.0,
+      "face": 0,
+      "src": "M",
+      "path": "output/bairro/casa-dono-tijolo/modelo/pecas/{0}/SM_{0}_LOD{1}.glb"
+    },
+    {
+      "piece": "SmallSafe",
+      "x": 1.7,
+      "y": -13.55,
+      "z": 0.0,
+      "face": 0,
+      "src": "I",
+      "path": "Assets/Environments/Interiors/{0}/final/SM_{0}_LOD{1}.glb"
+    }
+  ],
+  "external_garage_assets": [
+    "CarLift",
+    "Drums",
+    "PaintShelf",
+    "ToolChest",
+    "TyreRack",
+    "Workbench"
+  ],
+  "texture_sources": {
+    "BrickBlock_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBlock_BaseColor.png",
+    "BrickBlock_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBlock_Normal.png",
+    "BrickBlock_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBlock_ORM.png",
+    "BrickBoard_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBoard_BaseColor.png",
+    "BrickBoard_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBoard_Normal.png",
+    "BrickBoard_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickBoard_ORM.png",
+    "BrickCement_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickCement_BaseColor.png",
+    "BrickCement_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickCement_Normal.png",
+    "BrickCement_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickCement_ORM.png",
+    "BrickFace_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickFace_BaseColor.png",
+    "BrickFace_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickFace_Normal.png",
+    "BrickFace_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickFace_ORM.png",
+    "BrickHouse_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickHouse_BaseColor.png",
+    "BrickHouse_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickHouse_Normal.png",
+    "BrickHouse_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickHouse_ORM.png",
+    "BrickOffice_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickOffice_BaseColor.png",
+    "BrickOffice_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickOffice_Normal.png",
+    "BrickOffice_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickOffice_ORM.png",
+    "BrickRoof_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickRoof_BaseColor.png",
+    "BrickRoof_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickRoof_Normal.png",
+    "BrickRoof_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickRoof_ORM.png",
+    "BrickTan_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTan_BaseColor.png",
+    "BrickTan_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTan_Normal.png",
+    "BrickTan_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTan_ORM.png",
+    "BrickTile_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTile_BaseColor.png",
+    "BrickTile_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTile_Normal.png",
+    "BrickTile_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickTile_ORM.png",
+    "BrickWorks_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickWorks_BaseColor.png",
+    "BrickWorks_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickWorks_Normal.png",
+    "BrickWorks_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_BrickWorks_ORM.png",
+    "HomeBath_BaseColor": "output\\bairro\\interiores\\cozinha\\T_HomeBath_BaseColor.png",
+    "HomeBath_Normal": "output\\bairro\\interiores\\cozinha\\T_HomeBath_Normal.png",
+    "HomeBath_ORM": "output\\bairro\\interiores\\cozinha\\T_HomeBath_ORM.png",
+    "HomeKitchen_BaseColor": "output\\bairro\\interiores\\cozinha\\T_HomeKitchen_BaseColor.png",
+    "HomeKitchen_Normal": "output\\bairro\\interiores\\cozinha\\T_HomeKitchen_Normal.png",
+    "HomeKitchen_ORM": "output\\bairro\\interiores\\cozinha\\T_HomeKitchen_ORM.png",
+    "HomeLiving_BaseColor": "output\\bairro\\interiores\\cozinha\\T_HomeLiving_BaseColor.png",
+    "HomeLiving_Normal": "output\\bairro\\interiores\\cozinha\\T_HomeLiving_Normal.png",
+    "HomeLiving_ORM": "output\\bairro\\interiores\\cozinha\\T_HomeLiving_ORM.png",
+    "HouseFurniture_BaseColor": "output\\bairro\\segunda-casa\\unreal\\textures\\T_HouseFurniture_BaseColor.png",
+    "HouseFurniture_Normal": "output\\bairro\\segunda-casa\\unreal\\textures\\T_HouseFurniture_Normal.png",
+    "HouseFurniture_ORM": "output\\bairro\\segunda-casa\\unreal\\textures\\T_HouseFurniture_ORM.png",
+    "HouseSoft_BaseColor": "output\\house-soft\\T_HouseSoft_BaseColor.png",
+    "HouseSoft_Normal": "output\\house-soft\\T_HouseSoft_Normal.png",
+    "HouseSoft_ORM": "output\\house-soft\\T_HouseSoft_ORM.png",
+    "OldBoards_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldBoards_BaseColor.png",
+    "OldBoards_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldBoards_Normal.png",
+    "OldBoards_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldBoards_ORM.png",
+    "OldHouse_BaseColor": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldHouse_BaseColor.png",
+    "OldHouse_Normal": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldHouse_Normal.png",
+    "OldHouse_ORM": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldHouse_ORM.png",
+    "OldLitter_BaseColor": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldLitter_BaseColor.png",
+    "OldLitter_Normal": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldLitter_Normal.png",
+    "OldLitter_ORM": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldLitter_ORM.png",
+    "OldMarks_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldMarks_BaseColor.png",
+    "OldMarks_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldMarks_Normal.png",
+    "OldMarks_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldMarks_ORM.png",
+    "OldPlaster_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldPlaster_BaseColor.png",
+    "OldPlaster_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldPlaster_Normal.png",
+    "OldPlaster_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldPlaster_ORM.png",
+    "OldRoom_BaseColor": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldRoom_BaseColor.png",
+    "OldRoom_Normal": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldRoom_Normal.png",
+    "OldRoom_ORM": "output\\bairro\\casa-dono-rancho\\modelo\\cena\\T_OldRoom_ORM.png",
+    "OldTile_BaseColor": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldTile_BaseColor.png",
+    "OldTile_Normal": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldTile_Normal.png",
+    "OldTile_ORM": "output\\bairro\\casa-dono-tijolo\\modelo\\folhas\\T_OldTile_ORM.png",
+    "RanchProps_BaseColor": "output\\bairro\\casa-dono-rancho\\modelo\\T_RanchProps_BaseColor.png",
+    "RanchProps_Normal": "output\\bairro\\casa-dono-rancho\\modelo\\T_RanchProps_Normal.png",
+    "RanchProps_ORM": "output\\bairro\\casa-dono-rancho\\modelo\\T_RanchProps_ORM.png",
+    "SteelProps_BaseColor": "output\\bairro\\segunda-casa\\unreal\\textures\\T_SteelProps_BaseColor.png",
+    "SteelProps_Normal": "output\\bairro\\segunda-casa\\unreal\\textures\\T_SteelProps_Normal.png",
+    "SteelProps_ORM": "output\\bairro\\segunda-casa\\unreal\\textures\\T_SteelProps_ORM.png",
+    "YardProps_BaseColor": "output\\bairro\\segunda-casa\\unreal\\textures\\T_YardProps_BaseColor.png",
+    "YardProps_Normal": "output\\bairro\\segunda-casa\\unreal\\textures\\T_YardProps_Normal.png",
+    "YardProps_ORM": "output\\bairro\\segunda-casa\\unreal\\textures\\T_YardProps_ORM.png"
+  }
+}

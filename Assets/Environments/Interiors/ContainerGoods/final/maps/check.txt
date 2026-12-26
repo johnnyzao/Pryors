@@ -1,0 +1,28 @@
+OK   LOD0 Rack one material 
+OK   LOD0 Rack geometry 122 triangles
+OK   LOD0 Goods one material 
+OK   LOD0 Goods geometry 244 triangles
+OK   LOD0 Crates one material 
+OK   LOD0 Crates geometry 140 triangles
+OK   LOD0 size depth, width, height [387.42 474.87 212.  ]
+OK   LOD0 no flicker []
+OK   budget 506 of 900 triangles
+OK   every moving part exists ['Crates', 'Goods', 'Rack']
+OK   LOD1 Rack one material 
+OK   LOD1 Rack geometry 66 triangles
+OK   LOD1 Goods one material 
+OK   LOD1 Goods geometry 144 triangles
+OK   LOD1 Crates one material 
+OK   LOD1 Crates geometry 88 triangles
+OK   LOD1 size depth, width, height [387.42 474.87 212.  ]
+OK   LOD1 no flicker []
+OK   LOD2 Rack one material 
+OK   LOD2 Rack geometry 28 triangles
+OK   LOD2 Goods one material 
+OK   LOD2 Goods geometry 78 triangles
+OK   LOD2 Crates one material 
+OK   LOD2 Crates geometry 66 triangles
+OK   LOD2 size depth, width, height [387.42 474.87 212.  ]
+OK   LOD2 no flicker []
+OK   levels get lighter [506, 298, 172]
+ALL OK 0

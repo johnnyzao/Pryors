@@ -1,0 +1,1352 @@
+{
+  "status": "PASS",
+  "mesh_count": 96,
+  "passed": 96,
+  "failed": 0,
+  "results": [
+    {
+      "mesh": "SM_FourthCellar_BanditParts_LOD0",
+      "triangles": 1172,
+      "expected_triangles": 1172,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_BanditParts_LOD1",
+      "triangles": 822,
+      "expected_triangles": 822,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_BanditParts_LOD2",
+      "triangles": 184,
+      "expected_triangles": 184,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_BrickOffice_LOD0",
+      "triangles": 286,
+      "expected_triangles": 286,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_BrickOffice_LOD1",
+      "triangles": 196,
+      "expected_triangles": 196,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_BrickOffice_LOD2",
+      "triangles": 154,
+      "expected_triangles": 154,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthCeiling_LOD0",
+      "triangles": 48,
+      "expected_triangles": 48,
+      "materials": [
+        "M_FourthCeiling"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthCeiling_LOD1",
+      "triangles": 14,
+      "expected_triangles": 14,
+      "materials": [
+        "M_FourthCeiling"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthConcrete_LOD0",
+      "triangles": 286,
+      "expected_triangles": 286,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthConcrete_LOD1",
+      "triangles": 196,
+      "expected_triangles": 196,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthConcrete_LOD2",
+      "triangles": 168,
+      "expected_triangles": 168,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthParts_LOD0",
+      "triangles": 468,
+      "expected_triangles": 468,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthParts_LOD1",
+      "triangles": 346,
+      "expected_triangles": 346,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthParts_LOD2",
+      "triangles": 222,
+      "expected_triangles": 222,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthTile_LOD0",
+      "triangles": 54,
+      "expected_triangles": 54,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthTile_LOD1",
+      "triangles": 30,
+      "expected_triangles": 30,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthTile_LOD2",
+      "triangles": 28,
+      "expected_triangles": 28,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthWall_LOD0",
+      "triangles": 164,
+      "expected_triangles": 164,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthWall_LOD1",
+      "triangles": 88,
+      "expected_triangles": 88,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_FourthWall_LOD2",
+      "triangles": 74,
+      "expected_triangles": 74,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeBath_LOD0",
+      "triangles": 459,
+      "expected_triangles": 459,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeBath_LOD1",
+      "triangles": 225,
+      "expected_triangles": 225,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeBath_LOD2",
+      "triangles": 120,
+      "expected_triangles": 120,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeLiving_LOD0",
+      "triangles": 262,
+      "expected_triangles": 262,
+      "materials": [
+        "M_HomeLiving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeLiving_LOD1",
+      "triangles": 157,
+      "expected_triangles": 157,
+      "materials": [
+        "M_HomeLiving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthCellar_HomeLiving_LOD2",
+      "triangles": 91,
+      "expected_triangles": 91,
+      "materials": [
+        "M_HomeLiving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BanditParts_LOD0",
+      "triangles": 60,
+      "expected_triangles": 60,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BanditParts_LOD1",
+      "triangles": 20,
+      "expected_triangles": 20,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BanditParts_LOD2",
+      "triangles": 20,
+      "expected_triangles": 20,
+      "materials": [
+        "M_BanditParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickOffice_LOD0",
+      "triangles": 74,
+      "expected_triangles": 74,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickOffice_LOD1",
+      "triangles": 74,
+      "expected_triangles": 74,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickOffice_LOD2",
+      "triangles": 64,
+      "expected_triangles": 64,
+      "materials": [
+        "M_BrickOffice"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickWorks_LOD0",
+      "triangles": 1076,
+      "expected_triangles": 1076,
+      "materials": [
+        "M_BrickWorks"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickWorks_LOD1",
+      "triangles": 400,
+      "expected_triangles": 400,
+      "materials": [
+        "M_BrickWorks"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_BrickWorks_LOD2",
+      "triangles": 250,
+      "expected_triangles": 250,
+      "materials": [
+        "M_BrickWorks"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthBoards_LOD0",
+      "triangles": 102,
+      "expected_triangles": 102,
+      "materials": [
+        "M_FourthBoards"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthBoards_LOD1",
+      "triangles": 102,
+      "expected_triangles": 102,
+      "materials": [
+        "M_FourthBoards"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthBoards_LOD2",
+      "triangles": 14,
+      "expected_triangles": 14,
+      "materials": [
+        "M_FourthBoards"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthCeiling_LOD0",
+      "triangles": 200,
+      "expected_triangles": 200,
+      "materials": [
+        "M_FourthCeiling"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthCeiling_LOD1",
+      "triangles": 72,
+      "expected_triangles": 72,
+      "materials": [
+        "M_FourthCeiling"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthConcrete_LOD0",
+      "triangles": 132,
+      "expected_triangles": 132,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthConcrete_LOD1",
+      "triangles": 56,
+      "expected_triangles": 56,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthConcrete_LOD2",
+      "triangles": 8,
+      "expected_triangles": 8,
+      "materials": [
+        "M_FourthConcrete"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthDrywall_LOD0",
+      "triangles": 58,
+      "expected_triangles": 58,
+      "materials": [
+        "M_FourthDrywall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthDrywall_LOD1",
+      "triangles": 32,
+      "expected_triangles": 32,
+      "materials": [
+        "M_FourthDrywall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthDrywall_LOD2",
+      "triangles": 30,
+      "expected_triangles": 30,
+      "materials": [
+        "M_FourthDrywall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthGlass_LOD0",
+      "triangles": 24,
+      "expected_triangles": 24,
+      "materials": [
+        "M_FourthGlass"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthGlass_LOD1",
+      "triangles": 24,
+      "expected_triangles": 24,
+      "materials": [
+        "M_FourthGlass"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthParts_LOD0",
+      "triangles": 5478,
+      "expected_triangles": 5478,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthParts_LOD1",
+      "triangles": 2642,
+      "expected_triangles": 2642,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthParts_LOD2",
+      "triangles": 784,
+      "expected_triangles": 784,
+      "materials": [
+        "M_FourthParts"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthPaving_LOD0",
+      "triangles": 46,
+      "expected_triangles": 46,
+      "materials": [
+        "M_FourthPaving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthPaving_LOD1",
+      "triangles": 46,
+      "expected_triangles": 46,
+      "materials": [
+        "M_FourthPaving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthPaving_LOD2",
+      "triangles": 8,
+      "expected_triangles": 8,
+      "materials": [
+        "M_FourthPaving"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRender_LOD0",
+      "triangles": 180,
+      "expected_triangles": 180,
+      "materials": [
+        "M_FourthRender"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRender_LOD1",
+      "triangles": 110,
+      "expected_triangles": 110,
+      "materials": [
+        "M_FourthRender"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRender_LOD2",
+      "triangles": 104,
+      "expected_triangles": 104,
+      "materials": [
+        "M_FourthRender"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRoof_LOD0",
+      "triangles": 286,
+      "expected_triangles": 286,
+      "materials": [
+        "M_FourthRoof"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRoof_LOD1",
+      "triangles": 86,
+      "expected_triangles": 86,
+      "materials": [
+        "M_FourthRoof"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthRoof_LOD2",
+      "triangles": 30,
+      "expected_triangles": 30,
+      "materials": [
+        "M_FourthRoof"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthSiding_LOD0",
+      "triangles": 332,
+      "expected_triangles": 332,
+      "materials": [
+        "M_FourthSiding"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthSiding_LOD1",
+      "triangles": 200,
+      "expected_triangles": 200,
+      "materials": [
+        "M_FourthSiding"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthSiding_LOD2",
+      "triangles": 196,
+      "expected_triangles": 196,
+      "materials": [
+        "M_FourthSiding"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthTile_LOD0",
+      "triangles": 114,
+      "expected_triangles": 114,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthTile_LOD1",
+      "triangles": 78,
+      "expected_triangles": 78,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthTile_LOD2",
+      "triangles": 56,
+      "expected_triangles": 56,
+      "materials": [
+        "M_FourthTile"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthWall_LOD0",
+      "triangles": 726,
+      "expected_triangles": 726,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthWall_LOD1",
+      "triangles": 440,
+      "expected_triangles": 440,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_FourthWall_LOD2",
+      "triangles": 428,
+      "expected_triangles": 428,
+      "materials": [
+        "M_FourthWall"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBath_LOD0",
+      "triangles": 459,
+      "expected_triangles": 459,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBath_LOD1",
+      "triangles": 225,
+      "expected_triangles": 225,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBath_LOD2",
+      "triangles": 120,
+      "expected_triangles": 120,
+      "materials": [
+        "M_HomeBath"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBedroom_LOD0",
+      "triangles": 376,
+      "expected_triangles": 376,
+      "materials": [
+        "M_HomeBedroom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBedroom_LOD1",
+      "triangles": 126,
+      "expected_triangles": 126,
+      "materials": [
+        "M_HomeBedroom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeBedroom_LOD2",
+      "triangles": 52,
+      "expected_triangles": 52,
+      "materials": [
+        "M_HomeBedroom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeKitchen_LOD0",
+      "triangles": 280,
+      "expected_triangles": 280,
+      "materials": [
+        "M_HomeKitchen"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeKitchen_LOD1",
+      "triangles": 52,
+      "expected_triangles": 52,
+      "materials": [
+        "M_HomeKitchen"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_HomeKitchen_LOD2",
+      "triangles": 32,
+      "expected_triangles": 32,
+      "materials": [
+        "M_HomeKitchen"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldHouse_LOD0",
+      "triangles": 2169,
+      "expected_triangles": 2169,
+      "materials": [
+        "M_OldHouse"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldHouse_LOD1",
+      "triangles": 1378,
+      "expected_triangles": 1378,
+      "materials": [
+        "M_OldHouse"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldHouse_LOD2",
+      "triangles": 342,
+      "expected_triangles": 342,
+      "materials": [
+        "M_OldHouse"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldLitter_LOD0",
+      "triangles": 252,
+      "expected_triangles": 252,
+      "materials": [
+        "M_OldLitter"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldLitter_LOD1",
+      "triangles": 112,
+      "expected_triangles": 112,
+      "materials": [
+        "M_OldLitter"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldLitter_LOD2",
+      "triangles": 70,
+      "expected_triangles": 70,
+      "materials": [
+        "M_OldLitter"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldRoom_LOD0",
+      "triangles": 2518,
+      "expected_triangles": 2518,
+      "materials": [
+        "M_OldRoom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldRoom_LOD1",
+      "triangles": 982,
+      "expected_triangles": 982,
+      "materials": [
+        "M_OldRoom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_OldRoom_LOD2",
+      "triangles": 582,
+      "expected_triangles": 582,
+      "materials": [
+        "M_OldRoom"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_RanchProps_LOD0",
+      "triangles": 40,
+      "expected_triangles": 40,
+      "materials": [
+        "M_RanchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_RanchProps_LOD1",
+      "triangles": 22,
+      "expected_triangles": 22,
+      "materials": [
+        "M_RanchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_RanchProps_LOD2",
+      "triangles": 10,
+      "expected_triangles": 10,
+      "materials": [
+        "M_RanchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_ToolChestProps_LOD0",
+      "triangles": 1394,
+      "expected_triangles": 1394,
+      "materials": [
+        "M_ToolChestProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_ToolChestProps_LOD1",
+      "triangles": 484,
+      "expected_triangles": 484,
+      "materials": [
+        "M_ToolChestProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_ToolChestProps_LOD2",
+      "triangles": 118,
+      "expected_triangles": 118,
+      "materials": [
+        "M_ToolChestProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_WorkbenchProps_LOD0",
+      "triangles": 1693,
+      "expected_triangles": 1693,
+      "materials": [
+        "M_WorkbenchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_WorkbenchProps_LOD1",
+      "triangles": 569,
+      "expected_triangles": 569,
+      "materials": [
+        "M_WorkbenchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    },
+    {
+      "mesh": "SM_FourthHouse_WorkbenchProps_LOD2",
+      "triangles": 138,
+      "expected_triangles": 138,
+      "materials": [
+        "M_WorkbenchProps"
+      ],
+      "uv_layers": [
+        1
+      ],
+      "degenerate_uv_triangles": 0,
+      "status": "PASS",
+      "problems": []
+    }
+  ]
+}

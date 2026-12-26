@@ -1,0 +1,38 @@
+{
+  "version": 1,
+  "style": {
+    "look": "undecided",
+    "view": "undecided",
+    "engine": "unreal",
+    "asset_dir": "Content/GameAssets"
+  },
+  "assets": {
+    "camera": {
+      "status": "placeholder",
+      "title": "Security Camera 02",
+      "made": "",
+      "pack": "",
+      "author": "Garrison Gager, Yann Kervran",
+      "license": "CC0-1.0",
+      "source": "https://polyhaven.com/a/security_camera_02",
+      "asset_id": "polyhaven:security_camera_02",
+      "origin": {},
+      "license_check": {
+        "checked": "https://polyhaven.com/license",
+        "quote": "ll their work to Poly Haven. Our assets are all licensed as CC0 , which is effectively Public Domain even in jurisdictions",
+        "stated_by": "",
+        "date": "2026-12-25"
+      },
+      "changed": "pictures made smaller",
+      "max_px": 1024,
+      "made_from": "48d37c9f29d2c55ead9cb5fe86a3f95a994fd4db6b46a5dbef7c44fb0db5a246",
+      "why": "Isolated test of CC0 base for Bay Interiors #34 Camera",
+      "resolution": "1k",
+      "kind": "model",
+      "added": "2026-12-25",
+      "files": {
+        "Content/GameAssets/models/camera.glb": "ad6060767908403ae844495bf305d51708cdb5ab9ea7848fc9c07f5b363e9d05"
+      }
+    }
+  }
+}

@@ -1,0 +1,2 @@
+{"id": "LargeContainerInside", "title": "Interior do contentor grande", "family": "ContainerInside", "sheet": ".", "atlas": [1024, 1024], "size_cm": [477.4, 1207.7, 261.6], "mount": "wall", "budget": 700, "content": "Interiors", "moves": {}, "tile": "xy",
+ "meshes": {"": {"parts": ["Room"], "collision": []}}, "lod_screen": [1, 0.3, 0.12]}

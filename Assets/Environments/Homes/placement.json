@@ -1,0 +1,2351 @@
+{
+"kitchen": {
+"1": {
+"name": "Fase 1",
+"front": "#c3b896",
+"accent": "#4d6d94",
+"items": [
+{
+"id": "KitchenRoom",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 320,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 920,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": 1390,
+"y": 790,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 0,
+"y": 480,
+"z": 100,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 795,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 965,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 380,
+"y": 600,
+"z": 360,
+"turn": 0
+},
+{
+"id": "KitchenRunWood",
+"x": 830,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 551.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenOven",
+"x": 613.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 675.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 737.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 799.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 861.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 923.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 985.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 1047.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 1109.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 1280,
+"y": 2,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenIslandWood",
+"x": 880,
+"y": 380,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenTable",
+"x": 380,
+"y": 600,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenPots",
+"x": 613,
+"y": 31,
+"z": 96.6,
+"turn": 90
+},
+{
+"id": "KitchenFood",
+"x": 850,
+"y": 380,
+"z": 105,
+"turn": 90
+},
+{
+"id": "HomeCalendar",
+"x": 760,
+"y": 960,
+"z": 138,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1032,
+"y": 960,
+"z": 104,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 432,
+"y": 0,
+"z": 104,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 1380,
+"y": 690,
+"z": 104,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 700,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 905,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 560,
+"y": 958,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenShelf",
+"x": 400,
+"y": 960,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 320,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 440,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 320,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 440,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenShelf",
+"x": 775,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenShelf",
+"x": 1010,
+"y": 0,
+"z": 0,
+"turn": 90
+}
+]
+},
+"2": {
+"name": "Fase 2",
+"front": "#437a84",
+"accent": "#33788a",
+"items": [
+{
+"id": "KitchenRoom",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 320,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 920,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": 1390,
+"y": 790,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 0,
+"y": 480,
+"z": 100,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 795,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 965,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 380,
+"y": 600,
+"z": 360,
+"turn": 0
+},
+{
+"id": "KitchenRunWood",
+"x": 830,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 551.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenOven",
+"x": 613.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 675.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 737.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 799.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 861.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 923.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 985.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 1047.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 1109.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 1280,
+"y": 2,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenIslandWood",
+"x": 880,
+"y": 380,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenTable",
+"x": 380,
+"y": 600,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenPots",
+"x": 613,
+"y": 31,
+"z": 96.6,
+"turn": 90
+},
+{
+"id": "KitchenFood",
+"x": 850,
+"y": 380,
+"z": 105,
+"turn": 90
+},
+{
+"id": "HomeCalendar",
+"x": 760,
+"y": 960,
+"z": 138,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1032,
+"y": 960,
+"z": 104,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 432,
+"y": 0,
+"z": 104,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 1380,
+"y": 690,
+"z": 104,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 700,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 905,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 560,
+"y": 958,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenShelf",
+"x": 400,
+"y": 960,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenHood",
+"x": 613,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenThings",
+"x": 800,
+"y": 16,
+"z": 95,
+"turn": 90
+},
+{
+"id": "HomeClock",
+"x": 520,
+"y": 960,
+"z": 215,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 775,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 880,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 985,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenShelf",
+"x": 765,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 893,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 1022,
+"y": 0,
+"z": 0,
+"turn": 90
+}
+]
+},
+"3": {
+"name": "Fase 3",
+"front": "#456f5b",
+"accent": "#3c7360",
+"items": [
+{
+"id": "KitchenRoom",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 320,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 920,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": 1390,
+"y": 790,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 0,
+"y": 480,
+"z": 100,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 795,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 965,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 380,
+"y": 600,
+"z": 360,
+"turn": 0
+},
+{
+"id": "KitchenRunStone",
+"x": 830,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 551.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenOven",
+"x": 613.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 675.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 737.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 799.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 861.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 923.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 985.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 1047.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 1109.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 1280,
+"y": 2,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenIslandStone",
+"x": 880,
+"y": 380,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenTable",
+"x": 380,
+"y": 600,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenPots",
+"x": 613,
+"y": 31,
+"z": 96.6,
+"turn": 90
+},
+{
+"id": "KitchenFood",
+"x": 850,
+"y": 380,
+"z": 105,
+"turn": 90
+},
+{
+"id": "HomeCalendar",
+"x": 760,
+"y": 960,
+"z": 138,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1032,
+"y": 960,
+"z": 104,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 432,
+"y": 0,
+"z": 104,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 1380,
+"y": 690,
+"z": 104,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 700,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 905,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 560,
+"y": 958,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenShelf",
+"x": 400,
+"y": 960,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 234,
+"y": 600,
+"z": 0,
+"turn": 0
+},
+{
+"id": "KitchenChair",
+"x": 526,
+"y": 600,
+"z": 0,
+"turn": 180
+},
+{
+"id": "KitchenHood",
+"x": 613,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenThings",
+"x": 800,
+"y": 16,
+"z": 95,
+"turn": 90
+},
+{
+"id": "HomeClock",
+"x": 520,
+"y": 960,
+"z": 215,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 775,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 880,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 985,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 764,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 893,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 1022,
+"y": 0,
+"z": 0,
+"turn": 90
+}
+]
+},
+"4": {
+"name": "Dono da rua",
+"front": "#34495d",
+"accent": "#34557f",
+"items": [
+{
+"id": "KitchenRoom",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 320,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 920,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": 1390,
+"y": 790,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 0,
+"y": 480,
+"z": 100,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 795,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 965,
+"y": 380,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomePendant",
+"x": 380,
+"y": 600,
+"z": 360,
+"turn": 0
+},
+{
+"id": "KitchenRunStone",
+"x": 830,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 551.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenOven",
+"x": 613.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 675.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 737.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 799.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 861.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 923.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 985.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDoor",
+"x": 1047.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenDrawers",
+"x": 1109.0,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 1280,
+"y": 2,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenIslandStone",
+"x": 880,
+"y": 380,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenTable",
+"x": 380,
+"y": 600,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenPots",
+"x": 613,
+"y": 31,
+"z": 96.6,
+"turn": 90
+},
+{
+"id": "KitchenFood",
+"x": 850,
+"y": 380,
+"z": 105,
+"turn": 90
+},
+{
+"id": "HomeCalendar",
+"x": 760,
+"y": 960,
+"z": 138,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1032,
+"y": 960,
+"z": 104,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 432,
+"y": 0,
+"z": 104,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 1380,
+"y": 690,
+"z": 104,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 700,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 905,
+"y": 0,
+"z": 112,
+"turn": 90
+},
+{
+"id": "KitchenLarder",
+"x": 560,
+"y": 958,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenShelf",
+"x": 400,
+"y": 960,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 686,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 290,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 380,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 470,
+"y": 514,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 234,
+"y": 600,
+"z": 0,
+"turn": 0
+},
+{
+"id": "KitchenChair",
+"x": 526,
+"y": 600,
+"z": 0,
+"turn": 180
+},
+{
+"id": "KitchenHood",
+"x": 613,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenThings",
+"x": 800,
+"y": 16,
+"z": 95,
+"turn": 90
+},
+{
+"id": "HomeClock",
+"x": 520,
+"y": 960,
+"z": 215,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 775,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 880,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenStool",
+"x": 985,
+"y": 448,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 764,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 893,
+"y": 0,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenWallCabinet",
+"x": 1022,
+"y": 0,
+"z": 0,
+"turn": 90
+}
+]
+}
+},
+"living": {
+"1": {
+"name": "Fase 1",
+"front": "#c3b896",
+"accent": "#4d6d94",
+"items": [
+{
+"id": "LivingWalls",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingFloor",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 440,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 690,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": -10,
+"y": 240,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 1290,
+"y": 700,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 390,
+"y": 960,
+"z": 100,
+"turn": -90
+},
+{
+"id": "HomeDrumLamp",
+"x": 870,
+"y": 390,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeDrumLamp",
+"x": 235,
+"y": 370,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeFloorLamp",
+"x": 412,
+"y": 548,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingCabinet",
+"x": 170,
+"y": 1,
+"z": 0,
+"turn": 90
+},
+{
+"id": "HomeTelevision",
+"x": 170,
+"y": 25,
+"z": 50,
+"turn": 90
+},
+{
+"id": "LivingRug",
+"x": 240,
+"y": 360,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingLowTable",
+"x": 240,
+"y": 372,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingThings",
+"x": 240,
+"y": 372,
+"z": 42,
+"turn": 90
+},
+{
+"id": "LivingArmchair",
+"x": 455,
+"y": 335,
+"z": 0,
+"turn": 168
+},
+{
+"id": "LivingDining",
+"x": 870,
+"y": 390,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingSideboard",
+"x": 1040,
+"y": 959,
+"z": 0,
+"turn": -90
+},
+{
+"id": "HomePlant",
+"x": 545,
+"y": 905,
+"z": 0,
+"turn": 20
+},
+{
+"id": "HomePictureBay",
+"x": 1280,
+"y": 390,
+"z": 140,
+"turn": 180
+},
+{
+"id": "HomeSwitch",
+"x": 548,
+"y": 0,
+"z": 106,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 582,
+"y": 960,
+"z": 106,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1280,
+"y": 592,
+"z": 106,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 310,
+"y": 1.6,
+"z": 30,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 1200,
+"y": 958.4,
+"z": 30,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 810,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 930,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 810,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 930,
+"y": 314,
+"z": 0,
+"turn": 90
+}
+]
+},
+"2": {
+"name": "Fase 2",
+"front": "#437a84",
+"accent": "#33788a",
+"items": [
+{
+"id": "LivingWalls",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingFloor",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 440,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 690,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": -10,
+"y": 240,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 1290,
+"y": 700,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 390,
+"y": 960,
+"z": 100,
+"turn": -90
+},
+{
+"id": "HomeDrumLamp",
+"x": 870,
+"y": 390,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeDrumLamp",
+"x": 235,
+"y": 370,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeFloorLamp",
+"x": 412,
+"y": 548,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingCabinet",
+"x": 170,
+"y": 1,
+"z": 0,
+"turn": 90
+},
+{
+"id": "HomeTelevision",
+"x": 170,
+"y": 25,
+"z": 50,
+"turn": 90
+},
+{
+"id": "LivingRug",
+"x": 240,
+"y": 360,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingLowTable",
+"x": 240,
+"y": 372,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingThings",
+"x": 240,
+"y": 372,
+"z": 42,
+"turn": 90
+},
+{
+"id": "LivingArmchair",
+"x": 455,
+"y": 335,
+"z": 0,
+"turn": 168
+},
+{
+"id": "LivingDining",
+"x": 870,
+"y": 390,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingSideboard",
+"x": 1040,
+"y": 959,
+"z": 0,
+"turn": -90
+},
+{
+"id": "HomePlant",
+"x": 545,
+"y": 905,
+"z": 0,
+"turn": 20
+},
+{
+"id": "HomePictureBay",
+"x": 1280,
+"y": 390,
+"z": 140,
+"turn": 180
+},
+{
+"id": "HomeSwitch",
+"x": 548,
+"y": 0,
+"z": 106,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 582,
+"y": 960,
+"z": 106,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1280,
+"y": 592,
+"z": 106,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 310,
+"y": 1.6,
+"z": 30,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 1200,
+"y": 958.4,
+"z": 30,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingShelfThings",
+"x": 1040,
+"y": 932,
+"z": 95,
+"turn": -90
+},
+{
+"id": "LivingArmchair",
+"x": 105,
+"y": 850,
+"z": 0,
+"turn": -38
+},
+{
+"id": "HomeFloorLamp",
+"x": 196,
+"y": 905,
+"z": 0,
+"turn": 0
+},
+{
+"id": "HomePictureBottle",
+"x": 0,
+"y": 655,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePictureBoat",
+"x": 0,
+"y": 725,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePlant",
+"x": 1222,
+"y": 62,
+"z": 0,
+"turn": 200
+}
+]
+},
+"3": {
+"name": "Fase 3",
+"front": "#456f5b",
+"accent": "#3c7360",
+"items": [
+{
+"id": "LivingWalls",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingFloor",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 440,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 690,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": -10,
+"y": 240,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 1290,
+"y": 700,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 390,
+"y": 960,
+"z": 100,
+"turn": -90
+},
+{
+"id": "HomeDrumLamp",
+"x": 870,
+"y": 390,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeDrumLamp",
+"x": 235,
+"y": 370,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeFloorLamp",
+"x": 412,
+"y": 548,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingCabinet",
+"x": 170,
+"y": 1,
+"z": 0,
+"turn": 90
+},
+{
+"id": "HomeTelevision",
+"x": 170,
+"y": 25,
+"z": 50,
+"turn": 90
+},
+{
+"id": "LivingRug",
+"x": 240,
+"y": 360,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingLowTable",
+"x": 240,
+"y": 372,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingThings",
+"x": 240,
+"y": 372,
+"z": 42,
+"turn": 90
+},
+{
+"id": "LivingArmchair",
+"x": 455,
+"y": 335,
+"z": 0,
+"turn": 168
+},
+{
+"id": "LivingDining",
+"x": 870,
+"y": 390,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingSideboard",
+"x": 1040,
+"y": 959,
+"z": 0,
+"turn": -90
+},
+{
+"id": "HomePlant",
+"x": 545,
+"y": 905,
+"z": 0,
+"turn": 20
+},
+{
+"id": "HomePictureBay",
+"x": 1280,
+"y": 390,
+"z": 140,
+"turn": 180
+},
+{
+"id": "HomeSwitch",
+"x": 548,
+"y": 0,
+"z": 106,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 582,
+"y": 960,
+"z": 106,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1280,
+"y": 592,
+"z": 106,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 310,
+"y": 1.6,
+"z": 30,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 1200,
+"y": 958.4,
+"z": 30,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 714,
+"y": 390,
+"z": 0,
+"turn": 0
+},
+{
+"id": "KitchenChair",
+"x": 1026,
+"y": 390,
+"z": 0,
+"turn": 180
+},
+{
+"id": "LivingShelfThings",
+"x": 1040,
+"y": 932,
+"z": 95,
+"turn": -90
+},
+{
+"id": "LivingArmchair",
+"x": 105,
+"y": 850,
+"z": 0,
+"turn": -38
+},
+{
+"id": "HomeFloorLamp",
+"x": 196,
+"y": 905,
+"z": 0,
+"turn": 0
+},
+{
+"id": "HomePictureBottle",
+"x": 0,
+"y": 655,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePictureBoat",
+"x": 0,
+"y": 725,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePlant",
+"x": 1222,
+"y": 62,
+"z": 0,
+"turn": 200
+}
+]
+},
+"4": {
+"name": "Dono da rua",
+"front": "#34495d",
+"accent": "#34557f",
+"items": [
+{
+"id": "LivingWalls",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingFloor",
+"x": 0,
+"y": 0,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 440,
+"y": -10,
+"z": 0,
+"turn": 90
+},
+{
+"id": "DoorFrame",
+"x": 690,
+"y": 970,
+"z": 0,
+"turn": -90
+},
+{
+"id": "DoorFrame",
+"x": -10,
+"y": 240,
+"z": 0,
+"turn": 0
+},
+{
+"id": "DoorFrame",
+"x": 1290,
+"y": 700,
+"z": 0,
+"turn": 180
+},
+{
+"id": "HomeWindow",
+"x": 390,
+"y": 960,
+"z": 100,
+"turn": -90
+},
+{
+"id": "HomeDrumLamp",
+"x": 870,
+"y": 390,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeDrumLamp",
+"x": 235,
+"y": 370,
+"z": 360,
+"turn": 0
+},
+{
+"id": "HomeFloorLamp",
+"x": 412,
+"y": 548,
+"z": 0,
+"turn": 0
+},
+{
+"id": "LivingCabinet",
+"x": 170,
+"y": 1,
+"z": 0,
+"turn": 90
+},
+{
+"id": "HomeTelevision",
+"x": 170,
+"y": 25,
+"z": 50,
+"turn": 90
+},
+{
+"id": "LivingRug",
+"x": 240,
+"y": 360,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingLowTable",
+"x": 240,
+"y": 372,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingThings",
+"x": 240,
+"y": 372,
+"z": 42,
+"turn": 90
+},
+{
+"id": "LivingArmchair",
+"x": 455,
+"y": 335,
+"z": 0,
+"turn": 168
+},
+{
+"id": "LivingDining",
+"x": 870,
+"y": 390,
+"z": 0,
+"turn": 90
+},
+{
+"id": "LivingSideboard",
+"x": 1040,
+"y": 959,
+"z": 0,
+"turn": -90
+},
+{
+"id": "HomePlant",
+"x": 545,
+"y": 905,
+"z": 0,
+"turn": 20
+},
+{
+"id": "HomePictureBay",
+"x": 1280,
+"y": 390,
+"z": 140,
+"turn": 180
+},
+{
+"id": "HomeSwitch",
+"x": 548,
+"y": 0,
+"z": 106,
+"turn": 90
+},
+{
+"id": "HomeSwitch",
+"x": 582,
+"y": 960,
+"z": 106,
+"turn": -90
+},
+{
+"id": "HomeSwitch",
+"x": 1280,
+"y": 592,
+"z": 106,
+"turn": 180
+},
+{
+"id": "HomeSocket",
+"x": 310,
+"y": 1.6,
+"z": 30,
+"turn": 90
+},
+{
+"id": "HomeSocket",
+"x": 1200,
+"y": 958.4,
+"z": 30,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 466,
+"z": 0,
+"turn": -90
+},
+{
+"id": "KitchenChair",
+"x": 780,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 870,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 960,
+"y": 314,
+"z": 0,
+"turn": 90
+},
+{
+"id": "KitchenChair",
+"x": 714,
+"y": 390,
+"z": 0,
+"turn": 0
+},
+{
+"id": "KitchenChair",
+"x": 1026,
+"y": 390,
+"z": 0,
+"turn": 180
+},
+{
+"id": "LivingShelfThings",
+"x": 1040,
+"y": 932,
+"z": 95,
+"turn": -90
+},
+{
+"id": "LivingArmchair",
+"x": 105,
+"y": 850,
+"z": 0,
+"turn": -38
+},
+{
+"id": "HomeFloorLamp",
+"x": 196,
+"y": 905,
+"z": 0,
+"turn": 0
+},
+{
+"id": "HomePictureBottle",
+"x": 0,
+"y": 655,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePictureBoat",
+"x": 0,
+"y": 725,
+"z": 135,
+"turn": 0
+},
+{
+"id": "HomePlant",
+"x": 1222,
+"y": 62,
+"z": 0,
+"turn": 200
+}
+]
+}
+}
+}

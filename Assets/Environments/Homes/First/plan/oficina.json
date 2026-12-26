@@ -1,0 +1,617 @@
+{
+ "estado": "por ver pelo utilizador",
+ "eixos": "metros; x = 0 no meio do portão, positivo para a direita de quem está na rua; y = 0 na linha dos pilares do portão, negativo para dentro",
+ "oficina": {
+  "meio": [
+   25.7,
+   -13.2
+  ],
+  "rotacao_graus": 180,
+  "chao": [
+   18.7,
+   -23.2,
+   32.7,
+   -3.1999999999999993
+  ],
+  "lona": [
+   18.34,
+   -23.56,
+   34.25,
+   -2.84
+  ],
+  "entrada": {
+   "lado": "esquerdo, virado para o portão",
+   "vao": [
+    -9.87,
+    -3.2
+   ],
+   "x": 18.7,
+   "linha_do_carro": -6.53
+  },
+  "carro": [
+   23.7,
+   -6.53,
+   0
+  ],
+  "pecas": [
+   {
+    "id": "CarLift",
+    "meio": [
+     23.7,
+     -6.53
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Workbench",
+    "meio": [
+     31.92,
+     -5.0
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "ToolChest",
+    "meio": [
+     31.94,
+     -7.25
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "TyreRack",
+    "meio": [
+     31.855,
+     -9.4
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "TyreRack",
+    "meio": [
+     31.855,
+     -21.1
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Compressor",
+    "meio": [
+     31.9,
+     -11.6
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Hoist",
+    "meio": [
+     30.85,
+     -13.1
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Drums",
+    "meio": [
+     31.675,
+     -14.9
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "Welder",
+    "meio": [
+     31.925,
+     -16.575
+    ],
+    "rotacao_graus": 180
+   },
+   {
+    "id": "PaintShelf",
+    "meio": [
+     31.95,
+     -18.5
+    ],
+    "rotacao_graus": 180
+   }
+  ],
+  "postes": [
+   [
+    18.64,
+    -3.26,
+    18.76,
+    -3.14
+   ],
+   [
+    18.64,
+    -9.927,
+    18.76,
+    -9.807
+   ],
+   [
+    18.64,
+    -16.593,
+    18.76,
+    -16.473
+   ],
+   [
+    18.64,
+    -23.26,
+    18.76,
+    -23.14
+   ],
+   [
+    32.64,
+    -3.26,
+    32.76,
+    -3.14
+   ],
+   [
+    32.64,
+    -9.927,
+    32.76,
+    -9.807
+   ],
+   [
+    32.64,
+    -16.593,
+    32.76,
+    -16.473
+   ],
+   [
+    32.64,
+    -23.26,
+    32.76,
+    -23.14
+   ]
+  ],
+  "espias": [
+   [
+    34.11,
+    -23.26,
+    34.25,
+    -23.14
+   ],
+   [
+    34.11,
+    -16.59,
+    34.25,
+    -16.47
+   ],
+   [
+    34.11,
+    -9.93,
+    34.25,
+    -9.81
+   ],
+   [
+    34.11,
+    -3.26,
+    34.25,
+    -3.14
+   ]
+  ]
+ },
+ "muro": {
+  "tramos_novos_a_direita": 3,
+  "x_aprovado": 18.76,
+  "x_novo": 34.72,
+  "tramo": 5.32
+ },
+ "folgas": {
+  "contentor_postes": 3.19,
+  "postes_muro_direito": 1.79,
+  "espias_muro_direito": 0.3,
+  "postes_muro_da_rua": 2.97,
+  "postes_muro_de_tras_primeira": 3.17,
+  "portas_contentor_vao": 0.72
+ },
+ "casas": {
+  "primeira": {
+   "lote": [
+    -13.44,
+    -26.6,
+    34.72,
+    0
+   ],
+   "largura": 48.16,
+   "fundo": 26.6,
+   "tramos": {
+    "esquerda": 2,
+    "direita": 6,
+    "fundo": 5,
+    "tras": 9
+   },
+   "plantas_a_mudar": [
+    {
+     "peca": "tree",
+     "sitio": [
+      16.9,
+      -4.2
+     ],
+     "para": [
+      31.5,
+      -1.6
+     ]
+    },
+    {
+     "peca": "bush",
+     "sitio": [
+      17.0,
+      -9.5
+     ],
+     "para": [
+      29.0,
+      -1.4
+     ]
+    }
+   ],
+   "a_pe": {
+    "contentor": true,
+    "contentor_direita": true,
+    "oficina_meio": true,
+    "oficina_tras": true,
+    "oficina_direita": true,
+    "oficina_frente": true,
+    "bancada": true
+   },
+   "carros": {
+    "Auroch Sturm": {
+     "in": 0.76,
+     "back": 0.76,
+     "front": 1.33,
+     "out": 1.44
+    },
+    "Auroch Koloss": {
+     "in": 0.74,
+     "back": 0.74,
+     "front": 1.29,
+     "out": 1.39
+    },
+    "Tartan Mulligan": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Stern Kanzler": {
+     "in": 0.8,
+     "back": 0.8,
+     "front": 1.35,
+     "out": 1.45
+    },
+    "Nightline Kaiju": {
+     "in": 0.87,
+     "back": 0.87,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Kouki Touge": {
+     "in": 0.9,
+     "back": 0.9,
+     "front": 1.49,
+     "out": 1.58
+    },
+    "Sopra Kaido": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.54
+    },
+    "Rennard Blitz": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.41,
+     "out": 1.5
+    },
+    "Proxity Hauler": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.38,
+     "out": 1.5
+    },
+    "Ironhorn Goliath": {
+     "in": 0.71,
+     "back": 0.71,
+     "front": 1.23,
+     "out": 1.32
+    }
+   }
+  },
+  "segunda": {
+   "lote": [
+    -24.08,
+    -31.92,
+    34.72,
+    0
+   ],
+   "largura": 58.8,
+   "fundo": 31.92,
+   "tramos": {
+    "esquerda": 4,
+    "direita": 6,
+    "fundo": 6,
+    "tras": 11
+   },
+   "plantas_a_mudar": [
+    {
+     "peca": "bush",
+     "sitio": [
+      12.25,
+      -4.86
+     ]
+    },
+    {
+     "peca": "bush",
+     "sitio": [
+      17.4,
+      -4.06
+     ]
+    }
+   ],
+   "a_pe": {
+    "contentor": true,
+    "contentor_direita": true,
+    "oficina_meio": true,
+    "oficina_tras": true,
+    "oficina_direita": true,
+    "oficina_frente": true,
+    "bancada": true
+   },
+   "carros": {
+    "Auroch Sturm": {
+     "in": 0.76,
+     "back": 0.76,
+     "front": 1.33,
+     "out": 1.44
+    },
+    "Auroch Koloss": {
+     "in": 0.74,
+     "back": 0.74,
+     "front": 1.29,
+     "out": 1.39
+    },
+    "Tartan Mulligan": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Stern Kanzler": {
+     "in": 0.8,
+     "back": 0.8,
+     "front": 1.35,
+     "out": 1.45
+    },
+    "Nightline Kaiju": {
+     "in": 0.87,
+     "back": 0.87,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Kouki Touge": {
+     "in": 0.9,
+     "back": 0.9,
+     "front": 1.49,
+     "out": 1.58
+    },
+    "Sopra Kaido": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.54
+    },
+    "Rennard Blitz": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.41,
+     "out": 1.5
+    },
+    "Proxity Hauler": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.38,
+     "out": 1.5
+    },
+    "Ironhorn Goliath": {
+     "in": 0.71,
+     "back": 0.71,
+     "front": 1.23,
+     "out": 1.04
+    }
+   }
+  },
+  "terceira": {
+   "lote": [
+    -24.08,
+    -37.24,
+    34.72,
+    0
+   ],
+   "largura": 58.8,
+   "fundo": 37.24,
+   "tramos": {
+    "esquerda": 4,
+    "direita": 6,
+    "fundo": 7,
+    "tras": 11
+   },
+   "plantas_a_mudar": [
+    {
+     "peca": "tree",
+     "sitio": [
+      16.6,
+      -3.5
+     ]
+    }
+   ],
+   "a_pe": {
+    "contentor": true,
+    "contentor_direita": true,
+    "oficina_meio": true,
+    "oficina_tras": true,
+    "oficina_direita": true,
+    "oficina_frente": true,
+    "bancada": true
+   },
+   "carros": {
+    "Auroch Sturm": {
+     "in": 0.76,
+     "back": 0.76,
+     "front": 1.33,
+     "out": 1.44
+    },
+    "Auroch Koloss": {
+     "in": 0.74,
+     "back": 0.74,
+     "front": 1.29,
+     "out": 1.39
+    },
+    "Tartan Mulligan": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Stern Kanzler": {
+     "in": 0.8,
+     "back": 0.8,
+     "front": 1.35,
+     "out": 1.45
+    },
+    "Nightline Kaiju": {
+     "in": 0.87,
+     "back": 0.87,
+     "front": 1.45,
+     "out": 1.55
+    },
+    "Kouki Touge": {
+     "in": 0.9,
+     "back": 0.9,
+     "front": 1.49,
+     "out": 1.58
+    },
+    "Sopra Kaido": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 1.54
+    },
+    "Rennard Blitz": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.41,
+     "out": 1.5
+    },
+    "Proxity Hauler": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.38,
+     "out": 1.5
+    },
+    "Ironhorn Goliath": {
+     "in": 0.71,
+     "back": 0.71,
+     "front": 1.23,
+     "out": 1.32
+    }
+   }
+  },
+  "quarta": {
+   "lote": [
+    -29.4,
+    -42.56,
+    34.72,
+    0
+   ],
+   "largura": 64.12,
+   "fundo": 42.56,
+   "tramos": {
+    "esquerda": 5,
+    "direita": 6,
+    "fundo": 8,
+    "tras": 12
+   },
+   "plantas_a_mudar": [
+    {
+     "peca": "bush",
+     "sitio": [
+      9.4,
+      -3.9
+     ]
+    }
+   ],
+   "a_pe": {
+    "contentor": true,
+    "contentor_direita": true,
+    "oficina_meio": true,
+    "oficina_tras": true,
+    "oficina_direita": true,
+    "oficina_frente": true,
+    "bancada": true
+   },
+   "carros": {
+    "Auroch Sturm": {
+     "in": 0.76,
+     "back": 0.76,
+     "front": 1.33,
+     "out": 0.76
+    },
+    "Auroch Koloss": {
+     "in": 0.74,
+     "back": 0.74,
+     "front": 1.29,
+     "out": 1.39
+    },
+    "Tartan Mulligan": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 0.97
+    },
+    "Stern Kanzler": {
+     "in": 0.8,
+     "back": 0.8,
+     "front": 1.35,
+     "out": 1.45
+    },
+    "Nightline Kaiju": {
+     "in": 0.87,
+     "back": 0.87,
+     "front": 1.45,
+     "out": 0.8
+    },
+    "Kouki Touge": {
+     "in": 0.9,
+     "back": 0.9,
+     "front": 1.49,
+     "out": 0.84
+    },
+    "Sopra Kaido": {
+     "in": 0.86,
+     "back": 0.86,
+     "front": 1.45,
+     "out": 0.82
+    },
+    "Rennard Blitz": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.41,
+     "out": 0.84
+    },
+    "Proxity Hauler": {
+     "in": 0.82,
+     "back": 0.82,
+     "front": 1.38,
+     "out": 1.48
+    },
+    "Ironhorn Goliath": {
+     "in": 0.71,
+     "back": 0.71,
+     "front": 1.23,
+     "out": 1.08
+    }
+   }
+  }
+ }
+}

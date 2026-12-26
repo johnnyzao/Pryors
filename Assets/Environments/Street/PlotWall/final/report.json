@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "SM_PlotWall_Base_LOD0": 18,
+  "SM_PlotWall_Bars_LOD0": 412,
+  "SM_PlotWall_Post_LOD0": 20,
+  "SM_PlotWall_Pillar_LOD0": 60,
+  "SM_PlotWall_Corner_LOD0": 60,
+  "total": 570,
+  "size_cm": [
+   70.0,
+   602.0,
+   300.0
+  ]
+ },
+ "LOD1": {
+  "SM_PlotWall_Base_LOD1": 14,
+  "SM_PlotWall_Bars_LOD1": 220,
+  "SM_PlotWall_Post_LOD1": 10,
+  "SM_PlotWall_Pillar_LOD1": 20,
+  "SM_PlotWall_Corner_LOD1": 20,
+  "total": 284,
+  "size_cm": [
+   70.0,
+   602.0,
+   300.0
+  ]
+ },
+ "LOD2": {
+  "SM_PlotWall_Base_LOD2": 10,
+  "SM_PlotWall_Bars_LOD2": 124,
+  "SM_PlotWall_Post_LOD2": 8,
+  "SM_PlotWall_Pillar_LOD2": 18,
+  "SM_PlotWall_Corner_LOD2": 18,
+  "total": 178,
+  "size_cm": [
+   70.0,
+   602.0,
+   300.0
+  ]
+ }
+}

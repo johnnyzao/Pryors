@@ -1,0 +1,32 @@
+{
+ "id": "KitchenIslandStone",
+ "family": "HomeKitchen",
+ "sheet": ".",
+ "atlas": [
+  1024,
+  2048
+ ],
+ "tile": "xy",
+ "content": "Homes",
+ "moves": {},
+ "mount": "floor",
+ "budget": 380,
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.12
+ ],
+ "size_cm": [
+  321.2,
+  120.0,
+  105.0
+ ]
+}
