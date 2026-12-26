@@ -128,7 +128,7 @@ New mesh with the detail in the textures, made with the skill `pryors-weapons`. 
 - **Sources:** `Base/` (mesh description, paint, UV, levels, `final.blend`, FBX and sheets). The HD and the older generations stay.
 - **Triangles:** 13 930, 7 787, 2 329 and 638 (the import drops one empty triangle of the first level). Before, the game drew 15 137, without levels.
 - **Assets:** `SM_KA47`, `SM_KA47_Fixed` and `SM_KA47_Piece` (magazine), same names, one material.
-- **Second material:** `M_KA47_SteelDark` is no longer used. No code and no other asset names it. The file stays in the folder; the player has not decided yet whether to delete it.
+- **Second material:** `M_KA47_SteelDark` was no longer used by any code or asset, and was deleted on 26-12-2026 at the order of the player.
 - **Fit, read from the imported mesh:** hands, sights, trigger, handle, magazine, muzzle and butt within 0.3 cm of the mesh before, so no number of the code changes.
 - **Changed on purpose:** engraving "KA-47 / CAL 7.62 MM" on the left, clean selector lever, redder grip, less varnished black.
 - **Import read back:** four levels, no Nanite, one slot, no simple collision, 2048 sheets, green flipped only on the relief, corner shade added to the material. Levels 1 to 3 start at 0.131, 0.052 and 0.020 of the screen.
