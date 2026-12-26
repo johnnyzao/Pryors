@@ -1,6 +1,8 @@
 #include "PryorsPanelAudio.h"
 #include "PryorsContact.h"
 #include "PryorsSfx.h"
+#include "GameFramework/Pawn.h"
+#include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
 
 namespace
@@ -109,5 +111,26 @@ bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool L
         FParse::Param(FCommandLine::Get(),TEXT("PryorsMaterialsProbe"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_PANEL_AUDIO %s"),*Wave->GetName());
 #endif
+    return true;
+}
+
+bool UPryorsPanelAudio::PlayAt(const UObject* Owner,const FVector& Point,uint8 Surface,bool Tyre,bool Lamp,bool CarPanel)
+{
+    const int32 Group=GroupFor(Surface,Tyre,Lamp,CarPanel);
+    if (Group==INDEX_NONE) return false;
+    auto* World=Owner ? Owner->GetWorld() : nullptr;
+    if (!PryorsSfx::CanPlay(World)) return false;
+    const auto* PC=World->GetFirstPlayerController();
+    const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
+    if (!Listener) return false;
+    const float Scale=FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
+    if (Scale<=0.f) return false;
+    auto* Bank=World->GetSubsystem<UPryorsPanelAudio>();
+    if (!Bank) return false;
+    Bank->Prepare();
+    const int32 Index=Bank->Next(Group);
+    auto* Wave=Bank->Samples[Index].Get();
+    if (!Wave) return false;
+    UGameplayStatics::PlaySoundAtLocation(Owner,Wave,Point,MaterialSets[Group].Gain*Scale,1.f,0.f,PryorsSfx::Direction());
     return true;
 }
