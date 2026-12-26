@@ -1,6 +1,6 @@
 """Drawn skins of the cars.
 
-python -B Tools/Atelier/CarBody/skin.py mesh tartan [--layout FILE]     second UV of every level: Content/Pryors/Fleet/<car>.fvs
+python -B Tools/Atelier/CarBody/skin.py mesh tartan [--layout FILE]     second UV of every level: Content/Pryors/Fleet/<car>.fvs, and <car>Bay.fvs if the lid or the wing is drawn on
 python -B Tools/Atelier/CarBody/skin.py texture breakout tartan FOLDER  colour and finish of one skin in one texture
 
 The layout says where each piece of the car lies on the skin sheet. It belongs to the car and stays the same for all its skins: a new
@@ -21,7 +21,6 @@ from fvc import read
 ROOT = Path(__file__).resolve().parents[3]
 FLEET = ROOT / "Content/Pryors/Fleet"
 LEVELS = ["", "LOD1", "LOD2", "LOD3"]
-FILES = LEVELS  # the order inside the .fvs, as in PryorsFleetMeshes::LoadSkin. The bay is never drawn on
 SHEET, TRIM, CABIN, NONE = range(4)
 STEPS = 65000  # of the sheet. The marks above it are not places on it
 MARK = {TRIM: 65534, CABIN: 65533, NONE: 65535}
@@ -61,10 +60,19 @@ def mesh(car, layout):
         f = np.flatnonzero((part == q) & (zone == SHEET))
         # the side a face looks to counts, so that a sheet seen from behind does not lend its place
         trees[q] = cKDTree(np.c_[dots(p[f]).reshape(-1, 3), np.repeat(n[f] * 6, len(INSIDE), 0)]), np.repeat(f, len(INSIDE))
-    blob = bytearray(b"FVS1" + struct.pack("<I", len(FILES)))
-    for name in FILES:
+    for bay in ("", "Bay"):
+        if not bay or any(q.startswith("Bay.") for q in trees):
+            places(car, bay, finish, kind, trees, groups, maps)
+    print("full car       sheet", *[f"{(zone == k).sum()} {t}" for k, t in enumerate(("", "trim", "cabin"))][:3])
+
+
+def places(car, bay, finish, kind, trees, groups, maps):
+    """One .fvs: the four levels in the order of PryorsFleetMeshes::LoadSkin. The parts of the bay are called Bay.<part> in the layout."""
+    blob = bytearray(b"FVS1" + struct.pack("<I", len(LEVELS)))
+    for name in (bay + level for level in LEVELS):
         out, count, worst = [], np.zeros(4, int), 0.
         for q, (pivot, sections) in read(FLEET / f"{car}{name}.fvc").items():
+            q = f"Bay.{q}" if bay else q
             for slot, v in sections:
                 v = v.reshape(-1, 3, 8).astype(float)
                 code = np.full(len(v), NONE)
@@ -91,11 +99,8 @@ def mesh(car, layout):
         out = np.concatenate(out)
         blob += struct.pack("<I", len(out)) + out.astype("<u2").tobytes()
         print(f"{car + name:14} sheet {count[SHEET]:6} trim {count[TRIM]:4} cabin {count[CABIN]:5} other {count[NONE]:6}   off the full car {worst:.1f}")
-        if not name:
-            full = [(zone == k).sum() for k in range(3)]
-            print("full car       sheet", full[0], "trim", full[1], "cabin", full[2])
-    (FLEET / f"{car}.fvs").write_bytes(blob)
-    print("written", f"{car}.fvs", len(blob) // 1024, "KB")
+    (FLEET / f"{car}{bay}.fvs").write_bytes(blob)
+    print("written", f"{car}{bay}.fvs", len(blob) // 1024, "KB")
 
 
 def pack(rough, metal):

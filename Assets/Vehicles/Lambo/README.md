@@ -44,6 +44,10 @@ The previous body was the scan reduced to 63 400 triangles and then cut on plane
 
 `Lambo.py`, `LamboBlend.py`, `LamboReduce.py`, `LamboTopology.py` and `LamboCabin.py` made the previous body and are kept only as a record. The first two stop unless called with `--retired`, because they would overwrite the new one. `LamboLOD0.glb` is still the reference of the tyre check.
 
+## Skin
+
+Redhorn, in `Skins/`: pearl white with a low black cut, bronze wheels and thin red lines that open into two horns on the bonnet. It covers the rear lid and the wing too. See [Skins](../../../.agents/skills/pryors-vehicles/references/skins.md).
+
 ## Validation
 
 - `python Tests/lambo_uv.py` checks the UVs of the rims, the solid exterior, the pivots, the tyres, the wheel arches, the continuity of the bonnet, the trims, the spoiler on the engine cover, the side windows, and that luggage and engine are at the right ends. `--fleet FOLDER` tests files not yet installed.

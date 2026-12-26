@@ -204,7 +204,8 @@ TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
     // MI_Skin_<asset> and the places in <car>.fvs come from Tools/Atelier/CarBody: skin.py, then import_atlas.ps1 skins.
     static const FSkin List[]={
         {TEXT(""),TEXT(""),INDEX_NONE},
-        {TEXT("Breakout"),TEXT("breakout"),TartanVariant}};
+        {TEXT("Breakout"),TEXT("breakout"),TartanVariant},
+        {TEXT("Redhorn"),TEXT("redhorn"),LamboVariant}};
     return List;
 }
 
@@ -269,8 +270,12 @@ bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr
     if (!Drawing.IsNone() && !PryorsFleetMeshes::LoadSkin(Entry.Slug,Drawing,Parts)) Drawing=FName();
     for (const auto& Part:Parts) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Drawing),Part.Offset);
     if (!IsFourWheeled(Variant)) return true;
-    if (PryorsFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay))
-        for (const auto& Part:Bay) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points),Part.Offset);
+    const FString Lid=FString(Entry.Slug)+TEXT("Bay");
+    if (PryorsFleetMeshes::LoadRaised(Variant,*Lid,Entry.Paint,Bay))
+    {
+        const FName Cover=PryorsFleetMeshes::LoadSkin(*Lid,Drawing,Bay) ? Drawing : FName();
+        for (const auto& Part:Bay) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Cover),Part.Offset);
+    }
     // Same place as in ApplyFleetVariant, measured from the floor.
     if (PryorsDrivingPose::HasProfile(Variant))
     {
@@ -401,6 +406,8 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
     }
     TArray<PryorsFleetMeshes::FPart> Bay;
     if (bRender && IsFourWheeled(Variant) && (!PryorsFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay) || (Bay.Num()!=5 && Bay.Num()!=6))) return false;
+    // Only a car whose lid or wing is drawn on has places for the bay. The others keep it plain.
+    const FName Cover=PryorsFleetMeshes::LoadSkin(*(FString(Entry.Slug)+TEXT("Bay")),Drawing,Bay) ? Drawing : FName();
     ResetSideDoors();
     DoorOccupied[0]=DoorOccupied[1]=DoorOccupied[2]=false;
     DoorTime[0]=DoorTime[1]=DoorTime[2]=0.f;
@@ -500,7 +507,7 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         auto* Piece=NewObject<UStaticMeshComponent>(this);
         Piece->SetupAttachment(Body);
         Piece->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(*Part.Geometry));
+        Piece->SetStaticMesh(PryorsFleetMeshes::BuildDentable(*Part.Geometry,Cover));
         const int32 Index=MotorParts.Num();
         const FVector Origin=Part.Offset+FVector(0,0,-14);
         if (Index<5) HoodAnchors[Index]=Origin;

@@ -24,6 +24,16 @@ VIEWS = dict(left=(-1, 0), right=(1, 0), front=(0, 1), rear=(0, -1), top=None, c
 
 
 def levels(car):
+    """The levels of the car, with the lid and the wing when they are drawn on."""
+    files = [list(places(car + bay)) for bay in ("", "Bay") if not bay or (FLEET / f"{car}{bay}.fvs").exists()]
+    drawn = np.load(ROOT / f"Assets/Vehicles/{car.capitalize()}/Skins/layout.npz")
+    lid = np.char.startswith(drawn["part"].astype(str), "Bay.") & (drawn["zone"] == 0)
+    assert len(files) == 1 + lid.any(), "the lid is drawn on, but its places are missing"
+    for own in zip(*files):
+        yield own[0][0], *(np.concatenate([o[i] for o in own]) for i in (1, 2, 3))
+
+
+def places(car):
     data = (FLEET / f"{car}.fvs").read_bytes()
     assert data[:4] == b"FVS1" and struct.unpack_from("<I", data, 4)[0] == len(LEVELS), "header"
     at = 8
