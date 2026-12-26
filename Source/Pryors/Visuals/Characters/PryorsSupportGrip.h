@@ -16,7 +16,7 @@ namespace PryorsSupportGrip
     // Mag is the AWX's magazine from below; Weapon is then the middle of the magazine. Handle is the end of its bolt, for a free right hand.
     inline constexpr int32 Drum=8, DrumHandle=9, Shell=10, Mag=11, Handle=12;
     // The same knob between shots, with the weapon on the right shoulder and on the left.
-    inline constexpr int32 KnobRight=13, KnobLeft=14;
+    inline constexpr int32 KnobRight=13, KnobLeft=14, LockerBar=15;
     inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.

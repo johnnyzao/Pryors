@@ -1,4 +1,5 @@
 #include "PryorsBodyMesh.h"
+#include "PryorsHideLocker.h"
 #include "PryorsDumpster.h"
 #include "PryorsStreet.h"
 #include "PryorsLootGesture.h"
@@ -3311,6 +3312,30 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 // On the way it bows out of the stock and the fore-end. Nothing at either end.
                 PryorsSupportGrip::Shift(Pose,Ref,Weapon.TransformVectorNoScale(bLeft ? FVector(5.,6.,-3.) : FVector(-3.,5.,2.))*(4.*Hand*(1.-Hand)),true);
             }
+        }
+    }
+    if (Mesh && Runner && Runner->Dumpster && Runner->LockerMoving() && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        #include "PryorsDumpsterPose.inl"
+    }
+    if (Mesh && Runner && !Runner->Dumpster && Runner->LockerAction==4 && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        const double T=Runner->Clock()-Runner->LockerStart;
+        const double Weight=FMath::Min((T-.05)/.065,(.28-T)/.055);
+        if (Weight>0.)
+        {
+            const double Angle=APryorsHideLocker::Angle(T-APryorsHideLocker::Approach,true);
+            const FVector Pivot=APryorsHideLocker::Place()+FVector(-42.1,46.7,111.);
+            const FVector Bar=Pivot+FRotator(0,Angle,0).RotateVector(FVector(-2.35,-89.2,0));
+            const FQuat Frame=FRotationMatrix::MakeFromXY(FVector::UpVector,FRotator(0,15.-Angle*.65,0).RotateVector(FVector::RightVector)).ToQuat();
+            const FTransform Grip=FTransform(Frame,Bar).GetRelativeTransform(GetComponentTransform());
+            double Miss=0.;
+            PryorsSupportGrip::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Grip,
+                PryorsSupportGrip::LockerBar,FMath::Min(1.,Weight),true,0.,0.,0.,&Miss);
+#if !UE_BUILD_SHIPPING
+            if (Weight>=1. && FParse::Param(FCommandLine::Get(),TEXT("LockerTest")))
+                UE_LOG(LogTemp,Display,TEXT("LOCKER_GRIP enter=%d local=%d phase=%.3f"),int32(Runner->LockerAction==4),int32(Runner->IsLocallyControlled()),T);
+#endif
         }
     }
     if (Mesh && Runner && Runner->Dumpster && Runner->LockerMoving() && bNeedToFlipSpaceBaseBuffers && IsInGameThread())

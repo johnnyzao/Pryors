@@ -1,0 +1,26 @@
+[
+  {
+    "id": "q8ty3plEaLLM9S3NyJfC",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Large old steel locker door pulled open once, spring catch pops free immediately as the thin sheet steel panel swings outward with a brief soft hinge rasp, hollow metallic flex dying away quickly, realistic close-mic dry foley.",
+    "duration_secs": 0.6,
+    "price": {
+      "credits": 1,
+      "price_cents": 0.01818181818181818,
+      "cost_fiat_currency": "usd"
+    },
+    "file": "Open1.mp3"
+  },
+  {
+    "id": "Kr46moeEVXWLKAuvvUIh",
+    "model_id": "eleven_text_to_sound_v2",
+    "prompt": "Large old steel locker door swings shut once, brief soft hinge rasp building to a firm hollow sheet steel slam, spring latch snaps into the frame at impact with a short metallic decay, realistic close-mic dry foley.",
+    "duration_secs": 0.6,
+    "price": {
+      "credits": 1,
+      "price_cents": 0.01818181818181818,
+      "cost_fiat_currency": "usd"
+    },
+    "file": "Close3.mp3"
+  }
+]

@@ -2204,5 +2204,6 @@
 {TEXT("Checking"),TEXT("A verificar")},
 {TEXT("Dumpster occupied"),TEXT("Caixote ocupado")},
 {TEXT("Locker occupied"),TEXT("Cacifo ocupado")},
+{TEXT("Large metal locker"),TEXT("Cacifo metálico grande")},
 {TEXT("Locker empty"),TEXT("Cacifo vazio")},
 {TEXT("Exit blocked"),TEXT("Saída bloqueada")},

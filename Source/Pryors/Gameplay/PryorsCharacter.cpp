@@ -1010,6 +1010,10 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     {
         const bool Continuing=Repeating && !bPressPending && Ammo()>0;
         const bool FreshPress=bPressPending;
+#if !UE_BUILD_SHIPPING
+        if (FreshPress && FParse::Param(FCommandLine::Get(),TEXT("LockerTest")))
+            UE_LOG(LogTemp,Display,TEXT("LOCKER_TRIGGER age=%.3f frame=%llu"),Clock()-LockerStart,GFrameCounter);
+#endif
         if (bPressPending && Pattern.Trigger==PryorsFps::ETrigger::Burst) BurstLeft=FMath::Min(3,Ammo());
         bPressPending=false;
         if (Ammo()>0)
@@ -1122,6 +1126,10 @@ void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAi
     if (!IsLocallyControlled()) LastShotAt=Clock();
     const int32 Sequence=Capacity()-Ammo();
     --(bCompact ? SpareCharge : Charge);
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("LockerTest")) && !IsBot())
+        UE_LOG(LogTemp,Display,TEXT("LOCKER_SHOT local=%d age=%.3f ammo=%d"),int32(IsLocallyControlled()),Clock()-LockerStart,Ammo());
+#endif
     TraceAttempt(View,Third,ShoulderAim,Side,Sequence,false,Seen);
     if (auto* Dossier=UPryorsCaseWatch::Of(*this)) Dossier->Night.Shot();
 }

@@ -1,0 +1,118 @@
+{
+  "id": "LargeLocker",
+  "name": "Large metal locker",
+  "size": [
+    100,
+    90,
+    210
+  ],
+  "boxes": [
+    {
+      "name": "Body0",
+      "group": "fixed",
+      "center": [
+        -1.25,
+        -49.5,
+        105
+      ],
+      "size": [
+        87.5,
+        1,
+        210
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Body1",
+      "group": "fixed",
+      "center": [
+        -1.25,
+        49.5,
+        105
+      ],
+      "size": [
+        87.5,
+        1,
+        210
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Body2",
+      "group": "fixed",
+      "center": [
+        -44.5,
+        0,
+        105
+      ],
+      "size": [
+        1,
+        98,
+        210
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Body3",
+      "group": "fixed",
+      "center": [
+        -1.25,
+        0,
+        209
+      ],
+      "size": [
+        87.5,
+        98,
+        2
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Body4",
+      "group": "fixed",
+      "center": [
+        -1.25,
+        0,
+        2
+      ],
+      "size": [
+        87.5,
+        98,
+        4
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Door0",
+      "group": "door",
+      "center": [
+        41.1,
+        0.0,
+        106
+      ],
+      "size": [
+        2,
+        93.4,
+        202.9
+      ],
+      "material": "face"
+    }
+  ],
+  "motions": {
+    "door": {
+      "pivot": [
+        42.1,
+        -46.7,
+        105
+      ],
+      "yaw": -98,
+      "pitch": 0,
+      "offset": [
+        0,
+        0,
+        0
+      ],
+      "hide": false
+    }
+  }
+}

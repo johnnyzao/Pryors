@@ -799,3 +799,5 @@ Knock Cinema;Crawl C;Content/Pryors/Audio/Knock/Knock_Crawl_C.uasset;Assets/Shar
 Knock Cinema;Damage A;Content/Pryors/Audio/Knock/Knock_Damage_A.uasset;Assets/Shared/Audio/Knock/Knock_Damage_A.wav;0.240;No;3c4280100b947150b7175e588e10a82b80b7f7cb843cd59cac83e8bc92ff315b
 Knock Cinema;Damage B;Content/Pryors/Audio/Knock/Knock_Damage_B.uasset;Assets/Shared/Audio/Knock/Knock_Damage_B.wav;0.240;No;8af4b8344e1f374823184a832206ccd52af7b21d6f893f2fefb56f93d8ade2e9
 Knock Cinema;Damage C;Content/Pryors/Audio/Knock/Knock_Damage_C.uasset;Assets/Shared/Audio/Knock/Knock_Damage_C.wav;0.240;No;aef3e727b20548d97048c6fd983f5e5fbcf4f0c27e8850fb6939163c7f0aa768
+Locker;Locker door open;Content/Pryors/Audio/Locker/Locker_Open.uasset;Assets/Shared/Audio/Locker/Locker_Open.wav;0.3600;No;7e8750e5eb3f82543e3fe6cd403ae3f3c3acbab641e1eb1ebcec867ac6fa2c5a
+Locker;Locker door close;Content/Pryors/Audio/Locker/Locker_Close.uasset;Assets/Shared/Audio/Locker/Locker_Close.wav;0.3600;No;e68f5f2a564948f1a50c6ebf0161b75903d3014c14be98c70706b35f26b0741a

@@ -1,0 +1,140 @@
+{
+  "id": "LargeLocker",
+  "title": "Large metal locker",
+  "family": "LargeLocker",
+  "sheet": ".",
+  "atlas": 1024,
+  "size_cm": [
+    100,
+    90,
+    210
+  ],
+  "mount": "floor",
+  "budget": 500,
+  "content": "Interiors",
+  "moves": {
+    "Door": {
+      "pivot_cm": [
+        42.1,
+        -46.7,
+        105
+      ],
+      "yaw": -98,
+      "label": "Door"
+    }
+  },
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            -1.25,
+            0,
+            105
+          ],
+          "size_cm": [
+            87.5,
+            100,
+            210
+          ]
+        }
+      ]
+    },
+    "_Body": {
+      "parts": [
+        "Body"
+      ],
+      "collision": [
+        {
+          "centre_cm": [
+            -1.25,
+            -49.5,
+            105
+          ],
+          "size_cm": [
+            87.5,
+            1,
+            210
+          ]
+        },
+        {
+          "centre_cm": [
+            -1.25,
+            49.5,
+            105
+          ],
+          "size_cm": [
+            87.5,
+            1,
+            210
+          ]
+        },
+        {
+          "centre_cm": [
+            -44.5,
+            0,
+            105
+          ],
+          "size_cm": [
+            1,
+            98,
+            210
+          ]
+        },
+        {
+          "centre_cm": [
+            -1.25,
+            0,
+            209
+          ],
+          "size_cm": [
+            87.5,
+            98,
+            2
+          ]
+        },
+        {
+          "centre_cm": [
+            -1.25,
+            0,
+            2
+          ],
+          "size_cm": [
+            87.5,
+            98,
+            4
+          ]
+        }
+      ]
+    },
+    "_Door": {
+      "parts": [
+        "Door"
+      ],
+      "pivot_cm": [
+        42.1,
+        -46.7,
+        105
+      ],
+      "collision": [
+        {
+          "centre_cm": [
+            -1,
+            46.7,
+            1
+          ],
+          "size_cm": [
+            2,
+            93.4,
+            202.9
+          ]
+        }
+      ]
+    }
+  },
+  "lod_screen": [
+    1.0,
+    0.3,
+    0.12
+  ]
+}

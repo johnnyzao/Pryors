@@ -1,4 +1,5 @@
 #include "PryorsBlock.h"
+#include "PryorsHideLocker.h"
 #include "PryorsHomeMode.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsNeighbourhoodPlan.h"
@@ -103,7 +104,13 @@ void FPryorsBlock::Begin(APryorsGameMode& GM)
     }
     // The driving lane is next to spawn. Build the distant range over successive
     // frames once the player has control, instead of dressing twelve bots at once.
-    if (Shop.bLab) { BuildRig(GM); PryorsStreet::PracticeLooksReady(); return; }
+    if (Shop.bLab)
+    {
+        GM.GetWorld()->SpawnActor<APryorsHideLocker>(APryorsHideLocker::Place(),FRotator(0,180,0));
+        BuildRig(GM);
+        PryorsStreet::PracticeLooksReady();
+        return;
+    }
     if (!World->URL.HasOption(TEXT("VaultPractice"))) BuildBots(GM);
     for (int32 I=0;I<3;++I)
     {

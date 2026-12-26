@@ -101,7 +101,7 @@ def wait(who, pattern, seconds=30):
     raise TimeoutError((who, pattern))
 
 
-def send(who, action):
+def send(who, action, delay=.6):
     # The Unreal probe reads the same command file every frame. On Windows
     # a read handle can briefly block replacement. Never publish half a line.
     cmd = folder / f"{who}.cmd"
@@ -116,7 +116,7 @@ def send(who, action):
             if time.monotonic() >= deadline:
                 raise
             time.sleep(.02)
-    time.sleep(.6)
+    time.sleep(delay)
 
 
 def use(who):

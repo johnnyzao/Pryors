@@ -334,6 +334,7 @@ void FPryorsAdminMenu::LoadObjects()
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
+        if (Nice==TEXT("LargeLocker")) Nice=TEXT("Large metal locker");
         Nice.RemoveFromStart(TEXT("SKM_"));
         Nice.ReplaceCharInline(TEXT('_'), TEXT(' '));
         Items.Add({Nice, Type == TEXT("SkeletalMesh") ? TEXT("Skeletal mesh") : TEXT("3D mesh"),

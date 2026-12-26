@@ -36,7 +36,9 @@ namespace
             {0.,10.,90.,0.,0.,1.,1.,0.,2.,1.,FVector(.5,-1.5,1.5)},
             // Between shots the fist closes round the lever's stem, X along it (PryorsBolt::Stem): right shoulder and left.
             {-1.2,22.,197.,0.,0.,.8,.8,0.,2.,1.51,FVector(-.85,-3.82,.22)},
-            {-1.51,-60.8,63.3,0.,0.,.8,.8,0.,2.,2.,FVector(.28,.44,1.78),true}};
+            {-1.51,-60.8,63.3,0.,0.,.8,.8,0.,2.,2.,FVector(.28,.44,1.78),true},
+            // Vertical locker pull, half section 14 x 5.5 mm. X points up.
+            {0.,90.,90.,0.,0.,1.4,.55,0.,4.,.05,FVector(3.,-1.6,-.6),true}};
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING
@@ -192,6 +194,10 @@ namespace
             }
         }
         Reach(Pose,Ref,Top,Mid,Hand,Way,G.Swing*Side*W);
+#if !UE_BUILD_SHIPPING
+        if (Miss && G.bFixed && W>.999 && FParse::Param(FCommandLine::Get(),TEXT("LockerTest")))
+            UE_LOG(LogTemp,Display,TEXT("LOCKER_PALM error=%.3f"),FVector::Distance(Pose[Hand].GetLocation(),Target));
+#endif
         // The whole arm turns about the line from shoulder to wrist: the wrist stays and the forearm twists less.
         if (Lift!=0.) TurnBranch(Pose,Ref,Top,FQuat((Pose[Hand].GetLocation()-Pose[Top].GetLocation()).GetSafeNormal(),FMath::DegreesToRadians(Lift*Side*W)));
         TurnBranch(Pose,Ref,Hand,FQuat::Slerp(FQuat::Identity,NewHand*Pose[Hand].GetRotation().Inverse(),W).GetNormalized());
@@ -443,7 +449,7 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
             bFound&=Pose.IsValidIndex(Fingers[F].Bones[J]);
         }
     if (!bFound) return false;
-    Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==2 ? 9. : 0.,Miss);
+    Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==LockerBar ? 20. : Design==2 ? 9. : 0.,Miss);
     return true;
 }
 

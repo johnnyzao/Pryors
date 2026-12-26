@@ -39,7 +39,11 @@ UNLOCK = "-pryorsunlock" in ue.SystemLibrary.get_command_line().lower()
 LOOT_DRAG = "-pryorslootdrag" in ue.SystemLibrary.get_command_line().lower()
 GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
-if FOOTSTEPS:
+LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
+if LOCKER:
+    BANK = BANK.with_name("Locker")
+    NAMES = ["Locker_Open", "Locker_Close"]
+elif FOOTSTEPS:
     # Same names and take count as PryorsFootAudio.cpp.
     BANK = BANK.with_name("Movement13")
     NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
@@ -117,6 +121,8 @@ elif V3:
 
 
 def destination(name):
+    if LOCKER:
+        return DEST + "/Locker"
     if FOOTSTEPS:
         return DEST + "/Movement13"
     if SWAP:
