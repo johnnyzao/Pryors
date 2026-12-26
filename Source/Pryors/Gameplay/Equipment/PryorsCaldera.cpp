@@ -18,6 +18,7 @@
 #include "Engine/World.h"
 #include "Components/LineBatchComponent.h"
 #include "Camera/PlayerCameraManager.h"
+#include "Camera/CameraComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
@@ -253,15 +254,24 @@ namespace
     // Seconds from the release to the effect.
     constexpr double Fuse[]={2.,3.,2.,2.,2.,2.5,2.};
     static_assert(UE_ARRAY_COUNT(Fuse)==Caldera::Count);
-    FVector CastVelocity(const FRotator& Aim)
+    FVector CastVelocity(const FRotator& Aim,const FVector& Release,const FVector& Focus)
     {
         const FRotationMatrix View(FRotator(Aim.Pitch,Aim.Yaw,0.));
         FVector Velocity=View.GetUnitAxis(EAxis::X)*LaunchForward+View.GetUnitAxis(EAxis::Z)*LaunchLift;
         // Looking almost straight up, the lift must not send the grenade behind the thrower.
         const FVector Ahead=FRotator(0.,Aim.Yaw,0.).Vector();
         const double Back=Velocity|Ahead;
-        if (Back<0.) Velocity-=Ahead*Back;
-        return Velocity;
+        if (Back<=0.) return Velocity-Ahead*Back;
+
+        // Converge in yaw only. Keep a nearby corner from turning the throw
+        // sharply, and use the free-flight range when looking into the sky.
+        const FVector Right(-Ahead.Y,Ahead.X,0.);
+        const FVector Delta=Focus-Release;
+        const double Time=(Velocity.Z+FMath::Sqrt(Velocity.Z*Velocity.Z+2.*FlightGravity*170.))/FlightGravity;
+        const double Range=Time*(Back-.5*FlightDrag*Time);
+        const double Depth=FMath::Clamp(Delta|Ahead,300.,FMath::Max(300.,Range));
+        const FVector Direction=(Ahead*Depth+Right*(Delta|Right)).GetSafeNormal2D();
+        return FVector(Direction.X*Back,Direction.Y*Back,Velocity.Z);
     }
     bool AdvanceFlight(UWorld& World,const FCollisionQueryParams& Params,uint8 Kind,Caldera::FFlight& Flight,FHitResult* Contact=nullptr)
     {
@@ -361,6 +371,15 @@ namespace
         Position=Flight.Position;
         const int32 Landing=Path.Num()-1;
         if (!Last) Last=Landing;
+#if !UE_BUILD_SHIPPING
+        if (FParse::Param(FCommandLine::Get(),TEXT("GrenadePathTest")))
+        {
+            FString Samples;
+            for (int32 I=0;I<=Landing;++I)
+                Samples+=FString::Printf(TEXT(" %.2f,%.2f,%.2f"),Path[I].X,Path[I].Y,Path[I].Z);
+            UE_LOG(LogTemp,Display,TEXT("FlightLine left=%d held=%d first=%d path=%s"),int(P.LeftHold()),int(P.HoldingThrow()),Last,*Samples);
+        }
+#endif
 
         // Three flight steps per segment are enough for a smooth curve.
         constexpr int32 Stride=3;
@@ -447,6 +466,10 @@ void APryorsCharacter::ReleaseUtility(uint8 Slot)
     const FRotator ThrowAim=GetBaseAimRotation();
     SetActorRotation(FRotator(0.,ThrowAim.Yaw,0.));
     const FVector AimDir=ThrowAim.Vector();
+    // Only the owning player updates the camera blend. Remote throws use the replicated hand.
+    const float CastSide=IsLocallyControlled() ? Shoulder.Side() : (LeftHold() ? -1.f : 1.f);
+    const FVector Lens=ShoulderCamera(Eyes->GetComponentLocation(),ThrowAim,Aim,CastSide);
+    const FVector Focus=PryorsPerspective::Focus(*GetWorld(),this,Lens,ThrowAim);
     APryorsCloud* Cloud=GetWorld()->SpawnActor<APryorsCloud>(HandPoint,AimDir.Rotation(),Args);
     if (!Cloud) return;
     if (auto* Player=Cast<APryorsPlayerController>(Controller); Player && Player->FieldReady() &&
@@ -458,9 +481,23 @@ void APryorsCharacter::ReleaseUtility(uint8 Slot)
         return;
     }
     Cloud->ReleasedAt=Now;
-    Cloud->Launch(*this,Slot-1,CastVelocity(ThrowAim));
+    Cloud->Launch(*this,Slot-1,CastVelocity(ThrowAim,HandPoint,Focus));
     Cloud->PlayThrowCue(HandPoint,false);
 #if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("GrenadePathTest")))
+        UE_LOG(LogTemp,Display,TEXT("FlightStart left=%d remote=%d"),int(LeftHold()),int(!IsLocallyControlled()));
+    if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
+    {
+        for (double Side : {-1.,1.})
+        {
+            const FVector Start(0.,Side*17.5,0.);
+            const FVector Target(1000.,Side*62.,300.);
+            const FVector V=CastVelocity(FRotator::ZeroRotator,Start,Target);
+            const double Error=Start.Y+Target.X*V.Y/V.X-Target.Y;
+            UE_LOG(LogTemp,Display,TEXT("GrenadeAlignment side=%.0f error=%.5f speed=%.5f lift=%.5f"),Side,Error,V.Size2D(),V.Z);
+            check(FMath::Abs(Error)<.001 && FMath::Abs(V.Size2D()-LaunchForward)<.001 && V.Z==LaunchLift);
+        }
+    }
     if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
         UE_LOG(LogTemp,Display,TEXT("GrenadeRelease hand=%s spawn=%s gap=%.3f swing=%.3f"),
             *HandPoint.ToString(),*Cloud->GetActorLocation().ToString(),
@@ -497,7 +534,9 @@ void APryorsCharacter::UtilityTick()
         // and one for the mesh to publish the final socket. Bound hitch extrapolation.
         const double Frame=FMath::Min(double(GetWorld()->GetDeltaSeconds()),1./30.);
         const FVector BaseGrip=GetActorLocation()+FRotator(0.,GetBaseAimRotation().Yaw,0.).RotateVector(Grip);
-        const FVector Velocity=CastVelocity(GetBaseAimRotation());
+        const FRotator Look=GetBaseAimRotation();
+        const FVector Lens=ShoulderCamera(Eyes->GetComponentLocation(),Look,Aim,Shoulder.Side());
+        const FVector Focus=PryorsPerspective::Focus(*GetWorld(),this,Lens,Look);
         if (!HasAuthority() && LocalCastDeadline>=0.)
         {
             // The local pawn already predicts movement. Count down from button-up
@@ -508,7 +547,7 @@ void APryorsCharacter::UtilityTick()
                 // The autonomous proxy leads the last move available to the
                 // server. Project from the previous movement sample.
                 LocalCastOrigin=BaseGrip+Motion*(FMath::Max(0.,Remaining)-Frame);
-                LocalCastVelocity=Velocity;
+                LocalCastVelocity=CastVelocity(Look,BaseGrip,Focus);
             }
             ShowFlight(*this,Utility-1,LocalCastOrigin,LocalCastVelocity);
         }
@@ -518,7 +557,8 @@ void APryorsCharacter::UtilityTick()
             const double Delay=WindingUp() ? FMath::Max(0.,ThrowReleaseAt-Clock())+1.5*Frame :
                 ThrowForward+(HasAuthority() ? 2.5*Frame : 0.);
             const FVector Release=WindingUp() && ThrowSwing>=.999f ? GrenadeHandPosition() : BaseGrip+Motion*Delay;
-            ShowFlight(*this,Utility-1,Release,Velocity);
+            const FVector GripNow=WindingUp() && ThrowSwing>=.999f ? Release : BaseGrip;
+            ShowFlight(*this,Utility-1,Release,CastVelocity(Look,GripNow,Focus));
         }
     }
     // The pin comes out as the arm pulls back. Cancelling the throw cuts it short.
@@ -680,6 +720,11 @@ void APryorsCloud::Fly(float Dt)
         FHitResult Contact;
         const bool bEnd=AdvanceFlight(*GetWorld(),Params,Kind,Flight,&Contact);
         const FVector Position=Flight.Position;
+#if !UE_BUILD_SHIPPING
+        if (FParse::Param(FCommandLine::Get(),TEXT("GrenadePathTest")))
+            UE_LOG(LogTemp,Display,TEXT("FlightSample hit=%d floor=%d path=%.2f,%.2f,%.2f"),
+                int(Contact.bBlockingHit),int(Contact.bBlockingHit && Contact.ImpactNormal.Z>FloorNormal),Position.X,Position.Y,Position.Z);
+#endif
         if (Flight.Struck>AudibleContact)
             PlayThrowCue(Contact.ImpactPoint,true);
 #if !UE_BUILD_SHIPPING

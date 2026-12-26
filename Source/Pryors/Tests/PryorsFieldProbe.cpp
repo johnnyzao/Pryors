@@ -38,6 +38,10 @@
 
 struct FPryorsFieldProbeAccess
 {
+    static void EnsureField(APryorsPlayerController& PC,APryorsCharacter& Runner)
+    {
+        if (!PC.FieldReady()) PC.BeginField(Runner);
+    }
     static bool Kit(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Choice)
     {
         return PC.ApplyCombatKit(Runner,Choice);
@@ -274,6 +278,30 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 BindAddress!=TEXT("127.0.0.1")) return;
         }
         else if (World->GetNetMode()!=NM_Client || World->URL.Host!=TEXT("127.0.0.1")) return;
+        if (Verb==TEXT("flightEquip") && Controller.HasAuthority() && FParse::Param(FCommandLine::Get(),TEXT("GrenadePathTest")))
+        {
+            for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+            {
+                auto* Remote=Cast<APryorsCharacter>(It->GetPawn());
+                if (It->IsLocalController() || !Remote) continue;
+                FPryorsFieldProbeAccess::EnsureField(**It,*Remote);
+                auto& RemotePack=FPryorsFieldProbeAccess::Pack(**It);
+                constexpr uint8 SmokeKind=PryorsFieldGrid::UtilityBase+Caldera::Mist;
+                if (!PryorsFieldGrid::Units(RemotePack,SmokeKind))
+                    PryorsFieldGrid::AddUnits(RemotePack,SmokeKind,5,false,[World]{return World->GetAuthGameMode<APryorsGameMode>()->AllocateFieldItem();});
+                It->ServerFieldAccess(0,uint8(EMode::Player),nullptr);
+                Remote->ServerUtility(Caldera::Mist+1);
+                It->ServerFieldAccess(0,0,nullptr);
+                UE_LOG(LogTemp,Display,TEXT("FlightEquip slot=%d left=%d admin=%d ready=%d"),int(Remote->Utility),int(Remote->LeftHold()),int(It->AdminMode()),int(It->FieldReady()));
+            }
+            return;
+        }
+        if (Verb==TEXT("flightKey") && Parts.Num()==4 && World->GetNetMode()==NM_Client)
+        {
+            if (Parts[2]==TEXT("N") || Parts[2]==TEXT("throw"))
+                SendKey(Controller,*Client->Viewport,Parts[2]==TEXT("N") ? EKeys::N : EKeys::LeftMouseButton,Parts[3]==TEXT("on"));
+            return;
+        }
         if (Verb==TEXT("strafeTest") && Parts.Num()==4 && World->GetNetMode()==NM_Client)
         {
             const FKey Direction=Parts[2]==TEXT("A") ? EKeys::A : Parts[2]==TEXT("D") ? EKeys::D : EKeys::S;
