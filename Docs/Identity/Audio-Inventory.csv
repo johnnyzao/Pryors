@@ -669,7 +669,6 @@ Destrancar loot;Fechadura a ceder 3;Content/Pryors/Audio/Unlock/Unlock_Open_3.ua
 Guitarra;Música do menu · Music_MenuOpening;Content/Pryors/Audio/Music/Music_MenuOpening.uasset;Assets/Interface/Menu/Music/Music_MenuOpening.wav;12.63;Sim;3ef4380926627b4943ea2bc10ee609196727d5d06f4b52805d199a46aeb202e6
 Guitarra;Música do menu · Music_MenuTheme;Content/Pryors/Audio/Music/Music_MenuTheme.uasset;Assets/Interface/Menu/Music/Music_MenuTheme.wav;63.15;Sim;055547637088699e612d438b48b6c92e66942df2b856c4ed9c4c66e8698f28b1
 Cave;Menu da cave · Cave_Bar;Content/Pryors/Audio/Menu/Cave_Bar.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Bar.wav;0.62;Não;6e041115170f8f60d57a186bfc626eec26043793846781b9367e3957c0b1db07
-Cave;Menu da cave · Cave_Coin;Content/Pryors/Audio/Menu/Cave_Coin.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Coin.wav;0.43;Não;09c01e1a29e6b4dafcb5f31d99f9efc5ee660310c818840482501a44f53e9d18
 Cave;Menu da cave · Cave_Door;Content/Pryors/Audio/Menu/Cave_Door.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Door.wav;2.83;Não;44ad6e29b7fb77f6598806a88d32625f04aef36f2426d1edd6a85cf4bfde0719
 Cave;Menu da cave · Cave_Down;Content/Pryors/Audio/Menu/Cave_Down.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Down.wav;0.57;Não;0c00676871a616fe8c64d27fc7b6d11858d01ccdc82a95972d10f6f1ca589a9d
 Cave;Menu da cave · Cave_GuildBrush1;Content/Pryors/Audio/Menu/Cave_GuildBrush1.uasset;Assets/Interface/Menu/Basement/Audio/Cave_GuildBrush1.wav;0.45;Não;fcdf821695f9c28eec9790163394369e96824b532e3876f0706c16731e6ec23d
@@ -710,7 +709,6 @@ Cave;Menu da cave · Cave_PanelStop;Content/Pryors/Audio/Menu/Cave_PanelStop.uas
 Cave;Menu da cave · Cave_PanelTape;Content/Pryors/Audio/Menu/Cave_PanelTape.uasset;Assets/Interface/Menu/Basement/Audio/Cave_PanelTape.wav;0.07;Não;da7b0e10eb9307ef8d9b5b88e1dfdda4a5601ab0c62d840fa34a2b3f5461f68d
 Cave;Menu da cave · Cave_Pencil;Content/Pryors/Audio/Menu/Cave_Pencil.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Pencil.wav;0.91;Não;f1e63ba23d2b62ce4dd26a08dc841975d9066944546f12cbb96865aead4c37db
 Cave;Menu da cave · Cave_Ring;Content/Pryors/Audio/Menu/Cave_Ring.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Ring.wav;0.78;Não;ee157bba4d3bb520e18e08002e3292893dda08b0ead03caa587537b97c5e4b54
-Cave;Menu da cave · Cave_Roll;Content/Pryors/Audio/Menu/Cave_Roll.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Roll.wav;3.27;Sim;83d0338bbb994f6e4db8c78e0f5dc94e6b87215b7d5acb104a05e4f7295ea9f2
 Cave;Menu da cave · Cave_Room;Content/Pryors/Audio/Menu/Cave_Room.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Room.wav;23.99;Sim;8ff969fa49ea08b0f9bd9de2f0999aa2499198ec74ede5d995f20ed027eb5204
 Cave;Menu da cave · Cave_Spray;Content/Pryors/Audio/Menu/Cave_Spray.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Spray.wav;3.18;Sim;582a0cf0b92d1c5f99ed5fa5aeb846733964e7baf9e9e4795af6c4cfab37c916
 Cave;Menu da cave · Cave_Steps;Content/Pryors/Audio/Menu/Cave_Steps.uasset;Assets/Interface/Menu/Basement/Audio/Cave_Steps.wav;5;Não;3cb84d190637008b92c0e1effd011602bea552ccf13ca0639540db15f0925bd6

@@ -7,7 +7,7 @@ Static variant of [Duffel.blend](../Duffel.blend) (SHA-256 `3DD39482E5293A0EC7D7
 | Body, pockets, side zips | Level body, bottom at Z=0, curved upper cut | M_Duffel and M_Duffel_Metal |
 | Rear strap | Strap_Display folded at the suspension points | M_Duffel_Webbing and M_Duffel_Metal |
 | Mouth and inner bottom | Zip_Lining closed with folded edge, Zip_Teeth along the perimeter | M_Duffel_Inside and M_Duffel_Metal |
-| 18 stacks | Four piles of four and two loose stacks on top | M_CashStack from the [official Cash Stack](../../../Cash/Cash.glb) |
+| 18 stacks | Four piles of four and two loose stacks on top | M_CashStack from the [official Cash Stack](../../../Cash/CashStack.blend) |
 
 The Blender file and the GLB contain 18 instances of the same mesh. The two upper stacks keep the original measurements. The inner ones use 86% of the width and length to respect the curvature of the lining. The FBX gathers only the parts of the bag, with the pivot at the base, length in X and vertical in Z. In Unreal, the actor adds the 18 instances of SM_CashStack with Nanite. The extended strap counts towards the total width. The bag has a simple box collision. The actor keeps movement collision disabled and checks the reach and visibility of the loot.
 
@@ -21,7 +21,7 @@ python Tools/RunTest.py -n 1 -- "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor
 python Tools/RunTest.py -n 2 -- Tests/DuffelDrop.ps1
 ```
 
-The script requires the official CashStack.blend. The source Cash.glb has the same SHA-256 as the file supplied by the player, cash stack 3d model.glb. The importer uses the editor with offscreen rendering to create the LODs, like the original Duffel one. It reuses the three existing materials without saving them again.
+The script requires the official CashStack.blend. The importer uses the editor with offscreen rendering to create the LODs, like the original Duffel one. It reuses the three existing materials without saving them again.
 
 ## Verification
 

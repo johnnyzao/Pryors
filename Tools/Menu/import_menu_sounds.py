@@ -11,7 +11,7 @@ import unreal as u
 FOLDER = Path(__file__).resolve().parents[2] / "Assets/Interface/Menu/Basement/Audio"
 TARGET = "/Game/Pryors/Audio/Menu"
 NAMES = ("Cave_Room", "Cave_Steps", "Cave_Door", "Cave_Street",
-         "Cave_Ring", "Cave_Key", "Cave_Lift", "Cave_Down", "Cave_Pencil", "Cave_Lamp", "Cave_Roll", "Cave_Coin", "Cave_FileOpen", "Cave_FileShut", "Cave_FilePage",
+         "Cave_Ring", "Cave_Key", "Cave_Lift", "Cave_Down", "Cave_Pencil", "Cave_Lamp", "Cave_FileOpen", "Cave_FileShut", "Cave_FilePage",
          *(f"Cave_Shelf{name}" for name in ("Take", "Glass", "Metal", "Wood", "Lighter")),
          *(f"Cave_Guild{name}{take}" for name in ("Key", "Bunch", "Latch", "Door", "Brush", "Card") for take in (1, 2, 3)),
          *(f"Cave_Store{name}{take}" for name in ("Latch", "Open", "Shut", "Stamp", "Coin", "Pencil", "Weapon", "Tape", "Tag", "Return", "Page", "Pass")
@@ -38,7 +38,7 @@ for _, target, name in SOUNDS:
     wave = u.EditorAssetLibrary.load_asset(f"{target}/{name}")
     if not isinstance(wave, u.SoundWave):
         raise RuntimeError(f"Did not import {name}")
-    wave.set_editor_property("looping", name in ("Cave_Room", "Cave_Roll"))
+    wave.set_editor_property("looping", name == "Cave_Room")
     if not u.EditorAssetLibrary.save_loaded_asset(wave, only_if_is_dirty=False):
         raise RuntimeError(f"Did not save {name}")
     print("MENU_SOUND", target.rsplit("/", 1)[1], name, round(wave.get_editor_property("duration"), 2), wave.get_editor_property("looping"))

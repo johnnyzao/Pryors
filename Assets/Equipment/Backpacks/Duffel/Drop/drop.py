@@ -127,7 +127,7 @@ for i,length in enumerate(lengths):
     remaining-=length
 make('Zip_Teeth',teeth,quads,bpy.data.materials['M_Duffel_Metal'])
 
-# The official stack was finished from Cash.glb. Keep one shared mesh in all copies.
+# Keep one shared mesh in all copies.
 from math import radians
 with bpy.data.libraries.load(str(out.parents[2]/'Cash/CashStack.blend')) as (src,dst):
     dst.objects=['SM_CashStack']

@@ -1,4 +1,4 @@
-"""Imagens do tambor, da moeda e da bala para os menus. Na raiz do PRYORS:
+"""Imagens do tambor e da bala para os menus. Na raiz do PRYORS:
 blender -b -P Tools/render_drum_ui.py
 
 Uses the 3D pieces of the intro. The drum has eight identical chambers, so eight frames are enough
@@ -14,8 +14,7 @@ from mathutils import Matrix, Vector
 FOLDER = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu/Drum"
 TMP = Path(bpy.app.tempdir)
 # cor sRGB, rugosidade, metal
-COLORS = {"aco": ("34465C", .38, .6), "latao": ("E9A93F", .28, .8), "cobre": ("C4673A", .34, .8), "preto": ("020408", 1, 0),
-         "ouro": ("FFB914", .32, .55)}
+COLORS = {"aco": ("34465C", .38, .6), "latao": ("E9A93F", .28, .8), "cobre": ("C4673A", .34, .8), "preto": ("020408", 1, 0)}
 
 bpy.ops.wm.read_factory_settings(use_empty=True)
 stage = bpy.context.scene
@@ -39,18 +38,12 @@ def paint(o):
         m = bpy.data.materials.new(label)
         m.use_nodes = True
         p = next(n for n in m.node_tree.nodes if n.type == "BSDF_PRINCIPLED")
-        if label == "cara":
-            t = m.node_tree.nodes.new("ShaderNodeTexImage")
-            t.image = bpy.data.images.load(str(FOLDER.parent / "T_Lookout.png"))
-            m.node_tree.links.new(t.outputs[0], p.inputs["Base Color"])
-            p.inputs["Roughness"].default_value = .5
-        else:
-            tint, rug, metal = COLORS[label]
-            p.inputs["Base Color"].default_value = linear(tint)
-            p.inputs["Roughness"].default_value = rug
-            p.inputs["Metallic"].default_value = metal
-            if label == "preto":
-                p.inputs["Specular IOR Level"].default_value = 0
+        tint, rug, metal = COLORS[label]
+        p.inputs["Base Color"].default_value = linear(tint)
+        p.inputs["Roughness"].default_value = rug
+        p.inputs["Metallic"].default_value = metal
+        if label == "preto":
+            p.inputs["Specular IOR Level"].default_value = 0
         s.material = m
 
 
@@ -111,7 +104,7 @@ def store(label, x):
     print("IMAGEM", label, l, a)
 
 
-drum, coin, bullet = part("SM_Drum"), part("SM_Coin"), part("SM_Bullet")
+drum, bullet = part("SM_Drum"), part("SM_Bullet")
 drum.hide_render = False
 leaf = np.zeros((2048, 4096, 4))
 for q in range(8):
@@ -121,6 +114,6 @@ for q in range(8):
     leaf[l * 1024:(l + 1) * 1024, c * 1024:(c + 1) * 1024] = remove(f"t{q}", 4, 1024)
 store("T_UiDrum", leaf)
 drum.hide_render = True
-# T_UiCoin.png is the approved PRYORS coin, a finished picture. It is not rendered from SM_Coin, which still wears the old mask.
+# T_UiCoin.png is the approved PRYORS coin, a finished picture. It is not rendered here.
 bullet.hide_render = False
 store("T_UiBullet", remove("bala", .6, 256))

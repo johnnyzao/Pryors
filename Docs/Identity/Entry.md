@@ -25,7 +25,7 @@ With `-only=material` added to the command, only the material is redone.
 
 To review without opening the game by hand, start `/Game/Pryors/Maps/Menu -game -UseFixedTimeStep -FPS=60 -PryorsIntroProbe=<folder>`. It saves ten frames per second and closes at the end. With `-PryorsIntroSkip` it rehearses the skip.
 
-The pieces of the coin (`SM_Entry*`, `T_EntryCoin*`, `T_EntryName`, `T_EntryPaint`, `T_EntryRoom`, `T_EntrySteelORM`, the other `M_Entry*`, `Cave_Roll`, `Cave_Coin` and their builders) are no longer used by the opening. They stay in the project until the player decides.
+The pieces of the previous opening, with the coin, were removed on 26 December 2026.
 
 ## Sound
 

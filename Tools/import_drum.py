@@ -9,15 +9,10 @@ ASSETS = ue.EditorAssetLibrary
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 MAT = ue.MaterialEditingLibrary
 # sRGB colour, roughness, metal, emission
-COLORS = {
-    "sal": ("FFFFFF", .6, 0, .3), "sol": ("FFC01A", .5, 0, .2), "ouro": ("F2AE12", .38, .2, .04),
-    "aco": ("3A4A5E", .45, .3, 0), "latao": ("E0A23C", .32, .45, .02), "cobre": ("C4673A", .36, .4, 0),
-    "preto": ("0A1019", .8, 0, 0), "parede": ("13243A", .95, 0, 0), "fogo": ("FFE9A0", .5, 0, 14),
-}
-TEXTURES = {"cara": ("T_Coin", .6, .12), "nota": ("T_Note", .8, .06)}
+COLORS = {"latao": ("E0A23C", .32, .45, .02), "cobre": ("C4673A", .36, .4, 0)}
 
 # Material slot stored in the pieces -> name of the instance
-NAMES = {"sal": "salt", "sol": "sun", "ouro": "gold", "aco": "steel", "latao": "brass", "cobre": "copper", "preto": "black", "parede": "wall", "fogo": "fire", "cara": "face", "nota": "note"}
+NAMES = {"latao": "brass", "cobre": "copper"}
 
 
 def store(asset):
@@ -51,24 +46,18 @@ def texture(file, name, ui=False):
     return t
 
 
-def base(name, with_texture):
+def base(name):
     path = f"{TARGET}/{name}"
     if ASSETS.does_asset_exist(path):
         m = ASSETS.load_asset(path)
         MAT.delete_all_material_expressions(m)
     else:
         m = TOOLS.create_asset(name, TARGET, ue.Material, ue.MaterialFactoryNew())
-    m.set_editor_property("two_sided", with_texture)
+    m.set_editor_property("two_sided", False)
     P = ue.MaterialProperty
-    if with_texture:
-        color = MAT.create_material_expression(m, ue.MaterialExpressionTextureSampleParameter2D, -600, 0)
-        color.set_editor_property("parameter_name", "Textura")
-        color.set_editor_property("texture", ASSETS.load_asset(f"{TARGET}/T_Note"))
-        exit = "RGB"
-    else:
-        color = MAT.create_material_expression(m, ue.MaterialExpressionVectorParameter, -600, 0)
-        color.set_editor_property("parameter_name", "Cor")
-        exit = ""
+    color = MAT.create_material_expression(m, ue.MaterialExpressionVectorParameter, -600, 0)
+    color.set_editor_property("parameter_name", "Cor")
+    exit = ""
     MAT.connect_material_property(color, exit, P.MP_BASE_COLOR)
     for i, (n, goal) in enumerate((("Rugosidade", P.MP_ROUGHNESS), ("Metal", P.MP_METALLIC), ("Brilho", P.MP_SPECULAR), ("Emissao", None))):
         e = MAT.create_material_expression(m, ue.MaterialExpressionScalarParameter, -600, 250 + i * 120)
@@ -85,7 +74,7 @@ def base(name, with_texture):
     return m
 
 
-def instance(name, parent, scalars, color=None, tex=None):
+def instance(name, parent, scalars, color):
     name = NAMES[name]
     path = f"{TARGET}/MI_{name}"
     i = ASSETS.load_asset(path) if ASSETS.does_asset_exist(path) else TOOLS.create_asset(
@@ -93,11 +82,7 @@ def instance(name, parent, scalars, color=None, tex=None):
     MAT.set_material_instance_parent(i, parent)
     for n, v in scalars.items():
         MAT.set_material_instance_scalar_parameter_value(i, n, v)
-    if color:
-
-        MAT.set_material_instance_vector_parameter_value(i, "Cor", linear(color))
-    if tex:
-        MAT.set_material_instance_texture_parameter_value(i, "Textura", tex)
+    MAT.set_material_instance_vector_parameter_value(i, "Cor", linear(color))
     MAT.update_material_instance(i)
     store(i)
     return i
@@ -109,13 +94,9 @@ def linear(color):
 
 
 def principal():
-    textures = {"T_Note": texture(ORIGIN / "Drum/T_Note.png", "T_Note"),
-                "T_Coin": texture(ORIGIN / "T_Lookout.png", "T_Coin")}
-    texture(ORIGIN / "Drum/T_Pryors.png", "T_Pryors", True)
-    plain, stamped = base("M_Drum", False), base("M_DrumTexture", True)
+    texture(ORIGIN / "Drum/T_Note.png", "T_Note")
+    plain = base("M_Drum")
     instances = {n: instance(n, plain, {"Rugosidade": r, "Metal": m, "Brilho": .35, "Emissao": e}, color=c) for n, (c, r, m, e) in COLORS.items()}
-    instances.update({n: instance(n, stamped, {"Rugosidade": r, "Metal": 0, "Brilho": .06, "Emissao": e}, tex=textures[t])
-                for n, (t, r, e) in TEXTURES.items()})
 
     options = ue.FbxImportUI()
     for k, v in dict(automated_import_should_detect_type=False, mesh_type_to_import=ue.FBXImportType.FBXIT_STATIC_MESH,
@@ -125,7 +106,8 @@ def principal():
     for k, v in dict(combine_meshes=True, auto_generate_collision=False, generate_lightmap_u_vs=False,
                      normal_import_method=ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS).items():
         d.set_editor_property(k, v)
-    for f in sorted((ORIGIN / "Drum").glob("SM_*.fbx")):
+    # SM_Drum.fbx only feeds render_drum_ui.py. The game uses the bullet.
+    for f in (ORIGIN / "Drum/SM_Bullet.fbx",):
         mesh = bring(f, f.stem, options)
         for i, s in enumerate(mesh.get_editor_property("static_materials")):
             mesh.set_material(i, instances[str(s.get_editor_property("material_slot_name")).split("_")[0]])

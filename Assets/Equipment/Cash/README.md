@@ -15,7 +15,3 @@ Both read `T_CashStack_BaseColor`, `_Normal` and `_RM`, 1024 each. Nanite is off
 2. `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Cash/bundle.py` builds both pieces.
 3. Run `import_cash.py` with UnrealEditor-Cmd `-run=pythonscript`, through `python Tools/RunTest.py -n 1 --`. It ends with `CASH_IMPORT PASS`.
 4. `Assets/Interface/Inventory/Cash/render.py` draws the inventory pictures from the same bundle, at 1024. The game uses them at 512.
-
-## Retired
-
-`Cash.glb`, `finish_cash.py`, `../CashTable/sources/brick.py`, `../CashTable/SM_CashBrick.blend` and the `T_CashBrick` maps belong to the old dollars. Do not run those two scripts: they write over the new files.
