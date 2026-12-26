@@ -585,7 +585,10 @@ struct FPryorsPoseMotionTest
         // Alternate keys faster than the body can finish the turn.
         static const FCase Flips[]={{TEXT("flip_ad"),A|(D<<8)},{TEXT("flip_ws"),W|(S<<8)},
             {TEXT("flip_wd"),W|(D<<8)},{TEXT("flip_aim_ad"),A|Aim|((D|Aim)<<8)},{TEXT("flip_aim_ws"),W|Aim|((S|Aim)<<8)},
-            {TEXT("flip_sprint_ad"),A|Sprint|((D|Sprint)<<8)}};
+            {TEXT("flip_sprint_ad"),A|Sprint|((D|Sprint)<<8)},
+            // From here on over the left shoulder.
+            {TEXT("flip_aim_ad"),A|Aim|((D|Aim)<<8)},{TEXT("flip_aim_ws"),W|Aim|((S|Aim)<<8)}};
+        constexpr int32 LeftFlips=6;
         static const bool Catalog=FParse::Param(FCommandLine::Get(),TEXT("PoseCatalog")) && FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
         // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
         static int32 Only=INDEX_NONE;
@@ -650,6 +653,20 @@ struct FPryorsPoseMotionTest
             }
             if (Step>=Poses) Step=Total;
         }
+        // -PoseCases=idle,aim,flip_aim_ad plays only those cases.
+        static FString Wanted;
+        static const bool bWanted=FParse::Value(FCommandLine::Get(),TEXT("PoseCases="),Wanted,false);
+        static bool bChosen=false;
+        if (bWanted && !bChosen)
+        {
+            const auto Listed=[&](int32 Number)
+            {
+                const TCHAR* Name=Number<Poses ? Cases[Number%UE_ARRAY_COUNT(Cases)].Name : Flips[Number-Poses].Name;
+                return (TEXT(",")+Wanted+TEXT(",")).Contains(FString::Printf(TEXT(",%s,"),Name));
+            };
+            while (Step<Total && !Listed(Step)) ++Step;
+        }
+        bChosen=Step<Total;
         if (At<0) Begin();
         if (Step==Total)
         {
@@ -688,7 +705,7 @@ struct FPryorsPoseMotionTest
                 R.AccessorySet=uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
             }
         }
-        const bool Left=!Flip && int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
+        const bool Left=Flip ? Step-Poses>=LeftFlips : int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
         R.PerspectiveOptions.ShoulderMode=Left ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
         const int32 Index=Step%UE_ARRAY_COUNT(Cases);
         const FCase Walk={TEXT("walk"),W|Slow};
@@ -1006,6 +1023,7 @@ struct FPryorsPoseMotionTest
         }
         // -PoseQuick stops after the rifle held low: idle, run and sprint on the right shoulder.
         if (Step==3 && FParse::Param(FCommandLine::Get(),TEXT("PoseQuick"))) Step=Total;
+        bChosen=false;
         Begin();
     }
 };
