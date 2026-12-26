@@ -452,7 +452,8 @@ void APryorsCharacter::LoadRig()
         ModelSounds.Add(Sound(Style.Id));
     }
     Click=Sound(TEXT("Latch"));
-    for (const TCHAR* Name : {TEXT("Hurt_Bone"),TEXT("Hurt_Vest"),TEXT("Hurt_Punch")}) HurtCues.Add(Sound(Name));
+    for (const TCHAR* Name : {TEXT("Knock_Damage_A"),TEXT("Knock_Damage_B"),TEXT("Knock_Damage_C")})
+        HurtCues.Add(Sound(Name));
     Ping=Sound(TEXT("Ping"));
     if (PryorsSfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UPryorsPanelAudio>()) Bank->Prepare();

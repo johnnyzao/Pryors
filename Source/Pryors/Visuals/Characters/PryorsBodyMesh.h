@@ -152,6 +152,7 @@ public:
     // Where the eyes sit over the floor while a Downed clip owns the body: the head's offset from the
     // capsule in the actor's frame (Z left at 0). Zero otherwise.
     FVector DownEyeAhead() const;
+    float DownContactCycle() const { return CrawlCycle; }
     // True while a Downed clip owns the body (read by the respawn network test).
     bool ShowsOwnBody() const;
     // Eliminated while knocked: the next life starts standing. Without this the respawn played the

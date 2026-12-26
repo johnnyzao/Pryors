@@ -10,9 +10,15 @@ struct FPryorsFootSamples
 {
     static constexpr int32 Grounds=int32(EPryorsFloor::Earth)+1;
     TStrongObjectPtr<USoundWave> Waves[FPryorsFootAudio::Count][Grounds][FPryorsFootAudio::MaxTakes];
+    TStrongObjectPtr<USoundWave> Crawl[3], Fall[3];
     bool bStreet=false;
     FPryorsFootSamples()
     {
+        for (int32 I=0;I<3;++I)
+        {
+            Crawl[I].Reset(PryorsSfx::Load(*FString::Printf(TEXT("Knock_Crawl_%c"),'A'+I)));
+            Fall[I].Reset(PryorsSfx::Load(*FString::Printf(TEXT("Knock_Fall_%c"),'A'+I)));
+        }
         Load(EPryorsFloor::Hard);
         Load(EPryorsFloor::Sand);
     }
@@ -136,6 +142,48 @@ void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
         if (Trace) UE_LOG(LogTemp,Display,TEXT("PRYORS_MOVE %s gain=%.3f"),*Wave->GetName(),Gains[Cue]*GainScale);
 #endif
     }
+}
+
+void FPryorsFootAudio::UpdateKnock(const UObject* Owner,double Stamp,double Age,float Cycle,bool Moving,EPryorsFloor Ground)
+{
+    if (!PryorsSfx::CanPlay(Owner->GetWorld())) return;
+    if (!Bank) Bank=FPryorsFootSamples::Get();
+    if (Stamp!=KnockStamp)
+    {
+        KnockStamp=Stamp;
+        FallPlayed=false;
+        PreviousCycle=Cycle;
+    }
+    const float Before=PreviousCycle;
+    PreviousCycle=Cycle;
+    const auto Emit=[&](auto& TakesBank,uint8& Last,float Offset)
+    {
+        Last=Last ? 1+(Last-1+Variation.RandRange(1,2))%3 : Variation.RandRange(1,3);
+        if (auto* Wave=TakesBank[Last-1].Get())
+        {
+            UGameplayStatics::PlaySound2D(Owner,Wave,.15848932f,1.f,Offset);
+#if !UE_BUILD_SHIPPING
+            if (FParse::Param(FCommandLine::Get(),TEXT("KnockAudioProbe")))
+                UE_LOG(LogTemp,Display,TEXT("KNOCK_AUDIO %s floor=%d"),*Wave->GetName(),int32(Ground));
+#endif
+        }
+    };
+    // Cinema has 360 ms of lead before the weight hits at 650 ms.
+    if (!FallPlayed && Age>=.29)
+    {
+        FallPlayed=true;
+        if (Age<.65) Emit(Bank->Fall,LastFall,float(Age-.29));
+    }
+    if (!Moving || Age<.68 || Cycle==Before) return;
+    // The two contacts in the 63-frame cycle. Do not replay missed contacts after a hitch.
+    const auto Crossed=[=](float Point)
+    {
+        return Before<=Cycle ? Before<Point && Point<=Cycle : Before<Point || Point<=Cycle;
+    };
+    if (!Crossed(35.f/63.f) && !Crossed(62.f/63.f)) return;
+    Floor=Ground;
+    Emit(Bank->Crawl,LastCrawl,0.f);
+    Play(Owner,Crouch,.012f/.022f);
 }
 
 void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,

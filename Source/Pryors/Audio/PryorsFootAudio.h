@@ -22,6 +22,11 @@ struct FPryorsFootAudio
     // For another player on the ground. Distance and Range are measured from the listener's body.
     void UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
         const class USkeletalMeshComponent* Legs,float Distance,float Range,EPryorsFloor Ground);
+    void UpdateKnock(const UObject* Owner,double Stamp,double Age,float Cycle,bool Moving,EPryorsFloor Ground);
+    double KnockStamp=-1.;
+    float PreviousCycle=0;
+    bool FallPlayed=false;
+    uint8 LastCrawl=0, LastFall=0;
     float RemoteGain=0; // Zero for the local player, who is heard in 2D.
     TSharedPtr<struct FPryorsFootSamples> Bank;
     FRandomStream Variation{1977};

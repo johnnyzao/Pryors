@@ -254,6 +254,8 @@ namespace PryorsSfx
             return FString::Printf(TEXT("/Game/Pryors/Audio/Furniture/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("House_"),6)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/House/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Knock_"),6)==0)
+            return FString::Printf(TEXT("/Game/Pryors/Audio/Knock/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Hurt_"),5)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/HitTaken/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Series13_Kill_"),14)==0 || FCString::Strnicmp(Name,TEXT("Series13_Knock_"),15)==0)
@@ -418,7 +420,27 @@ namespace PryorsSfx
             const bool bLighthouse=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeLighthouse"));
             const bool bMovement=FParse::Param(FCommandLine::Get(),TEXT("PryorsAudioProbeMovement"));
             const bool bKillCueBurst=FParse::Param(FCommandLine::Get(),TEXT("PryorsKillCueBurst"));
-            if (bKillCueBurst)
+            const bool bKnockAudio=FParse::Param(FCommandLine::Get(),TEXT("KnockAudioProbe"));
+            if (bKnockAudio)
+            {
+                auto Feet=MakeShared<FPryorsFootAudio>();
+                Play(.5f,TEXT("Knock_Damage_A"),.15848932f);
+                Play(.85f,TEXT("Knock_Damage_B"),.15848932f);
+                Play(1.2f,TEXT("Knock_Damage_C"),.15848932f);
+                for (int32 I=0;I<5;++I)
+                    for (int32 Step=0;Step<5;++Step)
+                    {
+                        FTimerHandle Timer;
+                        World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,Feet,I,Step]()
+                        {
+                            const auto Ground=EPryorsFloor(I);
+                            Feet->Floor=Ground;
+                            if (!Step) Feet->Play(World,FPryorsFootAudio::Run);
+                            else Feet->UpdateKnock(World,I+1.,Step*.35,Step==1 ? 0.f : Step==4 ? .02f : .6f,Step!=3,Ground);
+                        }),1.7f+2.f*I+.35f*Step,false);
+                    }
+            }
+            else if (bKillCueBurst)
             {
                 // Same five shots twice, with a confirmed elimination on shot four of the second burst.
                 for (int32 I=0;I<10;++I)
@@ -626,7 +648,7 @@ namespace PryorsSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bKillCueBurst ? 7.5f : bRims ? 24.f : bMovement ? 31.f : bLighthouse ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bKnockAudio ? 12.f : bKillCueBurst ? 7.5f : bRims ? 24.f : bMovement ? 31.f : bLighthouse ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

@@ -261,7 +261,7 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
         // Never the same sound twice in a row.
         static int32 Last=0;
         Last=(Last+FMath::RandRange(1,HurtCues.Num()-1))%HurtCues.Num();
-        if (HurtCues[Last]) UGameplayStatics::PlaySound2D(this,HurtCues[Last],.8f);
+        if (HurtCues[Last]) UGameplayStatics::PlaySound2D(this,HurtCues[Last],.15848932f);
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")))
             UE_LOG(LogTemp,Display,TEXT("PRYORS_HURT take=%d loaded=%d"),Last,int32(HurtCues[Last]!=nullptr));
     }

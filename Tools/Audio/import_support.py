@@ -30,6 +30,7 @@ CONSUMABLES = "-pryorsconsumables" in ue.SystemLibrary.get_command_line().lower(
 COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
+KNOCK = "-pryorsknockcinema" in ue.SystemLibrary.get_command_line().lower()
 KNOCK_KILL = "-pryorsknockkill" in ue.SystemLibrary.get_command_line().lower()
 HIT_TAKEN = "-pryorshittaken" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
@@ -65,6 +66,9 @@ elif GRENADES:
     counts = {"Pin": 3, "Throw": 3, "Mist_Bounce": 3, "Tremor_Bounce": 3, "Glare_Bounce": 3, "Kelp_Bounce": 3,
               "Mist": 2, "Tremor": 3, "Glare": 3, "Kelp": 2}
     NAMES = [f"S_{cue}_{i}" for cue, count in counts.items() for i in range(1, count+1)]
+elif KNOCK:
+    BANK = BANK.with_name("Knock")
+    NAMES = [f"Knock_{cue}_{v}" for cue in ("Fall", "Crawl", "Damage") for v in "ABC"]
 elif KNOCK_KILL:
     # Same names as PryorsHitFeedback.cpp. The only stereo bank.
     BANK = BANK.with_name("KnockKill")
@@ -125,6 +129,8 @@ def destination(name):
         return DEST + "/Glass"
     if GRENADES:
         return "/Game/Pryors/Caldera"
+    if KNOCK:
+        return DEST + "/Knock"
     if KNOCK_KILL:
         return DEST + '/KnockKill'
     if HIT_TAKEN:

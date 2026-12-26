@@ -790,3 +790,12 @@ Arrastar loot;Notas, fecho;Content/Pryors/Audio/LootDrag/LootDrag_Notes_Close.ua
 Arrastar loot;Ouro, a mexer;Content/Pryors/Audio/LootDrag/LootDrag_Gold.uasset;Assets/Shared/Audio/LootDrag/LootDrag_Gold.wav;3.7000;Não;0ffa389b1c30c241e486bf2dba6eba5f27fa3ea0d984c0d30073e805f4355fcc
 Arrastar loot;Ouro, fecho;Content/Pryors/Audio/LootDrag/LootDrag_Gold_Close.uasset;Assets/Shared/Audio/LootDrag/LootDrag_Gold_Close.wav;0.5450;Não;46e08cb1a02fd400d2a54ad216cd523ea1e6a6da00ec40804d9655ebce3f9968
 AWX;Ferrolho entre tiros;Content/Pryors/Equipment/Weapons/AWX/Shipyard_AWX_BoltCycle.uasset;Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_BoltCycle.wav;0.8;Não;7333382b54401e4097cffdadee0c8e749847da33e2148b7a081f8f1064fe9d6f
+Knock Cinema;Fall A;Content/Pryors/Audio/Knock/Knock_Fall_A.uasset;Assets/Shared/Audio/Knock/Knock_Fall_A.wav;0.900;No;0010e33d2f81dc50d58e31d653acd04ce6ee686bc3c4f49d9b16d87978b7e241
+Knock Cinema;Fall B;Content/Pryors/Audio/Knock/Knock_Fall_B.uasset;Assets/Shared/Audio/Knock/Knock_Fall_B.wav;0.900;No;a5793548f6dd54bf7b0a44992d9404242d3797a08e77ca6d509452146f8deeae
+Knock Cinema;Fall C;Content/Pryors/Audio/Knock/Knock_Fall_C.uasset;Assets/Shared/Audio/Knock/Knock_Fall_C.wav;0.900;No;331e5747ab99b6fd440a36617dee8143f0a9c42482fc58ea8fe8553bebcc546a
+Knock Cinema;Crawl A;Content/Pryors/Audio/Knock/Knock_Crawl_A.uasset;Assets/Shared/Audio/Knock/Knock_Crawl_A.wav;0.430;No;186734f0c0ef1ea714ae22b94998fc53e613941c58a2cdf0186c142cef7685f6
+Knock Cinema;Crawl B;Content/Pryors/Audio/Knock/Knock_Crawl_B.uasset;Assets/Shared/Audio/Knock/Knock_Crawl_B.wav;0.430;No;429fe7dc91bcdd39fc0d166bfa88955ac551fb846d8d1e6deb8d437c9ff7425b
+Knock Cinema;Crawl C;Content/Pryors/Audio/Knock/Knock_Crawl_C.uasset;Assets/Shared/Audio/Knock/Knock_Crawl_C.wav;0.430;No;216bb9efa4b297bd92bb20680f137225d72e8e67c3b8fe02febf4a7d1443c8f9
+Knock Cinema;Damage A;Content/Pryors/Audio/Knock/Knock_Damage_A.uasset;Assets/Shared/Audio/Knock/Knock_Damage_A.wav;0.240;No;3c4280100b947150b7175e588e10a82b80b7f7cb843cd59cac83e8bc92ff315b
+Knock Cinema;Damage B;Content/Pryors/Audio/Knock/Knock_Damage_B.uasset;Assets/Shared/Audio/Knock/Knock_Damage_B.wav;0.240;No;8af4b8344e1f374823184a832206ccd52af7b21d6f893f2fefb56f93d8ade2e9
+Knock Cinema;Damage C;Content/Pryors/Audio/Knock/Knock_Damage_C.uasset;Assets/Shared/Audio/Knock/Knock_Damage_C.wav;0.240;No;aef3e727b20548d97048c6fd983f5e5fbcf4f0c27e8850fb6939163c7f0aa768

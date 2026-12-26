@@ -772,13 +772,20 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bPrepareWeapon) TickDrawClock(DeltaSeconds);
     else DrawClock={};
     const double Now=Clock();
+    const auto LocalFloor=[this](const FPryorsBlockShop* Shop)
+    {
+        if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+            return PryorsNeighbourhood::StepFloor(GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+        return FootSurfaceIsSand(Shop,GetActorLocation()) ? EPryorsFloor::Sand : EPryorsFloor::Hard;
+    };
+    if (!Downed() && FootAudio.KnockStamp>=0.) FootAudio={};
     if (!OnFootNow())
     {
         HolsteredModel=INDEX_NONE;
         bHeldForRedraw=false;
         VerticalRecoil={};
         DrawIn=0;
-        FootAudio={};
+        if (!Downed()) FootAudio={};
         Shoulder.Restore(PerspectiveOptions.PreferredSide());
         KeptAim=-1;
         bPressPending=false;
@@ -807,6 +814,13 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         // Knocked: the rig still runs the fall, the crawl, the low eyes and the syringe.
         if (Downed() || Tumbling()) UpdateRig(DeltaSeconds);
         else if (Ride && !Out()) SeatTick(DeltaSeconds);
+        if (Downed() && DownAt>0. && IsLocallyControlled() && !IsBot())
+        {
+            const auto* Body=CastChecked<UPryorsBodyMesh>(GetMesh());
+            FootAudio.UpdateKnock(this,DownAt,Now-DownAt,Body->DownContactCycle(),
+                GetCharacterMovement()->IsMovingOnGround() && GetVelocity().Size2D()>5.,
+                LocalFloor(FPryorsBlockShop::For(*this)));
+        }
         return;
     }
     TickReload();
@@ -859,10 +873,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     }
     const auto* Shop=FPryorsBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
-    const bool bSand=FootSurfaceIsSand(Shop,GetActorLocation());
-    EPryorsFloor Ground=bSand ? EPryorsFloor::Sand : EPryorsFloor::Hard;
-    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
-        Ground=PryorsNeighbourhood::StepFloor(GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
+    const EPryorsFloor Ground=LocalFloor(Shop);
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
         GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Ground,GetMesh());
     // Restore the purchased selection after a utility or a respawn.
