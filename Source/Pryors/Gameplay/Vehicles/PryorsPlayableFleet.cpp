@@ -1,6 +1,7 @@
 #include "PryorsCar.h"
 #include "PryorsBike.h"
 #include "PryorsFleetMeshes.h"
+#include "PryorsKoukiParts.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsDrivingPose.h"
 #include "Engine/World.h"
@@ -169,10 +170,10 @@ PryorsDriving::Body APryorsCar::CollisionBody() const
     return {float(Extent.X),float(Extent.Y),DriveTune().Mass};
 }
 
-bool APryorsCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query)
+bool APryorsCar::IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query,const FQuat& Turn)
 {
     for (const auto& Shape:CollisionShapes(Variant))
-        if (World.OverlapBlockingTestByChannel(Location+Shape.Centre,FQuat::Identity,ECC_WorldDynamic,
+        if (World.OverlapBlockingTestByChannel(Location+Turn.RotateVector(Shape.Centre),Turn,ECC_WorldDynamic,
                 FCollisionShape::MakeBox(Shape.Extent),Query))
             return true;
     return false;
@@ -303,6 +304,11 @@ void APryorsCar::ApplyCoat()
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Coats().IsValidIndex(Coat)) return;
     for (const auto& Piece:FleetParts) PaintPiece(Piece,Coat);
     for (const auto& Piece:MotorParts) PaintPiece(Piece,Coat);
+    if (FleetVariant==KoukiVariant)
+    {
+        for (const auto& Piece:FleetParts) PryorsFleetMeshes::ApplyKoukiPaint(Piece,Workshop);
+        for (const auto& Piece:MotorParts) PryorsFleetMeshes::ApplyKoukiPaint(Piece,Workshop);
+    }
     UE_LOG(LogTemp,Verbose,TEXT("PRYORS_COAT car=%s coat=%d net=%d own=%d"),FleetName(),int32(Coat),int32(GetNetMode()),int32(GetOwner()!=nullptr));
 }
 
@@ -332,6 +338,11 @@ bool APryorsCar::SelectFleetCar(int32 Variant)
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
     FleetVariant=Variant;
+    if (Variant!=KoukiVariant)
+    {
+        Workshop={};
+        InstalledWorkshop={};
+    }
     Skin=0; // drawn for the other model
     bArmouredTyres=false;
     ResetDamage();
@@ -377,9 +388,13 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
     {
         UStaticMesh* Mesh=nullptr;
         if (bRender)
+        {
+            const auto Custom=Variant==KoukiVariant ? PryorsKoukiParts::Customize(Part,Workshop) : nullptr;
+            const auto& Visual=Custom ? *Custom : *Part.Geometry;
             Mesh=Part.Name.ToString().StartsWith(TEXT("Roda_"))
-                ? PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Drawing)
-                : PryorsFleetMeshes::BuildDentable(*Part.Geometry,Drawing);
+                ? PryorsFleetMeshes::Build(Visual,Visual.Points,Drawing)
+                : PryorsFleetMeshes::BuildDentable(Visual,Drawing);
+        }
         if (bRender && !Mesh) return false;
         Meshes.Add(Mesh);
         Sources.Add(Part.Geometry);
@@ -495,7 +510,13 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         Piece->RegisterComponent();
         MotorParts.Add(Piece);
     }
-    ApplyCoat();
+    // Selection commits FleetVariant only after the new meshes are complete.
+    if (FleetVariant==Variant) ApplyCoat();
+    else
+    {
+        for (const auto& Piece:FleetParts) PaintPiece(Piece,Coat);
+        for (const auto& Piece:MotorParts) PaintPiece(Piece,Coat);
+    }
     if (!Drawing.IsNone()) UE_LOG(LogTemp,Display,TEXT("PRYORS_SKIN car=%s skin=%s net=%d"),Entry.Label,*Drawing.ToString(),int32(GetNetMode()));
     PrepareFleetPanels(Sources);
     // On authority, SelectFleetCar commits FleetVariant only after this succeeds.
@@ -578,7 +599,9 @@ void APryorsCar::MoveFleetParts(float Dt)
             Yaw=FMath::Lerp(Road,Parking,Slow);
             FleetParts[4]->SetRelativeRotation(FRotator(0,Yaw,0));
         }
-        Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
+        if (FleetVariant==KoukiVariant)
+            PryorsKoukiParts::PoseWheel(*Wheel,Workshop,Centre,Pitch,Yaw,TyreState(Index)==PryorsTyres::State::Rim);
+        else Wheel->SetRelativeLocationAndRotation(Centre,FRotator(Pitch,Yaw,0));
     }
     if (const int32 Leaves=DoorLeaves(FleetVariant); Leaves && FleetParts.Num()==PartCount(FleetVariant))
     {

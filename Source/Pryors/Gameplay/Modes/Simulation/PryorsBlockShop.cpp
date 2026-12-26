@@ -1,4 +1,5 @@
 #include "PryorsBlockShop.h"
+#include "PryorsKoukiWorkshop.h"
 #include "PryorsCombatKits.h"
 #include "PryorsInteraction.h"
 #include "TimerManager.h"
@@ -241,6 +242,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
             Car->ResetMotion();
+            PryorsKoukiWorkshop::LoadLocal(PC,*Car);
             const FVector Before=Runner->GetActorLocation();
             if (bStartDriving)
             {

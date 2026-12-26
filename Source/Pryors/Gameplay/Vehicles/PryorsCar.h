@@ -7,6 +7,7 @@
 #include "PryorsMotorGears.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsRoadAck.h"
+#include "PryorsKoukiBuild.h"
 #include "PryorsCar.generated.h"
 class APryorsCharacter;
 class UBoxComponent;
@@ -38,6 +39,16 @@ class APryorsCar : public AActor
     GENERATED_BODY()
 public:
     APryorsCar();
+    FKoukiBuild Workshop;
+    UPROPERTY(ReplicatedUsing=OnRep_Workshop) FKoukiBuild InstalledWorkshop;
+    UFUNCTION() void OnRep_Workshop();
+    bool PreviewWorkshop(const FKoukiBuild& Build);
+    bool InstallWorkshop(const FKoukiBuild& Build);
+    UFUNCTION(Server,Reliable) void ServerWorkshop(const FKoukiBuild& Build);
+    UFUNCTION(Server,Reliable) void ServerWorkshopStand(bool bEngage);
+    TWeakObjectPtr<AController> WorkshopOperator;
+    FTransform WorkshopAnchor=FTransform::Identity;
+    void HoldForWorkshop(AController* Operator);
     virtual void PreReplication(IRepChangedPropertyTracker& Tracker) override;
     UPROPERTY(Replicated) uint16 ChassisStamp=0;
     // A movement packet can move the root before the post-physics cabin tick.
@@ -165,7 +176,7 @@ public:
     void SetSkin(int32 Index);
     int32 SkinIndex() const { return Skin; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
-    static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
+    static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query,const FQuat& Turn=FQuat::Identity);
     void Park();
     void ReleaseDriver(bool bVoluntary);
     // Captured immediately before this frame's driving steps, including after a teleport.

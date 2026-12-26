@@ -1,4 +1,5 @@
 #include "PryorsAdminMenu.h"
+#include "PryorsKoukiWorkshop.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "PryorsHeistAdmin.h"
@@ -283,6 +284,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     // 4. Vehicles. The playable catalogue also feeds the garage.
     for (int32 Variant:APryorsCar::GarageCars)
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
+    Items.Add({TEXT("Kouki workshop"), TEXT("Your parked Kouki Touge"), {}, Vehicles, CarOption, 1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
     // 5. Objects: auto-discovered /Game/Pryors meshes from AssetRegistry.
@@ -419,6 +421,14 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
 
 void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
+    if (Entry.Kind==CarOption && Entry.Index==1)
+    {
+        auto* Car=PryorsKoukiWorkshop::Find(PC);
+        if (!Car) { Status=TEXT("Park your empty Kouki first"); return; }
+        SetOpen(PC,false);
+        PryorsKoukiWorkshop::Open(PC,*Car);
+        return;
+    }
     if (Entry.Kind==LocalEconomy)
     {
         if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode())
@@ -658,6 +668,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             }
             Car->SetOwner(&PC);
             PC.GarageVehicle=Car;
+            PryorsKoukiWorkshop::LoadLocal(PC,*Car);
             Spawned.Add(Car);
             Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
         }

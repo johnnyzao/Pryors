@@ -264,6 +264,10 @@ void APryorsPlayerController::BeginPlay()
 #if !UE_BUILD_SHIPPING
     extern void RunPryorsSCProbe(APlayerController&);
     RunPryorsSCProbe(*this);
+#if WITH_EDITOR
+    extern void StartKoukiWorkshopTest(APryorsPlayerController&);
+    StartKoukiWorkshopTest(*this);
+#endif
 #endif
     if (GetNetMode()!=NM_Standalone)
         GetGameInstance()->GetSubsystem<UPryorsConnection>()->Notice.Reset();

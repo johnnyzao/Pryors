@@ -5,6 +5,7 @@
 class UStaticMesh;
 class UStaticMeshComponent;
 class UMaterialInterface;
+struct FKoukiBuild;
 
 struct FPryorsPanelSource
 {
@@ -60,6 +61,7 @@ namespace PryorsFleetMeshes
     // Brings the places of <Slug>.fvs to the parts from LoadRaised. False leaves the car in its paint.
     bool LoadSkin(const TCHAR* Slug,FName Skin,const TArray<FPart>& Parts);
     UMaterialInterface* SkinMaterial(FName Skin);
+    void ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup);
     // A dented car's own mesh: the finished buffers of the shared one with new positions, in buffer order.
     UStaticMesh* Separate(const UStaticMesh& Shared,const TArray<FVector3f>& Positions);
 }

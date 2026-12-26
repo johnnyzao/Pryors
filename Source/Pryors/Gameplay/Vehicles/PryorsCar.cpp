@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsKoukiParts.h"
 #include "PryorsFieldCache.h"
 #include "PryorsArc.h"
 #include "../../Tests/PryorsPoleTest.h"
@@ -203,6 +204,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsCar,FleetVariant);
     DOREPLIFETIME(APryorsCar,Coat);
+    DOREPLIFETIME(APryorsCar,InstalledWorkshop);
     DOREPLIFETIME(APryorsCar,bRearAccessLeft);
     DOREPLIFETIME(APryorsCar,ChassisStamp);
     DOREPLIFETIME(APryorsCar,bEast);
@@ -1071,7 +1073,15 @@ void APryorsCar::Tick(float Dt)
         Destroy();
         return;
     }
-    if (HasAuthority())
+    if (WorkshopOperator.IsValid() && (Driver || WorkshopOperator.Get()!=GetOwner() || FleetVariant!=KoukiVariant))
+        HoldForWorkshop(nullptr);
+    if (HasAuthority() && WorkshopOperator.IsValid())
+    {
+        if (!GetActorTransform().Equals(WorkshopAnchor)) SetActorTransform(WorkshopAnchor,false,nullptr,ETeleportType::TeleportPhysics);
+        Speed=Gas=Turn=0; Brake=true;
+        ClearContact(); ResetMotion();
+    }
+    else if (HasAuthority())
     {
         if (!Running() && RecoverAt>0 && GetWorld()->TimeSeconds>=RecoverAt)
         {
@@ -1540,6 +1550,7 @@ void APryorsCar::Tick(float Dt)
         Origin+=Base.RotateVector(Rear)-Raised.RotateVector(Rear);
         BodyAngle=Raised.Rotator();
     }
+    if (FleetVariant==KoukiVariant) PryorsKoukiParts::PoseBody(Workshop,Origin,BodyAngle);
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
@@ -1779,7 +1790,7 @@ static bool CanBoard(APryorsCharacter& Runner,const APryorsCar* Car)
 {
     if (!Runner.OnFootNow() || Runner.HasCase()) return false;
     const auto* GS=Runner.GetWorld()->GetGameState<APryorsGameState>();
-    return IsValid(Car) && Car->Running() && InBoardRange(Runner,*Car) && !(Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) && !Car->IsOverturned() &&
+    return IsValid(Car) && !Car->WorkshopOperator.IsValid() && Car->Running() && InBoardRange(Runner,*Car) && !(Car->IsMotorcycle() && (Car->bOpen || Car->OpenAngle>0.f)) && !Car->IsOverturned() &&
         FMath::Abs(Car->Speed)<=120 && Car->Seats()<Car->SeatCount() && ((GS && GS->bCity) || Car->bEast==Runner.East());
 }
 

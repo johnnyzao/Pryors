@@ -1474,6 +1474,13 @@ namespace PryorsWalkthrough
                 const FVector StartAt=TestZoneRoad+FVector(-1700,0,73);
                 Car=PutTestCar(*World,StartAt);
                 if (!Car.IsValid() || !Car->SelectFleetCar(RoadModel)) return Finish(false);
+                if (FParse::Param(Args,TEXT("KoukiPeer")))
+                {
+                    FKoukiBuild Build;
+                    Build.Preset(2); Build.Front.Camber=-35; Build.Rear.Width=19;
+                    Build.bSpoiler=true; Build.Tire=1; Build.Rim=2;
+                    if (!Car->InstallWorkshop(Build)) return Finish(false);
+                }
                 Pilot->StartLife(StartAt+FVector(0,-180,25),FRotator::ZeroRotator);
                 Pilot->UseCar();
                 if (Car->Driver!=Pilot) return Finish(false);
@@ -1482,6 +1489,12 @@ namespace PryorsWalkthrough
             }
             if (Client && Step==0 && Runner.Ride && Runner.Ride->FleetIndex()==RoadModel && Runner.Ride->Driver==&Runner)
             {
+                if (FParse::Param(Args,TEXT("KoukiPeer")))
+                {
+                    const auto& B=Runner.Ride->Workshop;
+                    if (B.Paint!=2 || B.Front.Camber!=-35 || B.Rear.Width!=19 || !B.bSpoiler || B.Tire!=1 || B.Rim!=2) return;
+                    UE_LOG(LogTemp,Display,TEXT("KOUKI peer PASS"));
+                }
                 Car=Runner.Ride;
                 Step=1;
                 Changed=Now;

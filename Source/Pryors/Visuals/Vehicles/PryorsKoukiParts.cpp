@@ -1,0 +1,324 @@
+#include "PryorsKoukiParts.h"
+#include "PryorsKoukiBuild.h"
+#include "PryorsFleetMeshes.h"
+#include "Components/StaticMeshComponent.h"
+
+namespace PryorsKoukiParts
+{
+    using PryorsFleetMeshes::FGeometry;
+    using PryorsFleetMeshes::FPart;
+
+    // FVC uses centimetres, +X towards the nose, +Y towards the passenger door.
+    // The common parent is 14 cm above the floor. Its offset is undone only for wheels.
+    static FTransform Ride(const FKoukiBuild& Build)
+    {
+        const double Front=Build.Front.Height*.1, Rear=Build.Rear.Height*.1;
+        const FVector Centre(2.95,0.,17.6);
+        const FQuat Tilt(FVector::RightVector,-FMath::Asin((Front-Rear)/252.5));
+        return FTransform(Tilt,Centre-Tilt.RotateVector(Centre)+FVector(0,0,(Front+Rear)*.5));
+    }
+
+    void PoseBody(const FKoukiBuild& Build,FVector& Origin,FRotator& BodyAngle)
+    {
+        if (!Build.Front.Height && !Build.Rear.Height) return;
+        const FTransform Local=Ride(Build);
+        const FQuat Base=BodyAngle.Quaternion();
+        Origin+=Base.RotateVector(Local.GetLocation());
+        BodyAngle=(Base*Local.GetRotation()).Rotator();
+    }
+
+    void PoseWheel(UStaticMeshComponent& Wheel,const FKoukiBuild& Build,const FVector& Centre,
+        double Pitch,double Yaw,bool Bare)
+    {
+        const FKoukiAxle& Axle=Centre.X>0 ? Build.Front : Build.Rear;
+        const double Width=1.+Axle.Width/(Build.Tire ? 221. : 205.);
+        const double Angle=FMath::DegreesToRadians(Axle.Camber*.1);
+        const double Radius=Bare ? 21.4+Axle.Diameter*.127 : 31.6;
+        const double HalfTread=Bare ? 9.75 : Build.Tire ? 8.58 : 7.6;
+        const double Lift=HalfTread*Width*FMath::Abs(FMath::Sin(Angle))+Radius*FMath::Cos(Angle)-(Bare?21.4:31.6);
+        const FQuat Steering(FRotator(0,Yaw,0));
+        const FQuat Camber(FVector::ForwardVector,Centre.Y>0 ? -Angle : Angle);
+        const FQuat Rolling(FRotator(Pitch,0,0));
+        const FTransform Local=Ride(Build);
+        Wheel.SetRelativeTransform(FTransform(Local.GetRotation().Inverse()*Steering*Camber*Rolling,
+            Local.InverseTransformPosition(Centre+FVector(0,0,Lift)),FVector(1,Width,1)));
+    }
+
+    // Only the visual vertex streams are rebuilt. Shape, shot addresses, tyre wear
+    // and dent contacts continue to use the original FVC stored by PrepareFleetPanels.
+    struct FSurface
+    {
+        FGeometry& Out;
+        FVector3f Offset;
+        FVector2f UV{-1.f,-1.f};
+
+        void Triangle(FVector3f A,FVector3f B,FVector3f C,const FVector3f& Outside)
+        {
+            FVector3f N=FVector3f::CrossProduct(C-A,B-A).GetSafeNormal();
+            if (N.IsNearlyZero()) return;
+            if (N.Dot(Outside)<0.f) { Swap(B,C); N=-N; }
+            for (const FVector3f& P:{A,B,C})
+            {
+                Out.Points.Add(P-Offset);
+                Out.Normals.Add(N);
+                Out.UVs.Add(UV);
+            }
+            Out.PaneBits.Add(0);
+        }
+
+        void Quad(FVector3f A,FVector3f B,FVector3f C,FVector3f D,const FVector3f& Outside)
+        {
+            Triangle(A,B,C,Outside);
+            Triangle(A,C,D,Outside);
+        }
+
+        // Two matching loops of a convex solid, with independently lit edge faces.
+        void Solid(TConstArrayView<FVector3f> A,TConstArrayView<FVector3f> B)
+        {
+            FVector3f Centre=FVector3f::ZeroVector;
+            for (int32 I=0;I<A.Num();++I) Centre+=A[I]+B[I];
+            Centre/=float(A.Num()*2);
+            for (int32 I=1;I+1<A.Num();++I)
+            {
+                Triangle(A[0],A[I],A[I+1],A[0]-Centre);
+                Triangle(B[0],B[I],B[I+1],B[0]-Centre);
+            }
+            for (int32 I=0;I<A.Num();++I)
+            {
+                const int32 J=(I+1)%A.Num();
+                Quad(A[I],A[J],B[J],B[I],(A[I]+A[J]+B[J]+B[I])*.25f-Centre);
+            }
+        }
+
+        void Plate(std::initializer_list<FVector2f> Profile,float Y,float Depth)
+        {
+            TArray<FVector3f,TInlineAllocator<8>> A,B;
+            for (const auto& P:Profile)
+            {
+                A.Emplace(P.X,Y-Depth*.5f,P.Y);
+                B.Emplace(P.X,Y+Depth*.5f,P.Y);
+            }
+            Solid(A,B);
+        }
+
+        void End(FName Slot)
+        {
+            const int32 Last=Out.Sections.IsEmpty()?0:Out.Sections.Last().End;
+            if (Last<Out.Points.Num()) Out.Sections.Add({Slot,Out.Points.Num()});
+        }
+    };
+
+    static void Wing(FSurface& S)
+    {
+        S.Plate({{-221.9f,124.9f},{-221.8f,126.1f},{-202.5f,123.4f},{-199.f,122.3f},
+            {-201.8f,121.f},{-209.1f,121.5f}},0,161.2f);
+        for (float Side:{-1.f,1.f})
+        {
+            S.Plate({{-224,120.7f},{-224,130.2f},{-218.4f,130.2f},{-198.6f,125.7f},
+                {-197.2f,121},{-207.3f,117.7f}},80.6f*Side,1.5f);
+            S.Plate({{-206.1f,88.7f},{-193.9f,89.5f},{-193.9f,92.5f},{-206.1f,91.7f}},40.8f*Side,6.7f);
+            S.Plate({{-204.9f,91.2f},{-214.7f,122.9f},{-204.9f,122.3f},{-195.1f,91.5f}},40.8f*Side,2.4f);
+        }
+        S.End(TEXT("gasket"));
+    }
+
+    static void Extensions(FSurface& S,const FKoukiBuild& Build)
+    {
+        for (float Side:{-1.f,1.f})
+        {
+            if (Build.bSkirts)
+            {
+                S.Plate({{-86.3f,12.5f},{-83.8f,23.6f},{-76.5f,22},{-63.3f,19.5f},{-63.3f,12.5f}},80.8f*Side,12.8f);
+                S.Plate({{-63.3f,12.5f},{-63.3f,19.5f},{70,19.5f},{70,12.5f}},80.8f*Side,12.8f);
+                S.Plate({{70,12.5f},{70,19.5f},{87.8f,21.2f},{91,13}},80.8f*Side,12.8f);
+                S.Plate({{-86.3f,12.1f},{-85.1f,14.4f},{90.5f,14.8f},{91.6f,12.5f}},84.6f*Side,10.7f);
+            }
+            if (Build.bLip)
+            {
+                // Outboard and inboard edges of the splitter in plan, from nose to arch.
+                const FVector2f Outer[]={{232,0},{229.8f,31.7f},{223.8f,59.3f},{214,74.3f},{199.9f,82.9f},{172.3f,87},{166.8f,87}};
+                const FVector2f Inner[]={{211.1f,0},{204.3f,29},{197.4f,49},{190.4f,60.1f},{184,66},{172.3f,70},{166.8f,70}};
+                for (int32 Layer=0;Layer<2;++Layer)
+                {
+                    const float Bottom=Layer ? 16.3f : 12.7f, Top=Layer ? 20.8f : 16.8f;
+                    auto Point=[&](FVector2f P,float Z){return FVector3f(P.X-(Layer?3.3f:0.f),P.Y*Side*(Layer?.997f:1.f),Z);};
+                    for (int32 I=1;I<UE_ARRAY_COUNT(Outer);++I)
+                    {
+                        const FVector3f A[]={Point(Outer[I-1],Bottom),Point(Outer[I],Bottom),Point(Inner[I],Bottom),Point(Inner[I-1],Bottom)};
+                        const FVector3f B[]={Point(Outer[I-1],Top),Point(Outer[I],Top),Point(Inner[I],Top),Point(Inner[I-1],Top)};
+                        S.Solid(A,B);
+                    }
+                }
+            }
+        }
+        S.End(TEXT("gasket"));
+    }
+
+    static void Spokes(FSurface& S,int32 Rim,float Side,float Scale)
+    {
+        // Interior of a broad machined face, well inside the alloy mask in the Kouki atlas.
+        S.UV=FVector2f(.12084961f,.37475586f);
+        const int32 Count=Rim==1?5:7;
+        for (int32 I=0;I<Count;++I)
+        {
+            const float Angle=PI*.5f+2.f*PI*I/Count;
+            const FVector3f Along(FMath::Cos(Angle),0,FMath::Sin(Angle)),Across(-Along.Z,0,Along.X);
+            auto P=[&](float R,float L,float Y){return (Along*R+Across*L)*Scale+FVector3f(0,Y*Side,0);};
+            for (float Branch:{-1.f,1.f})
+            {
+                const float Base=Rim==1?0.f:.8f*Branch;
+                const float Tip=Rim==1?0.f:4.25f*Branch;
+                const float A=Rim==1?3.f:1.f, B=Rim==1?2.45f:1.04f;
+                const FVector3f Inner[]={P(5.5f,Base-A,4.2f),P(20.3f,Tip-B,6.6f),P(20.3f,Tip+B,6.6f),P(5.5f,Base+A,4.2f)};
+                const FVector3f Outer[]={P(5.5f,Base-A+.3f,6.4f),P(20.3f,Tip-B+.3f,8.9f),P(20.3f,Tip+B-.3f,8.9f),P(5.5f,Base+A-.3f,6.4f)};
+                S.Solid(Inner,Outer);
+                if (Rim==1) break;
+            }
+        }
+        S.UV=FVector2f(-1,-1);
+    }
+
+    static void SemiSlick(FSurface& S,int32 Level,float Side,float Bead)
+    {
+        // Distances along the sidewall are fractions of the remaining profile.
+        const int32 Steps=Level==0?48:Level==1?32:20;
+        const float Height=31.6f-Bead;
+        auto P=[&](float T,float R,float Y){return FVector3f(FMath::Cos(T)*R,Y*Side,FMath::Sin(T)*R);};
+        auto Strip=[&](FVector2f A,FVector2f B,float From,float Span,int32 Count)
+        {
+            for (int32 I=0;I<Count;++I)
+            {
+                const float T0=From+Span*I/Count,T1=From+Span*(I+1)/Count;
+                S.Quad(P(T0,A.X,A.Y),P(T1,A.X,A.Y),P(T1,B.X,B.Y),P(T0,B.X,B.Y),
+                    P((T0+T1)*.5f,B.Y-A.Y,A.X-B.X));
+            }
+        };
+        const FVector2f Profile[]={{Bead-.25f,-8.9f},{Bead+Height*.54f,-11.05f},{Bead+Height*.89f,-10.3f},
+            {31.6f,-8.58f},{31.6f,8.58f},{Bead+Height*.89f,10.3f},{Bead+Height*.57f,11.05f},
+            {Bead+Height*.46f,11.05f},{Bead+Height*.18f,10.45f},{Bead-.25f,8.9f}};
+        for (int32 I=1;I<UE_ARRAY_COUNT(Profile);++I)
+        {
+            if (I!=4 || Level>=2)
+            {
+                Strip(Profile[I-1],Profile[I],0,2.f*PI,Steps);
+                continue;
+            }
+            FVector2f Start=Profile[I-1];
+            for (float Y:{-5.6f,0.f,5.6f})
+            {
+                for (const FVector2f& End:{FVector2f(31.6f,Y-.45f),FVector2f(30.9f,Y-.29f),FVector2f(30.9f,Y+.29f),FVector2f(31.6f,Y+.45f)})
+                {
+                    Strip(Start,End,0,2.f*PI,Steps);
+                    Start=End;
+                }
+            }
+            Strip(Start,Profile[I],0,2.f*PI,Steps);
+        }
+        S.End(TEXT("rubber"));
+        for (float T:{.47f,.47f+PI})
+            Strip({Bead+Height*.57f,11.16f},{Bead+Height*.49f,11.16f},T,1.19f,Level?12:24);
+        S.End(TEXT("liner"));
+    }
+
+    // Half-open face intervals of the welded islands on the four shipped Kouki
+    // levels. Reduced levels have different spoke counts even across mirrored wheels.
+    static bool ReplaceFace(int32 Total,int32 Face,bool Wheel)
+    {
+        struct FRange { int32 Count,First,End; };
+        static constexpr FRange SpokeRanges[]={
+            {1480,720,1120},{838,431,666},{842,434,665},{841,431,667},{837,430,665},
+            {461,238,347},{467,240,353},{466,243,354},{465,242,353},
+            {415,195,303},{427,207,315},{428,206,316},{422,200,310}};
+        static constexpr FRange WingRanges[]={
+            {1396,474,698},{1396,1172,1396},{699,254,414},{699,539,699},
+            {248,39,125},{248,164,248},{174,24,89},{174,110,174}};
+        const TConstArrayView<FRange> Ranges=Wheel?MakeArrayView(SpokeRanges):MakeArrayView(WingRanges);
+        for (const FRange& R:Ranges)
+            if (R.Count==Total && Face>=R.First && Face<R.End) return true;
+        return false;
+    }
+
+    static TSharedPtr<FGeometry> Draw(const FPart& Part,const FGeometry& Source,const FKoukiBuild& Build,
+        const FKoukiAxle* Axle,int32 Level,bool Bare=false)
+    {
+        auto Result=MakeShared<FGeometry>();
+        FGeometry& Out=*Result;
+        Out.Paint=Source.Paint;
+        Out.Atlas=Source.Atlas;
+        Out.BodyModel=Source.BodyModel;
+        Out.Points.Reserve(Source.Points.Num());
+        Out.UVs.Reserve(Source.Points.Num());
+        Out.Normals.Reserve(Source.Points.Num());
+        FSurface S{Out,Axle ? FVector3f::ZeroVector : FVector3f(Part.Offset)};
+        const bool Lid=Part.Name==TEXT("Boot");
+        const float Side=Part.Offset.Y>0 ? 1.f : -1.f;
+        const float Bead=21.4f+(Axle ? Axle->Diameter*.127f : 0.f);
+        int32 First=0;
+        for (const auto& Section:Source.Sections)
+        {
+            const bool Metal=Section.Slot==TEXT("paint");
+            const bool Tread=Section.Slot==TEXT("rubber");
+            const bool Replace=Metal && (Lid || (Axle && Build.Rim));
+            for (int32 I=First;I<Section.End;I+=3)
+            {
+                if (Axle && (Bare || Build.Tire) && Tread) continue;
+                if (Replace && ReplaceFace((Section.End-First)/3,(I-First)/3,Axle!=nullptr)) continue;
+                Out.PaneBits.Add(Source.Pane(I/3));
+                for (int32 J=I;J<I+3;++J)
+                {
+                    FVector3f P=Source.Points[J];
+                    if (Axle && Axle->Diameter)
+                    {
+                        const float Radius=FMath::Sqrt(P.X*P.X+P.Z*P.Z);
+                        const float Scale=Tread && Radius>21.4f ?
+                            1.f+(Bead-21.4f)*FMath::Max(0.f,31.6f-Radius)/(10.2f*Radius) : Bead/21.4f;
+                        P.X*=Scale;
+                        P.Z*=Scale;
+                    }
+                    Out.Points.Add(P);
+                    Out.Normals.Add(Source.Normals[J]);
+                    Out.UVs.Add(Source.UVs[J]);
+                }
+            }
+            if (Metal && Axle && Build.Rim) Spokes(S,Build.Rim,Side,Bead/21.4f);
+            S.End(Section.Slot);
+            First=Section.End;
+        }
+        if (Lid) Wing(S);
+        else if (!Axle) Extensions(S,Build);
+        else if (Build.Tire && !Bare) SemiSlick(S,Level,Side,Bead);
+        for (const auto& Lower:Source.LowerLODs)
+            Out.LowerLODs.Add(Draw(Part,*Lower,Build,Axle,Out.LowerLODs.Num()+1,Bare));
+        return Result;
+    }
+
+    UStaticMesh* BareWheel(const FGeometry& Source,const FKoukiBuild& Build,const FVector& Hub)
+    {
+        const auto& Axle=Hub.X>0 ? Build.Front : Build.Rear;
+        if (!Build.Rim && !Axle.Diameter) return nullptr;
+        FPart Part;
+        Part.Offset=Hub;
+        const auto Bare=Draw(Part,Source,Build,&Axle,0,true);
+        return PryorsFleetMeshes::Build(*Bare,Bare->Points);
+    }
+
+    TSharedPtr<FGeometry> Customize(const FPart& Part,const FKoukiBuild& Build)
+    {
+        const FKoukiAxle* Axle=nullptr;
+        if (Part.Name==TEXT("Body"))
+        {
+            if (!Build.bSkirts && !Build.bLip) return nullptr;
+        }
+        else if (Part.Name==TEXT("Boot"))
+        {
+            if (!Build.bSpoiler) return nullptr;
+        }
+        else if (Part.Name.ToString().StartsWith(TEXT("Roda_")))
+        {
+            Axle=Part.Offset.X>0 ? &Build.Front : &Build.Rear;
+            if (!Build.Rim && !Build.Tire && !Axle->Diameter) return nullptr;
+        }
+        else return nullptr;
+        return Draw(Part,*Part.Geometry,Build,Axle,0);
+    }
+}

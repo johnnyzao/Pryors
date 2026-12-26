@@ -1,5 +1,6 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsFleetHeight.h"
+#include "PryorsKoukiBuild.h"
 #include "PryorsPassengerPose.h"
 #include "PryorsTyreMeshes.h"
 
@@ -211,6 +212,47 @@ namespace
         }
         return !Reader.IsError() && (!Sheet || !Sheet->IsError()) && !Geometry.Faces.IsEmpty();
     }
+}
+
+void PryorsFleetMeshes::ApplyKoukiPaint(UStaticMeshComponent* Piece,const FKoukiBuild& Setup)
+{
+    const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
+    const int32 Slot=Mesh ? Mesh->GetMaterialIndex(TEXT("paint")) : INDEX_NONE;
+    UMaterialInterface* Stock=Slot==INDEX_NONE ? nullptr : Mesh->GetMaterial(Slot);
+    if (!Stock || Stock->GetFName()!=TEXT("MI_Car_kouki")) return;
+    if (Setup.Paint==0)
+    {
+        // Drop just this override. Broken panes, lamps and the original coat remain independent.
+        if (Piece->GetMaterial(Slot)!=Stock) Piece->SetMaterial(Slot,nullptr);
+        return;
+    }
+
+    static TWeakObjectPtr<UMaterialInterface> WorkshopMaterial;
+    if (!WorkshopMaterial.IsValid())
+    {
+        WorkshopMaterial=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Vehicles/M_KoukiWorkshop.M_KoukiWorkshop"));
+        if (!WorkshopMaterial.IsValid()) return;
+    }
+    // Keep lights on primitive data 4-7. Workshop vectors are explicit material
+    // overrides, retained even if the component recreates its scene proxy.
+    auto* Paint=Cast<UMaterialInstanceDynamic>(Piece->GetMaterial(Slot));
+    if (!Paint || Paint->Parent!=WorkshopMaterial.Get())
+    {
+        Paint=Piece->CreateDynamicMaterialInstance(Slot,WorkshopMaterial.Get());
+        if (!Paint) return;
+    }
+    const auto Set=[Paint](FName Name,FColor Swatch,float Extra=0.f)
+    {
+        FLinearColor RGB=FLinearColor::FromSRGBColor(Swatch);
+        RGB.A=Extra;
+        Paint->SetVectorParameterValue(Name,RGB);
+    };
+    Set(TEXT("Body"),Setup.Body,float(Setup.Finish));
+    Set(TEXT("Secondary"),Setup.Secondary);
+    Set(TEXT("Trim"),Setup.Trim);
+    Set(TEXT("Rims"),Setup.Rims,Setup.bMetal ? 1.f : 0.f);
+    Set(TEXT("Cabin"),Setup.Interior);
+    Set(TEXT("Side"),Setup.Side);
 }
 
 UMaterialInterface* PryorsFleetMeshes::SkinMaterial(FName Skin)
