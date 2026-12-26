@@ -269,8 +269,10 @@ void UPryorsGuild::DrawSocial(const FPryorsSocialCanvas& View)
     const float X=View.W-335,Y=View.H*.5f-150;
     if (AlertUntil>FPlatformTime::Seconds() && !Notice.IsEmpty())
     {
-        B.Panel(View.W*.5f-235,96,470,40,Night.CopyWithNewOpacity(.95f),9);
-        B.Say(Notice,View.W*.5f,116,18,Paper,440,1);
+        // It waits for what the match has to say in the same place.
+        const auto* User=Cast<APryorsPlayerController>(&PC);
+        if (!User || PryorsPrompt::Refused(*User) || PC.GetWorld()->GetTimeSeconds()>=User->MessageUntil)
+            PryorsPrompt::Event(B,Notice,bAlertDanger ? PryorsNotice::EKind::Danger : PryorsNotice::EKind::Info);
     }
     if (!Registered() || !PryorsKeys::Down(&PC,EPryorsAction::Scores)) return;
     struct FRow { FString Id,Name; int32 Kind; };
@@ -493,22 +495,17 @@ void APryorsHUD::DrawHUD()
     {
         if (!bUsing && !bTaking && Menu->SaleStart<0) PryorsPrompt::Action(Board,*Menu,Where,What,Seconds);
     };
-    const auto DrawNotice=[&](float Top)
-    {
-        if (GetNetMode()!=NM_Standalone) return;
-        auto* Link=World->GetGameInstance()->GetSubsystem<UPryorsConnection>();
-        if (!Link || Link->Notice.IsEmpty()) return;
-        FDrum{{Board}}.Band(CX,Top,900,65,.86f);
-        Board.Text(Link->Notice,CX,Top+7,Coral,1.17f,565,true);
-        Board.Text(TEXT("Quit the game and reconnect with Join."),CX,Top+37,Ivory,.94f,565,true);
-    };
-    DrawNotice(100);
+    if (GetNetMode()==NM_Standalone)
+        if (const auto* Link=World->GetGameInstance()->GetSubsystem<UPryorsConnection>(); Link && !Link->Notice.IsEmpty())
+            PryorsPrompt::Event(Board,Link->Notice==PryorsConnection::HostLost ? TEXT("Connection lost / Quit and join again") : Link->Notice,
+                PryorsNotice::EKind::Danger);
     if (P->Out() && !bMap)
     {
-        FDrum{{Board}}.Band(CX,CY+60,560,86,.82f);
-        Board.Title(TEXT("Down"),CX-60,CY+84,30,Coral,120);
-        Board.Text(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now)))),
-            CX,CY+108,Ivory,1.06f,260,true);
+        // In the place of the knocked state, which comes before it.
+        const FDrum Pen=PryorsPrompt::Pen(Board);
+        PryorsNotice::Show(Pen,PryorsNotice::EKind::Info,PryorsText::Show(TEXT("Down"))+TEXT(" / ")+
+            PryorsText::Show(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now))))),
+            W/Pen.Scale*.5f,H/Pen.Scale*.5f+77);
         return;
     }
     bool bOrbitActive=false;
@@ -876,17 +873,7 @@ void APryorsHUD::DrawHUD()
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)
-        {
-            FDrum{{Board}}.Band(CX,CY+64,640,121,.82f);
-            Board.Note(TEXT("Decode from right to left"),CX,CY+90,17,Ivory,366,true);
-            const TCHAR* Symbols[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
-            for (int32 I=0;I<3;++I)
-            {
-                const int32 Digit=User->Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10;
-                Board.Panel(CX+53-I*105,CY+114,104,47,I<User->Decoded ? Mint : Night,3);
-                Board.Label(Symbols[Digit],CX+105-I*105,CY+138,20,I<User->Decoded ? Ink : Yellow,94,true);
-            }
-        }
+            PryorsPrompt::Code(Board,User->Cipher,User->Decoded);
         PryorsPrompt::Notice(Board,*User);
         return;
     }

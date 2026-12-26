@@ -116,7 +116,7 @@ namespace PryorsHeistAdmin
             if (!PC.FieldReady()) Menu.Status = TEXT("Enter a city or TestZone to use the backpack.");
             else if (PC.GrantHeistItem(Kind))
                 Menu.Status = FString::Printf(TEXT("Added to the backpack: %s"), *Grid::Describe(Kind).Name);
-            else Menu.Status = TEXT("No space in backpack");
+            else Menu.Status = TEXT("Backpack full");
         }
         else if (Index >= Piece && Index < Piece + ModelCount)
         {

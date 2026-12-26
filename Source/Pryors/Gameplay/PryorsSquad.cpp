@@ -116,7 +116,6 @@ void APryorsCharacter::DownTick(float Dt)
         else if (Now>=RescueEnd)
         {
             StopRescue(false);
-            Notice(Helper,TEXT("Squad mate revived"));
             StandUp(PryorsDown::ReviveHealth);
             return;
         }
@@ -196,8 +195,6 @@ void APryorsGameMode::Fall(APryorsCharacter* Victim)
     if (Holder.Get()==Victim) DropCase(false);
     Victim->Knock();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_KNOCK squad=%d mate=%d syringe=%d"),Squad,int32(bMate),int32(Victim->CarriesSyringe()));
-    Notice(Victim,bMate ? TEXT("Knocked   /   Wait for your squad") :
-        Victim->CarriesSyringe() ? TEXT("Knocked   /   Use the syringe") : TEXT("Knocked"));
 }
 
 bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)

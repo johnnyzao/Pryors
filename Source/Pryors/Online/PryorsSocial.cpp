@@ -43,8 +43,9 @@ namespace
     }
 }
 
-void UPryorsGuild::Alert(const FString& Message)
+void UPryorsGuild::Alert(const FString& Message,bool bDanger)
 {
+    bAlertDanger=bDanger;
     Notice=PryorsText::Show(Message);
     AlertUntil=FPlatformTime::Seconds()+6.;
 }
@@ -98,9 +99,9 @@ void UPryorsGuild::ReadSocial(const TSharedPtr<FJsonObject>& Json,PryorsGuild::F
     if (Availability!=4)
     {
         if (Next.Incoming.ContainsByPredicate([&](const auto& I){return !State.Incoming.ContainsByPredicate([&](const auto& Old){return Old.Id==I.Id;});}))
-            Alert(TEXT("New guild invitation"));
+            Alert(TEXT("Guild invitation"));
         else if (Next.Invites.ContainsByPredicate([&](const auto& I){return !State.Invites.ContainsByPredicate([&](const auto& Old){return Old.Squad==I.Squad;});}))
-            Alert(TEXT("New squad invitation"));
+            Alert(TEXT("Squad invitation"));
         else if (Next.Requests.Num()>State.Requests.Num()) Alert(TEXT("New membership request"));
         else if (Next.bLaunch && !State.bLaunch) Alert(TEXT("Your squad is ready"));
         else if (State.bGuild && !Next.bGuild) Alert(TEXT("You left the guild"));
@@ -322,7 +323,7 @@ bool UPryorsGuild::SocialTick(float)
             if (Retry==1)
             {
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_SOCIAL offline"));
-                Alert(TEXT("The guild service is not answering. Check its address."));
+                Alert(TEXT("Guild service not answering / Check its address"),true);
             }
             return;
         }

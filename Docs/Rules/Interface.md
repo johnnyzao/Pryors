@@ -29,6 +29,17 @@ The player approved it on 26 December 2026 for the settings panel, the guild cab
 
 The inventory in the match and the city shops keep their layout, colours, prices and numbers, chosen on 26 December 2026. Only their titles, object names, tabs, buttons and key captions use Grenze Gotisch, with the first letter as a capital. No ink on these pages, and the hotbar stays as it is.
 
+## Notices · Traço
+
+Mandatory for every loose notice over the game or the basement, now and in the future. The player approved it on 26 December 2026.
+
+- Draw every notice with `PryorsNotice::Show`, on the match canvas and in Slate menus alike, or with `PryorsNotice::Banner` where there is no HUD. Never give a notice a band, box, plate, colour or lettering of its own.
+- From the server and from gameplay code, send `CityNotice(Message)` for an event, `CityNotice(Message,true)` for a refusal and `CityNotice(Message,false,true)` for danger. `PryorsPrompt::Notice` puts each one in its place.
+- **Event:** bone letters under the compass, for 3.5 s. **Refusal:** the same letters at the object, after a rust cross. **Danger**, only for a loss, an alarm or a failure: a rust stroke of paint under the first line, for 6 s. Rust never colours the letters.
+- The lettering is Grenze Gotisch, with only the first letter as a capital. It is chosen in `PryorsNotice::Face` and nowhere else. The captions beside the keys keep theirs.
+- Say what happened in two to four words. The next step goes after " / ", on its own line. Send nothing for what is already seen or heard, and when something is missing before an action, let the caption show the dead key and say what is missing.
+- Messages inside a page, such as the feedback of a shop or of the inventory, belong to the design of that page.
+
 ## Internal icons · Haze
 
 - Use the [Haze icons in Salt & Cobalt](../../Docs/Identity/Icons.md) by default. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.

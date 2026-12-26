@@ -2,6 +2,7 @@
 #include "PryorsWardrobeSet.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsNametags.h"
+#include "PryorsNotice.h"
 #include "PryorsKeys.h"
 #include "PryorsTrade.h"
 #include "PryorsHaze.h"
@@ -186,10 +187,9 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     if (const UPryorsGuild* GuildAlert=Player.GetGameInstance()->GetSubsystem<UPryorsGuild>();
         GuildAlert && !Player.GuildPage.bOpen && !GuildAlert->Notice.IsEmpty() && GuildAlert->AlertUntil>FPlatformTime::Seconds())
     {
-        const auto AlertFill=Color(12,23,38,.96f);
-        const float W=PryorsDrumMenu::FPen::Width(GuildAlert->Notice,13/.75f)+44;
-        Round(PryorsMenu::Right-W,162,W,44,8,AlertFill,Gold.CopyWithNewOpacity(.55f),1.f);
-        Text(PryorsMenu::Right-W+22,172,13,*GuildAlert->Notice,White,FName("Bold"));
+        // The menu counts 1280 units across and the notices 1600.
+        const auto Kind=GuildAlert->bAlertDanger ? PryorsNotice::EKind::Danger : PryorsNotice::EKind::Info;
+        PryorsNotice::Show(Pen,Kind,GuildAlert->Notice,PryorsMenu::Right*1.25f-PryorsNotice::Width(GuildAlert->Notice,Kind)*.5f,222);
     }
 
     // The bar and the title come last, when the name has reached its corner.

@@ -221,11 +221,11 @@ void UPryorsGuild::Send(const FString& Verb,const FString& Path,const TSharedPtr
         if (Code) FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Response->GetContentAsString()),Json);
         Self->bReached=Code>0 && Code<500 && Code!=401;
         if (bBackground) { Done(Code,Json); return; }
-        if (!Code) Self->Error=TEXT("The guild service is not answering. Check its address.");
+        if (!Code) Self->Error=TEXT("Guild service not answering / Check its address");
         else if (Code>=400) Self->Error=GuildFailure(Json,Code);
         else Self->Error.Reset();
         UE_LOG(LogTemp,Display,TEXT("PRYORS_GUILD http=%d busy=0"),Code);
-        if (!Self->Error.IsEmpty()) Self->Alert(Self->Error);
+        if (!Self->Error.IsEmpty()) Self->Alert(Self->Error,true);
         Done(Code,Json);
         ++Self->Revision;
     });

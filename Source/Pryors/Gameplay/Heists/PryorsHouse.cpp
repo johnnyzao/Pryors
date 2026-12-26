@@ -275,7 +275,7 @@ void APryorsHouse::Check()
                 SiteId==29 ? TEXT("Alarm / Electronics Store") : SiteId==30 ? TEXT("Alarm / Pawn Shop") :
                 SiteId==31 ? TEXT("Alarm / Hospital") : SiteId==32 ? TEXT("Alarm / Jewelry Store") :
                 SiteId==33 ? TEXT("Alarm / Dock Warehouse") : SiteId==34 ? TEXT("Alarm / Marina Yacht") :
-                SiteId==35 ? TEXT("Alarm / Police Station") : TEXT("Alarm / Bay Bank"));
+                SiteId==35 ? TEXT("Alarm / Police Station") : TEXT("Alarm / Bay Bank"),false,true);
         }
     }
     if (SiteId==36 && SiteStatus==2 && Cycle.Alert.State==BayHeists::Alarm::Silent &&

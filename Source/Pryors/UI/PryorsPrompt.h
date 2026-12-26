@@ -5,6 +5,7 @@
 #include "PryorsDrumCanvas.h"
 #include "PryorsKeyArt.h"
 #include "PryorsKeys.h"
+#include "PryorsNotice.h"
 #include "PryorsSettings.h"
 #include "PryorsText.h"
 #include "Components/StaticMeshComponent.h"
@@ -68,8 +69,13 @@ namespace PryorsPrompt
 
     // A key that does nothing now: what the caption says is missing.
     inline const FString Locked=TEXT("—");
-    // Refusals are lighter than the danger of the menus, because they are written straight over the scene.
-    inline const FLinearColor Refusal=Paint(0xDE5C44);
+
+    // A refusal takes the place of the last object that was looked at. For objects with no caption of their own.
+    inline void Mark(const APryorsPlayerController& PC,const FVector& Where)
+    {
+        PC.PromptAt=Where;
+        PC.PromptSeen=PC.GetWorld()->GetTimeSeconds();
+    }
 
     // Seconds above zero mean that the key is held, and from three on the wait is written. Line stacks a second key under the first.
     inline void Action(const FClay& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& Key,
@@ -95,7 +101,7 @@ namespace PryorsPrompt
         const float X=At.X-Total*.5f;
         const bool bLocked=Key==Locked;
         PryorsKeyArt::Key(B,X,At.Y,Cap,High,Px,Key,bLocked ? .5f*Shown : Shown,Seconds>0);
-        Ink(B,Text,X+Cap+10,At.Y,Px,(bLocked ? PryorsInk::Steel : PryorsInk::Bone).CopyWithNewOpacity(Shown));
+        Ink(B,Text,X+Cap+10,At.Y,Px,PryorsInk::Bone.CopyWithNewOpacity(Shown));
         if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,PryorsInk::Steel.CopyWithNewOpacity(Shown));
     }
 
@@ -144,40 +150,44 @@ namespace PryorsPrompt
         Held(B,From+First+Gap,Y+141,Space,Quit,true);
     }
 
+    // The three directions of a vault, as keys. Decode from the right: the ones already read fade.
+    inline void Code(const FClay& Base,int32 Cipher,int32 Decoded)
+    {
+        constexpr float Px=20,High=Px*1.6f,Gap=18;
+        const TCHAR* Names[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
+        const FDrum B=Pen(Base);
+        const float X=B.Canvas.SizeX/B.Scale*.5f,Y=B.Canvas.SizeY/B.Scale*.5f;
+        float Cap=High;
+        for (const TCHAR* Name : Names) Cap=FMath::Max(Cap,Wide(B,Name,Px)+Px*.7f);
+        PryorsNotice::Show(B,PryorsNotice::EKind::Info,TEXT("Right to left"),X,Y+88);
+        for (int32 I=0;I<3;++I)
+        {
+            const int32 Digit=FMath::Clamp(Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10,0,3);
+            PryorsKeyArt::Key(B,X+(1-I)*(Cap+Gap)-Cap*.5f,Y+134,Cap,High,Px,Names[Digit],Decoded>I ? .4f : 1.f);
+        }
+    }
+
     // What happened goes under the compass, with the next step on a second line.
-    inline void Event(const FClay& Base,const FString& Message)
+    inline void Event(const FClay& Base,const FString& Message,PryorsNotice::EKind Kind=PryorsNotice::EKind::Info,float Alpha=1)
     {
         const FDrum B=Pen(Base);
-        const float X=B.Canvas.SizeX/B.Scale*.5f;
-        FString Head,Next;
-        // The table holds whole messages, so translate before splitting.
-        if (PryorsText::Show(Message).Split(TEXT(" / "),&Head,&Next))
-        {
-            Head=PryorsType::Upper(Head.TrimStartAndEnd());
-            Next.TrimStartAndEndInline();
-            // Long lines go below the objective, which reaches x=626.
-            // The visual sounds take the row under the compass when that style is on.
-            const bool bFree=PryorsSettings::SoundStyle()!=PryorsSettings::ESoundStyle::Compass;
-            const float Y=bFree && FMath::Max(Wide(B,Head,26,PryorsType::EFace::Title),Wide(B,Next,24))<=340 ? 132 : 225;
-            Ink(B,Head,X,Y,26,Paper,760,1,PryorsType::EFace::Title);
-            Ink(B,Next,X,Y+32,24,Paper,760,1);
-        }
-        else Ink(B,Message,X,225,24,Paper,900,1);
+        // Long lines go below the objective, which reaches x=626.
+        // The visual sounds take the row under the compass when that style is on.
+        const bool bFree=PryorsSettings::SoundStyle()!=PryorsSettings::ESoundStyle::Compass;
+        PryorsNotice::Show(B,Kind,Message,B.Canvas.SizeX/B.Scale*.5f,
+            bFree && PryorsNotice::Width(Message,Kind)<=340 ? 132 : 225,Alpha);
     }
 
     // A refusal takes the place of the caption that was just used, or sits under the crosshair.
     inline void Notice(const FClay& Base,const APryorsPlayerController& PC)
     {
+        using PryorsNotice::EKind;
         const double Now=PC.GetWorld()->GetTimeSeconds();
         if (Now>=PC.MessageUntil) return;
-        if (!Refused(PC)) { Event(Base,PC.CityMessage); return; }
+        if (!Refused(PC)) { Event(Base,PC.CityMessage,PC.bMessageDanger ? EKind::Danger : EKind::Info); return; }
         const FDrum B=Pen(Base);
         FVector2D At(B.Canvas.SizeX/B.Scale*.5f,B.Canvas.SizeY/B.Scale*.5f+70);
-        if (Now-PC.PromptSeen<.5) At=Place(B,PC,PC.PromptAt,240);
-        const float Half=FMath::Min(Wide(B,PC.CityMessage,20),480.f)*.5f;
-        const float X=At.X-Half-9;
-        B.Line(X-5,At.Y-5,X+5,At.Y+5,Refusal,3);
-        B.Line(X-5,At.Y+5,X+5,At.Y-5,Refusal,3);
-        Ink(B,PC.CityMessage,At.X+9,At.Y,20,Refusal,480,1);
+        if (Now-PC.PromptSeen<.5) At=Place(B,PC,PC.PromptAt,PryorsNotice::Width(PC.CityMessage,EKind::Refusal)*.5f);
+        PryorsNotice::Show(B,EKind::Refusal,PC.CityMessage,At.X,At.Y);
     }
 }

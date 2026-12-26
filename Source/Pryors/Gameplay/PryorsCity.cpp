@@ -49,11 +49,12 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldOwner);
 }
 
-void APryorsPlayerController::CityNotice_Implementation(const FString& Message,bool bRefused)
+void APryorsPlayerController::CityNotice_Implementation(const FString& Message,bool bRefused,bool bDanger)
 {
     CityMessage=Message;
     bMessageRefused=bRefused;
-    MessageUntil=GetWorld()->GetTimeSeconds()+3.5;
+    bMessageDanger=bDanger;
+    MessageUntil=GetWorld()->GetTimeSeconds()+(bDanger ? 6. : 3.5);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY notice=%s"),*Message);
 }
 
@@ -268,7 +269,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
     if (!Block && !PC->FieldFitsCase())
     {
         Decoded=2;
-        Notify(TEXT("Free a two-by-two area for the bag"),true);
+        Notify(TEXT("Make 2 × 2 room for the bag"),true);
         return;
     }
     if (!Rules.Pickup(PS->GetPlayerId(),Rules.Revision)) return;
@@ -278,7 +279,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
     GS->bLocked=false;
     BankTimeout=0;
     Publish();
-    Notify(TEXT("Vault open   /   Take the bag to the loading dock"));
+    Notify(TEXT("Vault open / Take the bag to the dock"));
 }
 
 void APryorsGameMode::CityTick(float Dt)

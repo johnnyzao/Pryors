@@ -79,8 +79,9 @@ public:
     virtual void Deinitialize() override;
     void DrawSocial(const struct FPryorsSocialCanvas& View);
     void Prove(class APryorsPlayerState* PS,const FString& Challenge);
-    void Alert(const FString& Message);
+    void Alert(const FString& Message,bool bDanger=false);
     double AlertUntil=0;
+    bool bAlertDanger=false;
     // Lists up to 20 guilds whose name or tag matches; an empty query lists the biggest ones.
     void Browse(const FString& Query);
     TArray<PryorsGuild::FFound> Found;

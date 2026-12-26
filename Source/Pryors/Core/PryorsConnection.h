@@ -19,7 +19,8 @@ enum class EPryorsTestZonePractice : uint8 { Restart, ClearCars, Targets };
 
 namespace PryorsConnection
 {
-    inline constexpr TCHAR Full[]=TEXT("Match full.");
+    inline constexpr TCHAR Full[]=TEXT("Match full");
+    inline constexpr TCHAR HostLost[]=TEXT("Connection lost");
     inline constexpr TCHAR Version[]=TEXT("The two games have different versions. Update both and try again.");
 }
 
@@ -84,12 +85,12 @@ public:
     double NextAction=0;
     double MessageUntil=0;
     FString CityMessage;
-    bool bMessageRefused=false;
+    bool bMessageRefused=false,bMessageDanger=false;
     // Last object with a caption on screen, so that a refusal can take its place.
     mutable FVector PromptAt=FVector::ZeroVector;
     mutable double PromptSeen=-10,PromptStart=0;
-    // Refused marks an action that did not happen. Everything else is an event.
-    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false);
+    // Refused marks an action that did not happen. Danger marks a loss, an alarm or a failure, and stays longer. The rest is an event.
+    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false,bool bDanger=false);
     // The local base supplies a single initial profile. Only the server changes it during a visit.
     PryorsCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;

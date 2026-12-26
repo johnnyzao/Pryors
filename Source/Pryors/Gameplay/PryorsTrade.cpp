@@ -84,9 +84,9 @@ void APryorsPlayerController::ClientAskBase_Implementation()
         const bool Recovery=VaultSession->NeedsRecovery();
         VaultSession.Reset();
         ServerVaultResult(-1,false);
-        CityNotice(Busy ? TEXT("Vault in use or unavailable. Close the other session and rejoin.") :
-            Recovery ? TEXT("Unresolved vault transaction. Keep the pending receipt for recovery.") :
-            TEXT("Vault unreadable. Purchases and deposits suspended."));
+        CityNotice(Busy ? TEXT("Vault in use / Close the other session") :
+            Recovery ? TEXT("Vault transaction pending / Keep the receipt") :
+            TEXT("Vault unreadable / Purchases and deposits stopped"),false,true);
         return;
     }
     LastSavedBase=VaultSession->Journal.Current;
@@ -184,9 +184,9 @@ void APryorsPlayerController::ClientStatement_Implementation(const FString& Data
         bVaultRejected=true;
         bHasBase=false;
         UE_LOG(LogTemp,Warning,TEXT("PRYORS_CITY payout=%d saved=0 credits=%d value=%d"),Job,NewBase.Credits,Value);
-        CityNotice(Journal.Conflict && Journal.Pending ? TEXT("Unresolved vault transaction. Keep the pending receipt for recovery.") :
-            Journal.Pending ? TEXT("Vault payment pending. Rejoin to retry.") :
-            TEXT("Vault changed or inaccessible. Transaction not saved."));
+        CityNotice(Journal.Conflict && Journal.Pending ? TEXT("Vault transaction pending / Keep the receipt") :
+            Journal.Pending ? TEXT("Vault payment pending / Rejoin to retry") :
+            TEXT("Vault unavailable / Transaction not saved"),false,true);
         return;
     }
     LastSavedBase=Journal.Current;

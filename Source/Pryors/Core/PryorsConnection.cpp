@@ -11,7 +11,7 @@
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
 #include "GameFramework/CharacterMovementComponent.h"
-#include "PryorsFonts.h"
+#include "PryorsNotice.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "PryorsGameState.h"
@@ -25,11 +25,6 @@
 #include "TimerManager.h"
 #include "Widgets/Layout/SBorder.h"
 #include "Widgets/Text/STextBlock.h"
-
-namespace PryorsConnection
-{
-    constexpr auto HostLost=TEXT("Connection to the host lost.");
-}
 
 namespace
 {
@@ -75,7 +70,7 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
         if (!bFull && Notice==PryorsConnection::Full) return;
         if (!bVersion && Notice==PryorsConnection::Version) return;
         Notice=bFull ? PryorsConnection::Full : bVersion ? PryorsConnection::Version :
-            Type==ENetworkFailure::PendingConnectionFailure ? TEXT("Could not join the match.") :
+            Type==ENetworkFailure::PendingConnectionFailure ? TEXT("Could not join the match") :
             PryorsConnection::HostLost;
         UE_LOG(LogTemp,Display,TEXT("PRYORS_CONNECTION %s %s"),bFull ? TEXT("FULL") : bVersion ? TEXT("VERSION") : TEXT("LOST"),*Notice);
     });
@@ -90,17 +85,8 @@ void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
         if (!FApp::CanEverRender()) return;
         auto* Viewport=World->GetGameViewport();
         if (!Viewport) return;
-        const auto Banner=SNew(SBorder).Visibility(EVisibility::HitTestInvisible)
-            .HAlign(HAlign_Center).VAlign(VAlign_Top).Padding(12)
-            .BorderImage(FCoreStyle::Get().GetBrush("NoBorder"))
-            [
-                SNew(SBorder).Padding(12).BorderBackgroundColor(FLinearColor(.02f,.04f,.08f))
-                [
-                    SNew(STextBlock).Font(PryorsType::Font(PryorsType::EFace::Text,11)).ColorAndOpacity(FLinearColor::White)
-                    .Text(FText::FromString(PryorsText::Show(Notice==PryorsConnection::Version ? Notice :
-                        Notice+TEXT("   Check the address and try again."))))
-                ]
-            ];
+        const auto Banner=PryorsNotice::Banner(PryorsNotice::EKind::Danger,Notice==TEXT("Could not join the match") ?
+            TEXT("Could not join the match / Check the address and try again") : Notice);
         Viewport->AddViewportWidgetContent(Banner,100);
         const bool bHostLost=Notice==PryorsConnection::HostLost;
         if (bHostLost) HostNotice=Banner;
@@ -205,14 +191,14 @@ void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,in
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
     // Only the admin menu chooses a rarity; the server ignores it from anyone else.
-    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("No space in backpack"),true);
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("Backpack full"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
+    if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("Backpack full"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat,bool bStartDriving,int32 Skin)

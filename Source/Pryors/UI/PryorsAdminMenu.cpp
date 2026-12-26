@@ -538,7 +538,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         {
             // The room's weapons live in the field inventory, the same path as the TestZone shop.
             Status = PC.EquipTestZoneItem(Runner, Design, Rarity) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
-                FString(TEXT("No space in backpack"));
+                FString(TEXT("Backpack full"));
         }
         else
         {
@@ -580,7 +580,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         if (PC.FieldReady() &&
             !PC.GrantHeistItem(uint8(PryorsFieldGrid::UtilityBase+Entry.Index)))
         {
-            Status = TEXT("No space in backpack");
+            Status = TEXT("Backpack full");
             break;
         }
         Runner.ServerUtility(uint8(Entry.Index + 1));
@@ -594,7 +594,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             if (!PC.FieldReady() || !PC.GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
                 Status = TEXT("Drink this in TestZone");
             else Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
-                TEXT("No space in backpack");
+                TEXT("Backpack full");
             break;
         }
         if (bForceWorldSpawn && Entry.Index == PryorsTrade::Plate)
@@ -618,7 +618,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         else
         {
             if (!PC.FieldFitsTradeItem(uint8(Entry.Index)))
-                Status = TEXT("No space in backpack");
+                Status = TEXT("Backpack full");
             else
             {
                 Kit.Carry += PryorsTrade::Unit(Entry.Index);
@@ -692,21 +692,21 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         if (Entry.Index <= 0) return;
         if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
-            FString(TEXT("No space in backpack"));
+            FString(TEXT("Backpack full"));
         break;
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::AmmoCount) return;
         if (!PC.FieldReady()) Status = TEXT("Ammunition needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldAmmo(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
-            FString(TEXT("No space in backpack"));
+            FString(TEXT("Backpack full"));
         break;
 
     case PouchItem:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::PouchCount) return;
         if (!PC.FieldReady()) Status = TEXT("The pouch needs the backpack of the city or TestZone.");
         else Status = PC.GrantFieldPouch(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
-            FString(TEXT("No space in backpack"));
+            FString(TEXT("Backpack full"));
         break;
 
     case TestAction:

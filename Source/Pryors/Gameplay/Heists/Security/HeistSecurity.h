@@ -57,7 +57,7 @@ private:
     TWeakObjectPtr<APryorsFieldCache> DrillPanel;
     UFUNCTION() void ApplyVault(uint8 OldPhase);
     void PublishVault();
-    void NotifyCrew(const FString& Message) const;
+    void NotifyCrew(const FString& Message,bool bDanger=false) const;
 
     FTimerHandle DoorTimer;
     bool bLocked=false;

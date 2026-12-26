@@ -891,7 +891,7 @@ void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,b
     if (GS->bCity && !GS->Block)
         if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase())
         {
-            PC->CityNotice(TEXT("Free a two-by-two area for the bag"),true);
+            PC->CityNotice(TEXT("Make 2 × 2 room for the bag"),true);
             return;
         }
     if (GS->bLocked || GS->Cargo)

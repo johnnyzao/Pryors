@@ -252,12 +252,12 @@ void AHeistSecurity::PublishVault()
     ForceNetUpdate();
 }
 
-void AHeistSecurity::NotifyCrew(const FString& Message) const
+void AHeistSecurity::NotifyCrew(const FString& Message,bool bDanger) const
 {
     for (const auto& Member:Admitted)
         if (auto* Runner=Member.Get(); Runner && Permitted(*Runner))
             if (auto* PC=Cast<APryorsPlayerController>(Runner->GetController()))
-                PC->CityNotice(Message);
+                PC->CityNotice(Message,false,bDanger);
 }
 
 #if !UE_BUILD_SHIPPING
@@ -321,7 +321,7 @@ bool AHeistSecurity::UseVault(APryorsCharacter& Runner,APryorsFieldCache* Panel)
 
     if (Index!=14)
     {
-        PC->CityNotice(DrillJammed() ? TEXT("Drill jammed / Use the drill to restart") : TEXT("Gate open / Go to the drill"));
+        PC->CityNotice(DrillJammed() ? TEXT("Drill jammed / Use the drill to restart") : TEXT("Gate open / Go to the drill"),false,DrillJammed());
         return true;
     }
     const double Now=GetWorld()->GetTimeSeconds();
@@ -432,7 +432,7 @@ bool AHeistSecurity::Enter(APryorsCharacter& Runner,int32 Side)
         const bool Fresh=Entry.Arm(Alert,GetWorld()->GetTimeSeconds(),PS->GetPlayerId());
         Home->Crime(Runner);
         if (Fresh && Entry.Delay && Alert.State==BayHeists::Alarm::Pending)
-            PC->CityNotice(FString::Printf(TEXT("Bank alarm in %d s"),Entry.Delay));
+            PC->CityNotice(FString::Printf(TEXT("Bank alarm in %d s"),Entry.Delay),false,true);
         return true;
     }
     if (Side!=2) return true;
@@ -452,7 +452,7 @@ void AHeistSecurity::CheckDoors()
     if (SiteId==36 && Vault.Advance(GetWorld()->GetTimeSeconds()))
     {
         PublishVault();
-        NotifyCrew(DrillJammed() ? TEXT("Drill jammed / Use the drill to restart") : TEXT("Vault open / Collect the gold"));
+        NotifyCrew(DrillJammed() ? TEXT("Drill jammed / Use the drill to restart") : TEXT("Vault open / Collect the gold"),DrillJammed());
     }
     uint8 Next=StateBits & CameraMask;
     bool Nearby=false;

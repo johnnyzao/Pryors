@@ -45,7 +45,7 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
     using namespace PryorsTrade;
     if (!Store && !Wear(Id) && !FieldFitsTradeItem(uint8(Id)))
     {
-        CityNotice(TEXT("No space in backpack"),true);
+        CityNotice(TEXT("Backpack full"),true);
         return;
     }
     const int32 Balance=Wallet.Credits;
@@ -60,8 +60,8 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
     }
     if (Id>=Harbor && Id<=Riverside)
         if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
-    CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),Store ? TEXT("Stored in the shop") :
-        Wear(Id) ? TEXT("Equipped") : TEXT("Added to cargo")));
+    // What is worn or carried is already seen in the backpack.
+    if (Store) CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),TEXT("Stored in the shop")));
     ClientStatement(Wallet.Encode(),-2,Balance-Wallet.Credits);
 }
 
@@ -104,9 +104,8 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
         if (Cost<=0) return;
         if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor),true); return; }
         // Grant is all-or-nothing, including partial stacks. Only the debit belongs in the vault.
-        if (!GrantHeistItem(Kind)) { CityNotice(TEXT("No space in backpack"),true); return; }
+        if (!GrantHeistItem(Kind)) { CityNotice(TEXT("Backpack full"),true); return; }
         Wallet.Credits-=Cost;
-        CityNotice(FString::Printf(TEXT("%s   /   %s"),*Def.Name,TEXT("Added to cargo")));
         ClientStatement(Wallet.Encode(),-2,Cost);
         return;
     }

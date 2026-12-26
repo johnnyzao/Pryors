@@ -63,15 +63,15 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         if (GS.bAlpha && People<2)
         {
             const UWorld* World=P.GetWorld();
-            UI.Panel(24,95,321,62,Paint(0x0C1726,.88f),8);
+            const FDrum Bare{UI};
             const bool Hosting=World->GetNetMode()==NM_ListenServer;
-            UI.Say(Hosting ? TEXT("Waiting for the other player") : World->GetNetMode()==NM_Client ? TEXT("Alone in the room") : TEXT("Could not open the room"),40,113,15,Paper,289);
+            PryorsPrompt::Ink(Bare,Hosting ? TEXT("Waiting for a player") : World->GetNetMode()==NM_Client ? TEXT("Alone in the room") : TEXT("Could not open the room"),24,113,15,PryorsInk::Bone,305);
             if (Hosting)
             {
                 // The private network address comes first. The port is the one the room really opened.
                 const auto& Addresses=PryorsAlpha::HostAddresses();
-                UI.Say(Addresses.IsEmpty() ? TEXT("No local network available") :
-                    FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),40,138,18,Sand,289);
+                PryorsPrompt::Ink(Bare,Addresses.IsEmpty() ? TEXT("No local network available") :
+                    FString::Printf(TEXT("%s:%d"),*Addresses[0],World->URL.Port),24,138,18,PryorsInk::Bone,305);
             }
         }
         if (Shop.Available(P) && (Shop.Near(P) || Shop.AtCars(P)))
@@ -211,25 +211,8 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Objective,
         Goal==Ferry || Goal==Depot ? TEXT("Dock") : TEXT("Bank"),GoalIcon};
     DrawHaze(Overlay,nullptr,P,PC,GS,Target);
-    if (Shop.Available(P))
-    {
-        const bool Close=Shop.Near(P);
-        FVector2D At;
-        if (Close)
-        {
-            B.Panel(Mid-134,H*.5f+63,268,42,Black,6);
-            Label(PryorsKeys::Name(EPryorsAction::Use)+TEXT("    Practice shop"),Mid,H*.5f+84,19,Gold,244,true);
-        }
-        else if (Shop.Slots.IsEmpty() && PC.ProjectWorldLocationToScreen(Origin+FPryorsBlockShop::Counter+FVector(0,0,295),At))
-        {
-            At/=B.Scale;
-            if (At.X>90 && At.X<W-90 && At.Y>112 && At.Y<H-110)
-            {
-                B.Panel(At.X-82,At.Y-16,164,32,Black,5);
-                Label(TEXT("Practice shop"),At.X,At.Y,16,Gold,150,true);
-            }
-        }
-    }
+    if (Shop.Available(P) && Shop.Near(P))
+        PryorsPrompt::Action(B,PC,Origin+FPryorsBlockShop::Counter+FVector(0,0,110),TEXT("Practice shop"));
     FVector2D Screen;
     for (const auto& Agent : Agents)
     {
@@ -245,14 +228,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             Other->bWanted ? Red : Tint(Other->Profile),102,true);
     }
     if (PC.Cipher && GS.bLocked && PC.bCard && Delta.Size()<=PryorsCity::Reach)
-    {
-        B.Panel(Mid-185,H*.5f+86,370,81,Black,10);
-        B.Note(TEXT("From right to left"),Mid,H*.5f+109,16,Light,333,true);
-        const TCHAR* Digits[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
-        for (int32 I=0;I<3;++I)
-            B.Label(Digits[PC.Cipher/(I==0 ? 1 : I==1 ? 10 : 100)%10],Mid+95-I*95,H*.5f+144,21,
-                PC.Decoded>I ? Mint : Gold,84,true);
-    }
+        PryorsPrompt::Code(B,PC.Cipher,PC.Decoded);
     if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
     else if (Now<NoticeUntil) PryorsPrompt::Event(B,Bulletin);
 }

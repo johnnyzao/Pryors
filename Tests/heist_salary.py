@@ -14,7 +14,7 @@ def connect(conflict=False):
     h.start_checked(COP, bay.endpoint+"?Profile=1", "-PryorsPolice", *FLAGS)
     bay.wait(COP, "job=1 ", 240)
     if conflict:
-        bay.wait(COP, "PRYORS_CITY notice=Unresolved vault transaction", 60)
+        bay.wait(COP, "PRYORS_CITY notice=Vault transaction pending", 60)
         state = h.command(COP)
         h.check(state["ready"] == "0" and state["credits"] == "0", "conflict accepted", state)
         return state
