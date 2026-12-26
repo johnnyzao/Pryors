@@ -463,8 +463,7 @@ void APryorsHUD::DrawHUD()
         if (bMap || Menu->Trading() || Menu->FieldOpen() || (!bOrbitActive && Now<OrbitEnd) || Now>=OrbitEnd+.25)
             OrbitName.Reset();
         if (!OrbitName.IsEmpty())
-            PryorsOrbit::Draw(Board,CX,Height*5.f/6.f,OrbitName,Now-OrbitStart,OrbitEnd-OrbitStart,
-                OrbitTint,OrbitItem ? SupplyIcon(OrbitItem) : nullptr,bOrbitTimer);
+            PryorsOrbit::DrawRing(Board,CX,CY,Now-OrbitStart,OrbitEnd-OrbitStart,OrbitTint);
     };
     if (!bMap)
     {
@@ -481,8 +480,8 @@ void APryorsHUD::DrawHUD()
             else
             {
                 if (!P->Consuming && P->ConsumeStart==0 && P->ConsumeEnd>Now && P->CarriesSyringe())
-                    PryorsOrbit::Draw(Board,CX,Height*5.f/6.f,TEXT("Injecting"),P->ConsumeEnd-Now,
-                        PryorsDown::SyringeSeconds,Muted,SupplyIcon(PryorsTrade::Syringe),false,1.f,true);
+                    PryorsOrbit::DrawRing(Board,CX,CY,P->ConsumeEnd-Now,
+                        PryorsDown::SyringeSeconds,Muted,1.f,true);
             }
         }
         else if (const auto* Down=P->Patient.Get())
@@ -513,9 +512,8 @@ void APryorsHUD::DrawHUD()
                     Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
                     FMath::RoundToInt32(PryorsDown::ReviveSeconds));
                 if (Nearest->RescueEnd>Now)
-                    PryorsOrbit::Draw(Board,CX,Height*5.f/6.f,
-                        FString::Printf(TEXT("Reviving %s"),Nearest->GetPlayerState() ? *Nearest->GetPlayerState()->GetPlayerName() : TEXT("squad mate")),
-                        Nearest->RescueEnd-Now,PryorsDown::ReviveSeconds,Muted,nullptr,false,1.f,true);
+                    PryorsOrbit::DrawRing(Board,CX,CY,
+                        Nearest->RescueEnd-Now,PryorsDown::ReviveSeconds,Muted,1.f,true);
             }
         }
         const double HoldSeconds=PryorsRules::CaseState::Hold*.001;
