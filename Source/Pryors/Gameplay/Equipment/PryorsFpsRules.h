@@ -67,8 +67,8 @@ namespace PryorsFps
     inline constexpr FPattern Patterns[]={
         {ETrigger::Repeat,MK4AInterval,1,.022}, {ETrigger::Tap,PX9SInterval,1,.010},
         {ETrigger::Tap,.72,8,0},        {ETrigger::Tap,SniperInterval,1,0},
-        {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.036},
-        {ETrigger::Tap,GR12Interval,8,0},        {ETrigger::Repeat,VX9Interval,1,.038},
+        {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.018},
+        {ETrigger::Tap,GR12Interval,8,0},        {ETrigger::Repeat,VX9Interval,1,.020},
         {ETrigger::Tap,DesertHawkInterval,1,.018}
     };
 
