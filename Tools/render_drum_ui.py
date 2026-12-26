@@ -121,8 +121,6 @@ for q in range(8):
     leaf[l * 1024:(l + 1) * 1024, c * 1024:(c + 1) * 1024] = remove(f"t{q}", 4, 1024)
 store("T_UiDrum", leaf)
 drum.hide_render = True
-coin.hide_render = False
-store("T_UiCoin", remove("moeda", 2.2, 512))
-coin.hide_render = True
+# T_UiCoin.png is the approved PRYORS coin, a finished picture. It is not rendered from SM_Coin, which still wears the old mask.
 bullet.hide_render = False
 store("T_UiBullet", remove("bala", .6, 256))

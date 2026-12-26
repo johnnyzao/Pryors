@@ -142,7 +142,7 @@ namespace PryorsStoreCase
     TArray<int32> Rows(const FCase& C);     // rows of the sheet of sets, from the top
     FString Say(const TCHAR* Text);
     FString Number(int64 Value);            // thousands apart, without a sign
-    FString Price(int32 Amount);           // "1 200 SC"
+    FString Price(int32 Amount);           // "1 200 Pry"
     FString Euros(int32 Cents);
     TSharedRef<FPad> MakePad();
     void Write(FPad& Pad,const FCase& C);

@@ -5,7 +5,7 @@ Player's Nano Banana concept (`concept.png`), modelled in Blender 4.5.15 without
 | Part | Measurements | Mesh | Unreal |
 |---|---|---|---|
 | `SM_CashTable` | 154 × 58 × 78 cm, pivot on the floor | 6 712 triangles, wood and metal, 2K maps | Nanite, five collision boxes (top and legs) |
-| `SM_CashBrick` | pile of 5 stacks, 15 × 7 × 9 cm, pivot at the base | 60 triangles, 1K maps baked from `SM_CashStack` | Instances, no collision |
+| `SM_CashBrick` | pile of 5 bundles, 12.4 × 7.3 × 9 cm, pivot at the base | 204 triangles, built by `../Cash/bundle.py` | Instances, no collision |
 
 Destination `/Game/Pryors/Equipment/Cash`. OpenGL normals, green inverted once in the importer.
 

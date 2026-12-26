@@ -6,7 +6,7 @@ The commercial plan and proposal 1, **Tide**, are approved. The initial implemen
 
 ## What the player buys
 
-The Alpha starts free. The [Bahia game](Economy.md) money still pays for weapons, ammunition, protection, capacity, consumables and progression. Shady Credits (SC) pay for appearance and the pass. The currency is virtual and does not need a 3D mesh. The account keeps ownership of the cosmetics after death, arrest, reinstallation and removal from the catalogue.
+The Alpha starts free. The [Bahia game](Economy.md) money still pays for weapons, ammunition, protection, capacity, consumables and progression. Pry, called SC in the code and in this document, pays for appearance and the pass. The currency is virtual and does not need a 3D mesh. The account keeps ownership of the cosmetics after death, arrest, reinstallation and removal from the catalogue.
 
 There is no exchange between the economies, withdrawal of SC, resale, direct balance transfer or paid random boxes. Access to functional equipment, loot protection, faster progression, more space or any other competitive advantage is not sold. The price and rarity of the appearance never change the weapon.
 

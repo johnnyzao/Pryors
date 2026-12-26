@@ -53,10 +53,10 @@ namespace
         GrantPass, LevelUp, GrantClub, DeclineNext, DelayNext, Complete, Cancel, ResetProfile, Skin
     };
     constexpr const TCHAR* SCLabels[]={
-        TEXT("Open store"),TEXT("Top up SC"),TEXT("Add 500 SC"),TEXT("Set 0 SC"),
-        TEXT("Set 850 SC"),TEXT("Set 10000 SC"),TEXT("SC history"),TEXT("Unlock all finishes"),
+        TEXT("Open store"),TEXT("Top up Pry"),TEXT("Add 500 Pry"),TEXT("Set 0 Pry"),
+        TEXT("Set 850 Pry"),TEXT("Set 10000 Pry"),TEXT("Pry history"),TEXT("Unlock all finishes"),
         TEXT("Grant pass"),TEXT("Advance pass"),TEXT("Grant Club"),TEXT("Decline next payment"),
-        TEXT("Delay next payment"),TEXT("Approve pending"),TEXT("Cancel pending"),TEXT("Reset SC profile")
+        TEXT("Delay next payment"),TEXT("Approve pending"),TEXT("Cancel pending"),TEXT("Reset Pry profile")
     };
     static_assert(UE_ARRAY_COUNT(SCLabels)==Skin);
 
@@ -299,7 +299,7 @@ void FPryorsAdminMenu::RefreshCatalog()
 #endif
 
     for (int32 Id=0;Id<Skin;++Id)
-        Items.Add({SCLabels[Id],TEXT("Simulated credits only"),{},Economy,LocalEconomy,Id});
+        Items.Add({SCLabels[Id],TEXT("Simulated Pry only"),{},Economy,LocalEconomy,Id});
     for (const auto& Product:PryorsSC::Products())
     {
         if (Product.Id>=PryorsSC::CosmeticCount) break;
@@ -451,7 +451,7 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
             if (ConfirmResetUntil<FPlatformTime::Seconds())
             {
                 ConfirmResetUntil=FPlatformTime::Seconds()+4;
-                Status=TEXT("Repeat within 4 s to reset SC and purchases");
+                Status=TEXT("Repeat within 4 s to reset Pry and purchases");
                 return;
             }
             ConfirmResetUntil=0;
@@ -849,7 +849,7 @@ void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
     if (!bHeists && Tab==Economy)
     {
         Out.Title=TEXT("Economy");
-        Out.Corner=FString::Printf(TEXT("%d SC"),PryorsSC::Get().Balance());
+        Out.Corner=FString::Printf(TEXT("%d Pry"),PryorsSC::Get().Balance());
     }
     Out.Row = Row;
     Out.bSearch = true;

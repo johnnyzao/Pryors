@@ -50,7 +50,7 @@ bool FPryorsSCOutfitsTest::RunTest(const FString& Parameters)
             return false;
         }
         TestTrue(TEXT("Remove duplicate"), Wardrobe.Remove(Thief, Wardrobe.List(Thief)[1].Id) == EResult::Ok);
-        TestTrue(TEXT("Reject a case-insensitive duplicate name"), Wardrobe.Capture(Thief, TEXT("CAIS")) == EResult::Owned);
+        TestTrue(TEXT("Reject a case-insensitive duplicate name"), Wardrobe.Capture(Thief, TEXT("WHARF")) == EResult::Owned);
         TestTrue(TEXT("Selecting police clears incompatible manual state"), Wardrobe.Select(Police) == EResult::Ok);
         TestFalse(TEXT("Thief appearance not carried to police"), Wallet.Equipped(0));
         Wallet.SetEquipped(2, true);

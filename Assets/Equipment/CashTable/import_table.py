@@ -89,5 +89,5 @@ mesa = {'Madeira': material('M_CashTable_Wood', 'T_CashTable_Wood', True),
 # Tabletop and four legs, measured on the mesh. The gaps stay clear.
 solido = [((0, 0, 74.5), (154, 58, 7))] + [((x, y, 35.5), (7.9, 7.9, 71)) for x in (-69.75, 69.75) for y in (-21.75, 21.75)]
 assert mesh('SM_CashTable', mesa, (-77, -29, 0, 77, 29, 78), True, solido) == 5
-mesh('SM_CashBrick', {'CashBrick': material('M_CashBrick', 'T_CashBrick', False)}, (-7.56, -3.6, 0, 7.56, 3.6, 8.95), False)
+# SM_CashBrick comes from ../Cash/bundle.py and import_cash.py.
 ue.log('CASH_TABLE_IMPORT PASS')

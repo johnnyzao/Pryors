@@ -14,7 +14,7 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[4]
 STUDY, PREVIEW = ROOT / 'output/loja-menu-02', ROOT / '.runtime/previews/pryors-loja-01/img'
 SOURCE = HERE / 'source'       # the pictures of the approved preview, kept here
-WORDS = [*'0123456789', 'SC short', 'faltam', 'SC',
+WORDS = [*'0123456789', 'Pry short', 'faltam', 'Pry',
          'payment declined', 'payment pending', 'not eligible', 'already owned', 'unavailable',
          'pagamento recusado', 'pagamento pendente', 'não elegível', 'já adquirido', 'indisponível']
 LONG = dict(MK4A=.7812, AWX=.80, DesertHawk=.42, KA47=.79, MX7=.62, R880=.80)
@@ -57,16 +57,16 @@ def skin():
     coin = cv2.cvtColor(cv2.imread(str(ROOT / 'Assets/Interface/Menu/Drum/T_UiCoin.png'), -1), cv2.COLOR_BGRA2RGBA)
     box = cv2.boundingRect((coin[..., 3] > 128).astype('uint8'))
     coin = cv2.resize(coin[box[1]:box[1] + box[3], box[0]:box[0] + box[2]], (256, 256), interpolation=cv2.INTER_AREA) / 255.
-    gold = srgb(np.array([.80, .46, .08]))
-    out[512:768, :256, :3] = coin[..., :3] * coin[..., 3:] + gold * (1 - coin[..., 3:])
+    steel = srgb(np.array([.26, .25, .24]))
+    out[512:768, :256, :3] = coin[..., :3] * coin[..., 3:] + steel * (1 - coin[..., 3:])
     out[512:768, :256, 3] = .35
     # Sixty coins on their edge.
     for y in range(512):
         part = y / 512 * 60 % 1
-        out[512 + y, 264:328, :3] = srgb(np.array([.80, .46, .08]) * (.28 if part < .2 else 1.1 if part < .5 else .8))
+        out[512 + y, 264:328, :3] = srgb(np.array([.26, .25, .24]) * (.28 if part < .2 else 1.1 if part < .5 else .8))
     out[512:1024, 264:328, 3] = .75
     patches = dict(alu=(.52, .53, .54, .72), steel=(.30, .31, .32, .72), rubber=(.018, .018, .020, 0), deep=(.010, .010, .011, 0),
-                   cord=(.42, .36, .27, 0), paper=(.62, .57, .47, 0), kraft=(.40, .28, .15, 0), gold=(.80, .46, .08, .72))
+                   cord=(.42, .36, .27, 0), paper=(.62, .57, .47, 0), kraft=(.40, .28, .15, 0), gold=(.26, .25, .24, .72))
     for i, colour in enumerate(patches.values()):
         x, y = 336 + i % 8 * 72, 512
         grain = (.8 + .4 * noise(200, 64, ((2, .3), (16, .5), (40, .2))))[..., None]

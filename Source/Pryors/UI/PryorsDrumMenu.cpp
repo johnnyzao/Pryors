@@ -238,7 +238,7 @@ namespace PryorsDrumMenu
             for (int32 K=0;K<4;++K)
             {
                 const FVector2f Corner(K==0 || K==3 ? 0.f : 1.f,K<2 ? 0.f : 1.f);
-                const FVector3f P=Q.RotateVector(FVector3f((Corner.X-.5f)*Size,(Corner.Y-.5f)*Size*.449f,0));
+                const FVector3f P=Q.RotateVector(FVector3f((Corner.X-.5f)*Size,(Corner.Y-.5f)*Size*.58f,0));
                 Points.Add(Centre+FVector2f(P.X,P.Y)*(1+P.Z/300));
                 UV.Add(Corner);
                 Colors.Add(FLinearColor(Light,Light,Light,Alpha));

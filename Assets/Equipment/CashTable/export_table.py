@@ -21,8 +21,4 @@ bpy.ops.object.transform_apply(location=True, rotation=True, scale=True)
 bpy.context.object.name = bpy.context.object.data.name = 'SM_CashTable'
 fbx('SM_CashTable')
 
-abre('SM_CashBrick')
-for s in ('BaseColor', 'Normal', 'Roughness'):
-    im = bpy.data.images['T_CashBrick_'+s]
-    im.filepath_raw = str(H / f'T_CashBrick_{s}.png'); im.file_format = 'PNG'; im.save()
-fbx('SM_CashBrick')
+# SM_CashBrick comes from ../Cash/bundle.py.

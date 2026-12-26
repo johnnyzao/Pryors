@@ -42,7 +42,7 @@ namespace PryorsPremiumStore
         return (G.AbsoluteToLocal(E.GetScreenSpacePosition()) - G.GetLocalSize() * .5) / StoreScale(G) + FVector2D(640, 360);
     }
 
-    static FString Credits(int32 N) { return FString::Printf(TEXT("%d SC"), N); }
+    static FString Credits(int32 N) { return FString::Printf(TEXT("%d Pry"), N); }
     static FString Euros(int32 Cents)
     {
         return FString::Printf(TEXT("%d%c%02d €"), Cents / 100, PryorsText::Portuguese() ? ',' : '.', Cents % 100);
@@ -673,8 +673,8 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         }
         else if (Page == 4)
         {
-            static const TCHAR* Details[] = {TEXT("Earn up to 700 SC through progression."),
-                TEXT("Monthly · 1000 SC and cosmetics."),TEXT("One-time pack · 1500 SC.")};
+            static const TCHAR* Details[] = {TEXT("Earn up to 700 Pry through progression."),
+                TEXT("Monthly · 1000 Pry and cosmetics."),TEXT("One-time pack · 1500 Pry.")};
             for (int32 I=0; I<3; ++I)
             {
                 const int32 Id = PassId+I;
@@ -787,12 +787,12 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     }
     if (bPacks)
     {
-        P.Title(242,164,32,Show(TEXT("Add SC")).ToUpper(),Ivory,372);
+        P.Title(242,164,32,Show(TEXT("Add Pry")).ToUpper(),Ivory,372);
         const int32 Gap = bStandalone ? 0 : bGiftPacks ? FMath::Max(0,Product.PriceSC-Wallet.Balance(EOrigin::Paid)) : Wallet.Shortfall(Item);
         if (Gap)
         {
             P.Label(630,165,21,Show(Product.Name)+TEXT("    /    ")+Show(TEXT("Missing"))+TEXT("  ")+Credits(Gap),Ivory,402);
-            if (bGiftPacks) P.Note(242,215,16,TEXT("Gifts use purchased SC only. Up to 5 per day."),Fog,760);
+            if (bGiftPacks) P.Note(242,215,16,TEXT("Gifts use purchased Pry only. Up to 5 per day."),Fog,760);
             else
             {
                 Button(242,194,340,46,Show(TEXT("Exact"))+TEXT("   ")+Credits(Gap)+TEXT("    /    ")+Euros(Gap),EAction::Exact,0,true);
@@ -814,7 +814,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
             if (Pack.Credits>Pack.BaseCredits)
                 P.Note(X+127,Y+67,14,Show(TEXT("Included bonus"))+TEXT("   ")+Credits(Pack.Credits-Pack.BaseCredits),Fog,247,true);
         }
-        static const TCHAR* Origins[] = {TEXT("Test credits"),TEXT("Purchased"),TEXT("Bonus"),TEXT("Pass"),TEXT("Shady Club"),TEXT("Founder's Pack")};
+        static const TCHAR* Origins[] = {TEXT("Test Pry"),TEXT("Purchased"),TEXT("Bonus"),TEXT("Pass"),TEXT("Shady Club"),TEXT("Founder's Pack")};
         for (int32 I=0; I<OriginCount; ++I)
         {
             const float X = 242+(I%3)*270, Y = 467+(I/3)*40;
@@ -830,7 +830,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
             Item == ClubId ? 1000 : Item == FounderId ? 1500 : -Product.PriceSC;
         const FString Name = bLoading ? TEXT("+")+Credits(Quote) : Show(Product.Name);
         const PryorsTide::FLayout Modal{640,334,1,62,TideEntry};
-        const TCHAR* Verb=bLoading ? TEXT("Add SC") : Order==EOrder::Gift ? TEXT("Gift") :
+        const TCHAR* Verb=bLoading ? TEXT("Add Pry") : Order==EOrder::Gift ? TEXT("Gift") :
             Order==EOrder::Refund ? TEXT("Refund") : TEXT("Buy");
         if (!bLoading && Icons.IsValidIndex(Item) && Icons[Item])
         {
@@ -845,11 +845,11 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         FString Detail;
         if (bLoading) Detail=TEXT("Top-up only. Confirm the item separately.");
         else if (Order == EOrder::Gift)
-            Detail=Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Gifts use purchased SC only. Up to 5 per day."));
+            Detail=Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Gifts use purchased Pry only. Up to 5 per day."));
         else if (Order == EOrder::Refund) Detail=TEXT("Within 7 days. Up to 3 per year.");
-        else if (Item == ClubId) Detail=TEXT("Monthly · 1000 SC and cosmetics.");
-        else if (Item == FounderId) Detail=TEXT("One-time pack · 1500 SC.");
-        else if (Item == PassId) Detail=TEXT("Earn up to 700 SC through progression.");
+        else if (Item == ClubId) Detail=TEXT("Monthly · 1000 Pry and cosmetics.");
+        else if (Item == FounderId) Detail=TEXT("One-time pack · 1500 Pry.");
+        else if (Item == PassId) Detail=TEXT("Earn up to 700 Pry through progression.");
         else Detail=TEXT("Cosmetic only. Weapon stats stay the same.");
         P.Note(640,361,18,Detail,Fog,780,true);
         P.Label(640,385,21,Show(TEXT("Balance"))+TEXT("   ")+

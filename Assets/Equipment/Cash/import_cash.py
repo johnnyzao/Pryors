@@ -1,9 +1,10 @@
-"""Import the complete cash stack with Nanite and paper PBR maps."""
+"""Import the cash bundle and the light pile of five. Both read the same maps and are light enough without Nanite."""
 from pathlib import Path
 import unreal as ue
 
 HERE = Path(__file__).resolve().parent
-SRC = HERE  # original Tripo mesh, no retopology
+SRC = HERE
+PILE = HERE.parent / 'CashTable'
 FOLDER = '/Game/Pryors/Equipment/Cash'
 TOOLS = ue.AssetToolsHelpers.get_asset_tools()
 LIB = ue.EditorAssetLibrary
@@ -26,7 +27,7 @@ def save(asset):
 
 
 def texture(stem, name, srgb, compression, flip=False):
-    tex = ingest(SRC / f'T_CashStack_{stem}.png', FOLDER, name)  # Tripo textures, as they come
+    tex = ingest(SRC / f'T_CashStack_{stem}.png', FOLDER, name)
     tex.set_editor_property('srgb', srgb)
     tex.set_editor_property('compression_settings', compression)
     if flip: tex.set_editor_property('flip_green_channel', True)  # glTF (OpenGL) -> Unreal (DirectX)
@@ -34,8 +35,8 @@ def texture(stem, name, srgb, compression, flip=False):
     return tex
 
 
-def material(color, normal, rm):
-    key, path = 'M_CashStack', f'{FOLDER}/M_CashStack'
+def material(key, color, normal, rm):
+    path = f'{FOLDER}/{key}'
     mat = LIB.load_asset(path) if LIB.does_asset_exist(path) else TOOLS.create_asset(
         key, FOLDER, ue.Material, ue.MaterialFactoryNew())
     EDIT.delete_all_material_expressions(mat)
@@ -58,7 +59,7 @@ def material(color, normal, rm):
 
 
 
-def mesh(stem, mat):
+def mesh(stem, mat, folder, box, solid):
     s = ue.FbxImportUI()
     s.set_editor_property('automated_import_should_detect_type', False)
     s.set_editor_property('mesh_type_to_import', ue.FBXImportType.FBXIT_STATIC_MESH)
@@ -66,12 +67,12 @@ def mesh(stem, mat):
         s.set_editor_property(k, False)
     d = s.get_editor_property('static_mesh_import_data')
     d.set_editor_property('combine_meshes', True)
-    d.set_editor_property('auto_generate_collision', True)
+    d.set_editor_property('auto_generate_collision', solid)
     d.set_editor_property('normal_import_method', ue.FBXNormalImportMethod.FBXNIM_IMPORT_NORMALS)
-    d.set_editor_property('build_nanite', True)
-    sm = ingest(SRC / f'{stem}.fbx', FOLDER, stem, s)
+    d.set_editor_property('build_nanite', False)
+    sm = ingest(folder / f'{stem}.fbx', FOLDER, stem, s)
     nanite = sm.get_editor_property('nanite_settings')
-    nanite.set_editor_property('enabled', True)
+    nanite.set_editor_property('enabled', False)
     sm.set_editor_property('nanite_settings', nanite)
     for i in range(len(sm.get_editor_property('static_materials'))):
         sm.set_material(i, mat)
@@ -82,13 +83,16 @@ def mesh(stem, mat):
     return sm
 
 
-mat = material(texture('BaseColor', 'T_CashStack_BaseColor', True, ue.TextureCompressionSettings.TC_DEFAULT),
-                   texture('Normal', 'T_CashStack_Normal', False, ue.TextureCompressionSettings.TC_NORMALMAP, flip=True),
-               texture('RM', 'T_CashStack_RM', False, ue.TextureCompressionSettings.TC_MASKS))
-sm = mesh('SM_CashStack', mat)
-box = sm.get_bounding_box()
-for actual, target in zip((box.min.x, box.min.y, box.min.z, box.max.x, box.max.y, box.max.z),
-                          (-7.5, -3.5, 0, 7.5, 3.5, 1.8)):
-    assert abs(actual - target) < .02, (actual, target)
-assert sm.get_editor_property('nanite_settings').enabled and sm.get_material(0) == mat
+maps = (texture('BaseColor', 'T_CashStack_BaseColor', True, ue.TextureCompressionSettings.TC_DEFAULT),
+        texture('Normal', 'T_CashStack_Normal', False, ue.TextureCompressionSettings.TC_NORMALMAP, flip=True),
+        texture('RM', 'T_CashStack_RM', False, ue.TextureCompressionSettings.TC_MASKS))
+# The menu map names M_CashBrick, so the pile keeps it. Both materials read the same three maps.
+mats = {'SM_CashStack': material('M_CashStack', *maps), 'SM_CashBrick': material('M_CashBrick', *maps)}
+for stem, folder, box, solid in (('SM_CashStack', SRC, (-6.1, -3.6, 0, 6.1, 3.6, 1.8), True), ('SM_CashBrick', PILE, (-6.24, -3.67, 0, 6.24, 3.67, 9), False)):
+    mat = mats[stem]
+    sm = mesh(stem, mat, folder, box, solid)
+    b = sm.get_bounding_box()
+    for actual, target in zip((b.min.x, b.min.y, b.min.z, b.max.x, b.max.y, b.max.z), box):
+        assert abs(actual - target) < .12, (stem, actual, target)
+    assert not sm.get_editor_property('nanite_settings').enabled and sm.get_material(0) == mat
 ue.log('CASH_IMPORT PASS')

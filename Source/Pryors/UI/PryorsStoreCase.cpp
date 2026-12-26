@@ -478,7 +478,7 @@ namespace
             if (Id>=0 && !(C.Tab==TabCollection && C.bSets) && !bPending)
             {
                 const TCHAR* Main=W.Owns(Id) ? Id<CosmeticCount ? W.Equipped(Id) ? TEXT("Unequip") : TEXT("Equip") : Id==PassId && W.PassReward() ? TEXT("Claim rewards") : nullptr :
-                    W.Shortfall(Id) ? TEXT("Add SC") : TEXT("Buy");
+                    W.Shortfall(Id) ? TEXT("Add Pry") : TEXT("Buy");
                 if (Main) Put(997,633,Enter,Say(Main),EAct::Go);
                 if (Id==PassId && !W.Owns(Id) && W.PassReward()) Put(997,664,TEXT("C"),Say(TEXT("Claim rewards")),EAct::Claim);
             }
@@ -490,7 +490,7 @@ namespace
                     const bool bExact=C.Pack==PackExact;
                     const FVector2D P=C.Seen[bExact ? int32(SpotExact) : SpotPack0+C.Pack].At(.5,0);
                     Put(FMath::Clamp(P.X,220.,1040.),bExact ? P.Y+22 : 633,Enter,
-                        PryorsText::Show(FString::Printf(TEXT("Hold to add %s SC"),*Number(bExact ? Need(C) : Packs()[C.Pack].Credits))),EAct::Go,.5f,true);
+                        PryorsText::Show(FString::Printf(TEXT("Hold to add %s Pry"),*Number(bExact ? Need(C) : Packs()[C.Pack].Credits))),EAct::Go,.5f,true);
                 }
             }
             if (C.Tab==TabCollection && C.bSets)
@@ -520,7 +520,7 @@ namespace
         {
             const FVector2D P=C.Seen[SpotTag].At(0,.08);
             const bool bShort=!C.bDone && C.Op==EOp::Gift && GiftShort(C.OrderId);
-            if (!C.bDone) Put(P.X-27,P.Y,Enter,Say(bShort ? TEXT("Add SC") : C.Op==EOp::Buy ? TEXT("Hold to buy") : C.Op==EOp::Gift ? TEXT("Hold to gift") : TEXT("Hold to refund")),EAct::Go,1,!bShort);
+            if (!C.bDone) Put(P.X-27,P.Y,Enter,Say(bShort ? TEXT("Add Pry") : C.Op==EOp::Buy ? TEXT("Hold to buy") : C.Op==EOp::Gift ? TEXT("Hold to gift") : TEXT("Hold to refund")),EAct::Go,1,!bShort);
             else if (EResult(C.Result)==EResult::Ok) Put(P.X-27,P.Y,Enter,Say(C.Op==EOp::Buy && C.OrderId<CosmeticCount ? TEXT("Equip now") : TEXT("Done")),EAct::Go,1);
         }
         if (C.At==EAt::Inspect && C.View.Hold>=1)
@@ -633,7 +633,7 @@ FString Number(int64 Value)
     for (int32 I=Out.Len()-3;I>0;I-=3) Out.InsertAt(I,TEXT(' '));
     return Out;
 }
-FString Price(int32 Amount) { return Number(Amount)+TEXT(" SC"); }
+FString Price(int32 Amount) { return Number(Amount)+TEXT(" Pry"); }
 FString Euros(int32 Cents) { return FString::Printf(TEXT("%d%c%02d €"),Cents/100,PryorsText::Portuguese() ? TEXT(',') : TEXT('.'),Cents%100); }
 
 UTexture* FCase::Paper() const { return Pad ? Picture(*Pad) : nullptr; }

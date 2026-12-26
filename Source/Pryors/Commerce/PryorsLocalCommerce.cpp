@@ -67,7 +67,7 @@ const TCHAR* ResultText(EResult Result)
     switch (Result)
     {
     case EResult::Ok: return TEXT("Completed");
-    case EResult::Insufficient: return TEXT("Insufficient Shady Credits");
+    case EResult::Insufficient: return TEXT("Insufficient Pry");
     case EResult::Owned: return TEXT("Already owned");
     case EResult::Failed: return TEXT("Simulated payment declined");
     case EResult::Pending: return TEXT("Simulated payment pending");
@@ -81,7 +81,7 @@ const TCHAR* ReceiptText(EReceipt Kind)
 {
     switch (Kind)
     {
-    case EReceipt::TopUp: return TEXT("Credit top-up");
+    case EReceipt::TopUp: return TEXT("Pry top-up");
     case EReceipt::Purchase: return TEXT("Purchase");
     case EReceipt::Club: return TEXT("Shady Club");
     case EReceipt::Founder: return TEXT("Founder's Pack");

@@ -67,17 +67,17 @@ namespace
         const auto Two=[&](int32 Now,int32 Next) { Row(TEXT("You have"),Price(Now)); Row(TEXT("After"),Price(Next)); };
         const auto Short=[&T](int32 Missing)
         {
-            if (PryorsText::Portuguese()) T.Pencil={TEXT("faltam"),Number(Missing),TEXT("SC")};
-            else T.Pencil={Number(Missing),TEXT("SC short")};
+            if (PryorsText::Portuguese()) T.Pencil={TEXT("faltam"),Number(Missing),TEXT("Pry")};
+            else T.Pencil={Number(Missing),TEXT("Pry short")};
         };
         const bool bAnswered=C.bOrder && C.bDone,bPaid=bAnswered && EResult(C.Result)==EResult::Ok;
         const int32 Have=W.Balance(),Level=W.PassLevel();
         const FString Reached=FString::Printf(TEXT("%d / %d"),Level,PassLevels);
         if (C.bOrder && C.Op==EOp::Gift)
         {
-            T.Foot=Say(TEXT("GIFTS USE PURCHASED SC ONLY. UP TO 5 PER DAY."));
+            T.Foot=Say(TEXT("GIFTS USE PURCHASED PRY ONLY. UP TO 5 PER DAY."));
             Row(TEXT("Gift to"),Loud(TEXT("Test recipient")));
-            Row(TEXT("Purchased SC"),Price(W.Balance(EOrigin::Paid)));
+            Row(TEXT("Purchased Pry"),Price(W.Balance(EOrigin::Paid)));
             if (bPaid) T.Stamp=Loud(TEXT("Gift sent##stamp"));
             else if (const int32 Missing=P.PriceSC-W.Balance(EOrigin::Paid);Missing>0 && !bAnswered) Short(Missing);
         }
@@ -303,7 +303,7 @@ namespace
                 Ring(X-R,Y-R,R*2,R*2,Ink,7,R,bGot ? Ink : I==PassLevels-1 ? Gold : FLinearColor::Transparent);
                 Big(X,Y+Digit*.36f,FString::FromInt(I+1),Digit,bGot ? Gold : Ink,ESide::Middle);
             }
-            Lean(60,Low,Say(TEXT("LEVEL 10   UP TO 700 SC")),92,RGB(0x802818),ESide::Left,1120);
+            Lean(60,Low,Say(TEXT("LEVEL 10   UP TO 700 PRY")),92,RGB(0x802818),ESide::Left,1120);
         }
         void Club(float Bottom)
         {
@@ -416,9 +416,9 @@ namespace
             const auto& W=Get();
             At(SpotOrigins,1240);
             Print(Sheet,0,0,Wide,High);
-            Big(70,160,Loud(TEXT("Your credits")),104,Ink,ESide::Left,1100);
+            Big(70,160,Loud(TEXT("Your Pry")),104,Ink,ESide::Left,1100);
             Rule(70,196,1170);
-            static const TCHAR* const Names[]={TEXT("Test credits"),TEXT("Purchased##credits"),TEXT("Bonus"),TEXT("Pass"),TEXT("Shady Club"),TEXT("Founder's Pack")};
+            static const TCHAR* const Names[]={TEXT("Test Pry"),TEXT("Purchased##credits"),TEXT("Bonus"),TEXT("Pass"),TEXT("Shady Club"),TEXT("Founder's Pack")};
             static_assert(UE_ARRAY_COUNT(Names)==OriginCount);
             for (int32 I=0;I<OriginCount;++I)
             {
@@ -505,7 +505,7 @@ namespace
             At(SpotList,2400);
             Print(Sheet,0,0,Wide,High);
             struct FColumn { float X; const TCHAR* Name; bool bRight; };
-            for (const FColumn& One : {FColumn{70,TEXT("Date"),false},{330,TEXT("Receipt"),false},{1000,TEXT("Item"),false},{1750,TEXT("Credits"),true},{2060,TEXT("Price"),true},{2330,TEXT("Balance"),true}})
+            for (const FColumn& One : {FColumn{70,TEXT("Date"),false},{330,TEXT("Receipt"),false},{1000,TEXT("Item"),false},{1750,TEXT("Pry"),true},{2060,TEXT("Price"),true},{2330,TEXT("Balance"),true}})
                 Lean(One.X,104,Loud(One.Name),48,Faint,One.bRight ? ESide::Right : ESide::Left);
             Rule(60,122,2340);
             if (History.IsEmpty()) Big(1200,470,Say(TEXT("No transactions yet.")),76,RGB(0x5C5042),ESide::Middle);
@@ -551,7 +551,7 @@ namespace
             };
             Row(TEXT("Date"),Day(R.TimeUtc));
             if (R.PriceCents) Row(TEXT("Price"),Euros(R.PriceCents));
-            Row(TEXT("Credits"),Delta(R)+TEXT(" SC"));
+            Row(TEXT("Pry"),Delta(R)+TEXT(" Pry"));
             Row(TEXT("Balance"),Price(R.Balance));
             Lean(700,745,Loud(TEXT("Simulation only. No charges.")),44,Faint,ESide::Middle);
         }
@@ -572,7 +572,7 @@ namespace
             FPress P{G,Out,Layer,Art};
             // The rivets of the sheets take their colour from this corner.
             P.Box(2032,0,16,10,Steel);
-            static const TCHAR* const Tabs[]={TEXT("Finishes"),TEXT("Offers"),TEXT("Credits"),TEXT("Collection"),TEXT("Receipts")};
+            static const TCHAR* const Tabs[]={TEXT("Finishes"),TEXT("Offers"),TEXT("Pry"),TEXT("Collection"),TEXT("Receipts")};
             for (int32 I=0;I<TabCount;++I) P.Tab(I,Tabs[I],I==C.Tab);
             const int32 Id=Item(C);
             const bool bFrame=!C.bOrder;
