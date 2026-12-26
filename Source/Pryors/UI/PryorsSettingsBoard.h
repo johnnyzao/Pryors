@@ -33,7 +33,7 @@ namespace PryorsSettingsBoard
     const FPart& PartOf(EPart Part);
 
     inline FLinearColor RGB(uint32 Hex) { return FLinearColor::FromSRGBColor(FColor(uint8(Hex>>16),uint8(Hex>>8),uint8(Hex))); }
-    inline const FLinearColor Ink=RGB(0x17140F),Gold=RGB(0xFFC01A),Faded=RGB(0x53462C),Cream=RGB(0xEADFCA);
+    inline const FLinearColor Ink=RGB(0x17140F),Faded=RGB(0x53462C),Cream=RGB(0xEADFCA);
 
     // Pictures of the page, in memory only while it is in use.
     class FPictures
@@ -73,7 +73,12 @@ namespace PryorsSettingsBoard
         void Word(PryorsType::EFace Face,double X,double Y,float Px,const FString& Text,FLinearColor Color,float Align=0,float Degrees=0);
         // Lines from Y down. Returns the height used.
         float Block(PryorsType::EFace Face,double X,double Y,float Wide,float High,float Px,float LineHigh,const FString& Text,FLinearColor Color,bool bMiddle=false);
-        // Painted paper with a name, or the same paper in gold.
+        // One dry pass of the brush over a place, and the thin stroke of a chosen frame.
+        void Paint(const FBox2D& R,FLinearColor Color,float Degrees=0);
+        void Frame(const FBox2D& R,float Gap,float Wide);
+        // The key of every prompt, by its left edge. On paper it is inverted: ink paint and a bone letter.
+        void Key(double X,double Y,float Wide,float High,float Px,const FString& Text,bool bPaper,float Light=1);
+        // Painted paper with a name. The chosen one is covered with ink and its letters are bone.
         void Tag(const FBox2D& R,const FString& Text,float Px,bool bOn,float Degrees=0,float Left=-1);
         void KeyCap(double X,double Y,const FString& Text);
 

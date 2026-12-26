@@ -30,12 +30,19 @@ const FHook Hooks[HookCount]={
 namespace
 {
     // Black is never printed: the material leaves out what the picture does not touch.
-    const FLinearColor Tape=RGB(0x121315),Gold=RGB(0xFFC61E),Refusal=RGB(0xC2442A),Bone=RGB(0xE4DECB),Kraft=RGB(0xC38D4E),
-        Cream=RGB(0xD8CEB4),Pencil=RGB(0x1B1B1E),Soft=RGB(0x55534D),Red=RGB(0x8E1F1A);
+    const FLinearColor Tape=RGB(0x121110),Refusal=PryorsInk::Danger,Bone=RGB(0xE4DECB),Kraft=RGB(0xC38D4E),
+        Cream=RGB(0xD8CEB4),Pencil=PryorsInk::Ink,Soft=RGB(0x4A463D),OnInk=RGB(0xF3EEE2),Red=RGB(0x8E1F1A);
     constexpr float HandUnit=2, HandWide=392, HandHigh=470, LineHigh=35;
     constexpr int32 RecentShown=5, BlockedShown=9;
 
-    FString Say(const TCHAR* Text) { return PryorsText::Show(Text); }
+    FString Say(const TCHAR* Text) { return PryorsInk::Calm(PryorsText::Show(Text)); }
+    FString Count(int32 Many,const TCHAR* What) { return FString::Printf(TEXT("%d %s"),Many,*Say(What).ToLower()); }
+    // Numbers and addresses stay in the narrow letter. Names take the letter of the titles.
+    EFace FaceOf(const FString& Text)
+    {
+        if (Text.IsEmpty() || FChar::IsDigit(Text[0]) || Text[0]==TEXT('+') || Text[0]==TEXT('#')) return EFace::Label;
+        return EFace::Name;
+    }
     bool Officer(const UPryorsGuild& Guild) { return Guild.State.Role>=1; }
     bool Mate(const UPryorsGuild& Guild,const FString& Id) { return Guild.State.bSquad && Guild.State.SquadMembers.Contains(Id); }
     const TCHAR* SideName(int32 Side) { return Side==PryorsGuild::Police ? TEXT("Police") : Side==PryorsGuild::Civil ? TEXT("Civilian") : TEXT("Thieves"); }
@@ -105,9 +112,9 @@ namespace
     struct FTape
     {
         FString Sub, Cap;
-        bool bOn=false,bError=false,bDim=false,bArrows=false,bLeft=false,bCaret=false;
-        float Big=.56f;
-        FLinearColor Back=Tape,Ink=RGB(0xF0EDE4);
+        bool bOn=false,bError=false,bDim=false,bArrows=false,bLeft=false,bCaret=false,bLeaf=false,bCode=false;
+        float Big=.6f;
+        FLinearColor Back=Tape,Ink=RGB(0xEEE9DF);
     };
     struct FInk
     {
@@ -139,6 +146,27 @@ namespace
             const FSlateRoundedBoxBrush Brush(FLinearColor::White,R);
             FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S)),&Brush,ESlateDrawEffect::None,C);
         }
+        // A mark of paint over a place.
+        void Paint(PryorsInk::EMark Mark,float X,float Y,float W,float H,FLinearColor C) const
+        {
+            const FSlateBrush Brush=PryorsInk::Picture(Mark);
+            FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(S,Origin+FVector2f(X,Y)*S)),&Brush,ESlateDrawEffect::None,C);
+        }
+        void Key(float X,float Middle,float W,float H,float Px,const FString& Text) const
+        {
+            if (UTexture2D* Art=PryorsKeyArt::Art())
+            {
+                ++Layer;
+                for (const auto& Piece : PryorsKeyArt::Slices(X,Middle,W,H))
+                {
+                    FSlateBrush Brush;
+                    Brush.SetResourceObject(Art);
+                    Brush.SetUVRegion(Piece.UV);
+                    FSlateDrawElement::MakeBox(Out,Layer,G.ToPaintGeometry(FVector2f(Piece.W,Piece.H),FSlateLayoutTransform(S,Origin+FVector2f(Piece.X,Piece.Y)*S)),&Brush);
+                }
+            }
+            Mid(EFace::Label,X+FMath::Max(W,H)*.5f,Middle,Px,Text,Pencil,0,true);
+        }
         void Line(TArray<FVector2f> Points,FLinearColor C,float Thick) const
         {
             FSlateDrawElement::MakeLines(Out,++Layer,G.ToPaintGeometry(FVector2f(SheetWide,SheetHigh),FSlateLayoutTransform(S,Origin)),MoveTemp(Points),ESlateDrawEffect::None,C,true,Thick*S);
@@ -163,7 +191,7 @@ namespace
         // The same, on the middle of the capitals.
         float Mid(EFace Face,float X,float Middle,float Px,const FString& Text,FLinearColor C,float Limit=0,bool bCentre=false) const
         {
-            return Ink(Face,X,Middle+.35f*Px,Px,Text,C,Limit,bCentre);
+            return Ink(Face,X,Middle+(Face==EFace::Name ? .3f : .35f)*Px,Px,Text,C,Limit,bCentre);
         }
         void Chevron(float X,float Middle,float Side,float R,FLinearColor C) const
         {
@@ -174,24 +202,28 @@ namespace
         {
             At(Spot);
             const float H=High;
-            const FLinearColor Back=T.bOn ? Gold : T.bError ? Refusal : T.Back;
-            const FLinearColor Fore=T.bOn ? RGB(0x0C0A06) : T.bDim ? RGB(0x77756F) : T.Ink;
-            const FLinearColor Small=T.bOn ? RGB(0x1D1504) : T.bError ? RGB(0xFFE9DF) : T.bDim ? RGB(0x5D5B57) : RGB(0xA9A69C);
+            // The chosen tape is painted with bone. A leaf is too small for the brush and turns to bone whole.
+            const FLinearColor Back=T.bLeaf && T.bOn ? PryorsInk::Bone : T.bError ? Refusal : T.Back;
+            const FLinearColor Fore=T.bOn || T.bLeaf ? Pencil : T.bError ? RGB(0xFFF4EE) : T.bDim ? RGB(0x8B877D) : T.Ink;
+            const FLinearColor Small=T.bOn ? RGB(0x3A352D) : T.bError ? RGB(0xFFE9DF) : T.bDim ? RGB(0x77736A) : PryorsInk::Steel;
             Box(0,0,Wide,H,Back);
-            const float X=T.bLeft ? H*.24f : Wide*.5f,Limit=Wide*(T.bArrows ? .8f : .92f);
-            float W=0,Line=H*.54f,Tall=H*.66f;
+            if (T.bOn && !T.bLeaf) Paint(PryorsInk::EMark::Brush,Wide*.012f,H*.03f,Wide*.976f,H*.94f,PryorsInk::Bone);
+            const EFace Face=T.bCode ? EFace::Label : FaceOf(Text);
+            const bool bName=Face==EFace::Name;
+            const float X=T.bLeft ? H*.24f : Wide*.5f,Limit=Wide*(T.bArrows ? .76f : .92f);
+            float W=0,Line=H*.53f,Tall=H*.66f;
             if (!T.Sub.IsEmpty())
             {
-                W=Mid(EFace::Label,X,H*.35f,H*T.Big,Text,Fore,Limit,!T.bLeft);
-                Mid(EFace::Label,X,H*.77f,H*.41f,T.Sub,Small,Limit,!T.bLeft);
+                W=Mid(Face,X,H*.34f,H*T.Big*(bName ? 1.04f : .95f),Text,Fore,Limit,!T.bLeft);
+                Mid(EFace::Label,X,H*.77f,H*.39f,T.Sub,Small,Limit,!T.bLeft);
             }
             else if (!T.Cap.IsEmpty())
             {
-                Mid(EFace::Label,X,H*.24f,H*.36f,T.Cap,Small,Limit,!T.bLeft);
-                W=Mid(EFace::Label,X,H*.67f,H*.52f,Text,Fore,Limit,!T.bLeft);
-                Line=H*.67f; Tall=H*.46f;
+                Mid(EFace::Label,X,H*.23f,H*.35f,T.Cap,Small,Limit,!T.bLeft);
+                W=Mid(Face,X,H*.64f,H*.55f,Text,Fore,Limit,!T.bLeft);
+                Line=H*.66f; Tall=H*.46f;
             }
-            else W=Mid(EFace::Label,X,Line,H*.72f,Text,Fore,Limit,!T.bLeft);
+            else W=Mid(Face,X,Line,H*(T.bLeaf ? .8f : bName ? .78f : .68f),Text,Fore,Limit,!T.bLeft);
             if (T.bCaret) Box(X+(T.bLeft ? W : W*.5f)+4,Line-Tall*.5f,3,Tall,Fore);
             if (T.bArrows) for (const float Side : {-1.f,1.f}) Chevron(Side<0 ? H*.24f : Wide-H*.24f,H*.5f,Side,H*.15f,Fore);
         }
@@ -202,10 +234,13 @@ namespace
             for (const FInk& L : Lines)
             {
                 const float Limit=Wide*.86f,X=L.bCentre ? Wide*.5f : Wide*L.X,Base=L.Base*High;
-                const float W=FMath::Min(Limit,Width(L.Text,L.Face,L.Px));
-                if (bOn && L.bKey) Box((L.bCentre ? X-W*.5f : X)-Wide*.03f,Base-L.Px*.86f,W+Wide*.06f,L.Px*1.08f,Gold);
-                Ink(L.Face,X,Base,L.Px,L.Text,L.Colour,Limit,L.bCentre);
-                if (L.bStruck) Line({{X-8,Base-L.Px*.26f},{X+W+12,Base-L.Px*.4f}},Red,L.Px*.13f);
+                float Px=L.Px*(L.Face==EFace::Name ? 1.2f : 1.f);
+                const float Full=Width(L.Text,L.Face,Px),W=FMath::Min(Limit,Full);
+                if (Full>Limit) Px*=Limit/Full;
+                const bool bChosen=bOn && L.bKey;
+                if (bChosen) Paint(PryorsInk::EMark::Brush,(L.bCentre ? X-W*.5f : X)-Wide*.045f,Base-Px*.8f,W+Wide*.09f,Px*1.12f,Pencil);
+                Ink(L.Face,X,Base,Px,L.Text,bChosen ? OnInk : L.Colour,Limit,L.bCentre);
+                if (L.bStruck) Paint(PryorsInk::EMark::Stroke,X-10,Base-Px*.5f,W+22,Px*.36f,Pencil);
             }
         }
         // Letters of a cut stencil: every closed letter keeps its bridge.
@@ -233,8 +268,9 @@ namespace
             const float X=410,Y=bCut ? 440 : 420;
             Layer=PryorsGuildEmblem::Paint(Out,Layer,G,S,Origin,D,X,Y,bCut ? 680 : 665,C,Accent);
             Stencil(814,bCut ? 500 : 464,bCut ? 360 : 350,D.Tag,bCut ? 780 : 830,C,Bridge);
-            Stencil(819,bCut ? 640 : 588,bCut ? 104 : 98,D.Name,770,bOn ? Gold : C,Bridge);
-            if (!bCut) Stencil(816,676,51,Say(bOpen ? TEXT("OPEN TO ALL") : TEXT("INVITE ONLY")),700,bOn ? Gold : C,Bridge);
+            Stencil(819,bCut ? 640 : 588,bCut ? 104 : 98,D.Name,770,C,Bridge);
+            if (!bCut && bOn) Paint(PryorsInk::EMark::Stroke,800,694,560,46,C);
+            if (!bCut) Stencil(816,676,51,Say(bOpen ? TEXT("OPEN TO ALL") : TEXT("INVITE ONLY")),700,C,Bridge);
             else for (const FVector4f& L : {FVector4f(410,60,410,200),FVector4f(410,640,410,800),FVector4f(90,420,230,420),FVector4f(590,420,730,420)})
                 Line({{L.X,L.Y},{L.Z,L.W}},Kraft,24);
         }
@@ -300,7 +336,7 @@ namespace
             const auto Put=[&](ESpot Spot,ERow Kind,const TCHAR* Cap,const FString& Text)
             {
                 FTape L;
-                L.bLeft=true; L.bOn=On(Kind); L.bCaret=L.bOn && IsField(Kind);
+                L.bLeft=true; L.bCode=Kind==ERow::Server; L.bOn=On(Kind); L.bCaret=L.bOn && IsField(Kind);
                 if (Cap) L.Cap=Say(Cap);
                 Press.Label(Spot,Text.IsEmpty() ? FString(TEXT(" ")) : Text,L);
             };
@@ -329,8 +365,8 @@ namespace
             if (bTold && !bPainting) Press.Label(PryorsGuildCabinet::Notice,Written.Told.Text,News);
             int32 Online=0;
             for (const FMember& M : S.Members) Online+=M.bOnline;
-            if (S.bGuild && Guild.bReached) Press.Label(HeadR,FString::Printf(TEXT("%d %s"),Online,*Say(TEXT("ONLINE##count"))));
-            else if (!S.bGuild && Guild.bSearched) Press.Label(HeadR,FString::Printf(TEXT("%d %s"),Guild.Found.Num(),*Say(TEXT("GUILDS"))));
+            if (S.bGuild && Guild.bReached) Press.Label(HeadR,Count(Online,TEXT("ONLINE##count")));
+            else if (!S.bGuild && Guild.bSearched) Press.Label(HeadR,Count(Guild.Found.Num(),TEXT("GUILDS")));
             if (!S.bGuild)
             {
                 for (int32 I=0;I<FMath::Min(Guild.Found.Num(),MaxResults);++I)
@@ -360,18 +396,19 @@ namespace
             {
                 FTape T;
                 T.bOn=On(ERow::Panel,I);
-                T.Back=RGB(I==Page.Panel ? 0xD8D2C0 : 0x8D897D); T.Ink=RGB(0x14120C);
+                T.bLeaf=true;
+                T.Back=RGB(I==Page.Panel ? 0xB9B3A7 : 0x6B675F);
                 Press.Label(ESpot(Leaf0+I),FString::FromInt(I+1),T);
             }
         }
 
         static TArray<FInk> Spare()
         {
-            return {{Say(TEXT("SPARE KEY")),.75f,88,EFace::Title,Pencil,0,true,true},{Say(TEXT("Recovery code")),.92f,66,EFace::Label,Pencil,0,true}};
+            return {{Say(TEXT("SPARE KEY")),.75f,88,EFace::Name,Pencil,0,true,true},{Say(TEXT("Recovery code")),.92f,66,EFace::Label,Pencil,0,true}};
         }
         static TArray<FInk> Struck(const UPryorsGuild& Guild)
         {
-            TArray<FInk> Lines={{Say(TEXT("BLOCKED##list")),.2f,PryorsText::Portuguese() ? 52.f : 62.f,EFace::Title,Pencil,.065f,false,true}};
+            TArray<FInk> Lines={{Say(TEXT("BLOCKED##list")),.2f,PryorsText::Portuguese() ? 52.f : 62.f,EFace::Name,Pencil,.065f,false,true}};
             const auto& Names=Guild.State.Blocked;
             if (Names.IsEmpty()) Lines.Add({Say(TEXT("Nobody")),.4f,74,EFace::Label,Soft,.08f});
             for (int32 I=0;I<FMath::Min(3,Names.Num());++I) Lines.Add({Names[I].Name+TEXT("#")+Names[I].Tag,.4f+I*.2f,78,EFace::Label,Soft,.08f,false,false,true});
@@ -383,7 +420,7 @@ namespace
             const auto& S=Guild.State;
             if (Officer(Guild) && !S.Requests.IsEmpty())
             {
-                TArray<FInk> Lines={{PryorsType::Upper(S.Requests[0].Name),.42f,104,EFace::Title,Pencil,.07f,false,true},{Say(TEXT("wants a key")),.62f,82}};
+                TArray<FInk> Lines={{S.Requests[0].Name,.42f,104,EFace::Name,Pencil,.07f,false,true},{Say(TEXT("wants a key")),.62f,82}};
                 if (S.Requests.Num()>1) Lines.Add({FString::Printf(TEXT("+%d"),S.Requests.Num()-1),.86f,70});
                 Press.Paper(Note,720,Lines,On(ERow::GuildRequest),Cream);
             }
@@ -394,7 +431,7 @@ namespace
                 Press.Label(Invite,Say(TEXT("INVITE")),T);
             }
             if (Officer(Guild) && !S.Sent.IsEmpty())
-                Press.Paper(Sent,480,{{S.Sent[0].Name,.42f,98,EFace::Title,Pencil,.07f,false,true},{TEXT("#")+S.Sent[0].Tag,.62f,78},{Say(TEXT("invited")),.81f,78}},
+                Press.Paper(Sent,480,{{S.Sent[0].Name,.42f,98,EFace::Name,Pencil,.07f,false,true},{TEXT("#")+S.Sent[0].Tag,.62f,78},{Say(TEXT("invited")),.81f,78}},
                     On(ERow::GuildSent),Cream);
             Press.Paper(Env,720,Spare(),On(ERow::StartRecovery),Kraft);
             Press.Paper(Blocked,520,Struck(Guild),On(ERow::StartBlocked),Cream);
@@ -452,7 +489,7 @@ namespace
             T.bOn=On(ERow::StartCreate);
             Press.Label(Start,Say(TEXT("START A GUILD")),T);
             if (const auto& Asked=Guild.State.Incoming;!Asked.IsEmpty())
-                Press.Paper(NoteN,760,{{PryorsType::Upper(Asked[0].Name),.42f,104,EFace::Title,Pencil,.07f,false,true},{Say(TEXT("has a key for you")),.63f,82},
+                Press.Paper(NoteN,760,{{Asked[0].Name,.42f,104,EFace::Name,Pencil,.07f,false,true},{Say(TEXT("has a key for you")),.63f,82},
                     {Asked[0].From,.85f,68,EFace::Label,Soft}},On(ERow::GuildInvite),Cream);
             Press.Paper(EnvN,720,Spare(),On(ERow::StartRecovery),Kraft);
             Press.Paper(BlockedN,520,Struck(Guild),On(ERow::StartBlocked),Cream);
@@ -517,8 +554,8 @@ namespace
             float Y=bTag ? 84 : 34;
             const auto Title=[&](const FString& Text,const FString& Small)
             {
-                const float W=Press.Ink(EFace::Title,X,Y+27,33,Text,Pencil,Small.IsEmpty() ? Inner : Inner-70);
-                if (!Small.IsEmpty()) Press.Ink(EFace::Label,X+W+6,Y+27,20,Small,Soft,60);
+                const float W=Press.Ink(EFace::Name,X,Y+27,41,Text,Pencil,Small.IsEmpty() ? Inner : Inner-70);
+                if (!Small.IsEmpty()) Press.Ink(EFace::Label,X+W+6,Y+27,17.5f,Small,Soft,60);
                 Y+=36;
             };
             const auto Under=[&](const FString& Text)
@@ -546,7 +583,7 @@ namespace
                 Under(Say(Guild.Recovery.IsEmpty() ? TEXT("A code brings your identity back on another computer.") : TEXT("Keep this code somewhere safe.")));
                 if (!Guild.Recovery.IsEmpty()) for (int32 I=0;I<2;++I)
                 {
-                    Press.Ink(EFace::Label,X,Y+34,24,I ? Guild.Recovery.Mid(22) : Guild.Recovery.Left(22),RGB(0x23314F),Inner);
+                    Press.Ink(EFace::Label,X,Y+34,24,I ? Guild.Recovery.Mid(22) : Guild.Recovery.Left(22),Pencil,Inner);
                     Y+=31;
                 }
                 if (!Guild.Recovery.IsEmpty()) Y+=12;
@@ -564,7 +601,6 @@ namespace
                 if ((Row.Kind==ERow::RecentPlayer && Row.Index==First) || (Row.Kind==ERow::RecoveryCode && I)) Y+=12;
                 const bool bOn=bLive && I==Real.Focus;
                 const float Base=Y+LineHigh*.5f+7.4f;
-                if (bOn) Press.Box(X-9,Y,Inner+18,LineHigh,Gold);
                 Lines[I]=FVector2f(Y,Y+LineHigh);
                 const bool bSure=Page.Confirm==Row.Kind;
                 const TCHAR* Text=TEXT("");
@@ -586,13 +622,15 @@ namespace
                 default: break;
                 }
                 float Right=X+Inner;
+                if (bOn) Press.Paint(PryorsInk::EMark::Brush,X-13,Y-1,Inner+26,LineHigh+2,bBad ? Refusal : Pencil);
+                const FLinearColor Fore=bOn ? OnInk : Pencil;
                 if (bOn && Turns(Row.Kind))
                 {
                     const FString Value=PryorsText::Show(AvailabilityName(Guild.Availability));
                     const float W=FMath::Min(200.f,FPress::Width(Value,EFace::Label,21));
-                    Press.Chevron(Right-4,Y+LineHigh*.5f,1,6,Pencil);
-                    Press.Ink(EFace::Label,Right-16-W,Base,21,Value,Pencil,200);
-                    Press.Chevron(Right-26-W,Y+LineHigh*.5f,-1,6,Pencil);
+                    Press.Chevron(Right-4,Y+LineHigh*.5f,1,6,Fore);
+                    Press.Ink(EFace::Label,Right-16-W,Base,21,Value,Fore,200);
+                    Press.Chevron(Right-26-W,Y+LineHigh*.5f,-1,6,Fore);
                     Right-=W+36;
                 }
                 else if (Turns(Row.Kind))
@@ -605,33 +643,32 @@ namespace
                 else if (bOn)
                 {
                     const FString Enter=Say(TEXT("Enter"));
-                    const float W=FPress::Width(Enter,EFace::Label,15.5f)+14;
-                    Press.Box(Right-W,Y+7,W,21,Pencil,3.4f);
-                    Press.Ink(EFace::Label,Right-W+7,Y+23,15.5f,Enter,Gold);
+                    const float W=FPress::Width(Enter,EFace::Label,14)+10;
+                    Press.Key(Right-W,Y+LineHigh*.5f,W,20,14,Enter);
                     Right-=W+10;
                 }
                 if (Row.Kind==ERow::DirectPlayer || Row.Kind==ERow::RecoveryCode)
                 {
                     const FString Value=Row.Kind==ERow::DirectPlayer ? Page.DirectPlayer : FString::ChrN(FMath::Min(26,Page.RecoveryCode.Len()),TCHAR(0x2022));
-                    const float W=Value.IsEmpty() ? 0 : Press.Ink(EFace::Label,X,Base,21,Value,Pencil,Right-X-8);
-                    if (Value.IsEmpty()) Press.Ink(EFace::Label,X+(bOn ? 6 : 0),Base,18,Say(Row.Kind==ERow::DirectPlayer ? TEXT("Name#code") : TEXT("Paste a code")),Soft,Right-X-8);
-                    if (bOn) Press.Box(X+W+2,Y+8,2,20,Pencil);
-                    Press.Box(X,Y+LineHigh-5,Right-X-4,2,Pencil.CopyWithNewOpacity(.55f));
+                    const float W=Value.IsEmpty() ? 0 : Press.Ink(EFace::Label,X,Base,21,Value,Fore,Right-X-8);
+                    if (Value.IsEmpty()) Press.Ink(EFace::Label,X+(bOn ? 6 : 0),Base,18,Say(Row.Kind==ERow::DirectPlayer ? TEXT("Name#code") : TEXT("Paste a code")),bOn ? PryorsInk::Steel : Soft,Right-X-8);
+                    if (bOn) Press.Box(X+W+2,Y+8,2,20,Fore);
+                    Press.Box(X,Y+LineHigh-5,Right-X-4,2,Fore.CopyWithNewOpacity(.55f));
                 }
                 else if (bPlayer)
                 {
                     const auto& From=Row.Kind==ERow::RecentPlayer ? Guild.Recent : S.Blocked;
                     if (From.IsValidIndex(Row.Index))
                     {
-                        const float W=Press.Ink(EFace::Label,X,Base,21,From[Row.Index].Name,Pencil,Right-X-60);
-                        Press.Ink(EFace::Label,X+W+5,Base,15,TEXT("#")+From[Row.Index].Tag,Soft);
+                        const float W=Press.Ink(EFace::Name,X,Base,24,From[Row.Index].Name,Fore,Right-X-60);
+                        Press.Ink(EFace::Label,X+W+5,Base,15,TEXT("#")+From[Row.Index].Tag,bOn ? PryorsInk::Steel : Soft);
                     }
                 }
-                else Press.Ink(EFace::Label,X,Base,21,Say(Text),bBad ? Red : Pencil,Right-X-4);
+                else Press.Ink(EFace::Name,X,Base,24,Say(Text),bOn ? OnInk : bBad ? Red : Pencil,Right-X-4);
                 Y+=LineHigh;
             }
             if (!Written.Told.Text.IsEmpty())
-                Press.Ink(EFace::Label,X,FMath::Min(Y+28,HandHigh-10),18,Written.Told.Text,Written.Told.bError ? Red : RGB(0x2D5133),Inner);
+                Press.Ink(EFace::Label,X,FMath::Min(Y+28,HandHigh-10),18,Written.Told.Text,Written.Told.bError ? Red : Pencil,Inner);
         }
         FSheet Written;
     };

@@ -9,39 +9,37 @@ namespace PryorsKeyArt
         // Measures of Tools/build_key_art.py, in units of a key 38 high.
         constexpr float KeyHigh=38,Pad=16,LineWide=72,LineHigh=4,PerUnit=2,ArtWide=512,ArtHigh=256;
 
-        struct FSlice { float X,Y,W,H; FBox2f UV; };
-
-        UTexture2D* Art()
-        {
-            static TStrongObjectPtr<UTexture2D> Loaded;
-            if (!Loaded.IsValid())
-                Loaded.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Keys/T_KeyInk.T_KeyInk"),nullptr,LOAD_NoWarn));
-            return Loaded.Get();
-        }
-
         FBox2f Part(float X,float Y,float W,float H)
         {
             const FVector2f Size(ArtWide/PerUnit,ArtHigh/PerUnit);
             return {FVector2f(X,Y)/Size,FVector2f(X+W,Y+H)/Size};
         }
+    }
 
-        // Fixed ends with the paint that runs, a middle that stretches, and the stroke of a held key.
-        TArray<FSlice,TInlineAllocator<4>> Slices(float X,float Mid,float W,float H,bool bHeld)
+    UTexture2D* Art()
+    {
+        static TStrongObjectPtr<UTexture2D> Loaded;
+        if (!Loaded.IsValid())
+            Loaded.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Keys/T_KeyInk.T_KeyInk"),nullptr,LOAD_NoWarn));
+        return Loaded.Get();
+    }
+
+    // Fixed ends with the paint that runs, a middle that stretches, and the stroke of a held key.
+    TArray<FSlice,TInlineAllocator<4>> Slices(float X,float Mid,float W,float H,bool bHeld)
+    {
+        const float K=H/KeyHigh,End=Pad+KeyHigh*.5f,High=KeyHigh+2*Pad,Top=Mid-H*.5f-Pad*K,From=bHeld ? 2*End+KeyHigh : 0;
+        W=FMath::Max(W,H);
+        TArray<FSlice,TInlineAllocator<4>> Out;
+        Out.Add({X-Pad*K,Top,End*K,High*K,Part(From,0,End,High)});
+        if (W-H>.01f) Out.Add({X+H*.5f,Top,W-H,High*K,Part(From+End,0,KeyHigh,High)});
+        Out.Add({X+W-H*.5f,Top,End*K,High*K,Part(From+End+KeyHigh,0,End,High)});
+        if (bHeld)
         {
-            const float K=H/KeyHigh,End=Pad+KeyHigh*.5f,High=KeyHigh+2*Pad,Top=Mid-H*.5f-Pad*K,From=bHeld ? 2*End+KeyHigh : 0;
-            W=FMath::Max(W,H);
-            TArray<FSlice,TInlineAllocator<4>> Out;
-            Out.Add({X-Pad*K,Top,End*K,High*K,Part(From,0,End,High)});
-            if (W-H>.01f) Out.Add({X+H*.5f,Top,W-H,High*K,Part(From+End,0,KeyHigh,High)});
-            Out.Add({X+W-H*.5f,Top,End*K,High*K,Part(From+End+KeyHigh,0,End,High)});
-            if (bHeld)
-            {
-                const float Wide=(W-4*K)/LineWide;
-                Out.Add({X+2*K-Pad*Wide,Mid+H*.5f+(5-Pad)*K,(LineWide+2*Pad)*Wide,(LineHigh+2*Pad)*K,
-                    Part(0,High,LineWide+2*Pad,LineHigh+2*Pad)});
-            }
-            return Out;
+            const float Wide=(W-4*K)/LineWide;
+            Out.Add({X+2*K-Pad*Wide,Mid+H*.5f+(5-Pad)*K,(LineWide+2*Pad)*Wide,(LineHigh+2*Pad)*K,
+                Part(0,High,LineWide+2*Pad,LineHigh+2*Pad)});
         }
+        return Out;
     }
 
     void Key(const PryorsHUDCanvas::FClay& B,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha,bool bHeld)

@@ -514,7 +514,7 @@ namespace
                 Tell(640,497,Say(TEXT("No finishes yet.")),.5f);
                 Put(640,533,Enter,Say(TEXT("Finishes")),EAct::Go,.5f);
             }
-            if (bPending && C.Tab!=TabReceipts) Tell(998,633,Say(TEXT("Simulated payment pending")),0,PryorsDrumMenu::Gold);
+            if (bPending && C.Tab!=TabReceipts) Tell(998,633,Say(TEXT("Simulated payment pending")),0,PryorsInk::Bone);
         }
         if (C.At==EAt::Close)
         {
@@ -855,7 +855,7 @@ void Wheel(FCase& C,float Delta)
 int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
 {
     using PryorsHaze::Ivory;
-    using PryorsDrumMenu::Gold;
+    using PryorsInk::Bone;
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
@@ -873,14 +873,14 @@ int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 
         // The line under the words fills while the key is held.
         const float Wide=Hint.Wide(),Part=C.Held==Hint.Does ? FMath::Clamp(C.HeldFor/HoldLength,0.f,1.f) : 0;
         Pen.Box(Hint.Left(),Mid+17,Wide,2.5f,Ivory.CopyWithNewOpacity(.28f*A),1);
-        if (Part>0) Pen.Box(Hint.Left(),Mid+17,Wide*Part,2.5f,PryorsInk::Bone.CopyWithNewOpacity(A),1);
+        if (Part>0) Pen.Box(Hint.Left(),Mid+17,Wide*Part,2.5f,Bone.CopyWithNewOpacity(A),1);
     };
     if (C.Back>.005f) Put({FVector2D(PryorsMenu::Edge,BackMid),Say(TEXT("Esc")),BackText(C)},C.Back);
     if (C.At!=EAt::Move && C.At!=EAt::Inspect && C.bOpen)
     {
         const FString Have=Price(Wallet().Balance()),Sim=Say(TEXT("Simulation only. No charges."));
         const float Left=PryorsMenu::Right-Pen.Width(Have,24);
-        Pen.Label(Left,30,24,Have,Gold,0,false,true);
+        Pen.Label(Left,30,24,Have,Bone,0,false,true);
         const FString Money=TEXT("$ ")+Number(PryorsProfile::Local().Credits);
         Pen.Label(Left-16-Pen.Width(Money,24),30,24,Money,Ivory,0,false,true);
         Pen.Label(PryorsMenu::Right-Pen.Width(Sim,14),54,14,Sim,Ivory.CopyWithNewOpacity(.85f),0,false,true);

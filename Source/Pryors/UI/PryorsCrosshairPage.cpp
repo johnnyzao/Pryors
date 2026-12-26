@@ -1,5 +1,6 @@
 #include "PryorsCrosshairPage.h"
 #include "PryorsFonts.h"
+#include "PryorsInk.h"
 #include "PryorsSettingsBoard.h"
 #include "PryorsText.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -643,19 +644,20 @@ namespace PryorsCrosshairPage
         Sample();
         const auto Heading=[&](double X,double Y,const FString& Left,const FString& Right)
         {
-            const FString Name=PryorsType::Upper(PryorsText::Show(Left));
+            const FString Name=PryorsInk::Calm(PryorsText::Show(Left));
             const float Wide=FPen::Width(EFace::Label,18,Right);
-            Pen.Word(EFace::Label,X,Y,FPen::Fit(EFace::Label,18,Name,330-Wide),Name,Faded);
+            Pen.Word(EFace::Name,X,Y,FPen::Fit(EFace::Name,25,Name,330-Wide),Name,Ink);
             Pen.Word(EFace::Label,X+340,Y,18,Right,Ink,1);
         };
         const auto Button=[&](const FBox2D& R,const FString& Text,bool bOn,bool bCan=true)
         {
             const FString Name=PryorsText::Show(Text);
             Pen.Z(11);
-            Pen.Fill(R,bOn ? Gold : FLinearColor::Transparent,4,bOn ? Gold : Ink.CopyWithNewOpacity(.53f),1.5f);
+            if (bOn) Pen.Paint(Middle(R.GetCenter().X,R.GetCenter().Y,R.GetSize().X*1.04,R.GetSize().Y*1.16),PryorsInk::Ink);
+            else Pen.Fill(R,FLinearColor::Transparent,4,Ink.CopyWithNewOpacity(.53f),1.5f);
             Pen.Z(12);
             Pen.Word(EFace::Label,R.GetCenter().X,R.GetCenter().Y,FPen::Fit(EFace::Label,21,Name,float(R.GetSize().X)-16),Name,
-                Ink.CopyWithNewOpacity(bCan ? 1.f : .4f),.5f);
+                (bOn ? PryorsInk::Bone : Ink).CopyWithNewOpacity(bCan ? 1.f : bOn ? .6f : .4f),.5f);
         };
         const auto On=[&](int32 Item) { return E.Focus==Item && !E.Picking() && !Pen.bAway; };
         const auto Hash=[](FColor C) { return FString::Printf(TEXT("#%02X%02X%02X"),C.R,C.G,C.B); };
@@ -667,7 +669,12 @@ namespace PryorsCrosshairPage
                 const FBox2D R=E.Area(Item);
                 const bool bUsed=Shown && Item<Stored && *Shown==Style;
                 Pen.Z(11);
-                Pen.Fill(On(Item) ? R.ExpandBy(3.5) : bUsed ? R.ExpandBy(2) : R,On(Item) ? Gold : Ink);
+                Pen.Fill(bUsed && !On(Item) ? R.ExpandBy(2) : R,Ink);
+                if (On(Item))
+                {
+                    Pen.Z(14);
+                    Pen.Frame(R,3,4);
+                }
                 Pen.Z(12);
                 Pen.Fill(R,RGB(0x131C28));
                 Pen.Z(13);
@@ -702,10 +709,11 @@ namespace PryorsCrosshairPage
             {
                 const FBox2D R=E.Area(Colour+I);
                 const FColor C=TargetColour(Style,I);
-                Button(R,FString(),On(Colour+I));
-                Pen.Fill(Box(R.Min.X+8,R.Min.Y+6.5,24,24),FLinearColor::FromSRGBColor(FColor(C.R,C.G,C.B)),0,Ink,1.5f);
-                Pen.Word(EFace::Label,R.Min.X+41,R.GetCenter().Y,21,PryorsText::Show(Targets[I]),Ink);
-                Pen.Word(EFace::Label,R.Max.X-11,R.GetCenter().Y,21,Hash(C),Ink,1);
+                const bool bOn=On(Colour+I);
+                Button(R,FString(),bOn);
+                Pen.Fill(Box(R.Min.X+8,R.Min.Y+6.5,24,24),FLinearColor::FromSRGBColor(FColor(C.R,C.G,C.B)),0,bOn ? PryorsInk::Bone : Ink,1.5f);
+                Pen.Word(EFace::Label,R.Min.X+41,R.GetCenter().Y,21,PryorsText::Show(Targets[I]),bOn ? PryorsInk::Bone : Ink);
+                Pen.Word(EFace::Label,R.Max.X-11,R.GetCenter().Y,21,Hash(C),bOn ? PryorsInk::Bone : Ink,1);
             }
             constexpr const TCHAR* Names[]={TEXT("Copy code"),TEXT("Paste code"),TEXT("Undo"),TEXT("Restore original")};
             for (int32 I=0;I<UE_ARRAY_COUNT(Names);++I) Button(E.Area(Copy+I),Names[I],On(Copy+I),Copy+I!=Undo || E.bUndo);
@@ -742,7 +750,7 @@ namespace PryorsCrosshairPage
             Quad(A,Clear,Solid,Solid,Clear);
             Pen.Mesh(Points);
             Pen.Z(13);
-            const auto Frame=[&](const FBox2D& R,bool bOn) { Pen.Fill(R.ExpandBy(bOn ? 3.5 : 0),FLinearColor::Transparent,0,bOn ? Gold : Ink,bOn ? 3.5f : 1.5f); };
+            const auto Frame=[&](const FBox2D& R,bool bOn) { if (bOn) Pen.Frame(R,0,5); else Pen.Fill(R,FLinearColor::Transparent,0,Ink,1.5f); };
             const auto Grip=[&](const FBox2D& R,float Round)
             {
                 Pen.Fill(R.ExpandBy(1.5),FLinearColor::Transparent,Round,FLinearColor::Black,1.5f);

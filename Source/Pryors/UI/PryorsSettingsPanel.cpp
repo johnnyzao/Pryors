@@ -1,6 +1,7 @@
 #include "PryorsSettingsPanel.h"
 #include "PryorsDisplay.h"
 #include "PryorsFonts.h"
+#include "PryorsInk.h"
 #include "PryorsSettingsBoard.h"
 #include "PryorsSfx.h"
 #include "PryorsText.h"
@@ -188,7 +189,7 @@ namespace PryorsSettingsPanel
 
     FString FPanel::GroupName(int32 Group) const
     {
-        return PryorsType::Upper(Say(OnCrosshair() ? Sight[Group] : Group ? Groups(Page)[Group].Name :
+        return PryorsInk::Calm(Say(OnCrosshair() ? Sight[Group] : Group ? Groups(Page)[Group].Name :
             Page==EPage::Graphics ? TEXT("Display") : Page==EPage::Audio ? TEXT("Sound") : TEXT("General")));
     }
 
@@ -270,7 +271,7 @@ namespace PryorsSettingsPanel
         const bool bAsks=Keys.bConfirm || bResetPrompt;
         if (bResetPrompt) F.Line=Say(TEXT("Reset all keys and remove the secondary bindings?"));
         else if (!Keys.Notice.IsEmpty()) F.Line=Say(Keys.Notice);
-        else if (Keys.IsAction()) F.Line=PryorsType::Upper(Say(PryorsKeys::Label(Keys.Action())));
+        else if (Keys.IsAction()) F.Line=Say(PryorsKeys::Label(Keys.Action()));
         if (bAsks) { Add(TEXT("Enter"),TEXT("Confirm"),EKeys::Enter); Add(TEXT("Esc"),TEXT("Cancel"),EKeys::Escape); }
         else if (Keys.bCapture) { if (Keys.Action()!=EPryorsAction::Menu) Add(TEXT("Esc"),TEXT("Cancel"),EKeys::Escape); }
         else if (!Keys.IsAction()) Add(TEXT("Enter"),TEXT("Restore defaults"),EKeys::Enter);
@@ -284,17 +285,17 @@ namespace PryorsSettingsPanel
         const bool bTwo=bAsks && InMatch();
         const auto Wide=[](const FString& Text) { return Text.IsEmpty() ? 0.f : FPen::Width(EFace::Label,19.5f,Text); };
         float Line=Wide(F.Line),All=0;
-        for (const FPrompt& P : F.Prompts) All+=13+14+Wide(P.Key)+6+Wide(P.Text);
+        for (const FPrompt& P : F.Prompts) All+=17+14+Wide(P.Key)+9+Wide(P.Text);
         const float Total=bTwo ? FMath::Max(Line,All) : Line+All,Room=float(RestoreArea().Min.X-KeySheet().Min.X)-42-24;
         const float K=FMath::Min(1.f,Room/FMath::Max(1.f,Total));
         F.Px*=K;
         F.At=KeySheet().Min+FVector2D(42,850-37-(bTwo ? 28 : 0));
-        float X=float(F.At.X)+(bTwo ? -13*K : Line*K);
+        float X=float(F.At.X)+(bTwo ? -17*K : Line*K);
         for (FPrompt& P : F.Prompts)
         {
-            const float W=(14+Wide(P.Key)+6+Wide(P.Text))*K;
-            P.Area=Box(X+13*K,KeySheet().Min.Y+850-37-14,W,28);
-            X+=W+13*K;
+            const float W=(14+Wide(P.Key)+9+Wide(P.Text))*K;
+            P.Area=Box(X+17*K,KeySheet().Min.Y+850-37-14,W,28);
+            X+=W+17*K;
         }
         return F;
     }

@@ -1,5 +1,6 @@
 #include "PryorsSettingsWall.h"
 #include "PryorsMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsText.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -41,10 +42,12 @@ namespace PryorsSettingsWall
         void Hint(FPen& Pen,float X,float Y,const FString& Text,float A)
         {
             Pen.Z(0);
-            Pen.Fill(Box(X,Y-16,46,32),Gold.CopyWithNewOpacity(A),5);
             Pen.Word(EFace::Label,X+61,Y+2,27,Text,FLinearColor(0,0,0,.7f*A));
             Pen.Z(1);
-            Pen.Word(EFace::Label,X+23,Y,24,PryorsText::Show(TEXT("Esc")),RGB(0x0F0F0F).CopyWithNewOpacity(A),.5f);
+            PryorsHaze::FPaper Paper(Pen.Geometry,Pen.Out,Pen.Layer,Pen.Scale,nullptr);
+            Paper.Origin=Pen.Origin;
+            PryorsKeyArt::Key(Paper,X,Y,50,31.5f,19.5f,TEXT("Esc"),A);
+            Pen.Top=FMath::Max(Pen.Top,Pen.Layer);
             Pen.Word(EFace::Label,X+61,Y,27,Text,FLinearColor::White.CopyWithNewOpacity(A));
         }
 

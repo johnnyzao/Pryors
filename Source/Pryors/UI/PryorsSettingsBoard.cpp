@@ -1,5 +1,7 @@
 #include "PryorsSettingsBoard.h"
 #include "PryorsGuildEmblem.h"
+#include "PryorsInk.h"
+#include "PryorsKeyArt.h"
 #include "PryorsNametags.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsText.h"
@@ -228,8 +230,10 @@ namespace PryorsSettingsBoard
         const FSlateFontInfo Shape=Type(Face,Px);
         const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
         const float W=Measure->Measure(Text,Shape).X,H=Measure->GetMaxCharacterHeight(Shape),Rise=H+Measure->GetBaseline(Shape);
-        const FVector2f Place(float(X)-W*Align,float(Y)+.35f*Px-Rise);
-        const FVector2f Around(W ? Align : 0.f,H ? (Rise-.35f*Px)/H : .5f);
+        // Half of the capitals, which are lower in the letter of the names.
+        const float Half=(Face==EFace::Name ? .3f : .35f)*Px;
+        const FVector2f Place(float(X)-W*Align,float(Y)+Half-Rise);
+        const FVector2f Around(W ? Align : 0.f,H ? (Rise-Half)/H : .5f);
         FSlateDrawElement::MakeText(Out,Layer,Plane.ToPaintGeometry(FVector2f(W,H),FSlateLayoutTransform(Place),
             FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(Degrees))),Around),Text,Shape,ESlateDrawEffect::None,Color);
     }
@@ -243,6 +247,37 @@ namespace PryorsSettingsBoard
         return Used;
     }
 
+    void FPen::Paint(const FBox2D& R,FLinearColor Color,float Degrees)
+    {
+        const FSlateBrush Brush=PryorsInk::Picture(PryorsInk::EMark::Brush);
+        FSlateDrawElement::MakeBox(Out,Layer,Plane.ToPaintGeometry(FVector2f(R.GetSize()),FSlateLayoutTransform(FVector2f(R.Min)),
+            FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(Degrees)))),&Brush,ESlateDrawEffect::None,Color);
+    }
+
+    void FPen::Frame(const FBox2D& R,float Gap,float Wide)
+    {
+        // The paper shows between the thing and its frame.
+        if (Gap>0) Fill(R.ExpandBy(Gap),FLinearColor::Transparent,0,RGB(0xCDC1A6),Gap);
+        Fill(R.ExpandBy(Gap+Wide),FLinearColor::Transparent,0,PryorsInk::Ink,Wide);
+    }
+
+    void FPen::Key(double X,double Y,float Wide,float High,float Px,const FString& Text,bool bPaper,float Light)
+    {
+        const int32 Height=Layer-Base;
+        if (UTexture2D* Art=PryorsKeyArt::Art())
+            for (const auto& Piece : PryorsKeyArt::Slices(float(X),float(Y),Wide,High))
+            {
+                FSlateBrush Brush;
+                Brush.SetResourceObject(Art);
+                Brush.SetUVRegion(Piece.UV);
+                FSlateDrawElement::MakeBox(Out,Layer,Plane.ToPaintGeometry(FVector2f(Piece.W,Piece.H),FSlateLayoutTransform(FVector2f(Piece.X,Piece.Y))),
+                    &Brush,ESlateDrawEffect::None,bPaper ? PryorsInk::Ink : Shade(Light));
+            }
+        Z(Height+1);
+        Word(EFace::Label,X+FMath::Max(Wide,High)*.5,Y,Px,Text,bPaper ? PryorsInk::Bone : PryorsInk::Ink,.5f);
+        Z(Height);
+    }
+
     void FPen::Tag(const FBox2D& R,const FString& Text,float Px,bool bOn,float Degrees,float Left)
     {
         const int32 Height=Layer-Base;
@@ -250,30 +285,23 @@ namespace PryorsSettingsBoard
         for (const float Grow : {2.f,.8f,-.4f})
             Fill(Middle(R.GetCenter().X+2,R.GetCenter().Y+3,R.GetSize().X+2*Grow,R.GetSize().Y+2*Grow),FLinearColor(0,0,0,.26f),2,FLinearColor::Transparent,0,Degrees);
         Z(Height+1);
-        if (bOn) Fill(R,Gold,0,FLinearColor::Transparent,0,Degrees);
-        else
-        {
-            const FSlateBrush Paper=Pictures.Paper(R);
-            FSlateDrawElement::MakeBox(Out,Layer,Plane.ToPaintGeometry(FVector2f(R.GetSize()),FSlateLayoutTransform(FVector2f(R.Min)),
-                FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(Degrees)))),&Paper);
-        }
+        const FSlateBrush Paper=Pictures.Paper(R);
+        FSlateDrawElement::MakeBox(Out,Layer,Plane.ToPaintGeometry(FVector2f(R.GetSize()),FSlateLayoutTransform(FVector2f(R.Min)),
+            FSlateRenderTransform(FQuat2D(FMath::DegreesToRadians(Degrees)))),&Paper);
         Z(Height+2);
-        if (Left>=0) Word(EFace::Label,R.Min.X+Left,R.GetCenter().Y,Px,Text,Ink,0,Degrees);
-        else Word(EFace::Label,R.GetCenter().X,R.GetCenter().Y,Px,Text,Ink,.5f,Degrees);
+        if (bOn) Paint(Middle(R.GetCenter().X,R.GetCenter().Y,R.GetSize().X-4,R.GetSize().Y-2),PryorsInk::Ink,Degrees);
+        Z(Height+3);
+        // Settings stay in the narrow letter. Pages and groups are names.
+        const FLinearColor Colour=bOn ? PryorsInk::Bone : Ink;
+        if (Left>=0) Word(EFace::Label,R.Min.X+Left,R.GetCenter().Y,Px,Text,Colour,0,Degrees);
+        else Word(EFace::Name,R.GetCenter().X,R.GetCenter().Y,Px,Text,Colour,.5f,Degrees);
         Z(Height);
     }
 
     void FPen::KeyCap(double X,double Y,const FString& Text)
     {
-        const int32 Height=Layer-Base;
-        const FBox2D R=Middle(X,Y,20+13*Text.Len(),30);
-        const float L=FMath::Min(1.1f,Light(X,Y)/.804f*1.25f);
-        for (const float Grow : {2.f,0.f}) Fill(Middle(X+3,Y+5,R.GetSize().X+2*Grow,30+2*Grow),FLinearColor(0,0,0,.3f),5);
-        Z(Height+1);
-        Fill(R,Lit(RGB(0x141415),L),4,Lit(RGB(0x2A2A2B),L),1);
-        Z(Height+2);
-        Word(EFace::Label,X,Y,20,Text,Lit(RGB(0xE6DCC6),L),.5f);
-        Z(Height);
+        const float Wide=20+13*Text.Len();
+        Key(X-Wide*.5,Y,Wide,30,19,Text,false,.9f*FMath::Min(1.f,Light(X,Y)/.804f*1.25f));
     }
 
     float FPen::Light(double X,double Y) const { return LightAt(Pictures.bMatch,X,Y); }
@@ -332,8 +360,8 @@ namespace PryorsSettingsBoard
             else
             {
                 Pen.Tag(Label,FString(),21,bOn,Tilts[Line%5]);
-                Pen.Z(4);
-                Pen.Block(EFace::Label,Label.Min.X+14,Label.Min.Y,290,50,21,23.f/21,C.Name,Ink,true);
+                Pen.Z(5);
+                Pen.Block(EFace::Label,Label.Min.X+14,Label.Min.Y,290,50,21,23.f/21,C.Name,bOn ? PryorsInk::Bone : Ink,true);
             }
 
             if (C.Kind==EControl::Switch)
@@ -354,7 +382,7 @@ namespace PryorsSettingsBoard
                 Pen.Z(2);
                 Pen.PartAt(Slide,X,Y+5,Pen.LightOf(Slide,ControlX,Y));
                 Pen.Z(3);
-                Pen.Fill(Box(X-2,Y-13,4,36),bOn ? Gold : Words);
+                Pen.Fill(bOn ? Box(X-4,Y-15,8,40) : Box(X-2,Y-13,4,36),bOn ? PryorsInk::Bone : Words);
             }
             else
             {
@@ -377,8 +405,8 @@ namespace PryorsSettingsBoard
             Pen.Z(3);
             Pen.Word(EFace::Label,WindowX,Y,FPen::Fit(EFace::Label,32,C.Value,104),C.Value,Lit(Cream,Pen.Light(WindowX,Y)/.804f).CopyWithNewOpacity(Power),.5f);
             if (!bOn) return;
-            Pen.Word(EFace::Label,WindowX-66,Y-3,38,TEXT("‹"),Gold.CopyWithNewOpacity(Power*(C.bFirst && C.Kind!=EControl::Switch ? .25f : 1.f)),.5f);
-            Pen.Word(EFace::Label,WindowX+66,Y-3,38,TEXT("›"),Gold.CopyWithNewOpacity(Power*(C.bLast && C.Kind!=EControl::Switch ? .25f : 1.f)),.5f);
+            Pen.Word(EFace::Label,WindowX-66,Y-3,38,TEXT("‹"),PryorsInk::Bone.CopyWithNewOpacity(Power*(C.bFirst && C.Kind!=EControl::Switch ? .25f : 1.f)),.5f);
+            Pen.Word(EFace::Label,WindowX+66,Y-3,38,TEXT("›"),PryorsInk::Bone.CopyWithNewOpacity(Power*(C.bLast && C.Kind!=EControl::Switch ? .25f : 1.f)),.5f);
         }
 
         // How friends and enemies look in the match with the chosen colours.
@@ -416,7 +444,7 @@ namespace PryorsSettingsBoard
         {
             if (!List.IsValidIndex(Panel.Row)) return;
             const TCHAR* Source=Panel.Note();
-            const FString Text=Source ? Say(Source) : FString(),Title=PryorsType::Upper(List[Panel.Row].Name);
+            const FString Text=Source ? Say(Source) : FString(),Title=List[Panel.Row].Name;
             const bool bSample=Panel.Page==EPage::General && Panel.VideoGroup>0;
             if (Text.IsEmpty() && !bSample) return;
             Pen.Z(10);
@@ -426,9 +454,9 @@ namespace PryorsSettingsBoard
                 Pen.Tilt(-.3f,FVector2D(901,914));
                 Pen.Z(11);
                 double X=527;
-                const float Px=FPen::Fit(EFace::Label,24,Title,190);
-                Pen.Word(EFace::Label,X,914,Px,Title,Ink);
-                X+=FPen::Width(EFace::Label,Px,Title)+22;
+                const float Px=FPen::Fit(EFace::Name,31,Title,190);
+                Pen.Word(EFace::Name,X,914,Px,Title,Ink);
+                X+=FPen::Width(EFace::Name,Px,Title)+22;
                 if (bSample)
                 {
                     const float Wide=Text.IsEmpty() ? 420 : 300;
@@ -444,7 +472,7 @@ namespace PryorsSettingsBoard
                 Pen.Tilt(.8f,FVector2D(1536,369));
                 Pen.Z(11);
                 double Y=bSample ? 272 : 278;
-                Pen.Word(EFace::Label,1368,Y+13.5,FPen::Fit(EFace::Label,27,Title,330),Title,Ink);
+                Pen.Word(EFace::Name,1368,Y+13.5,FPen::Fit(EFace::Name,32,Title,330),Title,Ink);
                 Pen.Fill(Box(1368,Y+35,336,2.5),Ink);
                 Y+=37.5+(bSample ? 9 : 13);
                 if (bSample)
@@ -474,16 +502,15 @@ namespace PryorsSettingsBoard
             {
                 const float W=FPen::Width(EFace::Label,Px,Name)+14*Px/19.5f;
                 Pen.Z(12);
-                Pen.Fill(Box(X,Y-14,W,28),Ink,4);
+                Pen.Key(X,Y,W,28*FMath::Min(1.f,Px/19.5f),Px*.95f,Name,true);
                 Pen.Z(13);
-                Pen.Word(EFace::Label,X+W*.5,Y,Px,Name,RGB(0xEEE4CC),.5f);
                 return W;
             };
             // Head of the sheet: which page it is and how to turn it.
             {
                 const FBox2D R=Panel.FlipArea();
                 const double Y=R.GetCenter().Y;
-                const double X=R.Min.X+Chip(R.Min.X,Y,20,Say(TEXT("Wheel")))+10;
+                const double X=R.Min.X+Chip(R.Min.X,Y,20,Say(TEXT("Wheel")))+12;
                 const FString Next=Say(bMatch ? TEXT("Change page") : Panel.KeyPage ? TEXT("Next page: on foot, weapons, bag, car and match") :
                     TEXT("Next page: hotbar, cipher, tuning and practice"));
                 Pen.Word(EFace::Label,X,Y,20,FString::Printf(TEXT("%d / %d    %s"),Panel.KeyPage+1,Panel.KeyPages(),*Next),Ink);
@@ -494,7 +521,8 @@ namespace PryorsSettingsBoard
                 const FVector2D Head=Panel.KeyAt(Part.First)-FVector2D(0,40);
                 Pen.Z(11);
                 Pen.Fill(Box(Head.X,Head.Y+16,Wide,2.5),Ink);
-                Pen.Word(EFace::Label,Head.X+7,Head.Y,17,Say(Part.Name),Faded);
+                const FString Named=PryorsInk::Calm(Say(Part.Name));
+                Pen.Word(EFace::Name,Head.X+7,Head.Y,FPen::Fit(EFace::Name,25,Named,Wide-270),Named,Ink);
                 Pen.Word(EFace::Label,Head.X+Wide-191.5,Head.Y,17,Say(TEXT("PRIMARY")),Faded,.5f);
                 Pen.Word(EFace::Label,Head.X+Wide-61.5,Head.Y,17,Say(TEXT("SECONDARY")),Faded,.5f);
                 for (int32 I=Part.First;I<Part.Last;++I)
@@ -507,7 +535,6 @@ namespace PryorsSettingsBoard
                     Pen.Z(11);
                     Pen.Fill(Box(At.X,At.Y+22,Wide,1.5),Line);
                     Pen.Word(EFace::Label,At.X+7,At.Y,Px,Name,Ink);
-                    if (bRow) Pen.Fill(Box(At.X+7,At.Y+12.5,FPen::Width(EFace::Label,Px,Name),4.5),RGB(0xE09A00));
                     for (const bool bAlt : {false,true})
                     {
                         const FBox2D R=Panel.KeyArea(I,bAlt);
@@ -517,19 +544,16 @@ namespace PryorsSettingsBoard
                         FString Value=Say(bWaits ? FString(TEXT("Press…")) : bFull ? PryorsKeys::Name(Key) : FString(TEXT("+")));
                         if (!bWaits && bFull && Action==EPryorsAction::FastMove && !Key.IsMouseButton() &&
                             Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown) Value=Say(Value+TEXT(" + click"));
-                        const float Degrees=bChanged && !bOn ? -1.2f : 0.f;
+                        const float Size=FPen::Fit(EFace::Label,22,Value,112);
                         Pen.Z(12);
-                        if (bOn) Pen.Fill(R,bWaits && FMath::Fmod(FPlatformTime::Seconds(),.8)>.4 ? RGB(0xFFF3CF) : Gold,1);
-                        else if (bChanged)
-                        {
-                            Pen.Fill(Middle(R.GetCenter().X,R.GetCenter().Y+2,125,35),FLinearColor(0,0,0,.25f),1,FLinearColor::Transparent,0,Degrees);
-                            Pen.Z(13);
-                            Pen.Fill(R,RGB(0xFFFDF6).CopyWithNewOpacity(.85f),0,FLinearColor::Transparent,0,Degrees);
-                        }
+                        if (bOn) Pen.Paint(Middle(R.GetCenter().X,R.GetCenter().Y,R.GetSize().X*1.04,R.GetSize().Y*1.16),
+                            PryorsInk::Ink.CopyWithNewOpacity(bWaits && FMath::Fmod(FPlatformTime::Seconds(),.8)>.4 ? .55f : 1.f));
+                        // A key the player changed has a line under it.
+                        else if (bChanged) Pen.Fill(Middle(R.GetCenter().X,R.GetCenter().Y+13,FPen::Width(EFace::Label,Size,Value),2.5),Ink);
                         else Pen.Fill(R,FLinearColor::Transparent,4,Ink.CopyWithNewOpacity(bFull ? .33f : .2f),1.5f);
                         Pen.Z(14);
-                        Pen.Word(EFace::Label,R.GetCenter().X,R.GetCenter().Y,FPen::Fit(EFace::Label,22,Value,112),Value,
-                            Ink.CopyWithNewOpacity(bFull || bOn ? 1.f : .47f),.5f,Degrees);
+                        Pen.Word(EFace::Label,R.GetCenter().X,R.GetCenter().Y,Size,Value,
+                            bOn ? PryorsInk::Bone : Ink.CopyWithNewOpacity(bFull ? 1.f : .47f),.5f);
                     }
                 }
             }
@@ -539,14 +563,15 @@ namespace PryorsSettingsBoard
             for (const auto& P : Foot.Prompts)
             {
                 const float W=Chip(P.Area.Min.X,P.Area.GetCenter().Y,Foot.Px,Say(P.Key));
-                Pen.Word(EFace::Label,P.Area.Min.X+W+6*Foot.Px/19.5f,P.Area.GetCenter().Y,Foot.Px,P.Text,Ink);
+                Pen.Word(EFace::Label,P.Area.Min.X+W+9*Foot.Px/19.5f,P.Area.GetCenter().Y,Foot.Px,P.Text,Ink);
             }
             const FBox2D Restore=Panel.RestoreArea();
             const bool bRestore=!Keys.IsAction() && !Panel.bQuit;
             Pen.Z(12);
-            Pen.Fill(Restore,bRestore ? Gold : FLinearColor::Transparent,4,bRestore ? Gold : Ink.CopyWithNewOpacity(.53f),1.5f);
+            if (bRestore) Pen.Paint(Middle(Restore.GetCenter().X,Restore.GetCenter().Y,Restore.GetSize().X*1.04,Restore.GetSize().Y*1.16),PryorsInk::Ink);
+            else Pen.Fill(Restore,FLinearColor::Transparent,4,Ink.CopyWithNewOpacity(.53f),1.5f);
             Pen.Z(13);
-            Pen.Word(EFace::Label,Restore.GetCenter().X,Restore.GetCenter().Y,20,Say(TEXT("Restore defaults")),Ink,.5f);
+            Pen.Word(EFace::Label,Restore.GetCenter().X,Restore.GetCenter().Y,20,Say(TEXT("Restore defaults")),bRestore ? PryorsInk::Bone : Ink,.5f);
             Pen.Flat();
         }
     }
@@ -566,18 +591,18 @@ namespace PryorsSettingsBoard
         {
             const float Y=BreakerTop+BreakerStep*I;
             const bool bOn=int32(Panel.Page)==I;
-            const FString Name=PryorsType::Upper(Say(PryorsSettingsPanel::SectionName(EPage(I))));
+            const FString Name=PryorsInk::Calm(Say(PryorsSettingsPanel::SectionName(EPage(I))));
             Pen.Z(1);
             Pen.PartAt(bOn ? On : Off,BreakerX,Y,Pen.LightOf(bOn ? On : Off,BreakerX,Y));
-            Pen.Tag(Middle(372,Y,182,48),Name,FPen::Fit(EFace::Label,28,Name,166),bOn,bOn ? 0.f : Tilts[I]);
+            Pen.Tag(Middle(372,Y,182,48),Name,FPen::Fit(EFace::Name,32,Name,162),bOn,bOn ? 0.f : Tilts[I]);
         }
         if (bMatch)
         {
             const EPart Breaker=Panel.bLeaving ? QuitOff : QuitOn;
-            const FString Name=PryorsType::Upper(Say(TEXT("Quit to menu"))),Runs=Say(TEXT("The game keeps running"));
+            const FString Name=Say(TEXT("Quit to menu")),Runs=Say(TEXT("The game keeps running"));
             Pen.Z(1);
             Pen.PartAt(Breaker,BreakerX,918,Pen.LightOf(Breaker,BreakerX,918));
-            Pen.Tag(Middle(372,906,182,48),Name,FPen::Fit(EFace::Label,28,Name,166),Panel.bQuit);
+            Pen.Tag(Middle(372,906,182,48),Name,FPen::Fit(EFace::Name,32,Name,162),Panel.bQuit);
             Pen.Word(EFace::Label,372,948,FPen::Fit(EFace::Label,19,Runs,182),Runs,Cream,.5f);
         }
         if (const int32 Groups=Panel.GroupCount();Groups>1)
@@ -588,7 +613,7 @@ namespace PryorsSettingsBoard
             {
                 const FBox2D R=Panel.GroupArea(I);
                 const FString Name=Panel.GroupName(I);
-                Pen.Tag(R,Name,FPen::Fit(EFace::Label,27,Name,float(R.GetSize().X)-18),I==Panel.VideoGroup);
+                Pen.Tag(R,Name,FPen::Fit(EFace::Name,31,Name,float(R.GetSize().X)-20),I==Panel.VideoGroup);
             }
             Pen.KeyCap(Panel.GroupArea(Groups-1).Max.X+44,150,TEXT("PgDn"));
         }

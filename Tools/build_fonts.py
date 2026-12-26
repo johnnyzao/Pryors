@@ -70,5 +70,36 @@ def build(source, target, stroke):
     print(target, ascent, -descent, widths[cmap[ord("0")]][0])
 
 
+def build_name():
+    """Grenze Gotisch, the names of the menus: one weight, digits as high as the capitals, a plain X, centred on the capitals."""
+    from fontTools.varLib.instancer import instantiateVariableFont
+    font = instantiateVariableFont(TTFont(IN / "GrenzeGotisch.ttf"), {"wght": 700}, updateFontNames=False)
+    gsub, swaps = font["GSUB"].table, {}
+    for record in gsub.FeatureList.FeatureRecord:
+        if record.FeatureTag == "lnum":
+            for index in record.Feature.LookupListIndex:
+                for sub in gsub.LookupList.Lookup[index].SubTable:
+                    swaps.update(getattr(sub, "ExtSubTable", sub).mapping)
+    cmap = font.getBestCmap()
+    digits = {code: swaps[cmap[code]] for code in map(ord, "0123456789")}
+    # The blackletter X reads as an E in MX7 and AWX. The font has a plain one.
+    digits[ord("X")] = "X.ss01"
+    for table in font["cmap"].tables:
+        if table.isUnicode():
+            table.cmap.update(digits)
+    unit, cap, os2, hhea = font["head"].unitsPerEm, font["OS/2"].sCapHeight, font["OS/2"], font["hhea"]
+    ascent, descent = round(unit * .6 + cap / 2), round(unit * .6 - cap / 2)
+    hhea.ascent, hhea.descent, hhea.lineGap = ascent, -descent, 0
+    os2.sTypoAscender, os2.sTypoDescender, os2.sTypoLineGap = ascent, -descent, 0
+    os2.usWinAscent, os2.usWinDescent = ascent, descent
+    target = OUT / "GrenzeGotisch-Bold.ttf"
+    font.save(target)
+    cmap = TTFont(target).getBestCmap()
+    missing = [c for c in "ãçéõâêôàáíóúÁÇÉÍÓÕÚÃ·—−×«»…ªº°‹›€" if ord(c) not in cmap]
+    assert not missing, missing
+    print(target.name, ascent, -descent)
+
+
+build_name()
 build("Barlow-Medium.woff2", "Barlow-Medium.ttf", 84)
 build("BarlowCondensed-Bold.ttf", "BarlowCondensed-Bold.ttf", 130)

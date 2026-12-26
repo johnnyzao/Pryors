@@ -1,6 +1,7 @@
 #include "PryorsStoreCase.h"
 #include "PryorsHaze.h"
 #include "PryorsFonts.h"
+#include "PryorsInk.h"
 #include "PryorsText.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "Engine/Texture2D.h"
@@ -19,11 +20,13 @@ using PryorsType::EFace;
 
 namespace
 {
-    const FLinearColor Ink=RGB(0x1A1818),Red=RGB(0x9E1C18),Brown=RGB(0x5C3E22),Green=RGB(0x185434),Paper=RGB(0xCEC4AE),
-        Gold=RGB(0xFFC01A),Dark=RGB(0x1E1F22),Soft=RGB(0x54483A),Faint=RGB(0x6B5B46),Steel=RGB(0x7A7C80);
+    const FLinearColor Ink=RGB(0x1A1818),Red=RGB(0x8E1F1A),Brown=RGB(0x4D3A1F),Paper=RGB(0xD8CEB6),
+        Dark=RGB(0x17181A),Soft=RGB(0x3F372B),Umber=RGB(0x3B2A14),Faint=RGB(0x4B4235),Steel=RGB(0x7A7C80),
+        OnInk=RGB(0xF3EEE2),OnInkSoft=RGB(0xD6D0C2);
+    using PryorsInk::Bone;
+    using PryorsInk::EMark;
     // Places on T_StoreArt (2048 by 1536), from Assets/Interface/Menu/Basement/Store/textures.py.
-    const FBox2f Kraft(FVector2f(1252,0),FVector2f(1692,595)),Sheet(FVector2f(1252,600),FVector2f(2012,1020)),Coin(FVector2f(1704,0),FVector2f(2024,320)),
-        Star(FVector2f(1704,330),FVector2f(1834,450)),Loop(FVector2f(1834,330),FVector2f(1964,450));
+    const FBox2f Kraft(FVector2f(1252,0),FVector2f(1692,595)),Sheet(FVector2f(1252,600),FVector2f(2012,1020)),Coin(FVector2f(1704,0),FVector2f(2024,320));
     constexpr float InkRoom=12, InkBase=68, InkHigh=98;
     struct FWord { const TCHAR* Text; float Left,Top,Wide; };
     const FWord Words[]={
@@ -33,15 +36,19 @@ namespace
     };
     const FWord* Pencilled(const FString& Text) { for (const FWord& Word : Words) if (Text==Word.Text) return &Word; return nullptr; }
 
-    FString Loud(const TCHAR* Text) { return PryorsType::Upper(Say(Text)); }
-    FString NameOf(int32 Id) { return Say(Products()[Id].Name); }
-    FString WeaponOf(int32 Id) { return Id<CosmeticCount ? PryorsType::Upper(Products()[Id].Weapon) : FString(); }
+    // Only the first letter of a name is a capital. Shady Club is the name of a thing.
+    FString NameOf(int32 Id)
+    {
+        return Say(Products()[Id].Name).Replace(TEXT(" Pack"),TEXT(" pack"),ESearchCase::CaseSensitive).Replace(TEXT(" Pass"),TEXT(" pass"),ESearchCase::CaseSensitive);
+    }
+    FString Calm(const TCHAR* Text) { return PryorsInk::Calm(Say(Text)); }
+    FString WeaponOf(int32 Id) { return Id<CosmeticCount ? FString(Products()[Id].Weapon) : FString(); }
     FString PriceOf(int32 Id) { return Products()[Id].PriceSC ? Price(Products()[Id].PriceSC) : Euros(Products()[Id].PriceCents); }
     FString Day(const FDateTime& Time)
     {
         static const TCHAR* const Months[]={TEXT("Jan##month"),TEXT("Feb##month"),TEXT("Mar##month"),TEXT("Apr##month"),TEXT("May##month"),TEXT("Jun##month"),
             TEXT("Jul##month"),TEXT("Aug##month"),TEXT("Sep##month"),TEXT("Oct##month"),TEXT("Nov##month"),TEXT("Dec##month")};
-        return FString::Printf(TEXT("%d %s"),Time.GetDay(),*Loud(Months[Time.GetMonth()-1]));
+        return FString::Printf(TEXT("%d %s"),Time.GetDay(),*Say(Months[Time.GetMonth()-1]));
     }
 
     struct FTag
@@ -49,8 +56,7 @@ namespace
         FString Sub,Name,Price,Foot,Stamp;
         TArray<TPair<FString,FString>,TInlineAllocator<3>> Rows;
         TArray<FString,TInlineAllocator<3>> Pencil;
-        FLinearColor StampInk=Green;
-        bool bGold=false;
+        bool bEquipped=false;
     };
     FTag TagOf(const FCase& C,int32 Id)
     {
@@ -58,12 +64,12 @@ namespace
         const auto& P=Products()[Id];
         FTag T;
         static const TCHAR* const Kinds[]={TEXT("Season"),TEXT("Monthly"),TEXT("One-time")};
-        T.Sub=Id<CosmeticCount ? WeaponOf(Id) : Loud(Kinds[Id-PassId]);
-        T.Name=PryorsType::Upper(NameOf(Id));
+        T.Sub=Id<CosmeticCount ? WeaponOf(Id) : Say(Kinds[Id-PassId]);
+        T.Name=NameOf(Id);
         T.Price=PriceOf(Id);
-        T.Foot=Id<CosmeticCount ? Say(TEXT("COSMETIC ONLY. WEAPON STATS STAY THE SAME.")) : Id==PassId ? FString() :
-            Say(Id==ClubId ? TEXT("PASS NOT INCLUDED.") : TEXT("ONE-TIME PACK."));
-        const auto Row=[&T](const TCHAR* Label,const FString& Value) { T.Rows.Emplace(Loud(Label),Value); };
+        T.Foot=Id<CosmeticCount ? Calm(TEXT("COSMETIC ONLY. WEAPON STATS STAY THE SAME.")) : Id==PassId ? FString() :
+            Calm(Id==ClubId ? TEXT("PASS NOT INCLUDED.") : TEXT("ONE-TIME PACK."));
+        const auto Row=[&T](const TCHAR* Label,const FString& Value) { T.Rows.Emplace(Say(Label),Value); };
         const auto Two=[&](int32 Now,int32 Next) { Row(TEXT("You have"),Price(Now)); Row(TEXT("After"),Price(Next)); };
         const auto Short=[&T](int32 Missing)
         {
@@ -75,24 +81,24 @@ namespace
         const FString Reached=FString::Printf(TEXT("%d / %d"),Level,PassLevels);
         if (C.bOrder && C.Op==EOp::Gift)
         {
-            T.Foot=Say(TEXT("GIFTS USE PURCHASED PRY ONLY. UP TO 5 PER DAY."));
-            Row(TEXT("Gift to"),Loud(TEXT("Test recipient")));
+            T.Foot=Calm(TEXT("GIFTS USE PURCHASED PRY ONLY. UP TO 5 PER DAY."));
+            Row(TEXT("Gift to"),Say(TEXT("Test recipient")));
             Row(TEXT("Purchased Pry"),Price(W.Balance(EOrigin::Paid)));
-            if (bPaid) T.Stamp=Loud(TEXT("Gift sent##stamp"));
+            if (bPaid) T.Stamp=Say(TEXT("Gift sent##stamp"));
             else if (const int32 Missing=P.PriceSC-W.Balance(EOrigin::Paid);Missing>0 && !bAnswered) Short(Missing);
         }
         else if (C.bOrder && C.Op==EOp::Refund)
         {
-            T.Foot=Say(TEXT("REFUND. WITHIN 7 DAYS. UP TO 3 PER YEAR."));
+            T.Foot=Calm(TEXT("REFUND. WITHIN 7 DAYS. UP TO 3 PER YEAR."));
             T.Price=TEXT("+")+Price(P.PriceSC);
-            if (bPaid) T.Stamp=Loud(TEXT("Refunded"));
+            if (bPaid) T.Stamp=Say(TEXT("Refunded"));
             else Two(Have,Have+P.PriceSC);
         }
-        else if (bPaid) T.Stamp=Loud(TEXT("Paid"));
+        else if (bPaid) T.Stamp=Say(TEXT("Paid"));
         else if (W.Owns(Id))
         {
-            T.bGold=W.Equipped(Id);
-            T.Price=Loud(T.bGold ? TEXT("Equipped") : TEXT("Owned"));
+            T.bEquipped=W.Equipped(Id);
+            T.Price=Say(T.bEquipped ? TEXT("Equipped") : TEXT("Owned"));
             if (Id<CosmeticCount)
             {
                 const FDateTime Bought=W.BoughtAt(Id);
@@ -102,7 +108,7 @@ namespace
             else if (Id==PassId)
             {
                 Row(TEXT("Level"),Reached);
-                Row(TEXT("Rewards"),W.PassReward() ? TEXT("+")+Price(W.PassReward()) : W.ClaimedPremium() ? Loud(TEXT("Claimed")) : Price(700));
+                Row(TEXT("Rewards"),W.PassReward() ? TEXT("+")+Price(W.PassReward()) : W.ClaimedPremium() ? Say(TEXT("Claimed")) : Price(700));
             }
             else if (Id==ClubId) Row(TEXT("Active until"),Day(W.ClubUntil()));
         }
@@ -175,6 +181,18 @@ namespace
             const FSlateRoundedBoxBrush Brush(Fill,R,C,Thick);
             FSlateDrawElement::MakeBox(Out,++Layer,Place(X,Y,W,H),&Brush,ESlateDrawEffect::None,FLinearColor::White);
         }
+        // A mark of paint over a place.
+        void Paint(EMark Mark,float X,float Y,float W,float H,FLinearColor C=PryorsInk::Ink) const
+        {
+            const FSlateBrush Brush=PryorsInk::Picture(Mark);
+            FSlateDrawElement::MakeBox(Out,++Layer,Place(X,Y,W,H),&Brush,ESlateDrawEffect::None,C);
+        }
+        // A round of ink with a bone symbol: favourite, or in the rotation.
+        void Badge(EMark Mark,float X,float Y,float R) const
+        {
+            Box(X-R,Y-R,R*2,R*2,PryorsInk::Ink,R);
+            Paint(Mark,X-R,Y-R,R*2,R*2,Bone);
+        }
         void Rule(float X0,float Y,float X1,float Thick=6,FLinearColor C=Ink) const { Box(X0,Y-Thick*.5f,X1-X0,Thick,C); }
         // A part of T_StoreArt.
         void Print(const FBox2f& From,float X,float Y,float W,float H,FLinearColor Tint=FLinearColor::White) const
@@ -194,46 +212,80 @@ namespace
         static FSlateFontInfo Font(EFace Face,float Px) { return PryorsType::Font(Face,Px*.75f/PryorsType::Fit(Face)); }
         static float Width(const FString& Text,EFace Face,float Px) { return FSlateApplication::Get().GetRenderer()->GetFontMeasureService()->Measure(Text,Font(Face,Px)).X; }
         // Text already in the language of the player, on its baseline. Returns the width it took.
+        // After an amount, Pry is written small.
         float Text(float X,float Base,const FString& What,EFace Face,float Px,FLinearColor C=Ink,ESide Side=ESide::Left,float Limit=0) const
         {
             if (What.IsEmpty()) return 0;
-            const FSlateFontInfo Type=Font(Face,Px);
+            struct FRun { FString Text; FSlateFontInfo Type; float Px,W; };
+            TArray<FRun,TInlineAllocator<3>> Runs;
             const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
-            const float W=Measure->Measure(What,Type).X,K=Limit>0 && W>Limit ? Limit/W : 1.f;
-            const float Rise=Measure->GetMaxCharacterHeight(Type)+Measure->GetBaseline(Type);
-            const float Left=X-(Side==ESide::Middle ? W*K*.5f : Side==ESide::Right ? W*K : 0);
-            FSlateDrawElement::MakeText(Out,++Layer,Place(Left,Base-Rise*K,W+4,Px*2,K),What,Type,ESlateDrawEffect::None,C);
-            return W*K;
+            float Full=0;
+            const auto Add=[&](const FString& Part,EFace Letter,float Size)
+            {
+                if (Part.IsEmpty()) return;
+                const FSlateFontInfo Type=Font(Letter,Size);
+                const float W=Measure->Measure(Part,Type).X;
+                Runs.Add({Part,Type,Size,W});
+                Full+=W;
+            };
+            const int32 SuffixAt=What.Find(TEXT(" Pry"),ESearchCase::CaseSensitive,ESearchDir::FromEnd);
+            if (SuffixAt>0 && FChar::IsDigit(What[SuffixAt-1]))
+            {
+                Add(What.Left(SuffixAt),Face,Px);
+                Add(TEXT(" Pry"),EFace::Label,Px*.58f);
+                Add(What.Mid(SuffixAt+4),Face,Px);
+            }
+            else Add(What,Face,Px);
+            const float K=Limit>0 && Full>Limit ? Limit/Full : 1.f;
+            float Left=X-(Side==ESide::Middle ? Full*K*.5f : Side==ESide::Right ? Full*K : 0);
+            ++Layer;
+            for (const FRun& Run : Runs)
+            {
+                const float Rise=Measure->GetMaxCharacterHeight(Run.Type)+Measure->GetBaseline(Run.Type);
+                FSlateDrawElement::MakeText(Out,Layer,Place(Left,Base-Rise*K,Run.W+4,Run.Px*2,K),Run.Text,Run.Type,ESlateDrawEffect::None,C);
+                Left+=Run.W*K;
+            }
+            return Full*K;
         }
-        float Big(float X,float Base,const FString& What,float Px,FLinearColor C=Ink,ESide Side=ESide::Left,float Limit=0) const { return Text(X,Base,What,EFace::Title,Px,C,Side,Limit); }
+        // Names take the letter of the titles, amounts stay in the narrow one.
+        static bool Amount(const FString& What) { return !What.IsEmpty() && (FChar::IsDigit(What[0]) || What[0]==TEXT('+') || What[0]==TEXT('-')); }
+        float Big(float X,float Base,const FString& What,float Px,FLinearColor C=Ink,ESide Side=ESide::Left,float Limit=0) const
+        {
+            const bool bAmount=Amount(What);
+            return Text(X,Base,What,bAmount ? EFace::Label : EFace::Name,Px*(bAmount ? 1.12f : 1.2f),C,Side,Limit);
+        }
         float Lean(float X,float Base,const FString& What,float Px,FLinearColor C=Ink,ESide Side=ESide::Left,float Limit=0) const { return Text(X,Base,What,EFace::Label,Px,C,Side,Limit); }
 
-        // The strip with the name and the price of a plate.
-        void Strip(const FString& Name,const FString& Sub,const FString& Right,bool bGold) const
+        // The strip with the name and the price of a plate. Chosen, it is covered with ink.
+        void Strip(const FString& Name,const FString& Sub,const FString& Right,bool bEquipped,bool bOn=false,FLinearColor Back=Paper) const
         {
-            const float K=Wide/1240,Y=High-130*K;
-            Box(28*K,Y,Wide-56*K,104*K,bGold ? Gold : Paper);
-            const float R=Lean(Wide-52*K,Y+75*K,Right,66*K,Ink,ESide::Right,Wide*.36f);
-            const float N=Big(52*K,Y+74*K,Name,56*K,Ink,ESide::Left,Wide*(Sub.IsEmpty() ? .55f : .44f));
-            Lean(72*K+N,Y+74*K,Sub,58*K,RGB(0x463A2E),ESide::Left,FMath::Max(30.f,Wide-R-N-150*K));
+            const float K=Wide/1240,H=132*K,Y=High-H-22*K,Base=Y+92*K;
+            const FLinearColor Fore=bOn ? OnInk : Ink;
+            Box(24*K,Y,Wide-48*K,H,Back);
+            if (bOn) Paint(EMark::Brush,18*K,Y-5*K,Wide-36*K,H+10*K);
+            float Edge=Wide-58*K-Lean(Wide-58*K,Base,Right,84*K,Fore,ESide::Right,Wide*.37f);
+            if (bEquipped)
+            {
+                Edge-=62*K;
+                Paint(EMark::Brush,Edge,Base-50*K,46*K,46*K,Fore);
+            }
+            const float N=Big(60*K,Base,Name,78*K,Fore,ESide::Left,Wide*(Sub.IsEmpty() ? .55f : .4f));
+            Lean(82*K+N,Base,Sub,62*K,bOn ? RGB(0xC9C3B6) : RGB(0x463A2E),ESide::Left,FMath::Max(30.f,Edge-N-118*K));
         }
-        void Frame(float Thick) const { Ring(0,0,Wide,High,Gold,Thick); }
-        void Stamped(const FString& What,FLinearColor C,float Y)
+        void Frame(float Thick) const { Ring(0,0,Wide,High,Bone,Thick); }
+        // A title and the stroke under it.
+        void Headline(float X,float Base,const FString& What,float Px,float X0,float X1,float Limit) const
+        {
+            Big(X,Base,What,Px,Ink,ESide::Left,Limit);
+            Paint(EMark::Stroke,X0,Base+16,X1-X0,50);
+        }
+        void Stamped(const FString& What,float Y)
         {
             Angle=-9; Around=FVector2f(510,Y);
-            C.A=.9f;
-            const float Px=150*FMath::Min(1.f,780/FMath::Max(1.f,Width(What,EFace::Title,150))),W=Width(What,EFace::Title,Px)*.5f+46;
-            Ring(510-W,Y-112,W*2,220,C,15,20);
-            Big(510,Y+Px*.36f,What,Px,C,ESide::Middle);
+            const float Px=190*FMath::Min(1.f,780/FMath::Max(1.f,Width(What,EFace::Name,190))),W=Width(What,EFace::Name,Px)*.5f+58;
+            Paint(EMark::Brush,510-W,Y-118,W*2,236,PryorsInk::Ink.CopyWithNewOpacity(.94f));
+            Text(510,Y+Px*.3f,What,EFace::Name,Px,RGB(0xEAD9B8),ESide::Middle);
             Angle=0;
-            // Worn ink.
-            uint64 Q=7;
-            const auto Next=[&Q](int32 Range) { Q=Q*16807%2147483647; return float(Q%Range); };
-            for (int32 I=0;I<150;++I)
-            {
-                const float X=100+Next(820),Low=Y-130+Next(260);
-                Box(X,Low,3+Next(7),2+Next(5),RGB(0xA88050,.55f));
-            }
         }
         // Handwriting: words of the picture, one after the other, around the middle.
         void Pencil(TConstArrayView<FString> Line,float X,float Y)
@@ -261,7 +313,7 @@ namespace
             for (const FLetter& One : Letters)
                 Print(FBox2f(FVector2f(One.Word->Left,One.Word->Top),FVector2f(One.Word->Left+One.Word->Wide,One.Word->Top+InkHigh)),
                     Left+(One.At-InkRoom)*K,Y+44-InkBase*K,One.Word->Wide*K,InkHigh*K,Red);
-            Box(Left,Y+78,Full*K,9,Red,4);
+            Paint(EMark::Stroke,Left,Y+64,Full*K,44,Red);
             Angle=0;
         }
 
@@ -269,59 +321,61 @@ namespace
         void Tab(int32 I,const TCHAR* Name,bool bOn)
         {
             At(SpotTab0+I,600);
-            Box(0,0,Wide,High,bOn ? Gold : Dark);
-            Big(300,78,Loud(Name),60,bOn ? Ink : RGB(0xDEDEDA),ESide::Middle,540);
+            Box(0,0,Wide,High,Dark);
+            if (bOn) Paint(EMark::Brush,14,6,572,98,Bone);
+            Big(300,76,Say(Name),62,bOn ? PryorsInk::Ink : RGB(0xAAA69C),ESide::Middle,520);
         }
         void Finish(int32 Spot,int32 Id,bool bCollection,bool bChosen)
         {
             const auto& W=Get();
             At(Spot,930);
-            const FString Name=PryorsType::Upper(NameOf(Id));
+            const FString Name=NameOf(Id);
             if (bCollection && !W.Owns(Id))
             {
-                Box(0,0,Wide,High,RGB(0x17181A));
+                Box(0,0,Wide,High,Dark);
                 Plate(Id,0,0,Wide,High,.16f);
-                Big(465,370,Name,42,RGB(0x6D7075),ESide::Middle,820);
+                Big(465,370,Name,50,RGB(0x8F8B82),ESide::Middle,820);
                 return;
             }
             Plate(Id,0,0,Wide,High);
-            Strip(Name,WeaponOf(Id),W.Equipped(Id) ? Loud(TEXT("Equipped")) : W.Owns(Id) ? Loud(TEXT("Owned")) : PriceOf(Id),W.Equipped(Id));
+            if (bChosen) Frame(14);
+            Strip(Name,WeaponOf(Id),W.Equipped(Id) ? Say(TEXT("Equipped")) : W.Owns(Id) ? Say(TEXT("Owned")) : PriceOf(Id),W.Equipped(Id),bChosen);
             const auto& Looks=Outfits();
-            if (bCollection ? (Looks.RotationMask(Looks.CurrentProfession())>>Id&1)!=0 : W.IsFavorite(Id)) Print(bCollection ? Loop : Star,828,27,78,72);
-            if (bChosen) Frame(16);
+            if (bCollection ? (Looks.RotationMask(Looks.CurrentProfession())>>Id&1)!=0 : W.IsFavorite(Id)) Badge(bCollection ? EMark::Loop : EMark::Star,857,69,36);
         }
-        void Pass(float Title,float First,float R,float Digit,float Low)
+        // Each level reached is crossed out with ink.
+        void Pass(float Title,float First,float Step,float R,float Digit,float Low)
         {
             const int32 Level=Get().PassLevel();
-            Box(0,0,1240,High,RGB(0xD6C498));
-            Big(60,Title,Loud(TEXT("Season Pass")),Title*.7f,Ink,ESide::Left,1120);
-            Rule(60,Title+43,1180);
+            Box(0,0,1240,High,Paper);
+            Headline(60,Title,NameOf(PassId),118,50,1190,1120);
             for (int32 I=0;I<PassLevels;++I)
             {
-                const float X=150+I%5*235,Y=First+I/5*(R*2.55f);
+                const float X=150+I%5*235,Y=First+I/5*Step;
                 const bool bGot=I<Level;
-                Ring(X-R,Y-R,R*2,R*2,Ink,7,R,bGot ? Ink : I==PassLevels-1 ? Gold : FLinearColor::Transparent);
-                Big(X,Y+Digit*.36f,FString::FromInt(I+1),Digit,bGot ? Gold : Ink,ESide::Middle);
+                if (bGot) Paint(EMark::Brush,X-R,Y-R,R*2,R*2);
+                else Ring(X-R+3,Y-R+3,R*2-6,R*2-6,Ink,I==PassLevels-1 ? 16 : 6,R-3);
+                Lean(X,Y+Digit*.385f,FString::FromInt(I+1),Digit*1.1f,bGot ? OnInk : Ink,ESide::Middle);
             }
-            Lean(60,Low,Say(TEXT("LEVEL 10   UP TO 700 PRY")),92,RGB(0x802818),ESide::Left,1120);
+            Lean(60,Low,Calm(TEXT("LEVEL 10   UP TO 700 PRY")),92,Soft,ESide::Left,1120);
         }
-        void Club(float Bottom)
+        void Club()
         {
-            Box(0,0,1240,High,RGB(0x141416));
-            Print(Coin,70,250,420,420);
-            Big(540,430,TEXT("SHADY"),160,Gold,ESide::Left,640);
-            Big(540,600,TEXT("CLUB"),160,Gold);
-            Lean(544,700,Say(TEXT("30 DAYS")),84,RGB(0xBEBEBA));
-            Ring(26,26,1188,Bottom-26,RGB(0xB88A1C),7,34);
+            Box(0,0,1240,High,RGB(0x131211));
+            Print(Coin,64,230,450,450);
+            Big(550,430,TEXT("Shady"),190,Bone,ESide::Left,640);
+            Big(550,590,TEXT("Club"),190,Bone);
+            Lean(556,700,Calm(TEXT("30 DAYS")),88,RGB(0xB9B4A9));
         }
         void Founder(float Up)
         {
-            Box(0,0,1240,High,RGB(0x60181A));
-            Big(620,300-Up,Say(TEXT("FOUNDER'S")),160,RGB(0xEEE2C4),ESide::Middle,1080);
-            Big(620,480-Up,Say(TEXT("PACK##founder")),160,RGB(0xEEE2C4),ESide::Middle,1080);
-            Box(90,555-Up,1060,10,Gold);
-            Lean(620,740-Up,Price(1500),190,Gold,ESide::Middle);
-            Lean(620,850-Up,Loud(TEXT("One-time")),80,RGB(0xD6C4AA),ESide::Middle);
+            const float Part=FMath::Min(1.f,High/1240);
+            Print(FBox2f(Kraft.Min+FVector2f(0,65),FVector2f(Kraft.Max.X,Kraft.Min.Y+65+440*Part)),0,0,Wide,High);
+            Big(620,320-Up,NameOf(FounderId),168,Ink,ESide::Middle,1120);
+            Paint(EMark::Stroke,170,350-Up,900,60);
+            Paint(EMark::Brush,200,470-Up,840,270);
+            Lean(620,668-Up,Price(1500),210,OnInk,ESide::Middle,760);
+            Lean(620,850-Up,Say(TEXT("One-time")),84,RGB(0x54432A),ESide::Middle);
         }
         void Offer(int32 I,bool bChosen)
         {
@@ -330,79 +384,85 @@ namespace
             At(SpotOffer0+I,1240);
             // The chosen one lies in the case: its place in the lid stays empty.
             if (bChosen) { Box(0,0,Wide,High,RGB(0x0C0C0E)); return; }
-            if (I==0) Pass(180,370,88,84,840); else if (I==1) Club(970); else Founder(0);
-            Strip(PryorsType::Upper(NameOf(Id)),FString(),W.Owns(Id) ? Loud(TEXT("Owned")) : PriceOf(Id),W.Owns(Id));
+            if (I==0) Pass(175,370,230,88,84,850); else if (I==1) Club(); else Founder(0);
+            // The pass is printed on the same paper as its strip.
+            Strip(NameOf(Id),FString(),W.Owns(Id) ? Say(TEXT("Owned")) : PriceOf(Id),W.Owns(Id),false,I==0 ? RGB(0xB9AD90) : Paper);
         }
         void Card(int32 I)
         {
             At(SpotCard,1240);
-            if (I==0) Pass(150,310,80,78,720); else if (I==1) Club(754); else Founder(140);
+            if (I==0) Pass(150,310,200,80,78,720); else if (I==1) Club(); else Founder(140);
         }
         void Tag(const FTag& T)
         {
             At(SpotTag,1020);
             Print(Kraft,0,0,Wide,High);
-            if (T.bGold) Box(0,515,Wide,240,Gold);
-            Box(422,54,176,176,RGB(0x963A28),88);
-            Box(470,102,80,80,RGB(0x0E0D0D),40);
-            Lean(510,316,T.Sub,84,Brown,ESide::Middle,890);
-            Big(510,458,T.Name,150,Ink,ESide::Middle,890);
-            Rule(70,508,950);
-            Lean(510,705,T.Price,214,Ink,ESide::Middle,890);
-            float Y=838;
+            Box(422,54,176,176,PryorsInk::Ink,88);
+            Ring(465,97,90,90,RGB(0x6B5535),5,45,RGB(0x0E0D0D));
+            Lean(510,312,T.Sub,84,Brown,ESide::Middle,890);
+            Big(510,455,T.Name,150,Ink,ESide::Middle,890);
+            Paint(EMark::Stroke,60,474,900,56);
+            if (T.bEquipped)
+            {
+                Paint(EMark::Brush,46,532,928,228);
+                Big(510,696,T.Price,165,RGB(0xF0DFBE),ESide::Middle,820);
+            }
+            else if (Amount(T.Price)) Lean(510,715,T.Price,230,Ink,ESide::Middle,890);
+            else Big(510,715,T.Price,165,Ink,ESide::Middle,890);
+            float Y=850;
             for (const auto& Row : T.Rows)
             {
-                Rule(70,Y+24,950,3,RGB(0x806039));
+                Rule(70,Y+24,950,3,RGB(0x5D482A));
                 const float R=Lean(942,Y,Row.Value,92,Ink,ESide::Right,620);
-                Lean(78,Y,Row.Key,84,RGB(0x48321E),ESide::Left,850-R);
+                Lean(78,Y,Row.Key,84,Umber,ESide::Left,850-R);
                 Y+=116;
             }
-            Lean(510,1314,T.Foot,50,RGB(0x604428),ESide::Middle,890);
+            Lean(510,1314,T.Foot,56,RGB(0x4A3519),ESide::Middle,890);
             if (!T.Pencil.IsEmpty()) Pencil(T.Pencil,510,T.Rows.IsEmpty() ? 1010 : 1130+(T.Rows.Num()>2 ? 60 : 0));
-            if (!T.Stamp.IsEmpty()) Stamped(T.Stamp,T.StampInk,T.Rows.Num()>1 ? 1130 : 1060);
+            if (!T.Stamp.IsEmpty()) Stamped(T.Stamp,T.Rows.Num()>1 ? 1130 : 1060);
         }
         void Pack(int32 I,const FCase& C)
         {
             const auto& P=Packs()[I];
             At(SpotPack0+I,640);
             Print(Sheet,0,0,Wide,High);
-            Big(320,150,Price(P.Credits),112,Ink,ESide::Middle,590);
-            Lean(320,292,Euros(P.PriceCents),138,Ink,ESide::Middle);
-            if (P.Credits>P.BaseCredits) Lean(320,388,Number(P.Credits-P.BaseCredits)+TEXT(" ")+Say(TEXT("BONUS")),76,Red,ESide::Middle);
+            const bool bOn=C.Pack==I;
+            if (bOn) Paint(EMark::Brush,18,26,604,152);
+            Big(320,145,Price(P.Credits),118,bOn ? OnInk : Ink,ESide::Middle,560);
+            Lean(320,302,Euros(P.PriceCents),138,Ink,ESide::Middle);
+            if (P.Credits>P.BaseCredits) Lean(320,394,TEXT("+")+Number(P.Credits-P.BaseCredits)+TEXT(" ")+Say(TEXT("BONUS")).ToLower(),74,Soft,ESide::Middle);
             if (C.Paid && C.PaidPack==I)
             {
                 const bool bPaid=!FCString::Strcmp(C.Paid,TEXT("Paid"));
-                const FString Note=Loud(C.Paid);
-                Box(20,170,600,240,RGB(0xCEC4AE,.8f));
-                Angle=-5.7f; Around=FVector2f(320,290);
-                const float Px=100*FMath::Min(1.f,500/FMath::Max(1.f,Width(Note,EFace::Title,100))),W=Width(Note,EFace::Title,Px)*.5f+26;
-                Ring(320-W,216,W*2,140,bPaid ? Green : Red,9);
-                Big(320,290+Px*.36f,Note,Px,bPaid ? Green : Red,ESide::Middle);
+                const FString Note=Say(C.Paid);
+                Box(20,190,600,225,RGB(0xCEC4AE,.85f));
+                Angle=-4.6f; Around=FVector2f(320,300);
+                const float Px=112*FMath::Min(1.f,500/FMath::Max(1.f,Width(Note,EFace::Name,112))),W=Width(Note,EFace::Name,Px)*.5f+36;
+                Paint(EMark::Brush,320-W,228,W*2,144,bPaid ? PryorsInk::Ink : Red);
+                Text(320,300+Px*.3f,Note,EFace::Name,Px,OnInk,ESide::Middle);
                 Angle=0;
             }
-            if (C.Pack==I) Frame(14);
         }
         void Exact(const FCase& C)
         {
             const int32 Missing=Need(C);
             At(SpotExact,1240);
             Print(FBox2f(Kraft.Min+FVector2f(0,65),Kraft.Max-FVector2f(0,55)),0,0,Wide,High);
-            Big(70,165,Loud(TEXT("Exact amount")),104,Ink,ESide::Left,1100);
-            Rule(70,205,1170);
-            float Y=335;
-            const TPair<FString,FString> Lines[]={{PryorsType::Upper(NameOf(C.Want)),PriceOf(C.Want)},{Loud(TEXT("You have")),Price(Get().Balance())},{Loud(TEXT("Missing")),Price(Missing)}};
+            Headline(70,165,Say(TEXT("Exact amount")),118,60,1180,1100);
+            float Y=345;
+            const TPair<FString,FString> Lines[]={{NameOf(C.Want),PriceOf(C.Want)},{Say(TEXT("You have")),Price(Get().Balance())},{Say(TEXT("Missing")),Price(Missing)}};
             for (const auto& Line : Lines)
             {
                 const float R=Lean(1168,Y,Line.Value,104,Ink,ESide::Right);
-                Lean(72,Y,Line.Key,99,RGB(0x54402A),ESide::Left,1060-R);
+                Lean(72,Y,Line.Key,99,Umber,ESide::Left,1060-R);
                 Y+=140;
             }
             Box(70,730,1100,320,Paper);
             const bool bPaid=C.Paid && C.PaidPack==PackExact;
             if (bPaid || !Missing)
             {
-                const FString Note=Loud(bPaid ? C.Paid : TEXT("Nothing missing"));
-                Big(620,925,Note,110,!Missing ? Green : Red,ESide::Middle,1020);
+                const FString Note=Say(bPaid ? C.Paid : TEXT("Nothing missing"));
+                Big(620,930,Note,120,bPaid && FCString::Strcmp(C.Paid,TEXT("Paid")) ? Red : Ink,ESide::Middle,1020);
             }
             else
             {
@@ -416,18 +476,19 @@ namespace
             const auto& W=Get();
             At(SpotOrigins,1240);
             Print(Sheet,0,0,Wide,High);
-            Big(70,160,Loud(TEXT("Your Pry")),104,Ink,ESide::Left,1100);
-            Rule(70,196,1170);
+            Headline(70,160,Say(TEXT("Your Pry")),118,60,1180,1100);
             static const TCHAR* const Names[]={TEXT("Test Pry"),TEXT("Purchased##credits"),TEXT("Bonus"),TEXT("Pass"),TEXT("Shady Club"),TEXT("Founder's Pack")};
             static_assert(UE_ARRAY_COUNT(Names)==OriginCount);
             for (int32 I=0;I<OriginCount;++I)
             {
-                const float Y=310+I*124,R=Lean(1168,Y,Number(W.Balance(EOrigin(I))),88,Ink,ESide::Right);
-                Lean(72,Y,Loud(Names[I]),82,Soft,ESide::Left,1050-R);
+                const float Y=318+I*120,R=Lean(1168,Y,Number(W.Balance(EOrigin(I))),88,Ink,ESide::Right);
+                Lean(72,Y,Say(Names[I]),82,Soft,ESide::Left,1050-R);
             }
-            FString Sum=Loud(TEXT("Total"))+TEXT("  ")+Price(W.Balance());
-            if (!W.HasPending()) Sum+=TEXT("   ")+Loud(TEXT("After"))+TEXT("  ")+Price(W.Balance()+(C.Pack==PackExact ? Need(C) : Packs()[C.Pack].Credits));
-            Lean(620,1085,Sum,92,Red,ESide::Middle,1100);
+            Rule(70,988,1170,5);
+            const float R=Lean(1168,1080,Price(W.Balance()),104,Ink,ESide::Right);
+            FString Sum=Say(TEXT("Total"));
+            if (!W.HasPending()) Sum+=FString::Printf(TEXT("   (%s %s)"),*Say(TEXT("After")).ToLower(),*Number(W.Balance()+(C.Pack==PackExact ? Need(C) : Packs()[C.Pack].Credits)));
+            Lean(72,1080,Sum,88,Ink,ESide::Left,1050-R);
         }
         void Sets(const FCase& C)
         {
@@ -438,25 +499,26 @@ namespace
             const int32 Focus=C.bSets ? C.Row : INDEX_NONE-1;
             At(SpotSets,1560);
             Print(Sheet,0,0,Wide,High);
-            const FLinearColor Mark=Gold.CopyWithNewOpacity(.9f);
+            // The chosen line is covered with ink and its words turn to bone.
+            const auto Cover=[&](float X,float Y,float W,float H,bool bOn) { if (bOn) Paint(EMark::Brush,X-34,Y,W+66,H); return bOn ? OnInk : Ink; };
             static const TCHAR* const Roles[]={TEXT("Thief"),TEXT("Police"),TEXT("Civilian")};
             for (int32 I=0;I<ProfessionCount;++I)
             {
                 const float X=50+I*490;
                 const bool bOn=I==int32(Role);
-                if (bOn) Box(X,82,470,96,Ink);
-                Big(X+235,156,Loud(Roles[I]),62,bOn ? Paper : RGB(0x6F6353),ESide::Middle,430);
-                if (bOn && Focus==RowRole) Ring(X-8,74,486,112,RGB(0xE0A000),10);
+                if (bOn) Paint(EMark::Brush,X,78,470,106);
+                Big(X+235,150,Say(Roles[I]),66,bOn ? OnInk : RGB(0x5D5344),ESide::Middle,404);
+                if (bOn && Focus==RowRole) Ring(X-10,68,490,126,Ink,7);
             }
-            Rule(50,205,1510);
-            if (List.IsEmpty()) Lean(780,470,Say(TEXT("No saved sets for this profession.")),58,RGB(0x5C5042),ESide::Middle,1400);
+            Rule(50,208,1510);
+            if (List.IsEmpty()) Lean(780,470,Say(TEXT("No saved sets for this profession.")),58,Faint,ESide::Middle,1400);
             for (int32 I=0;I<5 && List.IsValidIndex(C.SetPage*5+I);++I)
             {
                 const FOutfit& Set=List[C.SetPage*5+I];
                 const float Y=222+I*104;
-                if (Focus==I) Box(50,Y,1460,98,Mark);
-                const bool bWriting=C.bNaming && C.NameId==Set.Id;
-                const float N=Name(74,Y+68,Set.Name,bWriting ? &C : nullptr,52,760);
+                const bool bWriting=C.bNaming && C.NameId==Set.Id,bOn=Focus==I && !bWriting;
+                const FLinearColor Fore=Cover(50,Y,1460,98,bOn);
+                const float N=Name(74,Y+68,Set.Name,bWriting ? &C : nullptr,58,760,Fore);
                 TArray<FString> Parts;
                 uint32 Worn=0;
                 for (int32 Id=0;Id<CosmeticCount;++Id)
@@ -464,38 +526,40 @@ namespace
                     if (W.Equipped(Id)) Worn|=1u<<Id;
                     if (Set.EquippedMask>>Id&1 && W.Owns(Id)) Parts.Add(NameOf(Id));
                 }
-                Lean(1470,Y+68,Parts.IsEmpty() ? Say(TEXT("Original finishes")) : FString::Join(Parts,TEXT(" / ")),48,Soft,ESide::Right,1360-N);
-                if (Set.EquippedMask==Worn) Box(1484,Y+8,20,20,Green,10);
+                Lean(1470,Y+68,Parts.IsEmpty() ? Say(TEXT("Original finishes")) : FString::Join(Parts,TEXT(" / ")),48,bOn ? OnInkSoft : Soft,ESide::Right,1350-N);
+                if (Set.EquippedMask==Worn) Paint(EMark::Brush,1484,Y+34,32,32,Fore);
             }
             Rule(50,762,1510);
             const bool bAuto=Looks.RotationEnabled(Role);
-            struct FCell { int32 Row; const TCHAR* Text; FString Value; FLinearColor C; };
-            const FCell Cells[]={{RowSave,TEXT("Save set"),FString::Printf(TEXT("%d / %d"),List.Num(),OutfitsPerProfession),Soft},
-                {RowAuto,TEXT("Auto rotation"),Say(bAuto ? TEXT("ON##rotation") : TEXT("OFF##rotation")),bAuto ? Green : Soft},
-                {RowRotate,TEXT("Rotate now"),FString(),Soft},{RowRestore,TEXT("Restore manual set"),FString(),Soft}};
+            struct FCell { int32 Row; const TCHAR* Text; FString Value; };
+            const FCell Cells[]={{RowSave,TEXT("Save set"),FString::Printf(TEXT("%d / %d"),List.Num(),OutfitsPerProfession)},
+                {RowAuto,TEXT("Auto rotation"),Say(bAuto ? TEXT("ON##rotation") : TEXT("OFF##rotation"))},
+                {RowRotate,TEXT("Rotate now"),FString()},{RowRestore,TEXT("Restore manual set"),FString()}};
             for (int32 I=0;I<4;++I)
             {
                 const float X=50+I%2*740,Y=780+I/2*92;
-                if (Focus==Cells[I].Row) Box(X,Y,720,86,Mark);
-                if (I==0 && C.bNaming && C.NameId==INDEX_NONE) { Name(X+22,Y+62,C.Name,&C,52,660); continue; }
-                const float R=Lean(X+700,Y+62,Cells[I].Value,52,Cells[I].C,ESide::Right);
-                Lean(X+22,Y+62,Loud(Cells[I].Text),58,Ink,ESide::Left,670-R);
+                if (I==0 && C.bNaming && C.NameId==INDEX_NONE) { Name(X+22,Y+62,C.Name,&C,58,660,Ink); continue; }
+                const bool bOn=Focus==Cells[I].Row;
+                const FLinearColor Fore=Cover(X,Y,720,86,bOn);
+                const float R=Lean(X+700,Y+60,Cells[I].Value,52,bOn ? OnInkSoft : Soft,ESide::Right);
+                Big(X+22,Y+60,Say(Cells[I].Text),52,Fore,ESide::Left,670-R);
             }
             if (C.Note) Lean(780,1014,Say(C.Note),46,Red,ESide::Middle,1300);
             if (List.Num()>5) Lean(1510,1014,FString::Printf(TEXT("%d / %d"),C.SetPage+1,FMath::DivideAndRoundUp(List.Num(),5)),46,Soft,ESide::Right);
         }
         // The name of a set, or the one being written with its caret.
-        float Name(float X,float Base,const FString& Known,const FCase* C,float Px,float Limit)
+        float Name(float X,float Base,const FString& Known,const FCase* C,float Px,float Limit,FLinearColor Fore)
         {
             const FString& Now=C ? C->Name : Known;
-            const float W=FMath::Min(Limit,Width(Now,EFace::Title,Px));
+            // The letter never changes while the player writes a name that starts with a number.
+            const float W=FMath::Min(Limit,Width(Now,EFace::Name,Px*1.2f));
             if (C)
             {
                 Box(X-12,Base-Px*1.05f,Limit+24,Px*1.45f,RGB(0xF4EEDF));
-                if (C->bFresh) Box(X-4,Base-Px*.9f,W+8,Px*1.15f,Gold);
+                if (C->bFresh) { Paint(EMark::Brush,X-14,Base-Px*.95f,W+28,Px*1.3f); Fore=OnInk; }
                 else Box(X+W+5,Base-Px*.88f,4,Px*1.1f,Ink);
             }
-            Big(X,Base,Now,Px,Ink,ESide::Left,Limit);
+            Text(X,Base,Now,EFace::Name,Px*1.2f,Fore,ESide::Left,Limit);
             return C ? Limit : W;
         }
         static FString Delta(const FReceipt& R) { return R.Delta ? (R.Delta>0 ? TEXT("+") : TEXT("-"))+Number(R.Delta) : FString(TEXT("0")); }
@@ -506,22 +570,24 @@ namespace
             Print(Sheet,0,0,Wide,High);
             struct FColumn { float X; const TCHAR* Name; bool bRight; };
             for (const FColumn& One : {FColumn{70,TEXT("Date"),false},{330,TEXT("Receipt"),false},{1000,TEXT("Item"),false},{1750,TEXT("Pry"),true},{2060,TEXT("Price"),true},{2330,TEXT("Balance"),true}})
-                Lean(One.X,104,Loud(One.Name),48,Faint,One.bRight ? ESide::Right : ESide::Left);
-            Rule(60,122,2340);
-            if (History.IsEmpty()) Big(1200,470,Say(TEXT("No transactions yet.")),76,RGB(0x5C5042),ESide::Middle);
+                Big(One.X,104,Say(One.Name),50,Ink,One.bRight ? ESide::Right : ESide::Left);
+            Rule(60,124,2340);
+            if (History.IsEmpty()) Big(1200,470,Say(TEXT("No transactions yet.")),76,Faint,ESide::Middle);
             for (int32 I=0;I<8;++I)
             {
                 const int32 At=History.Num()-1-(C.ReceiptPage*8+I);
                 if (At<0) break;
                 const FReceipt& R=History[At];
                 const float Y=134+I*78;
-                if (I==C.Receipt) Box(60,Y,2280,74,Gold);
-                Lean(70,Y+56,Day(R.TimeUtc),56);
-                Lean(330,Y+56,KindOf(R),56,Ink,ESide::Left,640);
-                if (R.ProductId>=0) Big(1000,Y+56,PryorsType::Upper(NameOf(R.ProductId)),48,Ink,ESide::Left,480);
-                Lean(1750,Y+56,Delta(R),58,R.Delta<0 ? Red : Green,ESide::Right);
-                if (R.PriceCents) Lean(2060,Y+56,Euros(R.PriceCents),56,Ink,ESide::Right);
-                Lean(2330,Y+56,Number(R.Balance),56,Ink,ESide::Right);
+                const bool bOn=I==C.Receipt;
+                const FLinearColor Fore=bOn ? OnInk : Ink;
+                if (bOn) Paint(EMark::Brush,18,Y-2,2364,80);
+                Lean(70,Y+56,Day(R.TimeUtc),56,Fore);
+                Lean(330,Y+56,KindOf(R),56,Fore,ESide::Left,640);
+                if (R.ProductId>=0) Big(1000,Y+56,NameOf(R.ProductId),50,Fore,ESide::Left,480);
+                Lean(1750,Y+56,Delta(R),58,R.Delta<0 && !bOn ? Red : Fore,ESide::Right);
+                if (R.PriceCents) Lean(2060,Y+56,Euros(R.PriceCents),56,Fore,ESide::Right);
+                Lean(2330,Y+56,Number(R.Balance),56,Fore,ESide::Right);
             }
             if (History.Num()>8) Lean(2330,800,FString::Printf(TEXT("%d / %d"),C.ReceiptPage+1,FMath::DivideAndRoundUp(History.Num(),8)),44,Soft,ESide::Right);
         }
@@ -529,31 +595,31 @@ namespace
         {
             At(SpotSlip,1400);
             Print(Sheet,0,0,Wide,High);
-            Big(70,130,PryorsType::Upper(KindOf(R)),84,Ink,ESide::Left,960);
-            Lean(1330,130,FString::Printf(TEXT("#%lld"),R.Id),76,Brown,ESide::Right);
-            Rule(70,170,1330);
+            Big(70,130,KindOf(R),98,Ink,ESide::Left,960);
+            Lean(1330,130,FString::Printf(TEXT("#%lld"),R.Id),76,Soft,ESide::Right);
+            Paint(EMark::Stroke,60,148,1280,44);
             const int32 Id=R.ProductId;
             if (Id>=0 && Id<CosmeticCount)
             {
                 Plate(Id,70,220,580,262);
-                Big(70,560,PryorsType::Upper(NameOf(Id)),66,Ink,ESide::Left,580);
-                Lean(70,634,WeaponOf(Id),62,Brown);
+                Big(70,560,NameOf(Id),74,Ink,ESide::Left,580);
+                Lean(70,634,WeaponOf(Id),62,Soft);
             }
-            else if (Id>=0) Big(70,360,PryorsType::Upper(NameOf(Id)),92,Ink,ESide::Left,580);
+            else if (Id>=0) Big(70,360,NameOf(Id),92,Ink,ESide::Left,580);
             else Print(Coin,200,220,320,320);
             float Y=280;
             const auto Row=[&](const TCHAR* Label,const FString& Value)
             {
                 const float Used=Lean(1330,Y,Value,84,Ink,ESide::Right);
-                Lean(720,Y,Loud(Label),74,Soft,ESide::Left,590-Used);
-                Rule(720,Y+24,1330,3,RGB(0xA39780));
+                Lean(720,Y,Say(Label),74,Soft,ESide::Left,590-Used);
+                Rule(720,Y+24,1330,3,RGB(0x8A7F69));
                 Y+=108;
             };
             Row(TEXT("Date"),Day(R.TimeUtc));
             if (R.PriceCents) Row(TEXT("Price"),Euros(R.PriceCents));
             Row(TEXT("Pry"),Delta(R)+TEXT(" Pry"));
             Row(TEXT("Balance"),Price(R.Balance));
-            Lean(700,745,Loud(TEXT("Simulation only. No charges.")),44,Faint,ESide::Middle);
+            Lean(700,745,Say(TEXT("Simulation only. No charges.")),46,Faint,ESide::Middle);
         }
     };
 
@@ -590,9 +656,9 @@ namespace
                     else
                     {
                         P.At(SpotWant,930);
-                        P.Box(0,0,P.Wide,P.High,RGB(0x141416));
+                        P.Box(0,0,P.Wide,P.High,RGB(0x131211));
                         P.Print(Coin,345,30,240,240);
-                        P.Strip(PryorsType::Upper(NameOf(C.Want)),FString(),PriceOf(C.Want),false);
+                        P.Strip(NameOf(C.Want),FString(),PriceOf(C.Want),false);
                     }
                     P.Exact(C);
                 }

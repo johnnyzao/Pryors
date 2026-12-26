@@ -1914,8 +1914,6 @@
 {TEXT("Rewards"),TEXT("Recompensas")},
 {TEXT("LEVEL 10   UP TO 700 PRY"),TEXT("NÍVEL 10   ATÉ 700 PRY")},
 {TEXT("30 DAYS"),TEXT("30 DIAS")},
-{TEXT("FOUNDER'S"),TEXT("PACK DE")},
-{TEXT("PACK##founder"),TEXT("FUNDADOR")},
 {TEXT("PASS NOT INCLUDED."),TEXT("O PASSE NÃO ESTÁ INCLUÍDO.")},
 {TEXT("ONE-TIME PACK."),TEXT("PACK ÚNICO.")},
 {TEXT("Exact amount"),TEXT("Valor exato")},

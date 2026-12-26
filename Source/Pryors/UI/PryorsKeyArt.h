@@ -8,6 +8,12 @@
 // letter in ink. A held key has a stroke under it instead of the running paint. Tools/build_key_art.py paints the texture.
 namespace PryorsKeyArt
 {
+    // The pieces of a key, for a page with its own pen. They overlap in nothing. On paper the key is inverted: tint the
+    // pieces with ink and write the letter in bone.
+    struct FSlice { float X,Y,W,H; FBox2f UV; };
+    UTexture2D* Art();
+    TArray<FSlice,TInlineAllocator<4>> Slices(float X,float Mid,float W,float H,bool bHeld=false);
+
     // X is the left edge of the key and Mid its middle. Alpha also fades the letter.
     void Key(const PryorsHUDCanvas::FClay& B,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha=1,bool bHeld=false);
     void Key(const PryorsHaze::FPaper& P,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha=1,bool bHeld=false);

@@ -402,7 +402,7 @@ int32 Paint(const FShelf& Page,const FGeometry& G,FSlateWindowElementList& Out,i
         const auto& Kept=Page.File.Shelf[Page.View.Held];
         constexpr float Left=717;
         Pen.Title(Left,214,46,Piece.Name,Ivory.CopyWithNewOpacity(A),PryorsMenu::Right-Left,false,true);
-        Pen.Label(Left,260,24,Show(Piece.Place)+TEXT(", ")+DayOf(Kept.Day),PryorsDrumMenu::Gold.CopyWithNewOpacity(A),PryorsMenu::Right-Left,false,true);
+        Pen.Label(Left,260,24,Show(Piece.Place)+TEXT(", ")+DayOf(Kept.Day),PryorsInk::Steel.CopyWithNewOpacity(A),PryorsMenu::Right-Left,false,true);
         float Mid=308;
         for (const FString& Line : Wrap(Show(Piece.Tale),20,PryorsMenu::Right-Left)) { Pen.Note(Left,Mid,20,Line,Dim.CopyWithNewOpacity(A),0,false,true); Mid+=29; }
         if (Kept.File) Pen.Note(Left,Mid+16,20,Show(TEXT("Survived file no."))+TEXT(" ")+FString::FromInt(Kept.File),Scorched.CopyWithNewOpacity(A),0,false,true);

@@ -54,6 +54,10 @@ namespace PryorsHaze
         {
             Write(PryorsType::EFace::Title,X,Mid,Px,Name,C,Limit,Center,Shadow);
         }
+        void Gothic(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
+        {
+            Write(PryorsType::EFace::Name,X,Mid,Px,Name,C,Limit,Center,Shadow);
+        }
         void Note(float X,float Mid,float Px,const FString& Name,FLinearColor C,float Limit=0,bool Center=false,bool Shadow=false) const
         {
             Write(PryorsType::EFace::Text,X,Mid,Px,Name,C,Limit,Center,Shadow);

@@ -16,6 +16,15 @@ Mandatory for every key shown in the game, now and in the future. The player app
 - The caption is bone text beside the key, on the object, with no band behind it. The rest of the prompt follows [Captions at the object](../Identity/HUD.md).
 - Change the look only in `PryorsKeyArt` and `Tools/build_key_art.py`, so that every key changes together. The numbers of the hotbar slots and the keys painted on the settings panel are part of those drawings and stay as they are.
 
+## Pages on paper · Pincelada
+
+The player approved it on 26 December 2026 for the settings panel, the guild cabinet and the store case.
+
+- On paper, one pass of black paint covers what is chosen and its letters turn to bone. On black tape and tabs, the paint is bone and the letters are ink. Draw it with `PryorsInk::EMark::Brush`, never with a yellow box or frame.
+- Titles, names and buttons use `EFace::Name`, with only the first letter as a capital. Settings, amounts and small text use `EFace::Label`. `PryorsInk::Calm` lowers the texts of the table that are written in capitals, but never the names of players.
+- Keys on paper are inverted: the pieces of `PryorsKeyArt::Slices` in ink and the letter in bone. Red is only for loss and errors.
+- The objects stay as approved: the electrical panel, the key cabinet and the hard case. Only what is written and drawn on them follows this rule.
+
 ## Internal icons · Haze
 
 - Use the [Haze icons in Salt & Cobalt](../../Docs/Identity/Icons.md) by default. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.

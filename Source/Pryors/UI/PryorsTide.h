@@ -1,13 +1,14 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsInk.h"
 #include "PryorsText.h"
 
 // Tide is the shared presentation for confirmation dialogs. The caller owns the action and its input.
 namespace PryorsTide
 {
-    inline const FLinearColor Gold=FLinearColor::FromSRGBColor(FColor(255,192,26));
-    inline const FLinearColor Alert=FLinearColor::FromSRGBColor(FColor(255,107,61));
+    // Lighter than PryorsInk::Danger, because the line lies on the darkened scene.
+    inline const FLinearColor Alert=FLinearColor::FromSRGBColor(FColor(222,92,68));
     inline const FLinearColor Dim=FLinearColor(0,0,0,.62f);
 
     // Keep input rectangles stationary while the title and subject settle into place.
@@ -60,7 +61,7 @@ namespace PryorsTide
         Text(X,Y-25*S,24*S,Title,FLinearColor::White,true);
         if (Subject.IsEmpty()) return;
         Text(X,Y+3*S,21*S,Subject,FLinearColor::White,false);
-        const FLinearColor Accent=bDestructive ? Alert : Gold;
+        const FLinearColor Accent=bDestructive ? Alert : PryorsInk::Bone;
         constexpr int32 Steps=12;
         constexpr float StepWidth=5.f;
         for (int32 I=0;I<Steps;++I)
@@ -81,9 +82,9 @@ namespace PryorsTide
             B.X-=.03f*B.W; B.Y-=.03f*B.H;
             B.W*=1.06f; B.H*=1.06f;
         }
-        const auto Fill=bHot ? FLinearColor::White : bConfirm ? Gold : FLinearColor(.008f,.008f,.008f,.68f);
+        const auto Fill=bHot ? FLinearColor::White : bConfirm ? PryorsInk::Bone : PryorsInk::Ink.CopyWithNewOpacity(.68f);
         Box(B.X,B.Y,B.W,B.H,Fill,3.f*Layout.Scale);
-        const auto Ink=bConfirm || bHot ? FLinearColor::Black : FLinearColor::White;
+        const auto Ink=bConfirm || bHot ? PryorsInk::Ink : PryorsInk::Bone;
         const float S=Layout.Scale,Mid=B.Y+B.H*.5f;
         FString Key,Verb;
         if (PryorsText::Show(Label).Split(TEXT("  "),&Key,&Verb) && Key.Len()<=5)
@@ -92,7 +93,7 @@ namespace PryorsTide
             const float KeyWidth=(Key.Len()==1 ? 21.f : Key.Len()*7.f+10.f)*S;
             const float L=B.X+9*S;
             Box(L,Mid-11*S,KeyWidth,22*S,Ink,3*S);
-            Box(L+1.5f*S,Mid-9.5f*S,KeyWidth-3*S,19*S,bConfirm || bHot ? Fill : FLinearColor::Black,2*S);
+            Box(L+1.5f*S,Mid-9.5f*S,KeyWidth-3*S,19*S,bConfirm || bHot ? Fill : PryorsInk::Ink,2*S);
             Text(L+KeyWidth*.5f,Mid,14*S,Key,Ink,false);
             Text(B.X+(B.W+KeyWidth+4*S)*.5f,Mid,16*S,Verb,Ink,false);
         }
