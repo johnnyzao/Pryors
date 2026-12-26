@@ -7,8 +7,12 @@
 #include "Animation/AnimSequence.h"
 #include "AnimationRuntime.h"
 #include "Components/StaticMeshComponent.h"
+#include "Camera/PlayerCameraManager.h"
+#include "GameFramework/PlayerController.h"
 #include "GameFramework/Pawn.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/World.h"
+#include "TimerManager.h"
 #include "HAL/IConsoleManager.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
@@ -411,6 +415,50 @@ USkeletalMeshComponent* Spawn(AActor& Owner)
 
 static const FName HairTag=TEXT("RavenHair"), HushBeardTag=TEXT("HushBeard");
 
+// Keep Buzz in place until the shave has drawn. Bound the wait for off-screen characters.
+static void RetireRavenBuzz(TWeakObjectPtr<UPrimitiveComponent> Buzz,TWeakObjectPtr<UPrimitiveComponent> Shave,uint64 Revealed)
+{
+    if (!Buzz.IsValid()) return;
+    if (Shave.IsValid() && Shave->ComponentHasTag(HairTag) && Shave->GetWorld() &&
+        GFrameCounter<Revealed+4 && (GFrameCounter<Revealed+2 || Shave->GetLastRenderTimeOnScreen()<=0.f))
+    {
+        Shave->GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateStatic(&RetireRavenBuzz,Buzz,Shave,Revealed));
+        return;
+    }
+    Buzz->DestroyComponent();
+}
+
+// Keep the last rendered cut while the new component prepares its first render proxy.
+static void RevealRavenCut(TWeakObjectPtr<UPrimitiveComponent> Previous,TWeakObjectPtr<UPrimitiveComponent> Next,uint64 Started)
+{
+    if (Next.IsValid() && Next->ComponentHasTag(HairTag))
+    {
+        if (UWorld* World=Next->GetWorld(); World && (GFrameCounter<=Started+1 || Next->IsPSOPrecaching()))
+        {
+            World->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateStatic(&RevealRavenCut,Previous,Next,Started));
+            return;
+        }
+        Next->SetVisibleInSceneCaptureOnly(false);
+        Next->SetHiddenInSceneCapture(false);
+        // The shave needs its first visible pass before it covers the skin.
+        if (Previous.IsValid() && Next->ComponentHasTag(TEXT("RavenStubble")) && Next->GetWorld())
+        {
+            if (Previous->ComponentHasTag(TEXT("RavenBuzz")))
+            {
+                RetireRavenBuzz(Previous,Next,GFrameCounter);
+                return;
+            }
+            Next->GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateLambda([Previous]()
+            {
+                if (Previous.IsValid()) Previous->DestroyComponent();
+            }));
+            return;
+        }
+    }
+    if (Previous.IsValid()) Previous->DestroyComponent();
+}
+
+
 // One removable hair component, rigid on the head bone.
 static void MountHair(USkeletalMeshComponent& Mount,UPrimitiveComponent& Part,FName Style,const FTransform& Pivot,FName Kind=HairTag)
 {
@@ -563,16 +611,67 @@ static void HushFace(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,U
 }
 
 // The hair and the shade under it.
+// TSR can retain the previous locks on the newly exposed scalp in close-ups.
+// Keep the first moving scalp samples out of TSR history while the old silhouette disappears.
+static void ResetBuzzHistory(TWeakObjectPtr<APlayerCameraManager> View,uint64 LastFrame)
+{
+    APlayerCameraManager* Camera=View.Get();
+    if (!Camera || GFrameCounter>LastFrame) return;
+    Camera->SetGameCameraCutThisFrame();
+    if (GFrameCounter<LastFrame && Camera->GetWorld())
+        Camera->GetWorld()->GetTimerManager().SetTimerForNextTick(FTimerDelegate::CreateStatic(&ResetBuzzHistory,View,LastFrame));
+}
+
+static void ClearBuzzAfterimage(USkeletalMeshComponent& Mount,const UPrimitiveComponent* Previous)
+{
+    if (!Previous || Previous->ComponentHasTag(TEXT("HushBuzz")) || !Previous->WasRecentlyRendered()) return;
+    UWorld* World=Mount.GetWorld();
+    if (!World || !World->IsGameWorld()) return;
+    const auto* Method=IConsoleManager::Get().FindConsoleVariable(TEXT("r.AntiAliasingMethod"));
+    if (!Method || Method->GetInt()!=4) return;
+    const FVector Head=Mount.GetSocketLocation(TEXT("head"));
+    for (auto It=World->GetPlayerControllerIterator();It;++It)
+    {
+        APlayerController* PC=It->Get();
+        if (!PC || !PC->IsLocalController() || !PC->PlayerCameraManager) continue;
+        APlayerCameraManager* Camera=PC->PlayerCameraManager;
+        if (FVector::DistSquared(Camera->GetCameraLocation(),Head)>FMath::Square(250.0)) continue;
+        FVector2D Pixel;
+        int32 Width=0,Height=0;
+        PC->GetViewportSize(Width,Height);
+        if (PC->ProjectWorldLocationToScreen(Head,Pixel) && Pixel.X>=0 && Pixel.X<Width && Pixel.Y>=0 && Pixel.Y<Height)
+            ResetBuzzHistory(Camera,GFrameCounter+2);
+    }
+}
+
 static void HushHair(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,UPrimitiveComponent* Part,const FLook& Look)
 {
     const int32 Index=Look[Cut]-1;
     const bool bHair=HushCutAvailable(Index);
+    // Load the small streaming mips before a replicated change needs a different scalp.
+    if (FApp::CanEverRender())
+    {
+        static const TSharedPtr<FStreamableHandle> ScalpMasks=[]() -> TSharedPtr<FStreamableHandle>
+        {
+            TArray<FSoftObjectPath> Paths;
+            for (const FOption& Style : HushCuts)
+            {
+                const FString Path=FString(Root)+TEXT("Textures/T_Hush_Scalp_")+(Style.Id+4);
+                if (FPackageName::DoesPackageExist(Path))
+                    Paths.Emplace(Path+TEXT(".")+FPackageName::GetShortName(Path));
+            }
+            if (Paths.IsEmpty()) return nullptr;
+            return UAssetManager::GetStreamableManager().RequestAsyncLoad(Paths);
+        }();
+    }
     if (auto* Mat=Instance(Rig,TEXT("Hush_Skin")))
     {
         auto* Mask=bHair ? Texture(FString(TEXT("T_Hush_Scalp_"))+(HushCuts[Index].Id+4)) : nullptr;
         if (Mask) Mat->SetTextureParameterValue(TEXT("Scalp"),Mask);
         Mat->SetScalarParameterValue(TEXT("HasScalp"),Mask ? 1.f : 0.f);
     }
+    if (bHair && FCString::Strcmp(HushCuts[Index].Id,TEXT("HushBuzz"))==0)
+        ClearBuzzAfterimage(Mount,Part);
     HushLocks(Rig,Mount,Part,HairTag,bHair ? FString(HushCuts[Index].Id) : FString(),HushColoursAvailable() ? Look[Hair] : 0,
         HushTipsAvailable(Look) ? Look[Tips] : 0);
 }
@@ -707,9 +806,10 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
         const int32 Style=RavenCutAvailable(Look[Cut]) ? Look[Cut] : 0;
         const TCHAR* AssetId=RavenCuts[Style].Id;
         const FName StyleTag(AssetId);
+        UPrimitiveComponent* Previous=nullptr;
         if (GroomPart && !GroomPart->ComponentHasTag(StyleTag))
         {
-            GroomPart->DestroyComponent();
+            Previous=GroomPart;
             GroomPart=nullptr;
         }
         if (!GroomPart)
@@ -722,6 +822,12 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             auto* Part=NewObject<UStaticMeshComponent>(Rig.GetOwner());
             Part->SetMobility(EComponentMobility::Movable);
             Part->SetStaticMesh(Cards);
+            if (Previous)
+            {
+                Previous->ComponentTags.Remove(HairTag);
+                Part->SetVisibleInSceneCaptureOnly(true);
+                Part->SetHiddenInSceneCapture(true);
+            }
             Part->bReceivesDecals=false;
             GroomPart=Part;
             // The cuts are in her own rest pose and already face the way her mesh does.
@@ -747,6 +853,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             Dye->SetScalarParameterValue(TEXT("HasTips"),Look[Tips] ? 1.f : 0.f);
             if (Look[Tips]) Dye->SetVectorParameterValue(TEXT("Tips"),RavenTone(Tips,Look[Tips]));
         }
+        if (Previous) RevealRavenCut(Previous,GroomPart,GFrameCounter);
         return;
     }
     Rig.ComponentTags.Remove(TEXT("RavenBody"));
