@@ -83,16 +83,16 @@ $feed=[ordered]@{version=$Version;file=$name;sha256=$hash;size=(Get-Item -Litera
 [IO.File]::WriteAllText((Join-Path $out 'latest.json'),$feed,$utf8)
 $setup=Join-Path $out 'Pryors-Setup.exe'
 & (Join-Path $PSScriptRoot 'Build-Installer.ps1') -Repository $Repository -Output $setup
-$message="**Pryors $Version**`n"
+$message="**PRYORS $Version**`n"
 if ($Notes) { $message+="$Notes`n" }
-$message+="`nSe já tens o jogo, abre o atalho Pryors e ele atualiza-se sozinho.`nSe é a primeira vez, instala por aqui: https://github.com/$Repository/releases/latest/download/Pryors-Setup.exe`n"
+$message+="`nSe já tens o jogo, abre o atalho do jogo e ele atualiza-se sozinho.`nSe é a primeira vez, instala por aqui: https://github.com/$Repository/releases/latest/download/Pryors-Setup.exe`n"
 [IO.File]::WriteAllText((Join-Path $out 'discord.txt'),$message,$utf8)
 Write-Output "READY $out"
 
 if ($Publish) {
     # gh keeps the release as a draft until every file is uploaded, so testers never see half a version.
-    $text=if ($Notes) { $Notes } else { "Pryors $Version" }
-    gh release create "v$Version" $zip (Join-Path $out 'latest.json') $setup --repo $Repository --title "Pryors $Version" --notes $text --latest
+    $text=if ($Notes) { $Notes } else { "PRYORS $Version" }
+    gh release create "v$Version" $zip (Join-Path $out 'latest.json') $setup --repo $Repository --title "PRYORS $Version" --notes $text --latest
     if ($LASTEXITCODE) { throw "gh release: $LASTEXITCODE" }
     Write-Output "PUBLISHED https://github.com/$Repository/releases/latest"
 }

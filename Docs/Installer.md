@@ -1,6 +1,8 @@
 # Installer and versions for the testers
 
-`Pryors-Setup.exe` is a small file that fits in a Discord message. It downloads the game, creates the shortcuts and stays as the way to start the game. Every time someone opens the Pryors shortcut, it looks for a new version, installs it and opens the game. The installer only has to be sent once to each person.
+`Pryors-Setup.exe` is a small file that fits in a Discord message. It downloads the game, creates the shortcuts and stays as the way to start the game. Every time someone opens the PRYORS shortcut, it looks for a new version, installs it and opens the game. The installer only has to be sent once to each person.
+
+The game was called Pryors until December 2026. The window, the shortcuts and the name in Windows Settings say PRYORS. The files, the folder, the registry key and the download address keep the old name, so copies already installed still update. The installed launcher does not replace itself: in an old copy the game updates, but its window and shortcuts change only after the player runs the new installer once. Shortcuts that still exist get the new name, and a deleted one does not come back.
 
 <a id="lançar-uma-versão"></a>
 ## Releasing a version

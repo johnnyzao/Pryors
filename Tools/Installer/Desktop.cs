@@ -21,12 +21,16 @@ namespace Pryors
             }
         }
 
-        static string[] Shortcuts()
+        const string Name = "PRYORS";
+        // The game was called Pryors until December 2026. Folder, registry key and launcher keep that name, so old copies still update.
+        const string OldName = "Pryors";
+
+        static string[] Shortcuts(string name)
         {
             return new[]
             {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), "Pryors.lnk"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), "Pryors.lnk")
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk"),
+                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), name + ".lnk")
             };
         }
 
@@ -53,10 +57,17 @@ namespace Pryors
 
         public static void Register(Game game, bool newShortcuts)
         {
-            if (newShortcuts) foreach (var path in Shortcuts()) Link(path, game.Launcher);
+            string[] names = Shortcuts(Name), old = Shortcuts(OldName);
+            for (var i = 0; i < names.Length; i++)
+            {
+                // A shortcut the player deleted does not come back: only one that is still there changes its name.
+                var renamed = File.Exists(old[i]);
+                if (newShortcuts || renamed) Link(names[i], game.Launcher);
+                if (renamed) File.Delete(old[i]);
+            }
             using (var key = Registry.CurrentUser.CreateSubKey(Key))
             {
-                key.SetValue("DisplayName", "Pryors");
+                key.SetValue("DisplayName", Name);
                 key.SetValue("DisplayVersion", game.Installed ?? "");
                 key.SetValue("DisplayIcon", game.Launcher);
                 key.SetValue("InstallLocation", game.Root);
@@ -68,7 +79,8 @@ namespace Pryors
 
         public static void Unregister()
         {
-            foreach (var path in Shortcuts()) if (File.Exists(path)) File.Delete(path);
+            foreach (var name in new[] { Name, OldName })
+                foreach (var path in Shortcuts(name)) if (File.Exists(path)) File.Delete(path);
             Registry.CurrentUser.DeleteSubKeyTree(Key, false);
         }
 

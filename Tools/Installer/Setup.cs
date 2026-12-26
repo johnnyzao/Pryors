@@ -6,15 +6,15 @@ using System.Reflection;
 using System.Threading;
 using System.Windows.Forms;
 
-[assembly: AssemblyTitle("Pryors")]
-[assembly: AssemblyProduct("Pryors")]
-[assembly: AssemblyDescription("Pryors installer and updater")]
+[assembly: AssemblyTitle("PRYORS")]
+[assembly: AssemblyProduct("PRYORS")]
+[assembly: AssemblyDescription("PRYORS installer and updater")]
 
 namespace Pryors
 {
     class FlatButton : Button
     {
-        public Color Face = Color.FromArgb(255, 193, 26), Ink = Color.FromArgb(12, 23, 38);
+        public Color Face = Color.FromArgb(226, 220, 208), Ink = Color.FromArgb(15, 13, 12);
         bool hot;
 
         public FlatButton()
@@ -27,7 +27,7 @@ namespace Pryors
         protected override void OnPaint(PaintEventArgs e)
         {
             using (var brush = new SolidBrush(hot ? ControlPaint.Light(Face, .4f) : Face)) e.Graphics.FillRectangle(brush, ClientRectangle);
-            if (Focused && ShowFocusCues) using (var pen = new Pen(Color.White, 2)) e.Graphics.DrawRectangle(pen, 2, 2, Width - 5, Height - 5);
+            if (Focused && ShowFocusCues) using (var pen = new Pen(Ink, 2)) e.Graphics.DrawRectangle(pen, 2, 2, Width - 5, Height - 5);
             TextRenderer.DrawText(e.Graphics, Text, Font, ClientRectangle, Ink, TextFormatFlags.HorizontalCenter | TextFormatFlags.VerticalCenter);
         }
     }
@@ -44,14 +44,14 @@ namespace Pryors
         public double Level { set { level = Math.Max(0, Math.Min(1, value)); Invalidate(); } }
         protected override void OnPaint(PaintEventArgs e)
         {
-            e.Graphics.Clear(Color.FromArgb(33, 48, 68));
-            using (var brush = new SolidBrush(Color.FromArgb(255, 193, 26))) e.Graphics.FillRectangle(brush, 0, 0, (int)(Width * level), Height);
+            e.Graphics.Clear(Color.FromArgb(44, 41, 38));
+            using (var brush = new SolidBrush(Color.FromArgb(226, 220, 208))) e.Graphics.FillRectangle(brush, 0, 0, (int)(Width * level), Height);
         }
     }
 
     class SetupForm : Form
     {
-        static readonly Color Night = Color.FromArgb(12, 23, 38), Deep = Color.FromArgb(33, 48, 68), Fog = Color.FromArgb(168, 189, 208);
+        static readonly Color Night = Color.FromArgb(15, 13, 12), Deep = Color.FromArgb(44, 41, 38), Fog = Color.FromArgb(150, 146, 138), Bone = Color.FromArgb(226, 220, 208);
         readonly Game game;
         readonly bool register;
         readonly Label status = new Label(), place = new Label();
@@ -66,19 +66,20 @@ namespace Pryors
             this.register = register;
             AutoScaleDimensions = new SizeF(96, 96);
             AutoScaleMode = AutoScaleMode.Dpi;
-            Text = "Pryors";
-            Icon = Icon.ExtractAssociatedIcon(Assembly.GetExecutingAssembly().Location);
+            Text = "PRYORS";
+            // The whole file, so that the title bar gets the plain 16 px drawing instead of a reduced 32 px one.
+            Icon = new Icon(Assembly.GetExecutingAssembly().GetManifestResourceStream("icon.ico"));
             ClientSize = new Size(560, 300);
             FormBorderStyle = FormBorderStyle.FixedSingle;
             MaximizeBox = false;
             StartPosition = FormStartPosition.CenterScreen;
             BackColor = Night;
-            ForeColor = Color.White;
+            ForeColor = Bone;
             Font = new Font("Segoe UI", 10);
             var logo = new PictureBox
             {
                 Image = Image.FromStream(Assembly.GetExecutingAssembly().GetManifestResourceStream("logo.png")),
-                SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(40, 38, 480, 54)
+                SizeMode = PictureBoxSizeMode.Zoom, Bounds = new Rectangle(40, 10, 480, 106)
             };
             status.SetBounds(40, 122, 480, 46);
             place.SetBounds(40, 170, 480, 22);
@@ -89,7 +90,7 @@ namespace Pryors
             main.SetBounds(350, 236, 170, 40);
             second.SetBounds(200, 236, 140, 40);
             second.Face = Deep;
-            second.Ink = Color.White;
+            second.Ink = Bone;
             main.Font = second.Font = new Font("Segoe UI Semibold", 10.5f);
             main.Click += delegate { if (onMain != null) onMain(); };
             second.Click += delegate { if (onSecond != null) onSecond(); };
@@ -140,7 +141,7 @@ namespace Pryors
         {
             using (var dialog = new FolderBrowserDialog())
             {
-                dialog.Description = Lang.Of("Where do you want to install Pryors?", "Onde queres instalar o Pryors?");
+                dialog.Description = Lang.Of("Where do you want to install PRYORS?", "Onde queres instalar o PRYORS?");
                 var start = game.Root;
                 while (start != null && !Directory.Exists(start)) start = Path.GetDirectoryName(start);
                 dialog.SelectedPath = start;
@@ -215,8 +216,8 @@ namespace Pryors
 
         static int Uninstall(Game game, bool silent, bool register)
         {
-            if (!silent && MessageBox.Show(Lang.Of("Remove Pryors, its settings and its saved progress from this computer?",
-                "Remover o Pryors, as definições e o progresso guardado deste computador?"), "Pryors",
+            if (!silent && MessageBox.Show(Lang.Of("Remove PRYORS, its settings and its saved progress from this computer?",
+                "Remover o PRYORS, as definições e o progresso guardado deste computador?"), "PRYORS",
                 MessageBoxButtons.YesNo, MessageBoxIcon.Warning, MessageBoxDefaultButton.Button2) != DialogResult.Yes) return 1;
             try
             {
@@ -225,7 +226,7 @@ namespace Pryors
             }
             catch (Exception error)
             {
-                if (!silent) MessageBox.Show(error.Message, "Pryors", MessageBoxButtons.OK, MessageBoxIcon.Error);
+                if (!silent) MessageBox.Show(error.Message, "PRYORS", MessageBoxButtons.OK, MessageBoxIcon.Error);
                 return 2;
             }
             Desktop.DeleteLauncher(game);
