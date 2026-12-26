@@ -34,9 +34,12 @@ struct FPryorsBlockShop
     int32 ClearDeliveredCars(APryorsPlayerController& PC);
     void BuyCar(APryorsPlayerController& PC);
     // Authority only. A shared room delivers the car of every player through the host's TestZone.
-    void DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat=INDEX_NONE,bool bStartDriving=false);
+    void DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat=INDEX_NONE,bool bStartDriving=false,int32 Skin=0);
     // Car and colour on the turntable, chosen on each machine by its own player.
     int32 Shown=4,ShownCoat=4;
+    // Drawing over the colour. Until one is picked here, the car comes with the one it wears.
+    int32 ShownSkin=INDEX_NONE;
+    int32 SkinOn(int32 CarRow) const;
     bool bTurning=false;
     EView View=EView::Closed;
     TArray<int32> Slots;

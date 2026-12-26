@@ -6,7 +6,7 @@ A skin is one drawing over a finished light car. The first is Breakout, on the T
 
 | Piece | Where |
 | --- | --- |
-| Place of every corner on the sheet, four levels | `Content/Pryors/Fleet/<car>.fvs`, beside the unchanged `.fvc` |
+| Place of every corner on the sheet, four levels | `Content/Pryors/Fleet/<car>.fvs`, beside the unchanged `.fvc`. `<car>Bay.fvs` too when the lid or the wing is drawn on |
 | Layout of the sheet, shared by all skins of the car | `Assets/Vehicles/<Car>/Skins/layout.npz` |
 | Colour with the finish in alpha, up to 2048 | `Assets/Vehicles/<Car>/Skins/T_Skin_<skin>.png` |
 | Trim and cabin colours | `Assets/Vehicles/<Car>/Skins/<skin>.json` |
@@ -22,4 +22,5 @@ A skin is one drawing over a finished light car. The first is Breakout, on the T
 - Finish in alpha: 0 steel, .3 wet, 1 matt. Between steel and wall the filter passes by wet paint, never by matt metal.
 - A skin covers the coat but keeps its number, so nothing saved changes.
 - Doors, dents and worn tyres carry the second UV with them. Any new code that copies a car mesh has to copy `SkinUVs` too.
-- Only the first car of the player wears one (`StarterSkin`). Cars of the street stay plain.
+- Each car of the player keeps the skin picked for it (`UPryorsConnection::CarSkin`), and `StarterSkin` is what the first car wears until then. The TestZone dealer can try another one. Cars of the street stay plain.
+- `SetSkin` refuses a skin of another model, and `SelectFleetCar` takes it off: always set the skin after choosing the model.

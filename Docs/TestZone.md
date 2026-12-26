@@ -26,7 +26,7 @@ Each type also has a [model with real depth](../Assets/Environments/TownBuilding
 
 The rooms that open are [dressed](../Assets/Environments/TownInteriors/README.md): wall finishes, floors, kitchens, rugs, stock and warm lamps without shadows, one mesh per room. `Tools/import_town_interiors.py` makes them in Unreal. Streets only have benches, litter bins, dumpsters and lamps. Barriers stay in the yard and at the range, as cover.
 
-At the kiosk of the car dealer the use key looks at the turntable: the pointer turns the car, the arrows and the bar change car and colour, and the delivered car comes in that colour. The shortcut of the car catalogue still works from anywhere. `APryorsTurntable` is local to each machine, so two players can look at different cars.
+At the kiosk of the car dealer the use key looks at the turntable: the pointer turns the car, the arrows and the bar change car and colour, and the delivered car comes in that colour. A car with skins shows their names over the bar, and picking a colour takes the skin off. Until one is picked there, each car comes with the skin it wears, the drawn car of a TestZone room included. The shortcut of the car catalogue still works from anywhere. `APryorsTurntable` is local to each machine, so two players can look at different cars.
 
 Walls, roofs, roads and pavements use the shared surfaces of [Town](../Assets/Environments/Shared/Town/README.md) once `Tools/import_town_surfaces.py` has brought them into Unreal, and the plain city colours until then.
 

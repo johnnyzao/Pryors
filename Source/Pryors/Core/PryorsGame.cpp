@@ -524,6 +524,7 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
             Car->bEast=bEast;
             Car->SetGarageHome(Spot);
             if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
+            Car->SetSkin(APryorsCar::FitSkin(Skin,Variant)); // before that, only the starting model could take one
             Car->SetCoat(Coat);
             if (Previous && !Previous->RetireDelivery(Car)) { Car->Destroy(); return false; }
             Car->Park();

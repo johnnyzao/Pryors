@@ -31,6 +31,32 @@ namespace PryorsConnection
     constexpr auto HostLost=TEXT("Connection to the host lost.");
 }
 
+namespace
+{
+    constexpr TCHAR CarSkinSection[]=TEXT("Pryors.CarSkins");
+    constexpr TCHAR NoCarSkin[]=TEXT("none");
+}
+
+int32 UPryorsConnection::CarSkin(int32 Variant)
+{
+    FString Worn;
+    if (!GConfig || GGameUserSettingsIni.IsEmpty() ||
+        !GConfig->GetString(CarSkinSection,*FString::Printf(TEXT("Car%d"),Variant),Worn,GGameUserSettingsIni))
+        return APryorsCar::FitSkin(APryorsCar::StarterSkin,Variant);
+    // Saved by name: a new skin never changes what a car already wears.
+    const auto Skins=APryorsCar::Skins();
+    for (int32 I=1;I<Skins.Num();++I) if (Worn==Skins[I].Asset) return APryorsCar::FitSkin(I,Variant);
+    return 0;
+}
+
+void UPryorsConnection::WearCarSkin(int32 Variant,int32 Skin)
+{
+    if (!GConfig || GGameUserSettingsIni.IsEmpty() || Skin==CarSkin(Variant)) return;
+    const int32 Own=APryorsCar::FitSkin(Skin,Variant);
+    GConfig->SetString(CarSkinSection,*FString::Printf(TEXT("Car%d"),Variant),Own ? APryorsCar::Skins()[Own].Asset : NoCarSkin,GGameUserSettingsIni);
+    PryorsSettings::Commit();
+}
+
 void UPryorsConnection::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
@@ -189,12 +215,12 @@ void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
     if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("No space in backpack"),true);
 }
 
-void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat,bool bStartDriving)
+void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat,bool bStartDriving,int32 Skin)
 {
     auto* State=GetWorld()->GetGameState<APryorsGameState>();
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!AdminMode() || !State || !State->Block || !Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    State->Block->Shop.DeliverCar(*this,Model,Coat,bStartDriving);
+    State->Block->Shop.DeliverCar(*this,Model,Coat,bStartDriving,Skin);
 }
 
 void APryorsPlayerController::ServerTestZonePractice_Implementation(EPryorsTestZonePractice Action)

@@ -375,7 +375,7 @@ bool APryorsGallery::ChooseGarageCar(int32 Variant)
     GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCar=Variant;
     GarageFocus=Variant;
     GarageCar->SetCoat(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCoat);
-    GarageCar->SetSkin(APryorsCar::FitSkin(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageSkin,Variant));
+    GarageCar->SetSkin(UPryorsConnection::CarSkin(Variant));
     Status.Reset();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE selected=%d %s"),Variant,GarageCar->FleetName());
     return true;
@@ -403,7 +403,7 @@ void APryorsGallery::BaseAction(FKey Key)
             const int32 Count=APryorsCar::Coats().Num();
             auto& Coat=GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCoat;
             Coat=(Coat+(Key==EKeys::Right ? 1 : Count-1))%Count;
-            GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageSkin=0; // a picked colour shows
+            UPryorsConnection::WearCarSkin(GarageCarIndex,0); // a picked colour shows
             if (GarageCar.IsValid()) { GarageCar->SetSkin(0); GarageCar->SetCoat(Coat); }
         }
         if (Key==EKeys::Enter && ChooseGarageCar(GarageFocus)) bGarageMenu=false;
@@ -444,10 +444,10 @@ void APryorsGallery::BaseAction(FKey Key)
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the city…");
-        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,Link->LastGarageSkin),TRAVEL_Absolute);
+        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,UPryorsConnection::CarSkin(GarageCarIndex)),TRAVEL_Absolute);
     }
     else UGameplayStatics::OpenLevel(this,CityMap.IsEmpty() ? FName(PryorsMaps::TwinPath) : FName(*CityMap),true,
-        Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,Link->LastGarageSkin));
+        Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,UPryorsConnection::CarSkin(GarageCarIndex)));
 }
 
 

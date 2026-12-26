@@ -81,13 +81,17 @@ void APryorsTurntable::Tick(float Dt)
     if (!PC || !PC->IsLocalController() || !State || !State->Block) return;
     auto& Shop=State->Block->Shop;
     Watch(*PC,Shop);
-    if (Shop.View==FPryorsBlockShop::EView::Cars || Shop.View==FPryorsBlockShop::EView::Showroom) Shop.Shown=Shop.Row;
+    if (Shop.View==FPryorsBlockShop::EView::Cars || Shop.View==FPryorsBlockShop::EView::Showroom)
+    {
+        if (Shop.Shown!=Shop.Row) Shop.ShownSkin=INDEX_NONE;
+        Shop.Shown=Shop.Row;
+    }
     const bool bNear=PC->GetPawn() && FVector::DistSquared(PC->GetPawn()->GetActorLocation(),GetActorLocation())<FMath::Square(CarReach);
     SetActorTickInterval(bNear || bWatched ? 0.f : .5f);
     if (!bNear && !bWatched) return;
     if (!Disc->GetStaticMesh() && FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Art/Town/SM_Room_Disc")))
         Disc->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Town/SM_Room_Disc.SM_Room_Disc")));
-    if (Shop.Shown>=0 && Shop.Shown<APryorsCar::GarageCount) Park(APryorsCar::GarageCars[Shop.Shown]);
+    if (Shop.Shown>=0 && Shop.Shown<APryorsCar::GarageCount) Park(APryorsCar::GarageCars[Shop.Shown],Shop.SkinOn(Shop.Shown));
     if (Coat!=Shop.ShownCoat)
     {
         Coat=Shop.ShownCoat;
@@ -109,15 +113,16 @@ void APryorsTurntable::Watch(APryorsPlayerController& PC,FPryorsBlockShop& Shop)
     else if (PC.GetViewTarget()==this && PC.GetPawn()) PC.SetViewTargetWithBlend(PC.GetPawn(),.3f,VTBlend_Cubic);
 }
 
-void APryorsTurntable::Park(int32 Variant)
+void APryorsTurntable::Park(int32 Variant,int32 Skin)
 {
     // The meshes are prepared in the background. The previous car stays until the next one is ready.
-    if (Variant==Parked || !PryorsFleetMeshes::PrepareGarageCar(Variant)) return;
+    if ((Variant==Parked && Skin==ParkedSkin) || !PryorsFleetMeshes::PrepareGarageCar(Variant)) return;
     Parked=Variant;
+    ParkedSkin=Skin;
     for (const auto& Piece:Pieces) if (Piece) Piece->DestroyComponent();
     Pieces.Reset();
     Coat=INDEX_NONE;
-    const bool bShown=APryorsCar::Display(Variant,*Plate,Pieces);
+    const bool bShown=APryorsCar::Display(Variant,*Plate,Pieces,Skin);
     for (const auto& Piece:Pieces)
     {
         Piece->AddRelativeLocation(FVector(0,0,DiscTop));
@@ -158,13 +163,27 @@ namespace PryorsTurntable
         constexpr float ArrowW=44,NameX=BarX+8+ArrowW,NameW=200,NextX=NameX+NameW;
         constexpr float CoatX=NextX+ArrowW+34,CoatStep=34;
         constexpr float BuyW=136,BuyX=BarX+BarW-BuyW-12;
+        // The drawings lie on their own plate over the bar, only for the cars that have one.
+        constexpr float SkinW=132,SkinH=36,SkinY=BarY-SkinH-8;
+        float SkinX(int32 Count) { return 640-SkinW*Count*.5f; }
         bool In(FVector2D P,float X,float Y,float W,float H) { return P.X>=X && P.Y>=Y && P.X<X+W && P.Y<Y+H; }
         // The motorcycles have a single colour.
         bool Painted(int32 Row) { return Row>=0 && Row<APryorsCar::GarageCount && APryorsCar::IsFourWheeled(APryorsCar::GarageCars[Row]); }
     }
 
+    TArray<int32,TInlineAllocator<4>> Skins(int32 Row)
+    {
+        TArray<int32,TInlineAllocator<4>> Out;
+        if (Row<0 || Row>=APryorsCar::GarageCount) return Out;
+        for (int32 I=1;I<APryorsCar::Skins().Num();++I) if (APryorsCar::FitSkin(I,APryorsCar::GarageCars[Row])) Out.Add(I);
+        return Out;
+    }
+
     FHit Under(FVector2D Pt,int32 Row)
     {
+        const auto Drawn=Skins(Row);
+        for (int32 I=0;I<Drawn.Num();++I)
+            if (In(Pt,SkinX(Drawn.Num())+SkinW*I,SkinY,SkinW,SkinH)) return {EZone::Skin,INDEX_NONE,Drawn[I]};
         if (!In(Pt,BarX,BarY,BarW,BarH)) return {};
         if (In(Pt,BarX+8,BarY,ArrowW,BarH)) return {EZone::Previous};
         if (In(Pt,NextX,BarY,ArrowW,BarH)) return {EZone::Next};
@@ -193,11 +212,23 @@ namespace PryorsTurntable
         Arrow(BarX+8+ArrowW*.5f,-1,Over.Zone==EZone::Previous);
         Arrow(NextX+ArrowW*.5f,1,Over.Zone==EZone::Next);
         B.Say(APryorsCar::FleetName(APryorsCar::GarageCars[Shop.Row]),X0+NameX+NameW*.5f,Y0+Mid,20,Paper,NameW-8,1);
+        const int32 Worn=Shop.SkinOn(Shop.Row);
+        if (const auto Drawn=Skins(Shop.Row);!Drawn.IsEmpty())
+        {
+            const float Left=X0+SkinX(Drawn.Num());
+            B.Panel(Left,Y0+SkinY,SkinW*Drawn.Num(),SkinH,Night.CopyWithNewOpacity(.92f),8);
+            for (int32 I=0;I<Drawn.Num();++I)
+            {
+                const bool bOn=Drawn[I]==Worn,bOver=Over.Zone==EZone::Skin && Over.Skin==Drawn[I];
+                if (bOn) B.Panel(Left+SkinW*I+4,Y0+SkinY+4,SkinW-8,SkinH-8,Sand,6);
+                B.Say(APryorsCar::Skins()[Drawn[I]].Name,Left+SkinW*(I+.5f),Y0+SkinY+SkinH*.5f,17,bOn ? Night : bOver ? Sand : Paper,SkinW-20,1);
+            }
+        }
         if (Painted(Shop.Row))
             for (int32 I=0;I<APryorsCar::Coats().Num();++I)
             {
                 const float X=X0+CoatX+CoatStep*I;
-                const bool bOn=I==Shop.ShownCoat,bOver=Over.Zone==EZone::Coat && Over.Coat==I;
+                const bool bOn=!Worn && I==Shop.ShownCoat,bOver=Over.Zone==EZone::Coat && Over.Coat==I;
                 B.Panel(X-13,Y0+Mid-13,26,26,bOn ? Sand : bOver ? Paper : Steel,13);
                 B.Panel(X-10.5f,Y0+Mid-10.5f,21,21,FLinearColor::FromSRGBColor(APryorsCar::Coats()[I].Swatch),10.5f);
             }

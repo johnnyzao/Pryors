@@ -38,7 +38,9 @@ public:
     int32 LastProfile=0;
     int32 LastGarageCar=0; // APryorsCar::DefaultCar until the player picks one
     int32 LastGarageCoat=0;
-    int32 LastGarageSkin=1; // APryorsCar::StarterSkin until the player picks a colour. Only on the model it was made for
+    // Drawing each car wears, chosen by the player and kept on this machine. Zero shows the colour.
+    static int32 CarSkin(int32 Variant);
+    static void WearCarSkin(int32 Variant,int32 Skin);
     // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.
     bool bAlpha=false;
     // Weapons loaded by the opening, one entry for each round of the cylinder.
@@ -249,7 +251,7 @@ public:
     // Purchases at the TestZone desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
-    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1,bool bStartDriving=false);
+    UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1,bool bStartDriving=false,int32 Skin=0);
     UFUNCTION(Server,Reliable) void ServerTestZonePractice(EPryorsTestZonePractice Action);
     bool ControlsOpen() const { return bSettingsOpen && SettingsPanel.OnKeys(); }
     bool CapturingKey() const { return bSettingsOpen && SettingsPanel.Keys.bCapture; }
