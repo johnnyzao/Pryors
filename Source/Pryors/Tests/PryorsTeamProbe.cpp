@@ -847,6 +847,23 @@ void APryorsPlayerController::Probe()
             for (const auto& Item:Admin->Items)
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_PHOTO item %d %s %s"),int32(Item.Category),*FPryorsAdminMenu::PhotoKey(Item),*Item.Name);
         if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
+        if (Verb==TEXT("arcpass") && HasAuthority() && GS->Block && GS->Block->Shop.bLab &&
+            FParse::Param(FCommandLine::Get(),TEXT("PryorsArcProbe")) && (Arg==TEXT("7") || Arg==TEXT("8")))
+        {
+            const FVector Lane=FPryorsBlock::Origin+FVector(0,8175,0);
+            auto* Driver=CastChecked<APryorsCharacter>(GetPawn());
+            for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                if (*It!=Driver && !It->IsBot() && It->GetPlayerState())
+                    It->StartLife(Lane+FVector(0,420,105),FRotator(0,180,0));
+            const FVector At=Lane+FVector(-5800,155,73);
+            if (auto* Vehicle=World->SpawnActor<APryorsCar>(At,FRotator::ZeroRotator))
+            {
+                if (!Vehicle->SelectFleetCar(FCString::Atoi(*Arg))) return;
+                Driver->StartLife(At+FVector(0,Vehicle->IsMotorcycle() ? -95 : -155,32),FRotator::ZeroRotator);
+                SetControlRotation(FRotator::ZeroRotator);
+                Driver->UseCar();
+            }
+        }
         if (Verb==TEXT("join") && Arg.IsNumeric())
             ClientTravel(TEXT("127.0.0.1:")+Arg,TRAVEL_Absolute);
         if (auto* Mode=World->GetAuthGameMode<APryorsGameMode>(); Mode && GS->Block && Arg.IsNumeric())
