@@ -1566,6 +1566,15 @@ static FQuat NeckRange(const FReferenceSkeleton& Ref,int32 Chest,int32 Head,cons
     return (ChestTurn*Kept*HeadBind).GetNormalized();
 }
 
+// 1 where the chest leans as far as it does walking crouched, 0 standing crouched, which leans about 32 degrees.
+static double LowLean(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+    if (!Pose.IsValidIndex(Chest)) return 0.;
+    const FVector Front=(Pose[Chest].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse()).RotateVector(FVector::RightVector);
+    return FMath::SmoothStep(40.,70.,FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Front.Z,-1.,1.))));
+}
+
 // Crouched, a shot or a reload moves only the arms: the spine and the neck keep the crouch, so the head and its
 // hit area do not rise with every trigger pull. The hold comes over whole from the standing pose and keeps its place
 // beside the head, so the barrel stays on the view.
@@ -1611,11 +1620,17 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
     static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{10.,6.,4.},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide
     if (Design>=0 && Design<UE_ARRAY_COUNT(Clear))
     {
-        const FVector Front=(Pose[Chest].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse()).RotateVector(FVector::RightVector);
-        const double Lean=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Front.Z,-1.,1.)));
-        const double Bow=FMath::SmoothStep(40.,70.,Lean)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
+        const double Bow=LowLean(Pose,Ref)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
         Shift+=FVector(0.,Clear[Design][0],-Clear[Design][1])*Bow;
         LowSlide=Clear[Design][2]*Bow;
+        // Strafing towards the weapon's side brings that shoulder ahead of the other, up to 8 cm, and the KA-47's stock back
+        // into the chest. The support arm is already straight, so the weapon goes under the chest and inwards. Walking
+        // ahead keeps this shoulder at least 5 cm behind.
+        if (Design==4)
+        {
+            const double Lead=Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation().Y-Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation().Y;
+            Shift+=FVector(3.5,1.,-7.)*(FMath::SmoothStep(-2.8,2.,Lead)*Bow);
+        }
     }
     for (int32 I=0;I<2;++I)
     {
@@ -2333,6 +2348,19 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
 #endif
             // Raising the sights eases out of the up hold on the same curve the shot pose eases in.
             PryorsReady::ApplyUp(Pose,Ref,UpHold*UpGesture*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))),Grip,Sight,Runner->DesignIndex());
+            // Between the up carry and the shot the KA-47's stock sweeps past the forearm. The elbow gives way about the line
+            // from shoulder to wrist, so the hand and the weapon keep their path.
+            if (const double Rise=FMath::SmoothStep(0.,1.,double(ShootWeight)); LowRestPose.Num() && Runner->DesignIndex()==4 && !Runner->Utility && Rise>0. && Rise<1.)
+            {
+                const int32 Top=Ref.FindBoneIndex(Arms[1].Upper), End=Ref.FindBoneIndex(Arms[1].End);
+                if (Pose.IsValidIndex(Top) && Pose.IsValidIndex(End))
+                {
+                    const FTransform Hand=Pose[End];
+                    const double Swing=28.*(1.-FMath::Pow(2.*Rise-1.,4.))*LowLean(Pose,Ref)*LowTorso;
+                    TransformBranch(Pose,Ref,Top,FQuat((Hand.GetLocation()-Pose[Top].GetLocation()).GetSafeNormal(),FMath::DegreesToRadians(Swing)),Pose[Top].GetLocation());
+                    TransformBranch(Pose,Ref,End,(Hand.GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
+                }
+            }
             PryorsReady::ClearStock(Pose,Ref,Clear,FMath::Max(double(RunWeight),double(CarryStride)),Grip,Sight);
         }
         // Apply the weapon's sampled finger rotations before mirroring the hand.
