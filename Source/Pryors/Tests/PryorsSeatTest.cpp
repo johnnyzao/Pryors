@@ -624,7 +624,6 @@ namespace
         }
     }
 
-    void Tick(UWorld* World,ELevelTick,float)
     // Measure the rendered body against the flat TestZone road, independently
     // of the capsule offset and of the server's view of the character.
     void CheckInjectionFloor(APryorsCharacter& P,double Age)
@@ -1223,15 +1222,16 @@ namespace
         }
     }
 
+    void Tick(UWorld* World,ELevelTick,float)
     {
         if (!World || !World->IsGameWorld() || World->GetNetMode()==NM_Standalone || !World->GetGameState<APryorsGameState>()) return;
         auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
         auto* Me=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (!Me || !PC->IsLocalController()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("VehicleAimPair")))
+            return AimPair(*World,*PC,*Me,World->GetTimeSeconds());
         if (FParse::Param(FCommandLine::Get(),TEXT("VehicleKnockPair")))
             return KnockPair(*World,*Me);
-            return AimPair(*World,*PC,*Me,World->GetTimeSeconds());
         if (World->GetNetMode()==NM_Client) Guest(*World,*PC,*Me,World->GetTimeSeconds());
         else Host(*World,*Me,World->GetTimeSeconds());
     }
