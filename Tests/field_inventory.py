@@ -924,6 +924,7 @@ def main():
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
     parser.add_argument("--slot-feedback", action="store_true", help="Check inventory move feedback")
     parser.add_argument("--dose-bar", action="store_true", help="Check silent refusals and shortcut recovery")
+    parser.add_argument("--mount-swap", action="store_true", help="Drag container weapons directly to the loadout")
     parser.add_argument("--hands", action="store_true", help="Supply, grenade, weapon and reload never overlap")
     parser.add_argument("--consumables", action="store_true", help="Exercise inventory use and cleanup after zoom")
     parser.add_argument("--capture", type=capture_directory)
@@ -1011,6 +1012,27 @@ def main():
                 assert probe.run("state")["pawn_speed"] > 100
                 probe.key("W", False)
                 print("PASS / dual slots, reload, inventory and movement")
+            elif args.mount_swap:
+                probe.run("house")
+                state = probe.run("mountswap setup")
+                original = state["primary"]
+                assert original and state["pack"] == 30, state
+                hover, state = probe.drag("external", 0, "equipment", 1)
+                assert not hover["can_drop"] and state["primary"] == original, state
+                hover, state = probe.drag("external", 0, "pack", 0)
+                assert not hover["can_drop"] and state["external"] == 2, state
+                probe.run("pointer external 0 on")
+                assert probe.point("equipment", 0)["can_drop"]
+                assert probe.tap("Escape")["view"] == 0
+                state = probe.run("mountswap reopen")
+                assert state["view"] == 2 and state["primary"] == original and state["external"] == 2, state
+                hover, state = probe.drag("external", 0, "equipment", 0)
+                assert hover["can_drop"] and state["primary"] == 940001, state
+                probe.run(f"mountswap rifle {original}")
+                hover, state = probe.drag("external", 2, "equipment", 1)
+                assert hover["can_drop"] and state["external"] == 1, state
+                probe.run(f"mountswap both {original}")
+                print("PASS / full pack, rejected drops, stale request, cancel, swap and empty mount")
             elif args.container_hotbar:
                 exercise_container_hotbar(probe)
             elif args.supply_keys:

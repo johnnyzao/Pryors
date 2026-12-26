@@ -1,5 +1,5 @@
 # python Tools/RunTest.py -n 2 -- Tests/DuffelDrop.ps1
-param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT,[switch]$Expiry)
+param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT,[switch]$MountSwap,[switch]$Expiry)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if (!$EngineRoot) {
@@ -19,6 +19,7 @@ function Start-DuffelPeer([string]$role,[string]$url) {
         ('-DropFolder="'+$dir+'"'),('-abslog="'+(Join-Path $dir "$role.log")+'"')
     )
     if ($Expiry) { $argsList+='-BagExpiry' }
+    if ($MountSwap) { $argsList+='-PryorsMountNet' }
     $jobs[$role]= & "$root/Tools/Invoke-PryorsEditor.ps1" -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden
 }
 function Wait-DuffelCondition([scriptblock]$condition) {
@@ -57,6 +58,19 @@ try {
         }
         if (@($deadlines | Sort-Object -Unique).Count -ne 1) { throw 'Different deadlines' }
         Write-Output 'PASS five minute death bag expiry on host, client and late joiner'
+        return
+    }
+    if ($MountSwap) {
+        Wait-DuffelCondition {
+            (Test-Path "$dir/client.log") -and (Select-String "$dir/client.log" -Pattern 'MOUNT_NET client returned=' -Quiet) -and
+            (Select-String "$dir/host.log" -Pattern 'MOUNT_NET server returned=' -Quiet)
+        }
+        foreach ($role in $jobs.Keys) {
+            $log=Get-Content "$dir/$role.log" -Raw
+            if ($log -match 'Fatal error|Assertion failed|Ensure condition failed' -or $log -notmatch 'Build Configuration: Development') { throw "Check $role.log" }
+            $log -split "`n" | Select-String 'MOUNT_NET'
+        }
+        Write-Output 'PASS remote weapon swap and repeated request'
         return
     }
     Wait-DuffelCondition {

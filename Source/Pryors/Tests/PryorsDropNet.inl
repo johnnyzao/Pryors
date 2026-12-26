@@ -6,6 +6,78 @@
 #include "PryorsTrade.h"
 #include "Components/InstancedStaticMeshComponent.h"
 
+// One remote player, one server-owned cache. Only the server creates items.
+static void TickMountNet(APryorsCharacter& Runner,APryorsPlayerController& PC)
+{
+    using namespace PryorsFieldInventoryUI;
+    UWorld* World=Runner.GetWorld();
+    if (!World->GetMapName().EndsWith(TEXT("TestZone"))) return;
+    FString Bind;
+    if (World->GetNetMode()==NM_ListenServer &&
+        (!FParse::Value(FCommandLine::Get(),TEXT("MULTIHOME="),Bind) || Bind!=TEXT("127.0.0.1"))) return;
+    if (World->GetNetMode()==NM_Client && World->URL.Host!=TEXT("127.0.0.1")) return;
+    static int32 Phase=0;
+    if (Phase==3) return;
+    if (World->GetNetMode()==NM_ListenServer)
+    {
+        static TWeakObjectPtr<APryorsFieldCache> Cache;
+        static int32 Original=0;
+        for (TActorIterator<APryorsCharacter> It(World);It;++It)
+        {
+            auto* Guest=Cast<APryorsPlayerController>(It->GetController());
+            if (!Guest || Guest==&PC || !Guest->FieldReady() || !It->OnFootNow()) continue;
+            if (!Phase)
+            {
+                static const double Start=World->GetTimeSeconds();
+                if (World->GetTimeSeconds()-Start<4.) return;
+                for (const auto& Entry:Guest->EquippedKit()) if (Entry.Cell==0) Original=Entry.Id;
+                if (!Original) return;
+                FPryorsFieldItem Gun{940003,PryorsFieldGrid::WeaponBase+2,0,false};
+                Gun.Loaded=2;
+                Cache=APryorsFieldCache::Create(*World,APryorsFieldCache::Person,
+                    It->GetActorLocation()+It->GetActorForwardVector()*100-FVector(0,0,50),TEXT("Mount test"),{Gun});
+                Phase=1;
+                UE_LOG(LogTemp,Display,TEXT("MOUNT_NET original=%d"),Original);
+            }
+            if (Cache.IsValid() && Cache->Stock.Num()==1 && Cache->Stock[0].Id==Original &&
+                It->PrimaryDesign==2 && It->Charge==2)
+            {
+                UE_LOG(LogTemp,Display,TEXT("MOUNT_NET server returned=%d rounds=2"),Original);
+                Phase=3;
+            }
+        }
+        return;
+    }
+    if (World->GetNetMode()!=NM_Client) return;
+    static int32 Before=0;
+    const auto View=PC.FieldView();
+    if (!Phase)
+    {
+        for (const auto& Entry:PC.EquippedKit()) if (Entry.Cell==0) Before=Entry.Id;
+        if (!Before) return;
+        for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+            if (It->Title==TEXT("Mount test") && It->CanReach(Runner))
+            {
+                PC.ServerFieldAccess(0,uint8(EMode::Loot),*It);
+                Phase=1;
+                return;
+            }
+    }
+    if (View.Mode!=EMode::Loot || View.External.Num()!=1) return;
+    if (Phase==1 && View.External[0].Id==940003)
+    {
+        PC.ServerFieldMove(0,940003,uint8(EZone::Equipment),0);
+        PC.ServerFieldMove(0,940003,uint8(EZone::Equipment),0);
+        Phase=2;
+    }
+    if (Phase==2 && View.External[0].Id==Before && Runner.PrimaryDesign==2 && Runner.Charge==2)
+        for (const auto& Entry:PC.EquippedKit()) if (Entry.Cell==0 && Entry.Id==940003)
+        {
+            UE_LOG(LogTemp,Display,TEXT("MOUNT_NET client returned=%d rounds=2"),Before);
+            Phase=3;
+        }
+}
+
 // Only under -PryorsDamageNet -PryorsDropNet in the local TestZone test room.
 static void TickDropNet(APryorsCharacter& Runner)
 {
@@ -13,6 +85,7 @@ static void TickDropNet(APryorsCharacter& Runner)
     UWorld* World=Runner.GetWorld();
     auto* PC=Cast<APryorsPlayerController>(Runner.GetController());
     if (!PC || !Runner.IsLocallyControlled() || !PC->FieldReady()) return;
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsMountNet"))) return TickMountNet(Runner,*PC);
     const double Now=World->GetTimeSeconds();
     static double At=0;
     static int32 Step=0;

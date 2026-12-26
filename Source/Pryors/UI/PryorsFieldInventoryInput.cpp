@@ -398,10 +398,14 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                     });
                 }
             }
-            // Equipping only works with the backpack alone (the server refuses it with a container open).
             else if (Target.Zone==EZone::Equipment)
-                V.bCanDrop=V.Mode==EMode::Player && (Target.Cell==2 ? IsVest(Item->Kind) :
-                    Target.Cell==PouchMount ? IsPouch(Item->Kind) && FitsPouchLimits(FieldPouch,PouchSpaces(Item->Kind)) : IsWeapon(Item->Kind));
+            {
+                const bool ExternalWeapon=(V.Mode==EMode::Loot || V.Mode==EMode::Vehicle) &&
+                    IsWeapon(Item->Kind) && Find(FieldExternal,Item->Id);
+                V.bCanDrop=(V.Mode==EMode::Player || ExternalWeapon) && (Target.Cell==2 ? IsVest(Item->Kind) :
+                    Target.Cell==PouchMount ? IsPouch(Item->Kind) && FitsPouchLimits(FieldPouch,PouchSpaces(Item->Kind)) :
+                    IsWeapon(Item->Kind) && Target.Cell==(IsPistol(Item->Kind) ? 1 : 0));
+            }
             else if (Target.Zone==EZone::Pouch) V.bCanDrop=CanPouch(FieldPouch,V.PouchSpaces,*Item,Target.Cell);
             else if (Target.Zone==EZone::Hotbar)
                 V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :

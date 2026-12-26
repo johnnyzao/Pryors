@@ -748,6 +748,64 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 Card && Card->GetName()==Entry.Asset;
         }
     }
+    else if (Verb==TEXT("mountswap") && Parts.Num()>=3 && Controller.HasAuthority() && Controller.FieldReady())
+    {
+        using namespace PryorsFieldGrid;
+        APryorsFieldCache* Box=nullptr;
+        for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+            if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
+        auto& Pack=FPryorsFieldProbeAccess::Pack(Controller);
+        auto& Gear=FPryorsFieldProbeAccess::Equipment(Controller);
+        auto& Keys=FPryorsFieldProbeAccess::Keys(Controller);
+        if (Box && Keys.Num()>=2)
+        {
+            if (Parts[2]==TEXT("reopen"))
+            {
+                Controller.ServerFieldAccess(FPryorsFieldProbeAccess::NextRequest(Controller),uint8(EMode::Loot),Box);
+                bOk=Controller.FieldOpen();
+            }
+            else if (Parts[2]==TEXT("setup"))
+            {
+                Controller.Wallet.Carry=0;
+                Pack.Reset();
+                for (int32 I=0;I<Capacity;++I) Pack.Add({930000+I,Silk,uint8(I),false});
+                Gear.RemoveAll([](const FPryorsFieldItem& P){return P.Cell==1;});
+                Keys[1]=0;
+                Runner->Charge=3;
+                Box->Stock={{940001,WeaponBase+2,0,false},{940002,WeaponBase+1,2,false}};
+                Box->Stock[0].Loaded=2;
+                Box->Stock[0].Rarity=Epic;
+                Box->Stock[1].Loaded=4;
+                const int32 Ticket=FPryorsFieldProbeAccess::NextRequest(Controller);
+                Controller.ServerFieldAccess(Ticket,uint8(EMode::Loot),Box);
+                Box->RevealAll();
+                Controller.FieldTick(*Runner);
+                const auto Before=Box->Stock;
+                Controller.ServerFieldMove(Ticket-1,940001,uint8(EZone::Equipment),0);
+                Controller.ServerFieldMove(Ticket,940001,uint8(EZone::Equipment),1);
+                Controller.ServerFieldMove(Ticket,940002,uint8(EZone::Equipment),0);
+                bOk=Before==Box->Stock && Pack.Num()==Capacity && Controller.FieldOpen();
+            }
+            else
+            {
+                const bool Both=Parts[2]==TEXT("both");
+                const auto Find=[](const TArray<FPryorsFieldItem>& Items,int32 Id)
+                {
+                    return Items.FindByPredicate([Id](const FPryorsFieldItem& Entry){return Entry.Id==Id;});
+                };
+                const int32 Original=FCString::Atoi(*Parts.Last());
+                const auto* Rifle=Find(Gear,940001);
+                const auto* Pistol=Find(Gear,940002);
+                const auto* Old=Find(Box->Stock,Original);
+                bOk=Pack.Num()==Capacity && Box->Stock.Num()==(Both ? 1 : 2) &&
+                    Old && Old->Cell==0 && Old->Loaded==3 && !Old->bPersonal && !Find(Gear,Original) &&
+                    Rifle && Rifle->Cell==0 && Rifle->Loaded==2 && Rifle->Rarity==Epic && Keys[0]==940001 &&
+                    !Find(Box->Stock,940001) && Runner->Charge==2 &&
+                    (Both ? Pistol && Pistol->Cell==1 && Runner->SpareCharge==4 && Keys[1]==940002 :
+                        !Pistol && Find(Box->Stock,940002));
+            }
+        }
+    }
     else if (Verb==TEXT("fieldbox") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
         // Keep the transfer test independent of the retired Bay balcony coordinates.

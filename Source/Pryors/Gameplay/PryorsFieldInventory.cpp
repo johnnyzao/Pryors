@@ -1671,8 +1671,10 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         return ItemId;
     }
 
+    const bool ExternalWeapon=Zone==EZone::Equipment && Source==External && IsWeapon(Item.Kind) &&
+        (FieldAuthorityMode==Mode(EMode::Loot) || FieldAuthorityMode==Mode(EMode::Vehicle)) && Cell>=0;
     auto* Destination=Zone==EZone::Pack ? &FieldPack :
-        Zone==EZone::Equipment && FieldAuthorityMode==Mode(EMode::Player) ? &FieldEquipment :
+        Zone==EZone::Equipment && (FieldAuthorityMode==Mode(EMode::Player) || ExternalWeapon) ? &FieldEquipment :
         Zone==EZone::External ? External : nullptr;
     if (!Destination || Cell<INDEX_NONE || Cell>=Capacity) return 0;
     // A drop never joins a stack that is still closed.
@@ -1704,7 +1706,50 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             return 0;
         auto* Occupied=FieldEquipment.FindByPredicate([Cell](const FPryorsFieldItem& P){return P.Cell==Cell;});
         int32 ReplacedWeapon=0;
-        if (Occupied)
+        if (ExternalWeapon)
+        {
+            // Reserve the vacated footprint before touching either inventory. Never stage in the pack.
+            FPryorsFieldItem Returning;
+            if (Occupied)
+            {
+                Returning=*Occupied;
+                Returning.Cell=Item.Cell;
+                Returning.bPersonal=false;
+                if (!IsWeapon(Returning.Kind) || !CanPlace(*External,Returning,Item.Cell,Item.Id)) return 0;
+                if (const auto* Car=Cast<APryorsCar>(FieldTarget.Get()); Car && Car->IsMotorcycle() &&
+                    !FitsUnderSeat(Returning.Kind,Item.Cell)) return 0;
+                if (Searched && Searched->FurnitureIndex!=INDEX_NONE)
+                {
+                    if (Searched->HeistSite==37) return 0;
+                    auto Remaining=*External;
+                    Remove(Remaining,Item.Id);
+                    if (!BayHeists::PlanDeposit(FieldContainerCells,Remaining,Returning,Item.Cell,false,
+                        Describe,StackLimit,FindStack).Allowed) return 0;
+                }
+                ReplacedWeapon=Returning.Id;
+            }
+            // ServerDesign checks ownership. Stage only the mount and roll back if hands are busy.
+            const auto Previous=FieldEquipment;
+            const auto Reload=Runner->ReloadUntil;
+            const auto Equip=Runner->EquipUntil;
+            Item.Cell=uint8(Cell);
+            if (Occupied) *Occupied=Item;
+            else FieldEquipment.Add(Item);
+            Runner->ReloadUntil=Runner->EquipUntil=0;
+            Runner->SelectDesign(Item.Kind-WeaponBase);
+            if ((Cell ? Runner->SidearmDesign : Runner->PrimaryDesign)!=Item.Kind-WeaponBase)
+            {
+                FieldEquipment=Previous;
+                Runner->ReloadUntil=Reload;
+                Runner->EquipUntil=Equip;
+                return 0;
+            }
+            if (ReplacedWeapon) *Find(*External,Item.Id)=Returning;
+            else Remove(*External,Item.Id);
+            if (Searched && Searched->FurnitureIndex!=INDEX_NONE) Transferred(Item.Count,Item.Id,true);
+            SyncFieldTarget(*Runner);
+        }
+        else if (Occupied)
         {
             if (Source==Destination)
             {
@@ -1767,8 +1812,11 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         if (IsWeapon(Item.Kind))
         {
             // A swap cancels the reload of the weapon that leaves, or its rounds would go into the new one.
-            if (Source!=Destination) Runner->ReloadUntil=Runner->EquipUntil=0;
-            Runner->SelectDesign(Item.Kind-WeaponBase);
+            if (!ExternalWeapon)
+            {
+                if (Source!=Destination) Runner->ReloadUntil=Runner->EquipUntil=0;
+                Runner->SelectDesign(Item.Kind-WeaponBase);
+            }
             SyncMagazines(*Runner);
         }
         ForceNetUpdate();
