@@ -1,3 +1,13 @@
+# PX9-S approved base - 26 December 2026
+
+This supersedes the HD import below. Keep the approved mesh and UV frozen. The player approved the CAL 9 MM inscription and the independent suppressor paint zone. The default finish remains blackened steel. The test skin is archived only.
+
+- MD5 uv.json 526cde9536ff6f83e5ad4eb28d37aea1 and levels.npz 3b902dd8c1ef4062be67166560c3a619.
+- Unreal SM5 readback: 7,268 / 2,967 / 1,289 / 428 triangles for close range and approximately 6 / 15 / 40 m. L0 has two fewer triangles than the source export. Nanite off. One material uses 2K colour, normal and ORM. Magazine remains separate. No code or sound changes.
+- The largest difference in the rounded landmark bounds was 0.6 mm at the trigger guard. This is a geometry comparison only. Local evidence in output/weapon-base/PX9S/integration-1740.
+- Check hands, reload, accessories, shop finish, Collection, distance transitions, network and frame time in game.
+- Restore the previous seven mesh, material and texture packages together from the pre-integration Git revision to roll back. The previous HD import script is historical.
+
 # PX9S (internal id `PX9S`, Compact, Model==1) · delivery of study 01 · 18-12-2026
 
 State: **integrated in the game on 19-12-2026 with the original Tripo mesh (HD, Nanite)** and **approved by the player on the same day**. What is in the game is the section «Integration in the game», at the end. The earlier sections describe the study with the light version.
