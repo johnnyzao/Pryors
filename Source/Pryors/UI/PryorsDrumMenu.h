@@ -53,7 +53,7 @@ namespace PryorsDrumMenu
         void Flash(FVector2f Centre,float R,float Alpha=1) const;
         void Bills(FVector2f From,float T,int32 Count,int32 Seed) const;
         // Page heading with the small cylinder.
-        void Heading(const TCHAR* Title,float Spin,float Alpha=1,float Mid=58) const;
+        void Heading(const TCHAR* Title,float Spin,float Alpha=1,float Mid=58,bool bName=false) const;
         // Keycaps and what they do, from X to the right or ending at X.
         void Hints(float X,float Mid,TConstArrayView<FHint> List,bool bRight=false,float Alpha=1) const;
         static float Width(const FString& Source,float Px,PryorsType::EFace Face=PryorsType::EFace::Label);

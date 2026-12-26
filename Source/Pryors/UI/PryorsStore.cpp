@@ -214,10 +214,10 @@ namespace PryorsStore
         Pen.Shade(X0,Y0,Size.X,Size.Y,RGB(0x0E1C30,.97f*In1),RGB(0x060D18,.985f*In1));
         Pen.Shade(X0,Y0,Size.X*.6f,Size.Y,RGB(0x1B3556,.34f*In1),RGB(0x1B3556,0),true);
 
-        Pen.Heading(*Page.Title,M.Spin.X,In1);
+        Pen.Heading(*Page.Title,M.Spin.X,In1,58,true);
         const bool bBack=Over.Is(EZone::Back);
         Pen.Chevron(1148,58,-1,Gold.CopyWithNewOpacity(In1));
-        Pen.Label(1161,58,19,TEXT("BACK"),(bBack ? Gold : Ivory).CopyWithNewOpacity(In1),60,false,true);
+        Pen.Gothic(1161,58,21,TEXT("Back"),(bBack ? Gold : Ivory).CopyWithNewOpacity(In1),60,false,true);
         if (!Page.Corner.IsEmpty())
             Pen.Label(1118-FPen::Width(Page.Corner,17),58,17,Page.Corner,Fog.CopyWithNewOpacity(In1),0,false,true);
 
@@ -229,7 +229,7 @@ namespace PryorsStore
             for (int32 I=0;I<Page.Tabs.Num();++I)
             {
                 const bool bOn=I==Page.Tab,bOver=Over.Is(EZone::Tab,I);
-                Pen.Label(Left+W*I-4+(W-38)*.5f,TabTop+TabH*.5f-1,17,PryorsType::Upper(PryorsText::Show(Page.Tabs[I])),
+                Pen.Gothic(Left+W*I-2+(W-38)*.5f,TabTop+TabH*.5f-1,17,Page.Tabs[I],
                     (bOn ? Ink : bOver ? Gold : Ivory).CopyWithNewOpacity(In1),W-50,true,!bOn);
             }
         }
@@ -273,7 +273,7 @@ namespace PryorsStore
             {
                 Photograph(Pen,Card,false,X,Y,CardW,CardH-Foot,Show);
                 const float PriceW=Card.Price.IsEmpty() ? 0.f : FPen::Width(Card.Price,15)+8;
-                Pen.Label(X+12,Y+CardH-Foot*.5f,17,Trim(Card.Name,17,CardW-22-PriceW),(bOn ? Gold : Ivory).CopyWithNewOpacity(Show),CardW-22-PriceW);
+                Pen.Gothic(X+12,Y+CardH-Foot*.5f,19,Trim(Card.Name,19,CardW-22-PriceW,PryorsType::EFace::Name),(bOn ? Gold : Ivory).CopyWithNewOpacity(Show),CardW-22-PriceW);
                 if (PriceW>0) Pen.Label(X+CardW-4-PriceW,Y+CardH-Foot*.5f,15,Card.Price,Fog.CopyWithNewOpacity(Show),0);
             }
             if (!Card.Mark.IsEmpty())
@@ -315,7 +315,7 @@ namespace PryorsStore
                 Pen.Label(X+PanelW*.5f,Top+PhotoH*.5f,24,Page.Corner,Gold.CopyWithNewOpacity(In2),PanelW-24,true);
             else Photograph(Pen,Card,true,X,Top,PanelW,PhotoH,In2);
             Pen.Box(X,Top+PhotoH,PanelW,3,Gold.CopyWithNewOpacity(In2));
-            Pen.Title(X+18,Top+PhotoH+36,30,Trim(PryorsType::Upper(PryorsText::Show(Card.Name)),30,PanelW-36,PryorsType::EFace::Title),Ivory.CopyWithNewOpacity(In2),PanelW-36,false,true);
+            Pen.Gothic(X+18,Top+PhotoH+36,31.5f,Trim(Card.Name,31.5f,PanelW-36,PryorsType::EFace::Name),Ivory.CopyWithNewOpacity(In2),PanelW-36,false,true);
             const bool bTint=Card.Tint.A>0;
             if (bTint) Pen.Box(X+18,Top+PhotoH+62,11,11,Card.Tint.CopyWithNewOpacity(In2),3);
             Pen.Note(X+(bTint ? 36 : 18),Top+PhotoH+68,16,Card.Detail,Fog.CopyWithNewOpacity(In2),PanelW-(bTint ? 54 : 36));
@@ -333,7 +333,7 @@ namespace PryorsStore
                 // While a round is in flight the next one slides in.
                 const float Load=Out(M.Shot.T,.16f,.42f),Push=Over.Is(EZone::Action) ? 5.f : 0.f;
                 Pen.Round(X+14-40*(1-Load)+Push,ActionY,PanelW-28,ActionH,In2*Load);
-                Pen.Label(X+(PanelW-34)*.5f+Push,ActionY+ActionH*.5f,22,PryorsType::Upper(PryorsText::Show(Verb)),Ink.CopyWithNewOpacity(In2*Load),PanelW-110,true);
+                Pen.Gothic(X+(PanelW-34)*.5f+Push,ActionY+ActionH*.5f,24.5f,Verb,Ink.CopyWithNewOpacity(In2*Load),PanelW-110,true);
             }
         }
         if (Page.Load.Cells)
@@ -341,7 +341,7 @@ namespace PryorsStore
             const auto& Load=Page.Load;
             const float Y=Bottom+14;
             Pen.Box(Left,Y,GridW,Deck-Y,RGB(0x0F1C2E,.9f*In2),8);
-            Pen.Label(Left+18,Y+25,19,Load.Name,Ivory.CopyWithNewOpacity(In2),210);
+            Pen.Gothic(Left+18,Y+25,21,Load.Name,Ivory.CopyWithNewOpacity(In2),210);
             Pen.Label(Left+18,Y+47,15,FString::Printf(TEXT("%d of %d slots"),Load.Used,Load.Cells),Fog.CopyWithNewOpacity(In2),210);
             const float Cell=FMath::Min(34.f,(310.f-6*(Load.Cells-1))/Load.Cells);
             for (int32 I=0;I<Load.Cells;++I)
@@ -355,7 +355,7 @@ namespace PryorsStore
         {
             const bool bLit=Page.bSecondLive && Over.Is(EZone::Second);
             Edge(Pen,PanelX+14,SecondY-4,PanelW-28,SecondH-2,(bLit ? Gold : Steel).CopyWithNewOpacity(In2),1.5f,5);
-            Pen.Label(PanelX+PanelW*.5f,SecondY+SecondH*.5f-5,15,Page.Second,
+            Pen.Gothic(PanelX+PanelW*.5f,SecondY+SecondH*.5f-5,17,Page.Second,
                 (bLit ? Gold : Page.bSecondLive ? Ivory : Fog.CopyWithNewOpacity(.6f)).CopyWithNewOpacity(In2*(Page.bSecondLive ? 1.f : .6f)),PanelW-48,true);
         }
         TArray<PryorsDrumMenu::FHint> Keys;

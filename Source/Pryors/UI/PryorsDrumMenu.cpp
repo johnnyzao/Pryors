@@ -248,26 +248,27 @@ namespace PryorsDrumMenu
         Mesh(Points,Colors,Order,&Brush,&UV);
     }
 
-    void FPen::Heading(const TCHAR* Name,float Spin,float Alpha,float Mid) const
+    void FPen::Heading(const TCHAR* Name,float Spin,float Alpha,float Mid,bool bName) const
     {
         Wheel({118,Mid},40,Spin,255,Alpha);
-        Title(176,Mid,46,PryorsType::Upper(PryorsText::Show(Name)),PryorsHaze::Ivory.CopyWithNewOpacity(Alpha),0,false,true);
+        if (bName) Gothic(176,Mid,48.5f,Name,PryorsHaze::Ivory.CopyWithNewOpacity(Alpha),0,false,true);
+        else Title(176,Mid,46,PryorsType::Upper(PryorsText::Show(Name)),PryorsHaze::Ivory.CopyWithNewOpacity(Alpha),0,false,true);
     }
 
     void FPen::Hints(float X,float Mid,TConstArrayView<FHint> List,bool bRight,float Alpha) const
     {
-        constexpr float KeyPx=13,ActionPx=14,Pad=8,Inner=7,Next=20;
+        constexpr float KeyPx=13,ActionPx=16,Pad=8,Inner=7,Next=20;
         const auto Cap=[&](const FHint& H) { return FMath::Max(24.f,Width(H.Key,KeyPx)+Pad*2); };
         float Total=-Next;
-        for (const FHint& H : List) Total+=Cap(H)+Inner+Width(H.Action,ActionPx)+Next;
+        for (const FHint& H : List) Total+=Cap(H)+Inner+Width(H.Action,ActionPx,PryorsType::EFace::Name)+Next;
         if (bRight) X-=Total;
         for (const FHint& H : List)
         {
             const float W=Cap(H);
             PryorsKeyArt::Key(*this,X,Mid,W,24,KeyPx,H.Key,Alpha);
             X+=W+Inner;
-            Label(X,Mid,ActionPx,H.Action,PryorsInk::Bone.CopyWithNewOpacity(Alpha),0,false,true);
-            X+=Width(H.Action,ActionPx)+Next;
+            Gothic(X,Mid,ActionPx,H.Action,PryorsInk::Bone.CopyWithNewOpacity(Alpha),0,false,true);
+            X+=Width(H.Action,ActionPx,PryorsType::EFace::Name)+Next;
         }
     }
 

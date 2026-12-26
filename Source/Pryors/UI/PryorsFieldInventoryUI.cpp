@@ -124,6 +124,10 @@ namespace
     // Rough width of a Barlow Condensed caption, to place right-aligned key captions.
     float Measure(const FString& Text,float Pixels) { return PryorsText::Show(Text).Len()*Pixels*.6f; }
 
+    // Titles, names and key captions, in the letter of the PRYORS menus. Narrower than capitals for one size.
+    constexpr float CaptionSize=19.5f;
+    float CaptionWidth(const FString& Text,float Scale) { return PryorsText::Show(Text).Len()*CaptionSize*Scale*.5f; }
+
     FString Thousands(int32 Value)
     {
         FString Digits=FString::FromInt(FMath::Abs(Value));
@@ -176,10 +180,10 @@ namespace
                 External={Pack.X+(GridW+Space)*S,Y,GridW*S,H};
                 Tabs={};
                 ExternalGrid={External.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
-                const float Take=(26+9)*S+Measure(Caps(TEXT("Take all")),16*S);
+                const float Take=(26+9)*S+CaptionWidth(TEXT("Take all"),S);
                 Actions[0]={External.X+External.W-Pad*S-Take,FootY,Take,Foot*S};
             }
-            Actions[1]={X+Pad*S,FootY,(26+9)*S+Measure(Caps(TEXT("Close")),16*S),Foot*S};
+            Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
 
             const float MX=X+Pad*S, MY=Y+Head*S, Half=(Inner-MountGap)*.5f;
             Mounts[0]={MX,MY,Inner*S,Mount*S};
@@ -649,11 +653,11 @@ namespace
         Sweep(B,{Width*.82f,0,Width*.18f,Height},Ink(.20f),Ink(0));
     }
 
-    // Panel heading: the title in capitals.
+    // Panel heading.
     void Heading(const FClay& B,const FLayout& L,const FArea& A,const FString& Title)
     {
         const float S=L.S, MidY=A.Y+28*S;
-        B.DrawLabel(Caps(Title),A.X+Study::Pad*S,MidY,22*S,White,A.W-2*Study::Pad*S,0,EFace::Title,0,Paint(0x060d18,.5f));
+        B.DrawLabel(Title,A.X+Study::Pad*S,MidY,23*S,White,A.W-2*Study::Pad*S,0,EFace::Name,0,Paint(0x060d18,.5f));
     }
 
     // A key cap and its caption in a panel footer. Returns the caption's right edge.
@@ -663,8 +667,8 @@ namespace
         const FArea Cap{X,MidY-13*S,FMath::Max(26.f,10.f+Measure(Key,15)*1.f)*S,26*S};
         PryorsKeyArt::Key(B,Cap.X,MidY,Cap.W,Cap.H,15*S,Key);
         const auto C=bHover ? Gold : White;
-        B.DrawLabel(Caps(Caption),Cap.X+Cap.W+9*S,MidY,16*S,C,0,0,EFace::Label,60);
-        return Cap.X+Cap.W+9*S+Measure(Caps(Caption),16*S);
+        B.DrawLabel(Caption,Cap.X+Cap.W+9*S,MidY,CaptionSize*S,C,0,0,EFace::Name,0);
+        return Cap.X+Cap.W+9*S+CaptionWidth(Caption,S);
     }
 
     // Item tile: the rarity colour rises from the bottom edge, the picture in the middle and the rounds (or the vest's
@@ -920,7 +924,7 @@ namespace
         if (Personal)
         {
             KeyCap(B,L,Left,TEXT("1×"),TEXT("Click transfer"),false);
-            B.DrawLabel(Caps(V.PackName),Right,MidY,16*S,Pale,Panel.W*.4f,2,EFace::Label,60);
+            B.DrawLabel(V.PackName,Right,MidY,16*S,Pale,Panel.W*.4f,2,EFace::Name,0);
             return;
         }
         // Whose source this is: the owner's guild tag and name, as on the nametag.
@@ -983,7 +987,7 @@ namespace
 
         // Quick row: keys 3 to 6. Those the backpack has not unlocked are crossed out.
         const float SubY=L.QuickY+18*S+8.5f*S;
-        B.DrawLabel(Caps(TEXT("Quick")),L.Mounts[0].X,SubY,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
+        B.DrawLabel(TEXT("Quick"),L.Mounts[0].X,SubY,18*S,White,L.Mounts[0].W*.6f,0,EFace::Name,0);
         const int32 Open=FMath::Clamp(V.SlotCount-QuickFirst,0,QuickCount);
         B.DrawLabel(FString::Printf(TEXT("%d / %d"),Open,QuickCount),L.Mounts[0].X+L.Mounts[0].W,SubY,15*S,Pale,0,2,EFace::Label,60);
         for (int32 N=QuickFirst;N<MaxKeys;++N)
@@ -998,7 +1002,7 @@ namespace
 
         // The pouch worn and what it protects. The spaces this pouch does not have are crossed out.
         const float PouchSub=L.PouchY+18*S+8.5f*S;
-        B.DrawLabel(Caps(TEXT("Pouch")),L.Mounts[0].X,PouchSub,17*S,White,L.Mounts[0].W*.6f,0,EFace::Title,0);
+        B.DrawLabel(TEXT("Pouch"),L.Mounts[0].X,PouchSub,18*S,White,L.Mounts[0].W*.6f,0,EFace::Name,0);
         B.DrawLabel(FString::Printf(TEXT("%d / %d"),Occupied(V.Pouch,true),V.PouchSpaces),L.Mounts[0].X+L.Mounts[0].W,PouchSub,
             15*S,Pale,0,2,EFace::Label,60);
         const bool PouchHover=!V.Dragged && Over.Zone==EZone::Equipment && Over.Cell==PryorsFieldGrid::PouchMount;
@@ -1070,7 +1074,7 @@ namespace
         B.Panel(A.X,A.Y+HeadH-1,A.W,1,F(C.CopyWithNewOpacity(.24f)),0);
         Outline(B,A,F(Paint(0xffffff,.08f)),1,6*S);
 
-        B.DrawLabel(Caps(I->Name),A.X+16*S,A.Y+HeadH*.5f,22*S,F(C),Inner,0,EFace::Label,30);
+        B.DrawLabel(I->Name,A.X+16*S,A.Y+HeadH*.5f,24.5f*S,F(C),Inner,0,EFace::Name,0);
 
         float Row=A.Y+HeadH+12*S;
         if (HasDetail)
@@ -1277,8 +1281,10 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
             };
             const auto Text=[&](float Center,float Middle,float Size,const FString& Label,FLinearColor Color,bool bTitle)
             {
-                Board.DrawLabel(PryorsType::Upper(Caps(Label)),Center,Middle,Size,Color,(bTitle ? 820.f : Size<20*S ? 86.f : 302.f)*S,1,
-                    bTitle ? EFace::Title : EFace::Label,0);
+                // The key and the object with its count keep the condensed letter.
+                const bool bName=bTitle || (Size>15*S && Size<20*S);
+                Board.DrawLabel(bName ? Label : PryorsType::Upper(Caps(Label)),Center,Middle,bTitle ? Size : bName ? Size*1.13f : Size,Color,
+                    (bTitle ? 820.f : Size<20*S ? 86.f : 302.f)*S,1,bName ? EFace::Name : EFace::Label,0);
             };
             Board.Panel(0,0,Width,Height,PryorsTide::Dim,0);
             const FArea IconRoom{X-30*S,Y-94*S+17*S*(1-Entry),60*S,60*S};
@@ -1311,7 +1317,7 @@ void DrawSeats(const PryorsHUDCanvas::FClay& B,const TArray<FSeat>& Seats,float 
     int32 Taken=0;
     for (const auto& Seat:Seats) Taken+=!Seat.bFree;
     const float HeadY=Y+PryorsSeats::Head*.5f;
-    B.DrawLabel(Caps(TEXT("Change seat")),Left,HeadY,22*S,White,Panel.W*.7f,0,EFace::Title,0,Paint(0x060d18,.5f));
+    B.DrawLabel(TEXT("Change seat"),Left,HeadY,23*S,White,Panel.W*.7f,0,EFace::Name,0,Paint(0x060d18,.5f));
     B.DrawLabel(FString::Printf(TEXT("%d / %d"),Taken,Seats.Num()),Right,HeadY,19*S,Pale,0,2,EFace::Label,60);
 
     const int32 Under=PryorsSeats::Pointed(Seats.Num());
@@ -1355,7 +1361,7 @@ void DrawSeats(const PryorsHUDCanvas::FClay& B,const TArray<FSeat>& Seats,float 
 
     KeyCap(B,L,Left,PryorsKeys::Name(EPryorsAction::Swap),TEXT("Close"),false);
     const FString Pick=TEXT("Choose");
-    KeyCap(B,L,Right-(26+9)*S-Measure(Caps(Pick),16*S)-4*S,TEXT("1×"),Pick,Under!=INDEX_NONE && Seats.IsValidIndex(Under) && Seats[Under].bFree);
+    KeyCap(B,L,Right-(26+9)*S-CaptionWidth(Pick,S)-4*S,TEXT("1×"),Pick,Under!=INDEX_NONE && Seats.IsValidIndex(Under) && Seats[Under].bFree);
 
     const FVector2D Cursor=PryorsSeats::Pointer();
     B.Shape(X+float(Cursor.X),Y+float(Cursor.Y),5.5f,false,Night);

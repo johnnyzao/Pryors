@@ -25,6 +25,10 @@ The player approved it on 26 December 2026 for the settings panel, the guild cab
 - Keys on paper are inverted: the pieces of `PryorsKeyArt::Slices` in ink and the letter in bone. Red is only for loss and errors.
 - The objects stay as approved: the electrical panel, the key cabinet and the hard case. Only what is written and drawn on them follows this rule.
 
+## Inventory and city shops · Lettering
+
+The inventory in the match and the city shops keep their layout, colours, prices and numbers, chosen on 26 December 2026. Only their titles, object names, tabs, buttons and key captions use Grenze Gotisch, with the first letter as a capital. No ink on these pages, and the hotbar stays as it is.
+
 ## Internal icons · Haze
 
 - Use the [Haze icons in Salt & Cobalt](../../Docs/Identity/Icons.md) by default. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.
