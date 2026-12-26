@@ -61,6 +61,13 @@ namespace
         Items.RemoveAll([Id](const FPryorsFieldItem& Item){return Item.Id==Id;});
     }
 
+    // Whether AddUnits would succeed, tried on a copy with ids that never leave it.
+    bool FitsUnits(TArray<FPryorsFieldItem> Pack,uint8 Kind,int32 Count,bool bPersonal)
+    {
+        int32 Id=MissionId;
+        return AddUnits(Pack,Kind,Count,bPersonal,[&Id]{return --Id;});
+    }
+
     TArray<FPryorsFieldItem>* Stock(AActor* Source)
     {
         if (auto* Box=Cast<APryorsFieldCache>(Source)) return &Box->Stock;
@@ -352,7 +359,7 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     SyncMagazines(Runner);
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
-    // A requested rarity (admin menu) applies to the equipped copy; the shop keeps the copy's own rarity.
+    // A requested rarity (admin menu and TestZone shop) applies to the copy in hand. Without one, it keeps its own.
     const auto Grade=[&](FPryorsFieldItem& Item){if (Rarity!=INDEX_NONE) Item.Rarity=ClampRarity(Design,uint8(Rarity));};
     if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Grade(*Worn);
     else
@@ -936,7 +943,29 @@ bool APryorsPlayerController::BuyTestZoneAmmo(int32 Ammo)
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block || !AdminMode() || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
     if (HasAuthority()) return GrantFieldAmmo(Ammo);
+    // The server decides. A guest already knows when the stack cannot fit.
+    const uint8 Kind=uint8(AmmoBase+Ammo);
+    if (!FitsUnits(FieldPack,Kind,StackLimit(Kind),false)) return false;
     ServerTestZoneAmmo(Ammo);
+    return true;
+}
+
+bool APryorsPlayerController::BuyTestZoneGrenades(int32 Type)
+{
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block || !AdminMode() || !bFieldReady || !Caldera::IsActive(Type)) return false;
+    const uint8 Kind=uint8(UtilityBase+Type);
+    // Tops up the stack of the starting kit with its own ownership, like the admin menu.
+    const bool bTopUpKit=FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
+    if (!HasAuthority())
+    {
+        if (!FitsUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit)) return false;
+        ServerTestZoneGrenades(Type);
+        return true;
+    }
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !AddUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit,[Game]{return Game->AllocateFieldItem();})) return false;
+    ForceNetUpdate();
     return true;
 }
 

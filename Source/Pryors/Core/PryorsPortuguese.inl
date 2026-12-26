@@ -396,6 +396,8 @@
 {TEXT("Ammunition"),TEXT("Munição")},
 {TEXT("Ammunition · ×%d"),TEXT("Munição · ×%d")},
 {TEXT("Ammo"),TEXT("Balas")},
+{TEXT("Grenades"),TEXT("Granadas")},
+{TEXT("Rarity"),TEXT("Raridade")},
 {TEXT("Each purchase puts one full stack in your backpack."),TEXT("Cada compra põe uma pilha cheia na mochila.")},
 {TEXT("Added to the backpack: %s"),TEXT("Adicionado à mochila: %s")},
 {TEXT("Ammunition needs the backpack of the city or TestZone."),TEXT("A munição precisa da mochila da cidade ou da TestZone.")},

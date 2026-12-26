@@ -190,7 +190,7 @@ void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,in
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
-    // Only the admin menu chooses a rarity; the server ignores it from anyone else.
+    // The admin menu and the TestZone shop choose a rarity; the server ignores it from anyone else.
     if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("Backpack full"),true);
 }
 
@@ -199,6 +199,13 @@ void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
     if (!BuyTestZoneAmmo(Ammo)) CityNotice(TEXT("Backpack full"),true);
+}
+
+void APryorsPlayerController::ServerTestZoneGrenades_Implementation(int32 Type)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
+    if (!BuyTestZoneGrenades(Type)) CityNotice(TEXT("Backpack full"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneCar_Implementation(int32 Model,int32 Coat,bool bStartDriving,int32 Skin)

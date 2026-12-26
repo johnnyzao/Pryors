@@ -175,11 +175,14 @@ public:
     bool SpendHeistTool(uint8 Kind);
     bool HasHeistGold() const;
     const TArray<FPryorsFieldItem>& SeizablePack() const { return FieldPack; }
+    const TArray<FPryorsFieldItem>& EquippedKit() const { return FieldEquipment; }
     bool GrantHeistItem(uint8 Kind);
     // Puts one full stack of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
     bool GrantFieldAmmo(int32 Ammo);
     // The same stack from the TestZone shop. A guest asks the server.
     bool BuyTestZoneAmmo(int32 Ammo);
+    // One full stack of a grenade (Caldera::EKind) from the TestZone shop. All of it or none.
+    bool BuyTestZoneGrenades(int32 Type);
     // Rounds in the backpack and the pouch for a weapon design, and the ones a finished reload takes out.
     int32 FieldReserve(int32 Design) const;
     int32 TakeFieldAmmo(int32 Design,int32 Rounds);
@@ -252,6 +255,7 @@ public:
     // Purchases at the TestZone desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
+    UFUNCTION(Server,Reliable) void ServerTestZoneGrenades(int32 Type);
     UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1,bool bStartDriving=false,int32 Skin=0);
     UFUNCTION(Server,Reliable) void ServerTestZonePractice(EPryorsTestZonePractice Action);
     bool ControlsOpen() const { return bSettingsOpen && SettingsPanel.OnKeys(); }

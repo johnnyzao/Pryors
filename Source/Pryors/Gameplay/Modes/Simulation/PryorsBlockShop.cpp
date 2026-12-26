@@ -21,6 +21,8 @@
 #include "PryorsSlotArt.h"
 #include "PryorsStore.h"
 #include "PryorsAmmoCard.h"
+#include "PryorsShops.h"
+#include "PryorsFieldInventoryUI.h"
 #include "PryorsTurntable.h"
 #include "Engine/World.h"
 
@@ -32,7 +34,35 @@ namespace PryorsDockStore
     // One full stack of each calibre, in the order of PryorsFieldGrid::EAmmo.
     constexpr int32 AmmoPrices[]={60,140,180,225,120};
     static_assert(UE_ARRAY_COUNT(AmmoPrices)==PryorsFieldGrid::AmmoCount);
-    const TCHAR* const Sections[]={TEXT("Weapons"),TEXT("Ammo")};
+    const TCHAR* const Sections[]={TEXT("Weapons"),TEXT("Ammo"),TEXT("Grenades")};
+    static_assert(UE_ARRAY_COUNT(Sections)==FPryorsBlockShop::SectionCount);
+    const TCHAR* const Rarities[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Covert"),TEXT("Legendary")};
+    static_assert(UE_ARRAY_COUNT(Rarities)==PryorsFieldGrid::RarityCount);
+    // The city sells no Common weapon. That one keeps the price of this shop.
+    int32 WeaponPrice(int32 Design,uint8 Rarity)
+    {
+        using namespace PryorsShops;
+        const uint8 Kind=uint8(PryorsFieldGrid::WeaponBase+Design);
+        const int32 Legal=Price(EShop::Legal,Kind,Rarity);
+        const int32 City=Legal ? Legal : Price(EShop::BlackMarket,Kind,Rarity);
+        return City ? City : Prices[Design];
+    }
+    // The loot card, whose background is the colour of the rarity.
+    PryorsStudio::FSubject WeaponPhoto(int32 Design,uint8 Rarity)
+    {
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
+        return PryorsStudio::Card(FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
+    }
+    bool Has(const TArray<FPryorsFieldItem>& Items,int32 Design,uint8 Rarity)
+    {
+        return Items.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+            { return Item.Kind==PryorsFieldGrid::WeaponBase+Design && Item.Rarity==Rarity; });
+    }
+    // Equipped or in the backpack at this rarity, so there is nothing to buy.
+    bool Owns(const APryorsPlayerController& PC,int32 Design,uint8 Rarity)
+    {
+        return Has(PC.EquippedKit(),Design,Rarity) || Has(PC.SeizablePack(),Design,Rarity);
+    }
     // The weapons that fire a calibre, for the panel of its card.
     FString Users(int32 Ammo)
     {
@@ -338,7 +368,7 @@ void FPryorsBlockShop::SetView(APryorsPlayerController& PC,EView Next)
     if (Open())
     {
         if (auto* P=Cast<APryorsCharacter>(PC.GetPawn())) P->SuspendMatchInput();
-        Tab=0;
+        Tab=WeaponSection;
         bTurning=false;
         Row=View==EView::Showroom ? Shown : View==EView::Cars ? 0 : FMath::Max(0,View==EView::Shop ? Selected : Slots.IndexOfByKey(Selected));
     }
@@ -347,6 +377,13 @@ void FPryorsBlockShop::SetView(APryorsPlayerController& PC,EView Next)
     if (Open()) PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
         .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
     else PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+}
+
+void FPryorsBlockShop::CycleRarity(int32 By)
+{
+    if (Row<0 || Row>=Shipyard::Count) return;
+    const int32 Low=PryorsFieldGrid::LowestRarity(Row),Count=PryorsFieldGrid::RarityCount-Low;
+    Rarity=uint8(Low+(RarityOf(Row)-Low+Count+By)%Count);
 }
 
 void FPryorsBlockShop::Reset(APryorsPlayerController& PC,APryorsCharacter& P)
@@ -557,11 +594,19 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         Row=0;
         PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Tab);
     };
-    if (bLab && Buying && Key==EKeys::Tab) { Section(1-Tab); return true; }
+    const bool bShift=PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
+    if (bLab && Buying && Key==EKeys::Tab) { Section((Tab+(bShift ? SectionCount-1 : 1))%SectionCount); return true; }
+    const auto NextRarity=[&]
+    {
+        CycleRarity(bShift ? -1 : 1);
+        PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Move);
+    };
     if (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Use,Key) ||
         PryorsKeys::Is(EPryorsAction::Inventory,Key) || (Buying && !bLab && !Near(*P)))
         SetView(PC,EView::Closed);
-    else if (Browse(PC,Key,Row,SellsAmmo() ? int32(PryorsFieldGrid::AmmoCount) : ShopItemCount)) return true;
+    else if (Browse(PC,Key,Row,SellsAmmo() ? int32(PryorsFieldGrid::AmmoCount) :
+        SellsGrenades() ? int32(UE_ARRAY_COUNT(Caldera::Active)) : ShopItemCount)) return true;
+    else if (SellsRarities() && Key==EKeys::R) NextRarity();
     else if (Slot!=INDEX_NONE && !bLab)
     {
         if (Buying)
@@ -578,12 +623,13 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
             const auto Hit=Press(PC,*this);
             if (Hit.Is(PryorsStore::EZone::Back)) { SetView(PC,EView::Closed); return true; }
             if (Hit.Is(PryorsStore::EZone::Tab)) { Section(Hit.Index); return true; }
+            if (Hit.Is(PryorsStore::EZone::Second)) { NextRarity(); return true; }
             if (Hit.Is(PryorsStore::EZone::Card)) Row=Hit.Index;
             else if (!Hit.Is(PryorsStore::EZone::Action)) return true;
         }
-        if (SellsAmmo())
+        if (SellsAmmo() || SellsGrenades())
         {
-            if (PC.BuyTestZoneAmmo(Row))
+            if (SellsAmmo() ? PC.BuyTestZoneAmmo(Row) : PC.BuyTestZoneGrenades(Caldera::Active[Row]))
             {
                 PryorsStore::Fire();
                 PryorsSfx::PurchaseCue(&PC);
@@ -591,10 +637,10 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
             else PC.CityNotice(TEXT("Backpack full"),true);
             return true;
         }
-        const bool bNewPurchase=Buying && !Slots.Contains(Row);
+        const bool bNewPurchase=Buying && !(bLab ? Owns(PC,Row,RarityOf(Row)) : Slots.Contains(Row));
         if (bLab)
         {
-            if (PC.EquipTestZoneItem(*P,Row))
+            if (PC.EquipTestZoneItem(*P,Row,RarityOf(Row)))
             {
                 Slots.AddUnique(Row);
                 Selected=Row;
@@ -634,7 +680,8 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
-    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || (!SellsAmmo() && View==EView::Shop && Slots.Contains(Row)) ? TEXT("Equip") : TEXT("Buy")});
+    const bool bOwned=SellsRarities() ? Owns(PC,Row,RarityOf(Row)) : !bLab && Slots.Contains(Row);
+    Out.Hints.Add({TEXT("Enter"),View==EView::Inventory || bOwned ? TEXT("Equip") : TEXT("Buy")});
     const bool Buying=View==EView::Shop;
     Out.Title=Buying ? TEXT("Buy equipment") : TEXT("Inventory");
     Out.Corner=Buying ? FString(TEXT("Unlimited balance")) : FString::Printf(TEXT("%d of 10 shortcuts"),Slots.Num());
@@ -646,6 +693,8 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         Out.Tab=Tab;
         for (const auto* Name:Sections) Out.Tabs.Add(Name);
         Out.Hints.Add({TEXT("Tab"),TEXT("Section")});
+        // The page covers the HUD, so a refusal has to be read here.
+        if (PC.GetWorld()->GetTimeSeconds()<PC.MessageUntil) Out.Status=PC.CityMessage;
     }
     if (SellsAmmo())
     {
@@ -664,7 +713,44 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }
-    const auto Held=[this,&PC](int32 Id) { return bLab ? PC.FieldOwnsDesign(Id) : Id==Selected; };
+    if (SellsGrenades())
+    {
+        Out.Note=TEXT("Each purchase puts one full stack in your backpack.");
+        for (const auto Type:Caldera::Active)
+        {
+            const uint8 Kind=uint8(PryorsFieldGrid::UtilityBase+Type);
+            const auto Def=PryorsFieldGrid::Describe(Kind);
+            const int32 Units=PryorsFieldGrid::StackLimit(Kind);
+            auto& Card=Out.Cards.AddDefaulted_GetRef();
+            Card.Photo=PryorsStudio::Utility(Type);
+            Card.Name=Def.Name;
+            Card.Detail=FString::Printf(TEXT("%s · ×%d"),*Def.Detail,Units);
+            Card.Price=FString::Printf(TEXT("%d cr"),Units*PryorsShops::Price(PryorsShops::EShop::BlackMarket,Kind,Def.Rarity));
+        }
+        Out.Action=[](int32) { return FString(TEXT("Buy")); };
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
+        return;
+    }
+    if (SellsRarities())
+    {
+        for (int32 Id=0;Id<ShopItemCount;++Id)
+        {
+            const uint8 Grade=RarityOf(Id);
+            auto& Card=Out.Cards.AddDefaulted_GetRef();
+            Card.Photo=WeaponPhoto(Id,Grade);
+            Card.Name=ItemName(Id);
+            Card.Detail=FString(Rarities[Grade])+TEXT(" · ")+Shipyard::Designs[Id].Finish;
+            Card.Tint=PryorsFieldInventoryUI::RarityColour(Grade);
+            Card.Price=FString::Printf(TEXT("%d cr"),WeaponPrice(Id,Grade));
+            if (Has(PC.EquippedKit(),Id,Grade)) Card.Mark=TEXT("Equipped");
+        }
+        Out.Action=[this,&PC](int32 I) { return FString(Owns(PC,I,RarityOf(I)) ? TEXT("Equip") : TEXT("Buy")); };
+        Out.Second=FString(TEXT("Rarity   ·   "))+Rarities[RarityOf(Row)];
+        Out.bSecondLive=true;
+        Out.Hints.Add({TEXT("R"),TEXT("Rarity")});
+        Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
+        return;
+    }
     for (int32 I=0;I<ShopItemCount;++I)
     {
         const int32 Id=Buying ? I : Slots.IsValidIndex(I) ? Slots[I] : INDEX_NONE;
@@ -681,7 +767,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         Card.Name=ItemName(Id);
         Card.Detail=FString(TEXT("Weapon   /   "))+Shipyard::Designs[Id].Finish;
         if (Buying) Card.Price=FString::Printf(TEXT("%d cr"),Prices[Id]);
-        if (Slot!=INDEX_NONE && Held(Id)) Card.Mark=bLab ? TEXT("Equipped") : TEXT("In use");
+        if (Slot!=INDEX_NONE && Id==Selected) Card.Mark=TEXT("In use");
         if (Slot!=INDEX_NONE && !bLab) Card.Corner=Digit(Slot);
     }
     Out.Action=[this,Buying](int32 I)

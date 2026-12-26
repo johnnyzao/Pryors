@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "PryorsFieldGrid.h"
 
 class APryorsCharacter;
 class APryorsCar;
@@ -44,9 +45,17 @@ struct FPryorsBlockShop
     EView View=EView::Closed;
     TArray<int32> Slots;
     int32 Selected=INDEX_NONE,Previous=INDEX_NONE,Row=0;
-    // Section of the TestZone shop: weapons or ammunition.
-    int32 Tab=0;
-    bool SellsAmmo() const { return bLab && View==EView::Shop && Tab==1; }
+    // Section of the TestZone shop.
+    enum ESection : int32 { WeaponSection, AmmoSection, GrenadeSection, SectionCount };
+    int32 Tab=WeaponSection;
+    bool SellsAmmo() const { return bLab && View==EView::Shop && Tab==AmmoSection; }
+    bool SellsGrenades() const { return bLab && View==EView::Shop && Tab==GrenadeSection; }
+    // Only the TestZone chooses a rarity. The choice stays from one weapon to the next, inside what each one allows.
+    bool SellsRarities() const { return bLab && View==EView::Shop && Tab==WeaponSection; }
+    uint8 Rarity=PryorsFieldGrid::Legendary;
+    uint8 RarityOf(int32 Design) const { return PryorsFieldGrid::ClampRarity(Design,Rarity); }
+    // The next rarity the highlighted weapon can have, going round at both ends.
+    void CycleRarity(int32 By);
     bool Open() const { return View!=EView::Closed; }
     static FPryorsBlockShop* For(const APryorsCharacter& P);
     static bool Near(const APryorsCharacter& P);

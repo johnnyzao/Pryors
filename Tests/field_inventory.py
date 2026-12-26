@@ -655,7 +655,7 @@ def exercise_reload(probe):
 
 
 def exercise_shop(probe, capture):
-    """The ammunition section of the TestZone shop and the starting kit of TestZone."""
+    """The sections and rarities of the TestZone shop and the starting kit of TestZone."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("start")
@@ -670,7 +670,7 @@ def exercise_shop(probe, capture):
     probe.run("shop")
     time.sleep(1)
     probe.screenshot(capture, "Loja-Balas", slate=True)
-    print("PASS / kit inicial e balas na loja", flush=True)
+    print("PASS / starting kit, rarities, ammunition and grenades in the shop", flush=True)
 
 
 def exercise_delete(probe, capture):
@@ -943,7 +943,7 @@ def main():
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
     parser.add_argument("--car-reload", action="store_true", help="Select and reload weapons inside a car")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
-    parser.add_argument("--shop", action="store_true", help="Starting kit and ammunition section in the TestZone")
+    parser.add_argument("--shop", action="store_true", help="Starting kit, weapon rarities, ammunition and grenades of the TestZone shop")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)

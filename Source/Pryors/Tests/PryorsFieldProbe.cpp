@@ -675,7 +675,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     }
     else if (Verb==TEXT("shop") && Parts.Num()==2)
     {
-        // The TestZone shop: the ammunition section, one purchase of each calibre and the page left open.
+        // The TestZone shop: every rarity of every weapon, then one purchase of each calibre and of each grenade.
+        // The page is left open in the ammunition section.
         using namespace PryorsFieldGrid;
         auto* State=World->GetGameState<APryorsGameState>();
         if (State && State->Block)
@@ -683,7 +684,31 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             auto& Shop=State->Block->Shop;
             auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
             Shop.SetView(Controller,FPryorsBlockShop::EView::Shop);
-            bOk=!Shop.SellsAmmo() && Shop.Input(Controller,EKeys::Tab) && Shop.SellsAmmo();
+            bOk=Shop.SellsRarities();
+            const int32 First=Runner->DesignIndex();
+            const auto Buy=[&](int32 Design,uint8 Rarity)
+            {
+                Shop.Row=Design;
+                Shop.Rarity=Rarity;
+                Shop.Input(Controller,EKeys::Enter);
+                return Runner->DesignIndex()==Design && Controller.EquippedKit().ContainsByPredicate([&](const FPryorsFieldItem& Item)
+                    { return Item.Kind==WeaponBase+Design && Item.Rarity==ClampRarity(Design,Rarity); });
+            };
+            for (int32 Design=0;Design<Shipyard::Count && bOk;++Design)
+            {
+                const int32 Steps=RarityCount-LowestRarity(Design);
+                for (int32 Rarity=LowestRarity(Design);Rarity<RarityCount && bOk;++Rarity) bOk&=Buy(Design,uint8(Rarity));
+                // R goes round the rarities of this weapon and comes back to the same one.
+                for (int32 Step=0;Step<Steps && bOk;++Step)
+                {
+                    Shop.Input(Controller,EKeys::R);
+                    bOk&=Shop.Rarity==LowestRarity(Design)+Step;
+                }
+            }
+            bOk&=Buy(First,Legendary);
+            // The section steps below need room, whatever the nine weapons left behind.
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return IsWeapon(Item.Kind) || IsUtility(Item.Kind); });
+            bOk&=Shop.Input(Controller,EKeys::Tab) && Shop.SellsAmmo();
             for (int32 I=0;I<AmmoCount && bOk;++I)
             {
                 const uint8 Kind=uint8(AmmoBase+I);
@@ -692,6 +717,16 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 Shop.Input(Controller,EKeys::Enter);
                 bOk&=Units(FieldPack,Kind)==Before+StackLimit(Kind);
             }
+            bOk&=Shop.Input(Controller,EKeys::Tab) && Shop.SellsGrenades();
+            for (int32 I=0;I<UE_ARRAY_COUNT(Caldera::Active) && bOk;++I)
+            {
+                const uint8 Kind=uint8(UtilityBase+Caldera::Active[I]);
+                const int32 Before=Units(FieldPack,Kind);
+                Shop.Row=I;
+                Shop.Input(Controller,EKeys::Enter);
+                bOk&=Units(FieldPack,Kind)==Before+StackLimit(Kind);
+            }
+            bOk&=Shop.Input(Controller,EKeys::Tab) && Shop.SellsRarities() && Shop.Input(Controller,EKeys::Tab) && Shop.SellsAmmo();
             Shop.Row=RifleAmmo;
         }
     }

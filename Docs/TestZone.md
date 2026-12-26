@@ -18,6 +18,8 @@ Coordinates are centimetres from `FPryorsBlock::Origin`; +X points at the target
 | North-east street | Three buildings beside the impact walls and one at the corner |
 | Range | Firing line with benches and ground lines at 25 m and 50 m, facing the existing targets |
 
+GUN SHOP sells the nine weapons at every rarity each one allows, the five calibres and the four grenades, with unlimited balance. **Tab** changes section and **R** changes the rarity (**Shift+R** goes back). The nine weapons also lie on a table, and hang on three wall boards.
+
 The shops exist only in the TestZone. The streets make one circuit around the test areas, and the ramps, run-over lanes, slalom and impact walls keep their open ground, landing included.
 
 The rooms that open wear the upper floors, roof and windows of a city house (`OVER` in the tool). The closed buildings are the real ones of Porto/Gaia and Marina: 16 types, with the same blocks, colours, facade modules and viewing distances. Nobody enters them.
