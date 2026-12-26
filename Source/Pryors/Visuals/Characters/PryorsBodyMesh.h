@@ -106,6 +106,8 @@ public:
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
     bool bRavenHands=false;
+    // A weapon is ready in the hands, outside a reload or a draw clip.
+    bool bPalmsReady=false;
     // The grenade in the hand: taken from the belt, held, wound up and thrown (PryorsThrowPose.inl).
     struct FThrowPose
     {
@@ -211,6 +213,13 @@ private:
     TWeakObjectPtr<const class UAnimSequence> CachedShootClip;
     TArray<FQuat> ShootLocal;
     TBitArray<> ShootTracked;
+    // Knuckle positions on each hand in the idle clip of the weapon (SteadyPalms).
+    TArray<TPair<int32,FVector>> Palms;
+    TWeakObjectPtr<const class UAnimSequence> PalmClip;
+    TWeakObjectPtr<const class USkeletalMesh> PalmMesh;
+    void SteadyPalms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    // How much the forearms share the turn of the hands.
+    float ForearmShare=0.f;
     FQuat ShootRoot=FQuat::Identity;
     FPryorsFreeArm FreeArm;
     FPryorsSkinClearance SkinClearance;

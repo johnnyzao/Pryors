@@ -33,6 +33,8 @@ namespace PryorsSupportGrip
     // Weapon is where the model is; Fist is where the right hand would hold that model (both in component space).
     void Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
         const FVector& Knob,double Roll,double Weight);
+    // Shares the turn of a finished hand with its forearm, so the wrist keeps its width.
+    void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
     // Moves a hand by Offset (component space) as it is turned, with the elbow in its own plane.
     void Shift(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FVector& Offset,bool bRight);
 }

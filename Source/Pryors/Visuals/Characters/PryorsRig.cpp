@@ -783,6 +783,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         bPlaced|=(bGun || bThrowing) && PryorsCarryLayers::WeightFor(this)>.001;
 #endif
         Body->HeldGrip=Held || Releasing ? GrenadeGrip : Shipyard::BodyGrip(WorldDesign);
+        Body->bPalmsReady=bReady;
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
         {

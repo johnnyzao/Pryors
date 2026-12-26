@@ -108,7 +108,7 @@ namespace
     }
 
     // Share the wrist's turn about the forearm with the twist bones, so the wrist keeps its width.
-    void ShareTwist(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand)
+    void ShareTwist(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Mid,int32 Hand,double Weight=1.)
     {
         const FVector Axis=(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).GetSafeNormal();
         const auto& Bind=Ref.GetRefBonePose();
@@ -116,13 +116,16 @@ namespace
             FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Hand).GetRotation();
         FQuat Swing,Twist;
         (Pose[Hand].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
-        for (int32 I=0;I<Ref.GetNum();++I)
+        static const FName Twists[]={TEXT("lowerarm_twist_01_l"),TEXT("lowerarm_twist_02_l"),TEXT("lowerarm_twist_01_r"),TEXT("lowerarm_twist_02_r")};
+        for (const FName& Name:Twists)
         {
-            if (Ref.GetParentIndex(I)!=Mid || !Ref.GetBoneName(I).ToString().Contains(TEXT("twist"))) continue;
+            const int32 I=Ref.FindBoneIndex(Name);
+            if (!Pose.IsValidIndex(I) || Ref.GetParentIndex(I)!=Mid) continue;
             const double Share=FMath::Clamp((Pose[I].GetLocation()-Pose[Mid].GetLocation()).Size()/
                 FMath::Max(1.,(Pose[Hand].GetLocation()-Pose[Mid].GetLocation()).Size()),0.,1.);
             const FQuat Plain=Pose[Mid].GetRotation()*Bind[I].GetRotation();
-            Pose[I].SetRotation((FQuat::Slerp(FQuat::Identity,Twist,Share)*Plain).GetNormalized());
+            const FQuat Shared=(FQuat::Slerp(FQuat::Identity,Twist,Share)*Plain).GetNormalized();
+            Pose[I].SetRotation(Weight<1. ? FQuat::Slerp(Pose[I].GetRotation(),Shared,Weight).GetNormalized() : Shared);
         }
     }
 
@@ -514,4 +517,11 @@ void PryorsSupportGrip::Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleto
     const FQuat Wanted=FQuat::Slerp(Now.GetRotation(),Goal.GetRotation(),W).GetNormalized();
     TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
     ShareTwist(Pose,Ref,Mid,Hand);
+}
+
+void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight)
+{
+    const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
+    const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+    if (Weight>0. && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(Hand)) ShareTwist(Pose,Ref,Mid,Hand,Weight);
 }

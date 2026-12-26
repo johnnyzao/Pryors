@@ -1467,6 +1467,47 @@ bool UPryorsBodyMesh::SampleShootPose(const FReferenceSkeleton& Ref)
     return true;
 }
 
+// Each clip carries its own palm: between the idle and the jog the knuckles moved up to 0.7 cm, and the support grip,
+// which is solved from them, turned with it at every change of direction. A ready weapon keeps the idle clip's palm.
+void UPryorsBodyMesh::SteadyPalms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
+{
+    const UAnimSequence* Clip=ShootClip.Get();
+    if (!bPalmsReady || !Clip || Pose.Num()!=Ref.GetNum()) return;
+    if (PalmClip.Get()!=Clip || PalmMesh.Get()!=GetSkeletalMeshAsset())
+    {
+        const UAnimInstance* Player=GetAnimInstance();
+        if (!Player || !Player->GetRequiredBones().IsValid()) return;
+        const FBoneContainer& Bones=Player->GetRequiredBones();
+        FMemMark Mark(FMemStack::Get());
+        FCompactPose Sample;
+        Sample.SetBoneContainer(&Bones);
+        FBlendedCurve Curve;
+        Curve.InitFrom(Bones);
+        UE::Anim::FStackAttributeContainer Attributes;
+        FAnimationPoseData Data(Sample,Curve,Attributes);
+        // Through the player's own retargeting, as the clip is shown.
+        Clip->GetAnimationPose(Data,FAnimExtractContext(0.0));
+        TArray<TPair<int32,FVector>> Found;
+        for (const FLimb& Arm:Arms)
+        {
+            const int32 Hand=Ref.FindBoneIndex(Arm.End);
+            for (int32 Bone=0;Bone<Ref.GetNum();++Bone)
+            {
+                if (Hand==INDEX_NONE || Ref.GetParentIndex(Bone)!=Hand) continue;
+                const FCompactPoseBoneIndex Compact=Bones.MakeCompactPoseIndex(FMeshPoseBoneIndex(Bone));
+                // A far level of detail without fingers has nothing to keep.
+                if (!Sample.IsValidIndex(Compact)) return;
+                Found.Emplace(Bone,Sample[Compact].GetTranslation());
+            }
+        }
+        Palms=MoveTemp(Found);
+        PalmClip=Clip;
+        PalmMesh=GetSkeletalMeshAsset();
+    }
+    for (const auto& Knuckle:Palms)
+        TransformBranch(Pose,Ref,Knuckle.Key,FQuat::Identity,Pose[Ref.GetParentIndex(Knuckle.Key)].TransformPosition(Knuckle.Value));
+}
+
 // The right fingers close round the grip as they do at the sights. The gait clips leave that hand open.
 void UPryorsBodyMesh::CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight)
 {
@@ -1991,6 +2032,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const auto* Movement=Runner->GetCharacterMovement();
         const double GroundOffset=Movement->IsMovingOnGround() ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
         auto& Animated=GetEditableComponentSpaceTransforms();
+        SteadyPalms(Animated,Mesh->GetRefSkeleton());
         bSampled=Motion.Apply(*Mesh,Animated,bMotionFree,GroundOffset);
         // No backwards crouch was authored. Keep the approved lift and redirect the swing.
         if (bSampled && Motion.BackwardLow>0. && Motion.Clip()==Gesture11::LowWalk)
@@ -2979,9 +3021,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
     }
     // After the carry layers. Release before the hands exchange roles on a shoulder switch.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootWeight>0.f && !Runner->Utility &&
-        ShootClip.Get() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() &&
-        !Runner->HandsTaken() && !IsSimulatingPhysics() && !bLoot && !HandGesture.Moving &&
+    const bool bHolding=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootClip.Get() && Runner->OnFootNow() &&
+        !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics();
+    if (bHolding && ShootWeight>0.f && !Runner->Utility && !bLoot && !HandGesture.Moving &&
         !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()))
     {
         const auto* Held=HeldModel.Get();
@@ -3070,6 +3112,15 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 PryorsSupportGrip::Shift(Pose,Ref,Weapon.TransformVectorNoScale(bLeft ? FVector(5.,6.,-3.) : FVector(-3.,5.,2.))*(4.*Hand*(1.-Hand)),true);
             }
         }
+    }
+    // Every layer above may turn a hand. Share that turn with the forearm once, on the finished arms: shared any earlier it
+    // goes stale, and twist bones turned against the hand pinch the skin of the wrist.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        ForearmShare=FMath::Clamp(ForearmShare+(bHolding && bPalmsReady ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f);
+        if (ForearmShare>0.f && bHolding)
+            for (const bool bRight:{true,false})
+                PryorsSupportGrip::Forearm(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),ForearmShare,bRight);
     }
     if (bLoot)
     {
