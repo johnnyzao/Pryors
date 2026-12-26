@@ -6,6 +6,10 @@
 #include "PryorsPort.h"
 #include "PryorsGuild.h"
 #include "Misc/ScopeExit.h"
+#if __has_include("PryorsLobbyMode.h")
+#include "PryorsInk.h"
+#include "PryorsFleetHeight.h"
+#endif
 #include "PryorsHomeMode.h"
 #include "PryorsText.h"
 #include "Engine/Texture2D.h"
@@ -314,6 +318,64 @@ void UPryorsGuild::DrawSocial(const FPryorsSocialCanvas& View)
     }
 }
 
+#if __has_include("PryorsLobbyMode.h")
+namespace
+{
+    void DrawPipasChevron(AHUD& HUD,APryorsPlayerController& Viewer,float W,float H)
+    {
+        // GarageVehicle lives on the server. Actor ownership also reaches the requesting client.
+        const APryorsCar* Vehicle=Viewer.GarageVehicle.Get();
+        if (!Vehicle && !Viewer.HasAuthority())
+        {
+            for (TActorIterator<APryorsCar> It(Viewer.GetWorld());It;++It)
+                if (It->GetOwner()==&Viewer) { Vehicle=*It; break; }
+        }
+        if (!Vehicle || Vehicle->GetOwner()!=&Viewer || Vehicle->IsHidden()) return;
+        static TStrongObjectPtr<UTexture2D> CarBrush(LoadObject<UTexture2D>(nullptr,
+            TEXT("/Game/Pryors/Art/Menu/Ink/T_InkBrush.T_InkBrush")));
+        auto* Brush=CarBrush.Get();
+        if (!Brush) return;
+
+        const int32 Model=Vehicle->FleetIndex();
+        const double Roof=Model>=7 && Model<int32(UE_ARRAY_COUNT(PryorsFleetHeight::Profiles))
+            ? PryorsFleetHeight::Profiles[Model].Target : 2.*Vehicle->CollisionExtent().Z;
+        const FVector Anchor=Vehicle->GetActorLocation()+FVector(0,0,Roof);
+        const float Unit=FMath::Min(W/1920.f,H/1080.f);
+        FVector2D Pixel;
+        int32 Side=0;
+        if (!Viewer.ProjectWorldLocationToScreen(Anchor,Pixel,true))
+        {
+            FVector Eye;
+            FRotator Facing;
+            Viewer.GetPlayerViewPoint(Eye,Facing);
+            Side=FVector::DotProduct(Anchor-Eye,Facing.RotateVector(FVector::RightVector))<0 ? -1 : 1;
+        }
+        else if (Pixel.X<60*Unit || Pixel.X>W-60*Unit) Side=Pixel.X<W*.5f ? -1 : 1;
+        const float Bob=FMath::Cos(Viewer.GetWorld()->GetTimeSeconds()*(2*PI/1.65f))*Unit;
+        const FVector2D Centre=Side ? FVector2D(Side<0 ? 62*Unit : W-62*Unit,H*.5f+78*Unit) :
+            FVector2D(Pixel.X,FMath::Clamp(Pixel.Y-27.5*Unit,24.*Unit,H-24.*Unit));
+        // Two dry brush passes from the approved 45% Chevron. Its painted bounds are 37 x 21 at 1080p.
+        const double Turn=-90.*Side;
+        const auto Stroke=[&](FVector2D Start,FVector2D End,FLinearColor Colour,double Drop)
+        {
+            const FVector2D Axis=End-Start;
+            const FVector2D Mid=Centre+((Start+End)*.5+FVector2D(-.5,11.5)).GetRotated(Turn)*(.675*Unit)
+                +FVector2D(0,Bob+Drop*Unit);
+            const float Length=(Axis.Size()+4)*.675*Unit;
+            const float Thick=13*.675f*Unit;
+            HUD.DrawTexture(Brush,Mid.X-Length*.5,Mid.Y-Thick*.5,Length,Thick,0,0,1,1,Colour,
+                BLEND_Translucent,1,false,Turn+FMath::RadiansToDegrees(FMath::Atan2(Axis.Y,Axis.X)),FVector2D(.5,.5));
+        };
+        for (int32 Pass=0;Pass<2;++Pass)
+        {
+            const auto Colour=Pass ? PryorsInk::Bone : PryorsInk::Ink.CopyWithNewOpacity(.86f);
+            Stroke({-22,-20},{0,-1},Colour,1-Pass);
+            Stroke({0,-1},{23,-22},Colour,1-Pass);
+        }
+    }
+}
+#endif
+
 void APryorsHUD::DrawHUD()
 {
     Super::DrawHUD();
@@ -403,6 +465,10 @@ void APryorsHUD::DrawHUD()
     if (bMenu || !Menu) return;
     const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,HazeIcons.Get()}};
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
+#if __has_include("PryorsLobbyMode.h")
+    if (GS->bLobby && !P->Ride && !P->Out() && !bFlashed && !bInSmoke && !bMap && !Menu->Trading() && !Menu->FieldOpen())
+        DrawPipasChevron(*this,*Menu,W,H);
+#endif
     if (!bFlashed && !bInSmoke && !bMap) PryorsNametags::Draw(HazeBoard,*PC,*P);
     // Draw after the global Haze shading, including on early returns during a flash.
     ON_SCOPE_EXIT
