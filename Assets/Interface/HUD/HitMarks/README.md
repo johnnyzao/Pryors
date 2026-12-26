@@ -1,5 +1,7 @@
 # Hit marks
 
+`Dazed.png` is the approved persistent marker above a knocked player. It is a standalone transparent texture, not a strip. Import with `Tools/Series13/import_safe.py -DazedOnly` and check the visible teammate in the TestZone with `-PryorsDownPoseTest -DownHUD`.
+
 Chosen by the player on 24 December 2026. They replace the elimination and shield break of [SafeBase](../SafeBase/README.md), which stays as history and still provides the bone and ceramic materials.
 
 | File | Moment | Frames | Side in the HUD | Centre from the crosshair |

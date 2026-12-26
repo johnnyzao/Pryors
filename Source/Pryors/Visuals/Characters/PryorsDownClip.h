@@ -4,7 +4,7 @@
 class USkeletalMesh;
 struct FReferenceSkeleton;
 
-// The approved Downed study (Elbows), recorded by Tools/Atelier/BakeDowned.cjs into
+// The approved Forward study, recorded into
 // Content/Pryors/Motion/Downed/*.bin at 60 Hz and played at the study's own speed.
 // The two-body actions carry the patient (Caido) and the helper (Ajuda); the helper is recorded in
 // its own frame and stands at HelperPlace from the patient, as in the study.
@@ -20,7 +20,9 @@ namespace PryorsDownClip
     FTransform SyringeGrip(float Phase);
 
     // Crawl stride of the study: one cycle carries the body this far (cm).
-    constexpr double CrawlStride=58.;
+    constexpr double CrawlStride=40.;
+    constexpr double StowSeconds=.28;
+    constexpr double DrawLead=.2;
     // The helper's place in the patient's body frame (+Y front, +X left, cm) and its yaw (degrees).
     inline const FVector HelperPlace(-60.,-7.7,0.);
     constexpr double HelperYaw=-90.;

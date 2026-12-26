@@ -270,6 +270,12 @@ def main():
     files = sorted(a.source.rglob('*.bin'), key=lambda f: ('helper' in f.name, f.name))
     for f in files:
         data = f.read_bytes(); magic = data[:4]; report = {}; to = a.out/f.relative_to(a.source); to.parent.mkdir(parents=True, exist_ok=True)
+        if f.parent == a.source / 'Downed' and (f.parent / 'SK_Model_F.marker').is_file():
+            if f.name != 'syringe_gasp_grip.bin' and data[:8] != b'ERGB' + struct.pack('<I', 3):
+                raise ValueError(f'Expected a driver-space ERGB v3 clip in the marked Downed set: {f}')
+            shutil.copyfile(f, to)
+            print(f.name, 'already on SK_Model_F')
+            continue
         if magic in (b'G11B', b'GASP', b'GASL'): done = cycles(old, new, data, report)
         elif magic == b'ERGB':
             helper = None

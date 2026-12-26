@@ -666,7 +666,13 @@ namespace
         FTransform PatientFrame;      // World frame of the patient's body, held for the helper's stand-up
         TWeakObjectPtr<const APryorsCharacter> CameraPartner;
         double ReviveAt=-1.;          // Helper: the revive clip's time last frame, -1 when not reviving
-        float Still=1.f;              // 1 standing still, 0 walking: the stand-up clips give way to the legs
+        double AssistedAt=0.;         // Hold the last contact while a cancelled rescue blends out.
+        float Still=1.f;              // Recovery can yield to movement only once.
+        bool bLeaving=false;
+        bool bInjecting=false;
+        double ReleaseAt=-100.;
+        double ArmSample=-100.;
+        TArray<FTransform> ReleasePose;
         double Owns=0.;               // How much a clip owns the body; the eyes follow its head
     };
 
@@ -716,9 +722,16 @@ void UPryorsBodyMesh::UpdateDown(const APryorsCharacter& Runner,const FVector& V
         UpdateComponentToWorld();
     if (bDown && !bDownSeen)
     {
+        auto& Fresh=ClipState(this);
+        Fresh.HelpRiseStart=Fresh.ReleaseAt=Fresh.ArmSample=-100.;
+        Fresh.bLeaving=Fresh.bInjecting=false;
+        Fresh.Still=1.f;
+        Fresh.ReleasePose.Reset();
+        CrawlCycle=CrawlMove=0.f;
         // DownAt is the server's clock; a late joiner or a long hitch skips straight to the rest pose.
-        FallStart=Runner.DownAt>0. && Now-Runner.DownAt<FallSeconds ? FMath::Min(Now,Runner.DownAt) : Now-10.;
-        bSnapFall=LastFinal.Num()>0 && Now-FallStart<FallSeconds;
+        const double FallLength=PryorsDownClip::Seconds(PryorsDownClip::EClip::Fall);
+        FallStart=Runner.DownAt>0. ? FMath::Min(Now,Runner.DownAt) : Now-10.;
+        bSnapFall=LastFinal.Num()>0 && Now-FallStart<FallLength;
         if (bSnapFall) DownSnap=LastFinal;
         RiseStart=-100;
     }
@@ -728,17 +741,22 @@ void UPryorsBodyMesh::UpdateDown(const APryorsCharacter& Runner,const FVector& V
         FDownClipState& St=ClipState(this);
         St.bRiseHelped=HelpWeight>.3f;
         St.RiseLength=PryorsDownClip::Seconds(St.bRiseHelped ? PryorsDownClip::EClip::HelpedRise : PryorsDownClip::EClip::Rise);
+        // The last part of the solo take is already upright. Hand it back
+        // to the equipped pose as soon as the planted step is complete.
+        if (!St.bRiseHelped) St.RiseLength=FMath::Min(St.RiseLength,2.18);
+        St.Still=1.f;
+        St.bLeaving=false;
         bSnapRise=!Runner.Out() && !Runner.Ride && St.RiseLength>0.;
         RiseStart=bSnapRise ? Now : -100.;
     }
     if (Runner.Out() || Runner.Ride) RiseStart=-100;
     bDownSeen=bDown;
     const double Speed=Velocity.Size2D();
-    CrawlMove=FMath::FInterpTo(CrawlMove,bDown ? float(FMath::SmoothStep(8.,70.,Speed)) : 0.f,Dt,8.f);
+    CrawlMove=FMath::FInterpTo(CrawlMove,bDown ? float(FMath::SmoothStep(5.,double(PryorsDown::CrawlSpeed),Speed)) : 0.f,Dt,8.f);
     if (bDown && Speed>5.)
     {
         CrawlTravel=FMath::Lerp(CrawlTravel,Velocity.GetSafeNormal2D(),1.-FMath::Exp(-10.*Dt)).GetSafeNormal2D(UE_SMALL_NUMBER,FVector(0,1,0));
-        CrawlCycle=FMath::Frac(CrawlCycle+float(Speed*Dt/PryorsDownClip::CrawlStride));
+        CrawlCycle=FMath::Frac(CrawlCycle+float(FMath::Min(Speed,double(PryorsDown::CrawlSpeed))*Dt/PryorsDownClip::CrawlStride));
     }
     const auto* Patient=Runner.Patient.Get();
     const bool bRevive=Runner.OnFootNow() && Patient && Patient->Downed() &&
@@ -748,20 +766,46 @@ void UPryorsBodyMesh::UpdateDown(const APryorsCharacter& Runner,const FVector& V
     const bool bHelp=bDown && Runner.Rescuer && Now>=Runner.RescueStart && Now<Runner.RescueEnd+.05;
     HelpWeight=FMath::FInterpConstantTo(HelpWeight,bHelp ? 1.f : 0.f,Dt,1.f/.4f);
     FDownClipState& St=ClipState(this);
-    St.Still=FMath::FInterpConstantTo(St.Still,Speed<40. ? 1.f : 0.f,Dt,4.f);
+    if (bHelp) St.AssistedAt=Now-Runner.RescueStart;
+    const bool bInject=bDown && Runner.Consuming==PryorsTrade::Syringe && Runner.ConsumeStart>0. && Now<Runner.ConsumeEnd;
+    if (bDown && bInject!=St.bInjecting && LastFinal.Num())
+    {
+        St.ReleaseAt=Now;
+        St.ReleasePose=LastFinal;
+    }
+    St.bInjecting=bInject;
     // The replicated rescue links clear before the paired stand-up finishes.
     if (bRevive) St.CameraPartner=Patient;
     else if (bHelp) St.CameraPartner=Runner.Rescuer.Get();
     if (bRevive)
     {
+        St.HelpRiseStart=-100.;
         St.ReviveAt=Now-Patient->RescueStart;
         St.PatientFrame=PatientFrameOf(*Patient);
     }
     else
     {
-        // The revive ran to its end: help the squad mate up, holding their hand.
-        if (St.ReviveAt>=PryorsDown::ReviveSeconds-.25 && !Runner.Downed()) St.HelpRiseStart=Now;
-        St.ReviveAt=-1.;
+        // The two replicated links can clear on different ticks. A late cancellation
+        // must never start a pull while the patient is still on the ground.
+        const auto* Partner=St.CameraPartner.Get();
+        if (St.ReviveAt>=PryorsDown::ReviveSeconds-.25 && Runner.OnFootNow() && Partner && Partner->OnFootNow())
+        {
+            St.Still=1.f;
+            St.bLeaving=false;
+            St.HelpRiseStart=Now;
+            St.ReviveAt=-1.;
+        }
+        else if (ReviveWeight<=0.f || !Runner.OnFootNow()) St.ReviveAt=-1.;
+    }
+    if (!bDown && !bRevive && IsRising(Now))
+    {
+        St.bLeaving|=Speed>35. || Runner.Consuming!=0 || Runner.Utility!=0 ||
+            Runner.ReloadUntil>Now || Runner.Aim>.2f || Now-Runner.ShownShotAt()<.12;
+        if (St.bLeaving)
+        {
+            St.Still=FMath::Max(0.f,St.Still-Dt/.20f);
+            if (St.Still<=0.f) RiseStart=St.HelpRiseStart=-100.;
+        }
     }
     if (!bRevive && !bHelp && !IsRising(Now) && ReviveWeight<=0.f && HelpWeight<=0.f)
         St.CameraPartner.Reset();
@@ -821,13 +865,13 @@ void UPryorsBodyMesh::BuildDown(TArrayView<FTransform> Pose,const FReferenceSkel
     if (!Mesh) return;
     const double Now=Runner.Clock(), Fall=Now-FallStart, Drop=Seconds(EClip::Fall);
     FMix Body, Part;
-    // Lying still: breathing and looking around, from where the fall settles.
+    // Both palms and knees support the resting body.
     if (!Sample(*Mesh,EClip::Downed,FMath::Max(0.,Fall-Drop),true,Body)) return;
     const double Move=FMath::SmoothStep(0.,1.,double(CrawlMove));
     if (Move>0.)
     {
         // The four crawls of the study, mixed by the travel in the body frame (+Y front, +X left).
-        // One cycle carries the body CrawlStride, so the forearms and knees do not slide.
+        // Advance the support cycle by the distance travelled.
         const double Ways[4]={FMath::Max(0.,CrawlTravel.Y),FMath::Max(0.,-CrawlTravel.Y),FMath::Max(0.,CrawlTravel.X),FMath::Max(0.,-CrawlTravel.X)};
         static const EClip Clips[4]={EClip::Forward,EClip::Backward,EClip::Left,EClip::Right};
         const double At=double(CrawlCycle)*Seconds(EClip::Forward);
@@ -843,18 +887,56 @@ void UPryorsBodyMesh::BuildDown(TArrayView<FTransform> Pose,const FReferenceSkel
     }
     // Revived: the patient's half of the study's revive, on the revive's own clock.
     const double Help=FMath::SmoothStep(0.,1.,double(HelpWeight));
-    if (Help>0. && Sample(*Mesh,EClip::RevivePatient,Now-Runner.RescueStart,false,Part)) Mix(Body,Part,Help);
-    // The syringe, stretched over the use.
-    if (Runner.Consuming==PryorsTrade::Syringe && Now<Runner.ConsumeEnd && Now>=Runner.ConsumeStart)
+    if (Help>0. && Sample(*Mesh,EClip::RevivePatient,ClipState(this).AssistedAt,false,Part)) Mix(Body,Part,Help);
+    // Retain the distance-driven support cycle while the right hand injects.
+    TArray<FTransform,TInlineAllocator<160>> Support;
+    double Pin=0.;
+    if (ClipState(this).bInjecting && Now>=Runner.ConsumeStart)
     {
         const double Weight=PryorsConsume::Blend(Runner.ConsumeStart,Runner.ConsumeEnd,Now);
         const EClip Injection=SyringeClip();
         const double At=PryorsConsume::Progress(Runner.ConsumeStart,Runner.ConsumeEnd,Now)*Seconds(Injection);
-        if (Weight>0. && Sample(*Mesh,Injection,At,false,Part)) Mix(Body,Part,Weight);
+        if (Weight>0. && Sample(*Mesh,Injection,At,false,Part))
+        {
+            if (Move>.001 && Fall>.73)
+            {
+                Support.SetNum(Pose.Num());
+                if (Apply(*Mesh,Body,Support,1.))
+                    Pin=Weight*FMath::SmoothStep(.73,.93,Fall)*FMath::SmoothStep(.001,.12,Move);
+            }
+            Mix(Body,Part,Weight);
+        }
     }
-    // The fall, handing over to lying still over its last quarter second.
-    if (Fall<Drop && Sample(*Mesh,EClip::Fall,Fall,false,Part)) Mix(Body,Part,1.-FMath::SmoothStep(Drop-.25,Drop,Fall));
-    Apply(*Mesh,Body,Pose,1.);
+    // Once the palms land, release the fall to movement or an early injection.
+    if (Fall<Drop && Sample(*Mesh,EClip::Fall,Fall,false,Part))
+        Mix(Body,Part,1.-FMath::SmoothStep(.73,.93,Fall));
+    if (!Apply(*Mesh,Body,Pose,1.) || Pin<=0.) return;
+
+    const auto& Skeleton=Mesh->GetRefSkeleton();
+    const auto* Tracks=DownClipMap(*Mesh,DownClipLibrary().Clips[int32(EClip::Downed)]);
+    const int32 Thigh=Skeleton.FindBoneIndex(TEXT("thigh_r"));
+    if (!Tracks || Thigh<=0) return;
+    const int32 Spine=Tracks->Spine, Wrist=Tracks->Arm[1][2];
+    const FTransform Grip=Pose[Wrist].GetRelativeTransform(Pose[Thigh]);
+    const FVector Shift=Support[Spine].GetLocation()-Pose[Spine].GetLocation();
+    for (int32 I=0;I<Pose.Num();++I)
+    {
+        if (I==Spine || Skeleton.BoneIsChildOf(I,Spine)) Pose[I].AddToTranslation(Shift*Pin);
+        else Pose[I].Blend(FTransform(Pose[I]),Support[I],float(Pin));
+    }
+    const FTransform Locked=Grip*Pose[Thigh];
+    const double Contact=FMath::SmoothStep(.4,.8,Now-Runner.ConsumeStart)*
+        FMath::SmoothStep(.4,.8,Runner.ConsumeEnd-Now);
+    for (int32 Side=0;Side<2;++Side)
+    {
+        const auto* Chain=Tracks->Arm[Side];
+        const int32 End=Chain[2];
+        const FTransform& Goal=Side ? Locked : Support[End];
+        const double Strength=Side ? Contact : Pin;
+        ClipReach(Pose,Skeleton,Chain,FMath::Lerp(Pose[End].GetLocation(),Goal.GetLocation(),Strength));
+        const FQuat Delta=Goal.GetRotation()*Pose[End].GetRotation().Inverse();
+        ClipCarry(Pose,Skeleton,End,FQuat::Slerp(FQuat::Identity,Delta,Strength),Pose[End].GetLocation());
+    }
 }
 
 void UPryorsBodyMesh::FinishDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner,double Turned)
@@ -872,6 +954,33 @@ void UPryorsBodyMesh::FinishDown(TArrayView<FTransform> Pose,const FReferenceSke
         St.DownTurned=Turned;
         // From the live pose into the fall over its first fifth of a second.
         const double T=Now-FallStart;
+        if (Now-St.ReleaseAt<.16)
+            PryorsDownPose::Blend(Pose,St.ReleasePose,Ref,FMath::SmoothStep(0.,.16,Now-St.ReleaseAt));
+        else St.ReleasePose.Reset();
+        // Keep the elbow and wrist on a continuous arc across hitches and
+        // interrupted holds. Rotate descendants about their joint, never
+        // interpolate bone positions through the elbow.
+        if (T>.93 && St.ArmSample>=0. && LastFinal.Num()==Pose.Num())
+        {
+            const double Step=FMath::DegreesToRadians(FMath::Clamp((Now-St.ArmSample)*1080.,4.,36.));
+            if (const auto* Tracks=DownClipMap(*Mesh,DownClipLibrary().Clips[int32(EClip::Downed)]))
+            {
+                for (const auto& Chain:Tracks->Arm)
+                {
+                    const FQuat Goals[]={Pose[Chain[0]].GetRotation(),Pose[Chain[1]].GetRotation(),Pose[Chain[2]].GetRotation()};
+                    for (int32 J=0;J<3;++J)
+                    {
+                        const int32 Bone=Chain[J];
+                        const FQuat From=LastFinal[Bone].GetRotation();
+                        const double Angle=From.AngularDistance(Goals[J]);
+                        const FQuat To=Angle>Step ? FQuat::Slerp(From,Goals[J],Step/Angle) : Goals[J];
+                        const FQuat Adjust=(To*Pose[Bone].GetRotation().Inverse()).GetNormalized();
+                        if (!Adjust.IsIdentity(1.e-6)) ClipCarry(Pose,Ref,Bone,Adjust,Pose[Bone].GetLocation());
+                    }
+                }
+            }
+        }
+        St.ArmSample=Now;
         if (bSnapFall && T<.2 && DownSnap.Num()==Pose.Num()) PryorsDownPose::Blend(Pose,DownSnap,Ref,FMath::SmoothStep(0.,1.,T/.2));
         return;
     }
@@ -887,12 +996,12 @@ void UPryorsBodyMesh::FinishDown(TArrayView<FTransform> Pose,const FReferenceSke
         return;
     }
     // Reviving a squad mate: kneeling at the patient's shoulder as in the study, on the patient's clock.
-    const auto* Patient=Runner.Patient.Get();
-    if (ReviveWeight>0.f && Patient)
+    if (ReviveWeight>0.f && St.ReviveAt>=0.)
     {
-        const double Weight=FMath::SmoothStep(0.,1.,double(ReviveKneelWeight()));
-        const FTransform Place=HelperFrame(PatientFrameOf(*Patient))*GetComponentTransform().Inverse();
-        if (Sample(*Mesh,EClip::ReviveHelper,Now-Patient->RescueStart,false,Clip) && Apply(*Mesh,Clip,Pose,Weight,Place))
+        const double Weight=FMath::SmoothStep(0.,1.,double(ReviveKneelWeight()))*
+            FMath::SmoothStep(StowSeconds,StowSeconds+.14,St.ReviveAt);
+        const FTransform Place=HelperFrame(St.PatientFrame)*GetComponentTransform().Inverse();
+        if (Sample(*Mesh,EClip::ReviveHelper,St.ReviveAt,false,Clip) && Apply(*Mesh,Clip,Pose,Weight,Place))
             St.Owns=Weight;
         return;
     }

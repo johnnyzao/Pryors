@@ -37,8 +37,13 @@ namespace
         const FVector ToTarget=Target-A;
         const double Span=FMath::Clamp(ToTarget.Size(),FMath::Abs(Upper-Lower)+.5,Upper+Lower-.05);
         const FVector Dir=ToTarget.GetSafeNormal();
-        FVector Bend=(B-A)-Dir*FVector::DotProduct(B-A,Dir);
+        // Carry the original bend plane with the reach. Projecting the old
+        // elbow onto the new axis flips its side near full extension.
+        const FVector Original=(C-A).GetSafeNormal();
+        if (Original.IsNearlyZero() || Dir.IsNearlyZero()) return;
+        FVector Bend=(B-A)-Original*FVector::DotProduct(B-A,Original);
         if (!Bend.Normalize()) return;
+        Bend=FQuat::FindBetweenNormals(Original,Dir).RotateVector(Bend);
         const double Cos=FMath::Clamp((Upper*Upper+Span*Span-Lower*Lower)/(2.*Upper*Span),-1.,1.);
         const FVector Elbow=A+Dir*Upper*Cos+Bend*Upper*FMath::Sqrt(1.-Cos*Cos);
         const FQuat HandTurn=Pose[Bones[2]].GetRotation();
@@ -53,7 +58,7 @@ namespace
     {
         TArray<FName> Names;
         TArray<float> Data;
-        int32 Frames=0, Width=0;
+        int32 Frames=0, Width=0, ContactOffset=0, DeltaOffset=0;
         float Hz=0, Duration=0;
         bool bValid=false;
 
@@ -64,10 +69,13 @@ namespace
             FMemoryReader Reader(Bytes);
             uint32 Magic=0,Version=0,Bones=0,Count=0;
             Reader << Magic << Version << Bones << Count << Hz << Duration;
-            if (Magic!=0x42475245 || Version!=2 || !Bones || Bones>512 || Count<2 || Count>4000 || !(Hz>0) || !(Duration>0 && Duration<30))
+            if (Magic!=0x42475245 || (Version!=2 && Version!=3) || !Bones || Bones>512 || Count<2 || Count>4000 || !(Hz>0) || !(Duration>0 && Duration<30))
                 return false;
             Frames=int32(Count);
-            Width=4+4*int32(Bones)+DownClipContacts;
+            ContactOffset=4+4*int32(Bones);
+            Width=ContactOffset+DownClipContacts;
+            // ERGB 3 appends local XYZ offsets in cm to retain the fitted fingers.
+            if (Version==3) { DeltaOffset=Width; Width+=3*int32(Bones); }
             for (uint32 I=0;I<Bones;++I)
             {
                 uint16 Length=0;
@@ -223,8 +231,13 @@ bool PryorsDownClip::Sample(const USkeletalMesh& Mesh,EClip Clip,double Time,boo
         const float* QA=A+4+4*K;
         const float* QB=B+4+4*K;
         Out.Local[I].SetRotation(FQuat::Slerp(FQuat(QA[0],QA[1],QA[2],QA[3]),FQuat(QB[0],QB[1],QB[2],QB[3]),Alpha).GetNormalized());
+        if (C.DeltaOffset)
+        {
+            const int32 J=C.DeltaOffset+3*K;
+            Out.Local[I].AddToTranslation(FMath::Lerp(FVector(A[J],A[J+1],A[J+2]),FVector(B[J],B[J+1],B[J+2]),Alpha));
+        }
     }
-    const int32 Tail=C.Width-DownClipContacts;
+    const int32 Tail=C.ContactOffset;
     for (int32 K=0;K<DownClipContacts;++K) Out.Contacts[K]=FMath::Lerp(A[Tail+K],B[Tail+K],float(Alpha));
     Out.bValid=true;
     return true;
@@ -314,10 +327,9 @@ bool PryorsDownClip::Apply(const USkeletalMesh& Mesh,const FMix& In,TArrayView<F
     if (!Place.Equals(FTransform::Identity,1e-4))
         for (FTransform& Bone:Component) Bone=Bone*Place;
     const float W=float(FMath::Min(Weight,1.));
-    for (int32 I=0;I<Pose.Num();++I)
-    {
-        if (W>=1.f) Pose[I]=Component[I];
-        else Pose[I].Blend(FTransform(Pose[I]),Component[I],W);
-    }
+    // Crossfade joint rotations in parent space. Interpolating world positions
+    // shortens the upper arm and can invert the elbow during a handover.
+    if (W<1.f) PryorsDownPose::Blend(Component,Pose,Ref,W);
+    for (int32 I=0;I<Pose.Num();++I) Pose[I]=Component[I];
     return true;
 }

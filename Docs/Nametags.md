@@ -4,6 +4,8 @@
 
 ## Rules in play
 
+- **Dazed (Forward knock, 26 December 2026).** While a visible player is knocked, anchor [Dazed](../Assets/Interface/HUD/HitMarks/Dazed.png) 23 cm above the animated head. Keep the team cue and the aimed name above it. Use the same 50 m limit and line of sight as the dot. Clear the icon on recovery or elimination. The marker is independent of the attacker's one-shot KnockPunch.
+
 - **Without aiming at them:** each visible player shows only a dot, green for friends and red for any enemy, also in the Bay. Bots count as enemies.
 - **Range:** the dot appears up to 50 m.
   - A player counts as visible when the camera has a clear line to the head, chest or hips of the posed body (`PryorsShot::SightPoints`), not to the movement capsule. A lone arm or foot shows no dot, but aiming at it still reveals the name (24 December 2026).

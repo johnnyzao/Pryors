@@ -8,6 +8,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsBodyMesh.h"
+#include "PryorsDownClip.h"
 #include "PryorsConnection.h"
 #include "PryorsBlockShop.h"
 #include "PryorsTradeRules.h"
@@ -614,7 +615,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     // Reviving a squad mate also stows the weapon and frees both hands.
     const bool bReviving=OnFootNow() && Patient!=nullptr;
     // So does a lock: the pick and the wrench take both.
-    const bool bConsuming=HandsTaken() || bReviving;
+    const bool bRescueStow=bReviving && Patient->RescueStart>0. && Now-Patient->RescueStart<PryorsDownClip::StowSeconds;
+    const bool bConsuming=HandsTaken() || (bReviving && !bRescueStow);
     // A dry press leaves the carry alone. The last real shot keeps its normal hold time.
     const bool bSightRequested=Local ? (bAiming || (bFiring && Ammo()>0)) : bAimPose;
     auto& Throw=CastChecked<UPryorsBodyMesh>(GetMesh())->Throw;
@@ -710,7 +712,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     const bool bPutAway=Consuming && !bJustShot && Now<ConsumeEnd && Beat!=PryorsConsume::EBeat::Draw &&
         (Beat==PryorsConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=PryorsConsume::ShotPause(Consuming));
     // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
-    if (bWorldGesture) Gesture.Tick(Carry || bPutAway || Unlock.bStow || HackGesture.bStow ? INDEX_NONE : Design,
+    if (bWorldGesture) Gesture.Tick(Carry || bRescueStow || bPutAway || Unlock.bStow || HackGesture.bStow ? INDEX_NONE : Design,
+        bRescueStow ? Dt*.406/PryorsDownClip::StowSeconds :
         bPutAway ? Dt*.406/PryorsConsume::StowTime(Consuming) : Unlock.bStow ? Dt*.406/PryorsUnlock::Stow : HackGesture.bStow ? Dt*.406/PryorsHackGesture::Stow : Dt);
     // The recorded hands start and end over a moving arm, also with the weapons that share their clip.
     if (bSupplyShown!=bConsuming && !bReviving && Consuming &&
@@ -882,7 +885,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         Body->SetUpCarry((bGun || (Held && !Utility && !Carry) || (Releasing && Age>.32)) && !bRagdoll && !HasCase() && Action!=2,Dt);
     }
     // The weapon comes back once the runner is up again, not while still on one knee.
-    const bool bStow=Downed() || Tumbling() || bReviving || CastChecked<UPryorsBodyMesh>(GetMesh())->IsRising(Clock()+.15);
+    const bool bStow=Downed() || Tumbling() || (bReviving && !bRescueStow) ||
+        (!bJustShot && CastChecked<UPryorsBodyMesh>(GetMesh())->IsRising(Now+PryorsDownClip::DrawLead));
     UpdateConsume(Carry);
     // Keep the weapon on the sling during Arco. Restore the canonical socket on
     // every exit, including a shot, damage, an item switch or a live A/B change.
@@ -922,8 +926,17 @@ void APryorsCharacter::UpdateRig(float Dt)
             if (OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
             if (BodySupply && !ShowConsumeGesture() && BodySupply->IsVisible()) BodySupply->SetVisibility(false);
         }
-        // Back on the feet or done reviving: the next update redraws the weapon.
-        else if (Stowing->bStowed) LastPose=INDEX_NONE;
+        // The draw has already run under the recovery. Restore the selected
+        // model on this tick without invalidating the next pose or its gesture.
+        else if (Stowing->bStowed && !bConsuming && !Carry && !Releasing)
+        {
+            if (bWorldGesture && !Gesture.Visible() && !Gesture.Active())
+            {
+                Gesture.Initialized=false;
+                Gesture.Tick(Design,0.);
+            }
+            if (bGun || Held || Throw.bGun) OuterProp->SetVisibility(true,true);
+        }
         Stowing->bStowed=bStow;
     }
     // Until the hand is at the belt the weapon stays in it, if there was one. A grenade put away goes back there.
@@ -935,6 +948,11 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
 #if !UE_BUILD_SHIPPING
+    static const bool bTraceRecovery=FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery"));
+    if (bTraceRecovery && Local)
+        UE_LOG(LogTemp,Display,TEXT("DOWN_HANDS t=%.3f down=%d stowed=%d shown=%d gun=%d held=%d supply=%d syringe=%d"),
+            Now,int32(Downed()),int32(bStow),int32(OuterProp->IsVisible() && OuterProp->GetStaticMesh()),
+            int32(bGun),int32(Held),int32(BodySupply && BodySupply->IsVisible()),int32(Consuming==PryorsTrade::Syringe));
     static const bool bNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsGestureNet"));
     if (bNetTest) PryorsGestureTest::Network(*this,Gesture,OuterProp->IsVisible(),Local ? bAiming : bAimPose,Action==3);
 #endif

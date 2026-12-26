@@ -18,7 +18,7 @@ namespace PryorsDown
     constexpr double ReviveReach=220.;
     constexpr double ReviveKeep=260.;
     // Crawl speed while knocked (cm/s).
-    constexpr float CrawlSpeed=110.f;
+    constexpr float CrawlSpeed=60.f;
     constexpr int SquadSize=3;
 
     // Knock health lost per second of bleeding. Bleeding pauses while a revive or injection runs.

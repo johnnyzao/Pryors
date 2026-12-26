@@ -1,4 +1,4 @@
-"""Measure both wrists in a 4 s ERGB v2 syringe clip using the study rig bind pose.
+"""Measure both wrists in a 4 s ERGB v2 or v3 syringe clip using the study rig bind pose.
 
 Obtain the bind pose with Tools/Atelier/Gesture11Ref.py or use the equivalent
 reference exported by the GASP baker. World rotations use Unreal's XYZW order.
@@ -22,8 +22,8 @@ CLIPS = ROOT / "Assets/Characters/Motion/Downed"
 def read_clip(path):
     data = path.read_bytes()
     magic, version, bones, frames, hz, duration = HEADER.unpack_from(data)
-    if (magic, version, bones, frames, hz, duration) != (b"ERGB", 2, 88, 241, 60., 4.):
-        raise ValueError(f"{path.name}: expected ERGB v2, 88 bones, 241 frames at 60 Hz")
+    if version not in (2, 3) or (magic, bones, frames, hz, duration) != (b"ERGB", 88, 241, 60., 4.):
+        raise ValueError(f"{path.name}: expected ERGB v2 or v3, 88 bones, 241 frames at 60 Hz")
     names = []
     pos = HEADER.size
     for _ in range(bones):
@@ -34,7 +34,7 @@ def read_clip(path):
         names.append(data[pos:pos + length].decode("ascii"))
         pos += length
 
-    width = 4 + bones * 4 + CONTACTS
+    width = 4 + bones * 4 + CONTACTS + (bones * 3 if version == 3 else 0)
     if len(set(names)) != bones or (len(data) - pos) != width * frames * 4:
         raise ValueError(f"{path.name}: duplicated bone name or invalid frame length")
     values = np.frombuffer(data, dtype="<f4", offset=pos).reshape(frames, width).astype(float)
@@ -43,7 +43,12 @@ def read_clip(path):
     times = np.arange(frames) / hz
     if not np.allclose(values[:, 0], times, atol=1e-5, rtol=0):
         raise ValueError(f"{path.name}: invalid frame times")
-    pose = values[:, 4:-CONTACTS].reshape(frames, bones, 4)
+    if version == 3:
+        offsets = values[:, 4 + bones * 4 + CONTACTS:].reshape(frames, bones, 3)
+        for i, name in enumerate(names):
+            if not name.startswith(("index_", "middle_", "ring_", "pinky_", "thumb_")) and np.any(offsets[:, i]):
+                raise ValueError(f"{path.name}: unexpected translation on {name}")
+    pose = values[:, 4:4 + bones * 4].reshape(frames, bones, 4)
     if not np.allclose(np.linalg.norm(pose, axis=2), 1., atol=1e-3, rtol=0):
         raise ValueError(f"{path.name}: invalid quaternion length")
     return names, times, pose
@@ -101,13 +106,42 @@ def angles(side, pose, names, bind):
         yield [wrap(math.degrees(v)) for v in (flex, deviation, twist, bend)]
 
 
-def check_elbow(pose, names, bind):
+def driver_bind():
+    raw = json.loads((ROOT / "Tools/Atelier/Downed/source/movimento.json").read_text())
+    bind = {}
+    for bone, parent, point in zip(raw["bones"], raw["parents"], raw["ref"]):
+        bind[bone] = {"world": unit(np.array(point[3:])), "position": np.array(point[:3]), "parent": parent}
+        if parent in bind:
+            delta = bind[bone]["position"] - bind[parent]["position"]
+            bind[bone]["offset"] = rotate(inverse(bind[parent]["world"]), delta)
+    return bind
+
+
+def driver_angles(side, pose, names, bind):
+    """SK_Model_F uses local X for forearm twist and local Z and Y for wrist swing."""
+    hand, forearm = "hand_" + side, "lowerarm_" + side
+    ref = mul(inverse(bind[forearm]["world"]), bind[hand]["world"])
+    rest = 2 * math.atan2(ref[0], ref[3])
+    for q in pose[:, names.index(hand)]:
+        q = unit(q if q[3] >= 0 else -q)
+        twist = unit(q * [1, 0, 0, 1])
+        swing = mul(q, inverse(twist))
+        axis_length = np.linalg.norm(swing[:3])
+        angle = 2 * math.atan2(axis_length, swing[3])
+        factor = angle / axis_length if axis_length > 1e-8 else 2
+        roll = 2 * math.atan2(twist[0], twist[3]) - rest
+        yield [wrap(math.degrees(x)) for x in (-swing[2] * factor, swing[1] * factor, roll, angle)]
+
+
+def check_elbow(pose, names, bind, driver=False):
     """A bent arm can satisfy the flexion limit while the forearm spins around its axis."""
     upper, lower, hand = "upperarm_r", "lowerarm_r", "hand_r"
     # Rua_M visible bind plane, cross(elbow - shoulder, wrist - elbow) converted
     # to UE axes. The study rig drives it but has a different rest-plane normal.
     hinge = unit(np.array([.79454812, .05739366, -.60448264]))
     axis = {n: rotate(inverse(np.array(bind[n]["world"])), hinge) for n in (upper, lower)}
+    if driver:
+        axis = {n: np.array([0., 0., 1.]) for n in (upper, lower)}
     chain = []
     bone = lower
     while bone in names:
@@ -136,31 +170,39 @@ def check_elbow(pose, names, bind):
 
 def check(path, bind, expected_names):
     names, times, pose = read_clip(path)
+    driver = HEADER.unpack_from(path.read_bytes())[1] == 3
+    if driver:
+        bind = driver_bind()
     if names != expected_names:
         raise ValueError(f"{path.name}: bone list differs from syringe.bin")
     contact = (times >= 1.35) & (times <= 3.0)
     failed = False
     print(f"{path.name}: {len(times)} poses a 60 Hz")
     if path.name == "syringe_gasp.bin":
-        failed |= check_elbow(pose, names, bind)
+        failed |= check_elbow(pose, names, bind, driver)
         grip = np.fromfile(path.with_name("syringe_gasp_grip.bin"), "<f4").reshape(241, 7)
         if not np.isfinite(grip).all() or not np.allclose(np.linalg.norm(grip[:, 3:], axis=1), 1., atol=1e-4):
             raise ValueError("Invalid hand-relative grip track")
     for side in "rl":
-        values = np.array(list(angles(side, pose, names, bind)))
+        measure = driver_angles if driver else angles
+        values = np.array(list(measure(side, pose, names, bind)))
+        # Only the right hand delivers the injection. The grounded palm needs extension.
+        support = (75., 25., 95.)
+        if driver:
+            failed |= bool(np.any(values[:, 0] < -70.0001))
         for window, mask, limits in (
-            ("contacto", contact, (25., 15., 95.)),
-            ("resto", ~contact, (45., 25., 95.)),
+            ("contacto", contact, support if driver and side == "l" else (25., 15., 95.)),
+            ("resto", ~contact, support if driver else (45., 25., 95.)),
         ):
             results = []
-            for axis, name in enumerate(("flexão", "desvio", "pronação", "ângulo antebraço-mão")):
+            for axis, name in enumerate(("flexÃ£o", "desvio", "pronaÃ§Ã£o", "Ã¢ngulo antebraÃ§o-mÃ£o")):
                 samples = np.abs(values[mask, axis])
                 worst = int(samples.argmax())
                 limit = limits[axis] if axis < len(limits) else math.inf
                 bad = int(np.count_nonzero(samples > limit + 1e-4))
                 failed |= bad > 0
-                suffix = f" ({bad} fora de ±{limit:g}°)" if bad else ""
-                results.append(f"{name} {samples[worst]:.2f}° aos {times[mask][worst]:.3f}s{suffix}")
+                suffix = f" ({bad} fora de Â±{limit:g}Â°)" if bad else ""
+                results.append(f"{name} {samples[worst]:.2f}Â° aos {times[mask][worst]:.3f}s{suffix}")
             print(f"  punho {side} / {window}: " + ", ".join(results))
     print(f"PRYORS_TEST {'FAIL' if failed else 'PASS'} syringe_wrists {path.name}")
     return failed

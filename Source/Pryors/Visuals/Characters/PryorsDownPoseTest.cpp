@@ -52,6 +52,8 @@ namespace PryorsDownPoseTest
         if (Origin<0)
         {
             Origin=Now;
+            if (FParse::Param(FCommandLine::Get(),TEXT("AimLeft")))
+                R.PerspectiveOptions.ShoulderMode=PryorsSettings::EShoulderMode::Left;
             FParse::Value(FCommandLine::Get(),TEXT("DownShots="),Folder);
             FParse::Value(FCommandLine::Get(),TEXT("DownSkin="),SkinFolder);
             if (bPerf) { Folder.Reset(); SkinFolder.Reset(); }
@@ -77,13 +79,14 @@ namespace PryorsDownPoseTest
                 if (IConsoleVariable* Var=IConsoleManager::Get().FindConsoleVariable(Name)) Var->Set(0,ECVF_SetByConsole);
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST down_pose start mate=%d"),Mate.IsValid());
         }
-        if (PC->MyHUD && PC->MyHUD->bShowHUD) PC->MyHUD->bShowHUD=false;
+        if (PC->MyHUD)
+            PC->MyHUD->bShowHUD=FParse::Param(FCommandLine::Get(),TEXT("DownHUD")) && Mate.IsValid() && Mate->Downed();
         const double T=Now-Origin;
         const FVector Fwd=R.GetActorForwardVector(), Right=R.GetActorRightVector(), Up=FVector::UpVector;
         const FVector Floor=R.GetActorLocation()-Up*R.GetSimpleCollisionHalfHeight();
         // Camera framings around the runner, relative to its own facing.
         // Own is the player's own (shoulder) camera.
-        enum EView { Front34, Profile, Back, Hands, Own, Wide, InjectionClose, InjectionProfile };
+        enum EView { Front34, Profile, Back, Hands, Own, Wide, InjectionClose, InjectionProfile, Equipment };
         const auto View=[&](EView Kind)
         {
             if (Kind==Own) { PC->SetViewTarget(&R); return; }
@@ -101,10 +104,17 @@ namespace PryorsDownPoseTest
                 const FVector Hip=R.GetMesh()->GetBoneLocation(TEXT("thigh_r"));
                 const FVector Knee=R.GetMesh()->GetBoneLocation(TEXT("calf_r"));
                 Look=FMath::Lerp(Hand,FMath::Lerp(Hip,Knee,.35),.45);
-                Eye=Look+Right*80.+Fwd*24.+Up*44.;
+                Eye=Look+Right*39.-Fwd*68.+Up*23.;
                 break;
             }
-            case InjectionProfile: Eye=Floor+Right*225.+Up*63.; Look=Floor+Up*37.; break;
+            case Equipment:
+                Look=Floor+Up*117.;
+                Eye=Look+Right*128.+Fwd*158.+Up*12.;
+                break;
+            case InjectionProfile:
+                Look=Floor+Up*37.;
+                Eye=Look+Right*179.-Fwd*80.+Up*32.;
+                break;
             default: Eye=Floor+Fwd*260.-Right*260.+Up*170.; Look=Floor+Right*40.+Up*50.; break;
             }
             Lens->SetActorLocationAndRotation(Eye,(Look-Eye).Rotation());
@@ -132,7 +142,7 @@ namespace PryorsDownPoseTest
             {16.,1,Front34,TEXT("knock")},
             {17.,6,Hands,TEXT("syringe")},
             {17.5,0,Hands,TEXT("25_syringe_draw")},{17.85,0,Hands,TEXT("26_syringe_show")},{18.2,0,Front34,TEXT("27_syringe_windup")},
-            {18.42,0,Hands,TEXT("28_syringe_stab")},{19.,0,Profile,TEXT("29_syringe_press")},{19.9,0,Hands,TEXT("30_syringe_out")},
+            {18.42,0,InjectionClose,TEXT("28_syringe_stab")},{19.,0,InjectionProfile,TEXT("29_syringe_press")},{19.9,0,InjectionClose,TEXT("30_syringe_out")},
             {20.55,0,Front34,TEXT("31_syringe_toss")},{20.85,0,Front34,TEXT("32_syringe_floor")},
             {21.,10,Front34,TEXT("stand")},{21.3,0,Front34,TEXT("33_syringe_rise")},{22.4,0,Profile,TEXT("33b_alone_rise_mid")},{23.8,0,Front34,TEXT("33c_alone_rise_done")},
             {25.,7,Own,TEXT("own")},{25.5,0,Own,TEXT("34_own_standing")},
@@ -150,9 +160,11 @@ namespace PryorsDownPoseTest
             {13.,1,InjectionProfile,TEXT("knock")},{14.5,6,InjectionProfile,TEXT("syringe")},
             {16.2,0,InjectionProfile,TEXT("perfil_golpe")},{16.7,0,InjectionProfile,TEXT("perfil_embolo")},
             {17.5,0,InjectionProfile,TEXT("perfil_saida")},{18.5,10,InjectionProfile,TEXT("stand")},
+            {18.9,13,InjectionProfile,TEXT("walk_out")},{19.4,14,InjectionProfile,TEXT("stop_after_exit")},{19.9,0,Equipment,TEXT("weapon_ready")},
             {22.,1,Own,TEXT("knock")},{23.5,6,Own,TEXT("syringe")},
             {25.2,0,Own,TEXT("jogador_golpe")},{25.7,0,Own,TEXT("jogador_embolo")},
             {26.5,0,Own,TEXT("jogador_saida")},{27.5,10,Own,TEXT("stand")},
+            {27.86,15,Own,TEXT("select_item")},{28.6,0,Equipment,TEXT("item_ready")},
             {30.,9,Own,TEXT("end")}};
         const TArrayView<const FBeat> Schedule=bSyringeOnly
             ? MakeArrayView(InjectionBeats) : MakeArrayView(Beats);
@@ -170,10 +182,33 @@ namespace PryorsDownPoseTest
             }
         }
         PriorFrame=WallNow;
+        if (FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery")) && R.Downed())
+        {
+            static FQuat Previous[4];
+            static double Last=-1.;
+            const TCHAR* Joints[]={TEXT("lowerarm_l"),TEXT("hand_l"),TEXT("lowerarm_r"),TEXT("hand_r")};
+            double Peak=0.;
+            for (int32 J=0;J<4;++J)
+            {
+                const FQuat Rotation=R.GetMesh()->GetSocketTransform(Joints[J],RTS_Component).GetRotation();
+                if (Last>=0. && T>Last && T-Last<.1)
+                    Peak=FMath::Max(Peak,FMath::RadiansToDegrees(Rotation.AngularDistance(Previous[J])));
+                Previous[J]=Rotation;
+            }
+            UE_LOG(LogTemp,Display,TEXT("DOWN_ARMS t=%.4f dt=%.4f step=%.2f"),T,T-Last,Peak);
+            Last=T;
+        }
         static int32 Move=0;
         if (Move==1) R.AddMovementInput(Fwd,1.f);
         if (Move==2) R.AddMovementInput(-Right,1.f);
         if (Move==3) R.AddMovementInput(-Fwd,1.f);
+        if (bSyringeOnly && Injections==1 && T>7.72 && T<8.4 &&
+            FParse::Param(FCommandLine::Get(),TEXT("DownInterrupt")) && R.Consuming==PryorsTrade::Syringe)
+        {
+            R.Consuming=0;
+            R.ConsumeStart=R.ConsumeEnd=0.;
+            if (auto* Owner=Cast<APryorsPlayerController>(PC)) Owner->Applying=0;
+        }
         auto* Other=Mate.Get();
         if (Other && R.Rescuer==Other)
         {
@@ -230,6 +265,7 @@ namespace PryorsDownPoseTest
             case 6:
                 StartAt=T;
                 ++Injections;
+                if (bSyringeOnly && Injections==2 && FParse::Param(FCommandLine::Get(),TEXT("DownMoving"))) Move=1;
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST syringe_variant=%s attempt=%d design=%d"),
                     PryorsDownClip::SyringeClip()==PryorsDownClip::EClip::SyringeGASP ? TEXT("B") : TEXT("A"),Injections,R.DesignIndex());
                 R.Consuming=PryorsTrade::Syringe;
@@ -244,7 +280,19 @@ namespace PryorsDownPoseTest
                 }
                 break;
             case 10:
+                Move=0;
                 if (R.Downed()) { R.Consuming=0; R.StandUp(PryorsDown::SyringeHealth); }
+                break;
+            case 13:
+                if (FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery"))) Move=1;
+                break;
+            case 14: Move=0; break;
+            case 15:
+                if (FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery")))
+                {
+                    R.Utility=1;
+                    UE_LOG(LogTemp,Display,TEXT("DOWN_ITEM t=%.3f"),R.Clock());
+                }
                 break;
             case 7: View(Own); break;
             case 8:

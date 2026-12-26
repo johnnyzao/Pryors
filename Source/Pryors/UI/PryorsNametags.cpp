@@ -10,6 +10,7 @@
 #include "PryorsGuild.h"
 #include "PryorsCaldera.h"
 #include "Engine/GameInstance.h"
+#include "Engine/Texture2D.h"
 #include "EngineUtils.h"
 #include "Misc/ConfigCacheIni.h"
 #include "HAL/PlatformApplicationMisc.h"
@@ -475,6 +476,8 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
     };
     const auto HeadOf=[](const APryorsCharacter& Other)
     {
+        if (Other.Downed())
+            return PryorsShot::SightPoints(Other).Points[0]+FVector(0,0,23.);
         return Other.GetActorLocation()+FVector(0,0,Other.GetSimpleCollisionHalfHeight()+10);
     };
 
@@ -529,10 +532,25 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
         const bool bFriend=PryorsPings::AreAllies(Self,*Other);
         FV Screen;
         if (!PC.ProjectWorldLocationToScreen(Head,Screen,true)) continue;
-        const FV At=Screen/B.Scale;
+        FV At=Screen/B.Scale;
         const float K=FMath::Clamp(1.15f-Dist*.00012f,.6f,1.1f);
         const float U=Unit*K;
         const FLinearColor C=bFriend ? FriendC : EnemyC;
+
+        // Keep the team cue and the stamp above Dazed, using the same occlusion rules.
+        if (Other->Downed() && Dist<=DotRange)
+        {
+            static TWeakObjectPtr<UTexture2D> Dazed;
+            if (!Dazed.IsValid())
+                Dazed=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Dazed.Dazed"));
+            if (UTexture2D* Icon=Dazed.Get())
+            {
+                const float Size=24.f*K;
+                At.Y-=Size;
+                B.HUD.DrawTexture(Icon,(At.X-Size*.5f)*B.Scale,At.Y*B.Scale,Size*B.Scale,Size*B.Scale,
+                    0,0,1,1,FLinearColor::White,BLEND_Translucent);
+            }
+        }
 
         // Reuse the visible tag only. Never reveal a hidden speaker through cover.
         if (Voice && Voice->Speaking(Other->GetPlayerState<APryorsPlayerState>()))
