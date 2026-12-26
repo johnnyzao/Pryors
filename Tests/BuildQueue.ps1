@@ -11,9 +11,9 @@ function New-Copy([string]$Name) {
     Set-Content -LiteralPath "$fixture/$Name/Pryors.uproject" -Value '{}'
     Set-Content -LiteralPath "$fixture/$Name/source.txt" -Value 'one' -NoNewline
 }
-function Start-Build([string]$Name,[int]$Slots=2) {
+function Start-Build([string]$Name,[int]$Slots=2,[string]$More='') {
     $out="$fixture/out-$($runs.Count).txt"
-    $run=Start-Process powershell.exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Project `"$fixture/$Name/Pryors.uproject`" -EngineRoot `"$fixture/engine`" -Slots $Slots -SpareMemoryGB 0 -StartGap 1"
+    $run=Start-Process powershell.exe -PassThru -WindowStyle Hidden -RedirectStandardOutput $out -ArgumentList "-NoProfile -ExecutionPolicy Bypass -File `"$script`" -Project `"$fixture/$Name/Pryors.uproject`" -EngineRoot `"$fixture/engine`" -Slots $Slots -SpareMemoryGB 0 -StartGap 1 $More"
     [void]$run.Handle
     $run | Add-Member Out $out
     [void]$runs.Add($run)
@@ -50,10 +50,20 @@ public static class Fake {
         Say(trace, "start|" + copy + "|" + source + "|" + DateTime.UtcNow.Ticks + "|" + id);
         string dll = Path.Combine(dir, "Binaries", "Win64", "UnrealEditor-Pryors.dll");
         Thread.Sleep(File.Exists(dll) ? 200 : 4000);
+        while (File.Exists(Path.Combine(dir, "hold.txt"))) Thread.Sleep(100);
         int code = source == "broken" ? 6 : 0; string error = "error C1";
         if (source == "link") {
             try { File.WriteAllText(dll, "new"); } catch (IOException) { code = 6; error = "LINK : fatal error LNK1104: cannot open file '" + dll + "'"; }
         }
+        // Every .cpp holding BAD fails the way the compiler reports it.
+        string code_dir = Path.Combine(dir, "Source"), said = "";
+        if (Directory.Exists(code_dir)) foreach (var file in Directory.GetFiles(code_dir, "*.cpp", SearchOption.AllDirectories))
+            if (File.ReadAllText(file).Contains("BAD")) {
+                said += " Compile [x64] " + Path.GetFileName(file) + ": Exited with error code 2 . The build will fail.\r\n"
+                    + file + "(3,5): error C4459: hidden name\r\n"; code = 6;
+            }
+        if (said != "") error = said;
+        Say(trace + ".limit", Environment.GetEnvironmentVariable("UnrealBuildTool_ParallelExecutor__StopCompilationAfterNumErrors") ?? "none");
         File.WriteAllText(log, code == 0 ? "Result: Succeeded" : error + "\r\nResult: Failed");
         Say(trace, "end|" + copy + "|" + source + "|" + DateTime.UtcNow.Ticks + "|" + id);
         return code;
@@ -123,6 +133,49 @@ public static class Fake {
         Confirm ($open.ExitCode -eq 0 -and (Get-Content -Raw $dll) -eq 'new') "A DLL in use blocked the link: $(Get-Content -Raw $open.Out)"
         Confirm ((New-Object IO.StreamReader $game).ReadToEnd() -eq 'old') 'The open game lost its DLL.'
     } finally { $game.Dispose() }
+
+    # A copy with a file that has just failed is refused before it takes a slot.
+    'f','g','h' | ForEach-Object {
+        New-Copy $_
+        [void][IO.Directory]::CreateDirectory("$fixture/$_/Source")
+        Set-Content "$fixture/$_/Source/Own.h" "// $_"
+        Set-Content "$fixture/$_/Source/Rules.h" 'int Rules;'
+        Set-Content "$fixture/$_/Source/Bad.cpp" "#include `"Rules.h`"`nBAD"
+    }
+    function Get-Starts([string]$Name) { @(Read-Trace | Where-Object { $_.Copy -eq $Name -and $_.Kind -eq 'start' }).Count }
+    Start-Sleep -Milliseconds 1100
+    $origin=Start-Build f; Wait-Run $origin
+    Confirm ($origin.ExitCode -eq 6) 'The first copy should fail.'
+    $same=Start-Build g; Wait-Run $same
+    Confirm ($same.ExitCode -eq 6 -and (Get-Starts g) -eq 0) "The same broken file compiled again: $(Get-Content -Raw $same.Out)"
+    Confirm ((Get-Content -Raw $same.Out) -match 'C4459') 'The refusal should show the error.'
+    # A header it reads may be the correction, so the file is compiled again.
+    Set-Content "$fixture/h/Source/Rules.h" 'int Other;'
+    $changed=Start-Build h; Wait-Run $changed
+    Confirm ((Get-Starts h) -eq 1) 'A change in an included header must be compiled.'
+    Set-Content "$fixture/g/Source/Bad.cpp" 'int Good;'
+    $fixed=Start-Build g; Wait-Run $fixed
+    Confirm ($fixed.ExitCode -eq 0 -and (Get-Starts g) -eq 1) 'The corrected copy was refused.'
+    $forced=Start-Build f 2 '-Force'; Wait-Run $forced
+    Confirm ((Get-Starts f) -eq 2) '-Force should compile anyway.'
+    Confirm (((Get-Content "$trace.limit" | Select-Object -Unique) -join ',') -eq '3') 'The limit of errors did not reach the compiler.'
+
+    # One slot: the root passes ahead, the others keep their order, and a killed one loses its place.
+    'i','j','k','l','m' | ForEach-Object { New-Copy $_ }
+    [void][IO.Directory]::CreateDirectory("$fixture/m/.git")
+    Set-Content "$fixture/i/hold.txt" ''
+    $holder=Start-Build i 1
+    Wait-Until { (Get-Starts i) -eq 1 } 'Copy i did not start.'
+    $queue=@()
+    foreach ($name in 'j','k','l','m') {
+        $run=Start-Build $name 1; $queue+=$run
+        Wait-Until { (Get-Content -Raw $run.Out) -match 'Waiting for a build slot' } "Copy $name did not wait."
+    }
+    $queue[0].Kill()
+    Remove-Item "$fixture/i/hold.txt"
+    foreach ($run in @($holder)+$queue[1..3]) { Wait-Run $run; Confirm ($run.ExitCode -eq 0) "Unexpected exit: $(Get-Content -Raw $run.Out)" }
+    $order=(Read-Trace | Where-Object { $_.Kind -eq 'start' -and $_.Copy -in 'i','j','k','l','m' } | Sort-Object At).Copy -join ''
+    Confirm ($order -eq 'imkl') "Expected the order i, m, k, l and found $order."
     'Build queue checks passed.'
 } finally {
     foreach ($run in $runs) { if (!$run.HasExited) { $run.Kill() } }
@@ -130,5 +183,10 @@ public static class Fake {
         Get-Process -Id $_ -ErrorAction SilentlyContinue | Where-Object { $_.Path -like "$((Get-Item $fixture).FullName)*" } | Stop-Process -Force
     }
     Start-Sleep -Milliseconds 300
+    # The line and the remembered errors live in the temporary folder, under the key of this engine.
+    $sha=[Security.Cryptography.SHA1]::Create()
+    $engine=Join-Path (Get-Item -LiteralPath $fixture).FullName 'engine/Engine'
+    $key=([BitConverter]::ToString($sha.ComputeHash([Text.Encoding]::UTF8.GetBytes((Get-Item -LiteralPath $engine).FullName.ToLowerInvariant()))) -replace '-').Substring(0,16)
+    Get-ChildItem -Path (Join-Path ([IO.Path]::GetTempPath()) "Pryors-Build-$key*") | Remove-Item -Recurse -Force -ErrorAction SilentlyContinue
     Remove-Item -LiteralPath $fixture -Recurse -Force -ErrorAction SilentlyContinue
 }

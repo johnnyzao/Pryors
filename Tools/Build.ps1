@@ -8,11 +8,15 @@ param(
     [ValidateRange(1,16)][int]$Actions=6,
     [ValidateRange(0,64)][int]$SpareMemoryGB=8,
     [ValidateRange(0,30)][int]$StartGap=3,
+    [ValidateRange(1,1000)][int]$StopAfter=3,
+    [switch]$Force,
     [string[]]$ExtraArgs=@()
 )
 # Build queue shared by every session. Different project copies compile side by side.
 # Requests for the same copy never kill each other: those that arrive during a build
 # wait, then share a single build that already includes everybody's saved changes.
+# Slots go to the root first and then in order of arrival. A copy whose files have just failed
+# elsewhere is refused with the error, and a build stops once $StopAfter files have failed.
 $ErrorActionPreference='Stop'
 $requested=[DateTime]::UtcNow.Ticks
 if (!$Project) { $Project=Join-Path (Split-Path -Parent $PSScriptRoot) 'Pryors.uproject' }
@@ -72,6 +76,39 @@ function Move-HeldModule {
         }
     }
 }
+$shared=Join-Path ([IO.Path]::GetTempPath()) "Pryors-Build-$(Get-Key $engine)"
+$line="$shared-line"
+$failures="$shared-failures"
+$errors=Join-Path $PSScriptRoot 'KnownErrors.py'
+# The root has its own .git folder. Copies have none and worktrees have a .git file.
+$isRoot=Test-Path -LiteralPath (Join-Path (Split-Path -Parent $Project) '.git') -PathType Container
+$ticket=$null
+function New-Ticket {
+    [void][IO.Directory]::CreateDirectory($line)
+    # An hour ahead puts the root first without letting it hold back an older request for ever.
+    $rank=$requested-$(if ($isRoot) { [TimeSpan]::TicksPerHour } else { 0 })
+    $path=Join-Path $line ('{0:D20}-{1}.txt' -f $rank,$PID)
+    Set-Content -LiteralPath $path -Value $Project -Encoding utf8
+    $path
+}
+function Test-Turn {
+    foreach ($file in Get-ChildItem -LiteralPath $line -Filter '*.txt' | Sort-Object Name) {
+        if ($file.FullName -eq $ticket) { return $true }
+        $owner=Get-Process -Id ([int]($file.BaseName -split '-')[1]) -ErrorAction SilentlyContinue
+        # A closed session loses its place. A later process may have taken its number.
+        $alive=$owner -and $(try { $owner.StartTime -le $file.CreationTime } catch { $true })
+        if ($alive) { return $false }
+        Remove-Item -LiteralPath $file.FullName -Force -ErrorAction SilentlyContinue
+    }
+    # Somebody cleaned the folder. Take the place back.
+    $script:ticket=New-Ticket
+    $false
+}
+function Test-KnownError {
+    if ($Force) { return $false }
+    & python $errors check --project $Project --store $failures | Out-Host
+    $LASTEXITCODE -eq 3
+}
 $state=Join-Path (Split-Path -Parent $Project) 'Intermediate/BuildQueue'
 $retired=Join-Path $state 'held'
 [void][IO.Directory]::CreateDirectory($state)
@@ -98,6 +135,8 @@ try {
         Write-Host "Already covered by a build that started after this request. Log: $log"
         Get-Content -LiteralPath $log | Select-String -Pattern 'error|^Result:' | Select-Object -First 30 | ForEach-Object { Write-Host $_.Line }
         $code=[int]$done.Code
+    } elseif (Test-KnownError) {
+        $code=6
     } else {
         $told=$false
         while ($other=Get-ForeignBuild) {
@@ -105,18 +144,23 @@ try {
             Start-Sleep -Seconds 2
         }
         $told=$false
+        $ticket=New-Ticket
         while (!$slot) {
-            for ($i=1; $i -le $Slots -and !$slot; $i++) {
+            if (Test-Turn) { for ($i=1; $i -le $Slots -and !$slot; $i++) {
                 # The first slot is always usable. The others need memory to spare.
                 if ($i -gt 1 -and (Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory -lt $SpareMemoryGB*1MB) { break }
                 $candidate=[Threading.Mutex]::new($false,"Local\Pryors-Build-$(Get-Key $engine)-Slot-$i")
                 if (Wait-Mutex $candidate 0) { $slot=$candidate } else { $candidate.Dispose() }
-            }
+            } }
             if (!$slot) {
                 if (!$told) { Write-Host "Waiting for a build slot (up to $Slots at once, while memory allows)."; $told=$true }
                 Start-Sleep -Seconds 1
             }
         }
+        Remove-Item -LiteralPath $ticket -Force -ErrorAction SilentlyContinue
+        $ticket=$null
+        # The same files may have failed elsewhere while this one waited.
+        if (Test-KnownError) { $code=6; exit $code }
         $standard=($Target -eq 'PryorsEditor' -and $Configuration -eq 'Development' -and !$ExtraArgs.Count)
         $operation=if ($standard) { 'start' } else { 'check' }
         & python $bulk $operation --root $bulkRoot --pid $PID
@@ -125,6 +169,8 @@ try {
         $env:DOTNET_ROOT=$dotnet.DirectoryName
         $env:DOTNET_MULTILEVEL_LOOKUP='0'
         $env:DOTNET_ROLL_FORWARD='LatestMajor'
+        # UnrealBuildTool reads this one only from its configuration, which accepts variables.
+        $env:UnrealBuildTool_ParallelExecutor__StopCompilationAfterNumErrors="$StopAfter"
         # Build.bat and the default UBT mutex put every copy in one machine-wide line.
         # The locks above replace them.
         Push-Location (Join-Path $engine 'Source')
@@ -146,11 +192,15 @@ try {
                 if ($try -lt 3) { Write-Host "UnrealBuildTool stopped before finishing (exit $code). Trying again." }
             }
         } finally { Pop-Location }
+        # A memory of errors is a help. If it fails, the result of the build still counts.
+        if ($code) { & python $errors record --project $Project --store $failures --log $log --started $started | Out-Host }
+        else { & python $errors clear --project $Project --store $failures | Out-Host }
         # Never leave the project without the module it had.
         foreach ($item in $moved) { if (!(Test-Path -LiteralPath $item.Path)) { Move-Item -LiteralPath $item.Aside -Destination $item.Path } }
         [PSCustomObject]@{Started=$started;Code=$code} | ConvertTo-Json | Set-Content -LiteralPath $last -Encoding utf8
     }
 } finally {
+    if ($ticket) { Remove-Item -LiteralPath $ticket -Force -ErrorAction SilentlyContinue }
     if ($registered) {
         $result=if ($code -eq 0) { 'success' } else { 'failure' }
         & python $bulk $result --root $bulkRoot --pid $PID
