@@ -777,6 +777,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
         bPlaced|=bGun && Shipyard::StockGrip(WorldDesign,Stock);
+        // Behind the sights the firing hand turns on the grip while the model stays put.
+        bPlaced|=bGun && ((bReady && bSightUp) || Body->FiringShare>0.f);
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.

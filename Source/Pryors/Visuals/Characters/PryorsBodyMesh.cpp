@@ -3023,6 +3023,17 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     // After the carry layers. Release before the hands exchange roles on a shoulder switch.
     const bool bHolding=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootClip.Get() && Runner->OnFootNow() &&
         !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics();
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        const auto* Held=HeldModel.Get();
+        const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+        const bool bFiring=bHolding && bPlaced && bPalmsReady && ShootWeight>0.f && !Runner->Utility && !bLoot && !HandGesture.Moving &&
+            !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex());
+        FiringShare=bHolding && bPlaced ? FMath::Clamp(FiringShare+(bFiring ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f) : 0.f;
+        if (FiringShare>0.f)
+            PryorsSupportGrip::Relax(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),Runner->DesignIndex(),
+                FMath::SmoothStep(0.,1.,double(FiringShare))*ShootWeight*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),MirrorWeight<=.5f);
+    }
     if (bHolding && ShootWeight>0.f && !Runner->Utility && !bLoot && !HandGesture.Moving &&
         !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()))
     {

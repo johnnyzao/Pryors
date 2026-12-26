@@ -488,6 +488,90 @@ void PryorsSupportGrip::Stock(TArrayView<FTransform> Pose,const FReferenceSkelet
     for (int32 J=0;J<3;++J) Aim(Fingers[0][J],Tip(Fingers[0],J)-Pose[Fingers[0][J]].GetLocation(),Ahead);
 }
 
+namespace
+{
+    // Per design, in the model's space in cm, right hand: how far the hand moves up into the grip, the
+    // degrees its knuckles rise so the wrist stays straight there, the face of the trigger (forward, up), and the turn
+    // in degrees (closing is negative) of middle, ring and little finger at their first two joints.
+    // Fitted to each model by output/raven-pulso/fit2.py. The support hand wraps round the pistols, so theirs stays.
+    struct FFiringFit { double Move[3], Rise, Trigger[2], Bend[3][2]; };
+    constexpr FFiringFit FiringFits[]={
+        {{2.,0.,2.6},18.,{8.4,5.5},{{-5.,1.},{-6.,-2.},{-12.,-9.}}}, // MK4-A
+        {{0.,0.,0.},8.,{7.9,1.6},{}}, // PX9-S
+        {{3.5,-1.4,-.7},33.,{5.,-3.8},{{2.,1.},{12.,11.},{19.,25.}}}, // R-880
+        {{2.7,0.,.2},9.,{4.9,.8},{{-18.,2.},{-25.,-3.},{-21.,-12.}}}, // AWX, the middle finger under the guard
+        {{.9,-.5,2.6},19.,{5.1,.7},{{-3.,-1.},{2.,1.},{-18.,-12.}}}, // KA-47
+        {{.2,-.4,1.5},18.,{4.6,3.2},{{-2.,1.},{-23.,5.},{-10.,-5.}}}, // MX7
+        {{1.7,-.5,2.6},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
+        {{.9,.2,2.1},15.,{7.3,3.2},{{-5.,3.},{-22.,13.},{-13.,-11.}}}, // VX-9
+        {{0.,0.,0.},8.,{4.5,1.9},{}}}; // DesertHawk
+}
+
+void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight)
+{
+    const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };
+    const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
+    const int32 Index=Find(TEXT("index_01")), Middle=Find(TEXT("middle_01")), Knuckle=Find(TEXT("middle_02"));
+    const double W=FMath::Clamp(Weight,0.,1.);
+    for (const int32 Bone:{Top,Mid,Hand,Index,Middle,Knuckle}) if (!Pose.IsValidIndex(Bone)) return;
+    if (W<=0.) return;
+    // The shared aiming clip bends the wrist 42 degrees towards the little finger and 33 back, more than a wrist gives.
+    // Degrees: the elbow about the line from shoulder to wrist, the knuckles up, the hand outwards. Signs of the right arm.
+    const FFiringFit* Fit=Design>=0 && Design<UE_ARRAY_COUNT(FiringFits) ? &FiringFits[Design] : nullptr;
+    double Swing=-11., Rise=Fit ? Fit->Rise : 10., Out=-3.;
+    if (Design==1 || Design==8) { Swing=-20.; Out=0.; }  // Two hands share a pistol's grip.
+    if (Design==2) { Swing=-16.; Out=0.; }              // The R-880's stock has no pistol grip.
+#if !UE_BUILD_SHIPPING
+    // -FiringArm="Swing Rise Out" while tuning.
+    FString Text;
+    if (FParse::Value(FCommandLine::Get(),TEXT("FiringArm="),Text,false))
+    {
+        TArray<FString> Parts;
+        Text.TrimQuotes().ParseIntoArrayWS(Parts);
+        if (Parts.Num()==3) { Swing=FCString::Atod(*Parts[0]); Rise=FCString::Atod(*Parts[1]); Out=FCString::Atod(*Parts[2]); }
+    }
+#endif
+    const double Side=bRight ? 1. : -1.;
+    const FVector Ahead=Weapon.GetUnitAxis(EAxis::X);
+    const FVector Up=FVector::VectorPlaneProject(FVector::UpVector,Ahead).GetSafeNormal();
+    if (Up.IsNearlyZero()) return;
+    // About the middle of the fist, so the fingers stay round the grip.
+    const FVector Fist=(Pose[Index].GetLocation()+Pose[Middle].GetLocation()+Pose[Knuckle].GetLocation())/3.;
+    const FQuat Turn=FQuat(Up,FMath::DegreesToRadians(Out*Side*W))*FQuat(FVector::CrossProduct(Ahead,Up),FMath::DegreesToRadians(Rise*W));
+    const FQuat Wanted=Turn*Pose[Hand].GetRotation();
+    const FVector Move=Fit ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0],Fit->Move[1]*Side,Fit->Move[2]))*W : FVector::ZeroVector;
+    Reach(Pose,Ref,Top,Mid,Hand,Fist+Move+Turn.RotateVector(Pose[Hand].GetLocation()-Fist),Swing*Side*W);
+    TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+    ShareTwist(Pose,Ref,Mid,Hand);
+    if (!Fit) return;
+
+    // The other fingers close on the front of the grip.
+    const int32 Pinky=Find(TEXT("pinky_01")), Second=Find(TEXT("index_02")), Third=Find(TEXT("index_03"));
+    for (const int32 Bone:{Pinky,Second,Third}) if (!Pose.IsValidIndex(Bone)) return;
+    const FVector Across=(Pose[Index].GetLocation()-Pose[Pinky].GetLocation()).GetSafeNormal();
+    static const TCHAR* const Names[3][2]={{TEXT("middle_01"),TEXT("middle_02")},{TEXT("ring_01"),TEXT("ring_02")},{TEXT("pinky_01"),TEXT("pinky_02")}};
+    for (int32 F=0;F<3;++F)
+        for (int32 J=0;J<2;++J)
+            if (const int32 Bone=Find(Names[F][J]); Pose.IsValidIndex(Bone))
+                TurnBranch(Pose,Ref,Bone,FQuat(Across,FMath::DegreesToRadians(Fit->Bend[F][J]*Side*W)));
+
+    // The index finger runs along the near side and lays its pad on the trigger, or points at it when it is too far.
+    constexpr double Pad=1.3, Thick=.75;
+    const auto Aim=[&](int32 Bone,const FVector& From,const FVector& To)
+    {
+        TurnBranch(Pose,Ref,Bone,FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(From.GetSafeNormal(),To.GetSafeNormal()),W));
+    };
+    const auto Tip=[&]{ const FVector End=Pose[Third].GetLocation(); return End+(End-Pose[Second].GetLocation()).GetSafeNormal()*Pad; };
+    const FVector Root=Pose[Index].GetLocation(), Goal=Weapon.TransformPosition(FVector(Fit->Trigger[0]+Thick,-.1*Side,Fit->Trigger[1]));
+    const double A=FVector::Dist(Root,Pose[Second].GetLocation()), B=FVector::Dist(Pose[Second].GetLocation(),Tip());
+    const FVector Line=(Goal-Root).GetSafeNormal();
+    const double Far=FMath::Clamp(FVector::Dist(Goal,Root),FMath::Abs(A-B)+.1,.985*(A+B)), Along=(A*A-B*B+Far*Far)/(2.*Far);
+    const FVector Outward=FVector::VectorPlaneProject(Weapon.TransformVectorNoScale(FVector(0.,Side,.25)),Line).GetSafeNormal();
+    const FVector Bent=Root+Line*Along+Outward*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
+    Aim(Index,Pose[Second].GetLocation()-Root,Bent-Root);
+    Aim(Second,Tip()-Pose[Second].GetLocation(),Root+Line*Far-Pose[Second].GetLocation());
+}
+
 void PryorsSupportGrip::Shift(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FVector& Offset,bool bRight)
 {
     const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };

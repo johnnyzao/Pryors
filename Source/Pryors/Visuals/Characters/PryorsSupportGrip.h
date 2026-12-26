@@ -35,6 +35,9 @@ namespace PryorsSupportGrip
         const FVector& Knob,double Roll,double Weight);
     // Shares the turn of a finished hand with its forearm, so the wrist keeps its width.
     void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
+    // Straightens the wrist of the firing hand behind the sights: the elbow swings in under the shoulder and the hand
+    // turns on the grip, with the index finger on the trigger. Weapon (component space) and Design say what it holds; the model must not follow the hand.
+    void Relax(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight);
     // Moves a hand by Offset (component space) as it is turned, with the elbow in its own plane.
     void Shift(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FVector& Offset,bool bRight);
 }

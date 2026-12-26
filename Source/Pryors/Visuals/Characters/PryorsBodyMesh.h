@@ -108,6 +108,8 @@ public:
     bool bRavenHands=false;
     // A weapon is ready in the hands, outside a reload or a draw clip.
     bool bPalmsReady=false;
+    // How far the firing arm is into its straighter wrist behind the sights. The model keeps its own place meanwhile.
+    float FiringShare=0.f;
     // The grenade in the hand: taken from the belt, held, wound up and thrown (PryorsThrowPose.inl).
     struct FThrowPose
     {
