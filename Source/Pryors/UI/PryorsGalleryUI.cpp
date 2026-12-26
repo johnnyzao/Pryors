@@ -375,6 +375,12 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
     if (P->Booking) return P->Booking->Paint(G,Out,Layer);
     if (P->View==EGalleryView::Menu)
     {
+        if (P->bCollection)
+        {
+            const PryorsDrumMenu::FPen Pen(G,Out,Layer,GalleryUI::Scale(G),nullptr);
+            P->PaintCollection(Pen,HoverPos);
+            return Layer;
+        }
         Layer=PaintMenu(*P,G,Out,Layer);
         if (!P->bBase && P->WorldMap.Fly>0)
         {
@@ -494,6 +500,11 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
     auto* P=GetOwningPlayer<APryorsGallery>();
     HoverPos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
     if (P && P->IsMenuLoading()) return FReply::Handled();
+    if (P && P->bCollection)
+    {
+        P->DragCollection(HoverPos,E.IsMouseButtonDown(EKeys::LeftMouseButton));
+        return FReply::Handled();
+    }
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
@@ -533,6 +544,12 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
 FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
+    if (P && P->bCollection)
+    {
+        if (E.GetEffectingButton()==EKeys::LeftMouseButton)
+            P->CollectionClick((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
+        return FReply::Handled();
+    }
     // Reveal the menu without consuming the click that selected a control.
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton)
         if (auto Banner=P->GetGameInstance()->GetSubsystem<UPryorsConnection>()->HostNotice.Pin())
@@ -653,6 +670,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
 FReply UPryorsGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
+    if (P && P->bCollection) P->DragCollection({},false);
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); PryorsStoreCase::MouseUp(P->Store); PryorsShelf::MouseUp(P->Shelf); }
     return FReply::Handled().ReleaseMouseCapture();
 }

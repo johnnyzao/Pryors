@@ -287,6 +287,7 @@ void APryorsGallery::EndPlay(const EEndPlayReason::Type Reason)
     if (Music) Music->Stop();
     PryorsSfx::SetBasement(false);
     if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=false;
+    ReleaseCollection();
     Super::EndPlay(Reason);
 }
 
@@ -352,7 +353,9 @@ void APryorsGallery::UpdateBasement()
     Basement->FilePapers(Dossier);
     Basement->Shelf=Shelf.View;
     Basement->ShelfPapers(Shelf.Paper(),Shelf.Fresh);
-    Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
+    // A late basement load would take the camera and switch off the workbench lights.
+    if (!bCollection || Basement->Shown())
+        Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
     if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
 
@@ -488,6 +491,7 @@ void APryorsGallery::Action(FKey K)
         if (Intro) Intro->Skip();
         return;
     }
+    if (bCollection) { CollectionKey(K); return; }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (Store.bOpen && View==EGalleryView::Menu) { PryorsStoreCase::Key(Store,K,false); return; }
     if (bFitting)
@@ -536,6 +540,7 @@ void APryorsGallery::Action(FKey K)
         {
             PryorsSfx::Menu(this,MenuRow==PryorsMenu::Map ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
             if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
+            else if (MenuRow==PryorsMenu::Collection) BrowseCollection(0);
             else if (MenuRow==PryorsMenu::Premium) OpenStore();
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
             else if (MenuRow==PryorsMenu::Guild) OpenGuild();
@@ -656,7 +661,8 @@ void APryorsGallery::PlayerTick(float Dt)
     if (!Panel || !Lens) return;
     if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
         StreetFitting::Update(*StreetRig);
-    UpdateCamera(Dt);
+    if (bCollection) TickCollection(Dt);
+    else UpdateCamera(Dt);
     PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
     PhoneTick(Dt);

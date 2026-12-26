@@ -122,6 +122,17 @@ private:
     void ShelfTick(float Dt);
     // STORE: a hard case on its bench. See UI/PryorsStorePage.cpp.
     PryorsStoreCase::FCase Store;
+    TSharedPtr<struct FCollectionStage> Collection;
+    void TickCollection(float Dt);
+    void PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D Cursor) const;
+    void DragCollection(FVector2D Position,bool bHeld);
+    bool CollectionReady() const;
+    int32 CollectionIndex() const;
+    void ReleaseCollection();
+    bool bCollection=false;
+    void BrowseCollection(int32 Tab);
+    void CollectionKey(FKey Key);
+    void CollectionClick(FVector2D Position);
     void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false);
     void StoreTick(float Dt);
     // How much of the bar is in place, and whether the camera is far from the menu.

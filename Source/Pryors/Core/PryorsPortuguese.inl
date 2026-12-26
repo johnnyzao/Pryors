@@ -2180,3 +2180,6 @@
 {TEXT("Plantation not saving / Production stopped"),TEXT("A plantação não grava / Produção parada")},
 {TEXT("Plantation purchase pending / Check the vault balance"),TEXT("Compra da plantação pendente / Confirma o saldo do cofre")},
 {TEXT("Plantation open in another window / Restart to reload"),TEXT("Plantação aberta noutra janela / Reinicia para carregar")},
+{TEXT("Reset view"),TEXT("Repor vista")},
+{TEXT("Loading model"),TEXT("A carregar modelo")},
+{TEXT("COLLECTION"),TEXT("COLEÇÃO")},

@@ -1,6 +1,7 @@
 #include "PryorsGallery.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsSCView.h"
 #include "PryorsMenu.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
@@ -52,6 +53,14 @@ void APryorsGallery::Test()
         if (View!=EGalleryView::Menu || Clips.IsEmpty())
             return Finish(false);
         UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s clips=%d"),NameArt ? TEXT("loaded") : TEXT("fallback"),Clips.Num());
+        if (FParse::Param(FCommandLine::Get(),TEXT("OpenSeasonTest")))
+        {
+            MenuRow=PryorsMenu::Collection;
+            Key(EKeys::Enter);
+            if (!bCollection) return Finish(false);
+            Step=30;
+            return;
+        }
         Capture(TEXT("menu.png"));
         break;
     case 1:
@@ -101,6 +110,34 @@ void APryorsGallery::Test()
     case 9:
         if (bFitting || View!=EGalleryView::Menu || !Display.IsEmpty()) return Finish(false);
         return Finish(true);
+    case 36:
+        if (bCollection) return Finish(false);
+        Capture(TEXT("menu-return.png"));
+        break;
+    case 37:
+        return Finish(true);
+    case 30: case 33:
+        if (!CollectionReady()) return;
+        if (CollectionIndex()!=(Step==30 ? 0 : 6)) return Finish(false);
+        CollectionKey(EKeys::F);
+        Next=Now+1.5;
+        break;
+    case 31: case 34:
+        if (!PryorsSCView::OpenSeasonSelected(Step==31 ? 0 : 2)) return Finish(false);
+        Capture(Step==31 ? TEXT("MK4A.png") : TEXT("R880.png"));
+        break;
+    case 32: case 35:
+        CollectionClick({110,572});
+        if (PryorsSCView::OpenSeasonSelected(Step==32 ? 0 : 2)) return Finish(false);
+        if (Step==35)
+        {
+            CollectionKey(EKeys::Escape);
+            Next=Now+2;
+            Step=36;
+            return;
+        }
+        for (int32 N=0;N<3;++N) CollectionKey(EKeys::Left);
+        break;
     }
     ++Step;
 }
