@@ -1,5 +1,17 @@
 # MX7 · delivery to the orchestrator (18/12/2026)
 
+## Approved replacement base — 26 December 2026
+
+This section supersedes the HD import below. The player approved the new look in Unreal. Keep the mesh and UV in Base/ frozen for skins. Never repack in place.
+
+- MD5 of uv.json is eeb84eaca799d0e914909f5ffe4ec3f9. MD5 of levels.npz is 975d285bc35461c2004b1f6b9e8c7811.
+- Unreal read back 11,596 / 6,324 / 2,582 / 645 triangles for close range and approximately 6 / 15 / 40 m. LOD1 has two fewer triangles than the source export. The fixed body and removable magazine sum to the same totals. Nanite and normal recomputation are off. One material uses 2K colour, normal and ORM with ambient occlusion.
+- The palm pivot, magazine cut, names, sounds and gameplay remain unchanged. The largest regional 95th percentile of sampled HD-to-base surface distances was 2.72 mm at the support hand. This is a geometry comparison only.
+- Isolated Unreal readback and forced LOD renders completed. Local evidence is in output/weapon-base/MX7/integration-1614/. Collection, hand contacts, reload, accessories, shop finish, distance transitions, network and frame time still need in-game checks.
+- For rollback recover the seven previous mesh, texture and material packages together from the pre-integration Git revision. The old import_MX7.py is historical and would restore the HD version.
+
+## Historical delivery
+
 It replaces the model of the **MX7** (slot and internal id `MX7`, name in the game **MX7**) with the SMG from the concepts
 `output/concepts/MX7_mp7_concept.jpg` (clean side view, used in Tripo) and `icon_mp7_MX7.jpg`.
 Sections 1 to 7 describe the study of 18/12, with the light mesh.
