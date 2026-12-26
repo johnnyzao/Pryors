@@ -42,6 +42,12 @@ void APryorsCharacter::Landed(const FHitResult& Hit)
         UE_LOG(LogTemp,Display,TEXT("PRYORS_LANDING jumps=%d speed=%.1f z=%.1f drop=%.6f"),JumpCurrentCount,-Vertical,GetActorLocation().Z,Drop);
 #endif
     Super::Landed(Hit);
+    if (IsLocallyControlled() && !IsBot())
+    {
+        UpdatePace();
+        if (const auto* PC=Cast<APlayerController>(Controller); PC && PryorsKeys::Down(PC,EPryorsAction::Crouch))
+            Duck();
+    }
     ApplyImpactLoss(Loss);
 }
 
@@ -309,10 +315,16 @@ void APryorsCharacter::Duck()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
+    if (GetCharacterMovement()->IsFalling()) return;
     Crouch();
 }
 void APryorsCharacter::Stand(){ UnCrouch(); }
-void APryorsCharacter::Run(){ bShiftHeld=true; bFireBreaksSprint=false; UpdatePace(); }
+void APryorsCharacter::Run()
+{
+    bShiftHeld=true;
+    if (!GetCharacterMovement()->IsFalling()) bFireBreaksSprint=false;
+    UpdatePace();
+}
 void APryorsCharacter::Walk(){ bShiftHeld=false; UpdatePace(); }
 float APryorsCharacter::SprintSpeed() const
 {
@@ -331,9 +343,11 @@ float APryorsCharacter::ApplyPaceLimit(uint8 Mode)
 }
 void APryorsCharacter::UpdatePace()
 {
-    const uint8 Mode=bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld && !bFireBreaksSprint ? 1 : 0;
-    PaceMode=Mode;
     auto* Move=GetCharacterMovement();
+    // Stance and pace keys (Shift/Alt) stay locked while airborne and apply on landing if still held.
+    const uint8 Mode=Move->IsFalling() ? PaceMode :
+        (bSlowHeld || (bShiftHeld && bAiming) ? 3 : bAiming ? 2 : bShiftHeld && !bFireBreaksSprint ? 1 : 0);
+    PaceMode=Mode;
     const float PreviousSpeed=Move->MaxWalkSpeed;
     const float TargetSpeed=ApplyPaceLimit(Mode);
     // Slow walk can keep exactly the same pace when entering or leaving aim.
@@ -364,6 +378,7 @@ void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 bool APryorsCharacter::Sprinting() const
 {
     return PaceMode==1 && OnFootNow() && !bIsCrouched && !IsBot() &&
+        !GetCharacterMovement()->IsFalling() &&
         GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
 }
 void APryorsCharacter::UpdateFacing()

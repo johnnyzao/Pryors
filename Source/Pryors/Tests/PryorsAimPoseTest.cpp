@@ -329,6 +329,145 @@ struct FPryorsAimPoseTest
         At=Now+.6;
     }
 
+    static void CheckAirborneStance(APryorsCharacter& R,double Now)
+    {
+        static int32 Case=0,Stage=0;
+        static double StageAt=0;
+        static bool Ok=true;
+        auto* Move=R.GetCharacterMovement();
+        if (!Move || Case>=4) return;
+        R.Forward();
+        if (Case==0)
+        {
+            // Jump from run, press Ctrl/Shift/Alt mid-air and release before landing.
+            if (Stage==0)
+            {
+                if (!Move->IsMovingOnGround()) return;
+                R.Walk(); R.Stand(); R.bSlowHeld=false; R.UpdatePace();
+                Ok&=R.PaceMode==0 && !R.bIsCrouched && !Move->bWantsToCrouch;
+                R.Jump();
+                Stage=1; StageAt=Now;
+            }
+            else if (Stage==1 && Move->IsFalling() && Now-StageAt>.12)
+            {
+                R.Duck();
+                const bool NoCrouch=!Move->bWantsToCrouch && !R.bIsCrouched;
+                R.Run();
+                const bool NoSprint=R.bShiftHeld && R.PaceMode==0 && !R.Sprinting() &&
+                    FMath::IsNearlyEqual(Move->MaxWalkSpeed,PryorsFps::Pace(0),.1f);
+                R.bSlowHeld=true;
+                R.UpdatePace();
+                const bool NoSlow=R.PaceMode==0 && FMath::IsNearlyEqual(Move->MaxWalkSpeed,PryorsFps::Pace(0),.1f);
+                Ok&=NoCrouch && NoSprint && NoSlow;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=0 no_crouch=%d no_sprint=%d no_slow=%d"),
+                    int(NoCrouch),int(NoSprint),int(NoSlow));
+                R.Walk(); R.bSlowHeld=false; R.Stand(); R.StopJumping();
+                Stage=2; StageAt=Now;
+            }
+            else if (Stage==2 && Move->IsMovingOnGround() && Now-StageAt>.1)
+            {
+                const bool CleanLand=R.PaceMode==0 && !R.bIsCrouched && !Move->bWantsToCrouch;
+                Ok&=CleanLand;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=0 land=%d"),int(CleanLand));
+                Case=1; Stage=0; StageAt=Now;
+            }
+            return;
+        }
+        if (Case==1)
+        {
+            // Jump from run, hold Shift in mid-air -> stays normal in air, sprints on landing.
+            if (Stage==0 && Move->IsMovingOnGround())
+            {
+                R.Jump();
+                Stage=1; StageAt=Now;
+            }
+            else if (Stage==1 && Move->IsFalling() && Now-StageAt>.12)
+            {
+                R.Run();
+                const bool AirLocked=R.bShiftHeld && R.PaceMode==0 && !R.Sprinting();
+                Ok&=AirLocked;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=1 air_locked=%d"),int(AirLocked));
+                R.StopJumping();
+                Stage=2; StageAt=Now;
+            }
+            else if (Stage==2 && Move->IsMovingOnGround() && Now-StageAt>.1)
+            {
+                const bool LandSprint=R.PaceMode==1 && R.Sprinting() &&
+                    FMath::IsNearlyEqual(Move->MaxWalkSpeed,R.SprintSpeed(),.1f);
+                Ok&=LandSprint;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=1 land_sprint=%d"),int(LandSprint));
+                R.Walk();
+                Case=2; Stage=0; StageAt=Now;
+            }
+            return;
+        }
+        if (Case==2)
+        {
+            // Jump from run, hold Ctrl in mid-air -> no crouch in air, crouches once grounded.
+            if (Stage==0 && Move->IsMovingOnGround())
+            {
+                R.Jump();
+                Stage=1; StageAt=Now;
+            }
+            else if (Stage==1 && Move->IsFalling() && Now-StageAt>.12)
+            {
+                R.Duck();
+                const bool AirNoCrouch=!Move->bWantsToCrouch && !R.bIsCrouched;
+                Ok&=AirNoCrouch;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=2 air_no_crouch=%d"),int(AirNoCrouch));
+                R.StopJumping();
+                Stage=2; StageAt=Now;
+            }
+            else if (Stage==2 && Move->IsMovingOnGround() && Now-StageAt>.1)
+            {
+                // Continuous crouch binding triggers Duck() on the ground while Ctrl remains held.
+                R.Duck();
+                Stage=3; StageAt=Now;
+            }
+            else if (Stage==3 && Now-StageAt>.05)
+            {
+                const bool LandCrouch=R.bIsCrouched && Move->bWantsToCrouch;
+                Ok&=LandCrouch;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=2 land_crouch=%d"),int(LandCrouch));
+                R.Stand();
+                Case=3; Stage=0; StageAt=Now;
+            }
+            return;
+        }
+        if (Case==3)
+        {
+            // Jump from sprint, release Shift mid-air -> keeps air pace (not sprinting), drops to run on landing.
+            if (Stage==0 && Move->IsMovingOnGround())
+            {
+                if (R.bIsCrouched) { R.Stand(); return; }
+                R.Run();
+                if (R.Sprinting() && R.PaceMode==1)
+                {
+                    R.Jump();
+                    Stage=1; StageAt=Now;
+                }
+            }
+            else if (Stage==1 && Move->IsFalling() && Now-StageAt>.12)
+            {
+                R.Walk();
+                const bool AirKept=!R.bShiftHeld && R.PaceMode==1 && !R.Sprinting();
+                Ok&=AirKept;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=3 air_kept=%d"),int(AirKept));
+                R.StopJumping();
+                Stage=2; StageAt=Now;
+            }
+            else if (Stage==2 && Move->IsMovingOnGround() && Now-StageAt>.1)
+            {
+                const bool LandRun=R.PaceMode==0 && !R.Sprinting();
+                Ok&=LandRun;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_AIRBORNE_STANCE case=3 land_run=%d"),int(LandRun));
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s airborne_stance"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+                Case=4;
+                FPlatformMisc::RequestExit(false);
+            }
+        }
+    }
+
     static void Tick(APryorsCharacter& Runner)
     {
         static const float Pitches[]={0.f,-60.f,40.f};
@@ -346,6 +485,7 @@ struct FPryorsAimPoseTest
         if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ReloadSwapTest"))) return CheckReloadSwap(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ShellTest"))) return CheckShells(Runner,*PC,Now);
+        if (FParse::Param(FCommandLine::Get(),TEXT("AirborneStanceTest"))) return CheckAirborneStance(Runner,Now);
         // -AimLeft repeats every check over the left shoulder, with the mirrored left-handed hold.
         static const bool bLeft=FParse::Param(FCommandLine::Get(),TEXT("AimLeft"));
         if (bLeft) Runner.PerspectiveOptions.ShoulderMode=PryorsSettings::EShoulderMode::Left;
