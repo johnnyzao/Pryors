@@ -103,6 +103,7 @@ void APryorsPlayerController::Probe()
 #include "HeistTierThree.inl"
 #include "HeistBank.inl"
 #include "HeistTestZone.inl"
+#include "HideLockerProbe.inl"
 #include "HeistPerf.inl"
 #include "HeistAdmin.inl"
 #include "HeistMissionsTest.inl"

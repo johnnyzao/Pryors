@@ -212,8 +212,31 @@ public:
     UPROPERTY(Replicated) TObjectPtr<APryorsCharacter> Patient;
     bool Downed() const { return bKnocked && !Out(); }
     // Standing or knocked: still in the fight and can be hit.
-    bool Present() const { return !Out() && !Ride; }
-    bool OnFootNow() const { return !Out() && !Ride && !bKnocked && !Tumbling(); }
+    friend class APryorsDumpster;
+    UPROPERTY(ReplicatedUsing=OnRep_InLocker) class APryorsDumpster* Dumpster=nullptr;
+    bool bDumpsterLocked=false;
+    FVector LockerFocus() const { return GetActorLocation()+(Dumpster ? FVector(0,0,85) : FVector(-93,0,47)); }
+    UPROPERTY(ReplicatedUsing=OnRep_InLocker) bool bInLocker=false;
+    UFUNCTION() void OnRep_InLocker();
+    UFUNCTION(Server,Reliable) void ServerLocker(uint8 Action);
+    UPROPERTY(Replicated) double LockerStart=0;
+    // 1/2 are cancellable holds, 4/5 are committed entry and exit.
+    UPROPERTY(ReplicatedUsing=OnRep_InLocker) uint8 LockerAction=0;
+    UPROPERTY(Replicated) FVector LockerOutside=FVector::ZeroVector;
+    UPROPERTY(Replicated) float LockerFacing=0;
+    bool LockerMoving() const { return LockerAction==4 || LockerAction==5; }
+    bool bLockerStowed=false;
+    bool bLockerLocked=false;
+    FRotator LockerView=FRotator(-12,180,0);
+    void LockerStep(float Dt);
+    void StartLockerStep(bool Enter,const FVector& Outside);
+    double LockerHold() const { return LockerAction==1 ? .28 : 1.; }
+    uint8 LockerKey=0;
+    bool NearLocker() const;
+    void TickLocker();
+    bool LeaveLocker();
+    bool Present() const { return !LockerMoving() && !bInLocker && !Out() && !Ride; }
+    bool OnFootNow() const { return !bInLocker && !Out() && !Ride && !bKnocked && !Tumbling(); }
     // Knocked over by a car (PryorsRunOver.cpp): out of action for 2 s, then back on foot.
     double TumbleAt = -10;
     FVector TumbleDirection = FVector::ZeroVector;

@@ -1,4 +1,6 @@
 #include "PryorsTestTown.h"
+#include "PryorsDumpster.h"
+#include "Engine/World.h"
 #include "PryorsAlpha.h"
 #include "PryorsNeighbourhoodPlan.h"
 
@@ -432,6 +434,16 @@ namespace PryorsTestTownParts
         // The final mesh when it has been imported, with its own collision. Until then a plain block of the same size.
         void Prop(const TCHAR* Asset,double X,double Y,double Yaw,double Width,double Depth,double Height,const TCHAR* Finish)
         {
+            if (FCString::Strcmp(Asset,TEXT("Dumpster"))==0)
+            {
+                if (Owner.GetNetMode()!=NM_Client)
+                {
+                    const FTransform Frame=Owner.GetActorTransform();
+                    Owner.GetWorld()->SpawnActor<APryorsDumpster>(Frame.TransformPosition(FVector(X,Y,0)),
+                        Frame.TransformRotation(FRotator(0,Yaw,0).Quaternion()).Rotator());
+                }
+                return;
+            }
             const FName Key(Asset);
             auto** Known=Props.Find(Key);
             if (!Known)

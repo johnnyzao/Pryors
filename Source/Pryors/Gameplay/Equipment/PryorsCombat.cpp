@@ -1,4 +1,5 @@
 #include "PryorsPlayerState.h"
+#include "PryorsDumpster.h"
 #include "PryorsRewind.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
@@ -632,6 +633,42 @@ void APryorsCharacter::KeepAimPoint()
 void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
 {
     Super::CalcCamera(Dt,View);
+    if (LockerMoving())
+    {
+        if (Dumpster)
+        {
+            const FTransform Frame=Dumpster->GetActorTransform();
+            const FVector Focus=Frame.TransformPosition(FVector(49,0,143));
+            const FVector Wanted=Frame.TransformPosition(FVector(296,-230,221));
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(DumpsterCamera),false,this);
+            Query.AddIgnoredActor(Dumpster);
+            FHitResult Hit;
+            View.Location=GetWorld()->SweepSingleByChannel(Hit,Focus,Wanted,FQuat::Identity,ECC_Camera,
+                FCollisionShape::MakeSphere(12.f),Query) ? Hit.Location : Wanted;
+            View.Rotation=(Focus-View.Location).Rotation();
+            View.FOV=94;
+            return;
+        }
+        // Keep the entire doorway framed during both passes.
+        const FVector Centre=FPryorsBlock::Origin+FVector(2270,1120,105);
+        View.Location=Centre+FVector(-240,-78,58);
+        View.Rotation=(Centre-View.Location).Rotation();
+        View.FOV=94;
+        return;
+    }
+    if (bInLocker)
+    {
+        // Orbit an exterior focus, never the cavity. Sweep the entire camera arm against the room.
+        const FVector Focus=LockerFocus();
+        View.Rotation=LockerView;
+        const FVector Desired=Focus-LockerView.Vector()*165.;
+        FHitResult Hit;
+        FCollisionQueryParams Params(SCENE_QUERY_STAT(LockerCamera),false,this);
+        View.Location=GetWorld()->SweepSingleByChannel(Hit,Focus,Desired,FQuat::Identity,ECC_Camera,
+            FCollisionShape::MakeSphere(13.f),Params) ? Hit.Location : Desired;
+        View.FOV=94;
+        return;
+    }
     const bool bScoped=ScopeView();
     if (Ride)
     {

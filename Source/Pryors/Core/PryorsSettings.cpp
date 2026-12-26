@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsDumpster.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsNametags.h"
 #include "PryorsText.h"
@@ -684,6 +685,14 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Released)
             if (auto* Voice=FindComponentByClass<UPryorsVoiceComponent>()) Voice->Release(Key);
         if (Args.Event==IE_Released) CashKey(Key,Args.Event);
+        if (Runner && Runner->LockerKey && Args.Event==IE_Released &&
+            PryorsKeys::Is(Runner->LockerKey==1 ? EPryorsAction::Use : EPryorsAction::Reload,Key))
+        {
+            Runner->LockerKey=0;
+            Runner->ServerLocker(0);
+            MenuKeys.Remove(Key);
+            return true;
+        }
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
@@ -761,6 +770,28 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         {
             MenuKeys.Add(Key);
             return true;
+        }
+        if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && !bShowMouseCursor &&
+            (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick))
+        {
+            // Keep the real binding state (including release and focus loss) while the weapon is locked.
+            if ((Runner->LockerMoving() || Runner->bInLocker) && PryorsKeys::Is(EPryorsAction::Fire,Key))
+                return Super::InputKey(Args);
+            if (Runner->LockerMoving()) return true;
+            const bool UseLocker=PryorsKeys::Is(EPryorsAction::Use,Key);
+            const bool CheckLocker=PryorsKeys::Is(EPryorsAction::Reload,Key);
+            if (((UseLocker || CheckLocker) && (Runner->bInLocker || Runner->NearLocker())) ||
+                (UseLocker && APryorsDumpster::Nearby(*Runner)))
+            {
+                if (!Runner->LockerKey && (!Runner->bInLocker || UseLocker))
+                {
+                    Runner->LockerKey=UseLocker ? 1 : 2;
+                    Runner->ServerLocker(Runner->bInLocker ? 3 : Runner->LockerKey);
+                }
+                MenuKeys.Add(Key);
+                return true;
+            }
+            if (Runner->bInLocker && !PryorsKeys::Is(EPryorsAction::Menu,Key)) return true;
         }
         if (Runner && FieldInput(Args,*Runner)) return true;
         if (bMapOpen || (Runner && !FieldOpen() && !Trading() && !bSettingsOpen && PryorsKeys::Is(EPryorsAction::Map,Key) && Args.Event==IE_Pressed))

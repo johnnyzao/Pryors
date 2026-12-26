@@ -497,7 +497,7 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
     for (TActorIterator<APryorsCharacter> It(World);It;++It)
     {
         APryorsCharacter* Other=*It;
-        if (Other==&Self || Other->Out() || Other->Ride) continue;
+        if (Other==&Self || Other->bInLocker || Other->Out() || Other->Ride) continue;
         FTag& T=Tags.FindOrAdd(Other);
         const FVector Head=HeadOf(*Other);
         const float Dist=FVector::Dist(Eye,Head);

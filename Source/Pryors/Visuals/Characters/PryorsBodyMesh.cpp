@@ -1,4 +1,5 @@
 #include "PryorsBodyMesh.h"
+#include "PryorsDumpster.h"
 #include "PryorsStreet.h"
 #include "PryorsLootGesture.h"
 #include "PryorsSupportGrip.h"
@@ -3312,12 +3313,16 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             }
         }
     }
+    if (Mesh && Runner && Runner->Dumpster && Runner->LockerMoving() && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        #include "PryorsDumpsterPose.inl"
+    }
     // Every layer above may turn a hand. Share that turn with the forearm once, on the finished arms: shared any earlier it
     // goes stale, and twist bones turned against the hand pinch the skin of the wrist.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
     {
         ForearmShare=FMath::Clamp(ForearmShare+(bHolding && bPalmsReady ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f);
-        if (ForearmShare>0.f && bHolding)
+        if (ForearmShare>0.f && bHolding && !(Runner->Dumpster && Runner->LockerMoving()))
             for (const bool bRight:{true,false})
                 PryorsSupportGrip::Forearm(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),ForearmShare,bRight);
     }

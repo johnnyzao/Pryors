@@ -456,6 +456,7 @@ void APryorsCharacter::StopSweep_Implementation()
 }
 void APryorsCharacter::StartFire()
 {
+    if (bInLocker || LockerMoving()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!Utility && OnFootNow() && !HasCase() &&
         (bHolstered || (HolsteredModel==DesignIndex() && Clock()<EquipUntil)))
@@ -716,6 +717,23 @@ void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 Pr
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (HasAuthority() && !LockerMoving() && (LockerAction || bInLocker)) TickLocker();
+    if (LockerMoving())
+    {
+        LockerStep(DeltaSeconds);
+        if (LockerMoving() || bInLocker || Out() || Downed() || Ride) return;
+    }
+    if (bInLocker && IsLocallyControlled())
+    {
+        if (auto* Local=Cast<APryorsPlayerController>(Controller); Local && !Local->SettingsOpen() &&
+            !Local->MapOpen() && !Local->FieldOpen() && !Local->bShowMouseCursor)
+        {
+            float X=0,Y=0;
+            Local->GetInputMouseDelta(X,Y);
+            LockerView.Yaw=FRotator::NormalizeAxis(LockerView.Yaw+X*Sensitivity);
+            LockerView.Pitch=FMath::Clamp(LockerView.Pitch+Y*Sensitivity,-55.,38.);
+        }
+    }
     // Unreal clears CurrentFloor before entering falling mode. Exclude its walking gap from ledge height.
     const auto* FloorMove=GetCharacterMovement();
     if (HasAuthority() && FloorMove->IsMovingOnGround() && FloorMove->CurrentFloor.IsWalkableFloor())
@@ -1071,6 +1089,7 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
 
 void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
+    if (LockerMoving()) return;
     if (const auto* Carrier=Cast<APryorsPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();

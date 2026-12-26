@@ -1,4 +1,5 @@
 #include "PryorsHUD.h"
+#include "PryorsDumpster.h"
 #include "PryorsSettings.h"
 #include "PryorsOrbit.h"
 #include "PryorsPrompt.h"
@@ -540,7 +541,22 @@ void APryorsHUD::DrawHUD()
     if (!bMap)
     {
         const FString UseKey=PryorsKeys::Name(EPryorsAction::Use);
-        if (P->Downed())
+        if (auto* Bin=APryorsDumpster::Nearby(*P))
+            PryorsPrompt::Action(Board,*Menu,Bin->GetActorLocation()+FVector(0,0,135),UseKey,TEXT("Hide"));
+        else if (P->bInLocker || P->NearLocker())
+        {
+            const FVector Handle=FPryorsBlock::Origin+FVector(2315,1120,112);
+            if (P->bInLocker)
+                PryorsPrompt::Action(Board,*Menu,P->LockerFocus()+P->LockerView.Vector()*250-FVector(0,0,48),UseKey,TEXT("Exit"));
+            else if (P->LockerAction)
+                Progress(P->LockerAction==1 ? TEXT("Hiding") : TEXT("Checking"),P->LockerStart,P->LockerStart+P->LockerHold(),Sand);
+            else
+            {
+                PryorsPrompt::Action(Board,*Menu,Handle,UseKey,TEXT("Hide"),1);
+                PryorsPrompt::Action(Board,*Menu,Handle,PryorsKeys::Name(EPryorsAction::Reload),TEXT("Check"),1,1);
+            }
+        }
+        else if (P->Downed())
         {
             // Knock health, then how to get up.
             const bool bInjecting=P->Consuming==PryorsTrade::Syringe;
@@ -646,7 +662,7 @@ void APryorsHUD::DrawHUD()
         !(GS->bCity && LocalProfile && LocalProfile->Profile==PryorsCity::Civil))
     {
         DrawCrosshair(*Canvas,*PC,*P,P->CrosshairSpread(),P->ShotAge());
-        if (!P->Utility && !P->HasCase())
+        if (!P->bInLocker && !P->Utility && !P->HasCase())
         {
             FVector Lens;
             FRotator Look;
