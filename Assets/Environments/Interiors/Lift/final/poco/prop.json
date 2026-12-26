@@ -1,0 +1,2 @@
+{"id": "LiftShaft", "title": "Poço do elevador, módulo de 90 cm", "family": "LiftProps", "sheet": "..", "atlas": [1024, 2048], "size_cm": [320, 310, 90], "mount": "wall", "budget": 400, "content": "Interiors", "moves": {},
+ "meshes": {"_Walls": {"parts": ["Walls"], "collision": []}, "_Line": {"parts": ["Line"], "glow": "M_LiftLine", "collision": []}, "_Front": {"parts": ["Front"], "collision": []}}, "lod_screen": [1, 0.3, 0.12]}

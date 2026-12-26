@@ -6,6 +6,8 @@
 namespace BayHeists
 {
     inline constexpr int DrillKind = 106, PolicePass = 107, BankPass = 108;
+    // For the gate box of a house. No resale value. Only electronics and office desks have them.
+    inline constexpr int FirewallKind = 140;
 
     // Rarity follows PryorsFieldGrid::ERarity (Uncommon through Legendary).
     // Silk and watches keep their original kinds and PryorsTrade::Goods prices.
@@ -112,6 +114,7 @@ namespace BayHeists
                 Put(Cash, Rand(200, 400));
                 if (Rand(1, 4) == 1) Put(Documents, 1);
                 if (Rand(1, 4) == 1) Put(PickKind, Rand(1, 2));
+                if (Rand(1, 4) == 1) Put(FirewallKind, 1);
             }
             else if (Box == 1)
             {
@@ -152,6 +155,7 @@ namespace BayHeists
                 Put(Phone, 1);
                 Put(Rand(0, 1) ? Camera : Console, 1);
                 if (Rand(0, 1)) Put(Radio, 1);
+                Put(FirewallKind, Rand(3, 5));
             }
         }
         else if (Box == 0) Put(Cash, Rand(600, 1000));

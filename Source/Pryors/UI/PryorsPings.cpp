@@ -1,5 +1,6 @@
 #include "PryorsPings.h"
 
+#include "PryorsHomeMode.h"
 #include "Engine/World.h"
 #include "PryorsCar.h"
 #include "PryorsCity.h"
@@ -79,6 +80,8 @@ bool PryorsPings::AreAllies(const APryorsCharacter& Observer, const APryorsChara
     const auto* A = Observer.GetPlayerState<APryorsPlayerState>();
     const auto* B = Other.GetPlayerState<APryorsPlayerState>();
     if (Observer.GetWorld() != Other.GetWorld() || !IsValid(State) || !IsValid(A) || !IsValid(B)) return false;
+    // The hired guards of My Base are on the player's side.
+    if (Observer.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return !APryorsHomeMode::Raiding(Observer.GetWorld());
     // Bots are never allies, except a bot lent to the squad from the admin menu.
     if (Observer.IsBot() || Other.IsBot()) return A->Squad && A->Squad == B->Squad && !A->bReturning && !B->bReturning;
     return IsAlly(*State, *A, *B);

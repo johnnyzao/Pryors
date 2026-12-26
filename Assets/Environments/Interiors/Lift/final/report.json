@@ -1,0 +1,71 @@
+{
+ "LOD0": {
+  "SM_Lift_Body_LOD0": 584,
+  "SM_Lift_Glow_LOD0": 66,
+  "SM_Lift_SignGlow_LOD0": 2,
+  "SM_Lift_LeftIn_LOD0": 88,
+  "SM_Lift_LeftInGlass_LOD0": 2,
+  "SM_Lift_LeftOut_LOD0": 28,
+  "SM_Lift_LeftOutGlass_LOD0": 2,
+  "SM_Lift_RightIn_LOD0": 88,
+  "SM_Lift_RightInGlass_LOD0": 2,
+  "SM_Lift_RightOut_LOD0": 28,
+  "SM_Lift_RightOutGlass_LOD0": 2,
+  "SM_Lift_Cabin_LOD0": 472,
+  "SM_Lift_CabinGlass_LOD0": 6,
+  "SM_Lift_CabinGlow_LOD0": 142,
+  "SM_Lift_CabinSignGlow_LOD0": 2,
+  "total": 1514,
+  "size_cm": [
+   328.1,
+   470.0,
+   274.0
+  ]
+ },
+ "LOD1": {
+  "SM_Lift_Body_LOD1": 278,
+  "SM_Lift_Glow_LOD1": 30,
+  "SM_Lift_SignGlow_LOD1": 2,
+  "SM_Lift_LeftIn_LOD1": 34,
+  "SM_Lift_LeftInGlass_LOD1": 2,
+  "SM_Lift_LeftOut_LOD1": 28,
+  "SM_Lift_LeftOutGlass_LOD1": 2,
+  "SM_Lift_RightIn_LOD1": 34,
+  "SM_Lift_RightInGlass_LOD1": 2,
+  "SM_Lift_RightOut_LOD1": 28,
+  "SM_Lift_RightOutGlass_LOD1": 2,
+  "SM_Lift_Cabin_LOD1": 220,
+  "SM_Lift_CabinGlass_LOD1": 6,
+  "SM_Lift_CabinGlow_LOD1": 56,
+  "SM_Lift_CabinSignGlow_LOD1": 2,
+  "total": 726,
+  "size_cm": [
+   328.1,
+   470.0,
+   274.0
+  ]
+ },
+ "LOD2": {
+  "SM_Lift_Body_LOD2": 130,
+  "SM_Lift_Glow_LOD2": 21,
+  "SM_Lift_SignGlow_LOD2": 2,
+  "SM_Lift_LeftIn_LOD2": 22,
+  "SM_Lift_LeftInGlass_LOD2": 2,
+  "SM_Lift_LeftOut_LOD2": 16,
+  "SM_Lift_LeftOutGlass_LOD2": 2,
+  "SM_Lift_RightIn_LOD2": 22,
+  "SM_Lift_RightInGlass_LOD2": 2,
+  "SM_Lift_RightOut_LOD2": 16,
+  "SM_Lift_RightOutGlass_LOD2": 2,
+  "SM_Lift_Cabin_LOD2": 152,
+  "SM_Lift_CabinGlass_LOD2": 6,
+  "SM_Lift_CabinGlow_LOD2": 8,
+  "SM_Lift_CabinSignGlow_LOD2": 2,
+  "total": 405,
+  "size_cm": [
+   328.1,
+   470.0,
+   274.0
+  ]
+ }
+}

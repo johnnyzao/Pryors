@@ -338,16 +338,20 @@ void APryorsGameMode::TradeStep()
         const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         const bool AtDock=Sale>0 && Holder.Get()!=Runner && Runner->OnFootNow() &&
             Runner->GetCharacterMovement()->IsMovingOnGround() && (Desk || PryorsPort::AtQuay(GetWorld(),Here));
-        const bool OverLimit=AtDock && Sale>PryorsTrade::Limit-It->Wallet.Credits;
-        if (!AtDock || OverLimit || (It->VaultSale<0 && (Sale!=-It->VaultSale || It->SaleStart<0)))
+        const int32 Room=It->UsesHomeStorage() ? It->Wallet.HomeLimit() : PryorsTrade::Limit;
+        const bool OverLimit=AtDock && Sale>Room-It->Wallet.Credits;
+        const bool bNoRoom=AtDock && !OverLimit && !It->TakeHome(*Runner,false);
+        if (!AtDock || OverLimit || bNoRoom || (It->VaultSale<0 && (Sale!=-It->VaultSale || It->SaleStart<0)))
         {
             if (It->VaultSale<0)
             {
                 It->VaultSale=0;
                 It->ClientStatement(It->Wallet.Encode(),PryorsVault::Cancel,0);
             }
-            if (OverLimit && It->SaleStart!=-2) It->CityNotice(TEXT("Balance limit reached. You kept the loot."));
-            It->SaleStart=OverLimit ? -2 : -1;
+            if (OverLimit && It->SaleStart!=-2) It->CityNotice(Room<PryorsTrade::Limit ?
+                TEXT("The basement only holds 150 000. Buy a plot in My Base.") : TEXT("Balance limit reached. You kept the loot."));
+            if (bNoRoom && It->SaleStart!=-2) It->CityNotice(TEXT("No room at home for what you carry. Drop something first."));
+            It->SaleStart=OverLimit || bNoRoom ? -2 : -1;
             continue;
         }
         if (It->VaultSale>0) continue;
@@ -366,6 +370,7 @@ void APryorsGameMode::TradeStep()
         // First Night may issue its own reliable statement inside Sale. It must
         // include the dock credit even if persistence fails before the next RPC.
         It->Wallet.Credits+=Sale;
+        It->TakeHome(*Runner,true);
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
         if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Sale);
         ClearJob(Runner);

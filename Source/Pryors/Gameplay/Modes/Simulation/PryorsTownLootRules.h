@@ -14,7 +14,8 @@ namespace PryorsTownLoot
         PistolAmmo=80, SMGAmmo, RifleAmmo, SniperAmmo, Shells, Pouch1, Pouch2, Pouch3,
         Lockpick=100, Crowbar=101, Drill=106,
         Cutlery=110, Radio, Bottle, Tobacco, Perfume, Phone, Camera, Ring, Console, Medicine, Necklace, Laptop, Coins,
-        Surgical, Documents, Diamonds, Painting, Statuette, Server, Antibiotics, GoldBar, Violin
+        Surgical, Documents, Diamonds, Painting, Statuette, Server, Antibiotics, GoldBar, Violin,
+        Terminal=139, Firewall, GateAlarm
     };
     enum ERank : int { Common, Uncommon, Rare, Epic, Covert, Legendary };
 
@@ -106,16 +107,16 @@ namespace PryorsTownLoot
         {{Some(PistolAmmo,15,45),Gun(PX9S,Uncommon),Some(Plate,1,3),One(Vest1)}}
     }};
     inline constexpr FTable Filing={{
-        {{Some(Cash,200,600),One(Phone),One(Documents)}},
+        {{Some(Cash,200,600),One(Firewall),One(Documents)}},
         {{One(Bag1),One(Lockpick),One(Phone),One(Laptop)}},
         {{Some(Cash,5000,9000),One(Documents),One(Diamonds)}},
-        {{One(Phone),One(Necklace),One(Laptop),One(GoldBar)}}
+        {{One(Firewall),One(GateAlarm),One(Terminal),One(GoldBar)}}
     }};
     inline constexpr FTable Desk={{
         {{One(Lockpick),Some(Cash,200,400),One(Documents)}},
         {{Gun(DesertHawk,Common),Some(PistolAmmo,7,21),One(Phone)}},
         {{One(Camera),One(Laptop),One(Pouch2)}},
-        {{One(Tobacco),One(Bottle),One(Phone),One(Watch),One(GoldBar)}}
+        {{One(Tobacco),One(Bottle),One(Firewall),One(Watch),One(GoldBar)}}
     }};
     inline constexpr FTable Pharmacy={{
         {{Some(Pills,2,6),One(Medicine),Some(MedicKit,1,2)}},

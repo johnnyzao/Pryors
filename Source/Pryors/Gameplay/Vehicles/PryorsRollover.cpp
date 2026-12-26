@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsHomeMode.h"
 #include "PryorsBody.h"
 #include "Engine/World.h"
 
@@ -159,6 +160,7 @@ void APryorsCar::AdvanceRollover(float Step)
     TArray<FSupport,TInlineAllocator<48>> Supports;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(Rollover),false,this);
     double Floor=-BIG_NUMBER;
+    const double Bottom=APryorsHomeMode::LowestRoad(GetWorld());
     double LowestRoad=BIG_NUMBER, HighestRoad=-BIG_NUMBER;
     const auto Probe=[&](const FVector& Offset,EPart Part)
     {
@@ -168,7 +170,7 @@ void APryorsCar::AdvanceRollover(float Step)
         const double Reach=18.+Step*(FMath::Abs(TumbleVelocity.Z)+Angular(Q,TumbleMomentum).Size()*Offset.Size());
         if (!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,Reach),
             Point-FVector(0,0,5000),ECC_WorldStatic,Query) || Hit.bStartPenetrating || Hit.ImpactNormal.Z<.9 ||
-            Hit.ImpactPoint.Z<-1. || Cast<APawn>(Hit.GetActor()) || Cast<APryorsCar>(Hit.GetActor())) return;
+            Hit.ImpactPoint.Z<Bottom || Cast<APawn>(Hit.GetActor()) || Cast<APryorsCar>(Hit.GetActor())) return;
         const double Level=Hit.ImpactPoint.Z-Offset.Z+(Part==EPart::Wheel ? 0. : 2.);
         LowestRoad=FMath::Min(LowestRoad,Hit.ImpactPoint.Z);
         HighestRoad=FMath::Max(HighestRoad,Hit.ImpactPoint.Z);

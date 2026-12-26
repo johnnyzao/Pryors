@@ -144,6 +144,8 @@ public:
     PryorsFieldInventoryUI::FView FieldView() const;
     void FieldTick(APryorsCharacter& Runner);
     void ResetTestZoneInventory(APryorsCharacter& Runner);
+    void KeepKit(APryorsCharacter& Runner);
+    void TakeKitBack(APryorsCharacter& Runner);
     bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
     bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
@@ -187,6 +189,9 @@ public:
     int32 FieldReserve(int32 Design) const;
     int32 TakeFieldAmmo(int32 Design,int32 Rounds);
     // Keeps the rounds inside each equipped weapon with that weapon when it is swapped, stored or dropped.
+    bool UsesHomeStorage() const;
+    bool TakeHome(APryorsCharacter& Runner,bool bMove);
+    void OpenHomePack();
     void SyncMagazines(APryorsCharacter& Runner);
     // Every life starts with at least one stack for each equipped weapon.
     void RestockFieldAmmo();
@@ -273,7 +278,19 @@ private:
     friend struct FPryorsDamageTest;
     friend struct FPryorsFieldProbeAccess;
     friend struct FPryorsLootTest;
+    friend struct FPryorsHomeKitProbe;
+    friend struct FPryorsLobbySafeProbe;
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
+    struct FKitAside
+    {
+        TArray<FPryorsFieldItem> Pack,Equipment,Pouch;
+        TArray<int32> Shortcuts;
+        PryorsCity::FBase Wallet;
+        int32 Magazine[2]={0,0},HP=100,Armor=0,Charge=0,SpareCharge=0;
+        uint8 Vest=0,Primary=0,Sidearm=1;
+        bool bCompact=false,bHolstered=false;
+    };
+    TOptional<FKitAside> KitAside;
     bool ApplyCombatKit(APryorsCharacter& Runner,int32 Choice);
     UPROPERTY(Replicated)
     bool bFieldReady=false;

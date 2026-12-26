@@ -1,0 +1,632 @@
+{
+ "SM_PlantationTable_LOD0": {
+  "triangles": 664,
+  "cm": [
+   240.0,
+   90.0,
+   80.0
+  ],
+  "low": [
+   -120.0,
+   -45.0,
+   0.0
+  ],
+  "old_cm": [
+   240.0,
+   90.0,
+   80.12
+  ],
+  "old_triangles": 3220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTable_LOD1": {
+  "triangles": 200,
+  "cm": [
+   240.0,
+   90.0,
+   80.0
+  ],
+  "low": [
+   -120.0,
+   -45.0,
+   0.0
+  ],
+  "old_cm": [
+   240.0,
+   90.0,
+   80.12
+  ],
+  "old_triangles": 3220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTable_LOD2": {
+  "triangles": 54,
+  "cm": [
+   240.0,
+   90.0,
+   80.0
+  ],
+  "low": [
+   -120.0,
+   -45.0,
+   0.0
+  ],
+  "old_cm": [
+   240.0,
+   90.0,
+   80.12
+  ],
+  "old_triangles": 3220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLight_LOD0": {
+  "triangles": 652,
+  "cm": [
+   170.5,
+   40.0,
+   106.1
+  ],
+  "low": [
+   -85.0,
+   -20.0,
+   0.0
+  ],
+  "old_cm": [
+   170.0,
+   40.0,
+   106.0
+  ],
+  "old_triangles": 2252,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLight_LOD1": {
+  "triangles": 84,
+  "cm": [
+   170.0,
+   40.0,
+   106.0
+  ],
+  "low": [
+   -85.0,
+   -20.0,
+   0.0
+  ],
+  "old_cm": [
+   170.0,
+   40.0,
+   106.0
+  ],
+  "old_triangles": 2252,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLight_LOD2": {
+  "triangles": 58,
+  "cm": [
+   170.0,
+   40.0,
+   106.0
+  ],
+  "low": [
+   -85.0,
+   -20.0,
+   0.0
+  ],
+  "old_cm": [
+   170.0,
+   40.0,
+   106.0
+  ],
+  "old_triangles": 2252,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLightPlus_LOD0": {
+  "triangles": 652,
+  "cm": [
+   218.5,
+   72.0,
+   106.1
+  ],
+  "low": [
+   -109.0,
+   -36.0,
+   0.0
+  ],
+  "old_cm": [
+   218.0,
+   72.0,
+   106.0
+  ],
+  "old_triangles": 2372,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLightPlus_LOD1": {
+  "triangles": 84,
+  "cm": [
+   218.0,
+   72.0,
+   106.0
+  ],
+  "low": [
+   -109.0,
+   -36.0,
+   0.0
+  ],
+  "old_cm": [
+   218.0,
+   72.0,
+   106.0
+  ],
+  "old_triangles": 2372,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLightPlus_LOD2": {
+  "triangles": 58,
+  "cm": [
+   218.0,
+   72.0,
+   106.0
+  ],
+  "low": [
+   -109.0,
+   -36.0,
+   0.0
+  ],
+  "old_cm": [
+   218.0,
+   72.0,
+   106.0
+  ],
+  "old_triangles": 2372,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTripod_LOD0": {
+  "triangles": 1074,
+  "cm": [
+   58.4,
+   56.4,
+   239.8
+  ],
+  "low": [
+   -26.1,
+   -28.2,
+   0.4
+  ],
+  "old_cm": [
+   58.4,
+   58.47,
+   240.46
+  ],
+  "old_triangles": 2316,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTripod_LOD1": {
+  "triangles": 432,
+  "cm": [
+   58.4,
+   56.3,
+   239.8
+  ],
+  "low": [
+   -26.1,
+   -28.1,
+   0.4
+  ],
+  "old_cm": [
+   58.4,
+   58.47,
+   240.46
+  ],
+  "old_triangles": 2316,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTripod_LOD2": {
+  "triangles": 190,
+  "cm": [
+   56.0,
+   55.9,
+   237.7
+  ],
+  "low": [
+   -23.8,
+   -27.8,
+   1.0
+  ],
+  "old_cm": [
+   58.4,
+   58.47,
+   240.46
+  ],
+  "old_triangles": 2316,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationIrrigation_LOD0": {
+  "triangles": 1048,
+  "cm": [
+   234.0,
+   29.5,
+   28.4
+  ],
+  "low": [
+   -117.0,
+   10.5,
+   80.0
+  ],
+  "old_cm": [
+   234.0,
+   30.0,
+   29.13
+  ],
+  "old_triangles": 2220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationIrrigation_LOD1": {
+  "triangles": 402,
+  "cm": [
+   234.0,
+   27.9,
+   27.0
+  ],
+  "low": [
+   -117.0,
+   12.0,
+   80.0
+  ],
+  "old_cm": [
+   234.0,
+   30.0,
+   29.13
+  ],
+  "old_triangles": 2220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationIrrigation_LOD2": {
+  "triangles": 228,
+  "cm": [
+   234.0,
+   27.9,
+   26.7
+  ],
+  "low": [
+   -117.0,
+   12.0,
+   80.0
+  ],
+  "old_cm": [
+   234.0,
+   30.0,
+   29.13
+  ],
+  "old_triangles": 2220,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationProcess_LOD0": {
+  "triangles": 2012,
+  "cm": [
+   200.0,
+   80.0,
+   149.8
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   148.89
+  ],
+  "old_triangles": 3744,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationProcess_LOD1": {
+  "triangles": 820,
+  "cm": [
+   200.0,
+   80.0,
+   148.8
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   148.89
+  ],
+  "old_triangles": 3744,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationProcess_LOD2": {
+  "triangles": 392,
+  "cm": [
+   200.0,
+   80.0,
+   148.8
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   148.89
+  ],
+  "old_triangles": 3744,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGuns_LOD0": {
+  "triangles": 2586,
+  "cm": [
+   200.0,
+   80.0,
+   188.6
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   188.5
+  ],
+  "old_triangles": 4640,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGuns_LOD1": {
+  "triangles": 913,
+  "cm": [
+   200.0,
+   80.0,
+   188.6
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   188.5
+  ],
+  "old_triangles": 4640,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGuns_LOD2": {
+  "triangles": 180,
+  "cm": [
+   200.0,
+   80.0,
+   188.6
+  ],
+  "low": [
+   -100.0,
+   -40.0,
+   0.0
+  ],
+  "old_cm": [
+   200.0,
+   80.0,
+   188.5
+  ],
+  "old_triangles": 4640,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelf_LOD0": {
+  "triangles": 524,
+  "cm": [
+   140.0,
+   51.0,
+   180.0
+  ],
+  "low": [
+   -70.0,
+   -25.5,
+   0.0
+  ],
+  "old_cm": [
+   140.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelf_LOD1": {
+  "triangles": 200,
+  "cm": [
+   140.0,
+   51.0,
+   180.0
+  ],
+  "low": [
+   -70.0,
+   -25.5,
+   0.0
+  ],
+  "old_cm": [
+   140.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelf_LOD2": {
+  "triangles": 72,
+  "cm": [
+   140.0,
+   50.0,
+   179.2
+  ],
+  "low": [
+   -70.0,
+   -25.0,
+   0.8
+  ],
+  "old_cm": [
+   140.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelfPlus_LOD0": {
+  "triangles": 524,
+  "cm": [
+   220.0,
+   51.0,
+   180.0
+  ],
+  "low": [
+   -110.0,
+   -25.5,
+   0.0
+  ],
+  "old_cm": [
+   220.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelfPlus_LOD1": {
+  "triangles": 200,
+  "cm": [
+   220.0,
+   51.0,
+   180.0
+  ],
+  "low": [
+   -110.0,
+   -25.5,
+   0.0
+  ],
+  "old_cm": [
+   220.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationShelfPlus_LOD2": {
+  "triangles": 72,
+  "cm": [
+   220.0,
+   50.0,
+   179.2
+  ],
+  "low": [
+   -110.0,
+   -25.0,
+   0.8
+  ],
+  "old_cm": [
+   220.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2208,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLocker_LOD0": {
+  "triangles": 344,
+  "cm": [
+   120.0,
+   50.4,
+   180.0
+  ],
+  "low": [
+   -60.0,
+   -25.4,
+   0.0
+  ],
+  "old_cm": [
+   120.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2188,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLocker_LOD1": {
+  "triangles": 132,
+  "cm": [
+   120.0,
+   50.0,
+   180.0
+  ],
+  "low": [
+   -60.0,
+   -25.0,
+   0.0
+  ],
+  "old_cm": [
+   120.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2188,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLocker_LOD2": {
+  "triangles": 108,
+  "cm": [
+   120.0,
+   50.0,
+   180.0
+  ],
+  "low": [
+   -60.0,
+   -25.0,
+   0.0
+  ],
+  "old_cm": [
+   120.0,
+   50.5,
+   180.0
+  ],
+  "old_triangles": 2188,
+  "empty": 0,
+  "uv_out": 0
+ }
+}

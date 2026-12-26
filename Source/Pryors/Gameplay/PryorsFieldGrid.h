@@ -58,6 +58,13 @@ struct FPryorsClosedItem
 namespace PryorsFieldGrid
 {
     inline constexpr uint8 WeaponBase=32, Silk=64, Watch=65, Case=66, Cash=67;
+    // Somebody's police file, stolen from the station. Only on our match servers (Online/PryorsProgress.h).
+    inline constexpr uint8 PoliceFile=138;
+    // The two reusable hacking tools for raiding a house, approved on 2026-12-24.
+    inline constexpr uint8 Terminal=139, Firewall=140, GateAlarm=141;
+    inline bool IsHackTool(uint8 K) { return K==Terminal; }
+    // What goes in the box beside the gate (PryorsGateBox.h).
+    inline bool IsGateItem(uint8 K) { return K==Firewall || K==GateAlarm; }
     // Most cash in one cell. Anything above it opens another stack.
     inline constexpr int32 CashStack=50000;
     // A carried stack assigned to a key has no backpack coordinates.

@@ -5,6 +5,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsHomeMode.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsConnection.h"
@@ -169,7 +170,12 @@ void APryorsCharacter::RefreshPractice()
     SpareCharge=PryorsFps::Magazine(SidearmDesign);
 }
 void APryorsCharacter::Swap(){ ServerSwap(); }
-void APryorsCharacter::Reload(){ ServerReload(); }
+void APryorsCharacter::Reload()
+{
+    // In a raid the same key forces doors and leaves with the car. An empty weapon always reloads.
+    const auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>();
+    if (!Home || Ammo()<=0 || !Home->Raid.HoldsReload()) ServerReload();
+}
 void APryorsCharacter::TickDrawClock(float Dt)
 {
     if (!HasAuthority()) return;
@@ -474,6 +480,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     // Also on the server: it judges head shots against the pose.
     PryorsDrink::Update(*this,Dt);
     PryorsUnlock::Update(*this,Dt);
+    PryorsHackGesture::Update(*this,Dt);
     PryorsSmash::Update(*this,Dt);
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
@@ -634,7 +641,7 @@ void APryorsCharacter::UpdateRig(float Dt)
 #endif
     const bool bJustShot=Now-(Local ? LastShotAt : RemoteAt)<.3;
     // A shot that interrupts a supply needs the weapon in the hand at once, without the draw.
-    if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || Unlock.Start>=0. || PryorsConsume::ShotCancels(Consuming)))
+    if (bWorldGesture && bJustShot && !Gesture.Visible() && (bSupplyShown || Unlock.Start>=0. || PryorsHackGesture::Busy(*this) || PryorsConsume::ShotCancels(Consuming)))
         Gesture.Initialized=false;
     // A reload pauses this gesture. Cut short by another weapon, it resumes from the one still in the hand,
     // which goes back to the holster instead of vanishing.
@@ -644,8 +651,8 @@ void APryorsCharacter::UpdateRig(float Dt)
     const bool bPutAway=Consuming && !bJustShot && Now<ConsumeEnd && Beat!=PryorsConsume::EBeat::Draw &&
         (Beat==PryorsConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=PryorsConsume::ShotPause(Consuming));
     // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
-    if (bWorldGesture) Gesture.Tick(Carry || bPutAway || Unlock.bStow ? INDEX_NONE : Design,
-        bPutAway ? Dt*.406/PryorsConsume::StowTime(Consuming) : Unlock.bStow ? Dt*.406/PryorsUnlock::Stow : Dt);
+    if (bWorldGesture) Gesture.Tick(Carry || bPutAway || Unlock.bStow || HackGesture.bStow ? INDEX_NONE : Design,
+        bPutAway ? Dt*.406/PryorsConsume::StowTime(Consuming) : Unlock.bStow ? Dt*.406/PryorsUnlock::Stow : HackGesture.bStow ? Dt*.406/PryorsHackGesture::Stow : Dt);
     // The recorded hands start and end over a moving arm, also with the weapons that share their clip.
     if (bSupplyShown!=bConsuming && !bReviving && Consuming &&
         (PryorsConsume::For(Consuming)==PryorsConsume::EGesture::Plate || PryorsConsume::HasBeats(Consuming)))

@@ -18,6 +18,7 @@
 #include "PryorsLootGesture.h"
 #include "PryorsDrink.h"
 #include "PryorsUnlock.h"
+#include "PryorsHackGesture.h"
 #include "PryorsSmash.h"
 #include "PryorsGesture10.h"
 #include "PryorsCharacter.generated.h"
@@ -57,6 +58,8 @@ public:
     // Model of a glass piece, which is broken with the elbow instead (PryorsSmash.cpp).
     UPROPERTY(Replicated) uint8 UnlockGlass=0;
     FPryorsUnlock Unlock;
+    // The Terminal at the gate device (PryorsHackGesture.cpp). Only for the player who hacks.
+    FPryorsHackGesture HackGesture;
     FPryorsSmash Smash;
     // The free arm is at the glass and the other keeps the weapon.
     bool Smashing() const { return Smash.bOwns; }
@@ -235,6 +238,8 @@ public:
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
     void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000);
+    friend struct FPryorsGuards;
+    friend class APryorsCaveWalker;
     friend struct FPryorsDamageTest;
     friend struct FPryorsSeatTest;
     friend struct FPryorsDamageNet;

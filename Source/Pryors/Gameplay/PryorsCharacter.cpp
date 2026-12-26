@@ -1,7 +1,9 @@
 #include "PryorsCharacter.h"
-#include "PryorsBlockShop.h"
-#include "PryorsBlock.h"
 #include "PryorsArc.h"
+#include "PryorsHomeMode.h"
+#include "PryorsBlock.h"
+#include "PryorsBlockShop.h"
+#include "PryorsNeighbourhood.h"
 #include "PryorsMaps.h"
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/PryorsCaseWatch.h"
@@ -828,8 +830,12 @@ void APryorsCharacter::Tick(float DeltaSeconds)
                 {
                     if (!bIsCrouched)
                         FPryorsArc::Emit(*this,EPryorsCue::Steps,Here,Reach);
+                    // Only My Base has grounds of its own. The street is local, so its mode is there.
+                    const EPryorsFloor Ground=GetWorld()->GetAuthGameMode<APryorsHomeMode>() ?
+                        PryorsNeighbourhood::StepFloor(Here-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight())) :
+                        EPryorsFloor::Hard;
                     FootAudio.UpdateRemote(*this,DeltaSeconds,Pace,bIsCrouched,GetMesh(),
-                        FVector::Dist(Here,Listener->GetActorLocation()),Reach);
+                        FVector::Dist(Here,Listener->GetActorLocation()),Reach,Ground);
                 }
             }
         }
@@ -839,8 +845,11 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     const auto* Shop=FPryorsBlockShop::For(*this);
     const FVector FootVelocity=GetVelocity();
     const bool bSand=FootSurfaceIsSand(Shop,GetActorLocation());
+    EPryorsFloor Ground=bSand ? EPryorsFloor::Sand : EPryorsFloor::Hard;
+    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+        Ground=PryorsNeighbourhood::StepFloor(GetActorLocation()-FVector(0,0,GetCapsuleComponent()->GetScaledCapsuleHalfHeight()));
     FootAudio.Update(this,DeltaSeconds,FootVelocity.Size2D(),FootVelocity.Z,
-        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,bSand,GetMesh());
+        GetCharacterMovement()->IsMovingOnGround(),bIsCrouched,Ground,GetMesh());
     // Restore the purchased selection after a utility or a respawn.
     if (Shop && !Shop->bLab && !Utility && !HasCase() && Shop->Selected!=INDEX_NONE &&
         Shop->Selected!=DesignIndex())
@@ -1167,6 +1176,11 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         Ends.Emplace(Contact);
         // Smoke opens from the shooter on, not from the camera behind them.
         Caldera::Cut(GetWorld(),FMath::ClosestPointOnSegment(Start,Path.Origin,Contact),Contact);
+        if (auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>();
+            Home && Home->Raid.Shot(*this,FMath::ClosestPointOnSegment(Start,Path.Origin,Contact),Contact))
+        {
+            Impact(FVector_NetQuantize10(Contact),Hit.bBlockingHit ? FVector(Hit.ImpactNormal) : -Direction,PryorsContact::Glass,false,true,false,false);
+        }
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
         if (auto* SiteSecurity=Cast<AHeistSecurity>(Surface)) SiteSecurity->Shot(*this,Hit);

@@ -4,6 +4,10 @@
 #include "GameFramework/Actor.h"
 #include "PryorsContact.generated.h"
 
+// Grenades and other thrown objects also sweep this channel. Only the bars of an open wall block it: they let sight and bullets through.
+// Ignored by default in Config/DefaultEngine.ini.
+inline constexpr ECollisionChannel PryorsThrown=ECC_GameTraceChannel1;
+
 namespace PryorsContact
 {
     // Same order as the four existing sounds in the Bay.

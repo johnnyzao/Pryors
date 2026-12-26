@@ -19,6 +19,7 @@ namespace PryorsTownLoot
         Light==PryorsFieldGrid::UtilityBase+Caldera::Light && Gas==PryorsFieldGrid::UtilityBase+Caldera::Gas);
     static_assert(PistolAmmo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::PistolAmmo &&
         Shells==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells && Pouch1==PryorsFieldGrid::PouchBase);
+    static_assert(Terminal==PryorsFieldGrid::Terminal && Firewall==PryorsFieldGrid::Firewall && GateAlarm==PryorsFieldGrid::GateAlarm);
     static_assert(int(Legendary)==int(PryorsFieldGrid::Legendary));
 
     // Index is the place of the piece in PryorsTestTown::Pieces. Each call moves that piece on to its next set.

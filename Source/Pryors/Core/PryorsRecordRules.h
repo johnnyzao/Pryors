@@ -18,12 +18,23 @@ namespace PryorsRecord
     constexpr int PerSheet=8, Sheets=ChargeCount/PerSheet;
     static_assert(Sheets*PerSheet==ChargeCount);
 
+    // From the second file on, the player chooses a theme and its eight charges take the first sheet. They are noted with
+    // the numbers after the common ones and written in the places 0 to 7. Services/Guilds/src/progress.js has the same rules.
+    enum ETheme : int { NoTheme, Ghost, Driver, ThemeCount };
+    enum EThemeCharge : int
+    {
+        QuietJewels=ChargeCount, QuietBank, AlarmPanels, QuietHouses, QuietSafe, BlindCameras, QuietHospital, QuietSale,
+        TrunkChase, ThreeChases, GoldSiren, FiveCars, SquadOut, GoldBike, PoliceCar, OnRims, EveryCharge
+    };
+    static_assert(EveryCharge==ChargeCount+(ThemeCount-1)*PerSheet);
+
     // What the server tells the owner. Proven carries the charge; the others are counted in the file.
-    enum ENote : int { Proven, House, Alarms, Job, Heist, Caught, Sold, Seen, Rare, NoteCount };
+    enum ENote : int { Proven, House, Alarms, Job, Heist, Caught, Sold, Seen, Rare, Getaway, NoteCount };
     struct FNote { int What=0, Value=0; };
 
     constexpr int GoldBar=130, MedicineBox=119, Antibiotics=129;
     constexpr int Many=10, Machines=4, DepositCount=12, GoldLoad=3;
+    constexpr int PanelCount=3, HouseCount=5, CameraCount=4, NightSale=50000, ChaseCount=3, GetawayCars=5;
     // Fame only rises: one point for each 100 credits sold and 500 for each proven charge.
     constexpr int FamePerCharge=500, CreditsPerFame=100, Most=999999999;
 
@@ -61,9 +72,19 @@ namespace PryorsRecord
         unsigned long long Cycle=0;     // the same stock is one robbery, however many trips it takes
         bool bBoxEmpty=false;           // nothing is left in the container
         bool bSiteEmpty=false;          // nor in the whole place
-        bool bAlarm=false;              // the police already know
+        bool bAlarm=false;              // the police were told, even if they already gave up
         bool bCamerasOff=false;
         bool bAlone=false;              // nobody else went in
+    };
+
+    // Far from a robbery with the police warned, at the wheel.
+    struct FChase
+    {
+        int Site=0, Model=0, Gold=0;
+        unsigned long long Cycle=0;
+        bool bMotorcycle=false;
+        bool bTrunk=false;              // not one more thing fits in the boot
+        bool bSquad=false;              // the whole squad is in the car
     };
 
     // One visit to the city, on the server.
@@ -77,6 +98,7 @@ namespace PryorsRecord
             {
                 Add(Heist);
                 if (IsHouse(T.Site)) Add(House);
+                if (!T.bAlarm && (T.Site==36 || T.Site==31 || IsHouse(T.Site))) Quiet.push_back({T.Site,T.Cycle});
                 if (IsMachine(T.Site) && ++MachineCount==Machines) Prove(CashMachines);
             }
             if (T.Site==36) bBank=true;
@@ -93,8 +115,10 @@ namespace PryorsRecord
                 if (T.Cycle!=GlassCycle) { GlassCycle=T.Cycle; Glass=0; }
                 Glass|=1<<T.Box;
                 if (Glass==15) Prove(Displays);
+                if (Glass==15 && !T.bAlarm && !Knows(Heard,T.Site,T.Cycle)) Prove(QuietJewels);
             }
             if (T.Site==34 && T.Box==3 && !T.bAlarm) Prove(CaptainsSafe);
+            if (T.Site==34 && T.Box==3 && !T.bAlarm && !Shots) Prove(QuietSafe);
             if (T.Site==31 && (T.Kind==MedicineBox || T.Kind==Antibiotics)) Prove(Medicine);
             if (T.Site==30 && T.Box==2) Prove(GunCabinet);
             if (T.Site>=25 && T.Site<=27 && T.Box==1) Prove(WallSafe);
@@ -113,9 +137,20 @@ namespace PryorsRecord
                 else Near.push_back(Find);
             }
             Finds.swap(Near);
+            // Out of a place that never called the police.
+            std::vector<FPlace> Still;
+            for (const FPlace& Place : Quiet)
+            {
+                if (Knows(Heard,Place.Site,Place.Cycle)) continue;
+                if (!IsFar(Place.Site)) { Still.push_back(Place); continue; }
+                if (Place.Site==36) Prove(QuietBank);
+                if (Place.Site==31) Prove(QuietHospital);
+                if (IsHouse(Place.Site) && ++QuietCount==HouseCount) Prove(QuietHouses);
+            }
+            Quiet.swap(Still);
         }
         // Out of the fight with the loot still near its place.
-        void Fall() { Finds.clear(); }
+        void Fall() { Finds.clear(); Quiet.clear(); }
         void Open(int Site,int Box,unsigned long long Cycle)
         {
             if (Site!=36 || Box<1 || Box>DepositCount) return;
@@ -124,8 +159,24 @@ namespace PryorsRecord
             if (Deposits==((1<<DepositCount)-1)<<1) Prove(DepositBoxes);
         }
         void SwitchCameras() { bSwitched=true; }
+        void Panel(int Site,unsigned long long Cycle) { if (!Knows(Heard,Site,Cycle) && First(Panels,Site,Cycle) && int(Panels.size())==PanelCount) Prove(AlarmPanels); }
+        void BreakCamera() { if (++Cameras==CameraCount) Prove(BlindCameras); }
         void Enter(int Site) { if (Site==35) Prove(StationPass); }
         void Shot() { ++Shots; }
+        // The police were told about a place, whoever robbed it.
+        void Hear(int Site,unsigned long long Cycle) { First(Heard,Site,Cycle); }
+        void Chase(const FChase& C)
+        {
+            if (!First(Chased,C.Site,C.Cycle)) return;
+            if (int(Chased.size())==ChaseCount) Prove(ThreeChases);
+            if (C.bTrunk) Prove(TrunkChase);
+            if (C.bSquad) Prove(SquadOut);
+            if (C.bMotorcycle && C.Gold>0) Prove(GoldBike);
+            Add(Getaway,C.Model);
+        }
+        // The last car driven came out of the garage of a police player.
+        void Steal(bool bPolice) { bPoliceCar=bPolice; }
+        void Dock(bool bRims,bool bLoot) { if (bRims && bLoot) Prove(OnRims); }
         // The police were told about a place this player robbed.
         void Raise(int Site,unsigned long long Cycle) { if (First(Rung,Site,Cycle)) ++Pending; }
         void Ride(bool bFar) { if (Pending && bFar) Prove(Motorcycle); }
@@ -134,6 +185,7 @@ namespace PryorsRecord
         {
             if (Gold>=GoldLoad) Prove(GoldBridge);
             if (bSiren) Prove(SirenBridge);
+            if (Gold>0 && bSiren) Prove(GoldSiren);
         }
         void Finish() { Add(Job); }
         // Everything stolen was sold, so these alarms are behind. bBroken = the vest had plates tonight and has none now.
@@ -142,6 +194,9 @@ namespace PryorsRecord
             if (Credits<=0) return;
             Add(Sold,Credits);
             if (Gold>0) Prove(GoldSold);
+            if (bPoliceCar) Prove(PoliceCar);
+            Tonight=Credits>NightSale-Tonight ? NightSale : Tonight+Credits;
+            if (Tonight==NightSale && Rung.empty()) Prove(QuietSale);
             if (Pending)
             {
                 Add(Alarms,Pending);
@@ -160,24 +215,29 @@ namespace PryorsRecord
     private:
         struct FPlace { int Site; unsigned long long Cycle; };
         struct FFind { int Site,Trophy; };
-        std::vector<FPlace> Robbed,Rung;
+        std::vector<FPlace> Robbed,Rung,Heard,Quiet,Panels,Chased;
         std::vector<FFind> Finds;
-        unsigned Said=0;
-        int MachineCount=0,Glass=0,Deposits=0,Shots=0,Pending=0,LastCar=0;
+        unsigned long long Said=0;
+        int MachineCount=0,Glass=0,Deposits=0,Shots=0,Pending=0,LastCar=0,QuietCount=0,Cameras=0,Tonight=0;
         unsigned long long GlassCycle=0,DepositCycle=0;
-        bool bBank=false,bJewels=false,bSwitched=false;
+        bool bBank=false,bJewels=false,bSwitched=false,bPoliceCar=false;
 
+        static bool Knows(const std::vector<FPlace>& List,int Site,unsigned long long Cycle)
+        {
+            for (const FPlace& Known : List) if (Known.Site==Site && Known.Cycle==Cycle) return true;
+            return false;
+        }
         static bool First(std::vector<FPlace>& List,int Site,unsigned long long Cycle)
         {
-            for (const FPlace& Known : List) if (Known.Site==Site && Known.Cycle==Cycle) return false;
+            if (Knows(List,Site,Cycle)) return false;
             List.push_back({Site,Cycle});
             return true;
         }
         void Add(int What,int Value=1) { Notes.push_back({What,Value}); }
         void Prove(int Charge)
         {
-            if (Said & 1u<<Charge) return;
-            Said|=1u<<Charge;
+            if (Said>>Charge & 1) return;
+            Said|=1ull<<Charge;
             Add(Proven,Charge);
         }
     };
@@ -197,7 +257,34 @@ namespace PryorsRecord
         int Heists=0,CaughtTimes=0,Stolen=0,Fame=0;
         int Car=0;                      // model * 16 + colour + 1; zero before the first one
         FKept Shelf[TrophyCount];
+        int Theme=NoTheme;              // of this file
+        int Marks=0;                    // themes of the burned files, one bit each
+        int Cars=0;                     // models this file got away in, one bit each
 
+        // From the second file on, the first sheet waits for the theme.
+        bool Choosing() const
+        {
+            if (Number<2 || Theme) return false;
+            for (int I=0;I<PerSheet;++I) if (Day[I]) return false;
+            return true;
+        }
+        bool Choose(int Next)
+        {
+            if (!Choosing() || Next<=NoTheme || Next>=ThemeCount) return false;
+            Theme=Next;
+            return true;
+        }
+        // Place of a charge in this file, or -1 when it belongs to another theme.
+        int PlaceOf(int Charge) const
+        {
+            if (Charge<0 || Charge>=EveryCharge) return -1;
+            if (Charge<PerSheet) return Theme || Choosing() ? -1 : Charge;
+            if (Charge<ChargeCount) return Charge;
+            return Theme==1+(Charge-ChargeCount)/PerSheet ? (Charge-ChargeCount)%PerSheet : -1;
+        }
+
+        // Marks under the name for the other players: bit zero for the first file burned and one bit per theme.
+        int Burned() const { return Marks | (Number>1 ? 1 : 0); }
         int ProvenCount() const { int N=0; for (const int D : Day) N+=D!=0; return N; }
         int Model() const { return (Car-1)/16; }
         int Coat() const { return (Car-1)%16; }
@@ -214,6 +301,15 @@ namespace PryorsRecord
             case Job: return Count(Jobs,1,TenJobs,Today);
             case Heist: Rise(Heists,1); return true;
             case Caught: Rise(CaughtTimes,1); return true;
+            case Getaway:
+                if (Theme!=Driver || N.Value>=28 || Cars>>N.Value & 1) return false;
+                Cars|=1<<N.Value;
+                {
+                    int Different=0;
+                    for (int Left=Cars;Left;Left&=Left-1) ++Different;
+                    if (Different>=GetawayCars) Prove(FiveCars,Today);
+                }
+                return true;
             case Rare:
                 if (N.Value>=TrophyCount || Shelf[N.Value].Day) return false;
                 Shelf[N.Value].Day=Today;
@@ -244,6 +340,7 @@ namespace PryorsRecord
             FFile Next;
             Next.Number=Number<Most ? Number+1 : Most;
             Next.Fame=Fame;
+            Next.Marks=Theme ? Marks | 1<<Theme : Marks;
             for (int I=0;I<TrophyCount;++I) if (Shelf[I].File) Next.Shelf[I]=Shelf[I];
             Next.Shelf[Keep]={Shelf[Keep].Day,Number};
             *this=Next;
@@ -252,17 +349,18 @@ namespace PryorsRecord
 
         std::string Encode() const
         {
-            std::string Out="2";
+            std::string Out="3";
             const auto Add=[&Out](int Value) { Out+=','; Out+=std::to_string(Value); };
             for (const int Value : {Number,Houses,AlarmCount,Jobs,Heists,CaughtTimes,Stolen,Fame,Car}) Add(Value);
             for (const int D : Day) Add(D);
             for (const FKept& Kept : Shelf) { Add(Kept.Day); Add(Kept.File); }
+            for (const int Value : {Theme,Marks,Cars}) Add(Value);
             return Out;
         }
-        // False leaves this file as it was. Version 1 had no shelf.
+        // False leaves this file as it was. Version 1 had no shelf and version 2 no theme.
         bool Decode(const std::string& Data)
         {
-            constexpr int First=10+ChargeCount,Fields=First+2*TrophyCount;
+            constexpr int First=10+ChargeCount,Shelved=First+2*TrophyCount,Fields=Shelved+3;
             int Values[Fields],N=0;
             for (std::size_t At=0;At<=Data.size();)
             {
@@ -278,18 +376,23 @@ namespace PryorsRecord
                 Values[N++]=Value;
                 At=End+1;
             }
-            if (!(Values[0]==1 && N==First) && !(Values[0]==2 && N==Fields)) return false;
+            if (!(Values[0]==1 && N==First) && !(Values[0]==2 && N==Shelved) && !(Values[0]==3 && N==Fields)) return false;
             if (Values[1]<1 || Values[9]>9999) return false;
             for (int I=10;I<First;++I) if (Values[I] && !IsDay(Values[I])) return false;
             FFile Next;
             int At=1;
             for (int* Into : {&Next.Number,&Next.Houses,&Next.AlarmCount,&Next.Jobs,&Next.Heists,&Next.CaughtTimes,&Next.Stolen,&Next.Fame,&Next.Car}) *Into=Values[At++];
             for (int& D : Next.Day) D=Values[At++];
-            for (int I=0;I<TrophyCount && N==Fields;++I)
+            for (int I=0;I<TrophyCount && N>First;++I)
             {
                 const FKept Kept{Values[First+2*I],Values[First+2*I+1]};
                 if (Kept.Day ? !IsDay(Kept.Day) || Kept.File>=Next.Number : Kept.File!=0) return false;
                 Next.Shelf[I]=Kept;
+            }
+            if (N==Fields)
+            {
+                Next.Theme=Values[Shelved]; Next.Marks=Values[Shelved+1]; Next.Cars=Values[Shelved+2];
+                if (Next.Theme>=ThemeCount || (Next.Theme && Next.Number<2) || Next.Marks>=1<<ThemeCount || Next.Marks & 1 || Next.Cars>=1<<28) return false;
             }
             *this=Next;
             return true;
@@ -300,8 +403,9 @@ namespace PryorsRecord
         static void Rise(int& Value,int By) { Value=By>Most-Value ? Most : Value+By; }
         bool Prove(int Charge,int Today)
         {
-            if (Charge<0 || Charge>=ChargeCount || Day[Charge]) return false;
-            Day[Charge]=Today;
+            const int Place=PlaceOf(Charge);
+            if (Place<0 || Day[Place]) return false;
+            Day[Place]=Today;
             Rise(Fame,FamePerCharge);
             return true;
         }

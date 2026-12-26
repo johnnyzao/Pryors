@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_LiftShaft_Walls_LOD0": 118,
+  "SM_LiftShaft_Line_LOD0": 30,
+  "SM_LiftShaft_Front_LOD0": 2,
+  "total": 150,
+  "size_cm": [
+   310.0,
+   320.0,
+   90.0
+  ]
+ },
+ "LOD1": {
+  "SM_LiftShaft_Walls_LOD1": 18,
+  "SM_LiftShaft_Line_LOD1": 30,
+  "SM_LiftShaft_Front_LOD1": 2,
+  "total": 50,
+  "size_cm": [
+   310.0,
+   320.0,
+   90.0
+  ]
+ },
+ "LOD2": {
+  "SM_LiftShaft_Walls_LOD2": 6,
+  "SM_LiftShaft_Line_LOD2": 10,
+  "SM_LiftShaft_Front_LOD2": 2,
+  "total": 18,
+  "size_cm": [
+   310.0,
+   320.0,
+   90.0
+  ]
+ }
+}

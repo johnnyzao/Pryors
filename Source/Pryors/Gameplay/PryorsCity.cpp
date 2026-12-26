@@ -313,6 +313,13 @@ void APryorsGameMode::CityTick(float Dt)
     auto* PC=Cast<APryorsPlayerController>(Runner->GetController());
     const int32 Sale=PC ? PC->Goods().Value()+PC->FieldLootValue() : 0;
     if (!GS->Block && (!PC || !PC->bHasBase)) return;
+    if (!GS->Block && !PC->TakeHome(*Runner,true))
+    {
+        PC->CityNotice(TEXT("No room at home for what you carry. Drop something first."));
+        Rules.Started=GS->Elapsed();
+        Publish();
+        return;
+    }
     ClearJob(Runner);
     ResetBank();
     if (GS->Block)

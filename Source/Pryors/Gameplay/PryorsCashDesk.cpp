@@ -101,7 +101,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
     if (!CashDesk.IsValid())
     {
         if (CashStart<0 || !Runner.GetCharacterMovement()->IsMovingOnGround()) return;
-        if (World->GetAuthGameMode<APryorsHomeMode>())
+        if (auto* Mode=World->GetAuthGameMode<APryorsHomeMode>())
         {
             // The base no longer keeps a table. Credits left on it return to the balance once.
             CashStart=-1;
@@ -110,7 +110,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
                 Current.Credits>PryorsTrade::Limit-Current.TableCash) return;
             Current.Credits+=Current.TableCash;
             Current.TableCash=0;
-            if (Current.Save()) Wallet=Current;
+            if (Current.Save()) Mode->HomeAccount=Current;
             return;
         }
         if (!World->GetMapName().EndsWith(TEXT("TestZone"))) { CashStart=-1; return; }

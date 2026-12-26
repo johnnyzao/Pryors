@@ -161,7 +161,13 @@ UStaticMeshComponent* PryorsShapes::SafeModel(AActor* Owner,FVector Position)
 void APryorsGameState::BeginPlay()
 {
     Super::BeginPlay();
-    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return;
+    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+    {
+        // Only the tracers and marks of the shots of a trial raid.
+        SetActorHiddenInGame(false);
+        if (FApp::CanEverRender()) PrepareEffects();
+        return;
+    }
     if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
     {
         Block=MakeShared<FPryorsBlock>();

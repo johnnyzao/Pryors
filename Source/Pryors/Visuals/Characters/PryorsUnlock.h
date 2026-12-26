@@ -42,4 +42,11 @@ namespace PryorsUnlock
     bool Active(const APryorsCharacter& Runner);
     // Over the finished pose of the game. Turned is the facing that was added to it, in degrees.
     void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned);
+
+    // The weapon round the side, shared with the Terminal (PryorsHackGesture.cpp): shoulder yaw, shoulder pitch and elbow in
+    // degrees after S seconds of the stow or D of the draw, and those angles on the arms. Left is how much of the hold is mirrored.
+    FVector AsideOut(double S,bool bLow);
+    FVector AsideBack(double D,bool bLow);
+    void Turn(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,int32 Joint,const FQuat& By);
+    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],const FVector& Way,double Left,double Turned);
 }

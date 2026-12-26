@@ -1,6 +1,9 @@
 #pragma once
 #include "CoreMinimal.h"
 
+// What is under the foot. Hard and Sand are Movement 13; the other three are the grounds of My Base, Movement 14.
+enum class EPryorsFloor : uint8 { Hard, Sand, Stone, Gravel, Earth };
+
 // The range and the character use the same cadence. Other players are heard in space, with their footfalls alone.
 struct FPryorsFootAudio
 {
@@ -15,10 +18,10 @@ struct FPryorsFootAudio
     void RemoteLanding(const AActor& Runner,float Speed,bool Sand,float Distance,float Range);
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
     void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
-        bool Sand,const class USkeletalMeshComponent* Legs);
+        EPryorsFloor Ground,const class USkeletalMeshComponent* Legs);
     // For another player on the ground. Distance and Range are measured from the listener's body.
     void UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
-        const class USkeletalMeshComponent* Legs,float Distance,float Range);
+        const class USkeletalMeshComponent* Legs,float Distance,float Range,EPryorsFloor Ground);
     float RemoteGain=0; // Zero for the local player, who is heard in 2D.
     TSharedPtr<struct FPryorsFootSamples> Bank;
     FRandomStream Variation{1977};
@@ -27,6 +30,7 @@ struct FPryorsFootAudio
     float SinceLift=1.f, SinceStep=1.f;
     float Phase=0, Lockout=0, FallSpeed=0;
     uint8 LastTake[Count]={};
-    bool OnSand=false, CanStop=false;
+    EPryorsFloor Floor=EPryorsFloor::Hard;
+    bool CanStop=false;
     bool Started=false, WasGrounded=false;
 };

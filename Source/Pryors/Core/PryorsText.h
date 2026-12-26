@@ -10,6 +10,7 @@ class UWorld;
 // and each player reads them in the language of that window. Missing entries show the English source.
 namespace PryorsText
 {
+    inline const FName Written(TEXT("PlayerText"));
     enum class ELanguage : uint8 { English, Portuguese, Count };
 
     ELanguage Current();

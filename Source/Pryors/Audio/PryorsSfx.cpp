@@ -153,6 +153,8 @@ namespace PryorsSfx
             if (Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
+            // Wind, leaves and animals of the street of My Base.
+            if (Name.StartsWith(TEXT("Street_"))) return E::Environment;
             for (const TCHAR* Place : {TEXT("SFX_Harbour"),TEXT("Cave_Room"),TEXT("Cave_Steps"),TEXT("Cave_Door"),TEXT("Cave_Street")})
                 if (Name==Place) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
@@ -246,8 +248,12 @@ namespace PryorsSfx
             return FString::Printf(TEXT("/Game/Pryors/Audio/Loot/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Cave_"),5)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/Menu/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Door_"),5)==0)
+            return FString::Printf(TEXT("/Game/Pryors/Audio/Doors/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Drawer_"),7)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/Furniture/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("House_"),6)==0)
+            return FString::Printf(TEXT("/Game/Pryors/Audio/House/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Hurt_"),5)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/HitTaken/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Series13_Kill_"),14)==0 || FCString::Strnicmp(Name,TEXT("Series13_Knock_"),15)==0)
@@ -271,6 +277,8 @@ namespace PryorsSfx
         Sound->SoundClassObject=Class;
         if (Setting==E::Environment || Sound->IsLooping())
             Sound->VirtualizationMode=EVirtualizationMode::PlayWhenSilent;
+        // The street never takes a voice from steps or shots.
+        if (Sound->GetName().StartsWith(TEXT("Street_"))) Sound->Priority=.1f;
         // The layers of a few engines can fill all 32 voices. A shot must not lose its own.
         if (Setting==E::Weapons) Sound->Priority=4.f;
     }
@@ -457,12 +465,13 @@ namespace PryorsSfx
             else if (bMovement)
             {
                 auto Feet=MakeShared<FPryorsFootAudio>();
-                for (int32 I=0;I<FPryorsFootAudio::Count*2;++I)
+                // Every cue on each of the five floors.
+                for (int32 I=0;I<FPryorsFootAudio::Count*5;++I)
                 {
                     FTimerHandle Timer;
                     World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,Feet,I]()
                     {
-                        Feet->OnSand=I>=FPryorsFootAudio::Count;
+                        Feet->Floor=EPryorsFloor(I/FPryorsFootAudio::Count);
                         Feet->Play(World,FPryorsFootAudio::ECue(I%FPryorsFootAudio::Count));
                     }),1.f+.72f*I,false);
                 }
@@ -617,7 +626,7 @@ namespace PryorsSfx
                 Device->UnregisterSubmixBufferListener(Capture,Device->GetMainSubmixObject());
                 Capture->Write(Probe);
                 FPlatformMisc::RequestExit(false);
-            }),bKillCueBurst ? 7.5f : bRims ? 24.f : bMovement ? 14.5f : bLighthouse ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
+            }),bKillCueBurst ? 7.5f : bRims ? 24.f : bMovement ? 31.f : bLighthouse ? 5.2f : bMaterials ? 24.f : bConsume ? 38.f : bDistance ? 9.f : bHit ? 5.f : bSeries ? 11.5f : bPanelMix ? 7.5f : bPanels ? 16.f : bSupport ? 8.f : bCombat ? 11.7f : (bSuite ? 3.8f : 1.8f),false);
         }
 #endif
     }

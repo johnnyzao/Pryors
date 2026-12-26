@@ -1,4 +1,5 @@
 #include "PryorsGuild.h"
+#include "PryorsOnline.h"
 #include "PryorsBooking.h"
 #include "Misc/Base64.h"
 #include "HAL/FileManager.h"
@@ -92,6 +93,15 @@ void UPryorsGuild::Initialize(FSubsystemCollectionBase& Collection)
         PlayerId.Reset(); Secret.Reset(); PublicKey.Reset(); Recent.Reset(); Tag.Reset();
     }
     if (Registered()) Save();
+    PryorsOnline::SetRoute([Self=TWeakObjectPtr<UPryorsGuild>(this)](const FString& Path,const TSharedRef<FJsonObject>& Body,const PryorsOnline::FAnswer& Done)
+    {
+        if (!Self.IsValid() || !Self->Registered()) { Done(false); return; }
+        Self->Send(TEXT("POST"),Path,Body,[Self,Done](int32 Code,const TSharedPtr<FJsonObject>& Json)
+        {
+            PryorsOnline::Refuse(Field(Json,TEXT("code")));
+            Done(Code==200 && Json && PryorsOnline::Read(*Json));
+        },true);
+    });
     SocialTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&UPryorsGuild::SocialTick),.5f);
 }
 

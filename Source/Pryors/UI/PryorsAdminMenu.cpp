@@ -5,7 +5,8 @@
 #include "PryorsHeistAdmin.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsHomeMode.h"
-#include "Farm/PryorsFarmStore.h"
+#include "PryorsNeighbourhood.h"
+#include "Plantation/PryorsPlantationStore.h"
 #include "PryorsBlockShop.h"
 #include "PryorsAdminProp.h"
 #include "PryorsAlpha.h"
@@ -495,15 +496,31 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         return;
     }
 #if UE_BUILD_DEVELOPMENT
+    if (Entry.Kind==TestAction && Entry.Index==121920)
+    {
+        if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) { Status=TEXT("Only in My Base"); return; }
+        const bool bNight=!PryorsNeighbourhood::IsNight(*PC.GetWorld());
+        PryorsNeighbourhood::SetNight(*PC.GetWorld(),bNight);
+        Status=bNight ? TEXT("Night") : TEXT("Day");
+        return;
+    }
+    if (Entry.Kind==TestAction && Entry.Index>=121930 && Entry.Index<=121935)
+    {
+        if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) { Status=TEXT("Only in My Base"); return; }
+        PryorsNeighbourhood::Choose(Entry.Index-121930);
+        SetOpen(PC,false);
+        APryorsHomeMode::Travel(&PC);
+        return;
+    }
     if (Entry.Kind==TestAction && (Entry.Index==121901 || Entry.Index==121910))
     {
         if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return;
-        auto& Farm=PryorsFarm::GetStore(PryorsFarm::LocalWallet());
-        PryorsFarm::Report Summary{};
+        auto& Plantation=PryorsPlantation::GetStore(PryorsPlantation::LocalWallet());
+        PryorsPlantation::Report Summary{};
         const auto Now=FDateTime::UtcNow().ToUnixTimestamp();
-        const bool Done=Farm.Open(Now,Summary) &&
-            Farm.Open(Now+3600*(Entry.Index-121900),Summary) && Farm.Open(Now,Summary);
-        Status=Done ? Entry.Name : FString(PryorsFarm::StoreWarning());
+        const bool Done=Plantation.Open(Now,Summary) &&
+            Plantation.Open(Now+3600*(Entry.Index-121900),Summary) && Plantation.Open(Now,Summary);
+        Status=Done ? Entry.Name : FString(PryorsPlantation::StoreWarning());
         return;
     }
 #endif
@@ -591,7 +608,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     {
         if (PryorsTrade::TrialKit(Entry.Index))
         {
-            if (!PC.FieldReady() || !PC.GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+            if (!PC.FieldReady() || !APryorsHomeMode::Practice(PC.GetWorld()))
                 Status = TEXT("Drink this in TestZone");
             else Status = PC.GrantHeistItem(uint8(Entry.Index)) ? FString::Printf(TEXT("Added to the backpack: %s"), *Entry.Name) :
                 TEXT("Backpack full");

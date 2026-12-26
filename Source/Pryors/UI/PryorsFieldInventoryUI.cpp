@@ -1,5 +1,4 @@
 #include "PryorsFieldInventoryUI.h"
-#include "PryorsKeyArt.h"
 #include "PryorsCombatKits.h"
 #include "PryorsBlockShop.h"
 #include "PryorsAlpha.h"
@@ -13,6 +12,7 @@
 #include "PryorsTide.h"
 #include "PryorsKeys.h"
 #include "PryorsDrumCanvas.h"
+#include "PryorsKeyArt.h"
 #include "PryorsCaldera.h"
 #include "PryorsTradeRules.h"
 #include "PryorsFieldGrid.h"
@@ -77,6 +77,7 @@ namespace
         if (const auto* Item=Find(V.Pack,Id)) return Item;
         if (const auto* Item=Find(V.Equipment,Id)) return Item;
         if (const auto* Item=Find(V.Pouch,Id)) return Item;
+        if (const auto* Item=Find(V.Store,Id)) return Item;
         if (V.Mode!=EMode::Player)
             if (const auto* Item=Find(V.External,Id)) return Item;
         return Find(V.Hotbar,Id);
@@ -139,7 +140,7 @@ namespace
     {
         // S: canvas units per study pixel. G: gutter between cells.
         float S=1, G=Gap, FootY=0, QuickY=0, PouchY=0;
-        FArea Pack,External,Equipment,PackGrid,ExternalGrid,Tabs,Mounts[4],Keys[MaxKeys],Actions[2],Pouch,Spaces[PryorsFieldGrid::PouchCapacity];
+        FArea Pack,External,Equipment,PackGrid,ExternalGrid,Store,StoreGrid,StoreTabs[FView::StoreTabs],Tabs,Mounts[4],Keys[MaxKeys],Actions[2],Pouch,Spaces[PryorsFieldGrid::PouchCapacity];
 
         FLayout(const FView& V,float Width,float Height)
         {
@@ -171,6 +172,32 @@ namespace
             const float H=PanelH*S;
             const float X=Left*U, Y=(Top+PanelTop*Zoom)*U;
             FootY=Y+H-Foot*S;
+            const auto Compartment=[&](const FArea& Panel,FArea& Above,FArea& Grid,bool bWithTabs)
+            {
+                Above=bWithTabs ? FArea{Panel.X+Pad*S,Y+Head*S,GridSide*S,TabH*S} : FArea{};
+                Grid={Panel.X+Pad*S,bWithTabs ? Above.Y+(TabH+TabGap)*S : Y+Head*S,GridSide*S,GridTall*S};
+                const float Take=(26+9)*S+CaptionWidth(V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
+                Actions[0]={Panel.X+Panel.W-Pad*S-Take,FootY,Take,Foot*S};
+            };
+            if (V.Mode==EMode::Home)
+            {
+                Store={X,Y,GridW*S,H};
+                Pack={X+(GridW+Space)*S,Y,GridW*S,H};
+                External={X+2*(GridW+Space)*S,Y,GridW*S,H};
+                FArea All;
+                Compartment(Store,All,StoreGrid,true);
+                if (V.PackAction.IsEmpty()) Compartment(External,Tabs,ExternalGrid,false);
+                else
+                {
+                    External={};
+                    Actions[0].X=Pack.X+Pack.W-Pad*S-Actions[0].W;
+                }
+                PackGrid={Pack.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
+                const float Half=(All.W-(FView::StoreTabs-1)*G)/FView::StoreTabs;
+                for (int32 I=0;I<FView::StoreTabs;++I) StoreTabs[I]={All.X+I*(Half+G),All.Y,Half,All.H};
+                Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(V.CloseName,S),Foot*S};
+                return;
+            }
 
             Equipment={X,Y,EquipW*S,H};
             Pack={X+(EquipW+Space)*S,Y,GridW*S,H};
@@ -178,10 +205,7 @@ namespace
             if (!Personal)
             {
                 External={Pack.X+(GridW+Space)*S,Y,GridW*S,H};
-                Tabs={};
-                ExternalGrid={External.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
-                const float Take=(26+9)*S+CaptionWidth(TEXT("Take all"),S);
-                Actions[0]={External.X+External.W-Pad*S-Take,FootY,Take,Foot*S};
+                Compartment(External,Tabs,ExternalGrid,false);
             }
             Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
 
@@ -226,6 +250,16 @@ namespace
             if (V.Mode==EMode::Closed) return {};
             for (int32 I=0;I<2;++I)
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,0};
+            // The tabs of the storage follow the two buttons.
+            for (int32 I=0;I<FView::StoreTabs;++I)
+                if (StoreTabs[I].Contains(Point)) return {EZone::Action,2+I,0};
+            if (StoreGrid.Contains(Point))
+            {
+                const int32 Index=CellUnder(StoreGrid,Point,G);
+                if (Index==INDEX_NONE || !(V.StoreMask & (1u<<Index))) return {};
+                const auto* P=AtCell(V.Store,Index);
+                return {EZone::Store,Index,P ? P->Id : 0};
+            }
             for (int32 I=0;I<V.PouchSpaces && I<PryorsFieldGrid::PouchCapacity;++I)
                 if (Spaces[I].Contains(Point))
                 {
@@ -241,7 +275,7 @@ namespace
             const bool InPack=PackGrid.Contains(Point);
             if (!InPack && !ExternalGrid.Contains(Point))
             {
-                if (Equipment.Contains(Point) || Pack.Contains(Point) || External.Contains(Point)) return {};
+                if (Equipment.Contains(Point) || Store.Contains(Point) || Pack.Contains(Point) || External.Contains(Point)) return {};
                 return {EZone::Ground,INDEX_NONE,0};
             }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
@@ -255,6 +289,7 @@ namespace
         FArea Place(const FView& V,const FItem& I) const
         {
             if (Find(V.Pack,I.Id)) return CellArea(PackGrid,I.Cell,G,I.Width,I.Height);
+            if (Find(V.Store,I.Id)) return CellArea(StoreGrid,I.Cell,G,I.Width,I.Height);
             if (V.Mode!=EMode::Player && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
             if (Find(V.Equipment,I.Id)) return Slot(I.Cell);
             if (Find(V.Pouch,I.Id)) return PouchArea(FMath::Clamp(I.Cell,0,PryorsFieldGrid::PouchCapacity-1),I);
@@ -386,11 +421,11 @@ namespace
     FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(Rarities[Rank(I)],Alpha); }
 
     // Draws a texture fitted into an area, keeping its proportions.
-    void Fit(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
+    void Fit(const FClay& B,UTexture* Texture,const FArea& A,FLinearColor Tint)
     {
-        if (!Texture || Texture->GetSizeX()<=0 || Texture->GetSizeY()<=0) return;
-        const float Scale=FMath::Min(A.W/Texture->GetSizeX(),A.H/Texture->GetSizeY());
-        const float W=Scale*Texture->GetSizeX(),H=Scale*Texture->GetSizeY();
+        if (!Texture || Texture->GetSurfaceWidth()<=0 || Texture->GetSurfaceHeight()<=0) return;
+        const float Scale=FMath::Min(A.W/Texture->GetSurfaceWidth(),A.H/Texture->GetSurfaceHeight());
+        const float W=Scale*Texture->GetSurfaceWidth(),H=Scale*Texture->GetSurfaceHeight();
         B.HUD.DrawTexture(Texture,(A.CX()-W*.5f)*B.Scale,(A.CY()-H*.5f)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Tint,BLEND_Translucent);
     }
 
@@ -410,7 +445,7 @@ namespace
 
     // Rectangle, plain or with a picture, turned around Pivot and cut at the edges of Clip. Crop cuts it before the
     // turn. The canvas has no clipping of its own. Tones are the corners from the top left, clockwise.
-    void Cut(const FClay& B,UTexture2D* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
+    void Cut(const FClay& B,UTexture* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
         const FArea& Clip,const FLinearColor (&Tones)[4])
     {
         const FTexture* Skin=GWhiteTexture;
@@ -463,7 +498,7 @@ namespace
     void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
         if (I.bMissionCase && !I.Icon && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
-        if (I.Icon && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
+        if (I.Icon && I.Icon->GetSurfaceWidth()>0 && I.Icon->GetSurfaceHeight()>0)
         {
             Fit(B,I.Icon,A,FLinearColor::White);
             return;
@@ -695,7 +730,7 @@ namespace
         const FArea Room{A.CX()-A.W*WShare*.5f,A.CY()-A.H*HShare*.52f,A.W*WShare,A.H*HShare};
         // The reel has just stopped: the picture drops into place, always inside its tile.
         const bool bLocks=I.Arrival>=0 && I.Arrival<PryorsLootReveal::Lock;
-        const auto Drop=[&](UTexture2D* Picture,FArea At,float Angle)
+        const auto Drop=[&](UTexture* Picture,FArea At,float Angle)
         {
             At.Y+=At.H*float(PryorsLootReveal::SlipAt(I.Arrival));
             Cut(B,Picture,At,At,Angle,FVector2D(At.CX(),At.CY()),A,
@@ -716,10 +751,10 @@ namespace
                 Side*B.Scale,Side*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent,
                 1.f,false,Angle,FVector2D(.5f,.5f));
         }
-        else if (I.Icon && bLocks && I.Icon->GetSizeX()>0 && I.Icon->GetSizeY()>0)
+        else if (I.Icon && bLocks && I.Icon->GetSurfaceWidth()>0 && I.Icon->GetSurfaceHeight()>0)
         {
-            const float Share=FMath::Min(Room.W/I.Icon->GetSizeX(),Room.H/I.Icon->GetSizeY());
-            const float W=Share*I.Icon->GetSizeX(),H=Share*I.Icon->GetSizeY();
+            const float Share=FMath::Min(Room.W/I.Icon->GetSurfaceWidth(),Room.H/I.Icon->GetSurfaceHeight());
+            const float W=Share*I.Icon->GetSurfaceWidth(),H=Share*I.Icon->GetSurfaceHeight();
             Drop(I.Icon,{Room.CX()-W*.5f,Room.CY()-H*.5f,W,H},0);
         }
         else Art(B,I,Room,false);
@@ -865,26 +900,57 @@ namespace
         return Count;
     }
 
+    // The compartment tab above a multi-compartment grid: gold while open, with the number of objects inside.
+    void DrawTab(const FClay& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true)
+    {
+        const float S=L.S;
+        const float Cut=9*S;
+        const FVector2D Corners[]={{A.X+Cut,A.Y},{A.X+A.W,A.Y},{A.X+A.W-Cut,A.Y+A.H},{A.X,A.Y+A.H}};
+        const auto Ink=bOpen ? Night : Pale;
+        Polygon(B,Corners,bOpen ? Gold : Paint(0xffffff,.08f));
+        B.DrawLabel(Name,A.X+18*S,A.CY(),22*S,Ink,A.W*.7f,0,EFace::Name,0);
+        B.DrawLabel(FString::FromInt(Count),A.X+A.W-16*S,A.CY(),22*S,Ink,0,2,EFace::Label,0);
+    }
+
     void DrawGrid(const FClay& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
     {
         const bool Personal=Zone==EZone::Pack;
-        const auto& Items=Personal ? V.Pack : V.External;
-        const auto& Panel=Personal ? L.Pack : L.External;
-        const auto& Grid=Personal ? L.PackGrid : L.ExternalGrid;
+        const bool Stored=Zone==EZone::Store, Home=V.Mode==EMode::Home;
+        const auto& Items=Personal ? V.Pack : Stored ? V.Store : V.External;
+        const auto& Panel=Personal ? L.Pack : Stored ? L.Store : L.External;
+        const auto& Grid=Personal ? L.PackGrid : Stored ? L.StoreGrid : L.ExternalGrid;
+        const uint32 Mask=Personal ? MAX_uint32 : Stored ? V.StoreMask : V.ExternalMask;
         const float S=L.S;
         Veil(B,L,Panel);
         FString Title=TEXT("Backpack");
-        if (!Personal)
+        if (Stored) Title=TEXT("Storage");
+        else if (!Personal)
         {
             Title=V.Mode==EMode::Vehicle ? V.SourceDetail : V.SourceName;
             if (Title.IsEmpty()) Title=V.Mode==EMode::Vehicle ? TEXT("Trunk") : TEXT("Loot");
         }
         Heading(B,L,Panel,Title);
+        if (Stored)
+            for (int32 I=0;I<FView::StoreTabs;++I)
+                DrawTab(B,L,L.StoreTabs[I],PryorsText::Show(TEXT("Locker"))+FString::Printf(TEXT(" %d"),I+1),V.StoreCounts[I],I==V.StoreTab);
+        const auto Crossed=[&](const FArea& A)
+        {
+            const auto Cross=Paint(0xa8bdd0,.30f);
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.22f),3*S);
+            const float Arm=5*S;
+            B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,Cross,1.4f*S);
+            B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
+        };
 
         const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : Rows;
         for (int32 N=0;N<Columns*VisibleRows;++N)
         {
-            if (!Personal && !(V.ExternalMask & (1u<<N))) continue;
+            if (!(Mask & (1u<<N)))
+            {
+                // At home these spaces come with the plot or with a later phase.
+                if (Home) Crossed(CellArea(Grid,N,L.G));
+                continue;
+            }
             const auto* I=AtCell(Items,N);
             if (!I) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
             else if (N==I->Cell)
@@ -894,7 +960,7 @@ namespace
                 Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
             }
         }
-        if (!Personal)
+        if (Zone==EZone::External)
         {
             for (const auto& Reel:V.Reels) DrawReel(B,V,L,Reel);
             // The final price lifts off the item and fades.
@@ -909,24 +975,29 @@ namespace
         // Below the real grid the study keeps drawing rows, crossed out: room this panel has that the grid does not.
         {
             const float Pitch=(Study::Cell+Study::CellGap)*S, Side=Study::Cell*S;
-            const auto Cross=Paint(0xa8bdd0,.30f);
             for (float Y=Grid.Y+Pitch*VisibleRows;Y+Side<=L.FootY-4*S;Y+=Pitch)
-                for (int32 X=0;X<Columns;++X)
-                {
-                    const FArea A{Grid.X+X*Pitch,Y,Side,Side};
-                    B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.22f),3*S);
-                    const float Arm=5*S;
-                    B.Line(A.CX()-Arm,A.CY()-Arm,A.CX()+Arm,A.CY()+Arm,Cross,1.4f*S);
-                    B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
-                }
+                for (int32 X=0;X<Columns;++X) Crossed({Grid.X+X*Pitch,Y,Side,Side});
         }
         const float MidY=L.FootY+Study::Foot*.5f*S, Left=Panel.X+Study::Pad*S, Right=Panel.X+Panel.W-Study::Pad*S;
+        if (Personal && !V.PackAction.IsEmpty())
+        {
+            B.DrawLabel(Caps(V.PackName),Left,MidY,16*S,Pale,Panel.W*.4f,0,EFace::Label,60);
+            KeyCap(B,L,L.Actions[0].X,TEXT("1×"),V.PackAction,Over.Zone==EZone::Action && Over.Cell==0);
+            return;
+        }
         if (Personal)
         {
             KeyCap(B,L,Left,TEXT("1×"),TEXT("Click transfer"),false);
             B.DrawLabel(V.PackName,Right,MidY,16*S,Pale,Panel.W*.4f,2,EFace::Name,0);
             return;
         }
+        if (Stored)
+        {
+            KeyCap(B,L,L.Actions[1].X,PryorsKeys::Name(EKeys::Escape),V.CloseName,Over.Zone==EZone::Action && Over.Cell==1);
+            if (!V.Notice.IsEmpty()) B.DrawLabel(V.Notice,Right,MidY,15*S,Alert,Panel.W*.68f,2,EFace::Label,20);
+            return;
+        }
+        if (Home) B.DrawLabel(V.SourceUsed,Left,MidY,16*S,Pale,Panel.W*.4f,0,EFace::Label,60);
         // Whose source this is: the owner's guild tag and name, as on the nametag.
         float X=Left;
         if (!V.SourceOwner.IsEmpty())
@@ -1115,9 +1186,9 @@ namespace
         if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);
         else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.PouchArea(Over.Cell,*I),V.bCanDrop);
-        else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External)
+        else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External || Over.Zone==EZone::Store)
         {
-            const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : L.ExternalGrid;
+            const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : Over.Zone==EZone::Store ? L.StoreGrid : L.ExternalGrid;
             const int32 Left=Over.Cell%Columns-V.GrabOffset.X,Top=Over.Cell/Columns-V.GrabOffset.Y;
             for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Rows,Top+I->Height);++Y)
                 for (int32 X=FMath::Max(0,Left);X<FMath::Min(Columns,Left+I->Width);++X)
@@ -1265,9 +1336,10 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
     else
     {
         Backdrop(Board,Width,Height);
-        DrawEquipment(Board,View,Layout,Over);
+        if (View.Mode==EMode::Home) DrawGrid(Board,View,Layout,EZone::Store,Over);
+        else DrawEquipment(Board,View,Layout,Over);
         DrawGrid(Board,View,Layout,EZone::Pack,Over);
-        if (View.Mode!=EMode::Player) DrawGrid(Board,View,Layout,EZone::External,Over);
+        if (View.Mode!=EMode::Player && View.PackAction.IsEmpty()) DrawGrid(Board,View,Layout,EZone::External,Over);
         if (View.PendingDelete)
         {
             const auto* Item=Visible(View,View.PendingDelete);

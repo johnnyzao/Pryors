@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PlantationRoom_Room_LOD0": 1908,
+  "total": 1908,
+  "size_cm": [
+   1800.0,
+   1200.0,
+   350.0
+  ]
+ },
+ "LOD1": {
+  "SM_PlantationRoom_Room_LOD1": 882,
+  "total": 882,
+  "size_cm": [
+   1800.0,
+   1200.0,
+   350.0
+  ]
+ },
+ "LOD2": {
+  "SM_PlantationRoom_Room_LOD2": 354,
+  "total": 354,
+  "size_cm": [
+   1800.0,
+   1200.0,
+   350.0
+  ]
+ }
+}

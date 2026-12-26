@@ -1,0 +1,380 @@
+{
+ "SM_PlantationPanel_LOD0": {
+  "triangles": 924,
+  "cm": [
+   80.0,
+   25.1,
+   350.0
+  ],
+  "low": [
+   -40.0,
+   -16.6,
+   0.0
+  ],
+  "old_cm": [
+   80,
+   25,
+   120
+  ],
+  "old_triangles": 2568,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationPanel_LOD1": {
+  "triangles": 343,
+  "cm": [
+   80.0,
+   25.3,
+   350.0
+  ],
+  "low": [
+   -40.0,
+   -16.8,
+   0.0
+  ],
+  "old_cm": [
+   80,
+   25,
+   120
+  ],
+  "old_triangles": 2568,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationPanel_LOD2": {
+  "triangles": 114,
+  "cm": [
+   80.0,
+   25.3,
+   350.0
+  ],
+  "low": [
+   -40.0,
+   -16.8,
+   0.0
+  ],
+  "old_cm": [
+   80,
+   25,
+   120
+  ],
+  "old_triangles": 2568,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTank_LOD0": {
+  "triangles": 1096,
+  "cm": [
+   60.0,
+   67.2,
+   242.0
+  ],
+  "low": [
+   -30.0,
+   -37.5,
+   0.0
+  ],
+  "old_cm": [
+   60,
+   67,
+   136
+  ],
+  "old_triangles": 2288,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTank_LOD1": {
+  "triangles": 317,
+  "cm": [
+   59.1,
+   67.2,
+   242.0
+  ],
+  "low": [
+   -29.1,
+   -37.4,
+   0.0
+  ],
+  "old_cm": [
+   60,
+   67,
+   136
+  ],
+  "old_triangles": 2288,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationTank_LOD2": {
+  "triangles": 163,
+  "cm": [
+   60.0,
+   63.5,
+   136.0
+  ],
+  "low": [
+   -30.0,
+   -33.5,
+   0.0
+  ],
+  "old_cm": [
+   60,
+   67,
+   136
+  ],
+  "old_triangles": 2288,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationVent_LOD0": {
+  "triangles": 1076,
+  "cm": [
+   82.0,
+   55.6,
+   176.0
+  ],
+  "low": [
+   -41.0,
+   -5.6,
+   -41.0
+  ],
+  "old_cm": [
+   83,
+   50,
+   83
+  ],
+  "old_triangles": 2184,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationVent_LOD1": {
+  "triangles": 345,
+  "cm": [
+   81.7,
+   55.6,
+   175.3
+  ],
+  "low": [
+   -40.8,
+   -5.6,
+   -40.3
+  ],
+  "old_cm": [
+   83,
+   50,
+   83
+  ],
+  "old_triangles": 2184,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationVent_LOD2": {
+  "triangles": 84,
+  "cm": [
+   78.0,
+   47.0,
+   176.0
+  ],
+  "low": [
+   -39.0,
+   -4.0,
+   -41.0
+  ],
+  "old_cm": [
+   83,
+   50,
+   83
+  ],
+  "old_triangles": 2184,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationRotor_LOD0": {
+  "triangles": 194,
+  "cm": [
+   70.2,
+   9.4,
+   70.2
+  ],
+  "low": [
+   -35.1,
+   -4.7,
+   -35.1
+  ],
+  "old_cm": [
+   70.6,
+   9.5,
+   70.6
+  ],
+  "old_triangles": 2264,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationRotor_LOD1": {
+  "triangles": 40,
+  "cm": [
+   68.2,
+   9.4,
+   68.2
+  ],
+  "low": [
+   -34.1,
+   -4.7,
+   -34.1
+  ],
+  "old_cm": [
+   70.6,
+   9.5,
+   70.6
+  ],
+  "old_triangles": 2264,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationRotor_LOD2": {
+  "triangles": 31,
+  "cm": [
+   68.2,
+   9.4,
+   68.2
+  ],
+  "low": [
+   -34.1,
+   -4.7,
+   -34.1
+  ],
+  "old_cm": [
+   70.6,
+   9.5,
+   70.6
+  ],
+  "old_triangles": 2264,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLadder_LOD0": {
+  "triangles": 1346,
+  "cm": [
+   84.0,
+   90.0,
+   350.0
+  ],
+  "low": [
+   -42.0,
+   -62.0,
+   0.0
+  ],
+  "old_cm": [
+   84,
+   90.5,
+   350
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLadder_LOD1": {
+  "triangles": 304,
+  "cm": [
+   84.0,
+   90.0,
+   350.0
+  ],
+  "low": [
+   -42.0,
+   -62.0,
+   0.0
+  ],
+  "old_cm": [
+   84,
+   90.5,
+   350
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationLadder_LOD2": {
+  "triangles": 172,
+  "cm": [
+   84.0,
+   90.0,
+   350.0
+  ],
+  "low": [
+   -42.0,
+   -62.0,
+   0.0
+  ],
+  "old_cm": [
+   84,
+   90.5,
+   350
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGrate_LOD0": {
+  "triangles": 756,
+  "cm": [
+   120.0,
+   120.0,
+   10.8
+  ],
+  "low": [
+   -60.0,
+   -60.0,
+   0.0
+  ],
+  "old_cm": [
+   120,
+   120,
+   8.5
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGrate_LOD1": {
+  "triangles": 310,
+  "cm": [
+   120.0,
+   120.0,
+   10.6
+  ],
+  "low": [
+   -60.0,
+   -60.0,
+   0.0
+  ],
+  "old_cm": [
+   120,
+   120,
+   8.5
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ },
+ "SM_PlantationGrate_LOD2": {
+  "triangles": 100,
+  "cm": [
+   120.0,
+   120.0,
+   8.5
+  ],
+  "low": [
+   -60.0,
+   -60.0,
+   0.0
+  ],
+  "old_cm": [
+   120,
+   120,
+   8.5
+  ],
+  "old_triangles": null,
+  "empty": 0,
+  "uv_out": 0
+ }
+}

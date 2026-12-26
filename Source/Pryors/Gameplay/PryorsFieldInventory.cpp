@@ -1,4 +1,7 @@
 #include "PryorsConnection.h"
+#include "PryorsHomeMode.h"
+#include "PryorsOnline.h"
+
 #include "PryorsMaps.h"
 #include "PryorsRules.h"
 #include "PryorsRoles.h"
@@ -22,8 +25,10 @@
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "PryorsCar.h"
+#include "PryorsStreet.h"
 #include "PryorsShipyard.h"
 #include "PryorsFpsRules.h"
+#include "PryorsHomeStore.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Misc/ScopeExit.h"
@@ -251,6 +256,61 @@ void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
 }
 
+void APryorsPlayerController::KeepKit(APryorsCharacter& Runner)
+{
+    if (!HasAuthority() || !bFieldReady || KitAside) return;
+    CloseFieldInventory();
+    if (Applying) InterruptUse(Runner);
+    Runner.ResetUtilities();
+    SyncMagazines(Runner);
+    auto& Kit=KitAside.Emplace();
+    Kit.Pack=FieldPack;
+    Kit.Equipment=FieldEquipment;
+    Kit.Pouch=FieldPouch;
+    Kit.Shortcuts=FieldShortcuts;
+    Kit.Wallet=Wallet;
+    for (int32 I=0;I<2;++I) Kit.Magazine[I]=MagazineItem[I];
+    Kit.HP=Runner.HP;
+    Kit.Armor=Runner.Armor;
+    Kit.Charge=Runner.Charge;
+    Kit.SpareCharge=Runner.SpareCharge;
+    Kit.Vest=Runner.PlateVest;
+    Kit.Primary=Runner.PrimaryDesign;
+    Kit.Sidearm=Runner.SidearmDesign;
+    Kit.bCompact=Runner.bCompact;
+    Kit.bHolstered=Runner.bHolstered;
+    if (!FieldEquipment.ContainsByPredicate([](const FPryorsFieldItem& Item) { return PryorsFieldGrid::IsWeapon(Item.Kind); })) ResetTestZoneInventory(Runner);
+}
+
+void APryorsPlayerController::TakeKitBack(APryorsCharacter& Runner)
+{
+    if (!HasAuthority() || !KitAside) return;
+    CloseFieldInventory();
+    if (Applying) InterruptUse(Runner);
+    auto Kit=MoveTemp(*KitAside);
+    KitAside.Reset();
+    Runner.ResetUtilities();
+    FieldPack=MoveTemp(Kit.Pack);
+    FieldEquipment=MoveTemp(Kit.Equipment);
+    FieldPouch=MoveTemp(Kit.Pouch);
+    FieldShortcuts=MoveTemp(Kit.Shortcuts);
+    Wallet=MoveTemp(Kit.Wallet);
+    for (int32 I=0;I<2;++I) MagazineItem[I]=Kit.Magazine[I];
+    Runner.PrimaryDesign=Kit.Primary;
+    Runner.SidearmDesign=Kit.Sidearm;
+    Runner.bCompact=Kit.bCompact;
+    Runner.RefreshPractice();
+    Runner.bHolstered=Kit.bHolstered;
+    Runner.Charge=Kit.Charge;
+    Runner.SpareCharge=Kit.SpareCharge;
+    Runner.SetPlateVest(Kit.Vest,true);
+    Runner.Armor=Kit.Armor;
+    Runner.HP=Kit.HP;
+    bFieldReady=true;
+    Runner.ForceNetUpdate();
+    ForceNetUpdate();
+}
+
 bool APryorsPlayerController::ChooseCombatKit(APryorsCharacter& Runner,int32 Choice)
 {
     auto* Shop=FPryorsBlockShop::For(Runner);
@@ -444,6 +504,7 @@ void APryorsPlayerController::BeginField(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
     DeliverReservedPicks(Runner);
     RestockFieldAmmo();
+    OpenHomePack();
     Runner.ReloadUntil=Runner.EquipUntil=0;
     FieldDefaultWeapon(Runner);
     ForceNetUpdate();
@@ -639,7 +700,8 @@ void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
 void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
-    if (bFieldReady && PryorsAlpha::Equips(GetWorld())) TickPracticeSale(Runner);
+    // My Base has no selling points.
+    if (bFieldReady && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) TickPracticeSale(Runner);
     if (!bHasBase && !PryorsAlpha::Active(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
@@ -902,8 +964,8 @@ bool APryorsPlayerController::HasHeistGold() const
 
 bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
 {
-    const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && GetWorld()->GetMapName().EndsWith(TEXT("TestZone"));
-    if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) || Kind==109 || Kind>137) return false;
+    const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
+    if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) || Kind==109 || Kind==PryorsFieldGrid::PoliceFile || Kind>PryorsFieldGrid::GateAlarm) return false;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
@@ -1028,6 +1090,78 @@ void APryorsPlayerController::RestockFieldAmmo()
         AddUnits(FieldPack,Kind,StackLimit(Kind)-FieldReserve(Item.Kind-WeaponBase),false,[Game]{return Game->AllocateFieldItem();});
     }
     ForceNetUpdate();
+}
+
+bool APryorsPlayerController::UsesHomeStorage() const
+{
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    return State && State->bCity && !State->Block && !State->bAlpha && !PryorsOnline::On();
+}
+
+bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove)
+{
+    if (!HasAuthority() || !bFieldReady || !UsesHomeStorage()) return true;
+    SyncMagazines(Runner);
+    // The rounds every visit starts with are free, so only the others are kept.
+    int32 Free[AmmoCount]={};
+    if (const auto* Identity=Runner.GetPlayerState<APryorsPlayerState>(); Identity && Identity->Profile!=PryorsCity::Civil)
+        for (const uint8 Design : {StartRifle,StartPistol}) Free[AmmoOf(Design)-AmmoBase]+=StackLimit(AmmoOf(Design));
+    auto Home=Wallet;
+    TMap<int32,int32> Taken;
+    bool bVest=false;
+    for (const auto* Items : {&FieldPack,&FieldPouch,&FieldEquipment})
+        for (auto Item : *Items)
+        {
+            if (Item.bPersonal || !PryorsHomeStore::Keeps(Item.Kind)) continue;
+            if (IsAmmo(Item.Kind))
+            {
+                int32& Left=Free[Item.Kind-AmmoBase];
+                const int32 Part=FMath::Min(Left,Item.Count);
+                Left-=Part;
+                Item.Count-=Part;
+                if (!Item.Count) continue;
+            }
+            if (Items==&FieldEquipment && IsVest(Item.Kind))
+            {
+                Item.StoredArmor=Runner.Armor;
+                bVest=true;
+            }
+            if (!PryorsHomeStore::Arrive(Home,Item)) return false;
+            Taken.Add(Item.Id,Item.Count);
+        }
+    if (!bMove || Taken.IsEmpty()) return true;
+    // A host stays in the city after a sale, so nothing may exist twice.
+    for (auto* Items : {&FieldPack,&FieldPouch,&FieldEquipment})
+        Items->RemoveAll([&](FPryorsFieldItem& Item)
+        {
+            const int32* Part=Taken.Find(Item.Id);
+            if (!Part || (Item.Count-=*Part)>0) return false;
+            for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
+            return true;
+        });
+    if (bVest) Runner.SetPlateVest(0,true);
+    Wallet=MoveTemp(Home);
+    FieldDefaultWeapon(Runner);
+    ForceNetUpdate();
+    return true;
+}
+
+void APryorsPlayerController::OpenHomePack()
+{
+    auto& Packed=Wallet.Rooms[PryorsCity::FBase::Backpack];
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !HasAuthority() || (!bHasBase) || Packed.IsEmpty() || !UsesHomeStorage()) return;
+    const int32 Before=Packed.Num();
+    Packed.RemoveAll([&](const FPryorsFieldItem& Item)
+    {
+        if (StackLimit(Item.Kind)>1)
+            return AddUnits(FieldPack,Item.Kind,Item.Count,false,[Game]{return Game->AllocateFieldItem();});
+        auto Out=Item;
+        Out.Id=Game->AllocateFieldItem();
+        return Insert(FieldPack,Out);
+    });
+    // From here on these objects are at risk like any other. Saved at once, so they are never in two places.
+    if (Packed.Num()!=Before) ClientStatement(Wallet.Encode(),-2,0);
 }
 
 bool APryorsPlayerController::GrantFieldPouch(int32 Pouch)
@@ -1847,7 +1981,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     if (Applying) return;
     if (PryorsTrade::TrialKit(Item->Kind))
     {
-        if (Item->bPersonal || !AdminMode() || !GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))) return;
+        if (Item->bPersonal || !AdminMode() || !APryorsHomeMode::Practice(GetWorld())) return;
         StartUse(*Runner,Item->Kind);
         FieldApplying=Applying ? ItemId : 0;
         return;

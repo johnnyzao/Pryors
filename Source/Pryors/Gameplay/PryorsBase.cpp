@@ -7,6 +7,13 @@
 #include "PryorsMenu.h"
 #include "PryorsSfx.h"
 #include "PryorsCity.h"
+#include "PryorsHomeStore.h"
+#include "PryorsGateBox.h"
+#include "PryorsHomeGuards.h"
+#include "PryorsHomeDoors.h"
+#include "PryorsNeighbourhoodSpots.h"
+#include "PryorsHomeSecurity.h"
+#include "PryorsOnline.h"
 #include "PryorsVault.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
@@ -224,6 +231,8 @@ bool FPryorsVaultSession::Replace(const FString& Data) const
 bool PryorsCity::FBase::Load()
 {
     *this={};
+    // Kept by the service: this computer only shows it.
+    if (PryorsOnline::On()) return Decode(PryorsOnline::Wallet());
     FPryorsVaultSession Visit;
     if (!Visit.Open() || !Decode(Visit.Journal.Current)) return false;
     LocalRevision=Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current;
@@ -233,14 +242,49 @@ bool PryorsCity::FBase::Load()
 bool PryorsCity::FBase::Decode(const FString& Data)
 {
     *this={};
-    if (Data.Len()>130) return false;
+    if (Data.Len()>TextMost) return false;
     TArray<FString> Values;
     Data.ParseIntoArray(Values,TEXT(","),false);
-    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11) return false;
+    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19) return false;
     FBase Next;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
     {
+        if (I==14)
+        {
+            // Empty only when something comes after it and there are no objects.
+            if ((Values.Num()==15 || !Values[I].IsEmpty()) && !PryorsHomeStore::Read(Values[I],Next)) return false;
+            continue;
+        }
+        if (I==15)
+        {
+            // Empty only when something comes after it and there are no devices.
+            if ((Values.Num()==16 || !Values[I].IsEmpty()) && !PryorsHomeSecurity::Read(Values[I],Next)) return false;
+            continue;
+        }
+        if (I==16)
+        {
+            // Empty only when there is something in the gate box and no guards.
+            if ((Values.Num()==17 || !Values[I].IsEmpty()) && !PryorsHomeGuards::Read(Values[I],Next)) return false;
+            continue;
+        }
+        if (I==17)
+        {
+            // Empty only when a door was left open and there is nothing in the box.
+            if ((Values.Num()==18 || !Values[I].IsEmpty()) && !PryorsGateBox::Read(Values[I],Next)) return false;
+            continue;
+        }
+        if (I==18)
+        {
+            if (Values[I].IsEmpty() || Values[I].Len()>4 || !Next.House) return false;
+            for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
+            Next.Doors=uint32(FCString::Atoi(*Values[I]));
+            // Preserve door bits from older layouts when the house now has fewer openings.
+            if (Next.House<1 || Next.House>5) return false;
+            const int32 DoorBits=PryorsNeighbourhoodPlan::SavedDoorBits(Next.HouseTier());
+            if (!Next.Doors || Next.Doors>>DoorBits) return false;
+            continue;
+        }
         // Wide stock values use up to 63 bits.
         if (Values[I].IsEmpty() || Values[I].Len()>((I==7 || I==8) ? 19 : I<7 ? 10 : 11)) return false;
         for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
@@ -249,6 +293,12 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         {
             if (V>PryorsTrade::Limit) return false;
             *Fields[I]=int32(V);
+        }
+        else if (I>=11)
+        {
+            const int32 Most[]={5,SafeMost,PouchMost};
+            if (V>Most[I-11]) return false;
+            (I==11 ? Next.House : I==12 ? Next.Safe : Next.Pouch)=int32(V);
         }
         else if (I==10)
         {
@@ -272,17 +322,28 @@ bool PryorsCity::FBase::Decode(const FString& Data)
 FString PryorsCity::FBase::Encode() const
 {
     FString Data=FString::Printf(TEXT("%d,%d,%d,%d"),Credits,Hauls,Arrests,Deliveries);
-    if (Owned || Carry || Reserve || TableCash || MissionPicks)
+    const bool bRooms=PryorsHomeStore::Any(*this);
+    const bool bNotes=House || Safe || Pouch || bRooms;
+    const bool bDevices=PryorsHomeSecurity::Any(Security);
+    const bool bGuards=PryorsHomeGuards::Count(*this)>0;
+    const bool bBox=PryorsGateBox::Any(Box);
+    if (Owned || Carry || Reserve || TableCash || MissionPicks || bNotes)
         Data+=FString::Printf(TEXT(",%d,%d,%d,%llu,%llu"),Owned,Pack,Vest,
             static_cast<unsigned long long>(PryorsTrade::EncodeStock(Carry)),static_cast<unsigned long long>(PryorsTrade::EncodeStock(Reserve)));
-    if (TableCash || MissionPicks) Data+=FString::Printf(TEXT(",%d"),TableCash);
-    if (MissionPicks) Data+=FString::Printf(TEXT(",%d"),MissionPicks);
+    if (TableCash || MissionPicks || bNotes) Data+=FString::Printf(TEXT(",%d"),TableCash);
+    if (MissionPicks || bNotes) Data+=FString::Printf(TEXT(",%d"),MissionPicks);
+    if (bNotes) Data+=FString::Printf(TEXT(",%d,%d,%d"),House,Safe,Pouch);
+    if (bRooms || bDevices || bGuards || bBox || Doors) Data+=TEXT(",")+PryorsHomeStore::Write(*this);
+    if (bDevices || bGuards || bBox || Doors) Data+=TEXT(",")+(bDevices ? PryorsHomeSecurity::Write(Security) : FString());
+    if (bGuards || bBox || Doors) Data+=TEXT(",")+(bGuards ? PryorsHomeGuards::Write(*this) : FString());
+    if (bBox || Doors) Data+=TEXT(",")+(bBox ? PryorsGateBox::Write(Box) : FString());
+    if (Doors) Data+=FString::Printf(TEXT(",%u"),Doors);
     return Data;
 }
 
 bool PryorsCity::FBase::Save() const
 {
-    if (!Check() || LocalRevision.IsEmpty()) return false;
+    if (PryorsOnline::On() || !Check() || LocalRevision.IsEmpty()) return false;
     FPryorsVaultSession Visit;
     FBase Valid;
     return Visit.Open() && LocalRevision==Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current &&

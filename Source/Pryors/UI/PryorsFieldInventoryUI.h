@@ -3,17 +3,19 @@
 #include "CoreMinimal.h"
 #include "PryorsAmmoCard.h"
 
+class UTexture;
 class UTexture2D;
 namespace PryorsHUDCanvas { struct FClay; }
 
 struct FPryorsBlockShop;
+struct FPryorsFieldItem;
 class APryorsPlayerController;
 namespace PryorsFieldInventoryUI
 {
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
     inline bool HasLootIcon(int32 Id)
     {
-        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=137);
+        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141);
     }
 
     inline FString FieldIconPath(int32 Id)
@@ -21,8 +23,9 @@ namespace PryorsFieldInventoryUI
         return FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id);
     }
 
-    enum class EMode : uint8 { Closed, Player, Loot, Vehicle };
-    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground };
+    // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
+    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home };
+    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store };
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to
@@ -55,7 +58,8 @@ namespace PryorsFieldInventoryUI
         int32 Value=0;
         uint8 Rarity=0, Width=1, Height=1;
         int32 Cell=0;
-        UTexture2D* Icon=nullptr;
+        // A texture of the project, or the picture of a police file with the face of its owner.
+        UTexture* Icon=nullptr;
         bool bMissionCase=false;
         // Weapons only: the transparent cutout drawn in the closed hotbar instead of the loot card.
         UTexture2D* Cutout=nullptr;
@@ -133,6 +137,14 @@ namespace PryorsFieldInventoryUI
         bool bCanDrop=false;
         bool bSelectedEquippable=false, bSelectedBound=false;
         FString PrimaryAction, SecondaryAction;
+        // Home only: the tab of the storage on screen, how many objects each has, the count of the box, what closes and a warning.
+        static constexpr int32 StoreTabs=2;
+        TArray<FItem> Store;
+        int32 StoreTab=0, StoreCounts[StoreTabs]={}, SourceCount=0;
+        FString SourceUsed, CloseName, Notice;
+        // With no box open: what the button of the backpack does. Empty while there is a box.
+        FString PackAction;
+        uint32 StoreMask=0x3fffffffU;
     };
 
     struct FHit
@@ -147,6 +159,10 @@ namespace PryorsFieldInventoryUI
     FHit Hit(const FView& View,float Width,float Height,FVector2D Position);
     void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
     FItem KitCard(uint8 Kind,int32 Count);
+    // The card of an object kept at home.
+    FItem StoredCard(const FPryorsFieldItem& Item);
+    // The click of an object that changes place.
+    void TransferCue(const UObject* Owner);
     void DrawCarDraw(const PryorsHUDCanvas::FClay& Board,float Width,float Height,const FPryorsBlockShop& Shop);
     void DrawCombatKits(const PryorsHUDCanvas::FClay& Board,float Width,float Height,int32 Row);
     // Team list of a room, with the names of who is in each team.

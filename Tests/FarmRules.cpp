@@ -1,10 +1,10 @@
-#include "../Source/Pryors/Gameplay/Farm/PryorsFarmRules.h"
+#include "../Source/Pryors/Gameplay/Plantation/PryorsPlantationRules.h"
 #include "../Source/Pryors/Gameplay/PryorsTradeRules.h"
 
 // Included by rules.cpp. Return the failing source line, just like RunTests.
 namespace FarmChecks
 {
-    using namespace PryorsFarm;
+    using namespace PryorsPlantation;
     constexpr Time Start=1800000000;
     constexpr Time Hour=3600;
     constexpr Time Week=7*24*Hour;

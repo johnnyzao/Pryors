@@ -3,6 +3,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
+#include "PryorsHomeMode.h"
 #include "PryorsDownRules.h"
 #include "Animation/AnimSequence.h"
 #include "PryorsCaldera.h"
@@ -239,7 +240,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     if (!After.HP)
     {
         const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
-        GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
+        if (!APryorsHomeMode::Fell(*Other)) GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
         if (Other->Out()) RecordKill(*Other,Credit);
         else if (Other->Downed()) Other->RecordKnock(Credit);
     }

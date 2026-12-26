@@ -1,5 +1,6 @@
 #include "PryorsCaldera.h"
 #include "PryorsArc.h"
+#include "PryorsContact.h"
 #include "PryorsSfx.h"
 #include "PryorsFpsRules.h"
 #include "PryorsDownRules.h"
@@ -8,6 +9,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
+#include "PryorsHomeMode.h"
 #include "PryorsCity.h"
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
@@ -275,8 +277,15 @@ namespace
             Flight.Velocity=FVector(Along.X*Slowed,Along.Y*Slowed,Before.Z-FlightGravity*Step);
             // The mean speed of the step is exact under constant acceleration.
             const FVector End=Flight.Position+(Before+Flight.Velocity)*(.5*Step);
-            FHitResult Hit;
-            if (World.SweepSingleByChannel(Hit,Flight.Position,End,FQuat::Identity,ECC_Visibility,FCollisionShape::MakeSphere(6.f),Params))
+            FHitResult Hit,Bars;
+            const FCollisionShape Ball=FCollisionShape::MakeSphere(6.f);
+            bool bHit=World.SweepSingleByChannel(Hit,Flight.Position,End,FQuat::Identity,ECC_Visibility,Ball,Params);
+            if (World.SweepSingleByChannel(Bars,Flight.Position,End,FQuat::Identity,PryorsThrown,Ball,Params) && (!bHit || Bars.Time<Hit.Time))
+            {
+                Hit=Bars;
+                bHit=true;
+            }
+            if (bHit)
             {
                 Flight.Position=Hit.Location+Hit.Normal*(Hit.PenetrationDepth+1.f);
                 if (Contact) *Contact=Hit;
@@ -580,7 +589,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
     {
         const bool bCredited=Source && Source!=this;
         const auto Credit=bCredited ? Source->KillCredit(*this,false,false,uint8(0x80 | Kind)) : FPryorsKillCredit();
-        GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(this);
+        if (!APryorsHomeMode::Fell(*this)) GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(this);
         if (bCredited && Out()) RecordKill(*this,Credit);
         else if (Downed()) RecordKnock(Credit);
     }

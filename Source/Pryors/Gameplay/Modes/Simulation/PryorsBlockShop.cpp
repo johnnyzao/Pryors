@@ -108,6 +108,7 @@ bool FPryorsBlockShop::Near(const APryorsCharacter& P)
     // The TestZone desks also serve the players of an Alpha-Tester room, which For leaves out.
     const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<APryorsGameState>() : nullptr;
     const auto* Shop=GS && GS->Block && !P.IsBot() ? &GS->Block->Shop : nullptr;
+    if (GS && GS->Block && GS->Block->bHome) return false;
     if (Shop && Shop->bLab)
         return FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,95))<340 &&
         FPryorsInteractionRay(P).Score(FPryorsBlock::Origin+EquipmentDesk+FVector(0,0,80),FVector(125,52,80))<DBL_MAX;
@@ -118,6 +119,8 @@ bool FPryorsBlockShop::Near(const APryorsCharacter& P)
 
 bool FPryorsBlockShop::AtCars(const APryorsCharacter& P) const
 {
+    const auto* GS=P.GetWorld() ? P.GetWorld()->GetGameState<APryorsGameState>() : nullptr;
+    if (GS && GS->Block && GS->Block->bHome) return false;
     return bLab && FVector::Dist(P.GetActorLocation(),FPryorsBlock::Origin+CarDesk+FVector(0,0,95))<340 &&
         // The showroom camera faces the car, so only require a sightline to enter.
         (View==EView::Showroom ||
@@ -218,8 +221,9 @@ void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 Coat,bool bStartDriving,int32 Skin)
 {
     auto* World=PC.GetWorld();
-    if (!PC.HasAuthority() || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
+    if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
+    // In Pipas a car only comes from the machine by the snack bar.
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);
@@ -264,12 +268,14 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
     {
         for (int32 I : {2,1,3,0,4})
         {
-            const FVector Spot=FPryorsBlock::Origin+FVector(-2300,-1320+660*I,73);
-            if (APryorsCar::IsParkingBlocked(*World,Model,Spot,Query)) continue;
+            const FTransform Bay=Lab.Bay(*World,I);
+            const FVector Spot=Bay.GetLocation();
+            const FRotator Facing=Bay.Rotator();
+            if (APryorsCar::IsParkingBlocked(*World,Model,Spot,Query,Bay.GetRotation())) continue;
             FActorSpawnParameters Spawn;
             Spawn.Owner=&PC;
             Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
-            auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator,Spawn);
+            auto* Car=World->SpawnActor<APryorsCar>(Spot,Facing,Spawn);
             if (!Car) continue;
             if (!Car->SelectFleetCar(Model))
             {
@@ -280,15 +286,15 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
             Car->SetCoat(APryorsCar::Coats().IsValidIndex(Coat) ? Coat : NextCoat++%APryorsCar::Coats().Num()); // each order comes in the next colour
             Car->SetSkin(APryorsCar::FitSkin(Skin,Model));
             Car->SetGarageHome(Spot);
-            Car->SetActorLocationAndRotation(Spot,FRotator::ZeroRotator);
+            Car->SetActorLocationAndRotation(Spot,Facing);
             Car->ResetMotion();
             PryorsKoukiWorkshop::LoadLocal(PC,*Car);
             const FVector Before=Runner->GetActorLocation();
             if (bStartDriving)
             {
                 Car->bEast=Runner->East();
-                Runner->SetActorLocation(Spot+FVector(0,-Car->CollisionExtent().Y-80,25),false,nullptr,ETeleportType::TeleportPhysics);
-                Runner->ServerUseVehicle(Car,FRotator::ZeroRotator);
+                Runner->SetActorLocation(Spot+Facing.RotateVector(FVector(0,-Car->CollisionExtent().Y-80,25)),false,nullptr,ETeleportType::TeleportPhysics);
+                Runner->ServerUseVehicle(Car,Facing);
                 if (Runner->Ride!=Car || Car->Driver!=Runner)
                 {
                     Runner->SetActorLocation(Before,false,nullptr,ETeleportType::TeleportPhysics);
@@ -349,7 +355,6 @@ bool FPryorsBlockShop::Available(const APryorsCharacter& P)
 bool FPryorsBlockShop::EmptyHands(const APryorsCharacter& P)
 {
     if (P.bHolstered && !P.Utility) return true;
-    if (P.GetWorld() && P.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return true;
     const auto* S=For(P);
     if (!S || P.Utility) return false;
     const int32 Current=P.DesignIndex();

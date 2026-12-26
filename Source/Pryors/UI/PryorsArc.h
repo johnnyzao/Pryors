@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 
 enum class EPryorsCue : uint8 { Steps, Car, Motorcycle, Gunfire, Frag, Flash, Smoke, Gas, Explosion,
-    Glass, Door, Drawer, Crash, Tyre, Count };
+    Glass, Door, Drawer, Crash, Tyre, Siren, Count };
 
 struct FPryorsArc
 {

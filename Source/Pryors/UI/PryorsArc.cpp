@@ -34,10 +34,10 @@ namespace
         return IsEngineCue(Type) ? FMath::Min(6000.f,Reach+200.f) : Reach;
     }
     constexpr float Period[]={.51f,1.35f,.74f,.41f,1.6f,1.6f,1.6f,1.6f,1.6f,
-        1.6f,1.6f,1.6f,1.6f,1.6f};
+        1.6f,1.6f,1.6f,1.6f,1.6f,1.35f};
     constexpr float Lifetime[]={.36f,.32f,.32f,.85f,1.35f,1.35f,1.35f,1.35f,1.35f,
-        1.35f,1.f,1.f,1.35f,1.35f};
-    constexpr int32 Priority[]={1,2,2,5,7,6,3,4,8,4,3,1,4,3};
+        1.35f,1.f,1.f,1.35f,1.35f,.85f};
+    constexpr int32 Priority[]={1,2,2,5,7,6,3,4,8,4,3,1,4,3,4};
     constexpr float Cell=1.f/int32(ECue::Count);
     static_assert(UE_ARRAY_COUNT(Lifetime)==int32(ECue::Count) &&
         UE_ARRAY_COUNT(Period)==int32(ECue::Count) && UE_ARRAY_COUNT(Priority)==int32(ECue::Count));

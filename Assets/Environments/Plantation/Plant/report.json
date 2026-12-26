@@ -1,0 +1,164 @@
+{
+ "SM_PlantationPlant_Empty_LOD0": {
+  "triangles": 360,
+  "leaves": 0,
+  "high_cm": 24.0,
+  "reach_cm": 0.0,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Empty_LOD1": {
+  "triangles": 210,
+  "leaves": 0,
+  "high_cm": 24.0,
+  "reach_cm": 0.0,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Empty_LOD2": {
+  "triangles": 72,
+  "leaves": 0,
+  "high_cm": 24.0,
+  "reach_cm": 0.0,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Cutting_LOD0": {
+  "triangles": 492,
+  "leaves": 36,
+  "high_cm": 36.0,
+  "reach_cm": 7.4,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Cutting_LOD1": {
+  "triangles": 276,
+  "leaves": 24,
+  "high_cm": 36.0,
+  "reach_cm": 7.5,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Cutting_LOD2": {
+  "triangles": 114,
+  "leaves": 12,
+  "high_cm": 35.8,
+  "reach_cm": 7.4,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Young_LOD0": {
+  "triangles": 1066,
+  "leaves": 222,
+  "high_cm": 60.8,
+  "reach_cm": 15.1,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Young_LOD1": {
+  "triangles": 602,
+  "leaves": 148,
+  "high_cm": 60.8,
+  "reach_cm": 15.3,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Young_LOD2": {
+  "triangles": 214,
+  "leaves": 44,
+  "high_cm": 53.7,
+  "reach_cm": 17.2,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Ready_LOD0": {
+  "triangles": 2890,
+  "leaves": 864,
+  "high_cm": 86.5,
+  "reach_cm": 27.1,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Ready_LOD1": {
+  "triangles": 1620,
+  "leaves": 576,
+  "high_cm": 86.5,
+  "reach_cm": 27.4,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Ready_LOD2": {
+  "triangles": 524,
+  "leaves": 172,
+  "high_cm": 87.1,
+  "reach_cm": 27.5,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Harvested_LOD0": {
+  "triangles": 1126,
+  "leaves": 48,
+  "high_cm": 81.9,
+  "reach_cm": 20.3,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Harvested_LOD1": {
+  "triangles": 532,
+  "leaves": 32,
+  "high_cm": 81.7,
+  "reach_cm": 20.3,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Harvested_LOD2": {
+  "triangles": 212,
+  "leaves": 16,
+  "high_cm": 81.7,
+  "reach_cm": 18.6,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Dry_LOD0": {
+  "triangles": 1774,
+  "leaves": 378,
+  "high_cm": 80.8,
+  "reach_cm": 23.5,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Dry_LOD1": {
+  "triangles": 972,
+  "leaves": 252,
+  "high_cm": 80.8,
+  "reach_cm": 23.0,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ },
+ "SM_PlantationPlant_Dry_LOD2": {
+  "triangles": 332,
+  "leaves": 76,
+  "high_cm": 73.7,
+  "reach_cm": 23.7,
+  "low_cm": 0.0,
+  "empty_faces": 0,
+  "uv_ok": true
+ }
+}

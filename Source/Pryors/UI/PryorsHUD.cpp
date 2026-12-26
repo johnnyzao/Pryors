@@ -6,11 +6,10 @@
 #include "PryorsPort.h"
 #include "PryorsGuild.h"
 #include "Misc/ScopeExit.h"
-#if __has_include("PryorsLobbyMode.h")
+#include "PryorsHomeMode.h"
+
 #include "PryorsInk.h"
 #include "PryorsFleetHeight.h"
-#endif
-#include "PryorsHomeMode.h"
 #include "PryorsText.h"
 #include "Engine/Texture2D.h"
 #include "UObject/StrongObjectPtr.h"
@@ -428,9 +427,19 @@ void APryorsHUD::DrawHUD()
         const FVector Table=Menu->CashDesk->GetActorLocation();
         PryorsPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
     }
-    if (auto* Home=World->GetAuthGameMode<APryorsHomeMode>())
+    auto* Home=World->GetAuthGameMode<APryorsHomeMode>();
+    // The pages of the house have their own screen. The visit and a raid, hacking included, use the one of the TestZone.
+    const bool bHacking=Home && Home->Raid.Modal();
+    if (Home && Home->PlantationFloor.Modal())
     {
-        if (Menu && !bMenu) Home->Bunker.Draw(*this,*Canvas,*Menu);
+        if (Menu && !bMenu)
+        {
+            if (Home->Raid.IsOn())
+            {
+                DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
+            }
+            Home->PlantationFloor.Draw(*this,*Canvas,*Menu);
+        }
         return;
     }
     const int32 Time=GS->Elapsed();
@@ -783,9 +792,14 @@ void APryorsHUD::DrawHUD()
             if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
             // Beside the cash table the key takes the money.
-            if (Menu->FieldReady() && !Menu->bCashNear) FurnitureCaption();
+            if (Menu->FieldReady() && !Menu->bCashNear && !bHacking) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        if (Home)
+        {
+            Home->PlantationFloor.Draw(*this,*Canvas,*Menu);
+            Home->Raid.Draw(*this,*Canvas,*Menu);
+        }
         return;
     }
     if (GS->Block)

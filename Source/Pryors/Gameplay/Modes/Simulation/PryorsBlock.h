@@ -50,6 +50,10 @@ struct FPryorsBlock
     TArray<TWeakObjectPtr<class APryorsFieldCache>> TownFurniture;
     void TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner);
     FPryorsBlockShop Shop;
+    // My Base: the kit, menu and cars of the TestZone without its town, bots and counters.
+    bool bHome=false;
+    // The lobby, together with bHome: the things of the player instead of the free kit, and no announcements.
+    bool bLobby=false;
     TWeakObjectPtr<APryorsCar> Cars[3];
     double TrafficAt=0,PatrolAt=0,EnterAt=0,StepAt=0,NoticeUntil=0;
     bool bPaused=false,bCollision=false,bReady=false;
@@ -58,6 +62,8 @@ struct FPryorsBlock
     int32 Crashes=0,Falls=0,Arrests=0,Hauls=0,Deliveries=0,Reports=0;
     FString Bulletin;
     FVector Spawn(int32 Id) const;
+    // Where an ordered car waits, 0 to 4.
+    FTransform Bay(const UWorld& World,int32 Index) const;
     void Begin(APryorsGameMode& GM);
     int32 NextTarget=LabFirst;
     void BuildBots(APryorsGameMode& GM,bool bOneTarget=false);

@@ -1,4 +1,7 @@
 #include "PryorsBlock.h"
+#include "PryorsHomeMode.h"
+#include "PryorsNeighbourhood.h"
+#include "PryorsNeighbourhoodPlan.h"
 #include "PryorsCombatKits.h"
 #include "PryorsShipyard.h"
 #include "UnrealClient.h"
@@ -16,6 +19,7 @@
 #include "PryorsConnection.h"
 #include "PryorsContact.h"
 #include "PryorsFieldCache.h"
+
 #include "PryorsTestTown.h"
 #include "PryorsTownLoot.h"
 #include "Heists/HouseDraw.h"
@@ -47,6 +51,7 @@ namespace
 
 FVector FPryorsBlock::Spawn(int32 Id) const
 {
+    if (bHome) return PryorsNeighbourhood::Start().GetLocation()+FVector(0,0,100);
     if (Shop.bLab)
     {
         // Staggered rows in the shooting range leave clear lines of fire and keep the roaming circles apart.
@@ -69,9 +74,24 @@ FVector FPryorsBlock::Spawn(int32 Id) const
     return Origin+Starts[FMath::Clamp(Id,0,8)];
 }
 
+FTransform FPryorsBlock::Bay(const UWorld& World,int32 Index) const
+{
+    if (!bHome) return FTransform(Origin+FVector(-2300,-1320+660*Index,73));
+    // An approved house has its own places, facing the gate.
+    if (const auto* Data=PryorsNeighbourhoodPlan::Home[PryorsNeighbourhood::Chosen()].Data; Data && Index>=0 && Index<int32(Data->Cars.size()))
+        return FTransform(FRotator(0,FMath::RadiansToDegrees(Data->Cars[Index].A),0),FVector(Data->Cars[Index].X*100,Data->Cars[Index].Y*100,73));
+    // Along the lane behind whoever faces the gate, pointing to the road. The player keeps the middle free.
+    const FTransform Lane=PryorsNeighbourhood::Start();
+    FVector At=Lane.TransformPosition(FVector(-620-560*(Index/2),Index%2 ? -165 : 165,0));
+    FHitResult Hit;
+    if (World.LineTraceSingleByObjectType(Hit,At+FVector(0,0,300),At-FVector(0,0,900),FCollisionObjectQueryParams(ECC_WorldStatic))) At=Hit.ImpactPoint;
+    return FTransform(FRotator(0,Lane.Rotator().Yaw+180,0),At+FVector(0,0,73));
+}
+
 void FPryorsBlock::Begin(APryorsGameMode& GM)
 {
     UWorld* World=GM.GetWorld();
+    if (bHome) return;
     if (PryorsAlpha::Active(World))
     {
         bReady=true;
@@ -156,6 +176,7 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
     auto* PC=P ? Cast<APryorsPlayerController>(P->GetController()) : nullptr;
     auto* PS=P ? P->GetPlayerState<APryorsPlayerState>() : nullptr;
     if (!PC || !PS) return;
+    if (auto* Home=GM.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) Home->Raid.Stop(*PC);
     if (P->Ride) P->Dismount(true);
     if (Shop.bLab)
     {
@@ -169,6 +190,14 @@ void FPryorsBlock::Reset(APryorsGameMode& GM,bool Cycle)
         Shop.Reset(*PC,*P);
         GM.ResetRunner(P,true);
         PC->ResetTestZoneInventory(*P);
+        if (bHome)
+        {
+            // The visit starts with the plain kit. Restarting from the menu offers the combat kits, as in the TestZone.
+            if (bReady && PC->FieldReady()) Shop.OpenKits(*PC);
+            if (bReady) Announce(World,TEXT("My Base   /   Free practice"));
+            bReady=true;
+            return;
+        }
         if (World->GetNetMode()==NM_Standalone && World->URL.HasOption(TEXT("Kit")) &&
             !World->URL.GetOption(TEXT("SCTrial="),nullptr) && PC->AdminMode() && PC->FieldReady() &&
             (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest")) ||
@@ -328,6 +357,15 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
         return;
     }
     if (!bReady) { Reset(GM,false); return; }
+    if (bHome)
+    {
+        auto* Runner=Visitor(World);
+        auto* Player=Runner ? Cast<APryorsPlayerController>(Runner->GetController()) : nullptr;
+        if (!Player) return;
+        Player->TradeTick(Runner);
+        Player->FieldTick(*Runner);
+        return;
+    }
     if (Shop.bLab)
     {
         if (!bPracticeBuilt && !Shop.Open() && PryorsStreet::PracticeLooksReady()) BuildBots(GM,true);
@@ -609,7 +647,8 @@ bool FPryorsBlock::SquadFollow(APryorsCharacter& Bot)
 
 void FPryorsBlock::Roam(APryorsCharacter& Bot)
 {
-    if (!bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
+    // The guards of My Base think for themselves.
+    if (bHome || !bReady || bPaused || Bot.Out() || HoldRig(Bot)) return;
     if (Bot.SquadId() && SquadFollow(Bot)) return;
     const double Now=Bot.GetWorld()->GetTimeSeconds();
     auto& A=Agents[Bot.BotNumber];
@@ -631,6 +670,7 @@ void FPryorsBlock::Roam(APryorsCharacter& Bot)
 void FPryorsBlock::GoToTargets(APryorsPlayerController& PC)
 {
     if (!PC.HasAuthority() || !bReady || !Shop.bLab) return;
+    if (bHome) { Announce(PC.GetWorld(),TEXT("Only available in TestZone")); return; }
     auto* P=Cast<APryorsCharacter>(PC.GetPawn());
     const auto Say=[&](const FString& Line)
     {

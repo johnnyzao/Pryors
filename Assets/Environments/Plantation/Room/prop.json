@@ -1,0 +1,2 @@
+{"id": "PlantationRoom", "title": "Plantation room", "family": "PlantationRoom", "sheet": ".", "atlas": [2048, 2048], "size_cm": [1200, 1800, 350], "mount": "wall", "budget": 3000, "content": "Plantation", "moves": {}, "tile": "xy",
+ "meshes": {"": {"parts": ["Room"], "collision": []}}, "lod_screen": [1, 0.3, 0.12]}

@@ -106,6 +106,9 @@ namespace
         case 100: return {TEXT("Safe tool"),1,1,1};
         case 101: return {TEXT("Pry tool"),1,2,1};
         case 106: return {TEXT("Three uses"),3,2,2};
+        case Terminal: return {TEXT("Hacks gates, doors and sensors"),3,1,2};
+        case Firewall: return {TEXT("Protects the gate of your house"),2,1,1};
+        case GateAlarm: return {TEXT("Goes in the gate box and warns you"),3,1,1};
         case 102: case 103: case 104: case 105: case 107: case 108: return {TEXT("Access"),2,1,1};
         default: return {TEXT(""),0,0,0};
         }
@@ -208,6 +211,9 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         case 100: Name=TEXT("Lockpick"); break;
         case 101: Name=TEXT("Crowbar"); break;
         case 106: Name=TEXT("Drill"); break;
+        case Terminal: Name=TEXT("Terminal"); break;
+        case Firewall: Name=TEXT("Firewall"); break;
+        case GateAlarm: Name=TEXT("Alarm"); break;
         case 102: case 103: case 104: Name=FString::Printf(TEXT("Corner Store %d key"),int32(Kind)-101); break;
         case 105: Name=TEXT("Medical pass"); break;
         case 107: Name=TEXT("Police pass"); break;
@@ -273,7 +279,7 @@ int32 PryorsFieldGrid::StackLimit(uint8 Kind)
 {
     if (IsUtility(Kind)) return 5;
     if (Kind==Cash) return CashStack;
-    if (Kind==100) return 5;
+    if (Kind==100 || Kind==Firewall) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
     return PryorsTrade::Valid(Kind) || PryorsTrade::TrialKit(Kind) ? PryorsTrade::Stack(Kind) : 1;
 }

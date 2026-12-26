@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsTradeRules.h"
 
 namespace PryorsCity
@@ -25,12 +26,46 @@ namespace PryorsCity
         return Here.X<Point.X+18 && FVector::DistSquared(Here,Point)<=Reach*Reach;
     }
 
+    // Security devices of the house (PryorsHomeSecurity.h): how many of each were bought, the places where they are
+    // installed as bits, and the hiding place of the central unit.
+    struct FSecurity
+    {
+        static constexpr int32 Kinds=8;
+        uint8 Owned[Kinds]={}, Places[Kinds]={}, Unit=0;
+        // Hour, since 1970, of the next weekly update. Late keeps the hour of the one that was not paid.
+        int32 Due=0;
+        bool bLate=false;
+    };
+
+    // Box beside the gate (PryorsGateBox.h).
+    // Places is the space of each object when the owner arranged them.
+    struct FGateBox { int32 Firewalls=0; bool bAlarm=false; FString Places; };
+
     struct FBase : PryorsTrade::Kit
     {
         FString LocalRevision;
         int32 TableCash=0;
         int32 MissionPicks=0;
         int32 Hauls=0, Arrests=0, Deliveries=0;
+        // Practice only. Credits are the notes kept at home, or in the basement of the menu without a house.
+        // House: 0 nothing bought, 1 to 3 the phase, 4 the owner of the street, 5 the fourth upgrade. Safe and Pouch are notes too.
+        int32 House=0, Safe=0, Pouch=0;
+        static constexpr int32 Basement=150000, SafeMost=200000, PouchMost=100000;
+        int32 HouseChoice() const { return House-1; }
+        int32 HouseTier() const { return House==5 ? 2 : HouseChoice(); }
+        int32 HomeLimit() const { return House ? PryorsTrade::Limit : Basement; }
+        // Objects at home (PryorsHomeStore.h): two halves of the storage and the backpack for the next visit, 30 spaces each.
+        static constexpr int32 RoomCount=3, Backpack=2;
+        TArray<FPryorsFieldItem> Rooms[RoomCount];
+        FSecurity Security;
+        // Guards of the house (PryorsHomeGuards.h): hour, since 1970, when each post is paid again. 0 is an empty post.
+        static constexpr int32 GuardsMost=3;
+        int32 GuardsDue[GuardsMost]={};
+        FGateBox Box;
+        // Outer doors left open, one bit for each (PryorsHomeDoors.h).
+        uint32 Doors=0;
+        // Longest text of a profile. The file holds two of them while a payment is pending.
+        static constexpr int32 TextMost=1600, FileMost=4096;
         bool Load();
         bool Decode(const FString& Data);
         FString Encode() const;

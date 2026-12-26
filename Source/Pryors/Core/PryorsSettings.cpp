@@ -712,11 +712,11 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         }
         if (auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>())
         {
-            if (Home->Bunker.Modal()) return Super::InputKey(Args);
+            if (Home->PlantationFloor.Modal() || Home->Raid.Modal()) return Super::InputKey(Args);
             if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
-                PryorsKeys::Is(EPryorsAction::Use,Key))
+                PryorsKeys::Is(EPryorsAction::Use,Key) && (Home->Raid.IsOn() || Home->PlantationFloor.HasFocus()))
             {
-                if (Args.Event==IE_Pressed) Home->Bunker.Use();
+                if (Args.Event==IE_Pressed) Home->PlantationFloor.Use();
                 return Super::InputKey(Args);
             }
         }
@@ -737,7 +737,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Args.Event==IE_Pressed)
         {
             const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-            if (AdminMode() && State && !State->Block && PryorsKeys::Is(EPryorsAction::Flight,Key))
+            if (AdminMode() && State && (!State->Block || APryorsHomeMode::Raiding(GetWorld())) && PryorsKeys::Is(EPryorsAction::Flight,Key))
             {
                 MenuKeys.Add(Key);
                 if (!Runner->Ride && !Runner->Out()) ToggleAdminFlight(*Runner);
@@ -820,7 +820,8 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             if (Args.Event==IE_Pressed) PryorsPings::Aim(*Runner,*this);
             return true;
         }
-        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity && Args.Event==IE_Pressed)
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity && Args.Event==IE_Pressed &&
+            !APryorsHomeMode::Raiding(GetWorld())) // The raid reads its own leave key.
         {
             if (GS->Block && GS->Block->Input(*this,Key)) return true;
             if (PryorsKeys::Is(EPryorsAction::Leave,Key))

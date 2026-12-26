@@ -14,6 +14,7 @@
 #include "PryorsWeaponAccess.h"
 #include "PryorsShipyard.h"
 #include "PryorsSfx.h"
+#include "PryorsFpsRules.h"
 #include "PryorsTrade.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -99,12 +100,7 @@ namespace
     constexpr double QueuePace=.15;
 
     // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
-    void TransferCue(const UObject* Owner)
-    {
-        if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
-        if (auto* Cue=PryorsSfx::Load(TEXT("InventoryTransfer")))
-            UGameplayStatics::PlaySound2D(Owner,Cue,.2f,FMath::FRandRange(.97f,1.03f));
-    }
+
 
     int32 TargetCell(const FHit& Target,const FIntPoint& Offset)
     {
@@ -114,12 +110,31 @@ namespace
     }
 }
 
+void PryorsFieldInventoryUI::TransferCue(const UObject* Owner)
+{
+    if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
+    if (auto* Cue=PryorsSfx::Load(TEXT("InventoryTransfer")))
+        UGameplayStatics::PlaySound2D(Owner,Cue,.2f,FMath::FRandRange(.97f,1.03f));
+}
+
 PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
 {
     FPryorsFieldItem Item{1,Kind,0,true};
     Item.Rarity=PryorsFieldGrid::Legendary;
     Item.Count=Count;
     return Card(Item);
+}
+
+PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::StoredCard(const FPryorsFieldItem& Item)
+{
+    auto Result=Card(Item);
+    if (IsWeapon(Item.Kind))
+    {
+        Result.Ammo.Capacity=PryorsFps::Magazine(Item.Kind-WeaponBase);
+        Result.Ammo.Loaded=Item.Loaded<0 ? Result.Ammo.Capacity : Item.Loaded;
+    }
+    if (IsVest(Item.Kind)) Result.Armor=Item.StoredArmor;
+    return Result;
 }
 
 bool APryorsPlayerController::FieldMouse(FVector2D& Position,float& Width,float& Height) const

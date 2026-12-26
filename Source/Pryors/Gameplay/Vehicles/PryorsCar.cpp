@@ -1,5 +1,6 @@
 #include "PryorsCar.h"
 #include "PryorsKoukiParts.h"
+#include "PryorsHomeMode.h"
 #include "PryorsFieldCache.h"
 #include "PryorsArc.h"
 #include "../../Tests/PryorsPoleTest.h"
@@ -1234,7 +1235,7 @@ void APryorsCar::Tick(float Dt)
                 Query.AddIgnoredActor(Ground.GetActor());
             }
             if (!bGround || Cast<APryorsCharacter>(Ground.GetActor())
-                || Ground.ImpactPoint.Z<-1 || (Ground.ImpactPoint.Z>From.Z-(IsMotorcycle() ? 42 : 38) && (!bSplitSupport || Ground.ImpactNormal.Z>.9999)) || ((!GS || !GS->bCity) && To.X>15600))
+                || Ground.ImpactPoint.Z<APryorsHomeMode::LowestRoad(GetWorld()) || (Ground.ImpactPoint.Z>From.Z-(IsMotorcycle() ? 42 : 38) && (!bSplitSupport || Ground.ImpactNormal.Z>.9999)) || ((!GS || !GS->bCity) && To.X>15600))
             {
                 Speed=Slip=Rack=0;
                 ContactVelocity=FVector::ZeroVector;
@@ -2017,7 +2018,7 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
         Query.AddIgnoredActor(Car);
         FHitResult Floor;
         if (!GetWorld()->LineTraceSingleByChannel(Floor,Pos+FVector(0,0,70),Pos-FVector(0,0,130),ECC_Visibility,Query)
-            || (!bForce && Floor.ImpactPoint.Z<-1) || Floor.ImpactNormal.Z<.8) continue;
+            || (!bForce && Floor.ImpactPoint.Z<APryorsHomeMode::LowestRoad(GetWorld())) || Floor.ImpactNormal.Z<.8) continue;
         Pos=Floor.ImpactPoint+FVector(0,0,98);
         const FCollisionQueryParams WithCar(SCENE_QUERY_STAT(ForcedExit),false,this);
         if (!GetWorld()->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(40,92),bForce ? WithCar : Query)

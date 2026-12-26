@@ -423,6 +423,24 @@ namespace PryorsUnlock
             }
     }
 
+    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],const FVector& Way,double Left,double Turned)
+    {
+        const FVector Across=FQuat(FVector::UpVector,FMath::DegreesToRadians(Turned)).RotateVector(FVector::ForwardVector);
+        for (int32 S=0;S<2;++S)
+        {
+            const double Share=S ? 1.-Left : Left;
+            if (Share<.001) continue;
+            const int32* Arm=Arms[S];
+            // Mirrored: the turn about the vertical changes side, the pitch and the elbow do not.
+            const FVector Angle=FVector(FMath::DegreesToRadians(Way.X*(S ? 1. : -1.)),FMath::DegreesToRadians(Way.Y),FMath::DegreesToRadians(Way.Z))*Share;
+            Turn(Pose,Ref,Arm[0],FQuat(FVector::UpVector,Angle.X*.12));
+            Turn(Pose,Ref,Arm[1],FQuat(Across,Angle.Y)*FQuat(FVector::UpVector,Angle.X*.88));
+            const FVector Upper=Pose[Arm[2]].GetLocation()-Pose[Arm[1]].GetLocation(),Fore=Pose[Arm[3]].GetLocation()-Pose[Arm[2]].GetLocation();
+            const FVector Hinge=Upper^Fore;
+            if (Hinge.Size()>1.) Turn(Pose,Ref,Arm[2],FQuat(Hinge.GetSafeNormal(),Angle.Z));
+        }
+    }
+
     // The body goes back from the piece: one foot after the other for the step, the hips alone for the lean.
     void StepBack(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const FRig& Bones,const APryorsCharacter& Runner)
     {
@@ -483,23 +501,7 @@ namespace PryorsUnlock
         const auto& Ref=Mesh.GetRefSkeleton();
         if (Unlock.StepIn>0.f || Unlock.LeanIn>0.f) StepBack(Pose,Ref,Bones,Runner);
         if (const FVector Way=Aside(Runner);!Way.IsNearlyZero(.01))
-        {
-            const FVector Across=FQuat(FVector::UpVector,FMath::DegreesToRadians(Turned)).RotateVector(FVector::ForwardVector);
-            const double Left=FMath::Clamp(double(Body->HandMirror()),0.,1.);
-            for (int32 S=0;S<2;++S)
-            {
-                const double Share=S ? 1.-Left : Left;
-                if (Share<.001) continue;
-                const int32* Arm=Bones.Arm[S];
-                // Mirrored: the turn about the vertical changes side, the pitch and the elbow do not.
-                const FVector Angle=FVector(FMath::DegreesToRadians(Way.X*(S ? 1. : -1.)),FMath::DegreesToRadians(Way.Y),FMath::DegreesToRadians(Way.Z))*Share;
-                Turn(Pose,Ref,Arm[0],FQuat(FVector::UpVector,Angle.X*.12));
-                Turn(Pose,Ref,Arm[1],FQuat(Across,Angle.Y)*FQuat(FVector::UpVector,Angle.X*.88));
-                const FVector Upper=Pose[Arm[2]].GetLocation()-Pose[Arm[1]].GetLocation(),Fore=Pose[Arm[3]].GetLocation()-Pose[Arm[2]].GetLocation();
-                const FVector Hinge=Upper^Fore;
-                if (Hinge.Size()>1.) Turn(Pose,Ref,Arm[2],FQuat(Hinge.GetSafeNormal(),Angle.Z));
-            }
-        }
+            TurnAside(Pose,Ref,Bones.Arm,Way,FMath::Clamp(double(Body->HandMirror()),0.,1.),Turned);
         if (Unlock.Weight<=0.f) return;
         const double Length=Unlock.End-Unlock.Begin;
         const FTake* Takes[2]={Clip->Find(Body->Throw.bHush,false,Length),Clip->Find(Body->Throw.bHush,true,Length)};

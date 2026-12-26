@@ -46,10 +46,10 @@ public:
     void Interact(APryorsCharacter* Player, int32 ExpectedRevision, bool bDrop,AActor* Target=nullptr);
     // Back to an entrance. A runner who is still alive keeps health, plates, knock and supplies:
     // only a death or an explicit practice restart (bNewLife) begins a new life.
-    void ResetRunner(APryorsCharacter* Player,bool bNewLife=false);
-    void Eliminate(APryorsCharacter* Victim,bool bArrest=false);
+    virtual void ResetRunner(APryorsCharacter* Player,bool bNewLife=false);
+    virtual void Eliminate(APryorsCharacter* Victim,bool bArrest=false);
     // Lethal damage knocks every standing runner.
-    void Fall(APryorsCharacter* Victim);
+    virtual void Fall(APryorsCharacter* Victim);
     bool SquadInteract(APryorsCharacter* Player);
     void LeaveSquad(class APryorsPlayerState* PS);
     int32 NextSquad=1;

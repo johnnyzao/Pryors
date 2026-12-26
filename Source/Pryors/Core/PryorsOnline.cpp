@@ -1,0 +1,223 @@
+#include "PryorsOnline.h"
+#include "PryorsCity.h"
+#include "PryorsRecord.h"
+#include "PryorsTrust.h"
+#include "Dom/JsonObject.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
+#include "HAL/PlatformTime.h"
+
+namespace
+{
+    bool bMatch=false,bPractice=false,bPlan=false;
+    FString Known,Place,Reason;
+    PryorsOnline::FRoute Route;
+    int32 Money=0,Asked=0,Reads=0;
+    double Ends=0,Ahead=0;  // time of the service, and how far it is from the clock of this computer
+    TArray<PryorsOnline::FHeld> Held;
+    TArray<PryorsOnline::FPaid> Gains;
+    // In the order of PryorsRecord::ETheme.
+    const TCHAR* const Themes[]={TEXT(""),TEXT("ghost"),TEXT("driver")};
+    static_assert(UE_ARRAY_COUNT(Themes)==PryorsRecord::ThemeCount);
+
+    bool Always()
+    {
+        static const bool bAlways=FParse::Param(FCommandLine::Get(),TEXT("PryorsOnline"));
+        return bAlways;
+    }
+    int32 Number(const FJsonObject& Json,const TCHAR* Name)
+    {
+        int64 Value=0;
+        Json.TryGetNumberField(Name,Value);
+        return int32(FMath::Clamp<int64>(Value,0,PryorsRecord::Most));
+    }
+    int32 ThemeOf(const FString& Name)
+    {
+        for (int32 I=1;I<PryorsRecord::ThemeCount;++I) if (Name==Themes[I]) return I;
+        return PryorsRecord::NoTheme;
+    }
+    int32 MarksOf(const FJsonObject& Json)
+    {
+        int32 Out=0;
+        const TArray<TSharedPtr<FJsonValue>>* List=nullptr;
+        if (Json.TryGetArrayField(TEXT("marks"),List)) for (const auto& Mark : *List)
+            if (FString Name;Mark && Mark->TryGetString(Name) && ThemeOf(Name)) Out|=1<<ThemeOf(Name);
+        return Out;
+    }
+    void Send(const TCHAR* Path,const TSharedRef<FJsonObject>& Body,const PryorsOnline::FAnswer& Done)
+    {
+        if (Route) Route(Path,Body,Done);
+        else Done(false);
+    }
+}
+
+bool PryorsOnline::On() { return bMatch || (Always() && !bPractice); }
+void PryorsOnline::Enter() { bMatch=true; bPractice=false; }
+void PryorsOnline::Leave() { bMatch=bPractice=false; }
+void PryorsOnline::Practice()
+{
+    const bool bWas=On();
+    bMatch=false;
+    bPractice=true;
+    if (!bWas) return;
+    PryorsRecord::Reload();
+    PryorsTrust::Reload();
+}
+int32 PryorsOnline::Burned(const FJsonObject& Profile)
+{
+    PryorsRecord::FFile File;
+    File.Number=FMath::Max(1,Number(Profile,TEXT("number")));
+    File.Marks=MarksOf(Profile);
+    return File.Burned();
+}
+const FString& PryorsOnline::Wallet() { return Known; }
+const FString& PryorsOnline::FileState() { return Place; }
+bool PryorsOnline::Planned() { return bPlan; }
+int32 PryorsOnline::Credits() { return Money; }
+int32 PryorsOnline::Answers() { return Reads; }
+int32 PryorsOnline::Price() { return Asked; }
+double PryorsOnline::Until() { return Ends; }
+int32 PryorsOnline::Hours(double Until) { return FMath::Max(1,FMath::CeilToInt32((Until-Ahead-FPlatformTime::Seconds())/3600)); }
+const TArray<PryorsOnline::FHeld>& PryorsOnline::Holding() { return Held; }
+const TArray<PryorsOnline::FPaid>& PryorsOnline::Paid() { return Gains; }
+const FString& PryorsOnline::Refusal() { return Reason; }
+void PryorsOnline::Refuse(const FString& Code) { Reason=Code; }
+void PryorsOnline::SetRoute(FRoute Next) { Route=MoveTemp(Next); }
+
+void PryorsOnline::Plan(int32 Keep,FAnswer Done)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetNumberField(TEXT("keep"),Keep);
+    Send(TEXT("/v1/progress/plan"),Body,Done);
+}
+
+void PryorsOnline::Burn(int32 Keep,FAnswer Done)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetNumberField(TEXT("keep"),Keep);
+    Body->SetNumberField(TEXT("number"),PryorsRecord::Current().Number);
+    Send(TEXT("/v1/progress/burn"),Body,Done);
+}
+
+void PryorsOnline::Choose(int32 Theme,FAnswer Done)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetNumberField(TEXT("number"),PryorsRecord::Current().Number);
+    Body->SetStringField(TEXT("theme"),Themes[FMath::Clamp(Theme,0,PryorsRecord::ThemeCount-1)]);
+    Send(TEXT("/v1/progress/theme"),Body,Done);
+}
+
+void PryorsOnline::Ask(const FString& Owner,int32 Price,FAnswer Done)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("owner"),Owner);
+    Body->SetNumberField(TEXT("price"),Price);
+    Send(TEXT("/v1/progress/ransom"),Body,Done);
+}
+
+void PryorsOnline::Pay(int32 Price,FAnswer Done)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetNumberField(TEXT("price"),Price);
+    Send(TEXT("/v1/progress/ransom/pay"),Body,Done);
+}
+
+void PryorsOnline::SeenPaid(int32 Last)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetNumberField(TEXT("last"),Last);
+    Send(TEXT("/v1/progress/ransom/seen"),Body,[](bool){});
+}
+
+bool PryorsOnline::Read(const FJsonObject& Json)
+{
+    const TSharedPtr<FJsonObject> *Charges=nullptr,*Counts=nullptr,*Shelf=nullptr,*Trust=nullptr;
+    FString Kit;
+    PryorsCity::FBase Base;
+    if (!Json.TryGetObjectField(TEXT("charges"),Charges) || !Json.TryGetObjectField(TEXT("counts"),Counts) ||
+        !Json.TryGetObjectField(TEXT("shelf"),Shelf) || !Json.TryGetObjectField(TEXT("trust"),Trust) ||
+        !Json.TryGetStringField(TEXT("kit"),Kit) || (!Kit.IsEmpty() && !Base.Decode(Kit))) return false;
+    int64 Credits=0;
+    if (!Json.TryGetNumberField(TEXT("credits"),Credits)) return false;
+    Base.Credits=int32(FMath::Clamp<int64>(Credits,0,PryorsTrade::Limit));
+    Money=Base.Credits;
+    Known=Base.Encode();
+    const TSharedPtr<FJsonObject>* Where=nullptr;
+    Place.Reset();
+    const TSharedPtr<FJsonObject>* Plan=nullptr;
+    bPlan=Json.TryGetObjectField(TEXT("plan"),Plan);
+    Asked=0;
+    Ends=0;
+    if (Json.TryGetObjectField(TEXT("file"),Where))
+    {
+        (*Where)->TryGetStringField(TEXT("state"),Place);
+        (*Where)->TryGetNumberField(TEXT("until"),Ends);
+        Asked=Number(**Where,TEXT("price"));
+    }
+    if (double Now=0;Json.TryGetNumberField(TEXT("now"),Now)) Ahead=Now-FPlatformTime::Seconds();
+    // Each entry of a list, when it is there.
+    const auto Each=[&Json](const TCHAR* Name,TFunctionRef<void(const FJsonObject&)> Take)
+    {
+        const TArray<TSharedPtr<FJsonValue>>* List=nullptr;
+        if (Json.TryGetArrayField(Name,List)) for (const auto& Value : *List)
+            if (const TSharedPtr<FJsonObject>* Entry=nullptr;Value && Value->TryGetObject(Entry)) Take(**Entry);
+    };
+    Held.Reset();
+    Each(TEXT("holding"),[](const FJsonObject& Entry)
+    {
+        auto& File=Held.AddDefaulted_GetRef();
+        Entry.TryGetStringField(TEXT("owner"),File.Owner);
+        Entry.TryGetStringField(TEXT("alias"),File.Alias);
+        Entry.TryGetNumberField(TEXT("until"),File.Until);
+        File.Number=Number(Entry,TEXT("number"));
+        File.Price=Number(Entry,TEXT("price"));
+        File.Most=Number(Entry,TEXT("most"));
+    });
+    Gains.Reset();
+    Each(TEXT("paid"),[](const FJsonObject& Entry)
+    {
+        auto& Gain=Gains.AddDefaulted_GetRef();
+        Entry.TryGetStringField(TEXT("alias"),Gain.Alias);
+        Gain.Amount=Number(Entry,TEXT("amount"));
+        Gain.Id=Number(Entry,TEXT("id"));
+    });
+    ++Reads;
+
+    PryorsRecord::FFile File;
+    File.Number=FMath::Max(1,Number(Json,TEXT("number")));
+    File.Stolen=Number(Json,TEXT("sold"));
+    File.Fame=Number(Json,TEXT("fame"));
+    File.Houses=Number(**Counts,TEXT("houses"));
+    File.AlarmCount=Number(**Counts,TEXT("alarms"));
+    File.Jobs=Number(**Counts,TEXT("jobs"));
+    File.Heists=Number(**Counts,TEXT("heists"));
+    File.CaughtTimes=Number(**Counts,TEXT("caught"));
+    File.Car=Number(**Counts,TEXT("car"));
+    for (int32 I=0;I<PryorsRecord::ChargeCount;++I) File.Day[I]=Number(**Charges,*FString::FromInt(I));
+    for (int32 I=0;I<PryorsRecord::TrophyCount;++I)
+    {
+        const TSharedPtr<FJsonObject>* Kept=nullptr;
+        if ((*Shelf)->TryGetObjectField(FString::FromInt(I),Kept)) File.Shelf[I]={Number(**Kept,TEXT("day")),Number(**Kept,TEXT("file"))};
+    }
+    if (FString Theme;File.Number>1 && Json.TryGetStringField(TEXT("theme"),Theme)) File.Theme=ThemeOf(Theme);
+    File.Marks=MarksOf(Json);
+    const TArray<TSharedPtr<FJsonValue>>* List=nullptr;
+    if (Json.TryGetArrayField(TEXT("cars"),List)) for (const auto& Car : *List)
+        if (int32 Model=0;Car && Car->TryGetNumber(Model) && Model>=0 && Model<28) File.Cars|=1<<Model;
+    const bool bNext=File.Number!=PryorsRecord::Current().Number;
+    PryorsRecord::Change([&File](PryorsRecord::FFile& Out) { Out=File; return true; });
+
+    // The marks are the service's. The calls and the page belong to this computer.
+    const int32 Marks=FMath::Clamp(Number(**Trust,TEXT("ksum")),0,PryorsTrust::Limit);
+    PryorsTrust::Change([Marks,bNext](PryorsTrust::FContact& Ksum)
+    {
+        if (bNext) Ksum={};
+        if (Ksum.Trust==Marks && !bNext) return false;
+        int32 Fresh=0;
+        for (int32 I=0;I<Ksum.Fresh;++I) Fresh+=Ksum.News[I].Change;
+        Ksum.Trust=Marks;
+        Ksum.Heard=FMath::Clamp(Marks-Fresh,0,PryorsTrust::Limit);
+        return true;
+    });
+    return true;
+}

@@ -8,27 +8,49 @@
 
 struct FPryorsFootSamples
 {
-    TStrongObjectPtr<USoundWave> Waves[FPryorsFootAudio::Count][2][FPryorsFootAudio::MaxTakes];
+    static constexpr int32 Grounds=int32(EPryorsFloor::Earth)+1;
+    TStrongObjectPtr<USoundWave> Waves[FPryorsFootAudio::Count][Grounds][FPryorsFootAudio::MaxTakes];
+    bool bStreet=false;
     FPryorsFootSamples()
+    {
+        Load(EPryorsFloor::Hard);
+        Load(EPryorsFloor::Sand);
+    }
+
+    // The grounds of My Base are only loaded once somebody walks on one of them.
+    void Need(EPryorsFloor Ground)
+    {
+        if (bStreet || Ground<EPryorsFloor::Stone) return;
+        bStreet=true;
+        Load(EPryorsFloor::Stone);
+        Load(EPryorsFloor::Gravel);
+        Load(EPryorsFloor::Earth);
+    }
+
+    void Load(EPryorsFloor Ground)
     {
         static constexpr const TCHAR* Names[]={TEXT("Run"),TEXT("Sprint"),TEXT("Crouch"),TEXT("Jump"),
             TEXT("Land"),TEXT("Stop"),TEXT("Equip"),TEXT("Pack")};
         static_assert(UE_ARRAY_COUNT(Names)==FPryorsFootAudio::Count);
-        for (int32 I=0;I<FPryorsFootAudio::Count;++I)
-            for (int32 Floor=0;Floor<2;++Floor)
-                for (int32 Take=0;Take<FPryorsFootAudio::Takes(FPryorsFootAudio::ECue(I));++Take)
-                {
-                    const int32 Version=I<=FPryorsFootAudio::Stop ? 13 : 12;
-                    // The weapon swap is one quiet click, the same on every floor.
-                    const bool bSwap=I==FPryorsFootAudio::Equip;
-                    const FString Name=bSwap ? FString::Printf(TEXT("Swap_Key_%d"),Take+1) :
-                        FString::Printf(TEXT("M%d_%s_%s_%d"),Version,Names[I],Floor ? TEXT("Sand") : TEXT("Hard"),Take+1);
-                    const FString Path=bSwap ? FString::Printf(TEXT("/Game/Pryors/Audio/WeaponSwap/%s.%s"),*Name,*Name) :
-                        FString::Printf(TEXT("/Game/Pryors/Audio/Movement%d/%s.%s"),Version,*Name,*Name);
-                    auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
-                    PryorsSfx::Route(Wave);
-                    Waves[I][Floor][Take].Reset(Wave);
-                }
+        static constexpr const TCHAR* Floors[]={TEXT("Hard"),TEXT("Sand"),TEXT("Stone"),TEXT("Gravel"),TEXT("Earth")};
+        static_assert(UE_ARRAY_COUNT(Floors)==Grounds);
+        const bool bNew=Ground>=EPryorsFloor::Stone;
+        // The weapon swap and the backpack do not depend on the ground: the new ones play the hard floor takes.
+        const int32 Last=bNew ? FPryorsFootAudio::Stop+1 : FPryorsFootAudio::Count;
+        for (int32 I=0;I<Last;++I)
+            for (int32 Take=0;Take<FPryorsFootAudio::Takes(FPryorsFootAudio::ECue(I));++Take)
+            {
+                const int32 Version=I>FPryorsFootAudio::Stop ? 12 : bNew ? 14 : 13;
+                // The weapon swap is one quiet click, the same on every floor.
+                const bool bSwap=I==FPryorsFootAudio::Equip;
+                const FString Name=bSwap ? FString::Printf(TEXT("Swap_Key_%d"),Take+1) :
+                    FString::Printf(TEXT("M%d_%s_%s_%d"),Version,Names[I],Floors[int32(Ground)],Take+1);
+                const FString Path=bSwap ? FString::Printf(TEXT("/Game/Pryors/Audio/WeaponSwap/%s.%s"),*Name,*Name) :
+                    FString::Printf(TEXT("/Game/Pryors/Audio/Movement%d/%s.%s"),Version,*Name,*Name);
+                auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
+                PryorsSfx::Route(Wave);
+                Waves[I][int32(Ground)][Take].Reset(Wave);
+            }
     }
 
     // Every character shares one bank.
@@ -69,16 +91,16 @@ static float LandingScale(float Speed)
 void FPryorsFootAudio::RemoteLanding(const AActor& Runner,float Speed,bool Sand,float Distance,float Range)
 {
     const TGuardValue<float> Gain(RemoteGain,RemoteFootGain(Distance,Range));
-    const TGuardValue<bool> Surface(OnSand,Sand);
+    const TGuardValue<EPryorsFloor> Surface(Floor,Sand ? EPryorsFloor::Sand : EPryorsFloor::Hard);
     if (RemoteGain>0.f) Play(&Runner,Land,LandingScale(Speed));
     Lockout=.15f;
 }
 
 void FPryorsFootAudio::UpdateRemote(const AActor& Runner,float Dt,float Speed,bool Quiet,
-    const USkeletalMeshComponent* Legs,float Distance,float Range)
+    const USkeletalMeshComponent* Legs,float Distance,float Range,EPryorsFloor Ground)
 {
     RemoteGain=RemoteFootGain(Distance,Range);
-    if (RemoteGain>0.f) Update(&Runner,Dt,Speed,0.f,true,Quiet,false,Legs);
+    if (RemoteGain>0.f) Update(&Runner,Dt,Speed,0.f,true,Quiet,Ground,Legs);
     RemoteGain=0;
 }
 
@@ -95,7 +117,9 @@ void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
     uint8& Last=LastTake[Cue<=Crouch ? Run : Cue];
     const int32 Total=Takes(Cue);
     Last=Last ? 1+(Last-1+Variation.RandRange(1,Total-1))%Total : Variation.RandRange(1,Total);
-    if (auto* Wave=Bank->Waves[Cue][OnSand][Last-1].Get())
+    Bank->Need(Floor);
+    const EPryorsFloor Under=Cue>Stop && Floor>EPryorsFloor::Sand ? EPryorsFloor::Hard : Floor;
+    if (auto* Wave=Bank->Waves[Cue][int32(Under)][Last-1].Get())
     {
         // From a semitone down to half a semitone up, so no two footfalls match.
         const float Pitch=Cue<=Stop ? FMath::Pow(2.f,Variation.FRandRange(-100.f,50.f)/1200.f) : 1.f;
@@ -115,15 +139,17 @@ void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
 }
 
 void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
-    bool Sand,const USkeletalMeshComponent* Legs)
+    EPryorsFloor Ground,const USkeletalMeshComponent* Legs)
 {
     if (Dt<=0) return;
-    OnSand=Sand;
+    Floor=Ground;
     if (!Bank)
     {
         if (!PryorsSfx::CanPlay(Owner->GetWorld())) return;
         Bank=FPryorsFootSamples::Get();
     }
+    // Loaded on arrival, not on the first footfall.
+    Bank->Need(Floor);
     if (!Grounded) CanStop=false;
     if (CanStop && Speed<45.f)
     {
@@ -195,7 +221,7 @@ void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Ve
     Play(Owner,Quiet ? Crouch : Speed>=540.f ? Sprint : Run);
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsFootProbe"));
-    if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_FOOT t=%.3f foot=%d ankle=%.1f/%.1f sand=%d take=%d speed=%.1f"),
-        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Sand),LastTake[Run]-1,Speed);
+    if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_FOOT t=%.3f foot=%d ankle=%.1f/%.1f floor=%d take=%d speed=%.1f"),
+        Owner->GetWorld()->GetTimeSeconds(),Contact,LastHeight[0],LastHeight[1],int(Floor),LastTake[Run]-1,Speed);
 #endif
 }

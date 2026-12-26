@@ -238,7 +238,7 @@ namespace
         if (!World || !FApp::CanEverRender()) return;
         for (auto It=Signs().CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
         for (TObjectIterator<UTextRenderComponent> It;It;++It)
-            if (It->GetWorld()==World && !Signs().Contains(*It)) PryorsText::Sign(**It,*It->Text.ToString());
+            if (It->GetWorld()==World && !Signs().Contains(*It) && !It->ComponentHasTag(PryorsText::Written)) PryorsText::Sign(**It,*It->Text.ToString());
     }
 
     FDelayedAutoRegisterHelper SignsAtStart(EDelayedRegisterRunPhase::EndOfEngineInit,[]()
