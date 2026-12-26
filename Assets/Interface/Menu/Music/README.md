@@ -9,9 +9,9 @@ Chosen by the player on 23 December 2026 from five directions. It plays in the o
 
 A minor, 76 beats a minute. The theme is at -20 LUFS and the opening at -21. Both are cut from one take, so tempo, key and instruments match. The code is `Audio/PryorsMenuMusic.cpp` and the player's level is **Settings, Audio, Music**.
 
-- The theme comes in on the first bar line after the coin seats. The opening rings out under it for 0.9 s. When the player skips in the middle of the opening, the theme rises from that bar line over a whole bar (3.16 s) while the opening fades.
+- From the first bar line after the crowbar strikes, or after a skip, the theme rises over a whole bar (3.16 s) while the opening fades. The player asked for this soft change and approved it in the entry study on 26 December 2026: at the end of a pass the theme used to come in at full level, with 10 dB more treble at once.
 - Gain .126, 4 dB less inside a page, gone in 1.2 s on the way to a match.
-- It steps back 3 dB for the ring of the phone, the lid and stamp of the store, the doors of the guild and of the panel, and the shot of the bar.
+- It steps back 3 dB for the crowbar of the opening, the ring of the phone, the lid and stamp of the store, the doors of the guild and of the panel, and the shot of the bar.
 
 ## Origin
 

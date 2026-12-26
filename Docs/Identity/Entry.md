@@ -1,42 +1,41 @@
-# Entry · Coin
+# Entry · Painted wall
 
-Chosen by the player on 22 December 2026 (proposal 1, **Moeda**) and approved in motion with the sound **Madeira** on 23 December 2026, in [entry study 03](../../.runtime/previews/pryors-entrada-03/index.html). It replaces the Drum of 16 December. In the game since 23 December 2026 and accepted by the player the same day.
+Approved by the player on 26 December 2026, with the percentage, in [PRYORS entry 01](../../.runtime/previews/pryors-entrada-01/index.html). It replaces the coin of 23 December. The spray and the blow were approved in the same study that day. It is written in the game but the player has not seen it there yet.
 
-A coin rolls along a bench of the basement under one lamp, behind it the name in steel letters without its O. Where the coin is, is what has loaded. When everything is there it reaches the end, comes back and drops into the gap as the O. The lamp opens on the whole name, which goes to the lower left corner of the [menu](Menu.md) while the basement appears behind it, and stays there as the title.
+A lamp comes on over the wall of a cell. The black letters of the approved logo are painted one after the other, and how much is painted is what has loaded. The paint runs. When everything is there, a crowbar comes in, strikes the wall and stays as the leg of the Y. The lamp goes out, and the name travels to the lower left corner of the [menu](Menu.md) and stays there as the title.
 
-- The scene is 3D and runs in the game: `Source/Pryors/UI/PryorsIntro.cpp`. The movement is the one of the study (`percurso.js`), in fixed steps of 1/240 s.
-- **Loading.** 45 % are the weapons and charms, 30 % the player's character and 25 % the basement. The character is read in the background and is only dressed when the bench is on screen, so the opening starts before it. A slow frame holds the action. A level or a character that is missing counts as loaded, so the entry never waits forever. What the engine does before the first map cannot show this scene.
-- **Smooth.** On 23 December 2026 the player asked for no drop in frames while it loads. Strand hair pulls in its simulation in one go, which stopped the picture for about a second, so that is read first, a little per frame, and the character after it. The character, the weapons and the basement are only used once their meshes are ready. Compiled, not yet measured in the game.
-- **Percentage.** Stencil paint on the wood, chosen by the player on 23 December 2026 in [entry study 04](../../.runtime/previews/pryors-entrada-04/index.html). In the game and accepted by the player the same day. The number is the lesser of what has loaded and the way the coin has made, and never goes back. 100 comes when the coin turns to its place, or with the skip. A mark for every ten turns gold as the coin passes. After three seconds without news the paint breathes slowly. It adds no wait and no sound. `M_EntryPaint` is unlit and works out the three lamps of the bench itself, so a change to a lamp in `PryorsIntro.cpp` has to reach the material too.
+- **One picture.** There is no stage, no light and no mesh. The menu panel draws the material `M_EntryCell` over the whole window: wall, paint, marks, number and crowbar are worked out in a single pass, in `Tools/Menu/entry_wall.hlsl`. It passes no exposure and no film curve, so the colours are those of the preview. The dust of the blow is drawn over it.
+- **Movement.** `Source/Pryors/UI/PryorsIntro.cpp`, with the numbers of the preview (`percurso.js`, `cena.js` and `app.js`), in fixed steps of 1/240 s. The runs of paint come from the logo itself, in `PryorsIntroPaint.inl`, written by the builder below.
+- **Loading.** 45 % are the weapons and charms, 30 % the player's character and 25 % the basement. The brush never passes what has loaded. A slow frame holds the action. A level or a character that is missing counts as loaded, so the entry never waits forever.
+- **Smooth.** Strand hair pulls in its simulation in one go, which used to stop the picture, so that is read first, a little per frame, and the character after it. The character, the weapons and the basement are only used once their meshes are ready.
+- **Percentage.** Scratched by hand beside ten marks, one for every ten per cent. The number is the lesser of what has loaded and what is painted, and never goes back. 100 comes when the painting is complete, or with the skip. After three seconds without news the lamp breathes slowly.
 - **Skipping.** Any key or click goes straight to the menu, as soon as everything has loaded.
-- **Light.** The bench and the name have their own lighting channels. The camera uses the exposure and the film curve of the basement, and its grade comes in as the name leaves. The project has no global reflections: the metal reads `T_EntryRoom`, a small picture of a dark room with one lamp.
-- The three-dimensional name arrives at the place and size of `T_EntryName`, which the panel then draws. If `NameLeft`, `NameMiddle` or `NameWide` change in `PryorsMenu.h`, both follow.
-- The pieces of the Drum stay in the project: Settings, the shops and the map use them.
+- **Name.** Always the whole word in the approved letters. The light one, `T_InkLogo`, starts exactly over the painted one and arrives at `NamePlace()` of `PryorsMenu.h`, where the menu keeps it.
 
 ## Changing the pieces
 
-The originals are in `Assets/Interface/Menu/Entry`. In the Pryors root:
+The originals are in `Assets/Interface/Menu/Entry`, taken from the approved preview. In the Pryors root:
 
-    blender -b --factory-startup -P Tools/Menu/build_entry_pieces.py
-    python Tools/Menu/build_entry_room.py
-    python Tools/Menu/build_entry_paint.py
-    UnrealEditor-Cmd.exe <Pryors.uproject> -run=pythonscript -script=<Tools/Menu/import_entry.py> -AllowCommandletRendering -unattended -nosplash -NoSound
-    python Tests/entry_name.py
-    python Tests/entry_percent.py
+    python Tools/Menu/build_entry_wall.py
+    UnrealEditor-Cmd.exe <Pryors.uproject> -run=pythonscript -script=<Tools/Menu/import_entry_wall.py> -AllowCommandletRendering -unattended -nosplash -NoSound
 
-With `-script="<Tools/Menu/import_entry.py> paint"` only the percentage is imported.
+    python Tests/entry_wall.py
 
-To review without opening the game by hand, start `/Game/Pryors/Maps/Menu -game -UseFixedTimeStep -FPS=60 -PryorsIntroProbe=<pasta>`. It saves ten frames per second and closes at the end. With `-PryorsIntroSkip` it rehearses the skip.
+With `-only=material` added to the command, only the material is redone.
+
+To review without opening the game by hand, start `/Game/Pryors/Maps/Menu -game -UseFixedTimeStep -FPS=60 -PryorsIntroProbe=<folder>`. It saves ten frames per second and closes at the end. With `-PryorsIntroSkip` it rehearses the skip.
+
+The pieces of the coin (`SM_Entry*`, `T_EntryCoin*`, `T_EntryName`, `T_EntryPaint`, `T_EntryRoom`, `T_EntrySteelORM`, the other `M_Entry*`, `Cave_Roll`, `Cave_Coin` and their builders) are no longer used by the opening. They stay in the project until the player decides.
 
 ## Sound
 
-The opening of the [menu music](../../Assets/Interface/Menu/Music/README.md) loops while the game loads. The coin seats on the nearest sixteenth of the guitar: its way back lasts 0.42 to 0.62 s and the hold after it takes up the difference, so the opening keeps its length. The theme starts on the next bar line.
+The opening of the [menu music](../../Assets/Interface/Menu/Music/README.md) loops while the game loads. The crowbar strikes on the nearest sixteenth of the guitar: it comes in during 0.42 to 0.62 s and the hold after it takes up the difference, so the opening keeps its length. From the next bar line on, the theme rises over a whole bar while the opening fades.
 
-Three sounds, under the music and over the background of the basement: the lamp (`Cave_Lamp`), the coin on the wood (`Cave_Roll`) and the knock when it seats (`Cave_Coin`). The roll follows the real speed of the coin in volume and pitch, and is silent when it stops. No compression and nothing else on top: the player rejected the earlier, noisier version. They belong to the **Interface** volume and the originals are in the [sounds of the basement](../../Assets/Interface/Menu/Basement/Audio/README.md).
+Three sounds, under the music and over the background of the basement: the lamp (`Cave_Lamp`), the spray can (`Cave_Spray`) and the crowbar on the wall (`Cave_Bar`). The spray follows the real speed of the paint. It closes between two letters and is silent while the loading is stopped. They belong to the **Interface** volume and the originals are in the [sounds of the basement](../../Assets/Interface/Menu/Basement/Audio/README.md).
 
 ## Booking · first entry
 
-On the first entry of a profile, before the coin, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the [preview](../../.runtime/previews/pryors-ficha-01/index.html) with music 2. The exit shot passes directly to the coin, which is the loading screen. The final stamp of the study was removed.
+On the first entry of a profile, before the opening, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the [preview](../../.runtime/previews/pryors-ficha-01/index.html) with music 2. The exit shot passes directly to the opening, which is the loading screen. The final stamp of the study was removed.
 
 - The film is rendered in Blender (Cycles), with the body animated in Clay Graph, and plays from `Content/Movies/Booking.mp4` with the Electra plugin. The code is in `Source/Pryors/UI/PryorsBooking.cpp`.
 - The name is engraved on the board. `Booking.mp4` has the film at the top and, at the bottom, the coordinate pass of the name box, rendered in Blender with the same camera, blur, *motion blur* and lens distortion. The `M_BookingFilm` material reads the name in `RT_BookingName` at those coordinates, pixel by pixel, and paints it with the light of the board. This way the name moves with the board and stays behind the fingers.
@@ -44,7 +43,7 @@ On the first entry of a profile, before the coin, the **Booking at the police st
 - The game draws the subtitles, the room's booking sheet and the flash on top.
 - The film stops at the board until the name meets the nametag rule (3 to 10 letters, numbers, `_` or `-`). The name is stored in `Saved/Booking.ini` and becomes the suggested name on the Guild page. With `Done=1`, the cinematic does not appear again. Esc skips to the name and, after signing, to the end.
 - The sounds are in `Assets/Interface/Booking/Audio`, with ElevenLabs credits. They are imported with `UnrealEditor-Cmd.exe <Pryors.uproject> -run=pythonscript -script=<Tools/Booking/import_booking.py> -unattended` and sit in the **Interface** volume.
-- To review without changing the profile, start `/Game/Pryors/Maps/Menu -game -PryorsBookingProbe=<pasta>`. It saves two captures per second, signs «Barqueiro», shows the transition to the coin and closes the game. `-PryorsBooking` forces the cinematic and `-NoPryorsBooking` skips it.
+- To review without changing the profile, start `/Game/Pryors/Maps/Menu -game -PryorsBookingProbe=<pasta>`. It saves two captures per second, signs «Barqueiro», shows the transition to the opening and closes the game. `-PryorsBooking` forces the cinematic and `-NoPryorsBooking` skips it.
 
 <a id="entrada-prevista"></a>
 ## Planned entry

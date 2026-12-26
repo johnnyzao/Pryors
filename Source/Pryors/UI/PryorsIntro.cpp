@@ -2,117 +2,63 @@
 #include "Camera/CameraComponent.h"
 #include "Components/AudioComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
-#include "Components/PointLightComponent.h"
+#include "Components/LightComponentBase.h"
 #include "Components/SkyAtmosphereComponent.h"
-#include "Components/SpotLightComponent.h"
-#include "Components/StaticMeshComponent.h"
 #include "Components/VolumetricCloudComponent.h"
 #include "Engine/AssetManager.h"
 #include "Engine/GameInstance.h"
 #include "Engine/SkinnedAsset.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StreamableManager.h"
-#include "Engine/Texture.h"
+#include "Engine/Texture2D.h"
 #include "EngineUtils.h"
-#include "Kismet/KismetMathLibrary.h"
+#include "Kismet/GameplayStatics.h"
+#include "Layout/Geometry.h"
 #include "Materials/MaterialInstanceDynamic.h"
+#include "Rendering/DrawElements.h"
+#include "../Audio/PryorsMenuMusic.h"
 #include "PryorsConnection.h"
 #include "PryorsMenu.h"
 #include "PryorsMenuScene.h"
 #include "PryorsSfx.h"
 #include "PryorsShipyard.h"
 
-// Stage, in centimetres: X away from the camera, Y to the right, Z up. The letters stand on the bench at X = 0.
-// The study with the same numbers in metres is .runtime/previews/pryors-entrada-03 (percurso.js, cena.js).
+// The study with the same numbers is .runtime/previews/pryors-entrada-01 (percurso.js, cena.js and app.js).
 namespace
 {
-    constexpr double StepTime = 1. / 240.;
-    // Capital height of the letters, height of the bench and radius of the coin, in metres.
-    constexpr double CapHeight = .115, Bench0 = .78, CoinRadius = .55 * CapHeight;
-    // Outlines of Assets/Interface/Menu/Entry/letters.json: left edge and width of each letter, in capital heights.
-    constexpr double NameUnits = 9.3285;
-    constexpr double LetterX[APryorsIntro::Letters] = {0, .9846, 2.0302, 3.1684, 4.1388, 5.2653, 6.1961, 7.3461, 8.3518};
-    constexpr double LetterW[APryorsIntro::Letters] = {.9346, .9956, 1.1032, .9578, 1.109, .8808, 1.1, .9782, .9767};
-    constexpr int32 GlyphP = 5, GlyphO = 6, GlyphR = 7;
-    constexpr double NameEdge = -NameUnits * CapHeight / 2;
-    constexpr double CoinSeat = NameEdge + (LetterX[GlyphO] + LetterW[GlyphO] / 2) * CapHeight;
-    constexpr double RollEnter = -.74, RollStart = NameEdge - .02, RollFinish = -NameEdge + .045;
+#include "PryorsIntroPaint.inl"
+    static_assert(UE_ARRAY_COUNT(PaintRuns) == 60);
 
-    const FVector EyeAt(-158, -10, 134), EyeAim(0, 0, 83.5);
-    // Half of the 1280-wide layout seen at one unit from the lens: here and in the basement (36 degrees).
-    constexpr double LensWide = .37388, LensMenu = .32492;
-    constexpr double LampAt = .12;
-    // The project shows the menu at a fixed exposure of -4.8. These give the approved picture there.
-    constexpr float LampPower = 750, WarmPower = 1.35f, ColdPower = 27;
-    constexpr float NameSize = .25f;    // smaller and as much closer: clear of the furniture of the basement
-    constexpr float RollGainFull = .214f, KnockGain = .485f, LampGain = .23f;
+    constexpr double StepTime = 1. / 240., LampAt = .12;
+    // The wall picture is 1670 x 942 points, with the logo at 77, 214. One unit is half its height and the wall is the plane Z = 0.
+    constexpr double PerPoint = 2. / 942., Distance = 4.1, Thick = .046, Small = (Distance - Thick) / Distance;
+    constexpr double LogoLeft = 77, LogoTop = 214;
+    // The brush kept the springs of the coin before it, so the opening takes the same time. This turns its path into 0 to 1.
+    constexpr double PathLong = 1.137;
+    // Seconds the finished name stays, and the zoom of the picture while painting and at the end.
+    constexpr double Hold = .72, Near = 1.09, Far = 1.025;
+    constexpr float CanGainFull = .20f, BarGain = .485f, LampGain = .23f;
 
     double Smooth(double U) { U = FMath::Clamp(U, 0., 1.); return U * U * (3 - 2 * U); }
-    double Swing(double U) { U = FMath::Clamp(U, 0., 1.); return U < .5 ? 4 * U * U * U : 1 - FMath::Cube(2 - 2 * U) / 2; }
-    FQuat Turn(double Angle) { return FQuat(FVector::ForwardVector, Angle); }
+    double Ease(double U) { U = FMath::Clamp(U, 0., 1.); return U < .5 ? 4 * U * U * U : 1 - FMath::Cube(2 - 2 * U) / 2; }
+    // A run of paint: quick at first, then slower and slower.
+    double Flow(double U) { return (1 - FMath::Exp(-3 * FMath::Clamp(U, 0., 1.))) / (1 - FMath::Exp(-3.)); }
+    double WallX(double X) { return (X - 835) * PerPoint; }
+    double WallY(double Y) { return (471 - Y) * PerPoint; }
+    double Chance(int32 I) { const double V = FMath::Sin(I * 127.1 + 3.7) * 43758.5453; return V - FMath::FloorToDouble(V); }
 }
 
 APryorsIntro::APryorsIntro()
 {
     PrimaryActorTick.bCanEverTick = false;
-    RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Stage"));
-    RootComponent->SetMobility(EComponentMobility::Movable);
-    Name = CreateDefaultSubobject<USceneComponent>(TEXT("Name"));
-    Name->SetMobility(EComponentMobility::Movable);
-    Name->SetupAttachment(RootComponent);
-    Name->SetRelativeLocation(FVector(0, 0, Bench0 * 100));
-}
-
-UStaticMeshComponent* APryorsIntro::Part(const TCHAR* Path, USceneComponent* Parent, bool bName)
-{
-    auto* Item = NewObject<UStaticMeshComponent>(this);
-    Item->SetMobility(EComponentMobility::Movable);
-    Item->SetupAttachment(Parent);
-    Item->SetStaticMesh(LoadObject<UStaticMesh>(nullptr, Path));
-    Item->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-    Item->SetLightingChannels(false, !bName, bName);
-    Item->bForceMipStreaming = true;
-    Item->RegisterComponent();
-    return Item;
-}
-
-// Furniture of the basement, with the middle of its base at this point.
-UStaticMeshComponent* APryorsIntro::Seat(const TCHAR* Path, FVector Centre, float Yaw)
-{
-    auto* Item = Part(Path, RootComponent, false);
-    if (const UStaticMesh* Mesh = Item->GetStaticMesh())
-    {
-        const FBox Box = Mesh->GetBoundingBox();
-        const FQuat Way = FRotator(0, Yaw, 0).Quaternion();
-        const FVector Middle = Box.GetCenter();
-        Item->SetRelativeLocationAndRotation(Centre - Way.RotateVector(FVector(Middle.X, Middle.Y, Box.Min.Z)), Way);
-    }
-    Room.Add(Item);
-    return Item;
-}
-
-template<class T> T* APryorsIntro::Light(USceneComponent* Parent, FColor Color, float Reach, bool bBench)
-{
-    auto* Item = NewObject<T>(this);
-    Item->SetMobility(EComponentMobility::Movable);
-    Item->SetupAttachment(Parent);
-    Item->SetIntensityUnits(ELightUnits::Candelas);
-    Item->SetIntensity(0);
-    Item->SetLightFColor(Color);
-    Item->SetAttenuationRadius(Reach);
-    Item->SetSourceRadius(.5f);
-    Item->SetCastShadows(false);
-    Item->SetLightingChannels(false, bBench, true);
-    Item->SetVisibility(false);
-    Item->RegisterComponent();
-    Lights.Add(Item);
-    return Item;
+    RootComponent = CreateDefaultSubobject<USceneComponent>(TEXT("Place"));
+    for (int32 I = 0; I < Runs; ++I) { Born[I] = -1; Before[I] = 0; }
 }
 
 void APryorsIntro::BeginPlay()
 {
     Super::BeginPlay();
-    // The sky and the fog of the studio reach this far, and the lamp has to be alone.
+    // Behind the wall nothing has to be drawn: no sky, no fog and no light of the studio.
     for (TActorIterator<AActor> It(GetWorld()); It; ++It)
         if (*It != this) It->ForEachComponent<USceneComponent>(false, [this](USceneComponent* Item)
         {
@@ -121,71 +67,22 @@ void APryorsIntro::BeginPlay()
             Item->SetVisibility(false);
             Outside.Add(Item);
         });
-    for (int32 I = 0; I < Letters; ++I)
+
+    Logo = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Ink/T_InkLogo"));
+    Dust = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/T_EntryDust"));
+    LogoBrush.SetResourceObject(Logo);
+    DustBrush.SetResourceObject(Dust);
+    if (auto* Look = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/M_EntryCell")))
     {
-        const FString File = I == GlyphO ? FString(TEXT("Coin")) : FString::Printf(TEXT("Letter%d"), I);
-        auto* Item = Part(*FString::Printf(TEXT("/Game/Pryors/Art/Menu/Entry/SM_Entry%s"), *File), Name, true);
-        Glyphs.Add(Item);
-        for (int32 Slot = 0; Slot < Item->GetNumMaterials(); ++Slot)
-        {
-            // The letters share one steel.
-            if (I != GlyphO && Metals.Num() > 0) Item->SetMaterial(Slot, Metals[0]);
-            else if (auto* Metal = Item->CreateDynamicMaterialInstance(Slot)) Metals.Add(Metal);
-        }
+        Drips = UTexture2D::CreateTransient(128, 1, PF_A32B32G32R32F);
+        Drips->SRGB = false;
+        Drips->Filter = TF_Nearest;
+        Drips->NeverStream = true;
+        Drips->UpdateResource();
+        Cell = UMaterialInstanceDynamic::Create(Look, this);
+        Cell->SetTextureParameterValue(TEXT("Drips"), Drips);
+        CellBrush.SetResourceObject(Cell);
     }
-    Coin = Glyphs[GlyphO];
-
-    static const TCHAR* const Table = TEXT("/Game/Pryors/Equipment/Cash/SM_CashTable");
-    static const TCHAR* const Brick = TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick");
-    for (int32 I = -1; I <= 1; ++I) Seat(Table, FVector(5, I * 160, 0), 90);
-    struct FPile { double X, Y; int32 Count, Yaw; };
-    for (const FPile& Pile : {FPile{26, -80, 4, 8}, FPile{30, -67, 2, -14}, FPile{30, 86, 3, 16}})
-        for (int32 K = 0; K < Pile.Count; ++K)
-            Seat(Brick, FVector(Pile.X, Pile.Y, Bench0 * 100 + K * 8.95), 90 - (Pile.Yaw + K * 37 % 13 - 6));
-    auto* Concrete = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/M_EntryWall"));
-    for (int32 I = -2; I <= 2; ++I)
-        for (int32 K = 0; K < 2; ++K)
-        {
-            auto* Slab = Part(TEXT("/Engine/BasicShapes/Cube"), RootComponent, false);
-            Slab->SetRelativeTransform(FTransform(Turn(UE_HALF_PI * ((I + 2) * 3 + K)), FVector(60, I * 120, K * 120 + 60), FVector(.2, 1.188, 1.188)));
-            Slab->SetMaterial(0, Concrete);
-            Room.Add(Slab);
-        }
-
-    Black = Part(TEXT("/Engine/BasicShapes/Plane"), RootComponent, true);
-    Black->SetRelativeScale3D(FVector(12));
-    Black->SetCastShadow(false);
-    Black->SetVisibility(false);
-    if (auto* Dark = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/M_EntryBlack")))
-        Veil = Black->CreateDynamicMaterialInstance(0, Dark);
-
-    // The shader has the same rectangle: 21 x 120 cm, just over the wood in front of the letters.
-    if (auto* Stencil = LoadObject<UMaterialInterface>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/M_EntryPaint")))
-    {
-        Paint = Part(TEXT("/Engine/BasicShapes/Plane"), RootComponent, false);
-        Paint->SetRelativeLocation(FVector(-18, 0, Bench0 * 100 + .12));
-        Paint->SetRelativeScale3D(FVector(.21, 1.2, 1));
-        Paint->SetCastShadow(false);
-        Paint->SetVisibility(false);
-        Ink = Paint->CreateDynamicMaterialInstance(0, Stencil);
-    }
-
-    const auto Lamps = [this](USceneComponent* Parent, float Size, bool bBench)
-    {
-        FLamps Set;
-        Set.Lamp = Light<USpotLightComponent>(Parent, FColor(255, 220, 174), 800 * Size, bBench);
-        Set.Warm = Light<UPointLightComponent>(Parent, FColor(255, 214, 160), 200 * Size, bBench);
-        Set.Cold = Light<UPointLightComponent>(Parent, FColor(126, 162, 255), 1200 * Size, bBench);
-        return Set;
-    };
-    Bench = Lamps(RootComponent, 1, true);
-    Bench.Lamp->SetCastShadows(true);
-    Bench.Lamp->SetShadowBias(.3f);
-    Bench.Lamp->SetShadowSlopeBias(.4f);
-    Own = Lamps(Name, NameSize, false);
-
-    Place = RollEnter;
-    Now = Last = {RollEnter, RollEnter + .06, .17, 0};
 
     // The session keeps these, so the wardrobe and the first match find them ready.
     auto* Link = GetGameInstance()->GetSubsystem<UPryorsConnection>();
@@ -198,20 +95,19 @@ void APryorsIntro::BeginPlay()
     }
     // Loaded ahead, so the first sound does not wait for the disk.
     if (PryorsSfx::CanPlay(GetWorld()))
-        for (const TCHAR* Sound : {TEXT("Cave_Lamp"), TEXT("Cave_Roll"), TEXT("Cave_Coin")}) Sounds.Add(Sound, PryorsSfx::Load(Sound));
-    if (USoundWave* Roll = Sounds.FindRef(TEXT("Cave_Roll")))
+        for (const TCHAR* Sound : {TEXT("Cave_Lamp"), TEXT("Cave_Spray"), TEXT("Cave_Bar")}) Sounds.Add(Sound, PryorsSfx::Load(Sound));
+    if (USoundWave* Hiss = Sounds.FindRef(TEXT("Cave_Spray")))
     {
-        Rolling = UGameplayStatics::CreateSound2D(this, Roll);
-        if (Rolling) Rolling->bAutoDestroy = false;
+        Can = UGameplayStatics::CreateSound2D(this, Hiss);
+        if (Can) Can->bAutoDestroy = false;
     }
     Pose();
 }
 
 void APryorsIntro::EndPlay(const EEndPlayReason::Type Reason)
 {
-    if (Rolling) Rolling->Stop();
+    if (Can) Can->Stop();
     Restore();
-    if (Lens.IsValid()) Lens->PostProcessSettings = Kept;
     if (Scene.IsValid()) Scene->Sharpen(false);
     Super::EndPlay(Reason);
 }
@@ -261,7 +157,7 @@ float APryorsIntro::Measure()
     const auto& Arsenal = GetGameInstance()->GetSubsystem<UPryorsConnection>()->Arsenal;
     int32 Ready = 0;
     for (const auto& Item : Arsenal) Ready += Settled(Item);
-    // Dressing waits two frames, so the bench is on screen before it.
+    // Dressing waits two frames, so the wall is on screen before it.
     if (!bEntered) Fetch();
     if (!bEntered && Scene.IsValid() && Time > .05 && Wants.IsEmpty() && Settled(Character))
     {
@@ -274,53 +170,62 @@ float APryorsIntro::Measure()
     return FMath::Min(.98f, .45f * Ready / FMath::Max(1, Arsenal.Num()) + .30f * Dressing + .25f * bSet);
 }
 
-// The coin seats on the nearest sixteenth of the guitar, at most a tenth of a second away. The hold after it takes up the difference,
-// so the opening never gets longer.
+// The crowbar strikes on the nearest sixteenth of the guitar, at most a tenth of a second away. The hold after it takes up the
+// difference, so the opening never gets longer.
 double APryorsIntro::ToBeat() const
 {
     constexpr double Sixteenth = 12.632 / 64;
     const double Next = Beat ? Beat() : -1;
-    if (Next < 0) return Return0;
+    if (Next < 0) return Swing0;
     // The steps still to do in this frame bring the picture up to the music.
-    return Next + FMath::RoundToDouble((Return0 - Next) / Sixteenth) * Sixteenth + Left - StepTime;
+    return Next + FMath::RoundToDouble((Swing0 - Next) / Sixteenth) * Sixteenth + Left - StepTime;
 }
 
 void APryorsIntro::Step(double Dt)
 {
-    Last = Now;
-    double Shown = Place;
-    if (Stage == EStage::Roll)
+    const bool bFull = Done >= 1;
+    if (Stage == EStage::Paint)
     {
-        const bool bFull = Done >= 1;
-        const double Goal = Clock < .2 ? RollEnter : RollStart + (RollFinish - RollStart) * Done, Pull = bFull ? 9 : 5.2, Most = bFull ? 2.1 : 1.05;
-        Speed = FMath::Clamp(Speed + FMath::Clamp(Pull * Pull * (Goal - Place) - 2 * Pull * Speed, -9., bFull ? 9. : 5.) * Dt, -Most, Most);
-        Place += Speed * Dt;
-        // While it waits for the disk it rocks on its edge.
-        const bool bStill = FMath::Abs(Speed) < .012 && Clock > .6;
-        Idle += ((bStill ? 1 : 0) - Idle) * Dt * (bStill ? 2.2 : 9);
-        Shown = Place + .0062 * FMath::Sin(Clock * 3.5) * Idle * (.45 + .55 * FMath::Exp(-FMath::Frac(Clock * .13) * 3));
-        if (bFull && RollFinish - Place < .012) { Stage = EStage::Return; ReturnAt = Clock; From = Place; Back = ToBeat(); }
+        const double Goal = Clock < .35 ? -.02 : Done, Pull = bFull ? 9 : 5.2, Most = (bFull ? 2.1 : 1.05) / PathLong;
+        Speed = FMath::Clamp(Speed + FMath::Clamp(Pull * Pull * (Goal - Place) - 2 * Pull * Speed, -9., bFull ? 9. : 5.) * Dt, 0., Most);
+        Place = FMath::Min(Place + Speed * Dt, Done + .004);
+        if (bFull && 1 - Place < .012)
+        {
+            Stage = EStage::Swing;
+            SwingAt = Clock;
+            Speed = 0;
+            Swing = ToBeat();
+            for (int32 I = 0; I < Runs; ++I) Before[I] = FMath::Max(0., Pace(I));
+        }
     }
-    if (Stage == EStage::Return)
+    else
     {
-        const double U = FMath::Clamp((Clock - ReturnAt) / Back, 0., 1.), Next = From + (CoinSeat - From) * Swing(U);
-        Speed = (Next - Place) / Dt;
-        Place = Shown = Next;
-        Now.Seat = FMath::Square(FMath::Clamp((U - .80) / .20, 0., 1.));
-        if (U >= 1) { Stage = EStage::Name; SeatAt = Clock; }
+        Place = FMath::Min(1., Place + Dt * .12);
+        if (Stage == EStage::Swing && Clock - SwingAt >= Swing) { Stage = EStage::Hold; StruckAt = Clock; }
     }
-    else if (Stage == EStage::Name) { Speed = 0; Shown = CoinSeat; Now.Seat = 1; }
-    Now.X = Shown;
-    // Never more than what has loaded, never ahead of the coin and never back. 100 is for when the coin reaches the end with everything ready.
-    const double Way = (Place - RollStart) / (RollFinish - RollStart) + .006;
-    Count = Stage != EStage::Roll ? 100 : FMath::Max(Count, FMath::Min(99, FMath::FloorToInt32(100 * FMath::Min<double>(Done, Way) + 1e-3)));
-    // The lamp trails the coin, then opens on the whole name.
-    const bool bOpen = Stage == EStage::Name;
-    const double Goal = bOpen ? 0 : FMath::Max(NameEdge * .5 + Place * .5 - .05, Place - .42);
-    const double Spread = bOpen ? .68 : FMath::Max(.19, (Place - NameEdge) / 2 + .09), Rate = bOpen ? 13 : 6.5;
-    Now.LampX += (Goal - Now.LampX) * Rate * Dt;
-    Now.LampW += (Spread - Now.LampW) * Rate * Dt;
+    Top = FMath::Max(Top, Place);
+    // Those that hide behind the crowbar only start with its blow.
+    for (int32 I = 0; I < Runs; ++I)
+        if (Born[I] < 0 && (PaintRuns[I].Born >= 1 ? StruckAt >= 0 : Top >= PaintRuns[I].Born)) Born[I] = Clock;
+    if (Speed <= .02) Dry += Dt;
+    // Never more than what has loaded, never ahead of the brush and never back. 100 is for when the painting is complete.
+    Count = Stage != EStage::Paint ? 100 : FMath::Max(Count, FMath::Min(99, FMath::FloorToInt32(100 * FMath::Min<double>(Done, FMath::Clamp(Top, 0., 1.) + .006) + 1e-3)));
     Clock += Dt;
+}
+
+// How far a run of paint has come by itself, 0 to 1. Negative before it starts.
+double APryorsIntro::Pace(int32 Run) const
+{
+    return Born[Run] < 0 ? -1 : Flow((Clock - Born[Run]) / (.7 + PaintRuns[Run].Long / 75));
+}
+
+// From the crowbar on, all of them arrive before the lamp goes out.
+double APryorsIntro::Down(int32 Run) const
+{
+    const double Own = Pace(Run);
+    if (Own < 0 || SwingAt < 0 || bCut) return Own;
+    const double From = FMath::Max(Born[Run], SwingAt), To = SwingAt + Swing0 + Hold * .86;
+    return FMath::Max(Own, Before[Run] + (1 - Before[Run]) * Flow((Clock - From) / FMath::Max(.05, To - From)));
 }
 
 void APryorsIntro::Advance(float Dt)
@@ -328,14 +233,14 @@ void APryorsIntro::Advance(float Dt)
     // A slow frame holds the action instead of jumping over it.
     const double Slice = FMath::Min(Dt, .05f);
     Time += Slice;
-    const float Before = Done;
+    const float Was = Done;
     Done = FMath::Max(Done, Measure());
-    Quiet = Done > Before ? 0 : Quiet + Slice;
+    Quiet = Done > Was ? 0 : Quiet + Slice;
     if (LeaveAt < 0)
     {
         for (Left += Slice; Left >= StepTime; Left -= StepTime) Step(StepTime);
         if (bSkip && Done >= 1 && Time > .05) { bCut = true; Count = 100; Leave(); }
-        else if (SeatAt >= 0 && Clock >= SeatAt + .72 + Return0 - Back) Leave();
+        else if (StruckAt >= 0 && Clock >= StruckAt + Hold + Swing0 - Swing) Leave();
     }
     // The basement counts what it turns off, so it finds the studio as it was.
     if (Reveal() >= SceneAt()) Restore();
@@ -347,21 +252,22 @@ void APryorsIntro::Leave()
 {
     LeaveAt = Time;
     UE_LOG(LogTemp, Display, TEXT("PRYORS_INTRO loaded=%.2f time=%.2f cut=%d"), Done, Time, bCut);
-    if (bCut || !Lens.IsValid()) return;
-    Away = Name->GetComponentTransform().GetRelativeTransform(Lens->GetComponentTransform());
-    // From here the bench goes dark by itself and the name keeps its light.
-    for (auto* Item : {(ULocalLightComponent*)Bench.Lamp, (ULocalLightComponent*)Bench.Warm, (ULocalLightComponent*)Bench.Cold})
-        Item->SetLightingChannels(false, true, false);
 }
 
 void APryorsIntro::Behind(UCameraComponent* Camera)
 {
     if (!Camera || Eye == Camera) return;
     Eye = Camera;
-    Black->AttachToComponent(Camera, FAttachmentTransformRules::KeepRelativeTransform);
-    Black->SetRelativeLocationAndRotation(FVector(262, 0, 0), FRotator(90, 0, 0));
     if (Scene.IsValid()) Scene->Sharpen(!bCut);
-    Pose();
+}
+
+void APryorsIntro::Frame(UCameraComponent* Camera, FVector2D)
+{
+    // The wall covers the picture, so the camera only waits in an empty place.
+    if (Lens == Camera) return;
+    Lens = Camera;
+    if (!Eye.IsValid()) Eye = Camera;
+    Camera->GetOwner()->SetActorLocationAndRotation(GetActorLocation(), FRotator::ZeroRotator);
 }
 
 void APryorsIntro::Cue(FName Sound, float Gain, float Pitch)
@@ -369,158 +275,163 @@ void APryorsIntro::Cue(FName Sound, float Gain, float Pitch)
     if (USoundWave* Wave = Sounds.FindRef(Sound)) UGameplayStatics::PlaySound2D(this, Wave, Gain, Pitch);
 }
 
-// The lamp, the coin on the wood and the knock when it seats. Every sound follows the movement, so a slow load never separates them.
+// The lamp, the spray can and the crowbar. The can follows the real speed of the paint: it closes between two letters and stays
+// silent while the loading is stopped.
 void APryorsIntro::Hear(float Dt)
 {
     if (!bLit && Time >= LampAt) { bLit = true; Cue(TEXT("Cave_Lamp"), LampGain); }
-    if (!bKnocked && SeatAt >= 0 && !bCut) { bKnocked = true; Cue(TEXT("Cave_Coin"), KnockGain); }
-    if (!bClicked && Reveal() >= (bCut ? .14f : .32f)) { bClicked = true; Cue(TEXT("Cave_Lamp"), LampGain, .9f); }
-    if (!Rolling) return;
-    const float Fast = LeaveAt < 0 ? FMath::Min(1., FMath::Abs(Speed) / 1.1) : 0.f;
-    RollGain += ((Fast < .015f ? 0.f : RollGainFull * FMath::Pow(Fast, .7f)) - RollGain) * (1 - FMath::Exp(-Dt / .03f));
-    RollPitch += (.86f + .24f * Fast - RollPitch) * (1 - FMath::Exp(-Dt / .05f));
-    if (RollGain < .0008f)
+    if (!bKnocked && StruckAt >= 0 && !bCut) { bKnocked = true; Cue(TEXT("Cave_Bar"), BarGain); FPryorsMenuMusic::GiveWay(); }
+    if (!bClicked && Reveal() >= (bCut ? .14f : .02f)) { bClicked = true; Cue(TEXT("Cave_Lamp"), LampGain, .9f); }
+    if (!Can) return;
+    double Open = 0;
+    if (Stage == EStage::Paint && LeaveAt < 0 && Speed >= .02 && Top > 0)
     {
-        if (Rolling->IsPlaying()) Rolling->Stop();
+        int32 Letter = 0;
+        while (Letter < int32(UE_ARRAY_COUNT(LetterFrom)) - 2 && Top >= LetterFrom[Letter + 1]) ++Letter;
+        const double Within = (Top - LetterFrom[Letter]) / (LetterFrom[Letter + 1] - LetterFrom[Letter]);
+        Open = FMath::Pow(FMath::Min(1., Speed / .3), .6) * Smooth(Within / .05) * Smooth((1 - Within) / .10);
+    }
+    CanGain += (CanGainFull * Open - CanGain) * (1 - FMath::Exp(-Dt / (Open > 0 ? .012f : .03f)));
+    if (CanGain < .0008f)
+    {
+        if (Can->IsPlaying()) Can->Stop();
         return;
     }
-    Rolling->SetVolumeMultiplier(RollGain);
-    Rolling->SetPitchMultiplier(RollPitch);
-    if (!Rolling->IsPlaying()) Rolling->Play();
+    Can->SetVolumeMultiplier(CanGain);
+    if (!Can->IsPlaying()) Can->Play();
 }
 
-void APryorsIntro::Frame(UCameraComponent* Camera, FVector2D View)
+float APryorsIntro::Dark() const
 {
-    auto& Look = Camera->PostProcessSettings;
-    if (Lens != Camera)
-    {
-        Lens = Camera;
-        if (!Eye.IsValid()) Eye = Camera;
-        Kept = Look;
-        // Exposure and film of the basement, so the name does not change when the picture passes to it.
-#define PRYORS_LOOK(Field, Value) Look.bOverride_##Field = true; Look.Field = Value
-        PRYORS_LOOK(AutoExposureMethod, AEM_Manual);
-        PRYORS_LOOK(AutoExposureBias, -4.8f);
-        PRYORS_LOOK(AutoExposureApplyPhysicalCameraExposure, false);
-        PRYORS_LOOK(FilmSlope, .80f);
-        PRYORS_LOOK(FilmToe, .45f);
-        PRYORS_LOOK(FilmShoulder, .30f);
-        PRYORS_LOOK(ColorSaturation, FVector4(.86, .86, .86, 1));
-        PRYORS_LOOK(BloomIntensity, .35f);
-        PRYORS_LOOK(MotionBlurAmount, 0);
-        PRYORS_LOOK(DepthOfFieldFocalDistance, 0);
-        PRYORS_LOOK(AmbientOcclusionIntensity, .8f);
-        PRYORS_LOOK(AmbientOcclusionRadius, 80);
-        PRYORS_LOOK(ColorGradingLUT, LoadObject<UTexture>(nullptr, TEXT("/Game/Pryors/Art/Menu/Basement/T_MenuGrade")));
-        PRYORS_LOOK(ColorGradingIntensity, 0);
-        PRYORS_LOOK(VignetteIntensity, 0);
-        PRYORS_LOOK(FilmGrainIntensity, 0);
-#undef PRYORS_LOOK
-        Camera->GetOwner()->SetActorLocationAndRotation(GetActorLocation() + EyeAt, UKismetMathLibrary::FindLookAtRotation(EyeAt, EyeAim));
-    }
-    // The strong contrast of the basement would swallow the unlit letters: it only comes in as the name leaves.
-    const float Grade = bCut ? 0.f : Smooth(Reveal() / SceneAt());
-    Look.ColorGradingIntensity = Grade;
-    Look.VignetteIntensity = .40f * Grade;
-    Look.FilmGrainIntensity = .22f * Grade;
-    // The panel fits its 1280 x 720 layout inside the window. Match that scale at any shape.
-    const double Scale = FMath::Max(.01, FMath::Min(View.X / 1280., View.Y / 720.));
-    const double Width = View.X > 0 ? View.X / Scale / 1280. : 1.;
-    Camera->bOverrideAspectRatioAxisConstraint = true;
-    Camera->SetAspectRatioAxisConstraint(EAspectRatioAxisConstraint::AspectRatio_MaintainXFOV);
-    Camera->SetFieldOfView(FMath::RadiansToDegrees(2 * FMath::Atan(LensWide * Width)));
+    const float D = Reveal();
+    return D < 0 ? 1.f : 1.f - (bCut ? Smooth((D - .14f) / .28f) : Smooth((D - .32f) / .4f));
 }
 
-// The paint takes the light of the same three lamps, worked out in M_EntryPaint, and keeps a little of its own for the dark.
-void APryorsIntro::Brush(double X, double LampX, double LampW, float On, bool bShow)
+// On with a flicker, a slow breath after three seconds without news, a dip with the blow, and out at the end.
+float APryorsIntro::Lamp() const
 {
-    if (!Paint || !Ink) return;
-    // In with the lamp, out while the coin goes back to its place.
-    float Here = bShow ? Smooth((Time - LampAt) / .25) : 0.f;
-    if (Stage == EStage::Return) Here *= Smooth((ReturnAt + Back - Clock) / .16);
-    else if (Stage == EStage::Name) Here = 0;
-    Paint->SetVisibility(Here > .002f);
-    if (Here <= .002f) return;
-    // After three seconds without news it breathes slowly, next to the coin that rocks.
-    const float Breath = Done < 1 && Quiet > 3 ? .5f - .5f * FMath::Cos((Quiet - 3) * 2.2) : 0.f;
-    const FVector Hook(-75, (LampX - .75) * 100, 200), Beam = FVector(0, LampX * 100, 83) - Hook, Aim = Beam.GetSafeNormal();
-    const double Cone = FMath::Atan(LampW * 100 / Beam.Size());
-    Ink->SetScalarParameterValue(TEXT("Count"), Count);
-    Ink->SetScalarParameterValue(TEXT("Here"), Here);
-    Ink->SetScalarParameterValue(TEXT("Bright"), 1 - .35f * Breath);
-    Ink->SetVectorParameterValue(TEXT("Hook"), FLinearColor(Hook.X, Hook.Y, Hook.Z, LampPower * On));
-    Ink->SetVectorParameterValue(TEXT("Aim"), FLinearColor(Aim.X, Aim.Y, Aim.Z, FMath::Cos(Cone)));
-    Ink->SetVectorParameterValue(TEXT("Warm"), FLinearColor(-55, (X - .25) * 100, 120, WarmPower * On));
-    Ink->SetScalarParameterValue(TEXT("Core"), FMath::Cos(Cone * .84));
+    const double T = Time - LampAt, D = Reveal(), Since = StruckAt >= 0 ? Clock - StruckAt : 0;
+    const double On = T < 0 ? 0 : T < .05 ? .75 : T < .10 ? .18 : Smooth((T - .10) / .12) * .82 + .18;
+    const double Breath = Done < 1 && Quiet > 3 ? .5 - .5 * FMath::Cos((Quiet - 3) * 2.2) : 0;
+    const double Dip = Since > 0 && FMath::Sin(Since * 95) > -.2 ? 1 - .45 * FMath::Exp(-Since * 13) : 1;
+    return On * (D < 0 ? 1 : 1 - Smooth(D / (bCut ? .14 : .15))) * (1 - .16 * Breath) * Dip;
+}
+
+// The picture follows the brush a little, and steps back to the whole wall while the crowbar comes in.
+FVector4 APryorsIntro::View() const
+{
+    // The clock goes on by itself once the opening leaves.
+    const double Now = Clock + (LeaveAt < 0 ? 0 : Time - LeaveAt);
+    const double Back = SwingAt >= 0 ? Ease((Now - SwingAt) / Swing) : 0, Zoom = FMath::Lerp(Near, Far, Back);
+    const double Room = 1 - 1 / Near, Since = StruckAt >= 0 ? Now - StruckAt : -1, Hit = Since >= 0 ? FMath::Exp(-Since * 11) : 0;
+    return FVector4((-.95 + 1.9 * FMath::Clamp(Top, 0., 1.)) * Room * 1.7 * (1 - Back) + .010 * Hit * FMath::Sin(Since * 83),
+        -.35 * Room * (1 - Back) - .016 * Hit * FMath::Cos(Since * 71), Distance / Zoom, .0022 * Hit * FMath::Sin(Since * 64));
 }
 
 void APryorsIntro::Pose()
 {
-    const double U = LeaveAt < 0 ? Left / StepTime : 1, D = Reveal();
-    const double X = FMath::Lerp(Last.X, Now.X, U), Seated = FMath::Lerp(Last.Seat, Now.Seat, U);
-    const double LampX = FMath::Lerp(Last.LampX, Now.LampX, U), LampW = FMath::Lerp(Last.LampW, Now.LampW, U);
-    const bool bLeaves = D >= 0 && !bCut;
-    // P and R take the knock when the coin goes in.
-    const double Since = Clock - SeatAt, Knock = SeatAt >= 0 ? FMath::Exp(-Since * 16) * FMath::Cos(Since * 48) : 0;
-    const bool bShow = bCut ? D < .14 : D < .86;
-    for (int32 I = 0; I < Glyphs.Num(); ++I)
+    if (!Cell) return;
+    const double Now = Clock + (LeaveAt < 0 ? 0 : Time - LeaveAt), Since = StruckAt >= 0 ? Now - StruckAt : -1;
+    const double Breath = Done < 1 && Quiet > 3 ? .5 - .5 * FMath::Cos((Quiet - 3) * 2.2) : 0;
+    const auto Set = [this](const TCHAR* Label, double Value) { Cell->SetScalarParameterValue(Label, Value); };
+    const auto Aim = [this](const TCHAR* Label, const FVector& V, double W) { Cell->SetVectorParameterValue(Label, FLinearColor(V.X, V.Y, V.Z, W)); };
+    Set(TEXT("On"), Lamp());
+    Set(TEXT("Brush"), Top);
+    Set(TEXT("Dry"), Since > 0 ? Smooth(Since / .9) : Smooth(Dry / 9) * .6);
+    Set(TEXT("Count"), Count);
+    Set(TEXT("NumberOn"), Smooth((Time - LampAt) / .25) * (1 - .30 * Breath));
+    Set(TEXT("Sway"), Since > 0 ? .10 * FMath::Exp(-Since * 1.5) * FMath::Sin(Since * 9.5) : 0);
+    const FVector4 Sight = View();
+    Aim(TEXT("Eye"), FVector(Sight.X, Sight.Y, Sight.Z), 0);
+
+    // The crowbar comes from below, rises and falls on the wall. Its foot is the point that turns.
+    const FVector2D Foot(WallX(622 + LogoLeft) * Small, WallY(622 + LogoTop) * Small), Head(WallX(782 + LogoLeft) * Small, WallY(80 + LogoTop) * Small);
+    const FVector2D Along = (Head - Foot).GetSafeNormal();
+    const bool bBar = SwingAt >= 0 && !(bCut && StruckAt < 0);
+    if (bBar)
     {
-        const double Side = I == GlyphP ? -1 : I == GlyphR ? 1 : 0;
-        if (I == GlyphO) Coin->SetRelativeLocationAndRotation(FVector(-6.2 + 5.8 * Seated, X * 100, CoinRadius * 100), Turn(-(X - CoinSeat) / CoinRadius));
-        else Glyphs[I]->SetRelativeLocationAndRotation(FVector(0, (NameEdge + (LetterX[I] + LetterW[I] / 2) * CapHeight + Side * .0016 * Knock) * 100, 0),
-            Turn(-Side * .012 * Knock));
-        Glyphs[I]->SetVisibility(bShow);
+        const double U = StruckAt >= 0 ? 1 : (Now - SwingAt) / Swing;
+        const double Away = FMath::Cube(1 - FMath::Clamp(U / .44, 0., 1.)), Fall = FMath::Pow(FMath::Clamp((U - .58) / .42, 0., 1.), 2.6), Up = 1 - Fall;
+        double Tilt = (.85 + .45 * Smooth(U / .5)) * Up;
+        if (Since > 0) Tilt = .030 * FMath::Exp(-Since * 15) * FMath::Abs(FMath::Cos(Since * 62));
+        const FQuat Turn = FQuat(FVector(-Along.Y, Along.X, 0), -Tilt) * FQuat(FVector(0, 0, 1), -.55 * Away - .16 * Up);
+        Aim(TEXT("BarAt"), FVector(Foot.X + .55 * Away + .10 * Up, Foot.Y - 1.15 * Away + .04 * Up, .34 * Up + .5 * Away), 0);
+        Aim(TEXT("BarX"), Turn.RotateVector(FVector(1, 0, 0)), 1);
+        Aim(TEXT("BarY"), Turn.RotateVector(FVector(0, 1, 0)), 0);
     }
+    else Aim(TEXT("BarX"), FVector(1, 0, 0), 0);
 
-    // The same three lamps, seen from the stage and from the name.
-    const float On = Smooth((Time - LampAt) / .05);
-    const auto Set = [&](const FLamps& Lamps, double Floor, float Power)
+    if (!Drips) return;
+    auto* Texels = new FLinearColor[128];
+    for (int32 I = 0; I < 128; ++I) Texels[I] = FLinearColor(0, 0, 0, 0);
+    for (int32 I = 0; I < Runs; ++I)
     {
-        const FVector Hook(-75, (LampX - .75) * 100, 200 - Floor), Spot(0, LampX * 100, 83 - Floor);
-        Lamps.Lamp->SetRelativeLocationAndRotation(Hook, UKismetMathLibrary::FindLookAtRotation(Hook, Spot));
-        const float Cone = FMath::RadiansToDegrees(FMath::Atan(LampW * 100 / FVector::Dist(Hook, Spot)));
-        Lamps.Lamp->SetOuterConeAngle(Cone);
-        Lamps.Lamp->SetInnerConeAngle(Cone * .84f);
-        Lamps.Warm->SetRelativeLocation(FVector(-55, (X - .25) * 100, 120 - Floor));
-        Lamps.Cold->SetRelativeLocation(FVector(-165, 189, 243 - Floor));
-        const auto Shine = [Power](ULocalLightComponent* Item, float Candela)
-        {
-            Item->SetIntensity(Candela * Power);
-            Item->SetVisibility(Candela * Power > 0);
-        };
-        Shine(Lamps.Lamp, LampPower * On);
-        Shine(Lamps.Warm, WarmPower * On);
-        Shine(Lamps.Cold, ColdPower);
+        const FPaintRun& Run = PaintRuns[I];
+        const double Far0 = Down(I);
+        Texels[I] = FLinearColor(Run.X / ArtWidth, (Run.Top + FMath::Max(0., Far0) * (Run.Long + 1.5)) / ArtHeight, (Run.Half + .4) / 16,
+            Far0 < 0 ? 0 : (Far0 + 1) / 2);
+    }
+    auto* Region = new FUpdateTextureRegion2D(0, 0, 0, 0, 128, 1);
+    Drips->UpdateTextureRegions(0, 1, Region, 128 * sizeof(FLinearColor), sizeof(FLinearColor), reinterpret_cast<uint8*>(Texels),
+        [](uint8* Data, const FUpdateTextureRegion2D* Regions) { delete[] reinterpret_cast<FLinearColor*>(Data); delete Regions; });
+}
+
+void APryorsIntro::Paint(FSlateWindowElementList& Out, int32& Layer, const FGeometry& Panel) const
+{
+    const FVector2f Size(Panel.GetLocalSize());
+    if (Size.X < 1 || Size.Y < 1 || !Cell) return;
+    // The 1280 x 720 layout of the menu, centred in the window.
+    const double S = FMath::Min(Size.X / 1280., Size.Y / 720.), D = Reveal(), Now = Clock + (LeaveAt < 0 ? 0 : D);
+    const FVector2D Corner((Size.X - 1280 * S) / 2, (Size.Y - 720 * S) / 2);
+    const FVector4 Sight = View();
+    // Without an actor to turn, the roll goes with the shape of the window.
+    Cell->SetVectorParameterValue(TEXT("Fit"), FLinearColor(Size.X / (720 * S), Size.Y / (720 * S), Sight.W, 0));
+    const auto Screen = [&](double X, double Y, double Z = 0)
+    {
+        const double Reach = Distance / (Sight.Z - Z), A = (X - Sight.X) * Reach, B = (Y - Sight.Y) * Reach;
+        double Sin, Cos;
+        FMath::SinCos(&Sin, &Cos, Sight.W);
+        return FVector2D(Size.X / 2 + (A * Cos + B * Sin) * 360 * S, Size.Y / 2 - (B * Cos - A * Sin) * 360 * S);
     };
-    // The wall stays, unlit, until the basement has the view.
-    const bool bBench = Eye == Lens;
-    for (auto& Item : Room) Item->SetVisibility(bBench);
-    Set(Bench, 0, !bBench ? 0.f : bLeaves ? 1 - Smooth(D / .26) : 1.f);
-    Brush(X, LampX, LampW, On, bBench && !bLeaves && bShow);
-    // Light falls with the square of the distance, and the name is smaller. The contrast of the basement asks for more of it.
-    const float Grade = bLeaves ? Smooth(D / SceneAt()) : 0.f;
-    Set(Own, Bench0 * 100, bLeaves && bShow ? NameSize * NameSize * FMath::Lerp(1.f, 2.4f, Grade) : 0.f);
-
-    const double Way = bLeaves ? Swing(D / .80) : 0;
-    const double Pitch = FMath::Atan2(EyeAt.Z - EyeAim.Z, FVector::Dist2D(EyeAt, EyeAim));
-    for (auto& Metal : Metals) if (Metal) Metal->SetScalarParameterValue(TEXT("Tilt"), Pitch * (1 - Way));
-
-    // In front of the basement a black sheet opens behind the name.
-    const bool bMenu = Eye.IsValid() && Eye != Lens;
-    const float Dark = bMenu && bLeaves ? 1 - Smooth((D - .32) / .40) : 0.f;
-    Black->SetVisibility(Dark > .002f);
-    if (Veil) Veil->SetScalarParameterValue(TEXT("Black"), Dark);
-    if (!bLeaves || !Eye.IsValid() || !bShow) return;
-
-    // To the corner: place and size on screen go in a straight line, and the name turns to face the lens.
-    if (Name->GetAttachParent() != Eye.Get()) Name->AttachToComponent(Eye.Get(), FAttachmentTransformRules::KeepRelativeTransform);
-    constexpr double Length = NameUnits * CapHeight * 100, Pixel = PryorsMenu::NameWide / ArtWidth;
-    const FVector Was = Away.GetLocation();
-    const FVector Here(Was.Y / Was.X / LensWide, Was.Z / Was.X / LensWide, Length / Was.X / LensWide);
-    const FVector There((PryorsMenu::NameLeft + ArtWidth * .5 * Pixel - 640) / 640,
-        -(PryorsMenu::NameMiddle + (ArtBase - ArtHeight * .5) * Pixel - 360) / 640, (ArtWidth - 2 * ArtMargin) * Pixel / 640);
-    const FVector At = FMath::Lerp(Here, There, Way);
-    const double Lensed = bMenu ? LensMenu : LensWide, Far = Length / At.Z / Lensed;
-    Name->SetRelativeTransform(FTransform(FQuat::Slerp(Away.GetRotation(), FQuat::Identity, Way),
-        FVector(1, At.X * Lensed, At.Y * Lensed) * Far * NameSize, FVector(NameSize)));
+    const float Wall = D < 0 ? 1.f : bCut ? 1 - Smooth(D / .14) : 1 - Smooth((D - .24) / .12);
+    if (Wall > .002f)
+    {
+        Cell->SetScalarParameterValue(TEXT("Shown"), Wall);
+        FSlateDrawElement::MakeBox(Out, ++Layer, Panel.ToPaintGeometry(), &CellBrush);
+        // Dust shaken off the wall: a few clouds and grains, all from the instant of the blow.
+        const double Since = StruckAt >= 0 ? Now - StruckAt : -1;
+        if (Since > 0 && Since < 1.4 && Dust)
+        {
+            ++Layer;
+            const FLinearColor Tint = FLinearColor::FromSRGBColor(FColor(128, 120, 107));
+            const double Light = Lamp(), FootX = WallX(699) * Small, FootY = WallY(836) * Small, HeadX = WallX(859) * Small, HeadY = WallY(294) * Small;
+            for (int32 I = 0; I < 130; ++I)
+            {
+                const bool bCloud = I < 22, bLeg = !bCloud && I % 4 == 0;
+                const double Fine = Chance(I * 7), Way = Chance(I * 3 + 1) * 6.283, Fast = Chance(I + 9), Speed0 = bCloud ? .10 + .22 * Fast : .15 + .75 * Fast * Fast;
+                const double Share = Chance(I * 5), Out0 = 1 - FMath::Exp(-Since * (bCloud ? 5 : 3.2)), Drop = bCloud ? 0 : .9 * Since * Since;
+                const double X = (bLeg ? FMath::Lerp(FootX, HeadX, Share) : WallX(957)) + FMath::Cos(Way) * Speed0 * Out0 * (bCloud ? .9 : .6);
+                const double Y = (bLeg ? FMath::Lerp(FootY, HeadY, Share) : WallY(326)) + FMath::Sin(Way) * Speed0 * Out0 * .55 - Drop * (.6 + .7 * Fine);
+                const double Z = .03 + (bCloud ? .05 : .16) * Chance(I * 11) * Out0;
+                const double Wide = bCloud ? .16 + .30 * Out0 * Fine + .10 * Out0 : .0045 + .0085 * Fine * Fine * Fine;
+                const double Shown = (bCloud ? .20 * .5 : .8) * FMath::Min(1., Since / .02) * (1 - Smooth(Since / (bCloud ? .75 + .4 * Fine : .5 + .85 * Fine))) * Light;
+                if (Shown < .004) continue;
+                const float Px = Wide * Distance / (Sight.Z - Z) * 360 * S * (bCloud ? 1 : 1.5);
+                const FVector2f At = FVector2f(Screen(X, Y, Z)) - FVector2f(Px / 2);
+                FSlateDrawElement::MakeBox(Out, Layer, Panel.ToPaintGeometry(FVector2f(Px), FSlateLayoutTransform(At)), &DustBrush, ESlateDrawEffect::None,
+                    Tint.CopyWithNewOpacity(Shown * Wall));
+            }
+        }
+    }
+    if (D < 0 || bCut || !Logo) return;
+    // The light logo starts exactly over the painted one and goes in a straight line to its place in the menu.
+    const float Shown = Smooth((D - .11) / .13);
+    if (Shown < .005f) return;
+    const PryorsMenu::FNamePlace Rest = PryorsMenu::NamePlace();
+    const double Way = Ease((D - .18) / .70);
+    const FVector2D From = Screen(WallX(LogoLeft), WallY(LogoTop)), Right = Screen(WallX(LogoLeft + ArtWidth), WallY(LogoTop));
+    const double Wide0 = Right.X - From.X, Wide1 = Rest.Wide * S, Wide = Wide0 * FMath::Pow(Wide1 / Wide0, Way), Gone = (Wide0 - Wide) / (Wide0 - Wide1);
+    const FVector2D To = Corner + FVector2D(Rest.Left, Rest.Middle - Rest.Wide * ArtHeight / ArtWidth / 2) * S, At = FMath::Lerp(From, To, Gone);
+    FSlateDrawElement::MakeBox(Out, ++Layer, Panel.ToPaintGeometry(FVector2f(Wide, Wide * ArtHeight / ArtWidth), FSlateLayoutTransform(FVector2f(At))),
+        &LogoBrush, ESlateDrawEffect::None, FLinearColor(1, 1, 1, Shown));
 }

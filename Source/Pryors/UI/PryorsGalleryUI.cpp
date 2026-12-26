@@ -140,15 +140,13 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     Out.PushClip(FSlateClippingZone(G));
     const auto WholeView=G.ToPaintGeometry(ViewSize,FSlateLayoutTransform());
 
-    // The opening plays in the 3D scene behind this panel until its name is complete.
+    // The opening paints its wall over this panel until its name is complete.
     const bool bShowBoot=Player.Intro && Player.IsMenuLoading();
     const float RevealT=bShowBoot ? FMath::Max(0.f,Player.Intro->Reveal()) : 10.f;
     if (RevealT<=0.f)
     {
-        // Covers the first frames, before the camera reaches the stage.
-        const float Veil=1.f-Smooth(.04f,.12f,Player.Intro->Elapsed());
-        if (Veil>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
-            ESlateDrawEffect::None,FLinearColor(0,0,0,Veil));
+        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,FLinearColor::Black);
+        Player.Intro->Paint(Out,Layer,G);
         Out.PopClip();
         return Layer;
     }
@@ -159,10 +157,8 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     if (bScene)
     {
         const bool bReady=Player.Basement && Player.Basement->Shown();
-        // On its way to the corner the name brings its own black sheet. After a skip the picture cuts through black here.
-        const bool bCut=bShowBoot && Player.Intro->Cut();
-        const float Black=bReady ? (bCut ? 1.f-Smooth(.14f,.42f,RevealT) : 0.f) :
-            !bShowBoot || RevealT>=Player.Intro->SceneAt() ? 1.f : bCut ? Smooth(0.f,.14f,RevealT) : 0.f;
+        // Behind the wall of the opening the room is dark, and it lights up as the name leaves.
+        const float Black=!bReady ? 1.f : bShowBoot ? Player.Intro->Dark() : 0.f;
         if (Black>.005f) FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
             ESlateDrawEffect::None,FLinearColor(0,0,0,Black));
     }
@@ -345,12 +341,15 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         }
     }
 
-    // 3. The name with the coin as its O. The one of the opening arrives at this same place and size, and this takes over.
-    if (Player.NameArt)
+    // 3. The name. The opening brings it here itself, at this same place and size. After a skip it only appears.
+    const bool bBrings=bShowBoot && !Player.Intro->Cut();
+    if (bShowBoot) Player.Intro->Paint(Out,Layer,G);
+    if (Player.NameArt && !bBrings)
     {
-        const float W=PryorsMenu::NameWide, H=W*APryorsIntro::ArtHeight/APryorsIntro::ArtWidth;
-        const float NameX=PryorsMenu::NameLeft, NameY=PryorsMenu::NameMiddle-H*.5f, NameAt=Player.Intro && Player.Intro->Cut() ? .18f : .70f;
-        const float NameA=bShowBoot ? Smooth(NameAt,NameAt+.16f,RevealT) : Stay;
+        const PryorsMenu::FNamePlace Rest=PryorsMenu::NamePlace();
+        const float W=Rest.Wide, H=W*APryorsIntro::ArtHeight/APryorsIntro::ArtWidth;
+        const float NameX=Rest.Left, NameY=Rest.Middle-H*.5f;
+        const float NameA=bShowBoot ? Smooth(.18f,.38f,RevealT) : Stay;
         FSlateBrush NameBrush;
         NameBrush.SetResourceObject(Player.NameArt);
         if (NameA>.005f)

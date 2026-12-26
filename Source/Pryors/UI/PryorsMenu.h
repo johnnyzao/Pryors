@@ -17,5 +17,7 @@ namespace PryorsMenu
     // Nominal sizes: the condensed face is drawn 12 % larger.
     constexpr float BarMiddle = 26.5f, BarReach = 21, BarGap = 25, FirstPx = 25, RowPx = 16.1f;
     // The finished name of the opening rests in the lower left corner.
-    constexpr float NameLeft = 38.4f, NameMiddle = 675.5f, NameWide = 230;
+    constexpr float NameLeft = 38.4f, NameMiddle = 644, NameWide = 230;
+    struct FNamePlace { float Left, Middle, Wide; };
+    inline FNamePlace NamePlace() { return {NameLeft, NameMiddle, NameWide}; }
 }

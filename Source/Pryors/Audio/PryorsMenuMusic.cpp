@@ -5,9 +5,9 @@
 namespace
 {
     // The files are at -20 LUFS. Both have bars of four beats: 4 in the opening, 20 in the theme.
-    constexpr float Gain=.126f, PageGain=.63f, HitGain=.708f, FadeAway=1.2f, Ring=.9f;
-    // A click in the middle of the opening cuts it short, so the two cross over a whole bar at the same tempo.
-    constexpr float Pass=12.632f, SoftIn=Pass/4, SoftOut=3.2f, Whisper=.02f;
+    constexpr float Gain=.126f, PageGain=.63f, HitGain=.708f, FadeAway=1.2f;
+    // The theme is much brighter than the opening, so the two always cross over a whole bar at the same tempo.
+    constexpr float SoftIn=12.632f/4, SoftOut=3.2f, Whisper=.02f;
     constexpr float OpeningBeats=60*16/12.632f, ThemeBeats=60*80/63.148f;
     double HitAt=-10;
 
@@ -40,7 +40,6 @@ void FPryorsMenuMusic::Begin(const UObject* Owner,bool bOpening)
     First.Reset(Make(Owner,bOpening ? TEXT("Music_MenuOpening") : TEXT("Music_MenuTheme")));
     bDue=bSoft=false;
     RingOut=-1;
-    Heard=0;
     Page=Room=1;
     Level=-1;
     Play(Owner,First.Get(),bOpening ? .35f : .6f);
@@ -69,7 +68,6 @@ float FPryorsMenuMusic::ToSixteenth() const { return To(EQuartzCommandQuantizati
 void FPryorsMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
 {
     if (!Playing()) return;
-    if (Opening()) Heard+=Dt;
     if (bDue && Opening())
     {
         // Too close to the line the theme could miss it, so it waits for the line to pass.
@@ -79,14 +77,12 @@ void FPryorsMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
             bDue=false;
             RingOut=Wait;
             Tune.Reset(Make(Owner,TEXT("Music_MenuTheme")));
-            // Only at the end of a pass does the opening close by itself.
-            const float At=FMath::Fmod(Heard+Wait,Pass);
-            bSoft=At>.3f && At<Pass-.3f;
+            bSoft=true;
             // A fade given to the engine runs out while the sound waits for its bar line, so the rise is made below.
             Play(Owner,Tune.Get(),0.f);
             UQuartzClockHandle* Handle=Clock.Get();
             Handle->SetBeatsPerMinute(Owner,FQuartzQuantizationBoundary(EQuartzCommandQuantization::Bar),FOnQuartzCommandEventBP(),Handle,ThemeBeats);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_MUSIC theme in=%.2f soft=%d"),Wait,bSoft);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_MUSIC theme in=%.2f"),Wait);
         }
     }
     else if (RingOut>=0 || bSoft)
@@ -94,7 +90,7 @@ void FPryorsMenuMusic::Tick(const UObject* Owner,float Dt,bool bNear)
         // Below zero it is the time since the bar line.
         const bool bBefore=RingOut>=0;
         RingOut-=Dt;
-        if (bBefore && RingOut<0 && Loop.IsValid() && Tune.IsValid()) { Loop->FadeOut(bSoft ? SoftOut : Ring,0.f); Loop->bAutoDestroy=true; Loop.Reset(); }
+        if (bBefore && RingOut<0 && Loop.IsValid() && Tune.IsValid()) { Loop->FadeOut(SoftOut,0.f,EAudioFaderCurve::Sin); Loop->bAutoDestroy=true; Loop.Reset(); }
         if (RingOut<=-SoftIn) bSoft=false;
     }
     Page=Toward(Page,bNear ? 1.f : PageGain,Dt,.4f);

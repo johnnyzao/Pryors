@@ -5,7 +5,7 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Character.** The menu reads the saved look, with its clothes. Leaving the Wardrobe shows the new look at once.
 - **Five scenes.** Pistol, grenade, rifle, cash and rifle on the shoulder. All five pass before any repeats and the same one never comes twice in a row.
 - **Light.** One hard side light with half of the face in shadow. Do not soften it.
-- **Title.** The name from the [entry](Entry.md), with the whole coin as its O, in the lower left corner. The player asked to keep it on 22 December 2026. Since 23 December 2026 it is the coin that rolls in the opening.
+- **Title.** The whole word PRYORS in the approved letters, brought by the [entry](Entry.md) to the lower left corner. The player asked to keep it on 22 December 2026.
 - **Interface.** One centred line at the top, approved in the preview on 22 December 2026 and **not yet seen in the game**: PLAY a little larger, then PHONE, POLICE FILE, WARDROBE, GUILD, STORE, SETTINGS and QUIT. Left and right move, the mouse too. The focus is gold `#FFC01A` with no plate or icon. Nothing else covers the room and the room does not react to the mouse. The SC balance only shows inside the Store. The money joins it there with the new Store page.
 - **TestZone, temporary.** Since 22 December 2026 it is the fourth destination of the world map (PLAY, key `4`) and has no row in the menu, at the player's request.
 - **Map.** PLAY takes the camera across the basement to a paper map on the wall bench. See [World map](#world-map--table).

@@ -51,7 +51,7 @@ void APryorsGallery::BeginPlay()
     Catalog();
     PryorsDrumMenu::Warm();
     PryorsSfx::WarmMenu(GetWorld());
-    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Entry/T_EntryName.T_EntryName"), nullptr, LOAD_NoWarn);
+    NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Ink/T_InkLogo.T_InkLogo"), nullptr, LOAD_NoWarn);
     Panel=CreateWidget<UPryorsGalleryUI>(this,UPryorsGalleryUI::StaticClass());
     Panel->SetIsFocusable(true);
     Panel->AddToViewport();
