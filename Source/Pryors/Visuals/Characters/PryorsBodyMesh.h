@@ -140,6 +140,7 @@ public:
     float ReviveBlend() const { return ReviveWeight; }
     // Standing back up from the knock, or helping a revived squad mate up.
     bool IsRising(double Now) const;
+    const APryorsCharacter* RescueCameraPartner() const;
     // Where the eyes sit over the floor while a Downed clip owns the body: the head's offset from the
     // capsule in the actor's frame (Z left at 0). Zero otherwise.
     FVector DownEyeAhead() const;

@@ -107,7 +107,11 @@ The bank keeps the civilian job. The configured limit of 24 connections is provi
 
 ## Knockdown, squads and syringe
 
-**24 December 2026.** Lethal damage always knocks the player down, including solo players without a syringe. While down, they have a further **150 health**. Without further damage, bleeding drains **2.5 health per second** for **60 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever knocked them gets the kill in the kill feed, with the badge and the sound, even when someone else finishes them. Without a knocker, as after a fall, it goes to whoever finishes them.
+**Kill credit, 24 December 2026.** A knock alone scores nothing. A completed syringe or teammate revival awards one kill to the opponent responsible for the knock and clears that credit. The revived player starts a fresh life for scoring. A later elimination scores separately, even for the same attacker. Starting or cancelling a revival awards nothing. Within one life, a finishing opponent takes credit. Bleeding out or giving up credits the opponent who knocked the victim. Alpha practice targets remain unscored.
+
+Run `python Tools/RunTest.py -n 3 -- Tests/seats_network.py --new-knock --lag 75 --loss 3` to check one kill per attacker. Replace `--new-knock` with `--repeat-knocker` for two kills by one attacker or `--recover-after-hit` for a single revival with no subsequent death.
+
+**24 December 2026.** Lethal damage always knocks the player down, including solo players without a syringe. While down, they have a further **150 health**. Without further damage, bleeding drains **2.5 health per second** for **60 s**. They crawl slowly and cannot shoot, aim, drive or interact. Armour plates stop protecting. Whoever finishes them gets the elimination.
 
 - Losing the last standing squad mate or leaving the squad does not end knockdown. A squad mate can revive without either player carrying a syringe.
 - **Giving up:** while down, hold the space bar for 3 s to bring forward the elimination by bleeding. Releasing the key, starting to use the syringe or receiving help from a mate cancels giving up.

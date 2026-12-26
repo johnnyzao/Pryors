@@ -11,11 +11,19 @@
 #include "PryorsGameMode.h"
 #include "PryorsPlayerState.h"
 #include "PryorsTradeRules.h"
+#include "PryorsAlpha.h"
+#include "PryorsDownRules.h"
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsSkinSample.h"
+#include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsKeys.h"
 #include "EngineUtils.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
+#include "Engine/StaticMeshActor.h"
+#include "Components/StaticMeshComponent.h"
 #include "InputKeyEventArgs.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
@@ -617,12 +625,612 @@ namespace
     }
 
     void Tick(UWorld* World,ELevelTick,float)
+    // Measure the rendered body against the flat TestZone road, independently
+    // of the capsule offset and of the server's view of the character.
+    void CheckInjectionFloor(APryorsCharacter& P,double Age)
+    {
+        FHitResult Floor;
+        const FVector Centre=P.GetActorLocation();
+        if (P.GetWorld()->LineTraceSingleByChannel(Floor,Centre,Centre-FVector(0,0,200),
+            ECC_WorldStatic,FCollisionQueryParams(SCENE_QUERY_STAT(InjectionFloor),false,&P)))
+        {
+            for (USceneComponent* Child:P.GetMesh()->GetAttachChildren())
+            {
+                auto* Body=Cast<USkeletalMeshComponent>(Child);
+                if (!Body || !Body->ComponentHasTag(TEXT("PryorsStreet")) || !Body->IsVisible()) continue;
+                TArray<FVector3f> Rest,Skin;
+                if (!PryorsSkinSample::Bind(*Body,Rest)) continue;
+                PryorsSkinSample::Skin(*Body,Rest,Skin,1,true);
+                if (Skin.IsEmpty()) continue;
+                double Gap=DBL_MAX;
+                for (const auto& Vertex:Skin)
+                    Gap=FMath::Min(Gap,Body->GetComponentTransform().TransformPosition(FVector(Vertex)).Z-Floor.ImpactPoint.Z);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_FLOOR time=%.3f gap=%.3f offset=%.2f vertices=%d"),
+                    Age,Gap,P.GetMesh()->GetRelativeLocation().Z,Skin.Num());
+                return;
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT FAIL missing_floor_sample"));
+    }
+
+    // The remote opponent uses the ordinary camera, fire input and damage path.
+    void ObserveRevival(UWorld& World,APryorsCharacter& Me,double Now)
+    {
+        const bool Split=FParse::Param(FCommandLine::Get(),TEXT("SplitCredit"));
+        const bool Finish=FParse::Param(FCommandLine::Get(),TEXT("FinishOnly"));
+        auto* PC=CastChecked<APryorsPlayerController>(Me.GetController());
+        if (!World.GetGameViewport()) return;
+        const auto Capture=[](const TCHAR* Name)
+        {
+            FString Path;
+            if (FParse::Value(FCommandLine::Get(),TEXT("SeatShot="),Path))
+                FScreenshotRequest::RequestScreenshot(FPaths::GetPath(Path)/Name,true,false);
+        };
+        const auto Fire=[&](bool Press)
+        {
+            PC->InputKey(FInputKeyEventArgs(World.GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                EKeys::LeftMouseButton,Press ? IE_Pressed : IE_Released,Press ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+        };
+        static double ReleaseAt=0,NextShot=0;
+        static double VisibilityStart=-1.;
+        static float FirstVisible=-1.f;
+        const bool PartialShot=Finish && FParse::Param(FCommandLine::Get(),TEXT("PartialHit"));
+        const bool Recover=FParse::Param(FCommandLine::Get(),TEXT("RecoverAfterHit"));
+        static bool SentPartial=false;
+        const bool RescueTest=FParse::Param(FCommandLine::Get(),TEXT("SquadLife"));
+        const bool CornerTest=RescueTest && FParse::Param(FCommandLine::Get(),TEXT("RescueCorner"));
+        const bool WallTest=CornerTest || (RescueTest && FParse::Param(FCommandLine::Get(),TEXT("RescueWall")));
+        const FVector RescueOrigin=FPryorsBlock::Origin+FVector(2094,8175,73);
+        constexpr double RearFace=204.,SideFace=105.;
+        const bool Repeat=FParse::Param(FCommandLine::Get(),TEXT("RepeatKnocker"));
+        const bool NewKnock=FParse::Param(FCommandLine::Get(),TEXT("NewKnock"));
+        if (ReleaseAt && Now>=ReleaseAt) { Fire(false); ReleaseAt=0; }
+        for (TActorIterator<APryorsCharacter> It(&World);It;++It)
+        {
+            auto* P=*It;
+            if (P==&Me || P->IsBot() || !P->GetPlayerState()) continue;
+            if (RescueTest)
+            {
+                if (!Me.GetPlayerState() || P->SquadId()!=703 ||
+                    P->GetPlayerState()->GetPlayerId()>=Me.GetPlayerState()->GetPlayerId()) continue;
+                if (Stage==0)
+                {
+                    if (P->GetDistanceTo(&Me)>(Finish ? 210 : 950)) continue;
+                    if (WallTest)
+                    {
+                        for (int32 I=0;I<(CornerTest ? 2 : 1);++I)
+                        {
+                            auto* Wall=World.SpawnActor<AStaticMeshActor>(RescueOrigin+
+                                (I ? FVector(0,SideFace+10,170) : FVector(RearFace+10,0,170)),FRotator::ZeroRotator);
+                            if (!Wall) { UE_LOG(LogTemp,Error,TEXT("SEAT_CLIENT FAIL wall spawn")); return; }
+                            Wall->SetMobility(EComponentMobility::Movable);
+                            auto* Surface=Wall->GetStaticMeshComponent();
+                            Surface->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube")));
+                            Surface->SetCollisionProfileName(TEXT("BlockAll"));
+                            Wall->SetActorScale3D(I ? FVector(12,.2,6) : FVector(.2,12,6));
+                            if (!Surface->GetStaticMesh() || Surface->GetCollisionResponseToChannel(ECC_Camera)!=ECR_Block)
+                                UE_LOG(LogTemp,Error,TEXT("SEAT_CLIENT FAIL camera blocker"));
+                        }
+                    }
+                    Stage=Finish ? 5 : 3;
+                    Since=Now;
+                }
+            }
+            else if ((Split && P->East()==Me.East()) || (Stage==0 && !P->Ride)) continue;
+            FVector Eye;
+            FRotator Look;
+            PC->GetPlayerViewPoint(Eye,Look);
+            const FVector Target=P->GetMesh()->GetBoneLocation(TEXT("spine_03"))+
+                (Finish && Stage==6 ? FVector(0,0,6) : FVector::ZeroVector);
+            if (WallTest && Finish)
+            {
+                const double Sweep=Me.Patient==P ? FMath::SmoothStep(.5,4.,P->Clock()-P->RescueStart) :
+                    (Stage>=8 ? 1. : 0.);
+                PC->SetControlRotation(FRotator(-25.,-180.+(CornerTest ? 95. : 26.)*Sweep,0.));
+            }
+            else PC->SetControlRotation((Target-Eye).Rotation());
+            const auto Next=[&]{ ++Stage; Since=Now; };
+            const double Age=Now-Since;
+            if (RescueTest && Finish && (Stage==6 || (Stage==8 && Age<3.9)))
+            {
+                static double Started=-1.;
+                if (Me.Patient==P && Started<0.) Started=Now;
+                if (Started>=0.)
+                {
+                    const FVector Head=Me.GetMesh()->GetBoneLocation(TEXT("head"));
+                    const double Gap=FVector::Distance(Head,Eye);
+                    if (WallTest)
+                    {
+                        double BodyGap=Gap;
+                        for (const auto* Runner : {&Me,P})
+                        {
+                            const auto* Mesh=Runner->GetMesh();
+                            BodyGap=FMath::Min(BodyGap,FVector::Distance(Eye,Mesh->GetBoneLocation(TEXT("head"))));
+                            BodyGap=FMath::Min(BodyGap,FVector::Distance(Eye,FMath::ClosestPointOnSegment(Eye,
+                                Mesh->GetBoneLocation(TEXT("pelvis")),Mesh->GetBoneLocation(TEXT("spine_05")))));
+                        }
+                        const FVector LocalEye=Eye-RescueOrigin;
+                        UE_LOG(LogTemp,Display,TEXT("RESCUE_CLEAR rear=%.2f side=%.2f body=%.2f"),
+                            RearFace-LocalEye.X,CornerTest ? SideFace-LocalEye.Y : 999.,BodyGap);
+                    }
+                    UE_LOG(LogTemp,Display,TEXT("RESCUE_CAMERA seconds=%.3f helping=%d gap=%.2f"),
+                        Now-Started,int32(Me.Patient==P),Gap);
+                    static int32 Sample=0;
+                    if (Me.Patient==P && Sample<4 && Now-Started>=.55+Sample)
+                    {
+                        Capture(*FString::Printf(TEXT("rescue-%d.png"),Sample));
+                        ++Sample;
+                    }
+                    static bool SavedRise=false;
+                    if (Stage==8 && Age>.6 && !SavedRise) { Capture(TEXT("rise.png")); SavedRise=true; }
+                    static int32 RiseSample=0;
+                    if (Stage==8 && RiseSample<4 && Age>=.95+RiseSample*.8)
+                    {
+                        Capture(*FString::Printf(TEXT("stand-%d.png"),RiseSample));
+                        ++RiseSample;
+                    }
+                }
+            }
+            if (NewKnock && Stage==9 && Age>.6 && Age<1.6)
+            {
+                static bool SavedDown=false;
+                if (!SavedDown) { Capture(TEXT("feed-down.png")); SavedDown=true; }
+            }
+            if (Finish && Stage==0)
+            {
+                // This client waits through the vehicle knock and the recovery.
+                Stage=1;
+                return;
+            }
+            if (Finish && Stage==1)
+            {
+                if (P->Downed() && P->Consuming==PryorsTrade::Syringe) Stage=2;
+                return;
+            }
+            if (Finish && Stage==2)
+            {
+                if (P->OnFootNow()) Stage=5;
+                return;
+            }
+            if ((Stage==1 || Stage==2) && P->Consuming==PryorsTrade::Syringe)
+            {
+                if (Stage==1)
+                {
+                    Capture(TEXT("injecting.png"));
+                    Next();
+                }
+                const double Elapsed=Now-Since;
+                CheckInjectionFloor(*P,Elapsed);
+                static int32 Sample=1;
+                if (Sample<=3 && Elapsed>=Sample)
+                {
+                    Capture(*FString::Printf(TEXT("injecting-%d.png"),Sample));
+                    ++Sample;
+                }
+            }
+            else if (Stage==0) Next();
+            else if (Stage==2 && P->OnFootNow())
+            {
+                VisibilityStart=-1.;
+                FirstVisible=-1.f;
+                Next();
+            }
+            else if (Stage==3 && Age>1.8)
+            {
+                // A screenshot request precedes rendering. Wait for fresh on-screen
+                // timestamps so a slow frame or a shadow pass cannot decide the result.
+                const auto* Mesh=P->GetMesh();
+                if (VisibilityStart<0.)
+                {
+                    VisibilityStart=Now;
+                    Capture(TEXT("revived.png"));
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT visibility_start time=%.4f last=%.4f"),
+                        Now,Mesh->GetLastRenderTimeOnScreen());
+                    return;
+                }
+                int32 Width=0,Height=0;
+                PC->GetViewportSize(Width,Height);
+                FVector2D Pixel=FVector2D::ZeroVector;
+                const bool InView=PC->ProjectWorldLocationToScreen(Target,Pixel) &&
+                    Pixel.X>=0 && Pixel.X<Width && Pixel.Y>=0 && Pixel.Y<Height;
+                const float Rendered=Mesh->GetLastRenderTimeOnScreen();
+                const bool Ready=P->OnFootNow() && !P->IsHidden() && Mesh->IsVisible() && InView;
+                if (!Ready) FirstVisible=-1.f;
+                if (Ready && FirstVisible<0.f && Rendered>VisibilityStart) FirstVisible=Rendered;
+                const bool Visible=Ready && FirstVisible>=0.f && Rendered>FirstVisible;
+                if (!Visible && Now-VisibilityStart<4.) return;
+                UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT %s opponent_visible distance=%.0f first=%.4f last=%.4f pixel=%.0f,%.0f viewport=%dx%d ready=%d"),
+                    Visible ? TEXT("ok") : TEXT("FAIL"),P->GetDistanceTo(&Me),FirstVisible,Rendered,
+                    Pixel.X,Pixel.Y,Width,Height,int32(Ready));
+                Next();
+            }
+            else if (Stage==4 && Age>1.) Next();
+            else if (Stage==5 && P->Downed())
+            {
+                Capture(TEXT("knocked-again.png"));
+                NextShot=Now+(Finish ? 1.15 : 1.5);
+                Next();
+            }
+            else if (RescueTest && Finish && Stage==6 && P->Downed())
+            {
+                static bool Requested=false;
+                if (!Requested && Age>.7) { Me.PressUse(); Requested=true; }
+                static bool Saved=false;
+                if (!Saved && Me.Patient==P && Age>2.) { Capture(TEXT("rescue.png")); Saved=true; }
+            }
+            else if (Recover && Stage==6 && P->OnFootNow() && P->HP>0)
+            {
+                if (RescueTest && Finish) Me.ReleaseUseKey();
+                Capture(TEXT("recovered.png"));
+                Next();
+                if (NewKnock) { Stage=8; NextShot=Now+(RescueTest ? 4.5 : 2.); }
+            }
+            else if (NewKnock && Stage==8 && P->Downed())
+            {
+                Capture(TEXT("new-knock.png"));
+                Next();
+            }
+            else if ((Stage==5 || Stage==6 || (NewKnock && Stage==9)) && P->Out())
+            {
+                Capture(TEXT("eliminated.png"));
+                UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT ok opponent_eliminated"));
+                Stage=7;
+                Since=Now;
+            }
+            else if (Stage==7)
+            {
+                // The score and the victim's state can arrive on different actor channels.
+                if ((!Recover || NewKnock) && Age<.55) return;
+                if (!Recover || NewKnock)
+                {
+                    if (const auto* State=World.GetGameState<APryorsGameState>())
+                    {
+                        if (State->Kills.IsEmpty() || State->Kills.Last().Knocked) return;
+                        Capture(TEXT("feed-death.png"));
+                    }
+                }
+                if (Recover && !NewKnock && (Age<PryorsDown::BleedSeconds || !P->OnFootNow() || P->KOs || P->HP<=0)) return;
+                if (Split)
+                {
+                    for (TActorIterator<APryorsCharacter> Ally(&World);Ally;++Ally)
+                    {
+                        if (*Ally==&Me || *Ally==P || Ally->IsBot() || !Ally->GetPlayerState() || (!RescueTest && Ally->East()!=Me.East())) continue;
+                        const int32 First=Finish ? Ally->KOs : Me.KOs;
+                        const int32 Last=Finish ? Me.KOs : Ally->KOs;
+                        const bool Bleeding=FParse::Param(FCommandLine::Get(),TEXT("RevivalBleed"));
+                        const int32 ExpectedFirst=Recover ? 1+int32(Repeat) : int32(Bleeding);
+                        const int32 ExpectedLast=Recover ? int32(NewKnock && !Repeat) : int32(!Bleeding);
+                        if (First==ExpectedFirst && Last==ExpectedLast && !P->KOs)
+                        {
+                            UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT ok %s id=%d knock=%d finish=%d"),
+                                Finish ? TEXT("finisher_view") : TEXT("knocker_view"),Me.GetPlayerState()->GetPlayerId(),First,Last);
+                            Stage=99;
+                        }
+                    }
+                }
+                else if (Me.KOs==1)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT ok replicated_kill kos=%d"),Me.KOs);
+                    Stage=99;
+                }
+            }
+            else if (((NewKnock && Stage==8 && Finish!=Repeat && P->OnFootNow()) ||
+                (Stage==5 && !Finish) || (Stage==6 && (!Split || (Finish && !FParse::Param(FCommandLine::Get(),TEXT("ControlledFinish")))) &&
+                (!FParse::Param(FCommandLine::Get(),TEXT("RevivalBleed")) || (PartialShot && !SentPartial)))) && Now>NextShot)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT firing ammo=%d hp=%d down=%d"),Me.Ammo(),P->HP,P->DownHP);
+                Fire(true);
+                ReleaseAt=Now+.06;
+                if (PartialShot) SentPartial=true;
+                // Allow the new knock to replicate before attempting another round.
+                NextShot=Now+(RescueTest || (NewKnock && Stage==8) ? 1.5 : .42);
+                if (Finish && Me.Ammo()==29) Capture(TEXT("aim.png"));
+            }
+            return;
+        }
+    }
+
+    // Both peers must see the body leave the van before the syringe completes.
+    void KnockPair(UWorld& World,APryorsCharacter& Me)
+    {
+        if (Stage==99) return;
+        const double Now=World.GetTimeSeconds();
+        const bool Visual=FParse::Param(FCommandLine::Get(),TEXT("VisualRevival"));
+        const bool Bleed=FParse::Param(FCommandLine::Get(),TEXT("RevivalBleed"));
+        static double NextImpact=0;
+        const bool Partial=FParse::Param(FCommandLine::Get(),TEXT("PartialHit"));
+        const bool During=FParse::Param(FCommandLine::Get(),TEXT("HitDuringInjection"));
+        static double InjectionEnd=0.;
+        const bool RescueTest=FParse::Param(FCommandLine::Get(),TEXT("SquadLife"));
+        const bool NewKnock=FParse::Param(FCommandLine::Get(),TEXT("NewKnock"));
+        const bool Recover=FParse::Param(FCommandLine::Get(),TEXT("RecoverAfterHit"));
+        static int32 StartAmmo=0,PreviousHealth=0,HitLoss=0;
+        const bool Split=FParse::Param(FCommandLine::Get(),TEXT("SplitCredit"));
+        const auto Next=[&]{ ++Stage; Since=Now; };
+        const auto Detached=[](APryorsCharacter& P)
+        {
+            return P.Present() && P.GetMesh()->GetAttachParent()==P.GetCapsuleComponent() &&
+                P.GetMesh()->IsVisible() && P.GetCapsuleComponent()->IsQueryCollisionEnabled() &&
+                P.GetCharacterMovement()->MovementMode!=MOVE_None;
+        };
+        if (World.GetNetMode()==NM_Client)
+        {
+            if (Visual) return ObserveRevival(World,Me,Now);
+            if (Stage==0 && Me.Ride) Next();
+            else if (Stage==1 && Me.Downed() && Detached(Me))
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT ok down_outside"));
+                Next();
+            }
+            else if (Stage==2 && Me.OnFootNow() && Detached(Me))
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_CLIENT ok revived_visible"));
+                Next();
+            }
+            if (Stage==3) Me.AddMovementInput(FVector::ForwardVector);
+            return;
+        }
+        // The driver hosts. The two attackers join in order, on the same side.
+        APryorsCharacter* Remote=nullptr;
+        APryorsCharacter* Finisher=nullptr;
+        for (TActorIterator<APryorsCharacter> It(&World);It;++It)
+        {
+            if (*It==&Me || It->IsBot() || !It->GetPlayerState() || !Cast<APlayerController>(It->GetController())) continue;
+            if (!Remote) Remote=*It;
+            else if (Split) Finisher=*It;
+        }
+        if (!Remote || (Split && !Finisher)) return;
+        if (Split && Remote->GetPlayerState()->GetPlayerId()>Finisher->GetPlayerState()->GetPlayerId())
+            Swap(Remote,Finisher);
+        const bool Repeat=FParse::Param(FCommandLine::Get(),TEXT("RepeatKnocker"));
+        auto* Scorer=Split && (!Bleed || (NewKnock && !Repeat)) ? Finisher : Remote;
+        auto* OtherAttacker=Scorer==Remote ? Finisher : Remote;
+        const int32 ExpectedOther=int32(NewKnock && !Repeat);
+        {
+            auto* P=Visual ? &Me : Remote;
+            auto* PC=Cast<APryorsPlayerController>(P->GetController());
+            if (!PC) return;
+            if (!Visual) P->ShieldUntil=P->Clock()+60;
+            static int32 InitialKills=0;
+            if (Stage==0)
+            {
+                if (Split)
+                {
+                    PryorsAlpha::JoinTeam(World,*P->GetPlayerState<APryorsPlayerState>(),0);
+                    PryorsAlpha::JoinTeam(World,*Remote->GetPlayerState<APryorsPlayerState>(),1);
+                    PryorsAlpha::JoinTeam(World,*Finisher->GetPlayerState<APryorsPlayerState>(),RescueTest ? 0 : 1);
+                }
+                Next();
+            }
+            else if (Stage==1 && Now-Since>5)
+            {
+                Verdict(P->CarriesSyringe(),TEXT("alpha_syringe"),*P);
+                const FVector Spot=FPryorsBlock::Origin+FVector(2094,8175,73);
+                if (Visual)
+                {
+                    InitialKills=Remote->KOs;
+                    Verdict(Remote->East()!=P->East(),TEXT("opposite_teams"),*Remote);
+                    Remote->TeleportTo(Spot+FVector(Split ? -100 : 140,-780,24),FRotator(0,90,0));
+                    Remote->GetController()->ClientSetRotation(FRotator(0,90,0),true);
+                    if (Split)
+                    {
+                        Verdict(PryorsAlpha::SameTeam(*Finisher,RescueTest ? *P : *Remote) && !PryorsAlpha::SameTeam(*P,*Remote) &&
+                            !InitialKills && !Finisher->KOs && !P->KOs,
+                            TEXT("three_zero_scores"),*Finisher);
+                        UE_LOG(LogTemp,Display,TEXT("SEAT_TEST roles knock=%d finish=%d victim=%d"),
+                            Remote->GetPlayerState()->GetPlayerId(),Finisher->GetPlayerState()->GetPlayerId(),P->GetPlayerState()->GetPlayerId());
+                        if (RescueTest)
+                        {
+                            P->TeleportTo(Spot+FVector(0,0,24),FRotator(0,-90,0));
+                            Finisher->TeleportTo(Spot+FVector(155,0,24),FRotator(0,180,0));
+                            for (auto* Member : {P,Finisher})
+                            {
+                                auto* Identity=Member->GetPlayerState<APryorsPlayerState>();
+                                Identity->Squad=703;
+                                Identity->ForceNetUpdate();
+                            }
+                            Verdict(P->SquadMate(*Finisher) && !P->SquadMate(*Remote),TEXT("rescue_team"),*P);
+                            Stage=6;
+                            Since=Now;
+                            return;
+                        }
+                        Finisher->TeleportTo(Spot+FVector(140,-780,24),FRotator(0,90,0));
+                        Finisher->GetController()->ClientSetRotation(FRotator(0,90,0),true);
+                    }
+                }
+                Car=World.SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator);
+                if (!Car.IsValid() || !Car->SelectFleetCar(APryorsCar::ProxityVariant))
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL spawn"));
+                    Stage=99;
+                    return;
+                }
+                Car->SetGarageHome(Spot);
+                Car->Park();
+                Car->TakeWheel(P);
+                P->Ride=Car.Get();
+                P->RideSeat=0;
+                Next();
+            }
+            else if (Stage==2 && Now-Since>3)
+            {
+                Verdict(P->Ride==Car.Get() && Car->Driver==P,TEXT("van_driver"),*P);
+                P->HP=0;
+                World.GetAuthGameMode<APryorsGameMode>()->Fall(P);
+                Next();
+            }
+            else if (Stage==3 && Now-Since>1)
+            {
+                const FVector Local=Car->GetActorTransform().InverseTransformPosition(P->GetActorLocation());
+                Verdict(P->Downed() && Detached(*P) && !Car->Driver &&
+                    FMath::Abs(Local.Y)>Car->CollisionExtent().Y,TEXT("knock_ejected"),*P);
+                PC->BeginSyringeHold(*P);
+                Verdict(P->Consuming==PryorsTrade::Syringe,TEXT("injecting"),*P);
+                Next();
+            }
+            else if (Visual && Stage==4 && P->OnFootNow())
+            {
+                Verdict(Detached(*P) && !P->CarriesSyringe(),TEXT("syringe_revived"),*P);
+                // The vehicle recovery consumed the initial syringe.
+                if (Recover) PC->Wallet.Carry+=PryorsTrade::Unit(PryorsTrade::Syringe);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST revived hp=%d armor=%d"),P->HP,P->Armor);
+                Next();
+            }
+            else if (Visual && Stage==5)
+            {
+                if (P->GetActorLocation().X<Car->GetActorLocation().X+310 && Now-Since<1.5)
+                    P->AddMovementInput(FVector::ForwardVector);
+                else
+                {
+                    Verdict(P->GetDistanceTo(Car.Get())>350,TEXT("syringe_walk"),*P);
+                    Next();
+                }
+            }
+            else if (Visual && Stage==6 && P->Downed())
+            {
+                Verdict(P->HP==0 && P->DownHP>0,TEXT("enemy_knock"),*P);
+                Verdict(Remote->KOs==InitialKills && P->DownCredit.Killer.Get()==Remote && (!Split || !Finisher->KOs),
+                    TEXT("credit_pending"),*Remote);
+                if (Partial)
+                {
+                    StartAmmo=Finisher->Ammo();
+                    PreviousHealth=P->DownHP;
+                    HitLoss=0;
+                    if (Recover && During)
+                    {
+                        PC->BeginSyringeHold(*P);
+                        InjectionEnd=P->ConsumeEnd;
+                    }
+                }
+                Next();
+            }
+            else if (RescueTest && Stage==7 && P->Rescuer==Finisher)
+            {
+                Verdict(Finisher->Patient==P && P->Downed() && !P->Consuming &&
+                    !Remote->KOs && !Finisher->KOs,TEXT("rescue_started"),*P);
+                Stage=9;
+                Since=Now;
+            }
+            else if (Visual && Partial && !RescueTest && Stage==7 && P->Downed() && Now-Since<PryorsDown::BleedSeconds+5.)
+            {
+                if (!HitLoss && PreviousHealth-P->DownHP>5)
+                {
+                    HitLoss=PreviousHealth-P->DownHP;
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_TEST partial before=%d after=%d seconds=%.3f"),PreviousHealth,P->DownHP,Now-Since);
+                    Verdict(P->DownHP>0 && Finisher->Ammo()==StartAmmo-1 && P->DownCredit.Killer.Get()==Remote &&
+                        !Remote->KOs && !Finisher->KOs && !P->KOs,TEXT("nonlethal_hit"),*Finisher);
+                    if (Recover)
+                    {
+                        if (!During) PC->BeginSyringeHold(*P);
+                        Verdict(P->Consuming==PryorsTrade::Syringe && (!During || P->ConsumeEnd==InjectionEnd),
+                            TEXT("second_injection"),*P);
+                        Stage=9;
+                        Since=Now;
+                    }
+                }
+                PreviousHealth=P->DownHP;
+            }
+            else if (Recover && Stage==9 && P->OnFootNow())
+            {
+                if (RescueTest)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_TEST teammate=%d seconds=%.3f hp=%d syringe=%d"),
+                        Finisher->GetPlayerState()->GetPlayerId(),Now-Since,P->HP,int32(P->CarriesSyringe()));
+                    Verdict(Now-Since>=PryorsDown::ReviveSeconds-.5 && !P->Rescuer && !Finisher->Patient &&
+                        P->HP==PryorsDown::ReviveHealth && Finisher->Ammo()==StartAmmo,TEXT("teammate_revived"),*P);
+                }
+                Verdict(Detached(*P) && P->CarriesSyringe()==RescueTest && P->HP>0 && !P->DownCredit.Killer.IsValid(),
+                    TEXT("credit_cleared"),*P);
+                const auto& Feed=World.GetGameState<APryorsGameState>()->Kills;
+                Verdict(!Feed.IsEmpty() && Feed.Last().Knocked && Feed.Last().VictimKey==P->GetUniqueID(),
+                    TEXT("no_revival_feed_event"),*P);
+                Verdict(!P->KOs && Remote->KOs==1 && !Finisher->KOs,TEXT("revival_credit"),*Remote);
+                if (NewKnock)
+                {
+                    if (!RescueTest) Verdict(Finisher->Ammo()==StartAmmo-1,TEXT("single_round"),*Finisher);
+                    InitialKills=Scorer->KOs;
+                    StartAmmo=Scorer->Ammo();
+                }
+                Next();
+            }
+            else if (NewKnock && Stage==10 && P->Downed())
+            {
+                Verdict(P->DownCredit.Killer.Get()==Scorer && Remote->KOs==1 && !Finisher->KOs && !P->KOs &&
+                    Scorer->Ammo()<StartAmmo,TEXT("new_knock_credit"),*Scorer);
+                StartAmmo=Scorer->Ammo();
+                Next();
+            }
+            else if (Recover && !NewKnock && Stage==10)
+            {
+                if (P->Out() || P->Downed() || P->KOs || Remote->KOs!=1 || Finisher->KOs)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL unexpected elimination after recovery"));
+                }
+                else if (Now-Since<PryorsDown::BleedSeconds+4.) return;
+                Verdict(Finisher->Ammo()==StartAmmo-1,TEXT("single_round"),*Finisher);
+                Verdict(P->OnFootNow() && P->HP>0 && !P->DownCredit.Killer.IsValid() && !P->KOs &&
+                    Remote->KOs==1 && !Finisher->KOs,TEXT("revival_counted_once"),*P);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST final knock=%d finish=%d victim=%d hp=%d elapsed=%.2f"),
+                    Remote->KOs,Finisher->KOs,P->KOs,P->HP,Now-Since);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                Stage=99;
+            }
+            else if (Visual && Split && Stage==7 && P->Downed() && Now-Since>2. && Now>NextImpact &&
+                FParse::Param(FCommandLine::Get(),TEXT("ControlledFinish")))
+            {
+                const FVector Contact[]={P->GetActorLocation()+FVector(0,0,40)};
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST controlled impact down=%d"),P->DownHP);
+                Finisher->HitRunner(P,MakeArrayView(Contact),1);
+                NextImpact=Now+.4;
+            }
+            else if (Visual && Stage==(NewKnock ? 11 : 7) && P->Out())
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST elimination seconds=%.3f before=%d after=%d"),Now-Since,InitialKills,Scorer->KOs);
+                if (NewKnock) Verdict(Scorer->Ammo()==StartAmmo,TEXT("stopped_after_knock"),*Scorer);
+                else if (Partial) Verdict(HitLoss>0 && Finisher->Ammo()==StartAmmo-1 && PreviousHealth==1,TEXT("single_round"),*Finisher);
+                if (Bleed)
+                {
+                    const double Expected=PryorsDown::BleedSeconds-(Partial && !NewKnock ? HitLoss/PryorsDown::BleedRate : 0.);
+                    Verdict(FMath::Abs(Now-Since-Expected)<.75 && !P->DownHP,TEXT("bled_out"),*P);
+                }
+                Verdict(Scorer->KOs==InitialKills+1,TEXT("enemy_kill_credit"),*Scorer);
+                if (Split) Verdict(OtherAttacker->KOs==ExpectedOther && !P->KOs,NewKnock ? TEXT("both_lives") :
+                    Bleed ? TEXT("only_knocker") : TEXT("only_finisher"),*OtherAttacker);
+                Stage=8;
+                Since=Now;
+            }
+            else if (Visual && Stage==8 && Now-Since>2.)
+            {
+                Verdict(Scorer->KOs==InitialKills+1 && (!Split || (OtherAttacker->KOs==ExpectedOther && !P->KOs)),TEXT("counted_once"),*Scorer);
+                if (Split) UE_LOG(LogTemp,Display,TEXT("SEAT_TEST final knock=%d finish=%d victim=%d"),Remote->KOs,Finisher->KOs,P->KOs);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                Stage=99;
+            }
+            else if (Visual && Now-Since>(Bleed && (Stage==7 || Stage==11) ? PryorsDown::BleedSeconds+5. : 25.))
+            {
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST FAIL stage=%d hp=%d armor=%d down=%d ammo=%d"),Stage,P->HP,P->Armor,P->DownHP,Remote->Ammo());
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                Stage=99;
+            }
+            else if (!Visual && Stage==4 && Now-Since>9)
+            {
+                Verdict(P->OnFootNow() && Detached(*P) && !P->CarriesSyringe(),TEXT("syringe_revived"),*P);
+                Verdict(P->GetDistanceTo(Car.Get())>350,TEXT("syringe_walk"),*P);
+                UE_LOG(LogTemp,Display,TEXT("SEAT_TEST done"));
+                Stage=99;
+            }
+            return;
+        }
+    }
+
     {
         if (!World || !World->IsGameWorld() || World->GetNetMode()==NM_Standalone || !World->GetGameState<APryorsGameState>()) return;
         auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
         auto* Me=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (!Me || !PC->IsLocalController()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("VehicleAimPair")))
+        if (FParse::Param(FCommandLine::Get(),TEXT("VehicleKnockPair")))
+            return KnockPair(*World,*Me);
             return AimPair(*World,*PC,*Me,World->GetTimeSeconds());
         if (World->GetNetMode()==NM_Client) Guest(*World,*PC,*Me,World->GetTimeSeconds());
         else Host(*World,*Me,World->GetTimeSeconds());

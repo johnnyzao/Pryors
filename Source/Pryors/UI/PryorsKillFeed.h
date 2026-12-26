@@ -38,7 +38,7 @@ namespace PryorsHUDCanvas
             const float Age=float(NowSeconds-K.At);
             if (Age<0 || Age>=3.89f) continue;
             const float Progress=FMath::Min(1.f,Age/.12f);
-            const float Enter=1-FMath::Cube(1-Progress);
+            const float Enter=K.Transition ? 1.f : 1-FMath::Cube(1-Progress);
             const float Alpha=Enter*(1-FMath::SmoothStep(3.59f,3.89f,Age));
             const float Right=B.Canvas.SizeX/B.Scale-32+12*(1-Enter);
             const auto Role=[Alpha](int32 Job)
@@ -77,7 +77,7 @@ namespace PryorsHUDCanvas
             const int32 Count=int32(K.Head)+K.Smoke+K.Blind+K.FlashAssist;
             const float Effects=Count>0 ? Count*23-4+6 : 0;
             const float WeaponWidth=K.WeaponId>=0x80 ? 22.f : 55.f;
-            const float W=Killer.Width+(Plus>0 ? Plus+Helper.Width : 0)+2*Padding+WeaponWidth+Effects+Victim.Width;
+            const float W=Killer.Width+(Plus>0 ? Plus+Helper.Width : 0)+2*Padding+WeaponWidth+Effects+Mark+Gap+Victim.Width;
             const float Left=Right-W;
             // Keep player names literal. Contrast follows the glyphs, never the row.
             const auto Label=[&](const FString& Value,float Start,float Size,FLinearColor Color)
@@ -124,6 +124,40 @@ namespace PryorsHUDCanvas
                 X+=Helper.Width;
             }
             DrawParticipant(Victim,Right-Victim.Width);
+            // Same 22-unit grid and outline as the utility silhouettes.
+            using FStatusSpan=PryorsKillIcons::FSpan;
+            static constexpr FStatusSpan DownIcon[]={
+                {16,4,4,1},{15,5,6,4},{16,9,4,1},
+                {5,7,5,1},{4,8,10,1},{4,9,11,3},{6,12,10,1},
+                {4,12,4,2},{5,14,4,2},{0,16,9,2},{1,15,2,1},
+                {12,12,3,2},{11,14,3,3},{11,17,5,1},
+                {15,11,3,3},{16,14,3,3},{17,17,5,1}
+            };
+            static constexpr FStatusSpan SkullIcon[]={
+                {8,2,6,1},{6,3,10,1},{5,4,12,1},{4,5,14,2},{3,7,16,2},
+                {3,9,2,4},{9,9,4,1},{10,10,2,3},{17,9,2,4},
+                {4,13,6,1},{12,13,6,1},{5,14,4,1},{13,14,4,1},
+                {6,15,10,2},{6,17,2,2},{9,17,4,3},{14,17,2,2}
+            };
+            const float Centre=Right-Victim.Width-Gap-Mark*.5f;
+            const auto Status=[&](TConstArrayView<FStatusSpan> Shape,float Opacity,float Offset)
+            {
+                if (Opacity<=0.f) return;
+                for (bool Border : {true,false})
+                {
+                    const float Edge=Border ? 1.f : 0.f;
+                    const auto StatusInk=Paint(Border ? 0 : 0xffffff,Alpha*Opacity*(Border ? .85f : 1.f));
+                    for (const auto& R:Shape)
+                        B.Box(Centre-11+R.X-Edge,Mid-11+Offset+R.Y-Edge,R.W+2*Edge,R.H+2*Edge,StatusInk);
+                }
+            };
+            const float Change=FMath::SmoothStep(0.f,.18f,Age);
+            if (K.Knocked) Status(DownIcon,1.f,-4*(1-Change));
+            else
+            {
+                if (K.Transition) Status(DownIcon,1-Change,4*Change);
+                Status(SkullIcon,K.Transition ? Change : 1.f,-5*(1-Change));
+            }
             X+=Padding;
             const auto White=Paint(0xffffff,Alpha);
             static_assert(Shipyard::Count==9,"Add a kill icon for each new weapon");

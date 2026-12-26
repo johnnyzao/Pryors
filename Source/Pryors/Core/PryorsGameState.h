@@ -21,6 +21,9 @@ struct FPryorsKill
     bool Head=false,Smoke=false,Blind=false,FlashAssist=false;
     uint8 WeaponId=255;
     double At=0;
+    uint32 VictimKey=0;
+    double KnockTime=0;
+    bool Knocked=false,Transition=false;
 };
 
 struct FPryorsLightTrail

@@ -1982,7 +1982,7 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
     // Read before the driver lets go. Forced exits (arrest, wreck, leaving the match) never hurt.
     const double ExitSpeed=Car->ExitSpeedCmSec();
     const int32 Loss=bForce ? 0 : PryorsImpact::Exit(ExitSpeed);
-    FVector Exit=Car->GetActorLocation();
+    FVector Exit=FVector::ZeroVector;
     bool Free=false;
     const bool bRollingExit=!bForce && FMath::Abs(Car->Speed)>420;
     const FVector Extent=Car->CollisionExtent();
@@ -2000,15 +2000,16 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
     for (const FVector& Offset:Offsets)
     {
         // Never step out in front of a rolling chassis.
-        if (bRollingExit && Offset.Y==0. && Car->Speed*Offset.X>0) continue;
+        if ((bRollingExit || bForce) && Offset.Y==0. && Car->Speed*Offset.X>0) continue;
         auto Pos=Car->GetActorTransform().TransformPosition(Offset);
         FCollisionQueryParams Query(SCENE_QUERY_STAT(LeaveCar),false,this);
         Query.AddIgnoredActor(Car);
         FHitResult Floor;
         if (!GetWorld()->LineTraceSingleByChannel(Floor,Pos+FVector(0,0,70),Pos-FVector(0,0,130),ECC_Visibility,Query)
-            || Floor.ImpactPoint.Z<-1 || Floor.ImpactNormal.Z<.8) continue;
+            || (!bForce && Floor.ImpactPoint.Z<-1) || Floor.ImpactNormal.Z<.8) continue;
         Pos=Floor.ImpactPoint+FVector(0,0,98);
-        if (!GetWorld()->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(40,92),Query)
+        const FCollisionQueryParams WithCar(SCENE_QUERY_STAT(ForcedExit),false,this);
+        if (!GetWorld()->OverlapBlockingTestByChannel(Pos,FQuat::Identity,ECC_Pawn,FCollisionShape::MakeCapsule(40,92),bForce ? WithCar : Query)
             && !GetWorld()->LineTraceTestByChannel(Car->GetActorTransform().TransformPosition(FVector(Offset.X*(Offset.Y==0. ? 0. : 1.),0,0)),
                 Pos,ECC_Visibility,Query)) {Exit=Pos; Free=true; break;}
     }
@@ -2033,7 +2034,7 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
         if (Utility) ServerUtility_Implementation(0);
     }
     if (Car->Driver==this) Car->ReleaseDriver(!bForce);
-    if (!Free && !Car->Running())
+    if (!Free)
     {
         if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) { GM->ResetRunner(this); return; }
     }
@@ -2049,6 +2050,40 @@ void APryorsCharacter::Dismount(bool bForce,FRotator ExitView)
         PC->SetControlRotation(Facing);
         SetActorRotation(FRotator(0.,Facing.Yaw,0.),ETeleportType::TeleportPhysics);
         // The owning client retains its latest local camera while waiting for Ride to replicate.
+    if (!Free)
+    {
+        // A forced exit cannot wait for a door. Search beyond obstructions in
+        // world space, even with the chassis on its side or off the ground.
+        const FVector Centre=Car->GetActorLocation();
+        const FVector Right=FRotator(0,Car->GetActorRotation().Yaw,0).RotateVector(FVector::RightVector)*Own;
+        const double Radius=Extent.Size()+100.;
+        const FCollisionQueryParams Query(SCENE_QUERY_STAT(EjectRider),false,this);
+        const auto Capsule=FCollisionShape::MakeCapsule(40,92);
+        // If there is no ground nearby, fall beside the vehicle, never from its centre.
+        bool Airborne=false;
+        for (int32 I=0;I<24;++I)
+        {
+            const FVector Side=Right.RotateAngleAxis(45.*(I%8),FVector::UpVector);
+            const FVector Point=Centre+Side*(Radius+120.*(I/8));
+            FHitResult Floor;
+            if (!GetWorld()->LineTraceSingleByChannel(Floor,Point+FVector(0,0,100),Point-FVector(0,0,600),ECC_Visibility,Query))
+            {
+                if (!Airborne && !GetWorld()->OverlapBlockingTestByChannel(Point,FQuat::Identity,ECC_Pawn,Capsule,Query))
+                {
+                    Exit=Point;
+                    Airborne=true;
+                }
+                continue;
+            }
+            if (Floor.ImpactNormal.Z<.8 || Floor.GetActor()==Car) continue;
+            const FVector Candidate=Floor.ImpactPoint+FVector(0,0,98);
+            if (GetWorld()->OverlapBlockingTestByChannel(Candidate,FQuat::Identity,ECC_Pawn,Capsule,Query)) continue;
+            Exit=Candidate;
+            Free=true;
+            break;
+        }
+        Free=Free || Airborne;
+    }
         if (bForce) PC->ClientSetRotation(Facing,true);
     }
     if (Loss>0) UE_LOG(LogTemp,Display,TEXT("PRYORS_CAR_EXIT speed=%.0f loss=%d"),ExitSpeed,Loss);

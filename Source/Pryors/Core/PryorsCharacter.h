@@ -250,7 +250,7 @@ public:
     // Server only, while knocked: the last opponent to knock or finish this runner.
     FPryorsKillCredit DownCredit;
     FPryorsKillCredit KillCredit(const APryorsCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId) const;
-    static void RecordKill(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit);
+    static void RecordKill(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit,bool bRevived=false);
     UPROPERTY(Replicated) double BlindUntil = 0;
     UPROPERTY(Replicated) double GasUntil = 0;
     UPROPERTY(Replicated) double BurnUntil = 0;

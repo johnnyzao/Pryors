@@ -554,7 +554,6 @@ void APryorsCharacter::ResetUtilities()
 void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVector Origin,uint8 Kind)
 {
     if (!HasAuthority() || Amount<=0 || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
-    const bool bPracticeTarget=PryorsAlpha::IsPracticeTarget(*this);
     if (Downed())
     {
         const int32 Before=DownHP;
@@ -564,10 +563,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
         {
             if (Source && Source!=this)
             {
-                if (!bPracticeTarget) ++Source->KOs;
-                // The kill stays with whoever knocked the runner.
-                if (!DownCredit.Killer.IsValid())
-                    DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
+                DownCredit=Source->KillCredit(*this,false,false,uint8(0x80 | Kind));
             }
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(this);
         }
@@ -585,11 +581,7 @@ void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVect
         const bool bCredited=Source && Source!=this;
         const auto Credit=bCredited ? Source->KillCredit(*this,false,false,uint8(0x80 | Kind)) : FPryorsKillCredit();
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(this);
-        if (bCredited && Out())
-        {
-            RecordKill(*this,Credit);
-            if (!bPracticeTarget) ++Source->KOs;
-        }
+        if (bCredited && Out()) RecordKill(*this,Credit);
         else if (Downed()) RecordKnock(Credit);
     }
     if (Source && Source!=this && !Source->IsBot()) Source->ConfirmOpponent(Out(),false,Before.HP+Before.Armor-After.HP-After.Armor,Before.Armor-After.Armor,Before.Armor>0 && After.Armor==0);

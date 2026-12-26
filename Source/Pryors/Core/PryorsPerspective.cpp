@@ -1,4 +1,6 @@
 #include "PryorsPerspective.h"
+#include "PryorsCharacter.h"
+#include "PryorsBodyMesh.h"
 #include "Engine/World.h"
 
 namespace
@@ -30,6 +32,16 @@ FVector PryorsPerspective::Place(UWorld& World,const AActor* Ignore,const FVecto
     const FVector Offset=bScope ? FVector::ZeroVector : BoomOffset(ShoulderAim,Side);
     const FVector Wanted=Eye+Look.RotateVector(Offset)+FVector(0,0,ShoulderHeightOffset);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsShoulder),false,Ignore);
+    // The paired pose puts the helper's eye inside the patient's collision
+    // capsule. A sweep starting there would retract the boom into the face.
+    if (const auto* Runner=Cast<APryorsCharacter>(Ignore))
+    {
+        if (Runner->Patient) Query.AddIgnoredActor(Runner->Patient.Get());
+        if (Runner->Rescuer) Query.AddIgnoredActor(Runner->Rescuer.Get());
+        if (!Runner->Patient && !Runner->Rescuer && !Runner->Out() && !Runner->Ride)
+            if (const auto* Body=Cast<UPryorsBodyMesh>(Runner->GetMesh()))
+                if (const auto* Partner=Body->RescueCameraPartner()) Query.AddIgnoredActor(Partner);
+    }
     FHitResult Hit;
     const auto Probe=FCollisionShape::MakeSphere(bScope ? 12.f : 14.f);
     if (bScope)
@@ -148,6 +160,29 @@ FVector PryorsPerspective::Place(UWorld& World,const AActor* Ignore,const FVecto
             // Limit the release when the ray just clears the edge.
             const FVector End=Lens+Delta.GetClampedToMaxSize(Weight*(Depth+35.));
             Lens+=(End-Lens)*ClearFraction(Lens,End);
+        }
+    }
+    // At a corner the outer shoulder can hit a side wall almost immediately
+    // even when there is room behind the player. Keep the chosen side and
+    // recover depth with a narrower shoulder before resorting to a lift.
+    if (Slide>0.)
+    {
+        const double Width=FMath::Abs(FVector::DotProduct(Lens-Eye,Right));
+        const double Squeeze=(1.-FMath::SmoothStep(35.,65.,Width))*
+            (1.-FMath::SmoothStep(45.,85.,FVector::DotProduct(Eye-Lens,Forward)));
+        if (Squeeze>0.)
+        {
+            const FVector Inner=Retract(Right*(.5*FVector::DotProduct(Lens-Eye,Right)));
+            const double Gain=FVector::DotProduct(Lens-Inner,Forward);
+            const FVector Candidate=FMath::Lerp(Lens,Inner,Squeeze*FMath::SmoothStep(0.,35.,Gain));
+            if (Gain>0.)
+            {
+                // The probe skin can touch the second wall at the endpoint.
+                // Trim the last millimetres instead of losing the entire retreat.
+                const FVector Safe=Lens+(Candidate-Lens)*ClearFraction(Lens,Candidate);
+                const FVector Checked=Eye+(Safe-Eye)*ClearFraction(Eye,Safe);
+                if (FVector::DotProduct(Lens-Checked,Forward)>0.) Lens=Checked;
+            }
         }
     }
     // At an oblique wall the diagonal can collapse as well. Clear the

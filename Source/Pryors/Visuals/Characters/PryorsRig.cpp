@@ -739,7 +739,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         WorldReload.Update(*OuterProp,WorldDesign,State,Local && Ammo()==0);
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
-    bool bEvaluateBody=FApp::CanEverRender();
+    // Headless listen servers also need the downed pose for shot history.
+    bool bEvaluateBody=FApp::CanEverRender() || (HasAuthority() && Downed());
 #if !UE_BUILD_SHIPPING
     static const bool bMotionCheck=FParse::Param(FCommandLine::Get(),TEXT("PryorsMotionCheck"));
     // The standalone pose test samples the local skeleton even under NullRHI.

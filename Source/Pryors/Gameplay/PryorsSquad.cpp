@@ -151,20 +151,25 @@ void APryorsCharacter::StandUp(int32 Health)
     StopRescue(false);
     RescueStart=RescueEnd=0;
     bKnocked=false;
+    // A completed rescue or syringe closes the previous scoring life.
+    const auto Credit=DownCredit;
     DownCredit={};
     DownHP=0;
     BleedCarry=0;
     HP=FMath::Clamp(Health,1,100);
     UseStart=0;
+    RecordKill(*this,Credit,true);
     ForceNetUpdate();
 }
 
 void APryorsCharacter::Knock()
 {
     if (!HasAuthority() || Out() || bKnocked) return;
-    if (Ride) Dismount(true);
     StopRescue(false);
     bKnocked=true;
+    // Even the emergency relocation for a completely blocked car must
+    // preserve this life and its inventory.
+    if (Ride) Dismount(true);
     DownCredit={};
     DownHP=PryorsDown::Health;
     DownAt=Clock();

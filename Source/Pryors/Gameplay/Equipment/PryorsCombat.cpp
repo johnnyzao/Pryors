@@ -68,20 +68,25 @@ bool APryorsCharacter::East() const
 void APryorsPlayerController::AnnounceKill_Implementation(const FString& KillerName,const FString& KillerTag,int32 KillerLook,uint8 KillerRole,
     const FString& VictimName,const FString& VictimTag,int32 VictimLook,uint8 VictimRole,
     const FString& AssistName,const FString& AssistTag,int32 AssistLook,uint8 AssistRole,
-    bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId)
+    bool bHead,bool bSmoke,bool bBlind,uint8 WeaponId,uint32 VictimKey,double KnockTime,bool bKnockEvent)
 {
     auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!IsLocalController() || !GS) return;
     auto& Kills=GS->Kills;
     const double Now=GetWorld()->GetTimeSeconds();
     Kills.RemoveAll([Now](const FPryorsKill& Row){return Now-Row.At>=3.89;});
+    const bool Transition=!bKnockEvent && Kills.RemoveAll([=](const FPryorsKill& Row)
+    {
+        return Row.Knocked && Row.VictimKey==VictimKey && Row.KnockTime==KnockTime;
+    })>0;
     if (Kills.Num()>=32) Kills.RemoveAt(0);
     // Only a valid three-letter sigla reaches the feed, and the emblem only with it.
     const auto Tag=[](const FString& T){ return PryorsGuildEmblem::ValidTag(T) ? T : FString(); };
     const auto Look=[](const FString& T,int32 L){ return PryorsGuildEmblem::ValidTag(T) && L>=0 && L<=0xFFFF ? L : -1; };
     Kills.Add(FPryorsKill{KillerName,VictimName,AssistName,Tag(KillerTag),Tag(VictimTag),Tag(AssistTag),
         Look(KillerTag,KillerLook),Look(VictimTag,VictimLook),Look(AssistTag,AssistLook),
-        KillerRole,VictimRole,AssistRole,bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now});
+        KillerRole,VictimRole,AssistRole,bHead,bSmoke,bBlind,!AssistName.IsEmpty(),WeaponId,Now,
+        VictimKey,KnockTime,bKnockEvent,Transition});
 }
 
 FPryorsKillCredit APryorsCharacter::KillCredit(const APryorsCharacter& Victim,bool bHead,bool bSmoke,uint8 WeaponId) const
@@ -97,14 +102,30 @@ FPryorsKillCredit APryorsCharacter::KillCredit(const APryorsCharacter& Victim,bo
     return Credit;
 }
 
-void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit)
+static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit,bool bKnockEvent);
+
+void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit,bool bRevived)
 {
     auto* Killer=Credit.Killer.Get();
     auto* GS=Victim.GetWorld()->GetGameState<APryorsGameState>();
     if (!Victim.HasAuthority() || !GS || !Killer || Killer==&Victim) return;
+    // Both revival and elimination settle the life. Only death shows a skull.
+    if (!PryorsAlpha::IsPracticeTarget(Victim))
+    {
+        ++Killer->KOs;
+        Killer->ForceNetUpdate();
+    }
+    if (bRevived) return;
     // A reliable, damage-free notification also covers bleed-out.
     // Only the credited player receives the badge and the kill cue.
     if (!Killer->IsBot()) Killer->ConfirmOpponent(true,Credit.bHead,0,0,false,Victim.WearsRaven());
+    PublishCombatEvent(Victim,Credit,false);
+}
+
+static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillCredit& Credit,bool bKnockEvent)
+{
+    const auto* Killer=Credit.Killer.Get();
+    if (!Victim.HasAuthority() || !Killer || Killer==&Victim) return;
     const auto NameOf=[](const APryorsCharacter& Runner)->FString
     {
         // The same name the nametag stamps: street bots carry theirs in the player state too.
@@ -149,7 +170,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
         if (!Participant && FVector::DistSquared2D(Viewer->GetActorLocation(),Origin)>FMath::Square(RadiusCm)) continue;
         PC->AnnounceKill(KillerName,KillerTag,KillerLook,KillerRole,
             VictimName,VictimTag,VictimLook,VictimRole,HelperName,HelperTag,HelperLook,HelperRole,
-            Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId);
+            Credit.bHead,Credit.bSmoke,Credit.bBlind,Credit.WeaponId,Victim.GetUniqueID(),Victim.DownAt,bKnockEvent);
     }
 }
 
@@ -199,10 +220,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
         if (!Left)
         {
-            if (!bPracticeTarget) ++KOs;
-            // Without a knocker, as after a fall, the finisher takes it.
-            if (!Other->DownCredit.Killer.IsValid())
-                Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();
@@ -222,12 +240,7 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     {
         const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
-        if (Other->Out())
-        {
-            // Practice targets reach the feed but never the score.
-            RecordKill(*Other,Credit);
-            if (!bPracticeTarget) ++KOs;
-        }
+        if (Other->Out()) RecordKill(*Other,Credit);
         else if (Other->Downed()) Other->RecordKnock(Credit);
     }
     Other->ForceNetUpdate();
@@ -255,6 +268,7 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 void APryorsCharacter::RecordKnock(const FPryorsKillCredit& Credit)
 {
     DownCredit=Credit;
+    PublishCombatEvent(*this,Credit,true);
     auto* Knocker=Credit.Killer.Get();
     if (Knocker && Knocker!=this && !Knocker->IsBot()) Knocker->ConfirmKnock();
 }
@@ -294,7 +308,7 @@ void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int3
 void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
 {
     if (!Victim || Victim->Out()) return;
-    // Finished, bled out, gave up or lost the squad: every end of a knockdown reaches the feed here.
+    // StandUp settles successful revivals separately.
     if (Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
     Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);

@@ -294,6 +294,15 @@ Development TestZone passed the ownership checks for all 12 garage models, inclu
 
 ## Seats and changing seat
 
+On 24 December 2026, `python Tools/RunTest.py -n 2 -- Tests/seats_network.py --visual-revival` passed 11 checks in a local Alpha TestZone room with no added latency. The listen host was knocked in the Proxity Hauler. The rendered opposing client saw the revived host move clear of the van, fired via normal weapon input, knocked the host again and received elimination credit. The initial knock was scripted. The injection-onset capture showed part of the body below the pavement. Evidence in `output/lugares-rede-2rktsrr5`, Development module SHA-256 `9E2964D7A581E82CB2C3B5CAAA7026C89F6DDC8B3DDE55B08ADFF1030E79055E`.
+
+The dismount now restores Unreal's current mesh offset, preserving the replicated crouch height (59 cm instead of 92 cm). The same test passed again on flat pavement. Four observer captures show the whole body during injection. Over 44 sampled frames the deepest skin contact was 0.157 cm below the road, within the 1.2 cm tolerance. Evidence in `output/lugares-rede-wr1v9jjx`, Development SHA-256 `2C3B8067C99C08642A798969787F1D2CBBEC70224CD9C8FF0162E80838D855C0`.
+
+When a driver or passenger is knocked, the server releases that seat immediately, even at speed. The body returns to its own collision capsule outside the car for crawling and revival. If the regular exits are blocked, the server searches for a clear landing nearby. The other occupants keep their seats.
+
+On 24 December 2026, Development TestZone passed 148 unchanged exit checks and 24 moving-seat knock and recovery checks across the ten cars (`Pryors.TestExitSide`). The Alpha listen server and one client passed eight checks with the Proxity Hauler, including syringe use and movement after revival (`python Tools/RunTest.py -n 2 -- Tests/seats_network.py --knock-pair --headless`). This checks mesh attachment, visibility flags and collision without rendering or added lag.
+
+
 When the driver gets out, the wheel is left empty and the passengers keep their seats. Inside the car, **Q** (the weapon toggle action, rebindable in **Keys**) opens a mini HUD with the car's seats. Free seats are chosen with **1**, **2** and **3** or with the mouse and a click. Q or Esc close it without changing. The server refuses occupied seats. If the driver changes seat while moving, the car keeps rolling without a driver.
 
 The mini HUD follows the inventory: the same veil, the cards with the colour rising from the base and the keys in the footer. Green is free, gold is your seat and the occupied ones are dimmed with the name of whoever is in them. The images come from [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) and are imported with `Tools/import_seat_pictures.py`.

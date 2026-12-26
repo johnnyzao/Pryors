@@ -664,6 +664,7 @@ namespace
         double DownTurned=0.;         // The body's turn while it lay on the floor
         double HelpRiseStart=-100.;   // The helper's stand-up beside the patient
         FTransform PatientFrame;      // World frame of the patient's body, held for the helper's stand-up
+        TWeakObjectPtr<const APryorsCharacter> CameraPartner;
         double ReviveAt=-1.;          // Helper: the revive clip's time last frame, -1 when not reviving
         float Still=1.f;              // 1 standing still, 0 walking: the stand-up clips give way to the legs
         double Owns=0.;               // How much a clip owns the body; the eyes follow its head
@@ -748,6 +749,9 @@ void UPryorsBodyMesh::UpdateDown(const APryorsCharacter& Runner,const FVector& V
     HelpWeight=FMath::FInterpConstantTo(HelpWeight,bHelp ? 1.f : 0.f,Dt,1.f/.4f);
     FDownClipState& St=ClipState(this);
     St.Still=FMath::FInterpConstantTo(St.Still,Speed<40. ? 1.f : 0.f,Dt,4.f);
+    // The replicated rescue links clear before the paired stand-up finishes.
+    if (bRevive) St.CameraPartner=Patient;
+    else if (bHelp) St.CameraPartner=Runner.Rescuer.Get();
     if (bRevive)
     {
         St.ReviveAt=Now-Patient->RescueStart;
@@ -759,6 +763,13 @@ void UPryorsBodyMesh::UpdateDown(const APryorsCharacter& Runner,const FVector& V
         if (St.ReviveAt>=PryorsDown::ReviveSeconds-.25 && !Runner.Downed()) St.HelpRiseStart=Now;
         St.ReviveAt=-1.;
     }
+    if (!bRevive && !bHelp && !IsRising(Now) && ReviveWeight<=0.f && HelpWeight<=0.f)
+        St.CameraPartner.Reset();
+}
+
+const APryorsCharacter* UPryorsBodyMesh::RescueCameraPartner() const
+{
+    return ClipState(this).CameraPartner.Get();
 }
 
 bool UPryorsBodyMesh::ShowsOwnBody() const

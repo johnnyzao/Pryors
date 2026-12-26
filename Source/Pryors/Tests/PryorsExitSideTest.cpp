@@ -2,8 +2,11 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"
+#include "PryorsDownRules.h"
 #include "PryorsImpactRules.h"
 #include "Components/CapsuleComponent.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/StaticMeshActor.h"
@@ -91,6 +94,27 @@ namespace
                     Rider->SetActorLocation(Centre+FVector(0,1500,100));
                     for (AActor* Block:Walls) { Made.Remove(Block); Block->Destroy(); }
                 }
+                // A moving car must release a knocked occupant even above the manual exit limit.
+                Other->SetActorLocation(Centre+FVector(300,1500,100));
+                Car->Speed=1200;
+                Rider->Ride=Car;
+                Rider->RideSeat=Seat;
+                Car->Driver=Seat ? Other : Rider;
+                Rider->UpdateState(0.f);
+                Rider->Knock();
+                Rider->UpdateState(0.f);
+                const FVector Local=Car->GetActorTransform().InverseTransformPosition(Rider->GetActorLocation());
+                const bool Down=Rider->Downed() && !Rider->Ride && Local.Y*Own>Extent.Y &&
+                    Car->Driver==(Seat ? Other : nullptr) && Rider->GetMesh()->GetAttachParent()==Rider->GetCapsuleComponent() &&
+                    Rider->GetCapsuleComponent()->IsQueryCollisionEnabled();
+                Rider->StandUp(PryorsDown::ReviveHealth);
+                const bool Ready=Down && Rider->OnFootNow() && Rider->GetCharacterMovement()->MovementMode!=MOVE_None;
+                ++Checks;
+                if (!Ready) ++Failed;
+                UE_LOG(LogTemp,Display,TEXT("EXIT_SIDE %s model=%d seat=%d case=knock y=%.0f"),
+                    Ready ? TEXT("ok") : TEXT("FAIL"),Model,Seat,Local.Y);
+                Car->Driver=nullptr;
+                Rider->SetActorLocation(Centre+FVector(0,1500,100));
             }
             for (const double Kmh:{0.,30.,50.,80.,100.,140.}) for (const bool bForced:{false,true})
             {
