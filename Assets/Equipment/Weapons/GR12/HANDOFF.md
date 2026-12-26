@@ -1,3 +1,12 @@
+# GR-12 approved R1 base
+
+This replaces the original HD import below. Keep the approved UV and mesh frozen. Do not rerun the historical import. The test skin stays in the review archive.
+
+- MD5 uv.json 42807221e27539c5e75eb303c92dbe3c and levels.npz d7eeaa712629e945f6281c35b2d9a549.
+- Isolated Unreal SM5 readback: 14,985 / 7,646 / 3,712 / 933 triangles. Nanite off. Separate drum and charging handle. All 12 packages verified after placement, including four unchanged sounds.
+- The player accepted placement with the measured surface differences. Maximum differences in mm: grip 3.041, support interior 7.370, mount 3.768, drum 3.413, handle 3.495. These are geometry measurements, not observed clipping. Evidence in output/weapon-base/GR12/integration-1730/contact.txt.
+- Player closed R1. No separate test results recorded for both hands, drum reload, handle, attachments, Collection, shop finish, transitions, network and frame time. Restore the eight previous visual packages together from Git for rollback.
+
 # GR12 · HANDOFF
 
 ## Integration in the game · original HD mesh
