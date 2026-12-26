@@ -1,3 +1,12 @@
+# VX9 approved base - 26 December 2026
+
+The approved base replaces the historical HD delivery below. Keep the mesh and UV frozen. The player accepted the handguard variation for integration pending in-game review. The game uses the gunmetal base. The corrected test skin is archived separately in Base/textures with its VX9-specific generator in Base/skin_vx9.py. Run the latter with the weapon skill scripts on PYTHONPATH, the VX9 working folder and the official LogoDark.png.
+
+- MD5 uv.json 9f956d40a2f18e05b1bf004531c22012 and levels.npz 0cb2e456a1985633d5fe2bc5dd7885a9.
+- Unreal SM5 readback and forced LOD renders in the isolated lab gave 12,299 / 6,551 / 2,834 / 727 triangles at close range and approximately 6 / 15 / 40 m. Nanite off, one material, 2K colour, normal and ORM. All ten installed packages match the lab, including three unchanged sounds.
+- The largest measured exterior side vertex-to-surface difference on the handguard was 3.88 mm. This is not a finger penetration measurement. Check support hand in carry and aim on both shoulders, reload, accessories, Collection, store finish and LOD transitions in game. Network and frame time untested. Local evidence in output/weapon-base/VX9/integration-1655/.
+- Restore the previous seven mesh, material and texture packages together from the pre-integration Git revision to roll back. The historical import_VX9.py restores the HD version.
+
 # VX9 · HANDOFF (integrated on 19/12/2026)
 
 - **Name in the game:** VX9. **Internal id:** `VX9`, index 7. SMG in a new slot, with no previous model.
