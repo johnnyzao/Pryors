@@ -223,6 +223,7 @@ void FPryorsReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Ph
         }
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) : B);
         Loose->EmptyOverrideMaterials();
+        if (Design==MK4A && Model.GetNumOverrideMaterials()>0) Loose->SetMaterial(0,Model.GetMaterial(0));
         // The R-880's shell is the one of the inventory: red hull and brass head, two plain cylinders.
         if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Shipyard/MI_red")));
         Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);

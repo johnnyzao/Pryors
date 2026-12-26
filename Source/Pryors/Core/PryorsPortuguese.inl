@@ -59,6 +59,7 @@
 {TEXT("Hold to confirm"),TEXT("Manter para confirmar")},
 {TEXT("Receipt"),TEXT("Recibo")},
 {TEXT("Original"),TEXT("Original")},
+{TEXT("Open Season"),TEXT("Open Season")},
 {TEXT("Finish##skin"),TEXT("Acabamento")},
 {TEXT("Try in TestZone"),TEXT("Experimentar na TestZone")},
 {TEXT("Drag to rotate"),TEXT("Arrasta para rodar")},
