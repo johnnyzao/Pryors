@@ -72,12 +72,21 @@ def exercise(probe, primary=4):
         deadline = time.monotonic() + 3
         while in_hand(probe) and time.monotonic() < deadline:
             probe.tap("left")
+        if not remaining:
+            # Select before any more probe round trips can miss the recovery window.
+            pistol = probe.tap("Two")
         probe.run("thrown")
         assert bool(probe.run("state")["hot3"]) == bool(remaining)
         if remaining:
             probe.run(f"grenadenext {remaining}")
             first = time.monotonic()
     elapsed = time.monotonic() - first
+    # Replay 2026-12-24: select the same pistol while the throwing arm returns.
+    assert pistol["design"] == 1 and pistol["ammo"] > 0, pistol
+    time.sleep(0.85)
+    probe.tap("left")
+    probe.until(lambda s: s["ammo"] == pistol["ammo"] - 1, "pistol fires after throw")
+    print("PASS / Two during recovery draws the pistol and fires", flush=True)
     assert elapsed < 5, elapsed
     print(f"PASS / consecutive smokes in {elapsed:.2f}s without a countdown", flush=True)
     probe.tap("Three")
@@ -109,7 +118,7 @@ def main():
             *(["-CarryLayers"] if args.carry_layers else []),
             "-NoSound", "-nosplash", "-nop4", "-NoLiveCoding", "-unattended", "-NoSteam",
             "-multiprocess", "-NoAssetRegistryCacheWrite", "-NoSaveConfig", "-NoAnalytics",
-            "-NoCrashDialog", "-NoLogTimes", "-forcelogflush", "-windowed", "-ResX=1152", "-ResY=720",
+            "-NoCrashDialog", "-forcelogflush", "-windowed", "-ResX=1152", "-ResY=720",
             "-ExecCmds=t.MaxFPS 35", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
             f"-ModelContextProtocolPort={port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-PryorsBayProbe={folder / 'field.cmd'}", "-PryorsFieldTest",

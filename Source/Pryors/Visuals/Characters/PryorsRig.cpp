@@ -232,7 +232,8 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
         if (!bStow && Choice==DesignIndex())
         {
             // In a seat there is nothing to holster: the same key keeps the weapon and its reload.
-            if (bSeat || (!bToggle && !bHolstered)) return;
+            // Until the throwing arm returns, the current slot means draw, never holster.
+            if (bSeat || (!bHolstered && (!bToggle || Clock()-ThrowAt<ThrowRecovery))) return;
             CancelReload();
             if (auto* User=Cast<APryorsPlayerController>(Controller)) User->DropUse(*this);
             bHolstered=!bHolstered;
