@@ -167,3 +167,20 @@ Player request: «a cada tiro, ele está a ir buscar o cartucho, mas eu já tenh
 **Sound (requested by the player on 21-12-2026, «tchuk tchuk»):** the approved Direto 06 take was already in the game as `Pulp_reload2`, but only played while each shell went in. It now also plays once per stroke, after a shot and at the close of a reload, at its own speed and at the reload's volume. Its two knocks are .208 s apart, so both strokes last .386 s and the knocks fall with the fore-end back and closed (`PryorsPump::Cue`, `PlayPumpAudio`). A shot, a reload or a change of weapon cuts it. Only the player who holds the weapon hears it, as with every reload. `Tests/shell_reload.py --sound` checks one sound per stroke, within 50 ms of both contacts.
 
 **Missing:** the empty shell still jumps out at the moment of the shot and not at the pump stroke.
+
+## Clean base · 26-12-2026
+
+New mesh with the detail in the textures, made with the skill `pryors-weapons`. **The player approved the look on 26-12-2026. In the game since 26-12-2026 and closed by the player the same day.**
+
+- **Frozen:** `uv.json` da2b3ca7cc06681f2c7981f68330f874, `levels.npz` 57d1ee548381f02e6ba7dbb50aee00c4.
+- **Sources:** `Base/` (mesh description, paint, UV, levels, `final.blend`, FBX and sheets). The HD and the older generations stay.
+- **Triangles:** 9 775, 4 455, 1 585 and 388. Before, the game drew 4 733, an automatic reduction of the HD.
+- **Assets:** `SM_R880`, `SM_R880_Fixed` and `SM_R880_Piece` (fore-end), same names, one material.
+- **Fit against the HD, 95 % of the points:** wrist of the stock 0.15 cm, trigger 0.19, fore-end 0.14, muzzle 0.11, rail 0.14, charm 0.10, loading port 0.17, butt 0.15. All under 0.3 cm, so no number of the code changes.
+- **Fore-end:** barrel and tube are complete behind it along the 6.6 cm of travel.
+- **Changed on purpose:** straight rail teeth, round guard and screws, engraving "R880 / CAL 12" on the left, whole brass sight.
+- **Import read back:** four levels, no Nanite, one slot, no simple collision, 2048 sheets, green flipped only on the relief. Levels 1 to 3 start at 0.144, 0.058 and 0.022 of the screen.
+- **Shine of the far levels:** photographed on the imported asset itself. `recompute_normals` is off on the four levels and levels 1 to 3 keep the flat faces of level 0. `unreal_lab.py` leaves it on, so its pictures of levels 1 to 3 look padded and do not show the game.
+- **Placed:** the files in `Content/Pryors/Equipment/Weapons/R880/` are equal to the imported ones (md5). No C++ changed.
+- **To go back:** the previous files are in git, in the last commit of that folder; `place` does not touch the HD sources. `import_R880.py` is history: running it puts the HD weapon back.
+- **Not reported on one by one by the player:** both hands, shell-by-shell reload and pump, attachments, store finish, level change at 6, 15 and 40 m, frame time.
