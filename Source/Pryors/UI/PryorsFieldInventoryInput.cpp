@@ -1,5 +1,7 @@
 #include "PryorsConnection.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
 #include "PryorsInteraction.h"
@@ -293,7 +295,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 for (int32 Step=1;Step<Grenades.Num();++Step)
                 {
                     const auto& Group=Grenades[(Start+Step)%Grenades.Num()];
-                    auto Entry=Card(*Group.Sample,GetWorld());
+                    auto Entry=Card(*Group.Sample);
                     Entry.Count=Group.Total;
                     V.GrenadeStack.Add(MoveTemp(Entry));
                 }
@@ -417,6 +419,10 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         FVector2D::Distance(V.Cursor,FieldPressPoint)>5)
     {
         V.Dragged=FieldPressed;
+        V.GrabOffset=FieldGrabOffset;
+    }
+    if (V.Dragged && !bFenceOpen)
+    {
         if (V.Mode==EMode::Loot && FieldContainerCells==2)
             if (const auto* Held=Find(FieldPack,FieldPressed))
                 V.ExternalMask=ContainerGrid.Slots(Describe(Held->Kind).Height);
@@ -466,6 +472,46 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                     CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,*Item,Target.Cell);
         }
     }
+    if (bFenceOpen)
+    {
+        V.Mode=EMode::Fence;
+        const int32 Point=Runner ? FencePoint(*Runner) : INDEX_NONE;
+        V.SourceName=TEXT("Your offer");
+        V.External.Reset();
+        V.ExternalMask=MAX_uint32;
+        // A split stack keeps its footprint on both sides until the server settles the sale.
+        for (int32 I=V.Pack.Num()-1;I>=0;--I)
+        {
+            FItem& Kept=V.Pack[I];
+            const auto* Item=Find(FieldPack,Kept.Id);
+            Kept.Price=Item ? FencePrice(*Item,Point) : 0;
+            if (Kept.Price<=0) continue;
+            const int32 Index=FenceSelection.IndexOfByKey(Kept.Id);
+            if (Index==INDEX_NONE || (FenceCounts.IsValidIndex(Index) && FenceCounts[Index]>Kept.Count))
+            {
+                V.bFenceCanAdd=true;
+                continue;
+            }
+            FItem Offered=Kept;
+            if (FenceCounts.IsValidIndex(Index)) Offered.Count=FenceCounts[Index];
+            Offered.Price=FencePrice(*Item,Point,Offered.Count);
+            V.FenceQuote+=Offered.Price;
+            V.FenceBonus+=Offered.Price-FencePrice(*Item,INDEX_NONE,Offered.Count);
+            V.External.Add(Offered);
+            Kept.Count-=Offered.Count;
+            if (Kept.Count==0) V.Pack.RemoveAt(I);
+            else
+            {
+                Kept.Price=FencePrice(*Item,Point,Kept.Count);
+                V.bFenceCanAdd=true;
+            }
+        }
+        if (V.Dragged)
+        {
+            V.bFromOffer=Hit(V,Width,Height,FieldPressPoint).Zone==EZone::External;
+            V.bCanDrop=Hit(V,Width,Height,V.Cursor).Zone==(V.bFromOffer ? EZone::Pack : EZone::External);
+        }
+    }
     return V;
 }
 
@@ -481,6 +527,9 @@ void APryorsPlayerController::ClientFieldAccess_Implementation(int32 Request,uin
 void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
 {
     if (FieldLocalMode==ModeValue) return;
+    bFenceOpen=false;
+    FenceSelection.Reset();
+    FenceCounts.Reset();
     FieldLocalMode=ModeValue;
     FieldPendingDelete=FieldPressed=FieldSelected=0;
     bFieldPointerDown=false;
@@ -604,6 +653,11 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
         if (auto* State=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
             State && State->Block && State->Block->Shop.bLab)
             State->Block->Shop.TickCarDraw(*this,DeltaTime);
+    }
+    if (bFenceOpen)
+    {
+        const auto* Body=Cast<APryorsCharacter>(GetPawn());
+        if (!Body || FencePoint(*Body)==INDEX_NONE) CloseFieldInventory();
     }
     FieldRevealTick();
     FieldSweepTick();
@@ -809,12 +863,134 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         return false;
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
-    // The dialog consumes presses, but a movement hold may predate the dialog.
-    if (FieldPendingDelete && Args.Event==IE_Released && !Key.IsMouseButton())
+    const bool Use=PryorsKeys::Is(EPryorsAction::Use,Key);
+    if (!FieldOpen() && Press && Use && State->Block && PryorsAlpha::Equips(GetWorld()) && !State->Block->bHome)
+    {
+        if (PryorsAlpha::ArrestTarget(Runner)) return false;
+        if (SaleStart<0 && PryorsPracticeCargo::TryUse(*this,Runner)) return true;
+    }
+    if (!FieldOpen() && Press && Use && FencePoint(Runner)!=INDEX_NONE)
+    {
+        if (SaleStart<0)
+        {
+            RequestField(Mode(EMode::Player));
+            bFenceOpen=FieldOpen();
+        }
+        return true;
+    }
+    // Both dialogs consume presses, but a movement hold may predate the dialog.
+    if ((bFenceOpen || FieldPendingDelete) && Args.Event==IE_Released && !Key.IsMouseButton())
     {
         using A=EPryorsAction;
         for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
             if (PryorsKeys::Is(Action,Key)) return false;
+    }
+    if (bFenceOpen)
+    {
+        auto ConfirmSale=[this]()
+        {
+            const int32 Quote=FieldView().FenceQuote;
+            if (Quote<=0) return;
+            ServerFence(FieldRequest,FenceSelection,Quote,FenceCounts);
+            CloseFieldInventory();
+        };
+        if (Press && (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
+            CloseFieldInventory();
+        else if (Args.Event==IE_Pressed && (Use || Key==EKeys::Enter))
+            ConfirmSale();
+        else if (Key==EKeys::LeftMouseButton || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)
+        {
+            FVector2D Position;
+            float Width=0,Height=0;
+            if (!FieldMouse(Position,Width,Height))
+            {
+                bFieldPointerDown=false;
+                FieldPressed=0;
+                return true;
+            }
+            const auto View=FieldView();
+            const auto Target=Hit(View,Width,Height,Position);
+            const bool Grid=Target.Zone==EZone::Pack || Target.Zone==EZone::External;
+            auto Move=[&](int32 Id,bool Add,bool Whole)
+            {
+                const auto* Item=Find(FieldPack,Id);
+                if (!Item || FencePrice(*Item)<=0) return;
+                const int32 Index=FenceSelection.IndexOfByKey(Id);
+                // A whole-stack request may omit the parallel quantities.
+                if (FenceCounts.IsEmpty() && !FenceSelection.IsEmpty())
+                    for (int32 SelectedId:FenceSelection)
+                    {
+                        const auto* Lot=Find(FieldPack,SelectedId);
+                        FenceCounts.Add(Lot ? Lot->Count : 0);
+                    }
+                const int32 Old=Index==INDEX_NONE ? 0 : FenceCounts[Index];
+                const int32 Count=Whole ? (Add ? Item->Count : 0) : FMath::Clamp(Old+(Add ? 1 : -1),0,Item->Count);
+                if (Old==Count) return;
+                if (Count==0)
+                {
+                    FenceSelection.RemoveAt(Index);
+                    FenceCounts.RemoveAt(Index);
+                }
+                else if (Index==INDEX_NONE)
+                {
+                    FenceSelection.Add(Id);
+                    FenceCounts.Add(Count);
+                }
+                else FenceCounts[Index]=Count;
+                TransferCue(this);
+            };
+            if (Key!=EKeys::LeftMouseButton)
+            {
+                if (Press && Grid && !bFieldPointerDown) Move(Target.Id,Key==EKeys::MouseScrollUp,false);
+            }
+            else if (Press)
+            {
+                FieldPressed=0;
+                bFieldPointerDown=false;
+                if (Target.Zone==EZone::Action && Target.Cell==2) ConfirmSale();
+                else if (Target.Zone==EZone::Action && Target.Cell==1) CloseFieldInventory();
+                else if (Target.Zone==EZone::Action && Target.Cell==0)
+                {
+                    FenceSelection.Reset();
+                    FenceCounts.Reset();
+                    if (View.bFenceCanAdd)
+                        for (const auto& Item:FieldPack)
+                            if (FencePrice(Item)>0)
+                            {
+                                FenceSelection.Add(Item.Id);
+                                FenceCounts.Add(Item.Count);
+                            }
+                }
+                else if (Grid && Target.Id)
+                {
+                    const auto* Item=Find(FieldPack,Target.Id);
+                    if (Item && FencePrice(*Item)>0)
+                    {
+                        if (IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl))
+                            Move(Item->Id,Target.Zone==EZone::Pack,true);
+                        else
+                        {
+                            FieldPressed=Item->Id;
+                            FieldPressPoint=Position;
+                            FieldGrabOffset={Target.Cell%Columns-Item->Cell%Columns,Target.Cell/Columns-Item->Cell/Columns};
+                            bFieldPointerDown=true;
+                        }
+                    }
+                }
+            }
+            else if (Args.Event==IE_Released)
+            {
+                if (bFieldPointerDown && Grid)
+                {
+                    const auto Origin=Hit(View,Width,Height,FieldPressPoint);
+                    if (Origin.Id==FieldPressed && (View.Dragged ? View.bCanDrop : Target.Id==FieldPressed && Target.Zone==Origin.Zone))
+                        Move(FieldPressed,Origin.Zone==EZone::Pack,View.Dragged!=0);
+                }
+                FieldPressed=0;
+                bFieldPointerDown=false;
+            }
+        }
+        return true;
     }
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldPouch,FieldSelected) && !Find(FieldExternal,FieldSelected)) FieldSelected=0;

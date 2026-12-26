@@ -3433,6 +3433,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
     }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && !Runner && NpcPose.bActive && !IsSimulatingPhysics())
+    {
+        auto& Animated=GetEditableComponentSpaceTransforms();
+        PryorsNpcPose::Apply(Animated,*Mesh,NpcPose);
+    }
     Super::FinalizeBoneTransform();
 }
 

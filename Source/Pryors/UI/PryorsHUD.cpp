@@ -31,6 +31,7 @@
 #include "PryorsRoles.h"
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "PryorsShipyard.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -615,24 +616,20 @@ void APryorsHUD::DrawHUD()
             const double Start=Now-(Time-GS->HoldStart)*.001;
             Progress(TEXT("Boarding"),Start,Start+HoldSeconds,Sand);
         }
-        if (PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
+        if (!Home && PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
         {
-            const int32 Value=Menu->FieldLootValue(false);
-            for (const FVector& Offset:PryorsAlpha::SalePoints)
-            {
-                const FVector Point=FPryorsBlock::Origin+Offset;
-                const double Distance=FVector::Dist2D(P->GetActorLocation(),Point);
-                if (Distance>3000 && !Value) continue;
-                const FVector Screen=Canvas->Project(Point+FVector(0,0,180));
-                if (Screen.Z>0 && Distance>240)
-                    Board.Label(FString::Printf(TEXT("SELL   /   %d m"),FMath::RoundToInt32(Distance/100.)),Screen.X,Screen.Y,14,Sand,150,true);
-                if (Distance<=240)
-                    Board.Label(FString::Printf(TEXT("Practice balance   /   %d cr"),Menu->PracticeCredits),CX,Height-210,16,Ivory,360,true);
-            }
+            const int32 Value=Menu->PendingSaleCash;
+            const FVector Counter=FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
+            FVector CargoAt;
+            FString CargoAction;
+            const auto* Suspect=PryorsAlpha::ArrestTarget(*P);
+            if (Suspect) Offer(Suspect->GetActorLocation()+FVector(0,0,124),TEXT("Arrest"));
+            else if (PryorsPracticeCargo::Prompt(*Menu,*P,CargoAt,CargoAction)) Offer(CargoAt,CargoAction);
+            else if (Menu->FencePoint(*P)!=INDEX_NONE) Offer(Counter+FVector(0,0,253),TEXT("Fence"));
             if (Menu->SaleStart>=0 && P->OnFootNow())
             {
                 const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
-                Progress(FString::Printf(TEXT("Selling loot   /   %d cr"),Value),Start,Start+HoldSeconds,Sand);
+                Progress(FString::Printf(TEXT("Selling loot   /   $%d"),Value),Start,Start+HoldSeconds,Sand);
             }
         }
         else if (GS->bCity && !GS->Block && Menu->SaleStart>=0 && P->OnFootNow())

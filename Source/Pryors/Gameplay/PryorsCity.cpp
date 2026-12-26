@@ -1,4 +1,5 @@
 #include "PryorsCity.h"
+#include "PryorsAlpha.h"
 #include "PryorsMaps.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -24,7 +25,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,Cloth);
     DOREPLIFETIME(APryorsPlayerController,Watches);
     DOREPLIFETIME(APryorsPlayerController,SaleStart);
-    DOREPLIFETIME(APryorsPlayerController,PracticeCredits);
+    DOREPLIFETIME(APryorsPlayerController,PendingSaleCash);
     DOREPLIFETIME(APryorsPlayerController,Applying);
     DOREPLIFETIME(APryorsPlayerController,ApplyEnd);
     DOREPLIFETIME(APryorsPlayerController,CocaineUntil);
@@ -117,7 +118,19 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
     auto* PS=Player->GetPlayerState<APryorsPlayerState>();
     const double Now=GetWorld()->GetTimeSeconds();
     auto* Block=GS->Block.Get();
-    if (Block && Block->Shop.bLab) return;
+    if (Block && Block->Shop.bLab)
+    {
+        if (Choice!=0) return;
+        auto* Suspect=PryorsAlpha::ArrestTarget(*Player);
+        if (!Suspect) return;
+        ClearJob(Suspect,true);
+        Suspect->DownCredit={};
+        Eliminate(Suspect,true);
+        if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
+            Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));
+        if (PC) PC->CityNotice(TEXT("Arrest confirmed"));
+        return;
+    }
     auto* Agent=Block && Player->IsBot() ? &Block->Agents[Player->BotNumber] : nullptr;
     if (!PS || (!PC && !Agent)) return;
     if (!Block && !PC->bHasBase) return;

@@ -7,6 +7,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
+#include "PryorsCaldera.h"
 #include "PryorsSettings.h"
 #include "PryorsTradeRules.h"
 #include "EngineUtils.h"
@@ -77,6 +78,34 @@ bool PryorsAlpha::SameTeam(const APryorsCharacter& A,const APryorsCharacter& B)
     const auto* Mine=A.GetPlayerState<APryorsPlayerState>();
     const auto* Theirs=B.GetPlayerState<APryorsPlayerState>();
     return Mine && Theirs && Mine->RoomTeam && Theirs->RoomTeam ? Mine->RoomTeam==Theirs->RoomTeam : A.SquadMate(B);
+}
+
+APryorsCharacter* PryorsAlpha::ArrestTarget(const APryorsCharacter& Officer)
+{
+    const auto* Identity=Officer.GetPlayerState<APryorsPlayerState>();
+    const auto* PC=Cast<APryorsPlayerController>(Officer.GetController());
+    if (!Active(Officer.GetWorld()) || !Identity || Identity->Profile!=PryorsCity::Police ||
+        !Officer.OnFootNow() || !PC || PC->bArrivalChoice || PC->bAwaitingReturn) return nullptr;
+    APryorsCharacter* Target=nullptr;
+    double Closest=210.;
+    for (TActorIterator<APryorsCharacter> It(Officer.GetWorld());It;++It)
+    {
+        const auto* Suspect=It->GetPlayerState<APryorsPlayerState>();
+        if (!Suspect || Suspect->Profile!=PryorsCity::Thief || !Suspect->bWanted ||
+            !It->OnFootNow() || SameTeam(Officer,**It)) continue;
+        const double Distance=FVector::Dist(Officer.GetActorLocation(),It->GetActorLocation());
+        if (Distance>Closest || !Caldera::CanSee(Officer,It->GetActorLocation()) ||
+            !PC->LineOfSightTo(*It,Officer.GetPawnViewLocation())) continue;
+        if (Officer.HasAuthority())
+        {
+            const auto* Other=Cast<APryorsPlayerController>(It->GetController());
+            if (!Other || Other->bArrivalChoice || Other->bAwaitingReturn ||
+                PryorsFieldGrid::Units(Other->SeizablePack(),PryorsFieldGrid::Cash)<=0) continue;
+        }
+        Target=*It;
+        Closest=Distance;
+    }
+    return Target;
 }
 
 FVector PryorsAlpha::EntryCentre(bool bEast)
@@ -166,6 +195,9 @@ void PryorsAlpha::Step(APryorsGameMode& Game)
         if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
         It->TradeTick(Runner);
         It->FieldTick(*Runner);
+        if (auto* Identity=Runner->GetPlayerState<APryorsPlayerState>())
+            Identity->bWanted=Identity->Profile==PryorsCity::Thief &&
+                PryorsFieldGrid::Units(It->SeizablePack(),PryorsFieldGrid::Cash)>0;
     }
 }
 
@@ -175,6 +207,9 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     using namespace PryorsTrade;
     SaleStart=-1;
     PracticePoint=INDEX_NONE;
+    PendingSaleCash=0;
+    PendingFenceItems.Reset();
+    PendingFenceCounts.Reset();
     Applying=FieldApplying=0;
     Runner.Consuming=0;
     // A room fills the kit again for every life. Alone in the TestZone, what a death took stays lost until a restart.

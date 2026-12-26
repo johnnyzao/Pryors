@@ -19,6 +19,24 @@ Coordinates are centimetres from `FPryorsBlock::Origin`; +X points at the new ci
 | East quarter | A row of buildings and the long east street |
 | North-east street | Three buildings beside the impact walls and one at the corner |
 
+### Selling at the armoured truck
+
+Beside the car dealer, just outside the first delivery bay, walk up to the open side window of the black truck. The receiver and the cargo buyer use the same two public cash tables. No money enters the profile.
+
+| Stop | Local position (cm) | Action |
+|---|---|---|
+| Service window approach | -2010, -2110 | Sell loot and spare gear. Electronic and medical valuables pay 50% extra |
+| Cargo crate in the village | -7390, 2260 | Pick up special cargo. A new crate appears after 30 seconds |
+| Two tables to the right of the window | -2070, -2316 and -1962, -2424 | Deliver special cargo and gold. Pick up banknotes separately |
+
+Press **E** to trade. Click to move a unit, Ctrl-click for a stack, or select all. **Esc** cancels. Confirm with **E** and stay at the window for two seconds. Leaving early keeps the goods. The server checks the quantities and prices again before handing over the goods. Cash, personal kit, equipped items and pouch contents are protected. Spare weapons and equipment generally pay half shop value. Common weapons use half the uncommon listing as their reference price.
+
+The two tables show a single public payment. A visible bundle represents up to $500 for the first $50,000, then up to $5,000 per additional bundle. The display caps at 420 bundles without changing the amount owed. Press **E** next to the notes to collect up to $50,000 per action. If only one bundle is present, collect it from the table nearest the window. Anyone nearby can take the payment. The table must be clear before another sale completes. If the backpack lacks space, the cash stays on the table. Move cargo into the backpack before delivering it.
+
+Death leaves loose money in a bag. Arrest confiscates loose money. In a room, teams 2 and 4 can arrest a wanted thief from team 1 or 3 with **E**, on foot, in sight and within 2.1 m. Carrying notes makes a thief wanted.
+
+Run the room scenarios separately through the Unreal test queue with `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Sales -KeepShots` and `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Cargo -KeepShots`.
+
 GUN SHOP sells the nine weapons at every rarity each one allows, the five calibres and the four grenades, with unlimited balance. **Tab** changes section and **R** changes the rarity (**Shift+R** goes back). The nine weapons also lie on a table, and hang on three wall boards.
 
 The shops exist only in the TestZone. The streets make one circuit around the test areas, and the ramps, run-over lanes, slalom and impact walls keep their open ground, landing included.

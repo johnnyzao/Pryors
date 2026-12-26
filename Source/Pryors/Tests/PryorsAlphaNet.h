@@ -13,6 +13,8 @@ struct FPryorsAlphaNet
     static void Start(UPryorsConnection& Link);
 private:
     static void Tick(UPryorsConnection& Link);
+    static void CheckGuestCash(APryorsPlayerController& PC);
+    static void CheckServerCash(APryorsPlayerController& Officer,APryorsPlayerController& Buyer,APryorsCharacter& Body);
     static void Menu(APryorsGallery& Gallery);
     static void Host(UWorld& World);
     static void Guest(APryorsPlayerController& PC,APryorsCharacter& Runner);

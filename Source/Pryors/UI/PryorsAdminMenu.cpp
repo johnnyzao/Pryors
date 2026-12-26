@@ -335,6 +335,7 @@ void FPryorsAdminMenu::LoadObjects()
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
         if (Nice==TEXT("LargeLocker")) Nice=TEXT("Large metal locker");
+        if (Nice==TEXT("TradeTruck")) Nice=TEXT("Armoured sales truck");
         Nice.RemoveFromStart(TEXT("SKM_"));
         Nice.ReplaceCharInline(TEXT('_'), TEXT(' '));
         Items.Add({Nice, Type == TEXT("SkeletalMesh") ? TEXT("Skeletal mesh") : TEXT("3D mesh"),

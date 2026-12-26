@@ -2,6 +2,7 @@
 #include "PryorsDumpster.h"
 #include "Engine/World.h"
 #include "PryorsAlpha.h"
+#include "PryorsNpcPose.h"
 #include "PryorsNeighbourhoodPlan.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -384,7 +385,7 @@ namespace PryorsTestTownParts
             if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".SM_Room_")+Name))) Single(Mesh,FTransform(FVector(X,Y,0)),true,6000);
         }
         // Warm and without shadows. It goes out from afar.
-        void Lamp(double X,double Y,double Z,float Reach,float Candelas)
+        void Lamp(double X,double Y,double Z,float Reach,float Candelas,float Specular=.25f)
         {
             auto* Light=NewObject<UPointLightComponent>(&Owner);
             Light->SetMobility(EComponentMobility::Movable);
@@ -396,7 +397,7 @@ namespace PryorsTestTownParts
             Light->SetLightColor(FLinearColor(1.f,.8f,.55f));
             Light->SetAttenuationRadius(Reach);
             Light->SetSourceRadius(12.f);
-            Light->SetSpecularScale(.25f);
+            Light->SetSpecularScale(Specular);
             Light->MaxDrawDistance=3500.f;
             Light->MaxDistanceFadeRange=800.f;
             Light->RegisterComponent();
@@ -459,6 +460,18 @@ namespace PryorsTestTownParts
             Box(FVector(X,Y,Height*.5)+Offset,{bPost ? 16. : Depth,bPost ? 16. : Width,Height},Finish,true,Yaw);
         }
     };
+
+    static void StreetBuyer(FBuilder& Town)
+    {
+        const FVector Sill=PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
+        const TCHAR* Truck=TEXT("/Game/Pryors/Equipment/TradeTruck/SM_TradeTruck");
+        Town.Model(Truck,FTransform(FRotator(0,90,0),Sill),true);
+        PryorsNpcPose::SpawnReceiver(Town.Owner,Sill+FVector(0,0,127));
+        for (const int Side : {-1,1})
+            Town.Lamp(Sill.X-55,Sill.Y+Side*76,220,225,8,.045f);
+        Town.Lamp(Sill.X+155,Sill.Y-248,188,255,9,.055f);
+        Town.Lamp(Sill.X+155,Sill.Y+185,235,345,8,.08f);
+    }
 }
 
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
@@ -481,13 +494,6 @@ void PryorsTestTown::Build(AActor& Owner)
     auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
     if (!Cube || !Owner.GetRootComponent()) return;
     PryorsTestTownParts::FBuilder Town{Owner,Cube};
-    constexpr double R=PryorsAlpha::SaleRadius;
-    for (const FVector& Point:PryorsAlpha::SalePoints)
-        for (double Side:{-1.,1.})
-        {
-            Town.Ground(Point.X+Side*(R-5),Point.Y,10,2*R,TEXT("foam"));
-            Town.Ground(Point.X,Point.Y+Side*(R-5),2*R-20,10,TEXT("foam"));
-        }
 #define TOWN_GROUND(X,Y,W,D,Finish) Town.Ground(X,Y,W,D,TEXT(#Finish));
 #define TOWN_ROOM(Sign,X,Y,W,D,H,Door,Gap,Back,Finish,Trim) Town.Room(TEXT(Sign),X,Y,W,D,H,Door,Gap,Back,TEXT(#Finish),TEXT(#Trim));
 #define TOWN_SOLID(X,Y,Base,W,D,H,Finish) Town.Solid(X,Y,Base,W,D,H,TEXT(#Finish));
@@ -503,6 +509,7 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
     Town.CloseFences();
+    PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());
 }

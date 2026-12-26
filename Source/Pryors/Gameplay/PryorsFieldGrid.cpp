@@ -1,4 +1,5 @@
 #include "PryorsFieldGrid.h"
+#include "PryorsShops.h"
 #include "Heists/TierTwo.h"
 #include "PryorsShipyard.h"
 #include "PryorsTrade.h"
@@ -165,6 +166,34 @@ bool PryorsFieldGrid::IsWeapon(uint8 Kind)
 bool PryorsFieldGrid::IsPistol(uint8 Kind)
 {
     return IsWeapon(Kind) && Shipyard::IsPistol(Kind-WeaponBase);
+}
+
+int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
+{
+    const uint8 Kind=Item.Kind;
+    if (Item.bPersonal || Item.Cell>=Capacity || Kind==Cash || Kind==130 || Kind==134) return 0;
+    auto Lot=Item;
+    if (Count!=INDEX_NONE) Lot.Count=Count;
+    if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
+    if (IsValuable(Kind))
+    {
+        const int32 Base=SaleValue(Lot);
+        namespace Events=BayHeists::Events;
+        const int32 Category=Events::Group(Kind);
+        const int32 Specialty=Point==0 && (Category==Events::Electronics || Category==Events::Medical) ? Category : -1;
+        return Base+Events::Extra(Events::HotGoods,Specialty,Kind,Base);
+    }
+    // A common weapon has no shop listing. Value it at half the next grade before resale.
+    if (IsWeapon(Kind) && Lot.Rarity==Common)
+    {
+        Lot.Rarity=Uncommon;
+        return PryorsShops::Worth(Lot)/4;
+    }
+    if (IsAmmo(Kind)) return FMath::Max(1,PryorsShops::Worth(Lot)/2);
+    if (IsPouch(Kind)) return (3125 << (Kind-PouchBase))*Lot.Count;
+    if (IsWeapon(Kind) || IsUtility(Kind) || PryorsTrade::Valid(Kind))
+        return PryorsShops::Worth(Lot)/2;
+    return 0;
 }
 
 bool PryorsFieldGrid::IsVest(uint8 Kind)

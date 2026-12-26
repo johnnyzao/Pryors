@@ -2,6 +2,8 @@
 
 #include "CoreMinimal.h"
 
+class AActor;
+class USkeletalMeshComponent;
 class USkeletalMesh;
 class UStaticMeshComponent;
 
@@ -18,6 +20,7 @@ enum class EPryorsNpcReaction : uint8
 struct FPryorsNpcPose
 {
     bool bActive=false;
+    TWeakObjectPtr<USkeletalMeshComponent> VanBody;
     // Counter/desk surface geometry in component space (+Y forward, +X left, +Z up, in cm).
     float CounterHeight=102.f;
     float CounterNearY=39.f;
@@ -47,6 +50,7 @@ struct FPryorsNpcPose
 
 namespace PryorsNpcPose
 {
+    void SpawnReceiver(AActor& Owner,const FVector& CounterTop);
     // Applies the compositional NPC layers over the evaluated base idle pose in component space.
     void Apply(TArrayView<FTransform> Pose,const USkeletalMesh& Mesh,FPryorsNpcPose& State);
 }

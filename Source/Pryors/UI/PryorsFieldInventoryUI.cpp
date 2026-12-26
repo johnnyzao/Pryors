@@ -166,7 +166,8 @@ namespace
             using namespace Study;
             const bool Personal=V.Mode==EMode::Player;
             const float U=ClosedUnit(Width,Height);
-            S=U*Zoom;
+            const bool Selling=V.Mode==EMode::Fence;
+            S=Selling ? U : U*Zoom;
             G=CellGap*S;
             const float GridSide=Columns*Cell+(Columns-1)*CellGap, GridTall=Rows*Cell+(Rows-1)*CellGap;
             const float Inner=EquipW-2*Pad, QuickSide=(Inner-(QuickCount-1)*QuickGap)/QuickCount;
@@ -178,7 +179,7 @@ namespace
             {
                 Above=bWithTabs ? FArea{Panel.X+Pad*S,Y+Head*S,GridSide*S,TabH*S} : FArea{};
                 Grid={Panel.X+Pad*S,bWithTabs ? Above.Y+(TabH+TabGap)*S : Y+Head*S,GridSide*S,GridTall*S};
-                const float Take=(26+9)*S+CaptionWidth(V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
+                const float Take=(26+9)*S+CaptionWidth(Selling ? FString(V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer")) : V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
                 Actions[0]={Panel.X+Panel.W-Pad*S-Take,FootY,Take,Foot*S};
             };
             if (V.Mode==EMode::Home)
@@ -250,6 +251,8 @@ namespace
                     return {EZone::Hotbar,I,P ? P->Id : 0};
                 }
             if (V.Mode==EMode::Closed) return {};
+            if (V.Mode==EMode::Fence && Point.Y>=FootY && Point.Y<FootY+Study::Foot*S &&
+                Point.X>=External.X+9*S && Point.X<External.X+184*S) return {EZone::Action,2,0};
             for (int32 I=0;I<2;++I)
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,0};
             // The tabs of the storage follow the two buttons.
@@ -823,7 +826,8 @@ namespace
         }
         else Art(B,I,Room,false);
 
-        const float Right=A.X+A.W-6*S, MidY=A.Y+A.H-4*S-8*S;
+        const float Right=A.X+A.W-6*S;
+        const float MidY=(V.Mode==EMode::Fence && I.Price>0) ? A.Y+12*S : A.Y+A.H-12*S;
         const auto Shadow=Paint(0x060d18,.9f);
         if (!Count.IsEmpty())
             B.DrawLabel(Count,Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
@@ -1024,7 +1028,7 @@ namespace
                 Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
             }
         }
-        if (Zone==EZone::External)
+        if (Zone==EZone::External && V.Mode!=EMode::Fence)
         {
             for (const auto& Reel:V.Reels) DrawReel(B,V,L,Reel);
             // The final price lifts off the item and fades.
@@ -1036,13 +1040,69 @@ namespace
             }
         }
 
-        // Below the real grid the study keeps drawing rows, crossed out: room this panel has that the grid does not.
+        // The fence uses this space for the receipt and item details.
+        if (V.Mode!=EMode::Fence)
         {
             const float Pitch=(Study::Cell+Study::CellGap)*S, Side=Study::Cell*S;
             for (float Y=Grid.Y+Pitch*VisibleRows;Y+Side<=L.FootY-4*S;Y+=Pitch)
                 for (int32 X=0;X<Columns;++X) Crossed({Grid.X+X*Pitch,Y,Side,Side});
         }
         const float MidY=L.FootY+Study::Foot*.5f*S, Left=Panel.X+Study::Pad*S, Right=Panel.X+Panel.W-Study::Pad*S;
+        if (V.Mode==EMode::Fence)
+        {
+            for (const auto& I:Items)
+            {
+                const auto A=CellArea(Grid,I.Cell,L.G,I.Width,I.Height);
+                if (I.Price>0) DrawPrice(B,A,S,I.Price,.87f,-2,1);
+                else B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.49f),3*S);
+            }
+            const float Y=Grid.Y+Grid.H+27*S;
+            const float Span=Right-Left;
+            if (Personal)
+            {
+                B.DrawLabel(V.PackName,Right,Panel.Y+28*S,17*S,Pale,Span*.55f,2,EFace::Name,0);
+                const auto* Focus=Over.Zone==EZone::External ? Find(V.External,Over.Id) :
+                    Over.Zone==EZone::Pack ? Find(V.Pack,Over.Id) : nullptr;
+                if (Focus)
+                {
+                    B.DrawLabel(Focus->Name,Left,Y+13*S,25*S,Shade(*Focus),Span*.7f,0,EFace::Name,0);
+                    B.DrawLabel(FString::Printf(TEXT("×%d"),Focus->Count),Right,Y+13*S,22*S,White,Span*.28f,2,EFace::Label,0);
+                    B.DrawLabel(Focus->Price>0 ? TEXT("$")+Thousands(Focus->Price) : FString(TEXT("Not for sale")),
+                        Left,Y+51*S,22*S,Focus->Price>0 ? Lime : Pale,Span,0,EFace::Label,0);
+                }
+                else B.DrawLabel(TEXT("Drag a stack to the offer"),Left,Y+28*S,22*S,Pale,Span,0,EFace::Name,0);
+                B.Line(Left,Y+90*S,Right,Y+90*S,Paint(0xffffff,.16f),S);
+                B.DrawLabel(TEXT("Scroll to adjust quantity"),Left,Y+126*S,18*S,Pale,Span,0,EFace::Label,0);
+                B.DrawLabel(TEXT("Collect payment at the table"),Left,Y+159*S,18*S,White,Span,0,EFace::Label,0);
+                KeyCap(B,L,Left,TEXT("1×"),TEXT("Move one"),false);
+                KeyCap(B,L,Left+Span*.49f,TEXT("Ctrl"),TEXT("Click for stack"),false);
+            }
+            else
+            {
+                const auto Row=[&](const FString& Name,const FString& Amount,float Offset,float Size,FLinearColor Tone)
+                {
+                    B.DrawLabel(Name,Left,Y+Offset*S,Size*S,Tone,Span*.46f,0,EFace::Name,0);
+                    B.DrawLabel(Amount,Right,Y+Offset*S,Size*S,Tone,Span*.52f,2,EFace::Label,0);
+                };
+                Row(TEXT("Subtotal"),TEXT("$")+Thousands(V.FenceQuote-V.FenceBonus),12,21,White);
+                Row(TEXT("Bonus"),TEXT("+$")+Thousands(V.FenceBonus),51,21,V.FenceBonus ? Gold : Pale);
+                B.Line(Left,Y+90*S,Right,Y+90*S,Paint(0xffffff,.22f),S);
+                Row(TEXT("Total"),TEXT("$")+Thousands(V.FenceQuote),136,34,V.FenceQuote ? Lime : Pale);
+                if (V.FenceQuote>0)
+                {
+                    B.Panel(Left-5*S,MidY-20*S,175*S,40*S,Paint(0xb8f25a,.13f),3*S);
+                    KeyCap(B,L,Left,PryorsKeys::Name(EPryorsAction::Use),TEXT("Sell"),Over.Zone==EZone::Action && Over.Cell==2);
+                }
+                else
+                {
+                    PryorsKeyArt::Key(B,Left,MidY,26*S,26*S,15*S,TEXT("–"),.48f);
+                    B.DrawLabel(TEXT("Sell"),Left+35*S,MidY,CaptionSize*S,Pale,115*S,0,EFace::Name,0);
+                }
+                if (V.bFenceCanAdd || !V.External.IsEmpty())
+                    KeyCap(B,L,L.Actions[0].X,TEXT("1×"),V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer"),Over.Zone==EZone::Action && Over.Cell==0);
+            }
+            return;
+        }
         if (Personal && !V.PackAction.IsEmpty())
         {
             B.DrawLabel(Caps(V.PackName),Left,MidY,16*S,Pale,Panel.W*.4f,0,EFace::Label,60);
@@ -1087,6 +1147,9 @@ namespace
         const float S=L.S;
         Veil(B,L,L.Equipment);
         Heading(B,L,L.Equipment,TEXT("Equipment"));
+        if (V.Mode==EMode::Fence)
+            B.DrawLabel(TEXT("Protected"),L.Equipment.X+L.Equipment.W-Pad*S,L.Equipment.Y+28*S,
+                16*S,Pale,L.Equipment.W*.39f,2,EFace::Label,0);
         static const TCHAR* const Names[]={TEXT("Primary"),TEXT("Secondary##weapon"),TEXT("Vest"),TEXT("Backpack")};
         const auto Plain=[&](const FArea& A,bool bHover)
         {
@@ -1343,9 +1406,14 @@ namespace
     // follows the pointer from the point where it was picked up.
     void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
     {
-        const auto* I=Visible(V,V.Dragged);
+        const auto* I=V.bFromOffer ? Find(V.External,V.Dragged) : Visible(V,V.Dragged);
         if (!I) return;
-        if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
+        if (V.Mode==EMode::Fence)
+        {
+            if (V.bCanDrop)
+                Highlight(B,L,CellArea(V.bFromOffer ? L.PackGrid : L.ExternalGrid,I->Cell,L.G,I->Width,I->Height),true);
+        }
+        else if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);
         else if (Over.Zone==EZone::Pouch) Highlight(B,L,L.PouchArea(Over.Cell,*I),V.bCanDrop);
         else if (Over.Zone==EZone::Pack || Over.Zone==EZone::External || Over.Zone==EZone::Store)
@@ -1535,7 +1603,7 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
             PryorsTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
             return;
         }
-        DrawTip(Board,View,Layout,Over,Width,Height);
+        if (View.Mode!=EMode::Fence) DrawTip(Board,View,Layout,Over,Width,Height);
         if (View.Dragged) DrawDrag(Board,View,Layout,Over);
     }
 }

@@ -1,5 +1,9 @@
 #include "PryorsNpcPose.h"
 #include "PryorsSupportGrip.h"
+#include "Components/SkeletalMeshComponent.h"
+#include "Engine/World.h"
+#include "GameFramework/PlayerController.h"
+#include "GameFramework/Pawn.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/SkeletalMesh.h"
 #include "ReferenceSkeleton.h"
@@ -32,14 +36,11 @@ namespace
         TransformBranch(Pose,Ref,Joint,Delta,Pose[Joint].GetLocation());
     }
 
-    // Two-bone arm IK in component space with anatomically clamped reach and smooth blend weight.
-    void ReachArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,
+    // Two-bone IK in component space with clamped reach and smooth blend weight.
+    void ReachLimb(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Top,int32 Mid,int32 End,
         const FVector& Target,const FVector& BendDir,double Weight)
     {
         if (Weight<=0.001) return;
-        const int32 Top=Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l"));
-        const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
-        const int32 End=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
         if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(End)) return;
 
         const FVector Origin=Pose[Top].GetLocation();
@@ -77,6 +78,14 @@ namespace
         TransformBranch(Pose,Ref,Top,FQuat::FindBetweenVectors(Upper,Elbow-Origin),Origin);
         const FVector Forearm=Pose[End].GetLocation()-Pose[Mid].GetLocation();
         TransformBranch(Pose,Ref,Mid,FQuat::FindBetweenVectors(Forearm,Origin+Axis*Dist-Elbow),Pose[Mid].GetLocation());
+    }
+
+    void ReachArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,
+        const FVector& Target,const FVector& BendDir,double Weight)
+    {
+        ReachLimb(Pose,Ref,Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l")),
+            Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l")),
+            Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l")),Target,BendDir,Weight);
     }
 
     // Smoothly orient the palm towards desired forward (fingers) and palm-normal (down/inward) directions.
@@ -213,6 +222,76 @@ void PryorsNpcPose::Apply(TArrayView<FTransform> Pose,const USkeletalMesh& Mesh,
     const int32 Pelvis=Ref.FindBoneIndex(TEXT("pelvis"));
     const int32 Head=Ref.FindBoneIndex(TEXT("head"));
     if (!Pose.IsValidIndex(Pelvis) || !Pose.IsValidIndex(Head)) return;
+
+    if (auto* Body=State.VanBody.Get())
+    {
+        // The van deck is 84 cm below the sill. The seller sits on a 49 cm stool.
+        const double Surface=State.CounterHeight;
+        TransformBranch(Pose,Ref,Pelvis,FQuat::Identity,FVector(0,0,Surface-24.));
+        RotateBone(Pose,Ref,TEXT("spine_01"),-10.,0.,0.);
+        RotateBone(Pose,Ref,TEXT("spine_02"),-9.,0.,0.);
+        RotateBone(Pose,Ref,TEXT("spine_03"),-6.,0.,0.);
+
+        // Gaze follows the customer, independently of the two planted arms.
+        if (UWorld* World=Body->GetWorld())
+        {
+            const auto* PC=World->GetFirstPlayerController();
+            const auto* Player=PC ? PC->GetPawn().Get() : nullptr;
+            const FVector Eye=Player ? Player->GetPawnViewLocation() : FVector::ZeroVector;
+            const auto Frame=Body->GetComponentTransform();
+            const FVector Local=Frame.InverseTransformPosition(Eye);
+            const FVector Offset=Local-Pose[Head].GetLocation();
+            const bool Near=Player && Local.Y>State.CounterNearY && Offset.SizeSquared()<FMath::Square(700.);
+            const float Dt=FMath::Min(World->GetDeltaSeconds(),.08f);
+            const float Yaw=Near ? FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(-Offset.X,Offset.Y))),-46.f,46.f) : -14.f;
+            const float Pitch=Near ? FMath::Clamp(float(FMath::RadiansToDegrees(FMath::Atan2(Offset.Z,Offset.Size2D()))),-24.f,14.f) : -6.f;
+            State.GazeYaw=FMath::FInterpTo(State.GazeYaw,Yaw,Dt,4.f);
+            State.GazePitch=FMath::FInterpTo(State.GazePitch,Pitch,Dt,4.f);
+        }
+        RotateBone(Pose,Ref,TEXT("neck_01"),14.+State.GazePitch*.45,0.,State.GazeYaw*.45);
+        RotateBone(Pose,Ref,TEXT("head"),11.+State.GazePitch*.55,0.,State.GazeYaw*.55);
+
+        for (bool bRight : {false,true})
+        {
+            const double Side=bRight ? -1. : 1.;
+            const int32 Hip=Ref.FindBoneIndex(bRight ? TEXT("thigh_r") : TEXT("thigh_l"));
+            const int32 Knee=Ref.FindBoneIndex(bRight ? TEXT("calf_r") : TEXT("calf_l"));
+            const int32 Boot=Ref.FindBoneIndex(bRight ? TEXT("foot_r") : TEXT("foot_l"));
+            if (Pose.IsValidIndex(Hip) && Pose.IsValidIndex(Knee) && Pose.IsValidIndex(Boot))
+            {
+                const FQuat Shoe=Pose[Boot].GetRotation();
+                ReachLimb(Pose,Ref,Hip,Knee,Boot,FVector(Side*18.,bRight ? 30. : 24.,8.9),FVector(Side*.17,1.,1.),1.);
+                TransformBranch(Pose,Ref,Boot,Shoe*Pose[Boot].GetRotation().Inverse(),Pose[Boot].GetLocation());
+            }
+            RotateBone(Pose,Ref,bRight ? TEXT("clavicle_r") : TEXT("clavicle_l"),0.,0.,Side*9.);
+            const int32 Shoulder=Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l"));
+            const int32 Elbow=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
+            const int32 Wrist=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+            if (!Pose.IsValidIndex(Shoulder) || !Pose.IsValidIndex(Elbow) || !Pose.IsValidIndex(Wrist)) continue;
+            const FVector ShoulderPos=Pose[Shoulder].GetLocation();
+            const double UpperLength=FVector::Distance(ShoulderPos,Pose[Elbow].GetLocation());
+            const double LowerLength=FVector::Distance(Pose[Wrist].GetLocation(),Pose[Elbow].GetLocation());
+            // Intersect the two bone spheres with the horizontal plane through the forearm.
+            // Keep the outside elbow solution as the shoulders move with the breathing cycle.
+            const double Plane=Surface+5.;
+            const FVector Goal(Side*(bRight ? 11. : 16.),State.CounterNearY+(bRight ? 20. : 27.),Plane);
+            const FVector Flat(ShoulderPos.X,ShoulderPos.Y,Plane);
+            const FVector Axis=(Goal-Flat).GetSafeNormal();
+            const double D=FMath::Max(1.,FVector::Distance(Goal,Flat));
+            const double Radius2=FMath::Max(0.,UpperLength*UpperLength-FMath::Square(ShoulderPos.Z-Plane));
+            const double Along=(Radius2-LowerLength*LowerLength+D*D)/(2.*D);
+            const FVector Bend=Flat+Along*Axis+Side*FVector(Axis.Y,-Axis.X,0.)*FMath::Sqrt(FMath::Max(0.,Radius2-Along*Along));
+            ReachArm(Pose,Ref,bRight,Goal,Bend-ShoulderPos,1.);
+            // Remove the closed idle fist before resting the relaxed fingers on the counter.
+            const auto& Rest=Ref.GetRefBonePose();
+            for (int32 Bone=Wrist+1;Bone<Pose.Num();++Bone)
+                if (Ref.BoneIsChildOf(Bone,Wrist)) Pose[Bone]=Rest[Bone]*Pose[Ref.GetParentIndex(Bone)];
+            const FVector AlongArm=(Goal-Bend).GetSafeNormal();
+            OrientPalm(Pose,Ref,bRight,AlongArm+FVector(0.,0.,.20),-FVector::UpVector,1.);
+            PryorsSupportGrip::Forearm(Pose,Ref,1.,bRight);
+        }
+        return;
+    }
 
     const double T=State.Clock;
     // 18-second compositional routine cycle:

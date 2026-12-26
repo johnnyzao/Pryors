@@ -25,7 +25,7 @@ namespace PryorsFieldInventoryUI
     }
 
     // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
-    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home };
+    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home, Fence };
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store };
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
@@ -147,6 +147,8 @@ namespace PryorsFieldInventoryUI
         int32 StoreTab=0, StoreCounts[StoreTabs]={}, SourceCount=0;
         FString SourceUsed, CloseName, Notice;
         // With no box open: what the button of the backpack does. Empty while there is a box.
+        int32 FenceQuote=0,FenceBonus=0;
+        bool bFenceCanAdd=false,bFromOffer=false;
         FString PackAction;
         uint32 StoreMask=0x3fffffffU;
     };

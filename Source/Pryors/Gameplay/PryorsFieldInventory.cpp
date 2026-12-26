@@ -1,3 +1,4 @@
+#include "PryorsPracticeCargo.h"
 #include "PryorsConnection.h"
 #include "PryorsHomeMode.h"
 #include "PryorsOnline.h"
@@ -360,7 +361,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
         if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
         Weapon->Kind=uint8(WeaponBase+Design);
         Weapon->Loaded=INDEX_NONE;
-        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),false,Allocate)) return false;
+        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),true,Allocate)) return false;
     }
     FieldEquipment=MoveTemp(Gear);
     FieldPack=MoveTemp(Pack);
@@ -667,35 +668,86 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
     if (const auto* Items=Stock(Target); Items && *Items!=FieldExternal) FieldExternal=*Items;
 }
 
-void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
+int32 APryorsPlayerController::FencePoint(const APryorsCharacter& Runner) const
 {
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block || State->Block->bHome || !PryorsAlpha::Equips(GetWorld())) return INDEX_NONE;
     const FVector Local=Runner.GetActorLocation()-FPryorsBlock::Origin;
     int32 Point=INDEX_NONE;
-    if (Runner.OnFootNow() && !Runner.Downed() && !Runner.Out() &&
-        Runner.GetCharacterMovement()->IsMovingOnGround() && FMath::Abs(Local.Z-90)<80)
-        for (int32 I=0;I<UE_ARRAY_COUNT(PryorsAlpha::SalePoints);++I)
-            if (FMath::Max(FMath::Abs(Local.X-PryorsAlpha::SalePoints[I].X),FMath::Abs(Local.Y-PryorsAlpha::SalePoints[I].Y))<=PryorsAlpha::SaleRadius) { Point=I; break; }
-    const int32 Value=Point==INDEX_NONE ? 0 : FieldLootValue(false);
-    if (Value<=0 || Value>PryorsTrade::Limit-PracticeCredits)
-    {
-        if (Value>0 && SaleStart!=-2) CityNotice(TEXT("Balance limit reached. You kept the loot."));
-        SaleStart=Value>0 ? -2 : -1;
-        PracticePoint=INDEX_NONE;
-        return;
-    }
-    const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
-    if (Point!=PracticePoint || SaleStart<0) SaleStart=Now;
-    PracticePoint=Point;
-    if ((Now-SaleStart)*1000<PryorsRules::CaseState::Hold) return;
+    const FVector Offset=Local-PryorsAlpha::SalePoints[0];
+    if (Runner.OnFootNow() && Runner.GetCharacterMovement()->IsMovingOnGround() &&
+        FMath::Abs(Offset.Z-90)<80 && Offset.X>=-65 && Offset.X<=105 && FMath::Abs(Offset.Y)<=PryorsAlpha::SaleRadius)
+        Point=0;
+    return Point;
+}
 
-    // Match FieldLootValue exactly. Keep the kit, personal items and the secure pouch.
-    FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
+static int32 FenceTotal(const TArray<FPryorsFieldItem>& Pack,const TArray<int32>& Items,int32 Point,
+    const TArray<int32>& Counts)
+{
+    if (Items.IsEmpty() || Items.Num()>PryorsFieldGrid::Capacity ||
+        (!Counts.IsEmpty() && Counts.Num()!=Items.Num())) return 0;
+    int32 Total=0;
+    for (int32 I=0;I<Items.Num();++I)
     {
-        if (Item.bPersonal || !PryorsFieldGrid::IsValuable(Item.Kind)) return false;
-        for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
-        return true;
-    });
-    PracticeCredits+=Value;
+        const auto* Item=Find(Pack,Items[I]);
+        if (!Item || Items.Find(Items[I])!=I) return 0;
+        const int32 UnitsOffered=Counts.IsEmpty() ? Item->Count : Counts[I];
+        if (UnitsOffered<=0) return 0;
+        const int32 Price=PryorsFieldGrid::FencePrice(*Item,Point,UnitsOffered);
+        if (Price<=0 || Price>MAX_int32-Total) return 0;
+        Total+=Price;
+    }
+    return Total;
+}
+
+void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TArray<int32>& Items,int32 Quote,
+    const TArray<int32>& Counts)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!Runner || FieldAuthorityRequest!=Request || FieldAuthorityMode!=Mode(EMode::Player) ||
+        !bFieldReady || SaleStart>=0 || Quote<=0 || Items.Num()>Capacity) return;
+    const int32 Point=FencePoint(*Runner);
+    if (Point==INDEX_NONE || FenceTotal(FieldPack,Items,Point,Counts)!=Quote) return;
+    const auto* Post=PryorsPracticeCargo::Find(GetWorld());
+    if (!Post || Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
+    PendingFenceItems=Items;
+    PendingFenceCounts=Counts;
+    PracticePoint=Point;
+    PendingSaleCash=Quote;
+    SaleStart=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    ForceNetUpdate();
+}
+
+void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
+{
+    PryorsPracticeCargo::Tick(*this,Runner);
+    if (PracticePoint==INDEX_NONE) return;
+    const bool Valid=FencePoint(Runner)==PracticePoint && SaleStart>=0 &&
+        PendingSaleCash>0 && FenceTotal(FieldPack,PendingFenceItems,PracticePoint,PendingFenceCounts)==PendingSaleCash;
+    if (Valid)
+    {
+        const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+        if ((Now-SaleStart)*1000<PryorsRules::CaseState::Hold) return;
+        // A second seller may have claimed the table during the hold.
+        auto* Post=PryorsPracticeCargo::Find(GetWorld());
+        if (Post && !Post->Payment)
+        {
+            for (auto& Item:FieldPack)
+            {
+                const int32 I=PendingFenceItems.Find(Item.Id);
+                if (I==INDEX_NONE) continue;
+                Item.Count-=PendingFenceCounts.IsEmpty() ? Item.Count : PendingFenceCounts[I];
+                if (!Item.Count) for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+            }
+            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return Item.Count==0;});
+            Post->SetStock(Post->bCrateReady,PendingSaleCash);
+            CityNotice(TEXT("Collect payment at the table"));
+        }
+        else CityNotice(TEXT("Collect the cash first"),true);
+    }
+    PendingFenceItems.Reset();
+    PendingFenceCounts.Reset();
+    PendingSaleCash=0;
     SaleStart=-1;
     PracticePoint=INDEX_NONE;
     ForceNetUpdate();
@@ -1094,7 +1146,7 @@ void APryorsPlayerController::RestockFieldAmmo()
     {
         if (!IsWeapon(Item.Kind)) continue;
         const uint8 Kind=AmmoOf(Item.Kind-WeaponBase);
-        AddUnits(FieldPack,Kind,StackLimit(Kind)-FieldReserve(Item.Kind-WeaponBase),false,[Game]{return Game->AllocateFieldItem();});
+        AddUnits(FieldPack,Kind,StackLimit(Kind)-FieldReserve(Item.Kind-WeaponBase),true,[Game]{return Game->AllocateFieldItem();});
     }
     ForceNetUpdate();
 }

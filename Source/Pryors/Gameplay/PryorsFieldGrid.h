@@ -1,4 +1,5 @@
 #pragma once
+#include "Heists/Events/EventRules.h"
 
 #include "CoreMinimal.h"
 #include "PryorsCaldera.h"
@@ -140,7 +141,10 @@ namespace PryorsFieldGrid
     inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137); }
     // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
+    int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);
+
     // Picture of a cash stack: 0 below 10,000, 1 from 10,000, 2 from 25,000 and 3 for a full stack.
+
     constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 3 : Count>=25000 ? 2 : Count>=10000 ? 1 : 0; }
     // The item keeps its footprint. Internal moves can ignore only the departing item.
     bool CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId=0);

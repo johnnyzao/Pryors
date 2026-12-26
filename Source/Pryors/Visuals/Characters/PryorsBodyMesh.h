@@ -7,6 +7,7 @@
 #include "PryorsFreeArm.h"
 #include "PryorsSkinClearance.h"
 #include "PryorsReloadView.h"
+#include "PryorsNpcPose.h"
 #include "PryorsBodyMesh.generated.h"
 
 UCLASS()
@@ -16,6 +17,7 @@ class UPryorsBodyMesh final : public USkeletalMeshComponent
 
 public:
     FPryorsGesture10 HandGesture;
+    FPryorsNpcPose NpcPose;
     TWeakObjectPtr<UAnimSequence> ReloadJog;
     float JogTime=0.f, JogWeight=0.f;
     FPryorsMotionPlayer Motion;

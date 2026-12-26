@@ -17,9 +17,11 @@ namespace PryorsAlpha
     // Each team has its own ring facing the delivery bays.
     inline constexpr int32 EntryCount=6;
     inline constexpr double EntryRadius=330;
-    // Local to the town. Each painted square is three metres wide.
-    inline const FVector SalePoints[]={{-8800,2100,0},{-4060,1600,0},{2510,2000,0}};
-    inline constexpr double SaleRadius=150;
+    // Standing position in front of the truck window beside the car dealer, local to the town.
+    inline const FVector SalePoints[]={{-2010,-2110,0}};
+    inline constexpr double SaleRadius=100;
+    inline const FVector CounterOffset(-145,0,0);
+    APryorsCharacter* ArrestTarget(const APryorsCharacter& Officer);
     // Four named teams. From FirstSolo on, each id is a team with a single player.
     enum ETeam : int32 { NoTeam, FirstTeam, FirstSolo=5 };
     inline constexpr int32 TeamCount=FirstSolo-FirstTeam;

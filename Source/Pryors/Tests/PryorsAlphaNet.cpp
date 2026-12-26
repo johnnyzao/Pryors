@@ -11,6 +11,9 @@
 #include "PryorsConnection.h"
 #include "PryorsShipyard.h"
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsPracticeCargo.h"
+#include "PryorsBodyMesh.h"
+#include "Components/DynamicMeshComponent.h"
 #include "PryorsFieldCache.h"
 #include "PryorsGallery.h"
 #include "PryorsGameState.h"
@@ -49,6 +52,135 @@ namespace
     void Shot(const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(Folder/Name,true,false); }
     bool Waited(double Seconds) { return FPlatformTime::Seconds()-Since>=Seconds; }
     bool VaultTouched() { return IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir()/TEXT("SaveGames/Base-v1.txt"))); }
+    bool ReceiverReady(UWorld& World)
+    {
+        for (TActorIterator<AActor> Actor(&World);Actor;++Actor)
+        {
+            TInlineComponentArray<UPryorsBodyMesh*> Bodies(*Actor);
+            for (UPryorsBodyMesh* Body : Bodies)
+            {
+                if (!Body || !Body->NpcPose.bActive || Body->NpcPose.VanBody.Get()!=Body || !Body->GetSkeletalMeshAsset()) continue;
+                bool Jacket=false,Glasses=false;
+                for (USceneComponent* Child : Body->GetAttachChildren())
+                {
+                    if (const auto* Garment=Cast<USkeletalMeshComponent>(Child))
+                        Jacket|=Garment->ComponentHasTag(TEXT("StreetJacket")) && Garment->GetSkeletalMeshAsset();
+                    if (const auto* Frames=Cast<UDynamicMeshComponent>(Child))
+                        Glasses|=Frames->ComponentHasTag(TEXT("TradeTruckReceiverGlasses"));
+                }
+                if (Jacket && Glasses) return true;
+            }
+        }
+        return false;
+    }
+
+    constexpr int32 EquipmentOffer=9000+3750+600+50, DeathNotes=3*950+EquipmentOffer, ArrestNotes=788;
+    int32 NotesIn(const APryorsPlayerController& PC)
+    {
+        return PryorsFieldGrid::Units(PC.SeizablePack(),PryorsFieldGrid::Cash);
+    }
+}
+
+void FPryorsAlphaNet::CheckGuestCash(APryorsPlayerController& PC)
+{
+    static bool Carried=false,Died=false,Returned=false,CarriedAgain=false;
+    const auto* Body=Cast<APryorsCharacter>(PC.GetPawn());
+    if (!Body) return;
+    const int32 Notes=NotesIn(PC);
+    if (!Carried && Notes==DeathNotes)
+    {
+        Carried=true;
+        // Acknowledge the replicated stack before the server eliminates this player.
+        PC.ServerFieldAccess(++PC.FieldRequest,uint8(PryorsFieldInventoryUI::EMode::Player),nullptr);
+    }
+    else if (Carried && !Died && !Notes && Body->Out())
+    {
+        Died=true;
+        Advance(Stage,TEXT("death-lost-carried-notes"));
+    }
+    else if (Died && !Returned)
+    {
+        auto& Shop=PC.GetWorld()->GetGameState<APryorsGameState>()->Block->Shop;
+        if (PC.bChoosingReturn && Shop.View==FPryorsBlockShop::EView::Teams)
+        {
+            Shop.Row=PryorsCombatKits::ContinueRow;
+            Shop.Input(PC,EKeys::Enter);
+            if (Shop.View!=FPryorsBlockShop::EView::CombatKits) { Finish(TEXT("missing return kit")); return; }
+            Shop.Row=0;
+            Shop.Input(PC,EKeys::Enter);
+        }
+        else if (!PC.bChoosingReturn && Shop.View==FPryorsBlockShop::EView::CarDraw && !Body->Out())
+        {
+            Shop.SetView(PC,FPryorsBlockShop::EView::Closed);
+            Returned=true;
+            Advance(Stage,TEXT("returned-on-foot"));
+        }
+    }
+    else if (Returned && !CarriedAgain && Notes==ArrestNotes)
+    {
+        CarriedAgain=true;
+        PC.ServerFieldAccess(++PC.FieldRequest,uint8(PryorsFieldInventoryUI::EMode::Player),nullptr);
+    }
+    else if (CarriedAgain && !Notes && Body->Out())
+    {
+        Advance(Stage,TEXT("arrest-lost-carried-notes"));
+        Finish();
+    }
+}
+
+void FPryorsAlphaNet::CheckServerCash(APryorsPlayerController& Officer,APryorsPlayerController& Buyer,APryorsCharacter& Body)
+{
+    enum class EStep { BeforeDeath, Return, BeforeArrest };
+    static EStep Step=EStep::BeforeDeath;
+    auto* World=Officer.GetWorld();
+    const FVector Stop=FPryorsBlock::Origin+FVector(-7160,-470,100);
+    const int32 Notes=NotesIn(Buyer);
+    const auto Move=[&](APryorsCharacter& Player,const FVector& Place)
+    {
+        return Player.TeleportTo(Place,FRotator::ZeroRotator);
+    };
+    const auto CloseInventory=[&]()
+    {
+        Buyer.ServerFieldAccess(Buyer.FieldAuthorityRequest,0,nullptr);
+    };
+    switch (Step)
+    {
+    case EStep::BeforeDeath:
+        if (!Buyer.FieldAuthorityMode) return;
+        if (Notes!=DeathNotes) { Finish(TEXT("missing death notes")); return; }
+        CloseInventory();
+        World->GetAuthGameMode<APryorsGameMode>()->Eliminate(&Body);
+        if (!Body.Out() || NotesIn(Buyer))
+        { Finish(TEXT("death did not clear carried notes")); return; }
+        for (TActorIterator<APryorsFieldCache> Box(World);Box;++Box)
+            if (Box->Kind==APryorsFieldCache::Person && PryorsFieldGrid::Units(Box->Stock,PryorsFieldGrid::Cash)==DeathNotes)
+            {
+                Advance(Stage,TEXT("death-bag-with-gear-payment"));
+                Step=EStep::Return;
+                return;
+            }
+        Finish(TEXT("missing notes in death bag"));
+        break;
+    case EStep::Return:
+        if (Buyer.bAwaitingReturn || Body.Out() || !Body.OnFootNow()) return;
+        if (Notes || !Buyer.GrantFieldCash(ArrestNotes)) { Finish(TEXT("arrest notes")); return; }
+        Step=EStep::BeforeArrest;
+        break;
+    case EStep::BeforeArrest:
+        if (!Buyer.FieldAuthorityMode) return;
+        if (Notes!=ArrestNotes) { Finish(TEXT("missing arrest notes")); return; }
+        auto* Police=Cast<APryorsCharacter>(Officer.GetPawn());
+        if (!Police || !Move(Body,Stop) || !Move(*Police,Stop-FVector(160,0,0)))
+        { Finish(TEXT("arrest setup")); return; }
+        CloseInventory();
+        if (PryorsAlpha::ArrestTarget(*Police)!=&Body) { Finish(TEXT("no arrest target")); return; }
+        Police->TryPickup();
+        if (!Body.Out() || NotesIn(Buyer))
+        { Finish(TEXT("arrest did not confiscate carried notes")); return; }
+        Advance(Stage,TEXT("arrest-788"));
+        Finish();
+        break;
+    }
 }
 
 void FPryorsAlphaNet::Start(UPryorsConnection& Link)
@@ -129,7 +261,10 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
     }
     if (bTeamsOnly)
     {
-        if (Waited(90.)) { Finish(TEXT("team replication timeout")); return; }
+        // A second editor can take more than 90 seconds to cold-load the town while the test queue is full.
+        const bool WaitingForPeer=bHost && Stage==1;
+        if (Waited(WaitingForPeer ? 210. : 90.))
+        { Finish(TEXT("team replication timeout")); return; }
         if (!PC->FieldReady()) return;
         if (bHost && !Stage)
         {
@@ -213,13 +348,67 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
             }
             return;
         }
+        static bool TestingCargo=false;
+        if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomCargo")))
+        {
+            if (!TestingCargo)
+            {
+                auto& Panel=World->GetGameState<APryorsGameState>()->Block->Shop;
+                if (PC->bChoosingReturn || Panel.View!=FPryorsBlockShop::EView::CarDraw) return;
+                Panel.SetView(*PC,FPryorsBlockShop::EView::Closed);
+                TestingCargo=true;
+                Advance(Stage,TEXT("cargo-on-foot"));
+            }
+            FString Error;
+            if (PryorsPracticeCargo::TestRoom(*PC,bHost,Error)) Finish(Error);
+            return;
+        }
         static bool TestingSales=false;
+        // The sales scenario starts on foot. The team and car runs exercise the random car delivery.
+        if (!TestingSales && FParse::Param(FCommandLine::Get(),TEXT("TestRoomSales")))
+        {
+            auto& Panel=World->GetGameState<APryorsGameState>()->Block->Shop;
+            if (PC->bChoosingReturn || Panel.View!=FPryorsBlockShop::EView::CarDraw) return;
+            const auto CheckSpecialty=[](uint8 Kind)
+            {
+                const FPryorsFieldItem Item{1,Kind};
+                const int32 Base=PryorsFieldGrid::SaleValue(Item);
+                return Base>0 && PryorsFieldGrid::FencePrice(Item,0)==Base+Base/2 &&
+                    PryorsFieldGrid::FencePrice(Item)==Base;
+            };
+            if (!CheckSpecialty(111) || !CheckSpecialty(119) ||
+                PryorsFieldGrid::FencePrice({1,130},0) || PryorsFieldGrid::FencePrice({1,134},2))
+            { Finish(TEXT("fence specialty prices")); return; }
+            Panel.SetView(*PC,FPryorsBlockShop::EView::Closed);
+            TestingSales=true;
+            Advance(Stage,TEXT("fence-on-foot"));
+        }
         if (TestingSales)
         {
+            static bool ReceiverChecked=false;
+            static double ReceiverDeadline=0.;
+            if (!bHost && !ReceiverChecked)
+            {
+                if (ReceiverReady(*World))
+                {
+                    ReceiverChecked=true;
+                    UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK sales receiver body jacket glasses"));
+                }
+                else
+                {
+                    if (ReceiverDeadline==0.) ReceiverDeadline=World->GetTimeSeconds()+10.;
+                    if (World->GetTimeSeconds()>=ReceiverDeadline) Finish(TEXT("missing sales receiver body, jacket or glasses"));
+                    return;
+                }
+            }
             static int32 Completed=0;
-            if (VaultTouched() || (bHost && PC->PracticeCredits)) { Finish(TEXT("sale isolation")); return; }
+            const int32 Offer=950+(Completed==2 ? EquipmentOffer : 0);
+            const int32 Expected=Completed*950+Offer;
+            const FVector Pickup=FPryorsBlock::Origin+PryorsPracticeCargo::BuyerPoint+FVector(145,0,100);
+            if (VaultTouched() || (bHost && PC->PendingSaleCash)) { Finish(TEXT("sale isolation")); return; }
             if (!bHost)
             {
+                if (Completed==3) { CheckGuestCash(*PC); return; }
                 static int32 Opened=-1,Seen=-1;
                 if (Opened!=Completed)
                 {
@@ -228,6 +417,8 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                         if (Box->Title!=FString::Printf(TEXT("Sale test %d"),Completed)) continue;
                         const auto* Pawn=Cast<APryorsCharacter>(PC->GetPawn());
                         if (!Pawn || !Box->CanReach(*Pawn)) return;
+                        PC->SetControlRotation(FRotator(-8,180,0));
+                        Shot(*FString::Printf(TEXT("approach-%d.png"),Completed+1));
                         PC->ServerFieldAccess(++PC->FieldRequest,uint8(PryorsFieldInventoryUI::EMode::Loot),*Box);
                         Opened=Completed;
                         UE_LOG(LogTemp,Display,TEXT("ALPHA_NET guest opening bag %d"),Completed);
@@ -236,21 +427,76 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                     return;
                 }
                 static double Retry=0;
-                if (PC->FieldExternal.Num() && !PC->FieldLootValue() && World->GetTimeSeconds()>Retry)
+                if (PC->FieldExternal.Num() && PC->FieldLootValue()==Completed*950 && World->GetTimeSeconds()>Retry)
                 {
                     PC->ServerFieldMove(PC->FieldRequest,PC->FieldExternal[0].Id,uint8(PryorsFieldInventoryUI::EZone::Pack),INDEX_NONE);
                     Retry=World->GetTimeSeconds()+.4;
                 }
-                if (PC->SaleStart>=0 && PC->FieldLootValue()==950 && Seen!=Completed)
+                auto* Buyer=Cast<APryorsCharacter>(PC->GetPawn());
+                const int32 Notes=PryorsFieldGrid::Units(PC->FieldPack,PryorsFieldGrid::Cash);
+                if (Buyer && PC->FencePoint(*Buyer)!=INDEX_NONE && Notes==Completed*950 &&
+                    PC->SaleStart<0 && World->GetTimeSeconds()>Retry && PC->FieldLootValue()==Notes+950)
+                {
+                    if (!PC->FieldOpen())
+                    {
+                        static int32 Looked=INDEX_NONE;
+                        if (Looked!=Completed)
+                        {
+                            Looked=Completed;
+                            PC->SetControlRotation(FRotator(-7,Completed==1 ? 163 : 180,0));
+                            Shot(*FString::Printf(TEXT("van-%d.png"),Completed+1));
+                            Retry=World->GetTimeSeconds()+.45;
+                            return;
+                        }
+                        PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E,IE_Pressed,1.f));
+                        if (!PC->bFenceOpen) { Finish(TEXT("fence input")); return; }
+                        for (const auto& Item:PC->FieldPack)
+                            if (PryorsFieldGrid::FencePrice(Item))
+                            {
+                                PC->FenceSelection.Add(Item.Id);
+                                PC->FenceCounts.Add(PryorsFieldGrid::IsAmmo(Item.Kind) ? 30 : Item.Count);
+                            }
+                        if (PC->FieldView().FenceQuote!=Offer)
+                        {
+                            for (const auto& Item:PC->FieldPack)
+                                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET offer kind=%d count=%d personal=%d price=%d"),
+                                    Item.Kind,Item.Count,Item.bPersonal,PryorsFieldGrid::FencePrice(Item,0));
+                            Finish(FString::Printf(TEXT("fence price %d expected %d"),PC->FieldView().FenceQuote,Offer));
+                            return;
+                        }
+                        if (!Completed)
+                        {
+                            const int32 Id=PC->FenceSelection[0];
+                            PC->ServerFence(PC->FieldRequest,{Id,Id},1900,{});
+                            PC->ServerFence(PC->FieldRequest,{Id},9999,{});
+                            PC->ServerFence(PC->FieldRequest,{Id},950,{2});
+                        }
+                        Shot(*FString::Printf(TEXT("fence-%d.png"),Completed+1));
+                        Retry=World->GetTimeSeconds()+.45;
+                    }
+                    else if (PC->bFenceOpen)
+                    {
+                        PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::E,IE_Pressed,1.f));
+                        Retry=World->GetTimeSeconds()+.8;
+                    }
+                }
+                if (PC->SaleStart>=0 && PC->PendingSaleCash==Offer && Seen!=Completed)
                 {
                     Seen=Completed;
                     Shot(*FString::Printf(TEXT("sale-%d.png"),Completed+1));
                 }
-                if (PC->PracticeCredits==(Completed+1)*950 && !PC->FieldLootValue() && PC->SaleStart<0)
+                if (Buyer && PC->SaleStart<0 && Notes<Expected && FVector::Dist2D(Pickup,Buyer->GetActorLocation())<60 &&
+                    World->GetTimeSeconds()>Retry && PryorsPracticeCargo::TryUse(*PC,*Buyer))
                 {
-                    UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK guest sale %d credits=%d"),Completed+1,PC->PracticeCredits);
+                    PC->SetControlRotation(FRotator(-18,199,0));
+                    Shot(*FString::Printf(TEXT("payment-%d.png"),Completed+1));
+                    Retry=World->GetTimeSeconds()+.5;
+                }
+                if (Notes==Expected && PC->FieldLootValue()==Notes && PC->SaleStart<0)
+                {
+                    UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK guest sale %d cash=%d"),Completed+1,Notes);
                     ++Completed;
-                    if (Completed==3) Finish();
+                    if (Completed==3) Since=FPlatformTime::Seconds();
                 }
                 return;
             }
@@ -258,34 +504,49 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
             {
                 if (*It==PC) continue;
                 auto* Body=Cast<APryorsCharacter>(It->GetPawn());
-                if (!Body) return;
+                if (!Body || It->bArrivalChoice) return;
                 static bool Started=false,Cancelled=false;
                 static double Next=0;
                 const double Now=World->GetTimeSeconds();
                 if (Now<Next) return;
-                if (Completed==3) { Finish(); return; }
-                const FVector Centre=FPryorsBlock::Origin+PryorsAlpha::SalePoints[Completed]+FVector(0,0,100);
+                if (Completed==3) { CheckServerCash(*PC,**It,*Body); return; }
+                const FVector Centre=FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+FVector(0,0,100);
                 if (!Started)
                 {
-                    if (Cancelled && !Completed && (It->SaleStart>=0 || It->PracticeCredits || It->FieldLootValue()!=950))
+                    if (Cancelled && !Completed && (It->SaleStart>=0 || It->PendingSaleCash || It->FieldLootValue()!=950))
                     { Finish(TEXT("sale cancellation")); return; }
                     static int32 Placed=-1;
                     if (Placed!=Completed)
                     {
                         auto* Mode=World->GetAuthGameMode<APryorsGameMode>();
-                        const FVector Approach=Centre-FVector(340,0,0);
-                        if (!Body->TeleportTo(Approach,FRotator::ZeroRotator)) { Finish(TEXT("blocked sale approach")); return; }
+                        const FVector Approach=Centre+FVector(235,0,0);
+                        if (!Body->TeleportTo(Approach,FRotator(0,180,0))) { Finish(TEXT("blocked sale approach")); return; }
                         TArray<FPryorsFieldItem> Stock;
                         if (!PryorsFieldGrid::AddUnits(Stock,PryorsFieldGrid::Watch,1,false,[Mode]{return Mode->AllocateFieldItem();}))
                         { Finish(TEXT("no space for watch")); return; }
-                        APryorsFieldCache::Create(*World,APryorsFieldCache::Person,Approach+FVector(90,0,-96),
+                        APryorsFieldCache::Create(*World,APryorsFieldCache::Person,Approach-FVector(90,0,96),
                             FString::Printf(TEXT("Sale test %d"),Completed),MoveTemp(Stock));
                         Placed=Completed;
                         return;
                     }
-                    if (It->FieldLootValue()!=950) return;
+                    if (It->FieldLootValue()!=(Completed+1)*950) return;
                     if (It->FieldAuthorityMode) It->ServerFieldAccess(It->FieldAuthorityRequest,0,nullptr);
-                    if (!Body->TeleportTo(Centre,FRotator::ZeroRotator))
+                    if (Completed==2)
+                    {
+                        using namespace PryorsFieldGrid;
+                        auto* Mode=World->GetAuthGameMode<APryorsGameMode>();
+                        // Make space for the fixture independently of the room's free ammunition loadout.
+                        It->FieldPack.RemoveAll([](const FPryorsFieldItem& Item)
+                        { return Item.Cell!=HotbarCell && Item.Kind!=Cash && Item.Kind!=Watch; });
+                        FPryorsFieldItem Rifle{Mode->AllocateFieldItem(),WeaponBase};
+                        Rifle.Rarity=Epic;
+                        if (!Insert(It->FieldPack,Rifle) || !Insert(It->FieldPack,{Mode->AllocateFieldItem(),7}) ||
+                            !Insert(It->FieldPack,{Mode->AllocateFieldItem(),1}) ||
+                            !AddUnits(It->FieldPack,AmmoBase,60,false,[Mode]{return Mode->AllocateFieldItem();}))
+                        { Finish(TEXT("gear setup")); return; }
+                        It->ForceNetUpdate();
+                    }
+                    if (!Body->TeleportTo(Centre,FRotator(0,180,0)))
                     { Finish(TEXT("sale setup")); return; }
                     Started=true;
                     Next=Now+.6;
@@ -293,18 +554,33 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 }
                 if (!Cancelled && It->SaleStart>=0)
                 {
-                    Body->TeleportTo(Centre+FVector(0,-340,0),FRotator::ZeroRotator);
+                    if (It->PendingSaleCash!=950) { Finish(TEXT("invalid fence quote")); return; }
+                    Body->TeleportTo(Centre+FVector(235,0,0),FRotator::ZeroRotator);
                     Cancelled=true;
                     Started=false;
                     Next=Now+2.3;
                     return;
                 }
-                if (It->PracticeCredits!=(Completed+1)*950) return;
+                const int32 Notes=PryorsFieldGrid::Units(It->FieldPack,PryorsFieldGrid::Cash);
+                if (Notes!=Expected)
+                {
+                    const auto* Post=PryorsPracticeCargo::Find(World);
+                    if (!Post || !Post->Payment || FVector::Dist2D(Pickup,Body->GetActorLocation())<60) return;
+                    if (Post->Payment!=Offer || Post->BundleCount()!=(Offer+499)/500 || Notes!=Completed*950 || It->SaleStart>=0 ||
+                        !Body->TeleportTo(Pickup,FRotator(0,180,0))) { Finish(TEXT("table payment")); return; }
+                    return;
+                }
+                if (Completed==2 && (!It->FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item)
+                    { return !Item.bPersonal && Item.Kind==PryorsFieldGrid::AmmoBase && Item.Count==30; }) ||
+                    It->FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item)
+                    { return PryorsFieldGrid::IsWeapon(Item.Kind) || Item.Kind==7 || Item.Kind==1; })))
+                { Finish(TEXT("partial equipment sale")); return; }
                 if (!Cancelled || !It->FieldOwnsDesign(PryorsCombatKits::Choices[0].Primary) ||
-                    It->FieldLootValue() || It->SaleStart>=0 || FVector::Dist2D(Centre,Body->GetActorLocation())>150)
+                    It->FieldLootValue()!=Notes || It->SaleStart>=0 || FVector::Dist2D(Pickup,Body->GetActorLocation())>90)
                 { Finish(TEXT("incorrect sale")); return; }
-                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK server sale %d credits=%d"),Completed+1,It->PracticeCredits);
+                UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK server sale %d cash=%d"),Completed+1,Notes);
                 ++Completed;
+                if (Completed==3) Since=FPlatformTime::Seconds();
                 Started=false;
                 Next=Now+1.5;
                 return;
@@ -419,7 +695,6 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET team entries and returns verified occupied gap=%.0f"),Gap);
             }
             Advance(Stage,TEXT("replicated-teams-and-kit"));
-            if (FParse::Param(FCommandLine::Get(),TEXT("TestRoomSales"))) { TestingSales=true; return; }
             CheckingReturn=true;
             if (bHost) World->GetAuthGameMode<APryorsGameMode>()->Eliminate(Cast<APryorsCharacter>(Other->GetPawn()));
             return;
