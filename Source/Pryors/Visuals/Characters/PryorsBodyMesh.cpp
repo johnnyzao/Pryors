@@ -1569,7 +1569,7 @@ static FQuat NeckRange(const FReferenceSkeleton& Ref,int32 Chest,int32 Head,cons
 // Crouched, a shot or a reload moves only the arms: the spine and the neck keep the crouch, so the head and its
 // hit area do not rise with every trigger pull. The hold comes over whole from the standing pose and keeps its place
 // beside the head, so the barrel stays on the view.
-void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight) const
+void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight,int32 Design)
 {
     static const FName Chain[]={TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05"),TEXT("neck_01"),TEXT("neck_02")};
     const int32 Head=Ref.FindBoneIndex(TEXT("head"));
@@ -1605,6 +1605,17 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
         const FVector Moved=Pose[Ref.FindBoneIndex(Arms[I].Upper)].GetLocation()-Shoulders[I];
         Shift.Y=FMath::Min(Shift.Y,Moved.Y);
         Shift.Z=FMath::Min(Shift.Z,Moved.Z);
+    }
+    // Walking crouched the chest leans over 70 degrees and the shoulder behind it takes the stock into the body. The
+    // weapon goes ahead of the chest and the support hand slides back to reach it. Standing crouched leans about 32.
+    static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{10.,6.,4.},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide
+    if (Design>=0 && Design<UE_ARRAY_COUNT(Clear))
+    {
+        const FVector Front=(Pose[Chest].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse()).RotateVector(FVector::RightVector);
+        const double Lean=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Front.Z,-1.,1.)));
+        const double Bow=FMath::SmoothStep(40.,70.,Lean)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
+        Shift+=FVector(0.,Clear[Design][0],-Clear[Design][1])*Bow;
+        LowSlide=Clear[Design][2]*Bow;
     }
     for (int32 I=0;I<2;++I)
     {
@@ -2202,6 +2213,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const float UpHold=ShootClip.Get() && !Runner->HandsTaken() && !Runner->HasCase()
             ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*
                 (LowCarry ? 1.f : 1.f-CrouchUpper) : 0.f;
+        LowSlide=0.;
         TArray<FTransform> LowRestPose;
         // A reload takes the torso from the gait, so the crouched one is sampled whole instead of read from the pose.
         if (LowTorso>0. && bSampled && (ShootWeight>0.f || CarryWeight<1.f))
@@ -2245,7 +2257,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
         // A lowered weapon is not on the line of fire: correct the pitch only as the sights come up.
         if (AimWeight>0.f) ApplyAim(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),float(FMath::Lerp(1.,double(ShootWeight),Upper)));
-        if (LowRestPose.Num()) KeepLowTorso(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),LowRestPose,LowTorso);
+        if (LowRestPose.Num()) KeepLowTorso(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),LowRestPose,LowTorso,Runner->Utility ? INDEX_NONE : int32(Runner->DesignIndex()));
         // The AWX gives in the hands as its bolt is worked: both collars turn about the barrel and across it, and the torso stays.
         if (const auto Bolt=BoltState(); ShootWeight>0.f && (Bolt.Roll!=0. || Bolt.Pitch!=0.))
         {
@@ -2720,7 +2732,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (!HandlingShells() || !Held)
         {
             const double Lift=Runner->DesignIndex()==PryorsPump::Design ? 9. : 0.;
-            PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack(),0.,Lift,nullptr,bRavenHands);
+            PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack()+LowSlide,0.,Lift,nullptr,bRavenHands);
             return;
         }
         const double Share=RestWeight>0.f ? Weight/RestWeight : 0.;

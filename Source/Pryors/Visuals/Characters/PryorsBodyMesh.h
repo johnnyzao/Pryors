@@ -110,6 +110,8 @@ public:
     bool bPalmsReady=false;
     // How far the firing arm is into its straighter wrist behind the sights. The model keeps its own place meanwhile.
     float FiringShare=0.f;
+    // How far back along the handguard the support hand holds while walking crouched, in centimetres (KeepLowTorso).
+    double LowSlide=0.;
     // The grenade in the hand: taken from the belt, held, wound up and thrown (PryorsThrowPose.inl).
     struct FThrowPose
     {
@@ -162,7 +164,7 @@ public:
 private:
     void ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,float Weight) const;
     bool SampleShootPose(const FReferenceSkeleton& Ref);
-    void KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight) const;
+    void KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TArrayView<const FTransform> Rest,double Weight,int32 Design);
     void ApplyShootPose(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
     void BuildMirror(const FReferenceSkeleton& Ref);
