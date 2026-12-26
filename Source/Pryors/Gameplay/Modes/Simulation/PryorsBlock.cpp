@@ -49,11 +49,12 @@ FVector FPryorsBlock::Spawn(int32 Id) const
 {
     if (Shop.bLab)
     {
-        // Staggered rows leave clear lines of fire and keep the roaming circles apart.
+        // Staggered rows in the shooting range leave clear lines of fire and keep the roaming circles apart.
         static const FVector2D Posts[]={
-            {7900,-740},{7900,0},{7900,740},{7900,-1480},{7900,1480},
-            {7200,-1110},{7200,-370},{7200,370},{7200,1110},
-            {8600,-1110},{8600,0},{8600,1110}
+            {-1950,2970},{-1950,3530},{-1950,4090},
+            {-1000,2690},{-1000,3250},{-1000,3810},{-1000,4370},
+            {-50,2970},{-50,3530},{-50,4090},
+            {850,3250},{850,3810}
         };
         static_assert(UE_ARRAY_COUNT(Posts)==LabLast-LabFirst+1);
         if (Id>=LabFirst && Id<=LabLast) return Origin+FVector(Posts[Id-LabFirst],100);

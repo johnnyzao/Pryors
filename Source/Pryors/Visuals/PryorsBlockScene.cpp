@@ -101,7 +101,7 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         Text->SetRelativeRotation(FRotator(0,Yaw,0));
         Text->SetHorizontalAlignment(EHTA_Center);
         Text->SetVerticalAlignment(EVRTA_TextCenter);
-        Text->SetTextRenderColor(bLab && Position.X<0 && !bDarkBoard ? FColor(9,24,46) : FColor(255,244,226));
+        Text->SetTextRenderColor(bLab && Position.X<2000 && !bDarkBoard ? FColor(9,24,46) : FColor(255,244,226));
         Text->SetWorldSize(Size);
         Text->RegisterComponent();
         PryorsText::Sign(*Text,Label);
@@ -179,8 +179,9 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             for (double S : {-1.,1.}) Paint({-2300,Y+S*291,2},{980,12,1},TEXT("ivory"));
             Paint({-2780,Y,2},{15,590,1},TEXT("mint"));
         }
-        Solid({10000,0,265},{140,4600,530},TEXT("petrol"));
-        Sign({9920,0,431},180,TEXT("03    /    TARGETS"),78);
+        // End of the shooting range, beside the GUN SHOP. The rest of it is in PryorsTestTownPlan.inl.
+        Solid({1630,3530,240},{140,2240,480},TEXT("ivory"));
+        Sign({1550,3530,395},180,TEXT("03    /    TARGETS"),78);
         // The final target when it has been imported, blocks until then.
         UInstancedStaticMeshComponent* Boards=nullptr;
         if (FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Environments/Interiors/SM_RangeTarget")))
@@ -197,13 +198,13 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
             }
         for (int I=-3;I<=3;++I)
         {
-            const double Y=I*590.;
-            if (Boards) { Boards->AddInstance(FTransform(FRotator(0,180,0),FVector(9460,Y,0))); continue; }
-            Solid({9460,Y,63},{65,74,126},TEXT("azure"));
-            Solid({9460,Y,175},{46,168,168},TEXT("ivory"));
+            const double Y=3530+I*330.;
+            if (Boards) { Boards->AddInstance(FTransform(FRotator(0,180,0),FVector(1400,Y,0))); continue; }
+            Solid({1400,Y,63},{65,74,126},TEXT("azure"));
+            Solid({1400,Y,175},{46,168,168},TEXT("ivory"));
             for (int N=0;N<3;++N)
-                Paint({9435.-N*3,Y,175},{4,126.-N*44,126.-N*44},N==1 ? TEXT("ivory") : TEXT("terracotta"));
-            Sign({9420,Y,56},180,*FString::Printf(TEXT("0%d"),I+4),39);
+                Paint({1375.-N*3,Y,175},{4,126.-N*44,126.-N*44},N==1 ? TEXT("ivory") : TEXT("terracotta"));
+            Sign({1360,Y,56},180,*FString::Printf(TEXT("0%d"),I+4),39);
         }
         for (int I=0;I<3;++I)
         {

@@ -86,7 +86,8 @@ for name in shown:
 
 for name, path in props.items():
     prop, folder = json.loads(path.read_text(encoding="utf-8")), path.parent
-    check(prop["id"] == name and prop["content"] == "Interiors", name, "id or content")
+    content = "Neighbourhood" if path == ENV / "Street/PlotWall/final/prop.json" else "Interiors"
+    check(prop["id"] == name and prop["content"] == content, name, "id or content")
     for tag in ("BaseColor", "Normal", "ORM"):
         check((folder / prop["sheet"] / f"T_{prop['family']}_{tag}.png").exists(), name, "sheet", tag)
     triangles = json.loads((folder / "fbx/triangles.json").read_text())

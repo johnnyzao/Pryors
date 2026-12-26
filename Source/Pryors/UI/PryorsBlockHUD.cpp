@@ -94,7 +94,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             };
             UI.Frame(Mid-255,H*.5f-154,510,308,Sand,3);
             Mark(-5000,0,TEXT("SHOPS")); Mark(3000,-3500,TEXT("RAMPS"));
-            Mark(5200,5000,TEXT("IMPACT")); Mark(9560,-1800,TEXT("TARGETS")); Mark(-7000,4000,TEXT("SLALOM"));
+            Mark(5200,5000,TEXT("IMPACT")); Mark(-1100,3530,TEXT("TARGETS")); Mark(-7000,4000,TEXT("SLALOM"));
             for (const auto& Agent:Agents) if (Agent.Pawn.IsValid())
             {
                 const auto Pt=Chart.Project(Agent.Pawn->GetActorLocation());

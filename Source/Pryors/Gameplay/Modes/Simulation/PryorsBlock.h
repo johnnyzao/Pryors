@@ -37,7 +37,7 @@ struct FPryorsBlock
     inline static const FVector RigStart{-9000,-3000,73};
     inline static const FVector RigParked{-5000,-3000,73};
     inline static const FVector RigOpen{0,-4200,0};
-    inline static const FVector TargetAccess=Origin+FVector(6550,0,100);
+    inline static const FVector TargetAccess=Origin+FVector(-3250,3530,100);
     TWeakObjectPtr<APryorsCharacter> RigBots[RigLast-RigFirst+1];
     TWeakObjectPtr<APryorsCar> RigCars[2];
     double RigIdleAt=0;

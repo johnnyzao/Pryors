@@ -8,8 +8,8 @@ from dock09_shop import key, state, send
 from simulation import check
 
 # Same posts as FPryorsBlock::Spawn, in bot order.
-POSTS = [(7900, y) for y in (-740, 0, 740, -1480, 1480)] + \
-        [(7200, y) for y in (-1110, -370, 370, 1110)] + [(8600, y) for y in (-1110, 0, 1110)]
+POSTS = [(-1950, y) for y in (2970, 3530, 4090)] + [(-1000, y) for y in (2690, 3250, 3810, 4370)] + \
+        [(-50, y) for y in (2970, 3530, 4090)] + [(850, y) for y in (3250, 3810)]
 
 def garage():
     """IDs of the cars the TestZone desk sells, in the order of its cards."""
@@ -56,7 +56,8 @@ def run():
     key("Escape")
     state("view=0 .*cursor=0")
     cars = garage()
-    for model, bay in enumerate([3, 2, 4, 1, 5]):
+    # Each new order retires this player's empty delivery, freeing the central bay.
+    for model in range(5):
         send("shop cars")
         state("view=3 ")
         if not model:
@@ -65,12 +66,11 @@ def run():
             key("Right")
             send("shop key LeftShift")
         key("Enter")
-        b.wait("thief", f"PRYORS_TESTZONE car={cars[model]} bay={bay}", 10)
+        b.wait("thief", f"PRYORS_TESTZONE car={cars[model]} bay=3", 15)
         state("view=0 ")
     b.frame("entrega")
-    send("shop cars")
-    key("Enter")
-    b.wait("thief", "PRYORS_BLOCK Spots occupied")
+    latest = next(line for line in reversed(b.tail("thief")) if "PRYORS_TESTZONE_STATE " in line)
+    assert " cars=3 " in latest, latest
     send("shop clear")
     send("shop cars")
     key("Enter")
@@ -91,7 +91,7 @@ def run():
     send("walk off")
     send("block flight")
     send("shop targets")
-    state("pos=6550,0")
+    state("pos=-3250,3530")
     b.frame("bots")
     roaming()
     send("testzone reset-bot")

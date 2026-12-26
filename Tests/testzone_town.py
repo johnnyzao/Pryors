@@ -23,6 +23,7 @@ args = [a for a in args if a != "--draw"]
 PLAN = Path(args[0]) if args else ROOT / "Source/Pryors/Visuals/PryorsTestTownPlan.inl"
 WALL, HEAD, PLAYER = 20, 240, 90
 TABLE = (154, 58, 78)   # SM_CashTable: width, depth, height
+BAY = 532              # one bay of SM_PlotWall
 
 # x0, y0, x1, y1 that solids must not enter.
 RESERVED = {
@@ -32,10 +33,15 @@ RESERVED = {
     "turntable": (-4230, -1130, -3580, -520),
     "in front of the kiosk": (-4480, -885, -4350, -765),
     "delivery bays": (-2950, -1650, -1700, 1650),
-    "apron and driving line": (-1700, -1650, 5700, 1650),
-    "target access": (5700, -330, 6900, 330),
-    "targets": (6960, -1720, 10100, 1720),
-    "target wall": (9400, -2320, 10080, 2320),
+    "forecourt": (-1700, -1650, -900, 1650),
+    "avenue": (-900, -365, 10180, 365),
+    "cross street": (3900, 400, 4400, 3980),
+    "passage street": (6700, 400, 7125, 3350),
+    "target access": (-3650, 3370, -2900, 3690),
+    "targets": (-2900, 2440, 1560, 4620),
+    "target wall": (1560, 2440, 1700, 4620),
+    "sale points": (2360, 1850, 2660, 2150),
+    "sale by the shops": (-4210, 1450, -3910, 1750),
     "south ramps and approach": (-7100, -5300, 6000, -3150),
     "north ramp": (-200, -3200, 6000, -2030),
     # Cars leave the last ramp at full speed and roll on: distances from TestRamps.
@@ -221,6 +227,28 @@ for kind, v in entries:
         guns.append((v[0], float(v[1]), float(v[2])))
     elif kind == "HUNG":
         hung.append((v[0], *map(float, v[1:])))
+    elif kind == "MODEL":
+        x, y, yaw, w, d, h = map(float, v[2:8])
+        if not (ROOT / f"Content/Pryors/Environments/{v[0]}/{v[1]}.uasset").exists():
+            fail("no such model:", v[0], v[1])
+        if v[8] == "1":
+            solids.append((f"model {v[1]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw) if v[0] == "Neighbourhood" else rect(x, y, w, d, yaw), 0, h))
+            obstacles.append(solids[-1])
+    elif kind == "WALL":
+        x0, y0, x1, y1, bays = map(float, v)
+        if x0 != x1 and y0 != y1 or abs(math.dist((x0, y0), (x1, y1)) / max(bays, 1) / BAY - 1) > .055:
+            fail("wall not in whole bays:", *v)
+        thick = (17 * (x0 == x1), 17 * (y0 == y1))
+        solids.append((f"wall {x0:.0f},{y0:.0f}", (min(x0, x1) - thick[0], min(y0, y1) - thick[1], max(x0, x1) + thick[0], max(y0, y1) + thick[1]), 0, 300))
+    elif kind == "HOME":
+        x, y, yaw = map(float, v)
+        if yaw not in (0, 180):
+            fail("home at an odd angle", *v)
+        s = -1 if yaw else 1
+        # The rooms, and the post outside that comes with the shell of the house.
+        for a, b, c, e in ((-440, -340, 440, 340), (-765, 451, -615, 483)):
+            q = sorted((x + s * a, x + s * c)), sorted((y + s * b, y + s * e))
+            solids.append((f"home {x:.0f},{y:.0f}", (q[0][0], q[1][0], q[0][1], q[1][1]), 0, 410))
     elif kind == "PROP":
         x, y, yaw, w, d, h = map(float, v[1:7])
         solids.append((f"prop {v[0]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), 0, h))
@@ -242,7 +270,7 @@ for name, r, base, top in solids:
 
 for i, (a, r, b0, t0) in enumerate(solids):
     for b, q, b1, t1 in solids[i + 1:]:
-        if hit(r, q, 1) and min(t0, t1) - max(b0, b1) > 1 and a != b and not (a.startswith("solid") and b.startswith("solid")):
+        if hit(r, q, 1) and min(t0, t1) - max(b0, b1) > 1 and a != b and not (a.startswith("wall ") and b.startswith("wall ")) and not (a.startswith("solid") and b.startswith("solid")):
             fail(a, "overlaps", b)
 
 streets = [q for q, finish in ground if finish == "road"]
@@ -383,7 +411,7 @@ if draw:
     at = lambda r: [(r[0] + 12500) * k, (r[1] + 7000) * k, (r[2] + 12500) * k, (r[3] + 7000) * k]
     im = Image.new("RGB", (int(25000 * k), int(14000 * k)), "#e9dfc9")
     p = ImageDraw.Draw(im)
-    tone = {"road": "#5c6470", "paving": "#c9c2b4", "floor": "#d8cdb8", "foam": "#ffffff"}
+    tone = {"road": "#5c6470", "paving": "#c9c2b4", "floor": "#d8cdb8", "foam": "#ffffff", "concrete": "#b9b6ae", "setts": "#a39a8c", "turf": "#8aa066"}
     for r, finish in ground:
         p.rectangle(at(r), fill=tone.get(finish, "#cccccc"))
     for zone, z in RESERVED.items():
@@ -391,7 +419,7 @@ if draw:
         p.text((at(z)[0] + 3, at(z)[1] + 2), zone, fill="#a03030")
     for name, r, base, top in solids:
         if base < HEAD:
-            p.rectangle(at(r), fill={"room": "#22324f", "soli": "#7a5534", "piec": "#d9822b", "buil": "#8f6fa8", "prop": "#2f7d6b", "cash": "#4f9d45"}[name[:4]])
+            p.rectangle(at(r), fill={"room": "#22324f", "soli": "#7a5534", "piec": "#d9822b", "buil": "#8f6fa8", "prop": "#2f7d6b", "cash": "#4f9d45", "mode": "#3f7f3f", "wall": "#6b6b6b", "home": "#b5651d"}[name[:4]])
     im.save(draw)
 
 if failures:

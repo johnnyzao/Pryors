@@ -1,5 +1,6 @@
 #include "PryorsTestTown.h"
 #include "PryorsAlpha.h"
+#include "PryorsNeighbourhoodPlan.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/PointLightComponent.h"
@@ -102,11 +103,28 @@ namespace PryorsTestTownParts
             if (!Parts) Parts=Batch(Cube,Finish,bSolid);
             Parts->AddInstance(FTransform(FRotator(0,Yaw,0),Center,Size/100.));
         }
-        // Lines over streets over paving, half a centimetre apart, so they never flicker.
+        // Lines over streets over lawns over paving over yards, a few millimetres apart, so they never flicker.
         void Ground(double X,double Y,double W,double D,const TCHAR* Finish)
         {
             const FStringView Name(Finish);
+            if (Name==TEXTVIEW("concrete")) { Yard(X,Y,.8,W,D,TEXT("Concrete")); return; }
+            if (Name==TEXTVIEW("setts")) { Yard(X,Y,1.25,W,D,TEXT("Setts")); return; }
+            if (Name==TEXTVIEW("turf")) { Yard(X,Y,1.8,W,D,TEXT("Pad")); return; }
             Box({X,Y,Name==TEXTVIEW("foam") ? 2.6 : Name==TEXTVIEW("road") ? 2.1 : 1.6},{W,D,.4},Finish,false);
+        }
+        // Grounds of the neighbourhood. Their materials read the place and size of each piece in metres, as in FSite::Floor.
+        void Yard(double X,double Y,double Z,double W,double D,const TCHAR* Kind)
+        {
+            const FString Material=FString::Printf(TEXT("/Game/Pryors/Environments/Ground/M_Ground_%s.M_Ground_%s"),Kind,Kind);
+            auto*& Parts=Paints.FindOrAdd(FName(*Material));
+            if (!Parts)
+            {
+                Parts=Batch(Cube,nullptr,false);
+                Parts->SetNumCustomDataFloats(9);
+                if (auto* Look=LoadObject<UMaterialInterface>(nullptr,*Material)) Parts->SetMaterial(0,Look);
+            }
+            const float Data[]={float(X/100),float(Y/100),float(W/100),float(D/100),0,0,0,0,0};
+            Parts->SetCustomData(Parts->AddInstance(FTransform(FQuat::Identity,FVector(X,Y,Z),FVector(W,D,.4)/100)),MakeArrayView(Data));
         }
         void Solid(double X,double Y,double Base,double W,double D,double H,const TCHAR* Finish)
         {
@@ -152,15 +170,19 @@ namespace PryorsTestTownParts
             if (!*Sign) return;
             const double Sense=Door<2 ? 1. : -1.;
             const FVector Out=Door%2==0 ? FVector(Sense,0,0) : FVector(0,Sense,0);
+            // Above the awning, and in front of the stone belt of the building, which stands 11 cm out.
+            Label(Sign,FVector(X,Y,Head+112)+Out*((Door%2==0 ? W : D)*.5+13),Out.Rotation().Yaw,46);
+        }
+        void Label(const TCHAR* Sign,const FVector& At,double Yaw,float Size)
+        {
             auto* Text=NewObject<UTextRenderComponent>(&Owner);
             Text->SetupAttachment(Owner.GetRootComponent());
-            // Above the awning, and in front of the stone belt of the building, which stands 11 cm out.
-            Text->SetRelativeLocation(FVector(X,Y,Head+112)+Out*((Door%2==0 ? W : D)*.5+13));
-            Text->SetRelativeRotation(Out.Rotation());
+            Text->SetRelativeLocation(At);
+            Text->SetRelativeRotation(FRotator(0,Yaw,0));
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
             Text->SetTextRenderColor(FColor(9,24,46));
-            Text->SetWorldSize(46);
+            Text->SetWorldSize(Size);
             Text->RegisterComponent();
             PryorsText::Sign(*Text,Sign);
         }
@@ -178,7 +200,9 @@ namespace PryorsTestTownParts
                 Known=&City.Add(Key,Shape ? Batch(Shape,nullptr,bSolid) : nullptr);
                 if (auto* Parts=*Known)
                 {
-                    if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,Material)) Parts->SetMaterial(0,Paint);
+                    // An empty name keeps the material of the model.
+                    if (*Material)
+                        if (auto* Paint=LoadObject<UMaterialInterface>(nullptr,Material)) Parts->SetMaterial(0,Paint);
                     Parts->SetCastShadow(bShadow);
                     if (Reach>0) Parts->SetCullDistances(int32(Reach*85),int32(Reach*100));
                 }
@@ -218,6 +242,120 @@ namespace PryorsTestTownParts
                 const float Reach=bRoof ? 0.f : Name.StartsWith(TEXTVIEW("Window")) ? 185.f : Name.StartsWith(TEXTVIEW("Door")) ? 125.f : 195.f;
                 CityPart(FString::Printf(TEXT("/Game/Pryors/Art/Foz/SM_Street_%s.SM_Street_%s"),Part.Finish,Part.Finish),
                     TEXT("/Game/Pryors/Art/Foz/M_Street.M_Street"),FTransform(Part.Angle,Part.At,Part.Size)*Base,false,bRoof,Reach);
+            }
+        }
+        // An approved model with its own material and collision.
+        void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
+        {
+            CityPart(Package,TEXT(""),Where,bSolid,bShadow,Reach);
+        }
+        // A box nobody sees. Without bShots only people, the camera and thrown objects stop at it, as at the bars of a plot.
+        UInstancedStaticMeshComponent* Veils[2]={};
+        void Veil(const FTransform& Where,bool bShots=true)
+        {
+            auto*& Parts=Veils[bShots];
+            if (!Parts)
+            {
+                Parts=Batch(Cube,nullptr,true);
+                Parts->SetVisibility(false);
+                Parts->SetCastShadow(false);
+                if (!bShots)
+                {
+                    Parts->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
+                    Parts->SetCollisionObjectType(ECC_WorldStatic);
+                    Parts->SetCollisionResponseToAllChannels(ECR_Ignore);
+                    for (const auto Channel : {ECC_Pawn,ECC_Camera,ECC_GameTraceChannel1}) Parts->SetCollisionResponseToChannel(Channel,ECR_Block);
+                }
+            }
+            Parts->AddInstance(Where);
+        }
+        // The low wall with bars of the plots, put together as OpenWall in PryorsNeighbourhood.cpp does it.
+        // The invisible barrier above it belongs to the raids and stays there.
+        TMap<FIntPoint,FVector> FenceEnds;
+        void Fence(double X0,double Y0,double X1,double Y1,int32 Bays)
+        {
+            constexpr double Bay=532, Low=120, High=300;
+            const FString Path(TEXT("/Game/Pryors/Environments/Neighbourhood/SM_PlotWall_"));
+            const FVector From(X0,Y0,0), To(X1,Y1,0);
+            const double Long=FVector::Dist(From,To), Each=Long/Bays;
+            const FVector Way=(To-From)/Long;
+            const FQuat Turn(FRotator(0,Way.Rotation().Yaw-90,0));
+            for (int32 I=0;I<Bays;++I)
+            {
+                const FVector Middle=From+Way*((I+.5)*Each);
+                const FTransform Piece(Turn,Middle,FVector(1,Each/Bay,1));
+                Model(Path+TEXT("Base"),Piece,true);
+                Model(Path+TEXT("Bars"),Piece,false);
+                Model(Path+TEXT("Post"),FTransform(Turn,Middle),true);
+            }
+            // Every second one turned, so the marks do not repeat.
+            for (int32 I=1;I<Bays;++I) Model(Path+TEXT("Pillar"),FTransform(Turn*FQuat(FRotator(0,I%2 ? 180 : 0,0)),From+Way*(I*Each)),true);
+            // Which way the walls leave each end.
+            FenceEnds.FindOrAdd(FIntPoint(int32(X0),int32(Y0)),FVector::ZeroVector)+=Way;
+            FenceEnds.FindOrAdd(FIntPoint(int32(X1),int32(Y1)),FVector::ZeroVector)-=Way;
+            Veil(FTransform(Turn,(From+To)*.5+FVector(0,0,(Low+High)*.5),FVector(34,Long,High-Low)/100),false);
+        }
+        // A corner where two walls meet, a pillar where one ends. After every Fence.
+        void CloseFences()
+        {
+            for (const auto& [At,Ways] : FenceEnds)
+            {
+                const double Hand=Ways.X*Ways.Y;
+                const bool bCorner=FMath::Abs(Hand)>.5;
+                Model(FString(TEXT("/Game/Pryors/Environments/Neighbourhood/SM_PlotWall_"))+(bCorner ? TEXT("Corner") : TEXT("Pillar")),
+                    FTransform(FRotator(0,bCorner ? (Hand>0 ? 90 : -90) : Ways.Rotation().Yaw-90,0),FVector(At.X,At.Y,0)),true);
+            }
+        }
+        // The first house of the neighbourhood, from its own plan. Its front door stays open and nothing in it can be taken.
+        void Home(double X,double Y,double Yaw)
+        {
+            using namespace PryorsNeighbourhoodPlan;
+            // Middle of the rooms in the plot of the house, in metres.
+            constexpr double MidX=-5.5, MidY=-6.5;
+            const FTransform Place(FRotator(0,Yaw,0),FVector(X,Y,0));
+            const auto At=[&](double A,double B,double Z) { return FVector(A-MidX,B-MidY,Z)*100; };
+            const auto Block=[&](double X0,double Y0,double X1,double Y1,double Low,double High)
+            {
+                if (X1-X0<.001 || Y1-Y0<.001 || High-Low<.001) return;
+                Veil(FTransform(FQuat::Identity,At((X0+X1)/2,(Y0+Y1)/2,(Low+High)/2),FVector(X1-X0,Y1-Y0,High-Low))*Place);
+            };
+            for (const auto& M : FirstData.Meshes)
+                Model(TEXT("/Game/Pryors/Environments/Homes/First/SM_First")+FString(ANSI_TO_TCHAR(M.Name)),
+                    FTransform(FRotator(0,M.Turn,0),At(M.X,M.Y,M.Z))*Place,false,M.bShade,M.Reach);
+            for (const auto& S : FirstData.Solids) Block(S.At.X0,S.At.Y0,S.At.X1,S.At.Y1,S.Z,S.Z+S.High);
+            const double Ceil=FirstData.Ceil;
+            for (const auto& W : FirstHome.Walls)
+            {
+                const bool bAlongX=W.X1-W.X0>W.Y1-W.Y0;
+                const auto Part=[&](double A,double B,double Low,double High)
+                {
+                    if (bAlongX) Block(A,W.Y0,B,W.Y1,Low,High); else Block(W.X0,A,W.X1,B,Low,High);
+                };
+                double Done=bAlongX ? W.X0 : W.Y0;
+                for (int32 I=0;I<W.Count;++I)
+                {
+                    const auto& O=W.Holes[I];
+                    const double A=O.At-O.Wide/2, B=O.At+O.Wide/2;
+                    Part(Done,A,0,Ceil);
+                    // Windows are shut, doorways are not.
+                    if (O.bShutter) Part(A,B,0,O.High);
+                    Part(A,B,O.High,Ceil);
+                    Done=B;
+                }
+                Part(Done,bAlongX ? W.X1 : W.Y1,0,Ceil);
+            }
+            for (const auto& R : FirstHome.Roofs)
+            {
+                Block(R.X0,R.Y0,R.X1,R.Y1,Ceil,Ceil+.1);
+                const double Half=(R.Y1-R.Y0)/2, Run=FMath::Sqrt(Half*Half+R.Ridge*R.Ridge);
+                for (double Hand : {-1.,1.})
+                    Veil(FTransform(FQuat::FindBetweenNormals(FVector::UpVector,FVector(0,Hand*R.Ridge,Half).GetSafeNormal()),
+                        At((R.X0+R.X1)/2,(R.Y0+R.Y1)/2+Hand*Half/2,Ceil+.1+R.Ridge/2),FVector(R.X1-R.X0,Run,.1))*Place);
+            }
+            for (const auto& L : FirstData.Lamps)
+            {
+                const FVector Bulb=Place.TransformPosition(At(L.X,L.Y,L.Z));
+                Lamp(Bulb.X,Bulb.Y,Bulb.Z,600,40);
             }
         }
         UStaticMeshComponent* Single(UStaticMesh* Mesh,const FTransform& Where,bool bSolid,float Reach)
@@ -347,7 +485,12 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_GUN(Id,X,Y,Z,Yaw,Flip) Town.Gun(TEXT(#Id),X,Y,Z,Yaw,Flip!=0);
 #define TOWN_HUNG(Id,X,Y,Z,Yaw) Town.Hung(TEXT(#Id),X,Y,Z,Yaw);
 #define TOWN_PROP(Asset,X,Y,Yaw,W,D,H,Finish) Town.Prop(TEXT(#Asset),X,Y,Yaw,W,D,H,TEXT(#Finish));
+#define TOWN_MODEL(Folder,Asset,X,Y,Yaw,W,D,H,Solid) Town.Model(TEXT("/Game/Pryors/Environments/" #Folder "/" #Asset),FTransform(FRotator(0,Yaw,0),FVector(X,Y,0)),Solid!=0);
+#define TOWN_HOME(X,Y,Yaw) Town.Home(X,Y,Yaw);
+#define TOWN_WALL(X0,Y0,X1,Y1,Bays) Town.Fence(X0,Y0,X1,Y1,Bays);
+#define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
+    Town.CloseFences();
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());
 }

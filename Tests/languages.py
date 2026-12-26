@@ -47,10 +47,10 @@ for path in sorted([*SOURCE.rglob("*.cpp"), *SOURCE.rglob("*.h")]):
             if ACCENT.search(text) or (" " in text.strip() and WORDS.search(text)):
                 errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} Portuguese in the source: {text!r}")
 
-# The signs over the doors of the TestZone town live in its plan, not in a TEXT literal.
+# The signs of the TestZone town live in its plan, not in a TEXT literal.
 PLAN = SOURCE / "Visuals/PryorsTestTownPlan.inl"
 for number, line in enumerate(PLAN.read_text(encoding="utf-8").splitlines(), 1):
-    sign = re.match(r'TOWN_ROOM\("([^"]+)"', line)
+    sign = re.match(r'TOWN_(?:ROOM|SIGN)\("([^"]+)"', line)
     if sign:
         literals.add(sign[1])
         if sign[1] not in english:
