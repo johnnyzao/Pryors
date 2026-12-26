@@ -215,9 +215,13 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
                 Held->Count=FMath::Max<int32>(Held->Count,FMath::Min<int32>(Amount(Wallet.Carry,uint8(Supply.Key)),PryorsFieldGrid::StackLimit(uint8(Supply.Key))));
     SyncFieldPack(Runner);
     // Bind the kit's supplies to their keys, but never move a shortcut the player chose.
-    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit)})
+    for (const uint8 Kind : {uint8(Plate),uint8(MedicKit),uint8(Regenerator),uint8(PryorsFieldGrid::UtilityBase+Caldera::Shock)})
     {
-        const auto Bound=[&](const FPryorsFieldItem& Item){ return Item.Kind==Kind && FieldShortcuts.Contains(Item.Id); };
+        const bool bUtility=PryorsFieldGrid::IsUtility(Kind);
+        const auto Bound=[&](const FPryorsFieldItem& Item)
+        {
+            return (bUtility ? PryorsFieldGrid::IsUtility(Item.Kind) : Item.Kind==Kind) && FieldShortcuts.Contains(Item.Id);
+        };
         const auto Carried=FieldCarried();
         const auto* Item=Carried.FindByPredicate([Kind](const FPryorsFieldItem& Entry){ return Entry.Kind==Kind; });
         const int32 Free=PryorsFieldGrid::FreeShortcut(FieldShortcuts,Kind);
@@ -226,6 +230,16 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
             FieldShortcuts[Free]=Item->Id;
             for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=PryorsFieldGrid::HotbarCell;
         }
+    }
+    if (bFill)
+    {
+        TArray<FPryorsFieldItem> Sorted,Bag;
+        for (const auto& Entry : FieldPack)
+            if (Entry.Cell==PryorsFieldGrid::HotbarCell) Sorted.Add(Entry);
+            else Bag.Add(Entry);
+        bool bFit=true;
+        for (auto& Entry : Bag) if (!PryorsFieldGrid::Insert(Sorted,Entry)) { bFit=false; break; }
+        if (bFit) FieldPack=MoveTemp(Sorted);
     }
     FieldDefaultWeapon(Runner);
     if (bFirstKit && !ApplyCombatKit(Runner,RoomKit))
