@@ -49,10 +49,10 @@ def main(W,mod,out=2048):
     A=lambda i:np.array([v[i] for v in MATS.values()],'f4')[mat];wm=wear*A(6)
     col=A(0)*(1+.07*np.clip(n3,-2,2)+.05*np.clip(sm,-2,2)+.035*fine)[...,None];rough=A(1)+.045*sm+.03*n3+.018*fine-.07*np.clip(det,-1,1)-.07*broad;col=col*np.exp(.40*np.clip(det,-1,1)+.30*broad)[...,None]
     if 'tint' in c_:col=col*c_['tint']        # optional colour drawn by the weapon, such as the grain of wood (S,S,3)
-    if 'gloss' in c_:rough=rough+c_['gloss']
+    if 'gloss' in c_:rough=rough+c_['gloss']      # c['grain'] (S,S) scales the fine casting grain of the relief: near 0 on brushed or polished steel
     col=col*(1-wm[...,None])+A(3)*(1+.08*n1[...,None])*wm[...,None];rough=rough*(1-wm)+A(4)*wm;metal=A(2)*(1-wm)+A(5)*wm
     col=col*(1-.45*dirt[...,None])+np.array((.030,.027,.022),'f4')*.45*dirt[...,None];rough=rough+(.82-rough)*dirt*.6;metal=metal*(1-dirt*.5)
-    g=g+np.stack(np.gradient(fine*X(.0020,.0010,.0028,.0030)[mat]*px*2048/S)[::-1],-1)*m[...,None]
+    g=g+np.stack(np.gradient(fine*X(.0020,.0010,.0028,.0030)[mat]*px*2048/S*c_.get('grain',1.))[::-1],-1)*m[...,None]
     N=np.concatenate([-g,np.ones((S,S,1),'f4')],-1);N/=np.linalg.norm(N,axis=-1,keepdims=True)
     # holes: the lighter levels cover them, so they are painted as a dark opening
     col*=(1-.55*c_['dark'])[...,None]

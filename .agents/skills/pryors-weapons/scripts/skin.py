@@ -11,13 +11,15 @@ zone=lambda n:(z==ZONES[n]).all(-1)&m
 hexa=lambda q:np.array([int(q[i:i+2],16) for i in(0,2,4)],'f4')/255
 sand,rust,dark,cream=map(hexa,('A58E68','B4481F','24282B','E4D9BF'));col=base.copy();paint=np.zeros((S,S),bool)
 for n,c in dict(body=sand,handguard=sand,stock=sand,mag=rust,grip=dark).items():q=zone(n);col[q]=c;paint|=q
-names=np.array(s['names']+['']);ch=list(s['j']['charts'].values());rubber=np.array([c['mat']=='rubber' for c in ch]+[True])[s['id']];paint&=~rubber&~((orm[...,2]>.8)&(mask[...,0]<.2));col[~paint]=base[~paint]
+names=np.array(s['names']+['']);ch=list(s['j']['charts'].values());rubber=np.array([c['mat']=='rubber' for c in ch]+[True])[s['id']];paint&=~rubber
+if not SKIN.get('metal'):paint&=~((orm[...,2]>.8)&(mask[...,0]<.2))   # 'metal': the zone itself is bare steel, such as a steel pistol
+part=SKIN['part'] if isinstance(SKIN['part'],tuple) else (SKIN['part'],);col[~paint]=base[~paint]
 t=x+.55*h;band=np.zeros((S,S),'f4')          # slanted bands cross three zones without a break
 for a,w,c in SKIN['bands']:
     c=dict(rust=rust,cream=cream)[c]
     q=(np.abs(t-a)<w/2)&paint&~zone('mag')&~zone('grip');col[q]=c
 im=np.asarray(Image.open(word).convert('RGBA').crop(Image.open(word).getchannel('A').getbbox()).resize((256,106),Image.LANCZOS)).astype('f4')/255;L=im[...,3];rgb=im[...,:3]*L[...,None];asp=L.shape[0]/L.shape[1]
-side=np.isin(s['id'],[i for i,n in enumerate(s['names']) if n.split('/')[0]==SKIN['part']])&(np.abs(N[...,1])>.9);(lx,lz,lw),(rx,rz,rw)=SKIN['left'],SKIN['right'];Wd=np.where(y<0,lw,rw)
+side=np.isin(s['id'],[i for i,n in enumerate(s['names']) if n.split('/')[0] in part])&(np.abs(N[...,1])>.9);(lx,lz,lw),(rx,rz,rw)=SKIN['left'],SKIN['right'];Wd=np.where(y<0,lw,rw)
 u=np.where(y<0,x-lx,rx-x)/Wd;v=np.where(y<0,lz-h,rz-h)/(Wd*asp);rm=lambda i:cv2.remap(i,(u*L.shape[1]).astype('f4'),(v*L.shape[0]).astype('f4'),cv2.INTER_AREA);k=(side*paint).astype('f4');wd=rm(L)*k;col=col*(1-wd[...,None])+rm(rgb)*k[...,None]
 g=1+.05*np.clip(noise(P,5,9),-2,2)+.03*noise(P,.5,8);col=np.where(paint[...,None],col*g[...,None],col)
 wear,dirt=mask[...,0]*paint,mask[...,1]*paint;w=ss(.12,.45,wear)[...,None];col=col*(1-w)+np.array((.47,.47,.48))*w;col=col*(1-.35*dirt[...,None])

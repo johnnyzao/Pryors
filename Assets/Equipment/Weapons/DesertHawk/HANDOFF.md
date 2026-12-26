@@ -60,6 +60,22 @@ Skin against the HD mesh, maximum penetration in cm on both bodies and shoulders
 
 **To be checked:** female bodies, attachments one by one, thumbnail in the shop and entry in the `K` menu seen in the game, listening inside the game, FPS and the Windows package.
 
+## Clean base · 26-12-2026
+
+New mesh with the detail in the textures, made with the skill `pryors-weapons`. **Approved by the player on 26-12-2026:** first the pictures, then again once it was in `Content/` ("Desert hawk aprovada."). The files of the game are equal byte for byte to the ones imported and read back in the isolated project.
+
+- **Frozen, mesh and UV:** skins depend on them. `uv.json` e832f6f0a71a86e2b6430a2edd69683c, `levels.npz` 923b5a2e44e2956e0fb8abd86416b0bd.
+- **Sources:** `Base/` (mesh description, paint, UV, levels, cameras, `final.blend`, FBX and sheets). The HD and the older generations stay.
+- **Triangles:** 6 490, 3 642, 1 796 and 784. The game drew 5 090 in `_Fixed` and 822 in `_Piece`, a reduction of the HD.
+- **Assets:** `SM_DesertHawk`, `SM_DesertHawk_Fixed` and `SM_DesertHawk_Piece` (magazine base), same names, one material. The slide stays in the body.
+- **Fit against the HD, 95 % of the points:** grip 0.11 cm, trigger 0.11, muzzle 0.05, sights 0.05, top ribs 0.21, charm 0.06, magazine base 0.07. All under 0.3 cm, so no number of the code changes.
+- **Changed on purpose:** straight finger grooves, brushed steel, regular grip pattern, slotted screws and a visible red dot on the safety.
+- **Import read back:** four levels, no Nanite, one slot, no simple collision, 2048 sheets, green flipped only on the relief. Levels 1 to 3 start at 0.044, 0.018 and 0.007 of the screen.
+- **To make the sheets again:** `paint.py` uses `c['fine']` of `textures.py`, which reaches git with the MX7. Without it the steel comes out grainy.
+- **Known:** level 3 simplifies the underside of the barrel into a wedge. Very close, there are uneven reflections by the last grooves of the slide.
+- **To go back:** the seven files before this change are in the git history of `Content/`. `import_DesertHawk.py` is history: running it puts the HD weapon back.
+- **Not measured:** frame time, and the level change at 6, 15 and 40 m.
+
 ---
 
 # Study (18/12/2026)

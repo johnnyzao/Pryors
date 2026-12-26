@@ -7,7 +7,7 @@ def tex(k,cs):
     t=n.nodes.new('ShaderNodeTexImage');t.image=bpy.data.images.load(T+k+'.png');t.image.colorspace_settings.name=cs;t.image.pack();return t
 n.links.new(tex('BaseColor','sRGB').outputs[0],b.inputs['Base Color']);r=n.nodes.new('ShaderNodeSeparateColor');n.links.new(tex('ORM','Non-Color').outputs[0],r.inputs[0]);n.links.new(r.outputs[1],b.inputs['Roughness']);n.links.new(r.outputs[2],b.inputs['Metallic'])
 k=n.nodes.new('ShaderNodeNormalMap');n.links.new(tex('Normal','Non-Color').outputs[0],k.inputs[1]);n.links.new(k.outputs[0],b.inputs['Normal'])
-get=lambda p,L:bpy.data.objects[f'{NAME}_{p}_L{L}']
+get=lambda p,L:bpy.data.objects[f'{NAME.upper()}_{p}_L{L}']
 for o in bpy.data.objects:
     if o.type=='MESH':o.hide_viewport=o.hide_render=False;o.data.materials.clear();o.data.materials.append(m);o.data.polygons.foreach_set('material_index',[0]*len(o.data.polygons))
 def sel(q):
