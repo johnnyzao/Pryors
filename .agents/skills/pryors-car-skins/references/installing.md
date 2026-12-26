@@ -7,12 +7,9 @@ Only after the player approves. The pieces and the runtime rules are in [Skins](
 3. A row at the end of `APryorsCar::Skins()`. The number is replicated: never reorder.
 4. `python -B Tests/car_skin.py <car> --sheet output/<name>.png` and look at the picture, near and far. Then the car tests and the build through the project tool.
 
-**What the installer does not cover yet.** Solve both before a car that needs them, and do not install a skin with a missing piece:
+**Lids and wings.** Parts called `Bay.<part>` in the layout, such as the rear lid and the wing of the Lambo, get their own `<car>Bay.fvs`. `skin.py mesh` writes it by itself and the game reads it when it exists. In the game files the roof, the mirrors and the wing are already in the `paint` slot. The sheet count of the full car, with the bay, must equal the drawn faces printed at the end.
 
-- `skin.py` reads `<car>.fvc` and its far levels, never `<car>Bay.fvc`. The rear lid and the wing of the Lambo are there. `PryorsFleetMeshes::LoadSkin` has the same limit.
-- `skin.py` only gives a place to faces of the `paint` slot. The roof and mirrors of the Lambo are not `paint`, so they would keep their plain colour although the preview draws them. Check also that `M_CarSkin` does not hide the drawing where the car had no paint.
-
-**Who wears it.** Breakout is on the first car of every player, through `StarterSkin`. A skin for another car has no way to be obtained yet. Install it so that it can be chosen, and ask the player where it should appear instead of deciding.
+**Who wears it.** Breakout is on the first car of every player, through `StarterSkin`. With its row in `Skins()`, any other skin appears by itself at the TestZone car dealer. Each car keeps the one it wears (`UPryorsConnection::CarSkin`, saved by asset name on the machine). The dealer lists every installed skin, so do not add the row before the player approves the drawing. The menu STORE sells none: ask the player before selling one.
 
 Do not touch collisions, damage, springs, sounds or saved coat numbers. A car without a skin must load nothing new.
 

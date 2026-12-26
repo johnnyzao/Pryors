@@ -44,8 +44,8 @@ Known traps of other cars:
 
 - **Low sports cars** have no roof line at the height of the Tartan, and the engine lid is behind the glass. Use `meio` and `asa`.
 - **Wheels** differ: 26 cm of radius on the Tartan, 34 on the Lambo. Set `quadros.roda`.
-- **Lambo**: the doors are scissors. Put `"portas": "tesoura"` at the top of `skins.json`. The roof, mirrors, wing and rear lid are drawn in the preview but not yet by the installer: see [Installing](installing.md).
-- Only the Tartan has gone through the whole path. The Lambo was set up in its own session. For another car, expect to correct measures on the first guide picture, and check with a pattern of 20 cm squares, one colour per frame, before drawing.
+- **Lambo**: the doors are scissors. Put `"portas": "tesoura"` at the top of `skins.json`. The top of its rear bumper lies almost flat and stretched the drawing of the sides: `prateleira` draws it with the rear.
+- The Tartan and the Lambo have gone through the whole path, and their zones are in `assets/zonas/`. For another car, expect to correct measures on the first guide picture, and check with a pattern of 20 cm squares, one colour per frame, before drawing.
 
 ## Draw
 

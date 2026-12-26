@@ -21,6 +21,7 @@ MEDIDAS = dict(ombro=[[-215, 70], [-190, 82], [-150, 88], [150, 88], [190, 82], 
                pecas_capo=["Hood"], pecas_espelho=["Front-1", "Front1"], quadros={},
                meio=None,    # carros baixos: [x, meia largura] do que se desenha visto de cima; à frente de capo_x é capô, atrás é tejadilho
                meio_z=None,  # [x, altura] acima da qual isso vale
+               prateleira=None,  # [x, meia largura, z0, z1] do para-choques de trás que se desenha com a traseira
                asa=None)     # material da asa: tem lugar próprio na folha, porque tapa a tampa que está por baixo
 
 
@@ -150,13 +151,18 @@ def build(data, zone, part, pivots, rules, out, slot=None):
     frame[np.isin(at_part, M["pecas_capo"])] = "capo"
     frame[~np.isin(at_part, M["pecas_capo"]) & (N[..., 0] > .62) & (P[..., 0] > M["frente_x"])] = "frente"
     frame[(N[..., 0] < -.6) & (P[..., 0] < M["tras_x"]) & ~(high & (N[..., 2] > .62))] = "tras"
+    shelf = np.zeros(frame.shape, bool)
+    if M["prateleira"]:  # o que olha para cima no para-choques de trás esticava o desenho dos lados
+        x0, wide, z0, z1 = M["prateleira"]
+        shelf = (P[..., 0] < x0) & (abs(P[..., 1]) < wide) & (P[..., 2] > z0) & (P[..., 2] < z1)
+        frame[shelf] = "tras"
     for a, b in (("espelhoE", "esquerda"), ("espelhoD", "direita"), ("roda", "roda")):
         frame[at_label == a] = b
     X, Y, Z = np.moveaxis(P, -1, 0)
     t = side_height(P)
     pivot = centre[face, 0]
     turn = np.where(pivot[..., 1] < 0, -1, 1)
-    where = dict(esquerda=(-X, t), direita=(X, t), capo=(-Y, -X), tejadilho=(Y, X), frente=(-Y, Z), tras=(Y, Z), roda=(turn * (X - pivot[..., 0]), Z - pivot[..., 2]))
+    where = dict(esquerda=(-X, t), direita=(X, t), capo=(-Y, -X), tejadilho=(Y, X), frente=(-Y, Z), tras=(Y, Z + np.where(shelf, np.maximum(0, X + 230) * .7, 0)), roda=(turn * (X - pivot[..., 0]), Z - pivot[..., 2]))
     U, V, which = np.zeros(X.shape, "f4"), np.zeros(X.shape, "f4"), np.zeros(X.shape, "i1")
     for i, k in enumerate(QUADROS):
         f = frame == k
