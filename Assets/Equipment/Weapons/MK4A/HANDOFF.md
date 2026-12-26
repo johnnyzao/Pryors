@@ -206,3 +206,41 @@ I validated in Chrome at 1600×900: the layout, the navigation, the 360°, the p
   - charm `Tag` {13,-2.9,12.7};
   - attachments Layout[0] {10.8,18,-7.1,13.4,.40,3.2} (top mount, magazine and tip of the barrel);
   - reload: magazine island {12,24,-11,1,12} and pin {8,2.6,12.7}.
+
+## 12. Clean base with four levels · 26/12/2026
+
+**State:** look approved by the player on 26/12/2026 and imported the same day. The player saw it in the game and closed it ("Está incrivel!"). It replaces section 10 in the art; the design, scale, pivot, magazine cut and sounds are the same.
+
+Why: the game runs in SM5, where Nanite does not work, so it was drawing the automatic fallback of the HD mesh (11 596 triangles, with melted faces). This is a clean mesh made for that job.
+
+- Sources in `Base/`: `METHOD.md` (how it was made, on the day), `method/` (the scripts as they were for this weapon; the live ones are in the skill `pryors-weapons`) and `MK4A/` (pieces, drawn relief, UV, levels, `.blend`, textures and FBX). The 4096 bake is not kept: `bake.py` and `bake_colour.py` make it again from `HD/MK4A.blend`. `Zones` and `Mask` are for making skins and are not in the game, and neither is the test skin.
+- **The mesh and the UV are frozen.** Every skin depends on them. Do not run `make.py` on this weapon again.
+- Assets, with the same names:
+
+| Asset | Triangles per level | Before |
+| --- | --- | --- |
+| `SM_MK4A` | 13 925 · 6 483 · 2 695 · 469 | 11 596 |
+| `SM_MK4A_Fixed` | 13 609 · 6 327 · 2 627 · 441 | 12 502 |
+| `SM_MK4A_Piece` | 316 · 156 · 68 · 28 | 1 726 |
+
+- Nanite off, one material slot, one UV channel, no collision and no sockets, as before.
+- Levels start at a screen size of 1, 0.125, 0.05 and 0.019: about 6, 15 and 40 m from the camera at 94°. The magazine is smaller, so its numbers are 0.0245, 0.0098 and 0.0037: in a reload it changes level at the same distances as the weapon.
+- Textures at 2048. `T_MK4A_RM` keeps its name because the store finish `M_TideFinish` looks for it, and now R is the corner shade, connected to Ambient Occlusion in `M_MK4A`. The normal is the OpenGL sheet with the green flipped by the asset, as before.
+- `Base/import_base.py` does the import and `Base/read_MK4A.py` reads back what was saved. It was run in a separate project with the same `/Game` path and the files were copied, because Unreal crashes when it reimports over the old Nanite mesh.
+
+### Fit, measured on the mesh
+
+Old and new differ by at most 0.2 cm at the support hand (X 29 to 37), the grip, the muzzle, the top mount, the charm and the magazine. The box is X −25.25…58.66, Y ±4.80, Z −10.16…22.25, against −25.30…58.70, ±4.86, −10.20…22.25. No number in the code changed. The weapon is not mirrored: the parts that exist on one side only are on the same side.
+
+### Who else uses it
+
+- `PryorsReloadView.cpp` and `PryorsShipyard.h`: same paths, nothing to change.
+- `PryorsMatine.cpp` still hangs `/Game/Pryors/Shipyard/SM_MK4A`, an older weapon, on the board of the cinema. `Tools/studio.py` reads old GLB files. Neither shows this mesh.
+
+### Not confirmed one by one
+
+The player accepted the weapon in the game without listing what they looked at. Still open: hands and accessories in motion, reload, weapon at a distance when the level changes, store finish and frame time.
+
+### Going back to the HD weapon
+
+Take `Content/Pryors/Equipment/Weapons/MK4A` from commit `f7eaaa17`. Do not run `import_MK4A.py` without `-MK4AVerify`: it puts the HD weapon back.

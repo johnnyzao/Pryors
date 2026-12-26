@@ -51,6 +51,8 @@ For a drawing over a whole car (skin, livery, wrap or decals), all agents and su
 
 To create, rebuild or repair cars and other bodied vehicles, including from a Tripo model, all agents and subagents read and apply [pryors-vehicles](.agents/skills/pryors-vehicles/SKILL.md) together with the concept process below.
 
+To create, rebuild or lighten the 3D base of a weapon, including its UV, textures, levels and import, all agents and subagents read and apply [pryors-weapons](.agents/skills/pryors-weapons/SKILL.md). It follows the approved MK4-A.
+
 To create, redesign or adjust modular clothing and wearable accessories on the Humanoits, use [pryors-wardrobe](.agents/skills/pryors-wardrobe/SKILL.md) autonomously.
 
 To create, replace or put in the game any decoration piece, such as furniture, shop, bank or hospital equipment and street props, all agents and subagents read and apply [pryors-decor](.agents/skills/pryors-decor/SKILL.md). It follows the approved chest of drawers, with a Nano Banana image, and gives the gates the player opens.
