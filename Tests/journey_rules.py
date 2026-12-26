@@ -11,7 +11,7 @@ TESTS = Path(__file__).resolve().parent
 ROOT = TESTS.parent
 
 
-def prepare(dest, source, overlay):
+def prepare(dest, source, overlay, live_current=False):
     def read(rel):
         path = overlay / rel if overlay and (overlay / rel).is_file() else source / rel
         return path.read_text(encoding="utf-8-sig")
@@ -25,9 +25,12 @@ def prepare(dest, source, overlay):
     designs = read(equipment + "Shipyard.h").split("Designs[]={", 1)[1].split("};", 1)[0]
     names = re.findall(r'\{\s*TEXT\("[^"]+"\),\s*TEXT\("([^"]+)"\)', designs)
     assert names, "Missing weapon definitions"
+    pistol = re.search(r"inline constexpr bool IsPistol\(int32 \w+\)\s*\{[^{}]+\}",
+                       read(equipment + "Shipyard.h"))
     write("PryorsShipyard.h", '#pragma once\nnamespace Shipyard { struct Design {const char* Name;};'
           ' inline constexpr Design Designs[]={' + ",".join('{"'+n+'"}' for n in names)
-          + '}; constexpr int Count=std::size(Designs); }')
+          + '}; constexpr int Count=std::size(Designs); '
+          + (pistol[0] if pistol else '') + ' }')
     header = read(equipment + "Caldera.h")
     kinds = header[header.index("enum EKind"):header.index("const TCHAR* Label")]
     write("PryorsCaldera.h", "#pragma once\nnamespace Caldera {" + kinds +
@@ -46,8 +49,17 @@ def prepare(dest, source, overlay):
         allowed = travel[travel.index("bool PryorsTravel::Allowed"):travel.index("bool PryorsTravel::Go")]
         house = travel[travel.index("PryorsTravel::EPlace PryorsTravel::Start"):]
         write("LocalTravel.cpp", '#include "PryorsTravel.h"\n#include "PryorsProfile.h"\n' + allowed + house)
-        storage = "Modes/Home/PryorsStorage.h"
-        write(storage, read("Gameplay/" + storage))
+        if live_current:
+            for name in ("Gameplay/PryorsCity.h", "Gameplay/PryorsHomeStore.h",
+                         "Gameplay/PryorsHomeStore.cpp"):
+                write(Path(name).name, read(name))
+        if (source / "Gameplay/Modes/Home/PryorsStorage.h").is_file():
+            write("Modes/Home/PryorsStorage.h", read("Gameplay/Modes/Home/PryorsStorage.h"))
+    if 'Heists/' in read("Gameplay/PryorsFieldGrid.h") + read("Gameplay/PryorsFieldGrid.cpp"):
+        for name in ("Gameplay/Heists/Events/EventRules.h", "Gameplay/Heists/TierTwo.h",
+                     "Gameplay/Heists/TierOne.h", "Gameplay/Heists/HouseRules.h",
+                     "Gameplay/Heists/HeistContracts.h"):
+            write(Path(name).relative_to("Gameplay").as_posix(), read(name))
     if not overlay or '#include "PryorsFpsRules.h"' in read("Core/PryorsProfile.cpp"):
         fps = read(equipment + "FpsRules.h")
         write("PryorsFpsRules.h", '#pragma once\n#include "CoreMinimal.h"\n' +
@@ -61,20 +73,33 @@ def prepare(dest, source, overlay):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("--source", type=Path, default=ROOT / "Source/Pryors")
+    parser.add_argument("--source", type=Path, help="Source/Pryors directory under review")
     parser.add_argument("--overlay", type=Path, help="Explicit alternative source tree for pending contracts")
+    parser.add_argument("--current", action="store_true", help="Check only the current game rules")
     police = parser.add_mutually_exclusive_group()
     police.add_argument("--original", dest="original", action="store_true", help="Fixed arrest payment and no police quota (default)")
     police.add_argument("--quota", dest="original", action="store_false", help="Check the separate 20 percent and limited seats specification")
     parser.set_defaults(original=True)
     parser.add_argument("--disk", action="store_true", help="Run the standalone Windows persistence regression only")
     args = parser.parse_args()
+    if args.current and (args.overlay or args.disk):
+        parser.error("--current cannot be combined with --overlay or --disk")
     output = ROOT / "output"
     output.mkdir(exist_ok=True)
+    source = (args.source or ROOT / "Source/Pryors").resolve()
+    profile = Path("Core/PryorsProfile.cpp")
+    if args.disk:
+        path = args.overlay / profile if args.overlay and (args.overlay / profile).is_file() else source / profile
+        if "FProfileDisk" not in path.read_text(encoding="utf-8-sig"):
+            print(f"INCOMPLETE: {path} does not implement FProfileDisk. No disk test was executed.")
+            return 3
+    planned_storage = source / "Gameplay/Modes/Home/PryorsStorage.h"
+    live_current = args.current or (not args.overlay and not args.disk and not planned_storage.is_file())
     with tempfile.TemporaryDirectory(dir=output, prefix="journey-") as tmp:
         dest = Path(tmp)
-        prepare(dest, args.source, args.overlay)
-        for file in ("CoreMinimal.h", "ProfileDisk.cpp" if args.disk else "Journey.cpp"):
+        prepare(dest, source, args.overlay, live_current)
+        test_file = "ProfileDisk.cpp" if args.disk else "Current.cpp" if live_current else "Journey.cpp"
+        for file in ("CoreMinimal.h", test_file):
             shutil.copy(TESTS / "Journey" / file, dest)
         cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /DPRYORS_PROFILE_RULES_ONLY /Fe:journey.exe *.cpp"
         table_cash = "int32 TableCash" in (dest / "PryorsProfile.h").read_text(encoding="utf-8")
@@ -83,7 +108,7 @@ def main():
                          "Misc/Paths.h", "Windows/WindowsHWrapper.h"):
                 (dest / name).parent.mkdir(exist_ok=True)
                 (dest / name).touch()
-            cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /Fe:journey.exe ProfileDisk.cpp PryorsFieldGrid.cpp"
+            cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /Fe:journey.exe ProfileDisk.cpp PryorsFieldGrid.cpp PryorsShops.cpp"
         if table_cash:
             cmd += " /DJOURNEY_TABLE_CASH"
         if args.original:
@@ -98,15 +123,16 @@ def main():
             cmd = f'call "{vs}\\VC\\Auxiliary\\Build\\vcvars64.bat" && {cmd}'
         subprocess.run(cmd, shell=True, cwd=dest, check=True)
         profiles = []
-        if not args.overlay and not args.disk:
+        if not live_current and not args.overlay and not args.disk:
             samples = [dict(credits=200000, house=True, bica=True),
                        dict(rifle=True, pills=2, plates=1), dict(rifle=True, utility=True),
                        dict(bag=1, vest=7, rifle=True, plates=4, pills=2, credits=7301,
-                            house=True, stash=(journey_profile.Item(7, 14, 33),), in_bay=True)]
+                            house=True, stash=(journey_profile.Item(7, 13, 33, rarity=2),), in_bay=True)]
             samples += [dict(bag=i, vest=max(7,i+5), plates=5) for i in range(1, 6)]
             samples += [dict(duty=1798, rifle=True), dict(bag=1, plates=3, pills=2)]
             if table_cash:
                 samples += [dict(house=True, table_cash=2659, bica=owned) for owned in (True, False)]
+            samples.append(dict(tools=(100, 101, 106), personal=True, drill_uses=2))
             for i, sample in enumerate(samples):
                 name = str(i)
                 journey_profile.seed(dest, name, **sample)
@@ -114,7 +140,13 @@ def main():
                 assert profile.credits == sample.get("credits", 10000)
                 assert profile.table_cash == sample.get("table_cash", 0)
                 profiles.append(journey_profile.path(dest, name))
-        return subprocess.run([dest / "journey.exe", *profiles], cwd=dest).returncode
+        result = subprocess.run([dest / "journey.exe", *profiles], cwd=dest).returncode
+        if result:
+            return result
+        if live_current and not args.current:
+            print(f"INCOMPLETE: current rules passed. Full Journey requires {planned_storage} and the planned profile and travel implementation.")
+            return 3
+        return 0
 
 
 if __name__ == "__main__":

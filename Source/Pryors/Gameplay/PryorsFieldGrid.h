@@ -105,6 +105,11 @@ namespace PryorsFieldGrid
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
     enum ERarity : uint8 { Common, Uncommon, Rare, Epic, Covert, Legendary, RarityCount };
+    constexpr ERarity LootRarity(int32 Roll)
+    {
+        return Roll<7500 ? Uncommon : Roll<9400 ? Rare : Roll<9950 ? Epic : Roll<9995 ? Covert : Legendary;
+    }
+
     // Lowest rarity a weapon design can have: the sniper (AWX) starts at Covert, the rifles (KA-47, MK4-A)
     // at Epic and every other weapon at Common. All reach Legendary.
     uint8 LowestRarity(int32 Design);

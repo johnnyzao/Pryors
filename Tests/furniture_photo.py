@@ -3,7 +3,6 @@
 python Tools/RunTest.py -n 1 -- Tests/furniture_photo.py MODEL --development    MODEL is 0 to 41, the inventory row minus one.
 """
 import re
-import shutil
 import sys
 import tempfile
 import time
@@ -12,23 +11,14 @@ from pathlib import Path
 model = int(sys.argv.pop(1))
 import open_bay as bay
 import heist_network as h
+from furniture_capture import capture_shot
 
 h.bay = bay
 who = "photo"
 
 
 def shot(name):
-    source = bay.folder / f"{who}.cmd.png"
-    source.unlink(missing_ok=True)
-    bay.send(who, f"shot {name}")
-    until = time.monotonic() + 20
-    while time.monotonic() < until:
-        if source.exists() and source.stat().st_size:
-            time.sleep(.3)
-            shutil.move(source, bay.folder / f"{name}.png")
-            return
-        time.sleep(.2)
-    raise TimeoutError(name)
+    capture_shot(bay.folder, who, bay.send, name)
 
 
 def turn(state):

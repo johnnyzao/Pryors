@@ -1305,6 +1305,7 @@
 {TEXT("Sets your default over-the-shoulder camera side. You can still swap sides mid-match with the switch shoulder key."),TEXT("Define o lado predefinido da câmara sobre o ombro. Podes trocar de lado durante a partida com a tecla respetiva.")},
 {TEXT("Mouse multiplier when looking through a sniper scope. At 1.00, aim slows down in proportion to the zoom."),TEXT("Multiplicador do rato ao usar miras telescópicas. Em 1,00, a mira abranda na mesma proporção do zoom.")},
 {TEXT("Buy the house first"),TEXT("Compra primeiro a casa")},
+{TEXT("Finish your visit first."),TEXT("Termina primeiro a tua visita.")},
 {TEXT("This guild is full."),TEXT("Esta guilda está cheia.")},
 {TEXT("The squad is full."),TEXT("A esquadra está cheia.")},
 {TEXT("That tag is taken. Choose another."),TEXT("Essa sigla já está em uso. Escolhe outra.")},

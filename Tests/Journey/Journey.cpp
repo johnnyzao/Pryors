@@ -120,9 +120,9 @@ void Profile()
 void Shops()
 {
     using enum EShop;
-    constexpr int normal[]={0,1200,5000,9000,15000,40000,4000,7500,10000,15000,40000,
+    constexpr int normal[]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
                             0,0,750,0,0,0,350,180,180,25000,150};
-    constexpr uint8 grades[]={0,1,1,2,3,5,1,1,2,3,5,0,0,2,0,0,0,2,3,1,5,1};
+    constexpr uint8 grades[]={0,0,1,2,3,5,0,1,2,3,5,0,0,2,0,0,0,2,3,1,5,1};
     static_assert(std::size(normal)==T::Count && std::size(grades)==T::Count);
     const std::map<FString,std::vector<int>> weapons={
         {"PX9-S",{1500,3000,6000,12000,24000}},{"Desert Hawk",{2000,4000,8000,16000,32000}},
@@ -159,6 +159,8 @@ void Shops()
         {
             uint8 r=grades[k];
             int price=normal[k];
+            if(Describe(k).Rarity!=r || T::Price[k]!=price)
+                std::printf("Trade item %d grade %d price %d\n",k,Describe(k).Rarity,T::Price[k]);
             CHECK(Describe(k).Rarity==r && T::Price[k]==price);
             if(T::Wear(k)) price=legal==(r<=Rare)?price:0;
             else if(k==T::Plate || k==T::MedicKit || k==T::RepairKit || k==T::Pills)
@@ -170,6 +172,10 @@ void Shops()
         for(uint8 k=UtilityBase;k<AmmoBase;++k)
             if(IsUtility(k)) check(k,Describe(k).Rarity,legal?0:1500);
         for(uint8 k=PouchBase;IsPouch(k);++k) check(k,Describe(k).Rarity,!legal && k==PouchBase+2?25000:0);
+        CHECK(!PryorsFieldGrid::Valid(T::RetiredVest));
+        check(100,Uncommon,legal?100:0);
+        check(101,Uncommon,legal?400:0);
+        check(106,Epic,legal?3000:0);
         CHECK(offers.Num()==expected);
         for(const auto& offer:offers)
         {
@@ -262,7 +268,7 @@ void Pouches()
     {
         bool basic=k==T::Pills || k==T::Plate || IsAmmo(k);
         bool blue=k==T::MedicKit || k==T::RepairKit;
-        CHECK(FitsPouch(k)==(basic || blue || k==T::Cocaine || k==T::Syringe));
+        CHECK(FitsPouch(k)==(basic || blue || k==Cash || k==T::Cocaine || k==T::Syringe));
         if(basic || blue) CHECK(Describe(k).Rarity==(basic?Uncommon:Rare));
     }
     for(int grade=0;grade<3;++grade)
@@ -273,7 +279,7 @@ void Pouches()
         CHECK(CanPouch(bag,spaces,Make(3,T::Plate,2),2)==(spaces>2));
         CHECK(CanPouch(bag,spaces,Make(3,T::Pills,0),0));
         CHECK(!CanPouch(bag,spaces,Make(3,AmmoBase,1),1));
-        for(auto kind:{T::MedicKit,T::RepairKit,T::Syringe})
+        for(uint8 kind:{uint8(T::MedicKit),uint8(T::RepairKit),uint8(T::Syringe)})
         {
             CHECK(Describe(kind).Width*Describe(kind).Height==2);
             Items full;
@@ -319,6 +325,8 @@ void Travel()
     CHECK(!BuyHouse() && !p.bHouse && p.Credits==HousePrice-1);
     p.Credits=HousePrice;
     p.bInBay=true;
+    for(auto destination:{EPlace::House,EPlace::Bay,EPlace::Lobby})
+        CHECK(!Allowed(destination,&reason) && reason=="Finish your visit first.");
     CHECK(!BuyHouse() && !p.bHouse && p.Credits==HousePrice);
     p.bInBay=false;
     writable=false;
@@ -346,44 +354,57 @@ void Codec()
     p.Stash.Add(Make(6,T::Pills,59,5));
     p.Shortcuts={3,0};
     FPryorsProfile decoded;
+    // Version 1 had no ownership or drill fields. Keep its saved balance and equipment.
+    CHECK(Decode("1,9213,0,0,1,1,0,0,1,1,86,3,0,4,1,-1,0,0,0,1,431",decoded));
+    CHECK(decoded.Credits==9213 && decoded.bBica && decoded.TableCash==431 &&
+          decoded.Equipment==Fresh().Equipment);
     const auto data=Encode(p);
     CHECK(Decode(data,decoded) && Encode(decoded)==data);
-    auto reject=[&](const FString& bad){
+    auto reject=[&](const FString& bad,int line){
         decoded=p;
-        CHECK(!Decode(bad,decoded) && Encode(decoded)==data);
+        Check(!Decode(bad,decoded) && Encode(decoded)==data,__func__,line,"Invalid profile rejected without changing the destination");
     };
     for(auto invalid:{"","1200,1,0,0","1,-1","1,2147483648","1,0,0,0,0,0,0,999","1,10000,0,0,0,0,0,0,1,1,86,3"})
-        reject(invalid);
+        reject(invalid,__LINE__);
     auto bad=data;
-    bad[0]='2';
-    reject(bad);
+    CHECK(data[0]=='2');
+    bad[0]='3';
+    reject(bad,__LINE__);
     bad=data;
     bad.AppendChar(',');
-    reject(bad);
+    reject(bad,__LINE__);
     auto corrupt=p;
     corrupt.Pack[0].Id=1;
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Pouch.Add(Make(7,T::Plate,3));
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Pouch[0]=Make(5,Cash,0,1234);
-    reject(Encode(corrupt));
+    corrupt.Pouch.Add(Make(7,Cash,1,500));
+    CHECK(Decode(Encode(corrupt),decoded) && decoded.Pouch==corrupt.Pouch);
+    corrupt.Pouch.Add(Make(8,Cash,2,1));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Pouch[0]=Make(5,T::Syringe,0);
-    reject(Encode(corrupt));
+    CHECK(Decode(Encode(corrupt),decoded) && decoded.Pouch==corrupt.Pouch);
+    corrupt.Pouch.Add(Make(7,T::Plate,1));
+    reject(Encode(corrupt),__LINE__);
+    corrupt.Pouch.pop_back();
+    corrupt.Pouch[0].Cell=3;
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.bHouse=false;
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Stash[0]=Make(6,T::Harbor,24);
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Equipment[1].Loaded=31;
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Shortcuts[0]=999;
-    reject(Encode(corrupt));
+    reject(Encode(corrupt),__LINE__);
     corrupt=p;
     corrupt.Equipment[1].Rarity=0;
     CHECK(Decode(Encode(corrupt),decoded) && decoded.Equipment[1].Rarity==Epic);
@@ -451,7 +472,9 @@ int main(int argc,char** argv)
         FString data;
         file>>data;
         FPryorsProfile p;
-        CHECK(!data.empty() && Decode(data,p) && Encode(p)==data);
+        const bool matches=!data.empty() && Decode(data,p) && Encode(p)==data;
+        if(!matches) std::printf("Profile mismatch: %s\n",argv[i]);
+        CHECK(matches);
     }
     std::printf("Network profiles checked: %d\n",argc-1);
 #endif

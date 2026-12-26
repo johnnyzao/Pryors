@@ -6,15 +6,17 @@
 // What a player keeps between places. Owner: A1.
 struct FPryorsProfile
 {
-    static constexpr int32 FormatVersion=1;
+    static constexpr int32 FormatVersion=2;
     static constexpr int32 StartCredits=10000;
 
     int32 Credits=StartCredits;
+    int32 TableCash=0;
     int32 Reputation=0;
     // Active seconds on duty in the Bay not yet paid. Carries over between visits.
     int32 DutySeconds=0;
     bool bHouse=false;
     bool bArrivalSeen=false;
+    bool bBica=false;
     // Written before entering the Bay and cleared on a normal end. Still set at start-up: the game closed there.
     bool bInBay=false;
     TArray<FPryorsFieldItem> Pack,Equipment,Pouch,Stash;

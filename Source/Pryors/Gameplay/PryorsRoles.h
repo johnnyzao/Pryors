@@ -13,10 +13,15 @@ namespace PryorsRoles
     inline constexpr int32 ArrestPay=450, PlayersPerOfficer=4, SalaryPay=5000, SalarySeconds=1800, IdleSeconds=300;
     inline constexpr int32 HarmPenalty=5, KillPenalty=25, HarmCooldown=60;
 
-    // Most officers for this many players in the city, officers included: one in four, never less than one.
+    constexpr int32 ReputationLoss(bool bKilled,double SinceLastHarm)
+    {
+        return bKilled ? KillPenalty : SinceLastHarm>=HarmCooldown ? HarmPenalty : 0;
+    }
+
+    // The active rules allow every player to join the police.
     constexpr int32 PoliceSlots(int32 Players) { return Players > 0 ? Players : 1; }
     // Fixed payment per arrest.
-    constexpr int32 ArrestReward(int64 Seized) { return ArrestPay; }
+    constexpr int32 ArrestReward(int64) { return ArrestPay; }
     // Local choice made at the police station of the lobby. The server decides on arrival whether there is a place.
     bool Enlisted();
     void SetEnlisted(bool bEnlisted);

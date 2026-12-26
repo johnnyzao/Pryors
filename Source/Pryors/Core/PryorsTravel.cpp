@@ -1,12 +1,19 @@
 #include "PryorsTravel.h"
 #include "PryorsProfile.h"
 
-// Contract only. C2 replaces these bodies and keeps the signatures.
 bool PryorsTravel::Allowed(EPlace Place,FString* Reason)
 {
-    const bool bAllowed=Place!=EPlace::House || PryorsProfile::Local().bHouse;
-    if (!bAllowed && Reason) *Reason=TEXT("Buy the house first");
-    return bAllowed;
+    if (Reason) Reason->Reset();
+    const auto& Profile=PryorsProfile::Local();
+    if (Profile.bInBay)
+    {
+        if (Reason) *Reason=TEXT("Finish your visit first.");
+        return false;
+    }
+    if (Place==EPlace::Lobby || Place==EPlace::Bay) return true;
+    if (Place==EPlace::House && Profile.bHouse) return true;
+    if (Reason) *Reason=TEXT("Buy the house first");
+    return false;
 }
 
 bool PryorsTravel::Go(UObject*,EPlace) { return false; }
@@ -16,4 +23,14 @@ PryorsTravel::EPlace PryorsTravel::Start()
     return PryorsProfile::Local().bHouse ? EPlace::House : EPlace::Lobby;
 }
 
-bool PryorsTravel::BuyHouse() { return false; }
+bool PryorsTravel::BuyHouse()
+{
+    auto& Profile=PryorsProfile::Local();
+    if (Profile.bHouse || Profile.bInBay || Profile.Credits<HousePrice) return false;
+    Profile.Credits-=HousePrice;
+    Profile.bHouse=true;
+    if (PryorsProfile::Save()) return true;
+    Profile.bHouse=false;
+    Profile.Credits+=HousePrice;
+    return false;
+}

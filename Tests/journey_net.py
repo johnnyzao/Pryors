@@ -68,13 +68,13 @@ def recovery():
 def quit_and_kit():
     # Simulate the durable snapshot after a crash, never kill a user's game.
     seed(bay.folder, "solo", credits=7301, bag=1, vest=7, rifle=True, plates=4,
-         pills=2, in_bay=True, house=True, stash=(Item(7, 14, 33),))
+         pills=2, in_bay=True, house=True, stash=(Item(7, 13, 33, rarity=2),))
     bay.start("solo", BAY, *OPTIONS)
     bay.wait("solo", "PRYORS_PROFILE fresh=0 quit=1 credits=7301", 240)
     state("ready=1 .*credits=7301 pack=0 vest=0 used=0", "solo", 120)
     bay.journey("solo", "role=2 weapons=0 utilities=0 ammo=0 pouch=4 .*plates=0 kept=2")
     p = read(bay.folder, "solo")
-    assert p.house and p.stash == (Item(7, 14, 33),), p
+    assert p.house and p.stash == (Item(7, 13, 33, rarity=2),), p
     bay.retire("solo")
     before = path(bay.folder, "solo").read_bytes()
     bay.start("solo", "/Game/Pryors/Maps/TestZone?Admin?Parque", *OPTIONS)

@@ -4,8 +4,30 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsTradeRules.h"
 
+#include "PryorsRoles.h"
+
 namespace PryorsCity
 {
+    constexpr int32 AdvanceDuty(double DeltaSeconds,bool Active,double& Idle,double& Fraction,int32& DutySeconds)
+    {
+        using namespace PryorsRoles;
+        if (DeltaSeconds<=0) return 0;
+        if (Active) Idle=0;
+        else
+        {
+            if (Idle>=IdleSeconds) return 0;
+            if (DeltaSeconds>IdleSeconds-Idle) DeltaSeconds=IdleSeconds-Idle;
+            Idle+=DeltaSeconds;
+        }
+        Fraction+=DeltaSeconds;
+        const int32 Whole=int32(Fraction);
+        Fraction-=Whole;
+        DutySeconds+=Whole;
+        const int32 Periods=DutySeconds/SalarySeconds;
+        DutySeconds%=SalarySeconds;
+        return Periods*SalaryPay;
+    }
+
     enum EProfile : uint8 { Thief, Police, Civil };
     inline const TCHAR* Name(uint8 Job)
     {

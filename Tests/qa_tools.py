@@ -4,6 +4,7 @@ from pathlib import Path
 import struct
 import subprocess
 import sys
+import threading
 import tempfile
 import unittest
 from unittest.mock import patch
@@ -12,6 +13,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "Tools"))
 import QA
 import Context
+import Doctor
 
 
 class AgentChecks(unittest.TestCase):
@@ -54,6 +56,52 @@ class AgentChecks(unittest.TestCase):
         QA.save(self.folder, row)
         self.assertEqual(json.loads((self.folder / "result.json").read_text())["status"], "FAIL")
         self.assertIn("FAIL", (self.folder / row["log"]).read_text())
+
+    def test_light_checks_run_in_parallel_and_keep_order(self):
+        barrier = threading.Barrier(3)
+        calls = []
+
+        def fake(name, *args):
+            calls.append(name)
+            if name in ("languages", "agent_rules", "run_archive"):
+                barrier.wait(timeout=2)
+            return {"test": name, "status": "FAIL" if name == "run_archive" else "PASS"}
+
+        names = ["testzone", "run_archive", "agent_rules", "languages"]
+        with patch.object(QA, "execute", side_effect=fake):
+            results = QA.execute_selected(names, self.folder)
+            first = next(results)
+            self.assertEqual(first["test"], "run_archive")
+            self.assertCountEqual(calls, ["languages", "agent_rules", "run_archive"])
+            rows = [first, *results]
+        self.assertEqual([row["test"] for row in rows], ["run_archive", "agent_rules", "languages", "testzone"])
+        self.assertEqual([row["status"] for row in rows], ["FAIL", "PASS", "PASS", "PASS"])
+        self.assertEqual(calls[-1], "testzone")
+
+    def test_doctor_parallel_probes_keep_order_and_capture_errors(self):
+        barrier = threading.Barrier(2)
+
+        def version():
+            barrier.wait(timeout=2)
+            return {"branch": "main"}
+
+        def sessions():
+            barrier.wait(timeout=2)
+            raise TimeoutError("session probe timed out")
+
+        with patch.object(Doctor, "version", side_effect=version), \
+             patch.object(Doctor, "sessions", side_effect=sessions), \
+             patch.object(Doctor, "binaries", return_value={}), \
+             patch.object(Doctor, "module_status", return_value="available"), \
+             patch.object(Doctor, "bulk", return_value={}), \
+             patch.object(Doctor, "queue", return_value=[]), \
+             patch.object(Doctor, "latest", return_value={}):
+            result = Doctor.diagnose()
+
+        self.assertEqual(list(result), ["git", "engine", "binaries_utc", "editor_module",
+                                        "bulk", "queue_tickets", "sessions", "last_qa"])
+        self.assertEqual(result["git"], {"branch": "main"})
+        self.assertEqual(result["sessions"], {"error": "session probe timed out"})
 
     def test_grip(self):
         # One point on the right hand, a tetrahedron at the origin and identity bone matrices.

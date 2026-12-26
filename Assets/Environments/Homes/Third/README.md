@@ -32,3 +32,7 @@ The material connection and variation tests cover the inspection copy. These thr
 - The existing local OldRoom, OldLitter and OldMarks sheets supply the exposed wood, damp, scuffs, newspapers and taped note. No new texture, lamp or material. Small marks and papers are limited to the two near levels. The original lighting and workshop kit remain in use.
 - The active FBX names are those in plan/build.json. Access, Detail and Wear suffixes isolate revised packages from old packages held by open sessions. The fixed assembly has 18 groups sharing 17 material sheets. The retired packages are not additional placements.
 - Technical comparison in output/third-access, including clearance.py, import.log, detailimport.log, wearimport.log and the original camera set. The player retains visual sign-off.
+
+## Legacy source recovery
+
+The retained SM_ThirdAccess_OldLitter and SM_ThirdAccess_OldMarks packages predate the current placement manifest. Their missing LOD0 sources were recovered from the project packages using Unreal 5.9 FBX export without collision or extra levels. Blender 4.5 verified 728 and 380 triangles respectively and one UV layer each. These exports preserve the stored geometry, not the original FBX byte streams. The historical import hashes remain unchanged. No mesh was reimported or added to the current placement plan.

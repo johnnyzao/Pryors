@@ -297,7 +297,7 @@ int32 PryorsFieldGrid::FindStack(const TArray<FPryorsFieldItem>& Items,const FPr
 
 bool PryorsFieldGrid::FitsPouch(uint8 Kind)
 {
-    return IsAmmo(Kind) || (Kind>=PryorsTrade::RepairKit && PryorsTrade::Valid(Kind));
+    return IsAmmo(Kind) || Kind==Cash || (Kind>=PryorsTrade::RepairKit && PryorsTrade::Valid(Kind));
 }
 
 int32 PryorsFieldGrid::PouchSize(uint8 Kind)
@@ -309,8 +309,11 @@ int32 PryorsFieldGrid::PouchSize(uint8 Kind)
 bool PryorsFieldGrid::FitsPouchLimits(const TArray<FPryorsFieldItem>& Pouch,int32 Spaces)
 {
     if (Spaces<0 || Spaces>PouchCapacity || Spaces%2) return false;
+    // Two stacks of notes at most, whatever the pouch.
+    int32 Notes=2;
     for (const auto& Item : Pouch)
     {
+        if (Item.Kind==Cash && --Notes<0) return false;
         if (!FitsPouch(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
         Spaces-=PouchSize(Item.Kind);
     }

@@ -11,6 +11,20 @@ FIVE = {"Marginal do Porto", "Marginal de Gaia", "Rua dos Tanoeiros",
 
 
 def segments(five=False, network=False, kerb=False):
+    rows = _generate(five, network, kerb)
+    if network:
+        lines = rows.splitlines()
+        routes = {name: points for name, *points in (line.split() for line in lines)}
+        if not routes or len(routes) != len(lines):
+            raise ValueError("Empty route list or duplicate segment names")
+        for name, points in routes.items():
+            peer = name.removesuffix("_back") if name.endswith("_back") else name + "_back"
+            if len(points) != 6 or routes.get(peer) != points[3:] + points[:3]:
+                raise ValueError(f"Incorrect reverse segment for {name}")
+    return rows
+
+
+def _generate(five, network, kerb):
     if kerb:
         # Extend both waterfront segments past the 12 cm pavement edge.
         rows = "PortoKerb 80 391 4.02 120.8 382.4090909 4.14\n"

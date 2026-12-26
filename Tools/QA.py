@@ -11,6 +11,7 @@ import subprocess
 import sys
 import time
 import uuid
+from concurrent.futures import ThreadPoolExecutor
 
 from Context import AREAS, ROOT, areas, changes
 from Doctor import binaries, version, module_status, PACKAGE
@@ -27,6 +28,8 @@ class Check:
 CHECKS = {
     "qa": Check("qa_tools.py", r"^OK$"),
     "languages": Check("languages.py", r"^PASS \d+ texts, 0 problems"),
+    "agent_rules": Check("agent_rules.py", r"^\d+ bytes, \d+ local pages routed"),
+    "run_archive": Check("run_archive.py", r"^OK$"),
     "rules": Check("check.ps1", r"C\+\+ rules OK"),
     "queues": Check("queues.py", "hook PASS"),
     "bulk": Check("Bulk.py", "Bulk checks passed"),
@@ -37,6 +40,11 @@ CHECKS = {
     "amplitudes": Check("amplitudes.py", "PRYORS_TEST PASS amplitudes"),
     "gallery": Check("Gallery.ps1", "GALLERY_TEST PASS", 1),
 }
+
+if (ROOT / "Tests/cave_page.py").is_file():
+    CHECKS["cave_page"] = Check("cave_page.py", r"^CAVE OK$")
+
+LIGHT_CHECKS = frozenset(("languages", "agent_rules", "run_archive", "cave_page"))
 for name, scenario in {
     "testzone": "Pass", "drift": "Drift", "coast": "Coast",
     "settings": "Settings", "shoulder": "ShoulderTest -Render -NoCapture",
@@ -131,6 +139,34 @@ def save(folder, data):
     tmp.replace(folder / "result.json")
 
 
+def execute_selected(names, folder, capture=None, offline=False, releases=(), package=False):
+    """Yield results in report order, parallelizing contiguous light checks."""
+    ordered = sorted(names, key=lambda name: CHECKS[name].slots)
+    index = 0
+    while index < len(ordered):
+        name = ordered[index]
+        if name not in LIGHT_CHECKS:
+            yield execute(name, folder, capture, offline, releases, package)
+            index += 1
+            continue
+
+        end = index + 1
+        while end < len(ordered) and ordered[end] in LIGHT_CHECKS:
+            end += 1
+        group = ordered[index:end]
+        if len(group) == 1:
+            yield execute(name, folder, capture, offline, releases, package)
+        else:
+            # Each check writes a distinct log. Aggregate in the caller thread
+            # so report updates stay incremental, ordered and race-free.
+            with ThreadPoolExecutor(max_workers=min(3, len(group))) as pool:
+                futures = [pool.submit(execute, check, folder, capture, offline, releases, package)
+                           for check in group]
+                for future in futures:
+                    yield future.result()
+        index = end
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("action", choices=["affected", "run", "list"])
@@ -173,11 +209,11 @@ def main():
     if packaged:
         data["package_sha256"] = package_hash()
     save(folder, data)
-    for name in sorted(selected, key=lambda k: CHECKS[k].slots):
-        row = execute(name, folder, opt.capture.resolve() if opt.capture else None, opt.offline, opt.release, packaged)
+    for row in execute_selected(selected, folder, opt.capture.resolve() if opt.capture else None,
+                                 opt.offline, opt.release, packaged):
         data["results"].append(row)
         save(folder, data)
-        print(name, row["status"], row.get("reason", ""), flush=True)
+        print(row["test"], row["status"], row.get("reason", ""), flush=True)
     states = {row["status"] for row in data["results"]}
     if packaged and data["package_sha256"] != package_hash():
         data["error"] = "Package changed during execution"

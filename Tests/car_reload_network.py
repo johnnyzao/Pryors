@@ -50,21 +50,21 @@ def main():
             parser.error(f"Choose cars from {fleet}")
         failed = []
         for vehicle in vehicles:
-            command = [sys.executable, "-B", __file__, "--all-weapons", "--vehicle", str(vehicle),
+            worker_argv = [sys.executable, "-B", __file__, "--all-weapons", "--vehicle", str(vehicle),
                        "--lag", str(args.lag), "--port", str(args.port)]
             if args.corner:
-                command.append("--corner")
+                worker_argv.append("--corner")
             if args.trio:
-                command.append("--trio")
+                worker_argv.append("--trio")
             if args.mixed:
-                command.append("--mixed")
+                worker_argv.append("--mixed")
             print(f"Starting vehicle {vehicle} lag={args.lag}", flush=True)
             path = out / f"car-{vehicle}.txt"
             # A concurrent build can invalidate the launch between peers. Retain the
             # rejected start separately and never retry a gameplay failure here.
             for attempt in range(3):
                 with path.open("w", encoding="utf-8") as stream:
-                    result = subprocess.run(command, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
+                    result = subprocess.run(worker_argv, cwd=ROOT, stdout=stream, stderr=subprocess.STDOUT)
                 lines = path.read_text(encoding="utf-8", errors="replace").splitlines()
                 if not result.returncode or attempt == 2 or not any(
                     "Wait-PryorsModule.ps1" in line or "assert len(set(hashes))" in line or

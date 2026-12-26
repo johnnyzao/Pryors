@@ -2,29 +2,19 @@
 
 python Tools/RunTest.py -n 1 -- Tests/drawer_chest.py --development
 """
-import shutil
 import tempfile
 import time
 from pathlib import Path
 import open_bay as bay
 import heist_network as h
+from furniture_capture import capture_shot
 
 h.bay = bay
 who = h.A
 
 
 def shot(name):
-    source = bay.folder / f"{who}.cmd.png"
-    source.unlink(missing_ok=True)
-    bay.send(who, f"shot {name}")
-    until = time.monotonic() + 20
-    while time.monotonic() < until:
-        if source.exists() and source.stat().st_size:
-            time.sleep(.3)
-            shutil.move(source, bay.folder / f"{name}.png")
-            return
-        time.sleep(.2)
-    raise TimeoutError(name)
+    capture_shot(bay.folder, who, bay.send, name)
 
 
 def run():

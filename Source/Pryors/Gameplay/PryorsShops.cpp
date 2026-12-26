@@ -1,4 +1,5 @@
 #include "PryorsShops.h"
+#include "Modes/Home/PryorsStorage.h"
 #include "PryorsProfile.h"
 #include "PryorsShipyard.h"
 #include "PryorsTradeRules.h"
@@ -81,43 +82,26 @@ int32 PryorsShops::Worth(const FPryorsFieldItem& Item)
 
 PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const FOffer& Offer,bool bStash)
 {
-    if (Shop!=EShop::BlackMarket || !Profile.bHouse || !IsUtility(Offer.Kind)) return EResult::NotSold;
+    if ((Shop!=EShop::Legal && Shop!=EShop::BlackMarket) || Profile.bInBay || (Shop==EShop::BlackMarket && !Profile.bHouse) ||
+        (bStash && (!Profile.bHouse || Shop!=EShop::BlackMarket))) return EResult::NotSold;
     const int32 Cost=Price(Shop,Offer.Kind,Offer.Rarity);
-    if (Cost<=0 || Offer.Price!=Cost || Offer.Units!=1 || Offer.Rarity!=Describe(Offer.Kind).Rarity)
-        return EResult::NotSold;
+    if (Cost<=0 || Cost!=Offer.Price || Offer.Units!=(IsAmmo(Offer.Kind) ? StackLimit(Offer.Kind) : 1) ||
+        (!IsWeapon(Offer.Kind) && Offer.Rarity!=Describe(Offer.Kind).Rarity)) return EResult::NotSold;
     if (Profile.Credits<Cost) return EResult::NoCredits;
 
-    auto& Items=bStash ? Profile.Stash : Profile.Pack;
-    if (const int32 Stack=FindStack(Items,{0,Offer.Kind}); Stack!=INDEX_NONE)
-        ++Items[Stack].Count;
-    else
+    FPryorsFieldItem Item;
+    Item.Kind=Offer.Kind;
+    Item.Rarity=Offer.Rarity;
+    Item.Count=Offer.Units;
+    // Avoid reusing a shortcut or an equipped item's identity, even when buying for the house.
+    Item.Id=1;
+    auto UsesId=[&](const TArray<FPryorsFieldItem>& Items)
     {
-        // Grenades occupy one cell. The house has two contiguous pages of 30 cells.
-        int32 Id=1;
-        for (const auto* Grid : {&Profile.Pack,&Profile.Equipment,&Profile.Pouch,&Profile.Stash})
-            for (const auto& Entry:*Grid)
-            {
-                if (Entry.Id==MAX_int32) return EResult::NoSpace;
-                Id=FMath::Max(Id,Entry.Id+1);
-            }
-        FPryorsFieldItem Item{Id,Offer.Kind};
-        Item.Rarity=Offer.Rarity;
-        for (int32 Page=0;Page<(bStash ? 2 : 1);++Page)
-        {
-            const int32 Offset=Page*Capacity;
-            TArray<FPryorsFieldItem> Grid;
-            for (const auto& Entry:Items)
-                if (Entry.Cell>=Offset && Entry.Cell<Offset+Capacity)
-                    Grid.Add_GetRef(Entry).Cell-=Offset;
-            const int32 Cell=FirstFit(Grid,Item);
-            if (Cell==INDEX_NONE) continue;
-            Item.Cell=uint8(Offset+Cell);
-            Items.Add(Item);
-            Profile.Credits-=Cost;
-            return EResult::Ok;
-        }
-        return EResult::NoSpace;
-    }
+        for (const auto& Other : Items) if (Other.Id==Item.Id) return true;
+        return false;
+    };
+    while (UsesId(Profile.Pack) || UsesId(Profile.Equipment) || UsesId(Profile.Pouch) || UsesId(Profile.Stash)) ++Item.Id;
+    if (!PryorsStorage::Put(bStash ? Profile.Stash : Profile.Pack,Item,bStash)) return EResult::NoSpace;
     Profile.Credits-=Cost;
     return EResult::Ok;
 }

@@ -1,5 +1,6 @@
 """Read-only local diagnostics. No fetch, build or Unreal launch."""
 import argparse
+from concurrent.futures import ThreadPoolExecutor
 from datetime import datetime, timezone
 import json
 from pathlib import Path
@@ -85,13 +86,17 @@ def latest():
 
 def diagnose():
     data = {}
-    for key, fn in [("git", version), ("engine", lambda: read_json(ROOT / "Pryors.uproject")["EngineAssociation"]),
-                    ("binaries_utc", binaries), ("editor_module", module_status), ("bulk", bulk), ("queue_tickets", queue),
-                    ("sessions", sessions), ("last_qa", latest)]:
-        try:
-            data[key] = fn()
-        except Exception as exc:
-            data[key] = {"error": str(exc)}
+    independent = {"git": version, "sessions": sessions}
+    with ThreadPoolExecutor(max_workers=2) as pool:
+        futures = {key: pool.submit(fn) for key, fn in independent.items()}
+        checks = [("git", None), ("engine", lambda: read_json(ROOT / "Pryors.uproject")["EngineAssociation"]),
+                  ("binaries_utc", binaries), ("editor_module", module_status), ("bulk", bulk), ("queue_tickets", queue),
+                  ("sessions", None), ("last_qa", latest)]
+        for key, fn in checks:
+            try:
+                data[key] = futures[key].result() if fn is None else fn()
+            except Exception as exc:
+                data[key] = {"error": str(exc)}
     return data
 
 
