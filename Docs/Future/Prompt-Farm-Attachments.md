@@ -203,7 +203,7 @@ Direction: the basement of someone who started with four pots and lost all sense
 - **Shelf:** shows the bags piling up, in five fill levels. The locker shows the finished attachments.
 - **Electrical panel:** the point where upgrades are bought. Each purchase changes the room in the player's sight.
 - **Life:** transformer hum, fans, drips and a distant radio. Reuse sounds already approved in the project. Do not spend ElevenLabs credits. Record what was left without sound.
-- **Colour:** follow the Salt & Cobalt palette on the screens and signage. Magenta is reserved for the plants.
+- **Colour:** follow the [PRYORS identity](../Identity/README.md) on the screens and signage. Magenta is reserved for the plants.
 
 Build the furniture in Blender, from modular parts, with sources in `Assets/Environments/Farm/`. Budget of 2 000 to 10 000 triangles per part. Limit dynamic lights with shadow to four and use the rest without shadow. Measure the base FPS before and after, under the same conditions.
 

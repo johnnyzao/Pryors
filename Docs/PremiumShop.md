@@ -60,7 +60,7 @@ Limit free rewards per account and event with a unique record. Measure issuing, 
 
 ## Experience on PC
 
-Follow [Drum](Identity/Menu.md), [Container](Identity/Typography.md), [Salt & Cobalt](Identity/Salt-Cobalt-Palette.md) and [Haze](Identity/HUD.md). PRYORS title on its own. Reuse the approved menu sounds. English as the main language and optional European Portuguese, including failure messages. Guarantee mouse, keyboard, visible focus and return to the previous selection.
+Follow the [PRYORS identity](Identity/README.md). PRYORS title on its own. Reuse the approved menu sounds. English as the main language and optional European Portuguese, including failure messages. Guarantee mouse, keyboard, visible focus and return to the previous selection.
 
 | Destination | Access |
 |---|---|

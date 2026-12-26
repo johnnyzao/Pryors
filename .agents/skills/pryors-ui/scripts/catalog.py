@@ -15,16 +15,16 @@ root = project_root()
 docs = root / "Docs/Identity"
 ui = root / "Source/Pryors/UI"
 assets = root / "Assets/Interface"
-scene = docs / "Haze/InGame/scenes"
+reference = docs / "Reference"
 icons = assets / "HUD/HazeIcons"
 areas = {
-    "base": [docs/"Typography.md", docs/"Salt-Cobalt-Palette.md", ui/"PryorsFonts.h", ui/"PryorsHaze.h"],
-    "entrada": [docs/"Entry.md", docs/"Entry/Drum.jpg", ui/"PryorsIntro.cpp", ui/"PryorsMenu.h"],
-    "definicoes": [ui/"PryorsSettingsPanel.cpp", ui/"PryorsMenu.h", docs/"Entry/Drum.jpg"],
-    "hud": [docs/"HUD.md", docs/"HUD-Functions.md", scene/"bay/HUD.png", ui/"PryorsHazeHUD.cpp"],
-    "inventario": [scene/"inventory.png", assets/"Inventory", ui/"PryorsFieldInventoryUI.cpp", ui/"PryorsFieldInventoryInput.cpp"],
+    "base": [docs/"README.md", docs/"Typography.md", ui/"PryorsFonts.h", ui/"PryorsInk.h", ui/"PryorsKeyArt.h", ui/"PryorsNotice.h"],
+    "entrada": [docs/"Entry.md", reference/"menu.jpg", ui/"PryorsIntro.cpp", ui/"PryorsMenu.h"],
+    "definicoes": [ui/"PryorsSettingsPanel.cpp", ui/"PryorsSettingsBoard.cpp", reference/"paper.jpg"],
+    "hud": [docs/"HUD.md", docs/"HUD-Functions.md", reference/"keys.jpg", ui/"PryorsHazeHUD.cpp"],
+    "inventario": [reference/"item.jpg", assets/"Inventory/V3", ui/"PryorsFieldInventoryUI.cpp", ui/"PryorsFieldInventoryInput.cpp"],
     "mapa": [ui/"PryorsWorldMap.cpp", ui/"PryorsChart.h", docs/"Icons.md", icons/"Cobalt/compass.svg"],
-    "icones": [docs/"Icons.md", icons/"Cobalt", icons/"Salt"],
+    "icones": [assets/"Inventory/V3/README.md", reference/"item.jpg", docs/"Icons.md", icons/"Cobalt"],
 }
 
 if __name__ == "__main__":

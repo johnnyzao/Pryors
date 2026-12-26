@@ -5,6 +5,8 @@ description: Generate, edit, review and integrate clean Pryors sounds with Eleve
 
 # Clean Pryors sounds
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 **Player's rule:** a sound has only what the character is doing. Between the actions there is silence. No background noise, rustling clothes, zips, holster, room, echo or decorative layers, unless the player asks for them for that sound.
 
 Approved reference: [medic kit, plate and pills](../../../Assets/Shared/Audio/Consumables/README.md), Direto proposal. The kit has four sounds in five seconds: open the case, take out the dressing, stick it on, close the case. The previous version, with every layer of the gesture, was rejected as cluttered.

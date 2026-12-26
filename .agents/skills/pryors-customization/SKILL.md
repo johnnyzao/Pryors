@@ -5,6 +5,8 @@ description: Add or adjust independent options for hair, beard, eyebrows, make-u
 
 # Character customisation
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Read AGENTS.md and the applicable rules in the root. Confirm the base, the requested option and whether the delivery involves only the resource, the fitting room or also the match. For a new character use pryors-character. For clothing or accessories use pryors-wardrobe. Before producing resources apply pryors-graphics and the route in Assets.md, including the lookup of existing materials. Keep originals and licensed derivatives in local private storage. Never send them to external services, to public Git or to the package. The skill does not authorise spending. For paid or uncertain Tripo operations follow the per-operation block in AGENTS.md. Before a preview or art direction decision follow Previews.md, with explicit authorisation and Astra 6.3 low.
 
 ## Determine what can change

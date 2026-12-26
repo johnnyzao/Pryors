@@ -1,5 +1,15 @@
 # PRYORS
 
+## Identity
+
+**Mandatory for every agent and subagent, in Codex, Claude Code and any other tool.** Read [PRYORS identity](Docs/Identity/README.md) in full before proposing, making, changing or judging anything a player sees, reads or hears: menus, HUD, icons, text, 3D assets, materials, lighting, characters, skins, world, animation, sound, video and previews. Pass it on to every subagent you give such work to.
+
+- PRYORS is criminal, raw and real. Real objects, sober colour, little interface. Never cute, toy-like, neon or corporate.
+- Ink and bone for menus, keys and notices. Navy, yellow, the drum, Salt & Cobalt and Matte clay are the old game, even where old code, documents or images still show them.
+- What the player closed stays closed. If a request seems to go against it, say which decision and ask first. If the page has no answer, propose and wait. Never invent a direction.
+- Before showing a result, do the [final check](Docs/Identity/README.md#before-showing-anything): compare it with the approved image of its family, fix what fails, and name in the delivery the rules and the image you used.
+- When the player closes a new visual, text or sound decision, update that page in the same commit.
+
 ## Name and brand
 
 Decided by the player on 26 December 2026. These rules replace every older title, logo, icon and brand instruction.

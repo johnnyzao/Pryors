@@ -5,6 +5,8 @@ description: Use in Pryors when creating, adapting or choosing 3D assets, scener
 
 # Graphics decision in Pryors
 
+Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Read the root AGENTS.md, including the applicable sections beyond the automatic excerpt. Respect the Astra authorisation for art direction and previews. Technical research does not need a preview.
 
 ## Before generating

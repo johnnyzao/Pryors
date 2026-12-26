@@ -5,6 +5,8 @@ description: Create, animate, upgrade and validate PRYORS (Pryors) NPCs — from
 
 # PRYORS NPCs
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Turn static or new PRYORS NPCs into living world characters using **compositional body-region routines, real prop contacts and reactive player beats**, without sacrificing the project's anatomy, performance or determinism rules.
 
 Apply the [project rules](../../../AGENTS.md), [Studio](../../../Docs/Rules/Studio.md), [Animation](../../../Docs/Rules/Animation.md), [Development](../../../Docs/Rules/Development.md) and [Interface](../../../Docs/Rules/Interface.md). Speak to the user in European Portuguese.

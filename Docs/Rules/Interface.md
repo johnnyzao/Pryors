@@ -1,3 +1,7 @@
+## Direction
+
+The look, colours, lettering and words of every page come from [PRYORS identity](../Identity/README.md). Read it before this page. The rules below say how to build it.
+
 ## Interface research
 
 Apply [pryors-ui](../../.agents/skills/pryors-ui/SKILL.md) automatically for UI work. Check approved local decisions first. For every open UI question, consult both Game UI Database and OpenGame GUI under the [Studio lookup](Studio.md#referências-externas). This includes menus, inventory, HUD, maps, icons and transitions. Routine fixes and reuse of settled patterns need no external search.
@@ -46,7 +50,7 @@ Mandatory for every loose notice over the game or the basement, now and in the f
 
 ## Internal icons · Haze
 
-- Use the [Haze icons in Salt & Cobalt](../../Docs/Identity/Icons.md) by default. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.
+- For the small symbols of the match HUD and the map, use the [Haze icons](../../Docs/Identity/Icons.md) by default. Their colours do not carry over to menus or item icons. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.
 - For new internal icons, follow the same language of line, rounded corners and orientation accents. Keep the SVGs in the family `Assets/Interface/HUD/HazeIcons/` and check legibility at 16, 24 and 32 px. On the map, keep a dark protection behind the light glyphs.
 
 ## 2D icons of items, weapons and inventory

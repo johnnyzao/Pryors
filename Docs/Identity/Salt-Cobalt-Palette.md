@@ -1,4 +1,6 @@
-# Official Colour Palette · Salt & Cobalt
+# Match HUD signal colours · Salt & Cobalt
+
+> **No longer the palette of the game.** Since 26 December 2026 the direction is in [PRYORS identity](README.md). From this page only the signal colours of the match HUD are current, and that page lists them. The menu, the preloading, the navy surfaces and the CSS below are history. Some screens still draw them in the code: leave those until they get an approved new design, and never use them in new work.
 
 **Colour direction approved by the player on 13 December 2026** for the interface, the Haze HUD, the final menu (**Farol · Sol da Foz**) and the competitive FPS/TPS legibility of **Pryors**.
 

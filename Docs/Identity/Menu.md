@@ -1,5 +1,7 @@
 # Main menu · Basement
 
+> Read [PRYORS identity](README.md) first. New pages use Ink. The gold focus and the drum described below are what older screens still draw, not a model for new ones.
+
 Approved by the player on 22 December 2026. The main menu shows the player's own character in a closed basement, in real time. It replaces the photograph of the bay and the cylinder with bullets.
 
 - **Character.** The menu reads the saved look, with its clothes. Leaving the Wardrobe shows the new look at once.
@@ -146,6 +148,8 @@ Approved as a still on 22 December 2026 and as a playable preview on 23 December
 What is chosen is in `UI/PryorsSettingsPanel.h/.cpp` and `UI/PryorsCrosshairPage.h/.cpp`, the places on the panel in `UI/PryorsSettingsPlane.h`, the drawing in `UI/PryorsSettingsBoard.h/.cpp`, the two ways to open it in `UI/PryorsSettingsWall.h/.cpp` and the camera, door and lamp in `UI/PryorsMenuSceneSettings.cpp`. The objects and pictures are in [their folder](../../Assets/Interface/Menu/Basement/Settings/README.md). Test without the game: `python Tests/settings_page.py`.
 
 # Drum
+
+**Retired as a direction on 26 December 2026.** It records how the pages that have not changed yet are drawn. Do not use it in new work.
 
 Requested by the player on 16 December 2026: carry the language of the [entry](Entry.md) over to the menu. The Settings and the map left it on 22 and 23 December. The image shows the previous main menu, Settings and map.
 

@@ -1,5 +1,7 @@
 # PRY · Game name and icon
 
+> **History, not a reference.** The current direction is in [PRYORS identity](../../README.md). Do not take colours, shapes, lettering or mood from this page or its images.
+
 **12 December 2026 · Name still open · Study 01**
 
 [See the Lookout](Gallery/index.html#lookout) · [Compare the ten icons](Gallery/index.html#collection) · [Open the prompts](Gallery/prompts.txt) · [Download the PNGs and the prompts](Gallery/STASHOUT.zip)

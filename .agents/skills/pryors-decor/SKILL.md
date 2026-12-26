@@ -5,6 +5,8 @@ description: Take a decoration piece for the Pryors world from an idea to a fini
 
 # Pryors decoration
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Approved model for the method: the [chest of drawers](../../../Assets/Environments/Interiors/DrawerChest/README.md), with its [control sheet](../../../Assets/Environments/Interiors/DrawerChest/final/CONTROL.md) and `final/build.py`. Open them before starting. Every new piece should sit beside it and look like the same game.
 
 Apply the [root rules](../../../AGENTS.md). Read [nano-banana-blender-pbr](../nano-banana-blender-pbr/SKILL.md) for the image, the imperfection map and the visual control, [pryors-sound](../pryors-sound/SKILL.md) for any sound and [Development](../../../Docs/Rules/Development.md) before touching the game. This page gives the order, the limits and what the chest of drawers taught.

@@ -5,6 +5,8 @@ description: Create, redesign and texture ordinary elements of the Pryors scener
 
 # Blender and VibeTextureDesigner
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 In partial copies, first confirm which resources are present. If the catalogue is missing, search for the materials in `Assets/` and `Content/` and state that the complete library could not be checked. Do not infer that a texture is new. Recover the required rules and checkers before the stage that depends on them. To install VTD, consult the [Doca 07 revision](https://github.com/ViniCortez/VibeTextureDesigner/tree/cd2ed2f5855dc8ad30f9e803f1d6fb8758ac8a28#setup).
 
 Follow [Graphics](../pryors-graphics/SKILL.md) and the [VTD procedure](../../../Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner). Confirm the [preview and art direction](../../../Docs/Rules/Previews.md) conditions before any visual work. Keep the trial in its own folder in `output/`. For modules and spaces also use [City](../pryors-city/SKILL.md). Follow the process choice in [AGENTS.md](../../../AGENTS.md) by the function of the object. Use local references, documented photographs or the description in the request. No image generation and no PNG request are needed.

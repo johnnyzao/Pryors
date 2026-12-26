@@ -5,6 +5,8 @@ description: Prepare, create, fix, integrate and validate Pryors animations. Use
 
 # Pryors animation
 
+Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Start from the requested action. Only look for, imitate or adapt another animation as a model if the player indicates it, and only in the aspect requested. Without an indication, go ahead without asking for a reference. When fixing an action, observe the action itself and preserve everything outside the request.
 
 Read [AGENTS.md](../../AGENTS.md) and the applicable rules, including [Animation](../../Docs/Rules/Animation.md) and [Assets](../../Docs/Rules/Assets.md). Keep the technical mocap process, the layer composition, the weapon transition and the required regression controls. None of these determines the choreography of the new gesture. Respect the limits of study, preview, art direction and integration.

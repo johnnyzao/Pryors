@@ -235,7 +235,7 @@ Project guides are written in English.
 | [Movement](Docs/Locomotion.md) | Crouching and sliding |
 | [Guilds and squads](Docs/Guilds.md) | Guild service, emblems, invites and presence |
 | [The Cellar](Docs/Plantation.md) | Offline planting, workbenches and upgrades |
-| [Visual style](Docs/Identity/Bay-in-game.md) | World look, materials and palette |
+| [Identity](Docs/Identity/README.md) | What the game looks, reads and sounds like |
 | [Installer and releases](Docs/Installer.md) | Packaging and releasing builds to alpha testers |
 
 ## Credits and licenses

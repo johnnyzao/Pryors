@@ -5,6 +5,8 @@ description: Consults and reuses Pryors visual references and Unreal components 
 
 # Game interface
 
+Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Read the applicable AGENTS.md files and confirm the local state. The project names are search terms. Preserve the brand in use and the technical identifiers during the migration.
 
 ## Finding references

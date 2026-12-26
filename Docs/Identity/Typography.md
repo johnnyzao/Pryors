@@ -1,4 +1,6 @@
-# Typography · Contentor
+# Typography
+
+Part of [PRYORS identity](README.md).
 
 Approved by the player on 16 December 2026, in [entry study 02](../../.runtime/previews/pryors-entrada-02/index.html). It replaces Bricolage Grotesque and Roboto in the menus and in the HUD.
 

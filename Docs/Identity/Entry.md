@@ -1,5 +1,7 @@
 # Entry · Painted wall
 
+Part of [PRYORS identity](README.md).
+
 Approved by the player on 26 December 2026, with the percentage, in [PRYORS entry 01](../../.runtime/previews/pryors-entrada-01/index.html). It replaces the coin of 23 December. The spray and the blow were approved in the same study that day. It is written in the game but the player has not seen it there yet.
 
 A lamp comes on over the wall of a cell. The black letters of the approved logo are painted one after the other, and how much is painted is what has loaded. The paint runs. When everything is there, a crowbar comes in, strikes the wall and stays as the leg of the Y. The lamp goes out, and the name travels to the lower left corner of the [menu](Menu.md) and stays there as the title.

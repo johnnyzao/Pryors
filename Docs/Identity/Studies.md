@@ -1,5 +1,7 @@
 # Pryors · Identity studies
 
+> **History, not a reference.** The current direction is in [PRYORS identity](README.md). Do not take colours, shapes, lettering or mood from this page or its images.
+
 **Historical.** The user approved [C2 · Matte clay](Bay-in-game.md) in the second study. That is the reference for the menu, the HUD and the sound effects.
 
 [Open the three boards](../../../.runtime/previews/pry-identidade-01/index.html) · [A](../../../.runtime/previews/pry-identidade-01/mare-baixa.png) · [B](../../../.runtime/previews/pry-identidade-01/contramare.png) · [C](../../../.runtime/previews/pry-identidade-01/cais.png)

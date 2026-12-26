@@ -1,5 +1,7 @@
 # Pryors internal icons · Haze
 
+> The direction is in [PRYORS identity](README.md). This family stays valid for the small symbols of the match HUD and the map. It does not set the look of item icons, menus or pages.
+
 **Family approved for the interface in Salt & Cobalt.** The bag, the Tidal GT, the ferry, the lighthouse and the compass are the reference for the other icons of the game. Reuse these SVGs whenever the same motif appears in the [Haze HUD](HUD.md), on the map or in the menus.
 
 ## Choosing the background

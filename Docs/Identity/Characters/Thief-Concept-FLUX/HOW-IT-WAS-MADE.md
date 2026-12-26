@@ -1,5 +1,7 @@
 # Character concept · FLUX.1-schnell (14 December 2026)
 
+> **History, not a reference.** The current direction is in [PRYORS identity](../../README.md). Do not take colours, shapes, lettering or mood from this page or its images.
+
 `thief_front.png`: original full-body thief, at 768 × 1024, in an urban heist style (adult proportions, strong silhouette, blocks of colour and a bag on the back). It does not copy any existing character.
 
 ## Where

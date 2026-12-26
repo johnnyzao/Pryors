@@ -1,5 +1,7 @@
 # The Bay in game · study 02
 
+> **History, not a reference.** The current direction is in [PRYORS identity](README.md). Do not take colours, shapes, lettering or mood from this page or its images.
+
 Historical record. The Baia map, the generator and the Art trial were removed on 20 December 2026. The current cities are in [Two city maps](../OpenBay.md#dois-mapas-de-cidade). The visual direction still serves as a reference.
 
 > **Retired on 17 December 2026.** The player abandoned C2 · Matte clay as the direction of the game. This guide stays only as a historical record. Do not use it as a reference in new work. The new direction is still to be approved and starts with the inventory icons ([Icons](Icons.md)).

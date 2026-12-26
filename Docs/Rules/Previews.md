@@ -1,5 +1,7 @@
 ## Previews and art direction
 
+- **Identity first, in every tool.** Read [PRYORS identity](../Identity/README.md) before proposing or drawing. Five proposals are five ideas inside that direction, never a new direction. Before showing, do its [final check](../Identity/README.md#before-showing-anything) and say which approved image you compared with.
+
 - **Astra 6.3 is only mandatory in Codex.** The Astra 6.3 (`gpt-6.3-astra`) rules in this section, including prior authorisation and delegation, apply only when the request is made in Codex. In Claude Code and the other tools, the session does the previews, art direction and sound directly with its own team of agents, without asking for authorisation for Astra. The remaining rules for previews, identity and sound still apply in every tool.
 - In Codex, for PRYORS previews and art direction, use Astra 6.3 with `low` effort. When delegating, choose a `default` agent with `model="gpt-6.3-astra"` and `reasoning_effort="low"`. The `architect` role has a fixed effort of `high` and is reserved for the technical reviews provided for in the general rules.
 

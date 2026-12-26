@@ -1,5 +1,7 @@
 # Bay equipment · study 01
 
+> **History, not a reference.** The current direction is in [PRYORS identity](README.md). Do not take colours, shapes, lettering or mood from this page or its images. The object names and the game rules recorded here still stand.
+
 [Inspection and collection](../../Assets/Equipment/Revision-01/index.html#ripple) · [CSV inventory](../../Assets/Equipment/Revision-01/inventory.csv) · [Kit for Unreal 5.9](../../Assets/Equipment/Revision-01/kit.zip)
 
 **Art approved by the player · 20 of 20 · 12 December 2026.** [Revision 02](Equipment-02.md) replaces the initial uses and opens a separate decision on each rule. This page preserves the original study. The list gathers 20 equipment proposals without weapons. All the models are original static studies. The collection starts from the five types of carrier and the radio that exist in the Fitting Room. The new meshes are independent of those versions. The entries and uses below do not change the match.

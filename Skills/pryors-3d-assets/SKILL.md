@@ -5,6 +5,8 @@ description: Make or redo any 3D asset of the Pryors game, from a Nano Banana im
 
 # Pryors 3D assets · 3.1
 
+Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Apply the [root rule](../../AGENTS.md) and the [asset rules](../../Docs/Rules/Assets.md), and first check the local bases in Assets and Content. Compare licence, scale, UVs, rig, materials and adaptation cost before choosing a base. Make use of research already done. Distinguish study from implementation. In Codex confirm explicit authorisation for Astra 6.3 before art direction or preview. Do not assume authorisation from another task.
 
 ## Before modelling

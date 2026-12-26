@@ -5,6 +5,8 @@ description: Create, rebuild, repair or import Pryors hairstyles and beards for 
 
 # Pryors hair
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Hair is a few dozen to about 170 **separate locks**: curved strips in layers, each with its own path, all sharing one painted sheet. The user chose this look for Raven ("Wolf cut and Swept back are very cool"). Beards are the same idea with short cards. Hair made of strands was rejected and is gone. One static mesh, 4 000 to 6 700 triangles near, one texture for every cut.
 
 Apply the [project rules](../../../AGENTS.md) and [pryors-character](../pryors-character/SKILL.md) for the body: it makes the dressed scene from which this skill takes the head, [pryors-customization](../pryors-customization/SKILL.md) for choices and dyes. Speak to the user in European Portuguese.

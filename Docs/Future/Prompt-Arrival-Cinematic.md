@@ -65,7 +65,7 @@ Three things cannot be faked:
 - **Body:** walking and stopping start from the GASP mocap. `Content/Pryors/Motion/LocomotionGASP.bin` already has the idle and the walk. The hand gestures go on top and respect the ranges of `AGENTS.md`.
 - **Contacts:** the hand really holds the passport and the officer really holds the stamp. Nothing floats or goes through anything.
 - **Light:** automatic exposure is off and there is no Lumen. The interiors need lights of their own. Restore the menu sun at the end.
-- **Interface:** Salt & Cobalt and the house typefaces. The title Pryors stands alone, without slogans. Texts in English in the code, with translation in `PryorsPortuguese.inl`.
+- **Interface:** follow the [PRYORS identity](../Identity/README.md). The title PRYORS stands alone, without slogans. Texts in English in the code, with translation in `PryorsPortuguese.inl`.
 - **City name:** use «Bahia» on the signs and documents.
 - **Sound:** start with the project's sounds. Do not spend credits in ElevenLabs or Tripo without my authorisation.
 

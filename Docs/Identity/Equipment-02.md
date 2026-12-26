@@ -1,5 +1,7 @@
 # Bay equipment · revision 02
 
+> **History, not a reference.** The current direction is in [PRYORS identity](README.md). Do not take colours, shapes, lettering or mood from this page or its images. The object names and the game rules recorded here still stand.
+
 [Full preview](../../Assets/Equipment/Revision-02/index.html#bandage) · [CSV inventory](../../Assets/Equipment/Revision-02/inventory.csv) · [Editable kit](../../Assets/Equipment/Revision-02/kit.zip) · [Original concepts](Equipment.md)
 
 **12 December 2026. The 20 pieces of the first revision have the player's artistic approval.** The Dobra received a loose gauze end, a fabric spiral, a hem and a loop. The Meia-noite gained a coffee engraving and grooves on the lid. The Posto 9 gained topstitching and metal fittings. The touch-ups are in this revision. The approval of the concepts is recorded independently of the decisions about the rules.

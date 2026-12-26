@@ -1,0 +1,187 @@
+# PRYORS identity
+
+This is the only page that says what PRYORS looks, reads and sounds like. Read it before making or judging anything a player will see, read or hear. It gives the direction and the closed decisions. The linked pages give the measurements and the method.
+
+**Which source wins:** the player's latest words, then this page, then the page of the area, then any older document, study or image. If two of them disagree, do not choose the older one and do not mix them. Follow the order and correct the page that was wrong.
+
+## The game in one minute
+
+PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a small-time criminal who starts with little, steals, loses and comes back. Pryors is the city where it happens.
+
+- **Criminal, raw and real.** Never friendly, cute, toy-like, heroic or corporate.
+- **Real objects first.** A menu is a thing in the basement: an electrical panel, a key cabinet, a hard case, a map on a table. Progress is a phone call, a police file or a shelf of trophies, never a level bar or a progress board.
+- **Quiet.** Show only what is needed. If the player can already see it, do not write it.
+- **Used, not ruined.** Things have wear with a cause. A home is lived in and messy, never a palace.
+- **Light to run.** Few triangles, detail in the textures. Even the highest setting must stay light.
+- **Sober colour.** White, grey, black, steel, wood and muted tones. Vivid colour is a signal or belongs to a real object.
+
+| | |
+|---|---|
+| ![The PRYORS logo on a cell wall](../../Assets/Interface/Brand/Wall.png) | ![Main menu and Collection in ink and bone](Reference/menu.jpg) |
+| The brand: black paint that runs, steel crowbar | Ink menus over a real place |
+| ![Settings on an electrical panel](Reference/paper.jpg) | ![Keys painted in bone](Reference/keys.jpg) |
+| Paint covers what is chosen | Every key in the game |
+| ![The dark basement](Reference/basement.jpg) | ![The first house](Reference/home.jpg) |
+| The basement: dark, never brightened | The first house: poor, messy, real |
+| ![A sober car skin](Reference/car-skin.jpg) | ![An item icon](Reference/item.jpg) |
+| Car skin: simple, white and muted (Timberline, on the Auroch Koloss) | Item: a real thing, few big parts, black outline |
+
+## Brand
+
+- The game is **PRYORS**. The city is **Pryors**. Never write Pryors as the title or on a skin.
+- The brand is always the approved picture, `LogoLight.png` or `LogoDark.png`. Never type it in a font, redraw it or generate new letters.
+- Inside the game use the **whole word**. The Y alone is only for the program icon, the installer and Discord.
+- Do not add the brand where nobody asked for it.
+- Files and uses: [brand](../../Assets/Interface/Brand/README.md). Opening: [painted wall](Entry.md).
+
+## Colour
+
+There are two sets. Do not mix them and do not add a third.
+
+**Ink**, for menus, pages, keys and notices. In code: `PryorsInk`.
+
+| Role | Hex |
+|---|---|
+| Ink, background and letters on bone | `#0F0D0C` |
+| Wet, paint nobody chose | `#1B1816` |
+| Bone, text and choice | `#E2DCD0` |
+| Steel, secondary text | `#A39F96` |
+| Danger, only loss and errors | `#C24A38` |
+| Rust, only the cross and the stroke of a notice, never its letters | `#DE5C44` |
+
+**Match signals**, for the HUD during play. They exist to be read in a fight, not to decorate.
+
+| Meaning | Hex |
+|---|---|
+| Text and health | `#FFFFFF` |
+| Objective and warnings | `#FFC01A` |
+| Armour plates and shield | `#4AD8E8` |
+| Critical health | `#FF6B3D` |
+| Allies and the active slot | `#B8F25A` |
+| Small secondary data | `#A8BDD0` |
+
+Navy pages with yellow buttons, gold focus in menus and the word "cobalt" as a direction belong to the old game. Some screens still draw them. Leave those as they are until they get a new approved design, and never copy them into new work.
+
+## Ink
+
+- Whatever is chosen gets **painted**. On dark pages the paint is bone with ink letters, and it may run. On paper, one dry black stroke covers the choice and its letters turn to bone.
+- Paint marks a choice, a key or a danger. It is not a texture to spread over everything.
+- On the match HUD ink must be **subtle**: keys and notices, nothing more. The hotbar has none.
+- Never use a yellow box, a glowing frame, a rounded card or a gradient button to show a choice.
+- Use the shared drawings: `PryorsInk` for marks, `PryorsKeyArt` for every key, `PryorsNotice` for every notice. Rules in [Interface](../Rules/Interface.md).
+
+## Lettering
+
+| Use | Typeface |
+|---|---|
+| Titles, names, buttons and notices of the pages in the new design | Grenze Gotisch Bold, only the first letter as a capital |
+| Numbers, prices, ammunition, small labels and key captions | Barlow Condensed Bold |
+| Sentences and help | Barlow Medium |
+| Only what the police typed | Courier Prime Bold |
+
+Never set small text or numbers in Grenze Gotisch, and never a whole word of it in capitals. Pages without a new design keep their letters. Details in [Typography](Typography.md).
+
+## Words
+
+- English in the game, with the European Portuguese translation in the same piece of work. Never Brazilian Portuguese.
+- Say it in two to four plain words. No slogans, subtitles, jokes or sales language.
+- Do not announce what the player already sees or hears. Do not invent status, numbers or data.
+- Say what is missing, not only that it failed: "You need the terminal".
+- Real brands stay out. Cars and weapons have their own approved names. New car names must not look Portuguese.
+
+## Menus and pages
+
+- One real place, one strong image and very little interface. Panels over a photograph were refused as cheap.
+- **PLAY** enters the basement. Wardrobe, Season Pass and Collection are three photographs on the workbench. Settings and Quit stay apart.
+- Settings is the electrical panel, the guild is the key cabinet and the store is the hard case. Keep the objects.
+- The inventory and the city shops keep their layout and colours. Only the letters changed. Three ink redesigns were refused.
+- Home storage, the gate box and similar pages look like the game inventory, not like a big menu page.
+- No bar with keys across the whole width of a page.
+- Details in [Menu](Menu.md).
+
+## Match HUD
+
+- The scene comes first and the centre stays free.
+- Text sits directly on the image with a soft shadow. No bands, plates or boxes behind it. Slots and the minimap are the exception: grey, translucent, small corners.
+- The left column, minimap above and health below, sets the margin. New pieces align to it.
+- A caption sits **on the object** with its key. Obvious captions do not exist.
+- The hotbar is closed: six slots, white flat silhouettes when empty, effects as small boxes.
+- Technical readouts are small bare letters at the edge.
+- Basement: no HUD, only the key captions. Pipas: the normal match HUD, but nobody can fire.
+- Details in [HUD](HUD.md) and [Nametags](../Nametags.md).
+
+## Icons
+
+- **Items:** a real object that exists, reduced to a few big parts. Painted, crisp black outline, true colours and labels, light wear, soft shadow. No numbers, no frame, no invented gadget, no photographic render. Follow the [V3 recipe](../../Assets/Interface/Inventory/V3/README.md) and read it at 64, 32 and 16 px.
+- **Interface and map symbols:** simple silhouettes in one colour. Empty slots and the sound icons are flat white, with few wide cuts.
+- **Hit marks:** glove for a knock, bullet hole for a kill, shatter for a shield. Closed.
+- Rarity colours only on the cards of items that have rarity, with no halo.
+
+## 3D objects
+
+- Detail lives in the textures: relief, shade, dirt, labels and wear with a cause. Not in triangles and not in noise.
+- An inside needs things with a use, such as a hatch, a vent or words on a button. More scratches are not more detail.
+- Compare a new version with the previous one under the same light before showing it.
+- Weapons: worn real metal and polymer, never plastic. The approved base and its UV are frozen.
+- Method: [3D assets](../../.agents/skills/pryors-3d-assets/SKILL.md) and the skill of each family.
+
+## World
+
+- **Porto and Gaia by day**, never gloomy: granite, render, clay tiles, granite kerbs. Not a toy town and not a postcard.
+- **Basement:** blue-grey concrete, dark ceiling, a few warm lamps over the objects. Never brighten it.
+- **Pipas:** a closed drive-in cinema on a hill. No sea theme, coach terminal, bunting or toy colours.
+- **Homes:** they start small, poor and messy and grow. Brick or ranch comes later.
+- **Plantation:** old brick with flaking paint, terracotta floor, caged lamps and the pink light of the plants.
+- Never show an empty shell. A room is shown finished and lived in.
+
+## Characters
+
+- Only **Raven** and **Hush**. Real adult proportions and a defined body. Every new body stands and moves the same way as they do.
+- Raven is always called Raven. Her faces are named by type, never with nicknames. She has make-up, face paint and tattoos.
+- Hush has beards, scars and tattoos. Never make-up.
+- Tattoos cover the whole zone, front and back. Highlights are fine threads, never whole painted locks.
+- Weapons are carried **up**. Do not move that pose to fix a number.
+- Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
+
+## Cars and skins
+
+- New cars are built in white. Paint colours come later, in the workshop. A colour is paint, **not a skin**.
+- A car skin covers the car with one simple, sober idea on white, grey or muted tones, wheels included. The models are Redhorn and Timberline. Full illustrations and yellow, red or vivid tones were refused. Breakout, with the brand, is the exception because the player asked for it.
+- For any skin, propose three or four different styles in words and wait for the choice before drawing.
+
+## Sound
+
+- Only what is happening, with silence between actions. No cloth, room, hiss, whoosh or synthetic tones.
+- In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
+- The player's own shot never gets quieter. Birds and wind never cover footsteps.
+- Method: [Sound](../Rules/Sound.md) and [pryors-sound](../../.agents/skills/pryors-sound/SKILL.md).
+
+## Retired, never bring back
+
+| Retired | Now |
+|---|---|
+| Pryors as title, the mask with the plaster, the gold coin | PRYORS and the approved logo |
+| The drum with bullets as a menu, navy and yellow pages | Ink, one real object per page |
+| Salt & Cobalt, Sol da Foz and C2 Matte clay as directions | This page |
+| Bands, blue notices and boxes around keys | Painted keys and bare bone letters |
+| Round steel minimap | Minimap column |
+| First person, bandage, hacking items, older characters and cars 0 to 6 | Removed from the game |
+| Coach terminal, the name Matiné | Pipas |
+| Weapons carried down or resting beside walls | Carried up |
+
+The studies and images in the other folders of `Docs/Identity`, such as `Brand/2026-12-12`, `Foz`, `Haze`, `Drum`, `Characters` and the equipment studies, are history. Do not use them as a visual reference.
+
+## Before showing anything
+
+1. Read this page and the page or skill of the area.
+2. Put your result next to the approved image of the same family, at the size the player will see it.
+3. Ask: is it criminal, raw and real? Is it sober? Can anything be removed? Does it use only the colours and letters above?
+4. Fix what fails, then show it. In the delivery, name the rules you followed and the approved image you compared with.
+5. If the request goes against a closed decision, say which one and ask before starting. If this page does not answer, propose and wait. Do not invent a direction.
+
+## Keeping this page true
+
+- When the player closes a visual, text or sound decision, update this page in the same commit. Change the line that was there. Do not append a diary.
+- Approval of one screen or object is not approval of a direction for the rest.
+- Only the player opens a closed decision.
+- Keep names and measurements of other games out of this page and out of the repository.

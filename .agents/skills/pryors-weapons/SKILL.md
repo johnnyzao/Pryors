@@ -5,6 +5,8 @@ description: Build or rebuild the 3D base of a Pryors weapon with the approved m
 
 # Pryors weapons
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Apply the [root rules](../../../AGENTS.md), [Assets](../../../Docs/Rules/Assets.md) and [detail in textures](../pryors-3d-assets/references/detail.md). This skill decides the mesh, UV, textures, levels and import of a weapon.
 
 The reference is the MK4-A, approved by the player in pictures and in the game on 26 December 2026. Look at `Assets/Equipment/Weapons/MK4A/Base/` before starting another one: `MK4A/mk4a.py` and `MK4A/paint.py` are the model to follow.

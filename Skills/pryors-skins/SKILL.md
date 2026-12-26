@@ -5,6 +5,8 @@ description: Change surface patterns, fabric or PBR finishes on approved clothin
 
 # PRYORS Skins
 
+Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Use [Weapon Skins](../pryors-weapon-skins/SKILL.md) for all weapon surfaces and [Car Skins](../pryors-car-skins/SKILL.md) for vehicle graphics.
 
 Start from the approved piece. This skill contains the necessary Blender flow. It needs no concept generation, reconstruction or clothing fit. Follow the [project rules](../../AGENTS.md), including graphics, art direction and preview authorisations, and [materials](../../Docs/Rules/Assets.md). Approving a skin does not authorise changing the game, publishing or spending credits.

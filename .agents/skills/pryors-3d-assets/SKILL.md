@@ -5,6 +5,8 @@ description: Make or redo any 3D asset of the Pryors game, from a Nano Banana im
 
 # Pryors 3D assets · 3.1
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Apply the [root rule](../../../AGENTS.md), the base selection in [pryors-graphics](../pryors-graphics/SKILL.md) and the [asset rules](../../../Docs/Rules/Assets.md). Make use of research already done. Distinguish study from implementation. In Codex confirm explicit authorisation for Astra 6.3 before art direction or preview. Do not assume authorisation from another task.
 
 For ordinary scenery without a Nano Banana concept requested or approved for this version, use [Blender + VTD](../blender-vtd-pbr/SKILL.md) without asking for a PNG.

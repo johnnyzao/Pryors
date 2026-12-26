@@ -1,5 +1,7 @@
 # Bay equipment · revision 03
 
+> **History, not a reference.** The current direction is in [PRYORS identity](README.md). Do not take colours, shapes, lettering or mood from this page or its images. The object names and the game rules recorded here still stand.
+
 **Final approval.** The five backpacks of this revision were approved for the Bay. The [trade guide](../Economy.md) replaces the earlier hypotheses about acquisition and dropping. The description below records the original study.
 
 [Compare the backpacks](../../Assets/Equipment/Revision-03/index.html#ripple) · [Inventory and decisions](../../Assets/Equipment/Revision-03/inventory.csv) · [Studio kit](../../Assets/Equipment/Revision-03/kit.zip) · [Previous revision](Equipment-02.md)

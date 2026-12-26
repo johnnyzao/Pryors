@@ -5,6 +5,8 @@ description: Use in Pryors to locate urban resources, plan or build modular stre
 
 # Modular construction of Pryors
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Read [AGENTS.md](../../../AGENTS.md), the applicable rules, the [index](../../../RESOURCE_INDEX.md) and, when present, the local skill `pryors-graphics`. Use the Basement of the private base as the trial reference. For interior and exterior finishes apply the [Basement method](../../../Docs/Rules/Assets.md#método-da-cave) in the requested area. An investigation does not authorise production, import, preview, art direction or spending.
 
 ## Static search and trial

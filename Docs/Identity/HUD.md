@@ -1,4 +1,6 @@
-# Pryors HUD · Haze
+# Match HUD
+
+> Read [PRYORS identity](README.md) first. Here, the sections dated from 20 December 2026 are current and win over the older ones. Haze, Drum and Salt & Cobalt explain where a piece came from. They are not a direction for new work.
 
 **Kill feed audience.** At knock and elimination time the server sends one reliable notification per player within 150 m horizontally of the victim, including the boundary. The attacker, victim and credited assistant always receive it. Height is ignored. For a delayed elimination use the victim's current position. Run `python Tools/RunTest.py -n 4 -- Tests/DamageNet.ps1 -FeedRadius` for the three-client boundary and participant regression.
 
@@ -81,7 +83,7 @@ The photographs come from `PryorsStudio`. The game places the real model in a se
 - **The scene in the foreground.** Leave the centre free for the action. Use text directly over the image, with a soft shadow so it can be read both in the garage and in the sun. Reserve the larger surfaces for lookups.
 - **Orientation.** Place the objective and the distance in the top left corner, the compass in the centre and the lighthouse next to the place name under the objective, with the pockets below it. The top right corner is reserved for the killfeed. Show the clock when the activity justifies it. The destination marker uses the bag or ferry symbol depending on the objective. The other destinations use a diamond in Signal Cyan.
 - **Player state.** At the bottom left, combine the health value with a thin line. Each weapon shows the ammunition inside its own card, in first and third person. The reload fills a cyan line at the base of the active card. While carrying the bag, the delivery gesture takes priority. In admin sessions, **Admin** in gold follows the name above the health bar. The TestZone and the city draw no strip with shortcuts. The keys are in **Settings → Keys**.
-- **Typeface and colour.** Use the [Contentor typography](Typography.md) with the [official Salt & Cobalt palette](Salt-Cobalt-Palette.md): Salt White (`#FFFFFF`) for main text, Signal Cyan (`#4AD8E8`) for orientation and focus, Alert Orange (`#FF6B3D`) for critical health, Tactical Lime (`#B8F25A`) for active state/West, Fog (`#A8BDD0`) for metadata and Night Cobalt (`#0C1726`) for surfaces. Distinguish the main value from the caption by size and weight.
+- **Typeface and colour.** Use the [typography](Typography.md) with the [match signal colours](README.md#colour): Salt White (`#FFFFFF`) for main text, Signal Cyan (`#4AD8E8`) for orientation and focus, Alert Orange (`#FF6B3D`) for critical health, Tactical Lime (`#B8F25A`) for active state/West, Fog (`#A8BDD0`) for metadata and Night Cobalt (`#0C1726`) for surfaces. Distinguish the main value from the caption by size and weight.
 - **Map, scoreboard and settings.** Keep the scene visible at the margins, with a translucent background and a clear hierarchy of titles, values and selection. In the demonstration, try **M**, **Tab** and **Esc**.
 
 ## Crosshair

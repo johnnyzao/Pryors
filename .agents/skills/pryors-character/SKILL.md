@@ -5,6 +5,8 @@ description: Create, reshape, lighten, dress, repair or import a Pryors characte
 
 # Pryors characters
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Two characters exist, Raven (`SK_Model_F`) and Hush (`SK_Model_M`). Both came out of this method and the user approved both. Every character made here ends as **one skinned mesh of up to 12 388 triangles, dressed**, on the skeleton all characters share. Earlier methods are gone. Do not look for them in the Git history.
 
 Apply the [project rules](../../../AGENTS.md). Hair and beards belong to [pryors-hair](../pryors-hair/SKILL.md), the other half of this system: it reads the head from the dressed scene made here. Skins, scars, tattoos and saved choices belong to [pryors-customization](../pryors-customization/SKILL.md). Speak to the user in European Portuguese.

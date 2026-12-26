@@ -5,6 +5,8 @@ description: Create, adapt, review or integrate a skin, camouflage, decal, paint
 
 # PRYORS Weapon Skins
 
+Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
+
 Read the [project rules](../../../AGENTS.md), [asset rules](../../../Docs/Rules/Assets.md), [preview rules](../../../Docs/Rules/Previews.md) and [shared material library](../../../Assets/Shared/Materials/README.md). Follow the required graphics and art approvals. Design approval alone does not authorise integration, publishing or spending.
 
 ## Select the approved base
