@@ -20,7 +20,7 @@ Confirm in the code before touching anything:
 
 - `Source/Pryors/UI/PryorsBooking.h/.cpp` is the current cinematic. It plays an already rendered film, `Content/Movies/Booking.mp4`, and so **it cannot receive the player's character**. The new one has to be in 3D, in real time in Unreal.
 - The name is in `Saved/Booking.ini` and is read with `StoredName()`, used in `PryorsGuild.cpp` and `PryorsGuildPage.cpp`. The rule is 3 to 10 characters: letters, numbers, `_` or `-`.
-- `APryorsGallery::SwitchView` decides whether the Booking runs and `StartOpening()` opens the Drum. `PryorsGalleryUI.cpp` routes the painting, the keys and the mouse.
+- `APryorsGallery::SwitchView` decides whether the Booking runs and `StartOpening()` opens the menu. `PryorsGalleryUI.cpp` routes the painting, the keys and the mouse.
 - The character editor is the Wardrobe: `OpenWardrobe()`, in `PryorsGalleryInspect.cpp`, and `PryorsGalleryStreet.cpp`. It saves in `Saved/Street.ini`.
 - `PryorsStreet::Wear(Corpo, Look)` dresses the player's look over the `SK_Model_F` skeleton. That is how the body in the scene receives it.
 - The Duffel bag (`PryorsWearPack`) can serve as luggage. `UPryorsDuffelPart::Dress` only needs the body.

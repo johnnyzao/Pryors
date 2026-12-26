@@ -1,9 +1,9 @@
 ---
 name: pryors-driving-tests
-description: Use whenever changing, tuning, reviewing or testing car or motorcycle driving in Pryors, including handling regressions, fleet physics comparisons, multiplayer lag, network prediction, reconciliation, input replay and driving test reports. Excludes vehicle mesh creation and paint.
+description: Use whenever changing, tuning, reviewing or testing car or motorcycle driving in PRYORS, including handling regressions, fleet physics comparisons, multiplayer lag, network prediction, reconciliation, input replay and driving test reports. Excludes vehicle mesh creation and paint.
 ---
 
-# Pryors driving tests
+# PRYORS driving tests
 
 Work from the directory containing Pryors.uproject. Read the current AGENTS.md, applicable project rules and Docs/Identity/Vehicles.md. Preserve open user sessions. A test request permits testing and reporting. Keep tuning, implementation changes and deferred improvements separate unless requested. Use Development, the shared queue and the project Bulk process when editing or building. Confirm which module is loaded after structural changes.
 

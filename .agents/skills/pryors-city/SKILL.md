@@ -1,9 +1,9 @@
 ---
 name: pryors-city
-description: Use in Pryors to locate urban resources, plan or build modular streets, facades, interiors and blocks, or test modules in the base plantation. Excludes the plantation economy, the HUD and the interface map.
+description: Use in PRYORS to locate urban resources, plan or build modular streets, facades, interiors and blocks, or test modules in the base plantation. Excludes the plantation economy, the HUD and the interface map.
 ---
 
-# Modular construction of Pryors
+# Modular construction of PRYORS
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

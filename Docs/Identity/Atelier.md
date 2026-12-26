@@ -1,13 +1,13 @@
-# Pryors Live · Study in Unreal
+# PRYORS Live · Study in Unreal
 
 ## Seeing changes
 
 - The usual workflow uses the Unreal game window with Live Coding. [Training range](../Organization.md#atalhos-técnicos) is equivalent to `Tools/Pryors.ps1 Live -Range` and opens the Treino map directly. Dock 07 and the Showroom use the normal game palette.
 
-- [Pryors Showroom](../Organization.md#atalhos-técnicos) is equivalent to `Tools/Pryors.ps1 Live -Inventory`. It opens the inventory in UnrealEditor in game mode, with Live Coding and the normal look of the project. Esc leads to the pavilion. Another Esc opens the menu, where you can customise the character and play. The experimental atelier adjustments are restricted to training and to the full editor.
+- [PRYORS Showroom](../Organization.md#atalhos-técnicos) is equivalent to `Tools/Pryors.ps1 Live -Inventory`. It opens the inventory in UnrealEditor in game mode, with Live Coding and the normal look of the project. Esc leads to the pavilion. Another Esc opens the menu, where you can customise the character and play. The experimental atelier adjustments are restricted to training and to the full editor.
 - The executable in `Builds/Pryors/Windows` corresponds to the last delivery installed. The usual review uses the project's sources and content, without new packaging.
 
-**Play Pryors** opens the menu with `Tools/Pryors.ps1 Live -Menu`. The technical entry **Pryors Live** opens the Base directly. To create the optional shortcuts in `Tools/Shortcuts/`, run `Tools/Shortcuts.ps1 -Technical`.
+The game shortcut in the project root opens the menu with `Tools/Pryors.ps1 Live -Menu`. The technical entry **PRYORS Live** opens the Base directly. To create the optional shortcuts in `Tools/Shortcuts/`, run `Tools/Shortcuts.ps1 -Technical`.
 
 Training with the atelier profile uses `Tools/Pryors.ps1 Live -Training`. To open the full editor interface, use `Tools/Pryors.ps1 Live`. The game window runs at 1280 × 800 with a 60 FPS limit. Structural C++ changes may require a new build.
 
@@ -25,8 +25,6 @@ Adjusting the appearance does not change the collisions, the health or the netwo
 ## Reproduction and validation
 
 With the editor module up to date, run `.\Tests\Walkthrough.ps1 -Scenario Art -Render -Atelier -CaptureDirectory $pasta`, giving an existing, isolated folder. The visit passed in all eight views. In the same run three revisions appeared in the Unreal log, with HeadScale 0.87 → 0.91 → 0.87. The interactive training session recorded the start of Live Coding, the opening of the Bay and the reading of the profile.
-
-The [confirmed GT](Tryout/GT-Impact.png) and the [GT in the garage](Tryout/Garage.png) use the same SportsCar family. The lighting and the camera position are different. The instructions are in the [settings menu](Tryout/Settings.png) and in the [list of controls](Tryout/Controls.png). The [drift](Tryout/Drift.png) is a game capture.
 
 ## Studies removed from the selection
 

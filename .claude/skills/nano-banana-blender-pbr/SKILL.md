@@ -1,6 +1,6 @@
 ---
 name: nano-banana-blender-pbr
-description: Converter imagens Nano Banana em assets 3D Blender PBR do Pryors. Usar automaticamente ao pedir um item novo, refazer um modelo, criar um prop ou avaliar geração 3D no Tripo, mesmo sem imagem anexada. Exclui ícones isolados e mera importação de modelos aprovados.
+description: Converter imagens Nano Banana em assets 3D Blender PBR do PRYORS. Usar automaticamente ao pedir um item novo, refazer um modelo, criar um prop ou avaliar geração 3D no Tripo, mesmo sem imagem anexada. Exclui ícones isolados e mera importação de modelos aprovados.
 ---
 
 # Nano Banana → Blender PBR

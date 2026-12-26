@@ -6,7 +6,7 @@ This is the only page that says what PRYORS looks, reads and sounds like. Read i
 
 ## The game in one minute
 
-PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a small-time criminal who starts with little, steals, loses and comes back. Pryors is the city where it happens.
+PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a small-time criminal who starts with little, steals, loses and comes back.
 
 - **Criminal, raw and real.** Never friendly, cute, toy-like, heroic or corporate.
 - **Real objects first.** A menu is a thing in the basement: an electrical panel, a key cabinet, a hard case, a map on a table. Progress is a phone call, a police file or a shelf of trophies, never a level bar or a progress board.
@@ -28,7 +28,7 @@ PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a smal
 
 ## Brand
 
-- The game is **PRYORS**. The city is **Pryors**. Never write Pryors as the title or on a skin.
+- The game is **PRYORS**. It is the only name of the game, in titles, documents, objects and skins.
 - The brand is always the approved picture, `LogoLight.png` or `LogoDark.png`. Never type it in a font, redraw it or generate new letters.
 - Inside the game use the **whole word**. The Y alone is only for the program icon, the installer and Discord.
 - Do not add the brand where nobody asked for it.
@@ -60,14 +60,14 @@ There are two sets. Do not mix them and do not add a third.
 | Allies and the active slot | `#B8F25A` |
 | Small secondary data | `#A8BDD0` |
 
-Navy pages with yellow buttons, gold focus in menus and the word "cobalt" as a direction belong to the old game. Some screens still draw them. Leave those as they are until they get a new approved design, and never copy them into new work.
+Use only these two sets. A screen that does not match them has not been redrawn yet. Leave it until it gets an approved design and never copy its look.
 
 ## Ink
 
 - Whatever is chosen gets **painted**. On dark pages the paint is bone with ink letters, and it may run. On paper, one dry black stroke covers the choice and its letters turn to bone.
 - Paint marks a choice, a key or a danger. It is not a texture to spread over everything.
 - On the match HUD ink must be **subtle**: keys and notices, nothing more. The hotbar has none.
-- Never use a yellow box, a glowing frame, a rounded card or a gradient button to show a choice.
+- Never use a coloured box, a glowing frame, a rounded card or a gradient button to show a choice.
 - Use the shared drawings: `PryorsInk` for marks, `PryorsKeyArt` for every key, `PryorsNotice` for every notice. Rules in [Interface](../Rules/Interface.md).
 
 ## Lettering
@@ -156,20 +156,11 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - The player's own shot never gets quieter. Birds and wind never cover footsteps.
 - Method: [Sound](../Rules/Sound.md) and [pryors-sound](../../.agents/skills/pryors-sound/SKILL.md).
 
-## Retired, never bring back
+## The only reference
 
-| Retired | Now |
-|---|---|
-| Pryors as title, the mask with the plaster, the gold coin | PRYORS and the approved logo |
-| The drum with bullets as a menu, navy and yellow pages | Ink, one real object per page |
-| Salt & Cobalt, Sol da Foz and C2 Matte clay as directions | This page |
-| Bands, blue notices and boxes around keys | Painted keys and bare bone letters |
-| Round steel minimap | Minimap column |
-| First person, bandage, hacking items, older characters and cars 0 to 6 | Removed from the game |
-| Coach terminal, the name Matiné | Pipas |
-| Weapons carried down or resting beside walls | Carried up |
+What this page shows and names is the whole identity. The only reference images are the ones on this page and the ones its area pages mark as approved. Anything else you find in the code, the assets, a study or the git history is not a direction: do not copy it, quote it or propose going back to it.
 
-The studies and images in the other folders of `Docs/Identity`, such as `Brand/2026-12-12`, `Foz`, `Haze`, `Drum`, `Characters` and the equipment studies, are history. Do not use them as a visual reference.
+These were removed from the game and do not return: first person, bandages, hacking items, every character other than Raven and Hush, cars 0 to 6 and weapons carried down.
 
 ## Before showing anything
 

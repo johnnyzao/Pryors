@@ -1,6 +1,6 @@
 ---
 name: pryors-ui
-description: Consults and reuses Pryors visual references and Unreal components when implementing, comparing or checking menus, settings, inventory, HUD, map and icons of the PC game.
+description: Consults and reuses PRYORS visual references and Unreal components when implementing, comparing or checking menus, settings, inventory, HUD, map and icons of the PC game.
 ---
 
 # Game interface

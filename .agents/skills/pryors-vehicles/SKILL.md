@@ -1,9 +1,9 @@
 ---
 name: pryors-vehicles
-description: Build, rebuild or repair Pryors cars and other bodied vehicles with clean panels, paint and seams. Use when a car in the game has defects (paint split across parts, colours bleeding between materials, torn panels, jagged seams, loose triangles, holes when something opens), when a 3D car arrives as a file, from Tripo or elsewhere, and has to become a game car, or when creating a new car. Excludes paint jobs on approved bodies (pryors-skins), driving physics and audio.
+description: Build, rebuild or repair PRYORS cars and other bodied vehicles with clean panels, paint and seams. Use when a car in the game has defects (paint split across parts, colours bleeding between materials, torn panels, jagged seams, loose triangles, holes when something opens), when a 3D car arrives as a file, from Tripo or elsewhere, and has to become a game car, or when creating a new car. Excludes paint jobs on approved bodies (pryors-skins), driving physics and audio.
 ---
 
-# Pryors Vehicles
+# PRYORS Vehicles
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

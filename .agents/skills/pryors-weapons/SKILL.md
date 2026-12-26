@@ -1,9 +1,9 @@
 ---
 name: pryors-weapons
-description: Build or rebuild the 3D base of a Pryors weapon with the approved method of the MK4-A - a clean mesh of few triangles with the detail in the textures, separate steel, aluminium, polymer and rubber, four levels and a fixed UV ready for skins. Use whenever a weapon is created, rebuilt or made lighter, when a weapon looks like plastic, melted or dented, when it needs levels of detail or a UV for skins, or when its mesh is imported in the game (arma nova, refazer arma, base da arma, arma parece plástico). Excludes weapon sounds, animations, hands, damage tuning, inventory icons and drawing a skin over a finished weapon.
+description: Build or rebuild the 3D base of a PRYORS weapon with the approved method of the MK4-A - a clean mesh of few triangles with the detail in the textures, separate steel, aluminium, polymer and rubber, four levels and a fixed UV ready for skins. Use whenever a weapon is created, rebuilt or made lighter, when a weapon looks like plastic, melted or dented, when it needs levels of detail or a UV for skins, or when its mesh is imported in the game (arma nova, refazer arma, base da arma, arma parece plástico). Excludes weapon sounds, animations, hands, damage tuning, inventory icons and drawing a skin over a finished weapon.
 ---
 
-# Pryors weapons
+# PRYORS weapons
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

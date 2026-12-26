@@ -1,4 +1,4 @@
-# Pryors · Support sound V2
+# PRYORS · Support sound V2
 
 Under review in Unreal 5.9, on 14 December 2026. The [inventory by package](Audio-Inventory.csv) includes the path, the function, the duration of the new WAVs, the loops and the SHA-256 of each package. There are 359 unique packages after the integration, including the MetaSound. The 16 earlier files identified as archive remain available in the technical catalogue. The match and the showroom objects use the new versions.
 

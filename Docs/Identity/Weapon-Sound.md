@@ -1,4 +1,4 @@
-# Pryors · Sound identity of the weapons
+# PRYORS · Sound identity of the weapons
 
 **Direto 06 · Approved on 13 December 2026.** The match uses the nine WAVs of [Direto 06](WeaponSounds/Reloads-Direct.zip) in the Shipyard reloads. These files are the mandatory reference for the sound of the weapons. Before creating, reviewing or integrating audio, listen to the originals and consult the [full selection](WeaponSounds/Reloads-Selection.zip).
 
@@ -48,7 +48,7 @@ On 24 December 2026 the player chose the shot and the dry fire of the nine weapo
 
 The [reload importer](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.
 
-In the Pryors root, with `UE_ROOT` set to the Unreal 5.9 installation, the following command **only checks** the installed resources. It reopens each SoundWave, compares the exported samples with the original PCM, checks direct loading into memory and confirms the pitch and volume of the resource at 1. The Unreal 5.9 exporter goes through floating point, so the export comparison allows one 16-bit quantisation step.
+In the PRYORS root, with `UE_ROOT` set to the Unreal 5.9 installation, the following command **only checks** the installed resources. It reopens each SoundWave, compares the exported samples with the original PCM, checks direct loading into memory and confirms the pitch and volume of the resource at 1. The Unreal 5.9 exporter goes through floating point, so the export comparison allows one 16-bit quantisation step.
 
 ```powershell
 $script = (Resolve-Path 'Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py').Path
@@ -80,7 +80,7 @@ The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For
 
 The production combined buckle, ratchet, fabric, objects and fruit with local takes from Stable Audio 3 Small-SFX Base on the RTX 3060 Ti. The descriptions, the seeds and the model revision are in `FoleyCUDA/generation.json`. To reproduce the selection, use the WAVs already archived in `FoleyCUDA/`. The assembly needs neither the graphics card nor a new generation.
 
-1. Extract `Sources.zip` to an isolated folder inside `output/` in the Pryors root. Work in the extracted folder, next to `LEIA-ME.txt`.
+1. Extract `Sources.zip` to an isolated folder inside `output/` in the PRYORS root. Work in the extracted folder, next to `LEIA-ME.txt`.
 2. Use Python with NumPy, SciPy, PyAV and pyloudnorm. The reproduction was verified with Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 and pyloudnorm 0.2.0.
 3. Run `python -B Assets/Weapons/Shipyard/Audio/Lambda/reloads_preview.py --out output/recargas`. The five ZIPs and the listening bank are placed in `output/recargas/` inside the copy. The bank also contains the Anterior version.
 4. Check the SHA-256 hashes of the WAVs against the manifests. The original bank `banco.js` of Direto 06 on Windows has SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. The rebuilt ZIPs may have different internal dates. Preserve the approved archive and clean up the temporary files of the check.

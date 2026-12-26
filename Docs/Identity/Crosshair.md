@@ -1,8 +1,8 @@
-# Pryors · Crosshair
+# PRYORS · Crosshair
 
 **Default chosen by the player · 15 December 2026**
 
-Pryors starts with the original dot: 8 px at 1920 × 1080, with an outline up to 13 px, in `#F8FAFF` with a `#162237` outline at 85% opacity. It follows the window size and stays the same when aiming over the shoulder. Each player can swap it for one of their own in **Settings → Crosshair**, and **Restore original** brings it back.
+PRYORS starts with the original dot: 8 px at 1920 × 1080, with an outline up to 13 px, in `#F8FAFF` with a `#162237` outline at 85% opacity. It follows the window size and stays the same when aiming over the shoulder. Each player can swap it for one of their own in **Settings → Crosshair**, and **Restore original** brings it back.
 
 The small 4 px dot shown when aiming down the weapon's sight left with first person on 18 December 2026 ([archive](../Future/FirstPerson/README.md)). The codes still store those fields, so that codes already shared stay valid, but the game ignores them. New features do not change this default or the choice saved by the player.
 
@@ -13,7 +13,7 @@ In the AWX scope, the scope's own reticle (thin lines, marks and a red dot) repl
 The tab uses measurements in whole pixels that scale with the resolution, static or dynamic shapes, a separate colour for the outline and the crosshair dot included in the code.
 
 - **Shape.** Dot, Cross, Quadrant, Circle or Square.
-- **Movement.** **Static** never moves. **When firing** opens with each shot. **Dynamic** also opens with the movement spread that the server applies to the equipped weapon, projected with the current field of view. When standing still or aiming on the ground, that spread is zero. Crouched or walking slowly it is very small, and in the air it is wide. The opening on firing is only visual: in Pryors, firing while standing still does not deflect the shot.
+- **Movement.** **Static** never moves. **When firing** opens with each shot. **Dynamic** also opens with the movement spread that the server applies to the equipped weapon, projected with the current field of view. When standing still or aiming on the ground, that spread is zero. Crouched or walking slowly it is very small, and in the air it is wide. The opening on firing is only visual: in PRYORS, firing while standing still does not deflect the shot.
 - **Measurements.** Length or radius up to 40 px, thickness up to 12 px and gap. The cross accepts a negative gap. The dot is measured as a percentage of the original dot.
 - **Details.** Center dot, T shape and an outline that is full, only on the top and left (**Half**) or absent.
 - **Ally warning.** Off by default. It swaps the crosshair for an orange X when the shot would hit an ally. It uses the alliances of the map marks, so in the Bay it only applies between police officers.

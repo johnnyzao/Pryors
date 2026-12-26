@@ -1,6 +1,6 @@
 ---
 name: pryors-ui
-description: Use for Pryors menus, settings, inventory, HUD, maps, icons and UI transitions. Reuse approved local references and Unreal components. Automatically consult both Game UI Database and OpenGame GUI for unresolved UI decisions.
+description: Use for PRYORS menus, settings, inventory, HUD, maps, icons and UI transitions. Reuse approved local references and Unreal components. Automatically consult both Game UI Database and OpenGame GUI for unresolved UI decisions.
 ---
 
 # Game interface
@@ -20,7 +20,7 @@ After the catalogue, automatically consult both libraries for every unresolved U
 1. Search [Game UI Database](https://www.gameuidatabase.com/) by screen type or comparable PC game. Inspect the relevant states and actions.
 2. Search [OpenGame GUI](https://opengame.io/gui) through the `opengame-gui` MCP with `search_screens` or `search_sets`. Use `get_screen` for details and `get_gameplay_video` when timing matters. Use the website if MCP is unavailable. Distinguish inspired examples from original game captures.
 
-Compare how each example handles the same player task. Link the examples and state what they informed. If either library is inaccessible or has no relevant match, report the gap and continue with the other and a suitable public alternative. Keep approved Pryors decisions intact. Also use Game Accessibility Guidelines for legibility and controls or Easings for transitions when applicable.
+Compare how each example handles the same player task. Link the examples and state what they informed. If either library is inaccessible or has no relevant match, report the gap and continue with the other and a suitable public alternative. Keep approved PRYORS decisions intact. Also use Game Accessibility Guidelines for legibility and controls or Easings for transitions when applicable.
 
 ## Apply and check
 

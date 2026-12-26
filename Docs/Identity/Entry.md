@@ -16,7 +16,7 @@ A lamp comes on over the wall of a cell. The black letters of the approved logo 
 
 ## Changing the pieces
 
-The originals are in `Assets/Interface/Menu/Entry`, taken from the approved preview. In the Pryors root:
+The originals are in `Assets/Interface/Menu/Entry`, taken from the approved preview. In the PRYORS root:
 
     python Tools/Menu/build_entry_wall.py
     UnrealEditor-Cmd.exe <Pryors.uproject> -run=pythonscript -script=<Tools/Menu/import_entry_wall.py> -AllowCommandletRendering -unattended -nosplash -NoSound

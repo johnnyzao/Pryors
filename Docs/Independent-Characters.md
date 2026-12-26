@@ -24,14 +24,6 @@ The [independent study](Studies/Urban-Figures/README.md) is stored in the docume
 | [360° video](Studies/Urban-Figures/Nilo-360.mp4) and [walk script](Studies/Urban-Figures/Walk.py) | The video shows three cycles of the real geometry. Travel, speed changes, turns and carrying still have to be validated. |
 | [Third person](Studies/Urban-Figures/references/Third-person.png), [Íris with box](Studies/Urban-Figures/references/Iris-cargo.png) and [generation requests](Studies/Urban-Figures/references/Prompts.md) | Illustrations generated to study framing, clothing and weight distribution. They are not game captures. |
 
-## FLUX concept · 14 December 2026
-
-The [thief generated in FLUX.1-schnell](Identity/Characters/Thief-Concept-FLUX/HOW-IT-WAS-MADE.md) is free and has an Apache 2.0 licence. The player chose it as the base. The [prompt for Astra 6.3](Identity/Characters/Thief-Concept-FLUX/PROMPT-ASTRA.md) completes the views and takes the character to 3D inside the game.
-
-**Phase 1 approved for modelling.** [Chosen direction and FLUX references](Identity/Characters/Thief-Concept-FLUX/views/README.md). Face B, hair A and clothing from figures 2 and 5 of sheet 7. The scarf goes up during heists and rests around the neck at idle. The [local series](Identity/Characters/Thief-Concept-FLUX/views/LOCAL.md) uses FLUX.1-schnell (Apache 2.0) in GGUF Q3_K_S with stable-diffusion.cpp and CUDA on the RTX 3060 Ti. There are studies of the scarf down and up. The player chose the first local close-up and the narrow band. The [six-view sheet](Identity/Characters/Thief-Concept-FLUX/views/six-views/revision-02/README.md) was revised with the frontal face preserved, copper hair, larger bag, dark hems and adjusted three-quarter views. The player approved the faces and the size of the bag for the 3D study. Profile separate from C2.
-
-**Phase 2 under review.** [Local gallery](http://127.0.0.1:18754/index.html#frente) · [playback and limits](../.artifacts/ladrao-fase2/LEIA-ME.md). TRELLIS (MIT) preprocessed the six images, but the GPU quota prevented the generation. Independent mesh built in Blender 5.2.5 LTS (GPL), with embedded textures and WebGL inspection in Three.js (MIT). The BLEND and the GLB were reopened. Approval of the volume, retopology for deformation, material finishing and validation in Unreal are missing. No rig or animations.
-
 ## What is left to finish
 
 1. Open the Nilo concept and the two real renders side by side. Correct proportions, face, hair, hands, connection of the sleeves to the shoulders and clothing deformation. Work on folds, seams, zips and differences in shine between skin, fabric, metal and nylon.

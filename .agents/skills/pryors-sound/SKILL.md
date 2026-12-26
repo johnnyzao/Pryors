@@ -1,9 +1,9 @@
 ---
 name: pryors-sound
-description: Generate, edit, review and integrate clean Pryors sounds with ElevenLabs, with only the main actions and silence between them. Use when creating or changing any sound effect, such as consumables, equipment, interactions, weapons, vehicles or interface, and when a sound is cluttered, noisy or too loud.
+description: Generate, edit, review and integrate clean PRYORS sounds with ElevenLabs, with only the main actions and silence between them. Use when creating or changing any sound effect, such as consumables, equipment, interactions, weapons, vehicles or interface, and when a sound is cluttered, noisy or too loud.
 ---
 
-# Clean Pryors sounds
+# Clean PRYORS sounds
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

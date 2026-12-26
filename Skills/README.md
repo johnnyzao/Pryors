@@ -1,4 +1,4 @@
-# Pryors skills
+# PRYORS skills
 
 Choose the folder according to the work. Each one contains the instructions, scripts and resources of its skill.
 

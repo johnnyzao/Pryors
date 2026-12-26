@@ -48,10 +48,10 @@ Mandatory for every loose notice over the game or the basement, now and in the f
 - Say what happened in two to four words. The next step goes after " / ", on its own line. Send nothing for what is already seen or heard, and when something is missing before an action, let the caption show the dead key and say what is missing.
 - Messages inside a page, such as the feedback of a shop or of the inventory, belong to the design of that page.
 
-## Internal icons · Haze
+## Symbols of the HUD and the map
 
-- For the small symbols of the match HUD and the map, use the [Haze icons](../../Docs/Identity/Icons.md) by default. Their colours do not carry over to menus or item icons. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.
-- For new internal icons, follow the same language of line, rounded corners and orientation accents. Keep the SVGs in the family `Assets/Interface/HUD/HazeIcons/` and check legibility at 16, 24 and 32 px. On the map, keep a dark protection behind the light glyphs.
+- Follow [Symbols](../../Docs/Identity/Icons.md). Reuse the existing drawing when the meaning is the same.
+- A new symbol is a flat silhouette in one colour. Check it at 16, 24 and 32 px. On the map, keep a dark protection behind light symbols.
 
 ## 2D icons of items, weapons and inventory
 
@@ -67,7 +67,7 @@ Mandatory for every loose notice over the game or the basement, now and in the f
 
 - **Mandatory item rule:** whenever a new item, weapon, utility, equipment/shop piece, vehicle or playable object is created, it must automatically be visible and spawnable/equippable in the **Admin menu** inside **My Base** (`K`, implemented in `Source/Pryors/UI/PryorsAdminMenu.cpp`). Register the new item in its canonical table (`Shipyard::Designs`, `Caldeira`, `PryorsTrade`, `PryorsFleet::Catalog`) or as an asset under `/Game/Pryors/` — if you introduce a new family of items that does not go through those registries, also connect it to `FPryorsAdminMenu::RefreshCatalog()` and `FPryorsAdminMenu::Execute()` in the same piece of work, without the user having to ask.
 - **Folder names in the code:** all folders in `Source/Pryors/` must use English names (e.g. `Equipment`, `Modes/Simulation`, `Modes/Gallery`, `Vehicles`, `Characters`). The project and the files keep the technical name `Pryors` until the planned code rename.
-- **Game language:** English is the main language and European Portuguese is the second. Write in English, in the code, every text the player sees and add the translation in `Source/Pryors/Core/PryorsPortuguese.inl` in the same piece of work. Draw them through the existing text helpers, which already translate with `PryorsText::Show`, or call that function at a new drawing point. For signs in the scenery use `PryorsText::Sign`. Keep the internal identifiers. At the end run `python Tests/languages.py`. The approved names are in the [inventory](../../Docs/English-Inventory.md) and the title of the game is **PRYORS**. Pryors stays as the name of the city.
+- **Game language:** English is the main language and European Portuguese is the second. Write in English, in the code, every text the player sees and add the translation in `Source/Pryors/Core/PryorsPortuguese.inl` in the same piece of work. Draw them through the existing text helpers, which already translate with `PryorsText::Show`, or call that function at a new drawing point. For signs in the scenery use `PryorsText::Sign`. Keep the internal identifiers. At the end run `python Tests/languages.py`. The approved names are in the [inventory](../../Docs/English-Inventory.md) and the title of the game is **PRYORS**.
 
 ## Base HUD
 

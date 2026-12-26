@@ -5,7 +5,7 @@
 **Mandatory for every agent and subagent, in Codex, Claude Code and any other tool.** Read [PRYORS identity](Docs/Identity/README.md) in full before proposing, making, changing or judging anything a player sees, reads or hears: menus, HUD, icons, text, 3D assets, materials, lighting, characters, skins, world, animation, sound, video and previews. Pass it on to every subagent you give such work to.
 
 - PRYORS is criminal, raw and real. Real objects, sober colour, little interface. Never cute, toy-like, neon or corporate.
-- Ink and bone for menus, keys and notices. Navy, yellow, the drum, Salt & Cobalt and Matte clay are the old game, even where old code, documents or images still show them.
+- Ink and bone for menus, keys and notices. That page and its images are the only reference. A look found in older code, assets, documents or git history is not one: never copy it or propose going back to it.
 - What the player closed stays closed. If a request seems to go against it, say which decision and ask first. If the page has no answer, propose and wait. Never invent a direction.
 - Before showing a result, do the [final check](Docs/Identity/README.md#before-showing-anything): compare it with the approved image of its family, fix what fails, and name in the delivery the rules and the image you used.
 - When the player closes a new visual, text or sound decision, update that page in the same commit.
@@ -14,12 +14,12 @@
 
 Decided by the player on 26 December 2026. These rules replace every older title, logo, icon and brand instruction.
 
-- The game is **PRYORS** (*pry* + *priors*). **Pryors** is only the city inside the game, as in Porto/Gaia Police, and the technical name of folders, classes, assets and commands until the planned code rename. Do not rename those one by one.
+- The game is **PRYORS** (*pry* + *priors*). Use no other name for it, in the game or in documents. Folders, classes, assets and commands still carry the old technical name until the planned code rename. Do not rename those one by one, and never show that name to the player as the name of the game. City names already in signs and in-game texts stay as they are.
 - Inside the game, on objects, paints, signs, menus and the opening, the brand is always the **whole word** PRYORS. Never use the Y alone there and do not add the brand where nobody asked for it.
 - As a brand, the word always uses the approved letters with running paint and the crowbar as the Y: `Assets/Interface/Brand/LogoDark.png` on light surfaces and `LogoLight.png` on dark ones. Never type it in another typeface or generate new letters. Running text, the window title and documents use normal text.
 - The Y icon is only for the program icon, the installer and Discord. `Icon.png` is the official one, `IconRound.png` is for Discord and other round crops, and `IconWindows.png`, a round bone disc, is the Windows icon in every size. See the [brand files](Assets/Interface/Brand/README.md).
-- The old mask with the plaster, the gold coin with it and the Pryors wordmark are retired. Do not use them in new work. The opening is the [painted wall](Docs/Identity/Entry.md), approved on 26 December 2026.
-- Do not place the new brand on old art such as the drum or the navy and yellow pages. A screen gets a new design, with an approved preview, or stays as it is.
+- No other mark, coin, mask or wordmark represents the game. The opening is the [painted wall](Docs/Identity/Entry.md), approved on 26 December 2026.
+- Do not place the brand on a screen that has not been redrawn. A screen gets a new design, with an approved preview, or stays as it is.
 
 ## Required reading per task
 

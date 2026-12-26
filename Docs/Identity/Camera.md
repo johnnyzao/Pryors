@@ -1,8 +1,8 @@
-# Pryors · Third-person camera
+# PRYORS · Third-person camera
 
 **Identity approved · 13 December 2026 · first person removed on 18 December 2026**
 
-On foot and in vehicles, Pryors is played only in third person. The over-the-shoulder view gives peripheral vision to follow the street and teammates. Aiming with the right button moves the camera in over the shoulder. First person, with its own settings, key and arms, was removed on 18 December 2026 to simplify the design of the weapons and the models. The decisions are archived in [Future · First person](../Future/FirstPerson/README.md).
+On foot and in vehicles, PRYORS is played only in third person. The over-the-shoulder view gives peripheral vision to follow the street and teammates. Aiming with the right button moves the camera in over the shoulder. First person, with its own settings, key and arms, was removed on 18 December 2026 to simplify the design of the weapons and the models. The decisions are archived in [Future · First person](../Future/FirstPerson/README.md).
 
 ## Camera in the car
 

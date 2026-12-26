@@ -1,6 +1,6 @@
-# Pryors · Damage by distance and time to kill
+# PRYORS · Damage by distance and time to kill
 
-Decision of 19 December 2026. The Pryors values below govern the [profiles by zone](../DamageByZone.md).
+Decision of 19 December 2026. The PRYORS values below govern the [profiles by zone](../DamageByZone.md).
 
 ## How to read the balance
 

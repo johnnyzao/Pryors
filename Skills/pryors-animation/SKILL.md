@@ -1,9 +1,9 @@
 ---
 name: pryors-animation
-description: Prepare, create, fix, integrate and validate Pryors animations. Use for poses, locomotion, mocap, gestures, equipment, grips, contacts, IK, transitions, studies and movement tests of characters and animated objects.
+description: Prepare, create, fix, integrate and validate PRYORS animations. Use for poses, locomotion, mocap, gestures, equipment, grips, contacts, IK, transitions, studies and movement tests of characters and animated objects.
 ---
 
-# Pryors animation
+# PRYORS animation
 
 Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

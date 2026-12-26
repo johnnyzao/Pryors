@@ -1,10 +1,10 @@
-# Gesture 11 in Pryors
+# Gesture 11 in PRYORS
 
 The in-game bank keeps 24 actions of the gallery approved on 15 December 2026. The game reads `Content/Pryors/Motion/Gesture11.bin` through the Unreal file system. The folder is included in UFS. The game works without Chrome and without the study folder.
 
 ## Reproduce
 
-With Unreal 5.9, Chrome and Playwright, run `node Tools/Atelier/BakeGesture11.cjs` in the Pryors root. The optional second argument is the folder of the approved gallery. The exporter uses the skeleton hierarchy of the studies (`Tools/Atelier/StudyRig.json`) and checks the transforms. The 2 188 samples keep the source identifiers.
+With Unreal 5.9, Chrome and Playwright, run `node Tools/Atelier/BakeGesture11.cjs` in the PRYORS root. The optional second argument is the folder of the approved gallery. The exporter uses the skeleton hierarchy of the studies (`Tools/Atelier/StudyRig.json`) and checks the transforms. The 2 188 samples keep the source identifiers.
 
 ## Playback and limits
 
@@ -40,7 +40,7 @@ The approved jump, fall and landing come from `Content/Pryors/Motion/JumpGASP.bi
 
 To reproduce:
 1. Run `Tools/Atelier/JumpGASPExport.py` in the GASP project, with `PRYORS_SALTO_OUT` indicating the output JSON.
-2. Run `Tools/Atelier/Gesture11Ref.py` in Pryors, with `PRYORS_GESTURE11_REF` indicating the output JSON.
+2. Run `Tools/Atelier/Gesture11Ref.py` in PRYORS, with `PRYORS_GESTURE11_REF` indicating the output JSON.
 3. Run `python Tools/Atelier/BakeJumpGASP.py --gasp <gasp.json> --thief <ladrao.json> --report <relatório>`.
 
 The bake keeps the rotations within the joint limits, measured by the total angle in relation to the reference pose. It raises the pelvis where a foot would go down more than 1.2 cm below the ground and returns an error if any limit fails. `--from-gesto11` generates a file with the approved tracks, to confirm that the connected alternative stays identical to Gesture 11.

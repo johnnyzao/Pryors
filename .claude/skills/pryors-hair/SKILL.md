@@ -1,8 +1,8 @@
 ---
 name: pryors-hair
-description: Create, rebuild, repair or import Pryors hairstyles and beards for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for beards, shaved and painted hair, highlights, and hair levels of detail.
+description: Create, rebuild, repair or import PRYORS hairstyles and beards for any character, male or female, with the approved method of separate layered locks (the Wolf cut method). Use for a new cut, for hair that looks wrong (holes, stripes, floating or upright strands, big forehead, helmet shape, patches at a distance), for beards, shaved and painted hair, highlights, and hair levels of detail.
 ---
 
-# Pryors Hair
+# PRYORS Hair
 
 The single source of this skill, shared with Codex, is in `.agents/skills/pryors-hair/`. Before acting read [SKILL.md](../../../.agents/skills/pryors-hair/SKILL.md) in full, and the references and scripts it names in that folder. Change only the original.

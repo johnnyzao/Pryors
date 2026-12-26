@@ -23,8 +23,8 @@ areas = {
     "definicoes": [ui/"PryorsSettingsPanel.cpp", ui/"PryorsSettingsBoard.cpp", reference/"paper.jpg"],
     "hud": [docs/"HUD.md", docs/"HUD-Functions.md", reference/"keys.jpg", ui/"PryorsHazeHUD.cpp"],
     "inventario": [reference/"item.jpg", assets/"Inventory/V3", ui/"PryorsFieldInventoryUI.cpp", ui/"PryorsFieldInventoryInput.cpp"],
-    "mapa": [ui/"PryorsWorldMap.cpp", ui/"PryorsChart.h", docs/"Icons.md", icons/"Cobalt/compass.svg"],
-    "icones": [assets/"Inventory/V3/README.md", reference/"item.jpg", docs/"Icons.md", icons/"Cobalt"],
+    "mapa": [ui/"PryorsWorldMap.cpp", ui/"PryorsChart.h", docs/"Icons.md"],
+    "icones": [assets/"Inventory/V3/README.md", reference/"item.jpg", docs/"Icons.md"],
 }
 
 if __name__ == "__main__":

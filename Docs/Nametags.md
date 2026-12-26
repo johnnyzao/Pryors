@@ -68,7 +68,7 @@ The tag has **exactly 3 letters, from A to Z**.
 
 ## Code
 
-- **`UI/PryorsGuildEmblem.*`:** emblem geometry on the Haze structure.
+- **`UI/PryorsGuildEmblem.*`:** emblem geometry on the shared HUD structure.
   - Grid of 96, stroke of 6.2 and one accent colour.
   - Drawing on the HUD (Canvas).
   - Validation of the tag and the name.
@@ -78,7 +78,7 @@ The tag has **exactly 3 letters, from A to Z**.
   - It also has `ServerGuild`, which validates the tag and the emblem on the server.
 - **`APryorsPlayerState`:** `GuildTag` and `GuildLook` are replicated.
   - The client sends its guild with `ServerGuild`, at most once every 2 s, when it changes.
-- **Links:** `PryorsHUD.cpp` calls the nametag right after the Haze canvas, underneath the rest of the HUD. `PryorsSettings.cpp` and `PryorsSettingsPanel.*` pass the new rows to the module.
+- **Links:** `PryorsHUD.cpp` calls the nametag right after the HUD canvas, underneath the rest of the HUD. `PryorsSettings.cpp` and `PryorsSettingsPanel.*` pass the new rows to the module.
 
 ## Limits and pending work
 

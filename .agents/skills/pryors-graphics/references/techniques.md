@@ -1,6 +1,6 @@
 # Choice by effect and cost
 
-| Need | First experiment in Pryors | Limit to check |
+| Need | First experiment in PRYORS | Limit to check |
 |---|---|---|
 | Metal, paint, wood | PBR with base color, roughness, metallic and normal. Share a master material and instance parameters for variants of a weapon. | Confirm in light and shadow. Many static variants increase shader permutations. |
 | Rust, graffiti, damp | Masks, vertex painting for broad stains and local decals on the wharf. | Painting depends on vertex density. Measure decal overlap. |

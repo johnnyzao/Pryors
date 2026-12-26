@@ -1,17 +1,17 @@
 # Lower bars · functions
 
-Assessment of 13 December 2026. It separates the information already available in Pryors from features that require new rules.
+Assessment of 13 December 2026. It separates the information already available in PRYORS from features that require new rules.
 
-| Function | Feasibility in Pryors |
+| Function | Feasibility in PRYORS |
 | --- | --- |
-| Team | The names, the colour of each ally, the health and the respawn already exist. Pryors has temporary protection on respawning. The vests have inventory and consumption effects. There is no replicated armour reserve. |
+| Team | The names, the colour of each ally, the health and the respawn already exist. PRYORS has temporary protection on respawning. The vests have inventory and consumption effects. There is no replicated armour reserve. |
 | Voice activity | Requires a real transmission signal per player and mute controls. |
-| Money | Pryors has sale prices and credits. |
-| Wanted level | Pryors already transmits whether the player is wanted. Showing levels would require defining progression and consequences for the police. |
-| Shortcuts | Pryors has five reorderable shortcuts. A sixth would require changing the number of shortcuts on the server, the inventory and the tests. |
+| Money | PRYORS has sale prices and credits. |
+| Wanted level | PRYORS already transmits whether the player is wanted. Showing levels would require defining progression and consequences for the police. |
+| Shortcuts | PRYORS has five reorderable shortcuts. A sixth would require changing the number of shortcuts on the server, the inventory and the tests. |
 | Backpack | The field inventory lets you count the occupied cells in the 6 × 4 grid. The commercial capacity is another measure. |
 | Gestures and guide | A guide can reuse the Bay objectives. Gestures need animations and synchronisation. |
 
 ## See also
 
-- [Pryors economy](../Economy/Guide.md) and [field inventory](../../Source/Pryors/Gameplay/PryorsFieldInventory.cpp)
+- [PRYORS economy](../Economy/Guide.md) and [field inventory](../../Source/Pryors/Gameplay/PryorsFieldInventory.cpp)

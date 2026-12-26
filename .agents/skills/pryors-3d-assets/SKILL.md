@@ -1,9 +1,9 @@
 ---
 name: pryors-3d-assets
-description: Make or redo any 3D asset of the Pryors game, from a Nano Banana image to a light Blender PBR model whose detail lives in worked textures (relief, shade, wear, rust, labels) instead of triangles. Use automatically when asked for a new item, prop or model, to redo or improve one, when a model or texture looks plain, flat or blurred, or to assess 3D generation in Tripo, even with no image attached. The family skills (decoration, vehicles, clothing, scenery) also follow its detail method. Excludes isolated icons and mere import of approved models.
+description: Make or redo any 3D asset of the PRYORS game, from a Nano Banana image to a light Blender PBR model whose detail lives in worked textures (relief, shade, wear, rust, labels) instead of triangles. Use automatically when asked for a new item, prop or model, to redo or improve one, when a model or texture looks plain, flat or blurred, or to assess 3D generation in Tripo, even with no image attached. The family skills (decoration, vehicles, clothing, scenery) also follow its detail method. Excludes isolated icons and mere import of approved models.
 ---
 
-# Pryors 3D assets · 3.1
+# PRYORS 3D assets · 3.1
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

@@ -1,13 +1,13 @@
 ---
 name: pryors-wardrobe
-description: Create, adapt, equip and test Pryors modular clothing on the two Humanoits. Use for clothing, bandanas, masks and wearable accessories with changes of shape, fit, weights or attachment. Excludes surface-only skins, props and isolated icons.
+description: Create, adapt, equip and test PRYORS modular clothing on the two Humanoits. Use for clothing, bandanas, masks and wearable accessories with changes of shape, fit, weights or attachment. Excludes surface-only skins, props and isolated icons.
 ---
 
 # Modular clothing of the Humanoits
 
 Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 
-Work from the Pryors root. This recipe contains the complete path of a piece. Use the local rules for authorisation, licence, queues and validation. Keep each study in output/ with independent versions. Distinguish concept, mould, proof in the Wardrobe and equipment in a match. Record how far the request went.
+Work from the PRYORS root. This recipe contains the complete path of a piece. Use the local rules for authorisation, licence, queues and validation. Keep each study in output/ with independent versions. Distinguish concept, mould, proof in the Wardrobe and equipment in a match. Record how far the request went.
 
 ## 1. Reference and choice of mould
 

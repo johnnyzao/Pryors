@@ -15,7 +15,7 @@ Apply the [root rules](../../../AGENTS.md) and [Previews](../../../Docs/Rules/Pr
 - **Simple and sober by default**: white, grey or muted tones, wheels included, as in Redhorn. The player refused eight full illustrations and every yellow, red or vivid tone. Go fuller only when the player asks, as with Breakout.
 - **One strong idea that tells a story.** Read at 30 m by its big shapes, and with a few things to find up close. Breakout is a cell wall breaking apart with ink running down it: that is one sentence, and every part of the car says it.
 - **The idea comes from the request and the car, not from the brand.** Breakout follows the PRYORS brand because the player asked for that. Do not reuse its wall, ink, crowbar, lettering or palette for another skin unless asked.
-- Never write Pryors on a skin: "não tem sentido". If the player asks for the brand, it is the whole word PRYORS from `Assets/Interface/Brand/LogoDark.png` or `LogoLight.png`, never redrawn, never the Y alone.
+- The only name a skin may carry is PRYORS, and only when asked. If the player asks for the brand, it is the whole word PRYORS from `Assets/Interface/Brand/LogoDark.png` or `LogoLight.png`, never redrawn, never the Y alone.
 - No real brands, teams, people or copied liveries. Few words, in English, and only if they earn their place.
 
 ## Agree the style first

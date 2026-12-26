@@ -25,6 +25,6 @@ Research from 13 December 2026, based on a list of 20 GitHub repositories for ga
 
 ## Suggested next trials
 
-1. A Bay piece made in Blender with Poly Haven materials and HDRI, exported and compared in Unreal with the C2 · Matte clay guide.
+1. A Bay piece made in Blender with Poly Haven materials and HDRI, exported and compared in Unreal with the [PRYORS identity](../Identity/README.md).
 2. A light and atmosphere study in three.js, later recreated in Unreal post-processing.
 3. Automatic validation of the previews with Playwright.

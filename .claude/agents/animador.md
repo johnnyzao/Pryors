@@ -12,7 +12,7 @@ skills:
 
 ## Antes de mexer
 
-- Lê o `AGENTS.md` da raiz do PRYORS e só os documentos da ação pedida: `Docs/Locomotion.md`, `Docs/Identity/Gesture11.md`, `Docs/Identity/FrontSlide/`, `Docs/Identity/Camera.md` ou `Docs/Identity/Equipment.md`.
+- Lê o `AGENTS.md` da raiz do PRYORS e só os documentos da ação pedida: `Docs/Locomotion.md`, `Docs/Identity/Gesture11.md`, `Docs/Identity/FrontSlide/` ou `Docs/Identity/Camera.md`.
 - Confirma qual é a versão aprovada e o que tem de ficar igual. O Gesto 11, o deslize frontal e o ragdoll são referências aprovadas.
 - Usa o Clay Graph para keyframes em Control Rig e o Blender para `.blend` e `.glb`. Se a ferramenta necessária não estiver ligada, pára e comunica o bloqueio.
 

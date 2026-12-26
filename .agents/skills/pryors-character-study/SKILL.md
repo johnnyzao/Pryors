@@ -1,9 +1,9 @@
 ---
 name: pryors-character-study
-description: Estuda personagens 3D de referência e diagnostica a Raven ou outros personagens originais do Pryors. Usa para analisar a silhueta, camadas de roupa e pele, máscaras de materiais, deformação dos ombros e níveis de detalhe antes de modelar ou rever uma variante.
+description: Estuda personagens 3D de referência e diagnostica a Raven ou outros personagens originais do PRYORS. Usa para analisar a silhueta, camadas de roupa e pele, máscaras de materiais, deformação dos ombros e níveis de detalhe antes de modelar ou rever uma variante.
 ---
 
-# Estudo de personagens para o Pryors
+# Estudo de personagens para o PRYORS
 
 Lê as regras do projeto. Distingue estudo, ensaio isolado e integração. Um pedido de estudo termina no diagnóstico. Usa pryors-character para produção autorizada, pryors-wardrobe para roupa modular e pryors-animation para movimento. Mantém as referências de terceiros separadas da produção. Trabalha sobre bases próprias ou licenciadas, com identidade, formas, UVs e texturas próprias.
 

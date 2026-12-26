@@ -1,6 +1,6 @@
 ---
 name: pryors-npcs
-description: Create, animate, upgrade and validate PRYORS (Pryors) NPCs — from static placeholders to living characters with compositional multi-object routines, prop contacts, player reactions, gaze and performance budgets. Use for any civilian, shopkeeper, lobby or world NPC, starting with Ada at the Pipas drive-in. Excludes player combat/locomotion (pryors-animation), character body sculpting (pryors-character), hair (pryors-hair) and isolated props (pryors-decor).
+description: Create, animate, upgrade and validate PRYORS NPCs — from static placeholders to living characters with compositional multi-object routines, prop contacts, player reactions, gaze and performance budgets. Use for any civilian, shopkeeper, lobby or world NPC, starting with Ada at the Pipas drive-in. Excludes player combat/locomotion (pryors-animation), character body sculpting (pryors-character), hair (pryors-hair) and isolated props (pryors-decor).
 ---
 
 # PRYORS NPCs

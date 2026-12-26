@@ -283,13 +283,7 @@ The equipment stays linked to the player. Single-use items leave the cargo when 
 <a id="arte-e-capturas"></a>
 ## Art and captures
 
-The current rules and prices are on this page. The studies keep the evolution of the ideas, including hypotheses since discarded.
-
-| Revision | Decision | Materials |
-| --- | --- | --- |
-| [01 · Collection](Identity/Equipment.md) | Visual identity approved for the 20 pieces. | [Overview](../Assets/Equipment/Collection.png) |
-| [02 · Use](Identity/Equipment-02.md) | Revision of the effects and the finish of the Dobra. | [See the bandage](../Assets/Equipment/Revision-02/index.html#penso) |
-| [03 · Backpacks](Identity/Equipment-03.md) | Five backpacks approved. The shop has 18 items. Facho and Volta stay in reserve. | [Gallery](../Assets/Equipment/Revision-03/index.html#mareta) · [CSV inventory](../Assets/Equipment/Revision-03/inventory.csv) · [Original kit](../Assets/Equipment/Revision-03/kit.zip) |
+The current rules and prices are on this page.
 
 **In the game** · [Map](Economy/Map.png) · [Tide House facade](Economy/Facade.png) · [Shop](Economy/Shop.png) · [Cargo](Economy/Cargo.png) · [Receipt](Economy/Receipt.png)
 

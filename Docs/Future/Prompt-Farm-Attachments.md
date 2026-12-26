@@ -136,7 +136,7 @@ Checked on 19 December 2026. There is active work in these files, so confirm eac
 - **Attachments on weapons:** `Visuals/Characters/PryorsAccessories.*`, with nine meshes in `/Game/Pryors/Shipyard/Accessories/`. The choice comes from a settings file, per weapon model, in 6 bits. It reaches the server through `ServerAccessorySet` and is locked during the visit. Today no screen lets you change it. Only the Low Mist has an effect, on the sound.
 - **Fittings:** the positions were tuned for weapons that have since been replaced. Expect adjustments on several.
 - **Cocaine:** `PryorsTrade::Cocaine`, with approved use, sound and gesture. The mesh is in `/Game/Pryors/Equipment/Cocaine/SM_Cocaine`.
-- **Interface:** shop page `UI/PryorsStore.h` and the visual language of the Drum menu.
+- **Interface:** shop page `UI/PryorsStore.h` and the [PRYORS identity](../Identity/README.md).
 - **Admin menu:** `UI/PryorsAdminMenu.cpp`, with `RefreshCatalog`, `Execute` and `Apply`.
 - **None of this exists yet:** plants, blueprints, gunsmith, benches, production over time or saving of items brought from Bahia.
 
@@ -213,7 +213,7 @@ Build the furniture in Blender, from modular parts, with sources in `Assets/Envi
 
 - **E** (Interact) at each point: hatch, pot, processing bench, weapon bench, shelf, locker and electrical panel. Respect the key rebound in **Keys**.
 - Empty pot: plant. Plant ready: harvest. Plant growing: shows the time left. Dry plant: clear.
-- One panel per bench, in the language of the Drum, with mouse, keyboard and **Esc**. It shows what is being done, the time left, the limit and the reason for a stop.
+- One panel per bench, in the [PRYORS identity](../Identity/README.md), with mouse, keyboard and **Esc**. It shows what is being done, the time left, the limit and the reason for a stop.
 - On entering the base after an absence, show a short summary: leaves harvested, bags made, parts ready and what stopped for lack of space.
 - The **Cargo** panel prepares what goes to Bahia: bags, attachments and blueprints still to be deciphered.
 - Never show a number that does not come from the real state.

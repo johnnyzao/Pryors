@@ -1,6 +1,6 @@
 # Hands and held objects
 
-Use this for grips, throws, catches, spins and any object that moves inside the hand. [handcraft](https://github.com/kevintngo/handcraft) is a free library (MIT, plus the Three.js notice) with 64 hand motions at 60 fps. It is a study of **finger timing and order**, not a source of finished Pryors clips. The body still follows GASP.
+Use this for grips, throws, catches, spins and any object that moves inside the hand. [handcraft](https://github.com/kevintngo/handcraft) is a free library (MIT, plus the Three.js notice) with 64 hand motions at 60 fps. It is a study of **finger timing and order**, not a source of finished PRYORS clips. The body still follows GASP.
 
 ## Tools
 

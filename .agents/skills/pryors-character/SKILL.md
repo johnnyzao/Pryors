@@ -1,9 +1,9 @@
 ---
 name: pryors-character
-description: Create, reshape, lighten, dress, repair or import a Pryors character body, male or female, with the approved method of Raven 08 and Hush - our own base sculpted by a table of numbers, a light skin of about 9 000 triangles with baked detail, clothes that replace the skin they hide, one game mesh of up to 12 388 triangles. Use for a new character, new body proportions, a new head or face type, a mesh that is too heavy, skin through clothes, broken armpits, or a body that looks different in the game than in Blender. For hair and beards use pryors-hair, for choices on an existing character pryors-customization.
+description: Create, reshape, lighten, dress, repair or import a PRYORS character body, male or female, with the approved method of Raven 08 and Hush - our own base sculpted by a table of numbers, a light skin of about 9 000 triangles with baked detail, clothes that replace the skin they hide, one game mesh of up to 12 388 triangles. Use for a new character, new body proportions, a new head or face type, a mesh that is too heavy, skin through clothes, broken armpits, or a body that looks different in the game than in Blender. For hair and beards use pryors-hair, for choices on an existing character pryors-customization.
 ---
 
-# Pryors characters
+# PRYORS characters
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

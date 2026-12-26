@@ -42,7 +42,7 @@ In [Assets](../Assets/) start with the family. Study materials are kept separate
 | Wardrobe | [Wardrobe](../Assets/Wardrobe/Models/) gathers the exported outfits. |
 | Equipment | [Equipment](../Assets/Equipment/) keeps the three revisions and the kits. |
 | Environments | [Foz](../Assets/Environments/Foz/) gathers the clay shapes and the harbour sound. |
-| Interface | [Interface](../Assets/Interface/) gathers menu, HUD, Haze and the navigation sounds. |
+| Interface | [Interface](../Assets/Interface/) gathers menu, HUD and the navigation sounds. |
 | Common resources | [Shared](../Assets/Shared/) includes the Blender scene with several collections and the common sounds. |
 
 The [importers](../Tools/) bring the originals into [Content/Pryors](../Content/Pryors/). Keep the internal paths `/Game/Pryors/…` when you change the organisation of the originals. The cities are in `PortoGaia.umap` and `Marina.umap`. The menu, the base and the Wardrobe use `Menu.umap` and the TestZone uses `TestZone.umap`. The `Tools/foz_*.py` modules supply the pieces to the generators of the city plans.

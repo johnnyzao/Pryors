@@ -32,7 +32,7 @@ State the concrete link and the decision or test it supported. If the source is 
 | Owner | Area and limits | Evidence required |
 | --- | --- | --- |
 | Game design | Objectives, rules, economy, modes, match pacing and balance. | Playable scenario and a measurable criterion to evaluate the change. |
-| Art direction | Visual coherence, shapes, palette, light and proportions. Matte clay (C2) was withdrawn on 17 December 2026 and the new direction is yet to be approved. The reference of the green Tidal GT stays in the archive. On 20 December 2026 the original Tidal GT (ID 0) was removed. Keep the garage Tidal GT (ID 6, 130 km/h), including the tide.fvc mesh and the Tidal_GT audio. | Comparable studies with equivalent light and camera in Unreal. Validate identity changes with the player before propagating them. |
+| Art direction | Visual coherence, shapes, palette, light and proportions. The direction is the [PRYORS identity](../Identity/README.md). | Comparable studies with equivalent light and camera in Unreal. Validate identity changes with the player before propagating them. |
 | QA | Regression tests, network, frame budget and native captures. Can reject an integration with a reproducible error. | Scenario, environment, hash and result. Record what was left untested. |
 | Assets | Catalogue, models, materials, characters, fitting room and origin/licence of the resources. | Entry reachable in the Admin menu (`K`), scale and materials validated in Unreal. |
 | Vehicles | Driving, drifting, exiting, occupants, collisions, trunk and replication. | Test occupancy, inertia, obstacles and network divergences. Test the models available in APryorsCar::GarageCars. |

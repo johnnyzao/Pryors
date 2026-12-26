@@ -1,9 +1,9 @@
 ---
 name: pryors-graphics
-description: Use in Pryors when creating, adapting or choosing 3D assets, scenery, materials, lighting and graphical effects, and before each paid operation in Tripo. Searches for reuse and assesses visual and performance cost. Excludes isolated 2D UI.
+description: Use in PRYORS when creating, adapting or choosing 3D assets, scenery, materials, lighting and graphical effects, and before each paid operation in Tripo. Searches for reuse and assesses visual and performance cost. Excludes isolated 2D UI.
 ---
 
-# Graphics decision in Pryors
+# Graphics decision in PRYORS
 
 Read [PRYORS identity](../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 

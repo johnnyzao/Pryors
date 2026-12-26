@@ -1,6 +1,6 @@
 ---
 name: pryors-customization
-description: Add or adjust independent options for hair, beard, eyebrows, make-up, eyes, tattoos, scars and skin on existing Pryors characters, including the preparation of Raven variants and validation in the Wardrobe.
+description: Add or adjust independent options for hair, beard, eyebrows, make-up, eyes, tattoos, scars and skin on existing PRYORS characters, including the preparation of Raven variants and validation in the Wardrobe.
 ---
 
 # Character customisation

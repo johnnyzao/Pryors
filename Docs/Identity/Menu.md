@@ -1,6 +1,6 @@
 # Main menu · Basement
 
-> Read [PRYORS identity](README.md) first. New pages use Ink. The gold focus and the drum described below are what older screens still draw, not a model for new ones.
+> Read [PRYORS identity](README.md) first. New pages use Ink.
 
 Approved by the player on 22 December 2026. The main menu shows the player's own character in a closed basement, in real time. It replaces the photograph of the bay and the cylinder with bullets.
 
@@ -136,7 +136,7 @@ The pictures are in `Content/Pryors/People/Street/Photos`, kept out of Git like 
 
 # Settings · Electrical panel
 
-Approved as a still on 22 December 2026 and as a playable preview on 23 December 2026 (`.runtime/previews/pryors-settings-01`), and written into the game the same day. It replaces the Drum look of the Settings. Accepted by the player on 23 December 2026. **Performance not measured yet.**
+Approved as a still on 22 December 2026 and as a playable preview on 23 December 2026 (`.runtime/previews/pryors-settings-01`), and written into the game the same day. Accepted by the player on 23 December 2026. **Performance not measured yet.**
 
 - **The object.** A green electrical panel on the wall over the map. The three rifles that hung there were taken down for it. A breaker opens each section, metal buttons change the group, and each option has a lamp, a name on painted paper, a control and a small window with its value. On and off are levers, choices are knobs and ranges are sliders.
 - **The shot.** One movement of 1.5 seconds. The camera swings to the right after passing the character, the latch turns, the door opens past the lens and the lamps come on line by line. **Esc** goes back in 1.15 seconds, also half way, and **Enter** on the way back turns the camera round.
@@ -147,16 +147,7 @@ Approved as a still on 22 December 2026 and as a playable preview on 23 December
 
 What is chosen is in `UI/PryorsSettingsPanel.h/.cpp` and `UI/PryorsCrosshairPage.h/.cpp`, the places on the panel in `UI/PryorsSettingsPlane.h`, the drawing in `UI/PryorsSettingsBoard.h/.cpp`, the two ways to open it in `UI/PryorsSettingsWall.h/.cpp` and the camera, door and lamp in `UI/PryorsMenuSceneSettings.cpp`. The objects and pictures are in [their folder](../../Assets/Interface/Menu/Basement/Settings/README.md). Test without the game: `python Tests/settings_page.py`.
 
-# Drum
-
-**Retired as a direction on 26 December 2026.** It records how the pages that have not changed yet are drawn. Do not use it in new work.
-
-Requested by the player on 16 December 2026: carry the language of the [entry](Entry.md) over to the menu. The Settings and the map left it on 22 and 23 December. The image shows the previous main menu, Settings and map.
-
-![Menu, shot into the Settings, tabs, map barrel, destination and Settings in a match](Entry/Menu.jpg)
-
-- **Colours.** The gold `#FFC01A` is the focus in the menu, in the Settings, on the map, in the shops, in the admin inventory and in the [match HUD](HUD.md). Signal Cyan is kept for the vest plates.
-- **Typeface.** It follows [Contentor](Typography.md).
+# Shared menu sounds and drawing
 
 ## Sound
 
@@ -164,10 +155,7 @@ Requested by the player on 16 December 2026: carry the language of the [entry](E
 
 ## Changing and reviewing
 
-The shared drawing is in `Source/Pryors/UI/PryorsDrumMenu.h/.cpp`. The images of the drum, the coin and the bullet come from the entry pieces:
-
-    blender -b -P Tools/render_drum_ui.py
-    UnrealEditor-Cmd.exe <Pryors.uproject> -run=pythonscript -script=<Tools/import_drum_ui.py> -unattended
+The shared drawing is in `Source/Pryors/UI/PryorsDrumMenu.h/.cpp`. It serves the pages that have not been redrawn. New pages use `PryorsInk`.
 
 To review the movement, start `/Game/Pryors/Maps/Menu -game -UseFixedTimeStep -FPS=60 -PryorsMenuProbe=<pasta>`. It goes through the menu, the Settings and the map, saves twenty frames per second and closes at the end.
 

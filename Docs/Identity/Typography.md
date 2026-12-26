@@ -2,7 +2,7 @@
 
 Part of [PRYORS identity](README.md).
 
-Approved by the player on 16 December 2026, in [entry study 02](../../.runtime/previews/pryors-entrada-02/index.html). It replaces Bricolage Grotesque and Roboto in the menus and in the HUD.
+Approved by the player on 16 December 2026, in the entry study.
 
 | Role | Font | Where |
 | --- | --- | --- |
@@ -12,7 +12,7 @@ Approved by the player on 16 December 2026, in [entry study 02](../../.runtime/p
 | Name | Grenze Gotisch Bold | Titles, names and buttons of the pages with an approved Ink design, such as the settings, the guild cabinet and the store case. |
 | Typewriter | Courier Prime Bold | Only what the police typed in the [Police File](Menu.md#police-file). |
 
-- The roles are in [PryorsFonts.h](../../Source/Pryors/UI/PryorsFonts.h), in the `PryorsType` namespace. In the panels use `Label`, `Title` and `Note` or, in the Haze HUD, `Say`, `SayTitle` and `SayNote`. In the menus, `Bold`, `Black` and `Regular` give Label, Title and Text.
+- The roles are in [PryorsFonts.h](../../Source/Pryors/UI/PryorsFonts.h), in the `PryorsType` namespace. In the panels use `Label`, `Title` and `Note` or, in the match HUD, `Say`, `SayTitle` and `SayNote`. In the menus, `Bold`, `Black` and `Regular` give Label, Title and Text.
 - The player chose Grenze Gotisch on 26 December 2026. Only the first letter is a capital, never the whole word. Small text, numbers and captions keep the other faces. Pages without an approved Ink design keep Label. The logo is always the picture, never typed in this font. `FPaper::Gothic` draws it.
 - The game file uses the plain X of the font, because the blackletter X reads as an E in MX7 and AWX.
 - In Label and Text, all the digits have the same width, so that the ammunition and the prices do not dance.
