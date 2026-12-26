@@ -1997,11 +1997,9 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     if (IsUtility(Item->Kind))
     {
         if (Item->Count<=0) return;
-        const bool bQuickSwap=!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player);
-        if (bQuickSwap)
+        // When quick-cycling from another active grenade, swap the chosen inventory grenade into its hotbar slot.
+        if (!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player) && Runner->Utility>0 && !Runner->WindingUp())
         {
-            if (Runner->Utility==0 || Runner->WindingUp()) return;
-            // Find the hotbar slot holding the currently active grenade and swap the chosen inventory grenade into it.
             int32 ActiveKey=INDEX_NONE;
             const uint8 CurrentKind=uint8(UtilityBase+Runner->Utility-1);
             for (int32 K=0;K<FieldShortcuts.Num();++K)
@@ -2012,17 +2010,22 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
                     break;
                 }
             }
-            if (ActiveKey==INDEX_NONE) return;
-            if (auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]))
+            if (ActiveKey!=INDEX_NONE)
             {
-                if (Applying && FieldApplying==Old->Id) return;
-                const int32 Free=FirstFit(FieldPack,*Old,ItemId);
-                if (Free==INDEX_NONE) return;
-                Old->Cell=uint8(Free);
+                bool bRoom=true;
+                if (auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]))
+                {
+                    if (Applying && FieldApplying==Old->Id) bRoom=false;
+                    else if (const int32 Free=FirstFit(FieldPack,*Old,ItemId); Free!=INDEX_NONE) Old->Cell=uint8(Free);
+                    else bRoom=false;
+                }
+                if (bRoom)
+                {
+                    FieldShortcuts[ActiveKey]=ItemId;
+                    if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
+                    ForceNetUpdate();
+                }
             }
-            FieldShortcuts[ActiveKey]=ItemId;
-            if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
-            ForceNetUpdate();
         }
         const uint8 Slot=Item->Kind-UtilityBase+1;
         Runner->ServerUtility(Runner->Utility==Slot ? 0 : Slot);
