@@ -1,4 +1,4 @@
-"""Prepare the approved medical PBR studies for Unreal 5.9 without changing their geometry or UVs.
+"""Prepare the approved medical PBR studies for Unreal 5.9 without changing their look or UVs.
 
 blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/finish_hd.py -- <out>
 
@@ -15,6 +15,9 @@ import bpy
 from mathutils import Matrix, Vector
 
 HERE = Path(__file__).resolve().parent
+sys.path.insert(0, str(HERE))
+from lid_cross import open_under_cross
+
 SOURCES = HERE / "Sources"
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
 OUT.mkdir(parents=True, exist_ok=True)
@@ -145,6 +148,8 @@ images = {n.image.name: texture(n.image, {"kitColor": "T_MedicKit_HD_BaseColor",
                                           "kitNormal": "T_MedicKit_HD_Normal"}[n.image.name])
           for n in material.node_tree.nodes if n.type == "TEX_IMAGE"}
 describe(material, "M_MedicKit_HD", images)
+low, high = bounds([o for o in meshes if o.name == "Inlay"])
+open_under_cross(next(o for o in meshes if o.name == "Lid").data, Vector((0, (low.y + high.y) / 2, high.z)))
 hinges = [o for o in meshes if o.name.startswith("Hinge")]
 low, high = bounds(hinges)
 hinge = Vector((0, (low.y + high.y) / 2, (low.z + high.z) / 2))

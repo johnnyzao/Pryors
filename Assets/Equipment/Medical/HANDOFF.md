@@ -17,8 +17,8 @@ I used only the final `-pbr` versions, never the Before models (`-blender`, `bob
 | Unreal mesh | Use | Reference frame | Triangles | Nanite |
 | --- | --- | --- | ---: | --- |
 | `MedicKit/SM_MedicKit_Kit` | Box in gesture B (Costelas) | The same as before. The hinge of `SM_MedicKit_Lid` at (0, −9.5, 2.5) cm, X axis | 57 520 | Yes |
-| `MedicKit/SM_MedicKit_Lid` | Hinged lid | Pivot on the hinge axis. The lid extends towards +Y | 26 036 | Yes |
-| `MedicKit/SM_MedicKit_Closed` | Closed kit in the hand (gesture A) | Frame of the box, with `UBX` collision | 83 556 | Yes |
+| `MedicKit/SM_MedicKit_Lid` | Hinged lid | Pivot on the hinge axis. The lid extends towards +Y | 26 050 | Yes |
+| `MedicKit/SM_MedicKit_Closed` | Closed kit in the hand (gesture A) | Frame of the box, with `UBX` collision | 83 570 | Yes |
 | `Pills/SM_Pills` | Bottle in the hand | Centre of the box, +Z up, 87 mm | 88 236 | Yes |
 | `Syringe/SM_Syringe` | Whole syringe (gesture A) | Centre of the assembled syringe, +X towards the needle, 136 mm | 31 106 | No (glass) |
 | `Syringe/SM_SyringeBarrel` | Fixed body (GASP gesture) | Same pivot as the assembled one | 17 496 | No |
@@ -63,6 +63,17 @@ python Tools/RunTest.py -n 1 -- "$engine\Engine\Binaries\Win64\UnrealEditor-Cmd.
 ```
 
 To only check the saved assets, add `-MedicalVerify` to the last line.
+
+### Lid under the cross
+
+The white cross stands 0.4 mm above the lid. The game runs on SM5, without Nanite, and draws the fallback mesh (2 778 of 83 556 triangles in the closed kit). That reduction pushed the lid through the centre of the cross, which flickered. `lid_cross.py` cuts a cross-shaped hole in the hidden top of the lid, so nothing sits right behind it. Checked on 2026-12-26 on SM5 with 24 base colour captures per mesh: the old closed kit and lid show the red patch, the new ones never do. Both exporters call it. To export and reimport only the three meshes with a lid, in place, without touching the other items:
+
+```powershell
+blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/finish_hd.py -- output/medkit-cross/closed
+blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Medical/export_open.py -- output/medkit-cross/open
+```
+
+Then run `import_lids.py` with the same Unreal command as `import_hd.py`.
 
 ## Checks
 

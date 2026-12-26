@@ -12,6 +12,9 @@ from pathlib import Path
 import bpy
 from mathutils import Matrix, Vector
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from lid_cross import open_under_cross
+
 ROOT = Path(__file__).resolve().parents[3]
 STUDY = ROOT / ".runtime/previews/pryors-placa-kit-01"
 OUT = Path(sys.argv[sys.argv.index("--") + 1]).resolve()
@@ -98,6 +101,9 @@ def export(name, objects, matrix):
 
 
 scene = load("kit")
+# The case of the study is 0.8 of the source, with the top of the cross 42 mm up.
+place = scene["Lid"].matrix_world
+open_under_cross(scene["Lid"].data, place.inverted() @ Vector((0, 0, .042)), .8)
 for source, name in (("Case", "SM_OpenKit_Case"), ("Lid", "SM_OpenKit_Lid"),
                      ("LatchL", "SM_OpenKit_LatchL"), ("LatchR", "SM_OpenKit_LatchR")):
     export(name, [scene[source]], scene[source].matrix_world.inverted())
