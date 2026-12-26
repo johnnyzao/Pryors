@@ -1604,6 +1604,20 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
     // The eyes stay on the sights, as far as the neck allows.
     const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
     if (!Pose.IsValidIndex(Chest)) return;
+    // Sidestepping crouched leaves the support shoulder behind the other one, and it would pull the GR-12's stock into
+    // the chest. The spine turns level, without rising, until that shoulder is 8 cm ahead.
+    if (Design==PryorsDrum::Design)
+    {
+        const FVector Front=(Pose[Chest].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse()).RotateVector(FVector::RightVector);
+        const double Lean=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Front.Z,-1.,1.)));
+        const FVector Across=Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation()-Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation();
+        const double Short=FMath::Asin(FMath::Min(1.,8./FMath::Max(1.,Across.Size2D())))-FMath::Atan2(Across.Y,Across.X);
+        // Eased around zero, so a stride that crosses the limit never snaps.
+        const double Turn=.5*(Short+FMath::Sqrt(Short*Short+.01))*FMath::SmoothStep(40.,70.,Lean)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
+        for (int32 I=0;I<5 && Turn>0.;++I)
+            if (const int32 Bone=Ref.FindBoneIndex(Chain[I]); Pose.IsValidIndex(Bone))
+                TransformBranch(Pose,Ref,Bone,FQuat(FVector::UpVector,Turn/5.),Pose[Bone].GetLocation());
+    }
     const FQuat Look=NeckRange(Ref,Chest,Head,Pose[Chest].GetRotation(),Sighted.GetRotation());
     TransformBranch(Pose,Ref,Head,(Look*Pose[Head].GetRotation().Inverse()).GetNormalized(),Pose[Head].GetLocation());
     FVector Shift=Pose[Head].GetLocation()-Sighted.GetLocation();
@@ -2767,6 +2781,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (!HandlingShells() || !Held)
         {
             const double Lift=Runner->DesignIndex()==PryorsPump::Design ? 9. : 0.;
+            // Further back the GR-12's handguard is wider: the palm stays up to 4.5 mm further out.
+            if (Runner->DesignIndex()==PryorsDrum::Design)
+                Weapon.AddToTranslation(Weapon.TransformVectorNoScale(FVector(0.,(bRight ? .045 : -.045)*LowSlide,0.)));
             PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack()+LowSlide,0.,Lift,nullptr,bRavenHands);
             return;
         }
