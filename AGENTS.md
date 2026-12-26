@@ -47,6 +47,8 @@ All agents and subagents must read and apply [pryors-graphics](.agents/skills/pr
 
 For skins, patterns and finish variants of already approved parts, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
 
+For a drawing over a whole car (skin, livery, wrap or decals), all agents and subagents read and apply [pryors-car-skins](.agents/skills/pryors-car-skins/SKILL.md). Plain colours and finishes are workshop paint, not skins.
+
 To create, rebuild or repair cars and other bodied vehicles, including from a Tripo model, all agents and subagents read and apply [pryors-vehicles](.agents/skills/pryors-vehicles/SKILL.md) together with the concept process below.
 
 To create, redesign or adjust modular clothing and wearable accessories on the Humanoits, use [pryors-wardrobe](.agents/skills/pryors-wardrobe/SKILL.md) autonomously.

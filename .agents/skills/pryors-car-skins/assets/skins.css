@@ -1,0 +1,12 @@
+#vistas { display: grid; grid-template-columns: 1fr 1fr; gap: 6px }
+#vistas button:first-child { grid-column: 1 / -1 }
+#vistas .acao { padding: 9px 8px }
+#ficha { font-size: 15px; color: var(--fraco) }
+#ficha b { display: block; color: var(--texto); font-size: 18px }
+#folha { width: 100%; display: block; border: 1px solid var(--linha); background: #000 }
+#folha[hidden] { display: none }
+#aviso { position: fixed; left: 50%; top: 40%; transform: translateX(-50%); z-index: 20; margin: 0; padding: 12px 18px; max-width: 80vw; background: #161718; color: #f1efe9; border: 1px solid #55585a; font: 500 17px Barlow, sans-serif }
+#aviso[hidden] { display: none }
+#modo[data-poucas] [value=todas] { display: none }
+#cartoes[data-poucas] { grid-template-columns: repeat(auto-fit, minmax(0, 260px)) }
+#cartoes[data-poucas] canvas { height: 110px }

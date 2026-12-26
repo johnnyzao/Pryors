@@ -1,0 +1,36 @@
+@font-face { font-family: Barlow; src: url(lib/barlow.woff2); font-weight: 100 900 }
+* { box-sizing: border-box }
+:root { --fundo: #161718; --linha: #333638; --texto: #eceae6; --fraco: #a3a5a4; --forte: #e9542f }
+body { margin: 0; height: 100vh; display: grid; grid-template: 1fr auto / 1fr 288px; background: var(--fundo); color: var(--texto); font: 500 15px/1.35 Barlow, sans-serif; overflow: hidden }
+button, select, input { font: inherit; color: inherit }
+button:focus-visible, select:focus-visible, input:focus-visible { outline: 2px solid var(--texto); outline-offset: 2px }
+#cena { position: relative; min-width: 0; min-height: 0; overflow: hidden }
+#cena canvas { display: block; position: absolute; inset: 0; cursor: grab }
+#cena canvas:active { cursor: grabbing }
+.etiqueta { position: absolute; padding: 4px 9px; background: #161718d9; pointer-events: none; font-weight: 600 }
+#barra { position: absolute; left: 16px; bottom: 10px; display: flex; gap: 6px; flex-wrap: wrap }
+#barra button, #painel .acao { background: #161718d9; border: 1px solid var(--linha); padding: 7px 12px; cursor: pointer }
+#barra button:hover, #painel .acao:hover { border-color: var(--fraco) }
+#painel { padding: 18px 18px 14px; border-left: 1px solid var(--linha); display: flex; flex-direction: column; gap: 16px; overflow: auto }
+h1 { font-size: 21px; font-weight: 700; line-height: 1.15; margin: 0 }
+h1 small { display: block; font-size: 15px; font-weight: 500; color: var(--fraco); margin-top: 3px }
+.troca { display: flex; border: 1px solid var(--linha) }
+.troca button { flex: 1; background: none; border: 0; padding: 8px 4px; cursor: pointer; color: var(--fraco) }
+.troca button[aria-pressed=true] { background: var(--texto); color: var(--fundo); font-weight: 600 }
+.linha { display: flex; justify-content: space-between; align-items: center; min-height: 36px; gap: 10px }
+.linha + .linha { border-top: 1px solid #26282a }
+input[type=color] { width: 74px; height: 27px; padding: 0; border: 1px solid #55585a; background: none; cursor: pointer }
+input[type=color]::-webkit-color-swatch-wrapper { padding: 0 }
+input[type=color]::-webkit-color-swatch { border: 0 }
+select { background: #222425; border: 1px solid var(--linha); padding: 5px 6px; max-width: 156px; min-width: 0 }
+button:disabled { opacity: .4; cursor: default }
+.acoes { display: flex; gap: 6px }
+.acoes button { flex: 1 }
+#cartoes { grid-column: 1 / -1; display: grid; grid-template-columns: repeat(6, 1fr); border-top: 1px solid var(--linha) }
+#cartoes button { background: none; border: 0; border-top: 3px solid transparent; text-align: left; padding: 0 0 10px; cursor: pointer; min-width: 0; display: flex; flex-direction: column }
+#cartoes button + button { border-left: 1px solid var(--linha) }
+#cartoes button:hover { background: #1f2122 }
+#cartoes button[aria-pressed=true] { border-top-color: var(--forte); background: #232526 }
+#cartoes canvas { display: block; width: 100%; aspect-ratio: 16 / 7; object-fit: cover }
+#cartoes b { font-size: 16px; font-weight: 700; padding: 8px 12px 0; display: block }
+#cartoes span { display: block; padding: 1px 12px 0; color: var(--fraco); font-size: 14px }

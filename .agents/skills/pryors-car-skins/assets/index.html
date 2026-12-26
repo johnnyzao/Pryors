@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="pt-PT">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Skins do carro</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="../pagina.css">
+<link rel="stylesheet" href="../skins.css">
+<script>
+// Diz sempre o que se passa, em vez de deixar a página vazia
+window.aviso = t => {
+  let e = document.getElementById('aviso');
+  if (!e) { e = document.createElement('p'); e.id = 'aviso'; document.documentElement.append(e) }
+  e.textContent = t; e.hidden = !t;
+};
+window.falhou = m => {
+  if (window.pronto) return;
+  const n = +new URLSearchParams(location.search).get('t') || 0;
+  if (n < 2 && !/webgl/i.test(m)) return setTimeout(() => location.search = '?t=' + (n + 1), 600);
+  aviso(/webgl/i.test(m) ? 'Este browser não consegue mostrar 3D. Liga a aceleração gráfica ou abre a página noutro browser.' : 'A página não carregou: ' + m);
+};
+addEventListener('unhandledrejection', e => falhou(String(e.reason?.message ?? 'falta um ficheiro')));
+addEventListener('error', e => { if (e.message) falhou(e.message) });
+aviso('A carregar o carro');
+</script>
+<script type="importmap">{"imports": {"three": "../lib/three.module.min.js"}}</script>
+<script type="module" src="../skins.js" onerror="falhou('falta um ficheiro da página')"></script>
+</html>

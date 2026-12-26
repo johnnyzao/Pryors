@@ -1,6 +1,6 @@
 ---
 name: pryors-skins
-description: Create, adapt or review skins, patterns, paint jobs and PBR finishes on already approved Pryors 3D pieces, including clothing, weapons, objects and vehicles. Use when only the surface changes. Excludes new models, shape changes, body fitting, rigging and icons.
+description: Create, adapt or review skins, patterns, paint jobs and PBR finishes on already approved Pryors 3D pieces, including clothing, weapons, objects and vehicles. Use when only the surface changes. Excludes drawings over a whole car (pryors-car-skins), new models, shape changes, body fitting, rigging and icons.
 ---
 
 # Pryors Skins
