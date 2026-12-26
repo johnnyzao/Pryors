@@ -8,6 +8,7 @@ Choose the folder according to the work. Each one contains the instructions, scr
 | Create or rebuild a 3D object from an image | [Nano Banana → Blender PBR](nano-banana-blender-pbr/SKILL.md) |
 | Model clothing, adjust accessories and test on the Humanoits | [Wardrobe](pryors-wardrobe/SKILL.md) |
 | Change only the surface of an approved piece | [Skins](pryors-skins/SKILL.md) |
+| Agree, draw and install a skin over a whole car | [Car skins](pryors-car-skins/SKILL.md) |
 | Search for resources, define materials and assess graphics costs | [Graphics](pryors-graphics/SKILL.md) |
 | Build modular streets, facades and interiors | [City](pryors-city/SKILL.md) |
 | Consult patterns for menus, inventory, HUD and map | [Interface](pryors-ui/SKILL.md) |

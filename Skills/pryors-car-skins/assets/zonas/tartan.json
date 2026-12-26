@@ -1,0 +1,10 @@
+{
+  "pasta": "mulligan",
+  "zonas": [
+    {"zona": "segunda", "materiais": ["paint"], "partes": ["Body", "Boot"], "acima": [[-220, 121], [-115, 125], [-60, 125], [60, 99], [220, 99]]},
+    {"zona": "segunda", "materiais": ["paint"], "partes": ["Front-1", "Front1"], "fora": 91},
+    {"zona": "friso", "materiais": ["BayB7252C"], "partes": ["Body", "Front-1", "Front1", "Rear-1", "Rear1"]},
+    {"zona": "jantes", "materiais": ["rim", "aluminium", "Bay9EAAB6"], "partes": ["Roda_DE", "Roda_DD", "Roda_TE", "Roda_TD"]},
+    {"zona": "interior", "materiais": ["Bay414D59", "Bay252D38"], "partes": ["Body", "Front-1", "Front1", "Rear-1", "Rear1"]}
+  ]
+}
