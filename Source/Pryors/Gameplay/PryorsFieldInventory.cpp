@@ -1240,10 +1240,11 @@ int32 APryorsPlayerController::MoveToFieldPouch(APryorsCharacter& Runner,TArray<
 void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath)
 {
     if (!HasAuthority() || !bFieldReady) return;
+    if (Runner && bDeath && bDrop) SyncFieldPack(*Runner);
     if (Runner) SyncMagazines(*Runner);
     TArray<FPryorsFieldItem> Loss;
     for (const auto& Item : FieldPack)
-        if (Item.Kind!=Case && (!Item.bPersonal || (bDeath && Supplies(Item.Kind)))) Loss.Add_GetRef(Item).bPersonal=false;
+        if (Item.Kind!=Case && (!Item.bPersonal || bDeath)) Loss.Add_GetRef(Item).bPersonal=false;
     TArray<FPryorsFieldItem> Overflow;
     for (auto& Drop : Loss)
     {
@@ -1255,16 +1256,21 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     Loss.RemoveAll([](const auto& Drop){return Drop.Cell==HotbarCell;});
     if (bDeath)
     {
-        // Supplies are lost like any other object. The next sync takes them out of the backpack.
+        // Seizure takes the backpack. Only a fatal drop also takes worn gear.
         Wallet.Carry=0;
-        FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.bPersonal && Supplies(Item.Kind); });
+        FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.Kind!=Case; });
+        if (bDrop) Wallet.Vest=0;
         ClientStatement(Wallet.Encode(),-2,0);
     }
-    // The pouch worn stays on, with everything inside.
+    const auto LoseMount=[bDeath,bDrop](const FPryorsFieldItem& Item)
+    {
+        return !IsPouch(Item.Kind) && (bDeath ? bDrop : !Item.bPersonal);
+    };
     for (const auto& Item : FieldEquipment)
-        if (!Item.bPersonal && !IsPouch(Item.Kind))
+        if (LoseMount(Item))
         {
             FPryorsFieldItem Dropped=Item;
+            Dropped.bPersonal=false;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
             if (!Insert(Loss,Dropped)) Insert(Overflow,Dropped);
         }
@@ -1273,7 +1279,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         const FVector Origin=Runner->GetActorLocation();
         FCollisionQueryParams Trace(SCENE_QUERY_STAT(FieldDropFloor),false,Runner);
         FHitResult Floor;
-        if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,350),ECC_WorldStatic,Trace))
+        if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,10000),ECC_WorldStatic,Trace))
         {
             APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,Floor.ImpactPoint,
                 PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss,
@@ -1288,10 +1294,10 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
     FieldPack.RemoveAll([bDrop](const FPryorsFieldItem& Item)
         { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind))); });
-    if (Runner && FieldEquipment.ContainsByPredicate([](const FPryorsFieldItem& Item)
-        { return !Item.bPersonal && IsVest(Item.Kind); }))
+    if (Runner && FieldEquipment.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+        { return LoseMount(Item) && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
-    FieldEquipment.RemoveAll([](const FPryorsFieldItem& Item){ return !Item.bPersonal && !IsPouch(Item.Kind); });
+    FieldEquipment.RemoveAll(LoseMount);
     FieldApplying=0;
     if (Runner) FieldDefaultWeapon(*Runner);
     ForceNetUpdate();

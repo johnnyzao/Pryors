@@ -742,11 +742,45 @@ void APryorsHUD::DrawHUD()
 #endif
         });
     }
+    if (!bMap && !bMenu && !bFlashed && !bInSmoke && !P->Out() && !Menu->Trading() && !Menu->FieldOpen())
+    {
+        const double ServerNow=GS->GetServerWorldTimeSeconds();
+        for (TActorIterator<APryorsFieldCache> Bag(World);Bag;++Bag)
+        {
+            if (Bag->Kind!=APryorsFieldCache::Person || Bag->BagExpiresAt<=ServerNow) continue;
+            const FVector Point=Bag->GetActorLocation()+FVector(0,0,45);
+            if (FVector::DistSquared(P->GetActorLocation(),Point)>FMath::Square(3000.)) continue;
+            const FVector Pixel=Canvas->Project(Point);
+            if (Pixel.Z<=0 || Pixel.X<0 || Pixel.X>W || Pixel.Y<0 || Pixel.Y>H) continue;
+            if (PC->PlayerCameraManager && World->LineTraceTestByChannel(PC->PlayerCameraManager->GetCameraLocation(),
+                Point,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(BagMarker),false,P))) continue;
+            const int32 Left=FMath::Min(300,FMath::CeilToInt(Bag->BagExpiresAt-ServerNow));
+            const float BagX=Pixel.X/HazeBoard.Scale,BagY=Pixel.Y/HazeBoard.Scale-32;
+            UTexture2D* Silhouette=PryorsFieldInventoryUI::BagSilhouette();
+            const FString Countdown=FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60);
+            const float Unit=HazeBoard.Scale;
+            const auto DrawMarker=[&](float DX,float DY,FLinearColor Tint)
+            {
+                if (Silhouette) DrawTexture(Silhouette,(BagX-51)*Unit+DX,(BagY-21)*Unit+DY,
+                    42*Unit,42*Unit,0,0,1,1,Tint,BLEND_Translucent);
+                HazeBoard.Label(Countdown,BagX+18+DX/Unit,BagY+DY/Unit,23,Tint,58,true);
+            };
+            const float Edge=FMath::Max(1.f,1.35f*Unit);
+            for (float DX : {-Edge,Edge})
+                for (float DY : {-Edge,Edge}) DrawMarker(DX,DY,ReticleShadow);
+            DrawMarker(0,0,FLinearColor::White);
+        }
+    }
     // Name of the furniture within reach, and the wait while it opens. The TestZone has the same furniture.
     const auto FurnitureCaption=[&]()
     {
         if (const auto* Cache=APryorsFieldCache::Nearby(*P))
         {
+            if (Cache->Kind==APryorsFieldCache::Person)
+            {
+                Offer(PryorsPrompt::Middle(*Cache),TEXT("Open bag"));
+                return;
+            }
             if (Cache->InSight())
             {
                 // One press takes everything, so the caption names the piece and leaves while the hands are at it.

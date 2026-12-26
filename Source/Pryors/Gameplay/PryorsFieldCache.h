@@ -46,6 +46,9 @@ public:
 
     UPROPERTY(Replicated)
     FString Title;
+    static constexpr float BagLifetime=300.f;
+    UPROPERTY(Replicated)
+    double BagExpiresAt=0;
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     int32 FurnitureIndex=INDEX_NONE;
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)

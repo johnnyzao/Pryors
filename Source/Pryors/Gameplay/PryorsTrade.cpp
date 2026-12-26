@@ -231,7 +231,8 @@ void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool 
 {
     if (!HasAuthority()) return;
     ClearFieldLoot(Runner,Drop,bDeath);
-    if (Drop && Goods().Any() && Runner && !Runner->Ride)
+    // Personal watches and silk are already in the death bag via SyncFieldPack.
+    if (Drop && !(bDeath && bFieldReady) && Goods().Any() && Runner && !Runner->Ride)
     {
         FVector Point=Runner->GetActorLocation();
         FHitResult Floor;

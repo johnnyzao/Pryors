@@ -33,7 +33,7 @@ public:
     void TradeStep();
     double RefillAt[2]{};
     void ResetBank();
-    void ClearJob(APryorsCharacter* Player);
+    void ClearJob(APryorsCharacter* Player,bool bArrest=false);
     double BankTimeout=0;
     virtual FString InitNewPlayer(APlayerController* PC,const FUniqueNetIdRepl& UniqueId,const FString& Options,const FString& Portal) override;
     void LeavePlay(AController* Exiting);

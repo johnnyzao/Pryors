@@ -938,6 +938,7 @@ def main():
     parser.add_argument("--painkillers", action="store_true", help="Check gradual recovery and the medical hotbar")
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
+    parser.add_argument("--city-loss", action="store_true", help="Civilian death, arrest and criminal death in PortoGaia")
     parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
     parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
@@ -1060,6 +1061,9 @@ def main():
                 exercise_casings(probe, args.capture)
             elif args.delete_items:
                 exercise_delete(probe, args.capture)
+            elif args.city_loss:
+                probe.run("cityloss")
+                print("PASS / city civilian inventory, arrest equipment and criminal death bag", flush=True)
             elif args.testzone_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")

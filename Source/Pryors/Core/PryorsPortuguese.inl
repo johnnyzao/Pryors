@@ -79,6 +79,7 @@
 {TEXT("Pass"),TEXT("Passe")},
 {TEXT("STORE"),TEXT("LOJA")},
 {TEXT("Economy"),TEXT("Economia")},
+{TEXT("Open bag"),TEXT("Abrir saco")},
 {TEXT("Open store"),TEXT("Abrir loja")},
 {TEXT("Top up Pry"),TEXT("Carregar Pry")},
 {TEXT("Add 500 Pry"),TEXT("Adicionar 500 Pry")},

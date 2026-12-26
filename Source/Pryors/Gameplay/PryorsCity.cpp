@@ -66,7 +66,7 @@ void APryorsPlayerController::ServerCityAction_Implementation(int32 Choice)
         GM->CityAction(Cast<APryorsCharacter>(GetPawn()),Choice);
 }
 
-void APryorsGameMode::ClearJob(APryorsCharacter* Player)
+void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest)
 {
     if (auto* PS=Player->GetPlayerState<APryorsPlayerState>()) PS->bWanted=false;
     // Rig rivals in the TestZone keep ids beyond the agents and have no job to clear.
@@ -79,7 +79,8 @@ void APryorsGameMode::ClearJob(APryorsCharacter* Player)
     }
     if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()))
     {
-        PC->LoseGoods(Player,false);
+        // Respawn still resets job flags. Inventory was already settled at elimination.
+        if (!Player->Out()) PC->LoseGoods(Player,false,bArrest);
         PC->bCard=PC->bParcel=false;
         PC->Cipher=PC->Decoded=0;
     }
@@ -221,7 +222,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
                         }
                 }
             const bool Seized=Holder.Get()==Suspect;
-            ClearJob(Suspect);
+            ClearJob(Suspect,true);
             if (Seized) ResetBank();
             // An arrest is not an elimination for whoever knocked the suspect.
             Suspect->DownCredit={};

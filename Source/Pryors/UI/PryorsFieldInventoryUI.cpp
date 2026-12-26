@@ -1306,6 +1306,11 @@ namespace
     }
 }
 
+UTexture2D* BagSilhouette()
+{
+    return Ghost(MaxKeys);
+}
+
 FLinearColor RarityColour(int32 Rarity)
 {
     return Paint(Rarities[FMath::Clamp(Rarity,0,int32(PryorsFieldGrid::Legendary))]);

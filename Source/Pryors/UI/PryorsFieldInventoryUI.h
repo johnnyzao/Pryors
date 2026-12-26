@@ -12,6 +12,7 @@ struct FPryorsFieldItem;
 class APryorsPlayerController;
 namespace PryorsFieldInventoryUI
 {
+    UTexture2D* BagSilhouette();
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
     inline bool HasLootIcon(int32 Id)
     {

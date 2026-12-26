@@ -8,6 +8,8 @@
 #include "PryorsFpsRules.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
+#include "PryorsPlayerState.h"
+#include "PryorsCity.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsStudio.h"
 #include "Engine/StaticMesh.h"
@@ -1244,6 +1246,46 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         }
         else bOk=!Runner->Downed() && !Runner->Out() && Runner->HP==100 && Pouch.Num()==1 && !Runner->CarriesSyringe();
     }
+    else if (Verb==TEXT("cityloss") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        using namespace PryorsFieldGrid;
+        auto* Identity=Runner->GetPlayerState<APryorsPlayerState>();
+        auto* Game=World->GetAuthGameMode<APryorsGameMode>();
+        if (!Game || !Identity || !Controller.bHasBase || PryorsAlpha::Equips(World)) return;
+        const auto Bags=[&]()
+        {
+            int32 Total=0;
+            for (TActorIterator<APryorsFieldCache> Box(World);Box;++Box)
+                if (Box->Kind==APryorsFieldCache::Person) ++Total;
+            return Total;
+        };
+        const int32 Before=Bags();
+        const auto& Pack=FPryorsFieldProbeAccess::Pack(Controller);
+        const auto& Worn=FPryorsFieldProbeAccess::Equipment(Controller);
+        if (!Controller.GrantFieldCash(788)) return;
+        const auto OriginalPack=Pack;
+        const auto OriginalGear=Worn;
+        TGuardValue<uint8> Profile(Identity->Profile,PryorsCity::Civil);
+        Game->Eliminate(Runner);
+        const bool Protected=Runner->Out() && Pack==OriginalPack && Worn==OriginalGear && Bags()==Before;
+        Game->ResetRunner(Runner);
+        const bool Returned=!Runner->Out() && Pack==OriginalPack && Worn==OriginalGear;
+        Identity->Profile=PryorsCity::Thief;
+        Game->ClearJob(Runner,true);
+        Game->Eliminate(Runner,true);
+        const bool Seized=Runner->Out() && Pack.IsEmpty() && Worn==OriginalGear && Bags()==Before;
+        Game->ResetRunner(Runner);
+        const bool KeptGear=!Runner->Out() && Worn==OriginalGear && !Units(Pack,Cash);
+        bOk=Protected && Returned && Seized && KeptGear && Controller.GrantFieldCash(2850);
+        Game->Eliminate(Runner);
+        bool Found=false;
+        for (TActorIterator<APryorsFieldCache> Box(World);Box;++Box)
+            if (Box->Kind==APryorsFieldCache::Person && Units(Box->Stock,Cash)==2850 &&
+                Units(Box->Stock,WeaponBase+4)==1 && Units(Box->Stock,WeaponBase+1)==1) Found=true;
+        bOk=bOk && Found && !Controller.FieldOwnsDesign(4) && !Controller.FieldOwnsDesign(1) && !Units(Pack,Cash);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY_LOSS civil=%d returned=%d seized=%d gear=%d bag=%d"),
+            int32(Protected),int32(Returned),int32(Seized),int32(KeptGear),int32(Found));
+    }
     else if (Verb==TEXT("testzonedeath") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
         // Alone in the TestZone the kit does not come back after a death. Starting the practice again fills it.
@@ -1263,9 +1305,16 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         Move(PouchBase+1,EZone::Equipment);
         Move(PryorsTrade::Plate,EZone::Pouch);
         Controller.ServerFieldAccess(0,0,nullptr);
+        const int32 Rifle=Runner->DesignIndex();
         Game->Eliminate(Runner);
+        bool bDropped=false;
+        for (TActorIterator<APryorsFieldCache> Bag(World);Bag;++Bag)
+            if (Bag->Kind==APryorsFieldCache::Person && Bag->GetLifeSpan()>299.f &&
+                Units(Bag->Stock,WeaponBase+Rifle) && !Units(Bag->Stock,PryorsTrade::Plate))
+                bDropped=true;
+        const bool bLost=bDropped && !Controller.FieldOwnsDesign(Rifle);
         Game->ResetRunner(Runner);
-        const bool bKept=!Runner->Out() && !Controller.Wallet.Carry && Units(Pouch,PryorsTrade::Plate)==PryorsAlpha::Plates &&
+        const bool bKept=bLost && !Runner->Out() && !Controller.Wallet.Carry && Units(Pouch,PryorsTrade::Plate)==PryorsAlpha::Plates &&
             !Units(Pack,PryorsTrade::MedicKit) && !Units(Pack,PryorsTrade::Syringe) && Controller.FieldPouchSpaces()==4;
         Game->ResetRunner(Runner,true);
         Controller.ResetTestZoneInventory(*Runner);

@@ -1,5 +1,5 @@
 # python Tools/RunTest.py -n 2 -- Tests/DuffelDrop.ps1
-param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT)
+param([int]$Port=18437,[string]$EngineRoot=$env:UE_ROOT,[switch]$Expiry)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if (!$EngineRoot) {
@@ -18,6 +18,7 @@ function Start-DuffelPeer([string]$role,[string]$url) {
         ('-ModelContextProtocolPort='+($Port+10+$jobs.Count)),('-UserDir="'+(Join-Path $dir $role)+'"'),
         ('-DropFolder="'+$dir+'"'),('-abslog="'+(Join-Path $dir "$role.log")+'"')
     )
+    if ($Expiry) { $argsList+='-BagExpiry' }
     $jobs[$role]= & "$root/Tools/Invoke-PryorsEditor.ps1" -FilePath $exe -ArgumentList $argsList -WindowStyle Hidden
 }
 function Wait-DuffelCondition([scriptblock]$condition) {
@@ -33,6 +34,31 @@ try {
     Start-DuffelPeer host "/Game/Pryors/Maps/TestZone?listen?Alpha?Profile=0 -port=$Port -MULTIHOME=127.0.0.1"
     Wait-DuffelCondition { Get-NetUDPEndpoint -LocalPort $Port -OwningProcess $jobs.host.Id -ErrorAction SilentlyContinue }
     Start-DuffelPeer client "127.0.0.1:${Port}?Profile=1"
+    if ($Expiry) {
+        Wait-DuffelCondition {
+            (Test-Path "$dir/host.log") -and (Select-String -Path "$dir/host.log" -Pattern 'EXPIRY present left=1[78]' -Quiet)
+        }
+        Start-DuffelPeer late "127.0.0.1:${Port}?Profile=0"
+        Wait-DuffelCondition {
+            foreach ($role in $jobs.Keys) {
+                if (!(Test-Path "$dir/$role.log")) { return $false }
+                $log=Get-Content "$dir/$role.log" -Raw
+                if ($log -match 'EXPIRY (changed|duplicate|stable=0)|Fatal error|Assertion failed|Ensure condition failed') { throw "Check $role.log" }
+                if ($log -notmatch 'EXPIRY stable=1') { return $false }
+            }
+            return $true
+        }
+        $deadlines=foreach ($role in $jobs.Keys) {
+            $log=Get-Content "$dir/$role.log" -Raw
+            if ($log -notmatch 'Build Configuration: Development' -or $log -notmatch 'EXPIRY joined deadline=([0-9.]+) left=([0-9.]+)') { throw "Missing evidence $role" }
+            $deadline=$Matches[1]
+            if ($role -eq 'late' -and [double]$Matches[2] -gt 190) { throw 'Late timer reset' }
+            $deadline
+        }
+        if (@($deadlines | Sort-Object -Unique).Count -ne 1) { throw 'Different deadlines' }
+        Write-Output 'PASS five minute death bag expiry on host, client and late joiner'
+        return
+    }
     Wait-DuffelCondition {
         (Test-Path "$dir/client.log") -and (Select-String "$dir/client.log" -Pattern 'DROP_NET collected kits=3' -Quiet) -and
         (Select-String "$dir/host.log" -Pattern 'DROP_NET server kits=0' -Quiet)
@@ -46,7 +72,7 @@ try {
         if ($log -match 'Fatal error|Assertion failed|Ensure condition failed' -or $log -notmatch 'Build Configuration: Development') { throw "Check $role.log" }
     }
     if (!(Test-Path "$dir/duffel.png")) { throw 'Missing client image' }
-    foreach ($pattern in 'death=1','server kits=3 mesh=SM_Duffel_Drop','client mesh=SM_Duffel_Drop slots=4 reach=1','cash=SM_CashStack instances=18','opened kits=3') {
+    foreach ($pattern in 'timer=1','death=1','server kits=3 mesh=SM_Duffel_Drop','client mesh=SM_Duffel_Drop slots=4 reach=1','cash=SM_CashStack instances=18','opened kits=3') {
         if (!(Select-String "$dir/*.log" -Pattern "DROP_NET $pattern" -Quiet)) { throw "Missing $pattern" }
     }
     Write-Output 'PASS Duffel drop replicated and three kits transferred'

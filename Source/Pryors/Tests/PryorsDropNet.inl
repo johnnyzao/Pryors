@@ -1,4 +1,6 @@
 #include "PryorsFieldCache.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGameMode.h"
 #include "PryorsTrade.h"
@@ -25,13 +27,69 @@ static void TickDropNet(APryorsCharacter& Runner)
             if (!At) { At=Now+6; return; }
             Other->ClearFieldLoot(*It,false,true);
             It->SetActorLocation(Runner.GetActorLocation()+FVector(145,0,0),false,nullptr,ETeleportType::TeleportPhysics);
-            // Alpha normally replaces the kit. Exercise the actual base-backed death branch for this call only.
-            TGuardValue<bool> Base(PC->bHasBase,true);
+            // Use the ordinary room path, even when there are no notes in the pack.
             Step=1;
             World->GetAuthGameMode<APryorsGameMode>()->Eliminate(&Runner);
             UE_LOG(LogTemp,Display,TEXT("DROP_NET death=%d"),int32(Runner.Out()));
             return;
         }
+    }
+    if (FParse::Param(FCommandLine::Get(),TEXT("BagExpiry")))
+    {
+        static double Deadline=0,LastSeen=0,AbsentSince=0;
+        static TWeakObjectPtr<APryorsFieldCache> Tracked;
+        static int32 Next=240;
+        if (Step==9) return;
+        const double ServerTime=World->GetGameState()->GetServerWorldTimeSeconds();
+        APryorsFieldCache* Bag=nullptr;
+        for (TActorIterator<APryorsFieldCache> Box(World);Box;++Box)
+            if (Box->Kind==APryorsFieldCache::Person)
+            {
+                if (Bag) { UE_LOG(LogTemp,Error,TEXT("EXPIRY duplicate")); Step=9; return; }
+                Bag=*Box;
+            }
+        if (Bag && Bag->HasAuthority())
+        {
+            // Keep each arriving observer within the replication radius, including late joins.
+            for (TActorIterator<APryorsCharacter> Pawn(World);Pawn;++Pawn)
+                if (*Pawn!=&Runner && Cast<APryorsPlayerController>(Pawn->GetController()) &&
+                    FVector::DistSquared(Pawn->GetActorLocation(),Bag->GetActorLocation())>FMath::Square(500.))
+                    Pawn->SetActorLocation(Bag->GetActorLocation()+FVector(-145,100,96),false,nullptr,ETeleportType::TeleportPhysics);
+        }
+        if (Bag && !Deadline && Bag->BagExpiresAt>0)
+        {
+            Deadline=Bag->BagExpiresAt;
+            Tracked=Bag;
+            UE_LOG(LogTemp,Display,TEXT("EXPIRY joined deadline=%.3f left=%.3f"),Deadline,Deadline-ServerTime);
+        }
+        if (!Deadline) return;
+        if (Bag)
+        {
+            if (Bag!=Tracked.Get() || Bag->BagExpiresAt!=Deadline || AbsentSince)
+            {
+                UE_LOG(LogTemp,Error,TEXT("EXPIRY changed"));
+                Step=9;
+                return;
+            }
+            LastSeen=ServerTime;
+            if (Deadline-ServerTime<=Next && Next>0)
+            {
+                UE_LOG(LogTemp,Display,TEXT("EXPIRY present left=%.3f"),Deadline-ServerTime);
+                Next=Next>60 ? Next-60 : (Next==60 ? 5 : 0);
+            }
+        }
+        else if (!AbsentSince)
+        {
+            AbsentSince=ServerTime;
+            UE_LOG(LogTemp,Display,TEXT("EXPIRY removed offset=%.3f last=%.3f"),AbsentSince-Deadline,LastSeen-Deadline);
+        }
+        else if (ServerTime-AbsentSince>=5.)
+        {
+            const bool Passed=!Tracked.IsValid() && LastSeen>=Deadline-2. && AbsentSince<=Deadline+2.;
+            UE_LOG(LogTemp,Display,TEXT("EXPIRY stable=%d"),int32(Passed));
+            Step=9;
+        }
+        return;
     }
     for (TActorIterator<APryorsFieldCache> It(World);It;++It)
     {
@@ -52,6 +110,8 @@ static void TickDropNet(APryorsCharacter& Runner)
         if (!Step)
         {
             if (!It->CanReach(Runner)) return;
+            const double Remaining=It->BagExpiresAt-World->GetGameState()->GetServerWorldTimeSeconds();
+            UE_LOG(LogTemp,Display,TEXT("DROP_NET timer=%d"),int32(Remaining>280. && Remaining<=301.));
             auto* Notes=It->FindComponentByClass<UInstancedStaticMeshComponent>();
             if (!Notes || Notes->GetInstanceCount()!=18 || GetNameSafe(Notes->GetStaticMesh())!=TEXT("SM_CashStack")) return;
             UE_LOG(LogTemp,Display,TEXT("DROP_NET cash=SM_CashStack instances=%d"),Notes->GetInstanceCount());
@@ -88,9 +148,12 @@ static void TickDropNet(APryorsCharacter& Runner)
         }
         if (Step==2)
         {
+            // The final camera view aims at the bag. Exercise the normal interaction binding.
+            for (const auto Event : {IE_Pressed,IE_Released})
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    EKeys::E,Event,Event==IE_Pressed ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
             PC->SetViewTarget(&Runner);
             if (Camera.IsValid()) Camera->Destroy();
-            PC->ServerFieldAccess(0,uint8(EMode::Loot),*It);
             Step=3;
             At=Now+1;
             return;
@@ -104,7 +167,7 @@ static void TickDropNet(APryorsCharacter& Runner)
                 if (Item.Name==Name)
                 {
                     UE_LOG(LogTemp,Display,TEXT("DROP_NET opened kits=%d"),Item.Count);
-                    PC->ServerFieldMove(0,Item.Id,uint8(EZone::Pack),INDEX_NONE);
+                    PC->ServerFieldMove(1,Item.Id,uint8(EZone::Pack),INDEX_NONE);
                     Step=4;
                     return;
                 }

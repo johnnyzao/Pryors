@@ -95,6 +95,7 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsFieldCache,Kind);
     DOREPLIFETIME(APryorsFieldCache,Title);
+    DOREPLIFETIME(APryorsFieldCache,BagExpiresAt);
     DOREPLIFETIME(APryorsFieldCache,FurnitureIndex);
     DOREPLIFETIME(APryorsFieldCache,HeistSite);
     DOREPLIFETIME(APryorsFieldCache,FurnitureState);
@@ -1147,7 +1148,9 @@ APryorsFieldCache* APryorsFieldCache::Create(UWorld& World,EKind Type,const FVec
     Box->Kind=Type;
     Box->Title=Name;
     Box->Stock=MoveTemp(Contents);
+    if (Type==Person) Box->BagExpiresAt=World.GetTimeSeconds()+BagLifetime;
     Box->FinishSpawning(Transform);
-    if (Type==Person || Type==VehicleCargo) Box->SetLifeSpan(120.f);
+    if (Type==Person) Box->SetLifeSpan(BagLifetime);
+    else if (Type==VehicleCargo) Box->SetLifeSpan(120.f);
     return Box;
 }

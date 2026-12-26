@@ -64,6 +64,10 @@ When adding a model in [PryorsPlayableFleet.cpp](../Source/Pryors/Gameplay/Vehic
 
 The [trade and equipment guide](Economy.md) covers the West Garage shop, prices, cargo and selling at the wharf. Purchases stay with the player even after going down or being arrested.
 
+**Death bags.** A knock alone drops nothing. On elimination, a criminal leaves backpack contents, weapons and worn armour in a lootable bag. The secure pouch and its contents stay with the player. City civilians keep their inventory. A police arrest, including surrender followed by arrest, confiscates backpack contents and preserves equipped gear. TestZone combat uses the fatal drop even without cash. Room kit selection starts a new loadout.
+
+The server expires personal bags after 300 seconds. A visible bag within 30 metres shows the luggage icon and remaining server time. Aim at it within reach and press Interact (E by default) to open the inventory. Vehicle cargo keeps its separate lifetime. Run `Tests/field_inventory.py --testzone-death` and `Tests/DuffelDrop.ps1` through the Unreal test queue.
+
 At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Home** abandons the visit without depositing them. **Esc → Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
 
 | Profile | What you do | When you get paid |
