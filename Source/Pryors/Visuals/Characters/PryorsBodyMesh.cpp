@@ -1631,6 +1631,13 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
             const double Lead=Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation().Y-Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation().Y;
             Shift+=FVector(3.5,1.,-7.)*(FMath::SmoothStep(-2.8,2.,Lead)*Bow);
         }
+        // Hush's forearm is thicker than Raven's and would lie inside the R-880's straight stock: his elbow swings out
+        // beside it, and the weapon moves out as well, clear of the ribs on a sidestep and with the wrist straighter.
+        if (Design==2 && !bRavenHands)
+        {
+            Shift.X-=2.*Bow;
+            LowElbow=7.*Bow;
+        }
     }
     for (int32 I=0;I<2;++I)
     {
@@ -2228,7 +2235,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const float UpHold=ShootClip.Get() && !Runner->HandsTaken() && !Runner->HasCase()
             ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*
                 (LowCarry ? 1.f : 1.f-CrouchUpper) : 0.f;
-        LowSlide=0.;
+        LowSlide=LowElbow=0.;
         TArray<FTransform> LowRestPose;
         // A reload takes the torso from the gait, so the crouched one is sampled whole instead of read from the pose.
         if (LowTorso>0. && bSampled && (ShootWeight>0.f || CarryWeight<1.f))
@@ -3073,6 +3080,21 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (FiringShare>0.f)
             PryorsSupportGrip::Relax(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),Runner->DesignIndex(),
                 FMath::SmoothStep(0.,1.,double(FiringShare))*ShootWeight*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),MirrorWeight<=.5f);
+    }
+    // The elbow turns about the line from the shoulder to the wrist, so the hand stays on the stock (KeepLowTorso).
+    if (bHolding && LowElbow>0. && !Runner->Utility && !bLoot)
+    {
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const bool bLeft=MirrorWeight>.5f;
+        const int32 Top=Ref.FindBoneIndex(Arms[bLeft ? 0 : 1].Upper), End=Ref.FindBoneIndex(Arms[bLeft ? 0 : 1].End);
+        if (Pose.IsValidIndex(Top) && Pose.IsValidIndex(End))
+        {
+            const FQuat Hand=Pose[End].GetRotation();
+            const FVector Line=(Pose[End].GetLocation()-Pose[Top].GetLocation()).GetSafeNormal();
+            TransformBranch(Pose,Ref,Top,FQuat(Line,FMath::DegreesToRadians(LowElbow*(1.-2.*MirrorWeight))),Pose[Top].GetLocation());
+            TransformBranch(Pose,Ref,End,(Hand*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
+        }
     }
     if (bHolding && ShootWeight>0.f && !Runner->Utility && !bLoot && !HandGesture.Moving &&
         !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()))

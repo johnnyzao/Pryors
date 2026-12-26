@@ -112,6 +112,8 @@ public:
     float FiringShare=0.f;
     // How far back along the handguard the support hand holds while walking crouched, in centimetres (KeepLowTorso).
     double LowSlide=0.;
+    // How far the elbow beside the R-880's stock swings out there, in degrees.
+    double LowElbow=0.;
     // The grenade in the hand: taken from the belt, held, wound up and thrown (PryorsThrowPose.inl).
     struct FThrowPose
     {
