@@ -610,6 +610,21 @@ namespace
                 if (I->Count>1)
                     B.DrawLabel(FString::Printf(TEXT("×%d"),I->Count),A.X+A.W-5*U,A.Y+A.H-11*U,13.5f*U,White,
                         A.W-10*U,2,EFace::Label,0,Paint(0x000000,.85f));
+                // Subtle top micro-pips on a closed grenade slot when additional grenade types are carried.
+                if (I->UtilityIndex!=INDEX_NONE && V.GrenadeTypes>1 && !(Active && V.GrenadeStack.Num()>0))
+                {
+                    const int32 Pips=FMath::Min(V.GrenadeTypes,4);
+                    const float PipW=8.f*U, PipH=2.f*U, PipGap=3.f*U;
+                    const float TotalW=Pips*PipW+(Pips-1)*PipGap;
+                    const float StartX=A.CX()-TotalW*.5f;
+                    const float PipY=A.Y-6.f*U;
+                    for (int32 P=0;P<Pips;++P)
+                    {
+                        const bool bCurr=(P==V.GrenadeActiveIndex);
+                        B.Panel(StartX+P*(PipW+PipGap),PipY,PipW,PipH,
+                            bCurr ? BarAccent : Paint(0xffffff,.50f),U);
+                    }
+                }
             }
             else if (UTexture2D* Silhouette=N>=0 ? Ghost(N) : nullptr)
             {
@@ -642,6 +657,53 @@ namespace
             Key(Temp.CX(),Temp.Y+Temp.H+6*U,PryorsKeys::Name(EPryorsAction::Inventory),Shade(V.UnboundUse,1.f),1.f);
         }
         for (int32 N=0;N<MaxKeys;++N) Slot(L.Keys[N],N<V.SlotCount ? AtSlot(V.Hotbar,N) : nullptr,N,N<V.SlotCount);
+        // Proposal 02 · Coluna Compacta: compact 44x44 reserve grenade boxes rising above the active grenade slot.
+        {
+            static bool bWasOpen=false;
+            static double OpenStart=0.;
+            const bool bOpen=V.ActiveSlot>=0 && V.ActiveSlot<MaxKeys && V.GrenadeStack.Num()>0;
+            const double NowSec=FPlatformTime::Seconds();
+            if (bOpen && !bWasOpen) OpenStart=NowSec;
+            bWasOpen=bOpen;
+            if (bOpen)
+            {
+                const FArea& Base=L.Keys[V.ActiveSlot];
+                const float Side=44.f*U, StackGap=3.f*U;
+                const float Left=Base.CX()-Side*.5f;
+                const float Elapsed=float(NowSec-OpenStart);
+                float TopEdge=Base.Y;
+                for (int32 Idx=0;Idx<V.GrenadeStack.Num();++Idx)
+                {
+                    const auto& Entry=V.GrenadeStack[Idx];
+                    const float Delay=Idx*.028f;
+                    const float T=FMath::Clamp((Elapsed-Delay)/.15f,0.f,1.f);
+                    const float Ease=1.f-FMath::Pow(1.f-T,3.f);
+                    const float Slide=(1.f-Ease)*12.f*U;
+                    const float Y=Base.Y-(Idx+1)*(Side+StackGap)+Slide;
+                    TopEdge=FMath::Min(TopEdge,Y);
+                    const FArea Cell{Left,Y,Side,Side};
+                    Box(Cell,Paint(0x171514,.46f*Ease));
+                    if (Entry.Icon && Entry.Icon->GetSurfaceWidth()>0 && Entry.Icon->GetSurfaceHeight()>0)
+                    {
+                        const float ArtSide=Side*.72f;
+                        const FArea IconArea{Cell.CX()-ArtSide*.5f,Cell.CY()-ArtSide*.5f,ArtSide,ArtSide};
+                        Fit(B,Entry.Icon,IconArea,FLinearColor(1,1,1,.74f*Ease));
+                    }
+                    if (Entry.Count>1)
+                        B.DrawLabel(FString::Printf(TEXT("×%d"),Entry.Count),Cell.X+Cell.W-4.f*U,Cell.Y+Cell.H-10.f*U,12.f*U,
+                            White.CopyWithNewOpacity(.90f*Ease),Cell.W-8.f*U,2,EFace::Label,0,Paint(0x000000,.85f*Ease));
+                }
+                // Subtle scroll chevron above the top reserve grenade.
+                const float CueT=FMath::Clamp((Elapsed-.04f)/.14f,0.f,1.f);
+                if (CueT>0.f)
+                {
+                    const float CY=TopEdge-6.f*U+(1.f-CueT)*4.f*U;
+                    const auto CueCol=Paint(0xffffff,.70f*CueT);
+                    B.Line(Base.CX()-4.f*U,CY,Base.CX(),CY-4.f*U,CueCol,1.6f*U);
+                    B.Line(Base.CX(),CY-4.f*U,Base.CX()+4.f*U,CY,CueCol,1.6f*U);
+                }
+            }
+        }
         const auto& Last=L.Keys[MaxKeys-1];
         const float Divider=Last.X+Last.W+12*U;
         B.Panel(Divider,Last.Y,2*U,52*U,Paint(0xffffff,.70f),U);

@@ -10,6 +10,7 @@
 #include "PryorsTide.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsCaldera.h"
 #include "PryorsCar.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsShipyard.h"
@@ -249,6 +250,55 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             }
         }
         V.UsedCells=Used(FieldPack);
+        // Compact vertical grenade column (Proposal 02): collect distinct carried grenade types in canonical order.
+        struct FGrenadeGroup { uint8 Kind; int32 Total; const FPryorsFieldItem* Sample; };
+        TArray<FGrenadeGroup> Grenades;
+        const auto AddGrenades=[&](const TArray<FPryorsFieldItem>& List)
+        {
+            for (const auto& Entry : List)
+            {
+                if (!IsUtility(Entry.Kind) || Entry.Count<=0) continue;
+                if (auto* Group=Grenades.FindByPredicate([&](const FGrenadeGroup& G){ return G.Kind==Entry.Kind; }))
+                    Group->Total+=Entry.Count;
+                else
+                    Grenades.Add({Entry.Kind,Entry.Count,&Entry});
+            }
+        };
+        AddGrenades(FieldPack);
+        AddGrenades(FieldPouch);
+        // Sort by canonical Caldera::Active order so the column is deterministic across client and server.
+        Grenades.Sort([](const FGrenadeGroup& A,const FGrenadeGroup& B)
+        {
+            auto Order=[](uint8 Kind)
+            {
+                const int32 U=int32(Kind)-UtilityBase;
+                for (int32 K=0;K<UE_ARRAY_COUNT(Caldera::Active);++K) if (Caldera::Active[K]==U) return K;
+                return int32(UE_ARRAY_COUNT(Caldera::Active));
+            };
+            return Order(A.Kind)<Order(B.Kind);
+        });
+        V.GrenadeTypes=Grenades.Num();
+        if (Grenades.Num()>1)
+        {
+            for (int32 G=0;G<Grenades.Num();++G)
+                if (FieldShortcuts.Contains(Grenades[G].Sample->Id)) { V.GrenadeActiveIndex=G; break; }
+        }
+        if (Runner && !Runner->Ride && Runner->Utility>0 && V.ActiveSlot!=INDEX_NONE && Grenades.Num()>1)
+        {
+            const uint8 ActiveKind=uint8(UtilityBase+Runner->Utility-1);
+            const int32 Start=Grenades.IndexOfByPredicate([ActiveKind](const FGrenadeGroup& G){ return G.Kind==ActiveKind; });
+            if (Start!=INDEX_NONE)
+            {
+                V.GrenadeActiveIndex=Start;
+                for (int32 Step=1;Step<Grenades.Num();++Step)
+                {
+                    const auto& Group=Grenades[(Start+Step)%Grenades.Num()];
+                    auto Entry=Card(*Group.Sample,GetWorld());
+                    Entry.Count=Group.Total;
+                    V.GrenadeStack.Add(MoveTemp(Entry));
+                }
+            }
+        }
         return V;
     }
 
@@ -876,7 +926,57 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         }
         return true;
     }
-    if (!FieldOpen()) return false;
+    if (!FieldOpen())
+    {
+        // Quick-cycle grenade types carried in inventory with mouse wheel while holding a grenade.
+        if (Press && Runner.Utility>0 && !Runner.Ride && !Runner.Downed() && !Runner.HasCase() && !Runner.WindingUp())
+        {
+            const bool Up=PryorsKeys::Is(EPryorsAction::PreviousItem,Key);
+            const bool Down=PryorsKeys::Is(EPryorsAction::NextItem,Key);
+            if (Up || Down)
+            {
+                struct FGrenadeChoice { uint8 Kind; int32 Id; bool bBound; };
+                TArray<FGrenadeChoice> Choices;
+                const auto Gather=[&](const TArray<FPryorsFieldItem>& List)
+                {
+                    for (const auto& Entry : List)
+                    {
+                        if (!IsUtility(Entry.Kind) || Entry.Count<=0) continue;
+                        const bool bBound=FieldShortcuts.Contains(Entry.Id);
+                        if (auto* Existing=Choices.FindByPredicate([&](const FGrenadeChoice& C){ return C.Kind==Entry.Kind; }))
+                        {
+                            if (bBound && !Existing->bBound) { Existing->Id=Entry.Id; Existing->bBound=true; }
+                        }
+                        else Choices.Add({Entry.Kind,Entry.Id,bBound});
+                    }
+                };
+                Gather(FieldPack);
+                Gather(FieldPouch);
+                if (Choices.Num()>1)
+                {
+                    Choices.Sort([](const FGrenadeChoice& A,const FGrenadeChoice& B)
+                    {
+                        auto Order=[](uint8 Kind)
+                        {
+                            const int32 U=int32(Kind)-UtilityBase;
+                            for (int32 K=0;K<UE_ARRAY_COUNT(Caldera::Active);++K) if (Caldera::Active[K]==U) return K;
+                            return int32(UE_ARRAY_COUNT(Caldera::Active));
+                        };
+                        return Order(A.Kind)<Order(B.Kind);
+                    });
+                    const uint8 CurrentKind=uint8(UtilityBase+Runner.Utility-1);
+                    const int32 Cur=Choices.IndexOfByPredicate([CurrentKind](const FGrenadeChoice& C){ return C.Kind==CurrentKind; });
+                    if (Cur!=INDEX_NONE)
+                    {
+                        const int32 Next=(Cur+(Up ? 1 : Choices.Num()-1))%Choices.Num();
+                        SelectFieldItem(Choices[Next].Id);
+                        return true;
+                    }
+                }
+            }
+        }
+        return false;
+    }
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&
         !DirectMove && (PryorsKeys::Is(EPryorsAction::Fire,Key) || PryorsKeys::Is(EPryorsAction::Aim,Key))) return true;
     if (Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton &&

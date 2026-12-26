@@ -125,6 +125,9 @@ namespace PryorsFieldInventoryUI
         // Consumable being used directly from the backpack or pouch without a hotbar shortcut.
         FItem UnboundUse;
         int32 SlotCount=2, UsedCells=0, UtilityCount=0, UtilityCapacity=0;
+        // Extra grenade types carried in inventory (excluding the active grenade) for the compact column above the active slot.
+        TArray<FItem> GrenadeStack;
+        int32 GrenadeTypes=0, GrenadeActiveIndex=0;
         int32 PendingDelete=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".

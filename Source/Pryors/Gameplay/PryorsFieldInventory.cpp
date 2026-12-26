@@ -229,11 +229,15 @@ bool APryorsPlayerController::CanSelectUtility(uint8 Slot) const
 {
     if (!Caldera::IsActive(Slot-1)) return false;
     if (!bFieldReady) return AdminMode() && !Bay(GetWorld());
-    return FieldPack.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+    const auto Has=[&](const TArray<FPryorsFieldItem>& List)
     {
-        return Item.Kind==UtilityBase+Slot-1 && Item.Count>0 &&
-            (AdminMode() || FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id));
-    });
+        return List.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+        {
+            return Item.Kind==UtilityBase+Slot-1 && Item.Count>0 &&
+                (AdminMode() || FieldAuthorityMode==Mode(EMode::Player) || FieldShortcuts.Contains(Item.Id));
+        });
+    };
+    return Has(FieldPack) || Has(FieldPouch);
 }
 
 void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
@@ -900,7 +904,10 @@ bool APryorsPlayerController::ConsumeFieldSupply(int32 Kind)
         const auto Matches=[Kind](const FPryorsFieldItem& Item){ return Item.Kind==Kind && Item.Count>0; };
         const auto* Stack=FieldPack.FindByPredicate([&](const FPryorsFieldItem& Item)
             { return Matches(Item) && FieldShortcuts.Contains(Item.Id); });
+        if (!Stack) Stack=FieldPouch.FindByPredicate([&](const FPryorsFieldItem& Item)
+            { return Matches(Item) && FieldShortcuts.Contains(Item.Id); });
         if (!Stack) Stack=FieldPack.FindByPredicate(Matches);
+        if (!Stack) Stack=FieldPouch.FindByPredicate(Matches);
         if (!Stack) return false;
         Id=Stack->Id;
     }
@@ -1987,13 +1994,41 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     const bool Portable=(Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count) ||
         PryorsTrade::TrialKit(Item->Kind) || IsWeapon(Item->Kind);
     if (Runner->Ride && !Portable) return;
-    if (Item->Kind<PryorsTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsUtility(Item->Kind))
     {
+        if (Item->Count<=0) return;
+        const bool bQuickSwap=!FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player);
+        if (bQuickSwap)
+        {
+            if (Runner->Utility==0 || Runner->WindingUp()) return;
+            // Find the hotbar slot holding the currently active grenade and swap the chosen inventory grenade into it.
+            int32 ActiveKey=INDEX_NONE;
+            const uint8 CurrentKind=uint8(UtilityBase+Runner->Utility-1);
+            for (int32 K=0;K<FieldShortcuts.Num();++K)
+            {
+                if (const auto* Bound=FindCarried(FieldShortcuts[K]); Bound && Bound->Kind==CurrentKind)
+                {
+                    ActiveKey=K;
+                    break;
+                }
+            }
+            if (ActiveKey==INDEX_NONE) return;
+            if (auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]))
+            {
+                if (Applying && FieldApplying==Old->Id) return;
+                const int32 Free=FirstFit(FieldPack,*Old,ItemId);
+                if (Free==INDEX_NONE) return;
+                Old->Cell=uint8(Free);
+            }
+            FieldShortcuts[ActiveKey]=ItemId;
+            if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
+            ForceNetUpdate();
+        }
         const uint8 Slot=Item->Kind-UtilityBase+1;
         Runner->ServerUtility(Runner->Utility==Slot ? 0 : Slot);
         return;
     }
+    if (Item->Kind<PryorsTrade::RepairKit && !FieldShortcuts.Contains(ItemId) && FieldAuthorityMode!=Mode(EMode::Player)) return;
     if (IsWeapon(Item->Kind))
     {
         if (FieldOwnsDesign(Item->Kind-WeaponBase))
