@@ -1,3 +1,13 @@
+# AWX approved base - 26 December 2026
+
+The approved olive base supersedes the HD import below. Keep the mesh and UV frozen. The large LogoDark test skin shown at approval is archived with the source maps. It does not replace the default finish.
+
+- MD5 uv.json b97048ed2b329b46180f92d1d67abf3e and levels.npz 3c3fecd08bca44fbfebac60b0c776fba. The last repair only bridges the distant muzzle at L3. Base/repair.py uses original.npz in a disposable working folder. Do not run it in Base.
+- Unreal SM5 readback gave 12,736 / 6,955 / 3,126 / 936 triangles at close range and approximately 6 / 15 / 40 m. Nanite off, 2K colour, normal and ORM. Separate fixed body, magazine and side lever. No sound or code changes.
+- Sampled HD-to-base distances at the grip, support, trigger, magazine, mount, muzzle and charm were below 2.4 mm at the 95th percentile. The lever ball centre moved less than 0.02 mm. Its outer surface differed by at most 2.94 mm at the sampled HD vertices. Larger differences were inside the ball at the buried stem end.
+- Check hand contacts, reload, lever clearance, shop finish, Collection, network, frame time and LOD transitions in game. The earlier L3 underside check found 0.08% exposed backfaces and the direct rear view 1.86%. Local evidence in output/weapon-base/AWX/integration-1715/.
+- Restore the previous eight mesh, material and texture packages together from the pre-integration Git revision to roll back. The old HD import script is historical.
+
 # AWX · study 01 · delivery for integration
 
 Status: **in the game and approved by the player on 19-12-2026**. See [Integration in the game](#integração-no-jogo--malha-original-hd--19-12-2026), at the end. The sound is approved (Direto). The sections up to there describe the light version of 18-12-2026, with the bolt on the left, and stay as a record.
