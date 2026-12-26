@@ -979,6 +979,8 @@ namespace PryorsWalkthrough
                             if (Piece->GetMaterialIndex(TEXT("paint"))!=INDEX_NONE) Piece->SetMaterialByName(TEXT("paint"),Paint);
                 int32 CoatIndex=0;
                 if (FParse::Value(FCommandLine::Get(),TEXT("CarCoat="),CoatIndex)) Subject->SetCoat(CoatIndex);
+                int32 SkinIndex=0;
+                if (FParse::Value(FCommandLine::Get(),TEXT("CarSkin="),SkinIndex)) { Subject->SetSkin(SkinIndex); Pieces.Reset(); Subject->GetComponents(Pieces); }
                 if (FParse::Param(FCommandLine::Get(),TEXT("LamboWorn")))
                 {
                     // Every window broken and the tyres of one side shot until they give way.

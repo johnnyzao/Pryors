@@ -1,0 +1,25 @@
+# Skins
+
+To design and draw one, start from [pryors-car-skins](../../pryors-car-skins/SKILL.md). This page is how it lives in the game.
+
+A skin is one drawing over a finished light car. The first is Breakout, on the Tartan Mulligan (26 December 2026). A plain car loads nothing of it.
+
+| Piece | Where |
+| --- | --- |
+| Place of every corner on the sheet, four levels | `Content/Pryors/Fleet/<car>.fvs`, beside the unchanged `.fvc` |
+| Layout of the sheet, shared by all skins of the car | `Assets/Vehicles/<Car>/Skins/layout.npz` |
+| Colour with the finish in alpha, up to 2048 | `Assets/Vehicles/<Car>/Skins/T_Skin_<skin>.png` |
+| Trim and cabin colours | `Assets/Vehicles/<Car>/Skins/<skin>.json` |
+| Material | `M_CarSkin`, one `MI_Skin_<skin>` each |
+| In the game | `APryorsCar::Skins()` and `SetSkin`. The number is replicated: add at the end, never reorder |
+
+1. `python -B Tools/Atelier/CarBody/skin.py mesh <car>`, again after any change to the mesh of that car. `--layout` only for a car without one.
+2. `python -B Tools/Atelier/CarBody/skin.py texture <skin> <car> <folder>`.
+3. `Tools/Atelier/CarBody/import_atlas.ps1 skins`.
+4. A row in `Skins()`, then build.
+5. `python -B Tests/car_skin.py <car> --sheet output/<name>.png` and look at the picture, near and far.
+
+- Finish in alpha: 0 steel, .3 wet, 1 matt. Between steel and wall the filter passes by wet paint, never by matt metal.
+- A skin covers the coat but keeps its number, so nothing saved changes.
+- Doors, dents and worn tyres carry the second UV with them. Any new code that copies a car mesh has to copy `SkinUVs` too.
+- Only the first car of the player wears one (`StarterSkin`). Cars of the street stay plain.

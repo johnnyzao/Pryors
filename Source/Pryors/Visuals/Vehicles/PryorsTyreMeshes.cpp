@@ -83,10 +83,11 @@ TSharedPtr<FPryorsTyreShape> PryorsTyreMeshes::Shape(const FPryorsPanelSource& S
     return Out;
 }
 
-UStaticMesh* PryorsTyreMeshes::Fleet(const PryorsFleetMeshes::FGeometry& Source)
+UStaticMesh* PryorsTyreMeshes::Fleet(const PryorsFleetMeshes::FGeometry& Source,FName Skin)
 {
     if (!Source.Tyre) return nullptr;
-    auto& Ready=Built().FindOrAdd(&Source);
+    static TMap<TPair<const void*,FName>,TWeakObjectPtr<UStaticMesh>> Skinned;
+    auto& Ready=Skin.IsNone() ? Built().FindOrAdd(&Source) : Skinned.FindOrAdd({&Source,Skin});
     if (Ready.IsValid()) return Ready.Get();
     const auto& Shape=*Source.Tyre;
     PryorsFleetMeshes::FGeometry Bare;
@@ -101,12 +102,15 @@ UStaticMesh* PryorsTyreMeshes::Fleet(const PryorsFleetMeshes::FGeometry& Source)
             Bare.Points.Append(Source.Points.GetData()+Index,3);
             Bare.Normals.Append(Source.Normals.GetData()+Index,3);
             if (Source.UVs.IsValidIndex(Index+2)) Bare.UVs.Append(Source.UVs.GetData()+Index,3);
+            if (Source.SkinUVs.IsValidIndex(Index+2)) Bare.SkinUVs.Append(Source.SkinUVs.GetData()+Index,3);
         }
         if (Bare.Points.Num()>(Bare.Sections.IsEmpty() ? 0 : Bare.Sections.Last().End))
             Bare.Sections.Add({Section.Slot,Bare.Points.Num()});
     }
     Hoop(Shape,Bare.Points,Bare.Normals);
     Bare.Sections.Add({FName(TEXT("rim")),Bare.Points.Num()});
-    Ready=PryorsFleetMeshes::Build(Bare,Bare.Points);
+    // The bare hoop is off the sheet.
+    if (!Bare.SkinUVs.IsEmpty()) while (Bare.SkinUVs.Num()<Bare.Points.Num()) Bare.SkinUVs.Emplace(-4.f,0.f);
+    Ready=PryorsFleetMeshes::Build(Bare,Bare.Points,Skin);
     return Ready.Get();
 }

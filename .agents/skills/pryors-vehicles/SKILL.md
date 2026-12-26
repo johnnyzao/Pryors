@@ -49,7 +49,7 @@ After installing, `export.py` refreshes the editable `.blend` and `.glb` of the 
 
 ## Its own texture, levels, lacquer and lamps
 
-A finished body is then made light and gets one texture drawn for it, clear coat, lamps that switch on and three far levels: [The light car](references/light.md). The Lambo was the pilot and the player accepted it. Every other car follows the same path, one session per car, and each is closed only when the player has seen it in the game.
+A finished body is then made light and gets one texture drawn for it, clear coat, lamps that switch on and three far levels: [The light car](references/light.md). The Lambo was the pilot and the player accepted it. Every other car follows the same path, one session per car, and each is closed only when the player has seen it in the game. A drawing over the whole car goes in as a skin: [Skins](references/skins.md).
 
 ## Where things sit in the real car
 

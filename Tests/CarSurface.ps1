@@ -1,8 +1,8 @@
 <# Look at and measure a dressed car. Run through the queue:
 python Tools/RunTest.py -n 1 -- Tests/CarSurface.ps1 -Car auroch -Coat 3
--Coat 0..4 is white, black, grey, midnight blue, red. -Worn breaks the glass and the tyres of one side. -Doors runs the side door test, which only covers the Lambo. The other cars use the modes Panels, Drive and Sides of Tests/Auroch.ps1.
+-Coat 0..4 is white, black, grey, midnight blue, red. -Skin 1 puts on Breakout (Tartan only). -Worn breaks the glass and the tyres of one side. -Doors runs the side door test, which only covers the Lambo. The other cars use the modes Panels, Drive and Sides of Tests/Auroch.ps1.
 -Compare measures eight parked cars undressed and dressed, twice each, from the same place (use -n 4, nothing else may be running). Pictures and log: output/car-<name>. #>
-param([Parameter(Mandatory)][string]$Car,[int]$Coat=0,[switch]$Worn,[switch]$Doors,[switch]$Compare,
+param([Parameter(Mandatory)][string]$Car,[int]$Coat=0,[int]$Skin=0,[switch]$Worn,[switch]$Doors,[switch]$Compare,
     [ValidateSet('TestZone','PortoGaia','Marina')][string]$Map='TestZone')
 $ErrorActionPreference='Stop'
 $root=Split-Path $PSScriptRoot
@@ -21,8 +21,8 @@ function Invoke-Car([string]$Name,[string]$Extra,[int]$Fps) {
     if ($p.ExitCode) { throw "$Name failed" }
 }
 if (!$Compare) {
-    $extra="-CarCoat=$Coat"; if ($Worn) {$extra+=' -LamboWorn'}
-    Invoke-Car "$Car-$Map-$Coat$(if ($Worn) {'-worn'})$(if ($Doors) {'-doors'})" $extra 45
+    $extra="-CarCoat=$Coat"; if ($Skin) {$extra+=" -CarSkin=$Skin"} if ($Worn) {$extra+=' -LamboWorn'}
+    Invoke-Car "$Car-$Map-$Coat$(if ($Skin) {"-skin$Skin"})$(if ($Worn) {'-worn'})$(if ($Doors) {'-doors'})" $extra 45
     return
 }
 $fleet="$root\Content\Pryors\Fleet"; $plain="$root\Assets\Vehicles\$Car\Plain"; $keep="$root\output\car-$Car-installed"

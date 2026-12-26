@@ -198,6 +198,34 @@ void APryorsCar::SetCoat(int32 Index)
     ForceNetUpdate();
 }
 
+TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
+{
+    // MI_Skin_<asset> and the places in <car>.fvs come from Tools/Atelier/CarBody: skin.py, then import_atlas.ps1 skins.
+    static const FSkin List[]={
+        {TEXT(""),TEXT(""),INDEX_NONE},
+        {TEXT("Breakout"),TEXT("breakout"),TartanVariant}};
+    return List;
+}
+
+int32 APryorsCar::FitSkin(int32 Index,int32 Variant)
+{
+    return Index>0 && Skins().IsValidIndex(Index) && Skins()[Index].Variant==Variant ? Index : 0;
+}
+
+FName APryorsCar::SkinAsset(int32 Index,int32 Variant)
+{
+    const int32 Own=FitSkin(Index,Variant);
+    return Own ? FName(Skins()[Own].Asset) : FName();
+}
+
+void APryorsCar::SetSkin(int32 Index)
+{
+    if (!HasAuthority() || Skin==Index || Index!=(Index ? FitSkin(Index,FleetVariant) : 0) || (FleetReady && Seats())) return;
+    Skin=uint8(Index);
+    ForceNetUpdate();
+    if (FleetReady && GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) ApplyFleetVariant(FleetVariant);
+}
+
 void APryorsCar::PaintPiece(UStaticMeshComponent* Piece,int32 Index)
 {
     const UStaticMesh* Mesh=Piece ? Piece->GetStaticMesh() : nullptr;
@@ -218,7 +246,7 @@ void APryorsCar::PaintPiece(UStaticMeshComponent* Piece,int32 Index)
     Piece->SetMaterial(Slot,Paint ? Paint : Mesh->GetMaterial(Slot));
 }
 
-bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces)
+bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces,int32 Skin)
 {
     if (!IsGarageCar(Variant) || !FApp::CanEverRender()) return false;
     const auto& Entry=Variants[Variant];
@@ -236,7 +264,9 @@ bool APryorsCar::Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr
     };
     TArray<PryorsFleetMeshes::FPart> Parts,Bay;
     if (!PryorsFleetMeshes::LoadRaised(Variant,Entry.Slug,Entry.Paint,Parts)) return false;
-    for (const auto& Part:Parts) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points),Part.Offset);
+    FName Drawing=SkinAsset(Skin,Variant);
+    if (!Drawing.IsNone() && !PryorsFleetMeshes::LoadSkin(Entry.Slug,Drawing,Parts)) Drawing=FName();
+    for (const auto& Part:Parts) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Drawing),Part.Offset);
     if (!IsFourWheeled(Variant)) return true;
     if (PryorsFleetMeshes::LoadRaised(Variant,*(FString(Entry.Slug)+TEXT("Bay")),Entry.Paint,Bay))
         for (const auto& Part:Bay) Add(PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points),Part.Offset);
@@ -302,6 +332,7 @@ bool APryorsCar::SelectFleetCar(int32 Variant)
     if (Variant==FleetVariant) return true;
     if (!ApplyFleetVariant(Variant)) return false;
     FleetVariant=Variant;
+    Skin=0; // drawn for the other model
     bArmouredTyres=false;
     ResetDamage();
     ForceNetUpdate();
@@ -334,6 +365,12 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         return false;
     }
 
+    FName Drawing=bRender ? SkinAsset(Skin,Variant) : FName();
+    if (!Drawing.IsNone() && !PryorsFleetMeshes::LoadSkin(Entry.Slug,Drawing,Parts))
+    {
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_SKIN missing or invalid skin %s for %s"),*Drawing.ToString(),Entry.Slug);
+        Drawing=FName();
+    }
     TArray<UStaticMesh*> Meshes;
     TArray<TSharedPtr<FPryorsPanelSource>> Sources;
     for (const auto& Part:Parts)
@@ -341,8 +378,8 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         UStaticMesh* Mesh=nullptr;
         if (bRender)
             Mesh=Part.Name.ToString().StartsWith(TEXT("Roda_"))
-                ? PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points)
-                : PryorsFleetMeshes::BuildDentable(*Part.Geometry);
+                ? PryorsFleetMeshes::Build(*Part.Geometry,Part.Geometry->Points,Drawing)
+                : PryorsFleetMeshes::BuildDentable(*Part.Geometry,Drawing);
         if (bRender && !Mesh) return false;
         Meshes.Add(Mesh);
         Sources.Add(Part.Geometry);
@@ -459,6 +496,7 @@ bool APryorsCar::ApplyFleetVariant(int32 Variant)
         MotorParts.Add(Piece);
     }
     ApplyCoat();
+    if (!Drawing.IsNone()) UE_LOG(LogTemp,Display,TEXT("PRYORS_SKIN car=%s skin=%s net=%d"),Entry.Label,*Drawing.ToString(),int32(GetNetMode()));
     PrepareFleetPanels(Sources);
     // On authority, SelectFleetCar commits FleetVariant only after this succeeds.
     const auto Performance=GarageTune(Variant,GetNetMode());

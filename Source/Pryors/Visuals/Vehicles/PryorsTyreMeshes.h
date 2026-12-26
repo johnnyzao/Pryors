@@ -18,5 +18,5 @@ namespace PryorsTyreMeshes
     // Rubber marks the faces of the tyre, and Trim the lettering and seals glued to it.
     TSharedPtr<FPryorsTyreShape> Shape(const FPryorsPanelSource& Source,const TBitArray<>& Rubber,const TBitArray<>& Trim);
     // The wheel without its tyre. Built once per model, then shared.
-    UStaticMesh* Fleet(const PryorsFleetMeshes::FGeometry& Source);
+    UStaticMesh* Fleet(const PryorsFleetMeshes::FGeometry& Source,FName Skin=NAME_None);
 }

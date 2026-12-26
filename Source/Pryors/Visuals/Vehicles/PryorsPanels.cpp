@@ -439,8 +439,9 @@ UStaticMesh* APryorsCar::WornWheel(int32 Wheel) const
 {
     if (TyreState(Wheel)==PryorsTyres::State::Sound) return nullptr;
     const int32 Part=FleetParts.IndexOfByKey(FleetWheels[Wheel]);
-    return Panels && Panels->HasSource(Part)
-        ? PryorsTyreMeshes::Fleet(static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(Part))) : nullptr;
+    if (!Panels || !Panels->HasSource(Part)) return nullptr;
+    const auto& Source=static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(Part));
+    return PryorsTyreMeshes::Fleet(Source,SkinAsset(Skin,FleetVariant));
 }
 
 float APryorsCar::WheelRim(int32 Wheel)

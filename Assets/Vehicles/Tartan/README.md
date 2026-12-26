@@ -52,6 +52,10 @@ Retouched and installed on 22 December 2026.
 - Own engine recordings, gearbox of the compact class (`PryorsMotorGears.h`).
 - 105 km/h and a drive that favours the front wheels. The real car drives only the front ones.
 
+## Skin
+
+The first car of every player wears Breakout, from `Skins/`. The other Mulligans keep their paint. See [Skins](../../../.agents/skills/pryors-vehicles/references/skins.md).
+
 ## Validation
 
 - `python Tests/tartan_uv.py`: parts, pivots, round tyres, panes, clearance of the tyres at 32 degrees to each side, and the three levels.

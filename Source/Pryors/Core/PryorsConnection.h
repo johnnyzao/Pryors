@@ -38,6 +38,7 @@ public:
     int32 LastProfile=0;
     int32 LastGarageCar=0; // APryorsCar::DefaultCar until the player picks one
     int32 LastGarageCoat=0;
+    int32 LastGarageSkin=1; // APryorsCar::StarterSkin until the player picks a colour. Only on the model it was made for
     // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.
     bool bAlpha=false;
     // Weapons loaded by the opening, one entry for each round of the cylinder.
@@ -101,7 +102,7 @@ public:
     // Pinned on the server for this connection, even if social presence expires.
     FString GarageAccount;
     bool bAwaitingGarage=false;
-    int32 PendingGarageModel=INDEX_NONE,PendingGarageCoat=0;
+    int32 PendingGarageModel=INDEX_NONE,PendingGarageCoat=0,PendingGarageSkin=0;
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;

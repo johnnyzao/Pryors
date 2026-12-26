@@ -149,9 +149,21 @@ public:
     // Paints one piece of a car. Pieces without the shared car surface stay as they are.
     static void PaintPiece(UStaticMeshComponent* Piece,int32 Index);
     // The parts of a model for display, on the floor of Parent, with the same meshes the cars share and no collision.
-    static bool Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces);
+    static bool Display(int32 Variant,USceneComponent& Parent,TArray<TObjectPtr<UStaticMeshComponent>>& Pieces,int32 Skin=0);
     void SetCoat(int32 Index);
     int32 CoatIndex() const { return Coat; }
+    // Drawings over the whole car, each made for one model. They cover the coat, which stays underneath.
+    // The number travels between machines: add new ones at the end. 0 is no skin.
+    struct FSkin { const TCHAR* Name; const TCHAR* Asset; int32 Variant; };
+    static TConstArrayView<FSkin> Skins();
+    // What the first car of every player wears. The cars of the street stay plain.
+    static constexpr int32 StarterSkin=1;
+    // The skin if it was made for this model, or none.
+    static int32 FitSkin(int32 Index,int32 Variant);
+    static FName SkinAsset(int32 Index,int32 Variant);
+    // Before FinishSpawning it costs nothing. Later the parts are built again.
+    void SetSkin(int32 Index);
+    int32 SkinIndex() const { return Skin; }
     FVector CollisionExtent() const { return FleetExtent(FleetVariant); }
     static bool IsParkingBlocked(UWorld& World,int32 Variant,const FVector& Location,const FCollisionQueryParams& Query);
     void Park();
@@ -383,6 +395,8 @@ private:
     UPROPERTY(ReplicatedUsing=OnRep_Coat) uint8 Coat=0;
     UFUNCTION() void OnRep_Coat() { ApplyCoat(); }
     void ApplyCoat();
+    UPROPERTY(ReplicatedUsing=OnRep_Skin) uint8 Skin=0;
+    UFUNCTION() void OnRep_Skin() { if (FleetReady) ApplyFleetVariant(FleetVariant); }
     bool ApplyFleetVariant(int32 Variant);
     bool FleetReady=false;
     bool bRemoveWhenVacant=false;

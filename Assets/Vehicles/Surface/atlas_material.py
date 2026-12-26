@@ -1,7 +1,9 @@
 """Import the drawn textures of one car and make its MI_Car_<car>. "materials" instead of a car makes M_CarBody and M_CarLens again.
+"skins" makes M_CarSkin and every MI_Skin_<skin>, from Assets/Vehicles/<Car>/Skins, made by Tools/Atelier/CarBody/skin.py. It leaves the plain cars alone.
 
 Run it with Tools/Atelier/CarBody/import_atlas.ps1 <car>, one at a time. Sources: Assets/Vehicles/<Car>/Atlas, made by Tools/Atelier/CarBody/game_car.py.
 """
+import json
 import os
 from pathlib import Path
 
@@ -16,8 +18,8 @@ KINDS = dict(Base=(True, C.TC_BC7, S.SAMPLERTYPE_COLOR), Normal=(False, C.TC_NOR
 lib.make_directory(DIR + "/Atlas")
 cars = {}
 wanted = os.environ["PRYORS_CAR"]
-materials = wanted == "materials"
-for folder in sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")):
+materials, skins = wanted == "materials", wanted == "skins"
+for folder in [] if skins else sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")):
     car = folder.parent.name.lower()
     if not materials and car != wanted:
         continue
@@ -36,7 +38,7 @@ for folder in sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")):
             t.set_editor_property("flip_green_channel", False)  # drawn with green down already
         assert lib.save_loaded_asset(t, False)
         cars[car][kind] = t
-assert cars, wanted
+assert cars or skins, wanted
 
 
 def material(name):
@@ -76,6 +78,79 @@ def finish(mat, links):
     print("BODY", mat.get_name(), "pixel", s.num_pixel_shader_instructions, "samples", s.num_pixel_texture_samples)
 
 
+def linear(colour):
+    part = [int(colour[i:i + 2], 16) / 255 for i in (1, 3, 5)]
+    return u.LinearColor(*(x / 12.92 if x <= .04045 else ((x + .055) / 1.055) ** 2.4 for x in part), 1)
+
+
+def skin_material():
+    """M_CarBody under a drawn skin. The second UV is the place on the sheet, centred on zero; -2 is the trim, -3 the cabin, -4 nothing. No coat: the skin covers it."""
+    found = [(p, json.loads(p.read_text("utf8"))) for p in sorted((ROOT / "Assets/Vehicles").glob("*/Skins/*.json"))]
+    assert found
+    lib.make_directory(DIR + "/Skins")
+    sheets = {}
+    for path, own in found:
+        name = f"T_Skin_{path.stem}"
+        task = u.AssetImportTask()
+        for k, v in dict(filename=str(path.parent / f"{name}.png"), destination_path=DIR + "/Skins", destination_name=name, automated=True, replace_existing=True, save=False).items():
+            task.set_editor_property(k, v)
+        tools.import_asset_tasks([task])
+        t = sheets[path.stem] = lib.load_asset(f"{DIR}/Skins/{name}")
+        for k, v in dict(compression_settings=C.TC_BC7, srgb=True, lod_group=u.TextureGroup.TEXTUREGROUP_VEHICLE, address_x=u.TextureAddress.TA_CLAMP, address_y=u.TextureAddress.TA_CLAMP).items():
+            t.set_editor_property(k, v)
+        assert lib.save_loaded_asset(t, False)
+    m = material("M_CarSkin")
+    m.set_editor_property("shading_model", u.MaterialShadingModel.MSM_CLEAR_COAT)
+    first = lib.load_asset(f"{DIR}/MI_Car_{found[0][1]['car']}")
+    tex = {k: node(m, u.MaterialExpressionTextureSampleParameter2D, -1000, 300 * i, parameter_name=k, sampler_type=KINDS[k][2],
+                   texture=edit.get_material_instance_texture_parameter_value(first, k)) for i, k in enumerate(KINDS)}
+    place = node(m, u.MaterialExpressionTextureCoordinate, -1700, 950, coordinate_index=1)
+    at = custom(m, "return Place+0.5;", 2, -1400, 950, Place=(place, ""))
+    skin = node(m, u.MaterialExpressionTextureSampleParameter2D, -1000, 950, parameter_name="Skin", texture=sheets[found[0][0].stem], sampler_type=S.SAMPLERTYPE_COLOR)
+    assert edit.connect_material_expressions(at, "", skin, "UVs")
+    trim, cabin = (node(m, u.MaterialExpressionVectorParameter, -1000, y, parameter_name=n, default_value=u.LinearColor(.01, .01, .01, 1)) for n, y in (("Trim", 1250), ("Cabin", 1450)))
+    lamps = node(m, u.MaterialExpressionVectorParameter, -1000, 1650, parameter_name="Lamps", default_value=u.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=4)
+    vertex = node(m, u.MaterialExpressionVertexColor, -1000, 1900)
+    power = node(m, u.MaterialExpressionScalarParameter, -1000, 2100, parameter_name="LampPower", default_value=9.)
+    mask = dict(Shade=(tex["Mask"], "R"), Rough=(tex["Mask"], "G"), Metal=(tex["Mask"], "B"), Lacquer=(tex["Mask"], "A"))
+    colour = custom(m, "float U=Place.x; float Lit=0.7+0.3*Shade;"
+                       "return U>-1.5 ? Skin*Lit : U>-2.5 ? Trim*Lit : U>-3.5 ? Cabin*min(dot(Base,float3(0.3,0.5,0.2))/0.072,1.5) : Base;", 3, -500, 0,
+                    Place=(place, ""), Base=(tex["Base"], "RGB"), Skin=(skin, "RGB"), Trim=(trim, ""), Cabin=(cabin, ""), Shade=mask["Shade"])
+    # Roughness, metal and lacquer. The alpha of the skin goes from steel (0) by wet ink (.3) to matt (1): see pack in skin.py.
+    surface = custom(m, "float U=Place.x;"
+                        "if (U<-2.5) return float3(Rough,Metal,Lacquer);"
+                        "if (U<-1.5) return float3(0.4,0,0.6);"
+                        "float M=saturate(1-Finish/0.3);"
+                        "float R=Finish<0.3 ? lerp(0.5,0.13,smoothstep(0.15,0.3,Finish)) : 0.13+0.73*(Finish-0.3)/0.7;"
+                        "return float3(R,M,(1-smoothstep(0.42,0.72,R))*(1-M));", 3, -500, 400,
+                     Place=(place, ""), Finish=(skin, "A"), Rough=mask["Rough"], Metal=mask["Metal"], Lacquer=mask["Lacquer"])
+    split = {}
+    for i, axis in enumerate("RGB"):
+        split[axis] = node(m, u.MaterialExpressionComponentMask, -200, 350 + 100 * i, r=axis == "R", g=axis == "G", b=axis == "B", a=False)
+        assert edit.connect_material_expressions(surface, "", split[axis], "")
+    light = custom(m, LAMPS, 3, -500, 1650, Group=(vertex, ""), GroupA=(vertex, "A"), On=(lamps, ""), OnA=(lamps, "A"), Power=(power, ""))
+    lacquer = node(m, u.MaterialExpressionConstant, -200, 800, r=.06)
+    finish(m, ((colour, "", "BASE_COLOR"), (split["R"], "", "ROUGHNESS"), (split["G"], "", "METALLIC"), (tex["Normal"], "RGB", "NORMAL"), (light, "", "EMISSIVE_COLOR"),
+               (split["B"], "", "CUSTOM_DATA0"), (lacquer, "", "CUSTOM_DATA1")))
+    for path, own in found:
+        name = f"MI_Skin_{path.stem}"
+        asset = f"{DIR}/Skins/{name}"
+        i = lib.load_asset(asset) if lib.does_asset_exist(asset) else tools.create_asset(name, DIR + "/Skins", u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
+        edit.set_material_instance_parent(i, m)
+        car = lib.load_asset(f"{DIR}/MI_Car_{own['car']}")
+        for kind, t in dict({k: edit.get_material_instance_texture_parameter_value(car, k) for k in KINDS}, Skin=sheets[path.stem]).items():
+            edit.set_material_instance_texture_parameter_value(i, kind, t)
+            assert edit.get_material_instance_texture_parameter_value(i, kind) == t, kind
+        for part in ("trim", "cabin"):
+            edit.set_material_instance_vector_parameter_value(i, part.capitalize(), linear(own[part]))
+        edit.update_material_instance(i)
+        assert lib.save_loaded_asset(i, False)
+        print("BODY skin", path.stem, "on", own["car"], sheets[path.stem].blueprint_get_size_x(), sheets[path.stem].blueprint_get_memory_size() // 1024, "KB")
+
+
+# What a lamp gives, by its group in the vertex colour and the numbers of the part.
+LAMPS = "return Power*(Group.r*On.r*float3(1,0.93,0.82)+(Group.g*On.g*0.8+Group.b*On.b*1.3)*float3(1,0.015,0.01)+GroupA*OnA*float3(0.8,0.85,0.9)*0.6);"
+
 if materials:
     # Base: colour, with the paint in alpha. Mask: shade, roughness, metal, lacquer.
     # Per part, without a material of its own: numbers 0-3 the coat (alpha 0 keeps the drawn white), 4-7 the lamps front, tail, brake and reverse.
@@ -88,7 +163,7 @@ if materials:
     vertex = node(body, u.MaterialExpressionVertexColor, -900, 1450)
     power = node(body, u.MaterialExpressionScalarParameter, -900, 1650, parameter_name="LampPower", default_value=9.)
     colour = custom(body, "return lerp(Base,Coat*(0.7+0.3*Shade),Own*Paint);", 3, -400, 0, Base=(tex["Base"], "RGB"), Paint=(tex["Base"], "A"), Coat=(coat, ""), Own=(coat, "A"), Shade=(tex["Mask"], "R"))
-    light = custom(body, "return Power*(Group.r*On.r*float3(1,0.93,0.82)+(Group.g*On.g*0.8+Group.b*On.b*1.3)*float3(1,0.015,0.01)+GroupA*OnA*float3(0.8,0.85,0.9)*0.6);", 3, -400, 1200,
+    light = custom(body, LAMPS, 3, -400, 1200,
                    Group=(vertex, ""), GroupA=(vertex, "A"), On=(lamps, ""), OnA=(lamps, "A"), Power=(power, ""))
     lacquer = node(body, u.MaterialExpressionConstant, -400, 700, r=.06)
     finish(body, ((colour, "", "BASE_COLOR"), (tex["Mask"], "G", "ROUGHNESS"), (tex["Mask"], "B", "METALLIC"), (tex["Normal"], "RGB", "NORMAL"), (light, "", "EMISSIVE_COLOR"),
@@ -106,6 +181,9 @@ else:
     body = lib.load_asset(DIR + "/M_CarBody")
     assert body
 
+if skins:
+    skin_material()
+
 for car, maps in cars.items():
     path = f"{DIR}/MI_Car_{car}"
     own = lib.load_asset(path) if lib.does_asset_exist(path) else tools.create_asset(f"MI_Car_{car}", DIR, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
@@ -116,4 +194,4 @@ for car, maps in cars.items():
     edit.update_material_instance(own)
     assert lib.save_loaded_asset(own, False)
     print("BODY car", car, [(k, t.blueprint_get_size_x(), t.get_editor_property("srgb")) for k, t in maps.items()])
-print("BODY PASS", len(cars))
+print("BODY PASS", wanted, len(cars))

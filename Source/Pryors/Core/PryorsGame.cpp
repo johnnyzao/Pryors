@@ -482,7 +482,7 @@ bool APryorsGameMode::IsBayClear(FVector At,const APawn* Ignore) const
     return true;
 }
 
-bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast,int32 Coat)
+bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast,int32 Coat,int32 Skin)
 {
     const FVector Extent=APryorsCar::FleetExtent(Variant);
     auto* Previous=PC.GarageVehicle.Get();
@@ -516,8 +516,11 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
             FActorSpawnParameters Spawn;
             Spawn.Owner=&PC;
             Spawn.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+            Spawn.bDeferConstruction=true;
             auto* Car=World->SpawnActor<APryorsCar>(Spot,FRotator::ZeroRotator,Spawn);
             if (!Car) return false;
+            Car->SetSkin(APryorsCar::FitSkin(Skin,Variant));
+            Car->FinishSpawning(FTransform(Spot));
             Car->bEast=bEast;
             Car->SetGarageHome(Spot);
             if (!Car->SelectFleetCar(Variant)) { Car->Destroy(); return false; }
@@ -595,15 +598,17 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
                 if (!DriverPC) return TEXT("Invalid garage car.");
                 const int32 Model=FCString::Atoi(*Garage);
                 const int32 Paint=FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Coat")));
+                const int32 Drawing=FCString::Atoi(*UGameplayStatics::ParseOption(Options,TEXT("Skin")));
                 if (GetNetMode()!=NM_Standalone)
                 {
                     // A returning owner must be identified before any new vehicle is created.
                     DriverPC->PendingGarageModel=Model;
                     DriverPC->PendingGarageCoat=Paint;
+                    DriverPC->PendingGarageSkin=Drawing;
                     if (!ChoosePlayerStart_Implementation(PC))
                         return TEXT("All entries to the city are occupied or contested. Try again in a moment.");
                 }
-                else if (!AssignGarageVehicle(*DriverPC,Model,PS->bEast,Paint))
+                else if (!AssignGarageVehicle(*DriverPC,Model,PS->bEast,Paint,Drawing))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
             }
             else if (!ChoosePlayerStart_Implementation(PC))
@@ -1009,7 +1014,7 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
         return;
     }
     const auto* PS=PC.GetPlayerState<APryorsPlayerState>();
-    if (Model!=INDEX_NONE && PS && !AssignGarageVehicle(PC,Model,PS->bEast,PC.PendingGarageCoat))
+    if (Model!=INDEX_NONE && PS && !AssignGarageVehicle(PC,Model,PS->bEast,PC.PendingGarageCoat,PC.PendingGarageSkin))
         PC.CityNotice(TEXT("No safe entry for you and your car. Try again in a moment."),true);
 }
 

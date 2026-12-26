@@ -318,7 +318,7 @@ void APryorsGallery::GuildGo()
     Link->bAlpha=false;
     Link->Notice.Reset();
     Link->LastProfile=S.SquadSide;
-    const FString Options=Guild->TravelOptions()+FString::Printf(TEXT("?Garagem=%d"),GarageCarIndex);
+    const FString Options=Guild->TravelOptions()+FString::Printf(TEXT("?Garagem=%d?Skin=%d"),GarageCarIndex,Link->LastGarageSkin);
     PryorsSfx::Menu(this,PryorsSfx::EMenu::Fire,true);
     GuildPage.bAsked=false;
     if (S.SquadLeader==Guild->PlayerId)

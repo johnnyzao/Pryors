@@ -132,7 +132,23 @@ namespace
         return true;
     }
 
-    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,PryorsFleetMeshes::FGeometry& Geometry)
+    // Place of a corner on the skin sheet, made by Tools/Atelier/CarBody/skin.py. Centred on zero, where half floats are finest.
+    // Off the sheet U says what the face is, as M_CarSkin reads it: -2 the trim, -3 the cabin, -4 anything else.
+    FVector2f ReadPlace(FMemoryReader& Sheet)
+    {
+        uint16 U=0,V=0;
+        Sheet << U << V;
+        if (U>65000) return FVector2f(U==65534 ? -2.f : U==65533 ? -3.f : -4.f,0.f);
+        return FVector2f(U/65000.f-.5f,V/65000.f-.5f);
+    }
+
+    // A skin needs its sheet on every corner. Without it the part keeps the paint of the car.
+    FName Worn(const PryorsFleetMeshes::FGeometry& Geometry,FName Skin)
+    {
+        return Geometry.SkinUVs.Num()==Geometry.Points.Num() ? Skin : FName();
+    }
+
+    bool ReadGeometry(FName Model,bool HasUV,FMemoryReader& Reader,PryorsFleetMeshes::FGeometry& Geometry,FMemoryReader* Sheet=nullptr)
     {
         uint32 Sections=0;
         Reader << Sections;
@@ -150,7 +166,7 @@ namespace
             for (uint32 Index=0;Index<Count;Index+=3)
             {
                 FVector3f Position[3], Normal[3];
-                FVector2f UV[3]{};
+                FVector2f UV[3]{},Place[3]{};
                 for (int32 I=0;I<3;++I)
                 {
                     Reader << Position[I] << Normal[I];
@@ -159,6 +175,7 @@ namespace
                         Reader << UV[I];
                         if (UV[I].ContainsNaN()) return false;
                     }
+                    if (Sheet) Place[I]=ReadPlace(*Sheet);
                 }
                 const bool Moving=HasLevels(Geometry.BodyModel) && Slot=="Bay272A30";
                 const auto Face=FVector3f::CrossProduct(Position[2]-Position[0],Position[1]-Position[0]);
@@ -168,6 +185,7 @@ namespace
                     Swap(Position[1],Position[2]);
                     Swap(Normal[1],Normal[2]);
                     if (HasUV) Swap(UV[1],UV[2]);
+                    Swap(Place[1],Place[2]);
                 }
                 if (Moving)
                 {
@@ -182,6 +200,7 @@ namespace
                     continue;
                 }
                 if (HasUV) Geometry.UVs.Append(UV,3);
+                if (Sheet) Geometry.SkinUVs.Append(Place,3);
                 const uint8 Pane=Model=="Hatch" && Glass ? 2 :
                     Glass ? FleetPane(Model,Slot,(Position[0]+Position[1]+Position[2])/3.f) : 0;
                 if (!AppendFace(Geometry,Position,Normal,Glass,Pane)) return false;
@@ -190,8 +209,14 @@ namespace
                 Geometry.Steering->Sections.Add({Slot,Geometry.Steering->Points.Num()});
             Geometry.Sections.Add({Slot,Geometry.Points.Num()});
         }
-        return !Reader.IsError() && !Geometry.Faces.IsEmpty();
+        return !Reader.IsError() && (!Sheet || !Sheet->IsError()) && !Geometry.Faces.IsEmpty();
     }
+}
+
+UMaterialInterface* PryorsFleetMeshes::SkinMaterial(FName Skin)
+{
+    // Its texture is only in memory while a car wears it.
+    return LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Vehicles/Skins/MI_Skin_%s.MI_Skin_%s"),*Skin.ToString(),*Skin.ToString()));
 }
 
 UMaterialInterface* PryorsFleetMeshes::WindowMaterial(bool Open)
@@ -291,7 +316,7 @@ namespace
 
     // Only CPU data crosses threads. Resolve materials and create UObjects in Build.
     // Merge draws every flat colour in one go, from vertex colours, and joins slots that share a finish.
-    void PrepareLayout(const PryorsFleetMeshes::FGeometry& Geometry,const TArray<FVector3f>& Points,FPreparedPart& Result,bool Merge=false)
+    void PrepareLayout(const PryorsFleetMeshes::FGeometry& Geometry,const TArray<FVector3f>& Points,FPreparedPart& Result,bool Merge=false,FName Skin=NAME_None)
     {
         using namespace PryorsFleetMeshes;
         auto& Description=Result.Description;
@@ -304,7 +329,9 @@ namespace
         Description.ReserveNewTriangles(Count/3);
         Description.ReserveNewPolygons(Count/3);
         Description.ReserveNewPolygonGroups(Geometry.Sections.Num());
-        Fields.GetVertexInstanceUVs().SetNumChannels(1);
+        // Only a car with a drawn skin carries the second set.
+        const bool Sheet=!Worn(Geometry,Skin).IsNone();
+        Fields.GetVertexInstanceUVs().SetNumChannels(Sheet ? 2 : 1);
         TMap<uint8,FPolygonGroupID> Windows;
         TMap<FName,FPolygonGroupID> Shared,Dressed; // apart: Solid below points into Shared
         const FString Paint=Geometry.Paint.ToString();
@@ -326,12 +353,12 @@ namespace
                 const int32 Finished=UV && !Pane && UV[0].X>=100.f ? FMath::FloorToInt32(UV[0].X/100.f)-1 : INDEX_NONE;
                 // A drawn atlas holds every finish of the car, so all of it goes in one draw.
                 const bool Drawn=!Geometry.Atlas.IsNone() && UV && !Pane && UV[0].X>=0.f;
-                const bool Skin=Finished>=0 || Drawn;
+                const bool Dress=Finished>=0 || Drawn;
                 const FName SkinName=Drawn || Slot==TEXT("paint") ? FName(TEXT("paint")) : FName(TEXT("Skin"));
-                auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Skin ? Dressed.FindOrAdd(SkinName,FPolygonGroupID(INDEX_NONE)) : Solid;
+                auto& Group=Pane ? Windows.FindOrAdd(Pane,FPolygonGroupID(INDEX_NONE)) : Dress ? Dressed.FindOrAdd(SkinName,FPolygonGroupID(INDEX_NONE)) : Solid;
                 if (Group==FPolygonGroupID(INDEX_NONE))
                 {
-                    const FName Name=Pane ? PaneSlot(Pane) : Skin ? SkinName : Surface;
+                    const FName Name=Pane ? PaneSlot(Pane) : Dress ? SkinName : Surface;
                     Group=Description.CreatePolygonGroup();
                     Fields.GetPolygonGroupMaterialSlotNames()[Group]=Name;
                     Result.Slots.Add({Name,Tint ? Surface : Slot,Pane,Index});
@@ -340,7 +367,7 @@ namespace
                 const auto* Normal=Geometry.Normals.GetData()+Index;
                 FVector4f Shade=Colour;
                 if (Drawn) Shade=LampGroup(Slot);
-                else if (Skin)
+                else if (Dress)
                 {
                     Shade=FVector4f(SkinColour(Slot));
                     Shade.W=Finished/16.f;
@@ -370,31 +397,33 @@ namespace
                     Fields.GetVertexInstanceTangents()[Corners[I]]=T;
                     Fields.GetVertexInstanceBinormalSigns()[Corners[I]]=FVector3f::CrossProduct(N,T).Dot(Bitangent)<0.f ? -1.f : 1.f;
                     Fields.GetVertexInstanceColors()[Corners[I]]=Shade;
-                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,Skin && !Drawn ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    Fields.GetVertexInstanceUVs().Set(Corners[I],0,Dress && !Drawn ? UV[I]-FVector2f(100.f*(Finished+1)+50.f,0.f) : UV ? UV[I] : FVector2f(Position[I].X*.01f,(Position[I].Y+Position[I].Z)*.01f));
+                    if (Sheet) Fields.GetVertexInstanceUVs().Set(Corners[I],1,Geometry.SkinUVs[Index+I]);
                 }
                 Description.CreateTriangle(Group,Corners);
             }
         }
     }
 
-    void PrepareIntact(const PryorsFleetMeshes::FGeometry& Geometry,FPreparedPart& Prepared)
+    void PrepareIntact(const PryorsFleetMeshes::FGeometry& Geometry,FPreparedPart& Prepared,FName Skin=NAME_None)
     {
         // Without the tint material the car keeps one slot per colour instead of failing to load.
         static const bool bTint=FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Art/Palette/M_FleetTint"));
         const bool Merge=bTint && !Geometry.LowerLODs.IsEmpty() && !Classic();
-        PrepareLayout(Geometry,Geometry.Points,Prepared,Merge);
+        PrepareLayout(Geometry,Geometry.Points,Prepared,Merge,Skin);
         for (const auto& Level:Geometry.LowerLODs)
         {
             FPreparedPart Lower;
-            PrepareLayout(*Level,Level->Points,Lower,Merge);
+            PrepareLayout(*Level,Level->Points,Lower,Merge,Skin);
             Prepared.Lower.Add(MakeUnique<FMeshDescription>(MoveTemp(Lower.Description)));
         }
     }
 
-    UStaticMesh* MakePart(const PryorsFleetMeshes::FGeometry& Geometry,const FPreparedPart& Prepared)
+    UStaticMesh* MakePart(const PryorsFleetMeshes::FGeometry& Geometry,const FPreparedPart& Prepared,FName Skin=NAME_None)
     {
         using namespace PryorsFleetMeshes;
         const FString Paint=Geometry.Paint.ToString();
+        Skin=Worn(Geometry,Skin);
         TArray<FStaticMaterial> Materials;
         for (const auto& Binding:Prepared.Slots)
         {
@@ -415,7 +444,9 @@ namespace
             else if (!Geometry.Atlas.IsNone() && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f)
             {
                 const FString Atlas=Geometry.Atlas.ToString();
-                Surface=LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Vehicles/MI_Car_%s.MI_Car_%s"),*Atlas,*Atlas));
+                Surface=Skin.IsNone()
+                    ? LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Vehicles/MI_Car_%s.MI_Car_%s"),*Atlas,*Atlas))
+                    : SkinMaterial(Skin);
                 if (!Surface) return nullptr;
             }
             else if (Slot==TEXT("Tint"))
@@ -435,7 +466,9 @@ namespace
             if (!Surface && Pane) return nullptr;
             // Centimetres one repeat covers, for texture streaming. A drawn atlas lies once over the whole car.
             const bool Drawn=!Geometry.Atlas.IsNone() && Geometry.UVs.IsValidIndex(Index) && !Pane && Geometry.UVs[Index].X>=0.f;
-            Materials.Emplace_GetRef(Surface,Name).UVChannelData=FMeshUVChannelInfo(Drawn ? 1000.f : 100.f);
+            FMeshUVChannelInfo Scale(Drawn ? 1000.f : 100.f);
+            if (!Skin.IsNone()) Scale.LocalUVDensities[1]=500.f; // the sheet has about 4 texels a centimetre
+            Materials.Emplace_GetRef(Surface,Name).UVChannelData=Scale;
         }
         auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Mesh->GetStaticMaterials()=MoveTemp(Materials);
@@ -495,14 +528,14 @@ namespace
         return true;
     }
 }
-UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry)
+UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry,FName Skin)
 {
     if (!Geometry.LowerLODs.IsEmpty())
     {
         // Keep all LODs and give each car its own deformable vertex buffers.
         FPreparedPart Prepared;
-        PrepareIntact(Geometry,Prepared);
-        auto* Unique=MakePart(Geometry,Prepared);
+        PrepareIntact(Geometry,Prepared,Skin);
+        auto* Unique=MakePart(Geometry,Prepared,Skin);
         return Unique && BuildPart(Unique,Prepared) ? Unique : nullptr;
     }
     auto* Source=Build(Geometry,Geometry.Points);
@@ -553,9 +586,22 @@ UStaticMesh* PryorsFleetMeshes::BuildDentable(const FGeometry& Geometry)
     return Mesh;
 }
 
-UStaticMesh* PryorsFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points)
+UStaticMesh* PryorsFleetMeshes::Build(const FGeometry& Geometry,const TArray<FVector3f>& Points,FName Skin)
 {
     check(IsInGameThread());
+    if (!Worn(Geometry,Skin).IsNone() && &Points==&Geometry.Points)
+    {
+        // Shared between the cars with this skin, apart from the plain ones.
+        static TMap<TPair<const FGeometry*,FName>,TWeakObjectPtr<UStaticMesh>> Skinned;
+        auto* Ready=IntactParts.Contains(&Geometry) ? &Skinned.FindOrAdd({&Geometry,Skin}) : nullptr;
+        if (Ready && Ready->IsValid()) return Ready->Get();
+        FPreparedPart Prepared;
+        PrepareIntact(Geometry,Prepared,Skin);
+        auto* Mesh=MakePart(Geometry,Prepared,Skin);
+        if (!Mesh || !BuildPart(Mesh,Prepared)) return nullptr;
+        if (Ready) *Ready=Mesh;
+        return Mesh;
+    }
     auto* Intact=&Points==&Geometry.Points ? IntactParts.Find(&Geometry) : nullptr;
     if (Intact && Intact->IsValid()) return Intact->Get();
     auto* Cached=BodyTemplates.Find(&Geometry);
@@ -739,6 +785,53 @@ bool PryorsFleetMeshes::Load(const TCHAR* Slug,const TCHAR* Paint,TArray<FPart>&
     }
     Cache.Add(FName(Slug),Loaded);
     Parts=MoveTemp(Loaded);
+    return true;
+}
+
+bool PryorsFleetMeshes::LoadSkin(const TCHAR* Slug,FName Skin,const TArray<FPart>& Parts)
+{
+    check(IsInGameThread());
+    if (Skin.IsNone() || Parts.IsEmpty() || !SkinMaterial(Skin)) return false;
+    if (!Worn(*Parts.Last().Geometry,Skin).IsNone()) return true;
+    const FString Folder=FPaths::ProjectContentDir()/TEXT("Pryors/Fleet");
+    TArray<uint8> Places;
+    if (!FFileHelper::LoadFileToArray(Places,*(Folder/(FString(Slug)+TEXT(".fvs")))) || Places.Num()<8 ||
+        FMemory::Memcmp(Places.GetData(),"FVS1",4)!=0) return false;
+    FMemoryReader Sheet(Places,true);
+    Sheet.Seek(4);
+    uint32 Files=0;
+    Sheet << Files;
+    if (Files!=uint32(Parts[0].Geometry->LowerLODs.Num()+1) && !Classic()) return false;
+    // Read the car again beside its places: the loader turns and drops faces, and both must stay in step.
+    TArray<TPair<FGeometry*,TArray<FVector2f>>> Ready;
+    for (int32 Level=0;Level<=Parts[0].Geometry->LowerLODs.Num();++Level)
+    {
+        TArray<uint8> Bytes;
+        const FString Name=Level ? FString::Printf(TEXT("%sLOD%d.fvc"),Slug,Level) : FString(Slug)+TEXT(".fvc");
+        if (!FFileHelper::LoadFileToArray(Bytes,*(Folder/Name)) || Bytes.Num()<8 || FMemory::Memcmp(Bytes.GetData(),"FVC2",4)!=0) return false;
+        FMemoryReader Reader(Bytes,true);
+        Reader.Seek(4);
+        uint32 Count=0,Corners=0;
+        Reader << Count;
+        Sheet << Corners;
+        const int64 End=Sheet.Tell()+int64(Corners)*4;
+        if (Count!=uint32(Parts.Num()) || End>Sheet.TotalSize()) return false;
+        for (uint32 I=0;I<Count;++I)
+        {
+            FName Part;
+            FVector3f Offset;
+            if (!ReadName(Reader,Part) || Part!=Parts[I].Name) return false;
+            Reader << Offset;
+            FGeometry Again;
+            if (I==0) Again.BodyModel=FName(Slug); // as in Load: only the body gives up the steering wheel
+            if (!ReadGeometry(FName(Slug),true,Reader,Again,&Sheet)) return false;
+            auto* Target=Level ? Parts[I].Geometry->LowerLODs[Level-1].Get() : Parts[I].Geometry.Get();
+            if (Again.SkinUVs.Num()!=Target->Points.Num()) return false;
+            Ready.Emplace(Target,MoveTemp(Again.SkinUVs));
+        }
+        if (Sheet.IsError() || Sheet.Tell()!=End) return false;
+    }
+    for (auto& Pair:Ready) Pair.Key->SkinUVs=MoveTemp(Pair.Value);
     return true;
 }
 
