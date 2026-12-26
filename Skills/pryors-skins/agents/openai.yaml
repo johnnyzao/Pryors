@@ -1,4 +1,4 @@
 interface:
-  display_name: "Pryors Skins"
-  short_description: "Criar skins PBR sobre peças já aprovadas"
-  default_prompt: "Usa $pryors-skins para criar uma skin PBR numa cópia da peça aprovada, mantendo o molde e os UV."
+  display_name: "PRYORS Skins"
+  short_description: "Apply finishes to clothing, props and plain paint"
+  default_prompt: "Use $pryors-skins to change the finish on a copy of the approved piece."

@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRYORS Weapon Skins"
+  short_description: "Paint approved weapons on their frozen UVs"
+  default_prompt: "Use $pryors-weapon-skins to prepare a weapon skin and check both sides."

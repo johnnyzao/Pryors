@@ -9,6 +9,8 @@ Apply the [root rules](../../../AGENTS.md), [Assets](../../../Docs/Rules/Assets.
 
 The reference is the MK4-A, approved by the player in pictures and in the game on 26 December 2026. Look at `Assets/Equipment/Weapons/MK4A/Base/` before starting another one: `MK4A/mk4a.py` and `MK4A/paint.py` are the model to follow.
 
+For surface changes on a finished weapon use [PRYORS Weapon Skins](../pryors-weapon-skins/SKILL.md). The diagnostic skin here only checks the base.
+
 ## Why
 
 The game runs in SM5, where Nanite does not work. A weapon imported in HD is drawn with an automatic reduction: dented faces, no detail in the relief and one shine for everything. It looks like plastic. Never import a weapon with Nanite and never deliver an automatic reduction (Decimate, Smart Low Poly, Nanite fallback). The player refused the smart low poly.

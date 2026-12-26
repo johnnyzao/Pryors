@@ -1,3 +1,4 @@
 interface:
-  display_name: "Pryors Car Skins"
-  short_description: "Combina o estilo e desenha uma skin no carro todo"
+  display_name: "PRYORS Car Skins"
+  short_description: "Design liveries and decals for approved cars"
+  default_prompt: "Use $pryors-car-skins to prepare a car livery using the approved body."

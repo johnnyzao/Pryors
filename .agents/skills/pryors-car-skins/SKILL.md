@@ -1,23 +1,23 @@
 ---
 name: pryors-car-skins
-description: Agree a style with the player, then design and draw a skin (livery, wrap, decals, graphics) over a whole Pryors car, show it in the 3D preview page and put it in the game once the player approves it, the way Breakout was made for the Tartan Mulligan. Use whenever someone asks for a car skin, livery, wrap, decals or drawings on a car, even with a request as short as "Quero uma skin do Lambo". Excludes plain colours and finishes, which are workshop paint, changes to the shape of the car, and skins of weapons or clothing.
+description: Design, review or install graphics, liveries, wraps and decals on approved cars. Includes drawings on individual body panels. Excludes plain workshop paint, geometry, clothing and weapons.
 ---
 
-# Pryors car skins
+# PRYORS Car Skins
 
 Apply the [root rules](../../../AGENTS.md) and [Previews](../../../Docs/Rules/Previews.md). In Codex, the authorisation for previews in those rules still comes first.
 
 ## What the player means by a skin
 
-- **A drawing over the whole car**: both sides, bonnet, roof, front, rear and wheels, with trim and cabin to match. A new colour, a finish or two stripes is a paint job. The player refused five of those as "isso é pintura".
+- **A drawing over the whole car**: both sides, bonnet, roof, front, rear and wheels, with trim and cabin to match. A new colour, a finish or two stripes is a paint job. The player refused five of those as "isso Ã© pintura".
 - **One strong idea that tells a story.** Read at 30 m by its big shapes, and with a few things to find up close. Breakout is a cell wall breaking apart with ink running down it: that is one sentence, and every part of the car says it.
 - **The idea comes from the request and the car, not from the brand.** Breakout follows the PRYORS brand because the player asked for that. Do not reuse its wall, ink, crowbar, lettering or palette for another skin unless asked.
-- Never write Pryors on a skin: "não tem sentido". If the player asks for the brand, it is the whole word PRYORS from `Assets/Interface/Brand/LogoDark.png` or `LogoLight.png`, never redrawn, never the Y alone.
+- Never write Pryors on a skin: "nÃ£o tem sentido". If the player asks for the brand, it is the whole word PRYORS from `Assets/Interface/Brand/LogoDark.png` or `LogoLight.png`, never redrawn, never the Y alone.
 - No real brands, teams, people or copied liveries. Few words, in English, and only if they earn their place.
 
 ## Agree the style first
 
-**Never start drawing from a short request.** "Quero uma skin do Lambo" opens a conversation about style. The player refused a session that chose alone and went ahead: "devia propor estilos, ou debater comigo primeiro estilos, antes de avançar".
+**Never start drawing from a short request.** "Quero uma skin do Lambo" opens a conversation about style. The player refused a session that chose alone and went ahead: "devia propor estilos, ou debater comigo primeiro estilos, antes de avanÃ§ar".
 
 1. Look at the car and at the skins that exist, only by reading.
 2. Propose three or four styles that are really different from each other in theme, technique and mood, not one idea in several colours. For each: a provisional name, the idea in one sentence, what goes on the sides, bonnet and rear, the main colours, and why it suits this car. Say which you would choose and why.

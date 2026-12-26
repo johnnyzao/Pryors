@@ -56,7 +56,9 @@ All agents and subagents must read and apply [pryors-graphics](.agents/skills/pr
 
 ### Choosing the 3D process before Tripo
 
-For skins, patterns and finish variants of already approved parts, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
+For skins, patterns, decals or finish variants on an approved weapon, use [pryors-weapon-skins](.agents/skills/pryors-weapon-skins/SKILL.md). Keep the approved mesh, UVs and levels frozen.
+
+For surface changes on approved clothing, props and other non-weapon pieces, including plain workshop finishes, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
 
 For a drawing over a whole car (skin, livery, wrap or decals), all agents and subagents read and apply [pryors-car-skins](.agents/skills/pryors-car-skins/SKILL.md). Plain colours and finishes are workshop paint, not skins.
 
