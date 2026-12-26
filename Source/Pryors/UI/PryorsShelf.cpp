@@ -1,6 +1,7 @@
 #include "PryorsShelf.h"
 #include "PryorsCity.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsRecord.h"
 #include "PryorsText.h"
@@ -263,8 +264,9 @@ namespace
     bool Ready(const FShelf& Page) { return Page.bOpen && Page.View.There() && Page.View.Held==INDEX_NONE; }
 
     struct FWord { const TCHAR* Key; const TCHAR* Action; };
-    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26, HandX=384, HandMid=676, EscMid=676;
-    float Wide(const FWord& Word) { return FPen::Width(Word.Key,KeyPx)+KeyGap+FPen::Width(Word.Action,ActionPx,EFace::Text); }
+    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26, HandX=384, HandMid=676, EscMid=676, KeyHigh=21;
+    float KeyWide(const FWord& Word) { return FMath::Max(KeyHigh,FPen::Width(Word.Key,KeyPx)+14); }
+    float Wide(const FWord& Word) { return KeyWide(Word)+KeyGap+FPen::Width(Word.Action,ActionPx,EFace::Text); }
     const FWord TurnWord{TEXT("A D"),TEXT("Turn")}, PickWord{TEXT("E"),TEXT("Pick up##shelf")}, KeepWord{TEXT("F"),TEXT("Hold to keep this one")};
     FWord PutWord(const FShelf& Page) { return {TEXT("E"),Page.Fresh>>Page.View.Held&1 ? TEXT("Put on the shelf") : TEXT("Put back")}; }
     FWord EscWord(const FShelf& Page) { return {TEXT("Esc"),Page.Mode==EMode::Keep ? TEXT("Keep the file") : TEXT("Back")}; }
@@ -388,10 +390,10 @@ int32 Paint(const FShelf& Page,const FGeometry& G,FSlateWindowElementList& Out,i
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const FPen Pen(G,Out,Layer,S,nullptr);
     if (Page.Back<=.005f || Page.Mode==EMode::Burn) return Layer;
-    const auto Hint=[&Pen](float X,float Mid,const FWord& Word,float A,bool bMain)
+    const auto Hint=[&Pen](float X,float Mid,const FWord& Word,float A)
     {
-        Pen.Label(X,Mid,KeyPx,Word.Key,(bMain ? PryorsDrumMenu::Gold : Ivory).CopyWithNewOpacity(A),0,false,true);
-        Pen.Note(X+FPen::Width(Word.Key,KeyPx)+KeyGap,Mid,ActionPx,Word.Action,Ivory.CopyWithNewOpacity(A),0,false,true);
+        PryorsKeyArt::Key(Pen,X,Mid,KeyWide(Word),KeyHigh,KeyPx,Word.Key,A);
+        Pen.Note(X+KeyWide(Word)+KeyGap,Mid,ActionPx,Word.Action,Ivory.CopyWithNewOpacity(A),0,false,true);
     };
     if (Page.View.Held!=INDEX_NONE)
     {
@@ -406,12 +408,12 @@ int32 Paint(const FShelf& Page,const FGeometry& G,FSlateWindowElementList& Out,i
         if (Kept.File) Pen.Note(Left,Mid+16,20,Show(TEXT("Survived file no."))+TEXT(" ")+FString::FromInt(Kept.File),Scorched.CopyWithNewOpacity(A),0,false,true);
         const FWord Down=PutWord(Page);
         const float From=HandX-.5f*(Wide(TurnWord)+WordGap+Wide(Down));
-        Hint(From,HandMid,TurnWord,A,false);
-        Hint(From+Wide(TurnWord)+WordGap,HandMid,Down,A,true);
+        Hint(From,HandMid,TurnWord,A);
+        Hint(From+Wide(TurnWord)+WordGap,HandMid,Down,A);
         return Layer;
     }
     const bool bKeep=Page.Mode==EMode::Keep;
-    Hint(PryorsMenu::Edge,EscMid,EscWord(Page),Page.Back,false);
+    Hint(PryorsMenu::Edge,EscMid,EscWord(Page),Page.Back);
     if (bKeep)
     {
         Pen.Title(PryorsMenu::Edge,38,26,TEXT("The file burns. One trophy stays."),Ivory.CopyWithNewOpacity(Page.Back),0,false,true);
@@ -428,8 +430,8 @@ int32 Paint(const FShelf& Page,const FGeometry& G,FSlateWindowElementList& Out,i
         {
             const FWord& Word=bKeep ? KeepWord : PickWord;
             const float All=Wide(Word);
-            Hint(X-All*.5f,Low,Word,A,true);
-            if (bKeep && Page.Pressed>=0) Pen.Box(X-All*.5f,Low+12,All*FMath::Min(1.f,Page.Pressed/PressLength),3,PryorsDrumMenu::Gold.CopyWithNewOpacity(A));
+            Hint(X-All*.5f,Low,Word,A);
+            if (bKeep && Page.Pressed>=0) Pen.Box(X-All*.5f,Low+17,All*FMath::Min(1.f,Page.Pressed/PressLength),3,PryorsInk::Bone.CopyWithNewOpacity(A));
         }
     }
     else if (bKeep) Pen.Note(X,Low,17,TEXT("Nothing here to keep"),Dim.CopyWithNewOpacity(A),0,true,true);

@@ -1,0 +1,17 @@
+#pragma once
+
+#include "PryorsDrumMenu.h"
+#include "PryorsHUDClay.h"
+#include "PryorsInk.h"
+
+// The key of every prompt, direction Ink, chosen by the player on 26 December 2026: a dab of bone paint that runs, with the
+// letter in ink. A held key has a stroke under it instead of the running paint. Tools/build_key_art.py paints the texture.
+namespace PryorsKeyArt
+{
+    // X is the left edge of the key and Mid its middle. Alpha also fades the letter.
+    void Key(const PryorsHUDCanvas::FClay& B,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha=1,bool bHeld=false);
+    void Key(const PryorsHaze::FPaper& P,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha=1,bool bHeld=false);
+
+    // Key and action over the menu room, on its 1280 scale. Centred on X inside the margins, or ending at X.
+    void Caption(const PryorsDrumMenu::FPen& Pen,float X,float Mid,const FString& Name,const TCHAR* What,bool bCentre,float Alpha);
+}

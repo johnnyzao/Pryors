@@ -1,6 +1,7 @@
 #pragma once
 #include "PryorsHazeCanvas.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 
 // The cylinder, the round and the dark strips of the menu, for the match HUD. Same units as FBruma.
 namespace PryorsHUDCanvas
@@ -89,11 +90,9 @@ namespace PryorsHUDCanvas
         float Key(float X,float Mid,const FString& Name,const FString& Action,float Px=16) const
         {
             const float W=FMath::Max(Px*1.6f,Wide(Name,Px)+Px*.9f),H=Px*1.6f;
-            Panel(X-1.2f,Mid-H*.5f-1.2f,W+2.4f,H+2.4f,Paper.CopyWithNewOpacity(.4f),5);
-            Panel(X,Mid-H*.5f,W,H,Paint(0x060D18,.92f),4);
-            Say(Name,X+W*.5f,Mid,Px,Paper,0,1);
+            PryorsKeyArt::Key(*this,X,Mid,W,H,Px,Name);
             X+=W+8;
-            Say(Action,X,Mid,Px,Paper);
+            Say(Action,X,Mid,Px,PryorsInk::Bone);
             return X+Wide(Action,Px)+20;
         }
     };

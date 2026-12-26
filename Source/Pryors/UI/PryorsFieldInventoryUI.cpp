@@ -1,4 +1,5 @@
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsKeyArt.h"
 #include "PryorsCombatKits.h"
 #include "PryorsBlockShop.h"
 #include "PryorsAlpha.h"
@@ -660,9 +661,7 @@ namespace
     {
         const float S=L.S, MidY=L.FootY+Study::Foot*.5f*S;
         const FArea Cap{X,MidY-13*S,FMath::Max(26.f,10.f+Measure(Key,15)*1.f)*S,26*S};
-        B.Panel(Cap.X,Cap.Y+2*S,Cap.W,Cap.H,Paint(0x000000,.25f),4*S);
-        Frame(B,Cap,Paint(0xffffff,.33f),Paint(0x060d18,.62f),1.5f*S,4*S);
-        B.Label(Key,Cap.CX(),Cap.CY(),15*S,White,Cap.W-4*S,true);
+        PryorsKeyArt::Key(B,Cap.X,MidY,Cap.W,Cap.H,15*S,Key);
         const auto C=bHover ? Gold : White;
         B.DrawLabel(Caps(Caption),Cap.X+Cap.W+9*S,MidY,16*S,C,0,0,EFace::Label,60);
         return Cap.X+Cap.W+9*S+Measure(Caps(Caption),16*S);

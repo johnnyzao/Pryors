@@ -7,6 +7,15 @@ Apply [pryors-ui](../../.agents/skills/pryors-ui/SKILL.md) automatically for UI 
 - The main menu follows the approved [Basement](../../Docs/Identity/Menu.md): the live scene behind and text rows with no plates. Settings is an electrical panel on its wall, with General, Graphics, Controls, Audio, Keys and Crosshair, and the same panel opens in a match. The pages that have not changed yet keep `PryorsDrumMenu`.
 - Keep the title Pryors on its own. Until the brand is explicitly approved, do not add graphics to the title, slogans, subtitles or secondary phrases. Avoid repeating the selection in cards or labels and never simulate status data. Keep necessary instructions, warnings and action feedback.
 
+## Key prompts · Tinta
+
+Mandatory for every key shown in the game, now and in the future. The player approved it on 26 December 2026.
+
+- Draw every key with `PryorsKeyArt::Key`, on the match canvas and in Slate menus alike. Never draw a box, plate, frame or bare letter of its own for a key.
+- A key is a dab of bone paint with its letter in ink. Pass `bHeld` when the key is held, so the stroke appears under it. A key that does nothing now fades and shows a dash.
+- The caption is bone text beside the key, on the object, with no band behind it. The rest of the prompt follows [Captions at the object](../Identity/HUD.md).
+- Change the look only in `PryorsKeyArt` and `Tools/build_key_art.py`, so that every key changes together. The numbers of the hotbar slots and the keys painted on the settings panel are part of those drawings and stay as they are.
+
 ## Internal icons · Haze
 
 - Use the [Haze icons in Salt & Cobalt](../../Docs/Identity/Icons.md) by default. Reuse the five approved drawings for the trunk, the vehicle, the ferry, the lighthouse and the compass. The **Cobalt** variant is the main one for the HUD and the map. The **Salt** variant is meant for light backgrounds.

@@ -1,4 +1,5 @@
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsText.h"
 #include "Misc/App.h"
 #include "Styling/CoreStyle.h"
@@ -263,11 +264,9 @@ namespace PryorsDrumMenu
         for (const FHint& H : List)
         {
             const float W=Cap(H);
-            const FSlateRoundedBoxBrush Brush(FLinearColor::White,4.f,FLinearColor(1,1,1,.34f*Alpha),1.f);
-            FSlateDrawElement::MakeBox(Out,++L,At(X,Mid-12,W,24),&Brush,ESlateDrawEffect::None,Deep.CopyWithNewOpacity(.6f*Alpha));
-            Label(X+W*.5f,Mid,KeyPx,H.Key,PryorsHaze::Ivory.CopyWithNewOpacity(Alpha),0,true);
+            PryorsKeyArt::Key(*this,X,Mid,W,24,KeyPx,H.Key,Alpha);
             X+=W+Inner;
-            Label(X,Mid,ActionPx,H.Action,PryorsHaze::Ivory.CopyWithNewOpacity(.82f*Alpha),0,false,true);
+            Label(X,Mid,ActionPx,H.Action,PryorsInk::Bone.CopyWithNewOpacity(Alpha),0,false,true);
             X+=Width(H.Action,ActionPx)+Next;
         }
     }

@@ -3,6 +3,7 @@
 #include "PryorsConnection.h"
 #include "PryorsDownRules.h"
 #include "PryorsDrumCanvas.h"
+#include "PryorsKeyArt.h"
 #include "PryorsKeys.h"
 #include "PryorsSettings.h"
 #include "PryorsText.h"
@@ -10,7 +11,7 @@
 #include "Engine/World.h"
 
 // Approved proposal 03 "At the object" (2026-12-21): the key and what it does sit on the object, without a band.
-// Drawn on the 1600x900 scale of the HUD.
+// Drawn on the 1600x900 scale of the HUD. Keys and captions are bone and ink since 2026-12-26 (PryorsKeyArt).
 namespace PryorsPrompt
 {
     using namespace PryorsHUDCanvas;
@@ -43,10 +44,10 @@ namespace PryorsPrompt
     inline void Ink(const FDrum& B,const FString& Value,float X,float Y,float Size,FLinearColor Color,float Limit=0,int32 Align=0,
         PryorsType::EFace Face=PryorsType::EFace::Label)
     {
-        const FLinearColor Edge=Night.CopyWithNewOpacity(.6f*Color.A);
+        const FLinearColor Edge=PryorsInk::Ink.CopyWithNewOpacity(.68f*Color.A);
         for (const FVector2D Offset : {FVector2D(-1.5,0),FVector2D(1.5,0),FVector2D(0,-1.5),FVector2D(0,1.5)})
             B.DrawLabel(Value,X+Offset.X,Y+Offset.Y,Size,Edge,Limit,Align,Face,0);
-        B.Say(Value,X,Y,Size,Color,Limit,Align,0,Face);
+        B.DrawLabel(Value,X,Y,Size,Color,Limit,Align,Face,0);
     }
 
     // Middle of what is visible. The origin of the furniture is on the floor.
@@ -64,6 +65,11 @@ namespace PryorsPrompt
     {
         return PC.bMessageRefused && PC.GetWorld()->GetTimeSeconds()<PC.MessageUntil;
     }
+
+    // A key that does nothing now: what the caption says is missing.
+    inline const FString Locked=TEXT("—");
+    // Refusals are lighter than the danger of the menus, because they are written straight over the scene.
+    inline const FLinearColor Refusal=Paint(0xDE5C44);
 
     // Seconds above zero mean that the key is held, and from three on the wait is written. Line stacks a second key under the first.
     inline void Action(const FClay& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& Key,
@@ -87,15 +93,10 @@ namespace PryorsPrompt
         FVector2D At=Place(B,PC,Where,Total*.5f);
         At.Y+=Line*42+6*(1-Shown);
         const float X=At.X-Total*.5f;
-        B.Panel(X-1.2f,At.Y-High*.5f-1.2f,Cap+2.4f,High+2.4f,Paper.CopyWithNewOpacity(.4f*Shown),5);
-        B.Panel(X,At.Y-High*.5f,Cap,High,Paint(0x060D18,.92f*Shown),4);
-        B.Say(Key,X+Cap*.5f,At.Y,Px,Paper.CopyWithNewOpacity(Shown),0,1);
-        Ink(B,Text,X+Cap+10,At.Y,Px,Paper.CopyWithNewOpacity(Shown));
-        if (Seconds>0)
-        {
-            B.Box(X+5,At.Y+High*.5f+4,Cap-10,3,Sand.CopyWithNewOpacity(Shown));
-            if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,Haze.CopyWithNewOpacity(Shown));
-        }
+        const bool bLocked=Key==Locked;
+        PryorsKeyArt::Key(B,X,At.Y,Cap,High,Px,Key,bLocked ? .5f*Shown : Shown,Seconds>0);
+        Ink(B,Text,X+Cap+10,At.Y,Px,(bLocked ? PryorsInk::Steel : PryorsInk::Bone).CopyWithNewOpacity(Shown));
+        if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,PryorsInk::Steel.CopyWithNewOpacity(Shown));
     }
 
     inline void Action(const FClay& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& What,float Seconds=0)
@@ -103,18 +104,15 @@ namespace PryorsPrompt
         Action(Base,PC,Where,PryorsKeys::Name(EPryorsAction::Use),What,Seconds);
     }
 
-    // Key held for an action, with its gold line. Draws from X and returns the width; without bDraw it only measures.
+    // Key held for an action, with its stroke. Draws from X and returns the width; without bDraw it only measures.
     inline float Held(const FDrum& B,float X,float Y,const FString& Key,const FString& What,bool bDraw)
     {
         constexpr float Px=20,High=Px*1.6f;
         const float Cap=FMath::Max(High,Wide(B,Key,Px)+Px*.7f);
         if (bDraw)
         {
-            B.Panel(X-1.2f,Y-High*.5f-1.2f,Cap+2.4f,High+2.4f,Paper.CopyWithNewOpacity(.4f),5);
-            B.Panel(X,Y-High*.5f,Cap,High,Paint(0x060D18,.92f),4);
-            B.Say(Key,X+Cap*.5f,Y,Px,Paper,0,1);
-            B.Box(X+5,Y+High*.5f+4,Cap-10,3,Sand);
-            Ink(B,What,X+Cap+10,Y,Px,Paper);
+            PryorsKeyArt::Key(B,X,Y,Cap,High,Px,Key,1,true);
+            Ink(B,What,X+Cap+10,Y,Px,PryorsInk::Bone);
         }
         return Cap+10+Wide(B,What,Px);
     }
@@ -141,7 +139,7 @@ namespace PryorsPrompt
         const FString Quit=PryorsText::Show(TEXT("Give up")),Space=PryorsText::Show(TEXT("Space"));
         const float First=UseKey.IsEmpty() ? Wide(B,Use,20) : Held(B,0,0,UseKey,Use,false);
         const float From=X-(First+Gap+Held(B,0,0,Space,Quit,false))*.5f;
-        if (UseKey.IsEmpty()) Ink(B,Use,From,Y+141,20,Paper);
+        if (UseKey.IsEmpty()) Ink(B,Use,From,Y+141,20,PryorsInk::Bone);
         else Held(B,From,Y+141,UseKey,Use,true);
         Held(B,From+First+Gap,Y+141,Space,Quit,true);
     }
@@ -178,8 +176,8 @@ namespace PryorsPrompt
         if (Now-PC.PromptSeen<.5) At=Place(B,PC,PC.PromptAt,240);
         const float Half=FMath::Min(Wide(B,PC.CityMessage,20),480.f)*.5f;
         const float X=At.X-Half-9;
-        B.Line(X-5,At.Y-5,X+5,At.Y+5,Alarm,3);
-        B.Line(X-5,At.Y+5,X+5,At.Y-5,Alarm,3);
-        Ink(B,PC.CityMessage,At.X+9,At.Y,20,Alarm,480,1);
+        B.Line(X-5,At.Y-5,X+5,At.Y+5,Refusal,3);
+        B.Line(X-5,At.Y+5,X+5,At.Y-5,Refusal,3);
+        Ink(B,PC.CityMessage,At.X+9,At.Y,20,Refusal,480,1);
     }
 }

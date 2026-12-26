@@ -1,5 +1,6 @@
 #include "PryorsStoreCase.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsProfile.h"
 #include "PryorsText.h"
@@ -434,7 +435,7 @@ namespace
         float Side=0;       // 0 starts at the place, .5 around it, 1 ends there
         bool bHold=false;
         FLinearColor Colour=PryorsHaze::Ivory;
-        float KeyWide() const { return Key.IsEmpty() ? 0 : PryorsDrumMenu::FPen::Width(Key,KeyPx)+KeyPad*2; }
+        float KeyWide() const { return Key.IsEmpty() ? 0 : FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Key,KeyPx)+KeyPad*2); }
         float Wide() const { return KeyWide()+(Action.IsEmpty() ? 0 : (Key.IsEmpty() ? 0 : KeyGap)+PryorsDrumMenu::FPen::Width(Action,ActionPx)); }
         float Left() const { return Place.X-Wide()*Side; }
     };
@@ -864,16 +865,15 @@ int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 
         const float Mid=Hint.Place.Y;
         if (const float W=Hint.KeyWide();W>0)
         {
-            Pen.Box(X,Mid-KeyHigh*.5f,W,KeyHigh,Gold.CopyWithNewOpacity(A),3.4f);
-            Pen.Label(X+KeyPad,Mid,KeyPx,Hint.Key,RGB(0x0F0F0F,A));
+            PryorsKeyArt::Key(Pen,X,Mid,W,KeyHigh,KeyPx,Hint.Key,A);
             X+=W+KeyGap;
         }
         Pen.Label(X,Mid,ActionPx,Hint.Action,Hint.Colour.CopyWithNewOpacity(A),0,false,true);
         if (!Hint.bHold) return;
         // The line under the words fills while the key is held.
         const float Wide=Hint.Wide(),Part=C.Held==Hint.Does ? FMath::Clamp(C.HeldFor/HoldLength,0.f,1.f) : 0;
-        Pen.Box(Hint.Left(),Mid+14,Wide,2.5f,Ivory.CopyWithNewOpacity(.28f*A),1);
-        if (Part>0) Pen.Box(Hint.Left(),Mid+14,Wide*Part,2.5f,Gold.CopyWithNewOpacity(A),1);
+        Pen.Box(Hint.Left(),Mid+17,Wide,2.5f,Ivory.CopyWithNewOpacity(.28f*A),1);
+        if (Part>0) Pen.Box(Hint.Left(),Mid+17,Wide*Part,2.5f,PryorsInk::Bone.CopyWithNewOpacity(A),1);
     };
     if (C.Back>.005f) Put({FVector2D(PryorsMenu::Edge,BackMid),Say(TEXT("Esc")),BackText(C)},C.Back);
     if (C.At!=EAt::Move && C.At!=EAt::Inspect && C.bOpen)

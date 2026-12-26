@@ -1,5 +1,6 @@
 #include "PryorsWorldMap.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 
 namespace PryorsWorldMap
@@ -115,8 +116,10 @@ int32 Paint(const FMap& M, const FGeometry& G, FSlateWindowElementList& Out, int
 
     if (const float A = M.Back * Stay; A > .005f)
     {
-        P.Label(Edge, EscMid, 12.8f, TEXT("Esc"), Tint(Ivory, A), 0, false, true);
-        P.Note(Edge + PryorsDrumMenu::FPen::Width(TEXT("Esc"), 12.8f) + 7, EscMid, 14.25f, TEXT("Back"), Tint(RGB(0xC6CFD9), A), 0, false, true);
+        constexpr float Px = 12.8f, High = Px * 1.6f;
+        const float Wide = FMath::Max(High, PryorsDrumMenu::FPen::Width(TEXT("Esc"), Px) + Px * .7f);
+        PryorsKeyArt::Key(P, Edge, EscMid, Wide, High, Px, TEXT("Esc"), A);
+        P.Label(Edge + Wide + 7, EscMid, 14.25f, TEXT("Back"), Tint(PryorsInk::Bone, A), 0, false, true);
     }
 
     // The chosen name lies on lit paper: dark ink.

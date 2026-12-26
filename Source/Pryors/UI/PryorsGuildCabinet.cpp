@@ -1,5 +1,6 @@
 #include "PryorsGuildCabinet.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsText.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -832,7 +833,7 @@ void Tick(FCabinet& C,const UPryorsGuild& Guild,const FPage& Page,const FString&
 
 namespace
 {
-    constexpr float KeyPx=15.5f, ActionPx=17.5f, EscMid=676;
+    constexpr float KeyPx=15.5f, ActionPx=17.5f, EscMid=676, KeyHigh=21;
     struct FHints
     {
         bool bArrows=false;
@@ -888,12 +889,11 @@ int32 Draw(const FCabinet& C,const UPryorsGuild& Guild,const FPage& Page,const F
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const FPen Pen(G,Out,Layer,S,nullptr);
     constexpr float Px=KeyPx/1.12f,Act=ActionPx/1.12f,Pad=7,Gap=6,Between=13;
-    const auto Wide=[&](const FString& Key,const FString& Action) { return FPen::Width(Key,Px)+Pad*2+(Action.IsEmpty() ? 0 : Gap+FPen::Width(Action,Act)); };
+    const auto Wide=[&](const FString& Key,const FString& Action) { return FMath::Max(KeyHigh,FPen::Width(Key,Px)+Pad*2)+(Action.IsEmpty() ? 0 : Gap+FPen::Width(Action,Act)); };
     const auto Put=[&](float X,float Mid,const FString& Key,const FString& Action,float A)
     {
-        const float W=FPen::Width(Key,Px)+Pad*2;
-        Pen.Box(X,Mid-10.5f,W,21,PryorsDrumMenu::Gold.CopyWithNewOpacity(A),3.4f);
-        Pen.Label(X+Pad,Mid,Px,Key,RGB(0x0F0F0F,A));
+        const float W=FMath::Max(KeyHigh,FPen::Width(Key,Px)+Pad*2);
+        PryorsKeyArt::Key(Pen,X,Mid,W,KeyHigh,Px,Key,A);
         Pen.Label(X+W+Gap,Mid,Act,Action,Ivory.CopyWithNewOpacity(A),0,false,true);
         return X+Wide(Key,Action)+Between;
     };

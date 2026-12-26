@@ -1,5 +1,6 @@
 #include "PryorsPhone.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsText.h"
 #include "PryorsTrust.h"
@@ -252,11 +253,12 @@ namespace
 
     // Keys and what they do, on one line. The first is the main one.
     struct FWord { const TCHAR* Key; const TCHAR* Action; };
-    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26;
+    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26, KeyHigh=21;
+    float KeyWide(const FWord& Word) { return FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Word.Key,KeyPx)+14); }
     float WordWide(const FWord& Word)
     {
         using PryorsDrumMenu::FPen;
-        return FPen::Width(Word.Key,KeyPx)+KeyGap+FPen::Width(Word.Action,ActionPx,PryorsType::EFace::Text);
+        return KeyWide(Word)+KeyGap+FPen::Width(Word.Action,ActionPx,PryorsType::EFace::Text);
     }
     float WordsWide(TConstArrayView<FWord> Words)
     {
@@ -354,19 +356,19 @@ int32 Paint(const FPhone& P,const FGeometry& G,FSlateWindowElementList& Out,int3
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
-    const auto Row=[&Pen](float X,float Mid,TConstArrayView<FWord> Words,float A,bool bMain=true)
+    const auto Row=[&Pen](float X,float Mid,TConstArrayView<FWord> Words,float A)
     {
         for (int32 I=0;I<Words.Num();++I)
         {
-            Pen.Label(X,Mid,KeyPx,Words[I].Key,(I==0 && bMain ? PryorsDrumMenu::Gold : Ivory).CopyWithNewOpacity(A),0,false,true);
-            Pen.Note(X+PryorsDrumMenu::FPen::Width(Words[I].Key,KeyPx)+KeyGap,Mid,ActionPx,Words[I].Action,Ivory.CopyWithNewOpacity(A),0,false,true);
+            PryorsKeyArt::Key(Pen,X,Mid,KeyWide(Words[I]),KeyHigh,KeyPx,Words[I].Key,A);
+            Pen.Note(X+KeyWide(Words[I])+KeyGap,Mid,ActionPx,Words[I].Action,Ivory.CopyWithNewOpacity(A),0,false,true);
             X+=WordWide(Words[I])+WordGap;
         }
     };
     if (const float A=P.Back;A>.005f && (P.Step==EStep::Idle || P.Step==EStep::Offer || P.Step==EStep::End))
     {
         const FWord Esc[]={{TEXT("Esc"),P.Step==EStep::Idle ? TEXT("Back") : TEXT("Hang up")}};
-        Row(PryorsMenu::Edge,EscMid,Esc,A,false);
+        Row(PryorsMenu::Edge,EscMid,Esc,A);
     }
     if (!P.bOpen || !P.View.There()) return Layer;
     if (P.Step==EStep::Idle && P.bSpots)

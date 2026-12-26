@@ -2,6 +2,7 @@
 #include "PryorsCar.h"
 #include "PryorsDrumMenu.h"
 #include "PryorsFonts.h"
+#include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsRecord.h"
 #include "PryorsStreet.h"
@@ -400,11 +401,12 @@ namespace
     struct FWord { const TCHAR* Key; const TCHAR* Action; };
     constexpr FWord Turns[]={{TEXT("Q"),TEXT("Previous sheet")},{TEXT("E"),TEXT("Next sheet")}};
     constexpr FWord CloseWord={TEXT("Esc"),TEXT("Close")},BurnWord={TEXT("F"),TEXT("Burn the file")};
-    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26;
+    constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26, KeyHigh=21;
+    float KeyWide(const FWord& Word) { return FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Word.Key,KeyPx)+14); }
     float WordWide(const FWord& Word)
     {
         using PryorsDrumMenu::FPen;
-        return FPen::Width(Word.Key,KeyPx)+KeyGap+FPen::Width(Word.Action,ActionPx,EFace::Text);
+        return KeyWide(Word)+KeyGap+FPen::Width(Word.Action,ActionPx,EFace::Text);
     }
     // With the 24 charges proven and something on the shelf to keep.
     bool CanBurn(const FDossier& Page) { return Page.bOpen && Page.View.Open>=1 && Page.To==INDEX_NONE && Page.File.CanBurn(); }
@@ -506,19 +508,19 @@ int32 Paint(const FDossier& Page,const FGeometry& G,FSlateWindowElementList& Out
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
-    const auto Hint=[&Pen](float X,float Mid,const FWord& Word,float A,bool bMain)
+    const auto Hint=[&Pen](float X,float Mid,const FWord& Word,float A)
     {
-        Pen.Label(X,Mid,KeyPx,Word.Key,(bMain ? PryorsDrumMenu::Gold : Ivory).CopyWithNewOpacity(A),0,false,true);
-        Pen.Note(X+PryorsDrumMenu::FPen::Width(Word.Key,KeyPx)+KeyGap,Mid,ActionPx,Word.Action,Ivory.CopyWithNewOpacity(A),0,false,true);
+        PryorsKeyArt::Key(Pen,X,Mid,KeyWide(Word),KeyHigh,KeyPx,Word.Key,A);
+        Pen.Note(X+KeyWide(Word)+KeyGap,Mid,ActionPx,Word.Action,Ivory.CopyWithNewOpacity(A),0,false,true);
     };
-    if (Page.Back>.005f) Hint(PryorsMenu::Edge,EscMid,CloseWord,Page.Back,false);
-    if (CanBurn(Page)) Hint(BurnX(),EscMid,BurnWord,Page.Back,false);
+    if (Page.Back>.005f) Hint(PryorsMenu::Edge,EscMid,CloseWord,Page.Back);
+    if (CanBurn(Page)) Hint(BurnX(),EscMid,BurnWord,Page.Back);
     if (!Page.bOpen || Page.View.Open<1 || Page.To!=INDEX_NONE || !Page.bSpot) return Layer;
     for (int32 Way=0;Way<2;++Way)
         if (CanTurn(Page,Way))
         {
             const FVector2D At=TurnPlace(Page,Way);
-            Hint(At.X,At.Y,Turns[Way],1,Way==1);
+            Hint(At.X,At.Y,Turns[Way],1);
         }
     return Layer;
 }

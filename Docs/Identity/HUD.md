@@ -11,7 +11,7 @@
 - **Signals.** White arrow for the player, gold for the objective (held at the edge when it is outside the window), lime for allies.
 - **Under the map.** Mode and distance on one line, then the objective, its detail, the place, the city and the pockets, all aligned to the left. No dark band behind them.
 
-**Knocked · Linha · 23 December 2026.** Chosen by the player as proposal 1 of five, studied in the browser. It replaces the dark band in the centre. On the 1600 × 900 scale, 77 units under the crosshair: **KNOCKED** on the left and the seconds left on the right, over a bar of 340 × 8 in Alert Orange. Under it, the use key with **Use syringe** (or **Wait for your squad** without one) and Space with **Give up**, both with the gold line of a held key. The seconds blink in the last 8. During a revive or an injection the bleeding is paused, so the bar goes pale. The keys leave during any timed action and Orbit shows its progress. The code is `PryorsPrompt::Knocked`.
+**Knocked · Linha · 23 December 2026.** Chosen by the player as proposal 1 of five, studied in the browser. It replaces the dark band in the centre. On the 1600 × 900 scale, 77 units under the crosshair: **KNOCKED** on the left and the seconds left on the right, over a bar of 340 × 8 in Alert Orange. Under it, the use key with **Use syringe** (or **Wait for your squad** without one) and Space with **Give up**, both with the paint stroke of a held key. The seconds blink in the last 8. During a revive or an injection the bleeding is paused, so the bar goes pale. The keys leave during any timed action and Orbit shows its progress. The code is `PryorsPrompt::Knocked`.
 
 **Performance line · 23 December 2026.** The first look, a dark plate over the minimap, was rejected by the player the same day: only small letters, no plate, against the very top edge in the top right corner. This look was accepted by the player the same day. **Settings → Graphics → HUD and camera → Performance** has Off (default), FPS and Detailed. One line of 11 units with a thin dark edge on the letters. Detailed adds the 1% low of the last 1000 frames, the frame, game, render and GPU times and, in someone else's match, the ping and the packet loss. It updates twice per second, also shows in the menus and, when off, has no widget. The code is in `Source/Pryors/UI/PryorsPerformance.cpp`.
 
@@ -34,10 +34,11 @@
 
 Approved by the player on 21 December 2026. Use `Source/Pryors/UI/PryorsPrompt.h` in the match.
 
-- `Action` draws the key and what it does on the object. A gold line under the key and the seconds mean that it is held. If the object is outside the view, the caption sits under the crosshair.
+- **Keys in ink · 26 December 2026.** Chosen by the player as proposal 1, Tinta, of three (`.runtime/previews/pryors-teclas-01`). A key is a dab of bone paint that runs, with its letter in ink. A held key has a stroke of paint under it. When the action is not possible, the key fades and shows a dash. `PryorsKeyArt` draws every key, in the match and in the menus: do not draw a key box by hand. `Tools/build_key_art.py` paints its texture and `Tools/import_key_art.py` imports it.
+- `Action` draws the key and what it does on the object. A stroke under the key and the seconds mean that it is held. If the object is outside the view, the caption sits under the crosshair.
 - Do not caption what is already obvious: the trunk, loot, furniture that is already open and the stations of the base have no text. Fire and gas only tint the screen.
 - The field inventory has no notice strip. For 0.55 s, accepted moves highlight the receiving item in lime. Refusals shake the source outline in orange and show a cross. Tooltips wait until the feedback ends. Closing the inventory clears these signals. Check with `Tests/field_inventory.py --slot-feedback`.
-- `Notice` draws the server message. `CityNotice(Message,true)` marks an action that was refused: orange text in the place of the caption. Everything else is an event and goes under the compass, with the next step on the second line.
+- `Notice` draws the server message. `CityNotice(Message,true)` marks an action that was refused: rust red text in the place of the caption. Everything else is an event and goes under the compass, with the next step on the second line.
 - Do not announce a success that the player can already see. Do not go back to bands in the centre or at the bottom.
 
 ### Confirmations · 02 Tide
