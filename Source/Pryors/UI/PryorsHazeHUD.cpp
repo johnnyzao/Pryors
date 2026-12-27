@@ -48,7 +48,7 @@ void FPryorsAmmoCard::Draw(const PryorsHUDCanvas::FClay& Board,const FString& Na
     const bool Wide=Width>=94*Scale;
     const float Right=X+Width-(Wide ? 6 : 4)*Scale;
     const float Mid=Bottom-12*Scale;
-    if (Wide) B.Say(Name,X+6*Scale,Mid,12*Scale,Active ? Sand : Paper,Width-62*Scale);
+    if (Wide) B.Say(Name,X+6*Scale,Mid,12*Scale,Active ? Paper : Haze,Width-62*Scale);
     B.Say(FString::FromInt(Loaded),Right-25*Scale,Mid,17*Scale,Low() ? Alarm : Paper,22*Scale,2);
     B.Say(FString::Printf(TEXT("/%d"),Behind()),Right,Mid+Scale,12*Scale,Haze,24*Scale,2);
     if (Active && Reload>=0)
@@ -76,9 +76,9 @@ namespace PryorsHUDCanvas
                 const float Opacity=FMath::Clamp(1.f-FMath::Abs(Offset)/338.f,0.f,1.f);
                 B.Box(Pos,48,I%6 ? 1 : 2,I%6 ? 6 : 14,Paper.CopyWithNewOpacity(Opacity));
                 if (I%12==0 && Opacity>.2f) B.Say(Points[(I/12+8)%8],Pos,82,FMath::Abs(Offset)<39 ? 21 : 16,
-                    (FMath::Abs(Offset)<39 ? Sand : Paper).CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
+                    Paper.CopyWithNewOpacity(FMath::Min(1.f,Opacity*1.6f)),0,1,55);
             }
-            FDrum{B}.Fan({{X-8,29},{X+8,29},{X,43}},Paint(0xFFD24A),Paint(0xF2A60C));
+            FDrum{B}.Fan({{X-8,29},{X+8,29},{X,43}},Paper,Paper);
         }
 
         void PlateCapsules(const FHaze& B,const APryorsCharacter& P,const APryorsGameState& GS,
@@ -426,7 +426,7 @@ namespace PryorsHUDCanvas
                 };
                 DrawArc(1.f,Paint(0x081324,.78f),7.5f);
                 DrawArc(1.f,Paint(0x102031,.92f),4.5f);
-                if (SpeedShare>0.f) DrawArc(SpeedShare,SpeedShare>.85f ? Sand : Paper,4.5f);
+                if (SpeedShare>0.f) DrawArc(SpeedShare,Paper,4.5f);
                 B.SayTitle(FString::Printf(TEXT("%.0f"),Kmh),DialX,DialY-4.f,29,Paper,0,1);
                 B.Say(TEXT("km/h"),DialX,DialY+18.f,13,Haze,0,1);
                 const float InfoRight=DialX-DialR-16.f;
@@ -434,7 +434,7 @@ namespace PryorsHUDCanvas
                 const bool bBag=GS.Cargo==P.Ride;
                 const FString Label=bBag ? TEXT("Bag on board") : P.Ride->bOpen ? TEXT("Trunk open") :
                     P.Ride->Driver!=&P ? TEXT("Passenger") : P.Ride->FleetName();
-                B.Say(Label,InfoRight,BarY-16.f,18,bBag ? Sand : Paper,BarW+36.f,2);
+                B.Say(Label,InfoRight,BarY-16.f,18,Paper,BarW+36.f,2);
                 const float Share=FMath::Clamp(P.Ride->Integrity*.01f,0.f,1.f);
                 const FLinearColor BarColor=P.Ride->Integrity<=40 ? Alarm : Paper;
                 B.Panel(BarX-1.5f,BarY-1.5f,BarW+3,11,Paint(0x081324,.8f),6);

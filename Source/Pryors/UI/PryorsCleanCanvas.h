@@ -136,13 +136,13 @@ namespace PryorsClean
         Outline(B,A,Paint(0xffffff,.07f),1,5*S);
     }
 
-    // The slanted tab above the contents of a panel: gold while open, with a value on the right.
+    // The slanted tab above the contents of a panel: white while open, with a value on the right.
     inline void Tab(const FClay& B,const FArea& A,float S,const FString& Name,const FString& Value,bool bOpen=true)
     {
         const float Cut=9*S;
         const FVector2D Corners[]={{A.X+Cut,A.Y},{A.X+A.W,A.Y},{A.X+A.W-Cut,A.Y+A.H},{A.X,A.Y+A.H}};
         const auto Letters=bOpen ? Paint(0x0c1726) : Paint(0xa8bdd0);
-        Polygon(B,Corners,bOpen ? Paint(0xffc01a) : Paint(0xffffff,.08f));
+        Polygon(B,Corners,bOpen ? Paint(0xffffff) : Paint(0xffffff,.08f));
         B.DrawLabel(Caps(Name),A.X+18*S,A.CY(),20*S,Letters,A.W*.7f,0,EFace::Label,40);
         if (!Value.IsEmpty()) B.DrawLabel(Value,A.X+A.W-16*S,A.CY(),22*S,Letters,0,2,EFace::Label,0);
     }
@@ -316,7 +316,7 @@ namespace PryorsClean
         B.Panel(A.X+1.5f,A.Y+A.H-2,A.W-3,2,Dim(C.CopyWithNewOpacity(.80f)),1);
         Icon(B,Texture,A.CX(),A.CY()-Lift,Size,Alpha);
         B.DrawLabel(Corner,A.X+A.W-6,A.Y+A.H-12,17,Dim(Paint(0xffffff)),A.W-10,2,EFace::Label,0,Dim(Paint(0x060d18,.9f)));
-        if (bOver) { Fill(B,A,Paint(0xffffff,.07f),3); Outline(B,A,Paint(0xffc01a),2,3); }
+        if (bOver) { Fill(B,A,Paint(0xffffff,.07f),3); Outline(B,A,Paint(0xffffff),2,3); }
         else if (Pulse!=0) Outline(B,A,(Pulse>0 ? Paint(0xb8f25a) : Paint(0xff6b3d)).CopyWithNewOpacity(FMath::Abs(Pulse)),2,3);
     }
 

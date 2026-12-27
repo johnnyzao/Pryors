@@ -21,7 +21,7 @@ namespace PryorsHUDCanvas
     inline const FLinearColor Muted=Paint(0xAFCDCC);
     inline const FLinearColor Mint=Paint(0x91E1C0);
     inline const FLinearColor Coral=Paint(0xFF9B86);
-    inline const FLinearColor Yellow=Paint(0xFFD232);
+    inline const FLinearColor Yellow=Paint(0xFFFFFF);
     inline const FLinearColor Blue=Paint(0x9CCBFD);
 
     struct FBoard

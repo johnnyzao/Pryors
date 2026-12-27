@@ -513,7 +513,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     {
         const bool bHot = Target(X,Y,W,H,Action,Index);
         P.Box(X,Y,W,H,bHot ? Ivory : bPrimary ? Gold : LineColor);
-        P.Box(X+1,Y+1,W-2,H-2,bPrimary ? (bHot ? RGB(0xFFDA69) : Gold) : bHot ? RGB(0x263F5F) : PanelColor);
+        P.Box(X+1,Y+1,W-2,H-2,bPrimary ? (bHot ? Gold : RGB(0xDCDCDC)) : bHot ? RGB(0x263F5F) : PanelColor);
         P.Label(X+W*.5f,Y+H*.5f,18,Show(Name).ToUpper(),bPrimary ? Deep : bHot ? Gold : Ivory,W-16,true);
     };
     const auto Card = [&](int32 Id,float X,float Y,float W,float H)

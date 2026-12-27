@@ -46,8 +46,8 @@ namespace PryorsHUDCanvas
             for (int32 I=0;I<=10;++I) Nose.Add({Neck+Tip*I/10.f,Mid-H*.5f*(1-FMath::Pow(I/10.f,2.2f))});
             for (int32 I=9;I>=0;--I) Nose.Add({Neck+Tip*I/10.f,Mid+H*.5f*(1-FMath::Pow(I/10.f,2.2f))});
             Nose.Add({Neck,Y+H});
-            Fan(Nose,Paint(0xE98A4C,Alpha),Paint(0xB4532A,Alpha));
-            Fan({{X,Y},{Neck,Y},{Neck,Y+H},{X,Y+H}},Paint(0xFFD24A,Alpha),Paint(0xF2A60C,Alpha));
+            Fan(Nose,Paint(0xC9C9C9,Alpha),Paint(0x9A9A9A,Alpha));
+            Fan({{X,Y},{Neck,Y},{Neck,Y+H},{X,Y+H}},Paint(0xFFFFFF,Alpha),Paint(0xDCDCDC,Alpha));
             Box(X,Y+H*.09f,Neck-X,FMath::Max(1.f,H*.05f),FLinearColor(1,1,1,.45f*Alpha));
             Box(Neck-1.5f,Y,1.5f,H,Paint(0x0A1019,.35f*Alpha));
             Box(X+H*.13f,Y,FMath::Max(1.5f,H*.06f),H,Paint(0x0A1019,.42f*Alpha));

@@ -60,7 +60,7 @@ private:
     // The corner of the basement with the photographs, while the Wardrobe is open.
     UPROPERTY(Transient) TObjectPtr<class APryorsWardrobeSet> WardrobeSet;
     int32 StreetHover=INDEX_NONE;   // photograph under the cursor
-    uint32 StreetChosen=0;          // one bit for each photograph with the gold ring
+    uint32 StreetChosen=0;          // one bit for each photograph with the white ring
     // Both characters stand side by side until one is chosen. The other is hidden while the page of the chosen one is open.
     UPROPERTY(Transient) TObjectPtr<class USkeletalMeshComponent> StreetOther;
     PryorsStreet::FLook StreetOtherLook;

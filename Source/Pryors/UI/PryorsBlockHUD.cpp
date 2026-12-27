@@ -27,7 +27,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const uint8 Job=PS->Profile;
     const float Mid=W*.5f;
     const double Now=P.GetWorld()->GetTimeSeconds();
-    const auto Light=Paint(0xFFFDF8),Gold=Paint(0xFFDB83),Red=Paint(0xFF8065),Black=Paint(0x101C29,.90f);
+    const auto Light=Paint(0xFFFDF8),Gold=Paint(0xFFFFFF),Red=Paint(0xFF8065),Black=Paint(0x101C29,.90f);
     const auto Label=[&](FString Text,float X,float Y,float Size,FLinearColor Color,float Limit,bool Centre=false)
     {
         B.Label(Text,X+1.2f,Y+1.4f,Size,Black,Limit,Centre);

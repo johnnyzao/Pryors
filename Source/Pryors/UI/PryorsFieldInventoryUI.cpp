@@ -37,7 +37,7 @@ namespace
     // Every cutout fills its room, so a short pistol would come out as wide as a rifle and taller.
     constexpr float PistolSize=.72f;
     constexpr float InventoryItemScale=.80f;
-    const auto White=Paint(0xffffff), Gold=Paint(0xffc01a), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
+    const auto White=Paint(0xffffff), Gold=Paint(0xffffff), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
     const auto Lime=Paint(0xb8f25a), Alert=Paint(0xff6b3d), Cyan=Paint(0x4ad8e8);
     const auto Deep=Paint(0x0c1726,.94f);
     // PryorsFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold (closed hotbar fallback).
@@ -769,7 +769,7 @@ namespace
         const float S=L.S, MidY=L.FootY+Study::Foot*.5f*S;
         const FArea Cap{X,MidY-13*S,FMath::Max(26.f,10.f+Measure(Key,15)*1.f)*S,26*S};
         PryorsKeyArt::Key(B,Cap.X,MidY,Cap.W,Cap.H,15*S,Key);
-        const auto C=bHover ? Gold : White;
+        const auto C=bHover ? White : White.CopyWithNewOpacity(.72f);
         B.DrawLabel(Caption,Cap.X+Cap.W+9*S,MidY,CaptionSize*S,C,0,0,EFace::Name,0);
         return Cap.X+Cap.W+9*S+CaptionWidth(Caption,S);
     }
@@ -969,7 +969,7 @@ namespace
         return Count;
     }
 
-    // The compartment tab above a multi-compartment grid: gold while open, with the number of objects inside.
+    // The compartment tab above a multi-compartment grid: white while open, with the number of objects inside.
     void DrawTab(const FClay& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true)
     {
         const float S=L.S;
@@ -1054,7 +1054,7 @@ namespace
             for (const auto& I:Items)
             {
                 const auto A=CellArea(Grid,I.Cell,L.G,I.Width,I.Height);
-                if (I.Price>0) DrawPrice(B,A,S,I.Price,.87f,-2,1,I.bBonus ? Gold : White);
+                if (I.Price>0) DrawPrice(B,A,S,I.Price,.87f,-2,1,I.bBonus ? Lime : White);
                 else B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.49f),3*S);
             }
             const float Y=Grid.Y+Grid.H+27*S;
@@ -1069,7 +1069,7 @@ namespace
                     B.DrawLabel(Focus->Name,Left,Y+13*S,25*S,Shade(*Focus),Span*.7f,0,EFace::Name,0);
                     B.DrawLabel(FString::Printf(TEXT("×%d"),Focus->Count),Right,Y+13*S,22*S,White,Span*.28f,2,EFace::Label,0);
                     B.DrawLabel(Focus->Price>0 ? TEXT("$")+Thousands(Focus->Price) : FString(TEXT("Not for sale")),
-                        Left,Y+51*S,22*S,Focus->Price>0 ? (Focus->bBonus ? Gold : Lime) : Pale,Span*.7f,0,EFace::Label,0);
+                        Left,Y+51*S,22*S,Focus->Price>0 ? Lime : Pale,Span*.7f,0,EFace::Label,0);
                     if (Focus->bBonus)
                         B.DrawLabel(TEXT("+50%"),Right,Y+51*S,20*S,Gold,Span*.28f,2,EFace::Label,0);
                 }
@@ -1491,7 +1491,7 @@ void DrawCarDraw(const PryorsHUDCanvas::FClay& B,float Width,float Height,const 
     }
     Outline(B,{X-114,Window.Y,228,Window.H},Gold,Locked ? 4 : 2,3);
     B.Panel(X-3,Y-82,6,18,Gold,1);
-    B.DrawLabel(APryorsCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,Locked ? Gold : White,670,1,EFace::Title,0);
+    B.DrawLabel(APryorsCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,White,670,1,EFace::Title,0);
 }
 
 void DrawRoomTeams(const PryorsHUDCanvas::FClay& B,float Width,float Height,int32 Row,const APryorsPlayerController& PC)
@@ -1507,17 +1507,17 @@ void DrawRoomTeams(const PryorsHUDCanvas::FClay& B,float Width,float Height,int3
     for (int32 I=0;I<Kits::TeamRows;++I)
     {
         const FArea Area{X,Start+I*Kits::Pitch,Kits::Width,Kits::Height};
-        B.Panel(Area.X,Area.Y,Area.W,Area.H,Paint(Row==I ? 0x40392c : 0x242424),3);
-        B.DrawLabel(Caps(Names[I]),X+20,Area.CY(),20,Row==I ? Gold : White,130,0,EFace::Label,0);
+        B.Panel(Area.X,Area.Y,Area.W,Area.H,Paint(Row==I ? 0x3a3a3a : 0x242424),3);
+        B.DrawLabel(Caps(Names[I]),X+20,Area.CY(),20,Row==I ? White : Pale,130,0,EFace::Label,0);
         if (I!=Kits::ContinueRow)
         {
-            // Room for the four players of a room in the same row. The player's own name is gold.
+            // Room for the four players of a room in the same row. The player's own name is white, the others are pale.
             float At=X+165;
             const auto Players=PryorsAlpha::Members(PC.GetWorld(),I);
             for (const auto* Player : Players)
             {
                 B.DrawLabel(Player->GetPlayerName().TrimStartAndEnd().Left(PryorsNametags::MaxName),At,Area.CY(),17,
-                    Player==PC.PlayerState ? Gold : White,122,0,EFace::Text,0);
+                    Player==PC.PlayerState ? White : Pale,122,0,EFace::Text,0);
                 At+=129;
             }
             if (Players.IsEmpty() && I!=PryorsAlpha::SoloChoice) B.DrawLabel(TEXT("Empty"),At,Area.CY(),17,Pale,122,0,EFace::Text,0);
@@ -1542,7 +1542,7 @@ void DrawCombatKits(const PryorsHUDCanvas::FClay& B,float Width,float Height,int
         const float Top=Y+I*Kits::Pitch;
         const FArea Area{X,Top,Kits::Width,Kits::Height};
         const bool Active=Row==I;
-        B.Panel(X,Top,Area.W,Area.H,Paint(Active ? 0x40392c : 0x242424),3);
+        B.Panel(X,Top,Area.W,Area.H,Paint(Active ? 0x3a3a3a : 0x242424),3);
         for (int32 Slot=0;Slot<2;++Slot)
         {
             const int32 Design=Slot ? Pair.Sidearm : Pair.Primary;

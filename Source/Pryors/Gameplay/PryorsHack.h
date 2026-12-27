@@ -3,7 +3,7 @@
 #include "CoreMinimal.h"
 #include "Math/RandomStream.h"
 
-// The only hack of the game, with one key. A hand goes round a dial: press while it is inside the gold zone.
+// The only hack of the game, with one key. A hand goes round a dial: press while it is inside the white zone.
 // Letting the zone go by costs nothing. The same everywhere, with the numbers approved by the player on 2026-12-25.
 namespace PryorsHack
 {

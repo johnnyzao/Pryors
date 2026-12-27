@@ -322,7 +322,7 @@ On 24 December 2026, Development TestZone passed 148 unchanged exit checks and 2
 
 When the driver gets out, the wheel is left empty and the passengers keep their seats. Inside the car, **Q** (the weapon toggle action, rebindable in **Keys**) opens a mini HUD with the car's seats. Free seats are chosen with **1**, **2** and **3** or with the mouse and a click. Q or Esc close it without changing. The server refuses occupied seats. If the driver changes seat while moving, the car keeps rolling without a driver.
 
-The mini HUD follows the inventory: the same veil, the cards with the colour rising from the base and the keys in the footer. Green is free, gold is your seat and the occupied ones are dimmed with the name of whoever is in them. The images come from [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) and are imported with `Tools/import_seat_pictures.py`.
+The mini HUD follows the inventory: the same veil, the cards with the colour rising from the base and the keys in the footer. Green is free, white is your seat and the occupied ones are dimmed with the name of whoever is in them. The images come from [model_seats.py](../../Assets/Interface/HUD/Seats/model_seats.py) and are imported with `Tools/import_seat_pictures.py`.
 
 From outside, E takes the first free seat, starting with the wheel. Interactions in reach, such as the trunk, a revive or the bag, come first. Inside, a tap on E works the trunk and holding it leaves the car. The two actions can be split in **Keys**. The code is in [PryorsSeats.cpp](../../Source/Pryors/Gameplay/Vehicles/PryorsSeats.cpp) and the network test runs with `python Tests/seats_network.py`.
 

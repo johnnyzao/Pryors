@@ -117,8 +117,8 @@ namespace PryorsDrumMenu
             Nose.Add({Neck+Tip*U,Middle+H*.5f*(1-FMath::Pow(U,2.2f))});
         }
         Nose.Add({Neck-.5f,Y+H});
-        Shape(Nose,Fade(RGB(0xE98A4C)),Fade(RGB(0xB4532A)));
-        Shape({{X,Y},{Neck,Y},{Neck,Y+H},{X,Y+H}},Fade(RGB(0xFFD24A)),Fade(RGB(0xF2A60C)));
+        Shape(Nose,Fade(RGB(0xC9C9C9)),Fade(RGB(0x9A9A9A)));
+        Shape({{X,Y},{Neck,Y},{Neck,Y+H},{X,Y+H}},Fade(RGB(0xFFFFFF)),Fade(RGB(0xDCDCDC)));
         Box(X,Y+H*.09f,Neck-X,FMath::Max(1.f,H*.05f),Fade(FLinearColor(1,1,1,.45f)));
         Box(Neck-2,Y,2,H,Fade(Ink.CopyWithNewOpacity(.35f)));
         // Extractor groove.
@@ -192,7 +192,7 @@ namespace PryorsDrumMenu
             }
             Mesh(Points,Colors,Order);
         };
-        const FLinearColor Hot(1,.95f,.8f,Alpha),Warm=PryorsHaze::RGB(0xFFB52E,Alpha);
+        const FLinearColor Hot(1,1,1,Alpha),Warm=PryorsHaze::RGB(0xFFFFFF,Alpha);
         Glow(R*1.5f,Warm.CopyWithNewOpacity(.7f*Alpha),Warm.CopyWithNewOpacity(0));
         FRandomStream Random(4);
         TArray<FVector2f> Points;
@@ -281,7 +281,7 @@ namespace PryorsDrumMenu
         {
             const float Run=1900*FMath::Square(T/.34f)+260*T,Fade=1-Smooth(T,.1f,.34f);
             Pen.Shape({{X,Middle-H*.1f},{X+Run+W*.5f,Middle-H*.36f},{X+Run+W*.5f,Middle+H*.36f},{X,Middle+H*.1f}},
-                Gold.CopyWithNewOpacity(.5f*Fade),Copper.CopyWithNewOpacity(.4f*Fade));
+                Gold.CopyWithNewOpacity(.5f*Fade),Gold.CopyWithNewOpacity(.4f*Fade));
             Pen.Round(X+Run,Y,W,H);
         }
         if (T<.13f) Pen.Flash({X-4,Middle},90+900*T,1-Part(T,.05f,.13f));

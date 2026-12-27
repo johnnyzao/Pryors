@@ -333,7 +333,7 @@ void FPryorsHomePanel::DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
     const auto All=Parts(L,Base,Stage);
     const FPart Over=Under(All,FVector2D(X,Y)/L.Page.Scale);
     const double Now=FPlatformTime::Seconds();
-    const auto White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffc01a),Lime=Paint(0xb8f25a),Sky=Paint(0x4ad8e8),Alert=Paint(0xff6b3d),Dark=Paint(0x0c1726);
+    const auto White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffffff),Lime=Paint(0xb8f25a),Sky=Paint(0x4ad8e8),Alert=Paint(0xff6b3d),Dark=Paint(0x0c1726);
     const float Left=Pulse.Room==INDEX_NONE ? 0 : FMath::Clamp(1-float(Now-Pulse.At)/.55f,0.f,1.f);
     const auto Beat=[&](const FPart& Part) { return Pulse.Room==int32(Part.What) && Pulse.Cell==Part.Index ? (Pulse.bOk ? Left : -Left) : 0.f; };
     const auto Held=[&](const FPart& Part) { return Hold.What==int32(Part.What) && Hold.Index==Part.Index ? FMath::Clamp(float((Now-Hold.Since)/HoldSeconds),0.f,1.f) : 0.f; };

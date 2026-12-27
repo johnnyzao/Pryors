@@ -394,7 +394,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     P.SayTitle(Upper(Heading(Cargo ? EPage::Cargo : Station)),X+165,Y+57,40,Paper,660);
     if ((Station==EPage::Weapons || Station==EPage::Upgrades) && Credits>=0)
         P.Say(Price(Credits),X+1063,Y+57,22,Haze,200,2);
-    P.Say(TEXT("BACK"),X+1192,Y+57,21,Over(Pt,1090,30,112,54) ? Sand : Paper,96,2);
+    P.Say(TEXT("BACK"),X+1192,Y+57,21,Over(Pt,1090,30,112,54) ? Sand : Haze,96,2);
     if (Count>1)
     {
         for (int I=0;I<Count;++I)
@@ -403,7 +403,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
             const float Left=ListX+I*250;
             if (Tab==I) P.Round(X+Left,Y+103,240,38);
             P.Say(Upper(Cat<0 ? Heading(Station) : Categories[Cat]),X+Left+20,Y+122,19,
-                Tab==I ? Night : Over(Pt,Left,101,250,42) ? Sand : Paper,176);
+                Tab==I ? Night : Over(Pt,Left,101,250,42) ? Sand : Haze,176);
         }
     }
     else
@@ -435,7 +435,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
                 P.Box(X+ListX,Mid-Step*.5f,ListW,Step-1,Focus ? Sand.CopyWithNewOpacity(.12f) : Steel.CopyWithNewOpacity(.45f));
             if (Focus) P.Box(X+ListX,Mid-20,4,40,Sand);
             P.Box(X+ListX,Mid+Step*.5f-1,ListW,1,Steel.CopyWithNewOpacity(.56f));
-            P.Say(Upgrade ? Upgrades[I] : PartName(I),X+100,Mid,22,Focus ? Sand : Paper,300);
+            P.Say(Upgrade ? Upgrades[I] : PartName(I),X+100,Mid,22,Focus ? Sand : Haze,300);
             FString Middle,EndText;
             if (Guns)
             {
@@ -559,7 +559,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     {
         const bool Lit=C.bOther && Over(Pt,ButtonX,SecondY,ButtonW,38);
         P.Frame(X+ButtonX,Y+SecondY,ButtonW,38,Lit ? Sand : Steel);
-        P.Say(C.Other,X+ButtonX+ButtonW*.5f,Y+SecondY+19,18,Lit ? Sand : C.bOther ? Paper : Haze,ButtonW-24,1);
+        P.Say(C.Other,X+ButtonX+ButtonW*.5f,Y+SecondY+19,18,Lit ? Sand : C.bOther ? Haze : Steel,ButtonW-24,1);
     }
     float Left=X+ListX;
     const auto Hint=[&](const FString& Key,const FString& Label){ Left=P.Key(Left,Y+674,Key,Label,15); };

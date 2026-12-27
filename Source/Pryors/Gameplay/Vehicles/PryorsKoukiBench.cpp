@@ -66,7 +66,7 @@ namespace PryorsKoukiBench
         {
             const double D=FVector::Dist2D(Position,At);
             if (D>1600 || FMath::Abs(Position.Z-At.Z)>220) return false;
-            const FLinearColor Ink=D<=Radius ? FLinearColor(1.f,.68f,.08f) : FLinearColor(1.f,.95f,.8f);
+            const FLinearColor Ink=D<=Radius ? FLinearColor::White : FLinearColor(.45f,.45f,.45f);
             FVector Start=At+FVector(Radius,0,0);
             for (int I=1;I<=64;++I)
             {

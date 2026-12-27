@@ -847,7 +847,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     const auto Size=G.GetLocalSize();
     const PryorsDrumMenu::FPen D(G,Out,Layer,FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.))),nullptr);
     const float Ex=D.Origin.X/D.S,Ey=D.Origin.Y/D.S;
-    const FLinearColor Gold=PryorsDrumMenu::Gold,White=FLinearColor::White,GoldInk=RGB(0x140F04),Dark=RGB(0x0B0F16,.88f),
+    const FLinearColor Gold=PryorsDrumMenu::Gold,White=FLinearColor::White,GoldInk=RGB(0x0F0D0C),Dark=RGB(0x0B0F16,.88f),
         Raised=RGB(0x1D2430,.94f),Soft=RGB(0xCFD5DC),Quiet=RGB(0xC6CFD9);
     constexpr auto LabelFace=PryorsType::EFace::Label;
     const auto Hot=[&](float X,float Y,float Wide,float High){ return PryorsHaze::In(HoverPos,X,Y,Wide,High); };
@@ -883,7 +883,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     D.Shade(-Ex,-Ey,384+Ex,720+2*Ey,RGB(0x060A12,.72f),RGB(0x060A12,0),true);
     D.Shade(-Ex,-Ey,1280+2*Ex,173+Ey,RGB(0x060A12,.66f),RGB(0x060A12,0));
 
-    // The names go on the white strip of the photographs and on the tape of the palettes. The chosen ones are ringed in gold.
+    // The names go on the white strip of the photographs and on the tape of the palettes. The chosen ones are ringed in white.
     const FPage Page=P.bStreetPair ? FPage() : PageOf(Section,P.Street,P.StreetPieces,P.StreetArea);
     const float Near=Arrived*(1-PryorsDrumMenu::Smooth(float(FMath::Abs(1-P.Zoom)),.04f,.10f));
     const auto Along=[&](FVector2D From,FVector2D To,float Px,const FString& Text,FLinearColor Colour)
@@ -925,7 +925,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
                     P.WardrobeSet->Spot(I,Well+FVector2D(FMath::Cos(A*UE_PI/16),FMath::Sin(A*UE_PI/16))*Reach,Point);
                     Ring.Add(FVector2f(Point));
                 }
-                D.Line(MoveTemp(Ring),(bOn ? Gold : White).CopyWithNewOpacity(Near),bOn ? 3.2f : 2.f);
+                D.Line(MoveTemp(Ring),(bOn ? Gold : Quiet).CopyWithNewOpacity(Near),bOn ? 3.2f : 2.f);
             }
         }
     }
@@ -941,7 +941,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     };
     if (P.bStreetPair && P.WardrobeSet)
     {
-        // Both have their name at the feet. The one the player looks at also has gold around them and the key that opens the page.
+        // Both have their name at the feet. The one the player looks at also has a white line around them and the key that opens the page.
         for (int32 Card=0;Card<2;++Card)
         {
             FVector2D Feet;
@@ -991,9 +991,9 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     int32 At=0,Total=0;
     if (Ordinal(Section,P.Street,P.StreetArea,At,Total))
     {
-        D.Chevron(GridRight-5,HeadMid,1,Hot(GridRight-18,HeadMid-14,26,28) ? Gold : White);
+        D.Chevron(GridRight-5,HeadMid,1,Hot(GridRight-18,HeadMid-14,26,28) ? Gold : Quiet);
         Say(GridRight-44,HeadMid,16.8f,FString::Printf(TEXT("%d / %d"),At+1,Total),Quiet,.5f,false,true);
-        D.Chevron(GridRight-83,HeadMid,-1,Hot(GridRight-96,HeadMid-14,26,28) ? Gold : White);
+        D.Chevron(GridRight-83,HeadMid,-1,Hot(GridRight-96,HeadMid-14,26,28) ? Gold : Quiet);
     }
 
     if (Section==FaceInk) Say(GridRight,HeadMid,16.8f,FString::Printf(TEXT("%d / %d"),FaceTattooCount(P.Street),FacePlaces),Quiet,1,false,true);
@@ -1025,8 +1025,8 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
         D.Line(MoveTemp(Arc),Mark,2.f);
         D.Line({Q+FVector2f(-1,7),Q,Q+FVector2f(8,1)},Mark,2.f);
         D.Line({E+FVector2f(1,7),E,E+FVector2f(-8,1)},Mark,2.f);
-        Say(Centre.X-TurnWide,Centre.Y,15.5f,TEXT("Q"),(bQ ? Gold : White).CopyWithNewOpacity(Arrived),.5f,false,true);
-        Say(Centre.X+TurnWide,Centre.Y,15.5f,TEXT("E"),(bE ? Gold : White).CopyWithNewOpacity(Arrived),.5f,false,true);
+        Say(Centre.X-TurnWide,Centre.Y,15.5f,TEXT("Q"),(bQ ? Gold : Quiet).CopyWithNewOpacity(Arrived),.5f,false,true);
+        Say(Centre.X+TurnWide,Centre.Y,15.5f,TEXT("E"),(bE ? Gold : Quiet).CopyWithNewOpacity(Arrived),.5f,false,true);
     }
 
     if (!P.StreetHistory.IsEmpty()) Key(UndoX+6,UndoY+12,TEXT("Z"),TEXT("Undo"),Hot(UndoX,UndoY,UndoW,24));

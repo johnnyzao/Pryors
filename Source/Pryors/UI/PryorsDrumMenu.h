@@ -7,7 +7,8 @@
 // round and confirming fires it. Shared by the main menu, Settings and the shops. Units are 1280 by 720.
 namespace PryorsDrumMenu
 {
-    inline const FLinearColor Gold=PryorsHaze::RGB(0xFFC01A), Copper=PryorsHaze::RGB(0xD9733A), Ink=PryorsHaze::RGB(0x0A1019),
+    // The focus is white, never yellow. The old names stay until their pages are redrawn.
+    inline const FLinearColor Gold=PryorsHaze::RGB(0xFFFFFF), Copper=PryorsHaze::RGB(0xD9733A), Ink=PryorsHaze::RGB(0x0A1019),
         Steel=PryorsHaze::RGB(0x3A4A5E), Deep=PryorsHaze::RGB(0x060D18);
     constexpr int32 Chambers=8;
     constexpr float Notch=UE_TWO_PI/Chambers;

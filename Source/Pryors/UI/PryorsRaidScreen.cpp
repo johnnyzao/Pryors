@@ -35,7 +35,7 @@ namespace PryorsRaidScreen
         // Sizes in pixels of the inventory study, drawn at its 82 %.
         constexpr float S=.82f,Gap=14*S,Turn=128*S,Cell=38*S;
         const FArea A{W*.5f-240*S,H*.5f-288*S,480*S,576*S};
-        const FLinearColor White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffc01a),Lime=Paint(0xb8f25a),Alert=Paint(0xff6b3d);
+        const FLinearColor White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffffff),Lime=Paint(0xb8f25a),Alert=Paint(0xff6b3d);
         const FString Use=PryorsKeys::Name(EPryorsAction::Use);
         PryorsClean::Shade(P,W,H);
         PryorsClean::Veil(P,A,S);

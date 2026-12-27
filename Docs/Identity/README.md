@@ -53,12 +53,13 @@ There are two sets. Do not mix them and do not add a third.
 
 | Meaning | Hex |
 |---|---|
-| Text and health | `#FFFFFF` |
-| Objective and warnings | `#FFC01A` |
+| Text, health, focus, choice, objective and progress | `#FFFFFF` |
 | Armour plates and shield | `#4AD8E8` |
 | Critical health | `#FF6B3D` |
 | Allies and the active slot | `#B8F25A` |
 | Small secondary data | `#A8BDD0` |
+
+**No yellow or gold in the interface.** This covers the ring for leaving a car and every other timed action, the objective, focus, selected tabs, buttons, prices and circles on the ground. They are white, or bone on ink pages. What is not chosen gets dimmer, so the choice still reads. Yellow stays only where it is a real light or object, a rarity, or a colour the player picks. `python Tests/interface_colour.py` finds new cases.
 
 Use only these two sets. A screen that does not match them has not been redrawn yet. Leave it until it gets an approved design and never copy its look.
 

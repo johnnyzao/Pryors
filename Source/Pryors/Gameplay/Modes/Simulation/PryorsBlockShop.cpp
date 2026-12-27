@@ -801,7 +801,7 @@ void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCha
         const float X=W-26-144*(FMath::Min(5,Slots.Num()-5*(I/5))-I%5);
         const float Y=H-96-(Slots.Num()>5 && I<5 ? 78 : 0);
         const bool Active=Selected==Id;
-        const auto Color=Active ? Sand : Paper;
+        const auto Color=Active ? Sand : Haze;
         B.Box(X,Y,138,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
         if (Active) B.Frame(X,Y,138,72,Sand,2);
         const float U=X+69,V=Y+26;

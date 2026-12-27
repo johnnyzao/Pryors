@@ -332,7 +332,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         const GalleryUI::FBar Bar;
         for (int32 I=0;I<PryorsMenu::Count;++I)
         {
-            const auto Ink=(I==Row ? Gold : I==0 ? White : Color(201,204,209)).CopyWithNewOpacity(A);
+            const auto Ink=(I==Row ? Gold : Color(168,172,178)).CopyWithNewOpacity(A);
             if (I==0) Pen.Title(Bar.X[I],Middle,PryorsMenu::FirstPx,PryorsMenu::Names[I],Ink,0,false,true);
             else Pen.Label(Bar.X[I],Middle,PryorsMenu::RowPx,PryorsMenu::Names[I],Ink,0,false,true);
             // Somebody is calling: the lamp of the phone, beside its word.

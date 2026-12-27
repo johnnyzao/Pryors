@@ -188,7 +188,7 @@ void FPryorsHomePanel::DrawRaid(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
     const auto Carried=Armed(PC);
     const auto All=Parts(L,Row,Place,Carried.Num());
     const FPart Over=Under(All,FVector2D(X,Y)/L.Page.Scale);
-    const auto White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffc01a),Sky=Paint(0x4ad8e8),Alert=Paint(0xff6b3d),Dark=Paint(0x0c1726);
+    const auto White=Paint(0xffffff),Pale=Paint(0xa8bdd0),Gold=Paint(0xffffff),Sky=Paint(0x4ad8e8),Alert=Paint(0xff6b3d),Dark=Paint(0x0c1726);
     const auto Kept=Cards(Row,Place);
     const bool bLive=!PryorsOnline::On();
     const auto Slanted=[&](const FArea& A,FLinearColor C)
@@ -262,7 +262,7 @@ void FPryorsHomePanel::DrawRaid(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
             break;
         }
         case EPart::Go:
-            Slanted(A,!bLive ? Paint(0xffffff,.08f) : bOver ? Paint(0xffd35c) : Gold);
+            Slanted(A,!bLive ? Paint(0xffffff,.08f) : bOver ? Gold : Paint(0xdcdcdc));
             P.DrawLabel(Caps(TEXT("Start the raid")),A.CX(),A.CY(),26,bLive ? Dark : Pale,A.W-40,1,EFace::Label,40);
             break;
         default: break;
