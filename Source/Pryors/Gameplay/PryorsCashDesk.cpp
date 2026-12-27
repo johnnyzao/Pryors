@@ -203,24 +203,15 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
                 CashNext=0;
                 CashStart=Now;
                 CashAmount=CashLayout.Worth(Order[0]);
-                TArray<FPryorsPileItem> Items;
-                for (const int32 Place:CashQueue)
-                {
-                    const int32 Worth=CashLayout.Worth(Place);
-                    auto& Item=Items.AddDefaulted_GetRef();
-                    Item.Mesh=PryorsLootGesture::Model(PryorsFieldGrid::Cash,Worth);
-                    Item.Home=FTransform(FRotator(0,90,0),Slot(Place)+FVector(0,0,Height(Worth)*.5))*Desk;
-                }
-                if (Count==1) PryorsLootGesture::Play(Runner,PryorsFieldGrid::Cash,CashAmount,Items[0].Home,false);
-                else PryorsLootGesture::PlayPile(Runner,MoveTemp(Items));
+                if (Count==1) PryorsLootGesture::Play(Runner);
+                else PryorsLootGesture::PlayPile(Runner,Count,false);
             }
         }
     }
     if (CashAmount)
     {
-        // The money leaves the table as each object starts its jump to the hand. The gesture itself is only drawn.
-        const double Gap=PryorsLootReveal::DragGap(CashQueue.Num());
-        while (CashQueue.IsValidIndex(CashNext) && Now-CashStart>=PryorsLootReveal::SweepFirst+Gap*CashNext)
+        // The money leaves the table as the hand gets to it. The gesture itself is only drawn.
+        while (CashQueue.IsValidIndex(CashNext) && Now-CashStart>=PryorsLootReveal::LeaveAt(CashNext,CashQueue.Num()))
         {
             const int32 Place=CashQueue[CashNext++];
             CashAmount=CashLayout.Worth(Place);
@@ -233,7 +224,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
             }
             CashLayout.Take(Place);
         }
-        if (CashAmount && Now-CashStart>=PryorsLootGesture::Duration+Gap*(CashQueue.Num()-1)) Stop();
+        if (CashAmount && Now-CashStart>=PryorsLootReveal::ReachLength(PryorsLootReveal::ReachStrokes(CashQueue.Num()))) Stop();
     }
     if (bCashDirty)
     {

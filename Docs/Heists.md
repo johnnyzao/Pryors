@@ -171,25 +171,36 @@ Each part adds 0.45 s, until its reels land. No container takes more than 6 s: f
 
 The server runs the search and everybody looking shares it. It stops when nobody looks: what appeared stays in view, unopened drawers stay closed and the item in progress starts over. A client only receives items that have appeared, and the server refuses any other. Of the closed items in an open part it knows the place and the size, and the rarity and price of the one that is counting. Unopened parts say nothing. Nothing can be dropped over a closed item. An item a player puts inside is visible at once. **Take all** goes on while items appear and a second click stops it. The crime counts from the press.
 
+### The loot gesture
+
+One gesture collects everything: drawers, cupboards, shelves, the cash table and the gold cart. The free hand reaches the loot, sweeps back past the hip and shuts under the end of the bag. The hand is always empty and nothing flies: an object leaves its place when the hand gets there. The bag stays closed and slides 17 cm to the other side to make room for the elbow. The hand that holds the weapon keeps it.
+
+| Objects | 1 to 3 | 4 to 6 | 7 to 9 | 10 or more |
+|---|---|---|---|---|
+| Strokes | 1 | 2 | 3 | 4 |
+| Time (s) | 1.27 | 2.05 | 2.84 | 3.62 |
+
+An item taken from an open window during the gesture adds a stroke. On the move and crouched only the upper body does it. [BakeCollect.mjs](../Tools/Atelier/BakeCollect.mjs) records one cycle, standing and crouched, and [PryorsLootGesture.cpp](../Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp) plays it over the pose of the moment.
+
 ### Shelves
 
-The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it in one gesture, never item by item: the free hand takes an open sack along the boards from the bottom up, the objects jump in one after the other, and the sack goes over the shoulder into the backpack. It lasts 1.1 s plus 0.17 s for each object after the first, and never more than 3.5 s. The hand that holds the weapon keeps it. On bare boards a single object goes in the hand, exactly like the desk money.
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it, never item by item, with [the loot gesture](#the-loot-gesture) and from the bottom board up.
 
-The start and the end are the clip of the desk money ([PryorsLootGesture.cpp](../Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp)), and only the middle is worked out by the game ([PryorsShelfSweep.h](../Source/Pryors/Visuals/Characters/PryorsShelfSweep.h)). The server sends one message with the order of the places and takes the items at the same pace. Each player's game draws the rest, and moves the objects that already stand on the boards.
+The server sends one message with the number of objects and takes each one when the hand gets to it (`LeaveAt` in [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h)). It then leaves the board for everybody.
 
 Walking out of reach, firing or opening the inventory stops it, and what was taken stays taken. An item with no room in the backpack stays on the board, and smaller ones still go. An empty shelf has no caption.
 
-Books, tins and other decoration go into the sack too. The hand passes every board that holds something, from the bottom up, and the row of a board counts as one object, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`APryorsFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
+Books, tins and other decoration go too, and the row of a board counts as one object, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`APryorsFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
 
 The server keeps the contents and publishes only number, kind and place (`APryorsFieldCache::Expose`). `ServerEmptyShelf` runs the same checks as the window, for every item: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
 
 ### Piles
 
-The cash table and the gold cart have no window either. One press drags a hand over the pile, from the far side to the free shoulder, and the loot flies one by one over that shoulder into the backpack. It takes whatever fits. The drag lasts 0.4 to 3 s depending on the number of objects, plus 1.1 s for the start and the end, which are the clip of the desk money. A single object uses that clip alone.
+The cash table and the gold cart have no window either. One press takes whatever fits with the same gesture, stack by stack from the far side to the free hand.
 
 It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. Stacks leave from the top, so an interrupted table never has money floating (`Layout::Haul` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)).
 
-The gold cart uses the server path of the shelves, item by item. The path of the hand and the flight are in [PryorsDragSolver.inl](../Source/Pryors/Visuals/Characters/PryorsDragSolver.inl), at most nine objects are in the air at once, without shadows, and the sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Safes and car boots do not use it, because their loot is not in sight.
+The gold cart uses the server path of the shelves, item by item. The sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Safes and car boots are not piles, because their loot is not in sight.
 
 [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.
 

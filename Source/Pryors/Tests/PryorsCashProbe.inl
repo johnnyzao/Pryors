@@ -29,7 +29,7 @@
         bool bPositioned=false;
         bool bStarted=false;
         int32 Total=0;
-        bool bSawGrip=false;
+        bool bSawReach=false;
         bool bStartShot=false, bInitialTableChecked=false;
         int32 Capture=0;
         bool bFailed=false;
@@ -45,8 +45,8 @@
 
     auto Fail=[&](const TCHAR* Reason)
     {
-        UE_LOG(LogTemp,Error,TEXT("CASH_PROBE FAIL step=%d reason=%s table=%d pocket=%d pile=%d hand=%d"),
-            Probe.Step+1,Reason,CashBalance,PocketCash(),CashPile->GetInstanceCount(),int32(Runner.Loot.Object.IsValid()));
+        UE_LOG(LogTemp,Error,TEXT("CASH_PROBE FAIL step=%d reason=%s table=%d pocket=%d pile=%d reaching=%d"),
+            Probe.Step+1,Reason,CashBalance,PocketCash(),CashPile->GetInstanceCount(),int32(PryorsLootGesture::Phase(Runner)>=0.));
         Probe.bFailed=true;
         FPlatformMisc::RequestExit(false);
     };
@@ -133,7 +133,7 @@
         }
         Press(EKeys::E,IE_Released);
         Probe.bStarted=true;
-        Probe.bSawGrip=false;
+        Probe.bSawReach=false;
         Probe.Deadline=ProbeTime+8.;
         return;
     }
@@ -146,12 +146,12 @@
     if (CashAmount && PryorsLootGesture::Phase(Runner)>=0.)
     {
         const double Phase=PryorsLootGesture::Phase(Runner);
-        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeFree")) && !Runner.Loot.bFront)
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeFree")) && !Runner.Loot.bFree)
         {
-            Fail(TEXT("missing front collection"));
+            Fail(TEXT("missing unarmed collection"));
             return;
         }
-        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbePistol")) && (!Runner.bCompact || Runner.Loot.bFront))
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbePistol")) && (!Runner.bCompact || Runner.Loot.bFree))
         {
             Fail(TEXT("missing pistol collection"));
             return;
@@ -165,20 +165,14 @@
                 FScreenshotRequest::RequestScreenshot(Probe.Shots/Filename,false,false);
             }
         }
-        if (!Probe.Skin.IsEmpty())
-        {
-            const FString Timing=FString::Printf(TEXT("%.5f %.6f\n"),ProbeTime,Phase);
-            FFileHelper::SaveStringToFile(Timing,*(Probe.Skin/TEXT("cadence.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
-        }
     }
     if (!Probe.Skin.IsEmpty() && Runner.GetMesh())
     {
-        // Controller tick precedes the animation update. Read both objects after skinning.
+        // Controller tick precedes the animation update. Read the body after skinning.
         static FDelegateHandle Pending;
         if (Pending.IsValid()) FCoreDelegates::OnEndFrame.Remove(Pending);
         Pending=FCoreDelegates::OnEndFrame.AddLambda([Weak=TWeakObjectPtr<APryorsCharacter>(&Runner),
-            Folder=Probe.Skin,SampleStep=Probe.Step,ProbeTime,Desk,
-            Amount=CashAmount,bCaptured=false]() mutable
+            Folder=Probe.Skin,SampleStep=Probe.Step,ProbeTime,bCaptured=false]() mutable
         {
             // Removing this delegate inside the callback destroys its captured folder.
             // Retire it on the next controller tick, even when frames are skipped.
@@ -187,52 +181,16 @@
             auto* Pawn=Weak.Get();
             if (!Pawn || !Pawn->GetMesh()) return;
             auto& Body=*Pawn->GetMesh();
-            const auto* Object=Pawn->Loot.Object.Get();
-            const bool bShown=Object && Object->IsVisible();
-            FTransform CentrePose=FTransform::Identity;
-            if (bShown)
-            {
-                const auto& Notes=*Object->GetStaticMesh();
-                CentrePose=FTransform(FRotator(0,90,0))*FTransform(PryorsLootGesture::Turn(Notes).Inverse())*Object->GetComponentTransform();
-                CentrePose.SetLocation(Object->GetComponentTransform().TransformPosition(Notes.GetBoundingBox().GetCenter()));
-            }
             PryorsPoseSkin::Dump(*Pawn,Body,Folder,TEXT("withdraw"),SampleStep,ProbeTime);
-            for (USceneComponent* Child:Body.GetAttachChildren())
-            {
-                if (!Child || !Child->ComponentHasTag(TEXT("PryorsStreet")) || !Cast<USkeletalMeshComponent>(Child)) continue;
-                const auto& Frame=Child->GetComponentTransform();
-                const auto Relative=[&](const FTransform& Transform)
-                {
-                    const FTransform Rel=Transform.GetRelativeTransform(Frame);
-                    const FVector Centre=Rel.GetLocation();
-                    const FQuat Q=Rel.GetRotation();
-                    return FString::Printf(TEXT("%.4f %.4f %.4f %.6f %.6f %.6f %.6f"),Centre.X,Centre.Y,Centre.Z,Q.X,Q.Y,Q.Z,Q.W);
-                };
-                const FString Row=FString::Printf(TEXT("%.5f %d %.3f %.3f %s %s\n"),ProbeTime,bShown ? Amount : 0,
-                    bShown ? 1. : 0.,PryorsCashRules::Height(FMath::Max(1,Amount)),*Relative(CentrePose),*Relative(Desk));
-                FFileHelper::SaveStringToFile(Row,*(Folder/TEXT("cash.txt")),FFileHelper::EEncodingOptions::ForceUTF8WithoutBOM,&IFileManager::Get(),FILEWRITE_Append);
-                break;
-            }
         });
     }
-    if (const auto* Object=Runner.Loot.Object.Get(); Object && Object->IsVisible())
-    {
-        // It never leaves the reach of the runner and always fits the hand.
-        if (FVector::Dist(Object->Bounds.Origin,Runner.GetActorLocation())>170. || Object->Bounds.BoxExtent.GetMax()>40.)
-        {
-            Fail(TEXT("the object is far from the runner or too large"));
-            return;
-        }
-        Probe.bSawGrip=true;
-    }
-    // A pile has no object of its own: its stacks fly one by one.
-    if (Runner.Loot.Item.Sweep && PryorsLootGesture::Phase(Runner)>.2) Probe.bSawGrip=true;
+    if (PryorsLootGesture::Phase(Runner)>.2) Probe.bSawReach=true;
     if (CashAmount || bCashTaking) return;
-    if (!Probe.bSawGrip || (Step.Table>=0 ? CashBalance!=Step.Table : CashBalance>=CashDeskSim::Cap) ||
+    if (!Probe.bSawReach || (Step.Table>=0 ? CashBalance!=Step.Table : CashBalance>=CashDeskSim::Cap) ||
         CashPile->GetInstanceCount()!=CashBalance/PryorsCashRules::Stack ||
         CashLoose->GetInstanceCount()!=PryorsCashRules::Count(CashBalance%PryorsCashRules::Stack))
     {
-        Fail(TEXT("the final meshes or sampled grip did not match the transfer"));
+        Fail(TEXT("the final meshes or the gesture did not match the transfer"));
         return;
     }
     UE_LOG(LogTemp,Display,TEXT("CASH_PROBE CHECK step=%d table=%d pocket=%d pile=%d"),

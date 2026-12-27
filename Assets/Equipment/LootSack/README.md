@@ -1,6 +1,6 @@
 # Loot sack
 
-Tied canvas sack that stands for any loot without its own 3D model in the backpack gesture (`PryorsLootGesture.cpp`). Modelled in code from the image supplied by the player on 2026-12-22, `Concept.png`. No Tripo.
+Tied canvas sack that stands for any loot without its own 3D model on a shelf (`PryorsLootGesture.cpp`). Modelled in code from the image supplied by the player on 2026-12-22, `Concept.png`. No Tripo.
 
 16.1 × 15.6 × 20.1 cm, 40 944 triangles with Nanite, one material, three 2048 × 1024 maps. Origin under the centre of the base, front −Y. The back, the inside and the underside are inferred.
 
@@ -13,7 +13,7 @@ blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/LootSack/b
 
 ## Open sack
 
-`SM_LootSack_Open` is the sack that the hand carries while it empties a shelf (`PryorsShelfSweep.cpp`). It has 384 triangles, no Nanite and the material of the tied sack. 22.4 × 22.4 × 29.9 cm, origin in the middle of the mouth, cloth below. The game fills it by scale.
+`SM_LootSack_Open` is no longer used by the game: since 2026-12-27 the hand empties a shelf without a sack. It has 384 triangles, no Nanite and the material of the tied sack. 22.4 × 22.4 × 29.9 cm, origin in the middle of the mouth, cloth below. The game fills it by scale.
 
 ```powershell
 blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/LootSack/build_open.py

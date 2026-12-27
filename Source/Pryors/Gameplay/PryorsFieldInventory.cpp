@@ -1496,21 +1496,15 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
-    // What will really go, tried on a copy of the backpack in the same order. The gesture shows exactly these objects.
+    // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
     const bool bThief=PryorsRoles::CanRob(*Runner);
     bool bForbidden=false,bLoot=false;
     auto Pack=FieldPack;
     TArray<int32> Plan;
-    TArray<uint8> Places;
     for (const int32 Id:Shelf->Sweep(Runner->LeftHold()))
     {
         // Decoration needs no room.
-        if (Id<0)
-        {
-            Plan.Add(Id);
-            Places.Add(uint8(Shelf->PlaceOf(Id)));
-            continue;
-        }
+        if (Id<0) { Plan.Add(Id); continue; }
         const auto* Lying=Find(Shelf->Stock,Id);
         if (!Lying) continue;
         auto Item=*Lying;
@@ -1533,7 +1527,6 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
         if (Item.Count) Insert(Pack,Item);
         bLoot=true;
         Plan.Add(Id);
-        Places.Add(uint8(Shelf->PlaceOf(Id)));
     }
     if (!bLoot)
     {
@@ -1549,11 +1542,15 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     ShelfPlan=MoveTemp(Plan);
     ShelfNext=0;
     ShelfSince=Runner->Clock();
-    // A single object goes in the hand, like the money on a desk.
-    if (ShelfPlan.Num()==1) { AdvanceShelf(); return; }
-    Runner->ShowSweep(Shelf,Places);
-    GetWorldTimerManager().SetTimer(ShelfTimer,this,&APryorsPlayerController::AdvanceShelf,
-        float(Shelf->IsCart() ? PryorsLootReveal::DragGap(ShelfPlan.Num()) : PryorsLootReveal::SweepGap(ShelfPlan.Num())),true,float(PryorsLootReveal::SweepFirst));
+    Runner->ShowSweep(uint8(FMath::Min(ShelfPlan.Num(),255)),Shelf->IsCart());
+    AwaitShelf();
+}
+
+// Each object leaves as the hand gets to it.
+void APryorsPlayerController::AwaitShelf()
+{
+    const double Wait=ShelfSince+PryorsLootReveal::LeaveAt(ShelfNext,ShelfPlan.Num())-ShelfRunner->Clock();
+    GetWorldTimerManager().SetTimer(ShelfTimer,this,&APryorsPlayerController::AdvanceShelf,FMath::Max(.001f,float(Wait)),false);
 }
 
 void APryorsPlayerController::ReleaseShelf()
@@ -1587,7 +1584,7 @@ void APryorsPlayerController::AdvanceShelf()
     else if (Find(Shelf->Stock,Id))
     {
         // The same steps as the window, in one go: reach, permission, alarm, space and records.
-        const TGuardValue<bool> Hush(bShelfQuiet,ShelfPlan.Num()>1);
+        const TGuardValue<bool> Hush(bShelfQuiet,true);
         ServerFieldAccess_Implementation(QuietRequest,Mode(EMode::Loot),Shelf);
         const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
         if (bAllowed)
@@ -1599,7 +1596,7 @@ void APryorsPlayerController::AdvanceShelf()
         ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
         if (!bAllowed) { Interrupt(); return; }
     }
-    if (ShelfPlan.IsValidIndex(ShelfNext)) return;
+    if (ShelfPlan.IsValidIndex(ShelfNext)) { AwaitShelf(); return; }
     // The boards are bare now, except for the loot that did not fit.
     if (Shelf->Stock.Num())
     {
@@ -1642,15 +1639,13 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const int32 LootCount=Item.Count;
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
-    // Whatever really leaves the drawer flies to the backpack. The hotbar goes through the backpack move above.
-    FVector LootFrom=FVector::ZeroVector;
-    const auto* Drawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar ? Cast<APryorsFieldCache>(FieldTarget.Get()) : nullptr;
-    const bool bFromDrawer=Drawer && Drawer->LootPoint(LootFrom,ItemId);
+    // Whatever really leaves the drawer shows the hand collecting it. The hotbar goes through the backpack move above.
+    const bool bFromDrawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar && Searched;
     ON_SCOPE_EXIT
     {
         if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
-        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind,LootCount>=CashStack,LootFrom,!Drawer->InSight());
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot();
     };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {

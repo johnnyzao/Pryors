@@ -45,8 +45,8 @@ class APryorsCharacter : public ACharacter
     GENERATED_BODY()
 public:
     APryorsCharacter(const FObjectInitializer& ObjectInitializer);
-    // The object on its way to the backpack (PryorsLootGesture.cpp). Only drawn, never decides what is taken.
-    FPryorsLootThrow Loot;
+    // The free hand collecting loot (PryorsLootGesture.cpp). Only drawn, never decides what is taken.
+    FPryorsLootReach Loot;
     // ADREX and ORVEX, drunk with the free hand (PryorsDrink.cpp).
     FPryorsDrink Drink;
     bool Drinking() const { return Drink.Start>=0. && Drink.bOwns; }
@@ -71,10 +71,10 @@ public:
     double ShownShotAt() const { return IsLocallyControlled() ? LastShotAt : RemoteAt; }
     // The weapon is over the left shoulder, so the right arm is free.
     bool LeftHold() const { return bLeftHold; }
-    // An item left a container at this point. Full marks a complete stack of cash.
-    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside=true);
-    // A shelf goes into the sack, place by place in this order. One message for the whole gesture.
-    UFUNCTION(NetMulticast,Unreliable) void ShowSweep(class APryorsFieldCache* Shelf,const TArray<uint8>& Places);
+    // An item left a container.
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot();
+    // A whole shelf or gold cart, with this many objects. One message for the whole gesture.
+    UFUNCTION(NetMulticast,Unreliable) void ShowSweep(uint8 Count,bool bCart);
     // It ended before the last object.
     UFUNCTION(NetMulticast,Reliable) void StopSweep();
     int32 VisiblePack=0;

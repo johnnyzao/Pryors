@@ -9,7 +9,7 @@ Choose the tests by what they measure. Confirm arguments, models, duration and f
 | Does the joint exceed its range or does the skin go through a surface? | `Tests/amplitudes.py` and `Tests/skin.py` use the compatible skin capture. Identify omitted joints, surfaces and vertices. |
 | Does the gesture with a weapon keep the transition? | `Tests/plate_gesture.py` only for supported actions. Confirm the weapon is visible in Unreal. |
 | Do the two clients agree? | `Tests/gesture_net.py` compares compatible logs. Also check the image of both clients in the TestZone. |
-| Is there contact during the cash cycle? | `Tests/cadence_skin.py` uses the geometry of the bundle. For another shape, measure its own surface. |
+| Does the loot gesture reach the loot and the bag? | `Tests/loot_gesture.py` measures the free hand, ahead and behind, and photographs it from the side, the front and the back. |
 
 If coverage is missing, add a specific measurement. An empty capture, a missing model or a partial sample leaves the case unverified.
 

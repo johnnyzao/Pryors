@@ -616,9 +616,8 @@ void APryorsFieldCache::LayOut()
             else FurnitureParts.Add(Piece);
         }
         ++N;
-        // The bars leave one by one. On loan they belong to the gesture.
+        // The bars leave one by one.
         const int32 Gold=bStock && LootRules::Cart(Model) ? BarsLaid++ : INDEX_NONE;
-        if (Gold!=INDEX_NONE && Lent.Contains(Gold)) return;
         const bool bMoves=Way!=LootRules::EShape::Fixed && (!Slide.IsZero() || Yaw!=0 || Pitch!=0);
         const bool bGroups=Way==LootRules::EShape::Drawers || Way==LootRules::EShape::Doors;
         const int32 Group=!bMoves ? INDEX_NONE : !bGroups ? 0 : FMath::Min(Pivots.AddUnique(Pivot),Groups-1);
@@ -814,7 +813,6 @@ FVector APryorsFieldCache::ShelfPlace(int32 Place) const
 
 double APryorsFieldCache::ShelfSide(int32 Place) const
 {
-    if (Place>=RowPlace) return 0.;
     if (IsCart()) return (Place-1)*25.;
     const bool bShop=ModelId()==10;
     const int32 Column=Place%(bShop ? 5 : 4);
@@ -823,14 +821,8 @@ double APryorsFieldCache::ShelfSide(int32 Place) const
     return bShop ? Turn*19. : (Turn-.5)*20.;
 }
 
-FVector APryorsFieldCache::ShelfFoot(int32 Place) const
-{
-    return GetActorTransform().TransformPositionNoScale(Place<RowPlace ? ShelfPlace(Place) : FVector(0,0,BoardTop(Place-RowPlace)));
-}
-
 int32 APryorsFieldCache::PlaceOf(int32 Item) const
 {
-    if (Item<0) return RowPlace+BoardOf(Item);
     return Item ? OnBoards.IndexOfByPredicate([Item](const FPryorsShownItem& Each) { return Each.Id==Item; }) : INDEX_NONE;
 }
 
@@ -863,31 +855,6 @@ TArray<int32> APryorsFieldCache::Sweep(bool bRightArm) const
     return Result;
 }
 
-void APryorsFieldCache::Lend(const TArray<uint8>& Places,double Seconds)
-{
-    for (const uint8 Place:Places) Lent.AddUnique(Place);
-    GetWorldTimerManager().SetTimer(LentTimer,this,&APryorsFieldCache::Return,float(Seconds),false);
-}
-
-void APryorsFieldCache::Return()
-{
-    GetWorldTimerManager().ClearTimer(LentTimer);
-    if (Lent.IsEmpty()) return;
-    // Rows already taken were on their way into the sack.
-    for (int32 Board=0;Board<Boards;++Board)
-        if (Rows[Board] && Lent.Contains(RowPlace+Board) && !(Dressed&(1<<Board))) Rows[Board]->SetVisibility(false);
-    Lent.Reset();
-    OnRep_Shown();
-    OnRep_Dressed();
-}
-
-UStaticMeshComponent* APryorsFieldCache::ShownPart(int32 Place) const
-{
-    auto* Part=IsCart() ? Bar(Place) : Place>=RowPlace ? (Place<RowPlace+Boards ? Rows[Place-RowPlace].Get() : nullptr) :
-        ShownParts.IsValidIndex(Place) ? ShownParts[Place].Get() : nullptr;
-    return Part && Part->GetVisibleFlag() ? Part : nullptr;
-}
-
 FVector APryorsFieldCache::ShownCentre(int32 Place) const
 {
     return GetActorTransform().TransformPositionNoScale(ShelfPlace(Place)+FVector(0,0,7));
@@ -904,7 +871,6 @@ void APryorsFieldCache::OnRep_Shown()
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {
-        if (Lent.Contains(I)) continue;
         auto& Part=ShownParts[I];
         const bool bThere=OnBoards.IsValidIndex(I) && OnBoards[I].Id;
         UStaticMesh* Object=bThere ? PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I)) : nullptr;
@@ -975,7 +941,6 @@ void APryorsFieldCache::OnRep_Dressed()
     bool bGone=false;
     for (const int32 Board:Upwards)
     {
-        if (Lent.Contains(RowPlace+Board)) continue;
         auto& Row=Rows[Board];
         if (!(Dressed&(1<<Board)))
         {
@@ -1123,29 +1088,6 @@ const TCHAR* APryorsFieldCache::Label(EKind Type)
 FVector APryorsFieldCache::Handle() const
 {
     return GetActorLocation()+FVector(0,0,FurnitureIndex==INDEX_NONE && HeistSite<=-2 ? 45. : 0.);
-}
-
-bool APryorsFieldCache::LootPoint(FVector& Point,int32 Item) const
-{
-    if (IsCart())
-    {
-        const auto* Gold=Bar(PlaceOf(Item));
-        if (Gold) Point=Gold->GetComponentLocation();
-        return Gold!=nullptr;
-    }
-    if (LootRules::Shelf(ModelId()))
-    {
-        const int32 Place=PlaceOf(Item);
-        if (Place==INDEX_NONE) return false;
-        Point=ShownCentre(Place);
-        return true;
-    }
-    const int32 Group=JoinedDrawers() ? 0 : FMath::Min<int32>(Shelf.FindRef(Item),Groups-1);
-    const auto* Tray=Trays[Group].Get();
-    if (!Tray || !Tray->GetStaticMesh() || Slid[Group]<=0) return false;
-    const FBox Box=Tray->GetStaticMesh()->GetBoundingBox();
-    Point=Tray->GetComponentTransform().TransformPosition(FVector(Box.Max.X-14.,Box.GetCenter().Y,Box.Max.Z-6.));
-    return true;
 }
 
 APryorsFieldCache* APryorsFieldCache::Create(UWorld& World,EKind Type,const FVector& Position,

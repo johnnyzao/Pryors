@@ -108,10 +108,7 @@ int main(int Count,char** Args)
             if (Kind==EShape::Passage) CHECK(Out==1);
             if (Kind==EShape::Drawers && Group) CHECK(Out<Open(Kind,Group-1,3) && Open(Kind,Group,Group)==0);
         }
-    // The drag grows with the pile, up to three seconds, and the first and the last object keep their place in the clip.
-    CHECK(Cart(25) && !Cart(5) && !Shelf(25) && DragGap(1)==0 && DragStill<DragMoves);
-    for (int Pile=2;Pile<=43;++Pile)
-        CHECK(DragSpan(Pile)>=.4 && DragSpan(Pile)<=3 && DragSpan(Pile)>=DragSpan(Pile-1) && std::abs(DragGap(Pile)*(Pile-1)-DragSpan(Pile))<1e-9);
+    CHECK(Cart(25) && !Cart(5) && !Shelf(25) && DragStill<DragMoves);
     CHECK(Shelf(5) && Shelf(10) && Shape(5)==EShape::Fixed && Shape(10)==EShape::Fixed && !Shelf(0));
     CHECK(Ease(0)==0 && Ease(1)==1 && Ease(.5)>.5);
 
@@ -136,19 +133,27 @@ int main(int Count,char** Args)
     CHECK(BayHeists::OneTouch(6,1) && !BayHeists::OneTouch(0,0) && !BayHeists::OneTouch(31,0));
     CHECK(BayHeists::LooseSeconds(0)==1.5 && BayHeists::LooseSeconds(4)==1.5 && BayHeists::LooseSeconds(10)==0 && BayHeists::LooseSeconds(-1)==0);
 
-    // More objects take longer, up to 3.5 s with the 1.1 s of the clip, and up to 16 objects never have more than two in the air.
-    CHECK(SweepGap(0)==0 && SweepGap(1)==0 && SweepGap(2)==SweepSlow);
-    double Before=0;
-    for (int Items=1;Items<=25;++Items)
+    // One gesture for any number of objects: up to three in a stroke and four strokes, the last ones fuller.
+    CHECK(std::abs(ReachLength(1)-1.2682)<1e-9 && std::abs(ReachLength(MostStrokes)-3.6232)<1e-9);
+    for (int Items=1;Items<=60;++Items)
     {
-        const double Middle=SweepGap(Items)*(Items-1);
-        CHECK(Middle>=Before && Middle<=SweepSpan+1e-9);
-        // Shops hold five to a board on five boards: 25 at most.
-        if (Items>1) CHECK(SweepFly/SweepGap(Items)<=2.41);
-        if (Items>1 && Items<=16) CHECK(SweepFly/SweepGap(Items)<2.);
-        Before=Middle;
+        const int Strokes=ReachStrokes(Items);
+        CHECK(Strokes>=1 && Strokes<=MostStrokes && Strokes<=Items && Strokes>=ReachStrokes(Items-1));
+        std::vector<int> Share(Strokes);
+        double Last=ReachIn;
+        for (int I=0;I<Items;++I)
+        {
+            const double At=LeaveAt(I,Items);
+            const int Stroke=int((At-ReachIn)/ReachCycle);
+            CHECK(At>Last && Stroke<Strokes);
+            // While the hand is still at the loot, long before it shuts at the bag.
+            CHECK(At-ReachIn-Stroke*ReachCycle<.2);
+            ++Share[Stroke];
+            Last=At;
+        }
+        for (const int Taken:Share) CHECK(Taken>=Items/Strokes && Taken<=Items/Strokes+1);
+        CHECK(Last<ReachLength(Strokes)-ReachOut);
     }
-    CHECK(std::abs(1.1+SweepGap(3)*2-1.44)<1e-9 && std::abs(1.1+SweepGap(8)*7-2.29)<1e-9 && std::abs(1.1+SweepGap(16)*15-3.5)<1e-9);
     // The scale climbs through the drawers and stays at the top.
     CHECK(Semitones(0,0)==0 && Semitones(0,1)==2 && Semitones(1,0)==4 && Semitones(2,9)==16 && Semitones(-1,-1)==0);
     for (int Step=0;Step<12;++Step) CHECK(Semitones(0,Step)<=Semitones(0,Step+1));

@@ -368,6 +368,7 @@ private:
     // The sack is already drawn, so its items are not drawn one by one.
     bool bShelfQuiet=false;
     void AdvanceShelf();
+    void AwaitShelf();
     void ReleaseShelf();
     uint8 FieldLocalMode=0,FieldAuthorityMode=0;
     TWeakObjectPtr<AActor> FieldTarget;

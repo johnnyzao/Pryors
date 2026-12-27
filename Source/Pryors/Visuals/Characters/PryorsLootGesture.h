@@ -1,67 +1,51 @@
 #pragma once
 
 #include "CoreMinimal.h"
-#include "PryorsShelfSweep.h"
 
 class APryorsCharacter;
+class UAudioComponent;
 class UStaticMesh;
-class UStaticMeshComponent;
 struct FReferenceSkeleton;
 
-// One item on its way to the backpack. Every client draws its own.
-struct FPryorsLootThrow
+// What the free hand of a runner is collecting. Every client draws its own.
+struct FPryorsLootReach
 {
-    struct FItem
-    {
-        TWeakObjectPtr<UStaticMesh> Mesh;
-        FTransform Home;       // Where it lies in the world. The location is its centre.
-        bool bInside=false;    // It comes out of a drawer, so it grows on the way to the hand.
-        TSharedPtr<FPryorsShelfSweep> Sweep; // A whole shelf, with the open sack as the object, or a pile.
-    };
-    FItem Item;
-    TOptional<FItem> Next;
-    TWeakObjectPtr<UStaticMeshComponent> Object;
-    double Start=-1,Cancelled=-1;
-    float Legs=1.f;
-    bool bMirror=false, bFront=false;
+    double Start=-1,Cancelled=-1,Heard=0;
+    int32 Strokes=1;
+    int32 Again=0;           // Strokes asked for while the hand was already leaving.
+    float Legs=1.f,Crouch=0.f;
+    bool bMirror=false;      // The weapon is in the left hand, so the right one collects.
+    bool bFree=false;        // No weapon in the hands.
+    bool bPile=false,bGold=false;
+    TWeakObjectPtr<UAudioComponent> Rustle;
 };
 
 namespace PryorsLootGesture
 {
-    // Front bag or free arm beside the hip. The armed pose mirrors with the shoulder.
-    // The existing shelf solver keeps its dedicated take. All share the pickup clock.
-    double FrontWeight(const APryorsCharacter& Runner);
-    constexpr double Duration=66./60.;
-    constexpr double Leave=.18/Duration;
-    constexpr double Take=.32/Duration;
-    constexpr double Drop=.64/Duration;
-    constexpr double Stowed=.98/Duration;
+    // One gesture for all loot. The empty hand reaches, sweeps back past the hip and shuts under the end of the bag, once for
+    // every few objects. Nothing flies: an object leaves its place as the hand gets there (PryorsLootReveal::LeaveAt).
+    // Tools/Atelier/BakeCollect.mjs records it.
 
-    // Model of an inventory item. Items without one travel in a tied sack.
-    // Bottles come in five shapes, chosen by the place they stand in, so the one in the hand is the one from the shelf.
+    // Model of an inventory item. Items without one stand as a tied sack.
+    // Bottles come in five shapes, chosen by the place they stand in.
     UStaticMesh* Model(uint8 Kind,int32 Count,const FVector& At=FVector::ZeroVector);
     // Bottles, tins and boxes with a label on the front.
     constexpr bool IsGoods(uint8 Kind) { return Kind==112 || Kind==113 || Kind==114 || Kind==119; }
-    // A second item waits for its turn. Further ones replace the one that waits.
-    void Play(APryorsCharacter& Runner,uint8 Kind,int32 Count,const FTransform& Home,bool bInside);
-    // A whole shelf in one gesture, with the places in the order they are emptied.
-    void PlayShelf(APryorsCharacter& Runner,APryorsFieldCache& Shelf,const TArray<uint8>& Places);
-    // A pile in one drag of the free hand, in the order it leaves. Two objects or more, and only while the runner stands still.
-    void PlayPile(APryorsCharacter& Runner,TArray<FPryorsPileItem> Items,APryorsFieldCache* Shelf=nullptr,const TArray<uint8>& Places={});
+    // Turn that lays the long side of the object along X.
+    FQuat Turn(const UStaticMesh& Mesh);
+
+    // More loot during the gesture adds strokes to it.
+    void Play(APryorsCharacter& Runner,int32 Items=1);
+    // Loot in plain sight, taken only while the runner stands still, with its own sound.
+    void PlayPile(APryorsCharacter& Runner,int32 Items,bool bGold);
     // Slow enough to take a pile.
     bool Stands(const APryorsCharacter& Runner);
     void Cancel(APryorsCharacter& Runner);
-    // Only a shelf: what is still on the boards stays there.
-    void StopShelf(APryorsCharacter& Runner);
     void Update(APryorsCharacter& Runner,float Dt);
-    // Of the clip, which waits while the hand empties a shelf. Negative outside a gesture.
+    // From 0 to 1, negative outside a gesture.
     double Phase(const APryorsCharacter& Runner);
-    // Another item follows, so the bag stays open.
-    bool Waiting(const APryorsCharacter& Runner);
-    // Turn that lays the long side of the object across the palm.
-    FQuat Turn(const UStaticMesh& Mesh);
-    // The arm that holds the weapon keeps its own pose over the moving chest. Turned is the heading of the body in degrees.
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner,double Floor,double Turned);
-    // Places the object on the finished pose.
-    void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner,double Floor,double Turned);
+    // Centimetres the bag slides along the back, away from the elbow. Positive toward the character's right.
+    double BagSlide(const APryorsCharacter& Runner);
+    // Over the finished pose. The arm that holds the weapon keeps its own pose over the moving chest.
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner);
 }

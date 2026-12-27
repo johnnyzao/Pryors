@@ -39,14 +39,6 @@ void PryorsWearPack::Apply(APryorsCharacter* Runner,uint8 Id)
     Part->Dress(*Body);
 }
 
-bool PryorsWearPack::Mouth(const APryorsCharacter& Runner,FVector& Point)
-{
-    const auto* Bag=Runner.FindComponentByClass<UPryorsDuffelPart>();
-    if (!Bag) return false;
-    Point=Bag->Mouth();
-    return true;
-}
-
 UPryorsDuffelPart::UPryorsDuffelPart()
 {
     PrimaryComponentTick.bCanEverTick=true;
@@ -114,15 +106,10 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
     FTransform FitPose=Worn;
     if (const auto* OwnerPawn=Cast<APryorsCharacter>(GetOwner()))
     {
-        // Swing the existing duffel around the right hip, keeping the opening upright.
-        const double Blend=PryorsLootGesture::FrontWeight(*OwnerPawn);
-        if (Blend>0.)
-        {
-            const FVector Front(-7.,28.,93.);
-            FitPose.SetLocation(FMath::Lerp(Worn.GetLocation(),Front,Blend)-FVector(32.*FMath::Sin(UE_DOUBLE_PI*Blend),0.,0.));
-            FitPose.SetScale3D(FVector(FMath::Lerp(double(Worn.GetScale3D().X),.63,Blend)));
-        }
-        if (auto* Belt=Strap.Get()) Belt->SetHiddenInGame(Blend>.05);
+        // While the hand collects, the bag slides along the back to clear the elbow. The strap cannot follow it.
+        const double Slide=PryorsLootGesture::BagSlide(*OwnerPawn);
+        FitPose.AddToTranslation(FVector(-Slide,0.,0.));
+        if (auto* Belt=Strap.Get()) Belt->SetHiddenInGame(FMath::Abs(Slide)>1.);
     }
     SetRelativeTransform(FitPose*Rest.Inverse());
 
@@ -140,50 +127,6 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
         if (Morph) Band->SetMorphTarget(Morph->GetFName(),bRaven ? Street->GetMorphTarget(Morph->GetFName()) : 0.f);
 }
 
-FVector UPryorsDuffelPart::Mouth() const
-{
-    // Printed by Assets/Equipment/Backpacks/Duffel/Open/build_open.py, 7 cm below the rim.
-    return GetComponentTransform().TransformPosition(FVector(-5.054,-1.711,29.764)-FVector(-.425,0.,.9052)*7.);
-}
-
-void UPryorsDuffelPart::Unzip(USkeletalMeshComponent& Driver,float DeltaTime,bool bWanted)
-{
-    const bool bWasOpen=Open>0.f;
-    Open=FMath::FInterpConstantTo(Open,bWanted ? 1.f : 0.f,DeltaTime,1.f/.22f);
-    if (Open<=0.f)
-    {
-        if (!bWasOpen) return;
-        if (auto* Top=Lid.Get()) Top->DestroyComponent();
-        Lid.Reset();
-        if (auto* Closed=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/SM_Duffel"))) SetStaticMesh(Closed);
-        return;
-    }
-    if (!Lid.IsValid())
-    {
-        auto* Bottom=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/SM_Duffel_Open"));
-        auto* Top=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/SM_Duffel_Lid"));
-        if (!Bottom || !Top) { Open=0.f; return; }
-        auto* Part=NewObject<UStaticMeshComponent>(GetOwner());
-        Part->ComponentTags.Add(TEXT("PryorsWearPack"));
-        Part->SetMobility(EComponentMobility::Movable);
-        Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
-        Part->SetGenerateOverlapEvents(false);
-        Part->SetCanEverAffectNavigation(false);
-        Part->SetOwnerNoSee(bOwnerNoSee);
-        Part->SetOnlyOwnerSee(bOnlyOwnerSee);
-        Part->SetVisibility(IsVisible());
-        Part->SetStaticMesh(Top);
-        Part->SetupAttachment(&Driver,Mount);
-        Part->RegisterComponent();
-        Lid=Part;
-        SetStaticMesh(Bottom);
-    }
-    // The lid folds over the outer pockets, away from the body.
-    const float Ease=FMath::SmoothStep(0.f,1.f,Open);
-    const FTransform Hinge(FQuat(FVector(.9052,0.,.425).GetSafeNormal(),FMath::DegreesToRadians(125.*Ease)),FVector(-4.870,-9.003,29.370));
-    Lid->SetRelativeTransform(Hinge*GetRelativeTransform());
-}
-
 void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction)
 {
     Super::TickComponent(DeltaTime,TickType,ThisTickFunction);
@@ -196,13 +139,10 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
     {
         SetHiddenInGame(bStowed);
         if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
-        if (auto* Top=Lid.Get()) Top->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
     // A loot gesture raises the rate so the bag follows the back. Drop it again afterwards.
     const double T=Runner ? PryorsLootGesture::Phase(*Runner) : -1.;
     Fit(*Driver);
-    // Opens as the gesture starts and closes once the object is inside, unless another one follows.
-    Unzip(*Driver,DeltaTime,T>=0. && (T<PryorsLootGesture::Stowed || PryorsLootGesture::Waiting(*Runner)));
-    if (GetComponentTickInterval()==0.f && T<0. && Open<=0.f) SetComponentTickInterval(.5f);
+    if (GetComponentTickInterval()==0.f && T<0.) SetComponentTickInterval(.5f);
 }

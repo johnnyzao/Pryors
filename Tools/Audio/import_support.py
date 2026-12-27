@@ -58,7 +58,7 @@ elif UNLOCK:
     BANK = BANK.with_name("Unlock")
     NAMES = [f"Unlock_{cue}_{i}" for cue, count in (("Pin", 4), ("Snap", 3), ("Open", 3)) for i in range(1, count+1)]
 elif LOOT_DRAG:
-    # Same names as Cue in PryorsShelfSweep.cpp.
+    # Same names as Cue in PryorsLootGesture.cpp.
     BANK = BANK.with_name("LootDrag")
     NAMES = ["LootDrag_Notes", "LootDrag_Notes_Close", "LootDrag_Gold", "LootDrag_Gold_Close"]
 elif REAL_GLASS:

@@ -259,23 +259,13 @@ void APryorsPracticeCargo::MulticastCollect_Implementation(APryorsCharacter* Col
     const int32 Pieces=FMath::Clamp((Amount+499)/500,1,6);
     if (Pieces==1)
     {
-        PryorsLootGesture::Play(*Collector,PryorsFieldGrid::Cash,Amount,FTransform(FRotator(0,90,0),From),false);
+        PryorsLootGesture::Play(*Collector);
         if (PryorsSfx::CanPlay(GetWorld()))
             if (auto* Cue=PryorsSfx::Load(TEXT("LootDrag_Notes_Close")))
                 UGameplayStatics::PlaySoundAtLocation(this,Cue,From,.18f);
         return;
     }
-    TArray<FPryorsPileItem> Items;
-    Items.Reserve(Pieces);
-    UStaticMesh* Mesh=PryorsLootGesture::Model(PryorsFieldGrid::Cash,500);
-    for (int32 I=0;I<Pieces;++I)
-    {
-        auto& Entry=Items.AddDefaulted_GetRef();
-        Entry.Mesh=Mesh;
-        const double Shift=(I-(Pieces-1)*.5)*14.;
-        Entry.Home=FTransform(FRotator(0,90,0),From+FVector(Shift,(I%2 ? 8. : -8.),0));
-    }
-    PryorsLootGesture::PlayPile(*Collector,MoveTemp(Items));
+    PryorsLootGesture::PlayPile(*Collector,Pieces,false);
 }
 
 void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)

@@ -37,8 +37,6 @@ public:
         const FString& Name, TArray<FPryorsFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
     // Gesture anchor for opening. Reach is measured against the visible surfaces.
     FVector Handle() const;
-    // Where an item lies inside its open drawer. False for furniture without drawn drawers. Server only.
-    bool LootPoint(FVector& Point,int32 Item) const;
     // Where items leave the piece at this moment: the drawer or door opened last, or the top.
     FVector SpillPoint() const;
     bool CanReach(const APryorsCharacter& Runner) const;
@@ -96,7 +94,7 @@ public:
 
     // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
     bool IsShelf() const;
-    // The bars of a gold cart are taken from their place in one drag, by a runner standing still.
+    // The bars of a gold cart are taken from their place in one press, by a runner standing still.
     bool IsCart() const;
     bool InSight() const { return IsShelf() || IsCart(); }
     // Server: puts on the boards what the stock holds now. Whatever stays keeps its place.
@@ -109,16 +107,11 @@ public:
     TArray<int32> Sweep(bool bRightArm) const;
     int32 PlaceOf(int32 Item) const;
     static int32 BoardOf(int32 Row) { return -1-Row; }
-    // Places a loot gesture moves on this machine. They follow the boards again when it returns them, or after Seconds.
-    void Lend(const TArray<uint8>& Places,double Seconds);
-    void Return();
-    UStaticMeshComponent* ShownPart(int32 Place) const;
-    // Distance from the middle to the left of whoever faces the shelf, and the foot of the place in the world.
+    // Distance from the middle to the left of whoever faces the shelf.
     double ShelfSide(int32 Place) const;
-    FVector ShelfFoot(int32 Place) const;
     // Server: rows of books or goods on the boards without loot. They are scenery, but they leave with the loot.
     void Dress();
-    // Server: the sack has taken the row of this board.
+    // Server: the hand has taken the row of this board.
     void Undress(int32 Board);
 
     // What this machine already knows of the search, for the sound of each stage.
@@ -131,12 +124,9 @@ private:
     void OnRep_Shown();
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> ShownParts;
-    TArray<uint8> Lent;
-    FTimerHandle LentTimer;
     static constexpr int32 Boards=5;
-    // Boards from the floor up, and the place that stands for the row of the first one.
+    // Boards from the floor up.
     static constexpr int32 Upwards[Boards]={4,2,1,0,3};
-    static constexpr int32 RowPlace=100;
     // One bit for each board that still has its row.
     UPROPERTY(ReplicatedUsing=OnRep_Dressed)
     uint8 Dressed=0;

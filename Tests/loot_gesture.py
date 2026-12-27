@@ -1,6 +1,6 @@
-"""Photograph the loot gesture from the side and the front, and take every model once.
+"""Photograph the loot gesture from the side, the front and the back.
 
-The object has to stay in the hand and outside the body.
+The free hand has to reach the loot, shut behind the back and end on time.
 
 python Tools/RunTest.py -n 3 -- Tests/loot_gesture.py
 """
@@ -48,7 +48,7 @@ def play(view):
 
 failed = False
 with ThreadPoolExecutor(3) as pool:
-    for view, good, lines, log in pool.map(play, ("side", "front", "items")):
+    for view, good, lines, log in pool.map(play, ("side", "front", "back")):
         print(f"== {view}", *lines, sep="\n")
         if not good:
             failed = True

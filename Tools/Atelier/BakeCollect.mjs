@@ -1,41 +1,28 @@
+// Records the loot gesture for the game: node Tools/Atelier/BakeCollect.mjs [--check]
+// Content/Pryors/Motion/Collect.bin holds one closed cycle, standing and crouched. Every key is the turn of a bone from its
+// rest pose, so it fits any body. The game keeps the length of the bones, the legs, and the arm that holds the weapon.
 import fs from 'node:fs';
 import {Rig} from './Collection/rig.js';
-import {evaluate, MODES} from './Collection/collect.js';
-import {mix} from './Collection/math.js';
+import {reach} from './Collection/reach.js';
 
-// Bake the approved study onto the native pickup clock, retaining its grip events.
-const read=n=>JSON.parse(fs.readFileSync('Tools/Atelier/Downed/source/'+n+'.json'));
-const motion=read('movimento');
-motion.clips.parado=JSON.parse(fs.readFileSync('Tools/Atelier/Collection/Idle.json'));
-const rig=new Rig(motion,read('hush'),'hush');
-const names=JSON.parse(fs.readFileSync('Tools/Atelier/BakeCash.bones.json'));
-const table=names.map(n=>{const b=Buffer.alloc(2+n.length);b.writeUInt16LE(n.length);b.write(n,2);return b});
-for(const mode of ['bag','rifle']){
-  const header=Buffer.alloc(40);header.write('CASH');
-  [1,names.length,67,1].forEach((v,i)=>header.writeUInt32LE(v,4+4*i));
-  [60,1.1,.32,.64,.98].forEach((v,i)=>header.writeFloatLE(v,20+4*i));
-  const keys=Buffer.alloc(67*(names.length+1)*14);
-  let offset=0;
-  function put(p,q){
-    for(const v of [...p.map(x=>x*100),...q.map(x=>x*32767)]){
-      if(!Number.isFinite(v))throw Error('Invalid pose');
-      keys.writeInt16LE(Math.round(v),offset);offset+=2;
-    }
-  }
-  let releaseRotation;
-  for(let i=0;i<=66;i++){
-    const t=i/60;
-    const phase=t<.32?.15*t/.32:t<.64?.15+.5*(t-.32)/.32:.65+.35*(t-.64)/.46;
-    const {S,palm,itemX}=evaluate(rig,{mode,phase:'loop',t:phase*MODES[mode].loopDur});
-    const fall=Math.max(0,Math.min(1,(t-.64)/.34));
-    const end=mode==='bag'?[-7,24,106]:[16,-24,119];
-    if(t<=.65)releaseRotation=itemX?.q??[0,0,0,1];
-    put(mix(palm,end,fall*fall*(3-2*fall)),releaseRotation);
-    for(const n of names)put(rig.P(S,n),rig.basis(S,n));
-  }
-  const file='Content/Pryors/Motion/'+(mode==='bag'?'CollectFront':'CollectSide')+'.bin';
-  const data=Buffer.concat([header,...table,keys]);
-  if(process.argv.includes('--check')){if(!fs.readFileSync(file).equals(data))throw Error(file)}
-  else fs.writeFileSync(file,data);
-  console.log(file,data.length);
+process.chdir(new URL('../..',import.meta.url).pathname.replace(/^\/([A-Za-z]:)/,'$1'));
+const read=n=>JSON.parse(fs.readFileSync('Tools/Atelier/'+n+'.json'));
+const FRAMES=48,FILE='Content/Pryors/Motion/Collect.bin';
+const rig=new Rig(read('Downed/source/movimento'),read('Downed/source/hush'),'hush');
+const names=read('BakeCash.bones').filter(n=>!/^(thigh|calf|foot|ball)/.test(n));
+const parts=[Buffer.from('REAC')],head=Buffer.alloc(12);
+[1,names.length,FRAMES].forEach((v,i)=>head.writeUInt32LE(v,4*i));
+parts.push(head);
+for(const n of names){const b=Buffer.alloc(2+n.length);b.writeUInt16LE(n.length);b.write(n,2);parts.push(b)}
+for(const low of [false,true])for(let f=0;f<FRAMES;f++){
+  const S=reach(rig,f/FRAMES,low),keys=Buffer.alloc(names.length*8);
+  names.forEach((n,i)=>rig.basis(S,n).forEach((v,k)=>{
+    if(!Number.isFinite(v))throw Error('Invalid pose: '+n);
+    keys.writeInt16LE(Math.round(v*32767),i*8+k*2);
+  }));
+  parts.push(keys);
 }
+const data=Buffer.concat(parts);
+if(process.argv.includes('--check')){if(!fs.readFileSync(FILE).equals(data))throw Error(FILE+' is out of date')}
+else fs.writeFileSync(FILE,data);
+console.log(FILE,data.length);

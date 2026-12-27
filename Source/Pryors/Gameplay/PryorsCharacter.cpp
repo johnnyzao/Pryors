@@ -454,17 +454,18 @@ void APryorsCharacter::CorrectSpread_Implementation(uint8 Model,uint32 Predictio
     if (Model<UE_ARRAY_COUNT(WeaponBloom) && WeaponBloom[Model].Prediction==Prediction)
         WeaponBloom[Model].State={Anchor,Extra};
 }
-void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside)
+void APryorsCharacter::ShowLoot_Implementation()
 {
-    PryorsLootGesture::Play(*this,Kind,bFull ? PryorsFieldGrid::CashStack : 1,FTransform(GetActorRotation(),FVector(From)),bInside);
+    PryorsLootGesture::Play(*this);
 }
-void APryorsCharacter::ShowSweep_Implementation(APryorsFieldCache* Shelf,const TArray<uint8>& Places)
+void APryorsCharacter::ShowSweep_Implementation(uint8 Count,bool bCart)
 {
-    if (Shelf) PryorsLootGesture::PlayShelf(*this,*Shelf,Places);
+    if (bCart) PryorsLootGesture::PlayPile(*this,Count,true);
+    else PryorsLootGesture::Play(*this,Count);
 }
 void APryorsCharacter::StopSweep_Implementation()
 {
-    PryorsLootGesture::StopShelf(*this);
+    PryorsLootGesture::Cancel(*this);
 }
 void APryorsCharacter::StartFire()
 {
