@@ -84,7 +84,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Words
 
-- English in the game, with the European Portuguese translation in the same piece of work. Never Brazilian Portuguese.
+- **The game is 100% English.** Voices, sounds, pictures, words painted in textures and names exist only in English. The European Portuguese option only translates the text the game writes, such as menus, captions, signs and film titles. Nothing else changes. Never make a Portuguese voice, picture, texture or name. Never Brazilian Portuguese.
+- Write every new text in English and add its translation in the same piece of work.
 - Say it in two to four plain words. No slogans, subtitles, jokes or sales language.
 - Do not announce what the player already sees or hears. Do not invent status, numbers or data.
 - Say what is missing, not only that it failed: "You need the terminal".
