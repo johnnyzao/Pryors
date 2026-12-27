@@ -67,7 +67,14 @@ void APryorsLegendaryEntrance::GetLifetimeReplicatedProps(TArray<FLifetimeProper
 void APryorsLegendaryEntrance::BeginPlay()
 {
     Super::BeginPlay();
-    if (Part==KeyOnStand)
+    const bool bPurple=KeyKind==PryorsFieldGrid::PurpleHouseKey;
+    if (Part==KeyOnStand && bPurple)
+    {
+        Model->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
+            TEXT("/Game/Pryors/Environments/PurpleHouse/SM_PurpleKey.SM_PurpleKey")));
+        Model->SetRelativeRotation(FRotator(0,90,0));
+    }
+    else if (Part==KeyOnStand)
     {
         auto* Brass=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Menu/Basement/SM_GuildKey3.SM_GuildKey3"));
         if (!Brass) return;
@@ -83,9 +90,18 @@ void APryorsLegendaryEntrance::BeginPlay()
     {
         // HomeDoor_Panels is 160 x 240 cm, with the pivot at the jamb and its +Y face outside.
         Hinge->SetRelativeLocation(FVector(0,Opening.X*.5,0));
-        Model->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
-            TEXT("/Game/Pryors/Environments/Homes/Exterior/SM_HomeDoor_Panels.SM_HomeDoor_Panels")));
-        Model->SetRelativeTransform(FTransform(FRotator(0,-90,0),FVector(-2.5,0,-2),FVector(Opening.X/160.,1,Opening.Y/236.)));
+        if (bPurple)
+        {
+            Model->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
+                TEXT("/Game/Pryors/Environments/PurpleHouse/SM_Door.SM_Door")));
+            Model->SetRelativeRotation(FRotator(0,90,0));
+        }
+        else
+        {
+            Model->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
+                TEXT("/Game/Pryors/Environments/Homes/Exterior/SM_HomeDoor_Panels.SM_HomeDoor_Panels")));
+            Model->SetRelativeTransform(FTransform(FRotator(0,-90,0),FVector(-2.5,0,-2),FVector(Opening.X/160.,1,Opening.Y/236.)));
+        }
         Leaf->SetRelativeLocation(FVector(0,-Opening.X*.5,Opening.Y*.5));
         Leaf->SetBoxExtent(FVector(3,Opening.X*.5,Opening.Y*.5));
         Leaf->SetCollisionProfileName(TEXT("BlockAllDynamic"));
@@ -128,12 +144,12 @@ APryorsLegendaryEntrance* APryorsLegendaryEntrance::Nearby(const APryorsCharacte
 const TCHAR* APryorsLegendaryEntrance::Prompt(const APryorsCharacter& Runner,bool& bLocked) const
 {
     bLocked=false;
-    if (Part==KeyOnStand) return TEXT("Take legendary key");
+    if (Part==KeyOnStand) return KeyKind==PryorsFieldGrid::PurpleHouseKey ? TEXT("Take purple key") : TEXT("Take legendary key");
     const auto* Player=Cast<APryorsPlayerController>(Runner.GetController());
     if (Part==FrontDoor && (!Player || !PryorsFieldGrid::Units(Player->SeizablePack(),KeyKind)))
     {
         bLocked=true;
-        return TEXT("Legendary key required");
+        return KeyKind==PryorsFieldGrid::PurpleHouseKey ? TEXT("Purple key required") : TEXT("Legendary key required");
     }
     if (Part==RearDoor && FVector::DotProduct(Runner.GetActorLocation()-GetActorLocation(),GetActorForwardVector())>=0)
     {

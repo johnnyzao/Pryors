@@ -1,0 +1,12 @@
+[
+  {
+    "layer": "Brushed housing and optics",
+    "effect": "base",
+    "coverage": 1.0
+  },
+  {
+    "layer": "Handling on perimeter and rim",
+    "effect": "base",
+    "coverage": 0.009
+  }
+]

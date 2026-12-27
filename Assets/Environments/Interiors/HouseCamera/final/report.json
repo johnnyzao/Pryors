@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_HouseCamera_Body_LOD0": 396,
+  "total": 396,
+  "size_cm": [
+   8.0,
+   13.0,
+   7.8
+  ]
+ },
+ "LOD1": {
+  "SM_HouseCamera_Body_LOD1": 198,
+  "total": 198,
+  "size_cm": [
+   8.0,
+   13.0,
+   7.8
+  ]
+ },
+ "LOD2": {
+  "SM_HouseCamera_Body_LOD2": 66,
+  "total": 66,
+  "size_cm": [
+   8.0,
+   13.0,
+   7.8
+  ]
+ }
+}

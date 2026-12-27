@@ -11,6 +11,8 @@
 #include "PryorsPanelAudio.h"
 #include "PryorsContact.h"
 #include "PryorsLootGesture.h"
+#include "PryorsTownLootRules.h"
+#include "PryorsTestTown.h"
 #include "PryorsDispensary.h"
 #include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
@@ -929,12 +931,23 @@ void APryorsFieldCache::OnRep_Shown()
         return;
     }
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || (!IsShelf() && !PharmacyCase(*this))) return;
+    const bool bVillaShelf=ModelId()==5 && FurnitureIndex==INDEX_NONE && GetWorld()->GetMapName()==TEXT("TestZone") &&
+        PryorsTestTown::Pieces().ContainsByPredicate([this](const PryorsTestTown::FPiece& Piece)
+        {
+            return Piece.Stock==PryorsTestTown::EStock::CedarEstate &&
+                (FPryorsBlock::Origin+Piece.At).Equals(GetActorLocation(),1.);
+        });
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {
         auto& Part=ShownParts[I];
         const bool bThere=OnBoards.IsValidIndex(I) && OnBoards[I].Id;
-        UStaticMesh* Object=bThere ? PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I)) : nullptr;
+        // The TestZone bookcase shows the actual camera with its lens facing the room.
+        const bool bCamera=bVillaShelf && bThere && OnBoards[I].Kind==PryorsTownLoot::Camera;
+        UStaticMesh* Object=bCamera ? LoadObject<UStaticMesh>(nullptr,
+            TEXT("/Game/Pryors/Environments/Interiors/SM_HouseCamera"),nullptr,LOAD_NoWarn|LOAD_Quiet) : nullptr;
+        if (bThere && !Object)
+            Object=PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I));
         if (!Object)
         {
             if (Part) Part->SetVisibility(false);
@@ -960,7 +973,7 @@ void APryorsFieldCache::OnRep_Shown()
         Lay=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI)*Lay;
         double Long=bAlong ? Box.GetSize().X : Box.GetSize().Y, Deep=bAlong ? Box.GetSize().Y : Box.GetSize().X;
         // Bottles and packages show their label, which is on the front of the mesh.
-        if (PryorsLootGesture::IsGoods(OnBoards[I].Kind))
+        if (bCamera || PryorsLootGesture::IsGoods(OnBoards[I].Kind))
         {
             Lay=FRotator(0,FurnitureIndex==1 ? 180 : 0,0).Quaternion();
             Long=Box.GetSize().Y;

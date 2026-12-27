@@ -169,6 +169,10 @@ namespace PryorsTownLoot
             Some(Cash,200,600),One(Tobacco)}}
     }};
 
+    inline constexpr FTable CameraShelf={{
+        {{One(Camera),One(Perfume),One(Tobacco),Some(Cash,60,130)}},
+    }};
+
     // Furniture models as in Heists/HouseBlocks.inl. Null for scenery.
     constexpr const FTable* Find(int Model)
     {
