@@ -224,7 +224,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
     // One press empties a shelf or a gold cart into the backpack.
-    UFUNCTION(Server,Reliable) void ServerEmptyShelf(class APryorsFieldCache* Shelf);
+    UFUNCTION(Server,Reliable) void ServerEmptyShelf(class APryorsFieldCache* Shelf,int32 ProductId=0);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     // Moves only part of a stack.
     UFUNCTION(Server,Reliable) void ServerFieldSplit(int32 Request,int32 Item,uint8 Zone,int32 Cell,int32 Count);

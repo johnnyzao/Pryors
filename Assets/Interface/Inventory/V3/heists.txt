@@ -35,3 +35,7 @@
 135 Red sails
 136 Blue lighthouse
 137 White bridge
+144 Headphones
+145 Hi-fi unit
+146 Loudspeaker
+147 Television

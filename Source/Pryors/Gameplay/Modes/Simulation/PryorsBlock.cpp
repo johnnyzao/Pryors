@@ -25,6 +25,7 @@
 #include "PryorsFieldCache.h"
 
 #include "PryorsTestTown.h"
+#include "PryorsElectronics.h"
 #include "PryorsTownLoot.h"
 #include "Heists/HouseDraw.h"
 #include "Engine/World.h"
@@ -321,7 +322,10 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     {
         const int32 Model=Pieces[Index].Model;
         const bool bBare=!OpensInTown(Model);
-        if (bBare) Box.Stock.Reset();
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Computers) Box.ElectronicsDisplay=PryorsElectronics::Computers;
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Phones) Box.ElectronicsDisplay=PryorsElectronics::Phones;
+        if (Box.ElectronicsDisplay) PryorsElectronics::Stock(GM,Box);
+        else if (bBare) Box.Stock.Reset();
         else Box.Stock=PryorsTownLoot::Fill(GM,Index,Model);
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
@@ -330,6 +334,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     };
     if (TownFurniture.Num()<Pieces.Num())
     {
+        if (TownFurniture.IsEmpty()) PryorsElectronics::Build(GM);
         const auto& Piece=Pieces[TownFurniture.Num()];
         auto* Box=APryorsFieldCache::Create(*GM.GetWorld(),APryorsFieldCache::Crate,Origin+Piece.At,
             PryorsHeistAdmin::PieceName(Piece.Model),{},FRotator(0,Piece.Yaw,0));

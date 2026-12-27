@@ -34,7 +34,13 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     virtual void BeginPlay() override;
     virtual void Tick(float Delta) override;
-    static APryorsFieldCache* Nearby(const APryorsCharacter& Runner);
+    static APryorsFieldCache* Nearby(const APryorsCharacter& Runner,int32* ProductId=nullptr);
+    // TestZone electronics. Open stock uses the existing shelf transfer, one physical item per press.
+    UPROPERTY(ReplicatedUsing=OnRep_Shown)
+    uint8 ElectronicsDisplay=0;
+    bool IsProductDisplay() const { return ElectronicsDisplay>2; }
+    bool ReachProduct(const APryorsCharacter& Runner,int32 Item) const;
+    FVector ProductCentre(int32 Id) const;
     static APryorsFieldCache* Create(UWorld& World, EKind Kind, const FVector& Position,
         const FString& Name, TArray<FPryorsFieldItem> Contents, FRotator Rotation=FRotator::ZeroRotator);
     // Gesture anchor for opening. Reach is measured against the visible surfaces.
@@ -128,6 +134,7 @@ private:
     TArray<FPryorsShownItem> OnBoards;
     UFUNCTION()
     void OnRep_Shown();
+    void ShowElectronics();
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> ShownParts;
     static constexpr int32 Boards=5;

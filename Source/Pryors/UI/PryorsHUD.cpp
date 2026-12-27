@@ -793,7 +793,8 @@ void APryorsHUD::DrawHUD()
                 else Offer(Entrance->Focus(),Action);
                 return;
             }
-        if (const auto* Cache=APryorsFieldCache::Nearby(*P))
+        int32 ProductId=0;
+        if (const auto* Cache=APryorsFieldCache::Nearby(*P,&ProductId))
         {
             if (Cache->Kind==APryorsFieldCache::Person)
             {
@@ -802,12 +803,14 @@ void APryorsHUD::DrawHUD()
             }
             if (Cache->InSight())
             {
-                // One press takes everything, so the caption names the piece and leaves while the hands are at it.
+                // Name the current target and hide the caption while the hands are busy.
                 if ((Cache->FurnitureIndex==INDEX_NONE || PryorsRoles::CanRob(*P)) && Cache->Shown().Num() && PryorsLootGesture::Phase(*P)<0.)
                 {
-                    FString Name=PryorsText::Show(Cache->Title);
+                    const auto* Product=ProductId ? Cache->FindShown(ProductId) : nullptr;
+                    FString Name=PryorsText::Show(Product ? PryorsFieldGrid::Describe(Product->Kind).Name : Cache->Title);
                     if (Name.Len()>1 && FChar::IsLower(Name[1])) Name[0]=FChar::ToLower(Name[0]);
-                    Offer(PryorsPrompt::Middle(*Cache),FString::Printf(TEXT("Loot %s"),*Name));
+                    const FVector At=Product ? Cache->ProductCentre(ProductId) : PryorsPrompt::Middle(*Cache);
+                    Offer(At,FString::Printf(TEXT("Loot %s"),*Name));
                 }
                 return;
             }

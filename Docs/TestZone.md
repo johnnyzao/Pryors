@@ -8,6 +8,7 @@ Coordinates are centimetres from `FPryorsBlock::Origin`; +X points at the new ci
 
 | Area | Contents |
 |---|---|
+| Electronics | Closed by the player on 27 December 2026. Beyond the south guard wall, centred at (0, -12100), with steps from the ring road. The 600 m2 shop opens onto the avenue and the rear alley. Aim at any product on open display and press E to take that one. The two tall glass cases and the till use the usual search. The upper floors and separate residential entrance are exterior scenery. See [the review source](../Assets/Environments/Electronics/README.md). |
 | Entrance | GUN SHOP, CAR DEALER with a car on a turntable, and the drive-in WORKSHOP beside it, with the lift, benches and tools of the neighbourhood garage. The workshop is only decoration |
 | Shooting range | Beside the GUN SHOP and walled on three sides: two covered benches, ground lines at 10, 25 and 40 m, the twelve bots between them and the seven boards in front of the wall at the end. The key that goes to the targets lands at its benches |
 | Village | Four houses, a flat with a roof terrace and outside stairs, the market and the drive-in warehouse. At the back wall of the warehouse, facing the entrance, is the loot test corner: the cash table and the chest of drawers |
@@ -18,6 +19,8 @@ Coordinates are centimetres from `FPryorsBlock::Origin`; +X points at the new ci
 | South row | Second street of closed buildings, from the west corner to the link road |
 | East quarter | A row of buildings and the long east street |
 | North-east street | Three buildings beside the impact walls and one at the corner |
+
+Use `Tools/Pryors.ps1 Live -TestZone -Electronics` to arrive on the avenue facing the shop in a local Development session. Its console command is `Pryors.Electronics`. The usual TestZone entry stays unchanged.
 
 ### Selling at the armoured truck
 

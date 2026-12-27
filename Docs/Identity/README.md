@@ -139,6 +139,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Electronics shop, closed 27 December 2026.** The [TestZone electronics shop](../../Assets/Environments/Electronics/README.md) keeps its 600 m² floor with wide aisles, the brick and concrete building with set-back balconies, inspired by Boavista rather than the old centre, and the dark blue front with bone letters. The player steals the exact product they aim at, one press each, and its place stays empty.
 - **Porto and Gaia by day**, never gloomy: granite, render, clay tiles, granite kerbs. Not a toy town and not a postcard.
 - **Basement:** blue-grey concrete, dark ceiling, a few warm lamps over the objects. Never brighten it.
 - **Pipas:** a closed drive-in cinema on a hill. No sea theme, coach terminal, bunting or toy colours.

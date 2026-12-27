@@ -1,0 +1,88 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    2.0,
+    2.0,
+    0.005
+  ],
+  "maps": ".",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "surface",
+      "textures": ".",
+      "normal_strength": 1
+    },
+    {
+      "name": "water",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.545098066329956,
+          0.6039215922355652,
+          0.6196078658103943
+        ],
+        "roughness": 0.57,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "water.png"
+      }
+    },
+    {
+      "name": "primer",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.615686297416687,
+          0.5647059082984924,
+          0.47843137383461
+        ],
+        "roughness": 0.65,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "primer.png"
+      }
+    },
+    {
+      "name": "oxide",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.45490196347236633,
+          0.2862745225429535,
+          0.1882352977991104
+        ],
+        "roughness": 0.78,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "oxide.png"
+      }
+    },
+    {
+      "name": "steel",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.5960784554481506,
+          0.5764706134796143,
+          0.5215686559677124
+        ],
+        "roughness": 0.4,
+        "metallic": 0.74
+      },
+      "mask": {
+        "source": "steel.png"
+      }
+    }
+  ]
+}

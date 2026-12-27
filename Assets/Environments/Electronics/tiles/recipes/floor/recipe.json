@@ -1,0 +1,54 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    2.4,
+    2.4,
+    0.005
+  ],
+  "maps": ".",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "surface",
+      "textures": ".",
+      "normal_strength": 1
+    },
+    {
+      "name": "joint_dust",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.3607843220233917,
+          0.30980393290519714,
+          0.25882354378700256
+        ],
+        "roughness": 0.79,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "joint_dust.png"
+      }
+    },
+    {
+      "name": "rubber",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.30588236451148987,
+          0.27843138575553894,
+          0.24705882370471954
+        ],
+        "roughness": 0.6,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "rubber.png"
+      }
+    }
+  ]
+}

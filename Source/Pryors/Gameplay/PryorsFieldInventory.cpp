@@ -1568,7 +1568,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
 // No client ever asks with this number, so its window stays closed.
 static constexpr int32 QuietRequest=-1;
 
-void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf)
+void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf,int32 ProductId)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
@@ -1578,7 +1578,14 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     bool bForbidden=false,bLoot=false;
     auto Pack=FieldPack;
     TArray<int32> Plan;
-    for (const int32 Id:Shelf->Sweep(Runner->LeftHold()))
+    TArray<int32> Targets;
+    if (Shelf->IsProductDisplay())
+    {
+        if (!ProductId || !Shelf->FindShown(ProductId) || !Shelf->ReachProduct(*Runner,ProductId)) return;
+        Targets.Add(ProductId);
+    }
+    else Targets=Shelf->Sweep(Runner->LeftHold());
+    for (const int32 Id:Targets)
     {
         // Decoration needs no room.
         if (Id<0) { Plan.Add(Id); continue; }
@@ -1660,6 +1667,7 @@ void APryorsPlayerController::AdvanceShelf()
     // Somebody else may have been quicker.
     else if (Find(Shelf->Stock,Id))
     {
+        if (Shelf->IsProductDisplay() && !Shelf->ReachProduct(*Runner,Id)) { Interrupt(); return; }
         // The same steps as the window, in one go: reach, permission, alarm, space and records.
         const TGuardValue<bool> Hush(bShelfQuiet,true);
         ServerFieldAccess_Implementation(QuietRequest,Mode(EMode::Loot),Shelf);
@@ -1675,7 +1683,7 @@ void APryorsPlayerController::AdvanceShelf()
     }
     if (ShelfPlan.IsValidIndex(ShelfNext)) { AwaitShelf(); return; }
     // The boards are bare now, except for the loot that did not fit.
-    if (Shelf->Stock.Num())
+    if (Shelf->Stock.Num() && !Shelf->IsProductDisplay())
     {
         const bool bForbidden=!PryorsRoles::CanRob(*Runner) &&
             Shelf->Stock.ContainsByPredicate([](const FPryorsFieldItem& Item) { return IsValuable(Item.Kind); });
