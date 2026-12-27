@@ -39,11 +39,11 @@ def game():
         out[kind] = (1, 1, 5, stacks[kind])
     for kind, w, h, r in re.findall(r'\{(\d+), HEIST_TEXT\("[^"]+"\),\s*\d+, (\d), (\d), (\d)\}', tier):
         out[int(kind)] = (int(w), int(h), int(r), 1)
-    names = {"Silk": 64, "Watch": 65, "Cash": 67}
+    names = {"Silk": 64, "Watch": 65, "Cash": 67, "Terminal": 139, "Firewall": 140, "GateAlarm": 141}
     for case, r, w, h in re.findall(r'case (\w+): return \{TEXT\("[^"]*"\),(\d),(\d),(\d)\};', grid):
         kind = names.get(case) or (int(case) if case.isdigit() else None)
         if kind:
-            out[kind] = (int(w), int(h), int(r), {67: 50000, 100: 5}.get(kind, 1))
+            out[kind] = (int(w), int(h), int(r), {67: 50000, 100: 5, 140: 5}.get(kind, 1))
     for i, size in enumerate(re.findall(r'\{TEXT\("[^"]+"\),(\d+)\}', grid.split("Ammunition[]={")[1].split("};")[0])):
         out[80 + i] = (1, 1, 1, int(size))
     for i in range(3):
