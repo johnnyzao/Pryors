@@ -146,6 +146,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - Only **Raven** and **Hush**. Real adult proportions and a defined body. Every new body stands and moves the same way as they do.
 - Raven is always called Raven. Her faces are named by type, never with nicknames. She has make-up, face paint and tattoos.
+- The player approved Raven's body shape on 27 December 2026: a narrow waist and a fuller bust, with the back running in one soft line from the waist to the thigh. Never a pointed seat or very wide hips.
 - Hush has beards, scars and tattoos. Never make-up.
 - Tattoos cover the whole zone, front and back. Highlights are fine threads, never whole painted locks.
 - The player approved the Raven and Hush grenade grips on 27 December 2026. Preserve palm alignment, finger contact and release while adjusting locomotion. The player also approved the lateral sprint reversals with a grenade.
