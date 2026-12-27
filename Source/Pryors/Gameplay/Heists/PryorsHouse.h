@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "HeistAudio.h"
 #include "GameFramework/Actor.h"
 #include "HeistCatalog.h"
 #include "PryorsHouse.generated.h"
@@ -13,6 +14,7 @@ UCLASS()
 class APryorsHouse : public AActor
 {
     GENERATED_BODY()
+    friend struct FHeistAudioTest;
 public:
     APryorsHouse();
     UPROPERTY(Replicated)
@@ -51,6 +53,9 @@ public:
 private:
     TArray<TWeakObjectPtr<APryorsFieldCache>> Boxes;
     FTimerHandle Maintenance;
+    UPROPERTY(ReplicatedUsing=OnRep_AlarmSound) bool bLoudAlarm=false;
+    UFUNCTION() void OnRep_AlarmSound();
+    HeistAudio::FVoice AlarmVoice;
     double AlertEnds=0;
     void Publish(uint8 Status);
     void Check();

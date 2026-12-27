@@ -1,4 +1,5 @@
 #include "PryorsDumpster.h"
+#include "HeistAudio.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "Components/CapsuleComponent.h"
@@ -42,6 +43,7 @@ void APryorsDumpster::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutL
 
 void APryorsDumpster::OnRep_Lid()
 {
+    LastLidAge=-1.;
     SetActorTickEnabled(true);
 }
 
@@ -51,6 +53,14 @@ void APryorsDumpster::Tick(float Dt)
     const auto* GS=GetWorld()->GetGameState();
     if (!GS) return;
     const double Age=GS->GetServerWorldTimeSeconds()-OpenAt;
+    // Align the impact 115 ms into the closing take with the actual lid contact.
+    const double Lift=bLeaving ? 0. : .49;
+    const double Shut=(bLeaving ? Duration-.55 : Duration)-.115;
+    if (LastLidAge<Lift && Age>=Lift && Age<Lift+.35)
+        HeistAudio::Play(*this,TEXT("D2"),Lid->GetComponentLocation());
+    if (LastLidAge<Shut && Age>=Shut && Age<Shut+.35)
+        HeistAudio::Play(*this,TEXT("D3"),Lid->GetComponentLocation());
+    LastLidAge=Age;
     const double Pitch=LidPitch(Phase(!bLeaving,Age));
     Lid->SetRelativeRotation(FRotator(Pitch,0,0));
     if (Age>=Duration) SetActorTickEnabled(false);

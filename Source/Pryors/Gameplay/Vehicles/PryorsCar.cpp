@@ -29,6 +29,7 @@
 #include "PryorsImpactRules.h"
 #include "PryorsSfx.h"
 #include "PryorsPanelAudio.h"
+#include "LotFourAudio.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
@@ -233,6 +234,7 @@ void APryorsCar::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifeti
     DOREPLIFETIME(APryorsCar,bOpen);
     DOREPLIFETIME(APryorsCar,OpenAngle);
     DOREPLIFETIME(APryorsCar,Driver);
+    DOREPLIFETIME(APryorsCar,bHornActive);
     DOREPLIFETIME(APryorsCar,Speed);
     DOREPLIFETIME(APryorsCar,SuspensionTravel);
     DOREPLIFETIME(APryorsCar,WheelTravel);
@@ -467,6 +469,10 @@ void APryorsCar::TakeWheel(APryorsCharacter* NewDriver)
 
 void APryorsCar::ReleaseDriver(bool bVoluntary)
 {
+    ReleaseHorn();
+    if (HasAuthority() && IsMotorcycle() && Driver && bVoluntary && Running() &&
+        !bAirborne && !bBikeLanding && ExitSpeedCmSec()<=1. && GetActorUpVector().Z>.9)
+        VehicleContactSound(LotFourAudio::Stand,GetActorTransform().TransformPosition(FVector(-15.,-28.,-70.)));
     RoadState={};
     bBurnout=false;
     const bool bStopping=Gas*Speed<0;
@@ -1449,14 +1455,25 @@ void APryorsCar::Tick(float Dt)
                 const FVector LocalNormal=Rotation.UnrotateVector(Ground.ImpactNormal);
                 const auto BikeShapes=CollisionShapes(FleetVariant);
                 // End sections are the two tyres already resolved above.
+                int32 FairingContact=INDEX_NONE;
                 for (int32 Part=1;Part+1<BikeShapes.Num();++Part)
                 {
                     const auto& Shape=BikeShapes[Part];
                     const double Bottom=LocalNormal.Dot(Shape.Centre)-LocalNormal.GetAbs().Dot(Shape.Extent);
-                    Support=FMath::Max(Support,Ground.ImpactPoint.Z+(1.-Bottom)/FMath::Max(.82,double(Ground.ImpactNormal.Z)));
+                    const double Level=Ground.ImpactPoint.Z+(1.-Bottom)/FMath::Max(.82,double(Ground.ImpactNormal.Z));
+                    if (Level>Support) FairingContact=Part;
+                    Support=FMath::Max(Support,Level);
                 }
                 if (bAirborne && VerticalSpeed<=0. && To.Z<=Support)
                 {
+                    // A side of the fairing, not a tyre or a nose-first landing, hit the road first.
+                    if (FairingContact!=INDEX_NONE && FMath::Abs(LocalNormal.Y)>.35 &&
+                        FMath::Abs(LocalNormal.Y)>FMath::Abs(LocalNormal.X))
+                    {
+                        const auto& Shape=BikeShapes[FairingContact];
+                        const FVector Corner=Shape.Centre-Shape.Extent*LocalNormal.GetSignVector();
+                        VehicleContactSound(LotFourAudio::Fall,FVector(To.X,To.Y,Support)+Rotation.RotateVector(Corner));
+                    }
                     bAirborne=false;
                     bBikeLanding=true;
                     VerticalSpeed=0.;
@@ -1513,7 +1530,9 @@ void APryorsCar::Tick(float Dt)
         {
             const FVector Point=Boot();
             const float Gain=FMath::Clamp(1.f-FVector::Distance(Listener->PlayerCameraManager->GetCameraLocation(),Point)/1800.f,0.f,1.f);
-            if (Gain>0.f) PlayHoodAudio(this,Point,bRelease);
+            if (HasCargoDoors(FleetVariant)) LotFourAudio::Play(*this,bRelease ? LotFourAudio::HaulerOpen : LotFourAudio::HaulerClose,Point);
+            else if (HasTailgate(FleetVariant)) LotFourAudio::Play(*this,bRelease ? LotFourAudio::GoliathOpen : LotFourAudio::GoliathClose,Point);
+            else if (Gain>0.f) PlayHoodAudio(this,Point,bRelease);
         }
     }
     MoveFleetParts(Dt);
@@ -1575,6 +1594,7 @@ void APryorsCar::Tick(float Dt)
     }
     if (FleetVariant==KoukiVariant) PryorsKoukiParts::PoseBody(Workshop,Origin,BodyAngle);
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
+    UpdateVehicleAudio();
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) UpdateDriftFX(Dt);
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;

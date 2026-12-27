@@ -7,6 +7,9 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsCaldera.h"
+#include "PryorsShot.h"
+#include "LotFourAudio.h"
 #include "GameFramework/PlayerController.h"
 
 namespace
@@ -38,10 +41,32 @@ namespace
 
     bool TraceScenery(const APryorsCharacter& Player, const FVector& Start, const FVector& End, FHitResult& Hit)
     {
-        // A ping marks a fixed point in the scenery. It never acquires or tracks another player.
+        // Ordinary marks and map clicks resolve against static scenery.
         const FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsPing), true, &Player);
         const FCollisionObjectQueryParams Objects(ECC_WorldStatic);
         return Player.GetWorld()->LineTraceSingleByObjectType(Hit, Start, End, Objects, Query);
+    }
+
+    bool VisibleOpponent(const APryorsCharacter& Player, const FVector& Start, const FVector& End, FVector& Point)
+    {
+        // Use the same posed-body ray and concealment checks as the aimed name.
+        UWorld* World = Player.GetWorld();
+        if (Player.BlindUntil > Player.Clock()) return false;
+        FHitResult Hit;
+        uint8 Kind = 0;
+        uint64 Address = 0;
+        FCollisionQueryParams Sight(SCENE_QUERY_STAT(PryorsDangerPing), false, &Player);
+        PryorsShot::Resolve(World, Start, End, Sight, Hit, Kind, Address);
+        const auto* Target = Cast<APryorsCharacter>(Hit.GetActor());
+        if (!Target || !Target->Present() || PryorsPings::AreAllies(Player, *Target)) return false;
+        const auto* Identity = Target->GetPlayerState<APryorsPlayerState>();
+        if (!IsValid(Identity) || Identity->bReturning) return false;
+        Sight.bTraceComplex = true;
+        Sight.AddIgnoredActor(Target);
+        if (World->LineTraceTestByChannel(Start, Hit.ImpactPoint, ECC_Visibility, Sight) ||
+            Caldera::Obscured(World, Start, Hit.ImpactPoint)) return false;
+        Point = Hit.ImpactPoint; // Snapshot only. Never send or follow the target.
+        return true;
     }
 
     FVector ResolveMapPoint(const APryorsCharacter& Player, const FVector& Point)
@@ -121,6 +146,7 @@ void APryorsCharacter::ServerPryorsPing_Implementation(bool bFromMap, FVector_Ne
     NextPingAt = Now + MinInterval;
 
     FVector Point;
+    bool bDanger = false;
     if (bFromMap)
     {
         Point = ResolveMapPoint(*this, Request);
@@ -136,9 +162,13 @@ void APryorsCharacter::ServerPryorsPing_Implementation(bool bFromMap, FVector_Ne
             return;
 
         const FVector End = Request + Direction * AimRange;
-        FHitResult Hit;
-        Point = TraceScenery(*this, Request, End, Hit)
-            ? Hit.ImpactPoint : ResolveMapPoint(*this, End);
+        bDanger = VisibleOpponent(*this, Request, End, Point);
+        if (!bDanger)
+        {
+            FHitResult Hit;
+            Point = TraceScenery(*this, Request, End, Hit)
+                ? Hit.ImpactPoint : ResolveMapPoint(*this, End);
+        }
     }
     if (!IsInMap(Point)) return;
 
@@ -153,12 +183,12 @@ void APryorsCharacter::ServerPryorsPing_Implementation(bool bFromMap, FVector_Ne
         const auto* PC = It->Get();
         auto* Recipient = PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (Recipient && (Recipient == this || PryorsPings::AreAllies(*this, *Recipient)))
-            Recipient->ClientPryorsPing(Author->GetPlayerId(), Author->GetPlayerName(), Point, LastPingExpiresAt);
+            Recipient->ClientPryorsPing(Author->GetPlayerId(), Author->GetPlayerName(), Point, LastPingExpiresAt, bDanger);
     }
 }
 
 void APryorsCharacter::ClientPryorsPing_Implementation(int32 AuthorId, const FString& Author, FVector_NetQuantize Point,
-                                                    double ExpiresAt)
+                                                    double ExpiresAt, bool bDanger)
 {
     const double Now = Clock();
     ReceivedPings.RemoveAll([&](const PryorsPings::FMarker& Marker)
@@ -168,5 +198,8 @@ void APryorsCharacter::ClientPryorsPing_Implementation(int32 AuthorId, const FSt
 
     const auto* Local = GetPlayerState<APryorsPlayerState>();
     if (ExpiresAt > Now && Local)
+    {
         ReceivedPings.Add({Point, Author, AuthorId, ExpiresAt, Local->GetPlayerId() == AuthorId});
+        LotFourAudio::Ping(*this, bDanger ? LotFourAudio::Danger : LotFourAudio::Mark, Point);
+    }
 }

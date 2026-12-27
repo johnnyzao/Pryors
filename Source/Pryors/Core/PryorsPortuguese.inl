@@ -180,6 +180,7 @@
 {TEXT("Swap pistol · change seat"),TEXT("Alternar pistola · mudar de lugar")},
 {TEXT("Switch shoulder"),TEXT("Trocar de ombro")},
 {TEXT("Look back in vehicle"),TEXT("Olhar para trás no veículo")},
+{TEXT("Vehicle horn"),TEXT("Buzina do veículo")},
 {TEXT("Interact"),TEXT("Interagir")},
 {TEXT("Personal inventory"),TEXT("Inventário pessoal")},
 {TEXT("Enter or exit car"),TEXT("Entrar ou sair do carro")},

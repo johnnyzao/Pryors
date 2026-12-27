@@ -1,0 +1,315 @@
+{
+  "Reload_AWX": {"original": "Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_Reload.wav", "sha256": "6b047f8694759c59fd4f605138e44af5af3a289988f64609030cd8806d7905c6", "timing": "align.py"},
+  "Reload_MK4A": {
+    "original": "Docs/Identity/WeaponSounds/Reloads-Direct.zip/01-vaga.wav",
+    "sha256": "6badb3ef7bf6b1442bb9a43726ef603e6414a713e6a1595229efdfd5223a540e",
+    "timing": "align.py"
+  },
+  "Reload_KA47": {
+    "original": "Docs/Identity/WeaponSounds/Reloads-Direct.zip/06-duna.wav",
+    "sha256": "b2ea087ff8007256b901599207740e302e5ae7f686031ff08416050b00bd3765",
+    "timing": "align.py"
+  },
+  "Reload_PX9S": {
+    "recipe": {
+      "name": "03",
+      "raw": "raw",
+      "seconds": 1.06,
+      "loudness": -15.5,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "05_1"
+          ],
+          "at": 0.20833333333333334,
+          "pre": 0.05,
+          "post": 0.164,
+          "db": -1.8
+        },
+        {
+          "files": [
+            "06_1"
+          ],
+          "at": 0.6666666666666666,
+          "pre": 0.049,
+          "post": 0.17,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "macio": {
+          "tone": -1,
+          "lowpass": 1500
+        }
+      }
+    },
+    "provenance": {
+      "05_1": {
+        "id": "lfnOwW1ZAZxVQoSLt9NP",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Slim steel pistol magazine released from a polymer grip once, tight light mechanical tick, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "06_1": {
+        "id": "3Y3x1Z9Yu1SHxKESKn28",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Slim steel pistol magazine pressed into a polymer grip once, compact sharp snap, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Reload_MX7": {
+    "recipe": {
+      "name": "04",
+      "raw": "raw",
+      "seconds": 0.95,
+      "loudness": -18.33,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "07_1"
+          ],
+          "at": 0.16666666666666666,
+          "pre": 0.06,
+          "post": 0.088,
+          "db": -1.5
+        },
+        {
+          "files": [
+            "08_4"
+          ],
+          "at": 0.5833333333333334,
+          "pre": 0.054,
+          "post": 0.167,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 7500
+        }
+      }
+    },
+    "provenance": {
+      "07_1": {
+        "id": "BnAByFltUYESvkQqlTIU",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Stubby black polymer submachine gun magazine pulled out of a light alloy socket once, quick dry plastic tap, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "08_4": {
+        "id": "4xvknR80VhgBf7qnWavw",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Stubby black polymer submachine gun magazine locked into a light alloy socket once, quick springy clack, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Reload_R880": {
+    "recipe": {
+      "name": "05",
+      "raw": "raw",
+      "seconds": 0.69,
+      "loudness": -18.19,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "09_1"
+          ],
+          "at": 0.16666666666666666,
+          "pre": 0.038,
+          "post": 0.085,
+          "db": -2
+        },
+        {
+          "files": [
+            "09_4"
+          ],
+          "at": 0.375,
+          "pre": 0.04,
+          "post": 0.134,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 7550
+        }
+      }
+    },
+    "provenance": {
+      "09_1": {
+        "id": "pUSUSarMJoj6UELMyndS",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "One plastic shotgun shell pressed past a steel loading gate once, short smooth plastic push, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "09_4": {
+        "id": "MFfcB5Ho7ydhIoqu43O6",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "One plastic shotgun shell pressed past a steel loading gate once, short smooth plastic push, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Reload_R880_Empty": {
+    "recipe": {
+      "name": "06",
+      "raw": "raw",
+      "seconds": 0.69,
+      "loudness": -18.19,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "11_4"
+          ],
+          "at": 0.041666666666666664,
+          "pre": 0.021,
+          "post": 0.044,
+          "db": -6
+        },
+        {
+          "files": [
+            "09_1"
+          ],
+          "at": 0.16666666666666666,
+          "pre": 0.038,
+          "post": 0.085,
+          "db": -2
+        },
+        {
+          "files": [
+            "09_4"
+          ],
+          "at": 0.375,
+          "pre": 0.04,
+          "post": 0.134,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 7550
+        }
+      }
+    },
+    "provenance": {
+      "11_4": {
+        "id": "HrxWPlVk0xJ2MVhZfk3X",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "One shotgun shell dropped onto an open steel carrier once, small hollow brass tap, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "09_1": {
+        "id": "pUSUSarMJoj6UELMyndS",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "One plastic shotgun shell pressed past a steel loading gate once, short smooth plastic push, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "09_4": {
+        "id": "MFfcB5Ho7ydhIoqu43O6",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "One plastic shotgun shell pressed past a steel loading gate once, short smooth plastic push, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Reload_R880_Pump": {
+    "recipe": {
+      "name": "07",
+      "raw": "raw",
+      "seconds": 0.69,
+      "loudness": -18.19,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "12_1"
+          ],
+          "at": 0.16666666666666666,
+          "pre": 0.102,
+          "post": 0.099,
+          "db": -0.85
+        },
+        {
+          "files": [
+            "13_1"
+          ],
+          "at": 0.375,
+          "pre": 0.049,
+          "post": 0.17,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "cinema": {
+          "tone": -3,
+          "tail": 1.18,
+          "lowpass": 7500
+        }
+      }
+    },
+    "provenance": {
+      "12_1": {
+        "id": "6COJjFgs5oO5mwmb63M3",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Wooden shotgun fore-end pulled back along steel rails once, short chunky mechanical slide to a hard stop, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "13_1": {
+        "id": "lzT3KCurvrLBTCS78jYw",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Wooden shotgun fore-end pushed forward on steel rails once, short solid locking clunk, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  }
+}

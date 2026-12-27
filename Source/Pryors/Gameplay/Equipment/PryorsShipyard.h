@@ -17,7 +17,7 @@ namespace Shipyard
         const TCHAR* Shot=nullptr; // Approved single shot take beside the art; otherwise the two Snap takes.
         float ShotGain=1.f;        // Playback level of that take in the game mix; the asset stays at unity gain.
         const TCHAR* Dry=nullptr;  // Dry fire on a fresh trigger press with an empty magazine; silent when unset.
-        const TCHAR* Reload=nullptr; // Approved reload take beside the art; otherwise the Pulp take of its slot.
+        const TCHAR* Reload=nullptr; // Approved normal reload. Observers always hear this version.
         const TCHAR* ReloadEmpty=nullptr; // The same from an empty magazine, when it has its own take.
         FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Pryors/Shipyard/SM_"))+Id; }
         // The fixed body and the removable piece of the reload, beside the art or baked into Estaleiro/Recarga.
@@ -31,32 +31,39 @@ namespace Shipyard
         {TEXT("MK4A"),TEXT("MK4-A"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{0,0,0},{13,-2.9,12.7},
             TEXT("/Game/Pryors/Equipment/Weapons/MK4A/SM_MK4A"),
             TEXT("/Game/Pryors/Equipment/Weapons/MK4A/Shipyard_MK4A_Shot"),1.41f,
-            TEXT("/Game/Pryors/Equipment/Weapons/MK4A/Shipyard_MK4A_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/MK4A/Shipyard_MK4A_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_MK4A")},
         // PX9-S: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("PX9S"),TEXT("PX9-S"),TEXT("Blackened steel"),TEXT("coral"),.83f,.15f,17,{0,0,0},{6,-2.5,5},
             TEXT("/Game/Pryors/Equipment/Weapons/PX9S/SM_PX9S"),
             TEXT("/Game/Pryors/Equipment/Weapons/PX9S/Shipyard_PX9S_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/PX9S/Shipyard_PX9S_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/PX9S/Shipyard_PX9S_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_PX9S")},
         // R-880: the pivot is the palm on the wrist of the stock.
         {TEXT("R880"),TEXT("R-880"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-3,2.5},
             TEXT("/Game/Pryors/Equipment/Weapons/R880/SM_R880"),
             TEXT("/Game/Pryors/Equipment/Weapons/R880/Shipyard_R880_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/R880/Shipyard_R880_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/R880/Shipyard_R880_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_R880"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_R880_Empty")},
         // AWX: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("cyan"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
             TEXT("/Game/Pryors/Equipment/Weapons/AWX/SM_AWX"),
             TEXT("/Game/Pryors/Equipment/Weapons/AWX/Shipyard_AWX_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/AWX/Shipyard_AWX_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/AWX/Shipyard_AWX_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_AWX")},
         // KA-47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/SM_KA47"),
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_KA47")},
         // MX7: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("MX7"),TEXT("MX7"),TEXT("Light alloy and black"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.95,7},
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7"),
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/Shipyard_MX7_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Shipyard_MX7_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Shipyard_MX7_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_MX7")},
         // GR-12: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("GR12"),TEXT("GR-12"),TEXT("Light alloy and black"),TEXT("light"),1.37f,.25f,18,{0,0,0},{6,-3.1,7.5},
             TEXT("/Game/Pryors/Equipment/Weapons/GR12/SM_GR12"),

@@ -15,6 +15,7 @@
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsSfx.h"
+#include "FieldSound.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/CapsuleComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -315,7 +316,7 @@ void FPryorsPlantationFloor::Interact(APryorsPlayerController& PC,Store& Plantat
         else if (Op==Action::Harvest && S.Leaves>Rules.LeafCapacity-Rules.Crops[0].ManualYield)
             PC.CityNotice(TEXT("Leaf store full"),true);
         else if (Plantation.Execute(Now,{Op,Focus.Index},LocalWallet()))
-            PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Place);
+            FieldSound::OnPlantation(PC,{Op,Focus.Index},Focus.Target);
         else PC.CityNotice(TEXT("Blocked"),true);
         break;
     }
@@ -414,7 +415,7 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
     {
         // A teleport or a failed save also aborts a pending manual hold.
         if (!bReady || Focus.Station!=Point.Station || Focus.Index!=Point.Index) Panel.Close(PC);
-        else Panel.Tick(PC,Plantation,Account,Now);
+        else Panel.Tick(PC,Plantation,Account,Now,Focus.Target);
     }
     else
     {

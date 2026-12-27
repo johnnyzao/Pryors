@@ -78,6 +78,7 @@ namespace
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
             {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
             {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
+            {TEXT("Horn"),TEXT("Vehicle horn"),EKeys::L},
         };
         return Actions[FMath::Clamp(int32(Action),0,PryorsKeys::Count-1)];
     }
@@ -210,7 +211,7 @@ void PryorsKeys::Load()
         if (GConfig->GetInt(LegacySection,LegacyPing,PingChoice,GGameUserSettingsIni) && (PingChoice==1 || PingChoice==2))
             S.Keys[int32(EPryorsAction::Ping)]=PingChoice==1 ? EKeys::ThumbMouseButton : EKeys::ThumbMouseButton2;
         const int32 Inventory=int32(EPryorsAction::Inventory);
-        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false;
+        bool bSavedInventory=false,bSavedVoice=false,bSavedRoom=false,bSavedHorn=false;
         for (int32 I=0;I<2*Count;++I)
             if (ReadSlot(I,Stored))
             {
@@ -222,6 +223,7 @@ void PryorsKeys::Load()
                     if (I==Inventory) bSavedInventory=true;
                     if (I==int32(EPryorsAction::PushToTalk)) bSavedVoice=true;
                     if (I==int32(EPryorsAction::TestZoneRoom)) bSavedRoom=true;
+                    if (I==int32(EPryorsAction::Horn)) bSavedHorn=true;
                 }
             }
         // Profiles saved before the inventory action could use its new default for another action.
@@ -265,6 +267,10 @@ void PryorsKeys::Load()
                 if (S.Keys[I]==EKeys::N && !MayShare(I,Flight)) Free=false;
             if (Free) S.Keys[Flight]=EKeys::N;
         }
+        const int32 Horn=int32(EPryorsAction::Horn);
+        if (!bSavedHorn)
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Horn && S.Keys[I]==S.Keys[Horn]) { S.Keys[Horn]=FKey(); break; }
         // A hand-edited file may repeat a key. The first action keeps it.
         for (int32 I=0;I<2*Count;++I)
             for (int32 J=0;J<I;++J)

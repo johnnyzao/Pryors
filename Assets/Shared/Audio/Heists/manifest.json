@@ -1,0 +1,455 @@
+{
+  "cues": {
+    "A1": {
+      "event": "Mount drill",
+      "choice": "Cinema",
+      "seconds": 0.7,
+      "loop": false,
+      "sha256": "51d2637b2e9589c1b941fcf8908d0e4e7be51f632e8cd2dbc849d7adcffa02f2",
+      "actions": [
+        {
+          "files": [
+            "A13"
+          ],
+          "at": 0.2,
+          "pre": 0.046,
+          "post": 0.1,
+          "db": -3
+        },
+        {
+          "files": [
+            "A11"
+          ],
+          "at": 0.5,
+          "pre": 0.046,
+          "post": 0.118,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tone": -3,
+        "tail": 1.05
+      }
+    },
+    "A2": {
+      "event": "Drill steel",
+      "choice": "Direto",
+      "seconds": 18.0,
+      "loop": true,
+      "sha256": "fe1fe4a7ea63ecbc368669d38c0804b8c35668d9881dbf3a5baf15c00e566d21"
+    },
+    "A3": {
+      "event": "Drill jam",
+      "choice": "Curto",
+      "seconds": 0.6,
+      "loop": false,
+      "sha256": "b5ca859c99e90278a2ac72e8da88eab8f9f18439e5e5908bff5a54399e36398f",
+      "actions": [
+        {
+          "files": [
+            "A32"
+          ],
+          "at": 0.24,
+          "pre": 0.19,
+          "post": 0.175,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tail": 0.5
+      }
+    },
+    "A4": {
+      "event": "Drill restart",
+      "choice": "Direto",
+      "seconds": 0.5,
+      "loop": false,
+      "sha256": "19a5e3511a479c80497b2106c346e013f749b72f2c34cb6b5ebde51e5dadaae2",
+      "actions": [
+        {
+          "files": [
+            "A42"
+          ],
+          "at": 0.345,
+          "pre": 0.305,
+          "post": 0.08,
+          "db": 0
+        }
+      ],
+      "mix": {}
+    },
+    "A5": {
+      "event": "Bolt release",
+      "choice": "Cinema",
+      "seconds": 0.7,
+      "loop": false,
+      "sha256": "c615296ff1df1a61348e8b9366e6a2ba80de702468855c85c6f487c9890662d8",
+      "actions": [
+        {
+          "files": [
+            "A51"
+          ],
+          "at": 0.29,
+          "pre": 0.19,
+          "post": 0.15,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tone": -3,
+        "tail": 1.5
+      }
+    },
+    "B1": {
+      "event": "Vault opening",
+      "choice": "Cinema",
+      "seconds": 2.4,
+      "loop": false,
+      "sha256": "a8fc971029e8127032ba861aaec96fb89727a901ab66c3039fe9f154619a8535"
+    },
+    "B2": {
+      "event": "Grille opening",
+      "choice": "Direto",
+      "seconds": 0.8,
+      "loop": false,
+      "sha256": "f9f1ae97cee4f8c720ffd414cde0d8a72e64b4e0feb7d28aff2ea35f2f1a59ce",
+      "actions": [
+        {
+          "files": [
+            "B24"
+          ],
+          "at": 0.19,
+          "pre": 0.04,
+          "post": 0.39,
+          "db": 0
+        }
+      ],
+      "mix": {}
+    },
+    "B3": {
+      "event": "Grille closing",
+      "choice": "Direto",
+      "seconds": 0.6,
+      "loop": false,
+      "sha256": "ba8573de283348171d98e8d2b2fe413efd11d665e4a0c07393aecac6d7a14767",
+      "actions": [
+        {
+          "files": [
+            "B32"
+          ],
+          "at": 0.095,
+          "pre": 0.035,
+          "post": 0.3,
+          "db": 0
+        }
+      ],
+      "mix": {}
+    },
+    "C1": {
+      "event": "Alarm bell",
+      "choice": "Curto",
+      "seconds": 0.8,
+      "loop": true,
+      "sha256": "8001f95a897a0745a01e2cb115f19431982aa54d1f10f608de17add3e7799da7",
+      "actions": [
+        {
+          "files": [
+            "C14"
+          ],
+          "at": 0.154,
+          "pre": 0.145,
+          "post": 0.48,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tail": 0.5
+      }
+    },
+    "C2": {
+      "event": "Alarm switch",
+      "choice": "Direto",
+      "seconds": 0.5,
+      "loop": false,
+      "sha256": "2fec46648d030f839df2b356dbecdb710aa0e588e31c8f1d45ad24ea836e3839",
+      "actions": [
+        {
+          "files": [
+            "C24"
+          ],
+          "at": 0.105,
+          "pre": 0.043,
+          "post": 0.125,
+          "db": 0
+        }
+      ],
+      "mix": {}
+    },
+    "C3": {
+      "event": "Camera breaker",
+      "choice": "Cinema",
+      "seconds": 0.5,
+      "loop": false,
+      "sha256": "575b8c0a2d6079ef9e773927d57d5f9190e98e9acb9dfcca21749fff38c44a9e",
+      "actions": [
+        {
+          "files": [
+            "C34"
+          ],
+          "at": 0.11,
+          "pre": 0.065,
+          "post": 0.16,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tone": -3,
+        "tail": 1.5
+      }
+    },
+    "D1": {
+      "event": "Register drawer",
+      "choice": "Firme",
+      "seconds": 0.7,
+      "loop": false,
+      "sha256": "39a8b49764a5c692f7ffd15bfd8bfcf90d8c172eebaa1eb9fa0d463a02304666",
+      "actions": [
+        {
+          "files": [
+            "D11"
+          ],
+          "at": 0.3,
+          "pre": 0.175,
+          "post": 0.094,
+          "db": 0
+        }
+      ],
+      "mix": {
+        "tone": 2.5,
+        "highpass": 220,
+        "tail": 0.8
+      }
+    },
+    "D2": {
+      "event": "Steel lid opening",
+      "choice": "Direto",
+      "seconds": 0.95,
+      "loop": false,
+      "sha256": "4ae579e1ab1958222873cd5a1a86df7bf54d13167890554ef04f6fa56f3b19ec"
+    },
+    "D3": {
+      "event": "Steel lid closing",
+      "choice": "Direto",
+      "seconds": 0.8,
+      "loop": false,
+      "sha256": "f362d07234ae71e56b40bf7c3a8aa3297eefaea4f472702bd3b00ce60e994965"
+    }
+  },
+  "takes": {
+    "A11": {
+      "id": "zIE76O6OO1aNY4L3PGLB",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel power drill bracket snapping into its mounting clamp once, weighty double metal clack, close-mic, dry",
+      "price": {
+        "credits": 1.16655,
+        "price_cents": 0.02121,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A13": {
+      "id": "SDOxieqMcf09QuxgU1lB",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel power drill bracket snapping into its mounting clamp once, weighty double metal clack, close-mic, dry",
+      "price": {
+        "credits": 1.16655,
+        "price_cents": 0.02121,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A22": {
+      "id": "JO5KIWyEWdvQiZt5PNgr",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Electric drill boring into thick steel continuously under load, pulsing motor whirr and irregular gritty bit chatter, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A23": {
+      "id": "mUalnC5tXnIZl9LEQ4jB",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Electric drill boring into thick steel continuously under load, pulsing motor whirr and irregular gritty bit chatter, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A24": {
+      "id": "9fvXFRK9eENf8DWECWvy",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Electric drill boring into thick steel continuously under load, pulsing motor whirr and irregular gritty bit chatter, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A32": {
+      "id": "z33sJTFk839N2x3bQEZT",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Power drill bit biting into steel and seizing once, brief choked motor whine cut off by a hard chuck knock, close-mic, dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A42": {
+      "id": "DnGMQRCdwK2Izc8EDCc4",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Cordless drill motor restarting once, trigger tick and fast rising gear whir, close-mic, dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A51": {
+      "id": "jk6SXg2xuenZNxi3NQsE",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Thick steel safe locking bolt retracting once, short sliding rasp ending in a solid clunk, close-mic, dry",
+      "price": {
+        "credits": 1.16655,
+        "price_cents": 0.02121,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "A52": {
+      "id": "C0SIEyUnGahjFInmXlwD",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Thick steel safe locking bolt retracting once, short sliding rasp ending in a solid clunk, close-mic, dry",
+      "price": {
+        "credits": 1.16655,
+        "price_cents": 0.02121,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B11": {
+      "id": "kJ8j65C4FaLfWYzgPwRj",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Heavy armored vault door opening once, deep knock then chunky gear movement into a massive damped stop, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B14": {
+      "id": "PJ9NfC3bjrFgDlgVKOhb",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Heavy armored vault door opening once, deep knock then chunky gear movement into a massive damped stop, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B21": {
+      "id": "KzQxlpXvlCyU0XHJCVzI",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel security grille rolling open once, low grinding steel wheels hitting a deep metal stop, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B22": {
+      "id": "Fk1hb0KetxQewejQ7o0n",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel security grille rolling open once, low grinding steel wheels hitting a deep metal stop, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B24": {
+      "id": "6sHDf0DoxrAxrVJqaSUh",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel security grille rolling open once, low grinding steel wheels hitting a deep metal stop, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "B32": {
+      "id": "7UkaWTJrKUvFHJKuRQGx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Steel security grille slamming closed once, brief rolling rattle into a deep frame impact, close-mic, dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "C14": {
+      "id": "goT9R1weYgwobYAaWyRx",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Mechanical burglar alarm bell ringing in one short burst, fast vibrating hammer striking a steel dome, close-mic, dry",
+      "price": {
+        "credits": 1.3332000000000002,
+        "price_cents": 0.02424,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "C24": {
+      "id": "DdAZWDDuVnr4Ajgife4R",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Small black plastic alarm panel rocker switch snapping off once, crisp dry click, close-mic, dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "C34": {
+      "id": "ZTjJLaG0toDezKHxw1ah",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Heavy electrical circuit breaker lever flipped down once, stiff spring snapping with a chunky bakelite thunk, close-mic, dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "D11": {
+      "id": "pd3Z43NDEW0hD90Nx09Q",
+      "model_id": "eleven_text_to_sound_v3",
+      "prompt": "Spring loaded metal cash drawer sliding open once on toothed rails, short ratcheting scrape to a dull stop, close-mic, dry",
+      "price": {
+        "credits": 1.16655,
+        "price_cents": 0.02121,
+        "cost_fiat_currency": "usd"
+      }
+    },
+    "Open1": {
+      "source": "ElevenLabs, large steel locker"
+    },
+    "Open2": {
+      "source": "ElevenLabs, large steel locker"
+    },
+    "Close3": {
+      "source": "ElevenLabs, large steel locker"
+    },
+    "floor2": {
+      "source": "ElevenLabs, garage door rollers and stop"
+    },
+    "roll1": {
+      "source": "ElevenLabs, garage door rollers and stop"
+    }
+  }
+}

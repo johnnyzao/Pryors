@@ -9,6 +9,7 @@ UCLASS()
 class APryorsDumpster : public AActor
 {
     GENERATED_BODY()
+    friend struct FHeistAudioTest;
 public:
     APryorsDumpster();
     virtual void BeginPlay() override;
@@ -31,5 +32,6 @@ private:
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Lid;
     UPROPERTY(ReplicatedUsing=OnRep_Lid) double OpenAt=-10.;
     UPROPERTY(Replicated) bool bLeaving=false;
+    double LastLidAge=-1.;
     UFUNCTION() void OnRep_Lid();
 };

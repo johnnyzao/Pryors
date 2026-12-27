@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HeistAudio.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsLootReveal.h"
 #include "GameFramework/Actor.h"
@@ -25,6 +26,7 @@ UCLASS()
 class APryorsFieldCache : public AActor
 {
     GENERATED_BODY()
+    friend struct FHeistAudioTest;
 public:
     enum EKind : uint8 { House, Locker, Crate, Safe, Person, VehicleCargo };
 
@@ -82,7 +84,11 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     bool bAlertLight=false;
     void SetAlertLight(bool Enabled);
-    bool bDrilling=false;
+    UPROPERTY(ReplicatedUsing=OnRep_Drilling) bool bDrilling=false;
+    UFUNCTION() void OnRep_Drilling();
+    void SetDrilling(bool Active);
+    UFUNCTION(NetMulticast,Reliable) void MulticastHeistContact(uint8 Contact);
+    HeistAudio::FDrill DrillAudio;
     void SetFurnitureState(uint8 State);
     // Left out of the draw on this visit: plain scenery until the next refill.
     UPROPERTY(Replicated)

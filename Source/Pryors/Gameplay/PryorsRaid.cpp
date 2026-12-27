@@ -15,6 +15,7 @@
 #include "PryorsNeighbourhoodSpots.h"
 #include "PryorsOnline.h"
 #include "PryorsSfx.h"
+#include "FieldSound.h"
 #include "PryorsHackAudio.h"
 #include "PryorsHomeAudio.h"
 #include "PryorsStore.h"
@@ -470,7 +471,9 @@ void FPryorsRaid::Work(APryorsPlayerController& PC,float Dt)
         const float Step=Haul.Places[Focus.Index].Step;
         if (Held<Step) return;
         Held-=Step;
-        if (Haul.Grab(Focus.Index)) PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Place);
+        uint8 MovedKind=0;
+        if (Haul.Grab(Focus.Index,&MovedKind))
+            FieldSound::OnLoot(PC,MovedKind,Frame.TransformPosition(Focus.At*100));
         Refill(PC);
         return;
     }
@@ -479,11 +482,18 @@ void FPryorsRaid::Work(APryorsPlayerController& PC,float Dt)
     {
         Held=0;
         bSpent=true;
-        if (Focus.Spot==ESpot::Pot) Haul.Harvest(Focus.Index);
-        else if (Focus.Spot==ESpot::Key) Raid.bKey=true;
+        const FVector Contact=Frame.TransformPosition(Focus.At*100);
+        if (Focus.Spot==ESpot::Pot)
+        {
+            if (Haul.Harvest(Focus.Index)) FieldSound::Play(PC,FieldSound::ECue::Harvest,Contact);
+        }
+        else if (Focus.Spot==ESpot::Key)
+        {
+            if (!Raid.bKey) FieldSound::Play(PC,FieldSound::ECue::Key,Contact);
+            Raid.bKey=true;
+        }
         else if (bSecond) { bAway=true; Stop(PC); return; }
-        else Haul.Load();
-        PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Place);
+        else if (Haul.Load()) FieldSound::Play(PC,FieldSound::ECue::Cargo,Contact);
         Refill(PC);
         return;
     }

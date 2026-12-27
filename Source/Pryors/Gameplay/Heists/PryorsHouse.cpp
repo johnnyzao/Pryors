@@ -35,6 +35,7 @@ void APryorsHouse::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLife
     DOREPLIFETIME_CONDITION(APryorsHouse,SiteId,COND_InitialOnly);
     DOREPLIFETIME(APryorsHouse,SitePoint);
     DOREPLIFETIME(APryorsHouse,SiteStatus);
+    DOREPLIFETIME(APryorsHouse,bLoudAlarm);
 }
 
 void APryorsHouse::BeginPlay()
@@ -81,6 +82,12 @@ void APryorsHouse::BeginPlay()
     SetNetDormancy(DORM_DormantAll);
 }
 
+void APryorsHouse::OnRep_AlarmSound()
+{
+    if (!bLoudAlarm) HeistAudio::Stop(AlarmVoice);
+    else if (!AlarmVoice.IsValid()) AlarmVoice=HeistAudio::Play(*this,TEXT("C1"),SitePoint);
+}
+
 void APryorsHouse::Publish(uint8 Status)
 {
     if (SiteStatus==Status && Status!=2) return;
@@ -88,6 +95,12 @@ void APryorsHouse::Publish(uint8 Status)
         Boxes[0]->SetAlertLight(Status==2);
     FlushNetDormancy();
     SiteStatus=Status;
+    const bool Loud=Status==2 && Cycle.Alert.State==BayHeists::Alarm::Loud;
+    if (bLoudAlarm!=Loud)
+    {
+        bLoudAlarm=Loud;
+        OnRep_AlarmSound();
+    }
     ForceNetUpdate();
 }
 
@@ -284,7 +297,7 @@ void APryorsHouse::Check()
         FlushNetDormancy();
         Cycle.Alert.State=BayHeists::Alarm::Loud;
         AlertEnds=Now+90;
-        ForceNetUpdate();
+        Publish(2);
     }
     if (CloseAt>0 && Now>=CloseAt)
     {

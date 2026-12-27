@@ -180,7 +180,20 @@ void AHeistSecurity::ApplyState()
         Part->SetVisibility(Active);
         Part->SetCollisionEnabled(Active ? ECollisionEnabled::QueryAndPhysics : ECollisionEnabled::NoCollision);
     };
-    for (int32 I=0;I<Doors.Num();++I) Enable(Doors[I],!DoorOpen(I));
+    for (int32 I=0;I<Doors.Num();++I)
+    {
+        const bool Open=DoorOpen(I);
+        Enable(Doors[I],!Open);
+        const uint8 Bit=1<<I;
+        if (bDoorsInitialized && Open!=bool(OpenLeaves & Bit) && !(SiteId==36 && I==3))
+        {
+            const FVector At=SecurityDoor(SiteId,I)-SecurityFloor(SiteId)+FVector(0,0,110);
+            HeistAudio::Play(*this,Open ? TEXT("B2") : TEXT("B3"),GetActorTransform().TransformPosition(At));
+        }
+        if (Open) OpenLeaves|=Bit;
+        else OpenLeaves&=~Bit;
+    }
+    bDoorsInitialized=!Doors.IsEmpty();
     for (auto& Bar:GateBars) Enable(Bar,!DoorOpen(2));
     for (int32 I=0;I<Cameras.Num();++I)
     {
@@ -228,6 +241,24 @@ void AHeistSecurity::ApplyVault(uint8 OldPhase)
 {
     ApplyState();
     if (!DrillLight) return;
+    using Phase=BayHeists::BankVault;
+    const FVector At=DrillLight->GetComponentLocation();
+    if (VaultPhase==Phase::Drilling)
+        DrillAudio.Run(*this,At,OldPhase==Phase::Jammed,OldPhase==VaultPhase);
+    else if (OldPhase!=VaultPhase)
+    {
+        DrillAudio.Halt(*this);
+        if (DrillJammed()) HeistAudio::Play(*this,TEXT("A3"),At);
+        if (GoldReady())
+        {
+            HeistAudio::Play(*this,TEXT("A5"),At);
+            FTimerHandle Delay;
+            GetWorldTimerManager().SetTimer(Delay,FTimerDelegate::CreateWeakLambda(this,[this,At]()
+            {
+                if (GoldReady()) HeistAudio::Play(*this,TEXT("B1"),At);
+            }),.55f,false);
+        }
+    }
     DrillLight->SetVisibility(VaultPhase>=BayHeists::BankVault::Drilling);
     DrillLight->SetLightColor(DrillJammed() ? FLinearColor::Red :
         GoldReady() ? FLinearColor::Green : FLinearColor(1.f,.48f,.05f));

@@ -1,0 +1,405 @@
+{
+  "Field_Plant": {
+    "recipe": {
+      "name": "01",
+      "raw": "raw",
+      "seconds": 0.6,
+      "loudness": -21,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "01_2"
+          ],
+          "at": 0.19,
+          "pre": 0.175,
+          "post": 0.28,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 6800
+        }
+      }
+    },
+    "provenance": {
+      "01_2": {
+        "id": "PId7iA9nakevm15zLhVq",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "A small rooted plant cutting pressed once into soft potting soil, compact gritty earth crunch, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Harvest": {
+    "recipe": {
+      "name": "02",
+      "raw": "raw",
+      "seconds": 0.5,
+      "loudness": -21,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "02_2"
+          ],
+          "at": 0.106,
+          "pre": 0.091,
+          "post": 0.195,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "firme": {
+          "tone": 2.5,
+          "highpass": 220,
+          "tail": 0.8,
+          "lowpass": 8200
+        }
+      }
+    },
+    "provenance": {
+      "02_2": {
+        "id": "o5j5p2xAqNqgzHTDlCXs",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Fresh leafy stem snapped off once by hand, crisp green fibrous pop with a tiny leaf crunch, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Clear": {
+    "recipe": {
+      "name": "03",
+      "raw": "raw",
+      "seconds": 0.6,
+      "loudness": -21,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "03_3"
+          ],
+          "at": 0.105,
+          "pre": 0.032,
+          "post": 0.17,
+          "db": 0
+        },
+        {
+          "files": [
+            "01_1"
+          ],
+          "at": 0.105,
+          "pre": 0.09,
+          "post": 0.219,
+          "db": -2.5
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 7500
+        }
+      }
+    },
+    "provenance": {
+      "03_3": {
+        "id": "qd5tNqzihifNMg46riq1",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Dry brittle root ball pulled free from a clay flowerpot once, short scratchy crumble, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      },
+      "01_1": {
+        "id": "8yPAW0pBZZIb3qFgyDi3",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "A small rooted plant cutting pressed once into soft potting soil, compact gritty earth crunch, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Press": {
+    "recipe": {
+      "name": "04",
+      "raw": "raw",
+      "seconds": 0.8,
+      "loudness": -19.5,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "04_3"
+          ],
+          "at": 0.115,
+          "pre": 0.092,
+          "post": 0.331,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "cinema": {
+          "tone": -3,
+          "tail": 1.18,
+          "lowpass": 7900
+        }
+      }
+    },
+    "provenance": {
+      "04_3": {
+        "id": "V2W0qtDlPLE6Lz4PsX6S",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Heavy tabletop hand press squeezed shut once, compact steel lever clunk with a solid mechanical stop, close-mic, dry",
+        "price": {
+          "credits": 1.3332000000000002,
+          "price_cents": 0.02424,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Bag": {
+    "recipe": {
+      "name": "05",
+      "raw": "raw",
+      "seconds": 0.5,
+      "loudness": -21,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "05_2"
+          ],
+          "at": 0.158,
+          "pre": 0.14,
+          "post": 0.145,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 9500
+        }
+      }
+    },
+    "provenance": {
+      "05_2": {
+        "id": "39Z2vG3GcHp20FUIcofl",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Thick plastic pouch pinched shut once, short crisp plastic crinkle and seal, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Cash": {
+    "recipe": {
+      "name": "06",
+      "raw": "raw",
+      "seconds": 0.5,
+      "loudness": -21,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "06_1"
+          ],
+          "at": 0.19,
+          "pre": 0.184,
+          "post": 0.128,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "curto": {
+          "tail": 0.57,
+          "lowpass": 8000,
+          "tone": 0.55
+        }
+      }
+    },
+    "provenance": {
+      "06_1": {
+        "id": "z3rLUpfCz65S6obzvnnh",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "A thick wad of banknotes gripped once, sharp papery flick, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Weapon": {
+    "recipe": {
+      "name": "07",
+      "raw": "raw",
+      "seconds": 0.6,
+      "loudness": -20,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "07_1"
+          ],
+          "at": 0.09,
+          "pre": 0.06,
+          "post": 0.182,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "firme": {
+          "tone": 2.5,
+          "highpass": 220,
+          "tail": 0.8,
+          "lowpass": 9500
+        }
+      }
+    },
+    "provenance": {
+      "07_1": {
+        "id": "697ZVDVhups8dmC2KGiM",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "A steel rifle lifted off a wooden shelf once, tight mechanical click and muted weighty knock, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Object": {
+    "recipe": {
+      "name": "08",
+      "raw": "raw",
+      "seconds": 0.5,
+      "loudness": -20.5,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "08_2"
+          ],
+          "at": 0.077,
+          "pre": 0.068,
+          "post": 0.198,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "curto": {
+          "tail": 0.57,
+          "lowpass": 8500,
+          "tone": 0.55
+        }
+      }
+    },
+    "provenance": {
+      "08_2": {
+        "id": "PPh21X3nYfC4T0G5SHSc",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "A small hard plastic equipment case grabbed off a shelf once, short solid hollow knock, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Key": {
+    "recipe": {
+      "name": "09",
+      "raw": "raw",
+      "seconds": 0.5,
+      "loudness": -22,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "09_1"
+          ],
+          "at": 0.063,
+          "pre": 0.041,
+          "post": 0.242,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "cinema": {
+          "tone": -3,
+          "tail": 1.18,
+          "lowpass": 8600
+        }
+      }
+    },
+    "provenance": {
+      "09_1": {
+        "id": "Oprxbe7873jUL72kP51y",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Two small brass keys picked up together once, brief bright metal tick, close-mic, dry",
+        "price": {
+          "credits": 1,
+          "price_cents": 0.01818181818181818,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  },
+  "Field_Cargo": {
+    "recipe": {
+      "name": "10",
+      "raw": "raw",
+      "seconds": 0.7,
+      "loudness": -20,
+      "takes": 1,
+      "actions": [
+        {
+          "files": [
+            "10_2"
+          ],
+          "at": 0.045,
+          "pre": 0.02,
+          "post": 0.317,
+          "db": 0
+        }
+      ],
+      "versions": {
+        "direto": {
+          "lowpass": 6900
+        }
+      }
+    },
+    "provenance": {
+      "10_2": {
+        "id": "ixxef2DOgoAns2lfENla",
+        "model_id": "eleven_text_to_sound_v3",
+        "prompt": "Heavy filled duffel dropped once onto a carpeted car trunk floor, short dense low thump, close-mic, dry",
+        "price": {
+          "credits": 1.16655,
+          "price_cents": 0.02121,
+          "cost_fiat_currency": "usd"
+        }
+      }
+    }
+  }
+}

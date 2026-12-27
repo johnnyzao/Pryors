@@ -1,6 +1,7 @@
 #include "PryorsKoukiBuild.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
+#include "LotFourAudio.h"
 
 void FKoukiBuild::Preset(int32 Index)
 {
@@ -51,8 +52,29 @@ bool APryorsCar::InstallWorkshop(const FKoukiBuild& Build)
 {
     if (!HasAuthority() || Driver || Seats() || HasRemainingRiders() || FMath::Abs(Speed)>1.f ||
         !PreviewWorkshop(Build)) return false;
+    const FKoukiBuild Before=InstalledWorkshop;
     InstalledWorkshop=Build;
     ForceNetUpdate();
+    // Loading an existing save, browsing parts and replaying replication are silent.
+    if (WorkshopOperator.IsValid() && WorkshopOperator.Get()==GetOwner())
+    {
+        const auto AxleChanged=[](const FKoukiAxle& A,const FKoukiAxle& B)
+        {
+            return A.Diameter!=B.Diameter || A.Camber!=B.Camber || A.Width!=B.Width || A.Height!=B.Height;
+        };
+        const bool FrontChanged=AxleChanged(Before.Front,Build.Front);
+        const bool RearChanged=AxleChanged(Before.Rear,Build.Rear);
+        const bool NewWheels=Before.Rim!=Build.Rim || Before.Tire!=Build.Tire;
+        if (Before.Body!=Build.Body || Before.Secondary!=Build.Secondary || Before.Side!=Build.Side ||
+            Before.Trim!=Build.Trim || Before.Rims!=Build.Rims || Before.Interior!=Build.Interior ||
+            Before.Finish!=Build.Finish || Before.bMetal!=Build.bMetal)
+            VehicleContactSound(LotFourAudio::Paint,GetActorTransform().TransformPosition(FVector(0.,-CollisionExtent().Y,10.)));
+        if (FrontChanged || RearChanged || NewWheels)
+        {
+            const FVector Hub=WheelHub(FrontChanged || NewWheels ? 0 : 2);
+            VehicleContactSound(LotFourAudio::Wrench,GetActorTransform().TransformPosition(Hub-FVector(0.,0.,59.)));
+        }
+    }
     UE_LOG(LogTemp,Display,TEXT("KOUKI installed rim=%d tire=%d paint=%d height=%d/%d camber=%d/%d"),
         Build.Rim,Build.Tire,Build.Paint,Build.Front.Height,Build.Rear.Height,Build.Front.Camber,Build.Rear.Camber);
     return true;

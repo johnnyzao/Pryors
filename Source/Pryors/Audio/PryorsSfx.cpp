@@ -151,6 +151,9 @@ namespace PryorsSfx
 
         E Category(const FString& Name)
         {
+            if (Name==TEXT("TF_Mark") || Name==TEXT("TF_Danger")) return E::Interface;
+            if (Name==TEXT("TF_Fall")) return E::Impacts;
+            if (Name.StartsWith(TEXT("TF_"))) return E::Effects;
             if (Name==TEXT("Fibra") || Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
@@ -164,7 +167,7 @@ namespace PryorsSfx
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Swap_Key_")) || Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
-                Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Shipyard_"))) return E::Weapons;
+                Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Reload_")) || Name.StartsWith(TEXT("Shipyard_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("GR12"),TEXT("PX9S"),TEXT("KA47"),TEXT("AWX"),
                 TEXT("MX7"),TEXT("R880"),TEXT("MK4A"),TEXT("Latch"),TEXT("Equip")})
                 if (Name==Cue) return E::Weapons;

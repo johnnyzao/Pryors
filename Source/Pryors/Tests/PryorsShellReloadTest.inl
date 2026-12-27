@@ -14,6 +14,13 @@
             {TEXT("shotsaim"),Aim,6,2,0.,3.6,4},{TEXT("shotcut"),Still,3,2,.45,1.9},
             // The AWX with rounds left: the bolt once after each shot. Its reload waits for the empty magazine.
             {TEXT("cycle"),Still,5,3,0.,5.4,3},{TEXT("cyclewalk"),W,5,3,0.,5.4,3},{TEXT("cyclelow"),Low,5,3,0.,5.4,3},{TEXT("cycleaim"),Aim,5,3,0.,5.4,3}};
+        static const FShellCase Contacts[]={
+            {TEXT("mk4"),Still,29,0,0.,1.95},{TEXT("ka47"),Still,29,4,0.,1.95},
+            {TEXT("px9"),Still,11,1,0.,1.65},{TEXT("mx7"),Still,31,5,0.,1.95},
+            {TEXT("one"),Still,3,2,0.,1.9},{TEXT("six"),Still,0,2,0.,4.7},
+            {TEXT("shots"),Still,6,2,0.,1.9,1},{TEXT("bolt"),Still,0,3,0.,3.8}};
+        static const bool bContacts=FParse::Param(FCommandLine::Get(),TEXT("ReloadContactsTest"));
+        const FShellCase* Runs=bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
         static double At=-1., Began=-1.;
@@ -23,7 +30,7 @@
         static TWeakObjectPtr<ACameraActor> Lens;
         auto* PC=Cast<APryorsPlayerController>(R.GetController());
         const double Now=R.GetWorld()->GetTimeSeconds();
-        constexpr int32 Cases=UE_ARRAY_COUNT(List);
+        const int32 Cases=bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
         if (!PC || Now<2. || Step>2*Cases) return;
         if (!Lens.IsValid())
         {
@@ -42,7 +49,7 @@
             Lens=R.GetWorld()->SpawnActor<ACameraActor>();
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
         }
-        while (Step<2*Cases && !Only.IsEmpty() && Only!=List[Step%Cases].Name) ++Step;
+        while (Step<2*Cases && !Only.IsEmpty() && Only!=Runs[Step%Cases].Name) ++Step;
         if (Step>=2*Cases)
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s shell_reload"),bPassed ? TEXT("PASS") : TEXT("FAIL"));
@@ -50,7 +57,7 @@
             FPlatformMisc::RequestExit(false);
             return;
         }
-        const FShellCase& Case=List[Step%Cases];
+        const FShellCase& Case=Runs[Step%Cases];
         const bool Left=Step>=Cases;
         if (At<0.)
         {
@@ -76,7 +83,7 @@
         if (Age>=0. && !bAsked)
         {
             bAsked=true;
-            R.Charge=Case.Loaded;
+            (R.bCompact ? R.SpareCharge : R.Charge)=Case.Loaded;
             if (R.Reserve()<12) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;

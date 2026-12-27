@@ -9,6 +9,17 @@
 #include "PryorsPlayerState.h"
 #include "TimerManager.h"
 
+static void OpenHeistFurniture(APryorsFieldCache& Box)
+{
+    // Model 9 is the register in both free-standing and site-owned furniture.
+    if (!Box.FurnitureState && Box.GlassModel()==9)
+    {
+        Box.FlushNetDormancy();
+        Box.MulticastHeistContact(3);
+    }
+    Box.SetFurnitureState(Box.Stock.IsEmpty() ? 2 : 1);
+}
+
 // The gesture of whoever opens a piece with loot: the elbow through its glass, or the pick on its lock.
 static void BeginGesture(APryorsFieldCache& Box,APryorsCharacter& Runner,double Seconds)
 {
@@ -76,7 +87,7 @@ void APryorsPlayerController::AdvanceFurniture()
             BeginGesture(*Box,*Runner,Box->OpenSeconds());
         }
         if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
-        if (!Box->FurnitureState) Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+        if (!Box->FurnitureState) OpenHeistFurniture(*Box);
         ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsFieldInventoryUI::EMode::Loot),Box);
         return;
     }
@@ -146,13 +157,13 @@ void APryorsPlayerController::AdvanceFurniture()
         if (Spec.RequiredItem==BayHeists::DrillKind && Lock.Progress>=1)
         {
             if (!SpendHeistTool(BayHeists::DrillKind)) { Cancel(); return; }
-            Box->bDrilling=true;
+            Box->SetDrilling(true);
             if (Home->SiteId==34 && Index==3)
                 if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(34,3);
         }
         return;
     }
-    Box->SetFurnitureState(Box->Stock.IsEmpty() ? 2 : 1);
+    OpenHeistFurniture(*Box);
     if (auto* Dossier=UPryorsCaseWatch::Of(this))
     {
         Dossier->Night.Open(Home->SiteId,Index,Home->LootCycle);
@@ -163,7 +174,14 @@ void APryorsPlayerController::AdvanceFurniture()
     Home->Crime(*Runner);
     if (BayHeists::IsControl(Home->SiteId,Index))
     {
+        const bool Cameras=Home->SiteId==29;
+        const auto Before=Home->Cycle.Alert.State;
         Home->DisableControl();
+        if (Cameras || Home->Cycle.Alert.State!=Before)
+        {
+            Box->FlushNetDormancy();
+            Box->MulticastHeistContact(Cameras ? 2 : 1);
+        }
         CityNotice(Home->SiteId==29 ? TEXT("Cameras offline for 3 minutes") :
             Home->SiteStatus==2 ? TEXT("Police already notified") : TEXT("Alarm disabled"));
         Cancel();

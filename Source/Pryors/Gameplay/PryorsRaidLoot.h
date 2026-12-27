@@ -64,10 +64,11 @@ namespace PryorsRaidLoot
         }
         return Found;
     }
-    inline bool Move(FItems& From,FItems& To,bool bKeepTools=false)
+    inline bool Move(FItems& From,FItems& To,bool bKeepTools=false,uint8* MovedKind=nullptr)
     {
         const int32 Found=Best(From,To,bKeepTools);
         if (Found==INDEX_NONE || !Put(To,From[Found])) return false;
+        if (MovedKind) *MovedKind=From[Found].Kind;
         From.RemoveAt(Found);
         return true;
     }
@@ -146,7 +147,7 @@ namespace PryorsRaidLoot
         // The bags drawn on the shelf are the ones still there.
         void Count() { Plantation.Bags=0; for (const auto& Each : Places) if (Each.bBelow) for (const auto& Item : Each.Items) Plantation.Bags+=Item.Count; }
         bool Ripe(int32 Pot) const { return Pot<PryorsPlantation::PotCount(Plantation) && Plantation.Pots[Pot].Ready && Plantation.Pots[Pot].Ready<=Plantation.Now; }
-        bool Grab(int32 Place) { const bool bDone=Move(Places[Place].Items,Pack); Count(); return bDone; }
+        bool Grab(int32 Place,uint8* MovedKind=nullptr) { const bool bDone=Move(Places[Place].Items,Pack,false,MovedKind); Count(); return bDone; }
         bool Harvest(int32 Pot)
         {
             if (!Ripe(Pot) || !Put(Pack,Make(PryorsTrade::Cocaine,BagsPerPlant))) return false;

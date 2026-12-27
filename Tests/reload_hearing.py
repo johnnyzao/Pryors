@@ -16,12 +16,28 @@ def events(player, offset):
         return re.findall(rb"PRYORS_RELOAD_AUDIO event=(\w+) local=(\d+) design=(\d+) gain=([\d.]+)", stream.read())
 
 
-def check(host, viewer, probe, cm, cancel=False):
+def check_magazine(player, offset, local, design):
+    with player.log.open("rb") as stream:
+        stream.seek(offset)
+        data = stream.read().decode("utf8", errors="replace")
+    matches = re.findall(rf"RELOAD_WAVE name=(\w+) local={int(local)} time=([.0-9]+) until=([.0-9]+) offset=([.0-9-]+)", data)
+    assert len(matches) == 1, matches
+    wave, clock, until, seek = matches[0]
+    expected = {0:"MK4A", 3:"AWX", 4:"KA47", 1:"PX9S", 5:"MX7"}[design]
+    assert wave == "Reload_"+expected, wave
+    error = float(clock) - float(until) + ({1: 1.05, 3: 2.8}.get(design, 1.32)) - float(seek)
+    print(player.name, wave, "playback clock error ms", round(error * 1000, 1), flush=True)
+    assert abs(error) < .05, matches
+
+
+def check(host, viewer, probe, cm, cancel=False, design=0):
     position(host, viewer, cm)
+    probe.run(f"reloadModel {design}")
+    time.sleep(1.2)
     ammo = probe.run("state")["ammo"]
     probe.tap("LeftMouseButton")
     probe.until(lambda s: s["ammo"] < ammo, "fire before reload")
-    time.sleep(.45)
+    time.sleep(1.6 if design == 3 else .45)  # Let the separate AWX shot bolt finish.
     local, remote = host.log.stat().st_size, viewer.log.stat().st_size
     state = probe.tap("R")
     assert state["reloading"], state
@@ -40,9 +56,11 @@ def check(host, viewer, probe, cm, cancel=False):
     print(cm, cancel, a, b, flush=True)
     assert viewer.check(humans=2)
     assert [e[3] for e in a if e[:2] == (b"start", b"1")] == [b"0.750000"]
+    check_magazine(host, local, True, design)
     if cm >= 2000:
         assert not b
     else:
+        check_magazine(viewer, remote, False, design)
         # A normal server completion can arrive before the listener's clock reaches the deadline.
         assert [e[0] for e in b] in ([b"start"], [b"start", b"stop"])
         if cancel:
@@ -55,7 +73,7 @@ def run(folder, port):
     players = []
 
     def peer(name, url, flags):
-        player = teams.Player(engine_editor(), folder, name, url, True, flags + " -PryorsReloadAudioProbe")
+        player = teams.Player(engine_editor(), folder, name, url, True, flags + " -PryorsReloadAudioProbe -FORCELOGFLUSH")
         players.append(player)
         teams.wait(name, lambda: player.read() and int(player.last["ms"]) > 500, 120)
         return player
@@ -70,6 +88,8 @@ def run(folder, port):
         time.sleep(2)
         probe = Probe(host.proc, folder)
         probe.command_file, probe.log_file = host.path, host.log
+        for design in (3, 4, 1, 5):
+            check(host, viewer, probe, 200, design=design)
         for cm in (200, 1990, 2000, 2010):
             check(host, viewer, probe, cm)
         check(host, viewer, probe, 200, True)

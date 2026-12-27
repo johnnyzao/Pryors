@@ -1,6 +1,6 @@
 # PRYORS · Sound identity of the weapons
 
-**Direto 06 · Approved on 13 December 2026.** The match uses the nine WAVs of [Direto 06](WeaponSounds/Reloads-Direct.zip) in the Shipyard reloads. These files are the mandatory reference for the sound of the weapons. Before creating, reviewing or integrating audio, listen to the originals and consult the [full selection](WeaponSounds/Reloads-Selection.zip).
+**Direto 06 · Approved on 13 December 2026.** The nine WAVs of [Direto 06](WeaponSounds/Reloads-Direct.zip) are the original Shipyard reload bank. These files are the mandatory reference for the sound of the weapons. Before creating, reviewing or integrating audio, listen to the originals and consult the [full selection](WeaponSounds/Reloads-Selection.zip).
 
 ## What to preserve
 
@@ -12,7 +12,11 @@
 
 For new sounds, listen to the equivalent gesture in the bank before choosing the takes. Compare the two sounds in isolation at the same perceived volume and then in the rhythm of the animation. Confirm the result in Unreal in first and third person. Check above all whether the contacts are synchronised, whether the transition between gestures is clean and whether repetition tires the ear. A new interpretation only replaces the reference after the player's approval.
 
-## The nine files of the match
+## Current reloads
+
+The player restored the original Direto 06 contacts for MK4-A and KA-47 with game timing. The [seven selected masters](../../Assets/Shared/Audio/ReloadContacts/README.md) are for MK4-A, KA-47, PX9-S, MX7 and R-880. Use their game-timed versions at unity pitch. Separate the R-880 pump from the individual shells. Only the owner hears the extra contact at the start of an empty reload. AWX uses the original Direto 06 samples at unity pitch and gain in Reload_AWX. Align magazine release, seating, bolt pull and closure to 0.672, 1.960, 2.450 and 2.688 s within the 2.8 s cycle. Keep the shot bolt separate. GR-12, VX-9 and Desert Hawk retain their existing dedicated resources.
+
+## The nine original references
 
 The marks indicate the contact frames of the Dock 07 capture at 24 frames per second, numbered from zero. The assembly is quantised at 48 kHz, with 2 000 samples per frame. The peaks of the recordings may fall a few milliseconds either side of the mark. The duration includes the final slack of 140 ms.
 

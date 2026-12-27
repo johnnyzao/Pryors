@@ -10,6 +10,7 @@
 #include "PryorsKoukiBuild.h"
 #include "PryorsCar.generated.h"
 class APryorsCharacter;
+class UAudioComponent;
 class UBoxComponent;
 class UStaticMesh;
 
@@ -55,6 +56,7 @@ public:
     // The attached meshes retain their relative offset until that tick.
     uint16 RenderedStamp() const { return uint16(ChassisStamp-DisplayLagMs); }
     virtual void BeginPlay() override;
+    virtual void EndPlay(const EEndPlayReason::Type EndPlayReason) override;
     virtual void Tick(float Dt) override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) bool bEast = false;
@@ -137,6 +139,7 @@ public:
     double InputTime = 0;
     double DriveReadyAt = 0;
     void TakeWheel(APryorsCharacter* NewDriver);
+    void SetVehicleHorn(APryorsCharacter& Source,bool bHeld);
     FVector Boot() const { return GetActorLocation()-GetActorForwardVector()*BootDistance+FVector(0,0,IsMotorcycle() ? 82 : 45); }
     // +1 with the engine in the nose, -1 on mid-engined cars, which carry luggage in the nose.
     double EngineEnd() const { return BootDistance<0. ? -1. : 1.; }
@@ -240,6 +243,16 @@ public:
     bool CanAccessBoot(const APryorsCharacter& Runner) const;
     static APryorsCar* Near(AActor* Player,bool Rear=false);
 private:
+    UPROPERTY(Replicated) bool bHornActive=false;
+    bool bLocalHorn=false;
+    double HornRefreshAt=0.,HornExpires=0.,HornNextStart=0.;
+    TWeakObjectPtr<APryorsCharacter> HornDriver;
+    TWeakObjectPtr<UAudioComponent> HornVoice,FireVoice;
+    double RetryHornAt=0.,RetryFireAt=0.;
+    void UpdateVehicleAudio();
+    void ReleaseHorn();
+    UFUNCTION(NetMulticast,Reliable)
+    void VehicleContactSound(uint8 Event,FVector_NetQuantize10 At);
     friend struct FPryorsDoorTest;
     friend struct FPryorsDoorPartsTest;
     UFUNCTION(NetMulticast, Reliable)
@@ -331,6 +344,7 @@ private:
 #if !UE_BUILD_SHIPPING
 public:
     friend struct FPryorsDamageTest;
+    friend struct FLotFourVehicleTest;
     bool TestPaneAnchor(uint8 Bit,uint64& Anchor);
     // The visible body already reflects the current damage or repair.
     bool BodyMatchesDamage() const;

@@ -3,6 +3,8 @@
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsShot.h"
+#include "LotFourAudio.h"
 #include "PryorsConnection.h"
 #include "PryorsDownRules.h"
 #include "PryorsTradeRules.h"
@@ -51,6 +53,12 @@ bool APryorsCharacter::CarriesSyringe() const
 bool APryorsPlayerController::FieldCarries(uint8 Kind) const
 {
     return FieldCarried().ContainsByPredicate([Kind](const FPryorsFieldItem& Item) { return Item.Kind==Kind; });
+}
+
+void APryorsCharacter::RescueContact_Implementation(bool bCompleted,FVector_NetQuantize10 At)
+{
+    if (GetNetMode()!=NM_DedicatedServer)
+        LotFourAudio::Play(*this,bCompleted ? LotFourAudio::AidFinish : LotFourAudio::AidStart,At);
 }
 
 void APryorsCharacter::StopRescue(bool bNotice)
@@ -115,8 +123,10 @@ void APryorsCharacter::DownTick(float Dt)
         }
         else if (Now>=RescueEnd)
         {
+            const FVector Chest=PryorsShot::SightPoints(*this).Points[1];
             StopRescue(false);
             StandUp(PryorsDown::ReviveHealth);
+            RescueContact(true,Chest);
             return;
         }
     }
@@ -223,6 +233,8 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
         // Reviving takes both hands.
         if (auto* User=Cast<APryorsPlayerController>(Player->GetController())) User->DropUse(*Player);
         if (Player->Utility) Player->ServerUtility(0);
+        // Resuming an interrupted hold uses the dressing that was already opened.
+        if (Saved<=0.) Best->RescueContact(false,PryorsShot::SightPoints(*Best).Points[1]);
         Best->ForceNetUpdate();
         Player->ForceNetUpdate();
         return true;

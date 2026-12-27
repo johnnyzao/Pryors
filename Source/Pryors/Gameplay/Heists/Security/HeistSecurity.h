@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "HeistAudio.h"
 #include "GameFramework/Actor.h"
 #include "BankVault.h"
 #include "HeistSecurity.generated.h"
@@ -15,6 +16,7 @@ UCLASS()
 class AHeistSecurity : public AActor
 {
     GENERATED_BODY()
+    friend struct FHeistAudioTest;
 public:
     AHeistSecurity();
     static AHeistSecurity* Install(APryorsHouse* Home);
@@ -50,6 +52,9 @@ private:
     UFUNCTION() void ApplyState();
     void Publish(uint8 Next);
 
+    HeistAudio::FDrill DrillAudio;
+    uint8 OpenLeaves=0;
+    bool bDoorsInitialized=false;
     BayHeists::BankVault Vault;
     UPROPERTY(ReplicatedUsing=ApplyVault) uint8 VaultPhase=0;
     UPROPERTY(Replicated) double DrillClock=0;

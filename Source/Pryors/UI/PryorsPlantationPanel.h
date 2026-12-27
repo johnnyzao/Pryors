@@ -17,7 +17,7 @@ struct FPryorsPlantationPanel
     void Open(APryorsPlayerController& PC,EPage Page);
     void Close(APryorsPlayerController& PC);
     void Returned(const PryorsPlantation::Report& Report);
-    void Tick(APryorsPlayerController& PC,PryorsPlantation::Store& Plantation,PryorsPlantation::Wallet& Account,PryorsPlantation::Time Now);
+    void Tick(APryorsPlayerController& PC,PryorsPlantation::Store& Plantation,PryorsPlantation::Wallet& Account,PryorsPlantation::Time Now,FVector StationPoint);
     void Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC,const PryorsPlantation::State& State) const;
 
 private:

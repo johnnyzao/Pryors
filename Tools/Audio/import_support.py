@@ -42,12 +42,35 @@ GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
 FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
+HEISTS = "-pryorsheists" in ue.SystemLibrary.get_command_line().lower().split()
+FIELD_SOUNDS = "-pryorsfieldsounds" in ue.SystemLibrary.get_command_line().lower().split()
+RELOAD_CONTACTS = "-pryorsreloadcontacts" in ue.SystemLibrary.get_command_line().lower().split()
+TEAM_FLEET = "-pryorsteamfleet" in ue.SystemLibrary.get_command_line().lower().split()
 PLACES_PHONE = "-pryorsplacesphone" in ue.SystemLibrary.get_command_line().lower().split()
 SELLER = "-pryorsseller" in ue.SystemLibrary.get_command_line().lower().split()
 if PLACES_PHONE:
     BANK = BANK.with_name("PlacesPhone")
     NAMES = [f"PP_{number:02}" for number in range(1, 11)]
     LOOPS = {"PP_04", "PP_05", "PP_06", "PP_08", "PP_10"}
+elif HEISTS:
+    BANK = BANK.with_name("Heists")
+    NAMES = [f"Heist_{group}{index}" for group, count in (("A", 5), ("B", 3), ("C", 3), ("D", 3))
+             for index in range(1, count + 1)]
+    LOOPS = {"Heist_A2", "Heist_C1"}
+elif FIELD_SOUNDS:
+    BANK = BANK.with_name("FieldSounds")
+    NAMES = ["Field_" + cue for cue in "Plant Harvest Clear Press Bag Cash Weapon Object Key Cargo".split()]
+    LOOPS = set()
+elif RELOAD_CONTACTS:
+    BANK = BANK.with_name("ReloadContacts")
+    NAMES = ["Reload_" + cue for cue in "AWX MK4A KA47 PX9S MX7 R880 R880_Empty R880_Pump".split()]
+    LOOPS = set()
+elif TEAM_FLEET:
+    BANK = BANK.with_name("TeamAndFleet")
+    NAMES = ["TF_" + cue for cue in (
+        "Mark Danger AidStart AidFinish CarHorn BikeHorn Paint Wrench Fire Stand Fall "
+        "HaulerOpen HaulerClose GoliathOpen GoliathClose").split()]
+    LOOPS = {"TF_CarHorn", "TF_BikeHorn", "TF_Fire"}
 elif SELLER:
     BANK = BANK.with_name("Seller")
     NAMES = ["Seller_Cash", "Seller_Line1", "Seller_Line2", "Seller_Line3"]
@@ -141,6 +164,14 @@ elif V3:
 
 
 def destination(name):
+    if HEISTS:
+        return DEST + "/Heists"
+    if FIELD_SOUNDS:
+        return DEST + "/FieldSounds"
+    if RELOAD_CONTACTS:
+        return DEST + "/ReloadContacts"
+    if TEAM_FLEET:
+        return DEST + "/TeamAndFleet"
     if PLACES_PHONE:
         return DEST + "/PlacesPhone"
     if SELLER:
@@ -221,7 +252,7 @@ def verify(sound, expected, folder):
     # UE 5.9 converts through float on WAV export.
     if len(actual) != len(expected) or any(abs(a-b) > 1 for a,b in zip(actual, expected)):
         raise ValueError(f"PCM mismatch: {name}")
-    if (PLACES_PHONE or FLASH_CONFIRMATION or SELLER) and (
+    if (PLACES_PHONE or TEAM_FLEET or RELOAD_CONTACTS or FLASH_CONFIRMATION or SELLER) and (
         sound.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM or
         sound.get_editor_property("loading_behavior") != ue.SoundWaveLoadingBehavior.FORCE_INLINE
     ):
@@ -275,7 +306,7 @@ def run():
                 sound.set_editor_property("looping", name in LOOPS)
                 sound.set_editor_property("volume", 1.0)
                 sound.set_editor_property("pitch", 1.0)
-                if MOTORS or RIVET or PLACES_PHONE or name not in LOOPS:
+                if MOTORS or RIVET or HEISTS or TEAM_FLEET or PLACES_PHONE or name not in LOOPS:
                     sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
                     sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
             verify(sound, expected[name], Path(temp))

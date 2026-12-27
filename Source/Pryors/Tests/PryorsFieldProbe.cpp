@@ -332,12 +332,26 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             }
             return;
         }
-        if (!Controller.HasAuthority() || (Verb!=TEXT("state") && Verb!=TEXT("supply") &&
+        const bool bReloadLoadout=Verb==TEXT("reloadModel") && World->GetNetMode()==NM_ListenServer &&
+            FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe"));
+        if (!Controller.HasAuthority() || (!bReloadLoadout && Verb!=TEXT("state") && Verb!=TEXT("supply") &&
             Verb!=TEXT("utilities") && Verb!=TEXT("key"))) return;
     }
     if (!Controller.HasAuthority()) return;
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("reloadModel") && Parts.Num()==3 && World->GetNetMode()==NM_ListenServer)
+    {
+        const int32 Model=FCString::Atoi(*Parts[2]);
+        if (Model==0 || Model==1 || Model==3 || Model==4 || Model==5)
+        {
+            Runner->bCompact=Model==1;
+            (Runner->bCompact ? Runner->SidearmDesign : Runner->PrimaryDesign)=uint8(Model);
+            (Runner->bCompact ? Runner->SpareCharge : Runner->Charge)=Runner->Capacity();
+            Runner->ForceNetUpdate();
+            bOk=Runner->DesignIndex()==Model;
+        }
+    }
     else if (Verb==TEXT("fence") && Parts.Num()==3 && Controller.FieldReady() && World->GetMapName().EndsWith(TEXT("TestZone")))
     {
         using namespace PryorsFieldGrid;

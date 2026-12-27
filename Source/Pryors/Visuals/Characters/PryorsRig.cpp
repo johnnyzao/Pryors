@@ -444,7 +444,11 @@ void APryorsCharacter::TickReload()
     if (ReloadUntil>Now && ReloadUntil!=ReloadAudioUntil)
     {
         const float Seconds=PryorsFps::ReloadSeconds(DesignIndex());
-        PlayReloadAudio(DesignIndex(),FMath::Clamp(1.f-float(ReloadUntil-Now)/Seconds,0.f,1.f),Seconds);
+        // A remote magazine stays at phase zero until the replicated start.
+        // Preserve negative phase for its audio timer. Shell hands instead
+        // start on receipt (UpdateShells compensates the clock with Load.Lag).
+        const float Phase=1.f-float(ReloadUntil-Now)/Seconds;
+        PlayReloadAudio(DesignIndex(),PryorsFps::LoadsByShell(DesignIndex()) ? FMath::Max(Phase,0.f) : Phase,Seconds);
     }
     else if (auto* Voice=ReloadAudio.Get()) Voice->SetVolumeMultiplier(Volume);
 }
@@ -508,8 +512,11 @@ void APryorsCharacter::LoadRig()
             if (Wave) PryorsSfx::Route(Wave);
             EmptyReloads.Add(Wave);
         }
-        for (const TCHAR* Key : PryorsWeaponAudio::PulpReloads)
-            PulpReloads.Add(PryorsSfx::Load(Key));
+        if (auto* Pump=LoadObject<USoundWave>(nullptr,PryorsWeaponAudio::PumpCycle))
+        {
+            PryorsSfx::Route(Pump);
+            PumpCycle=Pump;
+        }
         if (auto* Bolt=LoadObject<USoundWave>(nullptr,PryorsWeaponAudio::BoltCycle,nullptr,LOAD_NoWarn))
         {
             PryorsSfx::Route(Bolt);
@@ -776,7 +783,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     }
     if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) &&
         (!OnFootNow() || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
-    if (Local)
+    if (Local || Design==PryorsPump::Design)
         if (const int32 Cue=CastChecked<UPryorsBodyMesh>(GetMesh())->TakePumpCue()) PlayPumpAudio(Cue>0 && bGun ? Design : INDEX_NONE);
     if (Pose!=LastPose)
     {
@@ -1050,10 +1057,12 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const bool Local=IsLocallyControlled() && !IsBot();
     // Only the owner receives the round count. Observers use the standard take.
-    const bool Empty=Local && (bReloadEmpty || Ammo()==0);
-    const int32 Slot=PryorsWeaponAudio::ReloadSlot(Design,Empty);
-    auto* Cue=PulpReloads.IsValidIndex(Slot) ? PulpReloads[Slot].Get() : nullptr;
-    if (!Cue && Empty && EmptyReloads.IsValidIndex(Design)) Cue=EmptyReloads[Design];
+    // The empty flag lasts through the chain. The local shell clock can also
+    // advance before the owner's updated ammo arrives from the server.
+    const bool FollowingShell=PryorsFps::LoadsByShell(Design) && ReloadCycleUntil>0. &&
+        FMath::IsNearlyEqual(double(ReloadUntil-ReloadCycleUntil),double(Seconds),.1);
+    const bool Empty=Local && !FollowingShell && (bReloadEmpty || Ammo()==0);
+    USoundBase* Cue=Empty && EmptyReloads.IsValidIndex(Design) ? EmptyReloads[Design].Get() : nullptr;
     if (!Cue) Cue=SnapTake(SnapReloads,Design);
     ReloadAudioUntil=ReloadUntil;
     if (Cue)
@@ -1072,7 +1081,15 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
                 ReloadAudio=Local ? UGameplayStatics::SpawnSound2D(this,Cue,Gain,1.f,Offset) :
                     UGameplayStatics::SpawnSoundAttached(Cue,GetRootComponent(),NAME_None,FVector::ZeroVector,
                         EAttachLocation::KeepRelativeOffset,true,Gain,1.f,Offset,PryorsSfx::Direction());
-                if (ReloadAudio.IsValid()) TraceReload(*this,TEXT("start"),Gain);
+                if (ReloadAudio.IsValid())
+                {
+                    TraceReload(*this,TEXT("start"),Gain);
+#if !UE_BUILD_SHIPPING
+                    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe")))
+                        UE_LOG(LogTemp,Display,TEXT("RELOAD_WAVE name=%s local=%d time=%.6f until=%.6f offset=%.6f"),
+                            *Cue->GetName(),int32(Local),Clock(),ReloadAudioUntil,Offset);
+#endif
+                }
             };
             if (Delay>0.f)
             {
@@ -1122,9 +1139,19 @@ void APryorsCharacter::PlayPumpAudio(int32 Design)
         if (BoltCycle && PryorsSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f);
         return;
     }
-    const int32 Slot=Design==INDEX_NONE ? INDEX_NONE : PryorsWeaponAudio::ReloadSlot(Design,false);
-    if (PulpReloads.IsValidIndex(Slot) && PulpReloads[Slot] && PryorsSfx::CanPlay(GetWorld()))
-        PumpAudio=UGameplayStatics::SpawnSound2D(this,PulpReloads[Slot],.75f);
+    if (Design==PryorsPump::Design && PumpCycle && PryorsSfx::CanPlay(GetWorld()))
+    {
+        const bool Local=IsLocallyControlled() && !IsBot();
+        const float Gain=Local ? .75f : ReloadVolume(*this);
+        if (Gain<=0.f) return;
+        PumpAudio=Local ? UGameplayStatics::SpawnSound2D(this,PumpCycle,Gain) :
+            UGameplayStatics::SpawnSoundAttached(PumpCycle,GetRootComponent(),NAME_None,FVector::ZeroVector,
+                EAttachLocation::KeepRelativeOffset,true,Gain,1.f,0.f,PryorsSfx::Direction());
+#if !UE_BUILD_SHIPPING
+        if (PumpAudio.IsValid() && FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe")))
+            UE_LOG(LogTemp,Display,TEXT("RELOAD_PUMP local=%d time=%.6f gain=%.6f"),int32(Local),Clock(),Gain);
+#endif
+    }
 }
 
 void APryorsCharacter::StopReloadAudio()

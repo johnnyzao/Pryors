@@ -90,6 +90,7 @@ public:
     mutable FVector PromptAt=FVector::ZeroVector;
     mutable double PromptSeen=-10,PromptStart=0;
     // Refused marks an action that did not happen. Danger marks a loss, an alarm or a failure, and stays longer. The rest is an event.
+    UFUNCTION(Client,Unreliable) void ClientFieldSound(uint8 CueId,FVector_NetQuantize10 Point);
     UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false,bool bDanger=false);
     UFUNCTION(Client,Reliable) void ClientGlareConfirmed();
     double GlareConfirmedAt=-10.;

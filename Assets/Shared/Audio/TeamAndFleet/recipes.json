@@ -1,0 +1,320 @@
+[
+  {
+    "event": 1,
+    "file": "TF_Mark.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "8d90ab9d8febb6713c4263cea166f31c48a6c54741c6c05ed0191930d75da0ce",
+    "takes": [
+      {
+        "name": "01_3",
+        "id": "5hklK8yH1QvkjdYFbtEu",
+        "prompt": "Handheld radio push-to-talk button pressed once, a crisp little tactile plastic switch click, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 2,
+    "file": "TF_Danger.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "f0c4757de725b9ce31d0138ec4057a2b1a10b1d9bcc3459635aa8597a1c52f63",
+    "takes": [
+      {
+        "name": "01_3",
+        "id": "5hklK8yH1QvkjdYFbtEu",
+        "prompt": "Handheld radio push-to-talk button pressed once, a crisp little tactile plastic switch click, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      },
+      {
+        "name": "02_1",
+        "id": "EZovyRhCfrfphc028Vp3",
+        "prompt": "Small steel spring detent snapped firmly into place once, short tight metallic clack, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 3,
+    "file": "TF_AidStart.wav",
+    "choice": 4,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "c4c6c9adc9219a4dd510d678444d99cd77d4df7e78369bd1af24f69b217cd017",
+    "takes": [
+      {
+        "name": "03_4",
+        "id": "ZxLqwYDYKKn17YC9SvLr",
+        "prompt": "Sterile medical dressing packet peeled open once, short delicate rip of the sealed paper seam, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 4,
+    "file": "TF_AidFinish.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "f0ab4e7c47b9020e1969c56300455a58fadc90926cd5b024d9a110757b36a833",
+    "takes": [
+      {
+        "name": "04_2",
+        "id": "rDrMGyMqunJzMXCfDFI7",
+        "prompt": "Small plastic medical injector cartridge clipped into place once, subtle precise muted snap, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 5,
+    "file": "TF_CarHorn.wav",
+    "choice": 2,
+    "loop": true,
+    "gain": 0.18,
+    "sha256": "871e33d26af39027deea5c1c84b5210cacb6647bbbc53a4a66a31991fea2205d",
+    "takes": [
+      {
+        "name": "05_2",
+        "id": "ZA7wuIz642fAYGYWVnn6",
+        "prompt": "Steady sustained twin-tone car horn held continuously, two real electric snail horns sounding together at a level pitch, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.8,
+        "credits": 1.3332000000000002
+      }
+    ]
+  },
+  {
+    "event": 6,
+    "file": "TF_BikeHorn.wav",
+    "choice": 3,
+    "loop": true,
+    "gain": 0.18,
+    "sha256": "5aded21c66cba07b59475163a2bc0dd3e68cfd294a184c494c38c8c6b1a97581",
+    "takes": [
+      {
+        "name": "06_4",
+        "id": "B3SElI4RgKYaql3nld7D",
+        "prompt": "Steady sustained small motorcycle disc horn held continuously, single compact reedy electromechanical tone, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.8,
+        "credits": 1.3332000000000002
+      }
+    ]
+  },
+  {
+    "event": 7,
+    "file": "TF_Paint.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "bcb130493aaacd5678c6fd2e04daa7f848e0c5467e35683aabaebc449d532710",
+    "takes": [
+      {
+        "name": "07_1",
+        "id": "laHXlL2eElDVLrthAIzm",
+        "prompt": "Aerosol paint can nozzle pressed once, short concentrated burst of paint spray cutting off cleanly, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 8,
+    "file": "TF_Wrench.wav",
+    "choice": 2,
+    "loop": false,
+    "gain": 0.14,
+    "sha256": "d3ec7d68d32fbc00e7a17bbf7fc16aa5213bfc591391112f3d1c22f8541510c2",
+    "takes": [
+      {
+        "name": "08_2",
+        "id": "OTN9VemRlFoi7ulLtX6G",
+        "prompt": "Pneumatic impact wrench tightening one wheel nut, one short punchy burst of rapid steel hammer impacts, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 9,
+    "file": "TF_Fire.wav",
+    "choice": 2,
+    "loop": true,
+    "gain": 0.14,
+    "sha256": "965d146d04fd75029d98cec2e6f6881a0abe935a7c85357d3ddc9552715a4d54",
+    "takes": [
+      {
+        "name": "09_2",
+        "id": "UzZFwnY1sthOPDXlKHLR",
+        "prompt": "Continuous small engine bay fire, close low fluttering flames with subtle irregular crackle of burning rubber, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.8,
+        "credits": 1.3332000000000002
+      }
+    ]
+  },
+  {
+    "event": 10,
+    "file": "TF_Stand.wav",
+    "choice": 2,
+    "loop": false,
+    "gain": 0.16,
+    "sha256": "16eea3a50596d91c3b4a89aa1aa5d004d99f9ed67ad72730ac2680a0a8c911ec",
+    "takes": [
+      {
+        "name": "02_2",
+        "id": "x779tTElg3n2dL3lWKmE",
+        "prompt": "Small steel spring detent snapped firmly into place once, short tight metallic clack, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      },
+      {
+        "name": "10_4",
+        "id": "yk5Gs0VkP1asTMNtcH9b",
+        "prompt": "Motorcycle steel side stand kicked down once against its stop, short spring loaded metal clunk, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 11,
+    "file": "TF_Fall.wav",
+    "choice": 2,
+    "loop": false,
+    "gain": 0.16,
+    "sha256": "714761299ba0468fad20007554490589ab6f6821aa57b6f7e021ac1528ac7aa8",
+    "takes": [
+      {
+        "name": "02_2",
+        "id": "x779tTElg3n2dL3lWKmE",
+        "prompt": "Small steel spring detent snapped firmly into place once, short tight metallic clack, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      },
+      {
+        "name": "13_2",
+        "id": "enrXdrsdOE7QxJpUrIjX",
+        "prompt": "Light delivery van rear cargo door shut firmly once, compact hollow sheet steel slam with a solid latch catch, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      },
+      {
+        "name": "14_1",
+        "id": "FDOYyEf0s7N2YZoT3Gzc",
+        "prompt": "Heavy truck tailgate unlatched once, thick steel locking jaw releasing with a low weighty clunk, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 12,
+    "file": "TF_HaulerOpen.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.19,
+    "sha256": "474633c2583dbb87130edf0140d11657104fcd33cd59810b181fd1733dc75a29",
+    "takes": [
+      {
+        "name": "02_1",
+        "id": "EZovyRhCfrfphc028Vp3",
+        "prompt": "Small steel spring detent snapped firmly into place once, short tight metallic clack, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      },
+      {
+        "name": "12_1",
+        "id": "E2o99B4QR5TkbLVkdbYM",
+        "prompt": "Light delivery van rear cargo door latch pulled open once, crisp steel catch releasing with a short hollow panel knock, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 13,
+    "file": "TF_HaulerClose.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.093,
+    "sha256": "e4688a2f3f3739363c2ae0a85b17fe401a01c07961c14c491e9c490230f386ec",
+    "takes": [
+      {
+        "name": "13_2",
+        "id": "enrXdrsdOE7QxJpUrIjX",
+        "prompt": "Light delivery van rear cargo door shut firmly once, compact hollow sheet steel slam with a solid latch catch, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 14,
+    "file": "TF_GoliathOpen.wav",
+    "choice": 1,
+    "loop": false,
+    "gain": 0.19,
+    "sha256": "b1c954dd59f501a68ebfcb17d56c906139311361977e6ab77c74d3554140467f",
+    "takes": [
+      {
+        "name": "02_1",
+        "id": "EZovyRhCfrfphc028Vp3",
+        "prompt": "Small steel spring detent snapped firmly into place once, short tight metallic clack, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.48,
+        "credits": 1
+      },
+      {
+        "name": "14_1",
+        "id": "FDOYyEf0s7N2YZoT3Gzc",
+        "prompt": "Heavy truck tailgate unlatched once, thick steel locking jaw releasing with a low weighty clunk, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  },
+  {
+    "event": 15,
+    "file": "TF_GoliathClose.wav",
+    "choice": 3,
+    "loop": false,
+    "gain": 0.093,
+    "sha256": "8d6251e1a771b547739289f6fc9cdccb65dbe192aab265f29964ac509b9df5a4",
+    "takes": [
+      {
+        "name": "15_3",
+        "id": "DFsuXr67v0hNyEoKt3Xd",
+        "prompt": "Heavy truck tailgate slammed shut once, massive low steel panel thump locking firmly into the frame, close-mic, dry",
+        "model": "eleven_text_to_sound_v3",
+        "duration": 0.6,
+        "credits": 1
+      }
+    ]
+  }
+]

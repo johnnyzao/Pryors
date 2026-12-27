@@ -251,6 +251,7 @@ public:
     int32 TickPainkillerRecovery(double Now);
     void SetHealthAfterDamage(int32 Health,int32 Protection);
     void StopRescue(bool bNotice);
+    UFUNCTION(NetMulticast,Unreliable) void RescueContact(bool bCompleted,FVector_NetQuantize10 At);
     void Knock();
     void StandUp(int32 Health);
     float BleedCarry = 0;
@@ -351,6 +352,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerHatch(APryorsCar* Target=nullptr);
     UFUNCTION(Server,Reliable) void ServerPass(int32 ExpectedRevision);
     UFUNCTION(Server,Reliable) void ServerRelease();
+    UFUNCTION(Server,Reliable) void ServerVehicleHorn(APryorsCar* Vehicle,bool bHeld);
     UFUNCTION(Server,Unreliable) void ServerDrive(int8 Throttle,int8 Steer,bool bBrake,int8 PitchInput);
     UFUNCTION(NetMulticast,Unreliable) void React(FVector_NetQuantizeNormal Direction);
     UFUNCTION(NetMulticast,Unreliable) void RemotePulse(const TArray<FVector_NetQuantize>& EndPoints);
@@ -395,10 +397,11 @@ private:
     friend bool PryorsPings::Aim(APryorsCharacter& Player, const APlayerController& Controller);
     friend bool PryorsPings::Mark(APryorsCharacter& Player, const FVector& WorldPoint);
     friend TArray<PryorsPings::FMarker> PryorsPings::Active(const APryorsCharacter& Player);
+    friend struct FLotFourSquadTest;
     UFUNCTION(Server, Reliable)
     void ServerPryorsPing(bool bFromMap, FVector_NetQuantize Request, FVector_NetQuantizeNormal Direction);
     UFUNCTION(Client, Reliable)
-    void ClientPryorsPing(int32 AuthorId, const FString& Author, FVector_NetQuantize Point, double ExpiresAt);
+    void ClientPryorsPing(int32 AuthorId, const FString& Author, FVector_NetQuantize Point, double ExpiresAt, bool bDanger);
     TArray<PryorsPings::FMarker> ReceivedPings;
     FVector LastPingPoint = FVector::ZeroVector;
     double LastPingExpiresAt = 0.0;
@@ -427,7 +430,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<USoundBase>> SnapReloads;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> EmptyReloads;
 
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpReloads;
+    UPROPERTY() TObjectPtr<USoundBase> PumpCycle;
     UPROPERTY() TObjectPtr<USoundBase> BoltCycle;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio, PumpAudio;

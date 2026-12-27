@@ -393,6 +393,13 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     const double Fall=(T-Release)*(Design==AWX ? PryorsFps::ReloadSeconds(AWX)/1.32 : 1.);
     const bool Drop=Fall>=0 && Fall<(Design==MX7 ? .32 : .55);
     Loose->SetHiddenInGame(!Drop);
+#if !UE_BUILD_SHIPPING
+    static const bool bTraceContacts=FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe"));
+    if (bTraceContacts && !bShotBolt)
+        UE_LOG(LogTemp,Display,TEXT("RELOAD_POSE design=%d phase=%.6f dropped=%d hidden=%d z=%.5f"),
+            Design,Phase,int32(!Loose->bHiddenInGame),int32(Piece->bHiddenInGame),
+            Piece->GetRelativeTransform().TransformPosition(Pivot).Z-Pivot.Z);
+#endif
     if (Drop)
     {
         if (LastPhase<Release || Phase<LastPhase)

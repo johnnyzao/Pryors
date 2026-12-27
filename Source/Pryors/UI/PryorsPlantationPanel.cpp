@@ -7,6 +7,7 @@
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsSfx.h"
+#include "FieldSound.h"
 #include "PryorsStore.h"
 #include "PryorsDrumCanvas.h"
 #include "PryorsPrompt.h"
@@ -253,7 +254,7 @@ void FPryorsPlantationPanel::Returned(const PryorsPlantation::Report& Report)
 }
 
 void FPryorsPlantationPanel::Tick(APryorsPlayerController& PC,PryorsPlantation::Store& Plantation,
-    PryorsPlantation::Wallet& Account,PryorsPlantation::Time Now)
+    PryorsPlantation::Wallet& Account,PryorsPlantation::Time Now,FVector StationPoint)
 {
     if (!bOpen || OpenFrame==GFrameCounter) return;
     const auto Press=[&](const FKey& Key){ return PC.WasInputKeyJustPressed(Key); };
@@ -342,7 +343,11 @@ void FPryorsPlantationPanel::Tick(APryorsPlayerController& PC,PryorsPlantation::
     if (Other ? !C.bOther : !C.Reason.IsEmpty()) return;
     const auto Cmd=Other ? C.Secondary : C.Primary;
     bError=!Plantation.Execute(Now,Cmd,Account);
-    if (!bError) Feedback=Result(Cmd.Op);
+    if (!bError)
+    {
+        Feedback=Result(Cmd.Op);
+        FieldSound::OnPlantation(PC,Cmd,StationPoint);
+    }
     else
     {
         Feedback=PryorsPlantation::StoreWarning();
@@ -372,13 +377,13 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
         const float CX=Canvas.SizeX/NoticePen.Scale*.5f;
         const auto Show=[](const auto& Text) { return PryorsText::Show(Text); };
         PryorsNotice::Show(NoticePen,PryorsNotice::EKind::Info,Show(TEXT("While you were away"))+TEXT(" / ")+
-            Show(FString::Printf(TEXT("Leaves harvested: %d   ·   Bags made: %d   ·   Attachments ready: %d"),
+            Show(FString::Printf(TEXT("Leaves harvested: %d   Â·   Bags made: %d   Â·   Attachments ready: %d"),
                 Summary.Leaves,Summary.Bags,Summary.Parts)),CX,132,A);
         TArray<FString> Stops;
         if (Summary.LeavesFull) Stops.Add(Show(TEXT("Leaf storage full")));
         if (Summary.ShelfFull) Stops.Add(Show(TEXT("Shelf full")));
         if (Summary.LockerFull) Stops.Add(Show(TEXT("Locker full")));
-        if (!Stops.IsEmpty()) PryorsNotice::Show(NoticePen,PryorsNotice::EKind::Refusal,FString::Join(Stops,TEXT("   ·   ")),CX,196,A);
+        if (!Stops.IsEmpty()) PryorsNotice::Show(NoticePen,PryorsNotice::EKind::Refusal,FString::Join(Stops,TEXT("   Â·   ")),CX,196,A);
         return;
     }
 
@@ -564,7 +569,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     float Left=X+ListX;
     const auto Hint=[&](const FString& Key,const FString& Label){ Left=P.Key(Left,Y+674,Key,Label,15); };
     if (Count>1) Hint(TEXT("Tab"),TEXT("Section"));
-    if (N>1) Hint(TEXT("↑ ↓"),TEXT("Select"));
+    if (N>1) Hint(TEXT("â†‘ â†“"),TEXT("Select"));
     if (Station==EPage::Processing) Hint(PryorsKeys::Name(EPryorsAction::Use),TEXT("Hold"));
     else Hint(TEXT("Enter"),TEXT("Confirm"));
     if (!C.Other.IsEmpty()) Hint(TEXT("Backspace"),C.Other);

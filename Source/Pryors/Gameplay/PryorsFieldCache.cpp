@@ -107,6 +107,7 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(APryorsFieldCache,HeistSite);
     DOREPLIFETIME(APryorsFieldCache,FurnitureState);
     DOREPLIFETIME(APryorsFieldCache,OpeningUntil);
+    DOREPLIFETIME(APryorsFieldCache,bDrilling);
     DOREPLIFETIME(APryorsFieldCache,bAlertLight);
     DOREPLIFETIME(APryorsFieldCache,bSearching);
     DOREPLIFETIME(APryorsFieldCache,Drawn);
@@ -168,12 +169,38 @@ void APryorsFieldCache::SetAlertLight(bool Enabled)
     ForceNetUpdate();
 }
 
+void APryorsFieldCache::SetDrilling(bool Active)
+{
+    if (bDrilling==Active) return;
+    FlushNetDormancy();
+    bDrilling=Active;
+    OnRep_Drilling();
+    ForceNetUpdate();
+}
+
+void APryorsFieldCache::OnRep_Drilling()
+{
+    if (bDrilling)
+        DrillAudio.Run(*this,GetActorLocation(),false,!HasActorBegunPlay());
+    else
+    {
+        DrillAudio.Halt(*this);
+        if (FurnitureState) HeistAudio::Play(*this,TEXT("A5"),GetActorLocation());
+    }
+}
+
+void APryorsFieldCache::MulticastHeistContact_Implementation(uint8 Contact)
+{
+    const TCHAR* Id=Contact==1 ? TEXT("C2") : Contact==2 ? TEXT("C3") : TEXT("D1");
+    HeistAudio::Play(*this,Id,GetActorLocation());
+}
+
 void APryorsFieldCache::SetFurnitureState(uint8 State)
 {
     FurnitureState=State;
     OpeningUntil=0;
     OpeningBy.Reset();
-    bDrilling=false;
+    SetDrilling(false);
     // Broken by whoever opened it. A piece that is only empty keeps its glass.
     Damage=State && (Blows || Damage==2) ? 2 : 0;
     Blows=0;
