@@ -19,6 +19,8 @@ Fill in the [preparation sheet](references/preparation.md) in the work plan. For
 
 ## Build and fix
 
+For moving targets or changes of possession, plan [drivers and solver choice](references/moving-targets.md). For insertion, withdrawal or constrained travel, define the [local path](references/interaction-paths.md). For either case or runtime IK, apply [trace validation](references/ik-validation.md) alongside the existing checks below.
+
 1. Mark the game events and the contact instants. First try the most constrained pose with the real proportions. If it is impossible, change the support, the reach or the trajectory before polishing.
 2. For hands, floor, objects and pairs of characters apply [Contacts and IK](references/contacts-ik.md). For anything held, thrown, caught or turned in the hand, also follow [Hands and held objects](references/handcraft.md). For simultaneous movement, retargeting or unexpected rotations use [Layers](references/locomotion-layers.md). If the action occupies the hands with a weapon equipped, follow [Weapon transitions](references/weapon-transitions.md).
 3. Connect the phases. Watch the movement at game speed and then go through the frames, including the blends. Locate the first divergence, fix the source and repeat the complete sequence and the affected cases.
