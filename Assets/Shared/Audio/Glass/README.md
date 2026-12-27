@@ -1,5 +1,7 @@
 # Display glass
 
+The first crack remains in use. The three breaks below are archived. The player chose [two small and three large breaks](../GlassBreaks/README.md) to replace them. The original timing notes and source files remain here for comparison.
+
 Sounds of the elbow on the glass of a display. Only the main actions: the first blow that cracks, which only the pharmacy cabinet has, and the blow that breaks. The clothes, the arm and the robbery stay silent here. The user heard the first breaks in the game on 23 December 2026 and found at least one weak: all three were replaced by fuller, louder takes, **approved by the user the same day** on a before and after page, outside the game. Do not change them unasked.
 
 | Files | Moment | Length |

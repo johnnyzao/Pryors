@@ -333,6 +333,7 @@ PryorsShoulderCover::FPath PryorsShoulderCover::Route(UWorld& World,const APryor
 
     const FVector Way=(Path.Goal-From).GetSafeNormal();
     PryorsShot::Resolve(&World,From,Path.Goal+Way,Query,Path.Obstacle,Path.Kind,Address,Age);
+    if (Path.Kind==PryorsContact::SmallGlass) Path.Kind=PryorsContact::Glass;
     Path.bBlocked=Path.Obstacle.bBlockingHit && Path.Obstacle.Distance<BlockRange &&
         FVector::Distance(Path.Obstacle.ImpactPoint,Path.Goal)>SamePoint;
     if (!Path.bBlocked) return Path;

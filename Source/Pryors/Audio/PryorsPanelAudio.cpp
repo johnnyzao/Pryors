@@ -4,32 +4,54 @@
 #include "GameFramework/Pawn.h"
 #include "GameFramework/PlayerController.h"
 #include "TimerManager.h"
+#include "Sound/SoundAttenuation.h"
+#include "UObject/StrongObjectPtr.h"
 
 namespace
 {
-    enum EImpactBank : int32 { Window, Sheet, Rubber, Lens, SolidMetal, Timber, Masonry, Rock, BankCount };
+    enum EImpactBank : int32 { LargePane, Sheet, Rubber, SmallPaneBank, SolidMetal, Timber, Masonry, Rock, BankCount };
     struct FImpactSet
     {
         const TCHAR* Stem;
         int32 Count;
         float Gain;
-        bool Original;
     };
     constexpr FImpactSet MaterialSets[]={
-        {TEXT("Glass"),4,1.f,true}, {TEXT("Panel"),4,.55f,false},
-        {TEXT("TyreHit"),4,2.f,true}, {TEXT("Lamp"),4,.78f,false},
-        {TEXT("Metal"),3,.72f,false}, {TEXT("Wood"),3,.76f,false},
-        {TEXT("Brick"),3,.95f,false}, {TEXT("Stone"),3,.95f,false}
+        {TEXT("Large"),3,1.f}, {TEXT("Panel"),4,.55f},
+        {TEXT("TyreHit"),4,2.f}, {TEXT("Small"),2,1.f},
+        {TEXT("Metal"),3,.72f}, {TEXT("Wood"),3,.76f},
+        {TEXT("Brick"),3,.95f}, {TEXT("Stone"),3,.95f}
     };
     static_assert(UE_ARRAY_COUNT(MaterialSets)==BankCount);
 
+    USoundAttenuation* PaneDirection()
+    {
+        static TStrongObjectPtr<USoundAttenuation> Space;
+        if (!Space.IsValid())
+        {
+            Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+            auto& Rules=Space->Attenuation;
+            Rules=PryorsSfx::Direction()->Attenuation;
+            // A pane beside the listener must not collapse to the centre like body sounds.
+            Rules.NonSpatializedRadiusStart=Rules.NonSpatializedRadiusEnd=0.f;
+            Rules.bAttenuate=true;
+            Rules.AttenuationShapeExtents=FVector(350.);
+            Rules.FalloffDistance=4650.f;
+            Rules.bAttenuateWithLPF=true;
+            Rules.LPFRadiusMin=500.f;
+            Rules.LPFRadiusMax=5000.f;
+        }
+        return Space.Get();
+    }
+
     int32 GroupFor(uint8 Surface,bool Tyre,bool Lamp,bool CarPanel)
     {
-        if (Lamp) return Lens;
+        if (Lamp) return SmallPaneBank;
         if (Tyre) return Rubber;
         switch (Surface)
         {
-        case PryorsContact::Glass: return Window;
+        case PryorsContact::Glass: return LargePane;
+        case PryorsContact::SmallGlass: return SmallPaneBank;
         case PryorsContact::Metal: return CarPanel ? Sheet : SolidMetal;
         case PryorsContact::Wood: return Timber;
         case PryorsContact::Stone: return Rock;
@@ -51,7 +73,8 @@ void UPryorsPanelAudio::Prepare()
         {
             // Only the knock on the rubber. The air leaves with the burst, in APryorsCar::PlayBurst.
             const FString Path=FString::Printf(TEXT("%s%s%d.%s%d"),
-                Group==Rubber ? TEXT("/Game/Pryors/Audio/Rim/") : Set.Original ? TEXT("/Game/Pryors/Audio/PanelsV4/") : TEXT("/Game/Pryors/Audio/Materials11/"),
+                Group==Rubber ? TEXT("/Game/Pryors/Audio/Rim/") :
+                (Group==LargePane || Group==SmallPaneBank) ? TEXT("/Game/Pryors/Audio/GlassBreaks/Real/") : TEXT("/Game/Pryors/Audio/Materials11/"),
                 Set.Stem,I+1,Set.Stem,I+1);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
             PryorsSfx::Route(Wave);
@@ -62,6 +85,8 @@ void UPryorsPanelAudio::Prepare()
 
 int32 UPryorsPanelAudio::Next(int32 Group)
 {
+    // Each glass break is an independent draw from its size group.
+    if (Group==LargePane || Group==SmallPaneBank) return Group*4+FMath::RandHelper(MaterialSets[Group].Count);
     // Exhaust the available takes, avoiding a repeat across the cycle boundary.
     uint8& Mask=Remaining[Group];
     const int32 Size=MaterialSets[Group].Count;
@@ -73,6 +98,15 @@ int32 UPryorsPanelAudio::Next(int32 Group)
     Previous[Group]=Pick;
     Mask&=~(1<<Pick);
     return Group*4+Pick;
+}
+
+USoundWave* UPryorsPanelAudio::GlassBreak(UWorld* World,bool bSmall)
+{
+    if (!PryorsSfx::CanPlay(World)) return nullptr;
+    auto* Bank=World->GetSubsystem<UPryorsPanelAudio>();
+    if (!Bank) return nullptr;
+    Bank->Prepare();
+    return Bank->Samples[Bank->Next(bSmall ? SmallPaneBank : LargePane)].Get();
 }
 
 void UPryorsPanelAudio::NoteLocalShot(UWorld* World)
@@ -94,9 +128,9 @@ bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool L
     auto* Wave=Bank->Samples[Index].Get();
     if (!Wave) return false;
     // Keep the existing spacing of vehicle contacts. Glass is immediate everywhere.
-    const bool Spaced=Group==Sheet || Group==Rubber || Group==Lens;
+    const bool Spaced=Group==Sheet || Group==Rubber || Lamp;
     const float Delay=Spaced ? float(Bank->LastShotTime+.055-World->GetTimeSeconds()) : 0.f;
-    const float Gain=MaterialSets[Group].Gain;
+    const float Gain=(Lamp ? .78f : MaterialSets[Group].Gain);
     if (Delay>0.f)
     {
         FTimerHandle Timer;
@@ -123,14 +157,21 @@ bool UPryorsPanelAudio::PlayAt(const UObject* Owner,const FVector& Point,uint8 S
     const auto* PC=World->GetFirstPlayerController();
     const auto* Listener=PC ? PC->GetPawnOrSpectator() : nullptr;
     if (!Listener) return false;
-    const float Scale=FMath::Clamp(1.f-float(FVector::Distance(Listener->GetActorLocation(),Point))/5000.f,0.f,1.f);
-    if (Scale<=0.f) return false;
+    const bool Pane=Group==LargePane || Group==SmallPaneBank;
+    const float Distance=float(FVector::Distance(Listener->GetActorLocation(),Point));
+    if (Distance>=5000.f) return false;
+    // The pane attenuation follows the camera through the tail. Do not attenuate it twice.
+    const float Gain=Pane ? .14f : MaterialSets[Group].Gain*(1.f-Distance/5000.f);
     auto* Bank=World->GetSubsystem<UPryorsPanelAudio>();
     if (!Bank) return false;
     Bank->Prepare();
     const int32 Index=Bank->Next(Group);
     auto* Wave=Bank->Samples[Index].Get();
     if (!Wave) return false;
-    UGameplayStatics::PlaySoundAtLocation(Owner,Wave,Point,MaterialSets[Group].Gain*Scale,1.f,0.f,PryorsSfx::Direction());
+    UGameplayStatics::PlaySoundAtLocation(Owner,Wave,Point,Gain,1.f,0.f,Pane ? PaneDirection() : PryorsSfx::Direction());
+#if !UE_BUILD_SHIPPING
+    if (Pane && FParse::Param(FCommandLine::Get(),TEXT("PryorsMaterialsProbe")))
+        UE_LOG(LogTemp,Display,TEXT("GLASS_3D %s distance=%.0f gain=%.2f"),*Wave->GetName(),Distance,Gain);
+#endif
     return true;
 }

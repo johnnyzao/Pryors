@@ -157,6 +157,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
 - The player's own shot never gets quieter. Birds and wind never cover footsteps.
 - In Porto/Gaia, Marina and the TestZone, the Environment control carries the breeze, leaves, occasional birds and distant road traffic. Buildings soften the street. No simulated footsteps, gunfire, alarms or other combat cues.
+- [Breaking glass](../../Assets/Shared/Audio/GlassBreaks/README.md) uses the approved field recordings 11 and 12 for small panes and 13, 14 and 15 for large panes. Each listener draws a take with equal probability within its size. Keep the pharmacy cabinet's first crack separate. Glass hit by gunfire comes from the impact point for everyone, including the shooter. A shot through several panes of one car sounds at the first pane.
 - Method: [Sound](../Rules/Sound.md) and [pryors-sound](../../.agents/skills/pryors-sound/SKILL.md).
 
 ## The only reference

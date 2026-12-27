@@ -230,7 +230,8 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     if (!Local) return;
     LoadMatchSettings();
 #if !UE_BUILD_SHIPPING
-    if ((FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) ||
+    if ((FParse::Param(FCommandLine::Get(),TEXT("PryorsMaterialsProbe")) ||
+         FParse::Param(FCommandLine::Get(),TEXT("PryorsHitDistanceProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("PryorsRimProbe")) ||
          FParse::Param(FCommandLine::Get(),TEXT("PryorsSliceTest"))) &&
         GetNetMode()==NM_Standalone)
@@ -1184,6 +1185,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     TArray<FContacts,TInlineAllocator<7>> Contacts;
     TArray<AActor*,TInlineAllocator<7>> Counted;
     TArray<const UPrimitiveComponent*,TInlineAllocator<7>> Struck;
+    TArray<const APryorsCar*,TInlineAllocator<2>> BrokenCars;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
     const auto Open=ShotSpread();
@@ -1208,7 +1210,14 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             auto* Car=Cast<APryorsCar>(Hit.GetActor());
             if (!Car || !Car->BreakPane(Address)) break;
             ++Panes;
-            Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,false,true,false,false);
+            // Keep every visible break, but one shot through a car has a single audible origin.
+            uint8 Detail=PryorsContact::GlassDebris;
+            if (!BrokenCars.Contains(Car))
+            {
+                BrokenCars.Add(Car);
+                Detail=Car->IsSidePane(Address) ? PryorsContact::SmallGlass : Kind;
+            }
+            Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Detail,false,true,false,false);
         }
         const FVector Contact=Hit.bBlockingHit ? FVector(Hit.ImpactPoint) : End;
         if (Visual)
@@ -1232,7 +1241,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         if (auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>();
             Home && Home->Raid.Shot(*this,FMath::ClosestPointOnSegment(Start,Path.Origin,Contact),Contact))
         {
-            Impact(FVector_NetQuantize10(Contact),Hit.bBlockingHit ? FVector(Hit.ImpactNormal) : -Direction,PryorsContact::Glass,false,true,false,false);
+            Impact(FVector_NetQuantize10(Contact),Hit.bBlockingHit ? FVector(Hit.ImpactNormal) : -Direction,PryorsContact::SmallGlass,false,true,false,false);
         }
         if (!Hit.bBlockingHit) continue;
         AActor* Surface=Hit.GetActor();
@@ -1271,6 +1280,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         }
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
+        if (Kind==PryorsContact::Glass && !Vehicle) Kind=PryorsContact::GlassSize(Hit);
         Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,PryorsContact::Keeps(Surface),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));

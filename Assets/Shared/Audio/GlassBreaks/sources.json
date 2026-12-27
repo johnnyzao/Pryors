@@ -1,0 +1,64 @@
+{
+  "flow": "8lYFvlrJ9g8uHpk3SQQi",
+  "model": "eleven_text_to_sound_v3",
+  "duration_seconds": 0.8,
+  "prompt_influence": 0.5,
+  "approved": {
+    "Small1": {
+      "proposal": "04",
+      "label": "Sharp snap",
+      "sha256": "fad6bde1b4c2229c0417aa0fbc7f4dd8c7b90564622d8d8a6e2043a2bc70c837",
+      "sources": [
+        {
+          "id": "F1J9Wr8bBOojdLOYuNZk",
+          "prompt": "Small glass pane breaking once with an immediate crisp bright snap and a short delicate scattering of high tinkling fragments fading fast, close-mic, dry"
+        },
+        {
+          "id": "mLmpI8nOVLSjRyaEyajX",
+          "prompt": "Small glass pane breaking once with an immediate crisp bright snap and a short delicate scattering of high tinkling fragments fading fast, close-mic, dry"
+        }
+      ]
+    },
+    "Small2": {
+      "proposal": "07",
+      "label": "Fine slivers",
+      "sha256": "0fe2439cd7ba4db83a12993ea7e6ca06e070a7e7f98d65c1a01866dae435ec60",
+      "sources": [
+        {
+          "id": "Wcn8lv1xh9zv1lryFYmi",
+          "prompt": "A narrow glass display shelf breaks once, a crisp sharp crack releasing a delicate staggered scatter of ringing glass chips, close-mic, dry"
+        },
+        {
+          "id": "O1ce2TZOhiMv21TwV0Ox",
+          "prompt": "Broad tall shopfront glass giving way all at once, deep brittle crunch swelling into a long rippling shower of large glass shards clattering down, close-mic, dry"
+        }
+      ]
+    },
+    "Large1": {
+      "proposal": "05",
+      "label": "Long cascade",
+      "sha256": "698265d66ce08506527f47afb854691ed505eec275886562fd43d18947a91263",
+      "sources": [
+        {
+          "id": "rQ5LqMr0BWZngptHOHBc",
+          "prompt": "Large storefront glass sheet collapsing in one broad heavy crash, sustained rolling shower of bright shards and a deep crumbling centre, close-mic, dry"
+        }
+      ]
+    },
+    "Large2": {
+      "proposal": "09",
+      "label": "Heavy collapse",
+      "sha256": "d3fef64fd3460e5b6dd1bcafd5fdb0b134e9bd8dd07304f364dc6589aa593a3e",
+      "sources": [
+        {
+          "id": "h4vvB1T11yuwkDQJxgM5",
+          "prompt": "Large plate glass panel caves in once, abrupt solid low impact spreading into a continuous heavy rolling cascade of sharp falling fragments, close-mic, dry"
+        },
+        {
+          "id": "8wFEG15hjjuf6dc0P1Ci",
+          "prompt": "Broad tall shopfront glass giving way all at once, deep brittle crunch swelling into a long rippling shower of large glass shards clattering down, close-mic, dry"
+        }
+      ]
+    }
+  }
+}

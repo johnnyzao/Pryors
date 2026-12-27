@@ -38,6 +38,26 @@ namespace PryorsContact
         }
     }
 
+    static uint8 PaneSize(const FVector& Size)
+    {
+        const double Area=FMath::Max3(Size.X*Size.Y,Size.X*Size.Z,Size.Y*Size.Z);
+        return SmallPane(Area) ? SmallGlass : uint8(Glass);
+    }
+
+    uint8 GlassSize(const FHitResult& Hit)
+    {
+        const auto* Mesh=Hit.GetComponent();
+        if (!Mesh) return Glass;
+        if (const auto* Batch=Cast<UInstancedStaticMeshComponent>(Mesh))
+        {
+            FTransform Pose;
+            if (Batch->GetStaticMesh() && Batch->GetInstanceTransform(Hit.Item,Pose,true))
+                return PaneSize(Batch->GetStaticMesh()->GetBoundingBox().GetSize()*Pose.GetScale3D().GetAbs());
+            return Glass;
+        }
+        return PaneSize(Mesh->CalcBounds(FTransform(FQuat::Identity,FVector::ZeroVector,Mesh->GetComponentScale())).BoxExtent*2.);
+    }
+
     uint8 Surface(const FHitResult& Hit,bool AudioDetail)
     {
         const auto* Actor=Hit.GetActor();
@@ -87,7 +107,8 @@ namespace PryorsContact
                     First=T;
                     Hit.ImpactPoint=Pose.TransformPosition(Local);
                     Hit.ImpactNormal=Normal;
-                    Kind=Material;
+                    Kind=AudioDetail && Material==Glass
+                        ? PaneSize(Bounds.GetSize()*Pose.GetScale3D().GetAbs()) : Material;
                 };
                 // Foz street kits share one palette material. The local +Y faces
                 // below follow the pane, bars and shutter in Tools/foz_parts.py.

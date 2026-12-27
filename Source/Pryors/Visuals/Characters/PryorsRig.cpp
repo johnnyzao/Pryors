@@ -1225,7 +1225,8 @@ void APryorsCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector
     const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
     if (bFixed && Ammo!=PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)
         PryorsBulletMarks::Add(GetWorld(),Point,Normal,Point-ShotOrigin(),Visual,Ammo);
-    if (IsLocallyControlled())
+    if (Surface==PryorsContact::GlassDebris) return;
+    if (IsLocallyControlled() && Visual!=PryorsContact::Glass && !bLamp)
         UPryorsPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
     else
         UPryorsPanelAudio::PlayAt(this,Point,Surface,bTyre,bLamp,bCarPanel);

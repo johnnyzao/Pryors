@@ -1,0 +1,82 @@
+{
+  "format": "Freesound HQ MP3",
+  "license": "CC0 1.0",
+  "approved": {
+    "Small1": {
+      "proposal": "11",
+      "label": "Small pane",
+      "source": {
+        "author": "MikaF",
+        "url": "https://freesound.org/people/MikaF/sounds/163364/",
+        "source": "https://cdn.freesound.org/previews/163/163364_170404-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "d4c57040361150eb4cff3bf51ccf674236900a18b66a3c1b044d10f6f842e3ad"
+      },
+      "source_start_seconds": 11.924,
+      "excerpt_seconds": 0.715,
+      "seconds": 0.7205,
+      "sha256": "634d339a46cbaa0daee2f0b4186f460cb7651b8fe576b6ae8dedbda7ad6fc38f"
+    },
+    "Small2": {
+      "proposal": "12",
+      "label": "Window crack",
+      "source": {
+        "author": "gevaroy",
+        "url": "https://freesound.org/people/gevaroy/sounds/173615/",
+        "source": "https://cdn.freesound.org/previews/173/173615_1647179-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "b5a102b8ab2a604ff41fd37b4a4159a4018bd6cee8893d40d9afda361ab6b833"
+      },
+      "source_start_seconds": 0.024,
+      "excerpt_seconds": 0.6,
+      "seconds": 0.6055,
+      "sha256": "16e42bd419dbd745c4f10f44b5b09de539633bc683916ca1e681d49bdd4d93d8"
+    },
+    "Large1": {
+      "proposal": "13",
+      "label": "Indoor window",
+      "source": {
+        "author": "gevaroy",
+        "url": "https://freesound.org/people/gevaroy/sounds/173559/",
+        "source": "https://cdn.freesound.org/previews/173/173559_1647179-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "036ebc8b5208edb3a38ac93ea78b72370cb000b83fb3d851d30c38418b81aeae"
+      },
+      "source_start_seconds": 0.129,
+      "excerpt_seconds": 1.66,
+      "seconds": 1.6655,
+      "sha256": "0194086c82b8f2495b3071187f5d4a47092d141eeb51746f4b263d2edc6f83e8"
+    },
+    "Large2": {
+      "proposal": "14",
+      "label": "Glass smash",
+      "source": {
+        "author": "chewiesmissus",
+        "url": "https://freesound.org/people/chewiesmissus/sounds/244238/",
+        "source": "https://cdn.freesound.org/previews/244/244238_3156517-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "f70db0f3705b1c5344d2bf841cfb2e65287d7ecca2c55d4692fa45e11d0eb456"
+      },
+      "source_start_seconds": 0.285,
+      "excerpt_seconds": 1.22,
+      "seconds": 1.2255,
+      "sha256": "a7a82ac0a3ef27d1ebd3aab6a5e28f0335ecb13ad999a65bf82928555a91cbb2"
+    },
+    "Large3": {
+      "proposal": "15",
+      "label": "Plate on wood",
+      "source": {
+        "author": "egomassive",
+        "url": "https://freesound.org/people/egomassive/sounds/536763/",
+        "source": "https://cdn.freesound.org/previews/536/536763_1415754-hq.mp3",
+        "license": "https://creativecommons.org/publicdomain/zero/1.0/",
+        "sha256": "b8a7d8cdadc7e1af3ec0fd58af81deab1acdaba9d6604059dfe513f196dc5e64",
+        "credit": "egomassive and Craig Smith"
+      },
+      "source_start_seconds": 0,
+      "excerpt_seconds": 2.1,
+      "seconds": 2.1055,
+      "sha256": "7fabc6f66aeec6634718df76a242c0566a93a8fc1e981f26726f09394451ad36"
+    }
+  }
+}

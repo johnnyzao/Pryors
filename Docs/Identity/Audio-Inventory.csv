@@ -801,3 +801,12 @@ Knock Cinema;Damage B;Content/Pryors/Audio/Knock/Knock_Damage_B.uasset;Assets/Sh
 Knock Cinema;Damage C;Content/Pryors/Audio/Knock/Knock_Damage_C.uasset;Assets/Shared/Audio/Knock/Knock_Damage_C.wav;0.240;No;aef3e727b20548d97048c6fd983f5e5fbcf4f0c27e8850fb6939163c7f0aa768
 Locker;Locker door open;Content/Pryors/Audio/Locker/Locker_Open.uasset;Assets/Shared/Audio/Locker/Locker_Open.wav;0.3600;No;7e8750e5eb3f82543e3fe6cd403ae3f3c3acbab641e1eb1ebcec867ac6fa2c5a
 Locker;Locker door close;Content/Pryors/Audio/Locker/Locker_Close.uasset;Assets/Shared/Audio/Locker/Locker_Close.wav;0.3600;No;e68f5f2a564948f1a50c6ebf0161b75903d3014c14be98c70706b35f26b0741a
+Glass breaks;Small glass 04;Content/Pryors/Audio/GlassBreaks/Small1.uasset;Assets/Shared/Audio/GlassBreaks/Small1.wav;0.627;No;f587ca7ef57d543ec2d5347198b18e955168455861f5ea55b3896dba3f967e29
+Glass breaks;Small glass 07;Content/Pryors/Audio/GlassBreaks/Small2.uasset;Assets/Shared/Audio/GlassBreaks/Small2.wav;0.70525;No;6a42a5edb2dcbd751f14a7bec02ccc4fc1de170bc6a8d8aeb07238f6b746228a
+Glass breaks;Large glass 05;Content/Pryors/Audio/GlassBreaks/Large1.uasset;Assets/Shared/Audio/GlassBreaks/Large1.wav;1.307;No;297e87f3407b2a5cd368967755821cca1cd1e2ad2a0ca1bf36895e1df0855cdf
+Glass breaks;Large glass 09;Content/Pryors/Audio/GlassBreaks/Large2.uasset;Assets/Shared/Audio/GlassBreaks/Large2.wav;1.39525;No;a95df968b2c6e8e094bd9f0221332b4134947240cd9befbb123467ed67dec654
+Real glass breaks;Small glass 11;Content/Pryors/Audio/GlassBreaks/Real/Small1.uasset;Assets/Shared/Audio/GlassBreaks/Real/Small1.wav;0.7205;No;b0603f461ff97f86eb953b660016105b66c4b6ce71b9838e3f0d69e03f95a62d
+Real glass breaks;Small glass 12;Content/Pryors/Audio/GlassBreaks/Real/Small2.uasset;Assets/Shared/Audio/GlassBreaks/Real/Small2.wav;0.6055;No;7b6b355cabd901c75a48eba8fd5679bcbda867f2b85689a711744ee4723ae16a
+Real glass breaks;Large glass 13;Content/Pryors/Audio/GlassBreaks/Real/Large1.uasset;Assets/Shared/Audio/GlassBreaks/Real/Large1.wav;1.6655;No;a96d63319d0f5fcfb547a2b1e5d9292d189614c70ee3b2a4783291efd9d2450f
+Real glass breaks;Large glass 14;Content/Pryors/Audio/GlassBreaks/Real/Large2.uasset;Assets/Shared/Audio/GlassBreaks/Real/Large2.wav;1.2255;No;146183a7af8252fb551fda21ccd777aae12afbf188099b4ee422f6adb4a10ec2
+Real glass breaks;Large glass 15;Content/Pryors/Audio/GlassBreaks/Real/Large3.uasset;Assets/Shared/Audio/GlassBreaks/Real/Large3.wav;2.1055;No;e6b98e201a53de8b49dfa462eaf1232b127ecadf3e4a85fe9df0c7c1162ef516

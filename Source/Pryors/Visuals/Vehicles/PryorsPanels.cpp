@@ -97,6 +97,13 @@ UStaticMeshComponent* APryorsCar::ContactPart(int32 Part) const
     return FleetParts.IsValidIndex(Part) ? FleetParts[Part].Get() : nullptr;
 }
 
+bool APryorsCar::IsSidePane(uint64 Anchor) const
+{
+    const int32 Part=PitPart(Anchor,FleetVariant);
+    // Front and rear use bits 1 and 2. Doors and quarter windows start at 4.
+    return Panels && Panels->HasSource(Part) && Panels->Source(Part).Pane(PitFace(Anchor))>=4;
+}
+
 bool APryorsCar::IsAudioLamp(uint64 Anchor) const
 {
     if (!Panels) return false;

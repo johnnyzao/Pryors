@@ -513,8 +513,8 @@ void APryorsCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_Net
     ImpactAge=0.f;
     ImpactStrength=Strength/255.f;
     ImpactDirection=Normal;
-    PryorsContact::ShowCar(GetWorld(),Point,Normal,Surface,ImpactStrength);
-    const bool Glazed=Surface==PryorsContact::Glass;
+    PryorsContact::ShowCar(GetWorld(),Point,Normal,PryorsContact::Look(Surface),ImpactStrength);
+    const bool Glazed=PryorsContact::Look(Surface)==PryorsContact::Glass;
     FPryorsArc::Emit(*this,Glazed ? EPryorsCue::Glass : EPryorsCue::Crash,Point,4500.f);
     if (!CrashSound || !PryorsSfx::CanPlay(GetWorld())) return;
     const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
@@ -525,7 +525,7 @@ void APryorsCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_Net
         if (Distance>=4500.f) return;
         // Full level for the people in the car, gone at the same distance as the crash.
         if (Glazed)
-            if (auto* Shards=PryorsSfx::Load(TEXT("GT_Glass")))
+            if (auto* Shards=UPryorsPanelAudio::GlassBreak(GetWorld(),Surface==PryorsContact::SmallGlass))
                 UGameplayStatics::PlaySoundAtLocation(this,Shards,Point,
                     (.27f+.48f*ImpactStrength)*FMath::Min(1.f,(4500.f-Distance)/3500.f),1.f,0.f,PryorsSfx::Direction());
         UGameplayStatics::PlaySoundAtLocation(this,CrashSound,Point,Gain*(1.f-Distance/4500.f),1.f,0.f,PryorsSfx::Direction());
@@ -833,7 +833,8 @@ FVector APryorsCar::SweepDrive(const FVector& From,const FVector& To,FRotator& F
         const float Strength=FMath::Clamp(Contact.Closing/2950.f,0.f,1.f);
         FHitResult Visual=Hit;
         Visual.TraceStart=Hit.ImpactPoint+Normal*145.;
-        if (!Pane) PryorsContact::Dress(World,Visual,Finish);
+        if (!Pane) PryorsContact::Dress(World,Visual,Finish,true);
+        else Finish=PryorsContact::GlassSize(Hit);
         WallImpact(Visual.ImpactPoint,Visual.ImpactNormal,Finish,uint8(FMath::RoundToInt(Strength*255.f)));
         // An oblique corner can rotate the chassis against a wall as well.
         const FVector Arm=Hit.ImpactPoint-Hit.Location;

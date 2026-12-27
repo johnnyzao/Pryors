@@ -24,6 +24,7 @@
 #include "EngineUtils.h"
 #include "Misc/FileHelper.h"
 #include "TimerManager.h"
+namespace PryorsMaterialsTest { void Start(UWorld* World); }
 #endif
 
 namespace PryorsSfx
@@ -273,7 +274,8 @@ namespace PryorsSfx
     void Route(USoundBase* Sound)
     {
         if (!Sound || !IsInGameThread() || IsRunningDedicatedServer()) return;
-        const E Setting=Category(Sound->GetName());
+        const E Setting=Sound->GetOutermost()->GetName().StartsWith(TEXT("/Game/Pryors/Audio/GlassBreaks/"))
+            ? E::Impacts : Category(Sound->GetName());
         auto* Class=ChannelClass(Setting);
         if (Sound->SoundClassObject==Class) return;
         Sound->SoundClassObject=Class;
@@ -511,7 +513,7 @@ namespace PryorsSfx
                 Play(3.8f,TEXT("Hard1"),.21f);
                 Play(4.2f,TEXT("Equip"),.68f);
             }
-            else if (bMaterials) {}
+            else if (bMaterials) PryorsMaterialsTest::Start(World);
             else if (bDistance && World->GetMapName().EndsWith(TEXT("TestZone")))
             {
                 // Body near/far, then head near/far. Repeat over the same shot.

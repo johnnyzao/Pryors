@@ -7,6 +7,8 @@
 #include "PryorsCharacter.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsSfx.h"
+#include "PryorsPanelAudio.h"
+#include "PryorsContact.h"
 #include "PryorsLootGesture.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -466,12 +468,20 @@ void APryorsFieldCache::SoundGlass(bool bBreaks)
     const FVector At=(Stand*GetActorTransform()).TransformPosition(FVector(Pane->X,Struck.X,Struck.Y));
     FPryorsArc::Emit(*this,EPryorsCue::Glass,At,FurnitureReach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
-    // Three takes of each, never the same one twice in a row.
-    GlassTake=uint8(GlassTake ? 1+(GlassTake-1+FMath::RandRange(1,2))%3 : FMath::RandRange(1,3));
-    const FString Name=FString::Printf(TEXT("Glass_%s_%d"),bBreaks ? TEXT("Break") : TEXT("Crack"),GlassTake);
-    auto* Cue=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/Glass/%s.%s"),*Name,*Name));
+    USoundWave* Cue=nullptr;
+    if (bBreaks)
+    {
+        const double Area=(Pane->Left[1]-Pane->Left[0])*(Pane->Height[1]-Pane->Height[0]);
+        Cue=UPryorsPanelAudio::GlassBreak(GetWorld(),PryorsContact::SmallPane(Area));
+    }
+    else
+    {
+        GlassTake=uint8(GlassTake ? 1+(GlassTake-1+FMath::RandRange(1,2))%3 : FMath::RandRange(1,3));
+        const FString Name=FString::Printf(TEXT("Glass_Crack_%d"),GlassTake);
+        Cue=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/Glass/%s.%s"),*Name,*Name));
+        if (Cue) PryorsSfx::Route(Cue);
+    }
     if (!Cue) return;
-    PryorsSfx::Route(Cue);
     UGameplayStatics::PlaySoundAtLocation(this,Cue,At,
         FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
 }

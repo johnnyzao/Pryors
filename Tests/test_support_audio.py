@@ -36,15 +36,20 @@ class SupportBank(unittest.TestCase):
         panel_folder = ROOT / 'Assets/Vehicles/Audio/PanelsV4'
         self.assertEqual({ROOT / r['Fonte WAV'] for r in panels}, set(panel_folder.glob('*.wav')))
         panel_player = (ROOT / 'Source/Pryors/Audio/PryorsPanelAudio.cpp').read_text(encoding='utf-8')
-        self.assertIn('/Game/Pryors/Audio/PanelsV4/', panel_player)
+        self.assertNotIn('/Game/Pryors/Audio/PanelsV4/', panel_player)
+        self.assertIn('/Game/Pryors/Audio/GlassBreaks/Real/', panel_player)
+        self.assertIn('/Game/Pryors/Audio/GlassBreaks/', routing)
+        breaks = [r for r in rows if '/GlassBreaks/Real/' in r['Pacote Unreal']]
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in breaks},
+                         {'Small1', 'Small2', 'Large1', 'Large2', 'Large3'})
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
         lamps = [r for r in rows if '/HeadlightsV1/' in r['Pacote Unreal']]
         self.assertEqual({Path(r['Fonte WAV']).stem for r in lamps}, {f'Lamp{i}' for i in range(1, 5)})
         self.assertNotIn('/Game/Pryors/Audio/HeadlightsV1/', panel_player)
         self.assertIn('/Game/Pryors/Audio/Materials11/', panel_player)
-        self.assertIn('TEXT("Lamp"),4,.78f,false', panel_player)
+        self.assertNotIn('TEXT("Lamp")', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
-        for row in new + v3 + panels + lamps:
+        for row in new + v3 + panels + lamps + breaks:
             path = ROOT / row['Fonte WAV']
             package = ROOT / row['Pacote Unreal']
             self.assertTrue(package.is_file(), package)

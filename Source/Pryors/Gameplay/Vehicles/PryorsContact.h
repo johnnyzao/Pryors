@@ -13,7 +13,9 @@ namespace PryorsContact
     // Same order as the four existing sounds in the Bay.
     enum ESurface : uint8 { Stone, Metal, Glass, Wood, Count };
     // Keep the four visual finishes stable. Only local impact audio needs finer detail.
-    constexpr uint8 Brick=Count+1, Unmapped=Count+2;
+    constexpr uint8 Brick=Count+1, Unmapped=Count+2, SmallGlass=Count+3, GlassDebris=Count+4;
+    constexpr bool SmallPane(double AreaCm2) { return AreaCm2>0. && AreaCm2<6000.; }
+    uint8 GlassSize(const FHitResult& Hit);
     uint8 Surface(const FHitResult& Hit,bool AudioDetail=false);
     void Resolve(UWorld* World,const FVector& Start,const FVector& End,FCollisionQueryParams Params,
                  FHitResult& Hit,uint8& Kind,uint64& Address,bool AudioDetail=false,double SecondsAgo=0.);
@@ -30,7 +32,7 @@ namespace PryorsContact
     // Chips of a shot. Marks are drawn by PryorsBulletMarks.
     void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind);
     // The four visual finishes only: brick and unknown surfaces look like stone.
-    inline uint8 Look(uint8 Kind) { return Kind==Brick || Kind==Unmapped ? uint8(Stone) : Kind; }
+    inline uint8 Look(uint8 Kind) { return Kind==SmallGlass || Kind==GlassDebris ? uint8(Glass) : Kind==Brick || Kind==Unmapped ? uint8(Stone) : Kind; }
     // Scenery that never moves and can keep a mark.
     bool Keeps(const AActor* Actor);
     // Splinters of glass that fly, fall and glint on the ground. Strength 0..1.

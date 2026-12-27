@@ -37,6 +37,7 @@ FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-pryorsunlock" in ue.SystemLibrary.get_command_line().lower()
 LOOT_DRAG = "-pryorslootdrag" in ue.SystemLibrary.get_command_line().lower()
+REAL_GLASS = "-pryorsrealglass" in ue.SystemLibrary.get_command_line().lower()
 GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
@@ -60,6 +61,9 @@ elif LOOT_DRAG:
     # Same names as Cue in PryorsShelfSweep.cpp.
     BANK = BANK.with_name("LootDrag")
     NAMES = ["LootDrag_Notes", "LootDrag_Notes_Close", "LootDrag_Gold", "LootDrag_Gold_Close"]
+elif REAL_GLASS:
+    BANK = BANK.with_name("GlassBreaks") / "Real"
+    NAMES = ["Small1", "Small2", "Large1", "Large2", "Large3"]
 elif GLASS:
     # Same names and take count as SoundGlass in PryorsFieldCache.cpp.
     BANK = BANK.with_name("Glass")
@@ -131,6 +135,8 @@ def destination(name):
         return DEST + "/Unlock"
     if LOOT_DRAG:
         return DEST + "/LootDrag"
+    if REAL_GLASS:
+        return DEST + "/GlassBreaks/Real"
     if GLASS:
         return DEST + "/Glass"
     if GRENADES:

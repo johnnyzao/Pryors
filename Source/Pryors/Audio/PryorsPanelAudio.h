@@ -13,6 +13,7 @@ class UPryorsPanelAudio : public UWorldSubsystem
     GENERATED_BODY()
 public:
     void Prepare();
+    static USoundWave* GlassBreak(UWorld* World,bool bSmall);
     static void NoteLocalShot(UWorld* World);
     bool HasRecentShot(double Now) const { return Now>=LastShotTime && Now-LastShotTime<.35; }
     static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false,bool CarPanel=true);
