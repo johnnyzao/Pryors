@@ -14,12 +14,8 @@ namespace PryorsLootReveal
     inline constexpr double Travel=.8, Drop=.15, Fall=.30, Falls=.62, Ready=Drop+Fall;
     // The picture settles in its cell, and the price leaves it.
     inline constexpr double Lock=.26, Paid=.30;
-    // No container takes longer than this. Fuller ones speed up as a whole.
-    inline constexpr double Longest=6.;
-    // Dropped bags and bodies last 120 s, so they are searched in half the time.
-    inline constexpr double BagPace=.5;
-    // Length of the count, by PryorsFieldGrid::ERarity.
-    inline constexpr double Waits[]={.28,.28,.40,.65,.85,1.15};
+    // One count per item. The next drawer's original fall already fills the gap between counts.
+    inline constexpr double Duration=.50, MinInterval=.57, MaxInterval=.97;
     inline constexpr int MostStages=3;
 
     // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
@@ -99,15 +95,8 @@ namespace PryorsLootReveal
         return 1.-Left*Left*Left;
     }
 
-    // Multiplies every time of a container whose steps add up to Total seconds.
-    constexpr double Pace(double Total,bool bBag)
-    {
-        const double Wanted=bBag ? BagPace : 1.;
-        return Total*Wanted>Longest ? Longest/Total : Wanted;
-    }
-
     constexpr int Rank(int Rarity) { return Rarity<0 ? 0 : Rarity>5 ? 5 : Rarity; }
-    constexpr double WaitFor(int Rarity) { return Waits[Rank(Rarity)]; }
+    constexpr double WaitFor(int) { return Duration; }
 
     // The count goes through every rarity from Common to the real one. Each step jumps and then slows down.
     struct FClimb { int Step=0; double Ease=0; };
@@ -174,7 +163,9 @@ namespace PryorsLootReveal
             return true;
         }
         // The reels have landed and the next item is counting.
-        bool Counts() const { return !bPulling; }
+        bool Counts() const { return !bPulling && Spent>=0.; }
+        // Keep the remaining part of the frame. Waiting reels continue to spin in place.
+        void Next(double Interval) { Spent-=Interval-Duration; }
         // Nobody looking: the item in progress starts over.
         void Pause() { Spent=0; }
     };

@@ -47,6 +47,11 @@ struct FPryorsFieldProbeAccess
         return PC.ApplyCombatKit(Runner,Choice);
     }
     static TArray<int32>& Keys(APryorsPlayerController& PC) { return PC.FieldShortcuts; }
+    static int32 OpenLoot(APryorsPlayerController& PC,APryorsFieldCache* Box)
+    {
+        PC.RequestField(uint8(PryorsFieldInventoryUI::EMode::Loot),Box);
+        return PC.FieldRequest;
+    }
     static int32 NextRequest(APryorsPlayerController& PC) { return ++PC.FieldRequest; }
     static TArray<FPryorsFieldItem>& Pack(APryorsPlayerController& PC) { return PC.FieldPack; }
     static TArray<FPryorsFieldItem>& Equipment(APryorsPlayerController& PC) { return PC.FieldEquipment; }
@@ -203,6 +208,7 @@ namespace
     void State(APryorsPlayerController& PC,APryorsCharacter& Runner,int32 Seq,bool bOk)
     {
         const FView View=PC.FieldView();
+        const auto* Counting=View.Reels.FindByPredicate([](const FReel& Reel){return Reel.Step!=INDEX_NONE;});
         const FItem* Candidate=Named(View.Pack,Shipyard::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
         const FItem* Grenade=View.Pack.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
@@ -229,7 +235,7 @@ namespace
         }
         UE_LOG(LogTemp,Display,TEXT("PRYORS_FIELD_PROBE seq=%d ok=%d ready=%d view=%d cursor=%d ")
             TEXT("w=%d shift=%d pawn_speed=%d crouched=%d vz=%d ride=%d car_speed=%d driver=%d boot_open=%d ammo=%d design=%d ")
-            TEXT("pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
+            TEXT("reveal_cell=%d reels=%d world_ms=%d pending=%d confirm_delete=%d pack=%d external=%d weapon=%d weapon_cell=%d primary=%d hot3=%d selected=%d dragged=%d can_drop=%d ")
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d bonus=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
@@ -240,7 +246,8 @@ namespace
             FMath::RoundToInt32(Runner.GetVelocity().Z),int32(Runner.Ride!=nullptr),
             Runner.Ride ? FMath::RoundToInt(Runner.Ride->Speed) : 0,int32(Runner.Ride && Runner.Ride->Driver==&Runner),
             int32(Boot && Boot->bOpen),Runner.Ammo(),int32(Runner.DesignIndex()),
-            View.PendingDelete,int32(Runner.bConfirmDelete),View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
+            Counting ? Counting->Cell : -1,View.Reels.Num(),
+            FMath::RoundToInt32(Runner.GetWorld()->GetTimeSeconds()*1000.),View.PendingDelete,int32(Runner.bConfirmDelete),View.Pack.Num(),View.External.Num(),Id(Candidate),At(Candidate),Id(Primary),Id(Hot3),View.Selected,
             View.Dragged,int32(View.bCanDrop),Id(PackWide),At(PackWide),Id(ExternalWide),At(ExternalWide),
             Wide ? int32(Wide->Width) : 0,Wide ? int32(Wide->Height) : 0,
             FreePair(View.Pack),FreePair(View.External),Id(Pills),At(Pills),
@@ -832,6 +839,20 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                     (Both ? Pistol && Pistol->Cell==1 && Runner->SpareCharge==4 && Keys[1]==940002 :
                         !Pistol && Find(Box->Stock,940002));
             }
+        }
+    }
+    else if (Verb==TEXT("reveal") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
+    {
+        // Three reels across two rows. Use normal server access without skipping the search.
+        using namespace PryorsFieldGrid;
+        const FVector At=Runner->GetActorLocation()+Runner->GetActorForwardVector()*100.-FVector(0,0,45);
+        if (auto* Box=APryorsFieldCache::Create(*World,APryorsFieldCache::Crate,At,TEXT("Crate"),
+            {{950001,PryorsTrade::MedicKit,0},{950002,PryorsTrade::Pills,2},{950003,Watch,Columns}}))
+        {
+            Box->SetFurnitureState(1);
+            const int32 Ticket=FPryorsFieldProbeAccess::OpenLoot(Controller,Box);
+            Controller.ServerFieldMove(Ticket,950001,uint8(EZone::Pack),INDEX_NONE);
+            bOk=Controller.FieldOpen() && Box->Stock.Num()==3 && Box->IsHidden(950001);
         }
     }
     else if (Verb==TEXT("fieldbox") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())

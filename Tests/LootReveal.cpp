@@ -9,33 +9,36 @@ using namespace PryorsLootReveal;
 
 #define CHECK(X) do { if (!(X)) { std::printf("FAIL line %d: %s\n",__LINE__,#X); std::exit(1); } } while (0)
 
-static double Run(EShape Kind,const std::vector<int>& Rarities,bool bBag,double Frame,int* Drawers=nullptr)
+static double Run(int Count,double Interval,double Frame,int StagesCount=1)
 {
-    const int Steps=Stages(Kind),Count=int(Rarities.size());
-    double Total=0;
-    int Last=-1;
-    for (int I=0;I<Count;++I)
-    {
-        const int Step=StageOf(I,Count,Steps);
-        CHECK(Step>=Last && Step<Steps);
-        Total+=WaitFor(Rarities[I])+(Step!=Last ? Ready : 0);
-        Last=Step;
-    }
     FClock Clock;
-    Clock.Pace=Pace(Total,bBag);
-    int Drawn=0,Next=0,Before=0;
-    double Time=0;
+    int Next=0,Drawn=0;
+    double Time=0,Start=Ready;
     while (Next<Count)
     {
-        while (Next<Count && Clock.Reveal(StageOf(Next,Count,Steps),Rarities[Next],Drawn)) ++Next;
-        // One drawer at a time, from the bottom, and never an item from a closed one.
-        CHECK(Drawn>=Before && Drawn<=Before+1);
-        if (Next) CHECK(Drawn>StageOf(Next-1,Count,Steps));
-        Before=Drawn;
-        if (Next<Count) { Clock.Spent+=Frame; Time+=Frame; }
-        CHECK(Time<30);
+        const int Step=StageOf(Next,Count,StagesCount);
+        if (Clock.Reveal(Step,Next%6,Drawn))
+        {
+            CHECK(std::abs(Time-Start-Duration)<=Frame+1e-8);
+            ++Next;
+            if (Next<Count && StageOf(Next,Count,StagesCount)==Step)
+            {
+                Clock.Next(Interval);
+                CHECK(!Clock.Counts() && !Clock.bPulling);
+                Start+=Interval;
+            }
+            else Start+=Duration+Ready;
+        }
+        else
+        {
+            CHECK(Drawn==Step+1);
+            if (Clock.Counts()) CHECK(Time+1e-8>=Start);
+            CHECK(Time<Start+Duration+1e-8);
+            Clock.Spent+=Frame;
+            Time+=Frame;
+        }
+        CHECK(Time<35);
     }
-    if (Drawers) *Drawers=Drawn;
     return Time;
 }
 
@@ -44,27 +47,21 @@ int main(int Count,char** Args)
     // Pairs "model shape" read from the furniture itself.
     for (int I=1;I+1<Count;I+=2) CHECK(int(Shape(std::atoi(Args[I])))==std::atoi(Args[I+1]));
 
-    int Opened=0;
-    const double Plain=Run(EShape::Drawers,{0,0,1,1,0},false,1/60.,&Opened);
-    CHECK(Opened==3 && std::abs(Plain-(3*Ready+5*.28))<.12);
-    const double Rich=Run(EShape::Drawers,{1,2,3,4,5},false,1/60.);
-    CHECK(Rich>Plain && Rich<=Longest+.1);
-    CHECK(Run(EShape::Fixed,std::vector<int>(30,0),false,1/60.)<=Longest+.1);
-    CHECK(Run(EShape::Drawers,std::vector<int>(12,5),false,1/30.)<=Longest+.1);
-    CHECK(std::abs(Run(EShape::Fixed,{0,0,3},true,1/60.)-.5*(Ready+1.21))<.08);
-    // The frame rate changes nothing but the last frame.
-    CHECK(std::abs(Run(EShape::Drawers,{1,2,3,4,5},false,1/20.)-Rich)<.12);
-
-    // Closing halfway starts the item in progress over, and the count waits for the drawer.
+    static_assert(Duration==.50 && MinInterval==.57 && MaxInterval==.97);
+    const double Plain=Run(5,MinInterval,1/60.),Rich=Run(5,MaxInterval,1/60.);
+    CHECK(Rich>Plain && Run(30,MinInterval,1/30.)>16.);
+    CHECK(std::abs(Run(5,MaxInterval,1/20.)-Rich)<.051);
+    CHECK(std::abs(Run(1,MinInterval,1/144.)-Ready-Duration)<.007);
+    CHECK(std::abs(Run(3,MinInterval,1/60.,3)-3*(Duration+Ready))<.02);
     FClock Clock;
     int Drawn=0;
     CHECK(!Clock.Reveal(0,5,Drawn) && Drawn==1 && !Clock.Counts());
-    Clock.Spent=Ready+1.;
+    Clock.Spent=Ready+.4;
     CHECK(!Clock.Reveal(0,5,Drawn) && Clock.Counts());
     Clock.Pause();
-    Clock.Spent=1.;
+    Clock.Spent=Duration-.001;
     CHECK(!Clock.Reveal(0,5,Drawn));
-    Clock.Spent=1.2;
+    Clock.Spent=Duration;
     CHECK(Clock.Reveal(0,5,Drawn));
 
     // The count only goes up, passes every rarity up to the real one and ends on the exact price.
@@ -81,7 +78,7 @@ int main(int Count,char** Args)
             Price=Now;
         }
         CHECK(Step==Rarity && Price==3200 && PriceAt(Climb(1,Rarity),Rarity,50000)==50000);
-        CHECK(Rarity<FirstReel || ReelSound[Rarity]<=WaitFor(Rarity));
+        CHECK(WaitFor(Rarity)==Duration && (Rarity<FirstReel || ReelSound[Rarity]>0));
         CHECK(!Rarity || Spin(Rarity)<Spin(Rarity-1));
     }
     // A reel starts above the window, never sinks below its cell, bounces twice and ends straight and still.
@@ -157,5 +154,5 @@ int main(int Count,char** Args)
     // The scale climbs through the drawers and stays at the top.
     CHECK(Semitones(0,0)==0 && Semitones(0,1)==2 && Semitones(1,0)==4 && Semitones(2,9)==16 && Semitones(-1,-1)==0);
     for (int Step=0;Step<12;++Step) CHECK(Semitones(0,Step)<=Semitones(0,Step+1));
-    std::printf("PASS plain %.2f s, rich %.2f s, one press %d, hold %d\n",Plain,Rich,Touch,Hold);
+    std::printf("PASS fast %.2f s, slow %.2f s, one press %d, hold %d\n",Plain,Rich,Touch,Hold);
 }

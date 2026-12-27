@@ -119,6 +119,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - **Interface and map symbols:** simple silhouettes in one colour. Empty slots and the sound icons are flat white, with few wide cuts.
 - **Hit marks:** glove for a knock, bullet hole for a kill, shatter for a shield. Closed.
 - Rarity colours only on the cards of items that have rarity, with no halo.
+- Container loot keeps its [spinning reels](../Heists.md#reel-timing). They drop and bounce together, then stop one at a time. Colour and price climb with the count. Every rarity uses the same half-second count.
 
 ## 3D objects
 

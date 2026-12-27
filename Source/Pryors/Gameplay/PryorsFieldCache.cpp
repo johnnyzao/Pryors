@@ -29,8 +29,12 @@ namespace LootRules=PryorsLootReveal;
 
 namespace
 {
-    // Longer than any normal frame. After this nobody is looking.
-    constexpr double SearchGap=.3;
+    // A long frame (streaming, a capture) is not evidence that the viewer left.
+    bool SearchInterrupted(const UWorld& World,double Last)
+    {
+        constexpr double Grace=.3;
+        return Last<0 || World.GetTimeSeconds()-World.GetDeltaSeconds()-Last>Grace;
+    }
 
     // Until the three drawers are imported one by one, the chest has them in a single mesh.
     bool JoinedDrawers()
@@ -214,17 +218,12 @@ void APryorsFieldCache::BeginSearch()
     // Already in plain sight.
     if (InSight()) return;
     const int32 Steps=LootRules::Stages(Shape());
-    double Total=0;
-    int32 Last=INDEX_NONE;
     for (int32 I=0;I<Stock.Num();++I)
     {
         const int32 Step=LootRules::StageOf(I,Stock.Num(),Steps);
         Hidden.Add(Stock[I].Id);
         Shelf.Add(Stock[I].Id,uint8(Step));
-        Total+=LootRules::WaitFor(RarityOf(Stock[I]))+(Step!=Last ? LootRules::Ready : 0.);
-        Last=Step;
     }
-    Clock.Pace=LootRules::Pace(Total,Kind==Person || Kind==VehicleCargo);
     SearchPace=float(Clock.Pace);
 }
 
@@ -233,7 +232,7 @@ void APryorsFieldCache::Search()
     if (!HasAuthority() || Kind==Safe) return;
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
-    if (SearchedAt<0 || Step>SearchGap)
+    if (SearchInterrupted(*GetWorld(),SearchedAt))
     {
         Clock.Pause();
         Counted=0;
@@ -258,6 +257,8 @@ void APryorsFieldCache::Search()
                 }
                 break;
             }
+            if (Hidden.Num()>1 && Shelf.FindRef(Hidden[1])<Opened)
+                Clock.Next(FMath::FRandRange(LootRules::MinInterval,LootRules::MaxInterval));
         }
         Hidden.RemoveAt(0);
     }
@@ -281,7 +282,7 @@ TArray<FPryorsClosedItem> APryorsFieldCache::Closed() const
         Entry.Cell=Item->Cell;
         Entry.Width=Def.Width;
         Entry.Height=Def.Height;
-        Entry.bFalling=Step==Drawn-1 && !Clock.Counts();
+        Entry.bFalling=Step==Drawn-1 && Clock.bPulling;
         if (Glow && Id==Counted)
         {
             Entry.Lit=Glow;
@@ -512,7 +513,7 @@ void APryorsFieldCache::Tick(float Delta)
 {
     Super::Tick(Delta);
     const double Now=GetWorld()->GetTimeSeconds();
-    if (HasAuthority() && Glow && Now-SearchedAt>SearchGap) Publish(Drawn,0);
+    if (HasAuthority() && Glow && SearchInterrupted(*GetWorld(),SearchedAt)) Publish(Drawn,0);
     bool bMoving=false;
     for (int32 Group=0;Group<Groups;++Group)
     {

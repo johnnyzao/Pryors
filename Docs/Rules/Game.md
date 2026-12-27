@@ -2,6 +2,12 @@
 
 The [base and the city, with the Porto/Gaia and Marina maps,](../../Docs/OpenBay.md) are the reference for the main mode. The base is private and stays outside the servers. The city has three playable profiles with their own objectives, thief, police and civilian with a job and reports. Loot is sold on the marked strip of the loading dock or at the side counter. A bridge on the map is not an extraction exit. Preserve the activities of the other players when someone joins, leaves or extracts. The game tests of the suite run in the TestZone, including the sessions with several clients. The only playable destinations are the private base, Porto/Gaia, Marina, the Wardrobe and the TestZone. Open the menu with `Tools/Pryors.ps1 Live -Menu` or the game shortcut in the project root. Use `Tools/Pryors.ps1 Live -Base` to enter the base directly.
 
+### Loot reel timing
+
+Keep the original [container reels](../Heists.md#reel-timing), including the drop, two bounces, spinning pictures, rarity steps, price count, sounds and final settling motion. Timing changes alone must preserve these effects and the existing item order.
+
+Every rarity counts for **0.50 s**. Start the first count **0.45 s** after each drawer starts opening. Within one drawer, the server chooses **0.57–0.97 s between count starts**. Never add that interval on top of the count or the next drawer's landing. Do not accelerate full containers, bags or bodies. Keep unrevealed items on the server until their reels stop. Verify changes with the [clock and TestZone checks](../Heists.md#reel-timing).
+
 ### Planned maps and destinations · no effect in the root yet
 
 This distribution only applies after integrating the [initial journey](../../Docs/OpenBay.md#percurso-previsto). The `Menu` map receives the menu, the Wardrobe and the local modes of the lobby (South Gate) and of the house. The main menu opens the lobby or the house of those who have already bought it. The world map connects these two destinations to Bahia (`PortoGaia` and `Marina`). The house stays locked until it is bought. The Wardrobe and the TestZone stay outside the world map. The direct accesses for development and testing remain.

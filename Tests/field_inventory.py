@@ -929,6 +929,26 @@ def exercise_sweep(probe):
     print(f"PASS / take all: {count} objects, one at a time {seen}", flush=True)
 
 
+def exercise_reveal(probe, capture):
+    probe.run("state", timeout=180)
+    probe.until(lambda s: s["ready"] and not s["view"], "TestZone inventory", 30)
+    probe.until(lambda s: s["world_ms"] > 1000, "TestZone startup", 45)
+    initial = probe.run("reveal")
+    assert initial["view"] == 2 and initial["external"] == 0, initial
+    probe.until(lambda s: s["reels"] == 3, "three spinning reels")
+    probe.screenshot(capture, "reels")
+    probe.until(lambda s: s["external"] >= 1, "first reel stopped", 10)
+    probe.screenshot(capture, "count")
+    done = probe.until(lambda s: s["external"] == 3 and not s["reels"], "all reels stopped", 10)
+    assert done["world_ms"] - initial["world_ms"] >= 2080, done
+    probe.screenshot(capture, "complete")
+    time.sleep(.3)
+    moved = probe.click("external", 0)
+    assert moved["pack"] == initial["pack"] + 1 and moved["external"] == 2, moved
+    assert probe.tap("Escape")["view"] == 0
+    print("PASS / original reels, blocked early move, reveal and pickup")
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
@@ -956,6 +976,7 @@ def main():
     parser.add_argument("--car-reload", action="store_true", help="Select and reload weapons inside a car")
     parser.add_argument("--casings", action="store_true", help="Every shot throws out an empty case")
     parser.add_argument("--shop", action="store_true", help="Starting kit, weapon rarities, ammunition and grenades of the TestZone shop")
+    parser.add_argument("--reveal", action="store_true", help="Check sequential container reveal and pickup")
     parser.add_argument("--container-hotbar", action="store_true", help="Bind hotbar keys with loot or a boot open")
     args = parser.parse_args()
     editor = (args.editor or engine_editor()).resolve(strict=True)
@@ -969,7 +990,7 @@ def main():
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
         testzone = args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
-        testzone = testzone or args.car_reload
+        testzone = testzone or args.car_reload or args.reveal
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
@@ -1043,6 +1064,8 @@ def main():
                 assert hover["can_drop"] and state["external"] == 1, state
                 probe.run(f"mountswap both {original}")
                 print("PASS / full pack, rejected drops, stale request, cancel, swap and empty mount")
+            elif args.reveal:
+                exercise_reveal(probe, args.capture)
             elif args.container_hotbar:
                 exercise_container_hotbar(probe)
             elif args.supply_keys:

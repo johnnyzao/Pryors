@@ -161,11 +161,21 @@ The price is what the dock pays for the stack, without the event bonus. Weapons,
 
 Closed means nobody touched it and open means somebody searched it. The furniture does not tell whether anything is left.
 
-| Rarity | Common, Uncommon | Rare | Epic | Covert | Legendary |
-|---|---|---|---|---|---|
-| Count (s) | 0.28 | 0.40 | 0.65 | 0.85 | 1.15 |
+### Reel timing
 
-Each part adds 0.45 s, until its reels land. No container takes more than 6 s: fuller ones speed up as a whole. Dropped bags and bodies take half the time. Boots and the safe at the base show everything at once.
+All six rarities take **0.50 s per count**. Common, Uncommon, Rare, Epic, Covert and Legendary use the same clock. A higher rarity passes through more colours in that half-second. The original spin, price progression, sounds and landing animation stay in place.
+
+| Event | Time in game seconds |
+|---|---|
+| A drawer starts moving | Its reels drop after 0.15 s and fall for 0.30 s. |
+| First count | Starts at 0.45 s and stops on the first item at 0.95 s, measured from the start of that drawer. |
+| Another item in the same drawer | The server waits 0.07–0.47 s after the previous stop. Consecutive counts start 0.57–0.97 s apart. |
+| Next drawer | Its 0.45 s landing replaces the random pause. The two counts start 0.95 s apart. |
+| A reel stops | The server releases the item. The picture settles over 0.26 s and the price leaves over 0.30 s. These effects overlap the following sequence. |
+
+The initial wait excludes any time spent unlocking the container. A full container keeps the same cadence, with no six-second cap. Dropped bags and bodies use the same timing. Vehicle boots and the base safe still show everything immediately.
+
+The [game rule](Rules/Game.md#loot-reel-timing) applies to every container with reels. Run `python Tests/loot_reveal.py` for the clock and animation curves. Run `python Tools/RunTest.py -n 1 -- python -B Tests/field_inventory.py --reveal` for the TestZone pickup check.
 
 **Sound.** The reels of a part land with one low knock, whatever is inside. A reel is heard at the end of the count of Epic, Covert and Legendary items and is cut when it stops, and the note of the stop says the rarity, from a dry click to the three-note fanfare of a Legendary. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). `Tools/import_loot_sounds.py` brings them into Unreal.
 

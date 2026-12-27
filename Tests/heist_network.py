@@ -3,6 +3,7 @@ from collections import Counter
 from itertools import count
 from pathlib import Path
 import re
+import math
 import os
 import socket
 import tempfile
@@ -10,7 +11,7 @@ import time
 
 COP, A, B = "police", "thief", "rival"
 HOST = COP
-CASH, PICK = 67, 100
+CASH, PICK, PILLS = 67, 100, 21
 sequence = count(1)
 
 
@@ -39,7 +40,7 @@ def roll(state):
     drawers, wardrobe, safe = boxes = [items(state, f"box{i}") for i in range(3)]
     d, w, s = map(totals, boxes)
     check(len(drawers) == 2 and d[PICK] == 1 and 75 <= d[CASH] <= 225, drawers)
-    check(len(wardrobe) in (2, 3) and 30 <= w[CASH] <= 90 and w[64]+w[15] == 1
+    check(len(wardrobe) in (2, 3) and 30 <= w[CASH] <= 90 and w[64]+w[PILLS] == 1
           and (len(wardrobe) == 2 or 6 <= w[80] <= 12), wardrobe)
     check(len(safe) == 1+s[64]+s[65] and s[64] <= 1 and s[65] <= 1 and 200 <= s[CASH] <= 500, safe)
     ids = {row[0] for box in boxes for row in box}
@@ -184,8 +185,19 @@ def exercise():
     check(start["locks"] == "000" and start["alarm"] == "0" and command(COP)["report"] == "0", start)
 
     def place(who, point, index):
+        # Settle movement before teleporting so queued client input cannot carry the pawn past the mark.
+        target_x, target_y = [(-800, 77320), (-200, 77500), (-800, 77680)][index]
         command(HOST, point, ids[who])
-        until(who, lambda s: int(s["near"]) == index and 480 <= int(s["z"]) <= 515, point)
+        state = until(who, lambda s: math.hypot(int(s["x"])-target_x, int(s["y"])-target_y) < 180
+                      and 480 <= int(s["z"]) <= 515, point)
+        # Aim from the replicated position. The shoulder camera is offset from the pawn.
+        yaw = round(math.degrees(math.atan2(target_y-int(state["y"]), target_x-int(state["x"]))))
+        for offset in (0, -15, 15, -30, 30, -45, 45):
+            command(who, "look", (yaw + offset) % 360)
+            state = command(who)
+            if int(state["near"]) == index:
+                return
+        raise AssertionError((point, "furniture not targeted", state))
 
     def open_box(who, stock, consume=False):
         before = command(who, "use", 1)
@@ -208,6 +220,7 @@ def exercise():
     command(A, "enter")
     until(A, lambda s: 77220 <= int(s["y"]) <= 77780 and 480 <= int(s["z"]) <= 515, "through door", 6)
     command(A, "stop")
+    time.sleep(1)
     place(A, "left", 1)
     open_box(A, wardrobe)
     pending = command(HOST)
