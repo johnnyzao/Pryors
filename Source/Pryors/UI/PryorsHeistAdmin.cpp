@@ -64,7 +64,7 @@ namespace PryorsHeistAdmin
             Items.Add({Name, Detail, {}, Category, MenuType::TestAction, Index});
         };
         Add(MenuType::Testing, Open, TEXT("Heists"), TEXT("Loot, interiors, sites, missions and events"));
-        for (int32 Kind = Grid::Silk; Kind <= Grid::LegendaryHouseKey; ++Kind)
+        for (int32 Kind = Grid::Silk; Kind <= Grid::PurpleHouseKey; ++Kind)
         {
             if (!IsItem(Kind)) continue;
             const auto Def = Grid::Describe(uint8(Kind));

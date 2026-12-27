@@ -25,6 +25,7 @@
 #include "PryorsFieldCache.h"
 
 #include "PryorsTestTown.h"
+#include "PryorsCedarEstate.h"
 #include "PryorsElectronics.h"
 #include "PryorsTownLoot.h"
 #include "Heists/HouseDraw.h"
@@ -330,7 +331,15 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         Box.SetBare(bBare);
         Box.SetFurnitureState(0);
         Box.Dress();
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::CedarEstate)
+        {
+            UE_LOG(LogTemp,Display,TEXT("CEDAR_ESTATE furniture=%s items=%d first=%d"),*Box.Title,Box.Stock.Num(),
+                Box.Stock.Num() ? int32(Box.Stock[0].Kind) : 0);
+        }
+        else
+        {
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
+        }
     };
     if (TownFurniture.Num()<Pieces.Num())
     {
@@ -348,10 +357,16 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town furniture=%d"),Pieces.Num());
         return;
     }
-    const auto Away=[&Runner](const APryorsFieldCache& Box)
+    const auto Away=[&Runner](const APryorsFieldCache& Box,bool bEstate)
     {
-        const auto Near=[&Box](const APawn& Pawn)
+        const auto Near=[&Box,bEstate](const APawn& Pawn)
         {
+            // Walking from one wing to another is still the same visit.
+            if (bEstate)
+            {
+                const FVector Local=Pawn.GetActorLocation()-FPryorsBlock::Origin-CedarEstate::Centre;
+                if (FMath::Abs(Local.X)<1820 && FMath::Abs(Local.Y)<1070) return true;
+            }
             return FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<FMath::Square(600.);
         };
         if (Near(Runner)) return false;
@@ -362,7 +377,8 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     };
     for (int32 I=0;I<Pieces.Num();++I)
         if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState &&
-            Pieces[I].Stock!=PryorsTestTown::EStock::Dispensary && Away(*Box))
+            Pieces[I].Stock!=PryorsTestTown::EStock::Dispensary &&
+            Away(*Box,Pieces[I].Stock==PryorsTestTown::EStock::CedarEstate))
             Refill(*Box,I);
 }
 

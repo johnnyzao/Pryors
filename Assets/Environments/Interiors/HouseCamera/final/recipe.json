@@ -1,0 +1,32 @@
+{
+  "size": 512,
+  "maps": "maps",
+  "ambient_occlusion": "sources/ao.png",
+  "wear": "medium",
+  "microsurface": false,
+  "height_normal_strength": 0,
+  "layers": [
+    {
+      "name": "Brushed housing and optics",
+      "textures": "sources",
+      "height_normal": 4.2
+    },
+    {
+      "name": "Handling on perimeter and rim",
+      "mask": "sources/wear.png",
+      "fill": {
+        "basecolor": [
+          0.53,
+          0.405,
+          0.319
+        ],
+        "roughness": 0.49,
+        "metallic": 0.39,
+        "height": 0.42
+      },
+      "intensity": false,
+      "rules": false,
+      "opacity": 0.82
+    }
+  ]
+}

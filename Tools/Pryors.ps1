@@ -9,6 +9,7 @@ param(
     [switch]$Menu,
     [switch]$TestZone,
     [switch]$LegendaryHouse,
+    [switch]$CedarEstate,
     [switch]$Electronics,
     [switch]$Pharmacy,
     [switch]$DriveRamps,
@@ -34,6 +35,9 @@ if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $Lege
 }
 if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $LegendaryHouse -or $Electronics -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
     throw 'Use Live -TestZone -Pharmacy on its own.'
+}
+if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
+    throw 'Use Live -TestZone -CedarEstate on its own.'
 }
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
@@ -224,6 +228,11 @@ if ($Action -eq 'Live') {
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
+        if ($CedarEstate) {
+            $testzoneMcp=18664
+            # The kit menu draws a vehicle and moves the visitor to the car park.
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         if ($Electronics) {
             $testzoneMcp=18649
             # The standard kit menu starts a vehicle draw and moves the visitor to the car park.
@@ -232,6 +241,7 @@ if ($Action -eq 'Live') {
         if ($Pharmacy) { $testzoneMcp=18647 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
+        if ($CedarEstate) { $options+=' -CedarEstateReview' }
         if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }

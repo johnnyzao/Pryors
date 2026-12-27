@@ -1,4 +1,5 @@
 #include "PryorsTestTown.h"
+#include "PryorsCedarEstate.h"
 #include "PryorsLegendaryEntrance.h"
 #include "PryorsWatchmakerLoot.h"
 #include "PryorsWatchmakerPlan.h"
@@ -490,11 +491,15 @@ namespace PryorsTestTownParts
 
 #include "ElectronicsGrounds.inl"
 
+#include "CedarEstateGrounds.inl"
+
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {
     static const FPiece List[]={
 #define TOWN_PIECE(Model,X,Y,Base,Yaw,...) {Model,FVector(X,Y,Base),Yaw, __VA_ARGS__},
 #include "PryorsTestTownPlan.inl"
+#define CEDAR_PIECE(Model,X,Y,Z,Yaw) {Model,CedarEstate::Centre+FVector(X,Y,Z),Yaw,EStock::CedarEstate},
+#include "CedarEstatePlan.inl"
     };
     return List;
 }
@@ -539,6 +544,7 @@ void PryorsTestTown::Build(AActor& Owner)
         }
     }
     Town.Box(FVector(9000,9750,122),FVector(500,100,4),TEXT("concrete"));
+    PryorsTestTownParts::BuildCedarEstate(Town,Owner);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::StreetBuyer(Town);

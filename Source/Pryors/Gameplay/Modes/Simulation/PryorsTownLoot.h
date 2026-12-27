@@ -5,6 +5,7 @@
 #include "PryorsRules.h"
 #include "PryorsShipyard.h"
 #include "PryorsTestTown.h"
+#include "PryorsCedarEstate.h"
 #include "PryorsTownLootRules.h"
 #include "PryorsDispensary.h"
 #include "PryorsTradeRules.h"
@@ -40,6 +41,23 @@ namespace PryorsTownLoot
         TArray<FPryorsFieldItem> Stock;
         const int32 Visit=Visits.FindOrAdd(Index)++;
         const FSet* Set=At(Model,Twin,Visit);
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::CedarEstate)
+        {
+            // The wine merchant's first bookcase shows the camera. The other
+            // rooms mix household effects with bottles, records and valuables.
+            static constexpr FSet Cellar[]={
+                {{One(Bottle),One(Bottle),One(Cutlery),One(Coins),Some(Cash,240,600)}},
+                {{One(Bottle),One(Documents),One(Statuette),One(Watch)}}
+            };
+            static constexpr FSet Garage[]={
+                {{One(RepairKit),One(Crowbar),One(Drill),One(Radio)}},
+                {{One(Bag2),One(Phone),One(Lockpick),Some(Cash,150,480)}}
+            };
+            if (Model==5)
+                Set=(Twin+Visit)%4==0 ? &CameraShelf.Sets[0] : &Bookcase.Sets[(Twin+Visit)%3];
+            if (Model==14) Set=&Garage[(Twin+Visit)%2];
+            if (Model==21 && Pieces[Index].At.Y>CedarEstate::Centre.Y) Set=&Cellar[(Twin+Visit)%2];
+        }
         if (Pieces[Index].Stock==PryorsTestTown::EStock::Dispensary)
             Set=PryorsDispensary::Goods(Model,Twin+Visit);
         if (!Set) return Stock;
