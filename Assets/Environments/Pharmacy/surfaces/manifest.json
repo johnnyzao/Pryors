@@ -1,0 +1,398 @@
+{
+  "granite": {
+    "basecolor": "maps/granite_basecolor.png",
+    "normal": "maps/granite_normal.png",
+    "orm": "maps/granite_orm.png",
+    "span": [
+      0.8,
+      0.8
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "e03be8a314afede1802bec624c46390624d97303a115e2cb19815b2a0aa4865e",
+      "normal": "abebb32e2a36f66d1fd962e3ba6c681f559d2a4b28924dc849e31d99f522d4a8",
+      "orm": "7bd1c544345230526a2d31a8c8089d7ded97c918a0bbbc5e8edb761acd5b4ac3"
+    }
+  },
+  "plinth": {
+    "basecolor": "maps/plinth_basecolor.png",
+    "normal": "maps/plinth_normal.png",
+    "orm": "maps/plinth_orm.png",
+    "span": [
+      1.6,
+      0.55
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "a509f586bb8a9987f95c4d8bf9252481100546417b10296623eb8be1382d1440",
+      "normal": "8b7b53a5a5a8671fcb48f1dfb93590b3e7fd3159134e8fabca1ee470a5c7b3dd",
+      "orm": "e102a2ea28a42b8d52398691396c1fd5ba7e4c2a428dfb7c7a6eab63c725fa14"
+    }
+  },
+  "render": {
+    "basecolor": "maps/render_basecolor.png",
+    "normal": "maps/render_normal.png",
+    "orm": "maps/render_orm.png",
+    "span": [
+      3.0,
+      3.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "af04ca6894bdd90bb7001c4b59c01ed3a64ae6ebbb87b0fc7f2db1cde263b91f",
+      "normal": "b1b9d1bbc8f1a4f6029656de5f6da398f5ad3c62a7f7d281f06fa3e464e9596b",
+      "orm": "23ebe97dda184f57de802b0cd9854bb239024d7577273b48b2e11e3eaaf22c15"
+    }
+  },
+  "azulejo": {
+    "basecolor": "maps/azulejo_basecolor.png",
+    "normal": "maps/azulejo_normal.png",
+    "orm": "maps/azulejo_orm.png",
+    "span": [
+      1.2,
+      1.2
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "d81ec413031b6762738acf3a5798d4875ad7d2c93921137d4182026c92d9d0d7",
+      "normal": "ecfb42234c57a410ed8888d197deee1e917dd971604cbf8c3deb193a3160f4ff",
+      "orm": "b4f140e965d6818d8d45da5dcf9952aaeb258040fbede3b54dfa10a7b4c2268e"
+    }
+  },
+  "sidewalk": {
+    "basecolor": "maps/sidewalk_basecolor.png",
+    "normal": "maps/sidewalk_normal.png",
+    "orm": "maps/sidewalk_orm.png",
+    "span": [
+      1.667,
+      1.386
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "06f65e06ac47c9886f19adf88a759a92df999ca29f24c851678178014a5a13de",
+      "normal": "ba36cecc05595eb0eeeaf05ff525d7f4cdd1fc94809ac49f018c7b9de581ec95",
+      "orm": "8ac34858a54ae744122ee45987c9db4e1196369fcae72ae461d9ffc2f8b3c7f2"
+    }
+  },
+  "asphalt": {
+    "basecolor": "maps/asphalt_basecolor.png",
+    "normal": "maps/asphalt_normal.png",
+    "orm": "maps/asphalt_orm.png",
+    "span": [
+      3.0,
+      3.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "52834ed05a7679d4b6f784f0b710335fad1b6940830eadb30f8f06cd747bcbfd",
+      "normal": "44a354a4794cefd1131afc6319de40777c320fb915d10fdaea8163998b0c783e",
+      "orm": "fc60b98af312b1853748e881d94194bf2c62a2fb7c9ce139c9815270c9f6b384"
+    }
+  },
+  "roof": {
+    "basecolor": "maps/roof_basecolor.png",
+    "normal": "maps/roof_normal.png",
+    "orm": "maps/roof_orm.png",
+    "span": [
+      2.0,
+      2.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "f76de600bd6395b8869d78bf8e5ecc764244d059e96ecfc602cd6bb8957a58f9",
+      "normal": "4612e526aaa08dd67cd6d2b9b6b614d4152c910ffe696edc1a2b5cb77c04f10c",
+      "orm": "ac2cd62fcb2a15d34ccc7a27db72a48ca2953d44dab141f49b8b213fc107fded"
+    }
+  },
+  "wood": {
+    "basecolor": "maps/wood_basecolor.png",
+    "normal": "maps/wood_normal.png",
+    "orm": "maps/wood_orm.png",
+    "span": [
+      1.2,
+      0.6
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "d0c4b3b446afd7077211ce2ac0abdb3df7caca888eba379c3c218cdeb28efdb4",
+      "normal": "f64fc3e9da032695ef11e09c03fd8c0efcf1a642e0a94f2b04309fc949c5e0c3",
+      "orm": "affc09923f999d070d06ff9e1605cfaffd6a3833ef11be8ded8d9ab532922267"
+    }
+  },
+  "boards": {
+    "basecolor": "maps/boards_basecolor.png",
+    "normal": "maps/boards_normal.png",
+    "orm": "maps/boards_orm.png",
+    "span": [
+      1.2,
+      0.8
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "0aa73e181285635dca7ca65e10cd6ad7bf62fc086dd084a828a02bd6a576781f",
+      "normal": "ce9beb2a929a20441429dc0c52011b6774156b545c34ace656441c8fa516b4e0",
+      "orm": "1fde365b16286c09c87bcdb7e5e56b0323536477f6337097239bdc192084c058"
+    }
+  },
+  "paint": {
+    "basecolor": "maps/paint_basecolor.png",
+    "normal": "maps/paint_normal.png",
+    "orm": "maps/paint_orm.png",
+    "span": [
+      1.0,
+      1.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "f9e4c46f65b2060e513c4d63a548e00e90abd561e2555b43dc9805465c1eb835",
+      "normal": "89cee4d13e5c8b660a03277fd26d6a947e94be88ddedc9e82b332c3babe8b74c",
+      "orm": "3bd5556b2d98aaf7fce06df3349e790b843ff145f98bdce3c6254e54786e71d0"
+    }
+  },
+  "green": {
+    "basecolor": "maps/green_basecolor.png",
+    "normal": "maps/green_normal.png",
+    "orm": "maps/green_orm.png",
+    "span": [
+      1.0,
+      1.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "50663e94759aeeacb440e25883849658036804fdc5da78f0368ad209e3d44297",
+      "normal": "89cee4d13e5c8b660a03277fd26d6a947e94be88ddedc9e82b332c3babe8b74c",
+      "orm": "dd8c5d53b4d2bd1a3fff89bd293ddfd454ac31be36e9db24a3d4fac460e1b36b"
+    }
+  },
+  "fascia": {
+    "basecolor": "maps/fascia_basecolor.png",
+    "normal": "maps/fascia_normal.png",
+    "orm": "maps/fascia_orm.png",
+    "span": [
+      2.5,
+      0.6
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "74e12243bae050460248c6301572af768db656597d7a2d77a1ad7dc0b4d6e213",
+      "normal": "6e01e8e0c82f000092b6fa0c6dc038d1cc0b0e84260ab627e82298b3c8a9dfcf",
+      "orm": "b7b9f41bd5a17062d324e64f0cda1967689af4a2a82677daa27854ce14f32c7f"
+    }
+  },
+  "steel": {
+    "basecolor": "maps/steel_basecolor.png",
+    "normal": "maps/steel_normal.png",
+    "orm": "maps/steel_orm.png",
+    "span": [
+      1.0,
+      1.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "e893d47aaf50144716c90fff3bbbb947072df7ca54a00319afdc4a9e86dcee41",
+      "normal": "6ca97524df2129f2c98f6bd965920aee009235bd6c61dca38e8f4e4942cff0ac",
+      "orm": "e5a729059e7dd4dceb4bbda48b92c82e91d9b2e0c232944b909de1ebe35bb94f"
+    }
+  },
+  "iron": {
+    "basecolor": "maps/iron_basecolor.png",
+    "normal": "maps/iron_normal.png",
+    "orm": "maps/iron_orm.png",
+    "span": [
+      1.0,
+      1.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "9f7a1d33ed7c1e2c94b17c57f657e511a58f62c69f76405f3e63ac1477d24fc5",
+      "normal": "89cee4d13e5c8b660a03277fd26d6a947e94be88ddedc9e82b332c3babe8b74c",
+      "orm": "2854957e346be85f278efad88d07238cea02ea331180db3f091c4ab8c8cd43a8"
+    }
+  },
+  "rubber": {
+    "basecolor": "maps/rubber_basecolor.png",
+    "normal": "maps/rubber_normal.png",
+    "orm": "maps/rubber_orm.png",
+    "span": [
+      1.0,
+      1.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "ffef66640947056d62261752e3b915c41b70a84d3608cab0a5957bfba66602a0",
+      "normal": "88eb5a53eab7dfeccb0970d02ff066d5793d7278ba42e26d4913ab89fcd4cbca",
+      "orm": "3edb45cf11c94b57b8a0871a0929a06bad71ff98271829ca26b8235665562bdf"
+    }
+  },
+  "floor": {
+    "basecolor": "maps/floor_basecolor.png",
+    "normal": "maps/floor_normal.png",
+    "orm": "maps/floor_orm.png",
+    "span": [
+      2.4,
+      2.4
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "336658d5c3fb965e4b2733f552d004fff6347011015cd2faa6cd2b5c7ed26bee",
+      "normal": "7ebc13025b1aa4d6bd4a5a212ca6087f8ce83d5a5e445b73568b434fe806f98d",
+      "orm": "40ca17ec603d3f9fbb919b9dfa92824092c9ee4370c5cd1d61a20e7da34b694c"
+    }
+  },
+  "plaster": {
+    "basecolor": "maps/plaster_basecolor.png",
+    "normal": "maps/plaster_normal.png",
+    "orm": "maps/plaster_orm.png",
+    "span": [
+      3.0,
+      3.0
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 1,
+    "sha256": {
+      "basecolor": "fec3c8df040ec78beef6f4e0be47b8d0720595db71aeb0429496d62a5460e745",
+      "normal": "b1b9d1bbc8f1a4f6029656de5f6da398f5ad3c62a7f7d281f06fa3e464e9596b",
+      "orm": "f677ea5996e12ac875a1172cd541819b5559c59fe66ab089e6e0eba852ea03e1"
+    }
+  },
+  "glass": {
+    "basecolor": "maps/glass_basecolor.png",
+    "normal": "maps/glass_normal.png",
+    "orm": "maps/glass_orm.png",
+    "span": [
+      1.6,
+      1.6
+    ],
+    "normal_format": "OpenGL",
+    "normal_strength": 1.0,
+    "tint": [
+      1.0,
+      1.0,
+      1.0
+    ],
+    "alpha": 0.18,
+    "sha256": {
+      "basecolor": "ae2ecb47193eda326e0f50f8407519bf1869e969065ab668e8bff00236dd84aa",
+      "normal": "57f4030ea15f7859494e7de2661e61e80f77d3c30e56f1e783d82e13da535a7a",
+      "orm": "82b099f40401b16846128bf15c9dca44a778203d574ca0f93cc76617c9ab8798"
+    }
+  }
+}

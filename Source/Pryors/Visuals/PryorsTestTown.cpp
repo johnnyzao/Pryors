@@ -188,7 +188,7 @@ namespace PryorsTestTownParts
             Text->SetRelativeRotation(FRotator(0,Yaw,0));
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
-            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics");
+            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics") || FStringView(Sign)==TEXTVIEW("PHARMACY");
             Text->SetTextRenderColor(bDarkEnamel ? FColor(243,227,195) : FColor(9,24,46));
             Text->SetWorldSize(Size);
             Text->RegisterComponent();
@@ -525,6 +525,20 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
     PryorsTestTownParts::BuildElectronicsGrounds(Town);
+    // Independent pharmacy apron. Bridge the existing perimeter wall without cutting other routes.
+    Town.Box(FVector(10000,12250,-80),FVector(4120,4900,160),TEXT("shale"));
+    Town.Yard(10000,12250,.7,4120,4900,TEXT("Pad"));
+    Town.Yard(10000,10515,1.3,4120,1430,TEXT("Setts"));
+    for (double Side:{-1.,1.})
+    {
+        Town.Yard(10000+Side*1690,12800,1.25,380,2700,TEXT("Setts"));
+        for (int32 I=0;I<6;++I)
+        {
+            const double Height=(6-I)*18.;
+            Town.Box(FVector(9000,9750+Side*(69+I*38),Height*.5),FVector(500,38,Height),TEXT("concrete"));
+        }
+    }
+    Town.Box(FVector(9000,9750,122),FVector(500,100,4),TEXT("concrete"));
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::StreetBuyer(Town);

@@ -7,7 +7,7 @@
 // TOWN_ROOM(Sign,X,Y,SizeX,SizeY,Height,Door,DoorWidth,BackWidth,Wall,Trim)
 //           Door: side of the entrance, 0 +X, 1 +Y, 2 -X, 3 -Y. BackWidth opens the opposite side, 0 keeps it shut.
 // TOWN_SOLID(X,Y,Base,SizeX,SizeY,Height,Finish)              wall, step or cover
-// TOWN_PIECE(Model,X,Y,Base,Yaw)                              furniture that opens, numbered as in the interior inventory less one
+// TOWN_PIECE(Model,X,Y,Base,Yaw[,Stock])                      furniture that opens, numbered as in the interior inventory less one
 // TOWN_CASH(X,Y,Yaw)                                          the one cash table, middle of its footprint. Front, where the player stands, is +X
 // TOWN_BUILDING(Type,X,Y,Yaw)                                 closed building of the cities, from PryorsTestTownBuildings.inl. Yaw 0 has the door at -Y
 // TOWN_PROP(Asset,X,Y,Yaw,Width,Depth,Height,Finish)          decoration, a block until its mesh is imported. Front is +X
@@ -507,14 +507,10 @@ TOWN_PIECE(3,2390,1240,0,180)
 TOWN_PIECE(39,2230,850,0,0)
 TOWN_BUILDING(OverHouseD,1930,1000,0)
 TOWN_GROUND(1930,1000,960,760,bark)
-TOWN_GROUND(830,1050,860,860,bark)
 TOWN_GROUND(-180,1050,860,860,bark)
-TOWN_ROOM("PHARMACY",830,1050,900,900,320,3,200,0,mint,mint)
-TOWN_BUILDING(OverPharmacy,830,1050,0)
-TOWN_PIECE(36,1010,1040,0,-90)
-TOWN_PIECE(17,630,1458,0,-90)
-TOWN_PIECE(18,450,1100,0,0)
-TOWN_PIECE(15,850,1435,0,-90)
+// The pharmacy stands on its own plot beyond the ring road.
+TOWN_BUILDING(HouseNarrow,830,1130,0)
+#include "PharmacyHall.inl"
 TOWN_ROOM("JEWELRY",-180,1050,900,900,320,3,200,0,pearl,slate)
 TOWN_BUILDING(OverJewelry,-180,1050,0)
 TOWN_PIECE(12,-400,1200,0,-90)
@@ -523,8 +519,6 @@ TOWN_PIECE(8,150,1420,0,180)
 TOWN_INTERIOR(HouseD,1930,1000)
 TOWN_LAMP(2230,900,200,750,42)
 TOWN_LAMP(1630,940,210,750,42)
-TOWN_INTERIOR(Pharmacy,830,1050)
-TOWN_LAMP(830,1090,225,850,60)
 TOWN_INTERIOR(Jewelry,-180,1050)
 TOWN_LAMP(-180,1050,230,850,60)
 TOWN_BUILDING(HouseSlim,3330,1103,0)

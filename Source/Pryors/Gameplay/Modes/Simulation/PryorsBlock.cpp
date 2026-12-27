@@ -321,7 +321,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     const auto Refill=[&](APryorsFieldCache& Box,int32 Index)
     {
         const int32 Model=Pieces[Index].Model;
-        const bool bBare=!OpensInTown(Model);
+        const bool bBare=!OpensInTown(Model) && Pieces[Index].Stock!=PryorsTestTown::EStock::Dispensary;
         if (Pieces[Index].Stock==PryorsTestTown::EStock::Computers) Box.ElectronicsDisplay=PryorsElectronics::Computers;
         if (Pieces[Index].Stock==PryorsTestTown::EStock::Phones) Box.ElectronicsDisplay=PryorsElectronics::Phones;
         if (Box.ElectronicsDisplay) PryorsElectronics::Stock(GM,Box);
@@ -361,7 +361,8 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         return true;
     };
     for (int32 I=0;I<Pieces.Num();++I)
-        if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState && Away(*Box))
+        if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState &&
+            Pieces[I].Stock!=PryorsTestTown::EStock::Dispensary && Away(*Box))
             Refill(*Box,I);
 }
 

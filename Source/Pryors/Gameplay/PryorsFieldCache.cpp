@@ -11,6 +11,8 @@
 #include "PryorsPanelAudio.h"
 #include "PryorsContact.h"
 #include "PryorsLootGesture.h"
+#include "PryorsDispensary.h"
+#include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -27,6 +29,18 @@
 #include "Net/UnrealNetwork.h"
 
 namespace LootRules=PryorsLootReveal;
+
+// Only the pharmacy's glass cases and medicine cabinets expose their contents before opening.
+static bool PharmacyStock(const APryorsFieldCache& Cache)
+{
+    if (Cache.FurnitureIndex!=INDEX_NONE || !Cache.GetWorld() || Cache.GetWorld()->GetMapName()!=TEXT("TestZone")) return false;
+    return PryorsDispensary::Inside(Cache.GetActorLocation()-FPryorsBlock::Origin);
+}
+
+static bool PharmacyCase(const APryorsFieldCache& Cache)
+{
+    return (Cache.HeistSite==-13 || Cache.HeistSite==-19) && PharmacyStock(Cache);
+}
 
 namespace
 {
@@ -259,8 +273,8 @@ void APryorsFieldCache::BeginSearch()
 void APryorsFieldCache::Search()
 {
     if (!HasAuthority() || Kind==Safe) return;
-    // A transfer with the inventory already open also updates the open case.
-    if (ElectronicsDisplay || IsA<APryorsJewelleryCase>()) Expose();
+    // A transfer with the inventory already open also updates the physical case.
+    if (ElectronicsDisplay || IsA<APryorsJewelleryCase>() || PharmacyCase(*this)) Expose();
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
     if (SearchInterrupted(*GetWorld(),SearchedAt))
@@ -784,7 +798,11 @@ void APryorsFieldCache::LayOut()
 #include "Heists/HouseBlocks.inl"
 }
 
-bool APryorsFieldCache::IsShelf() const { return IsProductDisplay() || LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>(); }
+bool APryorsFieldCache::IsShelf() const
+{
+    return IsProductDisplay() || LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>() ||
+        (HeistSite==-38 && PharmacyStock(*this));
+}
 bool APryorsFieldCache::IsCart() const { return LootRules::Cart(ModelId()); }
 
 UStaticMeshComponent* APryorsFieldCache::Bar(int32 Place) const
@@ -801,7 +819,7 @@ const FPryorsShownItem* APryorsFieldCache::FindShown(int32 Item) const
 
 void APryorsFieldCache::Expose()
 {
-    if (!HasAuthority() || (!InSight() && !ElectronicsDisplay)) return;
+    if (!HasAuthority() || (!InSight() && !ElectronicsDisplay && !PharmacyCase(*this))) return;
     const auto Before=OnBoards.Num();
     bool bChanged=false;
     for (auto& Each:OnBoards)
@@ -836,6 +854,10 @@ double APryorsFieldCache::BoardTop(int32 Board) const
 
 FVector APryorsFieldCache::ShelfPlace(int32 Place) const
 {
+    // Board tops in the approved mesh files. The fourth counter position leaves the cash drawer clear.
+    if (ModelId()==11) return FVector(6,(Place%4-1.5)*23.,Place<4 ? 70. : 14.);
+    if (ModelId()==17) return FVector(1,(Place%3-1.)*26.,37.4+32.*(Place/3));
+    if (ModelId()==36) return FVector(12,ShelfSide(Place),105.);
     const bool bShop=ModelId()==10;
     const int32 Row=bShop ? 5 : 4, Board=FMath::Min(Place/Row,Boards-1), Column=Place%Row;
     const bool bBack=FurnitureIndex==1;
@@ -845,6 +867,7 @@ FVector APryorsFieldCache::ShelfPlace(int32 Place) const
 
 double APryorsFieldCache::ShelfSide(int32 Place) const
 {
+    if (ModelId()==36) return -1.-22.*Place;
     if (IsCart()) return (Place-1)*25.;
     const bool bShop=ModelId()==10;
     const int32 Column=Place%(bShop ? 5 : 4);
@@ -905,7 +928,7 @@ void APryorsFieldCache::OnRep_Shown()
         LayOut();
         return;
     }
-    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !IsShelf()) return;
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || (!IsShelf() && !PharmacyCase(*this))) return;
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {
@@ -954,6 +977,24 @@ void APryorsFieldCache::OnRep_Shown()
 void APryorsFieldCache::Dress()
 {
     if (!HasAuthority() || !IsShelf()) return;
+    // At refill, spread the actual dispensary stock across all five boards. Every visible item can be taken.
+    if (ModelId()==36 && PharmacyStock(*this)) return;
+    if (ModelId()==10 && PharmacyStock(*this))
+    {
+        static constexpr int32 Slots[]={1,6,10,16,20,2,7,17,0,5,11,15,21,12,22};
+        if (Stock.Num()<=int32(UE_ARRAY_COUNT(Slots)))
+        {
+            OnBoards.Reset();
+            OnBoards.SetNum(Boards*5);
+            for (int32 I=0;I<Stock.Num();++I)
+            {
+                auto& Pack=OnBoards[Slots[I]];
+                Pack.Id=Stock[I].Id;
+                Pack.Kind=Stock[I].Kind;
+            }
+            OnRep_Shown();
+        }
+    }
     const int32 Places=ModelId()==10 ? 5 : 4;
     uint8 Free=(1<<Boards)-1;
     for (int32 I=0;I<OnBoards.Num();++I)
