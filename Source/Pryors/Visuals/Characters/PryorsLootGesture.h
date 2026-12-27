@@ -23,15 +23,14 @@ struct FPryorsLootThrow
     TWeakObjectPtr<UStaticMeshComponent> Object;
     double Start=-1,Cancelled=-1;
     float Legs=1.f;
-    bool bMirror=false;
+    bool bMirror=false, bFront=false;
 };
 
 namespace PryorsLootGesture
 {
-    // Over the shoulder, recorded by Tools/Atelier/BakeCash.cjs in Motion/ShoulderCash.bin.
-    // One take for every object, place and height: the object jumps to the hand, shrinks to fit it and flies into the bag.
-    // The free arm reaches out and throws, the other keeps the weapon. With the weapon over the left shoulder
-    // everything is mirrored. Times are normalised, except for the duration in seconds.
+    // Front bag or free arm beside the hip. The armed pose mirrors with the shoulder.
+    // The existing shelf solver keeps its dedicated take. All share the pickup clock.
+    double FrontWeight(const APryorsCharacter& Runner);
     constexpr double Duration=66./60.;
     constexpr double Leave=.18/Duration;
     constexpr double Take=.32/Duration;

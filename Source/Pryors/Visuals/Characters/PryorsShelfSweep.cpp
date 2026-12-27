@@ -354,10 +354,21 @@ void PryorsShelfSweep::PlacePile(TArrayView<const FTransform> Pose,FPryorsShelfS
         auto* Part=Lift(Sweep,Runner,Object);
         const UStaticMesh* Mesh=Part ? Part->GetStaticMesh().Get() : nullptr;
         if (!Mesh) continue;
-        if (Since>=HopTime && !Object.Met) Object.Met=Solver.Palm();
+        if (Since>=HopTime && !Object.Met) Object.Met=Hand;
         const FVector From=View.In(World.InverseTransformPosition(Object.Home.GetLocation()));
-        const FFlown At=I==Sweep.Objects.Num()-1 ? Solver.Last(From,Hand,Since,bUnder) :
-            Solver.Fly(From,Object.Met.Get(Solver.Palm()),Bag,Since,bUnder);
+        FFlown At=Solver.Last(From,Hand,Since,bUnder);
+        if (I!=Sweep.Objects.Num()-1)
+        {
+            // Short transfer from the palm to the opening, clear of the head.
+            const double U=Smooth(HopTime,AirTime,Since);
+            const FVector Pickup=Object.Met.Get(Hand);
+            const FVector Via=Runner.Loot.bFront ? (Pickup+Bag)*.5+FVector(0,0,14) :
+                FVector(52.,Pickup.Y*.35,FMath::Max(Pickup.Z,Bag.Z)+9.);
+            At.At=Since<HopTime ? Lerp(From,Hand,Smooth(0.,HopTime,Since)) :
+                Lerp(Lerp(Pickup,Via,U),Lerp(Via,Bag,U),U);
+            At.Size=Lerp(1.,.6,Smooth(0.,HopTime,Since))*(1.-.6*U);
+            At.Spin=25.*U;
+        }
         const FQuat Turn=FQuat(FVector::UpVector,FMath::DegreesToRadians(Sweep.bMirror ? -At.Spin : At.Spin))*Object.Home.GetRotation();
         const FVector Size=Object.Home.GetScale3D()*At.Size;
         Part->SetWorldTransform(FTransform(Turn,World.TransformPosition(View.Out(At.At))-Turn.RotateVector(Mesh->GetBoundingBox().GetCenter()*Size),Size));

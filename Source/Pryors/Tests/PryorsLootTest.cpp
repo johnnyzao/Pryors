@@ -126,7 +126,7 @@ struct FPryorsLootTest
                 if (PC->MyHUD) PC->MyHUD->bShowHUD=false;
                 auto* Camera=World->SpawnActor<ACameraActor>();
                 auto* View=Camera->GetCameraComponent();
-                View->SetFieldOfView(50);
+                View->SetFieldOfView(78);
                 View->PostProcessSettings.bOverride_MotionBlurAmount=true;
                 View->PostProcessSettings.MotionBlurAmount=0.f;
                 Lens=Camera;
@@ -175,7 +175,7 @@ struct FPryorsLootTest
             if (!bItems && Case==Running) Runner->AddMovementInput(-Runner->GetActorForwardVector(),1.f);
             const FVector Ahead=Runner->GetActorForwardVector();
             const FVector Free=Runner->GetActorRightVector()*(Runner->Loot.bMirror ? 1. : -1.);
-            const FVector Eye=Runner->GetActorLocation()+(bFront ? Ahead*225.+Free*60. : Ahead*95.+Free*215.)+FVector(0,0,55);
+            const FVector Eye=Runner->GetActorLocation()+(bFront ? Ahead*88.+Free*58. : Ahead*12.+Free*120.)+FVector(0,0,78);
             if (auto* Camera=Lens.Get())
             {
                 Camera->SetActorLocationAndRotation(Eye,(Runner->GetActorLocation()+Ahead*18.+FVector(0,0,15)-Eye).Rotation());

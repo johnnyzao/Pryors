@@ -45,10 +45,10 @@ namespace PryorsLootGesture
         TArray<FKeyPose> Keys;
         int32 Frames=0;
 
-        bool Load()
+        bool Load(const TCHAR* File)
         {
             TArray<uint8> Bytes;
-            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/ShoulderCash.bin")))) return false;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion")/File))) return false;
             FMemoryReader R(Bytes);
             ANSICHAR Magic[4]={};
             uint32 Version=0,Count=0,Total=0,Kinds=0;
@@ -87,7 +87,7 @@ namespace PryorsLootGesture
             static const FClip* Clip=[]() -> const FClip*
             {
                 auto* Loaded=new FClip;
-                if (Loaded->Load()) return Loaded;
+                if (Loaded->Load(TEXT("ShoulderCash.bin"))) return Loaded;
                 UE_LOG(LogTemp,Error,TEXT("LootGesture: invalid or missing Pryors/Motion/ShoulderCash.bin"));
                 delete Loaded;
                 return nullptr;
@@ -95,6 +95,23 @@ namespace PryorsLootGesture
             return Clip;
         }
     };
+
+    const FClip* CollectionClip(const FPryorsLootThrow& Loot)
+    {
+        if (Loot.Item.Sweep && !PryorsShelfSweep::IsPile(*Loot.Item.Sweep)) return FClip::Get();
+        struct FCollection
+        {
+            FClip Front, Side;
+            bool bLoaded=Front.Load(TEXT("CollectFront.bin")) && Side.Load(TEXT("CollectSide.bin"));
+        };
+        static const FCollection Clips;
+        if (!Clips.bLoaded)
+        {
+            UE_LOG(LogTemp,Error,TEXT("Missing collection motion"));
+            return nullptr;
+        }
+        return Loot.bFront ? &Clips.Front : &Clips.Side;
+    }
 
     struct FSample
     {
@@ -196,6 +213,7 @@ namespace PryorsLootGesture
         Loot.Start=Now(Runner);
         Loot.Cancelled=-1;
         // The free hand is chosen once and stays the same until the gesture ends.
+        Loot.bFront=Body->bMotionFree && (!Item.Sweep || HasPile(Loot));
         Loot.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
         if (Loot.Item.Sweep) PryorsShelfSweep::Begin(*Loot.Item.Sweep,Runner,Loot.bMirror);
         if (HasPile(Loot)) return;
@@ -333,13 +351,37 @@ namespace PryorsLootGesture
         return Size.Y>Size.X ? FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI) : FQuat::Identity;
     }
 
+    // The pile clock pauses at the grab while the server transfers stacks.
+    // Fit whole strokes inside that pause without restarting the spine or the feet.
+    double Stroke(const APryorsCharacter& Runner,double T)
+    {
+        const auto& Loot=Runner.Loot;
+        if (!HasPile(Loot)) return T;
+        const double Span=Length(Loot)-Duration;
+        const double Elapsed=Now(Runner)-Loot.Start-Take*Duration;
+        if (Span<.75 || Elapsed<=0. || Elapsed>=Span) return T;
+        const int32 Count=FMath::Max(1,FMath::RoundToInt(Span/1.35));
+        const double Cycle=Elapsed*Count/Span;
+        const double U=Cycle-FMath::FloorToDouble(Cycle);
+        return Take+(Drop-Take)*(U<.5 ? U*2. : 2.-U*2.);
+    }
+
+    double FrontWeight(const APryorsCharacter& Runner)
+    {
+        const auto& Loot=Runner.Loot;
+        if (!Loot.bFront || Loot.Start<0) return 0.;
+        const double T=Phase(Runner);
+        const double CancelFade=Loot.Cancelled<0 ? 1. : 1.-FMath::Clamp((Now(Runner)-Loot.Cancelled)/Fade(Loot),0.,1.);
+        return FMath::SmoothStep(0.,Take,T)*(1.-FMath::SmoothStep(.80,1.,T))*CancelFade;
+    }
+
     void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner,double Floor,double Turned)
     {
-        const auto* Clip=FClip::Get();
+        const auto* Clip=CollectionClip(Runner.Loot);
         const double T=Phase(Runner);
         if (!Clip || T<0.) return;
         const auto& Loot=Runner.Loot;
-        const FSample Sample(*Clip,T,Loot.bMirror);
+        const FSample Sample(*Clip,Stroke(Runner,T),Loot.bMirror);
         double Weight=FMath::SmoothStep(0.,.09,T)*(1.-FMath::SmoothStep(.91,1.,T));
         if (Loot.Cancelled>=0) Weight*=1.-FMath::Clamp((Now(Runner)-Loot.Cancelled)/Fade(Loot),0.,1.);
         const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05")),Collar=Ref.FindBoneIndex(Loot.bMirror ? TEXT("clavicle_l") : TEXT("clavicle_r"));
@@ -347,12 +389,14 @@ namespace PryorsLootGesture
         if (!Pose.IsValidIndex(Chest) || !Pose.IsValidIndex(Collar) || !Pose.IsValidIndex(Hips) || Waist==INDEX_NONE || HipKey==INDEX_NONE) return;
         TArray<TPair<int32,FTransform>,TInlineAllocator<64>> Holding;
         for (int32 I=0;I<Pose.Num();++I)
-            if (I==Collar || Ref.BoneIsChildOf(I,Collar)) Holding.Emplace(I,Pose[I].GetRelativeTransform(Pose[Chest]));
+            if (!Loot.bFront && (I==Collar || Ref.BoneIsChildOf(I,Collar))) Holding.Emplace(I,Pose[I].GetRelativeTransform(Pose[Chest]));
         // The torso bends from wherever the hips are.
         const FTransform ClipHips=Sample.Bone(HipKey,Ref,Hips,Floor);
         FTransform Base=Pose[Hips];
         Base.SetScale3D(FVector::OneVector);
-        Base.BlendWith(ClipHips,Loot.Legs);
+        const bool bShelf=Loot.Item.Sweep && !HasPile(Loot);
+        const double LowerWeight=bShelf ? Loot.Legs : 0.;
+        Base.BlendWith(ClipHips,LowerWeight);
         for (int32 I=0;I<Clip->Bones.Num();++I)
         {
             const int32 Bone=Ref.FindRawBoneIndex(Clip->Bones[I]);
@@ -361,10 +405,10 @@ namespace PryorsLootGesture
             FTransform Target=Sample.Bone(I,Ref,Bone,Floor);
             if (bUpper) Target=Target.GetRelativeTransform(ClipHips)*Base;
             Target.SetScale3D(Pose[Bone].GetScale3D());
-            Pose[Bone].BlendWith(Target,bUpper ? Weight : Weight*Loot.Legs);
+            Pose[Bone].BlendWith(Target,bUpper ? Weight : Weight*LowerWeight);
         }
         for (const auto& [Bone,Local]:Holding) Pose[Bone]=Local*Pose[Chest];
-        if (Loot.Item.Sweep)
+        if (bShelf)
             PryorsShelfSweep::Apply(Pose,*Loot.Item.Sweep,Runner,Now(Runner)-Loot.Start,Heading(Loot,Turned),
                 Loot.Cancelled<0 ? 1. : 1.-FMath::Clamp((Now(Runner)-Loot.Cancelled)/Fade(Loot),0.,1.));
     }
@@ -382,6 +426,7 @@ namespace PryorsLootGesture
         const FVector Waist=At(TEXT("spine_03")),Chest=At(TEXT("spine_05"));
         const FVector Back=((Chest-Waist)^(Right-Left)).GetSafeNormal()*6.;
         const struct { FVector From,To; double Radius; } Parts[]={
+            {At(TEXT("pelvis")),Waist,16.},
             {Waist,Chest,14.5},
             {Waist+Back,(Chest+Neck)*.5+Back,14.5},
             {Left,Right,9.},
@@ -403,7 +448,7 @@ namespace PryorsLootGesture
     void Place(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner,double Floor,double Turned)
     {
         const auto& Loot=Runner.Loot;
-        const auto* Clip=FClip::Get();
+        const auto* Clip=CollectionClip(Runner.Loot);
         auto* Object=Loot.Object.Get();
         const double T=Phase(Runner);
         const UStaticMesh* Mesh=Object ? Object->GetStaticMesh().Get() : nullptr;
@@ -439,7 +484,7 @@ namespace PryorsLootGesture
             const int32 Hand=Ref.FindBoneIndex(Side),HandKey=Clip->Bones.IndexOfByKey(Side);
             FVector Mouth;
             if (!Pose.IsValidIndex(Hand) || HandKey==INDEX_NONE || !PryorsWearPack::Mouth(Runner,Mouth)) return;
-            const FSample Sample(*Clip,T,Loot.bMirror);
+            const FSample Sample(*Clip,Stroke(Runner,T),Loot.bMirror);
             FTransform InHand=Sample.Track(0);
             InHand.AddToTranslation(FVector(0,0,Floor));
             FTransform Palm=Pose[Hand];
@@ -447,7 +492,7 @@ namespace PryorsLootGesture
             InHand=InHand.GetRelativeTransform(Sample.Bone(HandKey,Ref,Hand,Floor))*Palm;
             const FVector Carried=FMath::Lerp(InHand.GetLocation(),Path(T).GetLocation()+ToMouth(),
                 FMath::SmoothStep(Drop-.02/Duration,Drop+.1/Duration,T));
-            PryorsShelfSweep::PlacePile(Pose,*Loot.Item.Sweep,Runner,Since,Heading(Loot,Turned),Carried,World.InverseTransformPosition(Mouth));
+            PryorsShelfSweep::PlacePile(Pose,*Loot.Item.Sweep,Runner,Since,Turned,Carried,World.InverseTransformPosition(Mouth));
             return;
         }
         if (Loot.Item.Sweep)

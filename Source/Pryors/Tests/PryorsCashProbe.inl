@@ -30,7 +30,7 @@
         bool bStarted=false;
         int32 Total=0;
         bool bSawGrip=false;
-        bool bStartShot=false;
+        bool bStartShot=false, bInitialTableChecked=false;
         int32 Capture=0;
         bool bFailed=false;
     };
@@ -78,6 +78,8 @@
         {
             Runner.PerspectiveOptions.bShoulderFlipped=true;
         }
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeFree"))) Runner.bHolstered=true;
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbePistol"))) Runner.bCompact=true;
         Probe.bPositioned=true;
         Probe.Deadline=ProbeTime+30.;
         return;
@@ -99,7 +101,7 @@
     if (!Probe.bStarted)
     {
         if (!bCashNear || FScreenshotRequest::IsScreenshotRequested()) return;
-        if (Probe.Step==0)
+        if (Probe.Step==0 && !Probe.bInitialTableChecked)
         {
             if (ProbeTime<Probe.Deadline-29.) return; // Let the weapon settle in its hand.
             if (CashBalance!=CashDeskSim::Cap || PocketCash() || CashPile->GetInstanceCount()!=CashDeskSim::Slots)
@@ -107,6 +109,7 @@
                 Fail(TEXT("the practice table must start full and the pocket empty"));
                 return;
             }
+            Probe.bInitialTableChecked=true;
             if (!Probe.Shots.IsEmpty() && !Probe.bStartShot)
             {
                 Probe.bStartShot=true;
@@ -143,6 +146,16 @@
     if (CashAmount && PryorsLootGesture::Phase(Runner)>=0.)
     {
         const double Phase=PryorsLootGesture::Phase(Runner);
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbeFree")) && !Runner.Loot.bFront)
+        {
+            Fail(TEXT("missing front collection"));
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("CashProbePistol")) && (!Runner.bCompact || Runner.Loot.bFront))
+        {
+            Fail(TEXT("missing pistol collection"));
+            return;
+        }
         if (!Probe.Shots.IsEmpty() && Probe.Step==0 && !FScreenshotRequest::IsScreenshotRequested())
         {
             constexpr double Beats[]={.08,.18,.27,.38,.47,.56,.70,.88};

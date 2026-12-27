@@ -111,7 +111,20 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
     // Keep the high corner clear of the swinging arm. Both strap clips use this same offset.
     const float Side=FittedStrap ? -2.35f : 0.f;
     const FTransform Worn(FQuat::Identity,FVector(Side,-Back,FittedStrap ? RavenHeight : ManHeight),FVector(FittedStrap ? RavenSize : ManSize));
-    SetRelativeTransform(Worn*Rest.Inverse());
+    FTransform FitPose=Worn;
+    if (const auto* OwnerPawn=Cast<APryorsCharacter>(GetOwner()))
+    {
+        // Swing the existing duffel around the right hip, keeping the opening upright.
+        const double Blend=PryorsLootGesture::FrontWeight(*OwnerPawn);
+        if (Blend>0.)
+        {
+            const FVector Front(-7.,28.,93.);
+            FitPose.SetLocation(FMath::Lerp(Worn.GetLocation(),Front,Blend)-FVector(32.*FMath::Sin(UE_DOUBLE_PI*Blend),0.,0.));
+            FitPose.SetScale3D(FVector(FMath::Lerp(double(Worn.GetScale3D().X),.63,Blend)));
+        }
+        if (auto* Belt=Strap.Get()) Belt->SetHiddenInGame(Blend>.05);
+    }
+    SetRelativeTransform(FitPose*Rest.Inverse());
 
     auto* Band=Strap.Get();
     if (!Band) return;
