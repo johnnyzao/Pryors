@@ -888,10 +888,3 @@ void APryorsMenuScene::Follow()
         Held[I]->SetRelativeTransform(Place);
     }
 }
-
-bool APryorsMenuScene::PhoneContact(FVector& At) const
-{
-    if (!Handset.IsValid()) return false;
-    At=Handset->Bounds.Origin;
-    return true;
-}

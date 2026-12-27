@@ -41,7 +41,6 @@ struct FPryorsPlantationFloor
     const PryorsPlantation::FStations& Places() const { return Layout; }
 
 private:
-    friend struct FPlacesPhoneTest;
     PryorsPlantation::FStations Layout;
     PryorsPlantation::FFocus Focus;
     FPryorsHomeDoors Leaves;

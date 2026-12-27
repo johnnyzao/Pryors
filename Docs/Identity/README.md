@@ -104,7 +104,6 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Match HUD
 
-- [Places and phone](../../Assets/Shared/Audio/PlacesPhone/README.md) uses the ten approved 0.7.5 choices. The phone vibrates once per pulse. Keep the original pickup and hang-up contacts. The street includes distant traffic, the Foz has surf and Pipas has leaves and birds. Keep the extractor and the popcorn motor separate from individual drops and pops.
 - **Glare confirmation** (approved on 27 December 2026). When a flash blinds another player, only the thrower gets one white cutout of the Glare icon at slot 5 (Recorte branco) and one [Fibra sound](../../Assets/Shared/Audio/FlashConfirmation/README.md) per detonation. The cutout fades out by 760 ms. Keep the current item and count visible. If another item has replaced Glare, use its reserve icon or show the cutout above the slot. Fibra follows the blast by 170 ms and respects confirmation sound and impact volume settings. No confirmation on a miss or when only the thrower is blinded.
 - The scene comes first and the centre stays free.
 - Text sits directly on the image with a soft shadow. No bands, plates or boxes behind it. Slots and the minimap are the exception: grey, translucent, small corners.
@@ -151,6 +150,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Only **Raven** and **Hush**. Real adult proportions and a defined body. Every new body stands and moves the same way as they do.
 - Raven is always called Raven. Her faces are named by type, never with nicknames. She has make-up, face paint and tattoos.
 - The player approved Raven's body shape on 27 December 2026: a narrow waist and a fuller bust, with the back running in one soft line from the waist to the thigh. Never a pointed seat or very wide hips.
+- The player chose [Beginner](Reference/Default-Beginner.png) on 27 December 2026 as the 2D reference for both default outfits. Beginner is the only name of this outfit. Raven wears a cropped charcoal tank with raw edges and short pale grey shorts with a dark gathered waist. Hush is shirtless in sand shorts with a snug gathered waistband, loose legs, a centred front patch pocket and rolled hems just above the knees. Both go barefoot. Keep the black ties and the partial black fingerprint on the front of the wearer's left thigh. The choice is the original long cut on Hush. The player approved the snug fit of his waistband in 3D on 27 December 2026. Keep the elastic close to the waist and the legs loose. Both outfits are the bodies of the game since that day (`SK_Model_F`, `SK_Model_M` and their `T_*_Outfit_*` sheets), and `PryorsSoles.h` follows the bare feet.
 - Hush has beards, scars and tattoos. Never make-up.
 - Tattoos cover the whole zone, front and back. Highlights are fine threads, never whole painted locks.
 - The player approved the Raven and Hush grenade grips on 27 December 2026. Preserve palm alignment, finger contact and release while adjusting locomotion. The player also approved the lateral sprint reversals with a grenade.

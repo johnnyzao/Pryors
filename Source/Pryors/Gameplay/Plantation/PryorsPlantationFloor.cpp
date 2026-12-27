@@ -1,7 +1,6 @@
 #include "PryorsPlantationFloor.h"
 #include "PryorsPlantationRules.h"
 #include "PryorsSfx.h"
-#include "PlacesPhone.h"
 #include "Components/AudioComponent.h"
 #include "Components/BoxComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -432,7 +431,6 @@ void FPryorsPlantationFloor::Refresh(UWorld& World,const State& Plantation)
                 Layout.Look==3 || Layout.Look==5 ? Cold : Warm,Intensity*(1.f-Pink*.5f)*10,54,true);
             if (Water)
             {
-                PlacesPhone::Scatter(*Fixtures.Get(),7,Fixtures->GetActorTransform().TransformPosition(Layout.Plant(Row*4+1)));
                 Art.Furniture(TEXT("Irrigation"),Base,-90,{230,4,4});
                 const FVector Inlet=Base+FVector(-37,-112,85);
                 Art.Tube(Inlet,Inlet+FVector(0,0,226),4,Pipe());
@@ -458,7 +456,6 @@ void FPryorsPlantationFloor::Refresh(UWorld& World,const State& Plantation)
             for (int Side : {-1,1})
             {
                 const FVector Hub(Side*733.,548,215);
-                PlacesPhone::Fixed(*Fixtures.Get(),6,Fixtures->GetActorTransform().TransformPosition(Hub),.14f,135,1380);
                 // The new fan carries its own duct to the ceiling.
                 if (!Art.Model(TEXT("Vent"),Hub,180))
                 {
@@ -480,7 +477,7 @@ void FPryorsPlantationFloor::Refresh(UWorld& World,const State& Plantation)
                     Rotors.Add(Fan);
                 }
             }
-
+            Art.Loop(TEXT("EngineLoop"),{733,548,215},.027f,.74f,310);
         }
 
         for (int I=0;I<=Plantation.Upgrades[4];++I)

@@ -11,7 +11,6 @@
 #include "../../../Commerce/PryorsSCOutfits.h"
 #include "PryorsIntro.h"
 #include "PryorsMenuMusic.h"
-#include "PlacesPhone.h"
 #include "PryorsMenuScene.h"
 #include "PryorsWardrobeSet.h"
 #include "PryorsBooking.h"
@@ -425,12 +424,7 @@ void APryorsGallery::PhoneTick(float Dt)
     const bool bNear=!bSettings && !bMap && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen() && !Away();
     Phone.ToBar=Music ? Music->ToBar() : -1.f;
     PryorsPhone::Tick(Phone,bNear,Dt);
-    for (const auto& Cue : Phone.Cues)
-    {
-        FVector Contact;
-        if (Basement && Basement->PhoneContact(Contact) && PlacesPhone::Phone(*Basement,Cue.Name,Contact,Cue.Gain)) continue;
-        PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
-    }
+    for (const auto& Cue : Phone.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Phone.Cues.Reset();
 }
 

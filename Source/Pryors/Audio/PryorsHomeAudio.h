@@ -25,13 +25,12 @@ struct FPryorsHomeAudio
 
 private:
     void Street(UWorld& World,const FVector& Ears,EPlace Now,bool bNight,float Dt);
-    void UpdateShelter(EPlace Now,bool bNight,float Dt);
-    void CityLoop(UWorld& World,int32 Slot,const FVector& At,float NearCm,float FarCm);
+    void Traffic(UWorld& World,const FVector& Ears,float Dt);
     void Animal(UWorld& World,const FVector& Ears,bool bNight);
 
     TWeakObjectPtr<UAudioComponent> Loops[3];
-    TWeakObjectPtr<UAudioComponent> Bird;
-    float BirdLevel=0,BirdPass=0;
+    TWeakObjectPtr<UAudioComponent> Bird,Truck;
+    float BirdLevel=0,BirdPass=0,TruckLevel=0,NextTruck=0;
     // Heard now: the loops, and the place around the player.
     float Levels[3]={}, Bed=1, Beasts=1, BedPass=20000, BeastPass=20000, Night=0;
     EPlace Place=Outside;
