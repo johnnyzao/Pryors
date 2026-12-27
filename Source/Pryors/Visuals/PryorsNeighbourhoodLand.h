@@ -100,7 +100,7 @@ namespace PryorsNeighbourhoodPlan
         {779,365.7,50,41.5,25.8,36.8,5.7,11.5}};
     // Height of the shapes, how fast the land may rise away from a plot, and metres from something built at which the open land counts for half.
     inline constexpr double Strength=1.65, Rise=0.08, Hold=16, Bank=.36;
-    inline constexpr double GateMargin=14, Ring=3, Sink=.2, Shoulder=4;
+    inline constexpr double GateMargin=14, Ring=3, Sink=.16, Shoulder=4, Lap=.06;
 
     inline double Smooth(double T) { T=std::clamp(T,0.,1.); return T*T*(3-2*T); }
     inline double RoadHigh(double S)
@@ -116,6 +116,27 @@ namespace PryorsNeighbourhoodPlan
     }
     inline double EndHigh() { return RoadHigh(Length()); }
     // U metres along the road from the middle of the lane, V metres away from the road.
+    // Ends of the slabs of the street between two points. Short ones near a lane, where a long tangent would cut the gravel.
+    inline std::vector<double> Slabs(double A,double B)
+    {
+        const int N=int(std::ceil((B-A)/6));
+        const double Width=(B-A)/N;
+        std::vector<double> Ends{A};
+        for (int I=0;I<N;++I)
+        {
+            int Parts=1;
+            for (double S : Lanes) if (std::abs(A+Width*(I+.5)-S)<12) { Parts=4; break; }
+            for (int J=1;J<=Parts;++J) Ends.push_back(A+Width*(I+double(J)/Parts));
+        }
+        return Ends;
+    }
+    // Slabs are flat, so in a dip they lie above the curve of the road.
+    inline double SlabHigh(const std::vector<double>& Ends,double S)
+    {
+        const size_t I=size_t(std::clamp<ptrdiff_t>(std::upper_bound(Ends.begin(),Ends.end(),S)-Ends.begin(),1,ptrdiff_t(Ends.size())-1));
+        const double Low=RoadHigh(Ends[I-1]);
+        return Low+(RoadHigh(Ends[I])-Low)*(S-Ends[I-1])/(Ends[I]-Ends[I-1]);
+    }
     inline double LaneHigh(int Plot,double U,double V)
     {
         const double T=Smooth((V-13)/80);
@@ -130,35 +151,86 @@ namespace PryorsNeighbourhoodPlan
         const FSpot Last=End();
         const double Total=Length();
 
+        // Distance outside the closed fence, including the opening across the entrance.
+        static double Outside(const std::vector<FSpot>& Posts,double X0,double Y0)
+        {
+            double Best=1e12;
+            bool Inside=false;
+            for (size_t I=0,J=Posts.size()-1;I<Posts.size();J=I++)
+            {
+                const auto& P=Posts[J]; const auto& Q=Posts[I];
+                const double U=Q.X-P.X,V=Q.Y-P.Y,A=X0-P.X,B=Y0-P.Y;
+                if ((P.Y>Y0)!=(Q.Y>Y0) && A<U*B/V) Inside=!Inside;
+                const double T=std::clamp((A*U+B*V)/std::max(1e-9,U*U+V*V),0.,1.);
+                Best=std::min(Best,(A-T*U)*(A-T*U)+(B-T*V)*(B-T*V));
+            }
+            return Inside ? 0. : std::sqrt(Best);
+        }
+
+        static double Horizon(double A,double B,double D,double Base)
+        {
+            // Leave all triangles touching the fence and the entrance apron alone.
+            if (D<=20) return Base;
+            const double Gap=A<0 ? Smooth((std::abs(B)-18)/40) : 1.;
+            const double Wave=std::sin(A/53+B/71)+.55*std::sin(B/28-A/33);
+            const double Crest=68+11*Wave;
+            const double Rise1=Smooth((D-20)/(Crest-20))*(1-Smooth((D-Crest)/54));
+            const double Rise2=Smooth((D-85)/88)*(1-Smooth((D-180)/60));
+            const double Ridge=39+8*std::sin(A/97-B/66)+5*std::cos(B/37+A/51)+3*Wave
+                +Smooth((-A-70)/80)*(6*std::sin(B/28+.3)+3*std::cos(B/13));
+            return Base+Gap*(10+4*Wave)*Rise1+Ridge*Rise2;
+        }
+
         FLand()
         {
             for (double S=0;S<=Total;S+=4) Line.push_back(RoadAt(S));
             for (int I=0;I<Plots;++I) Yards.push_back(PlotAt(I));
             Yards.push_back(OwnerAt());
             double Low[2]{1e9,1e9}, Top[2]{-1e9,-1e9};
-            for (const auto& P : Fence())
+            const auto Posts=Fence();
+            for (const auto& P : Posts)
             {
                 Low[0]=std::min(Low[0],P.X); Top[0]=std::max(Top[0],P.X);
                 Low[1]=std::min(Low[1],P.Y); Top[1]=std::max(Top[1],P.Y);
             }
-            // Cells of 12 m inside the fence, then larger and larger up to the horizon.
+            // Half steps in the playable field keep the original grid origin and outer ridges.
             const auto Lines=[](double From,double To)
             {
                 std::vector<double> R;
-                for (double Q=std::floor((From-24)/12)*12;Q<To+36;Q+=12) R.push_back(Q);
-                for (double Step=24;Step<1000;Step*=2) { R.insert(R.begin(),R.front()-Step); R.push_back(R.back()+Step); }
+                for (double Q=std::floor((From-24)/12)*12;Q<To+36;Q+=12)
+                {
+                    R.push_back(Q);
+                    if (Q+12<To+36) R.push_back(Q+6);
+                }
+                for (double Step : {24.,24.,30.,36.,48.,60.}) { R.insert(R.begin(),R.front()-Step); R.push_back(R.back()+Step); }
                 return R;
             };
             X=Lines(Low[0],Top[0]); Y=Lines(Low[1],Top[1]);
+            std::vector<double> Clearance;
             for (double B : Y) for (double A : X)
             {
                 const auto Bits=Near(A,B);
                 double Far=1e9;
                 for (const auto& Each : Bits) Far=std::min(Far,Each.Far);
-                High.push_back(Blend(A,B,Bits));
-                // Low beside anything built. A shoulder of grass closes the step.
-                Sheet.push_back(High.back()-(Far<17.4 ? Sink : 0));
+                High.push_back(Horizon(A,B,Outside(Posts,A,B),Blend(A,B,Bits)));
+                Clearance.push_back(Far);
             }
+            // Round the changes in grade before cooking collision. Fade the filter out
+            // at fixed foundations, roads and the outer low resolution grid.
+            const size_t N=X.size(),M=Y.size();
+            for (int Pass=0;Pass<4;++Pass)
+            {
+                const auto Previous=High;
+                for (size_t J=7;J+7<M;++J) for (size_t I=7;I+7<N;++I)
+                {
+                    const size_t K=J*N+I;
+                    const auto Row=[&](size_t L){ return Previous[L-1]+2*Previous[L]+Previous[L+1]; };
+                    const double Mean=(Row(K-N)+2*Row(K)+Row(K+N))/16;
+                    High[K]+=(Mean-Previous[K])*Smooth((Clearance[K]-4)/16);
+                }
+            }
+            for (size_t K=0;K<High.size();++K)
+                Sheet.push_back(High[K]-Sink*(1-Smooth((Clearance[K]-9)/12)));
         }
         static double Out(const FSpot& P,double X0,double X1,double Y0,double Y1)
         {
@@ -248,20 +320,40 @@ namespace PryorsNeighbourhoodPlan
         std::vector<std::vector<FRim>> Rims() const
         {
             std::vector<std::vector<FRim>> All;
-            const auto Add=[&](std::vector<FRim>& Rim,const FSpot& In,const FSpot& Beyond,double Up)
+            const auto Add=[&](std::vector<FRim>& Rim,const FSpot& In,const FSpot& Beyond,double Up,double Recess=.01)
             {
-                Rim.push_back({In,Beyond,Up-.01,std::min(Ground(Beyond.X,Beyond.Y),Up)-.03});
+                Rim.push_back({In,Beyond,Up-Recess,std::min(Ground(Beyond.X,Beyond.Y),Up)-.03});
             };
             for (double Hand : {-1.,1.})
             {
                 std::vector<FRim> Rim;
                 const double First=GateMargin, Stop=Total-39;
-                const int N=int(std::ceil((Stop-First)/6));
-                for (int I=0;I<=N;++I)
+                const auto Ends=Slabs(0,Hand>0 ? Total-30.6 : Total);
+                std::vector<double> Along{First,Stop};
+                for (size_t I=1;I<Ends.size();++I)
                 {
-                    const double S=First+(Stop-First)*I/N;
+                    const int Parts=int(std::ceil((Ends[I]-Ends[I-1])/2.1));
+                    for (int K=0;K<Parts;++K)
+                    {
+                        const double S=Ends[I-1]+(Ends[I]-Ends[I-1])*K/Parts;
+                        if (S>First && S<Stop) Along.push_back(S);
+                    }
+                }
+                // The gravel of a lane stays above the grass, so the strip changes height right at its edges.
+                for (int I=0;I<Plots;++I) if (Side(I)*Hand>0)
+                    for (double Edge : {-LaneWide/2-.02,-LaneWide/2,LaneWide/2,LaneWide/2+.02}) Along.push_back(Lanes[I]+Edge);
+                std::sort(Along.begin(),Along.end());
+                for (double S : Along)
+                {
                     const FSpot P=RoadAt(S);
-                    Add(Rim,From(P,0,Hand*(Front-.02)),From(P,0,Hand*(Front+Shoulder)),RoadHigh(S));
+                    bool Crossing=false;
+                    for (int I=0;I<Plots;++I) Crossing|=Side(I)*Hand>0 && std::abs(S-Lanes[I])<LaneWide/2+.01;
+                    Add(Rim,From(P,0,Hand*(Front-(Crossing ? .12 : Lap))),From(P,0,Hand*(Front+Shoulder)),SlabHigh(Ends,S)+.03,.003);
+                    if (Crossing) continue;
+                    // The grass falls away at once. Start it high enough to pass over the edge of the slab, whose side is dark.
+                    auto& R=Rim.back();
+                    R.Up=SlabHigh(Ends,S)+.03;
+                    R.Up+=.002+(R.Up-R.Down)*(Lap+.025)/(Shoulder-.025);
                 }
                 All.push_back(Rim);
             }
@@ -269,10 +361,10 @@ namespace PryorsNeighbourhoodPlan
             {
                 std::vector<FRim> Rim;
                 const FSpot P=RoadAt(Lanes[I]);
-                for (int K=0;K<=16;++K)
+                for (int K=0;K<=32;++K)
                 {
-                    const double V=Front+LaneLong*K/16;
-                    Add(Rim,From(P,Hand*(LaneWide/2-.02),Side(I)*V),From(P,Hand*(LaneWide/2+Shoulder),Side(I)*V),LaneHigh(I,Hand*LaneWide/2,V));
+                    const double V=Front+LaneLong*K/32;
+                    Add(Rim,From(P,Hand*(LaneWide/2-.10),Side(I)*V),From(P,Hand*(LaneWide/2+Shoulder),Side(I)*V),LaneHigh(I,Hand*LaneWide/2,V)+.03,.003);
                 }
                 All.push_back(Rim);
             }

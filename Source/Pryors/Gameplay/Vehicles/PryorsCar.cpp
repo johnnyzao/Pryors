@@ -6,6 +6,7 @@
 #include "../../Tests/PryorsPoleTest.h"
 #include "../PryorsInteraction.h"
 #include "PryorsRoadStep.h"
+#include "PryorsRoadTerrain.h"
 #include "PryorsRewind.h"
 #include "AudioDeviceManager.h"
 #include "Misc/PackageName.h"
@@ -569,6 +570,13 @@ FVector APryorsCar::SweepDrive(const FVector& From,const FVector& To,FRotator& F
                     ECC_WorldDynamic,FCollisionShape::MakeBox(Shape.Extent),Params);
             };
             if (!CastBox(Query)) continue;
+            // Springs and panel probes handle the field vertically. Treating a
+            // triangle edge as a wall here discards the entire forward speed.
+            if (!IsMotorcycle() && PryorsRoadTerrain::Field(PartHit))
+            {
+                Query.AddIgnoredComponent(PartHit.GetComponent());
+                if (!CastBox(Query)) continue;
+            }
             static const FName RampSide(TEXT("RampSide"));
             if (PartHit.GetComponent() && PartHit.GetComponent()->ComponentHasTag(RampSide))
             {
@@ -902,7 +910,8 @@ void APryorsCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator
     const FQuat Now=GetActorQuat();
     // Spawn, teleport and the end of a rollover have no springs yet. Start on the road plane.
     const bool Seed=WheelTravel.Num()!=Count && !bAirborne;
-    const bool Loose=bAirborne || !bFullSupport || WheelTravel.Num()!=Count;
+    const bool Field=PryorsRoadTerrain::Field(Ground);
+    const bool Loose=Field || bAirborne || !bFullSupport || WheelTravel.Num()!=Count;
     if (WheelTravel.Num()!=Count) WheelTravel.Init(bAirborne ? -Spec.Down : 0.f,Count);
     FCollisionQueryParams Query(SCENE_QUERY_STAT(CarBody),false,this);
     FVector Base=Ground.ImpactNormal;
@@ -931,12 +940,13 @@ void APryorsCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator
         const double Tyre=Seed ? Ground.ImpactPoint.Z : Foot+WheelTravel[I];
         // Whatever the shell clears, the wheel climbs. Anything taller is for the shell to hit.
         const double Climb=FMath::Max(13.,Belly+3.)+Sink;
-        const double Top=(Seed ? Ground.ImpactPoint.Z+(BayDeck(Ground) ? 275. : 65.) : Tyre+Climb+Moved*.7);
+        // A wheel starting uphill can sit well above the initial centre hit.
+        const double Top=(Seed ? Ground.ImpactPoint.Z+(Field ? 65.+Offset.Size2D()*.6 : BayDeck(Ground) ? 275. : 65.) : Tyre+Climb+Moved*.7);
         FHitResult Road;
         const bool Hit=World.LineTraceSingleByChannel(Road,FVector(Probe.X,Probe.Y,Top),
             FVector(Probe.X,Probe.Y,Top-500.),ECC_WorldStatic,Query);
         const double Rise=Hit ? Road.ImpactPoint.Z-Tyre : 0.;
-        const bool Steep=Hit && Road.ImpactNormal.Z<.9 && (Road.ImpactNormal.Z<.82 || !BayDeck(Road));
+        const bool Steep=Hit && !PryorsRoadTerrain::Support(Road) && (Road.ImpactNormal.Z<.82 || !BayDeck(Road));
         const bool Someone=Hit && (Cast<APawn>(Road.GetActor()) || Cast<APryorsCar>(Road.GetActor()));
         FVector Normal=Base;
         double Level=Ground.ImpactPoint.Z-(Base.X*Offset.X+Base.Y*Offset.Y)/Base.Z;
@@ -1007,7 +1017,7 @@ void APryorsCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator
             FHitResult Floor;
             // A wall beside the panel is above this start and stays with the hull sweep.
             if (!World.LineTraceSingleByChannel(Floor,At+FVector(0,0,8.+Sink+Moved*.6),At-FVector(0,0,300.),ECC_WorldStatic,Query) ||
-                Floor.bStartPenetrating || Floor.ImpactNormal.Z<.82 ||
+                Floor.bStartPenetrating || (Floor.ImpactNormal.Z<.82 && !PryorsRoadTerrain::Support(Floor)) ||
                 Cast<APawn>(Floor.GetActor()) || Cast<APryorsCar>(Floor.GetActor())) continue;
             Skids[Points++]={Corner.X,Corner.Y,Corner.Z,Floor.ImpactPoint.Z+2.,-Floor.ImpactNormal.Dot(Motion)/Floor.ImpactNormal.Z};
         }
@@ -1263,7 +1273,9 @@ void APryorsCar::Tick(float Dt)
                 Query.AddIgnoredActor(Ground.GetActor());
             }
             if (!bGround || Cast<APryorsCharacter>(Ground.GetActor())
-                || Ground.ImpactPoint.Z<APryorsHomeMode::LowestRoad(GetWorld()) || (Ground.ImpactPoint.Z>From.Z-(IsMotorcycle() ? 42 : 38) && (!bSplitSupport || Ground.ImpactNormal.Z>.9999)) || ((!GS || !GS->bCity) && To.X>15600))
+                || Ground.ImpactPoint.Z<APryorsHomeMode::LowestRoad(GetWorld())
+                || (Ground.ImpactPoint.Z>From.Z-(IsMotorcycle() ? 42 : 38) && (!bSplitSupport || Ground.ImpactNormal.Z>.9999))
+                || ((!GS || !GS->bCity) && To.X>15600 && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()))
             {
                 Speed=Slip=Rack=0;
                 ContactVelocity=FVector::ZeroVector;

@@ -1,6 +1,7 @@
 #include "PryorsCar.h"
 #include "PryorsHomeMode.h"
 #include "PryorsBody.h"
+#include "PryorsRoadTerrain.h"
 #include "Engine/World.h"
 
 void APryorsCar::CheckRollover(TConstArrayView<FVector2D> Roads)
@@ -149,14 +150,14 @@ void APryorsCar::AdvanceRollover(float Step)
     FVector To=From+Start.RotateVector(TumbleCentre)-Q.RotateVector(TumbleCentre)
         +(TumbleVelocity+Gravity*(.5*Step))*Step;
     TumbleVelocity+=Gravity*Step;
-    if (To.X>15600. && From.X<=15600.)
+    if (To.X>15600. && From.X<=15600. && !GetWorld()->GetAuthGameMode<APryorsHomeMode>())
     {
         To.X=15600.;
         TumbleVelocity.X=FMath::Min(0.,TumbleVelocity.X);
     }
 
     enum class EPart : uint8 { Wheel=1, Door=2, Roof=4, Body=8 };
-    struct FSupport { FVector Arm,Normal; double Floor; EPart Part; };
+    struct FSupport { FVector Arm,Normal; double Floor; EPart Part; bool Field=false; };
     TArray<FSupport,TInlineAllocator<48>> Supports;
     FCollisionQueryParams Query(SCENE_QUERY_STAT(Rollover),false,this);
     double Floor=-BIG_NUMBER;
@@ -169,13 +170,14 @@ void APryorsCar::AdvanceRollover(float Step)
         // A corner can only penetrate by its travel over this substep.
         const double Reach=18.+Step*(FMath::Abs(TumbleVelocity.Z)+Angular(Q,TumbleMomentum).Size()*Offset.Size());
         if (!GetWorld()->LineTraceSingleByChannel(Hit,Point+FVector(0,0,Reach),
-            Point-FVector(0,0,5000),ECC_WorldStatic,Query) || Hit.bStartPenetrating || Hit.ImpactNormal.Z<.9 ||
+            Point-FVector(0,0,5000),ECC_WorldStatic,Query) || Hit.bStartPenetrating || !PryorsRoadTerrain::Support(Hit) ||
             Hit.ImpactPoint.Z<Bottom || Cast<APawn>(Hit.GetActor()) || Cast<APryorsCar>(Hit.GetActor())) return;
         const double Level=Hit.ImpactPoint.Z-Offset.Z+(Part==EPart::Wheel ? 0. : 2.);
         LowestRoad=FMath::Min(LowestRoad,Hit.ImpactPoint.Z);
         HighestRoad=FMath::Max(HighestRoad,Hit.ImpactPoint.Z);
         Floor=FMath::Max(Floor,Level);
-        Supports.Add(FSupport{Offset-Q.RotateVector(TumbleCentre),Hit.ImpactNormal,Level,Part});
+        Supports.Add(FSupport{Offset-Q.RotateVector(TumbleCentre),Hit.ImpactNormal,Level,Part,
+            Part==EPart::Wheel && PryorsRoadTerrain::Field(Hit)});
     };
     const auto Boxes=CollisionShapes(FleetVariant);
     double Top=-BIG_NUMBER;
@@ -200,7 +202,7 @@ void APryorsCar::AdvanceRollover(float Step)
             FHitResult Patch;
             if (GetWorld()->SweepSingleByChannel(Patch,SweepTop,To+Offset-FVector(0,0,2.),Q,
                 ECC_WorldStatic,FCollisionShape::MakeBox(B.Extent),Query) &&
-                !Patch.bStartPenetrating && Patch.ImpactNormal.Z>.9 && Patch.ImpactPoint.Z>=-1. &&
+                !Patch.bStartPenetrating && PryorsRoadTerrain::Support(Patch) && Patch.ImpactPoint.Z>=Bottom &&
                 !Cast<APawn>(Patch.GetActor()) && !Cast<APryorsCar>(Patch.GetActor()))
             {
                 const double Level=Patch.Location.Z-Offset.Z+2.;
@@ -367,17 +369,23 @@ void APryorsCar::AdvanceRollover(float Step)
     VerticalSpeed=TumbleVelocity.Z;
     // Hand a rolling landing back to the tyres only after both sides
     // are down. Preserve forward and lateral velocity across the change.
-    if (Grounded && !bRecovering && Up.Z>.999 && FMath::Abs(TumbleVelocity.Z)<35.
-        && Angular(Q,TumbleMomentum).Size()<.45 && TumbleVelocity.Size2D()>(Driver ? 18. : 150.))
+    if (Grounded && !bRecovering && Angular(Q,TumbleMomentum).Size()<.45 && TumbleVelocity.Size2D()>(Driver ? 18. : 150.))
     {
         bool Left=false,Right=false;
+        FVector Plane=FVector::ZeroVector;
+        bool Field=true;
         for (const FSupport& C:Supports)
         {
             if (C.Part!=EPart::Wheel || Floor-C.Floor>5.) continue;
+            Field&=C.Field;
+            Plane+=C.Normal;
             if (C.Arm.Dot(Q.GetRightVector())<0.) Left=true;
             else Right=true;
         }
-        if (Left && Right)
+        // A rolling landing on a hillside can have substantial vertical speed
+        // while the tyres are already moving parallel to the field.
+        Plane=Field ? Plane.GetSafeNormal() : FVector::UpVector;
+        if (Left && Right && Q.GetUpVector().Dot(Plane)>.999 && FMath::Abs(TumbleVelocity.Dot(Plane))<35.)
         {
             const FVector Along=Q.GetForwardVector().GetSafeNormal2D();
             Speed=TumbleVelocity.Dot(Along);

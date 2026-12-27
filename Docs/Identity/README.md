@@ -143,6 +143,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - **Basement:** blue-grey concrete, dark ceiling, a few warm lamps over the objects. Never brighten it.
 - **Pipas:** a closed drive-in cinema on a hill. No sea theme, coach terminal, bunting or toy colours.
 - **Homes:** they start small, poor and messy and grow. Brick or ranch comes later.
+- **Private base horizon:** keep the entire neighbourhood inside the fence. Leave more space between trees in the field and on the hills. Trunks meet the slope and the bark continues through the fork. Beyond the fence, low rolling ground with scattered groups of pines and cork oaks gives way to a more distant ridge visible through clearings and from the open entrance. Hide the end of the terrain even from the highest plot.
 - **Plantation:** old brick with flaking paint, terracotta floor, caged lamps and the pink light of the plants.
 - **Legendary house, closed 27 December 2026.** The [watchmaker's house](../../Assets/Environments/Watchmaker/README.md) in the TestZone keeps its two floors of 660 m² each, the huge rooms with wide lanes, the clocks on the long walls and the full furnishing in cream and light wood. A legendary key opens the front door. Legendary houses are this large and are never shown half empty.
 - Never show an empty shell. A room is shown finished and lived in.

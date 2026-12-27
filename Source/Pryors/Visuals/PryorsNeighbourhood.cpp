@@ -553,7 +553,14 @@ namespace PryorsNeighbourhoodPlan::Built
             const FSpot S=Seen(Site.Base,{X,Y});
             const FVector Up=FVector(-RiseX,-RiseY,1).GetSafeNormal().RotateAngleAxisRad(Turn,FVector::ZAxisVector);
             Normals->AppendElement(FVector3f(Up));
-            Maps->AppendElement(FVector2f(X,Y));
+            // Fold at grid lines inside the painted land mask. Clamping its last texel
+            // across the outer slopes would stretch the dry grass into long stripes.
+            const auto Fold=[](double P,const std::vector<double>& Axis)
+            {
+                const double Low=Axis[6],High=Axis[Axis.size()-7];
+                return 2*std::clamp(P,Low,High)-P;
+            };
+            Maps->AppendElement(FVector2f(Fold(X,Land.X),Fold(Y,Land.Y)));
             return Mesh.AppendVertex(FVector3d(S.X,S.Y,Z-Site.BaseHigh)*100);
         };
         const auto Face=[&](int32 A,int32 B,int32 C)
@@ -575,20 +582,36 @@ namespace PryorsNeighbourhoodPlan::Built
                 (Land.High[D*N+I]-Land.High[C*N+I])/(Land.Y[D]-Land.Y[C]));
         }
         // The sheet runs under the plots, so each shaft needs its hole: what is outside of one side after the other is kept.
+        // Most field triangles never reach a foundation. Bound each cut once
+        // before transforming triangles into the local frame of the shaft.
+        FArea Pits[Plots+1];
+        FBox2D Bounds[Plots+1];
+        for (int32 Plot=0;Plot<=Plots;++Plot)
+        {
+            const int32 YardKind=Plot==Plots ? int32(Owner) : Plot==Own && Living!=Owner ? Living : int32(Drawn[Plot]);
+            const FHome& PlotHome=Home[YardKind];
+            FArea& Pit=Pits[Plot];
+            Pit=PitOf(PlotHome);
+            if (PlotHome.Data) for (const FArea& Cut : PlotHome.Data->FloorCuts)
+            {
+                Pit.X0=FMath::Min(Pit.X0,Cut.X0); Pit.Y0=FMath::Min(Pit.Y0,Cut.Y0);
+                Pit.X1=FMath::Max(Pit.X1,Cut.X1); Pit.Y1=FMath::Max(Pit.Y1,Cut.Y1);
+            }
+            Bounds[Plot]=FBox2D(ForceInit);
+            for (double X : {Pit.X0,Pit.X1}) for (double Y : {Pit.Y0,Pit.Y1})
+            {
+                const FSpot P=From(Land.Yards[Plot],X,Y);
+                Bounds[Plot]+=FVector2D(P.X,P.Y);
+            }
+        }
         const auto Open=[&](int32 A,int32 B,int32 C)
         {
+            const FBox2D Cell(FVector2D(Land.X[A%N],Land.Y[A/N]),FVector2D(Land.X[C%N],Land.Y[C/N]));
             for (int32 Plot=0;Plot<=Plots;++Plot)
             {
+                if (!Cell.Intersect(Bounds[Plot])) continue;
                 const FSpot& Yard=Land.Yards[Plot];
-                const int32 YardKind=Plot==Plots ? int32(Owner) : Plot==Own && Living!=Owner ? Living : int32(Drawn[Plot]);
-                const FHome& PlotHome=Home[YardKind];
-                FArea Pit=PitOf(PlotHome);
-                // The solid plot floor covers the terrain between the lift and the stairs.
-                if (PlotHome.Data) for (const FArea& Cut : PlotHome.Data->FloorCuts)
-                {
-                    Pit.X0=FMath::Min(Pit.X0,Cut.X0); Pit.Y0=FMath::Min(Pit.Y0,Cut.Y0);
-                    Pit.X1=FMath::Max(Pit.X1,Cut.X1); Pit.Y1=FMath::Max(Pit.Y1,Cut.Y1);
-                }
+                const FArea& Pit=Pits[Plot];
                 TArray<FVector> Left;
                 FBox2D Reach(ForceInit);
                 for (const int32 Id : {A,B,C})
@@ -639,6 +662,7 @@ namespace PryorsNeighbourhoodPlan::Built
         }
         const int32 Count=Mesh.TriangleCount();
         auto* Ground=NewObject<UDynamicMeshComponent>(&Site.Owner);
+        Ground->ComponentTags.Add(TEXT("NeighbourhoodTerrain"));
         Ground->SetupAttachment(Site.Owner.GetRootComponent());
         Ground->SetCastShadow(false);
         Ground->SetGenerateOverlapEvents(false);
@@ -1530,27 +1554,34 @@ namespace PryorsNeighbourhoodPlan::Built
     void Carriageway(FSite& Site)
     {
         const double Total=Length();
-        // Bands that follow the road in pieces of 6 m, slightly longer than their share to close the outer side of a bend.
+        // Adjacent slabs share the same end height, including where the sampling
+        // changes at an entrance. Long tangents otherwise cut across the gravel.
+        const auto Sections=[&](double A,double B,auto Place)
+        {
+            const auto Ends=Slabs(A,B);
+            for (size_t I=1;I<Ends.size();++I)
+            {
+                const double S=(Ends[I-1]+Ends[I])*.5, Step=Ends[I]-Ends[I-1];
+                const double LowEnd=RoadHigh(Ends[I-1]), HighEnd=RoadHigh(Ends[I]);
+                Site.Go(RoadAt(S),(LowEnd+HighEnd)*.5,(HighEnd-LowEnd)/Step);
+                Place(S,Step+(Step<3 ? .055 : .22));
+            }
+        };
         const auto Band=[&](const FFinish& Look,double A,double B,double Y,double Wide,double Low,double High,uint8 Use,double Reach)
         {
-            const int32 N=FMath::CeilToInt32((B-A)/6);
-            for (int32 I=0;I<N;++I)
+            Sections(A,B,[&](double,double Span)
             {
-                const double S=A+(B-A)*(I+.5)/N;
-                Site.Go(RoadAt(S),RoadHigh(S),(RoadHigh(S+1)-RoadHigh(S-1))/2);
-                Site.Box(Look,0,Y,Low,(B-A)/N+.22,Wide,High-Low,Use,Reach);
-            }
+                Site.Box(Look,0,Y,Low,Span,Wide,High-Low,Use,Reach);
+            });
         };
         Band(Asphalt,-30,Total,0,9,-.2,0,Solid,0);
         for (double Hand : {-1.,1.})
         {
             const double Cut=Hand>0 ? Total-30.6 : Total;
-            for (int32 I=0,N=FMath::CeilToInt32(Cut/6);I<N;++I)
+            Sections(0,Cut,[&](double S,double Span)
             {
-                const double S=Cut*(I+.5)/N;
-                Site.Go(RoadAt(S),RoadHigh(S),(RoadHigh(S+1)-RoadHigh(S-1))/2);
-                Site.Floor(Verge,0,Hand*5.7,-.2,Cut/N+.22,2.4,.23,FVector4(0,Hand<0 ? .28 : 0,0,Hand>0 ? .28 : 0),false,Solid,0,FQuat::Identity,FVector2D(S,Hand*5.7));
-            }
+                Site.Floor(Verge,0,Hand*5.7,-.2,Span,2.4,.23,FVector4(0,Hand<0 ? .28 : 0,0,Hand>0 ? .28 : 0),false,Solid,0,FQuat::Identity,FVector2D(S,Hand*5.7));
+            });
             if (!Kerb(Site,Hand,Cut)) Band(Stone,0,Cut,Hand*4.42,.16,-.2,.04,Paint,140);
             for (const auto& Each : Verges(Hand))
             {
@@ -1578,26 +1609,33 @@ namespace PryorsNeighbourhoodPlan::Built
             const FSpot Mouth=RoadAt(Lanes[I]);
             // Sample both edges of each cross-section. The last seven metres are
             // level with the plot. Carry gravel under its paving across the full width.
-            constexpr int32 Slabs=32;
-            for (int32 K=0;K<Slabs;++K)
+            constexpr int32 LaneSlabs=32;
+            const bool bCrossing=FSite::Has(Lane) && FSite::Has(Spill);
+            const double EdgeHeight=(RoadHigh(Lanes[I]-LaneWide/2)+RoadHigh(Lanes[I]+LaneWide/2))*.5;
+            const double CrossingLift=.005+FMath::Max(0.,EdgeHeight-RoadHigh(Lanes[I]));
+            for (int32 K=0;K<LaneSlabs;++K)
             {
-                const double Start=Front+LaneLong*K/Slabs;
-                const double EndV=Front+LaneLong*(K+1)/Slabs+(K==Slabs-1 ? .18 : 0.);
+                const double Start=Front+LaneLong*K/LaneSlabs;
+                const double EndV=Front+LaneLong*(K+1)/LaneSlabs+(K==LaneSlabs-1 ? .18 : 0.);
                 const double V=(Start+EndV)/2;
-                const double RiseY=(LaneHigh(I,0,EndV)-LaneHigh(I,0,Start))/(EndV-Start);
+                // Meet the gravel over the pavement, then ease back to field height in the first slab.
+                const double StartHigh=LaneHigh(I,0,Start)+(bCrossing && K==0 ? CrossingLift-.0006 : 0.);
+                const double EndHighV=LaneHigh(I,0,EndV);
+                const double RiseY=(EndHighV-StartHigh)/(EndV-Start);
                 const double RiseX=(LaneHigh(I,LaneWide/2,V)-LaneHigh(I,-LaneWide/2,V))/LaneWide;
-                Site.Go(From(Mouth,0,Hand*V),(LaneHigh(I,0,Start)+LaneHigh(I,0,EndV))/2,RiseX,Hand*RiseY);
+                Site.Go(From(Mouth,0,Hand*V),(StartHigh+EndHighV)/2,RiseX,Hand*RiseY);
                 const double Span=(EndV-Start)*FMath::Sqrt(1.+RiseY*RiseY)+.04;
-                Site.Floor(Lane,0,0,-.2,LaneWide,Span,.21,FVector4(.35,0,.35,0),false,Solid,0,FQuat::Identity,FVector2D(0,Hand*V));
+                Site.Floor(Lane,0,0,-.2,LaneWide,Span,.23,FVector4(.35,0,.35,0),false,Solid,0,FQuat::Identity,FVector2D(0,Hand*V));
             }
-            if (FSite::Has(Lane) && FSite::Has(Spill))
+            if (bCrossing)
             {
                 // The lane crosses the verge, and its loose stones lie on the asphalt.
-                const double S=Lanes[I], Up=(RoadHigh(S+1)-RoadHigh(S-1))/2;
+                const double S=Lanes[I], Up=(LaneHigh(I,LaneWide/2,Front)-LaneHigh(I,-LaneWide/2,Front))/LaneWide;
                 Site.Go(From(Mouth,0,Hand*5.7),RoadHigh(S),Up);
-                Site.Floor(Lane,0,0,0,LaneWide,2.4,.035,FVector4(0,0,0,0),false,Paint,0,FQuat::Identity,FVector2D(0,Hand*5.7));
+                // Stop the plain gravel at the footpath. The first slab blends into grass beyond it.
+                Site.Floor(Lane,0,-Hand*.01,0,LaneWide,2.42,.03+CrossingLift,FVector4(0,0,0,0),false,Paint,0,FQuat::Identity,FVector2D(0,Hand*5.69));
                 Site.Go(From(Mouth,0,Hand*3.8,Hand>0 ? Pi : 0.),RoadHigh(S),Hand>0 ? -Up : Up);
-                Site.Floor(Spill,0,0,.002,LaneWide,1.4,.004,FVector4(0,0,0,0),false,Paint,60,FQuat::Identity,FVector2D(0,.7));
+                Site.Floor(Spill,0,0,CrossingLift-.002,LaneWide,1.4,.004,FVector4(0,0,0,0),false,Paint,60,FQuat::Identity,FVector2D(0,.7));
             }
             for (double V : {7.7,LaneLong+2})
             {

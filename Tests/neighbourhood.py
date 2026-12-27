@@ -279,6 +279,25 @@ int main(int argc,char**)
     Check(std::abs(Length()-1150.18)<.1,"length of the street, m",Length());
     // Hills.
     const FLand Hills;
+    // Every sightline from the plots and gate must meet land above the eye before the mesh ends.
+    double Clearance=1e9;
+    auto Eyes=Hills.Yards;
+    Eyes.push_back({0,0});
+    for (const auto& Eye : Eyes) for (int Angle=0;Angle<360;Angle+=3)
+    {
+        const double DX=std::cos(Angle*Pi/180),DY=std::sin(Angle*Pi/180);
+        double Peak=-1e9,EdgeHeight=0;
+        for (double D=0;;D+=6)
+        {
+            const double X=Eye.X+D*DX,Y=Eye.Y+D*DY;
+            if (X<Hills.X.front() || X>Hills.X.back() || Y<Hills.Y.front() || Y>Hills.Y.back()) break;
+            EdgeHeight=Hills.Ground(X,Y);
+            Peak=std::max(Peak,EdgeHeight);
+        }
+        Clearance=std::min(Clearance,Peak-std::max(EdgeHeight,Hills.Ground(Eye.X,Eye.Y)+3));
+    }
+    Check(Clearance>3,"ridge above eye and terrain edge, m",Clearance);
+    Check(Hills.X.back()-Hills.X.front()<1900,"trimmed terrain width, m",Hills.X.back()-Hills.X.front());
     // Trees beside the lanes stay off the roads, the lanes and the plots.
     Step=1e9;
     const double Trees[][2]={{-9,45},{10,68},{-21,96},{62,118}};
@@ -322,7 +341,53 @@ int main(int argc,char**)
     // Shoulders: what a foot meets between a hard edge and the sheet.
     int Strips=0;
     for (const auto& Each : Hills.Rims()) for (const auto& R : Each) { ++Strips; Rim=std::max(Rim,R.Up-R.Down); }
-    Check(Rim<1,"drop along a shoulder of 4 m, m",Rim);
+    Check(Rim<.4,"drop along a shoulder of 4 m, m",Rim);
+    // The slabs of the footpath, as Carriageway lays them. No side of one may show above the grass.
+    double Bare=-1e9,Lip=0;
+    const auto Edges=Hills.Rims();
+    for (int H=0;H<2;++H)
+    {
+        const double Hand=H ? 1. : -1., Cut=H ? Hills.Total-30.6 : Hills.Total;
+        const auto& Strip=Edges[H];
+        const auto Ends=Slabs(0,Cut);
+        for (double S=GateMargin+.1;S<Hills.Total-39.1;S+=.25)
+        {
+            bool Skip=false;
+            for (int I=0;I<Plots;++I) Skip|=Side(I)*Hand>0 && std::abs(S-Lanes[I])<LaneWide/2+.03;
+            if (Skip) continue;
+            const double Slab=SlabHigh(Ends,S)+.03;
+            size_t J=1; const auto At=[&](const FSpot& Q){ return Seen(RoadAt(S),Q).X; };
+            while (J+1<Strip.size() && At(Strip[J].In)<0) ++J;
+            const double X0=At(Strip[J-1].In), X1=At(Strip[J].In), T=X1-X0>1e-9 ? -X0/(X1-X0) : 0;
+            const auto High=[&](const auto& R){ return R.Up-(R.Up-R.Down)*(Lap+.02)/(Shoulder+Lap); };
+            const double Grass=High(Strip[J-1])+(High(Strip[J])-High(Strip[J-1]))*T;
+            Bare=std::max(Bare,Slab-Grass); Lip=std::max(Lip,Strip[J-1].Up+(Strip[J].Up-Strip[J-1].Up)*T-Slab);
+        }
+    }
+    Check(Bare<.002,"side of the footpath above the grass, m",Bare);
+    Check(Lip<.03,"lip of grass over the footpath, m",Lip);
+    // Sample the mesh driven on, including its triangle diagonals. At() is the
+    // analytic design surface and does not include grading or the verge recess.
+    double Grade=0, Break=0;
+    for (size_t J=7;J+7<Hills.Y.size();++J) for (size_t I=7;I+7<Hills.X.size();++I)
+    {
+        const double X=Hills.X[I],Y=Hills.Y[J];
+        if (FLand::Outside(Posts,X,Y)>0) continue;
+        const double H=Hills.Ground(X,Y);
+        for (double Sign : {-1.,1.})
+        {
+            const double Run=Sign*(Hills.X[I+1]-X);
+            const double Across=Sign*(Hills.Y[J+1]-Y);
+            const double A=Hills.Ground(X+Run,Y), B=Hills.Ground(X,Y+Across);
+            const double C=Hills.Ground(X+Run,Y+Across);
+            Grade=std::max({Grade,std::hypot((A-H)/Run,(C-A)/Across),std::hypot((B-H)/Across,(C-B)/Run)});
+            Break=std::max({Break,std::abs(C-A-B+H)/std::abs(Run),
+                std::abs(A+Hills.Ground(X-Run,Y)-2*H)/std::abs(Run),
+                std::abs(B+Hills.Ground(X,Y-Across)-2*H)/std::abs(Across)});
+        }
+    }
+    Check(Grade<.56,"peak triangle grade",Grade);
+    Check(Break<.4,"largest change of grade",Break);
     const auto Posts2=Fence();
     // Slopes inside the fence, and from where a standing player sees a standing player over a wall.
     const auto Inside=[&](double X,double Y)
@@ -332,11 +397,12 @@ int main(int argc,char**)
         return C;
     };
     int Spots=0,Seeing=0,Hitting=0; double Deepest=0,Steep=0,Cells=0;
-    for (double X=Hills.X.front();X<Hills.X.back();X+=8) for (double Y=-700;Y<900;Y+=8)
+    // Anchor the survey to the original 12 m grid, independent of the outer terrain extents.
+    for (double X=Hills.X[6];X<Hills.X.back();X+=8) for (double Y=-700;Y<900;Y+=8)
     {
         if (!Inside(X,Y)) continue;
         const double H=Hills.Ground(X,Y);
-        const double S=std::max(Slope(Hills.At(X,Y),Hills.At(X+4,Y),4),Slope(Hills.At(X,Y),Hills.At(X,Y+4),4));
+        const double S=std::max(Slope(H,Hills.Ground(X+4,Y),4),Slope(H,Hills.Ground(X,Y+4),4));
         Open=std::max(Open,S); ++Cells; Steep+=S>20;
         Low=std::min(Low,H); Top=std::max(Top,H); ++Spots;
         bool bSees=false,bHits=false;

@@ -213,13 +213,69 @@ void Sow(FSite& Site)
 {
     if (!HasField()) return;
     constexpr const TCHAR* Names[]={TEXT("SM_LandPine"),TEXT("SM_LandCork"),TEXT("SM_LandRound"),TEXT("SM_LandHeath"),TEXT("SM_LandBroom"),TEXT("SM_LotShrub"),TEXT("SM_LandRush")};
+    // Sample the downhill lip of the trunk too. The trunk stays upright on banks.
+    const auto Root=[&](const FSpot& At,double Scale)
+    {
+        const double R=.36*Scale;
+        double Z=Site.Land.Ground(At.X,At.Y);
+        for (double DX : {-R,R}) for (double DY : {-R,R})
+            Z=FMath::Min(Z,Site.Land.Ground(At.X+DX,At.Y+DY));
+        Site.Go(At,Z-.04);
+    };
     const auto Put=[&](const FSown& P,uint8 Use,double Reach)
     {
         const FSpot At{P.X/10.,P.Y/10.,0};
-        Site.Go(At,Site.Land.Ground(At.X,At.Y)-.03,P.RiseX/100.,P.RiseY/100.);
+        if (P.Kind<3)
+        {
+            // Thin the existing layout by location, independent of order and house choice.
+            const uint32 Key=uint32(P.X)*73856093u ^ uint32(P.Y)*19349663u;
+            if (Key%100u<37u) return;
+            Root(At,P.Size/100.);
+        }
+        else Site.Go(At,Site.Land.Ground(At.X,At.Y)-.03,P.RiseX/100.,P.RiseY/100.);
         Site.Prop(FString(TEXT("/Game/Pryors/Environments/Plants/"))+Names[P.Kind],FTransform(FRotator(0,P.Yaw,0),FVector::ZeroVector,FVector(P.Size/100.)),Use,Reach);
     };
     for (const auto& P : Sown) Put(P,P.Kind<3 ? Wall : P.Kind==6 ? Paint : Shade,P.Kind<3 ? 0 : P.Kind==6 ? 110 : 200);
+    // Break up the first ridge with small stands, leaving the view down the entrance clear.
+    const auto Posts=Fence();
+    FRandomStream Stream(152);
+    for (int32 I=5;I<int32(Posts.size());I+=Stream.RandRange(10,21))
+    {
+        const auto& A=Posts[I-1]; const auto& B=Posts[I];
+        const FSpot Along{A.X,A.Y,std::atan2(B.Y-A.Y,B.X-A.X)};
+        const FSpot Centre=From(Along,0,-Stream.RandRange(48,84));
+        const int32 Count=Stream.RandRange(3,6);
+        for (int32 K=0;K<Count;++K)
+        {
+            const FSpot P=From(Centre,K*7-14,Stream.RandRange(-10,10));
+            if ((P.X<0 && std::abs(P.Y)<55) || FLand::Outside(Posts,P.X,P.Y)<30) continue;
+            const double Scale=Stream.FRandRange(1.05f,1.58f);
+            const int32 Turn=Stream.RandRange(0,359),Kind=Stream.RandRange(0,1);
+            if (K%3==2) continue;
+            Root({P.X,P.Y,0},Scale);
+            Site.Prop(FString(TEXT("/Game/Pryors/Environments/Plants/"))+Names[Kind],
+                FTransform(FRotator(0,Turn,0),FVector::ZeroVector,FVector(Scale)),Paint,0);
+        }
+    }
+    // The fence stops at the gate. Continue the stands on both shoulders beyond
+    // the end of the asphalt, keeping the view through the middle of the gate.
+    for (const FSpot& Grove : {FSpot{-42,-27},FSpot{-64,37},FSpot{-91,-50},FSpot{-110,23},
+        FSpot{-125,-19},FSpot{-143,76},FSpot{-163,-85},FSpot{-178,49},FSpot{-199,-42}})
+    {
+        const int32 Count=Stream.RandRange(5,10);
+        for (int32 K=0;K<Count;++K)
+        {
+            const double X=Grove.X+Stream.RandRange(-12,12), Y=Grove.Y+Stream.RandRange(-13,13);
+            if (std::abs(Y)<13) continue;
+            const double Scale=Stream.FRandRange(.95f,1.52f);
+            const int32 Kind=Stream.RandRange(0,1);
+            const int32 Turn=Stream.RandRange(0,359);
+            if (K%3==2) continue;
+            Root({X,Y,0},Scale);
+            Site.Prop(FString(TEXT("/Game/Pryors/Environments/Plants/"))+Names[Kind],
+                FTransform(FRotator(0,Turn,0),FVector::ZeroVector,FVector(Scale)),Shade,0);
+        }
+    }
     // The tall ones hide a person and stop nobody.
     for (const auto& P : Thickets) Put(P,Shade,400);
 }
@@ -262,9 +318,9 @@ void SetLamps(UMaterialInstanceDynamic& Look,uint32 Tone,float Mode,float Gone=0
     Look.SetScalarParameterValue(TEXT("Mode"),Mode);
     Look.SetScalarParameterValue(TEXT("Gone"),Gone);
 }
-UStaticMeshComponent* GatePart(AActor& Owner,const TCHAR* Name,const FTransform& Where,bool bMoves)
+UStaticMeshComponent* GatePart(AActor& Owner,const TCHAR* Name,const FTransform& Where,bool bMoves,bool bNamed=true)
 {
-    auto* Part=NewObject<UStaticMeshComponent>(&Owner,FName(Name));
+    auto* Part=NewObject<UStaticMeshComponent>(&Owner,bNamed ? FName(Name) : NAME_None);
     Part->SetMobility(bMoves ? EComponentMobility::Movable : EComponentMobility::Static);
     Part->SetupAttachment(Owner.GetRootComponent());
     Part->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,*(FString(Works)+Name)));
@@ -287,7 +343,13 @@ bool GatePosts(FSite& Site,double Deep,bool bOpen,bool bRaided)
     Site.Prop(Path+TEXT("PlotGate_Track"),At,Wall,0);
     Site.Prop(Path+TEXT("PlotGateBox_Body"),Box,Wall,120);
     if (bRaided) return true;
-    if (!bOpen) { Site.Prop(Path+TEXT("PlotGateBox_Lights"),Box,Paint,160); return true; }
+    // The lamp material needs a regular mesh component. Several closed gates share this actor.
+    if (!bOpen)
+    {
+        auto* Lamps=GatePart(Site.Owner,TEXT("PlotGateBox_Lights"),Box*Site.Frame,false,false);
+        Lamps->SetCullDistance(16000);
+        return true;
+    }
     if (auto* Lights=GatePart(Site.Owner,TEXT("PlotGateBox_Lights"),Box*Site.Frame,false)) if (auto* Look=Lights->CreateDynamicMaterialInstance(0)) SetLamps(*Look,LampOpen,3);
     return true;
 }
