@@ -48,19 +48,32 @@ namespace
             auto Mixer=World->GetAudioDevice();
             if (!Mixer.IsValid()) return;
             if (++Second<0) return;
-            if (Second==0) Mixer->StartRecording(nullptr,21.f);
+            if (Second==0) Mixer->StartRecording(nullptr,29.f);
             if (Second==4) PC->SetAudioListenerOverride(nullptr,Room,FRotator::ZeroRotator);
             if (Second==8) PC->SetAudioListenerOverride(nullptr,Open,FRotator::ZeroRotator);
             if (Second==12) PryorsSfx::SetCategory(E::Environment,0);
             if (Second==16) PryorsSfx::SetCategory(E::Environment,25);
+            // Probe the same waterline from two positions, then move out of reach.
+            if (Second==20 || Second==23)
+            {
+                const bool bMarina=World->GetMapName().EndsWith(TEXT("Marina"));
+                const FVector Bank=bMarina ? FVector(-12699,154337,560) : FVector(-11200,40400,560);
+                PC->SetAudioListenerOverride(nullptr,Bank+FVector(Second==23 ? 1500 : 0,0,0),FRotator::ZeroRotator);
+            }
+            if (Second==26) PC->SetAudioListenerOverride(nullptr,Open,FRotator::ZeroRotator);
             for (TObjectIterator<UAudioComponent> Voice;Voice;++Voice)
             {
                 if (Voice->GetWorld()!=World || !Voice->Sound || !Voice->IsPlaying()) continue;
+                if (Voice->Sound->GetName()==TEXT("PP_05"))
+                {
+                    const FVector Position=Voice->GetComponentLocation();
+                    UE_LOG(LogTemp,Display,TEXT("CITY_SURF t=%d x=%.1f y=%.1f z=%.1f"),Second,Position.X,Position.Y,Position.Z);
+                }
                 UE_LOG(LogTemp,Display,TEXT("CITY_AUDIO t=%d cue=%s gain=%.4f filter=%.0f music=%d environment=%d"),
                     Second,*Voice->Sound->GetName(),Voice->VolumeMultiplier,Voice->LowPassFilterFrequency,
                     PryorsSfx::CategoryVolume(E::Music),PryorsSfx::CategoryVolume(E::Environment));
             }
-            if (Second!=20) return;
+            if (Second!=28) return;
             float Channels=0,Hz=0;
             const auto& Data=Mixer->StopRecording(nullptr,Channels,Hz);
             if (Channels>0 && Hz>0 && Data.Num()>0)

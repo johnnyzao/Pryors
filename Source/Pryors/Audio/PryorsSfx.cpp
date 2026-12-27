@@ -155,6 +155,7 @@ namespace PryorsSfx
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
             // Wind, leaves and animals of the street of My Base.
+            if (Name.StartsWith(TEXT("PP_"))) return Name==TEXT("PP_01") || Name==TEXT("PP_02") || Name==TEXT("PP_03") ? E::Interface : E::Environment;
             if (Name.StartsWith(TEXT("Street_"))) return E::Environment;
             for (const TCHAR* Place : {TEXT("SFX_Harbour"),TEXT("Cave_Room"),TEXT("Cave_Steps"),TEXT("Cave_Door"),TEXT("Cave_Street")})
                 if (Name==Place) return E::Environment;

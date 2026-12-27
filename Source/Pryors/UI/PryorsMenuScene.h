@@ -79,6 +79,7 @@ public:
     bool Where(int32 Place,FVector2D& At) const { return Place>=0 && Place<PryorsWorldMap::PlaceCount && Project(Places[Place],At); }
     // The phone on the middle bench works the same way.
     PryorsPhone::FView Phone;
+    bool PhoneContact(FVector& At) const;
     bool Where(PryorsPhone::EPoint Point,FVector2D& At) const { return Project(Points[Point],At); }
     // Ksum's page on the notepad. Null leaves it blank.
     void Paper(UTexture* Picture);

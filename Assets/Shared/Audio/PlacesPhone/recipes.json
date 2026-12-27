@@ -1,0 +1,152 @@
+{
+  "PP_01": {
+    "event": "Phone vibration",
+    "proposal": 1,
+    "loop": false,
+    "gain": 0.14,
+    "samples": 21594,
+    "sha256": "681419e627edfe1b13823bbe8e924aac1bfd6a8104013644c7c7b6b518b1405f",
+    "generation": {
+      "name": "01_1",
+      "id": "2EC1iCpC6RzErnTPyu2p",
+      "prompt": "Smartphone vibration motor buzzes once against a solid wooden tabletop, brief tight low rattling pulse, close-mic, dry.",
+      "model": "eleven_text_to_sound_v3",
+      "credits": 1
+    },
+    "sources": {
+      "Assets/Shared/Audio/PlacesPhone/raw/01_1.mp3": "2299b6d11540b44f593067ff502fbcc31d1296672c6b3c9d8c055a6434e8908d"
+    }
+  },
+  "PP_02": {
+    "event": "Answer phone",
+    "proposal": 1,
+    "loop": false,
+    "gain": 0.072,
+    "samples": 26736,
+    "sha256": "274f9c7d56774e61a853429eb282548553b4399684d91b9490e8d827b2f31ff7",
+    "sources": {
+      "Assets/Interface/Menu/Basement/Audio/Cave_Lift.wav": "274f9c7d56774e61a853429eb282548553b4399684d91b9490e8d827b2f31ff7"
+    }
+  },
+  "PP_03": {
+    "event": "Hang up",
+    "proposal": 1,
+    "loop": false,
+    "gain": 0.081,
+    "samples": 27257,
+    "sha256": "64d24889fe8b8c80c768d67c6ff639f0de06e3b7263a8a9e6bba62e18e7a162f",
+    "sources": {
+      "Assets/Interface/Menu/Basement/Audio/Cave_Down.wav": "0556bb92958a9ec02e938e97e477ef092a612a9158d5e5b8f4bd23b4a04e213c"
+    }
+  },
+  "PP_04": {
+    "event": "City street",
+    "proposal": 1,
+    "loop": true,
+    "gain": 0.14,
+    "samples": 412800,
+    "sha256": "ff9d5ad105d2d038805bffb60d0f3b5ffb862f2e8b602e81c093694c28e2aec2",
+    "sources": {
+      "Assets/Shared/Audio/Ambience/Street_Breeze.wav": "6c3ce0a961dadd2c938b7a00b06fad1029c8bdd8eb533ec37b5a0b1f5ddd0b2a",
+      "Assets/Shared/Audio/Ambience/Street_Leaves.wav": "284c49c5f5e02bea00c7df84eb8f6f4632fd5ed825de411320994616eb2256a5",
+      "Assets/Shared/Audio/Ambience/Street_Robin_2.wav": "9a7770ea828f14c6f3d62edb68f06910998264c8d78940e38aadbad1275a5696",
+      "Assets/Interface/Menu/Basement/Audio/Cave_Street.wav": "988e740fffdf0db0a35d66b6c29c18471a85366935b49954f9e5f77a9d2cc3e2"
+    }
+  },
+  "PP_05": {
+    "event": "Foz surf",
+    "proposal": 4,
+    "loop": true,
+    "gain": 0.14,
+    "samples": 148236,
+    "sha256": "2294f1e4c287373657d40d6c153beab57c74fd19093ca26c19d31f3686b7e4e9",
+    "sources": {
+      "Assets/Shared/Audio/SupportV2Sources/surf.wav": "3af8198a3b023c45a2daa93c5d884721f1f3be31a6497d1b1a15e81e0ad3d207"
+    }
+  },
+  "PP_06": {
+    "event": "Plantation extractor",
+    "proposal": 4,
+    "loop": true,
+    "gain": 0.14,
+    "samples": 38977,
+    "sha256": "9c9b9bab34ce456eb618803ebfee6844246ff92e7a78d0be886778cc035333f1",
+    "generation": {
+      "name": "06_4",
+      "id": "pzuIZHuEllNd8coro5yU",
+      "prompt": "Small metal duct extractor fan running at constant speed, sustained even low mechanical whirr of rotating blades, close-mic, dry.",
+      "model": "eleven_text_to_sound_v3",
+      "credits": 1.3332000000000002
+    },
+    "sources": {
+      "Assets/Shared/Audio/PlacesPhone/raw/06_4.mp3": "d37bc738e726da0e8160cc61d8c8bc7cb86d03f8ca28959209df6db63c5ccedc"
+    }
+  },
+  "PP_07": {
+    "event": "Irrigation drop",
+    "proposal": 1,
+    "loop": false,
+    "gain": 0.14,
+    "samples": 8752,
+    "sha256": "6882ae7008f20ea93c4f8f20cea695d0aef8c35770d0edd69a6c1fb442104752",
+    "generation": {
+      "name": "07_3",
+      "id": "T9IX6nRTBtwul70BFvEV",
+      "prompt": "One irrigation droplet falls once onto damp potting soil, tiny soft wet pat with a crisp onset, close-mic, dry.",
+      "model": "eleven_text_to_sound_v3",
+      "credits": 1
+    },
+    "sources": {
+      "Assets/Shared/Audio/PlacesPhone/raw/07_3.mp3": "5e3c5601955dedbca2d2bca6f839a3aaf6ec9cc882c50e6cbfbc0b3000b1f532"
+    }
+  },
+  "PP_08": {
+    "event": "Pipas outdoors",
+    "proposal": 4,
+    "loop": true,
+    "gain": 0.14,
+    "samples": 412800,
+    "sha256": "fb9f697826d1732015639f33adaf1a62b98dfc4937e70fe0106b57153c59f9ae",
+    "sources": {
+      "Assets/Shared/Audio/Ambience/Street_Breeze.wav": "6c3ce0a961dadd2c938b7a00b06fad1029c8bdd8eb533ec37b5a0b1f5ddd0b2a",
+      "Assets/Shared/Audio/Ambience/Street_Leaves.wav": "284c49c5f5e02bea00c7df84eb8f6f4632fd5ed825de411320994616eb2256a5",
+      "Assets/Shared/Audio/Ambience/Street_Dove_1.wav": "b186ff6ebc9e48a4cf80d200cca1a157e5ccd5f58b3f7eae7d14f2f78482df3e"
+    }
+  },
+  "PP_09": {
+    "event": "Popcorn kernel",
+    "proposal": 2,
+    "loop": false,
+    "gain": 0.14,
+    "samples": 9239,
+    "sha256": "39b8417d0a8df948452f17935194aac174f84f6c586f0188901a46cde74e973a",
+    "generation": {
+      "name": "10_4",
+      "id": "Sx9IiOdg4ME95BBPznid",
+      "prompt": "Small popcorn kettle gearmotor turning a stirrer at constant speed, sustained even muted mechanical purr with fine gear texture, close-mic, dry.",
+      "model": "eleven_text_to_sound_v3",
+      "credits": 1.3332000000000002
+    },
+    "sources": {
+      "Assets/Shared/Audio/PlacesPhone/raw/10_4.mp3": "a1c7b4b23a98d0532357ebdd803a28414dc36fdab9ec92b6f77f66bd5896eda3"
+    }
+  },
+  "PP_10": {
+    "event": "Popcorn machine motor",
+    "proposal": 4,
+    "loop": true,
+    "gain": 0.14,
+    "samples": 27351,
+    "sha256": "aee1f8c5c829e67178a16000945bf7fccfc7217caef16c49f1228e5218b3dc3a",
+    "generation": {
+      "name": "10_2",
+      "id": "JBa6FqYsM64v7dExBJ8Z",
+      "prompt": "Small popcorn kettle gearmotor turning a stirrer at constant speed, sustained even muted mechanical purr with fine gear texture, close-mic, dry.",
+      "model": "eleven_text_to_sound_v3",
+      "credits": 1.3332000000000002
+    },
+    "sources": {
+      "Assets/Shared/Audio/PlacesPhone/raw/10_2.mp3": "e41e755358293c849dfcf9f727162619dbd0fa84924f17a55e445aea3100c9e6"
+    }
+  }
+}
