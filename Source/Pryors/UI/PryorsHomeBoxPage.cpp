@@ -207,7 +207,7 @@ void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
         FBase Trial=Base;
         View.bCanDrop=Room!=INDEX_NONE && Cell!=INDEX_NONE && ((Room==Grab.Room && Cell==Grab.Cell) || Shift(Trial,Grab.Room,Grab.Cell,Room,Cell));
     }
-    PryorsFieldInventoryUI::Draw({{HUD,Canvas,Scale},nullptr,nullptr},View,W,H);
+    PryorsFieldInventoryUI::Draw({{HUD,Canvas,Scale},nullptr},View,W,H);
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

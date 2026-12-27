@@ -363,7 +363,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     if ((!bOpen && At>=ReturnUntil) || Canvas.SizeX<=0 || Canvas.SizeY<=0) return;
     const float Scale=FMath::Min(Canvas.SizeX/1280.f,Canvas.SizeY/720.f);
     const float W=Canvas.SizeX/Scale,H=Canvas.SizeY/Scale,X=(W-1280)*.5f,Y=(H-720)*.5f;
-    const FClay Board{{HUD,Canvas,Scale},nullptr,nullptr};
+    const FClay Board{{HUD,Canvas,Scale},nullptr};
     const FDrum P{{Board}};
     if (!bOpen)
     {

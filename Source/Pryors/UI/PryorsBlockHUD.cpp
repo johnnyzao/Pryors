@@ -28,6 +28,19 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const float Mid=W*.5f;
     const double Now=P.GetWorld()->GetTimeSeconds();
     const auto Light=Paint(0xFFFDF8),Gold=Paint(0xFFFFFF),Red=Paint(0xFF8065),Black=Paint(0x101C29,.90f);
+    // White arrow with a dark edge for the player, the same as on the city minimap.
+    const auto Arrow=[&](const FVector2D& At)
+    {
+        const float Turn=90+PC.GetControlRotation().Yaw;
+        const auto Side=[&](float Size,const FLinearColor& Tint)
+        {
+            const auto Corner=[&](float X,float Y) { return At+FVector2D(X,Y).GetRotated(Turn)*Size; };
+            for (const float S : {-1.f,1.f})
+                FDrum{{B}}.Fan({Corner(0,-10),Corner(S*7.5f,8),Corner(0,4)},Tint,Tint);
+        };
+        Side(1.4f,Black);
+        Side(1.f,Light);
+    };
     const auto Label=[&](FString Text,float X,float Y,float Size,FLinearColor Color,float Limit,bool Centre=false)
     {
         B.Label(Text,X+1.2f,Y+1.4f,Size,Black,Limit,Centre);
@@ -47,7 +60,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     }
     if (Shop.bLab)
     {
-        const FHaze UI{{{B.HUD,B.Canvas,B.Scale},nullptr,B.HazeAtlas}};
+        const FHaze UI{{{B.HUD,B.Canvas,B.Scale},B.HazeAtlas}};
         if (PC.bRoomOpen)
         {
             const float X=Mid-224,Y=H*.5f-130;
@@ -120,7 +133,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
                 UI.Shape(Pt.X,Pt.Y,5,false,Gold);
             }
             auto Here=Chart.Project(P.GetActorLocation());
-            B.Icon(Pointer,Here.X,Here.Y,24,90+PC.GetControlRotation().Yaw);
+            Arrow(Here);
             if (GS.bAlpha) UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Leave room"),Mid,H*.5f+185,17,Haze,600,1);
             else UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
         }
@@ -159,7 +172,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             if (Car.IsValid())
             {
                 const auto XY=Point(Car->GetActorLocation());
-                if (!B.HazeIcon(EHazeIcon::Car,XY.X,XY.Y,24,true)) B.Icon(Motor,XY.X,XY.Y,30);
+                if (!B.HazeIcon(EHazeIcon::Car,XY.X,XY.Y,24,true)) B.Shape(XY.X,XY.Y,5,false,Gold);
             }
         for (auto& Agent : Agents)
             if (auto* Bot=Agent.Pawn.Get(); Bot && Caldera::CanSee(P,Bot->GetActorLocation()))
@@ -169,7 +182,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
                 if (Profile) B.Shape(XY.X,XY.Y,6,false,Bot->Out() ? Red : Tint(Profile->Profile));
             }
         const auto Here=Point(P.GetActorLocation());
-        B.Icon(Pointer,Here.X,Here.Y,24,90+PC.GetControlRotation().Yaw);
+        Arrow(Here);
         for (const auto& M : PryorsPings::Active(P))
         {
             const auto XY=Point(M.Point);
@@ -237,7 +250,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     }
     else Objective=TEXT("Pick up the keycard");
     const auto Delta=Goal-P.GetActorLocation();
-    const FHaze Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},nullptr,B.HazeAtlas}};
+    const FHaze Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},B.HazeAtlas}};
     const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Objective,
         Goal==Ferry || Goal==Depot ? TEXT("Dock") : Operation ? TEXT("Courier") : TEXT("Bank"),GoalIcon};
     DrawHaze(Overlay,nullptr,P,PC,GS,Target);

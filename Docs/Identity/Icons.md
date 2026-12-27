@@ -31,4 +31,4 @@ With the path of UnrealEditor-Cmd.exe in `$editorCmd`, run the [importer](../../
 & $editorCmd (Resolve-Path Pryors.uproject).Path -run=pythonscript "-script=$((Resolve-Path Tools/import_hud.py).Path)" -BrumaIcons -NullRHI -NoLiveCoding -unattended
 ```
 
-The `-BrumaIcons` option imports only `/Game/Pryors/Art/Clay/HUD/HazeIcons.HazeIcons`. The texture uses the UI group, icon compression, sRGB, no mipmaps and streaming disabled.
+`Tools/import_hud.py` without options imports only `/Game/Pryors/Art/Clay/HUD/HazeIcons.HazeIcons`. The texture uses the UI group, icon compression, sRGB, no mipmaps and streaming disabled.

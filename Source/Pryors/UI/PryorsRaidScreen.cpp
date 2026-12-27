@@ -97,7 +97,7 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
     const double Time=PC.GetWorld()->GetTimeSeconds();
     if (!bOn && Time>=DoneUntil) return;
     const float Scale=FMath::Min(Canvas.SizeX/1600.f,Canvas.SizeY/900.f);
-    const FClay Board{{HUD,Canvas,Scale},nullptr,nullptr};
+    const FClay Board{{HUD,Canvas,Scale},nullptr};
     const FDrum P{{Board}};
     const float W=Canvas.SizeX/Scale,H=Canvas.SizeY/Scale;
     // The top left corner, where a match has the minimap. The right one belongs to the kill feed. Clear of the compass.

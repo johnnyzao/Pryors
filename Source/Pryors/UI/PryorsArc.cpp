@@ -147,7 +147,7 @@ void APryorsHUD::DrawSoundArcs(const APawn& Listener,float Width,float Height)
     // The boxes follow the compass, which grows with the HUD scale.
     const float Unit=FMath::Min(Width/1600.f,Height/900.f)*(Style==ESoundStyle::Compass ? PryorsVideo::HudScale() : 1.f);
     const FVector2D Centre(Width*.5f,Height*.5f);
-    const PryorsHUDCanvas::FDrum Board{{{{*this,*Canvas,Unit},nullptr,nullptr}}};
+    const PryorsHUDCanvas::FDrum Board{{{{*this,*Canvas,Unit},nullptr}}};
     // Always white, like the silhouettes of the hotbar. Only the line and the arrow mark shots and explosions.
     const auto Icon=[&](int32 Index,FVector2D Mid,float Size,float Alpha)
     {

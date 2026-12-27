@@ -245,7 +245,6 @@ void APryorsHUD::BeginPlay()
 {
     Super::BeginPlay();
     HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/HazePoints.HazePoints"));
-    Relief=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Clay.Clay"));
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     const bool bCityChart=State && State->bCity && !State->Block;
     Chart=LoadObject<UTexture2D>(nullptr,bCityChart ?
@@ -399,7 +398,7 @@ void APryorsHUD::DrawHUD()
     const float X=W*.5f,Y=H*.5f;
     const float CX=Width*.5f,CY=Height*.5f;
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
-    const FClay Board{{*this,*Canvas,Scale},Relief.Get(),HazeIcons.Get()};
+    const FClay Board{{*this,*Canvas,Scale},HazeIcons.Get()};
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
@@ -477,7 +476,7 @@ void APryorsHUD::DrawHUD()
     if (bFlashed && !bMenu && Menu && Menu->FieldOpen())
         PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bMenu || !Menu) return;
-    const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},nullptr,HazeIcons.Get()}};
+    const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},HazeIcons.Get()}};
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
 #if __has_include("PryorsLobbyMode.h")
     if (GS->bLobby && !P->Ride && !P->Out() && !bFlashed && !bInSmoke && !bMap && !Menu->Trading() && !Menu->FieldOpen())

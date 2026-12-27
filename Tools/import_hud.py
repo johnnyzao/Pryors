@@ -10,12 +10,10 @@ elif '-CityMini' in args:
     names = ['PortoGaiaMini','MarinaMini']
 elif '-MarinaChart' in args:
     names = ['MarinaChart']
-elif '-HazeIcons' in args:
-    names = ['HazeIcons']
 elif '-HazeChart' in args:
     names = ['HazeChart']
 else:
-    names = ['Clay']
+    names = ['HazeIcons']
 for name in names:
     src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
     asset_name = name

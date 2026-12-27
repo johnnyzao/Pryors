@@ -442,7 +442,7 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
     if (Panel.IsOpen() || Home.IsOpen()) return;
     using namespace PryorsHUDCanvas;
     const float Scale=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
-    const FHaze Board{{{HUD,Canvas,Scale},nullptr,nullptr}};
+    const FHaze Board{{{HUD,Canvas,Scale},nullptr}};
     if (Focus.Station==EStation::Sign && !PryorsStreetName::IsOpen())
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),TEXT("Rename"));
     if (bReady && Focus.Station==EStation::Workshop)

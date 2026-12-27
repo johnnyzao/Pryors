@@ -10,19 +10,11 @@
 
 namespace PryorsHUDCanvas
 {
-    // Same tile order as Tools/hud_clay.py. All dimensions below are reference canvas units.
-    enum ReliefTile : int32
-    {
-        Petrol, Smoke, Porcelain, Terra, Jade, Recess, Cobalt, Ochre,
-        Luggage, Lighthouse, WestLife, EastLife, Compass, Pointer, Motor, GlazedTile,
-        Ferry, Mixer, WestMedal, EastMedal, WestPip, EastPip, WhitePip, EmptyPip, SeaPip
-    };
     // Row-major order in the 4 × 2 HazeIcons texture.
     enum class EHazeIcon : uint8 { Luggage, Car, Ferry, Lighthouse, Compass, None };
 
     struct FClay : FBoard
     {
-        UTexture2D* Atlas;
         UTexture2D* HazeAtlas=nullptr;
 
         void DrawAtlasTile(UTexture2D* Texture,float X,float Y,float W,float H,
@@ -56,27 +48,6 @@ namespace PryorsHUDCanvas
             return true;
         }
 
-        void Stamp(ReliefTile Tile,float X,float Y,float W,float H,float Angle=0,
-            float U=0,float V=0,float UW=128,float VH=128) const
-        {
-            if (!Atlas || W<=0 || H<=0) return;
-            DrawAtlasTile(Atlas,X,Y,W,H,((Tile%5)*128+U)/640.f,
-                ((Tile/5)*128+V)/640.f,UW/640.f,VH/640.f,Angle);
-        }
-        void Icon(ReliefTile Tile,float X,float Y,float Size,float Angle=0) const
-        {
-            Stamp(Tile,X-Size*.5f,Y-Size*.5f,Size,Size,Angle);
-        }
-        void Slab(float X,float Y,float W,float H,ReliefTile Tile=Petrol,float Edge=16) const
-        {
-            if (!Atlas) { Panel(X,Y,W,H,Ink,Edge); return; }
-            const float E=FMath::Min3(Edge,W*.5f,H*.5f);
-            const float P[]={0,E,W-E,W}, Q[]={0,E,H-E,H}, UV[]={0,32,96,128};
-            for (int32 J=0;J<3;++J)
-                for (int32 I=0;I<3;++I)
-                    Stamp(Tile,X+P[I],Y+Q[J],P[I+1]-P[I],Q[J+1]-Q[J],0,
-                        UV[I],UV[J],UV[I+1]-UV[I],UV[J+1]-UV[J]);
-        }
         void DrawLabel(const FString& Source,float X,float MidY,float Pixels,const FLinearColor& Color,
             float MaxWidth,int32 Align,PryorsType::EFace Face,int32 Spacing,
             const FLinearColor& Shadow=FLinearColor::Transparent) const

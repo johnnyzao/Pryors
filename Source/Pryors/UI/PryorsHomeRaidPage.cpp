@@ -181,7 +181,7 @@ void FPryorsHomePanel::DrawRaid(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
 {
     using namespace PryorsHomeRaidPage;
     const FLayout L(Canvas.SizeX,Canvas.SizeY);
-    const FClay Board{{HUD,Canvas,L.Page.Scale},nullptr,nullptr};
+    const FClay Board{{HUD,Canvas,L.Page.Scale},nullptr};
     const FDrum P{{Board}};
     float X=-1,Y=-1;
     PC.GetMousePosition(X,Y);
