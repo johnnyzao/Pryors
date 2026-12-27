@@ -5,6 +5,11 @@
 // env.SIGNING_KEY  Ed25519 private key as a JWK string. Signs the squad tickets.
 // env.now()        Optional clock in seconds, for tests.
 
+import { b64url, encoder, json, randomId, readBody, Refusal, refuse, sha256 } from './common.js';
+import { matchRoute, playerRoute } from './progress.js';
+import { joinCity } from './cities.js';
+
+export { b64url };
 export const MAX_GUILD = 50;
 export const MAX_SQUAD = 3;
 export const ONLINE_SECONDS = 60;
@@ -17,27 +22,6 @@ const DECLINED_SECONDS = 24 * 3600;
 const REQUEST_SECONDS = 7 * 86400;
 const IDENTITY_SECONDS = 60;
 const Member = 0, Officer = 1, Leader = 2;
-
-class Refusal extends Error {
-    constructor(status, message) { super(message); this.status = status; }
-}
-const refuse = (status, message) => { throw new Refusal(status, message); };
-
-const encoder = new TextEncoder();
-export function b64url(bytes) {
-    let text = '';
-    for (const b of bytes) text += String.fromCharCode(b);
-    return btoa(text).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
-}
-function randomId(prefix, length = 12) {
-    const alphabet = 'abcdefghijkmnpqrstuvwxyz23456789';
-    const bytes = crypto.getRandomValues(new Uint8Array(length));
-    return prefix + Array.from(bytes, b => alphabet[b % alphabet.length]).join('');
-}
-async function sha256(text) {
-    const digest = await crypto.subtle.digest('SHA-256', encoder.encode(text));
-    return Array.from(new Uint8Array(digest), b => b.toString(16).padStart(2, '0')).join('');
-}
 
 // The alias travels to the game server as ?PryorsName=, which keeps 14 characters of [A-Za-z0-9_-].
 export const validAlias = a => typeof a === 'string' && /^[A-Za-z0-9_-]{3,14}$/.test(a);
@@ -57,13 +41,6 @@ function validEmblem(code, name, tag) {
     } catch { return false; }
 }
 const validAddress = a => typeof a === 'string' && /^\d{1,3}(\.\d{1,3}){3}:\d{1,5}$/.test(a);
-
-function json(status, body) {
-    return new Response(JSON.stringify(body), {
-        status,
-        headers: { 'content-type': 'application/json; charset=utf-8', 'cache-control': 'no-store' },
-    });
-}
 
 async function limit(env, key, max, seconds, now) {
     const done = await env.DB.prepare(`INSERT INTO rate (key,count,window_start) VALUES (?,1,?)
@@ -98,17 +75,6 @@ async function authenticate(request, env, now) {
     if (!player) refuse(401, 'This identity is not known to the guild service.');
     await limit(env, 'p:' + player.id, 240, 60, now);
     return player;
-}
-
-async function readBody(request) {
-    if (request.method !== 'POST' && request.method !== 'PATCH') return {};
-    const text = await request.text();
-    if (text.length > 2048) refuse(413, 'Request too large.');
-    if (!text) return {};
-    let body;
-    try { body = JSON.parse(text); } catch { refuse(400, 'Invalid request.'); }
-    if (!body || typeof body !== 'object' || Array.isArray(body)) refuse(400, 'Invalid request.');
-    return body;
 }
 
 const validProfile = value => [Thief, Police, Civilian].includes(value);
@@ -350,8 +316,16 @@ async function route(request, env) {
         return json(200, { ...used.results[0], secret });
     }
 
+    // Match servers have their own key. See progress.js.
+    if (path.startsWith('/v1/match/')) return matchRoute(request, env, path, now);
+
     const player = await authenticate(request, env, now);
     const body = await readBody(request);
+    if (path.startsWith('/v1/progress')) return playerRoute(env, method, path, player, body, now);
+    if (method === 'POST' && path === '/v1/cities/join') {
+        await limit(env, 'city:' + player.id, 20, 60, now);
+        return json(200, await joinCity(env, player, body, now));
+    }
     if (method === 'GET' && path === '/v1/me') return json(200, await state(env, player, now));
     if (method === 'GET' && path === '/v1/inbox') return json(200, await inbox(env, player, now));
     if (method === 'POST' && path === '/v1/inbox/ack') {
@@ -713,8 +687,8 @@ export async function handle(request, env) {
         return await route(request, env);
     } catch (error) {
         if (error instanceof Refusal) {
-            const code = errorCodes.get(error.message) || ('http_' + error.status);
-            return json(error.status, { error: error.message, code });
+            const code = error.code || errorCodes.get(error.message) || ('http_' + error.status);
+            return json(error.status, { error: error.message, code, ...error.more });
         }
         console.error(error);
         return json(500, { error: 'The guild service failed. Try again.' });

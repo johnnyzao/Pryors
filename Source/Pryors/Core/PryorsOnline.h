@@ -21,6 +21,16 @@ namespace PryorsOnline
     // Last wallet read, as in Base-v1.txt. Empty before the first answer.
     const FString& Wallet();
     int32 Credits();
+    struct FStanding
+    {
+        FString Alias,Tag;
+        TArray<uint8> Street;
+        int32 Money=0;
+        bool operator==(const FStanding&) const = default;
+    };
+    const TArray<FStanding>& Ranking();
+    bool RankingAvailable();
+    const FString& MostWanted();
     // Grows with every answer, so a page knows when to look again.
     int32 Answers();
 

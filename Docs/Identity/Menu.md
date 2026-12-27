@@ -65,6 +65,7 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 | Page | Data the game does not have yet |
 |---|---|
 | Phone | In the game, see [Phone](#phone--ksum). It still waits for the other contacts and for the first reward |
+| Newspaper | The city newspaper on the police bench. The most wanted player leads the cover with a police portrait, name and money below it. The masthead, Most wanted and Top 10 use Grenze Gotisch. The running ink and brush masks, red pencil line and placement are approved. Only the newspaper portrait uses black and white halftone dots at 45 degrees. The police file stays in colour. The ten largest positive wallets are printed with their balances, with a red pencil line under the reader. No sample players or invented reports. See [Most wanted](../Progress-Server.md#most-wanted-by-cash-balance) |
 | Newspaper | The week's results of the server, and its front page |
 | Police File | In the game, see [Police File](#police-file) |
 | Shelf | In the game, see [Shelf](#shelf). |

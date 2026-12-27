@@ -31,7 +31,7 @@ const server = createServer(async (incoming, outgoing) => {
     let size = 0;
     for await (const chunk of incoming) {
         size += chunk.length;
-        if (size > 4096) { outgoing.writeHead(413).end(); return; }
+        if (size > (incoming.url.startsWith('/v1/match/') ? 262144 : 4096)) { outgoing.writeHead(413).end(); return; }
         chunks.push(chunk);
     }
     const headers = new Headers();

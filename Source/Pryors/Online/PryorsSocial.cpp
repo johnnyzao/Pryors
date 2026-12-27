@@ -1,4 +1,5 @@
 #include "PryorsGuild.h"
+#include "PryorsOnline.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsGallery.h"
@@ -302,6 +303,19 @@ bool UPryorsGuild::SocialTick(float)
             PS->ServerSocialChallenge(); NextProof=Now+45;
         }
     }
+    if (PC->IsA<APryorsGallery>())
+    {
+        if (PryorsOnline::On() && Now>=NextProgress)
+        {
+            NextProgress=Now+20;
+            Send(TEXT("GET"),TEXT("/v1/progress"),nullptr,[this,Turn=ProgressTurn](int32 Code,const auto& Json)
+            {
+                if (Turn!=ProgressTurn) return;
+                if (Code==200 && Json && !PryorsOnline::Read(*Json)) UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS profile unreadable"));
+            },true);
+        }
+    }
+    else NextProgress=0;
     if (bRefreshPending && !bBusy && !Retry) { bRefreshPending=false; Refresh(); }
     if (bHeartbeat || (Location==LastLocation && Profile==LastProfile && LastSize==RoomSize && Now<NextBeat)) return true;
     LastLocation=Location; LastProfile=Profile; LastSize=RoomSize;

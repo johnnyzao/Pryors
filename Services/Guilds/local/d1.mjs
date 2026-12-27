@@ -22,7 +22,7 @@ class Statement {
 export function openD1(file) {
     const db = new DatabaseSync(file);
     db.exec('PRAGMA journal_mode=WAL;');
-    db.exec(readFileSync(new URL('../src/schema.sql', import.meta.url), 'utf8'));
+    for (const schema of ['schema.sql', 'progress.sql']) db.exec(readFileSync(new URL('../src/' + schema, import.meta.url), 'utf8'));
     return {
         raw: db,
         prepare: sql => new Statement(db, sql),

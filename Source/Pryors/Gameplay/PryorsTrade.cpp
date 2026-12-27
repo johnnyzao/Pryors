@@ -15,6 +15,8 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsPort.h"
+#include "PryorsProgress.h"
+#include "PryorsOnline.h"
 #if !UE_BUILD_SHIPPING
 #include "../Tests/PryorsPlateDeadline.h"
 #endif
@@ -76,6 +78,7 @@ void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActo
 
 void APryorsPlayerController::ClientAskBase_Implementation()
 {
+    PryorsOnline::Practice();
     if (PryorsAlpha::Equips(GetWorld()) || VaultSession || bVaultRejected) return;
     VaultSession=MakeShared<FPryorsVaultSession>();
     if (!VaultSession->Open())
@@ -96,7 +99,8 @@ void APryorsPlayerController::ClientAskBase_Implementation()
 void APryorsPlayerController::ServerEnterCity_Implementation(const FString& Data)
 {
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
-    if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || bVaultRejected ||
+    // On our match servers the profile only comes from the service, never from the player.
+    if (UPryorsProgress::Of(GetWorld()) || !GS || !GS->bCity || GS->Block || !bAskedForBase || bHasBase || bVaultRejected ||
         VaultPicks || !Wallet.Decode(Data)) return;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (Runner && Wallet.MissionPicks>0 && PryorsRoles::CanRob(*Runner))
@@ -105,19 +109,19 @@ void APryorsPlayerController::ServerEnterCity_Implementation(const FString& Data
         VaultPicks=FMath::Min(5,Wallet.MissionPicks);
         auto Debited=Wallet;
         Debited.MissionPicks-=VaultPicks;
-        ClientStatement(Debited.Encode(),PryorsVault::Reserve,VaultPicks);
+        Statement(Debited.Encode(),PryorsVault::Reserve,VaultPicks);
         return;
     }
     bHasBase=true;
     if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
     if (Runner) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
-    ClientStatement(Wallet.Encode(),-1,0);
+    Statement(Wallet.Encode(),-1,0);
 }
 
 void APryorsPlayerController::ServerVaultResult_Implementation(int32 Operation,bool Saved)
 {
     const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
-    if (!GS || !GS->bCity || GS->Block || !bAskedForBase || bVaultRejected) return;
+    if (UPryorsProgress::Of(GetWorld()) || !GS || !GS->bCity || GS->Block || !bAskedForBase || bVaultRejected) return;
     if (!Saved)
     {
         bVaultRejected=true;
@@ -137,7 +141,7 @@ void APryorsPlayerController::ServerVaultResult_Implementation(int32 Operation,b
     bHasBase=true;
     if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
     if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
-    ClientStatement(Wallet.Encode(),-1,0);
+    Statement(Wallet.Encode(),-1,0);
 }
 
 void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
@@ -149,7 +153,43 @@ void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
     if (!Game || !PryorsRoles::CanRob(Runner) || !PryorsFieldGrid::AddUnits(
         FieldPack,BayHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
         Wallet.MissionPicks+=Count;
-    ClientStatement(Wallet.Encode(),PryorsVault::Delivered,0);
+    Statement(Wallet.Encode(),PryorsVault::Delivered,0);
+}
+
+void APryorsPlayerController::Statement(const FString& Data,int32 Job,int32 Value)
+{
+    auto* Online=UPryorsProgress::Of(GetWorld());
+    if (!Online) { ClientStatement(Data,Job,Value); return; }
+    // The service refuses a sale that is out of order, so there is nothing to agree with the player's computer first.
+    if (Job==PryorsVault::Quote) { VaultSale=-VaultSale; return; }
+    if (Job==PryorsVault::Cancel) return;
+    if (Job!=-1) Online->SaveSoon();
+    ClientOnline(Data,Job,Value);
+}
+
+void APryorsPlayerController::EnterOnline(const PryorsCity::FBase& Profile)
+{
+    Wallet=Profile;
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (Runner && Wallet.MissionPicks>0 && PryorsRoles::CanRob(*Runner))
+    {
+        VaultPicks=FMath::Min(5,Wallet.MissionPicks);
+        Wallet.MissionPicks-=VaultPicks;
+    }
+    bHasBase=true;
+    if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
+    if (Runner) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
+    ClientOnline(Wallet.Encode(),-1,0);
+}
+
+void APryorsPlayerController::ClientOnline_Implementation(const FString& Data,int32 Job,int32 Value)
+{
+    PryorsCity::FBase Next;
+    if (!Next.Decode(Data)) return;
+    PryorsOnline::Enter();
+    bHasBase=true;
+    if (Job==-1) { Wallet=Next; return; }
+    ShowStatement(Next,Job,Value);
 }
 
 void APryorsPlayerController::ClientStatement_Implementation(const FString& Data,int32 Job,int32 Value)
@@ -196,9 +236,13 @@ void APryorsPlayerController::ClientStatement_Implementation(const FString& Data
         return;
     }
     if (Job==PryorsVault::Cancel) return;
-    Wallet=NewBase;
-    UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY payout=%d saved=%d credits=%d value=%d pack=%d"),
-        Job,int32(Saved),Wallet.Credits,Value,Wallet.Pack);
+    ShowStatement(NewBase,Job,Value);
+}
+
+void APryorsPlayerController::ShowStatement(const PryorsCity::FBase& Next,int32 Job,int32 Value)
+{
+    Wallet=Next;
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY payout=%d saved=1 credits=%d value=%d pack=%d"),Job,Wallet.Credits,Value,Wallet.Pack);
     if (Job==-2 && Value>0) PryorsSfx::PurchaseCue(this);
     if (Job==-2 && Value==-PryorsRoles::SalaryPay) CityNotice(FString::Printf(TEXT("Police salary   +%d"),-Value));
     if (Job<0) return;
@@ -222,9 +266,11 @@ void APryorsPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
     if (Bank && Wallet.Hauls<PryorsTrade::Limit) ++Wallet.Hauls;
     if (Job==Police && Wallet.Arrests<PryorsTrade::Limit) ++Wallet.Arrests;
     if (Job==Civil && Wallet.Deliveries<PryorsTrade::Limit) ++Wallet.Deliveries;
-    const int32 Paid=FMath::Min(Value,PryorsTrade::Limit-Wallet.Credits);
-    Wallet.Credits+=Paid;
-    ClientStatement(Wallet.Encode(),Job,Paid);
+    auto* Online=UPryorsProgress::Of(GetWorld());
+    int32 Paid=FMath::Min(Value,PryorsTrade::Limit-Wallet.Credits);
+    if (Online && Job==Thief) Paid=Online->Sell(*this,Value);
+    else Wallet.Credits+=Paid;
+    Statement(Wallet.Encode(),Job,Paid);
 }
 
 void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool bDeath)
@@ -320,7 +366,9 @@ void APryorsGameMode::TradeStep()
         if (!It->bAskedForBase)
         {
             It->bAskedForBase=true;
-            It->ClientAskBase();
+            // On our match servers the profile comes with the proof of identity (ServerSocialProof).
+            if (UPryorsProgress::Of(GetWorld())) It->CityNotice(TEXT("Loading your online progress"));
+            else It->ClientAskBase();
         }
         if (!It->bHasBase || It->bVaultRejected) continue;
 #if !UE_BUILD_SHIPPING
@@ -347,7 +395,7 @@ void APryorsGameMode::TradeStep()
             if (It->VaultSale<0)
             {
                 It->VaultSale=0;
-                It->ClientStatement(It->Wallet.Encode(),PryorsVault::Cancel,0);
+                It->Statement(It->Wallet.Encode(),PryorsVault::Cancel,0);
             }
             if (OverLimit && It->SaleStart!=-2) It->CityNotice(Room<PryorsTrade::Limit ?
                 TEXT("The basement only holds 150 000. Buy a plot in My Base.") : TEXT("Balance limit reached. You kept the loot."));
@@ -364,18 +412,20 @@ void APryorsGameMode::TradeStep()
             auto Offer=It->Wallet;
             Offer.Credits+=Sale;
             It->VaultSale=Sale;
-            It->ClientStatement(Offer.Encode(),PryorsVault::Quote,Sale);
+            It->Statement(Offer.Encode(),PryorsVault::Quote,Sale);
             continue;
         }
         It->VaultSale=0;
         // First Night may issue its own reliable statement inside Sale. It must
         // include the dock credit even if persistence fails before the next RPC.
-        It->Wallet.Credits+=Sale;
+        int32 Paid=Sale;
+        if (auto* Online=UPryorsProgress::Of(GetWorld())) Paid=Online->Sell(**It,Sale);
+        else It->Wallet.Credits+=Sale;
         It->TakeHome(*Runner,true);
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
         if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Sale);
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
-        It->ClientStatement(It->Wallet.Encode(),PryorsCity::Thief,Sale);
+        It->Statement(It->Wallet.Encode(),PryorsCity::Thief,Paid);
     }
 }

@@ -114,6 +114,7 @@ private:
     void PhoneTick(float Dt);
     // POLICE FILE: a folder on its bench. See UI/PryorsPoliceFile.h.
     PryorsPoliceFile::FDossier Dossier;
+    void OpenNewspaper();
     void OpenFile();
     void FileTick(float Dt);
     // SHELF: rare objects, and what stays when the police file burns. See UI/PryorsShelf.h.

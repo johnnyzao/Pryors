@@ -21,6 +21,7 @@ namespace MenuFile
     // The picture approved on 2026-12-22.
     const FVector Eye(-60,348,157),Aim(-59.7,412.2,78.5);
     constexpr double Angle=39.5;
+    const FVector Press(-115,410,78.24),Reader(-115,387,156);
     // In the order of EFilePiece.
     const TCHAR* const Tags[]={TEXT("FileCover"),TEXT("FileLeft"),TEXT("FilePhoto"),TEXT("FileClips"),TEXT("FileStamp"),TEXT("FileRight"),TEXT("FileUnder")};
     enum EFilePiece : int32 { PieceCover,PieceLeft,PiecePhoto,PieceClips,PieceStamp,PieceRight,PieceUnder,FilePieceCount };
@@ -42,13 +43,33 @@ void APryorsMenuScene::FindFile(AActor& Item,UStaticMeshComponent& Part)
         if (Item.ActorHasTag(MenuFile::Tags[I]))
         {
             FilePart[I]=&Part;
+            if (I==PieceRight && !NewspaperInk)
+            {
+                // A second copy of the loose sheet on the free end of this bench.
+                auto* Paper=NewObject<UStaticMeshComponent>(&Item);
+                Paper->SetMobility(EComponentMobility::Movable);
+                Paper->SetStaticMesh(Part.GetStaticMesh());
+                Paper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Paper->SetWorldTransform(FTransform(FRotator(0,180,0),Base+Press,FVector(37./23.2,25.3/31.15,1)));
+                Paper->RegisterComponent();
+                NewspaperInk=Paper->CreateDynamicMaterialInstance(0);
+                FoldedPrint=LoadObject<UTexture>(nullptr,TEXT("/Game/Pryors/Art/Menu/Basement/T_FileNews.T_FileNews"));
+                if (NewspaperInk && FoldedPrint) NewspaperInk->SetTextureParameterValue(TEXT("Page"),FoldedPrint);
+            }
             for (int32 P=0;P<PictureCount;++P) if (Shows[P]==I) FileInk[P]=Part.CreateDynamicMaterialInstance(0);
         }
 }
 
 void APryorsMenuScene::FilePapers(const PryorsPoliceFile::FDossier& Page)
 {
-    for (int32 P=0;P<PryorsPoliceFile::PictureCount;++P) FilePaper[P]=Page.Paper(PryorsPoliceFile::EPicture(P));
+    for (int32 P=0;P<PryorsPoliceFile::PictureCount;++P)
+        FilePaper[P]=Page.View.bNewspaper ? nullptr : Page.Paper(PryorsPoliceFile::EPicture(P));
+    UTexture* Edition=Page.View.bNewspaper ? Page.Paper(PryorsPoliceFile::Right) : FoldedPrint.Get();
+    if (NewspaperInk && Edition!=NewspaperShown.Get())
+    {
+        NewspaperInk->SetTextureParameterValue(TEXT("Page"),Edition);
+        NewspaperShown=Edition;
+    }
 }
 
 // The camera passes the character on the right and turns to the bench.
@@ -56,15 +77,15 @@ void APryorsMenuScene::FilmFile(FVector& Eye,FVector& Target,double& Angle,doubl
 {
     if (Way<=0) return;
     const double Stay=1-Way;
-    Eye=Eye*(Stay*Stay*Stay)+FVector(-330,70,124)*(3*Stay*Stay*Way)+FVector(-110,235,178)*(3*Stay*Way*Way)+MenuFile::Eye*(Way*Way*Way);
-    Target=FMath::Lerp(Target,MenuFile::Aim,FMath::SmoothStep(0.,1.,Way*1.12));
-    Angle=FMath::Lerp(Angle,MenuFile::Angle,Way);
+    Eye=Eye*(Stay*Stay*Stay)+FVector(-330,70,124)*(3*Stay*Stay*Way)+FVector(-110,235,178)*(3*Stay*Way*Way)+(Dossier.bNewspaper ? MenuFile::Reader : MenuFile::Eye)*(Way*Way*Way);
+    Target=FMath::Lerp(Target,Dossier.bNewspaper ? MenuFile::Press : MenuFile::Aim,FMath::SmoothStep(0.,1.,Way*1.12));
+    Angle=FMath::Lerp(Angle,Dossier.bNewspaper ? 35.8 : MenuFile::Angle,Way);
 }
 
 void APryorsMenuScene::FocusFile(const FVector& Eye,FPostProcessSettings& Picture,double Way) const
 {
     if (Way<=0) return;
-    Picture.DepthOfFieldFocalDistance=FMath::Lerp(double(Picture.DepthOfFieldFocalDistance),FVector::Dist(Eye,MenuFile::Aim),FMath::Min(1.,Way*1.5));
+    Picture.DepthOfFieldFocalDistance=FMath::Lerp(double(Picture.DepthOfFieldFocalDistance),FVector::Dist(Eye,Dossier.bNewspaper ? MenuFile::Press : MenuFile::Aim),FMath::Min(1.,Way*1.5));
     Picture.DepthOfFieldFstop=Picture.DepthOfFieldFstop*FMath::Pow(7.,Way);
 }
 

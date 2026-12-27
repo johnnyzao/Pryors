@@ -238,6 +238,12 @@ public:
     UFUNCTION(Client,Reliable) void ClientAskBase();
     UFUNCTION(Server,Reliable) void ServerEnterCity(const FString& Data);
     UFUNCTION(Client,Reliable) void ClientStatement(const FString& Data,int32 Job,int32 Value);
+    // Server: the wallet changed. Kept by the player's computer, or by the service on our match servers.
+    void Statement(const FString& Data,int32 Job,int32 Value);
+    void EnterOnline(const PryorsCity::FBase& Profile);
+    // Shown only: on our match servers nothing is written on the player's computer.
+    UFUNCTION(Client,Reliable) void ClientOnline(const FString& Data,int32 Job,int32 Value);
+    void ShowStatement(const PryorsCity::FBase& Next,int32 Job,int32 Value);
     UFUNCTION(Client,Reliable) void ClientMarket();
     UFUNCTION(Server,Reliable) void ServerTrade(int32 Id,bool Store,bool Use);
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);

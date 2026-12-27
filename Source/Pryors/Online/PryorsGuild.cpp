@@ -98,7 +98,10 @@ void UPryorsGuild::Initialize(FSubsystemCollectionBase& Collection)
         if (!Self.IsValid() || !Self->Registered()) { Done(false); return; }
         Self->Send(TEXT("POST"),Path,Body,[Self,Done](int32 Code,const TSharedPtr<FJsonObject>& Json)
         {
+            ++Self->ProgressTurn;
             PryorsOnline::Refuse(Field(Json,TEXT("code")));
+            // Refused: what this computer shows is old.
+            if (Code!=200) Self->NextProgress=0;
             Done(Code==200 && Json && PryorsOnline::Read(*Json));
         },true);
     });

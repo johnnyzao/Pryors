@@ -158,6 +158,19 @@ void APryorsGallery::BasementProbe(const FString& Folder)
     {
         return [File=FPaths::Combine(Folder,Name+TEXT(".png"))](APryorsGallery&) { FScreenshotRequest::RequestScreenshot(File,true,false); };
     };
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("NewspaperProbe")))
+    {
+        At(First,[](APryorsGallery& G) { G.MenuRow=PryorsMenu::Newspaper; G.Action(EKeys::Enter); });
+        At(First+4,Shot(TEXT("newspaper")));
+        At(First+5,[](APryorsGallery& G) { G.Action(EKeys::Escape); });
+        At(First+8,[](APryorsGallery& G) { G.MenuRow=PryorsMenu::File; G.Action(EKeys::Enter); });
+        At(First+12,Shot(TEXT("file")));
+        At(First+13,[](APryorsGallery& G) { G.Action(EKeys::Escape); });
+        At(First+16,[](APryorsGallery&) { FPlatformMisc::RequestExit(false); });
+        return;
+    }
+#endif
     for (int32 I=0;I<APryorsMenuScene::Scenes;++I)
     {
         const float Start=First+I*Each;
@@ -298,7 +311,7 @@ void APryorsGallery::SettingsProbe(const FString& Path)
     const TArray<FStep> Steps={
         {1.5f,[](APryorsGallery& G){
             G.MenuRow=0;
-            for (int32 I=0;I<PryorsMenu::Settings;++I) G.Action(EKeys::Down);
+            for (int32 I=0;I<PryorsMenu::Count && G.MenuRow!=PryorsMenu::Settings;++I) G.Action(EKeys::Down);
             G.Action(EKeys::Enter);
             G.SettingsWall.View.At=.99f;
         }},

@@ -1,4 +1,6 @@
 #include "PryorsGallery.h"
+#include "PryorsOnline.h"
+#include "PryorsGuild.h"
 #include "PryorsTrust.h"
 #include "PryorsFitting.h"
 #include "PryorsCar.h"
@@ -426,6 +428,12 @@ void APryorsGallery::PhoneTick(float Dt)
     Phone.Cues.Reset();
 }
 
+void APryorsGallery::OpenNewspaper()
+{
+    const auto* Reader=GetGameInstance()->GetSubsystem<UPryorsGuild>();
+    PryorsPoliceFile::OpenNewspaper(Dossier,Reader ? Reader->Alias : FString(),Reader ? Reader->Tag : FString());
+}
+
 void APryorsGallery::OpenFile()
 {
     PryorsPoliceFile::Open(Dossier);
@@ -524,7 +532,7 @@ void APryorsGallery::Action(FKey K)
             else if (K==EKeys::Enter && Store.View.Fly>0) OpenStore();
             else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
             else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
-            else if (K==EKeys::Enter && Dossier.View.Fly>0) OpenFile();
+            else if (K==EKeys::Enter && Dossier.View.Fly>0) { if (Dossier.View.bNewspaper) OpenNewspaper(); else OpenFile(); }
             else if (K==EKeys::Enter && Shelf.View.Fly>0) OpenShelf();
             else if (K==EKeys::Enter) OpenMap();
             return;
@@ -547,6 +555,7 @@ void APryorsGallery::Action(FKey K)
             else if (MenuRow==PryorsMenu::Map) OpenMap();
             else if (MenuRow==PryorsMenu::Phone) OpenPhone();
             else if (MenuRow==PryorsMenu::File) OpenFile();
+            else if (MenuRow==PryorsMenu::Newspaper) OpenNewspaper();
             else if (MenuRow==PryorsMenu::Shelf) OpenShelf();
             else LeaveMenu([](APryorsGallery& G) { UKismetSystemLibrary::QuitGame(&G,&G,EQuitPreference::Quit,false); });
         }

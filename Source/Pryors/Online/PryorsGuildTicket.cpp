@@ -1,4 +1,6 @@
 #include "PryorsGuildTicket.h"
+#include "PryorsProgress.h"
+#include "PryorsConnection.h"
 #include "PryorsPlayerState.h"
 #include "PryorsConnection.h"
 #include "PryorsGameMode.h"
@@ -138,6 +140,8 @@ void APryorsPlayerState::ServerSocialProof_Implementation(const FString& Ticket)
         GuildTag=Tag;
         GuildLook=int32(PryorsGuildEmblem::PackLook(Design));
     }
+    if (auto* Player=Cast<APryorsPlayerController>(GetOwner()))
+        if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->Enter(*Player,Id,Ticket,Nonce);
     if (AActor* Controller=GetOwner())
         if (auto* Chat=Controller->FindComponentByClass<UPryorsChatComponent>()) Chat->SetVerifiedGuild(Guild);
     if (!PendingSquad.IsEmpty())

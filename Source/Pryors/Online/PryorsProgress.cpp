@@ -1,0 +1,491 @@
+#include "PryorsProgress.h"
+#include "PryorsConnection.h"
+#include "PryorsGameState.h"
+#include "PryorsGuild.h"
+#include "PryorsHeatRules.h"
+#include "PryorsOnline.h"
+#include "PryorsRecordRules.h"
+#include "PryorsAlpha.h"
+#include "PryorsCharacter.h"
+#include "PryorsCar.h"
+#include "PryorsMaps.h"
+#include "PryorsFieldCache.h"
+#include "Heists/TierTwo.h"
+#include "PryorsPlayerState.h"
+#include "PryorsPort.h"
+#include "PryorsRoles.h"
+#include "Dom/JsonObject.h"
+#include "Engine/GameInstance.h"
+#include "Engine/World.h"
+#include "EngineUtils.h"
+#include "GameFramework/GameModeBase.h"
+#include "GameFramework/GameSession.h"
+#include "HAL/FileManager.h"
+#include "HttpModule.h"
+#include "Interfaces/IHttpRequest.h"
+#include "Interfaces/IHttpResponse.h"
+#include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
+#include "Misc/Guid.h"
+#include "Misc/NetworkVersion.h"
+#include "Misc/Parse.h"
+#include "Misc/SecureHash.h"
+#include "Misc/Paths.h"
+#include "Serialization/JsonReader.h"
+#include "Serialization/JsonSerializer.h"
+
+namespace
+{
+    // Money goes at once. The rest waits a little, and a quiet player is saved often enough to keep the visit open.
+    constexpr double SaveEvery=5,KeepAlive=60,CityEvery=15;
+    constexpr int32 MostEvents=190;
+
+    FString Text(const TSharedRef<FJsonObject>& Json)
+    {
+        FString Out;
+        FJsonSerializer::Serialize(Json,TJsonWriterFactory<TCHAR,TCondensedJsonPrintPolicy<TCHAR>>::Create(&Out));
+        return Out;
+    }
+    TSharedPtr<FJsonObject> Parse(const FString& Data)
+    {
+        TSharedPtr<FJsonObject> Json;
+        FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Data),Json);
+        return Json;
+    }
+    // Everything of the wallet except the credits, which the service counts by itself.
+    FString KitOf(const PryorsCity::FBase& Wallet)
+    {
+        auto Kit=Wallet;
+        Kit.Credits=0;
+        return Kit.Encode();
+    }
+}
+
+bool UPryorsProgress::ShouldCreateSubsystem(UObject* Outer) const
+{
+    FString File;
+    return Super::ShouldCreateSubsystem(Outer) && IsRunningDedicatedServer() && FParse::Value(FCommandLine::Get(),TEXT("PryorsMatchKey="),File);
+}
+
+void UPryorsProgress::Initialize(FSubsystemCollectionBase& Collection)
+{
+    Super::Initialize(Collection);
+    Collection.InitializeDependency<UPryorsGuild>();
+    FString File;
+    FParse::Value(FCommandLine::Get(),TEXT("PryorsMatchKey="),File);
+    FFileHelper::LoadFileToString(Key,*File);
+    Key.TrimStartAndEndInline();
+    if (Key.Len()!=43)
+    {
+        // Without a key nobody gets a wallet: better than a match that looks online and saves nothing.
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS key unreadable"));
+        Key.Reset();
+    }
+    FParse::Value(FCommandLine::Get(),TEXT("PryorsAddress="),Address);
+    // What an earlier run could not deliver goes first, in the same order.
+    // Each server has its own folder: with another key these messages would be refused.
+    if (Key.IsEmpty()) return;
+    Folder=FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()/TEXT("MatchQueue")/FMD5::HashAnsiString(*Key).Left(16));
+    IFileManager::Get().MakeDirectory(*Folder,true);
+    TArray<FString> Unsent;
+    IFileManager::Get().FindFiles(Unsent,*(Folder/TEXT("*.json")),true,false);
+    Unsent.Sort();
+    for (const FString& Name : Unsent)
+    {
+        FString Data;
+        const FString Path=Folder/Name;
+        const auto Body=FFileHelper::LoadFileToString(Data,*Path) ? Parse(Data) : nullptr;
+        if (Body) Queue.Add({Path,Body});
+        else IFileManager::Get().Move(*(Path+TEXT(".bad")),*Path);
+        Order=FMath::Max(Order,FCString::Atoi(*Name.Left(8)));
+    }
+    Ticker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&UPryorsProgress::Tick),.25f);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_PROGRESS on=%d waiting=%d"),int32(!Key.IsEmpty()),Queue.Num());
+}
+
+void UPryorsProgress::Deinitialize()
+{
+    // Unsent messages stay on disk for the next run. The visits end by themselves.
+    FTSTicker::RemoveTicker(Ticker);
+    Super::Deinitialize();
+}
+
+UPryorsProgress* UPryorsProgress::Of(const UWorld* World)
+{
+    if (!World || World->GetNetMode()!=NM_DedicatedServer || !World->GetGameInstance()) return nullptr;
+    const auto* GS=World->GetGameState<APryorsGameState>();
+    if (!GS || !GS->bCity || GS->Block || PryorsAlpha::Equips(World)) return nullptr;
+    return World->GetGameInstance()->GetSubsystem<UPryorsProgress>();
+}
+
+void UPryorsProgress::Post(const FString& Path,const TSharedPtr<FJsonObject>& Body,TFunction<void(int32,const TSharedPtr<FJsonObject>&)> Done) const
+{
+    const auto Request=FHttpModule::Get().CreateRequest();
+    Request->SetURL(GetGameInstance()->GetSubsystem<UPryorsGuild>()->Url+Path);
+    Request->SetVerb(Body ? TEXT("POST") : TEXT("GET"));
+    Request->SetTimeout(10.f);
+    if (Body)
+    {
+        Request->SetHeader(TEXT("Authorization"),TEXT("Match ")+Key);
+        Request->SetHeader(TEXT("Content-Type"),TEXT("application/json"));
+        Request->SetContentAsString(Text(Body.ToSharedRef()));
+    }
+    Request->OnProcessRequestComplete().BindLambda([Self=TWeakObjectPtr<const UPryorsProgress>(this),Done](FHttpRequestPtr,FHttpResponsePtr Response,bool bOk)
+    {
+        if (!Self.IsValid()) return;
+        const int32 Code=bOk && Response ? Response->GetResponseCode() : 0;
+        Done(Code,Code ? Parse(Response->GetContentAsString()) : nullptr);
+    });
+    Request->ProcessRequest();
+}
+
+bool UPryorsProgress::Inside(const FString& Id) const
+{
+    for (const auto& [Who,Visit] : Visits) if (Visit.Player==Id && Who.IsValid()) return true;
+    return false;
+}
+
+bool UPryorsProgress::Unsent(const FString& Id) const
+{
+    for (const FMessage& Message : Queue)
+        for (const auto& Value : Message.Body->GetArrayField(TEXT("players")))
+            if (Value->AsObject()->GetStringField(TEXT("player"))==Id) return true;
+    return false;
+}
+
+void UPryorsProgress::Enter(APryorsPlayerController& Player,const FString& Id,const FString& Ticket,const FString& Challenge)
+{
+    if (Key.IsEmpty() || Player.bHasBase || Player.bVaultRejected || Visits.Contains(&Player) || Opening.Contains(&Player)) return;
+    // The newest proof counts. An older one may have ended.
+    Arrivals.RemoveAll([&Player](const FArrival& Entry) { return !Entry.Who.IsValid() || Entry.Who==&Player; });
+    Arrivals.Add({&Player,Id,Ticket,Challenge});
+}
+
+void UPryorsProgress::Open(const FArrival& Next)
+{
+    const auto Who=Next.Who;
+    const FString Id=Next.Id;
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("ticket"),Next.Ticket);
+    Body->SetStringField(TEXT("challenge"),Next.Challenge);
+    Opening.Add(Who);
+    Post(TEXT("/v1/match/visits"),Body,[this,Who,Id](int32 Code,const TSharedPtr<FJsonObject>& Json)
+    {
+        Opening.Remove(Who);
+        if (!Who.IsValid()) return;     // the visit that was opened ends by itself
+        FString Reason;
+        if (Json) Json->TryGetStringField(TEXT("code"),Reason);
+        if (Code==200 && Json) { Begin(*Who,Id,Json); return; }
+        UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS enter http=%d %s"),Code,*Reason);
+        Who->CityNotice(Reason==TEXT("in_match") ? TEXT("Still in another match / Trying again") :
+            TEXT("Online progress not answering / Trying again"),false,true);
+    });
+}
+
+void UPryorsProgress::Begin(APryorsPlayerController& Player,const FString& Id,const TSharedPtr<FJsonObject>& Json)
+{
+    const TSharedPtr<FJsonObject>* Profile=nullptr;
+    FString Who,Kit;
+    FVisit Visit;
+    PryorsCity::FBase Wallet;
+    // One identity, one wallet: two copies of it would both spend the same money.
+    if (Inside(Id)) return;
+    if (!Json->TryGetStringField(TEXT("player"),Who) || Who!=Id || !Json->TryGetStringField(TEXT("visit"),Visit.Id) ||
+        !Json->TryGetNumberField(TEXT("seq"),Visit.Seq) || !Json->TryGetObjectField(TEXT("profile"),Profile) ||
+        !(*Profile)->TryGetNumberField(TEXT("credits"),Visit.Credits) || !(*Profile)->TryGetNumberField(TEXT("sold"),Visit.Sold) ||
+        !(*Profile)->TryGetStringField(TEXT("kit"),Kit) || (!Kit.IsEmpty() && !Wallet.Decode(Kit)))
+    {
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS profile unreadable"));
+        Player.CityNotice(TEXT("Online progress not answering / Trying again"),false,true);
+        return;
+    }
+    Visit.Player=Id;
+    Visit.Kit=KitOf(Wallet);
+    Visit.SavedAt=FPlatformTime::Seconds();
+    Wallet.Credits=Visit.Credits;
+    Visits.Add(&Player,MoveTemp(Visit));
+    Player.EnterOnline(Wallet);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_PROGRESS visit open players=%d"),Visits.Num());
+}
+
+void UPryorsProgress::Event(FVisit& Visit,const TCHAR* Type,TFunctionRef<void(FJsonObject&)> Fill)
+{
+    const auto Json=MakeShared<FJsonObject>();
+    Json->SetStringField(TEXT("t"),Type);
+    Fill(*Json);
+    Visit.Events.Add(MakeShared<FJsonValueObject>(Json));
+}
+
+int32 UPryorsProgress::Sell(APryorsPlayerController& Player,int32 Sale)
+{
+    FVisit* Visit=Visits.Find(&Player);
+    if (!Visit || Sale<=0) return 0;
+    const int32 Kept=int32(PryorsHeat::Kept(Visit->Sold,Sale));
+    const int32 Paid=FMath::Min(Sale-Kept,PryorsTrade::Limit-Player.Wallet.Credits);
+    Visit->Sold+=Sale;
+    Visit->Sale+=Sale;
+    Visit->Net+=Paid;
+    Player.Wallet.Credits+=Paid;
+    if (Kept) Player.CityNotice(FString::Printf(TEXT("Dock share   -%d"),Kept));
+    return Paid;
+}
+
+void UPryorsProgress::Note(APryorsPlayerController& Player,const TArray<FIntPoint>& Notes)
+{
+    using namespace PryorsRecord;
+    FVisit* Visit=Visits.Find(&Player);
+    if (!Visit) return;
+    for (const FIntPoint& Note : Notes)
+    {
+        const auto Count=[Visit](const TCHAR* What,int32 Times)
+        {
+            Event(*Visit,TEXT("count"),[What,Times](FJsonObject& E) { E.SetStringField(TEXT("what"),What); E.SetNumberField(TEXT("n"),Times); });
+        };
+        switch (Note.X)
+        {
+        case Proven: Event(*Visit,TEXT("charge"),[&Note](FJsonObject& E) { E.SetNumberField(TEXT("charge"),Note.Y); }); break;
+        case Rare: Event(*Visit,TEXT("trophy"),[&Note](FJsonObject& E) { E.SetNumberField(TEXT("trophy"),Note.Y); }); break;
+        case Getaway: Event(*Visit,TEXT("getaway"),[&Note](FJsonObject& E) { E.SetNumberField(TEXT("car"),Note.Y); }); break;
+        case Seen: Event(*Visit,TEXT("seen"),[&Note](FJsonObject& E) { E.SetNumberField(TEXT("car"),Note.Y); }); break;
+        case House: Count(TEXT("houses"),1); break;
+        case Alarms: Count(TEXT("alarms"),Note.Y); break;
+        case Job: Count(TEXT("jobs"),1); break;
+        case Heist: Count(TEXT("heists"),1); break;
+        case Caught: Count(TEXT("caught"),1); break;
+        default: break;     // sales are counted by the service
+        }
+    }
+}
+
+void UPryorsProgress::Trust(APryorsPlayerController& Player,bool bDone)
+{
+    if (FVisit* Visit=Visits.Find(&Player))
+        Event(*Visit,TEXT("trust"),[bDone](FJsonObject& E) { E.SetStringField(TEXT("who"),TEXT("ksum")); E.SetBoolField(TEXT("done"),bDone); });
+}
+
+TSharedPtr<FJsonValue> UPryorsProgress::Entry(APryorsPlayerController& Player,FVisit& Visit,bool bClose)
+{
+    TArray<TSharedPtr<FJsonValue>> Events;
+    const auto Money=[&Events](const TCHAR* Type,int32 Amount,const TCHAR* Reason)
+    {
+        const auto Json=MakeShared<FJsonObject>();
+        Json->SetStringField(TEXT("t"),Type);
+        Json->SetNumberField(TEXT("amount"),Amount);
+        if (Reason) Json->SetStringField(TEXT("reason"),Reason);
+        Events.Add(MakeShared<FJsonValueObject>(Json));
+    };
+    const int32 Other=Player.Wallet.Credits-Visit.Credits-Visit.Net;
+    if (Visit.Sale) Money(TEXT("sale"),Visit.Sale,nullptr);
+    if (Other>0) Money(TEXT("reward"),Other,TEXT("city"));
+    else if (Other<0) Money(TEXT("spend"),-Other,TEXT("city"));
+    const int32 Sent=FMath::Min(MostEvents,Visit.Events.Num());
+    for (int32 I=0;I<Sent;++I) Events.Add(Visit.Events[I]);
+    Visit.Events.RemoveAt(0,Sent);
+
+    Visit.Credits=Player.Wallet.Credits;
+    Visit.Sale=Visit.Net=0;
+    Visit.Kit=KitOf(Player.Wallet);
+    Visit.SavedAt=FPlatformTime::Seconds();
+    const auto Json=MakeShared<FJsonObject>();
+    Json->SetStringField(TEXT("player"),Visit.Player);
+    Json->SetStringField(TEXT("visit"),Visit.Id);
+    Json->SetNumberField(TEXT("seq"),++Visit.Seq);
+    Json->SetStringField(TEXT("kit"),Visit.Kit);
+    if (const auto* PS=Player.GetPlayerState<APryorsPlayerState>(); PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet)
+    {
+        TArray<TSharedPtr<FJsonValue>> Street;
+        for (uint8 Field : PS->Street) Street.Add(MakeShared<FJsonValueNumber>(Field));
+        Json->SetArrayField(TEXT("street"),Street);
+        Visit.LastStreet=PS->Street;
+    }
+    Json->SetArrayField(TEXT("events"),Events);
+    if (bClose) Json->SetBoolField(TEXT("close"),true);
+    return MakeShared<FJsonValueObject>(Json);
+}
+
+void UPryorsProgress::Save()
+{
+    const double Now=FPlatformTime::Seconds();
+    TArray<TSharedPtr<FJsonValue>> Players;
+    for (auto& [Who,Visit] : Visits)
+    {
+        auto* Player=Who.Get();
+        if (!Player || Player->bVaultRejected) continue;
+        const auto* PS=Player->GetPlayerState<APryorsPlayerState>();
+        const bool bNewLook=PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet;
+        if (!bNewLook && !Visit.Sale && Player->Wallet.Credits==Visit.Credits && Visit.Events.IsEmpty() && Now-Visit.SavedAt<KeepAlive &&
+            KitOf(Player->Wallet)==Visit.Kit) continue;
+        Players.Add(Entry(*Player,Visit,false));
+    }
+    NextSave=Now+SaveEvery;
+    if (!Players.IsEmpty()) Push(Players);
+}
+
+void UPryorsProgress::Leave(APryorsPlayerController& Player)
+{
+    FVisit* Visit=Visits.Find(&Player);
+    if (!Visit) return;
+    if (!Player.bVaultRejected)
+    {
+        // Whoever exchanged something with this player goes in the message before this one.
+        Save();
+        while (Visit->Events.Num()>MostEvents) Push({Entry(Player,*Visit,false)});
+        Push({Entry(Player,*Visit,true)});
+    }
+    Visits.Remove(&Player);
+}
+
+void UPryorsProgress::Push(const TArray<TSharedPtr<FJsonValue>>& Players,bool bFirst)
+{
+    const auto Body=MakeShared<FJsonObject>();
+    const FString Id=FGuid::NewGuid().ToString(EGuidFormats::Digits);
+    Body->SetStringField(TEXT("id"),Id);
+    Body->SetArrayField(TEXT("players"),Players);
+    // A message sent again without somebody keeps the place of the original.
+    const int32 Number=bFirst && !Queue.IsEmpty() ? FCString::Atoi(*FPaths::GetCleanFilename(Queue[0].File).Left(8))-1 : ++Order;
+    const FString File=Folder/FString::Printf(TEXT("%08d-%s.json"),FMath::Max(0,Number),*Id);
+    if (!FFileHelper::SaveStringToFile(Text(Body),*(File+TEXT(".tmp"))) || !IFileManager::Get().Move(*File,*(File+TEXT(".tmp"))))
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS message only in memory"));
+    if (bFirst) Queue.Insert({File,Body},0);
+    else Queue.Add({File,Body});
+}
+
+bool UPryorsProgress::Tick(float)
+{
+    const double Now=FPlatformTime::Seconds();
+    auto* Service=GetGameInstance()->GetSubsystem<UPryorsGuild>();
+    if (Service && Service->PublicKey.IsEmpty() && Now>=NextKey)
+    {
+        // The proofs of the players are checked here too, before asking the service.
+        NextKey=Now+5;
+        Post(TEXT("/v1/key"),nullptr,[this](int32 Code,const TSharedPtr<FJsonObject>& Json)
+        {
+            if (Code==200 && Json) Json->TryGetStringField(TEXT("ed25519"),GetGameInstance()->GetSubsystem<UPryorsGuild>()->PublicKey);
+        });
+    }
+    for (auto It=Visits.CreateIterator();It;++It) if (!It.Key().IsValid()) It.RemoveCurrent();
+    // Older messages of the same player go first, and the profile needs a body to dress.
+    const TArray<FArrival> Ready=Arrivals.FilterByPredicate([this](const FArrival& Entry)
+        { return Entry.Who.IsValid() && Entry.Who->GetPawn() && !Inside(Entry.Id) && !Unsent(Entry.Id); });
+    Arrivals.RemoveAll([&Ready](const FArrival& Entry)
+        { return !Entry.Who.IsValid() || Ready.ContainsByPredicate([&Entry](const FArrival& Each) { return Each.Who==Entry.Who; }); });
+    for (const FArrival& Entry : Ready) Open(Entry);
+    if (Now>=NextCity) { NextCity=Now+CityEvery; Announce(); }
+    if (Now>=NextSave) Save();
+    Send();
+    return true;
+}
+
+void UPryorsProgress::Announce()
+{
+    auto* World=GetWorld();
+    if (Address.IsEmpty() || Key.IsEmpty() || Of(World)!=this || !PryorsMaps::IsCity(World)) return;
+    auto* Mode=World->GetAuthGameMode();
+    if (!Mode || !Mode->GameSession) return;
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("city"),PryorsMaps::IsMarina(World) ? TEXT("marina") : TEXT("portogaia"));
+    Body->SetStringField(TEXT("address"),Address);
+    Body->SetNumberField(TEXT("players"),Mode->GetNumPlayers());
+    Body->SetNumberField(TEXT("room"),Mode->GameSession->MaxPlayers);
+    Body->SetStringField(TEXT("version"),FNetworkVersion::GetProjectVersion());
+    Post(TEXT("/v1/match/city"),Body,[this](int32 Code,const TSharedPtr<FJsonObject>&)
+    {
+        if (Code!=CitySaid) UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY open http=%d"),Code);
+        CitySaid=Code;
+    });
+}
+
+void UPryorsProgress::Send()
+{
+    // One at a time: the order is what makes a late message safe.
+    if (bSending || Queue.IsEmpty() || Key.IsEmpty() || FPlatformTime::Seconds()<NextSend) return;
+    bSending=true;
+    Post(TEXT("/v1/match/save"),Queue[0].Body,[this](int32 Code,const TSharedPtr<FJsonObject>& Json) { bSending=false; Answer(Code,Json); Send(); });
+}
+
+void UPryorsProgress::Reject(const FString& Id)
+{
+    for (auto It=Visits.CreateIterator();It;++It)
+    {
+        if (It.Value().Player!=Id) continue;
+        if (auto* Player=It.Key().Get())
+        {
+            Player->bVaultRejected=true;
+            Player->bHasBase=false;
+            Player->CityNotice(TEXT("Online progress lost / Leave the city and come back"),false,true);
+        }
+        It.RemoveCurrent();
+    }
+}
+
+void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
+{
+    // No answer, or a problem of the service: the same message again, waiting longer each time.
+    if (Code!=200 && (Code==0 || Code==401 || Code==408 || Code==429 || Code>=500))
+    {
+        Wait=FMath::Clamp(Wait*2,2.,30.);
+        NextSend=FPlatformTime::Seconds()+Wait;
+        UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS save http=%d waiting=%d"),Code,Queue.Num());
+        return;
+    }
+    Wait=NextSend=0;
+    const FMessage Sent=Queue[0];
+    const TArray<TSharedPtr<FJsonValue>>* Players=nullptr;
+    if (Code==200)
+    {
+        Queue.RemoveAt(0);
+        IFileManager::Get().Delete(*Sent.File);
+        if (!Queue.IsEmpty() || !Json || !Json->TryGetArrayField(TEXT("players"),Players)) return;
+        // Money that came from outside the match, such as a ransom.
+        for (const auto& Value : *Players)
+        {
+            const auto State=Value->AsObject();
+            FString Id;
+            int32 Credits=0;
+            if (!State || !State->TryGetStringField(TEXT("player"),Id) || !State->TryGetNumberField(TEXT("credits"),Credits)) continue;
+            for (auto& [Who,Visit] : Visits)
+            {
+                auto* Player=Who.Get();
+                const int32 Change=Credits-Visit.Credits;
+                if (Visit.Player!=Id || !Player || !Change) continue;
+                Visit.Credits=Credits;
+                Player->Wallet.Credits=FMath::Max(0,Player->Wallet.Credits+Change);
+                Player->Statement(Player->Wallet.Encode(),-1,0);
+            }
+        }
+        return;
+    }
+    // Refused for good. Whoever caused it stops here, with what the service has.
+    FString Reason;
+    if (Json) Json->TryGetStringField(TEXT("code"),Reason);
+    UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS save refused http=%d %s"),Code,*Reason);
+    TSet<FString> Ended;
+    const TArray<TSharedPtr<FJsonValue>>* List=nullptr;
+    if (Json && Json->TryGetArrayField(TEXT("ended"),List)) for (const auto& Value : *List) Ended.Add(Value->AsString());
+    TArray<TSharedPtr<FJsonValue>> Rest;
+    TSet<FString> Out;
+    if (Sent.Body->TryGetArrayField(TEXT("players"),Players)) for (const auto& Value : *Players)
+    {
+        const FString Id=Value->AsObject()->GetStringField(TEXT("player"));
+        if (Ended.IsEmpty() || Ended.Contains(Id)) { Reject(Id); Out.Add(Id); }
+        else Rest.Add(Value);
+    }
+    // The original stays in the queue until its replacement is on disk.
+    if (!Rest.IsEmpty()) Push(Rest,true);
+    Queue.RemoveAt(Rest.IsEmpty() ? 0 : 1);
+    IFileManager::Get().Move(*(Sent.File+TEXT(".bad")),*Sent.File);
+    // What they did afterwards depends on the message that was refused.
+    for (int32 I=Queue.Num()-1;I>=(Rest.IsEmpty() ? 0 : 1);--I)
+    {
+        TArray<TSharedPtr<FJsonValue>> Left=Queue[I].Body->GetArrayField(TEXT("players"));
+        if (!Left.RemoveAll([&Out](const TSharedPtr<FJsonValue>& Value) { return Out.Contains(Value->AsObject()->GetStringField(TEXT("player"))); })) continue;
+        if (Left.IsEmpty())
+        {
+            IFileManager::Get().Delete(*Queue[I].File);
+            Queue.RemoveAt(I);
+            continue;
+        }
+        Queue[I].Body->SetArrayField(TEXT("players"),Left);
+        FFileHelper::SaveStringToFile(Text(Queue[I].Body.ToSharedRef()),*Queue[I].File);
+    }
+}

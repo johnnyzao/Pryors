@@ -114,7 +114,8 @@ private:
     double NextSignIn=0;
     bool bSigningIn=false;
     double NextProof=0;
-    double NextBeat=0,NextScan=0;
+    double NextBeat=0,NextScan=0,NextProgress=0;
+    uint32 ProgressTurn=0;  // grows with every answered order, so an older read never covers it
     FTSTicker::FDelegateHandle SocialTicker;
     bool SocialTick(float Dt);
 #if !UE_BUILD_SHIPPING

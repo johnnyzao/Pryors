@@ -4,6 +4,8 @@
 #include "PryorsFonts.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
+#include "PryorsInk.h"
+#include "PryorsMugshot.h"
 #include "PryorsRecord.h"
 #include "PryorsStreet.h"
 #include "PryorsText.h"
@@ -58,7 +60,7 @@ namespace
     constexpr float SheetWide=1400, StampWide=905;
     const FIntPoint Sizes[PictureCount]={{1024,1376},{1024,1376},{1024,1376},{512,344},{704,400}};
     constexpr float EscMid=676;
-    const FLinearColor Ink=RGB(0x15161A), Bar=RGB(0x101114), Soft=RGB(0x3B3D44), Line=RGB(0x888888);
+    const FLinearColor Ink=RGB(0x15161A), Bar=RGB(0x101114), Soft=RGB(0x3B3D44), Line=RGB(0x888888), Red=RGB(0x8D1D16);
     constexpr const TCHAR* Section=TEXT("PoliceFile");
 
     uint32 SheetMask(int32 Sheet) { return ((1u<<PerSheet)-1)<<(Sheet*PerSheet); }
@@ -176,15 +178,17 @@ namespace
             SLATE_ARGUMENT(EPicture,Which)
             SLATE_ARGUMENT(int32,Sheet)
             SLATE_ARGUMENT(UTexture2D*,Portrait)
+            SLATE_ARGUMENT(UTexture*,LeaderPhoto)
         SLATE_END_ARGS()
-        void Construct(const FArguments& Args) { Page=Args._Page; Which=Args._Which; Sheet=Args._Sheet; Portrait=Args._Portrait; }
+        void Construct(const FArguments& Args) { Page=Args._Page; Which=Args._Which; Sheet=Args._Sheet; Portrait=Args._Portrait; LeaderPhoto=Args._LeaderPhoto; }
         virtual FVector2D ComputeDesiredSize(float) const override { return FVector2D(Sizes[Which]); }
         // The widget is drawn once, inside Print, while the page is there.
         virtual int32 OnPaint(const FPaintArgs&,const FGeometry& G,const FSlateRect&,FSlateWindowElementList& Out,int32 Layer,const FWidgetStyle&,bool) const override
         {
             const FVector2f Size(G.GetLocalSize());
-            const FPress P{G,Out,Layer+1,Size.X/(Which==Stamp ? StampWide : Which==Photo ? float(Sizes[Photo].X) : SheetWide)};
+            const FPress P{G,Out,Layer+1,Page->View.bNewspaper ? Size.X/2048.f : Size.X/(Which==Stamp ? StampWide : Which==Photo ? float(Sizes[Photo].X) : SheetWide)};
             P.Box(0,0,Size.X/P.K,Size.Y/P.K,FLinearColor::White);
+            if (Page->View.bNewspaper) { Newspaper(P); return Layer+10; }
             switch (Which)
             {
             case Left: Totals(P); break;
@@ -195,6 +199,99 @@ namespace
             return Layer+6;
         }
     private:
+        void Newspaper(const FPress& P) const
+        {
+            // Measure the actual face, including fallback glyphs. Never abbreviate a balance or a player name.
+            const auto FitText=[&P](const FString& Value,EFace Face,float Size,float Width)
+            {
+                FSlateFontInfo Font=P.Face(Face,Size);
+                for (int32 Pass=0;Pass<3;++Pass)
+                {
+                    const float Measured=P.Wide(Value,Font);
+                    if (Measured<=Width) break;
+                    Size*=.985f*Width/Measured;
+                    Font=P.Face(Face,Size);
+                }
+                return Font;
+            };
+            const auto Upper=[](const FString& Value) { return PryorsType::Upper(Value); };
+            const FSlateBrush PaintMark=PryorsInk::Picture(PryorsInk::EMark::Paint);
+            const FSlateBrush BrushMark=PryorsInk::Picture(PryorsInk::EMark::Brush);
+            const FString Title=Show(TEXT("The Porto/Gaia Post"));
+            P.Words(Title,48,165,FitText(Title,EFace::Name,195,1480));
+            P.Box(1552,25,466,153,Ink,1,&BrushMark);
+            const FString Edition=Upper(Show(TEXT("Latest edition")));
+            P.Words(Edition,1785,93,FitText(Edition,EFace::Label,52,382),FLinearColor::White,.5f);
+            P.Words(Upper(Show(TEXT("Porto · Gaia"))),1785,145,P.Face(EFace::Label,42),FLinearColor::White,.5f);
+            P.Box(48,212,1952,8,Ink);
+            P.Box(48,1348,1952,7,Ink);
+
+            if (!Page->bRankingAvailable || Page->Standings.IsEmpty())
+            {
+                const FString Status=Page->bRankingAvailable ? Show(TEXT("No players ranked yet")) : Show(TEXT("Ranking unavailable"));
+                P.Words(Status,1024,852,FitText(Status,EFace::Title,116,1840),Ink,.5f);
+                return;
+            }
+
+            const auto IsReader=[this](const PryorsOnline::FStanding& Entry)
+            {
+                if (Entry.Tag!=Page->ReaderTag) return false;
+                return !Page->ReaderAlias.IsEmpty() && Entry.Alias==Page->ReaderAlias;
+            };
+            const auto Pencil=[&P](float X,float Y,float Width,float Weight)
+            {
+                TArray<FVector2f> Points;
+                for (const FVector2f& Point : {FVector2f(0,0),FVector2f(.23f,-.5f),FVector2f(.61f,-.3f),FVector2f(.94f,-.85f),FVector2f(1,-.7f)})
+                    Points.Add(FVector2f(X+Width*Point.X,Y+Weight*Point.Y)*P.K);
+                FSlateDrawElement::MakeLines(P.Out,P.Layer+3,P.G.ToPaintGeometry(),MoveTemp(Points),ESlateDrawEffect::None,Red,true,Weight*P.K);
+            };
+            const auto& Leader=Page->Standings[0];
+            // The ink runs down either side of the mugshot. Leave the entire police height wall in frame.
+            constexpr float Centre=504,PhotoWidth=552,PhotoHeight=690,PhotoTop=392;
+            constexpr float PhotoLeft=Centre-PhotoWidth*.5f;
+            P.Box(26,242,956,302,Ink,1,&PaintMark);
+            const FString Headline=Show(TEXT("Most wanted"));
+            P.Words(Headline,Centre,356,FitText(Headline,EFace::Name,122,822),FLinearColor::White,.5f,3);
+            P.Box(PhotoLeft-9,PhotoTop-9,PhotoWidth+18,PhotoHeight+18,Ink,2);
+            if (LeaderPhoto)
+            {
+                FSlateBrush Mugshot;
+                Mugshot.SetResourceObject(LeaderPhoto);
+                Mugshot.ImageSize=FVector2f(PhotoWidth,PhotoHeight);
+                P.Box(PhotoLeft,PhotoTop,PhotoWidth,PhotoHeight,FLinearColor::White,3,&Mugshot);
+            }
+            else
+            {
+                const FString Missing=Show(TEXT("Photo unavailable"));
+                P.Words(Missing,Centre,PhotoTop+PhotoHeight*.5f+20,FitText(Missing,EFace::Label,62,490),FLinearColor::White,.5f,3);
+            }
+            const FSlateFontInfo LeadFace=FitText(Leader.Alias,EFace::Title,116,889);
+            P.Words(Leader.Alias,Centre,1198,LeadFace,Ink,.5f);
+            const float LeadWidth=P.Wide(Leader.Alias,LeadFace);
+            if (IsReader(Leader)) Pencil(Centre-LeadWidth*.5f,1225,LeadWidth,7);
+            const FString Fortune=TEXT("$ ")+Number(Leader.Money);
+            P.Words(Fortune,Centre,1316,FitText(Fortune,EFace::Label,103,876),Ink,.5f);
+
+            P.Box(1002,252,4,1064,Ink);
+            P.Box(1029,236,991,157,Ink,1,&BrushMark);
+            P.Words(Show(TEXT("Top 10")),1100,344,P.Face(EFace::Name,116),FLinearColor::White);
+            const FString Balance=Upper(Show(TEXT("Balance")));
+            P.Words(Balance,1945,340,FitText(Balance,EFace::Label,52,366),FLinearColor::White,1);
+            const int32 Entries=FMath::Min(10,Page->Standings.Num());
+            for (int32 I=0;I<Entries;++I)
+            {
+                const auto& Entry=Page->Standings[I];
+                const float Y=465+92*I;
+                const FString Amount=TEXT("$ ")+Number(Entry.Money);
+                const FSlateFontInfo AmountFace=FitText(Amount,EFace::Label,I==0 ? 71 : 62,379);
+                const FSlateFontInfo AliasFace=FitText(Entry.Alias,EFace::Label,I==0 ? 74 : 66,824-P.Wide(Amount,AmountFace));
+                if (I) P.Box(1058,Y-66,926,2,Line);
+                P.Words(FString::FromInt(I+1),1115,Y,P.Face(EFace::Label,47),Soft,1);
+                P.Words(Entry.Alias,1141,Y,AliasFace);
+                P.Words(Amount,1984,Y,AmountFace,Ink,1);
+                if (IsReader(Entry)) Pencil(1138,Y+14,P.Wide(Entry.Alias,AliasFace)+7,5);
+            }
+        }
         void Head(const FPress& P,const FString& Corner) const
         {
             P.Words(Show(TEXT("Porto/Gaia Police")),90,122,P.Face(EFace::Title,46));
@@ -213,7 +310,8 @@ namespace
                     Count(TEXT("caught %d times"),File.CaughtTimes));
             const int32 Earlier=File.Number-1;
             const FString Rows[][2]={
-                {TEXT("Fame"),Number(File.Fame)},
+                {PryorsOnline::On() ? TEXT("Most wanted") : TEXT("Fame"),
+                    PryorsOnline::On() ? (PryorsOnline::MostWanted().IsEmpty() ? Show(TEXT("None yet")) : PryorsOnline::MostWanted().Left(14)) : Number(File.Fame)},
                 {TEXT("Stolen so far"),TEXT("$ ")+Number(File.Stolen)},
                 {TEXT("Heists##file"),Heists},
                 {TEXT("Known contact"),Page->Contact.IsEmpty() ? Show(TEXT("None##contact")) : Page->Contact},
@@ -299,6 +397,7 @@ namespace
         EPicture Which=Left;
         int32 Sheet=0;
         UTexture2D* Portrait=nullptr;
+        UTexture* LeaderPhoto=nullptr;
     };
 }
 
@@ -306,14 +405,15 @@ class FPad
 {
 public:
     FPad() :Renderer(false,true) {}
-    void Print(const FDossier& Page,EPicture Which,int32 Sheet=0)
+    void Print(const FDossier& Page,EPicture Which,int32 Sheet=0,UTexture* PressPhoto=nullptr)
     {
+        const FIntPoint Extent=Page.View.bNewspaper ? FIntPoint(2048,1400) : Sizes[Which];
         auto& Into=Target[Which];
         if (!Into.IsValid())
         {
             Into.Reset(NewObject<UTextureRenderTarget2D>());
             Into->ClearColor=FLinearColor::White;
-            Into->InitCustomFormat(Sizes[Which].X,Sizes[Which].Y,PF_B8G8R8A8,true);
+            Into->InitCustomFormat(Extent.X,Extent.Y,PF_B8G8R8A8,true);
             Into->UpdateResourceImmediate(true);
         }
         if (Which==Photo && Known!=Page.Portrait)
@@ -321,7 +421,7 @@ public:
             Known=Page.Portrait;
             Portrait.Reset(FPaths::FileExists(Known) ? FImageUtils::ImportFileAsTexture2D(Known) : nullptr);
         }
-        Renderer.DrawWidget(Into.Get(),SNew(SPrint).Page(&Page).Which(Which).Sheet(Sheet).Portrait(Portrait.Get()),FVector2D(Sizes[Which]),0.f);
+        Renderer.DrawWidget(Into.Get(),SNew(SPrint).Page(&Page).Which(Which).Sheet(Sheet).Portrait(Portrait.Get()).LeaderPhoto(PressPhoto),FVector2D(Extent),0.f);
     }
     // The sheet below is now the one on top.
     void Swap() { ::Swap(Target[Right],Target[Under]); }
@@ -426,8 +526,39 @@ namespace
     }
 }
 
+static void PrintEdition(FDossier& Page)
+{
+    const bool Available=PryorsOnline::RankingAvailable();
+    const auto& Board=PryorsOnline::Ranking();
+    const bool bSame=Page.Pad && Page.bRankingAvailable==Available && (!Available || Page.Standings==Board);
+    if (bSame && !Page.bWaitingForPhoto) return;
+    const bool bKnown=Available && !Board.IsEmpty() && !Board[0].Street.IsEmpty();
+    UTexture* PhotoOfLeader=bKnown ? PryorsMugshot::Newspaper(Board[0].Street) : nullptr;
+    if (bSame && !PhotoOfLeader) return;
+    Page.bWaitingForPhoto=bKnown && !PhotoOfLeader;
+    if (!Page.Pad) Page.Pad=MakeShared<FPad>();
+    Page.bRankingAvailable=Available;
+    Page.Standings.Reset();
+    if (Available) Page.Standings=PryorsOnline::Ranking();
+    Page.Pad->Print(Page,Right,0,PhotoOfLeader);
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_NEWSPAPER available=%d rows=%d portrait=%d"),Available,Page.Standings.Num(),PhotoOfLeader!=nullptr);
+}
+
+void OpenNewspaper(FDossier& Page,const FString& Alias,const FString& Tag)
+{
+    const float Fly=Page.View.bNewspaper ? Page.View.Fly : 0;
+    Page=FDossier{};
+    Page.View.bNewspaper=true;
+    Page.View.Fly=Fly;
+    Page.bOpen=true;
+    Page.ReaderAlias=Alias;
+    Page.ReaderTag=Tag;
+    PrintEdition(Page);
+}
+
 void Open(FDossier& Page)
 {
+    if (Page.View.bNewspaper) Page=FDossier{};
     PryorsRecord::Reload();
     PryorsTrust::Reload();
     Page.File=PryorsRecord::Current();
@@ -460,6 +591,14 @@ void Tick(FDossier& Page,float Dt)
     else if (Cover<=.3f) Page.View.Fly=FMath::Max(0.f,Before-1.2f*Step);
     if (Page.bOpen && Before<LampAt && Page.View.Fly>=LampAt) Page.Cues.Add({TEXT("Cave_Lamp"),.225f});
 
+    if (Page.View.bNewspaper)
+    {
+        Page.Rows=FMath::Clamp(Page.Rows+Step*(!Page.bOpen && Page.View.Fly<NearMenu ? 2.4f : -3.2f),0.f,1.f);
+        Page.Back=FMath::Clamp(Page.Back+Step*(Page.bOpen && Page.View.Fly>=LampAt ? 3.3f : -7.f),0.f,1.f);
+        if (Page.bOpen) PrintEdition(Page);
+        else if (Page.View.Fly<=0) Page=FDossier{};
+        return;
+    }
     if (Page.bOpen && Page.View.There())
     {
         if (Cover<=0) Page.Cues.Add({TEXT("Cave_FileOpen"),.24f});
@@ -530,6 +669,7 @@ void Key(FDossier& Page,const FKey& K)
     if (K==EKeys::Escape) Leave(Page);
     // A second press skips the shot.
     else if (!Page.View.There()) { if (K==EKeys::Enter || K==EKeys::SpaceBar) Page.View.Fly=PryorsWorldMap::Length; }
+    else if (Page.View.bNewspaper) return;
     else if (K==EKeys::F) Burn(Page);
     else if (K==EKeys::Q || K==EKeys::Left || K==EKeys::MouseScrollUp) Turn(Page,-1);
     else if (K==EKeys::E || K==EKeys::Right || K==EKeys::MouseScrollDown) Turn(Page,1);

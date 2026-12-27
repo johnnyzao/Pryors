@@ -11,6 +11,8 @@ namespace
 {
     bool bMatch=false,bPractice=false,bPlan=false;
     FString Known,Place,Reason;
+    TArray<PryorsOnline::FStanding> Standings;
+    double RankingTime=-1;
     PryorsOnline::FRoute Route;
     int32 Money=0,Asked=0,Reads=0;
     double Ends=0,Ahead=0;  // time of the service, and how far it is from the clock of this computer
@@ -73,6 +75,16 @@ int32 PryorsOnline::Burned(const FJsonObject& Profile)
 const FString& PryorsOnline::Wallet() { return Known; }
 const FString& PryorsOnline::FileState() { return Place; }
 bool PryorsOnline::Planned() { return bPlan; }
+const TArray<PryorsOnline::FStanding>& PryorsOnline::Ranking() { return Standings; }
+bool PryorsOnline::RankingAvailable()
+{
+    return On() && RankingTime>=0 && FPlatformTime::Seconds()-RankingTime<45;
+}
+const FString& PryorsOnline::MostWanted()
+{
+    static const FString Empty;
+    return RankingAvailable() && !Standings.IsEmpty() ? Standings[0].Alias : Empty;
+}
 int32 PryorsOnline::Credits() { return Money; }
 int32 PryorsOnline::Answers() { return Reads; }
 int32 PryorsOnline::Price() { return Asked; }
@@ -142,6 +154,38 @@ bool PryorsOnline::Read(const FJsonObject& Json)
     Base.Credits=int32(FMath::Clamp<int64>(Credits,0,PryorsTrade::Limit));
     Money=Base.Credits;
     Known=Base.Encode();
+    const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
+    RankingTime=-1;
+    Standings.Reset();
+    if (Json.TryGetArrayField(TEXT("ranking"),Rows) && Rows->Num()<=10)
+    {
+        for (const auto& Row : *Rows)
+        {
+            const TSharedPtr<FJsonObject>* Entry=nullptr;
+            FStanding Item;
+            if (!Row || !Row->TryGetObject(Entry) ||
+                !(*Entry)->TryGetStringField(TEXT("alias"),Item.Alias) || Item.Alias.IsEmpty() || Item.Alias.Len()>14 ||
+                !(*Entry)->TryGetStringField(TEXT("tag"),Item.Tag) || Item.Tag.Len()!=4 ||
+                !(*Entry)->TryGetNumberField(TEXT("money"),Item.Money) || Item.Money<=0) break;
+            Standings.Add(MoveTemp(Item));
+        }
+        if (Standings.Num()==Rows->Num()) RankingTime=FPlatformTime::Seconds();
+        else Standings.Reset();
+        const TArray<TSharedPtr<FJsonValue>>* Portrait=nullptr;
+        if (!Standings.IsEmpty() && Json.TryGetArrayField(TEXT("portrait"),Portrait) && Portrait->Num()<=64)
+        {
+            for (const auto& Byte : *Portrait)
+            {
+                double Value=0;
+                if (!Byte || !Byte->TryGetNumber(Value) || !(Value>=0 && Value<=255) || Value!=int32(Value))
+                {
+                    Standings[0].Street.Reset();
+                    break;
+                }
+                Standings[0].Street.Add(uint8(Value));
+            }
+        }
+    }
     const TSharedPtr<FJsonObject>* Where=nullptr;
     Place.Reset();
     const TSharedPtr<FJsonObject>* Plan=nullptr;

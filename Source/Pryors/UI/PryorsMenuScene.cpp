@@ -444,7 +444,8 @@ void APryorsMenuScene::Lamps()
     if (bFile)
     {
         // One hard lamp from the right, over the far edge of the folder.
-        Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-60,410,78},22,8,1.05f*Key.Candela));
+        if (Dossier.bNewspaper) Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-115,410,78},22,12,.76f*Key.Candela));
+        else Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-60,410,78},22,8,1.05f*Key.Candela));
         Set(Spot,0);
         return;
     }

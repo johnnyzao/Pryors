@@ -208,6 +208,9 @@ private:
     TArray<TWeakObjectPtr<UStaticMeshComponent>> FilePart;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> FileInk;
     TWeakObjectPtr<UTexture> FilePaper[PryorsPoliceFile::PictureCount],FileShown[PryorsPoliceFile::PictureCount];
+    UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> NewspaperInk;
+    TWeakObjectPtr<UTexture> NewspaperShown;
+    UPROPERTY() TObjectPtr<UTexture> FoldedPrint;
     bool bFileRests=false;
     // Objects in the order of PryorsRecord::ETrophy.
     TArray<TWeakObjectPtr<UStaticMeshComponent>> ShelfPart;

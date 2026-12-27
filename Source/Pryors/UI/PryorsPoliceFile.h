@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "InputCoreTypes.h"
+#include "PryorsOnline.h"
 #include "PryorsRecordRules.h"
 #include "PryorsWorldMap.h"
 
@@ -22,6 +23,7 @@ namespace PryorsPoliceFile
     // What the scene needs. The shot keeps the times of the map.
     struct FView
     {
+        bool bNewspaper=false;
         float Fly=0;    // 0 in the menu, PryorsWorldMap::Length over the folder
         float Open=0;   // cover: 0 shut, 1 open
         float Turn=0;   // top sheet: 0 in its place, 1 pulled out of the picture
@@ -34,6 +36,9 @@ namespace PryorsPoliceFile
     {
         bool bOpen=false;
         FView View;
+        TArray<PryorsOnline::FStanding> Standings;
+        FString ReaderAlias,ReaderTag;
+        bool bRankingAvailable=false,bWaitingForPhoto=false;
         int32 Sheet=0;
         int32 To=INDEX_NONE;    // sheet that is coming, INDEX_NONE while none moves
         bool bLeave=false;      // Esc during a turn waits for the paper
@@ -56,6 +61,7 @@ namespace PryorsPoliceFile
     };
 
     void Open(FDossier& Page);
+    void OpenNewspaper(FDossier& Page,const FString& Alias,const FString& Tag);
     void Tick(FDossier& Page,float Dt);
     int32 Paint(const FDossier& Page,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer);
     void Key(FDossier& Page,const FKey& Key);

@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsProgress.h"
 #include "PryorsMaps.h"
 #include "PryorsNametags.h"
 #if !UE_BUILD_SHIPPING
@@ -1038,6 +1039,8 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 void APryorsGameMode::Logout(AController* Exiting)
 {
     LeavePlay(Exiting);
+    if (auto* Player=Cast<APryorsPlayerController>(Exiting))
+        if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->Leave(*Player);
     Super::Logout(Exiting);
 }
 
