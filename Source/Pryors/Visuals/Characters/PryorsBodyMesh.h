@@ -271,6 +271,7 @@ private:
     // The crouch as the arms and torso layers see it: eased over .3 s so the hold does not jump to the
     // crouched grip in one frame (CrouchWeight follows the legs at a 60 ms time constant).
     float CrouchUpper=0, CrouchUpperRaw=0;
+    float StockPassing=0; // 1 while a long gun passes between standing and crouched
     FVector StepDirection=FVector::ZeroVector;
     float Cycle=0;
     float RunPhase=0;
