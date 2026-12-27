@@ -15,6 +15,7 @@
 #include "PryorsBlockShop.h"
 #include "PryorsTradeRules.h"
 #include "PryorsAccessories.h"
+#include "PryorsMuzzle.h"
 #include "PryorsCasings.h"
 #include "PryorsBulletMarks.h"
 #include "PryorsFieldGrid.h"
@@ -1019,7 +1020,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const FVector Ahead=CastChecked<UPryorsBodyMesh>(GetMesh())->DownEyeAhead();
     Eyes->SetRelativeLocation(FVector(Ahead.X,Ahead.Y,EyeZ));
     if (bGun) Flash->SetWorldLocation(MuzzlePoint());
-    Flash->SetIntensity(7.f*FMath::Square(FMath::Max(0.f,(Pulse-.44f)/.56f)));
+    Flash->SetIntensity(bGun && Pulse>.44f ? 7.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit())*FMath::Square((Pulse-.44f)/.56f) : 0.f);
 }
 
 void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
@@ -1122,12 +1123,78 @@ FVector APryorsCharacter::MuzzlePoint() const
     return PryorsAccessories::Muzzle(*OuterProp,DesignIndex());
 }
 
+namespace
+{
+    // A shot can arrive before the character has left the upright carry pose.
+    // Wait for the rendered bore, without delaying traces, sound or damage.
+    struct FPendingBarrelGas
+    {
+        TWeakObjectPtr<APryorsCharacter> Pawn;
+        TWeakObjectPtr<UStaticMeshComponent> Gun;
+        int32 Design;
+        uint8 Kit;
+        bool Local;
+        double Expires;
+    };
+    TArray<FPendingBarrelGas> PendingBarrelGas;
+    FDelegateHandle BarrelTick;
+
+    void FlushBarrelGas(UWorld* World,ELevelTick,float)
+    {
+        TArray<APryorsCharacter*,TInlineAllocator<8>> Fired;
+        PendingBarrelGas.RemoveAll([&](const FPendingBarrelGas& Event)
+        {
+            auto* Pawn=Event.Pawn.Get();
+            auto* Gun=Event.Gun.Get();
+            if (!Pawn || !Gun) return true;
+            if (Pawn->GetWorld()!=World) return false;
+            if (Pawn->IsHidden() || Pawn->DesignIndex()!=Event.Design ||
+                !Gun->GetStaticMesh() || World->GetTimeSeconds()>Event.Expires) return true;
+            if (!PryorsMuzzle::VisibleBore(*Gun,Event.Design)) return false;
+            // A single packet can contain multiple shots. Render at most one per shooter per frame.
+            if (Fired.Contains(Pawn)) return false;
+            const FVector Axis=Gun->GetForwardVector();
+            const float Alignment=float(FVector::DotProduct(Axis,Pawn->GetBaseAimRotation().Vector()));
+            if (Alignment<.82f)
+            {
+                if (FParse::Param(FCommandLine::Get(),TEXT("MuzzleProbe")))
+                    UE_LOG(LogTemp,Display,TEXT("MUZZLE_WAIT design=%d alignment=%.3f left=%.3f"),Event.Design,Alignment,Event.Expires-World->GetTimeSeconds());
+                return false;
+            }
+            const FVector Barrel=PryorsAccessories::Muzzle(*Gun,Event.Design);
+            const FCollisionQueryParams Query(SCENE_QUERY_STAT(MuzzleCover),false,Pawn);
+            if (World->LineTraceTestByChannel(Pawn->ShotOrigin(),Barrel,ECC_Visibility,Query)) return true;
+            Fired.Add(Pawn);
+            if (PryorsMuzzle::Emit(Pawn,Gun,Event.Design,Barrel,Axis,Event.Kit) &&
+                FParse::Param(FCommandLine::Get(),TEXT("MuzzleProbe")))
+                UE_LOG(LogTemp,Display,TEXT("MuzzleVFX design=%d local=%d frame=%llu alignment=%.3f"),
+                    Event.Design,int32(Event.Local),GFrameCounter,Alignment);
+            return true;
+        });
+        if (PendingBarrelGas.IsEmpty())
+        {
+            FWorldDelegates::OnWorldPostActorTick.Remove(BarrelTick);
+            BarrelTick.Reset();
+        }
+    }
+
+    void EmitBarrelGas(APryorsCharacter& Shooter,UStaticMeshComponent& Weapon,int32 Design,uint8 Kit,bool Local)
+    {
+        if (Design<0 || Design>=Shipyard::Count || PendingBarrelGas.Num()>=128) return;
+        PendingBarrelGas.Add(FPendingBarrelGas{&Shooter,&Weapon,Design,Kit,Local,Shooter.GetWorld()->GetTimeSeconds()+PryorsFps::ShotHoldSeconds(Design,Shooter.bIsCrouched)});
+        if (!BarrelTick.IsValid())
+            BarrelTick=FWorldDelegates::OnWorldPostActorTick.AddStatic(&FlushBarrelGas);
+    }
+}
+
 void APryorsCharacter::EmitPulse()
 {
     UPryorsPanelAudio::NoteLocalShot(GetWorld());
     Pulse=1;
     LastShotAt=Clock();
     const int32 Index=DesignIndex();
+    if (FApp::CanEverRender() && GetNetMode()!=NM_DedicatedServer && !Utility)
+        EmitBarrelGas(*this,*OuterProp,Index,ActiveKit(),true);
     const auto& Design=Shipyard::Designs[Index];
     const float Motion=MovementSpread();
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
@@ -1172,6 +1239,7 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
                 // Remote poses can differ from the firing frame. Keep the server endpoint.
                 const FVector Barrel=MuzzlePoint();
                 const FVector Eye=ShotOrigin();
+                if (!Utility) EmitBarrelGas(*this,*OuterProp,DesignIndex(),ActiveKit(),false);
                 for (const auto& EndPoint:EndPoints)
                     State->ShowTrail(PryorsShoulderCover::TrailStart(Barrel,EndPoint,Eye),EndPoint,DesignIndex());
             }

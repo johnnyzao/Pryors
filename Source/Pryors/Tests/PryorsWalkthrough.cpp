@@ -45,6 +45,7 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
+#include "PryorsNeighbourhood.h"
 #include "UnrealClient.h"
 #include "RHIStats.h"
 #include "DynamicRHI.h"
@@ -57,6 +58,10 @@ struct FPryorsScopeTest
     {
         return Runner.ShoulderCamera(Eye,FRotator::ZeroRotator,Zoom,Side);
     }
+    static void Stop(APryorsCharacter& Runner) { Runner.StopFire(); }
+    static void Press(APryorsCharacter& Runner) { Runner.StartFire(); }
+    static void Release(APryorsCharacter& Runner) { Runner.ReleaseFire(); }
+    static double ShotTime(const APryorsCharacter& Runner) { return Runner.LastShotAt; }
     static FVector Barrel(const APryorsCharacter& Runner) { return Runner.MuzzlePoint(); }
 };
 
@@ -1222,7 +1227,7 @@ namespace PryorsWalkthrough
             FParse::Param(Args,TEXT("PryorsBalcony")) ||
             (World->GetNetMode()==NM_Standalone && FParse::Param(Args,TEXT("PryorsViewTest")));
         if (bTestZoneTest && !World->GetMapName().EndsWith(TEXT("TestZone"))) return Finish(false);
-        if (Now - Start > 155) { Finish(false); return; }
+        if (Now - Start > (FParse::Param(Args,TEXT("MuzzleProbe")) ? 255. : 155.)) { Finish(false); return; }
         // Begin watching occupancy as soon as the client has a player state.
         // The entire acceleration phase can finish during the normal two-second warm-up.
         const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("PryorsCoast"));
@@ -2995,6 +3000,115 @@ namespace PryorsWalkthrough
                 Finish(FVector::Dist2D(GS->Bag,P)<140 && !Car->bOpen);
             }
             return;
+        }
+        if (FParse::Param(Args,TEXT("MuzzleProbe")) && FParse::Param(Args,TEXT("PryorsDuel")))
+        {
+            // Apply once on each peer after map load. TestZone may have no neighbourhood marker.
+            static TWeakObjectPtr<UWorld> NightWorld;
+            if (FParse::Param(Args,TEXT("MuzzleNight")) && NightWorld.Get()!=World)
+            {
+                PryorsNeighbourhood::SetNight(*World,true);
+                NightWorld=World;
+                UE_LOG(LogTemp,Display,TEXT("MUZZLE_NIGHT applied=1"));
+            }
+            // Paired runtime probe. The host fires each design so the client sees the same sequence.
+            static constexpr int32 Designs[]={0,1,2,3,4,5,6,7,8};
+            static constexpr int32 BurstShots[]={3,1,1,1,1,1,1,1,1};
+            static int32 Weapon=0,Phase=0,Shots=0;
+            static double At=0,BeforeShot=-10.,LastSeenRemote=-1000.,RemoteCleanupAt=-1.;
+            static bool Positioned=false,RemoteFinalSeen=false;
+            if (!Runner.IsLocallyControlled()) return;
+            if (!bObserver)
+            {
+                APryorsCharacter* Host=nullptr;
+                for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                    if (*It!=&Runner && !It->IsBot()) { Host=*It; break; }
+                if (!Host) { if (Now-Start>65.) Finish(false); return; }
+                const double Shot=Host->ShownShotAt();
+                const int32 Design=Host->DesignIndex();
+                if (Shot>LastSeenRemote)
+                {
+                    LastSeenRemote=Shot;
+                    if (Design==Designs[UE_ARRAY_COUNT(Designs)-1])
+                    {
+                        RemoteFinalSeen=true;
+                        RemoteCleanupAt=Now+3.;
+                        UE_LOG(LogTemp,Display,TEXT("PRYORS_MUZZLE_PROBE observed final design=%d"),Design);
+                    }
+                }
+                if (RemoteFinalSeen && Now>=RemoteCleanupAt) Finish(true);
+                else if (!RemoteFinalSeen && Now-Start>65.) Finish(false);
+                return;
+            }
+            APryorsCharacter* Other=nullptr;
+            for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                if (*It!=&Runner && !It->IsBot() && It->GetController()) { Other=*It; break; }
+            // The rendered client starts after the host opens its port and can still be loading assets.
+            if (!Other) { if (Now-Start>185.) Finish(false); return; }
+            if (!Positioned)
+            {
+                // PrepareTrial gives the host the case, which blocks firing.
+                PC->SetControlRotation(FRotator::ZeroRotator);
+                Runner.StartLife(TestZoneRoad+FVector(-450,0,105),FRotator::ZeroRotator);
+                const FRotator Watch(0,-90,0);
+                Other->StartLife(TestZoneRoad+FVector(-540,320,105),Watch);
+                Other->GetController()->SetControlRotation(Watch);
+                CastChecked<APlayerController>(Other->GetController())->ClientSetRotation(Watch,true);
+                Positioned=true;
+                At=Now+4.;
+            }
+            if (Weapon>=UE_ARRAY_COUNT(Designs))
+            {
+                if (Now>=At) Finish(true);
+                return;
+            }
+            if (Phase==0)
+            {
+                if (Now<At) return;
+                FPryorsScopeTest::Stop(Runner);
+                const int32 Design=Designs[Weapon];
+                if (!EquipTestZoneWeapon(Runner,Design) || Runner.DesignIndex()!=Design)
+                    return Finish(false);
+                Runner.Charge=Runner.Capacity();
+                Runner.SpareCharge=Runner.Capacity();
+                At=Now+1.1;
+                Phase=1;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_MUZZLE_PROBE equip design=%d"),Design);
+                return;
+            }
+            if (Phase==1)
+            {
+                if (Now<At) return;
+                BeforeShot=FPryorsScopeTest::ShotTime(Runner);
+                Shots=0;
+                FPryorsScopeTest::Press(Runner);
+                At=Now+2.5;
+                Phase=2;
+                return;
+            }
+            if (Phase==2)
+            {
+                const double Shot=FPryorsScopeTest::ShotTime(Runner);
+                if (Shot>BeforeShot)
+                {
+                    BeforeShot=Shot;
+                    ++Shots;
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_MUZZLE_PROBE shot design=%d burst=%d/%d"),
+                        Designs[Weapon],Shots,BurstShots[Weapon]);
+                    if (Shots<BurstShots[Weapon]) return;
+                    FPryorsScopeTest::Release(Runner);
+                    ++Weapon;
+                    Phase=0;
+                    At=Now+(Weapon>=UE_ARRAY_COUNT(Designs) ? 4. : 1.4);
+                }
+                else if (Now>=At)
+                {
+                    FPryorsScopeTest::Release(Runner);
+                    UE_LOG(LogTemp,Error,TEXT("PRYORS_MUZZLE_PROBE no-shot design=%d"),Designs[Weapon]);
+                    Finish(false);
+                }
+                return;
+            }
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDuel")))
         {

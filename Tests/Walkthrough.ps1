@@ -106,7 +106,7 @@ function Start-PryorsTest([string]$Role,[string]$Travel) {
     if ($Resolution) { $w,$h=$Resolution.Split('x'); $flags=$flags -replace '-ResX=\d+ -ResY=\d+',"-ResX=$w -ResY=$h" }
     if ($LagMs) { $flags+=" -PktLag=$LagMs" }
     # Contacts needs both effect pools to compare the four material marks.
-    if ($Render -and ($Role -ne 'host' -or $Scenario -in 'Contacts','FleetNet','FleetChain','FleetLamps')) {
+    if ($Render -and ($Role -ne 'host' -or $muzzle -or $Scenario -in 'Contacts','FleetNet','FleetChain','FleetLamps')) {
         $flags+=' -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384'
         if (!$NoCapture -and $Role -ne 'host') { $flags+=' -PryorsCapture' }
     } else { $flags+=' -nullrhi' }
@@ -136,7 +136,8 @@ function Read-PryorsResult([string]$Role) {
 try {
     $testzone=$Scenario -in 'Duel','Pass','Balcony','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     # Shoulder checks need the same equipped weapon as Live -TestZone, including after leaving a car.
-    $map=if ($Scenario -eq 'ShoulderTest') {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
+    $muzzle=$Scenario -eq 'Duel' -and $Extra -match '-MuzzleProbe\b'
+    $map=if ($Scenario -eq 'ShoulderTest' -or $muzzle) {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
          elseif ($Scenario -eq 'Coast' -and $Extra -match '-StreetPost\b') {
              if ($Extra -match '-MarinaPost\b') {'/Game/Pryors/Maps/Marina?Admin?Profile=2'}
              else {'/Game/Pryors/Maps/PortoGaia?Admin?Profile=2'}

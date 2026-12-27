@@ -154,6 +154,14 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Weapons are carried **up**. Do not move that pose to fix a number.
 - Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
 
+## Muzzle flash and smoke
+
+The MK4-A uses **Ports** (03), with short lateral jets and smoke separating around the bore. The Desert Hawk uses **Report** (01), a compact forward flash with a low puff that lifts at the lip. The R-880 uses **Afterburn** (04), a broader flame opening ahead of the barrel and a rolling cloud. Each discharge produces one effect, including a full load of shotgun pellets. Keep the muzzle visible through repeated shots and let smoke drift independently of the weapon.
+
+The PX9-S and VX-9 use smaller **Report** flashes. The MX7 uses **Needle** (02), a short narrow jet. Respect the built-in suppressors on all three. The AWX uses **Ports** with stronger lateral venting at its brake. The KA-47 uses a compact, uneven **Afterburn**. The GR-12 uses a wider **Afterburn** that clears sooner than the R-880 cloud.
+
+**Cinders** (05) adds occasional cooling particles, most often on the KA-47 and the two shotguns. Suppressors reduce light and gas and remove the particles. Smoke overlaps in bursts. The last wisps rise from the muzzle after firing stops.
+
 ## Cars and skins
 
 - **Natural** is the approved drift effect for cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
