@@ -11,6 +11,7 @@ Use it for every new full-body or arm gesture, for a gesture that "looks wrong" 
 - `boneFigure(THREE, names, parents)` draws the skeleton: **left limbs amber, right limbs blue, trunk bone**. Call `pose(positions)` each frame. Put it beside the skinned body, or in its place, with the same clock and camera.
 - `readBody(get)` gives, in degrees, the turn of the hips and of the shoulders, the lean forward and aside, the raised shoulder and the bend of both elbows.
 - `handFacing(get, side)` gives where the palm and the thumb side point.
+- `fingerMarkers(THREE, names, side, opts)` (and pure-math `fingerSamples(get, side, opts)`) places red midline dots along the dorsal and palmar surfaces of each finger plus a larger blue landmark on the `_02` joint. Overlay them on the skinned hand in close-up sheets beside clean skin to spot finger twist, wrong bend axis and grip penetration immediately.
 
 ## Who follows whom
 
@@ -52,12 +53,13 @@ Build a repeated action as three parts: an entry played once, a loop that lasts 
 - Fingers do not move together. Close from the little finger to the index, about 0.01 of the cycle apart, and open in the opposite order. Half closed while travelling, shut only at the end of the stroke.
 - A finger bend is a rotation added to the rest rotation of that joint, never a rotation that replaces it.
 - The hand trails the forearm a few degrees while it travels and catches up at each end. Without that it looks like a board.
-- Look at the hand in close-up from the front, the side and above, on every body.
+- Look at the hand in close-up from the front, the side and above, on every body. For grips or suspect finger poses, make a multi-angle close-up sheet (palmar, dorsal, thumb side, pinky side, front/tips, top) pairing clean skin with `fingerMarkers`: a midline that spirals around a finger exposes axial twist immediately, and palmar dots that disappear into the held object expose penetration visually. Keep `hand_contact.py` (full-mesh SDF) as the numerical source of truth for contact and penetration limits.
 
 | Seen on the screen | Look first at |
 |---|---|
 | All fingers crooked, seen from the front | Forearm twist and palm direction |
 | Fingers bend sideways | Fold axis: it has to be local -Z |
+| Finger looks slightly twisted or pad floats/clips in close-up | Turn on `fingerMarkers`: a spiralling midline shows axial twist; buried palmar dots show penetration |
 | A relaxed hand looks like a claw | The rest pose is curled: open with a negative bend |
 | Thin or pinched wrist | The twist is all in the hand and not shared with the forearm twist bones |
 | Fingers right standing and wrong crouched | The wrist changed, not the fingers |

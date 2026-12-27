@@ -13,6 +13,10 @@ Read [AGENTS.md](../../../AGENTS.md) and the applicable rules, including [Animat
 
 ## Prepare
 
+For motion availability or an authorised source search, use the [offline catalogue](references/catalog.md) from the project root. Run `python -B .agents/skills/pryors-animation/scripts/catalog.py jump` with the requested action. Report local candidates separately from reference paths. Preserve GASP priority for full-body work and the existing Lyra/Mixamo fallback. Use Quaternius UAL Standard as a supplementary source for missing interactions or gestures when indicated by the player. A search result never grants approval to model a gesture on a clip.
+
+Check the current visible bodies and driving rig separately in PryorsStreet.cpp and PryorsRig.cpp before retargeting. Verify the loaded meshes and proportions for the requested build. Never infer the target from an old export name or a catalogue entry.
+
 Before animating, run from the root `python -B .agents/skills/pryors-animation/scripts/preflight.py`. Add `--unreal` to prepare tests in the engine and `--require caminho` for each necessary resource identified. The script checks files, without opening the game. Resolve relevant gaps before the dependent stage.
 
 Fill in the [preparation sheet](references/preparation.md) in the work plan. For a localised fix it is enough to identify the defect, the phase, the layer responsible and the test that detects it. In an audit, apply the same criteria to what exists without modifying the action.
@@ -28,7 +32,7 @@ Build and judge every new body or arm gesture as bones first. This is the approv
 - **Look from the side, the back, the front and the top** before accepting a pose. One good view proves nothing.
 - **Freeze the bones** once approved. Work on the hands must leave every joint from the pelvis to the wrist where it was.
 - **Hands last, in this order:** forearm twist, wrist, fingers. Compute where the palm points, never guess it from an axis. Crooked fingers are nearly always a wrong twist or a wrong palm, not wrong fingers.
-- **Fingers** fold round their own local -Z on both hands. Reaching, they are almost straight and slightly apart, with a small negative bend, because the rest pose is already curled. They close little finger first and open in the opposite order.
+- **Fingers** fold round their own local -Z on both hands. Reaching, they are almost straight and slightly apart, with a small negative bend, because the rest pose is already curled. They close little finger first and open in the opposite order. In close-up hand checks, overlay `fingerMarkers` (red dorsal/palmar midline dots + blue joint landmarks) beside clean skin to spot finger twist and surface penetration at a glance.
 - **Then the skin, the clothes and the equipment**, with contacts and joint limits on every body.
 - **In the game** record the turn of each bone since its rest pose and blend in the space of the parent, so no bone changes length. Compare the result with the approved pose.
 

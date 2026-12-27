@@ -15,7 +15,7 @@ Use this for grips, throws, catches, spins and any object that moves inside the 
 3. Then bend each joint until its own skin touches, and let the thumb find its side last. Fixed curls (`fist`, `ball`) never fit two different hands.
 4. Weapon handles: middle finger right under the trigger guard, palm on the right **rear** of the handle with the web behind it, thumb round the left side, index straight on the frame. A palm on the front of the handle or a middle finger inside the guard is wrong even if every finger touches.
 5. Repeat for every body. The grip of one body is not the grip of another.
-6. Look at the drawing of the grip from the palm, the back and the thumb side. Numbers alone approved a middle finger inside the trigger guard.
+6. Look at the drawing of the grip from the palm, the back and the thumb side. Numbers alone approved a middle finger inside the trigger guard. For close-up grip checks, pair clean skin with `fingerMarkers` (from `scripts/bone_figure.mjs`: red dorsal/palmar midline dots + blue `_02` joint landmark) in a multi-angle sheet (palmar, dorsal, thumb side, pinky side, front, top) so finger roll, pad seating and buried palmar contacts jump out immediately—without replacing the full-mesh SDF in `hand_contact.py`. When a grip, finger curl or wrist looks suspect—especially when holding a weapon—also add a semi-transparent skin X-ray view with the rig chain color-coded by role (forearm and `lowerarm_twist_*`, wrist/palm, thumb, and index vs. remaining fingers) to verify real anatomical alignment inside the volume instead of trusting opaque renders alone.
 
 ## Throw and catch
 
@@ -39,7 +39,7 @@ Frames of handcraft's `Toss` (release at 58) and `Catch` (contact at 58 to 69):
 ## Natural arms
 
 - The elbow is a hinge. Roll the upper arm into the plane of the arm and only bend the elbow round its own axis (local Z in our skeleton).
-- Spread the forearm twist along `lowerarm_twist_02`, `lowerarm_twist_01` and the hand. Never put it on `lowerarm`.
+- Spread the forearm twist along `lowerarm_twist_02`, `lowerarm_twist_01` and the hand. Never put it on `lowerarm`. If the wrist still twists or pinches while holding a weapon, inspect the forearm-to-hand chain in the semi-transparent X-ray view before tweaking fingers: a twist bunched at `hand` or `lowerarm` shows up immediately, whereas sleeves and opaque skin hide it.
 - If a wrist passes its limit or a stock enters the forearm, the **object's direction or the elbow** is wrong. Search both together before moving fingers.
 - The eyes lead (about 0.35 s), then the body (0.25 s), then the hand, and the elbow and the muzzle drag (0.15 s). Shorter offsets read as everything moving at once.
 - A one-handed rifle, measured on the GASPALS overlay poses (`Pose_Rifle_Stand_Relax_Idle`, `Ready_Idle`): elbow bent 115 to 125 degrees and 28 to 34 away from the ribs, hand 15 cm below the shoulder and about 20 in front. An elbow at 0 degrees, pinned to the ribs, looks wrong even with a straight wrist.
