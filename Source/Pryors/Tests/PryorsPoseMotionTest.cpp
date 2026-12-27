@@ -562,8 +562,20 @@ struct FPryorsPoseMotionTest
             static TWeakObjectPtr<APryorsCharacter> Owner;
             static const TCHAR* Phase=nullptr;
             static double SampleTime=0.;
+            // Skin samples are component-local. Pair them with the transform
+            // from the same tick, including the deceleration through zero.
+            static const bool bStride=FParse::Param(FCommandLine::Get(),TEXT("PoseStride"));
+            static FTransform PreviousRoot=FTransform::Identity;
             if (Phase && Owner.Get()==&R && R.GetMesh())
+            {
                 PryorsPoseSkin::Dump(R,*R.GetMesh(),Folder,Phase,R.DesignIndex(),SampleTime);
+                if (bStride)
+                {
+                    const FVector P=PreviousRoot.GetLocation();
+                    UE_LOG(LogTemp,Display,TEXT("POSE_STRIDE %.6f %.4f %.4f %.4f"),SampleTime,P.X,P.Y,PreviousRoot.Rotator().Yaw);
+                }
+            }
+            if (bStride && R.GetMesh()) PreviousRoot=R.GetMesh()->GetComponentTransform();
             Owner=&R;
             const double Now=R.Clock();
             Phase=R.WindingUp() ? TEXT("windup") : R.PreparingThrow() ? TEXT("aim") :

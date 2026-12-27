@@ -292,6 +292,11 @@ void APryorsPlayerController::BeginPlay()
         GetGameInstance()->GetSubsystem<UPryorsConnection>()->Notice.Reset();
 #if !UE_BUILD_SHIPPING
     if (FParse::Value(FCommandLine::Get(),TEXT("PryorsBayProbe="),ProbePath) && !ProbePath.IsEmpty())
-        GetWorldTimerManager().SetTimer(ProbeTimer,this,&APryorsPlayerController::Probe,.25f,true);
+    {
+        // A quarter-second between test inputs forces a full stop before
+        // the opposite key arrives. Sample rapid stride tests every frame.
+        const float Interval=FParse::Param(FCommandLine::Get(),TEXT("PoseStride")) ? 1.f/60.f : .25f;
+        GetWorldTimerManager().SetTimer(ProbeTimer,this,&APryorsPlayerController::Probe,Interval,true);
+    }
 #endif
 }

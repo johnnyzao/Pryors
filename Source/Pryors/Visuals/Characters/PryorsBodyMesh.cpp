@@ -2209,6 +2209,92 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             }
         }
         if (bSampled && Movement->IsMovingOnGround()) PryorsFootFloor::Keep(Animated,Mesh->GetRefSkeleton(),GroundOffset);
+        if (bSampled && Throw.Active() && Movement->IsMovingOnGround())
+        {
+            const auto& Ref=Mesh->GetRefSkeleton();
+            const int32 Hips=Ref.FindBoneIndex(TEXT("pelvis"));
+            const PryorsCarryLimits::FRig Rig{Animated,Ref,Ref,1.,false};
+            // Track the metatarsal in world space. Keep the planted point
+            // under the moving capsule, then shed the offset on the return.
+            const bool Lateral=Motion.Clip()==Gesture11::Left || Motion.Clip()==Gesture11::Right;
+            const bool ContinueStep=LastStrideFrame+1==GFrameCounter && PoseDelta>0.f && PoseDelta<.1f;
+            LastStrideFrame=GFrameCounter;
+            for (int32 I=0;I<2;++I)
+            {
+                auto& Plant=GrenadeFeet[I];
+                const FLimb& Limb=Legs[I];
+                const int32 Ball=Ref.FindBoneIndex(I==0 ? TEXT("ball_l") : TEXT("ball_r"));
+                const int32 Foot=Ref.FindBoneIndex(Limb.End), Hip=Ref.FindBoneIndex(Limb.Upper), Knee=Ref.FindBoneIndex(Limb.Lower);
+                if (!Lateral || Ball<0 || Foot<0 || Hip<0 || Knee<0 || !ContinueStep) { Plant={}; continue; }
+                const FTransform& World=GetComponentTransform();
+                const FVector Point=Animated[Ball].GetLocation();
+                const FVector Now=World.TransformPosition(Point);
+                const FVector Travel=(Now-Plant.LastBall).GetSafeNormal2D()*FVector::Dist2D(Now,Plant.LastBall);
+                const double Lift=Point.Z-GroundOffset-Rig.Bind(Ball).Z;
+                const double FootLoad=1.-FMath::SmoothStep(1.5,4.5,Lift);
+                // Reject swing, teleports and network corrections. Never move
+                // the capsule or stretch a leg to satisfy an unreachable lock.
+                const double Contact=FMath::Min(FootLoad,Plant.Load)*(1.-FMath::SmoothStep(180.,390.,Travel.Size()/PoseDelta));
+                Plant.LastBall=Now;
+                Plant.Load=FootLoad;
+                Plant.Offset=(Plant.Offset*FMath::Exp(-38.*PoseDelta*(1.-Contact))-Travel*Contact).GetClampedToMaxSize(6.);
+                if (Plant.Offset.IsNearlyZero(.01)) continue;
+                const FVector Ankle=Animated[Foot].GetLocation();
+                const FVector Goal=Ankle+World.InverseTransformVector(Plant.Offset);
+                const FVector Bend=Animated[Knee].GetLocation()-.5*(Animated[Hip].GetLocation()+Ankle);
+                const FQuat Sole=Animated[Foot].GetRotation();
+                FBendMemory Memory;
+                Reach(Animated,Ref,Limb,Goal,Bend,1.f,0.,0.,Memory,0.);
+                TransformBranch(Animated,Ref,Foot,Sole*Animated[Foot].GetRotation().Inverse(),Animated[Foot].GetLocation());
+            }
+            // Opposite strides can converge midway through the stop blend.
+            // Separate the shins along their closest horizontal axis before
+            // solving ankle limits, leaving an already open stance untouched.
+            const int32 LK=Ref.FindBoneIndex(Legs[0].Lower), RK=Ref.FindBoneIndex(Legs[1].Lower);
+            const int32 LF=Ref.FindBoneIndex(Legs[0].End), RF=Ref.FindBoneIndex(Legs[1].End);
+            if (LK>=0 && RK>=0 && LF>=0 && RF>=0)
+            {
+                FVector L,R;
+                FMath::SegmentDistToSegmentSafe(Animated[LK].GetLocation(),Animated[LF].GetLocation(),
+                    Animated[RK].GetLocation(),Animated[RF].GetLocation(),L,R);
+                const double Gap=(L-R).Size();
+                if (Gap<13.)
+                {
+                    const FVector Out=(L-R).GetSafeNormal2D(.0001,FVector::ForwardVector);
+                    for (const FLimb& Leg:Legs)
+                    {
+                        const int32 Hip=Ref.FindBoneIndex(Leg.Upper);
+                        if (Hip<0) continue;
+                        const FVector Lever=(Leg.Side>0. ? L : R)-Animated[Hip].GetLocation();
+                        const FVector Target=Lever+Out*(Leg.Side*FMath::Min(6.,(13.-Gap)*.65));
+                        Rig.Rotate(Hip,FQuat::FindBetweenVectors(Lever,Target));
+                    }
+                }
+            }
+            if (Hips>=0) for (const FLimb& Leg:Legs)
+            {
+                const int32 Foot=Ref.FindBoneIndex(Leg.End);
+                if (Foot<0) continue;
+                // The trailing toe can skim the ground during a crouched crossover.
+                // Give it clearance only as the heel rises.
+                const double Height=Animated[Foot].GetLocation().Z-GroundOffset-Rig.Bind(Foot).Z;
+                const double Clearance=3.5*CrouchUpper*FMath::SmoothStep(3.,11.,Height);
+                const int32 Hip=Ref.FindBoneIndex(Leg.Upper), Knee=Ref.FindBoneIndex(Leg.Lower);
+                if (Hip<0 || Knee<0) continue;
+                const FQuat Base=Rig.Frame(Hips);
+                const FVector Direction=Base.UnrotateVector(Rig.Dir(Hip,Knee));
+                const FVector Rest=(Rig.Bind(Knee)-Rig.Bind(Hip)).GetSafeNormal();
+                const double Excess=FMath::Asin(Leg.Side*Direction.X)-FMath::Asin(Leg.Side*Rest.X)-FMath::DegreesToRadians(43.);
+                if (Excess>0.)
+                {
+                    const FVector Axis=FVector::CrossProduct(Direction,FVector(-Leg.Side,0.,0.)).GetSafeNormal();
+                    Rig.Rotate(Hip,FQuat(Base.RotateVector(Axis),Excess));
+                }
+                Rig.Leg(Hip,Knee,Foot,
+                    Ref.FindBoneIndex(Leg.Side>0. ? TEXT("ball_l") : TEXT("ball_r")),Hips,GroundOffset-.55+Clearance,true);
+            }
+            PryorsFootFloor::Keep(Animated,Ref,GroundOffset+.65);
+        }
     }
     if (!bSampled && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !IsSimulatingPhysics() && (JogWeight>0.f || RunWeight>.001f || PreviousStride.Num()>0 || CrouchWeight>.001f || FMath::Abs(LegYaw)>.15f))
@@ -2646,7 +2732,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         static const FName Grip(TEXT("HandGrip_R"));
         const USkeletalMeshSocket* Socket=Mesh->FindSocket(Grip);
         PryorsThrowPose::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Throw,Runner->GetVelocity().Size2D(),
-            CrouchUpper,1.-FMath::SmoothStep(0.,1.,double(ShootWeight)),Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity);
+            CrouchUpper,1.-FMath::SmoothStep(0.,1.,double(ShootWeight)),Runner->Clock(),Socket ? Socket->GetSocketLocalTransform() : FTransform::Identity);
     }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&

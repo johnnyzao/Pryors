@@ -363,7 +363,7 @@ namespace Gesture11
 #endif
 
     // Called once per update on the game thread. Development only until the player approves it.
-    bool GroundAlternate(bool bRepair)
+    bool GroundAlternate(bool bNeedsBank)
     {
         static bool bWas=false;
 #if UE_BUILD_SHIPPING
@@ -377,7 +377,7 @@ namespace Gesture11
         }
         const bool bOn=CVarLocomotion.GetValueOnGameThread()==1;
 #endif
-        const bool bLoad=bOn || bRepair;
+        const bool bLoad=bOn || bNeedsBank;
         if (bLoad && !bWas)
         {
             const FGroundOverlay* Current=LiveGround.load();
@@ -503,7 +503,7 @@ bool FPryorsMotionPlayer::CrouchStudy() const
 
 double FPryorsMotionPlayer::Stride() const
 {
-    return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,Gesture11::GGround).Duration : -1.;
+    return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,bGroundClip).Duration : -1.;
 }
 
 bool FPryorsMotionPlayer::GroundedForPose(const APryorsCharacter& Actor)
@@ -531,16 +531,26 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     bAlt=Alternate();
     UpdateLow();
     UpdateRun();
-    GGround=GroundAlternate(PryorsConsume::RepairGASP());
+    const double ReleaseAge=Actor.ThrowPoseAge();
+    const bool bGrenade=Actor.Utility!=0 || (ReleaseAge>=0. && ReleaseAge<.6);
+    GGround=GroundAlternate(PryorsConsume::RepairGASP() || bGrenade);
+    // Keep the approved forward run, sprint, crouch and air clips. Only the
+    // short fixed-rate steps need the directional mocap while carrying a grenade.
+    const auto GroundFor=[bGrenade](int32 Id)
+    {
+        return GGround || (bGrenade && (Id==Walk || Id==Back || Id==RunBack ||
+            Id==Left || Id==Right || Id==DiagonalLeft || Id==DiagonalRight));
+    };
     const FAirTiming& Cut=TimingOf(bAlt);
-    auto ClipAt=[this](int32 Id)->const FClip& {
-        return ClipOf(Id,bAlt,GGround);
+    auto ClipAt=[this,&GroundFor](int32 Id)->const FClip& {
+        return ClipOf(Id,bAlt,GroundFor(Id));
     };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
     static int32 Study=[](){ int32 Id=-1; FParse::Value(FCommandLine::Get(),TEXT("Gesture11Clip="),Id); return Id; }();
     if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
     {
+        bGroundClip=GGround;
         Current=Study;
         Time=FMath::Fmod(Time+Dt,double(ClipAt(Study).Duration));
         Blend=.16;
@@ -571,9 +581,27 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     const bool Air=Movement->IsFalling() && !GroundedForPose(Actor);
     // A mocap loop plays at the capsule's pace, so the planted foot does not skate. Within a band:
     // past it the stride would read as a different gait.
-    const double Source=IsGait(Current) ? SpeedOf(Current,GGround) : 0.;
-    const double Cadence=Source>0. ? FMath::Clamp(Velocity.Size2D()/Source,.75,1.4) : 1.;
-    const double Age=Time+Dt*Cadence;
+    const auto Tempo=[&](int32 Id,bool UseBank)
+    {
+        const double Source=IsGait(Id) ? SpeedOf(Id,UseBank) : 0.;
+        if (Source<=0.) return 1.;
+        // During the direction filter and cross-fade the outgoing foot still
+        // belongs to its original lateral axis. Brake to zero and retrace the
+        // loaded step as the capsule reverses, even before the new loop wins.
+        if (bGrenade && UseBank && (Id==Left || Id==Right))
+            return FMath::Clamp((Id==Left ? -V.Y : V.Y)/Source,-2.1,2.1);
+        const double Ratio=Velocity.Size2D()/Source;
+        return bGrenade && (UseBank || IsLowClip(Id)) ? FMath::Clamp(Ratio,.4,2.1) : FMath::Clamp(Ratio,.75,1.4);
+    };
+    const double Cadence=Tempo(Current,bGroundClip);
+    const auto Advance=[&](int32 Id,bool Bank,double At,double RateScale)
+    {
+        const double Result=At+Dt*RateScale;
+        if (Result>=0. || RateScale>=0.) return Result;
+        const double Period=ClipOf(Id,bAlt,Bank).Duration;
+        return FMath::Fmod(Result,Period)+Period;
+    };
+    const double Age=Advance(Current,bGroundClip,Time,Cadence);
     if (Movement->IsFlying()) Next=Glide;
     else if (Air)
     {
@@ -604,11 +632,11 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || Next==Run)) Next=RunningJump;
     else if (Current==Land && Age<Cut.LandEnd && (Age<Cut.LandCommit || Next==Idle)) Next=Land;
     // Gesture 11's start and stop belong to its own walk; the mocap loops cross-fade straight to and from the idle.
-    else if (!GGround && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
-    else if (!GGround && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
-    else if (!GGround && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
+    else if (!GGround && !bGrenade && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
+    else if (!GGround && !bGrenade && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
+    else if (!GGround && !bGrenade && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
 
-    if (Current!=Next || (bFalling && !Air) || (!bFalling && Air))
+    if (Current!=Next || bGroundClip!=GroundFor(Next) || (bFalling && !Air) || (!bFalling && Air))
     {
         // Carry the normalized stride across gaits, as the approved gallery does.
         if (IsGait(Current) && IsGait(Next)) Start=Stride()*ClipAt(Next).Duration;
@@ -616,7 +644,20 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         else if (Current==RunningJump && bAlt && !GGround && IsRunClip(Next)) Start=(Next==Sprint ? .32 : .86)*ClipAt(Next).Duration;
         // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
         // keeps the last pose, as before.
-        const bool bLive=IsGait(Current) && IsGait(Next) && Blend>=.16 && !Local.IsEmpty();
+        // Opposite crouch loops cross behind different legs. Enter with both
+        // feet apart so the blend never pulls one shin through the other.
+        const bool LowSide=bGrenade && UseLow && (Next==LowLeft || Next==LowRight) && Next!=Current;
+        if (LowSide) Start=(Next==LowLeft ? .82 : .39)*ClipAt(Next).Duration;
+        // The two lateral takes start half a stride apart in foot spacing.
+        // Match the loaded foot at the handoff, not the raw sample number.
+        if (bGrenade && bGroundClip && ((Current==Left && Next==Right) || (Current==Right && Next==Left)))
+        {
+            const double Phase=Age/ClipOf(Current,bAlt,bGroundClip).Duration;
+            Start=FMath::Frac(1.5-FMath::Frac(Phase))*ClipAt(Next).Duration;
+        }
+        const bool bLive=!LowSide && IsGait(Current) && IsGait(Next) && Blend>=.16 && !Local.IsEmpty();
+        bLeavingGround=bGroundClip;
+        bGroundClip=GroundFor(Next);
         Leaving=bLive ? Current : INDEX_NONE;
         LeavingTime=Age;
         Previous=Local;
@@ -627,9 +668,9 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     else
     {
         Time=Age;
-        LeavingTime+=Dt*Cadence;
+        if (Leaving!=INDEX_NONE) LeavingTime=Advance(Leaving,bLeavingGround,LeavingTime,bGrenade ? Tempo(Leaving,bLeavingGround) : Cadence);
     }
-    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipAt(Leaving).Duration));
+    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipOf(Leaving,bAlt,bLeavingGround).Duration));
     bFalling=Air;
     // The apex and touchdown must follow the actual vertical velocity, even on a ledge.
     if (Air && (Next==RunningJump || Next==Jump || Next==Fall))
@@ -710,10 +751,10 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     Local=Ref.GetRefBonePose();
     const double Calm=bRaw || Current!=Idle ? 1. : .35;
     // The parity probe compares the original bank, before GASP overlays.
-    Data.Sample(bRaw ? Data.Clips[Current] : ClipOf(Current,bAlt,GGround),Time,Indices,Pelvis,Local,Calm);
+    Data.Sample(bRaw ? Data.Clips[Current] : ClipOf(Current,bAlt,bGroundClip),Time,Indices,Pelvis,Local,Calm);
     if (bStudy)
     {
-        const FClip& Clip=ClipOf(Current,bAlt,GGround);
+        const FClip& Clip=ClipOf(Current,bAlt,bGroundClip);
         const int32 J=FMath::Min(FMath::FloorToInt(Time*60.),Clip.Frames-2);
         const float* P=Clip.Data.GetData()+Data.Width*J;
         const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
@@ -722,7 +763,7 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     if (Blend<.16 && Leaving!=INDEX_NONE && Previous.Num()==Local.Num())
     {
         Previous=Ref.GetRefBonePose();
-        Data.Sample(ClipOf(Leaving,bAlt,GGround),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
+        Data.Sample(ClipOf(Leaving,bAlt,bLeavingGround),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
     }
     if (Blend<.16 && Previous.Num()==Local.Num())
     {

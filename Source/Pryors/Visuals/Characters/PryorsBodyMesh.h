@@ -254,6 +254,14 @@ private:
         bool bValid=false;
     };
     FBendMemory Knees[2];
+    struct FStrideContact
+    {
+        FVector LastBall=FVector::ZeroVector;
+        FVector Offset=FVector::ZeroVector;
+        double Load=0.;
+    };
+    FStrideContact GrenadeFeet[2];
+    uint64 LastStrideFrame=0;
     // The carrying elbow turns at most 260 cm/s around the arm, so fading the carry in or out (crouching,
     // aiming) no longer swings it out 25 cm and back in two frames.
     FBendMemory CarryElbow;

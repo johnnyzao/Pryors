@@ -1,5 +1,7 @@
 # Pryors · Locomotion on foot
 
+Grenade carry uses the directional GASP walk, strafe, forward diagonal and backward loops when available. Run, sprint and crouch retain their own banks. The arm swing follows the blended foot positions, so reversing or changing pace does not reset a separate arm clock. These changes do not alter capsule velocity, throw timing or the approved hand fit.
+
 Ctrl crouches while it is held. Crouched is the lowest posture. The maximum crouched speed is 300 cm/s and the capsule half-height is 59 cm.
 
 During the sprint, Ctrl also crouches. The key can be changed in Settings → Keys. The [slide was removed](Future/Slide/README.md).

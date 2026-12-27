@@ -56,6 +56,7 @@ private:
     int32 Wanted=INDEX_NONE;
     double Held=0.;
     double Time=0., Blend=0., LastYaw=0.;
+    bool bGroundClip=false, bLeavingGround=false;
     bool bFalling=false, bRunningJump=false, bReady=false, bRaw=false;
     // Salto A/B: the alternative air clips are on, and this fall passed jump speed.
     bool bAlt=false, bDropped=false;

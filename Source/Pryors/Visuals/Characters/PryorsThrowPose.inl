@@ -20,22 +20,22 @@ namespace PryorsThrowPose
 
     // Where the closed palm keeps the grenade, in the HandGrip_R socket. The hands of the two bodies differ.
     const FTransform Palms[]={
-        {FQuat(-.03090,-.04701,.74112,.66901),FVector(1.666,.623,2.134)},
-        {FQuat(-.03584,-.06418,.72019,.68987),FVector(2.785,1.539,2.573)}};
+        {FQuat(-0.134617,-0.086201,0.758182,0.632145),FVector(1.464897,1.581980,2.751219)},
+        {FQuat(-0.092231,-0.064643,0.700273,0.704934),FVector(2.039396,1.737488,3.246295)}};
     struct FFinger { const TCHAR* Bone; FQuat Closed[2]; };
     const FFinger Fingers[]={
-        {TEXT("index_01_r"),{{-.0005,-.0287,-.1950,.9804},{-.0001,-.0258,-.3077,.9511}}},
-        {TEXT("index_02_r"),{{.0016,.0077,-.2574,.9663},{.0025,.0074,-.3290,.9443}}},
-        {TEXT("index_03_r"),{{-.0003,.0077,-.2366,.9716},{-.0001,.0077,-.2589,.9659}}},
-        {TEXT("middle_01_r"),{{-.0004,.0260,-.0893,.9957},{-.0059,-.0056,-.1376,.9905}}},
-        {TEXT("middle_02_r"),{{-.0012,-.0024,-.5352,.8447},{-.0015,-.0023,-.5888,.8083}}},
-        {TEXT("middle_03_r"),{{-.0008,-.0027,-.3320,.9433},{-.0010,-.0026,-.3923,.9198}}},
-        {TEXT("ring_01_r"),{{-.0048,.0286,-.2851,.9581},{-.0040,.0219,-.3324,.9429}}},
-        {TEXT("ring_02_r"),{{-.0040,-.0144,-.2345,.9720},{-.0058,-.0138,-.4123,.9109}}},
-        {TEXT("ring_03_r"),{{-.0003,-.0145,-.2185,.9757},{-.0009,-.0145,-.2616,.9651}}},
-        {TEXT("pinky_01_r"),{{-.0919,.0794,-.2073,.9707},{-.0946,.0737,-.3438,.9314}}},
-        {TEXT("pinky_02_r"),{{-.0061,-.0285,-.2387,.9706},{-.0116,-.0267,-.2245,.9740}}},
-        {TEXT("pinky_03_r"),{{-.0012,-.0291,-.1620,.9864},{-.0048,-.0287,-.2487,.9682}}},
+        {TEXT("index_01_r"),{{0.002003,-0.028634,-0.279701,0.959658},{0.002149,-0.025711,-0.389435,0.920692}}},
+        {TEXT("index_02_r"),{{-0.000516,0.007847,-0.506258,0.862346},{0.001779,0.007606,-0.417992,0.908417}}},
+        {TEXT("index_03_r"),{{-0.000970,0.007644,-0.320373,0.947260},{0.000169,0.007699,-0.225027,0.974322}}},
+        {TEXT("middle_01_r"),{{-0.007768,0.024815,-0.368404,0.929302},{-0.004548,-0.006744,-0.348706,0.937197}}},
+        {TEXT("middle_02_r"),{{-0.001137,-0.002431,-0.557138,0.830415},{-0.001579,-0.002246,-0.560220,0.828339}}},
+        {TEXT("middle_03_r"),{{-0.000940,-0.002654,-0.282170,0.959360},{-0.001179,-0.002524,-0.327192,0.944954}}},
+        {TEXT("ring_01_r"),{{-0.005298,0.028511,-0.301766,0.952941},{-0.004000,0.021899,-0.332392,0.942878}}},
+        {TEXT("ring_02_r"),{{0.000255,-0.014943,-0.500907,0.865372},{-0.004326,-0.014331,-0.505268,0.862833}}},
+        {TEXT("ring_03_r"),{{0.000712,-0.014486,-0.286037,0.958109},{-0.000140,-0.014527,-0.311741,0.950056}}},
+        {TEXT("pinky_01_r"),{{-0.087619,0.084102,-0.156215,0.980228},{-0.094596,0.073697,-0.343785,0.931360}}},
+        {TEXT("pinky_02_r"),{{-0.000041,-0.029147,-0.435307,0.899810},{-0.007771,-0.028056,-0.357883,0.933312}}},
+        {TEXT("pinky_03_r"),{{0.002608,-0.029007,-0.289354,0.956779},{-0.001520,-0.029057,-0.356685,0.933771}}},
         {TEXT("thumb_01_r"),{{-.5240,.2953,.1374,.7870},{-.5582,.2644,.0714,.7832}}},
         {TEXT("thumb_02_r"),{{-.0325,-.0130,-.0684,.9970},{.0149,-.1301,-.1756,.9757}}},
         {TEXT("thumb_03_r"),{{.0015,-.0242,-.0520,.9984},{.0035,-.0397,-.0943,.9947}}}};
@@ -96,6 +96,7 @@ namespace PryorsThrowPose
         int32 Collar, Upper, Lower, Hand, UpperTwist[2], LowerTwist[2];
         double Side, UpperLength, LowerLength;
         FQuat HandBind;
+        FVector Knuckle, PalmNormal;
         // Solved: joints, and rotations of the three bones.
         FVector Root, Elbow, Wrist;
         FQuat UpperQ, LowerQ, HandQ;
@@ -115,6 +116,14 @@ namespace PryorsThrowPose
             Side=bRight ? -1. : 1.;
             if (Collar<0 || Upper<0 || Lower<0 || Hand<0) return false;
             HandBind=Ref.GetRefBonePose()[Hand].GetRotation();
+            const int32 Middle=Find(TEXT("middle_01_l"),TEXT("middle_01_r"));
+            const int32 Thumb=Find(TEXT("thumb_01_l"),TEXT("thumb_01_r"));
+            if (Middle<0 || Thumb<0) return false;
+            const auto& Bind=Ref.GetRefBonePose();
+            const int32 Base=Ref.GetParentIndex(Middle);
+            Knuckle=(Base==Hand ? Bind[Middle].GetLocation() :
+                Bind[Base].TransformPosition(Bind[Middle].GetLocation())).GetSafeNormal();
+            PalmNormal=FVector::CrossProduct(Bind[Hand].GetLocation(),HandBind.RotateVector(Bind[Thumb].GetLocation())).GetSafeNormal();
             Load(Pose);
             UpperLength=(Elbow-Root).Size();
             LowerLength=(Wrist-Elbow).Size();
@@ -175,6 +184,13 @@ namespace PryorsThrowPose
             const double Angle=FMath::RadiansToDegrees(2.*FMath::Acos(FMath::Clamp(FMath::Abs(Bend.W),0.,1.)));
             if (Angle>58.) Bend=FQuat::Slerp(FQuat::Identity,Bend,58./Angle);
             HandQ=(LowerQ*Bend*Turned(FVector::ForwardVector,Rest+Roll)).GetNormalized();
+            // Limit sideways bend in the resting palm plane before seating the prop.
+            const FVector Normal=LowerQ.RotateVector(PalmNormal), Finger=HandQ.RotateVector(Knuckle);
+            const double Deviation=FMath::Asin(Finger|Normal)-FMath::Asin(HandBind.RotateVector(Knuckle)|PalmNormal);
+            const double Limit=FMath::DegreesToRadians(19.);
+            if (FMath::Abs(Deviation)>Limit)
+                HandQ=(FQuat(FVector::CrossProduct(Finger,Normal).GetSafeNormal(),
+                    FMath::Clamp(Deviation,-Limit,Limit)-Deviation)*HandQ).GetNormalized();
         }
         FQuat Local() const { return LowerQ.Inverse()*HandQ; }
         void Write(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const
@@ -209,7 +225,7 @@ namespace PryorsThrowPose
         }
     };
 
-    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FState& State,double Speed,double Low,double Weight,const FTransform& Socket)
+    void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FState& State,double Speed,double Low,double Weight,double Clock,const FTransform& Socket)
     {
         FArm Arm, Free;
         if (Pose.Num()!=Ref.GetNum() || !Arm.Read(Pose,Ref,true) || !Free.Read(Pose,Ref,false)) return;
@@ -220,11 +236,25 @@ namespace PryorsThrowPose
         constexpr double R=FState::Release, End=FState::End;
         const bool bThrown=State.Time>=0.;
         const double T=State.Time, Age=T-R;
+        // Sample the legs after the gait blend. The arm follows the opposite
+        // foot even when a reversal or a pace change crosses the loop seam.
+        const int32 LeftFoot=Ref.FindBoneIndex(TEXT("foot_l")), RightFoot=Ref.FindBoneIndex(TEXT("foot_r"));
+        const FVector Span=LeftFoot>=0 && RightFoot>=0 ? Pose[LeftFoot].GetLocation()-Pose[RightFoot].GetLocation() : FVector::ZeroVector;
+        const double Moving=FMath::SmoothStep(8.,190.,Speed), Run=FMath::SmoothStep(200.,460.,Speed);
+        const double Sprint=FMath::SmoothStep(460.,640.,Speed);
+        const double Step=Moving*FMath::Clamp((Span.Y+.35*(Span.X-20.))/(60.+45.*Run),-1.,1.);
+        const double LiftBeat=Moving*FMath::Clamp(Span.Z/(12.+17.*Run),-1.,1.);
+        const double CarryIn=bThrown ? 1.-Ease(0.,R,T) : Ease(.42,1.,State.Draw);
+        // Use the same game clock as the throw, including on observers.
+        const double Breath=(1.-Moving)*FMath::Sin(Clock*1.55);
         // Torso first, then the shoulder, the elbow and the hand.
         const double Wind=Ease(0.,.86,State.Pull), Raise=Ease(.04,.94,State.Pull), Roll=Ease(.1,1.,State.Pull), Bend=Ease(0.,.9,State.Pull);
-        const double Yaw=!bThrown ? 24.*Wind : Curve({{0.,24.*Wind},{.09,2.},{R,-13.},{.25,-24.},{.42,-15.},{End-.06,0.}},T);
+        const double Balance=CarryIn*(1.-.65*Wind);
+        const double Counter=Balance*(Step*(2.+1.5*Run)+.8*LiftBeat);
+        const double Yaw=Counter+(!bThrown ? 24.*Wind : Curve({{0.,24.*Wind},{.09,2.},{R,-13.},{.25,-24.},{.42,-15.},{End-.06,0.}},T));
         const double Lean=!bThrown ? 6.*Wind : Curve({{0.,6.*Wind},{R,-8.},{.26,-15.},{.45,-7.},{End-.06,0.}},T);
-        const double Tilt=!bThrown ? -3.*Wind : Curve({{0.,-3.*Wind},{R-.02,8.},{.3,4.},{.5,0.}},T);
+        const double Tilt=Balance*(1.3*LiftBeat-.8*Step)+
+            (!bThrown ? -3.*Wind : Curve({{0.,-3.*Wind},{R-.02,8.},{.3,4.},{.5,0.}},T));
         const double Effort=!bThrown ? Wind : Curve({{0.,Wind},{R+.06,1.},{End-.1,0.}},T);
         const FGait Stand=At(Upright,Speed), Stoop=At(Crouched,Speed);
 
@@ -249,6 +279,28 @@ namespace PryorsThrowPose
         for (int32 I=0;I<UE_ARRAY_COUNT(Back);++I)
             Turn(Spine[I],Turned(FVector::UpVector,Yaw*Back[I].Share)*Turned(FVector::ForwardVector,(Lean+Up)*Back[I].Share)*
                 Turned(FVector::RightVector,(Tilt+5.*Effort*Low)*Back[I].Share));
+        // A running stride already uses some of the available turn and side bend.
+        // Measure the composed chest relative to the moving pelvis before aiming the arms.
+        if (const int32 Pelvis=Ref.FindBoneIndex(TEXT("pelvis")); Pelvis>=0)
+        {
+            const FQuat Base=Pose[Pelvis].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Pelvis).GetRotation().Inverse();
+            const FQuat Top=Pose[Chest].GetRotation()*ChestBind;
+            const FQuat Relative=Base.Inverse()*Top;
+            const double Heading=FMath::Atan2(-Relative.GetAxisY().X,Relative.GetAxisY().Y);
+            const double Bank=FMath::Atan2(-Relative.GetAxisX().Z,Relative.GetAxisZ().Z);
+            const auto Trim=[](double Angle,double Degrees)
+            {
+                const double Limit=FMath::DegreesToRadians(Degrees);
+                return FMath::Clamp(Angle,-Limit,Limit)-Angle;
+            };
+            const double Twist=Trim(Heading,38.), SideBend=Trim(Bank,33.);
+            if (Twist!=0. || SideBend!=0.)
+            {
+                const FQuat Correction=FQuat(Base.GetAxisZ(),Twist)*FQuat(Top.GetAxisY(),SideBend);
+                for (int32 I=0;I<UE_ARRAY_COUNT(Back);++I)
+                    Turn(Spine[I],FQuat::Slerp(FQuat::Identity,Correction,Back[I].Share));
+            }
+        }
         // The eyes stay on the target.
         static const TPair<const TCHAR*,double> Nape[]={{TEXT("neck_01"),.3},{TEXT("neck_02"),.5},{TEXT("head"),.92}};
         for (const auto& [Name,Share] : Nape)
@@ -264,11 +316,19 @@ namespace PryorsThrowPose
         Ready.Lift+=FMath::Clamp(Gait.Lift-20.,-40.,40.)*Sway;
         Ready.Plane+=FMath::Clamp(Gait.Plane-20.,-40.,40.)*Sway;
         Ready.Elbow+=FMath::Clamp(Gait.Elbow-45.,-40.,40.)*Sway;
+        // Tuck the upper arm in as the pace rises. Let the elbow trail the
+        // swing, keeping the wrist and the fitted finger rotations together.
+        Ready.Lift+=Breath-5.*Run-6.*Sprint+2.*LiftBeat;
+        Ready.Plane+=Step*(5.+4.*Run+3.*Sprint)+3.*LiftBeat+5.*Run;
+        Ready.Elbow+=2.*Sprint-3.*Step+1.5*LiftBeat;
         if (State.Draw<1. && !bThrown)
             for (int32 I=0;I<4;++I) Ready[I]=Curve({{0.,Weapon[I]},{.42,Belt[I]},{1.,Ready[I]}},State.Draw);
         const double Joined[]={Raise,Raise,Roll,Bend};
         FAngles K;
         for (int32 I=0;I<4;++I) K[I]=Ready[I]+(Cocked[I]-Ready[I])*Joined[I];
+        // Even at full pull, absorb the footfall until the forward sweep.
+        K.Plane+=Raise*CarryIn*(3.2*Step+1.6*LiftBeat);
+        K.Lift+=Raise*CarryIn*(.65*Breath+1.8*LiftBeat-2.5*Run);
         const FQuat Wound=FQuat::Slerp(FQuat::Slerp(BeltHand,HoldHand,bThrown ? 1. : Ease(.42,1.,State.Draw)),CockedHand,Roll);
 
         // The collar gives a third of the arm's lift past 30 degrees, back in the wind-up and forward as it leaves.
@@ -310,9 +370,9 @@ namespace PryorsThrowPose
             const FQuat Own=Free.Local();
             const FQuat Before[]={Free.UpperQ,Free.LowerQ,Free.HandQ};
             FAngles L=Free.Get(Frame);
-            L.Lift+=(42.-L.Lift)*Lead*.8;
-            L.Plane+=(56.-L.Plane)*Lead*.8;
-            L.Elbow+=(50.-L.Elbow)*Lead*.8;
+            L.Lift+=(42.-L.Lift)*Lead*(.8-.16*Moving)-3.*Step*Lead;
+            L.Plane+=(56.-L.Plane)*Lead*.8-6.*Step*Lead;
+            L.Elbow+=(50.+7.*Run-L.Elbow)*Lead*.8+3.*LiftBeat*Lead;
             Free.Set(Frame,L);
             Free.Grip(Free.LowerQ*Own);
             // The clip's own bone rolls leave with the first moments of the lift.
@@ -335,7 +395,6 @@ namespace PryorsThrowPose
         // From and back to the weapon's own hold, and the fingers: closed on the grenade, open as it leaves.
         const double Mix=Weight*(bThrown ? 1.-Ease(.51,End,T) : FMath::Max(Raise,Ease(0.,.42,State.Draw)));
         const double Fist=Weight*(bThrown ? 1.-Ease(R+.16,R+.36,T) : FMath::Max(Raise,Ease(.3,.62,State.Draw)));
-        const double Open=bThrown ? Ease(0.,.07,Age) : 0.;
         TArray<FQuat,TInlineAllocator<48>> Locals;
         for (const auto& [Bone,Local] : Under)
             Locals.Add(Pose[Ref.GetParentIndex(Bone)].GetRotation().Inverse()*Pose[Bone].GetRotation());
@@ -348,12 +407,34 @@ namespace PryorsThrowPose
                 FQuat Goal=Ref.GetRefBonePose()[Bone].GetRotation();
                 const FName Name=Ref.GetBoneName(Bone);
                 for (const auto& Finger : Fingers)
-                    if (Name==FName(Finger.Bone)) { Goal=FQuat::Slerp(Finger.Closed[State.bHush ? 1 : 0],Goal,Open); break; }
+                    if (Name==FName(Finger.Bone))
+                    {
+                        // The little finger lets go first. The index guides the last part of the swing.
+                        constexpr double Start[]={-.025,-.045,-.065,-.085,-.055};
+                        const double Open=bThrown ? Ease(Start[(&Finger-Fingers)/3],.045,Age) : 0.;
+                        Goal=FQuat::Slerp(Finger.Closed[State.bHush ? 1 : 0],Goal,Open);
+                        break;
+                    }
                 Local.SetRotation(FQuat::Slerp(Local.GetRotation(),Goal,Fist).GetNormalized());
             }
             else Local.SetRotation(FQuat::Slerp(Local.GetRotation(),Locals[I],Mix).GetNormalized());
             Pose[Bone]=Local*Pose[Ref.GetParentIndex(Bone)];
         }
+
+        // The running chest can overtake the raised elbow. Project the arm onto
+        // the extension limit without spinning it about a nearly horizontal axis.
+        const PryorsCarryLimits::FRig Rig{Pose,Ref,Ref,Mix,false};
+        const FQuat Basis=Rig.Frame(Chest);
+        const FVector Upper=Basis.UnrotateVector(Rig.Dir(Arm.Upper,Arm.Lower));
+        const double Rear=1.38*FMath::Abs(Upper.Z);
+        if (Upper.Y < -Rear)
+        {
+            const FVector Safe=FVector(Upper.X,-Rear,Upper.Z).GetSafeNormal();
+            if (!Safe.IsNearlyZero())
+                Rig.Rotate(Arm.Upper,FQuat::FindBetweenNormals(Basis.RotateVector(Upper),Basis.RotateVector(Safe)));
+        }
+        Rig.Arm(Free.Upper,Free.Lower,Free.Hand,Ref.FindBoneIndex(TEXT("middle_01_l")),
+            Ref.FindBoneIndex(TEXT("thumb_01_l")),Basis,false,0.);
     }
 }
 
