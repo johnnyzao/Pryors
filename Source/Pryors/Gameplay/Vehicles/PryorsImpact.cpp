@@ -68,7 +68,7 @@ void APryorsGameState::ShowTrail(FVector Start,FVector End,int32 Design)
 void APryorsGameState::Tick(float Dt)
 {
     Super::Tick(Dt);
-    bool Active=false;
+    bool Active=UpdateBloodMist(Dt);
     for (int32 I=0;I<Trails.Num();++I)
     {
         auto& Path=TrailState[I];

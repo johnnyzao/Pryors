@@ -25,6 +25,8 @@
 #include "EngineUtils.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Camera/CameraActor.h"
+#include "TimerManager.h"
+#include "UnrealClient.h"
 
 #include "../Gameplay/Equipment/PryorsPairSupport.h"
 struct FPryorsDamageTest
@@ -406,6 +408,64 @@ struct FPryorsDamageTest
         }
         if (Mechanic) Mechanic->Destroy();
         if (Car) Car->Destroy();
+    }
+
+    static void TestBloodMist(UWorld* World)
+    {
+        FString Folder;
+        if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
+            !FParse::Value(FCommandLine::Get(),TEXT("MistOutput="),Folder)) return;
+        FTimerHandle Setup;
+        World->GetTimerManager().SetTimer(Setup,FTimerDelegate::CreateWeakLambda(World,[World,Folder]()
+        {
+            CaptureBloodMist(World,Folder);
+        }),3.f,false);
+    }
+
+    static void CaptureBloodMist(UWorld* World,const FString& Folder)
+    {
+        auto* PC=World->GetFirstPlayerController();
+        auto* Source=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+        if (!Source) return;
+        const FVector Centre=Source->GetActorLocation()+FVector(0,0,1200);
+        const FRotator Facing(0,180,0);
+        auto* Target=World->SpawnActor<APryorsCharacter>(Centre,Facing);
+        auto* Camera=World->SpawnActor<ACameraActor>(Centre+FVector(-205,30,39),FRotator(-3,-8,0));
+        if (!Target || !Camera) return;
+        Target->BotNumber=1;
+        Target->bBotEast=!Source->East();
+        Target->StartLife(Centre,Facing);
+        Target->GetCharacterMovement()->DisableMovement();
+        Target->SetActorHiddenInGame(false);
+        Source->SetActorLocation(Centre-FVector(400,0,0));
+        Source->GetCharacterMovement()->DisableMovement();
+        PC->SetViewTarget(Camera);
+        auto Later=[World](float Time,auto Action)
+        {
+            FTimerHandle Handle;
+            World->GetTimerManager().SetTimer(Handle,FTimerDelegate::CreateWeakLambda(World,Action),Time,false);
+        };
+        for (int I=0;I<6;++I)
+        {
+            const float At=I<4 ? 1.f+I : 4.f+(I-3)*.10f;
+            Later(At,[Source,Target,I,Centre,World,PC,Camera]()
+            {
+                if (!IsValid(Target) || !IsValid(Source)) return;
+                TGuardValue<bool> Training(World->GetGameState<APryorsGameState>()->bCity,false);
+                PC->SetViewTarget(Camera);
+                Target->bBotEast=!Source->East();
+                Target->SetActorLocationAndRotation(Centre,FRotator(0,180,0));
+                Target->ShieldUntil=0;
+                Target->Armor=I==0 ? 500 : 0;
+                Target->HP=200;
+                const FVector Point=Centre+(I==2 ? FVector(-12,0,69) : FVector(-19,0,32));
+                Source->HitRunner(Target,MakeArrayView(&Point,1),I==2 ? 1 : 0);
+                UE_LOG(LogTemp,Display,TEXT("MIST_TEST hit=%d hp=%d armor=%d target=%s"),I,Target->HP,Target->Armor,*Target->GetActorLocation().ToString());
+            });
+            Later(At+.065f,[Folder,I](){ FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("hit%d.png"),I),false,false); });
+        }
+        Later(5.2f,[Folder](){ FScreenshotRequest::RequestScreenshot(Folder/TEXT("clear.png"),false,false); });
+        Later(5.7f,[](){ FPlatformMisc::RequestExit(false); });
     }
 
     static void TestDamageZones(UWorld* World)
@@ -911,6 +971,8 @@ struct FPryorsDamageTest
 };
 namespace
 {
+    FAutoConsoleCommandWithWorld BloodMistTest(TEXT("Pryors.TestBloodMist"),TEXT("Capture armour, body, head and burst impacts in TestZone."),
+        FConsoleCommandWithWorldDelegate::CreateStatic(&FPryorsDamageTest::TestBloodMist));
     FAutoConsoleCommandWithWorld BumperPushTest(TEXT("Pryors.TestBumperPush"),TEXT("Check sustained low-speed bumper contact."),
         FConsoleCommandWithWorldDelegate::CreateStatic(&FPryorsDamageTest::TestBumperPush));
     FAutoConsoleCommandWithWorld PanelContactTest(TEXT("Pryors.TestPanelContact"),TEXT("Check vehicle contact with complete and missing panel geometry."),

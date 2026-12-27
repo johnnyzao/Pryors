@@ -1071,6 +1071,10 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
 
 void APryorsCharacter::RunnerImpact_Implementation(APryorsCharacter* Victim,FVector_NetQuantize10 Point,bool bHead,uint8 Take)
 {
+    // The server only reports applied damage. Invisible armour and health hits share the same mist.
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+        if (auto* State=GetWorld()->GetGameState<APryorsGameState>())
+            State->ShowBloodMist(Point,GetActorLocation()-Point,bHead);
     if (!PryorsSfx::CanPlay(GetWorld()) || Take>1) return;
     // The local attacker already hears the reliable 2D confirmation. Layering
     // the spatial body impact on top made nearby hits louder than distant ones.

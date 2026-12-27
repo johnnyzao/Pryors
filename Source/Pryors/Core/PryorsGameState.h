@@ -60,6 +60,7 @@ public:
     UPROPERTY(Replicated) FVector Beacon = FVector(1000,0,265);
     UPROPERTY(Replicated) double BeaconTime = 0;
     int32 Elapsed() const;
+    void ShowBloodMist(FVector Point,FVector Outward,bool bHead);
     void ShowTrail(FVector Start,FVector End,int32 Design);
     TArray<FPryorsKill> Kills;
     virtual void Tick(float Dt) override;
@@ -73,5 +74,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UMaterialInterface>> TrailPaint;
     FPryorsLightTrail TrailState[12];
     int32 NextTrail=0;
+    TSharedPtr<struct FPryorsMistPool> MistPool;
+    bool UpdateBloodMist(float Dt);
     FTimerHandle VisualTimer;
 };

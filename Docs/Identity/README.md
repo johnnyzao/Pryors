@@ -134,6 +134,10 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - **Plantation:** old brick with flaking paint, terracotta floor, caged lamps and the pink light of the plants.
 - Never show an empty shell. A room is shown finished and lived in.
 
+## Blood mist
+
+- **Mist** is the approved blood effect. A shot that damages armour or health releases a short dark red splash, a fine expanding mist and scattered drops at the contact. The mist clears in 0.31 seconds and the last drops fall away by 0.61 seconds. Head hits are more compact. Keep bursts legible, with no blood on the camera or lasting wounds. An invisible vest produces the same Mist as an unarmoured body hit, even when it absorbs all the damage. Hits that deal no damage show no blood.
+
 ## Characters
 
 - Only **Raven** and **Hush**. Real adult proportions and a defined body. Every new body stands and moves the same way as they do.
