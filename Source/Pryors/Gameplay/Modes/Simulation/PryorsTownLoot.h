@@ -6,6 +6,7 @@
 #include "PryorsShipyard.h"
 #include "PryorsTestTown.h"
 #include "PryorsTownLootRules.h"
+#include "PryorsDispensary.h"
 #include "PryorsTradeRules.h"
 
 // Puts the sets of PryorsTownLootRules.h into the furniture of the TestZone town. The heist sites keep their own tables.
@@ -35,9 +36,12 @@ namespace PryorsTownLoot
         }
         const auto Pieces=PryorsTestTown::Pieces();
         int32 Twin=0;
-        for (int32 I=0;I<Index;++I) Twin+=Pieces[I].Model==Model;
+        for (int32 I=0;I<Index;++I) Twin+=Pieces[I].Model==Model && Pieces[I].Stock==Pieces[Index].Stock;
         TArray<FPryorsFieldItem> Stock;
-        const FSet* Set=At(Model,Twin,Visits.FindOrAdd(Index)++);
+        const int32 Visit=Visits.FindOrAdd(Index)++;
+        const FSet* Set=At(Model,Twin,Visit);
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Dispensary)
+            Set=PryorsDispensary::Goods(Model,Twin+Visit);
         if (!Set) return Stock;
         for (const FPick& Pick:Set->Picks)
         {

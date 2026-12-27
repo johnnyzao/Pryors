@@ -1,0 +1,14 @@
+{
+ "M_SteelProps": {
+   "unreal":"/Game/Pryors/Environments/Interiors/M_SteelProps.M_SteelProps",
+   "basecolor":"Assets/Environments/Shared/SteelProps/T_SteelProps_BaseColor.png",
+   "normal_opengl":"Assets/Environments/Shared/SteelProps/T_SteelProps_Normal.png",
+   "orm":"Assets/Environments/Shared/SteelProps/T_SteelProps_ORM.png"
+ },
+ "M_ShopFurniture": {
+   "unreal":"/Game/Pryors/Environments/Interiors/M_ShopFurniture.M_ShopFurniture",
+   "basecolor":"Assets/Environments/Interiors/Counter/final/T_ShopFurniture_BaseColor.png",
+   "normal_opengl":"Assets/Environments/Interiors/Counter/final/T_ShopFurniture_Normal.png",
+   "orm":"Assets/Environments/Interiors/Counter/final/T_ShopFurniture_ORM.png"
+ }
+}

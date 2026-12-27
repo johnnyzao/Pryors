@@ -8,6 +8,7 @@ For materials and lighting follow the [Basement method](Docs/Rules/Assets.md#mé
 
 | Task | Source and entry point | What to confirm |
 |---|---|---|
+| TestZone pharmacy | [Building, materials and interactive fixtures](Assets/Environments/Pharmacy/README.md) | Closed on 27 December 2026. An 810 m² hall with 88 stocked fixtures. Keep a 90 cm clear route to every fixture and to both sides of the counters. |
 | Available materials | [Shared library](Assets/Shared/Materials/README.md) · [Catalogue](Assets/Shared/Materials/catalog.json) | Consult before creating or importing textures. Confirm scale, channels and scene parameters. |
 | PBR textures and wear | [Approved VibeTextureDesigner](Docs/Rules/Assets.md#texturas-pbr-com-vibetexturedesigner) | [Blender + VTD](.agents/skills/blender-vtd-pbr/SKILL.md) by default for ordinary scenery. Dock 07 is the reference study. Distinguish tileable materials from wear calculated on the mesh. |
 | Trial in the private plantation | [The Basement](Docs/Plantation.md) · [PryorsBunker.cpp](Source/Pryors/Gameplay/Farm/PryorsBunker.cpp) | BuildEntrance and BuildRoom assemble the space. Refresh handles the variants. The destination is the base in the Menu. |

@@ -1,0 +1,19 @@
+# Pharmacy, street-level material study
+
+Source: ../concepts/Street.png, 1536 × 1024, identified as a concept for this study by the coordinator. Inspect in daylight from 1–3 m at the entrance and 6–12 m across the street. Preserve the frontal signage, profiles, corners, door clearances and bevels in geometry. The maps use metre UVs. There is no existing material approval for this specific storefront.
+
+| ID and location, image coordinates from top left | What the reference shows | Treatment and limits |
+|---|---|---|
+| A, (635,0)–(765,138) and (1002,6)–(1130,96) | Off-white hand-glazed squares, ink-blue radial flowers and branching corner tracery. The grout grid remains visible. Glaze is in good condition. | Model 15 cm chamfered pieces with shallow unevenness in a separate Blender panel. Bake height for GL normal and grout occlusion. Separate pigment, grout and glaze masks. Keep restrained blue and pale warm ground, vary glaze per tile. No signature cracks to repeat. |
+| G, (622,442)–(692,781) | Fine quartz, dark mica and ochre aggregate in pale granite. No painted shadows. | Reuse Dock07/stone, add mineral masks in albedo, roughness and height where the library base lacks distinct grains. Individual lintels, caps and long joints stay in the model. |
+| P, (238,841)–(608,896), (1125,831)–(1386,857) | Concentrated darkening and ochre/olive deposits within about 15 cm of the pavement. Bright stone remains above the damage line. | A single horizontal strip with damp and dry masks, reused only at the foot of the wall. The two large distinctive chips at (673,881) and (1060,856) belong on separate geometry or decals, never in the tile. |
+| F, (334,321)–(503,372), (1230,399)–(1399,436) | Bottle enamel. Thin runoff from top edge, uneven wear on lower lip. Raised letters remain clean. | Share base with green-painted metal. Separate drip and lip masks in a horizontal strip, protected centre. Near-black frames avoid runoff. Letters are separate. |
+| S, (165,935)–(520,969) | Small grey-beige granite setts with inlaid joints. | Compare approved Ground/setts with Dock07/sidewalk and Town Paving. The Dock07 scan has larger, moss-covered blocks. Setts is a local close match but has curved rows. Preserve the scene's existing road and kerbs. |
+| W, (797,725)–(919,820) | Warm honey-brown timber, narrow upright panels following the grain. | Directional varnished grain in U. Contact trim and vertical divisions stay in geometry. Existing crate fronts and room atlases carry separate objects and cannot tile as a finished shop counter. |
+| I, (787,837)–(907,854) | Muted pale mineral floor glimpsed through door. | Verify interior concept for tile pitch and tone. Existing homes offer black lozenges or green bathroom tiles and visible repeated crack marks. |
+| M, (940,681)–(966,750), (229,133)–(315,320) | Reflective bare steel pulls, painted frames and ironwork. | Reuse Dock07 steel and painted steel. No uniform chips, exposed metal or rust on intact paint. |
+| V, (276,413)–(541,773) | See-through shop glazing. Reflections follow environment. | Dock07 glass is opaque with a fixed gradient. Retain the fine pane grain and a transparent material response. Avoid painting reflections onto the pane. |
+
+Reference checks: identity World and 3D objects, the area skill's syringe metal close-up for surface precision, local Dock07 sources and the grounded paving library. The concept supplies visible colour relationships and wear locations. Gloss, height and concealed finishes are estimates. Approval and performance in Unreal remain separate.
+
+The matching ../concepts/Interior.png confirms square warm buff floor tiles, quiet plaster and tight dark joints. The pitch is estimated at 40 cm. The timber on the counter front shows white wear concentrated near the ground (x 550–1100, y 722–770), intact at the top and along the raised edge. Keep the scuffs on a separate vertical strip called boards. Regular wood follows U.

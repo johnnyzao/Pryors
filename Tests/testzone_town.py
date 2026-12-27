@@ -76,7 +76,11 @@ for name in interiors.ROWS:
             fail("shelf row", name, level, [(round(min(v), 1), round(max(v), 1)) for v in at if v])
 
 entries = []
-for line in PLAN.read_text(encoding="utf-8").splitlines():
+town = PLAN.read_text(encoding="utf-8")
+if '#include "PharmacyHall.inl"' in town:
+    hall = (ROOT / "Source/Pryors/Visuals/PharmacyHall.inl").read_text(encoding="utf-8")
+    town = town.replace('#include "PharmacyHall.inl"', hall)
+for line in town.splitlines():
     m = re.match(r"TOWN_(\w+)\((.*)\)\s*$", line)
     if m:
         entries.append((m[1], [v if v.startswith('"') else v for v in re.findall(r'"[^"]*"|[^,]+', m[2])]))
@@ -182,6 +186,7 @@ if missing:
     fail("blocks and models differ:", sorted(missing))
 
 dressed, lamps, guns, hung = [], [], [], []
+dispensary = set()
 solids, rooms, ground, buildings, skirts, obstacles = [], [], [], [], [], []   # name, rect, base, top
 for kind, v in entries:
     if kind == "GROUND":
@@ -195,7 +200,11 @@ for kind, v in entries:
         solids.append((f"solid {x:.0f},{y:.0f}", rect(x, y, w, d), base, base + h))
     elif kind == "PIECE":
         model, x, y, base, yaw = int(v[0]), *map(float, v[1:5])
-        if len(v) > 5:
+        if v[5:] == ["EStock::Dispensary"]:
+            dispensary.add((round(x, 1), round(y, 1)))
+            assert model in (0, 9, 10, 11, 15, 17, 18, 36)
+            assert abs(x - 10000) < 1500 and abs(y - 12800) < 1350 and base == (107.4 if model == 9 else 2.4)
+        elif len(v) > 5:
             assert model == 11 and v[5:] in (["EStock::Computers"], ["EStock::Phones"])
         name, (w, d, h) = sizes[model]
         solids.append((f"piece {name} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), base, base + h))
@@ -241,6 +250,14 @@ for kind, v in entries:
                     continue
                 solids.append(("model SM_ElectronicsHall", (x+a, y+b, x+c, y+e), low, high))
                 obstacles.append(solids[-1])
+        elif v[:2] == ["Pharmacy", "SM_PharmacyHall"]:
+            assert (x, y, yaw, w, d, v[8]) == (10000, 12800, 0, 3000, 2700, "1")
+            rooms.append(('"PHARMACY"', (x, y, w, d, 3, {3: 360})))
+            dressed.append(("Pharmacy", x, y))
+            for a, b, low, c, e, high in json.loads((ROOT / "Assets/Environments/Pharmacy/Hall/boxes.json").read_text()):
+                if high <= 3:
+                    continue
+                solids.append(("model SM_PharmacyHall", (x+a, y+b, x+c, y+e), low, high))
         elif v[8] == "1":
             solids.append((f"model {v[1]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw) if v[0] == "Neighbourhood" else rect(x, y, w, d, yaw), 0, h))
             obstacles.append(solids[-1])
@@ -269,6 +286,7 @@ for kind, v in entries:
         else:
             obstacles.append(solids[-1])
 
+assert len(dispensary) == 88
 for name, r, base, top in solids:
     if base >= HEAD:
         continue
@@ -277,6 +295,11 @@ for name, r, base, top in solids:
     if name == "model SM_ElectronicsHall" or (name.startswith("piece ") and
             any(name.endswith(p) for p in (" -1145,-11450", " 1145,-12100", " -445,-12121"))):
         edge = (-2128, -14000, 2128, -9800)
+    # Only the pharmacy and its furniture stand on the plot beyond the ring.
+    centre = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
+    if name == "model SM_PharmacyHall" or (name.startswith("piece ") and
+            (round(centre[0], 1), round(centre[1], 1)) in dispensary):
+        edge = (7940, 9800, 12060, 14700)
     if not (edge[0] < r[0] and r[2] < edge[2] and edge[1] < r[1] and r[3] < edge[3]):
         fail("outside the area:", name)
     for zone, z in RESERVED.items():
@@ -322,7 +345,7 @@ for kind, v in entries:
 
 # The loot test corner: one table and one chest of drawers, in the same room, with the whole front of the table free for the player.
 tables = [tuple(map(float, v)) for kind, v in entries if kind == "CASH"]
-chests = [(float(v[1]), float(v[2])) for kind, v in entries if kind == "PIECE" and v[0] == "0"]
+chests = [(float(v[1]), float(v[2])) for kind, v in entries if kind == "PIECE" and v[0] == "0" and not v[5:]]
 if len(tables) != 1 or len(chests) != 1:
     fail("the loot corner needs one cash table and one chest of drawers")
 else:
@@ -350,7 +373,10 @@ for name, X, Y in dressed:
         fail("dressing outside a room:", name)
         continue
     x, y, w, d, side, gaps = place[0]
-    boxes = [(rect(X + (a + p) / 2, Y + (b + q) / 2, p - a, q - b), c, e) for a, b, c, p, q, e in interiors.solids(name)]
+    if name == "Pharmacy":
+        boxes = [(r, low, high) for n, r, low, high in solids if n == "model SM_PharmacyHall"]
+    else:
+        boxes = [(rect(X + (a + p) / 2, Y + (b + q) / 2, p - a, q - b), c, e) for a, b, c, p, q, e in interiors.solids(name)]
     for r, base, top in boxes:
         for px, py, turn in tables:
             reach = math.radians(turn)

@@ -1,0 +1,20 @@
+[
+  {
+    "layer": "base",
+    "relief": 1.0,
+    "effect": "base",
+    "coverage": 1.0
+  },
+  {
+    "layer": "splash",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0747
+  },
+  {
+    "layer": "damp",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.024
+  }
+]

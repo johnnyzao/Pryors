@@ -1,0 +1,54 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    1.2,
+    0.8,
+    0.001
+  ],
+  "maps": "../../flat",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "base",
+      "textures": ".",
+      "normal_strength": 1
+    },
+    {
+      "name": "base_varnish",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.194,
+          0.101,
+          0.054
+        ],
+        "roughness": 0.56,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "base_varnish.png"
+      }
+    },
+    {
+      "name": "scuffs",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.857,
+          0.767,
+          0.631
+        ],
+        "roughness": 0.633,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "scuffs.png"
+      }
+    }
+  ]
+}

@@ -81,7 +81,7 @@ namespace
 
 bool APryorsFieldCache::CanReach(const APryorsCharacter& Runner) const
 {
-    if (bBare || HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28) || !Runner.OnFootNow()) return false;
+    if (bBare || HeistSite==-26 || ((HeistSite>=-43 && HeistSite<=-28) && !IsShelf()) || !Runner.OnFootNow()) return false;
     if (IsProductDisplay()) return ReachProduct(Runner,0);
     if (Kind==Safe)
     {
@@ -199,7 +199,17 @@ APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner,int3
             }
             continue;
         }
-        if (It->FurnitureParts.Num())
+        if (It->HeistSite==-38 && It->IsShelf())
+        {
+            // One sweep takes this row. Give every occupied slot its share of the worktop,
+            // including the gaps between narrow bottles. The register sits outside the row.
+            for (int32 Slot=0;Slot<It->OnBoards.Num();++Slot)
+            {
+                if (!It->OnBoards[Slot].Id) continue;
+                Offer(FUseBox(It->ShownCentre(Slot),FVector(20,11,10),It->GetActorQuat()));
+            }
+        }
+        else if (It->FurnitureParts.Num())
         {
             for (const auto& Piece:It->FurnitureParts) Test(Piece.Get());
         }

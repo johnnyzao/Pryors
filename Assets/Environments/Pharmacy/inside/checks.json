@@ -1,0 +1,206 @@
+{
+  "mesh_objects": {
+    "fixed": 57,
+    "dynamic": 26
+  },
+  "triangles": {
+    "fixed": 15516,
+    "dynamic": 5214
+  },
+  "fixtures": {
+    "0": [
+      -0.9,
+      0.84,
+      0.0,
+      0.9,
+      1.52,
+      1.05
+    ],
+    "1": [
+      -2.86,
+      3.85,
+      0.0,
+      -1.86,
+      4.25,
+      1.68
+    ],
+    "2": [
+      3.72,
+      1.74,
+      0.0,
+      4.26,
+      2.54,
+      0.95
+    ],
+    "3": [
+      3.12,
+      3.63,
+      0.0,
+      3.6,
+      4.25,
+      1.3
+    ],
+    "4": [
+      -0.83,
+      1.03,
+      1.05,
+      -0.41,
+      1.43,
+      1.3
+    ],
+    "5": [
+      1.86,
+      3.85,
+      0.0,
+      2.86,
+      4.25,
+      1.68
+    ],
+    "6": [
+      -4.25,
+      1.87,
+      0.0,
+      -3.77,
+      2.97,
+      1.82
+    ]
+  },
+  "opened_bounds": {
+    "Usable PharmacyCabinet 1 DoorRight": [
+      -1.917,
+      3.4055,
+      0.053,
+      -1.862,
+      3.873,
+      1.647
+    ],
+    "Usable PharmacyCabinet 1 DoorLeft": [
+      -2.858,
+      3.4055,
+      0.053,
+      -2.803,
+      3.873,
+      1.647
+    ],
+    "Usable NursingCart 2 Drawer1": [
+      3.36,
+      1.804,
+      0.385,
+      3.81,
+      2.536,
+      0.637
+    ],
+    "Usable NursingCart 2 Drawer2": [
+      3.36,
+      1.804,
+      0.641,
+      3.81,
+      2.536,
+      0.893
+    ],
+    "Usable NursingCart 2 Drawer0": [
+      3.36,
+      1.804,
+      0.129,
+      3.81,
+      2.536,
+      0.381
+    ],
+    "Usable FilingCabinet 3 Drawer1": [
+      3.1405,
+      3.18,
+      0.4525,
+      3.5795,
+      3.71,
+      0.8595
+    ],
+    "Usable FilingCabinet 3 Drawer2": [
+      3.1405,
+      3.18,
+      0.8725,
+      3.5795,
+      3.71,
+      1.2795
+    ],
+    "Usable FilingCabinet 3 Drawer0": [
+      3.1405,
+      3.18,
+      0.0325,
+      3.5795,
+      3.71,
+      0.4395
+    ],
+    "Usable CashRegister 4 Drawer": [
+      -0.83,
+      1.342,
+      1.054,
+      -0.41,
+      1.702,
+      1.163
+    ],
+    "Usable PharmacyCabinet 5 DoorLeft": [
+      1.862,
+      3.4055,
+      0.053,
+      1.917,
+      3.873,
+      1.647
+    ],
+    "Usable PharmacyCabinet 5 DoorRight": [
+      2.803,
+      3.4055,
+      0.053,
+      2.858,
+      3.873,
+      1.647
+    ]
+  },
+  "stock": {
+    "banded cartons": 472,
+    "approved cartons": 39,
+    "bottles": 65,
+    "closed shipping boxes": 13,
+    "open shipping boxes": 1
+  },
+  "support_checks": 2880,
+  "missing_support": [],
+  "intersecting_stock": [],
+  "overlapping_faces": {},
+  "bounds": [
+    -4.26,
+    -4.29,
+    0.0,
+    4.26,
+    4.29,
+    3.2
+  ],
+  "maps": [
+    "boards_basecolor.png",
+    "boards_normal.png",
+    "boards_orm.png",
+    "glass_basecolor.png",
+    "glass_normal.png",
+    "glass_orm.png",
+    "green_basecolor.png",
+    "green_normal.png",
+    "green_orm.png",
+    "iron_basecolor.png",
+    "iron_normal.png",
+    "iron_orm.png",
+    "paint_basecolor.png",
+    "paint_normal.png",
+    "paint_orm.png",
+    "steel_basecolor.png",
+    "steel_normal.png",
+    "steel_orm.png",
+    "T_ShopFurniture_BaseColor",
+    "T_ShopFurniture_Normal",
+    "T_ShopFurniture_ORM",
+    "T_SteelProps_BaseColor",
+    "T_SteelProps_Normal",
+    "T_SteelProps_ORM",
+    "wood_basecolor.png",
+    "wood_normal.png",
+    "wood_orm.png"
+  ]
+}
