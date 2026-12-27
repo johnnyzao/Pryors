@@ -114,7 +114,8 @@ void TickBoxingNet(APryorsCharacter& Runner)
         ++Strikes;
         if (Server) Valid&=Boxer->ShieldUntil==0.;
         Valid&=Strikes<=3 && Boxer->BoxingCross()==(Strikes==2);
-        UE_LOG(LogTemp,Display,TEXT("BOX_NET punch role=%s n=%d cross=%d"),Role,Strikes,int(Boxer->BoxingCross()));
+        UE_LOG(LogTemp,Display,TEXT("BOX_NET punch role=%s n=%d cross=%d estimated_age=%.3f played_age=%.3f"),
+            Role,Strikes,int(Boxer->BoxingCross()),Boxer->Clock()-FMath::Abs(LastStamp),Boxer->BoxingAge());
     }
     if (Target->HP!=LastHP)
     {

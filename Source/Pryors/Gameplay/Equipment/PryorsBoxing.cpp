@@ -35,17 +35,30 @@ bool APryorsCharacter::CanBox() const
     return Now>=EquipUntil && Now-ThrowAt>=ThrowRecovery;
 }
 
+void APryorsCharacter::OnRep_BoxingStamp()
+{
+    if (!BoxingStamp) return;
+    // Server clock corrections after travel can exceed an entire punch. Catch up
+    // once, then play continuously. Keep the true age for initial relevancy.
+    const double Age=FMath::Max(0.,Clock()-FMath::Abs(BoxingStamp));
+    BoxingVisualStart=GetWorld()->GetTimeSeconds()-(HasActorBegunPlay() ? FMath::Min(Age,.08) : Age);
+}
+
+double APryorsCharacter::BoxingAge() const
+{
+    return HasAuthority() ? Clock()-FMath::Abs(BoxingStamp) : GetWorld()->GetTimeSeconds()-BoxingVisualStart;
+}
+
 float APryorsCharacter::BoxingGuard() const
 {
     if (!BoxingStamp || !OnFootNow() || Utility || Consuming || Patient || UnlockStart || LockerAction) return 0.f;
-    const double Age=Clock()-FMath::Abs(BoxingStamp);
-    return float(FMath::Clamp((GuardSeconds-Age)/.18,0.,1.));
+    return float(FMath::Clamp((GuardSeconds-BoxingAge())/.18,0.,1.));
 }
 
 float APryorsCharacter::BoxingPhase() const
 {
     if (BoxingGuard()<=0.f) return -1.f;
-    const double Phase=(Clock()-FMath::Abs(BoxingStamp))/PunchLength(BoxingCross());
+    const double Phase=BoxingAge()/PunchLength(BoxingCross());
     return Phase>=0. && Phase<=1. ? float(Phase) : -1.f;
 }
 

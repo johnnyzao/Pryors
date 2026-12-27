@@ -368,7 +368,10 @@ public:
 private:
     friend void TickBoxingNet(APryorsCharacter& Runner);
     // Signed server start time keeps the hand and its animation clock in one update.
-    UPROPERTY(Replicated) double BoxingStamp=0.;
+    UPROPERTY(ReplicatedUsing=OnRep_BoxingStamp) double BoxingStamp=0.;
+    UFUNCTION() void OnRep_BoxingStamp();
+    double BoxingVisualStart=0.;
+    double BoxingAge() const;
     double BoxingReady=0.;
     bool bPunchPending=false;
     bool CanBox() const;
