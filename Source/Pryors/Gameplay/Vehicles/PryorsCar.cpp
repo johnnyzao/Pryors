@@ -184,6 +184,12 @@ APryorsCar::APryorsCar()
 void APryorsCar::BeginPlay()
 {
     Super::BeginPlay();
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
+    {
+        // Warm the shared shader before the first slide, including cars selected after spawn.
+        static TStrongObjectPtr<UMaterialInterface> DriftMaterial(
+            LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Effects/Drift/M_DriftSurfaces.M_DriftSurfaces")));
+    }
     if (PryorsSfx::CanPlay(GetWorld()))
         if (auto* Bank=GetWorld()->GetSubsystem<UPryorsPanelAudio>()) Bank->Prepare();
     if (PryorsSfx::CanPlay(GetWorld()))
@@ -1568,6 +1574,7 @@ void APryorsCar::Tick(float Dt)
     }
     if (FleetVariant==KoukiVariant) PryorsKoukiParts::PoseBody(Workshop,Origin,BodyAngle);
     Body->SetWorldLocationAndRotation(Origin,BodyAngle);
+    if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender()) UpdateDriftFX(Dt);
     auto* PC=GetWorld()->GetFirstPlayerController();
     if (!PC) return;
     // A client without an audio device must still see passing vehicles.
@@ -1779,6 +1786,17 @@ void APryorsCar::PlaceCamera(const FPryorsCarLook& Look,FMinimalViewInfo& View) 
         FCollisionShape::MakeSphere(15),Q) ? Hit.Location : Back;
     View.Rotation=Look.Rotation();
     View.FOV=87.f;
+#if !UE_BUILD_SHIPPING
+    // Fixed trackside comparison angle for the offscreen tyre test only.
+    if (FParse::Param(FCommandLine::Get(),TEXT("CurveDrift")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("DriftFXSide")))
+    {
+        const FVector Target=Smooth+FVector(-295,0,0);
+        View.Location=Target+FVector(-215,-640,420);
+        View.Rotation=(Target-View.Location).Rotation();
+        View.FOV=94.f;
+    }
+#endif
 }
 void APryorsCharacter::UseCar()
 {

@@ -4,6 +4,7 @@
 #include "CoreMinimal.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsDriftSurfaceTest.h"
 #include "PryorsStreetPostTest.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
@@ -2403,6 +2404,9 @@ namespace PryorsWalkthrough
             if (!Step && GS->Elapsed()>200)
             {
                 const FVector StartOnRoad=TestZoneRoad+FVector(2094,0,73);
+                FString DriftSurface;
+                if (PoweredSlide && FParse::Value(FCommandLine::Get(),TEXT("DriftSurfaceTest="),DriftSurface) &&
+                    !PryorsDriftSurfaceTest::Place(*World,StartOnRoad,DriftSurface)) return Finish(false);
                 auto* Parked=PutTestCar(*World,StartOnRoad);
                 if (!Parked) return Finish(false);
                 if (StageDriver)

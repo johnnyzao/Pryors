@@ -430,6 +430,8 @@ private:
     UPROPERTY(Replicated) bool bBurnout=false;
     UPROPERTY(Replicated) bool bRearLocked=false;
     TArray<double> WheelAngles;
+    TSharedPtr<struct FPryorsDriftFX> DriftFX;
+    void UpdateDriftFX(float Dt);
     double WheelLastYaw=0;
     // Cosmetic suspension travel, derived on each machine from the replicated motion.
     void UpdateLean(float Dt);
