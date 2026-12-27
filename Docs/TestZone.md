@@ -25,17 +25,23 @@ Beside the car dealer, just outside the first delivery bay, walk up to the open 
 
 | Stop | Local position (cm) | Action |
 |---|---|---|
-| Service window approach | -2010, -2110 | Sell loot and spare gear. Electronic and medical valuables pay 50% extra |
+| Service window approach | -2010, -2110 | Sell loot and any carried gear. Electronic and medical valuables pay 50% extra |
 | Cargo crate in the village | -7390, 2260 | Pick up special cargo. A new crate appears after 30 seconds |
 | Two tables to the right of the window | -2070, -2316 and -1962, -2424 | Deliver special cargo and gold. Pick up banknotes separately |
 
-Press **E** to trade. Click to move a unit, Ctrl-click for a stack, or select all. **Esc** cancels. Confirm with **E** and stay at the window for two seconds. Leaving early keeps the goods. The server checks the quantities and prices again before handing over the goods. Cash, personal kit, equipped items and pouch contents are protected. Spare weapons and equipment generally pay half shop value. Common weapons use half the uncommon listing as their reference price.
+Press **E** to trade. Click to move one unit. **Ctrl + left click** moves the whole stack to the offer or returns it from the offer. **Esc** cancels the offer. Confirm with **E** or **Enter** to sell immediately. The server checks your position, the items, quantities, prices and the shared tables before taking anything. The payment appears on the tables in the same transaction.
+
+The window accepts the starting kit, equipped weapons, vest, backpack, quick slots, pouch and contents, tools, gold and special cargo. Cash is the payment currency. A shortcut never counts as a second item. If the offer grid fills up, the selected quantity of any extra equipment stays marked in its slot. Unsold pouch contents move into the backpack when you sell the pouch. Make room there first if needed.
+
+Gear generally pays half shop value. Common weapons use half the uncommon listing as their reference price before resale. Trial medical supplies use the medic kit rate. Items with no listing or face value use the lockpick rate. This only applies to the TestZone truck, including hosted rooms.
 
 The two tables show a single public payment. A visible bundle represents up to $500 for the first $50,000, then up to $5,000 per additional bundle. The display caps at 420 bundles without changing the amount owed. Press **E** next to the notes to collect up to $50,000 per action. If only one bundle is present, collect it from the table nearest the window. Anyone nearby can take the payment. The table must be clear before another sale completes. If the backpack lacks space, the cash stays on the table. Move cargo into the backpack before delivering it.
 
 Death leaves loose money in a bag. Arrest confiscates loose money. In a room, teams 2 and 4 can arrest a wanted thief from team 1 or 3 with **E**, on foot, in sight and within 2.1 m. Carrying notes makes a thief wanted.
 
-Run the room scenarios separately through the Unreal test queue with `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Sales -KeepShots` and `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Cargo -KeepShots`.
+The [seller](../Assets/Shared/Audio/Seller/README.md) has three English lines each for opening the shop, leaving without selling and completing a sale. The server chooses a line for nearby listeners. Opening the inventory alone stays silent. Closing after a successful sale never triggers a farewell. A sale plays the cash sound immediately, even during a greeting. A second payout within 2.5 seconds still pays and plays the cash sound without starting another sale reply.
+
+Run the full kit test with `python Tools/RunTest.py -n 1 -- Tests/field_inventory.py --fence`. Run the room scenarios separately through the Unreal test queue with `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Sales -SellerAudio -KeepShots` and `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Cargo -KeepShots`.
 
 GUN SHOP sells the nine weapons at every rarity each one allows, the five calibres and the four grenades, with unlimited balance. **Tab** changes section and **R** changes the rarity (**Shift+R** goes back). The nine weapons also lie on a table, and hang on three wall boards.
 

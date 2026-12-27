@@ -42,7 +42,13 @@ GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
 FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
-if FLASH_CONFIRMATION:
+SELLER = "-pryorsseller" in ue.SystemLibrary.get_command_line().lower().split()
+if SELLER:
+    BANK = BANK.with_name("Seller")
+    NAMES = ["Seller_Cash", "Seller_Line1", "Seller_Line2", "Seller_Line3"]
+    NAMES += [f"Seller_{event}{take}" for event in ("Open", "Leave") for take in range(1, 4)]
+    LOOPS = set()
+elif FLASH_CONFIRMATION:
     BANK = BANK.with_name("FlashConfirmation")
     NAMES = ["Fibra"]
     LOOPS = set()
@@ -130,6 +136,8 @@ elif V3:
 
 
 def destination(name):
+    if SELLER:
+        return DEST + "/Seller"
     if FLASH_CONFIRMATION:
         return DEST + "/FlashConfirmation"
     if LOCKER:
@@ -206,7 +214,7 @@ def verify(sound, expected, folder):
     # UE 5.9 converts through float on WAV export.
     if len(actual) != len(expected) or any(abs(a-b) > 1 for a,b in zip(actual, expected)):
         raise ValueError(f"PCM mismatch: {name}")
-    if FLASH_CONFIRMATION and (
+    if (FLASH_CONFIRMATION or SELLER) and (
         sound.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM or
         sound.get_editor_property("loading_behavior") != ue.SoundWaveLoadingBehavior.FORCE_INLINE
     ):

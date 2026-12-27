@@ -489,6 +489,12 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         V.SourceName=TEXT("Your offer");
         V.External.Reset();
         V.ExternalMask=MAX_uint32;
+        const auto StockItems=FenceStock();
+        V.PackItem={};
+        V.PackName.Reset();
+        for (const auto& Item : StockItems)
+            if (Item.Id<0) { V.PackItem=Card(Item); V.PackName=V.PackItem.Name; }
+        TArray<FPryorsFieldItem> Layout;
         // A split stack keeps its footprint on both sides until the server settles the sale.
         for (int32 I=V.Pack.Num()-1;I>=0;--I)
         {
@@ -509,6 +515,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             Offered.Price=FencePrice(*Item,Point,Offered.Count);
             V.FenceQuote+=Offered.Price;
             V.FenceBonus+=Offered.Price-FencePrice(*Item,INDEX_NONE,Offered.Count);
+            Layout.Add(*Item);
             V.External.Add(Offered);
             Kept.Count-=Offered.Count;
             if (Kept.Count==0) V.Pack.RemoveAt(I);
@@ -519,10 +526,60 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (Item && IsValuable(Item->Kind)) V.bFenceHasValuables=true;
             }
         }
+        // Each physical stack gets one quote. A shortcut may also point at a pouch or equipment slot.
+        for (auto& Item : V.Hotbar)
+            if (const auto* Lot=Find(StockItems,Item.Id)) Item.Price=FencePrice(*Lot,Point);
+        for (const auto& Item : StockItems)
+        {
+            if (Item.Cell<Capacity && Find(FieldPack,Item.Id)) continue;
+            const int32 Price=FencePrice(Item,Point);
+            if (!Price) continue;
+            const int32 Index=FenceSelection.Find(Item.Id);
+            const int32 Count=Index==INDEX_NONE ? 0 : FenceCounts.IsValidIndex(Index) ? FenceCounts[Index] : Item.Count;
+            const int32 Offered=Count>0 && Count<=Item.Count ? Count : 0;
+            if (Offered<Item.Count) V.bFenceCanAdd=true;
+            bool Placed=false;
+            if (Offered)
+            {
+                auto Lot=Item;
+                Lot.Count=Offered;
+                const int32 Value=FencePrice(Lot,Point);
+                V.FenceQuote+=Value;
+                V.FenceBonus+=Value-FencePrice(Lot);
+                // Placement needs a positive grid ID even for the worn backpack.
+                if (Lot.Id<0) Lot.Id=MAX_int32-1;
+                Placed=Insert(Layout,Lot);
+                if (Placed)
+                {
+                    auto CardItem=Card(Item);
+                    CardItem.Cell=Layout.Last().Cell;
+                    CardItem.Count=Offered;
+                    CardItem.Price=Value;
+                    V.External.Add(MoveTemp(CardItem));
+                }
+            }
+            const auto Adjust=[&](FItem& Slot)
+            {
+                if (Slot.Id!=Item.Id) return;
+                // A full offer grid must never hide extra gear or silently leave it out.
+                if (Placed) Slot.Count-=Offered;
+                else Slot.OfferedInPlace=Offered;
+                Slot.Price=FencePrice(Item,Point,Slot.Count);
+            };
+            for (auto* Slots : {&V.Equipment,&V.Hotbar,&V.Pouch})
+            {
+                for (auto& Slot : *Slots) Adjust(Slot);
+                Slots->RemoveAll([](const FItem& Slot){ return Slot.Count==0; });
+            }
+            Adjust(V.PackItem);
+            if (!V.PackItem.Count) V.PackItem={};
+        }
         if (V.Dragged)
         {
             V.bFromOffer=Hit(V,Width,Height,FieldPressPoint).Zone==EZone::External;
-            V.bCanDrop=Hit(V,Width,Height,V.Cursor).Zone==(V.bFromOffer ? EZone::Pack : EZone::External);
+            const auto Destination=Hit(V,Width,Height,V.Cursor).Zone;
+            V.bCanDrop=V.bFromOffer ? Destination==EZone::Pack || Destination==EZone::Equipment ||
+                Destination==EZone::Hotbar || Destination==EZone::Pouch : Destination==EZone::External;
         }
     }
     return V;
@@ -886,7 +943,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         if (SaleStart<0)
         {
-            RequestField(Mode(EMode::Player));
+            RequestField(Mode(EMode::Player),PryorsPracticeCargo::Find(GetWorld()));
             bFenceOpen=FieldOpen();
         }
         return true;
@@ -917,6 +974,9 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             CloseFieldInventory();
         else if (Args.Event==IE_Pressed && (Use || Key==EKeys::Enter))
             ConfirmSale();
+        // Keep both modifier edges in PlayerInput even though the trade dialog consumes other keys.
+        else if (Key==EKeys::LeftControl || Key==EKeys::RightControl)
+            Super::InputKey(Args);
         else if (Key==EKeys::LeftMouseButton || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)
         {
             FVector2D Position;
@@ -929,17 +989,25 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             }
             const auto View=FieldView();
             const auto Target=Hit(View,Width,Height,Position);
-            const bool Grid=Target.Zone==EZone::Pack || Target.Zone==EZone::External;
+            const auto StockItems=FenceStock();
+            const bool Grid=Target.Zone==EZone::Pack || Target.Zone==EZone::External ||
+                Target.Zone==EZone::Equipment || Target.Zone==EZone::Hotbar || Target.Zone==EZone::Pouch;
+            const auto Adding=[&](const FHit& HitItem)
+            {
+                const auto* Lot=Find(StockItems,HitItem.Id);
+                const int32 I=FenceSelection.Find(HitItem.Id);
+                return HitItem.Zone!=EZone::External && (I==INDEX_NONE || (Lot && FenceCounts.IsValidIndex(I) && FenceCounts[I]<Lot->Count));
+            };
             auto Move=[&](int32 Id,bool Add,bool Whole)
             {
-                const auto* Item=Find(FieldPack,Id);
+                const auto* Item=Find(StockItems,Id);
                 if (!Item || FencePrice(*Item)<=0) return;
                 const int32 Index=FenceSelection.IndexOfByKey(Id);
                 // A whole-stack request may omit the parallel quantities.
                 if (FenceCounts.IsEmpty() && !FenceSelection.IsEmpty())
                     for (int32 SelectedId:FenceSelection)
                     {
-                        const auto* Lot=Find(FieldPack,SelectedId);
+                        const auto* Lot=Find(StockItems,SelectedId);
                         FenceCounts.Add(Lot ? Lot->Count : 0);
                     }
                 const int32 Old=Index==INDEX_NONE ? 0 : FenceCounts[Index];
@@ -975,10 +1043,10 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                         if (FenceCounts.IsEmpty() && !FenceSelection.IsEmpty())
                             for (int32 SelectedId:FenceSelection)
                             {
-                                const auto* Lot=Find(FieldPack,SelectedId);
+                                const auto* Lot=Find(StockItems,SelectedId);
                                 FenceCounts.Add(Lot ? Lot->Count : 0);
                             }
-                        for (const auto& Item:FieldPack)
+                        for (const auto& Item:StockItems)
                             if (IsValuable(Item.Kind) && FencePrice(Item)>0)
                             {
                                 const int32 Index=FenceSelection.IndexOfByKey(Item.Id);
@@ -992,7 +1060,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                         FenceSelection.Reset();
                         FenceCounts.Reset();
                         if (View.bFenceCanAdd)
-                            for (const auto& Item:FieldPack)
+                            for (const auto& Item:StockItems)
                                 if (FencePrice(Item)>0)
                                 {
                                     FenceSelection.Add(Item.Id);
@@ -1003,16 +1071,22 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 }
                 else if (Grid && Target.Id)
                 {
-                    const auto* Item=Find(FieldPack,Target.Id);
+                    const auto* Item=Find(StockItems,Target.Id);
                     if (Item && FencePrice(*Item)>0)
                     {
                         if (IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl))
-                            Move(Item->Id,Target.Zone==EZone::Pack,true);
+                            Move(Item->Id,Adding(Target),true);
                         else
                         {
                             FieldPressed=Item->Id;
                             FieldPressPoint=Position;
-                            FieldGrabOffset={Target.Cell%Columns-Item->Cell%Columns,Target.Cell/Columns-Item->Cell/Columns};
+                            FieldGrabOffset=FIntPoint::ZeroValue;
+                            if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
+                            {
+                                const auto& Cards=Target.Zone==EZone::Pack ? View.Pack : View.External;
+                                if (const auto* Held=Cards.FindByPredicate([&](const FItem& Entry){return Entry.Id==Target.Id;}))
+                                    FieldGrabOffset={Target.Cell%Columns-Held->Cell%Columns,Target.Cell/Columns-Held->Cell/Columns};
+                            }
                             bFieldPointerDown=true;
                         }
                     }
@@ -1024,7 +1098,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 {
                     const auto Origin=Hit(View,Width,Height,FieldPressPoint);
                     if (Origin.Id==FieldPressed && (View.Dragged ? View.bCanDrop : Target.Id==FieldPressed && Target.Zone==Origin.Zone))
-                        Move(FieldPressed,Origin.Zone==EZone::Pack,View.Dragged!=0);
+                        Move(FieldPressed,Adding(Origin),View.Dragged!=0);
                 }
                 FieldPressed=0;
                 bFieldPointerDown=false;

@@ -25,7 +25,6 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,Cloth);
     DOREPLIFETIME(APryorsPlayerController,Watches);
     DOREPLIFETIME(APryorsPlayerController,SaleStart);
-    DOREPLIFETIME(APryorsPlayerController,PendingSaleCash);
     DOREPLIFETIME(APryorsPlayerController,SafeCash);
     DOREPLIFETIME(APryorsPlayerController,Applying);
     DOREPLIFETIME(APryorsPlayerController,ApplyEnd);

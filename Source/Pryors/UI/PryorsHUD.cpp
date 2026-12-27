@@ -618,7 +618,6 @@ void APryorsHUD::DrawHUD()
         }
         if (!Home && PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
         {
-            const int32 Value=Menu->PendingSaleCash;
             const FVector Counter=FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
             FVector CargoAt;
             FString CargoAction;
@@ -626,11 +625,6 @@ void APryorsHUD::DrawHUD()
             if (Suspect) Offer(Suspect->GetActorLocation()+FVector(0,0,124),TEXT("Arrest"));
             else if (PryorsPracticeCargo::Prompt(*Menu,*P,CargoAt,CargoAction)) Offer(CargoAt,CargoAction);
             else if (Menu->FencePoint(*P)!=INDEX_NONE) Offer(Counter+FVector(0,0,253),TEXT("Fence"));
-            if (Menu->SaleStart>=0 && P->OnFootNow())
-            {
-                const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
-                Progress(FString::Printf(TEXT("Selling loot   /   $%d"),Value),Start,Start+HoldSeconds,Sand);
-            }
             if (Menu->SafeCash>0)
                 Board.Label(FString::Printf(TEXT("Safe   /   $%d"),Menu->SafeCash),36,Height-142,16,Sand,280);
         }

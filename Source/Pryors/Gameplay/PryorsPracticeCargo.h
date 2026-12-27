@@ -22,6 +22,7 @@ public:
     void SetStock(bool bAvailable,int32 Credits);
     UFUNCTION(NetMulticast,Unreliable) void MulticastCollect(APryorsCharacter* Collector,int32 Amount,FVector From);
     UFUNCTION(NetMulticast,Unreliable) void MulticastSale(FVector At,uint8 Cue);
+    uint8 NextSaleCue=3;
 
     UPROPERTY(ReplicatedUsing=OnRep_Stock) bool bCrateReady=true;
     UPROPERTY(ReplicatedUsing=OnRep_Stock) int32 Payment=0;
@@ -36,6 +37,7 @@ public:
 private:
     UFUNCTION() void OnRep_Stock();
     FTimerHandle RefillTimer;
+    double NextSellerLine=0.;
 };
 
 namespace PryorsPracticeCargo

@@ -14,6 +14,7 @@
 #include "PryorsStudio.h"
 #include "Engine/StaticMesh.h"
 #include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "PryorsMaps.h"
 #include "PryorsCasings.h"
 #include "PryorsCar.h"
@@ -336,6 +337,54 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     if (!Controller.HasAuthority()) return;
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("fence") && Parts.Num()==3 && Controller.FieldReady() && World->GetMapName().EndsWith(TEXT("TestZone")))
+    {
+        using namespace PryorsFieldGrid;
+        static int32 Expected=0;
+        const auto* Post=PryorsPracticeCargo::Find(World);
+        if (Parts[2]==TEXT("setup"))
+        {
+            bOk=Post && !Post->Payment && Runner->TeleportTo(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+FVector(0,0,100),FRotator(0,180,0));
+            Controller.SetControlRotation(FRotator(-7,180,0));
+            for (int32 K=1;K<256;++K)
+            {
+                if (!Valid(uint8(K)) || K==Cash) continue;
+                FPryorsFieldItem Sample{1,uint8(K),HotbarCell,true};
+                if (FencePrice(Sample,0)<=0 || FencePrice(Sample,0,2)!=0)
+                {
+                    UE_LOG(LogTemp,Error,TEXT("FENCE invalid price kind=%d"),K);
+                    bOk=false;
+                }
+            }
+            auto& Gear=FPryorsFieldProbeAccess::Equipment(Controller);
+            auto& Pouch=FPryorsFieldProbeAccess::Pouch(Controller);
+            if (!Controller.FieldPouchSpaces()) Gear.Add({950201,PouchBase,PouchMount});
+            Pouch.Add({950202,AmmoBase,0});
+            Pouch.Last().Count=7;
+            Expected=0;
+            for (const auto& Entry : Controller.FenceStock()) Expected+=FencePrice(Entry,0);
+        }
+        else if (Parts[2]==TEXT("stack") || Parts[2]==TEXT("unit"))
+        {
+            const auto View=Controller.FieldView();
+            const int32 Count=Parts[2]==TEXT("stack") ? 7 : 1;
+            bOk=View.Mode==EMode::Fence && View.External.Num()==1 && View.External[0].Id==950202 &&
+                View.External[0].Cell==0 && View.External[0].Count==Count;
+        }
+        else if (Parts[2]==TEXT("all"))
+        {
+            const auto View=Controller.FieldView();
+            bOk=View.Mode==EMode::Fence && View.FenceQuote==Expected && !View.bFenceCanAdd && Expected>0;
+            UE_LOG(LogTemp,Display,TEXT("FENCE quote=%d expected=%d"),View.FenceQuote,Expected);
+        }
+        else if (Parts[2]==TEXT("sold"))
+        {
+            bOk=Post && Expected>0 && Post->Payment==Expected && Controller.SaleStart<0 &&
+                Controller.FenceStock().IsEmpty() && !Controller.Wallet.Carry && !Runner->PlateVest &&
+                !FPryorsFieldProbeAccess::Keys(Controller).ContainsByPredicate([](int32 Key){return Key!=0;});
+            UE_LOG(LogTemp,Display,TEXT("FENCE payment=%d left=%d"),Post ? Post->Payment : -1,Controller.FenceStock().Num());
+        }
+    }
     else if (Verb==TEXT("toggledelete") && Parts.Num()==2)
         bOk=Runner->AdjustMatchSetting(EPryorsSetting::ConfirmDelete,1);
     else if (Verb==TEXT("unbound") && Parts.Num()==3)

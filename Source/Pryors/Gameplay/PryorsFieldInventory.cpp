@@ -44,6 +44,11 @@ namespace
     constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
+    FVector SellerWindow()
+    {
+        return FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset+FVector(0,0,127);
+    }
+
     FPryorsFieldItem NewItem(APryorsGameMode& Game,uint8 Kind,bool bPersonal=false)
     {
         FPryorsFieldItem Item{Game.AllocateFieldItem(),Kind,0,bPersonal};
@@ -717,10 +722,22 @@ int32 APryorsPlayerController::FencePoint(const APryorsCharacter& Runner) const
     return Point;
 }
 
+TArray<FPryorsFieldItem> APryorsPlayerController::FenceStock() const
+{
+    auto StockItems=FieldCarried();
+    StockItems.Append(FieldEquipment);
+    // The worn pack lives in the practice wallet. Its negative ID cannot alias a field item.
+    const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    const int32 Pack=HasAuthority() ? Wallet.Pack : Identity ? Identity->MarketPack : 0;
+    if (Pack>=PryorsTrade::Duffel1 && Pack<=PryorsTrade::Duffel5)
+        StockItems.Add({-Pack,uint8(Pack),0,true});
+    return StockItems;
+}
+
 static int32 FenceTotal(const TArray<FPryorsFieldItem>& Pack,const TArray<int32>& Items,int32 Point,
     const TArray<int32>& Counts)
 {
-    if (Items.IsEmpty() || Items.Num()>PryorsFieldGrid::Capacity ||
+    if (Items.IsEmpty() || Items.Num()>Pack.Num() ||
         (!Counts.IsEmpty() && Counts.Num()!=Items.Num())) return 0;
     int32 Total=0;
     for (int32 I=0;I<Items.Num();++I)
@@ -741,55 +758,90 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || FieldAuthorityRequest!=Request || FieldAuthorityMode!=Mode(EMode::Player) ||
-        !bFieldReady || SaleStart>=0 || Quote<=0 || Items.Num()>Capacity) return;
+        !bFieldReady || SaleStart>=0 || Quote<=0) return;
     const int32 Point=FencePoint(*Runner);
-    if (Point==INDEX_NONE || FenceTotal(FieldPack,Items,Point,Counts)!=Quote) return;
-    auto* Post=PryorsPracticeCargo::Find(GetWorld());
-    if (!Post || Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
-    PendingFenceItems=Items;
-    PendingFenceCounts=Counts;
-    PracticePoint=Point;
-    PendingSaleCash=Quote;
-    SaleStart=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
-    Post->MulticastSale(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset+FVector(0,0,127),0);
-    ForceNetUpdate();
-}
-
-void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
-{
-    PryorsPracticeCargo::Tick(*this,Runner);
-    if (PracticePoint==INDEX_NONE) return;
-    const bool Valid=FencePoint(Runner)==PracticePoint && SaleStart>=0 &&
-        PendingSaleCash>0 && FenceTotal(FieldPack,PendingFenceItems,PracticePoint,PendingFenceCounts)==PendingSaleCash;
-    if (Valid)
+    if (Point==INDEX_NONE || FenceTotal(FenceStock(),Items,Point,Counts)!=Quote) return;
+    auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get());
+    if (!Post) return;
+    if (Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
+    // Stage all three containers before changing the loadout. If the pouch goes, its unsold contents must fit.
+    auto Pack=FieldPack;
+    auto Gear=FieldEquipment;
+    auto Pouch=FieldPouch;
+    TArray<FPryorsFieldItem> Sold;
+    for (auto* Source : {&Pack,&Gear,&Pouch})
     {
-        const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
-        if ((Now-SaleStart)*1000<PryorsRules::CaseState::Hold) return;
-        // A second seller may have claimed the table during the hold.
-        auto* Post=PryorsPracticeCargo::Find(GetWorld());
-        if (Post && !Post->Payment)
+        for (auto& Item : *Source)
         {
-            for (auto& Item:FieldPack)
-            {
-                const int32 I=PendingFenceItems.Find(Item.Id);
-                if (I==INDEX_NONE) continue;
-                Item.Count-=PendingFenceCounts.IsEmpty() ? Item.Count : PendingFenceCounts[I];
-                if (!Item.Count) for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
-            }
-            FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return Item.Count==0;});
-            Post->SetStock(Post->bCrateReady,PendingSaleCash);
-            Post->MulticastSale(FPryorsBlock::Origin+PryorsPracticeCargo::BuyerPoint+FVector(0,0,82),1);
-            CityNotice(TEXT("Collect payment at the table"));
+            const int32 I=Items.Find(Item.Id);
+            if (I==INDEX_NONE) continue;
+            auto& Lot=Sold.Add_GetRef(Item);
+            if (!Counts.IsEmpty()) Lot.Count=Counts[I];
+            Item.Count-=Lot.Count;
         }
-        else CityNotice(TEXT("Collect the cash first"),true);
+        Source->RemoveAll([](const FPryorsFieldItem& Item){return Item.Count==0;});
     }
-    else if (auto* Post=PryorsPracticeCargo::Find(GetWorld()))
-        Post->MulticastSale(Runner.GetActorLocation(),2);
-    PendingFenceItems.Reset();
-    PendingFenceCounts.Reset();
-    PendingSaleCash=0;
-    SaleStart=-1;
-    PracticePoint=INDEX_NONE;
+    const auto SoldMount=[&](int32 Cell)
+    {
+        return FieldEquipment.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+            { return Item.Cell==Cell && Items.Contains(Item.Id); });
+    };
+    if (SoldMount(PouchMount))
+    {
+        for (const auto& Item : Pouch) if (!Insert(Pack,Item)) { CityNotice(TEXT("Backpack full"),true); return; }
+        Pouch.Reset();
+    }
+    const bool SoldVest=SoldMount(2);
+    const bool SoldActive=FieldEquipment.ContainsByPredicate([&](const FPryorsFieldItem& Item)
+        {return Item.Kind==WeaponBase+Runner->DesignIndex() && Items.Contains(Item.Id);});
+    FieldPack=MoveTemp(Pack);
+    FieldEquipment=MoveTemp(Gear);
+    FieldPouch=MoveTemp(Pouch);
+    for (const auto& Lot : Sold)
+    {
+        if (Lot.Id==FieldApplying) InterruptUse(*Runner);
+        if (Lot.Kind==Case)
+            if (auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>()) Game->RecoverInventoryCase(Runner);
+        if (Lot.bPersonal)
+        {
+            if (Lot.Kind==Silk) Cloth=FMath::Max(0,Cloth-Lot.Count);
+            else if (Lot.Kind==Watch) Watches=FMath::Max(0,Watches-Lot.Count);
+            else if (Supplies(Lot.Kind))
+                Wallet.Carry-=PryorsTrade::Unit(Lot.Kind)*FMath::Min(Lot.Count,PryorsTrade::Amount(Wallet.Carry,Lot.Kind));
+            else if (IsVest(Lot.Kind)) Wallet.Owned&=~(1<<Lot.Kind);
+        }
+        if (FindCarried(Lot.Id)) continue;
+        for (int32& Key : FieldShortcuts) if (Key==Lot.Id) Key=0;
+        if (IsUtility(Lot.Kind) && Runner->Utility==Lot.Kind-UtilityBase+1) Runner->ServerUtility(0);
+    }
+    if (Wallet.Pack && Items.Contains(-Wallet.Pack))
+    {
+        Wallet.Owned&=~(1<<Wallet.Pack);
+        Wallet.Pack=0;
+        if (auto* Identity=GetPlayerState<APryorsPlayerState>())
+        {
+            Identity->MarketPack=0;
+            Identity->ForceNetUpdate();
+        }
+    }
+    if (SoldVest)
+    {
+        Wallet.Vest=0;
+        Runner->SetPlateVest(0,true);
+    }
+    if (SoldActive)
+    {
+        Runner->bHolstered=true;
+        Runner->ReloadUntil=Runner->EquipUntil=0;
+        FieldDefaultWeapon(*Runner);
+    }
+    Post->SetStock(Post->bCrateReady,Quote);
+    // Consume this visit before the client's close request arrives.
+    FieldTarget.Reset();
+    Post->MulticastSale(SellerWindow(),Post->NextSaleCue);
+    Post->NextSaleCue=Post->NextSaleCue==5 ? 3 : Post->NextSaleCue+1;
+    CityNotice(TEXT("Collect payment at the table"));
+    Runner->ForceNetUpdate();
     ForceNetUpdate();
 }
 
@@ -797,7 +849,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
     // My Base has no selling points.
-    if (bFieldReady && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) TickPracticeSale(Runner);
+    if (bFieldReady && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) PryorsPracticeCargo::Tick(*this,Runner);
     if (!bHasBase && !PryorsAlpha::Active(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
@@ -816,6 +868,15 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
 {
     ReleaseFurniture();
     FieldAuthorityRequest=Request;
+    if (!Wanted && FieldAuthorityMode==Mode(EMode::Player))
+    {
+        if (auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get()))
+        {
+            static uint8 NextLeave=9;
+            Post->MulticastSale(SellerWindow(),NextLeave);
+            NextLeave=NextLeave==11 ? 9 : NextLeave+1;
+        }
+    }
     if (FieldAuthorityMode==Mode(EMode::Vehicle))
     {
         if (auto* Car=Cast<APryorsCar>(FieldTarget.Get()); Car && Car->bOpen)
@@ -851,7 +912,22 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
         ClientFieldAccess(Request,0);
         return;
     }
-    if (Wanted==Mode(EMode::Player)) FieldAuthorityMode=Wanted;
+    if (Wanted==Mode(EMode::Player))
+    {
+        if (auto* Post=Cast<APryorsPracticeCargo>(Target))
+        {
+            if (FencePoint(*Runner)==INDEX_NONE || SaleStart>=0)
+            {
+                ClientFieldAccess(Request,0);
+                return;
+            }
+            FieldTarget=Post;
+            static uint8 NextOpen=6;
+            Post->MulticastSale(SellerWindow(),NextOpen);
+            NextOpen=NextOpen==8 ? 6 : NextOpen+1;
+        }
+        FieldAuthorityMode=Wanted;
+    }
     else if (Wanted==Mode(EMode::Loot))
     {
         if (auto* Box=Cast<APryorsFieldCache>(Target); Box && Box->CanReach(*Runner))

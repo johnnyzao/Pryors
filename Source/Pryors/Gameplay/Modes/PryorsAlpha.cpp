@@ -206,10 +206,6 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
     if (!HasAuthority() || !PryorsAlpha::Equips(GetWorld())) return;
     using namespace PryorsTrade;
     SaleStart=-1;
-    PracticePoint=INDEX_NONE;
-    PendingSaleCash=0;
-    PendingFenceItems.Reset();
-    PendingFenceCounts.Reset();
     Applying=FieldApplying=0;
     Runner.Consuming=0;
     // A room fills the kit again for every life. Alone in the TestZone, what a death took stays lost until a restart.

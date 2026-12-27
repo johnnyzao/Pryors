@@ -83,6 +83,7 @@ namespace PryorsFieldInventoryUI
         // What the dock pays for it, shown as the reel stops. Zero shows nothing.
         int32 Price=0;
         bool bBonus=false;
+        int32 OfferedInPlace=0;
         float IconAxis=0.f; // Degrees above horizontal in the source illustration.
     };
 

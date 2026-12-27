@@ -171,7 +171,7 @@ bool PryorsFieldGrid::IsPistol(uint8 Kind)
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (Item.bPersonal || Item.Cell>=Capacity || Kind==Cash || Kind==130 || Kind==134) return 0;
+    if (!Valid(Kind) || Kind==Cash) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
@@ -183,6 +183,7 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
         const int32 Specialty=Point==0 && (Category==Events::Electronics || Category==Events::Medical) ? Category : -1;
         return Base+Events::Extra(Events::HotGoods,Specialty,Kind,Base);
     }
+    if (IsWeapon(Kind)) Lot.Rarity=ClampRarity(Kind-WeaponBase,Lot.Rarity);
     // A common weapon has no shop listing. Value it at half the next grade before resale.
     if (IsWeapon(Kind) && Lot.Rarity==Common)
     {
@@ -191,9 +192,11 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
     }
     if (IsAmmo(Kind)) return FMath::Max(1,PryorsShops::Worth(Lot)/2);
     if (IsPouch(Kind)) return (3125 << (Kind-PouchBase))*Lot.Count;
-    if (IsWeapon(Kind) || IsUtility(Kind) || PryorsTrade::Valid(Kind))
-        return PryorsShops::Worth(Lot)/2;
-    return 0;
+    if (const int32 Worth=PryorsShops::Worth(Lot)) return FMath::Max(1,Worth/2);
+    // Unlisted practice supplies use the medic kit rate. Other unpriced items use the cheapest tool.
+    if (PryorsTrade::TrialKit(Kind)) return PryorsTrade::Price[PryorsTrade::MedicKit]*Lot.Count/2;
+    if (const int32 Value=Describe(Kind).Value) return Value*Lot.Count;
+    return PryorsShops::Worth({1,100})*Lot.Count/2;
 }
 
 bool PryorsFieldGrid::IsVest(uint8 Kind)

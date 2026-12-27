@@ -444,7 +444,6 @@
 {TEXT("Backpack"),TEXT("Mochila")},
 {TEXT("Equip the weapon before using it"),TEXT("Equipa a arma antes de a usares")},
 {TEXT("TIDE HOUSE"),TEXT("CASA DA MARÉ")},
-{TEXT("Selling loot   /   $%d"),TEXT("A vender o saque   /   $%d")},
 {TEXT("SELL"),TEXT("VENDA")},
 {TEXT("Armoured sales truck"),TEXT("Camião blindado de venda")},
 {TEXT("Cash in backpack"),TEXT("Dinheiro na mochila")},

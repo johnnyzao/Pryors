@@ -1,6 +1,8 @@
 #include "PryorsPracticeCargo.h"
 #include "PryorsAlpha.h"
 #include "PryorsCashRules.h"
+#include "Components/AudioComponent.h"
+#include "Sound/SoundAttenuation.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
@@ -279,6 +281,64 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
         PryorsSfx::PurchaseCue(this);
     }
     else if (Cue==2) PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+    else if (Cue>=3 && Cue<=11)
+    {
+        const auto PlayAtCounter=[this,At](const TCHAR* Name,bool bSpeech)
+        {
+            const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/Seller/%s.%s"),Name,Name);
+            auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
+            if (!Wave) return false;
+            PryorsSfx::Route(Wave);
+            auto Rules=PryorsSfx::Direction()->Attenuation;
+            Rules.bAttenuate=true;
+            Rules.AttenuationShapeExtents=FVector(350,0,0);
+            Rules.FalloffDistance=850.f;
+            Rules.NonSpatializedRadiusStart=Rules.NonSpatializedRadiusEnd=0.f;
+            auto* Sound=NewObject<UAudioComponent>(this);
+            Sound->bAutoActivate=false;
+            Sound->bAutoDestroy=true;
+            Sound->SetSound(Wave);
+            Sound->AdjustAttenuation(Rules);
+            Sound->SetVolumeMultiplier(.14f);
+            Sound->SetWorldLocation(At);
+            if (bSpeech)
+            {
+                // A quick decision can precede the end of the greeting. Fade it during the next line's lead-in.
+                static const FName VoiceTag(TEXT("SellerVoice"));
+                if (auto* Previous=FindComponentByTag<UAudioComponent>(VoiceTag))
+                {
+                    Previous->ComponentTags.Remove(VoiceTag);
+                    Previous->FadeOut(.045f,0.f);
+                }
+                Sound->ComponentTags.Add(VoiceTag);
+            }
+            Sound->RegisterComponent();
+            Sound->Play();
+            return Sound->IsPlaying();
+        };
+        static const TCHAR* const Lines[]={
+            TEXT("Seller_Line1"),TEXT("Seller_Line2"),TEXT("Seller_Line3"),
+            TEXT("Seller_Open1"),TEXT("Seller_Open2"),TEXT("Seller_Open3"),
+            TEXT("Seller_Leave1"),TEXT("Seller_Leave2"),TEXT("Seller_Leave3")
+        };
+        // Only repeated payouts suppress a reply. Neither a greeting nor a goodbye holds up a sale.
+        const bool bSale=Cue<=5;
+        const bool bCash=bSale && PlayAtCounter(TEXT("Seller_Cash"),false);
+        const double Now=GetWorld()->GetAudioTimeSeconds();
+        const bool bVoice=(!bSale || Now>=NextSellerLine) && PlayAtCounter(Lines[Cue-3],true);
+        if (bSale && bVoice) NextSellerLine=Now+2.5;
+        if (FParse::Param(FCommandLine::Get(),TEXT("SellerAudioTest")))
+        {
+            if (bSale)
+            {
+                UE_LOG(LogTemp,Display,TEXT("SELLER_AUDIO cash=%d voice=%d line=%d"),int32(bCash),int32(bVoice),Cue-2);
+            }
+            else
+            {
+                UE_LOG(LogTemp,Display,TEXT("SELLER_DIALOGUE %s voice=%d"),Lines[Cue-3],int32(bVoice));
+            }
+        }
+    }
 }
 
 void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)

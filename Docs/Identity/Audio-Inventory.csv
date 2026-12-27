@@ -811,3 +811,13 @@ Real glass breaks;Large glass 13;Content/Pryors/Audio/GlassBreaks/Real/Large1.ua
 Real glass breaks;Large glass 14;Content/Pryors/Audio/GlassBreaks/Real/Large2.uasset;Assets/Shared/Audio/GlassBreaks/Real/Large2.wav;1.2255;No;146183a7af8252fb551fda21ccd777aae12afbf188099b4ee422f6adb4a10ec2
 Real glass breaks;Large glass 15;Content/Pryors/Audio/GlassBreaks/Real/Large3.uasset;Assets/Shared/Audio/GlassBreaks/Real/Large3.wav;2.1055;No;e6b98e201a53de8b49dfa462eaf1232b127ecadf3e4a85fe9df0c7c1162ef516
 Flash confirmation;Fibra thrower confirmation;Content/Pryors/Audio/FlashConfirmation/Fibra.uasset;Assets/Shared/Audio/FlashConfirmation/Fibra.wav;0.300;No;98f6c0f06a63ed0b2b4b596169bcdc004259b48c0841d76611484a86db68ed7c
+Counter sale;Banknotes on counter;Content/Pryors/Audio/Seller/Seller_Cash.uasset;Assets/Shared/Audio/Seller/Seller_Cash.wav;0.320;No;fc83f624044ba28cb9344570f28b228b2eb792f97408d52a44e3426ef21542b6
+Counter sale;I'll take it.;Content/Pryors/Audio/Seller/Seller_Line1.uasset;Assets/Shared/Audio/Seller/Seller_Line1.wav;0.999;No;796e0b885873358f28d090d566ea57aa7367888d4e02999eb05614d15372170b
+Counter sale;Here's your cut.;Content/Pryors/Audio/Seller/Seller_Line2.uasset;Assets/Shared/Audio/Seller/Seller_Line2.wav;1.137;No;a062d64b630f282597e067e3a9a2829547dfb0cc1ab91264608d531cd41a7c98
+Counter sale;We're square.;Content/Pryors/Audio/Seller/Seller_Line3.uasset;Assets/Shared/Audio/Seller/Seller_Line3.wav;1.071;No;c83ebef74f440510c16b8f119aaab5cae11256d11dad4448b5431149d242c809
+Counter sale;Maybe next time.;Content/Pryors/Audio/Seller/Seller_Leave1.uasset;Assets/Shared/Audio/Seller/Seller_Leave1.wav;1.459;No;6fb875e3b228c14a4da0db4a033a59696f662ac7562412838c9d0be1bb8ecce5
+Counter sale;Suit yourself.;Content/Pryors/Audio/Seller/Seller_Leave2.uasset;Assets/Shared/Audio/Seller/Seller_Leave2.wav;1.266;No;3e5d11bc00144db71962bba8fcbdd1448c1cd31f0159ebbe89ef577b4a8129e5
+Counter sale;No deal, then.;Content/Pryors/Audio/Seller/Seller_Leave3.uasset;Assets/Shared/Audio/Seller/Seller_Leave3.wav;1.410;No;8949f0d72e5f08105ad16caea93520b68b22f2d063bc4c3c735fceddba470ac3
+Counter sale;What've you got?;Content/Pryors/Audio/Seller/Seller_Open1.uasset;Assets/Shared/Audio/Seller/Seller_Open1.wav;1.051;No;7ffc79ff29c022044d4df78158c0e539069fd471b1a3ac4b0d942ee6f2ca6d4a
+Counter sale;Let's see it.;Content/Pryors/Audio/Seller/Seller_Open2.uasset;Assets/Shared/Audio/Seller/Seller_Open2.wav;1.027;No;e41e27be40026386b2d9376d6cd7a93def412a40b4b95a60cea3f9b0d1aae57e
+Counter sale;Got something for me?;Content/Pryors/Audio/Seller/Seller_Open3.uasset;Assets/Shared/Audio/Seller/Seller_Open3.wav;1.351;No;d0e9d50a6c86141ad667b6977b96be541f608c321258a216dab2f4c20128b31f

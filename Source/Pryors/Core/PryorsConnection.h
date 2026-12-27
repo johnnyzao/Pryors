@@ -111,15 +111,13 @@ public:
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;
-    UPROPERTY(Replicated) int32 PendingSaleCash=0;
     UPROPERTY(Replicated) int32 SafeCash=0;
     UFUNCTION(Server,Reliable) void ServerPracticeCargo(uint8 Action);
-    int32 PracticePoint=INDEX_NONE;
     int32 FencePoint(const APryorsCharacter& Runner) const;
+    TArray<FPryorsFieldItem> FenceStock() const;
     bool bFenceOpen=false;
-    TArray<int32> FenceSelection,FenceCounts,PendingFenceItems,PendingFenceCounts;
+    TArray<int32> FenceSelection,FenceCounts;
     UFUNCTION(Server,Reliable) void ServerFence(int32 Request,const TArray<int32>& Items,int32 Quote,const TArray<int32>& Counts);
-    void TickPracticeSale(APryorsCharacter& Runner);
     UPROPERTY(Replicated) int32 Applying=0;
     UPROPERTY(Replicated) double ApplyEnd=0;
     UPROPERTY(Replicated) double CocaineUntil=0;

@@ -76,6 +76,7 @@ namespace
 
     const FItem* Visible(const FView& V,int32 Id)
     {
+        if (Id && V.Mode==EMode::Fence && V.PackItem.Id==Id) return &V.PackItem;
         if (const auto* Item=Find(V.Pack,Id)) return Item;
         if (const auto* Item=Find(V.Equipment,Id)) return Item;
         if (const auto* Item=Find(V.Pouch,Id)) return Item;
@@ -173,7 +174,8 @@ namespace
             const float Inner=EquipW-2*Pad, QuickSide=(Inner-(QuickCount-1)*QuickGap)/QuickCount;
             // The study's panels run from 70 to 864 px of its screen, under a 53 px shift: nearly the full height.
             const float H=PanelH*S;
-            const float X=Left*U, Y=(Top+PanelTop*Zoom)*U;
+            const float X=Selling ? (Width-(2*GridW+2*Space+EquipW)*S)*.5f : Left*U;
+            const float Y=Selling ? (Height-H)*.5f : (Top+PanelTop*Zoom)*U;
             FootY=Y+H-Foot*S;
             const auto Compartment=[&](const FArea& Panel,FArea& Above,FArea& Grid,bool bWithTabs)
             {
@@ -203,17 +205,17 @@ namespace
                 return;
             }
 
-            Equipment={X,Y,EquipW*S,H};
-            Pack={X+(EquipW+Space)*S,Y,GridW*S,H};
+            Equipment={Selling ? X+2*(GridW+Space)*S : X,Y,EquipW*S,H};
+            Pack={X+((Selling ? GridW : EquipW)+Space)*S,Y,GridW*S,H};
             PackGrid={Pack.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
             if (!Personal)
             {
-                External={Pack.X+(GridW+Space)*S,Y,GridW*S,H};
+                External={Selling ? X : Pack.X+(GridW+Space)*S,Y,GridW*S,H};
                 Compartment(External,Tabs,ExternalGrid,false);
             }
-            Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
+            Actions[1]={Equipment.X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
 
-            const float MX=X+Pad*S, MY=Y+Head*S, Half=(Inner-MountGap)*.5f;
+            const float MX=Equipment.X+Pad*S, MY=Y+Head*S, Half=(Inner-MountGap)*.5f;
             Mounts[0]={MX,MY,Inner*S,Mount*S};
             Mounts[1]={MX,MY+(Mount+MountGap)*S,Inner*S,Mount*S};
             Mounts[2]={MX,MY+2*(Mount+MountGap)*S,Half*S,Mount*S};
@@ -278,6 +280,7 @@ namespace
                     const auto* P=AtSlot(V.Equipment,I);
                     return {EZone::Equipment,I,P ? P->Id : 0};
                 }
+            if (V.Mode==EMode::Fence && Mounts[3].Contains(Point)) return {EZone::Equipment,4,V.PackItem.Id};
             const bool InPack=PackGrid.Contains(Point);
             if (!InPack && !ExternalGrid.Contains(Point))
             {
@@ -807,7 +810,7 @@ namespace
         FadePanel(B,A,C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.20f),3*S);
         Outline(B,A,C.CopyWithNewOpacity(.22f),1,3*S);
         B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C.CopyWithNewOpacity(.80f),S);
-        const bool Chosen=V.Selected==I.Id;
+        const bool Chosen=V.Selected==I.Id || I.OfferedInPlace>0;
         if (bHover || Chosen)
         {
             B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*S);
@@ -867,6 +870,8 @@ namespace
             if (Share>0) B.Panel(Track.X,Track.Y,Track.W*Share,Track.H,Cyan,1.5f*S);
         }
         if (I.Wait>0) Cooldown(B,A,I);
+        if (I.OfferedInPlace)
+            B.DrawLabel(FString::Printf(TEXT("%d / %d"),I.OfferedInPlace,I.Count),A.CX(),A.Y+A.H-13*S,16*S,Lime,A.W-6*S,1,EFace::Label,0,Shadow);
         if ((I.Count>1 || I.bCash) && Count.IsEmpty())
             B.DrawLabel(I.bCash ? Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
         if (!Key.IsEmpty())
@@ -1085,7 +1090,7 @@ namespace
             {
                 B.DrawLabel(V.PackName,Right,Panel.Y+28*S,17*S,Pale,Span*.55f,2,EFace::Name,0);
                 const auto* Focus=Over.Zone==EZone::External ? Find(V.External,Over.Id) :
-                    Over.Zone==EZone::Pack ? Find(V.Pack,Over.Id) : nullptr;
+                    Over.Zone==EZone::Pack ? Find(V.Pack,Over.Id) : Visible(V,Over.Id);
                 if (Focus)
                 {
                     B.DrawLabel(Focus->Name,Left,Y+13*S,25*S,Shade(*Focus),Span*.7f,0,EFace::Name,0);
@@ -1127,7 +1132,7 @@ namespace
                     PryorsKeyArt::Key(B,Left,MidY,26*S,26*S,15*S,TEXT("–"),.48f);
                     B.DrawLabel(TEXT("Sell"),Left+35*S,MidY,CaptionSize*S,Pale,115*S,0,EFace::Name,0);
                 }
-                if (V.bFenceCanAdd || !V.External.IsEmpty())
+                if (V.bFenceCanAdd || V.FenceQuote>0)
                     KeyCap(B,L,L.Actions[0].X,TEXT("1×"),V.bFenceHasValuables ? TEXT("Select loot") : V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer"),Over.Zone==EZone::Action && Over.Cell==0);
             }
             return;
@@ -1176,9 +1181,6 @@ namespace
         const float S=L.S;
         Veil(B,L,L.Equipment);
         Heading(B,L,L.Equipment,TEXT("Equipment"));
-        if (V.Mode==EMode::Fence)
-            B.DrawLabel(TEXT("Protected"),L.Equipment.X+L.Equipment.W-Pad*S,L.Equipment.Y+28*S,
-                16*S,Pale,L.Equipment.W*.39f,2,EFace::Label,0);
         static const TCHAR* const Names[]={TEXT("Primary"),TEXT("Secondary##weapon"),TEXT("Vest"),TEXT("Backpack")};
         const auto Plain=[&](const FArea& A,bool bHover)
         {
@@ -1440,7 +1442,7 @@ namespace
         if (V.Mode==EMode::Fence)
         {
             if (V.bCanDrop)
-                Highlight(B,L,CellArea(V.bFromOffer ? L.PackGrid : L.ExternalGrid,I->Cell,L.G,I->Width,I->Height),true);
+                Highlight(B,L,V.bFromOffer ? L.PackGrid : L.ExternalGrid,true);
         }
         else if (Over.Zone==EZone::Hotbar) Highlight(B,L,L.Keys[Over.Cell],V.bCanDrop);
         else if (Over.Zone==EZone::Equipment) Highlight(B,L,L.Slot(Over.Cell),V.bCanDrop);

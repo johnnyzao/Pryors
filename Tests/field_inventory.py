@@ -970,6 +970,7 @@ def main():
     parser.add_argument("--ammo", action="store_true", help="Exercise ammunition stacks and their pictures")
     parser.add_argument("--pouch", action="store_true", help="Exercise the pouch in its three rarities")
     parser.add_argument("--city-loss", action="store_true", help="Civilian death, arrest and criminal death in PortoGaia")
+    parser.add_argument("--fence", action="store_true", help="Sell the complete TestZone kit at the truck")
     parser.add_argument("--testzone-death", action="store_true", help="What a death takes in the TestZone")
     parser.add_argument("--delete-items", action="store_true")
     parser.add_argument("--reload", action="store_true", help="Reload every weapon from the backpack")
@@ -989,7 +990,7 @@ def main():
     with tempfile.TemporaryDirectory(prefix="field-inventory-", dir=OUTPUT) as temporary:
         folder = Path(temporary)
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
-        testzone = args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
+        testzone = args.fence or args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
         testzone = testzone or args.car_reload or args.reveal
         if not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
@@ -1005,6 +1006,9 @@ def main():
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-PryorsBayProbe={folder / 'field.cmd'}", "-PryorsFieldTest",
         ]
+        if args.fence:
+            command[command.index("-NoSound")] = "-AudioMixer"
+            command.append("-SellerAudioTest")
         if args.car_reload:
             command[command.index("-RenderOffscreen")] = "-NullRHI"
         if args.delete_items:
@@ -1119,6 +1123,52 @@ def main():
             elif args.city_loss:
                 probe.run("cityloss")
                 print("PASS / city civilian inventory, arrest equipment and criminal death bag", flush=True)
+            elif args.fence:
+                probe.run("state", timeout=180)
+                probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+                probe.run("fence setup")
+                time.sleep(.5)
+                opened = probe.tap("E")
+                assert opened["view"] == 5 and opened["primary"], opened
+                probe.screenshot(args.capture, "truck")
+                probe.press("pouch", 0, "left")
+                probe.run("fence unit")
+                probe.key("LeftControl", True)
+                probe.press("pouch", 0, "left")
+                probe.run("fence stack")
+                assert probe.press("external", 0, "left")["external"] == 0
+                probe.key("LeftControl", False)
+                assert probe.press("equipment", 0, "left")["external"] == 1
+                assert probe.press("hotbar", 2, "left")["external"] == 2
+                assert probe.press("pouch", 0, "left")["external"] == 3
+                assert probe.press("equipment", 4, "left")["external"] == 4
+                probe.screenshot(args.capture, "gear")
+                assert probe.tap("Escape")["view"] == 0
+                for _ in range(2):
+                    time.sleep(1.5)
+                    assert probe.tap("E")["external"] == 0
+                    time.sleep(1.5)
+                    assert probe.tap("Escape")["view"] == 0
+                time.sleep(1.5)
+                assert probe.tap("E")["primary"] == opened["primary"]
+                probe.press("action", 0, "left")
+                probe.run("fence all")
+                probe.screenshot(args.capture, "all")
+                assert probe.press("action", 0, "left")["external"] == 0
+                probe.press("action", 0, "left")
+                probe.run("fence all")
+                assert probe.tap("E")["view"] == 0
+                probe.run("fence sold")
+                time.sleep(2.5)
+                probe.run("fence sold")
+                log = probe.log_file.read_text(encoding="utf8", errors="replace")
+                events = re.findall(r"SELLER_(?:AUDIO|DIALOGUE) .*", log)
+                expected = [f"SELLER_DIALOGUE Seller_{event}{index} voice=1"
+                            for index in (1, 2, 3) for event in ("Open", "Leave")]
+                expected.extend(["SELLER_DIALOGUE Seller_Open1 voice=1", "SELLER_AUDIO cash=1 voice=1 line=1"])
+                assert events == expected, events
+                print(*events, sep="\n")
+                print("PASS / instant sale of the full kit, shortcuts, pouch, cancellation and seller audio")
             elif args.testzone_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")

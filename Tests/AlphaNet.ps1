@@ -4,7 +4,7 @@
 # Use -Executable with the packaged Pryors/Binaries/Win64/Pryors.exe to test the delivery itself.
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17994,[ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
+    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$SellerAudio,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pryors.uproject'
@@ -33,6 +33,9 @@ function Start-AlphaPeer([string]$role) {
     $map='/Game/Pryors/Maps/Menu'
     if ($TeamsOnly -or $Cars -or $Sales -or $Cargo) {
         if ($Sales) { $options+=' -TestRoomSales' }
+        if ($Sales -and $SellerAudio -and $role -eq 'guest') {
+            $options=$options.Replace(' -NoSound ', ' -AudioMixer -SellerAudioTest ')
+        }
         if ($Cargo) { $options+=' -TestRoomCargo' }
         if ($Cars) { $options+=' -TestRoomCars' }
         $map='/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'
@@ -85,6 +88,20 @@ try {
     Wait-AlphaLine guest 'ALPHA_NET DONE' 90
     foreach ($role in $jobs.Keys) {
         Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'ALPHA_NET (OK|entries).*' | ForEach-Object { $_.Matches[0].Value }
+    }
+    if ($Sales -and $SellerAudio) {
+        $dialogue=@(Select-String -LiteralPath (Join-Path $dir 'guest.log') -Pattern 'SELLER_DIALOGUE .*')
+        if ($dialogue.Count -ne 3) { throw "Expected three greetings and no farewell, heard $($dialogue.Count)" }
+        $events=Select-String -LiteralPath (Join-Path $dir 'guest.log') -Pattern 'SELLER_AUDIO .*'
+        if ($events.Count -ne 3) { throw "Expected three sale sounds, heard $($events.Count)" }
+        for ($i=0; $i -lt 3; $i++) {
+            $greeting=$dialogue[$i].Matches[0].Value
+            if ($greeting -ne "SELLER_DIALOGUE Seller_Open$($i+1) voice=1") { throw "Unexpected greeting $greeting" }
+            Write-Output $greeting
+            $line=$events[$i].Matches[0].Value
+            if ($line -ne "SELLER_AUDIO cash=1 voice=1 line=$($i+1)") { throw "Unexpected seller event $line" }
+            Write-Output $line
+        }
     }
     Write-Output "PASS TestZone room, requested lag $LagMs ms"
     $passed=$true
