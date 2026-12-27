@@ -7,7 +7,9 @@
 #include "PryorsPlayerState.h"
 #include "PryorsCar.h"
 #include "PryorsStudio.h"
+#include "Algo/AnyOf.h"
 #include "Misc/PackageName.h"
+#include "Misc/ScopeExit.h"
 #include "PryorsText.h"
 #include "PryorsTide.h"
 #include "PryorsKeys.h"
@@ -76,6 +78,9 @@ namespace
 
     const FItem* Visible(const FView& V,int32 Id)
     {
+        // A split stack is on both sides: the offered part answers when it is the one chosen.
+        if (V.bFromOffer)
+            if (const auto* Item=Find(V.External,Id)) return Item;
         if (Id && V.Mode==EMode::Fence && V.PackItem.Id==Id) return &V.PackItem;
         if (const auto* Item=Find(V.Pack,Id)) return Item;
         if (const auto* Item=Find(V.Equipment,Id)) return Item;
@@ -297,6 +302,8 @@ namespace
         // Where an item is drawn, for its information panel.
         FArea Place(const FView& V,const FItem& I) const
         {
+            if (V.bFromOffer && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
+            if (V.Mode==EMode::Fence && I.Id && I.Id==V.PackItem.Id && !Find(V.External,I.Id)) return Mounts[3];
             if (Find(V.Pack,I.Id)) return CellArea(PackGrid,I.Cell,G,I.Width,I.Height);
             if (Find(V.Store,I.Id)) return CellArea(StoreGrid,I.Cell,G,I.Width,I.Height);
             if (V.Mode!=EMode::Player && Find(V.External,I.Id)) return CellArea(ExternalGrid,I.Cell,G,I.Width,I.Height);
@@ -1252,6 +1259,59 @@ namespace
         KeyCap(B,L,L.Actions[1].X,PryorsKeys::Name(EKeys::Escape),TEXT("Close"),Hover);
     }
 
+    // Place and size of the information card, with its buttons when it stays open.
+    struct FTip
+    {
+        FArea Area;
+        float S=1, Units=0;
+        FArea Buttons[FView::CardCount];
+    };
+
+    FTip TipFor(const FView& V,const FLayout& L,const FItem& I,float Width,float Height)
+    {
+        constexpr float Row=34,Between=6,Foot=16;
+        const bool Weapon=I.Ammo.Capacity>0 && Algo::AnyOf(Shipyard::Designs,[&I](const auto& Design){ return I.Name==Design.Name; });
+        const bool HasDetail=!I.Detail.IsEmpty() && I.Detail!=I.Name;
+        FTip Tip;
+        Tip.Units=Weapon ? 409.f : 44+12+(HasDetail ? 34 : 0)+26+14;
+        int32 Count=0;
+        if (V.Card==I.Id) for (const auto& Name : V.CardActions) if (!Name.IsEmpty()) ++Count;
+        const int32 Lines=(Count+1)/2;
+        const float Total=Tip.Units+(Lines ? Lines*Row+(Lines-1)*Between+Foot : 0.f);
+        const float CardWidth=Weapon ? 343.f : Study::TipW;
+        const float S=Tip.S=FMath::Min3(L.S,Width/(CardWidth+12),Height/(Total+12));
+        const float W=CardWidth*S,H=Total*S;
+        const FArea At=L.Place(V,I);
+        float X=At.X+At.W+10*S;
+        if (X+W>Width-6*S) X=At.X-W-10*S;
+        Tip.Area={FMath::Clamp(X,6*S,Width-W-6*S),FMath::Clamp(At.Y,6*S,Height-H-6*S),W,H};
+        const float Half=(W-(32+Between)*S)*.5f;
+        int32 N=0;
+        for (int32 K=0;K<FView::CardCount && Count;++K)
+        {
+            if (V.CardActions[K].IsEmpty()) continue;
+            // An odd last button takes the whole line.
+            const bool Wide=N==Count-1 && N%2==0;
+            Tip.Buttons[K]={Tip.Area.X+16*S+(N%2)*(Half+Between*S),Tip.Area.Y+(Tip.Units+N/2*(Row+Between))*S,
+                Wide ? W-32*S : Half,Row*S};
+            ++N;
+        }
+        return Tip;
+    }
+
+    void DrawCardButtons(const FClay& B,const FView& V,const FTip& Tip,const FHit& Over)
+    {
+        for (int32 K=0;K<FView::CardCount;++K)
+        {
+            const auto& A=Tip.Buttons[K];
+            if (A.W<=0) continue;
+            const bool Hot=Over.Zone==EZone::Card && Over.Cell==K;
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,Hot ? .20f : .07f),3*Tip.S);
+            const auto Ink=K==FView::CardDelete && Hot ? Alert : White.CopyWithNewOpacity(Hot ? 1.f : .82f);
+            B.DrawLabel(V.CardActions[K],A.CX(),A.CY(),18*Tip.S,Ink,A.W-12*Tip.S,1,EFace::Name,0);
+        }
+    }
+
     // Information panel beside the object under the pointer: name, rarity, description, the figures that matter
     // and how to move it.
     void DrawTip(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
@@ -1264,14 +1324,14 @@ namespace
         static bool bOn=false;
         const double Now=FPlatformTime::Seconds();
         // The hovered destination can cover the source that just refused a move.
-        if (!V.Pulses.IsEmpty())
+        if (!V.Card && !V.Pulses.IsEmpty())
         {
             Shown=0;
             bOn=false;
             Changed=Now-Ease;
             return;
         }
-        const int32 Want=!V.Dragged && Over.Id && Visible(V,Over.Id) ? Over.Id : 0;
+        const int32 Want=V.Card ? V.Card : !V.Dragged && Over.Id && Visible(V,Over.Id) ? Over.Id : 0;
         if ((Want!=0)!=bOn)
         {
             const float Done=FMath::Clamp(float((Now-Changed)/Ease),0.f,1.f);
@@ -1295,18 +1355,11 @@ namespace
                 if (I->Name==Shipyard::Designs[N].Name) { Model=N; break; }
         const bool Weapon=Model!=INDEX_NONE;
         const bool HasDetail=!I->Detail.IsEmpty() && I->Detail!=I->Name;
-        const float Units=Weapon ? 409.f : 44+12+(HasDetail ? 34 : 0)+26+14;
-        const float CardWidth=Weapon ? 343.f : Study::TipW;
-        const float S=FMath::Min3(L.S,Width/(CardWidth+12),Height/(Units+12));
-        const float W=CardWidth*S, Inner=W-32*S;
-        const float HeadH=44*S;
-        const float H=Units*S;
-        const FArea At=L.Place(V,*I);
-        float X=At.X+At.W+10*S;
-        if (X+W>Width-6*S) X=At.X-W-10*S;
-        X=FMath::Clamp(X,6*S,Width-W-6*S);
-        const float Y=FMath::Clamp(At.Y+4*S*(1.f-Fade),6*S,Height-H-6*S);
+        const FTip Tip=TipFor(V,L,*I,Width,Height);
+        const float S=Tip.S, W=Tip.Area.W, H=Tip.Area.H, Inner=W-32*S, HeadH=44*S;
+        const float X=Tip.Area.X, Y=Tip.Area.Y+(V.Card ? 0.f : 4*S*(1.f-Fade));
         const FArea A{X,Y,W,H};
+        ON_SCOPE_EXIT { if (V.Card==I->Id) DrawCardButtons(B,V,Tip,Over); };
         const uint32 Tone=Rarities[Rank(*I)];
         const auto C=Paint(Tone);
         if (Weapon)
@@ -1439,7 +1492,22 @@ namespace
     {
         const auto* I=V.bFromOffer ? Find(V.External,V.Dragged) : Visible(V,V.Dragged);
         if (!I) return;
-        if (V.Mode==EMode::Fence)
+        // Every place that takes it, faintly. The colour is only for the one under the pointer.
+        const auto Open=[&](const FArea& A)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*L.S);
+            Outline(B,A,Paint(0xffffff,.34f),1,3*L.S);
+        };
+        for (int32 N=0;N<Columns*Rows;++N)
+        {
+            if (V.PackDrop & (1u<<N)) Open(CellArea(L.PackGrid,N,L.G));
+            if (V.StoreDrop & (1u<<N)) Open(CellArea(L.StoreGrid,N,L.G));
+            if (V.ExternalDrop & (1u<<N)) Open(CellArea(L.ExternalGrid,N,L.G));
+        }
+        for (int32 N=0;N<=PryorsFieldGrid::PouchMount;++N) if (V.MountDrop & (1u<<N)) Open(L.Slot(N));
+        for (int32 N=0;N<PryorsFieldGrid::PouchCapacity;++N) if (V.PouchDrop & (1u<<N)) Open(L.Spaces[N]);
+        for (int32 N=Study::QuickFirst;N<MaxKeys;++N) if (V.KeyDrop & (1u<<N)) Open(L.Keys[N]);
+        if (V.Mode==EMode::Fence && (V.bFromOffer || Over.Zone==EZone::External))
         {
             if (V.bCanDrop)
                 Highlight(B,L,V.bFromOffer ? L.PackGrid : L.ExternalGrid,true);
@@ -1480,7 +1548,29 @@ FLinearColor RarityColour(int32 Rarity)
 FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
 {
     if (Width<=0 || Height<=0) return {};
-    return FLayout(View,Width,Height).Locate(View,Position);
+    const FLayout Layout(View,Width,Height);
+    // The open card lies over the grids.
+    if (const auto* Item=View.Card ? Visible(View,View.Card) : nullptr)
+    {
+        const FTip Tip=TipFor(View,Layout,*Item,Width,Height);
+        for (int32 K=0;K<FView::CardCount;++K)
+            if (Tip.Buttons[K].Contains(Position)) return {EZone::Card,K,0};
+        if (Tip.Area.Contains(Position)) return {EZone::Card,INDEX_NONE,0};
+    }
+    return Layout.Locate(View,Position);
+}
+
+PryorsTide::FLayout SplitDialog(float Width,float Height)
+{
+    auto Modal=PryorsTide::Centered(Width,Height);
+    Modal.Extra=50.f;
+    return Modal;
+}
+
+PryorsTide::FButton SplitBar(float Width,float Height)
+{
+    const auto Modal=SplitDialog(Width,Height);
+    return {Modal.X-148*Modal.Scale,Modal.Y+24*Modal.Scale,296*Modal.Scale,22*Modal.Scale};
 }
 
 void DrawCarDraw(const PryorsHUDCanvas::FClay& B,float Width,float Height,const FPryorsBlockShop& Shop)
@@ -1595,9 +1685,9 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
 {
     if (Width<=0 || Height<=0) return;
     const FLayout Layout(View,Width,Height);
-    const FHit Over=Layout.Locate(View,View.Cursor);
+    const FHit Over=Hit(View,Width,Height,View.Cursor);
     static PryorsTide::FEntrance Entrance;
-    const float Entry=Entrance.Update(View.PendingDelete);
+    const float Entry=Entrance.Update(View.PendingDelete ? View.PendingDelete : View.Split);
     if (View.Mode==EMode::Closed) DrawClosedBar(Board,View,Layout);
     else
     {
@@ -1606,11 +1696,12 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
         else DrawEquipment(Board,View,Layout,Over);
         DrawGrid(Board,View,Layout,EZone::Pack,Over);
         if (View.Mode!=EMode::Player && View.PackAction.IsEmpty()) DrawGrid(Board,View,Layout,EZone::External,Over);
-        if (View.PendingDelete)
+        if (View.PendingDelete || View.Split)
         {
-            const auto* Item=Visible(View,View.PendingDelete);
+            const bool bSplit=!View.PendingDelete;
+            const auto* Item=Visible(View,bSplit ? View.Split : View.PendingDelete);
             if (!Item) return;
-            auto Modal=PryorsTide::Centered(Width,Height);
+            auto Modal=bSplit ? SplitDialog(Width,Height) : PryorsTide::Centered(Width,Height);
             Modal.Entry=Entry;
             const float X=Modal.X,Y=Modal.Y,S=Modal.Scale;
             const auto Box=[&](float Left,float Top,float W,float H,FLinearColor Color,float Radius)
@@ -1628,13 +1719,36 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
             const FArea IconRoom{X-30*S,Y-94*S+17*S*(1-Entry),60*S,60*S};
             if (Item->Cutout) FitWeapon(Board,Item->Cutout,IconRoom,FLinearColor::White.CopyWithNewOpacity(Entry));
             else Art(Board,*Item,IconRoom,false);
+            if (bSplit)
+            {
+                const auto Amount=[&](int32 Units){ return Item->bCash ? TEXT("$")+Thousands(Units) : FString::FromInt(Units); };
+                PryorsTide::Heading(Modal,TEXT("Split stack"),Caps(Item->Name),false,Box,Text);
+                const auto Bar=SplitBar(Width,Height);
+                const float Mid=Bar.Y+Bar.H*.5f;
+                const float Share=View.SplitTotal>2 ? float(View.SplitCount-1)/(View.SplitTotal-2) : .5f;
+                const auto Tone=PryorsInk::Bone;
+                Board.Panel(Bar.X,Mid-2*S,Bar.W,4*S,White.CopyWithNewOpacity(.22f*Entry),2*S);
+                Board.Panel(Bar.X,Mid-2*S,Bar.W*Share,4*S,Tone.CopyWithNewOpacity(Entry),2*S);
+                Board.Panel(Bar.X+Bar.W*Share-3*S,Mid-9*S,6*S,18*S,White.CopyWithNewOpacity(Entry),2*S);
+                const float Line=Mid+22*S;
+                const auto Side=[&](const TCHAR* Name,int32 Units,float X0,int32 Align,FLinearColor Ink)
+                {
+                    Board.DrawLabel(PryorsText::Show(Name)+TEXT(" ")+Amount(Units),X0,Line,17*S,Ink.CopyWithNewOpacity(Entry),
+                        Bar.W*.48f,Align,EFace::Label,0);
+                };
+                Side(TEXT("Keep##units"),View.SplitTotal-View.SplitCount,Bar.X,0,White.CopyWithNewOpacity(.75f));
+                Side(TEXT("Move##units"),View.SplitCount,Bar.X+Bar.W,2,White);
+                PryorsTide::Action(Modal,TEXT("E  Split"),true,Modal.Button(true).Contains(View.Cursor),Box,Text);
+                PryorsTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
+                return;
+            }
             PryorsTide::Heading(Modal,TEXT("Permanently delete this item?"),
                 Caps(Item->Name)+FString::Printf(TEXT(" × %d"),Item->Count),true,Box,Text);
             PryorsTide::Action(Modal,TEXT("E  Delete"),true,Modal.Button(true).Contains(View.Cursor),Box,Text);
             PryorsTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(View.Cursor),Box,Text);
             return;
         }
-        if (View.Mode!=EMode::Fence) DrawTip(Board,View,Layout,Over,Width,Height);
+        DrawTip(Board,View,Layout,Over,Width,Height);
         if (View.Dragged) DrawDrag(Board,View,Layout,Over);
     }
 }

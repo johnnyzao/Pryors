@@ -225,6 +225,8 @@ public:
     // One press empties a shelf or a gold cart into the backpack.
     UFUNCTION(Server,Reliable) void ServerEmptyShelf(class APryorsFieldCache* Shelf);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
+    // Moves only part of a stack.
+    UFUNCTION(Server,Reliable) void ServerFieldSplit(int32 Request,int32 Item,uint8 Zone,int32 Cell,int32 Count);
     UFUNCTION(Server,Reliable) void ServerFieldUse(int32 Item,double ObservedReloadEnd=0.0);
     UFUNCTION(Client,Reliable) void ClientFieldAccess(int32 Request,uint8 Mode);
     PryorsTrade::Goods Goods() const { return {Cloth,Watches}; }
@@ -377,6 +379,17 @@ private:
     FVector2D FieldPressPoint=FVector2D::ZeroVector;
     FIntPoint FieldGrabOffset=FIntPoint::ZeroValue;
     bool bFieldPointerDown=false;
+    // Object whose card stays open with its buttons.
+    int32 FieldCard=0;
+    // At the seller, whether that card was opened on the offer.
+    bool bFieldCardOffer=false;
+    // Quantity being chosen for part of a stack, and where it goes: the first free place there.
+    struct FFieldSplit { int32 Id=0,Count=0,Total=0; uint8 Zone=0; bool bSliding=false; } FieldSplit;
+    // Part just left in a container: it comes from the player's hand, so no reel stops for it.
+    struct FFieldPlaced { uint8 Kind=0; int32 Count=0; double At=-1; } FieldPlaced;
+    // Last object asked for by the quick move, so a click does not repeat it.
+    int32 FieldAsked=0;
+    double FieldAskedAt=0;
     // Quick move held down: the modifier plus the left button passes every object of one grid under the pointer.
     FKey FieldSweepKey;
     uint8 FieldSweepFrom=0,FieldSweepTo=0;
@@ -407,6 +420,18 @@ private:
     void FieldSweepTick();
     void FieldQueueTick();
     void EndFieldSweep();
+    void FieldSplitTick();
+    void CloseFieldCard();
+    void ClickFieldItem(uint8 FromZone,int32 Id,int32 Cell);
+    void DiscardFieldItem(int32 Id);
+    // Asks how many units go.
+    void BeginFieldSplit(int32 Id);
+    // At the seller: how many units of an object are on offer, and changing that number.
+    int32 FenceOffered(int32 Id) const;
+    void OfferFieldItem(int32 Id,int32 Units);
+    bool LootsFurniture() const;
+    bool FieldSplitInput(const FInputKeyEventArgs& Args);
+    void SlideFieldSplit();
     void SetFieldMode(uint8 Mode);
     void RequestField(uint8 Mode,AActor* Target=nullptr);
     bool BeginField(APryorsCharacter& Runner,bool bHardcore=false);
@@ -418,6 +443,11 @@ private:
     void FieldDefaultWeapon(APryorsCharacter& Runner);
     // A move returns the receiving stack id, or zero when refused.
     int32 MoveFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell);
+    // Trades places with the only object under the drop. Zero when it cannot.
+    int32 SwapFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell);
+    int32 SplitFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell,int32 Count);
+    // Server only, during one move: the object that is about to leave the destination, and the stack a split came from.
+    int32 FieldLeaving=0,FieldOrigin=0;
     UFUNCTION(Client,Reliable) void ClientFieldResult(int32 Request,int32 ItemId,bool bAccepted);
     void PulseFieldItem(int32 ItemId,bool bAccepted);
     struct FFieldPulse { double Started; bool bAccepted; };

@@ -1,6 +1,7 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsShops.h"
 #include "Heists/TierTwo.h"
+#include "Heists/HeistCapacity.h"
 #include "PryorsShipyard.h"
 #include "PryorsTrade.h"
 #include "PryorsCaldera.h"
@@ -279,6 +280,105 @@ int32 PryorsFieldGrid::FirstFit(const TArray<FPryorsFieldItem>& Items,const FPry
     for (int32 Cell=0;Cell<Capacity;++Cell)
         if (CanPlace(Items,Item,Cell,IgnoreId)) return Cell;
     return INDEX_NONE;
+}
+
+int32 PryorsFieldGrid::Occupant(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell)
+{
+    const FTraits Shape=Traits(Item.Kind);
+    if (!Fits(Cell,Shape)) return 0;
+    int32 Found=0;
+    for (const auto& Present : Items)
+    {
+        if (Present.Id==Item.Id || Present.Cell==HotbarCell || !Overlaps(Cell,Shape,Present.Cell,Traits(Present.Kind))) continue;
+        if (Found) return 0;
+        Found=Present.Id;
+    }
+    return Found;
+}
+
+namespace
+{
+    // Whether every object of a grid lies inside its container without touching another.
+    bool LaidWithin(const TArray<FPryorsFieldItem>& Items,int32 Cells)
+    {
+        using namespace PryorsFieldGrid;
+        BayHeists::StockGrid Grid{Cells==SeatCells ? Capacity : Cells};
+        for (const auto& Item : Items)
+        {
+            if (Item.Cell==HotbarCell) continue;
+            const FTraits Shape=Traits(Item.Kind);
+            if ((Cells==SeatCells && !FitsUnderSeat(Item.Kind,Item.Cell)) || !Grid.Place(Item.Cell,Shape.Width,Shape.Height)) return false;
+        }
+        return true;
+    }
+
+    void TakeOut(TArray<FPryorsFieldItem>& Items,int32 Id)
+    {
+        Items.RemoveAll([Id](const FPryorsFieldItem& Item){ return Item.Id==Id; });
+    }
+}
+
+bool PryorsFieldGrid::CanSwap(const TArray<FPryorsFieldItem>& From,int32 FromCells,const TArray<FPryorsFieldItem>& To,int32 ToCells,
+    const FPryorsFieldItem& Item,int32 Cell)
+{
+    const int32 OtherId=Occupant(To,Item,Cell);
+    if (!OtherId || Item.Cell==HotbarCell || (Cell==Item.Cell && &From==&To)) return false;
+    const auto Other=*To.FindByPredicate([OtherId](const FPryorsFieldItem& P){ return P.Id==OtherId; });
+    if (Item.Kind==Case || Other.Kind==Case) return false;
+    auto Moved=Item,Back=Other;
+    Moved.Cell=uint8(Cell);
+    Back.Cell=Item.Cell;
+    auto NextTo=To;
+    TakeOut(NextTo,OtherId);
+    if (&From==&To)
+    {
+        TakeOut(NextTo,Item.Id);
+        NextTo.Add(Moved);
+        NextTo.Add(Back);
+        return LaidWithin(NextTo,ToCells);
+    }
+    auto NextFrom=From;
+    TakeOut(NextFrom,Item.Id);
+    NextTo.Add(Moved);
+    NextFrom.Add(Back);
+    return LaidWithin(NextTo,ToCells) && LaidWithin(NextFrom,FromCells);
+}
+
+int32 PryorsFieldGrid::PouchOccupant(const TArray<FPryorsFieldItem>& Pouch,const FPryorsFieldItem& Item,int32 Cell)
+{
+    if (Cell<0 || !FitsPouch(Item.Kind)) return 0;
+    const int32 Size=PouchSize(Item.Kind);
+    if (Size==2) Cell-=Cell%2;
+    int32 Found=0;
+    for (const auto& Present : Pouch)
+    {
+        if (Present.Id==Item.Id || Cell>=Present.Cell+PouchSize(Present.Kind) || Present.Cell>=Cell+Size) continue;
+        if (Found) return 0;
+        Found=Present.Id;
+    }
+    return Found;
+}
+
+bool PryorsFieldGrid::CanSwapPouch(const TArray<FPryorsFieldItem>& Grid,int32 GridCells,const FPryorsFieldItem& Stored,int32 PouchCell,
+    const TArray<FPryorsFieldItem>& Pouch,int32 Spaces,const FPryorsFieldItem& Pouched,int32 GridCell)
+{
+    // Notes only leave the pouch to pay, or at home.
+    if (Pouched.Kind==Cash || Stored.Cell==HotbarCell || PouchCell<0 || GridCell<0) return false;
+    auto NextPouch=Pouch;
+    auto NextGrid=Grid;
+    TakeOut(NextPouch,Pouched.Id);
+    TakeOut(NextGrid,Stored.Id);
+    auto Inside=Stored,Outside=Pouched;
+    Inside.bPersonal=false;
+    Outside.Cell=uint8(GridCell);
+    NextGrid.Add(Outside);
+    return PlaceInPouch(NextPouch,Spaces,Inside,PouchCell) && LaidWithin(NextGrid,GridCells);
+}
+
+bool PryorsFieldGrid::SameMount(uint8 First,uint8 Second)
+{
+    return (IsWeapon(First) && IsWeapon(Second) && IsPistol(First)==IsPistol(Second)) ||
+        (IsVest(First) && IsVest(Second)) || (IsPouch(First) && IsPouch(Second));
 }
 
 bool PryorsFieldGrid::Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell)

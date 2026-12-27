@@ -64,6 +64,16 @@ private:
     struct FPulse { int32 Room=INDEX_NONE,Cell=0; bool bOk=false; double At=0; };
     int32 Locker=0;
     FGrab Grab;
+    // The same gestures as the inventory: the open card, the object about to be deleted, the stack being split and the
+    // stroke of the quick move, with the places still waiting for their turn.
+    struct FChosen { int32 Room=INDEX_NONE,Cell=0; };
+    struct FParting : FChosen { int32 Count=0,Total=0; bool bSliding=false; };
+    struct FStroke { int32 Room=INDEX_NONE; FVector2D At=FVector2D::ZeroVector; TArray<int32> Seen; TArray<FChosen> Waiting; double Next=0; };
+    FChosen Opened,Doomed;
+    FParting Parting;
+    FStroke Passing;
+    // Closes the dialog or the card on screen. False when there was none.
+    bool Dismiss();
     FPulse Pulse;
     // Opened at the object itself, not at the computer, so leaving closes the panel.
     bool bDirect=false;

@@ -410,16 +410,30 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         V.Selected=Selected->Id;
         V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind) || IsPouch(Selected->Kind);
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
-        if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : TEXT("Take");
-        else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : TEXT("Remove");
+        if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : InSource ? TEXT("Take") : TEXT("Store");
+        else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : InSource ? TEXT("Remove") : TEXT("Store");
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
-        else if (IsUtility(Selected->Kind) || PryorsTrade::TrialKit(Selected->Kind)) V.PrimaryAction=TEXT("Use");
+        else if (IsUtility(Selected->Kind) || PryorsTrade::TrialKit(Selected->Kind)) V.PrimaryAction=TEXT("Use##item");
         else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count &&
-            Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use");
+            Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use##item");
         if (V.Mode==EMode::Player && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
+        if (FieldCard==Selected->Id)
+        {
+            V.Card=FieldCard;
+            V.CardActions[FView::CardMain]=V.PrimaryAction;
+            V.CardActions[FView::CardShortcut]=V.SecondaryAction;
+            if (Selected->Count>1) V.CardActions[FView::CardSplit]=TEXT("Split");
+            if (Selected!=InSource) V.CardActions[FView::CardDelete]=TEXT("Delete##item");
+        }
+    }
+    if (FieldSplit.Id)
+    {
+        V.Split=FieldSplit.Id;
+        V.SplitCount=FieldSplit.Count;
+        V.SplitTotal=FieldSplit.Total;
     }
     float Width=0,Height=0;
     if (FieldMouse(V.Cursor,Width,Height) && bFieldPointerDown && FieldPressed &&
@@ -427,57 +441,6 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     {
         V.Dragged=FieldPressed;
         V.GrabOffset=FieldGrabOffset;
-    }
-    if (V.Dragged && !bFenceOpen)
-    {
-        if (V.Mode==EMode::Loot && FieldContainerCells==2)
-            if (const auto* Held=Find(FieldPack,FieldPressed))
-                V.ExternalMask=ContainerGrid.Slots(Describe(Held->Kind).Height);
-        V.GrabOffset=FieldGrabOffset;
-        const FHit Target=Hit(V,Width,Height,V.Cursor);
-        const auto* Item=Find(FieldPack,FieldPressed);
-        if (!Item) Item=Find(FieldEquipment,FieldPressed);
-        if (!Item) Item=Find(FieldPouch,FieldPressed);
-        if (!Item) Item=Find(FieldExternal,FieldPressed);
-        if (Item)
-        {
-            const int32 Cell=TargetCell(Target,FieldGrabOffset);
-            if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
-            {
-                const auto& Dest=Target.Zone==EZone::Pack ? FieldPack : FieldExternal;
-                const bool Seat=Target.Zone==EZone::External && V.Mode==EMode::Vehicle && FieldTitle==TEXT("Underseat storage");
-                // Whatever goes into a container stops being personal, so it joins the stacks there.
-                FPryorsFieldItem Moving=*Item;
-                if (Target.Zone==EZone::External) Moving.bPersonal=false;
-                V.bCanDrop=Cell>=0 && (!Seat || FitsUnderSeat(Item->Kind,Cell)) && (CanPlace(Dest,*Item,Cell,Item->Id) || FindStack(Dest,Moving,Cell)!=INDEX_NONE);
-                if (Target.Zone==EZone::External && V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows)
-                    V.bCanDrop=Cell>=0 && BayHeists::PlanDeposit(FieldContainerCells,Dest,*Item,Cell,
-                        Find(FieldExternal,Item->Id)!=nullptr,Describe,StackLimit,FindStack).Allowed;
-                // Never over an item still closed.
-                if (V.bCanDrop && Target.Zone==EZone::External)
-                {
-                    const auto Def=Describe(Item->Kind);
-                    const int32 X=Cell%Columns,Y=Cell/Columns;
-                    V.bCanDrop=!FieldClosed.ContainsByPredicate([&](const FPryorsClosedItem& Entry)
-                    {
-                        const int32 EX=Entry.Cell%Columns,EY=Entry.Cell/Columns;
-                        return X<EX+Entry.Width && EX<X+Def.Width && Y<EY+Entry.Height && EY<Y+Def.Height;
-                    });
-                }
-            }
-            else if (Target.Zone==EZone::Equipment)
-            {
-                const bool ExternalWeapon=(V.Mode==EMode::Loot || V.Mode==EMode::Vehicle) &&
-                    IsWeapon(Item->Kind) && Find(FieldExternal,Item->Id);
-                V.bCanDrop=(V.Mode==EMode::Player || ExternalWeapon) && (Target.Cell==2 ? IsVest(Item->Kind) :
-                    Target.Cell==PouchMount ? IsPouch(Item->Kind) && FitsPouchLimits(FieldPouch,PouchSpaces(Item->Kind)) :
-                    IsWeapon(Item->Kind) && Target.Cell==(IsPistol(Item->Kind) ? 1 : 0));
-            }
-            else if (Target.Zone==EZone::Pouch) V.bCanDrop=CanPouch(FieldPouch,V.PouchSpaces,*Item,Target.Cell);
-            else if (Target.Zone==EZone::Hotbar)
-                V.bCanDrop=Find(FieldExternal,FieldPressed) ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Target.Cell) :
-                    CanBindShortcut(FieldShortcuts,FieldCarried(),FieldEquipment,*Item,Target.Cell);
-        }
     }
     if (bFenceOpen)
     {
@@ -578,8 +541,126 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         {
             V.bFromOffer=Hit(V,Width,Height,FieldPressPoint).Zone==EZone::External;
             const auto Destination=Hit(V,Width,Height,V.Cursor).Zone;
+            const auto* Lot=Find(StockItems,V.Dragged);
             V.bCanDrop=V.bFromOffer ? Destination==EZone::Pack || Destination==EZone::Equipment ||
-                Destination==EZone::Hotbar || Destination==EZone::Pouch : Destination==EZone::External;
+                Destination==EZone::Hotbar || Destination==EZone::Pouch :
+                Destination==EZone::External && Lot && FencePrice(*Lot,Point)>0;
+            if (V.bFromOffer) V.PackDrop=MAX_uint32;
+            else if (Lot && FencePrice(*Lot,Point)>0) V.ExternalDrop=MAX_uint32;
+        }
+        if (const auto* Lot=FieldCard ? Find(StockItems,FieldCard) : nullptr)
+        {
+            const bool bPriced=FencePrice(*Lot,Point)>0;
+            V.Card=FieldCard;
+            V.bFromOffer=bFieldCardOffer;
+            V.CardActions[FView::CardMain]=!bPriced ? TEXT("") : bFieldCardOffer ? TEXT("Return") : TEXT("Sell");
+            V.CardActions[FView::CardSplit]=bPriced && Lot->Count>1 ? TEXT("Split") : TEXT("");
+            V.CardActions[FView::CardDelete]=Lot->Id>0 ? TEXT("Delete##item") : TEXT("");
+        }
+    }
+    if (V.Dragged && !V.bFromOffer)
+    {
+        if (V.Mode==EMode::Loot && FieldContainerCells==2)
+            if (const auto* Held=Find(FieldPack,FieldPressed))
+                V.ExternalMask=ContainerGrid.Slots(Describe(Held->Kind).Height);
+        V.GrabOffset=FieldGrabOffset;
+        const FHit Target=Hit(V,Width,Height,V.Cursor);
+        const auto* Item=Find(FieldPack,FieldPressed);
+        const auto* From=Item ? &FieldPack : nullptr;
+        if (!Item && (Item=Find(FieldEquipment,FieldPressed))) From=&FieldEquipment;
+        if (!Item && (Item=Find(FieldPouch,FieldPressed))) From=&FieldPouch;
+        if (!Item && (Item=Find(FieldExternal,FieldPressed))) From=&FieldExternal;
+        if (Item)
+        {
+            const auto Def=Describe(Item->Kind);
+            const bool bSeat=V.Mode==EMode::Vehicle && FieldTitle==TEXT("Underseat storage");
+            const bool bSource=V.Mode==EMode::Loot || V.Mode==EMode::Vehicle;
+            const bool bOwn=V.Mode==EMode::Player || V.Mode==EMode::Fence;
+            const bool bSmall=V.Mode==EMode::Loot && FieldContainerCells<Columns*Rows;
+            const int32 Ignored=Item->Id;
+            // Whatever goes into a container stops being personal, so it joins the stacks there.
+            FPryorsFieldItem Outgoing=*Item;
+            Outgoing.bPersonal=false;
+            const auto Closed=[&](int32 Cell)
+            {
+                // Never over an item still closed.
+                const int32 X=Cell%Columns,Y=Cell/Columns;
+                return FieldClosed.ContainsByPredicate([&](const FPryorsClosedItem& Entry)
+                {
+                    const int32 EX=Entry.Cell%Columns,EY=Entry.Cell/Columns;
+                    return X<EX+Entry.Width && EX<X+Def.Width && Y<EY+Entry.Height && EY<Y+Def.Height;
+                });
+            };
+            const auto Fits=[&](EZone To,int32 Cell)
+            {
+                if (Cell<0) return false;
+                if (To==EZone::Pack) return CanPlace(FieldPack,*Item,Cell,Ignored) || FindStack(FieldPack,*Item,Cell)!=INDEX_NONE;
+                if (bSeat && !FitsUnderSeat(Item->Kind,Cell)) return false;
+                if (bSmall ? !BayHeists::PlanDeposit(FieldContainerCells,FieldExternal,*Item,Cell,
+                        From==&FieldExternal,Describe,StackLimit,FindStack).Allowed :
+                    !CanPlace(FieldExternal,*Item,Cell,Ignored) && FindStack(FieldExternal,Outgoing,Cell)==INDEX_NONE) return false;
+                return !Closed(Cell);
+            };
+            const auto Mounts=[&](int32 Cell)
+            {
+                return (bOwn || (bSource && IsWeapon(Item->Kind) && From==&FieldExternal)) &&
+                    (Cell==2 ? IsVest(Item->Kind) :
+                    Cell==PouchMount ? IsPouch(Item->Kind) && FitsPouchLimits(FieldPouch,PouchSpaces(Item->Kind)) :
+                    IsWeapon(Item->Kind) && Cell==(IsPistol(Item->Kind) ? 1 : 0));
+            };
+            const auto Pouches=[&](int32 Cell){ return CanPouch(FieldPouch,V.PouchSpaces,*Item,Cell); };
+            const auto Carried=FieldCarried();
+            const auto Binds=[&](int32 Cell)
+            {
+                return From==&FieldExternal ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Cell) :
+                    CanBindShortcut(FieldShortcuts,Carried,FieldEquipment,*Item,Cell);
+            };
+            const auto Swaps=[&](int32 Cell)
+            {
+                const auto* To=Target.Zone==EZone::Pack ? &FieldPack : Target.Zone==EZone::Pouch ? &FieldPouch :
+                    Target.Zone==EZone::External && bSource ? &FieldExternal : nullptr;
+                if (!To || Cell<0) return false;
+                const auto* Other=Find(*To,To==&FieldPouch ? PouchOccupant(FieldPouch,*Item,Cell) : Occupant(*To,*Item,Cell));
+                // What is already on offer keeps its place.
+                if (!Other || FenceSelection.Contains(Other->Id)) return false;
+                if (From==&FieldEquipment)
+                    return bOwn && To==&FieldPack && SameMount(Item->Kind,Other->Kind) &&
+                        CanPlace(FieldPack,*Item,Other->Cell,Other->Id) &&
+                        (!IsPouch(Other->Kind) || FitsPouchLimits(FieldPouch,PouchSpaces(Other->Kind)));
+                if (To==&FieldExternal && Closed(Cell)) return false;
+                const auto CellsOf=[&](const TArray<FPryorsFieldItem>* Grid)
+                    { return Grid!=&FieldExternal ? Capacity : bSeat ? SeatCells : int32(FieldContainerCells); };
+                if (To==&FieldPouch) return From!=To && CanSwapPouch(*From,CellsOf(From),*Item,Cell,FieldPouch,V.PouchSpaces,*Other,Item->Cell);
+                if (From==&FieldPouch) return CanSwapPouch(*To,CellsOf(To),*Other,Item->Cell,FieldPouch,V.PouchSpaces,*Item,Cell);
+                return CanSwap(*From,CellsOf(From),*To,CellsOf(To),*Item,Cell);
+            };
+
+            const int32 Cell=TargetCell(Target,FieldGrabOffset);
+            if (Target.Zone==EZone::Pack || (Target.Zone==EZone::External && !bFenceOpen)) V.bCanDrop=Fits(Target.Zone,Cell);
+            else if (Target.Zone==EZone::Equipment) V.bCanDrop=Mounts(Target.Cell);
+            else if (Target.Zone==EZone::Pouch) V.bCanDrop=Pouches(Target.Cell);
+            else if (Target.Zone==EZone::Hotbar) V.bCanDrop=Binds(Target.Cell);
+            if (!V.bCanDrop) V.bCanDrop=Swaps(Cell);
+
+            // Every free place and open stack that takes it. A trade shows only under the pointer.
+            const auto Places=[&](EZone To,const TArray<FPryorsFieldItem>& Grid,uint32 Mask)
+            {
+                uint32 Found=0;
+                for (int32 At=0;At<Capacity;++At)
+                {
+                    const uint32 Room=BayHeists::StockGrid::Mask(At,Def.Width,Def.Height);
+                    if (!Room || (Room & ~Mask) || !Fits(To,At)) continue;
+                    // An open stack counts once, from its own corner.
+                    if (CanPlace(Grid,*Item,At,Ignored) || Grid.ContainsByPredicate([&](const FPryorsFieldItem& P)
+                        { return P.Cell==At && P.Kind==Item->Kind && P.Id!=Item->Id; })) Found|=Room;
+                }
+                return Found;
+            };
+            V.PackDrop=Places(EZone::Pack,FieldPack,MAX_uint32);
+            if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask);
+            for (int32 At=0;At<=PouchMount;++At) if (Mounts(At)) V.MountDrop|=1u<<At;
+            for (int32 At=0;At<V.PouchSpaces;++At) if (Pouches(At)) V.PouchDrop|=1u<<At;
+            for (int32 At=0;At<V.SlotCount;++At) if (Binds(At)) V.KeyDrop|=1u<<At;
         }
     }
     return V;
@@ -601,7 +682,10 @@ void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
     FenceSelection.Reset();
     FenceCounts.Reset();
     FieldLocalMode=ModeValue;
-    FieldPendingDelete=FieldPressed=FieldSelected=0;
+    FieldPendingDelete=FieldPressed=FieldSelected=FieldCard=0;
+    FieldSplit={};
+    FieldPlaced={};
+    FieldAsked=0;
     bFieldPointerDown=false;
     EndFieldSweep();
     FieldQueue.Reset();
@@ -679,6 +763,219 @@ void APryorsPlayerController::FieldButton(int32 Action)
     }
 }
 
+bool APryorsPlayerController::LootsFurniture() const
+{
+    const auto* Box=Cast<APryorsFieldCache>(FieldSource.Get());
+    return FieldLocalMode==Mode(EMode::Loot) && Box && Box->FurnitureIndex!=INDEX_NONE;
+}
+
+void APryorsPlayerController::CloseFieldCard()
+{
+    // The object loses its selection too, or the next click on an empty cell would move it there.
+    if (FieldCard) FieldCard=FieldSelected=0;
+}
+
+void APryorsPlayerController::DiscardFieldItem(int32 Id)
+{
+    const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!Runner || (!Find(FieldPack,Id) && !Find(FieldEquipment,Id) && !Find(FieldPouch,Id)))
+    {
+        PulseFieldItem(Id,false);
+        return;
+    }
+    // It goes whole, also what was on offer.
+    if (bFenceOpen) OfferFieldItem(Id,0);
+    if (Runner->bConfirmDelete)
+    {
+        FieldSelected=FieldPendingDelete=Id;
+        PryorsSfx::Menu(this,PryorsSfx::EMenu::DeleteWarning);
+        return;
+    }
+    ServerFieldDelete(FieldRequest,Id);
+    FieldSelected=0;
+}
+
+void APryorsPlayerController::BeginFieldSplit(int32 Id)
+{
+    EZone To=EZone::Pack;
+    const auto* Item=Find(FieldPack,Id);
+    if (!Item && (Item=Find(FieldPouch,Id))) To=EZone::Pouch;
+    // Loot of a house keeps its identity inside, so its part goes to the backpack.
+    if (!Item && (Item=Find(FieldExternal,Id)) && !LootsFurniture()) To=EZone::External;
+    if (!Item || Item->Count<2) return;
+    FieldSplit={Id,Item->Count/2,Item->Count,Zone(To),false};
+    FieldSelected=FieldCard=0;
+    PryorsSfx::Menu(this,PryorsSfx::EMenu::Latch);
+}
+
+void APryorsPlayerController::SlideFieldSplit()
+{
+    FVector2D Position;
+    float Width=0,Height=0;
+    if (!FieldSplit.Id || !FieldMouse(Position,Width,Height)) return;
+    const auto Bar=SplitBar(Width,Height);
+    const double Share=FMath::Clamp((Position.X-Bar.X)/FMath::Max(1.f,Bar.W),0.,1.);
+    FieldSplit.Count=1+FMath::RoundToInt32(Share*(FieldSplit.Total-2));
+}
+
+bool APryorsPlayerController::FieldSplitInput(const FInputKeyEventArgs& Args)
+{
+    const FKey& Key=Args.Key;
+    const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
+    const bool Step=Press || Args.Event==IE_Repeat;
+    if (Key==EKeys::LeftMouseButton && Args.Event==IE_Released) { FieldSplit.bSliding=false; return true; }
+    // Large stacks, such as notes, go in steps of one hundredth.
+    const int32 Units=FMath::Max(1,FieldSplit.Total/100);
+    int32 Change=0;
+    if (Step && (Key==EKeys::MouseScrollUp || Key==EKeys::Right)) Change=Units;
+    if (Step && (Key==EKeys::MouseScrollDown || Key==EKeys::Left)) Change=-Units;
+    if (Change)
+    {
+        FieldSplit.Count=FMath::Clamp(FieldSplit.Count+Change,1,FieldSplit.Total-1);
+        return true;
+    }
+    bool bConfirm=Args.Event==IE_Pressed && (Key==EKeys::E || Key==EKeys::Enter);
+    bool bCancel=Press && (Key==EKeys::Escape || Key==EKeys::RightMouseButton);
+    FVector2D Position;
+    float Width=0,Height=0;
+    if (Press && Key==EKeys::LeftMouseButton && FieldMouse(Position,Width,Height))
+    {
+        const auto Modal=SplitDialog(Width,Height);
+        if (SplitBar(Width,Height).Contains(Position))
+        {
+            FieldSplit.bSliding=true;
+            SlideFieldSplit();
+        }
+        else if (Modal.Button(true).Contains(Position)) bConfirm=true;
+        else if (Modal.Button(false).Contains(Position)) bCancel=true;
+    }
+    if (!bConfirm && !bCancel) return true;
+    const auto Asked=FieldSplit;
+    FieldSplit={};
+    if (bConfirm && bFenceOpen)
+    {
+        // At the seller the part goes on offer and the rest stays.
+        OfferFieldItem(Asked.Id,Asked.Count);
+        return true;
+    }
+    if (bCancel)
+    {
+        PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+        return true;
+    }
+    TransferCue(this);
+    if (const auto* Item=Asked.Zone==Zone(EZone::External) ? Find(FieldExternal,Asked.Id) : nullptr)
+        FieldPlaced={Item->Kind,Asked.Count,GetWorld()->GetRealTimeSeconds()};
+    ServerFieldSplit(FieldRequest,Asked.Id,Asked.Zone,INDEX_NONE,Asked.Count);
+    return true;
+}
+
+void APryorsPlayerController::FieldSplitTick()
+{
+    if (FieldSplit.Id)
+    {
+        const auto* Item=Find(FieldPack,FieldSplit.Id);
+        if (!Item) Item=Find(FieldPouch,FieldSplit.Id);
+        if (!Item) Item=Find(FieldExternal,FieldSplit.Id);
+        // The stack can change under the dialog, taken by another player or used.
+        if (!FieldOpen() || !Item || Item->Count<2) FieldSplit={};
+        else
+        {
+            FieldSplit.Total=Item->Count;
+            FieldSplit.Count=FMath::Clamp(FieldSplit.Count,1,FieldSplit.Total-1);
+            if (FieldSplit.bSliding) SlideFieldSplit();
+        }
+    }
+}
+
+int32 APryorsPlayerController::FenceOffered(int32 Id) const
+{
+    const int32 Index=FenceSelection.IndexOfByKey(Id);
+    if (Index==INDEX_NONE) return 0;
+    if (FenceCounts.IsValidIndex(Index)) return FenceCounts[Index];
+    const auto StockItems=FenceStock();
+    const auto* Lot=Find(StockItems,Id);
+    return Lot ? Lot->Count : 0;
+}
+
+void APryorsPlayerController::OfferFieldItem(int32 Id,int32 Units)
+{
+    const auto StockItems=FenceStock();
+    const auto* Item=Find(StockItems,Id);
+    if (!Item || FencePrice(*Item)<=0) return;
+    // A whole-stack request may omit the parallel quantities.
+    if (FenceCounts.IsEmpty())
+        for (int32 SelectedId : FenceSelection)
+        {
+            const auto* Lot=Find(StockItems,SelectedId);
+            FenceCounts.Add(Lot ? Lot->Count : 0);
+        }
+    const int32 Index=FenceSelection.IndexOfByKey(Id);
+    const int32 Old=Index==INDEX_NONE ? 0 : FenceCounts[Index];
+    Units=FMath::Clamp(Units,0,Item->Count);
+    if (Old==Units) return;
+    if (Units==0)
+    {
+        FenceSelection.RemoveAt(Index);
+        FenceCounts.RemoveAt(Index);
+    }
+    else if (Index==INDEX_NONE)
+    {
+        FenceSelection.Add(Id);
+        FenceCounts.Add(Units);
+    }
+    else FenceCounts[Index]=Units;
+    TransferCue(this);
+}
+
+// One click on an object: the quick move, equipping, or only selecting what has nowhere to go.
+void APryorsPlayerController::ClickFieldItem(uint8 FromZone,int32 Id,int32 Cell)
+{
+    const EZone From=static_cast<EZone>(FromZone);
+    if (FieldLocalMode==Mode(EMode::Loot) && From==EZone::External)
+    {
+        // Another player may have emptied or replaced the stack in the meantime.
+        const auto* Loot=Find(FieldExternal,Id);
+        if (!Loot) return;
+        FieldSelected=0;
+        // Auto-placement can merge only part of a stack when there is no free footprint.
+        auto Pack=FieldPack;
+        if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Id](){ return Id; }))
+        {
+            PulseFieldItem(Id,false);
+            return;
+        }
+        TransferCue(this);
+        ServerFieldMove(FieldRequest,Id,Zone(EZone::Pack),INDEX_NONE);
+        return;
+    }
+    if (From==EZone::Hotbar && FieldSelected)
+    {
+        ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Cell);
+        return;
+    }
+    if (FieldLocalMode==Mode(EMode::Player) && (From==EZone::Pouch || (From==EZone::Pack && FieldPouchSpaces()>0)))
+    {
+        const auto* InPack=Find(FieldPack,Id);
+        if (From==EZone::Pouch || (InPack && FitsPouch(InPack->Kind)))
+        {
+            FieldSelected=0;
+            TransferCue(this);
+            ServerFieldMove(FieldRequest,Id,Zone(InPack ? EZone::Pouch : EZone::Pack),INDEX_NONE);
+            return;
+        }
+    }
+    FieldSelected=Id;
+    const auto* Packed=FindCarried(Id);
+    const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind) ||
+        IsPouch(Packed->Kind);
+    if (Moves && From!=EZone::Hotbar)
+    {
+        FieldButton(0);
+        FieldSelected=0;
+    }
+}
+
 void APryorsPlayerController::SelectFieldItem(int32 Id)
 {
     const auto* Item=FindCarried(Id);
@@ -728,8 +1025,22 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
     {
         const auto* Body=Cast<APryorsCharacter>(GetPawn());
         if (!Body || FencePoint(*Body)==INDEX_NONE) CloseFieldInventory();
+        // Deleted, joined or used since it was offered: the offer keeps only what is still carried.
+        const auto StockItems=FenceSelection.Num() ? FenceStock() : TArray<FPryorsFieldItem>();
+        for (int32 N=FenceSelection.Num()-1;N>=0;--N)
+        {
+            const auto* Lot=Find(StockItems,FenceSelection[N]);
+            if (Lot)
+            {
+                if (FenceCounts.IsValidIndex(N)) FenceCounts[N]=FMath::Min(FenceCounts[N],Lot->Count);
+                continue;
+            }
+            FenceSelection.RemoveAt(N);
+            if (FenceCounts.IsValidIndex(N)) FenceCounts.RemoveAt(N);
+        }
     }
     FieldRevealTick();
+    FieldSplitTick();
     FieldSweepTick();
     FieldQueueTick();
 }
@@ -768,7 +1079,10 @@ void APryorsPlayerController::FieldRevealTick()
     {
         const bool bNew=!FieldKnown.Contains(Item.Id);
         const int32 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Describe(Item.Kind).Rarity;
-        if (bNew && !bFresh)
+        const bool bPlaced=bNew && FieldPlaced.At>=0 && Now-FieldPlaced.At<2 && Item.Kind==FieldPlaced.Kind &&
+            Item.Count==FieldPlaced.Count && !FieldSpins.Contains(Item.Id);
+        if (bPlaced) FieldPlaced={};
+        if (bNew && !bFresh && !bPlaced)
         {
             FieldArrivals.Add(Item.Id,Now);
             // The sound of the reel stops with it.
@@ -851,10 +1165,8 @@ void APryorsPlayerController::FieldRevealTick()
 
 void APryorsPlayerController::EndFieldSweep()
 {
-    // Letting go keeps whatever has not passed yet where it was. "Take all" holds no button and goes on.
-    if (!FieldSweepKey.IsValid()) return;
+    // What the stroke already passed over still goes, in its turn.
     FieldSweepKey=FKey();
-    FieldQueue.Reset();
 }
 
 void APryorsPlayerController::FieldQueueTick()
@@ -867,6 +1179,14 @@ void APryorsPlayerController::FieldQueueTick()
     }
     const double Now=GetWorld()->GetRealTimeSeconds();
     if (Now<FieldQueueNext) return;
+    if (bFenceOpen)
+    {
+        const int32 Id=FieldQueue[0];
+        FieldQueue.RemoveAt(0);
+        OfferFieldItem(Id,FieldSweepFrom==Zone(EZone::External) ? 0 : MAX_int32);
+        FieldQueueNext=Now+QueuePace;
+        return;
+    }
     const auto& Source=FieldSweepFrom==Zone(EZone::Pack) ? FieldPack :
         FieldSweepFrom==Zone(EZone::Pouch) ? FieldPouch : FieldExternal;
     while (FieldQueue.Num())
@@ -880,6 +1200,8 @@ void APryorsPlayerController::FieldQueueTick()
         if (FieldSweepFrom!=Zone(EZone::External) ||
             AddUnits(Pack,Item->Kind,Item->Count,Item->bPersonal,[Id](){ return Id; })) TransferCue(this);
         ServerFieldMove(FieldRequest,Id,FieldSweepTo,INDEX_NONE);
+        FieldAsked=Id;
+        FieldAskedAt=Now;
         // Carry the frame remainder over, so the pace does not depend on the frame rate.
         FieldQueueNext=(Now-FieldQueueNext<QueuePace ? FieldQueueNext : Now)+QueuePace;
         return;
@@ -891,7 +1213,7 @@ void APryorsPlayerController::FieldSweepTick()
     if (!FieldSweepKey.IsValid()) return;
     FVector2D Position;
     float Width=0,Height=0;
-    if (!FieldOpen() || !bFieldReady || FieldPendingDelete || Trading() || SettingsOpen() || MapOpen() ||
+    if (!FieldOpen() || !bFieldReady || FieldPendingDelete || FieldSplit.Id || Trading() || SettingsOpen() || MapOpen() ||
         !IsInputKeyDown(FieldSweepKey) || !FieldMouse(Position,Width,Height))
     {
         EndFieldSweep();
@@ -908,7 +1230,10 @@ void APryorsPlayerController::FieldSweepTick()
     {
         const FHit Over=Hit(V,Width,Height,FMath::Lerp(From,Position,double(I)/Steps));
         // Only the grid where the stroke began, and each object once: a refused one is not asked for again.
-        if (!Over.Id || Zone(Over.Zone)!=FieldSweepFrom || FieldSwept.Contains(Over.Id)) continue;
+        // At the seller, everything carried is one side and the offer is the other.
+        const bool bCarried=Over.Zone==EZone::Equipment || Over.Zone==EZone::Hotbar || Over.Zone==EZone::Pouch;
+        const uint8 Side=Zone(bFenceOpen && bCarried ? EZone::Pack : Over.Zone);
+        if (!Over.Id || Side!=FieldSweepFrom || FieldSwept.Contains(Over.Id)) continue;
         FieldSwept.Add(Over.Id);
         const bool bToPouch=FieldSweepTo==Zone(EZone::Pouch);
         if (bToPouch)
@@ -949,13 +1274,15 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         return true;
     }
     // Both dialogs consume presses, but a movement hold may predate the dialog.
-    if ((bFenceOpen || FieldPendingDelete) && Args.Event==IE_Released && !Key.IsMouseButton())
+    if ((bFenceOpen || FieldPendingDelete || FieldSplit.Id) && Args.Event==IE_Released && !Key.IsMouseButton())
     {
         using A=EPryorsAction;
+        // A modifier let go over a dialog must not look held afterwards.
+        if (Key==EKeys::X || PryorsKeys::Is(A::FastMove,Key)) return false;
         for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
             if (PryorsKeys::Is(Action,Key)) return false;
     }
-    if (bFenceOpen)
+    if (bFenceOpen && !FieldPendingDelete && !FieldSplit.Id)
     {
         auto ConfirmSale=[this]()
         {
@@ -970,14 +1297,20 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             ServerFence(FieldRequest,FenceSelection,Current.FenceQuote,FenceCounts);
             CloseFieldInventory();
         };
-        if (Press && (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
+        if (Press && Key==EKeys::Escape && FieldCard)
+        {
+            CloseFieldCard();
+            PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+        }
+        else if (Press && (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
             CloseFieldInventory();
         else if (Args.Event==IE_Pressed && (Use || Key==EKeys::Enter))
             ConfirmSale();
         // Keep both modifier edges in PlayerInput even though the trade dialog consumes other keys.
-        else if (Key==EKeys::LeftControl || Key==EKeys::RightControl)
+        else if (Key==EKeys::LeftControl || Key==EKeys::RightControl || Key==EKeys::X ||
+            (!Key.IsMouseButton() && Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown && PryorsKeys::Is(EPryorsAction::FastMove,Key)))
             Super::InputKey(Args);
-        else if (Key==EKeys::LeftMouseButton || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)
+        else if (Key==EKeys::LeftMouseButton || Key==EKeys::RightMouseButton || Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown)
         {
             FVector2D Position;
             float Width=0,Height=0;
@@ -998,34 +1331,38 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 const int32 I=FenceSelection.Find(HitItem.Id);
                 return HitItem.Zone!=EZone::External && (I==INDEX_NONE || (Lot && FenceCounts.IsValidIndex(I) && FenceCounts[I]<Lot->Count));
             };
-            auto Move=[&](int32 Id,bool Add,bool Whole)
+            const auto Move=[&](int32 Id,bool Add,bool Whole)
             {
-                const auto* Item=Find(StockItems,Id);
-                if (!Item || FencePrice(*Item)<=0) return;
-                const int32 Index=FenceSelection.IndexOfByKey(Id);
-                // A whole-stack request may omit the parallel quantities.
-                if (FenceCounts.IsEmpty() && !FenceSelection.IsEmpty())
-                    for (int32 SelectedId:FenceSelection)
-                    {
-                        const auto* Lot=Find(StockItems,SelectedId);
-                        FenceCounts.Add(Lot ? Lot->Count : 0);
-                    }
-                const int32 Old=Index==INDEX_NONE ? 0 : FenceCounts[Index];
-                const int32 Count=Whole ? (Add ? Item->Count : 0) : FMath::Clamp(Old+(Add ? 1 : -1),0,Item->Count);
-                if (Old==Count) return;
-                if (Count==0)
-                {
-                    FenceSelection.RemoveAt(Index);
-                    FenceCounts.RemoveAt(Index);
-                }
-                else if (Index==INDEX_NONE)
-                {
-                    FenceSelection.Add(Id);
-                    FenceCounts.Add(Count);
-                }
-                else FenceCounts[Index]=Count;
-                TransferCue(this);
+                OfferFieldItem(Id,Whole ? (Add ? MAX_int32 : 0) : FenceOffered(Id)+(Add ? 1 : -1));
             };
+            if (Press && FieldCard)
+            {
+                const int32 Id=FieldCard;
+                const bool bOffered=bFieldCardOffer;
+                if (Target.Zone==EZone::Card)
+                {
+                    if (Key!=EKeys::LeftMouseButton || Target.Cell==INDEX_NONE) return true;
+                    if (Target.Cell==FView::CardMain) Move(Id,!bOffered,true);
+                    else if (Target.Cell==FView::CardShortcut) FieldButton(1);
+                    CloseFieldCard();
+                    if (Target.Cell==FView::CardSplit) BeginFieldSplit(Id);
+                    else if (Target.Cell==FView::CardDelete) DiscardFieldItem(Id);
+                    return true;
+                }
+                CloseFieldCard();
+                if ((Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton) || !Target.Id || Target.Id==Id) return true;
+            }
+            if (Key==EKeys::RightMouseButton)
+            {
+                if (!Press || bFieldPointerDown || !Grid || !Target.Id) return true;
+                if (Target.Zone==EZone::Hotbar) ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
+                else
+                {
+                    FieldSelected=FieldCard=Target.Id;
+                    bFieldCardOffer=Target.Zone==EZone::External;
+                }
+                return true;
+            }
             if (Key!=EKeys::LeftMouseButton)
             {
                 if (Press && Grid && !bFieldPointerDown) Move(Target.Id,Key==EKeys::MouseScrollUp,false);
@@ -1071,34 +1408,62 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 }
                 else if (Grid && Target.Id)
                 {
-                    const auto* Item=Find(StockItems,Target.Id);
-                    if (Item && FencePrice(*Item)>0)
+                    if (IsInputKeyDown(EKeys::X))
                     {
-                        if (IsInputKeyDown(EKeys::LeftControl) || IsInputKeyDown(EKeys::RightControl))
-                            Move(Item->Id,Adding(Target),true);
-                        else
+                        DiscardFieldItem(Target.Id);
+                        return true;
+                    }
+                    FKey Quick;
+                    for (const FKey& Held : {FKey(EKeys::LeftControl),FKey(EKeys::RightControl),
+                        PryorsKeys::Get(EPryorsAction::FastMove,false),PryorsKeys::Get(EPryorsAction::FastMove,true)})
+                        if (Held.IsValid() && !Held.IsMouseButton() && IsInputKeyDown(Held)) Quick=Held;
+                    if (Quick.IsValid())
+                    {
+                        // Held down, the stroke passes every other object of the same side.
+                        Move(Target.Id,Adding(Target),true);
+                        FieldSweepKey=Quick;
+                        FieldSweepFrom=Zone(Target.Zone==EZone::External ? EZone::External : EZone::Pack);
+                        FieldSweepTo=Zone(Target.Zone==EZone::External ? EZone::Pack : EZone::External);
+                        FieldPressPoint=FieldSweepPoint=Position;
+                        FieldQueue.Reset();
+                        FieldSwept.Reset();
+                        FieldSwept.Add(Target.Id);
+                        FieldQueueNext=GetWorld()->GetRealTimeSeconds()+QueuePace;
+                    }
+                    else if (Find(StockItems,Target.Id))
+                    {
+                        FieldPressed=Target.Id;
+                        FieldPressPoint=Position;
+                        FieldGrabOffset=FIntPoint::ZeroValue;
+                        if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
                         {
-                            FieldPressed=Item->Id;
-                            FieldPressPoint=Position;
-                            FieldGrabOffset=FIntPoint::ZeroValue;
-                            if (Target.Zone==EZone::Pack || Target.Zone==EZone::External)
-                            {
-                                const auto& Cards=Target.Zone==EZone::Pack ? View.Pack : View.External;
-                                if (const auto* Held=Cards.FindByPredicate([&](const FItem& Entry){return Entry.Id==Target.Id;}))
-                                    FieldGrabOffset={Target.Cell%Columns-Held->Cell%Columns,Target.Cell/Columns-Held->Cell/Columns};
-                            }
-                            bFieldPointerDown=true;
+                            const auto& Cards=Target.Zone==EZone::Pack ? View.Pack : View.External;
+                            if (const auto* Held=Cards.FindByPredicate([&](const FItem& Entry){return Entry.Id==Target.Id;}))
+                                FieldGrabOffset={Target.Cell%Columns-Held->Cell%Columns,Target.Cell/Columns-Held->Cell/Columns};
                         }
+                        bFieldPointerDown=true;
                     }
                 }
             }
             else if (Args.Event==IE_Released)
             {
-                if (bFieldPointerDown && Grid)
+                if (bFieldPointerDown)
                 {
+                    const int32 Held=FieldPressed;
                     const auto Origin=Hit(View,Width,Height,FieldPressPoint);
-                    if (Origin.Id==FieldPressed && (View.Dragged ? View.bCanDrop : Target.Id==FieldPressed && Target.Zone==Origin.Zone))
-                        Move(FieldPressed,Adding(Origin),View.Dragged!=0);
+                    if (Origin.Id!=Held) {}
+                    else if (!View.Dragged)
+                    {
+                        if (Target.Id==Held && Target.Zone==Origin.Zone) Move(Held,Adding(Origin),false);
+                    }
+                    else if (Origin.Zone==EZone::External || Target.Zone==EZone::External)
+                    {
+                        if (View.bCanDrop) Move(Held,Adding(Origin),true);
+                    }
+                    else if (Target.Zone==EZone::Ground) DiscardFieldItem(Held);
+                    // Arranging what is carried works here as in the rest of the inventory.
+                    else if (Grid && View.bCanDrop) ServerFieldMove(FieldRequest,Held,Zone(Target.Zone),TargetCell(Target,FieldGrabOffset));
+                    else if (Grid) PulseFieldItem(Held,false);
                 }
                 FieldPressed=0;
                 bFieldPointerDown=false;
@@ -1106,6 +1471,9 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         }
         return true;
     }
+    if (FieldOpen() && FieldSplit.Id) return FieldSplitInput(Args);
+    if (FieldCard && !Find(FieldPack,FieldCard) && !Find(FieldEquipment,FieldCard) &&
+        !Find(FieldPouch,FieldCard) && !Find(FieldExternal,FieldCard)) CloseFieldCard();
     if (FieldSelected && !Find(FieldPack,FieldSelected) && !Find(FieldEquipment,FieldSelected) &&
         !Find(FieldPouch,FieldSelected) && !Find(FieldExternal,FieldSelected)) FieldSelected=0;
     if (FieldPendingDelete && !Find(FieldPack,FieldPendingDelete) && !Find(FieldEquipment,FieldPendingDelete) &&
@@ -1123,6 +1491,14 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             FieldPendingDelete=FieldSelected=0;
             PryorsSfx::Menu(this,Confirm ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Back);
         }
+        return true;
+    }
+    // The question closed by itself: the next key belongs to the sale again.
+    if (bFenceOpen) return true;
+    if (FieldCard && Press && Key==EKeys::Escape)
+    {
+        CloseFieldCard();
+        PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
         return true;
     }
     const bool DirectMove=FieldLocalMode>Mode(EMode::Player) &&
@@ -1184,7 +1560,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     if (FieldOpen() && Press && Key==EKeys::Enter)
     {
-        if (FieldSelected) FieldButton(0);
+        if (FieldSelected) { FieldButton(0); CloseFieldCard(); }
         else if (FieldLocalMode==Mode(EMode::Player))
         {
             const auto Carried=FieldCarried();
@@ -1278,6 +1654,31 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     if (!FieldMouse(Position,Width,Height)) { bFieldPointerDown=false; return true; }
     const FView V=FieldView();
     const FHit Target=Hit(V,Width,Height,Position);
+    if (Press && FieldCard)
+    {
+        const int32 Id=FieldCard;
+        if (Target.Zone==EZone::Card)
+        {
+            if (Key!=EKeys::LeftMouseButton || Target.Cell==INDEX_NONE) return true;
+            if (Target.Cell<=FView::CardShortcut) FieldButton(Target.Cell==FView::CardMain ? 0 : 1);
+            CloseFieldCard();
+            if (Target.Cell==FView::CardSplit)
+                BeginFieldSplit(Id);
+            else if (Target.Cell==FView::CardDelete) DiscardFieldItem(Id);
+            return true;
+        }
+        CloseFieldCard();
+        // Outside it only closes, unless the click is already on another object.
+        if ((Key!=EKeys::LeftMouseButton && Key!=EKeys::RightMouseButton) || !Target.Id || Target.Id==Id) return true;
+    }
+    if (Press && Key==EKeys::LeftMouseButton)
+    {
+        if (Target.Id && Target.Zone!=EZone::Action && IsInputKeyDown(EKeys::X))
+        {
+            DiscardFieldItem(Target.Id);
+            return true;
+        }
+    }
     // With only the backpack open, the fast move goes in and out of the pouch.
     const bool bPouchMove=Target.Zone==EZone::Pouch ||
         (FieldLocalMode==Mode(EMode::Player) && Target.Zone==EZone::Pack && V.PouchSpaces>0);
@@ -1292,6 +1693,21 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             if (Direct ? Key!=Shortcut : (Key!=EKeys::LeftMouseButton || !IsInputKeyDown(Shortcut))) continue;
             FieldSelected=FieldPressed=0;
             const EZone Destination=Target.Zone!=EZone::Pack ? EZone::Pack : bPouchMove ? EZone::Pouch : EZone::External;
+            const double Now=GetWorld()->GetRealTimeSeconds();
+            const bool bSame=FieldSweepFrom==Zone(Target.Zone) && FieldSweepTo==Zone(Destination);
+            if (!Direct && bSame && !bFieldTakeAll)
+            {
+                // Passing over it already asked for it, or others are waiting: it takes its turn.
+                const bool bAsked=FieldQueue.Contains(Target.Id) || (FieldAsked==Target.Id && Now-FieldAskedAt<.4);
+                if (bAsked || FieldQueue.Num())
+                {
+                    if (!bAsked) FieldQueue.Add(Target.Id);
+                    FieldSwept.Add(Target.Id);
+                    FieldSweepKey=Shortcut;
+                    FieldPressPoint=FieldSweepPoint=Position;
+                    return true;
+                }
+            }
             if (bPouchMove || !Direct) TransferCue(this);
             ServerFieldMove(FieldRequest,Target.Id,Zone(Destination),INDEX_NONE);
             if (!Direct)
@@ -1304,20 +1720,21 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 FieldSwept.Add(Target.Id);
                 FieldQueue.Reset();
                 bFieldTakeAll=false;
-                FieldQueueNext=GetWorld()->GetRealTimeSeconds()+QueuePace;
+                FieldQueueNext=Now+QueuePace;
+                FieldAsked=Target.Id;
+                FieldAskedAt=Now;
             }
             return true;
         }
     }
     if (Key==EKeys::RightMouseButton && Press && Target.Zone==EZone::Hotbar && Target.Id)
         ServerFieldMove(FieldRequest,Target.Id,Zone(EZone::Hotbar),INDEX_NONE);
-    // The right button runs the object's own action: use a consumable or a utility, or the same move as a click.
+    // The right button opens the card of the object, with its buttons.
     else if (Key==EKeys::RightMouseButton && Press && !bFieldPointerDown && Target.Id &&
         (Target.Zone==EZone::Pack || Target.Zone==EZone::External || Target.Zone==EZone::Equipment ||
         Target.Zone==EZone::Pouch))
     {
-        FieldSelected=Target.Id;
-        FieldButton(0);
+        FieldSelected=FieldCard=Target.Id;
         return true;
     }
     if (Key!=EKeys::LeftMouseButton) return true;
@@ -1341,18 +1758,10 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     if (Pressed && FVector2D::Distance(Position,FieldPressPoint)>5)
     {
         FieldSelected=Pressed;
-        if (Target.Zone==EZone::Ground && (Find(FieldPack,Pressed) || Find(FieldEquipment,Pressed) || Find(FieldPouch,Pressed)))
+        const bool bCarried=Find(FieldPack,Pressed) || Find(FieldEquipment,Pressed) || Find(FieldPouch,Pressed);
+        if (Target.Zone==EZone::Ground && bCarried)
         {
-            if (Runner.bConfirmDelete)
-            {
-                FieldPendingDelete=Pressed;
-                PryorsSfx::Menu(this,PryorsSfx::EMenu::DeleteWarning);
-            }
-            else
-            {
-                ServerFieldDelete(FieldRequest,Pressed);
-                FieldSelected=0;
-            }
+            DiscardFieldItem(Pressed);
             return true;
         }
         const int32 Cell=TargetCell(Target,FieldGrabOffset);
@@ -1367,24 +1776,13 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         else PulseFieldItem(Pressed,false);
         return true;
     }
-    if (FieldLocalMode==Mode(EMode::Loot) && Target.Zone==EZone::External && (Pressed || Target.Id))
+    if (Pressed && Pressed==Target.Id && Target.Zone!=EZone::Action)
     {
-        // Another player may have emptied or replaced the stack between press and release.
-        if (!Pressed || Pressed!=Target.Id) return true;
-        const auto* Loot=Find(FieldExternal,Pressed);
-        if (!Loot) return true;
-        FieldSelected=0;
-        // Auto-placement can merge only part of a stack when there is no free footprint.
-        auto Pack=FieldPack;
-        if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Pressed](){ return Pressed; }))
-        {
-            PulseFieldItem(Pressed,false);
-            return true;
-        }
-        TransferCue(this);
-        ServerFieldMove(FieldRequest,Pressed,Zone(EZone::Pack),INDEX_NONE);
+        ClickFieldItem(Zone(Target.Zone),Pressed,Target.Cell);
         return true;
     }
+    // Another player may have emptied or replaced the stack between press and release.
+    if (Pressed || Target.Id) return true;
     if (Target.Zone==EZone::Action)
     {
         // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
@@ -1413,29 +1811,6 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     else if (Target.Zone==EZone::Hotbar && FieldSelected)
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Hotbar),Target.Cell);
-    else if (Target.Id)
-    {
-        if (FieldLocalMode==Mode(EMode::Player) && bPouchMove)
-        {
-            const auto* InPack=Find(FieldPack,Target.Id);
-            if (Target.Zone==EZone::Pouch || (InPack && FitsPouch(InPack->Kind)))
-            {
-                FieldSelected=0;
-                TransferCue(this);
-                ServerFieldMove(FieldRequest,Target.Id,Zone(InPack ? EZone::Pouch : EZone::Pack),INDEX_NONE);
-                return true;
-            }
-        }
-        FieldSelected=Target.Id;
-        const auto* Packed=FindCarried(Target.Id);
-        const bool Moves=FieldLocalMode!=Mode(EMode::Player) || !Packed || IsWeapon(Packed->Kind) || IsVest(Packed->Kind) ||
-            IsPouch(Packed->Kind);
-        if (Moves && Target.Zone!=EZone::Hotbar)
-        {
-            FieldButton(0);
-            FieldSelected=0;
-        }
-    }
     else if (FieldSelected && Target.Cell>=0) ServerFieldMove(FieldRequest,FieldSelected,Zone(Target.Zone),Target.Cell);
     return true;
 }

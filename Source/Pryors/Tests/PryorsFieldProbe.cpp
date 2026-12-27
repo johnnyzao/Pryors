@@ -94,6 +94,7 @@ namespace
         if (Name==TEXT("pouch")) return EZone::Pouch;
         if (Name==TEXT("action")) return EZone::Action;
         if (Name==TEXT("ground")) return EZone::Ground;
+        if (Name==TEXT("card")) return EZone::Card;
         return EZone::None;
     }
 
@@ -240,7 +241,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d bonus=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d accepted=%d refused=%d"),
+            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d accepted=%d refused=%d card=%d split=%d split_count=%d split_total=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.bIsCrouched),
@@ -259,7 +260,7 @@ namespace
             Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
             Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()),
             FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y),
-            Accepted,Refused);
+            Accepted,Refused,View.Card,View.Split,View.SplitCount,View.SplitTotal);
     }
 }
 
@@ -418,7 +419,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         else if (Parts[3]==TEXT("hit")) { Menu.TakeHit(*Runner); bOk=true; }
         else bOk=Before==FCString::Atoi(*Parts[3]);
     }
-    else if (Verb==TEXT("supply") && Parts.Num()==3 && !Controller.Applying && !Controller.FieldOpen())
+    else if (Verb==TEXT("supply") && (Parts.Num()==3 || Parts.Num()==4) && !Controller.Applying && !Controller.FieldOpen())
     {
         using namespace PryorsTrade;
         const int32 Kind=FCString::Atoi(*Parts[2]);
@@ -427,7 +428,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             SupplyKind=Kind;
             Controller.Wallet.Owned|=(1<<Duffel5)|(1<<Harbor);
             Controller.Wallet.Pack=Duffel5;
-            Controller.Wallet.Carry=Unit(Kind);
+            Controller.Wallet.Carry=Unit(Kind)*(Parts.Num()==4 ? FMath::Clamp(FCString::Atoi(*Parts[3]),1,Stack(Kind)) : 1);
             Controller.UpdateMarketVest(*Runner,Harbor,true);
             Controller.FieldTick(*Runner);
             bOk=Controller.Wallet.Check();

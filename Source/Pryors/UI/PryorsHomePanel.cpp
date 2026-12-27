@@ -78,6 +78,8 @@ void FPryorsHomePanel::Show(EPage Next)
 {
     Page=Next;
     Row=Place=Locker=0;
+    Dismiss();
+    Passing={};
     Hold={};
     Grab={};
     Pulse={};
@@ -115,7 +117,13 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
 {
     using namespace PryorsHomePage;
     if (!bOpen || OpenFrame==GFrameCounter) return;
-    if (PC.WasInputKeyJustPressed(EKeys::Escape)) { Leave(PC); return; }
+    if (PC.WasInputKeyJustPressed(EKeys::Escape))
+    {
+        // A dialog or a card closes before the page.
+        if (Dismiss()) PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Back);
+        else Leave(PC);
+        return;
+    }
     if (!PC.GetPawn()) { Close(PC); return; }
 
     if (ShowsItems()) TickItems(PC);

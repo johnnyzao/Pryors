@@ -159,6 +159,19 @@ namespace PryorsFieldGrid
     int32 FindPouchStack(const TArray<FPryorsFieldItem>& Pouch,const FPryorsFieldItem& Item,int32 Cell=INDEX_NONE);
     // Whether the pouch takes this object at this space: an empty one, a stack with room or, inside the pouch, a swap.
     bool CanPouch(const TArray<FPryorsFieldItem>& Pouch,int32 Spaces,const FPryorsFieldItem& Item,int32 Cell);
+    // The only other object under this footprint, or zero when there is none or more than one.
+    int32 Occupant(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell);
+    // Under the seat of a motorcycle, in place of the number of cells of a container.
+    inline constexpr int32 SeatCells=-1;
+    // Whether the object and the only one under its footprint can trade places. From and To may be the same grid.
+    bool CanSwap(const TArray<FPryorsFieldItem>& From,int32 FromCells,const TArray<FPryorsFieldItem>& To,int32 ToCells,
+        const FPryorsFieldItem& Item,int32 Cell);
+    // The same between a grid and the pouch: each one takes the place of the other.
+    int32 PouchOccupant(const TArray<FPryorsFieldItem>& Pouch,const FPryorsFieldItem& Item,int32 Cell);
+    bool CanSwapPouch(const TArray<FPryorsFieldItem>& Grid,int32 GridCells,const FPryorsFieldItem& Stored,int32 PouchCell,
+        const TArray<FPryorsFieldItem>& Pouch,int32 Spaces,const FPryorsFieldItem& Pouched,int32 GridCell);
+    // Two weapons of the same mount, two vests or two pouches.
+    bool SameMount(uint8 First,uint8 Second);
     // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.
     bool AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId);
     int32 Units(const TArray<FPryorsFieldItem>& Items,uint8 Kind);

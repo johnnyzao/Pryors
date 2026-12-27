@@ -145,6 +145,82 @@ namespace PryorsGateBox
         return true;
     }
 
+    // Trades places with the only object under the drop. False when either of them does not fit.
+    inline bool TradePlaces(FBase& Base,int32 From,int32 FromCell,int32 To,int32 ToCell)
+    {
+        namespace Grid=PryorsFieldGrid;
+        if ((!Base.House && (From!=FBase::Backpack || To!=From)) || From<0 || From>BoxRoom || To<0 || To>BoxRoom || ToCell<0) return false;
+        auto Source=Contents(Base,From);
+        auto* Item=Source.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Cell==FromCell; });
+        if (!Item) return false;
+        auto Target=Contents(Base,To);
+        // The rooms number their objects apart from the box.
+        auto Moving=*Item;
+        if (From!=To) Moving.Id=MAX_int32;
+        auto& Holder=From==To ? Source : Target;
+        const int32 OtherId=Grid::Occupant(Holder,Moving,ToCell);
+        auto* Other=OtherId ? Holder.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Id==OtherId; }) : nullptr;
+        if (!Other) return false;
+        if (From!=To && (From==BoxRoom || To==BoxRoom))
+        {
+            const auto& Entering=To==BoxRoom ? Moving : *Other;
+            const auto& Leaving=To==BoxRoom ? *Other : Moving;
+            const auto& Box=To==BoxRoom ? Target : Source;
+            if (!Grid::IsGateItem(Entering.Kind) || (Entering.Kind==Grid::GateAlarm && Leaving.Kind!=Entering.Kind && Grid::Units(Box,Entering.Kind))) return false;
+        }
+        if (To==BoxRoom && ToCell>=Spaces(Base.House)) return false;
+        if (From==To)
+        {
+            if (!Grid::CanSwap(Source,Grid::Capacity,Source,Grid::Capacity,Moving,ToCell)) return false;
+            Other->Cell=Item->Cell;
+            Item->Cell=uint8(ToCell);
+        }
+        else
+        {
+            auto Left=Source;
+            Left.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Cell==FromCell; })->Id=Moving.Id;
+            if (!Grid::CanSwap(Left,Grid::Capacity,Target,Grid::Capacity,Moving,ToCell)) return false;
+            // Each one takes the number of the place it goes to, so none repeats.
+            auto Back=*Other;
+            Moving.Id=Back.Id;
+            Moving.Cell=uint8(ToCell);
+            Back.Id=Item->Id;
+            Back.Cell=Item->Cell;
+            *Other=Moving;
+            *Item=Back;
+            Keep(Base,To,Target);
+        }
+        Keep(Base,From,Source);
+        return true;
+    }
+    // Leaves part of a stack in its place and puts the rest in the first free one of the same room.
+    inline bool SplitStack(FBase& Base,int32 Room,int32 Cell,int32 Count)
+    {
+        namespace Grid=PryorsFieldGrid;
+        if (Room<0 || Room>BoxRoom || Count<1) return false;
+        auto Items=Contents(Base,Room);
+        auto* Whole=Items.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Cell==Cell; });
+        if (!Whole || Count>=Whole->Count) return false;
+        auto Taken=*Whole;
+        Whole->Count-=Count;
+        Taken.Count=Count;
+        Taken.Id=1;
+        for (const auto& Each : Items) Taken.Id=FMath::Max(Taken.Id,Each.Id+1);
+        for (const auto& Other : Base.Rooms) for (const auto& Each : Other) Taken.Id=FMath::Max(Taken.Id,Each.Id+1);
+        const int32 Free=Grid::FirstFit(Items,Taken);
+        if (Free==INDEX_NONE || (Room==BoxRoom && Free>=Spaces(Base.House)) || !Grid::Insert(Items,Taken,Free)) return false;
+        Keep(Base,Room,Items);
+        return true;
+    }
+    inline bool DiscardAt(FBase& Base,int32 Room,int32 Cell)
+    {
+        if (Room<0 || Room>BoxRoom) return false;
+        auto Items=Contents(Base,Room);
+        if (!Items.RemoveAll([&](const FPryorsFieldItem& Each) { return Each.Cell==Cell; })) return false;
+        Keep(Base,Room,Items);
+        return true;
+    }
+
     // Firewalls, then whether there is an alarm and, only when the owner arranged them, the places.
     inline FString Write(const FBox& Box)
     {

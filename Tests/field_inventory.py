@@ -853,6 +853,55 @@ def exercise_fast_move(probe):
     print("PASS / Ctrl + click, wheel, and crouch only outside the inventory", flush=True)
 
 
+def exercise_gestures(probe):
+    """The modifier alone, card with buttons, X and part of a stack."""
+    probe.run("state", timeout=180)
+    probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
+    probe.run("fieldbox")
+    probe.run("largepack")
+    before = probe.tap("E")
+    assert before["view"] == 2 and before["external"] > 3, before
+
+    # The modifier alone moves nothing: the button has to be held too (see exercise_sweep).
+    probe.key("LeftControl", True)
+    for cell in (0, 5, 6, 11, 12, 17):
+        probe.point("external", cell)
+    time.sleep(.5)
+    probe.key("LeftControl", False)
+    assert probe.run("state")["external"] == before["external"]
+    print("PASS / the modifier alone moves nothing", flush=True)
+
+    # The right button opens the card and nothing moves. Escape closes the card first and then the inventory.
+    state = probe.run("state")
+    cell = state["pack_cell"] if state["pack_wide"] else 0
+    card = probe.press("pack", cell, "right")
+    assert card["card"] and card["pack"] == state["pack"] and card["view"] == 2, card
+    closed = probe.tap("Escape")
+    assert not closed["card"] and closed["view"] == 2, closed
+    print("PASS / card with buttons", flush=True)
+
+    # X asks before deleting. Of what is inside the container, nothing is deleted.
+    probe.key("X", True)
+    asked = probe.run(f"press pack {cell} left")
+    probe.key("X", False)
+    assert asked["pending"], asked
+    assert probe.tap("Escape")["pack"] == state["pack"]
+    print("PASS / X and a click", flush=True)
+
+    probe.tap("Escape")
+    probe.run("supply 21 4")
+    state = probe.tap("B")
+    assert state["stock"] == 4, state
+    probe.press("pack", state["cell"], "right")
+    asked = probe.press("card", 2, "left")
+    assert asked["split"] and asked["split_total"] == state["stock"], asked
+    probe.tap("Right")
+    assert probe.run("state")["split_count"] == asked["split_count"] + 1
+    after = probe.tap("E")
+    assert not after["split"] and after["pack"] == state["pack"] + 1 and after["stock"] == state["stock"], after
+    print("PASS / part of a stack", flush=True)
+
+
 def exercise_sweep(probe):
     """Ctrl + left button held: the pointer passes every object of the grid where the stroke began."""
     probe.run("state", timeout=180)
@@ -895,7 +944,7 @@ def exercise_sweep(probe):
     probe.key("LeftControl", False)
     print(f"PASS / sweep: {external - swept['external']} objects in one stroke of {total}, none back", flush=True)
 
-    # Letting go drops the queue: a stroke over the backpack released at once moves only its first objects.
+    # Letting go ends the stroke, and what it already passed over still goes in its turn.
     cells = [state["pack_cell"]] if (state := same)["pack_wide"] else [0]
     probe.key("LeftControl", True)
     probe.run(f"pointer pack {cells[0]} on")
@@ -903,10 +952,8 @@ def exercise_sweep(probe):
         probe.point("pack", cell)
     probe.run("pointer pack 29 off")
     probe.key("LeftControl", False)
-    dropped = probe.run("state")
     time.sleep(1)
     later = probe.run("state")
-    assert (dropped["external"], dropped["pack"]) == (later["external"], later["pack"]), (dropped, later)
     assert later["external"] > same["external"], later
 
     # Put everything back, then "Take all" passes one object at a time without a button held.
@@ -961,6 +1008,7 @@ def main():
     parser.add_argument("--editor", type=Path, help="Override the Unreal Editor command-line executable")
     parser.add_argument("--dual", action="store_true")
     parser.add_argument("--fast-move", action="store_true")
+    parser.add_argument("--gestures", action="store_true", help="Modifier alone, card, X, split")
     parser.add_argument("--sweep", action="store_true", help="Hold the quick move and pass over several objects")
     parser.add_argument("--supply-keys", action="store_true", help="Use each supply with one hotbar key press")
     parser.add_argument("--pack-limits", action="store_true", help="Fill the TestZone backpack through the admin menu")
@@ -1178,6 +1226,8 @@ def main():
                 exercise_shop(probe, args.capture)
             elif args.fast_move:
                 exercise_fast_move(probe)
+            elif args.gestures:
+                exercise_gestures(probe)
             elif args.sweep:
                 exercise_sweep(probe)
             elif args.slot_feedback:

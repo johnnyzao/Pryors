@@ -1685,7 +1685,8 @@ void APryorsPlayerController::AdvanceShelf()
 
 void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
 {
-    const int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
+    int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
+    if (!Received && Cell>=0) Received=SwapFieldItem(Request,ItemId,RawZone,Cell);
     if (Request!=QuietRequest && Request==FieldAuthorityRequest && FieldAuthorityMode)
         ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
 }
@@ -1731,6 +1732,8 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     }
 
     bool Reported=false;
+    // A part taken from a stack still answers for the loot of that stack.
+    const int32 SourceId=FieldOrigin ? FieldOrigin : ItemId;
     const auto Transferred=[&,this,Kind=Item.Kind](int32 Count,int32 IntoId,bool Withdraw)
     {
         if (Count<=0) return;
@@ -1742,13 +1745,13 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 if (auto* Home=Cast<APryorsHouse>(Box->GetOwner()))
                 {
                     if (!Reported) Home->Crime(*Runner,true);
-                    if (int32* Left=Home->OriginalUnits.Find(ItemId); Left && *Left>0)
+                    if (int32* Left=Home->OriginalUnits.Find(SourceId); Left && *Left>0)
                     {
                         Original=FMath::Min(Count,*Left);
                         *Left-=Original;
                         if (auto* Dossier=UPryorsCaseWatch::Of(this)) Dossier->Took(*Home,*Box,Kind);
                         if (Missions && Home->SiteId<BayHeists::SiteCount)
-                            Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,ItemId,IntoId);
+                            Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,SourceId,IntoId);
                     }
                 }
             if (!Reported)
@@ -1757,7 +1760,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                     Identity->bWanted=true;
             Reported=true;
         }
-        if (Missions && IntoId!=ItemId && Count>Original) Missions->MoveUnits(ItemId,IntoId,Count-Original);
+        if (Missions && IntoId!=SourceId && Count>Original) Missions->MoveUnits(SourceId,IntoId,Count-Original);
     };
     if (Zone==EZone::Pouch)
     {
@@ -2027,7 +2030,9 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     {
         if (FurnitureBox->HeistSite==37 && Source!=Destination) return 0;
         const int32 Cells=BayHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
-        const auto Plan=BayHeists::PlanDeposit(Cells,*Destination,Item,Cell,Source==Destination,
+        auto Remaining=*Destination;
+        if (FieldLeaving) Remove(Remaining,FieldLeaving);
+        const auto Plan=BayHeists::PlanDeposit(Cells,Remaining,Item,Cell,Source==Destination,
             Describe,StackLimit,FindStack);
         if (!Plan.Allowed)
             return 0;
@@ -2039,7 +2044,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     // Equal supplies join: a quick transfer fills the open stacks first, a drop fills the stack under the pointer.
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
     if (bGivesUp && PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
-    const int32 Ignored=Source==Destination ? ItemId : 0;
+    const int32 Ignored=Source==Destination ? ItemId : FieldLeaving;
     if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored))
     {
         FPryorsFieldItem Arriving=Item;
@@ -2165,6 +2170,147 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     FieldDefaultWeapon(*Runner);
     ForceNetUpdate();
     return ItemId;
+}
+
+int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() || Applying ||
+        bVaultRejected || !bFieldReady || !Bay(GetWorld()) || Cell<0 || Cell>=Capacity) return 0;
+    auto* External=FieldAuthorityMode>Mode(EMode::Player) && CanAccessFieldTarget(*Runner) ? Stock(FieldTarget.Get()) : nullptr;
+    const EZone Zone=static_cast<EZone>(RawZone);
+    auto* To=Zone==EZone::Pack ? &FieldPack : Zone==EZone::Pouch ? &FieldPouch : Zone==EZone::External ? External : nullptr;
+    auto* From=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
+        Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
+    if (!To || !From) return 0;
+    const auto Item=*Find(*From,ItemId);
+    const int32 OtherId=To==&FieldPouch ? PouchOccupant(FieldPouch,Item,Cell) : Occupant(*To,Item,Cell);
+    if (!OtherId) return 0;
+    const auto Other=*Find(*To,OtherId);
+    // What is worn goes down where the other one was, and the other one is worn.
+    if (From==&FieldEquipment)
+        return To==&FieldPack && SameMount(Item.Kind,Other.Kind) &&
+            MoveFieldItem(Request,OtherId,uint8(EZone::Equipment),INDEX_NONE) ? ItemId : 0;
+
+    auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get());
+    const auto* Car=Cast<APryorsCar>(FieldTarget.Get());
+    const bool bExternal=From==External || To==External;
+    if (bExternal && Box && (Box->IsHidden(ItemId) || Box->IsHidden(OtherId) || (From!=To && Box->HeistSite==37))) return 0;
+    const auto CellsOf=[&](const TArray<FPryorsFieldItem>* Grid)
+    {
+        return Grid!=External ? Capacity : Car && Car->IsMotorcycle() ? SeatCells : int32(FieldContainerCells);
+    };
+    if (From==&FieldPouch && To==&FieldPouch) return 0;
+    const bool bFits=To==&FieldPouch ? CanSwapPouch(*From,CellsOf(From),Item,Cell,FieldPouch,FieldPouchSpaces(),Other,Item.Cell) :
+        From==&FieldPouch ? CanSwapPouch(*To,CellsOf(To),Other,Item.Cell,FieldPouch,FieldPouchSpaces(),Item,Cell) :
+        CanSwap(*From,CellsOf(From),*To,CellsOf(To),Item,Cell);
+    if (!bFits) return 0;
+    if (From==To)
+    {
+        Find(*From,ItemId)->Cell=uint8(Cell);
+        Find(*From,OtherId)->Cell=Item.Cell;
+        if (From==External) SyncFieldTarget(*Runner);
+        ForceNetUpdate();
+        return ItemId;
+    }
+
+    // Settle every reason to refuse either half before the first one moves.
+    const auto Allowed=[&](const FPryorsFieldItem& Moving,const TArray<FPryorsFieldItem>* Source,const TArray<FPryorsFieldItem>* Target)
+    {
+        if (Moving.Kind==Case) return false;
+        if (Source==External && IsValuable(Moving.Kind) && !PryorsRoles::CanRob(*Runner)) return false;
+        if (!Moving.bPersonal || Target==&FieldPack) return true;
+        if (Supplies(Moving.Kind)) return PryorsTrade::Amount(Wallet.Carry,Moving.Kind)>=Moving.Count;
+        return Target==External && ((Moving.Kind==Silk && Cloth) || (Moving.Kind==Watch && Watches));
+    };
+    if (!Allowed(Item,From,To) || !Allowed(Other,To,From)) return 0;
+    const auto ZoneOf=[&](const TArray<FPryorsFieldItem>* Grid)
+    {
+        return uint8(Grid==&FieldPack ? EZone::Pack : Grid==&FieldPouch ? EZone::Pouch : EZone::External);
+    };
+    // The pouch has no spare room, so what is inside leaves first. Otherwise the first half goes into the container.
+    const bool bItemFirst=From==&FieldPouch || (To!=&FieldPouch && To==External);
+    const auto First=bItemFirst ? Item : Other, Second=bItemFirst ? Other : Item;
+    const uint8 FirstTo=ZoneOf(bItemFirst ? To : From), SecondTo=ZoneOf(bItemFirst ? From : To);
+    const int32 FirstCell=bItemFirst ? Cell : Item.Cell, SecondCell=bItemFirst ? Item.Cell : Cell;
+    int32 Moved=0;
+    {
+        TGuardValue<int32> Leaving(FieldLeaving,Second.Id);
+        Moved=MoveFieldItem(Request,First.Id,FirstTo,FirstCell);
+    }
+    if (!Moved) return 0;
+    if (MoveFieldItem(Request,Second.Id,SecondTo,SecondCell)) return ItemId;
+    // The way back is still free, because the second object never left.
+    MoveFieldItem(Request,First.Id,SecondTo,First.Cell);
+    return 0;
+}
+
+void APryorsPlayerController::ServerFieldSplit_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell,int32 Count)
+{
+    const int32 Received=SplitFieldItem(Request,ItemId,RawZone,Cell,Count);
+    if (Request==FieldAuthorityRequest && FieldAuthorityMode) ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
+}
+
+int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell,int32 Count)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || !Game || Runner->Out() || bVaultRejected ||
+        !bFieldReady || !Bay(GetWorld()) || Count<1 || (Applying && FieldApplying==ItemId)) return 0;
+    const EZone Zone=static_cast<EZone>(RawZone);
+    if (Zone!=EZone::Pack && Zone!=EZone::External && Zone!=EZone::Pouch && Zone!=EZone::Hotbar) return 0;
+    // Settle the stacks before counting them.
+    SyncFieldPack(*Runner);
+    auto* External=FieldAuthorityMode>Mode(EMode::Player) && CanAccessFieldTarget(*Runner) ? Stock(FieldTarget.Get()) : nullptr;
+    auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldPouch,ItemId) ? &FieldPouch :
+        External && Find(*External,ItemId) ? External : nullptr;
+    if (!Source) return 0;
+    auto Part=*Find(*Source,ItemId);
+    if (Count>=Part.Count || Part.Count>StackLimit(Part.Kind)) return 0;
+    auto* Box=Source==External ? Cast<APryorsFieldCache>(FieldTarget.Get()) : nullptr;
+    if (Box && Box->IsHidden(ItemId)) return 0;
+    // Loot of a house keeps its identity while it is inside. Only what leaves can be a part.
+    const bool bFurniture=Box && Box->FurnitureIndex!=INDEX_NONE;
+    if (bFurniture && Zone==EZone::External) return 0;
+    if (Source==&FieldPouch && Zone==EZone::Pouch && Cell==INDEX_NONE)
+    {
+        for (int32 Space=0;Space<FieldPouchSpaces() && Cell==INDEX_NONE;Space+=PouchSize(Part.Kind))
+            if (!FieldPouch.ContainsByPredicate([&](const FPryorsFieldItem& P)
+                { return Space<P.Cell+PouchSize(P.Kind) && P.Cell<Space+PouchSize(Part.Kind); })) Cell=Space;
+        if (Cell==INDEX_NONE || Cell>=FieldPouchSpaces()) return 0;
+    }
+
+    // The part becomes an object of its own over the stack, moves by the usual rules and, if refused, joins it again.
+    Part.Id=Game->AllocateFieldItem();
+    Part.Count=Count;
+    const int32 PartId=Part.Id;
+    Find(*Source,ItemId)->Count-=Count;
+    Source->Add(Part);
+    auto* Missions=FindComponentByClass<UHeistMissions>();
+    if (!bFurniture && Missions) Missions->MoveUnits(ItemId,Part.Id,Count);
+    int32 Received=0;
+    {
+        TGuardValue<int32> Origin(FieldOrigin,bFurniture ? ItemId : 0);
+        Received=MoveFieldItem(Request,Part.Id,RawZone,Cell);
+    }
+    if (const auto* Left=Find(*Source,Part.Id); Left && Received!=Part.Id)
+    {
+        // Refused, or only some of the units found room in the other stack.
+        const int32 Back=Left->Count;
+        Remove(*Source,Part.Id);
+        for (int32& Key : FieldShortcuts) if (Key==Part.Id) Key=0;
+        if (auto* Whole=Find(*Source,ItemId)) Whole->Count+=Back;
+        else
+        {
+            Part.Id=ItemId;
+            Part.Count=Back;
+            Source->Add(Part);
+        }
+        if (!bFurniture && Missions) Missions->MoveUnits(PartId,ItemId,Back);
+    }
+    if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
+    ForceNetUpdate();
+    return Received;
 }
 
 void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double ObservedReloadEnd)

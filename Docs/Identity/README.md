@@ -98,6 +98,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Settings is the electrical panel, the guild is the key cabinet and the store is the hard case. Keep the objects.
 - The inventory and the city shops keep their layout and colours. Only the letters changed. Three ink redesigns were refused.
 - Home storage, the gate box and similar pages look like the game inventory, not like a big menu page.
+- The inventory gestures are the same in every place with the item grid, the seller and the home storage included: the right button opens the card, with Split inside, and Ctrl transfers only with the click held.
 - No bar with keys across the whole width of a page.
 - Details in [Menu](Menu.md).
 

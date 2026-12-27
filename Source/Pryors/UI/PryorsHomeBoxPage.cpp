@@ -1,6 +1,8 @@
 #include "PryorsHomePanel.h"
 
 #include "Engine/Canvas.h"
+#include "Heists/HeistCapacity.h"
+#include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsDrumCanvas.h"
 #include "PryorsFieldInventoryUI.h"
@@ -10,6 +12,8 @@
 #include "PryorsKeys.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsOnline.h"
+#include "PryorsSfx.h"
+#include "PryorsTide.h"
 #include "PryorsTrade.h"
 
 // The storage and the backpack, and the gate box beside them when it is the one open, drawn and moved like the
@@ -35,6 +39,11 @@ namespace PryorsHomeBoxPage
         if (Over.Cell<0) return INDEX_NONE;
         const int32 X=Over.Cell%Grid::Columns-Offset.X,Y=Over.Cell/Grid::Columns-Offset.Y;
         return X<0 || Y<0 ? INDEX_NONE : Y*Grid::Columns+X;
+    }
+
+    bool Settle(FBase& Base,int32 From,int32 FromCell,int32 To,int32 ToCell)
+    {
+        return Shift(Base,From,FromCell,To,ToCell) || TradePlaces(Base,From,FromCell,To,ToCell);
     }
 
     // A click: out of the box to the storage, what belongs in an open box to it, and the rest between the storage and the backpack.
@@ -74,6 +83,14 @@ int32 FPryorsHomePanel::RoomOf(PryorsFieldInventoryUI::EZone Zone) const
     return Zone==EZone::Store ? Locker : Zone==EZone::Pack ? FBase::Backpack : Zone==EZone::External ? BoxRoom : INDEX_NONE;
 }
 
+bool FPryorsHomePanel::Dismiss()
+{
+    if (Opened.Room==INDEX_NONE && Doomed.Room==INDEX_NONE && Parting.Room==INDEX_NONE) return false;
+    Opened=Doomed={};
+    Parting={};
+    return true;
+}
+
 PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) const
 {
     using namespace PryorsHomeBoxPage;
@@ -110,6 +127,25 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     else V.PackAction=TEXT("Empty the backpack");
     V.CloseName=bDirect || Page==EPage::Store ? TEXT("Close") : TEXT("Back");
     V.GrabOffset=Grab.Offset;
+    const auto Chosen=[&](const FChosen& What)
+    {
+        const auto Items=What.Room==INDEX_NONE ? TArray<FPryorsFieldItem>() : Contents(Base,What.Room);
+        const auto* Item=At(Items,What.Cell);
+        return Item ? *Item : FPryorsFieldItem();
+    };
+    if (const auto Item=Chosen(Opened); Item.Id)
+    {
+        const bool bIn=Opened.Room==FBase::Backpack || (Page==EPage::Box && Opened.Room!=BoxRoom && Grid::IsGateItem(Item.Kind));
+        V.Card=Item.Id;
+        if (Base.House) V.CardActions[FView::CardMain]=bIn ? TEXT("Store") : TEXT("Take");
+        if (Item.Count>1) V.CardActions[FView::CardSplit]=TEXT("Split");
+        V.CardActions[FView::CardDelete]=TEXT("Delete##item");
+    }
+    V.PendingDelete=Chosen(Doomed).Id;
+    V.Split=Chosen(Parting).Id;
+    V.SplitCount=Parting.Count;
+    V.SplitTotal=Parting.Total;
+    for (const auto& Next : Passing.Waiting) if (const int32 Id=Chosen(Next).Id) V.Queued.Add(Id);
     if (PryorsOnline::On()) V.Notice=TEXT("Only in practice for now");
     else if (!bLoaded) V.Notice=TEXT("Your storage could not be read");
     else if (FPlatformTime::Seconds()<FeedbackUntil) V.Notice=Feedback;
@@ -149,7 +185,134 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         Move(From,Cell,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return Send(Changed,From,Cell,Locker,Page==EPage::Box); });
     };
 
-    if (PC.WasInputKeyJustPressed(EKeys::LeftMouseButton))
+    const bool bLeft=PC.WasInputKeyJustPressed(EKeys::LeftMouseButton),bRight=PC.WasInputKeyJustPressed(EKeys::RightMouseButton);
+    const auto Cue=[&](PryorsSfx::EMenu Sound) { PryorsSfx::Menu(&PC,Sound); };
+    const auto Quick=[&]
+    {
+        for (bool Alt : {false,true})
+            if (const FKey Key=PryorsKeys::Get(EPryorsAction::FastMove,Alt); Key.IsValid() && !Key.IsMouseButton() && PC.IsInputKeyDown(Key)) return true;
+        return false;
+    };
+    const auto Remove=[&](FChosen What)
+    {
+        Move(What.Room,What.Cell,What.Room,What.Cell,[&](FBase& Changed) { return DiscardAt(Changed,What.Room,What.Cell); });
+    };
+    const auto Ask=[&](FChosen What)
+    {
+        const auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
+        if (Runner && !Runner->bConfirmDelete) { Remove(What); return; }
+        Doomed=What;
+        Cue(PryorsSfx::EMenu::DeleteWarning);
+    };
+    if (Doomed.Room!=INDEX_NONE)
+    {
+        const bool bYes=PC.WasInputKeyJustPressed(EKeys::E) || (bLeft && PryorsTide::Centered(W/Scale,H/Scale).Button(true).Contains(Pt));
+        if (!bYes && !bLeft && !bRight) return;
+        const auto What=Doomed;
+        Doomed={};
+        if (bYes) Remove(What);
+        Cue(bYes ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Back);
+        return;
+    }
+    if (Parting.Room!=INDEX_NONE)
+    {
+        const auto Bar=SplitBar(W/Scale,H/Scale);
+        const auto Modal=SplitDialog(W/Scale,H/Scale);
+        const int32 Step=(PC.WasInputKeyJustPressed(EKeys::MouseScrollUp) || PC.WasInputKeyJustPressed(EKeys::Right) ? 1 : 0)-
+            (PC.WasInputKeyJustPressed(EKeys::MouseScrollDown) || PC.WasInputKeyJustPressed(EKeys::Left) ? 1 : 0);
+        Parting.Count=FMath::Clamp(Parting.Count+Step*FMath::Max(1,Parting.Total/100),1,Parting.Total-1);
+        if (bLeft && Bar.Contains(Pt)) Parting.bSliding=true;
+        Parting.bSliding&=PC.IsInputKeyDown(EKeys::LeftMouseButton);
+        if (Parting.bSliding)
+        {
+            const double Share=FMath::Clamp((Pt.X-Bar.X)/FMath::Max(1.f,Bar.W),0.,1.);
+            Parting.Count=1+FMath::RoundToInt32(Share*(Parting.Total-2));
+            return;
+        }
+        const bool bYes=PC.WasInputKeyJustPressed(EKeys::E) || PC.WasInputKeyJustPressed(EKeys::Enter) || (bLeft && Modal.Button(true).Contains(Pt));
+        if (!bYes && !bRight && !(bLeft && Modal.Button(false).Contains(Pt))) return;
+        const auto What=Parting;
+        Parting={};
+        if (bYes) Move(What.Room,What.Cell,What.Room,What.Cell,[&](FBase& Changed) { return SplitStack(Changed,What.Room,What.Cell,What.Count); });
+        Cue(bYes ? PryorsSfx::EMenu::Latch : PryorsSfx::EMenu::Back);
+        return;
+    }
+    const auto Under=[&](const FHit& Point)
+    {
+        const int32 Where=RoomOf(Point.Zone);
+        const auto Items=Where==INDEX_NONE ? TArray<FPryorsFieldItem>() : Contents(Base,Where);
+        const auto* Item=Point.Id ? Items.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Id==Point.Id; }) : nullptr;
+        return Item ? *Item : FPryorsFieldItem();
+    };
+    const FPryorsFieldItem Pointed=Under(Over);
+
+    // The quick move held down passes every object of the room where it began, one at a time.
+    if (Passing.Room!=INDEX_NONE)
+    {
+        if (!PC.IsInputKeyDown(EKeys::LeftMouseButton) || !Quick()) Passing.Room=INDEX_NONE;
+        else if (!Pt.Equals(Passing.At,.5))
+        {
+            const FView Shown=ItemsView(Pt);
+            const int32 Steps=FMath::Clamp(FMath::CeilToInt32(FVector2D::Distance(Passing.At,Pt)/12.),1,96);
+            for (int32 N=1;N<=Steps;++N)
+            {
+                const FHit Passed=Hit(Shown,W/Scale,H/Scale,FMath::Lerp(Passing.At,Pt,double(N)/Steps));
+                if (RoomOf(Passed.Zone)!=Passing.Room) continue;
+                const auto Item=Under(Passed);
+                if (!Item.Id || Passing.Seen.Contains(Item.Cell)) continue;
+                Passing.Seen.Add(Item.Cell);
+                Passing.Waiting.Add({Passing.Room,Item.Cell});
+            }
+            Passing.At=Pt;
+        }
+    }
+    if (Passing.Waiting.Num() && FPlatformTime::Seconds()>=Passing.Next)
+    {
+        const auto Next=Passing.Waiting[0];
+        Passing.Waiting.RemoveAt(0);
+        Passing.Next=FPlatformTime::Seconds()+.15;
+        Click(Next.Room,Next.Cell);
+        return;
+    }
+
+    if (Opened.Room!=INDEX_NONE && (bLeft || bRight))
+    {
+        const auto What=Opened;
+        if (Over.Zone==EZone::Card)
+        {
+            if (!bLeft || Over.Cell==INDEX_NONE) return;
+            const auto Items=Contents(Base,What.Room);
+            const auto* Item=At(Items,What.Cell);
+            Opened={};
+            if (!Item) return;
+            if (Over.Cell==FView::CardMain) Click(What.Room,What.Cell);
+            else if (Over.Cell==FView::CardDelete) Ask(What);
+            else if (Over.Cell==FView::CardSplit && Item->Count>1)
+            {
+                Parting={};
+                Parting.Room=What.Room;
+                Parting.Cell=What.Cell;
+                Parting.Total=Item->Count;
+                Parting.Count=Item->Count/2;
+                Cue(PryorsSfx::EMenu::Latch);
+            }
+            return;
+        }
+        Opened={};
+        if (!Pointed.Id || (Room==What.Room && Pointed.Cell==What.Cell)) return;
+    }
+    if (bLeft && Pointed.Id && PC.IsInputKeyDown(EKeys::X)) { Ask({Room,Pointed.Cell}); return; }
+    if (bLeft && Pointed.Id && Quick())
+    {
+        Passing={};
+        Passing.Room=Room;
+        Passing.At=Pt;
+        Passing.Seen.Add(Pointed.Cell);
+        Passing.Next=FPlatformTime::Seconds()+.15;
+        Click(Room,Pointed.Cell);
+        return;
+    }
+    if (bLeft)
     {
         Grab={};
         const auto Items=Room==INDEX_NONE ? TArray<FPryorsFieldItem>() : Contents(Base,Room);
@@ -157,7 +320,7 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         if (Item) Grab={Room,Item->Cell,{Over.Cell%Grid::Columns-Item->Cell%Grid::Columns,Over.Cell/Grid::Columns-Item->Cell/Grid::Columns},Pt,false};
         else if (Over.Zone==EZone::Action)
         {
-            if (Over.Cell>=2) Locker=Over.Cell-2;
+            if (Over.Cell>=2) { Locker=Over.Cell-2; Passing={}; }
             else if (Over.Cell==0 && Page==EPage::Store)
             {
                 if (!Base.Rooms[FBase::Backpack].IsEmpty()) Move(FBase::Backpack,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return EmptyPack(Changed,Locker); });
@@ -168,10 +331,9 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         }
         return;
     }
-    if (PC.WasInputKeyJustPressed(EKeys::RightMouseButton) && Grab.Room==INDEX_NONE && Over.Id)
+    if (bRight && Grab.Room==INDEX_NONE && Pointed.Id)
     {
-        const auto Items=Contents(Base,Room);
-        if (const auto* Item=Items.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Id==Over.Id; })) Click(Room,Item->Cell);
+        Opened={Room,Pointed.Cell};
         return;
     }
     if (Grab.Room==INDEX_NONE) return;
@@ -187,9 +349,10 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         Move(Held.Room,Held.Cell,To,INDEX_NONE,[&](FBase& Changed) { return Shift(Changed,Held.Room,Held.Cell,To); });
         return;
     }
+    if (Over.Zone==EZone::Ground) { Ask({Held.Room,Held.Cell}); return; }
     const int32 To=Dropped(Over,Held.Offset);
     if (Room==Held.Room && To==Held.Cell) return;
-    Move(Held.Room,Held.Cell,Room,To,[&](FBase& Changed) { return Room!=INDEX_NONE && To!=INDEX_NONE && Shift(Changed,Held.Room,Held.Cell,Room,To); });
+    Move(Held.Room,Held.Cell,Room,To,[&](FBase& Changed) { return Room!=INDEX_NONE && To!=INDEX_NONE && Settle(Changed,Held.Room,Held.Cell,Room,To); });
 }
 
 void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const
@@ -205,7 +368,29 @@ void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
         const FHit Over=Hit(View,W,H,View.Cursor);
         const int32 Room=RoomOf(Over.Zone),Cell=Dropped(Over,Grab.Offset);
         FBase Trial=Base;
-        View.bCanDrop=Room!=INDEX_NONE && Cell!=INDEX_NONE && ((Room==Grab.Room && Cell==Grab.Cell) || Shift(Trial,Grab.Room,Grab.Cell,Room,Cell));
+        View.bCanDrop=Room!=INDEX_NONE && Cell!=INDEX_NONE && ((Room==Grab.Room && Cell==Grab.Cell) || Settle(Trial,Grab.Room,Grab.Cell,Room,Cell));
+        // Every free place and open stack that takes it, as in the inventory.
+        const auto Holding=Contents(Base,Grab.Room);
+        if (const auto* Held=At(Holding,Grab.Cell))
+        {
+            const auto Def=Grid::Describe(Held->Kind);
+            const auto Places=[&](int32 To)
+            {
+                const auto Items=Contents(Base,To);
+                uint32 Found=0;
+                if (!Base.House && To!=FBase::Backpack) return Found;
+                if (To==BoxRoom && (!Grid::IsGateItem(Held->Kind) ||
+                    (To!=Grab.Room && Held->Kind==Grid::GateAlarm && Grid::Units(Items,Held->Kind)))) return Found;
+                for (int32 N=0;N<(To==BoxRoom ? Spaces(Base.House) : Grid::Capacity);++N)
+                    if (Grid::CanPlace(Items,*Held,N,To==Grab.Room ? Held->Id : 0) || Items.ContainsByPredicate([&](const FPryorsFieldItem& Each)
+                        { return Each.Cell==N && Each.Kind==Held->Kind && (To!=Grab.Room || N!=Grab.Cell) && Each.Count<Grid::StackLimit(Each.Kind); }))
+                        Found|=BayHeists::StockGrid::Mask(N,Def.Width,Def.Height);
+                return Found;
+            };
+            View.StoreDrop=Places(Locker);
+            View.PackDrop=Places(FBase::Backpack);
+            if (Page==EPage::Box) View.ExternalDrop=Places(BoxRoom);
+        }
     }
     PryorsFieldInventoryUI::Draw({{HUD,Canvas,Scale},nullptr},View,W,H);
 }
@@ -284,6 +469,17 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     for (const TCHAR* Bad : {TEXT(""),TEXT("064"),TEXT("06400000100000g"),TEXT("364000001000000"),TEXT("064000000000000")})
         TestFalse(TEXT("Broken text"),Copy.Decode(Plain+Bad));
     TestFalse(TEXT("No storage without a plot"),Copy.Decode(TEXT("0,0,0,0,0,0,0,0,0,0,0,0,0,0,064000001000000")));
+
+    // Trading places, splitting and deleting.
+    FBase Yard;
+    Yard.House=1;
+    Arrive(Yard,{907,Grid::Terminal,0,false});
+    Arrive(Yard,Pick);
+    const int32 PickCell=Yard.Rooms[0].FindByPredicate([](const FPryorsFieldItem& Item) { return Item.Kind==100; })->Cell;
+    TestTrue(TEXT("Two objects trade places between rooms"),SplitStack(Yard,0,PickCell,2) && Yard.Rooms[0].Num()==3 && Grid::Units(Yard.Rooms[0],100)==Pick.Count &&
+        Shift(Yard,0,PickCell,FBase::Backpack,0) && Settle(Yard,FBase::Backpack,0,0,0) && Grid::Units(Yard.Rooms[FBase::Backpack],Grid::Terminal)==1);
+    TestTrue(TEXT("Only the object chosen is deleted"),DiscardAt(Yard,FBase::Backpack,0) && Yard.Rooms[FBase::Backpack].IsEmpty() && Grid::Units(Yard.Rooms[0],100)==Pick.Count &&
+        !DiscardAt(Yard,FBase::Backpack,0) && !SplitStack(Yard,0,0,99));
 
     // With no box open, what belongs in it moves like the rest.
     const int32 Cell=Tools.Rooms[0].FindByPredicate([](const FPryorsFieldItem& Item) { return Item.Kind==Grid::Firewall; })->Cell;

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "PryorsAmmoCard.h"
+#include "PryorsTide.h"
 
 class UTexture;
 class UTexture2D;
@@ -26,7 +27,7 @@ namespace PryorsFieldInventoryUI
 
     // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
     enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home, Fence };
-    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store };
+    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store, Card };
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to
@@ -132,6 +133,14 @@ namespace PryorsFieldInventoryUI
         int32 GrenadeTypes=0, GrenadeActiveIndex=0;
         float GlareAlpha=0.f;
         int32 PendingDelete=0;
+        // Object whose card stays open, and the names of its buttons. An empty one is not drawn.
+        enum ECard : int32 { CardMain, CardShortcut, CardSplit, CardDelete, CardCount };
+        int32 Card=0;
+        FString CardActions[CardCount];
+        // Stack being split: how many units go, out of how many.
+        int32 Split=0, SplitCount=0, SplitTotal=0;
+        // While dragging: one bit for each cell, mount, space and key that takes the object.
+        uint32 PackDrop=0, StoreDrop=0, ExternalDrop=0, MountDrop=0, PouchDrop=0, KeyDrop=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".
         TArray<int32> Queued;
@@ -167,6 +176,9 @@ namespace PryorsFieldInventoryUI
     // Positions and dimensions are in the same reference units as FClay.
     FHit Hit(const FView& View,float Width,float Height,FVector2D Position);
     void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
+    // The dialog that splits a stack, and the bar that chooses the quantity.
+    PryorsTide::FLayout SplitDialog(float Width,float Height);
+    PryorsTide::FButton SplitBar(float Width,float Height);
     FItem KitCard(uint8 Kind,int32 Count);
     // The card of an object kept at home.
     FItem StoredCard(const FPryorsFieldItem& Item);
