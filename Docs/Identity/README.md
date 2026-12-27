@@ -175,6 +175,12 @@ The PX9-S and VX-9 use smaller **Report** flashes. The MX7 uses **Needle** (02),
 
 **Cinders** (05) adds occasional cooling particles, most often on the KA-47 and the two shotguns. Suppressors reduce light and gas and remove the particles. Smoke overlaps in bursts. The last wisps rise from the muzzle after firing stops.
 
+## Helicopter
+
+The player approved a compact civilian helicopter in satin white. The windscreen reaches down to foot level. It has dark skids, a three-bladed main rotor and an exposed tail rotor. Keep it free of logos.
+
+**Flight and crashes, closed 27 December 2026.** The aircraft is light, so every real knock costs control. Blades that touch anything shatter and it falls, whatever the pilot does. Losing the tail rotor leaves it spinning. Hard impacts hurt the pilot, who never drops out in the air. Gentle landings stay gentle. The rules and numbers are in [Helicopter](../Helicopter.md). It flies only in a private session.
+
 ## Cars and skins
 
 - **Natural** is the approved drift effect for cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.

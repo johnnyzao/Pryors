@@ -24,7 +24,8 @@ struct FPryorsAdminMenu
         PouchItem,
         TestAction,
         LocalEconomy, // Beyond the accepted ServerAdminItem range.
-        SpecialFinish
+        SpecialFinish,
+        Helicopter
     };
 
     static FString SquadBot(class APryorsCharacter& Runner);

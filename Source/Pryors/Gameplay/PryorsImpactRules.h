@@ -16,6 +16,13 @@ namespace PryorsImpact
         return Loss(-VerticalCmSec, 800., 1800.);
     }
 
+    // The pilot of a helicopter that hits something, by the speed into the surface. The airframe takes
+    // part of it: free up to 18 km/h, 36 km/h 13, 54 km/h 34, 72 km/h 62, 90 km/h everything.
+    constexpr int Cockpit(double ClosingCmSec)
+    {
+        return Loss(ClosingCmSec, 500., 2500.);
+    }
+
     // Stepping out of a moving car. Free up to 30 km/h, then it hurts more the faster it goes.
     // Same scale as a fall, straight to health: 50 km/h 8, 80 km/h 26, 100 km/h 42, 150 km/h everything.
     constexpr double SafeExitSpeed = 3000. / 3.6;

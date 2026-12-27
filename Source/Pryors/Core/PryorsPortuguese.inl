@@ -101,6 +101,8 @@
 {TEXT("Unlock and equip"),TEXT("Desbloquear e equipar")},
 {TEXT("Simulated Pry only"),TEXT("Apenas Pry simulado")},
 {TEXT("Private session only"),TEXT("Apenas em sessão privada")},
+{TEXT("Helicopter"),TEXT("Helicóptero")},
+{TEXT("Helicopter unavailable"),TEXT("Helicóptero indisponível")},
 {TEXT("Repeat within 4 s to reset Pry and purchases"),TEXT("Repete em 4 s para repor Pry e compras")},
 {TEXT("Solstice"),TEXT("Solstício")},
 {TEXT("Iris"),TEXT("Íris")},

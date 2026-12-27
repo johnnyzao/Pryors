@@ -18,6 +18,7 @@
 #include "EngineUtils.h"
 #include "PryorsCaldera.h"
 #include "PryorsCar.h"
+#include "PryorsHelicopter.h"
 #include "PryorsConnection.h"
 #include "PryorsShipyard.h"
 #include "PryorsZingut.h"
@@ -295,6 +296,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     // 4. Vehicles. The playable catalogue also feeds the garage.
     for (int32 Variant:APryorsCar::GarageCars)
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
+    Items.Add({TEXT("Helicopter"), TEXT("Private session only"), TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"), Vehicles, Helicopter, 0});
     Items.Add({TEXT("Kouki workshop"), TEXT("Your parked Kouki Touge"), {}, Vehicles, CarOption, 1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
 
@@ -342,6 +344,7 @@ void FPryorsAdminMenu::LoadObjects()
         const FString Type = Asset.AssetClassPath.GetAssetName().ToString();
         if (Type != TEXT("StaticMesh") && Type != TEXT("SkeletalMesh")) continue;
         const FString Pkg = Asset.PackageName.ToString();
+        if (Pkg.StartsWith(TEXT("/Game/Pryors/Art/Helicopter/"))) continue;
         // Already listed as trade items: the plate and the cocaine bag.
         if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipment/Charcoal/SM_Charcoal") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Shipyard/")) ||
@@ -438,6 +441,19 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
 
 void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
+    if (Entry.Kind==Helicopter)
+    {
+        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode())
+        {
+            Status=TEXT("Private session only");
+            return;
+        }
+        auto* Aircraft=APryorsHelicopter::Create(*PC.GetWorld(),SpawnPointInFront(Runner,780.f),Runner.GetActorRotation().Yaw);
+        if (!Aircraft) { Status=TEXT("Helicopter unavailable"); return; }
+        Spawned.Add(Aircraft);
+        SetOpen(PC,false);
+        return;
+    }
     if (Entry.Kind==SpecialFinish)
     {
         if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode()) { Status=TEXT("Private session only"); return; }

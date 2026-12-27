@@ -1,0 +1,22 @@
+{
+  "rate": 48000,
+  "seconds": 12,
+  "channels": 1,
+  "pcm_bits": 16,
+  "frames": 576000,
+  "peak_dbfs": -5.093741800470994,
+  "true_peak_dbtp": -5.088214425439927,
+  "rms_dbfs": -17.000265645219578,
+  "quarter_second_rms_range_dbfs": [
+    -17.988824093429937,
+    -15.911977367383125
+  ],
+  "dc": 1.0649363199869792e-08,
+  "seam_step": 0.0,
+  "step_rms": 0.004300531832536298,
+  "seam_curvature": 0.0003662109375,
+  "blade_pass_hz": 16.5,
+  "rpm": 330.0,
+  "passes": 198,
+  "sha256": "1f34e7b7adf253e86a183d2f6628eb5264182671e03d7824b81fedd16ae81de9"
+}

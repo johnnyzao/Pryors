@@ -878,3 +878,4 @@ Team and fleet;Hauler open;Content/Pryors/Audio/TeamAndFleet/TF_HaulerOpen.uasse
 Team and fleet;Hauler close;Content/Pryors/Audio/TeamAndFleet/TF_HaulerClose.uasset;Assets/Shared/Audio/TeamAndFleet/TF_HaulerClose.wav;0.65;No;18ef132c0957605c641d7601327fd7e7cb8616a40a7ea6a5ce829f616ff27a35
 Team and fleet;Goliath open;Content/Pryors/Audio/TeamAndFleet/TF_GoliathOpen.uasset;Assets/Shared/Audio/TeamAndFleet/TF_GoliathOpen.wav;0.48;No;b3a18bc81e2b4f977a53adada06acd9e3a507e37484bc3b6f5e322a9afed75b1
 Team and fleet;Goliath close;Content/Pryors/Audio/TeamAndFleet/TF_GoliathClose.uasset;Assets/Shared/Audio/TeamAndFleet/TF_GoliathClose.wav;0.65;No;77741b93262ed254fa0243a71743ab4a4559c68029edcc0167f861951d0aef59
+Test;Civil helicopter rotor;Content/Pryors/Audio/HelicopterRotor.uasset;Assets/Vehicles/Audio/Helicopter/HelicopterRotor.wav;12;Yes;2fbcbf64b39ef26f7f0bf3d9bb212dab0bef2ecdcf1c083287fd03525654774d

@@ -1,0 +1,24 @@
+{
+  "Helicopter.blend": {
+    "triangles": 67964,
+    "meshes": 387,
+    "minimum_z": 0.0,
+    "blade_gaps": [
+      120.000006382632,
+      120.00000185104975,
+      119.99999176631826
+    ],
+    "materials": 11
+  },
+  "Helicopter.glb": {
+    "triangles": 67964,
+    "meshes": 387,
+    "minimum_z": 0.0,
+    "blade_gaps": [
+      119.99942547109475,
+      119.97338547381162,
+      120.02718905509363
+    ],
+    "materials": 11
+  }
+}
