@@ -65,6 +65,8 @@ namespace PryorsFieldGrid
     inline constexpr uint8 Terminal=139, Firewall=140, GateAlarm=141;
     inline constexpr uint8 LegendaryHouseKey=142;
     inline constexpr bool IsPracticeKey(int32 Kind) { return Kind==LegendaryHouseKey; }
+    inline constexpr uint8 Headphones=144, StereoUnit=145, Loudspeaker=146, Television=147;
+    inline constexpr bool IsElectronicsGoods(int32 Kind) { return Kind>=Headphones && Kind<=Television; }
     inline bool IsHackTool(uint8 K) { return K==Terminal; }
     // What goes in the box beside the gate (PryorsGateBox.h).
     inline bool IsGateItem(uint8 K) { return K==Firewall || K==GateAlarm; }
@@ -140,7 +142,7 @@ namespace PryorsFieldGrid
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.
-    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137); }
+    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind); }
     // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);

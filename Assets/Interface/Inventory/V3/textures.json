@@ -1020,5 +1020,33 @@
     "file": "Textures/T_Field_23_Card.png",
     "width": 256,
     "height": 256
+  },
+  {
+    "item": "Headphones",
+    "target": "Art/Clay/HUD/Inventory/T_Field_144",
+    "file": "Textures/T_Field_144.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Hi-fi unit",
+    "target": "Art/Clay/HUD/Inventory/T_Field_145",
+    "file": "Textures/T_Field_145.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Loudspeaker",
+    "target": "Art/Clay/HUD/Inventory/T_Field_146",
+    "file": "Textures/T_Field_146.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Television",
+    "target": "Art/Clay/HUD/Inventory/T_Field_147",
+    "file": "Textures/T_Field_147.png",
+    "width": 256,
+    "height": 256
   }
 ]

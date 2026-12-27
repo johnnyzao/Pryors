@@ -8,11 +8,13 @@ class AActor;
 namespace PryorsTestTown
 {
     // Furniture that opens. The server spawns it, everything else is built locally on each machine.
+    enum class EStock : uint8 { Default, Computers, Phones };
     struct FPiece
     {
         int32 Model;
         FVector At;
         double Yaw;
+        EStock Stock=EStock::Default;
     };
     TConstArrayView<FPiece> Pieces();
     // Middle of the cash table on the floor, from FPryorsBlock::Origin. Its front is +X.

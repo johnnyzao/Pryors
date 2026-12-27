@@ -115,6 +115,7 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(APryorsFieldCache,CountTurn);
     DOREPLIFETIME(APryorsFieldCache,SearchPace);
     DOREPLIFETIME(APryorsFieldCache,bBare);
+    DOREPLIFETIME(APryorsFieldCache,ElectronicsDisplay);
     DOREPLIFETIME(APryorsFieldCache,OnBoards);
     DOREPLIFETIME(APryorsFieldCache,Dressed);
     DOREPLIFETIME(APryorsFieldCache,Struck);
@@ -157,7 +158,7 @@ void APryorsFieldCache::OnRep_Kind()
     }
     else
         Mesh->SetWorldScale3D(Kind==Locker ? FVector(.40,.58,1.08) : FVector(.59,.51,.43));
-    Mesh->SetVisibility(Kind!=Safe && FurnitureIndex==INDEX_NONE && HeistSite>=INDEX_NONE);
+    Mesh->SetVisibility(!IsProductDisplay() && Kind!=Safe && FurnitureIndex==INDEX_NONE && HeistSite>=INDEX_NONE);
 }
 
 void APryorsFieldCache::SetAlertLight(bool Enabled)
@@ -259,7 +260,7 @@ void APryorsFieldCache::Search()
 {
     if (!HasAuthority() || Kind==Safe) return;
     // A transfer with the inventory already open also updates the open case.
-    if (IsA<APryorsJewelleryCase>()) Expose();
+    if (ElectronicsDisplay || IsA<APryorsJewelleryCase>()) Expose();
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
     if (SearchInterrupted(*GetWorld(),SearchedAt))
@@ -783,7 +784,7 @@ void APryorsFieldCache::LayOut()
 #include "Heists/HouseBlocks.inl"
 }
 
-bool APryorsFieldCache::IsShelf() const { return LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>(); }
+bool APryorsFieldCache::IsShelf() const { return IsProductDisplay() || LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>(); }
 bool APryorsFieldCache::IsCart() const { return LootRules::Cart(ModelId()); }
 
 UStaticMeshComponent* APryorsFieldCache::Bar(int32 Place) const
@@ -800,7 +801,7 @@ const FPryorsShownItem* APryorsFieldCache::FindShown(int32 Item) const
 
 void APryorsFieldCache::Expose()
 {
-    if (!HasAuthority() || !InSight()) return;
+    if (!HasAuthority() || (!InSight() && !ElectronicsDisplay)) return;
     const auto Before=OnBoards.Num();
     bool bChanged=false;
     for (auto& Each:OnBoards)
@@ -898,6 +899,7 @@ void APryorsFieldCache::OnRep_Shown()
         Box->ShowContents(OnBoards);
         return;
     }
+    if (ElectronicsDisplay) { ShowElectronics(); return; }
     if (IsCart())
     {
         LayOut();

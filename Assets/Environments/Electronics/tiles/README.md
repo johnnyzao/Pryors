@@ -1,0 +1,17 @@
+# Electronics surfaces
+
+Isolated PRYORS study for the TestZone shop. Artwork in ../street.png and ../room.png guides colour and pattern. No reference pixels were copied. The controls are the approved World and 3D objects rules, the occupied room in Docs/Identity/Reference/home.jpg and the indoor contact detail in the DrawerChest concept. These maps do not establish an approved new visual direction.
+
+| Name | One UV repeat | Construction and location |
+|---|---|---|
+| tile | 1.20 m square, 853 texels/m | 36 glazed facade tiles. The upper storey in street.png has muted cobalt flowers, a warm ground and a darker adjoining corner ornament. Hand variation comes from independent offsets, wash density and little shifts in the print. A separate height function rounds the 20 cm tile edges into the recessed mortar. Mineral residue stays in joints. Small areas of exposed biscuit occur only around rims. |
+| enamel | 2 m square, 512 texels/m | Petrol-blue fascia under the cornice. Reuse Dock07/navy substrate variation. The local map does not provide clustered paint failure. Add vertical runoff, primer, oxidation and steel with separate masks. Keep V vertical and vary the V offset between separate panels if necessary. The letters and projecting trim should retain separate material regions. |
+| floor | 2.40 m square, 427 texels/m | 36 grey-beige terrazzo slabs. The pale mineral chips and finer dark ones have slight differences in gloss and elevation. The 40 cm grid in the room concept carries recessed dirt, with restrained rubber transfer on the slab faces. |
+
+## Sources and limits
+
+The shared Dock07 library contains masonry, cobbles, painted steel and glazing. It has no matching hand-printed ceramic face or terrazzo. The home materials in Content use other patterns. The Farm enamel relief belongs to a 44 by 12 cm part. The pharmacy study uses a finer facade pitch and a plain buff interior. The new repeatable relief and ornament here use metric functions in build.py. The project supplies the original navy window coating in Assets/Shared/Materials/Dock07/navy. No imported ornament, external scan, paid generation or other game's resources were used. All depths, gloss and concealed surfaces are estimates.
+
+Run `python -B output/electronics-01/tiles/build.py` from the project root and then `python -B output/electronics-01/tiles/validate.py`. The build calls [VibeTextureDesigner 0.1.0](https://github.com/ViniCortez/VibeTextureDesigner) by Cortez Productions (MIT) from the local read-only copy at output/pharmacy-gaia-01/surfaces/vtd. It requires Python, NumPy, Pillow and OpenCV. Each recipe represents one UV-aligned flat plane. Use the script for its metre height, wrapping gradients, separate masks, compositor inputs and layer reports.
+
+The nine RGB images are 1024 square. Base colour is sRGB. The tangent normal is OpenGL, with one green inversion for Unreal. ORM is linear occlusion, roughness and metallic. Use wrap addressing. The manifest contains hashes, byte sizes and seam measurements for each map. Per axis the measurements are mean channel differences at the wrap, the median internal joint and the peak across all scan lines. The two tiled materials stay within 25% of analogous internal joint differences. Enamel has no regular joint. Its wrap stays under six levels per 8-bit channel on average. Visual checks cover the source sheets. View distance, light response, repeated runs, edge contacts and performance still depend on the assembled Unreal scene. These textures add no independent geometry.

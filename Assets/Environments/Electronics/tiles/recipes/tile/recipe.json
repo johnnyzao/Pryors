@@ -1,0 +1,54 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    1.2,
+    1.2,
+    0.005
+  ],
+  "maps": ".",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "surface",
+      "textures": ".",
+      "normal_strength": 1
+    },
+    {
+      "name": "mineral",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.3607843220233917,
+          0.32549020648002625,
+          0.27843138575553894
+        ],
+        "roughness": 0.8,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "mineral.png"
+      }
+    },
+    {
+      "name": "glaze_loss",
+      "normal_strength": 0,
+      "intensity": false,
+      "fill": {
+        "basecolor": [
+          0.686274528503418,
+          0.5607843399047852,
+          0.4274509847164154
+        ],
+        "roughness": 0.71,
+        "metallic": 0
+      },
+      "mask": {
+        "source": "glaze_loss.png"
+      }
+    }
+  ]
+}

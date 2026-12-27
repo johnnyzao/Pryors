@@ -194,7 +194,9 @@ for kind, v in entries:
         x, y, base, w, d, h = map(float, v[:6])
         solids.append((f"solid {x:.0f},{y:.0f}", rect(x, y, w, d), base, base + h))
     elif kind == "PIECE":
-        model, x, y, base, yaw = int(v[0]), *map(float, v[1:])
+        model, x, y, base, yaw = int(v[0]), *map(float, v[1:5])
+        if len(v) > 5:
+            assert model == 11 and v[5:] in (["EStock::Computers"], ["EStock::Phones"])
         name, (w, d, h) = sizes[model]
         solids.append((f"piece {name} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), base, base + h))
         obstacles.append(solids[-1])
@@ -231,7 +233,15 @@ for kind, v in entries:
         x, y, yaw, w, d, h = map(float, v[2:8])
         if not (ROOT / f"Content/Pryors/Environments/{v[0]}/{v[1]}.uasset").exists():
             fail("no such model:", v[0], v[1])
-        if v[8] == "1":
+        if v[:2] == ["Electronics", "SM_ElectronicsHall"]:
+            assert (x, y, yaw, w, d, v[8]) == (0, -12100, 0, 2400, 2500, "1")
+            rooms.append(('"Electronics"', (x, y, w, d, 1, {1: 360, 3: 300})))
+            for a, b, low, c, e, high in json.loads((ROOT / "Assets/Environments/Electronics/boxes.json").read_text()):
+                if high <= 4:
+                    continue
+                solids.append(("model SM_ElectronicsHall", (x+a, y+b, x+c, y+e), low, high))
+                obstacles.append(solids[-1])
+        elif v[8] == "1":
             solids.append((f"model {v[1]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw) if v[0] == "Neighbourhood" else rect(x, y, w, d, yaw), 0, h))
             obstacles.append(solids[-1])
     elif kind == "WALL":
@@ -262,7 +272,12 @@ for kind, v in entries:
 for name, r, base, top in solids:
     if base >= HEAD:
         continue
-    if not (EDGE[0] < r[0] and r[2] < EDGE[2] and EDGE[1] < r[1] and r[3] < EDGE[3]):
+    # Only the shop and its three separate fixtures occupy the pedestrian lot beyond the ring.
+    edge = EDGE
+    if name == "model SM_ElectronicsHall" or (name.startswith("piece ") and
+            any(name.endswith(p) for p in (" -1145,-11450", " 1145,-12100", " -445,-12121"))):
+        edge = (-2128, -14000, 2128, -9800)
+    if not (edge[0] < r[0] and r[2] < edge[2] and edge[1] < r[1] and r[3] < edge[3]):
         fail("outside the area:", name)
     for zone, z in RESERVED.items():
         if hit(r, z):
@@ -346,7 +361,7 @@ for name, X, Y in dressed:
             if kind != "PIECE":
                 continue
             piece, (pw, pd, ph) = sizes[int(v[0])]
-            px, py, pz, yaw = map(float, v[1:])
+            px, py, pz, yaw = map(float, v[1:5])
             if hit(r, rect(px, py, pd, pw, yaw), 3) and min(top, pz + ph) - max(base, pz) > 3:
                 fail(name, "dressing runs into", piece, *[round(q) for q in r])
             # The chair of the desk belongs in front of it

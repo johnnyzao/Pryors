@@ -1,0 +1,19 @@
+{
+  "format_version": "1.0",
+  "package_id": "simready.hf.nvidia.simready-assets.misc_headphones_a01.2026.11.11_144243037242",
+  "license": "CC-BY-4.0",
+  "metadata": [
+    {
+      "name": "com.nvidia.simready.packaging.bom.json",
+      "hash": {
+        "sha256": "6bbd6458908a832a48e5b49a2a46f055855a73692c8527bbcfad36c00b631648"
+      }
+    }
+  ],
+  "content_hash": {
+    "sha256": "31fdb6bd9406d4aeb8233de8446d7fa74bc9ff3d9f3f7a0a1b30c6d380385325"
+  },
+  "package_hash": {
+    "sha256": "2a3b4557c6bb3b89370e5bd01dc98ef5b6c5eef13e5837eef69b350bcb8a7ed4"
+  }
+}

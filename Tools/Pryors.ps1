@@ -9,6 +9,7 @@ param(
     [switch]$Menu,
     [switch]$TestZone,
     [switch]$LegendaryHouse,
+    [switch]$Electronics,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Auroch,
@@ -26,6 +27,9 @@ param(
 $ErrorActionPreference='Stop'
 if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
     throw 'Use Live -TestZone -LegendaryHouse on its own.'
+}
+if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
+    throw 'Use Live -TestZone -Electronics on its own.'
 }
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
@@ -216,8 +220,14 @@ if ($Action -eq 'Live') {
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
+        if ($Electronics) {
+            $testzoneMcp=18649
+            # The standard kit menu starts a vehicle draw and moves the visitor to the car park.
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
+        if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Pryors.DriveRamps"' }

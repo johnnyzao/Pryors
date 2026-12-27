@@ -1,0 +1,20 @@
+[
+  {
+    "layer": "surface",
+    "relief": 1.0,
+    "effect": "base",
+    "coverage": 1.0
+  },
+  {
+    "layer": "joint_dust",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0142
+  },
+  {
+    "layer": "rubber",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0019
+  }
+]

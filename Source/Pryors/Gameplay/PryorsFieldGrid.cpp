@@ -84,6 +84,10 @@ namespace
         using namespace PryorsFieldGrid;
         if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
+        if (Kind==Headphones) return {TEXT("Valuables"),Uncommon,1,1};
+        if (Kind==StereoUnit) return {TEXT("Valuables"),Rare,2,1};
+        if (Kind==Loudspeaker) return {TEXT("Valuables"),Rare,1,2};
+        if (Kind==Television) return {TEXT("Valuables"),Epic,3,2};
         if (Kind==133) return {TEXT("Valuables"),3,2,1};
         if (Kind==134) return {TEXT("Valuables"),4,3,2};
         if (Kind>=135 && Kind<=137) return {TEXT("Valuables"),4,2,1};
@@ -253,6 +257,10 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         case 105: Name=TEXT("Medical pass"); break;
         case 107: Name=TEXT("Police pass"); break;
         case 108: Name=TEXT("Bank pass"); break;
+        case Headphones: Name=TEXT("Headphones"); Value=350; break;
+        case StereoUnit: Name=TEXT("Hi-fi unit"); Value=850; break;
+        case Loudspeaker: Name=TEXT("Loudspeaker"); Value=600; break;
+        case Television: Name=TEXT("Television"); Value=1900; break;
         case 133: Name=TEXT("Evidence bag"); Value=1000; break;
         case 134: Name=TEXT("Special cargo"); Value=1500; break;
         case 135: Name=TEXT("Red sails"); Value=2500; break;

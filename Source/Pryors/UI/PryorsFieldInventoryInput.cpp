@@ -1523,14 +1523,15 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 ServerUseLoose(State->Revision,Entrance);
                 return true;
             }
-        if (auto* Box=APryorsFieldCache::Nearby(Runner))
+        int32 ProductId=0;
+        if (auto* Box=APryorsFieldCache::Nearby(Runner,&ProductId))
         {
             if (Box->InSight() && !FieldOpen())
             {
                 if (Box->Shown().Num())
                 {
                     if (Box->IsCart()) PileAsked=GetWorld()->GetTimeSeconds();
-                    else ServerEmptyShelf(Box);
+                    else ServerEmptyShelf(Box,ProductId);
                 }
                 return true;
             }

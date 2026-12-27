@@ -82,6 +82,7 @@ namespace
 bool APryorsFieldCache::CanReach(const APryorsCharacter& Runner) const
 {
     if (bBare || HeistSite==-26 || (HeistSite>=-43 && HeistSite<=-28) || !Runner.OnFootNow()) return false;
+    if (IsProductDisplay()) return ReachProduct(Runner,0);
     if (Kind==Safe)
     {
         const auto* State=GetWorld()->GetGameState<APryorsGameState>();
@@ -117,8 +118,9 @@ bool APryorsFieldCache::CanReach(const APryorsCharacter& Runner) const
     return FVector::DistSquared(Here,Target)<=FMath::Square(180.) && Clear(Runner,*this,Eye,Target);
 }
 
-APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner)
+APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner,int32* ProductId)
 {
+    if (ProductId) *ProductId=0;
     if (!Runner.OnFootNow()) return nullptr;
     const FPryorsInteractionRay Ray(Runner);
     APryorsFieldCache* Result=nullptr;
@@ -177,6 +179,26 @@ APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner)
         {
             if (Piece && Piece->IsVisible() && Piece->GetStaticMesh()) Offer(FUseBox(*Piece));
         };
+        if (It->IsProductDisplay())
+        {
+            // Score the real product bounds with the standard interaction ray.
+            for (int32 I=0; I<It->ShownParts.Num(); ++I)
+            {
+                const auto* Part=It->ShownParts[I].Get();
+                if (!Part || !Part->IsVisible() || !Part->GetStaticMesh()) continue;
+                const FUseBox Box(*Part);
+                const double Direct=Ray.Score(Box.Centre,Box.Extent,Box.Rotation);
+                if (Direct==DBL_MAX) continue;
+                const double Rank=Direct>=Ray.Depth ? Direct+FVector::CrossProduct(Box.Centre-Ray.Origin,Ray.Direction).Size() : Direct;
+                if (Rank>=Best) continue;
+                const int32 Id=It->OnBoards.IsValidIndex(I) ? It->OnBoards[I].Id : 0;
+                if (!Id || !It->ReachProduct(Runner,Id)) continue;
+                Best=Rank;
+                Result=*It;
+                if (ProductId) *ProductId=Id;
+            }
+            continue;
+        }
         if (It->FurnitureParts.Num())
         {
             for (const auto& Piece:It->FurnitureParts) Test(Piece.Get());
@@ -187,6 +209,7 @@ APryorsFieldCache* APryorsFieldCache::Nearby(const APryorsCharacter& Runner)
         if (!Clear(Runner,**It,Ray.Origin,Target)) continue;
         Best=Score;
         Result=*It;
+        if (ProductId) *ProductId=0;
     }
     return Result;
 }

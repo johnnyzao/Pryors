@@ -188,7 +188,8 @@ namespace PryorsTestTownParts
             Text->SetRelativeRotation(FRotator(0,Yaw,0));
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
-            Text->SetTextRenderColor(FColor(9,24,46));
+            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics");
+            Text->SetTextRenderColor(bDarkEnamel ? FColor(243,227,195) : FColor(9,24,46));
             Text->SetWorldSize(Size);
             Text->RegisterComponent();
             PryorsText::Sign(*Text,Sign);
@@ -254,6 +255,13 @@ namespace PryorsTestTownParts
         // An approved model with its own material and collision.
         void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
         {
+            // The shop glass has no instanced shader.
+            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")))
+            {
+                if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
+                    Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
+                return;
+            }
             CityPart(Package,TEXT(""),Where,bSolid,bShadow,Reach);
         }
         // A box nobody sees. Without bShots only people, the camera and thrown objects stop at it, as at the bars of a plot.
@@ -480,10 +488,12 @@ namespace PryorsTestTownParts
     }
 }
 
+#include "ElectronicsGrounds.inl"
+
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {
     static const FPiece List[]={
-#define TOWN_PIECE(Model,X,Y,Base,Yaw) {Model,FVector(X,Y,Base),Yaw},
+#define TOWN_PIECE(Model,X,Y,Base,Yaw,...) {Model,FVector(X,Y,Base),Yaw, __VA_ARGS__},
 #include "PryorsTestTownPlan.inl"
     };
     return List;
@@ -514,6 +524,7 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_WALL(X0,Y0,X1,Y1,Bays) Town.Fence(X0,Y0,X1,Y1,Bays);
 #define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
+    PryorsTestTownParts::BuildElectronicsGrounds(Town);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::StreetBuyer(Town);

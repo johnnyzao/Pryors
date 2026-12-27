@@ -1,0 +1,32 @@
+[
+  {
+    "layer": "surface",
+    "relief": 1.0,
+    "effect": "base",
+    "coverage": 1.0
+  },
+  {
+    "layer": "water",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0072
+  },
+  {
+    "layer": "primer",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0353
+  },
+  {
+    "layer": "oxide",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.03
+  },
+  {
+    "layer": "steel",
+    "relief": 0.0,
+    "effect": "base",
+    "coverage": 0.0041
+  }
+]
