@@ -1,0 +1,14 @@
+{
+  "materials": {
+    "Amber": {
+      "base": "Amber_Base.png",
+      "normal": "Amber_Normal.png",
+      "orm": "Amber_ORM.png"
+    }
+  },
+  "screens": [
+    1,
+    0.085,
+    0.029
+  ]
+}

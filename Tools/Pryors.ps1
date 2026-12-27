@@ -8,6 +8,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$TestZone,
+    [switch]$CornerMarket,
     [switch]$LegendaryHouse,
     [switch]$CedarEstate,
     [switch]$Electronics,
@@ -28,6 +29,9 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
+if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $Electronics -or $Pharmacy -or $CedarEstate -or $LegendaryHouse -or $LegendaryJeweller)) {
+    throw 'Use Live -TestZone -CornerMarket on its own.'
+}
 if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
     throw 'Use Live -TestZone -LegendaryHouse on its own.'
 }
@@ -231,6 +235,7 @@ if ($Action -eq 'Live') {
         return
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
+        if ($CornerMarket) { $testzoneMcp=18650 }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
         if ($CedarEstate) {
             $testzoneMcp=18664
@@ -252,6 +257,7 @@ if ($Action -eq 'Live') {
         if ($CedarEstate) { $options+=' -CedarEstateReview' }
         if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }
+        if ($CornerMarket) { $options+=' -CornerMarketReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($LegendaryJeweller) { $options+=' -LegendaryJewellerReview' }
         if ($Auroch) { $options+=" -TestAuroch" }

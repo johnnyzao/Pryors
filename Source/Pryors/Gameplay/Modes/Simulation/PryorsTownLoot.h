@@ -63,6 +63,17 @@ namespace PryorsTownLoot
             Set=PryorsDispensary::Goods(Model,Twin+Visit);
         if (Pieces[Index].Stock==PryorsTestTown::EStock::LegendaryJeweller)
             Set=PryorsLegendaryJeweller::Stock(Model,Pieces[Index].At);
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Market)
+        {
+            // Only goods with shelf models. The centre of each upper board carries the local bottle.
+            static constexpr FSet Groceries[]={
+                {{One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Bottle),
+                  One(Tobacco),One(Tobacco),One(Tobacco),One(Perfume),One(Perfume)}},
+                {{One(Bottle),One(Perfume),One(Perfume),One(Tobacco),One(Tobacco),
+                  One(Medicine),One(Tobacco),One(Bottle),One(Bottle),One(Medicine)}}
+            };
+            Set=&Groceries[(Visit+Twin)%2];
+        }
         if (!Set) return Stock;
         for (const FPick& Pick:Set->Picks)
         {

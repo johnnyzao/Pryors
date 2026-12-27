@@ -1143,7 +1143,7 @@ bool APryorsPlayerController::HasHeistGold() const
 
 bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
 {
-    const bool bPracticeKey=PryorsFieldGrid::IsPracticeKey(Kind) && APryorsHomeMode::Practice(GetWorld());
+    const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
     const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
     if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) || Kind==109 || Kind==PryorsFieldGrid::PoliceFile || (Kind>PryorsFieldGrid::GateAlarm && !bPracticeKey)) return false;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();

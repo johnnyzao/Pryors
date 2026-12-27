@@ -200,7 +200,9 @@ for kind, v in entries:
         solids.append((f"solid {x:.0f},{y:.0f}", rect(x, y, w, d), base, base + h))
     elif kind == "PIECE":
         model, x, y, base, yaw = int(v[0]), *map(float, v[1:5])
-        if v[5:] == ["EStock::Dispensary"]:
+        if v[5:] == ["EStock::Market"]:
+            assert model == 10 and (x, y) in ((-7900, -1485), (-7700, -1485)) and (base, yaw) == (4, 90)
+        elif v[5:] == ["EStock::Dispensary"]:
             dispensary.add((round(x, 1), round(y, 1)))
             assert model in (0, 9, 10, 11, 15, 17, 18, 36)
             assert abs(x - 10000) < 1500 and abs(y - 12800) < 1350 and base == (107.4 if model == 9 else 2.4)
@@ -258,6 +260,20 @@ for kind, v in entries:
                 if high <= 3:
                     continue
                 solids.append(("model SM_PharmacyHall", (x+a, y+b, x+c, y+e), low, high))
+        elif v[0] == "Interiors/CornerMarket":
+            assert yaw == 0 and v[8] == "1"
+            group = {"SM_CornerMarket": "Architecture", "SM_CornerStock": "Stock"}[v[1]]
+            if group == "Architecture":
+                assert (w, d) == (1200, 900)
+                rooms.append(('"MARKET"', (x, y, w, d, 1, {1: 200})))
+            else:
+                dressed.append(("Market", x, y))
+            manifest = ROOT / f"Assets/Environments/CornerMarket/{group}/manifest.json"
+            for a, b, z, width, depth, height in json.loads(manifest.read_text(encoding="utf-8-sig"))["boxes"]:
+                if z + height / 2 <= 4.01:
+                    continue
+                solids.append((f"model {v[1]}", rect(x+a, y+b, width, depth), z-height/2, z+height/2))
+                obstacles.append(solids[-1])
         elif v[8] == "1":
             solids.append((f"model {v[1]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw) if v[0] == "Neighbourhood" else rect(x, y, w, d, yaw), 0, h))
             obstacles.append(solids[-1])
@@ -373,7 +389,9 @@ for name, X, Y in dressed:
         fail("dressing outside a room:", name)
         continue
     x, y, w, d, side, gaps = place[0]
-    if name == "Pharmacy":
+    if name == "Market":
+        boxes = [(r, low, high) for n, r, low, high in solids if n == "model SM_CornerStock"]
+    elif name == "Pharmacy":
         boxes = [(r, low, high) for n, r, low, high in solids if n == "model SM_PharmacyHall"]
     else:
         boxes = [(rect(X + (a + p) / 2, Y + (b + q) / 2, p - a, q - b), c, e) for a, b, c, p, q, e in interiors.solids(name)]

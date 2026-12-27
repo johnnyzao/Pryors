@@ -221,6 +221,7 @@ public:
     bool FieldCarries(uint8 Kind) const;
     bool ConsumeFieldSupply(int32 Kind);
     UFUNCTION(Server,Reliable) void ServerUseLoose(int32 Revision,AActor* Target);
+    UFUNCTION(Server,Reliable) void ServerUseMarket(int32 Revision,int32 Slot);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
     // One press empties a shelf or a gold cart into the backpack.

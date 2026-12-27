@@ -1,5 +1,6 @@
 #include "PryorsTrade.h"
 #include "PryorsInteraction.h"
+#include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsMaps.h"
@@ -69,6 +70,14 @@ APryorsConsignment* APryorsConsignment::Nearby(APryorsCharacter* Runner)
         Best=Score;
     }
     return Found;
+}
+
+void APryorsPlayerController::ServerUseMarket_Implementation(int32 Revision,int32 Slot)
+{
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
+        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || SaleStart>=0) return;
+    if (auto* Market=APryorsMarket::Find(GetWorld())) Market->Use(*this,Slot);
 }
 
 void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActor* Target)

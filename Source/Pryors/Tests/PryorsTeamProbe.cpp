@@ -17,6 +17,7 @@
 #include "PryorsTrade.h"
 #include "PryorsTradeRules.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsMarket.h"
 #include "PryorsPlateDeadline.h"
 #include "PryorsFieldProbe.h"
 #include "Heists/PryorsHouse.h"

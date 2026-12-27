@@ -1,4 +1,6 @@
 #include "PryorsTestTown.h"
+#include "PryorsMarket.h"
+#include "PryorsMarketPlan.h"
 #include "PryorsCedarEstate.h"
 #include "PryorsLegendaryEntrance.h"
 #include "PryorsWatchmakerLoot.h"
@@ -194,7 +196,8 @@ namespace PryorsTestTownParts
             Text->SetRelativeRotation(FRotator(0,Yaw,0));
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
-            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics") || FStringView(Sign)==TEXTVIEW("PHARMACY");
+            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics") || FStringView(Sign)==TEXTVIEW("PHARMACY") ||
+                FStringView(Sign)==TEXTVIEW("MARKET");
             Text->SetTextRenderColor(bDarkEnamel ? FColor(243,227,195) : FColor(9,24,46));
             Text->SetWorldSize(Size);
             Text->RegisterComponent();
@@ -499,6 +502,8 @@ namespace PryorsTestTownParts
 
 #include "CedarEstateGrounds.inl"
 
+#include "MarketHallGrounds.inl"
+
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {
     static const FPiece List[]={
@@ -508,6 +513,15 @@ TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 #include "CedarEstatePlan.inl"
 #define GALLERY_FIXTURE(Model,X,Y,Base,Yaw) {Model,PryorsLegendaryJeweller::Centre+FVector(X,Y,Base),Yaw,EStock::LegendaryJeweller},
 #include "LegendaryGalleryPlan.inl"
+        // Three independent checkouts in the hall and two cash machines against its east wall.
+        {36,FVector(-10080,12230,4),0,EStock::Default},
+        {9,FVector(-10080,12190,109),0,EStock::Default},
+        {36,FVector(-9640,12230,4),0,EStock::Default},
+        {9,FVector(-9640,12190,109),0,EStock::Default},
+        {36,FVector(-9200,12230,4),0,EStock::Default},
+        {9,FVector(-9200,12190,109),0,EStock::Default},
+        {13,FVector(-8890,12030,4),180,EStock::Default},
+        {13,FVector(-8890,12320,4),180,EStock::Default},
     };
     return List;
 }
@@ -553,6 +567,7 @@ void PryorsTestTown::Build(AActor& Owner)
     }
     Town.Box(FVector(9000,9750,122),FVector(500,100,4),TEXT("concrete"));
     PryorsTestTownParts::BuildCedarEstate(Town,Owner);
+    PryorsTestTownParts::BuildMarketHall(Town,Owner);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::LegendaryJeweller(Town);

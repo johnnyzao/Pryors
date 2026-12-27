@@ -919,6 +919,16 @@ FVector APryorsFieldCache::ShownCentre(int32 Place) const
     return GetActorTransform().TransformPositionNoScale(ShelfPlace(Place)+FVector(0,0,7));
 }
 
+static bool IsVillageMarketShelf(const APryorsFieldCache& Shelf)
+{
+    if (Shelf.FurnitureIndex!=INDEX_NONE || Shelf.GetWorld()->GetMapName()!=TEXT("TestZone")) return false;
+    const FVector Local=Shelf.GetActorLocation()-FPryorsBlock::Origin;
+    return PryorsTestTown::Pieces().ContainsByPredicate([Local](const PryorsTestTown::FPiece& Piece)
+    {
+        return Piece.Stock==PryorsTestTown::EStock::Market && Piece.At.Equals(Local,1.);
+    });
+}
+
 void APryorsFieldCache::OnRep_Shown()
 {
     if (auto* Box=Cast<APryorsJewelleryCase>(this))
@@ -939,6 +949,8 @@ void APryorsFieldCache::OnRep_Shown()
             return Piece.Stock==PryorsTestTown::EStock::CedarEstate &&
                 (FPryorsBlock::Origin+Piece.At).Equals(GetActorLocation(),1.);
         });
+    // The local bottle is a display variant of the same tradable item. Keep other shelves unchanged.
+    const bool bMarket=ModelId()==10 && IsVillageMarketShelf(*this);
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {
@@ -948,6 +960,9 @@ void APryorsFieldCache::OnRep_Shown()
         const bool bCamera=bVillaShelf && bThere && OnBoards[I].Kind==PryorsTownLoot::Camera;
         UStaticMesh* Object=bCamera ? LoadObject<UStaticMesh>(nullptr,
             TEXT("/Game/Pryors/Environments/Interiors/SM_HouseCamera"),nullptr,LOAD_NoWarn|LOAD_Quiet) : nullptr;
+        if (bMarket && bThere && I%5==0 && OnBoards[I].Kind==PryorsTownLoot::Bottle)
+            Object=LoadObject<UStaticMesh>(nullptr,
+                TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/SM_MarketBottle"),nullptr,LOAD_NoWarn|LOAD_Quiet);
         if (bThere && !Object)
             Object=PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I));
         if (!Object)
@@ -1052,8 +1067,11 @@ void APryorsFieldCache::OnRep_Dressed()
         {
             // Four rows of each kind, made by Tools/import_town_interiors.py. Each shelf starts at another one.
             const int32 Start=FMath::Abs(FMath::RoundToInt32((GetActorLocation().X+GetActorLocation().Y)/100.));
-            const FString Name=FString::Printf(TEXT("SM_Room_%s%d"),ModelId()==10 ? TEXT("Goods") : TEXT("Books"),(Start+Board)%4);
-            const FString Package=TEXT("/Game/Pryors/Art/Town/")+Name;
+            const bool bMarket=ModelId()==10 && IsVillageMarketShelf(*this);
+            const FString Name=bMarket ? FString::Printf(TEXT("SM_MarketRow%d"),(Start+Board)%4) :
+                FString::Printf(TEXT("SM_Room_%s%d"),ModelId()==10 ? TEXT("Goods") : TEXT("Books"),(Start+Board)%4);
+            const FString Package=(bMarket ? TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/") :
+                TEXT("/Game/Pryors/Art/Town/"))+Name;
             if (!FPackageName::DoesPackageExist(Package)) return;
             Row=NewObject<UStaticMeshComponent>(this);
             Row->SetupAttachment(Mesh);

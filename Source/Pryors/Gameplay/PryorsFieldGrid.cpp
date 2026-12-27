@@ -88,6 +88,7 @@ namespace
         if (Kind==StereoUnit) return {TEXT("Valuables"),Rare,2,1};
         if (Kind==Loudspeaker) return {TEXT("Valuables"),Rare,1,2};
         if (Kind==Television) return {TEXT("Valuables"),Epic,3,2};
+        if (IsGrocery(Kind)) return {TEXT("Groceries"),Common,1,1};
         if (Kind==133) return {TEXT("Valuables"),3,2,1};
         if (Kind==134) return {TEXT("Valuables"),4,3,2};
         if (Kind>=135 && Kind<=137) return {TEXT("Valuables"),4,2,1};
@@ -263,6 +264,21 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         case StereoUnit: Name=TEXT("Hi-fi unit"); Value=850; break;
         case Loudspeaker: Name=TEXT("Loudspeaker"); Value=600; break;
         case Television: Name=TEXT("Television"); Value=1900; break;
+        case GroceryFirst+0: Name=TEXT("Tea"); Value=28; break;
+        case GroceryFirst+1: Name=TEXT("Coffee"); Value=45; break;
+        case GroceryFirst+2: Name=TEXT("Rice"); Value=20; break;
+        case GroceryFirst+3: Name=TEXT("Milk"); Value=12; break;
+        case GroceryFirst+4: Name=TEXT("Olive oil"); Value=56; break;
+        case GroceryFirst+5: Name=TEXT("Canned beans"); Value=15; break;
+        case GroceryFirst+6: Name=TEXT("Pasta"); Value=16; break;
+        case GroceryFirst+7: Name=TEXT("Oats"); Value=19; break;
+        case GroceryFirst+8: Name=TEXT("Bottled water"); Value=10; break;
+        case GroceryFirst+9: Name=TEXT("Red wine"); Value=75; break;
+        case GroceryFirst+10: Name=TEXT("Orange juice"); Value=18; break;
+        case GroceryFirst+11: Name=TEXT("Apple"); Value=8; break;
+        case GroceryFirst+12: Name=TEXT("Pear"); Value=8; break;
+        case GroceryFirst+13: Name=TEXT("Tangerine"); Value=7; break;
+        case GroceryFirst+14: Name=TEXT("Cabbage"); Value=10; break;
         case 133: Name=TEXT("Evidence bag"); Value=1000; break;
         case 134: Name=TEXT("Special cargo"); Value=1500; break;
         case 135: Name=TEXT("Red sails"); Value=2500; break;
@@ -422,6 +438,7 @@ int32 PryorsFieldGrid::Used(const TArray<FPryorsFieldItem>& Items)
 int32 PryorsFieldGrid::StackLimit(uint8 Kind)
 {
     if (IsUtility(Kind)) return 5;
+    if (IsGrocery(Kind)) return 12;
     if (Kind==Cash) return CashStack;
     if (Kind==100 || Kind==Firewall) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;

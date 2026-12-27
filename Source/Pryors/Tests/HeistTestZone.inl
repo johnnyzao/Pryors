@@ -1,4 +1,6 @@
 // Inside Probe(), after HeistBank.inl. Never leave the practice world in legacy mode.
+#include "CornerMarket.inl"
+#include "MarketHall.inl"
 #if !UE_BUILD_SHIPPING
 // Standalone TestZone only. Move to a fixture, then let normal input and collision decide the result.
 if (Verb==TEXT("pharmacy") && GS->Block && GS->Block->Shop.bLab && AdminMode() &&

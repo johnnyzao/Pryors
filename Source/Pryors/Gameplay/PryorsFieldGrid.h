@@ -63,6 +63,8 @@ namespace PryorsFieldGrid
     inline constexpr uint8 PoliceFile=138;
     // The two reusable hacking tools for raiding a house, approved on 2026-12-24.
     inline constexpr uint8 Terminal=139, Firewall=140, GateAlarm=141;
+    inline constexpr uint8 GroceryFirst=154, GroceryLast=168;
+    inline constexpr bool IsGrocery(int32 Kind) { return Kind>=GroceryFirst && Kind<=GroceryLast; }
     inline constexpr uint8 LegendaryHouseKey=142, PurpleHouseKey=143;
     inline constexpr bool IsPracticeKey(int32 Kind) { return Kind==LegendaryHouseKey || Kind==PurpleHouseKey; }
     inline constexpr uint8 Headphones=144, StereoUnit=145, Loudspeaker=146, Television=147;
@@ -142,7 +144,7 @@ namespace PryorsFieldGrid
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.
-    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind); }
+    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind) || IsGrocery(Kind); }
     // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);

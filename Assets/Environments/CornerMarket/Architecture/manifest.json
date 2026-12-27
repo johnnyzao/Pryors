@@ -1,0 +1,1057 @@
+{
+  "axes": "X right from street, +Y towards street, Z up. UE centimetres.",
+  "entry_cm": [
+    -100,
+    100,
+    430,
+    450,
+    4,
+    254
+  ],
+  "sign_face_cm": [
+    0,
+    466,
+    335
+  ],
+  "lights_cm": [
+    [
+      -365,
+      -210,
+      306
+    ],
+    [
+      -365,
+      210,
+      306
+    ],
+    [
+      0,
+      -210,
+      306
+    ],
+    [
+      0,
+      210,
+      306
+    ],
+    [
+      365,
+      -210,
+      306
+    ],
+    [
+      365,
+      210,
+      306
+    ]
+  ],
+  "clear_ceiling_cm": 320,
+  "materials": {
+    "MarketGranite": {
+      "color": [
+        0.88,
+        0.84,
+        0.83
+      ],
+      "base": "../../../Shared/Materials/Dock07/stone/stone_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/stone/stone_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/stone/stone_orm.png"
+    },
+    "MarketPlinth": {
+      "color": [
+        0.6,
+        0.6,
+        0.59
+      ],
+      "base": "../../../Shared/Materials/Dock07/stone/stone_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/stone/stone_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/stone/stone_orm.png"
+    },
+    "MarketRender": {
+      "color": [
+        1.0,
+        0.98,
+        0.93
+      ],
+      "base": "../../../Shared/Materials/Dock07/wall/wall_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/wall/wall_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/wall/wall_orm.png"
+    },
+    "MarketEnamel": {
+      "color": [
+        0.89,
+        0.85,
+        0.77
+      ],
+      "base": "../../../Shared/Materials/Dock07/white/white_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/white/white_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/white/white_orm.png"
+    },
+    "MarketIron": {
+      "color": [
+        0.54,
+        0.46,
+        0.43
+      ],
+      "base": "../../../Shared/Materials/Dock07/lamp/lamp_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/lamp/lamp_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/lamp/lamp_orm.png"
+    },
+    "MarketBottle": {
+      "color": [
+        0.46,
+        0.53,
+        0.36
+      ],
+      "base": "../../../Shared/Materials/Dock07/gate/gate_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/gate/gate_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/gate/gate_orm.png"
+    },
+    "MarketFittings": {
+      "color": [
+        0.8,
+        0.78,
+        0.74
+      ],
+      "base": "../../../Shared/Materials/Dock07/steel/steel_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/steel/steel_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/steel/steel_orm.png"
+    },
+    "MarketGlass": {
+      "color": [
+        0.195,
+        0.296,
+        0.29
+      ],
+      "glass": true
+    },
+    "MarketDiffuser": {
+      "color": [
+        0.8,
+        0.77,
+        0.71
+      ],
+      "emissive": [
+        3.1,
+        2.93,
+        2.52
+      ]
+    },
+    "MarketCanvas": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "base": "maps/T_Canvas_BaseColor.png",
+      "normal": "../../../Shared/Materials/Dock07/ochre/ochre_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/ochre/ochre_orm.png"
+    },
+    "MarketGreenCanvas": {
+      "color": [
+        0.34,
+        0.49,
+        0.39
+      ],
+      "base": "maps/T_Canvas_BaseColor.png",
+      "normal": "../../../Shared/Materials/Dock07/ochre/ochre_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/ochre/ochre_orm.png"
+    },
+    "MarketFloor": {
+      "color": [
+        0.89,
+        0.9,
+        0.94
+      ],
+      "base": "maps/T_Floor_BaseColor.png",
+      "normal": "maps/T_Floor_Normal.png",
+      "orm": "maps/T_Floor_ORM.png"
+    },
+    "MarketRoof": {
+      "color": [
+        0.74,
+        0.22,
+        0.115
+      ],
+      "base": "../../Shared/Town/T_Town_RoofTile_BaseColor.png",
+      "normal": "maps/T_Roof_Normal.png",
+      "orm": "../../Shared/Town/T_Town_RoofTile_ORM.png",
+      "unreal": "/Game/Pryors/Art/Town/MI_Town_Roof_terracotta"
+    },
+    "MarketCeramic": {
+      "color": [
+        1,
+        1,
+        1
+      ],
+      "base": "maps/T_Ceramic_BaseColor.png",
+      "normal": "maps/T_Ceramic_Normal.png",
+      "orm": "maps/T_Ceramic_ORM.png"
+    },
+    "MarketClay": {
+      "color": [
+        0.88,
+        0.275,
+        0.126
+      ],
+      "base": "../../../Shared/Materials/Dock07/stone/stone_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/stone/stone_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/stone/stone_orm.png"
+    },
+    "MarketLeaf": {
+      "color": [
+        0.13,
+        0.205,
+        0.04
+      ],
+      "base": "../../../Shared/Materials/Dock07/wall/wall_basecolor.png",
+      "normal": "../../../Shared/Materials/Dock07/wall/wall_normal.png",
+      "orm": "../../../Shared/Materials/Dock07/wall/wall_orm.png"
+    }
+  },
+  "triangles": 22784,
+  "slot_order": [
+    "MarketPlinth",
+    "MarketGranite",
+    "MarketFloor",
+    "MarketRender",
+    "MarketBottle",
+    "MarketEnamel",
+    "MarketDiffuser",
+    "MarketIron",
+    "MarketFittings",
+    "MarketGlass",
+    "MarketCanvas",
+    "MarketGreenCanvas",
+    "MarketCeramic",
+    "MarketRoof",
+    "MarketClay",
+    "MarketLeaf"
+  ],
+  "modules": {
+    "Stone sidewalk": 1664,
+    "Shop shell": 264,
+    "Ceiling services": 2016,
+    "Electrical panel": 312,
+    "Shop windows": 1968,
+    "Fascia and awnings": 1540,
+    "Upper facade": 4004,
+    "Balcony": 7372,
+    "Clay roof and drainage": 2516,
+    "Balcony planters": 1128
+  },
+  "projection_cm": {
+    "MarketGranite": 80,
+    "MarketPlinth": 80,
+    "MarketRender": 300,
+    "MarketEnamel": 100,
+    "MarketIron": 100,
+    "MarketBottle": 200,
+    "MarketFittings": 100,
+    "MarketGlass": 100,
+    "MarketDiffuser": 100,
+    "MarketCanvas": 55,
+    "MarketGreenCanvas": 55,
+    "MarketFloor": 240,
+    "MarketRoof": 200,
+    "MarketCeramic": 120,
+    "MarketClay": 80,
+    "MarketLeaf": 100
+  },
+  "collision": [
+    {
+      "name": "UCX_SM_CornerMarket_00",
+      "label": "Pavement",
+      "vertices_cm": [
+        [
+          -600.0,
+          450.0,
+          -7.0
+        ],
+        [
+          600.0,
+          450.0,
+          -7.0
+        ],
+        [
+          600.0,
+          595.0,
+          -7.0
+        ],
+        [
+          -600.0,
+          595.0,
+          -7.0
+        ],
+        [
+          -600.0,
+          450.0,
+          4.0
+        ],
+        [
+          600.0,
+          450.0,
+          4.0
+        ],
+        [
+          600.0,
+          595.0,
+          4.0
+        ],
+        [
+          -600.0,
+          595.0,
+          4.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_01",
+      "label": "Side wall",
+      "vertices_cm": [
+        [
+          -600.0,
+          -450.0,
+          4.0
+        ],
+        [
+          -580.0,
+          -450.0,
+          4.0
+        ],
+        [
+          -580.0,
+          430.0,
+          4.0
+        ],
+        [
+          -600.0,
+          430.0,
+          4.0
+        ],
+        [
+          -600.0,
+          -450.0,
+          320.0
+        ],
+        [
+          -580.0,
+          -450.0,
+          320.0
+        ],
+        [
+          -580.0,
+          430.0,
+          320.0
+        ],
+        [
+          -600.0,
+          430.0,
+          320.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_02",
+      "label": "Side wall",
+      "vertices_cm": [
+        [
+          580.0,
+          -450.0,
+          4.0
+        ],
+        [
+          600.0,
+          -450.0,
+          4.0
+        ],
+        [
+          600.0,
+          430.0,
+          4.0
+        ],
+        [
+          580.0,
+          430.0,
+          4.0
+        ],
+        [
+          580.0,
+          -450.0,
+          320.0
+        ],
+        [
+          600.0,
+          -450.0,
+          320.0
+        ],
+        [
+          600.0,
+          430.0,
+          320.0
+        ],
+        [
+          580.0,
+          430.0,
+          320.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_03",
+      "label": "Shop floor",
+      "vertices_cm": [
+        [
+          -600.0,
+          -450.0,
+          -4.0
+        ],
+        [
+          600.0,
+          -450.0,
+          -4.0
+        ],
+        [
+          600.0,
+          450.0,
+          -4.0
+        ],
+        [
+          -600.0,
+          450.0,
+          -4.0
+        ],
+        [
+          -600.0,
+          -450.0,
+          4.0
+        ],
+        [
+          600.0,
+          -450.0,
+          4.0
+        ],
+        [
+          600.0,
+          450.0,
+          4.0
+        ],
+        [
+          -600.0,
+          450.0,
+          4.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_04",
+      "label": "Back wall",
+      "vertices_cm": [
+        [
+          -580.0,
+          -450.0,
+          4.0
+        ],
+        [
+          580.0,
+          -450.0,
+          4.0
+        ],
+        [
+          580.0,
+          -430.0,
+          4.0
+        ],
+        [
+          -580.0,
+          -430.0,
+          4.0
+        ],
+        [
+          -580.0,
+          -450.0,
+          320.0
+        ],
+        [
+          580.0,
+          -450.0,
+          320.0
+        ],
+        [
+          580.0,
+          -430.0,
+          320.0
+        ],
+        [
+          -580.0,
+          -430.0,
+          320.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_05",
+      "label": "Upper dwelling",
+      "vertices_cm": [
+        [
+          -600.0,
+          -450.0,
+          320.0
+        ],
+        [
+          600.0,
+          -450.0,
+          320.0
+        ],
+        [
+          600.0,
+          450.0,
+          320.0
+        ],
+        [
+          -600.0,
+          450.0,
+          320.0
+        ],
+        [
+          -600.0,
+          -450.0,
+          648.0
+        ],
+        [
+          600.0,
+          -450.0,
+          648.0
+        ],
+        [
+          600.0,
+          450.0,
+          648.0
+        ],
+        [
+          -600.0,
+          450.0,
+          648.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_06",
+      "label": "Shopfront",
+      "vertices_cm": [
+        [
+          -600.0,
+          430.0,
+          4.0
+        ],
+        [
+          -100.0,
+          430.0,
+          4.0
+        ],
+        [
+          -100.0,
+          450.0,
+          4.0
+        ],
+        [
+          -600.0,
+          450.0,
+          4.0
+        ],
+        [
+          -600.0,
+          430.0,
+          303.0
+        ],
+        [
+          -100.0,
+          430.0,
+          303.0
+        ],
+        [
+          -100.0,
+          450.0,
+          303.0
+        ],
+        [
+          -600.0,
+          450.0,
+          303.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_07",
+      "label": "Shopfront",
+      "vertices_cm": [
+        [
+          100.0,
+          430.0,
+          4.0
+        ],
+        [
+          600.0,
+          430.0,
+          4.0
+        ],
+        [
+          600.0,
+          450.0,
+          4.0
+        ],
+        [
+          100.0,
+          450.0,
+          4.0
+        ],
+        [
+          100.0,
+          430.0,
+          303.0
+        ],
+        [
+          600.0,
+          430.0,
+          303.0
+        ],
+        [
+          600.0,
+          450.0,
+          303.0
+        ],
+        [
+          100.0,
+          450.0,
+          303.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_08",
+      "label": "Entrance lintel",
+      "vertices_cm": [
+        [
+          -100.0,
+          430.0,
+          254.0
+        ],
+        [
+          100.0,
+          430.0,
+          254.0
+        ],
+        [
+          100.0,
+          450.0,
+          254.0
+        ],
+        [
+          -100.0,
+          450.0,
+          254.0
+        ],
+        [
+          -100.0,
+          430.0,
+          303.0
+        ],
+        [
+          100.0,
+          430.0,
+          303.0
+        ],
+        [
+          100.0,
+          450.0,
+          303.0
+        ],
+        [
+          -100.0,
+          450.0,
+          303.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_09",
+      "label": "Lintel course",
+      "vertices_cm": [
+        [
+          -600.0,
+          430.0,
+          303.0
+        ],
+        [
+          600.0,
+          430.0,
+          303.0
+        ],
+        [
+          600.0,
+          450.0,
+          303.0
+        ],
+        [
+          -600.0,
+          450.0,
+          303.0
+        ],
+        [
+          -600.0,
+          430.0,
+          320.0
+        ],
+        [
+          600.0,
+          430.0,
+          320.0
+        ],
+        [
+          600.0,
+          450.0,
+          320.0
+        ],
+        [
+          -600.0,
+          450.0,
+          320.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_10",
+      "label": "Balcony slab",
+      "vertices_cm": [
+        [
+          -555.0,
+          450.0,
+          367.0
+        ],
+        [
+          555.0,
+          450.0,
+          367.0
+        ],
+        [
+          555.0,
+          542.0,
+          367.0
+        ],
+        [
+          -555.0,
+          542.0,
+          367.0
+        ],
+        [
+          -555.0,
+          450.0,
+          383.0
+        ],
+        [
+          555.0,
+          450.0,
+          383.0
+        ],
+        [
+          555.0,
+          542.0,
+          383.0
+        ],
+        [
+          -555.0,
+          542.0,
+          383.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_11",
+      "label": "Balcony rail",
+      "vertices_cm": [
+        [
+          -544.0,
+          529.0,
+          383.0
+        ],
+        [
+          544.0,
+          529.0,
+          383.0
+        ],
+        [
+          544.0,
+          534.0,
+          383.0
+        ],
+        [
+          -544.0,
+          534.0,
+          383.0
+        ],
+        [
+          -544.0,
+          529.0,
+          478.0
+        ],
+        [
+          544.0,
+          529.0,
+          478.0
+        ],
+        [
+          544.0,
+          534.0,
+          478.0
+        ],
+        [
+          -544.0,
+          534.0,
+          478.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_12",
+      "label": "Balcony end",
+      "vertices_cm": [
+        [
+          -543.0,
+          450.0,
+          383.0
+        ],
+        [
+          -537.0,
+          450.0,
+          383.0
+        ],
+        [
+          -537.0,
+          529.0,
+          383.0
+        ],
+        [
+          -543.0,
+          529.0,
+          383.0
+        ],
+        [
+          -543.0,
+          450.0,
+          478.0
+        ],
+        [
+          -537.0,
+          450.0,
+          478.0
+        ],
+        [
+          -537.0,
+          529.0,
+          478.0
+        ],
+        [
+          -543.0,
+          529.0,
+          478.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_13",
+      "label": "Balcony end",
+      "vertices_cm": [
+        [
+          537.0,
+          450.0,
+          383.0
+        ],
+        [
+          543.0,
+          450.0,
+          383.0
+        ],
+        [
+          543.0,
+          529.0,
+          383.0
+        ],
+        [
+          537.0,
+          529.0,
+          383.0
+        ],
+        [
+          537.0,
+          450.0,
+          478.0
+        ],
+        [
+          543.0,
+          450.0,
+          478.0
+        ],
+        [
+          543.0,
+          529.0,
+          478.0
+        ],
+        [
+          537.0,
+          529.0,
+          478.0
+        ]
+      ]
+    },
+    {
+      "name": "UCX_SM_CornerMarket_14",
+      "label": "Roof core",
+      "vertices_cm": [
+        [
+          -600.0,
+          -474.0,
+          667.0
+        ],
+        [
+          -600.0,
+          474.0,
+          667.0
+        ],
+        [
+          -600.0,
+          -0.0,
+          842.0
+        ],
+        [
+          600.0,
+          -474.0,
+          667.0
+        ],
+        [
+          600.0,
+          474.0,
+          667.0
+        ],
+        [
+          600.0,
+          -0.0,
+          842.0
+        ]
+      ]
+    }
+  ],
+  "boxes": [
+    [
+      0.0,
+      522.5,
+      -1.5,
+      1200.0,
+      145.0,
+      11.0
+    ],
+    [
+      -590.0,
+      -10.0,
+      162.0,
+      20.0,
+      880.0,
+      316.0
+    ],
+    [
+      590.0,
+      -10.0,
+      162.0,
+      20.0,
+      880.0,
+      316.0
+    ],
+    [
+      0.0,
+      0.0,
+      0.0,
+      1200.0,
+      900.0,
+      8.0
+    ],
+    [
+      0.0,
+      -440.0,
+      162.0,
+      1160.0,
+      20.0,
+      316.0
+    ],
+    [
+      0.0,
+      0.0,
+      484.0,
+      1200.0,
+      900.0,
+      328.0
+    ],
+    [
+      -350.0,
+      440.0,
+      153.5,
+      500.0,
+      20.0,
+      299.0
+    ],
+    [
+      350.0,
+      440.0,
+      153.5,
+      500.0,
+      20.0,
+      299.0
+    ],
+    [
+      0.0,
+      440.0,
+      278.5,
+      200.0,
+      20.0,
+      49.0
+    ],
+    [
+      0.0,
+      440.0,
+      311.5,
+      1200.0,
+      20.0,
+      17.0
+    ],
+    [
+      0.0,
+      496.0,
+      375.0,
+      1110.0,
+      92.0,
+      16.0
+    ],
+    [
+      0.0,
+      531.5,
+      430.5,
+      1088.0,
+      5.0,
+      95.0
+    ],
+    [
+      -540.0,
+      489.5,
+      430.5,
+      6.0,
+      79.0,
+      95.0
+    ],
+    [
+      540.0,
+      489.5,
+      430.5,
+      6.0,
+      79.0,
+      95.0
+    ]
+  ]
+}

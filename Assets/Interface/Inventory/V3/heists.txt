@@ -39,3 +39,18 @@
 145 Hi-fi unit
 146 Loudspeaker
 147 Television
+154 Tea
+155 Coffee
+156 Rice
+157 Milk
+158 Olive oil
+159 Canned beans
+160 Pasta
+161 Oats
+162 Bottled water
+163 Red wine
+164 Orange juice
+165 Apple
+166 Pear
+167 Tangerine
+168 Cabbage

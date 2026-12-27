@@ -1048,5 +1048,110 @@
     "file": "Textures/T_Field_147.png",
     "width": 256,
     "height": 256
+  },
+  {
+    "item": "Tea",
+    "target": "Art/Clay/HUD/Inventory/T_Field_154",
+    "file": "Textures/T_Field_154.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Coffee",
+    "target": "Art/Clay/HUD/Inventory/T_Field_155",
+    "file": "Textures/T_Field_155.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rice",
+    "target": "Art/Clay/HUD/Inventory/T_Field_156",
+    "file": "Textures/T_Field_156.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Milk",
+    "target": "Art/Clay/HUD/Inventory/T_Field_157",
+    "file": "Textures/T_Field_157.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Olive oil",
+    "target": "Art/Clay/HUD/Inventory/T_Field_158",
+    "file": "Textures/T_Field_158.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Canned beans",
+    "target": "Art/Clay/HUD/Inventory/T_Field_159",
+    "file": "Textures/T_Field_159.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pasta",
+    "target": "Art/Clay/HUD/Inventory/T_Field_160",
+    "file": "Textures/T_Field_160.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Oats",
+    "target": "Art/Clay/HUD/Inventory/T_Field_161",
+    "file": "Textures/T_Field_161.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bottled water",
+    "target": "Art/Clay/HUD/Inventory/T_Field_162",
+    "file": "Textures/T_Field_162.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Red wine",
+    "target": "Art/Clay/HUD/Inventory/T_Field_163",
+    "file": "Textures/T_Field_163.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Orange juice",
+    "target": "Art/Clay/HUD/Inventory/T_Field_164",
+    "file": "Textures/T_Field_164.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Apple",
+    "target": "Art/Clay/HUD/Inventory/T_Field_165",
+    "file": "Textures/T_Field_165.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pear",
+    "target": "Art/Clay/HUD/Inventory/T_Field_166",
+    "file": "Textures/T_Field_166.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tangerine",
+    "target": "Art/Clay/HUD/Inventory/T_Field_167",
+    "file": "Textures/T_Field_167.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cabbage",
+    "target": "Art/Clay/HUD/Inventory/T_Field_168",
+    "file": "Textures/T_Field_168.png",
+    "width": 256,
+    "height": 256
   }
 ]

@@ -1,0 +1,111 @@
+{
+  "materials": {
+    "CornerStock": {
+      "base": "T_CornerStock_BaseColor.png",
+      "normal": "T_CornerStock_Normal.png",
+      "orm": "T_CornerStock_ORM.png"
+    }
+  },
+  "boxes": [
+    [
+      -242,
+      30,
+      70.0,
+      94,
+      310,
+      132
+    ],
+    [
+      146,
+      -30,
+      70.0,
+      82,
+      216,
+      132
+    ],
+    [
+      -550,
+      172,
+      100.0,
+      54,
+      324,
+      192
+    ],
+    [
+      -550,
+      -248,
+      100.0,
+      54,
+      116,
+      192
+    ],
+    [
+      323,
+      -396,
+      100.0,
+      166,
+      56,
+      192
+    ],
+    [
+      116,
+      -385,
+      115.0,
+      230,
+      78,
+      222
+    ],
+    [
+      -325,
+      404,
+      66.0,
+      322,
+      38,
+      124
+    ],
+    [
+      325,
+      404,
+      66.0,
+      322,
+      38,
+      124
+    ],
+    [
+      568,
+      112,
+      171.0,
+      22,
+      208,
+      92
+    ],
+    [
+      -316,
+      501,
+      57.5,
+      280,
+      78,
+      107
+    ]
+  ],
+  "levels": [
+    {
+      "level": 0,
+      "triangles": 45362,
+      "vertices": 94070,
+      "file": "SM_CornerStock.fbx"
+    },
+    {
+      "level": 1,
+      "triangles": 15756,
+      "vertices": 32362,
+      "file": "SM_CornerStock_LOD1.fbx"
+    },
+    {
+      "level": 2,
+      "triangles": 8652,
+      "vertices": 17304,
+      "file": "SM_CornerStock_LOD2.fbx"
+    }
+  ]
+}
