@@ -1147,9 +1147,13 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
     // Player RPCs always use the standing right shoulder. Keep the 82 cm
     // obstruction on the chest axis, not on the offset camera ray.
     const FVector Lens=Origin+FVector(0,0,68)+Look.RotateVector(FVector(-195,62,12));
+    // This fixture measures damage zones, not accuracy. Keep the requested zone on
+    // the first round's seeded ray, preserving the deliberate lateral misses.
+    const float Radius=.001f*PryorsFps::SpreadProfiles[C.Model].Standing.Min;
+    const FVector FirstRay=PryorsFps::SampleDirection(Look,0,0,Radius,0.f,PryorsFps::SpreadSeed(Look,0));
     const FVector End=C.Range==82 ? Origin+FVector(82,0,-6) :
-        C.Range ? Lens+Look.Vector()*(C.Range+195)+FVector(0,C.Lateral,-74) :
-        Lens+FVector((C.Close ? 100 : 1700)+195,Side[C.Zone],-Height[C.Zone]);
+        C.Range ? Lens+FirstRay*(C.Range+195)+FVector(0,C.Lateral,-74) :
+        Lens+FirstRay*((C.Close ? 100 : 1700)+195)+FVector(0,Side[C.Zone],-Height[C.Zone]);
     if (Server)
     {
         APryorsCharacter* Target=nullptr;
@@ -1186,6 +1190,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             if (Runner.bCompact) Runner.SidearmDesign=C.Model;
             Runner.Charge=Runner.SpareCharge=Runner.Capacity();
+            Runner.WeaponBloom[C.Model]={};
             Runner.ReloadUntil=Runner.EquipUntil=Runner.ServerReady=0;
             Target->HP=C.Life;
             if (C.Shield) Target->ShieldUntil=Target->Clock()+15;

@@ -13,7 +13,7 @@ In the AWX scope, the scope's own reticle (thin lines, marks and a red dot) repl
 The tab uses measurements in whole pixels that scale with the resolution, static or dynamic shapes, a separate colour for the outline and the crosshair dot included in the code.
 
 - **Shape.** Dot, Cross, Quadrant, Circle or Square.
-- **Movement.** **Static** never moves. **When firing** opens with each shot. **Dynamic** also opens with the movement spread that the server applies to the equipped weapon, projected with the current field of view. When standing still or aiming on the ground, that spread is zero. Crouched or walking slowly it is very small, and in the air it is wide. The opening on firing is only visual: in PRYORS, firing while standing still does not deflect the shot.
+- **Movement.** **Static** never moves. **When firing** opens with each shot. **Dynamic** follows the equipped weapon's current spread projected with the camera field of view. Standing and aiming have a minimum opening. Movement, crouching and jumping select different limits. Each shot opens the cone and it recovers in 50 ms steps without a shot. The separate visual firing pulse applies only to **When firing**.
 - **Measurements.** Length or radius up to 40 px, thickness up to 12 px and gap. The cross accepts a negative gap. The dot is measured as a percentage of the original dot.
 - **Details.** Center dot, T shape and an outline that is full, only on the top and left (**Half**) or absent.
 - **Ally warning.** Off by default. It swaps the crosshair for an orange X when the shot would hit an ally. It uses the alliances of the map marks, so in the Bay it only applies between police officers.

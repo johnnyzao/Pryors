@@ -432,16 +432,27 @@ float APryorsCharacter::MovementSpread() const
     const auto* Move=GetCharacterMovement();
     return PryorsFps::Movement(GetVelocity().Size2D(),PryorsFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
 }
-PryorsFps::FSpread APryorsCharacter::ShotSpread() const
+PryorsFps::FSpreadRange APryorsCharacter::SpreadRange() const
 {
-    if (IsBot()) return {};
-    return PryorsFps::Spread(GetVelocity().Size2D(),MovementSpread(),IsLocallyControlled() ? bAiming : bAimPose,
-        bIsCrouched,GetCharacterMovement()->IsFalling());
+    return PryorsFps::SpreadProfiles[DesignIndex()].Range(GetVelocity().Size2D(),
+        IsLocallyControlled() ? bAiming : bAimPose,bIsCrouched,GetCharacterMovement()->IsFalling());
 }
 float APryorsCharacter::CrosshairSpread() const
 {
-    const auto Open=ShotSpread();
-    return float(PryorsFps::DriftOf(DesignIndex(),Open.Drift))+Open.Random;
+    if (IsBot()) return 0.f;
+    const int32 Model=DesignIndex();
+    return WeaponBloom[Model].State.Radius(PryorsFps::SpreadProfiles[Model],SpreadRange(),Clock());
+}
+void APryorsCharacter::AdvanceSpread()
+{
+    const int32 Model=DesignIndex();
+    WeaponBloom[Model].State.Fire(PryorsFps::SpreadProfiles[Model],SpreadRange(),Clock());
+}
+void APryorsCharacter::CorrectSpread_Implementation(uint8 Model,uint32 Prediction,double Anchor,float Extra)
+{
+    // A delayed reply must never roll back a newer predicted shot or a new life.
+    if (Model<UE_ARRAY_COUNT(WeaponBloom) && WeaponBloom[Model].Prediction==Prediction)
+        WeaponBloom[Model].State={Anchor,Extra};
 }
 void APryorsCharacter::ShowLoot_Implementation(uint8 Kind,bool bFull,FVector_NetQuantize10 From,bool bInside)
 {
@@ -1033,7 +1044,14 @@ void APryorsCharacter::Tick(float DeltaSeconds)
                 Seen=TraceAttempt(Look,1.f,Zoom/255.f,ShoulderSide/127.f,FMath::Max(0,Capacity()-Ammo()),true);
             }
             const int32 LoadedBefore=Ammo();
-            ServerViewAttempt(Look,Zoom,ShoulderSide,Seen);
+            uint32 Prediction=0;
+            if (!HasAuthority())
+            {
+                Prediction=++NextPrediction;
+                WeaponBloom[DesignIndex()].Prediction=Prediction;
+                AdvanceSpread();
+            }
+            ServerViewAttempt(Look,Zoom,ShoulderSide,Seen,Prediction);
             // Both traces use the pre-kick view. Predict locally on remote clients.
             if (bCanLook && (!HasAuthority() || Ammo()<LoadedBefore))
             {
@@ -1082,14 +1100,20 @@ void APryorsCharacter::ServerAttempt_Implementation()
     ResolveAttempt(IsBot() ? AimBot.Rotation() : GetBaseAimRotation(),0,0);
 }
 
-void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen)
+void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen,uint32 Prediction)
 {
     if (Look.ContainsNaN()) return;
     Look.Normalize();
     if (FMath::Abs(Look.Pitch)>84.1) return;
     Look.Roll=0;
     // Players always shoot from the shoulder lens (first person retired 18 Dec 2026).
+    const int32 Model=DesignIndex();
     ResolveAttempt(Look,1.f,ShoulderAim/255.f,FMath::Clamp(Side/127.f,-1.f,1.f),Seen);
+    if (Prediction && !IsLocallyControlled())
+    {
+        const auto& State=WeaponBloom[Model].State;
+        CorrectSpread(uint8(Model),Prediction,State.Anchor,State.Extra);
+    }
 }
 
 void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
@@ -1188,7 +1212,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     TArray<const APryorsCar*,TInlineAllocator<2>> BrokenCars;
     TArray<FVector_NetQuantize> Ends;
     Ends.Reserve(Pattern.Samples);
-    const auto Open=ShotSpread();
+    const float Radius=CrosshairSpread();
+    if (!Visual && !IsBot()) AdvanceSpread();
     const auto Path=PryorsShoulderCover::Route(*GetWorld(),*this,Start,Camera,View,Reach,Params,Age);
     const FRotator Line=Path.Aim(View);
     // The aimed shotgun ring needs the aim pose the server knows, not only the zoom of the shot.
@@ -1196,7 +1221,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     const uint32 Seed=PryorsFps::SpreadSeed(View,Sequence);
     for (int32 N=0;N<Pattern.Samples;++N)
     {
-        const FVector Direction=PryorsFps::SampleDirection(Line,DesignIndex(),N,Sequence,Open,Aimed,Seed);
+        const FVector Direction=PryorsFps::SampleDirection(Line,DesignIndex(),N,Radius,Aimed,Seed);
         const FVector End=Path.Origin+Direction*(Reach+Path.Skip);
         FHitResult Hit;
         uint8 Kind=PryorsContact::Stone;

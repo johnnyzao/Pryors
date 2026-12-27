@@ -340,6 +340,7 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
 }
 void APryorsCharacter::ResetView_Implementation(FVector Place)
 {
+    for (auto& Bloom : WeaponBloom) Bloom={};
     Feedback.Reset();
     NextAttempt=BoltAttempt=0;
     NextAutoReload=0;
@@ -350,6 +351,7 @@ void APryorsCharacter::ResetView_Implementation(FVector Place)
 }
 void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
 {
+    for (auto& Bloom : WeaponBloom) Bloom={};
     ResetUtilities();
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;

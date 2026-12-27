@@ -519,7 +519,15 @@ private:
     void UpdateFacing();
     double LastShotAt=-10;
     float MovementSpread() const;
-    PryorsFps::FSpread ShotSpread() const;
+    struct FWeaponBloom
+    {
+        PryorsFps::FShotBloom State;
+        uint32 Prediction=0;
+    };
+    FWeaponBloom WeaponBloom[UE_ARRAY_COUNT(PryorsFps::SpreadProfiles)]{};
+    uint32 NextPrediction=0;
+    PryorsFps::FSpreadRange SpreadRange() const;
+    void AdvanceSpread();
     void Forward();
     void Backward();
     void Left();
@@ -554,7 +562,8 @@ private:
     void TryPickup();
     void LeaveCase();
     UFUNCTION(Server, Reliable) void ServerInteract(int32 ExpectedRevision, bool bDrop);
-    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen=0);
+    UFUNCTION(Server, Reliable) void ServerViewAttempt(FRotator Look,uint8 ShoulderAim,int8 Side,uint16 Seen=0,uint32 Prediction=0);
+    UFUNCTION(Client, Unreliable) void CorrectSpread(uint8 Model,uint32 Prediction,double Anchor,float Extra);
     void ServerAttempt_Implementation();
     // Third>0 shoots from the shoulder lens (players), 0 from the eyes (bots and server-side attempts).
     void ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side=1.f,uint16 Seen=0);

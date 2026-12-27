@@ -117,6 +117,15 @@ struct FPryorsAimPoseTest
         const double Rise=View.Pitch-15.;
         if (Phase==2)
         {
+            if (Count==1)
+            {
+                const auto& Spec=PryorsFps::SpreadProfiles[Models[Index]];
+                const float Expected=FMath::Min(Spec.PerShot,Spec.Aim.Max-Spec.Aim.Min);
+                const float Observed=Runner.WeaponBloom[Models[Index]].State.Extra;
+                Ok &= FMath::IsNearlyEqual(Expected,Observed,.0001f);
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOOM model=%d first=%.3f expected=%.3f"),
+                    Models[Index],Observed,Expected);
+            }
             if (Count<Target && Now-At<4.) return;
             // Keep the trigger held on single-shot weapons through recovery.
             if (Target>1) Runner.StopFire();
@@ -300,7 +309,7 @@ struct FPryorsAimPoseTest
         if (Phase==2 || Phase==3)
         {
             Peak=FMath::Max(Peak,Weight);
-            Ok&=R.Ammo()==0 && R.LastShotAt==ShotAt;
+            Ok&=R.Ammo()==0 && R.LastShotAt==ShotAt && R.WeaponBloom[4].State.Extra==0.f;
         }
         if (Now<At || Phase>4) return;
         if (Phase==1)

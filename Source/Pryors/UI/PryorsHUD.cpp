@@ -102,7 +102,8 @@ namespace
         TArray<PryorsCrosshair::FVertex> Points;
         if (State.bAlly) PryorsCrosshair::BuildWarning(Pixel,Points);
         else if (P.ScopeView()) return;
-        else PryorsCrosshair::Build(Style,Pixel,Dot,PryorsCrosshair::Opening(Style,State.Move,ShotAge),Points);
+        else PryorsCrosshair::Build(Style,Pixel,Dot,PryorsCrosshair::Opening(Style,State.Move,
+            Style.Motion==PryorsCrosshair::EMotion::Dynamic ? -1. : ShotAge),Points);
         if (Points.Num()<3) return;
         const FVector2f Centre(Canvas.SizeX*.5f,Canvas.SizeY*.5f);
         FCanvasTriangleItem Item(FVector2D::ZeroVector,FVector2D::ZeroVector,FVector2D::ZeroVector,GWhiteTexture);

@@ -59,17 +59,16 @@ namespace PryorsFps
         ETrigger Trigger;
         double Interval;
         int32 Samples;
-        double Drift;
     };
     constexpr double BurstInterval=.103;
     // The AWX works its bolt between shots (PryorsBolt::ShotEnd), with room for the server's shorter interval.
     inline constexpr double SniperInterval=1.5;
     inline constexpr FPattern Patterns[]={
-        {ETrigger::Repeat,MK4AInterval,1,.022}, {ETrigger::Tap,PX9SInterval,1,.010},
-        {ETrigger::Tap,.72,8,0},        {ETrigger::Tap,SniperInterval,1,0},
-        {ETrigger::Repeat,KA47Interval,1,.015}, {ETrigger::Repeat,MX7Interval,1,.018},
-        {ETrigger::Tap,GR12Interval,8,0},        {ETrigger::Repeat,VX9Interval,1,.020},
-        {ETrigger::Tap,DesertHawkInterval,1,.018}
+        {ETrigger::Repeat,MK4AInterval,1}, {ETrigger::Tap,PX9SInterval,1},
+        {ETrigger::Tap,.72,8},        {ETrigger::Tap,SniperInterval,1},
+        {ETrigger::Repeat,KA47Interval,1}, {ETrigger::Repeat,MX7Interval,1},
+        {ETrigger::Tap,GR12Interval,8},        {ETrigger::Repeat,VX9Interval,1},
+        {ETrigger::Tap,DesertHawkInterval,1}
     };
 
     // Limits are in game units. ADS and walk share the same steady response.
@@ -82,23 +81,62 @@ namespace PryorsFps
 
     constexpr bool IsShotgun(int32 Index) { return Index==2 || Index==6; }
 
-    // Random spread, in radians to each side of the aim on each axis. Standing still has none.
-    // Crouched or walking slowly it is barely there. Running adds it to the weapon's own drift.
-    inline constexpr float SteadySpread=.003f, RunSpread=.015f, AirSpread=.065f;
-    struct FSpread
+    // Half angles in milliradians. Order follows the firearm designs.
+    struct FSpreadRange { float Min,Max; };
+    struct FSpreadProfile
     {
-        float Drift=0.f;  // Factor of the weapon's drift, from Movement.
-        float Random=0.f; // Radians.
+        FSpreadRange Aim,Standing,Crouching,Moving;
+        float PerShot,Recovery;
+        FSpreadRange Range(double Speed,bool Aimed,bool Low,bool Air) const
+        {
+            if (Air) return {65,80};
+            if (Aimed) return Aim;
+            if (Speed>10.) return Moving;
+            return Low ? Crouching : Standing;
+        }
     };
-    // Aiming on the ground stays exact. The air opens every shot, aimed or not.
-    inline FSpread Spread(double Speed,float Drift,bool bAimed,bool bCrouched,bool bAir)
+    inline constexpr FSpreadProfile SpreadProfiles[]={
+        {{2.5f,6.5f},{20,45},{15,45},{25,45},1.1f,.92f}, // MK4-A
+        {{2,6},{20,45},{15,45},{25,45},2.3f,.59f},       // PX9-S
+        {{15,40},{15,40},{15,40},{20,45},30,7.5f},       // R-880
+        {{1,1.5f},{20,50},{15,50},{25,50},.3f,.05f},     // AWX
+        {{3,7},{20,50},{15,50},{25,50},.6f,.43f},        // KA-47
+        {{2,9},{20,45},{15,45},{25,45},1.5f,1.7f},       // MX7
+        {{15,40},{15,40},{15,40},{20,45},30,7.5f},       // GR-12
+        {{2,7},{20,45},{15,45},{25,45},1.1f,2.4f},       // VX-9
+        {{2,6},{20,40},{15,40},{25,40},4.5f,.75f}        // Desert Hawk
+    };
+    static_assert(UE_ARRAY_COUNT(SpreadProfiles)==UE_ARRAY_COUNT(Patterns));
+
+    // Lazy 20 Hz recovery. Keep the fractional tick across shots in the same burst.
+    struct FShotBloom
     {
-        if (bAir) return {Drift,AirSpread};
-        if (Drift>0.f) return {Drift,RunSpread*Drift};
-        if (bAimed) return {};
-        return {0.f,bCrouched || Speed>10. ? SteadySpread : 0.f};
-    }
-    inline double DriftOf(int32 Index,float Move) { return Move*FMath::Max(.012,Patterns[Index].Drift); }
+        double Anchor=0.;
+        float Extra=0.f;
+        // Map a shot to the next 50 ms boundary without delaying the actual weapon.
+        // The shot owns that tick. Only the intervening empty ticks recover spread.
+        int32 ShotTick(double Now) const
+        {
+            // Allow 0.1 ms for the precision of world time at exact tick boundaries.
+            return FMath::CeilToInt(FMath::Clamp((Now-Anchor)*20.-.002,0.,2000.));
+        }
+        float Remaining(const FSpreadProfile& Spec,double Now) const
+        {
+            const int32 EmptyTicks=FMath::Max(0,ShotTick(Now)-1);
+            return FMath::Max(0.f,Extra-EmptyTicks*Spec.Recovery);
+        }
+        float Radius(const FSpreadProfile& Spec,FSpreadRange Range,double Now) const
+        {
+            return .001f*FMath::Min(Range.Max,Range.Min+Remaining(Spec,Now));
+        }
+        void Fire(const FSpreadProfile& Spec,FSpreadRange Range,double Now)
+        {
+            const float Left=Remaining(Spec,Now);
+            // Preserve the cadence remainder even when a single empty tick closed the cone.
+            Anchor=Extra==0.f || (Left==0.f && Now-Anchor>.25) ? Now : Anchor+ShotTick(Now)*.05;
+            Extra=FMath::Min(Range.Max-Range.Min,Left+Spec.PerShot);
+        }
+    };
 
     // The server and the owner build the same number from the shot they both know.
     inline uint32 SpreadSeed(const FRotator& View,int32 Sequence)
@@ -123,10 +161,9 @@ namespace PryorsFps
     inline constexpr FRing HipRing{.041,.024,.02}, AimRing{.010,.0062,.0049};
 
     // View is the direction already resolved for the shot. Seed comes from SpreadSeed.
-    inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,int32 Sequence,const FSpread& Open={},
+    inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,float Radius=0.f,
         float Aimed=0.f,uint32 Seed=0)
     {
-        static constexpr double Drift[][2]={{.36,-.28},{.4,.7},{-.65,.4},{.6,-.3},{-.25,.94},{.8,.2},{-.5,-.4}};
         double X=0,Y=0;
         if (IsShotgun(Index))
         {
@@ -138,11 +175,11 @@ namespace PryorsFps
             X=Slot[0]*Reach+Loose*SpreadRoll(Seed,2+2*Sample);
             Y=Slot[1]*Reach+Loose*SpreadRoll(Seed,3+2*Sample);
         }
-        // Drift and random spread move the whole shot, so pellets keep their ring.
-        const double Offset=DriftOf(Index,Open.Drift);
-        const auto& XY=Drift[Sequence%UE_ARRAY_COUNT(Drift)];
-        X+=XY[0]*Offset+Open.Random*SpreadRoll(Seed,0);
-        Y+=XY[1]*Offset+Open.Random*SpreadRoll(Seed,1);
+        // Uniform disc shared by the whole shell, independent of pellet jitter.
+        const double Distance=Radius*FMath::Sqrt(.5+.5*SpreadRoll(Seed,0));
+        const double Angle=UE_DOUBLE_PI*SpreadRoll(Seed,1);
+        X+=Distance*FMath::Cos(Angle);
+        Y+=Distance*FMath::Sin(Angle);
         if (X==0. && Y==0.) return View.Vector();
         return View.RotateVector(FVector(1,X,Y).GetSafeNormal());
     }

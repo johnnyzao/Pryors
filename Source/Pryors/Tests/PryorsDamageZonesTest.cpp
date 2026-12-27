@@ -423,26 +423,56 @@ struct FPryorsDamageTest
             for (int Sample=0;Sample<8;++Sample)
             for (const float Aimed : {0.f,1.f})
             {
-                const FVector Ray=PryorsFps::SampleDirection(FRotator::ZeroRotator,Model,Sample,Sequence,{},Aimed,
+                const FVector Ray=PryorsFps::SampleDirection(FRotator::ZeroRotator,Model,Sample,0.f,Aimed,
                     PryorsFps::SpreadSeed(FRotator::ZeroRotator,Sequence));
                 const double Radius=FMath::Sqrt(Ray.Y*Ray.Y+Ray.Z*Ray.Z)/Ray.X;
                 // No pellet in the centre, and none beyond the ring plus its own square.
                 Falloff &= Aimed>0.f ? Radius>.0013 && Radius<.0158 : Radius>.0056 && Radius<.0643;
             }
         }
-        // Standing still and aiming are exact, slow and crouched almost, running and the air are not.
         bool Spread=true;
-        for (int Sequence=0;Sequence<64;++Sequence)
+        for (int Model=0;Model<UE_ARRAY_COUNT(PryorsFps::SpreadProfiles);++Model)
         {
-            const auto Off=[&](double Speed,float Drift,bool bAimed,bool bCrouched,bool bAir)
-            {
-                const auto Ray=PryorsFps::SampleDirection(FRotator::ZeroRotator,0,0,Sequence,
-                    PryorsFps::Spread(Speed,Drift,bAimed,bCrouched,bAir),0.f,PryorsFps::SpreadSeed(FRotator::ZeroRotator,Sequence));
-                return FMath::Max(FMath::Abs(Ray.Y),FMath::Abs(Ray.Z))/Ray.X;
+            const auto& Spec=PryorsFps::SpreadProfiles[Model];
+            // First five pre-shot offsets in mrad at each weapon's own trigger interval.
+            static constexpr float Offsets[][5]={
+                {},{0,2.3f,4.6f,6.9f,9.2f},{},{},{},{0,0,1.5f,1.3f,2.8f},{},
+                {0,0,1.1f,2.2f,3.3f},{0,1.5f,3.75f,5.25f,7.5f}
             };
-            Spread&=Off(0,0,false,false,false)==0. && Off(295,0,true,false,false)==0. &&
-                Off(175,0,false,false,false)<=.0031 && Off(0,0,false,true,false)<=.0031 &&
-                Off(440,1,false,false,false)<=.0372 && Off(0,0,true,false,true)<=.0651;
+            static_assert(UE_ARRAY_COUNT(Offsets)==UE_ARRAY_COUNT(PryorsFps::SpreadProfiles));
+            PryorsFps::FShotBloom Burst;
+            for (int Round=0;Round<5;++Round)
+            {
+                const double At=10.+Round*PryorsFps::Patterns[Model].Interval;
+                Spread &= FMath::Abs(Burst.Remaining(Spec,At)-Offsets[Model][Round])<.0001f;
+                Burst.Fire(Spec,Spec.Standing,At);
+            }
+            const auto Air=Spec.Range(440,true,true,true);
+            Spread &= Air.Min==65 && Air.Max==80 && Spec.Range(0,false,true,false).Min==15 &&
+                Spec.Range(440,false,true,false).Min==(PryorsFps::IsShotgun(Model) ? 20 : 25) &&
+                Spec.Range(295,true,false,false).Min==Spec.Aim.Min;
+            for (const auto Range : {Spec.Aim,Spec.Standing,Spec.Crouching,Spec.Moving,Air})
+            {
+                PryorsFps::FShotBloom Bloom;
+                const auto Close=[](float A,float B){ return FMath::Abs(A-B)<.00001f; };
+                Spread &= Close(Bloom.Radius(Spec,Range,1.),Range.Min*.001f);
+                Bloom.Fire(Spec,Range,1.);
+                const float Step=FMath::Min(Spec.PerShot,Range.Max-Range.Min);
+                Spread &= Close(Bloom.Remaining(Spec,1.049),Step) &&
+                    Close(Bloom.Remaining(Spec,1.05),Step) &&
+                    Close(Bloom.Remaining(Spec,1.10),FMath::Max(0.f,Step-Spec.Recovery));
+                for (int I=0;I<150;++I) Bloom.Fire(Spec,Range,1.049);
+                const float Radius=Bloom.Radius(Spec,Range,1.049);
+                Spread &= Close(Radius,Range.Max*.001f) && Bloom.Remaining(Spec,61.)==0.f;
+                for (int Sequence=0;Sequence<64;++Sequence)
+                {
+                    const uint32 Seed=PryorsFps::SpreadSeed(FRotator::ZeroRotator,Sequence);
+                    const auto Ray=PryorsFps::SampleDirection(FRotator::ZeroRotator,Model,0,Radius,0.f,Seed);
+                    const auto Base=PryorsFps::SampleDirection(FRotator::ZeroRotator,Model,0,0.f,0.f,Seed);
+                    const double Offset=(Ray/Ray.X-Base/Base.X).Size();
+                    Spread &= Offset>0. && Offset<=Radius+.000001;
+                }
+            }
         }
         UE_LOG(LogTemp,Display,TEXT("PRYORS_SPREAD %s"),Spread ? TEXT("PASS") : TEXT("FAIL"));
         Falloff&=Spread;
