@@ -631,6 +631,8 @@ void APryorsHUD::DrawHUD()
                 const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
                 Progress(FString::Printf(TEXT("Selling loot   /   $%d"),Value),Start,Start+HoldSeconds,Sand);
             }
+            if (Menu->SafeCash>0)
+                Board.Label(FString::Printf(TEXT("Safe   /   $%d"),Menu->SafeCash),36,Height-142,16,Sand,280);
         }
         else if (GS->bCity && !GS->Block && Menu->SaleStart>=0 && P->OnFootNow())
         {

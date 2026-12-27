@@ -476,6 +476,9 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     {
         V.Mode=EMode::Fence;
         const int32 Point=Runner ? FencePoint(*Runner) : INDEX_NONE;
+        const auto* Post=PryorsPracticeCargo::Find(GetWorld());
+        V.FenceTableCash=Post ? Post->Payment : 0;
+        V.FenceSpecialty=Point==0 ? TEXT("Electronics & Medical +50%") : TEXT("");
         V.SourceName=TEXT("Your offer");
         V.External.Reset();
         V.ExternalMask=MAX_uint32;
@@ -485,11 +488,13 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             FItem& Kept=V.Pack[I];
             const auto* Item=Find(FieldPack,Kept.Id);
             Kept.Price=Item ? FencePrice(*Item,Point) : 0;
+            Kept.bBonus=Item && Kept.Price>FencePrice(*Item,INDEX_NONE);
             if (Kept.Price<=0) continue;
             const int32 Index=FenceSelection.IndexOfByKey(Kept.Id);
             if (Index==INDEX_NONE || (FenceCounts.IsValidIndex(Index) && FenceCounts[Index]>Kept.Count))
             {
                 V.bFenceCanAdd=true;
+                if (Item && IsValuable(Item->Kind)) V.bFenceHasValuables=true;
                 continue;
             }
             FItem Offered=Kept;
@@ -504,6 +509,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             {
                 Kept.Price=FencePrice(*Item,Point,Kept.Count);
                 V.bFenceCanAdd=true;
+                if (Item && IsValuable(Item->Kind)) V.bFenceHasValuables=true;
             }
         }
         if (V.Dragged)
@@ -889,9 +895,15 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         auto ConfirmSale=[this]()
         {
-            const int32 Quote=FieldView().FenceQuote;
-            if (Quote<=0) return;
-            ServerFence(FieldRequest,FenceSelection,Quote,FenceCounts);
+            const auto Current=FieldView();
+            if (Current.FenceTableCash>0)
+            {
+                PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+                CityNotice(TEXT("Collect the cash first"),true);
+                return;
+            }
+            if (Current.FenceQuote<=0) return;
+            ServerFence(FieldRequest,FenceSelection,Current.FenceQuote,FenceCounts);
             CloseFieldInventory();
         };
         if (Press && (Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Inventory,Key)))
@@ -951,15 +963,36 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 else if (Target.Zone==EZone::Action && Target.Cell==1) CloseFieldInventory();
                 else if (Target.Zone==EZone::Action && Target.Cell==0)
                 {
-                    FenceSelection.Reset();
-                    FenceCounts.Reset();
-                    if (View.bFenceCanAdd)
-                        for (const auto& Item:FieldPack)
-                            if (FencePrice(Item)>0)
+                    if (View.bFenceHasValuables)
+                    {
+                        if (FenceCounts.IsEmpty() && !FenceSelection.IsEmpty())
+                            for (int32 SelectedId:FenceSelection)
                             {
-                                FenceSelection.Add(Item.Id);
-                                FenceCounts.Add(Item.Count);
+                                const auto* Lot=Find(FieldPack,SelectedId);
+                                FenceCounts.Add(Lot ? Lot->Count : 0);
                             }
+                        for (const auto& Item:FieldPack)
+                            if (IsValuable(Item.Kind) && FencePrice(Item)>0)
+                            {
+                                const int32 Index=FenceSelection.IndexOfByKey(Item.Id);
+                                if (Index==INDEX_NONE) { FenceSelection.Add(Item.Id); FenceCounts.Add(Item.Count); }
+                                else FenceCounts[Index]=Item.Count;
+                            }
+                        TransferCue(this);
+                    }
+                    else
+                    {
+                        FenceSelection.Reset();
+                        FenceCounts.Reset();
+                        if (View.bFenceCanAdd)
+                            for (const auto& Item:FieldPack)
+                                if (FencePrice(Item)>0)
+                                {
+                                    FenceSelection.Add(Item.Id);
+                                    FenceCounts.Add(Item.Count);
+                                }
+                        TransferCue(this);
+                    }
                 }
                 else if (Grid && Target.Id)
                 {

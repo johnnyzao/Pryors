@@ -744,13 +744,14 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
         !bFieldReady || SaleStart>=0 || Quote<=0 || Items.Num()>Capacity) return;
     const int32 Point=FencePoint(*Runner);
     if (Point==INDEX_NONE || FenceTotal(FieldPack,Items,Point,Counts)!=Quote) return;
-    const auto* Post=PryorsPracticeCargo::Find(GetWorld());
+    auto* Post=PryorsPracticeCargo::Find(GetWorld());
     if (!Post || Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
     PendingFenceItems=Items;
     PendingFenceCounts=Counts;
     PracticePoint=Point;
     PendingSaleCash=Quote;
     SaleStart=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
+    Post->MulticastSale(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset+FVector(0,0,127),0);
     ForceNetUpdate();
 }
 
@@ -777,10 +778,13 @@ void APryorsPlayerController::TickPracticeSale(APryorsCharacter& Runner)
             }
             FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return Item.Count==0;});
             Post->SetStock(Post->bCrateReady,PendingSaleCash);
+            Post->MulticastSale(FPryorsBlock::Origin+PryorsPracticeCargo::BuyerPoint+FVector(0,0,82),1);
             CityNotice(TEXT("Collect payment at the table"));
         }
         else CityNotice(TEXT("Collect the cash first"),true);
     }
+    else if (auto* Post=PryorsPracticeCargo::Find(GetWorld()))
+        Post->MulticastSale(Runner.GetActorLocation(),2);
     PendingFenceItems.Reset();
     PendingFenceCounts.Reset();
     PendingSaleCash=0;

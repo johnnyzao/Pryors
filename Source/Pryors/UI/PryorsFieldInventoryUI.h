@@ -82,6 +82,7 @@ namespace PryorsFieldInventoryUI
         float Arrival=-1;
         // What the dock pays for it, shown as the reel stops. Zero shows nothing.
         int32 Price=0;
+        bool bBonus=false;
         float IconAxis=0.f; // Degrees above horizontal in the source illustration.
     };
 
@@ -147,9 +148,9 @@ namespace PryorsFieldInventoryUI
         int32 StoreTab=0, StoreCounts[StoreTabs]={}, SourceCount=0;
         FString SourceUsed, CloseName, Notice;
         // With no box open: what the button of the backpack does. Empty while there is a box.
-        int32 FenceQuote=0,FenceBonus=0;
-        bool bFenceCanAdd=false,bFromOffer=false;
-        FString PackAction;
+        int32 FenceQuote=0,FenceBonus=0,FenceTableCash=0;
+        bool bFenceCanAdd=false,bFenceHasValuables=false,bFromOffer=false;
+        FString FenceSpecialty,PackAction;
         uint32 StoreMask=0x3fffffffU;
     };
 

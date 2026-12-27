@@ -20,12 +20,16 @@ public:
     void BeginPlay() override;
     void Refill();
     void SetStock(bool bAvailable,int32 Credits);
+    UFUNCTION(NetMulticast,Unreliable) void MulticastCollect(APryorsCharacter* Collector,int32 Amount,FVector From);
+    UFUNCTION(NetMulticast,Unreliable) void MulticastSale(FVector At,uint8 Cue);
 
     UPROPERTY(ReplicatedUsing=OnRep_Stock) bool bCrateReady=true;
     UPROPERTY(ReplicatedUsing=OnRep_Stock) int32 Payment=0;
+    UPROPERTY(Replicated) int32 TrunkCargo=0;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Crate;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Table;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> SecondTable;
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> Safe;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Notes;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Bricks;
     int32 BundleCount() const;
@@ -39,6 +43,7 @@ namespace PryorsPracticeCargo
     inline const FVector SourcePoint(-7390,2260,0);
     inline const FVector BuyerPoint(-2070,-2316,0);
     inline const FVector SecondPoint(-1962,-2424,0);
+    inline const FVector SafePoint(-10420,1970,0);
     APryorsPracticeCargo* Find(const UWorld* World);
     void Tick(APryorsPlayerController& PC,APryorsCharacter& Runner);
     bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner);

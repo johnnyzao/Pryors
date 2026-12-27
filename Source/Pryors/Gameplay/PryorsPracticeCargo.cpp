@@ -3,15 +3,20 @@
 #include "PryorsCashRules.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "PryorsBlock.h"
+#include "PryorsCar.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsGameState.h"
+#include "PryorsLootGesture.h"
+#include "PryorsSfx.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
+#include "Kismet/GameplayStatics.h"
+#include "Misc/App.h"
 #include "Net/UnrealNetwork.h"
 #include "TimerManager.h"
 
@@ -19,7 +24,8 @@ namespace PryorsPracticeCargo
 {
     constexpr uint8 CrateKind=134, GoldKind=130;
     constexpr float RefillSeconds=30.f;
-    enum EAction : uint8 { None, Take, Deliver, Collect };
+    constexpr double TrunkRadiusSq=650.*650.;
+    enum EAction : uint8 { None, Take, Deliver, Collect, Deposit };
 
     APryorsPracticeCargo* Find(const UWorld* World)
     {
@@ -41,10 +47,31 @@ namespace PryorsPracticeCargo
         return Amount;
     }
 
+    static int32 TrunkValue(const UWorld* World,const APryorsCharacter* Runner=nullptr)
+    {
+        if (!World) return 0;
+        const FVector Target=FPryorsBlock::Origin+BuyerPoint;
+        int32 Amount=0;
+        for (TActorIterator<APryorsCar> It(World);It;++It)
+        {
+            if (It->GetVelocity().SizeSquared()>50.*50.) continue;
+            if (FVector::DistSquared2D(It->GetActorLocation(),Target)>TrunkRadiusSq) continue;
+            if (Runner && !It->AllowsStorage(*Runner)) continue;
+            for (const auto& Item:It->FieldStock) Amount+=Price(Item);
+        }
+        return Amount;
+    }
+
     static bool Near(const APryorsCharacter& Runner,const FVector& Point)
     {
         const FVector Delta=Runner.GetActorLocation()-FPryorsBlock::Origin-Point;
         return FMath::Abs(Delta.X)<=115 && Delta.Y>=-185 && Delta.Y<=-40 && FMath::Abs(Delta.Z-90)<80;
+    }
+
+    static bool NearSafe(const APryorsCharacter& Runner)
+    {
+        const FVector Delta=Runner.GetActorLocation()-FPryorsBlock::Origin-SafePoint;
+        return FMath::Abs(Delta.Z-90)<80 && Delta.SizeSquared2D()<=185.*185.;
     }
 
     static FVector NearestTable(const APryorsCharacter& Runner,int32 Payment)
@@ -60,12 +87,13 @@ namespace PryorsPracticeCargo
         if (!PC.FieldReady() || PC.SaleStart>=0 || Runner.GetController()!=&PC || !Runner.OnFootNow() ||
             !Runner.GetCharacterMovement()->IsMovingOnGround() || Runner.HasCase() || Runner.HandsTaken()) return None;
         if (Post.bCrateReady && Near(Runner,SourcePoint)) return Take;
+        if (NearSafe(Runner) && PC.PocketCash()>0) return Deposit;
         // The window always wins inside its interaction area, even when carrying gold.
         if (PC.FencePoint(Runner)!=INDEX_NONE) return None;
         const FVector Offset=Runner.GetActorLocation()-FPryorsBlock::Origin-NearestTable(Runner,Post.Payment);
         if (FMath::Abs(Offset.Z-90)>=80 || Offset.SizeSquared2D()>180.*180. || Offset.X < -95) return None;
         if (Post.Payment>0) return Collect;
-        return Total(PC)>0 ? Deliver : None;
+        return (Total(PC)+Post.TrunkCargo)>0 ? Deliver : None;
     }
 
     void Tick(APryorsPlayerController& PC,APryorsCharacter& Runner)
@@ -73,8 +101,18 @@ namespace PryorsPracticeCargo
         auto* World=PC.GetWorld();
         const auto* State=World->GetGameState<APryorsGameState>();
         if (!PC.HasAuthority() || !State || !State->Block || State->Block->bHome ||
-            !PryorsAlpha::Equips(World) || Find(World)) return;
-        World->SpawnActor<APryorsPracticeCargo>(FPryorsBlock::Origin,FRotator::ZeroRotator);
+            !PryorsAlpha::Equips(World)) return;
+        auto* Post=Find(World);
+        if (!Post) Post=World->SpawnActor<APryorsPracticeCargo>(FPryorsBlock::Origin,FRotator::ZeroRotator);
+        if (Post)
+        {
+            const int32 Parked=TrunkValue(World);
+            if (Post->TrunkCargo!=Parked)
+            {
+                Post->TrunkCargo=Parked;
+                Post->ForceNetUpdate();
+            }
+        }
     }
 
     bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner)
@@ -93,9 +131,15 @@ namespace PryorsPracticeCargo
         if (!Post) return false;
         const EAction Action=Focus(PC,Runner,*Post);
         if (Action==None) return false;
+        if (Action==Deposit)
+        {
+            At=FPryorsBlock::Origin+SafePoint+FVector(0,0,130);
+            Label=FString::Printf(TEXT("Deposit cash   /   $%d"),PC.PocketCash());
+            return true;
+        }
         At=FPryorsBlock::Origin+(Action==Take ? SourcePoint : NearestTable(Runner,Post->Payment))+FVector(0,0,100);
         if (Action==Take) Label=TEXT("Take cargo");
-        else if (Action==Deliver) Label=FString::Printf(TEXT("Sell cargo   /   $%d"),Total(PC));
+        else if (Action==Deliver) Label=FString::Printf(TEXT("Sell cargo   /   $%d"),Total(PC)+Post->TrunkCargo);
         else Label=FString::Printf(TEXT("Take cash   /   $%d"),Post->Payment);
         return true;
     }
@@ -118,6 +162,10 @@ APryorsPracticeCargo::APryorsPracticeCargo()
     SecondTable->SetupAttachment(RootComponent);
     SecondTable->SetRelativeLocation(PryorsPracticeCargo::SecondPoint);
     SecondTable->SetCollisionProfileName(TEXT("BlockAll"));
+    Safe=CreateDefaultSubobject<UStaticMeshComponent>(TEXT("DepositSafe"));
+    Safe->SetupAttachment(RootComponent);
+    Safe->SetRelativeLocationAndRotation(PryorsPracticeCargo::SafePoint,FRotator(0,90,0));
+    Safe->SetCollisionProfileName(TEXT("BlockAll"));
     Notes=CreateDefaultSubobject<UInstancedStaticMeshComponent>(TEXT("PaymentBundles"));
     Notes->SetupAttachment(RootComponent);
     Notes->SetCanEverAffectNavigation(false);
@@ -134,6 +182,7 @@ void APryorsPracticeCargo::BeginPlay()
     Crate->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/SM_WoodCrate.SM_WoodCrate")));
     Table->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Cash/SM_CashTable.SM_CashTable")));
     SecondTable->SetStaticMesh(Table->GetStaticMesh());
+    Safe->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/SM_LargeSafe.SM_LargeSafe")));
     Bricks->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick.SM_CashBrick")));
     Notes->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Cash/SM_CashStack.SM_CashStack")));
     OnRep_Stock();
@@ -144,6 +193,7 @@ void APryorsPracticeCargo::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>&
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsPracticeCargo,bCrateReady);
     DOREPLIFETIME(APryorsPracticeCargo,Payment);
+    DOREPLIFETIME(APryorsPracticeCargo,TrunkCargo);
 }
 
 int32 APryorsPracticeCargo::BundleCount() const
@@ -203,10 +253,48 @@ void APryorsPracticeCargo::Refill()
     SetStock(true,Payment);
 }
 
+void APryorsPracticeCargo::MulticastCollect_Implementation(APryorsCharacter* Collector,int32 Amount,FVector From)
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Collector || Amount<=0) return;
+    const int32 Pieces=FMath::Clamp((Amount+499)/500,1,6);
+    if (Pieces==1)
+    {
+        PryorsLootGesture::Play(*Collector,PryorsFieldGrid::Cash,Amount,FTransform(FRotator(0,90,0),From),false);
+        if (PryorsSfx::CanPlay(GetWorld()))
+            if (auto* Cue=PryorsSfx::Load(TEXT("LootDrag_Notes_Close")))
+                UGameplayStatics::PlaySoundAtLocation(this,Cue,From,.18f);
+        return;
+    }
+    TArray<FPryorsPileItem> Items;
+    Items.Reserve(Pieces);
+    UStaticMesh* Mesh=PryorsLootGesture::Model(PryorsFieldGrid::Cash,500);
+    for (int32 I=0;I<Pieces;++I)
+    {
+        auto& Entry=Items.AddDefaulted_GetRef();
+        Entry.Mesh=Mesh;
+        const double Shift=(I-(Pieces-1)*.5)*14.;
+        Entry.Home=FTransform(FRotator(0,90,0),From+FVector(Shift,(I%2 ? 8. : -8.),0));
+    }
+    PryorsLootGesture::PlayPile(*Collector,MoveTemp(Items));
+}
+
+void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !PryorsSfx::CanPlay(GetWorld())) return;
+    if (Cue==0) PryorsSfx::Menu(this,PryorsSfx::EMenu::Latch);
+    else if (Cue==1)
+    {
+        if (auto* Land=PryorsSfx::Load(TEXT("Loot_Land")))
+            UGameplayStatics::PlaySoundAtLocation(this,Land,At,.22f);
+        PryorsSfx::PurchaseCue(this);
+    }
+    else if (Cue==2) PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
+}
+
 void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
 {
     using namespace PryorsPracticeCargo;
-    const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
     auto* Post=PryorsPracticeCargo::Find(GetWorld());
     if (!Runner || !Post || FieldAuthorityMode || Action==None || Focus(*this,*Runner,*Post)!=Action) return;
     if (Action==Take)
@@ -216,21 +304,53 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
     }
     else if (Action==Deliver)
     {
-        const int32 Amount=Total(*this);
+        int32 Amount=Total(*this);
         FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
         {
             if (Price(Item)<=0) return false;
             for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
             return true;
         });
+        const FVector Target=FPryorsBlock::Origin+BuyerPoint;
+        for (TActorIterator<APryorsCar> It(GetWorld());It;++It)
+        {
+            if (It->GetVelocity().SizeSquared()>50.*50. || !It->AllowsStorage(*Runner) ||
+                FVector::DistSquared2D(It->GetActorLocation(),Target)>TrunkRadiusSq) continue;
+            int32 CarAmount=0;
+            for (const auto& Item:It->FieldStock) CarAmount+=Price(Item);
+            if (CarAmount<=0) continue;
+            Amount+=CarAmount;
+            It->FieldStock.RemoveAll([](const FPryorsFieldItem& Item){ return Price(Item)>0; });
+            It->ForceNetUpdate();
+        }
+        if (Amount<=0) return;
+        Post->TrunkCargo=TrunkValue(GetWorld());
         Post->SetStock(Post->bCrateReady,Amount);
+        Post->MulticastSale(FPryorsBlock::Origin+BuyerPoint+FVector(0,0,82),1);
         ForceNetUpdate();
     }
     else if (Action==Collect)
     {
         const int32 TakeAmount=FMath::Min(Post->Payment,PryorsFieldGrid::CashStack);
+        const FVector TableAt=FPryorsBlock::Origin+NearestTable(*Runner,Post->Payment)+FVector(0,0,82);
         if (!GrantFieldCash(TakeAmount)) { CityNotice(TEXT("No room for cash"),true); return; }
         Post->SetStock(Post->bCrateReady,Post->Payment-TakeAmount);
+        Post->MulticastCollect(Runner,TakeAmount,TableAt);
         CityNotice(TEXT("Cash in backpack"));
+    }
+    else if (Action==Deposit)
+    {
+        const int32 Amount=PocketCash();
+        if (Amount<=0) return;
+        FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
+        {
+            if (Item.Kind!=PryorsFieldGrid::Cash) return false;
+            for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+            return true;
+        });
+        SafeCash=FMath::Min(PryorsTrade::Limit,SafeCash+Amount);
+        Post->MulticastSale(FPryorsBlock::Origin+SafePoint+FVector(0,0,100),1);
+        CityNotice(TEXT("Cash secured in safe"));
+        ForceNetUpdate();
     }
 }

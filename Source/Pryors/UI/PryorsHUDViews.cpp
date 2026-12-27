@@ -4,6 +4,8 @@
 #include "PryorsChart.h"
 #include "PryorsHeistMap.h"
 #include "PryorsBlock.h"
+#include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "PryorsConnection.h"
 #include "PryorsTrade.h"
 #include "PryorsPings.h"
@@ -158,6 +160,19 @@ namespace PryorsHUDCanvas
             B.Box(L+W*.27f,T+H*.73f,W*.43f,H*.18f,Paint(0xc5b6a2));
             B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6));
             B.Frame(L,T,W,H,Haze);
+            if (!State.Block->bHome && PryorsAlpha::Equips(Player.GetWorld()))
+            {
+                const auto Truck=XY(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset);
+                const float TX=FMath::Clamp(float(Truck.X),L+9,L+W-9),TY=FMath::Clamp(float(Truck.Y),T+9,T+H-9);
+                B.Shape(TX,TY,8,false,Night);
+                B.Ring(TX,TY,8,Sand,1.5f);
+                B.Say(TEXT("$"),TX,TY,13,Sand,16,1);
+                const auto Safe=XY(FPryorsBlock::Origin+PryorsPracticeCargo::SafePoint);
+                const float SX=FMath::Clamp(float(Safe.X),L+9,L+W-9),SY=FMath::Clamp(float(Safe.Y),T+9,T+H-9);
+                B.Shape(SX,SY,8,false,Night);
+                B.Ring(SX,SY,8,Mint,1.5f);
+                B.Say(TEXT("S"),SX,SY,12,Mint,16,1);
+            }
             const auto A=XY(Target.Point);
             if (!B.HazeIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
             const auto Q=XY(Loc);

@@ -110,6 +110,7 @@ public:
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;
     UPROPERTY(Replicated) int32 PendingSaleCash=0;
+    UPROPERTY(Replicated) int32 SafeCash=0;
     UFUNCTION(Server,Reliable) void ServerPracticeCargo(uint8 Action);
     int32 PracticePoint=INDEX_NONE;
     int32 FencePoint(const APryorsCharacter& Runner) const;

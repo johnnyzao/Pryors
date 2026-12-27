@@ -179,7 +179,8 @@ namespace
             {
                 Above=bWithTabs ? FArea{Panel.X+Pad*S,Y+Head*S,GridSide*S,TabH*S} : FArea{};
                 Grid={Panel.X+Pad*S,bWithTabs ? Above.Y+(TabH+TabGap)*S : Y+Head*S,GridSide*S,GridTall*S};
-                const float Take=(26+9)*S+CaptionWidth(Selling ? FString(V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer")) : V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
+                const FString FenceBtn=V.bFenceHasValuables ? TEXT("Select loot") : V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer");
+                const float Take=(26+9)*S+CaptionWidth(Selling ? FenceBtn : V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
                 Actions[0]={Panel.X+Panel.W-Pad*S-Take,FootY,Take,Foot*S};
             };
             if (V.Mode==EMode::Home)
@@ -894,14 +895,14 @@ namespace
     }
 
     // Price at the foot of a tile, dark all around so it reads over any picture.
-    void DrawPrice(const FClay& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha)
+    void DrawPrice(const FClay& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha,FLinearColor Tint=White)
     {
         const FString Text=Thousands(Price);
         const float Y=A.Y+A.H-(5+10*Grow+Rise)*S;
         const auto Dark=Paint(0x060d18,.75f*Alpha);
         for (const float Side:{-1.5f,1.5f})
             B.DrawLabel(Text,A.CX()+Side*S,Y,20*Grow*S,Dark,A.W,1,EFace::Label,0);
-        B.DrawLabel(Text,A.CX(),Y,20*Grow*S,White.CopyWithNewOpacity(Alpha),A.W,1,EFace::Label,0,Dark);
+        B.DrawLabel(Text,A.CX(),Y,20*Grow*S,Tint.CopyWithNewOpacity(Alpha),A.W,1,EFace::Label,0,Dark);
     }
 
     // A closed item: it falls into its cell, spins, and climbs colour by colour to its rarity while its price grows.
@@ -1053,7 +1054,7 @@ namespace
             for (const auto& I:Items)
             {
                 const auto A=CellArea(Grid,I.Cell,L.G,I.Width,I.Height);
-                if (I.Price>0) DrawPrice(B,A,S,I.Price,.87f,-2,1);
+                if (I.Price>0) DrawPrice(B,A,S,I.Price,.87f,-2,1,I.bBonus ? Gold : White);
                 else B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.49f),3*S);
             }
             const float Y=Grid.Y+Grid.H+27*S;
@@ -1068,7 +1069,9 @@ namespace
                     B.DrawLabel(Focus->Name,Left,Y+13*S,25*S,Shade(*Focus),Span*.7f,0,EFace::Name,0);
                     B.DrawLabel(FString::Printf(TEXT("×%d"),Focus->Count),Right,Y+13*S,22*S,White,Span*.28f,2,EFace::Label,0);
                     B.DrawLabel(Focus->Price>0 ? TEXT("$")+Thousands(Focus->Price) : FString(TEXT("Not for sale")),
-                        Left,Y+51*S,22*S,Focus->Price>0 ? Lime : Pale,Span,0,EFace::Label,0);
+                        Left,Y+51*S,22*S,Focus->Price>0 ? (Focus->bBonus ? Gold : Lime) : Pale,Span*.7f,0,EFace::Label,0);
+                    if (Focus->bBonus)
+                        B.DrawLabel(TEXT("+50%"),Right,Y+51*S,20*S,Gold,Span*.28f,2,EFace::Label,0);
                 }
                 else B.DrawLabel(TEXT("Drag a stack to the offer"),Left,Y+28*S,22*S,Pale,Span,0,EFace::Name,0);
                 B.Line(Left,Y+90*S,Right,Y+90*S,Paint(0xffffff,.16f),S);
@@ -1079,6 +1082,8 @@ namespace
             }
             else
             {
+                if (!V.FenceSpecialty.IsEmpty())
+                    B.DrawLabel(V.FenceSpecialty,Right,Panel.Y+28*S,16*S,Gold,Span*.62f,2,EFace::Label,0);
                 const auto Row=[&](const FString& Name,const FString& Amount,float Offset,float Size,FLinearColor Tone)
                 {
                     B.DrawLabel(Name,Left,Y+Offset*S,Size*S,Tone,Span*.46f,0,EFace::Name,0);
@@ -1087,8 +1092,10 @@ namespace
                 Row(TEXT("Subtotal"),TEXT("$")+Thousands(V.FenceQuote-V.FenceBonus),12,21,White);
                 Row(TEXT("Bonus"),TEXT("+$")+Thousands(V.FenceBonus),51,21,V.FenceBonus ? Gold : Pale);
                 B.Line(Left,Y+90*S,Right,Y+90*S,Paint(0xffffff,.22f),S);
-                Row(TEXT("Total"),TEXT("$")+Thousands(V.FenceQuote),136,34,V.FenceQuote ? Lime : Pale);
-                if (V.FenceQuote>0)
+                Row(TEXT("Total"),TEXT("$")+Thousands(V.FenceQuote),132,34,V.FenceQuote ? Lime : Pale);
+                if (V.FenceTableCash>0)
+                    B.DrawLabel(TEXT("Collect the cash first"),Left,Y+170*S,17*S,Alert,Span,0,EFace::Label,0);
+                if (V.FenceQuote>0 && !V.FenceTableCash)
                 {
                     B.Panel(Left-5*S,MidY-20*S,175*S,40*S,Paint(0xb8f25a,.13f),3*S);
                     KeyCap(B,L,Left,PryorsKeys::Name(EPryorsAction::Use),TEXT("Sell"),Over.Zone==EZone::Action && Over.Cell==2);
@@ -1099,7 +1106,7 @@ namespace
                     B.DrawLabel(TEXT("Sell"),Left+35*S,MidY,CaptionSize*S,Pale,115*S,0,EFace::Name,0);
                 }
                 if (V.bFenceCanAdd || !V.External.IsEmpty())
-                    KeyCap(B,L,L.Actions[0].X,TEXT("1×"),V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer"),Over.Zone==EZone::Action && Over.Cell==0);
+                    KeyCap(B,L,L.Actions[0].X,TEXT("1×"),V.bFenceHasValuables ? TEXT("Select loot") : V.bFenceCanAdd ? TEXT("Select all") : TEXT("Clear offer"),Over.Zone==EZone::Action && Over.Cell==0);
             }
             return;
         }
