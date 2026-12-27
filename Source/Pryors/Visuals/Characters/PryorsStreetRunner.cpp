@@ -1,15 +1,19 @@
 #include "PryorsPlayerState.h"
 #include "PryorsCharacter.h"
 #include "PryorsStreet.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsBodyMesh.h"
 #include "Misc/App.h"
 
-void APryorsPlayerState::ServerStreet_Implementation(const TArray<uint8>& Look)
+void APryorsPlayerState::ServerStreet_Implementation(const TArray<uint8>& Look,bool bWearZingut,bool bWearGetaway)
 {
     // Never forward what a client sends as it is: every field returns to its valid range.
     PryorsStreet::FLook Valid;
     if (!PryorsStreet::Unpack(Look,Valid)) return;
     Street=PryorsStreet::Pack(Valid);
+    bZingut=bWearZingut;
+    bGetaway=bWearGetaway;
     ForceNetUpdate();
 }
 
@@ -35,7 +39,7 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
     if (bLocal && PS && !bStreetSent)
     {
         bStreetSent=true;
-        PS->ServerStreet(PryorsStreet::Pack(PryorsStreet::Read()));
+        PS->ServerStreet(PryorsStreet::Pack(PryorsStreet::Read()),PryorsZingut::Selected(),PryorsGetaway::Selected());
     }
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
     const double Now=GetWorld()->GetTimeSeconds();

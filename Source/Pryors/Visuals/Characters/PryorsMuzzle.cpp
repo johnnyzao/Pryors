@@ -1,4 +1,6 @@
 #include "PryorsMuzzle.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsAccessories.h"
 #include "PryorsShipyard.h"
 #include "Components/StaticMeshComponent.h"
@@ -306,8 +308,9 @@ namespace
 bool PryorsMuzzle::VisibleBore(const UStaticMeshComponent& Gun,int32 Design)
 {
     if (Gun.IsVisible()) return true;
-    // Pump and bolt cycles draw the fixed body as a child.
-    if ((Design!=2 && Design!=3) || !Gun.GetVisibleFlag() || !Gun.bHiddenInGame) return false;
+    // Pump, bolt and reactive magazines draw the fixed body as a child.
+    if ((Design!=2 && Design!=3 && Design!=PryorsZingut::Design && Design!=PryorsGetaway::Design) ||
+        !Gun.GetVisibleFlag() || !Gun.bHiddenInGame) return false;
     for (const USceneComponent* Child:Gun.GetAttachChildren())
         if (const auto* Layer=Cast<UStaticMeshComponent>(Child); Layer && Layer->IsVisible() &&
             Layer->GetStaticMesh() && Layer->GetRelativeTransform().Equals(FTransform::Identity)) return true;

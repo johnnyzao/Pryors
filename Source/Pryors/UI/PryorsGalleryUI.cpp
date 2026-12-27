@@ -483,6 +483,7 @@ FReply UPryorsGalleryUI::NativeOnPreviewKeyDown(const FGeometry&,const FKeyEvent
 FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
+    if (P && P->bCollection) P->CollectionRelease(E.GetKey());
     if (P && P->Shelf.bOpen) { PryorsShelf::KeyUp(P->Shelf,E.GetKey()); return FReply::Handled(); }
     if (!P || !P->Store.bOpen) return FReply::Unhandled();
     PryorsStoreCase::KeyUp(P->Store,E.GetKey());
@@ -492,7 +493,7 @@ FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 void UPryorsGalleryUI::NativeOnFocusLost(const FFocusEvent& E)
 {
     Super::NativeOnFocusLost(E);
-    if (auto* P=GetOwningPlayer<APryorsGallery>()) { PryorsStoreCase::Release(P->Store); PryorsShelf::Release(P->Shelf); }
+    if (auto* P=GetOwningPlayer<APryorsGallery>()) { if (P->bCollection) { P->DragCollection({},false); P->CollectionRelease(FKey()); } PryorsStoreCase::Release(P->Store); PryorsShelf::Release(P->Shelf); }
 }
 
 FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)

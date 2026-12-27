@@ -3,6 +3,8 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsSCView.h"
 #include "PryorsMenu.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
@@ -47,12 +49,24 @@ void APryorsGallery::Test()
     if (GetNetMode()!=NM_Standalone || GetWorld()->GetGameState<APryorsGameState>() ||
         GetWorld()->GetAuthGameMode<APryorsGameMode>() || TActorIterator<APryorsCharacter>(GetWorld()) || GetPawn())
         return Finish(false);
+    const bool bFilm=FParse::Param(FCommandLine::Get(),TEXT("GetawayTest"));
+    const auto Equipped=[bFilm](){ return bFilm ? PryorsGetaway::Selected() : PryorsZingut::Selected(); };
     switch (Step)
     {
     case 0:
         if (View!=EGalleryView::Menu || Clips.IsEmpty())
             return Finish(false);
         UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s clips=%d"),NameArt ? TEXT("loaded") : TEXT("fallback"),Clips.Num());
+        if (bFilm || FParse::Param(FCommandLine::Get(),TEXT("ZingutTest")))
+        {
+            if (bFilm) PryorsGetaway::Select(false);
+            else PryorsZingut::Select(false);
+            MenuRow=PryorsMenu::Collection;
+            Key(EKeys::Enter);
+            if (!bCollection) return Finish(false);
+            Step=40;
+            return;
+        }
         if (FParse::Param(FCommandLine::Get(),TEXT("OpenSeasonTest")))
         {
             MenuRow=PryorsMenu::Collection;
@@ -116,6 +130,107 @@ void APryorsGallery::Test()
         break;
     case 37:
         return Finish(true);
+    case 40:
+        if (!CollectionReady()) return;
+        for (int32 N=0;N<(bFilm ? 1 : 5);++N) CollectionKey(EKeys::Right);
+        Next=Now+1.5;
+        break;
+    case 41:
+        if (CollectionIndex()!=(bFilm ? 1 : 5) || Equipped()) return Finish(false);
+        Capture(TEXT("original.png"));
+        break;
+    case 42:
+        CollectionKey(EKeys::F);
+        if (!Equipped()) return Finish(false);
+        Next=Now+2;
+        break;
+    case 43:
+        if (bFilm && CollectionFilmFrame()!=0) return Finish(false);
+        Capture(bFilm ? TEXT("getaway.png") : TEXT("zingut.png"));
+        break;
+    case 44:
+        CollectionKey(EKeys::Enter);
+        for (int32 N=0;N<4;++N) CollectionKey(EKeys::MouseScrollUp);
+        Next=Now+1.;
+        break;
+    case 45:
+        Capture(TEXT("detail.png"));
+        break;
+    case 46:
+        for (int32 N=0;N<16;++N) CollectionKey(EKeys::J);
+        Next=Now+1.;
+        break;
+    case 47:
+        Capture(TEXT("reverse.png"));
+        if (bFilm) { Step=57; return; }
+        break;
+    case 57:
+        Key(EKeys::SpaceBar);
+        Next=Now+.4;
+        break;
+    case 58:
+        if (CollectionFilmFrame()!=1) return Finish(false);
+        CollectionKey(EKeys::R);
+        Next=Now+.35;
+        break;
+    case 59:
+        CollectionKey(EKeys::Left);
+        CollectionKey(EKeys::Right);
+        if (CollectionFilmFrame()!=0) return Finish(false);
+        CollectionKey(EKeys::Enter);
+        for (int32 N=0;N<6;++N) CollectionKey(EKeys::MouseScrollUp);
+        Next=Now+1.;
+        break;
+    case 60:
+        CollectionKey(EKeys::SpaceBar);
+        CollectionRelease(EKeys::SpaceBar);
+        break;
+    case 61:
+        if (CollectionFilmFrame()!=1) return Finish(false);
+        Capture(TEXT("first.png"));
+        CollectionClick({1041,580});
+        Next=Now+.1;
+        break;
+    case 62:
+        if (CollectionFilmFrame()<15) { Next=Now+.03; return; }
+        Capture(TEXT("half.png"));
+        break;
+    case 63:
+        if (CollectionFilmFrame()!=PryorsGetaway::Capacity) { Next=Now+.06; return; }
+        DragCollection({},false);
+        Capture(TEXT("empty.png"));
+        break;
+    case 64:
+        Key(EKeys::R);
+        Next=Now+1.05;
+        break;
+    case 65:
+        Capture(TEXT("leader.png"));
+        Next=Now+.7;
+        break;
+    case 66:
+        if (CollectionFilmFrame()!=0) return Finish(false);
+        Step=48;
+        return;
+    case 48:
+        CollectionKey(EKeys::Left);
+        CollectionKey(EKeys::Right);
+        Next=Now+1.;
+        break;
+    case 49:
+        if (!CollectionReady() || !Equipped()) return Finish(false);
+        CollectionClick({110,572});
+        if (Equipped()) return Finish(false);
+        break;
+    case 50:
+        if (CollectionFilmFrame()!=INDEX_NONE) return Finish(false);
+        Capture(TEXT("restored.png"));
+        break;
+    case 51:
+        CollectionKey(EKeys::Escape);
+        Next=Now+2;
+        Step=36;
+        return;
     case 30: case 33:
         if (!CollectionReady()) return;
         if (CollectionIndex()!=(Step==30 ? 0 : 6)) return Finish(false);

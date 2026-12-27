@@ -126,6 +126,8 @@ private:
     TSharedPtr<struct FCollectionStage> Collection;
     void TickCollection(float Dt);
     void PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D Cursor) const;
+    void CollectionRelease(FKey Key);
+    int32 CollectionFilmFrame() const;
     void DragCollection(FVector2D Position,bool bHeld);
     bool CollectionReady() const;
     int32 CollectionIndex() const;

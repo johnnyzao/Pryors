@@ -1,4 +1,6 @@
 #include "PryorsReloadView.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsShipyard.h"
 #include "PryorsFpsRules.h"
 #include "PryorsBodyMesh.h"
@@ -161,7 +163,86 @@ double PryorsDrum::HandleHand(double Phase,bool bEmpty)
     return bEmpty ? FMath::SmoothStep(.635,.685,Phase)-FMath::SmoothStep(.86,.96,Phase) : 0.;
 }
 
+void FPryorsReloadView::ClearFinish(UStaticMeshComponent& Model)
+{
+    if (Movie)
+    {
+        Movie->Remove(Model);
+        Movie.Reset();
+        Current=INDEX_NONE;
+    }
+    if (Finish)
+    {
+        Finish->Remove(Model);
+        Finish.Reset();
+        Current=INDEX_NONE; // Rebind the original materials even when only the finish changed.
+    }
+}
+
 void FPryorsReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty)
+{
+    if (Finish || Movie) ClearFinish(Model);
+    PoseLayers(Model,Design,Phase,bEmpty);
+}
+
+int32 FPryorsReloadView::GetawayFrame() const
+{
+    return Movie ? Movie->Frame : INDEX_NONE;
+}
+
+bool FPryorsReloadView::UpdateGetaway(UStaticMeshComponent& Model,float Phase,float Dt,int32 Rounds,double Shot,bool bNear,bool bDisplay)
+{
+    constexpr int32 Rifle=PryorsGetaway::Design;
+    if (Finish) ClearFinish(Model);
+    const float Pose=bDisplay ? 0.f : bNear ? FMath::Max(0.f,Phase) : Phase;
+    if (!Movie || Current!=Rifle || (!bDisplay && Phase>=0) || LastPhase!=Pose)
+        PoseLayers(Model,Rifle,Pose,false);
+    if (Current!=Rifle || !Piece.IsValid()) return false;
+    if (!Movie)
+    {
+        Movie=MakeShared<FPryorsGetaway>();
+        if (!Movie->Bind(Model,*Fixed.Get(),*Piece.Get(),*Loose.Get()))
+        {
+            Update(Model,Rifle,Phase);
+            return false;
+        }
+    }
+    if (bDisplay && Phase>=0)
+    {
+        const double Pull=FMath::SmoothStep(.12,.405,double(Phase))*(1.-FMath::SmoothStep(.412,.73,double(Phase)));
+        Piece->SetRelativeTransform(About(Piece->GetStaticMesh()->GetBoundingBox().GetCenter(),
+            FVector(3.2,1.8,-12.8)*Pull,FRotator(-8.88*Pull,0,0)));
+    }
+    Movie->Tick(Model,*Loose.Get(),Phase,Dt,Rounds,Shot,bNear);
+    return true;
+}
+
+int32 FPryorsReloadView::ZingutSlices() const
+{
+    return Finish ? Finish->Count : INDEX_NONE;
+}
+
+bool FPryorsReloadView::UpdateZingut(UStaticMeshComponent& Model,float Phase,float Dt,int32 Rounds,double Shot,bool bNear)
+{
+    if (Movie) ClearFinish(Model);
+    // Both views use the original reload parts. At rest leave them seated, with no pose work.
+    if (!Finish || Current!=VX9 || Phase>=0 || LastPhase!=0.f || !bNear)
+        PoseLayers(Model,VX9,bNear ? FMath::Max(0.f,Phase) : Phase,false);
+    if (Current!=VX9 || !Piece.IsValid()) return false;
+    if (!Finish)
+    {
+        Finish=MakeShared<FPryorsZingut>();
+        if (!Finish->Bind(Model,*Fixed.Get(),*Piece.Get(),*Loose.Get()))
+        {
+            Update(Model,VX9,Phase);
+            return false;
+        }
+    }
+    Finish->Tick(Model,*Piece.Get(),*Loose.Get(),Phase,Dt,Rounds,Shot,bNear);
+    return true;
+}
+
+void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty)
 {
     const bool Slide=Design==PryorsPump::Design;
     // The R-880 also shows its parts while the pump closes, after the reload's clock, and after each shot.

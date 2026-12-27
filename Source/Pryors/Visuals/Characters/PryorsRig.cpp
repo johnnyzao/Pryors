@@ -4,6 +4,8 @@
 #include "PryorsArc.h"
 #include "PryorsShoulderCover.h"
 #include "PryorsSCView.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -550,7 +552,9 @@ void APryorsCharacter::UpdateRig(float Dt)
     static const bool bTestLowFire=FParse::Param(FCommandLine::Get(),TEXT("PoseLowFire"));
     if (bTestLowFire && Local && GetNetMode()==NM_Standalone) PryorsPoseMotionTest::LowFire(*this);
     static const bool bTestAim=FParse::Param(FCommandLine::Get(),TEXT("PryorsAimPoseTest"));
-    if (bTestAim && Local && GetNetMode()==NM_Standalone) PryorsAimPoseTest::Tick(*this);
+    static const bool bFilmNetTest=FParse::Param(FCommandLine::Get(),TEXT("GetawayNetTest"));
+    if (Local && ((bTestAim && GetNetMode()==NM_Standalone) || (bFilmNetTest && GetNetMode()!=NM_Standalone)))
+        PryorsAimPoseTest::Tick(*this);
     static const bool bTestMotion=FParse::Param(FCommandLine::Get(),TEXT("PryorsPoseMotionTest"));
     static FString SwitchFolder;
     static const bool RecordSwitch=FParse::Value(FCommandLine::Get(),TEXT("SwitchSkin="),SwitchFolder);
@@ -833,7 +837,21 @@ void APryorsCharacter::UpdateRig(float Dt)
     {
         const float State=bGun && Action==2 ? Phase : -1.f;
         // Only the owner knows the magazine count, so the others always see the partial reload.
-        WorldReload.Update(*OuterProp,WorldDesign,State,Local && (bReloadEmpty || Ammo()==0));
+        const bool bFilm=WorldDesign==PryorsGetaway::Design &&
+            (Local ? PryorsGetaway::Selected() : Identity && Identity->bGetaway);
+        const bool bFruit=WorldDesign==PryorsZingut::Design &&
+            (Local ? PryorsZingut::Selected() : Identity && Identity->bZingut);
+        if ((bFilm || bFruit) && !Held && !Releasing)
+        {
+            const auto* Viewer=GetWorld()->GetFirstPlayerController();
+            const bool Near=Local || (Viewer && Viewer->PlayerCameraManager &&
+                FVector::DistSquared(Viewer->PlayerCameraManager->GetCameraLocation(),GetActorLocation())<FMath::Square(900.));
+            const int32 Load=Local && Design==WorldDesign ? Ammo() : INDEX_NONE;
+            const double Fired=Local ? LastShotAt : RemoteAt;
+            if (bFilm) WorldReload.UpdateGetaway(*OuterProp,State,Dt,Load,Fired,Near);
+            else WorldReload.UpdateZingut(*OuterProp,State,Dt,Load,Fired,Near);
+        }
+        else WorldReload.Update(*OuterProp,WorldDesign,State,Local && (bReloadEmpty || Ammo()==0));
     }
     if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
     // Headless listen servers also need the downed pose for shot history.
@@ -942,7 +960,7 @@ void APryorsCharacter::UpdateRig(float Dt)
             // The final return is already in this clip. The next carry tick adopts
             // the equipped model directly instead of starting another draw.
             Gesture.Initialized=false;
-            if (!OuterProp->IsVisible()) OuterProp->SetVisibility(true,true);
+            if (!OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(true,true);
         }
         else if (OuterProp->ComponentTags.Remove(SlingTag) && !Utility && !Releasing &&
             OuterProp->GetAttachSocketName()==TEXT("HandGrip_R"))
@@ -953,7 +971,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         auto* Stowing=CastChecked<UPryorsBodyMesh>(GetMesh());
         if (bStow)
         {
-            if (OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
+            if (OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(false,true);
             if (BodySupply && !ShowConsumeGesture() && BodySupply->IsVisible()) BodySupply->SetVisibility(false);
         }
         // The draw has already run under the recovery. Restore the selected
@@ -971,11 +989,11 @@ void APryorsCharacter::UpdateRig(float Dt)
     }
     // Until the hand is at the belt the weapon stays in it, if there was one. A grenade put away goes back there.
     if (!bStow && !bConsuming && (Held || Utility))
-        if (const bool bShow=Held || Throw.bGun; OuterProp->IsVisible()!=bShow) OuterProp->SetVisibility(bShow,true);
+        if (const bool bShow=Held || Throw.bGun; OuterProp->GetVisibleFlag()!=bShow) OuterProp->SetVisibility(bShow,true);
     // Seen from halfway, the weapon never went through the holster.
-    if (Unlock.bHands && OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
+    if (Unlock.bHands && OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(false,true);
     // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
-    if (bWorldGesture && !bStow && OuterProp->IsVisible()!=Gesture.Visible())
+    if (bWorldGesture && !bStow && OuterProp->GetVisibleFlag()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
 #if !UE_BUILD_SHIPPING
     static const bool bTraceRecovery=FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery"));

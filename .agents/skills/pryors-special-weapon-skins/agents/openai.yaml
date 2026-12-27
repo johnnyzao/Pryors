@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRYORS Special Weapon Skins"
+  short_description: "Create special and reactive finishes for PRYORS weapons"
+  default_prompt: "Use $pryors-special-weapon-skins to plan an original special weapon skin with VX-9 ZINGUT and KA-47 GETAWAY as quality references."

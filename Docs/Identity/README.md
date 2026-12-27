@@ -128,6 +128,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - An inside needs things with a use, such as a hatch, a vent or words on a button. More scratches are not more detail.
 - Compare a new version with the previous one under the same light before showing it.
 - Weapons: worn real metal and polymer, never plastic. The approved base and its UV are frozen.
+- Special weapon skins only may use neon colours and a toy-like finish, as approved on 27 December 2026. Keep the approved weapon and its UV intact. Use original artwork and fictional brands only. The player approved VX-9 ZINGUT on 27 December 2026 alongside Original in Collection. Keep its lime and purple wrap, gold tooth, bitten sweet charm and clear magazine. The fruit follows gravity, jumps on shots, empties with use and bounces back into place under the reload reflection. Keep those effects inside the magazine and preserve the original weapon, firing effects and handling.
+- The player approved KA-47 GETAWAY on 27 December 2026 alongside Original in Collection. Keep the Stern getaway print, the film strip, the swinging reel and the two-sided magazine. Each shot advances one frame and burns the film further. Reloading seats a fresh strip with a reflection and a 3–2–1 leader. Keep the unmodified KA-47, its handling and its firing effects.
 - Method: [3D assets](../../.agents/skills/pryors-3d-assets/SKILL.md) and the skill of each family.
 
 ## World

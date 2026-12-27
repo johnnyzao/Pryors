@@ -13,7 +13,9 @@ public:
     UPROPERTY(Replicated) uint8 MarketPack = 0;
     // Saved street look of this player, one byte per field of PryorsStreet::EField.
     UPROPERTY(Replicated) TArray<uint8> Street;
-    UFUNCTION(Server,Reliable) void ServerStreet(const TArray<uint8>& Look);
+    UPROPERTY(Replicated) bool bZingut = false;
+    UPROPERTY(Replicated) bool bGetaway = false;
+    UFUNCTION(Server,Reliable) void ServerStreet(const TArray<uint8>& Look,bool bWearZingut,bool bWearGetaway);
     UPROPERTY(Replicated) bool bWanted = false;
     UPROPERTY(Replicated) bool bEast = false;
     // Team in an Alpha room (PryorsAlpha::ETeam). Zero outside a room.

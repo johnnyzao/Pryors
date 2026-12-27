@@ -5,6 +5,9 @@
 #include "PryorsKeyArt.h"
 #include "PryorsShipyard.h"
 #include "PryorsSCView.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
+#include "PryorsReloadView.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsSfx.h"
 #include "Camera/CameraActor.h"
@@ -46,6 +49,50 @@ struct FCollectionStage
     TWeakObjectPtr<ACameraActor> Camera;
     USceneComponent *Plate=nullptr,*Stand=nullptr;
     UStaticMeshComponent* Model=nullptr;
+    FPryorsReloadView Special;
+    bool IsVX9() const { return Tab==0 && CollectionView::Weapons[Row()]==PryorsZingut::Design; }
+    bool IsKA47() const { return Tab==0 && CollectionView::Weapons[Row()]==PryorsGetaway::Design; }
+    const TCHAR* FinishName() const { return IsKA47() ? TEXT("GETAWAY") : IsVX9() ? TEXT("ZINGUT") : TEXT("Open Season"); }
+    bool HasFilm() const { return Special.GetawayFrame()!=INDEX_NONE; }
+    FKey Trigger;
+    int32 Rounds=PryorsGetaway::Capacity;
+    float Reload=-1;
+    double Fired=-10,NextShot=0;
+    bool WearSpecial(bool bWear)
+    {
+        Trigger=FKey();
+        Rounds=PryorsGetaway::Capacity;
+        Reload=-1; Fired=-10; NextShot=0;
+        if (bWear && IsKA47()) return Special.UpdateGetaway(*Model,-1,0,Rounds,Fired);
+        if (bWear) return Special.UpdateZingut(*Model,-1,0,32,-10);
+        Special.Update(*Model,HasFilm() ? PryorsGetaway::Design : PryorsZingut::Design,-1);
+        return true;
+    }
+    void Shoot(FKey Key)
+    {
+        if (Reload>=0 || !Rounds || Age<NextShot) return;
+        const bool bRepeat=Trigger.IsValid();
+        Trigger=Key;
+        --Rounds;
+        Fired=Age;
+        NextShot=(bRepeat ? NextShot : double(Age))+PryorsFps::KA47Interval;
+    }
+    void Wind()
+    {
+        Trigger=FKey();
+        if (Reload<0 && Rounds<PryorsGetaway::Capacity) Reload=0;
+    }
+    void AdvanceFilm(float D)
+    {
+        if (Reload>=0)
+        {
+            Reload+=D/float(PryorsFps::ReloadSeconds(PryorsGetaway::Design));
+            if (Reload>=PryorsGetaway::Seat) Rounds=PryorsGetaway::Capacity;
+            if (Reload>=1) Reload=-1;
+        }
+        else if (Trigger.IsValid()) Shoot(Trigger);
+        Special.UpdateGetaway(*Model,Reload,D,Rounds,Fired,true,true);
+    }
     TArray<TObjectPtr<UStaticMeshComponent>> Pieces;
     int32 Tab=0,Selected[3]={},Parked=-1;
     bool bInspect=false,bDrag=false,bClosing=false,bFailed=false;
@@ -93,10 +140,10 @@ struct FCollectionStage
             Out.Add({Skin,Name,X,W});
             X+=W+34;
         };
-        if (Tab==0 && PryorsSCView::HasOpenSeason(CollectionView::Weapons[Row()]))
+        if (IsVX9() || IsKA47() || (Tab==0 && PryorsSCView::HasOpenSeason(CollectionView::Weapons[Row()])))
         {
             Add(0,TEXT("Original"));
-            Add(1,TEXT("Open Season"));
+            Add(1,FinishName());
         }
         if (Tab!=1) return Out;
         const auto Skins=APryorsCar::Skins();
@@ -110,11 +157,20 @@ struct FCollectionStage
     }
     int32 CurrentLook() const
     {
+        if (IsKA47()) return int32(PryorsGetaway::Selected());
+        if (IsVX9()) return int32(PryorsZingut::Selected());
         return Tab==0 ? int32(PryorsSCView::OpenSeasonSelected(CollectionView::Weapons[Row()])) :
             UPryorsConnection::CarSkin(CollectionView::Cars[Selected[1]]);
     }
     void Wear(int32 Skin)
     {
+        if (IsVX9() || IsKA47())
+        {
+            if (Skin==CurrentLook() || !WearSpecial(Skin==1)) return;
+            if (IsKA47()) PryorsGetaway::Select(Skin==1);
+            else PryorsZingut::Select(Skin==1);
+            return;
+        }
         if (Tab==0)
         {
             PryorsSCView::SelectOpenSeason(*Model,CollectionView::Weapons[Row()],Skin==1);
@@ -159,6 +215,7 @@ struct FCollectionStage
     {
         using namespace CollectionView;
         MarkFrom=Mark();
+        if (HasFilm() || Special.ZingutSlices()!=INDEX_NONE) WearSpecial(false);
         Selected[Tab]=(Index+Count())%Count();
         Reset(); DragPose=DragTarget; Yaw=Spin; Pitch=Lift=Arrival=0; Scale=1; bFailed=false;
         if (Tab==1) { Park(); Plate->SetVisibility(Parked==Cars[Row()],true); return; }
@@ -166,9 +223,10 @@ struct FCollectionStage
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
         Model->EmptyOverrideMaterials();
         Model->SetStaticMesh(Mesh);
-        if (Tab==0 && CurrentLook()) PryorsSCView::ApplyOpenSeason(*Model,Weapons[Row()]);
         bFailed=!Mesh;
         if (!Mesh) return;
+        if ((IsVX9() || IsKA47()) && CurrentLook()) bFailed=!WearSpecial(true);
+        else if (Tab==0 && CurrentLook()) PryorsSCView::ApplyOpenSeason(*Model,Weapons[Row()]);
         const FBox Bounds=Mesh->GetBoundingBox();
         const FVector Size=Bounds.GetSize();
         Model->SetRelativeLocation(-Bounds.GetCenter());
@@ -295,6 +353,8 @@ void APryorsGallery::TickCollection(float Dt)
             }
         }
         S.Stand->SetRelativeLocationAndRotation(FVector(0,0,S.Rest+Rise+EntryDrop),Rotation);
+        if (S.HasFilm()) S.AdvanceFilm(D);
+        else if (S.Special.ZingutSlices()!=INDEX_NONE) S.Special.UpdateZingut(*S.Model,-1,D,32,-10);
         S.Aim.Z+=Rise*T;
     }
     // Push towards the workbench on the live menu camera before crossing the fade.
@@ -318,12 +378,25 @@ void APryorsGallery::TickCollection(float Dt)
     S.Camera->GetCameraComponent()->SetFieldOfView(FMath::RadiansToDegrees(2*FMath::Atan(.286745*FMath::Max(1.65,Ratio)/S.Scale)));
 }
 
+int32 APryorsGallery::CollectionFilmFrame() const
+{
+    return Collection ? Collection->Special.GetawayFrame() : INDEX_NONE;
+}
+
+void APryorsGallery::CollectionRelease(FKey Key)
+{
+    if (Collection && (!Key.IsValid() || Collection->Trigger==Key)) Collection->Trigger=FKey();
+}
+
 void APryorsGallery::CollectionKey(FKey Key)
 {
     auto& S=*Collection;
     if (S.bClosing) return;
+    if (S.HasFilm() && Key==EKeys::SpaceBar) { S.Shoot(Key); return; }
+    if (S.HasFilm() && Key==EKeys::R) { S.Wind(); return; }
     if (Key==EKeys::Escape)
     {
+        S.Trigger=FKey();
         if (S.bInspect) S.Reset();
         else
         {
@@ -336,7 +409,7 @@ void APryorsGallery::CollectionKey(FKey Key)
     else if (Key==EKeys::Q || Key==EKeys::Up) S.Travel((S.Tab+2)%3);
     else if (Key==EKeys::Left || Key==EKeys::A) S.Pick(S.Row()-1);
     else if (Key==EKeys::Right || Key==EKeys::D) S.Pick(S.Row()+1);
-    else if (Key==EKeys::R) S.Reset();
+    else if (Key==EKeys::R || Key==EKeys::Home) S.Reset();
     else if (Key==EKeys::F && !S.Looks().IsEmpty()) S.NextLook();
     else if (Key==EKeys::Enter || Key==EKeys::SpaceBar) S.Inspect();
     else if (Key==EKeys::J || Key==EKeys::L)
@@ -366,7 +439,9 @@ void APryorsGallery::CollectionClick(FVector2D Position)
     for (int32 I=0;I<3;++I) if (Hit(CollectionView::Tabs[I],50,74)) { BrowseCollection(I); return; }
     if (S.Time<S.Duration) return;
     if (Hit(1062,645,59)) { CollectionKey(EKeys::Enter); return; }
-    if (Hit(1180,645,56)) { CollectionKey(EKeys::R); return; }
+    if (Hit(1180,645,56)) { CollectionKey(EKeys::Home); return; }
+    if (S.HasFilm() && Hit(1041,580,77)) { S.Shoot(EKeys::LeftMouseButton); return; }
+    if (S.HasFilm() && Hit(1177,580,57)) { S.Wind(); return; }
     if (Hit(640-S.Arrow(),653,20)) { CollectionKey(EKeys::Left); return; }
     if (Hit(640+S.Arrow(),653,20)) { CollectionKey(EKeys::Right); return; }
     for (const auto& Look:S.Looks()) if (Hit(Look.X+Look.Wide*.5f,S.LooksY,Look.Wide*.5f+15))
@@ -382,7 +457,7 @@ void APryorsGallery::CollectionClick(FVector2D Position)
 void APryorsGallery::DragCollection(FVector2D Position,bool bHeld)
 {
     auto& S=*Collection;
-    if (!bHeld) S.bDrag=false;
+    if (!bHeld) { S.bDrag=false; CollectionRelease(EKeys::LeftMouseButton); }
     if (!S.bDrag) return;
     const FVector2D Delta=Position-S.Last;
     if (!S.bInspect && Delta.SizeSquared()<9) return;
@@ -428,7 +503,7 @@ void APryorsGallery::PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D C
     if (!CollectionReady()) Pen.Label(640,350,22,S.bFailed || S.Parked==Cars[S.Selected[1]] ? TEXT("Model unavailable"):TEXT("Loading model"),Steel,400,true,true);
     const int32 I=S.Row();
     FString Name,Detail;
-    if (S.Tab==0) { const auto& D=Shipyard::Designs[Weapons[I]]; Name=D.Name; Detail=S.CurrentLook() ? TEXT("Open Season") : D.Finish; }
+    if (S.Tab==0) { const auto& D=Shipyard::Designs[Weapons[I]]; Name=D.Name; Detail=S.CurrentLook() ? S.FinishName() : D.Finish; }
     else if (S.Tab==1) { Name=APryorsCar::FleetName(Cars[I]); Detail=FString::Printf(TEXT("%d km/h"),Speeds[I]); }
     else { Name=Gear[I]; Detail=I==1 ? TEXT("Tools"):TEXT("Medical"); }
     const float Slide=10*(1-FMath::SmoothStep(0.f,.42f,S.Arrival));
@@ -457,6 +532,13 @@ void APryorsGallery::PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D C
     {
         const float X=640+Sign*S.Arrow();
         Pen.Line({{X-5*Sign,641},{X+5*Sign,653},{X-5*Sign,665}},Hot(X,653,20)?Bone:Steel,4);
+    }
+    if (S.HasFilm())
+    {
+        PryorsKeyArt::Key(Pen,977,580,57,21,13,TEXT("Space"),A);
+        Pen.Gothic(1044,580,17,TEXT("Fire"),Hot(1041,580,77) || S.Trigger.IsValid()?Bone:Steel,70,false,true);
+        PryorsKeyArt::Key(Pen,1127,580,21,21,13,TEXT("R"),A);
+        Pen.Gothic(1157,580,17,TEXT("Reload"),Hot(1177,580,57) || S.Reload>=0?Bone:Steel,87,false,true);
     }
     Pen.Gothic(1062,645,17,S.bInspect ? TEXT("Put back"):TEXT("Inspect"),Hot(1062,645,59)?Bone:Steel,109,true,true);
     Pen.Gothic(1180,645,17,TEXT("Reset view"),Hot(1180,645,56)?Bone:Steel,102,true,true);

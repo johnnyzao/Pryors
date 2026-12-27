@@ -68,6 +68,8 @@ All agents and subagents must read and apply [pryors-graphics](.agents/skills/pr
 
 For skins, patterns, decals or finish variants on an approved weapon, use [pryors-weapon-skins](.agents/skills/pryors-weapon-skins/SKILL.md). Keep the approved mesh, UVs and levels frozen.
 
+For every special weapon skin request, all agents and subagents must automatically read and apply [pryors-special-weapon-skins](.agents/skills/pryors-special-weapon-skins/SKILL.md) alongside the weapon skin workflow above, even if the skill is missing from the catalogue. This includes a skin explicitly described as special, a request like VX-9 ZINGUT or KA-47 GETAWAY, or a weapon finish with reactive materials, visible moving contents, a swinging charm or effects tied to shots, ammunition or reloads. Apply it from concept through preview, implementation, fixes and review, within the requested scope. Ordinary paint, camouflage and decals alone stay with the standard weapon skin workflow.
+
 For surface changes on approved clothing, props and other non-weapon pieces, including plain workshop finishes, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
 
 For a drawing over a whole car (skin, livery, wrap or decals), all agents and subagents read and apply [pryors-car-skins](.agents/skills/pryors-car-skins/SKILL.md). Plain colours and finishes are workshop paint, not skins.

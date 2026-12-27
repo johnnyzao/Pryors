@@ -74,6 +74,8 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,Profile);
     DOREPLIFETIME(APryorsPlayerState,MarketPack);
     DOREPLIFETIME(APryorsPlayerState,Street);
+    DOREPLIFETIME(APryorsPlayerState,bZingut);
+    DOREPLIFETIME(APryorsPlayerState,bGetaway);
     DOREPLIFETIME(APryorsPlayerState,bWanted);
     DOREPLIFETIME(APryorsPlayerState,bEast);
     DOREPLIFETIME(APryorsPlayerState,RoomTeam);

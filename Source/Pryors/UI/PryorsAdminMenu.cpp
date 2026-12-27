@@ -20,6 +20,8 @@
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "PryorsShipyard.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameMode.h"
@@ -92,6 +94,7 @@ namespace
                 return Card(PryorsFieldInventoryUI::FieldIconPath(Id));
             return {};
         }
+        case FPryorsAdminMenu::SpecialFinish: return Card(Entry.AssetPath);
         case FPryorsAdminMenu::LocalEconomy:
             return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
         case FPryorsAdminMenu::CalderaUtility: return Utility(Entry.Index);
@@ -106,8 +109,15 @@ namespace
         }
     }
 
+    bool WearsSpecial(int32 Design)
+    {
+        return Design==PryorsGetaway::Design ? PryorsGetaway::Selected() : PryorsZingut::Selected();
+    }
+
     const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
     {
+        if (Entry.Kind==FPryorsAdminMenu::SpecialFinish)
+            return WearsSpecial(Entry.Index) ? TEXT("Original") : TEXT("Equip");
         if (Entry.Kind==FPryorsAdminMenu::LocalEconomy)
             return Entry.Index>=Skin ? TEXT("Unlock and equip") : TEXT("Use");
         if (Entry.Kind == FPryorsAdminMenu::TestAction && Entry.Index >= PryorsHeistAdmin::Open)
@@ -301,6 +311,10 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
 #endif
 
+    Items.Add({TEXT("GETAWAY"),Shipyard::Designs[PryorsGetaway::Design].Name,
+        TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5"),Weapons,SpecialFinish,PryorsGetaway::Design});
+    Items.Add({TEXT("ZINGUT"),Shipyard::Designs[PryorsZingut::Design].Name,
+        TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5"),Weapons,SpecialFinish,PryorsZingut::Design});
     for (int32 Id=0;Id<Skin;++Id)
         Items.Add({SCLabels[Id],TEXT("Simulated Pry only"),{},Economy,LocalEconomy,Id});
     for (const auto& Product:PryorsSC::Products())
@@ -424,6 +438,15 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
 
 void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
 {
+    if (Entry.Kind==SpecialFinish)
+    {
+        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode()) { Status=TEXT("Private session only"); return; }
+        const bool bWear=!WearsSpecial(Entry.Index);
+        if (Entry.Index==PryorsGetaway::Design) PryorsGetaway::Select(bWear);
+        else PryorsZingut::Select(bWear);
+        Status=bWear ? Entry.Name : TEXT("Original");
+        return;
+    }
     if (Entry.Kind==CarOption && Entry.Index==1)
     {
         auto* Car=PryorsKoukiWorkshop::Find(PC);
@@ -890,6 +913,7 @@ void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
     for (const int32 I : Visible)
     {
         Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
+        if (Items[I].Kind==SpecialFinish && WearsSpecial(Items[I].Index)) Out.Cards.Last().Mark=TEXT("Equipped");
         if (Items[I].Kind==LocalEconomy)
         {
             const int32 Id=Items[I].Index-Skin;

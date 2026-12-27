@@ -60,6 +60,8 @@
 {TEXT("Receipt"),TEXT("Recibo")},
 {TEXT("Original"),TEXT("Original")},
 {TEXT("Open Season"),TEXT("Open Season")},
+{TEXT("ZINGUT"),TEXT("ZINGUT")},
+{TEXT("GETAWAY"),TEXT("GETAWAY")},
 {TEXT("Finish##skin"),TEXT("Acabamento")},
 {TEXT("Try in TestZone"),TEXT("Experimentar na TestZone")},
 {TEXT("Drag to rotate"),TEXT("Arrasta para rodar")},

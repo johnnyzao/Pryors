@@ -2,6 +2,13 @@
 #include "PryorsCharacter.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsConnection.h"
+#include "PryorsZingut.h"
+#include "PryorsGetaway.h"
+#include "GPUProfiler.h"
+#include "PryorsPlayerState.h"
+#include "EngineUtils.h"
+#include "PryorsMuzzle.h"
+#include "HAL/PlatformFileManager.h"
 #include "Camera/PlayerCameraManager.h"
 #include "Components/BoxComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -15,6 +22,362 @@
 // Runs solo in TestZone?Admin?Parque?Profile=1?Kit, whose kit holds the KA-47 (4) and the PX9-S (1).
 struct FPryorsAimPoseTest
 {
+    // Two local Development peers. The observer joins after the host has equipped the film.
+    static void CheckFilmPeer(APryorsCharacter& R,APryorsPlayerController& PC,double Now)
+    {
+        auto* World=R.GetWorld();
+        static int32 Stage=0;
+        static double At=0;
+        if (World->GetNetMode()==NM_Client)
+        {
+            if (World->URL.Host!=TEXT("127.0.0.1") || Stage==3) return;
+            for (TActorIterator<APryorsCharacter> It(World);It;++It)
+            {
+                const auto* State=It->GetPlayerState<APryorsPlayerState>();
+                if (!State || !State->bGetaway || *It==&R) continue;
+                const int32 Clip=It->WorldReload.GetawayFrame();
+                if (Clip<0) continue;
+                if (Stage==0) { UE_LOG(LogTemp,Display,TEXT("GETAWAY_NET late_join")); Stage=1; }
+                if (Stage==1 && Clip>0) { UE_LOG(LogTemp,Display,TEXT("GETAWAY_NET observed_shot")); Stage=2; }
+                if (Stage==2 && !Clip) { UE_LOG(LogTemp,Display,TEXT("GETAWAY_NET PASS")); Stage=3; }
+                return;
+            }
+            return;
+        }
+        FString Bind;
+        if (World->GetNetMode()!=NM_ListenServer || !PC.FieldReady() || !PC.AdminMode() ||
+            !FParse::Value(FCommandLine::Get(),TEXT("MULTIHOME="),Bind) || Bind!=TEXT("127.0.0.1")) return;
+        if (!Stage)
+        {
+            if (!PC.EquipTestZoneItem(R,PryorsGetaway::Design)) return;
+            PryorsGetaway::Select(true);
+            R.bStreetSent=false;
+            R.Charge=R.Capacity();
+            if (R.Reserve()<30) PC.BuyTestZoneAmmo(PryorsFieldGrid::AmmoOf(PryorsGetaway::Design)-PryorsFieldGrid::AmmoBase);
+            Stage=1;
+            return;
+        }
+        const auto* State=R.GetPlayerState<APryorsPlayerState>();
+        if (Stage==1 && State && State->bGetaway && R.WorldReload.GetawayFrame()==0)
+        {
+            UE_LOG(LogTemp,Display,TEXT("GETAWAY_NET ready"));
+            Stage=2;
+        }
+        if (Stage==2)
+        {
+            for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+                if (!It->IsLocalController() && It->GetPawn())
+                {
+                    It->GetPawn()->SetActorLocation(R.GetActorLocation()-R.GetActorForwardVector()*300);
+                    At=Now+6.;
+                    Stage=3;
+                    break;
+                }
+        }
+        if (Stage==3 && Now>=At) { R.StartFire(); Stage=4; At=Now+.85; }
+        if (Stage==4 && Now>=At) { R.StopFire(); R.Reload(); Stage=3; At=Now+5.; }
+    }
+
+    // The test callback runs just before the cosmetic rig. Check the preceding tick's load.
+    static void CheckGetaway(APryorsCharacter& R,APryorsPlayerController& PC,double Now)
+    {
+        constexpr int32 Rifle=PryorsGetaway::Design;
+        enum class EStep { Setup, Settle, Rest, Burst, Load, Reload, Restore, Done };
+        static EStep Step=EStep::Setup;
+        static int32 Window=0,Expected=INDEX_NONE,ReserveBefore=0;
+        static double Start=FPlatformTime::Seconds(),At=Start,Last=Start;
+        static FString Folder;
+        static FRotator View;
+        static FVector Origin,Lens;
+        static TArray<double> Times,Gpu;
+        static FRHIGPUFrameTimeHistory::FState History;
+        static bool bLeader=false,bHalf=false;
+        const double Wall=FPlatformTime::Seconds();
+        const double Delta=Wall-Last;
+        Last=Wall;
+        const bool bCapture=Window==4;
+        const bool bSpecial=bCapture || (Window%2)==1;
+        const auto Finish=[](const TCHAR* Reason)
+        {
+            PryorsGetaway::Select(false);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s getaway_play reason=%s window=%d"),
+                Reason ? TEXT("FAIL") : TEXT("PASS"),Reason ? Reason : TEXT("complete"),Window);
+            Step=EStep::Done;
+            FPlatformMisc::RequestExit(false);
+        };
+        const auto Capture=[](const TCHAR* Name){ FScreenshotRequest::RequestScreenshot(Folder/Name,false,false); };
+        const auto Report=[&](const TCHAR* Action)
+        {
+            Times.Sort(); Gpu.Sort();
+            const auto Percentile=[](const TArray<double>& Data,double Q)
+            {
+                return Data.IsEmpty() ? -1. : Data[FMath::RoundToInt(Q*(Data.Num()-1))];
+            };
+            UE_LOG(LogTemp,Display,TEXT("GETAWAY_PERF window=%d special=%d action=%s n=%d fps=%.2f median_ms=%.3f p95_ms=%.3f gpu_n=%d gpu_ms=%.3f gpu_p95_ms=%.3f"),
+                Window,int(bSpecial),Action,Times.Num(),Times.Num()/(Wall-At),Percentile(Times,.5),Percentile(Times,.95),
+                Gpu.Num(),Percentile(Gpu,.5),Percentile(Gpu,.95));
+            Times.Reset(); Gpu.Reset();
+            At=Wall;
+        };
+        if (Step==EStep::Done) return;
+        if (Wall-Start>150) return Finish(TEXT("timeout"));
+        const bool bMeasure=!bCapture && (Step==EStep::Rest || Step==EStep::Burst);
+        if (bMeasure) Times.Add(Delta*1000.);
+        uint64 Cycles=0;
+        while (History.PopFrameCycles(Cycles)!=FRHIGPUFrameTimeHistory::EResult::Empty)
+            if (bMeasure && Cycles) Gpu.Add(FPlatformTime::ToMilliseconds64(Cycles));
+        if (Step==EStep::Setup)
+        {
+            if (!PC.FieldReady()) return;
+            if (!FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder) || Folder.IsEmpty() ||
+                !FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*Folder)) return Finish(TEXT("folder"));
+            PryorsGetaway::Select(false);
+            if (!PC.EquipTestZoneItem(R,Rifle) || R.DesignIndex()!=Rifle) return Finish(TEXT("equip"));
+            R.bAutoReload=false;
+            R.Charge=R.Capacity();
+            View=FRotator(0,PC.GetControlRotation().Yaw,0);
+            Step=EStep::Settle;
+            At=Wall;
+            return;
+        }
+        PC.SetControlRotation(View);
+        const int32 Ammo=R.Ammo(),Used=R.Capacity()-Ammo;
+        const int32 Frame=R.WorldReload.GetawayFrame();
+        if (Frame!=Expected)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("GETAWAY frame=%d expected=%d ammo=%d step=%d"),Frame,Expected,Ammo,int(Step));
+            return Finish(TEXT("frame"));
+        }
+        Expected=PryorsGetaway::Selected() ? Used : INDEX_NONE;
+        if (Step==EStep::Settle)
+        {
+            if (!R.bAiming) R.StartAim();
+            if (Wall-At<2. || R.Aim<.99f || R.EquipUntil>Now) return;
+            if (R.DesignIndex()!=Rifle || R.bHolstered || Used || !R.OuterProp || !R.Models.IsValidIndex(Rifle) ||
+                R.OuterProp->GetStaticMesh()!=R.Models[Rifle].Get() || !PryorsMuzzle::VisibleBore(*R.OuterProp,Rifle) ||
+                PryorsGetaway::Selected()!=bSpecial) return Finish(TEXT("held"));
+            const FVector Eye=PC.PlayerCameraManager->GetCameraLocation();
+            if (!Window) { Origin=R.GetActorLocation(); Lens=Eye; }
+            if (!Origin.Equals(R.GetActorLocation(),1.) || !Lens.Equals(Eye,1.)) return Finish(TEXT("camera"));
+            if (R.Reserve()<R.Capacity()) PC.BuyTestZoneAmmo(PryorsFieldGrid::AmmoOf(Rifle)-PryorsFieldGrid::AmmoBase);
+            if (R.Reserve()<R.Capacity()) return Finish(TEXT("reserve"));
+            ReserveBefore=R.Reserve();
+            if (bCapture) Capture(TEXT("getaway.png"));
+            Step=EStep::Rest;
+            At=Wall;
+            return;
+        }
+        if (Step==EStep::Rest)
+        {
+            if (Wall-At<2.) return;
+            if (!bCapture) Report(TEXT("rest"));
+            R.StartFire();
+            Expected=bSpecial ? R.Capacity()-R.Ammo() : INDEX_NONE;
+            Step=EStep::Burst;
+            return;
+        }
+        if (Step==EStep::Burst)
+        {
+            if (bCapture && !bHalf && Used>=15) { Capture(TEXT("half.png")); bHalf=true; }
+            if (Used<(bCapture ? R.Capacity() : 12)) return;
+            R.StopFire();
+            if (!bCapture) Report(TEXT("burst"));
+            else Capture(TEXT("empty.png"));
+            Step=EStep::Load;
+            At=Wall;
+            return;
+        }
+        if (Step==EStep::Load)
+        {
+            if (Wall-At<.4) return;
+            R.Reload();
+            if (R.ReloadUntil<=Now) return Finish(TEXT("reload_start"));
+            Step=EStep::Reload;
+            return;
+        }
+        if (Step==EStep::Reload)
+        {
+            if (bCapture && !bLeader && Frame==0 && !Used)
+            {
+                bLeader=true;
+                Capture(TEXT("leader.png"));
+            }
+            if (R.ReloadUntil>Now) return;
+            if (Used || R.Reserve()>=ReserveBefore) return Finish(TEXT("reload"));
+            if (bCapture && !bLeader) return Finish(TEXT("leader"));
+            ++Window;
+            const bool bNext=Window<=4 && (Window==4 || Window%2==1);
+            PryorsGetaway::Select(bNext);
+            Expected=bNext ? 0 : INDEX_NONE;
+            Step=bCapture ? EStep::Restore : EStep::Settle;
+            At=Wall;
+            return;
+        }
+        if (Wall-At<1.) return;
+        if (Frame!=INDEX_NONE || !R.OuterProp || R.OuterProp->bHiddenInGame) return Finish(TEXT("restore"));
+        static bool bOriginalCaptured=false;
+        if (!bOriginalCaptured) { bOriginalCaptured=true; Capture(TEXT("original.png")); At=Wall; return; }
+        Finish(nullptr);
+    }
+
+    // Standalone rendered TestZone. The rig updates WorldReload after this callback.
+    static void CheckZingut(APryorsCharacter& R,APryorsPlayerController& PC,double Now)
+    {
+        constexpr int32 Model=PryorsZingut::Design;
+        enum class EStage { Setup, Warmup, Measure, Switch, Fire, StartReload, Reload, Restore, Finish };
+        static EStage Stage=EStage::Setup;
+        static FString Folder;
+        static FRotator View;
+        static FVector Position, Lens;
+        static double Started=FPlatformTime::Seconds(), At=Started;
+        static int32 Window=0, Frames=0, Expected=INDEX_NONE, InitialReserve=0;
+        static bool Removed=false, Returned=false, OddAmmo=false, Restored=false;
+        const double Wall=FPlatformTime::Seconds();
+        const auto Finish=[](const TCHAR* Reason)
+        {
+            PryorsZingut::Select(false);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s zingut_play reason=%s"),
+                Reason ? TEXT("FAIL") : TEXT("PASS"),Reason ? Reason : TEXT("complete"));
+            Stage=EStage::Finish;
+            FPlatformMisc::RequestExit(false);
+        };
+        const auto Capture=[](const TCHAR* Name)
+        {
+            FScreenshotRequest::RequestScreenshot(Folder/Name,false,false);
+        };
+        if (Stage==EStage::Finish) return;
+        if (Wall-Started>35.) return Finish(TEXT("timeout"));
+        if (Stage==EStage::Setup)
+        {
+            if (!PC.FieldReady()) return;
+            if (!FParse::Value(FCommandLine::Get(),TEXT("AimShots="),Folder) || Folder.IsEmpty() ||
+                !FPlatformFileManager::Get().GetPlatformFile().CreateDirectoryTree(*Folder))
+                return Finish(TEXT("capture_directory"));
+            PryorsZingut::Select(false);
+            if (!PC.EquipTestZoneItem(R,Model) || R.DesignIndex()!=Model) return Finish(TEXT("equip"));
+            if (R.Reserve()<R.Capacity())
+                PC.BuyTestZoneAmmo(PryorsFieldGrid::AmmoOf(Model)-PryorsFieldGrid::AmmoBase);
+            if (R.Reserve()<R.Capacity()) return Finish(TEXT("reserve"));
+            InitialReserve=R.Reserve();
+            R.bAutoReload=false;
+            R.Charge=R.Capacity();
+            View=FRotator(0,PC.GetControlRotation().Yaw,0);
+            At=Wall;
+            Stage=EStage::Warmup;
+            return;
+        }
+        PC.SetControlRotation(View);
+        const int32 Slices=R.WorldReload.ZingutSlices();
+        const bool Equipped=PryorsZingut::Selected();
+        const int32 Ammo=R.Ammo();
+        const float Phase=R.ReloadUntil>Now ?
+            1.f-float(R.ReloadUntil-Now)/float(PryorsFps::ReloadSeconds(Model)) : -1.f;
+        if (Slices!=Expected)
+        {
+            UE_LOG(LogTemp,Error,TEXT("PRYORS_ZINGUT slices=%d expected=%d ammo=%d phase=%.3f"),
+                Slices,Expected,Ammo,Phase);
+            return Finish(TEXT("slices"));
+        }
+        Expected=!Equipped ? INDEX_NONE : (Phase>=.45f && Phase<.71f ? 0 : (Ammo+1)/2);
+        if (Stage==EStage::Switch)
+        {
+            PryorsZingut::Select(!Equipped);
+            Expected=Equipped ? INDEX_NONE : (Ammo+1)/2;
+            Stage=EStage::Warmup;
+            At=Wall;
+            return;
+        }
+        if (Stage==EStage::Warmup || Stage==EStage::Measure)
+        {
+            if (!R.bAiming) R.StartAim();
+            if (Stage==EStage::Warmup && (Wall-At<1.2 || R.Aim<.99f || R.EquipUntil>Now)) return;
+            if (R.DesignIndex()!=Model || R.bHolstered || R.Aim<.99f || Ammo!=R.Capacity() ||
+                !R.OuterProp || !PryorsMuzzle::VisibleBore(*R.OuterProp,Model) || !R.Models.IsValidIndex(Model) ||
+                !R.Models[Model] || R.OuterProp->GetStaticMesh()!=R.Models[Model].Get() ||
+                Equipped!=(Window%2!=0)) return Finish(TEXT("held_weapon"));
+            const FVector Camera=PC.PlayerCameraManager->GetCameraLocation();
+            if (Window==0 && Stage==EStage::Warmup)
+            {
+                Position=R.GetActorLocation();
+                Lens=Camera;
+            }
+            if (!Position.Equals(R.GetActorLocation(),1.) || !Lens.Equals(Camera,1.))
+                return Finish(TEXT("camera_moved"));
+            if (Stage==EStage::Warmup)
+            {
+                Stage=EStage::Measure;
+                Frames=0;
+                At=Wall;
+                return;
+            }
+            ++Frames;
+            const double Duration=Wall-At;
+            if (Duration<1.5) return;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_ZINGUT window=%d equipped=%d frames=%d wall_s=%.4f fps=%.2f frame_ms=%.3f slices=%d"),
+                Window,int(Equipped),Frames,Duration,Frames/Duration,1000.*Duration/Frames,Slices);
+            if (Frames<10) return Finish(TEXT("too_few_frames"));
+            if (Window<2) Capture(Equipped ? TEXT("zingut_full.png") : TEXT("original.png"));
+            if (++Window<4)
+            {
+                Stage=EStage::Switch;
+                return;
+            }
+            R.StartFire();
+            Expected=(R.Ammo()+1)/2;
+            Stage=EStage::Fire;
+            return;
+        }
+        if (Stage==EStage::Fire)
+        {
+            OddAmmo|=Ammo%2!=0;
+            if (R.Capacity()-Ammo<6) return;
+            R.StopFire();
+            if (!OddAmmo || Ammo<=0 || R.LastShotAt<=0.) return Finish(TEXT("burst"));
+            Capture(TEXT("zingut_burst.png"));
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_ZINGUT burst ammo=%d slices=%d"),Ammo,Slices);
+            Stage=EStage::StartReload;
+            return;
+        }
+        if (Stage==EStage::StartReload)
+        {
+            R.Reload();
+            if (R.ReloadUntil<=Now) return Finish(TEXT("reload_start"));
+            Stage=EStage::Reload;
+            return;
+        }
+        if (Stage==EStage::Reload)
+        {
+            if (!Removed && Slices==0)
+            {
+                Removed=true;
+                Capture(TEXT("zingut_removed.png"));
+            }
+            if (Removed && !Returned && Slices>0 && Ammo==R.Capacity())
+            {
+                Returned=true;
+                Capture(TEXT("zingut_seated.png"));
+            }
+            if (R.ReloadUntil>Now) return;
+            if (!Removed || !Returned || Ammo!=R.Capacity() || R.Reserve()>=InitialReserve)
+                return Finish(TEXT("reload_result"));
+            PryorsZingut::Select(false);
+            Expected=INDEX_NONE;
+            Stage=EStage::Restore;
+            At=Wall;
+            return;
+        }
+        if (Wall-At<1.) return;
+        if (Equipped || Slices!=INDEX_NONE) return Finish(TEXT("restore"));
+        if (!Restored)
+        {
+            Capture(TEXT("original_restored.png"));
+            Restored=true;
+            At=Wall;
+            return;
+        }
+        Finish(nullptr);
+    }
+
     // Exercise the real input callbacks and the local firing tick in TestZone.
     static void CheckRedraw(APryorsCharacter& R,APryorsPlayerController& PC,double Now)
     {
@@ -490,6 +853,9 @@ struct FPryorsAimPoseTest
         auto* PC=Cast<APlayerController>(Runner.GetController());
         const double Now=Runner.GetWorld()->GetTimeSeconds();
         if (!PC || Step>Count) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("GetawayNetTest"))) return CheckFilmPeer(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
+        if (FParse::Param(FCommandLine::Get(),TEXT("GetawayPlayTest"))) return CheckGetaway(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
+        if (FParse::Param(FCommandLine::Get(),TEXT("ZingutPlayTest"))) return CheckZingut(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("RedrawTest"))) return CheckRedraw(Runner,*CastChecked<APryorsPlayerController>(PC),Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("RecoilTest"))) return CheckRecoil(Runner,*PC,Now);
         if (FParse::Param(FCommandLine::Get(),TEXT("ReloadSwapTest"))) return CheckReloadSwap(Runner,*CastChecked<APryorsPlayerController>(PC),Now);

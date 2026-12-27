@@ -101,8 +101,16 @@ namespace PryorsDrum
 struct FPryorsReloadView
 {
     void Update(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty=false);
+    bool UpdateZingut(UStaticMeshComponent& Model,float Phase,float Dt,int32 Rounds,double Shot,bool bNear=true);
+    int32 ZingutSlices() const;
+    bool UpdateGetaway(UStaticMeshComponent& Model,float Phase,float Dt,int32 Rounds,double Shot,bool bNear=true,bool bDisplay=false);
+    int32 GetawayFrame() const;
     bool Showing() const { return LastPhase>=0; }
 private:
+    TSharedPtr<struct FPryorsZingut> Finish;
+    TSharedPtr<struct FPryorsGetaway> Movie;
+    void ClearFinish(UStaticMeshComponent& Model);
+    void PoseLayers(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty);
     TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Brass,Style;
     FTransform StyleBind=FTransform::Identity;
     FTransform DropStart=FTransform::Identity;
