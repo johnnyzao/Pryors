@@ -1,0 +1,100 @@
+#include "PryorsCharacter.h"
+#include "PryorsBlockShop.h"
+#include "PryorsBoxingAudio.h"
+#include "PryorsBodyMesh.h"
+#include "PryorsConnection.h"
+#include "PryorsGameState.h"
+#include "PryorsShot.h"
+#include "PryorsPlayerState.h"
+#include "PryorsCity.h"
+#include "GameFramework/CharacterMovementComponent.h"
+#include "Sound/SoundBase.h"
+
+namespace
+{
+    constexpr double GuardSeconds=1.65;
+    constexpr double LinkSeconds=.96;
+    constexpr double ContactPhase=.45;
+    constexpr double PunchLength(bool Cross) { return Cross ? .58 : .46; }
+}
+
+bool APryorsCharacter::CanBox() const
+{
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || State->Elapsed()<0 || !OnFootNow() || LockerAction || Utility || HasCase() || Patient || Consuming ||
+        ReloadUntil || UseStart || UnlockStart || HandsTaken() || IsBot() ||
+        !GetCharacterMovement()->IsMovingOnGround() || Sprinting() ||
+        State->bPeaceful) return false;
+    if (!FPryorsBlockShop::EmptyHands(*this)) return false;
+    const auto& Draw=HasAuthority() ? DrawClock : CastChecked<UPryorsBodyMesh>(GetMesh())->HandGesture;
+    if (Draw.Active() || Draw.Model!=INDEX_NONE) return false;
+    if (const auto* PS=GetPlayerState<APryorsPlayerState>(); PS && PS->Profile==PryorsCity::Civil) return false;
+    const auto* PC=Cast<APryorsPlayerController>(Controller);
+    if (!PC || PC->HasHeistGold() || PC->bCashTaking || PC->Trading() || PC->FieldOpen()) return false;
+    const double Now=Clock();
+    return Now>=EquipUntil && Now-ThrowAt>=ThrowRecovery;
+}
+
+float APryorsCharacter::BoxingGuard() const
+{
+    if (!BoxingStamp || !OnFootNow() || Utility || Consuming || Patient || UnlockStart || LockerAction) return 0.f;
+    const double Age=Clock()-FMath::Abs(BoxingStamp);
+    return float(FMath::Clamp((GuardSeconds-Age)/.18,0.,1.));
+}
+
+float APryorsCharacter::BoxingPhase() const
+{
+    if (BoxingGuard()<=0.f) return -1.f;
+    const double Phase=(Clock()-FMath::Abs(BoxingStamp))/PunchLength(BoxingCross());
+    return Phase>=0. && Phase<=1. ? float(Phase) : -1.f;
+}
+
+void APryorsCharacter::ServerPunch_Implementation()
+{
+    const double Now=Clock();
+    if (Now<BoxingReady || bPunchPending || !CanBox()) return;
+    const bool Cross=BoxingStamp>0. && Now-BoxingStamp<=LinkSeconds;
+    ShieldUntil=0.;
+    BoxingStamp=Cross ? -Now : Now;
+    BoxingReady=Now+PunchLength(Cross);
+    bPunchPending=true;
+    UpdateFacing();
+    ForceNetUpdate();
+}
+
+void APryorsCharacter::TickBoxing()
+{
+    const double Age=Clock()-FMath::Abs(BoxingStamp);
+    if (Age>=GuardSeconds || !CanBox())
+    {
+        BoxingStamp=0.;
+        bPunchPending=false;
+        ForceNetUpdate();
+        return;
+    }
+    const bool Cross=BoxingCross();
+    if (!bPunchPending || Age<PunchLength(Cross)*ContactPhase) return;
+    bPunchPending=false;
+
+    // Contact starts at chest height, never at the camera. The first surface stops the fist.
+    const FVector Chest=PryorsShot::SightPoints(*this).Points[1];
+    const FVector Start(GetActorLocation().X,GetActorLocation().Y,Chest.Z);
+    const auto PunchAim=GetBaseAimRotation();
+    const double Pitch=FMath::Clamp(FRotator::NormalizeAxis(double(PunchAim.Pitch)),-28.,28.);
+    const FVector End=Start+FRotator(Pitch,PunchAim.Yaw,0.).Vector()*(Cross ? 72. : 75.);
+    FHitResult Hit;
+    uint8 Kind=0;
+    uint64 Address=0;
+    PryorsShot::Resolve(GetWorld(),Start,End,FCollisionQueryParams(SCENE_QUERY_STAT(Boxing),false,this),Hit,Kind,Address);
+    auto* Target=Cast<APryorsCharacter>(Hit.GetActor());
+    if (!Target || Target->Ride || Target->Downed() || PryorsShot::IsLegs(Hit)) return;
+    const bool Head=PryorsShot::IsHead(Hit);
+    const FVector Points[]={Hit.ImpactPoint};
+    HitRunner(Target,Points,Head ? 1 : 0,0.,0,Cross ? (Head ? 28 : 22) : (Head ? 20 : 15));
+}
+
+void APryorsCharacter::PunchContact_Implementation(APryorsCharacter* Victim,FVector_NetQuantize10 Point,uint8 Take)
+{
+    if (!Victim || Victim->IsLocallyControlled() || !HurtCues.IsValidIndex(Take)) return;
+    PryorsBoxingAudio::Play(GetWorld(),Point,HurtCues[Take]);
+}

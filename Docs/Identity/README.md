@@ -151,6 +151,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Hush has beards, scars and tattoos. Never make-up.
 - Tattoos cover the whole zone, front and back. Highlights are fine threads, never whole painted locks.
 - The player approved the Raven and Hush grenade grips on 27 December 2026. Preserve palm alignment, finger contact and release while adjusting locomotion. The player also approved the lateral sprint reversals with a grenade.
+- The player approved unarmed boxing for Raven and Hush with a guard, jab and cross, using the local Quaternius motions as the starting point. Keep the existing stride. Armed strikes are outside this decision. The player approved the [boxing implementation](../Boxing.md) on 27 December 2026. A landed punch uses the existing [ElevenLabs impacts](../../Assets/Shared/Audio/Knock/README.md) once per listener. A miss is silent.
 - Weapons are carried **up**. Do not move that pose to fix a number.
 - Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
 

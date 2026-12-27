@@ -4,7 +4,8 @@ param(
     [ValidateSet('Normal','Hidden')][string]$WindowStyle='Hidden',
     [switch]$Build,
     [switch]$Wait,
-    [string]$ProjectRoot
+    [string]$ProjectRoot,
+    [ValidateRange(120,600)][int]$ModuleTimeoutSeconds=120
 )
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -78,8 +79,8 @@ try {
         while (!$proc.HasExited) {
             $proc.Refresh()
             if ($proc.Modules.FileName -contains $dll.FullName) { $loaded=$true; break }
-            if ($timer.Elapsed.TotalSeconds -ge 120) {
-                throw "Could not confirm $($dll.Name) in PID $($proc.Id) within 120s. Check the Unreal log."
+            if ($timer.Elapsed.TotalSeconds -ge $ModuleTimeoutSeconds) {
+                throw "Could not confirm $($dll.Name) in PID $($proc.Id) within ${ModuleTimeoutSeconds}s. Check the Unreal log."
             }
             Start-Sleep -Milliseconds 250
         }

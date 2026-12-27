@@ -389,7 +389,7 @@ void APryorsCharacter::UpdateFacing()
     if (IsBot() || (!HasAuthority() && !IsLocallyControlled())) return;
     auto* Move=GetCharacterMovement();
     const double Now=Clock();
-    if (Controller && OnFootNow() && (PreparingThrow() || HoldingThrow() || WindingUp() || (Now>=ThrowAt && Now-ThrowAt<.36)))
+    if (Controller && OnFootNow() && (BoxingGuard()>0.f || PreparingThrow() || HoldingThrow() || WindingUp() || (Now>=ThrowAt && Now-ThrowAt<.36)))
     {
         Move->bOrientRotationToMovement=false;
         Move->bUseControllerDesiredRotation=false;
@@ -471,6 +471,12 @@ void APryorsCharacter::StartFire()
 {
     if (bInLocker || LockerMoving()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
+    if (CanBox())
+    {
+        PryorsLootGesture::Cancel(*this);
+        ServerPunch();
+        return;
+    }
     if (!Utility && OnFootNow() && !HasCase() &&
         (bHolstered || (HolsteredModel==DesignIndex() && Clock()<EquipUntil)))
     {
@@ -730,6 +736,7 @@ void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 Pr
 void APryorsCharacter::Tick(float DeltaSeconds)
 {
     Super::Tick(DeltaSeconds);
+    if (HasAuthority() && BoxingStamp!=0.) TickBoxing();
     if (HasAuthority() && !LockerMoving() && (LockerAction || bInLocker)) TickLocker();
     if (LockerMoving())
     {
@@ -760,6 +767,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     UpdateScopeZoom(DeltaSeconds);
     if (HasAuthority() && GetNetMode()!=NM_Standalone) PryorsRewind::Record(this);
 #if !UE_BUILD_SHIPPING
+    static const bool BoxingNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet"));
+    if (BoxingNetTest) TickBoxingNet(*this);
     if (FPryorsDamageNet::Enabled()) FPryorsDamageNet::Tick(*this);
 #endif
     if (KeyRevision!=PryorsKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();

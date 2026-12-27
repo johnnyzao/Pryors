@@ -1,4 +1,5 @@
 #include "PryorsBodyMesh.h"
+#include "PryorsBoxingPose.h"
 #include "PryorsHideLocker.h"
 #include "PryorsDumpster.h"
 #include "PryorsStreet.h"
@@ -2144,7 +2145,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     const auto* Runner=Cast<APryorsCharacter>(GetOwner());
     const bool bLoot=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->OnFootNow() && !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics() &&
-        PryorsLootGesture::Phase(*Runner)>=0.;
+        Runner->BoxingPhase()<0.f && PryorsLootGesture::Phase(*Runner)>=0.;
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->Ride &&
         !Runner->Out() && !IsSimulatingPhysics())
     {
@@ -3612,6 +3613,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const FTransform Moved=Model*Animated[Holding];
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
+    }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && BoxingWeight>0.f && bMotionFree &&
+        !bLoot && Runner->OnFootNow() && !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
+    {
+        PryorsBoxingPose::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,BoxingWeight);
     }
     // The glass of a display: the free elbow over the finished pose, and the other hand keeps the weapon.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && PryorsSmash::Active(*Runner) &&

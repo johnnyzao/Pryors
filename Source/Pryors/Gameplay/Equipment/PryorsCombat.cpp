@@ -185,7 +185,7 @@ static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillC
     }
 }
 
-void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask)
+void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask,int32 PunchDamage)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
@@ -198,6 +198,13 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     const bool bSameSide=PryorsAlpha::SameTeam(*this,*Other) && !bPracticeTarget;
     PryorsRules::DamageEvent Event;
     FVector Point=Points[0];
+    if (PunchDamage>0)
+    {
+        if (Other->Downed()) return;
+        Event.Head=HeadMask!=0;
+        Event.Total=PunchDamage;
+    }
+    else
     {
         const auto* Capsule=Other->GetCapsuleComponent();
         double Radius=Capsule->GetScaledCapsuleRadius(),HalfHeight=Capsule->GetScaledCapsuleHalfHeight();
@@ -243,13 +250,14 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     if (!Result.Applied) return;
     const auto After=Result.Remaining;
     const bool Head=Event.Head;
-    RunnerImpact(Other,FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
+    if (PunchDamage>0) PunchContact(Other,FVector_NetQuantize10(Point),uint8(FMath::RandRange(0,2)));
+    else RunnerImpact(Other,FVector_NetQuantize10(Point),Head,uint8(FMath::RandRange(0,1)));
     Other->ApplyEffectiveDamage(After.HP,After.Armor);
     Other->UseStart=0;
     Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
     if (!After.HP)
     {
-        const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+        const auto Credit=KillCredit(*Other,Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),PunchDamage>0 ? uint8(255) : uint8(DesignIndex()));
         if (!APryorsHomeMode::Fell(*Other)) GetWorld()->GetAuthGameMode<APryorsGameMode>()->Fall(Other);
         if (Other->Out()) RecordKill(*Other,Credit);
         else if (Other->Downed()) Other->RecordKnock(Credit);
@@ -272,6 +280,10 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
         static int32 Last=0;
         Last=(Last+FMath::RandRange(1,HurtCues.Num()-1))%HurtCues.Num();
         if (HurtCues[Last]) UGameplayStatics::PlaySound2D(this,HurtCues[Last],.15848932f);
+#if !UE_BUILD_SHIPPING
+        if (HurtCues[Last] && PryorsSfx::CanPlay(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet")))
+            UE_LOG(LogTemp,Display,TEXT("BOX_NET audio victim cue=%s"),*HurtCues[Last]->GetName());
+#endif
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsDamageNet")))
             UE_LOG(LogTemp,Display,TEXT("PRYORS_HURT take=%d loaded=%d"),Last,int32(HurtCues[Last]!=nullptr));
     }

@@ -266,7 +266,10 @@ public:
     int32 UseRevision = -1;
     bool bRagdoll = false;
     void StartLife(FVector Where, FRotator Facing);
-    void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000);
+    void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000,int32 PunchDamage=0);
+    float BoxingGuard() const;
+    float BoxingPhase() const;
+    bool BoxingCross() const { return BoxingStamp<0.; }
     friend struct FPryorsGuards;
     friend class APryorsCaveWalker;
     friend struct FPryorsDamageTest;
@@ -363,6 +366,15 @@ public:
     void KnockOver(const FVector& Direction);
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
 private:
+    friend void TickBoxingNet(APryorsCharacter& Runner);
+    // Signed server start time keeps the hand and its animation clock in one update.
+    UPROPERTY(Replicated) double BoxingStamp=0.;
+    double BoxingReady=0.;
+    bool bPunchPending=false;
+    bool CanBox() const;
+    void TickBoxing();
+    UFUNCTION(Server,Reliable) void ServerPunch();
+    UFUNCTION(NetMulticast,Unreliable) void PunchContact(APryorsCharacter* Victim,FVector_NetQuantize10 Point,uint8 Take);
     UPROPERTY(Replicated) double PainkillerRecoveryStart=-1.;
     int32 PainkillerRecoveryGranted=0;
     void LoadMatchSettings();

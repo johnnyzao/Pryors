@@ -89,6 +89,7 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME_CONDITION(APryorsCharacter,bAimPose,COND_SkipOwner);
     DOREPLIFETIME_CONDITION(APryorsCharacter,bLeftHold,COND_SkipOwner);
     DOREPLIFETIME(APryorsCharacter,bHolstered);
+    DOREPLIFETIME(APryorsCharacter,BoxingStamp);
     DOREPLIFETIME(APryorsCharacter,bCompact);
     DOREPLIFETIME(APryorsCharacter,PrimaryDesign);
     DOREPLIFETIME(APryorsCharacter,SidearmDesign);
@@ -847,7 +848,9 @@ void APryorsCharacter::UpdateRig(float Dt)
     // ~15 cm from where the shooter saw it and shots at its edge missed.
     if (bEvaluateBody || GetNetMode()==NM_DedicatedServer)
     {
-        CastChecked<UPryorsBodyMesh>(GetMesh())->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active() && !Throw.Active();
+        auto* FreeBody=CastChecked<UPryorsBodyMesh>(GetMesh());
+        FreeBody->bMotionFree=Carry && !HasCase() && !bConsuming && !Gesture.Active() && !Throw.Active();
+        FreeBody->BoxingWeight=FreeBody->bMotionFree ? FMath::FInterpConstantTo(FreeBody->BoxingWeight,BoxingGuard(),Dt,1.f/.12f) : 0.f;
         // Empty hands and a lowered weapon share the gait's torso. Keeping it through the draw and the holster
         // stops the chest from swapping clips at the start of a draw and snapping back when the holster ends.
         // A grenade leaves the other arm free, so it takes the same gait instead of a two-handed clip.

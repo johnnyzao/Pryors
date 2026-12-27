@@ -145,7 +145,7 @@ namespace PryorsLootGesture
     bool Busy(const APryorsCharacter& Runner)
     {
         return Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Runner.Utility ||
-            Runner.HandsTaken() || Runner.Drinking() || Runner.Smashing() || Runner.ReloadUntil>Runner.Clock();
+            Runner.BoxingPhase()>=0.f || Runner.HandsTaken() || Runner.Drinking() || Runner.Smashing() || Runner.ReloadUntil>Runner.Clock();
     }
     bool UsesLegs(const APryorsCharacter& Runner) { return !Runner.bIsCrouched && Runner.GetVelocity().Size()<DragStill; }
     void Hush(FPryorsLootReach& Loot)

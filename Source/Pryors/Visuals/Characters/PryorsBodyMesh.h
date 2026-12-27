@@ -22,6 +22,7 @@ public:
     float JogTime=0.f, JogWeight=0.f;
     FPryorsMotionPlayer Motion;
     bool bMotionFree=false;
+    float BoxingWeight=0.f;
     // Degrees the chest stays bladed behind the sights: a stock needs the shoulder back, a pistol does not.
     float AimChest=30.f;
     // Weapon held low: the torso belongs to the gait, not to the sighting pose of the weapon clip.
