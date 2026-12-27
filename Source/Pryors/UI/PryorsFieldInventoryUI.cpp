@@ -575,6 +575,14 @@ namespace
         };
         // The square silhouettes carry their own margin and are already centred and matched in size.
         const auto IconRoom=[&](const FArea& A){ return FArea{A.CX()-20*U,A.CY()-20*U,40*U,40*U}; };
+        const auto Glare=[&](const FArea& Room)
+        {
+            if (V.GlareAlpha<=0.f) return;
+            static TStrongObjectPtr<UTexture2D> Cutout;
+            if (!Cutout.IsValid()) Cutout.Reset(LoadObject<UTexture2D>(nullptr,
+                TEXT("/Game/Pryors/Caldera/Icons2D/T_Grenade_Glare_Confirmation.T_Grenade_Glare_Confirmation")));
+            Fit(B,Cutout.Get(),Room,White.CopyWithNewOpacity(V.GlareAlpha));
+        };
         const auto Slot=[&](const FArea& A,const FItem* I,int32 N,bool Open)
         {
             const bool Active=I && V.ActiveSlot==N;
@@ -597,6 +605,8 @@ namespace
                     FitWeapon(B,I->Cutout,WeaponRoom(A,I->bPistol),FLinearColor(1,1,1,Alpha));
                 else
                     Art(B,*I,{A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
+                if (N==4 && I->UtilityIndex==Caldera::Light)
+                    Glare({A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
                 if (Weapon && Active)
                 {
                     const auto& Ammo=I->Ammo;
@@ -634,7 +644,8 @@ namespace
             {
                 const float Alpha=Open ? .28f : .15f;
                 const FArea Room=N<2 ? WeaponRoom(A,N==1) : IconRoom(A);
-                Fit(B,Silhouette,Room,FLinearColor(1,1,1,Alpha));
+                Fit(B,Silhouette,Room,FLinearColor(1,1,1,N==4 ? Alpha*(1.f-V.GlareAlpha) : Alpha));
+                if (N==4) Glare({A.CX()-A.W*.37f,A.CY()-A.H*.37f,A.W*.74f,A.H*.74f});
             }
             else if (N>=0)
             {
@@ -692,6 +703,7 @@ namespace
                         const float ArtSide=Side*.72f;
                         const FArea IconArea{Cell.CX()-ArtSide*.5f,Cell.CY()-ArtSide*.5f,ArtSide,ArtSide};
                         Fit(B,Entry.Icon,IconArea,FLinearColor(1,1,1,.74f*Ease));
+                        if (V.ActiveSlot==4 && Entry.UtilityIndex==Caldera::Light) Glare(IconArea);
                     }
                     if (Entry.Count>1)
                         B.DrawLabel(FString::Printf(TEXT("×%d"),Entry.Count),Cell.X+Cell.W-4.f*U,Cell.Y+Cell.H-10.f*U,12.f*U,
@@ -706,6 +718,16 @@ namespace
                     B.Line(Base.CX()-4.f*U,CY,Base.CX(),CY-4.f*U,CueCol,1.6f*U);
                     B.Line(Base.CX(),CY-4.f*U,Base.CX()+4.f*U,CY,CueCol,1.6f*U);
                 }
+            }
+        }
+        if (V.GlareAlpha>0.f && V.SlotCount>4)
+        {
+            const auto* Current=AtSlot(V.Hotbar,4);
+            if (Current && Current->UtilityIndex!=Caldera::Light)
+            {
+                const int32 RowsAbove=V.ActiveSlot==4 ? V.GrenadeStack.Num() : 0;
+                if (!RowsAbove || !V.GrenadeStack.ContainsByPredicate([](const FItem& Entry){return Entry.UtilityIndex==Caldera::Light;}))
+                    Glare({L.Keys[4].CX()-17*U,L.Keys[4].Y-(40+RowsAbove*47)*U,34*U,34*U});
             }
         }
         const auto& Last=L.Keys[MaxKeys-1];

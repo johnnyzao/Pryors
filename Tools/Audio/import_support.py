@@ -41,7 +41,12 @@ REAL_GLASS = "-pryorsrealglass" in ue.SystemLibrary.get_command_line().lower()
 GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
-if LOCKER:
+FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
+if FLASH_CONFIRMATION:
+    BANK = BANK.with_name("FlashConfirmation")
+    NAMES = ["Fibra"]
+    LOOPS = set()
+elif LOCKER:
     BANK = BANK.with_name("Locker")
     NAMES = ["Locker_Open", "Locker_Close"]
 elif FOOTSTEPS:
@@ -125,6 +130,8 @@ elif V3:
 
 
 def destination(name):
+    if FLASH_CONFIRMATION:
+        return DEST + "/FlashConfirmation"
     if LOCKER:
         return DEST + "/Locker"
     if FOOTSTEPS:
@@ -199,6 +206,11 @@ def verify(sound, expected, folder):
     # UE 5.9 converts through float on WAV export.
     if len(actual) != len(expected) or any(abs(a-b) > 1 for a,b in zip(actual, expected)):
         raise ValueError(f"PCM mismatch: {name}")
+    if FLASH_CONFIRMATION and (
+        sound.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM or
+        sound.get_editor_property("loading_behavior") != ue.SoundWaveLoadingBehavior.FORCE_INLINE
+    ):
+        raise ValueError(f"Expected inline PCM: {name}")
     if sound.get_editor_property("looping") != (name in LOOPS):
         raise ValueError(f"Loop mismatch: {name}")
     if any(sound.get_editor_property(key) != 1.0 for key in ("pitch", "volume")):

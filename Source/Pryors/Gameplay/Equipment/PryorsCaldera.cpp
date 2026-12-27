@@ -30,6 +30,7 @@
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundWave.h"
+#include "TimerManager.h"
 #include "Net/UnrealNetwork.h"
 #include "Misc/PackageName.h"
 
@@ -759,12 +760,36 @@ void APryorsCloud::Burst()
     SetLifeSpan(float(Lifetime[Kind]));
     ForceNetUpdate();
 }
+void APryorsPlayerController::ClientGlareConfirmed_Implementation()
+{
+    auto* Thrower=Cast<APryorsCharacter>(GetPawn());
+    if (!IsLocalController() || !Thrower) return;
+    GlareConfirmedAt=GetWorld()->GetTimeSeconds();
+    if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
+        UE_LOG(LogTemp,Display,TEXT("GLARE_CONFIRMED owner"));
+    if (!Thrower->bConfirmSound || !PryorsSfx::CanPlay(GetWorld())) return;
+    // Leave the spatial blast intact and let the local contact clear its attack.
+    FTimerHandle Contact;
+    GetWorldTimerManager().SetTimer(Contact,FTimerDelegate::CreateWeakLambda(Thrower,[Thrower]()
+    {
+        if (!Thrower->IsLocallyControlled() || !Thrower->bConfirmSound) return;
+        static TStrongObjectPtr<USoundWave> Fibra;
+        if (!Fibra.IsValid()) Fibra.Reset(LoadObject<USoundWave>(nullptr,TEXT("/Game/Pryors/Audio/FlashConfirmation/Fibra.Fibra")));
+        if (!Fibra.IsValid()) return;
+        PryorsSfx::Route(Fibra.Get());
+        UGameplayStatics::PlaySound2D(Thrower,Fibra.Get());
+        if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
+            UE_LOG(LogTemp,Display,TEXT("GLARE_FIBRA duration=%.3f"),Fibra->Duration);
+    }),.17f,false);
+}
+
 void APryorsCloud::Affect()
 {
     using namespace Caldera;
     if (Kind==Mist || Kind==Flare) return;
     const double Now=Clock();
     auto* Source=Cast<APryorsCharacter>(GetInstigator());
+    bool bBlindedOther=false;
     for(TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         APryorsCharacter& P=**It;
@@ -789,6 +814,7 @@ void APryorsCloud::Affect()
                 const double Duration=1.1+4.1*(1.-D/Radius[Light])*(Look>0. ? 1. : .50);
                 P.FlashSource=Source;
                 P.BlindUntil=FMath::Max(double(P.BlindUntil),Now)+Duration;
+                if (&P!=Source) bBlindedOther=true;
                 P.ForceNetUpdate();
             }
         }
@@ -805,6 +831,9 @@ void APryorsCloud::Affect()
             P.UtilityDamage(6,Source,Center,Kind);
         }
     }
+    if (bBlindedOther && Source && HasAuthority())
+        if (auto* OwnerPC=Cast<APryorsPlayerController>(Source->GetController()))
+            OwnerPC->ClientGlareConfirmed();
 }
 bool APryorsCloud::Dense(FVector Point,double Now) const
 {

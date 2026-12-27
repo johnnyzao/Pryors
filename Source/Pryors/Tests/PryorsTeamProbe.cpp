@@ -412,6 +412,16 @@ void APryorsPlayerController::Probe()
                         FActorSpawnParameters Params;
                         Params.Instigator=Runner;
                         const FVector At=Runner->GetActorLocation()+FVector(Distance,0,-70);
+                        if (Arg.Contains(TEXT("remote")) && FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
+                        {
+                            for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                                if (*It!=Runner && It->IsPlayerControlled() && !It->IsBot())
+                                {
+                                    Runner=*It;
+                                    break;
+                                }
+                            Params.Instigator=Runner;
+                        }
                         if (auto* Cloud=World->SpawnActor<APryorsCloud>(At,FRotator::ZeroRotator,Params))
                             Cloud->Launch(*Runner,uint8(Type),FVector::ZeroVector);
                     }

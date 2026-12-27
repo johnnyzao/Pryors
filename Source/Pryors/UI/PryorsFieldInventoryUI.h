@@ -129,6 +129,7 @@ namespace PryorsFieldInventoryUI
         // Extra grenade types carried in inventory (excluding the active grenade) for the compact column above the active slot.
         TArray<FItem> GrenadeStack;
         int32 GrenadeTypes=0, GrenadeActiveIndex=0;
+        float GlareAlpha=0.f;
         int32 PendingDelete=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".

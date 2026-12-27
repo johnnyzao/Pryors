@@ -91,6 +91,8 @@ public:
     mutable double PromptSeen=-10,PromptStart=0;
     // Refused marks an action that did not happen. Danger marks a loss, an alarm or a failure, and stays longer. The rest is an event.
     UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false,bool bDanger=false);
+    UFUNCTION(Client,Reliable) void ClientGlareConfirmed();
+    double GlareConfirmedAt=-10.;
     // The local base supplies a single initial profile. Only the server changes it during a visit.
     PryorsCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;

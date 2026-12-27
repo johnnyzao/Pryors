@@ -151,7 +151,7 @@ namespace PryorsSfx
 
         E Category(const FString& Name)
         {
-            if (Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
+            if (Name==TEXT("Fibra") || Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
             // Wind, leaves and animals of the street of My Base.

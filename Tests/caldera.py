@@ -22,9 +22,12 @@ cli.add_argument('--port', type=int, default=18734)
 cli.add_argument('--capture', type=capture_directory)
 cli.add_argument('--hd', action='store_true',help='Four-grenade boundary and stacking tests in the TestZone')
 cli.add_argument('--solo', action='store_true')
+cli.add_argument('--glare', action='store_true', help='Check Glare confirmation for both host and remote throwers')
 cli.add_argument('--dock', action='store_true',help='Use Doca 09 and three staged NPCs')
 cli.add_argument('--mist', action='store_true',help='Solo: aim inside smoke and check that the HUD stays')
 args = cli.parse_args()
+if args.glare and (not args.capture or args.solo or args.dock or args.mist or args.hd):
+    cli.error('--glare requires --capture and two players in the TestZone')
 if args.mist and not args.capture: cli.error('--mist needs --capture')
 engine = os.environ.get('UE_ROOT')
 if not engine:
@@ -59,6 +62,9 @@ def start(who, url, *flags):
             f'-PryorsBayProbe={tmp/who}.cmd',f'-abslog={tmp/who}.log',
             f'-UserDir={tmp/who}',f'-ModelContextProtocolPort={args.port+30+len(processes)}',
             '-RenderOffscreen' if out else '-nullrhi',*flags]
+    if args.glare:
+        opts.remove('-NoSound')
+        opts.extend(['-AudioMixer','-PryorsFieldTest','-GrenadePathTest'])
     processes[who] = launch_game(opts, cwd=root, creationflags=subprocess.CREATE_NO_WINDOW)
     if module is None:
         module = processes[who].pryors_module
@@ -76,7 +82,8 @@ def check(who,regex,timeout=22):
     while time.monotonic()<deadline:
         lines=log(who).splitlines()
         if processes[who].poll() is not None:raise RuntimeError(('exit',who,lines[-10:]))
-        line=next((v for v in reversed(lines) if ('BAY_STATE' if regex.startswith(('players','job=')) else 'KIT slot=') in v),'')
+        marker='PRYORS_TESTZONE_STATE' if regex.startswith('humans=') else 'BAY_STATE' if regex.startswith(('players','job=')) else 'KIT slot='
+        line=next((v for v in reversed(lines) if marker in v),'')
         if re.search(regex,line):
             print(who,regex,line.split('KIT ')[-1],flush=True)
             return line
@@ -238,6 +245,38 @@ def hd():
     check('a',r'hp=88 .*gas=1')
     print('CALDERA_HD_OK',flush=True)
 
+def glare():
+    def counts():
+        return [(text.count('GLARE_CONFIRMED owner'), text.count('GLARE_FIBRA duration=0.300'))
+                for text in ((tmp/(who+'.log')).read_text(encoding='utf8', errors='replace') for who in ('a','b'))]
+    for label, distance, owner, exposed in [('miss',2000,None,None), ('self',100,None,'a'),
+                                             ('host',450,'a','b'), ('remote',200,'b','a')]:
+        stage(3)
+        if label == 'self':
+            send('kit look','b')
+        if owner == 'a':
+            send('kit back')
+        if owner == 'b':
+            send('field 1 flightEquip')
+            assert 'FlightEquip slot=' in log('a')
+            send('kit look','b')
+        before=counts()
+        send(f'kit drop type=2 cm={distance}' + (' remote' if owner=='b' else ''),delay=.1)
+        check('a','cloud=4 ',15)
+        if exposed:
+            check(exposed,'blind=1',10)
+        for who in ('a','b'):
+            if who!=exposed:
+                check(who,'blind=0 .*cloud=4 ',10)
+        if owner:
+            time.sleep(.14)
+            snap('glare-'+label,owner)
+        time.sleep(.8)
+        after=counts()
+        for i,who in enumerate(('a','b')):
+            assert tuple(a-b for a,b in zip(after[i],before[i])) == (int(owner==who),)*2, (label,who,before,after)
+        print('GLARE_OK',label,after,flush=True)
+
 def run():
     if args.hd:
         args.solo=True
@@ -252,13 +291,15 @@ def run():
     with socket.socket(socket.AF_INET,socket.SOCK_DGRAM) as sock:
         sock.bind(('127.0.0.1',args.port))
     start('a','/Game/Pryors/Maps/TestZone?Admin?Parque?listen?Profile=0',f'-port={args.port}','-MULTIHOME=127.0.0.1')
-    check('a','players=1',420)
+    check('a','humans=1 ' if args.glare else 'players=1',420)
     verify_module('a')
     if not args.solo:
         start('b',f'127.0.0.1:{args.port}?Profile=1')
-        check('b','players=2',320)
+        check('b','humans=2 ' if args.glare else 'players=2',320)
         verify_module('b')
-        check('a','players=2',20)
+        check('a','humans=2 ' if args.glare else 'players=2',20)
+    if args.glare:
+        return glare()
     stage(1)
     equip(1)
     snap('mao')
@@ -361,5 +402,5 @@ with tempfile.TemporaryDirectory(dir=OUTPUT,prefix='kit-bay-') as name:
                 try:p.wait(7)
                 except subprocess.TimeoutExpired:p.kill();p.wait()
             if out and (tmp/(who+'.log')).exists():
-                info=[line for line in (tmp/(who+'.log')).read_text(encoding='utf8',errors='replace').splitlines() if 'KIT slot=' in line or 'Error:' in line or 'Failed to compile' in line or 'PRYORS_FALL' in line or "InternalLoadLibrary: 'Pryors'" in line]
+                info=[line for line in (tmp/(who+'.log')).read_text(encoding='utf8',errors='replace').splitlines() if 'KIT slot=' in line or 'GLARE_' in line or 'Error:' in line or 'Failed to compile' in line or 'PRYORS_FALL' in line or "InternalLoadLibrary: 'Pryors'" in line]
                 (out/(who+'.txt')).write_text('\n'.join(info),encoding='utf8')

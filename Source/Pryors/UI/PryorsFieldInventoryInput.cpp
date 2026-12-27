@@ -188,6 +188,13 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         V.ReturnedItem=Card({InterruptedItemId,InterruptedKind});
     }
     V.SlotCount=FMath::Clamp(FieldShortcuts.Num(),2,6);
+    const float GlareAge=float(GetWorld()->GetTimeSeconds()-GlareConfirmedAt);
+    if (GlareAge>=0.f && GlareAge<.76f)
+    {
+        const float Rise=FMath::Min(1.f,GlareAge/.08f);
+        const float Fade=FMath::Clamp((.76f-GlareAge)/.34f,0.f,1.f);
+        V.GlareAlpha=(1.f-FMath::Square(1.f-Rise))*Fade*Fade;
+    }
     V.UtilityCapacity=FMath::Min(3,V.SlotCount-2);
     const auto* State=GetWorld()->GetGameState();
     const double Now=State ? State->GetServerWorldTimeSeconds() : 0.;
