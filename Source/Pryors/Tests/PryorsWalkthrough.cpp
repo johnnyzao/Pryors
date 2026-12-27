@@ -1475,7 +1475,8 @@ namespace PryorsWalkthrough
                     Pilot=nullptr;
                     for (TActorIterator<APryorsCharacter> It(World);It;++It)
                         if (*It!=&Runner && !It->IsBot() && It->GetController()) { Pilot=*It; break; }
-                    if (!Pilot) return;
+                    const auto* Remote=Pilot ? Cast<APlayerController>(Pilot->GetController()) : nullptr;
+                    if (!Remote || Remote->AcknowledgedPawn.Get()!=Pilot) return;
                 }
                 const FVector StartAt=TestZoneRoad+FVector(-1700,0,73);
                 Car=PutTestCar(*World,StartAt);
@@ -1487,8 +1488,12 @@ namespace PryorsWalkthrough
                     Build.bSpoiler=true; Build.Tire=1; Build.Rim=2;
                     if (!Car->InstallWorkshop(Build)) return Finish(false);
                 }
-                Pilot->StartLife(StartAt+FVector(0,-180,25),FRotator::ZeroRotator);
+                // Both bike hulls leave a pilot at 180 cm outside the 145 cm boarding range.
+                const double StartSide=Car->IsMotorcycle() ? 140. : 180.;
+                Pilot->StartLife(StartAt+FVector(0,-StartSide,25),FRotator::ZeroRotator);
                 Pilot->UseCar();
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK boarding model=%d side=%.1f driver=%d"),
+                    RoadModel,StartSide,int32(Car->Driver==Pilot));
                 if (Car->Driver!=Pilot) return Finish(false);
                 Step=1;
                 Changed=Now;

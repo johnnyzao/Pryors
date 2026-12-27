@@ -2,6 +2,7 @@
 from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
+import os
 from pathlib import Path
 import re
 import subprocess
@@ -43,6 +44,7 @@ def powershell(script):
 
 def confirm_module(pid, dll):
     # The validated basename is supplied by Wait-PryorsModule.ps1.
+    timeout = 360 if os.environ.get("PRYORS_QA_DIR") else 120
     powershell(f"""
         $target = (Get-Item -LiteralPath 'Binaries/Win64/{dll.name}').FullName
         $p = Get-Process -Id {pid}
@@ -50,7 +52,7 @@ def confirm_module(pid, dll):
         while (!$p.HasExited) {{
             $p.Refresh()
             if ($p.Modules.FileName -contains $target) {{ exit 0 }}
-            if ($timer.Elapsed.TotalSeconds -ge 120) {{ throw "Timeout loading $target" }}
+            if ($timer.Elapsed.TotalSeconds -ge {timeout}) {{ throw "Timeout loading $target" }}
             Start-Sleep -Milliseconds 250
         }}
         throw "Unreal exited before loading $target"

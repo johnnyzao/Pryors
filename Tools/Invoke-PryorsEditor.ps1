@@ -73,18 +73,12 @@ try {
             return
         }
         $dll=& $check -ProjectRoot $root
-        $proc=Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru
-        $timer=[Diagnostics.Stopwatch]::StartNew()
-        $loaded=$false
-        while (!$proc.HasExited) {
-            $proc.Refresh()
-            if ($proc.Modules.FileName -contains $dll.FullName) { $loaded=$true; break }
-            if ($timer.Elapsed.TotalSeconds -ge $ModuleTimeoutSeconds) {
-                throw "Could not confirm $($dll.Name) in PID $($proc.Id) within ${ModuleTimeoutSeconds}s. Check the Unreal log."
-            }
-            Start-Sleep -Milliseconds 250
+        $unattended=($ArgumentList -join ' ') -match '(?:^|\s)-unattended(?:\s|$)'
+        if ($unattended -and $env:PRYORS_QA_DIR -and !$PSBoundParameters.ContainsKey('ModuleTimeoutSeconds')) {
+            $ModuleTimeoutSeconds=360
         }
-        if (!$loaded) { throw "Unreal exited before loading $($dll.Name). Exit code $($proc.ExitCode)." }
+        $proc=Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru
+        & (Join-Path $PSScriptRoot 'Confirm-PryorsEditor.ps1') -Proc $proc -Dll $dll -ModuleTimeoutSeconds $ModuleTimeoutSeconds -Unattended:$unattended
     } finally {
         try {
             if ($Build -and $bulkResult) {

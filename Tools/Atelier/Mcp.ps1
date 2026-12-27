@@ -1,7 +1,7 @@
 ﻿# .\Tools\Atelier\Mcp.ps1 Sessions
 # .\Tools\Atelier\Mcp.ps1 Get -Port 18592 -Name Pryors.Jump
 param(
-    [ValidateSet('Sessions','Get')][string]$McpAction='Sessions',
+    [ValidateSet('Sessions','Get','Toolsets')][string]$McpAction='Sessions',
     [Alias('Port')][ValidateRange(1,65535)][int]$McpPort,
     [Alias('Name')][string]$McpName
 )
@@ -74,10 +74,10 @@ function Read-PryorsMcpResult($Response,[int]$Id) {
     return $reply[0].result
 }
 
-function Invoke-PryorsConsole {
+function Invoke-PryorsMcpTool {
     param(
         [Parameter(Mandatory)]$Session,
-        [Parameter(Mandatory)][ValidateSet('GetCVarValue','SetCVarValue')][string]$Tool,
+        [Parameter(Mandatory)][ValidateSet('GetCVarValue','SetCVarValue','list_toolsets','describe_toolsets')][string]$Tool,
         [Parameter(Mandatory)][hashtable]$Arguments
     )
     $port=[int]$Session.Port
@@ -98,14 +98,21 @@ function Invoke-PryorsConsole {
         }
         $sessionId=[string]@($init.Headers['Mcp-Session-Id'])[0]
         Send-PryorsMcpRequest $port $sessionId @{ jsonrpc='2.0'; method='notifications/initialized' } | Out-Null
+        $discovery=$Tool -in 'list_toolsets','describe_toolsets'
+        $payload=if ($discovery) {
+            @{ name=$Tool; arguments=$Arguments }
+        } else {
+            @{ name='call_tool'; arguments=@{ toolset_name='Engine.ConsoleSubsystem'; tool_name=$Tool; arguments=$Arguments } }
+        }
         $response=Send-PryorsMcpRequest $port $sessionId @{
             jsonrpc='2.0'; id=2; method='tools/call'
-            params=@{ name='call_tool'; arguments=@{ toolset_name='Engine.ConsoleSubsystem'; tool_name=$Tool; arguments=$Arguments } }
+            params=$payload
         }
         $result=Read-PryorsMcpResult $response 2
         $content=@($result.content | Where-Object type -eq 'text')
         if ($result.isError) { throw "Unreal tool returned an error. $($content.text -join ' ')" }
         if ($content.Count -ne 1) { throw 'The Unreal tool did not return a single text result.' }
+        if ($discovery) { return $content[0].text }
         $value=ConvertFrom-Json -InputObject $content[0].text -ErrorAction Stop
         return $value.returnValue
     } catch {
@@ -113,10 +120,22 @@ function Invoke-PryorsConsole {
     }
 }
 
+function Invoke-PryorsConsole {
+    param($Session,[ValidateSet('GetCVarValue','SetCVarValue')][string]$Tool,[hashtable]$Arguments)
+    Invoke-PryorsMcpTool $Session $Tool $Arguments
+}
+
 if ($MyInvocation.InvocationName -ne '.') {
     $ErrorActionPreference='Stop'
     if ($McpAction -eq 'Sessions') {
         Get-PryorsSession
+    } elseif ($McpAction -eq 'Toolsets') {
+        $target=Select-PryorsMcpSession -Port $McpPort
+        if ($McpName) {
+            Invoke-PryorsMcpTool $target 'describe_toolsets' @{ toolset_names=@($McpName) }
+        } else {
+            Invoke-PryorsMcpTool $target 'list_toolsets' @{}
+        }
     } else {
         if (!$McpName) { throw 'Specify -Name with the variable name.' }
         $target=Select-PryorsMcpSession -Port $McpPort

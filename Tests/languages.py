@@ -47,14 +47,27 @@ for path in sorted([*SOURCE.rglob("*.cpp"), *SOURCE.rglob("*.h")]):
             if ACCENT.search(text) or (" " in text.strip() and WORDS.search(text)):
                 errors.append(f"{path.relative_to(ROOT).as_posix()}:{number} Portuguese in the source: {text!r}")
 
-# The signs of the TestZone town live in its plan, not in a TEXT literal.
-PLAN = SOURCE / "Visuals/PryorsTestTownPlan.inl"
-for number, line in enumerate(PLAN.read_text(encoding="utf-8").splitlines(), 1):
-    sign = re.match(r'TOWN_(?:ROOM|SIGN)\("([^"]+)"', line)
-    if sign:
-        literals.add(sign[1])
-        if sign[1] not in english:
-            errors.append(f"{PLAN.name}:{number} sign without Portuguese: {sign[1]!r}")
+# Follow the town plan's local fragments so moved signs still need translations.
+plans = [SOURCE / "Visuals/PryorsTestTownPlan.inl"]
+seen = set()
+while plans:
+    plan = plans.pop()
+    if plan in seen:
+        continue
+    seen.add(plan)
+    for number, line in enumerate(plan.read_text(encoding="utf-8-sig").splitlines(), 1):
+        include = re.match(r'\s*#include\s+"([\w.-]+\.inl)"', line)
+        if include:
+            fragment = plan.with_name(include[1])
+            if fragment.is_file():
+                plans.append(fragment)
+            else:
+                errors.append(f"{plan.name}:{number} missing town fragment: {fragment.name}")
+        sign = re.match(r'\s*TOWN_(?:ROOM|SIGN)\("([^"]+)"', line)
+        if sign:
+            literals.add(sign[1])
+            if sign[1] not in english:
+                errors.append(f"{plan.name}:{number} sign without Portuguese: {sign[1]!r}")
 
 for text, number in english.items():
     # "%s + click", "%d items" and "Code copied to share: %s" are joined in code.

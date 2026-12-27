@@ -221,9 +221,11 @@ void FPryorsDamageNet::TickRespawn(APryorsCharacter& Runner)
     const FVector At=Victim->GetActorLocation();
     if (FVector::Dist2D(At,Runner.GetActorLocation())>1400 || FVector::Dist2D(At,Runner.GetActorLocation())<1000 ||
         !At.Equals(LastVictim,1.)) { LastVictim=At; StillSince=Now; return; }
-    if (Now-StillSince<1.5 || Now<NextShot) return;
-    // After the respawn, aim over the shoulder as players do.
-    if (Life==1 && !Runner.bAiming) Runner.StartAim();
+    // The precision probe holds aim across both lives. A standing hip-fire cone
+    // can miss a head at 12 m even with the reticle exactly on target.
+    static const bool bAimedTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsRespawnAimed"));
+    if (Now-StillSince<1.5 || (!bAimedTest && Now<NextShot)) return;
+    if ((Life==1 || bAimedTest) && !Runner.bAiming) Runner.StartAim();
     // Aim like a player: put the reticle (the camera centre) on the chest, then on the upper chest.
     // -PryorsRespawnHead (RespawnNet.ps1 -Head) aims the second shot at the head this client draws.
     static const bool bHead=FParse::Param(FCommandLine::Get(),TEXT("PryorsRespawnHead"));
@@ -232,6 +234,8 @@ void FPryorsDamageNet::TickRespawn(APryorsCharacter& Runner)
     const FRotator Look=(Target-Camera).Rotation();
     PC->SetControlRotation(FRotator(Look.Pitch,Look.Yaw,0));
     if (!NextShot) { NextShot=Now+(Life ? 1. : .5); return; }
+    // Track the next target during the interval so the shoulder camera settles.
+    if (Now<NextShot || (bAimedTest && Runner.Aim<.99f)) return;
     // Same frame as the shot: what the camera shows and what the server formula gives from this client's state.
     const float Third=1.f, Side=Runner.Shoulder.Side();
     const FVector Formula=ServerCamera(Runner,Runner.GetBaseAimRotation(),Third,Runner.Aim,Side);

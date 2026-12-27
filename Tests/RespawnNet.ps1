@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[string]$Project,[int]$Port=17986,[switch]$Listen,[switch]$Head,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KeepLogs)
+param([string]$EngineRoot=$env:UE_ROOT,[string]$Project,[int]$Port=17986,[switch]$Listen,[switch]$Head,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KeepLogs,[switch]$Aimed)
 # A shot aimed with the reticle lands on a still victim 12 m away, before the shooter dies and after the respawn.
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -16,6 +16,7 @@ function Start-Peer([string]$role,[string]$travel) {
     $log=Join-Path $dir "$role.log"
     $options='-PryorsDamageNet -PryorsRespawnNet -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoSaveConfig -NoAssetRegistryCacheWrite'
     if ($Head) { $options+=' -PryorsRespawnHead' }
+    if ($Aimed) { $options+=' -PryorsRespawnAimed' }
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
     $jobs[$role]=& (Join-Path $PSScriptRoot '../Tools/Invoke-PryorsEditor.ps1') -FilePath $exe -ArgumentList ('"'+$project+'" '+$travel+' '+$options)

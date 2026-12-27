@@ -61,6 +61,17 @@ function Invoke-WebRequest {
         }
         'notifications/initialized' { return }
         'tools/call' {
+            if ($rpc.params.name -eq 'list_toolsets') {
+                if ($rpc.params.arguments.PSObject.Properties.Name) { throw 'Unexpected list arguments.' }
+                return @{ Headers=@{}; Content='{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"Engine.ConsoleSubsystem"}]}}' }
+            }
+            if ($rpc.params.name -eq 'describe_toolsets') {
+                $names=$rpc.params.arguments.toolset_names
+                if ($names -isnot [array] -or $names.Count -ne 1 -or $names[0] -ne 'Engine.ConsoleSubsystem') {
+                    throw 'Expected a single toolset name.'
+                }
+                return @{ Headers=@{}; Content='{"jsonrpc":"2.0","id":2,"result":{"content":[{"type":"text","text":"GetCVarValue"}]}}' }
+            }
             $tool=$rpc.params.arguments.tool_name
             $argsFromRpc=$rpc.params.arguments.arguments
             if ($mockState.rejectCall) {
@@ -85,9 +96,9 @@ $sessions=@(Get-PryorsSession)
 if ($sessions.Count -ne 2 -or $sessions[0].Id -ne 101 -or !$sessions[0].Live -or $sessions[1].Live) {
     throw 'Project discovery must ignore other copies and distinguish the server.'
 }
-Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') Gesture11 } 'Indica -Port'
+Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') Gesture11 } 'Specify -Port'
 Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') Gesture11 -Port 18591 } 'Live Development'
-Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') Gesture11 -Port 18593 } 'Encontrei 0'
+Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') Gesture11 -Port 18593 } 'Found 0'
 if ($mockState.calls.Count) { throw 'Targeting errors must precede network calls.' }
 
 $value=& (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Pryors.Jump
@@ -96,10 +107,16 @@ if ($value -ne '1' -or ($mockState.calls -join ',') -ne 'initialize,notification
 }
 & (Join-Path $atelier 'Jump.ps1') Gesture11 -Port 18592
 if ($mockState.value -ne '0' -or $mockState.calls.Count -ne 12) { throw 'Jump did not write and read back its variant.' }
+$catalog=& (Join-Path $atelier 'Mcp.ps1') Toolsets -Port 18592
+$details=& (Join-Path $atelier 'Mcp.ps1') Toolsets -Port 18592 -Name 'Engine.ConsoleSubsystem'
+if ($catalog -ne 'Engine.ConsoleSubsystem' -or $details -ne 'GetCVarValue' -or $mockState.value -ne '0') {
+    throw 'Read-only toolset discovery failed.'
+}
 $mockState.rejectCall=$true
 Assert-McpFailure { & (Join-Path $atelier 'Mcp.ps1') Get -Port 18592 -Name Pryors.Jump } 'invalid tools/call'
 $mockState.owner=999
 $before=$mockState.calls.Count
+Assert-McpFailure { & (Join-Path $atelier 'Mcp.ps1') Toolsets -Port 18592 } 'PID 101'
 Assert-McpFailure { & (Join-Path $atelier 'Jump.ps1') GASP -Port 18592 } 'PID 101'
 if ($mockState.calls.Count -ne $before) { throw 'A foreign port owner must block HTTP requests.' }
 Write-Output 'PRYORS_TEST PASS MCP'

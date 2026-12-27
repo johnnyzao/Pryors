@@ -28,6 +28,26 @@ try {
     if ($log.Count -ne 1000 -or $log[-1] -ne '1004' -or $failure.parameters.Scenario -ne 'Duel') {
         throw 'Missing failure evidence'
     }
+    # Fail during inspection, before the caller can receive a process handle.
+    & {
+        $confirm=Join-Path $root 'Tools/Confirm-PryorsEditor.ps1'
+        foreach ($unattended in $true,$false) {
+            $child=[pscustomobject]@{HasExited=$false; Killed=$false; Waited=$false; Modules=@(); Id=123}
+            $child | Add-Member ScriptMethod Refresh { if (!$unattended) { throw 'Fixture inspection error' } }
+            $child | Add-Member ScriptMethod Kill { $this.Killed=$true }
+            $child | Add-Member ScriptMethod WaitForExit { $this.Waited=$true }
+            try {
+                & $confirm -Proc $child -Dll ([IO.FileInfo]'fixture.dll') -ModuleTimeoutSeconds 1 -Unattended:$unattended
+                throw 'Expected a failed module check'
+            } catch {
+                $expected=if ($unattended) { '*Could not confirm fixture.dll*' } else { '*Fixture inspection error*' }
+                if ($_.Exception.Message -notlike $expected) { throw }
+            }
+            if ($child.Killed -ne $unattended -or $child.Waited -ne $unattended) {
+                throw 'Incorrect ownership of an unconfirmed editor child'
+            }
+        }
+    }
     'PRYORS_TEST PASS queue guard'
 } finally {
     $env:PRYORS_IN_QUEUE=$previous

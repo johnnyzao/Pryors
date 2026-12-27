@@ -8,18 +8,23 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 # Match all relevant areas, including shared files. Arguments never come from Git.
 AREAS = {
-    "vehicles": ("vehicle|veiculo|fleet|frota|drift|maregt|cabin(?!et)|pneu|lugares|lambo|auroch", "drift fleet"),
+    "vehicles": ("vehicle|veiculo|fleet|frota|drift|maregt|cabin(?!et)|pneu|lugares|lambo|auroch", "drift fleet explore_vehicles"),
     "camera": ("camera|shoulder|ombro|aim|mira|crosshair", "shoulder settings languages"),
     "animation": ("anim|pose|locom|carry|pele|skin|amplitude|gesture|gesto|character|personage|medkit|seringa", "locomotion shoulder skin amplitudes"),
     "weapons": ("weapon|arma|equipment|equipamento|estaleiro|damage|impact|caldeira|grenade", "duel languages skin amplitudes"),
     "ui": (r"/ui/|hud|menu|setting|idioma|language|portuguese|interface|bruma|teclas", "languages settings gallery"),
     "inventory": ("inventory|inventario|trade|econom|heist|farm|cash|fieldgrid|loja|commerce", "rules languages testzone network"),
-    "network": ("online|network|replic|guild|net[./]|server", "network duel"),
+    "item_transfer": ("inventory|inventario|fieldgrid|houseloot|tieroneloot|lootreveal", "explore_inventory"),
+    "heists": ("heist|houseinteraction|houserules|lockpick|fieldinventory|lootreveal", "explore_heists"),
+    "combat": (r"combat|respawn|damage|pryorsshot\.|/equipment/.*weapon", "explore_combat"),
+    "network": ("online|network|replic|guild|net[./]|server|multiplayer|balcony|pryorsbag", "network duel explore_multiplayer"),
     "world": ("baia|bahia|testzone|foz|/maps/", "rules testzone coast"),
     "audio": ("audio|sound|sfx|ecos", "rules"),
     "tools": (r"^tools/|^tests/|agents\.md|/Rules/|^\.agents/", "qa"),
+    "qa": (r"^tools/(?:qa(?:history|review|playtest)?|context|doctor)\.py$|^tests/(?:qa_.*|playtest|explore_.*)\.py$|^\.agents/skills/pryors-qa/", "qa qa_history qa_playtest"),
+    "tool_store": (r"/pryors(?:trade(?:rules|use|ui)?|shops|notes)\.(?:cpp|h)$|^tests/(?:explore_trade|heist_tool_store)\.py$", "explore_trade"),
     "queues": (r"bulk\.py|compilar\.ps1|testar\.py|copia\.py", "bulk queues buildqueue"),
-    "launch": (r"queued\.ps1|walkthrough\.ps1|gallery\.ps1|teams\.py|test-pryors\.ps1", "guard queues"),
+    "launch": (r"queued\.ps1|walkthrough\.ps1|gallery\.ps1|teams\.py|test-pryors\.ps1|(?:invoke|confirm)-pryorseditor\.ps1", "guard queues"),
     "mcp": (r"atelier/.*\.ps1|mcp\.ps1", "mcp"),
 }
 
@@ -46,7 +51,7 @@ def index(query):
                 "--", "Tools", "Tests", "Source", "Docs", "AGENTS.md", ".agents").split("\0")
     result = {"areas": scopes, "tests": sorted({t for k in scopes for t in AREAS[k][1].split()}),
               "rules": ["AGENTS.md", "Docs/Rules/Studio.md", "Docs/Rules/Development.md"]}
-    if set(scopes) - {"tools", "queues", "launch", "mcp"}:
+    if set(scopes) - {"tools", "qa", "queues", "launch", "mcp"}:
         result["rules"].extend(["Docs/Rules/Game.md", "Docs/Rules/Interface.md"])
     if {"weapons", "animation", "vehicles", "world", "audio"} & set(scopes):
         result["rules"].append("Docs/Rules/Assets.md")
