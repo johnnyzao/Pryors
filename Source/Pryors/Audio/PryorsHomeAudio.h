@@ -14,6 +14,7 @@ struct FPryorsHomeAudio
 
     // Every frame, only on the computer of the player.
     void Tick(UWorld& World,const FVector& Ears,bool bUnderground,float Dt);
+    static void StartCity(AActor& Owner);
     static void Lift(UWorld& World,const FVector& At,ELift Cue);
     static void Door(UWorld& World,const FVector& At,bool bOpen);
     static UAudioComponent* GarageDoor(UWorld& World,const FVector& At,bool bOpen,float TravelSeconds);
@@ -23,9 +24,13 @@ struct FPryorsHomeAudio
     static EPlace PlaceOf(const FVector& Ears);
 
 private:
+    void Street(UWorld& World,const FVector& Ears,EPlace Now,bool bNight,float Dt);
+    void Traffic(UWorld& World,const FVector& Ears,float Dt);
     void Animal(UWorld& World,const FVector& Ears,bool bNight);
 
     TWeakObjectPtr<UAudioComponent> Loops[3];
+    TWeakObjectPtr<UAudioComponent> Bird,Truck;
+    float BirdLevel=0,BirdPass=0,TruckLevel=0,NextTruck=0;
     // Heard now: the loops, and the place around the player.
     float Levels[3]={}, Bed=1, Beasts=1, BedPass=20000, BeastPass=20000, Night=0;
     EPlace Place=Outside;

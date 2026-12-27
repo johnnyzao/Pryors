@@ -1,6 +1,8 @@
 #include "PryorsHomeAudio.h"
 
 #include "Components/AudioComponent.h"
+#include "GameFramework/PlayerController.h"
+#include "TimerManager.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsNeighbourhoodPlan.h"
 #include "PryorsNeighbourhoodHomes.h"
@@ -26,6 +28,21 @@ namespace
     struct FMuffle { float Bed,BedPass,Beasts,BeastPass; };
     constexpr FMuffle Muffles[]={{0,20000,0,20000},{-7,700,-10,2600},{-10,450,-15,1800},{-80,450,-80,1800}};
     float Gain(float Decibels) { return Decibels<=-80 ? 0 : FMath::Pow(10.f,Decibels/20); }
+
+    // A roof alone could be a bridge or awning. Require shelter on several sides too.
+    bool CityInterior(UWorld& World,const FVector& Ears)
+    {
+        const FCollisionObjectQueryParams Walls(ECC_WorldStatic);
+        const auto Blocked=[&](FVector Offset)
+        {
+            return World.LineTraceTestByObjectType(Ears,Ears+Offset,Walls);
+        };
+        if (!Blocked({0,0,1100})) return false;
+        int32 Sides=0;
+        for (const FVector& Ray : {FVector(1600,0,0),FVector(-1600,0,0),FVector(0,1600,0),FVector(0,-1600,0)})
+            Sides+=Blocked(Ray);
+        return Sides>=3;
+    }
 }
 
 void FPryorsHomeAudio::Lift(UWorld& World,const FVector& At,ELift Cue)
@@ -90,7 +107,38 @@ void FPryorsHomeAudio::Tick(UWorld& World,const FVector& Ears,bool bUnderground,
     if (!PryorsSfx::CanPlay(&World)) return;
     const bool bNight=PryorsNeighbourhood::IsNight(World);
     if ((NextLook-=Dt)<=0) { NextLook=.2f; Place=PlaceOf(Ears); }
-    const EPlace Now=bUnderground ? Underground : Place;
+    Street(World,Ears,bUnderground ? Underground : Place,bNight,Dt);
+}
+
+void FPryorsHomeAudio::StartCity(AActor& Owner)
+{
+    UWorld* World=Owner.GetWorld();
+    if (!PryorsSfx::CanPlay(World)) return;
+    const FString Map=World->GetMapName();
+    if (!Map.EndsWith(TEXT("PortoGaia")) && !Map.EndsWith(TEXT("Marina")) && !Map.EndsWith(TEXT("TestZone"))) return;
+    // One local mix per world. The game state's own tick sleeps between bullet trails.
+    auto Mix=MakeShared<FPryorsHomeAudio>();
+    Mix->NextTruck=FMath::FRandRange(7.f,12.f);
+    FTimerHandle Timer;
+    constexpr float Period=.05f;
+    World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(&Owner,[World,Mix]()
+    {
+        auto* PC=World->GetFirstPlayerController();
+        if (!PC || !PC->IsLocalController() || !PC->GetViewTarget()) return;
+        FVector Ears,Front,Right;
+        PC->GetAudioListenerPosition(Ears,Front,Right);
+        if ((Mix->NextLook-=Period)<=0)
+        {
+            Mix->NextLook=.2f;
+            Mix->Place=CityInterior(*World,Ears) ? House : Outside;
+        }
+        Mix->Street(*World,Ears,Mix->Place,false,Period);
+        Mix->Traffic(*World,Ears,Period);
+    }),Period,true);
+}
+
+void FPryorsHomeAudio::Street(UWorld& World,const FVector& Ears,EPlace Now,bool bNight,float Dt)
+{
     const auto& To=Muffles[Now];
     if (!bBegun) { bBegun=true; bWasNight=bNight; Night=bNight; Bed=Gain(To.Bed); Beasts=Gain(To.Beasts); BedPass=To.BedPass; BeastPass=To.BeastPass; }
     // From day to night in 8 s, and through a door in .6 s.
@@ -124,6 +172,11 @@ void FPryorsHomeAudio::Tick(UWorld& World,const FVector& Ears,bool bUnderground,
         Loop->SetLowPassFilterFrequency(BedPass);
     }
 
+    if (auto* Singing=Bird.Get())
+    {
+        Singing->SetVolumeMultiplier(BirdLevel*Beasts);
+        Singing->SetLowPassFilterFrequency(FMath::Min(BeastPass,BirdPass));
+    }
     if (bNight!=bWasNight) { bWasNight=bNight; NextAnimal=bNight ? 10 : 4; }
     if ((NextAnimal-=Dt)>0) return;
     NextAnimal=bNight ? FMath::FRandRange(35.f,80.f) : FMath::FRandRange(4.f,11.f);
@@ -143,9 +196,33 @@ void FPryorsHomeAudio::Animal(UWorld& World,const FVector& Ears,bool bNight)
     if (!Wave) return;
     const float Far=FMath::FRand();
     const FVector At=Ears+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::Lerp(1500.f,4500.f,Far)+FVector(0,0,FMath::FRandRange(400.f,1000.f));
-    const float Level=(Kind==Owl ? .113f : .127f)*Gain(-8*Far)*Beasts;
+    BirdLevel=(Kind==Owl ? .113f : .127f)*Gain(-8*Far);
+    BirdPass=FMath::Lerp(12000.f,4500.f,Far);
+    const float Level=BirdLevel*Beasts;
     auto* Voice=UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,Level,FMath::Pow(2.f,FMath::FRandRange(-1.f,1.f)/12),0.f,PryorsSfx::Direction());
     if (!Voice) return;
     Voice->SetLowPassFilterEnabled(true);
-    Voice->SetLowPassFilterFrequency(FMath::Min(BeastPass,FMath::Lerp(12000.f,4500.f,Far)));
+    Voice->SetLowPassFilterFrequency(FMath::Min(BeastPass,BirdPass));
+    Bird=Voice;
+}
+
+void FPryorsHomeAudio::Traffic(UWorld& World,const FVector& Ears,float Dt)
+{
+    if ((NextTruck-=Dt)<=0)
+    {
+        NextTruck=FMath::FRandRange(24.f,48.f);
+        // The distant pass is already band-limited to 700 Hz. Keep it well beyond playable engines.
+        auto* Wave=PryorsSfx::Load(TEXT("Cave_Street"));
+        if (!Wave) return;
+        const FVector At=Ears+FRotator(0,FMath::FRandRange(0.f,360.f),0).Vector()*FMath::FRandRange(8000.f,13000.f);
+        TruckLevel=FMath::FRandRange(.45f,.68f);
+        Truck=UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,TruckLevel*Bed,
+            FMath::FRandRange(.90f,1.08f),0.f,PryorsSfx::Direction(true));
+        if (Truck.IsValid()) Truck->SetLowPassFilterEnabled(true);
+    }
+    if (auto* Passing=Truck.Get())
+    {
+        Passing->SetVolumeMultiplier(TruckLevel*Bed);
+        Passing->SetLowPassFilterFrequency(FMath::Clamp(BedPass*.5f,350.f,20000.f));
+    }
 }

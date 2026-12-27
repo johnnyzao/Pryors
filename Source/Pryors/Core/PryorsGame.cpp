@@ -16,6 +16,7 @@
 #include "PryorsAlpha.h"
 #include "PryorsCombatKits.h"
 #include "PryorsHomeMode.h"
+#include "PryorsHomeAudio.h"
 #include "PryorsCity.h"
 #include "PryorsBay.h"
 #include "PryorsScenery.h"
@@ -194,6 +195,7 @@ void APryorsGameState::BeginPlay()
         }
     }
     if (GetNetMode()==NM_DedicatedServer) return;
+    FPryorsHomeAudio::StartCity(*this);
     SetActorHiddenInGame(false);
     SetNetUpdateFrequency(50);
     if (FApp::CanEverRender()) PrepareEffects();

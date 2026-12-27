@@ -154,6 +154,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Only what is happening, with silence between actions. No cloth, room, hiss, whoosh or synthetic tones.
 - In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
 - The player's own shot never gets quieter. Birds and wind never cover footsteps.
+- In Porto/Gaia, Marina and the TestZone, the Environment control carries the breeze, leaves, occasional birds and distant road traffic. Buildings soften the street. No simulated footsteps, gunfire, alarms or other combat cues.
 - Method: [Sound](../Rules/Sound.md) and [pryors-sound](../../.agents/skills/pryors-sound/SKILL.md).
 
 ## The only reference
