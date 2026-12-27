@@ -4,6 +4,10 @@
 #include "PryorsWatchmakerLoot.h"
 #include "PryorsWatchmakerPlan.h"
 #include "PryorsValuables.h"
+#include "Heists/PryorsJewellerAccess.h"
+#include "Heists/PryorsJewellerDisplay.h"
+#include "PryorsLegendaryJeweller.h"
+#include "PryorsJewellerStock.h"
 #include "PryorsDumpster.h"
 #include "Engine/World.h"
 #include "PryorsAlpha.h"
@@ -16,6 +20,7 @@
 #include "Engine/StaticMesh.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
 #include "Misc/PackageName.h"
 #include "PryorsText.h"
 #include "PryorsShipyard.h"
@@ -257,7 +262,7 @@ namespace PryorsTestTownParts
         void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
         {
             // The shop glass has no instanced shader.
-            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")))
+            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")) || Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")))
             {
                 if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
                     Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
@@ -475,6 +480,7 @@ namespace PryorsTestTownParts
     };
 
 #include "PryorsWatchmaker.inl"
+#include "PryorsLegendaryJeweller.inl"
 
     static void StreetBuyer(FBuilder& Town)
     {
@@ -500,6 +506,8 @@ TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 #include "PryorsTestTownPlan.inl"
 #define CEDAR_PIECE(Model,X,Y,Z,Yaw) {Model,CedarEstate::Centre+FVector(X,Y,Z),Yaw,EStock::CedarEstate},
 #include "CedarEstatePlan.inl"
+#define GALLERY_FIXTURE(Model,X,Y,Base,Yaw) {Model,PryorsLegendaryJeweller::Centre+FVector(X,Y,Base),Yaw,EStock::LegendaryJeweller},
+#include "LegendaryGalleryPlan.inl"
     };
     return List;
 }
@@ -547,6 +555,7 @@ void PryorsTestTown::Build(AActor& Owner)
     PryorsTestTownParts::BuildCedarEstate(Town,Owner);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
+    PryorsTestTownParts::LegendaryJeweller(Town);
     PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());

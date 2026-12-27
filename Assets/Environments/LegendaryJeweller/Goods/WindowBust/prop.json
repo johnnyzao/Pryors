@@ -1,0 +1,26 @@
+{
+  "id": "JewellerWindowBust",
+  "title": "WindowBust",
+  "family": "JewellerGoods",
+  "sheet": "..",
+  "budget": 2500,
+  "content": "LegendaryJeweller/Goods",
+  "lod_screen": [
+    1.0,
+    0.075,
+    0.035
+  ],
+  "meshes": {
+    "": {
+      "parts": [
+        "Display"
+      ],
+      "collision": []
+    }
+  },
+  "size_cm": [
+    34.44,
+    20.877,
+    45.98
+  ]
+}

@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_JewellerWindowBust_Display_LOD0": 2412,
+  "total": 2412,
+  "size_cm": [
+   20.88,
+   34.44,
+   45.98
+  ]
+ },
+ "LOD1": {
+  "SM_JewellerWindowBust_Display_LOD1": 1206,
+  "total": 1206,
+  "size_cm": [
+   20.88,
+   34.44,
+   45.98
+  ]
+ },
+ "LOD2": {
+  "SM_JewellerWindowBust_Display_LOD2": 612,
+  "total": 612,
+  "size_cm": [
+   20.88,
+   34.44,
+   45.98
+  ]
+ }
+}

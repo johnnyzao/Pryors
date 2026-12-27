@@ -8,6 +8,7 @@
 #include "PryorsCedarEstate.h"
 #include "PryorsTownLootRules.h"
 #include "PryorsDispensary.h"
+#include "PryorsLegendaryJeweller.h"
 #include "PryorsTradeRules.h"
 
 // Puts the sets of PryorsTownLootRules.h into the furniture of the TestZone town. The heist sites keep their own tables.
@@ -60,6 +61,8 @@ namespace PryorsTownLoot
         }
         if (Pieces[Index].Stock==PryorsTestTown::EStock::Dispensary)
             Set=PryorsDispensary::Goods(Model,Twin+Visit);
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::LegendaryJeweller)
+            Set=PryorsLegendaryJeweller::Stock(Model,Pieces[Index].At);
         if (!Set) return Stock;
         for (const FPick& Pick:Set->Picks)
         {

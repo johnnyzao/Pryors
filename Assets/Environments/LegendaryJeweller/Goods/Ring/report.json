@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_JewellerRing_Display_LOD0": 892,
+  "total": 892,
+  "size_cm": [
+   9.3,
+   9.8,
+   8.53
+  ]
+ },
+ "LOD1": {
+  "SM_JewellerRing_Display_LOD1": 388,
+  "total": 388,
+  "size_cm": [
+   9.3,
+   9.8,
+   8.53
+  ]
+ },
+ "LOD2": {
+  "SM_JewellerRing_Display_LOD2": 276,
+  "total": 276,
+  "size_cm": [
+   9.3,
+   9.8,
+   8.53
+  ]
+ }
+}

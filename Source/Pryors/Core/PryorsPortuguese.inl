@@ -2164,6 +2164,7 @@
 {TEXT("When the hand is on the gold"),TEXT("Quando o ponteiro está no dourado")},
 {TEXT("Gate box"),TEXT("Caixa do portão")},
 {TEXT("Open door"),TEXT("Abrir porta")},
+{TEXT("Opens house and jeweller"),TEXT("Abre a casa e a joalharia")},
 {TEXT("Close door"),TEXT("Fechar porta")},
 {TEXT("The gate box comes with the plot"),TEXT("A caixa do portão vem com o lote")},
 {TEXT("Firewalls that keep the gate shut."),TEXT("Firewalls que mantêm o portão fechado.")},

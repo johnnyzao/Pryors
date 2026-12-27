@@ -1,5 +1,6 @@
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.h"
+#include "PryorsLegendaryJeweller.h"
 #include "PryorsArc.h"
 #include "PryorsFurnitureMeshes.h"
 #include "PryorsGlass.h"
@@ -579,6 +580,7 @@ void APryorsFieldCache::Tick(float Delta)
 void APryorsFieldCache::OnRep_Furniture()
 {
     const int32 Piece=ModelId();
+    if (HeistSite==-14 && Piece==12) PryorsLegendaryJeweller::DressCounter(*this);
     // Late arrivals take the final position. Everyone else, the server included, sees the travel.
     const bool bAtOnce=!HasActorBegunPlay();
     if (Glow && !bAtOnce) SetActorTickEnabled(true);

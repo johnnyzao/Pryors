@@ -28,6 +28,7 @@
 #include "PryorsCedarEstate.h"
 #include "PryorsElectronics.h"
 #include "PryorsTownLoot.h"
+#include "PryorsLegendaryJeweller.h"
 #include "Heists/HouseDraw.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -367,6 +368,10 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
                 const FVector Local=Pawn.GetActorLocation()-FPryorsBlock::Origin-CedarEstate::Centre;
                 if (FMath::Abs(Local.X)<1820 && FMath::Abs(Local.Y)<1070) return true;
             }
+            // Walking from one room of the shop to another is still the same visit.
+            if (PryorsLegendaryJeweller::OnPlot(Box.GetActorLocation()-FPryorsBlock::Origin))
+                return PryorsLegendaryJeweller::OnPlot(Pawn.GetActorLocation()-FPryorsBlock::Origin) ||
+                    FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<=FMath::Square(2000.);
             return FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<FMath::Square(600.);
         };
         if (Near(Runner)) return false;

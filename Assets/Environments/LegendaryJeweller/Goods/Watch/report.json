@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_JewellerWatch_Display_LOD0": 1460,
+  "total": 1460,
+  "size_cm": [
+   13.0,
+   13.0,
+   11.42
+  ]
+ },
+ "LOD1": {
+  "SM_JewellerWatch_Display_LOD1": 532,
+  "total": 532,
+  "size_cm": [
+   13.0,
+   13.0,
+   11.42
+  ]
+ },
+ "LOD2": {
+  "SM_JewellerWatch_Display_LOD2": 284,
+  "total": 284,
+  "size_cm": [
+   13.0,
+   13.0,
+   11.42
+  ]
+ }
+}

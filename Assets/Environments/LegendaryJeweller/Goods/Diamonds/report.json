@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_JewellerDiamonds_Display_LOD0": 764,
+  "total": 764,
+  "size_cm": [
+   13.16,
+   12.42,
+   12.23
+  ]
+ },
+ "LOD1": {
+  "SM_JewellerDiamonds_Display_LOD1": 384,
+  "total": 384,
+  "size_cm": [
+   13.16,
+   12.42,
+   12.23
+  ]
+ },
+ "LOD2": {
+  "SM_JewellerDiamonds_Display_LOD2": 226,
+  "total": 226,
+  "size_cm": [
+   13.16,
+   12.42,
+   12.23
+  ]
+ }
+}

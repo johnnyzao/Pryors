@@ -12,6 +12,7 @@ param(
     [switch]$CedarEstate,
     [switch]$Electronics,
     [switch]$Pharmacy,
+    [switch]$LegendaryJeweller,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Auroch,
@@ -38,6 +39,9 @@ if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $LegendaryHouse -or $E
 }
 if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
     throw 'Use Live -TestZone -CedarEstate on its own.'
+}
+if ($LegendaryJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers)) {
+    throw 'Use Live -TestZone -LegendaryJeweller on its own.'
 }
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
@@ -239,12 +243,17 @@ if ($Action -eq 'Live') {
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
         if ($Pharmacy) { $testzoneMcp=18647 }
+        if ($LegendaryJeweller) {
+            $testzoneMcp=18642
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
         if ($CedarEstate) { $options+=' -CedarEstateReview' }
         if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }
+        if ($LegendaryJeweller) { $options+=' -LegendaryJewellerReview' }
         if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Pryors.DriveRamps"' }
         elseif ($BikePair) { $options+=' -BikePair -ExecCmds="Pryors.DoorLineup"' }

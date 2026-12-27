@@ -1,0 +1,26 @@
+{
+  "id": "JewellerRing",
+  "title": "Ring",
+  "family": "JewellerGoods",
+  "sheet": "..",
+  "budget": 2500,
+  "content": "LegendaryJeweller/Goods",
+  "lod_screen": [
+    1.0,
+    0.046,
+    0.016
+  ],
+  "meshes": {
+    "": {
+      "parts": [
+        "Display"
+      ],
+      "collision": []
+    }
+  },
+  "size_cm": [
+    9.8,
+    9.3,
+    8.526
+  ]
+}

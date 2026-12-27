@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_JewellerNecklace_Display_LOD0": 2000,
+  "total": 2000,
+  "size_cm": [
+   19.5,
+   19.6,
+   13.42
+  ]
+ },
+ "LOD1": {
+  "SM_JewellerNecklace_Display_LOD1": 890,
+  "total": 890,
+  "size_cm": [
+   19.5,
+   19.6,
+   13.42
+  ]
+ },
+ "LOD2": {
+  "SM_JewellerNecklace_Display_LOD2": 448,
+  "total": 448,
+  "size_cm": [
+   19.5,
+   19.6,
+   13.42
+  ]
+ }
+}

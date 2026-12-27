@@ -16,6 +16,7 @@
 #include "PryorsAlpha.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsBlock.h"
+#include "PryorsLegendaryJeweller.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "PryorsLootReveal.h"
@@ -1004,6 +1005,9 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
             FieldAuthorityMode=Wanted;
             FieldTarget=Target;
             FieldTitle=APryorsFieldCache::Label(static_cast<APryorsFieldCache::EKind>(Box->Kind));
+            if (Box->HeistSite<=-2 && PryorsLegendaryJeweller::OnPlot(Box->GetActorLocation()-FPryorsBlock::Origin)
+                && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+                FieldTitle=Box->Title;
             FieldSubtitle=Box->Title;
             if (Box->FurnitureIndex!=INDEX_NONE)
                 FieldContainerCells=BayHeists::ContainerAt(Box->HeistSite,Box->FurnitureIndex).Cells;
