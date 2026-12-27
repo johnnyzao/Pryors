@@ -5,6 +5,7 @@
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
 #include "PryorsInteraction.h"
+#include "PryorsLegendaryEntrance.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsLootReveal.h"
 #include "PryorsRoles.h"
@@ -1516,6 +1517,12 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             RequestField(0);
             return true;
         }
+        if (State->Block && !FieldOpen() && SaleStart<0)
+            if (auto* Entrance=APryorsLegendaryEntrance::Nearby(Runner))
+            {
+                ServerUseLoose(State->Revision,Entrance);
+                return true;
+            }
         if (auto* Box=APryorsFieldCache::Nearby(Runner))
         {
             if (Box->InSight() && !FieldOpen())

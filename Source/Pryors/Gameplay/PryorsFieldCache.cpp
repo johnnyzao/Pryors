@@ -1,4 +1,5 @@
 #include "PryorsFieldCache.h"
+#include "PryorsValuables.h"
 #include "PryorsArc.h"
 #include "PryorsFurnitureMeshes.h"
 #include "PryorsGlass.h"
@@ -230,6 +231,8 @@ void APryorsFieldCache::BeginSearch()
 void APryorsFieldCache::Search()
 {
     if (!HasAuthority() || Kind==Safe) return;
+    // A transfer with the inventory already open also updates the open case.
+    if (IsA<APryorsJewelleryCase>()) Expose();
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
     if (SearchInterrupted(*GetWorld(),SearchedAt))
@@ -753,7 +756,7 @@ void APryorsFieldCache::LayOut()
 #include "Heists/HouseBlocks.inl"
 }
 
-bool APryorsFieldCache::IsShelf() const { return LootRules::Shelf(ModelId()); }
+bool APryorsFieldCache::IsShelf() const { return LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>(); }
 bool APryorsFieldCache::IsCart() const { return LootRules::Cart(ModelId()); }
 
 UStaticMeshComponent* APryorsFieldCache::Bar(int32 Place) const
@@ -863,6 +866,11 @@ FVector APryorsFieldCache::ShownCentre(int32 Place) const
 
 void APryorsFieldCache::OnRep_Shown()
 {
+    if (auto* Box=Cast<APryorsJewelleryCase>(this))
+    {
+        Box->ShowContents(OnBoards);
+        return;
+    }
     if (IsCart())
     {
         LayOut();

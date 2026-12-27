@@ -8,6 +8,7 @@ param(
     [ValidatePattern('^[a-zA-Z0-9_-]{1,10}$')][string]$Nickname,
     [switch]$Menu,
     [switch]$TestZone,
+    [switch]$LegendaryHouse,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Auroch,
@@ -23,6 +24,9 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
+if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+    throw 'Use Live -TestZone -LegendaryHouse on its own.'
+}
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
 }
@@ -211,7 +215,9 @@ if ($Action -eq 'Live') {
         return
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
+        if ($LegendaryHouse) { $testzoneMcp=18645 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
+        if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Pryors.DriveRamps"' }

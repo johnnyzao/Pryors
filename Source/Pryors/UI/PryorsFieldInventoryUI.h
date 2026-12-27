@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "PryorsAmmoCard.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsTide.h"
 
 class UTexture;
@@ -17,11 +18,13 @@ namespace PryorsFieldInventoryUI
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
     inline bool HasLootIcon(int32 Id)
     {
-        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141);
+        return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141) || PryorsFieldGrid::IsPracticeKey(Id);
     }
 
     inline FString FieldIconPath(int32 Id)
     {
+        // The round brass key already has a V3 cutout. The inventory supplies its rarity.
+        if (Id==PryorsFieldGrid::LegendaryHouseKey) Id=102;
         return FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id);
     }
 

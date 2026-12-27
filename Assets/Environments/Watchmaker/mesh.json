@@ -1,0 +1,86 @@
+{
+  "SM_WatchmakerHouse_LOD0": {
+    "slots": [
+      "wall",
+      "Plaster",
+      "stone",
+      "SteelProps",
+      "Marks",
+      "HomeKitchen",
+      "Tile",
+      "lamp",
+      "Shingle",
+      "ochre",
+      "House"
+    ],
+    "triangles": 11438
+  },
+  "SM_WatchmakerRooms_LOD0": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "Room",
+      "Litter",
+      "HomeKitchen",
+      "House"
+    ],
+    "triangles": 23646
+  },
+  "SM_WatchmakerHouse_LOD1": {
+    "slots": [
+      "wall",
+      "Plaster",
+      "stone",
+      "SteelProps",
+      "Marks",
+      "HomeKitchen",
+      "Tile",
+      "lamp",
+      "Shingle",
+      "ochre",
+      "House"
+    ],
+    "triangles": 11018
+  },
+  "SM_WatchmakerRooms_LOD1": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "Room",
+      "Litter",
+      "HomeKitchen",
+      "House"
+    ],
+    "triangles": 15353
+  },
+  "SM_WatchmakerHouse_LOD2": {
+    "slots": [
+      "wall",
+      "Plaster",
+      "stone",
+      "SteelProps",
+      "Marks",
+      "Tile",
+      "lamp",
+      "HomeKitchen",
+      "Shingle",
+      "ochre",
+      "House"
+    ],
+    "triangles": 9290
+  },
+  "SM_WatchmakerRooms_LOD2": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "Room",
+      "Litter",
+      "HomeKitchen",
+      "House"
+    ],
+    "triangles": 7877
+  }
+}

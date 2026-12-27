@@ -1,5 +1,6 @@
 #include "PryorsTrade.h"
 #include "PryorsInteraction.h"
+#include "PryorsLegendaryEntrance.h"
 #include "PryorsMaps.h"
 #include "PryorsCar.h"
 #include "PryorsVault.h"
@@ -73,6 +74,14 @@ void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActo
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (auto* Entrance=Cast<APryorsLegendaryEntrance>(Target))
+    {
+        const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+        if (Runner && GM && IsValid(Entrance) && State && State->Revision==Revision && !FieldAuthorityMode &&
+            !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && SaleStart<0)
+            Entrance->Use(*this);
+        return;
+    }
     if (Runner && GM && IsValid(Target)) GM->Interact(Runner,Revision,false,Target);
 }
 

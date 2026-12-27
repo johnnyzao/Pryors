@@ -1,0 +1,19 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    0.3,
+    0.24,
+    0.24
+  ],
+  "microsurface": false,
+  "height_normal_strength": 4.8,
+  "ambient_occlusion": "input/ao.png",
+  "layers": [
+    {
+      "name": "Fitted tray",
+      "textures": "input",
+      "height_normal": 0,
+      "height_edge": "sharp"
+    }
+  ]
+}

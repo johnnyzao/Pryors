@@ -2284,3 +2284,7 @@
 {TEXT("No players ranked yet"),TEXT("Ainda não há jogadores classificados")},
 {TEXT("Ranking unavailable"),TEXT("Classificação indisponível")},
 {TEXT("Top 10"),TEXT("Top 10")},
+{TEXT("Legendary key"),TEXT("Chave lendária")},
+{TEXT("Legendary key required"),TEXT("Precisas da chave lendária")},
+{TEXT("Take legendary key"),TEXT("Apanhar chave lendária")},
+{TEXT("Opens from inside"),TEXT("Abre por dentro")},

@@ -186,7 +186,8 @@ TOWN_BUILDING(OverWarehouse,-10300,2400,90)
 // Closed buildings that complete the blocks
 TOWN_BUILDING(HouseSlim,-6485,-1153,180)
 TOWN_BUILDING(HouseLow,-11290,1186,0)
-TOWN_BUILDING(HouseDeep,-11300,-1273,180)
+// Keep the full depth of the watchmaker's suite clear, including the neighbour's roof.
+TOWN_BUILDING(HouseSlim,-11300,-1080,180)
 TOWN_BUILDING(HouseWide,-6597,1192,0)
 TOWN_BUILDING(HouseWide,-6597,2892,0)
 TOWN_BUILDING(HouseLow,-5553,2886,0)
@@ -230,7 +231,8 @@ TOWN_GROUND(-7500,-1100,1160,860,bark)
 TOWN_GROUND(-6625,-5070,10450,740,paving)
 TOWN_GROUND(-6625,-4990,10450,580,road)
 TOWN_GROUND(2330,-5330,7460,220,paving)
-TOWN_GROUND(-9405,-3310,150,2620,paving)
+TOWN_GROUND(-9485,-3175,330,3050,paving)
+TOWN_GROUND(-10745,-3175,2190,3050,setts)
 TOWN_GROUND(-5300,4990,13100,580,paving)
 TOWN_GROUND(-4975,4915,13750,430,road)
 TOWN_GROUND(1575,5865,650,1470,road)
@@ -301,9 +303,7 @@ TOWN_BUILDING(HouseLow,365,-5976,180)
 TOWN_BUILDING(PassageLow,1795,-6066,180)
 TOWN_BUILDING(HouseWide,3497,-5982,180)
 TOWN_BUILDING(Jeweller,4840,-6040,180)
-// West block, facing the village street
-TOWN_BUILDING(Tower,-10340,-3704,90)
-TOWN_BUILDING(HouseNarrow,-9998,-2342,90)
+// West block. The walk-in watchmaker estate, doors and contents are assembled in PryorsWatchmaker.inl.
 // South-west restaurant
 TOWN_BUILDING(Restaurant,-10526,3829,90)
 // South row, behind the slalom
@@ -371,8 +371,8 @@ TOWN_PROP(LitterBin,-2500,5225,-90,48,48,100,steel)
 TOWN_PROP(Bench,11000,-1700,180,180,62,84,timber)
 TOWN_PROP(Bench,11000,300,180,180,62,84,timber)
 TOWN_PROP(LitterBin,11000,520,180,48,48,100,steel)
-TOWN_PROP(ShippingContainer,-11400,-2250,0,244,606,259,blue)
-TOWN_PROP(WoodCrate,-11150,-2700,0,115,90,90,timber)
+TOWN_PROP(ShippingContainer,-7000,-1890,0,244,606,259,blue)
+TOWN_PROP(WoodCrate,-7510,-1900,0,115,90,90,timber)
 
 // Dressing of the rooms: walls, floors, kitchens and small things, from Assets/Environments/TownInteriors, and their lamps
 TOWN_INTERIOR(HouseA,-10200,1050)

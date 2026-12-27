@@ -1,0 +1,54 @@
+{
+  "id": "Valuables",
+  "family": "Valuables",
+  "content": "Interiors/LegendaryValuables",
+  "lod_screen": [
+    1,
+    0.041,
+    0.013
+  ],
+  "size_cm": [
+    30,
+    24,
+    24
+  ],
+  "meshes": {
+    "_Case": {
+      "parts": [
+        "Case"
+      ],
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            2.5
+          ],
+          "size_cm": [
+            19,
+            30,
+            5
+          ]
+        }
+      ]
+    },
+    "_Watch": {
+      "parts": [
+        "Watch"
+      ],
+      "collision": []
+    },
+    "_Ring": {
+      "parts": [
+        "Ring"
+      ],
+      "collision": []
+    },
+    "_Necklace": {
+      "parts": [
+        "Necklace"
+      ],
+      "collision": []
+    }
+  }
+}

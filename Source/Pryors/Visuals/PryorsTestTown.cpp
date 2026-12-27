@@ -1,4 +1,8 @@
 #include "PryorsTestTown.h"
+#include "PryorsLegendaryEntrance.h"
+#include "PryorsWatchmakerLoot.h"
+#include "PryorsWatchmakerPlan.h"
+#include "PryorsValuables.h"
 #include "PryorsDumpster.h"
 #include "Engine/World.h"
 #include "PryorsAlpha.h"
@@ -461,6 +465,8 @@ namespace PryorsTestTownParts
         }
     };
 
+#include "PryorsWatchmaker.inl"
+
     static void StreetBuyer(FBuilder& Town)
     {
         const FVector Sill=PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
@@ -509,6 +515,7 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
     Town.CloseFences();
+    PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());

@@ -27,6 +27,7 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsFieldCache.h"
 #include "PryorsLootGesture.h"
+#include "PryorsLegendaryEntrance.h"
 #include "Heists/HeistCatalog.h"
 #include "PryorsRoles.h"
 #include "PryorsBlock.h"
@@ -783,6 +784,15 @@ void APryorsHUD::DrawHUD()
     // Name of the furniture within reach, and the wait while it opens. The TestZone has the same furniture.
     const auto FurnitureCaption=[&]()
     {
+        if (GS->Block && Menu->SaleStart<0)
+            if (const auto* Entrance=APryorsLegendaryEntrance::Nearby(*P))
+            {
+                bool bLocked=false;
+                const TCHAR* Action=Entrance->Prompt(*P,bLocked);
+                if (bLocked) PryorsPrompt::Action(Board,*Menu,Entrance->Focus(),PryorsPrompt::Locked,Action);
+                else Offer(Entrance->Focus(),Action);
+                return;
+            }
         if (const auto* Cache=APryorsFieldCache::Nearby(*P))
         {
             if (Cache->Kind==APryorsFieldCache::Person)

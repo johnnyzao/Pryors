@@ -216,6 +216,8 @@ The gold cart uses the server path of the shelves, item by item. The sounds are 
 
 ### TestZone loot
 
+The [watchmaker's house](../Assets/Environments/Watchmaker/README.md) is a separate two-storey test on the west side of the town. Its reusable legendary key is on the outside window sill. The rear door can only be unlatched from inside. The 11 containers start with 35 stacks per session, with distinct sets for the three desks, three drawer chests and two safes. A separate open case holds a watch, a ring and a necklace. See [the house stock](../Source/Pryors/Gameplay/Modes/Simulation/PryorsWatchmakerLoot.h) for the item sets and cash ranges.
+
 The furniture of the town exists to try the effects above, so nothing rare depends on luck. Each model has its own sets of items in [PryorsTownLootRules.h](../Source/Pryors/Gameplay/Modes/Simulation/PryorsTownLootRules.h), and a piece moves on to its next set every time it refills. Only the amounts are drawn. Two pieces of the same model start at different sets. A new match starts over.
 
 | Piece | Sets | What it gives |
