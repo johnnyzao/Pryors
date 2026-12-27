@@ -47,21 +47,29 @@ def measure(city, out):
     log = out / "run.log"
     text = log.read_text(encoding="utf-8", errors="replace")
     assert not re.search(r"Fatal error|Ensure condition failed|Accessed None|Failed to load.*/Audio/", text), log
-    assert "Audio Buffer Underrun" not in text.partition("CITY_AUDIO t=0")[2].partition("CITY_AUDIO t=20")[0], log
+    assert "Audio Buffer Underrun" not in text.partition("CITY_AUDIO t=0")[2].partition("CITY_AUDIO t=28")[0], log
     digest = (out / "module.txt").read_text(encoding="ascii")
     rows = re.findall(r"CITY_AUDIO t=(\d+) cue=(\w+) gain=([\d.]+) filter=\d+ music=(\d+) environment=(\d+)", text)
     assert rows and all(m == "0" and not cue.startswith("Music_") for _, cue, _, m, _ in rows), log
-    for second, gain, environment in [(2, .12, 25), (7, .0536, 25), (11, .12, 25), (15, .12, 0), (19, .12, 25)]:
-        voices = [row for row in rows if int(row[0]) == second]
-        for loop in ("Street_Breeze", "Street_Leaves"):
-            assert sum(row[1] == loop for row in voices) == 1, (second, voices, log)
-        _, _, volume, _, env = next(row for row in voices if row[1] == "Street_Breeze")
+    for second, gain, environment in [(2, .14, 25), (7, .06254, 25), (11, .14, 25), (15, .14, 0), (19, .14, 25), (28, .14, 25)]:
+        voices = [row for row in rows if int(row[0]) == second and row[1] == "PP_04"]
+        assert len(voices) == 1, (second, voices, log)
+        _, _, volume, _, env = voices[0]
         assert abs(float(volume) - gain) < .001 and int(env) == environment, voices
     cues = {row[1] for row in rows}
-    assert "Cave_Street" in cues and "SFX_Harbour" not in cues, cues
-    assert len({cue.split("_")[1] for cue in cues if re.fullmatch(r"Street_\w+_\d", cue)}) >= 2, cues
+    assert not any(cue.startswith("Street_") or cue in ("Cave_Street", "SFX_Harbour") for cue in cues), cues
+    surf = [(int(t), float(x), float(y), float(z)) for t, x, y, z in
+            re.findall(r"CITY_SURF t=(\d+) x=([-\d.]+) y=([-\d.]+) z=([-\d.]+)", text)]
+    if city == "TestZone":
+        assert not surf, surf
+    else:
+        assert all(20 < t <= 26 and abs(z + 170) < 1 for t, x, y, z in surf), surf
+        first, second = ([row for row in surf if row[0] == t] for t in (22, 25))
+        assert len(first) == len(second) == 1, surf
+        assert second[0][1] > first[0][1] + 800, surf
+        assert abs(first[0][2] - (155337 if city == "Marina" else 41800)) < 100, surf
     mix, rate = sf.read(out / "user/Saved/CityAudio.wav", always_2d=True)
-    assert len(mix) > 19 * rate and np.max(np.abs(mix)) < .9999, log
+    assert len(mix) > 27 * rate and np.max(np.abs(mix)) < .9999, log
     # UE sends the cutoff to the active sound on the mixer thread. The component retains
     # its initial value, so measure the top end in the recorded output instead.
     high = signal.sosfilt(signal.butter(4, 2000, fs=rate, btype="high", output="sos"), mix, axis=0)
@@ -83,7 +91,14 @@ if __name__ == "__main__":
     chosen = parser.parse_args().maps or maps
     if not set(chosen) <= set(maps):
         parser.error("Choose PortoGaia, Marina or TestZone")
+    failures = []
     for city in chosen:
         folder = Path(tempfile.mkdtemp(prefix=f"city-audio-{city}-", dir=ROOT / "output"))
         print(folder, flush=True)
-        check(city, folder)
+        try:
+            check(city, folder)
+        except (AssertionError, RuntimeError, subprocess.TimeoutExpired) as error:
+            failures.append(error)
+            print(f"{city} failed: {error}", flush=True)
+    if failures:
+        raise ExceptionGroup("City audio validation failed", failures)

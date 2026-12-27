@@ -104,6 +104,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Match HUD
 
+- [Places and phone](../../Assets/Shared/Audio/PlacesPhone/README.md) uses the ten approved 0.7.5 choices. The phone vibrates once per pulse. Keep the original pickup and hang-up contacts. The street includes distant traffic, the Foz has surf and Pipas has leaves and birds. Keep the extractor and the popcorn motor separate from individual drops and pops.
 - **Glare confirmation** (approved on 27 December 2026). When a flash blinds another player, only the thrower gets one white cutout of the Glare icon at slot 5 (Recorte branco) and one [Fibra sound](../../Assets/Shared/Audio/FlashConfirmation/README.md) per detonation. The cutout fades out by 760 ms. Keep the current item and count visible. If another item has replaced Glare, use its reserve icon or show the cutout above the slot. Fibra follows the blast by 170 ms and respects confirmation sound and impact volume settings. No confirmation on a miss or when only the thrower is blinded.
 - The scene comes first and the centre stays free.
 - Text sits directly on the image with a soft shadow. No bands, plates or boxes behind it. Slots and the minimap are the exception: grey, translucent, small corners.

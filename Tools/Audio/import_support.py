@@ -42,8 +42,13 @@ GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
 LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
 FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
+PLACES_PHONE = "-pryorsplacesphone" in ue.SystemLibrary.get_command_line().lower().split()
 SELLER = "-pryorsseller" in ue.SystemLibrary.get_command_line().lower().split()
-if SELLER:
+if PLACES_PHONE:
+    BANK = BANK.with_name("PlacesPhone")
+    NAMES = [f"PP_{number:02}" for number in range(1, 11)]
+    LOOPS = {"PP_04", "PP_05", "PP_06", "PP_08", "PP_10"}
+elif SELLER:
     BANK = BANK.with_name("Seller")
     NAMES = ["Seller_Cash", "Seller_Line1", "Seller_Line2", "Seller_Line3"]
     NAMES += [f"Seller_{event}{take}" for event in ("Open", "Leave") for take in range(1, 4)]
@@ -136,6 +141,8 @@ elif V3:
 
 
 def destination(name):
+    if PLACES_PHONE:
+        return DEST + "/PlacesPhone"
     if SELLER:
         return DEST + "/Seller"
     if FLASH_CONFIRMATION:
@@ -214,7 +221,7 @@ def verify(sound, expected, folder):
     # UE 5.9 converts through float on WAV export.
     if len(actual) != len(expected) or any(abs(a-b) > 1 for a,b in zip(actual, expected)):
         raise ValueError(f"PCM mismatch: {name}")
-    if (FLASH_CONFIRMATION or SELLER) and (
+    if (PLACES_PHONE or FLASH_CONFIRMATION or SELLER) and (
         sound.get_sound_asset_compression_type() != ue.SoundAssetCompressionType.PCM or
         sound.get_editor_property("loading_behavior") != ue.SoundWaveLoadingBehavior.FORCE_INLINE
     ):
@@ -268,7 +275,7 @@ def run():
                 sound.set_editor_property("looping", name in LOOPS)
                 sound.set_editor_property("volume", 1.0)
                 sound.set_editor_property("pitch", 1.0)
-                if MOTORS or RIVET or name not in LOOPS:
+                if MOTORS or RIVET or PLACES_PHONE or name not in LOOPS:
                     sound.set_sound_asset_compression_type(ue.SoundAssetCompressionType.PCM)
                     sound.set_editor_property("loading_behavior", ue.SoundWaveLoadingBehavior.FORCE_INLINE)
             verify(sound, expected[name], Path(temp))
