@@ -188,7 +188,7 @@ public:
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
     bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE,int32 Level=0);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
-    void EquipAlpha(APryorsCharacter& Runner);
+    void EquipAlpha(APryorsCharacter& Runner,bool bRoomRespawn=false);
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
     void ClearFieldLoot(APryorsCharacter* Runner,bool bDrop,bool bDeath=false,bool bHardcore=false);
     void CloseFieldInventory();

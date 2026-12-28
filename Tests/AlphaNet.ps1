@@ -22,6 +22,8 @@ $mutex=[Threading.Mutex]::new($false,'Local\PRY-Unreal-20261213')
 $held=$false
 $jobs=[ordered]@{}
 $passed=$false
+$identityService=$null
+. (Join-Path $PSScriptRoot 'AlphaIdentities.ps1')
 function Start-AlphaPeer([string]$role) {
     $log=Join-Path $dir "$role.log"
     $options="-game -NoPryorsBooking -PryorsAlphaNet=$role -PryorsAlphaPort=$Port -PryorsAlphaShots=`"$dir`" -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
@@ -65,6 +67,7 @@ try {
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
     $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/alpha-net-'+[guid]::NewGuid().ToString('N')))).FullName
+    Start-AlphaIdentities
     Start-AlphaPeer host
     Wait-AlphaLine host "ALPHA_NET room port=$Port" 240
     if ($Executable) {
@@ -87,7 +90,7 @@ try {
     Wait-AlphaLine host 'ALPHA_NET DONE' 300
     Wait-AlphaLine guest 'ALPHA_NET DONE' 90
     foreach ($role in $jobs.Keys) {
-        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'ALPHA_NET (OK|entries).*' | ForEach-Object { $_.Matches[0].Value }
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'ALPHA_NET (OK|entries|admin|reload).*|PRYORS_TESTZONE car=.*|PRYORS_SOCIAL verified=.*' | ForEach-Object { $_.Matches[0].Value }
     }
     if ($Sales -and $SellerAudio) {
         $dialogue=@(Select-String -LiteralPath (Join-Path $dir 'guest.log') -Pattern 'SELLER_DIALOGUE .*')
@@ -108,13 +111,18 @@ try {
     if ($KeepShots) { Write-Output "SHOTS $dir" }
 } catch {
     foreach ($role in $jobs.Keys) {
-        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'ALPHA_NET|PRYORS_ALPHA|PRYORS_CONNECTION|Fatal|Assertion|Ensure|NetworkFailure|TravelFailure' -ErrorAction SilentlyContinue |
-            Select-Object -Last 14 | ForEach-Object { "$role $($_.Line)" }
+        Select-String -LiteralPath (Join-Path $dir "$role.log") -Pattern 'PRYORS_SOCIAL verified=|PRYORS_TESTZONE car=|ALPHA_NET|PRYORS_ALPHA|PRYORS_CONNECTION|Fatal|Assertion|Ensure|NetworkFailure|TravelFailure' -ErrorAction SilentlyContinue |
+            Select-Object -Last 32 | ForEach-Object { "$role $($_.Line)" }
     }
     throw
 } finally {
     foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
+    if ($identityService -and !$identityService.HasExited) { $identityService.Kill(); $identityService.WaitForExit() }
     if ($dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^alpha-net-[a-f0-9]{32}$') {
+        foreach ($private in 'service','host/Saved/Pryors','guest/Saved/Pryors') {
+            $path=Join-Path $dir $private
+            if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
+        }
         if ($Sales -or $Cargo) { Write-Output "Sale evidence $dir" }
         elseif ($KeepShots) { Get-ChildItem -LiteralPath $dir | Where-Object Extension -ne '.png' | Remove-Item -Recurse -Force }
         else { Remove-Item -LiteralPath $dir -Recurse -Force }

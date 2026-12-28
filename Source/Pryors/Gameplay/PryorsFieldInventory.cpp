@@ -385,7 +385,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     const auto Allocate=[Game]{return Game->AllocateFieldItem();};
     for (const uint8 Kind:Kits::Supplies)
     {
-        const int32 Target=Kits::SupplyCount(Kind);
+        const int32 Target=FMath::Max(0,Kits::SupplyCount(Kind)-Units(FieldPouch,Kind));
         const int32 Missing=Target-Units(Pack,Kind);
         const bool Trial=PryorsTrade::TrialKit(Kind);
         if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate,Cells))) return false;
