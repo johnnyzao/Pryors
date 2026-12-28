@@ -403,10 +403,6 @@ void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSk
     // Remember the solution before the wrist trim. Starting the next frame from the trimmed
     // forearm never settles once the trim exceeds one frame's budget, and the weapon shakes.
     Previous=Settled;
-#if !UE_BUILD_SHIPPING
-    static const bool bTrimmed=FParse::Param(FCommandLine::Get(),TEXT("ArmTrimMemory"));
-    if (bTrimmed) Previous=Pose[Mid].GetRotation();
-#endif
 }
 
 void PryorsSupportGrip::ReleaseArms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
