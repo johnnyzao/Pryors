@@ -1,4 +1,7 @@
 #include "PryorsMatine.h"
+#include "PipasTreeReview.h"
+#include "Containers/Ticker.h"
+#include "GameFramework/PlayerController.h"
 #include "PryorsSceneryDetail.h"
 #include "PryorsFilm.h"
 #include "PryorsMatinePlan.h"
@@ -222,6 +225,46 @@ namespace MatineYard
         return LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Pipas/M_Pipas_Apron"));
     }
 
+    void PlantGrove(FYard& Yard,bool bValley,int32 Version)
+    {
+        // Keep the original root positions, including both relocated valley trees.
+        constexpr const TCHAR* Species[]={
+            TEXT("SM_Cork"),
+            TEXT("SM_Pine"),
+            TEXT("SM_Olive"),
+            TEXT("SM_Oak"),
+            TEXT("SM_Birch")};
+        struct FPlanting { int32 SpeciesIndex; double Scale; };
+        constexpr FPlanting Grove[]={{2,1.14},{1,1.06},{0,1.18},{3,1.04},{0,1.15},
+            {1,.96},{2,1.22},{4,.97},{1,1.12},{4,1.05}};
+        static_assert(UE_ARRAY_COUNT(Grove)==UE_ARRAY_COUNT(Plants));
+        const bool bPilot=Version!=0;
+        const FString Folder=Version==2 ? TEXT("/Game/Pryors/Environments/Pipas/TreesV2/") : TEXT("/Game/Pryors/Environments/Pipas/Trees/");
+        for (int32 Index=0;Index<UE_ARRAY_COUNT(Plants);++Index)
+        {
+            auto Plant=Plants[Index];
+            double Base=-.05;
+            // Keep the side approaches clear and frame the two valley views.
+            if (bValley && Plant.X==46 && Plant.Y==29) {Plant.X=68;Plant.Y=72;Base=-4.95;}
+            if (bValley && Plant.X==-21 && Plant.Y==28) {Plant.X=21;Plant.Y=87;Base=-1.79;}
+            const double Turn=FMath::Fmod(FMath::Abs(Plant.X*37+Plant.Y*61),360.);
+            const auto& Choice=Grove[Index];
+            if (!bPilot || !Yard.Model(*(Folder+Species[Choice.SpeciesIndex]),Plant.X,Plant.Y,Base,Turn,FVector(Choice.Scale)))
+                Yard.Model(Plant.bTall ? TEXT("/Game/Pryors/Environments/Plants/SM_Cypress") : TEXT("/Game/Pryors/Environments/Plants/SM_Tree"),
+                    Plant.X,Plant.Y,Base,Turn,FVector(Plant.Size));
+        }
+        if (bPilot)
+        {
+            // Low, non-blocking groups on the outer side of the trunks.
+            constexpr FSpot Beds[]={{-18,34.4},{-10,44},{-12.6,49.1},{44.8,40.5},{45,13.7},{-26.8,20.2},{46,58.4}};
+            for (const auto& Bed : Beds)
+            {
+                Yard.Model(*(Folder+TEXT("SM_Rosemary")),Bed.X,Bed.Y,-.03,Bed.Y*33,FVector(1.),Shade,75);
+                Yard.Model(Version==2 ? TEXT("/Game/Pryors/Environments/Pipas/TreesV2/SM_Shrub") : TEXT("/Game/Pryors/Environments/Plants/SM_LotShrub"),Bed.X+.57,Bed.Y+.73,-.03,Bed.X*51,FVector(.57),Paint,75);
+            }
+        }
+    }
+
     void Land(FYard& Yard)
     {
         const bool bValley=HasValley();
@@ -354,15 +397,46 @@ namespace MatineYard
                 FTransform(FRotator(0,Turn,0),PryorsMatine::Point(PX,PY,Height-.01),FVector(Size)),
                 Distant ? Shade : Paint,Distant ? 180 : 75);
         }
-        for (auto Plant : Plants)
+        int32 Version=2;
+#if WITH_EDITOR
+        if (FParse::Param(FCommandLine::Get(),TEXT("PipasTreeReview")))
         {
-            double Base=-.05;
-            // Keep the side approaches clear and frame the two valley views.
-            if (bValley && Plant.X==46 && Plant.Y==29) {Plant.X=68;Plant.Y=72;Base=-4.95;}
-            if (bValley && Plant.X==-21 && Plant.Y==28) {Plant.X=21;Plant.Y=87;Base=-1.79;}
-            Yard.Model(Plant.bTall ? TEXT("/Game/Pryors/Environments/Plants/SM_Cypress") : TEXT("/Game/Pryors/Environments/Plants/SM_Tree"),
-                Plant.X,Plant.Y,Base,FMath::Fmod(FMath::Abs(Plant.X*37+Plant.Y*61),360.),FVector(Plant.Size));
+            for (int32 V=0;V<3;++V)
+            {
+                FYard Sample{Yard.Owner};
+                Sample.Ground();
+                PlantGrove(Sample,bValley,V);
+                for (auto& Pair : Sample.Batches)
+                {
+                    auto* Part=Pair.Value;
+                    Part->ComponentTags.Add(TEXT("PipasTreeReview"));
+                    Part->ComponentTags.Add(PipasTreeReview::Group(V));
+                    if (Part->GetCollisionEnabled()!=ECollisionEnabled::NoCollision)
+                        Part->ComponentTags.Add(TEXT("PipasTrunk"));
+                }
+            }
+            PipasTreeReview::Show(Yard.Owner,2);
+            if (!FParse::Param(FCommandLine::Get(),TEXT("PipasTreeBench")))
+            {
+                FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+                    [Owner=TWeakObjectPtr<AActor>(&Yard.Owner),Previous=2](float) mutable
+                    {
+                        if (!Owner.IsValid() || !Owner->GetWorld()) return false;
+                        auto* PC=Owner->GetWorld()->GetFirstPlayerController();
+                        if (!PC) return true;
+                        const int32 Next=PC->IsInputKeyDown(EKeys::F6) ? 0 : PC->IsInputKeyDown(EKeys::F7) ? 1 :
+                            PC->IsInputKeyDown(EKeys::F8) ? 2 : Previous;
+                        if (Next!=Previous) PipasTreeReview::Show(*Owner.Get(),Next);
+                        Previous=Next;
+                        return true;
+                    }));
+            }
+            return;
         }
+        if (FParse::Param(FCommandLine::Get(),TEXT("PipasOriginalTrees"))) Version=0;
+        else if (FParse::Param(FCommandLine::Get(),TEXT("PipasV1Trees"))) Version=1;
+#endif
+        PlantGrove(Yard,bValley,Version);
     }
 
     void Horizon(FYard& Yard)

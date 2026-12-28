@@ -70,6 +70,8 @@ namespace PryorsSceneryDetail
                 return Part.GetInstanceTransform(0,Window) &&
                     Window.GetScale3D().Equals(FVector(1.2,.12,1.85),.001);
             }
+            if (Path.Contains(TEXT("/Pipas/TreesV2/")) && !Part.GetOwner()->ActorHasTag(TEXT("Matine")))
+                return Mesh.GetFName()!=TEXT("SM_Rosemary") && Mesh.GetFName()!=TEXT("SM_Shrub");
             if (Path.Contains(TEXT("/Pipas/Trees/")))
                 return Mesh.GetFName()==TEXT("SM_Oak") || Mesh.GetFName()==TEXT("SM_Birch");
             if (Path.Contains(TEXT("/Herbarium/SM_Herbarium_"))) return true;
@@ -88,6 +90,62 @@ namespace PryorsSceneryDetail
         }
     }
 
+    void UpgradeTrees(AActor& Owner)
+    {
+        if (Owner.GetNetMode()==NM_DedicatedServer || Owner.ActorHasTag(TEXT("Matine"))) return;
+        static const TMap<FName,FString> Names={
+            {TEXT("SM_LandPine"),TEXT("Pine")},{TEXT("SM_LandCork"),TEXT("Cork")},
+            {TEXT("SM_LandRound"),TEXT("Oak")},{TEXT("SM_LotOlive"),TEXT("Olive")},
+            {TEXT("SM_LandHeath"),TEXT("Rosemary")},{TEXT("SM_LotShrub"),TEXT("Shrub")},
+            {TEXT("SM_Oak"),TEXT("Oak")},{TEXT("SM_Herbarium_1_L1"),TEXT("Oak")},
+            {TEXT("SM_Herbarium_2_L1"),TEXT("Birch")},{TEXT("SM_Herbarium_3_L1"),TEXT("Pine")},
+            {TEXT("SM_Herbarium_4_L1"),TEXT("Cork")},{TEXT("SM_Herbarium_5_L1"),TEXT("Olive")}};
+        TInlineComponentArray<UInstancedStaticMeshComponent*> Parts(&Owner);
+        int32 Count=0;
+        for (auto* Part : Parts)
+        {
+            const UStaticMesh* Old=Part->GetStaticMesh();
+            if (!Old || !Part->IsVisible() || !Part->GetInstanceCount()) continue;
+            const auto* Species=Names.Find(Old->GetFName());
+            if (!Species) continue;
+            const FString Path=Old->GetOutermost()->GetName();
+            const bool Street=Path.Contains(TEXT("/Herbarium/"));
+            if (!Street && !Path.Contains(TEXT("/Plants/")) && !Path.Contains(TEXT("/Pipas/Trees/"))) continue;
+#if WITH_EDITOR
+            if (FParse::Param(FCommandLine::Get(),TEXT("WorldTreesOriginal")))
+            {
+                Part->ComponentTags.AddUnique(TEXT("WorldTreeControl"));
+                Count+=Part->GetInstanceCount();
+                continue;
+            }
+#endif
+            const FString Asset=TEXT("/Game/Pryors/Environments/Pipas/TreesV2/SM_")+*Species;
+            auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Asset);
+            if (!Mesh) continue;
+            // Keep the component, including cover material callbacks, collision profile and culling.
+            Part->UnregisterComponent();
+            Part->SetStaticMesh(Mesh);
+            if (Street)
+            {
+                // Street planting uses independent crown width and root-to-tip height.
+                const FBox From=Old->GetBoundingBox(),To=Mesh->GetBoundingBox();
+                const double Width=FMath::Max(From.GetSize().X,From.GetSize().Y)/FMath::Max(To.GetSize().X,To.GetSize().Y);
+                const FVector Ratio(Width,Width,From.Max.Z/To.Max.Z);
+                TArray<FTransform> Local;
+                Local.SetNum(Part->GetInstanceCount());
+                for (int32 I=0;I<Local.Num();++I)
+                {
+                    Part->GetInstanceTransform(I,Local[I]);
+                    Local[I].SetScale3D(Local[I].GetScale3D()*Ratio);
+                }
+                Part->BatchUpdateInstancesTransforms(0,Local,false,true,true);
+            }
+            Part->RegisterComponent();
+            Count+=Part->GetInstanceCount();
+        }
+        if (Count) UE_LOG(LogTemp,Display,TEXT("WORLD_TREES owner=%s instances=%d"),*Owner.GetName(),Count);
+    }
+
     void Register(AActor& Owner)
     {
         AActor* Single[]={&Owner};
@@ -104,6 +162,7 @@ namespace PryorsSceneryDetail
         TArray<UInstancedStaticMeshComponent*> Parts;
         for (auto* Owner : Owners)
         {
+            UpgradeTrees(*Owner);
             TInlineComponentArray<UInstancedStaticMeshComponent*> Local(Owner);
             Parts.Append(Local);
         }

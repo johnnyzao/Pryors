@@ -140,6 +140,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Vegetation.** The player selected [Pipas V2](../../Assets/Environments/Pipas/TreesV2/README.md) for matching trees and shrubs across the worlds. Preserve planting positions and distinctive estate species.
+
 
 - **Free for all, approved on 28 December 2026.** The independent [daylight block](Reference/FFA-Map.png) has a central square, a market, a pharmacy, an electronics shop, short pedestrian routes and a road around the outside. The safe yard uses the [vendor truck](Reference/FFA-Truck.png) for kits and a separate vehicle counter. Keep the TestZone independent. The player can repeat the last kit after death or return to the vendor.
 - **Convenience shop, closed 27 December 2026.** The player approved the enlarged [TestZone hall](../../Assets/Environments/CornerMarket/README.md). It grew from the [village shop](../../Assets/Environments/CornerMarket/Concept.png) to ten times its footprint, with wide aisles and goods on display that are taken one by one. Keep the tiled facade, granite, cloth awnings and ordinary local groceries.
