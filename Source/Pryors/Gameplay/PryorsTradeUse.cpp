@@ -3,6 +3,7 @@
 #include "PryorsMaps.h"
 #include "PryorsShops.h"
 #include "PryorsRoles.h"
+#include "Heists/PryorsRecords.h"
 #include "Heists/TierTwo.h"
 #include "PryorsConnection.h"
 #include "PryorsPlayerState.h"
@@ -49,7 +50,9 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         CityNotice(TEXT("Backpack full"),true);
         return;
     }
-    const int32 Balance=Wallet.Credits;
+    // The shop sees what the player carries, never what is at home.
+    const int32 AtHome=Wallet.Credits,Balance=Purse();
+    Wallet.Credits=Balance;
     if (bFieldReady)
     {
         // A smaller backpack, or none, has to hold what is being carried.
@@ -58,12 +61,16 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         if (Order(Trial,Id,Goods().Load(),Store,true)==Ok && Trial.Capacity()<Wallet.Capacity() &&
             !PryorsFieldGrid::Repack(Carried,Trial.Capacity()))
         {
+            Wallet.Credits=AtHome;
             CityNotice(TEXT("Backpack full"),true);
             return;
         }
     }
     const auto Result=Order(Wallet,Id,Goods().Load(),Store,bFieldReady);
+    const int32 Cost=Balance-Wallet.Credits;
+    Wallet.Credits=AtHome;
     if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
+    SpendNotes(Cost);
     if (bFieldReady)
         if (auto* PawnRunner=Cast<APryorsCharacter>(GetPawn())) SyncFieldPack(*PawnRunner);
     if (auto* PS=GetPlayerState<APryorsPlayerState>())
@@ -75,7 +82,7 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     // What is worn or carried is already seen in the backpack.
     if (Store) CityNotice(FString::Printf(TEXT("%s   /   %s"),ItemName(Id),TEXT("Stored in the shop")));
-    ClientStatement(Wallet.Encode(),-2,Balance-Wallet.Credits);
+    Statement(Wallet.Encode(),-2,Cost);
 }
 
 void APryorsPlayerController::ServerTrade_Implementation(int32 Id,bool Store,bool Use)
@@ -117,17 +124,18 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
         int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
         if (const auto* Board=FindComponentByClass<UHeistMissions>()) Cost=Board->TradePrice(Kind,Cost);
         if (Cost<=0) return;
-        if (Wallet.Credits<Cost) { CityNotice(Refusal(Poor),true); return; }
+        if (Purse()<Cost) { CityNotice(Refusal(Poor),true); return; }
         // Grant is all-or-nothing, including partial stacks. Only the debit belongs in the vault.
         if (!GrantHeistItem(Kind)) { CityNotice(TEXT("Backpack full"),true); return; }
-        Wallet.Credits-=Cost;
-        ClientStatement(Wallet.Encode(),-2,Cost);
+        SpendNotes(Cost);
+        Statement(Wallet.Encode(),-2,Cost);
         return;
     }
     if (Id>=Harbor && Id<=Riverside && !Store)
     {
         if (Wallet.Vest==Id) { CityNotice(TEXT("You are already wearing this vest"),true); return; }
         Kit Trial=Wallet;
+        Trial.Credits=Purse();
         const auto Result=Order(Trial,Id,Goods().Load(),false,bFieldReady);
         if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
         StartUse(*P,Id);
@@ -181,6 +189,7 @@ void APryorsPlayerController::CancelUseOnShot(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || GetPawn()!=&Runner) return;
     // The hands leave the lock, so the piece stays closed.
+    if (auto* Cabinet=RecordsOpening.Get()) Cabinet->Hold(*this,false);
     if (Runner.UnlockStart>0. && OpeningFurniture.IsValid())
     {
         ReleaseFurniture();
@@ -395,5 +404,5 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     else FieldApplying=0;
     if (bFieldSupply) return;
     Wallet.Carry-=Unit(Id);
-    if (!GetWorld()->GetGameState<APryorsGameState>()->Block) ClientStatement(Wallet.Encode(),-2,0);
+    if (!GetWorld()->GetGameState<APryorsGameState>()->Block) Statement(Wallet.Encode(),-2,0);
 }

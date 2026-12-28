@@ -280,7 +280,7 @@ namespace PryorsHUDCanvas
                 B.Panel(X,Top,104,72,Night.CopyWithNewOpacity(.55f),5);
                 B.Ring(X+52,Top+22,12,Sea,2);
                 B.Say(PryorsKeys::Name(EPryorsAction::Report),X+52,Top+22,17,Sea,20,1);
-                B.Say(FString::Printf(TEXT("%d cr"),PC.Wallet.Credits),X+52,Top+51,18,Paper,92,1);
+                B.Say(FString::Printf(TEXT("%d cr"),PC.Purse()),X+52,Top+51,18,Paper,92,1);
             }
         }
 

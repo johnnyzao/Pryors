@@ -177,13 +177,14 @@ void APryorsPlayerController::TradeInput(FKey Key)
             const uint8 Kind=uint8(Id);
             int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,PryorsFieldGrid::Describe(Kind).Rarity);
             if (const auto* Board=FindComponentByClass<UHeistMissions>()) Cost=Board->TradePrice(Kind,Cost);
-            if (Cost>0 && Wallet.Credits>=Cost && (PryorsFieldGrid::FindStack(FieldPack,{0,Kind})!=INDEX_NONE ||
+            if (Cost>0 && Purse()>=Cost && (PryorsFieldGrid::FindStack(FieldPack,{0,Kind})!=INDEX_NONE ||
                 PryorsFieldGrid::FirstFit(FieldPack,{1,Kind},0,FieldPackCells())!=INDEX_NONE)) PryorsStore::Fire();
             ServerTrade(Id,false,false);
             return;
         }
         // The server decides. The round only leaves when the same rules accept the order here.
         PryorsTrade::Kit Trial=Wallet;
+        Trial.Credits=Purse();
         if (Key==EKeys::Enter && (PryorsTrade::Wear(Id) || FieldFitsTradeItem(uint8(Id))) &&
             PryorsTrade::Order(Trial,Id,Goods().Load(),false,FieldReady())==PryorsTrade::Ok) PryorsStore::Fire();
         ServerTrade(Id,Key==EKeys::BackSpace,false);
@@ -212,7 +213,7 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
         const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*PryorsVideo::HudScale()/B.Scale;
         Scene.Say(Summary,MiniColumn::L*Unit,MiniColumn::Pack*Unit,17*Unit,Paper,240*Unit);
         if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),MiniColumn::L*Unit,MiniColumn::Sale*Unit,17*Unit,Sand,240*Unit);
-        if (User.SaleStart>=0) return;
+        if (User.SaleStart>=0 || APryorsGameState::Peaceful(User.GetWorld())) return;
         if (User.Applying || !Runner->OnFootNow()) return;
         if (PryorsMaps::AtMarket(User.GetWorld(),Here))
             PryorsPrompt::Action(B,User,PryorsMaps::Market(User.GetWorld(),Here),TEXT("Shop at Tide House"));
@@ -330,6 +331,6 @@ void PryorsTrade::DrawMap(const PryorsHUDCanvas::FClay& B,const APryorsPlayerCon
         B.Label(FString::Printf(TEXT("%.0f m"),FVector::Dist(Position,At)/100),L+921,T+165+I*39,16,Ivory,67,true);
     }
     B.Note(TEXT("Green · Buy    Coral · Rob"),L+689,T+332,15,Muted,246);
-    B.Label(FString::Printf(TEXT("Balance   %d cr"),User.Wallet.Credits),L+689,T+382,18,Ivory,235);
+    B.Label(User.UsesNotes() ? FString::Printf(TEXT("With you   %d cr"),User.Purse()) : FString::Printf(TEXT("Balance   %d cr"),User.Purse()),L+689,T+382,18,Ivory,235);
     B.Label(FString::Printf(TEXT("To sell   %d cr"),User.Goods().Value()),L+689,T+416,18,Yellow,235);
 }

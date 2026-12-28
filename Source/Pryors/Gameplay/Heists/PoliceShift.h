@@ -104,8 +104,8 @@ namespace BayHeists
             // Consume before the reliable statement (also synchronous on a host).
             // The trade value is the old balance minus the new balance.
             Earned-=SalarySeconds;
-            PC->Wallet.Credits+=SalaryPay;
-            PC->ClientStatement(PC->Wallet.Encode(),-2,-SalaryPay);
+            PC->EarnNotes(SalaryPay);
+            PC->Statement(PC->Wallet.Encode(),-2,-SalaryPay);
             return SalaryPay;
         }
     };

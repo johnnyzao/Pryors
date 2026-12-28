@@ -902,7 +902,7 @@ namespace
         if (I.OfferedInPlace)
             B.DrawLabel(FString::Printf(TEXT("%d / %d"),I.OfferedInPlace,I.Count),A.CX(),A.Y+A.H-13*S,16*S,Lime,A.W-6*S,1,EFace::Label,0,Shadow);
         if ((I.Count>1 || I.bCash) && Count.IsEmpty())
-            B.DrawLabel(I.bCash ? Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
+            B.DrawLabel(I.bCash ? TEXT("$")+Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
         if (!Key.IsEmpty())
         {
             const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(17.f,8.f+Measure(Key,13))*S,17*S};
@@ -953,7 +953,7 @@ namespace
     // Price at the foot of a tile, dark all around so it reads over any picture.
     void DrawPrice(const FClay& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha,FLinearColor Tint=White)
     {
-        const FString Text=Thousands(Price);
+        const FString Text=TEXT("$")+Thousands(Price);
         const float Y=A.Y+A.H-(5+10*Grow+Rise)*S;
         const auto Dark=Paint(0x060d18,.75f*Alpha);
         for (const float Side:{-1.5f,1.5f})

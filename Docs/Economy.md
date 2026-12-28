@@ -21,6 +21,9 @@ The server calculates `FieldLootValue` over the backpack, excludes personal item
 | 107 | Police pass | 1 × 1 | — | Hospital filing cabinet (20%) or Night Shift. One access per pass. |
 | 108 | Bank pass | 1 × 1 | — | Townhouse safe and hospital filing cabinet (10% each) or Inside Job. Consumed at the back entrance. |
 | 109 | Dispatch code | — | — | Knowledge per player and per restock. Does not take a cell. |
+| 139 | Terminal | 1 × 2 | — | Hacks houses in the trial raid, on loan. Price and source not decided. |
+| 140 | Firewall | 1 × 1, up to 5 | 500 | For the [gate box](Plantation.md). Bought at home. Electronics Store cabinet (3–5 in every robbery) and townhouse office desk (25%, one). No resale. |
+| 141 | Alarm | 1 × 1 | 2 500 | One for each gate box. Bought at home only. |
 
 Prices in [PryorsShops.cpp](../Source/Pryors/Gameplay/PryorsShops.cpp). The dash means the legal catalogue does not sell that access. The probabilities refer to the draw of a stocked container.
 
@@ -224,7 +227,7 @@ The visit starts with the equipment from your vault. A new player has two pocket
 
 Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. Both fit even without a backpack.
 
-With no bag in hand, **G** drops the goods. If the player goes down on foot, the goods can stay in a box for two minutes. Another thief can use **E** to pick up what fits. An arrest seizes the loot. **Home** abandons the visit without a deposit. None of these actions removes the purchases. The yellow bag still uses the bank's own rules, including the trunk. There are no items scattered around the map and no crafting recipes.
+With no bag in hand, **G** drops the goods. If the player goes down on foot, the goods can stay in a box for two minutes. Another thief can use **E** to pick up what fits. An arrest seizes the loot. **Backspace** abandons the visit without a deposit. None of these actions removes the purchases. The yellow bag still uses the bank's own rules, including the trunk. There are no items scattered around the map and no crafting recipes.
 
 <a id="catálogo"></a>
 ## Catalogue

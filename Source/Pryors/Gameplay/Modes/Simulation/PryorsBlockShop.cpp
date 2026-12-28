@@ -713,7 +713,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             Card.Photo=PryorsStudio::Ammo(I);
             Card.Name=PryorsFieldGrid::Describe(Kind).Name;
             Card.Detail=FString::Printf(TEXT("Ammunition · ×%d"),PryorsFieldGrid::BoxUnits(Kind));
-            Card.Price=FString::Printf(TEXT("%d cr"),AmmoPrices[I]);
+            Card.Price=FString::Printf(TEXT("$%d"),AmmoPrices[I]);
             Card.Body=Users(I);
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
@@ -732,7 +732,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             Card.Photo=PryorsStudio::Utility(Type);
             Card.Name=Def.Name;
             Card.Detail=FString::Printf(TEXT("%s · ×%d"),*Def.Detail,Units);
-            Card.Price=FString::Printf(TEXT("%d cr"),Units*PryorsShops::Price(PryorsShops::EShop::BlackMarket,Kind,Def.Rarity));
+            Card.Price=FString::Printf(TEXT("$%d"),Units*PryorsShops::Price(PryorsShops::EShop::BlackMarket,Kind,Def.Rarity));
         }
         Out.Action=[](int32) { return FString(TEXT("Buy")); };
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
@@ -748,7 +748,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             Card.Name=ItemName(Id);
             Card.Detail=FString(Rarities[Grade])+TEXT(" · ")+Shipyard::Designs[Id].Finish;
             Card.Tint=PryorsFieldInventoryUI::RarityColour(Grade);
-            Card.Price=FString::Printf(TEXT("%d cr"),WeaponPrice(Id,Grade));
+            Card.Price=FString::Printf(TEXT("$%d"),WeaponPrice(Id,Grade));
             if (Has(PC.EquippedKit(),Id,Grade)) Card.Mark=TEXT("Equipped");
         }
         Out.Action=[this,&PC](int32 I) { return FString(Owns(PC,I,RarityOf(I)) ? TEXT("Equip") : TEXT("Buy")); };

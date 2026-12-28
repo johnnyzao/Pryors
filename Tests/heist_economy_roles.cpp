@@ -58,11 +58,11 @@ void Contracts()
     CheckSource("PryorsTrade.cpp",{"Job==Police?"+to_string(Arrest)+":"+to_string(300),
         "->Shift.Step("});
     CheckSource("PryorsRoles.h",{"SalaryPay="+to_string(Salary),"SalarySeconds="+to_string(Shift),"IdleSeconds="+to_string(Idle)});
-    CheckSource("Heists/PoliceShift.h",{"ActiveUntil=Now+IdleSeconds","Earned-=SalarySeconds","Wallet.Credits+=SalaryPay"});
+    CheckSource("Heists/PoliceShift.h",{"ActiveUntil=Now+IdleSeconds","Earned-=SalarySeconds","EarnNotes(SalaryPay)"});
     CheckSource("Heists/PryorsHouse.cpp",{"FMath::Min("+to_string(Close)+",PryorsTrade::Limit",
         "AlertEnds=Now+"+to_string(AlertLife),"Cycle.Alert.Due+15"});
     CheckSource("PryorsFieldInventory.cpp",{"DrillUses>=3","AddUnits(FieldPack,Kind,1,bTopUpKit",
-        "!Item.bPersonal&&(bDrop||(!IsAmmo(Item.Kind)&&!IsPouch(Item.Kind)))"});
+        "!Item.bPersonal&&(bDrop||(!IsAmmo(Item.Kind)&&!IsPouch(Item.Kind)&&Item.Kind!=PoliceFile))"});
     CheckSource("PryorsCity.h",{"Dispatch(-900,-430,295)","Depot(15100,-600,95)",
         "Market(-8950,-11500,105)","Exchange(15300,420,95)"});
     assert(!TierFourEntry::For(36,0).Pass && TierFourEntry::For(36,1).Pass==BankPass);

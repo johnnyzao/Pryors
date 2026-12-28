@@ -24,8 +24,8 @@ if (Verb==TEXT("privatequest") && GS->Block && World->GetNetMode()==NM_Standalon
                 break;
             }
     }
-    UE_LOG(LogTemp,Display,TEXT("PRIVATE_QUEST action=%s bots=%d ready=%d pack=%d"),
-        *Arg,GS->BotCount,int32(bFieldReady),FieldPack.Num());
+    UE_LOG(LogTemp,Display,TEXT("PRIVATE_QUEST action=%s bots=%d ready=%d notes=%d pack=%d"),
+        *Arg,GS->BotCount,int32(bFieldReady),int32(UsesNotes()),FieldPack.Num());
     return;
 }
 #endif

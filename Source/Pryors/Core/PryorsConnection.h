@@ -200,6 +200,22 @@ public:
     double PileMark=-1;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
+    // In practice, money in the city is the notes carried. Online and in the test rooms it is still the balance.
+    bool UsesNotes() const;
+    // What a shop can charge: the notes of the backpack and of the pouch.
+    int32 Purse() const;
+    // The backpack pays first: it is the money at risk.
+    void SpendNotes(int32 Amount);
+    // A salary or a reward. What does not fit in the backpack goes home.
+    void EarnNotes(int32 Amount);
+    // The profile always knows what is in the pouch, so leaving in any way keeps it.
+    void KeepPouch();
+    // What the visit does not sell goes to the storage at home. False when it does not all fit, and then nothing moves.
+    bool TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore=false);
+    // The backpack prepared at home comes out for this visit. What does not fit stays at home.
+    bool OpenHomePack(bool bHardcore=false);
+    // Notes earned this visit. They go home from the wharf but nobody stole them.
+    int32 CleanNotes=0;
     bool GrantMissionPicks(int32 Count);
     bool SpendHeistTool(uint8 Kind);
     bool HasHeistGold() const;
@@ -219,9 +235,6 @@ public:
     int32 FieldReserve(int32 Design) const;
     int32 TakeFieldAmmo(int32 Design,int32 Rounds);
     // Keeps the rounds inside each equipped weapon with that weapon when it is swapped, stored or dropped.
-    bool UsesHomeStorage() const;
-    bool TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore=false);
-    bool OpenHomePack(bool bHardcore=false);
     void SyncMagazines(APryorsCharacter& Runner);
     // Every life starts with at least one stack for each equipped weapon.
     void RestockFieldAmmo();
@@ -332,16 +345,6 @@ private:
     friend struct FPryorsHomeKitProbe;
     friend struct FPryorsLobbySafeProbe;
     void ProcessTrade(int32 Id,bool Store,bool Use,int32 ItemId);
-    struct FKitAside
-    {
-        TArray<FPryorsFieldItem> Pack,Equipment,Pouch;
-        TArray<int32> Shortcuts;
-        PryorsCity::FBase Wallet;
-        int32 Magazine[2]={0,0},HP=100,Armor=0,Charge=0,SpareCharge=0;
-        uint8 Vest=0,Primary=0,Sidearm=1;
-        bool bCompact=false,bHolstered=false;
-    };
-    TOptional<FKitAside> KitAside;
     bool ApplyCombatKit(APryorsCharacter& Runner,int32 Choice);
     UPROPERTY(Replicated)
     bool bFieldReady=false;
@@ -364,6 +367,16 @@ private:
     TArray<FPryorsFieldItem> FieldPouch;
     UPROPERTY(Replicated)
     TArray<int32> FieldShortcuts;
+    struct FKitAside
+    {
+        TArray<FPryorsFieldItem> Pack,Equipment,Pouch;
+        TArray<int32> Shortcuts;
+        PryorsCity::FBase Wallet;
+        int32 Magazine[2]={0,0},HP=100,Armor=0,Charge=0,SpareCharge=0;
+        uint8 Vest=0,Primary=0,Sidearm=1;
+        bool bCompact=false,bHolstered=false;
+    };
+    TOptional<FKitAside> KitAside;
     UPROPERTY(Replicated)
     TArray<FPryorsFieldItem> FieldExternal;
     // Items of the open drawers still closed, and how fast this container goes.

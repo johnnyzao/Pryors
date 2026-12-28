@@ -561,6 +561,22 @@ bool APryorsPlayerController::BeginField(APryorsCharacter& Runner,bool bHardcore
         Vest.Cell=2;
         FieldEquipment.Add(Vest);
     }
+    if (UsesNotes())
+    {
+        // Everybody goes out with the small pouch, and the notes put in it at home are inside.
+        FieldPouch.Reset();
+        CleanNotes=0;
+        FieldEquipment.Add(NewItem(*Game,PouchBase,false));
+        FieldEquipment.Last().Cell=PouchMount;
+        for (int32 Left=Wallet.Pouch,Cell=0;Left>0;++Cell)
+        {
+            auto Notes=NewItem(*Game,Cash,false);
+            Notes.Cell=uint8(Cell);
+            Notes.Count=FMath::Min(Left,CashStack);
+            Left-=Notes.Count;
+            FieldPouch.Add(Notes);
+        }
+    }
     const auto Plan=Wallet.RestoreQuickSlots();
     uint64 RemainingStock=Wallet.Carry;
     for (int32 Key=0;Key<FieldShortcuts.Num();++Key)
@@ -891,6 +907,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
     SyncMagazines(Runner);
+    KeepPouch();
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
     else if (FieldAuthorityMode && Runner.Out())
     {
@@ -1344,16 +1361,10 @@ void APryorsPlayerController::RestockFieldAmmo()
     ForceNetUpdate();
 }
 
-bool APryorsPlayerController::UsesHomeStorage() const
-{
-    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-    return State && State->bCity && !State->Block && !State->bAlpha && !PryorsOnline::On();
-}
-
 bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore)
 {
     const bool bPrivateStandalone=bHardcore && GetWorld() && GetWorld()->GetNetMode()==NM_Standalone;
-    if (!HasAuthority() || !bFieldReady || (!UsesHomeStorage() && !bPrivateStandalone)) return true;
+    if (!HasAuthority() || !bFieldReady || (!UsesNotes() && !bPrivateStandalone)) return true;
     SyncMagazines(Runner);
     // The rounds every visit starts with are free, so only the others are kept.
     int32 Free[AmmoCount]={};
@@ -1428,7 +1439,7 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
             if (!Current.Load()) return false;
             Wallet=MoveTemp(Current);
         }
-        else ClientStatement(Wallet.Encode(),-2,0);
+        else Statement(Wallet.Encode(),-2,0);
     }
     return true;
 }
@@ -1461,7 +1472,7 @@ int32 APryorsPlayerController::MoveToFieldPouch(APryorsCharacter& Runner,TArray<
     const int32 Spaces=FieldPouchSpaces();
     const bool bInside=&Source==&FieldPouch;
     if (!Spaces) return 0;
-    if (!FitsPouch(Item.Kind)) return 0;
+    if (!FitsPouch(Item.Kind) || (Item.Kind==Cash && !UsesNotes())) return 0;
     if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return 0;
     const auto* Current=Find(Source,Item.Id);
     if (!Current || !(*Current==Item) || Item.Count<1 || Item.Count>StackLimit(Item.Kind) ||
@@ -1505,7 +1516,7 @@ int32 APryorsPlayerController::MoveToFieldPouch(APryorsCharacter& Runner,TArray<
     if (bOwned && Whole>Left)
     {
         Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*(Whole-Left);
-        ClientStatement(Wallet.Encode(),-2,0);
+        Statement(Wallet.Encode(),-2,0);
     }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
     ForceNetUpdate();
@@ -1540,7 +1551,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         {
             if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
         }
-        else ClientStatement(Wallet.Encode(),-2,0);
+        else Statement(Wallet.Encode(),-2,0);
     }
     const auto LoseMount=[bDeath,bDrop](const FPryorsFieldItem& Item)
     {
@@ -1658,7 +1669,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
         FieldDefaultWeapon(*Runner);
         Runner->ForceNetUpdate();
     }
-    ClientStatement(Wallet.Encode(),-2,0);
+    Statement(Wallet.Encode(),-2,0);
     ForceNetUpdate();
 }
 
@@ -2132,7 +2143,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             Runner->Armor=Item.StoredArmor;
             Runner->SetPlateVest(Item.Kind,false);
             Find(FieldEquipment,Item.Id)->StoredArmor=0;
-            ClientStatement(Wallet.Encode(),-2,0);
+            Statement(Wallet.Encode(),-2,0);
         }
         if (IsWeapon(Item.Kind) && Source!=Destination)
         {
@@ -2163,6 +2174,8 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         return ItemId;
     }
 
+    // Notes only leave the pouch to pay, or at home.
+    if (Source==&FieldPouch && Item.Kind==Cash) return 0;
     const auto* Vehicle=Destination==External ? Cast<APryorsCar>(FieldTarget.Get()) : nullptr;
     const bool bUnderSeat=Vehicle && Vehicle->IsMotorcycle();
     if (bUnderSeat && !FitsUnderSeat(Item.Kind,Cell==INDEX_NONE ? 0 : Cell)) return 0;
@@ -2224,7 +2237,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             if (bGivesUp)
             {
                 Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*Joined;
-                ClientStatement(Wallet.Encode(),-2,0);
+                Statement(Wallet.Encode(),-2,0);
             }
             Item.Count=Arriving.Count;
             if (Item.Count) Find(*Source,ItemId)->Count=Item.Count;
@@ -2288,7 +2301,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             {
                 if (PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
                 Wallet.Carry-=PryorsTrade::Unit(Item.Kind)*Item.Count;
-                ClientStatement(Wallet.Encode(),-2,0);
+                Statement(Wallet.Encode(),-2,0);
             }
             Item.bPersonal=false;
         }
@@ -2308,7 +2321,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             Wallet.Vest=0;
             Runner->SetPlateVest(0,true);
         }
-        ClientStatement(Wallet.Encode(),-2,0);
+        Statement(Wallet.Encode(),-2,0);
     }
     if (Vehicle && !bUnderSeat) if (auto* Dossier=UPryorsCaseWatch::Of(this)) Dossier->Stowed(*Vehicle);
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
@@ -2364,6 +2377,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     {
         if (Moving.Kind==Case) return false;
         if (Source==External && IsValuable(Moving.Kind) && !PryorsRoles::CanRob(*Runner)) return false;
+        if (Target==&FieldPouch && Moving.Kind==Cash && !UsesNotes()) return false;
         if (!Moving.bPersonal || Target==&FieldPack) return true;
         if (Supplies(Moving.Kind)) return PryorsTrade::Amount(Wallet.Carry,Moving.Kind)>=Moving.Count;
         return Target==External && ((Moving.Kind==Silk && Cloth) || (Moving.Kind==Watch && Watches));

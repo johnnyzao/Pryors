@@ -894,7 +894,7 @@ void UHeistMissions::Finish(const TCHAR* Failure)
         if (Ending->Task==Jobs::BankParcel && Board==this && PC->Wallet.Deliveries<PryorsTrade::Limit)
         {
             ++PC->Wallet.Deliveries;
-            PC->ClientStatement(PC->Wallet.Encode(),-2,0);
+            PC->Statement(PC->Wallet.Encode(),-2,0);
         }
         Board->Leave(TEXT("Mission complete"));
     }

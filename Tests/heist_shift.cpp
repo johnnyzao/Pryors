@@ -8,15 +8,6 @@
 #error Keep assertions enabled for the police shift test.
 #endif
 
-// PryorsCity.h also declares counter locations, unused by the shift.
-struct FVector
-{
-    double X=0,Y=0,Z=0;
-    static double DistSquared(FVector A,FVector B)
-    {
-        return (A.X-B.X)*(A.X-B.X)+(A.Y-B.Y)*(A.Y-B.Y)+(A.Z-B.Z)*(A.Z-B.Z);
-    }
-};
 #ifdef _MSC_VER
 #pragma warning(push)
 #pragma warning(disable:4100) // Existing fixed ArrestReward ignores Seized.
@@ -48,7 +39,7 @@ struct Body;
 struct Car
 {
     Body* Driver=nullptr;
-    FVector Position;
+    FVector Position{0,0,0};
     FVector GetActorLocation() const { return Position; }
 };
 struct Body
@@ -56,7 +47,7 @@ struct Body
     bool Gone=false, Knocked=false, Falling=false;
     Car* Ride=nullptr;
     int RideSeat=0;
-    FVector Position;
+    FVector Position{0,0,0};
     FVector GetActorLocation() const { return Position; }
     bool Out() const { return Gone; }
     bool Downed() const { return Knocked; }
@@ -75,11 +66,12 @@ struct Visit
     bool HasAuthority() const { return Authority; }
     bool IsActorBeingDestroyed() const { return Destroying; }
     bool FieldReady() const { return Ready; }
+    void EarnNotes(int Amount) { Wallet.Credits+=Amount; }
     World GS;
     Officer PS;
     Body Runner;
     BayHeists::PoliceShift Shift;
-    void ClientStatement(int Snapshot,int Job,int Value)
+    void Statement(int Snapshot,int Job,int Value)
     {
         assert(Job==-2 && Value==-SalaryPay && Snapshot==Wallet.Credits);
         assert(Shift.Seconds()>=0 && Shift.Seconds()<SalarySeconds);

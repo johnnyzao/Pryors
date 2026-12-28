@@ -341,8 +341,8 @@ bool APryorsHouse::Resolve(APryorsCharacter& Officer)
     Cycle.Alert.State=BayHeists::Alarm::Closed;
     CloseAt=0;
     Publish(1);
-    PC->Wallet.Credits+=FMath::Min(200,PryorsTrade::Limit-PC->Wallet.Credits);
-    PC->ClientStatement(PC->Wallet.Encode(),-2,0);
+    PC->EarnNotes(FMath::Min(200,PryorsTrade::Limit-PC->Wallet.Credits));
+    PC->Statement(PC->Wallet.Encode(),-2,0);
     return true;
 }
 

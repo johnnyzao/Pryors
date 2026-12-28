@@ -1,9 +1,9 @@
 #include "PryorsTrade.h"
 #include "PryorsInteraction.h"
-#include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
-#include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsPurpleJeweller.h"
+#include "PryorsMarket.h"
+#include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsMaps.h"
 #include "PryorsCar.h"
 #include "PryorsVault.h"
@@ -77,7 +77,7 @@ void APryorsPlayerController::ServerUseMarket_Implementation(int32 Revision,int3
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
-        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || SaleStart>=0) return;
+        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || RecordsOpening.IsValid() || SaleStart>=0) return;
     if (auto* Market=APryorsMarket::Find(GetWorld())) Market->Use(*this,Slot);
 }
 
@@ -85,7 +85,7 @@ void APryorsPlayerController::ServerUseJeweller_Implementation(int32 Revision,in
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
-        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || SaleStart>=0) return;
+        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || RecordsOpening.IsValid() || SaleStart>=0) return;
     if (auto* Shop=APryorsPurpleJeweller::Find(GetWorld())) Shop->Use(*this,Slot);
 }
 
@@ -97,7 +97,7 @@ void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActo
     {
         const auto* State=GetWorld()->GetGameState<APryorsGameState>();
         if (Runner && GM && IsValid(Entrance) && State && State->Revision==Revision && !FieldAuthorityMode &&
-            !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && SaleStart<0)
+            !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && !RecordsOpening.IsValid() && SaleStart<0)
             Entrance->Use(*this);
         return;
     }
@@ -105,7 +105,7 @@ void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActo
     {
         const auto* State=GetWorld()->GetGameState<APryorsGameState>();
         if (Runner && GM && IsValid(LoosePiece) && State && State->Block && State->Revision==Revision && !FieldAuthorityMode &&
-            !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && SaleStart<0)
+            !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && !RecordsOpening.IsValid() && SaleStart<0)
             LoosePiece->Use(*this);
         return;
     }
@@ -194,6 +194,8 @@ void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
 
 void APryorsPlayerController::Statement(const FString& Data,int32 Job,int32 Value)
 {
+    // The lobby plays with a copy of what the player keeps, so nothing done there is written.
+    if (APryorsGameState::Peaceful(GetWorld())) return;
     auto* Online=UPryorsProgress::Of(GetWorld());
     if (!Online) { ClientStatement(Data,Job,Value); return; }
     // The service refuses a sale that is out of order, so there is nothing to agree with the player's computer first.
@@ -305,7 +307,8 @@ void APryorsPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
     auto* Online=UPryorsProgress::Of(GetWorld());
     int32 Paid=FMath::Min(Value,PryorsTrade::Limit-Wallet.Credits);
     if (Online && Job==Thief) Paid=Online->Sell(*this,Value);
-    else Wallet.Credits+=Paid;
+    else if (Job==Thief) Wallet.Credits+=Paid;
+    else EarnNotes(Paid);
     Statement(Wallet.Encode(),Job,Paid);
 }
 
@@ -423,7 +426,7 @@ void APryorsGameMode::TradeStep()
         const int32 Sale=It->Goods().Value()+It->FieldLootValue();
         const bool AtDock=Sale>0 && Holder.Get()!=Runner && Runner->OnFootNow() &&
             Runner->GetCharacterMovement()->IsMovingOnGround() && (Desk || PryorsPort::AtQuay(GetWorld(),Here));
-        const int32 Room=It->UsesHomeStorage() ? It->Wallet.HomeLimit() : PryorsTrade::Limit;
+        const int32 Room=It->UsesNotes() ? It->Wallet.HomeLimit() : PryorsTrade::Limit;
         const bool OverLimit=AtDock && Sale>Room-It->Wallet.Credits;
         const bool bNoRoom=AtDock && !OverLimit && !It->TakeHome(*Runner,false);
         if (!AtDock || OverLimit || bNoRoom || (It->VaultSale<0 && (Sale!=-It->VaultSale || It->SaleStart<0)))
@@ -445,6 +448,7 @@ void APryorsGameMode::TradeStep()
         if ((Now-It->SaleStart)*1000<PryorsRules::CaseState::Hold) continue;
         if (!It->VaultSale)
         {
+            It->KeepPouch();
             auto Offer=It->Wallet;
             Offer.Credits+=Sale;
             It->VaultSale=Sale;
@@ -458,8 +462,11 @@ void APryorsGameMode::TradeStep()
         if (auto* Online=UPryorsProgress::Of(GetWorld())) Paid=Online->Sell(**It,Sale);
         else It->Wallet.Credits+=Sale;
         It->TakeHome(*Runner,true);
-        if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Sale(Sale);
-        if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Sale);
+        // A salary taken home is not a sale of stolen goods.
+        const int32 Stolen=Sale-FMath::Min(It->CleanNotes,It->PocketCash());
+        It->CleanNotes=0;
+        if (auto* Missions=It->FindComponentByClass<UHeistMissions>(); Missions && Stolen>0) Missions->Sale(Sale);
+        if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Stolen);
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->Statement(It->Wallet.Encode(),PryorsCity::Thief,Paid);

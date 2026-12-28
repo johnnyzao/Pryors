@@ -83,7 +83,7 @@ void Contracts()
 struct Haul
 {
     int Credits = 0, Cells = 0, GoodsCells = 0;
-    std::array<int, 132> Stacks{};
+    std::array<int, 141> Stacks{};
 };
 
 Haul Draw(int Id)
@@ -91,11 +91,11 @@ Haul Draw(int Id)
     Haul H;
     for (int B = 0; B < TierTwoBoxCount(Id); ++B)
     {
-        std::array<bool, 132> Seen{};
+        std::array<bool, 141> Seen{};
         int Cells = 0;
         RollTierTwo(Id, B, Rand, [&](int K, int Q)
         {
-            assert(K > 0 && K < 132 && Q > 0 && !Seen[K]);
+            assert(K > 0 && K < 141 && Q > 0 && !Seen[K]);
             Seen[K] = true;
             ++H.Stacks[K];
             int Size = 1, Price = 0, Limit = 1;
@@ -116,6 +116,7 @@ Haul Draw(int Id)
             }
             case Trade::Pills: Limit = Trade::Stack(K); break;
             case PickKind: assert(Id <= 27 && B == 0); Limit = 5; break;
+            case FirewallKind: assert((Id <= 27 && B == 0 && Q == 1) || (Id == 29 && B == 1 && Q >= 3)); Limit = 5; break;
             case BankPass: assert(Id <= 27 && B == 1); break;
             case DrillKind: assert((Id == 28 || Id == 30) && B == 2); Size = 4; break;
             case Ammo: assert(Id == 30 && B == 2); Limit = 60; break;
@@ -133,7 +134,7 @@ Haul Draw(int Id)
         if (Id <= 27 && B == 2) assert(!Seen[117] && Seen[Trade::Pills] != Seen[114]);
         if (Id == 28 && B > 0) assert(Seen[Silk]);
         if (Id == 29 && B == 0) assert(Seen[121]);
-        if (Id == 29 && B == 1) assert(Seen[115] && Seen[116] != Seen[118]);
+        if (Id == 29 && B == 1) assert(Seen[115] && Seen[FirewallKind] && Seen[116] != Seen[118]);
         if (Id == 30 && B == 2) assert(Seen[Ammo] && !(Seen[PX9S] && Seen[DesertHawk]));
         H.Cells += Cells;
     }
@@ -169,17 +170,19 @@ void Survey(int Id)
     const double Travel = Approach + Walk(P, Dock);
     const double Seconds = Travel + Visit(Id) + Sale;
     std::array<int, N> Values{};
-    std::array<int, 132> Totals{};
+    std::array<int, 141> Totals{};
     int Cells = 0;
     for (int& Value : Values)
     {
         const Haul H = Draw(Id);
         Value = H.Credits;
         Cells += H.Cells;
-        for (int K = 0; K < 132; ++K) Totals[K] += H.Stacks[K];
+        for (int K = 0; K < 141; ++K) Totals[K] += H.Stacks[K];
     }
     const int Guns = Totals[PX9S] + Totals[DesertHawk];
     if (Id <= 27) assert(Totals[BankPass] > 850 && Totals[BankPass] < 1150 && Totals[PickKind]);
+    if (Id <= 27) assert(Totals[FirewallKind] > 2300 && Totals[FirewallKind] < 2700);
+    else assert(Totals[FirewallKind] == (Id == 29 ? N : 0));
     if (Id == 28 || Id == 30) assert(Totals[DrillKind] > 0);
     if (Id == 30)
     {

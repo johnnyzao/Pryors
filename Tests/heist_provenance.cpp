@@ -60,6 +60,8 @@ struct APryorsFieldCache
     void SetFurnitureState(int Value) { State=Value; }
     bool bBare=false;
     void SetBare(bool Bare) { bBare=Bare; }
+    int Exposures=0;
+    void Expose() { ++Exposures; }
     void ForceNetUpdate() { ++Updates; }
 };
 bool APryorsHouse::AddEventLoot(int Index,uint8 Kind,int Count)
@@ -95,7 +97,7 @@ static void Reservations(int SiteId,int Index,int Kind)
     B.reset();
     assert(Box.Stock.size()==1 && !Box.Updates && Site.OriginalUnits.at(1)==1);
     Mate.reset();
-    assert(Box.Stock.empty() && Box.State==2 && Box.Updates==1 && Site.OriginalUnits.empty());
+    assert(Box.Stock.empty() && Box.State==2 && Box.Updates==1 && Box.Exposures==1 && Site.OriginalUnits.empty());
 
     // Never reclaim a taken item, even if the player returned that exact ID.
     A=Prop::Acquire(Site,Box,Kind,0);
