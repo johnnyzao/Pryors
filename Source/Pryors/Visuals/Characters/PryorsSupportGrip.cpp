@@ -2,6 +2,26 @@
 #include "AnimationRuntime.h"
 #include "Misc/CommandLine.h"
 
+FQuat PryorsSupportGrip::ElbowFrame(const FReferenceSkeleton& Ref,int32 Hand,const FVector& Upper,
+    const FVector& Lower,const FQuat& Animated,double Roll,double Weight)
+{
+    const FVector Axis=Lower.GetSafeNormal();
+    const FVector Hinge=FVector::CrossProduct(Upper.GetSafeNormal(),Axis);
+    const double Share=Weight*FMath::SmoothStep(.08,.30,Hinge.Size());
+    if (Share<=0.) return Animated;
+    static const FName RightHand(TEXT("hand_r")), RightThumb(TEXT("thumb_01_r")), LeftThumb(TEXT("thumb_01_l"));
+    const int32 Thumb=Ref.FindBoneIndex(Ref.GetBoneName(Hand)==RightHand ? RightThumb : LeftThumb);
+    if (Thumb==INDEX_NONE || Ref.GetParentIndex(Thumb)!=Hand) return Animated;
+    const auto& Bind=Ref.GetRefBonePose();
+    const FVector Along=Bind[Hand].GetTranslation().GetSafeNormal();
+    const FVector Normal=FVector::CrossProduct(Along,Bind[Hand].TransformVectorNoScale(Bind[Thumb].GetTranslation()));
+    if (Normal.IsNearlyZero()) return Animated;
+    const FQuat Local=FRotationMatrix::MakeFromXZ(Along,Normal).ToQuat();
+    const FQuat World=FRotationMatrix::MakeFromXZ(Axis,Hinge).ToQuat();
+    const FQuat Goal=FQuat(Axis,FMath::DegreesToRadians(Roll))*World*Local.Inverse();
+    return FQuat::Slerp(Animated,Goal,Share).GetNormalized();
+}
+
 // The support grip first written for the camera arms (removed with the first person view on 18 Dec 2026),
 // kept for the body seen from outside: the palm under the handguard, the fingers round its far side and
 // the thumb along the near side.
@@ -99,14 +119,21 @@ namespace
         return Origin+Axis*Along+Pole*FMath::Sqrt(FMath::Max(0.,A*A-Along*Along));
     }
     // Two bones from the shoulder to Target.
-    void Reach(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Top,int32 Mid,int32 End,const FVector& Target,double Swing)
+    void Reach(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Top,int32 Mid,int32 End,const FVector& Target,double Swing,
+        double Roll=0.,double Share=0.)
     {
         FVector Reached;
         const FVector Origin=Pose[Top].GetLocation(), Elbow=Pose[Mid].GetLocation();
         const FVector Bend=Knee(Pose,Top,Mid,End,Target,Swing,Reached);
         TurnBranch(Pose,Ref,Top,FQuat::FindBetweenNormals((Elbow-Origin).GetSafeNormal(),(Bend-Origin).GetSafeNormal()));
         const FVector NowWrist=Pose[End].GetLocation();
-        TurnBranch(Pose,Ref,Mid,FQuat::FindBetweenNormals((NowWrist-Bend).GetSafeNormal(),(Reached-Bend).GetSafeNormal()));
+        FQuat Turn=FQuat::FindBetweenNormals((NowWrist-Bend).GetSafeNormal(),(Reached-Bend).GetSafeNormal());
+        if (Share>0.)
+        {
+            const FQuat Current=Pose[Mid].GetRotation();
+            Turn=PryorsSupportGrip::ElbowFrame(Ref,End,Bend-Origin,Reached-Bend,Turn*Current,Roll,Share)*Current.Inverse();
+        }
+        TurnBranch(Pose,Ref,Mid,Turn.GetNormalized());
     }
 
     // Share the wrist's turn about the forearm with the twist bones, so the wrist keeps its width.
@@ -134,7 +161,8 @@ namespace
     struct FChain { int32 Bones[3]; };
 
     void Close(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,int32 Top,int32 Mid,int32 Hand,
-        const FChain (&Fingers)[5],const FTransform& Weapon,const FSupportGrip& G,double W,bool bRight,double Away,double Lift,double Shrug,double* Miss)
+        const FChain (&Fingers)[5],const FTransform& Weapon,const FSupportGrip& G,double W,bool bRight,double Away,double Lift,double Shrug,double* Miss,
+        int32 Design,bool bRaven)
     {
         // The right hand mirrors the left one across the model's XZ plane; the model itself is not reflected.
         const double Side=bRight ? -1. : 1.;
@@ -193,7 +221,10 @@ namespace
                 for (*Miss=0.;*Miss<8. && (Gap-Barrel**Miss).Size()>Arm;) *Miss+=.05;
             }
         }
-        Reach(Pose,Ref,Top,Mid,Hand,Way,G.Swing*Side*W);
+        // Only the fore-end uses this frame. Drum, bolt and reload targets retain their own IK.
+        const double HingeRoll=Design==2 ? (bRaven ? 12. : -72.) : Design==5 ? -6. : -12.;
+        Reach(Pose,Ref,Top,Mid,Hand,Way,G.Swing*Side*W,HingeRoll*Side,
+            PryorsSupportGrip::HasHandguard(Design) && Design!=6 ? FMath::SmoothStep(.5,1.,W) : 0.);
 #if !UE_BUILD_SHIPPING
         if (Miss && G.bFixed && W>.999 && FParse::Param(FCommandLine::Get(),TEXT("LockerTest")))
             UE_LOG(LogTemp,Display,TEXT("LOCKER_PALM error=%.3f"),FVector::Distance(Pose[Hand].GetLocation(),Target));
@@ -380,9 +411,10 @@ void PryorsSupportGrip::Pistol(TArrayView<FTransform> Pose,const FReferenceSkele
     // Roll the thumb in while leaving room for the little finger below the grip.
     const double Side=bRight ? -1. : 1.;
     struct FFit { FVector Wrist, Twist; };
-    const FFit Compact=bRaven ? FFit{{-.92,4.76,.73},{-5.,-.17,-6.63}} : FFit{{-1.04,3.63,1.14},{-12.,-.7,-3.2}};
-    const FFit Heavy=bRaven ? FFit{{-.01,5.7,.47},{-6.84,-1.13,-5.49}} : FFit{{-2.19,5.62,1.66},{-10.37,7.06,-14.}};
+    const FFit Compact=bRaven ? FFit{{-.37,4.31,.73},{-5.,-.17,-6.63}} : FFit{{.61,3.58,1.54},{-12.,-.7,-3.2}};
+    const FFit Heavy=bRaven ? FFit{{.94,4.45,.67},{-6.84,-1.13,-5.49}} : FFit{{-.34,5.37,2.26},{-10.37,7.06,-14.}};
     const FFit& Fit=Design==1 ? Compact : Heavy;
+    // Leave room between the supporting index and the firing middle finger.
     const FVector Offset=Fit.Wrist*FVector(1.,Side,1.);
     const FVector Turn=Fit.Twist*FVector(Side,1.,Side);
     const FVector Wrist=Pose[Hand].GetLocation();
@@ -449,7 +481,7 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
             bFound&=Pose.IsValidIndex(Fingers[F].Bones[J]);
         }
     if (!bFound) return false;
-    Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==LockerBar ? 20. : Design==2 ? 9. : 0.,Miss);
+    Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==LockerBar ? 20. : Design==2 ? 9. : 0.,Miss,Design,bRaven);
     return true;
 }
 
@@ -614,4 +646,48 @@ void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkel
     const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
     const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
     if (Weight>0. && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(Hand)) ShareTwist(Pose,Ref,Mid,Hand,Weight);
+}
+
+#include "PryorsArmClearance.inl"
+#include "PryorsLongGunContacts.inl"
+#include "PryorsPistolContacts.inl"
+
+void PryorsSupportGrip::Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    int32 Design,double Aim,bool bRight,bool bRaven,double Weight)
+{
+    if (Design<0 || Design>=UE_ARRAY_COUNT(FiringFits) || Weight<=0.) return;
+    if (Design==3 && Aim<1.)
+    {
+        // The wide AWX stock occupies the centre of the default palm in the up carry.
+        const double Side=bRight ? 1. : -1.;
+        const FVector Seat=bRaven ? FVector(-3.,2.5*Side,2.) : FVector(-2.,3.*Side,2.);
+        Shift(Pose,Ref,Weapon.TransformVectorNoScale(Seat)*Weight*(1.-Aim),bRight);
+    }
+    if (HasHandguard(Design))
+        PryorsLongGunContacts::Apply(Pose,Ref,Weapon,Design,Aim,bRight,bRaven,Weight);
+    else
+        PryorsPistolContacts::Apply(Pose,Ref,Weapon,Design,Aim,bRight,bRaven,Weight);
+
+    // The free hand swings with the stride. Ease out only the excess lateral
+    // bend, releasing this limit before the hand takes the fore-end.
+    if (Aim>=.25) return;
+    const int32 Wrist=Ref.FindBoneIndex(bRight ? TEXT("hand_l") : TEXT("hand_r"));
+    const int32 Thumb=Ref.FindBoneIndex(bRight ? TEXT("thumb_01_l") : TEXT("thumb_01_r"));
+    const int32 Middle=Ref.FindBoneIndex(bRight ? TEXT("middle_01_l") : TEXT("middle_01_r"));
+    if (!Pose.IsValidIndex(Wrist) || !Pose.IsValidIndex(Thumb) || !Pose.IsValidIndex(Middle)) return;
+    const int32 Elbow=Ref.GetParentIndex(Wrist);
+    const auto& Bind=Ref.GetRefBonePose();
+    const FVector Axis=Bind[Wrist].GetLocation().GetSafeNormal();
+    const FVector Normal=FVector::CrossProduct(Axis,Bind[Wrist].TransformVectorNoScale(Bind[Thumb].GetLocation())).GetSafeNormal();
+    const int32 Meta=Ref.GetParentIndex(Middle);
+    const FVector Finger=Meta==Wrist ? Bind[Middle].GetLocation() : Bind[Meta].TransformPosition(Bind[Middle].GetLocation());
+    const FVector Neutral=Bind[Wrist].TransformVectorNoScale(Finger).GetSafeNormal();
+    const FVector Plane=Pose[Elbow].TransformVectorNoScale(Normal);
+    const FVector Along=Pose[Wrist].TransformVectorNoScale(Finger).GetSafeNormal();
+    const double Deviation=FMath::Asin(FVector::DotProduct(Plane,Along))-FMath::Asin(FVector::DotProduct(Normal,Neutral));
+    const double Excess=FMath::Abs(Deviation)-FMath::DegreesToRadians(17.);
+    if (Excess<=0.) return;
+    const double Correction=Excess*FMath::SmoothStep(0.,.20,Excess)*Weight*(1.-FMath::SmoothStep(0.,.25,Aim));
+    const FVector Pivot=FVector::CrossProduct(Plane,Along).GetSafeNormal();
+    if (!Pivot.IsNearlyZero()) TurnBranch(Pose,Ref,Wrist,FQuat(Pivot,FMath::Sign(Deviation)*Correction));
 }

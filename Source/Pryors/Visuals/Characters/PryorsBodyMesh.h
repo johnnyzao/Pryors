@@ -230,6 +230,10 @@ private:
     void SteadyPalms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     // How much the forearms share the turn of the hands.
     float ForearmShare=0.f;
+    FQuat PreviousForearm[2]={FQuat::Identity,FQuat::Identity};
+    uint64 LastGripFrame=0;
+    float StockPassage=0.f;
+    int32 LastGripDesign=INDEX_NONE;
     FQuat ShootRoot=FQuat::Identity;
     FPryorsFreeArm FreeArm;
     FPryorsSkinClearance SkinClearance;

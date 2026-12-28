@@ -6,6 +6,11 @@ struct FReferenceSkeleton;
 
 namespace PryorsSupportGrip
 {
+    // Orient the lower link from the elbow hinge during IK, before placing the palm.
+    FQuat ElbowFrame(const FReferenceSkeleton& Ref,int32 Hand,const FVector& Upper,const FVector& Lower,
+        const FQuat& Animated,double Roll,double Weight);
+    void Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        int32 Design,double Aim,bool bRight,bool bRaven,double Weight);
     void LongGun(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
         int32 Design,double Weight,bool bRight,bool bRaven);
     // Fit the supporting palm around the firing hand without moving the barrel.
@@ -34,6 +39,16 @@ namespace PryorsSupportGrip
     void Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
         const FVector& Knob,double Roll,double Weight);
     // Shares the turn of a finished hand with its forearm, so the wrist keeps its width.
+    void ReleaseArms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TConstArrayView<FTransform> Displayed,double Dt);
+    void SweepHands(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        const FVector& Pivot,const FQuat& Turn,bool bRight);
+    void ClearStock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        int32 Design,bool bRight,bool bRaven,double Weight,double Passage);
+    FQuat StockTurn(TConstArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
+        const FTransform& Weapon,int32 Design,bool bRight,bool Planted,TConstArrayView<FTransform> Displayed,double Dt);
+    void SettleArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
+        bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
+        TConstArrayView<FTransform> Displayed,double FrameTime);
     void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
     // Straightens the wrist of the firing hand behind the sights: the elbow swings in under the shoulder and the hand
     // turns on the grip, with the index finger on the trigger. Weapon (component space) and Design say what it holds; the model must not follow the hand.
