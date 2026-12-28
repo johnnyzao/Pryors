@@ -1,4 +1,4 @@
-# Compiles Pryors-Setup.exe. It needs only the Visual Studio Build Tools and the .NET Framework in Windows.
+# Compiles PRYORS-Setup.exe. It needs only the Visual Studio Build Tools and the .NET Framework in Windows.
 [CmdletBinding()]
 param(
     [Parameter(Mandatory)][ValidatePattern('^[\w.-]+/[\w.-]+$')][string]$Repository,

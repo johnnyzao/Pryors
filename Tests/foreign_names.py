@@ -1,5 +1,6 @@
 """Fail when a tracked file, a file name or a commit message names another game.
 
+The name this game had before December 2026 counts too.
 The names are stored only as digests, so this file does not name them either.
 Add one with: python Tests/foreign_names.py --digest "Name of the game"
 Options: --history also reads every commit message of the current branch.
@@ -21,7 +22,7 @@ d3201806f7be9116 1c03432902794a57 39f928545702b94e bb4e09eddba45ab7 361720d16538
 0fbc171018475a5d 7b957610e18d4e93 6782741cc9e63db4 0dad272f02c7ee07 13fc5f9cb250b79d 716927dccab9d981
 75f7e21f7eb908e0 6b03055f3ce6dcc7 5839bd6fc69749b1 49c646b1558b8feb 3c1401c009f9a3f0 b6a9d3b26114b88f
 beec7dc396deb327 df6c7a97cf377b2c be164ab8cbc8a08f c971663885212c91 751c4c553a4812d6
-53d6b733e2ee18d6 dd59c7ed62ef003d 21f4a28c43722fc6 9b08b6ced7f74bb7 38aad35fd4dc9bc1 cbd9c0a4d2bde3c8
+53d6b733e2ee18d6 dd59c7ed62ef003d 21f4a28c43722fc6 9b08b6ced7f74bb7 38aad35fd4dc9bc1 cbd9c0a4d2bde3c8 5ca77d4c7abbd363
 """.split())
 BINARY = {'.uasset', '.umap', '.fbx', '.blend', '.glb', '.png', '.jpg', '.jpeg', '.wav', '.ogg', '.mp3',
           '.mp4', '.zip', '.ttf', '.otf', '.ico', '.webp', '.exr', '.hdr', '.fvc', '.bin', '.woff2', '.psd', '.bgra'}

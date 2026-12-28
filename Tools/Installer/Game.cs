@@ -52,8 +52,11 @@ namespace Pryors
         public Action<string, double> Report = delegate { };
         public volatile bool Cancelled;
 
+        public readonly Migration Migration;
+
         public Game(string root, string source)
         {
+            Migration = new Migration(this);
             MoveTo(root);
             var uri = new Uri(source.EndsWith("/") ? source : source + "/");
             if (uri.Scheme != Uri.UriSchemeHttps && !uri.IsLoopback) throw new ArgumentException("source");
@@ -64,16 +67,18 @@ namespace Pryors
         public void MoveTo(string root) { Root = Path.GetFullPath(root).TrimEnd('\\'); }
 
         // Updates replace whole folders inside Root, so it must be empty or already ours.
-        static bool Ours(string root)
+        public static bool Ours(string root)
         {
             return !Directory.Exists(root) || File.Exists(Path.Combine(root, LauncherName)) || !Directory.EnumerateFileSystemEntries(root).Any();
         }
 
-        // The folder that a choice in the window stands for: "D:\Games" becomes "D:\Games\Pryors".
+        // The folder that a choice in the window stands for: "D:\Games" becomes "D:\Games\PRYORS".
         public static string Inside(string choice)
         {
             var root = Path.GetFullPath(choice);
-            return Path.GetPathRoot(root) == root || !Ours(root) ? Path.Combine(root, "Pryors") : root;
+            // The old copy stays whole until the new game opened once, so the new one goes beside it.
+            if (File.Exists(Path.Combine(root, Migration.OldLauncher))) root = Path.GetDirectoryName(root.TrimEnd('\\')) ?? root;
+            return Path.GetPathRoot(root) == root || !Ours(root) ? Path.Combine(root, "PRYORS") : root;
         }
 
         public void Claim()
@@ -97,11 +102,12 @@ namespace Pryors
         string At(string name) { return Path.Combine(Root, name); }
         string Folder { get { return At("game"); } }
         string Stamp { get { return At("version.txt"); } }
-        public const string LauncherName = "Pryors Launcher.exe";
+        public const string LauncherName = "PRYORS Launcher.exe";
         // The small Pryors.exe outside asks for Visual C++ and GameInput installers that this game does not need.
         const string Inner = @"Pryors\Binaries\Win64\Pryors.exe";
         public string Launcher { get { return At(LauncherName); } }
-        string Executable { get { return Path.Combine(Folder, Inner); } }
+        public string Executable { get { return Path.Combine(Folder, Inner); } }
+        public string Saved { get { return Path.Combine(Folder, @"Pryors\Saved"); } }
         public string Installed
         {
             get { return File.Exists(Executable) && File.Exists(Stamp) ? File.ReadAllText(Stamp).Trim() : null; }
@@ -253,13 +259,13 @@ namespace Pryors
             foreach (var folder in Directory.GetDirectories(from)) CopyTree(folder, Path.Combine(to, Path.GetFileName(folder)));
         }
 
-        static void Erase(string folder) { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
+        public static void Erase(string folder) { if (Directory.Exists(folder)) Directory.Delete(folder, true); }
 
-        bool Running()
+        public static bool Running(string name, string folder)
         {
-            foreach (var process in Process.GetProcessesByName("Pryors"))
+            foreach (var process in Process.GetProcessesByName(name))
                 using (process)
-                    try { if (process.MainModule.FileName.StartsWith(Folder + "\\", StringComparison.OrdinalIgnoreCase)) return true; }
+                    try { if (process.MainModule.FileName.StartsWith(folder + "\\", StringComparison.OrdinalIgnoreCase)) return true; }
                     catch (InvalidOperationException) { }
                     catch (System.ComponentModel.Win32Exception) { }
             return false;
@@ -267,15 +273,16 @@ namespace Pryors
 
         void RequireClosed()
         {
-            if (Running()) throw new SetupError(Lang.Of("Close the game and try again.", "Fecha o jogo e tenta de novo."));
+            if (Running("Pryors", Folder) || Migration.Running) throw new SetupError(Lang.Of("Close the game and try again.", "Fecha o jogo e tenta de novo."));
         }
 
         public void Install(Release release)
         {
             try
             {
-                RequireClosed();
                 Directory.CreateDirectory(Root);
+                Migration.Begin();
+                RequireClosed();
                 Erase(At("next"));
                 var part = Path.Combine(At("download"), release.Sha256 + ".part");
                 var need = release.Size - (File.Exists(part) ? new FileInfo(part).Length : 0) + release.Unpacked + 200000000;
@@ -284,8 +291,10 @@ namespace Pryors
                 Unpack(Download(release), At("next"));
                 RequireClosed();
                 // Settings and progress live inside the game folder, so the new version receives a copy.
-                var saved = Path.Combine(Folder, @"Pryors\Saved");
-                if (Directory.Exists(saved)) CopyTree(saved, Path.Combine(At("next"), @"Pryors\Saved"));
+                // The first one receives them from the copy with the old name.
+                var saved = Directory.Exists(Folder) ? Saved : Migration.Saved;
+                if (!Directory.Exists(Folder)) Migration.Copying();
+                if (saved != null && Directory.Exists(saved)) CopyTree(saved, Path.Combine(At("next"), @"Pryors\Saved"));
                 if (Directory.Exists(Folder))
                 {
                     Erase(At("old"));
@@ -317,8 +326,9 @@ namespace Pryors
         public void Remove()
         {
             RequireClosed();
+            Migration.Retire(true);
             foreach (var name in new[] { "game", "old", "next", "download" }) Erase(At(name));
-            foreach (var name in new[] { "version.txt", "setup.log" }) if (File.Exists(At(name))) File.Delete(At(name));
+            foreach (var name in new[] { "version.txt", "setup.log", "previous.txt" }) if (File.Exists(At(name))) File.Delete(At(name));
         }
     }
 }

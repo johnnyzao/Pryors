@@ -1,4 +1,5 @@
 #include "PryorsGuild.h"
+#include "PryorsLegacy.h"
 #include "PryorsOnline.h"
 #include "PryorsBooking.h"
 #include "Misc/Base64.h"
@@ -81,6 +82,14 @@ FString UPryorsGuild::IdentityFile()
     return FPaths::Combine(FPaths::ProjectSavedDir(),TEXT("Pryors"),TEXT("Guild.json"));
 }
 
+// The identity saved before the game changed its name is read until the first save writes the new file. The old one stays.
+FString UPryorsGuild::SavedIdentity()
+{
+    const FString File=IdentityFile();
+    const FString Previous=FPaths::Combine(FPaths::GetPath(FPaths::GetPath(File)),PryorsLegacy::Second(),TEXT("Guild.json"));
+    return !FPaths::FileExists(File) && FPaths::FileExists(Previous) ? Previous : File;
+}
+
 void UPryorsGuild::Initialize(FSubsystemCollectionBase& Collection)
 {
     Super::Initialize(Collection);
@@ -111,7 +120,7 @@ void UPryorsGuild::Initialize(FSubsystemCollectionBase& Collection)
 void UPryorsGuild::Load()
 {
     FString Text;
-    if (!FFileHelper::LoadFileToString(Text,*IdentityFile())) return;
+    if (!FFileHelper::LoadFileToString(Text,*SavedIdentity())) return;
     TSharedPtr<FJsonObject> Json;
     if (!FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) || !Json.IsValid()) return;
     if (const FString Saved=Field(Json,TEXT("url")); !Saved.IsEmpty()) Url=Saved;

@@ -50,8 +50,6 @@ Download the setup file from the [latest release](https://github.com/johnnyzao/P
 
 The installer is not digitally signed, so Windows may show a SmartScreen warning.
 
-> The files, folders and commands below still use the project's old technical name, `Pryors`.
-
 ## Multiplayer
 
 Every player needs the same version of the game.

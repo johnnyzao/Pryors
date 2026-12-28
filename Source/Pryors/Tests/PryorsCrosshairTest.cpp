@@ -1,6 +1,7 @@
 #if !UE_BUILD_SHIPPING
 #include "PryorsGallery.h"
 #include "PryorsCrosshair.h"
+#include "PryorsLegacy.h"
 #include "PryorsSettingsPanel.h"
 #include "Engine/World.h"
 #include "Kismet/KismetSystemLibrary.h"
@@ -39,13 +40,16 @@ namespace
             S.AimColor=Colour();
             const FString Code=S.Encode();
             FStyle Back;
-            if (Code.Len()!=40 || !FStyle::Decode(TEXT("Usa a minha do Pryors: ")+Code.ToLower()+TEXT(" :)"),Back)) return false;
+            if (Code.Len()!=39 || !FStyle::Decode(TEXT("Usa a minha do Pryors: ")+Code.ToLower()+TEXT(" :)"),Back)) return false;
             if (Back.Shape!=S.Shape || Back.Motion!=S.Motion || Back.Outline!=S.Outline || Back.bCentreDot!=S.bCentreDot ||
                 Back.bTee!=S.bTee || Back.bAllyWarning!=S.bAllyWarning || Back.bAimCross!=S.bAimCross ||
                 Back.Length!=S.Length || Back.Thickness!=S.Thickness || Back.Gap!=S.Gap || Back.DotSize!=S.DotSize ||
                 Back.AimSize!=S.AimSize || Back.Color!=S.Color || Back.OutlineColor!=S.OutlineColor || Back.AimColor!=S.AimColor) return false;
+            // A code shared before the game changed its name.
+            FStyle Older;
+            if (!FStyle::Decode(PryorsLegacy::First()+Code.RightChop(3),Older) || Older.Encode()!=Code) return false;
             FString Broken=Code;
-            const int32 At=Random.RandRange(4,38);
+            const int32 At=Random.RandRange(3,37);
             Broken[At]=Broken[At]=='7' ? TCHAR('8') : TCHAR('7');
             if (FStyle::Decode(Broken,Back) || FStyle::Decode(Code.LeftChop(1),Back)) return false;
         }

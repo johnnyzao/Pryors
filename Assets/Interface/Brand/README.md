@@ -1,6 +1,6 @@
 # PRYORS brand
 
-The game changed its name from Pryors to PRYORS on 26 December 2026. The player approved study 04 the same day: dripping black blackletter on a cell wall, with a steel crowbar as the stroke of the Y. The player approved the final icon the same day, after asking for the dripping paint of the first logo back. Do not redraw the logo or the icon without a new approval.
+The game has been called PRYORS since 26 December 2026. The player approved study 04 the same day: dripping black blackletter on a cell wall, with a steel crowbar as the stroke of the Y. The player approved the final icon the same day, after asking for the dripping paint of the first logo back. Do not redraw the logo or the icon without a new approval.
 
 The study, with its prompts and earlier rounds, is in `.runtime/previews/pryors-marca-01` to `pryors-marca-04`. The final icon is `b-forte.png` in `pryors-icone-05`, with its round version in `pryors-icone-06`. On Windows the player asked for a round icon and chose `1-osso` in `pryors-windows-01`, also on 26 December 2026.
 

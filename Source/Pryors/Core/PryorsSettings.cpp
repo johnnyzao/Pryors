@@ -1,4 +1,6 @@
 #include "PryorsSettings.h"
+#include "PryorsLegacy.h"
+#include "UObject/CoreRedirects.h"
 #include "PryorsDumpster.h"
 #include "PryorsOnline.h"
 #include "PryorsVoiceComponent.h"
@@ -117,6 +119,44 @@ namespace
         if (Value) GConfig->SetString(*Key.Key,*Name,**Value,GGameUserSettingsIni);
         else GConfig->RemoveKey(*Key.Key,*Name,GGameUserSettingsIni);
     }
+
+    // The game had another name until December 2026, and so had these sections. The first start copies them, before
+    // anything reads a setting. The old ones stay in the file. Copies from before that date still exist: keep this.
+    void AdoptOldSections()
+    {
+        const FString Previous=PryorsLegacy::Second()+TEXT(".");
+        static constexpr TCHAR Mark[]=TEXT("Pryors.Adopted");
+        FConfigFile* File=GConfig && !GGameUserSettingsIni.IsEmpty() ? GConfig->FindConfigFile(GGameUserSettingsIni) : nullptr;
+        bool bDone=false;
+        if (!File || (GConfig->GetBool(Mark,TEXT("Done"),bDone,GGameUserSettingsIni) && bDone)) return;
+        TArray<FString> Names;
+        File->GetKeys(Names);
+        TArray<TTuple<FString,FString,FString>> Values;
+        for (const FString& Name : Names)
+            if (const FConfigSection* Old=Name.StartsWith(Previous) ? File->FindSection(Name) : nullptr)
+                for (FConfigSection::TConstIterator It(*Old);It;++It)
+                    Values.Emplace(TEXT("Pryors.")+Name.RightChop(Previous.Len()),It.Key().ToString(),It.Value().GetSavedValue());
+        if (Values.IsEmpty()) return;
+        int32 Copied=0;
+        for (const auto& Value : Values)
+        {
+            FString Newer;
+            if (GConfig->GetString(*Value.Get<0>(),*Value.Get<1>(),Newer,GGameUserSettingsIni)) continue;
+            GConfig->SetString(*Value.Get<0>(),*Value.Get<1>(),*Value.Get<2>(),GGameUserSettingsIni);
+            ++Copied;
+        }
+        GConfig->SetBool(Mark,TEXT("Done"),true,GGameUserSettingsIni);
+        // Written now: Commit() would take values that are not on disk for values that another window removed.
+        const bool bSaved=OwnsFile() && GConfig->Flush(false,GGameUserSettingsIni);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_ADOPTED values=%d copied=%d saved=%d"),Values.Num(),Copied,int32(bSaved));
+    }
+    FDelayedAutoRegisterHelper AdoptAtStart(EDelayedRegisterRunPhase::IniSystemReady,[](){ AdoptOldSections(); });
+
+    // The workshop paint is a save game, and the file names the class that wrote it. Read the ones from before the change of name.
+    FDelayedAutoRegisterHelper OldSaves(EDelayedRegisterRunPhase::ObjectSystemReady,[]()
+    {
+        FCoreRedirects::AddRedirectList({FCoreRedirect(ECoreRedirectFlags::Type_Package,TEXT("/Script/")+PryorsLegacy::Second(),TEXT("/Script/Pryors"))},TEXT("Pryors"));
+    });
 
     // Servers skip the display subsystem but also save on exit.
     FDelayedAutoRegisterHelper ProtectAtStart(EDelayedRegisterRunPhase::EndOfEngineInit,[](){ PryorsSettings::Protect(); });

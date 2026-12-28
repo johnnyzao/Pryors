@@ -48,6 +48,8 @@ public:
 
     // Configuration and identity.
     static FString IdentityFile();
+    // Where to read it from: the file from before the change of name counts while the new one is missing.
+    static FString SavedIdentity();
     FString Url, PlayerId, Alias, Tag, PublicKey;
     bool Registered() const { return !Secret.IsEmpty(); }
     void SetUrl(const FString& Next);

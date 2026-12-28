@@ -1,4 +1,5 @@
 #include "PryorsCrosshair.h"
+#include "PryorsLegacy.h"
 #include "PryorsSettings.h"
 #include "Misc/ConfigCacheIni.h"
 #include "Misc/Crc.h"
@@ -152,10 +153,16 @@ namespace PryorsCrosshair
 
     bool FStyle::Decode(const FString& Text,FStyle& Out)
     {
+        // Codes shared before the game changed its name start with the first one and stay valid.
+        return DecodeFrom(Text,Prefix,Out) || DecodeFrom(Text,PryorsLegacy::First(),Out);
+    }
+
+    bool FStyle::DecodeFrom(const FString& Text,const FString& Start,FStyle& Out)
+    {
         const FString Source=Text.Left(4096).ToUpper();
-        constexpr int32 PrefixSize=UE_ARRAY_COUNT(Prefix)-1;
-        for (int32 From=Source.Find(Prefix,ESearchCase::CaseSensitive);From!=INDEX_NONE;
-            From=Source.Find(Prefix,ESearchCase::CaseSensitive,ESearchDir::FromStart,From+1))
+        const int32 PrefixSize=Start.Len();
+        for (int32 From=Source.Find(Start,ESearchCase::CaseSensitive);From!=INDEX_NONE;
+            From=Source.Find(Start,ESearchCase::CaseSensitive,ESearchDir::FromStart,From+1))
         {
             if (From+PrefixSize+CodeLetters>Source.Len()) return false;
             uint8 Data[CodeSize]={};

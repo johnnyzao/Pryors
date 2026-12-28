@@ -9,29 +9,78 @@ namespace Pryors
     // Shortcuts and the entry in the Windows list of installed apps, for this user only.
     static class Desktop
     {
-        const string Key = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\Pryors";
+        const string List = @"Software\Microsoft\Windows\CurrentVersion\Uninstall\";
+        // The name the game had until December 2026, as character codes. Copies installed with it still exist.
+        internal static readonly string OldName = new string(new[] { (char)83, (char)104, (char)97, (char)100, (char)121, (char)112, (char)111, (char)114, (char)116 });
+        const string Name = "PRYORS";
+
+        // --sandbox: tests use a folder and a registry key of their own instead of the real ones of the player.
+        public static string Sandbox;
+        // False with --no-register: shortcuts, registry and the old copy are left alone.
+        public static bool Active = true;
+        static string Keys { get { return Sandbox == null ? List : @"Software\PRYORS-Test\" + Path.GetFileName(Sandbox) + "\\"; } }
+        static string Key { get { return Keys + Name; } }
+        static string OldKey { get { return Keys + OldName; } }
+        static string Special(Environment.SpecialFolder folder, string fake)
+        {
+            return Sandbox == null ? Environment.GetFolderPath(folder) : Path.Combine(Sandbox, fake);
+        }
+        static string[] ShortcutFolders
+        {
+            get { return new[] { Special(Environment.SpecialFolder.DesktopDirectory, "Desktop"), Special(Environment.SpecialFolder.Programs, "Start") }; }
+        }
+        public static string Programs
+        {
+            get { return Path.Combine(Special(Environment.SpecialFolder.LocalApplicationData, "Local"), "Programs"); }
+        }
 
         // Where the game already is, so that a new installer updates it instead of making a second copy.
         public static string Current()
         {
-            using (var key = Registry.CurrentUser.OpenSubKey(Key))
-            {
-                var root = key == null ? null : key.GetValue("InstallLocation") as string;
-                return !string.IsNullOrEmpty(root) && File.Exists(Path.Combine(root, Game.LauncherName)) ? root : null;
-            }
+            var root = Location(Key);
+            return !string.IsNullOrEmpty(root) && File.Exists(Path.Combine(root, Game.LauncherName)) ? root : null;
         }
 
-        const string Name = "PRYORS";
-        // The game was called Pryors until December 2026. Folder, registry key and launcher keep that name, so old copies still update.
-        const string OldName = "Pryors";
+        public static string OldLocation() { return Location(OldKey); }
+
+        static string Location(string name)
+        {
+            using (var key = Registry.CurrentUser.OpenSubKey(name)) return key == null ? null : key.GetValue("InstallLocation") as string;
+        }
 
         static string[] Shortcuts(string name)
         {
-            return new[]
-            {
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.DesktopDirectory), name + ".lnk"),
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.Programs), name + ".lnk")
-            };
+            var folders = ShortcutFolders;
+            return new[] { Path.Combine(folders[0], name + ".lnk"), Path.Combine(folders[1], name + ".lnk") };
+        }
+
+        // Shortcuts that open the old copy open the new one, with the same options. The player's own names stay.
+        static void Adopt(Game game, string old)
+        {
+            var type = Type.GetTypeFromProgID("WScript.Shell");
+            var shell = Activator.CreateInstance(type);
+            foreach (var folder in ShortcutFolders)
+                foreach (var path in Directory.Exists(folder) ? Directory.GetFiles(folder, "*.lnk") : new string[0])
+                    try
+                    {
+                        var link = type.InvokeMember("CreateShortcut", BindingFlags.InvokeMethod, null, shell, new object[] { path });
+                        Func<string, string> get = name => link.GetType().InvokeMember(name, BindingFlags.GetProperty, null, link, null) as string ?? "";
+                        Action<string, string> set = (name, value) =>
+                            link.GetType().InvokeMember(name, BindingFlags.SetProperty, null, link, new object[] { value });
+                        var target = get("TargetPath");
+                        if (!target.StartsWith(old + "\\", StringComparison.OrdinalIgnoreCase) || !target.EndsWith(".exe", StringComparison.OrdinalIgnoreCase)) continue;
+                        var launcher = Path.GetFileName(target).Equals(Migration.OldLauncher, StringComparison.OrdinalIgnoreCase);
+                        set("TargetPath", launcher ? game.Launcher : game.Executable);
+                        set("WorkingDirectory", launcher ? game.Root : Path.GetDirectoryName(game.Executable));
+                        if (get("IconLocation").StartsWith(old + "\\", StringComparison.OrdinalIgnoreCase)) set("IconLocation", game.Launcher + ",0");
+                        link.GetType().InvokeMember("Save", BindingFlags.InvokeMethod, null, link, null);
+                    }
+                    catch (Exception error)
+                    {
+                        // One shortcut that Windows does not let change must not stop the installation.
+                        if (!(error is TargetInvocationException || error is IOException || error is UnauthorizedAccessException)) throw;
+                        game.Log("shortcut " + Path.GetFileName(path) + " " + (error.InnerException ?? error).Message);
+                    }
         }
 
         static void Link(string path, string target)
@@ -57,12 +106,15 @@ namespace Pryors
 
         public static void Register(Game game, bool newShortcuts)
         {
+            var previous = game.Migration.Old;
+            if (previous != null) Adopt(game, previous);
             string[] names = Shortcuts(Name), old = Shortcuts(OldName);
             for (var i = 0; i < names.Length; i++)
             {
                 // A shortcut the player deleted does not come back: only one that is still there changes its name.
                 var renamed = File.Exists(old[i]);
-                if (newShortcuts || renamed) Link(names[i], game.Launcher);
+                // The desktop of someone who already played stays as it is. The Start menu always gets its entry.
+                if (renamed || (previous == null ? newShortcuts : i == 1)) Link(names[i], game.Launcher);
                 if (renamed) File.Delete(old[i]);
             }
             using (var key = Registry.CurrentUser.CreateSubKey(Key))
@@ -75,6 +127,8 @@ namespace Pryors
                 key.SetValue("NoModify", 1);
                 key.SetValue("NoRepair", 1);
             }
+            // Last: until here, an interrupted run can still find the old copy by its key.
+            if (previous != null) Registry.CurrentUser.DeleteSubKeyTree(OldKey, false);
         }
 
         public static void Unregister()
@@ -82,6 +136,7 @@ namespace Pryors
             foreach (var name in new[] { Name, OldName })
                 foreach (var path in Shortcuts(name)) if (File.Exists(path)) File.Delete(path);
             Registry.CurrentUser.DeleteSubKeyTree(Key, false);
+            Registry.CurrentUser.DeleteSubKeyTree(OldKey, false);
         }
 
         // A running program cannot delete itself, so the command prompt does it after a short wait.

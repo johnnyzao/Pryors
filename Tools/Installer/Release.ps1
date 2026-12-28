@@ -53,7 +53,7 @@ if ($LASTEXITCODE) { throw 'The packaged game failed the Alpha-Tester test. Noth
 
 $out=Join-Path $root "Builds/Release/$Version"
 New-Item -ItemType Directory -Path $out -Force | Out-Null
-$name="Pryors-$Version.zip"
+$name="PRYORS-$Version.zip"
 $zip=Join-Path $out $name
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
@@ -65,13 +65,13 @@ try {
         $relative=$file.FullName.Substring($base.Length+1).Replace('\','/')
         # Saved holds the settings and progress of whoever played this copy.
         if ($relative -match '(^|/)Saved/|\.pdb$|^Manifest_') { continue }
-        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,"Pryors/$relative",'Optimal') | Out-Null
+        [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,"PRYORS/$relative",'Optimal') | Out-Null
         $unpacked+=$file.Length
     }
 } finally { $archive.Dispose() }
 $check=[IO.Compression.ZipFile]::OpenRead($zip)
 try {
-    $entry=$check.GetEntry('Pryors/Pryors/Binaries/Win64/Pryors.exe')
+    $entry=$check.GetEntry('PRYORS/Pryors/Binaries/Win64/Pryors.exe')
     if (!$entry) { throw 'Missing Alpha game executable in ZIP.' }
     $stream=$entry.Open()
     try { $packedHash=(Get-FileHash -InputStream $stream -Algorithm SHA256).Hash }
@@ -81,11 +81,11 @@ try {
 $hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
 $feed=[ordered]@{version=$Version;file=$name;sha256=$hash;size=(Get-Item -LiteralPath $zip).Length;unpacked=$unpacked} | ConvertTo-Json
 [IO.File]::WriteAllText((Join-Path $out 'latest.json'),$feed,$utf8)
-$setup=Join-Path $out 'Pryors-Setup.exe'
+$setup=Join-Path $out 'PRYORS-Setup.exe'
 & (Join-Path $PSScriptRoot 'Build-Installer.ps1') -Repository $Repository -Output $setup
 $message="**PRYORS $Version**`n"
 if ($Notes) { $message+="$Notes`n" }
-$message+="`nSe já tens o jogo, abre o atalho do jogo e ele atualiza-se sozinho.`nSe é a primeira vez, instala por aqui: https://github.com/$Repository/releases/latest/download/Pryors-Setup.exe`n"
+$message+="`nSe já tens o jogo, abre o atalho do jogo e ele atualiza-se sozinho.`nSe é a primeira vez, instala por aqui: https://github.com/$Repository/releases/latest/download/PRYORS-Setup.exe`n"
 [IO.File]::WriteAllText((Join-Path $out 'discord.txt'),$message,$utf8)
 Write-Output "READY $out"
 

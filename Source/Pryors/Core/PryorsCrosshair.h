@@ -38,10 +38,11 @@ namespace PryorsCrosshair
 
         void Clamp();
         bool operator==(const FStyle& Other) const { return Encode()==Other.Encode(); }
-        // Pryors followed by 36 letters and digits, with a checksum.
+        // PRY followed by 36 letters and digits, with a checksum.
         FString Encode() const;
         // Finds a code anywhere in the text, so a whole chat message can be pasted.
         static bool Decode(const FString& Text,FStyle& Out);
+        static bool DecodeFrom(const FString& Text,const FString& Start,FStyle& Out);
     };
 
     struct FPreset

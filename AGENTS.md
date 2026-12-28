@@ -14,7 +14,7 @@
 
 Decided by the player on 26 December 2026. These rules replace every older title, logo, icon and brand instruction.
 
-- The game is **PRYORS** (*pry* + *priors*). Use no other name for it, in the game or in documents. Folders, classes, assets and commands still carry the old technical name until the planned code rename. Do not rename those one by one, and never show that name to the player as the name of the game. City names already in signs and in-game texts stay as they are.
+- The game is **PRYORS** (*pry* + *priors*). Use no other name for it, in the game or in documents. Folders, classes, assets and commands use `Pryors`. The city is **Porto/Gaia**: it never takes the name of the game. The names the game had before December 2026 are not written anywhere. `Source/Pryors/Core/PryorsLegacy.h` and the installer recognise them only to keep the settings and copies players already have.
 - Inside the game, on objects, paints, signs, menus and the opening, the brand is always the **whole word** PRYORS. Never use the Y alone there and do not add the brand where nobody asked for it.
 - As a brand, the word always uses the approved letters with running paint and the crowbar as the Y: `Assets/Interface/Brand/LogoDark.png` on light surfaces and `LogoLight.png` on dark ones. Never type it in another typeface or generate new letters. Running text, the window title and documents use normal text.
 - The Y icon is only for the program icon, the installer and Discord. `Icon.png` is the official one, `IconRound.png` is for Discord and other round crops, and `IconWindows.png`, a round bone disc, is the Windows icon in every size. See the [brand files](Assets/Interface/Brand/README.md).
@@ -28,7 +28,7 @@ Decided by the player on 28 December 2026. Mandatory for every agent and subagen
 - Never name, link, quote or compare with another game, its mods, servers, tools, data or fan pages. This covers code, comments, tests, documents, skills, assets, file names, prompts, previews, commit messages, tags and release notes.
 - Never bring in files, sounds, models, textures, values, curves or keys taken from another game, not even to measure them inside the project.
 - Describe the result PRYORS wants, in its own words and with its own numbers. If the player mentions a game in the conversation, write down only the decision.
-- Before every commit run `python -B Tests/foreign_names.py`. It must pass. If a name is missing from it, add its digest, never the name.
+- Before every commit run `python -B Tests/foreign_names.py`. It must pass, and it also finds the name the game had before. If a name is missing from it, add its digest, never the name.
 - If one slips in, tell the player before pushing. A later commit does not remove it from the history.
 
 ## Required reading per task

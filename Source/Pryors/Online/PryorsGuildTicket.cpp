@@ -81,7 +81,7 @@ FString PryorsGuildTicket::TrustedKey()
 {
     FString Text,Key;
     TSharedPtr<FJsonObject> Json;
-    if (FFileHelper::LoadFileToString(Text,*UPryorsGuild::IdentityFile()) &&
+    if (FFileHelper::LoadFileToString(Text,*UPryorsGuild::SavedIdentity()) &&
         FJsonSerializer::Deserialize(TJsonReaderFactory<>::Create(Text),Json) && Json.IsValid())
         Json->TryGetStringField(TEXT("key"),Key);
     return Key;

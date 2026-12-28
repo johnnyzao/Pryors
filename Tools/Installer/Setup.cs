@@ -203,9 +203,11 @@ namespace Pryors
             game.Recover();
             var first = game.Installed == null;
             var release = game.Latest();
-            if (release.Version == game.Installed) return;
-            game.Install(release);
+            if (release.Version != game.Installed) game.Install(release);
+            // While the old copy is there, every start repeats the registration, in case the first one was interrupted.
+            else if (game.Migration.Old == null) return;
             if (register) Desktop.Register(game, first);
+            game.Migration.Retire(false);
         }
 
         static string Value(List<string> args, string name, string fallback)
@@ -234,22 +236,35 @@ namespace Pryors
         }
 
         // --silent: no window, the result is the exit code. --no-register: no shortcuts or registry.
-        // --dir and --source replace the folder and the feed. Tests/Installer.ps1 uses all of them.
+        // --dir and --source replace the folder and the feed. --sandbox: a folder that stands for the
+        // desktop, the Start menu, the programs and the registry. Tests/installer.py uses all of them.
         [STAThread]
         static int Main(string[] line)
         {
             var args = new List<string>(line);
             var self = Assembly.GetExecutingAssembly().Location;
-            var launcher = Path.GetFileName(self) == "Pryors Launcher.exe";
-            var root = Value(args, "--dir", launcher ? Path.GetDirectoryName(self) : Desktop.Current() ??
-                Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData), @"Programs\Pryors"));
+            var launcher = Path.GetFileName(self) == Game.LauncherName;
+            Desktop.Sandbox = Value(args, "--sandbox", null);
+            Desktop.Active = !args.Contains("--no-register");
+            if (args.Contains("--sandbox") && Desktop.Sandbox == null) return 4;
+            var root = Value(args, "--dir", launcher ? Path.GetDirectoryName(self) : Desktop.Current() ?? Migration.Destination());
             bool silent = args.Contains("--silent"), register = !args.Contains("--no-register"), only;
             Application.EnableVisualStyles();
             Application.SetCompatibleTextRenderingDefault(false);
             var game = new Game(root, Value(args, "--source", Feed.Url));
-            using (new Mutex(true, @"Local\Pryors-Setup", out only))
+            using (new Mutex(true, Desktop.Sandbox == null ? @"Local\PRYORS-Setup" : @"Local\PRYORS-Setup-Test", out only))
+            using (var before = new Mutex(false, Desktop.Sandbox == null ? @"Local\" + Desktop.OldName + "-Setup" : @"Local\PRYORS-Setup-Test-Old"))
             {
                 if (!only) return 3;
+                // The launcher with the old name may be in the middle of an update. It also must not start one now.
+                bool free;
+                try { free = before.WaitOne(0); }
+                catch (AbandonedMutexException) { free = true; }
+                if (!free)
+                {
+                    if (!silent) MessageBox.Show(Lang.Of("Close the old launcher and try again.", "Fecha o launcher antigo e tenta de novo."), "PRYORS");
+                    return 3;
+                }
                 if (args.Contains("--uninstall")) return Uninstall(game, silent, register);
                 if (silent)
                 {
