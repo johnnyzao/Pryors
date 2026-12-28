@@ -10,7 +10,10 @@ namespace
 {
     constexpr int32 DownClipContacts=6;
     const TCHAR* const DownClipFiles[]={TEXT("fall"),TEXT("downed"),TEXT("front"),TEXT("back"),TEXT("left"),TEXT("right"),
-        TEXT("syringe"),TEXT("rise"),TEXT("revive_downed"),TEXT("revive_helper"),TEXT("lift_downed"),TEXT("lift_helper"),TEXT("syringe_gasp")};
+        TEXT("syringe"),TEXT("rise"),TEXT("syringe_gasp"),
+        TEXT("rest_f"),TEXT("rest_m"),TEXT("revive_patient_f"),TEXT("revive_patient_m"),TEXT("rise_helped_f"),TEXT("rise_helped_m"),
+        TEXT("revive_stand_f"),TEXT("revive_stand_m"),TEXT("revive_low_f"),TEXT("revive_low_m"),
+        TEXT("help_stand_f"),TEXT("help_stand_m"),TEXT("help_low_f"),TEXT("help_low_m")};
     TAutoConsoleVariable<int32> CVarDownSyringe(TEXT("Pryors.Syringe"),1,TEXT("0: original syringe, 1: GASPALS v6"));
     static_assert(UE_ARRAY_COUNT(DownClipFiles)==int32(PryorsDownClip::EClip::Num),"One file per clip");
 
