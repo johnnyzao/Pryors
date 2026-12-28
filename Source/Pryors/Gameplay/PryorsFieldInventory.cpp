@@ -1721,7 +1721,9 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
     const bool bThief=PryorsRoles::CanRob(*Runner);
-    bool bForbidden=false,bLoot=false;
+    bool bForbidden=false;
+    const int32 Limit=Shelf->PickupSize();
+    int32 Picked=0;
     auto Pack=FieldPack;
     TArray<int32> Plan;
     TArray<int32> Targets;
@@ -1734,12 +1736,11 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     else Targets=Shelf->Sweep(Runner->LeftHold());
     for (const int32 Id:Targets)
     {
-        // Each action takes one visible item or stack.
-        if (bLoot) break;
         // Decoration needs no room.
         if (Id<0) { Plan.Add(Id); continue; }
         const auto* Lying=Find(Shelf->Stock,Id);
         if (!Lying) continue;
+        if (Picked>=Limit) break;
         auto Item=*Lying;
         if (!bThief && IsValuable(Item.Kind)) { bForbidden=true; continue; }
         // Larger cash stacks stay on display until the next pickup.
@@ -1766,10 +1767,10 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
         }
         if (Item.Count) Insert(Pack,Item,INDEX_NONE,FieldPackCells());
         if (Item.Kind==Cash) Money-=Portion;
-        bLoot=true;
+        ++Picked;
         Plan.Add(Id);
     }
-    if (!bLoot)
+    if (!Picked)
     {
         CityNotice(bForbidden ? TEXT("Only the thief can collect valuables to extract") : TEXT("The item does not fit there"),true);
         return;
@@ -1791,19 +1792,17 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     ShelfTurn=bGoesOn ? ShelfTurn+1 : 0;
     if (!bGoesOn) ShelfSince=Runner->Clock();
     TArray<uint8> Kinds;
-    for (int32 I=0;I<PryorsLootReveal::ReachStrokes(ShelfPlan.Num());++I)
-    {
-        const auto* Lying=Find(Shelf->Stock,ShelfPlan[PryorsLootReveal::FirstOf(I,ShelfPlan.Num())]);
-        Kinds.Add(Lying ? Lying->Kind : 0);
-    }
-    Runner->ShowSweep(uint8(FMath::Min(ShelfPlan.Num(),255)),Shelf->IsCart(),Kinds);
+    // Each accepted request is one hand contact, regardless of the number of items.
+    for (const int32 Id:ShelfPlan)
+        if (const auto* Lying=Find(Shelf->Stock,Id)) { Kinds.Add(Lying->Kind); break; }
+    Runner->ShowSweep(1,Shelf->IsCart(),Kinds);
     AwaitShelf();
 }
 
 // Each object leaves as the hand gets to it.
 void APryorsPlayerController::AwaitShelf()
 {
-    const double Wait=ShelfSince+PryorsLootReveal::LeaveAt(ShelfNext,ShelfPlan.Num())+
+    const double Wait=ShelfSince+PryorsLootReveal::ShelfContact(ShelfNext,ShelfPlan.Num())+
         ShelfTurn*PryorsLootReveal::ReachCycle-ShelfRunner->Clock();
     GetWorldTimerManager().SetTimer(ShelfTimer,this,&APryorsPlayerController::AdvanceShelf,FMath::Max(.001f,float(Wait)),false);
 }
