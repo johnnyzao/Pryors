@@ -1,4 +1,5 @@
 #include "PryorsMatine.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsFilm.h"
 #include "PryorsMatinePlan.h"
 #include "PryorsBodyMesh.h"
@@ -739,6 +740,7 @@ void PryorsMatine::Build(UWorld& World,const FString& Owner)
     Seats(Yard);
     TicketBooth(Yard);
     Marquee(Yard);
+    PryorsSceneryDetail::Register(*Actor);
     // The mesh of a body looks along its Y, so it turns a quarter less than what she faces.
     const FSpot Place=PryorsMatinePlan::At(Bar,-2.55,-2.02);
     Seller(*Actor,FTransform(FRotator(0,180-FMath::RadiansToDegrees(Bar.Turn)-90,0),Point(Place.X,Place.Y,BarFloor)));

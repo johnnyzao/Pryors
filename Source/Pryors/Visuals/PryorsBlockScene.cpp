@@ -1,4 +1,5 @@
 #include "PryorsBlockScene.h"
+#include "PryorsSceneryDetail.h"
 #include "Components/BoxComponent.h"
 #include "PryorsBlockShop.h"
 #include "PryorsBlock.h"
@@ -242,6 +243,7 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
                     Part->SetForcedLodModel(1);
         }
         PryorsTestBushes::Build(*Owner);
+        PryorsSceneryDetail::Register(*Owner);
         if (World->GetNetMode()!=NM_DedicatedServer)
             World->SpawnActor<APryorsTurntable>(Origin+APryorsTurntable::Place,FRotator::ZeroRotator);
         return;

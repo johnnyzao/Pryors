@@ -1,4 +1,5 @@
 ﻿#include "PryorsPort.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsMaps.h"
 
 #include "PryorsCity.h"
@@ -20,11 +21,13 @@ namespace
 
     // The street kit is decorative. Keep its light arm out of the vehicle hull
     // and build only the two upright sections from Tools/foz_parts.py.
-    void AddStreetLampCollision(UWorld& World)
+    void PrepareStreetBatches(UWorld& World)
     {
         if (!PryorsMaps::IsCity(&World)) return;
+        TArray<AActor*> Scenery;
         for (TActorIterator<APryorsScenery> It(&World);It;++It)
         {
+            if (It->ActorHasTag(TEXT("FozWorld"))) Scenery.Add(*It);
             auto* Lamps=It->Pieces.Get();
             if (!Lamps || !Lamps->GetStaticMesh() || Lamps->GetStaticMesh()->GetFName()!=TEXT("SM_Street_Post")) continue;
             It->SetActorEnableCollision(true);
@@ -51,6 +54,7 @@ namespace
                 AddSection(17.,72.,650.);
             }
         }
+        PryorsSceneryDetail::Register(Scenery);
     }
 
     const FBox QuayZone(FVector(15000, -175, 45), FVector(15500, 175, 180));
@@ -105,7 +109,7 @@ void PryorsPort::Build(UWorld* World)
     Root->SetMobility(EComponentMobility::Static);
     Owner->SetRootComponent(Root);
     Root->RegisterComponent();
-    AddStreetLampCollision(*World);
+    PrepareStreetBatches(*World);
 
     TMap<FName, UMaterialInterface*> Materials;
     // Authored once in Bay coordinates, then stood wherever this map has a shop or a quay.

@@ -1,4 +1,5 @@
 #include "PryorsNeighbourhood.h"
+#include "PryorsSceneryDetail.h"
 #include "PryorsNeighbourhoodLand.h"
 #include "PryorsHomeRooms.h"
 #include "PryorsNeighbourhoodSpots.h"
@@ -2163,6 +2164,7 @@ namespace PryorsNeighbourhoodPlan::Built
         Actor->Tags.Add(FName(*PlotTag(Plot)));
         FSite Site{*Actor};
         House(Site,Drawn[Plot],Plot,bRaided,bRaided);
+        PryorsSceneryDetail::Register(*Actor);
         UE_LOG(LogTemp,Display,TEXT("PRYORS_NEIGHBOURHOOD trial=%d raided=%d pieces=%d"),Plot,bRaided,Site.Pieces);
     }
 }
@@ -2283,6 +2285,7 @@ void PryorsNeighbourhood::Build(UWorld& World)
         else House(Site,bOwn ? Living : int32(Drawn[I]),I,bOwn);
     }
     House(Site,Owner,Plots,bOwner);
+    PryorsSceneryDetail::Register(*Actor);
     ShowName(World);
     ShowDevices(World);
     ShowDoors(World,FPryorsHomeDoors::Saved());
