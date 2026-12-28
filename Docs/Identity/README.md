@@ -140,6 +140,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Porto squares, approved 28 December 2026.** Keep the [six pairs of views](../../Assets/Maps/PortoGaia/Squares/README.md) on the original slopes. Praça da Ribeira opens towards the quay, with granite strips and bollards. Largo de São Domingos has a diagonal crossing and a corner grove. Praça da Batalha keeps an open centre between two rows of trees. Largo Miguel Bombarda has long bands parallel to the river. Largo de Santa Marinha has a garden along one side. Largo Joaquim Magalhães has two offset planted islands. The surrounding study buildings are illustrative. Preserve the actual streets and buildings.
+
 - **Ponte Luís I**, approved 28 December 2026. Both decks carry ordinary road traffic. Use matte grey asphalt with light tyre wear, restrained white markings, stone paving and granite kerbs. Keep the arch, lattice and parapets in matte dark grey painted iron with wear at the joints. Granite piers show runoff along the joints.
 
 - **Porto exits.** The player approved three broad matte white chevrons pointing out of town before the existing departure line on each of the six outer bridges. Keep light tyre wear, no glow or lettering. Both decks of Ponte Luís I stay clear.
