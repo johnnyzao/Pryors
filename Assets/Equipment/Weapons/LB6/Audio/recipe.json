@@ -1,0 +1,106 @@
+{
+ "approved": "2026-12-27",
+ "Shot": {
+  "proposal": "Direto",
+  "take": "sl6c_3",
+  "tone": 1,
+  "decay_ms": 350,
+  "seconds": 0.7,
+  "body": {
+   "take": "sl6c_3",
+   "tone": 1,
+   "decay_ms": 375,
+   "share": 0.4
+  },
+  "layer": {
+   "take": "sl6a_1",
+   "db": -4,
+   "highpass": 900
+  },
+  "heard_db": -11.8
+ },
+ "Empty": {
+  "proposal": "Direto",
+  "take": "dl6d_2",
+  "tone": 0,
+  "decay_ms": 45,
+  "return": "dl6c_2",
+  "return_at": 0.18,
+  "return_db": -16,
+  "heard_db": -20
+ },
+ "Reload": {
+  "proposal": "Direto",
+  "cycle": 1.32,
+  "tail": 0.14,
+  "heard_db": -13.9,
+  "contacts": [
+   {
+    "at": 0.3036,
+    "layers": [
+     {
+      "take": "ol6a_2",
+      "tone": -1,
+      "tail": 0.11,
+      "db": -4
+     }
+    ]
+   },
+   {
+    "at": 0.9372,
+    "layers": [
+     {
+      "take": "il6b_2",
+      "tone": 0,
+      "tail": 0.15,
+      "db": 0
+     }
+    ]
+   }
+  ]
+ },
+ "takes": {
+  "dl6c_2": {
+   "id": "VIuFV9TFyJUS0sWfhkai",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loud mechanical trigger click, once, hard plastic and steel snap, close-mic, dry"
+  },
+  "dl6d_2": {
+   "id": "tL0H5tyjZNAtWuXhltX0",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loud rifle hammer drop, once, compact metallic clack, close-mic, dry"
+  },
+  "il6b_2": {
+   "id": "sIn5c8SsBicu1xShCpNm",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Heavy magazine slaps into a rifle well, once, tight thud and click, close-mic, dry"
+  },
+  "ol6a_2": {
+   "id": "sZgi3JHxj6RQf9Kz2bSr",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Long rifle magazine released, once, polymer and steel click, close-mic, dry"
+  },
+  "sl6a_1": {
+   "id": "Qy0hlDQS40fC3Oz9w0OJ",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Bullpup light machine gun single shot, once, crisp rifle crack with a firm chest punch, close-mic, dry"
+  },
+  "sl6c_3": {
+   "id": "0o1dCYHgIk4JqkmYlzVi",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Squad support rifle fires one round, once, dense muzzle blast with a quick metallic action knock, close-mic, dry"
+  }
+ }
+}
