@@ -8,6 +8,53 @@
 #include "UObject/ObjectSaveContext.h"
 #endif
 
+#if WITH_LIVE_CODING
+#include "HAL/PlatformProcess.h"
+#include "ILiveCodingModule.h"
+#include "Misc/App.h"
+#include "Misc/CoreDelegates.h"
+#include "Misc/Paths.h"
+#include "Windows/WindowsHWrapper.h"
+
+// Every open game of this project shares one Live Coding console. If the console dies while a game is still
+// open, the engine makes each new game wait for it with no time limit, and that game can never end: the exit
+// waits for the same thread. Each stuck process also keeps the dead console registered for the next one.
+// Wake that wait before the engine shuts down. The names come from the engine's LC_PrimitiveNames.cpp.
+static void ReleaseDeadLiveCodingConsole()
+{
+    const auto* LiveCoding=FModuleManager::GetModulePtr<ILiveCodingModule>(LIVE_CODING_MODULE_NAME);
+    if (!LiveCoding || LiveCoding->HasStarted()) return;
+    const FString Root=FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()).ToLower();
+    const FString Group=FString::Printf(TEXT("UE_%s_0x%08x_UE_LC"),FApp::GetProjectName(),GetTypeHash(Root));
+    uint32 Console=0;
+    if (const HANDLE Memory=OpenFileMappingW(FILE_MAP_READ,0,*(Group+TEXT("_NSM"))))
+    {
+        if (const void* View=MapViewOfFile(Memory,FILE_MAP_READ,0,0,sizeof(Console)))
+        {
+            Console=*static_cast<const uint32*>(View);
+            UnmapViewOfFile(View);
+        }
+        CloseHandle(Memory);
+    }
+    // No console yet, or one that is alive and will answer. Windows can give a dead console's id to another program.
+    if (!Console || (FPlatformProcess::IsApplicationRunning(Console)
+        && FPlatformProcess::GetApplicationName(Console).Contains(TEXT("LiveCodingConsole")))) return;
+    const HANDLE Ready=OpenEventW(SYNCHRONIZE|EVENT_MODIFY_STATE,0,*(Group+TEXT("_SR")));
+    if (!Ready) return;
+    UE_LOG(LogTemp,Display,TEXT("Live Coding console %u is gone. Releasing the games that wait for it."),Console);
+    // Each signal wakes a single waiting game. A signal nobody took means that none is left.
+    for (int32 Try=0;Try<50;++Try)
+    {
+        SetEvent(Ready);
+        FPlatformProcess::Sleep(.02f);
+        if (WaitForSingleObject(Ready,0)==WAIT_OBJECT_0) break;
+    }
+    CloseHandle(Ready);
+    // Let the engine's own start task finish before its module goes away.
+    for (int32 Try=0;Try<100 && !LiveCoding->HasStarted();++Try) FPlatformProcess::Sleep(.02f);
+}
+#endif
+
 #if WITH_EDITOR && PLATFORM_WINDOWS
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -48,6 +95,9 @@ class FPryorsGameModule final : public FDefaultGameModuleImpl
     virtual void StartupModule() override
     {
         FDefaultGameModuleImpl::StartupModule();
+#if WITH_LIVE_CODING
+        FCoreDelegates::OnEnginePreExit.AddStatic(&ReleaseDeadLiveCodingConsole);
+#endif
 #if PLATFORM_WINDOWS
         FCoreDelegates::OnFEngineLoopInitComplete.AddStatic(&ShowGameIcon);
 #endif
