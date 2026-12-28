@@ -5,6 +5,8 @@
 #include "PryorsMarket.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsMaps.h"
+#include "PryorsRiver.h"
+#include "PryorsHomeStore.h"
 #include "PryorsCar.h"
 #include "PryorsVault.h"
 #include "PryorsRoles.h"
@@ -283,6 +285,13 @@ void APryorsPlayerController::ShowStatement(const PryorsCity::FBase& Next,int32 
     UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY payout=%d saved=1 credits=%d value=%d pack=%d"),Job,Wallet.Credits,Value,Wallet.Pack);
     if (Job==-2 && Value>0) PryorsSfx::PurchaseCue(this);
     if (Job==-2 && Value==-PryorsRoles::SalaryPay) CityNotice(FString::Printf(TEXT("Police salary   +%d"),-Value));
+    if (Job==-9)
+    {
+        if (GetNetMode()!=NM_ListenServer)
+            UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
+        else bRiverLeaving=false;
+        return;
+    }
     if (Job<0) return;
     if (Job==PryorsCity::Thief && GetNetMode()!=NM_ListenServer)
     {
@@ -357,6 +366,7 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
     if (PS->Profile!=Thief) return false;
     if (auto* Box=Cast<APryorsConsignment>(Target); Box && Box->CanTake(*Player))
     {
+        if (!PC->CanPickUpNow()) return true;
         // Simulate the same insertion order as SyncFieldPack, including fragmented rows.
         PC->FieldTick(*Player);
         auto Grid=PC->SeizablePack();
@@ -374,6 +384,7 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
             PC->CityNotice(TEXT("No space for the goods"),true);
             return true;
         }
+        PC->RecordPickup();
         PC->Watches+=W;
         PC->Cloth+=C;
         PC->FieldTick(*Player);
@@ -385,6 +396,70 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
         return true;
     }
     return false;
+}
+
+bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
+{
+    if (bRiverLeaving) return true;
+    APryorsCar* Car=Runner.Ride.Get();
+    if (!Car || !HasAuthority() || !bFieldReady || Runner.Out() ||
+        VaultSale || VaultPicks || !Car->Running() || !PryorsMaps::IsTwin(GetWorld()))
+    {
+        RiverVehicle.Reset();
+        return false;
+    }
+    const double Now=GetWorld()->GetTimeSeconds();
+    const FVector Position=Car->GetActorLocation();
+    const bool Leaving=RiverVehicle.Get()==Car && Now-RiverTime<=.5 &&
+        PryorsRiver::Crossed(RiverPrevious,Position);
+    RiverVehicle=Car;
+    RiverTime=Now;
+    RiverPrevious=Position;
+    if (!Leaving) return false;
+
+    using namespace PryorsFieldGrid;
+    auto Next=Wallet;
+    const bool Driver=Car->Driver==&Runner;
+    const auto Store=[&Next](const auto& Items)
+    {
+        for (const auto& Item:Items)
+            if (!Item.bPersonal && IsValuable(Item.Kind) && !PryorsHomeStore::StoreCargo(Next,Item)) return false;
+        return true;
+    };
+    const auto AddGoods=[&Next](uint8 Kind,int32 Count)
+    {
+        for (int32 I=0;I<Count;++I)
+        {
+            FPryorsFieldItem Item;
+            Item.Kind=Kind;
+            Item.Count=1;
+            if (!PryorsHomeStore::StoreCargo(Next,Item)) return false;
+        }
+        return true;
+    };
+    const auto Before=Wallet;
+    bool Fits=Store(FieldPack) && (!Driver || Store(Car->FieldStock)) &&
+        AddGoods(Silk,Cloth) && AddGoods(Watch,Watches);
+    if (Fits)
+    {
+        Wallet=Next;
+        Fits=TakeHome(Runner,false);
+    }
+    if (!Fits || !TakeHome(Runner,true))
+    {
+        Wallet=Before;
+        CityNotice(TEXT("No room at home for what you carry. Drop something first."));
+        return false;
+    }
+    bRiverLeaving=true;
+    const auto Cargo=[](const FPryorsFieldItem& Item){return !Item.bPersonal && IsValuable(Item.Kind);};
+    FieldPack.RemoveAll(Cargo);
+    // The local cash pouch already has its own persistent balance.
+    if (Driver) Car->FieldStock.RemoveAll(Cargo);
+    Cloth=Watches=0;
+    if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->SaveDeparture(*this);
+    else Statement(Wallet.Encode(),-9,0);
+    return true;
 }
 
 void APryorsGameMode::TradeStep()
@@ -401,7 +476,7 @@ void APryorsGameMode::TradeStep()
         }
         auto* Runner=Cast<APryorsCharacter>(It->GetPawn());
         It->Shift.Step(*It,GS,It->GetPlayerState<APryorsPlayerState>(),Runner);
-        if (!Runner) continue;
+        if (!Runner || It->bRiverLeaving) continue;
         if (!It->bAskedForBase)
         {
             It->bAskedForBase=true;
@@ -419,6 +494,7 @@ void APryorsGameMode::TradeStep()
             It->TradeTick(Runner);
         It->FieldTick(*Runner);
         if (!It->bHasBase || It->bVaultRejected) continue;
+        if (GS && !GS->Block && Holder.Get()!=Runner && It->LeavePorto(*Runner)) continue;
         const FVector Here=Runner->GetActorLocation();
         // Goods alone can be sold at the side desk or in the main extraction strip.
         // The bank case always uses the central delivery lane.

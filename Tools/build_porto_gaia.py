@@ -32,6 +32,12 @@ actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
 listings = ue.GeometryScript_PolygonList
 
 
+RIVER = CITY == "PortoGaia"
+if RIVER:
+    if "-portovalidation" in ue.SystemLibrary.get_command_line().lower():
+        MAP = "/Game/Developers/PortoValidation"
+    ART = "/Game/Pryors/Art/PortoGaia/River/"
+
 def load(path):
     asset = assets.load_asset(path)
     if not asset:
@@ -305,9 +311,13 @@ def build():
     if not world.get_path_name().startswith(MAP):
         raise RuntimeError("Mapa errado: " + world.get_path_name())
     world.get_world_settings().set_editor_property("default_game_mode", ue.PryorsGameMode.static_class())
-    soil()
-    volumes()
-    markers()
+    if RIVER:
+        from porto_river import assemble
+        assemble(globals())
+    else:
+        soil()
+        volumes()
+        markers()
     illuminate(lambda cls, label, x=0, y=0, z=0, pitch=0, yaw=0: spawn(cls, label, x, y, z, pitch, yaw))
     actors.select_nothing()
     if not levels.save_current_level():

@@ -31,6 +31,7 @@ public:
     // The wallet changed. Everybody with changes goes in the same message.
     void Save();
     // With whatever else happens until the next tick.
+    void SaveDeparture(APryorsPlayerController& Player);
     void SaveSoon() { NextSave=0; }
     void Note(APryorsPlayerController& Player,const TArray<FIntPoint>& Notes);
     void Trust(APryorsPlayerController& Player,bool bDone);
@@ -48,6 +49,7 @@ private:
     {
         FString Player,Id,Kit;
         TArray<uint8> LastStreet;
+        int32 ExitSequence=0;
         int32 Seq=0;
         int32 Credits=0;        // what the service has once the queue is empty
         int64 Sold=0;

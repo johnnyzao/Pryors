@@ -9,6 +9,8 @@ namespace PryorsHomeStore
 
     // Weapons, ammunition, supplies, tools and equipment. Never money, loot the dock buys, keys or police files.
     bool Keeps(uint8 Kind);
+    // Departure only. Unsold items return in the backpack on the next visit.
+    bool StoreCargo(PryorsCity::FBase& Base,FPryorsFieldItem Item);
     bool Any(const PryorsCity::FBase& Base);
     // Puts an object that arrived from the city away: in the storage first, then in the backpack. All of it or nothing.
     bool Arrive(PryorsCity::FBase& Base,FPryorsFieldItem Item);

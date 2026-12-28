@@ -12,7 +12,7 @@ namespace PryorsFilm
 {
     struct FTitle { int32 First, End; const TCHAR* Text; };
     inline constexpr FTitle Titles[]={
-        {63,102,TEXT("Everyone in Porto/Gaia\nhas priors.")},
+        {63,102,TEXT("Everyone in Porto\nhas priors.")},
         {202,244,TEXT("Raven.\nOne lie, eleven years.")},
         {262,294,TEXT("Hush.\nOne lie, thirteen years.")},
         {301,330,TEXT("So they pry.")},

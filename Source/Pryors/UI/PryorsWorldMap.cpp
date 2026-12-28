@@ -16,7 +16,7 @@ namespace
 
     struct FPlace { const TCHAR* Name; const TCHAR* Going; EResult Result; };
     const FPlace Places[PlaceCount] = {
-        {TEXT("Porto/Gaia"), TEXT("Entering Porto/Gaia"), EResult::EnterTwin},
+        {TEXT("Porto"), TEXT("Entering Porto"), EResult::EnterTwin},
         {TEXT("Marina"), TEXT("Entering the Marina"), EResult::EnterMarina},
         {TEXT("My Base"), TEXT("Entering base"), EResult::EnterHome},
         {TEXT("TestZone"), TEXT("Entering TestZone"), EResult::EnterTestZone},

@@ -112,6 +112,11 @@ public:
     void LetGoOfRecords();
     int32 VaultPicks=0;
     int32 VaultSale=0;
+    TWeakObjectPtr<class APryorsCar> RiverVehicle;
+    FVector RiverPrevious=FVector::ZeroVector;
+    double RiverTime=-1.;
+    bool bRiverLeaving=false;
+    bool LeavePorto(APryorsCharacter& Runner);
     UFUNCTION(Server,Reliable) void ServerVaultResult(int32 Operation,bool Saved);
     void DeliverReservedPicks(APryorsCharacter& Runner);
     TWeakObjectPtr<class APryorsCar> GarageVehicle;

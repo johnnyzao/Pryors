@@ -323,7 +323,7 @@ void APryorsGallery::GuildGo()
     GuildPage.bAsked=false;
     if (S.SquadLeader==Guild->PlayerId)
     {
-        Status=TEXT("Opening Porto/Gaia for your squad…");
+        Status=TEXT("Opening Porto for your squad…");
         UGameplayStatics::OpenLevel(this,FName(PryorsMaps::TwinPath),true,TEXT("listen")+Options);
     }
     else

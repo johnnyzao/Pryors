@@ -337,6 +337,16 @@ void UPryorsProgress::Save()
     if (!Players.IsEmpty()) Push(Players);
 }
 
+void UPryorsProgress::SaveDeparture(APryorsPlayerController& Player)
+{
+    if (auto* Visit=Visits.Find(&Player))
+    {
+        if (Visit->ExitSequence) return;
+        Visit->ExitSequence=Visit->Seq+1;
+        Push({Entry(Player,*Visit,false)});
+    }
+}
+
 void UPryorsProgress::Leave(APryorsPlayerController& Player)
 {
     FVisit* Visit=Visits.Find(&Player);
@@ -464,6 +474,27 @@ void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
         const TArray<TSharedPtr<FJsonValue>>* Ignored=nullptr;
         if (Json && Json->TryGetArrayField(TEXT("ignored"),Ignored))
             for (const auto& Value : *Ignored) ForgetFile(Value->AsString(),false);
+        // Match the exact acknowledged visit and sequence even if other visits are queued.
+        const TArray<TSharedPtr<FJsonValue>>* Records=nullptr;
+        if (Json && Json->TryGetArrayField(TEXT("players"),Players) &&
+            Sent.Body->TryGetArrayField(TEXT("players"),Records))
+            for (auto& [Who,Visit]:Visits)
+            {
+                auto* Player=Who.Get();
+                if (!Player || !Visit.ExitSequence || Player->bVaultRejected) continue;
+                const bool Matched=Records->ContainsByPredicate([&](const auto& Row)
+                {
+                    const auto Object=Row->AsObject();
+                    return Object && Object->GetStringField(TEXT("visit"))==Visit.Id &&
+                        Object->GetNumberField(TEXT("seq"))==Visit.ExitSequence;
+                });
+                if (Matched && Players->ContainsByPredicate([&](const auto& Row)
+                    { return Row->AsObject() && Row->AsObject()->GetStringField(TEXT("player"))==Visit.Player; }))
+                {
+                    Visit.ExitSequence=0;
+                    Player->ClientOnline(Player->Wallet.Encode(),-9,0);
+                }
+            }
         if (!Queue.IsEmpty() || !Json || !Json->TryGetArrayField(TEXT("players"),Players)) return;
         // Money that came from outside the match, such as a ransom.
         for (const auto& Value : *Players)

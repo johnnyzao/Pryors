@@ -32,7 +32,7 @@ PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a smal
 - The brand is always the approved picture, `LogoLight.png` or `LogoDark.png`. Never type it in a font, redraw it or generate new letters.
 - Inside the game use the **whole word**. The Y alone is only for the program icon, the installer and Discord.
 - Do not add the brand where nobody asked for it.
-- **Names on papers, closed 28 December 2026.** The player approved LIBERTY at the top of the 100 note, PRYORS Police on the police stamp, file and records cabinet, The PRYORS Post on the newspaper, and PRYU 274016 on the container plate. On the stamp, the file and the newspaper, PRYORS is `LogoDark.png`. The city stays Porto/Gaia.
+- **Names on papers, closed 28 December 2026.** The player approved LIBERTY at the top of the 100 note, PRYORS Police on the police stamp, file and records cabinet, The PRYORS Post on the newspaper, and PRYU 274016 on the container plate. On the stamp, the file and the newspaper, PRYORS is `LogoDark.png`. The city is Porto. Ribeira is the north bank, Gaia the south bank. The Douro runs beneath Ponte Luís I.
 - Files and uses: [brand](../../Assets/Interface/Brand/README.md). Opening: [painted wall](Entry.md).
 
 ## Colour
@@ -206,7 +206,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 - Only what is happening, with silence between actions. No cloth, room, hiss, whoosh or synthetic tones.
 - In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
 - The player's own shot never gets quieter. Birds and wind never cover footsteps.
-- In Porto/Gaia, Marina and the TestZone, the Environment control carries the breeze, leaves, occasional birds and distant road traffic. Buildings soften the street. No simulated footsteps, gunfire, alarms or other combat cues.
+- In Porto, Marina and the TestZone, the Environment control carries the breeze, leaves, occasional birds and distant road traffic. Buildings soften the street. No simulated footsteps, gunfire, alarms or other combat cues.
 - [Breaking glass](../../Assets/Shared/Audio/GlassBreaks/README.md) uses the approved field recordings 11 and 12 for small panes and 13, 14 and 15 for large panes. Each listener draws a take with equal probability within its size. Keep the pharmacy cabinet's first crack separate. Glass hit by gunfire comes from the impact point for everyone, including the shooter. A shot through several panes of one car sounds at the first pane.
 - The [truck seller](../../Assets/Shared/Audio/Seller/README.md) at the TestZone window speaks short, dry lines in English in Callum's voice, whatever the interface language. He greets the player on opening and comments on leaving without a sale. Only a completed sale triggers the immediate slap of banknotes and a sale reply. Never overlap his lines.
 - [Places and phone](../../Assets/Shared/Audio/PlacesPhone/README.md) uses the ten approved 0.7.5 choices. The phone vibrates once per pulse. Keep the original pickup and hang-up contacts. The street includes distant traffic, the Foz has surf and Pipas has leaves and birds. Keep the extractor and the popcorn motor separate from individual drops and pops.
@@ -237,3 +237,5 @@ These were removed from the game and do not return: first person, bandages, hack
 - Approval of one screen or object is not approval of a direction for the rest.
 - Only the player opens a closed decision.
 - Keep names and measurements of other games out of this page and out of the repository.
+
+- **Porto place names.** Keep real Portuguese street, square, stairway and bridge names in Portuguese in both languages. The street layout may differ from the real city. This exception does not extend to fictional names, voices or other text.

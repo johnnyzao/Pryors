@@ -136,7 +136,10 @@ void PryorsBayTest::Run(UWorld& World)
                     || Hit.ImpactNormal.Z<.9) return -9999.;
                 return Hit.ImpactPoint.Z;
             };
-            const FVector P=Entry.Floor(),Car=P+FVector(0,285,0),Loot=Entry.Loot();
+            const bool River=PryorsMaps::IsTwin(&World);
+            const FVector Car=Entry.Floor()+(River ? FVector::ZeroVector : FVector(0,285,0));
+            const FVector P=River ? Car-FRotator(0,Entry.Yaw,0).RotateVector(FVector(0,285,0)) : Entry.Floor();
+            const FVector Loot=Entry.Loot();
             const double Z=Ground(P),CZ=Ground(Car),LZ=Ground(Loot);
             bool Free=!World.OverlapBlockingTestByChannel(P+FVector(0,0,105),FQuat::Identity,ECC_Pawn,
                 FCollisionShape::MakeCapsule(44.f,99.f),Q);

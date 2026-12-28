@@ -1419,10 +1419,11 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
     const bool bPrivateStandalone=bHardcore && Game && GetWorld()->GetNetMode()==NM_Standalone;
     if (!Game || !HasAuthority()) return false;
     if ((!bPrivateStandalone && !bHasBase && !APryorsGameState::Peaceful(GetWorld())) || Packed.IsEmpty()) return true;
-    if (!UsesNotes() && !bPrivateStandalone) return true;
+    const bool CargoOnly=!UsesNotes() && !bPrivateStandalone;
     const int32 Before=Packed.Num();
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
+        if (CargoOnly && !IsValuable(Item.Kind)) return false;
         if (StackLimit(Item.Kind)>1)
             return AddUnits(FieldPack,Item.Kind,Item.Count,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells());
         auto Out=Item;

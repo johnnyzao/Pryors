@@ -1,6 +1,8 @@
 #include "PryorsCityAudit.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsBay.h"
+#include "Camera/CameraActor.h"
+#include "Camera/PlayerCameraManager.h"
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"
 #include "PryorsCity.h"
@@ -76,6 +78,10 @@ namespace
         auto* Body=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
         if (!Body) { UE_LOG(LogTemp,Error,TEXT("CITY_AUDIT FAIL pawn")); return; }
         const FVector Home=Body->GetActorLocation();
+        auto* Camera=World.SpawnActor<ACameraActor>();
+        if (!Camera || !PC->PlayerCameraManager) { UE_LOG(LogTemp,Error,TEXT("CITY_AUDIT FAIL camera")); return; }
+        auto* OriginalView=PC->GetViewTarget();
+        PC->SetViewTarget(Camera);
         FCollisionQueryParams Query(SCENE_QUERY_STAT(CityAudit),false,Body);
         for (TActorIterator<APryorsCar> It(&World);It;++It) Query.AddIgnoredActor(*It);
         for (TActorIterator<AHeistSecurity> It(&World);It;++It) Query.AddIgnoredActor(*It);
@@ -108,6 +114,18 @@ namespace
                 {
                     if (FVector::Dist2D(P,Target)>170.) return false;
                     Body->SetActorLocation(P,false,nullptr,ETeleportType::TeleportPhysics);
+                    // All probes happen in a single frame. Move the view with the player
+                    // and aim at the actual handle before asking the live interaction query.
+                    if (!Box->CanReach(*Body)) return false;
+                    const FVector Eye=Body->GetPawnViewLocation();
+                    const FVector Aim=Box->Handle();
+                    const FVector Behind=(Eye-Aim).GetSafeNormal2D();
+                    const FVector Shoulder=Eye+Behind*120.+FVector(Behind.Y,-Behind.X,0)*32.+FVector(0,0,20);
+                    FHitResult Obstacle;
+                    const FVector View=World.SweepSingleByChannel(Obstacle,Eye,Shoulder,FQuat::Identity,
+                        ECC_Camera,FCollisionShape::MakeSphere(10.f),Query) ? Obstacle.Location : Shoulder;
+                    Camera->SetActorLocationAndRotation(View,(Aim-View).Rotation());
+                    PC->PlayerCameraManager->UpdateCamera(0.f);
                     return APryorsFieldCache::Nearby(*Body)==Box;
                 });
                 if (!Reached) Missing+=FString::Printf(TEXT("%d "),Box->FurnitureIndex);
@@ -170,6 +188,8 @@ namespace
             }
         else Line(false,TEXT("events missing"));
         Body->SetActorLocation(Home,false,nullptr,ETeleportType::TeleportPhysics);
+        PC->SetViewTarget(OriginalView);
+        Camera->Destroy();
         UE_LOG(LogTemp,Display,TEXT("CITY_AUDIT DONE map=%s houses=%d failures=%d"),*World.GetMapName(),Houses,Failures);
     }
 }

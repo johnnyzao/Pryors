@@ -47,6 +47,15 @@ bool PryorsHomeStore::Keeps(uint8 Kind)
         (IsPouch(Kind) && Kind!=PouchBase);
 }
 
+bool PryorsHomeStore::StoreCargo(FBase& Base,FPryorsFieldItem Item)
+{
+    if (!IsValuable(Item.Kind) || Item.Count<1 || Item.Count>StackLimit(Item.Kind)) return false;
+    Item.Id=NextStored(Base);
+    Item.bPersonal=false;
+    Item.Rarity=Describe(Item.Kind).Rarity;
+    return Put(Base,Item,FBase::Backpack,FBase::Backpack);
+}
+
 bool PryorsHomeStore::Any(const FBase& Base)
 {
     for (const auto& Room : Base.Rooms) if (!Room.IsEmpty()) return true;
@@ -83,7 +92,7 @@ bool PryorsHomeStore::Read(const FString& Text,FBase& Base)
         if (Values[0]<LastRoom || Values[0]>=FBase::RoomCount || (Values[0]<FBase::Backpack && !Base.House) || Values[4]<1) return false;
         LastRoom=Values[0];
         // An object that left the game disappears alone. The rest of the profile stays readable.
-        if (!Keeps(uint8(Values[1]))) continue;
+        if (!Keeps(uint8(Values[1])) && !(Values[0]==FBase::Backpack && IsValuable(uint8(Values[1])))) continue;
         FPryorsFieldItem Item{Id,uint8(Values[1]),uint8(Values[2]),false};
         Item.Rarity=uint8(Values[3]);
         Item.Count=FMath::Min(Values[4],StackLimit(Item.Kind));

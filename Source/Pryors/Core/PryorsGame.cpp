@@ -22,6 +22,7 @@
 #include "PryorsLobbyMode.h"
 #include "PryorsCity.h"
 #include "PryorsBay.h"
+#include "PryorsRiver.h"
 #include "PryorsScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "PryorsBayTest.h"
@@ -454,13 +455,13 @@ namespace
     TArray<int32> BayOrder(const UWorld* World,int32 Preferred=INDEX_NONE)
     {
         TArray<int32> Order;
-        for (int32 I=0;I<PryorsBay::Count;++I) Order.Add(I);
+        for (int32 I=0;I<PryorsMaps::Entries(World).Entries.Num();++I) Order.Add(I);
         for (int32 I=Order.Num()-1;I>0;--I) Order.Swap(I,FMath::RandHelper(I+1));
 #if !UE_BUILD_SHIPPING
         int32 Id=0;
         if (Preferred==INDEX_NONE && FParse::Value(FCommandLine::Get(),TEXT("BayEntry="),Id)
             && Id>0)
-            for (int32 I=0;I<PryorsBay::Count;++I)
+            for (int32 I=0;I<PryorsMaps::Entries(World).Entries.Num();++I)
                 if (PryorsMaps::Entries(World).Ids[I]==Id) { Preferred=I; break; }
 #endif
         if (Preferred!=INDEX_NONE) Order.Swap(0,Order.IndexOfByKey(Preferred));
@@ -473,7 +474,7 @@ void APryorsGameMode::NoteBayConflict(FVector From,FVector To)
     const auto* GS=GetGameState<APryorsGameState>();
     if (!GS || !GS->bCity || GS->Block) return;
     From.Z=To.Z=0.;
-    for (int32 Id=0;Id<PryorsBay::Count;++Id)
+    for (int32 Id=0;Id<PryorsMaps::Entries(GetWorld()).Entries.Num();++Id)
     {
         FVector Point=PryorsMaps::Entries(GetWorld()).Entries[Id].Floor();
         Point.Z=0.;
@@ -522,8 +523,10 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
         for (int32 Id:Order)
         {
             const auto& Entry=PryorsMaps::Entries(GetWorld()).Entries[Id];
-            FVector Foot=Entry.Floor()+FVector(Lane,0,0);
-            FVector Spot=Foot+FVector(0,285,0);
+            const bool River=PryorsMaps::IsTwin(World);
+            const auto Heading=FRotator(0,Entry.Yaw,0);
+            FVector Spot=River ? PryorsRiver::Slots[Id][Lane==0 ? 1 : Lane<0 ? 0 : 2].Point() : Entry.Floor()+FVector(Lane,285,0);
+            FVector Foot=Spot-(River ? Heading.RotateVector(FVector(0,285,0)) : FVector(0,285,0));
             if (!BayFree(*World,Foot,Pawn) || !BayFloor(*World,Spot)) continue;
             Spot.Z+=73.;
             bool Reserved=false;
@@ -556,6 +559,7 @@ bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Vari
             Car->SetCoat(Coat);
             if (Previous && !Previous->RetireDelivery(Car)) { Car->Destroy(); return false; }
             Car->Park();
+            if (River) Car->SetActorRotation(Heading);
             PC.GarageVehicle=Car;
             UE_LOG(LogTemp,Display,TEXT("PRYORS_GARAGE network=%d car=%s east=%d bay=%s"),
                 Variant,Car->FleetName(),int32(bEast),*Spot.ToString());
@@ -772,7 +776,13 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
             {
                 const auto& Entry=PryorsMaps::Entries(GetWorld()).Entries[Id];
                 FVector P=Entry.Floor()+FVector(Lane,0,0);
-                if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
+                if (PryorsMaps::IsTwin(GetWorld()))
+                {
+                    P=PryorsRiver::Slots[Id][Lane==0 ? 1 : Lane<0 ? 0 : 2].Point();
+                    if (Car && Id==Preferred && Lane==0.) P=Car->Home()-FVector(0,0,73);
+                    P-=FRotator(0,Entry.Yaw,0).RotateVector(FVector(0,285,0));
+                }
+                else if (Car && Id==Preferred && Lane==0.) P.X=Car->Home().X;
                 if (!BayFree(*GetWorld(),P,Player->GetPawn())) continue;
                 const FName Tag(*FString::Printf(TEXT("Bay_%d_%d"),Id,int32(P.X)));
                 for (TActorIterator<APlayerStart> It(GetWorld());It;++It)

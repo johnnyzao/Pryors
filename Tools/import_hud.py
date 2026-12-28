@@ -4,7 +4,9 @@ import unreal as ue
 
 dest = '/Game/Pryors/Art/HUD'
 args = ue.SystemLibrary.get_command_line().split()
-if '-PortoGaiaChart' in args:
+if '-PortoCharts' in args:
+    names = ['PortoGaiaChart','PortoGaiaMini']
+elif '-PortoGaiaChart' in args:
     names = ['PortoGaiaChart']
 elif '-CityMini' in args:
     names = ['PortoGaiaMini','MarinaMini']

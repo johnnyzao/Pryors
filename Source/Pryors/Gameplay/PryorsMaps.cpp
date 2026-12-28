@@ -27,7 +27,7 @@ namespace
     FCity Make(const PryorsBay::FEntry (&Entries)[E],const int32 (&Ids)[I],const PryorsBay::FEntry (&Loot)[L],
         const FCitySite (&Sites)[S],const FCitySite (&Shops)[B],const FCitySite (&Quays)[Q],const FCitySite (&Parking)[P])
     {
-        static_assert(E==PryorsBay::Count && I==PryorsBay::Count && B==Q);
+        static_assert((E==PryorsBay::Count || E==16) && I==E && B==Q);
         static_assert(L==PryorsBay::LootCount && P==UE_ARRAY_COUNT(BayHeists::Events::Parking));
         return {{Entries,Loot,Ids},Sites,Shops,Quays,Parking};
     }
@@ -79,12 +79,12 @@ bool PryorsMaps::IsCity(const UWorld* World)
 
 const TCHAR* PryorsMaps::Name(const UWorld* World)
 {
-    return IsTwin(World) ? TEXT("Porto/Gaia") : IsMarina(World) ? TEXT("Marina") : TEXT("TestZone");
+    return IsTwin(World) ? TEXT("Porto") : IsMarina(World) ? TEXT("Marina") : TEXT("TestZone");
 }
 
 const TCHAR* PryorsMaps::Explore(const UWorld* World)
 {
-    return IsMarina(World) ? TEXT("Explore the Marina") : TEXT("Explore Porto/Gaia");
+    return IsMarina(World) ? TEXT("Explore the Marina") : TEXT("Explore Porto");
 }
 
 int32 PryorsMaps::FEntries::Nearest(const FVector& P) const
@@ -223,7 +223,7 @@ bool PryorsMaps::Offers(const UWorld* World,int32 Mission)
 
 const PryorsMaps::FChart& PryorsMaps::Chart(const UWorld* World)
 {
-    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Pryors/Art/HUD/PortoGaiaChart.PortoGaiaChart"),TEXT("/Game/Pryors/Art/HUD/PortoGaiaMini.PortoGaiaMini")};
+    static const FChart Twin{204000,-102000,78200,TEXT("/Game/Pryors/Art/HUD/PortoGaiaChart.PortoGaiaChart"),TEXT("/Game/Pryors/Art/HUD/PortoGaiaMini.PortoGaiaMini")};
     static const FChart Marina{113000,69100,21900,TEXT("/Game/Pryors/Art/HUD/MarinaChart.MarinaChart"),TEXT("/Game/Pryors/Art/HUD/MarinaMini.MarinaMini")};
     return IsMarina(World) ? Marina : Twin;
 }

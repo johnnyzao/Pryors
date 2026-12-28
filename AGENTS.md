@@ -14,7 +14,7 @@
 
 Decided by the player on 26 December 2026. These rules replace every older title, logo, icon and brand instruction.
 
-- The game is **PRYORS** (*pry* + *priors*). Use no other name for it, in the game or in documents. Folders, classes, assets and commands use `Pryors`. The city is **Porto/Gaia**: it never takes the name of the game. The names the game had before December 2026 are not written anywhere. `Source/Pryors/Core/PryorsLegacy.h` and the installer recognise them only to keep the settings and copies players already have.
+- The game is **PRYORS** (*pry* + *priors*). Use no other name for it, in the game or in documents. Folders, classes, assets and commands use `Pryors`. The city is **Porto**: it never takes the name of the game. The names the game had before December 2026 are not written anywhere. `Source/Pryors/Core/PryorsLegacy.h` and the installer recognise them only to keep the settings and copies players already have.
 - Inside the game, on objects, paints, signs, menus and the opening, the brand is always the **whole word** PRYORS. Never use the Y alone there and do not add the brand where nobody asked for it.
 - As a brand, the word always uses the approved letters with running paint and the crowbar as the Y: `Assets/Interface/Brand/LogoDark.png` on light surfaces and `LogoLight.png` on dark ones. Never type it in another typeface or generate new letters. Running text, the window title and documents use normal text.
 - The Y icon is only for the program icon, the installer and Discord. `Icon.png` is the official one, `IconRound.png` is for Discord and other round crops, and `IconWindows.png`, a round bone disc, is the Windows icon in every size. See the [brand files](Assets/Interface/Brand/README.md).

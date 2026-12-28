@@ -3,19 +3,19 @@
 <a id="dois-mapas-de-cidade"></a>
 ## Two city maps
 
-**The Marina is on [standby](Future/Marina/README.md) since 25 December 2026.** Only Porto/Gaia can be entered.
+**The Marina is on [standby](Future/Marina/README.md) since 25 December 2026.** Only Porto can be entered.
 
-By decision of 20 December 2026 the city is split into two maps: **Porto/Gaia** and **Marina**. [PortoGaia.umap](../Content/Pryors/Maps/PortoGaia.umap) and [Marina.umap](../Content/Pryors/Maps/Marina.umap) each have their own point on the world map. They are the only city maps in the game. Guild trips and the dedicated server open Porto/Gaia. The old Bay was removed from the project on the same day.
+By decision of 20 December 2026 the city is split into two maps: **Porto** and **Marina**. [PortoGaia.umap](../Content/Pryors/Maps/PortoGaia.umap) and [Marina.umap](../Content/Pryors/Maps/Marina.umap) each have their own point on the world map. They are the only city maps in the game. Guild trips and the dedicated server open Porto. The old Bay was removed from the project on the same day.
 
 Heists, shops and wharves are drawn only once, in a common reference frame that comes from the old Bay. [PryorsMaps](../Source/Pryors/Gameplay/PryorsMaps.h) says where each piece sits in each map, with position and rotation. To change one of the maps (replace `PortoGaia` with `Marina` in the paths):
 
-1. Edit the plan in `Assets/Maps/PortoGaia/plan.json`. The generator that wrote it, `output/mapa-voo/nova.py`, is local and does not go to Git. The Marina one is `nova_marina.py`.
+1. For Porto see revision 05 below. For the legacy layout, edit the plan in `Assets/Maps/PortoGaia/plan.json`. The generator that wrote it, `output/mapa-voo/nova.py`, is local and does not go to Git. The Marina one is `nova_marina.py`.
 2. Run `python Tools/data_porto_gaia.py` to generate `PryorsTwinData.h`. Do not edit that file by hand.
 3. Rebuild the level with [build_porto_gaia.py](../Tools/build_porto_gaia.py), adding `-Cidade=Marina` for Marina, and compile.
 4. Run the game on the map with `-CityAudit`. The [test](../Source/Pryors/Tests/PryorsCityAudit.cpp) confirms that every container, door, counter, wharf and van spot can be reached on foot.
 5. If you changed streets or buildings, redo the chart with `-BayReview=<folder> -BayChart`, copy bahia.png to `Assets/Interface/HUD/PortoGaiaChart.png` and import it with `Tools/import_hud.py -PortoGaiaChart` or `-MarinaChart`. Then run `python Tools/build_minimap.py` and import the minimap with `-CityMini`.
 
-Each bank of Porto/Gaia has a Tide House shop and a loading wharf. The police station and the bank are in Porto, the hospital and the warehouse in Gaia. The yacht and the captain's safe mission exist only in Marina, which also has a bank, a police station, a hospital, a warehouse, a Tide House shop and a loading wharf.
+Each bank of Porto has a Tide House shop and a loading wharf. The police station and the bank are in Porto, the hospital and the warehouse in Gaia. The yacht and the captain's safe mission exist only in Marina, which also has a bank, a police station, a hospital, a warehouse, a Tide House shop and a loading wharf.
 
 ## Heists in the city
 
@@ -27,7 +27,13 @@ The [planned journey](#planned-journey) awaits integration. For the current game
 
 **13 December 2026.** The first menu option, **Jogar Bahia**, opened the loot city in the old Bay, since removed. Direct entry uses the profile and car of the session. To change them or join a server, choose **My Base**.
 
-### Entries on the outskirts · revision 04
+### Porto river layout · revision 05
+
+The city is Porto. Ribeira is on the north bank, Gaia on the south bank. Both decks of Ponte Luís I remain open to ordinary traffic. The six other bridges have outward departure lines 25 m before their ends. The driver carries the saleable trunk contents and each occupant carries personal loot. Departure does not pay credits. Reopen the backpack on a later visit and sell at a quay or counter.
+
+The source of the river level is [River](../Assets/Maps/PortoGaia/River/README.md). Its sixteen arrival groups comprise six outer bridges and five inland streets on each bank. Each has three alternative positions. The permanent package key remains PortoGaia. Rebuild the ground labels with Tools/porto_surfaces.py, slots with Tools/porto_gates.py and city tables with Tools/data_porto_gaia.py. Build the map with Tools/build_porto_gaia.py. Generate the chart with Tools/porto_chart.py then Tools/build_minimap.py PortoGaia and import with Tools/import_hud.py -PortoCharts.
+
+### Historical entries · revision 04 (superseded for Porto)
 
 The place names and distances in this section are those of the old Bay. Each current map has its own eight entries and ten crates in `PryorsTwinData.h`. The protection rules still apply.
 
@@ -81,7 +87,7 @@ At the base, choose a profile and join a server by IPv4 and port. You can also t
 
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
+Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 
 ## Transferring inventory during the visit
 
@@ -207,7 +213,7 @@ See the [prices and losses per type of exit](Economy.md#fim-da-visita). Every ro
 
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
-Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. The bridge may exist in the scenery and in the city traffic. Crossing it never deposits the loot.
+Stay on foot for two seconds on the marked strip of the loading wharf or next to the side counter to sell the loot and open the world map. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
 
 ### Pending tests
 
