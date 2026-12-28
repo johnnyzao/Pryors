@@ -118,6 +118,8 @@ try:
             for other in indexes:
                 wait(slug, rf"PRYORS_FLEET selected={models[other][0]} wheels=4 doors=[1-9][^\r\n]*speed={speeds[other]} net=3")
                 wait(slug, rf"PRYORS_COAT car={re.escape(models[other][1])} coat={coat(other)} net=3")
+                if other == 11:
+                    assert "PRYORS_SKIN car=Tartan Mulligan skin=breakout net=3" not in log(slug), "Unowned PRYORS finish"
         for slug, index in clients.items():
             send(slug, "fleetview own")
             wait(slug, "PRYORS_FLEET_VIEW car=" + models[index][1])

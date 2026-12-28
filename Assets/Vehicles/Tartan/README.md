@@ -54,7 +54,7 @@ Retouched and installed on 22 December 2026.
 
 ## Skin
 
-The first car of every player wears Breakout, from `Skins/`. The other Mulligans keep their paint. See [Skins](../../../.agents/skills/pryors-vehicles/references/skins.md).
+The starter Mulligan keeps its paint. The PRYORS finish is exclusive to the PRYORS Bundle. Its internal asset key `breakout` and replicated index 1 are stable. An old local preference does not grant ownership. See [Skins](../../../.agents/skills/pryors-vehicles/references/skins.md).
 
 ## Validation
 

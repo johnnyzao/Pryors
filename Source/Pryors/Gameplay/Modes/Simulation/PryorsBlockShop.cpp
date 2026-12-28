@@ -13,6 +13,7 @@
 #include "PryorsHazeCanvas.h"
 #include "PryorsCity.h"
 #include "PryorsConnection.h"
+#include "../../../Commerce/PryorsPryorsBundle.h"
 #include "PryorsShipyard.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
@@ -202,7 +203,7 @@ int32 FPryorsBlockShop::SkinOn(int32 CarRow) const
 {
     if (CarRow<0 || CarRow>=APryorsCar::GarageCount) return 0;
     const int32 Model=APryorsCar::GarageCars[CarRow];
-    return CarRow==Shown && ShownSkin>=0 ? APryorsCar::FitSkin(ShownSkin,Model) : UPryorsConnection::CarSkin(Model);
+    return CarRow==Shown && ShownSkin>=0 ? PryorsSC::WearableSkin(ShownSkin,Model) : UPryorsConnection::CarSkin(Model);
 }
 
 void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
@@ -284,7 +285,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
                 return;
             }
             Car->SetCoat(APryorsCar::Coats().IsValidIndex(Coat) ? Coat : NextCoat++%APryorsCar::Coats().Num()); // each order comes in the next colour
-            Car->SetSkin(APryorsCar::FitSkin(Skin,Model));
+            Car->SetSkin(PryorsSC::WearableSkin(Skin,Model,PC.IsLocalController()));
             Car->SetGarageHome(Spot);
             Car->SetActorLocationAndRotation(Spot,Facing);
             Car->ResetMotion();

@@ -27,6 +27,7 @@
 #include "PryorsBlock.h"
 #include "PryorsBlockScene.h"
 #include "PryorsConnection.h"
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsCar.h"
 #include "PryorsSfx.h"
 #include "Kismet/GameplayStatics.h"
@@ -497,6 +498,7 @@ bool APryorsGameMode::IsBayClear(FVector At,const APawn* Ignore) const
 
 bool APryorsGameMode::AssignGarageVehicle(APryorsPlayerController& PC,int32 Variant,bool bEast,int32 Coat,int32 Skin)
 {
+    Skin=PryorsSC::WearableSkin(Skin,Variant,PC.IsLocalController());
     const FVector Extent=APryorsCar::FleetExtent(Variant);
     auto* Previous=PC.GarageVehicle.Get();
     FCollisionQueryParams Query(SCENE_QUERY_STAT(GarageParking),false,Previous);

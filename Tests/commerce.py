@@ -7,6 +7,7 @@ if os.environ.get('PRYORS_IN_QUEUE') != '1':
     sys.exit('Use python Tools/RunTest.py -n 1 -- Tests/commerce.py')
 parser = argparse.ArgumentParser()
 parser.add_argument('--render', action='store_true')
+parser.add_argument('--bundle', action='store_true')
 parser.add_argument('--size', default='1366x768')
 args = parser.parse_args()
 root = Path(__file__).resolve().parents[1]
@@ -22,6 +23,10 @@ cmd = [str(Path(engine) / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'), str(roo
        '/Game/Pryors/Maps/Menu', '-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding',
        '-NoAnalytics', '-NoSteam', '-Multiprocess', f'-abslog={log}', f'-UserDir={out/"user"}',
        f'-SCProfile={out/"Wallet"}']
+if args.bundle:
+    if args.render:
+        parser.error('Run --bundle separately from --render')
+    cmd.append('-PryorsGalleryFixture')
 if args.render:
     w, h = map(int,args.size.split('x'))
     cmd += ['-TideProbe','-RenderOffscreen','-windowed',f'-ResX={w}',f'-ResY={h}',
@@ -43,7 +48,28 @@ if args.render:
     if not any('SC_PROBE DONE balance=500' in l for l in lines) or not all((out/(x+'.png')).exists() for x in expected):
         sys.exit('Incomplete SC probe')
 else:
-    for case in ('Flow', 'Persistence', 'Outfits'):
+    for case in ('Flow', 'Persistence', 'Outfits', 'PryorsBundle'):
         if not any('Result={Success}' in l and 'Pryors.Commerce.'+case in l for l in lines):
             sys.exit('Test did not pass: ' + case)
+if args.bundle:
+    log = out / 'gallery.log'
+    cmd = cmd[:3] + ['-game', '-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding',
+        '-NoAnalytics', '-NoSteam', '-Multiprocess', '-NoCrashDialog', '-forcelogflush',
+        '-GalleryTest', '-PryorsBundleTest', '-RenderOffscreen', '-windowed', '-ResX=1366', '-ResY=768',
+        '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', '-ExecCmds=t.MaxFPS 30',
+        f'-abslog={log}', f'-UserDir={out/"gallery-user"}', f'-PryorsBayProbe={out/"gallery.cmd"}',
+        f'-SCProfile={out/"Wallet-Bundle"}', f'-GalleryShots={out}', '-ModelContextProtocolPort=18379']
+    with (out/'gallery-console.log').open('wb') as stream:
+        run = run_game(cmd, cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=360)
+    lines = log.read_text(encoding='utf-8', errors='replace').splitlines()
+    for line in lines:
+        if 'GALLERY_TEST' in line or 'PRYORS_TEST' in line:
+            print(line)
+    if (run.returncode or not any('GALLERY_TEST PASS' in line for line in lines)
+            or sum('PRYORS_TEST weapon=' in line for line in lines) != 13
+            or sum('PRYORS_TEST car=' in line for line in lines) != 2
+            or len(list(out.glob('weapon-*.png'))) != 13
+            or not all((out/name).is_file() for name in ('mulligan.png', 'sturm.png'))
+            or any(t in line for line in lines for t in ('Fatal error:', 'Ensure condition failed'))):
+        sys.exit('Incomplete PRYORS Collection test, inspect ' + str(log))
 print('PASS')

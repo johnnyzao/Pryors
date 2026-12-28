@@ -63,11 +63,12 @@ namespace
         const auto& W=Get();
         const auto& P=Products()[Id];
         FTag T;
-        static const TCHAR* const Kinds[]={TEXT("Season"),TEXT("Monthly"),TEXT("One-time")};
+        static const TCHAR* const Kinds[]={TEXT("Season"),TEXT("Monthly"),TEXT("One-time"),TEXT("Alpha Testers")};
         T.Sub=Id<CosmeticCount ? WeaponOf(Id) : Say(Kinds[Id-PassId]);
         T.Name=NameOf(Id);
         T.Price=PriceOf(Id);
         T.Foot=Id<CosmeticCount ? Calm(TEXT("COSMETIC ONLY. WEAPON STATS STAY THE SAME.")) : Id==PassId ? FString() :
+            Id==PryorsBundleId ? Calm(TEXT("2 VEHICLE SKINS AND 13 WEAPON SKINS.")) :
             Calm(Id==ClubId ? TEXT("PASS NOT INCLUDED.") : TEXT("ONE-TIME PACK."));
         const auto Row=[&T](const TCHAR* Label,const FString& Value) { T.Rows.Emplace(Say(Label),Value); };
         const auto Two=[&](int32 Now,int32 Next) { Row(TEXT("You have"),Price(Now)); Row(TEXT("After"),Price(Next)); };
@@ -99,7 +100,7 @@ namespace
         {
             T.bEquipped=W.Equipped(Id);
             T.Price=Say(T.bEquipped ? TEXT("Equipped") : TEXT("Owned"));
-            if (Id<CosmeticCount)
+            if (Id<CosmeticCount || Id==PryorsBundleId)
             {
                 const FDateTime Bought=W.BoughtAt(Id);
                 if (Bought.GetTicks()) Row(TEXT("Bought"),Day(Bought)); else Row(TEXT("Unlocked"),FString());
@@ -112,7 +113,7 @@ namespace
             }
             else if (Id==ClubId) Row(TEXT("Active until"),Day(W.ClubUntil()));
         }
-        else if (Id>PassId)
+        else if (Id==ClubId || Id==FounderId)
         {
             const int32 Given=Id==ClubId ? 1000 : 1500;
             Row(TEXT("You get"),Price(Given));
@@ -367,31 +368,31 @@ namespace
             Big(550,590,TEXT("Club"),190,Bone);
             Lean(556,700,Calm(TEXT("30 DAYS")),88,RGB(0xB9B4A9));
         }
-        void Founder(float Up)
+        void PackCard(float Up,int32 Id)
         {
             const float Part=FMath::Min(1.f,High/1240);
             Print(FBox2f(Kraft.Min+FVector2f(0,65),FVector2f(Kraft.Max.X,Kraft.Min.Y+65+440*Part)),0,0,Wide,High);
-            Big(620,320-Up,NameOf(FounderId),168,Ink,ESide::Middle,1120);
+            Big(620,320-Up,NameOf(Id),168,Ink,ESide::Middle,1120);
             Paint(EMark::Stroke,170,350-Up,900,60);
             Paint(EMark::Brush,200,470-Up,840,270);
-            Lean(620,668-Up,Price(1500),210,OnInk,ESide::Middle,760);
-            Lean(620,850-Up,Say(TEXT("One-time")),84,RGB(0x54432A),ESide::Middle);
+            Lean(620,668-Up,Id==PryorsBundleId ? PriceOf(Id) : Price(1500),210,OnInk,ESide::Middle,760);
+            Lean(620,850-Up,Say(Id==PryorsBundleId ? TEXT("Alpha Testers") : TEXT("One-time")),84,RGB(0x54432A),ESide::Middle);
         }
-        void Offer(int32 I,bool bChosen)
+        void Offer(int32 Slot,int32 I,bool bChosen)
         {
             const auto& W=Get();
             const int32 Id=PassId+I;
-            At(SpotOffer0+I,1240);
+            At(SpotOffer0+Slot,1240);
             // The chosen one lies in the case: its place in the lid stays empty.
             if (bChosen) { Box(0,0,Wide,High,RGB(0x0C0C0E)); return; }
-            if (I==0) Pass(175,370,230,88,84,850); else if (I==1) Club(); else Founder(0);
+            if (I==0) Pass(175,370,230,88,84,850); else if (I==1) Club(); else PackCard(0,Id);
             // The pass is printed on the same paper as its strip.
             Strip(NameOf(Id),FString(),W.Owns(Id) ? Say(TEXT("Owned")) : PriceOf(Id),W.Owns(Id),false,I==0 ? RGB(0xB9AD90) : Paper);
         }
         void Card(int32 I)
         {
             At(SpotCard,1240);
-            if (I==0) Pass(150,310,200,80,78,720); else if (I==1) Club(); else Founder(140);
+            if (I==0) Pass(150,310,200,80,78,720); else if (I==1) Club(); else PackCard(140,PassId+I);
         }
         void Tag(const FTag& T)
         {
@@ -646,7 +647,7 @@ namespace
             {
             case TabFinishes: for (int32 I=0;I<CosmeticCount;++I) P.Finish(SpotPlate0+I,I,false,bFrame && I==Id); break;
             case TabOffers:
-                for (int32 I=0;I<3;++I) P.Offer(I,I==C.Offer);
+                for (int32 I=0;I<3;++I) P.Offer(I,I+FirstOffer(C),I+FirstOffer(C)==C.Offer);
                 P.Card(C.Offer);
                 break;
             case TabCredits:

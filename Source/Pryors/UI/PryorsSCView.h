@@ -17,6 +17,10 @@ namespace PryorsSCView
     // The weapon of a finish and its paint, for the case of the STORE page.
     int32 DesignFor(int32 Id);
     void Finish(UStaticMeshComponent& Mesh,int32 Id);
+    bool HasPryors(int32 Design);
+    bool PryorsSelected(int32 Design);
+    bool ApplyPryors(UStaticMeshComponent& Mesh,int32 Design);
+    void SelectPryors(int32 Design,bool bWear);
     bool HasOpenSeason(int32 Design);
     bool OpenSeasonSelected(int32 Design);
     bool ApplyOpenSeason(UStaticMeshComponent& Mesh,int32 Design);

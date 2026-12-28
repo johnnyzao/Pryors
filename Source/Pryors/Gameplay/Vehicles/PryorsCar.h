@@ -171,8 +171,8 @@ public:
     // The number travels between machines: add new ones at the end. 0 is no skin.
     struct FSkin { const TCHAR* Name; const TCHAR* Asset; int32 Variant; };
     static TConstArrayView<FSkin> Skins();
-    // What the first car of every player wears. The cars of the street stay plain.
-    static constexpr int32 StarterSkin=1;
+    // The starter has ordinary paint. The PRYORS finish requires the bundle.
+    static constexpr int32 StarterSkin=0;
     // The skin if it was made for this model, or none.
     static int32 FitSkin(int32 Index,int32 Variant);
     static FName SkinAsset(int32 Index,int32 Variant);

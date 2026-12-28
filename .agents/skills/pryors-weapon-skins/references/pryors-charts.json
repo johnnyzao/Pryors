@@ -1,0 +1,15 @@
+{
+  "AWX": ["chassis", "receiver", "shroud", "padL", "padR", "eyepiece", "tube", "saddle", "mount0", "mount1"],
+  "DesertHawk": ["grip", "hornL", "hornR", "shelfL", "shelfR"],
+  "G200": ["grip", "heel", "case", "flap", "belt", "fastening"],
+  "GR12": ["grip"],
+  "KA47": ["grip", "collar", "receiver"],
+  "LB6": ["grip", "gripHeel", "saddle", "optic", "opticRing0", "opticRing1", "opticRing2", "opticRing3", "opticRing4", "opticRing5", "opticRing6"],
+  "MK4A": ["grip"],
+  "MX7": ["grip", "griplip", "hood", "hoodback", "mount"],
+  "PX9S": ["frame", "cheek", "plateL", "plateR", "wellrim"],
+  "R38": ["walnut"],
+  "R880": ["receiver", "tang", "floor", "sideL", "sideR"],
+  "T45": ["grip", "fore"],
+  "VX9": ["grip"]
+}

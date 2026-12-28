@@ -2,6 +2,7 @@
 
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsDrumCanvas.h"
@@ -175,7 +176,7 @@ namespace PryorsTurntable
     {
         TArray<int32,TInlineAllocator<4>> Out;
         if (Row<0 || Row>=APryorsCar::GarageCount) return Out;
-        for (int32 I=1;I<APryorsCar::Skins().Num();++I) if (APryorsCar::FitSkin(I,APryorsCar::GarageCars[Row])) Out.Add(I);
+        for (int32 I=1;I<APryorsCar::Skins().Num();++I) if (PryorsSC::WearableSkin(I,APryorsCar::GarageCars[Row])) Out.Add(I);
         return Out;
     }
 

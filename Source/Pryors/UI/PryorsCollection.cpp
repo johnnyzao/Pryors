@@ -1,9 +1,10 @@
 #include "PryorsGallery.h"
 #include "PryorsCar.h"
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsConnection.h"
 #include "PryorsInk.h"
 #include "PryorsKeyArt.h"
-#include "PryorsShipyard.h"
+#include "PryorsCollectionWeapons.h"
 #include "PryorsSCView.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
@@ -19,7 +20,9 @@
 
 namespace CollectionView
 {
-    constexpr int32 Weapons[]={0,4,5,1,8,7,2,6,3};
+    constexpr int32 Weapons[]={0,4,5,1,8,7,2,6,3,9,10,11,12};
+    static_assert(UE_ARRAY_COUNT(Weapons)==PryorsCollectionWeapons::Count);
+    constexpr int32 PryorsLook=2;
     constexpr int32 Cars[]={14,16,15,12,11,13,7,10,17,18};
     constexpr int32 Speeds[]={115,140,125,120,105,125,150,110,75,90};
     static_assert(UE_ARRAY_COUNT(Speeds)==UE_ARRAY_COUNT(Cars));
@@ -109,7 +112,8 @@ struct FCollectionStage
         if (!Axis.IsNearlyZero())
             DragTarget=(FQuat(Axis.GetSafeNormal(),FMath::DegreesToRadians(Axis.Size()))*DragTarget).GetNormalized();
     }
-    int32 Count() const { return Tab==2 ? UE_ARRAY_COUNT(CollectionView::Gear) : Tab==1 ? UE_ARRAY_COUNT(CollectionView::Cars) : UE_ARRAY_COUNT(CollectionView::Weapons); }
+    int32 Count() const { return Tab==2 ? UE_ARRAY_COUNT(CollectionView::Gear) : Tab==1 ? UE_ARRAY_COUNT(CollectionView::Cars) :
+        (PryorsSCView::HasPryors(0) ? int32(UE_ARRAY_COUNT(CollectionView::Weapons)) : PryorsCollectionWeapons::StandardCount); }
     int32 Row() const { return Selected[Tab]; }
     // Indicator "Traços", chosen by the player on 26 December 2026: one dash for each object, and the chosen one
     // opens room for the paint, so the paint never covers a neighbour.
@@ -145,11 +149,16 @@ struct FCollectionStage
             Add(0,TEXT("Original"));
             Add(1,FinishName());
         }
+        if (Tab==0 && PryorsSCView::HasPryors(CollectionView::Weapons[Row()]))
+        {
+            if (Out.IsEmpty()) Add(0,TEXT("Original"));
+            Add(CollectionView::PryorsLook,TEXT("PRYORS"));
+        }
         if (Tab!=1) return Out;
         const auto Skins=APryorsCar::Skins();
         for (int32 I=1;I<Skins.Num();++I)
         {
-            if (!APryorsCar::FitSkin(I,CollectionView::Cars[Row()])) continue;
+            if (!PryorsSC::WearableSkin(I,CollectionView::Cars[Row()])) continue;
             if (Out.IsEmpty()) Add(0,TEXT("Original"));
             Add(I,Skins[I].Name);
         }
@@ -157,6 +166,7 @@ struct FCollectionStage
     }
     int32 CurrentLook() const
     {
+        if (Tab==0 && PryorsSCView::PryorsSelected(CollectionView::Weapons[Row()])) return CollectionView::PryorsLook;
         if (IsKA47()) return int32(PryorsGetaway::Selected());
         if (IsVX9()) return int32(PryorsZingut::Selected());
         return Tab==0 ? int32(PryorsSCView::OpenSeasonSelected(CollectionView::Weapons[Row()])) :
@@ -164,16 +174,29 @@ struct FCollectionStage
     }
     void Wear(int32 Skin)
     {
-        if (IsVX9() || IsKA47())
-        {
-            if (Skin==CurrentLook() || !WearSpecial(Skin==1)) return;
-            if (IsKA47()) PryorsGetaway::Select(Skin==1);
-            else PryorsZingut::Select(Skin==1);
-            return;
-        }
         if (Tab==0)
         {
-            PryorsSCView::SelectOpenSeason(*Model,CollectionView::Weapons[Row()],Skin==1);
+            if (!Model || !Model->GetStaticMesh() || Skin==CurrentLook()) return;
+            const int32 Design=CollectionView::Weapons[Row()];
+            const bool bPryors=Skin==CollectionView::PryorsLook;
+            if (bPryors && !PryorsSCView::HasPryors(Design)) return;
+            if (IsVX9() || IsKA47())
+            {
+                if (Skin!=1 && (HasFilm() || Special.ZingutSlices()!=INDEX_NONE)) WearSpecial(false);
+                Model->EmptyOverrideMaterials();
+                if (Skin==1 && !WearSpecial(true)) { Pick(Row()); return; }
+                if (bPryors && !PryorsSCView::ApplyPryors(*Model,Design)) { Pick(Row()); return; }
+                if (IsKA47()) PryorsGetaway::Select(Skin==1);
+                else PryorsZingut::Select(Skin==1);
+            }
+            else
+            {
+                if (PryorsSCView::HasOpenSeason(Design))
+                    PryorsSCView::SelectOpenSeason(*Model,Design,Skin==1);
+                else Model->EmptyOverrideMaterials();
+                if (bPryors && !PryorsSCView::ApplyPryors(*Model,Design)) { Pick(Row()); return; }
+            }
+            PryorsSCView::SelectPryors(Design,bPryors);
             return;
         }
         const int32 Id=CollectionView::Cars[Row()];
@@ -219,13 +242,14 @@ struct FCollectionStage
         Selected[Tab]=(Index+Count())%Count();
         Reset(); DragPose=DragTarget; Yaw=Spin; Pitch=Lift=Arrival=0; Scale=1; bFailed=false;
         if (Tab==1) { Park(); Plate->SetVisibility(Parked==Cars[Row()],true); return; }
-        const FString Path=Tab==0 ? Shipyard::Designs[Weapons[Row()]].MeshPath() : FString(TEXT("/Game/Pryors/Equipment/"))+Paths[Row()];
+        const FString Path=Tab==0 ? PryorsCollectionWeapons::Appearance(Weapons[Row()]).MeshPath() : FString(TEXT("/Game/Pryors/Equipment/"))+Paths[Row()];
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
         Model->EmptyOverrideMaterials();
         Model->SetStaticMesh(Mesh);
         bFailed=!Mesh;
         if (!Mesh) return;
-        if ((IsVX9() || IsKA47()) && CurrentLook()) bFailed=!WearSpecial(true);
+        if (Tab==0 && CurrentLook()==CollectionView::PryorsLook) bFailed=!PryorsSCView::ApplyPryors(*Model,Weapons[Row()]);
+        else if ((IsVX9() || IsKA47()) && CurrentLook()) bFailed=!WearSpecial(true);
         else if (Tab==0 && CurrentLook()) PryorsSCView::ApplyOpenSeason(*Model,Weapons[Row()]);
         const FBox Bounds=Mesh->GetBoundingBox();
         const FVector Size=Bounds.GetSize();
@@ -503,7 +527,7 @@ void APryorsGallery::PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D C
     if (!CollectionReady()) Pen.Label(640,350,22,S.bFailed || S.Parked==Cars[S.Selected[1]] ? TEXT("Model unavailable"):TEXT("Loading model"),Steel,400,true,true);
     const int32 I=S.Row();
     FString Name,Detail;
-    if (S.Tab==0) { const auto& D=Shipyard::Designs[Weapons[I]]; Name=D.Name; Detail=S.CurrentLook() ? S.FinishName() : D.Finish; }
+    if (S.Tab==0) { const auto D=PryorsCollectionWeapons::Appearance(Weapons[I]); Name=D.Name; Detail=S.CurrentLook()==PryorsLook ? TEXT("PRYORS") : S.CurrentLook() ? S.FinishName() : D.Finish; }
     else if (S.Tab==1) { Name=APryorsCar::FleetName(Cars[I]); Detail=FString::Printf(TEXT("%d km/h"),Speeds[I]); }
     else { Name=Gear[I]; Detail=I==1 ? TEXT("Tools"):TEXT("Medical"); }
     const float Slide=10*(1-FMath::SmoothStep(0.f,.42f,S.Arrival));

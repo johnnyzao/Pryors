@@ -2,6 +2,9 @@
 
 #if !UE_BUILD_SHIPPING
 #include "PryorsSCView.h"
+#include "PryorsCar.h"
+#include "PryorsConnection.h"
+#include "PryorsCollectionWeapons.h"
 #include "PryorsMenu.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
@@ -65,6 +68,15 @@ void APryorsGallery::Test()
             Key(EKeys::Enter);
             if (!bCollection) return Finish(false);
             Step=40;
+            return;
+        }
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsBundleTest")))
+        {
+            if (!PryorsSCView::HasPryors(0)) return Finish(false);
+            MenuRow=PryorsMenu::Collection;
+            Key(EKeys::Enter);
+            if (!bCollection) return Finish(false);
+            Step=100;
             return;
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("OpenSeasonTest")))
@@ -231,6 +243,65 @@ void APryorsGallery::Test()
         Next=Now+2;
         Step=36;
         return;
+    case 100: case 101: case 102:
+    {
+        if (!CollectionReady()) return;
+        static constexpr int32 Models[]={0,4,5,1,8,7,2,6,3,9,10,11,12};
+        const int32 Row=CollectionIndex();
+        if (Row<0 || Row>=int32(UE_ARRAY_COUNT(Models))) return Finish(false);
+        const int32 Design=Models[Row];
+        if (Step==100)
+        {
+            CollectionClick({110,572});
+            for (int32 N=0;N<2 && !PryorsSCView::PryorsSelected(Design);++N) CollectionKey(EKeys::F);
+            if (!PryorsSCView::PryorsSelected(Design)) return Finish(false);
+            Next=Now+1.;
+        }
+        else if (Step==101)
+        {
+            Capture(*FString::Printf(TEXT("weapon-%s.png"),PryorsCollectionWeapons::Appearance(Design).Id));
+        }
+        else
+        {
+            CollectionClick({110,572});
+            if (PryorsSCView::PryorsSelected(Design)) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST weapon=%s restored"),PryorsCollectionWeapons::Appearance(Design).Id);
+            if (Row==12) { CollectionKey(EKeys::E); Step=103; }
+            else { CollectionKey(EKeys::Right); Step=100; }
+            return;
+        }
+        break;
+    }
+    case 103: case 104: case 105: case 106: case 107: case 108:
+    {
+        if (!CollectionReady()) return;
+        const bool bSturm=Step>=106;
+        const int32 Target=bSturm ? 106 : 104;
+        const int32 Model=bSturm ? APryorsCar::LamboVariant : APryorsCar::TartanVariant;
+        if (Step==103 || Step==106)
+        {
+            if (CollectionIndex()<100 || CollectionIndex()>Target) return Finish(false);
+            if (CollectionIndex()<Target) { CollectionKey(EKeys::Right); return; }
+            CollectionClick({110,572});
+            CollectionKey(EKeys::F);
+            if (bSturm) CollectionKey(EKeys::F);
+            Next=Now+1.25;
+        }
+        else if (Step==104 || Step==107)
+        {
+            const int32 Worn=UPryorsConnection::CarSkin(Model);
+            if (APryorsCar::SkinAsset(Worn,Model)!=FName(bSturm ? TEXT("pryorssturm") : TEXT("breakout"))) return Finish(false);
+            Capture(bSturm ? TEXT("sturm.png") : TEXT("mulligan.png"));
+        }
+        else
+        {
+            CollectionClick({110,572});
+            if (UPryorsConnection::CarSkin(Model)!=0) return Finish(false);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST car=%d restored"),Model);
+            if (bSturm) { CollectionKey(EKeys::Escape); Next=Now+2; Step=36; return; }
+        }
+        break;
+    }
     case 30: case 33:
         if (!CollectionReady()) return;
         if (CollectionIndex()!=(Step==30 ? 0 : 6)) return Finish(false);

@@ -136,6 +136,7 @@ namespace PryorsStoreCase
     int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer);
 
     // Shared with PryorsStorePrint.cpp.
+    int32 FirstOffer(const FCase& C);
     int32 Item(const FCase& C);             // product of the tag, or INDEX_NONE
     int32 Need(const FCase& C);             // credits still missing for what is wanted
     bool ExactOn(const FCase& C);

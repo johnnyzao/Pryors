@@ -204,7 +204,7 @@ TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
     // MI_Skin_<asset> and the places in <car>.fvs come from Tools/Atelier/CarBody: skin.py, then import_atlas.ps1 skins.
     static const FSkin List[]={
         {TEXT(""),TEXT(""),INDEX_NONE},
-        {TEXT("Breakout"),TEXT("breakout"),TartanVariant},
+        {TEXT("PRYORS"),TEXT("breakout"),TartanVariant},
         {TEXT("Redhorn"),TEXT("redhorn"),LamboVariant},
         {TEXT("Timberline"),TEXT("timberline"),AurochVariant},
         {TEXT("Mesa"),TEXT("mesa"),IronhornVariant},
@@ -213,7 +213,8 @@ TConstArrayView<APryorsCar::FSkin> APryorsCar::Skins()
         {TEXT("Slipway"),TEXT("slipway"),ProxityVariant},
         {TEXT("Slipstream"),TEXT("slipstream"),RennardVariant},
         {TEXT("Cherry Curl"),TEXT("cherrycurl"),SopraVariant},
-        {TEXT("Regent"),TEXT("regent"),SternVariant}};
+        {TEXT("Regent"),TEXT("regent"),SternVariant},
+        {TEXT("PRYORS"),TEXT("pryorssturm"),LamboVariant}};
     return List;
 }
 

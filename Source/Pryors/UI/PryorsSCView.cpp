@@ -3,7 +3,7 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsCollectionWeapons.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
@@ -185,6 +185,37 @@ bool Shortcut(APryorsPlayerController& PC,FKey Key)
     return false;
 }
 
+// This entitlement covers the first thirteen persisted designs only.
+bool HasPryors(int32 Design)
+{
+    return Design>=0 && Design<PryorsCollectionWeapons::Count && PryorsSC::Get().Owns(PryorsSC::PryorsBundleId);
+}
+
+bool PryorsSelected(int32 Design)
+{
+    bool bSelected=false;
+    return HasPryors(Design) && GConfig && !GGameUserSettingsIni.IsEmpty() &&
+        GConfig->GetBool(TEXT("Pryors.PryorsBundle"),PryorsCollectionWeapons::Appearance(Design).Id,bSelected,GGameUserSettingsIni) && bSelected;
+}
+
+void SelectPryors(int32 Design,bool bWear)
+{
+    if (!HasPryors(Design) || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
+    GConfig->SetBool(TEXT("Pryors.PryorsBundle"),PryorsCollectionWeapons::Appearance(Design).Id,bWear,GGameUserSettingsIni);
+    GConfig->Flush(false,GGameUserSettingsIni);
+}
+
+bool ApplyPryors(UStaticMeshComponent& Mesh,int32 Design)
+{
+    if (!HasPryors(Design) || !Mesh.GetStaticMesh()) return false;
+    const TCHAR* Id=PryorsCollectionWeapons::Appearance(Design).Id;
+    const FString Path=FString::Printf(TEXT("/Game/Pryors/Equipment/Weapons/%s/Skins/Pryors/MI_%s_Pryors.MI_%s_Pryors"),Id,Id,Id);
+    auto* Paint=LoadObject<UMaterialInterface>(nullptr,*Path);
+    if (!Paint) return false;
+    Mesh.SetMaterial(0,Paint);
+    return Mesh.GetMaterial(0)==Paint;
+}
+
 bool HasOpenSeason(int32 Design)
 {
     return Design==0 || Design==2;
@@ -224,7 +255,8 @@ void Dress(UStaticMeshComponent& Part,int32 Design,bool bLocal)
     if (Part.ComponentTags.Remove(Applied)>0) Part.SetMaterial(0,nullptr);
     if (Design==INDEX_NONE) return;
     const int32 TrialProduct=TrialId(*Part.GetWorld());
-    if (TrialProduct==INDEX_NONE && OpenSeasonSelected(Design) && ApplyOpenSeason(Part,Design))
+    if (TrialProduct==INDEX_NONE && ((PryorsSelected(Design) && ApplyPryors(Part,Design)) ||
+        (OpenSeasonSelected(Design) && ApplyOpenSeason(Part,Design))))
     {
         Part.ComponentTags.AddUnique(Applied);
         return;

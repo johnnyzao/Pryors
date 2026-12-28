@@ -11,7 +11,8 @@ namespace PryorsSC
     constexpr int32 PassId = 6;
     constexpr int32 ClubId = 7;
     constexpr int32 FounderId = 8;
-    constexpr int32 ProductCount = 9;
+    constexpr int32 PryorsBundleId = 9;
+    constexpr int32 ProductCount = 10;
     constexpr int32 InitialBalance = 850;
     constexpr int32 MaxBalance = 10000000;
     constexpr int32 PassLevels = 10;
@@ -57,6 +58,8 @@ namespace PryorsSC
     {
     public:
         explicit FCommerce(FString InProfilePath = {});
+        // The simulated wallet has no account provider. Unknown eligibility denies purchase.
+        bool CanBuyPryorsBundle() const { return bVerifiedAlphaTester && bBundleAvailable; }
 
         int32 Balance() const;
         int32 Balance(EOrigin Origin) const;
@@ -98,6 +101,12 @@ namespace PryorsSC
 
     private:
         friend class FOutfits;
+#if WITH_DEV_AUTOMATION_TESTS
+        friend class FBundleFixture;
+#endif
+        // Session facts only. Never read tester status from the save, game mode or launch options.
+        bool bVerifiedAlphaTester = false;
+        bool bBundleAvailable = false;
 
         enum class EOperation : uint8 { None, Buy, TopUp, Gift };
 

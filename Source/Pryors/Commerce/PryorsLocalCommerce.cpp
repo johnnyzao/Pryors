@@ -23,13 +23,15 @@ namespace
         {PassId, TEXT("Season Pass"), TEXT(""), 1000, 0},
         {ClubId, TEXT("Shady Club"), TEXT(""), 0, 999},
         {FounderId, TEXT("Founder's Pack"), TEXT(""), 0, 1999},
+        {PryorsBundleId, TEXT("PRYORS Bundle"), TEXT(""), 2000, 0},
     };
+    static_assert(UE_ARRAY_COUNT(Catalog) == ProductCount);
     constexpr FPack CreditPacks[] = {
         {200, 199, 200}, {500, 499, 500}, {1050, 999, 1000},
         {2200, 1999, 2000}, {5750, 4999, 5000}, {12000, 9999, 10000},
     };
     constexpr uint32 FileMagic = 0x53434C31;
-    constexpr int32 FileVersion = 2;
+    constexpr int32 FileVersion = 3;
     constexpr int32 MaxReceipts = 100000;
     constexpr int32 MaxFileBytes = 8 * 1024 * 1024;
     constexpr uint32 CosmeticMask = (1u << CosmeticCount) - 1;
@@ -131,6 +133,7 @@ int32 FCommerce::Balance(EOrigin Origin) const
 
 int32 FCommerce::Shortfall(int32 Id) const
 {
+    if (Id == PryorsBundleId && !CanBuyPryorsBundle()) return 0;
     return IsProduct(Id) ? FMath::Max(0, Catalog[Id].PriceSC - Balance()) : 0;
 }
 
@@ -161,8 +164,11 @@ void FCommerce::Serialize(FArchive& Ar, FState& Data, int32 Version)
         Ar << Lot;
     }
     Ar << Data.Owned << Data.Equipped << Data.Favorites << Data.RecipientOwned;
-    for (FPurchase& Purchase : Data.Purchases)
+    // Versions 1 and 2 have nine purchases followed immediately by the pass state.
+    const int32 CountOnDisk = Version < 3 ? PryorsBundleId : ProductCount;
+    for (int32 Index = 0; Index < CountOnDisk; ++Index)
     {
+        FPurchase& Purchase = Data.Purchases[Index];
         for (int32& Spent : Purchase.Spent)
         {
             Ar << Spent;
@@ -235,7 +241,7 @@ bool FCommerce::ReadSlot(int32 Slot, FState& Data) const
     Serialize(Reader, Data, Version);
     if (Reader.IsError() || !Reader.AtEnd() || Data.Revision <= 0 ||
         Data.Level < 0 || Data.Level > PassLevels || !ValidTime(Data.ClubUntilTicks) ||
-        (Data.Owned & ~ProductMask) != 0 || (Data.Equipped & ~(Data.Owned & CosmeticMask)) != 0 ||
+        (Data.Owned & ~(Version < 3 ? Bit(PryorsBundleId)-1 : ProductMask)) != 0 || (Data.Equipped & ~(Data.Owned & CosmeticMask)) != 0 ||
         ((Data.Favorites | Data.RecipientOwned) & ~CosmeticMask) != 0 ||
         Data.NextId != static_cast<int64>(Data.History.Num()) + 1)
     {
@@ -374,6 +380,10 @@ EResult FCommerce::ResolvePending(bool bApprove)
 EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
 {
     const int32 Id = Payment.Id;
+    if (Id == PryorsBundleId && (Payment.Type == EOperation::Gift || !CanBuyPryorsBundle()))
+    {
+        return EResult::Ineligible;
+    }
     if (Payment.Type == EOperation::TopUp)
     {
         if (Payment.BaseCredits <= 0 || Payment.Credits < Payment.BaseCredits ||
@@ -515,7 +525,7 @@ FDateTime FCommerce::BoughtAt(int32 Id) const
 
 bool FCommerce::CanRefund(int32 Id) const
 {
-    if (!IsCosmetic(Id) || !Owns(Id))
+    if ((!IsCosmetic(Id) && Id != PryorsBundleId) || !Owns(Id))
     {
         return false;
     }
@@ -604,6 +614,7 @@ EResult FCommerce::AddCredits(int32 Credits)
 
 EResult FCommerce::Unlock(int32 Id)
 {
+    if (Id == PryorsBundleId) return EResult::Ineligible;
     if (HasPending())
     {
         return EResult::Pending;

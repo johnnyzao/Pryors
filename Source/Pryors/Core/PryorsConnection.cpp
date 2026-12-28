@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsSCView.h"
 #include "Heists/Missions/HeistMissions.h"
 #include "Heists/PryorsCaseWatch.h"
@@ -40,14 +41,15 @@ int32 UPryorsConnection::CarSkin(int32 Variant)
         return APryorsCar::FitSkin(APryorsCar::StarterSkin,Variant);
     // Saved by name: a new skin never changes what a car already wears.
     const auto Skins=APryorsCar::Skins();
-    for (int32 I=1;I<Skins.Num();++I) if (Worn==Skins[I].Asset) return APryorsCar::FitSkin(I,Variant);
+    for (int32 I=1;I<Skins.Num();++I) if (Worn==Skins[I].Asset) return PryorsSC::WearableSkin(I,Variant);
     return 0;
 }
 
 void UPryorsConnection::WearCarSkin(int32 Variant,int32 Skin)
 {
     if (!GConfig || GGameUserSettingsIni.IsEmpty() || Skin==CarSkin(Variant)) return;
-    const int32 Own=APryorsCar::FitSkin(Skin,Variant);
+    const int32 Own=PryorsSC::WearableSkin(Skin,Variant);
+    if (Own!=Skin) return;
     GConfig->SetString(CarSkinSection,*FString::Printf(TEXT("Car%d"),Variant),Own ? APryorsCar::Skins()[Own].Asset : NoCarSkin,GGameUserSettingsIni);
     PryorsSettings::Commit();
 }

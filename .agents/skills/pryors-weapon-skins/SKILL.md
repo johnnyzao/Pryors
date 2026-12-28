@@ -17,6 +17,8 @@ Read the [project rules](../../../AGENTS.md), [asset rules](../../../Docs/Rules/
 
 ## Paint the surface
 
+For a full wrap, account for the grip, foregrip, receiver panels, magazine or fabric pouch and outer sight housing before painting. Include the visible grip surfaces by default unless the brief or approved reference keeps them bare. A textured grip can keep its relief under paint. Separate the controls, glass, markings and fasteners from the surrounding shell. For partial finishes keep the agreed boundaries. See the [approved PRYORS study](references/pryors-bundle.md) for shared charts, masks and before/after checks.
+
 - Read paint.py and inspect T_<ID>_Zones.png and Mask.png against the actual mesh. Select exact RGB zone IDs before filtering. Red is body, green handguard or slide, blue stock, yellow grip, magenta magazine, cyan metal and white suppressor. Use only present zones. Preserve bare hardware, markings and unrequested surfaces. On PX9S isolate the suppressor. On GR12 inspect the drum and charging handle separately.
 - Start from the approved BaseColor in sRGB and linear ORM (R occlusion, G roughness, B metallic). Preserve occlusion, wear, surface relief and normal orientation. Keep opaque paint nonmetallic and exposed metal metallic. Use Normal in Blender and NormalDX in Unreal with no second green inversion. Keep 2048 resolution, edge padding and mip coverage.
 - Project continuous motifs in weapon space across seams. Compose each side separately. Check asymmetric markings for mirroring and shared UVs before adding text. If UVs prevent the design, revise the drawing or ask about the conflict. Add branding only on request using the approved whole logo.

@@ -2,12 +2,122 @@
 
 #if WITH_DEV_AUTOMATION_TESTS
 
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "HAL/FileManager.h"
 #include "Misc/AutomationTest.h"
+#include "Misc/App.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "Misc/FileHelper.h"
 #include "Misc/Paths.h"
+#include "Serialization/MemoryReader.h"
+#include "Serialization/MemoryWriter.h"
 
 using namespace PryorsSC;
+
+namespace PryorsSC
+{
+    class FBundleFixture
+    {
+    public:
+        static void Set(FCommerce& Wallet, bool bTester, bool bAvailable)
+        {
+            Wallet.bVerifiedAlphaTester = bTester;
+            Wallet.bBundleAvailable = bAvailable;
+        }
+
+        static bool LegacyRoundTrip(FCommerce& Wallet, int32 Version)
+        {
+            TArray<uint8> Bytes;
+            FMemoryWriter Writer(Bytes);
+            FCommerce::Serialize(Writer, Wallet.State, Version);
+            FMemoryReader Reader(Bytes);
+            FCommerce::FState Restored;
+            FCommerce::Serialize(Reader, Restored, Version);
+            return !Reader.IsError() && Reader.AtEnd() && Restored.Owned == Wallet.State.Owned &&
+                Restored.Level == Wallet.State.Level && Restored.NextId == Wallet.State.NextId &&
+                Restored.Purchases[0].BoughtAtTicks == Wallet.State.Purchases[0].BoughtAtTicks &&
+                Restored.Purchases[PryorsBundleId].BoughtAtTicks == 0;
+        }
+    };
+}
+
+IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPryorsBundleTest, "Pryors.Commerce.PryorsBundle",
+    EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)
+
+bool FPryorsBundleTest::RunTest(const FString& Parameters)
+{
+    const int32 Id = PryorsBundleId;
+    constexpr int32 Car = APryorsCar::TartanVariant;
+    TestEqual(TEXT("Starter uses ordinary paint"), APryorsCar::StarterSkin, 0);
+    TestEqual(TEXT("Stable Mulligan skin name"), FString(APryorsCar::Skins()[1].Name), FString(TEXT("PRYORS")));
+    TestEqual(TEXT("Price in Pry"), Products()[Id].PriceSC, 2000);
+    const int32 Sturm=APryorsCar::Skins().IndexOfByPredicate([](const auto& Entry) { return FString(Entry.Asset)==TEXT("pryorssturm"); });
+    TestTrue(TEXT("Sturm appended to car finishes"), Sturm>2);
+    FCommerce Legacy;
+    Legacy.SetBalance(3000);
+    Legacy.Buy(0);
+    Legacy.AdvancePass();
+    for (int32 Version : {1, 2}) TestTrue(TEXT("Previous purchase layout"), FBundleFixture::LegacyRoundTrip(Legacy, Version));
+    const FString Root = FPaths::Combine(FPaths::ProjectDir(), TEXT("output"), TEXT("bundle-") + FGuid::NewGuid().ToString(EGuidFormats::Digits));
+    const FString Path = FPaths::Combine(Root, TEXT("Wallet"));
+    {
+        FCommerce Wallet(Path);
+        Wallet.SetBalance(2500);
+        TestTrue(TEXT("Unknown account rejected"), Wallet.Buy(Id) == EResult::Ineligible);
+        FBundleFixture::Set(Wallet, false, true);
+        TestTrue(TEXT("Non-tester rejected"), Wallet.Buy(Id) == EResult::Ineligible);
+        FBundleFixture::Set(Wallet, true, false);
+        TestTrue(TEXT("Unpublished bundle rejected"), Wallet.Buy(Id) == EResult::Ineligible);
+        TestTrue(TEXT("No admin grant"), Wallet.Unlock(Id) == EResult::Ineligible);
+        Wallet.UnlockAll();
+        TestFalse(TEXT("Unlock all excludes the bundle"), Wallet.Owns(Id));
+        TestEqual(TEXT("Saved preference grants nothing"), WearableSkin(1, Car, true, &Wallet), 0);
+        TestEqual(TEXT("Redhorn remains available"), WearableSkin(2, APryorsCar::LamboVariant, true, &Wallet), 2);
+        FBundleFixture::Set(Wallet, true, true);
+        TestTrue(TEXT("No gifts"), Wallet.Gift(Id) == EResult::Ineligible);
+        Wallet.SetNextPayment(EResult::Pending);
+        TestTrue(TEXT("Pending purchase"), Wallet.Buy(Id) == EResult::Pending);
+        FBundleFixture::Set(Wallet, false, true);
+        TestTrue(TEXT("Recheck eligibility on confirmation"), Wallet.ResolvePending(true) == EResult::Ineligible);
+        TestEqual(TEXT("No charge on refusal"), Wallet.Balance(), 2500);
+        FBundleFixture::Set(Wallet, true, true);
+        TestEqual(TEXT("Unowned Sturm denied"), WearableSkin(Sturm, APryorsCar::LamboVariant, true, &Wallet), 0);
+        TestTrue(TEXT("Tester buys once"), Wallet.Buy(Id) == EResult::Ok);
+        TestEqual(TEXT("Both car finishes unlocked"), WearableSkin(Sturm, APryorsCar::LamboVariant, true, &Wallet), Sturm);
+        TestTrue(TEXT("No duplicates"), Wallet.Buy(Id) == EResult::Owned);
+        TestEqual(TEXT("Single debit"), Wallet.Balance(), 500);
+        FString Destination;
+        if (FApp::IsUnattended() && FParse::Param(FCommandLine::Get(), TEXT("PryorsGalleryFixture")) &&
+            FParse::Value(FCommandLine::Get(), TEXT("SCProfile="), Destination))
+        {
+            Destination = FPaths::ConvertRelativePathToFull(Destination);
+            const FString Output = FPaths::ConvertRelativePathToFull(FPaths::ProjectDir() / TEXT("output"));
+            if (TestTrue(TEXT("Isolated profile"), FPaths::IsUnderDirectory(Destination, Output)))
+            {
+                for (const TCHAR* Suffix : { TEXT(".0"), TEXT(".1") })
+                {
+                    TestTrue(TEXT("Export purchased test wallet"), IFileManager::Get().Copy(
+                        *(Destination + TEXT("-Bundle") + Suffix), *(Path + Suffix), false) == COPY_OK);
+                }
+            }
+        }
+        TestEqual(TEXT("Owner may use the finish"), WearableSkin(1, Car, true, &Wallet), 1);
+        TestEqual(TEXT("Host cannot grant a remote player the finish"), WearableSkin(1, Car, false, &Wallet), 0);
+    }
+    {
+        FCommerce Wallet(Path);
+        TestFalse(TEXT("Purchase eligibility is not saved"), Wallet.CanBuyPryorsBundle());
+        TestTrue(TEXT("Ownership survives restart"), Wallet.Owns(Id));
+        TestTrue(TEXT("Refund remains available after sale closes"), Wallet.Refund(Id) == EResult::Ok);
+        TestEqual(TEXT("Refund restores balance"), Wallet.Balance(), 2500);
+        TestEqual(TEXT("Refund revokes access"), WearableSkin(1, Car, true, &Wallet), 0);
+    }
+    IFileManager::Get().Delete(*(Path + TEXT(".0")));
+    IFileManager::Get().Delete(*(Path + TEXT(".1")));
+    IFileManager::Get().DeleteDirectory(*Root);
+    return true;
+}
 
 IMPLEMENT_SIMPLE_AUTOMATION_TEST(FPryorsCommerceTest, "Pryors.Commerce.Flow",
     EAutomationTestFlags::EditorContext | EAutomationTestFlags::ClientContext | EAutomationTestFlags::CommandletContext | EAutomationTestFlags::ProductFilter)

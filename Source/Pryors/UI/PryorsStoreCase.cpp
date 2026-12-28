@@ -24,6 +24,7 @@ namespace
     constexpr int32 SetsShown=5, ReceiptsShown=8, NoPack=INDEX_NONE-1;
 
     FCommerce& Wallet() { return Get(); }
+    int32 LastOffer() { return (Wallet().CanBuyPryorsBundle() || Wallet().Owns(PryorsBundleId) ? PryorsBundleId : FounderId)-PassId; }
     FOutfits& Looks() { return Outfits(); }
     EProfession Role() { return Looks().CurrentProfession(); }
     TArray<int32> Owned()
@@ -100,6 +101,7 @@ namespace
     {
         C.At=EAt::Move;
         C.bOrder=false;
+        if (C.Tab==TabOffers) C.Offer=FMath::Min(C.Offer,LastOffer());
         C.After=MoveTemp(After);
         C.Cue(TEXT("Return"));
         C.bWrite=true;
@@ -256,7 +258,7 @@ namespace
             if (Column>=0 && Column<3 && Line>=0 && Line<2) Pick(C,C.Finish,Line*3+Column);
             break;
         }
-        case TabOffers: if (X) Pick(C,C.Offer,FMath::Clamp(C.Offer+X,0,2)); break;
+        case TabOffers: if (X) Pick(C,C.Offer,FMath::Clamp(C.Offer+X,0,LastOffer())); break;
         case TabCredits:
             if (Y<0 && ExactOn(C) && Need(C)) Pick(C,C.Pack,PackExact);
             else if (Y>0 && C.Pack==PackExact) Pick(C,C.Pack,BestPack(C));
@@ -322,7 +324,7 @@ namespace
         C.bDone=true;
         C.Result=uint8(Answer);
         C.Cue(Answer==EResult::Ok ? TEXT("Stamp") : TEXT("Pencil"));
-        if (Answer==EResult::Ok && C.OrderId>PassId) C.Cue(TEXT("Coin"),.26f);
+        if (Answer==EResult::Ok && (C.OrderId==ClubId || C.OrderId==FounderId)) C.Cue(TEXT("Coin"),.26f);
     }
     void TopUp(FCase& C)
     {
@@ -409,7 +411,7 @@ namespace
             break;
         case EAct::Trial: if (bFinish) C.Trial=Id; break;
         case EAct::Gift: if (bFinish) Order(C,EOp::Gift); break;
-        case EAct::Refund: if (bFinish && Wallet().CanRefund(Id)) Order(C,EOp::Refund); break;
+        case EAct::Refund: if ((bFinish || (C.At==EAt::Main && Id==PryorsBundleId)) && Wallet().CanRefund(Id)) Order(C,EOp::Refund); break;
         case EAct::Rename: if (bSet) StartName(C,Chosen(C)->Id); break;
         case EAct::Duplicate:
             if (!bSet) break;
@@ -480,6 +482,7 @@ namespace
                 const TCHAR* Main=W.Owns(Id) ? Id<CosmeticCount ? W.Equipped(Id) ? TEXT("Unequip") : TEXT("Equip") : Id==PassId && W.PassReward() ? TEXT("Claim rewards") : nullptr :
                     W.Shortfall(Id) ? TEXT("Add Pry") : TEXT("Buy");
                 if (Main) Put(997,633,Enter,Say(Main),EAct::Go);
+                if (Id==PryorsBundleId && W.CanRefund(Id)) Put(997,633,TEXT("R"),Say(TEXT("Refund")),EAct::Refund);
                 if (Id==PassId && !W.Owns(Id) && W.PassReward()) Put(997,664,TEXT("C"),Say(TEXT("Claim rewards")),EAct::Claim);
             }
             if (C.Tab==TabCredits)
@@ -610,6 +613,12 @@ bool FSeen::Under(FVector2D Point,FVector2D& UV) const
     return UV.X>=0 && UV.X<=1 && UV.Y>=0 && UV.Y<=1;
 }
 
+// Scroll the three existing paper slots when the fourth offer is available.
+int32 FirstOffer(const FCase& C)
+{
+    return C.Offer>=2 && (LastOffer()>2 || C.Offer==3) ? 1 : 0;
+}
+
 int32 Item(const FCase& C)
 {
     return C.Tab==TabFinishes ? C.Finish : C.Tab==TabOffers ? PassId+C.Offer : C.Tab==TabCollection && Wallet().Owns(C.Mini) ? C.Mini : INDEX_NONE;
@@ -729,7 +738,7 @@ void Tick(FCase& C,float Dt)
     switch (C.Tab)
     {
     case TabFinishes: V.Parts|=On({PartFoam+Id,PartFinishes,PartTag}); break;
-    case TabOffers: V.Parts|=On({PartOffer+C.Offer,PartOffers,PartCard,PartTag}); break;
+    case TabOffers: V.Parts|=On({PartOffer+C.Offer-FirstOffer(C),PartOffers,PartCard,PartTag}); break;
     case TabCredits: V.Parts|=On({PartRolls,PartOrigins,PartPacks})|(ExactOn(C) ? On({PartWant}) : 0); break;
     case TabCollection: V.Parts|=On({PartCollection})|(Id>=0 ? On({PartFoam+Id,PartTag}) : On({PartBlank})); break;
     default: V.Parts|=On({PartList})|(bHistory ? On({PartSpikes,PartSlip}) : On({PartBlank})); break;
@@ -833,7 +842,7 @@ void MouseDown(FCase& C,FVector2D P)
     const int32 Spot=SpotUnder(C,P,UV);
     if (Spot<0) return;
     if (Spot<=SpotTab4) { SetTab(C,Spot-SpotTab0); return; }
-    if (Spot>=SpotOffer0 && Spot<SpotOffer0+3) { Pick(C,C.Offer,Spot-SpotOffer0); return; }
+    if (Spot>=SpotOffer0 && Spot<SpotOffer0+3) { Pick(C,C.Offer,Spot-SpotOffer0+FirstOffer(C)); return; }
     if (Spot==SpotTag) { Go(C); return; }
     if (Spot==SpotWant) { Return(C,false); return; }
     C.Over=INDEX_NONE;
