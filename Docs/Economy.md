@@ -2,6 +2,28 @@
 
 To play, see the [routes and alarms of the 37 sites](Heists.md). To compare heists, see the [results by ID](#resultados-por-local) and the [purchase times](#tempo-até-cada-mochila). The [historical reference](#comércio-anterior) and the [lobby and house proposal](#economia-prevista) have their own launch rules.
 
+## Weapon research
+
+The practice and [online](Progress-Server.md) armouries keep separate research for each firearm even after a loss. Online purchases use the service clock, balance and stock across devices. A purchase or a recovered weapon stored at home unlocks research for that model. A recovered higher level retains its performance without granting the corresponding research. The level travels with the weapon. Skins and rarity are independent.
+
+| Design | Standard purchase | Enhanced research | Masterwork research |
+|---|---:|---:|---:|
+| MK4-A | 4,500 | 6,000 | 14,000 |
+| GR-12 | 4,000 | 5,000 | 11,000 |
+| R-38 | 2,500 | 4,000 | 8,000 |
+| KA-47 | 18,000 | 16,000 | 34,000 |
+| R-880 | 16,000 | 12,000 | 28,000 |
+| MX7 | 14,000 | 14,000 | 31,000 |
+| T-45 | 20,000 | 15,000 | 35,000 |
+| Desert Hawk | 16,000 | 24,000 | 56,000 |
+| PX9-S | 12,000 | 20,000 | 45,000 |
+| VX-9 | 28,000 | 32,000 | 68,000 |
+| AWX | 50,000 | 40,000 | 90,000 |
+| LB-6 | 85,000 | 65,000 | 135,000 |
+| G-200 | 125,000 | 80,000 | 170,000 |
+
+Research is sequential. The two columns cost 333,000 and 725,000 credits. Buying an Enhanced or Masterwork copy costs 115% or 130% of Standard. Upgrading a stored copy costs the difference and preserves its loaded rounds. A character can buy one LB-6 and one G-200 per UTC day across levels. Upgrading a copy does not use another unit. TestZone samples are free and do not purchase research.
+
 <a id="economia-dos-assaltos"></a>
 ## Heist economy
 

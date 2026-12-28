@@ -27,9 +27,9 @@ namespace PryorsPlantation
         int CraftSeconds=90*60, CraftCost=600, QueueCapacity=3, LockerCapacity=12;
         int BagPrice=110, DecodeCost=500, PlanPrice=500;
         int CuttingSeconds=2, SafeSeconds=6, CuttingRespawn=20*60, SafeRespawn=30*60;
-        // Field grid rarity order: uncommon, rare, epic. The third option in each row is epic.
-        ItemShape CuttingShape{1,1,2}, PlanShape{2,2,1}, CardShape{3,1,1};
-        ItemShape PartShapes[3]={{2,1,1},{2,1,1},{3,1,1}};
+        // Field grid rarity order: uncommon and epic. The third option in each row is epic.
+        ItemShape CuttingShape{1,1,2}, PlanShape{1,2,1}, CardShape{3,1,1};
+        ItemShape PartShapes[3]={{1,1,1},{3,1,1},{3,1,1}};
         int ItemStack=1;
         // Accessories::Pick returns zero for an empty mount.
         float SightReduction[4]={0.f,.10f,.15f,.20f};

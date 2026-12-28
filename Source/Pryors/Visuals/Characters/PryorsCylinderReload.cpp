@@ -140,7 +140,7 @@ TConstArrayView<FTransform> FPryorsCylinder::Under(TConstArrayView<FTransform> D
 void FPryorsCylinder::Apply(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,APryorsCharacter& Runner,const FHold& Hold)
 {
     using namespace PryorsCylinderMotion;
-    const double Now=Runner.Clock(), Until=Runner.ReloadUntil, Seconds=PryorsFps::ReloadSeconds(PryorsTrialFit::R38);
+    const double Now=Runner.Clock(), Until=Runner.ReloadUntil, Seconds=PryorsFps::ReloadSeconds(PryorsTrialFit::R38,Runner.WeaponLevel());
     const bool bOn=Hold.bHeld && Hold.Weapon && Loads(Runner.DesignIndex()) && Until>Now;
     if (!bOn && Phase<0.) return;
     const FRig& Rig=RigOf(Runner.GetMesh()->GetSkeletalMeshAsset(),Ref);

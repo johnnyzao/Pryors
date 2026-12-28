@@ -109,7 +109,7 @@ namespace
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
         const uint8 PricedUnits=IsAmmo(Item.Kind) ? BoxUnits(Item.Kind) : 1;
         FItem Result{Item.Id,Def.Name,Def.Detail,CardPrice(Item.Kind,Rarity,Def.Value),Rarity,Def.Width,Def.Height,
-            PricedUnits,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
+            Item.Level,PricedUnits,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         Result.Count=Item.Count;
         // Principal axes measured from the V3 alpha silhouettes.
         if (Def.Width!=Def.Height && !IsWeapon(Item.Kind))
@@ -159,7 +159,7 @@ void PryorsFieldInventoryUI::TransferCue(const UObject* Owner)
 PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
 {
     FPryorsFieldItem Item{1,Kind,0,true};
-    Item.Rarity=PryorsFieldGrid::Legendary;
+    Item.Rarity=PryorsFieldGrid::Mythic;
     Item.Count=Count;
     return Card(Item);
 }
@@ -169,7 +169,7 @@ PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::StoredCard(const FPryorsFi
     auto Result=Card(Item);
     if (IsWeapon(Item.Kind))
     {
-        Result.Ammo.Capacity=PryorsFps::Magazine(Item.Kind-WeaponBase);
+        Result.Ammo.Capacity=PryorsFps::Magazine(Item.Kind-WeaponBase,Item.Level);
         Result.Ammo.Loaded=Item.Loaded<0 ? Result.Ammo.Capacity : Item.Loaded;
     }
     if (IsVest(Item.Kind)) Result.Armor=Item.StoredArmor;

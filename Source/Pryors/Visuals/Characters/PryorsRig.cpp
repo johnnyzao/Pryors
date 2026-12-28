@@ -98,6 +98,8 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,bCompact);
     DOREPLIFETIME(APryorsCharacter,PrimaryDesign);
     DOREPLIFETIME(APryorsCharacter,SidearmDesign);
+    DOREPLIFETIME(APryorsCharacter,PrimaryLevel);
+    DOREPLIFETIME(APryorsCharacter,SecondaryLevel);
     DOREPLIFETIME(APryorsCharacter,Pendant);
     DOREPLIFETIME(APryorsCharacter,AccessorySet);
     DOREPLIFETIME(APryorsCharacter,Utility);
@@ -186,8 +188,8 @@ void APryorsCharacter::RefreshPractice()
     ReloadCancelDesign=INDEX_NONE;
     ReloadCancelExpire=0.;
     DrawClock={};
-    Charge=PryorsFps::Magazine(PrimaryDesign);
-    SpareCharge=PryorsFps::Magazine(SidearmDesign);
+    Charge=PryorsFps::Magazine(PrimaryDesign,PrimaryLevel);
+    SpareCharge=PryorsFps::Magazine(SidearmDesign,SecondaryLevel);
 }
 void APryorsCharacter::Swap(){ ServerSwap(); }
 void APryorsCharacter::Reload()
@@ -371,7 +373,7 @@ void APryorsCharacter::ServerReload_Implementation()
     bReloadEmpty=Ammo()==0;
     bReloadCommitted=false;
     bReloadChain=PryorsFps::LoadsByShell(DesignIndex()) && bReloadEmpty && ShellFollows();
-    ReloadUntil=Clock()+PryorsFps::ReloadSeconds(DesignIndex());
+    ReloadUntil=Clock()+PryorsFps::ReloadSeconds(DesignIndex(),WeaponLevel());
     ForceNetUpdate();
 }
 namespace
@@ -423,7 +425,7 @@ void APryorsCharacter::TickReload()
     {
         const int32 Design=DesignIndex();
         const bool bShells=PryorsFps::LoadsByShell(Design);
-        const double Length=PryorsFps::ReloadSeconds(Design);
+        const double Length=PryorsFps::ReloadSeconds(Design,WeaponLevel());
         const double CommitAt=ReloadUntil-Length*(1.-PryorsFps::ReloadCommitPhase(Design,bReloadEmpty));
         if (!HasCase() && !bShells && !bReloadCommitted && Now>=CommitAt)
         {
@@ -445,7 +447,7 @@ void APryorsCharacter::TickReload()
                 bReloadChain=bReloadChain && bShells && Rounds>0 && Reserve()>0;
             }
             else bReloadChain=false;
-            ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+PryorsFps::ReloadSeconds(Design) : 0;
+            ReloadUntil=bReloadChain ? FMath::Max(ReloadUntil,Now-.1)+PryorsFps::ReloadSeconds(Design,WeaponLevel()) : 0;
             bReloadChain=bReloadChain && ShellFollows();
             if (!ReloadUntil) { bReloadEmpty=false; bReloadCommitted=false; }
             ForceNetUpdate();
@@ -453,7 +455,7 @@ void APryorsCharacter::TickReload()
     }
     // The next shell starts on the shared clock, without waiting for the server's update.
     if (!HasAuthority() && bReloadChain && ReloadUntil>0 && Now>=ReloadUntil && PryorsFps::LoadsByShell(DesignIndex()))
-        ReloadUntil+=PryorsFps::ReloadSeconds(DesignIndex());
+        ReloadUntil+=PryorsFps::ReloadSeconds(DesignIndex(),WeaponLevel());
 
     // Both standing and seated players use the replicated end time, including each new shell.
     if (GetNetMode()==NM_DedicatedServer || (IsLocallyControlled() && !IsBot())) return;
@@ -467,7 +469,7 @@ void APryorsCharacter::TickReload()
     }
     if (ReloadUntil>Now && ReloadUntil!=ReloadAudioUntil)
     {
-        const float Seconds=PryorsFps::ReloadSeconds(DesignIndex());
+        const float Seconds=PryorsFps::ReloadSeconds(DesignIndex(),WeaponLevel());
         // A remote magazine stays at phase zero until the replicated start.
         // Preserve negative phase for its audio timer. Shell hands instead
         // start on receipt (UpdateShells compensates the clock with Load.Lag).
@@ -488,7 +490,7 @@ void APryorsCharacter::SeatTick(float Dt)
     const double Now=Clock();
     if (ReloadUntil>Now)
     {
-        const double Seconds=PryorsFps::ReloadSeconds(DesignIndex());
+        const double Seconds=PryorsFps::ReloadSeconds(DesignIndex(),WeaponLevel());
         if (ReloadUntil!=ReloadCycleUntil)
             PlayReloadAudio(DesignIndex(),FMath::Clamp(1.f-float((ReloadUntil-Now)/Seconds),0.f,1.f),float(Seconds));
     }
@@ -734,7 +736,7 @@ void APryorsCharacter::UpdateRig(float Dt)
             FCollisionShape::MakeSphere(4.),FCollisionQueryParams(SCENE_QUERY_STAT(WeaponDrawIn),false,this))) Room=Near.Distance;
     }
     DrawIn=FMath::FInterpConstantTo(DrawIn,SightReach-Room,Dt,SightReach-Room>DrawIn ? 600.f : 240.f);
-    const float ActionSeconds=Action==2 ? float(PryorsFps::ReloadSeconds(Design)) : .47f;
+    const float ActionSeconds=Action==2 ? float(PryorsFps::ReloadSeconds(Design,WeaponLevel())) : .47f;
     const double ActionEnd=Action==2 ? ReloadUntil : EquipShown;
     const float Phase=Action>=2 ? FMath::Clamp(1.f-float(ActionEnd-Now)/ActionSeconds,0.f,1.f) : 0.f;
     const int32 DisplayId=Releasing ? 100 : Held ? 100+Held : Design;
@@ -863,10 +865,10 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The next shell: UPryorsBodyMesh drives the hands through the new cycle.
         if (Local) PlayReloadAudio(Design,Phase,ActionSeconds);
     }
-    const float CylinderPhase=bCylinder ? FMath::Clamp(1.f-float((ReloadUntil-Now)/PryorsFps::ReloadSeconds(Design)),0.f,1.f) : -1.f;
+    const float CylinderPhase=bCylinder ? FMath::Clamp(1.f-float((ReloadUntil-Now)/PryorsFps::ReloadSeconds(Design,WeaponLevel())),0.f,1.f) : -1.f;
     // The server may correct the end of this reload by a few frames. The sound only starts once.
     if (Local && bGun && bCylinder && FMath::Abs(ReloadUntil-ReloadCycleUntil)>.3)
-        PlayReloadAudio(Design,CylinderPhase,float(PryorsFps::ReloadSeconds(Design)));
+        PlayReloadAudio(Design,CylinderPhase,float(PryorsFps::ReloadSeconds(Design,WeaponLevel())));
     ReloadCycleUntil=ReloadUntil;
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
@@ -1049,7 +1051,7 @@ void APryorsCharacter::UpdateRig(float Dt)
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
     const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming && !Drinking() && !Smashing();
-    Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(-19.f*Dt));
+    Aim=FMath::Lerp(Aim,Zoom ? 1.f : 0.f,1.f-FMath::Exp(float(-19.f*PryorsFps::AimMultiplier(DesignIndex(),WeaponLevel())*Dt)));
     if (Aim>.999f) Aim=1;
     if (Aim<.001f) Aim=0;
     CrouchBlend=FMath::Lerp(CrouchBlend,bIsCrouched ? 1.f : 0.f,1.f-FMath::Exp(-15*Dt));
@@ -1276,8 +1278,9 @@ void APryorsCharacter::EmitPulse()
         EmitBarrelGas(*this,*OuterProp,Index,ActiveKit(),true);
     const auto& Design=WeaponDesigns::Designs[Index];
     const float Motion=MovementSpread();
+    constexpr float RecoilControl[]={.88f,.90f,.88f,.88f,.84f,.88f,.90f,.86f,.85f,.88f,.85f,.88f,.90f};
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
-    KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
+    KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*FMath::Lerp(1.f,RecoilControl[Index],float(WeaponLevel()>=1))*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
     const float Gain=PryorsAccessories::Gain(ActiveKit());
     if (auto* Cue=SnapTake(SnapShots,Index))
     {

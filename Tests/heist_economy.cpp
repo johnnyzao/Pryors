@@ -98,7 +98,7 @@ void Contracts()
         assert(Draw(0, Box).Units == Expected.Units && Engine == After);
     }
     Trade::Kit Empty;
-    assert(Trade::Order(Empty, Trade::Duffel1, 0) == Trade::Poor && !Empty.Pack && !Empty.Credits);
+    assert(Trade::Order(Empty, Trade::Duffel2, 0) == Trade::Poor && !Empty.Pack && !Empty.Credits);
 }
 
 // Horizontal metres from TierOneLayout, PryorsBay and PryorsCity.
@@ -220,7 +220,9 @@ void FirstPurchase(double Purchase)
                     [&](int K, int Q) { if (K == Cash) Minimum += Q; });
     }
     Seconds += Walk(Position, Dock) + Sale + Purchase;
-    assert(Seconds < 900 && Minimum >= Trade::Price[Trade::Duffel1]);
+    const int Cost=Trade::Price[Trade::Duffel2];
+    const int TripsNeeded=(Cost+Minimum-1)/Minimum;
+    assert(Seconds < 900 && Minimum==1275 && TripsNeeded==4);
     std::printf("three_clicks_min_sale=%d max_minutes=%.2f\n", Minimum, Seconds/60.);
     for (int Run = 0; Run < N; ++Run)
     {
@@ -229,8 +231,12 @@ void FirstPurchase(double Purchase)
         for (int Id : {0, 7, 10}) Carried += Draw(Id, 0).Units[Cash];
         assert(Carried >= Minimum && Carried <= 50000 && !Wallet.Credits);
         Wallet.Credits += Carried;
-        assert(Trade::Order(Wallet, Trade::Duffel1, 0) == Trade::Ok);
-        assert(Wallet.Credits == Carried - Trade::Price[Trade::Duffel1] && Wallet.Pack == Trade::Duffel1);
+        assert(Trade::Order(Wallet, Trade::Duffel2, 0) == Trade::Poor && Wallet.Credits==Carried);
+        for (int TripIndex=1;TripIndex<TripsNeeded;++TripIndex)
+            for (int Id : {0, 7, 10}) Carried += Draw(Id, 0).Units[Cash];
+        Wallet.Credits=Carried;
+        assert(Trade::Order(Wallet, Trade::Duffel2, 0) == Trade::Ok);
+        assert(Wallet.Credits == Carried - Trade::Price[Trade::Duffel2] && Wallet.Pack == Trade::Duffel2);
     }
 }
 
@@ -261,7 +267,7 @@ void TestTrips()
         if (Rand(1, 100) > LossPercent) Equipped += Longer.Credits;
 
         // Save from zero for each bag independently. A failed escape costs the trip.
-        int Balance = 0, Bag = Trade::Duffel1;
+        int Balance = 0, Bag = Trade::Duffel2;
         double Elapsed = 0;
         for (int Attempt = 1; Bag <= Trade::Duffel5; ++Attempt)
         {
@@ -285,7 +291,7 @@ void TestTrips()
     std::printf("mean_loop_seconds starter=%.2f equipped=%.2f\n", BasicTime/N, EquippedTime/N);
     std::printf("loss=%d%% starter_net_per_hour=%.2f equipped_net_per_hour=%.2f\n", LossPercent, NewRate, EquippedRate);
     assert(NewRate >= 12000 && NewRate <= 18000 && EquippedRate >= 25000 && EquippedRate <= 35000);
-    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
+    for (int Bag = Trade::Duffel2; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_trips=%.2f mean_minutes=%.2f\n",
                     Bag, Trade::Price[Bag], Trips[Bag]/N, Minutes[Bag]/N);
 }

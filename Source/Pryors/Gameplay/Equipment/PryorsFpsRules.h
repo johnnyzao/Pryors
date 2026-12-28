@@ -19,22 +19,30 @@ namespace PryorsFps
     inline constexpr FMatchSlot Primary{1.32};
     inline constexpr FMatchSlot Compact{1.05};
 
-    // Weapon design order. The TestZone entries are R-38, T-45, LB-6 and G-200.
+    // Weapon design order. The last four models are R-38, T-45, LB-6 and G-200.
     // Keep their own capacities while borrowing the corresponding family performance.
     inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7,6,50,60,200};
-    inline constexpr int32 Magazine(int32 Design)
+    inline constexpr int32 MagazineAdds[]={10,6,2,2,15,13,4,18,2,0,15,15,0};
+    inline constexpr int32 Magazine(int32 Design,int32 Level=0)
     {
-        return Design>=0 && Design<int32(UE_ARRAY_COUNT(Magazines)) ? Magazines[Design] : 0;
+        return Design>=0 && Design<int32(UE_ARRAY_COUNT(Magazines)) ?
+            Magazines[Design]+(Level>=2 ? MagazineAdds[Design] : 0) : 0;
     }
+
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
     // One reload cycle. The R-880 loads one shell per cycle and the AWX changes its magazine and works the bolt.
     inline constexpr double ShellSeconds=.55, SniperReloadSeconds=2.8;
     inline constexpr bool LoadsByShell(int32 Design) { return Design==2; }
-    inline constexpr double ReloadSeconds(int32 Design)
+    inline constexpr double ReloadSeconds(int32 Design,int32 Level=0)
     {
-        return LoadsByShell(Design) ? ShellSeconds : Design==3 ? SniperReloadSeconds :
-            MatchSlot(Design==1 || Design==8 || Design==9).ReloadSeconds;
+        if (Design<0 || Design>=int32(UE_ARRAY_COUNT(Magazines))) return 0.;
+        constexpr double Masterwork[]={1.25,.85,.45,2.4,1.25,1.12,1.20,1.15,.90,.85,1.20,1.22,4.25};
+        if (Design==12) return Level>=2 ? Masterwork[Design] : 5.;
+        if (Level>=2) return Masterwork[Design];
+        if (LoadsByShell(Design)) return ShellSeconds;
+        if (Design==3) return SniperReloadSeconds;
+        return MatchSlot(Design==1 || Design==8 || Design==9).ReloadSeconds;
     }
 
     // Phase (0..1) of the reload cycle when the rounds commit to the magazine.
@@ -119,6 +127,41 @@ namespace PryorsFps
         DesertHawkSpread, MX7Spread, MK4ASpread, KA47Spread
     };
     static_assert(UE_ARRAY_COUNT(SpreadProfiles)==UE_ARRAY_COUNT(Patterns));
+    // Enhanced handling carries over to Masterwork. Ranges stay in milliradians.
+    inline FSpreadProfile EvolvedSpread(int32 Design,int32 Level)
+    {
+        if (Design<0 || Design>=int32(UE_ARRAY_COUNT(SpreadProfiles))) return {};
+        auto P=SpreadProfiles[Design];
+        if (Level>=1)
+        {
+            if (Design==5)
+            {
+                P.Moving.Min*=.90f; P.Moving.Max*=.90f;
+            }
+            if (Design==1 || Design==10)
+            {
+                const float Factor=Design==1 ? .88f : .92f;
+                P.Standing.Min*=Factor; P.Standing.Max*=Factor;
+                P.Crouching.Min*=Factor; P.Crouching.Max*=Factor;
+                P.Moving.Min*=Factor; P.Moving.Max*=Factor;
+            }
+            if (Design==8 || Design==9) P.Recovery*=Design==8 ? 1.15f : 1.10f;
+            if (Design==12) P.PerShot*=.90f;
+        }
+        return P;
+    }
+    inline constexpr double AimMultiplier(int32 Design,int32 Level)
+    {
+        constexpr double Reductions[]={.10,.15,.12,.12,.10,.15,.10,.15,.12,.15,0.,.10,0.};
+        if (Level<1 || Design<0 || Design>=int32(UE_ARRAY_COUNT(Reductions))) return 1.;
+        return 1./(1.-Reductions[Design]);
+    }
+    inline constexpr double RangeMultiplier(int32 Design,int32 Level)
+    {
+        if (Level<2) return 1.;
+        constexpr double Factors[]={45./40.,22./18.,9./8.,1.,50./45.,18./15.,11./10.,15./12.,30./25.,30./25.,18./15.,48./40.,52./45.};
+        return Design>=0 && Design<int32(UE_ARRAY_COUNT(Factors)) ? Factors[Design] : 1.;
+    }
 
     // Lazy 20 Hz recovery. Keep the fractional tick across shots in the same burst.
     struct FShotBloom
@@ -174,7 +217,7 @@ namespace PryorsFps
 
     // View is the direction already resolved for the shot. Seed comes from SpreadSeed.
     inline FVector SampleDirection(FRotator View,int32 Index,int32 Sample,float Radius=0.f,
-        float Aimed=0.f,uint32 Seed=0)
+        float Aimed=0.f,uint32 Seed=0,int32 Level=0)
     {
         double X=0,Y=0;
         if (IsShotgun(Index))
@@ -186,12 +229,21 @@ namespace PryorsFps
             const double Loose=FMath::Lerp(HipRing.Random,AimRing.Random,double(Aimed));
             X=Slot[0]*Reach+Loose*SpreadRoll(Seed,2+2*Sample);
             Y=Slot[1]*Reach+Loose*SpreadRoll(Seed,3+2*Sample);
+            if (Level>=1)
+            {
+                const double Tightening=Index==2 ? .92 : .94;
+                X*=Tightening;
+                Y*=Tightening;
+            }
         }
         // Uniform disc shared by the whole shell, independent of pellet jitter.
         const double Distance=Radius*FMath::Sqrt(.5+.5*SpreadRoll(Seed,0));
         const double Angle=UE_DOUBLE_PI*SpreadRoll(Seed,1);
         X+=Distance*FMath::Cos(Angle);
         Y+=Distance*FMath::Sin(Angle);
+        // Horizontal control narrows lateral shot deviation without moving the camera.
+        constexpr double Lateral[]={.92,1.,1.,1.,.90,1.,1.,.90,1.,1.,.88,.88,.92};
+        if (Level>=1 && Index>=0 && Index<int32(UE_ARRAY_COUNT(Lateral))) X*=Lateral[Index];
         if (X==0. && Y==0.) return View.Vector();
         return View.RotateVector(FVector(1,X,Y).GetSafeNormal());
     }

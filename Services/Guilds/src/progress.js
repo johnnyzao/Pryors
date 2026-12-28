@@ -23,10 +23,64 @@ export const COUNTED = { houses: [8, 10], alarms: [3, 10], jobs: [17, 10] }; // 
 const FAME_PER_CHARGE = 500, CREDITS_PER_FAME = 100;
 const TRUST_STEP = 2, TRUST_LIMIT = 30;
 const MOST = 2_000_000_000;
+// Purchase and research terms in persisted firearm design order.
+const WEAPON_TERMS = [
+    [4500, 6000, 14000], [12000, 20000, 45000], [16000, 12000, 28000], [50000, 40000, 90000],
+    [18000, 16000, 34000], [14000, 14000, 31000], [4000, 5000, 11000], [28000, 32000, 68000],
+    [16000, 24000, 56000], [2500, 4000, 8000], [20000, 15000, 35000], [85000, 65000, 135000],
+    [125000, 80000, 170000],
+];
+const WEAPON_MAGAZINES = [30, 12, 6, 5, 30, 32, 12, 32, 7, 6, 50, 60, 200];
+const WEAPON_MAGAZINE_ADDS = [10, 6, 2, 2, 15, 13, 4, 18, 2, 0, 15, 15, 0];
+const weaponMagazine = (design, level) => WEAPON_MAGAZINES[design] + (level >= 2 ? WEAPON_MAGAZINE_ADDS[design] : 0);
+const weaponPrice = (design, level) => Math.floor(WEAPON_TERMS[design][0] * (100 + 15 * level) / 100);
+const dayNumber = now => Math.floor(now / 86400);
+const weaponRecord = item => item && whole(item.design, 0, 12) && whole(item.level, 0, 2) &&
+    (item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) && typeof item.carried === 'boolean';
+function weaponSnapshot(list) {
+    if (!Array.isArray(list) || list.length > 45 || list.some(item =>
+        !item || !whole(item.design, 0, 12) || !whole(item.level, 0, 2) ||
+        !(item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) ||
+        (item.carried !== undefined && typeof item.carried !== 'boolean')))
+        refuse(400, 'Invalid weapons.', 'invalid_weapons');
+    return list.map(({ design, level, loaded }) => ({ design, level, loaded, carried: true }));
+}
+function carriedWeapons(p) { return p.doc.weapons.filter(item => item.carried); }
+function storedWeapons(p) { return p.doc.weapons.filter(item => !item.carried); }
+// Six cells per row, two cells per firearm. The kit stores the backpack type in field six.
+const packLimit = p => [9, 15, 15, 18, 21, 27][Number(p.doc.kit.split(',')[5])] ?? 9;
+function settleWeapons(p) {
+    const stored = storedWeapons(p), field = carriedWeapons(p);
+    const count = Math.max(Math.min(field.length, packLimit(p)), field.length - (30 - stored.length));
+    if (count > 27) refuse(409, 'The weapon pack is full.', 'weapon_pack_full', { ended: [p.player_id] });
+    p.doc.weapons = [...field.slice(0, count), ...stored, ...field.slice(count).map(item => ({ ...item, carried: false }))];
+}
+function researchOf(p) {
+    if (!Array.isArray(p.doc.weaponResearch) || p.doc.weaponResearch.length !== 13 ||
+        !p.doc.weaponResearch.every(n => whole(n, 0, 3))) p.doc.weaponResearch = Array(13).fill(0);
+    return p.doc.weaponResearch;
+}
+function stockDays(p) {
+    if (!Array.isArray(p.doc.mythicPurchaseDay) || p.doc.mythicPurchaseDay.length !== 2 ||
+        !p.doc.mythicPurchaseDay.every(n => Number.isSafeInteger(n) && n >= -1)) p.doc.mythicPurchaseDay = [-1, -1];
+    return p.doc.mythicPurchaseDay;
+}
+function weaponView(p, now) {
+    const research = Array.isArray(p.doc.weaponResearch) && p.doc.weaponResearch.length === 13 &&
+        p.doc.weaponResearch.every(n => whole(n, 0, 3)) ? p.doc.weaponResearch : Array(13).fill(0);
+    const purchases = Array.isArray(p.doc.mythicPurchaseDay) && p.doc.mythicPurchaseDay.length === 2 ? p.doc.mythicPurchaseDay : [-1, -1];
+    return {
+        weaponRevision: p.stamp,
+        weaponResearch: research.map((known, design) => known || p.doc.weapons?.some(item => item.design === design) ? Math.max(known, 1) : 0),
+        mythicSoldOut: purchases.map(day => day === dayNumber(now)),
+        weapons: Array.isArray(p.doc.weapons) ? p.doc.weapons.map(item => ({ ...item })) : [],
+    };
+}
 
 const fresh = () => ({
     theme: '', charges: {}, counts: {}, cars: [], trust: {}, shelf: {}, marks: [], paid: [], payments: 0,
     kit: '', carried: [], house: [], safe: [], housePhase: 0, plan: null, lostAt: 0, rentFreeUntil: 0,
+    weaponResearch: Array(13).fill(0), mythicPurchaseDay: [-1, -1], weapons: [],
 });
 
 // Share kept by the wharf over a whole file. A sale pays the difference, so splitting it saves nothing.
@@ -109,12 +163,14 @@ async function commit(env, now, source, work) {
         if (done) return result;
         const statements = [...extra];
         for (const p of seen.values()) {
+            const oldStamp = p.stamp;
             const stamp = randomId('s');
+            p.stamp = stamp;
             statements.push(
                 env.DB.prepare(`UPDATE profiles SET credits=?,sold=?,fame=?,number=?,doc=?,file_state=?,file_holder=?,file_price=?,
                     file_until=?,visit_id=?,visit_server=?,visit_seq=?,visit_saved=?,stamp=? WHERE player_id=? AND stamp=?`)
                     .bind(p.credits, p.sold, p.fame, p.number, JSON.stringify(p.doc), p.file_state, p.file_holder, p.file_price,
-                        p.file_until, p.visit_id, p.visit_server, p.visit_seq, p.visit_saved, stamp, p.player_id, p.stamp),
+                        p.file_until, p.visit_id, p.visit_server, p.visit_seq, p.visit_saved, stamp, p.player_id, oldStamp),
                 guard(env, 'SELECT 1 FROM profiles WHERE player_id=? AND stamp=?', p.player_id, stamp),
                 ...p.moves.map(m => env.DB.prepare('INSERT INTO movements (player_id,amount,kept,balance,reason,source,at) VALUES (?,?,?,?,?,?,?)')
                     .bind(p.player_id, m.amount, m.kept, m.balance, m.reason, source, now)));
@@ -131,9 +187,10 @@ async function commit(env, now, source, work) {
 }
 
 function view(p, now) {
-    const { plan, lostAt, street, ...doc } = p.doc;
+    const { plan, lostAt, street, mythicPurchaseDay, weaponResearch, weapons, ...doc } = p.doc;
     return {
         credits: p.credits, sold: p.sold, fame: p.fame, number: p.number, ...doc, plan,
+        ...weaponView(p, now),
         heat: HEAT.find(([to]) => p.sold < to)[1],
         file: { state: p.file_state, price: p.file_price, until: p.file_until },
         houseLocked: houseLocked(p), visiting: visiting(p, now), choosing: choosing(p), now,
@@ -304,6 +361,7 @@ async function openVisit(env, server, body, now) {
         // Back to the same match before the visit ended: it goes on.
         if (!visiting(p, now)) {
             settle(p, now, false);
+            if (p.visit_id) settleWeapons(p);
             Object.assign(p, { visit_id: randomId('v', 20), visit_server: server.id, visit_seq: 0 });
         }
         p.visit_saved = now;
@@ -318,7 +376,11 @@ async function save(env, server, body, now) {
     if (typeof id !== 'string' || !/^[A-Za-z0-9_-]{8,64}$/.test(id) || !Array.isArray(players) || !players.length || players.length > 32 ||
         players.some(e => !e || typeof e.player !== 'string' || typeof e.visit !== 'string' || !whole(e.seq, 1, MOST) ||
             (e.kit !== undefined && !validKit(e.kit)) || (e.street !== undefined && !validStreet(e.street)) ||
-            (e.events !== undefined && (!Array.isArray(e.events) || e.events.length > 200))) ||
+            (e.events !== undefined && (!Array.isArray(e.events) || e.events.length > 200)) ||
+            (e.weapons !== undefined && (!Array.isArray(e.weapons) || e.weapons.length > 45 || e.weapons.some(item =>
+                !item || !whole(item.design, 0, 12) || !whole(item.level, 0, 2) ||
+                !(item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) ||
+                (item.carried !== undefined && typeof item.carried !== 'boolean'))))) ||
         new Set(players.map(e => e.player)).size !== players.length) refuse(400, 'Invalid save.');
     const key = server.id + ':' + id;
     const hash = await sha256(JSON.stringify(players));
@@ -335,7 +397,7 @@ async function save(env, server, body, now) {
             if (p.visit_id !== entry.visit || p.visit_server !== server.id) gone.push(entry.player);
         }
         const result = () => ({ players: present.map(([, p]) => ({ player: p.player_id, credits: p.credits, sold: p.sold,
-            file: p.file_state, seq: p.visit_seq })) });
+            file: p.file_state, seq: p.visit_seq, ...weaponView(p, now) })) });
         if (known) return { done: true, result: { ...result(), repeated: true } };
         // The match drops these and sends the rest again, with another number.
         if (gone.length) refuse(409, 'These visits have ended.', 'visit_ended', { ended: gone });
@@ -348,6 +410,11 @@ async function save(env, server, body, now) {
             if (entry.street !== undefined) p.doc.street = entry.street;
             if (entry.kit !== undefined) p.doc.kit = entry.kit;
             if (entry.carried !== undefined) p.doc.carried = await blame(entry.player, () => items(entry.carried));
+            if (entry.weapons !== undefined) {
+                const incoming = await blame(entry.player, () => weaponSnapshot(entry.weapons));
+                p.doc.weapons = [...storedWeapons(p), ...incoming];
+                for (const item of incoming) p.doc.weaponResearch[item.design] = Math.max(p.doc.weaponResearch[item.design] ?? 0, 1);
+            }
         }
         const ignored = [];
         for (const [entry, p] of present) {
@@ -365,6 +432,7 @@ async function save(env, server, body, now) {
         }
         for (const [entry, p] of present) {
             if (!entry.close) continue;
+            if (entry.weapons !== undefined) settleWeapons(p);
             // Leaving with one's own file in the backpack, without reaching the basement, returns it.
             if (p.file_state === 'carried') toStation(p);
             Object.assign(p, { visit_id: null, visit_server: null });
@@ -407,6 +475,7 @@ export async function playerRoute(env, method, path, player, body, now) {
     const profile = async () => {
         const p = await load(env, player.id);
         settle(p, now);
+        if (p.visit_id && !visiting(p, now)) settleWeapons(p);
         const { results } = await env.DB.prepare(`SELECT p.id AS owner,p.alias,p.tag,f.number,f.file_price AS price,f.file_until AS until,f.credits
             FROM profiles f JOIN players p ON p.id=f.player_id WHERE f.file_holder=? AND f.file_until>? ORDER BY f.file_until,p.id`).bind(player.id, now).all();
         // Keep the last visit timestamp after logout. A new quarter resets eligibility, never wallets.
@@ -421,6 +490,69 @@ export async function playerRoute(env, method, path, player, body, now) {
         return json(200, { ...view(p, now), ranking, portrait, holding: results.map(({ credits, ...f }) => ({ ...f, most: cap(credits) })) });
     };
     if (action === 'GET ') return profile();
+    if (action === 'POST /weapon') {
+        const { action: move, design, level, revision, index } = body ?? {};
+        if (!['buy', 'research', 'upgrade', 'pack', 'store'].includes(move) || !whole(design, 0, 12) ||
+            !whole(level, 0, 2) || typeof revision !== 'string' ||
+            (['upgrade', 'pack', 'store'].includes(move) && !whole(index, 0, 74)))
+            refuse(400, 'Invalid weapon request.', 'invalid_weapon_request');
+        await commit(env, now, 'weapon', async get => {
+            const p = await mine(get);
+            if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+            if (revision !== p.stamp) refuse(409, 'Weapon inventory changed. Refresh and try again.', 'weapon_revision');
+            // A delayed save from an expired visit cannot overwrite a subsequent menu order.
+            if (p.visit_id) {
+                settleWeapons(p);
+                Object.assign(p, { visit_id: null, visit_server: null });
+            }
+            p.doc.weapons ??= [];
+            p.doc.weaponResearch ??= Array(13).fill(0);
+            p.doc.mythicPurchaseDay ??= [-1, -1];
+            if (!Array.isArray(p.doc.weapons) || p.doc.weapons.length > 75 ||
+                !p.doc.weapons.every(weaponRecord) || !Array.isArray(p.doc.weaponResearch) ||
+                p.doc.weaponResearch.length !== 13 || !p.doc.weaponResearch.every(n => whole(n, 0, 3)) ||
+                !Array.isArray(p.doc.mythicPurchaseDay) || p.doc.mythicPurchaseDay.length !== 2)
+                refuse(409, 'Weapon profile needs repair.', 'weapon_profile_invalid');
+            const research = researchOf(p);
+            const weaponDay = stockDays(p);
+            const weapons = p.doc.weapons;
+            if (move === 'buy') {
+                if (level && research[design] < level + 1) refuse(409, 'Research this level first.', 'weapon_research_required');
+                if (storedWeapons(p).length >= 30) refuse(409, 'Weapon storage is full.', 'weapon_storage_full');
+                if (design >= 11 && weaponDay[design - 11] === dayNumber(now)) refuse(409, 'That weapon is sold out today.', 'weapon_sold_out');
+                const price = weaponPrice(design, level);
+                pay(p, -price, 'weapon_purchase');
+                weapons.push({ design, level, loaded: -1, carried: false });
+                research[design] = Math.max(research[design], 1);
+                if (design >= 11) weaponDay[design - 11] = dayNumber(now);
+            } else if (move === 'research') {
+                if (level < 1 || research[design] !== level) refuse(409, 'Research is not available yet.', 'weapon_research_order');
+                pay(p, -WEAPON_TERMS[design][level], 'weapon_research');
+                research[design] = level + 1;
+            } else {
+                const weapon = weapons[index];
+                if (!weapon || weapon.design !== design || (move !== 'upgrade' && weapon.level !== level))
+                    refuse(409, 'Weapon inventory changed. Refresh and try again.', 'weapon_revision');
+                if (move === 'upgrade') {
+                    if (weapon.level >= level || research[design] < level + 1)
+                        refuse(409, 'Research this level first.', 'weapon_research_required');
+                    pay(p, -(weaponPrice(design, level) - weaponPrice(design, weapon.level)), 'weapon_upgrade');
+                    if (weapon.loaded === -1) weapon.loaded = weaponMagazine(design, weapon.level);
+                    weapon.level = level;
+                } else if (move === 'pack') {
+                    if (weapon.carried) refuse(409, 'That weapon is already carried.', 'weapon_already_carried');
+                    if (carriedWeapons(p).length >= packLimit(p)) refuse(409, 'The weapon slots are full.', 'weapon_slots_full');
+                    weapon.carried = true;
+                } else {
+                    if (!weapon.carried) refuse(409, 'That weapon is already stored.', 'weapon_already_stored');
+                    if (storedWeapons(p).length >= 30) refuse(409, 'Weapon storage is full.', 'weapon_storage_full');
+                    weapon.carried = false;
+                }
+            }
+            return {};
+        });
+        return profile();
+    }
     // What stays, chosen when Ksum calls.
     if (action === 'POST /plan') {
         await commit(env, now, 'plan', async get => {
@@ -444,6 +576,7 @@ export async function playerRoute(env, method, path, player, body, now) {
             const extra = [env.DB.prepare('INSERT INTO burned (player_id,number,profile,at) VALUES (?,?,?,?)')
                 .bind(p.player_id, p.number, JSON.stringify(copy), now)];
             const old = p.doc;
+            const mythicPurchaseDay = [...stockDays(p)];
             // The page asks again. What the player sees at that moment is what stays.
             const keep = body.keep ?? old.plan.keep;
             if (!whole(keep, 0, TROPHIES - 1) || !canKeep(p, keep)) refuse(409, 'That object cannot be kept.', 'cannot_keep');
@@ -452,7 +585,9 @@ export async function playerRoute(env, method, path, player, body, now) {
             const marks = old.theme && !old.marks.includes(old.theme) ? [...old.marks, old.theme] : old.marks;
             if (p.credits) pay(p, -p.credits, 'burn', p.credits);
             // The equipment goes. The counts of hauls, arrests and deliveries are history and stay.
-            p.doc = { ...fresh(), street: old.street, paid: old.paid, payments: old.payments, kit: old.kit.split(',').slice(0, 4).join(','), shelf, marks, housePhase: old.housePhase, rentFreeUntil: now + RENT_FREE_SECONDS };
+            p.doc = { ...fresh(), street: old.street, paid: old.paid, payments: old.payments,
+                kit: old.kit.split(',').slice(0, 4).join(','), shelf, marks, mythicPurchaseDay,
+                housePhase: old.housePhase, rentFreeUntil: now + RENT_FREE_SECONDS };
             p.sold = 0;
             ++p.number;
             toStation(p);

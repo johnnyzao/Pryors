@@ -336,6 +336,139 @@
     "height": 256
   },
   {
+    "item": "Headphones",
+    "target": "Art/HUD/Inventory/T_Field_144",
+    "file": "Textures/T_Field_144.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Hi-fi unit",
+    "target": "Art/HUD/Inventory/T_Field_145",
+    "file": "Textures/T_Field_145.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Loudspeaker",
+    "target": "Art/HUD/Inventory/T_Field_146",
+    "file": "Textures/T_Field_146.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Television",
+    "target": "Art/HUD/Inventory/T_Field_147",
+    "file": "Textures/T_Field_147.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tea",
+    "target": "Art/HUD/Inventory/T_Field_154",
+    "file": "Textures/T_Field_154.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Coffee",
+    "target": "Art/HUD/Inventory/T_Field_155",
+    "file": "Textures/T_Field_155.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rice",
+    "target": "Art/HUD/Inventory/T_Field_156",
+    "file": "Textures/T_Field_156.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Milk",
+    "target": "Art/HUD/Inventory/T_Field_157",
+    "file": "Textures/T_Field_157.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Olive oil",
+    "target": "Art/HUD/Inventory/T_Field_158",
+    "file": "Textures/T_Field_158.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Canned beans",
+    "target": "Art/HUD/Inventory/T_Field_159",
+    "file": "Textures/T_Field_159.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pasta",
+    "target": "Art/HUD/Inventory/T_Field_160",
+    "file": "Textures/T_Field_160.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Oats",
+    "target": "Art/HUD/Inventory/T_Field_161",
+    "file": "Textures/T_Field_161.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bottled water",
+    "target": "Art/HUD/Inventory/T_Field_162",
+    "file": "Textures/T_Field_162.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Red wine",
+    "target": "Art/HUD/Inventory/T_Field_163",
+    "file": "Textures/T_Field_163.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Orange juice",
+    "target": "Art/HUD/Inventory/T_Field_164",
+    "file": "Textures/T_Field_164.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Apple",
+    "target": "Art/HUD/Inventory/T_Field_165",
+    "file": "Textures/T_Field_165.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Pear",
+    "target": "Art/HUD/Inventory/T_Field_166",
+    "file": "Textures/T_Field_166.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Tangerine",
+    "target": "Art/HUD/Inventory/T_Field_167",
+    "file": "Textures/T_Field_167.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Cabbage",
+    "target": "Art/HUD/Inventory/T_Field_168",
+    "file": "Textures/T_Field_168.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Cocaine",
     "target": "Art/HUD/Inventory/T_Field_18",
     "file": "Textures/T_Field_18.png",
@@ -624,15 +757,15 @@
   },
   {
     "item": "Vest",
-    "target": "Equipment/Vest/T_Vest_2",
-    "file": "Textures/T_Vest_2.png",
+    "target": "Equipment/Vest/T_Vest_3",
+    "file": "Textures/T_Vest_3.png",
     "width": 256,
     "height": 256
   },
   {
     "item": "Vest",
-    "target": "Equipment/Vest/T_Vest_3",
-    "file": "Textures/T_Vest_3.png",
+    "target": "Equipment/Vest/T_Vest_4",
+    "file": "Textures/T_Vest_4.png",
     "width": 256,
     "height": 256
   },
@@ -652,13 +785,6 @@
   },
   {
     "item": "Duffel",
-    "target": "Equipment/Duffel/T_Duffel_0",
-    "file": "Textures/T_Duffel_0.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Duffel",
     "target": "Equipment/Duffel/T_Duffel_1",
     "file": "Textures/T_Duffel_1.png",
     "width": 256,
@@ -666,15 +792,15 @@
   },
   {
     "item": "Duffel",
-    "target": "Equipment/Duffel/T_Duffel_2",
-    "file": "Textures/T_Duffel_2.png",
+    "target": "Equipment/Duffel/T_Duffel_3",
+    "file": "Textures/T_Duffel_3.png",
     "width": 256,
     "height": 256
   },
   {
     "item": "Duffel",
-    "target": "Equipment/Duffel/T_Duffel_3",
-    "file": "Textures/T_Duffel_3.png",
+    "target": "Equipment/Duffel/T_Duffel_4",
+    "file": "Textures/T_Duffel_4.png",
     "width": 256,
     "height": 256
   },
@@ -694,43 +820,8 @@
   },
   {
     "item": "PX9-S",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_0",
-    "file": "Textures/T_Weapon_PX9S_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "PX9-S",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_1",
-    "file": "Textures/T_Weapon_PX9S_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "PX9-S",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_2",
-    "file": "Textures/T_Weapon_PX9S_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "PX9-S",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_3",
-    "file": "Textures/T_Weapon_PX9S_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "PX9-S",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_4",
     "file": "Textures/T_Weapon_PX9S_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "PX9-S",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_5",
-    "file": "Textures/T_Weapon_PX9S_5.png",
     "width": 512,
     "height": 256
   },
@@ -743,43 +834,8 @@
   },
   {
     "item": "Desert Hawk",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_0",
-    "file": "Textures/T_Weapon_DesertHawk_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Desert Hawk",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_1",
-    "file": "Textures/T_Weapon_DesertHawk_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Desert Hawk",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_2",
-    "file": "Textures/T_Weapon_DesertHawk_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Desert Hawk",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_3",
-    "file": "Textures/T_Weapon_DesertHawk_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Desert Hawk",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_4",
     "file": "Textures/T_Weapon_DesertHawk_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Desert Hawk",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_5",
-    "file": "Textures/T_Weapon_DesertHawk_5.png",
     "width": 512,
     "height": 256
   },
@@ -792,43 +848,8 @@
   },
   {
     "item": "MX7",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_0",
-    "file": "Textures/T_Weapon_MX7_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MX7",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_1",
-    "file": "Textures/T_Weapon_MX7_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MX7",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_2",
-    "file": "Textures/T_Weapon_MX7_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MX7",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_3",
     "file": "Textures/T_Weapon_MX7_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MX7",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_4",
-    "file": "Textures/T_Weapon_MX7_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MX7",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_5",
-    "file": "Textures/T_Weapon_MX7_5.png",
     "width": 512,
     "height": 256
   },
@@ -841,43 +862,8 @@
   },
   {
     "item": "VX-9",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_0",
-    "file": "Textures/T_Weapon_VX9_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "VX-9",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_1",
-    "file": "Textures/T_Weapon_VX9_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "VX-9",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_2",
-    "file": "Textures/T_Weapon_VX9_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "VX-9",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_3",
-    "file": "Textures/T_Weapon_VX9_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "VX-9",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_4",
     "file": "Textures/T_Weapon_VX9_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "VX-9",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5",
-    "file": "Textures/T_Weapon_VX9_5.png",
     "width": 512,
     "height": 256
   },
@@ -890,43 +876,8 @@
   },
   {
     "item": "R-880",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_0",
-    "file": "Textures/T_Weapon_R880_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "R-880",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_1",
-    "file": "Textures/T_Weapon_R880_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "R-880",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_2",
-    "file": "Textures/T_Weapon_R880_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "R-880",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_3",
     "file": "Textures/T_Weapon_R880_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "R-880",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_4",
-    "file": "Textures/T_Weapon_R880_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "R-880",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_5",
-    "file": "Textures/T_Weapon_R880_5.png",
     "width": 512,
     "height": 256
   },
@@ -939,43 +890,8 @@
   },
   {
     "item": "GR-12",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_0",
-    "file": "Textures/T_Weapon_GR12_0.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "GR-12",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_1",
     "file": "Textures/T_Weapon_GR12_1.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "GR-12",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_2",
-    "file": "Textures/T_Weapon_GR12_2.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "GR-12",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_3",
-    "file": "Textures/T_Weapon_GR12_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "GR-12",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_4",
-    "file": "Textures/T_Weapon_GR12_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "GR-12",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_5",
-    "file": "Textures/T_Weapon_GR12_5.png",
     "width": 512,
     "height": 256
   },
@@ -994,20 +910,6 @@
     "height": 256
   },
   {
-    "item": "KA-47",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_4",
-    "file": "Textures/T_Weapon_KA47_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "KA-47",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5",
-    "file": "Textures/T_Weapon_KA47_5.png",
-    "width": 512,
-    "height": 256
-  },
-  {
     "item": "MK4-A",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MK4A",
     "file": "Textures/T_Hotbar_MK4A.png",
@@ -1016,22 +918,8 @@
   },
   {
     "item": "MK4-A",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_3",
-    "file": "Textures/T_Weapon_MK4A_3.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MK4-A",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_4",
-    "file": "Textures/T_Weapon_MK4A_4.png",
-    "width": 512,
-    "height": 256
-  },
-  {
-    "item": "MK4-A",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_5",
-    "file": "Textures/T_Weapon_MK4A_5.png",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_1",
+    "file": "Textures/T_Weapon_MK4A_1.png",
     "width": 512,
     "height": 256
   },
@@ -1050,143 +938,31 @@
     "height": 256
   },
   {
-    "item": "AWX",
-    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_5",
-    "file": "Textures/T_Weapon_AWX_5.png",
+    "item": "R-38",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R38_1",
+    "file": "Textures/T_Weapon_R38_1.png",
     "width": 512,
     "height": 256
   },
   {
-    "item": "Headphones",
-    "target": "Art/HUD/Inventory/T_Field_144",
-    "file": "Textures/T_Field_144.png",
-    "width": 256,
+    "item": "T-45",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_T45_3",
+    "file": "Textures/T_Weapon_T45_3.png",
+    "width": 512,
     "height": 256
   },
   {
-    "item": "Hi-fi unit",
-    "target": "Art/HUD/Inventory/T_Field_145",
-    "file": "Textures/T_Field_145.png",
-    "width": 256,
+    "item": "LB-6",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_LB6_5",
+    "file": "Textures/T_Weapon_LB6_5.png",
+    "width": 512,
     "height": 256
   },
   {
-    "item": "Loudspeaker",
-    "target": "Art/HUD/Inventory/T_Field_146",
-    "file": "Textures/T_Field_146.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Television",
-    "target": "Art/HUD/Inventory/T_Field_147",
-    "file": "Textures/T_Field_147.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Tea",
-    "target": "Art/HUD/Inventory/T_Field_154",
-    "file": "Textures/T_Field_154.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Coffee",
-    "target": "Art/HUD/Inventory/T_Field_155",
-    "file": "Textures/T_Field_155.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Rice",
-    "target": "Art/HUD/Inventory/T_Field_156",
-    "file": "Textures/T_Field_156.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Milk",
-    "target": "Art/HUD/Inventory/T_Field_157",
-    "file": "Textures/T_Field_157.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Olive oil",
-    "target": "Art/HUD/Inventory/T_Field_158",
-    "file": "Textures/T_Field_158.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Canned beans",
-    "target": "Art/HUD/Inventory/T_Field_159",
-    "file": "Textures/T_Field_159.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Pasta",
-    "target": "Art/HUD/Inventory/T_Field_160",
-    "file": "Textures/T_Field_160.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Oats",
-    "target": "Art/HUD/Inventory/T_Field_161",
-    "file": "Textures/T_Field_161.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Bottled water",
-    "target": "Art/HUD/Inventory/T_Field_162",
-    "file": "Textures/T_Field_162.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Red wine",
-    "target": "Art/HUD/Inventory/T_Field_163",
-    "file": "Textures/T_Field_163.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Orange juice",
-    "target": "Art/HUD/Inventory/T_Field_164",
-    "file": "Textures/T_Field_164.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Apple",
-    "target": "Art/HUD/Inventory/T_Field_165",
-    "file": "Textures/T_Field_165.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Pear",
-    "target": "Art/HUD/Inventory/T_Field_166",
-    "file": "Textures/T_Field_166.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Tangerine",
-    "target": "Art/HUD/Inventory/T_Field_167",
-    "file": "Textures/T_Field_167.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Cabbage",
-    "target": "Art/HUD/Inventory/T_Field_168",
-    "file": "Textures/T_Field_168.png",
-    "width": 256,
+    "item": "G-200",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_G200_5",
+    "file": "Textures/T_Weapon_G200_5.png",
+    "width": 512,
     "height": 256
   }
 ]

@@ -14,7 +14,7 @@
 // Puts the sets of PryorsTownLootRules.h into the furniture of the TestZone town. The heist sites keep their own tables.
 namespace PryorsTownLoot
 {
-    static_assert(Bag1==PryorsTrade::Duffel1 && Vest1==PryorsTrade::Harbor && RepairKit==PryorsTrade::RepairKit &&
+    static_assert(Bag2==PryorsTrade::Duffel2 && Vest1==PryorsTrade::Harbor && RepairKit==PryorsTrade::RepairKit &&
         MedicKit==PryorsTrade::MedicKit && Pills==PryorsTrade::Pills && Regenerator==PryorsTrade::Regenerator);
     static_assert(MK4A==PryorsFieldGrid::WeaponBase && DesertHawk==MK4A+WeaponDesigns::StandardCount-1);
     static_assert(Silk==PryorsFieldGrid::Silk && Watch==PryorsFieldGrid::Watch && Cash==PryorsFieldGrid::Cash);

@@ -3,6 +3,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsGallery.h"
+#include "PryorsHomeMode.h"
 #include "PryorsText.h"
 #include "PryorsBooking.h"
 #include "Misc/CommandLine.h"
@@ -303,7 +304,7 @@ bool UPryorsGuild::SocialTick(float)
             PS->ServerSocialChallenge(); NextProof=Now+45;
         }
     }
-    if (PC->IsA<APryorsGallery>())
+    if (PC->IsA<APryorsGallery>() || PC->GetWorld()->GetAuthGameMode<APryorsHomeMode>())
     {
         if (PryorsOnline::On() && Now>=NextProgress)
         {

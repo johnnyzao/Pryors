@@ -61,7 +61,7 @@ namespace PryorsFieldInventoryUI
         int32 Id=0;
         FString Name, Detail;
         int32 Value=0;
-        uint8 Rarity=0, Width=1, Height=1;
+        uint8 Rarity=0, Width=1, Height=1, Level=0;
         uint8 PricedUnits=1; // Ammunition is priced by the box.
         int32 Estimate() const { return Value*Count/PricedUnits; }
         int32 Cell=0;
@@ -122,7 +122,7 @@ namespace PryorsFieldInventoryUI
         int32 PouchSpaces=0;
         // Spaces of the backpack worn. What a larger one left below still shows and can be taken out.
         int32 PackCells=30;
-        FString SourceName, SourceDetail;
+        FString SourceName, SourceDetail, StoreName, StoreHint;
         // Signed remaining strength: positive for arrivals, negative for refusals.
         TMap<int32,float> Pulses;
         uint32 ExternalMask=0x3fffffffU;
@@ -162,7 +162,7 @@ namespace PryorsFieldInventoryUI
         bool bSelectedEquippable=false, bSelectedBound=false;
         FString PrimaryAction, SecondaryAction;
         // Home only: the tab of the storage on screen, how many objects each has, the count of the box, what closes and a warning.
-        static constexpr int32 StoreTabs=2;
+        static constexpr int32 StoreTabs=3;
         TArray<FItem> Store;
         int32 StoreTab=0, StoreCounts[StoreTabs]={}, SourceCount=0;
         FString SourceUsed, CloseName, Notice;

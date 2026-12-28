@@ -163,7 +163,7 @@ Closed means nobody touched it and open means somebody searched it. The furnitur
 
 ### Reel timing
 
-All six rarities take **0.50 s per count**. Common, Uncommon, Rare, Epic, Covert and Legendary use the same clock. A higher rarity passes through more colours in that half-second. The original spin, price progression, sounds and landing animation stay in place.
+All four rarities take **0.50 s per count**. Uncommon, Epic, Legendary and Mythic use the same clock. A higher rarity passes through more colours in that half-second. The original spin, price progression, sounds and landing animation stay in place.
 
 | Event | Time in game seconds |
 |---|---|
@@ -177,7 +177,7 @@ The initial wait excludes any time spent unlocking the container. A full contain
 
 The [game rule](Rules/Game.md#loot-reel-timing) applies to every container with reels. Run `python Tests/loot_reveal.py` for the clock and animation curves. Run `python Tools/RunTest.py -n 1 -- python -B Tests/field_inventory.py --reveal` for the TestZone pickup check.
 
-**Sound.** The reels of a part land with one low knock, whatever is inside. A reel is heard at the end of the count of Epic, Covert and Legendary items and is cut when it stops, and the note of the stop says the rarity, from a dry click to the three-note fanfare of a Legendary. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). `Tools/import_loot_sounds.py` brings them into Unreal.
+**Sound.** The reels of a part land with one low knock, whatever is inside. A reel is heard at the end of the count of Epic, Legendary and Mythic items and is cut when it stops, and the note of the stop says the rarity, from a dry click to the three-note fanfare of a Mythic. Several items in one part climb a scale. The eleven sounds and their recipe are in [Loot](../Assets/Interface/Inventory/Audio/Loot/README.md). `Tools/import_loot_sounds.py` brings them into Unreal.
 
 The server runs the search and everybody looking shares it. It stops when nobody looks: what appeared stays in view, unopened drawers stay closed and the item in progress starts over. A client only receives items that have appeared, and the server refuses any other. Of the closed items in an open part it knows the place and the size, and the rarity and price of the one that is counting. Unopened parts say nothing. Nothing can be dropped over a closed item. An item a player puts inside is visible at once. **Take all** goes on while items appear and a second click stops it. The crime counts from the press.
 
@@ -188,7 +188,7 @@ One gesture collects everything: drawers, cupboards, shelves, the cash table and
 | Objects | 1 to 3 | 4 to 6 | 7 to 9 | 10 or more |
 |---|---|---|---|---|
 | Strokes | 1 | 2 | 3 | 4 |
-| Time (s) | 1.27 | 2.05 | 2.84 | 3.62 |
+| Time (s) | 1.25 | 2.00 | 2.75 | 3.50 |
 
 The [crosshair ring](Identity/HUD.md#actions-with-progress--01-orbit) fills from the start of the gesture until the hand shuts for the last time (`ReachDone`). An interruption removes it.
 
@@ -234,11 +234,11 @@ The furniture of the town exists to try the effects above, so nothing rare depen
 | Glass display | 4 | Three pistols, jewels, coins and gold, or electronics |
 | Jewelry counter | 3 | Jewels, watches, statuette, gold bars, pistol |
 | ATM | 4 | Cash only, one amount for each picture of a stack |
-| Metal locker | 4 | Weapons from Common to Covert with their ammunition, grenades, vest, backpack, medic kit, syringe |
+| Metal locker | 4 | Weapons from Uncommon to Legendary with their ammunition, grenades, vest, backpack, medic kit, syringe |
 | Filing cabinet, office desk | 4 each | Documents, laptop, phone, camera, firewall, alarm, terminal, cash, pistol, pouch, gold bar |
 | Pharmacy cabinet, nursing cart | 3 each | Painkillers, medic kits, medicine, surgical supplies, antibiotics, syringe, adrenaline, regenerator, cocaine, backpack |
 | Evidence box | 4 | Weapons, ammunition, cocaine, grenades, crowbar, phone, jewels, cash, gold bar |
-| Gun cabinet | 4 | Six weapons, one of each rarity. Also Legendary rifles and sniper, all grenades, plates, vest, ammunition |
+| Gun cabinet | 4 | Weapons at their fixed grades, all grenades, plates, vest, ammunition |
 | Wooden crate | 4 | Grenades, repair kit, rifle and shotgun, SMG, liquor, console, painting |
 | Shipping container | 3 | Every backpack and a server, tools and SMG, or electronics, painting and violin |
 | Bookcase, shop shelf | 3 each | Small things with a model of their own: liquor, tobacco, perfume, medicine, supplies, cash, grenades |

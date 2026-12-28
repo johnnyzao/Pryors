@@ -1336,7 +1336,7 @@ bool UPryorsBodyMesh::ClosingPump() const
 void UPryorsBodyMesh::UpdateLoad(const APryorsCharacter& Runner)
 {
     using namespace PryorsPump;
-    const double Now=Runner.Clock(), Length=PryorsFps::ReloadSeconds(Design);
+    const double Now=Runner.Clock(), Length=PryorsFps::ReloadSeconds(Design,Runner.WeaponLevel());
     const double Dt=FMath::Clamp(Now-Load.Tick,0.,.1);
     if (Runner.DesignIndex()!=Design || Runner.Utility || Runner.HasCase() || !Runner.OnFootNow() || Runner.Downed() ||
         Runner.HandsTaken() || (HandGesture.Model!=INDEX_NONE && HandGesture.Model!=Design))
@@ -1526,7 +1526,7 @@ void UPryorsBodyMesh::UpdateMag(const APryorsCharacter& Runner)
     {
         Magazine.bOn=true;
         Magazine.Until=Runner.ReloadUntil;
-        Magazine.Phase=FMath::Clamp(1.-(Runner.ReloadUntil-Now)/PryorsFps::ReloadSeconds(PryorsMag::Design),0.,1.);
+        Magazine.Phase=FMath::Clamp(1.-(Runner.ReloadUntil-Now)/PryorsFps::ReloadSeconds(PryorsMag::Design,Runner.WeaponLevel()),0.,1.);
         Magazine.Weight=PryorsMag::Hand(Magazine.Phase);
         return;
     }
@@ -1857,7 +1857,7 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
         struct FHold { double Ahead, Down, Slide, Collar, Elbow, Aside, Blade; }; // cm and degrees
         static constexpr FHold Aim={6.,9.5,2.,42.,24.,2.3,31.}, Refill={-3.,-4.,0.,30.,-30.,-11.,30.}, Lever={-10.,11.5,0.,42.,40.,4.5,36.};
         if (const auto* Shooter=Cast<APryorsCharacter>(GetOwner()); Shooter && Shooter->ReloadUntil>Shooter->Clock())
-            LowBolt=FMath::SmoothStep(.67,.79,1.-(Shooter->ReloadUntil-Shooter->Clock())/PryorsFps::ReloadSeconds(Design));
+            LowBolt=FMath::SmoothStep(.67,.79,1.-(Shooter->ReloadUntil-Shooter->Clock())/PryorsFps::ReloadSeconds(Design,Shooter->WeaponLevel()));
         // Over the left shoulder the free hand works the bolt and the hold stays. The elbow leads and the weapon follows.
         const double Turned=LowBolt*(1.-MirrorWeight), Moved=FMath::SmoothStep(0.,.7,Turned);
         const double Raised=FMath::SmoothStep(0.,1.,double(ShootWeight)), Loading=1.-FMath::SmoothStep(0.,1.,double(CarryWeight));
@@ -3075,7 +3075,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     // The GR-12's support hand takes the drum out and in, and works the charging handle when it was empty.
     // That is only known to the player who holds it, and the handle is out of reach from the left shoulder.
     const bool bDrum=Runner && Runner->DesignIndex()==PryorsDrum::Design && Runner->ReloadUntil>Runner->Clock() && !Runner->HasCase() && !Runner->Utility;
-    const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::ReloadSeconds(Runner->DesignIndex()) : 1.;
+    const double DrumPhase=bDrum ? 1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::ReloadSeconds(Runner->DesignIndex(),Runner->WeaponLevel()) : 1.;
     const bool bDrumEmpty=bDrum && Runner->IsLocallyControlled() && !Runner->IsBot() && (Runner->bReloadEmpty || Runner->Ammo()==0);
     const float RestWeight=(bDrum ? 1.f : FMath::Max(ShootWeight,float(Load.Weight)));
     // The AWX's takes the magazine out and in, then holds the fore-end while the right hand works the bolt (UpdateMag).
@@ -3645,7 +3645,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->DesignIndex()==PryorsBolt::Design &&
         Runner->ReloadUntil>Runner->Clock() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !IsSimulatingPhysics())
     {
-        const double Phase=1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::ReloadSeconds(Runner->DesignIndex());
+        const double Phase=1.-(Runner->ReloadUntil-Runner->Clock())/PryorsFps::ReloadSeconds(Runner->DesignIndex(),Runner->WeaponLevel());
         const double Weight=PryorsBolt::Hand(Phase)*(1.-MirrorWeight);
         const auto* Held=HeldModel.Get();
         auto& Pose=GetEditableComponentSpaceTransforms();
@@ -3836,7 +3836,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 const double High=FMath::SmoothStep(0.,1.,double(UpLinear))*Lift;
                 const double Aim=FMath::SmoothStep(0.,1.,double(ShootWeight));
                 const double Remaining=Runner->ReloadUntil-Runner->Clock();
-                const double ReloadSpan=Remaining>0. ? PryorsFps::ReloadSeconds(Equipped) : 0.;
+                const double ReloadSpan=Remaining>0. ? PryorsFps::ReloadSeconds(Equipped,Runner->WeaponLevel()) : 0.;
                 const double ReloadArc=ReloadSpan>0. ? FMath::SmoothStep(0.,.24,Remaining)*
                     FMath::SmoothStep(0.,.24,ReloadSpan-Remaining) : 0.;
                 const double Passage=FMath::Max3(4.*High*(1.-High),4.*Aim*(1.-Aim),ReloadArc);

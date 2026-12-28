@@ -3,6 +3,8 @@
 #include "Engine/Canvas.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsCharacter.h"
+#include "PryorsEvolution.h"
+#include "PryorsText.h"
 #include "PryorsConnection.h"
 #include "PryorsHUDPen.h"
 #include "PryorsFieldInventoryUI.h"
@@ -23,8 +25,22 @@ namespace PryorsHomeBoxPage
     using namespace PryorsGateBox;
     using namespace PryorsFieldInventoryUI;
     namespace Grid=PryorsFieldGrid;
-    constexpr int32 Lockers=FView::StoreTabs;
-    static_assert(Lockers==FBase::Backpack);
+    constexpr int32 Lockers=FBase::Backpack;
+    constexpr int32 ArmouryRoom=FBase::RoomCount;
+    static_assert(Lockers==FView::StoreTabs-1);
+    static const TCHAR* const WeaponLevels[]={TEXT("Standard"),TEXT("Enhanced"),TEXT("Masterwork")};
+    const FString LevelName(int32 Level) { return PryorsText::Show(WeaponLevels[FMath::Clamp(Level,0,2)]); }
+    FPryorsFieldItem RackItem(int32 Design,int32 Level)
+    {
+        FPryorsFieldItem Item;
+        Item.Id=100000+Design;
+        Item.Kind=uint8(Grid::WeaponBase+Design);
+        Item.Cell=uint8(Design*2);
+        Item.Rarity=Grid::LowestRarity(Design);
+        Item.Level=uint8(Level);
+        Item.Loaded=PryorsFps::Magazine(Design,Level);
+        return Item;
+    }
     constexpr double PulseSeconds=.55;
 
     bool Same(const FBase& A,const FBase& B) { return PryorsHomeStore::Write(A)==PryorsHomeStore::Write(B) && Write(A.Box)==Write(B.Box); }
@@ -80,7 +96,8 @@ namespace PryorsHomeBoxPage
 int32 FPryorsHomePanel::RoomOf(PryorsFieldInventoryUI::EZone Zone) const
 {
     using namespace PryorsHomeBoxPage;
-    return Zone==EZone::Store ? Locker : Zone==EZone::Pack ? FBase::Backpack : Zone==EZone::External ? BoxRoom : INDEX_NONE;
+    return Zone==EZone::Store ? (bArmoury ? ArmouryRoom : Locker) :
+        Zone==EZone::Pack ? FBase::Backpack : Zone==EZone::External ? BoxRoom : INDEX_NONE;
 }
 
 bool FPryorsHomePanel::Dismiss()
@@ -88,6 +105,8 @@ bool FPryorsHomePanel::Dismiss()
     if (Opened.Room==INDEX_NONE && Doomed.Room==INDEX_NONE && Parting.Room==INDEX_NONE) return false;
     Opened=Doomed={};
     Parting={};
+    ArmedDesign=ArmedLevel=INDEX_NONE;
+    bArmedUpgrade=false;
     return true;
 }
 
@@ -108,13 +127,33 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
             if (Grab.bMoved && Grab.Room==Room && Grab.Cell==Item.Cell) V.Dragged=Item.Id;
         }
     };
-    Fill(V.Store,Locker);
+    if (bArmoury)
+    {
+        for (int32 Design=0;Design<WeaponDesigns::Count;++Design)
+        {
+            auto Item=RackItem(Design,ArmouryLevel);
+            auto Gun=StoredCard(Item);
+            Gun.Value=PryorsEvolution::Price(Design,ArmouryLevel);
+            Gun.Detail=Gun.Detail+TEXT(" / ")+LevelName(ArmouryLevel);
+            Gun.Level=uint8(ArmouryLevel);
+            V.Store.Add(MoveTemp(Gun));
+        }
+    }
+    else Fill(V.Store,Locker);
     Fill(V.Pack,FBase::Backpack);
-    V.StoreTab=Locker;
+    V.StoreTab=bArmoury ? 2 : Locker;
     for (int32 I=0;I<Lockers;++I) V.StoreCounts[I]=Base.Rooms[I].Num();
+    if (bArmoury) V.StoreCounts[2]=WeaponDesigns::Count;
+    if (bArmoury)
+    {
+        V.StoreName=PryorsText::Show(TEXT("Armoury"))+TEXT(" / ")+LevelName(ArmouryLevel);
+        V.StoreHint=PryorsText::Show(TEXT("Change level"));
+    }
     V.PackCells=RoomCells(Base,FBase::Backpack);
+    if (PryorsOnline::On() && Page==EPage::Store)
+        V.PackCells=FMath::Max(V.PackCells,Grid::Columns*((Base.Rooms[FBase::Backpack].Num()+2)/3));
     V.PackName=FString::Printf(TEXT("%d / %d"),Grid::Used(Base.Rooms[FBase::Backpack]),V.PackCells);
-    if (!Base.House) V.StoreMask=0;
+    if (!Base.House && !bArmoury) V.StoreMask=0;
     if (Page==EPage::Box)
     {
         Fill(V.External,BoxRoom);
@@ -130,24 +169,60 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     V.GrabOffset=Grab.Offset;
     const auto Chosen=[&](const FChosen& What)
     {
+        if (bArmoury && What.Room==ArmouryRoom) return RackItem(What.Cell,ArmouryLevel);
         const auto Items=What.Room==INDEX_NONE ? TArray<FPryorsFieldItem>() : Contents(Base,What.Room);
         const auto* Item=At(Items,What.Cell);
         return Item ? *Item : FPryorsFieldItem();
     };
-    if (const auto Item=Chosen(Opened); Item.Id)
+    const FPryorsFieldItem ChosenItem=Chosen(Opened);
+    if (ChosenItem.Id)
     {
-        const bool bIn=Opened.Room==FBase::Backpack || (Page==EPage::Box && Opened.Room!=BoxRoom && Grid::IsGateItem(Item.Kind));
-        V.Card=Item.Id;
-        if (Base.House) V.CardActions[FView::CardMain]=bIn ? TEXT("Store") : TEXT("Take");
-        if (Item.Count>1) V.CardActions[FView::CardSplit]=TEXT("Split");
-        V.CardActions[FView::CardDelete]=TEXT("Delete##item");
+        V.Card=ChosenItem.Id;
+        if (bArmoury && Opened.Room==ArmouryRoom)
+        {
+            const int32 Design=ChosenItem.Kind-Grid::WeaponBase;
+            const int32 Known=PryorsEvolution::Known(Base,Design);
+            if (ArmedDesign==Design && ArmedLevel==ArmouryLevel && !bArmedResearch)
+                V.CardActions[FView::CardMain]=PryorsText::Show(TEXT("Confirm purchase"));
+            else if (PryorsEvolution::InStock(Base,Design) && (ArmouryLevel==0 || Known>ArmouryLevel))
+                V.CardActions[FView::CardMain]=PryorsText::Show(WeaponLevels[ArmouryLevel])+TEXT("  / $")+
+                    FString::FromInt(PryorsEvolution::Price(Design,ArmouryLevel));
+            else if (!PryorsEvolution::InStock(Base,Design))
+                V.CardActions[FView::CardMain]=PryorsText::Show(TEXT("Sold out today"));
+            else V.CardActions[FView::CardMain]=PryorsText::Show(TEXT("Research required"));
+            if (ArmedDesign==Design && ArmedLevel==Known && bArmedResearch)
+                V.CardActions[FView::CardShortcut]=PryorsText::Show(TEXT("Confirm research"));
+            else if (Known>0 && Known<3)
+                V.CardActions[FView::CardShortcut]=PryorsText::Show(Known==1 ? TEXT("Research Enhanced") : TEXT("Research Masterwork"))+
+                    TEXT("  / ")+FString::FromInt(PryorsEvolution::ResearchCost(Design,Known));
+        }
+        else
+        {
+            const bool bIn=Opened.Room==FBase::Backpack || (Page==EPage::Box && Opened.Room!=BoxRoom && Grid::IsGateItem(ChosenItem.Kind));
+            if (Base.House) V.CardActions[FView::CardMain]=bIn ? TEXT("Store") : TEXT("Take");
+            if (Grid::IsWeapon(ChosenItem.Kind))
+            {
+                const int32 Design=ChosenItem.Kind-Grid::WeaponBase,Known=PryorsEvolution::Known(Base,Design);
+                const int32 Next=int32(ChosenItem.Level)+1;
+                if (ArmedDesign==Design && ArmedLevel==Next && bArmedUpgrade)
+                    V.CardActions[FView::CardShortcut]=PryorsText::Show(TEXT("Confirm upgrade"));
+                else if (Next<3 && Known>Next)
+                {
+                    const int32 Cost=PryorsEvolution::Price(Design,Next)-PryorsEvolution::Price(Design,ChosenItem.Level);
+                    V.CardActions[FView::CardShortcut]=PryorsText::Show(TEXT("Upgrade"))+TEXT(" ")+LevelName(Next)+TEXT("  / $")+FString::FromInt(Cost);
+                }
+            }
+            if (ChosenItem.Count>1) V.CardActions[FView::CardSplit]=TEXT("Split");
+            if (!PryorsOnline::On()) V.CardActions[FView::CardDelete]=TEXT("Delete##item");
+        }
     }
     V.PendingDelete=Chosen(Doomed).Id;
     V.Split=Chosen(Parting).Id;
     V.SplitCount=Parting.Count;
     V.SplitTotal=Parting.Total;
     for (const auto& Next : Passing.Waiting) if (const int32 Id=Chosen(Next).Id) V.Queued.Add(Id);
-    if (PryorsOnline::On()) V.Notice=TEXT("Only in practice for now");
+    if (PryorsOnline::On() && Page==EPage::Store && PryorsOnline::Ordering()) V.Notice=TEXT("Updating armoury");
+    else if (PryorsOnline::On() && Page!=EPage::Store) V.Notice=TEXT("Only in practice for now");
     else if (!bLoaded) V.Notice=TEXT("Your storage could not be read");
     else if (FPlatformTime::Seconds()<FeedbackUntil) V.Notice=Feedback;
     else if (!Base.House) V.Notice=TEXT("The storage comes with the plot");
@@ -157,6 +232,33 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
 void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
 {
     using namespace PryorsHomeBoxPage;
+    const bool OnlineStore=PryorsOnline::On() && Page==EPage::Store;
+    if (OnlineStore)
+    {
+        if (PryorsOnline::Ordering()) return;
+        const int32 Result=PryorsOnline::OrderResult();
+        if (OnlineRead!=PryorsOnline::Answers() || OnlineResult!=Result)
+        {
+            const FString Previous=OnlineStamp;
+            bLoaded=PryorsOnline::Armoury(Base,OnlineStamp);
+            if (Previous!=OnlineStamp)
+            {
+                Dismiss();
+                Passing={};
+                Grab={};
+                ArmedDesign=ArmedLevel=INDEX_NONE;
+                bArmedUpgrade=false;
+            }
+            if (OnlineRead>=0 && OnlineResult!=Result)
+            {
+                Feedback=PryorsText::Show(Result>0 ? TEXT("Armoury updated") : TEXT("Check your online storage"));
+                FeedbackUntil=FPlatformTime::Seconds()+2.6;
+                PryorsSfx::Menu(&PC,Result>0 ? PryorsSfx::EMenu::Latch : PryorsSfx::EMenu::Back);
+            }
+            OnlineRead=PryorsOnline::Answers();
+            OnlineResult=Result;
+        }
+    }
     // The same units as the inventory (FieldMouse).
     int32 W=0,H=0;
     float X=0,Y=0;
@@ -164,10 +266,21 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     const float Scale=FMath::Min(W/1152.f,H/684.f);
     if (Scale<=0 || !PC.GetMousePosition(X,Y)) return;
     const FVector2D Pt(X/Scale,Y/Scale);
-    const FHit Over=Hit(ItemsView(Pt),W/Scale,H/Scale,Pt);
+    const FView Screen=ItemsView(Pt);
+    const FHit Over=Hit(Screen,W/Scale,H/Scale,Pt);
     const int32 Room=RoomOf(Over.Zone);
     const auto Move=[&](int32 From,int32 Cell,int32 To,int32 ToCell,TFunctionRef<bool(FBase&)> Change)
     {
+        if (OnlineStore)
+        {
+            if (!bLoaded || From<0 || From>=FBase::RoomCount || (To!=INDEX_NONE &&
+                (From==FBase::Backpack)==(To==FBase::Backpack))) return;
+            const auto* Gun=At(Base.Rooms[From],Cell);
+            if (Gun && Grid::IsWeapon(Gun->Kind))
+                PryorsOnline::OrderWeapon(OnlineStamp,From==FBase::Backpack ? TEXT("store") : TEXT("pack"),
+                    Gun->Kind-Grid::WeaponBase,Gun->Level,Gun->Id-1);
+            return;
+        }
         FBase Trial=Base;
         bool bOk=!PryorsOnline::On() && bLoaded && Change(Trial);
         if (bOk)
@@ -188,6 +301,111 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
 
     const bool bLeft=PC.WasInputKeyJustPressed(EKeys::LeftMouseButton),bRight=PC.WasInputKeyJustPressed(EKeys::RightMouseButton);
     const auto Cue=[&](PryorsSfx::EMenu Sound) { PryorsSfx::Menu(&PC,Sound); };
+    if (bArmoury && Page==EPage::Store && PC.WasInputKeyJustPressed(EKeys::R))
+    {
+        const bool Reverse=PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
+        ArmouryLevel=(ArmouryLevel+(Reverse ? 2 : 1))%3;
+        ArmedDesign=ArmedLevel=INDEX_NONE;
+        bArmedUpgrade=false;
+        Cue(PryorsSfx::EMenu::Move);
+        return;
+    }
+    const auto RackDesign=[&](int32 Id) { return Id>=100000 && Id<100000+WeaponDesigns::Count ? Id-100000 : INDEX_NONE; };
+    if (bArmoury && Page==EPage::Store)
+    {
+        if (Opened.Room==ArmouryRoom && (bLeft || bRight))
+        {
+            const FChosen What=Opened;
+            const int32 Design=What.Cell;
+            if (Over.Zone==EZone::Card && bLeft && (Over.Cell==FView::CardMain || Over.Cell==FView::CardShortcut))
+            {
+                const bool Researching=Over.Cell==FView::CardShortcut;
+                const int32 Target=Researching ? PryorsEvolution::Known(Base,Design) : ArmouryLevel;
+                const bool Eligible=Design>=0 && Design<WeaponDesigns::Count &&
+                    (Researching ? Target>0 && Target<3 :
+                        (ArmouryLevel==0 || PryorsEvolution::Known(Base,Design)>ArmouryLevel) &&
+                        PryorsEvolution::InStock(Base,Design));
+                if (Eligible && (ArmedDesign!=Design || ArmedLevel!=Target || bArmedResearch!=Researching))
+                {
+                    ArmedDesign=Design;
+                    ArmedLevel=Target;
+                    bArmedResearch=Researching;
+                    bArmedUpgrade=false;
+                    Feedback=PryorsText::Show(Researching ? TEXT("Confirm research") : TEXT("Confirm purchase"));
+                    FeedbackUntil=FPlatformTime::Seconds()+2.6;
+                    Cue(PryorsSfx::EMenu::Latch);
+                    return;
+                }
+                if (OnlineStore && Eligible)
+                {
+                    if (bLoaded) PryorsOnline::OrderWeapon(OnlineStamp,Researching ? TEXT("research") : TEXT("buy"),Design,Target);
+                    ArmedDesign=ArmedLevel=INDEX_NONE;
+                    Opened={};
+                    return;
+                }
+                bool bOk=false;
+                if (Eligible)
+                    bOk=Commit(PC,[&](FBase& Changed)
+                    {
+                        return Researching ? PryorsEvolution::Research(Changed,Design,Target) :
+                            PryorsEvolution::Buy(Changed,Design,Target);
+                    });
+                if (bOk) Feedback=PryorsText::Show(Researching ? TEXT("Research complete") : TEXT("Weapon purchased"));
+                else Feedback=PryorsText::Show(Researching ? TEXT("Research unavailable") :
+                    PryorsEvolution::InStock(Base,Design) ? TEXT("Purchase unavailable") : TEXT("Sold out today"));
+                FeedbackUntil=FPlatformTime::Seconds()+2.6;
+                ArmedDesign=ArmedLevel=INDEX_NONE;
+                bArmedUpgrade=false;
+                Opened={};
+                Cue(bOk ? PryorsSfx::EMenu::Latch : PryorsSfx::EMenu::Back);
+                return;
+            }
+            if (Over.Zone==EZone::Store && RackDesign(Over.Id)!=INDEX_NONE)
+            {
+                Opened={ArmouryRoom,RackDesign(Over.Id)};
+                ArmedDesign=ArmedLevel=INDEX_NONE;
+                bArmedUpgrade=false;
+                return;
+            }
+            if (Over.Zone==EZone::Card) return;
+            Opened={};
+            if (bRight) return;
+        }
+        else if (Opened.Room==ArmouryRoom && (bLeft || bRight) && Over.Zone!=EZone::Store)
+        {
+            Opened={};
+        }
+        if (Opened.Room==INDEX_NONE)
+        {
+            if (bRight && Over.Zone==EZone::Store && RackDesign(Over.Id)!=INDEX_NONE)
+            {
+                Opened={ArmouryRoom,RackDesign(Over.Id)};
+                ArmedDesign=ArmedLevel=INDEX_NONE;
+                bArmedUpgrade=false;
+                return;
+            }
+            if (bLeft && Over.Zone==EZone::Store && RackDesign(Over.Id)!=INDEX_NONE)
+            {
+                Opened={ArmouryRoom,RackDesign(Over.Id)};
+                return;
+            }
+        }
+        if (bLeft && Over.Zone==EZone::Action && Over.Cell>=2)
+        {
+            const int32 Tab=Over.Cell-2;
+            bArmoury=Tab==2;
+            if (!bArmoury) Locker=Tab;
+            Opened={};
+            Passing={};
+            return;
+        }
+        if (bLeft && Over.Zone==EZone::Action && Over.Cell==1) { Leave(PC); return; }
+        if (bLeft && Over.Zone==EZone::Action && Over.Cell==0)
+            if (!Base.Rooms[FBase::Backpack].IsEmpty())
+                Move(FBase::Backpack,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return EmptyPack(Changed,Locker); });
+        if (Over.Zone==EZone::Pack && (bLeft || bRight)) Opened={};
+        if (Over.Zone!=EZone::Pack) return;
+    }
     const auto Quick=[&]
     {
         for (bool Alt : {false,true})
@@ -240,6 +458,8 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
     }
     const auto Under=[&](const FHit& Point)
     {
+        // The armoury is a virtual catalogue; it has no backing room in FBase.
+        if (bArmoury && Point.Zone==EZone::Store) return FPryorsFieldItem();
         const int32 Where=RoomOf(Point.Zone);
         const auto Items=Where==INDEX_NONE ? TArray<FPryorsFieldItem>() : Contents(Base,Where);
         const auto* Item=Point.Id ? Items.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Id==Point.Id; }) : nullptr;
@@ -287,6 +507,38 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
             Opened={};
             if (!Item) return;
             if (Over.Cell==FView::CardMain) Click(What.Room,What.Cell);
+            else if (Over.Cell==FView::CardShortcut && Grid::IsWeapon(Item->Kind))
+            {
+                const int32 Design=Item->Kind-Grid::WeaponBase,Target=int32(Item->Level)+1;
+                if (Target<3 && PryorsEvolution::Known(Base,Design)>Target &&
+                    (ArmedDesign!=Design || ArmedLevel!=Target || !bArmedUpgrade))
+                {
+                    ArmedDesign=Design;
+                    ArmedLevel=Target;
+                    bArmedResearch=false;
+                    bArmedUpgrade=true;
+                    Opened=What;
+                    Feedback=PryorsText::Show(TEXT("Confirm upgrade"));
+                    FeedbackUntil=FPlatformTime::Seconds()+2.6;
+                    Cue(PryorsSfx::EMenu::Latch);
+                    return;
+                }
+                if (OnlineStore)
+                {
+                    if (bLoaded && Target<3 && PryorsEvolution::Known(Base,Design)>Target)
+                        PryorsOnline::OrderWeapon(OnlineStamp,TEXT("upgrade"),Design,Target,Item->Id-1);
+                    ArmedDesign=ArmedLevel=INDEX_NONE;
+                    bArmedUpgrade=false;
+                    return;
+                }
+                const bool bOk=Target<3 && Commit(PC,[&](FBase& Changed)
+                    { return PryorsEvolution::Upgrade(Changed,What.Room,What.Cell,Target); });
+                Feedback=PryorsText::Show(bOk ? TEXT("Weapon upgraded") : TEXT("Upgrade unavailable"));
+                FeedbackUntil=FPlatformTime::Seconds()+2.6;
+                ArmedDesign=ArmedLevel=INDEX_NONE;
+                bArmedUpgrade=false;
+                Cue(bOk ? PryorsSfx::EMenu::Latch : PryorsSfx::EMenu::Back);
+            }
             else if (Over.Cell==FView::CardDelete) Ask(What);
             else if (Over.Cell==FView::CardSplit && Item->Count>1)
             {
@@ -321,7 +573,14 @@ void FPryorsHomePanel::TickItems(APryorsPlayerController& PC)
         if (Item) Grab={Room,Item->Cell,{Over.Cell%Grid::Columns-Item->Cell%Grid::Columns,Over.Cell/Grid::Columns-Item->Cell/Grid::Columns},Pt,false};
         else if (Over.Zone==EZone::Action)
         {
-            if (Over.Cell>=2) { Locker=Over.Cell-2; Passing={}; }
+            if (Over.Cell>=2)
+            {
+                const int32 Tab=Over.Cell-2;
+                bArmoury=Tab==2;
+                if (!bArmoury) Locker=Tab;
+                Opened={};
+                Passing={};
+            }
             else if (Over.Cell==0 && Page==EPage::Store)
             {
                 if (!Base.Rooms[FBase::Backpack].IsEmpty()) Move(FBase::Backpack,INDEX_NONE,INDEX_NONE,INDEX_NONE,[&](FBase& Changed) { return EmptyPack(Changed,Locker); });

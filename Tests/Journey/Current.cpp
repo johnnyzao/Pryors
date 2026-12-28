@@ -2,11 +2,18 @@
 #include "PryorsProfile.h"
 #include "PryorsShops.h"
 #include "PryorsHomeStore.h"
+struct FDateTime
+{
+    static FDateTime UtcNow() { return {}; }
+    int ToUnixTimestamp() const { return 20000*86400; }
+};
+#include "PryorsEvolution.h"
 #include "PryorsFpsRules.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsRoles.h"
 #include "PryorsTravel.h"
 #include <cstdio>
+#include "PryorsPlantationRules.h"
 
 using namespace PryorsFieldGrid;
 using namespace PryorsProfile;
@@ -42,21 +49,81 @@ FPryorsFieldItem Make(int Id,uint8 Kind,int Cell,int Count=1)
 void CurrentStorageAndRarity()
 {
     namespace Home=PryorsHomeStore;
-    constexpr uint8 Minimums[]={Epic,Common,Common,Covert,Epic,Common,Common,Common,Common};
-    static_assert(UE_ARRAY_COUNT(Minimums)==WeaponDesigns::StandardCount);
-    for(int Design=0;Design<WeaponDesigns::StandardCount;++Design)
+    namespace Evo=PryorsEvolution;
+    int First=0,Second=0;
+    constexpr int Mags[]={40,18,8,7,45,45,16,50,9,6,65,75,200};
+    constexpr double Times[]={1.25,.85,.45,2.4,1.25,1.12,1.20,1.15,.90,.85,1.20,1.22,4.25};
+    for (int D=0;D<13;++D)
+    {
+        FBase B;
+        B.House=1;
+        B.Credits=1000000;
+        CHECK(!Evo::Research(B,D,1) && !Evo::Buy(B,D,1));
+        CHECK(Evo::Buy(B,D,0) && Evo::Known(B,D)==1);
+        CHECK(!Evo::Research(B,D,2) && !Evo::Upgrade(B,0,0,1));
+        First+=Evo::ResearchCost(D,1);
+        Second+=Evo::ResearchCost(D,2);
+        for (int L=1;L<=2;++L)
+        {
+            auto Poor=B;
+            Poor.Credits=Evo::ResearchCost(D,L)-1;
+            CHECK(!Evo::Research(Poor,D,L) && Poor.Credits==Evo::ResearchCost(D,L)-1);
+            CHECK(Evo::Research(B,D,L) && !Evo::Research(B,D,L));
+            CHECK(Evo::Upgrade(B,0,0,L) && !Evo::Upgrade(B,0,0,L));
+            CHECK(B.Rooms[0][0].Loaded==PryorsFps::Magazine(D));
+        }
+        CHECK(B.Credits==1000000-Evo::Price(D,2)-Evo::ResearchCost(D,1)-Evo::ResearchCost(D,2));
+        CHECK(PryorsFps::Magazine(D,2)==Mags[D] && PryorsFps::ReloadSeconds(D,2)==Times[D]);
+        B.Rooms[0][0].Loaded=Mags[D];
+        FBase Copy;
+        Copy.House=1;
+        CHECK(Home::Read(Home::Write(B),Copy) && Copy.Rooms[0][0].Level==2 && Copy.Rooms[0][0].Loaded==Mags[D]);
+        Copy.Rooms[0].Reset();
+        FBase Lost;
+        Lost.Credits=1000000;
+        CHECK(Home::Read(Home::Write(Copy),Lost) && Evo::Known(Lost,D)==3);
+        if (D>=11)
+        {
+            CHECK(!Evo::Buy(Lost,D,0) && Evo::InStock(Lost,D==11 ? 12 : 11));
+            --Lost.MythicPurchaseDay[D-11];
+        }
+        CHECK(Evo::Buy(Lost,D,2) && Lost.Rooms[FBase::Backpack][0].Level==2);
+    }
+    CHECK(First==333000 && Second==725000);
+    CHECK(PryorsFps::ReloadSeconds(12,0)==5. && PryorsFps::ReloadSeconds(12,1)==5.);
+    CHECK(!Evo::Price(-1,0) && !Evo::Price(13,1) && !Evo::Price(1,3));
+#include "RarityChecks.inl"
+    constexpr uint8 Minimums[]={Uncommon,Legendary,Epic,Legendary,Epic,Epic,Uncommon,Legendary,Legendary,Uncommon,Epic,Mythic,Mythic};
+    static_assert(UE_ARRAY_COUNT(Minimums)==WeaponDesigns::Count);
+    for(int Design=0;Design<WeaponDesigns::Count;++Design)
     {
         CHECK(LowestRarity(Design)==Minimums[Design]);
         CHECK(ClampRarity(Design,0)==Minimums[Design]);
-        CHECK(ClampRarity(Design,Legendary)==Legendary);
+        CHECK(ClampRarity(Design,Legendary)==Minimums[Design]);
         CHECK(!AllowsRarity(Design,RarityCount));
-        for(uint8 Rarity=Minimums[Design];Rarity<=Legendary;++Rarity) CHECK(AllowsRarity(Design,Rarity));
-        if(Minimums[Design]>Common) CHECK(!AllowsRarity(Design,Minimums[Design]-1));
+        for(uint8 Rarity=0;Rarity<=Mythic;++Rarity) CHECK(AllowsRarity(Design,Rarity)==(Rarity==Minimums[Design]));
+        if(Minimums[Design]>Uncommon) CHECK(!AllowsRarity(Design,Minimums[Design]-1));
     }
 
+    CHECK(!Valid(T::Duffel1) && T::PackCells(T::Duffel2)==30);
+    int Counts[6]={};
+    for(int I=0;I<10000;++I) ++Counts[LootRarity(I)];
+    CHECK(Counts[1]==7500 && Counts[3]==2450 && Counts[4]==45 && Counts[5]==5);
+    CHECK(ClampRarity(1,2)==Legendary && ClampRarity(1,0)==Legendary);
     FBase Base;
     Base.House=1;
     CHECK(Home::Keeps(T::Pills) && !Home::Keeps(Cash));
+    FBase Legacy;
+    Legacy.House=1;
+    auto OldBag=Make(1,T::Duffel1,0);
+    Legacy.Rooms[0].Add(OldBag);
+    auto OldWeapon=Make(2,WeaponBase+1,2);
+    OldWeapon.Rarity=2;
+    Legacy.Rooms[0].Add(OldWeapon);
+    FBase Migrated;
+    Migrated.House=1;
+    CHECK(Home::Read(Home::Write(Legacy),Migrated));
+    CHECK(Migrated.Rooms[0].Num()==2 && Migrated.Rooms[0][0].Kind==T::Duffel2 && Migrated.Rooms[0][1].Rarity==Legendary);
     FBase Visitor;
     CHECK(!Home::Any(Visitor));
     CHECK(!Home::Arrive(Visitor,Make(0,Cash,0)));
@@ -99,7 +166,7 @@ void CurrentStorageAndRarity()
 // The backpack has the rows of its level. What a larger one left below stays, and closes up when it can.
 void BackpackSizes()
 {
-    constexpr int Sizes[]={18,24,30,36,42,54};
+    constexpr int Sizes[]={18,30,30,36,42,54};
     for(int Pack=0;Pack<=T::Duffel5;++Pack)
     {
         const int Cells=T::PackCells(Pack);
@@ -155,7 +222,7 @@ void NoSpacePurchase()
     const FOffer Offer{UtilityBase,Describe(UtilityBase).Rarity,1,1500};
     CHECK(Price(Shop,Offer.Kind,Offer.Rarity)==1500);
     CHECK(Price(EShop::Legal,Offer.Kind,Offer.Rarity)==0);
-    CHECK(Price(EShop::Legal,T::MedicKit,Rare)==350 && Price(Shop,T::MedicKit,Rare)==245);
+    CHECK(Price(EShop::Legal,T::MedicKit,Uncommon)==350 && Price(Shop,T::MedicKit,Uncommon)==245);
     for(auto Market:{EShop::Legal,Shop})
     {
         const auto Offers=Catalogue(Market);
@@ -195,7 +262,7 @@ void ProfileAndTravel()
     CHECK(Profile.Credits==10000 && !Profile.bHouse && !Profile.bArrivalSeen && !Profile.bInBay);
     CHECK(!Profile.Reputation && !Profile.DutySeconds);
     CHECK(Profile.Pack.IsEmpty() && Profile.Stash.IsEmpty() && Profile.Pouch.IsEmpty());
-    CHECK(Profile.Equipment.Num()==1 && Profile.Equipment[0].Kind==PouchBase+1 &&
+    CHECK(Profile.Equipment.Num()==1 && Profile.Equipment[0].Kind==PouchBase &&
           Profile.Equipment[0].Cell==PouchMount && Profile.Equipment[0].Id>0);
     FString Reason;
     CHECK(Start()==EPlace::Lobby && Allowed(EPlace::Lobby) && Allowed(EPlace::Bay));

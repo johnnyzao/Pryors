@@ -45,7 +45,7 @@ void Profile()
     CHECK(entry.Credits==10000 && !entry.bHouse && !entry.bArrivalSeen && !entry.bInBay);
     CHECK(!entry.Reputation && !entry.DutySeconds);
     CHECK(entry.Pack.IsEmpty() && entry.Pouch.IsEmpty() && entry.Stash.IsEmpty());
-    CHECK(entry.Equipment.Num()==1 && entry.Equipment[0].Kind==PouchBase+1 &&
+    CHECK(entry.Equipment.Num()==1 && entry.Equipment[0].Kind==PouchBase &&
           entry.Equipment[0].Cell==PouchMount && entry.Equipment[0].Id>0);
     entry.bInBay=entry.bHouse=entry.bArrivalSeen=true;
 #ifndef CONTRACT_ONLY
@@ -96,7 +96,7 @@ void Profile()
         {
             CHECK(result.Pack.Num()==1 && Units(result.Pack,T::Plate)==3);
             CHECK(result.Equipment.Num()==2 && Units(result.Equipment,T::Harbor)==1 &&
-                  Units(result.Equipment,PouchBase+1)==1);
+                  Units(result.Equipment,PouchBase)==1);
         }
     }
     now.Equipment[2]=Make(12,T::Riverside,2);
@@ -120,15 +120,15 @@ void Profile()
 void Shops()
 {
     using enum EShop;
-    constexpr int normal[]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
+    constexpr int normal[]={0,0,5000,9000,15000,40000,0,7500,10000,15000,40000,
                             0,0,750,0,0,0,350,180,180,25000,150};
-    constexpr uint8 grades[]={0,0,1,2,3,5,0,1,2,3,5,0,0,2,0,0,0,2,3,1,5,1};
+    constexpr uint8 grades[]={0,0,1,3,4,5,0,1,3,4,5,0,0,1,0,0,0,1,3,1,4,1};
     static_assert(std::size(normal)==T::Count && std::size(grades)==T::Count);
     const std::map<FString,std::vector<int>> weapons={
-        {"PX9-S",{1500,3000,6000,12000,24000}},{"Desert Hawk",{2000,4000,8000,16000,32000}},
-        {"MX7",{3500,7000,14000,28000,56000}},{"VX-9",{3500,7000,14000,28000,56000}},
-        {"R-880",{4000,8000,16000,32000,64000}},{"GR-12",{4000,8000,16000,32000,64000}},
-        {"MK4-A",{0,0,18000,36000,72000}},{"KA-47",{0,0,18000,36000,72000}},
+        {"PX9-S",{1500,0,6000,12000,24000}},{"Desert Hawk",{2000,0,8000,16000,32000}},
+        {"MX7",{3500,0,14000,28000,56000}},{"VX-9",{3500,0,14000,28000,56000}},
+        {"R-880",{4000,0,16000,32000,64000}},{"GR-12",{4000,0,16000,32000,64000}},
+        {"MK4-A",{4500,0,18000,36000,72000}},{"KA-47",{0,0,18000,36000,72000}},
         {"AWX",{0,0,0,50000,100000}}};
     for(auto shop:{Legal,BlackMarket})
     {
@@ -149,10 +149,11 @@ void Shops()
         for(int i=0;i<WeaponDesigns::StandardCount;++i)
         {
             auto& costs=weapons.at(WeaponDesigns::Designs[i].Name);
-            for(uint8 r=Uncommon;r<=Legendary;++r)
+            for(uint8 r=Uncommon;r<=Mythic;++r)
             {
-                CHECK(AllowsRarity(i,r)==(costs[r-Uncommon]>0));
-                check(uint8(WeaponBase+i),r,legal==(r<=Rare)?costs[r-Uncommon]:0);
+                constexpr uint8 weaponGrades[]={1,4,3,4,3,3,1,4,4};
+                CHECK(AllowsRarity(i,r)==(weaponGrades[i]==r));
+                check(uint8(WeaponBase+i),r,r==weaponGrades[i] && legal==(r<=Epic && i!=4)?costs[r-Uncommon]:0);
             }
         }
         for(uint8 k=T::Duffel1;k<T::Count;++k)
@@ -162,7 +163,7 @@ void Shops()
             if(Describe(k).Rarity!=r || T::Price[k]!=price)
                 std::printf("Trade item %d grade %d price %d\n",k,Describe(k).Rarity,T::Price[k]);
             CHECK(Describe(k).Rarity==r && T::Price[k]==price);
-            if(T::Wear(k)) price=legal==(r<=Rare)?price:0;
+            if(T::Wear(k)) price=legal==(r<=Epic)?price:0;
             else if(k==T::Plate || k==T::MedicKit || k==T::RepairKit || k==T::Pills)
                 price=legal?price:price*70/100;
             else if(legal==(k==T::Cocaine || k==T::Syringe)) price=0;
@@ -193,11 +194,11 @@ void Shops()
 #endif
         }
     }
-    CHECK(Price(Legal,T::MedicKit,Rare)==350 && Price(BlackMarket,T::MedicKit,Rare)==245);
+    CHECK(Price(Legal,T::MedicKit,Uncommon)==350 && Price(BlackMarket,T::MedicKit,Uncommon)==245);
     CHECK(Worth(Make(1,Cash,0,1234))==1234 && Worth(Make(2,Silk,0))==450 && Worth(Make(3,Watch,0))==950);
     CHECK(Worth(Make(4,T::MedicKit,0,2))==700 && Worth(Make(5,AmmoBase,0,60))==200);
     auto p=Fresh();
-    FOffer kit{T::MedicKit,Rare,1,350};
+    FOffer kit{T::MedicKit,Uncommon,1,350};
     p.Credits=349;
     CHECK(Buy(p,Legal,kit)==EResult::NoCredits && p.Credits==349 && p.Pack.IsEmpty());
     p.Credits=350;
@@ -208,11 +209,11 @@ void Shops()
     CHECK(Buy(p,Legal,kit)==EResult::Ok && !p.Credits && Units(p.Pack,T::MedicKit)==1);
     p=Fresh();
     p.Credits=25000;
-    FOffer gold{PouchBase+2,Legendary,1,25000};
+    FOffer gold{PouchBase+2,Mythic,1,25000};
     CHECK(Buy(p,BlackMarket,gold)==EResult::NotSold);
     CHECK(Buy(p,Legal,kit,true)==EResult::NotSold);
     p.bHouse=true;
-    for(auto invalid:{FOffer{T::MedicKit,Rare,1,1},FOffer{T::MedicKit,Rare,2,350},FOffer{T::MedicKit,Epic,1,350}})
+    for(auto invalid:{FOffer{T::MedicKit,Uncommon,1,1},FOffer{T::MedicKit,Uncommon,2,350},FOffer{T::MedicKit,Epic,1,350}})
         CHECK(Buy(p,Legal,invalid)==EResult::NotSold);
     p.bInBay=true;
     CHECK(Buy(p,Legal,kit)==EResult::NotSold);
@@ -269,7 +270,7 @@ void Pouches()
         bool basic=k==T::Pills || k==T::Plate || IsAmmo(k);
         bool blue=k==T::MedicKit || k==T::RepairKit;
         CHECK(FitsPouch(k)==(basic || blue || k==Cash || k==T::Cocaine || k==T::Syringe));
-        if(basic || blue) CHECK(Describe(k).Rarity==(basic?Uncommon:Rare));
+        if(basic || blue) CHECK(Describe(k).Rarity==Uncommon);
     }
     for(int grade=0;grade<3;++grade)
     {
@@ -350,6 +351,7 @@ void Codec()
     p.Equipment.back().Loaded=17;
     p.Equipment.Add(Make(4,T::Shift,2));
     p.Equipment.back().StoredArmor=42;
+    p.Equipment[0]=Make(1,PouchBase+1,PouchMount);
     p.Pouch.Add(Make(5,T::Cocaine,3,10));
     p.Stash.Add(Make(6,T::Pills,59,5));
     p.Shortcuts={3,0};
@@ -357,7 +359,22 @@ void Codec()
     // Version 1 had no ownership or drill fields. Keep its saved balance and equipment.
     CHECK(Decode("1,9213,0,0,1,1,0,0,1,1,86,3,0,4,1,-1,0,0,0,1,431",decoded));
     CHECK(decoded.Credits==9213 && decoded.bBica && decoded.TableCash==431 &&
-          decoded.Equipment==Fresh().Equipment);
+          decoded.Equipment.Num()==1 && decoded.Equipment[0].Kind==PouchBase+1 && decoded.Equipment[0].Rarity==Legendary);
+    CHECK(Decode("2,10000,0,0,0,1,0,0,1,1,86,3,0,0,4,1,-1,0,0,0,0,0,0",decoded) && decoded.Equipment[0].Level==0);
+    auto legacy=p;
+    legacy.Equipment.Add(Make(7,T::Duffel1,4));
+    legacy.Pack.Add(Make(8,WeaponBase+1,0));
+    legacy.Pack.back().Rarity=2;
+    CHECK(Decode(Encode(legacy),decoded) && decoded.Equipment.back().Kind==T::Duffel2 &&
+          decoded.Pack.back().Rarity==Legendary && decoded.Credits==legacy.Credits && decoded.Pouch==legacy.Pouch);
+    for (int model=0;model<WeaponDesigns::StandardCount;++model)
+        for (int old=0;old<=Mythic;++old)
+        {
+            legacy.Pack.back().Kind=uint8(WeaponBase+model);
+            legacy.Pack.back().Rarity=uint8(old);
+            CHECK(Decode(Encode(legacy),decoded) && decoded.Pack.back().Kind==WeaponBase+model &&
+                  decoded.Pack.back().Rarity==LowestRarity(model) && decoded.Credits==legacy.Credits);
+        }
     const auto data=Encode(p);
     CHECK(Decode(data,decoded) && Encode(decoded)==data);
     auto reject=[&](const FString& bad,int line){
@@ -367,13 +384,23 @@ void Codec()
     for(auto invalid:{"","1200,1,0,0","1,-1","1,2147483648","1,0,0,0,0,0,0,999","1,10000,0,0,0,0,0,0,1,1,86,3"})
         reject(invalid,__LINE__);
     auto bad=data;
-    CHECK(data[0]=='2');
-    bad[0]='3';
+    CHECK(data[0]=='3');
+    bad[0]='4';
     reject(bad,__LINE__);
     bad=data;
     bad.AppendChar(',');
     reject(bad,__LINE__);
     auto corrupt=p;
+    corrupt.Equipment[1].Level=3;
+    reject(Encode(corrupt),__LINE__);
+    corrupt=p;
+    corrupt.Pack[0].Level=1;
+    reject(Encode(corrupt),__LINE__);
+    corrupt=p;
+    corrupt.Equipment[1].Level=2;
+    corrupt.Equipment[1].Loaded=45;
+    CHECK(Decode(Encode(corrupt),decoded) && decoded.Equipment[1].Level==2 && decoded.Equipment[1].Loaded==45);
+    corrupt=p;
     corrupt.Pack[0].Id=1;
     reject(Encode(corrupt),__LINE__);
     corrupt=p;
@@ -428,7 +455,7 @@ void Storage()
         CHECK(grade>=1 && grade<=5);
         if(grade>=1 && grade<=5) ++frequencies[grade];
     }
-    CHECK(frequencies[1]==7500 && frequencies[2]==1900 && frequencies[3]==550 &&
+    CHECK(frequencies[1]==7500 && frequencies[2]==0 && frequencies[3]==2450 &&
           frequencies[4]==45 && frequencies[5]==5);
     auto p=Fresh();
     p.Pack.Add(Make(2,T::MedicKit,0));
@@ -441,7 +468,7 @@ void Storage()
     for(int i=29;i<60;++i) p.Stash.Add(Make(3+i,T::Pills,i));
     auto full=p.Stash;
     CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::MedicKit)==1);
-    CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Rare,1,245},true)==EResult::NoSpace);
+    CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Uncommon,1,245},true)==EResult::NoSpace);
     CHECK(p.Credits==10000 && p.Stash==full);
     for(int i=0;i<WeaponDesigns::StandardCount;++i)
     {

@@ -438,19 +438,19 @@ float APryorsCharacter::MovementSpread() const
 }
 PryorsFps::FSpreadRange APryorsCharacter::SpreadRange() const
 {
-    return PryorsFps::SpreadProfiles[DesignIndex()].Range(GetVelocity().Size2D(),
+    return PryorsFps::EvolvedSpread(DesignIndex(),WeaponLevel()).Range(GetVelocity().Size2D(),
         IsLocallyControlled() ? bAiming : bAimPose,bIsCrouched,GetCharacterMovement()->IsFalling());
 }
 float APryorsCharacter::CrosshairSpread() const
 {
     if (IsBot()) return 0.f;
     const int32 Model=DesignIndex();
-    return WeaponBloom[Model].State.Radius(PryorsFps::SpreadProfiles[Model],SpreadRange(),Clock());
+    return WeaponBloom[Model].State.Radius(PryorsFps::EvolvedSpread(Model,WeaponLevel()),SpreadRange(),Clock());
 }
 void APryorsCharacter::AdvanceSpread()
 {
     const int32 Model=DesignIndex();
-    WeaponBloom[Model].State.Fire(PryorsFps::SpreadProfiles[Model],SpreadRange(),Clock());
+    WeaponBloom[Model].State.Fire(PryorsFps::EvolvedSpread(Model,WeaponLevel()),SpreadRange(),Clock());
 }
 void APryorsCharacter::CorrectSpread_Implementation(uint8 Model,uint32 Prediction,double Anchor,float Extra)
 {
@@ -960,7 +960,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         const float Turn=Sensitivity*LookScale();
         const bool Continuous=PryorsFps::Patterns[DesignIndex()].Trigger==PryorsFps::ETrigger::Repeat &&
             bFiring && !bPressPending && Ammo()>0 && !ReloadUntil && Now>=EquipUntil;
-        const double Drop=VerticalRecoil.Update(Now,DesignIndex(),Y*Turn,Continuous);
+        const double Drop=VerticalRecoil.Update(Now,DesignIndex(),Y*Turn,Continuous,WeaponLevel());
         PC->SetControlRotation(FRotator(
             FMath::ClampAngle(PC->GetControlRotation().Pitch + Y*Turn-Drop,-84.,84.),
             PC->GetControlRotation().Yaw + X*Turn,0));
@@ -1084,7 +1084,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             if (bCanLook && (!HasAuthority() || Ammo()<LoadedBefore))
             {
                 FRotator View=PC->GetControlRotation().GetNormalized();
-                const double Rise=VerticalRecoil.Fire(Now,DesignIndex(),bAiming,bIsCrouched,View.Pitch,Pattern.Interval);
+                const double Rise=VerticalRecoil.Fire(Now,DesignIndex(),bAiming,bIsCrouched,View.Pitch,Pattern.Interval,WeaponLevel());
                 if (Rise>0.)
                 {
                     View.Pitch+=Rise;
@@ -1249,7 +1249,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
     const uint32 Seed=PryorsFps::SpreadSeed(View,Sequence);
     for (int32 N=0;N<Pattern.Samples;++N)
     {
-        const FVector Direction=PryorsFps::SampleDirection(Line,DesignIndex(),N,Radius,Aimed,Seed);
+        const FVector Direction=PryorsFps::SampleDirection(Line,DesignIndex(),N,Radius,Aimed,Seed,WeaponLevel());
         const FVector End=Path.Origin+Direction*(Reach+Path.Skip);
         FHitResult Hit;
         uint8 Kind=PryorsContact::Stone;

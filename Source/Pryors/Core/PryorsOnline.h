@@ -3,12 +3,18 @@
 #include "CoreMinimal.h"
 
 class FJsonObject;
+namespace PryorsCity { struct FBase; }
 
 // Which progress this computer shows: practice, saved here, or online, kept by the service. They never mix.
 // Online while playing on one of our match servers, and in the menu with -PryorsOnline.
 namespace PryorsOnline
 {
     bool On();
+    bool ReadWeapons(const FJsonObject& Json,PryorsCity::FBase& Base,bool Match);
+    bool Armoury(PryorsCity::FBase& Base,FString& Stamp);
+    bool Ordering();
+    int32 OrderResult();
+    void OrderWeapon(const FString& Stamp,const TCHAR* Action,int32 Design,int32 Level,int32 Index=INDEX_NONE);
     void Enter();
     // A city that keeps nothing online, even with -PryorsOnline.
     void Practice();

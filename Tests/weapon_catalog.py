@@ -6,13 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "Source/Pryors"
 CONTENT = ROOT / "Content/Pryors"
 # Order is persisted in profiles and replicated by design index.
-MODELS = [
-    ("MK4-A", 3), ("PX9-S", 0),
-    ("R-880", 0), ("AWX", 4),
-    ("KA-47", 3), ("MX7", 0),
-    ("GR-12", 0), ("VX-9", 0),
-    ("Desert Hawk", 0),
-]
+MODELS = [('MK4-A', 1), ('PX9-S', 4), ('R-880', 3), ('AWX', 4), ('KA-47', 3), ('MX7', 3), ('GR-12', 1), ('VX-9', 4), ('Desert Hawk', 4)]
 # TestZone trials follow the persisted designs: ID, public name, capacity and the design that lends its rules.
 TRIALS = [
     ("R38", "R-38", 6, "Desert Hawk"), ("T45", "T-45", 50, "MX7"),
@@ -53,19 +47,16 @@ def check_trials(designs, rows, prices, translations):
         for offset, trial in enumerate(TRIALS):
             assert table[first + offset] == table[names.index(trial[3])], (trial[1], table)
 
-    # No rarity and no price, in the shops or when sold.
-    unranked = "if (WeaponDesigns::IsTrial(Design)) return Unranked;"
-    for name in ("LowestRarity", "ClampRarity"):
-        assert unranked in body(grid, f"uint8 PryorsFieldGrid::{name}("), name
+    # Free TestZone samples cannot be sold. The home armoury supplies paid copies.
     assert "IsTrialWeapon(Kind)" in body(grid, "int32 PryorsFieldGrid::FencePrice("), "sale price"
     shops = read("Gameplay/PryorsShops.cpp")
     assert "Design>=WeaponDesigns::StandardCount" in body(shops, "int32 WeaponPrice(")
     assert "Design<WeaponDesigns::StandardCount" in body(shops, "PryorsShops::Catalogue(")
-    # Saved profiles and the home storage refuse them.
-    assert "IsTrialWeapon(Item.Kind)" in read("Core/PryorsProfile.cpp")
-    assert "IsTrialWeapon(Kind)" in read("Gameplay/PryorsHomeStore.cpp")
+    # Purchased copies survive storage and travel.
+    assert "IsTrialWeapon(Item.Kind)" not in read("Core/PryorsProfile.cpp")
+    assert "IsTrialWeapon(Kind)" not in read("Gameplay/PryorsHomeStore.cpp")
 
-    for model_id, name, _, _ in TRIALS:
+    for (model_id, name, _, _), grade in zip(TRIALS, (1, 3, 5, 5)):
         assert name not in prices, name
         assert f'{{TEXT("{name}"),' not in translations, name
         mesh = f"Equipment/Weapons/{model_id}/SM_{model_id}"
@@ -73,7 +64,7 @@ def check_trials(designs, rows, prices, translations):
         for part in ("", "_Fixed", "_Piece"):
             assert (CONTENT / f"{mesh}{part}.uasset").is_file(), mesh + part
         ranked = list((CONTENT / CARDS).glob(f"T_Weapon_{model_id}_[0-9].uasset"))
-        assert not ranked, ranked
+        assert CONTENT / CARDS / f"T_Weapon_{model_id}_{grade}.uasset" in ranked, ranked
     missing = [i for i, *_ in TRIALS if not (CONTENT / CARDS / f"T_Weapon_{i}_Trial.uasset").is_file()]
     assert not missing, f"no neutral inventory card for {missing}"
 
@@ -91,7 +82,7 @@ def main():
         assert row == (model_id, name), row
         assert f'{{TEXT("{name}"),' not in translations, name
         assert (CONTENT / f"Art/HUD/Hotbar/V3Adaptive/T_Hotbar_{model_id}.uasset").is_file(), name
-        for rarity in range(minimum, 6):
+        for rarity in (r for r in (1, 3, 4, 5) if r == minimum):
             path = CONTENT / CARDS / f"T_Weapon_{model_id}_{rarity}.uasset"
             assert path.is_file(), path
             cards += 1
@@ -100,7 +91,7 @@ def main():
     cosmetics = re.findall(r'\{\d+, TEXT\("[^"]+"\), TEXT\("([^"]+)"\)', read("Commerce/PryorsLocalCommerce.cpp"))
     assert cosmetics[:6] == [MODELS[i][0] for i in (0, 3, 8, 4, 5, 2)], cosmetics
     check_trials(designs, rows, prices, translations)
-    print(f"PASS {len(MODELS)} models and {len(TRIALS)} trials, {cards} cards, 6 finishes, all referenced packages")
+    print(f"PASS {len(MODELS)} models and {len(TRIALS)} trials, {cards + len(TRIALS)} ranked cards, 6 finishes, all referenced packages")
 
 
 if __name__ == "__main__":

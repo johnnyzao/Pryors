@@ -220,6 +220,8 @@ void APryorsPlayerController::EnterOnline(const PryorsCity::FBase& Profile)
     if (auto* PS=GetPlayerState<APryorsPlayerState>()) PS->MarketPack=uint8(Wallet.Pack);
     if (Runner) UpdateMarketVest(*Runner,uint8(Wallet.Vest),true);
     ClientOnline(Wallet.Encode(),-1,0);
+    // Authentication can finish after the pawn has received its starting equipment.
+    if (FieldReady()) OpenHomePack();
 }
 
 void APryorsPlayerController::ClientOnline_Implementation(const FString& Data,int32 Job,int32 Value)

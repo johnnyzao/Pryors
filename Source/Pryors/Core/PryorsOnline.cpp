@@ -1,5 +1,6 @@
 #include "PryorsOnline.h"
 #include "PryorsCity.h"
+#include "PryorsFpsRules.h"
 #include "PryorsRecord.h"
 #include "PryorsTrust.h"
 #include "Dom/JsonObject.h"
@@ -11,6 +12,10 @@ namespace
 {
     bool bMatch=false,bPractice=false,bPlan=false;
     FString Known,Place,Reason;
+    FString WeaponStamp;
+    PryorsCity::FBase WeaponStore;
+    bool bOrdering=false;
+    int32 LastOrder=0;
     TArray<PryorsOnline::FStanding> Standings;
     double RankingTime=-1;
     PryorsOnline::FRoute Route;
@@ -51,6 +56,83 @@ namespace
         if (Route) Route(Path,Body,Done);
         else Done(false);
     }
+}
+
+bool PryorsOnline::ReadWeapons(const FJsonObject& Json,PryorsCity::FBase& Base,bool Match)
+{
+    using namespace PryorsFieldGrid;
+    using PryorsCity::FBase;
+    const TArray<TSharedPtr<FJsonValue>> *WeaponRows=nullptr,*Stages=nullptr,*Sold=nullptr;
+    if (!Json.TryGetArrayField(TEXT("weapons"),WeaponRows) || WeaponRows->Num()>75 ||
+        !Json.TryGetArrayField(TEXT("weaponResearch"),Stages) || Stages->Num()!=13 ||
+        !Json.TryGetArrayField(TEXT("mythicSoldOut"),Sold) || Sold->Num()!=2) return false;
+    if (!Match)
+    {
+        for (int32 I=0;I<13;++I)
+        {
+            int32 Stage;
+            if (!(*Stages)[I]->TryGetNumber(Stage) || Stage<0 || Stage>3) return false;
+            Base.WeaponResearch[I]=uint8(Stage);
+        }
+        // Only this storage view has lockers. Do not grant a plot to the real wallet.
+        Base.House=1;
+        for (int32 I=0;I<2;++I)
+        {
+            bool Out;
+            if (!(*Sold)[I]->TryGetBool(Out)) return false;
+            Base.MythicPurchaseDay[I]=Out ? MAX_int32 : 0;
+        }
+    }
+    for (int32 I=0;I<WeaponRows->Num();++I)
+    {
+        const TSharedPtr<FJsonObject>* Row=nullptr;
+        int32 Design,Level,Loaded;
+        bool Carried;
+        if (!(*WeaponRows)[I]->TryGetObject(Row) || !Row ||
+            !(*Row)->TryGetNumberField(TEXT("design"),Design) || Design<0 || Design>=13 ||
+            !(*Row)->TryGetNumberField(TEXT("level"),Level) || Level<0 || Level>2 ||
+            !(*Row)->TryGetNumberField(TEXT("loaded"),Loaded) || Loaded< -1 || Loaded>PryorsFps::Magazine(Design,Level) ||
+            !(*Row)->TryGetBoolField(TEXT("carried"),Carried)) return false;
+        if (Match && !Carried) continue;
+        FPryorsFieldItem Item;
+        Item.Id=I+1;
+        Item.Kind=uint8(WeaponBase+Design);
+        Item.Level=uint8(Level);
+        Item.Loaded=Loaded;
+        Item.Rarity=LowestRarity(Design);
+        if (Carried)
+        {
+            if (!Insert(Base.Rooms[FBase::Backpack],Item,INDEX_NONE,PackLimit)) return false;
+        }
+        else if (!Insert(Base.Rooms[0],Item) && !Insert(Base.Rooms[1],Item)) return false;
+    }
+    return true;
+}
+
+bool PryorsOnline::Armoury(PryorsCity::FBase& Base,FString& Stamp)
+{
+    Stamp=WeaponStamp;
+    Base=WeaponStore;
+    return !Stamp.IsEmpty();
+}
+bool PryorsOnline::Ordering() { return bOrdering; }
+int32 PryorsOnline::OrderResult() { return LastOrder; }
+void PryorsOnline::OrderWeapon(const FString& Stamp,const TCHAR* Action,int32 Design,int32 Level,int32 Index)
+{
+    if (!On() || bOrdering || Stamp.IsEmpty() || Stamp!=WeaponStamp) return;
+    auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("revision"),Stamp);
+    Body->SetStringField(TEXT("action"),Action);
+    Body->SetNumberField(TEXT("design"),Design);
+    Body->SetNumberField(TEXT("level"),Level);
+    if (Index>=0) Body->SetNumberField(TEXT("index"),Index);
+    bOrdering=true;
+    Send(TEXT("/v1/progress/weapon"),Body,[](bool Ok)
+    {
+        bOrdering=false;
+        LastOrder=(FMath::Abs(LastOrder)+1)*(Ok ? 1 : -1);
+        if (!Ok) WeaponStamp.Reset();
+    });
 }
 
 bool PryorsOnline::On() { return bMatch || (Always() && !bPractice); }
@@ -152,6 +234,14 @@ bool PryorsOnline::Read(const FJsonObject& Json)
     int64 Credits=0;
     if (!Json.TryGetNumberField(TEXT("credits"),Credits)) return false;
     Base.Credits=int32(FMath::Clamp<int64>(Credits,0,PryorsTrade::Limit));
+    FString Stamp;
+    auto Store=Base;
+    if (Json.TryGetStringField(TEXT("weaponRevision"),Stamp) && !Stamp.IsEmpty() && ReadWeapons(Json,Store,false))
+    {
+        WeaponStore=MoveTemp(Store);
+        WeaponStamp=Stamp;
+    }
+    else WeaponStamp.Reset();
     Money=Base.Credits;
     Known=Base.Encode();
     const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;

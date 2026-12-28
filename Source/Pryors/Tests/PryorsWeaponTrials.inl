@@ -37,7 +37,7 @@ if (Verb==TEXT("weaponTrial"))
             const auto& Entry=Menu.Items[Menu.Visible[I]];
             if (Entry.Kind!=FMenu::WeaponDesign || (Entry.Index&255)!=Design) continue;
             ++Matches;
-            if (Entry.Index==(Design|(int32(Unranked)<<8)) &&
+            if (Entry.Index==(Design|(int32(LowestRarity(Design))<<8)) &&
                 Entry.Name==Art.Name && Entry.AssetPath==Expected) Row=I;
         }
         const auto Tap=[&](const FKey& Key)
@@ -45,7 +45,7 @@ if (Verb==TEXT("weaponTrial"))
             SendKey(Controller,*Client->Viewport,Key,true);
             SendKey(Controller,*Client->Viewport,Key,false);
         };
-        if (Matches==1 && Row!=INDEX_NONE)
+        if (Matches==3 && Row!=INDEX_NONE)
         {
             Menu.Row=Row;
             Tap(EKeys::Enter);
@@ -74,7 +74,7 @@ if (Verb==TEXT("weaponTrial"))
         !Runner->bHolstered && !Runner->Utility && int32(Runner->bCompact)==Slot &&
         Runner->Capacity()==Size && Runner->Ammo()>=0 && Runner->Ammo()<=Size &&
         AmmoOf(Design)==AmmoBase+Calibre && Worn && Worn->Kind==WeaponBase+Design &&
-        Worn->Rarity==Unranked && (!bEquip || Worn->Loaded==Size) &&
+        Worn->Rarity==LowestRarity(Design) && (!bEquip || Worn->Loaded==Size) &&
         FPryorsFieldProbeAccess::Keys(Controller).Contains(Worn->Id);
     UE_LOG(LogTemp,Display,TEXT("WEAPON_TRIAL seq=%d phase=%s expected=%d ok=%d matches=%d row=%d menu=%d ")
         TEXT("design=%d slot=%d kind=%d rank=%d capacity=%d ammo=%d reserve=%d shown=%d mesh=%s status=%s"),

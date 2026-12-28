@@ -6,7 +6,7 @@
 // What a player keeps between places. Owner: A1.
 struct FPryorsProfile
 {
-    static constexpr int32 FormatVersion=2;
+    static constexpr int32 FormatVersion=3;
     static constexpr int32 StartCredits=10000;
 
     int32 Credits=StartCredits;
@@ -28,7 +28,7 @@ namespace PryorsProfile
     // How a visit to the Bay ends. Failure is a lost connection with the game still open.
     enum class EEnd : uint8 { Dock, Death, Arrest, Quit, Failure };
 
-    // A new player: starting credits and the Covert pouch, nothing else.
+    // A new player: starting credits and the two-cell pouch, nothing else.
     FPryorsProfile Fresh();
     FString Encode(const FPryorsProfile& Profile);
     // False leaves Out untouched.

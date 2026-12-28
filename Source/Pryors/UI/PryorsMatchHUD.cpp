@@ -30,12 +30,13 @@ FPryorsAmmoCard FPryorsAmmoCard::For(const APryorsCharacter& Player,int32 Design
 {
     if (Design<0 || Design>=WeaponDesigns::Count) return {};
     const bool Compact=WeaponDesigns::IsPistol(Design);
-    const int32 Limit=PryorsFps::Magazine(Design);
+    const uint8 Level=Compact ? Player.SecondaryLevel : Player.PrimaryLevel;
+    const int32 Limit=PryorsFps::Magazine(Design,Level);
     FPryorsAmmoCard Card{FMath::Min(Compact ? Player.SpareCharge : Player.Charge,Limit),Limit};
     if (Design==Player.DesignIndex() && Player.ReloadUntil>0)
     {
         const double Left=Player.ReloadUntil-Player.Clock();
-        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/PryorsFps::ReloadSeconds(Design)),0.f,1.f);
+        if (Left>0) Card.Reload=FMath::Clamp(1.f-float(Left/PryorsFps::ReloadSeconds(Design,Level)),0.f,1.f);
     }
     if (const auto* PC=Cast<APryorsPlayerController>(Player.GetController()); PC && PC->FieldReady())
         Card.Reserve=PC->FieldReserve(Design);

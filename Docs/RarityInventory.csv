@@ -1,0 +1,85 @@
+Catalogue,Legacy rarity,Kind,Item,Details,Target rarity
+Field,Common,1,Duffel bag,24 cells,Retired (convert to 30 cells)
+Field,Common,154,Tea,,Uncommon
+Field,Common,155,Coffee,,Uncommon
+Field,Common,156,Rice,,Uncommon
+Field,Common,157,Milk,,Uncommon
+Field,Common,158,Olive oil,,Uncommon
+Field,Common,159,Canned beans,,Uncommon
+Field,Common,160,Pasta,,Uncommon
+Field,Common,161,Oats,,Uncommon
+Field,Common,162,Bottled water,,Uncommon
+Field,Common,163,Red wine,,Uncommon
+Field,Common,164,Orange juice,,Uncommon
+Field,Common,165,Apple,,Uncommon
+Field,Common,166,Pear,,Uncommon
+Field,Common,167,Tangerine,,Uncommon
+Field,Common,168,Cabbage,,Uncommon
+Field,Rare,3,Duffel bag,36 cells,Epic
+Field,Rare,8,Kevlar,3 plates,Epic
+Field,Rare,13,Repair Kit,,Uncommon
+Field,Rare,17,Medic kit,,Uncommon
+Field,Rare,70,Mist,,Epic
+Field,Rare,71,Tremor,,Epic
+Field,Rare,72,Glare,,Epic
+Field,Rare,75,Kelp,,Epic
+Field,Rare,102,Corner Store 1 key,,Uncommon
+Field,Rare,103,Corner Store 2 key,,Uncommon
+Field,Rare,104,Corner Store 3 key,,Uncommon
+Field,Rare,105,Medical pass,,Epic
+Field,Rare,107,Police pass,,Epic
+Field,Rare,108,Bank pass,,Legendary
+Field,Rare,115,Mobile phone,,Uncommon
+Field,Rare,116,Digital camera,,Uncommon
+Field,Rare,117,Ring,,Uncommon
+Field,Rare,118,Game console,,Uncommon
+Field,Rare,119,Medicine box,,Uncommon
+Field,Rare,140,Firewall,,Epic
+Field,Rare,145,Hi-fi unit,,Uncommon
+Field,Rare,146,Loudspeaker,,Uncommon
+Field,Covert,86,Pouch,"4 cells, former starting equipment",Legendary
+Field,Covert,125,Diamonds,,Legendary
+Field,Covert,126,Painting,,Legendary
+Field,Covert,127,Statuette,,Legendary
+Field,Covert,128,Server,,Legendary
+Field,Covert,129,Antibiotics crate,,Legendary
+Field,Covert,134,Special cargo,,Epic
+Field,Covert,135,Red sails,,Legendary
+Field,Covert,136,Blue lighthouse,,Legendary
+Field,Covert,137,White bridge,,Legendary
+Plantation,Rare,151,Buoy,Blueprint,Uncommon
+Plantation,Rare,152,Lighthouse Keeper,Blueprint,Uncommon
+Plantation,Rare,153,Astrolabe,Blueprint,Uncommon
+Plantation,Rare,154,Dockside Wrap,Blueprint,Uncommon
+Plantation,Rare,155,Double Stow,Blueprint,Uncommon
+Plantation,Rare,156,Sunset,Blueprint,Uncommon
+Plantation,Rare,157,Seashell,Blueprint,Uncommon
+Plantation,Rare,158,Backwash,Blueprint,Uncommon
+Plantation,Rare,159,Low Mist,Blueprint,Uncommon
+Plantation,Rare,169,Buoy,Attachment,Uncommon
+Plantation,Rare,170,Lighthouse Keeper,Attachment,Epic
+Plantation,Rare,172,Dockside Wrap,Attachment,Uncommon
+Plantation,Rare,173,Double Stow,Attachment,Epic
+Plantation,Rare,175,Seashell,Attachment,Uncommon
+Plantation,Rare,176,Backwash,Attachment,Epic
+Weapon,Common,33,PX9-S,Variant,Legendary
+Weapon,Common,34,R-880,Variant,Epic
+Weapon,Common,37,MX7,Variant,Epic
+Weapon,Common,38,GR-12,Variant,Uncommon
+Weapon,Common,39,VX-9,Variant,Legendary
+Weapon,Common,40,Desert Hawk,Variant,Legendary
+Weapon,Rare,33,PX9-S,Variant,Legendary
+Weapon,Rare,34,R-880,Variant,Epic
+Weapon,Rare,37,MX7,Variant,Epic
+Weapon,Rare,38,GR-12,Variant,Uncommon
+Weapon,Rare,39,VX-9,Variant,Legendary
+Weapon,Rare,40,Desert Hawk,Variant,Legendary
+Weapon,Covert,32,MK4-A,Variant,Uncommon
+Weapon,Covert,33,PX9-S,Variant,Legendary
+Weapon,Covert,34,R-880,Variant,Epic
+Weapon,Covert,35,AWX,Variant,Legendary
+Weapon,Covert,36,KA-47,Variant,Epic
+Weapon,Covert,37,MX7,Variant,Epic
+Weapon,Covert,38,GR-12,Variant,Uncommon
+Weapon,Covert,39,VX-9,Variant,Legendary
+Weapon,Covert,40,Desert Hawk,Variant,Legendary

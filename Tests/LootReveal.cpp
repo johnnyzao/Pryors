@@ -65,15 +65,15 @@ int main(int Count,char** Args)
     CHECK(Clock.Reveal(0,5,Drawn));
 
     // The count only goes up, passes every rarity up to the real one and ends on the exact price.
-    for (int Rarity=0;Rarity<6;++Rarity)
+    for (int Rarity : {1,3,4,5})
     {
-        CHECK(Climb(-1,Rarity).Step==0 && PriceAt(Climb(0,Rarity),Rarity,3200)==0);
+        CHECK(Climb(-1,Rarity).Step==1 && PriceAt(Climb(0,Rarity),Rarity,3200)==0);
         int Step=0,Price=0;
         for (int I=0;I<=600;++I)
         {
             const auto At=Climb(I/500.,Rarity);
             const int Now=PriceAt(At,Rarity,3200);
-            CHECK(At.Step>=Step && At.Step<=Step+1 && At.Ease>=0 && At.Ease<=1 && Now>=Price);
+            CHECK(At.Step>=Step && At.Step!=2 && Order(At.Step)<=Order(Step)+1 && At.Ease>=0 && At.Ease<=1 && Now>=Price);
             Step=At.Step;
             Price=Now;
         }
@@ -137,7 +137,7 @@ int main(int Count,char** Args)
     CHECK(BayHeists::LooseSeconds(0)==1.5 && BayHeists::LooseSeconds(4)==1.5 && BayHeists::LooseSeconds(10)==0 && BayHeists::LooseSeconds(-1)==0);
 
     // One gesture for any number of objects: up to three in a stroke and four strokes, the last ones fuller.
-    CHECK(std::abs(ReachLength(1)-1.2682)<1e-9 && std::abs(ReachLength(MostStrokes)-3.6232)<1e-9);
+    CHECK(std::abs(ReachLength(1)-1.25)<1e-9 && std::abs(ReachLength(MostStrokes)-3.5)<1e-9);
     for (int Items=1;Items<=60;++Items)
     {
         const int Strokes=ReachStrokes(Items);

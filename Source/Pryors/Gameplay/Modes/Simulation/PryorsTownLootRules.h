@@ -7,7 +7,7 @@ namespace PryorsTownLoot
     // PryorsFieldGrid and PryorsTrade kinds. PryorsTownLoot.h checks them against the game.
     enum EKind : int
     {
-        Bag1=1, Bag2, Bag3, Bag4, Bag5, Vest1=7, Vest2, Vest3, Vest4, RepairKit=13,
+        Bag2=2, Bag3, Bag4, Bag5, Vest1=7, Vest2, Vest3, Vest4, RepairKit=13,
         MedicKit=17, Cocaine, Plate, Syringe, Pills, Adrenaline, Regenerator,
         MK4A=32, PX9S, R880, AWX, KA47, MX7, GR12, VX9, DesertHawk,
         Silk=64, Watch=65, Cash=67, Mist=70, Shock, Light, Gas=75,
@@ -17,7 +17,7 @@ namespace PryorsTownLoot
         Surgical, Documents, Diamonds, Painting, Statuette, Server, Antibiotics, GoldBar, Violin,
         Terminal=139, Firewall, GateAlarm
     };
-    enum ERank : int { Common, Uncommon, Rare, Epic, Covert, Legendary };
+    enum ERank : int { Uncommon=1, Epic=3, Legendary=4, Mythic=5 };
 
     struct FPick
     {
@@ -34,64 +34,64 @@ namespace PryorsTownLoot
     struct FSet { FPick Picks[MostPicks]; };
     struct FTable { FSet Sets[MostSets]; };
 
-    // The first sets of the nightstand, wardrobe, kitchen cabinet and fridge show the six rarities between them.
+    // The first sets of the nightstand, wardrobe, kitchen cabinet and fridge show the four rarities between them.
     inline constexpr FTable Drawers={{
         {{One(Lockpick),Some(Cash,120,400),One(Tobacco),One(Ring),One(Coins),One(Diamonds)}},
-        {{One(Bag1),Some(PistolAmmo,12,30),One(Phone),One(Necklace),One(GoldBar)}},
-        {{Gun(PX9S,Common),Some(PistolAmmo,12,30),One(Watch),One(Documents),One(Pouch2)}}
+        {{One(Bag2),Some(PistolAmmo,12,30),One(Phone),One(Necklace),One(GoldBar)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,12,30),One(Watch),One(Documents),One(Pouch2)}}
     }};
     inline constexpr FTable Nightstand={{
-        {{Gun(PX9S,Common),Some(PistolAmmo,12,30),Some(Pills,1,3)}},
-        {{Some(Cash,80,300),One(Watch),One(Syringe)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,12,30),Some(Pills,1,3)}},
+        {{Some(Cash,80,300),One(Watch),One(Syringe),One(Pouch3)}},
         {{Some(Pills,1,3),One(Ring)}},
         {{One(Perfume),One(Necklace),One(Diamonds)}}
     }};
     inline constexpr FTable Wardrobe={{
         {{One(Bag2),One(Camera),One(Vest3),One(Necklace),One(Painting)}},
         {{One(Silk),Some(Plate,2,4),One(Bag3),One(Vest2),One(Violin)}},
-        {{One(Bag1),One(Silk),One(Perfume),One(Vest1),One(Console)}},
-        {{Gun(MX7,Common),Some(SMGAmmo,30,90),One(Silk),One(Pouch1),One(Vest4)}}
+        {{One(Bag2),One(Silk),One(Perfume),One(Vest1),One(Console)}},
+        {{Gun(MX7,Epic),Some(SMGAmmo,30,90),One(Silk),One(Pouch1),One(Vest4)}}
     }};
     inline constexpr FTable Kitchen={{
         {{One(Cutlery),One(Bottle),Some(Pills,1,3),One(MedicKit)}},
         {{One(Cutlery),Some(Cash,100,400),One(Coins),One(Statuette)}},
-        {{One(Bottle),One(Tobacco),Gun(DesertHawk,Common),Some(PistolAmmo,7,21),Some(Cocaine,1,4)}},
+        {{One(Bottle),One(Tobacco),Gun(DesertHawk,Legendary),Some(PistolAmmo,7,21),Some(Cocaine,1,4)}},
         {{One(Bottle),One(Cutlery),One(Medicine),One(GoldBar)}}
     }};
     inline constexpr FTable Fridge={{
-        {{One(Bottle),One(Bottle),One(Medicine),One(Adrenaline)}},
+        {{One(Bottle),One(Bottle),One(Medicine),One(Adrenaline),One(Pouch3)}},
         {{One(Bottle),Some(Cocaine,1,4),One(Surgical),One(Antibiotics)}},
-        {{One(Bottle),Gun(PX9S,Common),Some(Cash,1000,3000)}},
+        {{One(Bottle),Gun(PX9S,Legendary),Some(Cash,1000,3000)}},
         {{One(Bottle),Some(Pills,1,3),One(Medicine),One(Regenerator)}}
     }};
     // Cash crosses the three pictures of a stack from one set to the next.
     inline constexpr FTable SmallSafe={{
         {{Some(Cash,5000,9000),One(Ring),One(Watch),One(Diamonds)}},
         {{Some(Cash,10000,20000),One(Documents),One(GoldBar)}},
-        {{Gun(DesertHawk,Common),Some(PistolAmmo,14,42),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Necklace),One(Coins)}},
+        {{Gun(DesertHawk,Legendary),Some(PistolAmmo,14,42),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Necklace),One(Coins)}},
         {{One(Lockpick),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Diamonds),One(GoldBar),One(Pouch3)}}
     }};
     inline constexpr FTable LargeSafe={{
         {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Necklace),One(GoldBar),One(GoldBar)}},
         {{One(Ring),One(Watch),One(Diamonds),One(Statuette),One(Violin)}},
-        {{Gun(VX9,Common),Some(SMGAmmo,60,144),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Ring),One(Painting)}}
+        {{Gun(VX9,Legendary),Some(SMGAmmo,60,144),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Ring),One(Painting)}}
     }};
     inline constexpr FTable Register={{
         {{Some(Cash,200,600),One(Tobacco),One(Phone)}},
-        {{Gun(PX9S,Common),Some(PistolAmmo,12,30),Some(Cash,1000,3000)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,12,30),Some(Cash,1000,3000)}},
         {{Some(Cash,600,1500),One(Coins),One(Diamonds)}},
         {{One(Lockpick),Some(Cash,5000,9000),One(GoldBar)}}
     }};
     // Stands in the gun shop and in the jewelry store.
     inline constexpr FTable Display={{
-        {{Gun(PX9S,Common),Gun(PX9S,Rare),Gun(DesertHawk,Legendary)}},
+        {{Gun(PX9S,Legendary),Gun(PX9S,Legendary),Gun(DesertHawk,Legendary)}},
         {{One(Ring),One(Necklace),One(Watch),One(Diamonds)}},
         {{One(Perfume),One(Coins),One(GoldBar)}},
         {{One(Phone),One(Camera),One(Laptop)}}
     }};
     inline constexpr FTable Jewels={{
         {{One(Perfume),One(Ring),One(Necklace),One(Diamonds),One(GoldBar)}},
-        {{Gun(PX9S,Common),Some(PistolAmmo,12,30),One(Watch),One(Watch)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,12,30),One(Watch),One(Watch)}},
         {{One(Ring),One(Coins),One(Statuette),One(GoldBar)}}
     }};
     inline constexpr FTable CashMachine={{
@@ -101,56 +101,56 @@ namespace PryorsTownLoot
         {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,5000,9000)}}
     }};
     inline constexpr FTable Locker={{
-        {{One(Bag2),Some(RifleAmmo,30,90),Some(Shock,1,3),Gun(MK4A,Epic)}},
-        {{Gun(R880,Common),Some(Shells,6,18),One(MedicKit)}},
-        {{Some(SniperAmmo,5,10),Some(Light,1,3),Gun(AWX,Covert),One(Syringe)}},
-        {{Some(PistolAmmo,15,45),Gun(PX9S,Uncommon),Some(Plate,1,3),One(Vest1)}}
+        {{One(Bag2),Some(RifleAmmo,30,90),Some(Shock,1,3),Gun(MK4A,Uncommon)}},
+        {{Gun(R880,Epic),Some(Shells,6,18),One(MedicKit)}},
+        {{Some(SniperAmmo,5,10),Some(Light,1,3),Gun(AWX,Legendary),One(Syringe),One(Pouch3)}},
+        {{Some(PistolAmmo,15,45),Gun(PX9S,Legendary),Some(Plate,1,3),One(Vest1)}}
     }};
     inline constexpr FTable Filing={{
         {{Some(Cash,200,600),One(Firewall),One(Documents)}},
-        {{One(Bag1),One(Lockpick),One(Phone),One(Laptop)}},
+        {{One(Bag2),One(Lockpick),One(Phone),One(Laptop)}},
         {{Some(Cash,5000,9000),One(Documents),One(Diamonds)}},
         {{One(Firewall),One(GateAlarm),One(Terminal),One(GoldBar)}}
     }};
     inline constexpr FTable Desk={{
         {{One(Lockpick),Some(Cash,200,400),One(Documents)}},
-        {{Gun(DesertHawk,Common),Some(PistolAmmo,7,21),One(Phone)}},
+        {{Gun(DesertHawk,Legendary),Some(PistolAmmo,7,21),One(Phone)}},
         {{One(Camera),One(Laptop),One(Pouch2)}},
         {{One(Tobacco),One(Bottle),One(Firewall),One(Watch),One(GoldBar)}}
     }};
     inline constexpr FTable Pharmacy={{
         {{Some(Pills,2,6),One(Medicine),Some(MedicKit,1,2)}},
-        {{One(Medicine),One(Surgical),One(Antibiotics),One(Syringe)}},
-        {{One(Bag1),Some(Pills,2,6),Some(Cocaine,2,6),One(Adrenaline),One(Regenerator)}}
+        {{One(Medicine),One(Surgical),One(Antibiotics),One(Syringe),One(Pouch3)}},
+        {{One(Bag2),Some(Pills,2,6),Some(Cocaine,2,6),One(Adrenaline),One(Regenerator)}}
     }};
     inline constexpr FTable Nursing={{
-        {{Some(Pills,1,4),One(Medicine),One(Surgical),One(Syringe)}},
-        {{One(Bag1),Some(Pills,1,4),One(MedicKit),Some(Cocaine,1,4),One(Adrenaline)}},
+        {{Some(Pills,1,4),One(Medicine),One(Surgical),One(Syringe),One(Pouch3)}},
+        {{One(Bag2),Some(Pills,1,4),One(MedicKit),Some(Cocaine,1,4),One(Adrenaline)}},
         {{Some(Pills,1,4),One(Medicine),One(Regenerator),One(Antibiotics)}}
     }};
     inline constexpr FTable Evidence={{
-        {{Gun(PX9S,Common),Some(PistolAmmo,6,15),Some(Cocaine,3,10)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,6,15),Some(Cocaine,3,10)}},
         {{Some(Cash,2000,6000),One(Phone),One(Documents),One(Diamonds)}},
-        {{One(Crowbar),Some(SMGAmmo,20,60),Some(Mist,1,3),Gun(MX7,Rare)}},
+        {{One(Crowbar),Some(SMGAmmo,20,60),Some(Mist,1,3),Gun(MX7,Epic)}},
         {{One(Ring),One(Watch),One(Coins),One(GoldBar)}}
     }};
-    // The first set climbs through the six rarities, one weapon each.
+    // The first set climbs through the four rarities across six weapons.
     inline constexpr FTable Guns={{
-        {{Gun(R880,Common),Gun(GR12,Uncommon),Gun(MX7,Rare),Gun(KA47,Epic),Gun(AWX,Covert),Gun(MK4A,Legendary)}},
-        {{Gun(PX9S,Common),Some(PistolAmmo,30,60),Some(SMGAmmo,60,144),Gun(VX9,Epic),Gun(DesertHawk,Legendary)}},
-        {{Some(Mist,2,5),Some(Shock,2,5),Some(Light,2,5),Some(Gas,2,5),Some(Plate,2,5),One(Vest3),Gun(GR12,Covert)}},
-        {{Some(RifleAmmo,60,120),Some(SniperAmmo,5,15),Gun(MK4A,Covert),Gun(KA47,Legendary),Gun(AWX,Legendary)}}
+        {{Gun(R880,Epic),Gun(GR12,Uncommon),Gun(MX7,Epic),Gun(KA47,Epic),Gun(AWX,Legendary),Gun(MK4A,Uncommon)}},
+        {{Gun(PX9S,Legendary),Some(PistolAmmo,30,60),Some(SMGAmmo,60,144),Gun(VX9,Legendary),Gun(DesertHawk,Legendary)}},
+        {{Some(Mist,2,5),Some(Shock,2,5),Some(Light,2,5),Some(Gas,2,5),Some(Plate,2,5),One(Vest3),Gun(GR12,Uncommon)}},
+        {{Some(RifleAmmo,60,120),Some(SniperAmmo,5,15),Gun(MK4A,Uncommon),Gun(KA47,Epic),Gun(AWX,Legendary)}}
     }};
     inline constexpr FTable Crate={{
         {{Some(Mist,1,3),Some(Light,1,3),Some(Gas,1,3),One(RepairKit)}},
-        {{Some(RifleAmmo,30,90),Some(Shells,6,18),Gun(KA47,Epic),Gun(GR12,Legendary)}},
-        {{Gun(VX9,Common),Some(SMGAmmo,30,90),Some(Plate,1,3)}},
+        {{Some(RifleAmmo,30,90),Some(Shells,6,18),Gun(KA47,Epic),Gun(GR12,Uncommon)}},
+        {{Gun(VX9,Legendary),Some(SMGAmmo,30,90),Some(Plate,1,3)}},
         {{One(Bottle),One(Bottle),One(Bottle),One(Console),One(Painting)}}
     }};
-    // Backpacks climb through the rarities, with a server for Covert, which has no backpack.
+    // Backpacks climb through all four ranks.
     inline constexpr FTable Freight={{
-        {{One(Bag1),One(Bag2),One(Bag3),One(Bag4),One(Server),One(Bag5)}},
-        {{Gun(MX7,Common),One(Crowbar),Some(SMGAmmo,30,90),One(RepairKit),One(Drill)}},
+        {{One(Bag2),One(Bag3),One(Bag4),One(Server),One(Bag5)}},
+        {{Gun(MX7,Epic),One(Crowbar),Some(SMGAmmo,30,90),One(RepairKit),One(Drill)}},
         {{One(Radio),One(Console),One(Laptop),One(Painting),One(Violin)}}
     }};
     inline constexpr FTable GoldCart={{ {{One(GoldBar),One(GoldBar),One(GoldBar)}} }};

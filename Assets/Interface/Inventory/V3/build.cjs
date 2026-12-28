@@ -25,21 +25,26 @@ for(const n of ['Pistol','Rifle','Shotgun','SMG','Sniper'])pair(n,equipment+'/Am
 for(const n of ['Glare','Kelp','Mist','Tremor'])pair(n,'Caldera/Icons2D/T_Grenade_'+n)
 for(const [item,target] of Object.entries({'Repair kit':'RepairKit/HD/T_Field_13','Medic kit':'MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit',Pills:'Pills/Icons2D/T_Supply_Painkillers'}))add(item,equipment+'/'+target)
 for(const [item,target] of Object.entries({'Repair kit':'RepairKit/HD/T_Supply_RepairKit_Card',Cocaine:'Cocaine/Icons2D/T_Supply_Cocaine_Card','Medic kit':'Medical/Icons2D/T_Supply_MedicKit_Card',Pills:'Medical/Icons2D/T_Supply_Pills_Card',Syringe:'Medical/Icons2D/T_Supply_Syringe_Card'}))add(item,equipment+'/'+target,-1)
-for(const [item,tiers] of Object.entries({Pouch:[3,4,5],Vest:[1,2,3,5],Duffel:[0,1,2,3,5]})){
+for(const [item,tiers] of Object.entries({Pouch:[3,4,5],Vest:[1,3,4,5],Duffel:[1,3,4,5]})){
   const base=(item==='Pouch'?inventory:equipment)+'/'+item+'/T_'+item
   add(item,base+(item==='Duffel'?'_Icon2D':''))
   for(const tier of tiers)add(item,base+'_'+tier,tier)
 }
 const guns={'PX9-S':'usps','Desert Hawk':'deagle',MX7:'mp7_MX7','VX-9':'superi_smg','R-880':'pump_shotgun','GR-12':'drum_shotgun','KA-47':'ak47','MK4-A':'m4_MK4A',AWX:'awp'}
-for(const item of ['PX9-S','Desert Hawk','MX7','VX-9','R-880','GR-12','KA-47','MK4-A','AWX']){
+Object.assign(guns,{'R-38':'R38','T-45':'T45','LB-6':'LB6','G-200':'G200'})
+const grades={'PX9-S':4,'Desert Hawk':4,MX7:3,'VX-9':4,'R-880':3,'GR-12':1,'KA-47':3,'MK4-A':1,AWX:4,'R-38':1,'T-45':3,'LB-6':5,'G-200':5}
+for(const [item,r] of Object.entries(grades)){
   const id=item.replace(/[ -]/g,'')
-  add(item,'Art/HUD/Hotbar/V3Adaptive/T_Hotbar_'+id)
-  for(let r=id==='AWX'?4:['MK4A','KA47'].includes(id)?3:0;r<=5;r++)add(item,inventory+'/Weapons/V3Adaptive/T_Weapon_'+id+'_'+r,r)
+  if(!['R38','T45','LB6','G200'].includes(id))add(item,'Art/HUD/Hotbar/V3Adaptive/T_Hotbar_'+id)
+  add(item,inventory+'/Weapons/V3Adaptive/T_Weapon_'+id+'_'+r,r)
 }
 const palette=[
-  ['101418','323d48','7a8b9c','c3d2df'],['06130a','0e3b1b','1f8f3d','5fe27f'],
-  ['050c1e','0c2a5e','1c60d6','62a6ff'],['10061f','311060','7630cf','bf7cff'],
-  ['1b060a','4a0a13','b5121f','ff4656'],['1e1203','5c3a06','d39214','ffe07a']
+  ['101418','323d48','7a8b9c','c3d2df'],
+  ['0b160b','255717','57d12e','67f835'],
+  ['140c1b','4f2a5c','bf63d7','e375ff'],
+  ['140c1b','4f2a5c','bf63d7','e375ff'],
+  ['16110b','594015','d79928','ffb52e'],
+  ['160a0d','592120','d74c44','ff5a4f']
 ]
 async function render({item,target,rank},icon){
   const card=rank!==null,wide=target.includes('/Weapons/')

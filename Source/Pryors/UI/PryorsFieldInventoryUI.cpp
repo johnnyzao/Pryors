@@ -42,10 +42,9 @@ namespace
     const auto White=Paint(0xffffff), Gold=Paint(0xffffff), Pale=Paint(0xa8bdd0), Night=Paint(0x0c1726);
     const auto Lime=Paint(0xb8f25a), Alert=Paint(0xff6b3d), Cyan=Paint(0x4ad8e8);
     const auto Deep=Paint(0x0c1726,.94f);
-    // PryorsFieldGrid::ERarity, worst to best: grey, green, blue, purple, red, gold (closed hotbar fallback).
-    const FLinearColor Tints[]={Paint(0xbac9cf),Paint(0x85dcac),Paint(0x80c8ff),Paint(0xdcacff),Paint(0xff6b74),Paint(0xffcd62)};
-    // Rarity colours of inventory study 01, in the same order.
-    const uint32 Rarities[]={0xa8bdd0,0xb8f25a,0x4ad8e8,0xa47cff,0xff4f6e,0xffc01a};
+    // Rarity slots use the persisted sparse IDs. Slots 0 and 2 only colour records being migrated.
+    const FLinearColor Tints[]={Paint(0x67f835),Paint(0x67f835),Paint(0xe375ff),Paint(0xe375ff),Paint(0xffb52e),Paint(0xff5a4f)};
+    const uint32 Rarities[]={0x67f835,0x67f835,0xe375ff,0xe375ff,0xffb52e,0xff5a4f};
     static_assert(UE_ARRAY_COUNT(Tints)==PryorsFieldGrid::RarityCount);
     static_assert(UE_ARRAY_COUNT(Rarities)==PryorsFieldGrid::RarityCount);
 
@@ -452,7 +451,7 @@ namespace
         B.Canvas.DrawItem(Quad);
     }
 
-    int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),int32(PryorsFieldGrid::Legendary)); }
+    int32 Rank(const FItem& I) { return PryorsFieldGrid::SavedRank(FMath::Min(I.Rarity,uint8(PryorsFieldGrid::RarityCount-1))); }
     uint32 ItemTone(const FItem& I) { return I.Rarity==PryorsFieldGrid::Unranked ? 0xffffffu : Rarities[Rank(I)]; }
     FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(ItemTone(I),Alpha); }
 
@@ -927,6 +926,14 @@ namespace
                 B.Label(TEXT("\u00d7"),X,Y,20*S,Alert.CopyWithNewOpacity(FMath::Min(1.f,2*Left)),18*S,true);
             }
         }
+        if (I.Ammo.Capacity>0)
+        {
+            static const TCHAR* const WeaponLevels[]={TEXT("Std"),TEXT("Enhanced"),TEXT("Masterwork")};
+            const FString Level=PryorsText::Show(WeaponLevels[FMath::Min<int32>(I.Level,2)]);
+            const float BadgeW=Measure(Level,11*S)+8*S;
+            B.Panel(A.X+4*S,A.Y+4*S,BadgeW,15*S,Paint(0x060d18,.78f),2*S);
+            B.DrawLabel(Level,A.X+8*S,A.Y+11*S,11*S,White,BadgeW-8*S,0,EFace::Label,0);
+        }
         if (V.Dragged==I.Id) B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.62f),3*S);
         else if (V.Queued.Contains(I.Id))
         {
@@ -979,7 +986,7 @@ namespace
             Cut(B,Picture,At,A,Lean,Middle,Grid,{C0,C1,C2,C3});
         };
         const bool bCounts=R.Step>=0;
-        const uint32 Tone=Rarities[FMath::Clamp(R.Step,0,int32(PryorsFieldGrid::Legendary))];
+        const uint32 Tone=Rarities[FMath::Clamp(R.Step,0,int32(PryorsFieldGrid::RarityCount-1))];
         if (bCounts)
         {
             const auto High=Blend(Tone,0x0c1726,.16f),Low=Blend(Tone,0x0c1726,.58f);
@@ -1049,7 +1056,7 @@ namespace
         const float S=L.S;
         Veil(B,L,Panel);
         FString Title=TEXT("Backpack");
-        if (Stored) Title=TEXT("Storage");
+        if (Stored) Title=V.StoreName.IsEmpty() ? FString(TEXT("Storage")) : V.StoreName;
         else if (!Personal)
         {
             Title=V.Mode==EMode::Vehicle ? V.SourceDetail : V.SourceName;
@@ -1058,7 +1065,8 @@ namespace
         Heading(B,L,Panel,Title);
         if (Stored)
             for (int32 I=0;I<FView::StoreTabs;++I)
-                DrawTab(B,L,L.StoreTabs[I],PryorsText::Show(TEXT("Locker"))+FString::Printf(TEXT(" %d"),I+1),V.StoreCounts[I],I==V.StoreTab);
+                DrawTab(B,L,L.StoreTabs[I],I==2 ? PryorsText::Show(TEXT("Armoury")) :
+                    PryorsText::Show(TEXT("Locker"))+FString::Printf(TEXT(" %d"),I+1),V.StoreCounts[I],I==V.StoreTab);
         const auto Crossed=[&](const FArea& A)
         {
             const auto Cross=Paint(0xa8bdd0,.30f);
@@ -1191,7 +1199,9 @@ namespace
         if (Stored)
         {
             KeyCap(B,L,L.Actions[1].X,PryorsKeys::Name(EKeys::Escape),V.CloseName,Over.Zone==EZone::Action && Over.Cell==1);
-            if (!V.Notice.IsEmpty()) B.DrawLabel(V.Notice,Right,MidY,15*S,Alert,Panel.W*.68f,2,EFace::Label,20);
+            if (V.StoreTab==2 && !V.StoreHint.IsEmpty())
+                KeyCap(B,L,L.Actions[0].X,TEXT("R"),V.StoreHint,Over.Zone==EZone::Action && Over.Cell==0);
+            else if (!V.Notice.IsEmpty()) B.DrawLabel(V.Notice,Right,MidY,15*S,Alert,Panel.W*.68f,2,EFace::Label,20);
             return;
         }
         if (Home) B.DrawLabel(V.SourceUsed,Left,MidY,16*S,Pale,Panel.W*.4f,0,EFace::Label,60);
@@ -1408,16 +1418,20 @@ namespace
             if (I->Rarity!=PryorsFieldGrid::Unranked)
                 FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
             B.Panel(X,Y+49*S,W,S,F(C.CopyWithNewOpacity(.45f)),0);
-            B.DrawLabel(I->Name,X+18*S,Y+25*S,23*S,F(C),W-36*S,0,EFace::Name,0);
+            B.DrawLabel(I->Name,X+18*S,Y+25*S,23*S,F(C),W-132*S,0,EFace::Name,0);
+            static const TCHAR* const WeaponLevels[]={TEXT("Standard"),TEXT("Enhanced"),TEXT("Masterwork")};
+            B.DrawLabel(PryorsText::Show(WeaponLevels[FMath::Min<int32>(I->Level,2)]),X+W-18*S,Y+25*S,14*S,
+                F(Paint(0xd4d3ce)),108*S,2,EFace::Label,0);
             B.Note(Descriptions[Model],X+18*S,Y+72*S,14*S,F(Paint(0xd4d3ce)),W-36*S);
             B.Panel(X+18*S,Y+94*S,W-36*S,267*S,F(Paint(0x242526)),4*S);
             using PryorsRules::HitZone;
             const auto& Profile=PryorsRules::Designs[Model];
             const auto& Pattern=PryorsFps::Patterns[Model];
+            const double RangeScale=PryorsFps::RangeMultiplier(Model,I->Level);
             const auto Damage=[&](HitZone Zone,double Metres)
             {
                 PryorsRules::DamageEvent Shot;
-                for (int32 N=0;N<Pattern.Samples;++N) Shot.Add(Profile,Zone,Metres);
+                for (int32 N=0;N<Pattern.Samples;++N) Shot.Add(Profile,Zone,Metres/RangeScale);
                 return Shot.Total;
             };
             const auto Ink=F(Paint(0xfafafa)), Dim=F(Paint(0xc1c1c1));
@@ -1453,10 +1467,10 @@ namespace
             float LastLabel=Start, LastX=Start, LastY=Base-70*S;
             for (int32 N=-1;N<=FMath::Max(1,Profile.PointCount);++N)
             {
-                const double Metres=N<0 ? 0. : N==0 ? Profile.Near :
-                    Profile.Curve ? Profile.Curve[N-1].Metres : Profile.Far;
+                const double Metres=(N<0 ? 0. : N==0 ? Profile.Near :
+                    Profile.Curve ? Profile.Curve[N-1].Metres : Profile.Far)*RangeScale;
                 const double Value=Damage(HitZone::Upper,Metres);
-                const float PX=Start+Span*float(Metres/Profile.Far);
+                const float PX=Start+Span*float(Metres/(Profile.Far*RangeScale));
                 const float PY=Base-70*S*float(Value/Body);
                 if (Metres>Previous) B.Line(LastX,LastY,PX,PY,Ink,2*S);
                 B.Line(PX,PY-4*S,PX,PY+4*S,Ink,2.5f*S);
@@ -1574,7 +1588,8 @@ UTexture2D* BagSilhouette()
 
 FLinearColor RarityColour(int32 Rarity)
 {
-    return Rarity==PryorsFieldGrid::Unranked ? FLinearColor::White : Paint(Rarities[FMath::Clamp(Rarity,0,int32(PryorsFieldGrid::Legendary))]);
+    return Rarity==PryorsFieldGrid::Unranked ? FLinearColor::White :
+        Paint(Rarities[PryorsFieldGrid::SavedRank(FMath::Min(uint8(Rarity),uint8(PryorsFieldGrid::RarityCount-1)))]);
 }
 
 FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
@@ -1860,8 +1875,7 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     auto& Entry=Cards.FindOrAdd((Design<<8)|Rarity);
     if (!Entry.IsValid())
     {
-        const FString Asset=WeaponDesigns::IsTrial(Design) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),WeaponDesigns::Designs[Design].Id) :
-            FString::Printf(TEXT("T_Weapon_%s_%d"),WeaponDesigns::Designs[Design].Id,int32(Rarity));
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),WeaponDesigns::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
@@ -1944,10 +1958,16 @@ UTexture2D* HotbarCutout(int32 Design)
 {
     if (Design<0 || Design>=WeaponDesigns::Count) return nullptr;
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
-    if (WeaponDesigns::IsTrial(Design)) return WeaponCard(Design,PryorsFieldGrid::Unranked);
     auto& Entry=Cutouts.FindOrAdd(Design);
     if (!Entry.IsValid())
     {
+        if (WeaponDesigns::IsTrial(Design))
+        {
+            // Keep the transparent cutout on the hotbar. Ranked cards already include a backdrop.
+            const FString Trial=FString::Printf(TEXT("T_Weapon_%s_Trial"),WeaponDesigns::Designs[Design].Id);
+            Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Trial,*Trial));
+            return Entry.Get();
+        }
         const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),WeaponDesigns::Designs[Design].Id);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);

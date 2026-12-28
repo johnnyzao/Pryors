@@ -24,12 +24,12 @@ namespace PryorsTrade
 
     // First stock ID in legacy profiles.
     constexpr int FirstStock=RetiredRadio;
-    constexpr int Price[Count]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
+    constexpr int Price[Count]={0,0,5000,9000,15000,40000,0,7500,10000,15000,40000,
                                 0,0,750,0,0,0,350,180,180,25000,150};
     // A trunk, a locker and a drawer have this many spaces.
     constexpr int BackpackCells=30;
     // Spaces with no backpack and with each of the five levels, always whole rows of six.
-    constexpr int PackSpaces[]={18,24,30,36,42,54};
+    constexpr int PackSpaces[]={18,30,30,36,42,54};
     constexpr int PackCells(int Pack) { return PackSpaces[Pack>=Duffel1 && Pack<=Duffel5 ? Pack : 0]; }
     constexpr int MostPackCells=PackCells(Duffel5);
     constexpr int Size[]={1,1,2,1,0,1,2,1,1,2,1};
@@ -49,12 +49,13 @@ namespace PryorsTrade
     constexpr int Offsets[]={0,4,8,14,18,22,26,32,41,49,54,62};
     constexpr int StockBits=Offsets[Count-FirstStock];
     constexpr uint64_t WideFlag=uint64_t(1)<<StockBits;
-    constexpr bool Wear(int Id) { return Id>=Duffel1 && Id<=Riverside && Id!=RetiredVest; }
+    constexpr bool LegalWear(int Id) { return Id==Duffel2 || Id==Duffel3 || Id==Harbor || Id==Shift; }
+    constexpr bool Wear(int Id) { return Id>=Duffel2 && Id<=Riverside && Id!=RetiredVest; }
     constexpr bool Gone(int Id)
     {
-        return Id==RetiredVest || Id==RetiredRadio || Id==RetiredCompass || Id==RetiredCanteen || Id==Retired || Id==RetiredTin;
+        return Id==Duffel1 || Id==RetiredVest || Id==RetiredRadio || Id==RetiredCompass || Id==RetiredCanteen || Id==Retired || Id==RetiredTin;
     }
-    constexpr bool Valid(int Id) { return Id>=Duffel1 && Id<Count && !Gone(Id); }
+    constexpr bool Valid(int Id) { return Id>=Duffel2 && Id<Count && !Gone(Id); }
     constexpr bool Walk(int Id) { return Id==Lookout || Id==Riverside; }
     constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=RepairKit; }
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
@@ -146,8 +147,8 @@ namespace PryorsTrade
         }
         constexpr bool Check() const
         {
-            if (((Carry|Reserve)>>StockBits)!=0 || Credits<0 || Credits>Limit || (Owned & ~(2046 & ~(1<<RetiredVest)))!=0 ||
-                (Pack && (Pack<1 || Pack>Duffel5 || !Has(Pack))) ||
+            if (((Carry|Reserve)>>StockBits)!=0 || Credits<0 || Credits>Limit || (Owned & ~(2046 & ~(1<<RetiredVest) & ~(1<<Duffel1)))!=0 ||
+                (Pack && (Pack<Duffel2 || Pack>Duffel5 || !Has(Pack))) ||
                 (Vest && (Vest<Harbor || Vest>Riverside || !Has(Vest)))) return false;
             for (int I=FirstStock;I<Count;++I)
                 if (!Valid(I) && (Amount(Carry,I) || Amount(Reserve,I))) return false;
@@ -159,6 +160,11 @@ namespace PryorsTrade
     // Keep saved IDs stable. Move only excess cargo to reserve when the old bonus slot disappears.
     inline void UpgradeVest(Kit& K)
     {
+        if (K.Owned & (1<<Duffel1))
+        {
+            K.Owned=(K.Owned & ~(1<<Duffel1)) | (1<<Duffel2);
+            if (K.Pack==Duffel1) K.Pack=Duffel2;
+        }
         if (!(K.Owned & (1<<RetiredVest))) return;
         K.Owned=(K.Owned & ~(1<<RetiredVest)) | (1<<Harbor);
         if (K.Vest!=RetiredVest) return;

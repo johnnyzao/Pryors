@@ -9,7 +9,7 @@ namespace BayHeists
     // For the gate box of a house. No resale value. Only electronics and office desks have them.
     inline constexpr int FirewallKind = 140;
 
-    // Rarity follows PryorsFieldGrid::ERarity (Uncommon through Legendary).
+    // Rarity follows PryorsFieldGrid::ERarity (Uncommon through Mythic).
     // Silk and watches keep their original kinds and PryorsTrade::Goods prices.
     struct Valuable
     {
@@ -28,11 +28,11 @@ namespace BayHeists
         {112, HEIST_TEXT("Bottle of liquor"),  160, 1, 2, 1},
         {113, HEIST_TEXT("Tobacco"),           100, 1, 1, 1},
         {114, HEIST_TEXT("Perfume"),           300, 1, 1, 1},
-        {115, HEIST_TEXT("Mobile phone"),      650, 1, 1, 2},
-        {116, HEIST_TEXT("Digital camera"),    700, 2, 1, 2},
-        {117, HEIST_TEXT("Ring"),              550, 1, 1, 2},
-        {118, HEIST_TEXT("Game console"),      800, 2, 1, 2},
-        {119, HEIST_TEXT("Medicine box"),      550, 2, 1, 2},
+        {115, HEIST_TEXT("Mobile phone"),      650, 1, 1, 1},
+        {116, HEIST_TEXT("Digital camera"),    700, 2, 1, 1},
+        {117, HEIST_TEXT("Ring"),              550, 1, 1, 1},
+        {118, HEIST_TEXT("Game console"),      800, 2, 1, 1},
+        {119, HEIST_TEXT("Medicine box"),      550, 2, 1, 1},
         {120, HEIST_TEXT("Necklace"),         1250, 1, 1, 3},
         {121, HEIST_TEXT("Laptop"),           2200, 2, 1, 3},
         {122, HEIST_TEXT("Antique coins"),    1250, 1, 1, 3},

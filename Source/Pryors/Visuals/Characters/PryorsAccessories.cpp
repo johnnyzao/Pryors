@@ -161,7 +161,7 @@ uint8 APryorsCharacter::ActiveKit() const { return PryorsAccessories::Kit(Access
 int32 APryorsCharacter::Capacity() const
 {
     // The magazine is the maximum: accessories change its looks only.
-    return PryorsFps::Magazine(DesignIndex());
+    return PryorsFps::Magazine(DesignIndex(),WeaponLevel());
 }
 int32 APryorsCharacter::Reserve() const
 {

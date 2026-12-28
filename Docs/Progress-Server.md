@@ -165,6 +165,7 @@ The second command creates the key of a match server in `Saved/GuildService`. Ad
 | `POST /v1/progress/plan` | Player | Object to keep, before the theft |
 | `POST /v1/progress/burn` | Player | Burns the file that is in the basement |
 | `POST /v1/progress/theme` | Player | Theme of the new file, once |
+| `POST /v1/progress/weapon` | Player | Buy, research, upgrade, pack or store a firearm against the current profile revision |
 | `POST /v1/progress/move` | Player | Items between backpack, house and safe |
 | `POST /v1/progress/ransom`, `/ransom/pay` | Player | Asks and pays the ransom |
 | `POST /v1/progress/ransom/seen` | Player | The holder saw the money of the ransoms, up to payment `last`. One that arrives meanwhile stays |
@@ -180,7 +181,13 @@ The second command creates the key of a match server in `Saved/GuildService`. Ad
 
 Every request of the player gets the whole profile back.
 
-**Not done:** sizes of the backpack and house, ammunition and finish of each weapon, prices of the house and daily copies. The Cloudflare edition was not run.
+**Online armoury.** The profile returns a weapon revision, thirteen research stages (0 unseen, 1 acquired, 2 Enhanced, 3 Masterwork), two sold-out flags in LB-6 and G-200 order, and a list of physical weapons. Entries carry the design, level, loaded rounds and whether the copy travels into the city. The position in this list identifies a copy only within that revision. The service validates each order against that revision outside an active visit. Refresh after a conflict or a lost response. Never replay a purchase with a fresh revision automatically.
+
+The server prices each step using the [economy](Economy.md#weapon-research) and checks stock against its own UTC day. Burning a file clears equipment and research while retaining the two purchase dates. Practice inventories never migrate. The two online lockers hold 30 weapons together and each firearm uses two cells of the current backpack. Only an authenticated match server replaces the carried list, excluding personal samples and starting weapons. Keep the stored list unchanged during a visit. When the visit closes, store additional loot where possible and keep overflow in the backpack. Empty snapshots record losses. Missing snapshots from older queued messages leave the list alone.
+
+Update the progress service before starting new match servers. Use `node Tests/online_weapons.mjs` for a disposable HTTP test with real saves, simultaneous orders, prices from the game header and a server restart.
+
+**Not done:** general backpack and house sizes, reserve ammunition and weapon finishes, house prices and daily copies. The Cloudflare edition was not run.
 
 ## Most wanted by cash balance
 

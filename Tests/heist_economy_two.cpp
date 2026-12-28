@@ -38,7 +38,7 @@ void Contracts()
     {
         const auto* V = FindValuable(K);
         const int Band = (K-110)/5;
-        assert(V && V->Kind == K && V->Name && *V->Name && V->Rarity == Band+1);
+        assert(V && V->Kind == K && V->Name && *V->Name && V->Rarity == (Band==1 ? 1 : Band+1));
         assert(V->Credits >= Min[Band] && V->Credits <= Max[Band]);
         assert(V->Width > 0 && V->Height > 0 && V->Width * V->Height <= Space[Band]);
         if (Band == 4) assert(V->Width * V->Height >= 2);
@@ -226,7 +226,7 @@ void Purchases()
     double Minutes[Trade::Duffel5+1]{}, FirstProfit = 0;
     for (int Run = 0; Run < N; ++Run)
     {
-        int Balance = 0, Bag = Trade::Duffel1;
+        int Balance = 0, Bag = Trade::Duffel2;
         for (int Attempt = 0; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt < 100);
@@ -254,7 +254,7 @@ void Purchases()
     assert(Hourly >= 25000 && Hourly <= 35000);
     std::printf("route=25,28,29 trip_s=%.2f period_s=%.2f loss=15%% equipped_per_hour=%.2f\n",
                 Seconds, Period, Hourly);
-    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
+    for (int Bag = Trade::Duffel2; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_minutes=%.2f\n", Bag, Trade::Price[Bag], Minutes[Bag]/N);
 }
 }

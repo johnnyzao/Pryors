@@ -222,7 +222,8 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
             const auto Zone=bHead ? PryorsRules::HitZone::Head :
                 Other->Ride ? PryorsRules::HitZone::Upper : Part;
             if (bHead && !Event.Head) Point=Contact;
-            Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01);
+            Event.Add(Profile,Zone,FVector::Dist(GetActorLocation(),Contact)*.01,
+                PryorsFps::RangeMultiplier(DesignIndex(),WeaponLevel()));
         }
     }
     if (Other->Downed())

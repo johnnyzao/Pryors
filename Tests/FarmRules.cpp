@@ -14,7 +14,7 @@ namespace FarmChecks
     static_assert(Rules.InitialCuttings==1 && Rules.QueueCapacity==3 && Rules.LockerCapacity==12);
     static_assert(ShapeOf(Cutting).Width==1 && ShapeOf(Cutting).Height==2 && ShapeOf(Cutting).Rarity==1);
     static_assert(ShapeOf(Blueprint).Width==2 && ShapeOf(Blueprint).Height==1 && ShapeOf(Card).Rarity==3);
-    static_assert(ShapeOf(Attachment).Rarity==2 && ShapeOf(End-1).Rarity==3 && !ShapeOf(End).Width);
+    static_assert(ShapeOf(Blueprint).Rarity==1 && ShapeOf(Attachment).Rarity==1 && ShapeOf(Attachment+1).Rarity==3 && ShapeOf(End-1).Rarity==3 && !ShapeOf(End).Width);
     static_assert(Rules.ItemStack==1 && PryorsTrade::Stack(PryorsTrade::Cocaine)==10);
 
     bool Same(const Stock& A,const Stock& B)

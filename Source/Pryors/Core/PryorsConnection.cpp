@@ -188,12 +188,12 @@ void APryorsPlayerController::ClientAdminStatus_Implementation(const FString& St
     Menu.RemoteSpawned=Spawned;
 }
 
-void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,int32 Rarity)
+void APryorsPlayerController::ServerTestZoneEquip_Implementation(int32 Design,int32 Rarity,int32 Level)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!Runner || !FPryorsBlockShop::Available(*Runner)) return;
     // The admin menu and the TestZone shop choose a rarity; the server ignores it from anyone else.
-    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE)) CityNotice(TEXT("Backpack full"),true);
+    if (!EquipTestZoneItem(*Runner,Design,AdminMode() ? Rarity : INDEX_NONE,Level)) CityNotice(TEXT("Backpack full"),true);
 }
 
 void APryorsPlayerController::ServerTestZoneAmmo_Implementation(int32 Ammo)

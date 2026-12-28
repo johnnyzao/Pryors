@@ -50,12 +50,9 @@ struct FPryorsBlockShop
     int32 Tab=WeaponSection;
     bool SellsAmmo() const { return bLab && View==EView::Shop && Tab==AmmoSection; }
     bool SellsGrenades() const { return bLab && View==EView::Shop && Tab==GrenadeSection; }
-    // Only the TestZone chooses a rarity. The choice stays from one weapon to the next, inside what each one allows.
     bool SellsRarities() const { return bLab && View==EView::Shop && Tab==WeaponSection; }
-    uint8 Rarity=PryorsFieldGrid::Legendary;
-    uint8 RarityOf(int32 Design) const { return PryorsFieldGrid::ClampRarity(Design,Rarity); }
-    // The next rarity the highlighted weapon can have, going round at both ends.
-    void CycleRarity(int32 By);
+    uint8 SampleLevel=0;
+    uint8 RarityOf(int32 Design) const { return PryorsFieldGrid::LowestRarity(Design); }
     bool Open() const { return View!=EView::Closed; }
     static FPryorsBlockShop* For(const APryorsCharacter& P);
     static bool Near(const APryorsCharacter& P);

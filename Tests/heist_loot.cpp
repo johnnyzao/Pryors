@@ -102,7 +102,7 @@ int main()
     double Seconds = TravelMetres / MetresPerSecond + InteractionOverhead;
     for (const auto& Entry : Furniture) Seconds += Entry.OpenSeconds;
     std::printf("trial_seconds=%.2f gross_per_minute=%.2f\n", Seconds, 60.*Mean/Seconds);
-    for (int Bag=PryorsTrade::Duffel1; Bag<=PryorsTrade::Duffel5; ++Bag)
+    for (int Bag=PryorsTrade::Duffel2; Bag<=PryorsTrade::Duffel5; ++Bag)
     {
         int Trips=0;
         for (int Run=0; Run<1000; ++Run)

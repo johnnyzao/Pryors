@@ -180,9 +180,9 @@ static void Divergence()
 static void Legacy()
 {
     PryorsTrade::Kit K;
-    K.Credits=1200;
-    assert(PryorsTrade::Order(K,PryorsTrade::Duffel1,0)==PryorsTrade::Ok);
-    assert(K.Credits==0 && K.Pack==1 && K.Owned==2);
+    K.Credits=5000;
+    assert(PryorsTrade::Order(K,PryorsTrade::Duffel2,0)==PryorsTrade::Ok);
+    assert(K.Credits==0 && K.Pack==2 && K.Owned==4);
     Storage S;
     Visit V;
     assert(V.Open(S) && V.Apply(S,Bought,-2) && !S.Record && S.Profile==Bought);

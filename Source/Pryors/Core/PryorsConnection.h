@@ -178,7 +178,7 @@ public:
     void TakeKitBack(APryorsCharacter& Runner);
     bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);
     // Rarity is PryorsFieldGrid::ERarity; INDEX_NONE keeps the weapon's own rarity.
-    bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE);
+    bool EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity=INDEX_NONE,int32 Level=0);
     // Full kit of an Alpha-Tester room, on arrival and after every knockout.
     void EquipAlpha(APryorsCharacter& Runner);
     // bDeath also takes the supplies of the player. Only the pouch worn and what is inside it stay.
@@ -222,6 +222,7 @@ public:
     // What the visit does not sell goes to the storage at home. False when it does not all fit, and then nothing moves.
     bool TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore=false);
     // The backpack prepared at home comes out for this visit. What does not fit stays at home.
+    TArray<FPryorsFieldItem> OnlineWeapons();
     bool OpenHomePack(bool bHardcore=false);
     // Notes earned this visit. They go home from the wharf but nobody stole them.
     int32 CleanNotes=0;
@@ -247,7 +248,7 @@ public:
     void SyncMagazines(APryorsCharacter& Runner);
     // Every life starts with at least one stack for each equipped weapon.
     void RestockFieldAmmo();
-    // Puts one pouch in the backpack: 0 Epic, 1 Covert, 2 Legendary.
+    // Puts one pouch in the backpack: 0 Epic, 1 Legendary, 2 Mythic.
     bool GrantFieldPouch(int32 Pouch);
     // Spaces of the pouch worn, 0 without one.
     int32 FieldPouchSpaces() const;
@@ -331,7 +332,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminClear();
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the TestZone desks of a shared room run on the server.
-    UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity);
+    UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity,int32 Level);
     UFUNCTION(Server,Reliable) void ServerTestZoneAmmo(int32 Ammo);
     UFUNCTION(Server,Reliable) void ServerTestZoneGrenades(int32 Type);
     UFUNCTION(Server,Reliable) void ServerTestZoneCar(int32 Model,int32 Coat=-1,bool bStartDriving=false,int32 Skin=0);

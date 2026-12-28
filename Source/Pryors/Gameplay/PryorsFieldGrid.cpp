@@ -21,24 +21,24 @@ namespace
     static_assert(PryorsFieldGrid::PackLimit==PryorsTrade::MostPackCells && PryorsFieldGrid::PackLimit<64);
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
-        // One bag, five levels. The rarity tells them apart.
-        {TEXT("Backpack"),0,2,1},
+        // One bag, four levels. The rarity tells them apart.
+        {TEXT(""),0,0,0},
         {TEXT("Backpack"),1,2,1},
-        {TEXT("Backpack"),2,2,2},
         {TEXT("Backpack"),3,2,2},
+        {TEXT("Backpack"),4,2,2},
         {TEXT("Backpack"),5,2,1},
         {TEXT(""),0,0,0},
         {TEXT("Vest"),1,2,2},
-        {TEXT("Vest"),2,2,2},
         {TEXT("Vest"),3,2,2},
+        {TEXT("Vest"),4,2,2},
         {TEXT("Vest"),5,2,2},
         {TEXT(""),0,0,0},
         {TEXT(""),0,0,0},
-        {TEXT("Repair Kit"),2,2,1},
+        {TEXT("Repair Kit"),1,2,1},
         {TEXT(""),0,0,0},
         {TEXT(""),0,0,0},
         {TEXT(""),0,0,0},
-        {TEXT("Medic kit"),2,2,1},
+        {TEXT("Medic kit"),1,2,1},
         {TEXT("Cocaine"),3,1,1},
         {TEXT("Armor plate"),1,1,1},
         {TEXT("Self-revive while knocked"),PryorsFieldGrid::Legendary,2,1},
@@ -87,16 +87,16 @@ namespace
         if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
         if (Kind==PoliceFile) return {TEXT("Take it to the dock"),Legendary,2,1};
-        if (IsGrocery(Kind)) return {TEXT("Groceries"),Common,1,1};
+        if (IsGrocery(Kind)) return {TEXT("Groceries"),Uncommon,1,1};
         if (Kind==Headphones) return {TEXT("Valuables"),Uncommon,1,1};
-        if (Kind==StereoUnit) return {TEXT("Valuables"),Rare,2,1};
-        if (Kind==Loudspeaker) return {TEXT("Valuables"),Rare,1,2};
+        if (Kind==StereoUnit) return {TEXT("Valuables"),Uncommon,2,1};
+        if (Kind==Loudspeaker) return {TEXT("Valuables"),Uncommon,1,2};
         if (Kind==Television) return {TEXT("Valuables"),Epic,3,2};
         if (Kind==133) return {TEXT("Valuables"),3,2,1};
-        if (Kind==134) return {TEXT("Valuables"),4,3,2};
+        if (Kind==134) return {TEXT("Valuables"),3,3,2};
         if (Kind>=135 && Kind<=137) return {TEXT("Valuables"),4,2,1};
         if (Kind==132) return {TEXT("Valuables"),5,3,2};
-        if (IsUtility(Kind)) return {TEXT("Utility"),2,1,1};
+        if (IsUtility(Kind)) return {TEXT("Utility"),3,1,1};
         if (IsAmmo(Kind)) return {TEXT("Ammunition"),Uncommon,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
         if (Kind==PryorsTrade::Adrenaline) return {TEXT("40 HP + 25 temporary HP for 15 s"),Legendary,1,1};
@@ -117,11 +117,13 @@ namespace
         case 101: return {TEXT("Pry tool"),1,2,1};
         case 106: return {TEXT("Three uses"),3,2,2};
         case Terminal: return {TEXT("Hacks gates, doors and sensors"),3,1,2};
-        case Firewall: return {TEXT("Protects the gate of your house"),2,1,1};
+        case Firewall: return {TEXT("Protects the gate of your house"),3,1,1};
         case GateAlarm: return {TEXT("Goes in the gate box and warns you"),3,1,1};
         case PurpleHouseKey: return {TEXT("Opens house and jeweller"),Epic,1,1};
         case LegendaryHouseKey: return {TEXT("Opens house and jeweller"),Legendary,1,1};
-        case 102: case 103: case 104: case 105: case 107: case 108: return {TEXT("Access"),2,1,1};
+        case 102: case 103: case 104: return {TEXT("Access"),Uncommon,1,1};
+        case 105: case 107: return {TEXT("Access"),Epic,1,1};
+        case 108: return {TEXT("Access"),Legendary,1,1};
         default: return {TEXT(""),0,0,0};
         }
     }
@@ -157,24 +159,21 @@ bool PryorsFieldGrid::IsTrialWeapon(uint8 Kind)
 
 uint8 PryorsFieldGrid::LowestRarity(int32 Design)
 {
-    if (Design<0 || Design>=WeaponDesigns::Count) return Common;
-    if (WeaponDesigns::IsTrial(Design)) return Unranked;
-    // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
-    const FString Name=WeaponDesigns::Designs[Design].Name;
-    if (Name==TEXT("AWX")) return Covert;
-    if (Name==TEXT("KA-47") || Name==TEXT("MK4-A")) return Epic;
-    return Common;
+    // Persisted design order, including the four TestZone models.
+    static constexpr uint8 Grades[]={Uncommon,Legendary,Epic,Legendary,Epic,Epic,Uncommon,Legendary,Legendary,
+                                     Uncommon,Epic,Mythic,Mythic};
+    static_assert(UE_ARRAY_COUNT(Grades)==WeaponDesigns::Count);
+    return Design>=0 && Design<WeaponDesigns::Count ? Grades[Design] : uint8(Uncommon);
 }
 
 bool PryorsFieldGrid::AllowsRarity(int32 Design,uint8 Rarity)
 {
-    return Rarity<RarityCount && Rarity>=LowestRarity(Design);
+    return Design>=0 && Design<WeaponDesigns::Count && Rarity==LowestRarity(Design);
 }
 
-uint8 PryorsFieldGrid::ClampRarity(int32 Design,uint8 Rarity)
+uint8 PryorsFieldGrid::ClampRarity(int32 Design,uint8)
 {
-    if (WeaponDesigns::IsTrial(Design)) return Unranked;
-    return uint8(FMath::Clamp<int32>(Rarity,LowestRarity(Design),Legendary));
+    return LowestRarity(Design);
 }
 
 bool PryorsFieldGrid::IsWeapon(uint8 Kind)
@@ -190,7 +189,7 @@ bool PryorsFieldGrid::IsPistol(uint8 Kind)
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (!Valid(Kind) || Kind==Cash || IsTrialWeapon(Kind) || IsPracticeKey(Kind)) return 0;
+    if (!Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) || IsPracticeKey(Kind)) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
@@ -203,12 +202,6 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
         return Base+Events::Extra(Events::HotGoods,Specialty,Kind,Base);
     }
     if (IsWeapon(Kind)) Lot.Rarity=ClampRarity(Kind-WeaponBase,Lot.Rarity);
-    // A common weapon has no shop listing. Value it at half the next grade before resale.
-    if (IsWeapon(Kind) && Lot.Rarity==Common)
-    {
-        Lot.Rarity=Uncommon;
-        return PryorsShops::Worth(Lot)/4;
-    }
     if (IsAmmo(Kind)) return FMath::Max(1,PryorsShops::Worth(Lot)/2);
     if (IsPouch(Kind)) return (3125 << (Kind-PouchBase))*Lot.Count;
     if (const int32 Worth=PryorsShops::Worth(Lot)) return FMath::Max(1,Worth/2);
@@ -667,7 +660,7 @@ int32 PryorsFieldGrid::HotbarSize(int32 Pack)
     using namespace PryorsTrade;
     switch (Pack)
     {
-    case Duffel1: case Duffel2: return 3;
+    case Duffel2: return 3;
     case Duffel3: return 4;
     case Duffel4: return 5;
     case Duffel5: return 6;

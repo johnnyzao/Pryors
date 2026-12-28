@@ -12,7 +12,7 @@ from collections import Counter
 from loot_reveal import ROOT, SHELVES, compiler
 
 SOURCE = ROOT / "Source/Pryors"
-RANKS = {"Common": 0, "Uncommon": 1, "Rare": 2, "Epic": 3, "Covert": 4, "Legendary": 5}
+RANKS = {"Uncommon": 1, "Epic": 3, "Legendary": 4, "Mythic": 5}
 EVERY = set(RANKS.values())
 WEAPONS = range(32, 41)
 CASH_MACHINE = 13
@@ -36,7 +36,7 @@ def game():
     out = {i: (int(w), int(h), RANKS.get(r.split("::")[-1]) if "::" in r else int(r), stacks.get(i, 1))
            for i, (r, w, h) in enumerate(rows) if int(w)}
     for kind in (22, 23):
-        out[kind] = (1, 1, 5, stacks[kind])
+        out[kind] = (1, 1, 4, stacks[kind])
     for kind, w, h, r in re.findall(r'\{(\d+), HEIST_TEXT\("[^"]+"\),\s*\d+, (\d), (\d), (\d)\}', tier):
         out[int(kind)] = (int(w), int(h), int(r), 1)
     names = {"Silk": 64, "Watch": 65, "Cash": 67, "Terminal": 139, "Firewall": 140, "GateAlarm": 141}
@@ -49,7 +49,7 @@ def game():
     for i in range(3):
         out[85 + i] = (1, 1, 3 + i, 1)
     for kind in (70, 71, 72, 75):
-        out[kind] = (1, 1, 2, 5)
+        out[kind] = (1, 1, 3, 5)
     return out
 
 
@@ -108,7 +108,7 @@ if __name__ == "__main__":
     # Trial weapons stay out of the loot.
     designs = designs[:int(re.search(r"StandardCount=(\d+);", read("Gameplay/Equipment/PryorsWeaponDesigns.h"))[1])]
     assert designs == ["MK4A", "PX9S", "R880", "AWX", "KA47", "MX7", "GR12", "VX9", "DesertHawk"], designs
-    lowest = {35: 4, 32: 3, 36: 3}
+    grades = dict(enumerate((1, 4, 3, 4, 3, 3, 1, 4, 4), 32))
     content = ROOT / "Content/Pryors"
 
     def rank(pick):
@@ -121,7 +121,7 @@ if __name__ == "__main__":
             for kind, low, high, rarity in picks:
                 assert kind in WEAPONS or kind in items, f"{where}: kind {kind} does not exist"
                 if kind in WEAPONS:
-                    assert lowest.get(kind, 0) <= rarity <= 5 and low == high == 1, f"{where}: weapon {kind} rarity {rarity}"
+                    assert rarity in EVERY and grades[kind] == rarity and low == high == 1, f"{where}: weapon {kind} rarity {rarity}"
                 else:
                     assert not rarity and 1 <= low <= high <= items[kind][3], f"{where}: kind {kind} amount {low} to {high}"
                 if model in SHELVES:
@@ -135,12 +135,14 @@ if __name__ == "__main__":
     reels = {m: t for m, t in table.items() if m not in SHELVES | {CASH_MACHINE, 25}}
     for model, turns in reels.items():
         seen = {rank(p) for picks in turns for p in picks}
-        assert seen == EVERY, f"model {model} never gives {EVERY - seen}"
+        # Gun cabinets and crates exclude the two Mythic TestZone-only designs.
+        expected = EVERY - {5} if model in (20, 21) else EVERY
+        assert seen == expected, (model, seen, expected)
         assert all(len(picks) > 1 for picks in turns), f"model {model} has a set with one item"
     # The first house: nightstand, wardrobe, kitchen cabinet and fridge.
     assert {rank(p) for m in (1, 2, 3, 4) for p in table[m][0]} == EVERY
 
-    # The real town. Pieces that open need a table, twins start apart and every visit shows the six rarities.
+    # The real town. Pieces that open need a table, twins start apart and every visit shows the four rarities.
     plan = [int(m) for m in re.findall(r"^TOWN_PIECE\((\d+),", read("Visuals/PryorsTestTownPlan.inl"), re.M)]
     opens = [m for m in plan if m < 24 or m == 25]
     assert set(opens) <= set(table), f"no loot for models {set(opens) - set(table)}"

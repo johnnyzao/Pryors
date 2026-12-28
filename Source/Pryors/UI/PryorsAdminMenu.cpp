@@ -85,8 +85,7 @@ namespace
         case FPryorsAdminMenu::WeaponDesign:
         {
             const auto& Design=WeaponDesigns::Designs[Entry.Index & 255];
-            const FString Asset=WeaponDesigns::IsTrial(Entry.Index & 255) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Design.Id) :
-                FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
+            const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,(Entry.Index >> 8)&255);
             return Card(FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
         }
         case FPryorsAdminMenu::TestAction:
@@ -235,20 +234,19 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Reset();
     bObjectsReady = false;
 
-    // 1. Weapons — automatically reflects every registered design, once per rarity it can have,
-    //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
-    static const TCHAR* const Rarities[] = {TEXT("Common"), TEXT("Uncommon"), TEXT("Rare"), TEXT("Epic"), TEXT("Covert"), TEXT("Legendary")};
+    // A row identifies the model, rarity and physical level in three separate bytes.
+    static const TCHAR* const Tiers[]={TEXT("Standard"),TEXT("Enhanced"),TEXT("Masterwork")};
+    static const TCHAR* const Rarities[] = {TEXT(""),TEXT("Uncommon"),TEXT(""),TEXT("Epic"),TEXT("Legendary"),TEXT("Mythic")};
     static_assert(UE_ARRAY_COUNT(Rarities) == PryorsFieldGrid::RarityCount);
-    for (int32 I = 0; I < WeaponDesigns::Count; ++I)
+    for (int32 I=0;I<WeaponDesigns::Count;++I)
     {
-        const auto& D = WeaponDesigns::Designs[I];
-        if (WeaponDesigns::IsTrial(I))
+        const auto& D=WeaponDesigns::Designs[I];
+        const int32 Grade=PryorsFieldGrid::LowestRarity(I);
+        for (int32 Tier=0;Tier<3;++Tier)
         {
-            Items.Add({D.Name,TEXT("TestZone"),D.MeshPath(),Weapons,WeaponDesign,I | (int32(PryorsFieldGrid::Unranked) << 8)});
-            continue;
+            const FString Detail=FString::Printf(TEXT("Weapon · %s · %s"),*PryorsText::Show(Rarities[Grade]),*PryorsText::Show(Tiers[Tier]));
+            Items.Add({D.Name,Detail,D.MeshPath(),Weapons,WeaponDesign,I | (Grade << 8) | (Tier << 16)});
         }
-        for (int32 R = PryorsFieldGrid::Legendary; R >= PryorsFieldGrid::LowestRarity(I); --R)
-            Items.Add({D.Name, FString::Printf(TEXT("Weapon · %s · %s"), Rarities[R], D.Finish), D.MeshPath(), Weapons, WeaponDesign, I | (R << 8)});
     }
 
     // 2. Utilities (Caldera) — automatically reflects every registered utility.
@@ -608,13 +606,19 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     case WeaponDesign:
     {
         const int32 Design = Entry.Index & 0xff;
-        const int32 Rarity = Entry.Index >> 8;
+        const int32 Rarity = (Entry.Index >> 8)&255;
+        const int32 Tier = Entry.Index >> 16;
+        if (Tier && !World->GetMapName().EndsWith(TEXT("TestZone")))
+        {
+            Status=TEXT("Only available in TestZone");
+            return;
+        }
         if (Design >= WeaponDesigns::Count) return;
         if (WeaponDesigns::IsTrial(Design))
         {
             const auto* State=World->GetGameState<APryorsGameState>();
             if (!PC.AdminMode() || !State || !State->Block || State->bAlpha || !State->Block->Shop.bLab ||
-                State->Block->bLobby || Rarity!=PryorsFieldGrid::Unranked ||
+                State->Block->bLobby || Rarity!=PryorsFieldGrid::LowestRarity(Design) ||
                 !World->GetMapName().EndsWith(TEXT("TestZone")))
             {
                 Status=TEXT("Only available in TestZone");
@@ -623,7 +627,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             if (!bForceWorldSpawn)
             {
                 if (!Runner.OnFootNow() || Runner.HasCase()) Status=TEXT("Equip on foot without the case");
-                else if (PC.EquipTestZoneItem(Runner,Design,Rarity) && Runner.DesignIndex()==Design && !Runner.bHolstered)
+                else if (PC.EquipTestZoneItem(Runner,Design,Rarity,Tier) && Runner.DesignIndex()==Design && !Runner.bHolstered)
                     Status=Runner.Reserve()<Runner.Capacity() ? FString(TEXT("Equipped. No backpack space for all spare rounds.")) :
                         FString::Printf(TEXT("Equipped: %s"),WeaponDesigns::Designs[Design].Name);
                 else Status=TEXT("Could not equip weapon. Check backpack space.");
@@ -637,7 +641,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         else if (PryorsAlpha::Active(World))
         {
             // The room's weapons live in the field inventory, the same path as the TestZone shop.
-            Status = PC.EquipTestZoneItem(Runner, Design, Rarity) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
+            Status = PC.EquipTestZoneItem(Runner, Design, Rarity,Tier) ? FString::Printf(TEXT("Equipped: %s"), *Entry.Name) :
                 FString(TEXT("Backpack full"));
         }
         else
@@ -650,7 +654,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
                     Status = TEXT("Equip on foot without the case");
                     return;
                 }
-                if (!PC.EquipTestZoneItem(Runner, Design, Rarity) || Runner.DesignIndex() != Design || Runner.bHolstered)
+                if (!PC.EquipTestZoneItem(Runner, Design, Rarity,Tier) || Runner.DesignIndex() != Design || Runner.bHolstered)
                 {
                     Status = TEXT("Could not equip weapon. Check backpack space.");
                     return;

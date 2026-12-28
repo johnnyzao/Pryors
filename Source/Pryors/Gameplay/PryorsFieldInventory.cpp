@@ -186,7 +186,7 @@ void APryorsGameMode::SpawnFieldCaches()
 {
     using namespace PryorsTrade;
     using namespace PryorsFieldGrid;
-    const TArray<uint8> House={Cocaine,Pills,Silk,Duffel5,Silk,MedicKit,Duffel1,Pills};
+    const TArray<uint8> House={Cocaine,Pills,Silk,Duffel5,Silk,MedicKit,Duffel2,Pills};
 #if !UE_BUILD_SHIPPING
     if (GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsFieldTest")))
     {
@@ -214,7 +214,7 @@ void APryorsGameMode::SpawnFieldCaches()
         return;
     }
     const TArray<uint8> Locker={Harbor,Pills,Duffel5,Pills,Silk,Cocaine,MedicKit,Pills,Pills};
-    const TArray<uint8> Crate={Duffel1,Pills,Duffel2,Silk,Cocaine,Pills,Watch,Pills,Silk,Pills};
+    const TArray<uint8> Crate={Duffel2,Pills,Duffel2,Silk,Cocaine,Pills,Watch,Pills,Silk,Pills};
     for (const auto& Entry:PryorsMaps::Entries(GetWorld()).LootSites)
     {
         FVector Box=Entry.Loot();
@@ -354,6 +354,7 @@ void APryorsPlayerController::TakeKitBack(APryorsCharacter& Runner)
     Runner.Armor=Kit.Armor;
     Runner.HP=Kit.HP;
     bFieldReady=true;
+    SyncMagazines(Runner);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
 }
@@ -403,6 +404,8 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
         auto* Weapon=Find(Gear,FieldShortcuts[Slot]);
         if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
         Weapon->Kind=uint8(WeaponBase+Design);
+        Weapon->Rarity=LowestRarity(Design);
+        Weapon->Level=0;
         Weapon->Loaded=INDEX_NONE;
         if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),true,Allocate,Cells)) return false;
     }
@@ -438,20 +441,22 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     return true;
 }
 
-bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
+bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity,int32 Level)
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (!State || !State->Block || Design<0 || Design>=WeaponDesigns::Count) return false;
+    if (Level<0 || Level>2 || (Level && (!State->Block->Shop.bLab || State->Block->bLobby ||
+        !GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))))) return false;
     const bool Trial=WeaponDesigns::IsTrial(Design);
-    // Check here as well as in K so a direct equip RPC cannot buy, rank or unlock a trial.
+    // The free sample request is separate from buying a saved firearm.
     if (Trial && (!AdminMode() || State->bAlpha || !State->Block->Shop.bLab || State->Block->bLobby ||
         !GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) ||
-        (Rarity!=INDEX_NONE && Rarity!=Unranked) || !Runner.OnFootNow() || Runner.HasCase())) return false;
+        (Rarity!=INDEX_NONE && Rarity!=LowestRarity(Design)) || !Runner.OnFootNow() || Runner.HasCase())) return false;
     if (!HasAuthority())
     {
         // The pack belongs to the server. It answers with a notice when the pack is full.
         if (!AdminMode() || !bFieldReady) return false;
-        ServerTestZoneEquip(Design,Rarity);
+        ServerTestZoneEquip(Design,Rarity,Level);
         return true;
     }
     bool Allowed=AdminMode();
@@ -472,12 +477,17 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     if (!Allowed || !bFieldReady) return false;
     SyncMagazines(Runner);
     const uint8 Kind=WeaponBase+Design;
-    const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
-    // A requested rarity (admin menu and TestZone shop) applies to the copy in hand. Without one, it keeps its own.
+    const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind && Item.bPersonal;};
+    // Refresh the grade when reusing an existing copy.
     const auto Grade=[&](FPryorsFieldItem& Item)
     {
-        if (Trial) Item.Rarity=Unranked;
-        else if (Rarity!=INDEX_NONE) Item.Rarity=ClampRarity(Design,uint8(Rarity));
+        Item.Rarity=LowestRarity(Design);
+        if (Item.Level!=Level)
+        {
+            Item.Level=uint8(Level);
+            Item.Loaded=INDEX_NONE;
+            MagazineItem[IsPistol(Kind) ? 1 : 0]=0;
+        }
     };
     if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Grade(*Worn);
     else
@@ -518,6 +528,7 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     if (Runner.Utility) Runner.ServerUtility(0);
     Runner.ReloadUntil=Runner.EquipUntil=0;
     Runner.SelectDesign(Design);
+    SyncMagazines(Runner);
     if (Trial)
     {
         // A trial starts loaded and has a spare magazine when the pack has room.
@@ -530,8 +541,8 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
             // One at a time, so a nearly full pack still takes what fits.
             while (Missing>0 && AddUnits(FieldPack,AmmoKind,1,true,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) --Missing;
         }
-        (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=PryorsFps::Magazine(Design);
-        if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Worn->Loaded=PryorsFps::Magazine(Design);
+        (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=PryorsFps::Magazine(Design,Level);
+        if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Worn->Loaded=PryorsFps::Magazine(Design,Level);
         ForceNetUpdate();
     }
     SyncMagazines(Runner);
@@ -550,7 +561,6 @@ bool APryorsPlayerController::BeginField(APryorsCharacter& Runner,bool bHardcore
         FPryorsFieldItem Primary=NewItem(*Game,WeaponBase+StartRifle,true);
         FPryorsFieldItem Secondary=NewItem(*Game,WeaponBase+StartPistol,true);
         Secondary.Cell=1;
-        Primary.Rarity=Secondary.Rarity=Legendary;
         FieldEquipment={Primary,Secondary};
         FieldShortcuts[0]=Primary.Id;
         FieldShortcuts[1]=Secondary.Id;
@@ -597,6 +607,7 @@ bool APryorsPlayerController::BeginField(APryorsCharacter& Runner,bool bHardcore
     if (!OpenHomePack(bHardcore)) return false;
     Runner.ReloadUntil=Runner.EquipUntil=0;
     FieldDefaultWeapon(Runner);
+    SyncMagazines(Runner);
     ForceNetUpdate();
     return true;
 }
@@ -777,7 +788,7 @@ TArray<FPryorsFieldItem> APryorsPlayerController::FenceStock() const
     // The worn pack lives in the practice wallet. Its negative ID cannot alias a field item.
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
     const int32 Pack=HasAuthority() ? Wallet.Pack : Identity ? Identity->MarketPack : 0;
-    if (Pack>=PryorsTrade::Duffel1 && Pack<=PryorsTrade::Duffel5)
+    if (Pack>=PryorsTrade::Duffel2 && Pack<=PryorsTrade::Duffel5)
         StockItems.Add({-Pack,uint8(Pack),0,true});
     return StockItems;
 }
@@ -1113,7 +1124,7 @@ bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
 
 bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
 {
-    if (WeaponDesigns::IsTrial(Design) && (!bFieldReady || !AdminMode())) return false;
+    if (WeaponDesigns::IsTrial(Design) && !bFieldReady) return false;
     return !bFieldReady || FieldEquipment.ContainsByPredicate([Design](const FPryorsFieldItem& Item)
         { return Item.Kind==WeaponBase+Design; });
 }
@@ -1336,10 +1347,13 @@ void APryorsPlayerController::SyncMagazines(APryorsCharacter& Runner)
         int32& Pool=Cell ? Runner.SpareCharge : Runner.Charge;
         auto* Item=FieldEquipment.FindByPredicate([&](const FPryorsFieldItem& Entry)
             { return Entry.Cell==Cell && Entry.Kind==WeaponBase+Design; });
-        if (!Item) { MagazineItem[Cell]=0; continue; }
-        if (MagazineItem[Cell]!=Item->Id)
+        uint8& Level=Cell ? Runner.SecondaryLevel : Runner.PrimaryLevel;
+        if (!Item) { MagazineItem[Cell]=0; Level=0; continue; }
+        const bool Changed=Level!=Item->Level;
+        Level=Item->Level;
+        if (Changed || MagazineItem[Cell]!=Item->Id)
         {
-            const int32 Limit=PryorsFps::Magazine(Design);
+            const int32 Limit=PryorsFps::Magazine(Design,Level);
             MagazineItem[Cell]=Item->Id;
             Pool=Item->Loaded<0 ? Limit : FMath::Min(Item->Loaded,Limit);
         }
@@ -1412,6 +1426,22 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool 
     return true;
 }
 
+TArray<FPryorsFieldItem> APryorsPlayerController::OnlineWeapons()
+{
+    TArray<FPryorsFieldItem> Guns;
+    if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) SyncMagazines(*Runner);
+    const auto Add=[&](const TArray<FPryorsFieldItem>& Items)
+    {
+        for (const auto& Item : Items)
+            if (!Item.bPersonal && PryorsFieldGrid::IsWeapon(Item.Kind)) Guns.Add(Item);
+    };
+    Add(FieldEquipment);
+    Add(FieldPack);
+    Add(FieldPouch);
+    for (const auto& Room : Wallet.Rooms) Add(Room);
+    return Guns;
+}
+
 bool APryorsPlayerController::OpenHomePack(bool bHardcore)
 {
     auto& Packed=Wallet.Rooms[PryorsCity::FBase::Backpack];
@@ -1419,7 +1449,7 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
     const bool bPrivateStandalone=bHardcore && Game && GetWorld()->GetNetMode()==NM_Standalone;
     if (!Game || !HasAuthority()) return false;
     if ((!bPrivateStandalone && !bHasBase && !APryorsGameState::Peaceful(GetWorld())) || Packed.IsEmpty()) return true;
-    const bool CargoOnly=!UsesNotes() && !bPrivateStandalone;
+    const bool CargoOnly=!UsesNotes() && !bPrivateStandalone && !UPryorsProgress::Of(GetWorld());
     const int32 Before=Packed.Num();
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
@@ -1531,7 +1561,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     if (Runner && bDeath && bDrop) SyncFieldPack(*Runner);
     if (Runner) SyncMagazines(*Runner);
     TArray<FPryorsFieldItem> Loss;
-    // Trial weapons disappear with their owner. They never become loot.
+    // Free TestZone samples disappear with their owner. Purchased copies remain loot.
     const auto ForgetTrial=[this](const FPryorsFieldItem& Item)
     {
         for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
@@ -1539,7 +1569,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     for (const auto& Item : FieldPack)
     {
         if (Item.Kind==Case || (Item.bPersonal && !bDeath)) continue;
-        if (IsTrialWeapon(Item.Kind)) ForgetTrial(Item);
+        if (Item.bPersonal && IsTrialWeapon(Item.Kind)) ForgetTrial(Item);
         else Loss.Add_GetRef(Item).bPersonal=false;
     }
     if (bDeath)
@@ -1561,7 +1591,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     for (const auto& Item : FieldEquipment)
         if (LoseMount(Item))
         {
-            if (IsTrialWeapon(Item.Kind)) { ForgetTrial(Item); continue; }
+            if (Item.bPersonal && IsTrialWeapon(Item.Kind)) { ForgetTrial(Item); continue; }
             FPryorsFieldItem Dropped=Item;
             Dropped.bPersonal=false;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
@@ -2065,7 +2095,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             if (Occupied)
             {
                 Returning=*Occupied;
-                if (IsTrialWeapon(Returning.Kind)) return 0;
+                if (Returning.bPersonal && IsTrialWeapon(Returning.Kind)) return 0;
                 Returning.Cell=Item.Cell;
                 Returning.bPersonal=false;
                 if (!IsWeapon(Returning.Kind) || !CanPlace(*External,Returning,Item.Cell,Item.Id)) return 0;

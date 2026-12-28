@@ -23,11 +23,13 @@ struct FPryorsFieldItem
     // Rounds inside this weapon. INDEX_NONE is a full magazine. The character owns the number while it is equipped.
     UPROPERTY() int32 Loaded=INDEX_NONE;
     UPROPERTY() uint8 DrillUses=0;
+    // Physical firearm level travels with the item, independently of its owner's research.
+    UPROPERTY() uint8 Level=0;
 
     bool operator==(const FPryorsFieldItem& Other) const
     {
         return Id==Other.Id && Kind==Other.Kind && Cell==Other.Cell && bPersonal==Other.bPersonal &&
-            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses;
+            StoredArmor==Other.StoredArmor && Rarity==Other.Rarity && Count==Other.Count && Loaded==Other.Loaded && DrillUses==Other.DrillUses && Level==Other.Level;
     }
 };
 
@@ -87,7 +89,7 @@ namespace PryorsFieldGrid
     inline bool IsAmmo(uint8 K) { return K>=AmmoBase && K<AmmoBase+AmmoCount; }
     // Item kind of the ammunition a weapon design fires.
     uint8 AmmoOf(int32 Design);
-    // The pouch, one kind per rarity: Epic, Covert and Legendary. 80 to 84 are kept for ammunition.
+    // The pouch, one kind per rarity: Epic, Legendary and Mythic. 80 to 84 are kept for ammunition.
     inline constexpr uint8 PouchBase=85, PouchCount=3;
     inline bool IsPouch(uint8 K) { return K>=PouchBase && K<PouchBase+PouchCount; }
     // Spaces of a worn pouch, one object each: 2, 4 and 6. What is inside, and the pouch worn, survive a knockout.
@@ -113,17 +115,19 @@ namespace PryorsFieldGrid
     inline bool IsUtility(uint8 K) { return Caldera::IsActive(int32(K)-UtilityBase); }
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
-    enum ERarity : uint8 { Common, Uncommon, Rare, Epic, Covert, Legendary, RarityCount };
-    // A sentinel outside the rank table. Trial weapons have no price, rank or rarity variant.
+    enum ERarity : uint8 { Uncommon=1, Epic=3, Legendary=4, Mythic=5, RarityCount=6 };
+    // Persisted indices 0 and 2 are read only. Iterate Ranks, not the storage slots.
+    inline constexpr uint8 Ranks[]={Uncommon,Epic,Legendary,Mythic};
+    constexpr uint8 SavedRank(uint8 Grade) { return Grade==0 ? uint8(Uncommon) : Grade==2 ? uint8(Epic) : Grade; }
+    // Sentinel for unranked items outside the rank table.
     inline constexpr uint8 Unranked=MAX_uint8;
     bool IsTrialWeapon(uint8 Kind);
     constexpr ERarity LootRarity(int32 Roll)
     {
-        return Roll<7500 ? Uncommon : Roll<9400 ? Rare : Roll<9950 ? Epic : Roll<9995 ? Covert : Legendary;
+        return Roll<7500 ? Uncommon : Roll<9950 ? Epic : Roll<9995 ? Legendary : Mythic;
     }
 
-    // Lowest rarity a weapon design can have: the sniper (AWX) starts at Covert, the rifles (KA-47, MK4-A)
-    // at Epic and every other weapon at Common. All reach Legendary.
+    // Each design has exactly one grade, including TestZone trials.
     uint8 LowestRarity(int32 Design);
     bool AllowsRarity(int32 Design,uint8 Rarity);
     uint8 ClampRarity(int32 Design,uint8 Rarity);

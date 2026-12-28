@@ -43,7 +43,7 @@ Press **E** to trade. Click to move one unit. **Ctrl + left click** moves the wh
 
 The window accepts the starting kit, equipped weapons, vest, backpack, quick slots, pouch and contents, tools, gold and special cargo. Cash is the payment currency. A shortcut never counts as a second item. If the offer grid fills up, the selected quantity of any extra equipment stays marked in its slot. Unsold pouch contents move into the backpack when you sell the pouch. Make room there first if needed.
 
-Gear generally pays half shop value. Common weapons use half the uncommon listing as their reference price before resale. Trial medical supplies use the medic kit rate. Items with no listing or face value use the lockpick rate. This only applies to the TestZone truck, including hosted rooms.
+Gear generally pays half shop value. Weapons use their fixed model grade. Trial medical supplies use the medic kit rate. Items with no listing or face value use the lockpick rate. This only applies to the TestZone truck, including hosted rooms.
 
 The two tables show a single public payment. A visible bundle represents up to $500 for the first $50,000, then up to $5,000 per additional bundle. The display caps at 420 bundles without changing the amount owed. Press **E** next to the notes to collect up to $50,000 per action. If only one bundle is present, collect it from the table nearest the window. Anyone nearby can take the payment. The table must be clear before another sale completes. If the backpack lacks space, the cash stays on the table. Move cargo into the backpack before delivering it.
 
@@ -53,7 +53,7 @@ The [seller](../Assets/Shared/Audio/Seller/README.md) has three English lines ea
 
 Run the full kit test with `python Tools/RunTest.py -n 1 -- Tests/field_inventory.py --fence`. Run the room scenarios separately through the Unreal test queue with `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Sales -SellerAudio -KeepShots` and `python Tools/RunTest.py -n 2 -- Tests/AlphaNet.ps1 -Cargo -KeepShots`.
 
-GUN SHOP sells the nine weapons at every rarity each one allows, the five calibres and the four grenades, with unlimited balance. **Tab** changes section and **R** changes the rarity (**Shift+R** goes back). The nine weapons also lie on a table, and hang on three wall boards.
+GUN SHOP sells the nine weapons at their fixed rarities and selectable levels, the five calibres and the four grenades, with unlimited balance. **Tab** changes section. The nine weapons also lie on a table, and hang on three wall boards.
 
 The shops exist only in the TestZone. The streets make one circuit around the test areas, and the ramps, run-over lanes, slalom and impact walls keep their open ground, landing included.
 

@@ -166,9 +166,9 @@ namespace PryorsRules
         double Total=0.;
         bool Head=false;
 
-        constexpr void Add(const DamageProfile& profile,HitZone zone,double metres)
+        constexpr void Add(const DamageProfile& profile,HitZone zone,double metres,double rangeMultiplier=1.)
         {
-            Total+=profile.At(zone)*profile.Scale(metres,zone);
+            Total+=profile.At(zone)*profile.Scale(metres/rangeMultiplier,zone);
             if (profile.ShotLimit && Total>profile.ShotLimit) Total=profile.ShotLimit;
             Head=Head || zone==HitZone::Head;
         }

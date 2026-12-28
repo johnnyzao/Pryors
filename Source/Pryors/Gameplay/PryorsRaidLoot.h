@@ -93,25 +93,25 @@ namespace PryorsRaidLoot
             *this=FHaul();
             // On loan, and in the backpack like any other tool.
             Put(Pack,Make(Terminal));
-            const auto Gun=[](int32 Design,uint8 Rarity) { return Make(uint8(WeaponBase+Design),1,Rarity); };
+            const auto Gun=[](int32 Design) { return Make(uint8(WeaponBase+Design)); };
             const auto Ammo=[](EAmmo Which) { return Make(AmmoBase+Which,BoxUnits(AmmoBase+Which)); };
             const auto Place=[&](double X,double Y,FItems Items) { Places.Add({FVector(X,Y,1),1,false,MoveTemp(Items)}); };
             // Lockers of the storage room, workbench, tool chest of the garage and shelves of the supplies room.
             if (Kind==0)
             {
-                Place(-24.1,-23.2,{Make(Cash,25000),Gun(5,Rare),Ammo(SMGAmmo),Make(MedicKit,3),Make(Plate,5)});
-                Place(-12.6,-23.1,{Gun(1,Uncommon),Ammo(PistolAmmo),Make(100,5)});
+                Place(-24.1,-23.2,{Make(Cash,25000),Gun(5),Ammo(SMGAmmo),Make(MedicKit,3),Make(Plate,5)});
+                Place(-12.6,-23.1,{Gun(1),Ammo(PistolAmmo),Make(100,5)});
             }
             else if (Kind==1)
             {
-                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,20000),Gun(0,Epic),Ammo(RifleAmmo),Ammo(RifleAmmo),Make(Lookout)});
-                Place(-12.6,-23.1,{Gun(7,Rare),Ammo(SMGAmmo),Make(100,5),Make(Syringe)});
+                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,20000),Gun(0),Ammo(RifleAmmo),Ammo(RifleAmmo),Make(Lookout)});
+                Place(-12.6,-23.1,{Gun(7),Ammo(SMGAmmo),Make(100,5),Make(Syringe)});
                 Place(20.6,10.05,{Make(RepairKit,3),Make(Duffel2),Make(101)});
             }
             else
             {
-                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,5000),Gun(3,Covert),Ammo(SniperAmmo),Make(Harbor),Make(Shift)});
-                Place(-12.6,-23.1,{Gun(4,Epic),Gun(0,Legendary),Ammo(RifleAmmo),Ammo(RifleAmmo),Gun(8,Rare)});
+                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,5000),Gun(3),Ammo(SniperAmmo),Make(Harbor),Make(Shift)});
+                Place(-12.6,-23.1,{Gun(4),Gun(0),Ammo(RifleAmmo),Ammo(RifleAmmo),Gun(8)});
                 Place(20.6,10.05,{Make(RepairKit,3),Make(Duffel3),Make(Duffel2),Make(106)});
                 Place(-37.2,3.6,{Make(Cocaine,10),Make(Cocaine,10),Make(Pills,6)});
             }

@@ -5,6 +5,9 @@
 #include "PryorsBlock.h"
 #include "PryorsProfile.h"
 #include "PryorsShops.h"
+#include "PryorsEvolution.h"
+#include "PryorsOnline.h"
+#include "Dom/JsonObject.h"
 #include "PryorsFpsRules.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
@@ -186,7 +189,7 @@ namespace
     // Every level of the bag has the same name. This is the legendary one.
     const FItem* Bag(const TArray<FItem>& Items)
     {
-        return Items.FindByPredicate([](const FItem& Item){return Item.Name==TEXT("Duffel bag") && Item.Rarity==PryorsFieldGrid::Legendary;});
+        return Items.FindByPredicate([](const FItem& Item){return Item.Name==TEXT("Duffel bag") && Item.Rarity==PryorsFieldGrid::Mythic;});
     }
 
     int32 Id(const FItem* Item) { return Item ? Item->Id : 0; }
@@ -741,7 +744,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     }
     else if (Verb==TEXT("start") && Parts.Num()==2 && Controller.FieldReady())
     {
-        // Every life: a legendary KA-47 and PX9-S, both full, with one stack each. Nothing else to shoot with.
+        // Every life: an Epic KA-47 and Legendary PX9-S, both full, with one stack each. Nothing else to shoot with.
         using namespace PryorsFieldGrid;
         const auto& Worn=FPryorsFieldProbeAccess::Equipment(Controller);
         const auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
@@ -749,7 +752,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Units(FieldPack,AmmoOf(4))==120 && Units(FieldPack,AmmoOf(1))==60 &&
             Runner->Charge==30 && Runner->SpareCharge==12 &&
             !FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){return IsWeapon(Item.Kind);});
-        for (const auto& Item : Worn) if (IsWeapon(Item.Kind)) bOk&=Item.Rarity==Legendary;
+        for (const auto& Item : Worn) if (IsWeapon(Item.Kind)) bOk&=Item.Rarity==LowestRarity(Item.Kind-WeaponBase);
     }
     else if (Verb==TEXT("arm") && Parts.Num()==5 && Controller.FieldReady() && !Controller.FieldOpen())
     {
@@ -787,9 +790,60 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         const int32 Least=FCString::Atoi(*Parts[2]),Live=PryorsCasings::Count(*Runner);
         bOk=Least ? Live>=Least : !Live;
     }
+    else if (Verb==TEXT("evolution") && Parts.Num()==2 && Controller.FieldReady())
+    {
+        namespace Evo=PryorsEvolution;
+        bOk=Controller.AdminMode();
+        FJsonObject Snapshot;
+        TArray<TSharedPtr<FJsonValue>> Research,Sold,Weapons;
+        for (int32 I=0;I<13;++I) Research.Add(MakeShared<FJsonValueNumber>(I%4));
+        for (bool Out : {true,false}) Sold.Add(MakeShared<FJsonValueBoolean>(Out));
+        for (int32 I=0;I<3;++I)
+        {
+            auto Gun=MakeShared<FJsonObject>();
+            Gun->SetNumberField(TEXT("design"),12);
+            Gun->SetNumberField(TEXT("level"),I);
+            Gun->SetNumberField(TEXT("loaded"),200-I);
+            Gun->SetBoolField(TEXT("carried"),I!=1);
+            Weapons.Add(MakeShared<FJsonValueObject>(Gun));
+        }
+        Snapshot.SetArrayField(TEXT("weaponResearch"),Research);
+        Snapshot.SetArrayField(TEXT("mythicSoldOut"),Sold);
+        Snapshot.SetArrayField(TEXT("weapons"),Weapons);
+        PryorsCity::FBase Storage,Match;
+        const auto& Pack=Match.Rooms[PryorsCity::FBase::Backpack];
+        bOk=bOk && PryorsOnline::ReadWeapons(Snapshot,Storage,false) && PryorsOnline::ReadWeapons(Snapshot,Match,true) &&
+            Storage.Rooms[0].Num()==1 && Storage.Rooms[0][0].Id==2 && Storage.Rooms[0][0].Level==1 &&
+            !Evo::InStock(Storage,11) && Evo::InStock(Storage,12) && Storage.WeaponResearch[7]==3 &&
+            Match.Rooms[0].IsEmpty() && Pack.Num()==2 && Pack[1].Level==2 && Pack[1].Loaded==198;
+        int32 Checked=0;
+        for (int32 Model=0;Model<WeaponDesigns::Count && bOk;++Model)
+        {
+            FPryorsFieldProbeAccess::Pack(Controller).RemoveAll([](const FPryorsFieldItem& Entry)
+                { return Entry.bPersonal && PryorsFieldGrid::IsWeapon(Entry.Kind); });
+            PryorsCity::FBase Home;
+            Home.House=1;
+            Home.Credits=1000000;
+            bOk=Evo::Buy(Home,Model,0);
+            for (int32 Level=0;Level<3 && bOk;++Level)
+            {
+                if (Level) bOk=Evo::Research(Home,Model,Level) && Evo::Upgrade(Home,0,0,Level);
+                PryorsCity::FBase Saved;
+                bOk=bOk && Saved.Decode(Home.Encode()) && Saved.Rooms[0].Num()==1 &&
+                    Saved.Rooms[0][0].Level==Level && Evo::Known(Saved,Model)==Level+1;
+                if (Model>=11) bOk=bOk && !Evo::InStock(Saved,Model);
+                bOk=bOk && Controller.EquipTestZoneItem(*Runner,Model,PryorsFieldGrid::LowestRarity(Model),Level) &&
+                    Runner->DesignIndex()==Model && Runner->WeaponLevel()==Level &&
+                    Runner->Capacity()==PryorsFps::Magazine(Model,Level);
+                if (bOk) ++Checked;
+                else UE_LOG(LogTemp,Error,TEXT("Evolution failed model=%d level=%d"),Model,Level);
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("Evolution checked %d firearm configurations"),Checked);
+    }
     else if (Verb==TEXT("shop") && Parts.Num()==2)
     {
-        // The TestZone shop: every rarity of every weapon, then one purchase of each calibre and of each grenade.
+        // The TestZone shop: the fixed grade of every weapon, then one purchase of each calibre and of each grenade.
         // The page is left open in the ammunition section.
         using namespace PryorsFieldGrid;
         auto* State=World->GetGameState<APryorsGameState>();
@@ -803,23 +857,17 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             const auto Buy=[&](int32 Design,uint8 Rarity)
             {
                 Shop.Row=Design;
-                Shop.Rarity=Rarity;
                 Shop.Input(Controller,EKeys::Enter);
                 return Runner->DesignIndex()==Design && Controller.EquippedKit().ContainsByPredicate([&](const FPryorsFieldItem& Item)
                     { return Item.Kind==WeaponBase+Design && Item.Rarity==ClampRarity(Design,Rarity); });
             };
             for (int32 Design=0;Design<WeaponDesigns::StandardCount && bOk;++Design)
             {
-                const int32 Steps=RarityCount-LowestRarity(Design);
-                for (int32 Rarity=LowestRarity(Design);Rarity<RarityCount && bOk;++Rarity) bOk&=Buy(Design,uint8(Rarity));
-                // R goes round the rarities of this weapon and comes back to the same one.
-                for (int32 Step=0;Step<Steps && bOk;++Step)
-                {
-                    Shop.Input(Controller,EKeys::R);
-                    bOk&=Shop.Rarity==LowestRarity(Design)+Step;
-                }
+                for (uint8 Grade : Ranks)
+                    if (bOk && AllowsRarity(Design,Grade)) bOk&=Buy(Design,Grade);
+                bOk&=Shop.RarityOf(Design)==LowestRarity(Design);
             }
-            bOk&=Buy(First,Legendary);
+            bOk&=Buy(First,LowestRarity(First));
             // The section steps below need room, whatever the nine weapons left behind.
             FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return IsWeapon(Item.Kind) || IsUtility(Item.Kind); });
             bOk&=Shop.Input(Controller,EKeys::Tab) && Shop.SellsAmmo();
@@ -1714,7 +1762,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             };
             using namespace PryorsFieldGrid;
             using namespace PryorsTrade;
-            bOk=HotbarSize(Empty)==2 && HotbarSize(Duffel1)==3 && HotbarSize(Duffel2)==3 &&
+            bOk=HotbarSize(Empty)==2 && !PryorsTrade::Valid(Duffel1) && HotbarSize(Duffel2)==3 &&
                 HotbarSize(Duffel3)==4 && HotbarSize(Duffel4)==5 && HotbarSize(Duffel5)==6;
             // Slot 1: any weapon but a pistol. Slot 2: pistols (PX9-S) only.
             bOk&=AcceptsShortcut(0,WeaponBase) && !AcceptsShortcut(0,WeaponBase+1) &&

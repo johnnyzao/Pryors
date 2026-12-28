@@ -47,7 +47,7 @@ public:
 private:
     struct FVisit
     {
-        FString Player,Id,Kit;
+        FString Player,Id,Kit,Weapons;
         TArray<uint8> LastStreet;
         int32 ExitSequence=0;
         int32 Seq=0;

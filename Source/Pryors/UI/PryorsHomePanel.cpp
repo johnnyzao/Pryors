@@ -33,6 +33,7 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
     bOpen=true;
     bDirect=Wanted!=EPage::House;
     OpenFrame=GFrameCounter;
+    OnlineRead=-1;
     bLoaded=Base.Load();
     Stage=Base.House==4 ? 2 : FMath::Clamp(Base.House-1,0,Phases-1);
     Show(Wanted);
@@ -55,6 +56,10 @@ void FPryorsHomePanel::Close(APryorsPlayerController& PC)
     using namespace PryorsHomePage;
     if (!bOpen) return;
     bOpen=false;
+    bArmoury=false;
+    ArmouryLevel=0;
+    ArmedDesign=ArmedLevel=INDEX_NONE;
+    bArmedUpgrade=false;
     for (auto& Each : Art) Each.Reset();
     PC.FlushPressedKeys();
     PC.SetIgnoreMoveInput(false);
@@ -81,7 +86,23 @@ bool FPryorsHomePanel::Commit(APryorsPlayerController& PC,TFunctionRef<bool(Pryo
 
 void FPryorsHomePanel::Show(EPage Next)
 {
+    if (PryorsOnline::On())
+    {
+        if (Next==EPage::Store)
+        {
+            OnlineRead=-1;
+            bLoaded=PryorsOnline::Armoury(Base,OnlineStamp);
+        }
+        else if (Page==EPage::Store) bLoaded=Base.Load();
+    }
     Page=Next;
+    if (Next!=EPage::Store)
+    {
+        bArmoury=false;
+        ArmouryLevel=0;
+        ArmedDesign=ArmedLevel=INDEX_NONE;
+        bArmedUpgrade=false;
+    }
     Row=Place=Locker=0;
     Dismiss();
     Passing={};

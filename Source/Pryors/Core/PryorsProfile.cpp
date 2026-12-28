@@ -9,9 +9,9 @@ FPryorsProfile PryorsProfile::Fresh()
     FPryorsProfile Profile;
     FPryorsFieldItem Pouch;
     Pouch.Id=1;
-    Pouch.Kind=PryorsFieldGrid::PouchBase+1;
+    Pouch.Kind=PryorsFieldGrid::PouchBase;
     Pouch.Cell=PryorsFieldGrid::PouchMount;
-    Pouch.Rarity=PryorsFieldGrid::Covert;
+    Pouch.Rarity=PryorsFieldGrid::Epic;
     Profile.Equipment.Add(Pouch);
     return Profile;
 }
@@ -23,7 +23,7 @@ namespace
 
     bool IsPackItem(uint8 Kind)
     {
-        return Kind>=PryorsTrade::Duffel1 && Kind<=PryorsTrade::Duffel5;
+        return Kind>=PryorsTrade::Duffel2 && Kind<=PryorsTrade::Duffel5;
     }
 
     bool LegalSupply(uint8 Kind)
@@ -63,7 +63,7 @@ FPryorsProfile PryorsProfile::Settle(const FPryorsProfile& Before,const FPryorsP
         for (const auto& Item : Now.Equipment)
         {
             const bool LegalGear=End==EEnd::Arrest && (IsVest(Item.Kind) || IsPackItem(Item.Kind)) &&
-                Describe(Item.Kind).Rarity<=Rare;
+                PryorsTrade::LegalWear(Item.Kind);
             if (IsPouch(Item.Kind) || LegalGear) Result.Equipment.Add(Item);
         }
     }
@@ -200,6 +200,7 @@ FString PryorsProfile::Encode(const FPryorsProfile& Profile)
             Add(Item.StoredArmor);
             Add(Item.Rarity);
             Add(Item.Count);
+            Add(Item.Level);
             Add(Item.Loaded);
             Add(Item.DrillUses);
         }
@@ -233,15 +234,16 @@ bool PryorsProfile::Decode(const FString& Data,FPryorsProfile& Out)
             FPryorsFieldItem Item;
             Item.Id=Reader.Read(1,PryorsTrade::Limit);
             Item.Kind=uint8(Reader.Read(1,255));
+            if (Item.Kind==PryorsTrade::Duffel1) Item.Kind=PryorsTrade::Duffel2;
             Item.Cell=uint8(Reader.Read(0,2*Capacity-1));
             if (Version>=2) Item.bPersonal=Reader.Read(0,1)!=0;
-            if (!Reader.bOk || !Valid(Item.Kind) || IsTrialWeapon(Item.Kind) || Item.Kind==Case || Ids.IndexOfByKey(Item.Id)!=INDEX_NONE) return false;
+            if (!Reader.bOk || !Valid(Item.Kind) || Item.Kind==Case || Ids.IndexOfByKey(Item.Id)!=INDEX_NONE) return false;
             Ids.Add(Item.Id);
             const bool Weapon=IsWeapon(Item.Kind);
             Item.StoredArmor=Reader.Read(0,IsVest(Item.Kind) ? 100 : 0);
-            const uint8 Grade=uint8(Reader.Read(0,Legendary));
+            const uint8 Grade=uint8(Reader.Read(0,Mythic));
             Item.Rarity=Weapon ? ClampRarity(Item.Kind-WeaponBase,Grade) : Describe(Item.Kind).Rarity;
-            if (Weapon && Grade && Grade!=Item.Rarity) return false;
+            // Older profiles stored a variant grade. The model now determines the grade.
             Item.Count=Reader.Read(1,Item.Kind==Cash ? OldCashStack : StackLimit(Item.Kind));
             // Stacks of notes used to be twice as large. What no longer fits in the cell goes home.
             if (Item.Kind==Cash && Item.Count>CashStack)
@@ -250,7 +252,8 @@ bool PryorsProfile::Decode(const FString& Data,FPryorsProfile& Out)
                 Item.Count=CashStack;
                 Next.Credits+=Over;
             }
-            Item.Loaded=Reader.Read(INDEX_NONE,Weapon ? PryorsFps::Magazine(Item.Kind-WeaponBase) : INDEX_NONE);
+            if (Version>=3) Item.Level=uint8(Reader.Read(0,Weapon ? 2 : 0));
+            Item.Loaded=Reader.Read(INDEX_NONE,Weapon ? PryorsFps::Magazine(Item.Kind-WeaponBase,Item.Level) : INDEX_NONE);
             if (Version>=2) Item.DrillUses=uint8(Reader.Read(0,Item.Kind==BayHeists::DrillKind ? 2 : 0));
             if (!Reader.bOk) return false;
             Items.Add(Item);

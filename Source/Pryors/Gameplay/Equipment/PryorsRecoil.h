@@ -21,7 +21,7 @@ namespace PryorsFps
         double Remaining=0;
         double Returned=0;
 
-        double Update(double Now,int Design,double MousePitch,bool Continuous=false)
+        double Update(double Now,int Design,double MousePitch,bool Continuous=false,int Level=0)
         {
             if (Model!=Design || Now<Last)
             {
@@ -31,7 +31,8 @@ namespace PryorsFps
             // Downward input consumes the outstanding rise before automatic recovery.
             Remaining=std::max(0.,Remaining+std::min(MousePitch,0.));
             if (Continuous && !Returned) return 0;
-            const double T=std::clamp((Now-Last-.15)/.30,0.,1.);
+            const double RecoverySpeed=Design==3 && Level>=1 ? 1.15 : 1.;
+            const double T=std::clamp((Now-Last-.15)*RecoverySpeed/.30,0.,1.);
             const double Fraction=.70*T*(2.-T);
             const double Drop=Remaining*(Fraction-Returned)/(1.-Returned);
             Remaining-=Drop;
@@ -40,7 +41,7 @@ namespace PryorsFps
             return Drop;
         }
 
-        double Fire(double Now,int Design,bool Aiming,bool Crouched,double Pitch,double Interval)
+        double Fire(double Now,int Design,bool Aiming,bool Crouched,double Pitch,double Interval,int Level=0)
         {
             if (Design<0 || Design>=int(std::size(Climb)) || !Climb[Design]) return 0;
             const bool HeavyPistol=Design==HawkDesign || Design==R38Design;
@@ -52,7 +53,9 @@ namespace PryorsFps
             // Slow actions always reset before the next shot, so use their isolated impulse.
             const double Ramp=HeavyPistol ? HawkClimb(Shots) : Interval>.20 ? 1. : .40+.12*std::max(0,Shots-3);
             const double Scale=(Aiming ? 1. : 1.25)*(Crouched ? .8 : 1.);
-            const double Rise=std::clamp(84.-Pitch,0.,Climb[Design]*Ramp*Scale);
+            constexpr double Control[]={.88,.90,.88,.88,.84,.88,.90,.86,.85,.88,.85,.88,.90};
+            const double Upgrade=Level>=1 ? Control[Design] : 1.;
+            const double Rise=std::clamp(84.-Pitch,0.,Climb[Design]*Ramp*Scale*Upgrade);
             Remaining+=Rise;
             return Rise;
         }

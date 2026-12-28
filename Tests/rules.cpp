@@ -749,16 +749,22 @@ extern "C" int RunTests()
         Kit K;
         CHECK(K.Check() && K.Capacity()==18 && K.Used()==0);
         // Rows of six: three without a backpack, nine in the largest.
-        constexpr int Spaces[]={18,24,30,36,42,54};
+        constexpr int Spaces[]={18,30,30,36,42,54};
         for (int Pack=0;Pack<=Duffel5;++Pack) CHECK(PackCells(Pack)==Spaces[Pack] && PackCells(Pack)%6==0);
         CHECK(PackCells(-1)==18 && PackCells(Harbor)==18 && MostPackCells==54);
-        CHECK(Order(K,Duffel1,0)==Poor && K.Credits==0 && !K.Has(Duffel1));
-        K.Credits=1200;
-        CHECK(Order(K,Duffel1,2)==Ok && K.Capacity()==24 && K.Credits==0);
-        CHECK(Order(K,Duffel1,2)==Ok && K.Credits==0);
-        CHECK(Order(K,Duffel1,31,true)==Full && K.Pack==Duffel1);
-        CHECK(Order(K,Duffel1,2,true)==Ok && K.Pack==0 && K.Has(Duffel1));
-        CHECK(Order(K,Duffel1,0)==Ok && K.Pack==Duffel1);
+        CHECK(Order(K,Duffel1,0)==Invalid);
+        Kit LegacyBag;
+        LegacyBag.Pack=Duffel1;
+        LegacyBag.Owned=1<<Duffel1;
+        UpgradeVest(LegacyBag);
+        CHECK(LegacyBag.Check() && LegacyBag.Pack==Duffel2 && LegacyBag.Has(Duffel2) && LegacyBag.Capacity()==30);
+        CHECK(Order(K,Duffel2,0)==Poor && K.Credits==0 && !K.Has(Duffel2));
+        K.Credits=5000;
+        CHECK(Order(K,Duffel2,2)==Ok && K.Capacity()==30 && K.Credits==0);
+        CHECK(Order(K,Duffel2,2)==Ok && K.Credits==0);
+        CHECK(Order(K,Duffel2,31,true)==Full && K.Pack==Duffel2);
+        CHECK(Order(K,Duffel2,2,true)==Ok && K.Pack==0 && K.Has(Duffel2));
+        CHECK(Order(K,Duffel2,0)==Ok && K.Pack==Duffel2);
         CHECK(Order(K,-1,0)==Invalid && Order(K,Count,0)==Invalid);
         K.Credits=100000;
         CHECK(Order(K,Duffel4,0)==Ok && K.Capacity()==42);
@@ -767,7 +773,7 @@ extern "C" int RunTests()
         CHECK(Order(K,RepairKit,0)==Ok && K.Used()==4);
         CHECK(Order(K,Duffel5,0)==Ok && K.Used()==4 && K.Capacity()==54);
         const int Before=K.Credits;
-        CHECK(Order(K,Duffel1,27)==Full && K.Pack==Duffel5 && K.Credits==Before);
+        CHECK(Order(K,Duffel2,27)==Full && K.Pack==Duffel5 && K.Credits==Before);
         CHECK(Order(K,Harbor,0)==Ok && K.Capacity()==54);
         CHECK(Order(K,RetiredRadio,0)==Invalid && Order(K,RetiredCompass,0)==Invalid);
         CHECK(Order(K,RetiredCanteen,0)==Invalid && Order(K,RetiredTin,0)==Invalid);
@@ -804,16 +810,16 @@ extern "C" int RunTests()
         CHECK(Retiring.Check() && Retiring.Carry==Unit(Pills) && !Retiring.Reserve);
         CHECK(Retiring.Credits==10+2700+2*125+12000+3*50);
         Kit PlateStock;
-        PlateStock.Owned=1<<Duffel1;
-        PlateStock.Pack=Duffel1;
+        PlateStock.Owned=1<<Duffel2;
+        PlateStock.Pack=Duffel2;
         CHECK(Stack(Plate)==5 && Stack(MedicKit)==3 && Stack(RepairKit)==3 && Stack(Cocaine)==10 && Stack(Syringe)==1 && Stack(Pills)==6 &&
             Stack(Adrenaline)==5 && Stack(Regenerator)==5);
         // ADREX is ready again when its bonus ends, as ORVEX is when its recovery ends.
         static_assert(AdrenalineDuration==15. && AdrenalineCooldown==AdrenalineDuration);
-        // Five plates fill one space and the sixth opens another. Twenty-three goods leave room for a single stack.
+        // Five plates fill one space and the sixth opens another. Twenty-nine goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
-        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,23)==Ok && PlateStock.Used()==1);
-        CHECK(Order(PlateStock,Plate,23)==Full && PlateStock.Credits==Price[Plate]);
+        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,29)==Ok && PlateStock.Used()==1);
+        CHECK(Order(PlateStock,Plate,29)==Full && PlateStock.Credits==Price[Plate]);
         CHECK(Order(PlateStock,Plate,0)==Ok && PlateStock.Used()==2 && PlateStock.Check());
         // Syringes never share a space.
         Kit Doses;
@@ -827,7 +833,7 @@ extern "C" int RunTests()
         CHECK(Order(PlateStock,Harbor,0)==Poor);
         PlateStock.Credits=Price[Harbor]+Price[Plate];
         CHECK(Order(PlateStock,Harbor,2)==Ok && Order(PlateStock,Plate,2)==Ok);
-        CHECK(Order(PlateStock,Harbor,23,true)==Full && PlateStock.Vest==Harbor);
+        CHECK(Order(PlateStock,Harbor,29,true)==Full && PlateStock.Vest==Harbor);
         PlateStock.Reserve=Unit(Plate);
         CHECK(PlateStock.Check() && Amount(PlateStock.Reserve,Plate)==1);
         PlateStock.Carry|=uint64_t(1)<<StockBits;
@@ -851,9 +857,9 @@ extern "C" int RunTests()
         CHECK(Sale.Load()==3 && Sale.Value()==1400);
         K.Pack=6;
         CHECK(!K.Check());
-        K.Pack=Duffel2;
+        K.Pack=Duffel3;
         CHECK(!K.Check());
-        for (int Id=Duffel1;Id<Count;++Id)
+        for (int Id=Duffel2;Id<Count;++Id)
         {
             Kit Sample;
             if (!Valid(Id)) { CHECK(Order(Sample,Id,0)==Invalid); continue; }

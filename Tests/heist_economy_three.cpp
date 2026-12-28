@@ -268,7 +268,7 @@ void Purchases()
     int MaxPack = 0;
     for (int Run = 0; Run < N; ++Run)
     {
-        int Balance = 0, Bag = Trade::Duffel1;
+        int Balance = 0, Bag = Trade::Duffel2;
         for (int Attempt = 0; Bag <= Trade::Duffel5; ++Attempt)
         {
             assert(Attempt < 100);
@@ -295,7 +295,7 @@ void Purchases()
     assert(Hourly >= 25000 && Hourly <= 35000);
     std::printf("route=33,32 trip_s=%.2f period_s=%.2f max_pack=%d cargo=6 loss=15%% drill=%d equipped_per_hour=%.2f\n",
                 Trip, Period, MaxPack, DrillUse, Hourly);
-    for (int Bag = Trade::Duffel1; Bag <= Trade::Duffel5; ++Bag)
+    for (int Bag = Trade::Duffel2; Bag <= Trade::Duffel5; ++Bag)
         std::printf("bag=%d price=%d mean_minutes=%.2f\n", Bag, Trade::Price[Bag], Minutes[Bag]/N);
 }
 }

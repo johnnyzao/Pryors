@@ -30,8 +30,8 @@ namespace
         TEXT("8 slots · Above 6, using items takes 0.5 s longer"),
         TEXT("5 slots · The first Repair Kit takes only 1"),
         TEXT(""),TEXT("Uncommon · full protection with 4 plates"),
-        TEXT("Rare · full protection with 3 plates"),TEXT("Epic · full protection with 2 plates"),
-        TEXT("Legendary · full protection with one plate"),
+        TEXT("Epic · full protection with 3 plates"),TEXT("Legendary · full protection with 2 plates"),
+        TEXT("Mythic · full protection with one plate"),
         TEXT("Group voice not available yet"),
         TEXT("Shows the way to the dock outside the map"),TEXT("Repairs a stopped car in 6 s"),
         TEXT("Cuts the wait between doses by 15 s"),TEXT(""),
@@ -40,16 +40,17 @@ namespace
         TEXT("Stand up on your own while knocked, in 4 s"),
         TEXT("Restores 50 HP over 4 s")
     };
-    constexpr int32 Rarity[]={0,0,1,2,3,4,0,1,2,3,4,2,4,3,0,0,0,2,3,0,4,1};
-    static_assert(UE_ARRAY_COUNT(Rarity)==PryorsTrade::Count && UE_ARRAY_COUNT(Info)==PryorsTrade::Count);
-    const TCHAR* const Levels[]={TEXT("Common"),TEXT("Uncommon"),TEXT("Rare"),TEXT("Epic"),TEXT("Legendary")};
+    static_assert(UE_ARRAY_COUNT(Info)==PryorsTrade::Count);
+    const TCHAR* const Levels[]={TEXT(""),TEXT("Uncommon"),TEXT(""),TEXT("Epic"),TEXT("Legendary"),TEXT("Mythic")};
+    static_assert(UE_ARRAY_COUNT(Levels)==PryorsFieldGrid::RarityCount);
     TArray<int32,TInlineAllocator<8>> Rows(const APryorsPlayerController& User)
     {
         TArray<int32,TInlineAllocator<8>> Items;
         if (User.bShop)
         {
             for (int32 I=First[User.ShopTab];I<First[User.ShopTab+1];++I)
-                if (PryorsTrade::Valid(I)) Items.Add(I);
+                if (PryorsTrade::Valid(I) && (!PryorsTrade::Wear(I) || PryorsTrade::LegalWear(I) || User.Wallet.Has(I)))
+                    Items.Add(I);
             if (User.ShopTab==2)
             {
                 const auto* Runner=Cast<APryorsCharacter>(User.GetPawn());
@@ -228,8 +229,8 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     const auto G=User.Goods();
     const bool Shop=User.bShop;
     const auto Items=Rows(User);
-    const FLinearColor Tints[]={PryorsPaper::RGB(0xA8BDD0),PryorsPaper::RGB(0x85DCAC),PryorsPaper::RGB(0x80C8FF),
-        PryorsPaper::RGB(0xD9B3FC),PryorsPaper::RGB(0xFFBB69)};
+    const FLinearColor Tints[]={PryorsPaper::RGB(0x67F835),PryorsPaper::RGB(0x67F835),PryorsPaper::RGB(0xE375FF),
+        PryorsPaper::RGB(0xE375FF),PryorsPaper::RGB(0xFFB52E),PryorsPaper::RGB(0xFF5A4F)};
     Out.Title=Shop ? TEXT("Tide House") : TEXT("Your cargo");
     Out.Corner=FString::Printf(TEXT("%d credits"),A.Credits);
     Out.Empty=TEXT("No personal items.");
@@ -263,8 +264,9 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
         const bool Worn=Id==A.Pack || Id==A.Vest;
         Card.Photo=PryorsStudio::Gear(Id);
         Card.Name=ItemName(Id);
-        Card.Detail=Levels[Rarity[Id]];
-        Card.Tint=Tints[Rarity[Id]];
+        const auto Def=PryorsFieldGrid::Describe(uint8(Id));
+        if (Def.Rarity<UE_ARRAY_COUNT(Levels)) Card.Detail=Levels[Def.Rarity];
+        if (Def.Rarity<UE_ARRAY_COUNT(Tints)) Card.Tint=Tints[Def.Rarity];
         Card.Body=PryorsText::Show(Info[Id]);
         if (Id>=Harbor && Id<=Riverside) Card.Body+=TEXT(". ")+PryorsText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
         if (Id>=FirstStock) Card.Body+=TEXT(". ")+PryorsText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-FirstStock],Stack(Id),Amount(A.Carry,Id)));

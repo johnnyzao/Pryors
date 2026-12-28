@@ -671,6 +671,9 @@ def exercise_shop(probe, capture):
     time.sleep(1)
     probe.screenshot(capture, "Loja-Balas", slate=True)
     print("PASS / starting kit, rarities, ammunition and grenades in the shop", flush=True)
+    probe.tap("Escape")
+    probe.run("evolution", timeout=90)
+    print("PASS / 39 firearm configurations, research, upgrade, save, daily limits and equipped capacity", flush=True)
 
 
 def exercise_delete(probe, capture):
@@ -735,7 +738,7 @@ def exercise_pouch(probe, capture):
     time.sleep(1)
     probe.screenshot(capture, "Pouch-Admin", slate=True)
     print("PASS / pouch: rarities, icons, transfer and administrator menu", flush=True)
-    for grade, name in enumerate(("Roxa", "Vermelha", "Dourada")):
+    for grade, name in enumerate(("Epic", "Legendary", "Mythic")):
         spaces = 2 * (grade + 1)
         probe.run(f"pouchkit {grade}")
         assert probe.tap("B")["view"] == 1

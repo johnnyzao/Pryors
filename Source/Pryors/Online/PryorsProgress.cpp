@@ -59,7 +59,30 @@ namespace
     {
         auto Kit=Wallet;
         Kit.Credits=0;
-        return Kit.Encode();
+        // The numeric kit ends at mission picks. Weapons have their own validated records.
+        TArray<FString> Fields;
+        Kit.Encode().ParseIntoArray(Fields,TEXT(","),false);
+        if (Fields.Num()>11) Fields.SetNum(11);
+        return FString::Join(Fields,TEXT(","));
+    }
+
+    FString WeaponSnapshot(APryorsPlayerController& Player,FJsonObject* Message=nullptr)
+    {
+        FString Key;
+        TArray<TSharedPtr<FJsonValue>> Rows;
+        for (const auto& Item : Player.OnlineWeapons())
+        {
+            const int32 Design=Item.Kind-PryorsFieldGrid::WeaponBase;
+            Key+=FString::Printf(TEXT("%d/%d/%d,"),Design,Item.Level,Item.Loaded);
+            if (!Message) continue;
+            auto Row=MakeShared<FJsonObject>();
+            Row->SetNumberField(TEXT("design"),Design);
+            Row->SetNumberField(TEXT("level"),Item.Level);
+            Row->SetNumberField(TEXT("loaded"),Item.Loaded);
+            Rows.Add(MakeShared<FJsonValueObject>(Row));
+        }
+        if (Message) Message->SetArrayField(TEXT("weapons"),Rows);
+        return Key;
     }
 }
 
@@ -195,7 +218,8 @@ void UPryorsProgress::Begin(APryorsPlayerController& Player,const FString& Id,co
     if (!Json->TryGetStringField(TEXT("player"),Who) || Who!=Id || !Json->TryGetStringField(TEXT("visit"),Visit.Id) ||
         !Json->TryGetNumberField(TEXT("seq"),Visit.Seq) || !Json->TryGetObjectField(TEXT("profile"),Profile) ||
         !(*Profile)->TryGetNumberField(TEXT("credits"),Visit.Credits) || !(*Profile)->TryGetNumberField(TEXT("sold"),Visit.Sold) ||
-        !(*Profile)->TryGetStringField(TEXT("kit"),Kit) || (!Kit.IsEmpty() && !Wallet.Decode(Kit)))
+        !(*Profile)->TryGetStringField(TEXT("kit"),Kit) || (!Kit.IsEmpty() && !Wallet.Decode(Kit)) ||
+        !PryorsOnline::ReadWeapons(**Profile,Wallet,true))
     {
         UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS profile unreadable"));
         Player.CityNotice(TEXT("Online progress not answering / Trying again"),false,true);
@@ -307,6 +331,7 @@ TSharedPtr<FJsonValue> UPryorsProgress::Entry(APryorsPlayerController& Player,FV
     Json->SetStringField(TEXT("visit"),Visit.Id);
     Json->SetNumberField(TEXT("seq"),++Visit.Seq);
     Json->SetStringField(TEXT("kit"),Visit.Kit);
+    Visit.Weapons=WeaponSnapshot(Player,&Json.Get());
     if (const auto* PS=Player.GetPlayerState<APryorsPlayerState>(); PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet)
     {
         TArray<TSharedPtr<FJsonValue>> Street;
@@ -330,7 +355,7 @@ void UPryorsProgress::Save()
         const auto* PS=Player->GetPlayerState<APryorsPlayerState>();
         const bool bNewLook=PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet;
         if (!bNewLook && !Visit.Sale && Player->Wallet.Credits==Visit.Credits && Visit.Events.IsEmpty() && Now-Visit.SavedAt<KeepAlive &&
-            KitOf(Player->Wallet)==Visit.Kit) continue;
+            KitOf(Player->Wallet)==Visit.Kit && WeaponSnapshot(*Player)==Visit.Weapons) continue;
         Players.Add(Entry(*Player,Visit,false));
     }
     NextSave=Now+SaveEvery;

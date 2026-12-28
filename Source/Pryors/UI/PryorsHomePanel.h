@@ -66,6 +66,12 @@ private:
     struct FGrab { int32 Room=INDEX_NONE,Cell=0; FIntPoint Offset=FIntPoint::ZeroValue; FVector2D From=FVector2D::ZeroVector; bool bMoved=false; };
     struct FPulse { int32 Room=INDEX_NONE,Cell=0; bool bOk=false; double At=0; };
     int32 Locker=0;
+    FString OnlineStamp;
+    int32 OnlineRead=-1,OnlineResult=0;
+    bool bArmoury=false;
+    int32 ArmouryLevel=0;
+    int32 ArmedDesign=INDEX_NONE,ArmedLevel=INDEX_NONE;
+    bool bArmedResearch=false,bArmedUpgrade=false;
     FGrab Grab;
     // The same gestures as the inventory: the open card, the object about to be deleted, the stack being split and the
     // stroke of the quick move, with the places still waiting for their turn.

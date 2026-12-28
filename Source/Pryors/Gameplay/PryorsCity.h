@@ -66,6 +66,9 @@ namespace PryorsCity
     struct FBase : PryorsTrade::Kit
     {
         FString LocalRevision;
+        // Per model: never acquired, acquired, Enhanced, Masterwork.
+        uint8 WeaponResearch[13]={};
+        int32 MythicPurchaseDay[2]={};
         int32 TableCash=0;
         int32 MissionPicks=0;
         int32 Hauls=0, Arrests=0, Deliveries=0;

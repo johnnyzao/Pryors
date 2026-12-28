@@ -117,6 +117,7 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
         return;
     }
     if (!PryorsMaps::AtMarket(GetWorld(),P->GetActorLocation())) return;
+    if (Wear(Id) && !LegalWear(Id) && !Wallet.Has(Id)) return;
     if (bTool)
     {
         const uint8 Kind=uint8(Id);

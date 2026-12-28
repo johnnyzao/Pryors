@@ -21,10 +21,10 @@ namespace PryorsLootReveal
     // Dial, wheel and bolts turn during the last seconds of the wait, so the door can follow at once.
     inline constexpr double LockTime=5.;
 
-    // Slot machine sounds. A reel is heard at the end of the count of Epic, Covert and Legendary items.
+    // Slot machine sounds. A reel is heard at the end of the count of Epic, Legendary and Mythic items.
     inline constexpr int FirstReel=3;
     inline constexpr double ReelSound[]={0,0,0,.60,.80,1.10};
-    // Common and Uncommon items climb a pentatonic scale, two steps for each drawer, and stay at the top.
+    // Uncommon items climb a pentatonic scale, two steps for each drawer, and stay at the top.
     constexpr int Semitones(int Stage,int Place)
     {
         constexpr int Scale[]={0,2,4,7,9,12,14,16};
@@ -51,7 +51,7 @@ namespace PryorsLootReveal
 
     // One gesture collects everything (PryorsLootGesture.h): the hand comes in, sweeps from the loot to the bag as many times as
     // the number of objects asks for, and goes back. Rest and Shut are parts of a cycle, from one reach to the next.
-    inline constexpr double ReachIn=.40, ReachCycle=.785, ReachOut=.46, ReachRest=.48, ReachShut=.485;
+    inline constexpr double ReachIn=.40, ReachCycle=.75, ReachOut=.46, ReachRest=.48, ReachShut=.485;
     inline constexpr int MostStrokes=4;
     constexpr int ReachStrokes(int Count) { return Count<4 ? 1 : Count>=3*MostStrokes ? MostStrokes : (Count+2)/3; }
     constexpr double ReachLength(int Strokes) { return ReachIn+(Strokes-ReachRest)*ReachCycle+ReachOut; }
@@ -104,19 +104,20 @@ namespace PryorsLootReveal
     constexpr int Rank(int Rarity) { return Rarity<0 ? 0 : Rarity>5 ? 5 : Rarity; }
     constexpr double WaitFor(int) { return Duration; }
 
-    // The count goes through every rarity from Common to the real one. Each step jumps and then slows down.
+    // The count goes through every rarity from Uncommon to the real one. Each step jumps and then slows down.
+    constexpr int Order(int Grade) { return Grade<=1 ? 0 : Grade<=3 ? 1 : Rank(Grade)-2; }
     struct FClimb { int Step=0; double Ease=0; };
     // T is the share of the count already done.
     constexpr FClimb Climb(double T,int Rarity)
     {
-        const int Steps=Rank(Rarity)+1;
+        const int Steps=Order(Rarity)+1;
         const double Last=Steps-.001, At=T<=0 ? 0. : T*Steps>Last ? Last : T*Steps;
         const int Step=int(At);
-        return {Step,Ease(At-Step)};
+        return {Step ? Step+2 : 1,Ease(At-Step)};
     }
     constexpr int PriceAt(FClimb At,int Rarity,int Price)
     {
-        return int(Price*(At.Step+At.Ease)/(Rank(Rarity)+1)+.5);
+        return int(Price*(Order(At.Step)+At.Ease)/(Order(Rarity)+1)+.5);
     }
     // Pictures per second on a reel: full speed until its turn, slower at each step.
     constexpr double Spin(int Step)

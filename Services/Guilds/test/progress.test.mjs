@@ -198,6 +198,112 @@ test('the wallet of the match never brings credits', async () => {
     assert.deepEqual([me.credits, me.kit, me.counts.car], [0, '0,1,0,0,2,0,1,9223372036854775807,0', 21]);
 });
 
+test('weapon purchases, research, upgrades and daily mythical stock are authoritative', async () => {
+    const s = await service();
+    const p = await ready(s, 'Arsenal', 800_000);
+    const initial = await s.me(p);
+    assert.equal(initial.weaponRevision.length > 0, true);
+    assert.deepEqual(initial.weaponResearch, Array(13).fill(0));
+    assert.deepEqual(initial.mythicSoldOut, [false, false]);
+    const post = async (action, design, level, index) => {
+        const state = await s.me(p);
+        return s.ask(p, '/weapon', { action, design, level, index, revision: state.weaponRevision });
+    };
+    assert.equal((await s.ask(p, '/weapon', { action: 'buy', design: 12, level: 0, revision: initial.weaponRevision })).body.code, 'in_match');
+    s.env.clock += rules.VISIT_SECONDS + 1;
+
+    const bought = await post('buy', 12, 0);
+    assert.equal(bought.status, 200);
+    assert.equal(bought.body.credits, 675_000);
+    assert.equal((await s.save(p, [], { weapons: [] })).body.code, 'visit_ended');
+    assert.equal(bought.body.weapons[0].carried, false);
+    assert.equal(bought.body.weaponResearch[12], 1);
+    assert.deepEqual(bought.body.mythicSoldOut, [false, true]);
+    const duplicate = await s.ask(p, '/weapon', { action: 'buy', design: 12, level: 0, revision: initial.weaponRevision });
+    assert.equal(duplicate.body.code, 'weapon_revision', 'a retried request cannot charge twice');
+    assert.equal((await post('buy', 12, 0)).body.code, 'weapon_sold_out');
+    assert.equal((await post('buy', 12, 1)).body.code, 'weapon_research_required');
+
+    const enhanced = await post('research', 12, 1);
+    assert.equal(enhanced.status, 200);
+    assert.equal(enhanced.body.credits, 595_000);
+    assert.equal(enhanced.body.weaponResearch[12], 2);
+    s.env.clock += 86400;
+    const enhancedCopy = await post('buy', 12, 1);
+    assert.equal(enhancedCopy.status, 200);
+    assert.equal(enhancedCopy.body.weapons.length, 2);
+    assert.equal(enhancedCopy.body.weapons[1].level, 1);
+    const masterwork = await post('research', 12, 2);
+    assert.equal(masterwork.status, 200);
+    assert.equal(masterwork.body.weaponResearch[12], 3);
+    const upgraded = await post('upgrade', 12, 2, 0);
+    assert.equal(upgraded.status, 200);
+    assert.equal(upgraded.body.weapons[0].level, 2);
+    const packed = await post('pack', 12, 2, 0);
+    assert.equal(packed.status, 200);
+    assert.equal(packed.body.weapons[0].carried, true);
+    const stored = await post('store', 12, 2, 0);
+    assert.equal(stored.status, 200);
+    assert.equal(stored.body.weapons[0].carried, false);
+
+    const lb6 = await post('buy', 11, 0);
+    assert.equal(lb6.status, 200, 'the other mythical model has independent stock');
+    assert.deepEqual(lb6.body.mythicSoldOut, [true, true]);
+    check(s.env.DB);
+});
+
+test('match weapon snapshots preserve storage and auto-store on close', async () => {
+    const s = await service();
+    const p = await ready(s, 'ArsenalSave', 100_000);
+    s.env.clock += rules.VISIT_SECONDS + 1;
+    const buy = async (design) => {
+        const state = await s.me(p);
+        return s.ask(p, '/weapon', { action: 'buy', design, level: 0, revision: state.weaponRevision });
+    };
+    assert.equal((await buy(0)).status, 200);
+    assert.equal((await buy(1)).status, 200);
+    const snapshot = Array.from({ length: 34 }, (_, i) => ({ design: i % 13, level: i % 3, loaded: i % 2 ? -1 : 3 }));
+    const before = await s.me(p);
+    assert.equal((await s.enter(p, s.key)).status, 200);
+    const wrong = await s.save(p, [], { weapons: Array.from({ length: 46 }, () => snapshot[0]) });
+    assert.equal(wrong.status, 400);
+    const active = await s.save(p, [], { weapons: snapshot.slice(0, 5) });
+    assert.equal(active.status, 200);
+    let state = await s.me(p);
+    assert.equal(state.weapons.filter(item => !item.carried).length, 2, 'stored weapons are untouched during the match');
+    assert.equal(state.weapons.filter(item => item.carried).length, 5);
+    const closed = await s.save(p, [], { weapons: snapshot, close: true });
+    assert.equal(closed.status, 200);
+    state = await s.me(p);
+    assert.equal(state.weapons.length, 36);
+    assert.equal(state.weapons.filter(item => !item.carried).length, 27);
+    assert.equal(state.weapons.filter(item => item.carried).length, 9);
+    assert.equal(state.weapons[0].design, snapshot[0].design, 'duplicates and match order are preserved');
+    assert.equal(before.weapons.length, 2);
+    check(s.env.DB);
+});
+
+test('burn clears weapon research and weapons while preserving today’s mythical stock', async () => {
+    const s = await service();
+    const p = await ready(s, 'ArsenalBurn', 500_000);
+    await s.ok(p, [{ t: 'file_take' }, { t: 'file_home' }], { close: true });
+    const post = async (action, design, level) => {
+        const state = await s.me(p);
+        return s.ask(p, '/weapon', { action, design, level, revision: state.weaponRevision });
+    };
+    assert.equal((await post('buy', 12, 0)).status, 200);
+    assert.equal((await post('research', 12, 1)).status, 200);
+    assert.equal((await s.ask(p, '/burn', { number: 1 })).status, 200);
+    const burned = await s.me(p);
+    assert.equal(burned.weapons.length, 0);
+    assert.deepEqual(burned.weaponResearch, Array(13).fill(0));
+    assert.deepEqual(burned.mythicSoldOut, [false, true]);
+    const sameDay = await s.ask(p, '/weapon', { action: 'buy', design: 12, level: 0, revision: burned.weaponRevision });
+    assert.equal(sameDay.body.code, 'weapon_sold_out');
+    s.env.clock += 86400;
+    assert.deepEqual((await s.me(p)).mythicSoldOut, [false, false]);
+});
+
 test('counts prove their charges once', async () => {
     const s = await service();
     const p = await s.player('Conta');

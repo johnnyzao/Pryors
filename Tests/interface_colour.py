@@ -8,7 +8,7 @@ SOURCE = ROOT / "Source/Pryors"
 FOLDERS = ("UI", "Gameplay/Modes", "Gameplay/Plantation")
 # Real light, real materials and rarity. Each line says why it may stay.
 ALLOWED = {
-    ("PryorsFieldInventoryUI.cpp", "Paint(0xffcd62)"): "rarity of the closed hotbar",
+    ("PryorsFieldInventoryUI.cpp", "Paint(0xffb52e)"): "rarity of the closed hotbar",
     ("PryorsFieldInventoryUI.cpp", "Rarities[]"): "rarity of an item card",
     ("PryorsGuildEmblem.cpp", "Colors[ColorCount]"): "emblem colour the player picks",
     ("PryorsNametags.cpp", 'TEXT("Gold")'): "name colour the player picks",
@@ -18,7 +18,7 @@ ALLOWED = {
     ("PryorsWardrobeSet.cpp", "Box("): "lamp of the wardrobe",
     ("PryorsGuildCabinet.cpp", ""): "wood and paper of the cabinet",
     ("PryorsShelf.cpp", "Burn[]"): "burnt paper",
-    ("PryorsTradeUI.cpp", "0xFFBB69"): "rarity in the old shop",
+    ("PryorsTradeUI.cpp", "PryorsPaper::RGB(0xFFB52E)"): "Legendary item rarity in the shop",
     ("PryorsPremiumStore.cpp", "constexpr uint32"): "samples of weapon finishes",
     ("PryorsArc.cpp", "ECue::Gunfire"): "approved gunfire arc for deaf players",
     ("PryorsPlantationFloor.cpp", "Amber("): "lamps on the machines",

@@ -43,7 +43,7 @@ The permanent catalogue allows featured items, events and promotions. Prevent du
 
 The player chose **2,000 Pry** on 27 December 2026. Only verified Alpha Testers may purchase this single cosmetic entitlement. No gifts, individual sales or free starter grant. Ownership survives the end of the sale. A refund revokes the whole set. Neither a saved skin preference nor joining an Alpha room proves eligibility.
 
-The set covers the Tartan Mulligan, Auroch Sturm, MK4-A, PX9-S, R-880, AWX, KA-47, MX7, GR-12, VX-9, Desert Hawk, R-38, T-45, LB-6 and G-200. The last four remain TestZone trials. No equipment, ammunition or vehicle is granted.
+The set covers the Tartan Mulligan, Auroch Sturm, MK4-A, PX9-S, R-880, AWX, KA-47, MX7, GR-12, VX-9, Desert Hawk, R-38, T-45, LB-6 and G-200. All thirteen support weapon progression. No equipment, ammunition or vehicle is granted.
 
 The local provider reserves product 9, with eligibility and publication disabled by default. Only isolated automation exercises the eligible checkout. The player approved the second pass on all 15 finishes. Owners select them in the Collection with F. The case uses its three paper slots for four offers when the bundle is available or owned. Before listing publicly, connect authoritative tester and ownership checks and verify multiplayer. A host's local profile cannot authorise a guest.
 

@@ -1,5 +1,6 @@
 """Build the value-only rules with MSVC, without starting an Unreal process."""
 import argparse
+import csv
 from pathlib import Path
 import re
 import shutil
@@ -20,6 +21,7 @@ def prepare(dest, source, overlay, live_current=False):
         (dest / name).parent.mkdir(parents=True, exist_ok=True)
         (dest / name).write_text(data, encoding="utf-8")
 
+    write("PryorsWeaponPrices.h",read("Gameplay/PryorsWeaponPrices.h"))
     # Only the visual labels depend on actors. Take design order from the game.
     equipment = "Gameplay/Equipment/Pryors"
     designs = read(equipment + "WeaponDesigns.h").split("Designs[]={", 1)[1].split("};", 1)[0]
@@ -53,7 +55,7 @@ def prepare(dest, source, overlay, live_current=False):
         house = travel[travel.index("PryorsTravel::EPlace PryorsTravel::Start"):]
         write("LocalTravel.cpp", '#include "PryorsTravel.h"\n#include "PryorsProfile.h"\n' + allowed + house)
         if live_current:
-            for name in ("Gameplay/PryorsCity.h", "Gameplay/PryorsHomeStore.h",
+            for name in ("Gameplay/PryorsCity.h", "Gameplay/PryorsEvolution.h", "Gameplay/PryorsHomeStore.h",
                          "Gameplay/PryorsHomeStore.cpp"):
                 write(Path(name).name, read(name))
         if (source / "Gameplay/Modes/Home/PryorsStorage.h").is_file():
@@ -101,6 +103,26 @@ def main():
     with tempfile.TemporaryDirectory(dir=output, prefix="journey-") as tmp:
         dest = Path(tmp)
         prepare(dest, source, args.overlay, live_current)
+        if live_current:
+            # Compile the approved migration against the real item definitions and save conversion.
+            for header in ("PryorsPlantationRules.h", "PryorsPlantationApi.h"):
+                shutil.copy(source / "Gameplay/Plantation" / header, dest)
+            ranks = {"Uncommon": 1, "Epic": 3, "Legendary": 4, "Mythic": 5}
+            legacy = {"Common": 0, "Rare": 2, "Covert": 4}
+            with (ROOT / "Docs/RarityInventory.csv").open(encoding="utf-8") as file:
+                rows = list(csv.reader(file))[1:]
+            assert len(rows) == len({tuple(row[:3]) for row in rows}) == 84
+            checks = []
+            for group, old, number, name, details, target in rows:
+                kind = int(number)
+                if group == "Field" and kind == 1:
+                    checks.append("CHECK(!Valid(T::Duffel1));")
+                    continue
+                expression = {"Field": f"Describe({kind}).Rarity",
+                              "Plantation": f"PryorsPlantation::ShapeOf({kind}).Rarity",
+                              "Weapon": f"ClampRarity({kind}-WeaponBase,{legacy[old]})"}[group]
+                checks.append(f"CHECK({expression}=={ranks[target]});")
+            (dest / "RarityChecks.inl").write_text("\n".join(checks), encoding="utf-8")
         test_file = "ProfileDisk.cpp" if args.disk else "Current.cpp" if live_current else "Journey.cpp"
         for file in ("CoreMinimal.h", test_file):
             shutil.copy(TESTS / "Journey" / file, dest)
@@ -111,7 +133,7 @@ def main():
                          "Misc/Paths.h", "Windows/WindowsHWrapper.h"):
                 (dest / name).parent.mkdir(exist_ok=True)
                 (dest / name).touch()
-            cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /Fe:journey.exe ProfileDisk.cpp PryorsFieldGrid.cpp PryorsShops.cpp"
+            cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /DMAX_uint8=255 /Fe:journey.exe ProfileDisk.cpp PryorsFieldGrid.cpp PryorsShops.cpp"
         if table_cash:
             cmd += " /DJOURNEY_TABLE_CASH"
         if args.original:
@@ -130,7 +152,7 @@ def main():
             samples = [dict(credits=200000, house=True, bica=True),
                        dict(rifle=True, pills=2, plates=1), dict(rifle=True, utility=True),
                        dict(bag=1, vest=7, rifle=True, plates=4, pills=2, credits=7301,
-                            house=True, stash=(journey_profile.Item(7, 13, 33, rarity=2),), in_bay=True)]
+                            house=True, stash=(journey_profile.Item(7, 13, 33, rarity=1),), in_bay=True)]
             samples += [dict(bag=i, vest=max(7,i+5), plates=5) for i in range(1, 6)]
             samples += [dict(duty=1798, rifle=True), dict(bag=1, plates=3, pills=2)]
             if table_cash:

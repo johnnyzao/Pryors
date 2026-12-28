@@ -758,7 +758,7 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
         int32(PryorsTrade::Syringe),int32(PryorsTrade::Cocaine),int32(PryorsTrade::RepairKit)})
         if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
     for (const auto& Item : PC.FieldEquipment)
-        if (PryorsFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=PryorsFieldGrid::Legendary)
+        if (PryorsFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=PryorsFieldGrid::Mythic)
             return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
