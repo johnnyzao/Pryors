@@ -25,6 +25,7 @@
 #include "PryorsBay.h"
 #include "PryorsTrade.h"
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
 #include "PryorsLootGesture.h"
@@ -416,7 +417,12 @@ void APryorsHUD::DrawHUD()
             if (Hover!=INDEX_NONE && Hover!=Kits.LastKitHover) Kits.Row=Hover;
             Kits.LastKitHover=Hover;
             if (Kits.View==FPryorsBlockShop::EView::Teams) PryorsFieldInventoryUI::DrawRoomTeams(Board,Width,Height,Kits.Row,*Menu);
-            else PryorsFieldInventoryUI::DrawCombatKits(Board,Width,Height,Kits.Row);
+            else
+            {
+                const float KitScale=PryorsCombatKits::ViewScale(W,H);
+                const FHUDText KitBoard{{*this,*Canvas,KitScale},MapIcons.Get()};
+                PryorsFieldInventoryUI::DrawCombatKits(KitBoard,W/KitScale,H/KitScale,Kits.Row);
+            }
         }
         else PryorsStore::Show(*Menu);
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);

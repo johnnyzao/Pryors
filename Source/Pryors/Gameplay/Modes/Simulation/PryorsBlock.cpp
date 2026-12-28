@@ -571,7 +571,7 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
                             Grid::Units(Pack,PryorsTrade::Plate),PlateStacks,
                             Grid::Used(Pack),PC->FieldPackCells(),int32(Passed));
                     }
-                    for (int32 D=0;D<WeaponDesigns::StandardCount;++D) Passed&=TestedDesigns.Contains(D);
+                    for (int32 D=0;D<WeaponDesigns::Count;++D) Passed&=TestedDesigns.Contains(D);
                     if (Passed) { CheckingDraw=true; return; }
                     UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT FAIL"));
                     FPlatformMisc::RequestExit(false);

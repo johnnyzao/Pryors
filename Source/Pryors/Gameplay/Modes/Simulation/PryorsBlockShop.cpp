@@ -435,7 +435,7 @@ int32 FPryorsBlockShop::HoverKit(const APryorsPlayerController& PC) const
     int32 W=0,H=0;
     float X=0,Y=0;
     PC.GetViewportSize(W,H);
-    const float Scale=FMath::Min(W/1152.f,H/684.f);
+    const float Scale=View==EView::CombatKits ? PryorsCombatKits::ViewScale(W,H) : FMath::Min(W/1152.f,H/684.f);
     if (Scale<=0 || !PC.GetMousePosition(X,Y)) return INDEX_NONE;
     return PryorsCombatKits::Hit(FVector2D(X-W*.5f,Y-H*.5f)/Scale,View==EView::Teams);
 }

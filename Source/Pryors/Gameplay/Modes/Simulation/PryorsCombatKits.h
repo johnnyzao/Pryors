@@ -7,7 +7,8 @@ namespace PryorsCombatKits
 {
     struct FPair { int32 Primary, Sidearm; };
     // Keep existing indices stable when carrying a selection into a TestZone room.
-    inline constexpr FPair Choices[]={{0,1},{4,1},{5,8},{7,8},{2,8},{6,8},{3,1}};
+    inline constexpr FPair Choices[]={{0,1},{4,1},{5,8},{7,8},{2,8},{6,8},{3,1},
+                                      {10,9},{11,1},{12,8}};
     inline constexpr int32 Count=UE_ARRAY_COUNT(Choices);
     inline constexpr uint8 Supplies[]={PryorsTrade::MedicKit,PryorsTrade::Pills,PryorsTrade::Syringe,
         PryorsTrade::Adrenaline,PryorsTrade::Regenerator,PryorsTrade::Plate};
@@ -27,6 +28,10 @@ namespace PryorsCombatKits
     inline constexpr float Left=-345, Pitch=65, Width=690, Height=60;
     inline constexpr float ListHeight=Pitch*Count, PanelHeight=ListHeight+194;
     inline constexpr float Top=56-PanelHeight*.5f;
+    inline float ViewScale(float W,float H)
+    {
+        return FMath::Min(W/1152.f,H/(PanelHeight+35.f));
+    }
     // Team list of a room: the four teams, Solo and Continue.
     inline constexpr int32 TeamRows=6, ContinueRow=TeamRows-1;
     inline constexpr float TeamTop=(56-Pitch*TeamRows-12)*.5f;
