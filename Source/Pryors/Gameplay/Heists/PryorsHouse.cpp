@@ -14,6 +14,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFieldCache.h"
+#include "PryorsRecords.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
 #include "PryorsPlayerState.h"
@@ -77,6 +78,9 @@ void APryorsHouse::BeginPlay()
         Box->HeistSite=SiteId;
         Boxes.Add(Box);
     }
+    // In the evidence room, against the wall behind the evidence box.
+    if (SiteId==35)
+        APryorsRecords::Create(*GetWorld(),FTransform(FVector(-448,170,0))*FTierFourLayout::Pose(GetWorld(),SiteId),this,false);
     Fill();
     for (const auto& Box : Boxes) if (Box.IsValid()) Box->SetNetDormancy(DORM_DormantAll);
     SetNetDormancy(DORM_DormantAll);
@@ -101,6 +105,7 @@ void APryorsHouse::Publish(uint8 Status)
         bLoudAlarm=Loud;
         OnRep_AlarmSound();
     }
+    if (Status==2) ToldCycle=LootCycle;
     ForceNetUpdate();
 }
 

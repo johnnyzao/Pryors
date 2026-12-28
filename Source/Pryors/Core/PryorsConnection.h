@@ -100,6 +100,14 @@ public:
     FString LastSavedBase;
     TSharedPtr<class FPryorsVaultSession> VaultSession;
     bool bVaultRejected=false;
+    // Their own file is complete and waits at the police station. Only its owner knows.
+    UPROPERTY(Replicated)
+    bool bFileWaiting=false;
+    // Archive whose drawer this player is opening. On their own machine only.
+    TWeakObjectPtr<class APryorsRecords> RecordsHeld;
+    // The same archive on the server, so that whatever lets go of furniture lets go of it too.
+    TWeakObjectPtr<class APryorsRecords> RecordsOpening;
+    void LetGoOfRecords();
     int32 VaultPicks=0;
     int32 VaultSale=0;
     UFUNCTION(Server,Reliable) void ServerVaultResult(int32 Operation,bool Saved);
@@ -197,6 +205,9 @@ public:
     const TArray<FPryorsFieldItem>& SeizablePack() const { return FieldPack; }
     const TArray<FPryorsFieldItem>& EquippedKit() const { return FieldEquipment; }
     bool GrantHeistItem(uint8 Kind);
+    // The item that stands for a police file. Zero without space in the backpack.
+    int32 GrantPoliceFile();
+    void RemovePoliceFile(int32 Item);
     // Puts one box of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
     bool GrantFieldAmmo(int32 Ammo);
     // The same stack from the TestZone shop. A guest asks the server.
@@ -235,6 +246,8 @@ public:
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
     // One press empties a shelf into the backpack, up to the cash limit, or takes one bar of a gold cart.
     UFUNCTION(Server,Reliable) void ServerEmptyShelf(class APryorsFieldCache* Shelf,int32 ProductId=0);
+    // The use key on the police archive, held or let go.
+    UFUNCTION(Server,Reliable) void ServerRecords(class APryorsRecords* Cabinet,bool bDown);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     // Moves only part of a stack.
     UFUNCTION(Server,Reliable) void ServerFieldSplit(int32 Request,int32 Item,uint8 Zone,int32 Cell,int32 Count);

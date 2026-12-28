@@ -9,7 +9,7 @@ namespace PryorsTrust
 {
     // Ksum's jobs, in the order he offers them. The numbers are BayHeists::Missions::Job.
     constexpr int KsumJobs[]={1,3,2};
-    constexpr int JobCount=3, Gain=2, Loss=2, Limit=30, Lines=3;
+    constexpr int JobCount=3, Gain=2, Loss=2, Limit=30, Lines=3, Shares=3;
 
     enum EMark : int { Offered, Taken, Done, Failed, Refused, MarkCount };
     constexpr bool IsKsum(int Job)
@@ -32,6 +32,9 @@ namespace PryorsTrust
         int Notes=0;
         FNews News[Lines];
         int Fresh=0;
+        // Told about this police file, online only: the last share of the wharf (0 to Shares) and that it can be stolen.
+        int Share=0;
+        bool bReady=false;
 
         int Offer() const { return !Taken && Waiting ? Queue[0] : 0; }
         // Somebody is on the line: news to give, or a job to offer.
@@ -101,6 +104,8 @@ namespace PryorsTrust
             for (int I=0;I<Notes;++I) { Add(Page[I].Job); Add(Page[I].Mark); }
             Add(Fresh);
             for (int I=0;I<Fresh;++I) { Add(News[I].Job); Add(News[I].bDone); Add(News[I].Change); }
+            Add(Share);
+            Add(bReady);
             return Out;
         }
         // False leaves this contact as it was.
@@ -153,6 +158,8 @@ namespace PryorsTrust
                 Next.News[I].bDone=Take(0,1)!=0;
                 Next.News[I].Change=Take(-Loss,Gain);
             }
+            // A line written before these calls ends here.
+            if (bOk && At<Count) { Next.Share=Take(0,Shares); Next.bReady=Take(0,1)!=0; }
             if (!bOk || At!=Count) return false;
             *this=Next;
             return true;

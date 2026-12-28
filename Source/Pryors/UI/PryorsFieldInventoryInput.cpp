@@ -4,6 +4,7 @@
 #include "PryorsPracticeCargo.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
+#include "Heists/PryorsRecords.h"
 #include "PryorsInteraction.h"
 #include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
@@ -13,6 +14,7 @@
 #include "PryorsLootReveal.h"
 #include "PryorsRoles.h"
 #include "PryorsFieldInventoryUI.h"
+#include "PryorsMugshot.h"
 #include "PryorsTide.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -77,7 +79,8 @@ namespace
         return Entry.Get();
     }
 
-    FItem Card(const FPryorsFieldItem& Item)
+    // World is only needed for the portrait of a police file.
+    FItem Card(const FPryorsFieldItem& Item,const UWorld* World=nullptr)
     {
         const auto Def=Describe(Item.Kind);
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
@@ -96,6 +99,8 @@ namespace
             else if (Item.Kind>=132 && Item.Kind<=137) Result.IconAxis=34.f;
             else Result.IconAxis=38.f;
         }
+        if (Item.Kind==PoliceFile)
+            if (auto* Portrait=PryorsMugshot::Icon(World,Item.Id)) Result.Icon=Portrait;
         if (Item.Kind==Cash)
         {
             Result.bCash=true;
@@ -1251,6 +1256,12 @@ void APryorsPlayerController::FieldSweepTick()
     }
 }
 
+void APryorsPlayerController::LetGoOfRecords()
+{
+    if (auto* Cabinet=RecordsHeld.Get()) ServerRecords(Cabinet,false);
+    RecordsHeld.Reset();
+}
+
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
     if (Args.Event==IE_Released && Args.Key==EKeys::LeftMouseButton) EndFieldSweep();
@@ -1547,6 +1558,12 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 ServerUseJeweller(State->Revision,Slot);
                 return true;
             }
+        if (auto* Cabinet=FieldOpen() ? nullptr : APryorsRecords::Nearby(Runner))
+        {
+            RecordsHeld=Cabinet;
+            ServerRecords(Cabinet,true);
+            return true;
+        }
         int32 ProductId=0;
         if (auto* Box=APryorsFieldCache::Nearby(Runner,&ProductId))
         {

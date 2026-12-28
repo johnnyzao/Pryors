@@ -1,5 +1,33 @@
 [
   {
+    "item": "Adrenaline",
+    "target": "Art/Clay/HUD/Inventory/T_Field_22",
+    "file": "Textures/T_Field_22.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Adrenaline",
+    "target": "Art/Clay/HUD/Inventory/T_Field_22_Card",
+    "file": "Textures/T_Field_22_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Regenerator",
+    "target": "Art/Clay/HUD/Inventory/T_Field_23",
+    "file": "Textures/T_Field_23.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Regenerator",
+    "target": "Art/Clay/HUD/Inventory/T_Field_23_Card",
+    "file": "Textures/T_Field_23_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Armor plate",
     "target": "Equipment/ArmorPlate/V3Adaptive/T_Field_19",
     "file": "Textures/T_Field_19.png",
@@ -269,6 +297,13 @@
     "item": "White bridge",
     "target": "Art/Clay/HUD/Inventory/T_Field_137",
     "file": "Textures/T_Field_137.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Police file",
+    "target": "Art/Clay/HUD/Inventory/T_Field_138",
+    "file": "Textures/T_Field_138.png",
     "width": 256,
     "height": 256
   },
@@ -1019,34 +1054,6 @@
     "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_5",
     "file": "Textures/T_Weapon_AWX_5.png",
     "width": 512,
-    "height": 256
-  },
-  {
-    "item": "Adrenaline",
-    "target": "Art/Clay/HUD/Inventory/T_Field_22",
-    "file": "Textures/T_Field_22.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Adrenaline",
-    "target": "Art/Clay/HUD/Inventory/T_Field_22_Card",
-    "file": "Textures/T_Field_22_Card.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Regenerator",
-    "target": "Art/Clay/HUD/Inventory/T_Field_23",
-    "file": "Textures/T_Field_23.png",
-    "width": 256,
-    "height": 256
-  },
-  {
-    "item": "Regenerator",
-    "target": "Art/Clay/HUD/Inventory/T_Field_23_Card",
-    "file": "Textures/T_Field_23_Card.png",
-    "width": 256,
     "height": 256
   },
   {

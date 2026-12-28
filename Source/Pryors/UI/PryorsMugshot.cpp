@@ -447,6 +447,12 @@ namespace PryorsMugshot
             return &Print;
         }
 
+        FPrint* Find(const UWorld* World,int32 Item)
+        {
+            const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr;
+            const auto* Folder=State ? State->FindFolder(Item) : nullptr;
+            return Folder ? RequestPrint(Folder->Look,Folder->Name,false) : nullptr;
+        }
     }
 
     UTexture* Newspaper(const TArray<uint8>& Street)
@@ -455,4 +461,14 @@ namespace PryorsMugshot
         return Print ? Print->Portrait.Get() : nullptr;
     }
 
+    UTexture* Icon(const UWorld* World,int32 Item)
+    {
+        const auto* Print=Find(World,Item);
+        return Print ? Print->Icon.Get() : nullptr;
+    }
+    UTexture* Cover(const UWorld* World,int32 Item)
+    {
+        const auto* Print=Find(World,Item);
+        return Print ? Print->Cover.Get() : nullptr;
+    }
 }

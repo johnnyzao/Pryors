@@ -36,6 +36,12 @@ public:
     void Trust(APryorsPlayerController& Player,bool bDone);
     void Leave(APryorsPlayerController& Player);
 
+    // The police file (Docs/Wipe.md). It is an item of the backpack like any other, and the service knows who has it.
+    // False when it is not there or does not fit. Number is that of the stolen file.
+    bool TakeFile(APryorsPlayerController& Player,int32& Number);
+    void Arrested(APryorsPlayerController& Player);
+    // Leaving: one's own file goes back to the station and somebody else's leaves with the player.
+    void KeepFiles(APryorsPlayerController& Player);
 
 private:
     struct FVisit
@@ -48,7 +54,15 @@ private:
         int32 Sale=0,Net=0;     // sold since the last message, and what the player got from it
         TArray<TSharedPtr<FJsonValue>> Events;
         double SavedAt=0;
+        bool bFile=false;       // complete, with something chosen to keep, and still at the station
         int32 Number=1;         // of the current file
+    };
+    struct FFile
+    {
+        FString Owner;
+        int32 Item=0;
+        TWeakObjectPtr<APryorsPlayerController> Holder;
+        double Ground=0;        // since when nobody has it
     };
     struct FArrival { TWeakObjectPtr<APryorsPlayerController> Who; FString Id,Ticket,Challenge; };
     // Kept on disk until the service answers. The same number again changes nothing there.
@@ -57,6 +71,7 @@ private:
     TMap<TWeakObjectPtr<APryorsPlayerController>,FVisit> Visits;
     TSet<TWeakObjectPtr<APryorsPlayerController>> Opening;
     TArray<FMessage> Queue;
+    TArray<FFile> Files;
     TArray<FArrival> Arrivals;
     FString Key,Folder;
     FString Address;        // where the players reach this server. Without it the city is not announced
@@ -71,11 +86,15 @@ private:
     void Open(const FArrival& Next);
     bool Inside(const FString& Id) const;
     bool Unsent(const FString& Id) const;
+    bool Exists(int32 Item) const;
     void Answer(int32 Code,const TSharedPtr<FJsonObject>& Json);
     void Push(const TArray<TSharedPtr<FJsonValue>>& Players,bool bFirst=false);
     TSharedPtr<FJsonValue> Entry(APryorsPlayerController& Player,FVisit& Visit,bool bClose);
     void Begin(APryorsPlayerController& Player,const FString& Id,const TSharedPtr<FJsonObject>& Json);
     void Reject(const FString& Id);
+    void FollowFiles();
+    void FileEvent(APryorsPlayerController& Player,const TCHAR* Type,const FString& Owner,bool bArrested=false);
+    void ForgetFile(const FString& Owner,bool bStation);
     void Post(const FString& Path,const TSharedPtr<FJsonObject>& Body,TFunction<void(int32,const TSharedPtr<FJsonObject>&)> Done) const;
     static void Event(FVisit& Visit,const TCHAR* Type,TFunctionRef<void(FJsonObject&)> Fill);
 };

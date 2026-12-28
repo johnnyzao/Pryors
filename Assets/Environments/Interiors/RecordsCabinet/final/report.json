@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_RecordsCabinet_Body_LOD0": 436,
+  "SM_RecordsCabinet_Drawer_LOD0": 182,
+  "SM_RecordsCabinet_File_LOD0": 14,
+  "total": 632,
+  "size_cm": [
+   62.6,
+   92.0,
+   137.4
+  ]
+ },
+ "LOD1": {
+  "SM_RecordsCabinet_Body_LOD1": 164,
+  "SM_RecordsCabinet_Drawer_LOD1": 74,
+  "SM_RecordsCabinet_File_LOD1": 14,
+  "total": 252,
+  "size_cm": [
+   62.6,
+   92.0,
+   137.4
+  ]
+ },
+ "LOD2": {
+  "SM_RecordsCabinet_Body_LOD2": 68,
+  "SM_RecordsCabinet_Drawer_LOD2": 8,
+  "SM_RecordsCabinet_File_LOD2": 4,
+  "total": 80,
+  "size_cm": [
+   62.6,
+   92.0,
+   137.4
+  ]
+ }
+}

@@ -143,7 +143,7 @@ void TestTick(APlayerController& PC,APryorsCharacter& Self)
             if (auto* GS=World->GetGameState<APryorsGameState>(); GS && GS->Block) GS->Block->bPaused=true;
             for (auto* B:Bots)
                 if (const auto* PS=B->GetPlayerState<APryorsPlayerState>())
-                    UE_LOG(LogTemp,Display,TEXT("PRYORS_NAMETAG bot=%d name=%s guild=%s look=%d"),B->BotNumber,*PS->GetPlayerName(),*PS->GuildTag,PS->GuildLook);
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_NAMETAG bot=%d name=%s guild=%s look=%d burned=%d"),B->BotNumber,*PS->GetPlayerName(),*PS->GuildTag,PS->GuildLook,PS->Burned);
             Done=0;
         }
         const int32 Index=int32((Now-Begin)/2.0);

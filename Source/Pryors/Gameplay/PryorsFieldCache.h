@@ -103,6 +103,13 @@ public:
     UPROPERTY(ReplicatedUsing=OnRep_Kind)
     uint8 Kind=House;
     TArray<FPryorsFieldItem> Stock;
+    // Police file sticking out of a dropped bag, by its item number, or zero.
+    UPROPERTY(ReplicatedUsing=OnRep_Folder)
+    int32 Folder=0;
+    // Server: after the contents of a dropped bag change.
+    void ShowFolder();
+    UFUNCTION()
+    void OnRep_Folder();
 
     // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
     bool IsShelf() const;

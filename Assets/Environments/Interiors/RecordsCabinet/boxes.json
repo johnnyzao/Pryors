@@ -1,0 +1,41 @@
+{
+  "id": "RecordsCabinet",
+  "name": "Arquivo da Polícia",
+  "size": [
+    92,
+    62.6,
+    137.4
+  ],
+  "boxes": [
+    {
+      "name": "Case_00",
+      "group": "fixed",
+      "center": [
+        -0.7,
+        0,
+        67
+      ],
+      "size": [
+        60.6,
+        92,
+        134
+      ],
+      "material": "body"
+    },
+    {
+      "name": "Drawer_01",
+      "group": "drawer",
+      "center": [
+        30.1,
+        -22.8,
+        86
+      ],
+      "size": [
+        1,
+        43.2,
+        30.4
+      ],
+      "material": "face"
+    }
+  ]
+}

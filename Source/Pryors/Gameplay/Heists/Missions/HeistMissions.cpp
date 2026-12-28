@@ -17,6 +17,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsPort.h"
 #include "PryorsRoles.h"
+#include "PryorsProgress.h"
 #include "PryorsTrust.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
@@ -798,6 +799,7 @@ void UHeistMissions::Tell(EOutcome Outcome)
 {
     if (Run) ResolveCampaign(Run->Task,Outcome==JobDone);
     if (!Run || !PryorsTrust::IsKsum(Run->Task)) return;
+    if (auto* Online=UPryorsProgress::Of(GetWorld()); Online && Outcome!=JobDropped) Online->Trust(*Controller(),Outcome==JobDone);
     ClientOutcome(uint8(Run->Task),Outcome);
 }
 

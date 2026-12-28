@@ -51,6 +51,8 @@ namespace PryorsShelf
         float Pressed=-1;       // seconds of F held down
         float Clock=0;          // seconds of the fire
         bool bFailed=false;     // the vault was busy and nothing burned
+        bool bPlan=false;       // online: only choosing what stays, before stealing the file
+        TSharedPtr<int32> Answer;   // online: 0 while the service answers, then 1 or -1
         bool bMoved=false;      // another object was chosen in this frame
         TSharedPtr<FPad> Pad;
         TArray<FCue,TInlineAllocator<4>> Cues;

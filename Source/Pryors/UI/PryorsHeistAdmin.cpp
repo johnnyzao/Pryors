@@ -3,6 +3,7 @@
 #include "PryorsConnection.h"
 #include "PryorsFieldCache.h"
 #include "PryorsGameMode.h"
+#include "PryorsProgress.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Missions/HeistMissions.h"
 #include "Heists/Missions/MissionRules.h"
@@ -42,8 +43,7 @@ namespace PryorsHeistAdmin
 
     static bool IsItem(int32 Kind)
     {
-        return Kind == Grid::Silk || Kind == Grid::Watch || Grid::IsPracticeKey(Kind) ||
-            Grid::IsGrocery(Kind) ||
+        return Kind == Grid::Silk || Kind == Grid::Watch || Grid::IsPracticeKey(Kind) || Grid::IsElectronicsGoods(Kind) || Grid::IsGrocery(Kind) || (Kind >= Grid::PoliceFile && Kind <= Grid::GateAlarm) ||
             (Kind >= BayHeists::PickKind && Kind <= Jobs::FirstPainting + 2 &&
              Kind != BayHeists::DispatchCodeKind && Grid::Valid(uint8(Kind)));
     }
@@ -115,7 +115,9 @@ namespace PryorsHeistAdmin
         {
             const uint8 Kind = uint8(Index - Item);
             if (!PC.FieldReady()) Menu.Status = TEXT("Enter a city or TestZone to use the backpack.");
-            else if (PC.GrantHeistItem(Kind))
+            // Online the only police files are those of the station.
+            else if (Kind == Grid::PoliceFile && UPryorsProgress::Of(World)) return;
+            else if (Kind == Grid::PoliceFile ? PC.GrantPoliceFile() != 0 : PC.GrantHeistItem(Kind))
                 Menu.Status = FString::Printf(TEXT("Added to the backpack: %s"), *Grid::Describe(Kind).Name);
             else Menu.Status = TEXT("Backpack full");
         }

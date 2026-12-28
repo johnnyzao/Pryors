@@ -653,6 +653,7 @@ static bool IsPing(const FKey& Key)
 void APryorsPlayerController::SetMapOpen(bool bOpen)
 {
     bMapOpen=bOpen;
+    if (bOpen) LetGoOfRecords();
     if (!bOpen) PryorsHUDCanvas::ResetHeistMap(*this);
     if (bOpen)
     {
@@ -693,6 +694,8 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             MenuKeys.Remove(Key);
             return true;
         }
+        // Before the menus take the key, or the drawer would go on opening by itself.
+        if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key)) LetGoOfRecords();
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
@@ -877,6 +880,7 @@ void APryorsPlayerController::SetSettingsOpen(bool bOpen)
 {
     const bool bWas=bSettingsOpen;
     bSettingsOpen=bOpen;
+    if (bOpen) LetGoOfRecords();
     // The page stays as it is while the door shuts over it.
     if (bOpen) SettingsPanel.Open(PryorsSettingsPanel::EContext::Match);
     else SettingsPanel.Release();

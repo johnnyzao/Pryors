@@ -30,6 +30,8 @@ public:
     double CamerasOffUntil=0;
     // Only stock generated during this cycle can advance a mission.
     uint64 LootCycle=0;
+    uint64 ToldCycle=0;     // the last stock whose robbery reached the police
+    bool Told() const { return ToldCycle && ToldCycle==LootCycle; }
     TMap<int32,int32> OriginalUnits;
     // At most one mission prop per house (wardrobe or warehouse pallet).
     TWeakPtr<FHeistMissionReservation> MissionProp;

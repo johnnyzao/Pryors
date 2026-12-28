@@ -10,6 +10,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFont
 
 HERE = Path(__file__).resolve().parent
+HEAT = [int(v) for v in re.findall(r',(\d+)\}', re.search(r'Steps\[\]=\{(.+)\};', (HERE.parents[4] / 'Source/Pryors/Online/PryorsHeatRules.h').read_text(encoding='utf-8'))[1])][1:]
 HAND = 'C:/Windows/Fonts/segoescb.ttf'
 cash = lambda n: f'{n:,}'.replace(',', ' ')
 # In the order of PryorsTrust::KsumJobs.
@@ -20,6 +21,7 @@ LINES = [
      ('Mãos leves', 'Limpar uma casa, sem alarme', '')],
     [('Shopping List', 'Cash, lockpick, silk: 3 places', ''),
      ('Lista de compras', 'Notas, gazua, seda: 3 sítios', '')]]
+FILE = [('Your file', 'Police Station, archive', '24 of 24 charges'), ('O teu ficheiro', 'Esquadra, arquivo', '24 de 24 acusações')]
 
 
 def write(draw, x, y, text, px, limit=0):
@@ -31,19 +33,23 @@ def write(draw, x, y, text, px, limit=0):
 
 
 def ink():
-    page = Image.new('L', (1024, 512))
+    page = Image.new('L', (1024, 1024))
     draw = ImageDraw.Draw(page)
-    for row, job in enumerate(LINES):
+    for row, job in ((0, LINES[0]), (1, LINES[1]), (2, LINES[2]), (4, FILE)):
         for column, (name, what, pay) in enumerate(job):
             x, y = column * 512 + 4, row * 128
             write(draw, x, y + 27, name, 44, 500)
             write(draw, x, y + 72, what, 28, 500)
             write(draw, x, y + 108, pay, 28, 500)
-    write(draw, 4, 384 + 48, 'KSUM', 65)
+    write(draw, 4, 384 + 48, 'KSUM', 65, 248)
+    for column, text in enumerate(('Wharf keeps', 'O cais fica com')):
+        write(draw, 516 + column * 256, 404, text, 29, 248)
+    for column, percent in enumerate(HEAT):
+        write(draw, 516 + column * 100, 452, f'{percent}%', 41, 92)
     white = Image.new('RGBA', page.size, (255, 255, 255, 0))
     white.putalpha(page)
     white.save(HERE / 'T_PhoneInk.png')
-    (HERE / 'ink.json').write_text(json.dumps(dict()) + '\n', encoding='utf-8')
+    (HERE / 'ink.json').write_text(json.dumps(dict(wharf=HEAT)) + '\n', encoding='utf-8')
 
 
 def desk():

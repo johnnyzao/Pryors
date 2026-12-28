@@ -23,7 +23,7 @@
 #include "PryorsConnection.h"
 #include "PryorsContact.h"
 #include "PryorsFieldCache.h"
-
+#include "Heists/PryorsRecords.h"
 #include "PryorsTestTown.h"
 #include "PryorsCedarEstate.h"
 #include "PryorsElectronics.h"
@@ -351,6 +351,13 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     {
         if (TownFurniture.IsEmpty()) PryorsElectronics::Build(GM);
         const auto& Piece=Pieces[TownFurniture.Num()];
+        // The police archive is not loot: it opens for everybody here and never needs a refill.
+        if (Piece.Model==PryorsTestTown::Records)
+        {
+            APryorsRecords::Create(*GM.GetWorld(),FTransform(FRotator(0,Piece.Yaw,0),Origin+Piece.At),nullptr,true);
+            TownFurniture.Add(nullptr);
+            return;
+        }
         auto* Box=APryorsFieldCache::Create(*GM.GetWorld(),APryorsFieldCache::Crate,Origin+Piece.At,
             PryorsHeistAdmin::PieceName(Piece.Model),{},FRotator(0,Piece.Yaw,0));
         if (Box)

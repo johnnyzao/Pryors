@@ -50,6 +50,15 @@ int main()
         FContact D=C;
         assert(!D.Decode(Bad) && D.Encode()==C.Encode());
     }
+    // What he told about the police file is saved, and a line written before that still opens.
+    {
+        FContact D=C;
+        D.Share=Shares; D.bReady=true;
+        Check(D);
+        FContact Old;
+        assert(Old.Decode("1,4,4,0,0,0,0") && Old.Trust==4 && !Old.Share && !Old.bReady);
+        assert(!Old.Decode("1,4,4,0,0,0,0,4,0") && !Old.Decode("1,4,4,0,0,0,0,1") && Old.Trust==4);
+    }
     std::mt19937 Dice(7);
     for (int Run=0;Run<2000;++Run)
     {

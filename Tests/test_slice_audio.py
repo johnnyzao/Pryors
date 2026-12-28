@@ -52,18 +52,69 @@ class SliceBank(unittest.TestCase):
         self.bank_in_table('WeaponGesture', 4)
 
     def test_drawer_opening(self):
-        """One slide per take, matching its package and reachable from the code."""
+        """One slide per take, plus the file in the police archive, matching their packages and reachable from the code."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Mobiliário']
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, {'Drawer_A', 'Drawer_B'})
+        takes = {'Drawer_A': (38400, 1), 'Drawer_B': (38400, 1), 'Drawer_Records': (57600, 2)}
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(takes))
         for row in rows:
             package = ROOT / row['Pacote Unreal']
+            frames, sounds = takes[package.stem]
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
-                self.assertEqual(clip.getnframes(), 38400)
-                self.assertEqual(self.sounds(clip.readframes(38400)), 1)
+                self.assertEqual(clip.getnframes(), frames)
+                self.assertEqual(self.sounds(clip.readframes(frames)), sounds)
         self.assertIn('Audio/Furniture/', (ROOT / 'Source/Pryors/Audio/PryorsSfx.cpp').read_text(encoding='utf-8'))
+
+    def test_house_siren(self):
+        """The siren of a house under raid: one loop without a step where it repeats, matching its package."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            row, = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Assalto à casa']
+        self.assertEqual(hashlib.sha256((ROOT / row['Pacote Unreal']).read_bytes()).hexdigest(), row['SHA256 do pacote'])
+        with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+            self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+            data = memoryview(clip.readframes(clip.getnframes())).cast('h')
+        self.assertLessEqual(abs(data[0] - data[-1]), max(abs(a - b) for a, b in zip(data, data[1:])))
+        self.assertIn('Audio/House/', (ROOT / 'Source/Pryors/Audio/PryorsSfx.cpp').read_text(encoding='utf-8'))
+
+    def test_hacking_screen(self):
+        """Two takes for a hit, a mistake and a destroyed firewall, short, matching their packages and reachable from the code."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Ecrã do hacking']
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, {f'Hack_{cue}_{i}' for cue in ('Hit', 'Miss', 'Break') for i in (1, 2)})
+        for row in rows:
+            self.assertEqual(hashlib.sha256((ROOT / row['Pacote Unreal']).read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertLessEqual(clip.getnframes(), 24000)
+        self.assertIn('Audio/Hack/', (ROOT / 'Source/Pryors/Audio/PryorsHackAudio.cpp').read_text(encoding='utf-8'))
+
+    def test_street_and_lift(self):
+        """The lift, the doors and the ambience of My Base: every take matches its package, only the three loops are stereo, and the code names the banks."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] in ('Elevador da plantação', 'Portas da casa', 'Som de ambiente do bairro')]
+        self.assertEqual(len(rows), 5 + 2 + 27)
+        code = (ROOT / 'Source/Pryors/Audio/PryorsHomeAudio.cpp').read_text(encoding='utf-8')
+        for row in rows:
+            name, loop = Path(row['Fonte WAV']).stem, row['Ciclo'] == 'Sim'
+            self.assertEqual(hashlib.sha256((ROOT / row['Pacote Unreal']).read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (2 if loop else 1, 2, 48000))
+            self.assertIn(f'TEXT("{name.split("_")[1] if name[-1].isdigit() else name}")', code)
+
+    def test_gate(self):
+        """The gate of a plot and its box: ten mono takes matching their packages, all named by the code."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Portão do lote']
+        self.assertEqual(len(rows), 10)
+        code = ''.join((ROOT / f'Source/Pryors/Audio/Pryors{name}Audio.cpp').read_text(encoding='utf-8') for name in ('Home', 'Hack'))
+        for row in rows:
+            name = Path(row['Fonte WAV']).stem
+            self.assertEqual(hashlib.sha256((ROOT / row['Pacote Unreal']).read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+            self.assertIn(f'TEXT("{name[:-2] if name[-2] == "_" else name}")', code)
 
     def test_kill_cue(self):
         """Two stereo takes of the knock and of the kill, matching their packages and reachable from the code."""

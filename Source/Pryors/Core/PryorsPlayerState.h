@@ -42,6 +42,8 @@ public:
     UPROPERTY(Replicated) FString GuildTag;
     UPROPERTY(Replicated) int32 GuildLook = -1;
     UFUNCTION(Server,Reliable) void ServerGuild(const FString& Tag,int32 Look);
+    // Marks of the burned files under the name, as PryorsRecord::FFile::Burned. Only the server writes them.
+    UPROPERTY(Replicated) uint8 Burned = 0;
     // Server only: tag and emblem came signed in the guild squad ticket. ServerGuild must not replace them.
     bool bGuildSigned = false;
 };

@@ -26,6 +26,7 @@
 #include "PryorsTrade.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsFieldCache.h"
+#include "Heists/PryorsRecords.h"
 #include "PryorsLootGesture.h"
 #include "PryorsMarket.h"
 #include "PryorsLootReveal.h"
@@ -826,6 +827,29 @@ void APryorsHUD::DrawHUD()
                 else Offer(At,Action);
                 return;
             }
+        if (GS->Block && Menu->SaleStart<0)
+            if (const int32 Slot=APryorsMarket::Nearby(*P); Slot!=INDEX_NONE)
+            {
+                Offer(APryorsMarket::Focus(Slot),PryorsFieldGrid::Describe(APryorsMarket::Kind(Slot)).Name);
+                return;
+            }
+        if (GS->Block && Menu->SaleStart<0)
+            if (const auto* LoosePiece=APryorsJewellerDisplay::Nearby(*P))
+            {
+                Offer(LoosePiece->Focus(),PryorsFieldGrid::Describe(LoosePiece->ItemKind()).Name);
+                return;
+            }
+        if (const auto* Cabinet=APryorsRecords::Nearby(*P))
+        {
+            constexpr double Wait=APryorsRecords::Seconds;
+            if (!Cabinet->Opener) Offer(Cabinet->Handle(),TEXT("Steal your file"),Wait);
+            else if (Cabinet->Opener==P && Cabinet->OpeningUntil>0)
+            {
+                const double End=Now+Cabinet->OpeningUntil-GS->GetServerWorldTimeSeconds();
+                Progress(PryorsText::Show(TEXT("Your file")),End-Wait,End,Sand);
+            }
+            return;
+        }
         int32 ProductId=0;
         if (const auto* Cache=APryorsFieldCache::Nearby(*P,&ProductId))
         {

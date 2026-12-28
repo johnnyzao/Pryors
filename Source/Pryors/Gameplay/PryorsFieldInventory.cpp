@@ -1,8 +1,7 @@
 #include "PryorsPracticeCargo.h"
 #include "PryorsConnection.h"
 #include "PryorsHomeMode.h"
-#include "PryorsOnline.h"
-
+#include "PryorsProgress.h"
 #include "PryorsMaps.h"
 #include "PryorsRules.h"
 #include "PryorsRoles.h"
@@ -19,6 +18,7 @@
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
+#include "Heists/PryorsRecords.h"
 #include "PryorsLootReveal.h"
 #include "PryorsCashRules.h"
 #include "PryorsBay.h"
@@ -715,6 +715,7 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
     if (auto* Box=Cast<APryorsFieldCache>(Target))
     {
         FieldSubtitle=Box->Title;
+        Box->ShowFolder();
         const uint8 Status=Box->Stock.IsEmpty() ? 2 : 1;
         if ((Box->FurnitureIndex!=INDEX_NONE || Box->HeistSite<=-2) && Box->FurnitureState!=Status) Box->SetFurnitureState(Status);
         Box->Search();
@@ -1179,13 +1180,50 @@ bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
 {
     const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
     const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
-    if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) || Kind==109 || Kind==PryorsFieldGrid::PoliceFile || (Kind>PryorsFieldGrid::GateAlarm && !bPracticeKey)) return false;
+    const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
+    if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) ||
+        Kind==109 || Kind==PryorsFieldGrid::PoliceFile || (Kind>PryorsFieldGrid::GateAlarm && !bPracticeKey)) return false;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
     if (!Game || !AddUnits(FieldPack,Kind,1,bTopUpKit,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
+}
+
+int32 APryorsPlayerController::GrantPoliceFile()
+{
+    auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (!Game || !bFieldReady) return 0;
+    const FPryorsFieldItem Item{Game->AllocateFieldItem(),PoliceFile,0,false};
+    if (!Insert(FieldPack,Item,INDEX_NONE,FieldPackCells())) return 0;
+    if (auto* State=GetWorld()->GetGameState<APryorsGameState>())
+    {
+        // The portrait is the one of this moment. Changing clothes later does not change what the police have.
+        const auto* Identity=GetPlayerState<APryorsPlayerState>();
+        FPryorsPoliceFolder Folder;
+        Folder.Item=Item.Id;
+        if (Identity)
+        {
+            Folder.Name=Identity->GetPlayerName();
+            Folder.Look=Identity->Street;
+            if (Folder.Look.IsEmpty()) Folder.Look=PryorsStreet::Pack(PryorsStreet::Hero(Identity->GetPlayerId()%PryorsStreet::Heroes));
+        }
+        // Practice has no service to take a file out of the match.
+        while (State->Folders.Num()>=32) State->Folders.RemoveAt(0);
+        State->Folders.Add(MoveTemp(Folder));
+        State->ForceNetUpdate();
+    }
+    ForceNetUpdate();
+    return Item.Id;
+}
+
+void APryorsPlayerController::RemovePoliceFile(int32 Item)
+{
+    if (!Find(FieldPack,Item)) return;
+    Remove(FieldPack,Item);
+    for (int32& Key : FieldShortcuts) if (Key==Item) Key=0;
+    ForceNetUpdate();
 }
 
 bool APryorsPlayerController::GrantMissionPicks(int32 Count)
@@ -1550,7 +1588,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
     FieldPack.RemoveAll([bDrop](const FPryorsFieldItem& Item)
-        { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind))); });
+        { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind) && Item.Kind!=PoliceFile)); });
     if (Runner && FieldEquipment.ContainsByPredicate([&](const FPryorsFieldItem& Item)
         { return LoseMount(Item) && IsVest(Item.Kind); }))
         Runner->SetPlateVest(0,true);
@@ -1626,6 +1664,11 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
 
 // No client ever asks with this number, so its window stays closed.
 static constexpr int32 QuietRequest=-1;
+
+void APryorsPlayerController::ServerRecords_Implementation(APryorsRecords* Cabinet,bool bDown)
+{
+    if (Cabinet && (!bDown || (!FieldAuthorityMode && !OpeningFurniture.IsValid()))) Cabinet->Hold(*this,bDown);
+}
 
 void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf,int32 ProductId)
 {
@@ -1818,6 +1861,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const bool bFromDrawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar && Searched;
     ON_SCOPE_EXIT
     {
+        if (Searched && LootKind==PoliceFile) Searched->ShowFolder();
         if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
         if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind);

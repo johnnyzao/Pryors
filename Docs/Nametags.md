@@ -17,6 +17,11 @@
   - Enters in 0.16 s, dropping from 1.4× with a small bounce.
   - Stays another 0.3 s after the aim leaves.
   - Exits in 0.2 s, only fading.
+- **Marks of burned files:** coloured icons in a row under the name, in place of the paint drips (chosen by the user on 24 December 2026, [preview](../.runtime/previews/pryors-marca-nome-01/index.html), number 4).
+  - Orange flame for the first file, lilac crossed-out eye for Ghost and light blue wheel for Driver. Each new theme needs its own icon and colour, never the green of friends or the red of enemies.
+  - They tell standing only. Online the match server takes them from the service. No player can claim them, so rooms outside our servers show none.
+  - Half of the TestZone bots carry random ones.
+  - Compiled without opening the game. The look and the network are still to be checked there.
 - **Scale with distance:** `clamp(1,15 − d·0,012, 0,6, 1,1)`, with `d` in metres.
 - **Colour vision:** swaps the colours for a preset. The enemy becomes a triangle and the friend a ring.
 

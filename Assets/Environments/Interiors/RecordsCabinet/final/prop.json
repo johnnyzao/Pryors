@@ -1,0 +1,102 @@
+{
+ "id": "RecordsCabinet",
+ "title": "Arquivo da Polícia",
+ "family": "SteelProps",
+ "sheet": "../../../Shared/SteelProps",
+ "atlas": 1024,
+ "size_cm": [
+  92,
+  62.6,
+  137.4
+ ],
+ "mount": "floor",
+ "budget": 1200,
+ "content": "Interiors",
+ "bevel_m": 1.2,
+ "moves": {
+  "Drawer": {
+   "offset_cm": [
+    46,
+    0,
+    0
+   ],
+   "label": "Gaveta"
+  },
+  "File": {
+   "parent": "Drawer",
+   "label": "Cadastro"
+  }
+ },
+ "meshes": {
+  "": {
+   "collision": [
+    {
+     "centre_cm": [
+      -0.7,
+      0,
+      67
+     ],
+     "size_cm": [
+      60.6,
+      92,
+      134
+     ]
+    }
+   ]
+  },
+  "_Body": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      -0.7,
+      0,
+      67
+     ],
+     "size_cm": [
+      60.6,
+      92,
+      134
+     ]
+    }
+   ]
+  },
+  "_Drawer": {
+   "parts": [
+    "Drawer"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      30,
+      -22.8,
+      86
+     ],
+     "size_cm": [
+      1.6,
+      43.2,
+      30.4
+     ]
+    }
+   ]
+  },
+  "_File": {
+   "parts": [
+    "File"
+   ],
+   "collision": [],
+   "pivot_cm": [
+    4.1,
+    -22.8,
+    85.75
+   ]
+  }
+ },
+ "lod_screen": [
+  1.0,
+  0.3,
+  0.12
+ ]
+}

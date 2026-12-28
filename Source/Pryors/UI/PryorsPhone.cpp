@@ -1,7 +1,10 @@
 #include "PryorsPhone.h"
 #include "PryorsDrumMenu.h"
 #include "PryorsKeyArt.h"
+#include "PryorsHeatRules.h"
 #include "PryorsMenu.h"
+#include "PryorsOnline.h"
+#include "PryorsRecord.h"
 #include "PryorsText.h"
 #include "PryorsTrust.h"
 #include "Engine/Texture2D.h"
@@ -34,6 +37,36 @@ namespace
     // In the order of PryorsTrust::KsumJobs, like the rows of T_PhoneInk.
     const TConstArrayView<const TCHAR*> Offers[]={Night,Quiet,List};
     static_assert(UE_ARRAY_COUNT(Offers)==PryorsTrust::JobCount);
+    // Every call has the voice "Silas", chosen on 24 December 2026. Times from Assets/Interface/Menu/Basement/Audio/ksum.json.
+    constexpr FVoice OfferVoices[]={{TEXT("Cave_KsumNight"),{0,4.22f,7.01f,10.11f},12.42f},{TEXT("Cave_KsumQuiet"),{0,2.59f,6.54f},9.44f},{TEXT("Cave_KsumList"),{0,3.98f,7.5f},9.69f}};
+    static_assert(UE_ARRAY_COUNT(OfferVoices)==UE_ARRAY_COUNT(Offers));
+    constexpr FVoice DoneVoice={TEXT("Cave_KsumDone"),{0,2.59f},4.88f};
+    constexpr FVoice FailVoice={TEXT("Cave_KsumFail"),{0,2.75f},5.47f};
+    constexpr FVoice NoVoice={TEXT("Cave_KsumNo"),{0},2.76f};
+
+    // About the police file.
+    const TCHAR* const Ten[]={TEXT("They know your name at the wharf now."),TEXT("Silence costs money. They keep ten percent."),TEXT("Don't take it personally. I didn't.")};
+    const TCHAR* const Twenty[]={TEXT("Your name came up twice today. Not from me."),TEXT("The wharf keeps twenty percent now."),TEXT("The more you sell, the more it costs to keep them quiet.")};
+    const TCHAR* const Most[]={TEXT("Thirty-five percent. That's as high as it goes."),TEXT("Your file is thick, and everybody has read it."),TEXT("Burn it, and nobody remembers you.")};
+    const TCHAR* const Ready[]={TEXT("They closed your file. Twenty-four charges, all proven."),TEXT("It's in the archive, at the police station."),
+        TEXT("First choose what you keep. Then go and get it."),TEXT("Once you choose, nothing leaves your house until it burns.")};
+    const TConstArrayView<const TCHAR*> ShareCalls[]={Ten,Twenty,Most};
+    constexpr FVoice ShareVoices[]={{TEXT("Cave_Ksum10"),{0,2.8f,6.68f},9.24f},{TEXT("Cave_Ksum20"),{0,4.04f,6.43f},9.55f},{TEXT("Cave_Ksum35"),{0,3.96f,7.51f},9.95f}};
+    constexpr FVoice ReadyVoice={TEXT("Cave_KsumFile"),{0,4.99f,8.09f,12.f},16.05f};
+    // What he says and T_PhoneInk have written.
+    static_assert(PryorsHeat::StepCount==PryorsTrust::Shares+1 && PryorsHeat::Steps[1].Percent==10 && PryorsHeat::Steps[2].Percent==20 && PryorsHeat::Steps[3].Percent==35);
+    static_assert(PryorsRecord::ChargeCount==24);
+
+    // Practice has no wharf share and no file to steal.
+    ENews Waiting()
+    {
+        if (!PryorsOnline::On()) return ENews::None;
+        const FContact& Ksum=PryorsTrust::Ksum();
+        const auto& File=PryorsRecord::Current();
+        if (PryorsHeat::StepOf(File.Stolen)>Ksum.Share) return ENews::Share;
+        return !Ksum.bReady && File.ProvenCount()==PryorsRecord::ChargeCount && PryorsOnline::FileState()==TEXT("station") && !PryorsOnline::Planned() ?
+            ENews::File : ENews::None;
+    }
 
     int32 RowOf(int32 Job)
     {
@@ -47,6 +80,8 @@ namespace
         int32 Marks=0,Fresh=0;
         float Time=0;
         bool bPortuguese=false;
+        ENews News=ENews::None;
+        bool bFile=false;
         UTexture2D* Ink=nullptr;
     };
 
@@ -74,7 +109,7 @@ namespace
                 constexpr float Unit=302.f/512;
                 FSlateBrush Brush;
                 Brush.SetResourceObject(Sheet.Ink);
-                Brush.SetUVRegion(FBox2f(FVector2f(U/1024,V/512),FVector2f((U+W*Shown)/1024,(V+H)/512)));
+                Brush.SetUVRegion(FBox2f(FVector2f(U/1024,V/1024),FVector2f((U+W*Shown)/1024,(V+H)/1024)));
                 Box(X,Y,W*Shown*Unit,H*Unit,&Brush,C);
             };
             const auto Stroke=[&](TConstArrayView<FVector2f> Points,float Shown,float Wide,FLinearColor C)
@@ -88,7 +123,21 @@ namespace
             };
 
             Box(0,0,PageWide,PageHigh,FCoreStyle::Get().GetBrush("WhiteBrush"),FLinearColor::White);
-            Words(26,32,0,384,512,96,1,Pencil);
+            Words(26,32,0,384,256,96,1,Pencil);
+
+            // What the wharf keeps, with the share before it struck out.
+            if (const int32 Share=Sheet.Contact.Share)
+            {
+                const bool bNow=Sheet.News==ENews::Share;
+                const auto Percent=[&](int32 Step,float X,float Shown,FLinearColor C) { Words(X,53,512+(Step-1)*100.f,424,100,56,Shown,C); };
+                Words(176,31,Sheet.bPortuguese ? 768 : 512,384,256,40,bNow && Share==1 ? Part(T,0,.45f) : 1,Soft);
+                Percent(Share,Share>1 ? 244 : 176,bNow ? Part(T,.55f,1.05f) : 1,Pencil);
+                if (Share>1)
+                {
+                    Percent(Share-1,176,1,Faint);
+                    Stroke({FVector2f(173,71),FVector2f(190,68),FVector2f(207,67),FVector2f(225,68)},bNow ? Part(T,.2f,.45f) : 1,3,Red);
+                }
+            }
 
             // Marks in groups of five, four groups in a row; the fifth mark crosses the others. Lost ones are struck out in red until he hangs up.
             const int32 Now=Sheet.Contact.Heard,Before=Sheet.Marks;
@@ -104,14 +153,22 @@ namespace
                 Stroke({FVector2f(Left,Y+8),FVector2f(Left+14,Y+13),FVector2f(Left+1,Y+18),FVector2f(Left+15,Y+23)},Part(T,Struck,Struck+.3f),3,Red);
             }
 
-            for (int32 I=0;I<Sheet.Contact.Notes;++I)
+            // The police file takes the last line; the oldest job leaves when there is no room.
+            const int32 First=FMath::Max(0,Sheet.Contact.Notes+int32(Sheet.bFile)-PryorsTrust::Lines);
+            const auto Entry=[&](float Y,float V,bool bNew,FLinearColor Name,FLinearColor Rest)
+            {
+                const float U=Sheet.bPortuguese ? 512 : 0;
+                Words(37.6f,Y,U,V,512,52,bNew ? Part(T,0,.55f) : 1,Name);
+                Words(37.6f,Y+30.7f,U,V+52,512,39,bNew ? Part(T,.45f,1) : 1,Rest);
+                if (V>=512) Words(37.6f,Y+53.7f,U,V+91,512,37,bNew ? Part(T,.95f,1.5f) : 1,Rest);
+            };
+            if (Sheet.bFile) Entry(184+(Sheet.Contact.Notes-First)*93,512,Sheet.News==ENews::File,Pencil,Soft);
+            for (int32 I=First;I<Sheet.Contact.Notes;++I)
             {
                 const auto& Note=Sheet.Contact.Page[I];
                 const bool bFresh=Note.Job==Sheet.Fresh,bOffer=Note.Mark==PryorsTrust::Offered,bNew=bFresh && bOffer;
-                const float Y=184+I*93,U=Sheet.bPortuguese ? 512 : 0,V=RowOf(Note.Job)*128;
-                Words(37.6f,Y,U,V,512,52,bNew ? Part(T,0,.55f) : 1,bOffer ? Faint : Pencil);
-                Words(37.6f,Y+30.7f,U,V+52,512,39,bNew ? Part(T,.45f,1) : 1,bOffer ? Faint : Soft);
-                if (V>=512) Words(37.6f,Y+53.7f,U,V+91,512,37,bNew ? Part(T,.95f,1.5f) : 1,bOffer ? Faint : Soft);
+                const float Y=184+(I-First)*93;
+                Entry(Y,RowOf(Note.Job)*128,bNew,bOffer ? Faint : Pencil,bOffer ? Faint : Soft);
                 const float Shown=bFresh ? Part(T,0,.22f) : 1;
                 if (Note.Mark==PryorsTrust::Taken) Stroke({FVector2f(18,Y+18),FVector2f(23,Y+25),FVector2f(32,Y+8)},Shown,3.4f,Pencil);
                 else if (!bOffer)
@@ -147,7 +204,7 @@ public:
     }
     void Write(const FPhone& P)
     {
-        Renderer.DrawWidget(Target.Get(),SNew(SPage).Sheet(FSheet{P.Page,P.Marks,P.Fresh,P.Writing,P.bPortuguese,Ink.Get()}),FVector2D(PixelsWide,PixelsHigh),0.f);
+        Renderer.DrawWidget(Target.Get(),SNew(SPage).Sheet(FSheet{P.Page,P.Marks,P.Fresh,P.Writing,P.bPortuguese,P.News,P.bFile,Ink.Get()}),FVector2D(PixelsWide,PixelsHigh),0.f);
     }
     UTexture* Picture() const { return Target.Get(); }
 private:
@@ -156,31 +213,36 @@ private:
     TStrongObjectPtr<UTextureRenderTarget2D> Target;
 };
 
-bool FPhone::Ringing() const { return Quiet<=0 && PryorsTrust::Ksum().Calling(); }
+bool FPhone::Ringing() const { return Quiet<=0 && (PryorsTrust::Ksum().Calling() || Waiting()!=ENews::None); }
 UTexture* FPhone::Paper() const { return Pad ? Pad->Picture() : nullptr; }
 
 namespace
 {
-    // Shows the contact as it is now. Job = the line the pencil writes; Marks = how many there were before.
-    void Show(FPhone& P,const FContact& Contact,int32 Job=0,int32 Marks=INDEX_NONE)
+    // Shows the contact as it is now. Job = the line the pencil writes; Marks = how many there were before. News = what it writes about the police file.
+    void Show(FPhone& P,const FContact& Contact,int32 Job=0,int32 Marks=INDEX_NONE,ENews News=ENews::None)
     {
         P.Page=Contact;
         P.Fresh=Job;
         P.Marks=Marks==INDEX_NONE ? Contact.Heard : Marks;
         P.bPortuguese=PryorsText::Portuguese();
-        P.Writing=Job ? 0 : WriteLength;
+        P.News=News;
+        P.bFile=Contact.bReady && PryorsOnline::FileState()==TEXT("station");
+        const bool bWrites=Job || News!=ENews::None;
+        P.Writing=bWrites ? 0 : WriteLength;
         if (P.Pad) P.Pad->Write(P);
-        if (Job) P.Cues.Add({TEXT("Cave_Pencil"),.315f});
+        if (bWrites) P.Cues.Add({TEXT("Cave_Pencil"),.315f});
     }
-    void Say(FPhone& P,TConstArrayView<const TCHAR*> Speech,FPhone::EThen Then)
+    void Say(FPhone& P,TConstArrayView<const TCHAR*> Speech,FPhone::EThen Then,const FVoice& Voice)
     {
         P.Step=EStep::Talk;
         P.Speech=Speech;
         P.Line=0;
         P.LineTime=0;
         P.Then=Then;
+        P.Voice=&Voice;
+        ++P.Calls;
     }
-    // First what happened in the city, then the next job.
+    // First what happened in the city, then the police file and the next job.
     void Next(FPhone& P)
     {
         const FContact Before=PryorsTrust::Ksum();
@@ -190,7 +252,17 @@ namespace
             PryorsTrust::FNews Told;
             if (!PryorsTrust::Change([&Told](FContact& C) { Told=C.Hear(); return Told.Job!=0; })) return;
             Show(P,PryorsTrust::Ksum(),Told.Job,Before.Heard);
-            Say(P,Told.bDone ? MakeArrayView(Done) : MakeArrayView(Fail),FPhone::EThen::Next);
+            if (Told.bDone) Say(P,Done,FPhone::EThen::Next,DoneVoice);
+            else Say(P,Fail,FPhone::EThen::Next,FailVoice);
+        }
+        else if (const ENews News=Waiting();News!=ENews::None)
+        {
+            const int32 Share=PryorsHeat::StepOf(PryorsRecord::Current().Stolen);
+            const bool bShare=News==ENews::Share;
+            if (!PryorsTrust::Change([bShare,Share](FContact& C) { if (bShare) C.Share=Share; else C.bReady=true; return true; })) return;
+            Show(P,PryorsTrust::Ksum(),0,INDEX_NONE,News);
+            if (bShare) Say(P,ShareCalls[Share-1],FPhone::EThen::Next,ShareVoices[Share-1]);
+            else Say(P,Ready,FPhone::EThen::Next,ReadyVoice);
         }
         else if (const int32 Job=Before.Offer())
         {
@@ -198,13 +270,14 @@ namespace
             FContact Offered=Before;
             Offered.Note();
             Show(P,Offered,Job);
-            Say(P,Offers[RowOf(Job)],FPhone::EThen::Offer);
+            Say(P,Offers[RowOf(Job)],FPhone::EThen::Offer,OfferVoices[RowOf(Job)]);
         }
         else if (P.Marks!=Before.Heard) Show(P,Before);
     }
     void Said(FPhone& P)
     {
         P.Speech={};
+        P.Voice=nullptr;
         if (P.Then==FPhone::EThen::Next) Next(P);
         else P.Step=P.Then==FPhone::EThen::Offer ? EStep::Offer : EStep::End;
     }
@@ -219,7 +292,7 @@ namespace
         });
         Show(P,PryorsTrust::Ksum(),bSaved ? Job : 0);
         P.Step=EStep::End;
-        if (bSaved && !bTake) Say(P,No,FPhone::EThen::End);
+        if (bSaved && !bTake) Say(P,No,FPhone::EThen::End,NoVoice);
     }
     void HangUp(FPhone& P)
     {
@@ -315,13 +388,9 @@ void Tick(FPhone& P,bool bNear,float Dt)
     }
     else if (P.Step==EStep::Talk)
     {
-        // Reading time of the shown line.
         P.LineTime+=Dt;
-        if (P.LineTime>(PryorsText::Show(P.Speech[P.Line]).Len()+8)*.062f)
-        {
-            P.LineTime=0;
-            if (++P.Line>=P.Speech.Num()) Said(P);
-        }
+        while (P.Line+1<P.Speech.Num() && P.LineTime>=P.Voice->Starts[P.Line+1]) ++P.Line;
+        if (P.LineTime>P.Voice->Length+.25f) Said(P);
     }
 
     // The page is written again only while the pencil moves.

@@ -15,6 +15,8 @@ struct FGeometry;
 // The page is a small picture written only when something on it changes, and it is let go on leaving.
 namespace PryorsPhone
 {
+    // What he can say about the police file: the wharf keeps more, or it can be stolen from the station.
+    enum class ENews : uint8 { None, Share, File };
     enum class EStep : uint8 { Idle, Lifting, Talk, Offer, End, Hanging };
     // Points of the scene that the words follow.
     enum EPoint : int32 { FirstLine, LastLine, Caption, PointCount };
@@ -32,6 +34,8 @@ namespace PryorsPhone
         bool There() const { return Fly>=PryorsWorldMap::Length; }
     };
     struct FCue { const TCHAR* Name; float Gain; };
+    // A recorded call: its sound, when each line starts and how long it is.
+    struct FVoice { const TCHAR* Sound; float Starts[4]; float Length; };
     class FPad;
 
     struct FPhone
@@ -50,11 +54,15 @@ namespace PryorsPhone
         // What he is saying.
         TConstArrayView<const TCHAR*> Speech;
         int32 Line=0;
-        float LineTime=0;
+        float LineTime=0;           // of the whole call
+        const FVoice* Voice=nullptr;    // heard now. Whoever owns the phone starts and stops it
+        int32 Calls=0;              // goes up with each one: two in a row can have the same voice
         enum class EThen : uint8 { Next, Offer, End } Then=EThen::End;
         // What the page shows: the contact, the marks before the last change and the job being written.
         PryorsTrust::FContact Page;
         int32 Marks=0,Fresh=0;
+        ENews News=ENews::None;     // the pencil is writing this
+        bool bFile=false;           // the police file has a line on the page
         float Writing=100;
         bool bPortuguese=false;
         TSharedPtr<FPad> Pad;

@@ -90,6 +90,7 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME_CONDITION(APryorsPlayerState,SocialChallenge,COND_OwnerOnly);
     DOREPLIFETIME(APryorsPlayerState,GuildTag);
     DOREPLIFETIME(APryorsPlayerState,GuildLook);
+    DOREPLIFETIME(APryorsPlayerState,Burned);
 }
 
 void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
@@ -112,6 +113,7 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsGameState,Pier);
     DOREPLIFETIME(APryorsGameState,StartSeconds);
     DOREPLIFETIME(APryorsGameState,HoldStart);
+    DOREPLIFETIME(APryorsGameState,Folders);
 }
 
 int32 APryorsGameState::Elapsed() const
@@ -1046,9 +1048,16 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 
 void APryorsGameMode::Logout(AController* Exiting)
 {
+    // A file never stays behind with the rest of the loot.
+    if (auto* Player=Cast<APryorsPlayerController>(Exiting))
+        if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->KeepFiles(*Player);
     LeavePlay(Exiting);
     if (auto* Player=Cast<APryorsPlayerController>(Exiting))
-        if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->Leave(*Player);
+        if (auto* Online=UPryorsProgress::Of(GetWorld()))
+        {
+            if (auto* Dossier=UPryorsCaseWatch::Of(Player)) Dossier->Flush();
+            Online->Leave(*Player);
+        }
     Super::Logout(Exiting);
 }
 

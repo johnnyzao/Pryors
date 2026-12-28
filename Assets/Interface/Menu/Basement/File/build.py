@@ -163,19 +163,50 @@ for o in lid: o.data.transform(Matrix.Translation((.0195, .0078, 0)) @ Matrix.Ro
 parts += lid + [block((.0195, .0078, .0065), (.0032, .0075, .0032), .0008, 'steel', 1)]
 lighter = join(parts, 'SM_FileLighter')
 lighter.data.transform(Matrix.Rotation(math.radians(2.5), 4, 'Z') @ Matrix.Translation((.312, -.015, .0001)) @ Matrix.Rotation(math.radians(24), 4, 'Z'))
+# ---- ransom, from the scenes approved on 2026-12-24: note, newspaper with the holes, scissors and instant photograph
+NW, NH = .196, .2632
+note = join([leaf('n', NW, NH, 10, 14, pages['right'], .0005, .010, 1, seed=31)], 'SM_FileNote')
+news = join([leaf('j', .42, .30, 10, 8, look('news', HERE + 'T_FileNews.png'), .0011, .012, 1, seed=12)], 'SM_FileNews')
+sc = []
+for sgn in (1, -1):
+    p = [(-.0055, -.030), (.0055, -.030), (.0062, 0), (.0050, .035), (.0004, .088), (-.0006, .088), (-.0045, 0)]
+    p = [(x * sgn, y) for x, y in (p if sgn > 0 else p[::-1])]; n = len(p); z = .0035 + .0008 * sgn
+    b = new('blade', [(x, y, z + .0007) for x, y in p] + [(x, y, z - .0007) for x, y in p], [tuple(range(n))] + [(k, k + n, (k + 1) % n + n, (k + 1) % n) for k in range(n)], spot('steel'), STEEL)
+    ring = tube([(sgn * .0065 + .0135 * math.cos(t * math.pi / 8), -.050 + .0206 * math.sin(t * math.pi / 8), z) for t in range(17)], .0036, 6, 'dark', CARD)
+    for o in (b, ring): o.data.transform(Matrix.Rotation(sgn * math.radians(11), 4, 'Z')); sc.append(o)
+bpy.ops.mesh.primitive_cylinder_add(vertices=10, radius=.0034, depth=.0052, location=(0, 0, .0036)); o = bpy.context.object; o.data.materials.append(STEEL); [setattr(l, 'uv', spot('inner')) for l in o.data.uv_layers.active.data]; sc.append(o)
+scissors = join(sc, 'SM_FileScissors')
+# Card of the photograph, and its picture as a second material.
+SHOT = .096
+instant = join([leaf('c', .112, .134, 6, 6, CARD, .0003, .004, 0, seed=3), flat(leaf('q', SHOT, SHOT, 6, 6, look('instant', HERE + 'T_FileInstant.jpg'), .0003, seed=3), (0, .0125, .0009))], 'SM_FileInstant')
+for q in instant.data.polygons:
+    if q.material_index == 0:
+        for l in q.loop_indices: instant.data.uv_layers[0].data[l].uv = spot('paper')
+# The print on the folder of the photograph. Where the frame of the stamp was in the approved picture, of 900 by 900.
+A, B = [], []
+for (x, y), (u, v) in zip(((82, 68), (822, 68), (822, 538), (82, 538)), ((202, 362), (517, 276), (593, 417), (254, 520))):
+    x /= 905; y /= 905 * 344 / 512; A += [(x, y, 1, 0, 0, 0, -u * x, -u * y), (0, 0, 0, x, y, 1, -v * x, -v * y)]; B += [u, v]
+H = np.append(np.linalg.solve(np.array(A, float), np.array(B, float)), 1).reshape(3, 3)
+vs, fs, uv = [], [], []
+for j in range(5):
+    for i in range(7):
+        q = H @ (i / 6, j / 4, 1); vs.append(((q[0] / q[2] / 900 - .5) * SHOT, (.5 - q[1] / q[2] / 900) * SHOT + .0125, .0018))
+for j in range(4):
+    for i in range(6): a = j * 7 + i; q = (a + 7, a + 8, a + 1, a); fs.append(q); uv.append([((k % 7) / 6, 1 - (k // 7) / 4) for k in q])
+shown = new('SM_FileInstantName', vs, fs, uv, stamp)
 # ---- out
-pieces = [back, cover, left, photo, clips, mark, right, lighter]; os.makedirs(HERE + 'fbx', exist_ok=True); tris = {}
+pieces = [back, cover, left, photo, clips, mark, right, lighter, note, news, scissors, instant, shown]; os.makedirs(HERE + 'fbx', exist_ok=True); tris = {}
 for o in pieces:
     bm = bmesh.new(); bm.from_mesh(o.data)
     # Nothing under the pieces is ever seen, but the cover turns over.
-    if o in (back, lighter): bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context='FACES')
+    if o in (back, lighter, scissors): bmesh.ops.delete(bm, geom=[f for f in bm.faces if f.normal.z < -.9], context='FACES')
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 4]); bm.to_mesh(o.data); bm.free()
     tris[o.name] = sum(len(p.vertices) - 2 for p in o.data.polygons); bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
     bpy.ops.export_scene.fbx(filepath=HERE + f'fbx/{o.name}.fbx', use_selection=True, object_types={'MESH'}, mesh_smooth_type='FACE', use_mesh_modifiers=True, bake_anim=False, add_leaf_bones=False)
 # In the axes of the imported meshes: X right, Y towards the reader, centimetres.
 ue = lambda v: [round(v[0] * 100, 3), round(-v[1] * 100, 3) + 0., round(v[2] * 100, 3)]
 json.dump(dict(triangles=tris, total=sum(tris.values()) + tris['SM_FileRight'], hinge=ue((0, 0, PZ)), sheet=ue((LX, 0, ZR)), sheet_turn=.35, sheet_size=[SW * 100, SH * 100], half=[FW * 100, FH * 100], photo=[PW * 100, PH * 100],
-     stamp=[wx * 100, wy * 100]), open(HERE + 'pose.json', 'w'), indent=1)
+     stamp=[wx * 100, wy * 100], note=[NW * 100, NH * 100]), open(HERE + 'pose.json', 'w'), indent=1)
 print('FILE', tris, sum(tris.values()) + tris['SM_FileRight'])
 if 'check' in sys.argv:
     S.render.engine = 'CYCLES'; S.cycles.samples = 24; S.cycles.use_denoising = True; S.view_settings.view_transform = 'AgX'; S.render.resolution_x, S.render.resolution_y = 960, 540; S.world = D.worlds.new('w')
@@ -183,6 +214,7 @@ if 'check' in sys.argv:
     l = D.lights.new('l', 'SPOT'); l.energy = 118; l.color = (1, .81, .60); l.shadow_soft_size = .014; l.spot_size = math.radians(32); l.spot_blend = .8; o = D.objects.new('l', l); S.collection.objects.link(o); o.location = (.75, .40, 1.17); o.rotation_euler = (-o.location).to_track_quat('-Z', 'Y').to_euler()
     cam = D.cameras.new('c'); co = D.objects.new('c', cam); S.collection.objects.link(co); S.camera = co; cam.angle = math.radians(39.5); co.location = (0, -.62, .79); co.rotation_euler = (Vector((-.003, .022, .005)) - co.location).to_track_quat('-Z', 'Y').to_euler()
     ROOT = Matrix.Rotation(math.radians(-2.5), 4, 'Z'); base = [v.co.z for v in right.data.vertices]
+    for o in (note, news, scissors, instant, shown): o.hide_render = True
     for name, shut, pull in (('open', 0, 0), ('turning', .45, 0), ('shut', 1, 0), ('flip', 0, .45)):
         hinge = ROOT @ Matrix.Translation((0, 0, PZ)) @ Matrix.Rotation(math.pi * .996 * shut, 4, 'Y')
         for o in (back, lighter): o.matrix_world = ROOT
@@ -190,4 +222,16 @@ if 'check' in sys.argv:
         lift = min(1, pull / .3); m = max(0, (pull - .1) / .9) ** 1.8
         for v, z, w in zip(right.data.vertices, base, way): v.co.z = z + w * lift
         right.matrix_world = ROOT @ Matrix.Translation((LX + .02 * m, -.66 * m, ZR + .010 * lift + .05 * m)) @ Matrix.Rotation(math.radians(-.35 + 7 * m), 4, 'Z')
+        S.render.filepath = HERE + f'check-{name}.png'; bpy.ops.render.render(write_still=True)
+    # The two ransom benches: whoever has the file, and its owner.
+    ROOT = Matrix.Identity(4); place = lambda x, y, z, turn, size=1: Matrix.Translation((x, y - 3.6, z)) @ Matrix.Rotation(math.radians(turn), 4, 'Z') @ Matrix.Scale(size, 4)
+    for name in ('ask', 'pay'):
+        for o in pieces: o.hide_render = False
+        for o in (instant, shown, lighter) if name == 'ask' else (back, cover, left, photo, clips, mark, right, news, scissors): o.hide_render = True
+        right.hide_render = True
+        root = place(-.292, 3.615, 0, 3); back.matrix_world = root
+        for o in (cover, left, photo, clips, mark): o.matrix_world = root @ Matrix.Translation((0, 0, PZ)) @ Matrix.Rotation(math.pi * .996, 4, 'Y')
+        news.matrix_world = place(.235, 3.640, .0012, -9); scissors.matrix_world = place(.238, 3.520, .0045, 38); lighter.matrix_world = Matrix.Rotation(math.radians(-2.5), 4, 'Z')
+        note.matrix_world = place(.092, 3.598, .0062, -3) if name == 'ask' else place(-.118, 3.592, .0012, 3)
+        instant.matrix_world = shown.matrix_world = place(.098, 3.606, .0008, -7, 1.4)
         S.render.filepath = HERE + f'check-{name}.png'; bpy.ops.render.render(write_still=True)

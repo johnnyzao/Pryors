@@ -544,6 +544,7 @@ void AHeistSecurity::Shot(APryorsCharacter& Shooter,const FHitResult& Hit)
     {
         if (!CameraIntact(I) || (Hit.GetComponent()!=Cameras[I].Get() && Hit.GetComponent()!=Lenses[I].Get())) continue;
         Publish(StateBits | (16<<I));
+        if (auto* Dossier=UPryorsCaseWatch::Of(Shooter)) Dossier->Night.BreakCamera();
         // Only a surviving camera can witness the shot.
         if (auto* Home=Cast<APryorsHouse>(GetOwner()); Home && PryorsRoles::CanRob(Shooter))
             Home->Crime(Shooter);

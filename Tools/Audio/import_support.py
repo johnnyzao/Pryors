@@ -30,65 +30,43 @@ CONSUMABLES = "-pryorsconsumables" in ue.SystemLibrary.get_command_line().lower(
 COCAINE = "-pryorscocaine" in ue.SystemLibrary.get_command_line().lower()
 SCREWDRIVER = "-pryorsscrewdriver" in ue.SystemLibrary.get_command_line().lower()
 FURNITURE = "-pryorsfurniture" in ue.SystemLibrary.get_command_line().lower()
-KNOCK = "-pryorsknockcinema" in ue.SystemLibrary.get_command_line().lower()
 KNOCK_KILL = "-pryorsknockkill" in ue.SystemLibrary.get_command_line().lower()
+KNOCK = "-pryorsknockcinema" in ue.SystemLibrary.get_command_line().lower()
+HOUSE_SIREN = "-pryorshousesiren" in ue.SystemLibrary.get_command_line().lower()
 HIT_TAKEN = "-pryorshittaken" in ue.SystemLibrary.get_command_line().lower()
 FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
+MOVEMENT14 = "-pryorsmovement14" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-pryorsunlock" in ue.SystemLibrary.get_command_line().lower()
+HACK = "-pryorshack" in ue.SystemLibrary.get_command_line().lower()
+DOORS = "-pryorsdoors" in ue.SystemLibrary.get_command_line().lower()
+LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
+GARAGE_DOORS = "-pryorsgaragedoors" in ue.SystemLibrary.get_command_line().lower()
+GATE = "-pryorsgate" in ue.SystemLibrary.get_command_line().lower()
+RELOAD_CONTACTS = "-pryorsreloadcontacts" in ue.SystemLibrary.get_command_line().lower().split()
+PLACES_PHONE = "-pryorsplacesphone" in ue.SystemLibrary.get_command_line().lower().split()
+TEAM_FLEET = "-pryorsteamfleet" in ue.SystemLibrary.get_command_line().lower().split()
+FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
+FIELD_SOUNDS = "-pryorsfieldsounds" in ue.SystemLibrary.get_command_line().lower().split()
+SELLER = "-pryorsseller" in ue.SystemLibrary.get_command_line().lower().split()
+HEISTS = "-pryorsheists" in ue.SystemLibrary.get_command_line().lower().split()
+LIFT = "-pryorslift" in ue.SystemLibrary.get_command_line().lower()
+AMBIENCE = "-pryorsambience" in ue.SystemLibrary.get_command_line().lower()
 LOOT_DRAG = "-pryorslootdrag" in ue.SystemLibrary.get_command_line().lower()
 LOOT_TAKE = "-pryorsloottake" in ue.SystemLibrary.get_command_line().lower()
 REAL_GLASS = "-pryorsrealglass" in ue.SystemLibrary.get_command_line().lower()
 GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
-LOCKER = "-pryorslockeraudio" in ue.SystemLibrary.get_command_line().lower()
-FLASH_CONFIRMATION = "-pryorsflashconfirmation" in ue.SystemLibrary.get_command_line().lower().split()
-HEISTS = "-pryorsheists" in ue.SystemLibrary.get_command_line().lower().split()
-FIELD_SOUNDS = "-pryorsfieldsounds" in ue.SystemLibrary.get_command_line().lower().split()
-RELOAD_CONTACTS = "-pryorsreloadcontacts" in ue.SystemLibrary.get_command_line().lower().split()
-TEAM_FLEET = "-pryorsteamfleet" in ue.SystemLibrary.get_command_line().lower().split()
-PLACES_PHONE = "-pryorsplacesphone" in ue.SystemLibrary.get_command_line().lower().split()
-SELLER = "-pryorsseller" in ue.SystemLibrary.get_command_line().lower().split()
-if PLACES_PHONE:
-    BANK = BANK.with_name("PlacesPhone")
-    NAMES = [f"PP_{number:02}" for number in range(1, 11)]
-    LOOPS = {"PP_04", "PP_05", "PP_06", "PP_08", "PP_10"}
-elif HEISTS:
-    BANK = BANK.with_name("Heists")
-    NAMES = [f"Heist_{group}{index}" for group, count in (("A", 5), ("B", 3), ("C", 3), ("D", 3))
-             for index in range(1, count + 1)]
-    LOOPS = {"Heist_A2", "Heist_C1"}
-elif FIELD_SOUNDS:
-    BANK = BANK.with_name("FieldSounds")
-    NAMES = ["Field_" + cue for cue in "Plant Harvest Clear Press Bag Cash Weapon Object Key Cargo".split()]
-    LOOPS = set()
-elif RELOAD_CONTACTS:
-    BANK = BANK.with_name("ReloadContacts")
-    NAMES = ["Reload_" + cue for cue in "AWX MK4A KA47 PX9S MX7 R880 R880_Empty R880_Pump".split()]
-    LOOPS = set()
-elif TEAM_FLEET:
-    BANK = BANK.with_name("TeamAndFleet")
-    NAMES = ["TF_" + cue for cue in (
-        "Mark Danger AidStart AidFinish CarHorn BikeHorn Paint Wrench Fire Stand Fall "
-        "HaulerOpen HaulerClose GoliathOpen GoliathClose").split()]
-    LOOPS = {"TF_CarHorn", "TF_BikeHorn", "TF_Fire"}
-elif SELLER:
-    BANK = BANK.with_name("Seller")
-    NAMES = ["Seller_Cash", "Seller_Line1", "Seller_Line2", "Seller_Line3"]
-    NAMES += [f"Seller_{event}{take}" for event in ("Open", "Leave") for take in range(1, 4)]
-    LOOPS = set()
-elif FLASH_CONFIRMATION:
-    BANK = BANK.with_name("FlashConfirmation")
-    NAMES = ["Fibra"]
-    LOOPS = set()
-elif LOCKER:
-    BANK = BANK.with_name("Locker")
-    NAMES = ["Locker_Open", "Locker_Close"]
-elif FOOTSTEPS:
+if FOOTSTEPS:
     # Same names and take count as PryorsFootAudio.cpp.
     BANK = BANK.with_name("Movement13")
     NAMES = [f"M13_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
              for floor in ("Hard", "Sand") for i in range(1, 11)]
+elif MOVEMENT14:
+    # Same names and take count as PryorsFootAudio.cpp.
+    BANK = BANK.with_name("Movement14")
+    NAMES = [f"M14_{cue}_{floor}_{i}" for cue in ("Run", "Sprint", "Crouch", "Jump", "Land", "Stop")
+             for floor in ("Stone", "Gravel", "Earth") for i in range(1, 11)]
 elif SWAP:
     # Same names and take count as PryorsFootAudio.cpp.
     BANK = BANK.with_name("WeaponSwap")
@@ -97,6 +75,65 @@ elif UNLOCK:
     # Same names and take counts as Play in PryorsUnlock.cpp.
     BANK = BANK.with_name("Unlock")
     NAMES = [f"Unlock_{cue}_{i}" for cue, count in (("Pin", 4), ("Snap", 3), ("Open", 3)) for i in range(1, count+1)]
+elif HACK:
+    # Same names and take count as PryorsHackAudio.cpp.
+    BANK = BANK.with_name("Hack")
+    NAMES = [f"Hack_{cue}_{i}" for cue in ("Hit", "Miss", "Break") for i in (1, 2)]
+elif LOCKER:
+    BANK = BANK.with_name("Locker")
+    NAMES = ["Locker_Open", "Locker_Close"]
+elif GARAGE_DOORS:
+    BANK = BANK.with_name("GarageDoors")
+    NAMES = ["GarageDoor_Open", "GarageDoor_Close"]
+elif DOORS:
+    # Same names as Door in PryorsHomeAudio.cpp.
+    BANK = BANK.with_name("Doors")
+    NAMES = ["Door_Open", "Door_Close"]
+elif GATE:
+    # Same names as Gate in PryorsHomeAudio.cpp and Play in PryorsHackAudio.cpp.
+    BANK = BANK.with_name("Gate")
+    NAMES = ["Gate_Run", "Gate_Stop", "Gate_Lock", "Box_Block"] + [f"Box_{cue}_{v}" for cue in ("Hit", "Miss") for v in "ABC"]
+elif PLACES_PHONE:
+    BANK = BANK.with_name("PlacesPhone")
+    NAMES = [f"PP_{number:02}" for number in range(1, 11)]
+    LOOPS = {"PP_04", "PP_05", "PP_06", "PP_08", "PP_10"}
+elif TEAM_FLEET:
+    BANK = BANK.with_name("TeamAndFleet")
+    NAMES = ["TF_" + cue for cue in (
+        "Mark Danger AidStart AidFinish CarHorn BikeHorn Paint Wrench Fire Stand Fall "
+        "HaulerOpen HaulerClose GoliathOpen GoliathClose").split()]
+    LOOPS = {"TF_CarHorn", "TF_BikeHorn", "TF_Fire"}
+elif RELOAD_CONTACTS:
+    BANK = BANK.with_name("ReloadContacts")
+    NAMES = ["Reload_" + cue for cue in "AWX MK4A KA47 PX9S MX7 R880 R880_Empty R880_Pump R38 T45 LB6 G200".split()]
+    LOOPS = set()
+elif FLASH_CONFIRMATION:
+    BANK = BANK.with_name("FlashConfirmation")
+    NAMES = ["Fibra"]
+    LOOPS = set()
+elif SELLER:
+    BANK = BANK.with_name("Seller")
+    NAMES = ["Seller_Cash", "Seller_Line1", "Seller_Line2", "Seller_Line3"]
+    NAMES += [f"Seller_{event}{take}" for event in ("Open", "Leave") for take in range(1, 4)]
+    LOOPS = set()
+elif FIELD_SOUNDS:
+    BANK = BANK.with_name("FieldSounds")
+    NAMES = ["Field_" + cue for cue in "Plant Harvest Clear Press Bag Cash Weapon Object Key Cargo".split()]
+    LOOPS = set()
+elif HEISTS:
+    BANK = BANK.with_name("Heists")
+    NAMES = [f"Heist_{group}{index}" for group, count in (("A", 5), ("B", 3), ("C", 3), ("D", 3))
+             for index in range(1, count + 1)]
+    LOOPS = {"Heist_A2", "Heist_C1"}
+elif LIFT:
+    # Same names as Lift in PryorsHomeAudio.cpp.
+    BANK = BANK.with_name("Lift")
+    NAMES = [f"Lift_{cue}" for cue in ("Button", "DoorsShut", "Start", "Stop", "DoorsOpen")]
+elif AMBIENCE:
+    # Same names and take count as PryorsHomeAudio.cpp. The three loops are stereo.
+    BANK = BANK.with_name("Ambience")
+    LOOPS = {"Street_Breeze", "Street_Leaves", "Street_Crickets"}
+    NAMES = sorted(LOOPS) + [f"Street_{animal}_{i}" for animal in ("Robin", "Blackbird", "Tit", "Sparrow", "Dove", "Owl") for i in range(1, 5)]
 elif LOOT_TAKE:
     # Same names and take counts as Takes in PryorsLootGesture.cpp.
     BANK = BANK.with_name("LootTake")
@@ -126,13 +163,18 @@ elif KNOCK_KILL:
     # Same names as PryorsHitFeedback.cpp. The only stereo bank.
     BANK = BANK.with_name("KnockKill")
     NAMES = [f"Series13_{cue}_{v}" for cue in ("Knock", "Kill") for v in "AB"]
+elif HOUSE_SIREN:
+    # Same name as in PryorsOwner.cpp.
+    BANK = BANK.with_name("HouseSiren")
+    NAMES = ["House_Siren"]
+    LOOPS = set(NAMES)
 elif HIT_TAKEN:
     # Same names as LoadRig in PryorsRig.cpp.
     BANK = BANK.with_name("HitTaken")
     NAMES = ["Hurt_Bone", "Hurt_Vest", "Hurt_Punch"]
 elif FURNITURE:
     BANK = BANK.with_name("Furniture")
-    NAMES = ["Drawer_A", "Drawer_B"]
+    NAMES = ["Drawer_A", "Drawer_B", "Drawer_Records"]
 elif GESTURE:
     BANK = BANK.with_name("WeaponGesture")
     NAMES = [f"{item}_{v}" for item in ("RepairKit_60", "RepairKit_65", "Vest_20") for v in "ABC"] + ["Cocaine_32_A", "Cocaine_32_B"]
@@ -170,28 +212,42 @@ elif V3:
 
 
 def destination(name):
-    if HEISTS:
-        return DEST + "/Heists"
-    if FIELD_SOUNDS:
-        return DEST + "/FieldSounds"
-    if RELOAD_CONTACTS:
-        return DEST + "/ReloadContacts"
-    if TEAM_FLEET:
-        return DEST + "/TeamAndFleet"
-    if PLACES_PHONE:
-        return DEST + "/PlacesPhone"
-    if SELLER:
-        return DEST + "/Seller"
-    if FLASH_CONFIRMATION:
-        return DEST + "/FlashConfirmation"
-    if LOCKER:
-        return DEST + "/Locker"
     if FOOTSTEPS:
         return DEST + "/Movement13"
+    if MOVEMENT14:
+        return DEST + "/Movement14"
     if SWAP:
         return DEST + "/WeaponSwap"
     if UNLOCK:
         return DEST + "/Unlock"
+    if HACK:
+        return DEST + "/Hack"
+    if LOCKER:
+        return DEST + "/Locker"
+    if GARAGE_DOORS:
+        return DEST + "/GarageDoors"
+    if DOORS:
+        return DEST + "/Doors"
+    if GATE:
+        return DEST + "/Gate"
+    if PLACES_PHONE:
+        return DEST + "/PlacesPhone"
+    if TEAM_FLEET:
+        return DEST + "/TeamAndFleet"
+    if RELOAD_CONTACTS:
+        return DEST + "/ReloadContacts"
+    if FLASH_CONFIRMATION:
+        return DEST + "/FlashConfirmation"
+    if SELLER:
+        return DEST + "/Seller"
+    if FIELD_SOUNDS:
+        return DEST + "/FieldSounds"
+    if HEISTS:
+        return DEST + "/Heists"
+    if LIFT:
+        return DEST + "/Lift"
+    if AMBIENCE:
+        return DEST + "/Ambience"
     if LOOT_TAKE:
         return DEST + "/LootTake"
     if LOOT_DRAG:
@@ -206,6 +262,8 @@ def destination(name):
         return DEST + "/Knock"
     if KNOCK_KILL:
         return DEST + '/KnockKill'
+    if HOUSE_SIREN:
+        return DEST + '/House'
     if HIT_TAKEN:
         return DEST + '/HitTaken'
     if FURNITURE:
@@ -236,7 +294,7 @@ def destination(name):
 
 def pcm(path):
     with wave.open(str(path), "rb") as stream:
-        channels = 2 if KNOCK_KILL else 1
+        channels = 2 if KNOCK_KILL or (AMBIENCE and Path(path).stem in LOOPS) else 1
         if stream.getparams()[:3] != (channels, 2, 48000) or not stream.getnframes():
             raise ValueError(f"Expected {channels} channel PCM16/48 kHz: {path}")
         data = stream.readframes(stream.getnframes())

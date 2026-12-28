@@ -16,6 +16,6 @@ Then run `Tools/Menu/build_menu_basement.py`, which imports everything and seats
 | `SM_PhoneDesk` | 1 102 | No. Note, notepad and pencil |
 | `SM_PhonePage` | 2 | No. The game writes on it |
 
-`pose.json` holds the numbers that `PryorsMenuScene.cpp` copies. `Tests/phone_page.py` compares them, and the prizes written in `T_PhoneInk` with `MissionRules.h`.
+`pose.json` holds the numbers that `PryorsMenuScene.cpp` copies. `Tests/phone_page.py` compares them, the prizes and the share of the wharf written in `T_PhoneInk` with `MissionRules.h` and `PryorsHeatRules.h`, and the times of the recorded calls with their files.
 
 The handwriting needs `segoescb.ttf`, a font of Windows. Only the finished picture enters the game, never the font.

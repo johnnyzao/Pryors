@@ -46,7 +46,9 @@ if {order[i] for i in labels} != named:
 # Everything written on the page has a translation.
 portuguese = dict(re.findall(r'^\{TEXT\("(.*?)"\),TEXT\("(.*?)"\)\},', table, re.M))
 skip = r'Cave_\w+|Drum_\w+|PRYORS.*|RenderOffscreen|Seen|Shelf|PoliceFile|Page|, |[ |]|%d %s|A D|[EF]|Esc'
-for text in {*re.findall(r'TEXT\("(.+?)"\)', page), 'SHELF', 'Burn the file'}:
+# FileState comparisons use protocol values, even inside a heading's condition.
+display = re.sub(r'PryorsOnline::FileState\(\)\s*(?:==|!=)\s*TEXT\("(?:home|station)"\)', '', page)
+for text in {*re.findall(r'TEXT\("(.+?)"\)', display), 'SHELF', 'Burn the file'}:
     if not re.fullmatch(skip, text) and text not in portuguese:
         errors.append(f'not translated: {text}')
     if text in portuguese and text.count('|') != portuguese[text].count('|'):

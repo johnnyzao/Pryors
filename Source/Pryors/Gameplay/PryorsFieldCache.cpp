@@ -68,6 +68,12 @@ namespace
         return IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Describe(Item.Kind).Rarity;
     }
 
+    // Axes of the folder in the bag, from the preview (Y reflected).
+    FQuat FolderTurn()
+    {
+        return FQuat(FMatrix(FVector(.995,0,-.0998),FVector(-.0930,.3624,-.9274),FVector(.0362,.9320,.3605),FVector::ZeroVector)).GetNormalized();
+    }
+
     // Soft white spot, opaque in the middle.
     UTexture2D* GlowMap()
     {
@@ -110,6 +116,7 @@ void APryorsFieldCache::BeginPlay()
 {
     Super::BeginPlay();
     OnRep_Kind();
+    OnRep_Folder();
     OnRep_Furniture();
     if (HasAuthority()) Expose();
     else { OnRep_Shown(); OnRep_Dressed(); }
@@ -139,6 +146,49 @@ void APryorsFieldCache::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Ou
     DOREPLIFETIME(APryorsFieldCache,Struck);
     DOREPLIFETIME(APryorsFieldCache,Blows);
     DOREPLIFETIME(APryorsFieldCache,Damage);
+    DOREPLIFETIME(APryorsFieldCache,Folder);
+}
+
+void APryorsFieldCache::ShowFolder()
+{
+    if (Kind!=Person || !HasAuthority()) return;
+    const auto* File=Stock.FindByPredicate([](const FPryorsFieldItem& Item) { return Item.Kind==PryorsFieldGrid::PoliceFile; });
+    const int32 Now=File ? File->Id : 0;
+    if (Folder==Now) return;
+    FlushNetDormancy();
+    Folder=Now;
+    OnRep_Folder();
+    ForceNetUpdate();
+}
+
+void APryorsGameState::OnRep_Folders()
+{
+    for (TActorIterator<APryorsFieldCache> It(GetWorld());It;++It) if (It->Folder) It->OnRep_Folder();
+}
+
+void APryorsFieldCache::OnRep_Folder()
+{
+    if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+    if (!Folder)
+    {
+        if (Paper) Paper->DestroyComponent();
+        Paper=nullptr;
+        return;
+    }
+    if (!Paper)
+    {
+        auto* Model=PryorsLootGesture::Model(PryorsFieldGrid::PoliceFile,1);
+        if (!Model) return;
+        Paper=NewObject<UStaticMeshComponent>(this);
+        Paper->SetupAttachment(Mesh);
+        Paper->SetStaticMesh(Model);
+        Paper->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        Paper->SetCanEverAffectNavigation(false);
+        // Standing behind the notes, with the photograph to the front. The place of the approved preview, in cm.
+        Paper->SetRelativeLocationAndRotation(FVector(3,-4.5,23.5),FolderTurn());
+        Paper->RegisterComponent();
+    }
+    PryorsLootGesture::Print(*Paper,Folder);
 }
 
 void APryorsFieldCache::OnRep_Kind()
@@ -1228,6 +1278,7 @@ APryorsFieldCache* APryorsFieldCache::Create(UWorld& World,EKind Type,const FVec
     Box->Title=Name;
     Box->Stock=MoveTemp(Contents);
     if (Type==Person) Box->BagExpiresAt=World.GetTimeSeconds()+BagLifetime;
+    Box->ShowFolder();
     Box->FinishSpawning(Transform);
     if (Type==Person) Box->SetLifeSpan(BagLifetime);
     else if (Type==VehicleCargo) Box->SetLifeSpan(120.f);

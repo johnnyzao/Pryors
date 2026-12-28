@@ -150,20 +150,80 @@ int main()
         const int Fame=F.Fame;
         assert(F.Burn(Violin) && F.Number==2 && F.Fame==Fame && !F.ProvenCount() && !F.Heists && !F.CaughtTimes && !F.Stolen && !F.Car && !F.Houses);
         assert(F.Shelf[Violin].File==1 && F.Shelf[Violin].Day==1201 && !F.Shelf[Bottle].Day && !F.CanKeep(Violin));
-        Fill(F); assert(!F.CanBurn());
-        F.Write({Rare,Bottle},1204); assert(!F.Burn(Violin) && F.Burn(Bottle) && F.Shelf[Violin].File==1 && F.Shelf[Bottle].File==2 && F.Number==3);
+        assert(F.Choosing() && !F.Choose(NoTheme) && !F.Choose(ThemeCount));
+        Fill(F); assert(F.ProvenCount()==ChargeCount-PerSheet && !F.CanBurn());
+        assert(F.Choose(Driver) && !F.Choose(Ghost));
+        Fill(F); assert(F.ProvenCount()==ChargeCount-PerSheet);
+        for (int I=QuietJewels;I<EveryCharge;++I) F.Write({Proven,I},1203);
+        assert(F.ProvenCount()==ChargeCount && !F.CanBurn());
+        F.Write({Rare,Bottle},1204); assert(!F.Burn(Violin) && F.Burn(Bottle) && F.Shelf[Violin].File==1 && F.Shelf[Bottle].File==2 && F.Number==3 && F.Marks==1<<Driver && F.Burned()==(1|1<<Driver) && !F.Theme && F.Choosing());
         FFile Back; assert(Back.Decode(F.Encode()) && Back.Encode()==F.Encode());
     }
     {   // A file from before the shelf.
         std::string Old="1,3,11,2,4,9,1,5000,77,20";
         for (int I=0;I<ChargeCount;++I) Old+=I ? ",0" : ",1222";
         FFile F;
-        assert(F.Decode(Old) && F.Number==3 && F.Houses==11 && F.Fame==77 && F.Day[0]==1222 && !F.Shelf[0].Day && F.Encode()[0]=='2');
+        assert(F.Decode(Old) && F.Number==3 && F.Houses==11 && F.Fame==77 && F.Day[0]==1222 && !F.Shelf[0].Day && F.Encode()[0]=='3' && !F.Choosing());
         assert(!F.Decode("2"+Old.substr(1)) && !F.Decode(Old+",0"));
         std::string Full=F.Encode();
-        assert(!F.Decode("1"+Full.substr(1)));
+        assert(!F.Decode("1"+Full.substr(1)) && !F.Decode("2"+Full.substr(1)));
+        for (const char* Bad : {",3,0,0",",0,1,0",",0,8,0",",0,0,268435456"}) assert(!F.Decode(Full.substr(0,Full.size()-6)+Bad));
+        assert(F.Decode(Full.substr(0,Full.size()-6)+",2,2,0") && F.Theme==Driver);
+        // A file from before the themes.
+        Full="2"+Full.substr(1,Full.size()-7);
         for (const char* Bad : {",0,1",",1222,3",",1300,0"}) assert(!F.Decode(Full.substr(0,Full.size()-4)+Bad));
         assert(F.Decode(Full.substr(0,Full.size()-4)+",1222,2"));
+    }
+    {   // Quiet nights: nobody called the police before the player was far away.
+        const auto Far=[](int) { return true; };
+        FNight N;
+        N.Take(Loot(36,3)); N.Take(Loot(31,2)); N.Escape([](int) { return false; });
+        assert(!Said(N,QuietBank));
+        N.Hear(31,1); N.Escape(Far); assert(Said(N,QuietBank) && !Said(N,QuietHospital));
+        N.Take(Loot(31,2,2)); N.Escape(Far); assert(Said(N,QuietHospital));
+        for (int Site=0;Site<5;++Site) { if (Site==4) N.Hear(4,1); N.Take(Loot(Site,0)); N.Escape(Far); }
+        assert(!Said(N,QuietHouses));
+        N.Take(Loot(25,0)); N.Escape(Far); assert(Said(N,QuietHouses));
+        N.Panel(25,1); N.Panel(25,1); N.Panel(26,1); assert(!Said(N,AlarmPanels));
+        N.Panel(25,2); assert(Said(N,AlarmPanels));
+        for (int I=0;I<4;++I) { assert(!Said(N,BlindCameras)); N.BreakCamera(); }
+        assert(Said(N,BlindCameras));
+        N.Sell(49999,0,false); assert(!Said(N,QuietSale)); N.Sell(1,0,false); assert(Said(N,QuietSale));
+        FNight Loud;
+        Loud.Raise(1,1); Loud.Sell(90000,0,false); assert(!Said(Loud,QuietSale));
+        Loud.Shot();
+        auto Safe=Loot(34,3); Loud.Take(Safe); assert(Said(Loud,CaptainsSafe) && !Said(Loud,QuietSafe));
+        FNight Soft; Soft.Take(Safe); assert(Said(Soft,QuietSafe));
+        for (int Box=0;Box<4;++Box) { auto G=Loot(32,Box); G.bBoxEmpty=true; Soft.Take(G); }
+        assert(Said(Soft,QuietJewels) && Said(Soft,Displays));
+        FNight Rang; Rang.Hear(32,1);
+        for (int Box=0;Box<4;++Box) { auto G=Loot(32,Box); G.bBoxEmpty=true; Rang.Take(G); }
+        assert(!Said(Rang,QuietJewels) && Said(Rang,Displays));
+        // The police gave up, but they had been told, before this player arrived.
+        FNight Late;
+        for (int Site : {36,31,34}) { auto T=Loot(Site,3); T.bAlarm=true; Late.Take(T); }
+        for (int Site=0;Site<5;++Site) { auto T=Loot(Site,0); T.bAlarm=true; Late.Take(T); }
+        Late.Escape(Far);
+        assert(!Said(Late,QuietBank) && !Said(Late,QuietHospital) && !Said(Late,QuietHouses) && !Said(Late,QuietSafe) && !Said(Late,CaptainsSafe));
+        for (int Site : {25,26,27}) { Late.Hear(Site,1); Late.Panel(Site,1); }
+        assert(!Said(Late,AlarmPanels));
+    }
+    {   // Getaways: one for each robbery, and different cars add up in the file of the driver.
+        FNight N;
+        N.Chase({1,7,0,1,false,true,false}); N.Chase({1,7,0,1,false,true,true});
+        assert(Said(N,TrunkChase) && !Said(N,SquadOut));
+        N.Chase({2,8,0,1,true,false,true}); assert(Said(N,SquadOut) && !Said(N,GoldBike) && !Said(N,ThreeChases));
+        N.Chase({3,9,1,1,true,false,false}); assert(Said(N,GoldBike) && Said(N,ThreeChases));
+        N.Bridge(1,false); assert(!Said(N,GoldSiren)); N.Bridge(1,true); assert(Said(N,GoldSiren) && !Said(N,GoldBridge));
+        N.Steal(true); N.Steal(false); N.Sell(5,0,false); assert(!Said(N,PoliceCar));
+        N.Steal(true); N.Sell(5,0,false); assert(Said(N,PoliceCar));
+        N.Dock(true,false); N.Dock(false,true); assert(!Said(N,OnRims)); N.Dock(true,true); assert(Said(N,OnRims));
+        FFile F;
+        assert(!F.Write({Getaway,7},1201));
+        F.Number=2; assert(F.Choose(Driver));
+        for (int Car : {7,8,8,9,10}) F.Write({Getaway,Car},1201);
+        assert(!F.ProvenCount() && F.Write({Getaway,11},1201) && F.Day[FiveCars-TrunkChase]==1201);
+        F.Write({Proven,QuietBank},1201); F.Write({Proven,BankEmptied},1201); F.Write({Alarms,12},1201); assert(F.ProvenCount()==1);
     }
     {   // The file: dates stay, tens prove, fame only rises.
         FFile F;
@@ -185,7 +245,7 @@ int main()
         assert(Back.Decode(F.Encode()) && Back.Encode()==F.Encode());
         const std::string Good=Back.Encode();
         for (const char* Bad : {"","1","2,1","1,,","x"}) assert(!Back.Decode(Bad) && Back.Encode()==Good);
-        assert(!Back.Decode(Good+",0") && !Back.Decode("3"+Good.substr(1)) && Back.Encode()==Good);
+        assert(!Back.Decode(Good+",0") && !Back.Decode("4"+Good.substr(1)) && Back.Encode()==Good);
     }
     // Random notes and broken lines.
     std::mt19937 Rng(24);

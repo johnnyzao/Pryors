@@ -7,6 +7,7 @@ One background for every page of the main menu, approved by the player on 22 Dec
 | `Cave_Room` | Room tone, 22 s loop |
 | `Cave_Steps`, `Cave_Door`, `Cave_Street` | The building above: steps, a steel door, a truck. One of them every 22 to 48 s, never the same twice in a row |
 | `Cave_Ring`, `Cave_Key`, `Cave_Lift`, `Cave_Down` | The phone: ring, key, handset up and down |
+| `Cave_KsumNight`, `KsumQuiet`, `KsumList`, `KsumDone`, `KsumFail`, `KsumNo` and `Cave_Ksum10`, `Ksum20`, `Ksum35`, `KsumFile` | Ksum on the phone: the jobs, how they went and a refusal, then the wharf and the police file. ElevenLabs `eleven_v4`, library voice Silas (`WzVKtqQpTUUQ2JNx8YxI`), 24 December 2026, with the telephone band and level already inside. `ksum.json` has the start of each line, copied by `PryorsPhone.cpp` and compared by `Tests/phone_page.py` |
 | `Cave_Pencil`, `Cave_Lamp` | Pencil on the notepad and the lamp over the phone |
 | `Cave_Spray`, `Cave_Bar` | The [opening](../../../../../Docs/Identity/Entry.md): the spray can, 3.2 s loop that follows the paint, and the crowbar on the wall. Approved by the player on 26 December 2026. Import with `Tools/Menu/import_entry_wall.py` |
 | `Cave_GuildKey`, `Bunch`, `Latch`, `Door`, `Brush`, `Card` 1 to 3 | The key cabinet: a key, the spare bunch, the latch, the door, the paint and paper or cardboard. Three takes of each, one after the other |

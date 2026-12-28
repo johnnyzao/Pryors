@@ -7,9 +7,14 @@
   "SM_FileClips": 160,
   "SM_FileStamp": 2,
   "SM_FileRight": 864,
-  "SM_FileLighter": 608
+  "SM_FileLighter": 608,
+  "SM_FileNote": 280,
+  "SM_FileNews": 160,
+  "SM_FileScissors": 386,
+  "SM_FileInstant": 144,
+  "SM_FileInstantName": 48
  },
- "total": 3164,
+ "total": 4182,
  "hinge": [
   0,
   0.0,
@@ -36,5 +41,9 @@
  "stamp": [
   15.0,
   10.05
+ ],
+ "note": [
+  19.6,
+  26.32
  ]
 }

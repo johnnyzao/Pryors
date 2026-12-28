@@ -1,4 +1,6 @@
 #include "PryorsNametags.h"
+#include "PryorsBlock.h"
+#include "PryorsBushCover.h"
 #include "PryorsSpeaker.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsHazeCanvas.h"
@@ -8,6 +10,7 @@
 #include "PryorsShot.h"
 #include "PryorsText.h"
 #include "PryorsGuild.h"
+#include "PryorsRecordRules.h"
 #include "PryorsCaldera.h"
 #include "Engine/GameInstance.h"
 #include "Engine/Texture2D.h"
@@ -72,6 +75,79 @@ namespace
             Rim.Add((At+FV(RX*FMath::Cos(A),RY*FMath::Sin(A)))*B.Scale);
         }
         Fan(B,At*B.Scale,Rim,Inner,Outer);
+    }
+
+    // Marks of the burned files (approved study: .runtime/previews/pryors-marca-nome-01, number 4), on a 200 grid
+    // centred at zero: flame of the first file, crossed-out eye of Ghost and steering wheel of Driver.
+    // The flame comes cut into triangles. Its first points are the rim and the others the hole.
+    constexpr int32 FlameRim=30;
+    const FVector2f FlamePoints[]={
+        {4,-96}, {14,-74}, {30,-54}, {47,-32}, {61,-7}, {66,24}, {63,47}, {53,66}, {39,80}, {21,89}, {0,92},
+        {-21,89}, {-39,80}, {-53,67}, {-63,48}, {-66,26}, {-64,12}, {-60,-1}, {-54,-13}, {-46,-24}, {-38,-34},
+        {-36,-23}, {-33,-14}, {-28,-8}, {-23,-2}, {-16,2}, {-18,-20}, {-16,-41}, {-11,-61}, {-4,-79}, {2,24},
+        {-13,38}, {-23,50}, {-26,62}, {-22,75}, {-13,82}, {0,84}, {13,81}, {22,73}, {26,60}, {22,47}, {14,36}};
+    const uint8 FlameFaces[][3]={
+        {29,0,1}, {29,1,2}, {29,2,3}, {29,3,4}, {29,4,5}, {29,5,6}, {29,6,7}, {29,7,8}, {8,9,10}, {8,10,36},
+        {8,36,37}, {8,37,38}, {8,38,39}, {29,8,39}, {29,39,40}, {29,40,41}, {29,41,30}, {29,30,31}, {29,31,32},
+        {35,36,10}, {34,35,10}, {34,10,11}, {33,34,11}, {33,11,12}, {32,33,12}, {32,12,13}, {32,13,14},
+        {32,14,15}, {32,15,16}, {32,16,17}, {32,17,18}, {32,18,19}, {19,20,21}, {32,19,21}, {32,21,22},
+        {32,22,23}, {32,23,24}, {32,24,25}, {29,32,25}, {29,25,26}, {29,26,27}, {27,28,29}};
+    // In the order of the bits of FFile::Burned, away from the green of friends and the red of enemies.
+    const FLinearColor MarkTints[]={FLinearColor(FColor(0xFF,0xB0,0x2E)),FLinearColor(FColor(0xC9,0xB6,0xFF)),FLinearColor(FColor(0x4A,0xD8,0xE8))};
+    static_assert(UE_ARRAY_COUNT(MarkTints)==PryorsRecord::ThemeCount);
+
+    void Mark(const PryorsHUDCanvas::FHaze& B,int32 Which,FV Mid,float R,FLinearColor C)
+    {
+        const float K=R/100,Wide=17*K;
+        const auto Stroke=[&](FV P,FV Q,float Width) { B.Line(Mid.X+P.X*K,Mid.Y+P.Y*K,Mid.X+Q.X*K,Mid.Y+Q.Y*K,C,Width); };
+        if (Which==0)
+        {
+            const auto At=[&](int32 I) { return (Mid+FV(FlamePoints[I])*K)*B.Scale; };
+            FCanvasTriangleItem Item(At(0),At(1),At(2),GWhiteTexture);
+            Item.BlendMode=SE_BLEND_Translucent;
+            Item.TriangleList.Reset(UE_ARRAY_COUNT(FlameFaces));
+            for (const auto& Face:FlameFaces)
+            {
+                FCanvasUVTri T;
+                T.V0_Pos=At(Face[0]); T.V1_Pos=At(Face[1]); T.V2_Pos=At(Face[2]);
+                T.V0_UV=T.V1_UV=T.V2_UV=FV::ZeroVector;
+                T.V0_Color=T.V1_Color=T.V2_Color=C;
+                Item.TriangleList.Add(T);
+            }
+            B.Canvas.DrawItem(Item);
+            // A thin line softens the edge of the triangles.
+            constexpr int32 Count=UE_ARRAY_COUNT(FlamePoints);
+            for (int32 I=0;I<Count;++I)
+                Stroke(FV(FlamePoints[I]),FV(FlamePoints[I+1==FlameRim ? 0 : I+1==Count ? FlameRim : I+1]),1/B.Scale);
+            return;
+        }
+        if (Which==PryorsRecord::Ghost)
+        {
+            // The lids stop on both sides of the slash, so any wall shows through the gap.
+            constexpr int32 Steps=14;
+            for (const float Side : {1.f,-1.f}) for (int32 I=0;I<Steps;++I)
+            {
+                const auto Lid=[Side](float T) { return FV(94*(2*T-1),-Side*244*T*(1-T)); };
+                const FV P=Lid(float(I)/Steps),Q=Lid(float(I+1)/Steps);
+                if (FMath::Abs(P.X+P.Y+Q.X+Q.Y)*.5>30) Stroke(P,Q,Wide);
+            }
+            // The pupil, in two halves.
+            for (const float Side : {1.f,-1.f})
+            {
+                TArray<FV> Half;
+                for (int32 I=0;I<=8;++I)
+                {
+                    const float A=-UE_PI/4+Side*UE_PI*(.2f+.6f*I/8);
+                    Half.Add((Mid+FV(FMath::Cos(A),FMath::Sin(A))*27*K)*B.Scale);
+                }
+                Fan(B,(Half[0]+Half[4]+Half[8])/3,Half,C,C);
+            }
+            Stroke(FV(-74,74),FV(74,-74),Wide);
+            return;
+        }
+        B.Ring(Mid.X,Mid.Y,82*K,C,Wide,24);
+        Disc(B,Mid,24*K,24*K,C,C,16);
+        for (const float Way : {UE_HALF_PI,UE_PI*7/6+.1f,UE_PI*11/6-.1f}) Stroke(FV::ZeroVector,FV(FMath::Cos(Way),FMath::Sin(Way))*80,Wide);
     }
 
     float Measure(const PryorsHUDCanvas::FHaze& B,const FString& Source,float Pixels,PryorsType::EFace Face)
@@ -141,6 +217,9 @@ void DressBot(APryorsPlayerState& Bot)
 {
     static const TCHAR* Names[]={TEXT("Ruca"),TEXT("Tico"),TEXT("Manel"),TEXT("Vasco"),TEXT("Nando"),TEXT("Beto"),TEXT("Kiko"),
         TEXT("Zeca"),TEXT("Joca"),TEXT("Pipo"),TEXT("Rafa"),TEXT("Toni"),TEXT("Duda"),TEXT("Nuno"),TEXT("Chico"),TEXT("Lito")};
+    // Half of them carry marks of burned files, so the TestZone shows them.
+    static const uint8 Files[]={0,0,0,1,3,7};
+    Bot.Burned=Files[FMath::RandRange(0,int32(UE_ARRAY_COUNT(Files))-1)];
     // A shuffled deck: every bot gets a different name until the list runs out.
     static TArray<int32> Deck;
     if (Deck.IsEmpty())
@@ -481,7 +560,12 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
         return Other.GetActorLocation()+FVector(0,0,Other.GetSimpleCollisionHalfHeight()+10);
     };
 
-    if (Aimed==&Self || (Aimed && (Aimed->Out() || Aimed->Ride)) || !Own.bNames) Aimed=nullptr;
+    const bool bTestZone=World->GetMapName().EndsWith(TEXT("TestZone"));
+    const auto InBush=[bTestZone](const APryorsCharacter& Other)
+    {
+        return bTestZone && PryorsBushCover::Concealed(Other.GetActorLocation()-FPryorsBlock::Origin);
+    };
+    if (Aimed==&Self || (Aimed && (Aimed->Out() || Aimed->Ride || InBush(*Aimed))) || !Own.bNames) Aimed=nullptr;
     // The shot may cross smoke or a thin wall; the name never does.
     if (Aimed && (bBlind || !Sees(*Aimed,AimPoint))) Aimed=nullptr;
 
@@ -498,6 +582,12 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
     {
         APryorsCharacter* Other=*It;
         if (Other==&Self || Other->bInLocker || Other->Out() || Other->Ride) continue;
+        if (InBush(*Other))
+        {
+            // Drop the lingering name and cached sight immediately, even under the crosshair.
+            Tags.Remove(Other);
+            continue;
+        }
         FTag& T=Tags.FindOrAdd(Other);
         const FVector Head=HeadOf(*Other);
         const float Dist=FVector::Dist(Eye,Head);
@@ -553,8 +643,9 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
         }
 
         // Reuse the visible tag only. Never reveal a hidden speaker through cover.
-        if (Voice && Voice->Speaking(Other->GetPlayerState<APryorsPlayerState>()))
-            PryorsHUDCanvas::SpeakerIcon(B,At.X-11,At.Y-U*2.6f,C);
+        // The marks of burned files push the name up, and the speaker with it.
+        if (const auto* Seen=Other->GetPlayerState<APryorsPlayerState>();Voice && Voice->Speaking(Seen))
+            PryorsHUDCanvas::SpeakerIcon(B,At.X-11,At.Y-U*(T.P>0 && Seen && Seen->Burned ? 3.5f : 2.6f),C);
 
         // The dot gives way to the name.
         const float DotA=1-FMath::Clamp(T.P*2.5f,0.f,1.f);
@@ -616,11 +707,12 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
         F*=Fit; TagW*=Fit; NameW*=Fit; Wide=Cap;
     }
     const float Gap=F*.28f,Icon=F*1.15f;
-    const float Mid=Base-F*.22f-F*.62f;
+    const int32 Burned=PS ? PS->Burned & ((1<<PryorsRecord::ThemeCount)-1) : 0;
+    const float Mid=Base-F*(Burned ? 1.79f : .84f);
     float X=N.At.X-Wide*.5f;
 
     // Dark halo so the spray reads on any wall.
-    Disc(B,FV(N.At.X,Mid),Wide*.5f+F*.9f,F*1.05f,Night.CopyWithNewOpacity(.75f*Alpha),Night.CopyWithNewOpacity(0),28);
+    Disc(B,FV(N.At.X,Mid+(Burned ? F*.4f : 0)),Wide*.5f+F*.9f,F*(Burned ? 1.5f : 1.05f),Night.CopyWithNewOpacity(.75f*Alpha),Night.CopyWithNewOpacity(0),28);
     if (bGuild)
     {
         const FV Off(F*.05f,F*.05f);
@@ -632,6 +724,19 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
     }
     B.DrawLabel(Name,X,Mid,F,C,0,0,PryorsType::EFace::Title,0,Shade);
 
+    // Marks of the burned files, in a row that takes the place of the paint drips.
+    if (Burned)
+    {
+        const float Step=F*1.25f;
+        FV At(N.At.X-Step*(FMath::CountBits(uint64(Burned))-1)*.5f,Mid+F*1.18f);
+        for (int32 I=0;I<PryorsRecord::ThemeCount;++I) if (Burned>>I&1)
+        {
+            Mark(B,I,At+FV(F*.05f),F*.5f,Shade);
+            Mark(B,I,At,F*.5f,MarkTints[I].CopyWithNewOpacity(Alpha));
+            At.X+=Step;
+        }
+        return;
+    }
     // Paint drips under the name.
     const float From=X+NameW*.3f,Span=NameW*.5f,Top=Mid+F*.42f;
     const float Spots[4][3]={{.06f,.07f,.7f},{.38f,.06f,.45f},{.71f,.08f,.85f},{.93f,.05f,.35f}};

@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsHouse.h"
+#include "PryorsRecords.h"
 #include "Missions/HeistMissions.h"
 #include "PryorsCaseWatch.h"
 #include "PryorsCharacter.h"
@@ -32,6 +33,7 @@ static void BeginGesture(APryorsFieldCache& Box,APryorsCharacter& Runner,double 
 void APryorsPlayerController::ReleaseFurniture()
 {
     GetWorldTimerManager().ClearTimer(FurnitureTimer);
+    if (auto* Cabinet=RecordsOpening.Get()) Cabinet->Hold(*this,false);
     if (auto* Runner=OpeningRunner.Get()) Runner->EndUnlock();
     if (auto* Box=OpeningFurniture.Get())
     {
@@ -167,7 +169,12 @@ void APryorsPlayerController::AdvanceFurniture()
     if (auto* Dossier=UPryorsCaseWatch::Of(this))
     {
         Dossier->Night.Open(Home->SiteId,Index,Home->LootCycle);
-        if (Home->SiteId==29 && BayHeists::IsControl(29,Index)) Dossier->Night.SwitchCameras();
+        if (BayHeists::IsControl(Home->SiteId,Index))
+        {
+            if (Home->SiteId==29) Dossier->Night.SwitchCameras();
+            // Too late once the police know.
+            else if (!Home->Told()) Dossier->Night.Panel(Home->SiteId,Home->LootCycle);
+        }
     }
     if (Home->SiteId==32 && Index<4)
         if (auto* Board=FindComponentByClass<UHeistMissions>()) Board->Opened(Home->SiteId,Index);

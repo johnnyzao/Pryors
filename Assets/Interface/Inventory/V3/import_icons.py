@@ -6,6 +6,12 @@ import unreal as ue
 root = Path(__file__).resolve().parent
 entries = json.loads((root / 'textures.json').read_text(encoding='utf-8'))
 assert len({entry['target'] for entry in entries}) == len(entries)
+# -OnlyIcons=139,140 leaves the other textures alone.
+only = ue.SystemLibrary.get_command_line().split('-OnlyIcons=')[1:]
+if only:
+    names = ['T_Field_' + number for number in only[0].split()[0].strip('"').split(',')]
+    entries = [entry for entry in entries if Path(entry['target']).name in names]
+    assert len(entries) == len(names), names
 tasks = []
 for entry in entries:
     source = root / entry['file']

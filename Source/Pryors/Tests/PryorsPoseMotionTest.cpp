@@ -274,7 +274,7 @@ struct FPryorsPoseMotionTest
             UE_LOG(LogTemp,Display,TEXT("LOW_FIRE %s %d %d %.3f %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f"),Case.Name,Design,int32(Left),Age,Fired,
                 Body->WorldPoseWeight(),Bone(TEXT("head")).Z-Feet,Bone(TEXT("spine_05")).Z-Feet,Bone(TEXT("pelvis")).Z-Feet,R.MuzzlePoint().Z-Feet,Error,
                 L.X,L.Y,L.Z,H.X,H.Y,H.Z,E.X,E.Y,E.Z);
-            if (!SkinFolder.IsEmpty() && GFrameCounter%4==0)
+            if (!SkinFolder.IsEmpty() && (Cycling || bStraight || bTurn || bCarryReversal || GFrameCounter%4==0))
                 PryorsPoseSkin::Dump(R,*Body,SkinFolder,*(FString(Case.Name)+(Left ? TEXT("_l") : TEXT(""))),Design,Age);
         }
         if (!Shots.IsEmpty() && Lens.IsValid())

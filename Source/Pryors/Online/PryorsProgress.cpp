@@ -39,6 +39,8 @@ namespace
     // Money goes at once. The rest waits a little, and a quiet player is saved often enough to keep the visit open.
     constexpr double SaveEvery=5,KeepAlive=60,CityEvery=15;
     constexpr int32 MostEvents=190;
+    // A little less than GROUND_SECONDS of the service, so nobody picks up a file that is already back.
+    constexpr double GroundSeconds=1700;
 
     FString Text(const TSharedRef<FJsonObject>& Json)
     {
@@ -199,12 +201,26 @@ void UPryorsProgress::Begin(APryorsPlayerController& Player,const FString& Id,co
         Player.CityNotice(TEXT("Online progress not answering / Trying again"),false,true);
         return;
     }
+    const TSharedPtr<FJsonObject> *File=nullptr,*Charges=nullptr,*Plan=nullptr;
+    FString State;
+    Visit.bFile=(*Profile)->TryGetObjectField(TEXT("file"),File) && (*File)->TryGetStringField(TEXT("state"),State) && State==TEXT("station") &&
+        (*Profile)->TryGetObjectField(TEXT("charges"),Charges) && (*Charges)->Values.Num()==PryorsRecord::ChargeCount &&
+        (*Profile)->TryGetObjectField(TEXT("plan"),Plan);
+    (*Profile)->TryGetNumberField(TEXT("number"),Visit.Number);
+    if (auto* PS=Player.GetPlayerState<APryorsPlayerState>())
+    {
+        PS->Burned=uint8(PryorsOnline::Burned(**Profile));
+        PS->ForceNetUpdate();
+    }
+    const bool bFile=Visit.bFile;
+    Player.bFileWaiting=bFile;
     Visit.Player=Id;
     Visit.Kit=KitOf(Wallet);
     Visit.SavedAt=FPlatformTime::Seconds();
     Wallet.Credits=Visit.Credits;
     Visits.Add(&Player,MoveTemp(Visit));
     Player.EnterOnline(Wallet);
+    if (bFile) Player.CityNotice(TEXT("Your file is waiting at the Police Station"));
     UE_LOG(LogTemp,Display,TEXT("PRYORS_PROGRESS visit open players=%d"),Visits.Num());
 }
 
@@ -332,6 +348,7 @@ void UPryorsProgress::Leave(APryorsPlayerController& Player)
         while (Visit->Events.Num()>MostEvents) Push({Entry(Player,*Visit,false)});
         Push({Entry(Player,*Visit,true)});
     }
+    Player.bFileWaiting=false;
     Visits.Remove(&Player);
 }
 
@@ -370,6 +387,13 @@ bool UPryorsProgress::Tick(float)
     Arrivals.RemoveAll([&Ready](const FArrival& Entry)
         { return !Entry.Who.IsValid() || Ready.ContainsByPredicate([&Entry](const FArrival& Each) { return Each.Who==Entry.Who; }); });
     for (const FArrival& Entry : Ready) Open(Entry);
+#if !UE_BUILD_SHIPPING
+    // Tests of the theft (Docs/Progress-Server.md): whoever has a file waiting always has a pass for the station.
+    static const bool bTestPass=FParse::Param(FCommandLine::Get(),TEXT("TestStationPass"));
+    if (bTestPass) for (auto& [Who,Visit] : Visits)
+        if (Visit.bFile && Who.IsValid() && !Who->FieldCarries(BayHeists::PolicePass)) Who->GrantHeistItem(BayHeists::PolicePass);
+#endif
+    FollowFiles();
     if (Now>=NextCity) { NextCity=Now+CityEvery; Announce(); }
     if (Now>=NextSave) Save();
     Send();
@@ -412,6 +436,7 @@ void UPryorsProgress::Reject(const FString& Id)
         {
             Player->bVaultRejected=true;
             Player->bHasBase=false;
+            Player->bFileWaiting=false;
             Player->CityNotice(TEXT("Online progress lost / Leave the city and come back"),false,true);
         }
         It.RemoveCurrent();
@@ -435,6 +460,10 @@ void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
     {
         Queue.RemoveAt(0);
         IFileManager::Get().Delete(*Sent.File);
+        // The service and the match disagree about a file, for example after its time ended. The service is right.
+        const TArray<TSharedPtr<FJsonValue>>* Ignored=nullptr;
+        if (Json && Json->TryGetArrayField(TEXT("ignored"),Ignored))
+            for (const auto& Value : *Ignored) ForgetFile(Value->AsString(),false);
         if (!Queue.IsEmpty() || !Json || !Json->TryGetArrayField(TEXT("players"),Players)) return;
         // Money that came from outside the match, such as a ransom.
         for (const auto& Value : *Players)
@@ -487,5 +516,140 @@ void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
         }
         Queue[I].Body->SetArrayField(TEXT("players"),Left);
         FFileHelper::SaveStringToFile(Text(Queue[I].Body.ToSharedRef()),*Queue[I].File);
+    }
+}
+
+// ---- The police file -----------------------------------------------------------------------------------------------
+
+void UPryorsProgress::FileEvent(APryorsPlayerController& Player,const TCHAR* Type,const FString& Owner,bool bArrested)
+{
+    FVisit* Visit=Visits.Find(&Player);
+    if (!Visit) return;
+    Event(*Visit,Type,[&Owner,bArrested](FJsonObject& E)
+    {
+        E.SetStringField(TEXT("owner"),Owner);
+        if (bArrested) E.SetBoolField(TEXT("arrested"),true);
+    });
+    // Each step in its own message: whoever drops it must come before whoever picks it up.
+    Save();
+}
+
+bool UPryorsProgress::TakeFile(APryorsPlayerController& Player,int32& Number)
+{
+    FVisit* Visit=Visits.Find(&Player);
+    if (!Visit || !Visit->bFile || Player.bVaultRejected) return false;
+    const int32 Item=Player.GrantPoliceFile();
+    if (!Item) { Player.CityNotice(TEXT("No space for your police file"),true); return false; }
+    Visit->bFile=Player.bFileWaiting=false;
+    Number=Visit->Number;
+    Files.Add({Visit->Player,Item,&Player});
+    Player.CityNotice(TEXT("You have your police file. Take it to the dock."));
+    const FString Owner=Visit->Player;
+    FileEvent(Player,TEXT("file_take"),Owner);
+    return true;
+}
+
+void UPryorsProgress::ForgetFile(const FString& Owner,bool bStation)
+{
+    const int32 Index=Files.IndexOfByPredicate([&Owner](const FFile& File) { return File.Owner==Owner; });
+    if (Index!=INDEX_NONE)
+    {
+        const int32 Item=Files[Index].Item;
+        const auto Same=[Item](const FPryorsFieldItem& Entry) { return Entry.Id==Item; };
+        for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It) It->RemovePoliceFile(Item);
+        for (TActorIterator<APryorsFieldCache> It(GetWorld());It;++It)
+            if (It->Stock.RemoveAll(Same)) It->ShowFolder();
+        for (TActorIterator<APryorsCar> It(GetWorld());It;++It) It->FieldStock.RemoveAll(Same);
+        if (auto* State=GetWorld()->GetGameState<APryorsGameState>())
+            State->Folders.RemoveAll([Item](const FPryorsPoliceFolder& Entry) { return Entry.Item==Item; });
+        Files.RemoveAt(Index);
+    }
+    // Back at the station the owner can try again in the same visit.
+    if (bStation) for (auto& [Who,Visit] : Visits) if (Visit.Player==Owner)
+    {
+        Visit.bFile=true;
+        if (Who.IsValid()) Who->bFileWaiting=true;
+    }
+}
+
+bool UPryorsProgress::Exists(int32 Item) const
+{
+    const auto Same=[Item](const FPryorsFieldItem& Entry) { return Entry.Id==Item; };
+    for (TActorIterator<APryorsFieldCache> It(GetWorld());It;++It) if (It->Stock.ContainsByPredicate(Same)) return true;
+    for (TActorIterator<APryorsCar> It(GetWorld());It;++It) if (It->FieldStock.ContainsByPredicate(Same)) return true;
+    return false;
+}
+
+void UPryorsProgress::Arrested(APryorsPlayerController& Player)
+{
+    FollowFiles();
+    TArray<FString> Owners;
+    for (const FFile& File : Files) if (File.Holder==&Player) Owners.Add(File.Owner);
+    for (const FString& Owner : Owners)
+    {
+        FileEvent(Player,TEXT("file_police"),Owner,true);
+        ForgetFile(Owner,true);
+    }
+}
+
+void UPryorsProgress::KeepFiles(APryorsPlayerController& Player)
+{
+    FollowFiles();
+    TArray<FString> Owners;
+    for (const FFile& File : Files) if (File.Holder==&Player) Owners.Add(File.Owner);
+    for (const FString& Owner : Owners) ForgetFile(Owner,false);
+}
+
+void UPryorsProgress::FollowFiles()
+{
+    if (Files.IsEmpty()) return;
+    const double Now=FPlatformTime::Seconds();
+    // Copies: every step below can change the list.
+    for (const FFile Known : TArray<FFile>(Files))
+    {
+        const auto Has=[&Known](const APryorsPlayerController& Player)
+        {
+            return Player.SeizablePack().ContainsByPredicate([&Known](const FPryorsFieldItem& Entry) { return Entry.Id==Known.Item; });
+        };
+        auto* Holder=Known.Holder.Get();
+        if (!Holder || !Has(*Holder))
+        {
+            APryorsPlayerController* Next=nullptr;
+            for (auto& [Who,Visit] : Visits) if (Who.IsValid() && Has(*Who)) { Next=Who.Get(); break; }
+            if (Holder) FileEvent(*Holder,TEXT("file_drop"),Known.Owner);
+            FFile* File=Files.FindByPredicate([&Known](const FFile& Entry) { return Entry.Owner==Known.Owner; });
+            if (!File) continue;
+            if (Holder) File->Ground=Now;
+            File->Holder=Next;
+            Holder=Next;
+            if (!Next)
+            {
+                // The body of whoever fell disappears after two minutes, with everything inside.
+                if (Now-File->Ground<GroundSeconds && Exists(Known.Item)) continue;
+                for (auto& [Who,Visit] : Visits)
+                    if (Who.IsValid()) { FileEvent(*Who,TEXT("file_lost"),Known.Owner); break; }
+                ForgetFile(Known.Owner,true);
+                continue;
+            }
+            FileEvent(*Next,TEXT("file_pick"),Known.Owner);
+        }
+        const FVisit* Visit=Visits.Find(Holder);
+        const auto* State=Holder->GetPlayerState<APryorsPlayerState>();
+        const auto* Runner=Cast<APryorsCharacter>(Holder->GetPawn());
+        if (!Visit || !State || !Runner || Runner->Out() || Runner->Downed()) continue;
+        if (Visit->Player==Known.Owner)
+        {
+            // The boat at the dock takes it to the basement.
+            if (!Runner->OnFootNow() || !PryorsPort::AtQuay(GetWorld(),Runner->GetActorLocation())) continue;
+            FileEvent(*Holder,TEXT("file_home"),Known.Owner);
+            ForgetFile(Known.Owner,false);
+            Holder->CityNotice(TEXT("Your police file is in the basement. Burn it there."));
+        }
+        else if (State->Profile==PryorsCity::Police)
+        {
+            FileEvent(*Holder,TEXT("file_police"),Known.Owner);
+            ForgetFile(Known.Owner,true);
+            Holder->CityNotice(TEXT("Police file returned to the station"));
+        }
     }
 }

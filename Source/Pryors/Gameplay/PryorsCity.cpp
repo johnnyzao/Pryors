@@ -1,5 +1,6 @@
 #include "PryorsCity.h"
 #include "PryorsAlpha.h"
+#include "PryorsProgress.h"
 #include "PryorsMaps.h"
 #include "Heists/PryorsHouse.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -39,6 +40,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldPack);
     DOREPLIFETIME(APryorsPlayerController,FieldEquipment);
     DOREPLIFETIME(APryorsPlayerController,FieldPouch);
+    DOREPLIFETIME_CONDITION(APryorsPlayerController,bFileWaiting,COND_OwnerOnly);
     DOREPLIFETIME(APryorsPlayerController,FieldShortcuts);
     DOREPLIFETIME(APryorsPlayerController,FieldExternal);
     DOREPLIFETIME(APryorsPlayerController,FieldClosed);
@@ -234,6 +236,8 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
                             break;
                         }
                 }
+            if (auto* Online=UPryorsProgress::Of(GetWorld()))
+                if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController())) Online->Arrested(*Other);
             const bool Seized=Holder.Get()==Suspect;
             ClearJob(Suspect,true);
             if (Seized) ResetBank();

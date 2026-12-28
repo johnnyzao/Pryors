@@ -4,6 +4,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsLootReveal.h"
+#include "PryorsMugshot.h"
 #include "PryorsSfx.h"
 #include "PryorsShipyard.h"
 #include "PryorsTradeRules.h"
@@ -105,6 +106,7 @@ namespace PryorsLootGesture
         case PryorsFieldGrid::Cash:
             Mesh=Load(Count>=PryorsFieldGrid::CashStack ? TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick") : TEXT("/Game/Pryors/Equipment/Cash/SM_CashStack"));
             break;
+        case PryorsFieldGrid::PoliceFile: Mesh=Load(TEXT("/Game/Pryors/Equipment/PoliceFile/SM_PoliceFile")); break;
         case Plate: Mesh=Load(TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate")); break;
         case Cocaine: Mesh=Load(TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")); break;
         case MedicKit: Mesh=Load(TEXT("/Game/Pryors/Equipment/MedicKit/SM_MedicKit_Closed")); break;
@@ -125,6 +127,14 @@ namespace PryorsLootGesture
         }
         if (!Mesh) Mesh=Load(TEXT("/Game/Pryors/Equipment/LootSack/SM_LootSack"));
         return Mesh ? Mesh : Load(TEXT("/Game/Pryors/Equipment/Duffel/SM_Duffel_Drop"));
+    }
+
+    void Print(UStaticMeshComponent& Paper,int32 Folder)
+    {
+        const int32 Slot=Paper.GetMaterialIndex(TEXT("Cover"));
+        auto* Sheet=Slot==INDEX_NONE ? nullptr : PryorsMugshot::Cover(Paper.GetWorld(),Folder);
+        if (!Sheet) return;
+        if (auto* Cover=Paper.CreateDynamicMaterialInstance(Slot)) Cover->SetTextureParameterValue(TEXT("Sheet"),Sheet);
     }
 
     FQuat Turn(const UStaticMesh& Mesh)

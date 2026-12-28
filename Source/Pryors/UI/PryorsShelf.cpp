@@ -4,6 +4,7 @@
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsRecord.h"
+#include "PryorsOnline.h"
 #include "PryorsText.h"
 #include "PryorsTrust.h"
 #include "Engine/TextureRenderTarget2D.h"
@@ -185,14 +186,24 @@ namespace
     // All the file takes with it, or nothing. The vault is written like any other purchase, with its own checks.
     bool Burn(int32 Keep)
     {
+        // Online the service burned it before the lamp went out.
+        if (PryorsOnline::On())
+        {
+            if (!Automatic()) GConfig->SetInt(TEXT("PoliceFile"),TEXT("Seen"),0,GGameUserSettingsIni);
+            return true;
+        }
         PryorsRecord::Reload();
         const FFile Before=PryorsRecord::Current();
         PryorsCity::FBase Vault;
         const bool bVault=!Automatic();
         if (bVault && !Vault.Load()) return false;
         if (!PryorsRecord::Change([Keep](FFile& File) { return File.Burn(Keep); })) return false;
-        Vault.Credits=Vault.Owned=Vault.Pack=Vault.Vest=Vault.TableCash=Vault.MissionPicks=0;
+        Vault.Credits=Vault.Owned=Vault.Pack=Vault.Vest=Vault.TableCash=Vault.MissionPicks=Vault.Safe=Vault.Pouch=0;
         Vault.Carry=Vault.Reserve=0;
+        for (auto& Room : Vault.Rooms) Room.Reset();
+        Vault.Security={};
+        Vault.Box={};
+        for (int32& Due : Vault.GuardsDue) Due=0;
         if (bVault && !Vault.Save())
         {
             PryorsRecord::Change([&Before](FFile& File) { File=Before; return true; });
@@ -353,11 +364,32 @@ void Tick(FShelf& Page,float Dt)
             Page.View.Yaw=FMath::UnwindDegrees(Page.View.Yaw+Page.Spin*Step);
         }
     }
+    else if (Page.Mode==EMode::Keep && Page.Answer)
+    {
+        if (!*Page.Answer) return;
+        Page.bFailed=*Page.Answer<0;
+        Page.Answer.Reset();
+        if (Page.bFailed) return;
+        if (Page.bPlan) { Page.Mode=EMode::Look; Leave(Page); return; }
+        Page.Mode=EMode::Burn;
+        Page.Clock=0;
+        Page.Cues.Add({TEXT("Cave_ShelfLighter"),.26f});
+    }
     else if (Page.Mode==EMode::Keep && Page.Pressed>=0)
     {
         Page.Pressed+=Step;
         if (Page.Pressed<PressLength) return;
         Page.Pressed=-1;
+        if (PryorsOnline::On())
+        {
+            // First the object that stays, then the file is stolen from the station, and only then it burns (Docs/Wipe.md).
+            Page.bPlan=PryorsOnline::FileState()!=TEXT("home");
+            Page.Answer=MakeShared<int32>(0);
+            const auto Done=[Answer=Page.Answer](bool bOk) { *Answer=bOk ? 1 : -1; };
+            if (Page.bPlan) PryorsOnline::Plan(Page.View.Focus,Done);
+            else PryorsOnline::Burn(Page.View.Focus,Done);
+            return;
+        }
         Page.Mode=EMode::Burn;
         Page.Clock=0;
         Page.Cues.Add({TEXT("Cave_ShelfLighter"),.26f});
@@ -416,8 +448,10 @@ int32 Paint(const FShelf& Page,const FGeometry& G,FSlateWindowElementList& Out,i
     Hint(PryorsMenu::Edge,EscMid,EscWord(Page),Page.Back);
     if (bKeep)
     {
-        Pen.Title(PryorsMenu::Edge,38,26,TEXT("The file burns. One trophy stays."),Ivory.CopyWithNewOpacity(Page.Back),0,false,true);
-        Pen.Note(PryorsMenu::Edge,68,18,Page.bFailed ? TEXT("The vault is busy. Nothing burned.") : TEXT("You lose your money, trust and weapons. You keep your fame."),
+        Pen.Title(PryorsMenu::Edge,38,26,PryorsOnline::On() && PryorsOnline::FileState()!=TEXT("home") ?
+            TEXT("One trophy stays. Then take your file from the station.") : TEXT("The file burns. One trophy stays."),Ivory.CopyWithNewOpacity(Page.Back),0,false,true);
+        Pen.Note(PryorsMenu::Edge,68,18,Page.bFailed ? (PryorsOnline::On() && PryorsOnline::FileState()!=TEXT("home") && PryorsOnline::FileState()!=TEXT("station") ?
+            TEXT("Your file is not at the station.") : TEXT("The vault is busy. Nothing burned.")) : TEXT("You lose your money, trust and weapons. You keep your fame."),
             Scorched.CopyWithNewOpacity(Page.Back),0,false,true);
     }
     const FPiece& Piece=Pieces[Page.View.Focus];
@@ -450,7 +484,7 @@ void Key(FShelf& Page,const FKey& K)
     const int32 Across=K==EKeys::Left || K==EKeys::A ? -1 : K==EKeys::Right || K==EKeys::D ? 1 : 0;
     const int32 Down=K==EKeys::Up || K==EKeys::W ? -1 : K==EKeys::Down || K==EKeys::S ? 1 : 0;
     const bool bUse=K==EKeys::Enter || K==EKeys::E;
-    if (Page.Mode==EMode::Burn) return;
+    if (Page.Mode==EMode::Burn || Page.Answer) return;
     if (!Page.View.There())
     {
         if (K==EKeys::Escape) Leave(Page);
@@ -470,7 +504,7 @@ void Key(FShelf& Page,const FKey& K)
         Page.Pressed=-1;
         Page.bFailed=false;
     }
-    else if (Page.Mode==EMode::Keep) { if (K==EKeys::F && Page.Pressed<0 && Page.File.CanKeep(Page.View.Focus)) { Page.bFailed=false; Page.Pressed=0; } }
+    else if (Page.Mode==EMode::Keep) { if (K==EKeys::F && Page.Pressed<0 && !Page.Answer && Page.File.CanKeep(Page.View.Focus)) { Page.bFailed=false; Page.Pressed=0; } }
     else if (bUse && Has(Page,Page.View.Focus)) Take(Page,Page.View.Focus,false);
 }
 

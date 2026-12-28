@@ -26,6 +26,17 @@ struct FPryorsKill
     bool Knocked=false,Transition=false;
 };
 
+// Whose police file an item is, for the portrait on it. Everybody sees the same one, whoever carries it.
+USTRUCT()
+struct FPryorsPoliceFolder
+{
+    GENERATED_BODY()
+    UPROPERTY() int32 Item=0;
+    UPROPERTY() FString Name;
+    // Packed look of the owner when the file left the station (PryorsStreet::Pack).
+    UPROPERTY() TArray<uint8> Look;
+};
+
 struct FPryorsLightTrail
 {
     FVector Start, End;
@@ -59,6 +70,13 @@ public:
     UPROPERTY(Replicated) int32 BotCount = 0;
     UPROPERTY(Replicated) FVector Beacon = FVector(1000,0,265);
     UPROPERTY(Replicated) double BeaconTime = 0;
+    UPROPERTY(ReplicatedUsing=OnRep_Folders) TArray<FPryorsPoliceFolder> Folders;
+    // Folders already on the ground wait for this list to show their portrait.
+    UFUNCTION() void OnRep_Folders();
+    const FPryorsPoliceFolder* FindFolder(int32 Item) const
+    {
+        return Folders.FindByPredicate([Item](const FPryorsPoliceFolder& Entry) { return Entry.Item==Item; });
+    }
     int32 Elapsed() const;
     void ShowBloodMist(FVector Point,FVector Outward,bool bHead);
     void ShowTrail(FVector Start,FVector End,int32 Design);

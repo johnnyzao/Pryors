@@ -36,6 +36,8 @@ namespace PryorsLootGesture
     UStaticMesh* Model(uint8 Kind,int32 Count,const FVector& At=FVector::ZeroVector);
     // Bottles, tins and boxes with a label on the front.
     constexpr bool IsGoods(uint8 Kind) { return Kind==112 || Kind==113 || Kind==114 || Kind==119; }
+    // Puts the portrait and the name of its owner on the cover of a police file. Without them it keeps the silhouette.
+    void Print(UStaticMeshComponent& Paper,int32 Folder);
     // Turn that lays the long side of the object along X.
     FQuat Turn(const UStaticMesh& Mesh);
 
