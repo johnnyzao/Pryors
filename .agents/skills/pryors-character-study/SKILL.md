@@ -9,9 +9,9 @@ Lê as regras do projeto. Distingue estudo, ensaio isolado e integração. Um pe
 
 ## Comparar a Raven
 
-Para ombros, axilas, materiais ou variantes da Raven, lê a [medição das quatro áreas](references/raven.md). Usa as secções normalizadas como diagnóstico da pose observada. Não transponhas medidas de uma pose aberta para a personagem relaxada. Compara os dois lados, uma segunda variante vestida e o controlo sem tatuagem. Distingue centro do braço, espessura e folga junto ao tronco.
+Para ombros, axilas, materiais ou variantes da Raven, mede a Raven aprovada, `SK_Raven`. Usa as secções normalizadas como diagnóstico da pose observada. Não transponhas medidas de uma pose aberta para a personagem relaxada. Compara os dois lados, uma segunda variante vestida e o controlo sem tatuagem. Distingue centro do braço, espessura e folga junto ao tronco.
 
-Para reproduzir os testes arquivados, corre `python -B .agents/skills/pryors-character-study/scripts/raven_motion.py` na raiz. Se faltarem os arquivos, identifica o teste indisponível e continua com as medições existentes. Regista o pior fotograma e os percentis por região antes de recomendar mudanças. Mais triângulos, por si sós, não corrigem uma dobra. Verifica a topologia local, o comportamento da pele e a contribuição do material em separado.
+Regista o pior fotograma e os percentis por região antes de recomendar mudanças. Mais triângulos, por si sós, não corrigem uma dobra. Verifica a topologia local, o comportamento da pele e a contribuição do material em separado.
 
 ## Identificar o que existe
 
