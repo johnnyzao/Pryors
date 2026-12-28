@@ -114,6 +114,9 @@ namespace PryorsFieldGrid
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
     enum ERarity : uint8 { Common, Uncommon, Rare, Epic, Covert, Legendary, RarityCount };
+    // A sentinel outside the rank table. Trial weapons have no price, rank or rarity variant.
+    inline constexpr uint8 Unranked=MAX_uint8;
+    bool IsTrialWeapon(uint8 Kind);
     constexpr ERarity LootRarity(int32 Roll)
     {
         return Roll<7500 ? Uncommon : Roll<9400 ? Rare : Roll<9950 ? Epic : Roll<9995 ? Covert : Legendary;

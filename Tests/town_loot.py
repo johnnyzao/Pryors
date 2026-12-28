@@ -44,7 +44,7 @@ def game():
         kind = names.get(case) or (int(case) if case.isdigit() else None)
         if kind:
             out[kind] = (int(w), int(h), int(r), {67: 25000, 100: 5, 140: 5}.get(kind, 1))
-    for i, size in enumerate(re.findall(r'\{TEXT\("[^"]+"\),(\d+)\}', grid.split("Ammunition[]={")[1].split("};")[0])):
+    for i, size in enumerate(re.findall(r'\{TEXT\("[^"]+"\),(\d+)(?:,\d+)?\}', grid.split("Ammunition[]={")[1].split("};")[0])):
         out[80 + i] = (1, 1, 1, int(size))
     for i in range(3):
         out[85 + i] = (1, 1, 3 + i, 1)
@@ -105,6 +105,8 @@ def sets():
 if __name__ == "__main__":
     table, items = sets(), game()
     designs = re.findall(r'^        \{TEXT\("(\w+)"\),TEXT\("[^"]+"\),TEXT\(', read("Gameplay/Equipment/PryorsShipyard.h"), re.M)
+    # Trial weapons stay out of the loot.
+    designs = designs[:int(re.search(r"StandardCount=(\d+);", read("Gameplay/Equipment/PryorsShipyard.h"))[1])]
     assert designs == ["MK4A", "PX9S", "R880", "AWX", "KA47", "MX7", "GR12", "VX9", "DesertHawk"], designs
     lowest = {35: 4, 32: 3, 36: 3}
     content = ROOT / "Content/Pryors"

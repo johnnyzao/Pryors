@@ -113,6 +113,9 @@ public:
     bool bPalmsReady=false;
     // How far the firing arm is into its straighter wrist behind the sights. The model keeps its own place meanwhile.
     float FiringShare=0.f;
+    // How far the K trials' own hands are closed on the weapon.
+    float TrialShare=0.f, TrialReload=0.f, TrialNear=0.f, TrialHeld=0.f;
+    FTransform TrialSupport;
     // How far back along the handguard the support hand holds while walking crouched, in centimetres (KeepLowTorso).
     double LowSlide=0.;
     // AWX reload, crouched and moving: how far the hold has gone over to the bolt, 0..1.

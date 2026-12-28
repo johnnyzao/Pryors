@@ -19,10 +19,13 @@ namespace PryorsFps
     inline constexpr FMatchSlot Primary{1.32};
     inline constexpr FMatchSlot Compact{1.05};
 
-    // Most rounds each design holds, in the order of Shipyard::Designs. Rifles 30, pistols 12 and 7, pump shotgun 6,
-    // drum shotgun 12, sniper 5 and SMGs 32. The calibre of each one is PryorsFieldGrid::AmmoOf.
-    inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7};
-    inline constexpr int32 Magazine(int32 Design) { return Magazines[Design]; }
+    // Shipyard order. The TestZone entries are R-38, T-45, LB-6 and G-200.
+    // Keep their own capacities while borrowing the corresponding family performance.
+    inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7,6,50,60,200};
+    inline constexpr int32 Magazine(int32 Design)
+    {
+        return Design>=0 && Design<int32(UE_ARRAY_COUNT(Magazines)) ? Magazines[Design] : 0;
+    }
     inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
 
     // One reload cycle. The R-880 loads one shell per cycle and the AWX changes its magazine and works the bolt.
@@ -31,7 +34,7 @@ namespace PryorsFps
     inline constexpr double ReloadSeconds(int32 Design)
     {
         return LoadsByShell(Design) ? ShellSeconds : Design==3 ? SniperReloadSeconds :
-            MatchSlot(Design==1 || Design==8).ReloadSeconds;
+            MatchSlot(Design==1 || Design==8 || Design==9).ReloadSeconds;
     }
 
     // Phase (0..1) of the reload cycle when the rounds commit to the magazine.
@@ -42,7 +45,7 @@ namespace PryorsFps
         if (LoadsByShell(Design)) return 1.;
         if (Design==3) return bEmpty ? .93 : .70;
         if (Design==6) return bEmpty ? .841 : .71;
-        if (Design==0 || Design==5 || Design==7) return .71;
+        if (Design==0 || Design==5 || Design==7 || Design==10 || Design==11) return .71;
         return .73;
     }
 
@@ -68,8 +71,11 @@ namespace PryorsFps
         {ETrigger::Tap,.72,8},        {ETrigger::Tap,SniperInterval,1},
         {ETrigger::Repeat,KA47Interval,1}, {ETrigger::Repeat,MX7Interval,1},
         {ETrigger::Tap,GR12Interval,8},        {ETrigger::Repeat,VX9Interval,1},
-        {ETrigger::Tap,DesertHawkInterval,1}
+        {ETrigger::Tap,DesertHawkInterval,1},
+        {ETrigger::Tap,DesertHawkInterval,1}, {ETrigger::Repeat,MX7Interval,1},
+        {ETrigger::Repeat,MK4AInterval,1}, {ETrigger::Repeat,KA47Interval,1}
     };
+    static_assert(UE_ARRAY_COUNT(Patterns)==UE_ARRAY_COUNT(Magazines));
 
     // Limits are in game units. ADS and walk share the same steady response.
     inline float Movement(double Speed,double WalkSpeed,bool Steady)
@@ -95,16 +101,22 @@ namespace PryorsFps
             return Low ? Crouching : Standing;
         }
     };
+    // Share profile values only. Each design keeps its own bloom and recovery clock.
+    inline constexpr FSpreadProfile MK4ASpread{{2.5f,6.5f},{20,45},{15,45},{25,45},1.1f,.92f};
+    inline constexpr FSpreadProfile KA47Spread{{3,7},{20,50},{15,50},{25,50},.6f,.43f};
+    inline constexpr FSpreadProfile MX7Spread{{2,9},{20,45},{15,45},{25,45},1.5f,1.7f};
+    inline constexpr FSpreadProfile DesertHawkSpread{{2,6},{20,40},{15,40},{25,40},4.5f,.75f};
     inline constexpr FSpreadProfile SpreadProfiles[]={
-        {{2.5f,6.5f},{20,45},{15,45},{25,45},1.1f,.92f}, // MK4-A
+        MK4ASpread,
         {{2,6},{20,45},{15,45},{25,45},2.3f,.59f},       // PX9-S
         {{15,40},{15,40},{15,40},{20,45},30,7.5f},       // R-880
         {{1,1.5f},{20,50},{15,50},{25,50},.3f,.05f},     // AWX
-        {{3,7},{20,50},{15,50},{25,50},.6f,.43f},        // KA-47
-        {{2,9},{20,45},{15,45},{25,45},1.5f,1.7f},       // MX7
+        KA47Spread,
+        MX7Spread,
         {{15,40},{15,40},{15,40},{20,45},30,7.5f},       // GR-12
         {{2,7},{20,45},{15,45},{25,45},1.1f,2.4f},       // VX-9
-        {{2,6},{20,40},{15,40},{25,40},4.5f,.75f}        // Desert Hawk
+        DesertHawkSpread,
+        DesertHawkSpread, MX7Spread, MK4ASpread, KA47Spread
     };
     static_assert(UE_ARRAY_COUNT(SpreadProfiles)==UE_ARRAY_COUNT(Patterns));
 

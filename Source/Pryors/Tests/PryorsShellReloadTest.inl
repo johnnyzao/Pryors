@@ -18,7 +18,9 @@
             {TEXT("mk4"),Still,29,0,0.,1.95},{TEXT("ka47"),Still,29,4,0.,1.95},
             {TEXT("px9"),Still,11,1,0.,1.65},{TEXT("mx7"),Still,31,5,0.,1.95},
             {TEXT("one"),Still,3,2,0.,1.9},{TEXT("six"),Still,0,2,0.,4.7},
-            {TEXT("shots"),Still,6,2,0.,1.9,1},{TEXT("bolt"),Still,0,3,0.,3.8}};
+            {TEXT("shots"),Still,6,2,0.,1.9,1},{TEXT("bolt"),Still,0,3,0.,3.8},
+            {TEXT("t45"),Still,49,10,0.,1.95},{TEXT("lb6"),Still,59,11,0.,1.95},{TEXT("g200"),Still,199,12,0.,1.95},
+            {TEXT("r38"),Still,5,9,0.,1.65}};
         static const bool bContacts=FParse::Param(FCommandLine::Get(),TEXT("ReloadContactsTest"));
         const FShellCase* Runs=bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);

@@ -497,7 +497,8 @@ struct FPryorsDamageTest
             // First five pre-shot offsets in mrad at each weapon's own trigger interval.
             static constexpr float Offsets[][5]={
                 {},{0,2.3f,4.6f,6.9f,9.2f},{},{},{},{0,0,1.5f,1.3f,2.8f},{},
-                {0,0,1.1f,2.2f,3.3f},{0,1.5f,3.75f,5.25f,7.5f}
+                {0,0,1.1f,2.2f,3.3f},{0,1.5f,3.75f,5.25f,7.5f},
+                {0,1.5f,3.75f,5.25f,7.5f},{0,0,1.5f,1.3f,2.8f},{},{}
             };
             static_assert(UE_ARRAY_COUNT(Offsets)==UE_ARRAY_COUNT(PryorsFps::SpreadProfiles));
             PryorsFps::FShotBloom Burst;
@@ -557,7 +558,8 @@ struct FPryorsDamageTest
         // Independent expected HP deltas in documentation order: head, chest, both arms, legs.
         constexpr int Expected[][5]={
             {35,30,30,30,22},{28,20,20,20,15},{22,18,18,18,13},{150,95,95,95,62},
-            {40,33,33,33,25},{29,21,21,21,16},{13,10,10,10,7},{25,18,18,18,13},{71,38,38,38,27}
+            {40,33,33,33,25},{29,21,21,21,16},{13,10,10,10,7},{25,18,18,18,13},{71,38,38,38,27},
+            {71,38,38,38,27},{29,21,21,21,16},{35,30,30,30,22},{40,33,33,33,25}
         };
         int Passed=0;
         for (const float Half : {92.f,PryorsLocomotion::CrouchHalfHeight})
@@ -565,7 +567,7 @@ struct FPryorsDamageTest
             Target->GetCapsuleComponent()->SetCapsuleHalfHeight(Half);
             const FVector Points[]={{0,0,.8*Half},{0,0,0},{0,-30,0},{0,30,0},{0,0,-.5*Half}};
             for (int Bot=0;Bot<2;++Bot)
-            for (int Profile=0;Profile<9;++Profile)
+            for (int Profile=0;Profile<UE_ARRAY_COUNT(Expected);++Profile)
             {
                 Source->bCompact=Shipyard::IsPistol(Profile);
                 Source->PrimaryDesign=Source->bCompact ? 0 : Profile;
@@ -798,7 +800,7 @@ struct FPryorsDamageTest
         if (Target->HP<100 && Target->ShieldUntil==0) ++Passed;
         Source->StartLife(Centre+FVector(500,0,0),Facing);
         if (FMath::IsNearlyEqual(Source->ShieldUntil-Source->Clock(),2.5,0.001)) ++Passed;
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_DAMAGE %s checks=%d/204"),Passed==204 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && OneMark && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_DAMAGE %s checks=%d/284"),Passed==284 && Falloff && ShoulderPassed && BodyOnly && ThroughVest && Digits && OneMark && Clearance ? TEXT("PASS") : TEXT("FAIL"),Passed);
         // Drive the same server path as regular play, away from level geometry.
         const FVector Garage=Centre+FVector(2500,0,0);
         auto* Car=World->SpawnActor<APryorsCar>(Garage,FRotator::ZeroRotator);

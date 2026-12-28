@@ -311,5 +311,25 @@
         }
       }
     }
+  },
+  "Reload_T45": {
+    "original": "Assets/Equipment/Weapons/T45/Audio/Chosen/T45_Reload.wav",
+    "sha256": "c424ac92c89291a28f2e233ea2d5e09de7b590031168de744fe15439acf44a10",
+    "timing": "Assets/Equipment/Weapons/T45/Audio/recipe.json"
+  },
+  "Reload_LB6": {
+    "original": "Assets/Equipment/Weapons/LB6/Audio/Chosen/LB6_Reload.wav",
+    "sha256": "67064604bbb7f32deb1a3edb32a6982cf4797ba03f8d05e8d1b82dbdb4494e02",
+    "timing": "Assets/Equipment/Weapons/LB6/Audio/recipe.json"
+  },
+  "Reload_G200": {
+    "original": "Assets/Equipment/Weapons/G200/Audio/Chosen/G200_Reload.wav",
+    "sha256": "6fc0aac5e66e8477df6ac4bb68ef9e3e6310d94ec6c5a4e9b07e8a245d4ecf5a",
+    "timing": "Assets/Equipment/Weapons/G200/Audio/recipe.json"
+  },
+  "Reload_R38": {
+    "original": "Assets/Equipment/Weapons/R38/Audio/Chosen/R38_Reload.wav",
+    "sha256": "d66b530c51262645b1a6a24eaee78ebac7d93722aa91aaccfe93163f39641356",
+    "timing": "Assets/Equipment/Weapons/R38/Audio/recipe.json"
   }
 }

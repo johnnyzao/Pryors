@@ -32,7 +32,7 @@ def main():
     args.all_weapons |= args.trio
     args.moving = args.moving or args.corner or args.all_weapons
     rules = (ROOT / "Source/Pryors/Gameplay/Equipment/PryorsFpsRules.h").read_text(encoding="utf-8")
-    sizes = [int(n) for n in re.search(r"Magazines\[\]\s*=\s*\{([^}]+)", rules)[1].split(",")]
+    sizes = [int(n) for n in re.search(r"Magazines\[\]\s*=\s*\{([^}]+)", rules)[1].split(",")][:9]
     designs = [i for i in range(len(sizes)) for _ in range(players)] if args.all_weapons else [1, 4]
     out = Path(tempfile.mkdtemp(prefix="car-reload-net-", dir=ROOT / "output"))
     print(out, flush=True)

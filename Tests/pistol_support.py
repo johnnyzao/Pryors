@@ -43,7 +43,7 @@ def check(folder):
                 raise ValueError('Truncated bone sample')
             if not case.startswith('aim') or age < 1.22:
                 continue
-            weapon = {1: 'SM_PX9S', 8: 'SM_DesertHawk'}[design]
+            weapon = {1: 'SM_PX9S', 8: 'SM_DesertHawk', 9: 'SM_R38'}[design]
             if model is None:
                 model = weapon
                 vertices = [line.split()[1:] for line in (folder / f'prop_{model}.txt').read_text().splitlines()

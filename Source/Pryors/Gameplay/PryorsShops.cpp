@@ -24,7 +24,7 @@ namespace
 
     int32 WeaponPrice(int32 Design,uint8 Rarity)
     {
-        if (Design<0 || Design>=Shipyard::Count || Rarity<Uncommon || Rarity>Legendary) return 0;
+        if (Design<0 || Design>=Shipyard::StandardCount || Rarity<Uncommon || Rarity>Legendary) return 0;
         for (const auto& Entry : Weapons)
             if (FCString::Strcmp(Entry.Name,Shipyard::Designs[Design].Name)==0) return Entry.At[Rarity-Uncommon];
         return 0;
@@ -63,7 +63,7 @@ TArray<PryorsShops::FOffer> PryorsShops::Catalogue(EShop Shop)
     {
         if (const int32 Cost=Price(Shop,Kind,Rarity)) Offers.Add({Kind,Rarity,IsAmmo(Kind) ? BoxUnits(Kind) : 1,Cost});
     };
-    for (int32 Design=0;Design<Shipyard::Count;++Design)
+    for (int32 Design=0;Design<Shipyard::StandardCount;++Design)
         for (uint8 Rarity=Uncommon;Rarity<=Legendary;++Rarity) Add(uint8(WeaponBase+Design),Rarity);
     for (uint8 Kind=1;Kind<PouchBase+PouchCount;++Kind)
         if (PryorsFieldGrid::Valid(Kind) && !IsWeapon(Kind)) Add(Kind,Describe(Kind).Rarity);

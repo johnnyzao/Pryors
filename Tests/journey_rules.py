@@ -27,9 +27,12 @@ def prepare(dest, source, overlay, live_current=False):
     assert names, "Missing weapon definitions"
     pistol = re.search(r"inline constexpr bool IsPistol\(int32 \w+\)\s*\{[^{}]+\}",
                        read(equipment + "Shipyard.h"))
+    standard = re.search(r"inline constexpr int32 StandardCount=\d+;", read(equipment + "Shipyard.h"))
+    trial = re.search(r"inline constexpr bool IsTrial\(int32 \w+\)\s*\{[^{}]+\}", read(equipment + "Shipyard.h"))
     write("PryorsShipyard.h", '#pragma once\nnamespace Shipyard { struct Design {const char* Name;};'
           ' inline constexpr Design Designs[]={' + ",".join('{"'+n+'"}' for n in names)
           + '}; constexpr int Count=std::size(Designs); '
+          + standard[0] + ' ' + trial[0] + ' '
           + (pistol[0] if pistol else '') + ' }')
     header = read(equipment + "Caldera.h")
     kinds = header[header.index("enum EKind"):header.index("const TCHAR* Label")]
@@ -58,7 +61,7 @@ def prepare(dest, source, overlay, live_current=False):
     if 'Heists/' in read("Gameplay/PryorsFieldGrid.h") + read("Gameplay/PryorsFieldGrid.cpp"):
         for name in ("Gameplay/Heists/Events/EventRules.h", "Gameplay/Heists/TierTwo.h",
                      "Gameplay/Heists/TierOne.h", "Gameplay/Heists/HouseRules.h",
-                     "Gameplay/Heists/HeistContracts.h"):
+                     "Gameplay/Heists/HeistContracts.h", "Gameplay/Heists/HeistCapacity.h"):
             write(Path(name).relative_to("Gameplay").as_posix(), read(name))
     if not overlay or '#include "PryorsFpsRules.h"' in read("Core/PryorsProfile.cpp"):
         fps = read(equipment + "FpsRules.h")
@@ -101,7 +104,7 @@ def main():
         test_file = "ProfileDisk.cpp" if args.disk else "Current.cpp" if live_current else "Journey.cpp"
         for file in ("CoreMinimal.h", test_file):
             shutil.copy(TESTS / "Journey" / file, dest)
-        cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /DPRYORS_PROFILE_RULES_ONLY /Fe:journey.exe *.cpp"
+        cmd = "cl.exe /nologo /I. /std:c++20 /utf-8 /EHsc /W4 /DPRYORS_PROFILE_RULES_ONLY /DMAX_uint8=255 /Fe:journey.exe *.cpp"
         table_cash = "int32 TableCash" in (dest / "PryorsProfile.h").read_text(encoding="utf-8")
         if args.disk:
             for name in ("HAL/FileManager.h", "HAL/PlatformFileManager.h", "Misc/FileHelper.h",

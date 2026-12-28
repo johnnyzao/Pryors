@@ -1,0 +1,176 @@
+{
+ "approved": "2026-12-27",
+ "Shot": {
+  "proposal": "Direto",
+  "take": "s38b_2",
+  "tone": 1,
+  "decay_ms": 290,
+  "seconds": 0.7,
+  "body": {
+   "take": "s38b_2",
+   "tone": 2,
+   "decay_ms": 270,
+   "share": 0.36
+  },
+  "heard_db": -12.2
+ },
+ "Empty": {
+  "proposal": "Direto",
+  "take": "d38b_2",
+  "tone": 0,
+  "decay_ms": 45,
+  "return": "d38b_3",
+  "return_at": 0.205,
+  "return_db": -16,
+  "heard_db": -20
+ },
+ "Reload": {
+  "proposal": "Redondo",
+  "state": "Approved, on the contacts of the cylinder gesture in the game. Its parts are in Parts.",
+  "cycle": 1.05,
+  "tail": 0.14,
+  "heard_db": -13.9,
+  "parts": {
+   "open": {
+    "at": 0.179,
+    "db": -4,
+    "lowpass": 4500,
+    "layers": [
+     {
+      "take": "o38b_2",
+      "tone": -3,
+      "tail": 0.11,
+      "db": 0
+     }
+    ]
+   },
+   "rounds": {
+    "at": 0.567,
+    "db": -4,
+    "lowpass": 4500,
+    "layers": [
+     {
+      "take": "r38c_2",
+      "tone": 0,
+      "tail": 0.15,
+      "db": 0
+     }
+    ]
+   },
+   "shut": {
+    "at": 0.766,
+    "db": 0,
+    "lowpass": 4500,
+    "layers": [
+     {
+      "take": "i38b_2",
+      "tone": -3,
+      "tail": 0.15,
+      "db": 0
+     },
+     {
+      "take": "i38b_3",
+      "tone": -3,
+      "tail": 0.15,
+      "db": -6
+     }
+    ]
+   }
+  },
+  "gesture_study": {
+   "state": "Cases and six, 1.05 s, chosen on 27 December 2026. The six cases clear the cylinder between 0.302 and 0.318 s. They make no sound on the ground.",
+   "open": [
+    0.053,
+    0.179
+   ],
+   "cases": [
+    0.21,
+    0.347
+   ],
+   "rounds": [
+    0.473,
+    0.567
+   ],
+   "shut": [
+    0.677,
+    0.766
+   ]
+  },
+  "added": {
+   "cases": {
+    "proposal": "Duro",
+    "approved": "2026-12-28",
+    "at": 0.31,
+    "level_db": -4,
+    "level": "against the rounds part",
+    "lowpass": 9000,
+    "layers": [
+     {
+      "take": "e38d1",
+      "tone": 0,
+      "tail": 0.1,
+      "db": 0
+     }
+    ]
+   }
+  }
+ },
+ "takes": {
+  "d38b_2": {
+   "id": "wa43KHGYxoZYG9nakFsn",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Small steel hammer snaps shut, once, thin bright tick with a solid base, close-mic, dry"
+  },
+  "d38b_3": {
+   "id": "2ygEcZtM43wlOLbG36Ck",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Small steel hammer snaps shut, once, thin bright tick with a solid base, close-mic, dry"
+  },
+  "e38d1": {
+   "id": "y4xLqiqTHT97GTNj5xq3",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loud bunch of spent revolver casings pushed out of steel chambers at the same moment, once, tight brass on steel clunk, close-mic, dry"
+  },
+  "i38b_2": {
+   "id": "P07oRAAPprfBinnDUfTh",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Heavy steel cylinder locks into a revolver frame, once, dense short clunk, close-mic, dry"
+  },
+  "i38b_3": {
+   "id": "H1w1xa0CsC4ef3OBOboU",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Heavy steel cylinder locks into a revolver frame, once, dense short clunk, close-mic, dry"
+  },
+  "o38b_2": {
+   "id": "NJvrAu8EHSeFYmDB1j1y",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Revolver thumb latch pushed, once, small sharp metal snick, close-mic, dry"
+  },
+  "r38c_2": {
+   "id": "EeEZo7CEK0FwKd9QDA6o",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Handful of heavy bullets seats into steel holes at the same moment, once, tight low clunk, close-mic, dry"
+  },
+  "s38b_2": {
+   "id": "sSHG3wqbHeIc9VOjrKar",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Snub-nose revolver single gunshot, once, snappy crack and quick low punch, close-mic, dry"
+  }
+ }
+}

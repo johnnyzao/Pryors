@@ -29,7 +29,7 @@
 
 namespace PryorsDockStore
 {
-    constexpr int32 ShopItemCount=Shipyard::Count;
+    constexpr int32 ShopItemCount=Shipyard::StandardCount;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050,850};
     static_assert(ShopItemCount==9 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     // One full stack of each calibre, in the order of PryorsFieldGrid::EAmmo.
@@ -76,7 +76,7 @@ namespace PryorsDockStore
     int32 Shortcut(const FKey& Key)
     {
         const int32 Slot=PryorsKeys::SlotOf(Key);
-        return Slot<Shipyard::Count ? Slot : INDEX_NONE;
+        return Slot<ShopItemCount ? Slot : INDEX_NONE;
     }
     const TCHAR* ItemName(int32 Id)
     {
@@ -387,7 +387,7 @@ void FPryorsBlockShop::SetView(APryorsPlayerController& PC,EView Next)
 
 void FPryorsBlockShop::CycleRarity(int32 By)
 {
-    if (Row<0 || Row>=Shipyard::Count) return;
+    if (Row<0 || Row>=PryorsDockStore::ShopItemCount) return;
     const int32 Low=PryorsFieldGrid::LowestRarity(Row),Count=PryorsFieldGrid::RarityCount-Low;
     Rarity=uint8(Low+(RarityOf(Row)-Low+Count+By)%Count);
 }

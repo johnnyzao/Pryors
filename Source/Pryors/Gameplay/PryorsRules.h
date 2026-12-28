@@ -97,17 +97,24 @@ namespace PryorsRules
         static constexpr int Round(double damage) { return damage>0. ? int(damage+.5) : 0; }
     };
 
+    // TestZone trials share complete base profiles, including the distance curve.
+    inline constexpr DamageProfile MK4ADamage{{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)};
+    inline constexpr DamageProfile KA47Damage{{40,33,25},45,150,19./33.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)};
+    inline constexpr DamageProfile MX7Damage{{29,21,16},15,100,5./21.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)};
+    inline constexpr DamageProfile DesertHawkDamage{{71,38,27},25,100,30.4/38.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)};
+
     // Shipyard design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
-        {{35,30,22},40,150,18./30.,0,MK4ACurve,sizeof(MK4ACurve)/sizeof(DamagePoint)},    // MK4-A · automatic rifle
+        MK4ADamage,
         {{28,20,15},18,45,10./20.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol
         {{22,18,13},8,20,0.,145},      // R-880 · eight pellets
         {{150,95,62},50,150,1.},  // AWX · precision rifle
-        {{40,33,25},45,150,19./33.,0,KA47Curve,sizeof(KA47Curve)/sizeof(DamagePoint)},    // KA-47 · automatic rifle (KA-47, 400 rpm)
-        {{29,21,16},15,100,5./21.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)},    // MX7 · compact automatic
+        KA47Damage,
+        MX7Damage,
         {{13,10,7},10,20,0.,90},        // GR-12 · eight pellets capped per target
         {{25,18,13},12,100,4./18.,0,VX9Curve,sizeof(VX9Curve)/sizeof(DamagePoint)}, // VX-9 · compact automatic (VX-9, 1000 rpm)
-        {{71,38,27},25,100,30.4/38.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)} // Desert Hawk · heavy pistol (Desert Hawk)
+        DesertHawkDamage,
+        DesertHawkDamage, MX7Damage, MK4ADamage, KA47Damage // R-38, T-45, LB-6, G-200
     };
 
     constexpr int AfterHit(int hp, bool friendly, bool protectedNow, int damage)

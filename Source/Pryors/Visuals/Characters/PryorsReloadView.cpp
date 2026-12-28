@@ -1,7 +1,9 @@
 #include "PryorsReloadView.h"
+#include "PryorsCylinderReload.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
 #include "PryorsShipyard.h"
+#include "PryorsTrialFit.h"
 #include "PryorsFpsRules.h"
 #include "PryorsBodyMesh.h"
 #include "GameFramework/Character.h"
@@ -96,7 +98,7 @@ double PryorsBolt::Hand(double Phase,bool bFree)
 
 bool PryorsReload::Running(double Until,double Now,int32 Design)
 {
-    return Until>0. && Now<Until+(PryorsFps::LoadsByShell(Design) ? .05 : 0.);
+    return Design!=PryorsTrialFit::R38 && Until>0. && Now<Until+(PryorsFps::LoadsByShell(Design) ? .05 : 0.);
 }
 
 FTransform PryorsPump::Gate(double Phase)
@@ -186,6 +188,12 @@ void FPryorsReloadView::Update(UStaticMeshComponent& Model,int32 Design,float Ph
     PoseLayers(Model,Design,Phase,bEmpty);
 }
 
+FPryorsCylinder& FPryorsReloadView::Cylinder()
+{
+    if (!Wheel) Wheel=MakeShared<FPryorsCylinder>();
+    return *Wheel;
+}
+
 int32 FPryorsReloadView::GetawayFrame() const
 {
     return Movie ? Movie->Frame : INDEX_NONE;
@@ -245,6 +253,10 @@ bool FPryorsReloadView::UpdateZingut(UStaticMeshComponent& Model,float Phase,flo
 
 void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,float Phase,bool bEmpty)
 {
+    // Switching out of another reload still needs to retire its layers.
+    const bool bWholeOnly=Design<0 || Design>=Shipyard::Count;
+    const bool bCylinder=FPryorsCylinder::Loads(Design);
+    if (bWholeOnly) Phase=-1.f;
     const bool Slide=Design==PryorsPump::Design;
     // The R-880 also shows its parts while the pump closes, after the reload's clock, and after each shot.
     if (Slide)
@@ -263,6 +275,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         if (Showing())
         {
             Model.SetHiddenInGame(false);
+            if (Wheel) Wheel->Hide();
             for (auto P:{Fixed,Piece,Loose,Insert,Brass}) if (P.IsValid()) P->SetHiddenInGame(true);
             if (Style.IsValid())
             {
@@ -272,7 +285,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Style.Reset();
             LastPhase=-1;
         }
-        if (Phase<0 && Design==Current && Fixed.IsValid()) return;
+        if (bWholeOnly || (Phase<0 && Design==Current && Fixed.IsValid())) return;
     }
     const bool bPistol=Shipyard::IsPistol(Design);
     if (!Fixed.IsValid() || Current!=Design)
@@ -303,9 +316,10 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Piece->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
             if (Design==AWX || Design==GR12) Insert->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
         }
-        Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) : B);
+        Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) :
+            bCylinder ? LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Rounds"))) : B);
         Loose->EmptyOverrideMaterials();
-        if (Design==MK4A && Model.GetNumOverrideMaterials()>0) Loose->SetMaterial(0,Model.GetMaterial(0));
+        if ((Design==MK4A || bCylinder) && Model.GetNumOverrideMaterials()>0) Loose->SetMaterial(0,Model.GetMaterial(0));
         // The R-880's shell is the one of the inventory: red hull and brass head, two plain cylinders.
         if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Shipyard/MI_red")));
         Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);
@@ -328,7 +342,12 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
                     break;
                 }
     }
-    if (Slide)
+    if (bCylinder)
+    {
+        Piece->SetHiddenInGame(false);
+        Cylinder().Show(Model,*Piece,*Loose);
+    }
+    if (Slide || bCylinder)
     {
         LastPhase=Phase;
         return;
@@ -355,10 +374,11 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         const double Lift=1.-Smooth(.47,ExchangeSeat);
         Pose=About(Pivot,MX7ReturnFrom*Lift,FRotator(-8*Lift,12*Lift,5*Lift));
     }
-    else if (Design==MK4A || Design==VX9)
+    else if (Design==MK4A || Design==VX9 || Shipyard::IsTrial(Design))
     {
         // Hold the broad face and constant scale through the final approach.
-        const double Lift=1.-Smooth(.46,ExchangeSeat);
+        const double Seat=Shipyard::IsTrial(Design) ? PryorsFps::ReloadCommitPhase(Design,bEmpty) : ExchangeSeat;
+        const double Lift=1.-Smooth(.46,Seat);
         Pose=About(Pivot,FVector(0,-5,-22)*Lift,FRotator(-5*Lift,0,2*Lift));
     }
     else
@@ -424,7 +444,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         const auto Offset=Design==MX7 ? FVector(7,-55,-13) : Design==AWX ? FVector(6,0,-44) : FVector(8,-26,-44);
         const auto Point=DropStart.TransformPosition(Start+Offset*Fall)+DropVelocity*(1.32*Fall)-FVector(0,0,475*Fall*Fall);
         const auto Turn=DropStart.GetRotation()*FRotator((Design==AWX ? 0. : -5.)+Fall*210,Fall*95,Fall*153.).Quaternion();
-        const auto Scale=Design==MK4A || Design==MX7 || Design==GR12 || Design==VX9 ?
+        const auto Scale=Design==MK4A || Design==MX7 || Design==GR12 || Design==VX9 || Shipyard::IsTrial(Design) ?
             DropStart.GetScale3D() : FVector::OneVector;
         Loose->SetWorldTransform(FTransform(Turn,Point-Turn.RotateVector(Pivot*Scale),Scale));
     }

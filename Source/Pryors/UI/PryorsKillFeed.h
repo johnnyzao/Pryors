@@ -160,7 +160,7 @@ namespace PryorsHUDCanvas
             }
             X+=Padding;
             const auto White=Paint(0xffffff,Alpha);
-            static_assert(Shipyard::Count==9,"Add a kill icon for each new weapon");
+            static_assert(Shipyard::Count==13,"Add a kill icon for each new weapon");
             auto Silhouette=PryorsKillIcons::Weapon(K.WeaponId);
             // Utility damage can arrive long after the thrower changed weapons.
             if (K.WeaponId>=0x80)

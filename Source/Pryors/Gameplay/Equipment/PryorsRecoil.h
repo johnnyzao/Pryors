@@ -1,14 +1,15 @@
 #pragma once
 
 #include <algorithm>
+#include <iterator>
 
 namespace PryorsFps
 {
     // Degrees after each shot at full climb, in Shipyard design order.
-    inline constexpr double Climb[]={.20,.35,1.10,2.20,.40,.18,1.45,.20,.70};
+    inline constexpr double Climb[]={.20,.35,1.10,2.20,.40,.18,1.45,.20,.70,.70,.18,.20,.40};
 
-    // The Desert Hawk climbs harder from the third shot. A pause as long as its old cadence resets it.
-    inline constexpr int HawkDesign=8;
+    // The R-38 trial shares the Desert Hawk progression, with its own shot history.
+    inline constexpr int HawkDesign=8, R38Design=9;
     inline constexpr double HawkReset=.45;
     constexpr double HawkClimb(int Shot) { return Shot<=2 ? 1. : Shot==3 ? 2. : 3.; }
 
@@ -41,14 +42,15 @@ namespace PryorsFps
 
         double Fire(double Now,int Design,bool Aiming,bool Crouched,double Pitch,double Interval)
         {
-            if (!Climb[Design]) return 0;
-            if (Model!=Design || Now-Last>=(Design==HawkDesign ? HawkReset : .20)) Shots=0;
+            if (Design<0 || Design>=int(std::size(Climb)) || !Climb[Design]) return 0;
+            const bool HeavyPistol=Design==HawkDesign || Design==R38Design;
+            if (Model!=Design || Now-Last>=(HeavyPistol ? HawkReset : .20)) Shots=0;
             Model=Design;
             Last=Now;
             Returned=0;
             Shots=std::min(Shots+1,8);
             // Slow actions always reset before the next shot, so use their isolated impulse.
-            const double Ramp=Design==HawkDesign ? HawkClimb(Shots) : Interval>.20 ? 1. : .40+.12*std::max(0,Shots-3);
+            const double Ramp=HeavyPistol ? HawkClimb(Shots) : Interval>.20 ? 1. : .40+.12*std::max(0,Shots-3);
             const double Scale=(Aiming ? 1. : 1.25)*(Crouched ? .8 : 1.);
             const double Rise=std::clamp(84.-Pitch,0.,Climb[Design]*Ramp*Scale);
             Remaining+=Rise;

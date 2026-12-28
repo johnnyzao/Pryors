@@ -7,11 +7,15 @@ class UStaticMeshComponent;
 namespace PryorsAccessories
 {
     inline constexpr int32 Models=9, Rows=3, Columns=4;
+    // Only the nine standard designs have saved accessory bits. The four trial
+    // IDs must never be used as shift counts in this 64-bit field.
+    static_assert(Models*6<64);
     inline constexpr uint64 Mask=(uint64(1)<<(Models*6))-1;
-    inline constexpr uint8 Kit(uint64 Value,int32 Model) { return uint8((Value>>(6*Model))&63); }
+    inline constexpr uint8 Kit(uint64 Value,int32 Model) { return Model>=0 && Model<Models ? uint8((Value>>(6*Model))&63) : 0; }
     inline constexpr int32 Pick(uint8 Bits,int32 Row) { return (Bits>>(Row*2))&3; }
     inline constexpr uint64 Choose(uint64 Value,int32 Model,int32 Row,int32 Option)
     {
+        if (Model<0 || Model>=Models || Row<0 || Row>=Rows || Option<0 || Option>=Columns) return Value;
         const int32 Shift=6*Model+Row*2;
         return (Value & ~(uint64(3)<<Shift)) | (uint64(Option)<<Shift);
     }

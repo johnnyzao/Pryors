@@ -1,7 +1,7 @@
-"""Import only the shot and dry fire of every weapon, chosen by the player on 24 December 2026.
+"""Import only the shot and dry fire of every weapon, chosen by the player.
 
 UnrealEditor-Cmd.exe Pryors.uproject -run=pythonscript -script=<this file> -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding
-Add -only=KA47 for one weapon and -ShotsVerify to only compare the packages with the source WAVs (±1 step).
+Add -only=KA47 for one weapon, -only=T45,LB6 for several, and -ShotsVerify to only compare the packages with the source WAVs (±1 step).
 """
 from array import array
 from pathlib import Path
@@ -12,11 +12,11 @@ import wave
 import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
-WEAPONS = "MK4A PX9S R880 AWX KA47 MX7 GR12 VX9 DesertHawk".split()
+WEAPONS = "MK4A PX9S R880 AWX KA47 MX7 GR12 VX9 DesertHawk R38 T45 LB6 G200".split()
 VERIFY = "-shotsverify" in ue.SystemLibrary.get_command_line().lower()
-ONLY = re.search(r"-only=(\w+)", ue.SystemLibrary.get_command_line())
+ONLY = re.search(r"-only=([\w,]+)", ue.SystemLibrary.get_command_line())
 if ONLY:
-    WEAPONS = [ONLY[1]] if ONLY[1] in WEAPONS else []
+    WEAPONS = ONLY[1].split(",") if set(ONLY[1].split(",")) <= set(WEAPONS) else []
 if not WEAPONS:
     raise ValueError("Unknown weapon in -only")
 LIB = ue.EditorAssetLibrary

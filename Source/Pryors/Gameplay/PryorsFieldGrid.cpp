@@ -143,14 +143,21 @@ namespace
 uint8 PryorsFieldGrid::AmmoOf(int32 Design)
 {
     // Same order as Shipyard::Designs.
-    static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo};
+    static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo,
+        PistolAmmo,SMGAmmo,RifleAmmo,RifleAmmo};
     static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::Count);
     return Design>=0 && Design<Shipyard::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
+}
+
+bool PryorsFieldGrid::IsTrialWeapon(uint8 Kind)
+{
+    return Shipyard::IsTrial(int32(Kind)-WeaponBase);
 }
 
 uint8 PryorsFieldGrid::LowestRarity(int32 Design)
 {
     if (Design<0 || Design>=Shipyard::Count) return Common;
+    if (Shipyard::IsTrial(Design)) return Unranked;
     // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
     const FString Name=Shipyard::Designs[Design].Name;
     if (Name==TEXT("AWX")) return Covert;
@@ -165,6 +172,7 @@ bool PryorsFieldGrid::AllowsRarity(int32 Design,uint8 Rarity)
 
 uint8 PryorsFieldGrid::ClampRarity(int32 Design,uint8 Rarity)
 {
+    if (Shipyard::IsTrial(Design)) return Unranked;
     return uint8(FMath::Clamp<int32>(Rarity,LowestRarity(Design),Legendary));
 }
 
@@ -181,7 +189,7 @@ bool PryorsFieldGrid::IsPistol(uint8 Kind)
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (!Valid(Kind) || Kind==Cash || IsPracticeKey(Kind)) return 0;
+    if (!Valid(Kind) || Kind==Cash || IsTrialWeapon(Kind) || IsPracticeKey(Kind)) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;

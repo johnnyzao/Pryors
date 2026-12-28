@@ -941,7 +941,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             {
                 if (PryorsKeys::Pressed(PC,EPryorsAction::Slot1)) ServerDesign(PrimaryDesign,true);
                 else if (PryorsKeys::Pressed(PC,EPryorsAction::Slot2)) ServerDesign(SidearmDesign,true);
-                for(int32 I=2;I<Shipyard::Count;++I)
+                for(int32 I=2;I<Shipyard::StandardCount;++I)
                     if (PryorsKeys::Pressed(PC,PryorsKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }

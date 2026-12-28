@@ -453,7 +453,8 @@ namespace
     }
 
     int32 Rank(const FItem& I) { return FMath::Min(int32(I.Rarity),int32(PryorsFieldGrid::Legendary)); }
-    FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(Rarities[Rank(I)],Alpha); }
+    uint32 ItemTone(const FItem& I) { return I.Rarity==PryorsFieldGrid::Unranked ? 0xffffffu : Rarities[Rank(I)]; }
+    FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(ItemTone(I),Alpha); }
 
     // Draws a texture fitted into an area, keeping its proportions.
     void Fit(const FClay& B,UTexture* Texture,const FArea& A,FLinearColor Tint)
@@ -543,7 +544,7 @@ namespace
 
         // Stable fallback for an item whose texture is not available yet.
         const float R=FMath::Min(A.W,A.H)*.31f;
-        const auto Tint=Tints[Rank(I)];
+        const auto Tint=I.Rarity==PryorsFieldGrid::Unranked ? FLinearColor::White : Tints[Rank(I)];
         B.Shape(A.CX(),A.CY(),R,true,Tint.CopyWithNewOpacity(.24f));
         if (bLetters) B.Label(I.Name.Left(2).ToUpper(),A.CX(),A.CY(),FMath::Min(25.f,R),Tint,A.W*.8f,true);
     }
@@ -618,7 +619,7 @@ namespace
             const bool Consuming=I && I->UseProgress>=0.f;
             // Keep selection separate from the rarity tint.
             Box(A,Paint(0x171514,I ? .50f : .40f));
-            if (I) FadePanel(B,A,Shade(*I,0.f),Shade(*I,.20f),3*U);
+            if (I && I->Rarity!=PryorsFieldGrid::Unranked) FadePanel(B,A,Shade(*I,0.f),Shade(*I,.20f),3*U);
             if (Consuming)
             {
                 const float FillH=FMath::Clamp(I->UseProgress,0.f,1.f)*A.H;
@@ -833,8 +834,10 @@ namespace
         const float S=L.S;
         const auto C=Shade(I);
         B.Panel(A.X,A.Y,A.W,A.H,Paint(0x262525,.90f),3*S);
+        if (I.Rarity!=PryorsFieldGrid::Unranked)
         FadePanel(B,A,C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.20f),3*S);
         Outline(B,A,C.CopyWithNewOpacity(.22f),1,3*S);
+        if (I.Rarity!=PryorsFieldGrid::Unranked)
         B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C.CopyWithNewOpacity(.80f),S);
         const bool Chosen=V.Selected==I.Id || I.OfferedInPlace>0;
         if (bHover || Chosen)
@@ -1380,7 +1383,7 @@ namespace
         const float X=Tip.Area.X, Y=Tip.Area.Y+(V.Card ? 0.f : 4*S*(1.f-Fade));
         const FArea A{X,Y,W,H};
         ON_SCOPE_EXIT { if (V.Card==I->Id) DrawCardButtons(B,V,Tip,Over); };
-        const uint32 Tone=Rarities[Rank(*I)];
+        const uint32 Tone=ItemTone(*I);
         const auto C=Paint(Tone);
         if (Weapon)
         {
@@ -1388,10 +1391,12 @@ namespace
             static constexpr const TCHAR* Descriptions[]={
                 TEXT("Automatic assault rifle."),TEXT("Pistol."),TEXT("Pump-action shotgun."),
                 TEXT("Precision rifle."),TEXT("Automatic assault rifle."),TEXT("Compact automatic."),
-                TEXT("Shotgun."),TEXT("Compact automatic."),TEXT("Heavy pistol.")
+                TEXT("Shotgun."),TEXT("Compact automatic."),TEXT("Heavy pistol."),
+                TEXT("Revolver."),TEXT("Drum submachine gun."),TEXT("Bullpup light machine gun."),TEXT("Light machine gun.")
             };
             static_assert(UE_ARRAY_COUNT(Descriptions)==Shipyard::Count);
             B.Panel(X,Y,W,H,F(Paint(0x333435)),4*S);
+            if (I->Rarity!=PryorsFieldGrid::Unranked)
             FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
             B.Panel(X,Y+49*S,W,S,F(C.CopyWithNewOpacity(.45f)),0);
             B.DrawLabel(I->Name,X+18*S,Y+25*S,23*S,F(C),W-36*S,0,EFace::Name,0);
@@ -1560,7 +1565,7 @@ UTexture2D* BagSilhouette()
 
 FLinearColor RarityColour(int32 Rarity)
 {
-    return Paint(Rarities[FMath::Clamp(Rarity,0,int32(PryorsFieldGrid::Legendary))]);
+    return Rarity==PryorsFieldGrid::Unranked ? FLinearColor::White : Paint(Rarities[FMath::Clamp(Rarity,0,int32(PryorsFieldGrid::Legendary))]);
 }
 
 FHit Hit(const FView& View,float Width,float Height,FVector2D Position)
@@ -1843,10 +1848,11 @@ UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
     if (Design<0 || Design>=Shipyard::Count) return nullptr;
     Rarity=PryorsFieldGrid::ClampRarity(Design,Rarity);
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cards;
-    auto& Entry=Cards.FindOrAdd(Design*PryorsFieldGrid::RarityCount+Rarity);
+    auto& Entry=Cards.FindOrAdd((Design<<8)|Rarity);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
+        const FString Asset=Shipyard::IsTrial(Design) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Shipyard::Designs[Design].Id) :
+            FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
             *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
@@ -1929,6 +1935,7 @@ UTexture2D* HotbarCutout(int32 Design)
 {
     if (Design<0 || Design>=Shipyard::Count) return nullptr;
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
+    if (Shipyard::IsTrial(Design)) return WeaponCard(Design,PryorsFieldGrid::Unranked);
     auto& Entry=Cutouts.FindOrAdd(Design);
     if (!Entry.IsValid())
     {

@@ -1,5 +1,5 @@
 [CmdletBinding()]
-param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,8)][int]$KillWeapon=0,[switch]$ReloadSwap,[switch]$ManualReloadSwap,[switch]$AllReloadSwaps,[switch]$PartialReloadSwap,
+param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,12)][int]$KillWeapon=0,[switch]$ReloadSwap,[switch]$ManualReloadSwap,[switch]$AllReloadSwaps,[switch]$PartialReloadSwap,
     [ValidateRange(0,100)][int]$LossPct=0,[switch]$DelayReloadSwaps)
 if ($DelayReloadSwaps -and (!$AllReloadSwaps -or !$LossPct -or $PartialReloadSwap)) { throw 'Delayed swaps require all empty pairs with packet loss' }
 if ($PartialReloadSwap) {

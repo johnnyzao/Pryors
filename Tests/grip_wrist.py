@@ -127,7 +127,8 @@ def measure(folder):
     return [r[0] for r in rings['r']], out
 
 
-GUNS = {'SM_MK4A', 'SM_PX9S', 'SM_R880', 'SM_AWX', 'SM_KA47', 'SM_MX7', 'SM_GR12', 'SM_VX9', 'SM_DesertHawk'}
+GUNS = {'SM_MK4A', 'SM_PX9S', 'SM_R880', 'SM_AWX', 'SM_KA47', 'SM_MX7', 'SM_GR12', 'SM_VX9', 'SM_DesertHawk',
+        'SM_R38', 'SM_T45', 'SM_LB6', 'SM_G200'}
 PARTS = ('hand/weapon', 'hand/chest', 'forearm/chest', 'twist_01', 'twist_02', 'wrist')
 
 

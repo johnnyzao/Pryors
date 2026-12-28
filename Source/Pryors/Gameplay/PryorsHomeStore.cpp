@@ -41,6 +41,7 @@ namespace
 
 bool PryorsHomeStore::Keeps(uint8 Kind)
 {
+    if (IsTrialWeapon(Kind)) return false;
     // The small pouch comes free with every visit.
     return IsWeapon(Kind) || IsAmmo(Kind) || IsUtility(Kind) || PryorsTrade::Valid(Kind) || Kind==100 || Kind==101 || Kind==106 || IsHackTool(Kind) || IsGateItem(Kind) ||
         (IsPouch(Kind) && Kind!=PouchBase);

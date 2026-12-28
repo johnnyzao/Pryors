@@ -444,13 +444,14 @@ struct FPryorsAimPoseTest
     // control rotation and ammo after the normal input and shot paths have run.
     static void CheckRecoil(APryorsCharacter& Runner,APlayerController& PC,double Now)
     {
-        static constexpr int32 Models[]={0,4,5,7,1,8,2,6,3};
-        static constexpr double ExpectedPeak[]={1.40,2.80,1.26,1.40,.14,.70,1.10,1.45,2.20};
+        static constexpr int32 Models[]={0,4,5,7,1,8,2,6,3,9,10,11,12};
+        static constexpr double ExpectedPeak[]={1.40,2.80,1.26,1.40,.14,.70,1.10,1.45,2.20,.70,1.26,1.40,2.80};
+        static_assert(UE_ARRAY_COUNT(Models)==UE_ARRAY_COUNT(ExpectedPeak));
         static int32 Index=0,Phase=0;
         static double At=0,Peak=0,Yaw=0;
         static bool Ok=true;
         if (Index>=UE_ARRAY_COUNT(Models)) return;
-        const int32 Target=Index<4 ? 10 : 1;
+        const int32 Target=(Index<4 || Index>=10) ? 10 : 1;
         if (Phase==0)
         {
             Runner.StopFire();

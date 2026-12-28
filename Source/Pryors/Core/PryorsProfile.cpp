@@ -235,7 +235,7 @@ bool PryorsProfile::Decode(const FString& Data,FPryorsProfile& Out)
             Item.Kind=uint8(Reader.Read(1,255));
             Item.Cell=uint8(Reader.Read(0,2*Capacity-1));
             if (Version>=2) Item.bPersonal=Reader.Read(0,1)!=0;
-            if (!Reader.bOk || !Valid(Item.Kind) || Item.Kind==Case || Ids.IndexOfByKey(Item.Id)!=INDEX_NONE) return false;
+            if (!Reader.bOk || !Valid(Item.Kind) || IsTrialWeapon(Item.Kind) || Item.Kind==Case || Ids.IndexOfByKey(Item.Id)!=INDEX_NONE) return false;
             Ids.Add(Item.Id);
             const bool Weapon=IsWeapon(Item.Kind);
             Item.StoredArmor=Reader.Read(0,IsVest(Item.Kind) ? 100 : 0);

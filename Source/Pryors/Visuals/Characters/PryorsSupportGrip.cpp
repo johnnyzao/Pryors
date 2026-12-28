@@ -1,6 +1,8 @@
 #include "PryorsSupportGrip.h"
+#include "PryorsTrialFit.h"
 #include "AnimationRuntime.h"
 #include "Misc/CommandLine.h"
+#include "Misc/FileHelper.h"
 
 FQuat PryorsSupportGrip::ElbowFrame(const FReferenceSkeleton& Ref,int32 Hand,const FVector& Upper,
     const FVector& Lower,const FQuat& Animated,double Roll,double Weight)
@@ -46,6 +48,13 @@ namespace
             {33.,6.,10.,0.,6.6,3.1,3.3,30.},
             {31.,3.,10.,0.,5.52,3.01,3.1,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,11.45,3.4,5.,0.},
             {35.,3.,10.,0.,11.65,2.97,2.87,30.},
+            {},{}, // Desert Hawk and R-38 use the two-hand pistol hold.
+            // T-45 in the upright grip frame (X up). The hand wraps around the walnut.
+            {0.,90.,90.,0.,0.,1.64,2.24,0.,3.,.1,FVector(3.5,1.,3.3),true},
+            // The LB-6's fore-end (Y +-3.3, from Z 3.9 up) and the G-200's box (Y +-5.6, from Z -9.9 up, X 15..33) rest on
+            // the palm. Only the height the fingers reach counts.
+            {24.,5.,10.,0.,7.4,3.2,3.5,30.},
+            {24.,5.,10.,0.,-5.9,5.6,4.,30.,6.},
             // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
             {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.},
             // The R-880's shell lies along the fingers with the thumb behind the brass, ready to push.
@@ -59,6 +68,7 @@ namespace
             {-1.51,-60.8,63.3,0.,0.,.8,.8,0.,2.,2.,FVector(.28,.44,1.78),true},
             // Vertical locker pull, half section 14 x 5.5 mm. X points up.
             {0.,90.,90.,0.,0.,1.4,.55,0.,4.,.05,FVector(3.,-1.6,-.6),true}};
+        static_assert(UE_ARRAY_COUNT(Grips)==PryorsSupportGrip::LockerBar+1);
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING
@@ -224,7 +234,7 @@ namespace
         // Only the fore-end uses this frame. Drum, bolt and reload targets retain their own IK.
         const double HingeRoll=Design==2 ? (bRaven ? 12. : -72.) : Design==5 ? -6. : -12.;
         Reach(Pose,Ref,Top,Mid,Hand,Way,G.Swing*Side*W,HingeRoll*Side,
-            PryorsSupportGrip::HasHandguard(Design) && Design!=6 ? FMath::SmoothStep(.5,1.,W) : 0.);
+            PryorsSupportGrip::HasHandguard(Design) && PryorsTrialFit::HandProfile(Design)!=6 ? FMath::SmoothStep(.5,1.,W) : 0.);
 #if !UE_BUILD_SHIPPING
         if (Miss && G.bFixed && W>.999 && FParse::Param(FCommandLine::Get(),TEXT("LockerTest")))
             UE_LOG(LogTemp,Display,TEXT("LOCKER_PALM error=%.3f"),FVector::Distance(Pose[Hand].GetLocation(),Target));
@@ -326,7 +336,7 @@ void PryorsSupportGrip::LongGun(TArrayView<FTransform> Pose,const FReferenceSkel
         const FQuat Delta=FQuat(Up,FMath::DegreesToRadians(Yaw*Weight))*FQuat(Across,FMath::DegreesToRadians(Pitch*Weight));
         TurnBranch(Pose,Ref,Bone,Delta);
     };
-    switch (Design)
+    switch (PryorsTrialFit::HandProfile(Design))
     {
     case 0: // MK4-A
         if (!bRaven) Fit(TEXT("index_01"),0.,6.);
@@ -463,7 +473,10 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
     if (Weight<=0. || !Grip(Design,G)) return false;
     // Raven's thinner palm needs less clearance below the KA-47 handguard.
     if (Design==4 && bRaven) G.B=2.25;
-    G.X-=Back;
+    // Rotate the solver frame, never the displayed weapon. The T-45 grip
+    // stays at the same station when crouching or changing shoulders.
+    const bool bVertical=Design==PryorsTrialFit::T45;
+    if (!bVertical) G.X-=Back;
     const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+(bRight ? TEXT("_r") : TEXT("_l")))); };
     const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
     static const TCHAR* Names[5][3]={
@@ -481,7 +494,8 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
             bFound&=Pose.IsValidIndex(Fingers[F].Bones[J]);
         }
     if (!bFound) return false;
-    Close(Pose,Ref,Top,Mid,Hand,Fingers,Weapon,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==LockerBar ? 20. : Design==2 ? 9. : 0.,Miss,Design,bRaven);
+    const FTransform GripSpace=bVertical ? FTransform(FRotator(90.,0.,0.),FVector(35.06,0.,0.))*Weapon : Weapon;
+    Close(Pose,Ref,Top,Mid,Hand,Fingers,GripSpace,G,FMath::SmoothStep(0.,1.,FMath::Clamp(Weight,0.,1.)),bRight,Away,Lift,Design==LockerBar ? 20. : Design==2 ? 9. : 0.,Miss,Design,bRaven);
     return true;
 }
 
@@ -543,6 +557,10 @@ namespace
         {{1.7,-.5,2.6},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
         {{.9,.2,2.1},15.,{7.3,3.2},{{-5.,3.},{-22.,13.},{-13.,-11.}}}, // VX-9
         {{0.,0.,0.},8.,{4.5,1.9},{}}}; // DesertHawk
+    static_assert(UE_ARRAY_COUNT(FiringFits)==Shipyard::StandardCount);
+    // Trigger faces on the frozen trial meshes, X and Z in game cm.
+    constexpr double TrialTriggers[][2]={{6.38,1.},{6.54,2.},{6.77,5.5},{8.16,3.8}};
+    static_assert(UE_ARRAY_COUNT(TrialTriggers)+Shipyard::StandardCount==Shipyard::Count);
 }
 
 void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight)
@@ -555,9 +573,10 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
     if (W<=0.) return;
     // The shared aiming clip bends the wrist 42 degrees towards the little finger and 33 back, more than a wrist gives.
     // Degrees: the elbow about the line from shoulder to wrist, the knuckles up, the hand outwards. Signs of the right arm.
-    const FFiringFit* Fit=Design>=0 && Design<UE_ARRAY_COUNT(FiringFits) ? &FiringFits[Design] : nullptr;
+    const int32 Profile=PryorsTrialFit::HandProfile(Design);
+    const FFiringFit* Fit=Profile>=0 && Profile<UE_ARRAY_COUNT(FiringFits) ? &FiringFits[Profile] : nullptr;
     double Swing=-11., Rise=Fit ? Fit->Rise : 10., Out=-3.;
-    if (Design==1 || Design==8) { Swing=-20.; Out=0.; }  // Two hands share a pistol's grip.
+    if (Shipyard::IsPistol(Design)) { Swing=-20.; Out=0.; }  // Two hands share a pistol's grip.
     if (Design==2) { Swing=-16.; Out=0.; }              // The R-880's stock has no pistol grip.
 #if !UE_BUILD_SHIPPING
     // -FiringArm="Swing Rise Out" while tuning.
@@ -600,7 +619,8 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
         TurnBranch(Pose,Ref,Bone,FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(From.GetSafeNormal(),To.GetSafeNormal()),W));
     };
     const auto Tip=[&]{ const FVector End=Pose[Third].GetLocation(); return End+(End-Pose[Second].GetLocation()).GetSafeNormal()*Pad; };
-    const FVector Root=Pose[Index].GetLocation(), Goal=Weapon.TransformPosition(FVector(Fit->Trigger[0]+Thick,-.1*Side,Fit->Trigger[1]));
+    const double* Trigger=Shipyard::IsTrial(Design) ? TrialTriggers[Design-Shipyard::StandardCount] : Fit->Trigger;
+    const FVector Root=Pose[Index].GetLocation(), Goal=Weapon.TransformPosition(FVector(Trigger[0]+Thick,-.1*Side,Trigger[1]));
     const double A=FVector::Dist(Root,Pose[Second].GetLocation()), B=FVector::Dist(Pose[Second].GetLocation(),Tip());
     const FVector Line=(Goal-Root).GetSafeNormal();
     const double Far=FMath::Clamp(FVector::Dist(Goal,Root),FMath::Abs(A-B)+.1,.985*(A+B)), Along=(A*A-B*B+Far*Far)/(2.*Far);
@@ -857,10 +877,157 @@ void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkel
 #include "PryorsArmClearance.inl"
 #include "PryorsLongGunContacts.inl"
 #include "PryorsPistolContacts.inl"
+#include "PryorsTrialHands.inl"
+
+void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
+    double Borrowed,float& Near,float Dt,float& Held)
+{
+    Held=0.f;
+    using namespace PryorsTrialHands;
+    static const TArray<FHold> Table=[]
+    {
+        TArray<FHold> Out(Holds,UE_ARRAY_COUNT(Holds));
+#if !UE_BUILD_SHIPPING
+        // -TrialHolds=<file>, one hold per line in the same order, while tuning.
+        FString Path, Text;
+        if (FParse::Value(FCommandLine::Get(),TEXT("TrialHolds="),Path) && FFileHelper::LoadFileToString(Text,*Path))
+        {
+            Out.Reset();
+            TArray<FString> Lines, Parts;
+            Text.ParseIntoArrayLines(Lines);
+            for (const FString& Line:Lines)
+            {
+                if (Line.ParseIntoArrayWS(Parts)!=3+HoldValues) continue;
+                FHold& Row=Out.AddZeroed_GetRef();
+                Row.Design=FCString::Atoi(*Parts[0]); Row.Raven=FCString::Atoi(*Parts[1]); Row.Support=FCString::Atoi(*Parts[2]);
+                for (int32 I=0;I<HoldValues;++I) Row.V[I]=FCString::Atod(*Parts[I+3]);
+            }
+        }
+#endif
+        return Out;
+    }();
+    const double Side=bLeftShoulder ? -1. : 1.;
+    for (const FHold& Row:Table)
+    {
+        if (Row.Design!=Design || Row.Raven!=int32(bRaven)) continue;
+        double W=FMath::Clamp(Row.Support ? Weight*Raised : Weight,0.,1.);
+        if (W<=.001 && !(Row.Support && (Borrowed>0. || Near>0.f))) continue;
+        const TCHAR* Suffix=(Row.Support!=0)==bLeftShoulder ? TEXT("_r") : TEXT("_l");
+        const auto Find=[&](const TCHAR* Name){ return Ref.FindBoneIndex(*(FString(Name)+Suffix)); };
+        const int32 Top=Find(TEXT("upperarm")), Mid=Find(TEXT("lowerarm")), Hand=Find(TEXT("hand"));
+        if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(Hand)) continue;
+        const double* V=Row.V;
+        // A borrowed reload brings the hand back to where the other weapon is held, inside this one. Near that place,
+        // measured from this hold in cm, it takes its own hold instead, and leaves it as gradually as after a shot.
+        if (Row.Support && (Borrowed>0. || Near>0.f) && PryorsTrialFit::LongStock(Design))
+        {
+            const FVector Place=Design==10 ? FVector(-6.4,-2.4,4.8) : Design==11 ? FVector(2.3,-1.,2.8) : FVector(.4,-1.5,17.5);
+            const FVector Now=Weapon.InverseTransformPositionNoScale(Pose[Hand].GetLocation());
+            const double Off=(FVector(Now.X,Now.Y*Side,Now.Z)-FVector(V[0],V[1],V[2])-Place).Size();
+            Near=FMath::Clamp(FMath::Min(1.,Borrowed)*(1.-FMath::SmoothStep(4.,16.,Off)),double(Near-Dt/.15f),double(Near+Dt/.1f));
+            W=FMath::Max(W,FMath::SmoothStep(0.,1.,double(Near)));
+            if (W<=.001) continue;
+        }
+        // The support hand is in place before its fingers close, and they open before it leaves.
+        // The long guns keep their own path: this one was measured worse on them.
+        const bool bPlaceFirst=Row.Support && Design==9;
+        const double Closing=W;
+        if (bPlaceFirst)
+        {
+            W=FMath::SmoothStep(0.,.7,W);
+            Held=float(W);
+        }
+        FQuat Turn(V[3],V[4],V[5],V[6]);
+        // The other hand is this one reflected across the weapon, with the axes of its bones reversed.
+        if (bLeftShoulder) Turn=FQuat(-Turn.X,Turn.Y,-Turn.Z,Turn.W)*FQuat(0.,1.,0.,0.);
+        FVector Goal=Weapon.TransformPositionNoScale(FVector(V[0],V[1]*Side,V[2]));
+        const FVector From=Pose[Hand].GetLocation();
+        // The free hand comes round the weapon, not through it.
+        if (Row.Support) Goal+=Weapon.TransformVectorNoScale(FVector(V[30],V[31]*Side,V[32]))*(4.*W*(1.-W));
+        const FQuat Wanted=FQuat::Slerp(Pose[Hand].GetRotation(),(Weapon.GetRotation()*Turn).GetNormalized(),W).GetNormalized();
+        double Swing=FMath::Lerp(V[32],FMath::Lerp(V[29],V[33],Low),Raised)*Side*W;
+        // The firing shoulder draws back along the barrel to take the butt. The hand stays on its grip.
+        if (const int32 Collar=Find(TEXT("clavicle")); !Row.Support && Raised>0. && Pose.IsValidIndex(Collar))
+            TurnBranch(Pose,Ref,Collar,FQuat(Weapon.GetRotation().GetAxisZ(),FMath::DegreesToRadians(FMath::Lerp(V[30],V[31],Low)*Raised*W*Side)));
+        const FVector Target=FMath::Lerp(From,Goal,W), Line=(Target-Pose[Top].GetLocation()).GetSafeNormal();
+        if (Row.Support || !Shipyard::IsPistol(Design))
+        {
+            // Crouched, the leaning chest leaves the clip's elbow pointing into the weapon. It hangs from the weapon's
+            // own down instead, V[33] degrees outwards: the support arm in every stance, the firing arm only crouched. A
+            // fixed direction also keeps the wrist on one side of its range, where the stride used to flip the forearm.
+            const double Outside=(Row.Support ? -1. : 1.)*Side;
+            const FVector Now=FVector::VectorPlaneProject(Pose[Mid].GetLocation()-Pose[Top].GetLocation(),Line).GetSafeNormal();
+            const FVector Under=FVector::VectorPlaneProject(-Weapon.GetRotation().GetAxisZ(),Line).GetSafeNormal();
+            FVector Out=FVector::CrossProduct(Line,Under);
+            if ((Out|Weapon.GetRotation().GetAxisY())*Outside<0.) Out=-Out;
+            const double Turned=FMath::DegreesToRadians(V[33]);
+            const FVector Wish=Under*FMath::Cos(Turned)+Out*FMath::Sin(Turned);
+            const double Swung=FMath::RadiansToDegrees(FMath::Atan2(FVector::CrossProduct(Now,Wish)|Line,Now|Wish))*W;
+            Swing=Row.Support ? Swung : FMath::Lerp(Swing,Swung,Low*Raised);
+        }
+        Reach(Pose,Ref,Top,Mid,Hand,Target,Swing);
+        TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+        if (const double Follow=Row.Support ? W : Shipyard::IsPistol(Design) ? 0. : W*Low*Raised; Follow>0.)
+        {
+            // The forearm rolls with its hand. Left a quarter turn behind, the wrist had two equal ways back into its
+            // range and each stride took the other one, weapon included.
+            const FTransform& Bind=Ref.GetRefBonePose()[Hand];
+            const FVector Axis=Bind.GetLocation().GetSafeNormal();
+            const FQuat Rel=Pose[Mid].GetRotation().Inverse()*Pose[Hand].GetRotation()*Bind.GetRotation().Inverse();
+            const double Roll=FMath::UnwindRadians(2.*FMath::Atan2(FVector(Rel.X,Rel.Y,Rel.Z)|Axis,Rel.W));
+            // Only the forearm turns: the hand is already on the weapon.
+            Pose[Mid].SetRotation((Pose[Mid].GetRotation()*FQuat(Axis,Roll*Follow)).GetNormalized());
+        }
+        ShareTwist(Pose,Ref,Mid,Hand);
+        const auto Bend=[](double X,double Y,double Z)
+        {
+            const FVector Axis(X,Y,Z);
+            const double Angle=Axis.Size();
+            return Angle<.0001 ? FQuat::Identity : FQuat(Axis/Angle,FMath::DegreesToRadians(Angle));
+        };
+        // The support hand arrives open and closes once it is there, so no finger sweeps through the weapon.
+        const double Shut=bPlaceFirst ? FMath::Lerp(.1,1.,FMath::SmoothStep(.7,1.,Closing)) :
+            Row.Support ? FMath::Lerp(.2,1.,FMath::SmoothStep(.6,1.,W)) : 1., Shaped=Row.Support ? FMath::Min(1.,2.*W) : W;
+        static const TCHAR* const Digits[]={TEXT("index_0"),TEXT("middle_0"),TEXT("ring_0"),TEXT("pinky_0")};
+        for (const FRest& Finger:Rest)
+        {
+            const int32 Bone=Find(Finger.Bone);
+            if (!Pose.IsValidIndex(Bone)) continue;
+            const FString Name(Finger.Bone);
+            FQuat Local(Finger.Turn[0],Finger.Turn[1],Finger.Turn[2],Finger.Turn[3]);
+            const int32 Joint=Name.EndsWith(TEXT("1")) ? 1 : Name.EndsWith(TEXT("2")) ? 2 : 3;
+            if (Name==TEXT("ring_metacarpal")) Local*=Bend(0.,0.,-.5*V[28]);
+            else if (Name==TEXT("pinky_metacarpal")) Local*=Bend(0.,0.,-V[28]);
+            else if (Name.StartsWith(TEXT("thumb"))) Local*=Joint==1 ? Bend(V[23],V[24],V[25]) : Bend(0.,0.,-V[24+Joint]);
+            else for (int32 F=0;F<4;++F)
+                if (Name.StartsWith(Digits[F]))
+                    Local*=Joint==1 ? Bend(0.,V[7+4*F],0.)*Bend(0.,0.,-V[8+4*F]*Shut) : Bend(0.,0.,-V[7+4*F+Joint]*Shut);
+            const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
+            const FQuat Close=Parent*FQuat::Slerp((Parent.Inverse()*Now).GetNormalized(),Local.GetNormalized(),Shaped);
+            TurnBranch(Pose,Ref,Bone,(Close*Now.Inverse()).GetNormalized());
+        }
+    }
+}
+
+void PryorsSupportGrip::Rejoin(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& OnWeapon,
+    const FTransform& Weapon,bool bRight,double Held)
+{
+    const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+    if (!Pose.IsValidIndex(Hand) || Held<=.001) return;
+    const int32 Mid=Ref.GetParentIndex(Hand);
+    const FTransform Place=OnWeapon*Weapon;
+    const FVector Target=FMath::Lerp(Pose[Hand].GetLocation(),Place.GetLocation(),Held);
+    const FQuat Wanted=FQuat::Slerp(Pose[Hand].GetRotation(),Place.GetRotation(),Held).GetNormalized();
+    if (!Target.Equals(Pose[Hand].GetLocation(),.01)) Reach(Pose,Ref,Ref.GetParentIndex(Mid),Mid,Hand,Target,0.);
+    if (!Wanted.Equals(Pose[Hand].GetRotation(),.0001))
+        TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+}
 
 void PryorsSupportGrip::Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
     int32 Design,double Aim,bool bRight,bool bRaven,double Weight)
 {
+    Design=PryorsTrialFit::HandProfile(Design);
     if (Design<0 || Design>=UE_ARRAY_COUNT(FiringFits) || Weight<=0.) return;
     if (Design==3 && Aim<1.)
     {

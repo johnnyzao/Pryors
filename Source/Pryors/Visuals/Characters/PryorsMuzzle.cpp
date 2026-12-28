@@ -46,7 +46,16 @@ namespace
         {EShape::Report,    7,2,1, .61f, 8.f,.12f,22.f, 7.f,33.f,.035f,24.f,11.f,.020f,.58f}, // VX-9
         {EShape::Report,   17,3,1,1.00f,13.f,.18f,25.f, 8.f,47.f,.048f,39.f,14.f,.050f,.92f}  // Desert Hawk
     };
-    static_assert(UE_ARRAY_COUNT(Profiles)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(Profiles)==Shipyard::StandardCount);
+
+    // Reuse Report (Desert Hawk, VX-9), Ports (MK4-A) and Afterburn (KA-47).
+    // Suppression is determined by the actual model, not the borrowed effect.
+    constexpr int32 TrialEffects[]={8,7,0,4};
+    static_assert(UE_ARRAY_COUNT(TrialEffects)+Shipyard::StandardCount==Shipyard::Count);
+    constexpr const FRecipe& Recipe(int32 Design)
+    {
+        return Profiles[Shipyard::IsTrial(Design) ? TrialEffects[Design-Shipyard::StandardCount] : Design];
+    }
 
     // These three bodies include a suppressor even with an empty accessory row.
     constexpr float MuzzlePower(int32 Design,uint8 Kit)
@@ -320,13 +329,13 @@ bool PryorsMuzzle::VisibleBore(const UStaticMeshComponent& Gun,int32 Design)
 float PryorsMuzzle::LightScale(int32 Design,uint8 Kit)
 {
     if (Design<0 || Design>=Shipyard::Count) return 0.f;
-    return Profiles[Design].Light*FMath::Square(MuzzlePower(Design,Kit));
+    return Recipe(Design).Light*FMath::Square(MuzzlePower(Design,Kit));
 }
 
 bool PryorsMuzzle::Emit(AActor* Owner,UStaticMeshComponent* Gun,int32 Design,FVector Origin,FVector Direction,uint8 Kit)
 {
     if (!Owner || !Gun || Design<0 || Design>=Shipyard::Count) return false;
-    const FRecipe& Spec=Profiles[Design];
+    const FRecipe& Spec=Recipe(Design);
     const float Power=MuzzlePower(Design,Kit);
     const bool Suppressed=Power<1.f;
     const bool Ports=Spec.Shape==EShape::Ports && !Suppressed;

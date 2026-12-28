@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsShipyard.h"
 
 struct FReferenceSkeleton;
 
@@ -11,6 +12,14 @@ namespace PryorsSupportGrip
         const FQuat& Animated,double Roll,double Weight);
     void Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
         int32 Design,double Aim,bool bRight,bool bRaven,double Weight);
+    // The K trials' own holds (PryorsTrialHands.inl): both wrists and every finger, last of all. The weapon stays.
+    // Raised 0 carries it upright in the firing hand alone, 1 aims it with both.
+    void Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
+        double Borrowed,float& Near,float Dt,float& Held);
+    // The weapon may still be corrected after Own. Puts the support hand back where it was on it. Held 0 leaves it free.
+    void Rejoin(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& OnWeapon,
+        const FTransform& Weapon,bool bRight,double Held);
     void LongGun(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
         int32 Design,double Weight,bool bRight,bool bRaven);
     // Fit the supporting palm around the firing hand without moving the barrel.
@@ -19,10 +28,11 @@ namespace PryorsSupportGrip
     // Grips on moving parts of the GR-12, to use as Design. Weapon is then where that part took the model.
     // Shell is the R-880's cartridge between the fingertips; Weapon is then the shell itself, nose along X.
     // Mag is the AWX's magazine from below; Weapon is then the middle of the magazine. Handle is the end of its bolt, for a free right hand.
-    inline constexpr int32 Drum=8, DrumHandle=9, Shell=10, Mag=11, Handle=12;
+    // Synthetic part grips follow the complete weapon range. No overlap with K trials.
+    inline constexpr int32 Drum=Shipyard::Count, DrumHandle=Drum+1, Shell=Drum+2, Mag=Drum+3, Handle=Drum+4;
     // The same knob between shots, with the weapon on the right shoulder and on the left.
-    inline constexpr int32 KnobRight=13, KnobLeft=14, LockerBar=15;
-    inline constexpr bool HasHandguard(int32 Design) { return Design==0 || (Design>=2 && Design<Drum); }
+    inline constexpr int32 KnobRight=Drum+5, KnobLeft=Drum+6, LockerBar=Drum+7;
+    inline constexpr bool HasHandguard(int32 Design) { return Design>=0 && Design<Shipyard::Count && !Shipyard::IsPistol(Design); }
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.
     // Back takes the grip that many centimetres towards the stock, with a sliding fore-end.

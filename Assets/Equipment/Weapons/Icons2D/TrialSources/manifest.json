@@ -1,0 +1,70 @@
+[
+  {
+    "name": "R-38",
+    "id": "R38",
+    "crop": {
+      "left": 86,
+      "top": 65,
+      "width": 1827,
+      "height": 1068
+    },
+    "body": 723054,
+    "edge": 5514,
+    "maxRecompositeError": 0,
+    "svg": "4ba30575628a41ad1578c9d1a4018baf7a354ca5af6bb7dd306bc617bcdc9264",
+    "approvedPNG": "cd165a88718c7cf28982383984a91da7b4f56f4667b57c4cb746ddcc534e7c09",
+    "cutout": "f65f2eead403b9da07e3109b028a4c70e61fd5253493c82a44aff67378f701bb",
+    "texture": "bb8f038ba4b9f6b622888f58b110edd0232dd48baec2775e171a634fac49e612"
+  },
+  {
+    "name": "T-45",
+    "id": "T45",
+    "crop": {
+      "left": 110,
+      "top": 154,
+      "width": 2182,
+      "height": 602
+    },
+    "body": 568233,
+    "edge": 6254,
+    "maxRecompositeError": 2,
+    "svg": "eb60f2f65c17e45de4f7aa973812c92e7cfb8e8236ab43430c7e34a3da07be2f",
+    "approvedPNG": "d170c2777de1c315cb894bd2c152b0c07fb26ebbaa6a55635a5782cbaa6d0630",
+    "cutout": "24293362c9ec36d1a5de869a4d973c8160fb8a4ad621ae6cb6acc2f1101b4894",
+    "texture": "a55f537658f2f12e795861b6f79ba0b539d82d90df0564cacb8e52f505278613"
+  },
+  {
+    "name": "LB-6",
+    "id": "LB6",
+    "crop": {
+      "left": 110,
+      "top": 56,
+      "width": 2183,
+      "height": 789
+    },
+    "body": 642888,
+    "edge": 5113,
+    "maxRecompositeError": 4,
+    "svg": "19b004769ab5a1b01d3d0f58ef8dedcc91d748d6b943c6e7927156f6d45b0160",
+    "approvedPNG": "e7d5f6ae378d8aac50b438f14cdbadc36abbb05f9628305ee173651c716390a3",
+    "cutout": "217fe9b4c8921ad0a198d8a88ed5c0c01260c10e3a598ea12a2e440a40489dd5",
+    "texture": "07f77c6bccdbbd07d0346399e5df0a2ec21894c11998eb16c07ef797ea05d022"
+  },
+  {
+    "name": "G-200",
+    "id": "G200",
+    "crop": {
+      "left": 122,
+      "top": 139,
+      "width": 2455,
+      "height": 725
+    },
+    "body": 721496,
+    "edge": 5277,
+    "maxRecompositeError": 0,
+    "svg": "470450f048d2b430cfe6190d65178052dbfc71f3a61aea79a2c77043dc2d3a63",
+    "approvedPNG": "475f59e466ae8e58902c1ed3148571518192c2e8ea5e395ed2fef921a2a735ad",
+    "cutout": "11a301e2fce38be97b0ef3d243d465dda750e6d4e50de3c1c18116aa58567328",
+    "texture": "fbcebb9756503af888204d6319c9f52104093ccbbf002d1bfee9050a628a85d3"
+  }
+]

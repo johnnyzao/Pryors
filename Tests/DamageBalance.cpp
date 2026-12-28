@@ -12,9 +12,10 @@ int main()
     using namespace PryorsRules;
     constexpr int expected[][3]={
         {35,30,22},{28,20,15},{22,18,13},{150,95,62},
-        {40,33,25},{29,21,16},{13,10,7},{25,18,13},{71,38,27}};
+        {40,33,25},{29,21,16},{13,10,7},{25,18,13},{71,38,27},
+        {71,38,27},{29,21,16},{35,30,22},{40,33,25}};
     constexpr int models=sizeof(Designs)/sizeof(Designs[0]);
-    static_assert(models>=8 && models<=sizeof(expected)/sizeof(expected[0]));
+    static_assert(models==sizeof(expected)/sizeof(expected[0]));
     constexpr int armorLevels[]={0,25,33,50,67,75,100};
     int cases=0;
     for(int i=0;i<models;++i)
@@ -111,23 +112,26 @@ int main()
         assert(sniper.Resolve({100,50},false,false).Remaining.HP==0);
         assert(sniper.Resolve({100,100},false,false).Remaining.HP==50);
     }
-    // Desert Hawk: the third shot doubles the climb and the fourth triples it, unless the shooter waits.
+    // Desert Hawk and the R-38 trial: the third shot doubles the climb and the fourth triples it, unless the shooter waits.
+    for (int pistol : {8,9})
     {
         PryorsFps::FVerticalRecoil fast;
         constexpr double expectedRise[]={.70,.70,1.40,2.10,2.10};
         double now=10.;
         for (double want : expectedRise)
         {
-            fast.Update(now,8,0.);
-            assert(std::abs(fast.Fire(now,8,true,false,0.,PryorsFps::DesertHawkInterval)-want)<1e-9);
+            fast.Update(now,pistol,0.);
+            assert(std::abs(fast.Fire(now,pistol,true,false,0.,PryorsFps::DesertHawkInterval)-want)<1e-9);
             now+=PryorsFps::DesertHawkInterval;
         }
         PryorsFps::FVerticalRecoil slow;
         for (int n=0;n<6;++n)
         {
-            slow.Update(20.+n*.46,8,0.);
-            assert(std::abs(slow.Fire(20.+n*.46,8,true,false,0.,PryorsFps::DesertHawkInterval)-.70)<1e-9);
+            slow.Update(20.+n*.46,pistol,0.);
+            assert(std::abs(slow.Fire(20.+n*.46,pistol,true,false,0.,PryorsFps::DesertHawkInterval)-.70)<1e-9);
         }
+    }
+    {
         // Ten held shots: the MK4-A stays easy to hold and the KA-47 climbs twice as much.
         const auto burst=[](int design,double interval)
         {
@@ -142,6 +146,10 @@ int main()
         };
         assert(std::abs(burst(0,PryorsFps::MK4AInterval)-1.40)<1e-9);
         assert(std::abs(burst(4,PryorsFps::KA47Interval)-2.80)<1e-9);
+        // The automatic trials climb like the design that lends their rules.
+        assert(std::abs(burst(10,PryorsFps::MX7Interval)-1.26)<1e-9);
+        assert(std::abs(burst(11,PryorsFps::MK4AInterval)-1.40)<1e-9);
+        assert(std::abs(burst(12,PryorsFps::KA47Interval)-2.80)<1e-9);
         PryorsFps::FVerticalRecoil awx;
         assert(std::abs(awx.Fire(1.,3,true,false,0.,.82)-2.20)<1e-9);
     }

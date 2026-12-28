@@ -338,14 +338,16 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Verb!=TEXT("utilities") && Verb!=TEXT("key"))) return;
     }
     if (!Controller.HasAuthority()) return;
+    #include "PryorsWeaponTrials.inl"
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
     else if (Verb==TEXT("reloadModel") && Parts.Num()==3 && World->GetNetMode()==NM_ListenServer)
     {
         const int32 Model=FCString::Atoi(*Parts[2]);
-        if (Model==0 || Model==1 || Model==3 || Model==4 || Model==5)
+        // A trial is put straight in the hand: its own way in, K, only exists alone.
+        if (Model==0 || Model==1 || Model==3 || Model==4 || Model==5 || Shipyard::IsTrial(Model))
         {
-            Runner->bCompact=Model==1;
+            Runner->bCompact=Shipyard::IsPistol(Model);
             (Runner->bCompact ? Runner->SidearmDesign : Runner->PrimaryDesign)=uint8(Model);
             (Runner->bCompact ? Runner->SpareCharge : Runner->Charge)=Runner->Capacity();
             Runner->ForceNetUpdate();
@@ -363,8 +365,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Controller.SetControlRotation(FRotator(-7,180,0));
             for (int32 K=1;K<256;++K)
             {
-                // Practice keys are never sold.
-                if (!Valid(uint8(K)) || K==Cash || IsPracticeKey(uint8(K))) continue;
+                // Trial weapons and practice keys are never sold.
+                if (!Valid(uint8(K)) || K==Cash || IsTrialWeapon(uint8(K)) || IsPracticeKey(uint8(K))) continue;
                 FPryorsFieldItem Sample{1,uint8(K),HotbarCell,true};
                 if (FencePrice(Sample,0)<=0 || FencePrice(Sample,0,2)!=0)
                 {
@@ -798,7 +800,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 return Runner->DesignIndex()==Design && Controller.EquippedKit().ContainsByPredicate([&](const FPryorsFieldItem& Item)
                     { return Item.Kind==WeaponBase+Design && Item.Rarity==ClampRarity(Design,Rarity); });
             };
-            for (int32 Design=0;Design<Shipyard::Count && bOk;++Design)
+            for (int32 Design=0;Design<Shipyard::StandardCount && bOk;++Design)
             {
                 const int32 Steps=RarityCount-LowestRarity(Design);
                 for (int32 Rarity=LowestRarity(Design);Rarity<RarityCount && bOk;++Rarity) bOk&=Buy(Design,uint8(Rarity));

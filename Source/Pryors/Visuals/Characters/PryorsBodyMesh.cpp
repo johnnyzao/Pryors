@@ -5,6 +5,7 @@
 #include "PryorsStreet.h"
 #include "PryorsLootGesture.h"
 #include "PryorsSupportGrip.h"
+#include "PryorsTrialFit.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsSoles.h"
 #include "PryorsGesture10.inl"
@@ -17,6 +18,7 @@
 #include "Animation/Skeleton.h"
 #include "PryorsCharacter.h"
 #include "PryorsReloadView.h"
+#include "PryorsCylinderReload.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsShipyard.h"
 #include "PryorsCar.h"
@@ -1232,7 +1234,7 @@ void UPryorsBodyMesh::BeginStrideBlend()
 }
 
 // How a long gun is held away from the body: ahead, out and up, standing and then crouched without walking. The fourth
-// of each is what walking crouched adds, ahead and then out. Then how far in and ahead it passes between the two, in cm, one unused, the seconds that passage takes to
+// of each is what walking crouched adds, ahead and then out. Then how far in and ahead it passes between the two, in cm, how many degrees the chest turns the support shoulder ahead, the seconds that passage takes to
 // come in and to leave, and its height. Then the one place of the support hand, in cm back along the handguard, and
 // how many degrees its collar may come forward to stay there. Last that wrist in the weapon with no slide.
 // A row whose hand has no place leaves the weapon as it was.
@@ -1248,7 +1250,13 @@ static const double* StockHoldValues(int32 Design)
         {4.5,2.5,1.,0., 8.5,4.,1.,0., -2.5,10.5,0., .1,.35, 0., 6.,45., 27.15,-3.06,1.91}, // KA-47
         {0.,0.,0.,0., 0.,0.,0.,0., -2.5,5.5,0., .1,.35, 0., 1.5,45., 12.7,-4.04,3.18}, // MX7
         {1.,.5,0.,0., 5.,3.,1.,0., -2.5,9.,0., .1,.35, 0., 4.,45., 31.59,-5.45,9.48}, // GR-12
-        {.5,.5,0.,0., .5,.5,0.,0., -2.5,5.5,0., .1,.35, 0., 3.,45., 30.45,-2.91,8.37}}; // VX-9
+        {.5,.5,0.,0., .5,.5,0.,0., -2.5,5.5,0., .1,.35, 0., 3.,45., 30.45,-2.91,8.37}, // VX-9
+        {}, {}, // Desert Hawk, R-38
+        // The trials' longer stocks start further ahead. No slide: SupportArm keeps the palm on its own grip.
+        {7.5,4.,0.,4., 13.,4.5,0.,3., -2.5,13.,4., .1,.35, 0., 3.,45., 30.65,-3.44,0.}, // T-45
+        {12.,4.,0.,8., 19.5,5.,1.,2.5, -2.5,19.5,0., .1,.35, 0., 4.,45., 20.,-3.1,2.5}, // LB-6
+        {8.,3.5,0.,3., 13.,4.5,1.,1., -2.5,13.,4., .1,.35, 0., 4.,45., 23.,-3.1,-11.3}}; // G-200, from under the box
+    static_assert(UE_ARRAY_COUNT(Rows)==Shipyard::Count);
 
 #if !UE_BUILD_SHIPPING
     static const bool bRead=[]
@@ -1768,13 +1776,13 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
     const int32 Chest=Ref.FindBoneIndex(TEXT("spine_05"));
     if (!Pose.IsValidIndex(Chest)) return;
     // Sidestepping crouched leaves the support shoulder behind the other one, and it would pull the GR-12's stock into
-    // the chest. The spine turns level, without rising, until that shoulder is 8 cm ahead.
-    if (Design==PryorsDrum::Design)
+    // the chest. The spine turns level, without rising, until that shoulder is 8 cm ahead. The three long K trials need 5.
+    if (const double Apart=Design==PryorsDrum::Design ? 8. : PryorsTrialFit::LongStock(Design) ? 5. : 0.; Apart>0.)
     {
         const FVector Front=(Pose[Chest].GetRotation()*FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse()).RotateVector(FVector::RightVector);
         const double Lean=FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(-Front.Z,-1.,1.)));
         const FVector Across=Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation()-Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation();
-        const double Short=FMath::Asin(FMath::Min(1.,8./FMath::Max(1.,Across.Size2D())))-FMath::Atan2(Across.Y,Across.X);
+        const double Short=FMath::Asin(FMath::Min(1.,Apart/FMath::Max(1.,Across.Size2D())))-FMath::Atan2(Across.Y,Across.X);
         // Eased around zero, so a stride that crosses the limit never snaps.
         const double Turn=.5*(Short+FMath::Sqrt(Short*Short+.01))*FMath::SmoothStep(40.,70.,Lean)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
         for (int32 I=0;I<5 && Turn>0.;++I)
@@ -1795,11 +1803,13 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
     // Walking crouched the chest leans over 70 degrees and the shoulder behind it takes the stock into the body. The
     // weapon goes ahead of the chest and the support hand slides back to reach it. Standing crouched leans about 32.
     static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide. The AWX has its own below
-    if (Design>=0 && Design<UE_ARRAY_COUNT(Clear))
+    const int32 ClearanceProfile=PryorsTrialFit::HandProfile(Design);
+    if (ClearanceProfile>=0 && ClearanceProfile<UE_ARRAY_COUNT(Clear))
     {
         const double Bow=LowLean(Pose,Ref)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
-        Shift+=FVector(0.,Clear[Design][0],-Clear[Design][1])*Bow;
-        LowSlide=Clear[Design][2]*Bow;
+        const auto& Clearance=Clear[ClearanceProfile];
+        Shift+=FVector(0.,Clearance[0],-Clearance[1])*Bow;
+        LowSlide=Clearance[2]*Bow;
         // Strafing towards the weapon's side brings that shoulder ahead of the other, up to 8 cm, and the KA-47's stock back
         // into the chest. The support arm is already straight, so the weapon goes under the chest and inwards. Walking
         // ahead keeps this shoulder at least 5 cm behind.
@@ -1808,6 +1818,11 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
             const double Lead=Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation().Y-Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation().Y;
             // The MK4-A's shorter stock only needs a little of it.
             Shift+=(Design==4 ? FVector(3.5,1.,-7.) : FVector(0.,3.,-2.5))*(FMath::SmoothStep(-2.8,2.,Lead)*Bow);
+        }
+        else if (PryorsTrialFit::LongStock(Design))
+        {
+            const double Lead=Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation().Y-Pose[Ref.FindBoneIndex(Arms[0].Upper)].GetLocation().Y;
+            Shift+=FVector(-4.,5.,0.)*(FMath::SmoothStep(-2.8,2.,Lead)*Bow);
         }
         // Hush's forearm is thicker than Raven's and would lie inside the R-880's straight stock: his elbow swings out
         // beside it, and the weapon moves out as well, clear of the ribs on a sidestep and with the wrist straighter.
@@ -1829,6 +1844,9 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
             Shift.Y=FMath::Lerp(Shift.Y,Ahead,Path);
         }
     }
+    // Reloading, the leaning chest folds the firing elbow past its range. The three long K trials go further ahead.
+    if (PryorsTrialFit::LongStock(Design))
+        Shift.Y+=6.*FMath::SmoothStep(0.,1.,double(TrialReload))*LowLean(Pose,Ref)*Weight;
     // The AWX's stock is the longest and reaches the chest and the upper arm, so it needs more than a shift: the chest
     // turns level until the support shoulder leads by Blade, that collarbone comes forward for the straight support arm
     // and the firing elbow swings about the line from shoulder to wrist. A reload has its own hold, and the right hand
@@ -1891,6 +1909,26 @@ static void FreeStock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
 #if !UE_BUILD_SHIPPING
     if (!PryorsReady::CVarStockPath.GetValueOnAnyThread()) return;
 #endif
+    FTransform Held[2];
+    FVector Moved=FVector::ZeroVector;
+    for (int32 I=0;I<2;++I)
+    {
+        const int32 End=Ref.FindBoneIndex(Arms[I].End);
+        if (!Pose.IsValidIndex(End)) return;
+        Held[I]=Pose[End];
+    }
+    // The longest stocks and the furthest grips: a level turn of the chest gives room to the stock and reach to the
+    // support arm at once. Standing, the walk already takes most of the spine's range, crouched it leaves far more. The eyes stay on the target and the weapon follows the head.
+    if (const int32 Head=Ref.FindBoneIndex(TEXT("head")); Hold[10]!=0. && Pose.IsValidIndex(Head))
+    {
+        const FTransform Sighted=Pose[Head];
+        static const FName Chain[]={TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
+        for (const FName Name:Chain)
+            if (const int32 Bone=Ref.FindBoneIndex(Name); Pose.IsValidIndex(Bone))
+                TransformBranch(Pose,Ref,Bone,FQuat(FVector::UpVector,FMath::DegreesToRadians(Hold[10]*FMath::Lerp(1.,4.,Low)*Weight/UE_ARRAY_COUNT(Chain))),Pose[Bone].GetLocation());
+        TransformBranch(Pose,Ref,Head,(Sighted.GetRotation()*Pose[Head].GetRotation().Inverse()).GetNormalized(),Pose[Head].GetLocation());
+        Moved=Pose[Head].GetLocation()-Sighted.GetLocation();
+    }
     const double Upright=1.-FMath::SmoothStep(0.,StockLow,Raw); // KeepLowTorso holds the weapon 3 cm back until here
     const double Still=1.-LowLean(Pose,Ref)*Low, Rise=FMath::DegreesToRadians(Pitch);
     const auto Mix=[&](int32 I){ return FMath::Lerp(Hold[I],Hold[I+4]*Still,Low)*Weight; };
@@ -1898,15 +1936,15 @@ static void FreeStock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,
     const double Pass=FMath::Lerp(Hold[9],FMath::Max(Hold[9],FMath::Lerp(Hold[0],Hold[4],Low)),Still);
     const double Ahead=FMath::Lerp(Mix(0),(Pass-3.*Upright)*Weight,Passing);
     const FVector Shift=FVector(0.,FMath::Cos(Rise),FMath::Sin(Rise))*Ahead+FVector(-Mix(1),0.,Mix(2))+
-        FVector(Hold[8],0.,Hold[13])*(Passing*Weight)+FVector(-Hold[7],Hold[3],0.)*((1.-Still)*Low*(1.-Passing)*Weight);
+        FVector(Hold[8],0.,Hold[13])*(Passing*Weight)+FVector(-Hold[7],Hold[3],0.)*((1.-Still)*Low*(1.-Passing)*Weight)+Moved;
     // The support hand keeps one place on the handguard in every stance. Its collar gives the reach, in SupportArm.
     Slide=FMath::Lerp(Slide,Hold[14],Weight);
     for (int32 I=0;I<2;++I)
     {
         const int32 Top=Ref.FindBoneIndex(Arms[I].Upper), Mid=Ref.FindBoneIndex(Arms[I].Lower), End=Ref.FindBoneIndex(Arms[I].End);
         if (!Pose.IsValidIndex(Top) || !Pose.IsValidIndex(Mid) || !Pose.IsValidIndex(End)) return;
-        const FQuat Hand=Pose[End].GetRotation();
-        const FVector Goal=Pose[End].GetLocation()+Shift, Pole=Pose[Mid].GetLocation()+Shift-Pose[Top].GetLocation();
+        const FQuat Hand=Held[I].GetRotation();
+        const FVector Goal=Held[I].GetLocation()+Shift, Pole=Pose[Mid].GetLocation()+Shift-Pose[Top].GetLocation();
         FBendMemory Bend;
         Reach(Pose,Ref,Arms[I],Goal,Pole,1.f,0.,0.,Bend,0.,true);
         TransformBranch(Pose,Ref,End,(Hand*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
@@ -3123,18 +3161,25 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             // Further back the GR-12's handguard is wider: the palm stays up to 4.5 mm further out.
             if (Runner->DesignIndex()==PryorsDrum::Design)
                 Weapon.AddToTranslation(Weapon.TransformVectorNoScale(FVector(0.,(bRight ? .045 : -.045)*LowSlide,0.)));
-            double Slide=LowSlide;
+            // KeepLowTorso borrows a slide from another weapon. Start at the trial's
+            // actual grip and let the collar solve take up the difference.
+            const int32 SupportDesign=Runner->DesignIndex();
+            const bool bTrial=Shipyard::IsTrial(SupportDesign);
+            double Slide=bTrial ? 0. : LowSlide;
             // The weapon is held further ahead than the support arm reaches. That collar comes forward instead of the
             // hand sliding along the handguard. Only what the collar cannot give is left to the hand.
-            const double* Hold=StockHoldValues(int32(Runner->DesignIndex()));
+            const double* Hold=StockHoldValues(SupportDesign);
             if (const int32 Collar=Ref.FindBoneIndex(bRight ? TEXT("clavicle_r") : TEXT("clavicle_l")), Top=Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l")),
                 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l")), End=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
-                Hold && Slide>0. && Pose.IsValidIndex(Collar) && Pose.IsValidIndex(Top) && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(End))
+                Hold && (Slide>0. || bTrial) && Pose.IsValidIndex(Collar) && Pose.IsValidIndex(Top) && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(End))
             {
                 const double Share=FMath::SmoothStep(0.,1.,Weight);
-                const double Full=(Pose[Mid].GetLocation()-Pose[Top].GetLocation()).Size()+(Pose[End].GetLocation()-Pose[Mid].GetLocation()).Size()-.4;
+                // A trial's collar comes forward while the elbow still bends.
+                const double Full=((Pose[Mid].GetLocation()-Pose[Top].GetLocation()).Size()+(Pose[End].GetLocation()-Pose[Mid].GetLocation()).Size())*(bTrial ? .97 : 1.)-.4;
                 const FVector Along=Weapon.TransformVectorNoScale(FVector::ForwardVector), Root=Pose[Collar].GetLocation();
-                const FVector Wrist=Weapon.TransformPositionNoScale(FVector(Hold[16]-PumpBack()-Slide,bRight ? -Hold[17] : Hold[17],Hold[18]));
+                FVector LocalWrist(Hold[16]-PumpBack()-Slide,Hold[17],Hold[18]);
+                if (bRight) LocalWrist.Y=-LocalWrist.Y;
+                const FVector Wrist=Weapon.TransformPositionNoScale(LocalWrist);
                 const FVector Bone=Pose[Top].GetLocation()-Root, Way=Wrist-Root;
                 const double L=Bone.Size(), D=Way.Size();
                 const double Now=FMath::Acos(FMath::Clamp(Bone.Dot(Way)/(L*D),-1.,1.));
@@ -3149,7 +3194,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     Slide+=(Ahead-FMath::Sqrt(FMath::Max(0.,Ahead*Ahead-Over)))*Share;
                 }
             }
-            PryorsSupportGrip::Apply(Pose,Ref,Weapon,Runner->DesignIndex(),Weight,bRight,PumpBack()+Slide,0.,Lift,nullptr,bRavenHands);
+            // Keep the palm under the G-200 box and on the LB-6 fore-end.
+            if (SupportDesign==PryorsTrialFit::G200) Slide=FMath::Clamp(Slide,0.,4.);
+            if (SupportDesign==PryorsTrialFit::LB6) Slide=FMath::Clamp(Slide,0.,3.);
+            PryorsSupportGrip::Apply(Pose,Ref,Weapon,SupportDesign,Weight,bRight,PumpBack()+Slide,0.,Lift,nullptr,bRavenHands);
             return;
         }
         const double Share=RestWeight>0.f ? Weight/RestWeight : 0.;
@@ -3469,7 +3517,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 // dedicated low-stock poses as the player crouches.
                 const double Side=MirrorWeight<=.5f ? 1. : -1.;
                 FVector Seat=FVector::ZeroVector;
-                switch (FiringDesign)
+                switch (PryorsTrialFit::HandProfile(FiringDesign))
                 {
                 case 0: Seat=FVector(0.,.5*Side,1.); break;
                 case 2: Seat=bRavenHands ? FVector(1.,-.5*Side,.5) : FVector(1.5,.5*Side,1.); break;
@@ -3735,6 +3783,31 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             PryorsSupportGrip::Contacts(Pose,Mesh->GetRefSkeleton(),Weapon,ModelIndex,Raised,MirrorWeight<=.5f,bRavenHands,Share);
         }
     }
+    // The K trials close their own hands on their own meshes, over everything borrowed above. Eased in and out, so a
+    // draw or a reload takes the hands from here without a jump.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
+    {
+        const auto* Held=HeldModel.Get();
+        const bool bTrial=bHolding && Shipyard::IsTrial(Runner->DesignIndex()) && !Runner->Utility && !bLoot && Held &&
+            Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+        const bool bOwn=bTrial && bPalmsReady && !HandGesture.Moving && !Runner->LockerMoving() && !PryorsDrink::Active(*Runner) &&
+            !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex());
+        TrialShare=bTrial ? FMath::Clamp(TrialShare+(bOwn ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f) : 0.f;
+        TrialReload=bTrial ? FMath::Clamp(TrialReload+(!HandGesture.Moving && PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),
+            Runner->DesignIndex()) ? .4f : -1.f)*PoseDelta/.15f,0.f,1.f) : 0.f;
+        if (!bTrial) TrialNear=0.f;
+        TrialHeld=0.f;
+        if (TrialShare>0.f || TrialReload>0.f || TrialNear>0.f)
+        {
+            PryorsSupportGrip::Own(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform(),
+                Runner->DesignIndex(),FMath::SmoothStep(0.,1.,double(ShootWeight)),double(CrouchUpper),MirrorWeight>.5f,bRavenHands,
+                FMath::SmoothStep(0.,1.,double(TrialShare))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),
+                FMath::SmoothStep(.6,1.,double(TrialReload))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),TrialNear,PoseDelta,TrialHeld);
+            const auto& Placed=GetEditableComponentSpaceTransforms();
+            const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
+            if (Placed.IsValidIndex(Other)) TrialSupport=Placed[Other].GetRelativeTransform(Held->GetRelativeTransform());
+        }
+    }
     // Every layer above may turn a hand. Share that turn with the forearm once, on the finished arms: shared any earlier it
     // goes stale, and twist bones turned against the hand pinch the skin of the wrist.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
@@ -3794,7 +3867,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     if (Sweep>.001 || PumpYaw>.001)
                     {
                         const double SideSign=RightSide ? 1. : -1.;
-                        const double Degrees=Equipped==3 ? 34. : Equipped==4 ? 29. : Equipped==6 ? 22. : 12.;
+                        const double Degrees=Equipped==3 ? 34. : Equipped==4 ? 29. : Equipped==6 || PryorsTrialFit::LongStock(Equipped) ? 22. : 12.;
                         // Cant about the gripping wrist, away from the rising
                         // forearm, so the butt can pass without extending the arm.
                         const int32 WristBone=Skeleton.FindBoneIndex(RightSide ? TEXT("hand_r") : TEXT("hand_l"));
@@ -3839,10 +3912,22 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const bool Planted=StockPassage<=0.f && Equipped!=6;
             for (const bool bRight:{GripOnRight,!GripOnRight})
             {
+                // The K trials' weapon goes with its hand through any correction, so the fitted grip never opens.
+                const bool Follows=Firearm && bRight==GripOnRight && Shipyard::IsTrial(Equipped) && TrialShare>0.f && Gun &&
+                    Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
+                const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+                const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
                     PreviousForearm[bRight ? 1 : 0],Continuous ? PoseDelta : 0.,
                     !Shipyard::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
-                    GetComponentSpaceTransforms(),PoseDelta);
+                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(GetComponentSpaceTransforms()),PoseDelta);
+                if (Follows)
+                {
+                    const FTransform Kept=InHand*Finished[GripWrist];
+                    Gun->SetRelativeLocationAndRotation(Kept.GetLocation(),Kept.GetRotation());
+                    // Everything since Own that moved the weapon left the support hand behind.
+                    PryorsSupportGrip::Rejoin(Finished,Skeleton,TrialSupport,Gun->GetRelativeTransform(),!bRight,TrialHeld);
+                }
                 if (FitStock && bRight==GripOnRight && Finished.IsValidIndex(GripBone))
                 {
                     const bool Placed=Gun && Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
@@ -3871,6 +3956,15 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             PryorsSupportGrip::ReleaseArms(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
                 GetComponentSpaceTransforms(),PoseDelta);
         }
+    }
+    // The R-38 opens its cylinder over the finished arms, and gives them back where they were.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
+    {
+        auto* Held=HeldModel.Get();
+        auto& Reloader=*CastChecked<APryorsCharacter>(GetOwner());
+        Reloader.WorldReload.Cylinder().Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Reloader,
+            {Cast<UStaticMeshComponent>(Held),bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->LockerMoving() &&
+                !PryorsDrink::Active(*Runner),bRavenHands,MirrorWeight,FMath::SmoothStep(0.,1.,double(ShootWeight)),CrouchUpper,LastTurned,PoseDelta});
     }
     if (bLoot)
     {

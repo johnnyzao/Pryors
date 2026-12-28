@@ -440,7 +440,13 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
 
 bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
 {
-    if (!GetWorld()->GetGameState<APryorsGameState>()->Block || !IsWeapon(WeaponBase+Design)) return false;
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block || Design<0 || Design>=Shipyard::Count) return false;
+    const bool Trial=Shipyard::IsTrial(Design);
+    // Check here as well as in K so a direct equip RPC cannot buy, rank or unlock a trial.
+    if (Trial && (!AdminMode() || State->bAlpha || !State->Block->Shop.bLab || State->Block->bLobby ||
+        !GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) ||
+        (Rarity!=INDEX_NONE && Rarity!=Unranked) || !Runner.OnFootNow() || Runner.HasCase())) return false;
     if (!HasAuthority())
     {
         // The pack belongs to the server. It answers with a notice when the pack is full.
@@ -468,7 +474,11 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     const uint8 Kind=WeaponBase+Design;
     const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
     // A requested rarity (admin menu and TestZone shop) applies to the copy in hand. Without one, it keeps its own.
-    const auto Grade=[&](FPryorsFieldItem& Item){if (Rarity!=INDEX_NONE) Item.Rarity=ClampRarity(Design,uint8(Rarity));};
+    const auto Grade=[&](FPryorsFieldItem& Item)
+    {
+        if (Trial) Item.Rarity=Unranked;
+        else if (Rarity!=INDEX_NONE) Item.Rarity=ClampRarity(Design,uint8(Rarity));
+    };
     if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Grade(*Worn);
     else
     {
@@ -508,6 +518,22 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
     if (Runner.Utility) Runner.ServerUtility(0);
     Runner.ReloadUntil=Runner.EquipUntil=0;
     Runner.SelectDesign(Design);
+    if (Trial)
+    {
+        // A trial starts loaded and has a spare magazine when the pack has room.
+        // Respect stack limits (the 200-round box takes more than one stack).
+        const auto AmmoKind=AmmoOf(Design);
+        auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+        if (Game)
+        {
+            int32 Missing=Runner.Capacity()-FieldReserve(Design);
+            // One at a time, so a nearly full pack still takes what fits.
+            while (Missing>0 && AddUnits(FieldPack,AmmoKind,1,true,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) --Missing;
+        }
+        (Runner.bCompact ? Runner.SpareCharge : Runner.Charge)=PryorsFps::Magazine(Design);
+        if (auto* Worn=FieldEquipment.FindByPredicate(Same)) Worn->Loaded=PryorsFps::Magazine(Design);
+        ForceNetUpdate();
+    }
     SyncMagazines(Runner);
     return true;
 }
@@ -1069,6 +1095,7 @@ bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
 
 bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
 {
+    if (Shipyard::IsTrial(Design) && (!bFieldReady || !AdminMode())) return false;
     return !bFieldReady || FieldEquipment.ContainsByPredicate([Design](const FPryorsFieldItem& Item)
         { return Item.Kind==WeaponBase+Design; });
 }
@@ -1454,8 +1481,17 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     if (Runner && bDeath && bDrop) SyncFieldPack(*Runner);
     if (Runner) SyncMagazines(*Runner);
     TArray<FPryorsFieldItem> Loss;
+    // Trial weapons disappear with their owner. They never become loot.
+    const auto ForgetTrial=[this](const FPryorsFieldItem& Item)
+    {
+        for (int32& Key : FieldShortcuts) if (Key==Item.Id) Key=0;
+    };
     for (const auto& Item : FieldPack)
-        if (Item.Kind!=Case && (!Item.bPersonal || bDeath)) Loss.Add_GetRef(Item).bPersonal=false;
+    {
+        if (Item.Kind==Case || (Item.bPersonal && !bDeath)) continue;
+        if (IsTrialWeapon(Item.Kind)) ForgetTrial(Item);
+        else Loss.Add_GetRef(Item).bPersonal=false;
+    }
     if (bDeath)
     {
         // Seizure takes the backpack. Only a fatal drop also takes worn gear.
@@ -1475,6 +1511,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     for (const auto& Item : FieldEquipment)
         if (LoseMount(Item))
         {
+            if (IsTrialWeapon(Item.Kind)) { ForgetTrial(Item); continue; }
             FPryorsFieldItem Dropped=Item;
             Dropped.bPersonal=false;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
@@ -1971,6 +2008,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             if (Occupied)
             {
                 Returning=*Occupied;
+                if (IsTrialWeapon(Returning.Kind)) return 0;
                 Returning.Cell=Item.Cell;
                 Returning.bPersonal=false;
                 if (!IsWeapon(Returning.Kind) || !CanPlace(*External,Returning,Item.Cell,Item.Id)) return 0;

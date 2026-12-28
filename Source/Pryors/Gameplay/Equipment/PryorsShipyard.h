@@ -82,7 +82,28 @@ namespace Shipyard
             TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/SM_DesertHawk"),
             TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/Shipyard_DesertHawk_Shot"),1.35f,
             TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/Shipyard_DesertHawk_Empty"),
-            TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/Shipyard_DesertHawk_Reload")}
+            TEXT("/Game/Pryors/Equipment/Weapons/DesertHawk/Shipyard_DesertHawk_Reload")},
+        // TestZone trials follow all persisted designs.
+        {TEXT("R38"),TEXT("R-38"),TEXT("Walnut and steel"),TEXT("coral"),1.2f,.24f,18,{0,0,0},{0,0,0},
+            TEXT("/Game/Pryors/Equipment/Weapons/R38/SM_R38"),
+            TEXT("/Game/Pryors/Equipment/Weapons/R38/Shipyard_R38_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/R38/Shipyard_R38_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_R38")},
+        {TEXT("T45"),TEXT("T-45"),TEXT("Walnut and steel"),TEXT("mint"),.78f,.14f,20,{0,0,0},{0,0,0},
+            TEXT("/Game/Pryors/Equipment/Weapons/T45/SM_T45"),
+            TEXT("/Game/Pryors/Equipment/Weapons/T45/Shipyard_T45_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/T45/Shipyard_T45_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_T45")},
+        {TEXT("LB6"),TEXT("LB-6"),TEXT("Olive green"),TEXT("light"),1.f,.17f,22,{0,0,0},{0,0,0},
+            TEXT("/Game/Pryors/Equipment/Weapons/LB6/SM_LB6"),
+            TEXT("/Game/Pryors/Equipment/Weapons/LB6/Shipyard_LB6_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/LB6/Shipyard_LB6_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_LB6")},
+        {TEXT("G200"),TEXT("G-200"),TEXT("Gunmetal and black"),TEXT("light"),1.16f,.21f,21,{0,0,0},{0,0,0},
+            TEXT("/Game/Pryors/Equipment/Weapons/G200/SM_G200"),
+            TEXT("/Game/Pryors/Equipment/Weapons/G200/Shipyard_G200_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/G200/Shipyard_G200_Empty"),
+            TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_G200")}
     };
     // The same model ID identifies the mesh, textures, cards and saved accessory selection.
     inline const TCHAR* IdForName(const TCHAR* Name)
@@ -92,8 +113,10 @@ namespace Shipyard
         return Name;
     }
     inline constexpr int32 Count=UE_ARRAY_COUNT(Designs);
-    // The pistols, the PX9-S and the Desert Hawk, share the second slot, the compact clips and the smaller ammo pool.
-    inline constexpr bool IsPistol(int32 Model) { return Model==1 || Model==8; }
+    // Stable public range for the economy, kits and shops. Trial IDs are local to admin equipment.
+    inline constexpr int32 StandardCount=9;
+    inline constexpr bool IsTrial(int32 Model) { return Model>=StandardCount && Model<Count; }
+    inline constexpr bool IsPistol(int32 Model) { return Model==1 || Model==8 || Model==9; }
     inline const TCHAR* Tags[]={TEXT("No charm"),TEXT("Lighthouse"),TEXT("Tide")};
     // The model's transform relative to the HandGrip_R socket.
     inline FTransform ModelGrip(int32 Model)
@@ -113,6 +136,14 @@ namespace Shipyard
         if (Model==1) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(.8,-.4,1.6)));
         // Desert Hawk: measured on the street body. The hand sits further back on the deeper grip, with the index on the trigger.
         if (Model==8) Grip.AddToTranslation(Grip.GetRotation().RotateVector(FVector(3.3,0,2.35)));
+        // Local palm and trigger offsets measured from the approved field trial meshes.
+        if (IsTrial(Model))
+        {
+            static const FVector Offset[]={{2.64,.44,3.05},{1.44,-.54,2.30},{1.95,-1.28,.05},{1.71,-1.16,1.35}};
+            static_assert(UE_ARRAY_COUNT(Offset)==Count-StandardCount);
+            Grip.AddToTranslation(Grip.GetRotation().RotateVector(Offset[Model-StandardCount]));
+            if (!IsPistol(Model)) Grip.SetRotation(Grip.GetRotation()*FRotator(0,3.8,0).Quaternion());
+        }
         // R-880: measured on the street body, with the same turn as the KA-47. The butt rests on the shoulder and
         // the hand goes to the stock on its own (StockGrip).
         if (Model==2)
@@ -168,6 +199,7 @@ namespace Shipyard
     }
     inline void SetTag(UStaticMeshComponent* Part,int32 Model,int32 Style)
     {
+        if (IsTrial(Model)) Style=0; // No charm mount on the frozen trial bases.
         Part->SetRelativeLocation(Designs[Model].Tag);
         Part->SetStaticMesh(!Style ? nullptr : LoadObject<UStaticMesh>(nullptr,Style==1 ?
             TEXT("/Game/Pryors/Shipyard/SM_TagLighthouse") : TEXT("/Game/Pryors/Shipyard/SM_TagTide")));

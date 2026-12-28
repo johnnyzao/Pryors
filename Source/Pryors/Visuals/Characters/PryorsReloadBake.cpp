@@ -37,7 +37,8 @@ namespace
         {8.,16.,-9.,-1.,9.}, // VX-9 (imported already split beside the art)
         {-3.,3.,-7.,-5.8,6.}, // Desert Hawk base plate (imported already split beside the art)
     };
-    static_assert(UE_ARRAY_COUNT(Moving)==Shipyard::Count);
+    // Trial meshes ship with authored splits. Exclude them from the legacy baker.
+    static_assert(UE_ARRAY_COUNT(Moving)==Shipyard::StandardCount);
 
     int32 RootOf(TArray<int32>& Parents,int32 Polygon)
     {
@@ -195,7 +196,7 @@ namespace
 bool BakePryorsReloadMeshes()
 {
     bool bPassed=true;
-    for (int32 Index=0;Index<Shipyard::Count;++Index)
+    for (int32 Index=0;Index<Shipyard::StandardCount;++Index)
     {
         const auto& Design=Shipyard::Designs[Index];
         auto* Source=LoadObject<UStaticMesh>(nullptr,*Design.MeshPath());

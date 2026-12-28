@@ -8,7 +8,7 @@
 
 namespace PryorsAccessories
 {
-    static_assert(Shipyard::Count==Models);
+    static_assert(Shipyard::StandardCount==Models);
     static constexpr const TCHAR* Section=TEXT("Pryors.Shipyard");
     static constexpr const TCHAR* Names[Rows][Columns]={
         {TEXT("Original"),TEXT("Buoy"),TEXT("Lighthouse Keeper"),TEXT("Astrolabe")},
@@ -64,15 +64,29 @@ namespace PryorsAccessories
     }
     float Top(int32 Model,uint8 Bits,float Base)
     {
+        if (Model<0 || Model>=Models) return Base;
         constexpr float Heights[]={0.f,12.29f,14.98f,13.69f};
         const int32 Option=Pick(Bits,0);
         return Base+FMath::Max(0.f,float(DetailScale(Model,Option).Z)*Heights[Option]*.86f-float(Layout[Model].Recess));
     }
 
+    // Frozen LOD0 landmarks in local game centimetres. The muzzle follows
+    // the imported end plane. The R-38 keeps its cases in the cylinder.
+    struct FTrialLayout { double TipZ; FVector Port; };
+    static const FTrialLayout Trials[]={
+        {7.,FVector::ZeroVector},          // R-38
+        {7.70,FVector(8.84,2.04,7.70)},   // T-45
+        {10.81,FVector(-14.15,2.96,10.81)}, // LB-6
+        {11.14,FVector(22.93,2.91,11.14)}};  // G-200
+    static_assert(Models+UE_ARRAY_COUNT(Trials)==Shipyard::Count);
+
     FVector Muzzle(const UStaticMeshComponent& Display,int32 Model)
     {
         const UStaticMesh* Original=Display.GetStaticMesh();
-        if (!Original || Model<0 || Model>=Models) return Display.GetComponentLocation();
+        if (!Original || Model<0 || Model>=Shipyard::Count) return Display.GetComponentLocation();
+        if (Shipyard::IsTrial(Model))
+            return Display.GetComponentTransform().TransformPosition(
+                FVector(Original->GetBoundingBox().Max.X,0,Trials[Model-Models].TipZ));
         // A fitted muzzle piece extends the barrel. Its pivot already sits on the bore line.
         for (const USceneComponent* Child:Display.GetAttachChildren())
             if (const auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->ComponentHasTag(TEXT("PryorsStyle2")))
@@ -88,16 +102,18 @@ namespace PryorsAccessories
 
     FVector Port(const UStaticMeshComponent& Display,int32 Model)
     {
+        if (Shipyard::IsTrial(Model))
+            return Display.GetComponentTransform().TransformPosition(Trials[Model-Models].Port);
         if (Model<0 || Model>=Models) return Display.GetComponentLocation();
         return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,2.5,Layout[Model].TipZ));
     }
 
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)
     {
-        if (!Parent || Model<0 || Model>=Models) return false;
-        const auto& L=Layout[Model];
+        if (!Parent || Model<0 || Model>=Shipyard::Count) return false;
         const UStaticMesh* Original=Parent->GetStaticMesh();
-        if (!Original) Bits=0;
+        // Clear any previous weapon's attachments even when this one has no kit.
+        if (!Original || Shipyard::IsTrial(Model)) Bits=0;
         for (int32 Row=0;Row<Rows;++Row)
         {
             const FName Id(*FString::Printf(TEXT("PryorsStyle%d"),Row));
@@ -124,6 +140,7 @@ namespace PryorsAccessories
                 Part->SetCastShadow(false);
                 Part->RegisterComponent();
             }
+            const auto& L=Layout[Model];
             const FBox Box=Original->GetBoundingBox();
             const FVector Size=Row==0 ? DetailScale(Model,Option) : FVector(L.Scale);
             const auto Extent=Mesh->GetBoundingBox().GetExtent()*Size;

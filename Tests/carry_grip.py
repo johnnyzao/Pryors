@@ -7,7 +7,7 @@ import struct
 import numpy as np
 from scipy.spatial.transform import Rotation
 
-MODELS = ('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk')
+MODELS = ('MK4A','PX9S','R880','AWX','KA47','MX7','GR12','VX9','DesertHawk','R38','T45','LB6','G200')
 CASES = ('idle','run','sprint','aim','aim_fwd')
 
 
@@ -72,7 +72,10 @@ def compare(ref, trial, partial):
     old, new = group(ref), group(trial)
     missing = []
     errors = 0
+    trials = {k[0] for k in old if k[0] >= 9} # older references only know the nine standard weapons
     for i, model in enumerate(MODELS):
+        if i >= 9 and i not in trials:
+            continue
         for side in 'rl':
             pos, ang, curls, flex = [],[],[],[]
             aim = old.get((i,side,'aim'),[])

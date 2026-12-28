@@ -1,0 +1,30 @@
+[
+  {
+    "item": "R-38",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R38_Trial",
+    "file": "Textures/T_Weapon_R38_Trial.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "T-45",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_T45_Trial",
+    "file": "Textures/T_Weapon_T45_Trial.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "LB-6",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_LB6_Trial",
+    "file": "Textures/T_Weapon_LB6_Trial.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "G-200",
+    "target": "Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_G200_Trial",
+    "file": "Textures/T_Weapon_G200_Trial.png",
+    "width": 512,
+    "height": 256
+  }
+]

@@ -85,7 +85,8 @@ namespace
         case FPryorsAdminMenu::WeaponDesign:
         {
             const auto& Design=Shipyard::Designs[Entry.Index & 255];
-            const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
+            const FString Asset=Shipyard::IsTrial(Entry.Index & 255) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Design.Id) :
+                FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
             return Card(FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
         }
         case FPryorsAdminMenu::TestAction:
@@ -241,6 +242,11 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (int32 I = 0; I < Shipyard::Count; ++I)
     {
         const auto& D = Shipyard::Designs[I];
+        if (Shipyard::IsTrial(I))
+        {
+            Items.Add({D.Name,TEXT("TestZone"),D.MeshPath(),Weapons,WeaponDesign,I | (int32(PryorsFieldGrid::Unranked) << 8)});
+            continue;
+        }
         for (int32 R = PryorsFieldGrid::Legendary; R >= PryorsFieldGrid::LowestRarity(I); --R)
             Items.Add({D.Name, FString::Printf(TEXT("Weapon · %s · %s"), Rarities[R], D.Finish), D.MeshPath(), Weapons, WeaponDesign, I | (R << 8)});
     }
@@ -588,6 +594,26 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
         const int32 Design = Entry.Index & 0xff;
         const int32 Rarity = Entry.Index >> 8;
         if (Design >= Shipyard::Count) return;
+        if (Shipyard::IsTrial(Design))
+        {
+            const auto* State=World->GetGameState<APryorsGameState>();
+            if (!PC.AdminMode() || !State || !State->Block || State->bAlpha || !State->Block->Shop.bLab ||
+                State->Block->bLobby || Rarity!=PryorsFieldGrid::Unranked ||
+                !World->GetMapName().EndsWith(TEXT("TestZone")))
+            {
+                Status=TEXT("Only available in TestZone");
+                return;
+            }
+            if (!bForceWorldSpawn)
+            {
+                if (!Runner.OnFootNow() || Runner.HasCase()) Status=TEXT("Equip on foot without the case");
+                else if (PC.EquipTestZoneItem(Runner,Design,Rarity) && Runner.DesignIndex()==Design && !Runner.bHolstered)
+                    Status=Runner.Reserve()<Runner.Capacity() ? FString(TEXT("Equipped. No backpack space for all spare rounds.")) :
+                        FString::Printf(TEXT("Equipped: %s"),Shipyard::Designs[Design].Name);
+                else Status=TEXT("Could not equip weapon. Check backpack space.");
+                return;
+            }
+        }
         if (bForceWorldSpawn)
         {
             SpawnMeshInFront(PC, Runner, Entry.AssetPath, Entry.Name);

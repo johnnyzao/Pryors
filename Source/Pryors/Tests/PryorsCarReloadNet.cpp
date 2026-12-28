@@ -125,11 +125,11 @@ namespace PryorsCarReloadNet
             if (Trio) FParse::Value(FCommandLine::Get(),TEXT("ReloadPlayer="),Id);
             return Id;
         }();
-        const int32 Rounds=All ? Shipyard::Count*Count : 2;
+        const int32 Rounds=All ? Shipyard::StandardCount*Count : 2;
         static const bool Mixed=Trio && All && FParse::Param(FCommandLine::Get(),TEXT("MixedReload"));
         const auto Model=[](int32 Index,int32 Player)
         {
-            if (Mixed) return (Index/Count+Player*(1<<(Index%Count)))%int32(Shipyard::Count);
+            if (Mixed) return (Index/Count+Player*(1<<(Index%Count)))%int32(Shipyard::StandardCount);
             return All ? Index/Count : (Index ? 4 : 1);
         };
         const auto SeatFor=[](int32 Player,int32 Index){ return (Player+Count-Index%Count)%Count; };

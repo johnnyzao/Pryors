@@ -1,5 +1,6 @@
-"""Run with python Tools/RunTest.py -n 2 -- Tests/reload_hearing.py."""
+"""Run with python Tools/RunTest.py -n 2 -- Tests/reload_hearing.py [--shots]. --shots skips the reloads."""
 import re
+import sys
 import tempfile
 import time
 from pathlib import Path
@@ -23,11 +24,35 @@ def check_magazine(player, offset, local, design):
     matches = re.findall(rf"RELOAD_WAVE name=(\w+) local={int(local)} time=([.0-9]+) until=([.0-9]+) offset=([.0-9-]+)", data)
     assert len(matches) == 1, matches
     wave, clock, until, seek = matches[0]
-    expected = {0:"MK4A", 3:"AWX", 4:"KA47", 1:"PX9S", 5:"MX7"}[design]
+    expected = {0:"MK4A", 3:"AWX", 4:"KA47", 1:"PX9S", 5:"MX7", 9:"R38", 10:"T45", 11:"LB6", 12:"G200"}[design]
     assert wave == "Reload_"+expected, wave
-    error = float(clock) - float(until) + ({1: 1.05, 3: 2.8}.get(design, 1.32)) - float(seek)
+    error = float(clock) - float(until) + ({1: 1.05, 3: 2.8, 9: 1.05}.get(design, 1.32)) - float(seek)
     print(player.name, wave, "playback clock error ms", round(error * 1000, 1), flush=True)
     assert abs(error) < .05, matches
+
+
+def shots(player, offset, design):
+    name = {9:"R38", 10:"T45", 11:"LB6", 12:"G200"}[design]
+    with player.log.open("rb") as stream:
+        stream.seek(offset)
+        data = stream.read().decode("utf8", errors="replace")
+    return [(int(s), float(g)) for s, g in re.findall(rf"SOUND_TRACE cue=\S*/Shipyard_{name}_Shot\.\S+ spatial=(\d) gain=([.\d]+)", data)]
+
+
+def check_shot(host, viewer, probe, cm, design):
+    """The owner hears a trial at 1.05 and the other player at .7 * (1 - d / 150 m)^2, to nothing at 150 m."""
+    position(host, viewer, cm)
+    probe.run(f"reloadModel {design}")
+    time.sleep(1.2)
+    local, remote = host.log.stat().st_size, viewer.log.stat().st_size
+    ammo = probe.run("state")["ammo"]
+    probe.tap("LeftMouseButton")
+    fired = ammo - probe.until(lambda s: s["ammo"] < ammo, "shot")["ammo"]
+    time.sleep(1)
+    a, b = shots(host, local, design), shots(viewer, remote, design)
+    print("shot", design, cm, fired, a, b, flush=True)
+    assert len(a) == fired and all(s == 0 and abs(g - 1.05) < .001 for s, g in a), a
+    assert len(b) == fired and all(s == 1 and abs(g - .7 * (1 - cm / 15000) ** 2) < .02 for s, g in b), b
 
 
 def check(host, viewer, probe, cm, cancel=False, design=0):
@@ -73,7 +98,7 @@ def run(folder, port):
     players = []
 
     def peer(name, url, flags):
-        player = teams.Player(engine_editor(), folder, name, url, True, flags + " -PryorsReloadAudioProbe -FORCELOGFLUSH")
+        player = teams.Player(engine_editor(), folder, name, url, True, flags + " -PryorsReloadAudioProbe -PryorsSoundTrace -FORCELOGFLUSH")
         players.append(player)
         teams.wait(name, lambda: player.read() and int(player.last["ms"]) > 500, 120)
         return player
@@ -88,12 +113,17 @@ def run(folder, port):
         time.sleep(2)
         probe = Probe(host.proc, folder)
         probe.command_file, probe.log_file = host.path, host.log
-        for design in (3, 4, 1, 5):
-            check(host, viewer, probe, 200, design=design)
-        for cm in (200, 1990, 2000, 2010):
-            check(host, viewer, probe, cm)
-        check(host, viewer, probe, 200, True)
-        print("PASS reload distance, owner playback and interruption")
+        if "--shots" not in sys.argv:
+            # The R-38 goes before the PX9-S: the last pistol stays in the second slot, and a trial cannot be drawn from it here.
+            for design in (3, 4, 9, 1, 5, 10, 11, 12):
+                check(host, viewer, probe, 200, design=design)
+            for cm in (200, 1990, 2000, 2010):
+                check(host, viewer, probe, cm)
+            check(host, viewer, probe, 200, True)
+        for design in (9, 10, 11, 12):
+            for cm in (200, 5000):
+                check_shot(host, viewer, probe, cm, design)
+        print("PASS shot distance" if "--shots" in sys.argv else "PASS reload and shot distance, owner playback and interruption")
     finally:
         for player in reversed(players):
             try:

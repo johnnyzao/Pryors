@@ -24,6 +24,8 @@
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
 #include "PryorsShipyard.h"
+#include "PryorsTrialFit.h"
+#include "PryorsCylinderReload.h"
 #include "PryorsPlateMotion.h"
 #include "PryorsConsume.h"
 #include "PryorsMedkit.h"
@@ -269,7 +271,10 @@ void APryorsCharacter::ServerSwap_Implementation()
 }
 void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 {
-    if (const auto* PC=Cast<APryorsPlayerController>(GetController()); PC && !PC->FieldOwnsDesign(Choice)) return;
+    const auto* OwnerPC=Cast<APryorsPlayerController>(GetController());
+    // Trial equipment must already have been granted to the field inventory by K.
+    if (Shipyard::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
+    if (OwnerPC && !OwnerPC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
@@ -673,7 +678,10 @@ void APryorsCharacter::UpdateRig(float Dt)
         const double Left=EquipUntil-Now;
         EquipShown=Now+(Left>.58 ? .47 : Left>.26 ? .15 : Left);
     }
-    const int32 Action=Releasing && !Running ? 0 : ReloadUntil>Now ? 2 : EquipShown>Now ? 3 : Running ? 1 : 0;
+    // The compact reload clip exchanges a magazine. The R-38 stays in its normal carry and its cylinder gesture goes over it.
+    const bool bCylinder=ReloadUntil>Now && FPryorsCylinder::Loads(DesignIndex());
+    const bool bShowReload=ReloadUntil>Now && !bCylinder;
+    const int32 Action=Releasing && !Running ? 0 : bShowReload ? 2 : EquipShown>Now ? 3 : Running ? 1 : 0;
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
@@ -779,7 +787,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         LastPendant=Pendant;
     }
     if ((ReloadAudioStart.IsValid() || ReloadAudio.IsValid()) &&
-        (!OnFootNow() || !bGun || (Action!=2 && Now<ReloadAudioUntil))) StopReloadAudio();
+        (!OnFootNow() || !bGun || (Action!=2 && !bCylinder && Now<ReloadAudioUntil))) StopReloadAudio();
     if (Local || Design==PryorsPump::Design)
         if (const int32 Cue=CastChecked<UPryorsBodyMesh>(GetMesh())->TakePumpCue()) PlayPumpAudio(Cue>0 && bGun ? Design : INDEX_NONE);
     if (Pose!=LastPose)
@@ -836,10 +844,14 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The next shell: UPryorsBodyMesh drives the hands through the new cycle.
         if (Local) PlayReloadAudio(Design,Phase,ActionSeconds);
     }
+    const float CylinderPhase=bCylinder ? FMath::Clamp(1.f-float((ReloadUntil-Now)/PryorsFps::ReloadSeconds(Design)),0.f,1.f) : -1.f;
+    // The server may correct the end of this reload by a few frames. The sound only starts once.
+    if (Local && bGun && bCylinder && FMath::Abs(ReloadUntil-ReloadCycleUntil)>.3)
+        PlayReloadAudio(Design,CylinderPhase,float(PryorsFps::ReloadSeconds(Design)));
     ReloadCycleUntil=ReloadUntil;
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
-        const float State=bGun && Action==2 ? Phase : -1.f;
+        const float State=!bGun ? -1.f : Action==2 ? Phase : WorldDesign==Design ? CylinderPhase : -1.f;
         // Only the owner knows the magazine count, so the others always see the partial reload.
         const bool bFilm=WorldDesign==PryorsGetaway::Design &&
             (Local ? PryorsGetaway::Selected() : Identity && Identity->bGetaway);
@@ -898,6 +910,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
         bPlaced|=bGun && Shipyard::StockGrip(WorldDesign,Stock);
+        // The K trials close their own hand on the grip in every hold, so the model stays put under it.
+        bPlaced|=bGun && Shipyard::IsTrial(WorldDesign);
         // Behind the sights the firing hand turns on the grip while the model stays put.
         bPlaced|=bGun && ((bReady && bSightUp) || Body->FiringShare>0.f);
 #if !UE_BUILD_SHIPPING
@@ -1290,7 +1304,8 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
             }
             else if (PryorsRewind::Testing())
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_TRAIL_TEST event=echo frame=%llu"),GFrameCounter);
-            PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
+            if (DesignIndex()!=PryorsTrialFit::R38)
+                PryorsCasings::Eject(*this,PryorsAccessories::Port(*OuterProp,DesignIndex()),OuterProp->GetRightVector(),DesignIndex());
             const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
             if (Ammo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)
             {

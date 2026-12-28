@@ -2,6 +2,7 @@
 #include "CoreMinimal.h"
 
 class UStaticMeshComponent;
+struct FPryorsCylinder;
 
 // The AWX's bolt sits on the right of the weapon and the right hand works it at the end of the reload and after each shot.
 namespace PryorsBolt
@@ -106,7 +107,10 @@ struct FPryorsReloadView
     bool UpdateGetaway(UStaticMeshComponent& Model,float Phase,float Dt,int32 Rounds,double Shot,bool bNear=true,bool bDisplay=false);
     int32 GetawayFrame() const;
     bool Showing() const { return LastPhase>=0; }
+    // The R-38's reload: the body moves the parts with the hands. Made on first use, also where nothing is drawn.
+    FPryorsCylinder& Cylinder();
 private:
+    TSharedPtr<FPryorsCylinder> Wheel;
     TSharedPtr<struct FPryorsZingut> Finish;
     TSharedPtr<struct FPryorsGetaway> Movie;
     void ClearFinish(UStaticMeshComponent& Model);

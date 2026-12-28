@@ -71,6 +71,7 @@ template<class T> struct TArray:std::vector<T>
 {
     using std::vector<T>::vector;
     int Num() const {return int(this->size());}
+    template<class F> int RemoveAll(F Match) {return int(std::erase_if(*this,Match));}
     bool IsEmpty() const {return this->empty();}
     bool IsValidIndex(int i) const {return i>=0 && i<Num();}
     int Add(T item){this->push_back(item);return Num()-1;}

@@ -146,7 +146,7 @@ void Shops()
             expected+=int(cost>0);
         };
         bool legal=shop==Legal;
-        for(int i=0;i<Shipyard::Count;++i)
+        for(int i=0;i<Shipyard::StandardCount;++i)
         {
             auto& costs=weapons.at(Shipyard::Designs[i].Name);
             for(uint8 r=Uncommon;r<=Legendary;++r)
@@ -443,7 +443,7 @@ void Storage()
     CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::MedicKit)==1);
     CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Rare,1,245},true)==EResult::NoSpace);
     CHECK(p.Credits==10000 && p.Stash==full);
-    for(int i=0;i<Shipyard::Count;++i)
+    for(int i=0;i<Shipyard::StandardCount;++i)
     {
         const std::map<FString,int> calibres={{"PX9-S",PistolAmmo},{"Desert Hawk",PistolAmmo},
             {"MX7",SMGAmmo},{"VX-9",SMGAmmo},{"KA-47",RifleAmmo},{"MK4-A",RifleAmmo},

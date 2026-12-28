@@ -43,8 +43,8 @@ void CurrentStorageAndRarity()
 {
     namespace Home=PryorsHomeStore;
     constexpr uint8 Minimums[]={Epic,Common,Common,Covert,Epic,Common,Common,Common,Common};
-    static_assert(UE_ARRAY_COUNT(Minimums)==Shipyard::Count);
-    for(int Design=0;Design<Shipyard::Count;++Design)
+    static_assert(UE_ARRAY_COUNT(Minimums)==Shipyard::StandardCount);
+    for(int Design=0;Design<Shipyard::StandardCount;++Design)
     {
         CHECK(LowestRarity(Design)==Minimums[Design]);
         CHECK(ClampRarity(Design,0)==Minimums[Design]);
@@ -251,8 +251,8 @@ void RolesAndInventory()
     CHECK(!FitsPouchLimits({Make(1,Cash,0),Make(2,Cash,1),Make(3,Cash,2)},6));
     constexpr int Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,
                               SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo};
-    static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::Count);
-    for(int I=0;I<Shipyard::Count;++I)
+    static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::StandardCount);
+    for(int I=0;I<Shipyard::StandardCount;++I)
     {
         CHECK(AmmoOf(I)==AmmoBase+Calibres[I]);
         int Size=PryorsFps::Magazine(I);

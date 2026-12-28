@@ -228,7 +228,7 @@ struct FPryorsPoseMotionTest
             Lens->GetCameraComponent()->SetFieldOfView(32);
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
         }
-        const int32 Designs=Only==INDEX_NONE ? Shipyard::Count : 1;
+        const int32 Designs=Only==INDEX_NONE ? Shipyard::StandardCount : 1;
         if (Step>=Designs*2*Count)
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST PASS low_fire_capture"));
@@ -605,7 +605,9 @@ struct FPryorsPoseMotionTest
         // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
         static int32 Only=INDEX_NONE;
         static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Shipyard::Count;
-        const int32 Profiles=bOnly ? 1 : Catalog ? Shipyard::Count+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
+        // The catalogue keeps the standard weapons. -PoseWeapon= also reaches the trials.
+        const int32 Weapons=bOnly ? Shipyard::Count : Shipyard::StandardCount;
+        const int32 Profiles=bOnly ? 1 : Catalog ? Weapons+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
         static const TCHAR* const Joints[]={TEXT("pelvis"),TEXT("spine_05"),TEXT("clavicle_l"),TEXT("clavicle_r"),
@@ -660,7 +662,7 @@ struct FPryorsPoseMotionTest
             {
                 const int32 Item=(Step/UE_ARRAY_COUNT(Cases))%Profiles;
                 const int32 Action=Step%UE_ARRAY_COUNT(Cases);
-                if (Item<Shipyard::Count && !Shipyard::IsPistol(Item) && (Action==3 || Action==4)) break;
+                if (Item<Weapons && !Shipyard::IsPistol(Item) && (Action==3 || Action==4)) break;
                 ++Step;
             }
             if (Step>=Poses) Step=Total;
@@ -694,7 +696,7 @@ struct FPryorsPoseMotionTest
         static const bool OverrideKit=FParse::Value(FCommandLine::Get(),TEXT("PoseKit="),Kit) && Kit>=0 && Kit<=3;
         const bool Flip=Step>=Poses;
         const int32 Profile=bOnly ? Only : Flip ? 0 : (Step/UE_ARRAY_COUNT(Cases))%Profiles;
-        const int32 Design=Profile<Shipyard::Count ? Profile : 1;
+        const int32 Design=Profile<Weapons ? Profile : 1;
         if (Catalog || bOnly || FParse::Param(FCommandLine::Get(),TEXT("PoseBenchmark")))
         {
             // Use the TestZone's real equipment slot. Setting PrimaryDesign alone
@@ -711,10 +713,10 @@ struct FPryorsPoseMotionTest
             }
             if (Catalog)
             {
-                R.Utility=Profile<Shipyard::Count ? 0 : Caldera::Active[Profile-Shipyard::Count]+1;
+                R.Utility=Profile<Weapons ? 0 : Caldera::Active[Profile-Weapons]+1;
                 if (auto* Identity=R.GetPlayerState<APryorsPlayerState>()) Identity->MarketPack=Pack>0 ? Pack : 1+Profile%5;
                 R.Pendant=OverrideKit ? FMath::Max(0,Kit-1) : Profile%3;
-                R.AccessorySet=uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
+                R.AccessorySet=Shipyard::IsTrial(Design) ? 0 : uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
             }
         }
         const bool Left=Flip ? Step-Poses>=LeftFlips : int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;
@@ -765,7 +767,7 @@ struct FPryorsPoseMotionTest
             if (Switched && Age>.95) { Warmed=true; Begin(); }
             return;
         }
-        const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Shipyard::Count));
+        const bool bDrawing=!Flip && ((bDraw && Step<2*int32(UE_ARRAY_COUNT(Cases)) && InCase<=2) || (Transitions && InCase==0 && Profile<Weapons));
         // -PoseJumps: the body every frame, relative to the pelvis, for Tests/pose_jumps.py to find any pose that
         // snaps from one frame to the next, in every case and every transition.
         static const bool bJumps=FParse::Param(FCommandLine::Get(),TEXT("PoseJumps"));
@@ -1026,7 +1028,7 @@ struct FPryorsPoseMotionTest
         }
         ++Step;
         if (Transitions && Step%UE_ARRAY_COUNT(Cases)==6)
-            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Shipyard::Count ? 7 : 6);
+            Step+=UE_ARRAY_COUNT(Cases)-(Profile<Weapons ? 7 : 6);
         if (Transitions && Step==Poses) Step=Total;
         if (LayerAB && !Transitions && Step%UE_ARRAY_COUNT(Cases)==5)
         {

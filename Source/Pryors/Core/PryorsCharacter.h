@@ -273,6 +273,7 @@ public:
     float BoxingPhase() const;
     bool BoxingCross() const { return BoxingStamp<0.; }
     friend struct FPryorsGuards;
+    friend class UPryorsBodyMesh;
     friend class APryorsCaveWalker;
     friend struct FPryorsDamageTest;
     friend struct FPryorsSeatTest;
