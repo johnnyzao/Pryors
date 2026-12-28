@@ -31,7 +31,8 @@ struct FPryorsDriftFX
             {.47f,.113f, .72f, .68f,28,10.15f,Tint(0x29251f),Tint(0xddd9d2)},
             {.78f,.320f,1.52f,1.12f,61,13.75f,Tint(0x382316),Tint(0xc69b6b)},
             {.71f,.390f,1.13f,1.19f,32,16.75f,Tint(0x80613d),Tint(0xe4c795)},
-            {.90f,.068f, .51f, .55f,24,14.75f,Tint(0x352911),Tint(0x9c895c)}
+            // Grass keeps its crushed track and clumps, with the same tyre smoke as asphalt.
+            {.90f,.230f,1.12f, .95f,42,14.75f,Tint(0x352911),Tint(0xe6e5e1)}
         };
         return Profiles[int32(Floor)];
     }
@@ -272,7 +273,17 @@ struct FPryorsDriftFX
 void APryorsCar::UpdateDriftFX(float Dt)
 {
     const float Angle=FMath::Abs(Predicting ? Forecast.Slip : Slip);
-    const float Heat=FMath::SmoothStep(7.f,26.f,Angle)*FMath::SmoothStep(150.f,750.f,FMath::Abs(DriverSpeed()));
+    const float SpeedCm=DriverSpeed();
+    const float Pace=FMath::Abs(SpeedCm);
+    const bool LocalInput=Predicting && !PendingRoad.IsEmpty();
+    const bool Locked=LocalInput ? PendingRoad.Last().Brake && !Forecast.Wheels.Burnout : bRearLocked;
+    const float Pedal=LocalInput ? PendingRoad.Last().Pedal : Gas;
+    // Both the predicted driver and observers use the same rear lock as the
+    // visible wheels. Opposing the travel direction is service braking.
+    const float Slide=FMath::SmoothStep(7.f,26.f,Angle)*FMath::SmoothStep(150.f,750.f,Pace);
+    const float Braking=Locked ? FMath::SmoothStep(250.f,1100.f,Pace) :
+        Pedal*SpeedCm<0.f ? .65f*FMath::SmoothStep(850.f,2100.f,Pace) : 0.f;
+    const float Heat=FMath::Max(Slide,Braking);
     if (!DriftFX && Heat<=0) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     auto* Camera=PC ? PC->PlayerCameraManager.Get() : nullptr;

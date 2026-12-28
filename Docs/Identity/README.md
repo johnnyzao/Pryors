@@ -201,7 +201,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 ## Cars and skins
 
-- **Natural** is the approved drift effect for cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
+- **Natural** is the approved effect for drifting and hard braking in cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps beneath the same pale tyre smoke as asphalt. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
 
 - New cars are built in white. Paint colours come later, in the workshop. A colour is paint, **not a skin**.
 - A car skin covers the car with one simple, sober idea on white, grey or muted tones, wheels included. The models are Redhorn and Timberline. Full illustrations and yellow, red or vivid tones were refused. The branded PRYORS finish is the exception requested by the player.
