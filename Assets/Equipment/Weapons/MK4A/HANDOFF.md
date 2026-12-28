@@ -102,7 +102,7 @@ In the preview, the part goes down between images 4 and 6 (release), leaves betw
 
 ## 7. Preview
 
-`.runtime/previews/pryors-mk4a-01/index.html` (Shipyard 07 base, desktop Chrome only). It includes:
+`.runtime/previews/pryors-mk4a-01/index.html` (local only, Shipyard 07 base, desktop Chrome only). It includes:
 
 - Inspection and Collection, 360° by dragging, profile, top, automatic rotation, zoom and expansion, and thumbnails of the MK4A and the previous MK4A.
 - Action panel with Shot, Empty, Reload and Sequence, play and pause, repeat, speed, timeline and waveform with the marks.

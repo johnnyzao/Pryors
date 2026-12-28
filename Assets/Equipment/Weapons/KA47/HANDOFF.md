@@ -107,7 +107,7 @@ The trial runs in the browser with the Thief, the `design4` poses and the `grips
 
 ## Preview
 
-`.runtime/previews/pryors-ka47-01/index.html`, on the Shipyard 07 base, only for desktop Chrome. It has 360° rotation, profile and top, zoom and full screen, and the objects KA47, KA47 · parts and previous KA47. It has the actions Shot, Automatic, Empty and Reload, with animation of the recoil, the handle, the magazine and the flash. It includes the 5 proposals and the previous one, the 3 takes, 15 contacts (the derived ones are marked), impact isolation, waveform with marks, loop, sequence, speed, volume, mute and volume matching. Direct links: `#KA47`, `#KA47-pecas`, `#KA47-anterior`, `#KA47/rajada`, `#KA47/recarga`.
+`.runtime/previews/pryors-ka47-01/index.html` (local only), on the Shipyard 07 base, only for desktop Chrome. It has 360° rotation, profile and top, zoom and full screen, and the objects KA47, KA47 · parts and previous KA47. It has the actions Shot, Automatic, Empty and Reload, with animation of the recoil, the handle, the magazine and the flash. It includes the 5 proposals and the previous one, the 3 takes, 15 contacts (the derived ones are marked), impact isolation, waveform with marks, loop, sequence, speed, volume, mute and volume matching. Direct links: `#KA47`, `#KA47-pecas`, `#KA47-anterior`, `#KA47/rajada`, `#KA47/recarga`.
 
 ## Risks and pending items
 

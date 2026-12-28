@@ -2,7 +2,7 @@
 
 Archive since 21 December 2026. The user rejected this mix for being cluttered and the game uses [Consumables](../Consumables/README.md). `Sources/` still provides the holster and draw layers of `WeaponGesture`.
 
-Sounds of Palm (plate, 2.0 s) and Shoulder (kit, 5.0 and 5.5 s), of 20 December 2026. In the game they replace the Placa and Posto clips of Recorte 09, which are archived. The **Direto** proposal is integrated until the user chooses in the preview `.runtime/previews/pryors-sons-placa-kit-01`.
+Sounds of Palm (plate, 2.0 s) and Shoulder (kit, 5.0 and 5.5 s), of 20 December 2026. In the game they replace the Placa and Posto clips of Recorte 09, which are archived. The **Direto** proposal is integrated until the user chooses in the preview `.runtime/previews/pryors-sons-placa-kit-01` (local only).
 
 WAV mono, 48 kHz, 16 bit, three takes per duration. Each file is the complete gesture, played in 2D only for the local player.
 

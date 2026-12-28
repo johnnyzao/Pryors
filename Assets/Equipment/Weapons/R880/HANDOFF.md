@@ -81,7 +81,7 @@ Replaces the single-gesture reload described above. The timing and ammunition ru
 | `Audio/` | ElevenLabs takes (48 kHz WAV, 16-bit, mono), MP3 originals and `PROMPTS-AND-CREDITS.md` |
 | `Animation/anatomy-R880.json` | Result of the anatomy checker (configuration and four poses) |
 
-Preview with actions: [`.runtime/previews/pryors-r880-01/index.html#R880`](../../../../.runtime/previews/pryors-r880-01/index.html#R880).
+Preview with actions: `.runtime/previews/pryors-r880-01/index.html#R880` (local only).
 
 ## Geometry, scale and pivot
 

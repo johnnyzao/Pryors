@@ -11,6 +11,34 @@ Build/Windows/FileOpenOrder/
 .artifacts/
 /output/
 /.runtime/audio/
+# Old previews, kept only on this PC
+/.runtime/previews/cash-01/
+/.runtime/previews/pry-eliminacoes-12/
+/.runtime/previews/pry-icones-internos/
+/.runtime/previews/pryors-awx-01/
+/.runtime/previews/pryors-deserthawk-01/
+/.runtime/previews/pryors-dinheiro-01/
+/.runtime/previews/pryors-entrada-02/
+/.runtime/previews/pryors-ficha-01/
+/.runtime/previews/pryors-gr12-01/
+/.runtime/previews/pryors-hotbar-01/
+/.runtime/previews/pryors-hotbar-02/
+/.runtime/previews/pryors-icones-armas-01/
+/.runtime/previews/pryors-inventario-01/
+/.runtime/previews/pryors-ka47-01/
+/.runtime/previews/pryors-logo-01/
+/.runtime/previews/pryors-mesa-dinheiro-01/
+/.runtime/previews/pryors-mk4a-01/
+/.runtime/previews/pryors-moto-01/
+/.runtime/previews/pryors-mx7-01/
+/.runtime/previews/pryors-nametags-01/
+/.runtime/previews/pryors-nametags-02/
+/.runtime/previews/pryors-px9s-01/
+/.runtime/previews/pryors-r880-01/
+/.runtime/previews/pryors-sons-placa-kit-01/
+/.runtime/previews/pryors-svj-01/
+/.runtime/previews/pryors-tripo-femea-01/
+/.runtime/previews/pryors-vx9-01/
 __pycache__/
 *.pyc
 

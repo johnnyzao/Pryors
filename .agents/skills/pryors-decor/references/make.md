@@ -56,6 +56,6 @@ Also run the GLB checks of pryors-3d-assets. Then look: image beside model at th
 
 ## Show
 
-Follow the [preview rules](../../../../Docs/Rules/Previews.md), including the warning that there is no approved base. The [viewer](../assets/viewer.html) goes in a folder as `index.html`, with `prop.json`, `concept.png`, the three GLBs and a copy of a local three.js `lib`, for example the one in `.runtime/previews/pryors-gr12-01/lib`. The image is expected with the closed view on the left half and the open one on the right. Add the server to `.claude/launch.json`, open it for the player and do not send them a path to hunt for.
+Follow the [preview rules](../../../../Docs/Rules/Previews.md), including the warning that there is no approved base. The [viewer](../assets/viewer.html) goes in a folder as `index.html`, with `prop.json`, `concept.png`, the three GLBs and a copy of a local three.js `lib`, for example the modules in `.runtime/previews/pryors-placa-kit-01` (`three.module.min.js`, `three.core.min.js`, `loaders/` and `utils/`). The image is expected with the closed view on the left half and the open one on the right. Add the server to `.claude/launch.json`, open it for the player and do not send them a path to hunt for.
 
 Say the triangles, what was inferred and what is still open. Then wait.

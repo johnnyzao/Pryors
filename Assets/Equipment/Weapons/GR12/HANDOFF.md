@@ -68,7 +68,7 @@ The ammunition is known only to the player themselves. That is why the others al
 ## Study of 18 December 2026
 
 Slot 6, internal id `GR12`, visible name **GR12**. Study of 18 December 2026, **not integrated** at the time: I did not touch `Source/`, `Config/` or `Content/`, did not open Unreal and made no commits.
-Concept: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/pryors-gr12-01/index.html` (provisional, with no Unreal render). It opens with a double click (`file://`): classic scripts, with models and sound in `dados/*.js`. The viewer uses a light GLB with 1024 px textures; the downloads are the complete files. Editable source in `app.js` and `recarga.js`; `app.bundle.js` is generated with `npx esbuild app.js --bundle --format=iife --alias:three=./lib/three.module.min.js --minify --outfile=app.bundle.js`.
+Concept: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/pryors-gr12-01/index.html` (local only, provisional, with no Unreal render). It opens with a double click (`file://`): classic scripts, with models and sound in `dados/*.js`. The viewer uses a light GLB with 1024 px textures; the downloads are the complete files. Editable source in `app.js` and `recarga.js`; `app.bundle.js` is generated with `npx esbuild app.js --bundle --format=iife --alias:three=./lib/three.module.min.js --minify --outfile=app.bundle.js`.
 
 ## Files
 
@@ -139,7 +139,7 @@ Distances in UE cm with the Shipyard axes: X towards the muzzle and Z up. UE has
      | .08–.20 | **.20** | .38 | .40–.62 | **.62** | .69–.75 | **.86** |
 
    - The charging handle, with a 6.2 cm stroke, only moves in the empty reload. **On `GR12_Centrado` the charging handle is welded to the body.** To animate it in the game, ReloadBake needs a second island (in the centred reference frame the charging handle occupies X 16.3..20.0 and Z 9.7..11.8 cm, that is `{15.5,21.,9.,12.5,5.}`, in a GLB with the charging handle as its own island) or the hierarchical `GR12.glb` is used. Until that decision, when empty only the drum moves.
-   - Complete, reusable choreography: `.runtime/previews/pryors-gr12-01/recarga.js` (metres, origin on the grip, X barrel, Y left, Z up).
+   - Complete, reusable choreography: `.runtime/previews/pryors-gr12-01/recarga.js` (local only, metres, origin on the grip, X barrel, Y left, Z up).
 4. **Support grip of the left hand** (in place of the pump grip `(3.5,-3.3,-3.7)`):
    - On the drum, relative to the seat: palm at (0.5; −7.8; −12.5) cm UE, fingers down and inwards, closure 0.42.
    - At rest the hand is on the handguard, at (33; 0; 9.2) cm UE, with closure 0.7.

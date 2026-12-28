@@ -77,7 +77,7 @@ The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other fou
 | Camurça | Fabric in the foreground and a damped closing. |
 | Anterior | The reload that preceded the selection, kept apart from the five proposals. |
 
-The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from [Impacts 02](Impacts02/index.html#vaga). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shipyard/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
+The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from the [Impacts 02 bank](Impacts02/bank.js). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shipyard/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
 
 ## Checking and reproduction
 

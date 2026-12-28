@@ -176,7 +176,7 @@ I used the VX9 harness (`output/DesertHawk-1218/anat/`, deleted at the end) on S
 
 ## Preview
 
-`.runtime/previews/pryors-deserthawk-01/index.html`, opened through `file://` in desktop Chrome.
+`.runtime/previews/pryors-deserthawk-01/index.html` (local only), opened through `file://` in desktop Chrome.
 
 - 360° by dragging, Profile, Top, automatic playback, zoom, expansion, Inspection/Collection and DesertHawk/PX9S strip.
 - Action panel: Shot (F), Empty (V), Reload (R) and Sequence (S). Play/pause with Space, Repeat (L), 1× or 0.5×, Stop.

@@ -11,7 +11,7 @@ The approved base replaces the historical HD delivery below. Keep the mesh and U
 
 - **Name in the game:** VX9. **Internal id:** `VX9`, index 7. SMG in a new slot, with no previous model.
 - **State:** in the game with the original HD mesh from Tripo and the approved Ferrolho sound. See [Integration in the game](#integração-no-jogo--malha-original-hd). Grip and game values approved by the player on 19/12/2026.
-- **Preview:** [`.runtime/previews/pryors-vx9-01/index.html`](../../../../.runtime/previews/pryors-vx9-01/index.html#VX9/disparo/direto/parede). Blender render, **provisional** until it is rendered in Unreal.
+- **Preview:** `.runtime/previews/pryors-vx9-01/index.html` (local only). Blender render, **provisional** until it is rendered in Unreal.
 
 <a id="integração-no-jogo--malha-original-hd"></a>
 ## Integration in the game · original HD mesh

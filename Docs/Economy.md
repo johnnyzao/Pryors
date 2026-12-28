@@ -290,7 +290,7 @@ The current rules and prices are on this page.
 
 **Old backpacks, removed on 19 December 2026** · [Bica](Economy/Bica.png) · [Vazante](Economy/Ebb.png) · [Giro](Economy/Spin.png) · [Mareta](Economy/Ripple.png) · [Calafate](Economy/Caulker.png)
 
-The [player guide](Economy/Guide.md) and the [delivery archive](History/Economy-2026-12-12.zip) record the version of 12 December 2026. The [Unreal importer](../Tools/import_equipment.py) reads the revision 03 kit stored in this project.
+The [player guide](Economy/Guide.md) records the version of 12 December 2026. The [Unreal importer](../Tools/import_equipment.py) reads the revision 03 kit stored in this project.
 
 ## Open question
 

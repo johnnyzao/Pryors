@@ -12,7 +12,7 @@ The approved olive base supersedes the HD import below. Keep the mesh and UV fro
 
 Status: **in the game and approved by the player on 19-12-2026**. See [Integration in the game](#integração-no-jogo--malha-original-hd--19-12-2026), at the end. The sound is approved (Direto). The sections up to there describe the light version of 18-12-2026, with the bolt on the left, and stay as a record.
 Replaces the model of the AWX (internal id `AWX`, `Shipyard::Designs[3]`, precision) with the scoped bolt-action sniper of the concept `output/concepts/icon_awp.jpg`.
-Preview with actions: `.runtime/previews/pryors-awx-01/index.html`. Opens with a double click (`file://`) in desktop Chrome: the model and the sounds are embedded in `offline/*.js` and the code in `AWX.bundle.js`. The source is `AWX.js`, bundled with esbuild (`--bundle --format=iife --alias:three=./three.module.min.js`).
+Preview with actions: `.runtime/previews/pryors-awx-01/index.html` (local only). Opens with a double click (`file://`) in desktop Chrome: the model and the sounds are embedded in `offline/*.js` and the code in `AWX.bundle.js`. The source is `AWX.js`, bundled with esbuild (`--bundle --format=iife --alias:three=./three.module.min.js`).
 
 ## Files
 

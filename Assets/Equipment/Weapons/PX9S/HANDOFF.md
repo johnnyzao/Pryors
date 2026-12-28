@@ -11,7 +11,7 @@ This supersedes the HD import below. Keep the approved mesh and UV frozen. The p
 # PX9S (internal id `PX9S`, Compact, Model==1) · delivery of study 01 · 18-12-2026
 
 State: **integrated in the game on 19-12-2026 with the original Tripo mesh (HD, Nanite)** and **approved by the player on the same day**. What is in the game is the section «Integration in the game», at the end. The earlier sections describe the study with the light version.
-Preview: `.runtime/previews/pryors-px9s-01/index.html` (desktop Chrome). The grip trial opens with `?ensaio=pegas`.
+Preview: `.runtime/previews/pryors-px9s-01/index.html` (local only, desktop Chrome). The grip trial opens with `?ensaio=pegas`.
 
 ## Files
 

@@ -81,7 +81,7 @@ Damage, fire rate (70 ms), spread, price (950) and loot stay the same.
 | `Textures/T_MX7_MetalRough.png` | 2048², linear, G = roughness, B = metallic (glTF convention). **It is not in the FBX**: connect it by hand in the material (G→Roughness, B→Metallic) |
 | `Audio/PROMPTS.md`, `Audio/converter.py` | Prompts of the 6 takes, record and mp3 → WAV 16 bit mono 48 kHz converter |
 
-Preview: `.runtime/previews/pryors-mx7-01/index.html` (§6).
+Preview: `.runtime/previews/pryors-mx7-01/index.html` (local only, §6).
 
 ## 2. Mesh, scale and pivot
 

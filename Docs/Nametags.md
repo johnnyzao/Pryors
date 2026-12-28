@@ -1,6 +1,6 @@
 # Nametags and guild emblem
 
-**Status: implemented in code and compiled file by file on 17 December 2026. Validation in Unreal is still missing.** The approved study is [preview 02](../.runtime/previews/pryors-nametags-02/index.html), with the street Stencil style and the **Stamp** reveal.
+**Status: implemented in code and compiled file by file on 17 December 2026. Validation in Unreal is still missing.** The approved study is `.runtime/previews/pryors-nametags-02` (local only), with the street Stencil style and the **Stamp** reveal.
 
 ## Rules in play
 

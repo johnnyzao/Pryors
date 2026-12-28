@@ -62,7 +62,7 @@ The Bay keeps the two replicated slots, the one for the main weapon and the one 
 
 ### Handling and attachments · revision B
 
-The seven models use the movement profiles in `PryorsViewHandling.h`, combined with the animations of the existing skeleton. Running and returning to the aim use gradual transitions. There are no new third person clips. The [approved collection](Shipyard/Accessories/index.html#bruma-baixa) is integrated into Dock 07, the Gallery and the Bay.
+The seven models use the movement profiles in `PryorsViewHandling.h`, combined with the animations of the existing skeleton. Running and returning to the aim use gradual transitions. There are no new third person clips. The approved collection is integrated into Dock 07, the Gallery and the Bay.
 
 ### Equipping the nine attachments
 
@@ -76,7 +76,7 @@ At Dock 07 choose a model with **1–7**. Use **K** or open **Tab** and click **
 
 The Lighthouse Keeper and the Astrolabe bring the view in further in the game. The Low Mist lowers the volume of the local and remote action. The epic and legendary magazines change only the look. The capacity of each weapon is the maximum. The swap never grants a free charge.
 
-The selection is saved in GameUserSettings, in the Pryors.Shipyard section. The character communicates it to the server when it enters the game. Each player sees the other's attachments. The server applies the limits of the catalogue. The approved files are in [Models](../Assets/Weapons/Shipyard/Models/Accessories), [Art](../Assets/Weapons/Shipyard/Art/Accessories) and [Content](../Content/Pryors/Shipyard/Accessories). The importer is [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). The gallery documents the design and the local decisions of the study, without writing to the game profile.
+The selection is saved in GameUserSettings, in the Pryors.Shipyard section. The character communicates it to the server when it enters the game. Each player sees the other's attachments. The server applies the limits of the catalogue. The approved files are in [Models](../Assets/Weapons/Shipyard/Models/Accessories), [Art](../Assets/Weapons/Shipyard/Art/Accessories) and [Content](../Content/Pryors/Shipyard/Accessories). The importer is [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). The modelling recipe of the study is in [kit.zip](Shipyard/Accessories/kit.zip).
 
 The specific checks are in `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` and `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
 

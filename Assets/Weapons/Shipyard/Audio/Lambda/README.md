@@ -2,17 +2,17 @@
 
 ## Impacts 02 · Rutura
 
-[HTML gallery](../../../../../Docs/Identity/Impacts02/index.html#MK4A) · [Credits](../../../../../Docs/Identity/Impacts02/credits.txt)
+[Sound bank](../../../../../Docs/Identity/Impacts02/bank.js) · [Credits](../../../../../Docs/Identity/Impacts02/credits.txt)
 
-Open the HTML file in Chrome from the repository. **Ouvir 25 s** presents head and body in isolation, repeats both with the MK4A and ends with body followed by head in the second take. In **Ouvir par**, the selectors let you combine proposals with any weapon. **Comparar 5** goes through the same zone in the five versions. **Anterior** keeps the Seco pair for comparison only. The previous versions are not part of the choice.
+Five pairs of head and body impacts were compared. Polpa was approved. The listening gallery was removed on 28 December 2026.
 
-| Start | Pair | Head | Body |
-| --- | --- | --- | --- |
-| 0 s | Rutura | Snap and short projection | Compression and fabric |
-| 5 s | Pressão | Longer low burst | Deep thump |
-| 10 s | Rasgo | Quick break with fibres | Fabric tearing |
-| 15 s | Polpa | Splashes and longer drops | Wet, muffled impact |
-| 20 s | Bruto | Two snaps close together | Heavy thump with a tear |
+| Pair | Head | Body |
+| --- | --- | --- |
+| Rutura | Snap and short projection | Compression and fabric |
+| Pressão | Longer low burst | Deep thump |
+| Rasgo | Quick break with fibres | Fabric tearing |
+| Polpa | Splashes and longer drops | Wet, muffled impact |
+| Bruto | Two snaps close together | Heavy thump with a tear |
 
 ## Integration and sources
 
@@ -24,15 +24,11 @@ The practice bank and the gallery bank have different formats. The practice impo
 
 ## Verification
 
-From the Pryors root, use Python 3.11 or later with NumPy and SciPy. The browser test requires Playwright and Google Chrome.
+From the Pryors root, use Python 3.11 or later with NumPy and SciPy.
 
 ```powershell
 python -B Tests/test_lambda_audio.py
-python -B Tests/test_impacts.py
-node Tests/echoes_preview.cjs Docs/Identity/Impacts02
 ```
-
-The [reproduction instructions](../../../../../Docs/Identity/Impacts02/how-to-run.txt) explain how to repeat the Dock 07 capture and generate the audio in a working folder. The 56 Unreal sequences are in `seq/` and the index in `frames.js`.
 
 ## Mastered (13 December 2026)
 

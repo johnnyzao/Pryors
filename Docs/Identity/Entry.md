@@ -37,7 +37,7 @@ Three sounds, under the music and over the background of the basement: the lamp 
 
 ## Booking · first entry
 
-On the first entry of a profile, before the opening, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the [preview](../../.runtime/previews/pryors-ficha-01/index.html) with music 2. The exit shot passes directly to the opening, which is the loading screen. The final stamp of the study was removed.
+On the first entry of a profile, before the opening, the **Booking at the police station** cinematic runs, approved by the player on 18 December 2026 in the preview `.runtime/previews/pryors-ficha-01` (local only) with music 2. The exit shot passes directly to the opening, which is the loading screen. The final stamp of the study was removed.
 
 - The film is rendered in Blender (Cycles), with the body animated in Clay Graph, and plays from `Content/Movies/Booking.mp4` with the Electra plugin. The code is in `Source/Pryors/UI/PryorsBooking.cpp`.
 - The name is engraved on the board. `Booking.mp4` has the film at the top and, at the bottom, the coordinate pass of the name box, rendered in Blender with the same camera, blur, *motion blur* and lens distortion. The `M_BookingFilm` material reads the name in `RT_BookingName` at those coordinates, pixel by pixel, and paints it with the light of the board. This way the name moves with the board and stays behind the fingers.
