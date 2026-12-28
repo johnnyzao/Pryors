@@ -7,7 +7,7 @@ ORIGIN = Path(__file__).resolve().parents[1] / "Assets/Interface/Menu/Ink"
 TARGET = "/Game/Pryors/Art/Menu/Ink"
 
 sources = sorted(ORIGIN.glob("T_Ink*.png"))
-assert len(sources) == 12, sources
+assert len(sources) == 13, sources
 for source in sources:
     name = source.stem
     task = ue.AssetImportTask()

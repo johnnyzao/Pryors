@@ -70,6 +70,21 @@ EDIT.set_material_instance_texture_parameter_value(front, 'Sheet', cover)
 assert EDIT.get_material_instance_texture_parameter_value(front, 'Sheet') == cover
 save(front)
 
+
+# The PRYORS letters on the stamp of the file in the records cabinet. T_InkLogoDark comes from Tools/import_ink.py.
+name = ready('M_PoliceStampName', ue.Material, ue.MaterialFactoryNew())
+EDIT.delete_all_material_expressions(name)
+name.set_editor_property('blend_mode', ue.BlendMode.BLEND_MASKED)
+letters = EDIT.create_material_expression(name, ue.MaterialExpressionTextureSample, -500, 0)
+letters.set_editor_property('texture', LIB.load_asset('/Game/Pryors/Art/Menu/Ink/T_InkLogoDark'))
+assert EDIT.connect_material_property(letters, 'RGB', ue.MaterialProperty.MP_BASE_COLOR)
+assert EDIT.connect_material_property(letters, 'A', ue.MaterialProperty.MP_OPACITY_MASK)
+dry = EDIT.create_material_expression(name, ue.MaterialExpressionConstant, -500, 300)
+dry.set_editor_property('r', .9)
+assert EDIT.connect_material_property(dry, '', ue.MaterialProperty.MP_ROUGHNESS)
+EDIT.recompile_material(name)
+save(name)
+
 ui = ue.FbxImportUI()
 for k, v in dict(automated_import_should_detect_type=False, mesh_type_to_import=ue.FBXImportType.FBXIT_STATIC_MESH, import_materials=False,
                  import_textures=False, import_as_skeletal=False, import_animations=False).items():

@@ -28,6 +28,10 @@ namespace
     constexpr double Travel=46;
     // Middle of the file inside the shut drawer, which is also its pivot (Interiors/RecordsCabinet/final/prop.json).
     const FVector FileAt(4.1,-22.8,85.75), LabelAt(31.2,-22.8,93), DrawerAt(31,-22.8,86);
+    // Middle of the first line of the stamp on the file, and the size of the PRYORS letters in it.
+    const FVector StampTop(1.25,-7.1,0);
+    const FQuat Lying(FVector(1,0,0),UE_HALF_PI);
+    constexpr double NameHigh=2.4, NameWide=NameHigh*1572/672, NameGap=.35;
     // Body of the piece, for the hands and the crosshair.
     const FVector Middle(-.7,0,67), Half(30.3,46,67);
 
@@ -107,8 +111,19 @@ void APryorsRecords::BeginPlay()
         };
         Label=Write(Drawer,LabelAt,FQuat::Identity,3);
         // Read from top to bottom once the file has turned upright.
-        const FQuat Lying(FVector::XAxisVector,UE_HALF_PI);
         for (const double Up : {3.1,-.5,-3.35}) Stamp.Add(Write(File,FVector(1.25,-4-Up,0),Lying,Up==-.5 ? 3 : 1.7));
+        StampName=NewObject<UStaticMeshComponent>(this);
+        StampName->SetupAttachment(File);
+        StampName->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Plane.Plane")));
+        StampName->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/PoliceFile/M_PoliceStampName.M_PoliceStampName")));
+        // The plane is seen from above with X to the right. Text reads towards -Y and faces +X.
+        StampName->SetRelativeRotation(Lying*FQuat(FMatrix(-FVector::YAxisVector,-FVector::ZAxisVector,FVector::XAxisVector,FVector::ZeroVector)));
+        StampName->SetRelativeScale3D(FVector(NameWide,NameHigh,1)/100.);
+        StampName->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+        StampName->SetCanEverAffectNavigation(false);
+        StampName->SetCastShadow(false);
+        StampName->SetCullDistance(1200);
+        StampName->RegisterComponent();
         Frame=NewObject<UInstancedStaticMeshComponent>(this);
         Frame->SetupAttachment(File);
         Frame->SetRelativeLocationAndRotation(FVector(1.2,-4,0),Lying);
@@ -253,7 +268,12 @@ void APryorsRecords::OnRep_Theft()
     if (Stamp.Num()==3)
     {
         const auto Set=[this](int32 Row,const FString& Words) { Stamp[Row]->SetText(FText::FromString(Words)); };
-        Set(0,PryorsText::Show(TEXT("Porto/Gaia Police")).ToUpper());
+        Set(0,PryorsText::Show(TEXT("Police")).ToUpper());
+        // The name and the word share the line, centred together.
+        const double Word=Stamp[0]->GetTextLocalSize().Y, Left=(NameWide+NameGap+Word)*.5;
+        const auto Along=[](double Right) { return StampTop+Lying.RotateVector(FVector(0,-Right,0)); };
+        StampName->SetRelativeLocation(Along(NameWide*.5-Left));
+        Stamp[0]->SetRelativeLocation(Along(Left-Word*.5));
         Set(1,Theft.Name.ToUpper());
         Set(2,(PryorsText::Show(TEXT("File no."))+FString::Printf(TEXT(" %d"),Theft.Number)).ToUpper());
         // Long names stay inside the stamp.
@@ -292,6 +312,7 @@ void APryorsRecords::LayOut()
     File->SetVisibility(bFile);
     if (Frame) Frame->SetVisibility(bFile);
     for (const auto& Line : Stamp) Line->SetVisibility(bFile);
+    if (StampName) StampName->SetVisibility(bFile);
     if (!bFile) return;
     const double Up=Ease(T,Slide,Rise), Turned=Ease(T,TurnAfter,Turn), Gone=Ease(T,TakeAfter,Take);
     FVector At=GetActorTransform().TransformPosition(FileAt+Pulled+FVector(4*Turned,0,36*Up));

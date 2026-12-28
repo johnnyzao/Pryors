@@ -174,6 +174,21 @@ namespace
             Stroke(At,R,Arc(86),12,C,3);
             for (const float Way : {UE_HALF_PI,UE_PI*7/6+.1f,UE_PI*11/6-.1f}) Stroke(At,R,{{0,0},FVector2f(FMath::Cos(Way),FMath::Sin(Way))*84},17,C,3);
         }
+        // The approved dark letters, never typed in a font. Middle is the height of their centre. Returns where they end.
+        float Name(float X,float Middle,float H,int32 Over=2) const
+        {
+            static TStrongObjectPtr<UTexture2D> Art;
+            if (!Art.IsValid()) Art.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Menu/Ink/T_InkLogoDark.T_InkLogoDark")));
+            const float W=H/PryorsInk::LogoRatio;
+            if (Art.IsValid())
+            {
+                FSlateBrush Brush;
+                Brush.SetResourceObject(Art.Get());
+                Brush.ImageSize=FVector2f(W,H);
+                Box(X,Middle-H*.5f,W,H,FLinearColor::White,Over,&Brush);
+            }
+            return X+W;
+        }
         FSlateFontInfo Type(float Px,float Spacing=0) const { return Spaced(Typed(Px*K*.75f),Px,Spacing); }
         FSlateFontInfo Face(EFace Which,float Px,float Spacing=0) const
         {
@@ -273,8 +288,11 @@ namespace
             const auto Upper=[](const FString& Value) { return PryorsType::Upper(Value); };
             const FSlateBrush PaintMark=PryorsInk::Picture(PryorsInk::EMark::Paint);
             const FSlateBrush BrushMark=PryorsInk::Picture(PryorsInk::EMark::Brush);
-            const FString Title=Show(TEXT("The Porto/Gaia Post"));
-            P.Words(Title,48,165,FitText(Title,EFace::Name,195,1480));
+            // The masthead is a printed name, the same in both languages.
+            const FSlateFontInfo Masthead=P.Face(EFace::Name,236);
+            const FString First=TEXT("The");
+            P.Words(First,48,168,Masthead);
+            P.Words(TEXT("Post"),P.Name(48+P.Wide(First,Masthead)+40,109,200)+40,168,Masthead);
             P.Box(1552,25,466,153,Ink,1,&BrushMark);
             const FString Edition=Upper(Show(TEXT("Latest edition")));
             P.Words(Edition,1785,93,FitText(Edition,EFace::Label,52,382),FLinearColor::White,.5f);
@@ -350,7 +368,7 @@ namespace
         }
         void Head(const FPress& P,const FString& Corner) const
         {
-            P.Words(Show(TEXT("Porto/Gaia Police")),90,122,P.Face(EFace::Title,46));
+            P.Words(Show(TEXT("Police")),P.Name(86,94,84)+18,122,P.Face(EFace::Title,46));
             P.Words(PryorsType::Upper(Corner),1310,120,P.Face(EFace::Label,36),Ink,1);
             P.Box(90,140,1220,8,Ink,1);
         }
@@ -449,7 +467,11 @@ namespace
         void Outside(const FPress& P) const
         {
             P.Frame(82,68,740,470,9,Ink);
-            P.Words(PryorsType::Upper(Show(TEXT("Porto/Gaia Police"))),452,158,P.Face(EFace::Title,46),Ink,.5f);
+            constexpr float NameHigh=104,NameGap=20;
+            const FString Police=PryorsType::Upper(Show(TEXT("Police")));
+            const FSlateFontInfo PoliceFace=P.Face(EFace::Title,62);
+            const float NameLeft=452-(NameHigh/PryorsInk::LogoRatio+NameGap+P.Wide(Police,PoliceFace))*.5f;
+            P.Words(Police,P.Name(NameLeft,137,NameHigh)+NameGap,158,PoliceFace);
             P.Box(82,198,740,7,Ink,1);
             // The folder of another player has their name on it.
             const bool bOther=Page->Mode==EMode::Ask || Page->Mode==EMode::Paid;

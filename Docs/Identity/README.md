@@ -32,6 +32,7 @@ PRYORS joins *pry*, the crowbar, and *priors*, a criminal record. You are a smal
 - The brand is always the approved picture, `LogoLight.png` or `LogoDark.png`. Never type it in a font, redraw it or generate new letters.
 - Inside the game use the **whole word**. The Y alone is only for the program icon, the installer and Discord.
 - Do not add the brand where nobody asked for it.
+- **Names on papers, closed 28 December 2026.** The player approved LIBERTY at the top of the 100 note, PRYORS Police on the police stamp, file and records cabinet, The PRYORS Post on the newspaper, and PRYU 274016 on the container plate. On the stamp, the file and the newspaper, PRYORS is `LogoDark.png`. The city stays Porto/Gaia.
 - Files and uses: [brand](../../Assets/Interface/Brand/README.md). Opening: [painted wall](Entry.md).
 
 ## Colour

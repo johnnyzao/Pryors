@@ -28,7 +28,7 @@ def logo(name, w):
     im = Image.open(ROOT/f'Assets/Interface/Brand/{name}.png').convert('RGBA'); im = im.crop(im.getchannel('A').point(lambda v: 255*(v > 40)).getbbox()); return im.resize((round(w), round(w*im.height/im.width)), Image.LANCZOS)
 
 
-ID, d = plate(336, 92); fit(d, (14, 10, 262, 82), 'SHDY 274016'); d.rectangle([v*S for v in (276, 14, 322, 78)], fill=(*BLACK, 255)); fit(d, (287, 20, 312, 72), '3', WHITE)
+ID, d = plate(336, 92); fit(d, (14, 10, 262, 82), 'PRYU 274016'); d.rectangle([v*S for v in (276, 14, 322, 78)], fill=(*BLACK, 255)); fit(d, (287, 20, 312, 72), '3', WHITE)
 DATA, d = plate(240, 200)
 for i, (a, b) in enumerate((('MAX GROSS', '32,500 KG'), ('TARE', '5,640 KG'), ('PAYLOAD', '26,860 KG'), ('CUBE', '128 CU.M'))):
     y = 32 + i*46

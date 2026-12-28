@@ -65,6 +65,8 @@ private:
     UPROPERTY() TObjectPtr<UTextRenderComponent> Label;
     UPROPERTY() TObjectPtr<UInstancedStaticMeshComponent> Frame;
     UPROPERTY() TArray<TObjectPtr<UTextRenderComponent>> Stamp;
+    // The approved letters beside the first line of the stamp.
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> StampName;
 
     TWeakObjectPtr<APryorsPlayerController> Holding;
     int32 Health=0;

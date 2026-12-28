@@ -6,6 +6,7 @@ H = Path(__file__).resolve().parent
 O = H / 'parts'
 O.mkdir(exist_ok=True)
 FONT = str(H.parents[2] / 'Content/Slate/Fonts/BarlowCondensed-Bold.ttf')
+BRAND = H.parents[2] / 'Assets/Interface/Brand/LogoDark.png'
 K = 50                                  # pixels per centimetre
 W, HH = int(26.2 * K), int(34.2 * K)
 INK = (27, 26, 30)
@@ -70,7 +71,19 @@ def stamp(hidden):
         t = int(.028 * w)
         d.rectangle((cx - w / 2, cy - h / 2, cx + w / 2, cy + h / 2), outline=255, width=t)
         d.rectangle((cx - w / 2, cy - h * .21, cx + w / 2, cy - h * .21 + t * .7), fill=255)
-        d.text((cx, cy - h * .345), 'PORTO/GAIA POLICE', font=ImageFont.truetype(FONT, int(min(h * .205, w * .125))), fill=255, anchor='mm')
+        # The approved PRYORS letters, never typed in a font.
+        logo = Image.open(BRAND).convert('RGBA').getchannel('A')
+        logo = logo.crop(logo.point(lambda v: 255 * (v > 40)).getbbox())
+        f = ImageFont.truetype(FONT, int(h * .215))
+        lw = int(w * .46)
+        logo = logo.resize((lw, int(lw * logo.height / logo.width)), Image.LANCZOS)
+        if logo.height > h * .215:
+            lw = int(logo.width * h * .215 / logo.height)
+            logo = logo.resize((lw, int(h * .215)), Image.LANCZOS)
+        gap = w * .03
+        x = cx - (lw + gap + d.textlength('POLICE', font=f)) / 2
+        d.bitmap((int(x), int(cy - h * .333 - logo.height / 2)), logo, fill=255)
+        d.text((x + lw + gap, cy - h * .335), 'POLICE', font=f, fill=255, anchor='lm')
         if hidden:
             d.rectangle((cx - w * .40, cy - h * .08, cx + w * .40, cy + h * .18), fill=255)
             d.rectangle((cx - w * .20, cy + h * .27, cx + w * .20, cy + h * .38), fill=255)
