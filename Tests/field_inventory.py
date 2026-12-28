@@ -1212,6 +1212,18 @@ def main():
                 probe.run("fence sold")
                 time.sleep(2.5)
                 probe.run("fence sold")
+                # The server measures simulation time, which can lag wall time under load.
+                def after_pickup(state, delay=800):
+                    due = state["world_ms"] + delay
+                    probe.until(lambda s: s["world_ms"] >= due, "pickup interval", 20)
+
+                after_pickup(probe.run("fence approach"), 500)
+                after_pickup(probe.run("fence burst"))
+                after_pickup(probe.run("fence burst"))
+                after_pickup(probe.key("E", True), 950)
+                probe.run("fence held")
+                after_pickup(probe.key("E", False), 900)
+                probe.run("fence released")
                 log = probe.log_file.read_text(encoding="utf8", errors="replace")
                 events = re.findall(r"SELLER_(?:AUDIO|DIALOGUE) .*", log)
                 expected = [f"SELLER_DIALOGUE Seller_{event}{index} voice=1"
@@ -1219,7 +1231,7 @@ def main():
                 expected.extend(["SELLER_DIALOGUE Seller_Open1 voice=1", "SELLER_AUDIO cash=1 voice=1 line=1"])
                 assert events == expected, events
                 print(*events, sep="\n")
-                print("PASS / instant sale of the full kit, shortcuts, pouch, cancellation and seller audio")
+                print("PASS / sale, shortcuts, pouch, cancellation, seller audio, pickup bursts, hold and release")
             elif args.testzone_death:
                 probe.run("state", timeout=180)
                 probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")

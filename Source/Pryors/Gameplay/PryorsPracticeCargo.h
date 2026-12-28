@@ -48,7 +48,7 @@ namespace PryorsPracticeCargo
     inline const FVector SafePoint(-10420,1970,0);
     APryorsPracticeCargo* Find(const UWorld* World);
     void Tick(APryorsPlayerController& PC,APryorsCharacter& Runner);
-    bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner);
+    bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner,bool bRepeat=false,bool bFromKey=false);
     bool Prompt(const APryorsPlayerController& PC,const APryorsCharacter& Runner,FVector& At,FString& Label);
 #if !UE_BUILD_SHIPPING
     bool TestRoom(APryorsPlayerController& PC,bool bHost,FString& Error);

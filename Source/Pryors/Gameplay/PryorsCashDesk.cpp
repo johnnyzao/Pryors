@@ -1,4 +1,6 @@
 #include "PryorsConnection.h"
+#include "PryorsPracticeCargo.h"
+#include "PryorsKeys.h"
 #include "PryorsInteraction.h"
 #include "PryorsLootGesture.h"
 #include "PryorsCharacter.h"
@@ -77,61 +79,71 @@ bool APryorsPlayerController::TakeCash(int32 Amount)
 
 bool APryorsPlayerController::CashKey(FKey Key,EInputEvent Event)
 {
-    if (Event==IE_Released && Key==EKeys::E) bCashHeld=false;
+    if (Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key)) bCashHeld=false;
     if (Event==IE_Released || !bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
-    if (Key!=EKeys::E) return false;
+    if (!PryorsKeys::Is(EPryorsAction::Use,Key)) return false;
     if (!CashAmount) CashPressed=GetWorld()->GetTimeSeconds();
     bCashAgain=CashAmount>0;
     bCashTaking=bCashHeld=true;
     return true;
 }
 
+bool APryorsPlayerController::CanPickUpNow() const
+{
+    return !EmptyingShelf.IsValid() && GetWorld()->GetTimeSeconds()>=NextDirectPickup;
+}
+
+void APryorsPlayerController::RecordPickup()
+{
+    NextDirectPickup=GetWorld()->GetTimeSeconds()+PryorsLootReveal::ReachCycle;
+}
+
+void APryorsPlayerController::HoldDirectLoot(bool bPayment)
+{
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (!bHoldingLoot) LootHeldSince=Now;
+    bHoldingLoot=true;
+    bHoldingPayment=bPayment;
+    NextLootRequest=Now+PryorsLootReveal::ReachCycle;
+}
+
 void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
 {
-    using namespace PryorsLootReveal;
-    const auto& Loot=Runner.Loot;
-    const double Now=GetWorld()->GetTimeSeconds(),Age=Now-Loot.Start,Mark=Loot.Start<0 ? -1. : Loot.Start+Loot.Strokes;
-    // During the gesture at the cart, the next bar waits for the hand to reach the bag.
-    const bool bGold=Loot.Start>=0 && Loot.Cancelled<0 && Loot.bGold;
-    const bool bTurn=!bGold || (Mark!=PileMark && Age>=ReachDone(Loot.Strokes)-ReachAgain && Age<ReachLength(Loot.Strokes)-ReachOut);
-    if (auto* Shelf=HeldShelf.Get())
+    if (!bHoldingLoot && PileAsked<0) return;
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (!State || !State->Block || !FieldReady() || FieldOpen() || Trading() || SaleStart>=0 ||
+        bSettingsOpen || bMapOpen || (Admin && Admin->bOpen) || !Runner.OnFootNow() ||
+        Runner.Out() || Runner.Downed() || Runner.HasCase() || Runner.ShotAge()<Now-LootHeldSince)
     {
-        const bool bCart=Shelf->IsCart();
-        const auto Wanted=[Shelf,bCart](int32 Id) { const auto* Item=Shelf->FindShown(Id); return Item && (bCart || Item->Kind==PryorsFieldGrid::Cash); };
-        // A shot, the inventory or looking away ends it until the next press.
-        if (FieldOpen() || Loot.Cancelled>=0 || !Shelf->Shown().ContainsByPredicate(Wanted) || APryorsFieldCache::Nearby(Runner)!=Shelf)
-            HeldShelf.Reset();
-        else if (PryorsLootGesture::Phase(Runner)>=0.)
-        {
-            if (!bCart || Mark!=PileMark) bHeldShelfSeen=true;
-            if (bCart && bGold && bTurn) PileAsked=Now;
-        }
-        else if (PileAsked<0 && Now-HeldShelfAsked>=ReachLength(1))
-        {
-            // No gesture came from the last request: the server refused it.
-            if (!bHeldShelfSeen) HeldShelf.Reset();
-            else if (bCart) PileAsked=Now;
-            else
-            {
-                ServerEmptyShelf(Shelf);
-                HeldShelfAsked=Now;
-                bHeldShelfSeen=false;
-            }
-        }
-    }
-    if (PileAsked<0) return;
-    if (bTurn && PryorsLootGesture::Stands(Runner))
-    {
+        bHoldingLoot=false;
         PileAsked=-1;
-        if (auto* Cart=APryorsFieldCache::Nearby(Runner); Cart && Cart->IsCart() && !FieldOpen())
+        return;
+    }
+    if (PileAsked>=0)
+    {
+        auto* Cart=PendingCart.Get();
+        if (!Cart || Now-PileAsked>PryorsLootReveal::DragPatience || APryorsFieldCache::Nearby(Runner)!=Cart)
         {
-            PileMark=Mark;
-            HeldShelfAsked=Now;
-            bHeldShelfSeen=false;
+            PileAsked=-1;
+            bHoldingLoot=false;
+        }
+        else if (PryorsLootGesture::Stands(Runner))
+        {
+            PileAsked=-1;
+            NextLootRequest=Now+PryorsLootReveal::ReachCycle;
             ServerEmptyShelf(Cart);
         }
+        return;
     }
-    else if (Now-PileAsked>DragPatience) PileAsked=-1;
+    if (Now<NextLootRequest) return;
+    // Never repeat a delivery, deposit, door, lock or inventory interaction.
+    if (bHoldingPayment)
+    {
+        if (!PryorsPracticeCargo::TryUse(*this,Runner,true)) bHoldingLoot=false;
+    }
+    else if (!TryDirectLoot(Runner,State->Revision,true))
+        NextLootRequest=Now+.06; // Allow moving the aim across empty spaces between products.
 }
 
 void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
@@ -230,7 +242,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
         ClientMessage(PryorsText::Show(TEXT("No room for the cash")));
         return 0;
     };
-    if (bCashTaking && !CashAmount)
+    if (bCashTaking && !CashAmount && CanPickUpNow())
     {
         // Somebody arriving at the table gets a moment to stop.
         if (!PryorsLootGesture::Stands(Runner)) { if (Now-CashPressed>PryorsLootReveal::DragPatience) Stop(); }
@@ -240,6 +252,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
             if (!CashAmount) Stop();
             else
             {
+                RecordPickup();
                 CashStart=Now;
                 CashTurn=0;
                 bCashLeft=bCashAgain=false;
@@ -278,6 +291,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
                 {
                     CashAmount=Amount;
                     ++CashTurn;
+                    NextDirectPickup=CashStart+(CashTurn+1)*PryorsLootReveal::ReachCycle;
                     bCashLeft=false;
                     PryorsLootGesture::Play(Runner,1);
                     Runner.Loot.Ring=Age;

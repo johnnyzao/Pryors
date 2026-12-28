@@ -128,6 +128,14 @@ public:
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;
+    // One authoritative clock for all direct loot, independent of the current target.
+    double NextDirectPickup=0.;
+    bool CanPickUpNow() const;
+    void RecordPickup();
+    bool TryDirectLoot(APryorsCharacter& Runner,int32 Revision,bool bRepeat);
+    void HoldDirectLoot(bool bPayment);
+    bool bHoldingLoot=false,bHoldingPayment=false;
+    double NextLootRequest=0.,LootHeldSince=0.;
     UPROPERTY(Replicated) int32 SafeCash=0;
     UFUNCTION(Server,Reliable) void ServerPracticeCargo(uint8 Action);
     int32 FencePoint(const APryorsCharacter& Runner) const;
@@ -199,14 +207,9 @@ public:
     bool bCashNear=false,bCashTaking=false,bCashDirty=true;
     // The key is still down, it was pressed again during the gesture, and the credits of this action already left.
     bool bCashHeld=false,bCashAgain=false,bCashLeft=false;
-    // Gold cart or shelf with cash whose key is still down. A shelf is asked again after each gesture, a cart during it.
-    TWeakObjectPtr<class APryorsFieldCache> HeldShelf;
-    double HeldShelfAsked=0;
-    bool bHeldShelfSeen=false;
-    // When the key asked for the gold cart. The gesture waits a moment for the runner to stop.
+    // A cart press can wait briefly for the player to stop.
     double PileAsked=-1;
-    // Gesture and stroke of the last request to a gold cart. Each stroke asks once.
-    double PileMark=-1;
+    TWeakObjectPtr<class APryorsFieldCache> PendingCart;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
     // In practice, money in the city is the notes carried. Online and in the test rooms it is still the balance.

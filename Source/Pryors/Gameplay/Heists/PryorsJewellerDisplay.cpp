@@ -123,6 +123,7 @@ void APryorsJewellerDisplay::Use(APryorsPlayerController& Player)
 {
     const auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner)) return;
+    if (!Player.CanPickUpNow()) return;
     // Cash uses the same all-or-nothing backpack transfer as a stack of banknotes.
     static const FName Brick(TEXT("SM_CashBrick"));
     const bool Received=StockKind==PryorsFieldGrid::Cash ?
@@ -132,6 +133,7 @@ void APryorsJewellerDisplay::Use(APryorsPlayerController& Player)
         Player.CityNotice(TEXT("Backpack full"),true);
         return;
     }
+    Player.RecordPickup();
     SetTaken(true);
     GetWorldTimerManager().SetTimer(Restock,this,&APryorsJewellerDisplay::CheckVisitors,2.f,true);
 }

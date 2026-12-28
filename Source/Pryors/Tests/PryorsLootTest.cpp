@@ -9,6 +9,8 @@
 #include "PryorsLootReveal.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
+#include "Components/CapsuleComponent.h"
+#include "GameFramework/CharacterMovementComponent.h"
 #include "Containers/Ticker.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
@@ -32,7 +34,7 @@ struct FPryorsLootTest
         const FString Folder=Args.Num() ? Args[0] : FString();
         const FString Angle=Args.Num()>1 ? Args[1] : FString(TEXT("side"));
         FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Folder,Angle,Case=0,Next=0,Ready=-1.,Begun=-1.,Ahead=0.,Behind=0.,Left=0,Pack=0,bFailed=false,bFired=false,
-            Lens=TWeakObjectPtr<ACameraActor>()](float) mutable
+            Drawer=TWeakObjectPtr<APryorsFieldCache>(),Lens=TWeakObjectPtr<ACameraActor>()](float) mutable
         {
             UWorld* World=nullptr;
             for (const FWorldContext& Context:GEngine->GetWorldContexts())
@@ -40,9 +42,29 @@ struct FPryorsLootTest
             auto* PC=World ? Cast<APryorsPlayerController>(World->GetFirstPlayerController()) : nullptr;
             auto* Runner=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
             if (!Runner || !PC->FieldReady()) return true;
-            APryorsFieldCache* Box=nullptr;
-            for (TActorIterator<APryorsFieldCache> It(World);It;++It) if (It->HeistSite==-2) Box=*It;
-            if (!Box) return true;
+            // Town furniture spawns over many ticks. Keep the same reachable drawer
+            // throughout the run, including the time spent waiting for the camera.
+            const double Height=Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4.;
+            if (Ready<0)
+            {
+                for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                {
+                    if (It->HeistSite!=-2 || It->Stock.Num()<2 || It->FurnitureIndex!=INDEX_NONE) continue;
+                    const FVector Front=It->GetActorForwardVector();
+                    const FVector At=It->GetActorLocation()+Front*105.+FVector(0,0,Height);
+                    if (!Runner->TeleportTo(At,(-Front).Rotation()) || !It->CanReach(*Runner)) continue;
+                    Drawer=*It;
+                    break;
+                }
+                if (!Drawer.IsValid()) return true;
+            }
+            auto* Box=Drawer.Get();
+            if (!Box)
+            {
+                UE_LOG(LogTemp,Error,TEXT("LOOT_TEST FAIL lost drawer"));
+                FPlatformMisc::RequestExit(false);
+                return false;
+            }
             const double Now=World->GetTimeSeconds();
             const auto Fail=[&](const TCHAR* Why)
             {
@@ -57,9 +79,9 @@ struct FPryorsLootTest
             const FVector Front=Box->GetActorForwardVector();
             const auto Pose=[&]
             {
-                FVector At=Box->GetActorLocation()+Front*105.;
-                At.Z=Runner->GetActorLocation().Z;
-                Runner->SetActorLocationAndRotation(At,(-Front).Rotation());
+                const FVector At=Box->GetActorLocation()+Front*105.+FVector(0,0,Height);
+                Runner->GetCharacterMovement()->StopMovementImmediately();
+                if (!Runner->TeleportTo(At,(-Front).Rotation())) Fail(TEXT("blocked drawer approach"));
                 PC->SetControlRotation((-Front).Rotation());
             };
             if (Ready<0)
@@ -88,9 +110,19 @@ struct FPryorsLootTest
                     if (Box->Stock.IsEmpty()) { Fail(TEXT("empty drawers")); Case=Shelf; return true; }
                     const auto Item=Box->Stock[0];
                     Left=Box->Stock.Num();
-                    Pack=PC->FieldPack.Num();
+                    const auto Units=[&]()
+                    {
+                        int32 Total=0;
+                        for (const auto& Entry:PC->FieldPack) if (Entry.Kind==Item.Kind) Total+=Entry.Count;
+                        return Total;
+                    };
+                    Pack=Units();
                     PC->ServerFieldMove(PC->FieldRequest,Item.Id,uint8(PryorsFieldInventoryUI::EZone::Pack),INDEX_NONE);
-                    if (Box->Stock.Num()!=Left-1 || PC->FieldPack.Num()!=Pack+1) Fail(TEXT("the item did not change hands"));
+                    UE_LOG(LogTemp,Display,TEXT("LOOT_TEST drawer=%s reachable=%d mode=%d item=%d kind=%d count=%d received=%d"),
+                        *Box->GetName(),int32(Box->CanReach(*Runner)),int32(PC->FieldAuthorityMode),Item.Id,int32(Item.Kind),int32(Item.Count),Units()-Pack);
+                    if (Box->Stock.Num()!=Left-1 || Box->Stock.ContainsByPredicate([&](const auto& Entry){return Entry.Id==Item.Id;}) ||
+                        Units()!=Pack+Item.Count)
+                        Fail(TEXT("the item did not change hands"));
                 }
                 else
                 {

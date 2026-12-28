@@ -117,12 +117,13 @@ namespace PryorsPracticeCargo
         }
     }
 
-    bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner)
+    bool TryUse(APryorsPlayerController& PC,const APryorsCharacter& Runner,bool bRepeat,bool bFromKey)
     {
         const auto* Post=Find(PC.GetWorld());
         if (!Post) return false;
         const EAction Action=Focus(PC,Runner,*Post);
-        if (Action==None) return false;
+        if (Action==None || (bRepeat && Action!=Collect)) return false;
+        if (Action==Collect && (bRepeat || bFromKey)) PC.HoldDirectLoot(true);
         PC.ServerPracticeCargo(Action);
         return true;
     }
@@ -381,9 +382,11 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
     }
     else if (Action==Collect)
     {
+        if (!CanPickUpNow()) return;
         const int32 TakeAmount=PryorsCashRules::Take(Post->Payment);
         const FVector TableAt=FPryorsBlock::Origin+NearestTable(*Runner,Post->Payment)+FVector(0,0,82);
         if (!GrantFieldCash(TakeAmount)) { CityNotice(TEXT("No room for cash"),true); return; }
+        RecordPickup();
         Post->SetStock(Post->bCrateReady,Post->Payment-TakeAmount);
         Post->MulticastCollect(Runner,TakeAmount,TableAt);
         CityNotice(TEXT("Cash in backpack"));

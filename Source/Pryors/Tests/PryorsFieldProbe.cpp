@@ -405,6 +405,28 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 !FPryorsFieldProbeAccess::Keys(Controller).ContainsByPredicate([](int32 Key){return Key!=0;});
             UE_LOG(LogTemp,Display,TEXT("FENCE payment=%d left=%d"),Post ? Post->Payment : -1,Controller.FenceStock().Num());
         }
+        else if (Parts[2]==TEXT("approach"))
+        {
+            bOk=Post && Post->Payment>10000 && Runner->TeleportTo(
+                FPryorsBlock::Origin+PryorsPracticeCargo::BuyerPoint+FVector(145,0,100),FRotator(0,180,0));
+        }
+        else if (Parts[2]==TEXT("held") || Parts[2]==TEXT("released"))
+        {
+            const int32 Paid=FMath::Min(Expected,40000);
+            bOk=Post && Expected>30000 && Post->Payment==Expected-Paid &&
+                Controller.bHoldingLoot==(Parts[2]==TEXT("held"));
+            UE_LOG(LogTemp,Display,TEXT("FENCE held=%d paid=%d expected=%d"),
+                int32(Controller.bHoldingLoot),Post ? Expected-Post->Payment : -1,Paid);
+        }
+        else if (Parts[2]==TEXT("burst") && Post && Post->Payment>0)
+        {
+            const int32 Before=Post->Payment, Held=Controller.PocketCash();
+            for (int32 I=0;I<16;++I) PryorsPracticeCargo::TryUse(Controller,*Runner);
+            const int32 Taken=FMath::Min(10000,Before);
+            bOk=Post->Payment==Before-Taken && Controller.PocketCash()==Held+Taken;
+            UE_LOG(LogTemp,Display,TEXT("FENCE burst before=%d remaining=%d received=%d"),
+                Before,Post->Payment,Controller.PocketCash()-Held);
+        }
     }
     else if (Verb==TEXT("toggledelete") && Parts.Num()==2)
         bOk=Runner->AdjustMatchSetting(EPryorsSetting::ConfirmDelete,1);

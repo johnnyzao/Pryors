@@ -756,7 +756,11 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             return true;
         }
         // Before the menus take the key, or the drawer would go on opening by itself.
-        if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key)) LetGoOfRecords();
+        if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key))
+        {
+            bHoldingLoot=false;
+            LetGoOfRecords();
+        }
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.

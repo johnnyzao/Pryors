@@ -275,12 +275,14 @@ void APryorsPurpleJeweller::Use(APryorsPlayerController& Player,int32 Slot)
     }
     else
     {
+        if (!Player.CanPickUpNow()) return;
         const uint8 Kind=PurpleGallery::Targets()[Slot].Article->Kind;
         if (!(Kind==PryorsFieldGrid::Cash ? Player.GrantFieldCash(1500) : Player.GrantHeistItem(Kind)))
         {
             Player.CityNotice(TEXT("Backpack full"),true);
             return;
         }
+        Player.RecordPickup();
         Taken[Slot/8]|=1<<(Slot%8);
         RefreshStock();
     }

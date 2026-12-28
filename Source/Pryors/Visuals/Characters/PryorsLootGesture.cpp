@@ -420,7 +420,6 @@ namespace PryorsLootGesture
             }
         }
 
-        if (FMath::IsNearlyZero(HipTurn*Weight.Trunk,.01)) return;
         const auto Swing=[&](int32 Bone,const FQuat& By)
         {
             const FVector Pivot=Pose[Bone].GetLocation();
@@ -431,6 +430,33 @@ namespace PryorsLootGesture
                     Pose[I].SetRotation((By*Pose[I].GetRotation()).GetNormalized());
                 }
         };
+        // The clip stores rotations. A different shoulder span or torso turn can
+        // leave the wrist in front of the hip at the end of the return stroke.
+        // Swing the whole free arm, preserving the elbow bend and finger pose.
+        const double Cycle=At-FMath::FloorToDouble(At);
+        const double Return=At>0. ? Smooth(.24,.47,Cycle)*(1.-Smooth(.53,.72,Cycle))*Weight.Arm : 0.;
+        if (Return>0.)
+        {
+            const int32 Shoulder=Ref.FindBoneIndex(Loot.bMirror ? TEXT("upperarm_r") : TEXT("upperarm_l"));
+            const int32 Wrist=Ref.FindBoneIndex(Loot.bMirror ? TEXT("hand_r") : TEXT("hand_l"));
+            if (Pose.IsValidIndex(Shoulder) && Pose.IsValidIndex(Wrist))
+            {
+                const FTransform MeshToWorld=Runner.GetMesh()->GetComponentTransform();
+                const FVector Forward=MeshToWorld.InverseTransformVectorNoScale(Runner.GetActorForwardVector());
+                const FVector Origin=MeshToWorld.InverseTransformPosition(Runner.GetActorLocation());
+                const FVector Arm=Pose[Wrist].GetLocation()-Pose[Shoulder].GetLocation();
+                const double Depth=(Pose[Wrist].GetLocation()-Origin)|Forward;
+                const double Retreat=FMath::Clamp(Depth+14.,0.,19.);
+                if (Retreat>0. && Arm.SizeSquared()>1.)
+                {
+                    const FQuat Turn=FQuat::FindBetweenVectors(Arm,Arm-Forward*Retreat);
+                    const double Limit=FMath::DegreesToRadians(22.);
+                    Swing(Shoulder,FQuat::Slerp(FQuat::Identity,Turn,Return*FMath::Min(1.,Limit/FMath::Max(Turn.GetAngle(),.001))));
+                }
+            }
+        }
+
+        if (FMath::IsNearlyZero(HipTurn*Weight.Trunk,.01)) return;
         for (const auto& Leg:Legs)
         {
             const FVector Hip=Pose[Leg.Thigh].GetLocation(),Thigh=Pose[Leg.Calf].GetLocation()-Hip,Ankle=Leg.Planted.GetLocation();

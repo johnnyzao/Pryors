@@ -19,7 +19,7 @@ The centres are in metres in the Unreal world, X / Y in ascending ID order. The 
 | Level · ID | Destination and centres | What to try | Police warning | Target (cr) | Restock |
 |---|---|---|---|---:|---:|
 | 1 · 0–5 | Small House H1–H6 · −5 / 775 · −60 / 90 · −60 / −90 · −144 / 784 · −360 / 1016 · −179 / 1050 | Keep the lockpick from the drawer for the safe. H2–H6 may be empty (1/12). | Sensor in 1/3 of the houses, silent after 15 s | 1 200 | 10 min |
-| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Register 3 s, shelf in one press. The safe requires that store's key and another 5 s. | 20 s after the first item taken | 1 500 | 8 min |
+| 1 · 6–8 | Corner Store C1–C3 · −126 / 0 · 65 / 773 · −273 / 1051 | Register 3 s, hold Use for successive shelf pickups. The safe requires that store's key and another 5 s. | 20 s after the first item taken | 1 500 | 8 min |
 | 1 · 9–10 | Gas Station G1–G2 · −133 / 95 · 86 / 777 | Look for a crowbar on the shelf before opening the workshop (4 s). | 20 s after the first item taken | 1 300 | 8 min |
 | 1 · 11–14 | ATM A1–A4 · −88 / 57 · 149 / −24 · −146 / 764 · −361 / 1050 | Crowbar for 25 s for 750–1 050 in banknotes. | Immediate | 900 | 6 min |
 | 1 · 15–19 | Street R1–R5 · −294 / 387.9 · −34 / −155 · 118 / −166 · 175 / 330 · −285 / 668 | Open the crate in 4 s with no tool. | No local alarm | 600 | 6 min |
@@ -126,8 +126,8 @@ Every piece that opens asks for the key held down, with a lockpick, crowbar, key
 | Drawers, wardrobes, desks, cabinets, carts, lockers, evidence box | 1.5 s |
 | Register | 3 s |
 | Small safe, store safe, wall safe | 5 s |
-| Bookcase, shop shelf | One press takes everything on the boards |
-| Gold cart | One press takes the bars that fit, only standing still |
+| Bookcase, shop shelf | One item or stack per pickup. Hold Use to continue. |
+| Gold cart | One bar per pickup while standing still. Hold Use to continue. |
 
 Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
 
@@ -136,6 +136,10 @@ While the key is held, the character puts the weapon away and works the lock wit
 **Display glass.** The glass display, the jewelry counter and the pharmacy cabinet are not picked: the free elbow breaks the glass while the other hand keeps the weapon, and the robbery follows. The waits and the tools did not change. A wait of 1.45 s or more has two blows, one that cracks and one that breaks. Letting go after a blow leaves the glass cracked or broken, and a broken pane is not struck again. Every player sees the same break, and the teeth stay in the frame until the piece is restocked. Those nearby hear the glass crack and break, and nothing else ([sounds](../Assets/Shared/Audio/Glass/README.md)). See [PryorsGlass.h](../Source/Pryors/Gameplay/PryorsGlass.h).
 
 **Where the value is.** The best items sit where people lock things up: safes, lockers, display cases and gun cabinets. Unlocked drawers and wardrobes give one about once in twenty. The average of each site did not change. The house wardrobe is the exception: silk one time in five.
+
+## Direct pickups
+
+Press Use to take one item or stack. Hold it to repeat every 0.75 seconds. Aim at the next product to collect it, including in the electronics shop. The server shares the interval across targets for each player. Cash piles and seller payments give up to 10,000 per pickup. Releasing Use stops further requests. Containers, locks and doors keep their own controls.
 
 ## Which furniture holds loot
 
@@ -196,7 +200,7 @@ An item taken from an open window during the gesture adds a stroke. On the move 
 
 ### Shelves
 
-The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it, never item by item, except for cash over [10 000](#piles), with [the loot gesture](#the-loot-gesture) and from the bottom board up.
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. Each pickup takes one item or stack, up to [10 000](#piles) in cash, with [the loot gesture](#the-loot-gesture) and from the bottom board up.
 
 The server sends one message with the number of objects and takes each one when the hand gets to it (`LeaveAt` in [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h)). It then leaves the board for everybody.
 
@@ -208,9 +212,9 @@ The server keeps the contents and publishes only number, kind and place (`APryor
 
 ### Piles
 
-The cash table and the gold cart have no window either. One press takes one bar of the cart with the same gesture, and holding the key goes on with the next, one stroke for each: the three bars take 2.84 s.
+The cash table and the gold cart have no window either. One press takes one bar of the cart with the same gesture, and holding the key goes on with the next, one stroke for each: the three bars take 2.75 s.
 
-One collecting action takes at most 10 000 cash from a pile in sight (`Grab` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)): the cash table, a shelf and the payment on the buyer's table. The server decides. At the table, holding the key goes on at one stroke of 0.785 s for each action, and the ring starts again with each. A press during the gesture adds one action. On a shelf the other items go with the first press, and holding the key repeats the gesture while cash is left. The buyer's table takes one press for each action. Money inside a window is not in sight and keeps the inventory rules.
+One collecting action takes at most 10 000 cash from a pile in sight (`Grab` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)): the cash table, a shelf and the payment on the buyer's table. The server decides. Holding Use repeats the pickup every 0.75 seconds at the desk, on shelves and at the buyer’s tables. The ring starts again with each desk pickup. Money inside a window is not in sight and keeps the inventory rules.
 
 It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. The hand empties one stack before opening another and takes them from the top, so an interrupted table never has money floating (`Layout::Next`).
 

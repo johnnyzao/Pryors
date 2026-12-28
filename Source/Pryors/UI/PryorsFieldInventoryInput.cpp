@@ -1284,10 +1284,54 @@ void APryorsPlayerController::LetGoOfRecords()
     RecordsHeld.Reset();
 }
 
+bool APryorsPlayerController::TryDirectLoot(APryorsCharacter& Runner,int32 Revision,bool bRepeat)
+{
+    if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
+    {
+        if (!Slot && bRepeat) return false; // The shop door.
+        if (Slot) HoldDirectLoot(false);
+        ServerUseJeweller(Revision,Slot);
+        return true;
+    }
+    if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
+    {
+        HoldDirectLoot(false);
+        ServerUseMarket(Revision,Slot);
+        return true;
+    }
+    if (auto* Piece=APryorsJewellerDisplay::Nearby(Runner))
+    {
+        HoldDirectLoot(false);
+        ServerUseLoose(Revision,Piece);
+        return true;
+    }
+    int32 ProductId=0;
+    if (auto* Box=APryorsFieldCache::Nearby(Runner,&ProductId))
+    {
+        if (!Box->InSight() || Box->Shown().IsEmpty()) return false;
+        HoldDirectLoot(false);
+        if (Box->IsCart())
+        {
+            PendingCart=Box;
+            PileAsked=GetWorld()->GetTimeSeconds();
+        }
+        else ServerEmptyShelf(Box,ProductId);
+        return true;
+    }
+    if (bRepeat && PryorsRoles::CanRob(Runner))
+        if (auto* Goods=APryorsConsignment::Nearby(&Runner))
+        {
+            HoldDirectLoot(false);
+            ServerUseLoose(Revision,Goods);
+            return true;
+        }
+    return false;
+}
+
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
     if (Args.Event==IE_Released && Args.Key==EKeys::LeftMouseButton) EndFieldSweep();
-    if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key)) HeldShelf.Reset();
+    if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key)) bHoldingLoot=false;
     if (bHoldingFurniture && Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key))
     {
         RequestField(0);
@@ -1302,7 +1346,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     if (!FieldOpen() && Press && Use && State->Block && PryorsAlpha::Equips(GetWorld()) && !State->Block->bHome)
     {
         if (PryorsAlpha::ArrestTarget(Runner)) return false;
-        if (SaleStart<0 && PryorsPracticeCargo::TryUse(*this,Runner)) return true;
+        if (SaleStart<0 && PryorsPracticeCargo::TryUse(*this,Runner,false,true)) return true;
     }
     if (!FieldOpen() && Press && Use && FencePoint(Runner)!=INDEX_NONE)
     {
@@ -1562,24 +1606,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 ServerUseLoose(State->Revision,Entrance);
                 return true;
             }
-        if (State->Block && !FieldOpen() && SaleStart<0)
-            if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
-            {
-                ServerUseJeweller(State->Revision,Slot);
-                return true;
-            }
-        if (State->Block && !FieldOpen() && SaleStart<0)
-            if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
-            {
-                ServerUseMarket(State->Revision,Slot);
-                return true;
-            }
-        if (State->Block && !FieldOpen() && SaleStart<0)
-            if (auto* LoosePiece=APryorsJewellerDisplay::Nearby(Runner))
-            {
-                ServerUseLoose(State->Revision,LoosePiece);
-                return true;
-            }
+        if (State->Block && !FieldOpen() && SaleStart<0 && TryDirectLoot(Runner,State->Revision,false)) return true;
         if (auto* Cabinet=FieldOpen() ? nullptr : APryorsRecords::Nearby(Runner))
         {
             RecordsHeld=Cabinet;
@@ -1589,21 +1616,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         int32 ProductId=0;
         if (auto* Box=APryorsFieldCache::Nearby(Runner,&ProductId))
         {
-            if (Box->InSight() && !FieldOpen())
-            {
-                if (Box->Shown().Num())
-                {
-                    if (Box->IsCart()) PileAsked=GetWorld()->GetTimeSeconds();
-                    else ServerEmptyShelf(Box,ProductId);
-                    if (!Box->IsProductDisplay())
-                    {
-                        HeldShelf=Box;
-                        HeldShelfAsked=GetWorld()->GetTimeSeconds();
-                        bHeldShelfSeen=false;
-                    }
-                }
-                return true;
-            }
+            if (Box->InSight() && !FieldOpen()) return true;
             RequestField(Mode(EMode::Loot),Box);
             return true;
         }
@@ -1612,6 +1625,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             if (!State->Block && PryorsRoles::CanRob(Runner))
                 if (auto* Goods=APryorsConsignment::Nearby(&Runner))
                 {
+                    HoldDirectLoot(false);
                     ServerUseLoose(State->Revision,Goods);
                     return true;
                 }

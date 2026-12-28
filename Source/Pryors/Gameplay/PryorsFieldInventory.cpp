@@ -1716,7 +1716,7 @@ void APryorsPlayerController::ServerRecords_Implementation(APryorsRecords* Cabin
 void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf,int32 ProductId)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+    if (!CanPickUpNow() || !Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
     const bool bThief=PryorsRoles::CanRob(*Runner);
@@ -1733,15 +1733,15 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     else Targets=Shelf->Sweep(Runner->LeftHold());
     for (const int32 Id:Targets)
     {
-        // The bars of a cart leave one for each action.
-        if (bLoot && Shelf->IsCart()) break;
+        // Each action takes one visible item or stack.
+        if (bLoot) break;
         // Decoration needs no room.
         if (Id<0) { Plan.Add(Id); continue; }
         const auto* Lying=Find(Shelf->Stock,Id);
         if (!Lying) continue;
         auto Item=*Lying;
         if (!bThief && IsValuable(Item.Kind)) { bForbidden=true; continue; }
-        // Everything goes in one press except cash, which has a limit for each action.
+        // Larger cash stacks stay on display until the next pickup.
         if (Item.Kind==Cash)
         {
             Item.Count=FMath::Min(Item.Count,Money);
@@ -1777,6 +1777,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
     ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
     if (!bAllowed) return;
+    RecordPickup();
     EmptyingShelf=Shelf;
     ShelfRunner=Runner;
     ShelfPlan=MoveTemp(Plan);
@@ -1857,13 +1858,6 @@ void APryorsPlayerController::AdvanceShelf()
         if (!bAllowed) { Interrupt(); return; }
     }
     if (ShelfPlan.IsValidIndex(ShelfNext)) { AwaitShelf(); return; }
-    // The boards are bare now, except for the loot that did not fit and the cash over the limit.
-    if (!Shelf->IsProductDisplay() && !Shelf->IsCart() && Shelf->Stock.ContainsByPredicate([this](const FPryorsFieldItem& Item) { return Item.Kind!=Cash || ShelfCash>0; }))
-    {
-        const bool bForbidden=!PryorsRoles::CanRob(*Runner) &&
-            Shelf->Stock.ContainsByPredicate([](const FPryorsFieldItem& Item) { return IsValuable(Item.Kind); });
-        CityNotice(bForbidden ? TEXT("Only the thief can collect valuables to extract") : TEXT("The item does not fit there"),true);
-    }
     ReleaseShelf();
 }
 

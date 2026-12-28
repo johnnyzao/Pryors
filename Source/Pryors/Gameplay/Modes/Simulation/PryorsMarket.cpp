@@ -249,11 +249,13 @@ void APryorsMarket::Use(APryorsPlayerController& Player,int32 Slot)
 {
     auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner,Slot)) return;
+    if (!Player.CanPickUpNow()) return;
     if (!Player.GrantHeistItem(Kind(Slot)))
     {
         Player.CityNotice(TEXT("Backpack full"),true);
         return;
     }
+    Player.RecordPickup();
     Taken[Slot/8]|=1<<(Slot%8);
     RefreshStock();
     ForceNetUpdate();
