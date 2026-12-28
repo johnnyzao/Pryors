@@ -1,12 +1,12 @@
-"""Boxer braids: a middle part, hair combed flat into two plaits that lie on the head and end short at the nape."""
+"""Boxer braids: a middle part, hair combed flat into two plaits that lie on the head and bend below the nape."""
 from two_tones import *
-c=Two(head,seed=4,smooth=5);c.dark=0.;J=c.jitter;LAMBDA=4.3;END=154.6   # height where the plaits stop: the hair turns with the head, and lower down it goes into the back when she runs
+c=Two(head,seed=4,smooth=5);c.dark=0.;J=c.jitter;LAMBDA=4.3;END=148.5   # band height in cm, with the free ends following the chest
 def onskin(p,o):q=np.asarray(p,float)-E;return E+unit(q)*(head.skin(q)[0]+o)
 def resample(P,n):
     t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(P,axis=0),axis=1))];u=np.linspace(0,t[-1],n);return np.stack([np.interp(u,t,P[:,i]) for i in range(3)],1),t[-1]
 def path(s):
     a=[head.side(s*23,HL(23)+.9),head.top(s*4.0,-6.0),head.top(s*4.7,-2.4),head.top(s*4.9,1.4),(s*4.8,5.6,170.0),(s*4.3,8.0,166.),(s*3.7,8.6,162.),(s*3.3,8.0,158.8)]
-    k=len(a);a=np.array([onskin(p,.42) for p in a]);b=np.array([(s*3.2,7.0,156.4),(s*3.3,6.5,154.0),(s*3.4,6.7,151.6)]);A=np.vstack([a,b]);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))];Q=CubicSpline(t/t[-1],A)(np.linspace(0,1,900));cut=np.flatnonzero(Q[:,2]>END)[-1]+1;P,L=resample(Q[:cut],300);t=t/t[-1];t[-1]=cut/900
+    k=len(a);a=np.array([onskin(p,.42) for p in a]);b=np.array([(s*3.25,7.5,156.4),(s*3.35,7.65,154.0),(s*3.6,7.95,151.6),(s*3.78,8.75,148.5),(s*3.83,9.5,146.)]);A=np.vstack([a,b]);t=np.r_[0,np.cumsum(np.linalg.norm(np.diff(A,axis=0),axis=1))];Q=CubicSpline(t/t[-1],A)(np.linspace(0,1,900));cut=np.flatnonzero(Q[:,2]>END)[-1]+1;P,L=resample(Q[:cut],300);t=t/t[-1];t[-1]=cut/900
     on=np.linspace(0,1,300)<t[k-1]/t[-1]
     q=P-E;r=np.linalg.norm(q,axis=1);need=head.skin(q)+.40;P=np.where(on[:,None],E+q/r[:,None]*need[:,None],P)
     for _ in range(12):P[1:-1]=P[1:-1]*.5+(P[:-2]+P[2:])*.25

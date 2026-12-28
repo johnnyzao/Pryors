@@ -10,7 +10,7 @@ State on 2026-12-24. Confirm in the game files before relying on it.
 | Swept back | `SM_RavenSweep` | locks, seen in the game and liked |
 | Mullet punk | `SM_RavenMullet` | locks, black over silver, approved in Unreal pictures; index 3, where Layered bob was |
 | High bun | `SM_RavenKnot` | locks, redrawn, approved in pictures and installed |
-| Boxer | `SM_RavenBoxer` | locks and two plaits, shown as "Boxer braids" in English because "Boxer" is already another option; approved in Unreal pictures; index 5, where Side crest was |
+| Boxer | `SM_RavenBoxerLong` | locks and two plaits, shown as "Boxer braids" in English because "Boxer" is already another option; approved in Unreal pictures; index 5, where Side crest was |
 | Buzz cut | `SM_RavenBuzz` | painted scalp on thin shells, approved in pictures and installed |
 | Shadow shave | `SM_RavenStubble` | painted scalp only, cool grey, approved in pictures |
 
@@ -36,7 +36,7 @@ Too short for locks. Paint them: a texture with pores, strand height, density an
 - `T` in the saved level says which locks are dark. It travels in the second value of `Tone`, **which the import flips**: read it as `1 - y`. `M_Raven_LocksTwo` keeps the dark part black and dyes the rest with `Color`.
 - Black needs its shine cut to about a fifth, or it turns into grey patches under a strong light.
 - A plait is three strips weaving round one path. Comb the hair into it in layers at clear heights, lift the plait a little in each lighter level so the hair does not swallow it, and close its end before the band.
-- Hair turns rigidly with the head. When she runs the chest leans and the head goes up to 30 degrees back from it, so anything hanging below the nape sinks into the back. The Boxer plaits stop at 154.6 cm for that reason. Check long cuts in the running poses of [poses.npz](../../pryors-character/data/poses.npz) with the head tilted 10 to 30 degrees more, not only at rest.
+- Boxer uses a band height of 148.5 cm and the M_Raven_Boxer variant of M_Raven_LocksTwo. FollowBoxerBraids passes the backward pitch of the head relative to spine_05 plus a smooth allowance for the collar and left strap to BraidPitch in radians. Use the maximum of the forward and lateral allowances. Keep the saved index 5 and the RavenBoxer component tag. Export as RavenBoxerLong with SM_Scalp levels 0–3 and run thread_set.py with .45,.74. The loose ends rotate about the nape, blending over 2.3 cm below 158.4 cm. Keep the third UV set and import with M_Raven_LocksShave on the scalp. Test all four levels with Beginner, Rider and the duffel in the running poses of [poses.npz](../../pryors-character/data/poses.npz) with up to 30 degrees of additional head pitch.
 - A straight fringe needs wide locks cut short of the pointed end of the sheet (`vf` near .8). Pointed ends open slits over the forehead.
 - A lock running across others at the temple comes from a point too far forward on the top of the head. List the locks whose direction is nearly level there.
 

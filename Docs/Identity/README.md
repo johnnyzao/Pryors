@@ -174,6 +174,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
 
 ## Muzzle flash and smoke
+- On 28 December 2026 the player approved Raven’s Boxer braids 6.1 cm longer. Keep the two plaits close to the head and let only the loose ends bend clear of the collar and duffel when she runs.
 
 The MK4-A uses **Ports** (03), with short lateral jets and smoke separating around the bore. The Desert Hawk uses **Report** (01), a compact forward flash with a low puff that lifts at the lip. The R-880 uses **Afterburn** (04), a broader flame opening ahead of the barrel and a rolling cloud. Each discharge produces one effect, including a full load of shotgun pellets. Keep the muzzle visible through repeated shots and let smoke drift independently of the weapon.
 

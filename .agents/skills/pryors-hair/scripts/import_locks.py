@@ -1,4 +1,4 @@
-"""Runs inside Unreal through import_locks.ps1: one static mesh with four levels, then photographs of levels 1 and 2 around the head.
+"""Runs inside Unreal through import_locks.ps1: one static mesh with four levels, then photographs around the head.
 LOCKS_FBX folder of the FBX files, LOCKS_NAME cut, LOCKS_DEST package folder, LOCKS_BODY skeletal mesh to stand under the hair,
 LOCKS_COLOUR r,g,b for the photographs, LOCKS_OUT folder of the photographs, LOCKS_SCALP material for the Hair_Scalp slot,
 LOCKS_CARDS another material for the locks, LOCKS_SCREENS screen sizes of the four levels."""
@@ -14,6 +14,9 @@ u.load_module('StaticMeshEditor')
 SM = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
 u.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
 cards = LIB.load_asset(env.get('LOCKS_CARDS') or HAIR + '/M_Raven_Locks')
+if NAME == 'RavenBoxerLong' and not env.get('LOCKS_CARDS'):
+    import runpy
+    cards = runpy.run_path(str(Path(__file__).with_name('boxer_material.py')))['boxer_material'](HAIR)
 assert cards, 'the hair material is missing'
 scalp = LIB.load_asset(env['LOCKS_SCALP']) if env.get('LOCKS_SCALP') else None
 
@@ -85,9 +88,12 @@ sky.set_intensity(.25)
 hair = act.spawn_actor_from_class(u.StaticMeshActor, at(0, 0, 0)).static_mesh_component
 hair.set_mobility(u.ComponentMobility.MOVABLE)
 hair.set_static_mesh(mesh)
-hair.create_dynamic_material_instance(0, cards).set_vector_parameter_value('Color', u.LinearColor(*map(float, env.get('LOCKS_COLOUR', '.27,.293,.32').split(',')), 1))
+for slot in range(hair.get_num_materials()):
+    dye = hair.create_dynamic_material_instance(slot, hair.get_material(slot))
+    dye.set_vector_parameter_value('Color', u.LinearColor(*map(float, env.get('LOCKS_COLOUR', '.27,.293,.32').split(',')), 1))
+    dye.set_scalar_parameter_value('HasTips', 0.)
 box = mesh.get_bounding_box()
-mid = box.max.z - 9
+mid = box.max.z - (13 if NAME == "RavenBoxerLong" else 9)
 cams = []
 for a in range(0, 360, 45):
     r = math.radians(a)
@@ -102,7 +108,11 @@ for a in range(0, 360, 45):
     put(k, show_flag_settings=[put(u.EngineShowFlagsSetting(), show_flag_name=n, enabled=True) for n in ('TemporalAA', 'AntiAliasing')])
     cams.append((k, rt))
 OUT.mkdir(parents=True, exist_ok=True)
-for level in (1, 2):   # forced levels count from 1: the near mesh, then the one seen in play
+# Finish the masked scalp before capturing. A pending shader renders a solid band.
+if NAME == 'RavenBoxerLong':
+    u.SystemLibrary.execute_console_command(world, 'AssetCompilingManager.FinishAllCompilation')
+    u.SystemLibrary.execute_console_command(world, 'FinishAllShaderCompiles')
+for level in range(1, 5 if NAME == "RavenBoxerLong" else 3):
     hair.set_forced_lod_model(level)
     for _ in range(28):
         for k, _rt in cams:

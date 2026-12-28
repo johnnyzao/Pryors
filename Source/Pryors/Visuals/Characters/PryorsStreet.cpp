@@ -113,7 +113,8 @@ bool RavenAvailable()
 // Every cut is a static mesh of ribbons made from its strands.
 FString RavenCutPath(int32 Index)
 {
-    return FString(Root)+TEXT("Hair/SM_")+RavenCuts[Index].Id;
+    const FString Id=RavenCuts[Index].Id;
+    return FString(Root)+TEXT("Hair/SM_")+Id+(Id==TEXT("RavenBoxer") ? TEXT("Long") : TEXT(""));
 }
 
 bool RavenCutAvailable(int32 Index)
@@ -507,6 +508,38 @@ static void MountHair(USkeletalMeshComponent& Mount,UPrimitiveComponent& Part,FN
     Part.RegisterComponent();
 }
 
+// Only the loose ends counter the backwards pitch of the head. Compare skinning
+// rotations so that bone rest axes and the actor's world transform cancel out.
+static void FollowBoxerBraids(USkeletalMeshComponent& Mount,UStaticMeshComponent& Hair)
+{
+    const auto& Ref=Mount.GetSkeletalMeshAsset()->GetRefSkeleton();
+    const int32 Head=Ref.FindBoneIndex(TEXT("head")), Chest=Ref.FindBoneIndex(TEXT("spine_05"));
+    if (Head==INDEX_NONE || Chest==INDEX_NONE) return;
+    auto* Dye=Hair.CreateDynamicMaterialInstance(0);
+    if (!Dye) return;
+    const auto HeadInv=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Head).GetRotation().Inverse();
+    const auto ChestInv=FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Chest).GetRotation().Inverse();
+    auto Update=[&Mount,Head,Chest,HeadInv,ChestInv,Dye]
+    {
+        const auto& Pose=Mount.GetComponentSpaceTransforms();
+        if (!Pose.IsValidIndex(Head) || !Pose.IsValidIndex(Chest)) return;
+        const FQuat H=Pose[Head].GetRotation()*HeadInv;
+        const FQuat C=Pose[Chest].GetRotation()*ChestInv;
+        const double Pitch=FMath::Atan2((C.GetAxisZ()|H.GetAxisY())-(C.GetAxisY()|H.GetAxisZ()),
+                                        (C.GetAxisY()|H.GetAxisY())+(C.GetAxisZ()|H.GetAxisZ()));
+        // Shoulder turns bring one plait across the raised collar. The left
+        // strap needs a wider arc when the head turns towards it. Use the
+        // largest clearance, so turning while sprinting never adds both arcs.
+        const double Turn=H.GetAxisX()|C.GetAxisY();
+        const double Clearance=FMath::Max3(.24*FMath::SmoothStep(.04,.30,Pitch),
+                                           .23*FMath::SmoothStep(.04,.29,-Turn),
+                                           .41*FMath::SmoothStep(.075,.24,Turn));
+        Dye->SetScalarParameterValue(TEXT("BraidPitch"),float(FMath::Max(0.,Pitch)+Clearance));
+    };
+    Update();
+    Mount.RegisterOnBoneTransformsFinalizedDelegate(FOnBoneTransformsFinalizedMultiCast::FDelegate::CreateWeakLambda(Dye,Update));
+}
+
 // Hair or beard of Hush, authored around his own rest pose. An empty name removes the part.
 static void HushLocks(USkeletalMeshComponent& Rig,USkeletalMeshComponent& Mount,UPrimitiveComponent* Part,FName Kind,const FString& Name,int32 Colour,int32 Second=0)
 {
@@ -866,6 +899,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
             const auto& Own=Mesh->GetRefSkeleton();
             const FTransform Pivot(FRotator::ZeroRotator,-FAnimationRuntime::GetComponentSpaceTransformRefPose(Own,Own.FindBoneIndex(TEXT("head"))).GetLocation());
             MountHair(Mount,*GroomPart,StyleTag,Pivot);
+            if (StyleTag==TEXT("RavenBoxer")) FollowBoxerBraids(Mount,*Part);
             // Her head bone stands at almost 90 degrees, where a rotator loses a little of the angle. Turned about the feet
             // that moved the hair 2 mm back and her forehead covered the roots, so the crown is put back where it belongs.
             const FVector Crown(0,0,167);
