@@ -17,6 +17,10 @@ namespace PryorsSupportGrip
     void Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
         int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
         double Borrowed,float& Near,float Dt,float& Held);
+    // The hands of the standard weapons over the strides (PryorsCarryHands.inl), last of all like Own. The weapon stays.
+    // Firing and Support are the shares of each hand, Back how far a sliding fore-end has come back in centimetres.
+    void Carry(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        int32 Design,double Firing,double Support,double Back,bool bLeftShoulder,bool bRaven);
     // The weapon may still be corrected after Own. Puts the support hand back where it was on it. Held 0 leaves it free.
     void Rejoin(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& OnWeapon,
         const FTransform& Weapon,bool bRight,double Held);

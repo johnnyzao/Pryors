@@ -937,6 +937,9 @@ void APryorsCharacter::UpdateRig(float Dt)
         bPlaced|=bGun && WeaponDesigns::IsTrial(WorldDesign);
         // Behind the sights the firing hand turns on the grip while the model stays put.
         bPlaced|=bGun && ((bReady && bSightUp) || Body->FiringShare>0.f);
+        // Over the strides the hands close on the grip while the model stays put.
+        Body->bCarryPlaced=!bPlaced && bGun && Body->bCarryHands;
+        bPlaced|=Body->bCarryPlaced;
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the
         // right shoulder which normally bypasses PlaceHeldModel via its socket.

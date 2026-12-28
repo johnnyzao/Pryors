@@ -119,6 +119,12 @@ public:
     // How far the K trials' own hands are closed on the weapon.
     float TrialShare=0.f, TrialReload=0.f, TrialNear=0.f, TrialHeld=0.f;
     FTransform TrialSupport;
+    // How far the standard weapons' own hands of the strides are on, and whether the model has to be placed for them.
+    float CarryHands=0.f;
+    int32 CarryModel=INDEX_NONE;
+    bool bCarryHands=false;
+    // The model left the socket for those hands alone. It keeps the place the socket would give it.
+    bool bCarryPlaced=false;
     // How far back along the handguard the support hand holds while walking crouched, in centimetres (KeepLowTorso).
     double LowSlide=0.;
     // AWX reload, crouched and moving: how far the hold has gone over to the bolt, 0..1.

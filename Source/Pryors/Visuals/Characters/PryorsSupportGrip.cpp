@@ -888,6 +888,51 @@ void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkel
 #include "PryorsLongGunContacts.inl"
 #include "PryorsPistolContacts.inl"
 #include "PryorsTrialHands.inl"
+#include "PryorsCarryHands.inl"
+
+namespace
+{
+    // Every finger of one hand on a hold: V as in PryorsTrialHands. Shaped mixes from the pose, Shut opens the curls.
+    void ShapeFingers(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,const double* V,double Shaped,double Shut)
+    {
+        // 0 to 3 are the fingers from the index, 4 the thumb, 5 and 6 the cup under the ring and little fingers, 7 stays at rest.
+        struct FJoint { FName Bone; int32 Finger, Joint; FQuat Turn; };
+        const auto Build=[](const TCHAR* Suffix)
+        {
+            TArray<FJoint> Out;
+            static const TCHAR* const Digits[]={TEXT("index_0"),TEXT("middle_0"),TEXT("ring_0"),TEXT("pinky_0"),TEXT("thumb")};
+            for (const auto& Finger:PryorsTrialHands::Rest)
+            {
+                const FString Name(Finger.Bone);
+                int32 Digit=Name==TEXT("ring_metacarpal") ? 5 : Name==TEXT("pinky_metacarpal") ? 6 : 7;
+                for (int32 F=0;F<5;++F) if (Name.StartsWith(Digits[F])) Digit=F;
+                Out.Add({FName(*(Name+Suffix)),Digit,Name.EndsWith(TEXT("1")) ? 1 : Name.EndsWith(TEXT("2")) ? 2 : 3,
+                    FQuat(Finger.Turn[0],Finger.Turn[1],Finger.Turn[2],Finger.Turn[3])});
+            }
+            return Out;
+        };
+        static const TArray<FJoint> Left=Build(TEXT("_l")), Right=Build(TEXT("_r"));
+        const auto Bend=[](double X,double Y,double Z)
+        {
+            const FVector Axis(X,Y,Z);
+            const double Angle=Axis.Size();
+            return Angle<.0001 ? FQuat::Identity : FQuat(Axis/Angle,FMath::DegreesToRadians(Angle));
+        };
+        for (const FJoint& Finger:bRight ? Right : Left)
+        {
+            const int32 Bone=Ref.FindBoneIndex(Finger.Bone), F=Finger.Finger, Joint=Finger.Joint;
+            if (!Pose.IsValidIndex(Bone)) continue;
+            FQuat Local=Finger.Turn;
+            if (F==5) Local*=Bend(0.,0.,-.5*V[28]);
+            else if (F==6) Local*=Bend(0.,0.,-V[28]);
+            else if (F==4) Local*=Joint==1 ? Bend(V[23],V[24],V[25]) : Bend(0.,0.,-V[24+Joint]);
+            else if (F<4) Local*=Joint==1 ? Bend(0.,V[7+4*F],0.)*Bend(0.,0.,-V[8+4*F]*Shut) : Bend(0.,0.,-V[7+4*F+Joint]*Shut);
+            const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
+            const FQuat Close=Parent*FQuat::Slerp((Parent.Inverse()*Now).GetNormalized(),Local.GetNormalized(),Shaped);
+            TurnBranch(Pose,Ref,Bone,(Close*Now.Inverse()).GetNormalized());
+        }
+    }
+}
 
 void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
     int32 Design,double Raised,double Low,bool bLeftShoulder,bool bRaven,double Weight,
@@ -990,33 +1035,50 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
             Pose[Mid].SetRotation((Pose[Mid].GetRotation()*FQuat(Axis,Roll*Follow)).GetNormalized());
         }
         ShareTwist(Pose,Ref,Mid,Hand);
-        const auto Bend=[](double X,double Y,double Z)
-        {
-            const FVector Axis(X,Y,Z);
-            const double Angle=Axis.Size();
-            return Angle<.0001 ? FQuat::Identity : FQuat(Axis/Angle,FMath::DegreesToRadians(Angle));
-        };
         // The support hand arrives open and closes once it is there, so no finger sweeps through the weapon.
         const double Shut=bPlaceFirst ? FMath::Lerp(.1,1.,FMath::SmoothStep(.7,1.,Closing)) :
             Row.Support ? FMath::Lerp(.2,1.,FMath::SmoothStep(.6,1.,W)) : 1., Shaped=Row.Support ? FMath::Min(1.,2.*W) : W;
-        static const TCHAR* const Digits[]={TEXT("index_0"),TEXT("middle_0"),TEXT("ring_0"),TEXT("pinky_0")};
-        for (const FRest& Finger:Rest)
+        ShapeFingers(Pose,Ref,(Row.Support!=0)==bLeftShoulder,V,Shaped,Shut);
+    }
+}
+
+void PryorsSupportGrip::Carry(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    int32 Design,double Firing,double Support,double Back,bool bLeftShoulder,bool bRaven)
+{
+    const double Side=bLeftShoulder ? -1. : 1.;
+    for (const auto& Row:PryorsCarryHands::Holds)
+    {
+        const double W=FMath::Clamp(Row.Support ? Support : Firing,0.,1.);
+        if (Row.Design!=Design || Row.Raven!=int32(bRaven) || W<=.001) continue;
+        const bool bRight=(Row.Support!=0)==bLeftShoulder;
+        const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+        if (!Pose.IsValidIndex(Hand)) continue;
+        const int32 Mid=Ref.GetParentIndex(Hand), Top=Ref.GetParentIndex(Mid);
+        const double* V=Row.V;
+        FQuat Turn(V[3],V[4],V[5],V[6]);
+        // The other hand is this one reflected across the weapon, with the axes of its bones reversed.
+        if (bLeftShoulder) Turn=FQuat(-Turn.X,Turn.Y,-Turn.Z,Turn.W)*FQuat(0.,1.,0.,0.);
+        // A sliding fore-end takes the support hand with it.
+        const FVector Goal=Weapon.TransformPositionNoScale(FVector(V[0]-(Row.Support ? Back : 0.),V[1]*Side,V[2]));
+        const FQuat Wanted=FQuat::Slerp(Pose[Hand].GetRotation(),(Weapon.GetRotation()*Turn).GetNormalized(),W).GetNormalized();
+        const FVector Target=FMath::Lerp(Pose[Hand].GetLocation(),Goal,W);
+        double Swing=0.;
+        if (Row.Elbow>PryorsCarryHands::Free)
         {
-            const int32 Bone=Find(Finger.Bone);
-            if (!Pose.IsValidIndex(Bone)) continue;
-            const FString Name(Finger.Bone);
-            FQuat Local(Finger.Turn[0],Finger.Turn[1],Finger.Turn[2],Finger.Turn[3]);
-            const int32 Joint=Name.EndsWith(TEXT("1")) ? 1 : Name.EndsWith(TEXT("2")) ? 2 : 3;
-            if (Name==TEXT("ring_metacarpal")) Local*=Bend(0.,0.,-.5*V[28]);
-            else if (Name==TEXT("pinky_metacarpal")) Local*=Bend(0.,0.,-V[28]);
-            else if (Name.StartsWith(TEXT("thumb"))) Local*=Joint==1 ? Bend(V[23],V[24],V[25]) : Bend(0.,0.,-V[24+Joint]);
-            else for (int32 F=0;F<4;++F)
-                if (Name.StartsWith(Digits[F]))
-                    Local*=Joint==1 ? Bend(0.,V[7+4*F],0.)*Bend(0.,0.,-V[8+4*F]*Shut) : Bend(0.,0.,-V[7+4*F+Joint]*Shut);
-            const FQuat Parent=Pose[Ref.GetParentIndex(Bone)].GetRotation(), Now=Pose[Bone].GetRotation();
-            const FQuat Close=Parent*FQuat::Slerp((Parent.Inverse()*Now).GetNormalized(),Local.GetNormalized(),Shaped);
-            TurnBranch(Pose,Ref,Bone,(Close*Now.Inverse()).GetNormalized());
+            // Left to the stride this elbow enters the waist. It hangs from the weapon's own down instead.
+            const FVector Line=(Target-Pose[Top].GetLocation()).GetSafeNormal();
+            const FVector Now=FVector::VectorPlaneProject(Pose[Mid].GetLocation()-Pose[Top].GetLocation(),Line).GetSafeNormal();
+            const FVector Under=FVector::VectorPlaneProject(-Weapon.GetRotation().GetAxisZ(),Line).GetSafeNormal();
+            FVector Out=FVector::CrossProduct(Line,Under);
+            if ((Out|Weapon.GetRotation().GetAxisY())*(Row.Support ? -1. : 1.)*Side<0.) Out=-Out;
+            const double Angle=FMath::DegreesToRadians(Row.Elbow);
+            const FVector Wish=Under*FMath::Cos(Angle)+Out*FMath::Sin(Angle);
+            Swing=FMath::RadiansToDegrees(FMath::Atan2(FVector::CrossProduct(Now,Wish)|Line,Now|Wish))*W;
         }
+        Reach(Pose,Ref,Top,Mid,Hand,Target,Swing);
+        TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
+        ShareTwist(Pose,Ref,Mid,Hand);
+        ShapeFingers(Pose,Ref,bRight,V,W,1.);
     }
 }
 

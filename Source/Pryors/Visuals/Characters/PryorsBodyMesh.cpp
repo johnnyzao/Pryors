@@ -3878,6 +3878,38 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
             if (Placed.IsValidIndex(Other)) TrialSupport=Placed[Other].GetRelativeTransform(Held->GetRelativeTransform());
         }
+        // The standard weapons have their own hands over the strides. Aiming and crouching keep theirs.
+        const int32 CarryDesign=Runner ? int32(Runner->DesignIndex()) : INDEX_NONE;
+        const bool bStandard=bHolding && !Runner->Utility && !bLoot && CarryDesign>=0 && CarryDesign<WeaponDesigns::StandardCount;
+        const bool bWanted=bStandard && Motion.Carry()>0. && bPalmsReady && !HandGesture.Moving && !WorkingBolt() && !HandlingShells() &&
+            !Runner->LockerMoving() && !PryorsDrink::Active(*Runner) &&
+            !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),CarryDesign);
+        const bool bAtRoot=bStandard && Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+        CarryHands=bAtRoot ? FMath::Clamp(CarryHands+(bWanted ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f) : 0.f;
+        // On the way out they stay the hands of the weapon they were on.
+        if (bWanted) CarryModel=CarryDesign;
+        bCarryHands=bWanted || CarryHands>0.f;
+        if (bAtRoot && bCarryPlaced && GetEditableComponentSpaceTransforms().IsValidIndex(GripBone))
+        {
+            // Where the socket would have it after every layer above, so leaving it and coming back never shows.
+            const FTransform Socket=HeldGrip*GripRight*GetEditableComponentSpaceTransforms()[GripBone];
+            HeldModel->SetRelativeLocationAndRotation(Socket.GetLocation(),Socket.GetRotation());
+        }
+        if (CarryHands>0.f)
+        {
+            const double Share=FMath::SmoothStep(0.,1.,double(CarryHands))*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)))*
+                (1.-CrouchUpper)*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+            const FTransform Weapon=Held->GetRelativeTransform();
+            PryorsSupportGrip::Carry(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Weapon,CarryModel,
+                Share*Motion.Carry(),Share*StrideSupport,PumpBack(),MirrorWeight>.5f,bRavenHands);
+            const auto& Closed=GetEditableComponentSpaceTransforms();
+            const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
+            if (!WeaponDesigns::IsPistol(CarryModel) && Closed.IsValidIndex(Other))
+            {
+                TrialSupport=Closed[Other].GetRelativeTransform(Weapon);
+                TrialHeld=float(Share*StrideSupport);
+            }
+        }
     }
     // Every layer above may turn a hand. Share that turn with the forearm once, on the finished arms: shared any earlier it
     // goes stale, and twist bones turned against the hand pinch the skin of the wrist.
@@ -3990,7 +4022,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             for (const bool bRight:{GripOnRight,!GripOnRight})
             {
                 // The K trials' weapon goes with its hand through any correction, so the fitted grip never opens.
-                const bool Follows=Firearm && bRight==GripOnRight && WeaponDesigns::IsTrial(Equipped) && TrialShare>0.f && Gun &&
+                const bool Follows=Firearm && bRight==GripOnRight && ((WeaponDesigns::IsTrial(Equipped) && TrialShare>0.f) || bCarryPlaced) && Gun &&
                     Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                 const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
