@@ -11,13 +11,21 @@ Work from the PRYORS root. This recipe contains the complete path of a piece. Us
 
 ## 1. Reference and choice of mould
 
-Search in Assets, Content, Source and Docs by name, synonyms, slot and skeleton. Confirm what is actually installed. Open the original, check licence, coverage, fastenings, contact points, material and scale. Recover a mould by the movement required. A rigid face mask can reuse the rig of a bandana without inheriting the neck weights. Keep the original and control captures. For a change of colour or texture only, preserve geometry, rig and UVs.
+Search in Assets, Content, Source and Docs by name, synonyms, slot and skeleton. Confirm what is actually installed. Open the original, check licence, coverage, fastenings, contact points, material and scale. Recover a mould by the movement required. A rigid face mask can reuse the rig of a bandana without inheriting the neck weights. Keep the original and control captures. For a change of colour or texture only, use [Wardrobe Skins](../pryors-wardrobe-skins/SKILL.md) and preserve geometry, rig and UVs.
 
 Before art direction or preview in Codex confirm explicit authorisation for Astra 6.3 in this task. Visually inspect the reference. Distinguish visible features from hypotheses. If a view that changes the construction is missing, propose a verifiable solution. Prepare a ready-to-use prompt, even without an image. Use the authorised generator or deliver the prompt and ask for the PNG. Do not submit to external services or spend credits without authorisation.
 
 > Draw a single original piece [type and covered area] in [materials, colours and localised wear]. Preserve [outline and identifying elements]. Show orthographic front, profile and back at the same scale on the same neutral mannequin, with no hair hiding the contacts. Show [openings, seams, fastenings and clearance] in the three views, with the same construction. Diffuse light, plain background, whole piece, no text, invented brands, hands or interface.
 
 Confirm the concept before reconstructing. Create a [control sheet](references/proof.md). Mark per view the details to keep, defects to correct and inferred areas.
+
+### Complete outfits
+
+For a complete look, start with a full-length view of each requested character. Reserve the single-piece prompt above for individual patterns. Inspect how the reference layers overlap. Note where the sleeves, waist and hems end, how much of the print and footwear stays visible and which accessories occupy separate slots. Flag unseen details as inferred.
+
+For authorised 2D fittings, anchor each option independently to the same full-length character render. Preserve faces, hair, relative height, pose, camera and lighting. Keep any reference fitting separate from the original proposals. Vary cut and layering as well as colour. Confirm the player's choice for each character before modelling.
+
+Compare the fitted model with the selected concept at the same scale before detailing. Check the silhouette again at game distance. A longer jacket can hide a waistband and a lower cuff can hide a high-top shoe. Correct lost details or record intentional changes. A front image alone cannot establish fit in motion.
 
 ## 2. Mould, rig and finish
 

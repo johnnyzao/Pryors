@@ -1,6 +1,6 @@
 """python check_prop.py <piece folder>. Checks the three GLBs against prop.json, needs only numpy.
 
-Size, floor, budget, one material, normals, UVs, faces that would flicker, and every moving part
+Size, floor, budget, one material, normals, UVs ("tile": "x" in prop.json lets a repeated strip run past the sheet), faces that would flicker, and every moving part
 followed along its whole travel to see that it never cuts through the rest.
 """
 import itertools
@@ -43,7 +43,7 @@ def read(lod):
         area = np.linalg.norm(g, axis=1)/2
         e, f = u[:, 1] - u[:, 0], u[:, 2] - u[:, 0]
         check(f'LOD{lod} {name} geometry', (area > 1e-8).all() and ((g*V[I].sum(1)).sum(1) > 0).all() and 'TANGENT' in a
-              and (abs(e[:, 0]*f[:, 1] - e[:, 1]*f[:, 0])/2 > 1e-9).all() and U.min() >= 0 and U.max() <= 1, f'{len(I)} triangles')
+              and (abs(e[:, 0]*f[:, 1] - e[:, 1]*f[:, 0])/2 > 1e-9).all() and all('xy'[k] in S.get('tile', '') or (U[:, k].min() >= 0 and U[:, k].max() <= 1) for k in (0, 1)), f'{len(I)} triangles')
         # To Unreal axes, centimetres: glTF (x, y, z) came from Blender (x, -z, y).
         parts[name] = np.stack([-t[..., 0], -t[..., 2], t[..., 1]], -1)*100
     return parts

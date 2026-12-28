@@ -11,6 +11,7 @@ D = os.path.dirname(bpy.data.filepath)
 S = json.load(open(D + '/prop.json', encoding='utf-8'))
 R = json.load(open(os.path.join(D, S.get('sheet', '.'), 'regions.json')))
 N, ID, out = S.get('atlas', 1024), S['id'], {}
+NW, NH = N if isinstance(N, list) else (N, N)
 os.makedirs(D + '/fbx', exist_ok=True)
 bpy.context.scene.unit_settings.scale_length = 1
 bpy.context.view_layer.update()
@@ -19,13 +20,13 @@ parts = sorted(o.name[len(f'SM_{ID}_'):-5] for o in bpy.data.objects if o.name.e
 
 def region(me, p):
     layer, k = me.uv_layers[0].data, len(p.loop_indices)
-    u = sum(layer[i].uv.x for i in p.loop_indices)/k*N
-    v = (1 - sum(layer[i].uv.y for i in p.loop_indices)/k)*N
+    u = sum(layer[i].uv.x for i in p.loop_indices)/k*NW
+    v = (1 - sum(layer[i].uv.y for i in p.loop_indices)/k)*NH
     return min(R, key=lambda r: max(R[r][0] - u, u - R[r][0] - R[r][2], 0) + max(R[r][1] - v, v - R[r][1] - R[r][3], 0))
 
 
 def merged(name, wanted, lod, hide, pivot):
-    points, faces, normals, uvs = [], [], [], []
+    points, faces, normals, uvs, light = [], [], [], [], []
     px, py, pz = (v/100 for v in pivot)
     for part in wanted:
         o = bpy.data.objects[f'SM_{ID}_{part}_LOD{lod}']
@@ -40,11 +41,15 @@ def merged(name, wanted, lod, hide, pivot):
                 points.append((-q.x - px, -q.y + py, q.z - pz))
                 normals.append((-n.x, -n.y, n.z))
                 uvs.append(me.uv_layers[0].data[i].uv.copy())
+                if len(me.uv_layers) > 1: light.append(me.uv_layers[1].data[i].uv.copy())
     me = bpy.data.meshes.new(name)
     me.from_pydata(points, [], faces)
     me.materials.append(bpy.data.materials['M_' + S['family']])
     layer = me.uv_layers.new(name='UVMap')
     for i, u in enumerate(uvs): layer.data[i].uv = u
+    if light:                                           # a second channel, for light worked out beforehand
+        layer = me.uv_layers.new(name='Light')
+        for i, u in enumerate(light): layer.data[i].uv = u
     for p in me.polygons: p.use_smooth = True
     me.normals_split_custom_set(normals)
     o = bpy.data.objects.new(name, me)

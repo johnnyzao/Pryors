@@ -2,7 +2,7 @@
 
 To design and draw one, start from [pryors-car-skins](../../pryors-car-skins/SKILL.md). This page is how it lives in the game.
 
-A skin is one drawing over a finished light car. The first is Breakout, on the Tartan Mulligan (26 December 2026). A plain car loads nothing of it.
+A skin is one drawing over a finished light car. The first is PRYORS on the Tartan Mulligan (stable asset key `breakout`). A plain car loads nothing of it.
 
 | Piece | Where |
 | --- | --- |
@@ -22,5 +22,5 @@ A skin is one drawing over a finished light car. The first is Breakout, on the T
 - Finish in alpha: 0 steel, .3 wet, 1 matt. Between steel and wall the filter passes by wet paint, never by matt metal.
 - A skin covers the coat but keeps its number, so nothing saved changes.
 - Doors, dents and worn tyres carry the second UV with them. Any new code that copies a car mesh has to copy `SkinUVs` too.
-- Each car of the player keeps the skin picked for it (`UPryorsConnection::CarSkin`), and `StarterSkin` is what the first car wears until then. The TestZone dealer can try another one. Cars of the street stay plain.
+- Each car wears the eligible finish picked in the Collection (`UPryorsConnection::CarSkin`). The starter has ordinary paint. Check `PryorsSC::WearableSkin` at selection and delivery. Keep the PRYORS finish exclusive to the bundle. Cars of the street stay plain.
 - `SetSkin` refuses a skin of another model, and `SelectFleetCar` takes it off: always set the skin after choosing the model.

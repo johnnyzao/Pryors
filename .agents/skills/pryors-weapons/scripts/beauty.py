@@ -8,7 +8,8 @@ SHOTS=dict(full=((16.7,0,8),(-.32,-1,.16),92,1920,1000),back=((16.7,0,8),(.32,1,
 # the cameras were set on the MK4-A; the same framing follows the box of each weapon
 _l=np.load(W+'/levels.npz')['p0'].reshape(-1,3);_a,_b=_l.min(0),_l.max(0);_s=float(_b[0]-_a[0])/83.91;_A,_B=np.array((-25.25,-4.8,-10.16)),np.array((58.66,4.8,22.25))
 fit=lambda c:tuple(float(_a[i]+(c[i]-_A[i])/(_B[i]-_A[i])*(_b[i]-_a[i])) for i in range(3))
-SHOTS={k:(fit(v[0]),v[1],v[2]*_s,v[3],v[4]) for k,v in SHOTS.items()}
+SHOTS={k:(fit(v[0]),v[1],v[2]*_s*float(os.environ.get('WIDE',1)),v[3],v[4]) for k,v in SHOTS.items()}
+if os.path.exists(W+'/shots.json'):SHOTS.update({k:tuple(v) for k,v in json.load(open(W+'/shots.json')).items()})   # own cameras in weapon cm: centre, direction, width, picture size
 bpy.ops.wm.read_factory_settings(use_empty=True);sc=bpy.context.scene
 def img(p,cs):i=bpy.data.images.load(p,check_existing=True);i.colorspace_settings.name=cs;return i
 def material(col,nor,orm,flip=False,ao=True):

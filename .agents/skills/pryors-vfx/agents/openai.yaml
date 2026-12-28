@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRYORS VFX"
+  short_description: "Build and test material-aware Unreal effects"
+  default_prompt: "Use $pryors-vfx to implement and validate a PRYORS effect following the Natural workflow."

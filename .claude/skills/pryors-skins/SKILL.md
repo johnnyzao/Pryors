@@ -1,6 +1,6 @@
 ---
 name: pryors-skins
-description: Change surface patterns, fabric or PBR finishes on approved clothing, accessories, props and plain workshop paint. Exclude weapons, vehicle graphics, modelling, fit, rigging and icons.
+description: Apply prop finishes and plain workshop paint. For clothing use pryors-wardrobe-skins. Exclude weapons, vehicle graphics, modelling, fit, rigging and icons.
 ---
 
 # PRYORS Skins

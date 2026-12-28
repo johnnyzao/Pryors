@@ -10,8 +10,8 @@ def audit(root):
     catalog = json.loads((farm / "catalog.json").read_text(encoding="utf-8-sig"))
     if not isinstance(catalog, dict) or not catalog:
         raise ValueError("Basement catalogue empty or in an unknown format")
-    source = root / "Source/Pryors/Gameplay/Farm/PryorsBunker.cpp"
-    refresh = source.read_text(encoding="utf-8-sig").partition("FPryorsBunker::Refresh(")[2]
+    source = root / "Source/Pryors/Gameplay/Plantation/PryorsPlantationFloor.cpp"
+    refresh = source.read_text(encoding="utf-8-sig").partition("FPryorsPlantationFloor::Refresh(")[2]
     before, marker, suffix = refresh.partition('"Coca/SM_Coca_"')
     arrays = re.findall(r'Names\s*\[\s*\]\s*=\s*\{([^}]+)\}', before)
     if not marker or not arrays or not re.match(r'\s*\)+\s*\+\s*Names\[Stage\]', suffix):

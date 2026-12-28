@@ -9,13 +9,13 @@ Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the l
 
 Approved model for the method: the [chest of drawers](../../../Assets/Environments/Interiors/DrawerChest/README.md), with its [control sheet](../../../Assets/Environments/Interiors/DrawerChest/final/CONTROL.md) and `final/build.py`. Open them before starting. Every new piece should sit beside it and look like the same game.
 
-Apply the [root rules](../../../AGENTS.md). Read [nano-banana-blender-pbr](../nano-banana-blender-pbr/SKILL.md) for the image, the imperfection map and the visual control, [pryors-sound](../pryors-sound/SKILL.md) for any sound and [Development](../../../Docs/Rules/Development.md) before touching the game. This page gives the order, the limits and what the chest of drawers taught.
+Apply the [root rules](../../../AGENTS.md). Read [pryors-3d-assets](../pryors-3d-assets/SKILL.md) for the image, the [detail in the textures](../pryors-3d-assets/references/detail.md), the imperfection map and the visual control, [pryors-sound](../pryors-sound/SKILL.md) for any sound and [Development](../../../Docs/Rules/Development.md) before touching the game. This page gives the order, the limits and what the chest of drawers taught.
 
 ## The rules
 
 - **One piece at a time.** Finish it in the game before starting another, unless the player asks for several.
 - **The player opens each gate.** Approval of a list, an image or a budget does not approve the model, and approval of the model does not approve the sound. Do not ask again for what is already approved.
-- **Light first.** Detail goes to the outline and to what the player opens. Screws, grain and wear stay in the texture. Budgets and order are in the [light world study](../../../Docs/Studies/World-Filling.md).
+- **Light first.** Detail goes to the outline and to what the player opens. Waves, screws, grain and wear stay in the texture, worked with the detail method. Budgets and order are in the [light world study](../../../Docs/Studies/World-Filling.md).
 - **Share the sheet.** Look for a material family that already covers the piece before painting a new one. `HouseFurniture` has slatted and plain wood, plywood, blackened steel, runner and dark interior. `SteelProps` has painted steel in nine colours, brushed steel, brass, two woods and velvet.
 - **Nothing foreign.** Do not name, link or copy another game in files, commits or messages, and never bring its assets in.
 
@@ -45,7 +45,7 @@ If the player sends an image of a piece that is already on the list, start at st
 | Detailed | ATM, jewelry counter, server | 1 000 to 2 500 |
 | Large | vault door, container | 1 500 to 4 000 |
 
-The chest of drawers has 386 closed and 518 open. These limits are proposals: say so if the player asks, and treat them as a ceiling and not a target. One material, one shared 1024 sheet, LOD1 near 40% and LOD2 near 20 to 25%, box collision, no Nanite.
+The chest of drawers has 386 closed and 518 open. These limits are proposals: say so if the player asks, and treat them as a ceiling and not a target. One material, one shared 1024 sheet, plus a shared tile only when a surface passes about 2 m, LOD1 near 40% and LOD2 near 20 to 25%, box collision, no Nanite.
 
 ## Tools
 

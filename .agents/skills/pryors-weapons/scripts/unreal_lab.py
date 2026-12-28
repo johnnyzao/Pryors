@@ -58,6 +58,8 @@ def build():
 VIEWS=dict(full=((16.7,0,8),(-.32,-1,.16),92,(3840,2000)),body=((11,0,7),(-.25,-1,.10),30,(3200,2400)),front=((42,0,14),(.42,-1,.34),36,(3200,2400)))
 import json as _j;_u=_j.load(open(W+'/box.json'));_a,_b=_u['min'],_u['max'];_s=(_b[0]-_a[0])/83.91;_A,_B=(-25.25,-4.8,-10.16),(58.66,4.8,22.25)   # box.json is written by make.py
 VIEWS={k:(tuple(_a[i]+(v[0][i]-_A[i])/(_B[i]-_A[i])*(_b[i]-_a[i]) for i in range(3)),v[1],v[2]*_s,v[3]) for k,v in VIEWS.items()}
+VIEWS['full']=(*VIEWS['full'][:2],VIEWS['full'][2]*float(os.environ.get('WIDE',1)),VIEWS['full'][3])   # WIDE: a short and tall weapon needs a wider picture
+if os.path.exists(W+'/shots.json'):VIEWS.update({k:(tuple(v[0]),tuple(v[1]),v[2],(v[3]*2,v[4]*2)) for k,v in _j.load(open(W+'/shots.json')).items() if k in VIEWS})   # own cameras, the same as beauty.py
 JOBS=[('old','full',0),('old','body',0),('old','front',0),('new','full',1000),('new','body',1000),('new','front',1000),('skin','full',2000),('skin','body',2000),('lod1','full',3000),('lod2','full',4000),('lod3','full',5000)]
 st=dict(t=0,i=0,warm=0)
 def tick(dt):

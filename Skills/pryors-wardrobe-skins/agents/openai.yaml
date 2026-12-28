@@ -1,0 +1,4 @@
+interface:
+  display_name: "PRYORS Wardrobe Skins"
+  short_description: "Apply fabrics and prints to fitted garments"
+  default_prompt: "Use $pryors-wardrobe-skins to prepare a garment finish for Raven and Hush."

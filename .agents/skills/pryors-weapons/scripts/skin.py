@@ -10,7 +10,7 @@ base,orm,mask=rd('BaseColor'),rd('ORM'),rd('Mask');z=cv2.imread(T+'Zones.png')[:
 zone=lambda n:(z==ZONES[n]).all(-1)&m
 hexa=lambda q:np.array([int(q[i:i+2],16) for i in(0,2,4)],'f4')/255
 sand,rust,dark,cream=map(hexa,('A58E68','B4481F','24282B','E4D9BF'));col=base.copy();paint=np.zeros((S,S),bool)
-for n,c in dict(body=sand,handguard=sand,stock=sand,mag=rust,grip=dark).items():q=zone(n);col[q]=c;paint|=q
+for n,c in dict(body=sand,handguard=sand,stock=sand,mag=rust,grip=dark,**{k:hexa(v) for k,v in SKIN.get('colours',{}).items()}).items():q=zone(n);col[q]=c;paint|=q
 names=np.array(s['names']+['']);ch=list(s['j']['charts'].values());rubber=np.array([c['mat']=='rubber' for c in ch]+[True])[s['id']];paint&=~rubber
 if not SKIN.get('metal'):paint&=~((orm[...,2]>.8)&(mask[...,0]<.2))   # 'metal': the zone itself is bare steel, such as a steel pistol
 part=SKIN['part'] if isinstance(SKIN['part'],tuple) else (SKIN['part'],);col[~paint]=base[~paint]

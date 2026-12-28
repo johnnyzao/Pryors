@@ -14,6 +14,9 @@ HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[3]
 ENGINE = Path('E:/EpicGames/UE_5.9/Engine/Binaries/Win64')
 step, W = sys.argv[1:3]
+TURN = ROOT / 'output/weapon-base/TURN'
+if step != 'place' and TURN.exists() and TURN.read_text().strip() != W and 'WEAPON_OUT_ROOT' not in os.environ:
+    sys.exit(f'NOT YOUR TURN: only {TURN.read_text().strip()} works now. Stop here and wait for the message of the main session.')
 O = Path(os.environ.get('WEAPON_OUT_ROOT', ROOT / 'output/weapon-base')) / W
 LAB, GAME = O / 'unreal', ROOT / 'Content/Pryors/Equipment/Weapons' / W
 COPY = LAB / 'Content/Pryors/Equipment/Weapons' / W

@@ -11,7 +11,8 @@ $out="$root/output/character";New-Item -ItemType Directory -Force $out | Out-Nul
 $file="$root/Content/Pryors/People/Street/$Name.uasset"
 if(!$Like){$Like=$Name}
 $end=(Get-Date).AddMinutes($WaitMinutes)
-while(Get-Process UnrealEditor,UnrealEditor-Cmd,Pryors,cl,link -ErrorAction SilentlyContinue){if((Get-Date) -gt $end){throw 'the game or a build is still open'};Start-Sleep 5}
+# Windows can keep a process listed after it has ended. It no longer runs, so it is not waited for.
+while(Get-Process UnrealEditor,UnrealEditor-Cmd,Pryors,cl,link -ErrorAction SilentlyContinue | Where-Object {!$_.HasExited}){if((Get-Date) -gt $end){throw 'the game or a build is still open'};Start-Sleep 5}
 if((Test-Path $file) -and (!$Levels -or $Write)){Copy-Item $file "$out/$Name-$(Get-Date -Format yyyyMMdd-HHmmss).uasset"}
 $env:BODY_NAME=$Name;$env:BODY_LIKE=$Like;$env:BODY_KEEP=$Keep;$env:BODY_WRITE=[int][bool]$Write
 if(!$Levels){$env:BODY_FBX=((Resolve-Path $Fbx).Path -replace '\\','/')}

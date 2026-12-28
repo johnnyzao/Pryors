@@ -7,7 +7,7 @@ description: Build, rebuild or repair PRYORS cars and other bodied vehicles with
 
 Read [PRYORS identity](../../../Docs/Identity/README.md) first. It decides the look, the words and the sound. This skill only says how to make it.
 
-Apply the [root rules](../../../AGENTS.md), [pryors-graphics](../pryors-graphics/SKILL.md), [Assets](../../../Docs/Rules/Assets.md) and [Tripo polish](../../../Docs/Tripo-Polish.md). For a new or redesigned car also follow the concept image and authorisations of [nano-banana-blender-pbr](../nano-banana-blender-pbr/SKILL.md). A delivered file or an already approved car needs no new concept.
+Apply the [root rules](../../../AGENTS.md), [pryors-graphics](../pryors-graphics/SKILL.md), [Assets](../../../Docs/Rules/Assets.md) and [Tripo polish](../../../Docs/Tripo-Polish.md). For a new or redesigned car also follow the concept image and authorisations of [pryors-3d-assets](../pryors-3d-assets/SKILL.md). A delivered file or an already approved car needs no new concept. Work its surfaces with the same [detail method](../pryors-3d-assets/references/detail.md).
 
 ## The rule
 

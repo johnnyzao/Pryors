@@ -34,7 +34,7 @@ Copy the [example](../assets/prop.json). Axes are Unreal: X forward out of the f
 
 A piece that borrows a sheet needs no texture work: point `sheet` at it and pick regions from its `regions.json`. If one material is missing, make a small 256 or 512 sheet or a new family. Never repaint a region that another piece uses.
 
-A new family starts from `textures.py` of the chest of drawers and the [material library](../../../../Assets/Shared/Materials/README.md). It writes `T_<family>_BaseColor`, `_Normal` in OpenGL and `_ORM`, plus `regions.json`. Keep a `bevel` strip for worn edges. No light painted into the colour. Take only the general tone from the image.
+A new family starts from `textures.py` of the chest of drawers and the [material library](../../../../Assets/Shared/Materials/README.md). It writes `T_<family>_BaseColor`, `_Normal` in OpenGL and `_ORM`, plus `regions.json`. Keep a `bevel` strip for worn edges. Work every surface with the [detail method](../../pryors-3d-assets/references/detail.md). No light painted into the colour. Take only the general tone from the image.
 
 ## Build
 
@@ -52,7 +52,7 @@ python .agents/skills/pryors-decor/scripts/check_prop.py output/<piece>
 blender -b <Piece>.blend --python-exit-code 1 -P .agents/skills/pryors-decor/scripts/render_prop.py -- open.png pair 1 0
 ```
 
-Also run the GLB checks of nano-banana-blender-pbr. Then look: image beside model at the same angle, profile, back, closed, open, `clay` for the shape, `graze` for the marks, and game distance on each level. Correct what you see before showing it.
+Also run the GLB checks of pryors-3d-assets. Then look: image beside model at the same angle, profile, back, closed, open, `clay` for the shape, `graze` for the marks, and game distance on each level. Correct what you see before showing it.
 
 ## Show
 

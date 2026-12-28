@@ -1,4 +1,4 @@
 interface:
   display_name: "PRYORS Skins"
-  short_description: "Apply finishes to clothing, props and plain paint"
+  short_description: "Apply prop finishes and plain workshop paint"
   default_prompt: "Use $pryors-skins to change the finish on a copy of the approved piece."

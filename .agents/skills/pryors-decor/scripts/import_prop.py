@@ -68,6 +68,36 @@ def pane(DEST, name):
     for i, (value, prop) in enumerate([(.12, P.MP_OPACITY), (.08, P.MP_ROUGHNESS)]):
         node = put(edit.create_material_expression(m, u.MaterialExpressionConstant, -400, 200 + i*120), r=value)
         assert edit.connect_material_property(node, '', prop)
+    edit.set_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
+    edit.recompile_material(m)
+    assert lib.save_loaded_asset(m, False)
+    return m
+
+
+def glow(DEST, FAMILY, name):
+    """Lit parts, for a mesh whose rule names the material in "glow": the colour of the sheet, shown as light."""
+    path = f'{DEST}/{name}'
+    if lib.does_asset_exist(path): return lib.load_asset(path)
+    m = put(tools.create_asset(name, DEST, u.Material, u.MaterialFactoryNew()), shading_model=u.MaterialShadingModel.MSM_UNLIT)
+    # Numbers and buttons are small on the sheet, and a streamed level blurs them into their neighbours.
+    sheet = put(lib.load_asset(f'{DEST}/T_{FAMILY}_BaseColor'), never_stream=True)
+    assert lib.save_loaded_asset(sheet, False)
+    tex = put(edit.create_material_expression(m, u.MaterialExpressionTextureSample, -600, 0), texture=sheet,
+              sampler_type=u.MaterialSamplerType.SAMPLERTYPE_COLOR)
+    # Shift moves along the sheet, for a number that changes in the game. Zero shows the part as it was drawn.
+    place = edit.create_material_expression(m, u.MaterialExpressionTextureCoordinate, -1100, 0)
+    shift = put(edit.create_material_expression(m, u.MaterialExpressionScalarParameter, -1300, 150), parameter_name='Shift', default_value=0.)
+    level_v = edit.create_material_expression(m, u.MaterialExpressionConstant, -1300, 250)
+    move = edit.create_material_expression(m, u.MaterialExpressionAppendVector, -1100, 150)
+    where = edit.create_material_expression(m, u.MaterialExpressionAdd, -850, 0)
+    assert edit.connect_material_expressions(shift, '', move, 'A') and edit.connect_material_expressions(level_v, '', move, 'B')
+    assert edit.connect_material_expressions(place, '', where, 'A') and edit.connect_material_expressions(move, '', where, 'B')
+    assert edit.connect_material_expressions(where, '', tex, 'UVs')
+    level = put(edit.create_material_expression(m, u.MaterialExpressionScalarParameter, -600, 300), parameter_name='Level', default_value=1.5)
+    both = edit.create_material_expression(m, u.MaterialExpressionMultiply, -300, 0)
+    assert edit.connect_material_expressions(tex, 'RGB', both, 'A') and edit.connect_material_expressions(level, '', both, 'B')
+    assert edit.connect_material_property(both, '', u.MaterialProperty.MP_EMISSIVE_COLOR)
+    edit.set_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     edit.recompile_material(m)
     assert lib.save_loaded_asset(m, False)
     return m
@@ -87,7 +117,7 @@ def piece(HERE):
         mesh = load(DEST, HERE / f'fbx/{name}_L0.fbx', name, opt)
         for i in (1, 2): assert sm.import_lod(mesh, i, str(HERE / f'fbx/{name}_L{i}.fbx')) == i
         assert len(mesh.get_editor_property('static_materials')) == 1
-        mesh.set_material(0, pane(DEST, rule['glass']) if 'glass' in rule else shared)
+        mesh.set_material(0, pane(DEST, rule['glass']) if 'glass' in rule else glow(DEST, S['family'], rule['glow']) if 'glow' in rule else shared)
         assert sm.set_lod_screen_sizes(mesh, S.get('lod_screen', [1., .3, .12])) and sm.get_lod_count(mesh) == 3
         boxes = [put(u.KBoxElem(), center=u.Vector(*b['centre_cm']), x=b['size_cm'][0], y=b['size_cm'][1], z=b['size_cm'][2])
                  for b in rule['collision']]

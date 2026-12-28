@@ -43,7 +43,8 @@ class Kit:
         self.spec = json.load(open(self.folder + '/prop.json', encoding='utf-8'))
         self.sheet = os.path.normpath(os.path.join(self.folder, self.spec.get('sheet', '.')))
         self.regions = json.load(open(self.sheet + '/regions.json'))
-        self.size = self.spec.get('atlas', 1024)
+        size = self.spec.get('atlas', 1024)                 # one number, or [width, height]
+        self.size = size if isinstance(size, list) else [size, size]
         bpy.ops.wm.read_factory_settings(use_empty=True)
         self.material = self._material()
 
@@ -136,7 +137,7 @@ class Kit:
         me.from_pydata(points, [], faces)
         me.materials.append(self.material)
         layer = me.uv_layers.new(name='UVMap')
-        for i, (x, y) in enumerate(uvs): layer.data[i].uv = (x/self.size, 1 - y/self.size)
+        for i, (x, y) in enumerate(uvs): layer.data[i].uv = (x/self.size[0], 1 - y/self.size[1])
         for q in me.polygons: q.use_smooth = True
         me.normals_split_custom_set(normals)
         o = bpy.data.objects.new(name, me)

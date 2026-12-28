@@ -9,7 +9,7 @@ MATS=dict(        # linear colour, roughness, metal | under the worn edge: colou
     steel  =((.150,.150,.156),.36,1.,(.50,.50,.51),.27,1.,.80),
     polymer=((.0165,.0168,.018),.66,0.,(.040,.040,.042),.54,0.,.55),
     rubber =((.0105,.0105,.011),.86,0.,(.022,.022,.022),.78,0.,.35))
-ZONES=dict(body=(255,0,0),handguard=(0,255,0),stock=(0,0,255),grip=(255,255,0),mag=(255,0,255),metal=(0,255,255))
+ZONES=dict(body=(255,0,0),handguard=(0,255,0),stock=(0,0,255),grip=(255,255,0),mag=(255,0,255),metal=(0,255,255),suppressor=(255,255,255))
 rng=np.random.default_rng(7);VOL=gaussian_filter(rng.standard_normal((64,64,64)).astype('f4'),1.1,mode='wrap');VOL/=VOL.std()
 def noise(p,size,seed=0):
     """soft 3D noise with blobs of 'size' cm, about -2..2: it has no seams because it lives in the weapon, not on the sheet"""
@@ -44,7 +44,7 @@ def main(W,mod,out=2048):
     core=blur(line,.012*px);halo=blur(line,.05*px);edge=np.maximum(core,ss(.52,.62,mblur(np.where(m,point,.5),m.astype('f4'),1.5))*(hit==1)*.6)
     wear=ss(.42,.72,edge+.17*n1+.13*n2+.07*n3-.25)+.9*ss(.62,.85,halo*1.3+.16*n1+.16*n2);wear=np.clip(wear,0,1)*ss(.15,.5,ao)
     wear=np.maximum(wear,(.60*chip+.10*scr)*X(1,.45,.8,.8)[mat]*ss(.1,.4,ao))
-    dirt=ss(.75,.25,ao)*(.65+.35*np.clip(n1,-1,1));sm=noise(P,2.6,4);fine=cv2.GaussianBlur(rng.standard_normal((S,S)).astype('f4'),(0,0),S/2048*.8);fine/=fine.std()
+    dirt=ss(.75,.25,ao)*(.65+.35*np.clip(n1,-1,1));sm=noise(P,2.6,4);fine=cv2.GaussianBlur(rng.standard_normal((S,S)).astype('f4'),(0,0),S/2048*.8);fine/=fine.std();fine=fine*c_.get('fine',1.)   # 'fine': optional strength of the grain, lower on big bright plates
     dirt=dirt*(1-c_['dark']);wear*=1-c_['dark']
     A=lambda i:np.array([v[i] for v in MATS.values()],'f4')[mat];wm=wear*A(6)
     col=A(0)*(1+.07*np.clip(n3,-2,2)+.05*np.clip(sm,-2,2)+.035*fine)[...,None];rough=A(1)+.045*sm+.03*n3+.018*fine-.07*np.clip(det,-1,1)-.07*broad;col=col*np.exp(.40*np.clip(det,-1,1)+.30*broad)[...,None]

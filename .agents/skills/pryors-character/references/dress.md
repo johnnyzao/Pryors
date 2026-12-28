@@ -15,7 +15,7 @@ Hair and beards are separate meshes with their own limits, in the hair skill.
 ## Clothes
 
 - Cut cloth on the light skin, a few millimetres away, with real openings, thickness at hems, seams and folds where cloth folds. A coloured body is not clothing.
-- The shape carries the big folds, the baked normal map the small ones. Use [nano-banana-blender-pbr](../../nano-banana-blender-pbr/SKILL.md) for the material.
+- The shape carries the big folds, the baked normal map the small ones. Use [pryors-3d-assets](../../pryors-3d-assets/SKILL.md) for the material.
 - **Clothes replace the skin they hide.** `cover.py` keeps 3 cm of skin inside each opening, gives it the weights of the cloth over it and sinks it a little. That is what stops skin coming through.
 - Shoes: delete the whole foot before `cover.py`. With only 3 cm kept, toes came through the boots in a trial.
 - Copy weights from the skin to the cloth, then look at shoulder, elbow, hip and knee in `pose.py`.

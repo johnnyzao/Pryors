@@ -9,7 +9,7 @@ Only after the player approves. The pieces and the runtime rules are in [Skins](
 
 **Lids and wings.** Parts called `Bay.<part>` in the layout, such as the rear lid and the wing of the Lambo, get their own `<car>Bay.fvs`. `skin.py mesh` writes it by itself and the game reads it when it exists. In the game files the roof, the mirrors and the wing are already in the `paint` slot. The sheet count of the full car, with the bay, must equal the drawn faces printed at the end.
 
-**Who wears it.** Breakout is on the first car of every player, through `StarterSkin`. With its row in `Skins()`, any other skin appears by itself at the TestZone car dealer. Each car keeps the one it wears (`UPryorsConnection::CarSkin`, saved by asset name on the machine). The dealer lists every installed skin, so do not add the row before the player approves the drawing. The menu STORE sells none: ask the player before selling one.
+**Who wears it.** The starter wears ordinary paint. The PRYORS Bundle reserves the Mulligan finish (stable key `breakout`) and the Sturm adaptation (`pryorssturm`). Both the Collection and the TestZone dealer filter installed finishes through `PryorsSC::WearableSkin`. A saved asset name is only a preference. Preserve the entitlement checks and do not install a new drawing before the player approves it.
 
 Do not touch collisions, damage, springs, sounds or saved coat numbers. A car without a skin must load nothing new.
 

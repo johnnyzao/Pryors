@@ -33,9 +33,11 @@ These pages are part of the project instructions for every agent. For queries th
 - [Game](Docs/Rules/Game.md) for modes, destinations, game tests, characters, weapons, vehicles, controls, settings, HUD, crosshair or camera. Third person only. Fixed FOV of 94°, and 85° when aiming over the shoulder with the right button. Firing alone preserves the view. Hold aim and right shoulder by default, N switches shoulder, with no automatic switching. Preserve the dot and the PRY codes. Validate changes in Unreal.
 - All agents and subagents must automatically read and apply the project copy of [pryors-driving-tests](.agents/skills/pryors-driving-tests/SKILL.md) before changing, tuning, reviewing or testing car or motorcycle driving. This includes shared vehicle physics, controls, handling, suspension, grip, braking, drift, motorcycle balance, prediction, reconciliation and input replay. Open the linked file directly even if the catalogue omits it or lists a personal copy. Validate changes in Unreal with the relevant scenarios and compare against the baseline under matching conditions.
 - All agents and subagents automatically read and apply [pryors-animation](.agents/skills/pryors-animation/SKILL.md) and [Animation](Docs/Rules/Animation.md) when preparing, creating, fixing, integrating or evaluating animations, including poses, character movement, interactions, equipment in the hand, contacts, IK, mocap, studies and previews. Open the skill directly if it does not appear in the catalogue. Only use another animation as a model for the gesture when the player indicates it. Keep the technical mocap rules, the frame-by-frame anatomical validation and the [mandatory weapon transition](Docs/Rules/Animation.md#transição-obrigatória-entre-a-arma-e-a-animação).
+- All agents and subagents read and apply [pryors-npcs](.agents/skills/pryors-npcs/SKILL.md) when creating, animating, upgrading or validating any PRYORS NPC (civilians, shopkeepers, lobby or world NPCs, starting with Ada at the Pipas drive-in). Keep compositional multi-object layering, real prop contacts, anatomy limits and performance budgets.
+- For in-world visual effects, all agents and subagents read and apply [pryors-vfx](.agents/skills/pryors-vfx/SKILL.md) together with pryors-graphics. Follow the Natural workflow for material response, timing, reuse and Unreal validation. Keep character wounds separate from surface impacts.
 - All agents and subagents read and apply [pryors-sound](.agents/skills/pryors-sound/SKILL.md) before creating, reviewing or integrating any sound. Sounds are clean by default: only the main actions, with silence between them, unless the player asks otherwise. For weapon audio, including reloads and studies, also read [Sound](Docs/Rules/Sound.md).
 
-There is no approved base for previews: the old Shipyard 07 was withdrawn and deleted on 2026-12-21. Before creating or updating a preview, stop and tell the user that there is no template. When there is a base, work on one copy per delivery.
+For the Collection interactive preview, the player approved Workbench (layout 3 in `output/menu-studio/index.html`) on 2026-12-26. Start each delivery from a separate copy under `output/`, preserve the original and keep the comparison controls out of the experience. This approval covers the Collection preview only. For other previews without an approved base, stop and tell the user that there is no template. Shipyard 07 was withdrawn on 2026-12-21.
 
 ## Language of code and docs
 
@@ -70,7 +72,7 @@ For skins, patterns, decals or finish variants on an approved weapon, use [pryor
 
 For every special weapon skin request, all agents and subagents must automatically read and apply [pryors-special-weapon-skins](.agents/skills/pryors-special-weapon-skins/SKILL.md) alongside the weapon skin workflow above, even if the skill is missing from the catalogue. This includes a skin explicitly described as special, a request like VX-9 ZINGUT or KA-47 GETAWAY, or a weapon finish with reactive materials, visible moving contents, a swinging charm or effects tied to shots, ammunition or reloads. Apply it from concept through preview, implementation, fixes and review, within the requested scope. Ordinary paint, camouflage and decals alone stay with the standard weapon skin workflow.
 
-For surface changes on approved clothing, props and other non-weapon pieces, including plain workshop finishes, use [pryors-skins](.agents/skills/pryors-skins/SKILL.md) autonomously. Change only the surface and preserve the mould, the UVs and the rig.
+For surface changes on approved clothing and wearable accessories, use [pryors-wardrobe-skins](.agents/skills/pryors-wardrobe-skins/SKILL.md). For props and plain workshop finishes use [pryors-skins](.agents/skills/pryors-skins/SKILL.md). Change only the surface and preserve the mould, the UVs and the rig.
 
 For a drawing over a whole car (skin, livery, wrap or decals), all agents and subagents read and apply [pryors-car-skins](.agents/skills/pryors-car-skins/SKILL.md). Plain colours and finishes are workshop paint, not skins.
 
@@ -86,7 +88,7 @@ To create, redesign or finish other ordinary elements of the map scenery, all ag
 
 Classify by function. A decorative crate follows the decoration skill. A collectable kit, a weapon or a playable vehicle keeps its family's process even when it appears on the map. For a scenery piece with a Nano Banana concept requested or approved for that version, follow the concept process below.
 
-For any other new or redesigned 3D asset, all agents and subagents, including Claude Code, must open and execute [nano-banana-blender-pbr](.agents/skills/nano-banana-blender-pbr/SKILL.md) even if the request only says «faz o kit de reparação». First search what exists, adapt a copy and make use of licensed materials, modules and libraries. Use the approved Nano Banana concept and produce a real version in Blender with UVs, PBR textures and details specific to the object. Without an image, prepare the reference and the prompt for the player. Keep the authorisations for art direction and previews. A one-off change or the integration of an already approved model does not require repeating the generation.
+For any other new or redesigned 3D asset, all agents and subagents, including Claude Code, must open and execute [pryors-3d-assets](.agents/skills/pryors-3d-assets/SKILL.md) even if the request only says «faz o kit de reparação». First search what exists, adapt a copy and make use of licensed materials, modules and libraries. Use the approved Nano Banana concept and produce a real version in Blender with UVs, PBR textures and details specific to the object. Without an image, prepare the reference and the prompt for the player. Keep the authorisations for art direction and previews. A one-off change or the integration of an already approved model does not require repeating the generation.
 
 In the Nano Banana process, apply the three passes of skill 2.1, with an imperfection map of the PNG, regression comparison at normal scale, permanent references, control per component and autonomous correction before delivery. Require the finish level of the medic kit, bottle and syringe. Compare the details of the reference, up close and at game distance, fix faults and record evidence before declaring it ready.
 
@@ -122,7 +124,7 @@ Before any preview, art direction or sound, read [Previews and sound](Docs/Rules
 
 ## Previews with actions
 
-Follow the shared rule, with no approved base at the moment, as described in [Previews with actions](Docs/Rules/Previews.md#previews-com-ações).
+Follow the shared rule and the Workbench exception for Collection above, as described in [Previews with actions](Docs/Rules/Previews.md#previews-com-ações).
 
 <a id="lançar-versão-alpha-tester"></a>
 ## Launching an alpha tester version

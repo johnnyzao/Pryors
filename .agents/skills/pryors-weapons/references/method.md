@@ -63,6 +63,20 @@ SKIN=dict(part='well',left=(15.22,8.75,4.85),right=(20.32,8.6,3.85),   # x of th
 
 Then `blender -b <O>/base.blend -P S/export.py -- <O> <W>`, always after the last change of a sheet. `beauty.py` photographs in Blender (`old`, `new:0`, `new:0:skin`, `wire:0`), `python S/weapon.py photos <W>` in Unreal, and `board.py` joins them in `O/show/`. The cameras follow the box of the weapon.
 
+## Pistols
+
+Learnt on the PX9-S, for the next pistol. `output/weapon-base/PX9S/px9s.py` and `paint.py` are the closest model.
+
+- **Budget:** about 7 300 triangles near, 3 000, 1 300 and 430 in the other levels. The slide, the grip and the round parts take most of it.
+- **Slide:** two lofts that meet where the section changes, zone `handguard`. Finger grooves and the port are real holes of the loft. Keep the inner lip of the underside down to level 3, or it opens when seen from below.
+- **Hammer:** the back of the slide is left open in the middle, with a dark slot behind the hammer.
+- **Grip:** one loft of rings read with `Probe`, smoothed along the height. Check the ring by the magazine seam: the probe falls in the gap of the HD and dents the side.
+- **Grip pattern and straps:** draw them in `paint.py` from an outline in cm (`field`, `cut`), not from the HD, which smears them. `src/ortho.py` of the PX9-S shows a bake flat, with a ruler, to read those outlines.
+- **Own materials:** `MATS` in `paint.py` replaces a material or adds one. A blued slide, black controls and a brighter collar are told apart this way.
+- **Grain:** a pistol has twice the pixels per cm of a rifle, so the fine grain looks like orange peel. Lower `c['grain']`: .10 on steel, .45 on polymer.
+- **Cameras:** `shots.json` in the weapon folder gives its own cameras to `beauty.py` and `unreal_lab.py`. The ones of the rifle cut the grip.
+- **Suppressor:** extra zone `suppressor`, white in the Zones sheet. Without one, leave it out.
+
 ## What failed on the MK4-A
 
 - **An open skin turned inside out** agreed with its own normals and passed every check. `check_sides.py` exists because of this.

@@ -1,0 +1,4 @@
+interface:
+  display_name: "Pryors 3D assets"
+  short_description: "Criar e melhorar assets 3D do Pryors"
+  default_prompt: "Usa $pryors-3d-assets para reconstruir o item no Blender e comparar o acabamento com a imagem de referência."

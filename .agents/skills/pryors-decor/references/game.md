@@ -11,7 +11,7 @@ blender -b <Piece>.blend --python-exit-code 1 -P .agents/skills/pryors-decor/scr
 $env:PRYORS_PROP='<full path of final>'; python Tools/RunTest.py -n 1 -- <UnrealEditor-Cmd.exe> <Pryors.uproject> "-ExecutePythonScript=<full path of import_prop.py>" -RenderOffscreen -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics "-abslog=<log>"
 ```
 
-Several folders separated by `;` go in one run, which is much faster than one editor per piece. Look for `PROP_IMPORT PASS` for each piece and `PROP_IMPORT DONE` at the end. A shared sheet is imported once, from the folder that owns it, and never redone by the pieces that borrow it. A clear pane names its material in `glass` in its mesh rule. The importer compares triangles and size with the sources. `/Game/Pryors/Environments/Interiors` is already in `DirectoriesToAlwaysCook`. Another folder has to be added there, or the piece vanishes from the packaged game.
+Several folders separated by `;` go in one run, which is much faster than one editor per piece. Look for `PROP_IMPORT PASS` for each piece and `PROP_IMPORT DONE` at the end. A shared sheet is imported once, from the folder that owns it, and never redone by the pieces that borrow it. A clear pane names its material in `glass` in its mesh rule. Lit parts name theirs in `glow`: it shows the colour of the sheet as light. The importer compares triangles and size with the sources. `/Game/Pryors/Environments/Interiors` is already in `DirectoriesToAlwaysCook`. Another folder has to be added there, or the piece vanishes from the packaged game.
 
 ## Code
 

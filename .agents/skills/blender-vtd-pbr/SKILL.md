@@ -29,6 +29,8 @@ Use the existing views or documented photographic references. Distinguish observ
 
 ## 2. Build the recipe
 
+Give large surfaces their relief, shade and wear with the [detail method](../pryors-3d-assets/references/detail.md).
+
 - Confirm the VTD version and paths with the Assets guide. Run the scripts from the local installation, with destinations in the trial folder. Consult the `--help` of the installed revision. Use `tools/blender/bake_mesh_maps.py` for position, world normal, curvature, occlusion and IDs. Keep the same frame of reference between sets. Check axes and limits in `maps/mesh_info.json` before locating marks. The base of a suspended piece can be far from the floor.
 - Measure the intended size in texels by dividing the metres of the mark by `meters_per_px`. If it falls below one texel, test a higher density with a new bake or tileable detail at physical scale. Enlarging a finished map keeps the limits of the original. Document the working resolution and the delivery resolution.
 - Separate by material and piece with IDs, UV islands or local coordinates. Combine general exposure, localised damage and microtexture. For example, restrict the abrasion of a grip to the contact area and the drips to the surface below their origin. Reserve intact areas. Keep unique masks separate from procedural patterns.
@@ -39,6 +41,6 @@ Use the existing views or documented photographic references. Distinguish observ
 
 Compare the original A and the finished B with the same camera, light, exposure and on-screen size. If the resolution changed, also compare the two recipes at the same resolution and with the same mesh maps. In Doca 07, compare C and B to isolate the recipe, and B and D to isolate lid, wheels and axles. Check at game distance, at 100%, in macro, in profile and from behind. Move the light to detect inverted relief, uniform gloss and painted shadows. Inspect seams, repetition, marks outside the piece and loss of detail. Correct and repeat the affected views.
 
-When there are reference maps, use `tools/vtd_reference.py` to compare regions. With a photo or description, consult `tools/vtd_prop.py` to prepare the recipe. Record failures per component even when the overall score improves. For a standalone GLB run [verify.py](../nano-banana-blender-pbr/scripts/verify.py), [validate-materials.py](../nano-banana-blender-pbr/scripts/validate-materials.py) and Khronos. Confirm that the packed sources reopen.
+When there are reference maps, use `tools/vtd_reference.py` to compare regions. With a photo or description, consult `tools/vtd_prop.py` to prepare the recipe. Record failures per component even when the overall score improves. For a standalone GLB run [verify.py](../pryors-3d-assets/scripts/verify.py), [validate-materials.py](../pryors-3d-assets/scripts/validate-materials.py) and Khronos. Confirm that the packed sources reopen.
 
 Keep recipe, masks, scripts, versions, origins, measurements and results next to the study. Report triangles, map sizes and storage cost separately. Only attribute gains in the game after measuring in Unreal. Preserve the controls. On integration, archive the sources in the family and validate in Unreal Development at real game distance, LOD, collisions, materials, draw calls and memory with a representative number of instances. Follow the Basement method before propagating the finish.
