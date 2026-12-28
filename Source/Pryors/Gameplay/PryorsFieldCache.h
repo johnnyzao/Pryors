@@ -111,8 +111,9 @@ public:
     UFUNCTION()
     void OnRep_Folder();
 
-    // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
+    // Shelves never open: what they hold stands on the boards and each press takes one batch without a window.
     bool IsShelf() const;
+    int32 PickupSize() const;
     // The bars of a gold cart are taken from their place one by one, by a runner standing still.
     bool IsCart() const;
     bool InSight() const { return IsShelf() || IsCart(); }
@@ -139,6 +140,7 @@ public:
 private:
     UPROPERTY(ReplicatedUsing=OnRep_Shown)
     TArray<FPryorsShownItem> OnBoards;
+    int32 FullShelfStock=0; // Server only. Empty slots and decorative rows are not loot.
     UFUNCTION()
     void OnRep_Shown();
     void ShowElectronics();

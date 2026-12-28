@@ -906,6 +906,12 @@ void APryorsFieldCache::Expose()
         Each.bFull=bFull;
         bChanged=true;
     }
+int32 APryorsFieldCache::PickupSize() const
+{
+    if (IsProductDisplay() || !LootRules::Shelf(ModelId())) return 1;
+    return LootRules::ShelfBatch(FMath::Max(FullShelfStock,Stock.Num()),Stock.Num());
+}
+
     if (!bChanged && Before==OnBoards.Num()) return;
     OnRep_Shown();
     ForceNetUpdate();
@@ -928,6 +934,7 @@ FVector APryorsFieldCache::ShelfPlace(int32 Place) const
     if (ModelId()==36) return FVector(12,ShelfSide(Place),105.);
     const bool bShop=ModelId()==10;
     const int32 Row=bShop ? 5 : 4, Board=FMath::Min(Place/Row,Boards-1), Column=Place%Row;
+        FullShelfStock=Stock.Num();
     const bool bBack=FurnitureIndex==1;
     const FVector Local(bShop ? 9. : 5.,ShelfSide(Place),BoardTop(Board));
     return bBack ? FVector(-Local.X,-Local.Y,Local.Z) : Local;
@@ -1129,6 +1136,7 @@ void APryorsFieldCache::OnRep_Dressed()
                 GetWorldTimerManager().SetTimer(RowTimer,this,&APryorsFieldCache::OnRep_Dressed,float(LootRules::RowGap),false);
                 return;
             }
+    FullShelfStock=Stock.Num();
             Row->SetVisibility(false);
             bGone=true;
             continue;

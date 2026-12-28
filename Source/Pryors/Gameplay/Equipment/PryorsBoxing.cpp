@@ -1,4 +1,5 @@
 #include "PryorsCharacter.h"
+#include "PryorsArena.h"
 #include "PryorsBlockShop.h"
 #include "PryorsBoxingAudio.h"
 #include "PryorsBodyMesh.h"
@@ -24,7 +25,7 @@ bool APryorsCharacter::CanBox() const
     if (!State || State->Elapsed()<0 || !OnFootNow() || LockerAction || Utility || HasCase() || Patient || Consuming ||
         ReloadUntil || UseStart || UnlockStart || HandsTaken() || IsBot() ||
         !GetCharacterMovement()->IsMovingOnGround() || Sprinting() ||
-        State->bPeaceful) return false;
+        State->bPeaceful || PryorsArena::Protected(*this)) return false;
     if (!FPryorsBlockShop::EmptyHands(*this)) return false;
     const auto& Draw=HasAuthority() ? DrawClock : CastChecked<UPryorsBodyMesh>(GetMesh())->HandGesture;
     if (Draw.Active() || Draw.Model!=INDEX_NONE) return false;

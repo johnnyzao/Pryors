@@ -109,6 +109,9 @@ public:
     // The model's own transform relative to the HandGrip_R socket.
     FTransform HeldGrip=FTransform::Identity;
     bool bRavenHands=false;
+    // A weapon is out, or on its way in or out of the hands.
+    bool ShowsWeapon() const { return ShootClip.IsValid(); }
+    bool Sprinting() const { return CarrySprint>=.5f; }
     // A weapon is ready in the hands, outside a reload or a draw clip.
     bool bPalmsReady=false;
     // How far the firing arm is into its straighter wrist behind the sights. The model keeps its own place meanwhile.
@@ -256,6 +259,8 @@ private:
     float AimPitch=0;
     float AimWeight=0;
     float UpLinear=0;
+    // The same ramp over a stride, where putting the weapon away belongs to the gesture alone.
+    float StrideUp=0;
     FQuat AimGrip=FQuat::Identity;
     TArray<FTransform> PreviousStride;
     struct FBendMemory
@@ -287,6 +292,7 @@ private:
     float RunPhase=0;
     float RunWeight=0;
     float CarryStride=0;
+    float CarrySprint=0;
     float CarryWeight=0;
     // How much a crouched hold keeps the torso down: eased out while a utility is thrown or the GR-12 reloads.
     float LowHold=1;

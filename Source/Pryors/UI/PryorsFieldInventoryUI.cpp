@@ -1,5 +1,7 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsCombatKits.h"
+#include "PryorsArena.h"
+#include "GameFramework/HUD.h"
 #include "PryorsBlockShop.h"
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
@@ -1696,7 +1698,7 @@ void DrawCombatKits(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,
     B.Panel(0,0,Width,Height,Paint(0x060d18,.58f),0);
     B.Panel(X-14,Y-56,Kits::Width+28,Kits::PanelHeight,Paint(0x141414,.94f),4);
     B.DrawLabel(Caps(TEXT("Combat kits")),X,Y-28,22,White,460,0,EFace::Title,0);
-    B.DrawLabel(TEXT("TESTZONE"),X+Kits::Width,Y-28,16,Gold,190,2,EFace::Label,0);
+    B.DrawLabel(PryorsArena::Active(B.HUD.GetWorld()) ? TEXT("FFA") : TEXT("TESTZONE"),X+Kits::Width,Y-28,16,Gold,190,2,EFace::Label,0);
     for (int32 I=0;I<Kits::Count;++I)
     {
         const auto Pair=Kits::Choices[I];

@@ -24,13 +24,22 @@ struct FPryorsMotionPlayer
 {
     // Facing is the visible yaw. Strafing keeps the body on the view; otherwise it runs along its path.
     // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
-    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; };
+    // Body is the one drawn: 0 Raven, 1 Hush. Hands is what the right hand carries: 0 nothing, 1 a long gun, 2 a pistol.
+    // Arms is the weapon the arms carry over the stride, which a draw brings in and a holster takes out before or after
+    // the legs change. Shown is false while none of it can be seen.
+    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; int32 Body=0, Hands=0, Arms=0; bool Shown=true; };
     static bool GroundedForPose(const APryorsCharacter& Actor);
     void Update(const APryorsCharacter& Actor, float Dt, const FStance& Stance);
     // Torso, neck and arms of the sampled gait, blended over an equipped pose. Joints is how far the joints also
     // leave the equipped clip's offsets for the body's own, which empty hands use. Open is the share of that for
     // the fingers of the weapon hand, 0 while they hold it.
     void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight, double Joints=0., double Open=0.) const;
+    // Both arms of the armed walk, run and sprint over the pose, from the collars to the hands.
+    void ApplyCarry(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Left, double Right) const;
+    // How far the weapon left the raised carry for the one of the stride, and how far the support hand belongs on
+    // the handguard. The sprint and the pistol leave that hand to the arm swing.
+    double Carry() const { return FMath::SmoothStep(0.,1.,CarryShare); }
+    double Support() const { return FMath::SmoothStep(0.,1.,SupportShare); }
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;
@@ -53,6 +62,17 @@ private:
     // The gait being left keeps running under the cross-fade, so the feet never stop for a frame.
     int32 Leaving=INDEX_NONE;
     double LeavingTime=0.;
+    // Which body and hands the walk, run and sprint are sampled for (Gesture11::FStrideBank), or the set of the
+    // aimed steps (FStepBank) or of the jump (FLeapBank).
+    int32 Variant=INDEX_NONE, LeavingVariant=INDEX_NONE;
+    // The armed arms keep playing while their share fades, so stopping never freezes them.
+    TArray<FTransform> CarryPose, CarryFrom;
+    int32 CarryClip=INDEX_NONE, CarryVariant=INDEX_NONE;
+    double CarryTime=0., CarryBlend=.16, CarryShare=0., SupportShare=0.;
+    bool bCarryLive=false;
+    // The pace the jump left the ground at, and whether the steps are the fast ones.
+    int32 Leap=INDEX_NONE;
+    bool bFastSteps=false;
     int32 Wanted=INDEX_NONE;
     double Held=0.;
     double Time=0., Blend=0., LastYaw=0.;

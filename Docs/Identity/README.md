@@ -94,6 +94,9 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Menus and pages
 
+- At the Pipas boundary, show a full-screen loading page before the map, without an advance notice. Check online city availability without holding a seat. The Pipas table allows zoom and pan. Select a destination to inspect its details, then confirm entry separately. Show the loading page again during automatic server selection and travel. Cancelling the map returns to the yard. The basement keeps its single-click map.
+- The approved travel illustrations are [Pipas V4](../../Assets/Interface/Menu/Travel/T_PipasV4.png) before the map and [Porto V4](../../Assets/Interface/Menu/Travel/T_PortoV4.png) when finding a place in Porto and entering it. Keep the Rider outfits, stylised faces, daylight and painted sky. Other destinations keep Pipas until they have their own approved art. Overlay the complete light logo, a thin bone progress bar and a useful tip along the bottom. Show activity without a percentage when the wait is unknown.
+
 - One real place, one strong image and very little interface. Panels over a photograph were refused as cheap.
 - **PLAY** enters the basement. Wardrobe, Season Pass and Collection are three photographs on the workbench. Settings and Quit stay apart.
 - Settings is the electrical panel, the guild is the key cabinet and the store is the hard case. Keep the objects.
@@ -137,6 +140,10 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Vegetation.** The player selected [Pipas V2](../../Assets/Environments/Pipas/TreesV2/README.md) for matching trees and shrubs across the worlds. Preserve planting positions and distinctive estate species.
+
+
+- **Free for all, approved on 28 December 2026.** The independent [daylight block](Reference/FFA-Map.png) has a central square, a market, a pharmacy, an electronics shop, short pedestrian routes and a road around the outside. The safe yard uses the [vendor truck](Reference/FFA-Truck.png) for kits and a separate vehicle counter. Keep the TestZone independent. The player can repeat the last kit after death or return to the vendor.
 - **Convenience shop, closed 27 December 2026.** The player approved the enlarged [TestZone hall](../../Assets/Environments/CornerMarket/README.md). It grew from the [village shop](../../Assets/Environments/CornerMarket/Concept.png) to ten times its footprint, with wide aisles and goods on display that are taken one by one. Keep the tiled facade, granite, cloth awnings and ordinary local groceries.
 - **Electronics shop, closed 27 December 2026.** The [TestZone electronics shop](../../Assets/Environments/Electronics/README.md) keeps its 600 m² floor with wide aisles, the brick and concrete building with set-back balconies, inspired by Boavista rather than the old centre, and the dark blue front with bone letters. The player takes the exact product they aim at and its place stays empty. On 28 December 2026 the player approved holding Use across products, including electronics, with 0.75 seconds between direct pickups.
 - **Pharmacy, closed 27 December 2026.** The [TestZone pharmacy](../../Assets/Environments/Pharmacy/README.md) keeps its tiled upper storey, granite piers and dark green front, the single 810 m² floor with wide aisles, and stock that is all loot: what the player sees in cases, shelves, cabinets and countertops can be taken and disappears.
@@ -172,7 +179,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Tattoos cover the whole zone, front and back. The player approved the full leg tattoos of Raven and Hush on 28 December 2026: from the hip, under the shorts, to the ankle, with the foot clear. On the same day the player approved the neck of Raven in four places, front, left, right and nape, with one piece in each: small ones for every place, whole ones for the front and the nape, and five classics for the nape (angel wings, winged sword, bat wings, spider web and lotus). Highlights are fine threads, never whole painted locks.
 - The player approved the Raven and Hush grenade grips on 27 December 2026. Preserve palm alignment, finger contact and release while adjusting locomotion. The player also approved the lateral sprint reversals with a grenade.
 - The player approved unarmed boxing for Raven and Hush with a guard, jab and cross, using the local Quaternius motions as the starting point. Keep the existing stride. Armed strikes are outside this decision. The player approved the [boxing implementation](../Boxing.md) on 27 December 2026. A landed punch uses the existing [ElevenLabs impacts](../../Assets/Shared/Audio/Knock/README.md) once per listener. A miss is silent.
-- Weapons are carried **up**. Do not move that pose to fix a number.
+- Standing, weapons are carried **up**. Do not move that pose to fix a number. Walking, running and sprinting carry them low and across the body, as approved on 28 December 2026 ([locomotion](../Locomotion.md)). The steps while aiming or holding a grenade and the jumps, approved the same day, are on that page too.
 - Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
 
 ## Muzzle flash and smoke
@@ -196,7 +203,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 ## Cars and skins
 
-- **Natural** is the approved drift effect for cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
+- **Natural** is the approved effect for drifting and hard braking in cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps beneath the same pale tyre smoke as asphalt. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
 
 - New cars are built in white. Paint colours come later, in the workshop. A colour is paint, **not a skin**.
 - A car skin covers the car with one simple, sober idea on white, grey or muted tones, wheels included. The models are Redhorn and Timberline. Full illustrations and yellow, red or vivid tones were refused. The branded PRYORS finish is the exception requested by the player.
@@ -223,7 +230,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 What this page shows and names is the whole identity. The only reference images are the ones on this page and the ones its area pages mark as approved. Anything else you find in the code, the assets, a study or the git history is not a direction: do not copy it, quote it or propose going back to it.
 
-These were removed from the game and do not return: first person, bandages, hacking items, every character other than Raven and Hush, cars 0 to 6 and weapons carried down.
+These were removed from the game and do not return: first person, bandages, hacking items, every character other than Raven and Hush, cars 0 to 6 and the old one-hand carry beside the thigh.
 
 ## Before showing anything
 

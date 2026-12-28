@@ -1,4 +1,12 @@
 #include "PryorsTestTown.h"
+#include "PryorsFFAScene.h"
+#include "PryorsCar.h"
+#include "GameFramework/Pawn.h"
+#include "PryorsFurnitureMeshes.h"
+#include "PryorsTownLootRules.h"
+#include "PryorsFieldGrid.h"
+#include "EngineUtils.h"
+#include "PryorsScenery.h"
 #include "PryorsCedarEstate.h"
 #include "PryorsMarket.h"
 #include "PryorsMarketPlan.h"
@@ -584,9 +592,9 @@ namespace PryorsTestTownParts
         Town.Lamp(-7730,-1780,305,505,20);
     }
 
-    static void StreetBuyer(FBuilder& Town)
+    static void StreetBuyer(FBuilder& Town,const FVector& Point=PryorsAlpha::SalePoints[0])
     {
-        const FVector Sill=PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
+        const FVector Sill=Point+PryorsAlpha::CounterOffset;
         const TCHAR* Truck=TEXT("/Game/Pryors/Equipment/TradeTruck/SM_TradeTruck");
         Town.Model(Truck,FTransform(FRotator(0,90,0),Sill),true);
         Receiver(Town,Sill+FVector(0,0,127));
@@ -604,6 +612,7 @@ namespace PryorsTestTownParts
 #include "MarketHallGrounds.inl"
 #include "ElectronicsGrounds.inl"
 #include "PryorsJewellerGallery.inl"
+#include "PryorsFFAScene.inl"
 
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {

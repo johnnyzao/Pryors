@@ -1,4 +1,5 @@
 // Squads inside a room, knockdown, revive and the legendary syringe.
+#include "PryorsArena.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameMode.h"
 #include "PryorsGameState.h"
@@ -196,7 +197,7 @@ void APryorsCharacter::Knock()
 void APryorsGameMode::Fall(APryorsCharacter* Victim)
 {
     if (!Victim || Victim->Out()) return;
-    if (Victim->bKnocked) { Eliminate(Victim); return; }
+    if (PryorsArena::Active(GetWorld()) || Victim->bKnocked) { Eliminate(Victim); return; }
     const int32 Squad=Victim->SquadId();
     bool bMate=false;
     if (Squad)
@@ -209,7 +210,7 @@ void APryorsGameMode::Fall(APryorsCharacter* Victim)
 
 bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
 {
-    if (!Player || !Player->OnFootNow()) return false;
+    if (PryorsArena::Active(GetWorld()) || !Player || !Player->OnFootNow()) return false;
     const double Now=Player->Clock();
     // 1. Revive the nearest knocked squad mate in reach.
     APryorsCharacter* Best=nullptr;

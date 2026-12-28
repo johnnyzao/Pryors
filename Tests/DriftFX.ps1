@@ -1,5 +1,5 @@
 # Render a repeatable side view. Inspect both tyre contacts in each PNG before accepting the effect.
-param([string]$Models='all',[switch]$Plan,[switch]$MaterialOnly,[int]$TimeoutSeconds=240,
+param([string]$Models='all',[switch]$Plan,[switch]$MaterialOnly,[switch]$StraightBrake,[int]$TimeoutSeconds=240,
       [Alias('DriftSurfaceTest')][ValidateSet('Default','Mixed','Asphalt','Cobbles','Dirt','Sand','Grass')][string]$Surface='Default')
 $ErrorActionPreference='Stop'
 $surfaceMasks=@{Default=0;Asphalt=1;Cobbles=2;Dirt=4;Sand=8;Grass=16;Mixed=31}
@@ -37,6 +37,7 @@ foreach($id in $ids){
     try { $listener.Start(); $port=$listener.LocalEndpoint.Port } finally { $listener.Stop() }
     $flags='"'+$project+'" /Game/Pryors/Maps/TestZone?Admin?Parque?Profile=0 -game -PryorsWalkthrough -PryorsDrift -CurveDrift -DriftFXSide -PryorsCapture -CurveModel='+$id+' -DriftFXCapture="'+$shot+'" -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -NoLogTimes -forcelogflush -windowed -ResX=1280 -ResY=720 -ExecCmds="t.MaxFPS 60" -UseFixedTimeStep -FPS=60 -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -ModelContextProtocolPort='+$port+' -UserDir="'+$dir+'\user" -abslog="'+$log+'"'
     if($wanted){$flags+=" -DriftSurfaceTest=$Surface"}
+    if($StraightBrake){$flags+=" -DriftBrake"}
     if($MaterialOnly){$flags+=" -DriftMaterialOnly"}
     Set-Content -LiteralPath (Join-Path $dir 'command.txt') -Value $flags
     $proc=$null
@@ -87,12 +88,14 @@ foreach($id in $ids){
                 $row.png=($bitmap.Width -eq 1280 -and $bitmap.Height -eq 720 -and ($range.Maximum-$range.Minimum) -gt .08)
             }finally{$bitmap.Dispose()}
         }
-        if($text -match 'Fatal error|Assertion failed|missing usage flag|Failed to compile Material'){throw $Matches[0]}
+        if($text -match 'Fatal error|Assertion failed|Failed to compile Material|(?m:^.*missing usage flag.*$)'){throw $Matches[0]}
         if($wanted -and ($row.left -ne $wanted -or $row.right -ne $wanted -or
             (($Surface -eq 'Mixed') -ne ($row.mixed -gt 0)))){
             throw "Expected $Surface mask $wanted on each tyre, got $($row.left)/$($row.right), split frames $($row.mixed)"
         }
-        if($row.png -and $row.marks -gt 0 -and $row.smoke -gt 0 -and [double]$row.peak -gt 0 -and $row.handling -ne 'INCOMPLETE'){$row.evidence='PASS'}
+        # Walkthrough checks the unrounded slip and speed for the selected manoeuvre.
+        $motion=$row.handling -eq 'PASS' -and $row.peak -ne ''
+        if($row.png -and $row.marks -gt 0 -and $row.smoke -gt 0 -and $motion){$row.evidence='PASS'}
     }catch{$row.error=$_.Exception.Message}finally{
         if($proc -and !$proc.HasExited){$proc.Kill();$proc.WaitForExit()}
     }
@@ -101,4 +104,4 @@ foreach($id in $ids){
     Write-Output ($row | ConvertTo-Json -Compress)
 }
 if(@($rows | Where-Object evidence -ne 'PASS').Count -or @($rows.sha256 | Sort-Object -Unique).Count -ne 1){throw 'Missing FX evidence or mixed builds. Check results.csv.'}
-Write-Output 'FX telemetry and PNG checks passed. Inspect tyre contact and smoke in each PNG. Handling verdicts are independent.'
+Write-Output 'Handling, FX telemetry and PNG checks passed. Inspect tyre contact and smoke in each PNG.'

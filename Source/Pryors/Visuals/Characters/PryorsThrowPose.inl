@@ -52,8 +52,8 @@ namespace PryorsThrowPose
     // By speed: the grenade above the capsule's floor as it leaves, matching the aim line in PryorsCaldera.cpp,
     // and how much of the stride's stoop the chest gives back to make room for the arm.
     struct FGait { double Speed, Ahead, Height, Rise; };
-    constexpr FGait Upright[]={{0,51,160,.9},{205,54,154,1.2},{440,58,146,.2},{640,48,151,.95}};
-    constexpr FGait Crouched[]={{0,47,128,.7},{215,50,130,.8}};
+    constexpr FGait Upright[]={{0,51,160,.9},{120,54,154,1.2},{251,58,146,.2},{510,48,151,.95}};
+    constexpr FGait Crouched[]={{0,47,128,.7},{122,50,130,.8}};
     template<int32 N> FGait At(const FGait (&Table)[N],double Speed)
     {
         int32 I=0;
@@ -240,8 +240,8 @@ namespace PryorsThrowPose
         // foot even when a reversal or a pace change crosses the loop seam.
         const int32 LeftFoot=Ref.FindBoneIndex(TEXT("foot_l")), RightFoot=Ref.FindBoneIndex(TEXT("foot_r"));
         const FVector Span=LeftFoot>=0 && RightFoot>=0 ? Pose[LeftFoot].GetLocation()-Pose[RightFoot].GetLocation() : FVector::ZeroVector;
-        const double Moving=FMath::SmoothStep(8.,190.,Speed), Run=FMath::SmoothStep(200.,460.,Speed);
-        const double Sprint=FMath::SmoothStep(460.,640.,Speed);
+        const double Moving=FMath::SmoothStep(8.,112.,Speed), Run=FMath::SmoothStep(125.,262.,Speed);
+        const double Sprint=FMath::SmoothStep(265.,510.,Speed);
         const double Step=Moving*FMath::Clamp((Span.Y+.35*(Span.X-20.))/(60.+45.*Run),-1.,1.);
         const double LiftBeat=Moving*FMath::Clamp(Span.Z/(12.+17.*Run),-1.,1.);
         const double CarryIn=bThrown ? 1.-Ease(0.,R,T) : Ease(.42,1.,State.Draw);

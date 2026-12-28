@@ -109,6 +109,10 @@ void PryorsMapTravel::Carry(APlayerController& PC,const PryorsWorldMap::FMap& Ma
         UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=home"));
         APryorsHomeMode::Travel(&PC);
         break;
+    case EResult::EnterFFA:
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=ffa"));
+        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/FFA"),true,TEXT("listen?Profile=1?Kit"));
+        break;
     case EResult::EnterTestZone:
         UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/TestZone"),true,TEXT("Admin?Parque?Profile=1?Kit"));

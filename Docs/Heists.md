@@ -126,7 +126,7 @@ Every piece that opens asks for the key held down, with a lockpick, crowbar, key
 | Drawers, wardrobes, desks, cabinets, carts, lockers, evidence box | 1.5 s |
 | Register | 3 s |
 | Small safe, store safe, wall safe | 5 s |
-| Bookcase, shop shelf | One item or stack per pickup. Hold Use to continue. |
+| Bookcase, shop shelf | Up to three batches per shelf. Hold Use for one batch every 0.75 s. |
 | Gold cart | One bar per pickup while standing still. Hold Use to continue. |
 
 Display cases, street crates, ATMs, deposit boxes, the shipping container, the gun cabinets and the large drilled safe keep their own times. In the TestZone town no piece asks for a tool and none takes more than 5 s.
@@ -200,13 +200,13 @@ An item taken from an open window during the gesture adds a stroke. On the move 
 
 ### Shelves
 
-The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. Each pickup takes one item or stack, up to [10 000](#piles) in cash, with [the loot gesture](#the-loot-gesture) and from the bottom board up.
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. As agreed on 28 December 2026, holding Use takes three passes of 0.75 s each (2.25 s), from the bottom board up. A tap takes one pass. Divide the original stacks evenly, taking the larger batches first (10 gives 4, 3, 3). Skip empty passes. Releasing Use prevents the next pass. Resuming uses the same stock boundaries for everyone until refill. Keep the [10 000 cash cap](#piles) per pass even if the remaining cash needs extra passes. Targeted products and gold carts keep their single pickups.
 
-The server sends one message with the number of objects and takes each one when the hand gets to it (`LeaveAt` in [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h)). It then leaves the board for everybody.
+The server signals one [loot gesture](#the-loot-gesture) per batch and takes its objects at hand contact (`ShelfContact` in [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h)). It then leaves the board for everybody.
 
 Walking out of reach, firing or opening the inventory stops it, and what was taken stays taken. An item with no room in the backpack stays on the board, and smaller ones still go. An empty shelf has no caption.
 
-Books, tins and other decoration go too, and the row of a board counts as one object, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`APryorsFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
+Books, tins and other decoration go too, and each row leaves with a batch without counting towards its size, so a shelf with a single item is also emptied whole. At the end only loot that did not fit stays. They are separate rows, one for each board without loot (`APryorsFieldCache::Dress` and `Undress`), and return with the refill. So far only the TestZone shelves are dressed.
 
 The server keeps the contents and publishes only number, kind and place (`APryorsFieldCache::Expose`). `ServerEmptyShelf` runs the same checks as the window, for every item: reach, permission, alarm and space. Each item is one component, without shadow or collision, hidden beyond 18 m. Bottles, tobacco, perfume and medicine boxes have [their own models](../Assets/Environments/Interiors/ShelfGoods/README.md). Kinds without a model show the tied sack.
 

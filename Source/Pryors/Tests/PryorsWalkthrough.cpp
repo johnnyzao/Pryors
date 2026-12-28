@@ -2464,6 +2464,7 @@ namespace PryorsWalkthrough
                 FParse::Value(FCommandLine::Get(),TEXT("CurveModel="),CurveModel);
             const bool Drop=MeasureCurve && FParse::Param(FCommandLine::Get(),TEXT("CurveDrop"));
             const bool PoweredSlide=MeasureCurve && FParse::Param(FCommandLine::Get(),TEXT("CurveDrift"));
+            const bool StraightBrake=PoweredSlide && FParse::Param(FCommandLine::Get(),TEXT("DriftBrake"));
             const bool StageDriver=CornerTest || MeasureCurve;
             static float InitialYaw=0,PeakSlip=0;
             if (Now-Changed>15 || (Step>1 && Step!=6 && !Car)) return Finish(false);
@@ -2526,8 +2527,16 @@ namespace PryorsWalkthrough
                     PeakSlip=0;
                     if (Drop) Key(EKeys::W,false);
                 }
-                Key(EKeys::A,true);
-                if (Drop || PoweredSlide || !StageDriver) Key(EKeys::SpaceBar,true);
+                if (StraightBrake)
+                {
+                    Key(EKeys::W,false);
+                    Key(EKeys::S,true);
+                }
+                else
+                {
+                    Key(EKeys::A,true);
+                    if (Drop || PoweredSlide || !StageDriver) Key(EKeys::SpaceBar,true);
+                }
                 Next();
             }
             else if (Step==3 && MeasureCurve)
@@ -2543,6 +2552,7 @@ namespace PryorsWalkthrough
                 UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK curve model=%d drop=%d drift=%d peak=%.1f path=%.1f kmh=%.1f"),
                     CurveModel,int32(Drop),int32(PoweredSlide),PeakSlip,Path,Car->Speed*.036f);
                 if (Drop) return Finish(PeakSlip>25 && PeakSlip<42 && Car->Speed>=0);
+                if (StraightBrake) return Finish(PeakSlip<7 && Car->Speed>=0 && Car->Speed*.036f<80);
                 if (PoweredSlide) return Finish(PeakSlip>27 && PeakSlip<42 && Car->Speed*.036f>65);
                 if (CurveModel==APryorsCar::SternVariant) return Finish(PeakSlip<16 && Path>1);
                 if (CurveModel==APryorsCar::LamboVariant) return Finish(Path>34);
@@ -2745,8 +2755,8 @@ namespace PryorsWalkthrough
                         const FString Clip=Node ? GetNameSafe(Node->GetCurrentAsset()) : FString();
                         const double Speed=Actor->GetVelocity().Size2D();
                         UE_LOG(LogTemp,Display,TEXT("PRYORS_VIEW t=%.3f speed=%.1f clip=%s frameSec=%.3f"),SinceEquip,Speed,*Clip,Node ? Node->GetCurrentTime() : 0.f);
-                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>560)) ||
-                            (I==3 && Speed<=560) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
+                        if (!Clip.Contains(Sample.Clip) || (I==2 && (Speed<100 || Speed>PryorsLocomotion::SprintSteps)) ||
+                            (I==3 && Speed<=PryorsLocomotion::SprintSteps) || (I>=8 && I<=10 && Actor->ReloadUntil<=Actor->Clock())) return Finish(false);
                         Photo(*FString::Printf(TEXT("Motion-%02d-%s.png"),I,Sample.Name));
                         return;
                     }

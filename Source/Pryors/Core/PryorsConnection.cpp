@@ -1,4 +1,5 @@
 #include "PryorsConnection.h"
+#include "PryorsArena.h"
 #include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsSCView.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -116,7 +117,7 @@ void APryorsPlayerController::PawnLeavingGame()
 
 bool APryorsPlayerController::AdminMode() const
 {
-    return bAdminMode || PryorsAlpha::Active(GetWorld());
+    return !PryorsArena::Active(GetWorld()) && (bAdminMode || PryorsAlpha::Active(GetWorld()));
 }
 
 FPryorsAdminMenu& APryorsPlayerController::AdminMenu()

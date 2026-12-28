@@ -16,6 +16,10 @@ The converter fixes the pelvis height, the pace of the steps, the hand contacts,
 
 `Smash.bin`, the elbow through display glass, follows the same rule. `node Tools/Atelier/BakeSmash.mjs` reads the approved study in `output/preview_base/studies/glass_01`, which stays out of Git, and `python Tests/smash.py` checks the clip, the panes and the times.
 
+`Stride.bin`, the walk, run and sprint with empty hands, a long gun and a pistol, follows the same rule. `node Tools/Atelier/BakeStride.mjs` reads the approved study in `output/loco-compare`, which stays out of Git, and writes both copies. `--check` compares without writing and `python Tests/stride.py` checks the clips and the paces.
+
+`Step.bin`, the steps of a body that faces its aim, and `Leap.bin`, the jumps, follow the same rule. `node Tools/Atelier/BakeSteps.mjs` reads the approved study in `output/step-compare`, which stays out of Git, and writes both copies. `--check` compares without writing and `python Tests/steps.py` checks the clips and the times.
+
 `Hack.bin`, the Terminal at the gate device, follows the same rule. `node Tools/Atelier/BakeHack.mjs` reads the approved study in `output/bairro/portao/gesto`, which stays out of Git, and the automation test `Pryors.Animation.HackGesture` checks the clip and the times.
 
 `Boxing.json` contains world-space samples from Quaternius Universal Animation Library Standard, [UAL1_Standard.fbx](https://github.com/IAFahim/humanoid-clips/tree/c7623d3a27ae8fd0e0f89b4b7b123bfc68850c24) ([CC0](https://github.com/IAFahim/humanoid-clips/blob/c7623d3a27ae8fd0e0f89b4b7b123bfc68850c24/LICENSE.md)), takes `Punch_Jab` and `Punch_Cross`. The shoulder, elbow and wrist samples use the order in `Tools/Atelier/BakeBoxing.mjs`. Run `node Tools/Atelier/BakeBoxing.mjs` to fit the guard and two strikes to the study skeleton, or pass `--check` to verify the result. The baker writes rotation changes from the reference pose directly to `Content/Pryors/Motion/Boxing.bin`. The runtime applies them on the live driver with local blending, retains locomotion below the waist and samples contact at phase 0.45.

@@ -212,6 +212,30 @@ struct FPryorsLobbySafeProbe
             if (FApp::CanEverRender() && !PryorsFlatMap::IsOpen()) return Finish(false,TEXT("the flat map did not show"));
             if (PryorsFlatMap::IsOpen())
             {
+                UPryorsFlatMap* Page=nullptr;
+                for (TObjectIterator<UPryorsFlatMap> It;It;++It)
+                    if (It->GetWorld()==&World && It->IsInViewport()) { Page=*It; break; }
+                if (!Page || !Page->Paper || Page->Shown<1 || !Page->Map.bSpots)
+                    return Now-Since<8 || Finish(false,TEXT("destination map did not finish loading"));
+                Page->Press(EKeys::Enter);
+                if (Page->bSelected || Page->Map.Entering!=INDEX_NONE || Page->Map.Search!=PryorsWorldMap::ESearch::Calm)
+                    return Finish(false,TEXT("travel started before selecting a destination"));
+                const FGeometry& Geo=Page->GetCachedGeometry();
+                const FVector2D Size=Geo.GetLocalSize();
+                const FVector2D Pin=Page->Map.Spot[PryorsWorldMap::Twin];
+                const FVector2D Point=Geo.LocalToAbsolute(Size*.5+(Pin-FVector2D(640,360))*FMath::Min(Size.X/1280,Size.Y/720));
+                const TSet<FKey> Buttons;
+                const FPointerEvent Click(0,Point,Point,Buttons,EKeys::LeftMouseButton,0,FModifierKeysState());
+                Page->NativeOnMouseButtonDown(Geo,Click);
+                Page->NativeOnMouseButtonDown(Geo,Click);
+                if (!Page->bSelected || Page->Map.Focus!=PryorsWorldMap::Twin || Page->Map.Entering!=INDEX_NONE ||
+                    Page->Map.Search!=PryorsWorldMap::ESearch::Calm)
+                    return Finish(false,TEXT("destination click bypassed the separate entry action"));
+                Page->NativeOnMouseWheel(Geo,FPointerEvent(0,Point,Point,Buttons,EKeys::Invalid,1,FModifierKeysState()));
+                if (Page->Zoom<=1) return Finish(false,TEXT("map zoom did not respond"));
+                Page->Press(EKeys::Three);
+                if (Page->Map.Focus!=PryorsWorldMap::Home) return Finish(false,TEXT("map keyboard selection failed"));
+                UE_LOG(LogTemp,Display,TEXT("LOBBY_MAP selection and zoom PASS side=%d"),Side);
                 FString Folder;
                 if (!bDriving && FParse::Value(FCommandLine::Get(),TEXT("LobbyMapShots="),Folder))
                     FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("map%d.png"),Side),true,false);
@@ -250,6 +274,7 @@ struct FPryorsLobbyTravelProbe
     double Started=FPlatformTime::Seconds();
     int32 Model=INDEX_NONE,Coat=0,Skin=0;
     bool bRequested=false,bBoarded=false,bTraveling=false;
+    bool bSawLoading=false,bPicked=false,bEntryShot=false;
 
     static bool Finish(bool bPassed,const FString& Why)
     {
@@ -267,7 +292,19 @@ struct FPryorsLobbyTravelProbe
         const auto* State=World.GetGameState<APryorsGameState>();
         if (bTraveling)
         {
-            if (!State || !State->bCity || !PC || !Runner) return true;
+            if (!bEntryShot && State && State->bLobby && FApp::CanEverRender())
+            {
+                FString Folder;
+                if (FParse::Value(FCommandLine::Get(),TEXT("LobbyMapShots="),Folder))
+                    for (TObjectIterator<UPryorsFlatMap> It;It;++It)
+                        if (It->GetWorld()==&World && It->IsInViewport() && It->Map.Enter>=PryorsWorldMap::Confirm*.5f)
+                        {
+                            FScreenshotRequest::RequestScreenshot(Folder/TEXT("entering.png"),true,false);
+                            bEntryShot=true;
+                            break;
+                        }
+            }
+            if (!State || State->bLobby || !State->bCity || !PC || !Runner) return true;
             auto* Car=PC->GarageVehicle.Get();
             if (!Car || Car->Driver!=Runner || Runner->Ride!=Car) return true;
             if (!World.GetMapName().EndsWith(TEXT("PortoGaia"))) return Finish(false,TEXT("the chosen destination was not Porto/Gaia"));
@@ -308,10 +345,51 @@ struct FPryorsLobbyTravelProbe
             Car->UseSideDoor(0,Runner->GetActorLocation(),false);
             Car->ForceNetUpdate();
             Runner->ForceNetUpdate();
+            if (FApp::CanEverRender())
+            {
+                Lobby->OpenMap(*PC);
+                bBoarded=true;
+                return true;
+            }
             PryorsWorldMap::Open(Map,true);
             PryorsWorldMap::Key(Map,EKeys::Enter);
             UE_LOG(LogTemp,Display,TEXT("LOBBY_TRAVEL depart destination=PortoGaia car=%d coat=%d skin=%d"),Model,Coat,Skin);
             bBoarded=true;
+        }
+        if (FApp::CanEverRender())
+        {
+            UPryorsFlatMap* Page=nullptr;
+            for (TObjectIterator<UPryorsFlatMap> It;It;++It)
+                if (It->GetWorld()==&World && It->IsInViewport()) { Page=*It; break; }
+            if (!Page) return true;
+            FString Folder;
+            const bool bShots=FParse::Value(FCommandLine::Get(),TEXT("LobbyMapShots="),Folder);
+            if (Page->Shown<1)
+            {
+                if (!Page->PipasArt || !Page->PortoArt) return Finish(false,TEXT("missing travel paintings"));
+                if (Page->Shown<.4f) return true;
+                if (!bSawLoading && bShots) FScreenshotRequest::RequestScreenshot(Folder/TEXT("loading.png"),true,false);
+                bSawLoading=true;
+                return true;
+            }
+            if (!bSawLoading) return Finish(false,TEXT("map loading screen skipped"));
+            if (!Page->Map.bSpots) return true;
+            if (!bPicked)
+            {
+                Page->Press(EKeys::One);
+                bPicked=true;
+                if (bShots) FScreenshotRequest::RequestScreenshot(Folder/TEXT("choice.png"),true,false);
+                return true;
+            }
+            const FGeometry& Geo=Page->GetCachedGeometry();
+            const FVector2D Size=Geo.GetLocalSize();
+            const FVector2D Point=Geo.LocalToAbsolute(Size*.5+FVector2D(0,315)*FMath::Min(Size.X/1280,Size.Y/720));
+            const TSet<FKey> Buttons;
+            Page->NativeOnMouseButtonDown(Geo,FPointerEvent(0,Point,Point,Buttons,EKeys::LeftMouseButton,0,FModifierKeysState()));
+            if (Page->Map.Entering!=PryorsWorldMap::Twin) return Finish(false,TEXT("entry button failed"));
+            UE_LOG(LogTemp,Display,TEXT("LOBBY_TRAVEL loading and entry button PASS"));
+            bTraveling=true;
+            return true;
         }
         const auto Result=PryorsWorldMap::Tick(Map,true,Dt);
         if (Result!=PryorsWorldMap::EResult::None)

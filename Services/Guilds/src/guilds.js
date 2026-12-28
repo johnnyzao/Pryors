@@ -7,7 +7,7 @@
 
 import { b64url, encoder, json, randomId, readBody, Refusal, refuse, sha256 } from './common.js';
 import { matchRoute, playerRoute } from './progress.js';
-import { joinCity } from './cities.js';
+import { cityStatus, joinCity } from './cities.js';
 
 export { b64url };
 export const MAX_GUILD = 50;
@@ -322,6 +322,10 @@ async function route(request, env) {
     const player = await authenticate(request, env, now);
     const body = await readBody(request);
     if (path.startsWith('/v1/progress')) return playerRoute(env, method, path, player, body, now);
+    if (method === 'POST' && path === '/v1/cities/status') {
+        await limit(env, 'city-status:' + player.id, 30, 60, now);
+        return json(200, await cityStatus(env, player, body, now));
+    }
     if (method === 'POST' && path === '/v1/cities/join') {
         await limit(env, 'city:' + player.id, 20, 60, now);
         return json(200, await joinCity(env, player, body, now));

@@ -351,6 +351,212 @@ namespace Gesture11
     }
     bool IsRunClip(int32 Id) { return UseRun && (Id==Run || Id==Sprint); }
 
+    // Walk, run and sprint of every player (approved 2026-12-28): one stride per gait for each body with empty hands,
+    // a long gun and a pistol, baked by Tools/Atelier/BakeStride.mjs. Without the file the game keeps the clips above.
+    // Content/Pryors/Motion/Stride.bin: 'STRD', version 1, the Gesture 11 track names in order, then the clips
+    // (body, hands, slot, ground speed in cm/s, duration, frames, samples).
+    struct FStrideBank
+    {
+        enum : int32 { Bodies=2, Hands=3, Gaits=3, Total=Bodies*Hands*Gaits };
+        FClip Clips[Total];
+        float Speed[Total]={};
+
+        static int32 Slot(int32 Id,int32 Variant) { return Variant*Gaits+Id-Walk; }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Stride.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            uint32 Magic=0,Version=0,Bones=0,Num=0;
+            float Hz=0;
+            Reader << Magic << Version << Bones << Num << Hz;
+            if (Magic!=0x44525453 || Version!=1 || Bones!=uint32(Base.Names.Num()) || Num!=Total || Hz!=60) return false;
+            for (uint32 I=0;I<Bones;++I)
+            {
+                uint16 Length=0;
+                Reader << Length;
+                ANSICHAR Name[128]={};
+                if (!Length || Length>=sizeof(Name)) return false;
+                Reader.Serialize(Name,Length);
+                if (Reader.IsError() || FName(ANSI_TO_TCHAR(Name))!=Base.Names[I]) return false;
+            }
+            for (int32 I=0;I<Total;++I)
+            {
+                int32 Body=-1,Held=-1,Id=-1;
+                Reader << Body << Held << Id << Speed[I];
+                if (Body!=I/(Hands*Gaits) || Held!=I/Gaits%Hands || Id!=Walk+I%Gaits || !(Speed[I]>0 && Speed[I]<2000)) return false;
+                if (!ReadClip(Reader,Clips[I],Base.Width,Bones)) return false;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+    const FStrideBank* Strides=nullptr;
+    bool UseStrides=false;
+    void UpdateStrides()
+    {
+#if UE_BUILD_SHIPPING
+        constexpr bool Requested=true;
+#else
+        static TAutoConsoleVariable<int32> Enable(TEXT("Pryors.Stride"),1,
+            TEXT("Walk, run and sprint: 1 Stride.bin (approved), 0 the clips before it for comparison."));
+        const bool Requested=Enable.GetValueOnGameThread()!=0;
+#endif
+        static bool bTried=false;
+        if (!bTried)
+        {
+            bTried=true;
+            static FStrideBank Bank;
+            if (Bank.Load(Library())) Strides=&Bank;
+            UE_LOG(LogTemp,Display,TEXT("Stride: %s"),Strides ? TEXT("loaded 18 clips") : TEXT("missing or invalid"));
+        }
+        UseStrides=Requested && Strides;
+    }
+    bool IsStrideClip(int32 Id) { return Id>=Walk && Id<=Sprint; }
+    // Halfway between the paces of the walk and the run, and of the run and the sprint.
+    constexpr double RunFrom=185., SprintFrom=380.;
+
+    // The header shared by the two banks below: magic, version 1, the Gesture 11 track names in order.
+    bool ReadBank(FMemoryReader& Reader,const FLibrary& Base,uint32 Magic,int32 Total)
+    {
+        uint32 Found=0,Version=0,Bones=0,Num=0;
+        float Hz=0;
+        Reader << Found << Version << Bones << Num << Hz;
+        if (Found!=Magic || Version!=1 || Bones!=uint32(Base.Names.Num()) || Num!=uint32(Total) || Hz!=60) return false;
+        for (uint32 I=0;I<Bones;++I)
+        {
+            uint16 Length=0;
+            Reader << Length;
+            ANSICHAR Name[128]={};
+            if (!Length || Length>=sizeof(Name)) return false;
+            Reader.Serialize(Name,Length);
+            if (Reader.IsError() || FName(ANSI_TO_TCHAR(Name))!=Base.Names[I]) return false;
+        }
+        return true;
+    }
+
+    // The two back diagonals only exist in Step.bin.
+    enum : int32 { BackLeft=GroundCount, BackRight };
+
+    // Steps of a body that faces its aim (approved 2026-12-28): eight ways, slow and fast, with a grenade, a long gun
+    // and a pistol, for each body. Tools/Atelier/BakeSteps.mjs writes them and describes the file.
+    // A variant from First on is one of these sets.
+    struct FStepBank
+    {
+        enum : int32 { Bodies=2, Hands=3, Paces=2, Ways=8, Total=Bodies*Hands*Paces*Ways, First=100, Last=First+Bodies*Hands*Paces };
+        FClip Clips[Total];
+        float Speed[Total]={};
+
+        static bool Is(int32 Variant) { return Variant>=First && Variant<Last; }
+        static bool Fast(int32 Variant) { return Is(Variant) && (Variant-First)%Paces==1; }
+        static int32 Set(int32 Body,int32 Held,bool bFast) { return First+(Body*Hands+Held)*Paces+(bFast ? 1 : 0); }
+        static int32 Way(int32 Id)
+        {
+            switch (Id)
+            {
+            case Walk: case Run: return 0;
+            case Back: case RunBack: return 1;
+            case Left: return 2;
+            case Right: return 3;
+            case DiagonalLeft: return 4;
+            case DiagonalRight: return 5;
+            case BackLeft: return 6;
+            case BackRight: return 7;
+            default: return INDEX_NONE;
+            }
+        }
+        // X forward, Y right.
+        static FVector2D Direction(int32 Id)
+        {
+            constexpr double H=UE_INV_SQRT_2;
+            static const FVector2D Table[Ways]={{1,0},{-1,0},{0,-1},{0,1},{H,-H},{H,H},{-H,-H},{-H,H}};
+            const int32 W=Way(Id);
+            return W==INDEX_NONE ? FVector2D(1,0) : Table[W];
+        }
+        static int32 Slot(int32 Id,int32 Variant) { return (Variant-First)*Ways+Way(Id); }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Step.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            if (!ReadBank(Reader,Base,0x50455453,Total)) return false;
+            for (int32 I=0;I<Total;++I)
+            {
+                int32 Body=-1,Held=-1,Pace=-1,To=-1;
+                Reader << Body << Held << Pace << To << Speed[I];
+                if (((Body*Hands+Held)*Paces+Pace)*Ways+To!=I || To<0 || To>=Ways || Pace<0 || Pace>=Paces || Held<0 || Held>=Hands ||
+                    !(Speed[I]>0 && Speed[I]<2000) || !ReadClip(Reader,Clips[I],Base.Width,Base.Names.Num())) return false;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+
+    // Jumps (approved 2026-12-28): one take from the lift-off to the landing for each body, hands and pace it left the
+    // ground at. A variant from First on is one of them. The fall from a height keeps the clips of JumpGASP.bin.
+    struct FLeapBank
+    {
+        enum : int32 { Bodies=2, Hands=3, Paces=4, Total=Bodies*Hands*Paces, First=200, Last=First+Total };
+        struct FLeap
+        {
+            FClip Clip;
+            // Whether the free hand stays on the handguard, the second it touches down, the one a stride takes over
+            // from, and the phase at which the walk, the run and the sprint do.
+            bool bSupport=false;
+            float Touch=0.f, Commit=0.f, Phase[3]={};
+        } Leaps[Total];
+
+        static bool Is(int32 Variant) { return Variant>=First && Variant<Last; }
+        static int32 Set(int32 Body,int32 Held,int32 Pace) { return First+(Body*Hands+Held)*Paces+Pace; }
+        const FLeap& Of(int32 Variant) const { return Leaps[Variant-First]; }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Leap.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            if (!ReadBank(Reader,Base,0x5041454C,Total)) return false;
+            for (int32 I=0;I<Total;++I)
+            {
+                int32 Body=-1,Held=-1,Pace=-1,Support=0;
+                auto& L=Leaps[I];
+                Reader << Body << Held << Pace << Support << L.Touch << L.Commit << L.Phase[0] << L.Phase[1] << L.Phase[2];
+                if (Body!=I/(Hands*Paces) || Held!=I/Paces%Hands || Pace!=I%Paces || !ReadClip(Reader,L.Clip,Base.Width,Base.Names.Num())) return false;
+                L.bSupport=Support!=0;
+                if (!(L.Touch>0.f && L.Touch<L.Commit && L.Commit<L.Clip.Duration)) return false;
+                for (float P:L.Phase) if (!(P>=0.f && P<=1.f)) return false;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+    const FStepBank* Steps=nullptr;
+    const FLeapBank* Leaps=nullptr;
+    bool UseSteps=false, UseLeaps=false;
+    void UpdateSteps()
+    {
+#if UE_BUILD_SHIPPING
+        constexpr bool Requested=true;
+#else
+        static TAutoConsoleVariable<int32> Enable(TEXT("Pryors.Steps"),1,
+            TEXT("Aimed and grenade steps, and jumps: 1 Step.bin and Leap.bin (approved), 0 the clips before them for comparison."));
+        const bool Requested=Enable.GetValueOnGameThread()!=0;
+#endif
+        static bool bTried=false;
+        if (!bTried)
+        {
+            bTried=true;
+            static FStepBank StepBank;
+            static FLeapBank LeapBank;
+            if (StepBank.Load(Library())) Steps=&StepBank;
+            if (LeapBank.Load(Library())) Leaps=&LeapBank;
+            UE_LOG(LogTemp,Display,TEXT("Steps: %s. Leaps: %s"),Steps ? TEXT("loaded 96 clips") : TEXT("missing or invalid"),
+                Leaps ? TEXT("loaded 24 clips") : TEXT("missing or invalid"));
+        }
+        // They hand over to the strides, so they need them.
+        UseSteps=Requested && Steps && UseStrides;
+        UseLeaps=Requested && Leaps && UseStrides;
+    }
+
     std::atomic<const FGroundOverlay*> LiveGround{nullptr};
     // Locomocao A/B state for this frame, shared by every body: the toggle is global.
     bool GGround=false;
@@ -398,8 +604,11 @@ namespace Gesture11
         return bOn && LiveGround.load()!=nullptr;
     }
 
-    const FClip& ClipOf(int32 Id,bool bAlt,bool bGround=false)
+    const FClip& ClipOf(int32 Id,bool bAlt,bool bGround=false,int32 Variant=INDEX_NONE)
     {
+        if (Steps && FStepBank::Is(Variant) && FStepBank::Way(Id)!=INDEX_NONE) return Steps->Clips[FStepBank::Slot(Id,Variant)];
+        if (Leaps && FLeapBank::Is(Variant)) return Leaps->Of(Variant).Clip;
+        if (Strides && Variant!=INDEX_NONE && Variant<FStepBank::First && IsStrideClip(Id)) return Strides->Clips[FStrideBank::Slot(Id,Variant)];
         // A departing diagonal still needs its samples when switching back during a stride.
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Clips[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
@@ -412,8 +621,10 @@ namespace Gesture11
     // Source speed of a ground loop, 0 when the clip keeps the fixed Gesture 11 cadence.
     // Gesture 11 plants its feet at 507 cm/s in Run and 593 in Sprint. Run follows the capsule from there.
     // Sprint keeps its approved cadence at the 640 pace, 8% above the plant, and follows changes from it.
-    double SpeedOf(int32 Id,bool bGround)
+    double SpeedOf(int32 Id,bool bGround,int32 Variant=INDEX_NONE)
     {
+        if (Steps && FStepBank::Is(Variant) && FStepBank::Way(Id)!=INDEX_NONE) return Steps->Speed[FStepBank::Slot(Id,Variant)];
+        if (Strides && Variant!=INDEX_NONE && Variant<FStepBank::First && IsStrideClip(Id)) return Strides->Speed[FStrideBank::Slot(Id,Variant)];
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
         if (Ground && Ground->Has[Id]) return Ground->Speed[Id];
@@ -428,7 +639,7 @@ namespace Gesture11
         return Overlay ? Overlay->Air : Approved;
     }
 
-    int32 Ground(const FVector& V,bool Low,double YawRate)
+    int32 Ground(const FVector& V,bool Low,double YawRate,bool bSteps=false)
     {
         const double Speed=V.Size2D();
         if (Speed<8.)
@@ -447,15 +658,24 @@ namespace Gesture11
             return bLeft ? LowFL : LowFR;
         }
         if (Low) return FMath::Abs(V.Y)>FMath::Abs(V.X) ? (bLeft ? LowLeft : LowRight) : LowWalk;
+        if (bSteps)
+        {
+            // Eight equal sectors as well. The pace is in the variant, except forwards.
+            if (FMath::Abs(V.X)<.3826834324*Speed) return bLeft ? Left : Right;
+            if (FMath::Abs(V.Y)>=.3826834324*Speed) return V.X<0 ? (bLeft ? BackLeft : BackRight) : bLeft ? DiagonalLeft : DiagonalRight;
+            if (V.X<0) return Back;
+            return Speed>SprintFrom ? Sprint : Speed>RunFrom ? Run : Walk;
+        }
         if (FMath::Abs(V.Y)>.9*Speed) return bLeft ? Left : Right;
-        if (V.X<0) return Speed>330. ? RunBack : Back;
+        if (V.X<0) return Speed>RunFrom ? RunBack : Back;
         if (FMath::Abs(V.Y)>.38*Speed) return bLeft ? DiagonalLeft : DiagonalRight;
-        return Speed>560. ? Sprint : Speed>330. ? Run : Walk;
+        return Speed>SprintFrom ? Sprint : Speed>RunFrom ? Run : Walk;
     }
 
     bool IsGait(int32 Id)
     {
-        return (Id>=Walk && Id<=Right) || (Id!=Crouch && IsLowClip(Id)) || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack;
+        return (Id>=Walk && Id<=Right) || (Id!=Crouch && IsLowClip(Id)) || Id==DiagonalLeft || Id==DiagonalRight || Id==RunBack ||
+            Id==BackLeft || Id==BackRight;
     }
 }
 
@@ -503,7 +723,7 @@ bool FPryorsMotionPlayer::CrouchStudy() const
 
 double FPryorsMotionPlayer::Stride() const
 {
-    return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,bGroundClip).Duration : -1.;
+    return Gesture11::IsGait(Current) ? Time/Gesture11::ClipOf(Current,bAlt,bGroundClip,Variant).Duration : -1.;
 }
 
 bool FPryorsMotionPlayer::GroundedForPose(const APryorsCharacter& Actor)
@@ -531,6 +751,8 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     bAlt=Alternate();
     UpdateLow();
     UpdateRun();
+    UpdateStrides();
+    UpdateSteps();
     const double ReleaseAge=Actor.ThrowPoseAge();
     const bool bGrenade=Actor.Utility!=0 || (ReleaseAge>=0. && ReleaseAge<.6);
     GGround=GroundAlternate(PryorsConsume::RepairGASP() || bGrenade);
@@ -538,12 +760,28 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     // short fixed-rate steps need the directional mocap while carrying a grenade.
     const auto GroundFor=[bGrenade](int32 Id)
     {
-        return GGround || (bGrenade && (Id==Walk || Id==Back || Id==RunBack ||
+        return GGround || (bGrenade && !UseSteps && (Id==Walk || Id==Back || Id==RunBack ||
             Id==Left || Id==Right || Id==DiagonalLeft || Id==DiagonalRight));
     };
     const FAirTiming& Cut=TimingOf(bAlt);
-    auto ClipAt=[this,&GroundFor](int32 Id)->const FClip& {
-        return ClipOf(Id,bAlt,GroundFor(Id));
+    // Facing the aim with a weapon or a grenade, every way has its own step.
+    const bool bSteps=UseSteps && !GGround && Stance.Strafing && !Actor.bIsCrouched && (bGrenade || Stance.Hands>0);
+    const double Pace=Actor.GetVelocity().Size2D();
+    // The margin keeps a speed around the limit from swapping the two paces over and over.
+    bFastSteps=Pace>(bFastSteps ? RunFrom-15. : RunFrom);
+    bool bKeep=false;
+    // A grenade throws from the empty-handed run and sprint.
+    const auto VariantFor=[&](int32 Id)
+    {
+        if (Leap!=INDEX_NONE && (Id==Jump || Id==RunningJump)) return FLeapBank::Set(Stance.Body,bGrenade ? 0 : Stance.Hands,Leap);
+        // While a change of gait waits to be sure, the one it leaves goes on as it was.
+        if (bKeep && Id==Current && UseSteps) return Variant;
+        if (FStepBank::Way(Id)!=INDEX_NONE && (bSteps || Id==BackLeft || Id==BackRight))
+            return FStepBank::Set(Stance.Body,bGrenade ? 0 : FMath::Max(1,Stance.Hands),Id==Run || (Id!=Walk && bFastSteps));
+        return UseStrides && IsStrideClip(Id) && !GroundFor(Id) ? Stance.Body*FStrideBank::Hands+(bGrenade ? 0 : Stance.Hands) : INDEX_NONE;
+    };
+    auto ClipAt=[this,&GroundFor,&VariantFor](int32 Id)->const FClip& {
+        return ClipOf(Id,bAlt,GroundFor(Id),VariantFor(Id));
     };
 #if !UE_BUILD_SHIPPING
     // Reproduce any gallery action on the actual avatar without a gameplay trigger.
@@ -551,6 +789,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     if (IsClip(Study) && Actor.IsLocallyControlled() && Actor.GetNetMode()==NM_Standalone)
     {
         bGroundClip=GGround;
+        Variant=VariantFor(Study);
         Current=Study;
         Time=FMath::Fmod(Time+Dt,double(ClipAt(Study).Duration));
         Blend=.16;
@@ -568,52 +807,70 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     // the turn as a strafe used to cross seven clips in one reversal.
     if (!Stance.Strafing) V=FVector(Velocity.Size2D(),0,0);
     if (Stance.Mirrored) V.Y=-V.Y;
-    int32 Next=Ground(V,Actor.bIsCrouched,Stance.Mirrored ? -Rate : Rate);
+    int32 Next=Ground(V,Actor.bIsCrouched,Stance.Mirrored ? -Rate : Rate,bSteps);
     // A reversal crosses zero speed and every sector in between. Change gait only once it lasts,
     // but leave a standstill and change height at once.
     Held=Next==Wanted ? Held+Dt : 0.;
     Wanted=Next;
     const bool bLow=IsLowClip(Current);
-    if (IsGait(Current) && bLow==Actor.bIsCrouched && Held<.1) Next=Current;
+    if (IsGait(Current) && bLow==Actor.bIsCrouched && Held<.1)
+    {
+        bKeep=Next!=Current;
+        Next=Current;
+    }
     BackwardLow=UseLow ? 0. : FMath::FInterpConstantTo(BackwardLow,Next==LowWalk && V.X<0 ? 1. : 0.,double(Dt),6.25);
     double Start=0;
     bool Continuous=false;
     const bool Air=Movement->IsFalling() && !GroundedForPose(Actor);
     // A mocap loop plays at the capsule's pace, so the planted foot does not skate. Within a band:
     // past it the stride would read as a different gait.
-    const auto Tempo=[&](int32 Id,bool UseBank)
+    const auto Tempo=[&](int32 Id,bool UseBank,int32 Set)
     {
-        const double Source=IsGait(Id) ? SpeedOf(Id,UseBank) : 0.;
+        const double Source=IsGait(Id) ? SpeedOf(Id,UseBank,Set) : 0.;
         if (Source<=0.) return 1.;
+        // A step only covers its own way: braking slows it, and the opposite one retraces it until the new step wins.
+        if (FStepBank::Is(Set))
+        {
+            const FVector2D To=FStepBank::Direction(Id);
+            const double Along=(V.X*To.X+V.Y*To.Y)/FMath::Max(1.,V.Size2D());
+            return FMath::Clamp(V.Size2D()/Source,.4,1.6)*(bSteps ? FMath::Clamp(Along/.92,-1.,1.) : 1.);
+        }
         // During the direction filter and cross-fade the outgoing foot still
         // belongs to its original lateral axis. Brake to zero and retrace the
         // loaded step as the capsule reverses, even before the new loop wins.
         if (bGrenade && UseBank && (Id==Left || Id==Right))
             return FMath::Clamp((Id==Left ? -V.Y : V.Y)/Source,-2.1,2.1);
         const double Ratio=Velocity.Size2D()/Source;
-        return bGrenade && (UseBank || IsLowClip(Id)) ? FMath::Clamp(Ratio,.4,2.1) : FMath::Clamp(Ratio,.75,1.4);
+        // Reloading crouched is slower than the band of the upright strides.
+        return IsLowClip(Id) || (bGrenade && UseBank) ? FMath::Clamp(Ratio,.4,2.1) : FMath::Clamp(Ratio,.75,1.4);
     };
-    const double Cadence=Tempo(Current,bGroundClip);
-    const auto Advance=[&](int32 Id,bool Bank,double At,double RateScale)
+    const double Cadence=Tempo(Current,bGroundClip,Variant);
+    const auto Advance=[&](int32 Id,bool Bank,double At,double RateScale,int32 Set)
     {
         const double Result=At+Dt*RateScale;
         if (Result>=0. || RateScale>=0.) return Result;
-        const double Period=ClipOf(Id,bAlt,Bank).Duration;
+        const double Period=ClipOf(Id,bAlt,Bank,Set).Duration;
         return FMath::Fmod(Result,Period)+Period;
     };
-    const double Age=Advance(Current,bGroundClip,Time,Cadence);
+    const double Age=Advance(Current,bGroundClip,Time,Cadence,Variant);
     if (Movement->IsFlying()) Next=Glide;
     else if (Air)
     {
         if (!bFalling)
         {
-            bRunningJump=Velocity.Z>0 && Velocity.Size2D()>330.;
+            bRunningJump=Velocity.Z>0 && Velocity.Size2D()>RunFrom;
             bDropped=false;
+            // The running takes push forwards. Sideways, backwards and off an edge the standing one keeps the legs under.
+            Leap=!UseLeaps || GGround ? INDEX_NONE : Velocity.Z<=0. || Pace<60. || V.X<.7*Pace ? 0 :
+                Pace>SprintFrom ? 3 : Pace>RunFrom ? 2 : 1;
+            if (Leap!=INDEX_NONE) bRunningJump=Leap>=2;
         }
         // Falling past jump speed (a roof, a ledge) holds the fall loop where the library has one,
         // and that drop lands on the landing clip instead of the running jump's own touchdown.
         bDropped|=Cut.bFallLoops && Velocity.Z<-1.05*Movement->JumpZVelocity;
-        if (bRunningJump && !bDropped)
+        if (bDropped) Leap=INDEX_NONE;
+        if (Leap!=INDEX_NONE) Next=bRunningJump ? RunningJump : Jump;
+        else if (bRunningJump && !bDropped)
         {
             Next=RunningJump;
             Start=Cut.RunTakeoff;
@@ -622,6 +879,15 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         else if (Velocity.Z>0. || (Cut.bFallLoops && !bDropped)) { Next=Jump; Start=Cut.JumpTakeoff; }
         else { Next=Fall; Continuous=!Cut.bFallLoops && Current==Jump; }
     }
+    else if (bFalling && Leap!=INDEX_NONE)
+    {
+        Next=bRunningJump ? RunningJump : Jump;
+        Start=Leaps->Of(VariantFor(Next)).Touch;
+        Continuous=Next==Current;
+    }
+    // Standing, the landing plays to its end and any stride takes it early. Out of a stride it hands over at its own moment.
+    else if (Leap!=INDEX_NONE && (Current==Jump || Current==RunningJump) && FLeapBank::Is(Variant) && !Actor.bIsCrouched &&
+        Age<(Leap==0 && Next==Idle ? Leaps->Of(Variant).Clip.Duration : Leaps->Of(Variant).Commit)) Next=Current;
     else if (bFalling)
     {
         Next=bRunningJump && !bDropped ? RunningJump : Land;
@@ -629,17 +895,26 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         // Gesture 11's segments continue each other. Separate takes cross-fade, unless the same clip goes on.
         Continuous=!Cut.bFallLoops || Next==Current;
     }
-    else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || Next==Run)) Next=RunningJump;
+    else if (Current==RunningJump && Age<Cut.RunEnd && (Age<Cut.RunCommit || (Next==Run && !UseStrides))) Next=RunningJump;
     else if (Current==Land && Age<Cut.LandEnd && (Age<Cut.LandCommit || Next==Idle)) Next=Land;
     // Gesture 11's start and stop belong to its own walk; the mocap loops cross-fade straight to and from the idle.
-    else if (!GGround && !bGrenade && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
-    else if (!GGround && !bGrenade && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
-    else if (!GGround && !bGrenade && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
+    else if (!GGround && !bGrenade && !UseStrides && Next==Walk && (Current==Idle || (Current==StartStop && Age<.86))) Next=StartStop;
+    else if (!GGround && !bGrenade && !UseStrides && Next==Idle && Current==Walk) { Next=StartStop; Start=2.98; }
+    else if (!GGround && !bGrenade && !UseStrides && Next==Idle && Current==StartStop && Time>=2.98 && Age<3.84) Next=StartStop;
 
-    if (Current!=Next || bGroundClip!=GroundFor(Next) || (bFalling && !Air) || (!bFalling && Air))
+    if (Current!=Next || Variant!=VariantFor(Next) || bGroundClip!=GroundFor(Next) || (bFalling && !Air) || (!bFalling && Air))
     {
+        const bool bLeap=FLeapBank::Is(Variant), bLeaping=FLeapBank::Is(VariantFor(Next));
+        // The same moment of the jump when only the hands change. The air sets its own time below.
+        if (bLeap && bLeaping && !(bFalling && !Air)) Start=Age;
         // Carry the normalized stride across gaits, as the approved gallery does.
-        if (IsGait(Current) && IsGait(Next)) Start=Stride()*ClipAt(Next).Duration;
+        else if (IsGait(Current) && IsGait(Next)) Start=Stride()*ClipAt(Next).Duration;
+        // A jump hands over at the phase whose legs are closest to its landing, for a stride or a step of that pace.
+        else if (bLeap && !bLeaping && IsGait(Next) && !IsLowClip(Next))
+            Start=Leaps->Of(Variant).Phase[Next==Sprint ? 2 : Next==Run || (Next!=Walk && bFastSteps) ? 1 : 0]*ClipAt(Next).Duration;
+        // The strides take the running landing at the commit, each at the phase whose legs are closest to it.
+        else if (Current==RunningJump && bAlt && UseStrides && IsStrideClip(Next) && !GroundFor(Next))
+            Start=(Next==Sprint ? .22 : Next==Run ? .34 : .55)*ClipAt(Next).Duration;
         // The running landing hands over on the same foot: a sprint takes it at the commit, a run at its end.
         else if (Current==RunningJump && bAlt && !GGround && IsRunClip(Next)) Start=(Next==Sprint ? .32 : .86)*ClipAt(Next).Duration;
         // A settled gait fades out still playing. Anything else (a fade already under way, a one-shot)
@@ -655,9 +930,12 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
             const double Phase=Age/ClipOf(Current,bAlt,bGroundClip).Duration;
             Start=FMath::Frac(1.5-FMath::Frac(Phase))*ClipAt(Next).Duration;
         }
-        const bool bLive=!LowSide && IsGait(Current) && IsGait(Next) && Blend>=.16 && !Local.IsEmpty();
+        const bool bLive=!LowSide && Blend>=.16 && !Local.IsEmpty() && ((IsGait(Current) && (IsGait(Next) || bLeaping)) ||
+            (bLeap && !bLeaping && IsGait(Next)));
         bLeavingGround=bGroundClip;
         bGroundClip=GroundFor(Next);
+        LeavingVariant=Variant;
+        Variant=VariantFor(Next);
         Leaving=bLive ? Current : INDEX_NONE;
         LeavingTime=Age;
         Previous=Local;
@@ -668,15 +946,17 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     else
     {
         Time=Age;
-        if (Leaving!=INDEX_NONE) LeavingTime=Advance(Leaving,bLeavingGround,LeavingTime,bGrenade ? Tempo(Leaving,bLeavingGround) : Cadence);
+        if (Leaving!=INDEX_NONE) LeavingTime=Advance(Leaving,bLeavingGround,LeavingTime,FLeapBank::Is(LeavingVariant) ? 1. :
+            bGrenade || FStepBank::Is(LeavingVariant) || FLeapBank::Is(Variant) ? Tempo(Leaving,bLeavingGround,LeavingVariant) : Cadence,LeavingVariant);
     }
-    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipOf(Leaving,bAlt,bLeavingGround).Duration));
+    if (Leaving!=INDEX_NONE) LeavingTime=FMath::Fmod(LeavingTime,double(ClipOf(Leaving,bAlt,bLeavingGround,LeavingVariant).Duration));
     bFalling=Air;
     // The apex and touchdown must follow the actual vertical velocity, even on a ledge.
     if (Air && (Next==RunningJump || Next==Jump || Next==Fall))
     {
         const double Phase=FMath::Clamp(.5-.5*Velocity.Z/FMath::Max(1.,double(Movement->JumpZVelocity)),0.,1.);
-        if (Next==RunningJump) Time=Cut.RunTakeoff+Phase*Cut.RunSpan;
+        if (Leap!=INDEX_NONE) Time=Phase*Leaps->Of(Variant).Touch;
+        else if (Next==RunningJump) Time=Cut.RunTakeoff+Phase*Cut.RunSpan;
         else if (Next==Jump) Time=Cut.JumpTakeoff+Phase*Cut.JumpSpan;
         // A looping fall just plays on.
         else if (!Cut.bFallLoops) Time=(Phase-.5)*Cut.FallSpan;
@@ -686,6 +966,54 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     const bool OneShot=Next==Jump || (Next==Fall && !Cut.bFallLoops) || Next==Land || Next==RunningJump;
     Time=OneShot ? FMath::Min(Time,Duration) : FMath::Fmod(Time,Duration);
     Blend=FMath::Min(.16,Blend+Dt);
+    if (!Air && Current!=Jump && Current!=RunningJump) Leap=INDEX_NONE;
+
+    // Moving with a weapon, both arms carry it as the stride does. Steps without an armed clip of their own borrow the
+    // arms of the walk or the run at the same phase, and a jump keeps the ones it left the ground with.
+    const bool bStride=UseStrides && !bGrenade && Stance.Arms>0 && IsGait(Current) && !IsLowClip(Current);
+    // The jumps bring their own.
+    const bool bLeapArms=FLeapBank::Is(Variant) && !bGrenade && Stance.Hands>0;
+    const bool bAirborne=!bLeapArms && UseStrides && !bGrenade && Stance.Arms>0 && CarryClip!=INDEX_NONE &&
+        (Current==Jump || Current==Fall || Current==RunningJump || Current==Land);
+    if (bStride)
+    {
+        const int32 Id=IsStrideClip(Current) ? Current : Current==RunBack || FStepBank::Fast(Variant) ? Run : Walk;
+        const int32 Set=Stance.Body*FStrideBank::Hands+Stance.Arms;
+        const bool bLive=Id==Current && Variant==Set && Blend<.16 && Leaving!=INDEX_NONE && IsStrideClip(Leaving) &&
+            LeavingVariant!=INDEX_NONE && LeavingVariant<FStepBank::First && LeavingVariant%FStrideBank::Hands==Stance.Arms;
+        if (CarryShare>0. && !bLive && (Id!=CarryClip || Set!=CarryVariant)) { CarryFrom=CarryPose; CarryBlend=0.; }
+        CarryClip=Id;
+        CarryVariant=Set;
+        CarryTime=Stride()*ClipOf(Id,bAlt,false,Set).Duration;
+        bCarryLive=bLive;
+    }
+    else if (bLeapArms)
+    {
+        if (CarryShare>0. && (Current!=CarryClip || Variant!=CarryVariant)) { CarryFrom=CarryPose; CarryBlend=0.; }
+        CarryClip=Current;
+        CarryVariant=Variant;
+        CarryTime=Time;
+        bCarryLive=false;
+    }
+    else if (CarryClip!=INDEX_NONE)
+    {
+        if (bCarryLive) { CarryFrom=CarryPose; CarryBlend=0.; bCarryLive=false; }
+        const double End=ClipOf(CarryClip,bAlt,false,CarryVariant).Duration;
+        CarryTime+=Dt*(bAirborne ? .35 : 1.);
+        CarryTime=FLeapBank::Is(CarryVariant) ? FMath::Min(CarryTime,End) : FMath::Fmod(CarryTime,End);
+    }
+    CarryBlend=FMath::Min(.16,CarryBlend+Dt);
+    CarryShare=FMath::FInterpConstantTo(CarryShare,bStride || bAirborne || bLeapArms ? 1. : 0.,double(Dt),1./.28);
+    const bool bSupport=bLeapArms ? Leaps->Of(Variant).bSupport : (bStride || bAirborne) && Stance.Arms==1 && CarryClip!=Sprint;
+    SupportShare=FMath::FInterpConstantTo(SupportShare,bSupport ? 1. : 0.,double(Dt),1./.2);
+    // Out of sight there is nothing to ease: a draw on the run starts from the whole stride.
+    if (!Stance.Shown)
+    {
+        CarryShare=bStride || bAirborne || bLeapArms ? 1. : 0.;
+        SupportShare=bSupport ? 1. : 0.;
+        CarryBlend=.16;
+    }
+    if (CarryShare<=0.) CarryClip=INDEX_NONE;
 }
 
 bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
@@ -698,6 +1026,8 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     {
         Skeleton=&Mesh;
         Previous.Reset();
+        CarryPose.Reset();
+        CarryFrom.Reset();
         Indices.Reset();
         Pelvis=Ref.FindBoneIndex(TEXT("pelvis"));
         Spine=Ref.FindBoneIndex(TEXT("spine_01"));
@@ -751,10 +1081,10 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     Local=Ref.GetRefBonePose();
     const double Calm=bRaw || Current!=Idle ? 1. : .35;
     // The parity probe compares the original bank, before GASP overlays.
-    Data.Sample(bRaw ? Data.Clips[Current] : ClipOf(Current,bAlt,bGroundClip),Time,Indices,Pelvis,Local,Calm);
+    Data.Sample(bRaw ? Data.Clips[Current] : ClipOf(Current,bAlt,bGroundClip,Variant),Time,Indices,Pelvis,Local,Calm);
     if (bStudy)
     {
-        const FClip& Clip=ClipOf(Current,bAlt,bGroundClip);
+        const FClip& Clip=ClipOf(Current,bAlt,bGroundClip,Variant);
         const int32 J=FMath::Min(FMath::FloorToInt(Time*60.),Clip.Frames-2);
         const float* P=Clip.Data.GetData()+Data.Width*J;
         const double Alpha=FMath::Clamp((Time-P[0])/FMath::Max(1.e-8,double(P[Data.Width]-P[0])),0.,1.);
@@ -763,7 +1093,7 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     if (Blend<.16 && Leaving!=INDEX_NONE && Previous.Num()==Local.Num())
     {
         Previous=Ref.GetRefBonePose();
-        Data.Sample(ClipOf(Leaving,bAlt,bLeavingGround),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
+        Data.Sample(ClipOf(Leaving,bAlt,bLeavingGround,LeavingVariant),LeavingTime,Indices,Pelvis,Previous,Leaving!=Idle ? 1. : .35);
     }
     if (Blend<.16 && Previous.Num()==Local.Num())
     {
@@ -772,6 +1102,17 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
         {
             const FTransform Target=Local[I];
             Local[I].Blend(Previous[I],Target,Alpha);
+        }
+    }
+    if (!bRaw && CarryClip!=INDEX_NONE)
+    {
+        CarryPose=bCarryLive ? Local : Ref.GetRefBonePose();
+        if (!bCarryLive) Data.Sample(ClipOf(CarryClip,bAlt,false,CarryVariant),CarryTime,Indices,Pelvis,CarryPose);
+        if (CarryBlend<.16 && CarryFrom.Num()==CarryPose.Num())
+        {
+            const double Alpha=FMath::SmoothStep(0.,.16,CarryBlend);
+            for (int32 I=0;I<CarryPose.Num();++I)
+                CarryPose[I].SetRotation(FQuat::Slerp(CarryFrom[I].GetRotation(),CarryPose[I].GetRotation(),Alpha).GetNormalized());
         }
     }
     // The browser translates the whole rig, including IK helpers parented directly to root.
@@ -799,6 +1140,28 @@ void FPryorsMotionPlayer::ApplyUpper(const FReferenceSkeleton& Ref,TArrayView<FT
             Parts[I].SetTranslation(FMath::Lerp(Parts[I].GetTranslation(),Local[I].GetTranslation(),Share));
         Parts[I].SetRotation(FQuat::Slerp(Parts[I].GetRotation(),Local[I].GetRotation(),Weight).GetNormalized());
         Pose[I]=Parts[I]*Pose[Ref.GetParentIndex(I)];
+    }
+}
+
+void FPryorsMotionPlayer::ApplyCarry(const FReferenceSkeleton& Ref,TArrayView<FTransform> Pose,double Left,double Right) const
+{
+    if (FMath::Max(Left,Right)<=0. || !bReady || CarryPose.Num()!=Pose.Num() || Ref.GetNum()!=Pose.Num()) return;
+    static const FName Collars[]={TEXT("clavicle_l"),TEXT("clavicle_r")};
+    for (int32 Side=0;Side<2;++Side)
+    {
+        const double Weight=Side ? Right : Left;
+        const int32 Collar=Ref.FindBoneIndex(Collars[Side]);
+        if (Weight<=0. || !Pose.IsValidIndex(Collar)) continue;
+        TArray<TPair<int32,FTransform>,TInlineAllocator<48>> Parts;
+        for (int32 I=Collar;I<Pose.Num();++I)
+            if (I==Collar || Ref.BoneIsChildOf(I,Collar)) Parts.Emplace(I,Pose[I].GetRelativeTransform(Pose[Ref.GetParentIndex(I)]));
+        for (auto& Part:Parts)
+        {
+            // The fingers stay on what they hold: only the sampled joints turn.
+            if (Indices.Contains(Part.Key))
+                Part.Value.SetRotation(FQuat::Slerp(Part.Value.GetRotation(),CarryPose[Part.Key].GetRotation(),Weight).GetNormalized());
+            Pose[Part.Key]=Part.Value*Pose[Ref.GetParentIndex(Part.Key)];
+        }
     }
 }
 

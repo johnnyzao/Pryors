@@ -65,6 +65,10 @@ namespace PryorsRoad
             const bool braking=stop || pedal*u<-.08f;
             q.Burnout=lift==0 && hand && pedal>0 && Abs(u)<(q.Burnout ? 4.f : 1.8f) &&
                 Abs(spin)<(q.Burnout ? 2.2f : .45f) && (bike ? q.Load[2] : q.Load[2]+q.Load[3])>0;
+            // Blend from a straight rear lock into a powered slide. Keep
+            // burnouts, collision spins and unloaded rear axles independent.
+            const float slide=hand && pedal>0 && !bike && !q.Burnout && pit==0 && q.Load[2]+q.Load[3]>0 ?
+                Cap((u-2.f)/4.f,0.f,1.f)*Cap(Abs(rack)*3.f+Abs(v)*.5f,0.f,1.f) : 0.f;
             const float gears[]={12.4f,9.3f,6.1f};
             const float drive=braking || q.Shift>0 ? 0 : pedal*(pedal<0 ? (bike ? 1.6f : 8.f) : gears[q.Gear]*power*(1.f+.08f*lift))*
                 Cap(((pedal<0 ? tune.ReverseSpeed*.01f : top)*Abs(pedal)-Abs(u))*1.6f,0.f,1.f);
@@ -107,7 +111,9 @@ namespace PryorsRoad
                 else if (request==0) w=along;
                 const float longitudinal=Cap((w-along)/(.12f*ref),-1.f,1.f);
                 float fx=mx*longitudinal;
-                if (locked && pedal>0 && id!=7 && !bike)
+                if (slide>0 && locked)
+                    fx+=slide*(Cap(request,0.f,mx)-fx);
+                else if (locked && pedal>0 && id!=7 && !bike)
                     fx*=tandem ? .45f : .58f;
                 if (brake>0 || locked || (nose && q.Burnout))
                     fx=Cap(fx,-Abs(along)*.22f/h,Abs(along)*.22f/h);
@@ -136,6 +142,17 @@ namespace PryorsRoad
                 const float range=hand ? .8f : .23f;
                 spin=Cap(spin,target-range,target+range);
                 spin+=h*18.f*(target+rear*correction-spin);
+            }
+            if (slide>0)
+            {
+                // Slip grows when chassis yaw outruns the velocity heading.
+                // Resist only that excess, leaving countersteer free to recover.
+                const float pathRate=(u*ay-v*ax)/(u*u+v*v);
+                const float drift=Angle(v,u);
+                const float desired=-rack*Degree*35.f*Cap((u-2.f)/8.f,0.f,1.f);
+                const float target=pathRate+Cap((drift-desired)*5.f,-1.7f,1.7f);
+                if ((spin-target)*drift<0)
+                    spin=Approach(spin,target,h*24.f*slide*Cap((Abs(drift)-.20f)/.23f,0.f,1.f));
             }
             // Damp the return swing only while the rear is sliding away.
             if (!bike && id!=7 && !hand && steer==0 && spin*v<0 && q.Pit<=0)

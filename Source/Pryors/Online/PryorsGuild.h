@@ -79,6 +79,7 @@ public:
     void Dissolve();
     void FetchLaunch();
     // A place on a server with that city open. The address is empty when there is none, and the code says why.
+    void CityStatus(const FString& City,TFunction<void(int32,int32,const FString&)> Done);
     void FindCity(const FString& City,TFunction<void(const FString& Address,const FString& Code)> Done);
     virtual void Deinitialize() override;
     void DrawSocial(const struct FPryorsSocialCanvas& View);

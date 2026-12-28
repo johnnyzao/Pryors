@@ -1,4 +1,5 @@
 #include "PryorsPlayerState.h"
+#include "PryorsArena.h"
 #include "PryorsMuzzle.h"
 #include "PryorsDumpster.h"
 #include "PryorsRewind.h"
@@ -124,7 +125,7 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
     if (bRevived) return;
     if (auto* Operation=Victim.GetWorld()->GetAuthGameMode<APryorsHardcoreMode>())
         Operation->Confirmed(Victim,*Killer);
-    if (!Killer->IsBot())
+    if (!Killer->IsBot() && !PryorsArena::Active(Victim.GetWorld()))
         if (auto* PC=Cast<APryorsPlayerController>(Killer->GetController()))
             PryorsKillContracts::Record(PC->FindComponentByClass<UHeistMissions>(),*Killer,Victim,Credit);
     // A reliable, damage-free notification also covers bleed-out.
@@ -332,6 +333,12 @@ void APryorsCharacter::ConfirmOpponent_Implementation(bool bDown,bool bHead,int3
 void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
 {
     if (!Victim || Victim->Out()) return;
+    if (PryorsArena::Active(GetWorld()))
+    {
+        auto* OwnerPC=Cast<APryorsPlayerController>(Victim->GetController());
+        if (!OwnerPC || !OwnerPC->ArenaLife.Died(Victim->Clock())) return;
+        ++Victim->ArenaDeaths;
+    }
     // StandUp settles successful revivals separately.
     if (Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
     Victim->DownCredit={};
@@ -342,14 +349,14 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
         const bool bPractice=PryorsAlpha::Equips(GetWorld());
         const bool bCivilian=!bPractice && GetGameState<APryorsGameState>()->bCity &&
             Identity && Identity->Profile==PryorsCity::Civil;
-        if (!bCivilian && (PC->bHasBase || bPractice)) PC->LoseGoods(Victim,true,true);
+        if (!bCivilian && (PC->bHasBase || bPractice || PryorsArena::Active(GetWorld()))) PC->LoseGoods(Victim,true,true);
     }
     if (Holder.Get()==Victim) DropCase(false);
     Victim->ReloadUntil=Victim->EquipUntil=Victim->UseStart=0;
     const auto& Block=GetGameState<APryorsGameState>()->Block;
     if (Block) ++Block->Falls;
     Victim->StopRescue(false);
-    Victim->ReturnAt=Victim->Clock()+(Block ? 3.5 : PryorsRules::Respawn*.001);
+    Victim->ReturnAt=Victim->Clock()+(PryorsArena::Active(GetWorld()) ? 3.0 : Block ? 3.5 : PryorsRules::Respawn*.001);
     Victim->ForceNetUpdate();
 }
 void APryorsCharacter::ResetView_Implementation(FVector Place)
@@ -425,7 +432,7 @@ void APryorsCharacter::UpdateState(float Dt)
     auto* BodyMesh=GetMesh();
     auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!GS) return;
-    if (HasAuthority() && Out() && ReturnAt<=Now)
+    if (HasAuthority() && Out() && ReturnAt<=Now && !PryorsArena::Active(GetWorld()))
         GetWorld()->GetAuthGameMode<APryorsGameMode>()->ResetRunner(this);
     if (Out()!=bRagdoll || bSeated!=(Ride!=nullptr))
     {

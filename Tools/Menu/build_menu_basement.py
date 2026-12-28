@@ -179,7 +179,7 @@ def world_map():
     prop(GAME + 'Equipment/Cash/SM_CashTable', bx, by, 0, yaw=90)
     prop(ART + '/SM_MapSheet', *at(*middle, 78.1), yaw=90 + math.degrees(turn))
     # Position of each destination on the chart (T_MapPaper shows .15 to .71 by .13 to .87 of the world).
-    for name, a, b in (('Twin', .545, .52), ('Marina', .585, .405), ('Home', .255, .33), ('TestZone', .40, .70)):
+    for name, a, b in (('Twin', .545, .52), ('Marina', .585, .405), ('Home', .255, .33), ('TestZone', .40, .70), ('FFA', .33, .50)):
         x, y = ((a - .15) / .56 - .5) * width, (.5 - (b - .13) / .74) * width * 2365 / 3580
         tag = 'Map' + name
         prop(GAME + 'Art/Menu/Drum/SM_Bullet', *at(middle[0] + x * math.cos(turn) + y * math.sin(turn),

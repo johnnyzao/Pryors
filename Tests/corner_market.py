@@ -89,13 +89,22 @@ def run():
     assert "PRYORS_FIELD_PROBE seq=1 ok=1" in log(), "Test duffel unavailable"
     for name, bottles in (("shelf", 6), ("shelf2", 8)):
         position(name)
-        send("tap use", 1)
-        shot(name+"-collect")
-        deadline = time.monotonic() + 24
-        time.sleep(3)
-        after = state()
-        while after[6] > 10 and time.monotonic() < deadline:
-            time.sleep(.5)
+        if name == "shelf":
+            # Ten stacks split 4/3/3. A tap must stop before the next batch.
+            for remaining in (16, 13, 10):
+                send("tap use", 1.4)
+                after = state()
+                # Slow rendered frames can leave a batch in progress at the first sample.
+                for _ in range(6):
+                    if after[6] <= remaining:
+                        break
+                    after = state()
+                assert after[6] == remaining, after
+                if remaining == 16:
+                    shot(name+"-collect")
+        else:
+            send("use on", 2.45)
+            send("use off", .5)
             after = state()
         shot(name+"-cleared")
         assert after[3:] == (6, 4, 1, 10, 3), after

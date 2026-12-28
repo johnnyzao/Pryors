@@ -194,6 +194,7 @@ private:
     TArray<FLamp> Room;
     FLamp Key,Spot;
     FVector Places[PryorsWorldMap::PlaceCount];
+    UPROPERTY() TObjectPtr<UStaticMeshComponent> FFAPin;
     FVector Points[PryorsPhone::PointCount];
     TWeakObjectPtr<UStaticMeshComponent> Handset,Button;
     FTransform HandsetRest;

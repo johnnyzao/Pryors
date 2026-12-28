@@ -229,7 +229,7 @@ void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Ve
         Phase=0;
         return;
     }
-    const float Pace=FMath::Clamp((Speed-340.f)/340.f,0.f,1.f);
+    const float Pace=FMath::Clamp((Speed-124.f)/440.f,0.f,1.f);
     int32 Contact=INDEX_NONE;
     SinceLift+=Dt;
     if (Legs)
@@ -257,7 +257,7 @@ void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Ve
     // Non-locomotion clips may have no leg cycle.
     if (SinceLift>.48f)
     {
-        Phase+=FMath::Min(Dt,.1f)*FMath::Min(1.f,Speed/230.f)/FMath::Lerp(.45f,.29f,Pace);
+        Phase+=FMath::Min(Dt,.1f)*FMath::Min(1.f,Speed/131.f)/FMath::Lerp(.45f,.29f,Pace);
         if (Phase<1.f) return;
     }
     else if (Contact==INDEX_NONE) return;
@@ -265,8 +265,7 @@ void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Ve
     if (SinceStep<.145f) return;
     SinceStep=0;
     CanStop=true;
-    // Halfway between the run (440) and the sprint (640).
-    Play(Owner,Quiet ? Crouch : Speed>=540.f ? Sprint : Run);
+    Play(Owner,Quiet ? Crouch : Speed>=PryorsLocomotion::SprintSteps ? Sprint : Run);
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsFootProbe"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_FOOT t=%.3f foot=%d ankle=%.1f/%.1f floor=%d take=%d speed=%.1f"),

@@ -112,8 +112,8 @@ struct FSample
         const int32 I=FMath::Min(Clip.Frames-2,FMath::FloorToInt32(Frame));
         T=Frame-I;
         Width=Clip.Width;
-        const int32 Mode=Speed>440. ? 1 : 0;
-        W=Mode ? FMath::SmoothStep(440.,630.,Speed) : FMath::SmoothStep(5.,420.,Speed);
+        const int32 Mode=Speed>251. ? 1 : 0;
+        W=Mode ? FMath::SmoothStep(251.,500.,Speed) : FMath::SmoothStep(5.,240.,Speed);
         A=Clip.Data.GetData()+(Clip.Frames*Mode+I)*Width;
         B=A+Clip.Frames*Width;
     }

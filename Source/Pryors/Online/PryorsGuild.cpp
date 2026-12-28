@@ -452,6 +452,22 @@ void UPryorsGuild::Launch(const FString& Address)
     Post(FString::Printf(TEXT("/v1/squads/%s/launch"),*State.SquadId),Body);
 }
 
+void UPryorsGuild::CityStatus(const FString& City,TFunction<void(int32,int32,const FString&)> Done)
+{
+    if (!Registered()) { Done(0,0,FString()); return; }
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("city"),City);
+    Body->SetStringField(TEXT("version"),FNetworkVersion::GetProjectVersion());
+    Send(TEXT("POST"),TEXT("/v1/cities/status"),Body,[Done](int32 Code,const TSharedPtr<FJsonObject>& Json)
+    {
+        int32 Players=0,Room=0;
+        if (Code==200 && Json && Json->TryGetNumberField(TEXT("players"),Players) &&
+            Json->TryGetNumberField(TEXT("room"),Room) && Players>=0 && Players<=200 && Room>0 && Room<=200)
+            Done(Players,Room,FString());
+        else Done(0,0,Field(Json,TEXT("code")));
+    },true);
+}
+
 void UPryorsGuild::FindCity(const FString& City,TFunction<void(const FString&,const FString&)> Done)
 {
     if (!Registered()) { Done(FString(),FString()); return; }

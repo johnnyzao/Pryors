@@ -11,7 +11,7 @@ namespace PryorsSupportGrip
     FQuat ElbowFrame(const FReferenceSkeleton& Ref,int32 Hand,const FVector& Upper,const FVector& Lower,
         const FQuat& Animated,double Roll,double Weight);
     void Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
-        int32 Design,double Aim,bool bRight,bool bRaven,double Weight);
+        int32 Design,double Aim,bool bRight,bool bRaven,double Weight,double Supported=0.);
     // The K trials' own holds (PryorsTrialHands.inl): both wrists and every finger, last of all. The weapon stays.
     // Raised 0 carries it upright in the firing hand alone, 1 aims it with both.
     void Own(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
@@ -38,8 +38,9 @@ namespace PryorsSupportGrip
     // Back takes the grip that many centimetres towards the stock, with a sliding fore-end.
     // Away bows the way out of the hand by that many centimetres, clear of the near side.
     // Lift turns the arm that many degrees about its own length, so the forearm twists less.
+    // Carried is 1 while a long gun is carried low through the walk and the run, and 0 at the shoulder.
     // Miss receives how far the weapon would have to come back for the arm to reach, in centimetres.
-    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr,bool bRaven=false);
+    bool Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight=false,double Back=0.,double Away=0.,double Lift=0.,double* Miss=nullptr,bool bRaven=false,double Carried=0.);
     // Moves the hand that holds the weapon from where the shared pose has it to a stock without a pistol grip, and
     // closes its fingers there. Fist is where that hand would hold the model at Weapon (both in component space).
     void Stock(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,

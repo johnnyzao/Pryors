@@ -26,6 +26,8 @@ After compiling PryorsEditor Win64 DebugGame, run `node Tests/gesture11_arm.cjs`
 
 ## GASP run and sprint (approved on 21 December 2026)
 
+Replaced on 28 December 2026 by `Stride.bin`, described on the [locomotion page](../Locomotion.md). The game only uses these clips when that file is missing.
+
 `Content/Pryors/Motion/RunGASP.bin` replaces tracks 2 and 3 in every version. Source: Epic's Game Animation Sample (Fab, UE 5.9, Fab content licence), `M_Neutral_Run_Loop_F` and `M_Neutral_Sprint_Loop_F`. The [locomotion page](../Locomotion.md) has the behaviour.
 
 To reproduce:
@@ -35,6 +37,8 @@ To reproduce:
 
 <a id="salto-gasp-aprovado-a-18-de-dezembro-de-2026"></a>
 ## GASP jump (approved on 18 December 2026)
+
+Replaced on 28 December 2026 by `Leap.bin`, described on the [locomotion page](../Locomotion.md). The game still uses these clips for a fall from a height, and for every jump when that file is missing.
 
 The approved jump, fall and landing come from `Content/Pryors/Motion/JumpGASP.bin`: mocap from Epic's Game Animation Sample (Fab, UE 5.9, Fab content licence) adapted to the player skeleton in the same 25 tracks of Gesture 11. It replaces tracks 14, 15, 25 and 27 and brings its own timings. The standing jump and the running jump have their own descent. The looped fall only comes in when the fall exceeds the speed of the jump, and that fall ends in the landing. It is the default in all versions, including the distribution. In development, the old jump of Gesture 11 stays available only for comparison: `.\Tools\Atelier\Jump.ps1` toggles the open Live session through the MCP port, without a console (`GASP` or `Gesture11` forces one of the sides), and `Pryors.Jump 1` / `0` in the console also work.
 

@@ -467,12 +467,22 @@ void PryorsSupportGrip::Pistol(TArrayView<FTransform> Pose,const FReferenceSkele
         }
 }
 
-bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,bool bRaven)
+bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight,double Back,double Away,double Lift,double* Miss,bool bRaven,double Carried)
 {
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
     // Raven's thinner palm needs less clearance below the KA-47 handguard.
     if (Design==4 && bRaven) G.B=2.25;
+    // Carried low across the body, the hand sits further out and turns with the forearm, on the elbow's own side
+    // (approved 2026-12-28 on the KA-47). The GR-12 is held from the side and the T-45 by its upright grip already.
+    if (Carried>0. && HasHandguard(Design) && Design!=6 && Design!=PryorsTrialFit::T45)
+    {
+        // The MX7's handguard is short: the palm has no room further out.
+        G.X+=Carried*(Design==5 ? 1. : Design==4 && !bRaven ? 5. : 3.);
+        G.Yaw=FMath::Lerp(G.Yaw,bRaven ? -20. : 25.,Carried);
+        G.Roll=FMath::Lerp(G.Roll,bRaven ? 35. : 45.,Carried);
+        G.Swing=FMath::Lerp(G.Swing,bRaven ? 20. : 45.,Carried);
+    }
     // Rotate the solver frame, never the displayed weapon. The T-45 grip
     // stays at the same station when crouching or changing shoulders.
     const bool bVertical=Design==PryorsTrialFit::T45;
@@ -1025,7 +1035,7 @@ void PryorsSupportGrip::Rejoin(TArrayView<FTransform> Pose,const FReferenceSkele
 }
 
 void PryorsSupportGrip::Contacts(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
-    int32 Design,double Aim,bool bRight,bool bRaven,double Weight)
+    int32 Design,double Aim,bool bRight,bool bRaven,double Weight,double Supported)
 {
     Design=PryorsTrialFit::HandProfile(Design);
     if (Design<0 || Design>=UE_ARRAY_COUNT(FiringFits) || Weight<=0.) return;
@@ -1043,6 +1053,7 @@ void PryorsSupportGrip::Contacts(TArrayView<FTransform> Pose,const FReferenceSke
 
     // The free hand swings with the stride. Ease out only the excess lateral
     // bend, releasing this limit before the hand takes the fore-end.
+    Aim=FMath::Max(Aim,Supported);
     if (Aim>=.25) return;
     const int32 Wrist=Ref.FindBoneIndex(bRight ? TEXT("hand_l") : TEXT("hand_r"));
     const int32 Thumb=Ref.FindBoneIndex(bRight ? TEXT("thumb_01_l") : TEXT("thumb_01_r"));

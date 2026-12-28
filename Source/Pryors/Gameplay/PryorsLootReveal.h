@@ -53,6 +53,21 @@ namespace PryorsLootReveal
     // the number of objects asks for, and goes back. Rest and Shut are parts of a cycle, from one reach to the next.
     inline constexpr double ReachIn=.40, ReachCycle=.75, ReachOut=.46, ReachRest=.48, ReachShut=.485;
     inline constexpr int MostStrokes=4;
+    // Stop at the next third of the original stock, even after an interrupted pickup.
+    constexpr int ShelfBatch(int Full,int Left)
+    {
+        const int Taken=Full-Left;
+        for (int Pass=1;Pass<=3;++Pass)
+        {
+            const int End=(Full*Pass+2)/3;
+            if (End>Taken) return End-Taken;
+        }
+        return 0;
+    }
+    constexpr double ShelfContact(int Index,int Count)
+    {
+        return ReachIn+.04+.15*Index/Count;
+    }
     constexpr int ReachStrokes(int Count) { return Count<4 ? 1 : Count>=3*MostStrokes ? MostStrokes : (Count+2)/3; }
     constexpr double ReachLength(int Strokes) { return ReachIn+(Strokes-ReachRest)*ReachCycle+ReachOut; }
     // The hand shuts at the bag for the last time: the collection is over and only the way back is left.
@@ -66,7 +81,7 @@ namespace PryorsLootReveal
     {
         const int Strokes=ReachStrokes(Count), Stroke=I*Strokes/Count;
         const int First=FirstOf(Stroke,Count), Share=FirstOf(Stroke+1,Count)-First;
-        return ReachIn+.04+Stroke*ReachCycle+.15*(I-First)/Share;
+        return ShelfContact(I-First,Share)+Stroke*ReachCycle;
     }
 
     // A pile is only taken while the runner stands still.

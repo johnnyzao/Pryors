@@ -44,6 +44,21 @@ static double Run(int Count,double Interval,double Frame,int StagesCount=1)
 
 int main(int Count,char** Args)
 {
+    static_assert(ReachCycle==.75 && ShelfBatch(10,10)==4 && ShelfBatch(10,6)==3 && ShelfBatch(10,3)==3);
+    for (int Full=1;Full<=80;++Full)
+    {
+        int Left=Full;
+        for (int Pass=0;Pass<3 && Left;++Pass)
+        {
+            const int Batch=ShelfBatch(Full,Left);
+            CHECK(Batch>0 && Batch<=Left);
+            for (int I=0;I<Batch;++I) CHECK(ShelfBatch(Full,Left-I)==Batch-I);
+            CHECK(ShelfContact(Batch+4,Batch+5)<ReachCycle);
+            Left-=Batch;
+            CHECK(Left==Full-((Pass+1)*Full+2)/3);
+        }
+        CHECK(!Left && !ShelfBatch(Full,0));
+    }
     // Pairs "model shape" read from the furniture itself.
     for (int I=1;I+1<Count;I+=2) CHECK(int(Shape(std::atoi(Args[I])))==std::atoi(Args[I+1]));
 

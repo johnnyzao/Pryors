@@ -1,4 +1,5 @@
 #include "PryorsHUD.h"
+#include "PryorsArena.h"
 #include "PryorsDumpster.h"
 #include "PryorsSettings.h"
 #include "PryorsOrbit.h"
@@ -527,6 +528,19 @@ void APryorsHUD::DrawHUD()
     {
         // In the place of the knocked state, which comes before it.
         const FHUDPen Pen=PryorsPrompt::Pen(Board);
+        if (PryorsArena::Active(World) && Now>=P->ReturnAt)
+        {
+            const FString Key=PryorsKeys::Name(EPryorsAction::Use);
+            const FString Other=PryorsText::Show(TEXT("Space"));
+            const FString Repeat=PryorsText::Show(TEXT("Repeat last kit"));
+            const FString Return=PryorsText::Show(TEXT("Return to vendor"));
+            const float Span=PryorsPrompt::Held(Pen,0,0,Key,Repeat,false)+30;
+            const float Left=(W/Pen.Scale-Span-PryorsPrompt::Held(Pen,0,0,Other,Return,false))*.5f;
+            const float Top=H/Pen.Scale*.5f+77;
+            PryorsPrompt::Held(Pen,Left,Top,Key,Repeat,true,false);
+            PryorsPrompt::Held(Pen,Left+Span,Top,Other,Return,true,false);
+            return;
+        }
         PryorsNotice::Show(Pen,PryorsNotice::EKind::Info,PryorsText::Show(TEXT("Down"))+TEXT(" / ")+
             PryorsText::Show(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now))))),
             W/Pen.Scale*.5f,H/Pen.Scale*.5f+77);
