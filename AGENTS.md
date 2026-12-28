@@ -21,6 +21,16 @@ Decided by the player on 26 December 2026. These rules replace every older title
 - No other mark, coin, mask or wordmark represents the game. The opening is the [painted wall](Docs/Identity/Entry.md), approved on 26 December 2026.
 - Do not place the brand on a screen that has not been redrawn. A screen gets a new design, with an approved preview, or stays as it is.
 
+## No other games
+
+Decided by the player on 28 December 2026. Mandatory for every agent and subagent, with no exceptions.
+
+- Never name, link, quote or compare with another game, its mods, servers, tools, data or fan pages. This covers code, comments, tests, documents, skills, assets, file names, prompts, previews, commit messages, tags and release notes.
+- Never bring in files, sounds, models, textures, values, curves or keys taken from another game, not even to measure them inside the project.
+- Describe the result PRYORS wants, in its own words and with its own numbers. If the player mentions a game in the conversation, write down only the decision.
+- Before every commit run `python -B Tests/foreign_names.py`. It must pass. If a name is missing from it, add its digest, never the name.
+- If one slips in, tell the player before pushing. A later commit does not remove it from the history.
+
 ## Required reading per task
 
 These pages are part of the project instructions for every agent. For queries that execute nothing, answer directly if the request is fully settled by the rules on this page and the data provided. This exemption does not apply to open decisions, approvals, changes, deliveries or validations. In all other cases, read the applicable pages in full before acting, including those for areas affected indirectly. Group independent reads into one call and reuse pages already read if they are still current. Combine the rules of all the areas involved. If a page is missing, recover it before the work that depends on it. Paths in code are relative to the project root.
