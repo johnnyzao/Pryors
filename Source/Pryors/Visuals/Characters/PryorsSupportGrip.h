@@ -38,6 +38,9 @@ namespace PryorsSupportGrip
     // Weapon is where the model is; Fist is where the right hand would hold that model (both in component space).
     void Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,const FTransform& Fist,
         const FVector& Knob,double Roll,double Weight);
+    // After is negative outside the return from a completed reload. Passing tracks the free hand on the shot bolt.
+    void LowAWX(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+        bool bRight,bool bRavenHands,double Lean,double Focus,double Phase,double After,double Passing);
     // Shares the turn of a finished hand with its forearm, so the wrist keeps its width.
     void ReleaseArms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,TConstArrayView<FTransform> Displayed,double Dt);
     void SweepHands(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,

@@ -641,6 +641,212 @@ void PryorsSupportGrip::Bolt(TArrayView<FTransform> Pose,const FReferenceSkeleto
     ShareTwist(Pose,Ref,Mid,Hand);
 }
 
+// Only the moving crouch needs this fit. Keep the approved carry, firing grip and bolt contacts
+// at the ends of the blends. Distances are centimetres in the weapon frame, angles in degrees.
+void PryorsSupportGrip::LowAWX(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,
+    bool bRight,bool bRavenHands,double Lean,double Focus,double Phase,double After,double Passing)
+{
+    const double Side=bRight ? 1. : -1.;
+    const bool Reloading=Phase<1.;
+    const double LoadShare=Reloading ? FMath::SmoothStep(0.,.016,Phase) :
+        (After>=0. ? 1.-FMath::SmoothStep(.22,.27,After) : 0.);
+    const double Between=FMath::SmoothStep(0.,.17,Focus)*(1.-FMath::SmoothStep(.75,.97,Focus));
+    const double LeverHand=Reloading && bRight ? FMath::SmoothStep(.67,.698,Phase)-FMath::SmoothStep(.955,1.,Phase) : 0.;
+    const double GripShare=Lean*FMath::Lerp(Between,1.,LoadShare)*(1.-LeverHand);
+    const int32 Top=Ref.FindBoneIndex(bRight ? TEXT("upperarm_r") : TEXT("upperarm_l"));
+    const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
+    const int32 End=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
+    if (GripShare>0. && Pose.IsValidIndex(Top) && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(End))
+    {
+        // Seat the palm around the handle before solving the elbow. Do not turn the
+        // forearm under a fixed wrist. Its twist is shared once, after both arms.
+        const double Raise=FMath::SmoothStep(.28,.62,Focus);
+        FVector Offset=FMath::Lerp(FVector(3.1,1.5,.1),FVector(3.3,.8,.1),Raise);
+        FVector Degrees=FMath::Lerp(FVector(-3.,30.,-28.),FVector(7.,28.,-13.),Raise);
+        double Elbow=FMath::Lerp(3.,13.,Raise);
+        if (LoadShare>0.)
+        {
+            const double AtMagazine=FMath::SmoothStep(.041,.055,Phase);
+            const double Return=bRight ? FMath::SmoothStep(.85,.96,Phase) : FMath::SmoothStep(.134,.165,After);
+            const double Exit=FMath::SmoothStep(.11,.18,After);
+            // Close the fingers around the grip for the exchange, then clear the stock before the bolt.
+            const double Exchange=AtMagazine*(1.-FMath::SmoothStep(.55,.665,Phase));
+            Offset=FMath::Lerp(FVector(3.3,1.65,-1.45),FVector(-1.8,2.8,.2),Exchange);
+            Degrees=FMath::Lerp(FVector(10.,15.,-16.),FVector(-4.,-16.+Exchange,-17.),AtMagazine);
+            Elbow=FMath::Lerp(36.,-14.,AtMagazine);
+            Degrees=FMath::Lerp(Degrees,FMath::Lerp(FVector(7.,18.,-24.),FVector(7.,13.,-16.),Exit),Return);
+            Elbow=FMath::Lerp(Elbow,(bRight ? 7. : 15.)*Exit,Return);
+            if (!bRight)
+                Elbow-=21.*FMath::SmoothStep(.075,.12,After)*(1.-Return);
+        }
+        Offset.Y*=Side;
+        const FQuat Local=FQuat(FVector::UpVector,FMath::DegreesToRadians(Side*Degrees.Z))*
+            FQuat(FVector::RightVector,FMath::DegreesToRadians(Degrees.Y))*
+            FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Side*Degrees.X));
+        const FQuat Frame=Weapon.GetRotation();
+        const FQuat Turn=Frame*FQuat::Slerp(FQuat::Identity,Local,GripShare)*Frame.Inverse();
+        const FTransform Wrist=Pose[End];
+        const FVector Pivot=Weapon.GetLocation();
+        const FVector Goal=Pivot+Turn.RotateVector(Wrist.GetLocation()-Pivot)+Weapon.TransformVectorNoScale(Offset)*GripShare;
+        Reach(Pose,Ref,Top,Mid,End,Goal,Elbow*GripShare*Side);
+        TurnBranch(Pose,Ref,End,(Turn*Wrist.GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized());
+    }
+
+    // Clear the stock as the rifle rises on the left. The collar draws back first so
+    // the elbow can pass behind the butt while the palm slides along the underside.
+    if (!bRight && After>0. && After<14./60. && Pose.IsValidIndex(Top) && Pose.IsValidIndex(Mid) && Pose.IsValidIndex(End))
+    {
+        // Additive keys in rifle space, sampled at 60 Hz. Keep the original motion at both ends.
+        struct FReturnKey { FVector Shoulder, Elbow, Wrist, Rotation; };
+        static const FReturnKey Keys[]={
+            {{0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}},
+            {{0.01, 0.00, -0.19}, {-1.37, 0.31, -0.57}, {-1.22, 0.20, -0.73}, {2.46, 1.00, -4.84}},
+            {{-0.25, 0.14, -0.58}, {-3.36, 0.32, -1.08}, {-2.81, 0.33, -1.38}, {3.35, 6.09, -6.54}},
+            {{-1.37, 0.62, -1.58}, {-7.37, -2.40, -0.12}, {-5.44, 0.04, -1.58}, {4.01, 10.29, -7.30}},
+            {{-1.49, 1.84, -2.87}, {-9.93, -3.82, 2.40}, {-8.32, -0.46, -1.02}, {2.90, 17.45, -3.75}},
+            {{-5.66, 2.38, -1.30}, {-13.77, -11.14, 9.17}, {-10.34, -1.58, 1.85}, {1.13, 24.82, 0.13}},
+            {{-3.25, 0.95, 1.37}, {-10.15, -19.33, 13.86}, {-8.59, -2.47, 4.48}, {0.12, 33.32, 5.55}},
+            {{-1.02, 0.04, 1.37}, {-4.65, -22.07, 15.03}, {-5.14, -3.27, 5.80}, {-0.75, 40.73, 11.38}},
+            {{0.03, -0.07, 0.55}, {3.73, -15.99, 10.75}, {-1.10, -1.83, 2.23}, {-0.80, 34.97, 7.71}},
+            {{0.07, -0.01, 0.01}, {5.40, -7.32, 2.86}, {0.40, -0.53, -1.36}, {0.32, 28.29, 7.04}},
+            {{-0.11, -0.07, 0.00}, {4.04, -5.35, 1.02}, {0.91, -0.21, -1.31}, {-0.07, 26.53, 7.46}},
+            {{-0.42, -0.07, -0.11}, {2.39, -3.41, 0.46}, {0.73, -0.22, -0.97}, {0.85, 21.14, 6.31}},
+            {{0.03, 0.00, -0.05}, {0.85, -1.38, 0.40}, {0.36, -0.34, -0.54}, {-0.57, 14.30, 5.02}},
+            {{0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}, {0.00, 0.00, 0.00}},
+        };
+        const int32 Collar=Ref.GetParentIndex(Top);
+        const double Sample=After*60.-1.;
+        if (Sample>0. && Sample<UE_ARRAY_COUNT(Keys)-1 && Pose.IsValidIndex(Collar))
+        {
+            const int32 I=FMath::FloorToInt(Sample);
+            const auto Curve=[&](FVector FReturnKey::*Field)
+            {
+                const FVector A=Keys[I].*Field, B=Keys[I+1].*Field;
+                const FVector Start=I>0 ? (B-Keys[I-1].*Field)*.5 : FVector::ZeroVector;
+                const FVector EndTangent=I+2<UE_ARRAY_COUNT(Keys) ? (Keys[I+2].*Field-A)*.5 : FVector::ZeroVector;
+                return FMath::CubicInterp(A,Start,B,EndTangent,Sample-I)*Lean;
+            };
+            const FVector Base=Pose[Collar].GetLocation(), Upper=Pose[Top].GetLocation()-Base;
+            const FVector Pole=Pose[Mid].GetLocation()+Weapon.TransformVectorNoScale(Curve(&FReturnKey::Elbow));
+            const FTransform Hand=Pose[End];
+            const FVector Goal=Hand.GetLocation()+Weapon.TransformVectorNoScale(Curve(&FReturnKey::Wrist));
+            const FVector Lift=Upper+Weapon.TransformVectorNoScale(Curve(&FReturnKey::Shoulder));
+            TurnBranch(Pose,Ref,Collar,FQuat::FindBetweenVectors(Upper,Lift));
+            const FVector Origin=Pose[Top].GetLocation(), Axis=(Goal-Origin).GetSafeNormal();
+            const FVector From=FVector::VectorPlaneProject(Pose[Mid].GetLocation()-Origin,Axis).GetSafeNormal();
+            const FVector To=FVector::VectorPlaneProject(Pole-Origin,Axis).GetSafeNormal();
+            const double Swing=FMath::Atan2(FVector::DotProduct(Axis,FVector::CrossProduct(From,To)),FVector::DotProduct(From,To));
+            Reach(Pose,Ref,Top,Mid,End,Goal,FMath::RadiansToDegrees(Swing));
+            const FVector Degrees=Curve(&FReturnKey::Rotation);
+            const FQuat Local=FQuat(FVector::UpVector,FMath::DegreesToRadians(Degrees.Z))*
+                FQuat(FVector::RightVector,FMath::DegreesToRadians(Degrees.Y))*FQuat(FVector::ForwardVector,FMath::DegreesToRadians(Degrees.X));
+            const FQuat Turn=Weapon.GetRotation()*Local*Weapon.GetRotation().Inverse();
+            TurnBranch(Pose,Ref,End,(Turn*Hand.GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized());
+        }
+    }
+
+    // Route the supporting palm outside the receiver on the way to and from the bolt.
+    FVector Travel=FVector::ZeroVector;
+    if (LoadShare<=0. && Focus>0.)
+    {
+        const double LiftOff=4.*Passing*(1.-Passing);
+        const double Below=(1.-FMath::SmoothStep(.90,1.,Focus))*FMath::SmoothStep(.55,.85,Focus);
+        Travel=FVector(0.,LiftOff,-5.*LiftOff-3.*Below);
+    }
+    else if (LoadShare>0.)
+    {
+        const double Free=FMath::SmoothStep(.955,.995,Phase)*(1.-FMath::SmoothStep(.04,.12,After));
+        if (bRight)
+        {
+            const double Seated=FMath::SmoothStep(.71,.78,Phase)*(1.-FMath::SmoothStep(.95,1.,Phase));
+            Travel=FVector(0.,-5.*Free,-5.*Free-(bRavenHands ? .4 : 1.2)*Seated);
+        }
+        else
+        {
+            const double ReachOut=FMath::SmoothStep(.68,.73,Phase)*(1.-FMath::SmoothStep(.75,.79,Phase));
+            Travel=FVector(0.,9.*ReachOut+11.*Free,-2.*ReachOut-5.*Free);
+        }
+    }
+    if (!Travel.IsNearlyZero())
+    {
+        const int32 Shoulder=Ref.FindBoneIndex(bRight ? TEXT("upperarm_l") : TEXT("upperarm_r"));
+        const int32 Bend=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_l") : TEXT("lowerarm_r"));
+        const int32 Palm=Ref.FindBoneIndex(bRight ? TEXT("hand_l") : TEXT("hand_r"));
+        if (!Pose.IsValidIndex(Shoulder) || !Pose.IsValidIndex(Bend) || !Pose.IsValidIndex(Palm)) return;
+        const FTransform Hand=Pose[Palm];
+        Reach(Pose,Ref,Shoulder,Bend,Palm,Hand.GetLocation()+Weapon.TransformVectorNoScale(Travel)*Lean,0.);
+        TurnBranch(Pose,Ref,Palm,(Hand.GetRotation()*Pose[Palm].GetRotation().Inverse()).GetNormalized());
+    }
+    // Keep the elbow plane stable while the arm folds back to the pouch. Rolling
+    // around the upper arm leaves the elbow, forearm and magazine in place.
+    if (Reloading && bRight && Phase>.20 && Phase<.64)
+    {
+        const int32 Collar=Ref.FindBoneIndex(TEXT("clavicle_l"));
+        const int32 Upper=Ref.FindBoneIndex(TEXT("upperarm_l"));
+        const int32 Lower=Ref.FindBoneIndex(TEXT("lowerarm_l"));
+        if (Pose.IsValidIndex(Collar) && Pose.IsValidIndex(Upper) && Pose.IsValidIndex(Lower))
+        {
+            const FQuat Rest=Pose[Collar].GetRotation()*Ref.GetRefBonePose()[Upper].GetRotation();
+            const FVector Axis=(Pose[Lower].GetLocation()-Pose[Upper].GetLocation()).GetSafeNormal();
+            FQuat Swing,Twist;
+            (Pose[Upper].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
+            const double Mix=Lean*FMath::SmoothStep(.20,.29,Phase)*(1.-FMath::SmoothStep(.55,.64,Phase));
+            const FQuat Unwind=FQuat::Slerp(FQuat::Identity,Twist.Inverse(),Mix).GetNormalized();
+            Pose[Upper].SetRotation((Unwind*Pose[Upper].GetRotation()).GetNormalized());
+            for (const FName Name:{FName(TEXT("upperarm_twist_01_l")),FName(TEXT("upperarm_twist_02_l"))})
+            {
+                const int32 Bone=Ref.FindBoneIndex(Name);
+                if (Pose.IsValidIndex(Bone)) Pose[Bone].SetRotation((Unwind*Pose[Bone].GetRotation()).GetNormalized());
+            }
+        }
+    }
+
+    // Roll the forearm under the finished palm. Keep the grip, fingers and line of fire fixed.
+    const double Carry=FMath::SmoothStep(.94,.99,FMath::Abs(Weapon.GetUnitAxis(EAxis::X).Z));
+    for (const bool Right:{false,true})
+    {
+        const double Blend=Lean*(1.-Carry)*(After<0. ? 1. : 1.-FMath::SmoothStep(.03,.095,After));
+        if (Blend<=0.) continue;
+        const int32 Fore=Ref.FindBoneIndex(Right ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));
+        const int32 Palm=Ref.FindBoneIndex(Right ? TEXT("hand_r") : TEXT("hand_l"));
+        const int32 Thumb=Ref.FindBoneIndex(Right ? TEXT("thumb_01_r") : TEXT("thumb_01_l"));
+        const int32 Middle=Ref.FindBoneIndex(Right ? TEXT("middle_01_r") : TEXT("middle_01_l"));
+        if (!Pose.IsValidIndex(Fore) || !Pose.IsValidIndex(Palm) || !Pose.IsValidIndex(Thumb) || !Pose.IsValidIndex(Middle)) continue;
+        const auto& Bind=Ref.GetRefBonePose();
+        const FQuat Rest=Pose[Fore].GetRotation()*Bind[Palm].GetRotation();
+        const FVector Axis=(Pose[Palm].GetLocation()-Pose[Fore].GetLocation()).GetSafeNormal();
+        const FVector Normal=FVector::CrossProduct(Axis,Rest.RotateVector(Bind[Thumb].GetLocation())).GetSafeNormal();
+        const int32 Metacarpal=Ref.GetParentIndex(Middle);
+        const FVector Knuckle=(Metacarpal==Palm ? Bind[Middle].GetLocation() :
+            Bind[Metacarpal].TransformPosition(Bind[Middle].GetLocation())).GetSafeNormal();
+        const FVector Finger=Pose[Palm].GetRotation().RotateVector(Knuckle);
+        const double Neutral=FMath::Asin(FVector::DotProduct(Rest.RotateVector(Knuckle),Normal));
+        const double Y=FVector::DotProduct(Finger,Normal), Z=FVector::DotProduct(Finger,FVector::CrossProduct(Axis,Normal));
+        const FQuat Relative=(Pose[Palm].GetRotation()*Rest.Inverse()).GetNormalized();
+        const double Twist=FMath::UnwindRadians(2.*FMath::Atan2(FVector::DotProduct(FVector(Relative.X,Relative.Y,Relative.Z),Axis),Relative.W));
+        const double Limit=FMath::DegreesToRadians(92.);
+        double Angle=Twist-FMath::Clamp(Twist,-Limit,Limit);
+        const double SideAngle=FMath::Asin(FMath::Clamp(Y*FMath::Cos(Angle)+Z*FMath::Sin(Angle),-1.,1.))-Neutral;
+        const double Range=FMath::DegreesToRadians(Reloading && Right && bRight && Phase>.68 && Phase<.79 ? 24.7 : 23.);
+        if (FMath::Abs(SideAngle)>Range)
+        {
+            const double Projected=FMath::Sqrt(Y*Y+Z*Z);
+            const double Aim=FMath::Sin(Neutral+FMath::Sign(SideAngle)*Range);
+            const double Centre=FMath::Atan2(Z,Y);
+            const double Radius=FMath::Acos(FMath::Clamp(Aim/FMath::Max(.0001,Projected),-1.,1.));
+            const double A=FMath::UnwindRadians(Centre+Radius), B=FMath::UnwindRadians(Centre-Radius);
+            const auto Cost=[&](double Roll)
+            {
+                const double Bias=!Reloading && bRight==Right ? (Right ? -.6 : .6) : 0.;
+                return FMath::Abs(Roll-Bias)+4.*FMath::Max(0.,FMath::Abs(Twist-Roll)-Limit);
+            };
+            Angle=Cost(A)<Cost(B) ? A : B;
+        }
+        if (FMath::Abs(Angle)>.0001)
+            Pose[Fore].SetRotation((FQuat(Axis,FMath::Clamp(Angle,-1.15,1.15)*Blend)*Pose[Fore].GetRotation()).GetNormalized());
+    }
+}
+
 void PryorsSupportGrip::Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight)
 {
     const int32 Mid=Ref.FindBoneIndex(bRight ? TEXT("lowerarm_r") : TEXT("lowerarm_l"));

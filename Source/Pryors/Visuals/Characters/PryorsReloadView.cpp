@@ -4,6 +4,7 @@
 #include "PryorsShipyard.h"
 #include "PryorsFpsRules.h"
 #include "PryorsBodyMesh.h"
+#include "GameFramework/Character.h"
 #include "Materials/MaterialInterface.h"
 
 namespace
@@ -403,10 +404,25 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     if (Drop)
     {
         if (LastPhase<Release || Phase<LastPhase)
+        {
             DropStart=Design==AWX ? (bCarried ? Carrier->Mag().Part : PryorsMag::Well(Release))*Model.GetComponentTransform() : Model.GetComponentTransform();
+            // A moving crouch folds the firing forearm under the well. Cast the empty
+            // magazine past it and keep the release velocity fixed in world space.
+            DropVelocity=FVector::ZeroVector;
+            if (Design==AWX && bCarried)
+            {
+                const auto* Character=Cast<ACharacter>(Carrier->GetOwner());
+                if (Character && Character->bIsCrouched)
+                {
+                    const double Moving=FMath::SmoothStep(5.,45.,Character->GetVelocity().Size2D());
+                    const double Side=2.*Carrier->HandMirror()-1.;
+                    DropVelocity=Model.GetComponentTransform().TransformVectorNoScale(FVector(170.,130.*Side,0.))*Moving-FVector::UpVector*(65.*Moving);
+                }
+            }
+        }
         const auto Start=Design==AWX ? FVector::ZeroVector : Pivot+PullOffset;
         const auto Offset=Design==MX7 ? FVector(7,-55,-13) : Design==AWX ? FVector(6,0,-44) : FVector(8,-26,-44);
-        const auto Point=DropStart.TransformPosition(Start+Offset*Fall)-FVector(0,0,475*Fall*Fall);
+        const auto Point=DropStart.TransformPosition(Start+Offset*Fall)+DropVelocity*(1.32*Fall)-FVector(0,0,475*Fall*Fall);
         const auto Turn=DropStart.GetRotation()*FRotator((Design==AWX ? 0. : -5.)+Fall*210,Fall*95,Fall*153.).Quaternion();
         const auto Scale=Design==MK4A || Design==MX7 || Design==GR12 || Design==VX9 ?
             DropStart.GetScale3D() : FVector::OneVector;

@@ -114,6 +114,7 @@ private:
     TWeakObjectPtr<UStaticMeshComponent> Fixed,Piece,Loose,Insert,Brass,Style;
     FTransform StyleBind=FTransform::Identity;
     FTransform DropStart=FTransform::Identity;
+    FVector DropVelocity=FVector::ZeroVector;
     int32 Current=INDEX_NONE;
     float LastPhase=-1;
 };

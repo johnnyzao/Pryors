@@ -1244,7 +1244,7 @@ static const double* StockHoldValues(int32 Design)
         {1.,1.5,0.,4., 6.,3.,1.,3., -2.5,10.5,0., .1,.35, 0., 6.,45., 29.37,-3.09,8.38}, // MK4-A
         {},
         {6.,4.,1.,0., 7.5,4.,1.,0., -6.,5.5,0., .1,.35, 0., 4.,60., 32.2,-3.93,-4.63}, // R-880
-        {}, // AWX
+        {8.5,3.,1.,0., 17.,5.,3.,0., -5.,10.,0., .1,.35, 1., 4.,60., 28.61,-3.59,2.1}, // AWX
         {4.5,2.5,1.,0., 8.5,4.,1.,0., -2.5,10.5,0., .1,.35, 0., 6.,45., 27.15,-3.06,1.91}, // KA-47
         {0.,0.,0.,0., 0.,0.,0.,0., -2.5,5.5,0., .1,.35, 0., 1.5,45., 12.7,-4.04,3.18}, // MX7
         {1.,.5,0.,0., 5.,3.,1.,0., -2.5,9.,0., .1,.35, 0., 4.,45., 31.59,-5.45,9.48}, // GR-12
@@ -1794,7 +1794,7 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
     }
     // Walking crouched the chest leans over 70 degrees and the shoulder behind it takes the stock into the body. The
     // weapon goes ahead of the chest and the support hand slides back to reach it. Standing crouched leans about 32.
-    static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{10.,6.,4.},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide
+    static constexpr double Clear[][3]={{10.,7.,7.3},{},{6.,5.,3.},{},{8.,6.,5.},{6.,5.,4.},{9.,8.,10.},{7.,5.,5.}}; // forward, down, slide. The AWX has its own below
     if (Design>=0 && Design<UE_ARRAY_COUNT(Clear))
     {
         const double Bow=LowLean(Pose,Ref)*Weight*FMath::SmoothStep(0.,1.,double(ShootWeight));
@@ -1829,6 +1829,44 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
             Shift.Y=FMath::Lerp(Shift.Y,Ahead,Path);
         }
     }
+    // The AWX's stock is the longest and reaches the chest and the upper arm, so it needs more than a shift: the chest
+    // turns level until the support shoulder leads by Blade, that collarbone comes forward for the straight support arm
+    // and the firing elbow swings about the line from shoulder to wrist. A reload has its own hold, and the right hand
+    // needs another to work the bolt.
+    double Swing=0.;
+    if (Design==PryorsBolt::Design)
+    {
+        struct FHold { double Ahead, Down, Slide, Collar, Elbow, Aside, Blade; }; // cm and degrees
+        static constexpr FHold Aim={6.,9.5,2.,42.,24.,2.3,31.}, Refill={-3.,-4.,0.,30.,-30.,-11.,30.}, Lever={-10.,11.5,0.,42.,40.,4.5,36.};
+        if (const auto* Shooter=Cast<APryorsCharacter>(GetOwner()); Shooter && Shooter->ReloadUntil>Shooter->Clock())
+            LowBolt=FMath::SmoothStep(.67,.79,1.-(Shooter->ReloadUntil-Shooter->Clock())/PryorsFps::ReloadSeconds(Design));
+        // Over the left shoulder the free hand works the bolt and the hold stays. The elbow leads and the weapon follows.
+        const double Turned=LowBolt*(1.-MirrorWeight), Moved=FMath::SmoothStep(0.,.7,Turned);
+        const double Raised=FMath::SmoothStep(0.,1.,double(ShootWeight)), Loading=1.-FMath::SmoothStep(0.,1.,double(CarryWeight));
+        const double Share=Raised*(1.-Loading)+Loading, Bow=LowLean(Pose,Ref)*Weight*FMath::Min(1.,Share);
+        const auto Mix=[&](double FHold::*Part,double At){ return FMath::Lerp(Aim.*Part,FMath::Lerp(Refill.*Part,Lever.*Part,At),Loading/FMath::Max(.001,Share)); };
+        const int32 Far=Ref.FindBoneIndex(Arms[0].Upper), Collar=Ref.FindBoneIndex(TEXT("clavicle_l"));
+        const FVector Across=Pose[Far].GetLocation()-Pose[Ref.FindBoneIndex(Arms[1].Upper)].GetLocation();
+        const double Turn=FMath::Clamp(Mix(&FHold::Blade,Moved)-FMath::RadiansToDegrees(FMath::Atan2(Across.Y,Across.X)),-40.,40.)*Bow;
+        const double Before=Pose[Head].GetLocation().X;
+        for (const TCHAR* Name:{TEXT("spine_04"),TEXT("spine_05")})
+            if (const int32 Bone=Ref.FindBoneIndex(Name); Pose.IsValidIndex(Bone))
+                TransformBranch(Pose,Ref,Bone,FQuat(FVector::UpVector,FMath::DegreesToRadians(.5*Turn)),Pose[Bone].GetLocation());
+        const FQuat Again=NeckRange(Ref,Chest,Head,Pose[Chest].GetRotation(),Sighted.GetRotation());
+        TransformBranch(Pose,Ref,Head,(Again*Pose[Head].GetRotation().Inverse()).GetNormalized(),Pose[Head].GetLocation());
+        // The hold keeps its place beside the head. It passes ahead of the arm as the elbow changes sides.
+        Shift.X+=Pose[Head].GetLocation().X-Before;
+        // Clear the upper arm early, then give the support hand its reach back as the lever comes round.
+        const double Crossing=4.*Turned*(1.-Turned)*Loading;
+        Shift+=FVector(Mix(&FHold::Aside,Moved),Mix(&FHold::Ahead,Moved)+17.*Crossing,-Mix(&FHold::Down,Moved))*Bow;
+        LowSlide=Mix(&FHold::Slide,Moved)*Bow;
+        // Let the butt clear the upper arm before leading with the elbow.
+        const double ElbowLead=FMath::SmoothStep(.08,.44,Turned);
+        Swing=(Mix(&FHold::Elbow,Turned)+60.*ElbowLead*Crossing)*Bow;
+        if (Pose.IsValidIndex(Collar))
+            TransformBranch(Pose,Ref,Collar,FQuat(FVector::CrossProduct(Pose[Far].GetLocation()-Pose[Collar].GetLocation(),FVector::RightVector).GetSafeNormal(),
+                FMath::DegreesToRadians(Mix(&FHold::Collar,Moved)*Bow)),Pose[Collar].GetLocation());
+    }
     for (int32 I=0;I<2;++I)
     {
         const int32 End=Ref.FindBoneIndex(Arms[I].End);
@@ -1837,6 +1875,8 @@ void UPryorsBodyMesh::KeepLowTorso(TArrayView<FTransform> Pose,const FReferenceS
         const FVector Goal=Hands[I].GetLocation()+Shift;
         const FVector Pole=Goal+Elbows[I]-Pose[Ref.FindBoneIndex(Arms[I].Upper)].GetLocation();
         Reach(Pose,Ref,Arms[I],Goal,Pole,1.f,0.,0.,Bend,0.,true);
+        if (const int32 Top=Ref.FindBoneIndex(Arms[I].Upper); I==1 && Swing!=0.)
+            TransformBranch(Pose,Ref,Top,FQuat((Pose[End].GetLocation()-Pose[Top].GetLocation()).GetSafeNormal(),FMath::DegreesToRadians(Swing)),Pose[Top].GetLocation());
         TransformBranch(Pose,Ref,End,(Hands[I].GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
     }
 }
@@ -2544,6 +2584,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             ? float(FMath::SmoothStep(0.,1.,double(UpLinear)))*
                 (LowCarry ? 1.f : 1.f-CrouchUpper) : 0.f;
         LowSlide=LowElbow=0.;
+        // Keep the last lever pose through the return blend only.
+        if (CarryWeight>=1.f) LowBolt=0.;
         TArray<FTransform> LowRestPose;
         // A reload takes the torso from the gait, so the crouched one is sampled whole instead of read from the pose.
         if (LowTorso>0. && bSampled && (ShootWeight>0.f || CarryWeight<1.f))
@@ -3476,6 +3518,73 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Runner && LoadingShells()) PlaceShell();
+    // Keep the wrist in line as the free hand reaches for the next magazine.
+    // Move the new magazine with the palm and leave the dropped one to physics.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bHolding && Magazine.bOn &&
+        Runner->DesignIndex()==PryorsBolt::Design && CrouchUpper>0.f && HeldModel.IsValid() &&
+        Magazine.Phase>PryorsMag::Release && Magazine.Phase<PryorsMag::AtWell)
+    {
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const auto& Arm=Arms[MirrorWeight>.5f ? 1 : 0];
+        const int32 Fore=Ref.FindBoneIndex(Arm.Lower), Palm=Ref.FindBoneIndex(Arm.End);
+        const double Free=FMath::SmoothStep(PryorsMag::Release,.37,Magazine.Phase)*(1.-FMath::SmoothStep(.54,PryorsMag::AtWell,Magazine.Phase));
+        const double Weight=Free*LowLean(Pose,Ref)*CrouchUpper*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+        const int32 Top=Ref.FindBoneIndex(Arm.Upper);
+        const int32 Middle=Ref.FindBoneIndex(MirrorWeight>.5f ? TEXT("middle_01_r") : TEXT("middle_01_l"));
+        const int32 Thumb=Ref.FindBoneIndex(MirrorWeight>.5f ? TEXT("thumb_01_r") : TEXT("thumb_01_l"));
+        if (Weight>0. && Pose.IsValidIndex(Fore) && Pose.IsValidIndex(Palm) && Pose.IsValidIndex(Top) &&
+            Pose.IsValidIndex(Middle) && Pose.IsValidIndex(Thumb))
+        {
+            // Keep a little reach at the pouch. Move the loose magazine with the palm,
+            // never shorten the bones or pull the seated magazine out of its socket.
+            const FVector Original=Pose[Palm].GetLocation();
+            const FVector Shoulder=Pose[Top].GetLocation(), Elbow=Pose[Fore].GetLocation();
+            const double UpperLength=(Elbow-Shoulder).Size(), LowerLength=(Original-Elbow).Size();
+            const double MinReach=FMath::Sqrt(UpperLength*UpperLength+LowerLength*LowerLength+2.*UpperLength*LowerLength*FMath::Cos(FMath::DegreesToRadians(143.)));
+            const double Distance=(Original-Shoulder).Size();
+            const double Extend=LowLean(Pose,Ref)*CrouchUpper*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight))*
+                FMath::SmoothStep(PryorsMag::Release,.29,Magazine.Phase)*(1.-FMath::SmoothStep(.56,PryorsMag::AtWell,Magazine.Phase));
+            if (Distance<MinReach && Distance>.01 && Extend>0.)
+            {
+                const FQuat Grip=Pose[Palm].GetRotation();
+                const FVector Direction=(Original-Shoulder)/Distance;
+                const double ReachLength=FMath::Lerp(Distance,MinReach,Extend);
+                const double Along=(UpperLength*UpperLength-LowerLength*LowerLength+ReachLength*ReachLength)/(2.*ReachLength);
+                const FVector Pole=FVector::VectorPlaneProject(Elbow-Shoulder,Direction).GetSafeNormal();
+                const FVector Bend=Direction*Along+Pole*FMath::Sqrt(FMath::Max(0.,UpperLength*UpperLength-Along*Along));
+                TransformBranch(Pose,Ref,Top,FQuat::FindBetweenVectors(Elbow-Shoulder,Bend),Shoulder);
+                TransformBranch(Pose,Ref,Fore,FQuat::FindBetweenVectors(Pose[Palm].GetLocation()-Pose[Fore].GetLocation(),
+                    Direction*ReachLength-Bend),Pose[Fore].GetLocation());
+                TransformBranch(Pose,Ref,Palm,(Grip*Pose[Palm].GetRotation().Inverse()).GetNormalized(),Pose[Palm].GetLocation());
+            }
+            const FVector Pivot=Pose[Palm].GetLocation();
+            const FVector Axis=(Pivot-Pose[Fore].GetLocation()).GetSafeNormal();
+            const FVector Normal=FVector::CrossProduct(Pose[Fore].GetLocation()-Pose[Top].GetLocation(),Axis).GetSafeNormal();
+            const FVector Hand=Pose[Middle].GetLocation()-Pivot;
+            const FQuat Current=FRotationMatrix::MakeFromXZ(Hand,FVector::CrossProduct(Hand,Pose[Thumb].GetLocation()-Pivot)).ToQuat();
+            const FQuat Target=FRotationMatrix::MakeFromXZ(Axis,Normal).ToQuat();
+            // Turn the long end away from the torso before taking the fresh magazine.
+            const double Outward=Arm.Side*105.*Weight*FMath::SmoothStep(.33,PryorsMag::Take,Magazine.Phase);
+            const FQuat Turn=(FQuat(Axis,FMath::DegreesToRadians(Outward))*
+                FQuat::Slerp(FQuat::Identity,Target*Current.Inverse(),Weight)).GetNormalized();
+            TransformBranch(Pose,Ref,Palm,Turn,Pivot);
+            // The arm solver can roll the forearm as the elbow folds. Keep its axis and share
+            // the palm's roll without changing either joint position or the finger contacts.
+            const FQuat Rest=Pose[Fore].GetRotation()*Ref.GetRefBonePose()[Palm].GetRotation();
+            FQuat Swing,Twist;
+            (Pose[Palm].GetRotation()*Rest.Inverse()).GetNormalized().ToSwingTwist(Axis,Swing,Twist);
+            Pose[Fore].SetRotation((FQuat::Slerp(FQuat::Identity,Twist,Weight)*Pose[Fore].GetRotation()).GetNormalized());
+            if (Magazine.Phase>=PryorsMag::Take)
+            {
+                const FTransform Rifle=HeldModel->GetRelativeTransform();
+                FTransform Part=Magazine.Part*Rifle;
+                Part.SetLocation(Pivot+Turn.RotateVector(Part.GetLocation()-Original));
+                Part.SetRotation((Turn*Part.GetRotation()).GetNormalized());
+                Magazine.Part=Part.GetRelativeTransform(Rifle);
+            }
+        }
+    }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Magazine.bOn && MagPiece.IsValid())
     {
         // Seated it belongs to the weapon again.
@@ -3546,6 +3655,27 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 // On the way it bows out of the stock and the fore-end. Nothing at either end.
                 PryorsSupportGrip::Shift(Pose,Ref,Weapon.TransformVectorNoScale(bLeft ? FVector(5.,6.,-3.) : FVector(-3.,5.,2.))*(4.*Hand*(1.-Hand)),true);
             }
+        }
+    }
+    // The crouched stride tips the shoulder over the AWX. Keep the model on its
+    // authored path and solve the firing hand around the grip in model space.
+    if (bHolding && Runner->DesignIndex()==PryorsBolt::Design && !Runner->Utility && !bLoot &&
+        !HandGesture.Moving && CrouchUpper>0.f && HeldModel.IsValid())
+    {
+        const auto* Rifle=HeldModel.Get();
+        auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const bool bRight=MirrorWeight<.5f;
+        const double Lean=LowLean(Pose,Ref)*CrouchUpper*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+        if (Lean>0. && Rifle->GetAttachParent()==this && Rifle->GetAttachSocketName()==NAME_None)
+        {
+            const FTransform Weapon=Rifle->GetRelativeTransform();
+            const double After=Runner->Clock()-Magazine.Until;
+            const bool Returning=!Magazine.bOn && Magazine.Phase>.95 && Magazine.Until>0. && After>=0. && After<.27;
+            if (Magazine.bOn || Returning || ShootWeight>0.f)
+                PryorsSupportGrip::LowAWX(Pose,Ref,Weapon,bRight,bRavenHands,Lean,ShootWeight,
+                    Magazine.bOn ? Magazine.Phase : 1.,Returning ? After : -1.,
+                    WorkingBolt() && !bRight ? BoltState().Hand : 0.);
         }
     }
     if (Mesh && Runner && Runner->Dumpster && Runner->LockerMoving() && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
