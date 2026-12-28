@@ -1,6 +1,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.h"
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsPurpleJeweller.h"
 #include "PryorsArc.h"
 #include "PryorsFurnitureMeshes.h"
 #include "PryorsGlass.h"
@@ -277,7 +278,7 @@ void APryorsFieldCache::Search()
 {
     if (!HasAuthority() || Kind==Safe) return;
     // A transfer with the inventory already open also updates the physical case.
-    if (ElectronicsDisplay || IsA<APryorsJewelleryCase>() || PharmacyCase(*this)) Expose();
+    if (ElectronicsDisplay || IsA<APryorsJewelleryCase>() || APryorsPurpleJeweller::IsCounter(*this) || PharmacyCase(*this)) Expose();
     if (!bSearched) BeginSearch();
     const double Now=GetWorld()->GetTimeSeconds(), Step=Now-SearchedAt;
     if (SearchInterrupted(*GetWorld(),SearchedAt))
@@ -581,6 +582,7 @@ void APryorsFieldCache::OnRep_Furniture()
 {
     const int32 Piece=ModelId();
     if (HeistSite==-14 && Piece==12) PryorsLegendaryJeweller::DressCounter(*this);
+    if (APryorsPurpleJeweller::IsCounter(*this)) APryorsPurpleJeweller::DressCounter(*this,OnBoards);
     // Late arrivals take the final position. Everyone else, the server included, sees the travel.
     const bool bAtOnce=!HasActorBegunPlay();
     if (Glow && !bAtOnce) SetActorTickEnabled(true);
@@ -823,13 +825,15 @@ const FPryorsShownItem* APryorsFieldCache::FindShown(int32 Item) const
 
 void APryorsFieldCache::Expose()
 {
-    if (!HasAuthority() || (!InSight() && !ElectronicsDisplay && !PharmacyCase(*this))) return;
+    if (!HasAuthority() || (!InSight() && !ElectronicsDisplay && !APryorsPurpleJeweller::IsCounter(*this) && !PharmacyCase(*this))) return;
     const auto Before=OnBoards.Num();
     bool bChanged=false;
     for (auto& Each:OnBoards)
         if (Each.Id && !Stock.ContainsByPredicate([&Each](const FPryorsFieldItem& Item) { return Item.Id==Each.Id; }))
         {
-            Each=FPryorsShownItem();
+            // Keep the type of the empty stand for clients entering the gallery later.
+            if (APryorsPurpleJeweller::IsCounter(*this)) Each.Id=0;
+            else Each=FPryorsShownItem();
             bChanged=true;
         }
     for (const auto& Item:Stock)
@@ -937,6 +941,11 @@ void APryorsFieldCache::OnRep_Shown()
         return;
     }
     if (ElectronicsDisplay) { ShowElectronics(); return; }
+    if (APryorsPurpleJeweller::IsCounter(*this))
+    {
+        APryorsPurpleJeweller::DressCounter(*this,OnBoards);
+        return;
+    }
     if (IsCart())
     {
         LayOut();

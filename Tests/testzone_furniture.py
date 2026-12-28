@@ -28,7 +28,9 @@ def run():
                     "-NoSaveConfig", "-NoAssetRegistryCacheWrite", render=True)
     bay.wait(who, r"PRYORS_TESTZONE_STATE .* ms=\d{4,} ", 240)
     bay.wait(who, "PRYORS_TESTZONE town furniture=", 60)
-    h.check(refills() == [6], "unexpected first drawer set", refills())
+    # The warehouse chest is the first of the plan. The jeweller logs its own after it.
+    first = refills()
+    h.check(first[:1] == [6], "unexpected first drawer set", first)
     shot("entrance")
     bay.send(who, "testzone cash")
     time.sleep(1)
@@ -58,7 +60,7 @@ def run():
     shot("open-closed-panel")
     bay.send(who, "testzone entrance")
     time.sleep(1)
-    h.check(refills() == [6, 5], "unexpected drawer refill after walking away", refills())
+    h.check(refills() == first + [5], "unexpected drawer refill after walking away", refills())
     shot("away")
     print("PASS TestZone furniture: present, opened, refilled", bay.folder, flush=True)
 

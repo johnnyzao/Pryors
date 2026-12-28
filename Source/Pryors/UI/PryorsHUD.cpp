@@ -31,6 +31,7 @@
 #include "PryorsLegendaryEntrance.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsPurpleJeweller.h"
 #include "Heists/HeistCatalog.h"
 #include "PryorsRoles.h"
 #include "PryorsBlock.h"
@@ -806,6 +807,16 @@ void APryorsHUD::DrawHUD()
             if (const auto* LoosePiece=APryorsJewellerDisplay::Nearby(*P))
             {
                 Offer(LoosePiece->Focus(),PryorsFieldGrid::Describe(LoosePiece->ItemKind()).Name);
+                return;
+            }
+        if (GS->Block && Menu->SaleStart<0)
+            if (const int32 Slot=APryorsPurpleJeweller::Nearby(*P); Slot!=INDEX_NONE)
+            {
+                bool bLocked=false;
+                const TCHAR* Action=APryorsPurpleJeweller::Prompt(Slot,*Menu,bLocked);
+                const FVector At=APryorsPurpleJeweller::Focus(Slot);
+                if (bLocked) PryorsPrompt::Action(Board,*Menu,At,PryorsPrompt::Locked,Action);
+                else Offer(At,Action);
                 return;
             }
         int32 ProductId=0;

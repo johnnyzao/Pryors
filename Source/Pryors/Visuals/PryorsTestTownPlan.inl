@@ -667,6 +667,52 @@ TOWN_PIECE(9,-444.9,-12120.9,109,180)
 
 #include "HouseYPlan.inl"
 
+// The purple key gallery beyond the ring. Twelve islands of two cases each.
+TOWN_MODEL(PurpleJeweller/Gallery,SM_PJ_Gallery,0,13200,0,3000,2820,973,1)
+TOWN_SIGN("Jewelry Store",0,11780,365,-90,55)
+TOWN_PIECE(12,-1081,12370,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-929,12370,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,-476,12370,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-324,12370,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,324,12370,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,476,12370,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,929,12370,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,1081,12370,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,-1081,12850,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,-929,12850,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-476,12850,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,-324,12850,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,324,12850,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,476,12850,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,929,12850,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,1081,12850,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-1081,13330,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-929,13330,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,-476,13330,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,-324,13330,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,324,13330,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,476,13330,4,-90,EStock::StoneCounter)
+TOWN_PIECE(12,929,13330,4,-90,EStock::WatchCounter)
+TOWN_PIECE(12,1081,13330,4,-90,EStock::StoneCounter)
+
+// Watchmaker's drawers and lockers, till counter, then the bullion room.
+TOWN_PIECE(0,-1405,13990,4,0,EStock::GoldSafe)
+TOWN_PIECE(14,-405,13990,4,0,EStock::GoldSafe)
+TOWN_PIECE(8,595,13990,4,0,EStock::GoldSafe)
+TOWN_PIECE(0,-1405,14290,4,0,EStock::GoldSafe)
+TOWN_PIECE(14,-405,14290,4,0,EStock::GoldSafe)
+TOWN_PIECE(8,595,14290,4,0,EStock::GoldSafe)
+TOWN_PIECE(12,820,14140,4,-90,EStock::GoldSafe)
+TOWN_PIECE(9,-125,14540,99,-90,EStock::GoldSafe)
+TOWN_PIECE(0,-595,13990,4,180,EStock::GoldSafe)
+TOWN_PIECE(14,405,13990,4,180,EStock::GoldSafe)
+TOWN_PIECE(8,1405,13990,4,180,EStock::GoldSafe)
+TOWN_PIECE(0,-595,14290,4,180,EStock::GoldSafe)
+TOWN_PIECE(14,405,14290,4,180,EStock::GoldSafe)
+TOWN_PIECE(8,1405,14290,4,180,EStock::GoldSafe)
+TOWN_PIECE(12,1180,14140,4,-90,EStock::GoldSafe)
+TOWN_PIECE(9,125,14540,99,-90,EStock::GoldSafe)
+
 #undef TOWN_GROUND
 #undef TOWN_ROOM
 #undef TOWN_INTERIOR

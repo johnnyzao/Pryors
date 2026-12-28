@@ -8,6 +8,7 @@
 #include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
 #include "Heists/PryorsJewellerDisplay.h"
+#include "PryorsPurpleJeweller.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsLootReveal.h"
 #include "PryorsRoles.h"
@@ -1535,6 +1536,12 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
             {
                 ServerUseMarket(State->Revision,Slot);
+                return true;
+            }
+        if (State->Block && !FieldOpen() && SaleStart<0)
+            if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
+            {
+                ServerUseJeweller(State->Revision,Slot);
                 return true;
             }
         int32 ProductId=0;

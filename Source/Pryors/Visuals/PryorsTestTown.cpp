@@ -10,6 +10,7 @@
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsJewellerStock.h"
+#include "PryorsPurpleJeweller.h"
 #include "PryorsDumpster.h"
 #include "Engine/World.h"
 #include "PryorsAlpha.h"
@@ -197,7 +198,7 @@ namespace PryorsTestTownParts
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
             const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics") || FStringView(Sign)==TEXTVIEW("PHARMACY") ||
-                FStringView(Sign)==TEXTVIEW("MARKET");
+                FStringView(Sign)==TEXTVIEW("MARKET") || FStringView(Sign)==TEXTVIEW("Jewelry Store");
             Text->SetTextRenderColor(bDarkEnamel ? FColor(243,227,195) : FColor(9,24,46));
             Text->SetWorldSize(Size);
             Text->RegisterComponent();
@@ -272,7 +273,8 @@ namespace PryorsTestTownParts
                 return;
             }
             // The shop glass has no instanced shader.
-            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")) || Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")))
+            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")) || Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")) ||
+                Package.EndsWith(TEXT("/PurpleJeweller/Gallery/SM_PJ_Gallery")))
             {
                 if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
                     Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
@@ -506,6 +508,7 @@ namespace PryorsTestTownParts
 }
 
 #include "ElectronicsGrounds.inl"
+#include "PryorsJewellerGallery.inl"
 
 #include "CedarEstateGrounds.inl"
 
@@ -578,6 +581,7 @@ void PryorsTestTown::Build(AActor& Owner)
     PryorsTestTownParts::BuildCedarEstate(Town,Owner);
     PryorsTestTownParts::BuildMarketHall(Town,Owner);
     PryorsTestTownParts::BuildCollectorHouse(Town);
+    PryorsTestTownParts::BuildJewellerGallery(Town);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::LegendaryJeweller(Town);
@@ -587,6 +591,7 @@ void PryorsTestTown::Build(AActor& Owner)
     const FVector EstateDoor=Owner.GetActorTransform().TransformPosition(HouseYOrigin+FVector(0,-590,4));
     APryorsLegendaryEntrance::Create(*Owner.GetWorld(),EstateDoor,FVector::ZeroVector,
         EstateDoor+FVector(124,-23,112),-90,136,240,false,PryorsFieldGrid::PurpleHouseKey);
+    APryorsPurpleJeweller::Build(Owner);
     PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());

@@ -1,0 +1,41 @@
+{
+  "SM_PJ_Gallery_L0": {
+    "triangles": 51326,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  },
+  "SM_PJ_Gallery_L1": {
+    "triangles": 28704,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  },
+  "SM_PJ_Gallery_L2": {
+    "triangles": 7334,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  }
+}

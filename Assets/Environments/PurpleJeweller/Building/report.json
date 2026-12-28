@@ -1,0 +1,62 @@
+{
+  "SM_PurpleJeweller_L0": {
+    "triangles": 20550,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  },
+  "SM_PurpleJeweller_Door_L0": {
+    "triangles": 338,
+    "slots": [
+      "SteelProps",
+      "ShopGlass"
+    ]
+  },
+  "SM_PurpleJeweller_L1": {
+    "triangles": 11914,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  },
+  "SM_PurpleJeweller_Door_L1": {
+    "triangles": 290,
+    "slots": [
+      "SteelProps",
+      "ShopGlass"
+    ]
+  },
+  "SM_PurpleJeweller_L2": {
+    "triangles": 5572,
+    "slots": [
+      "SteelProps",
+      "Granite",
+      "Plaster",
+      "Clay",
+      "Faience",
+      "Limestone",
+      "ShopGlass",
+      "MilkGlass"
+    ]
+  },
+  "SM_PurpleJeweller_Door_L2": {
+    "triangles": 170,
+    "slots": [
+      "SteelProps",
+      "ShopGlass"
+    ]
+  }
+}

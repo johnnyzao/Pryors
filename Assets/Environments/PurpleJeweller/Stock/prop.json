@@ -1,0 +1,12 @@
+{
+  "id": "PJStock",
+  "family": "JewellerGoods",
+  "content": "PurpleJeweller/Stock",
+  "size_cm": [
+    17.325,
+    76.68,
+    26.354
+  ],
+  "mount": "counter",
+  "budget": 2500
+}

@@ -155,6 +155,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - **Cedar Estate, approved 27 December 2026.** The [purple key villa](../../Assets/Environments/CedarEstate/README.md) in the TestZone keeps its ochre render, stone arches and gallery, green shutters and clay roofs, the cobbled forecourt with cypresses, and the open hall with its wooden stair. Do not change unasked.
 - **Collector House, closed 27 December 2026.** The [collector's house](../../Assets/Environments/CollectorHouse/README.md) in the TestZone keeps its two floors of 46 × 31 m, the ochre render, granite piers and clay hipped roof on its own planted estate, the open stair in the central hall and 228 pieces lying on tables and counters, each taken on its own. A legendary key opens the front door.
 - Never show an empty shell. A room is shown finished and lived in.
+- **Purple key jeweller, closed 27 December 2026.** The [TestZone jeweller](../../Assets/Environments/PurpleJeweller/README.md) keeps its Porto and Gaia front in granite and tile with iron balconies and a dark timber shopfront, the large hall with twelve display islands under dark beams, the chequered floor, and stock that is all loot. Every piece on show can be taken.
 
 ## Blood mist
 

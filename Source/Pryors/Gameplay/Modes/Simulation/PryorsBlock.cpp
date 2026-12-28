@@ -29,6 +29,7 @@
 #include "PryorsElectronics.h"
 #include "PryorsTownLoot.h"
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsPurpleJeweller.h"
 #include "Heists/HouseDraw.h"
 #include "Engine/World.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -376,6 +377,9 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
             if (PryorsLegendaryJeweller::OnPlot(Box.GetActorLocation()-FPryorsBlock::Origin))
                 return PryorsLegendaryJeweller::OnPlot(Pawn.GetActorLocation()-FPryorsBlock::Origin) ||
                     FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<=FMath::Square(2000.);
+            // Walking from the displays to the vault is still the same visit.
+            if (APryorsPurpleJeweller::Inside(Box.GetActorLocation()) &&
+                APryorsPurpleJeweller::Inside(Pawn.GetActorLocation(),600.)) return true;
             return FVector::DistSquared2D(Box.GetActorLocation(),Pawn.GetActorLocation())<FMath::Square(600.);
         };
         if (Near(Runner)) return false;

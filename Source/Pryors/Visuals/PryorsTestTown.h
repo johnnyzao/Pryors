@@ -8,7 +8,7 @@ class AActor;
 namespace PryorsTestTown
 {
     // Furniture that opens. The server spawns it, everything else is built locally on each machine.
-    enum class EStock : uint8 { Default, Computers, Phones, Dispensary, CedarEstate, LegendaryJeweller, Market, HouseY };
+    enum class EStock : uint8 { Default, Computers, Phones, WatchCounter, StoneCounter, GoldSafe, Dispensary, CedarEstate, LegendaryJeweller, Market, HouseY };
     struct FPiece
     {
         int32 Model;

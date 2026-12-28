@@ -3,6 +3,7 @@
 #include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
 #include "Heists/PryorsJewellerDisplay.h"
+#include "PryorsPurpleJeweller.h"
 #include "PryorsMaps.h"
 #include "PryorsCar.h"
 #include "PryorsVault.h"
@@ -78,6 +79,14 @@ void APryorsPlayerController::ServerUseMarket_Implementation(int32 Revision,int3
     if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
         OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || SaleStart>=0) return;
     if (auto* Market=APryorsMarket::Find(GetWorld())) Market->Use(*this,Slot);
+}
+
+void APryorsPlayerController::ServerUseJeweller_Implementation(int32 Revision,int32 Slot)
+{
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
+        OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || SaleStart>=0) return;
+    if (auto* Shop=APryorsPurpleJeweller::Find(GetWorld())) Shop->Use(*this,Slot);
 }
 
 void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActor* Target)

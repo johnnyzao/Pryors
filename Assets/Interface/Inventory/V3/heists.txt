@@ -38,6 +38,7 @@
 139 Terminal
 140 Firewall
 141 Alarm
+143 Purple key
 144 Headphones
 145 Hi-fi unit
 146 Loudspeaker

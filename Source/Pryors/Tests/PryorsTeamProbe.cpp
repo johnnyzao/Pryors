@@ -302,7 +302,7 @@ void APryorsPlayerController::Probe()
                 if (Arg!=TEXT("entrance"))
                 {
                     FTransform Place=PryorsTestTown::CashTable();
-                    // The first chest of the plan is the one in the warehouse. The houses add theirs after it.
+                    // The first chest of the plan is the one in the warehouse. The houses and the jeweller add theirs after it.
                     if (Arg==TEXT("drawers"))
                         for (const auto& Piece:PryorsTestTown::Pieces())
                             if (!Piece.Model) { Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At); break; }

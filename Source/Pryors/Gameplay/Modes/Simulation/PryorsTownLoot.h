@@ -79,6 +79,20 @@ namespace PryorsTownLoot
             };
             Set=&Groceries[(Visit+Twin)%2];
         }
+        // Keep the four places in each glazed case in the same order as the display.
+        static constexpr FSet Watches={{One(Watch),One(Ring),One(Watch),One(Diamonds)}};
+        static constexpr FSet Stones={{One(Necklace),One(Ring),One(Diamonds),One(Necklace)}};
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::WatchCounter) Set=&Watches;
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::StoneCounter) Set=&Stones;
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::GoldSafe)
+        {
+            static constexpr FSet Reserve={{One(GoldBar),One(Coins),Some(Cash,1200,2400)}};
+            static constexpr FSet Bullion={{One(GoldBar),One(GoldBar),One(GoldBar),One(GoldBar)}};
+            static constexpr FSet Repairs={{One(Watch),One(Ring),One(Diamonds)}};
+            static constexpr FSet Orders={{One(Necklace),One(Watch),One(Coins)}};
+            static constexpr FSet Till={{Some(Cash,700,1600)}};
+            Set=Model==12 ? &Bullion : Model==0 ? &Repairs : Model==14 ? &Orders : Model==9 ? &Till : &Reserve;
+        }
         if (!Set) return Stock;
         for (const FPick& Pick:Set->Picks)
         {

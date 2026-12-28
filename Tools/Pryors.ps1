@@ -16,6 +16,7 @@ param(
     [switch]$Electronics,
     [switch]$Pharmacy,
     [switch]$LegendaryJeweller,
+    [switch]$PurpleJeweller,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Auroch,
@@ -37,23 +38,26 @@ if ($CollectorHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $L
 if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $Electronics -or $Pharmacy -or $CedarEstate -or $LegendaryHouse -or $LegendaryJeweller)) {
     throw 'Use Live -TestZone -CornerMarket on its own.'
 }
-if ($HouseY -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+if ($HouseY -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
     throw 'Use Live -TestZone -HouseY on its own.'
 }
-if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
     throw 'Use Live -TestZone -LegendaryHouse on its own.'
 }
-if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
+if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
     throw 'Use Live -TestZone -Electronics on its own.'
 }
-if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $LegendaryHouse -or $Electronics -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
+if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $LegendaryHouse -or $Electronics -or $PurpleJeweller -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
     throw 'Use Live -TestZone -Pharmacy on its own.'
 }
-if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
+if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
     throw 'Use Live -TestZone -CedarEstate on its own.'
 }
 if ($LegendaryJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers)) {
     throw 'Use Live -TestZone -LegendaryJeweller on its own.'
+}
+if ($PurpleJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $CedarEstate -or $CollectorHouse -or $CornerMarket -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
+    throw 'Use Live -TestZone -PurpleJeweller on its own.'
 }
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
@@ -268,6 +272,10 @@ if ($Action -eq 'Live') {
             $testzoneMcp=18642
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
+        if ($PurpleJeweller) {
+            $testzoneMcp=18683
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($HouseY) { $options+=' -HouseYReview' }
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
@@ -276,6 +284,7 @@ if ($Action -eq 'Live') {
         if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }
         if ($CornerMarket) { $options+=' -CornerMarketReview' }
+        if ($PurpleJeweller) { $options+=' -PurpleJewellerReview' }
         if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($LegendaryJeweller) { $options+=' -LegendaryJewellerReview' }
         if ($Auroch) { $options+=" -TestAuroch" }

@@ -294,6 +294,13 @@
     "height": 256
   },
   {
+    "item": "Purple key",
+    "target": "Art/Clay/HUD/Inventory/T_Field_143",
+    "file": "Textures/T_Field_143.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Cocaine",
     "target": "Art/Clay/HUD/Inventory/T_Field_18",
     "file": "Textures/T_Field_18.png",

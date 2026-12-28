@@ -116,8 +116,8 @@ namespace
         case Terminal: return {TEXT("Hacks gates, doors and sensors"),3,1,2};
         case Firewall: return {TEXT("Protects the gate of your house"),2,1,1};
         case GateAlarm: return {TEXT("Goes in the gate box and warns you"),3,1,1};
-        case PurpleHouseKey: return {TEXT("Access"),Epic,1,1};
         case LegendaryHouseKey: return {TEXT("Opens house and jeweller"),Legendary,1,1};
+        case PurpleHouseKey: return {TEXT("Opens house and jeweller"),Epic,1,1};
         case 102: case 103: case 104: case 105: case 107: case 108: return {TEXT("Access"),2,1,1};
         default: return {TEXT(""),0,0,0};
         }
