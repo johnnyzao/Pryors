@@ -1034,7 +1034,7 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
         auto* Client=GetWorld()->GetGameViewport();
         using A=EPryorsAction;
         if (Client && Client->Viewport)
-        for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
+        for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run,A::Jump})
         for (bool Alt : {false,true})
         {
             const FKey Key=PryorsKeys::Get(Action,Alt);
@@ -1050,6 +1050,15 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
     Super::PlayerTick(DeltaTime);
     if (IsLocalController())
     {
+        // Let Enhanced Input process movement and jump normally. Check after dispatch
+        // so Use and Jump in either order cannot reopen the source on the same frame.
+        if (FieldLocalMode==Mode(EMode::Loot))
+        {
+            const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+            const auto* Box=Cast<APryorsFieldCache>(FieldSource.Get());
+            if (!Runner || !Box || !Box->CanReach(*Runner) || PryorsKeys::Pressed(this,EPryorsAction::Jump))
+                CloseFieldInventory();
+        }
         if (auto* State=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
             State && State->Block && State->Block->Shop.bLab)
             State->Block->Shop.TickCarDraw(*this,DeltaTime);

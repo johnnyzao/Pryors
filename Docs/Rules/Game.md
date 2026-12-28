@@ -2,6 +2,10 @@
 
 The [base and the city, with the Porto and Marina maps,](../../Docs/OpenBay.md) are the reference for the main mode. The base is private and stays outside the servers. The city has three playable profiles with their own objectives, thief, police and civilian with a job and reports. Loot is sold on the marked strip of the loading dock or at the side counter. Only the six external bridges in Porto allow departure with unsold loot. Ponte Luís I carries ordinary traffic on both decks. Departure grants no credits. Preserve the activities of the other players when someone joins, leaves or extracts. The game tests of the suite run in the TestZone, including the sessions with several clients. The only playable destinations are the private base, Porto, Marina, the Wardrobe, FFA and the TestZone. Open the menu with `Tools/Pryors.ps1 Live -Menu` or the game shortcut in the project root. Use `Tools/Pryors.ps1 Live -Base` to enter the base directly.
 
+### Movement during looting
+
+On foot, keep movement and sprint active while searching a container or a body. Close the loot grid when the source leaves interaction reach. Jump closes the grid and uses the normal jump input in the same frame. Closing adds no movement or jump cooldown and does not wait for a server reply. The server independently checks reach for transfers. Keep ordinary jump eligibility and item reveal timing.
+
 ### Loot reel timing
 
 Keep the original [container reels](../Heists.md#reel-timing), including the drop, two bounces, spinning pictures, rarity steps, price count, sounds and final settling motion. Timing changes alone must preserve these effects and the existing item order.

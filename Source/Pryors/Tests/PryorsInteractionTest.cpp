@@ -29,7 +29,8 @@ namespace
             auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
             if (!P || !PC->FieldReady()) return W!=nullptr;
             const double Now=W->GetTimeSeconds();
-            if (Now<4 || Now-Start<.2) return true;
+            const double Interval=Step==31 ? 0. : Step==35 ? .08 : .2;
+            if (Now<4 || Now-Start<Interval) return true;
             const FVector Base=FPryorsBlock::Origin+FVector(-9758,1390,0);
             APryorsFieldCache *Fridge=nullptr,*Cabinet=nullptr;
             for (TActorIterator<APryorsFieldCache> It(W);It;++It)
@@ -70,6 +71,12 @@ namespace
             {
                 PC->FieldInput(FInputKeyEventArgs(W->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
                     PryorsKeys::Get(EPryorsAction::Use),IE_Pressed,1.f,false,FPlatformTime::Cycles64()),*P);
+            };
+            const auto Travel=[&](EPryorsAction Action,bool bDown)
+            {
+                static_cast<APlayerController*>(PC)->InputKey(FInputKeyEventArgs(W->GetGameViewport()->Viewport,
+                    FInputDeviceId::CreateFromInternalId(0),PryorsKeys::Get(Action),bDown ? IE_Pressed : IE_Released,
+                    bDown ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
             };
             const FVector Door(-34,0,101), Low(3,-100,35);
             switch (Step)
@@ -227,6 +234,35 @@ namespace
             case 30:
                 if (!Lower->FurnitureState && Now-Start<10.) return true;
                 Check(Lower->FurnitureState && PC->FieldOpen(),TEXT("E_lower_from_gap"));
+                Travel(EPryorsAction::Jump,true);
+                break;
+            case 31:
+                Check(!PC->FieldOpen() && P->GetVelocity().Z>0,TEXT("loot_jump_first_tick"));
+                Travel(EPryorsAction::Jump,false);
+                break;
+            case 32:
+                if (Now-Start<1.2) return true;
+                P->SetActorLocation(Base+FVector(-115,-90,98));
+                PC->SetControlRotation(FRotator::ZeroRotator);
+                Aim(Low);
+                break;
+            case 33:
+                Use();
+                break;
+            case 34:
+                Check(PC->FieldOpen(),TEXT("loot_reopened"));
+                Travel(EPryorsAction::Backward,true);
+                break;
+            case 35:
+                Check(PC->FieldOpen() && P->GetVelocity().Size2D()>0,TEXT("move_while_looting"));
+                Travel(EPryorsAction::Run,true);
+                break;
+            case 36:
+                if (PC->FieldOpen() && Now-Start<2.) return true;
+                Check(!Lower->CanReach(*P) && !PC->FieldOpen(),TEXT("loot_closed_out_of_range"));
+                Check(P->GetVelocity().Size2D()>0,TEXT("movement_survives_close"));
+                Travel(EPryorsAction::Run,false);
+                Travel(EPryorsAction::Backward,false);
                 UE_LOG(LogTemp,Display,TEXT("INTERACTION_TEST %s errors=%d"),Errors ? TEXT("FAIL") : TEXT("PASS"),Errors);
                 return false;
             }

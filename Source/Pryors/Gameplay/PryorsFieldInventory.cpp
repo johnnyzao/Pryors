@@ -724,16 +724,18 @@ bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runne
 void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
 {
     AActor* Target=FieldTarget.Get();
-    if (Runner.Out())
+    const bool bAccessible=!Runner.Out() && CanAccessFieldTarget(Runner);
+    if (Runner.Out() || (!bAccessible && FieldAuthorityMode==Mode(EMode::Loot)))
     {
         FieldAuthorityMode=0;
         FieldTarget.Reset();
         FieldExternal.Reset();
         FieldClosed.Reset();
+        FieldSubtitle.Reset();
         ClientFieldAccess(FieldAuthorityRequest,0);
         return;
     }
-    if (!CanAccessFieldTarget(Runner))
+    if (!bAccessible)
     {
         FieldExternal.Reset();
         FieldClosed.Reset();
