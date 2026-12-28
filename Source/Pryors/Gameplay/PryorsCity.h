@@ -66,6 +66,8 @@ namespace PryorsCity
     struct FBase : PryorsTrade::Kit
     {
         FString LocalRevision;
+        // Permanent access to the two counter kits, in order. Plates are always available.
+        uint8 MeiAccess=0;
         // Per model: never acquired, acquired, Enhanced, Masterwork.
         uint8 WeaponResearch[13]={};
         int32 MythicPurchaseDay[2]={};

@@ -669,7 +669,7 @@ namespace MatineYard
         Yard.Ground();
     }
 
-    // Ada, the sister of Raven, behind the counter. The game has no face of her own yet, so she takes one of Raven's with other hair.
+    // Mei uses the shared female body and the counter contact rig.
     void Seller(AActor& Owner,const FTransform& Where)
     {
         if (!PryorsStreet::RavenAvailable()) return;
@@ -684,16 +684,49 @@ namespace MatineYard
         Body->SetGenerateOverlapEvents(false);
         Body->SetCanEverAffectNavigation(false);
         Body->VisibilityBasedAnimTickOption=EVisibilityBasedAnimTickOption::OnlyTickPoseWhenRendered;
-        Body->ComponentTags.Add(TEXT("PipasAda"));
+        Body->ComponentTags.Add(TEXT("PipasMei"));
         Body->RegisterComponent();
         PryorsStreet::Hide(*Body);
         if (auto* Idle=LoadObject<UAnimSequence>(nullptr,TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"))) Body->PlayAnimation(Idle,true);
         PryorsStreet::FLook Look=PryorsStreet::Hero(1);
-        Look[PryorsStreet::Face]=2;
-        Look[PryorsStreet::Cut]=2;
-        Look[PryorsStreet::HideHeart]=Look[PryorsStreet::HideScar]=1;
+        Look[PryorsStreet::Face]=5;
+        Look[PryorsStreet::Cut]=0;
+        Look[PryorsStreet::Hair]=1;
+        Look[PryorsStreet::Outfit]=1;
+        Look[PryorsStreet::HideHeart]=Look[PryorsStreet::HideScar]=Look[PryorsStreet::HideArm]=1;
         PryorsStreet::Check(Look);
         PryorsStreet::Wear(*Body,Look);
+        // Mei uses the same rig and hair mount as Raven, with a private outfit and cut.
+        auto* Outfit=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Pryors/People/Street/SK_Mei.SK_Mei"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        auto* Hair=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/People/Street/Hair/SM_Mei.SM_Mei"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        if (Outfit && Hair)
+        {
+            for (USceneComponent* Child : Body->GetAttachChildren())
+            {
+                if (Child->ComponentHasTag(TEXT("PryorsStreet")))
+                {
+                    if (auto* Visible=Cast<USkeletalMeshComponent>(Child))
+                    {
+                        const int32 SkinSlot=Visible->GetMaterialIndex(TEXT("Raven_Skin"));
+                        auto* Skin=SkinSlot!=INDEX_NONE ? Visible->GetMaterial(SkinSlot) : nullptr;
+                        Visible->EmptyOverrideMaterials();
+                        Visible->SetSkeletalMesh(Outfit);
+                        if (Skin && SkinSlot==Visible->GetMaterialIndex(TEXT("Raven_Skin")))
+                            Visible->SetMaterial(SkinSlot,Skin);
+                        Visible->SetMorphTarget(TEXT("RavenFace05"),1.f);
+                    }
+                }
+                else if (Child->ComponentHasTag(TEXT("RavenHair")))
+                {
+                    if (auto* Locks=Cast<UStaticMeshComponent>(Child))
+                    {
+                        Locks->SetStaticMesh(Hair);
+                        if (auto* Dye=Locks->CreateDynamicMaterialInstance(0,Hair->GetMaterial(0)))
+                            Dye->SetVectorParameterValue(TEXT("Color"),FLinearColor(.0042f,.0040f,.0044f));
+                    }
+                }
+            }
+        }
         Body->NpcPose.bActive=true;
         Body->NpcPose.CounterHeight=102.f;
         Body->NpcPose.CounterNearY=39.f;
@@ -708,7 +741,7 @@ namespace MatineYard
             Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
             Prop->SetGenerateOverlapEvents(false);
             Prop->SetCanEverAffectNavigation(false);
-            Prop->ComponentTags.Add(TEXT("PipasAdaProp"));
+            Prop->ComponentTags.Add(TEXT("PipasMeiProp"));
             Prop->RegisterComponent();
             Body->NpcPose.Prop=Prop;
         }

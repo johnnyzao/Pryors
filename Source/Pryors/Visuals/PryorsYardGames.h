@@ -20,7 +20,7 @@ struct FPryorsYardGames
     FRandomStream Random{18273};
     int32 Burst=1;
     double MeshWidth=100;
-    TWeakObjectPtr<UPryorsBodyMesh> Ada;
+    TWeakObjectPtr<UPryorsBodyMesh> Mei;
     struct FKernel
     {
         FVector Pos,Speed,Axis;

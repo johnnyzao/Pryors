@@ -61,7 +61,7 @@ void FPryorsYardGames::Start(UWorld& World)
         if (!It->ActorHasTag(TEXT("Matine"))) continue;
         It->ForEachComponent<UPryorsBodyMesh>(false,[&](UPryorsBodyMesh* B)
         {
-            if (B->ComponentHasTag(TEXT("PipasAda"))) Ada=B;
+            if (B->ComponentHasTag(TEXT("PipasMei"))) Mei=B;
         });
         if (FApp::CanEverRender())
         {
@@ -80,7 +80,7 @@ FString FPryorsYardGames::Caption(int32 Id) const
 {
     switch (Id)
     {
-    case Shop: return TEXT("Talk to Ada");
+    case Shop: return TEXT("Talk to Mei");
     case Popcorn: return Loads>2 ? TEXT("Add even more kernels") : Loads ? TEXT("Add kernels") : TEXT("Make popcorn");
     default: return FString();
     }
@@ -95,8 +95,8 @@ void FPryorsYardGames::Play(APryorsPlayerController& PC,int32 Id)
         Heat=FMath::Clamp(Heat+2.,8.,16.);
         if (Loads==4)
         {
-            PC.CityNotice(TEXT("Ada / Enough. Enough!"));
-            if (auto* A=Ada.Get())
+            PC.CityNotice(TEXT("Mei / Enough. Enough!"));
+            if (auto* A=Mei.Get())
             {
                 const FSpot CornSpot=PryorsMatinePlan::At(Bar,-4.5,-2.7);
                 const FVector CornPos=PryorsMatine::Point(CornSpot.X,CornSpot.Y,1.55);
@@ -212,7 +212,7 @@ void FPryorsYardGames::Tick(APryorsPlayerController& PC,float Dt,bool Modal)
     if (!P) return;
     PryorsLobbyMedia::Tick(PC,Dt);
     Pop(FMath::Min(Dt,.06f));
-    if (auto* A=Ada.Get())
+    if (auto* A=Mei.Get())
     {
         const FVector Eye=P->GetActorLocation()+FVector(0.,0.,62.);
         A->NpcPose.Update(Dt,Eye,A->GetComponentTransform(),!Modal);

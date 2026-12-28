@@ -2639,7 +2639,8 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     if (Applying) return;
     if (PryorsTrade::TrialKit(Item->Kind))
     {
-        if (Item->bPersonal || !AdminMode() || !APryorsHomeMode::Practice(GetWorld())) return;
+        // A purchased kit is a physical item in the local backpack, never a wallet entry.
+        if (Item->bPersonal || (GetNetMode()!=NM_Standalone && !(AdminMode() && APryorsHomeMode::Practice(GetWorld())))) return;
         StartUse(*Runner,Item->Kind);
         FieldApplying=Applying ? ItemId : 0;
         return;

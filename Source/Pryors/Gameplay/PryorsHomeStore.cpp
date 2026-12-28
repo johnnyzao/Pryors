@@ -41,6 +41,7 @@ namespace
 
 bool PryorsHomeStore::Keeps(uint8 Kind)
 {
+    if (PryorsTrade::TrialKit(Kind)) return true;
     // The small pouch comes free with every visit.
     return IsWeapon(Kind) || IsAmmo(Kind) || IsUtility(Kind) || PryorsTrade::Valid(Kind) || Kind==100 || Kind==101 || Kind==106 || IsHackTool(Kind) || IsGateItem(Kind) ||
         (IsPouch(Kind) && Kind!=PouchBase);
@@ -57,6 +58,7 @@ bool PryorsHomeStore::StoreCargo(FBase& Base,FPryorsFieldItem Item)
 
 bool PryorsHomeStore::Any(const FBase& Base)
 {
+    if (Base.MeiAccess) return true;
     for (uint8 Stage : Base.WeaponResearch) if (Stage) return true;
     for (const auto& Room : Base.Rooms) if (!Room.IsEmpty()) return true;
     return false;
@@ -75,6 +77,7 @@ bool PryorsHomeStore::Arrive(FBase& Base,FPryorsFieldItem Item)
 FString PryorsHomeStore::Write(const FBase& Base)
 {
     FString Text;
+    if (Base.MeiAccess) Text=FString::Printf(TEXT("M%d"),Base.MeiAccess);
     // Optional version marker followed by thirteen stages and two UTC day numbers.
     for (uint8 Stage : Base.WeaponResearch) if (Stage)
     {
@@ -90,8 +93,13 @@ FString PryorsHomeStore::Write(const FBase& Base)
     return Text;
 }
 
-bool PryorsHomeStore::Read(const FString& Text,FBase& Base)
+bool PryorsHomeStore::Read(const FString& Saved,FBase& Base)
 {
+    const bool bAccess=Saved.StartsWith(TEXT("M"),ESearchCase::CaseSensitive);
+    if (bAccess && (Saved.Len()<2 || Saved[1]<'1' || Saved[1]>'2')) return false;
+    Base.MeiAccess=bAccess ? uint8(Saved[1]-'0') : 0;
+    const FString Text=bAccess ? Saved.Mid(2) : Saved;
+    if (bAccess && Text.IsEmpty()) return true;
     if (Text.IsEmpty()) return false;
     const int32 Prefix=Text[0]=='W' ? 24 : 0;
     const int32 Size=Text.Len()-Prefix;

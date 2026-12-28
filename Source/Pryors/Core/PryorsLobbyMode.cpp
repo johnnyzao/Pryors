@@ -12,7 +12,6 @@
 #include "PryorsMatinePlan.h"
 #include "PryorsPrompt.h"
 #include "PryorsRoles.h"
-#include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsSfx.h"
 #include "Engine/World.h"
 #include "Engine/OverlapResult.h"
@@ -407,6 +406,7 @@ void APryorsLobbyMode::Return(APryorsPlayerController& PC)
 void APryorsLobbyMode::CloseStorage(APryorsPlayerController& PC)
 {
     if (!Storage.IsOpen()) return;
+    if (Storage.BackToMei()) return;
     Storage.Close(PC);
     if (auto* Player=Cast<APryorsCharacter>(PC.GetPawn())) PC.EquipLobby(*Player);
 }
@@ -439,7 +439,7 @@ bool APryorsLobbyMode::Use(APryorsPlayerController& PC,int32 Model,int32 Coat,in
     switch (Found)
     {
     case Shop:
-        APryorsHardcoreMode::Launch(&PC,APryorsHardcoreMode::NextMission());
+        Storage.Open(PC,FPryorsHomePanel::EPage::Mei);
         break;
     case Popcorn:
         Games.Play(PC,Found); break;
@@ -492,10 +492,7 @@ void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHU
     if (Found!=INDEX_NONE)
     {
         const FUse Place=PryorsMatinePlan::Use(Found);
-        const int32 PrivateMission=Found==Shop ? APryorsHardcoreMode::NextMission() : 0;
-        const FString What=Found==Shop ? (PrivateMission==22 ? TEXT("Private ledger mission (gear lost on death)") :
-            PrivateMission==23 ? TEXT("Private shipment mission (gear lost on death)") : TEXT("Ask Ada for a mission")) :
-            Found==Cans ? TEXT("Open your film can") :
+        const FString What=Found==Cans ? TEXT("Open your film can") :
             Found==Police ? (PryorsRoles::Enlisted() ? TEXT("Leave the police list") : TEXT("Join the police next time")) :
             Found==Garage ? TEXT("Call your car") : Found==Group ? TEXT("Look for a group") : Games.Caption(Found);
         PryorsPrompt::Action(Board,PC,PryorsMatine::Point(Place.At.X,Place.At.Y,Place.High),What);

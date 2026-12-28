@@ -2,6 +2,20 @@
 
 On 26 December 2026 the player selected Miradouro and the 48-second silent film. The player approved the activities, then removed voice selection along with every parking speaker. Popcorn is the only recreational interaction. The film is on the physical drive-in screen. The entrance sign stays separate.
 
+## Counter
+
+Use the counter to speak to [Mei](Identity/Reference/Mei.png). Choose with the mouse or the arrow keys and press Enter. Escape returns one level. The counter never starts a private mission. The shoe activity has been removed.
+
+The player tested and approved the three sample offers and their menus in game on 28 December 2026. The practice market charges the protected pouch. These prices do not change other shops or resale values.
+
+| Supply | Requirement | One-time fee | Unit price |
+|---|---|---:|---:|
+| Armor plate | Available immediately | 0 | 100 |
+| ORVEX | None | 250 | 200 |
+| ADREX | Unlock ORVEX | 500 | 250 |
+
+Unlocking and buying require separate confirmations. Access survives using or losing an item. A purchase joins existing stacks before taking another space. With a house, storage takes priority over the backpack. Without a house, purchases go straight to the backpack. A refused purchase costs nothing. Safe uses the existing home money transfers. Talk explains payment and collection.
+
 ## Yard
 
 The only car machine is beside the snack bar. Requests go through the lobby mode, which reserves one of 24 parking bays and checks occupancy. The car stays put if occupied. A full yard refuses the request. When returning from the map, the driver first tries the saved position, then a nearby clear space and then a free bay. If none fits, the driver returns on foot. The car remains outside until recalled.

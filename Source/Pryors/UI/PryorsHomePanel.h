@@ -13,7 +13,8 @@ class UCanvas;
 // Plot, phases, safe, pouch and storage in My Base. Every change is saved at once in the practice profile.
 struct FPryorsHomePanel
 {
-    enum class EPage : uint8 { House, Safe, Store, Raid, Box, Rent };
+    enum class EPage : uint8 { House, Safe, Store, Raid, Box, Rent, Mei, Market, Conversation };
+    bool BackToMei();
 
     bool IsOpen() const { return bOpen; }
     void Open(APryorsPlayerController& PC,EPage Page,int32 PlotNumber=0);
@@ -22,6 +23,12 @@ struct FPryorsHomePanel
     void Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
 
 private:
+    bool bAtMei=false;
+    FVector2D LastPointer=FVector2D(-1,-1);
+    void TickMei(APryorsPlayerController& PC);
+    void DrawMei(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
+    int32 MeiPending=INDEX_NONE;
+    bool bMeiUnlock=false;
     // Changes the saved profile and reads it again. The panel then shows what is really on the disk.
     bool Commit(APryorsPlayerController& PC,TFunctionRef<bool(PryorsCity::FBase&)> Change,bool bCue=true);
     // Goes to a page of the same panel, with its pictures.

@@ -28,6 +28,7 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
     using namespace PryorsHomePage;
     if (bOpen) return;
     if (Wanted==EPage::Rent && (!PryorsNeighbourhood::RentalAvailable(PlotNumber) || PC.GetNetMode()!=NM_Standalone || PryorsOnline::On())) return;
+    bAtMei=Wanted==EPage::Mei;
     RentalNumber=PlotNumber;
     bRentArmed=false;
     bOpen=true;
@@ -86,6 +87,7 @@ bool FPryorsHomePanel::Commit(APryorsPlayerController& PC,TFunctionRef<bool(Pryo
 
 void FPryorsHomePanel::Show(EPage Next)
 {
+    MeiPending=INDEX_NONE;
     if (PryorsOnline::On())
     {
         if (Next==EPage::Store)
@@ -134,6 +136,7 @@ void FPryorsHomePanel::Enter(APryorsPlayerController& PC,EPage Next)
 
 void FPryorsHomePanel::Leave(APryorsPlayerController& PC)
 {
+    if (PC.GetPawn() && BackToMei()) return;
     if (!PC.GetPawn() || bDirect || Page==EPage::House) { Close(PC); return; }
     Show(EPage::House);
     PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Back);
@@ -152,7 +155,8 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
     }
     if (!PC.GetPawn()) { Close(PC); return; }
 
-    if (ShowsItems()) TickItems(PC);
+    if (bAtMei && Page!=EPage::Safe) TickMei(PC);
+    else if (ShowsItems()) TickItems(PC);
     else if (Page==EPage::Rent) TickRent(PC);
     else if (Page==EPage::House) TickHouse(PC);
     else if (Page==EPage::Safe) TickSafe(PC);
@@ -162,6 +166,7 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
 void FPryorsHomePanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const
 {
     if (!bOpen || Canvas.SizeX<=0 || Canvas.SizeY<=0) return;
+    if (bAtMei && Page!=EPage::Safe) { DrawMei(HUD,Canvas,PC); return; }
     if (ShowsItems()) { DrawItems(HUD,Canvas,PC); return; }
     if (Page==EPage::Rent) { DrawRent(HUD,Canvas,PC); return; }
     if (Page==EPage::House) DrawHouse(HUD,Canvas,PC);

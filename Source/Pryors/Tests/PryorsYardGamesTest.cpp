@@ -41,7 +41,7 @@ static FAutoConsoleCommand YardGamesTest(TEXT("Pryors.TestYardGames"),TEXT("Chec
                 PC->SetControlRotation((PryorsMatine::Point(Machine.X,Machine.Y,1.)-Feet).Rotation());
                 Ok=G.Kernels.IsEmpty() && APryorsLobbyMode::Spot(*PC)==Popcorn;
                 for (int I=0;I<4;++I) Ok &= L->Use(*PC);
-                Ok &= G.Loads==4 && G.Heat>0 && G.Ada.IsValid() && G.Ada->NpcPose.Reaction==EPryorsNpcReaction::Warn;
+                Ok &= G.Loads==4 && G.Heat>0 && G.Mei.IsValid() && G.Mei->NpcPose.Reaction==EPryorsNpcReaction::Warn;
             }
             ++Frame;
             if (Frame==30) FScreenshotRequest::RequestScreenshot(User/TEXT("burst.png"),false,false);
@@ -86,8 +86,8 @@ static FAutoConsoleCommand AdaShotsTest(TEXT("Pryors.TestAda"),TEXT("Capture Ada
             auto* L=W ? W->GetAuthGameMode<APryorsLobbyMode>() : nullptr;
             auto* PC=L ? Cast<APryorsPlayerController>(W->GetFirstPlayerController()) : nullptr;
             auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
-            if (!P || !L->Games.Ada.IsValid() || W->GetTimeSeconds()<3.5) return true;
-            auto* Ada=L->Games.Ada.Get();
+            if (!P || !L->Games.Mei.IsValid() || W->GetTimeSeconds()<3.5) return true;
+            auto* Ada=L->Games.Mei.Get();
             if (Wait>0) { --Wait; return true; }
             if (FScreenshotRequest::IsScreenshotRequested()) return true;
 
@@ -98,7 +98,90 @@ static FAutoConsoleCommand AdaShotsTest(TEXT("Pryors.TestAda"),TEXT("Capture Ada
             const FRotator Look=(AdaChest-(StandWorld+FVector(0.,0.,58.))).Rotation();
             P->SetActorLocation(StandWorld);
             P->SetActorRotation(FRotator(0.,Look.Yaw,0.));
-            PC->SetControlRotation(Look);
+            // Look slightly left of the seller so the raised rifle clears her face.
+            const bool bMenu=FParse::Param(FCommandLine::Get(),TEXT("MeiMenuTest"));
+            PC->SetControlRotation(bMenu ? Look+FRotator(0,-24,0) : Look);
+
+            if (bMenu)
+            {
+                const auto Press=[PC](FKey Key)
+                {
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,IE_Pressed,1.f));
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,IE_Released,0.f));
+                };
+                const auto Shot=[&](const TCHAR* Name)
+                {
+                    FScreenshotRequest::RequestScreenshot(Shots/Name,false,false);
+                };
+                FString Probe;
+                if (FParse::Param(FCommandLine::Get(),TEXT("MeiSaleTest")) &&
+                    FParse::Value(FCommandLine::Get(),TEXT("PryorsBayProbe="),Probe) &&
+                    FPaths::IsUnderDirectory(Probe,FPaths::ProjectDir()/TEXT("output")))
+                {
+                    switch (Step++)
+                    {
+                    case 0:
+                    {
+                        PryorsCity::FBase Wallet;
+                        if (!Wallet.Load() || Wallet.MeiAccess || !Wallet.Rooms[Wallet.Backpack].IsEmpty()) break;
+                        Wallet.Pouch=1500;
+                        if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("Mei fixture could not save"));
+                        break;
+                    }
+                    case 1: if (L->Spot(*PC)==Shop) L->Use(*PC); break;
+                    case 2: Press(EKeys::Enter); break;
+                    case 3: Shot(TEXT("market.png")); break;
+                    case 4: Press(EKeys::Down); break;
+                    case 5: Press(EKeys::Down); break;
+                    case 6: Shot(TEXT("locked.png")); break;
+                    case 7: Press(EKeys::Up); break;
+                    case 8: Press(EKeys::Enter); break;
+                    case 9: Shot(TEXT("unlock.png")); break;
+                    case 10: Press(EKeys::Escape); break;
+                    case 11: case 12: case 13: Press(EKeys::Enter); break;
+                    case 14: Shot(TEXT("purchase.png")); break;
+                    case 15: Press(EKeys::Enter); break;
+                    case 16: Shot(TEXT("receipt.png")); break;
+                    case 17: case 18: Press(EKeys::Escape); break;
+                    default:
+                    {
+                        PryorsCity::FBase Saved;
+                        const bool Passed=!L->Modal() && Saved.Load() && Saved.MeiAccess==1 && Saved.Pouch==1050 &&
+                            Saved.Rooms[Saved.Backpack].Num()==1 && Saved.Rooms[Saved.Backpack][0].Kind==PryorsTrade::Regenerator;
+                        UE_LOG(LogTemp,Display,TEXT("PRYORS_MEI sale %s"),Passed ? TEXT("PASS") : TEXT("FAIL"));
+                        FPlatformMisc::RequestExit(false);
+                        return false;
+                    }
+                    }
+                    Wait=14;
+                    return true;
+                }
+                switch (Step++)
+                {
+                case 0: break;
+                case 1: if (L->Spot(*PC)==Shop) L->Use(*PC); break;
+                case 2: Shot(TEXT("counter.png")); break;
+                case 3: Press(EKeys::Enter); break;
+                case 4: Shot(TEXT("market.png")); break;
+                case 5: Press(EKeys::Escape); break;
+                case 6: Press(EKeys::Down); break;
+                case 7: Press(EKeys::Enter); break;
+                case 8: Shot(TEXT("safe.png")); break;
+                case 9: Press(EKeys::Escape); break;
+                case 10: Press(EKeys::Down); break;
+                case 11: Press(EKeys::Enter); break;
+                case 12: Press(EKeys::Enter); break;
+                case 13: Shot(TEXT("talk.png")); break;
+                case 14: Press(EKeys::Escape); break;
+                case 15: Press(EKeys::Escape); break;
+                default:
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_MEI closed=%d"),int(!L->Modal()));
+                    FPlatformMisc::RequestExit(false);
+                    return false;
+                }
+                Wait=14;
+                return true;
+            }
 
             if (Step==0)
             {
