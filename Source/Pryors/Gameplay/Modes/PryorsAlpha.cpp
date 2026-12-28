@@ -167,7 +167,8 @@ void APryorsPlayerController::ServerChooseReturn_Implementation(int32 Kit)
     RoomKit=Kit;
     Mode->ResetRunner(Runner,true);
     if (Runner->Out()) return;
-    ResetTestZoneInventory(*Runner);
+    // ResetRunner already equipped a returning room player, including the protected pouch.
+    if (!bReturn || !PryorsAlpha::Active(GetWorld())) ResetTestZoneInventory(*Runner);
     bAwaitingReturn=bArrivalChoice=false;
     ClientReturnReady();
 }
@@ -205,7 +206,7 @@ void PryorsAlpha::Step(APryorsGameMode& Game)
     }
 }
 
-void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
+void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner,bool bRoomRespawn)
 {
     if (!HasAuthority() || !PryorsAlpha::Equips(GetWorld())) return;
     using namespace PryorsTrade;
@@ -237,9 +238,17 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
         for (const auto& Supply : Kit)
             Wallet.Carry+=Unit(Supply.Key)*FMath::Max(0,Supply.Value-PryorsFieldGrid::Units(FieldPouch,uint8(Supply.Key)));
     }
-    // Weapons and shortcuts chosen by the player survive a knockout.
+    // A fatal drop removed the weapons. Rebuild the selected kit without replacing the pouch.
+    TOptional<FPryorsFieldItem> Pouch;
+    if (bRoomRespawn)
+    {
+        if (const auto* Worn=FieldEquipment.FindByPredicate([](const FPryorsFieldItem& Item){ return PryorsFieldGrid::IsPouch(Item.Kind); }))
+            Pouch=*Worn;
+        bFieldReady=false;
+    }
     const bool bFirstKit=!bFieldReady && (PryorsAlpha::Active(GetWorld()) || bAwaitingReturn) && RoomKit!=INDEX_NONE;
     if (!bFieldReady) BeginField(Runner);
+    if (Pouch.IsSet()) FieldEquipment.Add(Pouch.GetValue());
     UpdateMarketVest(Runner,Lookout,true);
     Runner.Armor=PryorsRules::PlateCapacity(Runner.PlateVest);
     // A stack kept on the hotbar is filled there. Anything else added goes to the backpack and would split the supply in two.

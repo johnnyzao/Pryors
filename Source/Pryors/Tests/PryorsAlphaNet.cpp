@@ -605,7 +605,18 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                     Shop.DrawCars.IsEmpty() || MePawn->Ride->FleetIndex()!=Shop.DrawCars[0] || PC->bShowMouseCursor) return;
                 DrawVerified=true;
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK room car draw role=%s model=%d"),bHost ? TEXT("host") : TEXT("guest"),Shop.DrawCars[0]);
-                if (!bHost) MePawn->ServerUseVehicle(nullptr,FRotator::ZeroRotator);
+                if (!bHost)
+                {
+                    MePawn->ServerUseVehicle(nullptr,FRotator::ZeroRotator);
+                    // The host verifies the dismount and can eliminate us before the next
+                    // client tick. Do not require the pre-death inventory a second time.
+                    if (!FParse::Param(FCommandLine::Get(),TEXT("TestRoomCars")))
+                    {
+                        Advance(Stage,TEXT("replicated-teams-and-kit"));
+                        CheckingReturn=true;
+                        return;
+                    }
+                }
             }
             if (!ClearedDraw)
             {
@@ -707,6 +718,7 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
 {
     if (Gallery.IsMenuLoading()) { Gallery.Action(EKeys::Enter); Since=FPlatformTime::Seconds(); return; }
     if (!Waited(1.)) return;
+    const int32 ReturnRow=Gallery.ShortMenu() ? PryorsMenu::Enter : int32(PryorsMenu::Map);
     switch (MenuStage)
     {
     case 0:
@@ -724,17 +736,19 @@ void FPryorsAlphaNet::Menu(APryorsGallery& Gallery)
         break;
     case 4:
         if (bHost || Visits!=1) { if (Waited(40.)) Finish(TEXT("travel failed: ")+Gallery.Status); return; }
-        if (Gallery.MenuRow!=PryorsMenu::Map) { Finish(TEXT("wrong return row")); return; }
+        if (Gallery.MenuRow!=ReturnRow || Gallery.bBase) { Finish(FString::Printf(TEXT("wrong return row %d expected %d"),Gallery.MenuRow,ReturnRow)); return; }
         Advance(MenuStage,TEXT("back-in-menu"));
+        Gallery.MenuRow=PryorsMenu::Map;
         Gallery.Action(EKeys::Enter);
         Gallery.Action(EKeys::Four);
+        if (!Gallery.bMap || Gallery.WorldMap.Focus!=PryorsWorldMap::TestZone) { Finish(TEXT("rejoin destination")); return; }
         // The first one skips the camera move.
         Gallery.Action(EKeys::Enter);
         Gallery.Action(EKeys::Enter);
         break;
     case 6:
         if (Visits<2) { if (Waited(40.)) Finish(TEXT("rejoin failed")); return; }
-        if (Gallery.MenuRow!=PryorsMenu::Map) { Finish(TEXT("host loss selected wrong destination")); return; }
+        if (Gallery.MenuRow!=ReturnRow || Gallery.bBase) { Finish(FString::Printf(TEXT("host loss row %d expected %d"),Gallery.MenuRow,ReturnRow)); return; }
         if (VaultTouched()) { Finish(TEXT("vault written")); return; }
         Finish();
         break;
@@ -753,12 +767,12 @@ FString FPryorsAlphaNet::Fault(const APryorsPlayerController& PC,const APryorsCh
                 Count.FindOrAdd(Item.Kind)+=Item.Count;
                 ++Stacks.FindOrAdd(Item.Kind);
             }
-    // Every supply of the kit fits in one stack; the rifle and the pistol come at the top rarity.
+    // Every supply fits in one stack. Each weapon must have its model's fixed grade.
     for (const int32 Kind : {int32(PryorsTrade::Plate),int32(PryorsTrade::MedicKit),
         int32(PryorsTrade::Syringe),int32(PryorsTrade::Cocaine),int32(PryorsTrade::RepairKit)})
         if (Stacks.FindRef(Kind)!=1) return FString::Printf(TEXT("supply %d in %d stacks"),Kind,Stacks.FindRef(Kind));
     for (const auto& Item : PC.FieldEquipment)
-        if (PryorsFieldGrid::IsWeapon(Item.Kind) && Item.Rarity!=PryorsFieldGrid::Mythic)
+        if (PryorsFieldGrid::IsWeapon(Item.Kind) && !PryorsFieldGrid::AllowsRarity(Item.Kind-PryorsFieldGrid::WeaponBase,Item.Rarity))
             return FString::Printf(TEXT("weapon %d rarity %d"),Item.Kind,Item.Rarity);
     int32 Keys=0;
     for (const int32 Key : PC.FieldShortcuts) Keys+=Key!=0;
@@ -929,6 +943,21 @@ void FPryorsAlphaNet::Host(UWorld& World)
 void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner)
 {
     if (Waited(100.)) { Finish(TEXT("timeout")); return; }
+    if (Stage==0 || Stage==5)
+    {
+        // Travel can consume the whole proof window before this client owns its pawn.
+        if (!PC.FieldReady() || PC.AcknowledgedPawn!=&Runner) return;
+        static double ProofStarted=0;
+        const auto* Identity=PC.GetPlayerState<APryorsPlayerState>();
+        if (!Identity || Identity->SocialPlayerId.IsEmpty())
+        {
+            const double Now=FPlatformTime::Seconds();
+            if (!ProofStarted) ProofStarted=Now;
+            if (Now-ProofStarted>=15.) Finish(TEXT("guest account not verified before car request"));
+            return;
+        }
+        ProofStarted=0;
+    }
     if (!PC.FieldReady()) return;
     if (PC.bHasBase || !PC.LastSavedBase.IsEmpty()) { Finish(TEXT("vault opened")); return; }
     switch (Stage)
