@@ -16,6 +16,8 @@ For new sounds, listen to the equivalent gesture in the bank before choosing the
 
 The player restored the original Direto 06 contacts for MK4-A and KA-47 with game timing. The [seven selected masters](../../Assets/Shared/Audio/ReloadContacts/README.md) are for MK4-A, KA-47, PX9-S, MX7 and R-880. Use their game-timed versions at unity pitch. Separate the R-880 pump from the individual shells. Only the owner hears the extra contact at the start of an empty reload. AWX uses the original Direto 06 samples at unity pitch and gain in Reload_AWX. Align magazine release, seating, bolt pull and closure to 0.672, 1.960, 2.450 and 2.688 s within the 2.8 s cycle. Keep the shot bolt separate. GR-12, VX-9 and Desert Hawk retain their existing dedicated resources.
 
+T-45, LB-6 and G-200 play Direto, approved by the player on 27 December 2026, with the magazine out at 0.3036 s and seated at 0.9372 s (0.9636 s on the G-200) of the 1.32 s cycle. The R-38 reload, Redondo, is approved as a sound in three parts (cylinder out, rounds in, cylinder shut). The six cases leaving the cylinder add one hit, Duro, approved on 28 December 2026. It plays on the contacts of the cylinder gesture, at 0.18, 0.31, 0.57 and 0.77 s of the 1.05 s cycle. The cases make no sound on the ground.
+
 ## The nine original references
 
 The marks indicate the contact frames of the Dock 07 capture at 24 frames per second, numbered from zero. The assembly is quantised at 48 kHz, with 2 000 samples per frame. The peaks of the recordings may fall a few milliseconds either side of the mark. The duration includes the final slack of 140 ms.
@@ -40,10 +42,11 @@ Other players hear the standard reload take at the weapon user's position. Gain 
 
 ### Shots and dry fire
 
-On 24 December 2026 the player chose the shot and the dry fire of the nine weapons. The sources are `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Shot.wav` and `<ID>_Empty.wav`, mono PCM16 at 48 kHz.
+On 24 December 2026 the player chose the shot and the dry fire of the nine standard weapons. The sources are `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Shot.wav` and `<ID>_Empty.wav`, mono PCM16 at 48 kHz.
 
 - **Dry fire:** a short bright click and a quieter second one. One sound per class (assault rifles, pistols, submachine guns, shotguns, sniper), all at the same level in the game mix.
 - **Shot:** the previous shot with a deep body under the crack. MX7 and AWX have new ElevenLabs takes (`eleven_text_to_sound_v3`) instead. The KA-47 was redone the same day at the player's request: its earlier shot whole, with more depth under it and slightly softer highs. The MK4-A, R-880 and GR-12 then got the same treatment over their own earlier shots. The other five were compared with it and kept as they are.
+- **R-38, T-45, LB-6 and G-200** (27 December 2026): new ElevenLabs takes. Shot Direto on the R-38 and LB-6, Redondo on the T-45 and G-200. Dry fire Direto on all four. Each weapon keeps its takes and `recipe.json` in its `Audio` folder. `Tools/Audio/build_trial_sounds.py --check` rebuilds the files and compares them byte by byte.
 - The files already compensate the gain of each weapon and the compressor of the mix. Do not normalise them.
 - The player's own shot never drops when it hits or kills. That dip (5 dB on a hit, 12 dB on a kill) was removed at the player's request on 24 December 2026. Do not bring it back: if a confirmation gets covered, adjust the confirmation.
 - Import only these with `Tools/Audio/import_weapon_shots.py`. Add `-ShotsVerify` to only compare the packages with the sources.

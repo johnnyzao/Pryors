@@ -1,0 +1,114 @@
+{
+ "approved": "2026-12-27",
+ "Shot": {
+  "proposal": "Redondo",
+  "take": "sg2b_1",
+  "tone": -2,
+  "decay_ms": 500,
+  "seconds": 0.75,
+  "body": {
+   "take": "sg2b_2",
+   "tone": -1,
+   "decay_ms": 540,
+   "share": 0.44
+  },
+  "layer": {
+   "take": "sg2c_2",
+   "db": -6,
+   "highpass": 900
+  },
+  "lowpass": 5000,
+  "heard_db": -11
+ },
+ "Empty": {
+  "proposal": "Direto",
+  "take": "dg2b_1",
+  "tone": -2,
+  "decay_ms": 50,
+  "return": "dg2a_1",
+  "return_at": 0.19,
+  "return_db": -14,
+  "heard_db": -20
+ },
+ "Reload": {
+  "proposal": "Direto",
+  "cycle": 1.32,
+  "tail": 0.14,
+  "heard_db": -13.9,
+  "contacts": [
+   {
+    "at": 0.3036,
+    "layers": [
+     {
+      "take": "og2a_2",
+      "tone": 0,
+      "tail": 0.14,
+      "db": -4
+     }
+    ]
+   },
+   {
+    "at": 0.9636,
+    "layers": [
+     {
+      "take": "ig2a_4",
+      "tone": 0,
+      "tail": 0.19,
+      "db": 0
+     }
+    ]
+   }
+  ]
+ },
+ "takes": {
+  "dg2a_1": {
+   "id": "ZSbcKJ2phlQJhhQ3tezs",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Empty machine gun trigger pulled, once, heavy steel clack, close-mic, dry"
+  },
+  "dg2b_1": {
+   "id": "WOp9rFpIMRvpR7ZJzu5Y",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Thick steel latch drops shut, once, weighty short metal knock, close-mic, dry"
+  },
+  "ig2a_4": {
+   "id": "Qee8LJYPlVO5pXFgqofK",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Full ammunition box locks onto a machine gun, once, deep heavy steel clunk, close-mic, dry"
+  },
+  "og2a_2": {
+   "id": "erHqlgJRXLKCxP1lf7hI",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Metal ammunition box unhooked from a machine gun, once, heavy latch click, close-mic, dry"
+  },
+  "sg2b_1": {
+   "id": "sPcuyvU0nNMl33qA798c",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "7.62 general purpose machine gun fires one round, once, thick weighty blast and heavy bolt slam, close-mic, dry"
+  },
+  "sg2b_2": {
+   "id": "ofQZ5KtKdvJvIq5jrb7g",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "7.62 general purpose machine gun fires one round, once, thick weighty blast and heavy bolt slam, close-mic, dry"
+  },
+  "sg2c_2": {
+   "id": "R7siMwfnGjV972ehAgrJ",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Powerful battle rifle gunshot, once, broad low punch and gritty crack, short, close-mic, dry"
+  }
+ }
+}
