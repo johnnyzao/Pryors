@@ -1,0 +1,127 @@
+{
+ "approved": "2026-12-27",
+ "Shot": {
+  "proposal": "Redondo",
+  "take": "s45c_2",
+  "tone": -1,
+  "decay_ms": 120,
+  "seconds": 0.55,
+  "body": {
+   "take": "sg2b_2",
+   "tone": 2,
+   "decay_ms": 130,
+   "share": 0.46
+  },
+  "layer": {
+   "take": "s45d_3",
+   "db": -8,
+   "highpass": 900
+  },
+  "lowpass": 4500,
+  "heard_db": -13
+ },
+ "Empty": {
+  "proposal": "Direto",
+  "take": "d45b_3",
+  "tone": -1,
+  "decay_ms": 45,
+  "return": "d45b_2",
+  "return_at": 0.17,
+  "return_db": -13,
+  "heard_db": -20
+ },
+ "Reload": {
+  "proposal": "Direto",
+  "cycle": 1.32,
+  "tail": 0.14,
+  "heard_db": -13.9,
+  "contacts": [
+   {
+    "at": 0.3036,
+    "layers": [
+     {
+      "take": "o45b_1",
+      "tone": 0,
+      "tail": 0.13,
+      "db": -4
+     }
+    ]
+   },
+   {
+    "at": 0.9372,
+    "layers": [
+     {
+      "take": "i45a_1",
+      "tone": 0,
+      "tail": 0.17,
+      "db": 0
+     },
+     {
+      "take": "i45b_2",
+      "tone": 0,
+      "tail": 0.17,
+      "db": -6
+     }
+    ]
+   }
+  ]
+ },
+ "takes": {
+  "d45b_2": {
+   "id": "StkS7VyXFYsC5gjZKXtU",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Old steel sear releases, once, short rounded metal clack, close-mic, dry"
+  },
+  "d45b_3": {
+   "id": "RbwPv1jImzU87yDEzxW3",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Old steel sear releases, once, short rounded metal clack, close-mic, dry"
+  },
+  "i45a_1": {
+   "id": "u1m9lniEdp2L4at9pH5G",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loaded steel drum magazine locks into a gun, once, full hollow metal clunk, close-mic, dry"
+  },
+  "i45b_2": {
+   "id": "UQLvssCMPLOYBXUrsVG1",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Round sheet steel canister seated in a slot, once, firm low clack, close-mic, dry"
+  },
+  "o45b_1": {
+   "id": "GCDICWrTCWZGA08UWp1r",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loud steel catch flips open on a heavy metal drum, once, rounded clack, close-mic, dry"
+  },
+  "s45c_2": {
+   "id": "sqOQP1g8nBjLBZx6zcDw",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Large calibre pistol round fired from a long barrel, once, blunt rounded thud, very short, close-mic, dry"
+  },
+  "s45d_3": {
+   "id": "uWXHpb8UCcdtFUyh3aLq",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "Loud punchy .45 gunshot, once, fat low thump and soft rounded crack, close-mic, dry"
+  },
+  "sg2b_2": {
+   "id": "ofQZ5KtKdvJvIq5jrb7g",
+   "model_id": "eleven_text_to_sound_v3",
+   "flow": "PejQej6FWqEm5UvCbeL5",
+   "credits": 1,
+   "prompt": "7.62 general purpose machine gun fires one round, once, thick weighty blast and heavy bolt slam, close-mic, dry"
+  }
+ }
+}
