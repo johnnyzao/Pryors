@@ -5,7 +5,8 @@
 #include "PryorsNeighbourhoodSpots.h"
 
 #include "Components/BoxComponent.h"
-#include "Components/DynamicMeshComponent.h"
+#include "PryorsMeadowComponent.h"
+#include "Hash/Blake3.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/DirectionalLightComponent.h"
 #include "Components/PointLightComponent.h"
@@ -676,7 +677,7 @@ namespace PryorsNeighbourhoodPlan::Built
             }
         }
         const int32 Count=Mesh.TriangleCount();
-        auto* Ground=NewObject<UDynamicMeshComponent>(&Site.Owner);
+        auto* Ground=NewObject<UPryorsMeadowComponent>(&Site.Owner);
         Ground->ComponentTags.Add(TEXT("NeighbourhoodTerrain"));
         Ground->SetupAttachment(Site.Owner.GetRootComponent());
         Ground->SetCastShadow(false);
@@ -2252,6 +2253,28 @@ FTransform PryorsNeighbourhood::RentalSign(int32 Number)
     if (!PryorsHouseRules::CanRent(Number)) return FTransform::Identity;
     const int32 Index=Number-1;
     return FTransform(FVector(Built::BoardX,Depths[Index]/2+Built::BoardOut+.02,Built::BoardHigh)*100)*PlotFrame(Index);
+}
+
+// Chaos keys complex collision by the provider's mesh ID. Each home changes
+// the coordinate frame, and the cutouts also depend on the occupied plots.
+void UPryorsMeadowComponent::GetMeshId(FString& OutMeshId)
+{
+    const auto* Mesh=GetMesh();
+    if (!Mesh) { OutMeshId.Reset(); return; }
+    FBlake3 Hash;
+    const int32 Count=Mesh->VertexCount();
+    Hash.Update(&Count,sizeof(Count));
+    for (int32 Id : Mesh->VertexIndicesItr())
+    {
+        const auto Point=Mesh->GetVertex(Id);
+        Hash.Update(&Point,sizeof(Point));
+    }
+    for (int32 Id : Mesh->TriangleIndicesItr())
+    {
+        const auto Face=Mesh->GetTriangle(Id);
+        Hash.Update(&Face,sizeof(Face));
+    }
+    OutMeshId=TEXT("PryorsMeadow_")+LexToString(Hash.Finalize());
 }
 
 void PryorsNeighbourhood::Build(UWorld& World)

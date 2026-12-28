@@ -1044,6 +1044,7 @@ void APryorsCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator
 
     const bool Tyres=Driver && !bAirborne && RoadState.Rolling;
     const double Ahead=Tyres ? RoadState.Ax*100. : 0., Sideways=Tyres ? RoadState.Ay*100. : 0.;
+    const double Incoming=S.Fall;
     const bool Still=PryorsBody::Advance(S,Spec,Wheels,Count,Skids,Points,Ahead,Sideways,Speed,Step);
 
     int32 Down=0, Rears=0;
@@ -1057,6 +1058,27 @@ void APryorsCar::AdvanceBody(float Step,const FVector& From,FVector& To,FRotator
         const int32 Right=Wheel.Y>0;
         const int32 Corner=Wheel.X>0 ? Right : 2+Right+(Rears++>=2 ? 2 : 0);
         RoadState.Load[Corner]=Wheel.Down ? float(FMath::Clamp(Wheel.Load,.15,1.8)) : 0.f;
+    }
+    // The planar tyre solver cannot feel a climb. Resolve the uphill part of
+    // the support impulse along the terrain normal, so lifting the car costs
+    // forward momentum, including when a landing meets the next bank.
+    if (Field && (Down || Resting) && Speed!=0.f && Base.Z>=.75
+#if !UE_BUILD_SHIPPING
+        && !ActorHasTag(TEXT("HomeDriveControl"))
+#endif
+        )
+    {
+        const double Pace=FMath::Abs(double(Speed));
+        const FVector Direction=FRotator(0,Face.Yaw+Slip,0).Vector()*FMath::Sign(Speed);
+        const double Uphill=FMath::Max(0.,-Base.Dot(Direction)/Base.Z);
+        const double FreeFall=Incoming-(PryorsBody::Gravity+Spec.Downforce*Pace)*Step;
+        const double Support=FMath::Max(0.,S.Fall-FreeFall);
+        const double Loss=FMath::Min(Pace,Support*Uphill/(1.+Uphill*Uphill));
+        S.Fall-=Loss*Uphill;
+        // Rolling resistance on grass grows with speed and vanishes at rest.
+        constexpr double GrassDrag=.0105; // Inverse metres, pace in cm/s.
+        const double Drag=Down ? Step*GrassDrag*.01*Pace*Pace : 0.;
+        Speed=FMath::Sign(Speed)*FMath::Max(0.,Pace-Loss-Drag);
     }
     bFullSupport=Down==Count;
     bSpringsMoving=!Still;

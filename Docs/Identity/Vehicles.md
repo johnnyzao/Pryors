@@ -2,6 +2,12 @@
 
 On 22 December 2026 the Bica, Wharf, Thunder, Apex, Regent and Tidal GT left the game, with their meshes, sounds and exporters. The garage has the Auroch Sturm (called Lambo in the files and in the notes below), two motorcycles and nine modelled cars. The file name `auroch` belongs to the Auroch Koloss, the SUV. IDs 0 to 6 are retired and never reused. Dated entries below that name the old cars are the record of what was tested then.
 
+## Private base meadow driving, 28 December 2026
+
+On the neighbourhood terrain, cars spend forward momentum on uphill support and encounter speed-dependent grass resistance while their wheels touch. The change leaves flight, motorcycles and paved streets alone. Trees and walls still block the chassis.
+
+In Development, run Pryors.TestHomeDrive in the private base. The 105 m approach starts the Kouki Touge at 100 km/h with 45 mm height and 2 degrees of camber at both axles. The control keeps the same triangles and disables only the field forces. At 30, 60 and 120 Hz, peak pivot clearance fell from 9.16-9.27 m to 3.02-3.06 m. The car landed after 76.3-76.6 m without damage. This is a comparable hill, not a reconstruction of the player's inputs. The rendered run is in output/road091402/HomeDrive-livecheck, module SHA-256 f612add0f8ba068559f6af75ab3727b2664213c997f7e7fbded6afff3d5add0a. All 108 TestZone road cases passed. The ramp suite retained its 36 existing failures in 118 cases.
+
 ## Fleet driving · 21 December 2026
 
 The player selected Lambo B and requested the same driving model across the garage, including motorcycles. It is the default for all twelve driven vehicles on every map. The temporary End binding and A/B speedometer suffix have been retired. Use `Tools/Pryors.ps1 Live -TestZone -DoorLineup` for the whole garage or the TestZone car catalogue for any model. `-DriveRamps` starts seated in the Lambo.

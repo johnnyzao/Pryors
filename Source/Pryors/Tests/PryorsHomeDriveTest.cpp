@@ -10,6 +10,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsHomeMode.h"
 #include "PryorsNeighbourhoodLand.h"
+#include "PryorsNeighbourhood.h"
 #include "PryorsRoadTerrain.h"
 
 namespace PryorsHomeDrive
@@ -81,25 +82,35 @@ namespace PryorsHomeDrive
         }
     }
 
-    static bool Drive(UWorld& World,APryorsCharacter& Player,const FRun& Path,const TCHAR* Name,int32 Hz,bool Control)
+    static bool Drive(UWorld& World,APryorsCharacter& Player,const FRun& Path,const TCHAR* Name,int32 Hz,bool Control,int32 Model=13)
     {
         FActorSpawnParameters Params;
         Params.Owner=Player.GetController();
         Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
         auto* Car=World.SpawnActor<APryorsCar>(Path.Start,Path.Axis.Rotation(),Params);
-        if (!Car || !Car->SelectFleetCar(13)) { if (Car) Car->Destroy(); return false; }
+        if (!Car || !Car->SelectFleetCar(Model)) { if (Car) Car->Destroy(); return false; }
+        if (Model==14)
+        {
+            FKoukiBuild Kit;
+            Kit.Front.Height=Kit.Rear.Height=45;
+            Kit.Front.Camber=Kit.Rear.Camber=20;
+            Kit.Rim=Kit.Tire=1;
+            if (!Car->InstallWorkshop(Kit)) { Car->Destroy(); return false; }
+        }
         Car->Stand(Path.Start,Path.Axis.Rotation().Yaw);
         Car->Driver=&Player;
         Player.Ride=Car;
-        Car->Speed=82.f/.036f;
+        Car->Speed=(Model==14 ? 100.f : 82.f)/.036f;
         Car->Brake=false;
-        double Low=BIG_NUMBER,MinSpeed=Car->Speed,MaxRoll=0.,Travel=0.,Air=0.;
-        // The control uses the former generic support and sweep rules on the exact same triangles.
+        double High=0.,Low=BIG_NUMBER,MinSpeed=Car->Speed,MaxRoll=0.,Travel=0.,Air=0.;
+        // The original control removes the field tag. The Kouki keeps the same
+        // collision and wheel probes and disables only the field forces.
         const FName Tag(TEXT("NeighbourhoodTerrain"));
-        if (Control) Path.Ground->ComponentTags.Remove(Tag);
+        if (Control && Model==14) Car->Tags.Add(TEXT("HomeDriveControl"));
+        else if (Control) Path.Ground->ComponentTags.Remove(Tag);
         double Touchdown=0.,MaxPitch=0.;
         bool Flying=false;
-        for (int32 Frame=0;Frame<4*Hz && Travel<Path.Distance;++Frame)
+        for (int32 Frame=0;Frame<6*Hz && Travel<Path.Distance;++Frame)
         {
             Car->InputTime=World.GetTimeSeconds();
             Car->Gas=1.f;
@@ -115,15 +126,18 @@ namespace PryorsHomeDrive
             FHitResult Floor;
             if (World.LineTraceSingleByChannel(Floor,At+FVector(0,0,2000),At-FVector(0,0,4000),
                 ECC_WorldStatic,FCollisionQueryParams(SCENE_QUERY_STAT(HomeDrive),false,Car)))
+            {
                 Low=FMath::Min(Low,At.Z-Floor.ImpactPoint.Z);
+                High=FMath::Max(High,At.Z-Floor.ImpactPoint.Z);
+            }
         }
-        if (Control) Path.Ground->ComponentTags.AddUnique(Tag);
+        if (Control && Model!=14) Path.Ground->ComponentTags.AddUnique(Tag);
         const bool Landed=Path.Distance<6000. || (Air>.1 && Touchdown>0. && !Flying);
-        const bool Ok=Travel>=Path.Distance && Landed && MinSpeed>1000. && Low>30. && Low<BIG_NUMBER &&
+        const bool Ok=High<400. && Travel>=Path.Distance && Landed && MinSpeed>1000. && Low>30. && Low<BIG_NUMBER &&
             MaxRoll<45. && MaxPitch<50. && Car->Integrity==100;
-        UE_LOG(LogTemp,Display,TEXT("HOME_DRIVE %s route=%s hz=%d start=%s direction=%s relief=%.1f grade=%.3f travel=%.1f minKmh=%.1f clearance=%.1f roll=%.1f pitch=%.1f air=%.3f touchdown=%.1f integrity=%d"),
+        UE_LOG(LogTemp,Display,TEXT("HOME_DRIVE %s route=%s hz=%d start=%s direction=%s relief=%.1f grade=%.3f travel=%.1f minKmh=%.1f clearance=%.1f roll=%.1f pitch=%.1f air=%.3f touchdown=%.1f integrity=%d model=%d high=%.1f"),
             Control ? TEXT("CONTROL") : Ok ? TEXT("PASS") : TEXT("FAIL"),Name,Hz,*Path.Start.ToString(),*Path.Axis.ToString(),
-            Path.Score,Path.Grade,Travel,MinSpeed*.036,Low,MaxRoll,MaxPitch,Air,Touchdown,int32(Car->Integrity));
+            Path.Score,Path.Grade,Travel,MinSpeed*.036,Low,MaxRoll,MaxPitch,Air,Touchdown,int32(Car->Integrity),Model,High);
         Player.Ride=nullptr;
         Car->Driver=nullptr;
         Car->Destroy();
@@ -144,6 +158,45 @@ static FAutoConsoleCommand HomeDriveCommand(TEXT("Pryors.TestHomeDrive"),TEXT("C
             auto* PC=W->GetFirstPlayerController();
             auto* P=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
             if (!P || P->Ride) return W->GetTimeSeconds()<30.;
+            if (PryorsNeighbourhood::Chosen()==Owner)
+            {
+                const FLand Terrain;
+                const auto Origin=OwnerAt();
+                const auto Boundary=Fence();
+                int32 Fields=0, Bad=0;
+                for (int32 X=-350;X<=350;X+=3)
+                for (int32 Y=35;Y<=430;Y+=3)
+                {
+                    const auto XY=From(Origin,X,Y);
+                    if (FLand::Outside(Boundary,XY.X,XY.Y)>0) continue;
+                    const double Z=(Terrain.Ground(XY.X,XY.Y)-EndHigh())*100.;
+                    const FVector At(X*100.,Y*100.,Z);
+                    FHitResult Floor;
+                    if (!W->LineTraceSingleByChannel(Floor,At+FVector(0,0,1800),At-FVector(0,0,2000),ECC_WorldStatic)
+                        || !PryorsRoadTerrain::Field(Floor)) continue;
+                    ++Fields;
+                    if (FMath::Abs(Floor.ImpactPoint.Z-Z)>30. && ++Bad<=12)
+                        UE_LOG(LogTemp,Display,TEXT("OWNER mismatch %s hit=%s"),*At.ToString(),*Floor.ImpactPoint.ToString());
+                }
+                UE_LOG(LogTemp,Display,TEXT("OWNER samples=%d bad=%d"),Fields,Bad);
+                bool Ok=Fields>15000 && Bad==0;
+                // Clear exits from both verges, avoiding trees and plot walls.
+                for (int32 M : {800,820,830,840,850,890,900,920,940,950,970,990,1000,1010,1020,1030,1050,1060,1070,1080})
+                {
+                    const auto Lane=Seen(Origin,RoadAt(M));
+                    const FVector Start=FVector(Lane.X,Lane.Y,RoadHigh(M)-EndHigh())*100.+FVector(0,0,73);
+                    for (double Side : {-1.,1.})
+                    {
+                        const double Angle=Lane.A+Pi+Side*.58;
+                        FRun Run{Start,FVector(std::cos(Angle),std::sin(Angle),0)};
+                        Run.Distance=5800.;
+                        Ok&=Drive(*W,*P,Run,TEXT("sturm"),42,false,7);
+                    }
+                }
+                UE_LOG(LogTemp,Display,TEXT("HOME_DRIVE RESULT %s owner"),Ok ? TEXT("PASS") : TEXT("FAIL"));
+                FPlatformMisc::RequestExit(false);
+                return false;
+            }
             FRun Crest,Dip,Slope;
             FindRuns(*W,Crest,Dip,Slope);
             const FSpot Lane=Seen(PlotAt(0),RoadAt(198));
@@ -160,6 +213,33 @@ static FAutoConsoleCommand HomeDriveCommand(TEXT("Pryors.TestHomeDrive"),TEXT("C
                     if (!Control) Ok&=A && B && C;
                 }
                 Ok&=Drive(*W,*P,Straight,TEXT("street"),Hz,false);
+            }
+            for (int32 Hz : {30,60,120})
+            {
+                // Start before the climb, not on the lip with an injected uphill speed.
+                FRun Approach{FVector(80000.,13200.,0.),FVector::RightVector};
+                FHitResult Floor;
+                if (!W->LineTraceSingleByChannel(Floor,Approach.Start+FVector(0,0,3500),
+                    Approach.Start-FVector(0,0,1000),ECC_WorldStatic))
+                {
+                    Ok=false;
+                    continue;
+                }
+                Approach.Start.Z=Floor.ImpactPoint.Z+73.;
+                Approach.Distance=10500.;
+                Drive(*W,*P,Approach,TEXT("fastCrest"),Hz,true,14);
+                Ok&=Drive(*W,*P,Approach,TEXT("fastCrest"),Hz,false,14);
+                for (int32 Metres : {200,660})
+                {
+                    const FSpot Centre=Seen(PlotAt(0),RoadAt(Metres));
+                    const FVector Start=FVector(Centre.X,Centre.Y,RoadHigh(Metres))*100.+FVector(0,0,73);
+                    for (double Side : {-1.,1.})
+                    {
+                        const double Angle=Centre.A+Side*.75;
+                        const FRun Crossing{Start,FVector(std::cos(Angle),std::sin(Angle),0)};
+                        Ok&=Drive(*W,*P,Crossing,TEXT("verge"),Hz,false,14);
+                    }
+                }
             }
             UE_LOG(LogTemp,Display,TEXT("HOME_DRIVE RESULT %s crest=%.1f dip=%.1f roadX=%.1f"),Ok ? TEXT("PASS") : TEXT("FAIL"),Crest.Score,Dip.Score,Straight.Start.X);
             FPlatformMisc::RequestExit(false);
