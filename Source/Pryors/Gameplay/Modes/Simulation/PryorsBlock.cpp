@@ -1,11 +1,9 @@
 #include "PryorsBlock.h"
-#include "PryorsHideLocker.h"
-#include "PryorsMatine.h"
-#include "PryorsLobbyMode.h"
 #include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsHomeMode.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsNeighbourhoodPlan.h"
+#include "PryorsMatine.h"
 #include "PryorsCombatKits.h"
 #include "PryorsShipyard.h"
 #include "UnrealClient.h"
@@ -754,13 +752,6 @@ void FPryorsBlock::GoToTargets(APryorsPlayerController& PC)
 bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
 {
     auto* World=PC.GetWorld();
-    if (bLobby)
-    {
-        if (!PryorsKeys::Is(EPryorsAction::Use,Key)) return false;
-        if (const auto* Player=Visitor(World); Player && APryorsLobbyMode::AtShop(*Player))
-            APryorsHardcoreMode::Launch(&PC,APryorsHardcoreMode::NextMission());
-        return true;
-    }
     if (auto* Operation=World->GetAuthGameMode<APryorsHardcoreMode>())
     {
         if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;

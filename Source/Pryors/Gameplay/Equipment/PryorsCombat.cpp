@@ -187,7 +187,7 @@ static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillC
 
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask,int32 PunchDamage)
 {
-    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
+    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed() || APryorsGameState::Peaceful(GetWorld())) return;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<APryorsPlayerState>();

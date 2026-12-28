@@ -680,6 +680,24 @@ namespace MatineYard
         Look[PryorsStreet::HideHeart]=Look[PryorsStreet::HideScar]=1;
         PryorsStreet::Check(Look);
         PryorsStreet::Wear(*Body,Look);
+        Body->NpcPose.bActive=true;
+        Body->NpcPose.CounterHeight=102.f;
+        Body->NpcPose.CounterNearY=39.f;
+        Body->NpcPose.PropRest=FVector(-18.f,47.f,102.f);
+        if (auto* Flask=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Can")))
+        {
+            auto* Prop=NewObject<UStaticMeshComponent>(&Owner);
+            Prop->SetMobility(EComponentMobility::Movable);
+            Prop->SetupAttachment(Body);
+            Prop->SetRelativeLocation(Body->NpcPose.PropRest);
+            Prop->SetStaticMesh(Flask);
+            Prop->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Prop->SetGenerateOverlapEvents(false);
+            Prop->SetCanEverAffectNavigation(false);
+            Prop->ComponentTags.Add(TEXT("PipasAdaProp"));
+            Prop->RegisterComponent();
+            Body->NpcPose.Prop=Prop;
+        }
     }
 }
 

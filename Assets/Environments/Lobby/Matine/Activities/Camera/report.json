@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PipasCamera_Body_LOD0": 414,
+  "total": 414,
+  "size_cm": [
+   59.5,
+   68.09,
+   159.0
+  ]
+ },
+ "LOD1": {
+  "SM_PipasCamera_Body_LOD1": 220,
+  "total": 220,
+  "size_cm": [
+   59.5,
+   68.09,
+   159.0
+  ]
+ },
+ "LOD2": {
+  "SM_PipasCamera_Body_LOD2": 128,
+  "total": 128,
+  "size_cm": [
+   59.5,
+   68.09,
+   159.0
+  ]
+ }
+}

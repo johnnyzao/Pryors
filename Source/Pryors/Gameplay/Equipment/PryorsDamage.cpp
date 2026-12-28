@@ -118,7 +118,7 @@ void APryorsCar::RecordCollision(const FVector& Outward,const FVector& Arm,const
 
 void APryorsCar::DamageBody(const FVector& Outward,int32 Amount,bool Ignition,float Along)
 {
-    if (!HasAuthority() || Amount<=0 || bBurnt) return;
+    if (!HasAuthority() || Amount<=0 || bBurnt || APryorsGameState::Peaceful(GetWorld())) return;
     const auto Side=GetActorRotation().UnrotateVector(Outward);
     const int32 Zone=FMath::Abs(Side.X)>=FMath::Abs(Side.Y) ? (Side.X>=0 ? 0 : 1) : (Side.Y<0 ? 2 : 3);
     Crumple=PryorsDriving::Dent(Crumple,Zone,Amount);

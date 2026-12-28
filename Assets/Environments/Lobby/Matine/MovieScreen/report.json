@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_MovieScreen_Body_LOD0": 1866,
+  "total": 1866,
+  "size_cm": [
+   565.0,
+   3130.0,
+   1770.0
+  ]
+ },
+ "LOD1": {
+  "SM_MovieScreen_Body_LOD1": 854,
+  "total": 854,
+  "size_cm": [
+   565.0,
+   3130.0,
+   1770.0
+  ]
+ },
+ "LOD2": {
+  "SM_MovieScreen_Body_LOD2": 304,
+  "total": 304,
+  "size_cm": [
+   535.42,
+   3130.0,
+   1770.0
+  ]
+ }
+}

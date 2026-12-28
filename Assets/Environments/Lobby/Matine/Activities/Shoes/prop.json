@@ -1,0 +1,28 @@
+{
+  "id": "PipasShoes",
+  "title": "Shoes",
+  "family": "SteelProps",
+  "sheet": "../../../../Shared/SteelProps",
+  "content": "Interiors",
+  "mount": "floor",
+  "budget": 700,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.13,
+    0.04
+  ],
+  "size_cm": [
+    21.56,
+    25.2,
+    15.15
+  ]
+}

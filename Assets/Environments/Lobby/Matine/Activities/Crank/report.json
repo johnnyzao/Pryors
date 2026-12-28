@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PipasCrank_Body_LOD0": 498,
+  "total": 498,
+  "size_cm": [
+   18.9,
+   41.6,
+   42.2
+  ]
+ },
+ "LOD1": {
+  "SM_PipasCrank_Body_LOD1": 190,
+  "total": 190,
+  "size_cm": [
+   18.9,
+   41.6,
+   42.18
+  ]
+ },
+ "LOD2": {
+  "SM_PipasCrank_Body_LOD2": 158,
+  "total": 158,
+  "size_cm": [
+   18.9,
+   41.6,
+   42.18
+  ]
+ }
+}

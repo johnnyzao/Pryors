@@ -1,0 +1,70 @@
+{
+ "id": "TicketBooth",
+ "title": "Bilheteira",
+ "family": "MatineProps",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "size_cm": [
+  280.0,
+  267.0,
+  286.0
+ ],
+ "mount": "floor",
+ "budget": 760,
+ "tile": "x",
+ "content": "Matine",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      7.0
+     ],
+     "size_cm": [
+      230.0,
+      250.0,
+      14.0
+     ]
+    },
+    {
+     "centre_cm": [
+      -10.0,
+      0,
+      131.5
+     ],
+     "size_cm": [
+      200,
+      220.0,
+      235.0
+     ]
+    },
+    {
+     "centre_cm": [
+      102.0,
+      0,
+      112.0
+     ],
+     "size_cm": [
+      34.0,
+      160.0,
+      6.0
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.1
+ ]
+}

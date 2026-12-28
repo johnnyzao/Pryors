@@ -46,6 +46,7 @@ void APryorsHardcoreMode::InitGameState()
     // are never created on this map.
     GS->Block->Shop.bLab=false;
     GS->bAlpha=false;
+    GS->bPeaceful=false;
 }
 
 void APryorsHardcoreMode::BeginPlay()

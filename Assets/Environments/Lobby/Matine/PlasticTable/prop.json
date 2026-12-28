@@ -1,0 +1,46 @@
+{
+ "id": "PlasticTable",
+ "title": "Mesa",
+ "family": "MatineProps",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "size_cm": [
+  92.0,
+  92.0,
+  73.5
+ ],
+ "mount": "floor",
+ "budget": 240,
+ "tile": "x",
+ "content": "Matine",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      37.0
+     ],
+     "size_cm": [
+      92.0,
+      92.0,
+      74.0
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.1
+ ]
+}

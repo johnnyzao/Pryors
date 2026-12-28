@@ -1,9 +1,8 @@
-#include "PryorsLobbyMode.h"
 #include "Framework/Application/SlateApplication.h"
 #include "PryorsCharacter.h"
 #include "HAL/PlatformApplicationMisc.h"
 #include "PryorsHomeMode.h"
-#include "PryorsMaps.h"
+#include "PryorsMapTravel.h"
 #include "PryorsAlpha.h"
 #include "PryorsMenu.h"
 #include "PryorsSfx.h"
@@ -47,23 +46,7 @@ namespace
 #endif
         return FPaths::ProjectSavedDir()/TEXT("SaveGames/Base-v1.txt");
     }
-    bool ValidEndpoint(const FString& Value)
-    {
-        FString Host,Port;
-        if (!Value.Split(TEXT(":"),&Host,&Port) || Port.IsEmpty() || Port.Len()>5) return false;
-        for (TCHAR C : Port) if (!FChar::IsDigit(C)) return false;
-        const int32 Number=FCString::Atoi(*Port);
-        if (Number<1 || Number>65535) return false;
-        TArray<FString> Parts;
-        Host.ParseIntoArray(Parts,TEXT("."),false);
-        if (Parts.Num()!=4) return false;
-        for (const FString& Part : Parts)
-        {
-            if (Part.IsEmpty() || Part.Len()>3 || FCString::Atoi(*Part)>255) return false;
-            for (TCHAR C : Part) if (!FChar::IsDigit(C)) return false;
-        }
-        return true;
-    }
+    using PryorsMapTravel::ValidEndpoint;
 
     using FVaultRecord=PryorsVault::TRecord<FString>;
     // Keep an unwriteable receipt across controller destruction and travel. Never
@@ -392,35 +375,13 @@ void APryorsGallery::OpenMap(bool bAtOnce)
 
 void APryorsGallery::MapResult(PryorsWorldMap::EResult Result)
 {
-    switch (Result)
+    if (Result==PryorsWorldMap::EResult::Close) { bMap=false; return; }
+    PryorsMapTravel::Carry(*this,WorldMap,Result,BaseProfile,[Self=TWeakObjectPtr<APryorsGallery>(this)]
     {
-    case PryorsWorldMap::EResult::Close:
-        bMap=false;
-        break;
-    case PryorsWorldMap::EResult::EnterTwin:
-    case PryorsWorldMap::EResult::EnterMarina:
-        CityMap=Result==PryorsWorldMap::EResult::EnterTwin ? PryorsMaps::TwinPath : PryorsMaps::MarinaPath;
-        // Same start as the old "Play Bay": solo, last profile and last garage car.
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=%s"),Result==PryorsWorldMap::EResult::EnterTwin ? TEXT("portogaia") : TEXT("marina"));
-        GarageCarIndex=APryorsCar::GarageSelection(GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastGarageCar);
-        BaseRow=3;
-        BaseAction(EKeys::Enter);
-        CityMap.Reset();
-        break;
-    case PryorsWorldMap::EResult::EnterPipas:
-        APryorsLobbyMode::Travel(this);
-        break;
-    case PryorsWorldMap::EResult::EnterHome:
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP enter=home"));
-        APryorsHomeMode::Travel(this);
-        break;
-    case PryorsWorldMap::EResult::EnterTestZone:
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,TEXT("Admin?Parque?Profile=1?Kit"));
-        break;
-    default:
-        break;
-    }
+        return Self.IsValid() ? &Self->WorldMap : nullptr;
+    });
+    if (Result==PryorsWorldMap::EResult::EnterTwin || Result==PryorsWorldMap::EResult::EnterMarina)
+        BaseProfile=GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastProfile;
 }
 
 void APryorsGallery::EnterBase()
@@ -513,23 +474,17 @@ void APryorsGallery::BaseAction(FKey Key)
         BaseRow=4;
         return;
     }
-    auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
-    Link->bAlpha=false;
-    Link->LastAddress=Address;
-    Link->LastProfile=BaseProfile;
-    if (BaseProfile>=0 && BaseProfile<PryorsSC::ProfessionCount)
-        PryorsSC::Outfits().Rotate(static_cast<PryorsSC::EProfession>(BaseProfile));
-    Link->Notice.Reset();
-    const bool bAdmin=BaseRow==6;
-    const FString Options=FString::Printf(TEXT("Profile=%d%s?PryorsName=%s"),BaseProfile,
-        bAdmin ? TEXT("?Admin") : TEXT(""),*GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName());
+    GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastAddress=Address;
+    PryorsMapTravel::FTrip Trip;
+    Trip.Profile=BaseProfile;
+    Trip.Car=GarageCarIndex;
+    Trip.bAdmin=BaseRow==6;
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the city…");
         ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,UPryorsConnection::CarSkin(GarageCarIndex)),TRAVEL_Absolute);
     }
-    else UGameplayStatics::OpenLevel(this,CityMap.IsEmpty() ? FName(PryorsMaps::TwinPath) : FName(*CityMap),true,
-        Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,UPryorsConnection::CarSkin(GarageCarIndex)));
+    PryorsMapTravel::Go(*this,Trip);
 }
 
 

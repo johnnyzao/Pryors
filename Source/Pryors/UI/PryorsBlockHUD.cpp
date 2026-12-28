@@ -1,5 +1,3 @@
-#include "PryorsText.h"
-#include "PryorsLobbyMode.h"
 #include "Misc/NetworkVersion.h"
 #include "PryorsAlpha.h"
 #include "PryorsBlock.h"
@@ -47,17 +45,6 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
     };
     const auto Tint=[](int32 Profile){return Profile==PryorsCity::Civil ? Mint : Profile==PryorsCity::Thief ? Yellow : Blue;};
-    if (bLobby)
-    {
-        if (APryorsLobbyMode::AtShop(P))
-        {
-            const auto* Hint=APryorsHardcoreMode::NextMission()==22 ?
-                TEXT("Private ledger mission (gear lost on death)") :
-                TEXT("Private shipment mission (gear lost on death)");
-            Label(PryorsKeys::Name(EPryorsAction::Use)+TEXT("  ")+PryorsText::Show(Hint),Mid,H*.78f,18,Light,650,true);
-        }
-        return;
-    }
     if (Shop.bLab)
     {
         const FHaze UI{{{B.HUD,B.Canvas,B.Scale},B.HazeAtlas}};

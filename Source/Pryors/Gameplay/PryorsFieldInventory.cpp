@@ -98,7 +98,7 @@ namespace
     {
         const auto* State=World.GetGameState<APryorsGameState>();
         auto* Game=World.GetAuthGameMode<APryorsGameMode>();
-        if (!Game || !State || State->bAlpha || !State->Block || !State->Block->Shop.bLab) return;
+        if (!Game || !State || State->bAlpha || !State->Block || !State->Block->Shop.bLab || State->bPeaceful) return;
         for (const auto Type:Caldera::Active)
         {
             auto Item=NewItem(*Game,UtilityBase+Type,true);
@@ -270,14 +270,14 @@ void APryorsPlayerController::ResetTestZoneInventory(APryorsCharacter& Runner)
 
 void APryorsPlayerController::EquipLobby(APryorsCharacter& Runner)
 {
-    if (!HasAuthority() || !GetWorld()->GetGameState<APryorsGameState>()->bLobby) return;
+    if (!HasAuthority() || !APryorsGameState::Peaceful(GetWorld())) return;
     EquipHardcore(Runner,false);
 }
 
 bool APryorsPlayerController::EquipHardcore(APryorsCharacter& Runner,bool bHardcore)
 {
     if (!HasAuthority() || !GetWorld() ||
-        (!GetWorld()->GetGameState<APryorsGameState>()->bLobby && GetWorld()->GetNetMode()!=NM_Standalone)) return false;
+        (!APryorsGameState::Peaceful(GetWorld()) && GetWorld()->GetNetMode()!=NM_Standalone)) return false;
     CloseFieldInventory();
     if (Applying) InterruptUse(Runner);
     Runner.ResetUtilities();
@@ -885,7 +885,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
     if (!HasAuthority() || !Bay(GetWorld())) return;
     // My Base has no selling points.
     if (bFieldReady && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) PryorsPracticeCargo::Tick(*this,Runner);
-    if (!bHasBase && !PryorsAlpha::Active(GetWorld()) &&
+    if (!bHasBase && !PryorsAlpha::Active(GetWorld()) && !APryorsGameState::Peaceful(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);
     if (!bFieldReady) return;
@@ -1407,8 +1407,8 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     const bool bPrivateStandalone=bHardcore && Game && GetWorld()->GetNetMode()==NM_Standalone;
     if (!Game || !HasAuthority()) return false;
-    if ((!bPrivateStandalone && !bHasBase && !GetWorld()->GetGameState<APryorsGameState>()->bLobby) || Packed.IsEmpty()) return true;
-    if (!UsesHomeStorage() && !bPrivateStandalone) return true;
+    if ((!bPrivateStandalone && !bHasBase && !APryorsGameState::Peaceful(GetWorld())) || Packed.IsEmpty()) return true;
+    if (!UsesNotes() && !bPrivateStandalone) return true;
     const int32 Before=Packed.Num();
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
@@ -2562,7 +2562,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
         return;
     }
     // TestZone uses a temporary wallet, independent of the city account.
-    if (Item->bPersonal && ((!AdminMode() && !PryorsAlpha::Active(GetWorld())) || !PryorsTrade::Amount(Wallet.Carry,Item->Kind))) return;
+    if (Item->bPersonal && ((!AdminMode() && !PryorsAlpha::Active(GetWorld()) && !APryorsGameState::Peaceful(GetWorld())) || !PryorsTrade::Amount(Wallet.Carry,Item->Kind))) return;
     StartUse(*Runner,Item->Kind);
     FieldApplying=Applying ? ItemId : 0;
 }

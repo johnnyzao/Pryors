@@ -443,6 +443,19 @@ void UPryorsGuild::Launch(const FString& Address)
     Post(FString::Printf(TEXT("/v1/squads/%s/launch"),*State.SquadId),Body);
 }
 
+void UPryorsGuild::FindCity(const FString& City,TFunction<void(const FString&,const FString&)> Done)
+{
+    if (!Registered()) { Done(FString(),FString()); return; }
+    const auto Body=MakeShared<FJsonObject>();
+    Body->SetStringField(TEXT("city"),City);
+    Body->SetStringField(TEXT("version"),FNetworkVersion::GetProjectVersion());
+    Send(TEXT("POST"),TEXT("/v1/cities/join"),Body,[Done](int32 Code,const TSharedPtr<FJsonObject>& Json)
+    {
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_CITY find http=%d %s"),Code,*Field(Json,TEXT("code")));
+        Done(Code==200 ? Field(Json,TEXT("address")) : FString(),Field(Json,TEXT("code")));
+    },true);
+}
+
 void UPryorsGuild::Poll(float Dt,bool bPageOpen)
 {
     if (!Registered()) return;

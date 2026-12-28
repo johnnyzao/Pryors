@@ -190,6 +190,8 @@ public:
     float LastBootAngle=-1.f;
     UPROPERTY(Replicated) float OpenAngle=0;
     void ResetMotion();
+    // Stopped dead at that place, with everyone still in their seats.
+    void Stand(const FVector& At,double Yaw);
     bool RepairInPlace();
     void ClearContact();
 #if !UE_BUILD_SHIPPING
@@ -255,6 +257,7 @@ private:
     void VehicleContactSound(uint8 Event,FVector_NetQuantize10 At);
     friend struct FPryorsDoorTest;
     friend struct FPryorsDoorPartsTest;
+    friend struct FPryorsLobbySafeProbe;
     UFUNCTION(NetMulticast, Reliable)
     void AnimateSideDoor(uint8 Door, bool bExit, bool bPreparing, bool bCancel);
     void TickSideDoors(float Dt);

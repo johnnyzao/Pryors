@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_FilmCanRust_Body_LOD0": 72,
+  "total": 72,
+  "size_cm": [
+   16.8,
+   50.48,
+   51.7
+  ]
+ },
+ "LOD1": {
+  "SM_FilmCanRust_Body_LOD1": 34,
+  "total": 34,
+  "size_cm": [
+   16.0,
+   49.26,
+   49.26
+  ]
+ },
+ "LOD2": {
+  "SM_FilmCanRust_Body_LOD2": 15,
+  "total": 15,
+  "size_cm": [
+   16.0,
+   48.47,
+   49.72
+  ]
+ }
+}

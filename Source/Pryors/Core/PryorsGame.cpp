@@ -18,6 +18,7 @@
 #include "PryorsHomeMode.h"
 #include "PlacesPhone.h"
 #include "PryorsHomeAudio.h"
+#include "PryorsLobbyMode.h"
 #include "PryorsCity.h"
 #include "PryorsBay.h"
 #include "PryorsScenery.h"
@@ -98,6 +99,8 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsGameState,bCity);
     DOREPLIFETIME(APryorsGameState,bAlpha);
+    DOREPLIFETIME(APryorsGameState,bPeaceful);
+    DOREPLIFETIME(APryorsGameState,bLobby);
     DOREPLIFETIME(APryorsGameState,bSealBroken);
     DOREPLIFETIME(APryorsGameState,Carrier);
     DOREPLIFETIME(APryorsGameState,Revision);
@@ -166,10 +169,17 @@ UStaticMeshComponent* PryorsShapes::SafeModel(AActor* Owner,FVector Position)
     return Safe;
 }
 
+bool APryorsGameState::Peaceful(const UWorld* World)
+{
+    const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr;
+    return State && State->bPeaceful;
+}
+
 void APryorsGameState::BeginPlay()
 {
     Super::BeginPlay();
-    if (bLobby || GetWorld()->GetAuthGameMode<APryorsHomeMode>())
+    if (GetWorld()->GetAuthGameMode<APryorsLobbyMode>()) return;
+    if (GetWorld()->GetAuthGameMode<APryorsHomeMode>())
     {
         // Only the tracers and marks of the shots of a trial raid.
         SetActorHiddenInGame(false);
@@ -628,6 +638,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
                 }
                 else if (!AssignGarageVehicle(*DriverPC,Model,PS->bEast,Paint,Drawing))
                     return TEXT("No safe entry for you and your car. Try again in a moment.");
+                DriverPC->bPendingTravelDrive=UGameplayStatics::HasOption(Options,TEXT("DriveCar"));
             }
             else if (!ChoosePlayerStart_Implementation(PC))
                 return TEXT("All entries to the city are occupied or contested. Try again in a moment.");
@@ -1006,6 +1017,24 @@ void APryorsGameMode::PostLogin(APlayerController* NewPlayer)
         PC->bAwaitingGarage=true;
 }
 
+void APryorsGameMode::RestartPlayer(AController* NewPlayer)
+{
+    Super::RestartPlayer(NewPlayer);
+    auto* PC=Cast<APryorsPlayerController>(NewPlayer);
+    auto* Runner=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+    auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
+    if (!PC || !Runner || !Car || !PC->bPendingTravelDrive) return;
+    Runner->Ride=Car;
+    Runner->RideSeat=0;
+    Car->TakeWheel(Runner);
+    Car->UseSideDoor(0,Runner->GetActorLocation(),false);
+    Car->ForceNetUpdate();
+    Runner->ForceNetUpdate();
+    PC->bPendingTravelDrive=false;
+    UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
+        Car->FleetIndex(),Car->CoatIndex(),Car->SkinIndex());
+}
+
 void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
 {
     const auto* Verified=PC.GetPlayerState<APryorsPlayerState>();
@@ -1029,11 +1058,37 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
         if (GS->Block && GS->Block->Shop.Fleet.Contains(*It))
             GS->Block->Shop.Deliveries.Add(*It,&PC);
         else PC.GarageVehicle=*It;
+        if (PC.bPendingTravelDrive)
+            if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn()))
+            {
+                Runner->Ride=*It;
+                Runner->RideSeat=0;
+                It->TakeWheel(Runner);
+                It->UseSideDoor(0,Runner->GetActorLocation(),false);
+                It->ForceNetUpdate();
+                Runner->ForceNetUpdate();
+                PC.bPendingTravelDrive=false;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
+                    It->FleetIndex(),It->CoatIndex(),It->SkinIndex());
+            }
         return;
     }
     const auto* PS=PC.GetPlayerState<APryorsPlayerState>();
     if (Model!=INDEX_NONE && PS && !AssignGarageVehicle(PC,Model,PS->bEast,PC.PendingGarageCoat,PC.PendingGarageSkin))
         PC.CityNotice(TEXT("No safe entry for you and your car. Try again in a moment."),true);
+    if (PC.bPendingTravelDrive && PC.GarageVehicle.IsValid())
+        if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn()))
+        {
+            Runner->Ride=PC.GarageVehicle.Get();
+            Runner->RideSeat=0;
+            PC.GarageVehicle->TakeWheel(Runner);
+            PC.GarageVehicle->UseSideDoor(0,Runner->GetActorLocation(),false);
+            PC.GarageVehicle->ForceNetUpdate();
+            Runner->ForceNetUpdate();
+            PC.bPendingTravelDrive=false;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
+                PC.GarageVehicle->FleetIndex(),PC.GarageVehicle->CoatIndex(),PC.GarageVehicle->SkinIndex());
+        }
 }
 
 void APryorsGameMode::LeavePlay(AController* Exiting)

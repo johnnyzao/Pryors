@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_SnackBar_Body_LOD0": 982,
+  "total": 982,
+  "size_cm": [
+   929.0,
+   1480.0,
+   614.0
+  ]
+ },
+ "LOD1": {
+  "SM_SnackBar_Body_LOD1": 444,
+  "total": 444,
+  "size_cm": [
+   926.2,
+   1480.0,
+   614.0
+  ]
+ },
+ "LOD2": {
+  "SM_SnackBar_Body_LOD2": 324,
+  "total": 324,
+  "size_cm": [
+   926.2,
+   1480.0,
+   614.0
+  ]
+ }
+}

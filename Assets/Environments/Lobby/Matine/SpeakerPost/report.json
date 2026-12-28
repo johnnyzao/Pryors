@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_SpeakerPost_Body_LOD0": 270,
+  "total": 270,
+  "size_cm": [
+   34.0,
+   63.29,
+   157.0
+  ]
+ },
+ "LOD1": {
+  "SM_SpeakerPost_Body_LOD1": 64,
+  "total": 64,
+  "size_cm": [
+   34.0,
+   58.0,
+   157.0
+  ]
+ },
+ "LOD2": {
+  "SM_SpeakerPost_Body_LOD2": 42,
+  "total": 42,
+  "size_cm": [
+   34.0,
+   58.0,
+   141.0
+  ]
+ }
+}

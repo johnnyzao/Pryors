@@ -26,8 +26,6 @@ def operation(who, mission, target):
     if mission == 23:
         record.write_text(f"{1<<22},0,2,0,1", encoding="ascii")
     url = f"/Game/Pryors/Maps/TestZone?game=/Script/Pryors.PryorsHardcoreMode?Mission={mission}"
-    if who == "ledger":
-        url = "/Game/Pryors/Maps/Menu?game=/Script/Pryors.PryorsLobbyMode"
     bay.start(who, url, "-HeistTest", "-multiprocess", "-NoSaveConfig", "-NoAssetRegistryCacheWrite")
     proc = bay.sessions[who]
     try:
@@ -46,12 +44,6 @@ def operation(who, mission, target):
         else:
             bay.send(who, "privatequest fail")
         check_line(who, "PRYORS_LOBBY ready", 150)
-        if who == "ledger":
-            path = bay.folder / f"{who}.log"
-            deadline = time.monotonic() + 150
-            while path.read_text(encoding="utf8", errors="replace").count("PRYORS_LOBBY ready") < 2:
-                assert time.monotonic() < deadline, "Expected the return to Pipas"
-                time.sleep(.2)
         saved = base.read_text(encoding="utf-8-sig").split(",")
         assert saved[0] == "0" and saved[13] == "73", saved
         if target:

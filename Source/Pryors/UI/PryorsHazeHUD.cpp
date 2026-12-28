@@ -2,6 +2,8 @@
 #include "PryorsMaps.h"
 #include "PryorsSpeaker.h"
 #include "PryorsHUDViews.h"
+#include "PryorsMatine.h"
+#include "PryorsMatinePlan.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsDownRules.h"
 #include "PryorsDrumCanvas.h"
@@ -515,7 +517,7 @@ namespace PryorsHUDCanvas
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             const bool HasDistrictIcon=B.HazeIcon(EHazeIcon::Lighthouse,46,47,20);
-            B.Say(GS.Block && GS.Block->Shop.bLab ? FString(TEXT("TESTZONE")) : PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
+            B.Say(GS.bPeaceful ? PryorsText::Show(PryorsMatine::Name()) : GS.Block && GS.Block->bHome ? PryorsType::Upper(PryorsText::Show(TEXT("My Base"))) : GS.Block && GS.Block->Shop.bLab ? FString(TEXT("TESTZONE")) : PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))),HasDistrictIcon ? 63 : 46,47,19,Paper,310,0,120);
             if (P.Ride)
             {
                 B.HazeIcon(EHazeIcon::Car,W-27,47,20);
@@ -536,6 +538,21 @@ namespace PryorsHUDCanvas
         if (GS.Block && GS.Block->Shop.bLab)
         {
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
+            if (GS.bPeaceful)
+            {
+                // The same column as in the city, with the yard on the minimap and the way out as the objective.
+                constexpr float Left=MiniColumn::L;
+                DrawYard(B,P,PC,Overlay);
+                const FVector Here=P.GetActorLocation();
+                B.Say(PryorsType::Upper(PryorsText::Show(TEXT("Way out"))),Left,MiniColumn::Mode,18,Sand,170);
+                B.Say(FString::Printf(TEXT("%.0f m"),FMath::Max(0.,PryorsMatinePlan::Room(Here.Y/100,Here.X/100))),
+                    Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
+                B.SayTitle(PryorsType::Upper(PryorsText::Show(TEXT("Open the city map"))),Left,MiniColumn::Task,22.5f,Paper,400);
+                B.Say(TEXT("Leave the yard on any side"),Left,MiniColumn::Detail,19,Paper,400);
+                const bool bPlaceIcon=B.HazeIcon(EHazeIcon::Lighthouse,Left+10,MiniColumn::Place,20);
+                B.Say(PryorsText::Show(PryorsMatine::Name()),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
+                B.Say(TEXT("Meeting point"),Left,MiniColumn::City,18,Haze,240);
+            }
             VitalSigns(B,P,GS,PC,H-50,Overlay);
         }
         else if (ShowGuide)

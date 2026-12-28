@@ -233,6 +233,12 @@ void APryorsCar::RunOver(APryorsCharacter& Runner,const FHitResult& Hit,const FV
     if (Crushes(Into.Z,Depth,!Move->IsFalling())) Why=TEXT("crushed");
     else if (Hits(Into.Dot(Nose),Closing)) Why=TEXT("hit");
     else if (Depth>.1 && Shove(Runner,*this,Into,Depth)) Why=TEXT("pinned");
+    // In the lobby a car only pushes people out of its way.
+    if (Why && APryorsGameState::Peaceful(GetWorld()))
+    {
+        if (Depth>.1) Shove(Runner,*this,Into,Depth);
+        return;
+    }
     if (Why && !Struck.Contains(&Runner))
     {
         UE_LOG(LogTemp,Display,TEXT("PRYORS_RUNOVER %s closing=%.0f up=%.2f depth=%.0f driver=%d bot=%d"),Why,Closing,Into.Z,Depth,

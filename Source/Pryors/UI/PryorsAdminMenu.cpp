@@ -212,7 +212,7 @@ FString FPryorsAdminMenu::SquadBot(APryorsCharacter& Runner)
 FString FPryorsAdminMenu::TakeHit(APryorsCharacter& Runner)
 {
     auto* GM = Runner.GetWorld() ? Runner.GetWorld()->GetAuthGameMode<APryorsGameMode>() : nullptr;
-    if (!GM || Runner.Out()) return TEXT("Not available right now.");
+    if (!GM || Runner.Out() || APryorsGameState::Peaceful(Runner.GetWorld())) return TEXT("Not available right now.");
     if (Runner.Downed())
     {
         Runner.DownHP = PryorsDown::AfterHit(Runner.DownHP, 60);
@@ -390,7 +390,16 @@ void FPryorsAdminMenu::SetOpen(APryorsPlayerController& PC, bool bEnable)
     bTyping = false;
     if (bOpen)
     {
-        if (Items.IsEmpty()) RefreshCatalog();
+        if (Items.IsEmpty())
+        {
+            RefreshCatalog();
+            // In Pipas a car only comes from the machine by the snack bar.
+            if (const auto* State = PC.GetWorld()->GetGameState<APryorsGameState>(); State && State->bLobby)
+            {
+                Items.RemoveAll([](const FEntry& Entry) { return Entry.Kind == DrivableCar || Entry.Kind == Helicopter; });
+                Filter();
+            }
+        }
         if (auto* Runner = Cast<APryorsCharacter>(PC.GetPawn())) Runner->SuspendMatchInput();
     }
     PC.FlushPressedKeys();

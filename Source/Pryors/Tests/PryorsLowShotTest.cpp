@@ -53,6 +53,18 @@ struct FPryorsLowShotTest
             Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
             const bool Blocked=Runner->Ammo()==Loaded;
             Runner->EquipUntil=Runner->Clock();
+            // Same loaded weapon and clock as the live shot below. Only the lobby rule changes.
+            {
+                TGuardValue<bool> Lobby(GS->bPeaceful,true);
+                const double PreviousShot=Runner->LastShotAt;
+                Runner->StartFire();
+                Runner->ReleaseFire();
+                Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
+                const bool bSafe=Loaded>0 && Runner->Ammo()==Loaded && Runner->LastShotAt==PreviousShot;
+                bPassed&=bSafe;
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_PEACEFUL %s loaded=%d remaining=%d"),
+                    bSafe ? TEXT("PASS") : TEXT("FAIL"),Loaded,Runner->Ammo());
+            }
             Runner->ResolveAttempt(FRotator::ZeroRotator,1,0,1);
             const bool Ready=Runner->Ammo()==Loaded-1;
             const bool Redraw=Stowed && !Runner->bHolstered && FMath::IsNearlyEqual(Delay,Runner->DrawClock.Remaining(Runner->DesignIndex()),.0001) && Delay>.4 && Blocked && Ready;

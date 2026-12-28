@@ -284,6 +284,7 @@ public:
     friend struct FPryorsScopeTest;
     friend struct FPryorsPoseMotionTest;
     friend struct FPryorsConsumeTest;
+    friend struct FPryorsLobbySafeProbe;
     // Caldera. Slot zero leaves the previous loadout in the player's hands.
     UPROPERTY(Replicated) uint8 Utility = 0;
     TWeakObjectPtr<APryorsCharacter> FlashSource;

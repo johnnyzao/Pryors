@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_Popcorn_Body_LOD0": 264,
+  "total": 264,
+  "size_cm": [
+   52.1,
+   66.0,
+   97.0
+  ]
+ },
+ "LOD1": {
+  "SM_Popcorn_Body_LOD1": 108,
+  "total": 108,
+  "size_cm": [
+   50.0,
+   66.0,
+   97.0
+  ]
+ },
+ "LOD2": {
+  "SM_Popcorn_Body_LOD2": 32,
+  "total": 32,
+  "size_cm": [
+   50.0,
+   66.0,
+   97.0
+  ]
+ }
+}

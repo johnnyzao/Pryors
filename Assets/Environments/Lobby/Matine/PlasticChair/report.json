@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PlasticChair_Body_LOD0": 162,
+  "total": 162,
+  "size_cm": [
+   53.01,
+   52.4,
+   84.39
+  ]
+ },
+ "LOD1": {
+  "SM_PlasticChair_Body_LOD1": 90,
+  "total": 90,
+  "size_cm": [
+   53.01,
+   52.4,
+   84.39
+  ]
+ },
+ "LOD2": {
+  "SM_PlasticChair_Body_LOD2": 34,
+  "total": 34,
+  "size_cm": [
+   53.01,
+   49.2,
+   84.39
+  ]
+ }
+}

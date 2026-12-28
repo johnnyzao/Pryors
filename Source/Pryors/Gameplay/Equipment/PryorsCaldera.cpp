@@ -423,14 +423,14 @@ namespace
 }
 void APryorsCharacter::ServerPrepareThrow_Implementation(uint8 Slot)
 {
-    PreparedUtility=(Caldera::IsActive(Slot-1) && Slot==Utility && Eligible(*this)) ? Slot : 0;
+    PreparedUtility=(!APryorsGameState::Peaceful(GetWorld()) && Caldera::IsActive(Slot-1) && Slot==Utility && Eligible(*this)) ? Slot : 0;
     ForceNetUpdate();
 }
 
 void APryorsCharacter::ServerHoldUtility_Implementation(uint8 Slot)
 {
     if (WindingUp()) return;
-    if (Slot && Slot==Utility && Caldera::IsActive(Slot-1) && Eligible(*this) && UtilityHandReady())
+    if (!APryorsGameState::Peaceful(GetWorld()) && Slot && Slot==Utility && Caldera::IsActive(Slot-1) && Eligible(*this) && UtilityHandReady())
     {
         if (!HoldingThrow()) HoldStarted=Clock();
         HeldUtility=Slot;
@@ -446,7 +446,7 @@ void APryorsCharacter::ServerHoldUtility_Implementation(uint8 Slot)
 void APryorsCharacter::ServerCast_Implementation(uint8 Slot)
 {
     const double Now=Clock();
-    if (!HoldingThrow() || Slot!=HeldUtility || WindingUp()) return;
+    if (!HoldingThrow() || Slot!=HeldUtility || WindingUp() || APryorsGameState::Peaceful(GetWorld())) return;
     HeldUtility=0;
     ForceNetUpdate();
     if (!Caldera::IsActive(Slot-1) || Utility!=Slot || !Eligible(*this) || Now<EquipUntil) return;
@@ -459,6 +459,7 @@ void APryorsCharacter::ServerCast_Implementation(uint8 Slot)
 }
 void APryorsCharacter::ReleaseUtility(uint8 Slot)
 {
+    if (APryorsGameState::Peaceful(GetWorld())) return;
     const double Now=Clock();
     FActorSpawnParameters Args;
     Args.Instigator=this;
@@ -603,7 +604,7 @@ void APryorsCharacter::ResetUtilities()
 }
 void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVector Origin,uint8 Kind)
 {
-    if (!HasAuthority() || Amount<=0 || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
+    if (!HasAuthority() || Amount<=0 || APryorsGameState::Peaceful(GetWorld()) || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
     if (Downed())
     {
         const int32 Before=DownHP;

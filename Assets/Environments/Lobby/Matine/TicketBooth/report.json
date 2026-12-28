@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_TicketBooth_Body_LOD0": 294,
+  "total": 294,
+  "size_cm": [
+   267.0,
+   280.0,
+   286.0
+  ]
+ },
+ "LOD1": {
+  "SM_TicketBooth_Body_LOD1": 150,
+  "total": 150,
+  "size_cm": [
+   267.0,
+   280.0,
+   286.0
+  ]
+ },
+ "LOD2": {
+  "SM_TicketBooth_Body_LOD2": 62,
+  "total": 62,
+  "size_cm": [
+   267.0,
+   280.0,
+   286.0
+  ]
+ }
+}

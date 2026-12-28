@@ -491,6 +491,24 @@ void APryorsCar::ResetMotion()
     PreviousYaw=GetActorRotation().Yaw;
     PreviousAngle=OpenAngle;
 }
+void APryorsCar::Stand(const FVector& At,double Yaw)
+{
+    if (!HasAuthority()) return;
+    bBurnout=bCoasting=bSlidingExit=bAirborne=bRearLocked=false;
+    RoadState={};
+    bFullSupport=true;
+    ResetSuspension();
+    DriveMotion={};
+    Speed=Turn=Gas=Rack=Slip=Handwheel=RenderedHandwheel=0;
+    LeanRoll=LeanPitch=LeanLastSpeed=0.f;
+    WheelieDrive=WheeliePeak=WheelieRate=WheelieDisplay=WheeliePhase=0.f;
+    BikePitchInput=0;
+    Brake=true;
+    SetActorLocationAndRotation(At,FRotator(0,Yaw,0),false,nullptr,ETeleportType::TeleportPhysics);
+    ClearContact();
+    ResetMotion();
+    ForceNetUpdate();
+}
 void APryorsCar::ClearContact()
 {
     ContactVelocity=ImpactDirection=Lent=FVector::ZeroVector;

@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PipasGarage_Body_LOD0": 1364,
+  "total": 1364,
+  "size_cm": [
+   57.4,
+   72.6,
+   149.2
+  ]
+ },
+ "LOD1": {
+  "SM_PipasGarage_Body_LOD1": 196,
+  "total": 196,
+  "size_cm": [
+   57.4,
+   72.6,
+   149.2
+  ]
+ },
+ "LOD2": {
+  "SM_PipasGarage_Body_LOD2": 150,
+  "total": 150,
+  "size_cm": [
+   57.4,
+   72.6,
+   149.2
+  ]
+ }
+}

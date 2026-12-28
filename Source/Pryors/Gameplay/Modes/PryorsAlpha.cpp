@@ -37,8 +37,8 @@ bool PryorsAlpha::Equips(const UWorld* World)
 {
     if (Active(World)) return true;
     const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr;
-    return State && State->Block && State->Block->Shop.bLab && World->GetNetMode()==NM_Standalone &&
-        World->URL.HasOption(TEXT("Kit"));
+    return State && State->Block && State->Block->Shop.bLab && !State->Block->bLobby && World->GetNetMode()==NM_Standalone &&
+        (State->Block->bHome || World->URL.HasOption(TEXT("Kit")));
 }
 
 TArray<const APryorsPlayerState*> PryorsAlpha::Members(const UWorld* World,int32 Choice)

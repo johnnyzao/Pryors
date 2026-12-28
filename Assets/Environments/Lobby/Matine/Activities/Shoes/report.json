@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PipasShoes_Body_LOD0": 696,
+  "total": 696,
+  "size_cm": [
+   25.2,
+   21.56,
+   15.15
+  ]
+ },
+ "LOD1": {
+  "SM_PipasShoes_Body_LOD1": 384,
+  "total": 384,
+  "size_cm": [
+   25.2,
+   21.56,
+   15.15
+  ]
+ },
+ "LOD2": {
+  "SM_PipasShoes_Body_LOD2": 232,
+  "total": 232,
+  "size_cm": [
+   25.2,
+   21.54,
+   15.15
+  ]
+ }
+}

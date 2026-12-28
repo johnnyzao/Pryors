@@ -225,6 +225,7 @@ void FPryorsBlockShop::DeliverCar(APryorsPlayerController& PC,int32 Model,int32 
     if (!PC.HasAuthority() || APryorsHomeMode::Raiding(World) || PC.bAwaitingGarage || !PC.AdminMode() || !bLab || !APryorsCar::IsGarageCar(Model) ||
         (bStartDriving && !APryorsCar::IsFourWheeled(Model))) return;
     // In Pipas a car only comes from the machine by the snack bar.
+    if (const auto* State=World->GetGameState<APryorsGameState>(); State && State->bLobby) return;
     // A cold order waits for render buffers without blocking play. Revalidate
     // the controller, world and request on every retry, including after restart or car cleanup.
     PendingCars.Remove(&PC);

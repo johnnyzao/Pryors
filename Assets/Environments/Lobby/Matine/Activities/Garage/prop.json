@@ -1,0 +1,28 @@
+{
+  "id": "PipasGarage",
+  "title": "Garage",
+  "family": "SteelProps",
+  "sheet": "../../../../Shared/SteelProps",
+  "content": "Interiors",
+  "mount": "wall",
+  "budget": 1800,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.13,
+    0.04
+  ],
+  "size_cm": [
+    72.6,
+    57.4,
+    149.2
+  ]
+}

@@ -1,15 +1,5 @@
 // Private test input stays in a separate process and an isolated probe save.
 #if !UE_BUILD_SHIPPING
-if (Verb==TEXT("privatequest") && Arg==TEXT("enter") && GS->bLobby && GS->Block &&
-    World->GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) &&
-    FParse::Param(FCommandLine::Get(),TEXT("unattended")) && FParse::Param(FCommandLine::Get(),TEXT("multiprocess")))
-{
-    const auto Spot=PryorsMatinePlan::Use(PryorsMatinePlan::Shop);
-    GetPawn()->SetActorLocation(PryorsMatine::Point(Spot.At.X,Spot.At.Y,1.),false,nullptr,ETeleportType::TeleportPhysics);
-    Key(PryorsKeys::Get(EPryorsAction::Use),true);
-    Key(PryorsKeys::Get(EPryorsAction::Use),false);
-    return;
-}
 if (Verb==TEXT("privatequest") && GS->Block && World->GetNetMode()==NM_Standalone &&
     FParse::Param(FCommandLine::Get(),TEXT("HeistTest")) &&
     FParse::Param(FCommandLine::Get(),TEXT("unattended")) &&

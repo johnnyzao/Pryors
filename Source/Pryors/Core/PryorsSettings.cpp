@@ -6,12 +6,14 @@
 #include "PryorsDisplay.h"
 #include "PryorsVideo.h"
 #include "PryorsHomeMode.h"
+#include "PryorsLobbyMode.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsSettingsWidget.h"
 #include "PryorsSettingsWall.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsPremiumStore.h"
+#include "PryorsFlatMap.h"
 #include "PryorsSCView.h"
 #include "PryorsConnection.h"
 #include "PryorsGameState.h"
@@ -678,6 +680,23 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         return true;
     }
     if (IsLocalController() && PryorsPremiumStore::IsOpen()) return true;
+    if (IsLocalController() && PryorsFlatMap::IsOpen())
+    {
+        if (Args.Event==IE_Pressed) PryorsFlatMap::Press(Args.Key);
+        return true;
+    }
+    // Film cans own input until closed. Do not send Escape to settings or E back to the cans.
+    if (IsLocalController())
+        if (auto* Lobby=GetWorld()->GetAuthGameMode<APryorsLobbyMode>(); Lobby && Lobby->Modal())
+        {
+            if (Args.Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Menu,Args.Key) ||
+                PryorsKeys::Is(EPryorsAction::Use,Args.Key) || PryorsKeys::Is(EPryorsAction::Inventory,Args.Key))
+            {
+                if (Args.Event==IE_Pressed) Lobby->CloseStorage(*this);
+                return true;
+            }
+            return Super::InputKey(Args);
+        }
     if (IsLocalController() && Args.Event==IE_Pressed && PryorsSCView::Shortcut(*this,Args.Key)) return true;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (IsLocalController())
@@ -697,6 +716,8 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         // Before the menus take the key, or the drawer would go on opening by itself.
         if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key)) LetGoOfRecords();
         if (Args.Event==IE_Released && Key==EKeys::LeftMouseButton) SettingsRelease();
+        if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Key))
+            if (auto* Lobby=GetWorld()->GetAuthGameMode<APryorsLobbyMode>()) Lobby->Games.Cranking=false;
         if (Args.Event==IE_Released && MenuKeys.Remove(Key)) return true;
         // Consume each wheel notch before hotbar shortcuts or remapped actions see it.
         if (Runner && (Key==EKeys::MouseScrollUp || Key==EKeys::MouseScrollDown) && Runner->ScopeView())
@@ -730,6 +751,32 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             {
                 if (Args.Event==IE_Pressed) Home->PlantationFloor.Use();
                 return Super::InputKey(Args);
+            }
+        }
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bLobby)
+        {
+            if (Runner && Args.Event==IE_Pressed && (!Admin || !Admin->bOpen) && !FieldOpen() && !bSettingsOpen)
+            {
+                // The menu key opens the settings as in a match, and from there the way to the main menu.
+                if (PryorsKeys::Is(EPryorsAction::Map,Key))
+                {
+                    ServerLobbyLeave();
+                    return true;
+                }
+                if (PryorsKeys::Is(EPryorsAction::Leave,Key))
+                {
+                    LeaveMatch();
+                    return true;
+                }
+                // With nothing of the yard in front, the key still opens and leaves cars.
+                if (PryorsKeys::Is(EPryorsAction::Use,Key) && APryorsLobbyMode::Spot(*this)!=INDEX_NONE)
+                {
+                    const auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
+                    ServerLobbyUse(Link ? Link->LastGarageCar : APryorsCar::DefaultCar,
+                        Link ? Link->LastGarageCoat : 0,UPryorsConnection::CarSkin(APryorsCar::GarageSelection(Link ? Link->LastGarageCar : APryorsCar::DefaultCar)));
+                    MenuKeys.Add(Key);
+                    return true;
+                }
             }
         }
         if (Args.Event==IE_Pressed && Runner && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() &&

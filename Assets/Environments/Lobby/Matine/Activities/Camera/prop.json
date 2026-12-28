@@ -1,0 +1,28 @@
+{
+  "id": "PipasCamera",
+  "title": "Camera",
+  "family": "SteelProps",
+  "sheet": "../../../../Shared/SteelProps",
+  "content": "Interiors",
+  "mount": "floor",
+  "budget": 500,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.13,
+    0.04
+  ],
+  "size_cm": [
+    68.09,
+    59.5,
+    159.0
+  ]
+}

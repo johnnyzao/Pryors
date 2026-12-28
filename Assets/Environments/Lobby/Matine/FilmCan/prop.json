@@ -1,0 +1,33 @@
+{
+ "id": "FilmCan",
+ "title": "Bobine",
+ "family": "MatineProps",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "size_cm": [
+  50.48,
+  16.8,
+  51.7
+ ],
+ "mount": "wall",
+ "budget": 190,
+ "tile": "x",
+ "content": "Matine",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": []
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.1
+ ]
+}

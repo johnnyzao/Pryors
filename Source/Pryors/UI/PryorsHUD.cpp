@@ -8,7 +8,7 @@
 #include "PryorsGuild.h"
 #include "Misc/ScopeExit.h"
 #include "PryorsHomeMode.h"
-
+#include "PryorsLobbyMode.h"
 #include "PryorsInk.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsText.h"
@@ -328,7 +328,6 @@ void UPryorsGuild::DrawSocial(const FPryorsSocialCanvas& View)
     }
 }
 
-#if __has_include("PryorsLobbyMode.h")
 namespace
 {
     void DrawPipasChevron(AHUD& HUD,APryorsPlayerController& Viewer,float W,float H)
@@ -436,6 +435,12 @@ void APryorsHUD::DrawHUD()
         const FVector Table=Menu->CashDesk->GetActorLocation();
         PryorsPrompt::Action(Board,*Menu,Table,TEXT("E"),TEXT("Pick up cash"));
     }
+    const auto* Lobby=World->GetAuthGameMode<APryorsLobbyMode>();
+    if (Lobby && Lobby->Modal())
+    {
+        if (Menu && !bMenu) Lobby->Draw(*this,*Canvas,Board,*Menu);
+        return;
+    }
     auto* Home=World->GetAuthGameMode<APryorsHomeMode>();
     // The pages of the house have their own screen. The visit and a raid, hacking included, use the one of the TestZone.
     const bool bHacking=Home && Home->Raid.Modal();
@@ -485,7 +490,6 @@ void APryorsHUD::DrawHUD()
     if (bMenu || !Menu) return;
     const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},HazeIcons.Get()}};
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
-#if __has_include("PryorsLobbyMode.h")
     if (GS->bLobby && !P->Ride && !P->Out() && !bFlashed && !bInSmoke && !bMap && !Menu->Trading() && !Menu->FieldOpen())
         DrawPipasChevron(*this,*Menu,W,H);
 #endif
@@ -902,12 +906,14 @@ void APryorsHUD::DrawHUD()
         {
             DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
             if (bCompassSounds) DrawSoundArcs(*P,W,H);
+            if (Lobby && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
             if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
             if (Menu->FieldOpen()) return;
             // Beside the cash table the key takes the money.
             if (Menu->FieldReady() && !Menu->bCashNear && !bHacking) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        if (Lobby) Lobby->Draw(*this,*Canvas,Board,*Menu);
         if (Home)
         {
             Home->PlantationFloor.Draw(*this,*Canvas,*Menu);

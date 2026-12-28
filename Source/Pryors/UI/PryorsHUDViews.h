@@ -30,6 +30,8 @@ namespace PryorsHUDCanvas
     void DrawChart(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini);
+    // The minimap of the lobby: the whole yard, drawn from its plan.
+    void DrawYard(const FHaze& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team);
     void DrawHaze(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target);
 }

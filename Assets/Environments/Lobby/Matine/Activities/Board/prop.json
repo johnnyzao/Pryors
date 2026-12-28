@@ -1,0 +1,28 @@
+{
+  "id": "PipasBoard",
+  "title": "Board",
+  "family": "SteelProps",
+  "sheet": "../../../../Shared/SteelProps",
+  "content": "Interiors",
+  "mount": "floor",
+  "budget": 600,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.13,
+    0.04
+  ],
+  "size_cm": [
+    102.0,
+    10.32,
+    145.0
+  ]
+}

@@ -3,6 +3,7 @@
 #include "PryorsDrumCanvas.h"
 #include "PryorsChart.h"
 #include "PryorsHeistMap.h"
+#include "PryorsMatinePlan.h"
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
@@ -136,6 +137,60 @@ namespace PryorsHUDCanvas
         for (TActorIterator<APryorsCharacter> It(Player.GetWorld());It;++It)
             if (*It!=&Player && (State.bCity ? PryorsPings::AreAllies(Player,**It) : It->East()==Player.East()))
                 Allies.Add(*It);
+    }
+
+    void DrawYard(const FHaze& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team)
+    {
+        using namespace PryorsMatinePlan;
+        constexpr float L=MiniColumn::L,T=MiniColumn::T,W=MiniColumn::W,H=MiniColumn::H;
+        // The whole yard, with the screen at the top.
+        constexpr double Tall=Far-Near+8,Metre=H/Tall,MidX=(Left+Right)/2,MidY=(Near+Far)/2;
+        const auto At=[&](double X,double Y) { return FVector2D(L+W*.5+(X-MidX)*Metre,T+H*.5-(Y-MidY)*Metre); };
+        const auto Block=[&](double X,double Y,double Wide,double Deep,double Turn,const FLinearColor& Tint)
+        {
+            const FHouse Place{X,Y,Turn};
+            TArray<FVector2D> Corners;
+            for (const auto& [A,D] : {TPair<double,double>(-1,-1),TPair<double,double>(1,-1),TPair<double,double>(1,1),TPair<double,double>(-1,1)})
+            {
+                const FSpot P=PryorsMatinePlan::At(Place,A*Wide/2,D*Deep/2);
+                Corners.Add(At(P.X,P.Y));
+            }
+            FDrum{B}.Fan(Corners,Tint,Tint);
+        };
+        B.Panel(L,T,W,H,Paint(0x262a33,.65f),3);
+        const auto Ground=Paint(0x8f8878,.92f),House=Paint(0xd8d3c6),Line=Paint(0xb9b2a1);
+        Block(MidX,MidY,Right-Left-4,Far-Near-4,0,Ground);
+        for (int32 I=0;I<Bays;++I) Block(Bay(I).X-Pitch/2,Bay(I).Y,.35,5,0,Line);
+        for (int32 Row=0;Row<Rows;++Row) Block(Post(Row,Columns).X,Bay(Row*Columns).Y,.35,5,0,Line);
+        Block(Bar.X,Bar.Y,BarWide,BarDeep,Bar.Turn,House);
+        Block(Booth.X,Booth.Y,2.8,2.6,Booth.Turn,House);
+        Block(Screen.X,Screen.Y,ScreenWide,1.6,0,Paper);
+        const auto Inside=[&](const FVector& Where)
+        {
+            const auto Q=At(Where.Y/100,Where.X/100);
+            return FVector2D(FMath::Clamp(Q.X,double(L+10),double(L+W-10)),FMath::Clamp(Q.Y,double(T+10),double(T+H-10)));
+        };
+        for (TActorIterator<APryorsCar> It(Player.GetWorld());It;++It)
+        {
+            if (Player.Ride==*It) continue;
+            const auto Q=Inside(It->GetActorLocation());
+            B.HazeIcon(EHazeIcon::Car,Q.X,Q.Y,16,true);
+        }
+        for (const auto* Ally : Team.Allies)
+        {
+            const auto Q=Inside(Ally->GetActorLocation());
+            B.Shape(Q.X,Q.Y,6,false,Night);
+            B.Shape(Q.X,Q.Y,4,false,Mint);
+        }
+        MiniArrow(B,Inside(Player.GetActorLocation()),PC.GetControlRotation().Yaw);
+        for (const auto& M : Team.Markers)
+        {
+            const auto Q=Inside(M.Point);
+            const auto C=M.bOwn ? Sea : Mint;
+            B.Shape(Q.X,Q.Y,7,false,Night);
+            B.Ring(Q.X,Q.Y,6,C,2.3f);
+            B.Shape(Q.X,Q.Y,2.8f,false,C);
+        }
     }
 
     void DrawChart(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,

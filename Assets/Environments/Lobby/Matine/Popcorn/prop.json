@@ -1,0 +1,46 @@
+{
+ "id": "Popcorn",
+ "title": "Máquina de pipocas",
+ "family": "MatineProps",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "size_cm": [
+  66.0,
+  52.1,
+  97.0
+ ],
+ "mount": "floor",
+ "budget": 420,
+ "tile": "x",
+ "content": "Matine",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      48.5
+     ],
+     "size_cm": [
+      50.0,
+      66.0,
+      97.0
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.1
+ ]
+}

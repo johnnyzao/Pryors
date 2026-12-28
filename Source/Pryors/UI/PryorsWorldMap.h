@@ -15,7 +15,8 @@ namespace PryorsWorldMap
 {
     // In the order of the keys 1 to 4. TestZone is temporary.
     enum EPlace : int32 { Twin, Marina, Home, TestZone, PlaceCount };
-    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone, EnterPipas };
+    enum class EResult { None, Close, EnterMarina, EnterHome, EnterTwin, EnterTestZone, Find };
+    enum class ESearch : uint8 { Calm, Finding, Failed };
 
     // Seconds of the shot: its length, when each lamp strikes and until when the menu rows are in view.
     constexpr float Length = 1.8f, LampAt = .88f, SpotAt = 1.22f, NearMenu = .75f;
@@ -30,6 +31,12 @@ namespace PryorsWorldMap
         float Back = 0;         // Esc hint: 1 in place
         float Names = 0;        // names over the chart
         bool bSent = false;
+        // Online the cities are on servers: the choice first asks for a place, which Found or Failed answers.
+        bool bOnline = false;
+        ESearch Search = ESearch::Calm;
+        int32 Asked = 0;        // number of the last request, so that a late answer is ignored
+        float Looking = 0;      // seconds since it was asked
+        FString Address, Fault;
         // Where the scene shows each destination. The panel fills it before painting.
         mutable FVector2D Spot[PlaceCount];
         mutable bool bSpots = false;
@@ -39,11 +46,18 @@ namespace PryorsWorldMap
         bool There() const { return Fly >= Length; }
     };
 
+    // A place on standby has no name, no light and no key.
+    bool Shown(int32 Place);
     // At once: the camera is already over the bench (coming back from a destination).
     void Open(FMap& Map, bool bAtOnce);
     // Runs with the menu too, to finish the way back. bOpen = the map is the page in use.
     EResult Tick(FMap& Map, bool bOpen, float Dt);
     int32 Paint(const FMap& Map, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer);
+
+    void Found(FMap& Map, int32 Asked, const FString& Address);
+    void Failed(FMap& Map, int32 Asked, const TCHAR* Why);
+    // Coming back from a city that could not be reached.
+    void Fail(FMap& Map, int32 Place, const TCHAR* Why);
 
     EResult Key(FMap& Map, const FKey& Key);
     void MouseMove(FMap& Map, FVector2D At);

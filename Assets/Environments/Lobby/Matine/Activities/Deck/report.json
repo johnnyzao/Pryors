@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PipasDeck_Body_LOD0": 410,
+  "total": 410,
+  "size_cm": [
+   24.0,
+   34.0,
+   8.7
+  ]
+ },
+ "LOD1": {
+  "SM_PipasDeck_Body_LOD1": 142,
+  "total": 142,
+  "size_cm": [
+   24.0,
+   34.0,
+   8.7
+  ]
+ },
+ "LOD2": {
+  "SM_PipasDeck_Body_LOD2": 46,
+  "total": 46,
+  "size_cm": [
+   24.0,
+   34.0,
+   8.7
+  ]
+ }
+}

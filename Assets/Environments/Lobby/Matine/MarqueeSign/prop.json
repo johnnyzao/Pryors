@@ -1,0 +1,70 @@
+{
+ "id": "MarqueeSign",
+ "title": "Letreiro",
+ "family": "MatineProps",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "size_cm": [
+  540.0,
+  115.54,
+  480.0
+ ],
+ "mount": "floor",
+ "budget": 340,
+ "tile": "x",
+ "content": "Matine",
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Body"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      310.0
+     ],
+     "size_cm": [
+      35.0,
+      540.0,
+      200
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      230.0,
+      105.0
+     ],
+     "size_cm": [
+      16.0,
+      16.0,
+      210.0
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -230.0,
+      105.0
+     ],
+     "size_cm": [
+      16.0,
+      16.0,
+      210.0
+     ]
+    }
+   ]
+  }
+ },
+ "lod_screen": [
+  1,
+  0.3,
+  0.1
+ ]
+}

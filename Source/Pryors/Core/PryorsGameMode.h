@@ -39,6 +39,7 @@ public:
     void LeavePlay(AController* Exiting);
     virtual void PostLogin(APlayerController* NewPlayer) override;
     void ResolveGarageVisit(class APryorsPlayerController& PC);
+    virtual void RestartPlayer(AController* NewPlayer) override;
     virtual void BeginPlay() override;
     virtual void Tick(float DeltaSeconds) override;
     virtual void Logout(AController* Exiting) override;

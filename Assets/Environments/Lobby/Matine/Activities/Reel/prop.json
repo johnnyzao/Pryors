@@ -1,0 +1,28 @@
+{
+  "id": "PipasReel",
+  "title": "Reel",
+  "family": "SteelProps",
+  "sheet": "../../../../Shared/SteelProps",
+  "content": "Interiors",
+  "mount": "wall",
+  "budget": 200,
+  "moves": {},
+  "meshes": {
+    "": {
+      "parts": [
+        "Body"
+      ],
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.13,
+    0.04
+  ],
+  "size_cm": [
+    5.6,
+    5.6,
+    1.25
+  ]
+}

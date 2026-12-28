@@ -117,6 +117,7 @@ public:
     FString GarageAccount;
     bool bAwaitingGarage=false;
     int32 PendingGarageModel=INDEX_NONE,PendingGarageCoat=0,PendingGarageSkin=0;
+    bool bPendingTravelDrive=false;
     UPROPERTY(Replicated) int32 Cloth=0;
     UPROPERTY(Replicated) int32 Watches=0;
     UPROPERTY(Replicated) double SaleStart=-1;
@@ -274,6 +275,13 @@ public:
     UFUNCTION(Client,Reliable) void ClientMarket();
     UFUNCTION(Server,Reliable) void ServerTrade(int32 Id,bool Store,bool Use);
     UFUNCTION(Server,Reliable) void ServerCityAction(int32 Choice);
+    // Lobby interactions are validated against the server's view and pawn position.
+    UFUNCTION(Server,Reliable) void ServerLobbyUse(int32 Model,int32 Coat,int32 Skin);
+    // On its way out of the yard, or with the map key. The server answers with the map.
+    UFUNCTION(Server,Reliable) void ServerLobbyLeave();
+    UFUNCTION(Client,Reliable) void ClientLobbyMap();
+    // The map was put away without a trip: back to the yard.
+    UFUNCTION(Server,Reliable) void ServerLobbyReturn();
     bool bRoomOpen=false;
     int32 RoomRow=0,RoomKit=INDEX_NONE;
     // Server: the player is choosing, after an elimination or on arrival in a room.

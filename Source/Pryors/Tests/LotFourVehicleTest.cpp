@@ -125,10 +125,7 @@ struct FLotFourVehicleTest
         case 11:
             if (Age<1.) return;
             // The first drop is upright and quiet. The second meets a bank, fairing first.
-            V->Park();
-            V->Brake=true;
-            V->SetActorLocation(Spot+FVector(0,0,85),false,nullptr,ETeleportType::TeleportPhysics);
-            V->ResetMotion();
+            V->Stand(Spot+FVector(0,0,85),0.);
             V->StartBankedFlightForTest();
             break;
         case 12:
@@ -143,10 +140,7 @@ struct FLotFourVehicleTest
             Surface->SetCollisionProfileName(TEXT("BlockAll"));
             Surface->SetWorldLocationAndRotation(Spot+FVector(0,0,165),FRotator(0,0,32));
             Surface->RegisterComponent();
-            V->Park();
-            V->Brake=true;
-            V->SetActorLocation(Spot+FVector(0,0,310),false,nullptr,ETeleportType::TeleportPhysics);
-            V->ResetMotion();
+            V->Stand(Spot+FVector(0,0,310),0.);
             V->StartBankedFlightForTest();
             break;
         }
