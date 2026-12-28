@@ -14,7 +14,7 @@ The converter fixes the pelvis height, the pace of the steps, the hand contacts,
 
 `Unlock.bin` is the exception. `node Tools/Atelier/BakeUnlock.mjs` solves it directly on the joints of the game's driver, for both bodies, and writes the same file here and in `Content/Pryors/Motion`. Do not convert it. `--check` compares without writing and `python Tests/unlock.py` checks the clock.
 
-`Smash.bin`, the elbow through display glass, follows the same rule. `node Tools/Atelier/BakeSmash.mjs` reads the approved study in `output/preview_base/studies/glass_01`, which stays out of Git, and `python Tests/smash.py` checks the clip, the panes and the times.
+`Smash.bin`, the free fist through display glass, is solved on the joints of the game's own driver for both bodies. `node Tools/Atelier/BakeSmash.mjs` reads the approved study in `output/glass-compare`, which stays out of Git, and `python Tests/smash.py` checks the clip, the panes and the times.
 
 `Stride.bin`, the walk, run and sprint with empty hands, a long gun and a pistol, follows the same rule. `node Tools/Atelier/BakeStride.mjs` reads the approved study in `output/loco-compare`, which stays out of Git, and writes both copies. `--check` compares without writing and `python Tests/stride.py` checks the clips and the paces.
 

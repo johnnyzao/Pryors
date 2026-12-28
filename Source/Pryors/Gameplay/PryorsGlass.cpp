@@ -10,15 +10,15 @@ namespace PryorsGlass
     {
         static const TArray<FPane> Panes={
             {11,25.6,FVector(25.6,0,73),{-51,51},{14,132},1.9,49,false,{{14,67},{70,132}}},
-            {12,30,FVector(0,0,0),{-72.8,72.8},{62,93},1,56,false,{{61.5,93}},FBox(FVector(-30,-74,61.95),FVector(30,74,94))},
+            {12,30,FVector(0,0,0),{-72.8,72.8},{62,93},1,56,false,{{61.5,93}},FBox(FVector(-30,-74,61.95),FVector(30,74,94)),7},
             {17,15.5,FVector(15.5,23.6,84),{4.35,42.7},{9.5,160.5},1,27,true,{{37.4,68},{69.4,100},{101.4,132},{133.4,160}}}};
         return Panes.FindByPredicate([Model](const FPane& Each) { return Each.Model==Model; });
     }
 
-    FVector Strike(const FPane& Pane,const FVector& At,bool bLow,bool bMirror)
+    FIntPoint Strike(const FPane& Pane,const FVector& At,bool bLow,bool bMirror)
     {
-        // The comfortable height of the posture, moved only as far as the boards ask for.
-        const double Wanted=bLow ? 84. : 112.;
+        // The height of the fist in each posture, moved only as far as the boards ask for.
+        const double Wanted=bLow ? 82. : 111.;
         double Z=0,Away=UE_BIG_NUMBER;
         for (const FBoard& Board:Pane.Open)
         {
@@ -35,7 +35,13 @@ namespace PryorsGlass
             Y=Side*FMath::Clamp(Y*Side,Pane.Left[0]+Edge,Pane.Left[1]-Edge);
         }
         else Y=FMath::Clamp(Y,Pane.Left[0]+Edge,Pane.Left[1]-Edge);
-        return FVector(Pane.X,Y,Z);
+        if (Pane.Over>0. && !bLow) Z=Pane.X+Pane.Front-Pane.Over;
+        return FIntPoint(FMath::RoundToInt32(Y),FMath::RoundToInt32(Z));
+    }
+    bool OnTop(const FPane& Pane,const FIntPoint& Struck) { return Pane.Over>0. && Struck.Y<Pane.Height[0]; }
+    FVector Point(const FPane& Pane,const FIntPoint& Struck)
+    {
+        return OnTop(Pane,Struck) ? FVector(Struck.Y,Struck.X,Pane.Box.Max.Z) : FVector(Pane.X,Struck.X,Struck.Y);
     }
 
     // The same pane as output/preview_base/studies/glass_01/glass.js. Left and up are the axes of the glass.
@@ -44,8 +50,11 @@ namespace PryorsGlass
         FMeshDescription Mesh;
         FStaticMeshAttributes Attributes{Mesh};
         FPolygonGroupID Pieces,Whole;
-        FVector Hit,Pivot;
-        double X=0;
+        FVector2D Blow;
+        FVector Pivot;
+        // Where the pane lies: X of the front one, Z of the top one.
+        double Level=0;
+        bool bTop=false;
 
         // What one shard needs to fall: centre, speed (left, up, inwards), spin, the moment it lands and its kind.
         struct FShard { FVector2D Middle; FVector Speed=FVector::ZeroVector,Spin=FVector::ZeroVector; double Land=0; int32 Kind=0; };
@@ -53,16 +62,17 @@ namespace PryorsGlass
         FVertexInstanceID Corner(const FShard& Shard,const FVector2D& P,double Edge)
         {
             const FVertexID Vertex=Mesh.CreateVertex();
-            Attributes.GetVertexPositions()[Vertex]=FVector3f(FVector(X,P.X,P.Y)-Pivot);
+            Attributes.GetVertexPositions()[Vertex]=FVector3f((bTop ? FVector(P.Y,P.X,Level) : FVector(Level,P.X,P.Y))-Pivot);
             const FVertexInstanceID Out=Mesh.CreateVertexInstance(Vertex);
-            Dress(Out,FVector3f(1,0,0),FVector3f(0,1,0));
+            Dress(Out,bTop ? FVector3f(0,0,1) : FVector3f(1,0,0),FVector3f(0,1,0));
             auto UVs=Attributes.GetVertexInstanceUVs();
-            UVs.Set(Out,0,FVector2f(P-Shard.Middle));
+            // The material lays a fallen piece flat. One of the top already is, so it only tells its width and tilts sideways.
+            UVs.Set(Out,0,FVector2f(P.X-Shard.Middle.X,bTop ? 0. : P.Y-Shard.Middle.Y));
             UVs.Set(Out,1,FVector2f(Shard.Speed.X,Shard.Speed.Y));
             UVs.Set(Out,2,FVector2f(Shard.Speed.Z,Shard.Land));
             UVs.Set(Out,3,FVector2f(Shard.Spin.X,Shard.Spin.Y));
             UVs.Set(Out,4,FVector2f(Shard.Spin.Z,Shard.Kind));
-            UVs.Set(Out,5,FVector2f(Edge,FVector2D::Distance(P,FVector2D(Hit.Y,Hit.Z))));
+            UVs.Set(Out,5,FVector2f(Edge,FVector2D::Distance(P,Blow)));
             return Out;
         }
         void Dress(FVertexInstanceID At,const FVector3f& Normal,const FVector3f& Tangent)
@@ -105,20 +115,23 @@ namespace PryorsGlass
         return Out;
     }
 
-    UStaticMesh* Shatter(const FPane& Pane,const FVector& Hit)
+    UStaticMesh* Shatter(const FPane& Pane,const FIntPoint& Struck)
     {
         auto* Broken=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/M_BrokenGlass.M_BrokenGlass"));
         auto* Clear=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/M_ShopGlass.M_ShopGlass"));
         if (!Broken || !Clear) return nullptr;
         // The same blow gives the same pieces on every machine.
-        FRandomStream Random(HashCombine(GetTypeHash(Pane.Model),GetTypeHash(FIntPoint(FMath::RoundToInt32(Hit.Y),FMath::RoundToInt32(Hit.Z)))));
+        FRandomStream Random(HashCombine(GetTypeHash(Pane.Model),GetTypeHash(Struck)));
         const auto R=[&Random] { return double(Random.FRand()); };
-        const bool bOther=Pane.bTwin && Hit.Y<0.;
-        const double X0=bOther ? -Pane.Left[1] : Pane.Left[0],X1=bOther ? -Pane.Left[0] : Pane.Left[1],Z0=Pane.Height[0],Z1=Pane.Height[1];
-        const FVector2D Blow(Hit.Y,Hit.Z);
+        const bool bOther=Pane.bTwin && Struck.X<0,bTop=OnTop(Pane,Struck);
+        const double X0=bOther ? -Pane.Left[1] : Pane.Left[0],X1=bOther ? -Pane.Left[0] : Pane.Left[1];
+        // Up the front pane, or forward on the top one.
+        const double Z0=bTop ? Pane.Box.Min.X+1. : Pane.Height[0],Z1=bTop ? Pane.Box.Max.X-1. : Pane.Height[1];
+        const FVector2D Blow(Struck.X,Struck.Y);
         FBuild Build;
-        Build.Hit=Hit;
-        Build.X=Pane.X;
+        Build.Blow=Blow;
+        Build.bTop=bTop;
+        Build.Level=bTop ? Pane.Box.Max.Z : Pane.X;
         Build.Pivot=Pane.Pivot*FVector(1,bOther ? -1 : 1,1);
         Build.Attributes.Register();
         Build.Attributes.GetVertexInstanceUVs().SetNumChannels(6);
@@ -166,16 +179,19 @@ namespace PryorsGlass
             }
             const double Away=FVector2D::Distance(Middle,Blow),Near=FMath::Exp(-Away/22.);
             // Inwards onto the board, or outwards to the ground in front of the furniture.
-            const bool bInside=Size>8. || R()<.5+.4*Near;
-            const double Floor=bInside ? Board(Middle.Y)+.5 : .6+R()*.5,Up=Near*40.*(R()-.2)-6.*R();
+            const bool bInside=bTop || Size>8. || R()<.5+.4*Near;
+            const double From=bTop ? Pane.Box.Max.Z : Middle.Y;
+            const double Floor=bInside ? Board(From)+.5 : .6+R()*.5,Up=Near*40.*(R()-.2)-6.*R();
             Shard.Middle=Middle;
-            Shard.Land=Fall(Middle.Y,Up,Floor);
+            Shard.Land=Fall(From,Up,Floor);
             // A landed piece lies flat: its height becomes depth, so it is placed to fit between the frame and the back.
-            const double In=bInside ? FMath::Min(Pane.Depth-High-1.,High+1.+R()*FMath::Min(14.,6.+Near*12.)) : -(Pane.Front+4.+R()*14.);
+            const double In=bTop ? (Size>8. ? 0. : Middle.Y-FMath::Clamp(Middle.Y+(Middle.Y-Blow.Y)/FMath::Max(Away,1e-3)*Near*6.,Z0+High,Z1-High)) :
+                bInside ? FMath::Min(Pane.Depth-High-1.,High+1.+R()*FMath::Min(14.,6.+Near*12.)) : -(Pane.Front+4.+R()*14.);
             const double Drift=((Middle.X-Blow.X)/FMath::Max(Away,1e-3)*Near*34.+(R()-.5)*9.)*Shard.Land;
             const double Over=Size>8. ? 0. : FMath::Max(X0+Size-Middle.X,FMath::Min(X1-Size-Middle.X,Drift));
             Shard.Speed=FVector(Over/Shard.Land,Up,In/Shard.Land);
             Shard.Spin=FVector(R()-.5,R()-.5,R()-.5)*(Size>14. ? 3.2 : 11.);
+            if (bTop) Shard.Spin.X=Shard.Spin.Y=0.;
             // A fan from the centre, so the distance to the edge draws the line between pieces.
             const FVertexInstanceID Centre=Build.Corner(Shard,Middle,1.);
             TArray<FVertexInstanceID,TInlineAllocator<16>> Rim;
@@ -197,6 +213,7 @@ namespace PryorsGlass
             Shard.Speed.Z=Side*(25.+R()*70.);
             Shard.Speed.Y=20.+R()*110.;
             Shard.Spin=FVector(R()-.5,R()-.5,R()-.5)*30.;
+            if (bTop) Shard.Spin.X=Shard.Spin.Y=0.;
             Shard.Land=9.;
             Shard.Kind=1;
             FVector2D P[3];
@@ -232,7 +249,8 @@ namespace PryorsGlass
             Build.Attributes.GetPolygonGroupMaterialSlotNames()[Build.Whole]=Slots[1];
             const FVector &A=Pane.Box.Min,&B=Pane.Box.Max;
             for (const double Y:{A.Y,B.Y}) Build.Quad({A.X,Y,A.Z},{B.X,Y,A.Z},{B.X,Y,B.Z},{A.X,Y,B.Z});
-            Build.Quad({A.X,A.Y,B.Z},{B.X,A.Y,B.Z},{B.X,B.Y,B.Z},{A.X,B.Y,B.Z});
+            if (bTop) Build.Quad({B.X,A.Y,A.Z},{B.X,B.Y,A.Z},{B.X,B.Y,B.Z},{B.X,A.Y,B.Z});
+            else Build.Quad({A.X,A.Y,B.Z},{B.X,A.Y,B.Z},{B.X,B.Y,B.Z},{A.X,B.Y,B.Z});
         }
         auto* Mesh=NewObject<UStaticMesh>(GetTransientPackage(),NAME_None,RF_Transient);
         Mesh->GetStaticMaterials().Emplace_GetRef(Broken,Slots[0]).UVChannelData=FMeshUVChannelInfo(1.f);

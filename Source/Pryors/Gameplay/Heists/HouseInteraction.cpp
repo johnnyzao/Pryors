@@ -21,7 +21,7 @@ static void OpenHeistFurniture(APryorsFieldCache& Box)
     Box.SetFurnitureState(Box.Stock.IsEmpty() ? 2 : 1);
 }
 
-// The gesture of whoever opens a piece with loot: the elbow through its glass, or the pick on its lock.
+// The gesture of whoever opens a piece with loot: the fist through its glass, or the pick on its lock.
 static void BeginGesture(APryorsFieldCache& Box,APryorsCharacter& Runner,double Seconds)
 {
     if (!Box.HoldsLoot()) return;

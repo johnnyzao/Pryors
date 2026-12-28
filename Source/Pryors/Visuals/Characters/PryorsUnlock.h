@@ -41,6 +41,8 @@ namespace PryorsUnlock
     void Update(APryorsCharacter& Runner,float Dt);
     // The pose differs from the game's: the hands on the lock, or the weapon going round the side.
     bool Active(const APryorsCharacter& Runner);
+    // From the centre of the body to the nearest thing along Way, up to Reach.
+    double Gap(const APryorsCharacter& Runner,const FVector& Way,double Reach);
     // Over the finished pose of the game. Turned is the facing that was added to it, in degrees.
     void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned);
 

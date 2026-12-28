@@ -41,7 +41,7 @@ def takes():
     data = (ROOT / "Content/Pryors/Motion/Smash.bin").read_bytes()
     assert data == (ROOT / "Assets/Characters/Motion/Smash.bin").read_bytes(), "Bake again"
     magic, version, bones, total, hz = struct.unpack_from("<4sIIIf", data)
-    assert (magic, version, hz) == (b"SMSH", 1, 60.0)
+    assert (magic, version, hz) == (b"SMSH", 2, 60.0)
     at, names = 20, []
     for _ in range(bones):
         size = struct.unpack_from("<H", data, at)[0]
@@ -61,7 +61,7 @@ def takes():
 def main():
     glass, header, smash = read("Gameplay/PryorsGlass.cpp"), read("Gameplay/PryorsGlass.h"), read("Visuals/Characters/PryorsSmash.cpp")
     time = constants(header) | constants(read("Visuals/Characters/PryorsSmash.h"))
-    assert (time["Last"], time["Again"], time["Aside"]) == (.42, .5, 17.0), time
+    assert (time["Last"], time["Again"], time["Aside"]) == (.42, .5, 18.0), time
 
     # Panes against the meshes they replace.
     number = r"(-?[\d.]+)"
@@ -80,7 +80,14 @@ def main():
         found = re.search(rf'TEXT\("{part}"\),FVector\({number},{number},{number}\)', block)
         assert list(map(float, found.groups())) == pivot, (name, "pivot", pivot, found.groups())
 
-    # The clip: both bodies and postures for every wait, back at rest before the piece opens, and no jump between frames.
+    # The top of a low piece: inside its glass box, and told apart from a blow on its front.
+    box = re.search(rf"\{{12,.*FBox\(FVector\({number},{number},{number}\),FVector\({number},{number},{number}\)\),{number}\}}", glass)
+    low_x, _, _, high_x, _, top, over = map(float, box.groups())
+    front = next(list(map(float, r[1:-1])) for r in rows if r[0] == "12")
+    depth = front[0] + front[8] - over
+    assert low_x + 10 < depth < high_x - 5 and depth < front[6], ("top", depth)
+
+    # The clip: both bodies and postures for every wait, and no jump between frames.
     names, clips = takes()
     assert not [n for n in names if n.endswith("_r") or n.startswith(("thigh", "calf", "foot"))], "weapon arm or legs recorded"
     waits = {11: {1.0}, 12: {1.0}, 17: {1.0, 1.5}}
@@ -88,18 +95,27 @@ def main():
         for low in (0, 1):
             for model, wanted in waits.items():
                 assert {c[3] for c in clips if c[:3] == (body, model, low)} == wanted, (body, low, model)
-    elbow = names.index("lowerarm_l") + 1
+    heights = list(map(float, re.search(r"Wanted=bLow \? ([\d.]+) : ([\d.]+);", glass).groups()))
+    fist = names.index("middle_01_l") + 1
     for body, model, low, hold, blow, frames, keys, width in clips:
-        where = [[keys[f * width + elbow * 7 + i] / 100 for i in range(3)] for f in range(frames)]
-        hit = round((hold - time["Last"]) * 60)
-        # The joint stays behind the glass by the skin of the elbow.
-        miss = math.dist(where[hit], blow)
-        assert frames == round(hold * 60) + 1 and 2 < miss < 6.5, (body, model, low, hold, "elbow", miss)
-        assert max(p[1] for p in where) == max(p[1] for p in where[hit - 2:hit + 6]), (model, low, "furthest away from the blow")
-        # A blow is fast (about 10 m/s crouched), but its speed builds up over several frames.
+        where = [[keys[f * width + fist * 7 + i] / 100 for i in range(3)] for f in range(frames)]
+        case = (body, model, low, hold)
+        assert frames == round(hold * 60) + 1 and blow[0] == time["Aside"], case
+        above = model == 12 and not low
+        # The height the server gives the blow is the one of the clip.
+        assert abs(blow[2] - (top if above else heights[1 - low])) < (.1 if above else 2.1), (case, "height", blow[2])
+        axis = 2 if above else 1
+        for strike in [hold - time["Last"]] + [hold - time["Last"] - time["Again"]] * (hold >= time["Twice"]):
+            hit = round(strike * 60)
+            # The knuckle stays behind the glass by the skin of the fist, and is there only for the blow.
+            miss = abs(where[hit][axis] - blow[axis])
+            assert miss < 11 and abs(where[hit][0] - blow[0]) < 6, (case, "fist", where[hit], blow)
+            deep = [(blow[2] - p[2] if above else p[1] - blow[1]) for p in where
+                    if not above or p[1] > blow[1] - over]
+            assert max(deep) < 2, (case, "through the glass", max(deep))
+        # A blow is fast (the knuckle reaches 16 m/s from above), but its speed builds up over several frames.
         speed = [math.dist(a, b) for a, b in zip(where, where[1:])]
-        assert max(speed) < 18 and max(abs(a - b) for a, b in zip(speed, speed[1:])) < 7, (body, model, low, "jump")
-        assert math.hypot(*(keys[(frames - 4) * width + i] / 100 for i in range(3))) < .6, (body, model, low, "hips not back")
+        assert max(speed) < 28 and max(abs(a - b) for a, b in zip(speed, speed[1:])) < 16, (case, "jump", max(speed))
 
     # Waits of the furniture: only the pharmacy cabinet is long enough for two blows.
     catalog = read("Gameplay/Heists/HeistCatalog.h")

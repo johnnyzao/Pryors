@@ -428,7 +428,7 @@ void APryorsFieldCache::SetOpening(double Until)
 {
     if (Until<=0. && OpeningUntil>0. && Blows)
     {
-        // Called off: the glass keeps what the elbow did to it.
+        // Called off: the glass keeps what the fist did to it.
         const double Left=OpeningUntil-PryorsGlass::Last-GetWorld()->GetTimeSeconds();
         if (Left<=0.) Damage=2;
         else if (Blows>1 && Left<=PryorsGlass::Again) Damage=1;
@@ -455,11 +455,10 @@ bool APryorsFieldCache::AimBlow(const APryorsCharacter& Runner,double Seconds,FV
     // A cracked pane is struck again in the same place.
     if (!Damage)
     {
-        const FVector Hit=PryorsGlass::Strike(*Pane,Space.InverseTransformPosition(Runner.GetActorLocation()),Runner.bIsCrouched,Runner.LeftHold());
-        Struck=FIntPoint(FMath::RoundToInt32(Hit.Y),FMath::RoundToInt32(Hit.Z));
+        Struck=PryorsGlass::Strike(*Pane,Space.InverseTransformPosition(Runner.GetActorLocation()),Runner.bIsCrouched,Runner.LeftHold());
     }
     Blows=Seconds>=PryorsGlass::Twice ? 2 : 1;
-    At=Space.TransformPosition(FVector(Pane->X,Struck.X,Struck.Y));
+    At=Space.TransformPosition(PryorsGlass::Point(*Pane,Struck));
     OnRep_Furniture();
     ForceNetUpdate();
     return true;
@@ -484,7 +483,7 @@ void APryorsFieldCache::ShowGlass()
     auto* Intact=Panes[Pane->bTwin && Point.X>0 ? 1 : 0].Get();
     if (!Intact) return;
     if (Level && (!Shards || ShardsOf!=Point))
-        if (auto* Pieces=PryorsGlass::Shatter(*Pane,FVector(Pane->X,Point.X,Point.Y)))
+        if (auto* Pieces=PryorsGlass::Shatter(*Pane,Point))
         {
             if (!Shards)
             {
@@ -570,7 +569,7 @@ void APryorsFieldCache::SoundDrawer() const
 void APryorsFieldCache::SoundGlass(bool bBreaks)
 {
     const auto* Pane=PryorsGlass::Find(ModelId());
-    const FVector At=(Stand*GetActorTransform()).TransformPosition(FVector(Pane->X,Struck.X,Struck.Y));
+    const FVector At=(Stand*GetActorTransform()).TransformPosition(PryorsGlass::Point(*Pane,Struck));
     FPryorsArc::Emit(*this,EPryorsCue::Glass,At,FurnitureReach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     USoundWave* Cue=nullptr;
@@ -656,7 +655,7 @@ void APryorsFieldCache::OnRep_Furniture()
         double Wanted=FurnitureState ? LootRules::Open(Way,Group,Drawn) : 0.;
         // Until the drawers are imported one by one, the three move out together, a step for each.
         if (bJoined) Wanted=Group || !FurnitureState ? 0. : .25*Drawn;
-        // The front of the counter is broken, so nobody slides the back open.
+        // The glass of the counter is broken, so nobody slides the back open.
         if (Piece==12 && HasGlass()) Wanted=0.;
         if (bAtOnce) Slid[Group]=Goal[Group]=Wanted;
         else if (Goal[Group]!=Wanted)

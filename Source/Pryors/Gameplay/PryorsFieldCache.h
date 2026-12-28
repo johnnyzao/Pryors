@@ -217,7 +217,7 @@ private:
     // The closed piece is in place, in one mesh, instead of its body.
     bool bWhole=true;
 
-    // Point of the blow, to the left and up in piece space, in whole centimetres. Zero before the first one.
+    // Point of the blow on the pane (PryorsGlass::Strike). Zero before the first one.
     UPROPERTY(ReplicatedUsing=OnRep_Furniture)
     FIntPoint Struck=FIntPoint::ZeroValue;
     // Blows of the opening in progress. The last one breaks the glass, the one before only cracks it.
