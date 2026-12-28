@@ -140,6 +140,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Ponte Luís I**, approved 28 December 2026. Both decks carry ordinary road traffic. Use matte grey asphalt with light tyre wear, restrained white markings, stone paving and granite kerbs. Keep the arch, lattice and parapets in matte dark grey painted iron with wear at the joints. Granite piers show runoff along the joints.
+
 - **Porto exits.** The player approved three broad matte white chevrons pointing out of town before the existing departure line on each of the six outer bridges. Keep light tyre wear, no glow or lettering. Both decks of Ponte Luís I stay clear.
 
 - **Vegetation.** The player selected [Pipas V2](../../Assets/Environments/Pipas/TreesV2/README.md) for matching trees and shrubs across the worlds. Preserve planting positions and distinctive estate species.

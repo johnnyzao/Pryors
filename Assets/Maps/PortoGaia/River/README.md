@@ -13,3 +13,21 @@ The six outer bridges share a masked matte paint layer above the deck. Three che
 The shared 1024 px RGBA image uses the project's [Dock 07 white road paint](../../../Shared/Materials/Dock07/white/) at a one metre repeat. Its alpha carries the silhouette and tyre wear over an 18 by 13 m footprint. Roughness is 0.89. Rebuild with `python -B Tools/porto_exit_mask.py`, then run `python -B Tests/porto_exit_paint.py`.
 
 Run `Tools/porto_exit_paint.py` through the queued Unreal Python commandlet with `-AllowCommandletRendering -RenderOffscreen` after creating a fresh level or changing the gates. It replaces only actors tagged `PortoExitPaint`. An ordinary ground rebuild preserves the paint. Check the saved level from the city side and run `Pryors.City.River` in Development.
+
+## Ponte Luís I
+
+The player approved the finishes on 28 December 2026. Preserve both road decks, 300 m at elevation 4 m and 700 m at elevation 45 m. The bridge has no departure trigger. Keep the six exit approaches separate.
+
+Run `Tools/porto_bridge_materials.py` in Unreal before building the level. It reads the [shared Dock 07 library](../../../Shared/Materials/README.md) and writes five instanced-mesh materials under `/Game/Pryors/Environments/PortoBridge`. Colour is sRGB. Normals are already DirectX. Linear ORM stores occlusion, roughness and metallic. Face projection uses world centimetres and leaves the existing lighting unchanged.
+
+| Use | Source | Repeat | Treatment |
+|---|---|---|---|
+| Both decks | road, Poly Haven asphalt_02, CC0 | 3 m | Secondary colour sample and paired wheel tracks |
+| Pavements | sidewalk, Poly Haven cobblestone_floor_04, CC0 | 2 m | Stone paving |
+| Piers and kerbs | stone, project procedural granite | 0.8 m | Runoff on vertical faces and damp waterline |
+| Arch, lattice and parapets | lamp, project painted iron | 1 m | Neutral paint and wear at the 6 m panel joints |
+| Markings | white, project road paint | 1 m | Edge lines and broken centre line |
+
+`Tools/porto_bridge.py` groups by material and collision. The kerb faces and paint do not add collision. Run `python -B Tests/porto_bridge.py` to check the original 386 solid transforms and the scope of the generator. Check the saved level separately in Unreal.
+
+On 28 December 2026 the saved Porto level reopened with 504 instances in six groups, including the 386 original solids. Development captures at player height on both decks are in `output/bridge-luis-01/play-{lower,upper}.cmd.png`. Both runs completed without material fallback warnings. These views do not verify a full vehicle crossing or close detail on the outside of the arch.
