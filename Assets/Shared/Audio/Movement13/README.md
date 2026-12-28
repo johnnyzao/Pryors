@@ -2,7 +2,7 @@
 
 Footsteps, jump and landing, approved by the user on 22 December 2026 («Toque + mochila»): a short dry sole tap with a light backpack rustle 10 dB below it, quiet in the mix. They replace the Movement 12 footsteps. The equipment change and the backpack still play from [Movement 12](../Movement12/README.md).
 
-120 local mono 16-bit clips at 48 kHz: six cues, two floors (Hard and Sand) and ten takes, at about -20 dB with their natural level differences.
+120 local mono 16-bit clips at 48 kHz: six cues, two floors (Hard and Sand) and ten takes, at about -20 dB with their natural level differences. In My Base the pavement, lanes and turf play [Movement 14](../Movement14/README.md).
 
 | Cue | When | Gain |
 | --- | --- | --- |

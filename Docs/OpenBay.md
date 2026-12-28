@@ -3,6 +3,8 @@
 <a id="dois-mapas-de-cidade"></a>
 ## Two city maps
 
+**The Marina is on [standby](Future/Marina/README.md) since 25 December 2026.** Only Porto/Gaia can be entered.
+
 By decision of 20 December 2026 the city is split into two maps: **Porto/Gaia** and **Marina**. [PortoGaia.umap](../Content/Pryors/Maps/PortoGaia.umap) and [Marina.umap](../Content/Pryors/Maps/Marina.umap) each have their own point on the world map. They are the only city maps in the game. Guild trips and the dedicated server open Porto/Gaia. The old Bay was removed from the project on the same day.
 
 Heists, shops and wharves are drawn only once, in a common reference frame that comes from the old Bay. [PryorsMaps](../Source/Pryors/Gameplay/PryorsMaps.h) says where each piece sits in each map, with position and rotation. To change one of the maps (replace `PortoGaia` with `Marina` in the paths):
@@ -68,7 +70,7 @@ The [trade and equipment guide](Economy.md) covers the West Garage shop, prices,
 
 The server expires personal bags after 300 seconds. A visible bag within 30 metres shows the luggage icon and remaining server time. Aim at it within reach and press Interact (E by default) to open the inventory. Vehicle cargo keeps its separate lifetime. Run `Tests/field_inventory.py --testzone-death` and `Tests/DuffelDrop.ps1` through the Unreal test queue.
 
-At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Home** abandons the visit without depositing them. **Esc → Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
+At the base, choose a profile and join a server by IPv4 and port. You can also try the Bay solo. The balance, extracted bags, arrests and deliveries are kept in this PC's safe. The parcel and any loot not yet extracted belong to the current visit. **Backspace** abandons the visit without depositing them. **Esc → Controls** shows the commands. Hold **M** to get your bearings or **Tab** to check the population.
 
 | Profile | What you do | When you get paid |
 | --- | --- | --- |

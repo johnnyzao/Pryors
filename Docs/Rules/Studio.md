@@ -42,6 +42,10 @@ State the concrete link and the decision or test it supported. If the source is 
 | Audio | Recording, licences, mixing and variation. | Listening in the match. Do not integrate the rejected mixes in Assets/Shared/Audio/Studies. |
 | Engineering and network | Unreal architecture, server authority, replication, persistence, performance and tools. | Test connections, reconnection, old profiles and compatibility of the delivery when applicable. |
 
+### Vehicle workshop
+
+The player requires every workshop feature to be transferable to Unreal. For each new or revised option, document its data, vehicle compatibility, native implementation path and in-game acceptance test in the [workshop record](../VehicleWorkshop.md). Flag any browser-only dependency before extending it. Keep the preview and verified game integration distinct.
+
 ### Review and delivery
 
 Use the states **Requested → In production → In review → Validated → Delivered**. A reproducible failure goes back to its owner with steps, expected result and observed result. An artistic approval depends on the player. A technical test only confirms what it measured. Always identify the studies that do not yet enter the match.

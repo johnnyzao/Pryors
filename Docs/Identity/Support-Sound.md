@@ -14,6 +14,8 @@ Under review in Unreal 5.9, on 14 December 2026. The [inventory by package](Audi
 
 Takeoff stays local. After a jump or a fall without jumping, the server sends one impact to other players when the vertical drop is at least 15 cm, measured from the ledge or jump apex to the landing surface. Shorter drops produce no remote audio or visual cue. Local playback still uses the original speed threshold. The existing landing sample carries up to 18 m and the steps indicator up to 12 m, even for a stationary or crouched landing. Since 24 December 2026 only the player walking crouched hears their own steps. Other players receive neither audio nor a visual cue, even at point-blank range. Standing footsteps carry up to 12 m below 540 cm/s and 18 m at or above that speed, measured between bodies. The HUD uses 8 m and 12 m respectively. Dock 07 simulates footsteps. The Bay uses the character's movement. The one-shot effects use direct PCM. The engine, the harbour and the skid use loops. The WAVs add up to 3.37 MiB. This value measures the source files, not the consumption at runtime.
 
+In My Base every footstep, own or of another body, follows the ground under it: Hard, Stone, Gravel or Earth ([Movement 14](../../Assets/Shared/Audio/Movement14/README.md)).
+
 ## Production and validation
 
 The [sources, credits and assembly instructions](../../Assets/Shared/Audio/SupportV2Sources/README.md) accompany the [28 WAVs](../../Assets/Shared/Audio/SupportV2). The import uses a closed list of names and checks the PCM re-exported by the engine, with a tolerance of one quantisation level per sample. The Tap entry keeps the original path to preserve the MetaSound connection.

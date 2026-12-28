@@ -14,4 +14,8 @@ The converter fixes the pelvis height, the pace of the steps, the hand contacts,
 
 `Unlock.bin` is the exception. `node Tools/Atelier/BakeUnlock.mjs` solves it directly on the joints of the game's driver, for both bodies, and writes the same file here and in `Content/Pryors/Motion`. Do not convert it. `--check` compares without writing and `python Tests/unlock.py` checks the clock.
 
+`Smash.bin`, the elbow through display glass, follows the same rule. `node Tools/Atelier/BakeSmash.mjs` reads the approved study in `output/preview_base/studies/glass_01`, which stays out of Git, and `python Tests/smash.py` checks the clip, the panes and the times.
+
+`Hack.bin`, the Terminal at the gate device, follows the same rule. `node Tools/Atelier/BakeHack.mjs` reads the approved study in `output/bairro/portao/gesto`, which stays out of Git, and the automation test `Pryors.Animation.HackGesture` checks the clip and the times.
+
 `Boxing.json` contains world-space samples from Quaternius Universal Animation Library Standard, [UAL1_Standard.fbx](https://github.com/IAFahim/humanoid-clips/tree/c7623d3a27ae8fd0e0f89b4b7b123bfc68850c24) ([CC0](https://github.com/IAFahim/humanoid-clips/blob/c7623d3a27ae8fd0e0f89b4b7b123bfc68850c24/LICENSE.md)), takes `Punch_Jab` and `Punch_Cross`. The shoulder, elbow and wrist samples use the order in `Tools/Atelier/BakeBoxing.mjs`. Run `node Tools/Atelier/BakeBoxing.mjs` to fit the guard and two strikes to the study skeleton, or pass `--check` to verify the result. The baker writes rotation changes from the reference pose directly to `Content/Pryors/Motion/Boxing.bin`. The runtime applies them on the live driver with local blending, retains locomotion below the waist and samples contact at phase 0.45.

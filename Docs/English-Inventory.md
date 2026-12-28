@@ -194,6 +194,8 @@ Each piece today has two names, one in the shop and another in the inventory. I 
 | Munição | Ammunition |
 | Balas | Ammo |
 | Sem balas para esta arma | No ammo for this weapon |
+| Granadas | Grenades |
+| Raridade | Rarity |
 | Cada compra põe uma caixa na mochila. | Each purchase puts one box in your backpack. |
 | Balas de Pistola | Pistol Ammo |
 | Balas de SMG | SMG Ammo |

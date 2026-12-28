@@ -26,7 +26,7 @@ The centres are in metres in the Unreal world, X / Y in ascending ID order. The 
 | 1 · 20–24 | Street R6–R10 · −182 / 732 · 34 / 730 · 256 / 726 · −381 / 1039 · −83 / 1095 | Look for lockpicks and a crowbar, besides the banknotes. | No local alarm | 600 | 6 min |
 | 2 · 25–27 | Townhouse · −141 / −95 · 133 / 131 · −249 / 1033 | Switch off the panel (3 s). Keep one lockpick for the desk (1.5 s) and another for the wall safe (5 s). | 30 s to intervene | 3 500 | 15 min |
 | 2 · 28 | Fabric Shop · −30 / −42.5 | Register and shelf are free. Lockpick for the storeroom locker (1.5 s). | 20 s after the first item taken | 2 500 | 10 min |
-| 2 · 29 | Electronics Store · −183 / 1087 | Crowbar for the display case (1 s). The server (3 s) cuts cameras within a 200 m radius for 180 s. | Immediate when the crime starts | 3 800 | 12 min |
+| 2 · 29 | Electronics Store · −183 / 1087 | Crowbar for the display case (1 s). The server (3 s) cuts cameras within a 200 m radius for 180 s. The cabinet always has 3 to 5 firewalls for the [gate box](Plantation.md). | Immediate when the crime starts | 3 800 | 12 min |
 | 2 · 30 | Pawn Shop · −210 / 777 | Register is free, display case with crowbar. Gun cabinet with police pass or drill (30 s). | 20 s after the first item taken | 4 000 | 15 min |
 | 3 · 31 | Hospital · −74 / 777 | Public reception. Use the medical pass on the restricted door. Pharmacy, cart, filing cabinet and desk with lockpick, 1.5 s each. | Pharmacy silent, 15 s | 9 100 | 20 min |
 | 3 · 32 | Jewelry Store · 43 / 43 | Crowbar for the four display cases (1 s each). Decide whether to stay for the drill (60 s). | Immediate siren | 8 000 | 20 min |
@@ -57,7 +57,7 @@ The first robber's entry sets the bank's deadline. The front needs no pass. The 
 
 At the gate, enter the three symbols in the order shown. A mistake restarts the sequence. Mount the drill on the door and count 90 s of actual work. It can jam at 30 and at 60 s. Resume with **E** without spending another charge. The cart opens in 2 s and contains three independent bars of 6 000 cr. With gold in the backpack you are limited to walking and cannot shoot. Split the load before leaving. The TestZone keeps its separate exercise with one bag.
 
-At the police station, the evidence box starts with a bag and diamonds. Three cells are left for the session's seizures. The armoury can give a weapon in 2% of the draws. The simulation ignores the value of additional seizures and does not sell weapons at the wharf.
+At the police station, the evidence box starts with a bag and diamonds. Three cells are left for the session's seizures. The armoury can give a weapon in 2% of the draws. The simulation ignores the value of additional seizures and does not sell weapons at the wharf. The police archive in the same room holds each player's own file, opens in 1.5 s and gives no loot ([Wipe](Wipe.md)).
 
 ## Who controls the heist
 
@@ -151,7 +151,7 @@ Not every piece is worth opening. The main ones always hold loot. The common one
 
 A bare piece hands its whole roll to the others in the same place, so a visit keeps its value. It never goes behind anything harder than a lockpick, nor from a locked piece into an open one. Shops, the jewelry store, the police station, the bank, ATMs and street crates draw nothing: they have few pieces and jobs or tools count on them. A job that hides a prop in a bare piece brings it back while the job lasts.
 
-The TestZone town has no draw: every piece that opens holds loot, the fridge included, so it can be tried at any time. In the heist sites the fridge is scenery. The rules are in [HouseDraw.h](../Source/Pryors/Gameplay/Heists/HouseDraw.h), checked by `python Tests/house_draw.py`. Game tests launch with `-FullHouses`, which turns the draw off outside Shipping.
+The TestZone town has no draw: every piece that opens holds loot, the fridge included, so it can be tried at any time. In the heist sites the fridge is scenery. Nor does it use the tables of the heist sites: see [TestZone loot](#testzone-loot). The rules are in [HouseDraw.h](../Source/Pryors/Gameplay/Heists/HouseDraw.h), checked by `python Tests/house_draw.py`. Game tests launch with `-FullHouses`, which turns the draw off outside Shipping.
 
 ## How loot appears
 
@@ -216,8 +216,6 @@ It only runs while the player stands still, on foot, crouched or not. A press on
 
 The gold cart uses the server path of the shelves, item by item. The sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Any other object has a sound by its kind for each stroke of the hand, in [LootTake](../Assets/Shared/Audio/LootTake/README.md). Safes and car boots are not piles, because their loot is not in sight.
 
-[PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.
-
 ### TestZone loot
 
 The [watchmaker's house](../Assets/Environments/Watchmaker/README.md) is a separate two-storey test on the west side of the town. Its reusable legendary key is on the outside window sill. The rear door can only be unlatched from inside. The 11 containers start with 35 stacks per session, with distinct sets for the three desks, three drawer chests and two safes. A separate open case holds a watch, a ring and a necklace. See [the house stock](../Source/Pryors/Gameplay/Modes/Simulation/PryorsWatchmakerLoot.h) for the item sets and cash ranges.
@@ -237,7 +235,7 @@ The furniture of the town exists to try the effects above, so nothing rare depen
 | Jewelry counter | 3 | Jewels, watches, statuette, gold bars, pistol |
 | ATM | 4 | Cash only, one amount for each picture of a stack |
 | Metal locker | 4 | Weapons from Common to Covert with their ammunition, grenades, vest, backpack, medic kit, syringe |
-| Filing cabinet, office desk | 4 each | Documents, laptop, phone, camera, necklace, cash, pistol, pouch, gold bar |
+| Filing cabinet, office desk | 4 each | Documents, laptop, phone, camera, firewall, alarm, terminal, cash, pistol, pouch, gold bar |
 | Pharmacy cabinet, nursing cart | 3 each | Painkillers, medic kits, medicine, surgical supplies, antibiotics, syringe, adrenaline, regenerator, cocaine, backpack |
 | Evidence box | 4 | Weapons, ammunition, cocaine, grenades, crowbar, phone, jewels, cash, gold bar |
 | Gun cabinet | 4 | Six weapons, one of each rarity. Also Legendary rifles and sniper, all grenades, plates, vest, ammunition |
@@ -246,3 +244,5 @@ The furniture of the town exists to try the effects above, so nothing rare depen
 | Bookcase, shop shelf | 3 each | Small things with a model of their own: liquor, tobacco, perfume, medicine, supplies, cash, grenades |
 
 Every piece with reels goes through the six rarities within its three or four sets, with at least two items in each. The ATM is the exception. The first nightstand, wardrobe, kitchen cabinet and fridge show the six between them on the first visit. Vests come whole. `python Tests/town_loot.py` checks this against the sizes, stacks and pictures of the game, and `--list` prints every set.
+
+[PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.

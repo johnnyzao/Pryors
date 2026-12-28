@@ -16,7 +16,7 @@ To check the isolation, use `python -B Tests/chat.py --render` with PryorsEditor
 
 Keep the `Windows` folder complete. Open `Pryors.exe`, choose **Play** and select Thief, Police or Civilian in your base. You can enter solo or give the address and port of a Bay that is already running. On this PC, the development server receives connections on `127.0.0.1:7777`. This address only works on the server machine.
 
-**Home** returns to the base. The vault is local and keeps the completed rewards. Loot you have not delivered yet stays in the city. For the controls, open **Esc → Controls**. In the repository, see `Docs/OpenBay.md` for the description of the profiles and how to start the server.
+**Backspace** returns to the base. The vault is local and keeps the completed rewards. Loot you have not delivered yet stays in the city. For the controls, open **Esc → Controls**. In the repository, see `Docs/OpenBay.md` for the description of the profiles and how to start the server.
 
 ## TESTZONE
 
@@ -38,7 +38,7 @@ The TestZone room takes up to four players. Teams start and respawn in three six
 1. Both of you install the game with `Pryors-Setup.exe` and open it from the shortcut, which keeps it up to date. The versions have to match. Enter **TESTZONE** and press **F4** to see the version and the room options. You can change the key in **Settings → Keys**.
 2. Whoever creates the room chooses **Create room**. The practice restarts in multiplayer mode. The address appears in the top left corner while they are alone. The first time, allow the game through the Windows firewall, on private networks.
 3. Guests enter **TESTZONE**, press **F4**, type or paste the address and choose **Join room**. The game remembers the address for next time.
-4. **Home** leaves the room. When the person who created it leaves, the room closes for everyone.
+4. **Backspace** leaves the room. When the person who created it leaves, the room closes for everyone.
 
 In different houses, both of you install a private network, such as Tailscale, and use the `100.x.x.x` address of whoever creates the room. If there is one, that is the address the game shows. There is no need to open ports on the router. The room has no password, so do not expose UDP port 7777 to the Internet.
 
