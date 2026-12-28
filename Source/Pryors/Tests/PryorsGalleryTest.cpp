@@ -238,7 +238,7 @@ void APryorsGallery::Test()
         break;
     case 16:
         if (!CollectionReady()) return;
-        CollectionClick({564,653});
+        CollectionClick({538,653}); // First of nine dashes.
         if (CollectionIndex()!=0) return Finish(false);
         CollectionClick({640,360});
         DragCollection({710,405},true);
