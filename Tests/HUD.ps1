@@ -103,9 +103,10 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        # Both write at the top left. The city column has the objective, the district and the pockets under the minimap.
-        $first,$last=if ($City) {244,350} else {36,108}
-        $left=if ($City) {32} else {72}
+        # The city column has the objective, the district and the pockets under the minimap.
+        # The TestZone title leaves after 2.8 s, so read the player name and health at the bottom left.
+        $first,$last=if ($City) {244,350} else {812,844}
+        $left=if ($City) {32} else {28}
         for ($v=$first;$v -lt $last;$v++) {
             for ($u=$left;$u -lt $left+248;$u++) {
                 $at=$u*$s
@@ -114,7 +115,7 @@ try {
                 if ($pixel.R -gt 200 -and $pixel.G -gt 195) { $paper++ }
             }
         }
-        if ($ink -lt 65 -or $paper -lt 65) { throw "Unreadable district or clock ($ink dark, $paper light)" }
+        if ($ink -lt 65 -or $paper -lt 65) { throw "Unreadable HUD text ($ink dark, $paper light)" }
         Write-Output "Haze pixels $ink dark / $paper light"
     } finally { $frame.Dispose() }
     if ($Marina) { return }
@@ -158,6 +159,8 @@ try {
     Send-HUD 'hudclick controls'
     Wait-HUD 'PRYORS_CLICK action=controls controls=1 volume=95'
     Save-HUD 'Controls'
+    # Ping is on the second page of keys.
+    Send-HUD 'press PageDown'
     Send-HUD 'hudclick ping'
     Wait-HUD 'PRYORS_CLICK action=ping controls=1 volume=95'
     Send-HUD 'haze side'
