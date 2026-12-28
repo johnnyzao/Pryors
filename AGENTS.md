@@ -21,13 +21,14 @@ Decided by the player on 26 December 2026. These rules replace every older title
 - No other mark, coin, mask or wordmark represents the game. The opening is the [painted wall](Docs/Identity/Entry.md), approved on 26 December 2026.
 - Do not place the brand on a screen that has not been redrawn. A screen gets a new design, with an approved preview, or stays as it is.
 
-## No other games
+## Game references and inspiration
 
-Decided by the player on 28 December 2026. Mandatory for every agent and subagent, with no exceptions.
+All agents and subagents may research, name, link and compare other games in conversation. Discuss their mechanics, colours, values and design choices freely. Ideas and mechanics may be adopted or adapted for PRYORS using our own implementation.
 
-- Never name, link, quote or compare with another game, its mods, servers, tools, data or fan pages. This covers code, comments, tests, documents, skills, assets, file names, prompts, previews, commit messages, tags and release notes.
-- Never bring in files, sounds, models, textures, values, curves or keys taken from another game, not even to measure them inside the project.
-- Describe the result PRYORS wants, in its own words and with its own numbers. If the player mentions a game in the conversation, write down only the decision.
+All agents and subagents may replicate an individual mechanic from another game exactly in PRYORS using our own code. This includes matching its rules, timing, numerical values and observable behaviour. No change is required solely to make the mechanic different.
+
+- Keep other game references out of code, including identifiers, comments, strings, tests, scripts, configuration and file names. Describe the behaviour in PRYORS terms.
+- Share research links and comparisons in conversation. Record the resulting decisions in tracked files in the project's own words. Respect licences for external code and assets.
 - Before every commit run `python -B Tests/foreign_names.py`. It must pass, and it also finds the name the game had before. If a name is missing from it, add its digest, never the name.
 - If one slips in, tell the player before pushing. A later commit does not remove it from the history.
 
