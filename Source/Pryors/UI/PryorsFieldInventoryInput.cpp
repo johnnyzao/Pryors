@@ -1713,7 +1713,8 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                     if (Cur!=INDEX_NONE)
                     {
                         const int32 Next=(Cur+(Up ? 1 : Choices.Num()-1))%Choices.Num();
-                        SelectFieldItem(Choices[Next].Id);
+                        // Negative IDs select without toggling on a delayed wheel repeat.
+                        ServerFieldUse(-Choices[Next].Id);
                         return true;
                     }
                 }

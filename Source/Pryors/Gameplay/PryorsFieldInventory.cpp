@@ -2477,6 +2477,15 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
+    // Wheel requests carry a negated item ID. A delayed repeat must never toggle the grenade off.
+    const bool bWheel=ItemId<0;
+    if (bWheel)
+    {
+        if (ItemId==MIN_int32 || !Runner->Utility || Runner->Ride || Runner->WindingUp() || FieldAuthorityMode) return;
+        ItemId=-ItemId;
+        const auto* Target=FindCarried(ItemId);
+        if (!Target || !IsUtility(Target->Kind) || Target->Kind==UtilityBase+Runner->Utility-1) return;
+    }
     // Zero requests the first remaining grenade in the same order as the scroll column.
     if (!ItemId)
     {
@@ -2532,19 +2541,25 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
             }
             if (ActiveKey!=INDEX_NONE)
             {
-                bool bRoom=true;
-                if (auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]))
+                auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]);
+                if (Old && Applying && FieldApplying==Old->Id) return;
+                const int32 Free=Old ? FirstFit(FieldPack,*Old,ItemId,FieldPackCells()) : INDEX_NONE;
+                if (Old && Free==INDEX_NONE) return;
+
+                // CanSelectUtility needs the binding. Commit the cell moves only after acceptance.
+                const int32 Previous=FieldShortcuts[ActiveKey];
+                const uint8 Requested=Item->Kind-UtilityBase+1;
+                FieldShortcuts[ActiveKey]=ItemId;
+                Runner->ServerUtility(Requested);
+                if (Runner->Utility!=Requested)
                 {
-                    if (Applying && FieldApplying==Old->Id) bRoom=false;
-                    else if (const int32 Free=FirstFit(FieldPack,*Old,ItemId,FieldPackCells()); Free!=INDEX_NONE) Old->Cell=uint8(Free);
-                    else bRoom=false;
+                    FieldShortcuts[ActiveKey]=Previous;
+                    return;
                 }
-                if (bRoom)
-                {
-                    FieldShortcuts[ActiveKey]=ItemId;
-                    if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
-                    ForceNetUpdate();
-                }
+                if (Old) Old->Cell=uint8(Free);
+                if (auto* Held=Find(FieldPack,ItemId)) Held->Cell=HotbarCell;
+                ForceNetUpdate();
+                return;
             }
         }
         const uint8 Slot=Item->Kind-UtilityBase+1;

@@ -1380,8 +1380,26 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Reserves.Add({950003,uint8(PryorsFieldGrid::UtilityBase+Caldera::Light),0,false});
             Tap(EKeys::Five);
             bOk&=Hotkeys[4]==950002 && Controller.FieldView().GrenadeStack.Num()==1;
+            const auto CheckColumn=[&](int32 Id,uint8 Kind)
+            {
+                const auto View=Controller.FieldView();
+                return Hotkeys[4]==Id && Runner->Utility==Kind+1 && View.ActiveSlot==4 && View.GrenadeStack.Num()==1;
+            };
+            const auto Rapid=[&](FKey Key)
+            {
+                SendKey(Controller,*GameClient->Viewport,Key,true);
+                SendKey(Controller,*GameClient->Viewport,Key,false);
+            };
+            Rapid(EKeys::MouseScrollUp);
+            bOk&=CheckColumn(950002,Caldera::Shock) && Pack[0].Cell==PryorsFieldGrid::HotbarCell;
             Tap(EKeys::MouseScrollUp);
-            bOk&=Hotkeys[4]==950003 && Runner->Utility==Caldera::Light+1;
+            Controller.ServerFieldUse(-950003);
+            Rapid(EKeys::MouseScrollDown);
+            bOk&=CheckColumn(950003,Caldera::Light) && Reserves[0].Cell==0;
+            Tap(EKeys::MouseScrollDown);
+            bOk&=CheckColumn(950002,Caldera::Shock);
+            Tap(EKeys::MouseScrollUp);
+            bOk&=CheckColumn(950003,Caldera::Light);
             Runner->ServerUtility(0);
             Hotkeys[4]=0;
             Pack.Reset();
