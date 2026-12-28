@@ -28,12 +28,12 @@
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
 #include "PryorsLootGesture.h"
-#include "PryorsMarket.h"
 #include "PryorsLootReveal.h"
 #include "PryorsLegendaryEntrance.h"
+#include "PryorsPurpleJeweller.h"
+#include "PryorsMarket.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsFieldGrid.h"
-#include "PryorsPurpleJeweller.h"
 #include "Heists/HeistCatalog.h"
 #include "PryorsRoles.h"
 #include "PryorsBlock.h"
@@ -340,9 +340,7 @@ namespace
                 if (It->GetOwner()==&Viewer) { Vehicle=*It; break; }
         }
         if (!Vehicle || Vehicle->GetOwner()!=&Viewer || Vehicle->IsHidden()) return;
-        static TStrongObjectPtr<UTexture2D> CarBrush(LoadObject<UTexture2D>(nullptr,
-            TEXT("/Game/Pryors/Art/Menu/Ink/T_InkBrush.T_InkBrush")));
-        auto* Brush=CarBrush.Get();
+        auto* Brush=PryorsInk::Texture(PryorsInk::EMark::Brush);
         if (!Brush) return;
 
         const int32 Model=Vehicle->FleetIndex();
@@ -383,7 +381,6 @@ namespace
         }
     }
 }
-#endif
 
 void APryorsHUD::DrawHUD()
 {
@@ -492,7 +489,6 @@ void APryorsHUD::DrawHUD()
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
     if (GS->bLobby && !P->Ride && !P->Out() && !bFlashed && !bInSmoke && !bMap && !Menu->Trading() && !Menu->FieldOpen())
         DrawPipasChevron(*this,*Menu,W,H);
-#endif
     if (!bFlashed && !bInSmoke && !bMap) PryorsNametags::Draw(HazeBoard,*PC,*P);
     // Draw after the global Haze shading, including on early returns during a flash.
     ON_SCOPE_EXIT
@@ -668,7 +664,7 @@ void APryorsHUD::DrawHUD()
     // At the wheel the crosshair is a player's choice. The car's speed is not weapon spread, so it stays closed.
     if (bDriving && P->Ride->Driver==P && PryorsSettings::DrivingCrosshair() && !bMap && !Menu->FieldOpen())
         DrawCrosshair(*Canvas,*PC,*P,0.f,P->ShotAge());
-    if (!bMap && !Menu->FieldOpen() && !bOwn && !bDriving && !FPryorsBlockShop::EmptyHands(*P) &&
+    if (!bMap && !Menu->FieldOpen() && !bHacking && !bOwn && !bDriving && !FPryorsBlockShop::EmptyHands(*P) &&
         !(GS->bCity && LocalProfile && LocalProfile->Profile==PryorsCity::Civil))
     {
         DrawCrosshair(*Canvas,*PC,*P,P->CrosshairSpread(),P->ShotAge());
@@ -801,24 +797,12 @@ void APryorsHUD::DrawHUD()
     const auto FurnitureCaption=[&]()
     {
         if (GS->Block && Menu->SaleStart<0)
-            if (const int32 Slot=APryorsMarket::Nearby(*P); Slot!=INDEX_NONE)
-            {
-                Offer(APryorsMarket::Focus(Slot),PryorsFieldGrid::Describe(APryorsMarket::Kind(Slot)).Name);
-                return;
-            }
-        if (GS->Block && Menu->SaleStart<0)
             if (const auto* Entrance=APryorsLegendaryEntrance::Nearby(*P))
             {
                 bool bLocked=false;
                 const TCHAR* Action=Entrance->Prompt(*P,bLocked);
                 if (bLocked) PryorsPrompt::Action(Board,*Menu,Entrance->Focus(),PryorsPrompt::Locked,Action);
                 else Offer(Entrance->Focus(),Action);
-                return;
-            }
-        if (GS->Block && Menu->SaleStart<0)
-            if (const auto* LoosePiece=APryorsJewellerDisplay::Nearby(*P))
-            {
-                Offer(LoosePiece->Focus(),PryorsFieldGrid::Describe(LoosePiece->ItemKind()).Name);
                 return;
             }
         if (GS->Block && Menu->SaleStart<0)

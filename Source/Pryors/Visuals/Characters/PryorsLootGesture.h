@@ -5,6 +5,7 @@
 class APryorsCharacter;
 class UAudioComponent;
 class UStaticMesh;
+class UStaticMeshComponent;
 struct FReferenceSkeleton;
 
 // What the free hand of a runner is collecting. Every client draws its own.

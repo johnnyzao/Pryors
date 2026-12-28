@@ -14,11 +14,10 @@
 #include "PryorsHomeDoors.h"
 #include "PryorsNeighbourhoodSpots.h"
 #include "PryorsHomeSecurity.h"
-#include "PryorsOnline.h"
 #include "PryorsVault.h"
+#include "PryorsOnline.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
-#include "../Commerce/PryorsSCOutfits.h"
 #include "PryorsConnection.h"
 #include "PryorsGuild.h"
 #include "Engine/Texture2D.h"
@@ -93,12 +92,12 @@ namespace
         BY_HANDLE_FILE_INFORMATION Info{};
         const bool Ok=::GetFileInformationByHandle(File,&Info)!=0;
         ::CloseHandle(File);
-        if (!Ok || Info.nFileSizeHigh || Info.nFileSizeLow>512) return false;
+        if (!Ok || Info.nFileSizeHigh || Info.nFileSizeLow>uint32(PryorsCity::FBase::FileMost)) return false;
         Stamp=FString::Printf(TEXT("%08x%08x%08x%08x"),uint32(Info.nFileIndexHigh),uint32(Info.nFileIndexLow),
             uint32(Info.ftLastWriteTime.dwHighDateTime),uint32(Info.ftLastWriteTime.dwLowDateTime));
 #else
         const auto Info=IFileManager::Get().GetStatData(*Path);
-        if (Info.FileSize>512) return false;
+        if (Info.FileSize>PryorsCity::FBase::FileMost) return false;
         Stamp=Info.bIsValid ? LexToString(Info.ModificationTime.GetTicks()) : FString(TEXT("missing"));
 #endif
         return true;
@@ -482,7 +481,7 @@ void APryorsGallery::BaseAction(FKey Key)
     if (BaseRow==5)
     {
         Status=TEXT("Connecting to the city…");
-        ClientTravel(Address+TEXT("?")+Options+FString::Printf(TEXT("?Garagem=%d?Coat=%d?Skin=%d"),GarageCarIndex,Link->LastGarageCoat,UPryorsConnection::CarSkin(GarageCarIndex)),TRAVEL_Absolute);
+        Trip.Address=Address;
     }
     PryorsMapTravel::Go(*this,Trip);
 }

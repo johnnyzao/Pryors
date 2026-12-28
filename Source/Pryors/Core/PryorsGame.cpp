@@ -1,5 +1,6 @@
 #include "PryorsGame.h"
 #include "PryorsProgress.h"
+#include "Heists/PryorsCaseWatch.h"
 #include "PryorsMaps.h"
 #include "PryorsNametags.h"
 #if !UE_BUILD_SHIPPING

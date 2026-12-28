@@ -12,6 +12,9 @@ namespace PryorsMaps
 {
     inline const TCHAR* TwinPath=TEXT("/Game/Pryors/Maps/PortoGaia");
     inline const TCHAR* MarinaPath=TEXT("/Game/Pryors/Maps/Marina");
+    // The Marina is on standby since 25 December 2026. Its level, data and tests stay in the project, but the menu map
+    // does not show it and the package leaves it out. Docs/Future/Marina says how it comes back.
+    inline constexpr bool bMarinaOpen=false;
 
     bool IsCity(const UWorld* World);
     bool IsTwin(const UWorld* World);

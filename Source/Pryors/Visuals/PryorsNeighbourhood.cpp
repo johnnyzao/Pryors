@@ -2378,8 +2378,6 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
                 Block->SetStaticMesh(Cube);
                 Block->SetMaterial(0,Site.Material(Zinc));
                 Block->SetCollisionProfileName(TEXT("BlockAllDynamic"));
-                // The raised bend is not a ramp. Vehicle bodies still sweep WorldDynamic.
-                Block->SetCollisionResponseToChannel(ECC_WorldStatic,ECR_Ignore);
                 Block->SetVisibility(!bDrawn);
                 Block->SetCastShadow(false);
                 Block->SetGenerateOverlapEvents(false);

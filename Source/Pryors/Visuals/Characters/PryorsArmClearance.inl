@@ -494,7 +494,7 @@ void PryorsSupportGrip::ClearStock(TArrayView<FTransform> Pose,const FReferenceS
         }
     }
     const double Height=Design==2 ? -6. : Design==3 || Design==4 ? 1. : 8.;
-    const double Reach=Design==3 ? 33. : Design==5 ? 18. : 26.;
+    const double Reach=Design==3 ? 33. : Design==5 ? 18. : PryorsTrialFit::LongStock(Design) ? 35. : 26.;
     const double Overlap=FMath::SmoothStep(0.,15.,Root.Z-Height)*
         FMath::SmoothStep(5.,16.,-Hinge.X)*(1.-FMath::SmoothStep(Reach+12.,Reach+24.,-Hinge.X))*
         (1.-FMath::SmoothStep(17.,27.,Grip.Size()));
@@ -506,7 +506,7 @@ void PryorsSupportGrip::ClearStock(TArrayView<FTransform> Pose,const FReferenceS
     const FVector Axis=(Wrist-Origin).GetSafeNormal();
     const FVector Across=Weapon.TransformVectorNoScale(FVector::YAxisVector)*Sign;
     const double Rate=((Axis^(Elbow-Origin))|Across)*Sign;
-    const double MovingSpace=Design==3 ? 17. : Design==4 ? 15. : Design==0 || Design==6 ? 14. : Space;
+    const double MovingSpace=Design==3 ? 17. : Design==4 ? 15. : Design==0 || Design==6 || PryorsTrialFit::LongStock(Design) ? 14. : Space;
     // When the butt swings underneath the shoulder the upright carry gate
     // releases too early. Keep the elbow out until the stock has passed.
     const double Crossing=(Design==3 || Design==4) ?

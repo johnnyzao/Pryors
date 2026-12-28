@@ -40,7 +40,7 @@ void UPryorsLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
     FVoice Voice;
     float Hold=0.f;
     if (Name==TEXT("EngineLoop") || Name.StartsWith(TEXT("GT_"))) Voice={-3.f,12.f,0.,true};
-    else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Pulp_reload")))
+    else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Pulp_reload")) || Name.StartsWith(TEXT("Reload_")))
         Voice={-1.f,7.92f};
     else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) ||
         Name.StartsWith(TEXT("M12_Walk_")) || Name.StartsWith(TEXT("M12_Run_")) ||

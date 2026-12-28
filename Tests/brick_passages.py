@@ -35,3 +35,4 @@ if (job.returncode or "BRICK total=20 doors=8 errors=0" not in rows or
         sum("leaf=1" in row for row in rows) != 8 or sum("gate=1" in row for row in rows) != 3 or
         re.search(r"Ensure condition failed|Fatal error", report)):
     raise SystemExit("Brick passage regression failed")
+

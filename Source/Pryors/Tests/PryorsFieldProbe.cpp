@@ -525,6 +525,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         using namespace PryorsTrade;
         auto* Box=APryorsFieldCache::Nearby(*Runner);
+        if (!Box)
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
         // Units per stack of one supply, largest first.
         const auto Counts=[](const TArray<FItem>& Items,int32 Kind)
         {
@@ -540,6 +543,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 *FString::JoinBy(Found,TEXT(","),[](int32 N){return FString::FromInt(N);}));
             return false;
         };
+        if (!Box || !Controller.FieldReady())
+            UE_LOG(LogTemp,Error,TEXT("PRYORS_STACKS setup box=%d ready=%d"),int32(Box!=nullptr),int32(Controller.FieldReady()));
         if (Box && Controller.FieldReady())
         {
             Controller.Wallet.Owned|=1<<Duffel5;
@@ -655,6 +660,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         using namespace PryorsFieldGrid;
         auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
         auto* Box=APryorsFieldCache::Nearby(*Runner);
+        if (!Box)
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
         const auto Values=[](const TArray<FPryorsFieldItem>& Items)
         {
             TArray<int32> Result;
@@ -940,6 +948,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         using namespace PryorsFieldGrid;
         auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
         auto* Box=APryorsFieldCache::Nearby(*Runner);
+        if (!Box)
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
         const auto Check=[](const TCHAR* Step,bool bPass)
         {
             if (!bPass) UE_LOG(LogTemp,Error,TEXT("PRYORS_AMMO failed: %s"),Step);
@@ -1020,6 +1031,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
         // One pouch per rarity from the administrator menu, into a box and back.
         auto* Box=APryorsFieldCache::Nearby(*Runner);
+        if (!Box)
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
         const auto Check=[](const TCHAR* Step,bool bPass)
         {
             if (!bPass) UE_LOG(LogTemp,Error,TEXT("PRYORS_POUCH failed: %s"),Step);
@@ -1090,6 +1104,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         auto& Pouch=FPryorsFieldProbeAccess::Pouch(Controller);
         auto* Game=World->GetAuthGameMode<APryorsGameMode>();
         auto* Box=APryorsFieldCache::Nearby(*Runner);
+        if (!Box)
+            for (TActorIterator<APryorsFieldCache> It(World);It;++It)
+                if (It->ActorHasTag(TEXT("FieldTestHouse")) && It->CanReach(*Runner)) { Box=*It; break; }
         bOk=true;
         const auto Check=[&bOk](const TCHAR* Step,bool bPass)
         {
@@ -1342,6 +1359,36 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         bOk&=Only(TEXT("holster_after_drink"),false,false);
         Free();
         Runner->SelectDesign(uint8(Runner->DesignIndex()));
+        auto& Hotkeys=FPryorsFieldProbeAccess::Keys(Controller);
+        auto& Reserves=FPryorsFieldProbeAccess::Pouch(Controller);
+        auto* GameClient=Controller.GetWorld()->GetGameViewport();
+        if (!GameClient || !GameClient->Viewport || !Hotkeys.IsValidIndex(4)) bOk=false;
+        else
+        {
+            const auto Tap=[&](const FKey& Input)
+            {
+                Free();
+                SendKey(Controller,*GameClient->Viewport,Input,true);
+                SendKey(Controller,*GameClient->Viewport,Input,false);
+            };
+            Hotkeys[4]=0;
+            Reserves.Reset();
+            Pack.Reset();
+            Tap(EKeys::Five);
+            bOk&=!Hotkeys[4] && !Runner->Utility;
+            Pack.Add({950002,Tool,1,false});
+            Reserves.Add({950003,uint8(PryorsFieldGrid::UtilityBase+Caldera::Light),0,false});
+            Tap(EKeys::Five);
+            bOk&=Hotkeys[4]==950002 && Controller.FieldView().GrenadeStack.Num()==1;
+            Tap(EKeys::MouseScrollUp);
+            bOk&=Hotkeys[4]==950003 && Runner->Utility==Caldera::Light+1;
+            Runner->ServerUtility(0);
+            Hotkeys[4]=0;
+            Pack.Reset();
+            Tap(EKeys::Five);
+            bOk&=Hotkeys[4]==950003 && Runner->Utility==Caldera::Light+1 && Reserves[0].Cell==0;
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_HANDS empty grenade shortcut and scroll ok=%d"),int32(bOk));
+        }
     }
     else if (Verb==TEXT("dosebar") && Parts.Num()==3 && Controller.FieldReady() && !Controller.FieldOpen())
     {

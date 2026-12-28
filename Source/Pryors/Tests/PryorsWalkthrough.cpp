@@ -46,8 +46,8 @@
 #include "Misc/Parse.h"
 #include "Misc/Paths.h"
 #include "Misc/FileHelper.h"
-#include "PryorsNeighbourhood.h"
 #include "UnrealClient.h"
+#include "PryorsNeighbourhood.h"
 #include "RHIStats.h"
 #include "DynamicRHI.h"
 
@@ -901,52 +901,14 @@ namespace PryorsWalkthrough
         if (!GS || !PC || !PS || !World->GetGameViewport()) return;
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsNoclipTest")))
         {
-            static bool Done=false;
-            if (Done || World->GetTimeSeconds()<3. || !GS->Block || !GS->Block->bReady) return;
-            Done=true;
-            auto& Owner=*CastChecked<APryorsPlayerController>(PC);
-            const auto Tap=[&](FKey Key)
+            static int32 Stage=0;
+            static double Since=0.;
+            static double StartZ=0., PeakZ=0.;
+            static bool Clean=false, Cross=false, Exit=false, Blocked=false, Clear=false, Reset=false, Rise=false;
+            if (Stage==3 || World->GetTimeSeconds()<3. || !GS->Block || !GS->Block->bReady) return;
+            const auto Key=[&](FKey K,bool Down)
             {
-                for (auto Event:{IE_Pressed,IE_Released})
-                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(Key,Event,Event==IE_Pressed ? 1.f : 0.f));
-            };
-            const auto Origin=Runner.GetActorLocation();
-            const auto Responses=Runner.GetCapsuleComponent()->GetCollisionResponseToChannels();
-            auto* Wall=NewObject<UBoxComponent>(World->SpawnActor<AActor>());
-            Wall->GetOwner()->SetRootComponent(Wall);
-            Wall->SetBoxExtent(FVector(15,100,150));
-            Wall->SetCollisionProfileName(TEXT("BlockAll"));
-            Wall->RegisterComponent();
-            const FVector Centre=Origin+FVector(125,0,0);
-            Wall->SetWorldLocation(Centre);
-            const auto Sens=Runner.Sensitivity;
-            const auto Sound=Runner.bConfirmSound;
-            for (auto Key:{EKeys::F2,EKeys::F3,EKeys::F5,EKeys::F6,EKeys::F7,EKeys::F8,EKeys::P,EKeys::Equals}) Tap(Key);
-            const bool Clean=!GS->Block->Shop.Open() && !GS->Block->bPaused && Runner.Sensitivity==Sens &&
-                Sound==Runner.bConfirmSound && Runner.GetActorLocation().Equals(Origin,1.);
-            Tap(EKeys::N);
-            FHitResult Hit;
-            Runner.SetActorLocation(Origin+FVector(250,0,0),true,&Hit);
-            const bool Cross=Runner.GetCharacterMovement()->IsFlying() && !Hit.bBlockingHit && Runner.GetActorLocation().X>Centre.X;
-            Runner.SetActorLocation(Centre,true);
-            Tap(EKeys::N);
-            const bool Exit=!Runner.GetCharacterMovement()->IsFlying() && Runner.GetActorLocation().Equals(Origin,1.) &&
-                Runner.GetCapsuleComponent()->GetCollisionResponseToChannels()==Responses;
-            Runner.SetActorLocation(Origin+FVector(250,0,0),true,&Hit);
-            const bool Blocked=Hit.bBlockingHit;
-            Wall->GetOwner()->Destroy();
-            Runner.SetActorLocation(Origin);
-            auto& Panel=Owner.AdminMenu();
-            const auto Run=[&](int32 Action)
-            {
-                Tap(EKeys::K);
-                if (!Panel.bOpen) return false;
-                Panel.Tab=FPryorsAdminMenu::Testing;
-                Panel.Filter();
-                Panel.Row=Panel.Visible.IndexOfByPredicate([&](int32 Id){return Panel.Items[Id].Kind==FPryorsAdminMenu::TestAction && Panel.Items[Id].Index==Action;});
-                if (Panel.Row==INDEX_NONE) return false;
-                Tap(EKeys::Enter);
-                return !Panel.bOpen;
+                PC->InputKey(FInputKeyEventArgs::CreateSimulated(K,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f));
             };
             const auto Tap=[&](FKey K){ Key(K,true); Key(K,false); };
             const double Now=World->GetTimeSeconds();

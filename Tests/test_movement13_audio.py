@@ -51,8 +51,11 @@ class Footsteps(unittest.TestCase):
     def test_mixer(self):
         log, capture = map(Path, PROBE)
         lines = log.read_text(encoding='utf-8-sig', errors='replace')
-        events = re.findall(r'PRYORS_MOVE M1[23]_(\w+)_(Hard|Sand)_\d+ gain=', lines)
-        self.assertEqual(events, [(cue, floor) for floor in FLOORS for cue in CUES + ['Equip', 'Pack']])
+        events = re.findall(r'PRYORS_MOVE (?:M1[234]_(\w+?)_(Hard|Sand|Stone|Gravel|Earth)|Swap_Key)_\d+ gain=', lines)
+        # The probe plays every cue on five floors. The swap click has no floor, and the new floors use the hard backpack.
+        floors = FLOORS + ('Stone', 'Gravel', 'Earth')
+        self.assertEqual(events, [('', '') if cue == 'Equip' else (cue, 'Hard' if cue == 'Pack' and floor not in FLOORS else floor)
+                                  for floor in floors for cue in CUES + ['Equip', 'Pack']])
         self.assertIn('PRYORS_AUDIO_PROBE done', lines)
         with wave.open(str(capture)) as clip:
             hz, channels = clip.getframerate(), clip.getnchannels()

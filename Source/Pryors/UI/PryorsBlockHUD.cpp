@@ -96,7 +96,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         }
         if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
         else if (Now<NoticeUntil) PryorsPrompt::Event(B,Bulletin);
-        if (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen())
+        if (!bHome && (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen()))
         {
             UI.Panel(Mid-326,H*.5f-217,652,434,Paint(0x0C1726,.98f),12);
             UI.Say(TEXT("TESTZONE     /     CIRCUIT"),Mid-290,H*.5f-184,19,Paper);

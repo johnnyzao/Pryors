@@ -10,9 +10,10 @@ namespace
     constexpr TCHAR Section[]=TEXT("Pryors.Keys");
     constexpr TCHAR LegacySection[]=TEXT("Pryors.MatchSettings");
     constexpr TCHAR LegacyPing[]=TEXT("PingMouseButton");
-    // Layout 2 moved the car from F to E. Saved maps without it still carry the old default.
+    // Layout 2 moved the car from F to E, and layout 4 the way back to base from Home to Backspace, because many keyboards
+    // have no Home. Saved maps without them still carry the old default.
     constexpr TCHAR LayoutName[]=TEXT("Layout");
-    constexpr int32 Layout=3;
+    constexpr int32 Layout=4;
 
     struct FAction
     {
@@ -77,7 +78,7 @@ namespace
             {TEXT("Flight"),TEXT("Admin noclip"),EKeys::N},
             {TEXT("Admin"),TEXT("Admin menu"),EKeys::K},
             {TEXT("TestZoneRoom"),TEXT("TestZone · room"),EKeys::F4},
-            {TEXT("Leave"),TEXT("Leave to base"),EKeys::Home},
+            {TEXT("Leave"),TEXT("Leave to base"),EKeys::BackSpace},
             {TEXT("Horn"),TEXT("Vehicle horn"),EKeys::L},
         };
         return Actions[FMath::Clamp(int32(Action),0,PryorsKeys::Count-1)];
@@ -266,6 +267,14 @@ void PryorsKeys::Load()
             for (int32 I=0;I<2*Count;++I)
                 if (S.Keys[I]==EKeys::N && !MayShare(I,Flight)) Free=false;
             if (Free) S.Keys[Flight]=EKeys::N;
+        }
+        const int32 Leave=int32(EPryorsAction::Leave);
+        if (SavedLayout<4 && S.Keys[Leave]==EKeys::Home)
+        {
+            bool Free=true;
+            for (int32 I=0;I<2*Count;++I)
+                if (I!=Leave && S.Keys[I]==EKeys::BackSpace) Free=false;
+            if (Free) S.Keys[Leave]=EKeys::BackSpace;
         }
         const int32 Horn=int32(EPryorsAction::Horn);
         if (!bSavedHorn)

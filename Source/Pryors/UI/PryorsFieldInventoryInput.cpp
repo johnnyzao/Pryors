@@ -6,10 +6,10 @@
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
 #include "PryorsInteraction.h"
-#include "PryorsMarket.h"
 #include "PryorsLegendaryEntrance.h"
-#include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsPurpleJeweller.h"
+#include "PryorsMarket.h"
+#include "Heists/PryorsJewellerDisplay.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsLootReveal.h"
 #include "PryorsRoles.h"
@@ -22,8 +22,8 @@
 #include "PryorsCar.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsShipyard.h"
-#include "PryorsSfx.h"
 #include "PryorsFpsRules.h"
+#include "PryorsSfx.h"
 #include "PryorsTrade.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
@@ -115,9 +115,6 @@ namespace
     // Seconds between two objects of a sweep or of "Take all".
     constexpr double QueuePace=.15;
 
-    // Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
-
-
     int32 TargetCell(const FHit& Target,const FIntPoint& Offset)
     {
         if (Target.Zone!=EZone::Pack && Target.Zone!=EZone::External) return Target.Cell;
@@ -126,6 +123,7 @@ namespace
     }
 }
 
+// Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
 void PryorsFieldInventoryUI::TransferCue(const UObject* Owner)
 {
     if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
@@ -220,7 +218,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         const FPryorsFieldItem* Item=FindCarried(FieldShortcuts[I]);
         if (!Item) Item=Find(FieldEquipment,FieldShortcuts[I]);
         if (!Item) continue;
-        auto Shortcut=Card(*Item);
+        auto Shortcut=Card(*Item,GetWorld());
         Shortcut.Cell=I;
         if (State && Item->Kind==PryorsTrade::Cocaine)
         {
@@ -312,7 +310,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 for (int32 Step=1;Step<Grenades.Num();++Step)
                 {
                     const auto& Group=Grenades[(Start+Step)%Grenades.Num()];
-                    auto Entry=Card(*Group.Sample);
+                    auto Entry=Card(*Group.Sample,GetWorld());
                     Entry.Count=Group.Total;
                     V.GrenadeStack.Add(MoveTemp(Entry));
                 }
@@ -327,12 +325,12 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         const float Left=1.f-float((PulseNow-Entry.Value.Started)/FieldPulseSeconds);
         if (Left>0) V.Pulses.Add(Entry.Key,Entry.Value.bAccepted ? Left : -Left);
     }
-    for (const auto& Item : FieldPack) V.Pack.Add(Card(Item));
+    for (const auto& Item : FieldPack) V.Pack.Add(Card(Item,GetWorld()));
     for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));
-    for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item));
+    for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item,GetWorld()));
     V.PouchSpaces=FieldPouchSpaces();
     if (V.Mode!=EMode::Player)
-        for (const auto& Item : FieldExternal) V.External.Add(Card(Item));
+        for (const auto& Item : FieldExternal) V.External.Add(Card(Item,GetWorld()));
     V.bTakingAll=bFieldTakeAll;
     if (V.Mode==EMode::Loot)
     {
@@ -525,7 +523,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 Placed=Insert(Layout,Lot,INDEX_NONE,V.PackCells);
                 if (Placed)
                 {
-                    auto CardItem=Card(Item);
+                    auto CardItem=Card(Item,GetWorld());
                     CardItem.Cell=Layout.Last().Cell;
                     CardItem.Count=Offered;
                     CardItem.Price=Value;
@@ -574,7 +572,6 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         if (V.Mode==EMode::Loot && FieldContainerCells==2)
             if (const auto* Held=Find(FieldPack,FieldPressed))
                 V.ExternalMask=ContainerGrid.Slots(Describe(Held->Kind).Height);
-        V.GrabOffset=FieldGrabOffset;
         const FHit Target=Hit(V,Width,Height,V.Cursor);
         const auto* Item=Find(FieldPack,FieldPressed);
         const auto* From=Item ? &FieldPack : nullptr;
@@ -1541,9 +1538,9 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 return true;
             }
         if (State->Block && !FieldOpen() && SaleStart<0)
-            if (auto* LoosePiece=APryorsJewellerDisplay::Nearby(Runner))
+            if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
             {
-                ServerUseLoose(State->Revision,LoosePiece);
+                ServerUseJeweller(State->Revision,Slot);
                 return true;
             }
         if (State->Block && !FieldOpen() && SaleStart<0)
@@ -1553,9 +1550,9 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 return true;
             }
         if (State->Block && !FieldOpen() && SaleStart<0)
-            if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
+            if (auto* LoosePiece=APryorsJewellerDisplay::Nearby(Runner))
             {
-                ServerUseJeweller(State->Revision,Slot);
+                ServerUseLoose(State->Revision,LoosePiece);
                 return true;
             }
         if (auto* Cabinet=FieldOpen() ? nullptr : APryorsRecords::Nearby(Runner))
@@ -1630,6 +1627,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         if (Press && FieldShortcuts.IsValidIndex(I))
         {
             if (!FieldOpen() && FieldShortcuts[I]) SelectFieldItem(FieldShortcuts[I]);
+            else if (!FieldOpen() && I==4) ServerFieldUse(0); // Resolve the empty grenade shortcut on the server.
             else if (FieldOpen())
             {
                 // The key binds the object under the pointer; without one, the last object clicked.

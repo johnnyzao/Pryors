@@ -835,10 +835,10 @@ namespace
         const auto C=Shade(I);
         B.Panel(A.X,A.Y,A.W,A.H,Paint(0x262525,.90f),3*S);
         if (I.Rarity!=PryorsFieldGrid::Unranked)
-        FadePanel(B,A,C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.20f),3*S);
+            FadePanel(B,A,C.CopyWithNewOpacity(0),C.CopyWithNewOpacity(.20f),3*S);
         Outline(B,A,C.CopyWithNewOpacity(.22f),1,3*S);
         if (I.Rarity!=PryorsFieldGrid::Unranked)
-        B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C.CopyWithNewOpacity(.80f),S);
+            B.Panel(A.X+1.5f*S,A.Y+A.H-2*S,A.W-3*S,2*S,C.CopyWithNewOpacity(.80f),S);
         const bool Chosen=V.Selected==I.Id || I.OfferedInPlace>0;
         if (bHover || Chosen)
         {
@@ -1397,7 +1397,7 @@ namespace
             static_assert(UE_ARRAY_COUNT(Descriptions)==Shipyard::Count);
             B.Panel(X,Y,W,H,F(Paint(0x333435)),4*S);
             if (I->Rarity!=PryorsFieldGrid::Unranked)
-            FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
+                FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
             B.Panel(X,Y+49*S,W,S,F(C.CopyWithNewOpacity(.45f)),0);
             B.DrawLabel(I->Name,X+18*S,Y+25*S,23*S,F(C),W-36*S,0,EFace::Name,0);
             B.Note(Descriptions[Model],X+18*S,Y+72*S,14*S,F(Paint(0xd4d3ce)),W-36*S);

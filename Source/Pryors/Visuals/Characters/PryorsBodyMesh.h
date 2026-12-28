@@ -233,7 +233,7 @@ private:
     TWeakObjectPtr<const class UAnimSequence> PalmClip;
     TWeakObjectPtr<const class USkeletalMesh> PalmMesh;
     void SteadyPalms(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
-    // How much the forearms share the turn of the hands.
+    // How much the forearms share the turn of the hands, and how much the up carry fits the fingers.
     float ForearmShare=0.f;
     FQuat PreviousForearm[2]={FQuat::Identity,FQuat::Identity};
     uint64 LastGripFrame=0;

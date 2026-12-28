@@ -4,6 +4,7 @@
 
 class APryorsCharacter;
 class USkeletalMesh;
+struct FReferenceSkeleton;
 class UStaticMeshComponent;
 
 // The pick and the tension wrench on a locked piece of loot. The server says when and where (UnlockStart, UnlockEnd,

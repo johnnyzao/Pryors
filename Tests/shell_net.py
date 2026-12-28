@@ -23,6 +23,7 @@ parser.add_argument('--port', type=int, default=17983)
 parser.add_argument('--lag', type=int, default=40, help='Simulated delay on each client (ms)')
 parser.add_argument('--read', action='store_true', help='Re-evaluates the logs of a folder that was already filmed')
 parser.add_argument('--blind', action='store_true', help='Does not film: captures stall the observer and hide cycles')
+parser.add_argument('--sound', action='store_true', help='Check the actual reload and pump voices on both clients')
 args = parser.parse_args()
 out = args.folder.resolve()
 if not (args.read or os.getenv('PRYORS_IN_QUEUE')) or not out.is_relative_to((root / 'output').resolve()):
@@ -31,7 +32,7 @@ shots = out / 'shots'
 if not args.read:
     shots.mkdir(parents=True)
 exe = Path(os.getenv('UE_ROOT') or 'E:/EpicGames/UE_5.9') / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
-common = ['-unattended', '-nosplash', '-nop4', '-NoSound', '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig',
+common = ['-unattended', '-nosplash', '-nop4', '-NoMCP', *(['-AudioMixer','-PryorsReloadAudioProbe'] if args.sound else ['-NoSound']), '-NoLiveCoding', '-NoAnalytics', '-NoSteam', '-NoSaveConfig',
           '-multiprocess', '-NoAssetRegistryCacheWrite', '-NoCrashDialog', '-NoPryorsBooking', '-NoPryorsFicha', '-NoBots',
           '-forcelogflush', '-ExecCmds=t.MaxFPS 60', '-PryorsGestureNet', '-ShellNet', '-GesturePistol=2']
 if args.project.resolve() == root / 'Pryors.uproject':
@@ -108,6 +109,26 @@ for name, role in (('GestureA', 'owner'), ('GestureB', 'proxy')):
     # Five shots with shells still in the tube, the reload closing, another five and the shot that interrupts the second.
     pulled = [i for i, (a, b) in enumerate(zip(rows, rows[1:])) if a['back'] < 3 <= b['back']]
     strokes = len(pulled)
+    if args.sound:
+        local = int(role == 'owner')
+        starts = re.findall(rf'RELOAD_WAVE name=(Reload_R880(?:_Empty)?) local={local} ', content)
+        pumps = [float(t) for t in re.findall(rf'RELOAD_PUMP local={local} time=([.0-9]+)', content)]
+        print(role, 'shell sounds', starts, 'pump sounds', len(pumps))
+        if len(starts) < 6 or starts.count('Reload_R880_Empty') != 2*local:
+            failed.append(role + ' shell voices')
+        if len(pumps) != strokes:
+            failed.append(role + ' pump count')
+        elif pumps:
+            # Compare the two measured attacks with both end stops, not mid-travel.
+            opened = [b['clock'] for a,b in zip(rows, rows[1:]) if a['back'] < 4.45 <= b['back']]
+            closed = [b['clock'] for a,b in zip(rows, rows[1:]) if a['back'] > .05 >= b['back']]
+            if len(opened) != strokes or len(closed) != strokes:
+                failed.append(role + ' missing pump contacts')
+            else:
+                offsets = np.array([(t+.16671-a,t+.37644-b) for t,a,b in zip(pumps,opened,closed)])*1000
+                print(role, 'maximum pump error in ms, open / closed', abs(offsets).max(axis=0).round(1))
+                if abs(offsets).max() > 50:
+                    failed.append(role + ' pump clock')
     # Between two shots in a row the weapon stays up. If it drops, the free hand leaves the fore-end for the hip.
     between = [r['shoot'] for i, j in zip(pulled, pulled[1:]) if rows[j]['clock'] - rows[i]['clock'] < 1.2 for r in rows[i:j]]
     low = min(between, default=0)

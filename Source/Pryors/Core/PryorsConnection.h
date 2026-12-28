@@ -19,8 +19,8 @@ enum class EPryorsTestZonePractice : uint8 { Restart, ClearCars, Targets };
 
 namespace PryorsConnection
 {
-    inline constexpr TCHAR Full[]=TEXT("Match full");
     inline constexpr TCHAR HostLost[]=TEXT("Connection lost");
+    inline constexpr TCHAR Full[]=TEXT("Match full");
     inline constexpr TCHAR Version[]=TEXT("The two games have different versions. Update both and try again.");
 }
 
@@ -44,6 +44,8 @@ public:
     static void WearCarSkin(int32 Variant,int32 Skin);
     // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.
     bool bAlpha=false;
+    // City of the menu map this visit went to (PryorsWorldMap::EPlace), so that a lost connection says it there.
+    int32 City=INDEX_NONE;
     // Weapons loaded by the opening, one entry for each round of the cylinder.
     TArray<TSharedPtr<struct FStreamableHandle>> Arsenal;
 #if !UE_BUILD_SHIPPING
@@ -91,9 +93,9 @@ public:
     mutable double PromptSeen=-10,PromptStart=0;
     // Refused marks an action that did not happen. Danger marks a loss, an alarm or a failure, and stays longer. The rest is an event.
     UFUNCTION(Client,Unreliable) void ClientFieldSound(uint8 CueId,FVector_NetQuantize10 Point);
-    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false,bool bDanger=false);
     UFUNCTION(Client,Reliable) void ClientGlareConfirmed();
     double GlareConfirmedAt=-10.;
+    UFUNCTION(Client,Reliable) void CityNotice(const FString& Message,bool bRefused=false,bool bDanger=false);
     // The local base supplies a single initial profile. Only the server changes it during a visit.
     PryorsCity::FBase Wallet;
     bool bAskedForBase=false, bHasBase=false;
@@ -165,6 +167,8 @@ public:
     // Load the saved field kit for a private standalone mission. This uses the
     // same storage path as the lobby and never grants the TestZone practice kit.
     bool EquipHardcore(APryorsCharacter& Runner,bool bHardcore=true);
+    // A trial raid of My Base is fought with the player's own kit. A copy of it, of the health and of the plates
+    // is kept, and comes back at the end, so nothing is lost. Without a weapon, the kit of the TestZone is on loan.
     void KeepKit(APryorsCharacter& Runner);
     void TakeKitBack(APryorsCharacter& Runner);
     bool ChooseCombatKit(APryorsCharacter& Runner,int32 Choice);

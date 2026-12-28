@@ -157,8 +157,8 @@ namespace PryorsSfx
             if (Name==TEXT("Fibra") || Name.StartsWith(TEXT("PlateV1_")) || Name.StartsWith(TEXT("Panel")) || Name.StartsWith(TEXT("Lamp")) ||
                 Name.StartsWith(TEXT("Tyre")) || Name.StartsWith(TEXT("Brick"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Music_"))) return E::Music;
-            // Wind, leaves and animals of the street of My Base.
             if (Name.StartsWith(TEXT("PP_"))) return Name==TEXT("PP_01") || Name==TEXT("PP_02") || Name==TEXT("PP_03") ? E::Interface : E::Environment;
+            // Wind, leaves and animals of the street of My Base.
             if (Name.StartsWith(TEXT("Street_"))) return E::Environment;
             for (const TCHAR* Place : {TEXT("SFX_Harbour"),TEXT("Cave_Room"),TEXT("Cave_Steps"),TEXT("Cave_Door"),TEXT("Cave_Street")})
                 if (Name==Place) return E::Environment;
@@ -259,6 +259,8 @@ namespace PryorsSfx
             return FString::Printf(TEXT("/Game/Pryors/Audio/Furniture/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("House_"),6)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/House/%s.%s"),Name,Name);
+        if (FCString::Strnicmp(Name,TEXT("Auroch_Sturm_"),13)==0)
+            return FString::Printf(TEXT("/Game/Pryors/Audio/Engines/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Knock_"),6)==0)
             return FString::Printf(TEXT("/Game/Pryors/Audio/Knock/%s.%s"),Name,Name);
         if (FCString::Strnicmp(Name,TEXT("Hurt_"),5)==0)

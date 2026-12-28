@@ -198,6 +198,20 @@ def gunfire():
     return s
 
 
+def siren():
+    """An alarm lamp on its base, with three rays."""
+    s = Shape('Frag')
+    s.mask = Image.new('L', (256 * S, 256 * S), 0)
+    s.draw = ImageDraw.Draw(s.mask)
+    s.disc(128, 136, 54, fill=255)
+    s.poly((74, 136), (182, 136), (182, 194), (74, 194), fill=255)
+    s.line((104, 168), (104, 132), width=12)
+    s.poly((56, 206), (200, 206), (200, 236), (56, 236), fill=255)
+    for a, b in (((128, 62), (128, 28)), ((66, 88), (40, 62)), ((190, 88), (216, 62))):
+        s.line(a, b, width=18, fill=255)
+    return s
+
+
 def cell(shape):
     """The same visual size for all, centred, never past the edge of the cell."""
     mask = shape.mask.crop(shape.mask.getbbox())
@@ -209,7 +223,7 @@ def cell(shape):
 
 
 if __name__ == '__main__':
-    order = (steps, car, motorcycle, gunfire, frag, flash, smoke, gas, explosion, glass, door, drawer, crash, tyre)
+    order = (steps, car, motorcycle, gunfire, frag, flash, smoke, gas, explosion, glass, door, drawer, crash, tyre, siren)
     strip = Image.new('RGBA', (CELL * len(order), CELL), (255, 255, 255, 0))
     alpha = Image.new('L', strip.size, 0)
     for index, build in enumerate(order):

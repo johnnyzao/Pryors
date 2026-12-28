@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsGameState.h"
 #include "PryorsArc.h"
 #include "../../Tests/PryorsPoleTest.h"
 #include "../Vehicles/PryorsPit.h"

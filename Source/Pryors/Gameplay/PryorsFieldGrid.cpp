@@ -92,7 +92,6 @@ namespace
         if (Kind==StereoUnit) return {TEXT("Valuables"),Rare,2,1};
         if (Kind==Loudspeaker) return {TEXT("Valuables"),Rare,1,2};
         if (Kind==Television) return {TEXT("Valuables"),Epic,3,2};
-        if (IsGrocery(Kind)) return {TEXT("Groceries"),Common,1,1};
         if (Kind==133) return {TEXT("Valuables"),3,2,1};
         if (Kind==134) return {TEXT("Valuables"),4,3,2};
         if (Kind>=135 && Kind<=137) return {TEXT("Valuables"),4,2,1};
@@ -120,8 +119,8 @@ namespace
         case Terminal: return {TEXT("Hacks gates, doors and sensors"),3,1,2};
         case Firewall: return {TEXT("Protects the gate of your house"),2,1,1};
         case GateAlarm: return {TEXT("Goes in the gate box and warns you"),3,1,1};
-        case LegendaryHouseKey: return {TEXT("Opens house and jeweller"),Legendary,1,1};
         case PurpleHouseKey: return {TEXT("Opens house and jeweller"),Epic,1,1};
+        case LegendaryHouseKey: return {TEXT("Opens house and jeweller"),Legendary,1,1};
         case 102: case 103: case 104: case 105: case 107: case 108: return {TEXT("Access"),2,1,1};
         default: return {TEXT(""),0,0,0};
         }
@@ -272,10 +271,6 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         case 105: Name=TEXT("Medical pass"); break;
         case 107: Name=TEXT("Police pass"); break;
         case 108: Name=TEXT("Bank pass"); break;
-        case Headphones: Name=TEXT("Headphones"); Value=350; break;
-        case StereoUnit: Name=TEXT("Hi-fi unit"); Value=850; break;
-        case Loudspeaker: Name=TEXT("Loudspeaker"); Value=600; break;
-        case Television: Name=TEXT("Television"); Value=1900; break;
         case GroceryFirst+0: Name=TEXT("Tea"); Value=28; break;
         case GroceryFirst+1: Name=TEXT("Coffee"); Value=45; break;
         case GroceryFirst+2: Name=TEXT("Rice"); Value=20; break;
@@ -291,6 +286,10 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         case GroceryFirst+12: Name=TEXT("Pear"); Value=8; break;
         case GroceryFirst+13: Name=TEXT("Tangerine"); Value=7; break;
         case GroceryFirst+14: Name=TEXT("Cabbage"); Value=10; break;
+        case Headphones: Name=TEXT("Headphones"); Value=350; break;
+        case StereoUnit: Name=TEXT("Hi-fi unit"); Value=850; break;
+        case Loudspeaker: Name=TEXT("Loudspeaker"); Value=600; break;
+        case Television: Name=TEXT("Television"); Value=1900; break;
         case 133: Name=TEXT("Evidence bag"); Value=1000; break;
         case PryorsFieldGrid::PoliceFile: Name=TEXT("Police file"); break;
         case 134: Name=TEXT("Special cargo"); Value=1500; break;

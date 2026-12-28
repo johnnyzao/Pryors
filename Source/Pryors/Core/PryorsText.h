@@ -10,7 +10,6 @@ class UWorld;
 // and each player reads them in the language of that window. Missing entries show the English source.
 namespace PryorsText
 {
-    inline const FName Written(TEXT("PlayerText"));
     enum class ELanguage : uint8 { English, Portuguese, Count };
 
     ELanguage Current();
@@ -25,4 +24,6 @@ namespace PryorsText
 
     // World lettering remembers its English source, so it can follow a language change.
     void Sign(UTextRenderComponent& Text,const TCHAR* Source);
+    // Tag of lettering written by a player, which is never translated.
+    inline const FName Written(TEXT("PlayerText"));
 }

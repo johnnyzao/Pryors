@@ -39,30 +39,17 @@ namespace PryorsKoukiBench
         });
     }
 
-    // Builds with the legacy bunker have layout data but no active residential plot.
-    static const FHome* ActivePlot(UWorld* World=nullptr)
-    {
-#if __has_include("../Plantation/PryorsPlantationStations.h")
-        if (World && APryorsHomeMode::Raiding(World)) return nullptr;
-        return &Home[PryorsNeighbourhood::Chosen()];
-#else
-        return nullptr;
-#endif
-    }
-
     bool InCircle(FVector Position,FVector& Target)
     {
         FArea Bay{};
-        const auto* Plot=ActivePlot();
-        return Plot && Locate(*Plot,Position,Target,Bay);
+        return Locate(Home[PryorsNeighbourhood::Chosen()],Position,Target,Bay);
     }
 
     void DrawCircles(UWorld& World,FVector Position)
     {
         auto* Lines=World.GetLineBatcher(UWorld::ELineBatcherType::World);
-        const auto* Plot=ActivePlot(&World);
-        if (!Lines || !Plot) return;
-        Circles(*Plot,[&](FVector At,FArea)
+        if (!Lines) return;
+        Circles(Home[PryorsNeighbourhood::Chosen()],[&](FVector At,FArea)
         {
             const double D=FVector::Dist2D(Position,At);
             if (D>1600 || FMath::Abs(Position.Z-At.Z)>220) return false;
@@ -123,14 +110,13 @@ namespace PryorsKoukiBench
     {
         auto* World=PC.GetWorld();
         const auto* Player=Cast<APryorsCharacter>(PC.GetPawn());
-        if (!World || !World->GetAuthGameMode<APryorsHomeMode>() ||
+        if (!World || !World->GetAuthGameMode<APryorsHomeMode>() || APryorsHomeMode::Raiding(World) ||
             !Player || !Player->OnFootNow() || Car.GetOwner()!=&PC || Car.FleetIndex()!=APryorsCar::KoukiVariant ||
             Car.Driver || Car.Seats() || Car.HasRemainingRiders() || Car.IsAirborne() || Car.IsOverturned() ||
             FMath::Abs(Car.Speed)>1.f || Car.ExitSpeedCmSec()>1.) return false;
         FVector Target;
         FArea Bay{};
-        const auto* Plot=ActivePlot(World);
-        return Plot && Locate(*Plot,Player->GetActorLocation(),Target,Bay) &&
+        return Locate(Home[PryorsNeighbourhood::Chosen()],Player->GetActorLocation(),Target,Bay) &&
             Inside(Bay,Car.GetActorTransform());
     }
 
@@ -151,9 +137,7 @@ namespace PryorsKoukiBench
     {
         APryorsCar* Nearest=PryorsKoukiBench::Nearest(PC);
         if (!Nearest || Nearest->WorkshopOperator.IsValid()) return false;
-        const auto* Plot=ActivePlot(PC.GetWorld());
-        if (!Plot) return false;
-        const auto& House=*Plot;
+        const auto& House=Home[PryorsNeighbourhood::Chosen()];
         FVector Target;
         FArea Bay{};
         const FTransform PoseBefore=Nearest->GetActorTransform();

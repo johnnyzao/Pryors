@@ -1,4 +1,5 @@
 #include "PryorsSettingsWidget.h"
+#include "PryorsBlock.h"
 #include "PryorsMaps.h"
 #include "PryorsConnection.h"
 #include "PryorsGameState.h"
@@ -45,7 +46,7 @@ int32 UPryorsSettingsWidget::NativePaint(const FPaintArgs& Args,const FGeometry&
     if (!PC) return Layer;
     const auto Prefs=PC->MatchPrefs();
     const auto* State=GetWorld() ? GetWorld()->GetGameState<APryorsGameState>() : nullptr;
-    const FString Status=State && State->Block ? FString(TEXT("TESTZONE")) :
+    const FString Status=State && State->Block && State->Block->bHome ? PryorsText::Show(TEXT("My Base")) : State && State->Block ? FString(TEXT("TESTZONE")) :
         PryorsText::Show(TEXT("Open city"));
     Out.PushClip(FSlateClippingZone(Geometry));
     Layer=PryorsSettingsWall::Draw(Screen,PC->Settings(),Prefs,Status,TEXT("Back to match"),Geometry,Out,Layer);

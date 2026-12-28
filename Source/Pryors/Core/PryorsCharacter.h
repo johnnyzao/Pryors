@@ -66,8 +66,8 @@ public:
     // Server only.
     void BeginUnlock(const FVector& Handle,double Seconds,uint8 Glass=0);
     void EndUnlock();
-    // A supply or a lock has both hands, and the weapon is away.
-    bool HandsTaken() const { return ShowConsumeGesture() || Unlock.bHands; }
+    // A supply, a lock or the Terminal has both hands, and the weapon is away.
+    bool HandsTaken() const { return ShowConsumeGesture() || Unlock.bHands || HackGesture.bHands; }
     double ShownShotAt() const { return IsLocallyControlled() ? LastShotAt : RemoteAt; }
     // The weapon is over the left shoulder, so the right arm is free.
     bool LeftHold() const { return bLeftHold; }
@@ -458,6 +458,7 @@ private:
     double BoltReady = 0, BoltAttempt = 0;
     int32 AttemptModel = INDEX_NONE;
     void SwapCadence(int32 From);
+    void CancelReload();
     PryorsFps::FVerticalRecoil VerticalRecoil;
     double NextAutoReload = 0;
     double ServerReady = 0;
@@ -505,7 +506,6 @@ private:
     void UpdateRig(float Dt);
     void PlayReloadAudio(int32 Design,float Phase,float Seconds);
     void StopReloadAudio();
-    void CancelReload();
     void PlayPumpAudio(int32 Design); // INDEX_NONE cuts it.
     void EmitPulse();
     uint16 TraceAttempt(FRotator View,float Third,float ShoulderAim,float Side,int32 Sequence,bool Visual,uint16 Seen=0);

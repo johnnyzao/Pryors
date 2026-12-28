@@ -144,6 +144,8 @@ private:
     void ShowElectronics();
     UPROPERTY()
     TArray<TObjectPtr<UStaticMeshComponent>> ShownParts;
+    UPROPERTY()
+    TObjectPtr<UStaticMeshComponent> Paper;
     static constexpr int32 Boards=5;
     // Boards from the floor up.
     static constexpr int32 Upwards[Boards]={4,2,1,0,3};
@@ -204,6 +206,10 @@ private:
     bool Settled(int32 Group) const { return Slid[Group]==Goal[Group]; }
     void LayOut();
     void SoundDrawer() const;
+public:
+    // One slide of any drawer: its sound and its mark on screen, on this machine.
+    static void PlayDrawer(const AActor& Piece,const TCHAR* Name,const FVector& At);
+private:
     TArray<TWeakObjectPtr<UStaticMeshComponent>> FurnitureParts;
     TWeakObjectPtr<UStaticMeshComponent> Trays[Groups];
     // The closed piece is in place, in one mesh, instead of its body.

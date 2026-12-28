@@ -17,6 +17,8 @@
 #include "PryorsTrade.h"
 #include "PryorsTradeRules.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsLegendaryEntrance.h"
+#include "PryorsCedarEstate.h"
 #include "PryorsMarket.h"
 #include "PryorsPlateDeadline.h"
 #include "PryorsFieldProbe.h"
@@ -35,8 +37,6 @@
 #include "Components/StaticMeshComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsTestTown.h"
-#include "PryorsLegendaryEntrance.h"
-#include "PryorsCedarEstate.h"
 #include "PryorsContact.h"
 #include "PryorsCar.h"
 #include "PryorsSettings.h"
@@ -301,7 +301,7 @@ void APryorsPlayerController::Probe()
                 if (Arg!=TEXT("entrance"))
                 {
                     FTransform Place=PryorsTestTown::CashTable();
-                    // The first chest of the plan is the one in the warehouse. The houses and the jeweller add theirs after it.
+                    // The first chest of the plan is the one in the warehouse. The shops and houses add theirs after it.
                     if (Arg==TEXT("drawers"))
                         for (const auto& Piece:PryorsTestTown::Pieces())
                             if (!Piece.Model) { Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At); break; }

@@ -303,8 +303,8 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (int32 Variant:APryorsCar::GarageCars)
         Items.Add({APryorsCar::FleetName(Variant), TEXT("Drivable · Garage"), {}, Vehicles, DrivableCar, Variant+1});
     Items.Add({TEXT("Helicopter"), TEXT("Private session only"), TEXT("/Game/Pryors/Art/Helicopter/SM_Body.SM_Body"), Vehicles, Helicopter, 0});
-    Items.Add({TEXT("Kouki workshop"), TEXT("Your parked Kouki Touge"), {}, Vehicles, CarOption, 1});
     Items.Add({TEXT("Armored tires"), TEXT("Nearest car · Fit or remove"), {}, Vehicles, CarOption, 0});
+    Items.Add({TEXT("Kouki workshop"), TEXT("Your parked Kouki Touge"), {}, Vehicles, CarOption, 1});
 
     // 5. Objects: auto-discovered /Game/Pryors meshes from AssetRegistry.
 
@@ -315,8 +315,15 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("Restart practice"), TEXT("TestZone"), {}, Testing, TestAction, 3});
     Items.Add({TEXT("Clear cars"), TEXT("TestZone"), {}, Testing, TestAction, 4});
 #if UE_BUILD_DEVELOPMENT
-    Items.Add({TEXT("Advance farm time by 1 hour"),TEXT("The Basement"),{},Testing,TestAction,121901});
-    Items.Add({TEXT("Advance farm time by 10 hours"),TEXT("The Basement"),{},Testing,TestAction,121910});
+    Items.Add({TEXT("Advance plantation time by 1 hour"),TEXT("Weed plantation"),{},Testing,TestAction,121901});
+    Items.Add({TEXT("Advance plantation time by 10 hours"),TEXT("Weed plantation"),{},Testing,TestAction,121910});
+    Items.Add({TEXT("Day or night"),TEXT("My Base · Changes the light of the street"),{},Testing,TestAction,121920});
+    Items.Add({TEXT("House: phase 1"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121930});
+    Items.Add({TEXT("House: phase 2"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121931});
+    Items.Add({TEXT("House: phase 3"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121932});
+    Items.Add({TEXT("House: phase 4"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121934});
+    Items.Add({TEXT("House: brick"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121935});
+    Items.Add({TEXT("House: owner of the street"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121933});
 #endif
 
     Items.Add({TEXT("GETAWAY"),Shipyard::Designs[PryorsGetaway::Design].Name,
@@ -357,8 +364,8 @@ void FPryorsAdminMenu::LoadObjects()
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
-        if (Nice==TEXT("LargeLocker")) Nice=TEXT("Large metal locker");
         if (Nice==TEXT("TradeTruck")) Nice=TEXT("Armoured sales truck");
+        if (Nice==TEXT("LargeLocker")) Nice=TEXT("Large metal locker");
         Nice.RemoveFromStart(TEXT("SKM_"));
         Nice.ReplaceCharInline(TEXT('_'), TEXT(' '));
         Items.Add({Nice, Type == TEXT("SkeletalMesh") ? TEXT("Skeletal mesh") : TEXT("3D mesh"),
@@ -770,6 +777,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case CarOption:
     {
+        if (Entry.Index!=0) return;
         auto* Car = Runner.Ride ? Runner.Ride.Get() : APryorsCar::Near(&Runner);
         if (!Car)
         {

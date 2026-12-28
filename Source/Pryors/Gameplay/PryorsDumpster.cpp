@@ -164,3 +164,4 @@ void APryorsDumpster::Use(APryorsCharacter& Player)
     OnRep_Lid();
     ForceNetUpdate();
 }
+

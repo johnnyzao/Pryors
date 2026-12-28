@@ -44,3 +44,4 @@ for name, duration, cuts, contacts in [
         assert start>=0 and not y[start:start+len(body)].any()
         y[start:start+len(body)] = body
     sf.write(path,y,rate,subtype='PCM_16')
+

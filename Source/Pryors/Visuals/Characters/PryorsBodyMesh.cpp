@@ -3726,10 +3726,6 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     WorkingBolt() && !bRight ? BoltState().Hand : 0.);
         }
     }
-    if (Mesh && Runner && Runner->Dumpster && Runner->LockerMoving() && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
-    {
-        #include "PryorsDumpsterPose.inl"
-    }
     if (Mesh && Runner && !Runner->Dumpster && Runner->LockerAction==4 && bNeedToFlipSpaceBaseBuffers && IsInGameThread())
     {
         const double T=Runner->Clock()-Runner->LockerStart;
@@ -4056,6 +4052,26 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         auto& Animated=GetEditableComponentSpaceTransforms();
         PryorsNpcPose::Apply(Animated,*Mesh,NpcPose);
     }
+#if !UE_BUILD_SHIPPING
+    static const bool bCaptureCarry=FParse::Param(FCommandLine::Get(),TEXT("PoseCarryForward")) || FParse::Param(FCommandLine::Get(),TEXT("PoseCarryTurns")) || FParse::Param(FCommandLine::Get(),TEXT("PoseCarryReversal"));
+    if (bCaptureCarry && bHolding && Runner->IsLocallyControlled())
+    {
+        const auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const int32 Wrist=Ref.FindBoneIndex(Arms[MirrorWeight>.5f ? 0 : 1].End);
+        const int32 Shoulder=Ref.FindBoneIndex(Arms[1].Upper), Other=Ref.FindBoneIndex(Arms[0].Upper);
+        if (Pose.IsValidIndex(Wrist) && Pose.IsValidIndex(Shoulder) && Pose.IsValidIndex(Other))
+        {
+            // Sample after the body turns. The input tick still reads the preceding pose.
+            const auto W=Pose[Wrist]*GetComponentTransform();
+            const auto Q=W.GetRotation();
+            const auto V=W.GetLocation()-Runner->GetActorLocation();
+            const auto Across=GetComponentTransform().TransformVectorNoScale(Pose[Other].GetLocation()-Pose[Shoulder].GetLocation());
+            UE_LOG(LogTemp,Display,TEXT("FINAL_CARRY %d %d %llu %.3f %.3f %.3f %.3f %.3f %.5f %.5f %.5f %.5f %.2f %.2f %.2f"),
+                Runner->DesignIndex(),int32(MirrorWeight>.5f),GFrameCounter,Runner->GetActorRotation().Yaw,LastActorYaw,LastTurned,Across.Rotation().Yaw,ShootWeight,Q.X,Q.Y,Q.Z,Q.W,V.X,V.Y,V.Z);
+        }
+    }
+#endif
     Super::FinalizeBoneTransform();
 }
 

@@ -1,5 +1,5 @@
-#include "PryorsMuzzle.h"
 #include "PryorsPlayerState.h"
+#include "PryorsMuzzle.h"
 #include "PryorsDumpster.h"
 #include "PryorsRewind.h"
 #include "PryorsGameState.h"
@@ -380,7 +380,7 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     PainkillerRecoveryStart=RegeneratorStart=-1.;
     Armor=0;
     // Every target in TestZone returns with a full vest.
-    if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab)
+    if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); IsBot() && GS && GS->Block && GS->Block->Shop.bLab && !GS->Block->bHome)
     {
         SetPlateVest(PryorsTrade::Harbor,true);
         Armor=PryorsRules::PlateCapacity(PlateVest);

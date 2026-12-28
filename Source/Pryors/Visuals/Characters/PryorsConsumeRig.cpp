@@ -263,7 +263,7 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         const double ThrowAge=ThrowPoseAge();
         const bool Releasing=!Utility && !bCarry && ThrowAge>=0. && ThrowAge<.36;
         if ((!bArcPlate || bCarry || Utility || Releasing || !OuterProp->GetStaticMesh() || OuterProp->GetAttachSocketName()!=TEXT("HandGrip_R")) &&
-            OuterProp->IsVisible()) OuterProp->SetVisibility(false,true);
+            OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(false,true);
     }
     else OuterProp->SetVisibility(!bCarry,true);
     bSupplyShown=bUsing;

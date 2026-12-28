@@ -6,6 +6,7 @@
 #include "PryorsDents.h"
 #include "PryorsPitting.h"
 #include "PryorsFleetMeshes.h"
+#include "PryorsKoukiParts.h"
 #include "PryorsFleetHeight.h"
 #include "PryorsTyreMeshes.h"
 #include "Components/StaticMeshComponent.h"
@@ -448,6 +449,8 @@ UStaticMesh* APryorsCar::WornWheel(int32 Wheel) const
     const int32 Part=FleetParts.IndexOfByKey(FleetWheels[Wheel]);
     if (!Panels || !Panels->HasSource(Part)) return nullptr;
     const auto& Source=static_cast<const PryorsFleetMeshes::FGeometry&>(Panels->Source(Part));
+    if (FleetVariant==KoukiVariant)
+        if (auto* Bare=PryorsKoukiParts::BareWheel(Source,Workshop,WheelHub(Wheel))) return Bare;
     return PryorsTyreMeshes::Fleet(Source,SkinAsset(Skin,FleetVariant));
 }
 

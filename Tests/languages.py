@@ -17,7 +17,8 @@ ACCENT = re.compile(r"[áàâãçéêíóôõúÁÀÂÃÇÉÊÍÓÔÕÚ]|1\.ª")
 WORDS = re.compile(r"\b(?:com|para|uma|sem|mais|entrar|voltar|sair|sala|carro|arma|armas|jogo|jogar|"
                    r"jogador|partida|mala|escolhe|guardar|abrir|fechar|ligar|novo|nova|lugar)\b", re.I)
 # Language names are always shown in their own language.
-ALLOWED = {"Português"}
+# The name of the drive-in cinema is the same in both.
+ALLOWED = {"Português", "MATINÉ"}
 
 errors, english = [], {}
 for number, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):

@@ -1,8 +1,8 @@
 #pragma once
-#include "Heists/Events/EventRules.h"
 
 #include "CoreMinimal.h"
 #include "PryorsCaldera.h"
+#include "Heists/Events/EventRules.h"
 #include "PryorsFieldGrid.generated.h"
 
 USTRUCT()

@@ -1,7 +1,7 @@
 #include "PryorsFieldCache.h"
-#include "PryorsValuables.h"
-#include "PryorsLegendaryJeweller.h"
 #include "PryorsPurpleJeweller.h"
+#include "PryorsLegendaryJeweller.h"
+#include "PryorsValuables.h"
 #include "PryorsArc.h"
 #include "PryorsFurnitureMeshes.h"
 #include "PryorsGlass.h"
@@ -14,8 +14,8 @@
 #include "PryorsContact.h"
 #include "PryorsLootGesture.h"
 #include "PryorsTownLootRules.h"
-#include "PryorsTestTown.h"
 #include "PryorsDispensary.h"
+#include "PryorsTestTown.h"
 #include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -27,6 +27,7 @@
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Materials/MaterialInterface.h"
+#include "Misc/App.h"
 #include "Misc/PackageName.h"
 #include "Misc/ScopeExit.h"
 #include "TimerManager.h"
@@ -553,13 +554,17 @@ static USoundAttenuation* FurnitureRoom()
     return Room.Get();
 }
 
+void APryorsFieldCache::PlayDrawer(const AActor& Piece,const TCHAR* Name,const FVector& At)
+{
+    FPryorsArc::Emit(Piece,EPryorsCue::Drawer,At,FurnitureReach);
+    if (!PryorsSfx::CanPlay(Piece.GetWorld())) return;
+    if (auto* Cue=PryorsSfx::Load(Name))
+        UGameplayStatics::PlaySoundAtLocation(&Piece,Cue,At,FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
+}
+
 void APryorsFieldCache::SoundDrawer() const
 {
-    FPryorsArc::Emit(*this,EPryorsCue::Drawer,GetActorLocation()+FVector(0,0,60),FurnitureReach);
-    if (!PryorsSfx::CanPlay(GetWorld())) return;
-    if (auto* Cue=PryorsSfx::Load(Drawn%2 ? TEXT("Drawer_A") : TEXT("Drawer_B")))
-        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation()+FVector(0,0,60),
-            FRotator::ZeroRotator,.14f,1.f,0.f,FurnitureRoom());
+    PlayDrawer(*this,Drawn%2 ? TEXT("Drawer_A") : TEXT("Drawer_B"),GetActorLocation()+FVector(0,0,60));
 }
 
 void APryorsFieldCache::SoundGlass(bool bBreaks)
@@ -631,8 +636,8 @@ void APryorsFieldCache::Tick(float Delta)
 void APryorsFieldCache::OnRep_Furniture()
 {
     const int32 Piece=ModelId();
-    if (HeistSite==-14 && Piece==12) PryorsLegendaryJeweller::DressCounter(*this);
     if (APryorsPurpleJeweller::IsCounter(*this)) APryorsPurpleJeweller::DressCounter(*this,OnBoards);
+    if (HeistSite==-14 && Piece==12) PryorsLegendaryJeweller::DressCounter(*this);
     // Late arrivals take the final position. Everyone else, the server included, sees the travel.
     const bool bAtOnce=!HasActorBegunPlay();
     if (Glow && !bAtOnce) SetActorTickEnabled(true);
@@ -856,8 +861,7 @@ void APryorsFieldCache::LayOut()
 
 bool APryorsFieldCache::IsShelf() const
 {
-    return IsProductDisplay() || LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>() ||
-        (HeistSite==-38 && PharmacyStock(*this));
+    return IsProductDisplay() || LootRules::Shelf(ModelId()) || IsA<APryorsJewelleryCase>() || (HeistSite==-38 && PharmacyStock(*this));
 }
 bool APryorsFieldCache::IsCart() const { return LootRules::Cart(ModelId()); }
 
@@ -991,15 +995,15 @@ static bool IsVillageMarketShelf(const APryorsFieldCache& Shelf)
 
 void APryorsFieldCache::OnRep_Shown()
 {
-    if (auto* Box=Cast<APryorsJewelleryCase>(this))
-    {
-        Box->ShowContents(OnBoards);
-        return;
-    }
     if (ElectronicsDisplay) { ShowElectronics(); return; }
     if (APryorsPurpleJeweller::IsCounter(*this))
     {
         APryorsPurpleJeweller::DressCounter(*this,OnBoards);
+        return;
+    }
+    if (auto* Box=Cast<APryorsJewelleryCase>(this))
+    {
+        Box->ShowContents(OnBoards);
         return;
     }
     if (IsCart())
@@ -1008,6 +1012,8 @@ void APryorsFieldCache::OnRep_Shown()
         return;
     }
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || (!IsShelf() && !PharmacyCase(*this))) return;
+    // The local bottle is a display variant of the same tradable item. Keep other shelves unchanged.
+    const bool bMarket=ModelId()==10 && IsVillageMarketShelf(*this);
     const bool bVillaShelf=ModelId()==5 && FurnitureIndex==INDEX_NONE && GetWorld()->GetMapName()==TEXT("TestZone") &&
         PryorsTestTown::Pieces().ContainsByPredicate([this](const PryorsTestTown::FPiece& Piece)
         {
@@ -1015,8 +1021,6 @@ void APryorsFieldCache::OnRep_Shown()
                     Piece.Stock==PryorsTestTown::EStock::CedarEstate) &&
                 (FPryorsBlock::Origin+Piece.At).Equals(GetActorLocation(),1.);
         });
-    // The local bottle is a display variant of the same tradable item. Keep other shelves unchanged.
-    const bool bMarket=ModelId()==10 && IsVillageMarketShelf(*this);
     while (ShownParts.Num()<OnBoards.Num()) ShownParts.Add(nullptr);
     for (int32 I=0;I<ShownParts.Num();++I)
     {

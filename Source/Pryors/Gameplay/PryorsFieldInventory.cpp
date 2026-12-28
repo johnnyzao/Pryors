@@ -1,4 +1,3 @@
-#include "PryorsPracticeCargo.h"
 #include "PryorsConnection.h"
 #include "PryorsHomeMode.h"
 #include "PryorsProgress.h"
@@ -13,6 +12,7 @@
 #include "Heists/PryorsCaseWatch.h"
 #include "TimerManager.h"
 #include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsLegendaryJeweller.h"
@@ -1195,7 +1195,6 @@ bool APryorsPlayerController::HasHeistGold() const
 
 bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
 {
-    const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
     const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
     const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
     if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) ||
@@ -1371,6 +1370,7 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool 
     if (const auto* Identity=Runner.GetPlayerState<APryorsPlayerState>(); Identity && Identity->Profile!=PryorsCity::Civil)
         for (const uint8 Design : {StartRifle,StartPistol}) Free[AmmoOf(Design)-AmmoBase]+=BoxUnits(AmmoOf(Design));
     auto Home=Wallet;
+    // The local pouch remains at home for this operation.
     TMap<int32,int32> Taken;
     bool bVest=false;
     for (const auto* Items : {&FieldPack,&FieldPouch,&FieldEquipment})
@@ -1628,6 +1628,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
         Find(FieldPouch,ItemId) ? &FieldPouch : nullptr;
     if (!Source) return;
     const auto Item=*Find(*Source,ItemId);
+    if (Source==&FieldEquipment && IsPouch(Item.Kind) && Units(FieldPouch,Cash)) return;
     const bool Worn=Source==&FieldEquipment;
     if (FieldApplying==ItemId)
     {
@@ -2476,6 +2477,35 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
+    // Zero requests the first remaining grenade in the same order as the scroll column.
+    if (!ItemId)
+    {
+        constexpr int32 Key=4;
+        if (!FieldShortcuts.IsValidIndex(Key) || FieldShortcuts[Key] || Runner->Ride || Runner->Downed() ||
+            Runner->WindingUp() || FieldAuthorityMode) return;
+        for (const auto Type : Caldera::Active)
+        {
+            const auto Matches=[&](const FPryorsFieldItem& Entry)
+            {
+                return Entry.Kind==UtilityBase+Type && Entry.Count>0;
+            };
+            auto* Reserve=FieldPack.FindByPredicate(Matches);
+            const bool InPack=Reserve!=nullptr;
+            if (!Reserve) Reserve=FieldPouch.FindByPredicate(Matches);
+            if (!Reserve) continue;
+            const bool Bound=FieldShortcuts.Contains(Reserve->Id);
+            if (!Bound) FieldShortcuts[Key]=Reserve->Id;
+            Runner->ServerUtility(Type+1);
+            if (!Bound)
+            {
+                if (Runner->Utility!=Type+1) FieldShortcuts[Key]=0;
+                else if (InPack) Reserve->Cell=HotbarCell;
+                ForceNetUpdate();
+            }
+            return;
+        }
+        return;
+    }
     const FPryorsFieldItem* Item=Find(FieldEquipment,ItemId);
     if (!Item) Item=FindCarried(ItemId);
     if (!Item) return;

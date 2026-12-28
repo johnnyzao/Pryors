@@ -199,7 +199,9 @@ struct FPryorsPoseMotionTest
     {
         struct FLowCase { const TCHAR* Name; int32 Input; double Pitch; };
         static const FLowCase Cases[]={{TEXT("still"),Low,0.},{TEXT("walk"),Low|W,0.},{TEXT("strafe"),Low|A,0.},{TEXT("up"),Low,30.},{TEXT("down"),Low,-30.},
-            {TEXT("reload"),Low,0.},{TEXT("reload_walk"),Low|W,0.}};
+            {TEXT("reload"),Low,0.},{TEXT("reload_walk"),Low|W,0.},
+            // From here on only when -PoseCases= names them.
+            {TEXT("back"),Low|S,0.},{TEXT("strafe_r"),Low|D,0.},{TEXT("reload_back"),Low|S,0.},{TEXT("reload_a"),Low|A,0.},{TEXT("reload_d"),Low|D,0.}};
         static constexpr int32 Count=UE_ARRAY_COUNT(Cases);
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0, Fired=0, Shot=0;
@@ -238,6 +240,9 @@ struct FPryorsPoseMotionTest
         const int32 Design=Only==INDEX_NONE ? Step/(2*Count) : Only;
         const bool Left=(Step/Count)%2!=0;
         const FLowCase& Case=Cases[Step%Count];
+        static FString Wanted;
+        static const bool bWanted=FParse::Value(FCommandLine::Get(),TEXT("PoseCases="),Wanted,false);
+        if (bWanted ? !(TEXT(",")+Wanted+TEXT(",")).Contains(FString::Printf(TEXT(",%s,"),Case.Name)) : Step%Count>=7) { ++Step; At=-1; return; }
         if (At<0)
         {
             At=Now; Fired=Shot=0;
@@ -258,10 +263,55 @@ struct FPryorsPoseMotionTest
             if (!R.Reserve()) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(Design)-PryorsFieldGrid::AmmoBase);
             R.Reload();
         }
-        Drive(R,Case.Input);
-        // A tap every .85 s, longer than the standing hold and than the slowest weapon's interval.
-        if (!Reloading && Fired<3 && Age>1.4+.85*Fired) { PC->SetControlRotation(FRotator(Case.Pitch,0,0)); R.StartFire(); ++Fired; }
-        else R.StopFire();
+        // -PoseToggleCrouch: hold the direction of the case and fire through repeated Ctrl releases.
+        static const bool bToggle=FParse::Param(FCommandLine::Get(),TEXT("PoseToggleCrouch"));
+        const bool Cycling=bToggle && !Reloading;
+        // Repeated short aim presses while advancing and reversing direction without firing.
+        static const bool bCarryReversal=FParse::Param(FCommandLine::Get(),TEXT("PoseCarryReversal"));
+        static const bool bTurn=FParse::Param(FCommandLine::Get(),TEXT("PoseCarryTurns"));
+        static const bool bStraight=FParse::Param(FCommandLine::Get(),TEXT("PoseCarryForward"));
+        if (bStraight && FCString::Strcmp(Case.Name,TEXT("walk"))==0)
+        {
+            const bool bSlow=Age>=1.6 && Age<2.7;
+            R.bSlowHeld=bSlow;
+            Drive(R,Age<1.6 ? Still : Age<3.85 ? W : Age<5. ? W|Sprint : W|Low);
+            R.UpdatePace();
+            UE_LOG(LogTemp,Display,TEXT("FORWARD_SPEED %.3f %.2f"),Age,R.GetVelocity().Size2D());
+        }
+        else if (bTurn && FCString::Strcmp(Case.Name,TEXT("walk"))==0)
+        {
+            // Alternating forward diagonals, reverse and sideways steps from the carry replay.
+            static constexpr int32 Steps[]={W|D,W|A,A,S|D,D,A,S|A,D,A,W,S|A,W,W|A,W|D,S,D,W|A,W|D};
+            const int32 TurnStep=FMath::Clamp(int32((Age-1.1)*5.),0,UE_ARRAY_COUNT(Steps)-1);
+            Drive(R,Steps[TurnStep]|(Age<3. ? Sprint : Still));
+        }
+        else if (bCarryReversal && FCString::Strcmp(Case.Name,TEXT("walk"))==0)
+        {
+            const bool Sights=(Age>=1.55 && Age<2.10) || (Age>=2.36 && Age<2.75) ||
+                (Age>=2.86 && Age<2.98) || (Age>=3.06 && Age<3.41) || (Age>=4.15 && Age<4.62);
+            const int32 Side=(Age>=1.20 && Age<1.38) || (Age>=3.58 && Age<3.72) ? A :
+                (Age>=1.38 && Age<1.53) || (Age>=3.72 && Age<3.88) ? D : Still;
+            Drive(R,W|Side|(Sights ? Aim : Still));
+        }
+        else if (Cycling)
+        {
+            // -PoseSpamCrouch: Ctrl pressed and released every 150 ms.
+            static const bool bSpam=FParse::Param(FCommandLine::Get(),TEXT("PoseSpamCrouch"));
+            const bool Standing=bSpam ? Age>=1.9 && Age<4.2 && int32((Age-1.9)/.15)%2==0 :
+                (Age>=1.9 && Age<2.35) || (Age>=2.95 && Age<3.15) || (Age>=3.65 && Age<4.2);
+            // -PoseSights: the right button held the whole time and no shot until the last second.
+            static const bool bSights=FParse::Param(FCommandLine::Get(),TEXT("PoseSights"));
+            Drive(R,(Standing ? Case.Input&~Low : Case.Input)|(bSights ? Aim : Still));
+            if (!Fired && Age>(bSights ? 4. : 1.4)) { R.StartFire(); Fired=1; }
+            if (Age>4.65) R.StopFire();
+        }
+        else
+        {
+            Drive(R,Case.Input);
+            // A tap every .85 s, longer than the standing hold and than the slowest weapon's interval.
+            if (!Reloading && Fired<3 && Age>1.4+.85*Fired) { PC->SetControlRotation(FRotator(Case.Pitch,0,0)); R.StartFire(); ++Fired; }
+            else R.StopFire();
+        }
         auto* Body=CastChecked<UPryorsBodyMesh>(R.GetMesh());
         if (Age>1.1 && R.OuterProp)
         {
@@ -271,6 +321,14 @@ struct FPryorsPoseMotionTest
             const FVector Barrel=R.OuterProp->GetForwardVector();
             const double Error=FMath::RadiansToDegrees(FMath::Acos(FMath::Clamp(FVector::DotProduct(Barrel,PC->GetControlRotation().Vector()),-1.,1.)));
             const FVector L=Held.InverseTransformPosition(Bone(TEXT("hand_l"))), H=Held.InverseTransformPosition(Bone(TEXT("hand_r"))), E=Held.InverseTransformPosition(Bone(TEXT("head")));
+            if (bStraight || bTurn || bCarryReversal)
+            {
+                const FTransform Arm=Body->GetSocketTransform(Left ? TEXT("hand_l") : TEXT("hand_r"));
+                const FQuat Q=Held.GetRotation(), G=Arm.GetRotation().Inverse()*Q;
+                const FVector Hand=Arm.GetLocation()-R.GetActorLocation(), Other=Bone(Left ? TEXT("hand_r") : TEXT("hand_l"))-R.GetActorLocation();
+                UE_LOG(LogTemp,Display,TEXT("CARRY_TURN %d %d %.3f %.3f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.5f %.2f %.2f %.2f %.2f %.2f %.2f"),
+                    Design,int32(Left),Age,Body->WorldPoseWeight(),Q.X,Q.Y,Q.Z,Q.W,G.X,G.Y,G.Z,G.W,Hand.X,Hand.Y,Hand.Z,Other.X,Other.Y,Other.Z);
+            }
             UE_LOG(LogTemp,Display,TEXT("LOW_FIRE %s %d %d %.3f %d %.3f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f %.2f"),Case.Name,Design,int32(Left),Age,Fired,
                 Body->WorldPoseWeight(),Bone(TEXT("head")).Z-Feet,Bone(TEXT("spine_05")).Z-Feet,Bone(TEXT("pelvis")).Z-Feet,R.MuzzlePoint().Z-Feet,Error,
                 L.X,L.Y,L.Z,H.X,H.Y,H.Z,E.X,E.Y,E.Z);
@@ -292,7 +350,7 @@ struct FPryorsPoseMotionTest
                 ++Shot;
             }
         }
-        if (Age>5. && !R.ReloadUntil) { ++Step; At=-1; }
+        if (Age>(bStraight ? 6.4 : 5.) && !R.ReloadUntil) { ++Step; At=-1; }
     }
 
     // Angle between a bone and its rest direction, both seen from the chest.
@@ -808,6 +866,15 @@ struct FPryorsPoseMotionTest
         // Uneven presses catch every phase of the stride. The first second settles the gait.
         const bool Second=Flip && Age>1. && FMath::Frac((Age-1.)/.46)<.5;
         // Beside a wall the crouched cases aim too: that is where the weapon has the least room.
+        // -PoseRelease: the idle case aims, fires twice and lets go, then stands still. The weapon must settle.
+        static const bool bRelease=FParse::Param(FCommandLine::Get(),TEXT("PoseRelease"));
+        const bool Releasing=bRelease && Case.Input==Still && !Flip && FCString::Strcmp(Case.Name,TEXT("idle"))==0;
+        if (Releasing)
+        {
+            Drive(R,Age>.3 && Age<1.7 ? Aim : Still);
+            if ((Age>1. && Age<1.05) || (Age>1.4 && Age<1.45)) R.StartFire(); else R.StopFire();
+        }
+        else
         Drive(R,(Flip ? (Second ? Case.Input>>8 : Case.Input&255) : Case.Input) |
             (FCString::Stristr(FCommandLine::Get(),TEXT("-PoseWall=")) && (Case.Input&Low) ? Aim : 0));
 

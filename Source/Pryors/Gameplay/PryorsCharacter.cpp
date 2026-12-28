@@ -1,9 +1,9 @@
 #include "PryorsCharacter.h"
 #include "PryorsLootReveal.h"
+#include "PryorsBlockShop.h"
+#include "PryorsBlock.h"
 #include "PryorsArc.h"
 #include "PryorsHomeMode.h"
-#include "PryorsBlock.h"
-#include "PryorsBlockShop.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsMaps.h"
 #include "Heists/Security/HeistSecurity.h"
@@ -282,7 +282,8 @@ void APryorsCharacter::SetupPlayerInputComponent(UInputComponent* Input)
     Bind(A::Right,&APryorsCharacter::Right,nullptr,true);
     Bind(A::Jump,&APryorsCharacter::Jump,&APryorsCharacter::StopJumping);
     Bind(A::Run,&APryorsCharacter::Run,&APryorsCharacter::Walk);
-    Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand);
+    // Held, the crouch key also descends in noclip.
+    Bind(A::Crouch,&APryorsCharacter::Duck,&APryorsCharacter::Stand,true);
     Bind(A::Fire,&APryorsCharacter::StartFire,&APryorsCharacter::ReleaseFire,false,&APryorsCharacter::StopFire);
     Bind(A::Aim,&APryorsCharacter::StartAim,&APryorsCharacter::ReleaseAim,false,&APryorsCharacter::EndAim);
     Bind(A::Use,&APryorsCharacter::PressUse,&APryorsCharacter::ReleaseUseKey);
@@ -318,6 +319,7 @@ void APryorsCharacter::Duck()
 {
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
+    if (GetCharacterMovement()->IsFlying()) { AddMovementInput(FVector::UpVector,-1); return; }
     if (GetCharacterMovement()->IsFalling()) return;
     Crouch();
 }

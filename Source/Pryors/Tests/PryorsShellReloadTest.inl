@@ -22,7 +22,15 @@
             {TEXT("t45"),Still,49,10,0.,1.95},{TEXT("lb6"),Still,59,11,0.,1.95},{TEXT("g200"),Still,199,12,0.,1.95},
             {TEXT("r38"),Still,5,9,0.,1.65}};
         static const bool bContacts=FParse::Param(FCommandLine::Get(),TEXT("ReloadContactsTest"));
-        const FShellCase* Runs=bContacts ? Contacts : List;
+        // -WeaponCuesTest: the last round of every weapon into the floor, then the trigger on the empty chamber. For Tests/weapon_cues.py.
+        static const bool bCues=FParse::Param(FCommandLine::Get(),TEXT("WeaponCuesTest"));
+        static const TArray<FShellCase> Cues=[]
+        {
+            TArray<FShellCase> All;
+            for (int32 I=0;I<Shipyard::Count;++I) All.Add({Shipyard::Designs[I].Id,Still,1,I,0.,I==3 ? 3.2 : 2.,2});
+            return All;
+        }();
+        const FShellCase* Runs=bCues ? Cues.GetData() : bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
         static double At=-1., Began=-1.;
@@ -32,7 +40,7 @@
         static TWeakObjectPtr<ACameraActor> Lens;
         auto* PC=Cast<APryorsPlayerController>(R.GetController());
         const double Now=R.GetWorld()->GetTimeSeconds();
-        const int32 Cases=bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
+        const int32 Cases=bCues ? Cues.Num() : bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
         if (!PC || Now<2. || Step>2*Cases) return;
         if (!Lens.IsValid())
         {
@@ -43,6 +51,7 @@
             auto* Floor=R.GetWorld()->SpawnActor<AActor>();
             auto* Box=NewObject<UBoxComponent>(Floor);
             Floor->SetRootComponent(Box);
+            if (bCues) Floor->Tags.Add(TEXT("Stone"));
             Box->SetBoxExtent(FVector(9000,9000,20));
             Box->SetCollisionProfileName(TEXT("BlockAll"));
             Box->SetWorldLocation(Start-FVector(0,0,118));
@@ -69,7 +78,12 @@
             Fired=0;
             R.SetActorLocationAndRotation(Start,FRotator::ZeroRotator,false,nullptr,ETeleportType::ResetPhysics);
             R.GetCharacterMovement()->StopMovementImmediately();
-            PC->SetControlRotation(FRotator::ZeroRotator);
+            PC->SetControlRotation(FRotator(bCues ? -40. : 0.,0.,0.));
+            if (bCues)
+            {
+                R.bAutoReload=false;
+                UE_LOG(LogTemp,Display,TEXT("CUE_CASE %s design=%d"),Case.Name,Case.Design);
+            }
         }
         R.Utility=0;
         R.PerspectiveOptions.ShoulderMode=Left ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
@@ -89,7 +103,7 @@
             if (R.Reserve()<12) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;
-            Wanted=Case.Shots ? Case.Loaded-Case.Shots : Case.Design==3 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
+            Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
         }
         if (Case.Shots)
         {

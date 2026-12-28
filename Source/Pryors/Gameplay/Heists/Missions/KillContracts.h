@@ -65,3 +65,4 @@ namespace PryorsKillContracts
 }
 
 namespace KillContracts=PryorsKillContracts;
+

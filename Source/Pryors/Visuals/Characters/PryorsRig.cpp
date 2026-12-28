@@ -17,8 +17,8 @@
 #include "PryorsBlockShop.h"
 #include "PryorsTradeRules.h"
 #include "PryorsAccessories.h"
-#include "PryorsMuzzle.h"
 #include "PryorsCasings.h"
+#include "PryorsMuzzle.h"
 #include "PryorsBulletMarks.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsCaldera.h"
@@ -686,7 +686,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const int32 BasePose=Model*4;
     // The sniff's own windows fade out before and after the hand reaches the nose: underneath, the arms take the
     // empty-handed clips, not the compact hold, which would grip a hidden weapon with both hands.
-    const bool bFreeHands=Carry || Unlock.bHands || (bConsuming && (SupplyInHand()==PryorsTrade::Cocaine || PryorsTrade::Wear(SupplyInHand())));
+    const bool bFreeHands=Carry || Unlock.bHands || HackGesture.bHands || (bConsuming && (SupplyInHand()==PryorsTrade::Cocaine || PryorsTrade::Wear(SupplyInHand())));
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
     const auto& Style=Shipyard::Designs[Design];
@@ -1010,7 +1010,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (!bStow && !bConsuming && (Held || Utility))
         if (const bool bShow=Held || Throw.bGun; OuterProp->GetVisibleFlag()!=bShow) OuterProp->SetVisibility(bShow,true);
     // Seen from halfway, the weapon never went through the holster.
-    if (Unlock.bHands && OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(false,true);
+    if ((Unlock.bHands || HackGesture.bHands) && OuterProp->GetVisibleFlag()) OuterProp->SetVisibility(false,true);
     // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
     if (bWorldGesture && !bStow && OuterProp->GetVisibleFlag()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);

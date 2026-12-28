@@ -52,6 +52,7 @@ namespace
     void Shot(const TCHAR* Name) { FScreenshotRequest::RequestScreenshot(Folder/Name,true,false); }
     bool Waited(double Seconds) { return FPlatformTime::Seconds()-Since>=Seconds; }
     bool VaultTouched() { return IFileManager::Get().FileExists(*(FPaths::ProjectSavedDir()/TEXT("SaveGames/Base-v1.txt"))); }
+
     bool ReceiverReady(UWorld& World)
     {
         for (TActorIterator<AActor> Actor(&World);Actor;++Actor)

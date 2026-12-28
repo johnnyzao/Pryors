@@ -29,9 +29,6 @@ def operation(who, mission, target):
     bay.start(who, url, "-HeistTest", "-multiprocess", "-NoSaveConfig", "-NoAssetRegistryCacheWrite")
     proc = bay.sessions[who]
     try:
-        if who == "ledger":
-            check_line(who, "PRYORS_LOBBY ready", 240)
-            bay.send(who, "privatequest enter")
         check_line(who, "PRYORS_BLOCK bots=8", 240)
         bay.send(who, "privatequest read")
         check_line(who, "PRIVATE_QUEST action=read bots=8 ready=1")

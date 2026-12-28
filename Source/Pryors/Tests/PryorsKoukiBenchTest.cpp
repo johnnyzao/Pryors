@@ -1,4 +1,4 @@
-#if WITH_EDITOR && __has_include("../Gameplay/Plantation/PryorsPlantationStations.h")
+#if WITH_EDITOR
 #include "PryorsKoukiBench.h"
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"

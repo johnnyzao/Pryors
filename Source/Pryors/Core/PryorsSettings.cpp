@@ -1,5 +1,6 @@
 #include "PryorsSettings.h"
 #include "PryorsDumpster.h"
+#include "PryorsOnline.h"
 #include "PryorsVoiceComponent.h"
 #include "PryorsNametags.h"
 #include "PryorsText.h"
@@ -18,6 +19,7 @@
 #include "PryorsConnection.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "PryorsChart.h"
 #include "PryorsHeistMap.h"
@@ -1066,6 +1068,7 @@ void APryorsPlayerController::SettingsInput(APryorsCharacter& Runner,const FKey&
 void APryorsPlayerController::EndPlay(const EEndPlayReason::Type Reason)
 {
     VaultSession.Reset();
+    if (IsLocalController()) PryorsOnline::Leave();
     RemoveChat();
     if (Admin && Admin->bOpen) Admin->SetOpen(*this,false);
     if (bMapOpen) SetMapOpen(false);
