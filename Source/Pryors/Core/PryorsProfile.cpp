@@ -164,7 +164,7 @@ namespace
             Page.Add(Item);
         }
         for (const auto& Item : Profile.Pack)
-            if (!CanPlace(Profile.Pack,Item,Item.Cell,Item.Id)) return false;
+            if (!CanPlace(Profile.Pack,Item,Item.Cell,Item.Id,PackLimit)) return false;
         for (int32 I=0;I<Profile.Shortcuts.Num();++I)
         {
             const int32 Key=Profile.Shortcuts[I];
@@ -257,7 +257,7 @@ bool PryorsProfile::Decode(const FString& Data,FPryorsProfile& Out)
         }
         return Reader.bOk;
     };
-    if (!ReadItems(Next.Pack,Capacity) || !ReadItems(Next.Equipment,PackMount+1) ||
+    if (!ReadItems(Next.Pack,PackLimit) || !ReadItems(Next.Equipment,PackMount+1) ||
         !ReadItems(Next.Pouch,PouchCapacity) || !ReadItems(Next.Stash,2*Capacity)) return false;
     const int32 Keys=Reader.Read(0,HotbarSize(WornPack(Next)));
     for (int32 I=0;I<Keys;++I) Next.Shortcuts.Add(Reader.Read(0,PryorsTrade::Limit));

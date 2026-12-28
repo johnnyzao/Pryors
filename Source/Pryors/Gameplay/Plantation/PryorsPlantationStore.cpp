@@ -183,7 +183,8 @@ namespace
             Loose+=Area(Attachment+I)*Items.Parts[I];
         }
         if (!bAllowEmpty && !Cells && !Loose) return false;
-        constexpr int Capacity=PryorsFieldGrid::Capacity;
+        // The largest backpack: which one is worn is checked where the bags are taken.
+        constexpr int Capacity=PryorsFieldGrid::PackLimit;
         if (bOutbound) return Cells+Loose<=Capacity;
         // Even counting a weapon in every cell and both mounts, each has at most three parts.
         return Cells<=Capacity && Loose<=3*(Capacity-Cells+2);
@@ -664,7 +665,7 @@ bool FPryorsPlantationStorageTest::RunTest(const FString& Parameters)
     Supply.Items.Bags=-1;
     TestFalse(TEXT("Reject negative bag count"),Recovered.Receive(Supply));
     constexpr int BagStack=PryorsTrade::Stack(PryorsTrade::Cocaine);
-    constexpr int MaxBags=PryorsFieldGrid::Capacity*BagStack;
+    constexpr int MaxBags=PryorsFieldGrid::PackLimit*BagStack;
     Supply.Items.Bags=MaxBags+1;
     TestFalse(TEXT("Reject an extra stack on return"),Recovered.Receive(Supply));
     TestFalse(TEXT("Reject an extra stack on departure"),ValidCargo(Supply.Items));

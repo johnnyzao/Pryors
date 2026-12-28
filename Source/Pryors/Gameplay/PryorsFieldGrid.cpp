@@ -18,6 +18,7 @@ namespace
     };
 
     static_assert(PryorsFieldGrid::Capacity==PryorsTrade::BackpackCells);
+    static_assert(PryorsFieldGrid::PackLimit==PryorsTrade::MostPackCells && PryorsFieldGrid::PackLimit<64);
     constexpr FTraits TradeTraits[]={
         {TEXT(""),0,0,0},
         // One bag, five levels. The rarity tells them apart.
@@ -65,16 +66,17 @@ namespace
     struct FAmmo
     {
         const TCHAR* Name;
+        int32 Box;
         int32 Stack;
     };
 
-    // Approved pictures: Assets/Equipment/Ammo/Icons2D/municoes.json. Stack sizes set by the player.
+    // Approved pictures: Assets/Equipment/Ammo/Icons2D/municoes.json. Boxes and stacks set by the player.
     constexpr FAmmo Ammunition[]={
-        {TEXT("Pistol Ammo"),60},
-        {TEXT("SMG Ammo"),144},
-        {TEXT("Rifle Ammo"),120},
-        {TEXT("Sniper Ammo"),15},
-        {TEXT("Shotgun Shells"),24}
+        {TEXT("Pistol Ammo"),60,60},
+        {TEXT("SMG Ammo"),144,360},
+        {TEXT("Rifle Ammo"),120,360},
+        {TEXT("Sniper Ammo"),15,15},
+        {TEXT("Shotgun Shells"),24,60}
     };
     static_assert(UE_ARRAY_COUNT(Ammunition)==PryorsFieldGrid::AmmoCount);
     static_assert(PryorsFieldGrid::UtilityBase+Caldera::Count<=PryorsFieldGrid::AmmoBase);
@@ -123,11 +125,11 @@ namespace
         }
     }
 
-    bool Fits(int32 Cell,const FTraits& Shape)
+    bool Fits(int32 Cell,const FTraits& Shape,int32 Cells=PryorsFieldGrid::PackLimit)
     {
         using namespace PryorsFieldGrid;
-        return Shape.Width && Shape.Height && Cell>=0 && Cell<Capacity &&
-            Cell%Columns+Shape.Width<=Columns && Cell/Columns+Shape.Height<=Rows;
+        return Shape.Width && Shape.Height && Cell>=0 && Cell<Cells &&
+            Cell%Columns+Shape.Width<=Columns && Cell/Columns+Shape.Height<=Cells/Columns;
     }
 
     bool Overlaps(int32 A,const FTraits& ShapeA,int32 B,const FTraits& ShapeB)
@@ -290,10 +292,10 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
     return {Name,Shape.Detail,Value,Shape.Rarity,Shape.Width,Shape.Height};
 }
 
-bool PryorsFieldGrid::CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId)
+bool PryorsFieldGrid::CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId,int32 Cells)
 {
     const FTraits Shape=Traits(Item.Kind);
-    if (Item.Id<=0 || !Fits(Cell,Shape)) return false;
+    if (Item.Id<=0 || !Fits(Cell,Shape,Cells)) return false;
     for (const FPryorsFieldItem& Present : Items)
     {
         if (Present.Cell==HotbarCell || (IgnoreId>0 && Present.Id==IgnoreId)) continue;
@@ -303,10 +305,10 @@ bool PryorsFieldGrid::CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryo
     return true;
 }
 
-int32 PryorsFieldGrid::FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId)
+int32 PryorsFieldGrid::FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId,int32 Cells)
 {
-    for (int32 Cell=0;Cell<Capacity;++Cell)
-        if (CanPlace(Items,Item,Cell,IgnoreId)) return Cell;
+    for (int32 Cell=0;Cell<Cells;++Cell)
+        if (CanPlace(Items,Item,Cell,IgnoreId,Cells)) return Cell;
     return INDEX_NONE;
 }
 
@@ -326,10 +328,24 @@ int32 PryorsFieldGrid::Occupant(const TArray<FPryorsFieldItem>& Items,const FPry
 
 namespace
 {
-    // Whether every object of a grid lies inside its container without touching another.
-    bool LaidWithin(const TArray<FPryorsFieldItem>& Items,int32 Cells)
+    // Whether every object of a grid lies inside its container without touching another. In whole rows only the
+    // two that move answer for the size: what a larger backpack left below does not hold up the rest.
+    bool LaidWithin(const TArray<FPryorsFieldItem>& Items,int32 Cells,int32 Moved,int32 Returned=0)
     {
         using namespace PryorsFieldGrid;
+        if (Cells>=3*Columns && Cells%Columns==0)
+        {
+            uint64 Taken=0;
+            for (const auto& Item : Items)
+            {
+                if (Item.Cell==HotbarCell) continue;
+                const FTraits Shape=Traits(Item.Kind);
+                const uint64 Room=CellBits(Item.Cell,Shape.Width,Shape.Height);
+                if (!Room || (Taken&Room) || ((Item.Id==Moved || Item.Id==Returned) && !Fits(Item.Cell,Shape,Cells))) return false;
+                Taken|=Room;
+            }
+            return true;
+        }
         BayHeists::StockGrid Grid{Cells==SeatCells ? Capacity : Cells};
         for (const auto& Item : Items)
         {
@@ -363,13 +379,13 @@ bool PryorsFieldGrid::CanSwap(const TArray<FPryorsFieldItem>& From,int32 FromCel
         TakeOut(NextTo,Item.Id);
         NextTo.Add(Moved);
         NextTo.Add(Back);
-        return LaidWithin(NextTo,ToCells);
+        return LaidWithin(NextTo,ToCells,Moved.Id,Back.Id);
     }
     auto NextFrom=From;
     TakeOut(NextFrom,Item.Id);
     NextTo.Add(Moved);
     NextFrom.Add(Back);
-    return LaidWithin(NextTo,ToCells) && LaidWithin(NextFrom,FromCells);
+    return LaidWithin(NextTo,ToCells,Moved.Id) && LaidWithin(NextFrom,FromCells,Back.Id);
 }
 
 int32 PryorsFieldGrid::PouchOccupant(const TArray<FPryorsFieldItem>& Pouch,const FPryorsFieldItem& Item,int32 Cell)
@@ -400,7 +416,7 @@ bool PryorsFieldGrid::CanSwapPouch(const TArray<FPryorsFieldItem>& Grid,int32 Gr
     Inside.bPersonal=false;
     Outside.Cell=uint8(GridCell);
     NextGrid.Add(Outside);
-    return PlaceInPouch(NextPouch,Spaces,Inside,PouchCell) && LaidWithin(NextGrid,GridCells);
+    return PlaceInPouch(NextPouch,Spaces,Inside,PouchCell) && LaidWithin(NextGrid,GridCells,Outside.Id);
 }
 
 bool PryorsFieldGrid::SameMount(uint8 First,uint8 Second)
@@ -409,18 +425,42 @@ bool PryorsFieldGrid::SameMount(uint8 First,uint8 Second)
         (IsVest(First) && IsVest(Second)) || (IsPouch(First) && IsPouch(Second));
 }
 
-bool PryorsFieldGrid::Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell)
+bool PryorsFieldGrid::Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell,int32 Cells)
 {
     if (Items.ContainsByPredicate([&Item](const FPryorsFieldItem& Present){ return Present.Id==Item.Id; })) return false;
     if (Cell==INDEX_NONE)
     {
-        Cell=FirstFit(Items,Item);
+        Cell=FirstFit(Items,Item,0,Cells);
         if (Cell==INDEX_NONE) return false;
     }
-    else if (!CanPlace(Items,Item,Cell)) return false;
+    else if (!CanPlace(Items,Item,Cell,0,Cells)) return false;
     Item.Cell=uint8(Cell);
     Items.Add(Item);
     return true;
+}
+
+bool PryorsFieldGrid::Repack(TArray<FPryorsFieldItem>& Items,int32 Cells)
+{
+    const auto Area=[](const FPryorsFieldItem& Item) { const FTraits Shape=Traits(Item.Kind); return Shape.Width*Shape.Height; };
+    TArray<FPryorsFieldItem> Kept,Loose;
+    for (const auto& Item : Items)
+        (Item.Cell==HotbarCell || Fits(Item.Cell,Traits(Item.Kind),Cells) ? Kept : Loose).Add(Item);
+    if (Loose.IsEmpty()) return true;
+    for (int32 Pass=0;Pass<2;++Pass)
+    {
+        if (Pass)
+        {
+            Loose=Items.FilterByPredicate([](const FPryorsFieldItem& Item) { return Item.Cell!=HotbarCell; });
+            Kept=Items.FilterByPredicate([](const FPryorsFieldItem& Item) { return Item.Cell==HotbarCell; });
+        }
+        // The largest first: the small ones close the gaps.
+        Loose.StableSort([&](const FPryorsFieldItem& A,const FPryorsFieldItem& B) { return Area(A)>Area(B); });
+        auto Next=Kept;
+        bool bAll=true;
+        for (const auto& Item : Loose) if (!Insert(Next,Item,INDEX_NONE,Cells)) { bAll=false; break; }
+        if (bAll) { Items=MoveTemp(Next); return true; }
+    }
+    return false;
 }
 
 int32 PryorsFieldGrid::Used(const TArray<FPryorsFieldItem>& Items)
@@ -440,9 +480,15 @@ int32 PryorsFieldGrid::StackLimit(uint8 Kind)
     if (IsUtility(Kind)) return 5;
     if (IsGrocery(Kind)) return 12;
     if (Kind==Cash) return CashStack;
-    if (Kind==100 || Kind==Firewall) return 5;
+    if (Kind==100) return 20;
+    if (Kind==Firewall) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
     return PryorsTrade::Valid(Kind) || PryorsTrade::TrialKit(Kind) ? PryorsTrade::Stack(Kind) : 1;
+}
+
+int32 PryorsFieldGrid::BoxUnits(uint8 Kind)
+{
+    return IsAmmo(Kind) ? Ammunition[Kind-AmmoBase].Box : StackLimit(Kind);
 }
 
 int32 PryorsFieldGrid::FindStack(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell)
@@ -557,7 +603,7 @@ bool PryorsFieldGrid::CanPouch(const TArray<FPryorsFieldItem>& Pouch,int32 Space
     return PlaceInPouch(Next,Spaces,Item,Cell);
 }
 
-bool PryorsFieldGrid::AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId)
+bool PryorsFieldGrid::AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId,int32 Cells)
 {
     if (!Valid(Kind) || Units<=0) return false;
     auto Next=Items;
@@ -572,10 +618,10 @@ bool PryorsFieldGrid::AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 
             continue;
         }
         Extra.Id=1;
-        if (FirstFit(Next,Extra)==INDEX_NONE) return false;
+        if (FirstFit(Next,Extra,0,Cells)==INDEX_NONE) return false;
         Extra.Id=NextId();
         Extra.Count=FMath::Min(Units,StackLimit(Kind));
-        if (!Insert(Next,Extra)) return false;
+        if (!Insert(Next,Extra,INDEX_NONE,Cells)) return false;
         Units-=Extra.Count;
     }
     Items=MoveTemp(Next);
@@ -657,12 +703,12 @@ bool PryorsFieldGrid::CanBindShortcut(const TArray<int32>& Keys,const TArray<FPr
 }
 
 bool PryorsFieldGrid::CanTakeToShortcut(const TArray<int32>& Keys,const TArray<FPryorsFieldItem>& Pack,
-    const FPryorsFieldItem& Item,int32 Cell)
+    const FPryorsFieldItem& Item,int32 Cell,int32 Cells)
 {
     if (!Keys.IsValidIndex(Cell) || IsWeapon(Item.Kind) || !AcceptsShortcut(Cell,Item.Kind)) return false;
     if (const int32 BoundId=Keys[Cell])
         if (const auto* Bound=Pack.FindByPredicate([BoundId](const FPryorsFieldItem& Entry){ return Entry.Id==BoundId; });
             Bound && Bound->Kind==Item.Kind && !Bound->bPersonal && Bound->Count<StackLimit(Item.Kind))
             return true;
-    return FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item)!=INDEX_NONE;
+    return FindStack(Pack,Item)!=INDEX_NONE || FirstFit(Pack,Item,0,Cells)!=INDEX_NONE;
 }

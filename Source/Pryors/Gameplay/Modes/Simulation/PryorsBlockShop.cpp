@@ -704,14 +704,14 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     }
     if (SellsAmmo())
     {
-        Out.Note=TEXT("Each purchase puts one full stack in your backpack.");
+        Out.Note=TEXT("Each purchase puts one box in your backpack.");
         for (int32 I=0;I<PryorsFieldGrid::AmmoCount;++I)
         {
             const uint8 Kind=uint8(PryorsFieldGrid::AmmoBase+I);
             auto& Card=Out.Cards.AddDefaulted_GetRef();
             Card.Photo=PryorsStudio::Ammo(I);
             Card.Name=PryorsFieldGrid::Describe(Kind).Name;
-            Card.Detail=FString::Printf(TEXT("Ammunition · ×%d"),PryorsFieldGrid::StackLimit(Kind));
+            Card.Detail=FString::Printf(TEXT("Ammunition · ×%d"),PryorsFieldGrid::BoxUnits(Kind));
             Card.Price=FString::Printf(TEXT("%d cr"),AmmoPrices[I]);
             Card.Body=Users(I);
         }
@@ -721,7 +721,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     }
     if (SellsGrenades())
     {
-        Out.Note=TEXT("Each purchase puts one full stack in your backpack.");
+        Out.Note=TEXT("Each purchase puts one box in your backpack.");
         for (const auto Type:Caldera::Active)
         {
             const uint8 Kind=uint8(PryorsFieldGrid::UtilityBase+Type);

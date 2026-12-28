@@ -99,6 +99,8 @@ namespace PryorsGateBox
         if (Box.Places==Packed(Box,Total)) Box.Places.Reset();
         Base.Box=MoveTemp(Box);
     }
+    // The backpack has the spaces of its level. The box answers for its own.
+    inline int32 RoomCells(const FBase& Base,int32 Room) { return Room==FBase::Backpack ? PryorsTrade::PackCells(Base.Pack) : PryorsFieldGrid::Capacity; }
     // Moves the object of a cell to a cell of any room, or to the open stacks and then the first free place. What does
     // not fit stays where it was. False when nothing moved.
     inline bool Shift(FBase& Base,int32 From,int32 FromCell,int32 To,int32 ToCell=INDEX_NONE)
@@ -130,8 +132,8 @@ namespace PryorsGateBox
         while (ToCell==INDEX_NONE && Item.Count>0 && Join()) bJoined=true;
         if (Item.Count>0 && !(bJoined && ToCell!=INDEX_NONE))
         {
-            const int32 Cell=ToCell==INDEX_NONE ? Grid::FirstFit(Target,Item) : ToCell;
-            if (Cell!=INDEX_NONE && (To!=BoxRoom || Cell<Spaces(Base.House)) && Grid::Insert(Target,Item,Cell)) Item.Count=0;
+            const int32 Cell=ToCell==INDEX_NONE ? Grid::FirstFit(Target,Item,0,RoomCells(Base,To)) : ToCell;
+            if (Cell!=INDEX_NONE && (To!=BoxRoom || Cell<Spaces(Base.House)) && Grid::Insert(Target,Item,Cell,RoomCells(Base,To))) Item.Count=0;
         }
         if (Item.Count==Whole.Count) return false;
         if (Item.Count>0)
@@ -171,7 +173,7 @@ namespace PryorsGateBox
         if (To==BoxRoom && ToCell>=Spaces(Base.House)) return false;
         if (From==To)
         {
-            if (!Grid::CanSwap(Source,Grid::Capacity,Source,Grid::Capacity,Moving,ToCell)) return false;
+            if (!Grid::CanSwap(Source,RoomCells(Base,From),Source,RoomCells(Base,From),Moving,ToCell)) return false;
             Other->Cell=Item->Cell;
             Item->Cell=uint8(ToCell);
         }
@@ -179,7 +181,7 @@ namespace PryorsGateBox
         {
             auto Left=Source;
             Left.FindByPredicate([&](const FPryorsFieldItem& Each) { return Each.Cell==FromCell; })->Id=Moving.Id;
-            if (!Grid::CanSwap(Left,Grid::Capacity,Target,Grid::Capacity,Moving,ToCell)) return false;
+            if (!Grid::CanSwap(Left,RoomCells(Base,From),Target,RoomCells(Base,To),Moving,ToCell)) return false;
             // Each one takes the number of the place it goes to, so none repeats.
             auto Back=*Other;
             Moving.Id=Back.Id;
@@ -207,8 +209,8 @@ namespace PryorsGateBox
         Taken.Id=1;
         for (const auto& Each : Items) Taken.Id=FMath::Max(Taken.Id,Each.Id+1);
         for (const auto& Other : Base.Rooms) for (const auto& Each : Other) Taken.Id=FMath::Max(Taken.Id,Each.Id+1);
-        const int32 Free=Grid::FirstFit(Items,Taken);
-        if (Free==INDEX_NONE || (Room==BoxRoom && Free>=Spaces(Base.House)) || !Grid::Insert(Items,Taken,Free)) return false;
+        const int32 Free=Grid::FirstFit(Items,Taken,0,RoomCells(Base,Room));
+        if (Free==INDEX_NONE || (Room==BoxRoom && Free>=Spaces(Base.House)) || !Grid::Insert(Items,Taken,Free,RoomCells(Base,Room))) return false;
         Keep(Base,Room,Items);
         return true;
     }

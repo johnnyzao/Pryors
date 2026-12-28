@@ -197,7 +197,7 @@ public:
     const TArray<FPryorsFieldItem>& SeizablePack() const { return FieldPack; }
     const TArray<FPryorsFieldItem>& EquippedKit() const { return FieldEquipment; }
     bool GrantHeistItem(uint8 Kind);
-    // Puts one full stack of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
+    // Puts one box of a calibre (PryorsFieldGrid::EAmmo) in the backpack. All of it or none.
     bool GrantFieldAmmo(int32 Ammo);
     // The same stack from the TestZone shop. A guest asks the server.
     bool BuyTestZoneAmmo(int32 Ammo);
@@ -217,6 +217,8 @@ public:
     bool GrantFieldPouch(int32 Pouch);
     // Spaces of the pouch worn, 0 without one.
     int32 FieldPouchSpaces() const;
+    // Spaces of the backpack worn: 18 without one, up to 54.
+    int32 FieldPackCells() const;
     // The pouch extends the backpack: whatever is used, reloaded or bound to a key can come from either.
     TArray<FPryorsFieldItem> FieldCarried() const;
     const FPryorsFieldItem* FindCarried(int32 Id) const;

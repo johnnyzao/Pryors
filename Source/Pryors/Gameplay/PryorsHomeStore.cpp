@@ -17,6 +17,9 @@ namespace
         return Last+1;
     }
 
+    // The backpack kept at home takes at least 30 spaces of what arrives, so nobody is held in the city with a small one.
+    int32 Holds(const FBase& Base,int32 Room) { return Room==FBase::Backpack ? FMath::Max(Capacity,PryorsTrade::PackCells(Base.Pack)) : Capacity; }
+
     // Open stacks first, then the first free place of the rooms from First to Last.
     bool Put(FBase& Base,FPryorsFieldItem Item,int32 First,int32 Last)
     {
@@ -29,7 +32,7 @@ namespace
                 Item.Count-=Added;
             }
         for (int32 Room=First;Room<=Last && Item.Count>0;++Room)
-            if (Insert(Next.Rooms[Room],Item)) Item.Count=0;
+            if (Insert(Next.Rooms[Room],Item,INDEX_NONE,Holds(Next,Room))) Item.Count=0;
         if (Item.Count>0) return false;
         Base=MoveTemp(Next);
         return true;
@@ -69,7 +72,7 @@ FString PryorsHomeStore::Write(const FBase& Base)
 
 bool PryorsHomeStore::Read(const FString& Text,FBase& Base)
 {
-    if (Text.IsEmpty() || Text.Len()%ItemText || Text.Len()>FBase::RoomCount*Capacity*ItemText) return false;
+    if (Text.IsEmpty() || Text.Len()%ItemText || Text.Len()>((FBase::RoomCount-1)*Capacity+PackLimit)*ItemText) return false;
     for (const TCHAR C : Text) if (!(C>='0' && C<='9') && !(C>='A' && C<='F')) return false;
     int32 LastRoom=0;
     for (int32 At=0,Id=1;At<Text.Len();++Id)
@@ -91,7 +94,7 @@ bool PryorsHomeStore::Read(const FString& Text,FBase& Base)
             Item.Rarity=ClampRarity(Item.Kind-WeaponBase,Item.Rarity);
             Item.Loaded=FMath::Min(Item.Loaded,PryorsFps::Magazine(Item.Kind-WeaponBase));
         }
-        if (!Insert(Base.Rooms[Values[0]],Item,Item.Cell)) return false;
+        if (!Insert(Base.Rooms[Values[0]],Item,Item.Cell,Values[0]==FBase::Backpack ? PackLimit : Capacity)) return false;
     }
     return true;
 }

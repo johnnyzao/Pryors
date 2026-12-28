@@ -1099,7 +1099,7 @@ def main():
                 probe.run("house")
                 state = probe.run("mountswap setup")
                 original = state["primary"]
-                assert original and state["pack"] == 30, state
+                assert original and state["pack"] == 18, state  # No backpack in the city kit.
                 hover, state = probe.drag("external", 0, "equipment", 1)
                 assert not hover["can_drop"] and state["primary"] == original, state
                 hover, state = probe.drag("external", 0, "pack", 0)

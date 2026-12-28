@@ -194,9 +194,9 @@ namespace
 
     int32 FreePair(const TArray<FItem>& Items)
     {
-        bool Occupied[Capacity]={};
+        bool Occupied[PryorsFieldGrid::PackLimit]={};
         for (const FItem& Item : Items)
-            for (int32 Y=Item.Cell/Columns;Y<FMath::Min(Rows,Item.Cell/Columns+Item.Height);++Y)
+            for (int32 Y=Item.Cell/Columns;Y<FMath::Min(PryorsFieldGrid::PackRows,Item.Cell/Columns+Item.Height);++Y)
                 for (int32 X=Item.Cell%Columns;X<FMath::Min(Columns,Item.Cell%Columns+Item.Width);++X)
                     Occupied[Y*Columns+X]=true;
         for (int32 Cell=0;Cell<Capacity;++Cell)
@@ -363,7 +363,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             Controller.SetControlRotation(FRotator(-7,180,0));
             for (int32 K=1;K<256;++K)
             {
-                if (!Valid(uint8(K)) || K==Cash) continue;
+                // Practice keys are never sold.
+                if (!Valid(uint8(K)) || K==Cash || IsPracticeKey(uint8(K))) continue;
                 FPryorsFieldItem Sample{1,uint8(K),HotbarCell,true};
                 if (FencePrice(Sample,0)<=0 || FencePrice(Sample,0,2)!=0)
                 {
@@ -463,7 +464,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             if (!Entry) { bOk=false; break; }
             Controller.Wallet.Carry=0;
             Grid.Reset();
-            const int32 LimitInGrid=BackpackCells/Size[Kind-FirstStock]*Stack(Kind);
+            const int32 LimitInGrid=FMath::Min(Controller.FieldPackCells()/Size[Kind-FirstStock]*Stack(Kind),int32(StockMask(Kind)));
             for (int32 N=1;N<=LimitInGrid+1;++N)
             {
                 Menu.Apply(Controller,*Runner,FPryorsAdminMenu::FEntry(*Entry),false);
@@ -488,6 +489,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         auto& Keys=FPryorsFieldProbeAccess::Keys(Controller);
         Controller.Wallet.Carry=0;
         bOk=true;
+        const int32 Cells=Controller.FieldPackCells();
         for (const auto Type:Caldera::Active)
         {
             const uint8 Kind=UtilityBase+Type;
@@ -498,10 +500,10 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             FPryorsFieldItem Starter{World->GetAuthGameMode<APryorsGameMode>()->AllocateFieldItem(),Kind,0,true};
             Starter.Count=4;
             Grid.Add(Starter);
-            for (int32 N=5;N<=Capacity*5+1 && bOk;++N)
+            for (int32 N=5;N<=Cells*5+1 && bOk;++N)
             {
                 Menu.Apply(Controller,*Runner,FPryorsAdminMenu::FEntry(*Entry),false);
-                const int32 Wanted=FMath::Min(N,Capacity*5);
+                const int32 Wanted=FMath::Min(N,Cells*5);
                 bOk=Units(Grid,Kind)==Wanted && Grid.Num()==(Wanted+4)/5 &&
                     Grid.Last().Count==(Wanted-1)%5+1;
             }
@@ -512,9 +514,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             for (int32 N=0;N<5;++N) bOk&=Controller.ConsumeFieldSupply(Kind);
             bOk&=Keys[2]==Second && Grid.ContainsByPredicate([Second](const FPryorsFieldItem& Item)
                 {return Item.Id==Second && Item.Cell==HotbarCell && Item.Count==5;});
-            for (int32 N=5;N<Capacity*5;++N) bOk&=Controller.ConsumeFieldSupply(Kind);
+            for (int32 N=5;N<Cells*5;++N) bOk&=Controller.ConsumeFieldSupply(Kind);
             bOk&=Grid.IsEmpty() && !Keys[2] && !Controller.ConsumeFieldSupply(Kind);
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_PACK_LIMIT grenade=%d units=%d refill=%d"),int32(Type),Capacity*5,int32(bOk));
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_PACK_LIMIT grenade=%d units=%d refill=%d"),int32(Type),Cells*5,int32(bOk));
         }
     }
     else if (Verb==TEXT("stacks") && Parts.Num()==2 && !Controller.Applying && !Controller.FieldOpen())
@@ -567,9 +569,10 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                     Bound.UsedCells+Full->Width*Full->Height==Before.UsedCells && Amount(Controller.Wallet.Carry,Plate)==7;
                 auto& Carried=FPryorsFieldProbeAccess::Pack(Controller);
                 const auto Saved=Carried;
-                for (int32 I=0;I<Capacity;++I)
-                    if (!PryorsFieldGrid::Insert(Carried,{900000+I,Plate,0,false})) break;
-                bOk&=Controller.FieldView().UsedCells==Capacity;
+                const int32 Cells=Controller.FieldPackCells();
+                for (int32 I=0;I<Cells;++I)
+                    if (!PryorsFieldGrid::Insert(Carried,{900000+I,Plate,0,false},INDEX_NONE,Cells)) break;
+                bOk&=Controller.FieldView().UsedCells==Cells;
                 Controller.ServerFieldMove(Ticket,Full->Id,uint8(EZone::Hotbar),INDEX_NONE);
                 bOk&=Expect(TEXT("full backpack keeps hotbar stack"),Counts(Controller.FieldView().Hotbar,Plate),{5});
                 Carried=Saved;
@@ -816,7 +819,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 const int32 Before=Units(FieldPack,Kind);
                 Shop.Row=I;
                 Shop.Input(Controller,EKeys::Enter);
-                bOk&=Units(FieldPack,Kind)==Before+StackLimit(Kind);
+                bOk&=Units(FieldPack,Kind)==Before+BoxUnits(Kind);
             }
             bOk&=Shop.Input(Controller,EKeys::Tab) && Shop.SellsGrenades();
             for (int32 I=0;I<UE_ARRAY_COUNT(Caldera::Active) && bOk;++I)
@@ -867,7 +870,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             {
                 Controller.Wallet.Carry=0;
                 Pack.Reset();
-                for (int32 I=0;I<Capacity;++I) Pack.Add({930000+I,Silk,uint8(I),false});
+                for (int32 I=0;I<Controller.FieldPackCells();++I) Pack.Add({930000+I,Silk,uint8(I),false});
                 Gear.RemoveAll([](const FPryorsFieldItem& P){return P.Cell==1;});
                 Keys[1]=0;
                 Runner->Charge=3;
@@ -883,7 +886,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 Controller.ServerFieldMove(Ticket-1,940001,uint8(EZone::Equipment),0);
                 Controller.ServerFieldMove(Ticket,940001,uint8(EZone::Equipment),1);
                 Controller.ServerFieldMove(Ticket,940002,uint8(EZone::Equipment),0);
-                bOk=Before==Box->Stock && Pack.Num()==Capacity && Controller.FieldOpen();
+                bOk=Before==Box->Stock && Pack.Num()==Controller.FieldPackCells() && Controller.FieldOpen();
             }
             else
             {
@@ -896,7 +899,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 const auto* Rifle=Find(Gear,940001);
                 const auto* Pistol=Find(Gear,940002);
                 const auto* Old=Find(Box->Stock,Original);
-                bOk=Pack.Num()==Capacity && Box->Stock.Num()==(Both ? 1 : 2) &&
+                bOk=Pack.Num()==Controller.FieldPackCells() && Box->Stock.Num()==(Both ? 1 : 2) &&
                     Old && Old->Cell==0 && Old->Loaded==3 && !Old->bPersonal && !Find(Gear,Original) &&
                     Rifle && Rifle->Cell==0 && Rifle->Loaded==2 && Rifle->Rarity==Epic && Keys[0]==940001 &&
                     !Find(Box->Stock,940001) && Runner->Charge==2 &&
@@ -966,7 +969,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             for (int32 Id=0;Id<AmmoCount;++Id)
             {
                 const uint8 Kind=uint8(AmmoBase+Id);
-                const int32 Limit=StackLimit(Kind);
+                const int32 Limit=BoxUnits(Kind);
                 const UTexture2D* Cutout=AmmoPicture(Id);
                 const UTexture2D* Plain=AmmoPicture(Id,true);
                 bOk&=Check(TEXT("pictures"),Cutout && Cutout->GetName()==Pictures[Id] &&
@@ -974,12 +977,12 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 bOk&=Check(TEXT("menu"),Give(Id) && Units(FieldPack,Kind)==TArray<int32>{Limit});
                 bOk&=Check(TEXT("hotbar"),!AcceptsShortcut(2,Kind) && !AcceptsShortcut(3,Kind));
             }
-            // A full stack on top of an open one fills it and opens another.
+            // A box on top of an open stack fills it and opens another.
             const uint8 Shells=AmmoBase+ShotgunShells;
             const auto Open=[&](const FPryorsFieldItem& Item){return Item.Kind==Shells;};
-            FieldPack.FindByPredicate(Open)->Count=10;
+            FieldPack.FindByPredicate(Open)->Count=50;
             Give(ShotgunShells);
-            bOk&=Check(TEXT("split"),Units(FieldPack,Shells)==TArray<int32>{24,10});
+            bOk&=Check(TEXT("split"),Units(FieldPack,Shells)==TArray<int32>{60,14});
             // Into the box and back, with the number of units intact.
             Controller.ServerFieldAccess(0,uint8(EMode::Loot),Box);
             Box->RevealAll();
@@ -987,10 +990,10 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             for (int32 Pass=0;Pass<2;++Pass)
                 if (const auto* Item=FieldPack.FindByPredicate(Open))
                     Controller.ServerFieldMove(0,Item->Id,uint8(EZone::External),INDEX_NONE);
-            bOk&=Check(TEXT("stored"),Units(Box->Stock,Shells)==TArray<int32>{24,10} && Units(FieldPack,Shells).IsEmpty());
-            if (const auto* Item=Box->Stock.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Shells && Entry.Count==10;}))
+            bOk&=Check(TEXT("stored"),Units(Box->Stock,Shells)==TArray<int32>{60,14} && Units(FieldPack,Shells).IsEmpty());
+            if (const auto* Item=Box->Stock.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Shells && Entry.Count==14;}))
                 Controller.ServerFieldMove(0,Item->Id,uint8(EZone::Pack),INDEX_NONE);
-            bOk&=Check(TEXT("taken"),Units(FieldPack,Shells)==TArray<int32>{10} && Units(Box->Stock,Shells)==TArray<int32>{24});
+            bOk&=Check(TEXT("taken"),Units(FieldPack,Shells)==TArray<int32>{14} && Units(Box->Stock,Shells)==TArray<int32>{60});
             Controller.ServerFieldAccess(0,0,nullptr);
             bOk&=Check(TEXT("magazine untouched"),Runner->Ammo()==Loaded);
         }

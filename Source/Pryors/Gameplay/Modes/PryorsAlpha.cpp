@@ -269,7 +269,7 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner)
             if (Entry.Cell==PryorsFieldGrid::HotbarCell) Sorted.Add(Entry);
             else Bag.Add(Entry);
         bool bFit=true;
-        for (auto& Entry : Bag) if (!PryorsFieldGrid::Insert(Sorted,Entry)) { bFit=false; break; }
+        for (auto& Entry : Bag) if (!PryorsFieldGrid::Insert(Sorted,Entry,INDEX_NONE,FieldPackCells())) { bFit=false; break; }
         if (bFit) FieldPack=MoveTemp(Sorted);
     }
     FieldDefaultWeapon(Runner);

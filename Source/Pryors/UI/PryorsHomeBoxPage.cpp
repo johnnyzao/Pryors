@@ -112,7 +112,8 @@ PryorsFieldInventoryUI::FView FPryorsHomePanel::ItemsView(FVector2D Cursor) cons
     Fill(V.Pack,FBase::Backpack);
     V.StoreTab=Locker;
     for (int32 I=0;I<Lockers;++I) V.StoreCounts[I]=Base.Rooms[I].Num();
-    V.PackName=FString::Printf(TEXT("%d / %d"),Grid::Used(Base.Rooms[FBase::Backpack]),Grid::Capacity);
+    V.PackCells=RoomCells(Base,FBase::Backpack);
+    V.PackName=FString::Printf(TEXT("%d / %d"),Grid::Used(Base.Rooms[FBase::Backpack]),V.PackCells);
     if (!Base.House) V.StoreMask=0;
     if (Page==EPage::Box)
     {
@@ -377,17 +378,17 @@ void FPryorsHomePanel::DrawItems(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
             const auto Places=[&](int32 To)
             {
                 const auto Items=Contents(Base,To);
-                uint32 Found=0;
+                uint64 Found=0;
                 if (!Base.House && To!=FBase::Backpack) return Found;
                 if (To==BoxRoom && (!Grid::IsGateItem(Held->Kind) ||
                     (To!=Grab.Room && Held->Kind==Grid::GateAlarm && Grid::Units(Items,Held->Kind)))) return Found;
-                for (int32 N=0;N<(To==BoxRoom ? Spaces(Base.House) : Grid::Capacity);++N)
-                    if (Grid::CanPlace(Items,*Held,N,To==Grab.Room ? Held->Id : 0) || Items.ContainsByPredicate([&](const FPryorsFieldItem& Each)
+                for (int32 N=0;N<(To==BoxRoom ? Spaces(Base.House) : RoomCells(Base,To));++N)
+                    if (Grid::CanPlace(Items,*Held,N,To==Grab.Room ? Held->Id : 0,RoomCells(Base,To)) || Items.ContainsByPredicate([&](const FPryorsFieldItem& Each)
                         { return Each.Cell==N && Each.Kind==Held->Kind && (To!=Grab.Room || N!=Grab.Cell) && Each.Count<Grid::StackLimit(Each.Kind); }))
-                        Found|=BayHeists::StockGrid::Mask(N,Def.Width,Def.Height);
+                        Found|=Grid::CellBits(N,Def.Width,Def.Height);
                 return Found;
             };
-            View.StoreDrop=Places(Locker);
+            View.StoreDrop=uint32(Places(Locker));
             View.PackDrop=Places(FBase::Backpack);
             if (Page==EPage::Box) View.ExternalDrop=Places(BoxRoom);
         }
@@ -443,9 +444,11 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     Full.Rooms[0].Reset();
     TestTrue(TEXT("Empty the backpack"),EmptyPack(Full,0) && Used(Full,false)==60 && !Used(Full,true));
 
-    // The longest text there can be: one small object in each of the 90 spaces.
+    // The longest text there can be: one small object in each of the 114 spaces.
     FBase Long;
     Long.House=4;
+    Long.Pack=PryorsTrade::Duffel5;
+    Long.Owned|=1<<Long.Pack;
     Long.Safe=FBase::SafeMost;
     Long.Pouch=FBase::PouchMost;
     Long.Credits=Long.Hauls=Long.Arrests=Long.Deliveries=Long.TableCash=Long.MissionPicks=PryorsTrade::Limit;
@@ -457,7 +460,7 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
     Long.Security.Due=9999999;
     int32 Picks=0;
     while (Arrive(Long,Pick)) ++Picks;
-    TestTrue(TEXT("Longest profile"),Picks==90 && Copy.Decode(Long.Encode()) && 2*Long.Encode().Len()+200<FBase::FileMost);
+    TestTrue(TEXT("Longest profile"),Picks==114 && Copy.Decode(Long.Encode()) && 2*Long.Encode().Len()+200<FBase::FileMost);
 
     const FString Plain=TEXT("0,0,0,0,0,0,0,0,0,0,0,1,0,0,");
     FBase Tools;
@@ -500,6 +503,28 @@ bool FPryorsHomeStoreTest::RunTest(const FString&)
         return Cells.Num();
     };
     TestTrue(TEXT("Two grids, two lockers and two buttons"),Reach(EZone::Store)==Grid::Capacity && Reach(EZone::Pack)==Grid::Capacity && !Reach(EZone::External) && Reach(EZone::Action)==4);
+    // Each backpack shows its own rows, and what a larger one left below can still be reached.
+    for (int32 Pack=0;Pack<=PryorsTrade::Duffel5;++Pack)
+    {
+        View.PackCells=PryorsTrade::PackCells(Pack);
+        TestTrue(TEXT("As many spaces as the backpack has"),Reach(EZone::Pack)==View.PackCells);
+    }
+    View.PackCells=18;
+    PryorsFieldInventoryUI::FItem Below;
+    Below.Id=1; Below.Cell=40; Below.Width=Below.Height=1;
+    View.Pack.Add(Below);
+    TestTrue(TEXT("Below the backpack"),Reach(EZone::Pack)==42);
+    View.Pack.Reset();
+    View.PackCells=Grid::Capacity;
+    FBase Small;
+    Small.House=1;
+    for (int32 I=0;I<20;++I) Arrive(Small,Pick);
+    TestTrue(TEXT("Nothing goes past the 18 spaces of the pockets"),!Shift(Small,0,0,FBase::Backpack,18) && Shift(Small,0,0,FBase::Backpack,17));
+    while (Small.Rooms[0].Num() && Send(Small,0,Small.Rooms[0][0].Cell,0,false)) {}
+    TestTrue(TEXT("18 spaces"),Used(Small,true)==18);
+    Small.Pack=PryorsTrade::Duffel5;
+    Small.Owned|=1<<Small.Pack;
+    TestTrue(TEXT("54 with the largest"),Shift(Small,FBase::Backpack,17,FBase::Backpack,53) && Copy.Decode(Small.Encode()) && At(Copy.Rooms[FBase::Backpack],53));
     View.StoreMask=0;
     TestTrue(TEXT("Without a plot, only the backpack"),!Reach(EZone::Store) && Reach(EZone::Pack)==Grid::Capacity);
     return true;

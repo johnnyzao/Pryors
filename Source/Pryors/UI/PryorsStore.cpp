@@ -343,9 +343,10 @@ namespace PryorsStore
             Pen.Box(Left,Y,GridW,Deck-Y,RGB(0x0F1C2E,.9f*In2),8);
             Pen.Gothic(Left+18,Y+25,21,Load.Name,Ivory.CopyWithNewOpacity(In2),210);
             Pen.Label(Left+18,Y+47,15,FString::Printf(TEXT("%d of %d slots"),Load.Used,Load.Cells),Fog.CopyWithNewOpacity(In2),210);
-            const float Cell=FMath::Min(34.f,(310.f-6*(Load.Cells-1))/Load.Cells);
+            // Up to 54 of them in the same room.
+            const float Seam=Load.Cells>30 ? 2 : 6,Cell=FMath::Min(34.f,(310.f-Seam*(Load.Cells-1))/Load.Cells);
             for (int32 I=0;I<Load.Cells;++I)
-                Pen.Box(Left+236+I*(Cell+6),Y+20,Cell,28,
+                Pen.Box(Left+236+I*(Cell+Seam),Y+20,Cell,28,
                     I<Load.Own ? Ivory.CopyWithNewOpacity(In2) : I<Load.Used ? Fog.CopyWithNewOpacity(In2) : Deep.CopyWithNewOpacity(.85f*In2),4);
             Pen.Label(Left+566,Y+25,17,Load.Value,Gold.CopyWithNewOpacity(In2),196);
             Pen.Note(Left+566,Y+47,15,Load.Goods,Fog.CopyWithNewOpacity(In2),196);

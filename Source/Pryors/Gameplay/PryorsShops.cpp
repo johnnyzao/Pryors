@@ -61,7 +61,7 @@ TArray<PryorsShops::FOffer> PryorsShops::Catalogue(EShop Shop)
     TArray<FOffer> Offers;
     auto Add=[&](uint8 Kind,uint8 Rarity)
     {
-        if (const int32 Cost=Price(Shop,Kind,Rarity)) Offers.Add({Kind,Rarity,IsAmmo(Kind) ? StackLimit(Kind) : 1,Cost});
+        if (const int32 Cost=Price(Shop,Kind,Rarity)) Offers.Add({Kind,Rarity,IsAmmo(Kind) ? BoxUnits(Kind) : 1,Cost});
     };
     for (int32 Design=0;Design<Shipyard::Count;++Design)
         for (uint8 Rarity=Uncommon;Rarity<=Legendary;++Rarity) Add(uint8(WeaponBase+Design),Rarity);
@@ -77,7 +77,7 @@ int32 PryorsShops::Worth(const FPryorsFieldItem& Item)
     if (IsValuable(Item.Kind)) return Describe(Item.Kind).Value*Item.Count;
     const int32 Legal=Price(EShop::Legal,Item.Kind,Item.Rarity);
     const int32 Unit=Legal ? Legal : Price(EShop::BlackMarket,Item.Kind,Item.Rarity);
-    return IsAmmo(Item.Kind) ? Unit*Item.Count/StackLimit(Item.Kind) : Unit*Item.Count;
+    return IsAmmo(Item.Kind) ? Unit*Item.Count/BoxUnits(Item.Kind) : Unit*Item.Count;
 }
 
 PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const FOffer& Offer,bool bStash)
@@ -85,7 +85,7 @@ PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const F
     if ((Shop!=EShop::Legal && Shop!=EShop::BlackMarket) || Profile.bInBay || (Shop==EShop::BlackMarket && !Profile.bHouse) ||
         (bStash && (!Profile.bHouse || Shop!=EShop::BlackMarket))) return EResult::NotSold;
     const int32 Cost=Price(Shop,Offer.Kind,Offer.Rarity);
-    if (Cost<=0 || Cost!=Offer.Price || Offer.Units!=(IsAmmo(Offer.Kind) ? StackLimit(Offer.Kind) : 1) ||
+    if (Cost<=0 || Cost!=Offer.Price || Offer.Units!=(IsAmmo(Offer.Kind) ? BoxUnits(Offer.Kind) : 1) ||
         (!IsWeapon(Offer.Kind) && Offer.Rarity!=Describe(Offer.Kind).Rarity)) return EResult::NotSold;
     if (Profile.Credits<Cost) return EResult::NoCredits;
 
@@ -101,7 +101,7 @@ PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const F
         return false;
     };
     while (UsesId(Profile.Pack) || UsesId(Profile.Equipment) || UsesId(Profile.Pouch) || UsesId(Profile.Stash)) ++Item.Id;
-    if (!PryorsStorage::Put(bStash ? Profile.Stash : Profile.Pack,Item,bStash)) return EResult::NoSpace;
+    if (!PryorsStorage::Put(bStash ? Profile.Stash : Profile.Pack,Item,bStash,PryorsStorage::PackCells(Profile))) return EResult::NoSpace;
     Profile.Credits-=Cost;
     return EResult::Ok;
 }

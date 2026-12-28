@@ -263,6 +263,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             }
         }
         V.UsedCells=Used(FieldPack);
+        V.PackCells=FieldPackCells();
         // Compact vertical grenade column (Proposal 02): collect distinct carried grenade types in canonical order.
         struct FGrenadeGroup { uint8 Kind; int32 Total; const FPryorsFieldItem* Sample; };
         TArray<FGrenadeGroup> Grenades;
@@ -395,6 +396,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     Detail(V.External,FieldExternal,false);
     V.Pack.RemoveAll([](const FItem& Entry){return Entry.Cell==HotbarCell;});
     V.UsedCells=Used(FieldPack);
+    V.PackCells=FieldPackCells();
     V.PackName=PryorsTrade::ItemName(Wallet.Pack);
     if (PryorsTrade::Valid(Wallet.Pack))
     {
@@ -498,7 +500,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             if (const auto* Lot=Find(StockItems,Item.Id)) Item.Price=FencePrice(*Lot,Point);
         for (const auto& Item : StockItems)
         {
-            if (Item.Cell<Capacity && Find(FieldPack,Item.Id)) continue;
+            if (Item.Cell!=HotbarCell && Find(FieldPack,Item.Id)) continue;
             const int32 Price=FencePrice(Item,Point);
             if (!Price) continue;
             const int32 Index=FenceSelection.Find(Item.Id);
@@ -515,7 +517,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 V.FenceBonus+=Value-FencePrice(Lot);
                 // Placement needs a positive grid ID even for the worn backpack.
                 if (Lot.Id<0) Lot.Id=MAX_int32-1;
-                Placed=Insert(Layout,Lot);
+                Placed=Insert(Layout,Lot,INDEX_NONE,V.PackCells);
                 if (Placed)
                 {
                     auto CardItem=Card(Item);
@@ -549,8 +551,8 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             V.bCanDrop=V.bFromOffer ? Destination==EZone::Pack || Destination==EZone::Equipment ||
                 Destination==EZone::Hotbar || Destination==EZone::Pouch :
                 Destination==EZone::External && Lot && FencePrice(*Lot,Point)>0;
-            if (V.bFromOffer) V.PackDrop=MAX_uint32;
-            else if (Lot && FencePrice(*Lot,Point)>0) V.ExternalDrop=MAX_uint32;
+            if (V.bFromOffer) V.PackDrop=MAX_uint64;
+            else if (Lot && FencePrice(*Lot,Point)>0) V.ExternalDrop=MAX_uint64;
         }
         if (const auto* Lot=FieldCard ? Find(StockItems,FieldCard) : nullptr)
         {
@@ -598,7 +600,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             const auto Fits=[&](EZone To,int32 Cell)
             {
                 if (Cell<0) return false;
-                if (To==EZone::Pack) return CanPlace(FieldPack,*Item,Cell,Ignored) || FindStack(FieldPack,*Item,Cell)!=INDEX_NONE;
+                if (To==EZone::Pack) return CanPlace(FieldPack,*Item,Cell,Ignored,V.PackCells) || FindStack(FieldPack,*Item,Cell)!=INDEX_NONE;
                 if (bSeat && !FitsUnderSeat(Item->Kind,Cell)) return false;
                 if (bSmall ? !BayHeists::PlanDeposit(FieldContainerCells,FieldExternal,*Item,Cell,
                         From==&FieldExternal,Describe,StackLimit,FindStack).Allowed :
@@ -616,7 +618,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             const auto Carried=FieldCarried();
             const auto Binds=[&](int32 Cell)
             {
-                return From==&FieldExternal ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Cell) :
+                return From==&FieldExternal ? CanTakeToShortcut(FieldShortcuts,FieldPack,*Item,Cell,V.PackCells) :
                     CanBindShortcut(FieldShortcuts,Carried,FieldEquipment,*Item,Cell);
             };
             const auto Swaps=[&](int32 Cell)
@@ -629,11 +631,11 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 if (!Other || FenceSelection.Contains(Other->Id)) return false;
                 if (From==&FieldEquipment)
                     return bOwn && To==&FieldPack && SameMount(Item->Kind,Other->Kind) &&
-                        CanPlace(FieldPack,*Item,Other->Cell,Other->Id) &&
+                        CanPlace(FieldPack,*Item,Other->Cell,Other->Id,V.PackCells) &&
                         (!IsPouch(Other->Kind) || FitsPouchLimits(FieldPouch,PouchSpaces(Other->Kind)));
                 if (To==&FieldExternal && Closed(Cell)) return false;
                 const auto CellsOf=[&](const TArray<FPryorsFieldItem>* Grid)
-                    { return Grid!=&FieldExternal ? Capacity : bSeat ? SeatCells : int32(FieldContainerCells); };
+                    { return Grid==&FieldPack ? V.PackCells : Grid!=&FieldExternal ? Capacity : bSeat ? SeatCells : int32(FieldContainerCells); };
                 if (To==&FieldPouch) return From!=To && CanSwapPouch(*From,CellsOf(From),*Item,Cell,FieldPouch,V.PouchSpaces,*Other,Item->Cell);
                 if (From==&FieldPouch) return CanSwapPouch(*To,CellsOf(To),*Other,Item->Cell,FieldPouch,V.PouchSpaces,*Item,Cell);
                 return CanSwap(*From,CellsOf(From),*To,CellsOf(To),*Item,Cell);
@@ -647,21 +649,21 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             if (!V.bCanDrop) V.bCanDrop=Swaps(Cell);
 
             // Every free place and open stack that takes it. A trade shows only under the pointer.
-            const auto Places=[&](EZone To,const TArray<FPryorsFieldItem>& Grid,uint32 Mask)
+            const auto Places=[&](EZone To,const TArray<FPryorsFieldItem>& Grid,uint64 Mask,int32 Cells)
             {
-                uint32 Found=0;
-                for (int32 At=0;At<Capacity;++At)
+                uint64 Found=0;
+                for (int32 At=0;At<Cells;++At)
                 {
-                    const uint32 Room=BayHeists::StockGrid::Mask(At,Def.Width,Def.Height);
+                    const uint64 Room=CellBits(At,Def.Width,Def.Height);
                     if (!Room || (Room & ~Mask) || !Fits(To,At)) continue;
                     // An open stack counts once, from its own corner.
-                    if (CanPlace(Grid,*Item,At,Ignored) || Grid.ContainsByPredicate([&](const FPryorsFieldItem& P)
+                    if (CanPlace(Grid,*Item,At,Ignored,Cells) || Grid.ContainsByPredicate([&](const FPryorsFieldItem& P)
                         { return P.Cell==At && P.Kind==Item->Kind && P.Id!=Item->Id; })) Found|=Room;
                 }
                 return Found;
             };
-            V.PackDrop=Places(EZone::Pack,FieldPack,MAX_uint32);
-            if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask);
+            V.PackDrop=Places(EZone::Pack,FieldPack,MAX_uint64,V.PackCells);
+            if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,Capacity);
             for (int32 At=0;At<=PouchMount;++At) if (Mounts(At)) V.MountDrop|=1u<<At;
             for (int32 At=0;At<V.PouchSpaces;++At) if (Pouches(At)) V.PouchDrop|=1u<<At;
             for (int32 At=0;At<V.SlotCount;++At) if (Binds(At)) V.KeyDrop|=1u<<At;
@@ -944,7 +946,7 @@ void APryorsPlayerController::ClickFieldItem(uint8 FromZone,int32 Id,int32 Cell)
         FieldSelected=0;
         // Auto-placement can merge only part of a stack when there is no free footprint.
         auto Pack=FieldPack;
-        if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Id](){ return Id; }))
+        if (!AddUnits(Pack,Loot->Kind,Loot->Count,Loot->bPersonal,[Id](){ return Id; },FieldPackCells()))
         {
             PulseFieldItem(Id,false);
             return;
@@ -1202,7 +1204,7 @@ void APryorsPlayerController::FieldQueueTick()
         if (!Item) continue;
         auto Pack=FieldPack;
         if (FieldSweepFrom!=Zone(EZone::External) ||
-            AddUnits(Pack,Item->Kind,Item->Count,Item->bPersonal,[Id](){ return Id; })) TransferCue(this);
+            AddUnits(Pack,Item->Kind,Item->Count,Item->bPersonal,[Id](){ return Id; },FieldPackCells())) TransferCue(this);
         ServerFieldMove(FieldRequest,Id,FieldSweepTo,INDEX_NONE);
         FieldAsked=Id;
         FieldAskedAt=Now;

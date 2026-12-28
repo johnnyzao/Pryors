@@ -222,22 +222,27 @@ The visit starts with the equipment from your vault. A new player has two pocket
 | Fabric Shop | Silk | 1 | 450 cr |
 | Jewelry Store | Watch | 2 | 950 cr |
 
-Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. Both fit in the 30-cell grid.
+Use **E** at the counter of a robbable shop with the thief profile. The server only grants the goods if they fit. The heist marks the player as wanted and depletes the counter for 60 seconds for the whole city. A watch and silk together take three slots and are worth 1 400 credits. Both fit even without a backpack.
 
 With no bag in hand, **G** drops the goods. If the player goes down on foot, the goods can stay in a box for two minutes. Another thief can use **E** to pick up what fits. An arrest seizes the loot. **Home** abandons the visit without a deposit. None of these actions removes the purchases. The yellow bag still uses the bank's own rules, including the trunk. There are no items scattered around the map and no crafting recipes.
 
 <a id="catálogo"></a>
 ## Catalogue
 
-| Backpack | Quick slots | Purchase |
-| --- | ---: | ---: |
-| Common (`Bica`) | 3 | 1 200 cr |
-| Uncommon (`Vazante`) | 3 | 5 000 cr |
-| Rare (`Giro`) | 4 | 9 000 cr |
-| Epic (`Mareta`) | 5 | 15 000 cr |
-| Legendary (`Calafate`) | 6 | 40 000 cr |
+| Backpack | Spaces | Quick slots | Purchase |
+| --- | ---: | ---: | ---: |
+| None | 18 (6 × 3) | 2 | |
+| Common (`Bica`) | 24 (6 × 4) | 3 | 1 200 cr |
+| Uncommon (`Vazante`) | 30 (6 × 5) | 3 | 5 000 cr |
+| Rare (`Giro`) | 36 (6 × 6) | 4 | 9 000 cr |
+| Epic (`Mareta`) | 42 (6 × 7) | 5 | 15 000 cr |
+| Legendary (`Calafate`) | 54 (6 × 9) | 6 | 40 000 cr |
 
-All levels use the same 6 × 5 backpack grid. Fill a compatible partial stack first, then open another stack wherever its footprint fits. There is no separate per-item quota. Plates, ADREX and ORVEX stack to 5, painkillers to 6, medic and repair kits to 3, cocaine to 10 and syringes to 1. Both kits and syringes require two adjacent horizontal cells. A stack moved to a quick slot frees its grid cells.
+Trunks, lockers and furniture keep their own sizes, 30 spaces at most. A smaller backpack is refused while what is carried does not fit in it. Older accounts and arrests can leave objects below the last row: they stay there, can be used, moved or dropped, and nothing new goes in until there is room. When a runner falls, a load of more than 30 spaces lands as two bags side by side.
+
+Rifle and SMG rounds stack to 360, pistol rounds and shells to 60, sniper rounds to 15 and lockpicks to 20. A purchase gives one box: 120, 144, 60, 24 and 15 rounds, at the same price as before.
+
+Fill a compatible partial stack first, then open another stack wherever its footprint fits. There is no separate per-item quota. Plates, ADREX and ORVEX stack to 5, painkillers to 6, medic and repair kits to 3, cocaine to 10 and syringes to 1. Both kits and syringes require two adjacent horizontal cells. A stack moved to a quick slot frees its grid cells.
 
 Since 19 December 2026 the five levels share the [Duffel bag](../Assets/Equipment/Backpacks/Duffel/README.md) model and use rarity colours. A purchased piece can be equipped again without a new payment. Withdrawing a unit from the reserve takes priority over acquiring another.
 

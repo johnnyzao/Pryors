@@ -20,7 +20,7 @@ namespace PryorsCombatKits
     {
         using namespace PryorsFieldGrid;
         const uint8 Kind=AmmoOf(Design);
-        return StackLimit(Kind)*(IsPistol(WeaponBase+Design) ? 2 : 3);
+        return BoxUnits(Kind)*(IsPistol(WeaponBase+Design) ? 2 : 3);
     }
 
     // Both input and the field inventory renderer use the same centred HUD coordinates.

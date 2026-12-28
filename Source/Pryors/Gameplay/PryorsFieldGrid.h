@@ -76,7 +76,9 @@ namespace PryorsFieldGrid
     inline constexpr int32 CashStack=25000;
     // A carried stack assigned to a key has no backpack coordinates.
     inline constexpr uint8 HotbarCell=255;
+    // A container. The backpack has the rows of its level: PackCells in PryorsTradeRules.h.
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
+    inline constexpr int32 PackRows=9, PackLimit=Columns*PackRows;
 
     inline constexpr uint8 UtilityBase=70;
     // Ammunition, one kind per calibre. A reload takes the rounds from these stacks.
@@ -107,7 +109,7 @@ namespace PryorsFieldGrid
         const TArray<FPryorsFieldItem>& Equipment,const FPryorsFieldItem& Item,int32 Cell);
     // An item still inside an open container: it goes to the backpack first, then takes the key. Weapons must be equipped.
     bool CanTakeToShortcut(const TArray<int32>& Keys,const TArray<FPryorsFieldItem>& Pack,
-        const FPryorsFieldItem& Item,int32 Cell);
+        const FPryorsFieldItem& Item,int32 Cell,int32 Cells=Capacity);
     inline bool IsUtility(uint8 K) { return Caldera::IsActive(int32(K)-UtilityBase); }
 
     // Worst to best. Weapons can drop in several rarities; the rarity changes the damage, not the model.
@@ -152,13 +154,26 @@ namespace PryorsFieldGrid
     // Picture of a cash stack: 0 below 10,000, 1 from 10,000 and 2 for a full stack.
 
     constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 2 : Count>=10000 ? 1 : 0; }
-    // The item keeps its footprint. Internal moves can ignore only the departing item.
-    bool CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId=0);
-    int32 FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId=0);
-    bool Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell=INDEX_NONE);
+    // The item keeps its footprint. Internal moves can ignore only the departing item. Cells is the size of the grid,
+    // always whole rows: nothing goes in past it, and what is already lying there stays until somebody takes it.
+    bool CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId=0,int32 Cells=Capacity);
+    int32 FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId=0,int32 Cells=Capacity);
+    bool Insert(TArray<FPryorsFieldItem>& Items,FPryorsFieldItem Item,int32 Cell=INDEX_NONE,int32 Cells=Capacity);
+    // Brings into a smaller grid what lies past it, moving the rest only when it has to. False, with nothing moved, when it does not fit.
+    bool Repack(TArray<FPryorsFieldItem>& Items,int32 Cells);
+    // One bit for each cell under a footprint. Zero when it leaves the largest backpack.
+    constexpr uint64 CellBits(int32 Cell,int32 Width,int32 Height)
+    {
+        if (Cell<0 || Cell>=PackLimit || Width<1 || Height<1 || Cell%Columns+Width>Columns || Cell/Columns+Height>PackRows) return 0;
+        uint64 Bits=0;
+        for (int32 Y=0;Y<Height;++Y) Bits|=((uint64(1)<<Width)-1)<<(Cell+Y*Columns);
+        return Bits;
+    }
     int32 Used(const TArray<FPryorsFieldItem>& Items);
     // Equal supplies with the same owner share a cell up to this many units.
     int32 StackLimit(uint8 Kind);
+    // Rounds in one box of ammunition: what a purchase and a new weapon give. A stack holds several boxes.
+    int32 BoxUnits(uint8 Kind);
     // The stack with room for this item: the one under its footprint at Cell, or the first one without a cell.
     int32 FindStack(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell=INDEX_NONE);
     // The stack of the pouch with room for this item, at that space or the first one without a space.
@@ -179,7 +194,7 @@ namespace PryorsFieldGrid
     // Two weapons of the same mount, two vests or two pouches.
     bool SameMount(uint8 First,uint8 Second);
     // Adds units to the open stacks first and then to new ones. Nothing changes when they do not all fit.
-    bool AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId);
+    bool AddUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Units,bool bPersonal,TFunctionRef<int32()> NextId,int32 Cells=Capacity);
     int32 Units(const TArray<FPryorsFieldItem>& Items,uint8 Kind);
     // Takes up to this many units, smallest stack first so cells free up. Returns how many there were.
     int32 TakeUnits(TArray<FPryorsFieldItem>& Items,uint8 Kind,int32 Wanted);

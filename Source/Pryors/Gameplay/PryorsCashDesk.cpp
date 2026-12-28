@@ -226,7 +226,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
         if (!Amount) return 0;
         auto Pack=FieldPack;
         int32 Id=MAX_int32-2;
-        if (PryorsFieldGrid::AddUnits(Pack,PryorsFieldGrid::Cash,Amount,false,[&Id]{ return Id++; })) return Amount;
+        if (PryorsFieldGrid::AddUnits(Pack,PryorsFieldGrid::Cash,Amount,false,[&Id]{ return Id++; },FieldPackCells())) return Amount;
         ClientMessage(PryorsText::Show(TEXT("No room for the cash")));
         return 0;
     };

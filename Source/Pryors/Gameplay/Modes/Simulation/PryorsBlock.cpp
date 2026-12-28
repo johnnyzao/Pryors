@@ -553,14 +553,14 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
                             else Passed&=Item.Cell<18;
                             Passed&=!Ids.Contains(Item.Id) && !Grid::IsWeapon(Item.Kind) && Item.Count>0 &&
                                 Item.Count<=Grid::StackLimit(Item.Kind) &&
-                                (Item.Cell==Grid::HotbarCell || Grid::CanPlace(Pack,Item,Item.Cell,Item.Id));
+                                (Item.Cell==Grid::HotbarCell || Grid::CanPlace(Pack,Item,Item.Cell,Item.Id,PC->FieldPackCells()));
                             Ids.Add(Item.Id);
                         }
                         Passed&=PlateStacks==4 && bHotbarOrvex && bHotbarGrenade;
                         UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT choice=%d primary=%d sidearm=%d reserves=%d/%d plates=%d stacks=%d cells=%d/%d ok=%d"),
                             Pick,int32(P->DesignIndex()),int32(P->SidearmDesign),PC->FieldReserve(Pair.Primary),PC->FieldReserve(Pair.Sidearm),
                             Grid::Units(Pack,PryorsTrade::Plate),PlateStacks,
-                            Grid::Used(Pack),Grid::Capacity,int32(Passed));
+                            Grid::Used(Pack),PC->FieldPackCells(),int32(Passed));
                     }
                     for (int32 D=0;D<Shipyard::Count;++D) Passed&=TestedDesigns.Contains(D);
                     if (Passed) { CheckingDraw=true; return; }

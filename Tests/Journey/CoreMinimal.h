@@ -16,7 +16,7 @@
 #define UTF8_TO_TCHAR(x) (x)
 #define MoveTemp(x) std::move(x)
 using uint8=uint8_t;
-using uint32=uint32_t;
+using uint32=uint32_t; using uint64=std::uint64_t;
 using int32=int32_t;
 using int64=int64_t;
 using TCHAR=char;
@@ -78,6 +78,8 @@ template<class T> struct TArray:std::vector<T>
     T& Add_GetRef(const T& item){this->push_back(item);return this->back();}
     T& Add_GetRef(T&& item){this->push_back(std::move(item));return this->back();}
     void RemoveAt(int i){this->erase(this->begin()+i);}
+    template<class F> void StableSort(F f) { std::stable_sort(this->begin(),this->end(),f); }
+    template<class F> TArray FilterByPredicate(F f) const { TArray Out; for(const auto& V:*this) if(f(V)) Out.Add(V); return Out; }
     void Reset(){this->clear();}
     void SetNumZeroed(int n){this->resize(n);}
     template<class P> int IndexOfByPredicate(P p) const {

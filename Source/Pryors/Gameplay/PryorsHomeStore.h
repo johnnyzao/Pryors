@@ -2,7 +2,7 @@
 
 #include "PryorsCity.h"
 
-// Objects kept at home: 60 spaces in the lockers and the backpack for the next visit. Practice only for now.
+// Objects kept at home: 60 spaces in the lockers and the backpack for the next visit, with the spaces of its level. Practice only for now.
 namespace PryorsHomeStore
 {
     using FItems=TArray<FPryorsFieldItem>;

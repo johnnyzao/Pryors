@@ -50,6 +50,18 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         return;
     }
     const int32 Balance=Wallet.Credits;
+    if (bFieldReady)
+    {
+        // A smaller backpack, or none, has to hold what is being carried.
+        Kit Trial=Wallet;
+        auto Carried=FieldPack;
+        if (Order(Trial,Id,Goods().Load(),Store,true)==Ok && Trial.Capacity()<Wallet.Capacity() &&
+            !PryorsFieldGrid::Repack(Carried,Trial.Capacity()))
+        {
+            CityNotice(TEXT("Backpack full"),true);
+            return;
+        }
+    }
     const auto Result=Order(Wallet,Id,Goods().Load(),Store,bFieldReady);
     if (Result!=Ok) { CityNotice(Refusal(Result),true); return; }
     if (bFieldReady)

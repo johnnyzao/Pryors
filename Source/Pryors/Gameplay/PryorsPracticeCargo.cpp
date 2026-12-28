@@ -37,7 +37,7 @@ namespace PryorsPracticeCargo
 
     static int32 Price(const FPryorsFieldItem& Item)
     {
-        if (Item.bPersonal || Item.Cell>=PryorsFieldGrid::Capacity ||
+        if (Item.bPersonal || Item.Cell>=PryorsFieldGrid::PackLimit ||
             (Item.Kind!=CrateKind && Item.Kind!=GoldKind)) return 0;
         return PryorsFieldGrid::SaleValue(Item);
     }

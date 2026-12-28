@@ -1048,7 +1048,7 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             }
             if (Step==2)
             {
-                if (Runner.ReloadUntil>0 || Runner.Ammo()!=30 || Spare>=120 || Extra!=StackLimit(Bought)) return;
+                if (Runner.ReloadUntil>0 || Runner.Ammo()!=30 || Spare>=120 || Extra!=BoxUnits(Bought)) return;
                 UE_LOG(LogTemp,Display,TEXT("ALPHA_NET reload loaded=%d spare=%d bought=%d"),Runner.Ammo(),Spare,Extra);
                 ++Step;
             }

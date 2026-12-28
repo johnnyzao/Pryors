@@ -131,7 +131,7 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
         bHome ? Say(Owner.State==EOwner::Driving ? TEXT("The owner is on the street") : Owner.State==EOwner::Here ? TEXT("The owner is here") : TEXT("The owner is down")) :
         !First ? Say(TEXT("The owner knows nothing")) : Raid.CalledAt()<0 ? Say(TEXT("The owner knows, but the gate is shut")) : Say(TEXT("The owner arrives in"))+TEXT(" ")+Clock(In),
         bHome ? (Owner.State==EOwner::Down ? Sea : Alarm) : First ? Alarm : Paper);
-    Line(Say(TEXT("Backpack"))+FString::Printf(TEXT("  %d / %d"),PryorsFieldGrid::Used(Haul.Pack),PryorsFieldGrid::Capacity)+TEXT("     ")+
+    Line(Say(TEXT("Backpack"))+FString::Printf(TEXT("  %d / %d"),PryorsFieldGrid::Used(Haul.Pack),Haul.PackCells)+TEXT("     ")+
         Say(TEXT("Car"))+FString::Printf(TEXT("  %d / %d"),PryorsFieldGrid::Used(Haul.Boot),PryorsFieldGrid::Capacity),Paper);
     if (Raid.bKey) Line(Say(TEXT("With the key copy")),Sea);
     if (!Raid.Powered()) Line(Say(TEXT("No power for"))+TEXT(" ")+Clock(Raid.CutAt+PowerSeconds-Raid.Now),Haze);

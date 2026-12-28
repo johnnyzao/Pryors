@@ -4,7 +4,7 @@
 #include "Plantation/PryorsPlantationRules.h"
 #include "PryorsNeighbourhoodPlan.h"
 
-// What lies in a test plot and what a raider carries away: a backpack and a car boot of 30 spaces each.
+// What lies in a test plot and what a raider carries away: the backpack worn and a car boot of 30 spaces.
 // Only what fits goes (approved by the player on 2026-12-24). No world and no money of the profile in here.
 namespace PryorsRaidLoot
 {
@@ -32,7 +32,7 @@ namespace PryorsRaidLoot
         return Value*Item.Count/(Look.Width*Look.Height);
     }
     // Open stacks first, then a free place. All of it or nothing.
-    inline bool Put(FItems& To,FPryorsFieldItem Item)
+    inline bool Put(FItems& To,FPryorsFieldItem Item,int32 Cells=Capacity)
     {
         FItems Next=To;
         for (int32 Stack;Item.Count>0 && (Stack=FindStack(Next,Item))!=INDEX_NONE;)
@@ -46,13 +46,13 @@ namespace PryorsRaidLoot
         {
             Item.Id=1;
             for (const auto& Each : Next) Item.Id=FMath::Max(Item.Id,Each.Id+1);
-            if (!Insert(Next,Item)) return false;
+            if (!Insert(Next,Item,INDEX_NONE,Cells)) return false;
         }
         To=MoveTemp(Next);
         return true;
     }
     // The best thing for its size that still fits, or none. The tools of the raider stay on the raider.
-    inline int32 Best(const FItems& From,const FItems& To,bool bKeepTools=false)
+    inline int32 Best(const FItems& From,const FItems& To,bool bKeepTools=false,int32 Cells=Capacity)
     {
         int32 Found=INDEX_NONE;
         for (int32 I=0;I<From.Num();++I)
@@ -60,14 +60,14 @@ namespace PryorsRaidLoot
             if (bKeepTools && IsHackTool(From[I].Kind)) continue;
             if (Found!=INDEX_NONE && Worth(From[I])<=Worth(From[Found])) continue;
             FItems Try=To;
-            if (Put(Try,From[I])) Found=I;
+            if (Put(Try,From[I],Cells)) Found=I;
         }
         return Found;
     }
-    inline bool Move(FItems& From,FItems& To,bool bKeepTools=false,uint8* MovedKind=nullptr)
+    inline bool Move(FItems& From,FItems& To,bool bKeepTools=false,uint8* MovedKind=nullptr,int32 Cells=Capacity)
     {
-        const int32 Found=Best(From,To,bKeepTools);
-        if (Found==INDEX_NONE || !Put(To,From[Found])) return false;
+        const int32 Found=Best(From,To,bKeepTools,Cells);
+        if (Found==INDEX_NONE || !Put(To,From[Found],Cells)) return false;
         if (MovedKind) *MovedKind=From[Found].Kind;
         From.RemoveAt(Found);
         return true;
@@ -83,6 +83,8 @@ namespace PryorsRaidLoot
         TArray<FPlace> Places;
         PryorsPlantation::State Plantation;
         FItems Pack,Boot;
+        // Spaces of the backpack worn, set after Begin.
+        int32 PackCells=Capacity;
         float PlantStep=1;
 
         void Begin(int32 Kind,const PryorsNeighbourhoodPlan::FHome* Layout=nullptr)
@@ -92,7 +94,7 @@ namespace PryorsRaidLoot
             // On loan, and in the backpack like any other tool.
             Put(Pack,Make(Terminal));
             const auto Gun=[](int32 Design,uint8 Rarity) { return Make(uint8(WeaponBase+Design),1,Rarity); };
-            const auto Ammo=[](EAmmo Which) { return Make(AmmoBase+Which,StackLimit(AmmoBase+Which)); };
+            const auto Ammo=[](EAmmo Which) { return Make(AmmoBase+Which,BoxUnits(AmmoBase+Which)); };
             const auto Place=[&](double X,double Y,FItems Items) { Places.Add({FVector(X,Y,1),1,false,MoveTemp(Items)}); };
             // Lockers of the storage room, workbench, tool chest of the garage and shelves of the supplies room.
             if (Kind==0)
@@ -147,15 +149,15 @@ namespace PryorsRaidLoot
         // The bags drawn on the shelf are the ones still there.
         void Count() { Plantation.Bags=0; for (const auto& Each : Places) if (Each.bBelow) for (const auto& Item : Each.Items) Plantation.Bags+=Item.Count; }
         bool Ripe(int32 Pot) const { return Pot<PryorsPlantation::PotCount(Plantation) && Plantation.Pots[Pot].Ready && Plantation.Pots[Pot].Ready<=Plantation.Now; }
-        bool Grab(int32 Place,uint8* MovedKind=nullptr) { const bool bDone=Move(Places[Place].Items,Pack,false,MovedKind); Count(); return bDone; }
+        bool Grab(int32 Place,uint8* MovedKind=nullptr) { const bool bDone=Move(Places[Place].Items,Pack,false,MovedKind,PackCells); Count(); return bDone; }
         bool Harvest(int32 Pot)
         {
-            if (!Ripe(Pot) || !Put(Pack,Make(PryorsTrade::Cocaine,BagsPerPlant))) return false;
+            if (!Ripe(Pot) || !Put(Pack,Make(PryorsTrade::Cocaine,BagsPerPlant),PackCells)) return false;
             ++Plantation.Pots[Pot].Harvests;
             Plantation.Pots[Pot].Ready=Plantation.Now+PryorsPlantation::GrowthSeconds(Plantation);
             return true;
         }
-        bool CanHarvest() const { FItems Try=Pack; return Put(Try,Make(PryorsTrade::Cocaine,BagsPerPlant)); }
+        bool CanHarvest() const { FItems Try=Pack; return Put(Try,Make(PryorsTrade::Cocaine,BagsPerPlant),PackCells); }
         bool Has(uint8 Tool) const { return Units(Pack,Tool)>0; }
         // Something besides the tools.
         bool Carries() const { return Pack.ContainsByPredicate([](const FPryorsFieldItem& Each) { return !IsHackTool(Each.Kind); }); }

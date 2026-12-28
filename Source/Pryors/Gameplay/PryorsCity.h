@@ -78,7 +78,7 @@ namespace PryorsCity
         int32 HouseChoice() const { return House-1; }
         int32 HouseTier() const { return House==5 ? 2 : HouseChoice(); }
         int32 HomeLimit() const { return House ? PryorsTrade::Limit : Basement; }
-        // Objects at home (PryorsHomeStore.h): two halves of the storage and the backpack for the next visit, 30 spaces each.
+        // Objects at home (PryorsHomeStore.h): two halves of the storage and the backpack for the next visit: 30 spaces each half, 18 to 54 the backpack.
         static constexpr int32 RoomCount=3, Backpack=2;
         TArray<FPryorsFieldItem> Rooms[RoomCount];
         FSecurity Security;
@@ -89,7 +89,7 @@ namespace PryorsCity
         // Outer doors left open, one bit for each (PryorsHomeDoors.h).
         uint32 Doors=0;
         // Longest text of a profile. The file holds two of them while a payment is pending.
-        static constexpr int32 TextMost=1600, FileMost=4096;
+        static constexpr int32 TextMost=2400, FileMost=6144;
         bool Load();
         bool Decode(const FString& Data);
         FString Encode() const;

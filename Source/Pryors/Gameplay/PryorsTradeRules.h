@@ -26,7 +26,12 @@ namespace PryorsTrade
     constexpr int FirstStock=RetiredRadio;
     constexpr int Price[Count]={0,1200,5000,9000,15000,40000,0,7500,10000,15000,40000,
                                 0,0,750,0,0,0,350,180,180,25000,150};
+    // A trunk, a locker and a drawer have this many spaces.
     constexpr int BackpackCells=30;
+    // Spaces with no backpack and with each of the five levels, always whole rows of six.
+    constexpr int PackSpaces[]={18,24,30,36,42,54};
+    constexpr int PackCells(int Pack) { return PackSpaces[Pack>=Duffel1 && Pack<=Duffel5 ? Pack : 0]; }
+    constexpr int MostPackCells=PackCells(Duffel5);
     constexpr int Size[]={1,1,2,1,0,1,2,1,1,2,1};
     static_assert(sizeof(Size)/sizeof(Size[0])==Count-FirstStock);
     // Cocaine: the approved Back of the hand gesture lasts 3.2 s while running; the sprint boost lasts 10 s.
@@ -39,7 +44,8 @@ namespace PryorsTrade
     {
         return Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
     }
-    // Each live counter holds a full grid plus quick slots. Retired slots still decode for refunds.
+    // Each live counter holds 30 spaces plus quick slots. Past that the shop answers that the backpack is full.
+    // Retired slots still decode for refunds.
     constexpr int Offsets[]={0,4,8,14,18,22,26,32,41,49,54,62};
     constexpr int StockBits=Offsets[Count-FirstStock];
     constexpr uint64_t WideFlag=uint64_t(1)<<StockBits;
@@ -105,7 +111,7 @@ namespace PryorsTrade
         int Credits=0,Owned=0,Pack=0,Vest=0;
         uint64_t Carry=0,Reserve=0;
         constexpr bool Has(int Id) const { return Wear(Id) && (Owned & (1<<Id)); }
-        constexpr int Capacity() const { return BackpackCells; }
+        constexpr int Capacity() const { return PackCells(Pack); }
         constexpr int Used() const
         {
             int Total=0;
@@ -123,7 +129,7 @@ namespace PryorsTrade
             constexpr int Keys[]={5,2,3};
             for (int Key : Keys)
             {
-                if (Plan.Remaining<=BackpackCells) break;
+                if (Plan.Remaining<=Capacity()) break;
                 if ((Key==5 && Pack!=Duffel5) || (Key==2 && !Pack) || (Key==3 && Pack<Duffel3)) continue;
                 for (int Id : Priority)
                 {
@@ -145,7 +151,9 @@ namespace PryorsTrade
                 (Vest && (Vest<Harbor || Vest>Riverside || !Has(Vest)))) return false;
             for (int I=FirstStock;I<Count;++I)
                 if (!Valid(I) && (Amount(Carry,I) || Amount(Reserve,I))) return false;
-            return RestoreQuickSlots().Remaining<=Capacity();
+            // Accounts saved when every level had 30 spaces may hold more than their backpack now takes. They stay valid,
+            // and nothing else goes in until there is room.
+            return RestoreQuickSlots().Remaining<=MostPackCells;
         }
     };
     // Keep saved IDs stable. Move only excess cargo to reserve when the old bonus slot disappears.
@@ -155,10 +163,10 @@ namespace PryorsTrade
         K.Owned=(K.Owned & ~(1<<RetiredVest)) | (1<<Harbor);
         if (K.Vest!=RetiredVest) return;
         K.Vest=Harbor;
-        if (K.Pack<0 || K.Pack>Duffel5 || K.Used()!=K.Capacity()+1) return;
-        for (int Id=Count-1;Id>=FirstStock && K.Used()>K.Capacity();--Id)
+        if (K.Pack<0 || K.Pack>Duffel5 || K.Used()!=BackpackCells+1) return;
+        for (int Id=Count-1;Id>=FirstStock && K.Used()>BackpackCells;--Id)
         {
-            while (Amount(K.Carry,Id) && K.Used()>K.Capacity())
+            while (Amount(K.Carry,Id) && K.Used()>BackpackCells)
             {
                 if (Amount(K.Reserve,Id)==StockMask(Id)) return;
                 K.Carry-=Unit(Id);

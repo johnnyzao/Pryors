@@ -140,7 +140,7 @@ void Shops()
             for(auto offer:offers) if(offer.Kind==kind && offer.Rarity==rarity)
             {
                 ++found;
-                CHECK(offer.Price==cost && offer.Units==(IsAmmo(kind)?StackLimit(kind):1));
+                CHECK(offer.Price==cost && offer.Units==(IsAmmo(kind)?BoxUnits(kind):1));
             }
             CHECK(found==int(cost>0));
             expected+=int(cost>0);
@@ -224,10 +224,10 @@ void Shops()
     {
         p.Pack.Reset();
         int before=p.Credits;
-        CHECK(Buy(p,Legal,{k,Uncommon,StackLimit(k),200})==EResult::Ok);
-        CHECK(Units(p.Pack,k)==StackLimit(k) && p.Credits==before-200);
-        CHECK(TakeUnits(p.Pack,k,7)==7 && Units(p.Pack,k)==StackLimit(k)-7);
-        CHECK(TakeUnits(p.Pack,k,500)==StackLimit(k)-7 && p.Pack.IsEmpty());
+        CHECK(Buy(p,Legal,{k,Uncommon,BoxUnits(k),200})==EResult::Ok);
+        CHECK(Units(p.Pack,k)==BoxUnits(k) && p.Credits==before-200);
+        CHECK(TakeUnits(p.Pack,k,7)==7 && Units(p.Pack,k)==BoxUnits(k)-7);
+        CHECK(TakeUnits(p.Pack,k,500)==BoxUnits(k)-7 && p.Pack.IsEmpty());
     }
 }
 

@@ -187,7 +187,7 @@ void APryorsPlayerController::DeliverReservedPicks(APryorsCharacter& Runner)
     VaultPicks=0;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !PryorsRoles::CanRob(Runner) || !PryorsFieldGrid::AddUnits(
-        FieldPack,BayHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();}))
+        FieldPack,BayHeists::PickKind,Count,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells()))
         Wallet.MissionPicks+=Count;
     Statement(Wallet.Encode(),PryorsVault::Delivered,0);
 }
@@ -361,7 +361,7 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
         const auto Fit=[&](uint8 Kind,int32 Available)
         {
             int32 Taken=0;
-            while (Taken<Available && PryorsFieldGrid::Insert(Grid,{TemporaryId--,Kind,0,true})) ++Taken;
+            while (Taken<Available && PryorsFieldGrid::Insert(Grid,{TemporaryId--,Kind,0,true},INDEX_NONE,PC->FieldPackCells())) ++Taken;
             return Taken;
         };
         const int32 W=Fit(PryorsFieldGrid::Watch,Box->Contents.Watches);

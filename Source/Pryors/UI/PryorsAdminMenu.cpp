@@ -278,11 +278,11 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (const int32 Amount : {5000, 10000, PryorsFieldGrid::CashStack})
         Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
 
-    // Ammunition: one full stack of each calibre, straight from the field inventory table.
+    // Ammunition: one box of each calibre, straight from the field inventory table.
     for (int32 Id = 0; Id < PryorsFieldGrid::AmmoCount; ++Id)
     {
         const uint8 Kind = uint8(PryorsFieldGrid::AmmoBase + Id);
-        Items.Add({PryorsFieldGrid::Describe(Kind).Name, FString::Printf(TEXT("Ammunition · ×%d"), PryorsFieldGrid::StackLimit(Kind)),
+        Items.Add({PryorsFieldGrid::Describe(Kind).Name, FString::Printf(TEXT("Ammunition · ×%d"), PryorsFieldGrid::BoxUnits(Kind)),
             {}, Gear, AmmoStack, Id});
     }
 

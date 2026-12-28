@@ -75,10 +75,10 @@ namespace
     }
 
     // Whether AddUnits would succeed, tried on a copy with ids that never leave it.
-    bool FitsUnits(TArray<FPryorsFieldItem> Pack,uint8 Kind,int32 Count,bool bPersonal)
+    bool FitsUnits(TArray<FPryorsFieldItem> Pack,uint8 Kind,int32 Count,bool bPersonal,int32 Cells)
     {
         int32 Id=MissionId;
-        return AddUnits(Pack,Kind,Count,bPersonal,[&Id]{return --Id;});
+        return AddUnits(Pack,Kind,Count,bPersonal,[&Id]{return --Id;},Cells);
     }
 
     TArray<FPryorsFieldItem>* Stock(AActor* Source)
@@ -88,10 +88,10 @@ namespace
         return nullptr;
     }
 
-    void SyncCase(TArray<FPryorsFieldItem>& Grid,bool bHasCase)
+    void SyncCase(TArray<FPryorsFieldItem>& Grid,bool bHasCase,int32 Cells=Capacity)
     {
         if (!bHasCase) Remove(Grid,MissionId);
-        else if (!Find(Grid,MissionId)) Insert(Grid,{MissionId,Case,0,false});
+        else if (!Find(Grid,MissionId)) Insert(Grid,{MissionId,Case,0,false},INDEX_NONE,Cells);
     }
 
     void GiveTestZoneGrenades(UWorld& World,TArray<FPryorsFieldItem>& Pack)
@@ -128,7 +128,7 @@ namespace
         return 100 + int32(Kind);
     }
 
-    void SortTestZonePack(TArray<FPryorsFieldItem>& Pack,int32 PrimaryDesign)
+    void SortTestZonePack(TArray<FPryorsFieldItem>& Pack,int32 PrimaryDesign,int32 Cells)
     {
         const uint8 PrimaryAmmo=AmmoOf(PrimaryDesign);
         TArray<FPryorsFieldItem> Sorted,Bag;
@@ -144,7 +144,7 @@ namespace
             return A.Count>B.Count;
         });
         for (auto& Item : Bag)
-            if (!Insert(Sorted,Item)) return;
+            if (!Insert(Sorted,Item,INDEX_NONE,Cells)) return;
         Pack=MoveTemp(Sorted);
     }
 
@@ -376,6 +376,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
 
     // Stage against the actual entry pack. Keep grenade stacks, supplies, vest and shortcut IDs.
     const auto Pair=Kits::Choices[Choice];
+    const int32 Cells=FieldPackCells();
     auto Gear=FieldEquipment;
     auto Pack=FieldPack;
     auto Carry=Wallet.Carry;
@@ -386,7 +387,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
         const int32 Target=Kits::SupplyCount(Kind);
         const int32 Missing=Target-Units(Pack,Kind);
         const bool Trial=PryorsTrade::TrialKit(Kind);
-        if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate))) return false;
+        if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate,Cells))) return false;
         if (!Trial) Carry=Carry-PryorsTrade::Unit(Kind)*PryorsTrade::Amount(Carry,Kind)+PryorsTrade::Unit(Kind)*Target;
     }
     // Every kit carries a full stack of each grenade, online rooms included. Stacks already in the pack are topped up.
@@ -394,7 +395,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     {
         const uint8 Kind=uint8(UtilityBase+Type);
         const int32 Missing=Kits::SupplyCount(Kind)-Units(Pack,Kind);
-        if (Missing>0 && !AddUnits(Pack,Kind,Missing,true,Allocate)) return false;
+        if (Missing>0 && !AddUnits(Pack,Kind,Missing,true,Allocate,Cells)) return false;
     }
     for (int32 Slot=0;Slot<2;++Slot)
     {
@@ -403,7 +404,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
         if (!Weapon || Weapon->Cell!=Slot || !IsWeapon(Weapon->Kind)) return false;
         Weapon->Kind=uint8(WeaponBase+Design);
         Weapon->Loaded=INDEX_NONE;
-        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),true,Allocate)) return false;
+        if (!AddUnits(Pack,AmmoOf(Design),Kits::Reserve(Design),true,Allocate,Cells)) return false;
     }
     FieldEquipment=MoveTemp(Gear);
     FieldPack=MoveTemp(Pack);
@@ -431,7 +432,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
             for (auto& Entry : FieldPack) if (Entry.Id==Item->Id) Entry.Cell=HotbarCell;
         }
     }
-    SortTestZonePack(FieldPack,Pair.Primary);
+    SortTestZonePack(FieldPack,Pair.Primary,Cells);
     Runner.ForceNetUpdate();
     ForceNetUpdate();
     return true;
@@ -479,7 +480,7 @@ bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 D
         Grade(Next);
         Next.Cell=IsPistol(Kind) ? 1 : 0;
         auto* Old=FieldEquipment.FindByPredicate([&](const FPryorsFieldItem& Item){return Item.Cell==Next.Cell;});
-        if (Old && !Insert(Pack,*Old))
+        if (Old && !Insert(Pack,*Old,INDEX_NONE,FieldPackCells()))
         {
             // Change only a personal admin model in place, never overwrite loot.
             if (!AdminMode() || Same(*Old) || !Old->bPersonal || !IsWeapon(Old->Kind) || Find(FieldPack,Next.Id)) return false;
@@ -577,13 +578,15 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game) return;
-    const int32 Slots=HotbarSize(Wallet.Pack);
+    const int32 Slots=HotbarSize(Wallet.Pack),Cells=FieldPackCells();
+    // A smaller backpack closes up. What still does not fit stays below, to be used, moved or dropped.
+    Repack(FieldPack,Cells);
     // When downsizing, keep occupied keys reachable until their stacks fit again.
     for (int32 I=FieldShortcuts.Num()-1;I>=Slots;--I)
     {
         if (auto* Held=Find(FieldPack,FieldShortcuts[I]); Held && Held->Cell==HotbarCell)
         {
-            const int32 Free=FirstFit(FieldPack,*Held,Held->Id);
+            const int32 Free=FirstFit(FieldPack,*Held,Held->Id,Cells);
             if (Free==INDEX_NONE) break;
             Held->Cell=uint8(Free);
         }
@@ -613,10 +616,10 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
                 continue;
             }
             Extra.Id=1;
-            if (FirstFit(FieldPack,Extra)==INDEX_NONE) break;
+            if (FirstFit(FieldPack,Extra,0,Cells)==INDEX_NONE) break;
             Extra=NewItem(*Game,Kind,true);
             Extra.Count=FMath::Min(Count-Present,StackLimit(Kind));
-            Insert(FieldPack,Extra);
+            Insert(FieldPack,Extra,INDEX_NONE,Cells);
             Present+=Extra.Count;
         }
     };
@@ -624,7 +627,7 @@ void APryorsPlayerController::SyncFieldPack(APryorsCharacter& Runner)
         if (PryorsTrade::Valid(Kind)) Sync(Kind,PryorsTrade::Amount(Wallet.Carry,Kind));
     Sync(Watch,Watches);
     Sync(Silk,Cloth);
-    SyncCase(FieldPack,Runner.HasCase());
+    SyncCase(FieldPack,Runner.HasCase(),Cells);
 }
 
 bool APryorsCar::AllowsStorage(const APryorsCharacter& Runner) const
@@ -788,9 +791,12 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
         return FieldEquipment.ContainsByPredicate([&](const FPryorsFieldItem& Item)
             { return Item.Cell==Cell && Items.Contains(Item.Id); });
     };
+    // Without the backpack only the 18 spaces of the pockets are left, so what is not sold has to fit there.
+    const int32 Cells=PryorsTrade::PackCells(Wallet.Pack && Items.Contains(-Wallet.Pack) ? 0 : Wallet.Pack);
+    if (Cells<FieldPackCells() && !Repack(Pack,Cells)) { CityNotice(TEXT("Backpack full"),true); return; }
     if (SoldMount(PouchMount))
     {
-        for (const auto& Item : Pouch) if (!Insert(Pack,Item)) { CityNotice(TEXT("Backpack full"),true); return; }
+        for (const auto& Item : Pouch) if (!Insert(Pack,Item,INDEX_NONE,Cells)) { CityNotice(TEXT("Backpack full"),true); return; }
         Pouch.Reset();
     }
     const bool SoldVest=SoldMount(2);
@@ -1046,7 +1052,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
 
 bool APryorsPlayerController::FieldFitsCase() const
 {
-    return !bFieldReady || FirstFit(FieldPack,{MissionId,Case,0,false},MissionId)!=INDEX_NONE;
+    return !bFieldReady || FirstFit(FieldPack,{MissionId,Case,0,false},MissionId,FieldPackCells())!=INDEX_NONE;
 }
 
 bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
@@ -1056,9 +1062,9 @@ bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
     {
         auto Trial=Wallet;
         Trial.Carry+=PryorsTrade::Unit(Kind);
-        return Trial.Used()+Goods().Load()<=Capacity;
+        return Trial.Used()+Goods().Load()<=Trial.Capacity();
     }
-    return FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE || FirstFit(FieldPack,{1,Kind,0,true})!=INDEX_NONE;
+    return FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE || FirstFit(FieldPack,{1,Kind,0,true},0,FieldPackCells())!=INDEX_NONE;
 }
 
 bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
@@ -1150,7 +1156,7 @@ bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
-    if (!Game || !AddUnits(FieldPack,Kind,1,bTopUpKit,[Game]{return Game->AllocateFieldItem();})) return false;
+    if (!Game || !AddUnits(FieldPack,Kind,1,bTopUpKit,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
 }
@@ -1165,8 +1171,8 @@ bool APryorsPlayerController::GrantMissionPicks(int32 Count)
 bool APryorsPlayerController::GrantFieldCash(int32 Amount)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-    if (!Game || !bFieldReady || Amount>CashStack*Capacity ||
-        !AddUnits(FieldPack,Cash,Amount,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    if (!Game || !bFieldReady || Amount>CashStack*FieldPackCells() ||
+        !AddUnits(FieldPack,Cash,Amount,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
 }
@@ -1176,7 +1182,7 @@ bool APryorsPlayerController::GrantFieldAmmo(int32 Ammo)
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !bFieldReady || Ammo<0 || Ammo>=AmmoCount) return false;
     const uint8 Kind=uint8(AmmoBase+Ammo);
-    if (!AddUnits(FieldPack,Kind,StackLimit(Kind),false,[Game]{return Game->AllocateFieldItem();})) return false;
+    if (!AddUnits(FieldPack,Kind,BoxUnits(Kind),false,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
 }
@@ -1188,7 +1194,7 @@ bool APryorsPlayerController::BuyTestZoneAmmo(int32 Ammo)
     if (HasAuthority()) return GrantFieldAmmo(Ammo);
     // The server decides. A guest already knows when the stack cannot fit.
     const uint8 Kind=uint8(AmmoBase+Ammo);
-    if (!FitsUnits(FieldPack,Kind,StackLimit(Kind),false)) return false;
+    if (!FitsUnits(FieldPack,Kind,BoxUnits(Kind),false,FieldPackCells())) return false;
     ServerTestZoneAmmo(Ammo);
     return true;
 }
@@ -1202,12 +1208,12 @@ bool APryorsPlayerController::BuyTestZoneGrenades(int32 Type)
     const bool bTopUpKit=FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;
     if (!HasAuthority())
     {
-        if (!FitsUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit)) return false;
+        if (!FitsUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit,FieldPackCells())) return false;
         ServerTestZoneGrenades(Type);
         return true;
     }
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
-    if (!Game || !AddUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit,[Game]{return Game->AllocateFieldItem();})) return false;
+    if (!Game || !AddUnits(FieldPack,Kind,StackLimit(Kind),bTopUpKit,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
 }
@@ -1268,7 +1274,7 @@ void APryorsPlayerController::RestockFieldAmmo()
     {
         if (!IsWeapon(Item.Kind)) continue;
         const uint8 Kind=AmmoOf(Item.Kind-WeaponBase);
-        AddUnits(FieldPack,Kind,StackLimit(Kind)-FieldReserve(Item.Kind-WeaponBase),true,[Game]{return Game->AllocateFieldItem();});
+        AddUnits(FieldPack,Kind,BoxUnits(Kind)-FieldReserve(Item.Kind-WeaponBase),true,[Game]{return Game->AllocateFieldItem();},FieldPackCells());
     }
     ForceNetUpdate();
 }
@@ -1287,7 +1293,7 @@ bool APryorsPlayerController::TakeHome(APryorsCharacter& Runner,bool bMove,bool 
     // The rounds every visit starts with are free, so only the others are kept.
     int32 Free[AmmoCount]={};
     if (const auto* Identity=Runner.GetPlayerState<APryorsPlayerState>(); Identity && Identity->Profile!=PryorsCity::Civil)
-        for (const uint8 Design : {StartRifle,StartPistol}) Free[AmmoOf(Design)-AmmoBase]+=StackLimit(AmmoOf(Design));
+        for (const uint8 Design : {StartRifle,StartPistol}) Free[AmmoOf(Design)-AmmoBase]+=BoxUnits(AmmoOf(Design));
     auto Home=Wallet;
     TMap<int32,int32> Taken;
     bool bVest=false;
@@ -1342,10 +1348,10 @@ bool APryorsPlayerController::OpenHomePack(bool bHardcore)
     Packed.RemoveAll([&](const FPryorsFieldItem& Item)
     {
         if (StackLimit(Item.Kind)>1)
-            return AddUnits(FieldPack,Item.Kind,Item.Count,false,[Game]{return Game->AllocateFieldItem();});
+            return AddUnits(FieldPack,Item.Kind,Item.Count,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells());
         auto Out=Item;
         Out.Id=Game->AllocateFieldItem();
-        return Insert(FieldPack,Out);
+        return Insert(FieldPack,Out,INDEX_NONE,FieldPackCells());
     });
     // From here on these objects are at risk like any other. Saved at once, so they are never in two places.
     if (Packed.Num()!=Before)
@@ -1366,7 +1372,7 @@ bool APryorsPlayerController::GrantFieldPouch(int32 Pouch)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game || !bFieldReady || Pouch<0 || Pouch>=PouchCount) return false;
-    if (!AddUnits(FieldPack,uint8(PouchBase+Pouch),1,false,[Game]{return Game->AllocateFieldItem();})) return false;
+    if (!AddUnits(FieldPack,uint8(PouchBase+Pouch),1,false,[Game]{return Game->AllocateFieldItem();},FieldPackCells())) return false;
     ForceNetUpdate();
     return true;
 }
@@ -1375,6 +1381,12 @@ int32 APryorsPlayerController::FieldPouchSpaces() const
 {
     const auto* Worn=FieldEquipment.FindByPredicate([](const FPryorsFieldItem& Item){ return IsPouch(Item.Kind); });
     return Worn ? PouchSpaces(Worn->Kind) : 0;
+}
+
+int32 APryorsPlayerController::FieldPackCells() const
+{
+    const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    return PryorsTrade::PackCells(HasAuthority() ? Wallet.Pack : Identity ? Identity->MarketPack : 0);
 }
 
 // The pouch is a row of spaces, limited by the pouch worn. What is inside belongs to the pouch, not to the wallet.
@@ -1444,15 +1456,6 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
     TArray<FPryorsFieldItem> Loss;
     for (const auto& Item : FieldPack)
         if (Item.Kind!=Case && (!Item.bPersonal || bDeath)) Loss.Add_GetRef(Item).bPersonal=false;
-    TArray<FPryorsFieldItem> Overflow;
-    for (auto& Drop : Loss)
-    {
-        if (Drop.Cell!=HotbarCell) continue;
-        const int32 Free=FirstFit(Loss,Drop,Drop.Id);
-        if (Free!=INDEX_NONE) Drop.Cell=uint8(Free);
-        else Insert(Overflow,Drop);
-    }
-    Loss.RemoveAll([](const auto& Drop){return Drop.Cell==HotbarCell;});
     if (bDeath)
     {
         // Seizure takes the backpack. Only a fatal drop also takes worn gear.
@@ -1475,8 +1478,24 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
             FPryorsFieldItem Dropped=Item;
             Dropped.bPersonal=false;
             if (Runner && IsVest(Item.Kind)) Dropped.StoredArmor=Runner->Armor;
-            if (!Insert(Loss,Dropped)) Insert(Overflow,Dropped);
+            Dropped.Cell=HotbarCell;
+            Loss.Add(Dropped);
         }
+    // A bag on the ground has 30 spaces, fewer than a large backpack. What keeps its place goes in the first one, then
+    // the largest, with as many bags as it takes. Nothing is lost.
+    TArray<TArray<FPryorsFieldItem>> Bags;
+    Bags.AddDefaulted();
+    TArray<FPryorsFieldItem> Loose;
+    for (const auto& Item : Loss)
+        if (Item.Cell==HotbarCell || !Insert(Bags[0],Item,Item.Cell)) Loose.Add(Item);
+    const auto Area=[](const FPryorsFieldItem& Item) { const auto Shape=Describe(Item.Kind); return Shape.Width*Shape.Height; };
+    Loose.StableSort([&](const FPryorsFieldItem& A,const FPryorsFieldItem& B) { return Area(A)>Area(B); });
+    for (const auto& Item : Loose)
+    {
+        bool bIn=false;
+        for (int32 I=0;I<Bags.Num() && !bIn;++I) bIn=Insert(Bags[I],Item);
+        if (!bIn) Insert(Bags.AddDefaulted_GetRef(),Item);
+    }
     if (bDrop && Runner && !Loss.IsEmpty())
     {
         const FVector Origin=Runner->GetActorLocation();
@@ -1484,16 +1503,14 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         FHitResult Floor;
         if (GetWorld()->LineTraceSingleByChannel(Floor,Origin,Origin-FVector(0,0,10000),ECC_WorldStatic,Trace))
         {
-            APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,Floor.ImpactPoint,
-                PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Loss,
-                FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
-            if (!Overflow.IsEmpty())
-                APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,Floor.ImpactPoint+FVector(45,0,0),
-                    PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Overflow,
+            // Side by side: 0, 45, -45, 90 cm.
+            for (int32 I=0;I<Bags.Num();++I)
+                APryorsFieldCache::Create(*GetWorld(),APryorsFieldCache::Person,Floor.ImpactPoint+FVector((I%2 ? 45 : -45)*((I+1)/2),0,0),
+                    PlayerState ? PlayerState->GetPlayerName() : TEXT("Operator"),Bags[I],
                     FRotationMatrix::MakeFromZX(Floor.ImpactNormal,Runner->GetActorForwardVector()).Rotator());
         }
     }
-    for (int32& Key : FieldShortcuts) if (Find(Loss,Key) || Find(Overflow,Key)) Key=0;
+    for (int32& Key : FieldShortcuts) if (Find(Loss,Key)) Key=0;
     // A sale or a new job takes the goods, not the ammunition or a spare pouch. Only a knockout drops them.
     FieldPack.RemoveAll([bDrop](const FPryorsFieldItem& Item)
         { return !Item.bPersonal && (bDrop || (!IsAmmo(Item.Kind) && !IsPouch(Item.Kind))); });
@@ -1552,7 +1569,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
     {
         // Keep overflow available when another pouch is equipped.
         for (int32 I=FieldPouch.Num()-1;I>=0;--I)
-            if (Insert(FieldPack,FieldPouch[I])) FieldPouch.RemoveAt(I);
+            if (Insert(FieldPack,FieldPouch[I],INDEX_NONE,FieldPackCells())) FieldPouch.RemoveAt(I);
     }
     if (Worn && IsVest(Item.Kind))
     {
@@ -1609,7 +1626,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
         }
         const int32 Portion=Item.Count;
         // Something smaller may still fit.
-        if (FirstFit(Pack,Item)==INDEX_NONE)
+        if (FirstFit(Pack,Item,0,FieldPackCells())==INDEX_NONE)
         {
             int32 Room=0;
             for (const auto& Entry:Pack)
@@ -1623,7 +1640,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
             Pack[Stack].Count+=Added;
             Item.Count-=Added;
         }
-        if (Item.Count) Insert(Pack,Item);
+        if (Item.Count) Insert(Pack,Item,INDEX_NONE,FieldPackCells());
         if (Item.Kind==Cash) Money-=Portion;
         bLoot=true;
         Plan.Add(Id);
@@ -1842,7 +1859,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 ForceNetUpdate();
                 return BoundPack->Id;
             }
-            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell)) return 0;
+            if (!CanTakeToShortcut(FieldShortcuts,FieldPack,Item,Cell,FieldPackCells())) return 0;
             const int32 TakenId=MoveFieldItem(Request,ItemId,uint8(EZone::Pack),INDEX_NONE);
             const auto* Taken=TakenId ? Find(FieldPack,TakenId) : nullptr;
             if (!Taken) return 0;
@@ -1857,7 +1874,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             if (Previous==INDEX_NONE) return 0;
             if (auto* Held=Find(FieldPack,ItemId))
             {
-                const int32 Free=FirstFit(FieldPack,*Held,ItemId);
+                const int32 Free=FirstFit(FieldPack,*Held,ItemId,FieldPackCells());
                 if (Free==INDEX_NONE) return 0;
                 Held->Cell=uint8(Free);
             }
@@ -1898,7 +1915,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 if (auto* Old=Find(FieldPack,FieldShortcuts[Cell]))
                 {
                     if (Applying && FieldApplying==Old->Id) return 0;
-                    const int32 Free=FirstFit(FieldPack,*Old,ItemId);
+                    const int32 Free=FirstFit(FieldPack,*Old,ItemId,FieldPackCells());
                     if (Free==INDEX_NONE) return 0;
                     Old->Cell=uint8(Free);
                 }
@@ -1915,7 +1932,9 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     auto* Destination=Zone==EZone::Pack ? &FieldPack :
         Zone==EZone::Equipment && (FieldAuthorityMode==Mode(EMode::Player) || ExternalWeapon) ? &FieldEquipment :
         Zone==EZone::External ? External : nullptr;
-    if (!Destination || Cell<INDEX_NONE || Cell>=Capacity) return 0;
+    const auto RoomOf=[this](const TArray<FPryorsFieldItem>* Grid) { return Grid==&FieldPack ? FieldPackCells() : Capacity; };
+    const int32 Cells=RoomOf(Destination);
+    if (!Destination || Cell<INDEX_NONE || Cell>=Cells) return 0;
     // A drop never joins a stack that is still closed.
     if (Destination==External && Searched && Cell!=INDEX_NONE && Searched->HidesCell(Cell)) return 0;
     if (Destination==External && Item.bPersonal && !Supplies(Item.Kind) && Item.Kind!=Silk && Item.Kind!=Watch)
@@ -1998,7 +2017,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             }
             else
             {
-                if (!CanPlace(*Source,*Occupied,Item.Cell,Item.Id))
+                if (!CanPlace(*Source,*Occupied,Item.Cell,Item.Id,RoomOf(Source)))
                     return 0;
                 FPryorsFieldItem Replaced=*Occupied;
                 if (IsWeapon(Replaced.Kind)) ReplacedWeapon=Replaced.Id;
@@ -2073,10 +2092,10 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     if (Destination==External && FurnitureBox && FurnitureBox->FurnitureIndex!=INDEX_NONE)
     {
         if (FurnitureBox->HeistSite==37 && Source!=Destination) return 0;
-        const int32 Cells=BayHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
+        const int32 Spaces=BayHeists::ContainerAt(FurnitureBox->HeistSite,FurnitureBox->FurnitureIndex).Cells;
         auto Remaining=*Destination;
         if (FieldLeaving) Remove(Remaining,FieldLeaving);
-        const auto Plan=BayHeists::PlanDeposit(Cells,Remaining,Item,Cell,Source==Destination,
+        const auto Plan=BayHeists::PlanDeposit(Spaces,Remaining,Item,Cell,Source==Destination,
             Describe,StackLimit,FindStack);
         if (!Plan.Allowed)
             return 0;
@@ -2089,13 +2108,13 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const bool bGivesUp=Destination==External && Item.bPersonal && Supplies(Item.Kind);
     if (bGivesUp && PryorsTrade::Amount(Wallet.Carry,Item.Kind)<Item.Count) return 0;
     const int32 Ignored=Source==Destination ? ItemId : FieldLeaving;
-    if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored))
+    if (Cell==INDEX_NONE ? Source!=Destination : !CanPlace(*Destination,Item,Cell,Ignored,Cells))
     {
         FPryorsFieldItem Arriving=Item;
         if (Destination==External) Arriving.bPersonal=false;
         // A click must leave the entire stack untouched if the remainder cannot fit.
         if (Source==External && Destination==&FieldPack && Cell==INDEX_NONE &&
-            FirstFit(*Destination,Arriving)==INDEX_NONE)
+            FirstFit(*Destination,Arriving,0,Cells)==INDEX_NONE)
         {
             int32 Room=0;
             for (const auto& Entry : *Destination)
@@ -2135,7 +2154,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 for (int32& Slot : FieldShortcuts) if (Slot==ItemId) Slot=Key;
                 Remove(*Source,ItemId);
             }
-            if (!Item.Count || Cell!=INDEX_NONE || FirstFit(*Destination,Item)==INDEX_NONE)
+            if (!Item.Count || Cell!=INDEX_NONE || FirstFit(*Destination,Item,0,Cells)==INDEX_NONE)
             {
                 if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(*Runner);
                 ForceNetUpdate();
@@ -2143,8 +2162,8 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
             }
         }
     }
-    if (Cell==INDEX_NONE) Cell=FurnitureCell!=INDEX_NONE ? FurnitureCell : FirstFit(*Destination,Item,Ignored);
-    if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored))
+    if (Cell==INDEX_NONE) Cell=FurnitureCell!=INDEX_NONE ? FurnitureCell : FirstFit(*Destination,Item,Ignored,Cells);
+    if ((bUnderSeat && !FitsUnderSeat(Item.Kind,Cell)) || !CanPlace(*Destination,Item,Cell,Ignored,Cells))
         return 0;
     if (Source==Destination)
     {
@@ -2220,13 +2239,13 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() || Applying ||
-        bVaultRejected || !bFieldReady || !Bay(GetWorld()) || Cell<0 || Cell>=Capacity) return 0;
+        bVaultRejected || !bFieldReady || !Bay(GetWorld()) || Cell<0) return 0;
     auto* External=FieldAuthorityMode>Mode(EMode::Player) && CanAccessFieldTarget(*Runner) ? Stock(FieldTarget.Get()) : nullptr;
     const EZone Zone=static_cast<EZone>(RawZone);
     auto* To=Zone==EZone::Pack ? &FieldPack : Zone==EZone::Pouch ? &FieldPouch : Zone==EZone::External ? External : nullptr;
     auto* From=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
         Find(FieldPouch,ItemId) ? &FieldPouch : External && Find(*External,ItemId) ? External : nullptr;
-    if (!To || !From) return 0;
+    if (!To || !From || Cell>=(To==&FieldPack ? FieldPackCells() : Capacity)) return 0;
     const auto Item=*Find(*From,ItemId);
     const int32 OtherId=To==&FieldPouch ? PouchOccupant(FieldPouch,Item,Cell) : Occupant(*To,Item,Cell);
     if (!OtherId) return 0;
@@ -2242,7 +2261,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     if (bExternal && Box && (Box->IsHidden(ItemId) || Box->IsHidden(OtherId) || (From!=To && Box->HeistSite==37))) return 0;
     const auto CellsOf=[&](const TArray<FPryorsFieldItem>* Grid)
     {
-        return Grid!=External ? Capacity : Car && Car->IsMotorcycle() ? SeatCells : int32(FieldContainerCells);
+        return Grid==&FieldPack ? FieldPackCells() : Grid!=External ? Capacity : Car && Car->IsMotorcycle() ? SeatCells : int32(FieldContainerCells);
     };
     if (From==&FieldPouch && To==&FieldPouch) return 0;
     const bool bFits=To==&FieldPouch ? CanSwapPouch(*From,CellsOf(From),Item,Cell,FieldPouch,FieldPouchSpaces(),Other,Item.Cell) :
@@ -2391,7 +2410,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
                 if (auto* Old=Find(FieldPack,FieldShortcuts[ActiveKey]))
                 {
                     if (Applying && FieldApplying==Old->Id) bRoom=false;
-                    else if (const int32 Free=FirstFit(FieldPack,*Old,ItemId); Free!=INDEX_NONE) Old->Cell=uint8(Free);
+                    else if (const int32 Free=FirstFit(FieldPack,*Old,ItemId,FieldPackCells()); Free!=INDEX_NONE) Old->Cell=uint8(Free);
                     else bRoom=false;
                 }
                 if (bRoom)

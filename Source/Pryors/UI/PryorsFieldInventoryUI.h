@@ -118,6 +118,8 @@ namespace PryorsFieldInventoryUI
         TArray<FItem> Pack, External, Equipment, Hotbar, Pouch;
         // Spaces of the pouch worn, 0 without one.
         int32 PouchSpaces=0;
+        // Spaces of the backpack worn. What a larger one left below still shows and can be taken out.
+        int32 PackCells=30;
         FString SourceName, SourceDetail;
         // Signed remaining strength: positive for arrivals, negative for refusals.
         TMap<int32,float> Pulses;
@@ -143,7 +145,8 @@ namespace PryorsFieldInventoryUI
         // Stack being split: how many units go, out of how many.
         int32 Split=0, SplitCount=0, SplitTotal=0;
         // While dragging: one bit for each cell, mount, space and key that takes the object.
-        uint32 PackDrop=0, StoreDrop=0, ExternalDrop=0, MountDrop=0, PouchDrop=0, KeyDrop=0;
+        uint64 PackDrop=0, ExternalDrop=0;
+        uint32 StoreDrop=0, MountDrop=0, PouchDrop=0, KeyDrop=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".
         TArray<int32> Queued;

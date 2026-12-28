@@ -17,7 +17,7 @@ SHIM = r'''
 #include <algorithm>
 #include <utility>
 #include <vector>
-using int32=int; using uint8=std::uint8_t;
+using int32=int; using uint8=std::uint8_t; using uint64=std::uint64_t;
 constexpr int32 INDEX_NONE=-1;
 #define MoveTemp std::move
 struct FPryorsFieldItem { int32 Id=0; uint8 Kind=0,Cell=0; bool bPersonal=false; int32 Count=1; };
@@ -36,7 +36,14 @@ FTraits Traits(uint8 K) { return K==2 ? FTraits{2,1} : K==3 ? FTraits{1,2} : K==
 namespace PryorsFieldGrid
 {
     constexpr uint8 HotbarCell=255,Case=66,Cash=67;
-    constexpr int32 Columns=6,Rows=5,Capacity=30,SeatCells=-1,PouchCapacity=6;
+    constexpr int32 Columns=6,Rows=5,Capacity=30,SeatCells=-1,PouchCapacity=6,PackRows=9,PackLimit=54;
+    constexpr uint64 CellBits(int32 Cell,int32 Width,int32 Height)
+    {
+        if (Cell<0 || Cell>=PackLimit || Width<1 || Height<1 || Cell%%Columns+Width>Columns || Cell/Columns+Height>PackRows) return 0;
+        uint64 Bits=0;
+        for (int32 Y=0;Y<Height;++Y) Bits|=((uint64(1)<<Width)-1)<<(Cell+Y*Columns);
+        return Bits;
+    }
     bool FitsPouch(uint8 K) { return K==1 || K==2 || K==Cash; }
     int32 PouchSize(uint8 K) { return K==2 ? 2 : 1; }
     int32 StackLimit(uint8) { return 5; }
@@ -86,6 +93,10 @@ int main()
     CHECK(!CanSwap(Big,30,Drawer,2,Big[0],0) && CanSwap(A,30,Drawer,2,A[0],0));
     Stock Tall{{1,3,0}};
     CHECK(!CanSwap(Tall,30,Drawer,SeatCells,Tall[0],0) && CanSwap(A,30,Drawer,SeatCells,A[0],0));
+    // The largest backpack and the pockets. What lies below a small grid does not stop the rest.
+    Stock Tower{{1,1,53},{2,1,0},{3,1,1}};
+    CHECK(CanSwap(Tower,54,Tower,54,Tower[0],0) && CanSwap(Tower,18,Tower,18,Tower[1],1));
+    CHECK(!CanSwap(Tower,18,Tower,18,Tower[1],53) && !CanSwap(Tower,54,B,30,Tower[0],40));
     // The case and what sits on a key never trade.
     Stock Bag{{1,66,0}}, Key{{1,1,HotbarCell}};
     CHECK(!CanSwap(Bag,30,B,30,Bag[0],7) && !CanSwap(Key,30,B,30,Key[0],7));
@@ -113,7 +124,7 @@ int main()
             {
                 FPryorsFieldItem P{++Id,uint8(1+Roll(4)),uint8(Roll(30))};
                 auto Next=G[S]; Next.Add(P);
-                if (LaidWithin(Next,30)) G[S]=Next;
+                if (LaidWithin(Next,30,Id)) G[S]=Next;
             }
         const bool Same=Roll(2)!=0;
         if (G[0].empty()) continue;
@@ -127,7 +138,7 @@ int main()
         auto Moved=Item; Moved.Cell=uint8(Cell); Back.Cell=Item.Cell;
         TakeOut(G[0],Item.Id); TakeOut(To,Other);
         To.Add(Moved); G[0].Add(Back);
-        CHECK(LaidWithin(G[0],30) && LaidWithin(G[1],30) && G[0].Num()+G[1].Num()==Total);
+        CHECK(LaidWithin(G[0],30,Other) && LaidWithin(G[1],30,Item.Id) && G[0].Num()+G[1].Num()==Total);
     }
     CHECK(Allowed>500);
     std::printf("PASS / %d random trades and the fixed cases\n",Allowed);
@@ -146,7 +157,7 @@ def function(text, head):
 def main():
     grid = (SOURCE / "PryorsFieldGrid.cpp").read_text(encoding="utf-8-sig").replace("\r\n", "\n")
     parts = [function(grid, head) for head in (
-        "bool Fits(int32 Cell,const FTraits& Shape)", "bool Overlaps(int32 A,", "bool LaidWithin(", "void TakeOut(",
+        "bool Fits(int32 Cell,const FTraits& Shape,", "bool Overlaps(int32 A,", "bool LaidWithin(", "void TakeOut(",
         "bool PryorsFieldGrid::FitsPouchLimits(", "bool PryorsFieldGrid::PlaceInPouch(", "int32 PryorsFieldGrid::Occupant(",
         "bool PryorsFieldGrid::CanSwap(", "int32 PryorsFieldGrid::PouchOccupant(", "bool PryorsFieldGrid::CanSwapPouch(")]
     (ROOT / "output").mkdir(exist_ok=True)

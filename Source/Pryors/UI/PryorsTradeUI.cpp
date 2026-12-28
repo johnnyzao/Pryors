@@ -178,7 +178,7 @@ void APryorsPlayerController::TradeInput(FKey Key)
             int32 Cost=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,PryorsFieldGrid::Describe(Kind).Rarity);
             if (const auto* Board=FindComponentByClass<UHeistMissions>()) Cost=Board->TradePrice(Kind,Cost);
             if (Cost>0 && Wallet.Credits>=Cost && (PryorsFieldGrid::FindStack(FieldPack,{0,Kind})!=INDEX_NONE ||
-                PryorsFieldGrid::FirstFit(FieldPack,{1,Kind})!=INDEX_NONE)) PryorsStore::Fire();
+                PryorsFieldGrid::FirstFit(FieldPack,{1,Kind},0,FieldPackCells())!=INDEX_NONE)) PryorsStore::Fire();
             ServerTrade(Id,false,false);
             return;
         }
@@ -284,7 +284,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     if (bTool)
     {
         Load.Name=TEXT("Backpack");
-        Load.Cells=PryorsFieldGrid::Capacity;
+        Load.Cells=User.FieldPackCells();
         Load.Used=PryorsFieldGrid::Used(User.SeizablePack());
         Load.Note=TEXT("Tools use backpack space and cannot be stored at Tide House.");
     }

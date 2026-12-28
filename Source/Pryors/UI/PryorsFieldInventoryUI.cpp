@@ -110,19 +110,29 @@ namespace
         });
     }
 
+    // Rows of the backpack on screen: its level, and any object left below it. The seller's offer copies that grid.
+    int32 PackRows(const FView& V)
+    {
+        int32 Most=V.PackCells/Columns;
+        for (const auto& I : V.Pack) if (I.Id) Most=FMath::Max(Most,int32(I.Cell)/Columns+int32(I.Height));
+        if (V.Mode==EMode::Fence) for (const auto& I : V.External) if (I.Id) Most=FMath::Max(Most,int32(I.Cell)/Columns+int32(I.Height));
+        return FMath::Clamp(Most,1,PryorsFieldGrid::PackRows);
+    }
+
+    // Cells are square, so the width of the grid gives their size whatever the number of rows.
     // Adjacent cells share half the gutter. A large item has no dead seams between cells.
     int32 CellUnder(const FArea& Area,FVector2D Point,float G)
     {
         if (!Area.Contains(Point)) return INDEX_NONE;
         const int32 X=FMath::Clamp(int32((Point.X-Area.X+.5f*G)*Columns/(Area.W+G)),0,Columns-1);
-        const int32 Y=FMath::Clamp(int32((Point.Y-Area.Y+.5f*G)*Rows/(Area.H+G)),0,Rows-1);
+        const int32 Y=FMath::Clamp(int32((Point.Y-Area.Y+.5f*G)*Columns/(Area.W+G)),0,FMath::Max(1,FMath::RoundToInt((Area.H+G)*Columns/(Area.W+G)))-1);
         return X+Y*Columns;
     }
 
     FArea CellArea(const FArea& Area,int32 Index,float G,int32 W=1,int32 H=1)
     {
-        const float DX=(Area.W+G)/Columns,DY=(Area.H+G)/Rows;
-        return {Area.X+(Index%Columns)*DX,Area.Y+(Index/Columns)*DY,DX*W-G,DY*H-G};
+        const float D=(Area.W+G)/Columns;
+        return {Area.X+(Index%Columns)*D,Area.Y+(Index/Columns)*D,D*W-G,D*H-G};
     }
 
     // One pixel of the 1600x900 reference screen on this canvas.
@@ -182,6 +192,14 @@ namespace
             const float X=Selling ? (Width-(2*GridW+2*Space+EquipW)*S)*.5f : Left*U;
             const float Y=Selling ? (Height-H)*.5f : (Top+PanelTop*Zoom)*U;
             FootY=Y+H-Foot*S;
+            const auto PackArea=[&](const FArea& Panel)
+            {
+                // The seller writes the receipt and the item below the grid, so a tall backpack has smaller cells there.
+                const int32 Tall=PackRows(V);
+                const float Step=Selling ? FMath::Min(Cell+CellGap,(PanelH-Head-Foot-204+CellGap)/Tall) : Cell+CellGap;
+                const float Side=Columns*Step-CellGap;
+                return FArea{Panel.X+(Pad+(GridSide-Side)*.5f)*S,Y+Head*S,Side*S,(Tall*Step-CellGap)*S};
+            };
             const auto Compartment=[&](const FArea& Panel,FArea& Above,FArea& Grid,bool bWithTabs)
             {
                 Above=bWithTabs ? FArea{Panel.X+Pad*S,Y+Head*S,GridSide*S,TabH*S} : FArea{};
@@ -203,7 +221,7 @@ namespace
                     External={};
                     Actions[0].X=Pack.X+Pack.W-Pad*S-Actions[0].W;
                 }
-                PackGrid={Pack.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
+                PackGrid=PackArea(Pack);
                 const float Half=(All.W-(FView::StoreTabs-1)*G)/FView::StoreTabs;
                 for (int32 I=0;I<FView::StoreTabs;++I) StoreTabs[I]={All.X+I*(Half+G),All.Y,Half,All.H};
                 Actions[1]={X+Pad*S,FootY,(26+9)*S+CaptionWidth(V.CloseName,S),Foot*S};
@@ -212,11 +230,12 @@ namespace
 
             Equipment={Selling ? X+2*(GridW+Space)*S : X,Y,EquipW*S,H};
             Pack={X+((Selling ? GridW : EquipW)+Space)*S,Y,GridW*S,H};
-            PackGrid={Pack.X+Pad*S,Y+Head*S,GridSide*S,GridTall*S};
+            PackGrid=PackArea(Pack);
             if (!Personal)
             {
                 External={Selling ? X : Pack.X+(GridW+Space)*S,Y,GridW*S,H};
                 Compartment(External,Tabs,ExternalGrid,false);
+                if (Selling) ExternalGrid=PackArea(External);
             }
             Actions[1]={Equipment.X+Pad*S,FootY,(26+9)*S+CaptionWidth(TEXT("Close"),S),Foot*S};
 
@@ -294,7 +313,7 @@ namespace
             }
             const int32 Index=CellUnder(InPack ? PackGrid : ExternalGrid,Point,G);
             if (Index==INDEX_NONE || (!InPack && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") && Index>=Columns)) return {};
-            if (!InPack && !(V.ExternalMask & (1u<<Index))) return {};
+            if (!InPack && V.Mode!=EMode::Fence && !(V.ExternalMask & (1u<<Index))) return {};
             const auto* P=AtCell(InPack ? V.Pack : V.External,Index);
             return {InPack ? EZone::Pack : EZone::External,Index,P ? P->Id : 0};
         }
@@ -746,7 +765,7 @@ namespace
         const FArea Bag{Divider+16*U,Last.Y,52*U,52*U};
         Box(Bag,Paint(0x3a3438,.65f));
         if (UTexture2D* Picture=Ghost(MaxKeys)) Fit(B,Picture,IconRoom(Bag),White);
-        const float Total=Columns*Rows,Share=FMath::Clamp(V.UsedCells/Total,0.f,1.f);
+        const float Total=FMath::Max(1,V.PackCells),Share=FMath::Clamp(V.UsedCells/Total,0.f,1.f);
         B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U,3*U,Paint(0xffffff,.25f),1.5f*U);
         if (Share>0) B.Panel(Bag.X+15*U,Bag.Y+Bag.H-7*U,22*U*Share,3*U,Share>=1 ? Paint(0xff6b3d) : White,1.5f*U);
         if (V.ReturnProgress>=0)
@@ -1022,7 +1041,8 @@ namespace
         const auto& Items=Personal ? V.Pack : Stored ? V.Store : V.External;
         const auto& Panel=Personal ? L.Pack : Stored ? L.Store : L.External;
         const auto& Grid=Personal ? L.PackGrid : Stored ? L.StoreGrid : L.ExternalGrid;
-        const uint32 Mask=Personal ? MAX_uint32 : Stored ? V.StoreMask : V.ExternalMask;
+        const bool bAsPack=Personal || (Zone==EZone::External && V.Mode==EMode::Fence);
+        const auto Opens=[&](int32 N) { return bAsPack ? N<V.PackCells : ((Stored ? V.StoreMask : V.ExternalMask) & (1u<<N))!=0; };
         const float S=L.S;
         Veil(B,L,Panel);
         FString Title=TEXT("Backpack");
@@ -1045,21 +1065,21 @@ namespace
             B.Line(A.CX()+Arm,A.CY()-Arm,A.CX()-Arm,A.CY()+Arm,Cross,1.4f*S);
         };
 
-        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : Rows;
+        const int32 VisibleRows=!Personal && V.Mode==EMode::Vehicle && V.SourceName==TEXT("Underseat storage") ? 1 : bAsPack ? PackRows(V) : Rows;
         for (int32 N=0;N<Columns*VisibleRows;++N)
         {
-            if (!(Mask & (1u<<N)))
+            const auto* I=AtCell(Items,N);
+            if (!Opens(N) && !(bAsPack && I))
             {
-                // At home these spaces come with the plot or with a later phase.
-                if (Home) Crossed(CellArea(Grid,N,L.G));
+                // At home these spaces come with the plot or with a later phase, and in the backpack with a larger one.
+                if (Home || bAsPack) Crossed(CellArea(Grid,N,L.G));
                 continue;
             }
-            const auto* I=AtCell(Items,N);
             if (!I) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
             else if (N==I->Cell)
             {
                 const int32 W=FMath::Clamp(int32(I->Width),1,Columns-N%Columns);
-                const int32 H=FMath::Clamp(int32(I->Height),1,Rows-N/Columns);
+                const int32 H=FMath::Clamp(int32(I->Height),1,VisibleRows-N/Columns);
                 Tile(B,V,L,CellArea(Grid,N,L.G,W,H),*I,!V.Dragged && Over.Zone==Zone && Over.Id==I->Id,false);
             }
         }
@@ -1209,7 +1229,7 @@ namespace
         }
         // The backpack worn, with how much of the grid is in use.
         if (V.PackItem.Id) Tile(B,V,L,L.Mounts[3],V.PackItem,false,true,FString(),
-            FString::Printf(TEXT("%d / %d"),V.UsedCells,Columns*Rows));
+            FString::Printf(TEXT("%d / %d"),V.UsedCells,V.PackCells));
         else Empty(L.Mounts[3],Caps(Names[3]),false);
 
         const auto Locked=[&](const FArea& A)
@@ -1498,12 +1518,10 @@ namespace
             B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,.07f),3*L.S);
             Outline(B,A,Paint(0xffffff,.34f),1,3*L.S);
         };
-        for (int32 N=0;N<Columns*Rows;++N)
-        {
-            if (V.PackDrop & (1u<<N)) Open(CellArea(L.PackGrid,N,L.G));
-            if (V.StoreDrop & (1u<<N)) Open(CellArea(L.StoreGrid,N,L.G));
-            if (V.ExternalDrop & (1u<<N)) Open(CellArea(L.ExternalGrid,N,L.G));
-        }
+        const int32 Tall=PackRows(V);
+        for (int32 N=0;N<Columns*Tall;++N) if (V.PackDrop & (uint64(1)<<N)) Open(CellArea(L.PackGrid,N,L.G));
+        for (int32 N=0;N<Columns*(V.Mode==EMode::Fence ? Tall : Rows);++N) if (V.ExternalDrop & (uint64(1)<<N)) Open(CellArea(L.ExternalGrid,N,L.G));
+        for (int32 N=0;N<Columns*Rows;++N) if (V.StoreDrop & (1u<<N)) Open(CellArea(L.StoreGrid,N,L.G));
         for (int32 N=0;N<=PryorsFieldGrid::PouchMount;++N) if (V.MountDrop & (1u<<N)) Open(L.Slot(N));
         for (int32 N=0;N<PryorsFieldGrid::PouchCapacity;++N) if (V.PouchDrop & (1u<<N)) Open(L.Spaces[N]);
         for (int32 N=Study::QuickFirst;N<MaxKeys;++N) if (V.KeyDrop & (1u<<N)) Open(L.Keys[N]);
@@ -1519,7 +1537,7 @@ namespace
         {
             const auto& Grid=Over.Zone==EZone::Pack ? L.PackGrid : Over.Zone==EZone::Store ? L.StoreGrid : L.ExternalGrid;
             const int32 Left=Over.Cell%Columns-V.GrabOffset.X,Top=Over.Cell/Columns-V.GrabOffset.Y;
-            for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Rows,Top+I->Height);++Y)
+            for (int32 Y=FMath::Max(0,Top);Y<FMath::Min(Over.Zone==EZone::Pack ? Tall : Rows,Top+I->Height);++Y)
                 for (int32 X=FMath::Max(0,Left);X<FMath::Min(Columns,Left+I->Width);++X)
                     Highlight(B,L,CellArea(Grid,Y*Columns+X,L.G),V.bCanDrop);
         }

@@ -90,7 +90,7 @@ PryorsRaidRules::FWay FPryorsRaid::Main(const FSpotAt& At) const
     {
         const auto& Place=Haul.Places[At.Index];
         if (Place.Items.IsEmpty()) return {};
-        if (PryorsRaidLoot::Best(Place.Items,Haul.Pack)==INDEX_NONE) return {EHow::Locked,0,Full};
+        if (PryorsRaidLoot::Best(Place.Items,Haul.Pack,false,Haul.PackCells)==INDEX_NONE) return {EHow::Locked,0,Full};
         return {EHow::Hold,Place.Step*Place.Items.Num(),TEXT("Take what fits")};
     }
     case ESpot::Pot:
@@ -134,6 +134,8 @@ void FPryorsRaid::Start(APryorsPlayerController& PC,int32 Phase,int32 Late,int32
     Trial.Plot=PryorsNeighbourhood::TrialIndex(Trial.Plot);
     Raid.Begin(Trial,Late,Box);
     Haul.Begin(Raid.Kind);
+    PryorsCity::FBase Saved;
+    Haul.PackCells=PryorsTrade::PackCells(Saved.Load() ? Saved.Pack : 0);
     Frame=PryorsNeighbourhood::PlotFrame(Raid.Plot);
     UWorld& World=*PC.GetWorld();
     PryorsNeighbourhood::ShowRaid(World,Raid.Plot,true);

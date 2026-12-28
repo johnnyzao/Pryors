@@ -96,6 +96,58 @@ void CurrentStorageAndRarity()
     }
 }
 
+// The backpack has the rows of its level. What a larger one left below stays, and closes up when it can.
+void BackpackSizes()
+{
+    constexpr int Sizes[]={18,24,30,36,42,54};
+    for(int Pack=0;Pack<=T::Duffel5;++Pack)
+    {
+        const int Cells=T::PackCells(Pack);
+        CHECK(Cells==Sizes[Pack]);
+        TArray<FPryorsFieldItem> Items;
+        int Id=1;
+        while(Insert(Items,Make(Id,T::Plate,0,5),INDEX_NONE,Cells)) ++Id;
+        CHECK(Items.Num()==Cells && Used(Items)==Cells);
+        CHECK(!CanPlace(Items,Make(99,T::Plate,0),Cells,0,Cells));
+        CHECK(!AddUnits(Items,T::Plate,1,false,[&Id]{return ++Id;},Cells));
+
+        FPryorsProfile Profile=Fresh();
+        Profile.Credits=1000000;
+        if(Pack) Profile.Equipment.Add(Make(500,uint8(Pack),4));
+        const FOffer Gun=Catalogue(EShop::Legal)[0];
+        CHECK(IsWeapon(Gun.Kind));
+        int Bought=0;
+        while(Buy(Profile,EShop::Legal,Gun)==EResult::Ok) ++Bought;
+        if(Bought!=Cells/2) std::printf("pack %d bought %d of %d\n",Pack,Bought,Cells/2);
+        CHECK(Bought==Cells/2);
+    }
+
+    // From 54 spaces to 18: nothing is lost, and nothing goes in while it does not fit.
+    TArray<FPryorsFieldItem> Items;
+    for(int I=0;I<18;++I) CHECK(Insert(Items,Make(1+I,T::Plate,0,5),36+I,PackLimit));
+    CHECK(Repack(Items,18) && Items.Num()==18 && Used(Items)==18);
+    for(const auto& Item:Items) CHECK(Item.Cell<18);
+    Items.Add(Make(90,T::Plate,53,5));
+    const auto Before=Items;
+    CHECK(!Repack(Items,18) && Items==Before);
+    CHECK(!CanPlace(Items,Make(91,T::Plate,0),18,0,18) && CanPlace(Items,Make(91,T::Plate,0),18,0,24));
+    // A stray object below does not stop two others from trading places.
+    CHECK(CanSwap(Items,18,Items,18,Items[0],Items[1].Cell) && !CanSwap(Items,18,Items,18,Items[0],53));
+
+    // Gaps of one space take a weapon of two only after the rest moves.
+    TArray<FPryorsFieldItem> Loose;
+    for(int I=0;I<9;++I) CHECK(Insert(Loose,Make(1+I,T::Plate,0,5),I/3*6+I%3*2,18));
+    for(int I=0;I<4;++I) CHECK(Insert(Loose,Make(20+I,WeaponBase,0),24+I*6,PackLimit));
+    CHECK(FirstFit(Loose,Make(40,WeaponBase,0),0,18)==INDEX_NONE);
+    CHECK(Repack(Loose,18) && Loose.Num()==13 && Used(Loose)==17);
+
+    // Stacks grew, a purchase did not.
+    CHECK(StackLimit(AmmoBase+RifleAmmo)==360 && BoxUnits(AmmoBase+RifleAmmo)==120);
+    CHECK(StackLimit(AmmoBase+SMGAmmo)==360 && BoxUnits(AmmoBase+SMGAmmo)==144);
+    CHECK(StackLimit(AmmoBase+ShotgunShells)==60 && BoxUnits(AmmoBase+ShotgunShells)==24);
+    CHECK(StackLimit(AmmoBase+PistolAmmo)==60 && StackLimit(AmmoBase+SniperAmmo)==15 && StackLimit(100)==20);
+}
+
 void NoSpacePurchase()
 {
     FPryorsProfile Profile=Fresh();
@@ -111,7 +163,7 @@ void NoSpacePurchase()
         for(const auto& Row:Offers)
         {
             CHECK(Row.Price>0 && Price(Market,Row.Kind,Row.Rarity)==Row.Price);
-            CHECK(Row.Units==(IsAmmo(Row.Kind) ? StackLimit(Row.Kind) : 1));
+            CHECK(Row.Units==(IsAmmo(Row.Kind) ? BoxUnits(Row.Kind) : 1));
         }
     }
     CHECK(Buy(Profile,Shop,Offer,true)==EResult::NotSold);
@@ -217,6 +269,7 @@ int main()
     ProfileAndTravel();
     RolesAndInventory();
     CurrentStorageAndRarity();
+    BackpackSizes();
     NoSpacePurchase();
     std::printf("Current live rules: %s (%d failures)\n",Failures ? "FAIL" : "PASS",Failures);
     return Failures!=0;

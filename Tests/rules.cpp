@@ -747,24 +747,28 @@ extern "C" int RunTests()
     {
         using namespace PryorsTrade;
         Kit K;
-        CHECK(K.Check() && K.Capacity()==30 && K.Used()==0);
+        CHECK(K.Check() && K.Capacity()==18 && K.Used()==0);
+        // Rows of six: three without a backpack, nine in the largest.
+        constexpr int Spaces[]={18,24,30,36,42,54};
+        for (int Pack=0;Pack<=Duffel5;++Pack) CHECK(PackCells(Pack)==Spaces[Pack] && PackCells(Pack)%6==0);
+        CHECK(PackCells(-1)==18 && PackCells(Harbor)==18 && MostPackCells==54);
         CHECK(Order(K,Duffel1,0)==Poor && K.Credits==0 && !K.Has(Duffel1));
         K.Credits=1200;
-        CHECK(Order(K,Duffel1,2)==Ok && K.Capacity()==30 && K.Credits==0);
+        CHECK(Order(K,Duffel1,2)==Ok && K.Capacity()==24 && K.Credits==0);
         CHECK(Order(K,Duffel1,2)==Ok && K.Credits==0);
         CHECK(Order(K,Duffel1,31,true)==Full && K.Pack==Duffel1);
         CHECK(Order(K,Duffel1,2,true)==Ok && K.Pack==0 && K.Has(Duffel1));
         CHECK(Order(K,Duffel1,0)==Ok && K.Pack==Duffel1);
         CHECK(Order(K,-1,0)==Invalid && Order(K,Count,0)==Invalid);
         K.Credits=100000;
-        CHECK(Order(K,Duffel4,0)==Ok && K.Capacity()==30);
+        CHECK(Order(K,Duffel4,0)==Ok && K.Capacity()==42);
         CHECK(Order(K,RepairKit,0)==Ok && K.Used()==2);
         CHECK(Order(K,RepairKit,0)==Ok && Order(K,RepairKit,0)==Ok && K.Used()==2); // Three repair kits share one stack.
         CHECK(Order(K,RepairKit,0)==Ok && K.Used()==4);
-        CHECK(Order(K,Duffel5,0)==Ok && K.Used()==4 && K.Capacity()==30);
+        CHECK(Order(K,Duffel5,0)==Ok && K.Used()==4 && K.Capacity()==54);
         const int Before=K.Credits;
         CHECK(Order(K,Duffel1,27)==Full && K.Pack==Duffel5 && K.Credits==Before);
-        CHECK(Order(K,Harbor,0)==Ok && K.Capacity()==30);
+        CHECK(Order(K,Harbor,0)==Ok && K.Capacity()==54);
         CHECK(Order(K,RetiredRadio,0)==Invalid && Order(K,RetiredCompass,0)==Invalid);
         CHECK(Order(K,RetiredCanteen,0)==Invalid && Order(K,RetiredTin,0)==Invalid);
         CHECK(Order(K,Harbor,0,true)==Ok && !K.Vest);
@@ -806,15 +810,15 @@ extern "C" int RunTests()
             Stack(Adrenaline)==5 && Stack(Regenerator)==5);
         // ADREX is ready again when its bonus ends, as ORVEX is when its recovery ends.
         static_assert(AdrenalineDuration==15. && AdrenalineCooldown==AdrenalineDuration);
-        // Five plates fill one space and the sixth opens another. Twenty-nine goods leave room for a single stack.
+        // Five plates fill one space and the sixth opens another. Twenty-three goods leave room for a single stack.
         PlateStock.Credits=6*Price[Plate];
-        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,29)==Ok && PlateStock.Used()==1);
-        CHECK(Order(PlateStock,Plate,29)==Full && PlateStock.Credits==Price[Plate]);
+        for (int I=0;I<5;++I) CHECK(Order(PlateStock,Plate,23)==Ok && PlateStock.Used()==1);
+        CHECK(Order(PlateStock,Plate,23)==Full && PlateStock.Credits==Price[Plate]);
         CHECK(Order(PlateStock,Plate,0)==Ok && PlateStock.Used()==2 && PlateStock.Check());
         // Syringes never share a space.
         Kit Doses;
         Doses.Credits=3*Price[Syringe];
-        CHECK(Order(Doses,Syringe,0)==Ok && Order(Doses,Syringe,0)==Ok && Doses.Used()==4 && Order(Doses,Syringe,26)==Full);
+        CHECK(Order(Doses,Syringe,0)==Ok && Order(Doses,Syringe,0)==Ok && Doses.Used()==4 && Order(Doses,Syringe,14)==Full);
         // The eleventh unit opens a new stack.
         Kit Bags;
         Bags.Credits=11*Price[Cocaine];
@@ -823,7 +827,7 @@ extern "C" int RunTests()
         CHECK(Order(PlateStock,Harbor,0)==Poor);
         PlateStock.Credits=Price[Harbor]+Price[Plate];
         CHECK(Order(PlateStock,Harbor,2)==Ok && Order(PlateStock,Plate,2)==Ok);
-        CHECK(Order(PlateStock,Harbor,29,true)==Full && PlateStock.Vest==Harbor);
+        CHECK(Order(PlateStock,Harbor,23,true)==Full && PlateStock.Vest==Harbor);
         PlateStock.Reserve=Unit(Plate);
         CHECK(PlateStock.Check() && Amount(PlateStock.Reserve,Plate)==1);
         PlateStock.Carry|=uint64_t(1)<<StockBits;
@@ -832,11 +836,17 @@ extern "C" int RunTests()
         Quick.Pack=Duffel5;
         Quick.Owned=1<<Duffel5;
         Quick.Credits=Price[MedicKit];
-        Quick.Carry=45*Unit(MedicKit);
+        Quick.Carry=48*Unit(MedicKit)+22*5*Unit(Plate);
+        CHECK(Quick.Used()==54);
         CHECK(Order(Quick,MedicKit,0)==Full);
         CHECK(Order(Quick,MedicKit,0,false,true)==Ok && Quick.Check());
-        CHECK(Quick.RestoreQuickSlots().Keys[5]==MedicKit && Quick.RestoreQuickSlots().Remaining==30);
+        CHECK(Quick.RestoreQuickSlots().Keys[5]==MedicKit && Quick.RestoreQuickSlots().Remaining==54);
         CHECK(Order(Quick,Duffel5,0,true,true)==Full);
+        // An account from when every level had 30 spaces still opens with a small backpack, but takes nothing else.
+        Kit Older;
+        Older.Credits=Price[Plate];
+        Older.Carry=45*Unit(MedicKit);
+        CHECK(Older.Capacity()==18 && Older.Used()==30 && Older.Check() && Order(Older,Plate,0)==Full);
         const Goods Sale{1,1};
         CHECK(Sale.Load()==3 && Sale.Value()==1400);
         K.Pack=6;
@@ -861,7 +871,7 @@ extern "C" int RunTests()
             if (!Valid(Id)) continue;
             Kit Packed;
             Packed.Credits=1000000;
-            const int Max=BackpackCells/Size[Id-FirstStock]*Stack(Id);
+            const int Max=Packed.Capacity()/Size[Id-FirstStock]*Stack(Id);
             for (int J=1;J<=Max;++J)
             {
                 CHECK(Order(Packed,Id,0)==Ok && Packed.Check());
@@ -871,7 +881,7 @@ extern "C" int RunTests()
                 if (J<=15) CHECK(EncodeStock(Restored)==(uint64_t(J)<<((Id-FirstStock)*4)));
             }
             const int Saved=Packed.Credits;
-            CHECK(Packed.Used()==30 && Order(Packed,Id,0)==Full && Packed.Credits==Saved);
+            CHECK(Packed.Used()==18 && Order(Packed,Id,0)==Full && Packed.Credits==Saved);
             CHECK(Order(Packed,Id,0,true)==Ok && Order(Packed,Id,0)==Ok && Packed.Credits==Saved);
         }
     }
