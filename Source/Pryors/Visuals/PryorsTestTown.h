@@ -8,7 +8,7 @@ class AActor;
 namespace PryorsTestTown
 {
     // Furniture that opens. The server spawns it, everything else is built locally on each machine.
-    enum class EStock : uint8 { Default, Computers, Phones, WatchCounter, StoneCounter, GoldSafe, Dispensary, CedarEstate, LegendaryJeweller, Market, HouseY };
+    enum class EStock : uint8 { Default, Computers, Phones, PurpleHouse, WatchCounter, StoneCounter, GoldSafe, Market, LegendaryJeweller, Dispensary, CedarEstate, HouseY };
     struct FPiece
     {
         int32 Model;
@@ -17,6 +17,8 @@ namespace PryorsTestTown
         EStock Stock=EStock::Default;
     };
     TConstArrayView<FPiece> Pieces();
+    // The police archive, numbered after the last piece of the heist sites.
+    inline constexpr int32 Records=42;
     // Middle of the cash table on the floor, from FPryorsBlock::Origin. Its front is +X.
     FTransform CashTable();
     void Build(AActor& Owner);

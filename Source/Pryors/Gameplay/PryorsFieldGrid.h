@@ -63,12 +63,12 @@ namespace PryorsFieldGrid
     inline constexpr uint8 PoliceFile=138;
     // The two reusable hacking tools for raiding a house, approved on 2026-12-24.
     inline constexpr uint8 Terminal=139, Firewall=140, GateAlarm=141;
+    inline constexpr uint8 LegendaryHouseKey=142, PurpleHouseKey=143;
     inline constexpr uint8 GroceryFirst=154, GroceryLast=168;
     inline constexpr bool IsGrocery(int32 Kind) { return Kind>=GroceryFirst && Kind<=GroceryLast; }
-    inline constexpr uint8 LegendaryHouseKey=142, PurpleHouseKey=143;
-    inline constexpr bool IsPracticeKey(int32 Kind) { return Kind==LegendaryHouseKey || Kind==PurpleHouseKey; }
     inline constexpr uint8 Headphones=144, StereoUnit=145, Loudspeaker=146, Television=147;
     inline constexpr bool IsElectronicsGoods(int32 Kind) { return Kind>=Headphones && Kind<=Television; }
+    inline constexpr bool IsPracticeKey(int32 Kind) { return Kind==LegendaryHouseKey || Kind==PurpleHouseKey; }
     inline bool IsHackTool(uint8 K) { return K==Terminal; }
     // What goes in the box beside the gate (PryorsGateBox.h).
     inline bool IsGateItem(uint8 K) { return K==Firewall || K==GateAlarm; }

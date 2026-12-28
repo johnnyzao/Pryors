@@ -172,8 +172,7 @@ namespace PryorsTownLoot
     inline constexpr FTable CameraShelf={{
         {{One(Camera),One(Perfume),One(Tobacco),Some(Cash,60,130)}},
     }};
-
-    // The purple key house has its own first visit. A camera alternates between the two shelves.
+    // The sample house has its own first visit. A camera alternates between the two shelves.
     constexpr const FSet* PurpleHouseSet(int Model,int Visit)
     {
         switch (Model)

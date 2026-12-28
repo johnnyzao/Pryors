@@ -1011,7 +1011,8 @@ void APryorsFieldCache::OnRep_Shown()
     const bool bVillaShelf=ModelId()==5 && FurnitureIndex==INDEX_NONE && GetWorld()->GetMapName()==TEXT("TestZone") &&
         PryorsTestTown::Pieces().ContainsByPredicate([this](const PryorsTestTown::FPiece& Piece)
         {
-            return (Piece.Stock==PryorsTestTown::EStock::CedarEstate || Piece.Stock==PryorsTestTown::EStock::HouseY) &&
+            return ((Piece.Stock==PryorsTestTown::EStock::PurpleHouse || Piece.Stock==PryorsTestTown::EStock::HouseY) ||
+                    Piece.Stock==PryorsTestTown::EStock::CedarEstate) &&
                 (FPryorsBlock::Origin+Piece.At).Equals(GetActorLocation(),1.);
         });
     // The local bottle is a display variant of the same tradable item. Keep other shelves unchanged.

@@ -9,14 +9,15 @@ param(
     [switch]$Menu,
     [switch]$TestZone,
     [switch]$CornerMarket,
-    [switch]$HouseY,
-    [switch]$LegendaryHouse,
-    [switch]$CollectorHouse,
-    [switch]$CedarEstate,
     [switch]$Electronics,
     [switch]$Pharmacy,
-    [switch]$LegendaryJeweller,
     [switch]$PurpleJeweller,
+    [switch]$PurpleHouse,
+    [switch]$HouseY,
+    [switch]$CedarEstate,
+    [switch]$LegendaryHouse,
+    [switch]$CollectorHouse,
+    [switch]$LegendaryJeweller,
     [switch]$DriveRamps,
     [switch]$CarryLayers,
     [switch]$Auroch,
@@ -25,6 +26,7 @@ param(
     [switch]$Training,
     [switch]$Base,
     [switch]$CityServer,
+    [switch]$Online,
     [switch]$Wardrobe,
     [switch]$FromSource,
     [switch]$Alpha,
@@ -32,32 +34,35 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
-if ($CollectorHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
-    throw 'Use Live -TestZone -CollectorHouse on its own.'
-}
-if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $Electronics -or $Pharmacy -or $CedarEstate -or $LegendaryHouse -or $LegendaryJeweller)) {
-    throw 'Use Live -TestZone -CornerMarket on its own.'
-}
-if ($HouseY -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+if ($HouseY -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleHouse -or $PurpleJeweller -or $LegendaryHouse -or $LegendaryJeweller -or $CornerMarket -or $Electronics -or $Pharmacy -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $PSBoundParameters.ContainsKey('CedarEstate'))) {
     throw 'Use Live -TestZone -HouseY on its own.'
 }
-if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
-    throw 'Use Live -TestZone -LegendaryHouse on its own.'
-}
-if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
-    throw 'Use Live -TestZone -Electronics on its own.'
-}
-if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $LegendaryHouse -or $Electronics -or $PurpleJeweller -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
-    throw 'Use Live -TestZone -Pharmacy on its own.'
-}
-if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $PurpleJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
+if ($CedarEstate -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $PurpleHouse -or $LegendaryHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $CornerMarket -or $Pharmacy -or $Electronics -or $Menu -or $Base -or $PSBoundParameters.ContainsKey('HouseY'))) {
     throw 'Use Live -TestZone -CedarEstate on its own.'
 }
-if ($LegendaryJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers)) {
+if ($CollectorHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $PurpleHouse -or $LegendaryJeweller -or $LegendaryHouse -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $HouseY -or $CedarEstate -or $Pharmacy -or $CornerMarket -or $Electronics -or $Menu -or $Base)) {
+    throw 'Use Live -TestZone -CollectorHouse on its own.'
+}
+if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $PurpleHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+    throw 'Use Live -TestZone -LegendaryHouse on its own.'
+}
+if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $Pharmacy -or $Electronics -or $PurpleJeweller -or $PurpleHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $PSBoundParameters.ContainsKey('LegendaryHouse'))) {
+    throw 'Use Live -TestZone -CornerMarket on its own.'
+}
+if ($Pharmacy -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $PurpleHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $PSBoundParameters.ContainsKey('LegendaryHouse'))) {
+    throw 'Use Live -TestZone -Pharmacy on its own.'
+}
+if ($PurpleHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup)) {
+    throw 'Use Live -TestZone -PurpleHouse on its own.'
+}
+if ($LegendaryJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $PurpleJeweller -or $CarryLayers)) {
     throw 'Use Live -TestZone -LegendaryJeweller on its own.'
 }
-if ($PurpleJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $Electronics -or $Pharmacy -or $CedarEstate -or $CollectorHouse -or $CornerMarket -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch)) {
+if ($PurpleJeweller -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $PSBoundParameters.ContainsKey('LegendaryHouse') -or $PSBoundParameters.ContainsKey('CornerMarket'))) {
     throw 'Use Live -TestZone -PurpleJeweller on its own.'
+}
+if ($Electronics -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $Pharmacy -or $PurpleJeweller -or $PurpleHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $PSBoundParameters.ContainsKey('LegendaryHouse') -or $PSBoundParameters.ContainsKey('CornerMarket'))) {
+    throw 'Use Live -TestZone -Electronics on its own.'
 }
 if ($CarryLayers -and ($Action -ne 'Live' -or !$TestZone -or $Training)) {
     throw 'Use Live -TestZone -CarryLayers.'
@@ -72,6 +77,7 @@ if ($legacyTestZone) {
     if ($portable) { $Action='Solo' }
     else { $Action='Live'; $TestZone=$true; $FromSource=$false }
 }
+if ($Online -and ($Action -ne 'Live' -or !($CityServer -or $Menu -or $Base))) { throw 'Use -Online with Live -CityServer, -Menu or -Base.' }
 if ($Alpha -and $Action -notin 'Host','Join','Pair') { throw 'Use -Alpha with Host, Join or Pair.' }
 if ($portable) {
     if ($Action -notin $modes -or $FromSource) { throw 'Use Play, Solo, Host, Join or Pair.' }
@@ -242,14 +248,36 @@ if ($Action -eq 'Live') {
         if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "UDP $Port is in use." }
         $serverPath=Join-Path $EngineRoot "Engine/Binaries/Win64/UnrealEditor-Cmd.exe"
         $options+="/Game/Pryors/Maps/PortoGaia -server -port=$Port -MULTIHOME=127.0.0.1 -nullrhi -NoSound -NoLiveCoding -NoSteam -unattended -NoAnalytics -ModelContextProtocolPort=18591"
+        if ($Online) {
+            # Progress kept by the service (Docs/Progress-Server.md). The key goes by file, never on the command line.
+            & (Join-Path $PSScriptRoot 'GuildService.ps1')
+            $matchKey=Join-Path $root 'Saved/GuildService/match-city-local.key'
+            if (!(Test-Path -LiteralPath $matchKey)) {
+                & node (Join-Path $root 'Services/Guilds/local/match-key.mjs') city-local
+                if ($LASTEXITCODE -or !(Test-Path -LiteralPath $matchKey)) { throw 'Could not create the match key.' }
+            }
+            $options+=' -PryorsMatchKey="' + $matchKey + '"' + " -PryorsAddress=127.0.0.1:$Port"
+        }
         $city=& $editorRunner -FilePath $serverPath -ArgumentList $options
         Write-Output "Porto/Gaia local 127.0.0.1:$Port   PID $($city.Id)"
         return
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
-        if ($CornerMarket) { $testzoneMcp=18650 }
+        if ($PurpleJeweller) {
+            $testzoneMcp=18683
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
+        if ($LegendaryJeweller) {
+            $testzoneMcp=18642
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
+        if ($PurpleHouse) { $testzoneMcp=18644 }
         if ($HouseY) {
             $testzoneMcp=18657
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
+        if ($CedarEstate) {
+            $testzoneMcp=18664
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
@@ -257,36 +285,25 @@ if ($Action -eq 'Live') {
             $testzoneMcp=18668
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
-        if ($CedarEstate) {
-            $testzoneMcp=18664
-            # The kit menu draws a vehicle and moves the visitor to the car park.
-            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
-        }
+        if ($Pharmacy) { $testzoneMcp=18647 }
         if ($Electronics) {
             $testzoneMcp=18649
             # The standard kit menu starts a vehicle draw and moves the visitor to the car park.
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
-        if ($Pharmacy) { $testzoneMcp=18647 }
-        if ($LegendaryJeweller) {
-            $testzoneMcp=18642
-            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
-        }
-        if ($PurpleJeweller) {
-            $testzoneMcp=18683
-            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
-        }
+        if ($CornerMarket) { $testzoneMcp=18650 }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
+        if ($PurpleHouse) { $options+=' -PurpleHouseReview' }
         if ($HouseY) { $options+=' -HouseYReview' }
+        if ($CedarEstate) { $options+=' -CedarEstateReview' }
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
         if ($CollectorHouse) { $options+=' -CollectorReview' }
-        if ($CedarEstate) { $options+=' -CedarEstateReview' }
-        if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }
+        if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($CornerMarket) { $options+=' -CornerMarketReview' }
         if ($PurpleJeweller) { $options+=' -PurpleJewellerReview' }
-        if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($LegendaryJeweller) { $options+=' -LegendaryJewellerReview' }
+        if ($CarryLayers) { $options+=' -CarryLayers' }
         if ($Auroch) { $options+=" -TestAuroch" }
         if ($DriveRamps) { $options+=' -ExecCmds="Pryors.DriveRamps"' }
         elseif ($BikePair) { $options+=' -BikePair -ExecCmds="Pryors.DoorLineup"' }
@@ -300,6 +317,7 @@ if ($Action -eq 'Live') {
     } else {
         $options+='/Game/Pryors/Maps/PortoGaia -LiveCoding -ModelContextProtocolPort=18487'
     }
+    if ($Online) { $options+=' -PryorsOnline' }
     $options+=' -game'
     # Direct test windows share Play Pryors's Saved profile. Only override the local test size.
     $sizeFile=Join-Path $root 'Saved/LiveTestResolution.ini'
@@ -348,7 +366,7 @@ switch ($Action) {
     }
     'Package' {
         # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Marina+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/MenuBasement+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/MenuBasement+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')

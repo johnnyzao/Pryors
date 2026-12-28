@@ -97,7 +97,7 @@ def run():
     send("testzone reset-bot")
     check(r"falls=1 .*:1\]", 5)
     check(r"falls=1 .*vests=12 (?!.*:1\])", 12)
-    send("tap home")
+    key("BackSpace")
     b.wait("thief","PRYORS_BLOCK menu_return=1")
     assert not (b.folder / "thief.cmd.base").exists(), "TestZone wrote the vault"
     print("PASS TestZone")

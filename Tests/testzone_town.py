@@ -186,8 +186,8 @@ if missing:
     fail("blocks and models differ:", sorted(missing))
 
 dressed, lamps, guns, hung = [], [], [], []
-dispensary = set()
 gallery = set()
+dispensary = set()
 solids, rooms, ground, buildings, skirts, obstacles = [], [], [], [], [], []   # name, rect, base, top
 for kind, v in entries:
     if kind == "GROUND":
@@ -201,25 +201,28 @@ for kind, v in entries:
         solids.append((f"solid {x:.0f},{y:.0f}", rect(x, y, w, d), base, base + h))
     elif kind == "PIECE":
         model, x, y, base, yaw = int(v[0]), *map(float, v[1:5])
-        if v[5:] == ["EStock::Market"]:
-            assert model == 10 and (x, y) in ((-7900, -1485), (-7700, -1485)) and (base, yaw) == (4, 90)
-        elif v[5:] == ["EStock::Dispensary"]:
+        if v[5:] == ["EStock::Dispensary"]:
             dispensary.add((round(x, 1), round(y, 1)))
             assert model in (0, 9, 10, 11, 15, 17, 18, 36)
             assert abs(x - 10000) < 1500 and abs(y - 12800) < 1350 and base == (107.4 if model == 9 else 2.4)
-        elif v[5:] in (["EStock::Computers"], ["EStock::Phones"]):
-            assert model == 11
-        elif v[5:]:
+        elif v[5:] in (["EStock::WatchCounter"], ["EStock::StoneCounter"], ["EStock::GoldSafe"]):
             if model == 12 and v[5] == "EStock::GoldSafe":
                 assert x in (820, 1180) and (y, base, yaw) == (14140, 4, -90)
             elif model == 12:
                 assert x in (-1081, -929, -476, -324, 324, 476, 929, 1081)
-                assert y in (12370, 12850, 13330) and base == 4 and yaw == -90 and v[5] in ("EStock::WatchCounter", "EStock::StoneCounter")
+                assert y in (12370, 12850, 13330) and base == 4 and yaw == -90 and v[5].endswith("Counter")
             else:
                 assert v[5] == "EStock::GoldSafe" and model in (0, 8, 9, 14)
                 assert abs(x) < 1480 and 13730 < y < 14590 and base == (99 if model == 9 else 4)
             assert (x, y) not in gallery
             gallery.add((x, y))
+        elif v[5:] == ["EStock::Market"]:
+            assert model == 10 and (x, y) in ((-7900, -1485), (-7700, -1485)) and (base, yaw) == (4, 90)
+        elif len(v) > 5:
+            if v[5:] == ["EStock::PurpleHouse"]:
+                assert model in (0, 1, 2, 3, 4, 5, 7) and base in (4, 328)
+            else:
+                assert model == 11 and v[5:] in (["EStock::Computers"], ["EStock::Phones"])
         name, (w, d, h) = sizes[model]
         solids.append((f"piece {name} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw), base, base + h))
         obstacles.append(solids[-1])
@@ -256,13 +259,39 @@ for kind, v in entries:
         x, y, yaw, w, d, h = map(float, v[2:8])
         if not (ROOT / f"Content/Pryors/Environments/{v[0]}/{v[1]}.uasset").exists():
             fail("no such model:", v[0], v[1])
-        if v[:2] == ["Electronics", "SM_ElectronicsHall"]:
+        if v[0] == "PurpleHouse":
+            # Use the same collision volumes as the importer, including the opening over the stairs.
+            part = v[1].removeprefix("SM_")
+            assert part in ("Exterior", "Interior") and yaw == 0 and v[8] == "1"
+            sys.path.insert(0, str(ROOT / "Assets/Environments/PurpleHouse" / part))
+            asset = __import__(part.lower())
+            if part == "Exterior":
+                rooms.append(('"Village house"', (x + 465, y, w, d, 3, {})))
+            else:
+                placed = [(int(row[0]), float(row[1])-x, float(row[2])-y, float(row[3]), float(row[4]))
+                          for entry, row in entries if entry == "PIECE" and row[5:] == ["EStock::PurpleHouse"]]
+                assert len(placed) == 13 and placed == list(asset.CACHE), "Purple house furniture drift"
+            for a, b, low, c, e, high in asset.solids(part):
+                if high <= 4:
+                    continue
+                solids.append(("model PurpleHouse", (x+a, y+b, x+c, y+e), low, high))
+                obstacles.append(solids[-1])
+        elif v[:2] == ["Electronics", "SM_ElectronicsHall"]:
             assert (x, y, yaw, w, d, v[8]) == (0, -12100, 0, 2400, 2500, "1")
             rooms.append(('"Electronics"', (x, y, w, d, 1, {1: 360, 3: 300})))
             for a, b, low, c, e, high in json.loads((ROOT / "Assets/Environments/Electronics/boxes.json").read_text()):
                 if high <= 4:
                     continue
                 solids.append(("model SM_ElectronicsHall", (x+a, y+b, x+c, y+e), low, high))
+                obstacles.append(solids[-1])
+        elif v[:2] == ["PurpleJeweller/Gallery", "SM_PJ_Gallery"]:
+            assert (x, y, yaw, w, d, v[8]) == (0, 13200, 0, 3000, 2820, "1")
+            rooms.append(('"Jewelry Store"', (x, y, w, d, 3, {3: 272})))
+            source = ROOT / "Assets/Environments/PurpleJeweller/Gallery/boxes.json"
+            for a, b, low, c, e, high in json.loads(source.read_text()):
+                if high <= 4:
+                    continue
+                solids.append(("model SM_PurpleJeweller", (x+a, y+b, x+c, y+e), low, high))
                 obstacles.append(solids[-1])
         elif v[:2] == ["Pharmacy", "SM_PharmacyHall"]:
             assert (x, y, yaw, w, d, v[8]) == (10000, 12800, 0, 3000, 2700, "1")
@@ -285,15 +314,6 @@ for kind, v in entries:
                 if z + height / 2 <= 4.01:
                     continue
                 solids.append((f"model {v[1]}", rect(x+a, y+b, width, depth), z-height/2, z+height/2))
-                obstacles.append(solids[-1])
-        elif v[:2] == ["PurpleJeweller/Gallery", "SM_PJ_Gallery"]:
-            assert (x, y, yaw, w, d, v[8]) == (0, 13200, 0, 3000, 2820, "1")
-            rooms.append(('"Jewelry Store"', (x, y, w, d, 3, {3: 272})))
-            source = ROOT / "Assets/Environments/PurpleJeweller/Gallery/boxes.json"
-            for a, b, low, c, e, high in json.loads(source.read_text()):
-                if high <= 4:
-                    continue
-                solids.append(("model SM_PurpleJeweller", (x+a, y+b, x+c, y+e), low, high))
                 obstacles.append(solids[-1])
         elif v[8] == "1":
             solids.append((f"model {v[1]} {x:.0f},{y:.0f}", rect(x, y, d, w, yaw) if v[0] == "Neighbourhood" else rect(x, y, w, d, yaw), 0, h))
@@ -323,23 +343,22 @@ for kind, v in entries:
         else:
             obstacles.append(solids[-1])
 
-assert len(dispensary) == 88
 assert len(gallery) == 40
+assert len(dispensary) == 88
 for name, r, base, top in solids:
     if base >= HEAD:
         continue
-    # Only the shops and their separate fixtures occupy the pedestrian lots beyond the ring.
+    # Only the shop and its three separate fixtures occupy the new pedestrian lot beyond the ring.
     edge = EDGE
-    if name == "model SM_ElectronicsHall" or (name.startswith("piece ") and
-            any(name.endswith(p) for p in (" -1145,-11450", " 1145,-12100", " -445,-12121"))):
-        edge = (-2128, -14000, 2128, -9800)
-    # Only the pharmacy and its furniture stand on the plot beyond the ring.
     centre = ((r[0] + r[2]) / 2, (r[1] + r[3]) / 2)
     if name == "model SM_PharmacyHall" or (name.startswith("piece ") and
             (round(centre[0], 1), round(centre[1], 1)) in dispensary):
         edge = (7940, 9800, 12060, 14700)
     if name == "model SM_PurpleJeweller" or (name.startswith("piece ") and centre in gallery):
         edge = (-2100, 9800, 2100, 15400)
+    if name == "model SM_ElectronicsHall" or (name.startswith("piece ") and
+            any(name.endswith(p) for p in (" -1145,-11450", " 1145,-12100", " -445,-12121"))):
+        edge = (-2128, -14000, 2128, -9800)
     if not (edge[0] < r[0] and r[2] < edge[2] and edge[1] < r[1] and r[3] < edge[3]):
         fail("outside the area:", name)
     for zone, z in RESERVED.items():
@@ -413,9 +432,9 @@ for name, X, Y in dressed:
         fail("dressing outside a room:", name)
         continue
     x, y, w, d, side, gaps = place[0]
-    if name == "Market":
+    if name == "Market" and any(n == "model SM_CornerStock" for n, *_ in solids):
         boxes = [(r, low, high) for n, r, low, high in solids if n == "model SM_CornerStock"]
-    elif name == "Pharmacy":
+    elif name == "Pharmacy" and any(n == "model SM_PharmacyHall" for n, *_ in solids):
         boxes = [(r, low, high) for n, r, low, high in solids if n == "model SM_PharmacyHall"]
     else:
         boxes = [(rect(X + (a + p) / 2, Y + (b + q) / 2, p - a, q - b), c, e) for a, b, c, p, q, e in interiors.solids(name)]

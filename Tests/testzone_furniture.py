@@ -28,7 +28,7 @@ def run():
                     "-NoSaveConfig", "-NoAssetRegistryCacheWrite", render=True)
     bay.wait(who, r"PRYORS_TESTZONE_STATE .* ms=\d{4,} ", 240)
     bay.wait(who, "PRYORS_TESTZONE town furniture=", 60)
-    # The warehouse chest is the first of the plan. The jeweller logs its own after it.
+    # The warehouse chest is the first of the plan. The shops and houses log theirs after it.
     first = refills()
     h.check(first[:1] == [6], "unexpected first drawer set", first)
     shot("entrance")

@@ -7,6 +7,8 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "PryorsBlock.h"
+#include "PryorsBushCover.h"
 #include "PryorsCaldera.h"
 #include "PryorsShot.h"
 #include "LotFourAudio.h"
@@ -61,6 +63,8 @@ namespace
         if (!Target || !Target->Present() || PryorsPings::AreAllies(Player, *Target)) return false;
         const auto* Identity = Target->GetPlayerState<APryorsPlayerState>();
         if (!IsValid(Identity) || Identity->bReturning) return false;
+        if (World->GetMapName().EndsWith(TEXT("TestZone")) &&
+            PryorsBushCover::Concealed(Target->GetActorLocation() - FPryorsBlock::Origin)) return false;
         Sight.bTraceComplex = true;
         Sight.AddIgnoredActor(Target);
         if (World->LineTraceTestByChannel(Start, Hit.ImpactPoint, ECC_Visibility, Sight) ||

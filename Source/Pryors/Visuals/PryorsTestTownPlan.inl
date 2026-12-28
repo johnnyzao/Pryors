@@ -177,6 +177,7 @@ TOWN_ROOM("WAREHOUSE",-10300,2400,1400,1000,450,0,380,0,brick,slate)
 TOWN_PIECE(22,-10640,2050,0,0)
 TOWN_PIECE(14,-10953,2620,0,0)
 TOWN_PIECE(8,-10938,2760,0,0)
+TOWN_PIECE(42,-10000,1955,0,90)
 TOWN_PIECE(21,-10100,2790,0,-90)
 TOWN_PIECE(19,-10300,2850,0,-90)
 // Loot test corner, at the back wall and facing the entrance: the cash table before the rack and the chest of drawers beside it
@@ -190,8 +191,21 @@ TOWN_BUILDING(HouseLow,-11290,1186,0)
 // Keep the full depth of the watchmaker's suite clear, including the neighbour's roof.
 TOWN_BUILDING(HouseSlim,-11300,-1080,180)
 TOWN_BUILDING(HouseWide,-6597,1192,0)
-TOWN_BUILDING(HouseWide,-6597,2892,0)
-TOWN_BUILDING(HouseLow,-5553,2886,0)
+// Both storeys replace two closed villas. Only the entrance actor moves.
+TOWN_MODEL(PurpleHouse,SM_Exterior,-6597,2892,0,1830,940,840,1)
+TOWN_MODEL(PurpleHouse,SM_Interior,-6597,2892,0,1790,900,632,1)
+TOWN_LAMP(-6796,2668,217,450,27)
+TOWN_LAMP(-6379,2736,229,430,23)
+TOWN_LAMP(-6640,3155,233,530,38)
+TOWN_LAMP(-7006,3051,94,186,3)
+TOWN_LAMP(-5671,2720,226,488,39)
+TOWN_LAMP(-6047,3188,237,405,26)
+TOWN_LAMP(-5692,3217,559,488,30)
+TOWN_LAMP(-6715,2751,541,470,34)
+TOWN_LAMP(-6703,3166,548,410,27)
+TOWN_LAMP(-6114,2701,552,446,31)
+TOWN_LAMP(-5491,2702,549,452,31)
+TOWN_LAMP(-6161,3022,563,350,18)
 TOWN_BUILDING(HouseNarrow,-4656,2868,0)
 
 // Street furniture and the square beside the entrance
@@ -511,7 +525,7 @@ TOWN_PIECE(39,2230,850,0,0)
 TOWN_BUILDING(OverHouseD,1930,1000,0)
 TOWN_GROUND(1930,1000,960,760,bark)
 TOWN_GROUND(-180,1050,860,860,bark)
-// The pharmacy stands on its own plot beyond the ring road.
+// The larger pharmacy faces the ring road east of House Y.
 TOWN_BUILDING(HouseNarrow,830,1130,0)
 #include "PharmacyHall.inl"
 TOWN_ROOM("JEWELRY",-180,1050,900,900,320,3,200,0,pearl,slate)
@@ -665,7 +679,20 @@ TOWN_PIECE(11,-1145,-11450,4,0,EStock::Computers)
 TOWN_PIECE(11,1145,-12100,4,180,EStock::Phones)
 TOWN_PIECE(9,-444.9,-12120.9,109,180)
 
-#include "HouseYPlan.inl"
+// Purple key house. Local placements match Interior/interior.py.
+TOWN_PIECE(4,-6987,2506,4,0,EStock::PurpleHouse)
+TOWN_PIECE(3,-7005,2877,4,0,EStock::PurpleHouse)
+TOWN_PIECE(5,-6442,2927,4,-90,EStock::PurpleHouse)
+TOWN_PIECE(2,-6202,3059,4,180,EStock::PurpleHouse)
+TOWN_PIECE(0,-6194,3234,4,180,EStock::PurpleHouse)
+TOWN_PIECE(1,-7003,3057,4,0,EStock::PurpleHouse)
+TOWN_PIECE(7,-6394,2986,4,90,EStock::PurpleHouse)
+TOWN_PIECE(5,-5257,2652,4,180,EStock::PurpleHouse)
+TOWN_PIECE(0,-5264,2857,4,180,EStock::PurpleHouse)
+TOWN_PIECE(2,-6992,3115,328,0,EStock::PurpleHouse)
+TOWN_PIECE(1,-7003,2568,328,0,EStock::PurpleHouse)
+TOWN_PIECE(0,-6032,2903,328,-90,EStock::PurpleHouse)
+TOWN_PIECE(7,-5261,2762,328,180,EStock::PurpleHouse)
 
 // The purple key gallery beyond the ring. Twelve islands of two cases each.
 TOWN_MODEL(PurpleJeweller/Gallery,SM_PJ_Gallery,0,13200,0,3000,2820,973,1)
@@ -712,6 +739,9 @@ TOWN_PIECE(14,405,14290,4,180,EStock::GoldSafe)
 TOWN_PIECE(8,1405,14290,4,180,EStock::GoldSafe)
 TOWN_PIECE(12,1180,14140,4,-90,EStock::GoldSafe)
 TOWN_PIECE(9,125,14540,99,-90,EStock::GoldSafe)
+
+
+#include "HouseYPlan.inl"
 
 #undef TOWN_GROUND
 #undef TOWN_ROOM

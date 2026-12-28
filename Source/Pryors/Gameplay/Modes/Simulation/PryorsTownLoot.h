@@ -42,11 +42,45 @@ namespace PryorsTownLoot
         TArray<FPryorsFieldItem> Stock;
         const int32 Visit=Visits.FindOrAdd(Index)++;
         const FSet* Set=At(Model,Twin,Visit);
+        // Keep the four places in each glazed case in the same order as the display.
+        static constexpr FSet Watches={{One(Watch),One(Ring),One(Watch),One(Diamonds)}};
+        static constexpr FSet Stones={{One(Necklace),One(Ring),One(Diamonds),One(Necklace)}};
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::WatchCounter) Set=&Watches;
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::StoneCounter) Set=&Stones;
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::GoldSafe)
+        {
+            static constexpr FSet Reserve={{One(GoldBar),One(Coins),Some(Cash,1200,2400)}};
+            static constexpr FSet Bullion={{One(GoldBar),One(GoldBar),One(GoldBar),One(GoldBar)}};
+            static constexpr FSet Repairs={{One(Watch),One(Ring),One(Diamonds)}};
+            static constexpr FSet Orders={{One(Necklace),One(Watch),One(Coins)}};
+            static constexpr FSet Till={{Some(Cash,700,1600)}};
+            Set=Model==12 ? &Bullion : Model==0 ? &Repairs : Model==14 ? &Orders : Model==9 ? &Till : &Reserve;
+        }
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::PurpleHouse)
+            Set=PurpleHouseSet(Model,Visit+Twin);
         if (Pieces[Index].Stock==PryorsTestTown::EStock::HouseY)
         {
             // Keep the workshop and study on their own stock tables.
             if (const FSet* Home=PurpleHouseSet(Model,Visit+Twin)) Set=Home;
         }
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Market)
+        {
+            // Only goods with shelf models. The centre of each upper board carries the local bottle.
+            static constexpr FSet Groceries[]={
+                {{One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Bottle),
+                  One(Tobacco),One(Tobacco),One(Tobacco),One(Perfume),One(Perfume)}},
+                {{One(Bottle),One(Perfume),One(Perfume),One(Tobacco),One(Tobacco),
+                  One(Medicine),One(Tobacco),One(Bottle),One(Bottle),One(Medicine)}}
+            };
+            Set=&Groceries[(Visit+Twin)%2];
+        }
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::LegendaryJeweller)
+        {
+            const auto& AtPoint=Pieces[Index].At;
+            Set=PryorsLegendaryJeweller::Stock(Model,AtPoint);
+        }
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::Dispensary)
+            Set=PryorsDispensary::Goods(Model,Twin+Visit);
         if (Pieces[Index].Stock==PryorsTestTown::EStock::CedarEstate)
         {
             // The wine merchant's first bookcase shows the camera. The other
@@ -63,35 +97,6 @@ namespace PryorsTownLoot
                 Set=(Twin+Visit)%4==0 ? &CameraShelf.Sets[0] : &Bookcase.Sets[(Twin+Visit)%3];
             if (Model==14) Set=&Garage[(Twin+Visit)%2];
             if (Model==21 && Pieces[Index].At.Y>CedarEstate::Centre.Y) Set=&Cellar[(Twin+Visit)%2];
-        }
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::Dispensary)
-            Set=PryorsDispensary::Goods(Model,Twin+Visit);
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::LegendaryJeweller)
-            Set=PryorsLegendaryJeweller::Stock(Model,Pieces[Index].At);
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::Market)
-        {
-            // Only goods with shelf models. The centre of each upper board carries the local bottle.
-            static constexpr FSet Groceries[]={
-                {{One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Bottle),
-                  One(Tobacco),One(Tobacco),One(Tobacco),One(Perfume),One(Perfume)}},
-                {{One(Bottle),One(Perfume),One(Perfume),One(Tobacco),One(Tobacco),
-                  One(Medicine),One(Tobacco),One(Bottle),One(Bottle),One(Medicine)}}
-            };
-            Set=&Groceries[(Visit+Twin)%2];
-        }
-        // Keep the four places in each glazed case in the same order as the display.
-        static constexpr FSet Watches={{One(Watch),One(Ring),One(Watch),One(Diamonds)}};
-        static constexpr FSet Stones={{One(Necklace),One(Ring),One(Diamonds),One(Necklace)}};
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::WatchCounter) Set=&Watches;
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::StoneCounter) Set=&Stones;
-        if (Pieces[Index].Stock==PryorsTestTown::EStock::GoldSafe)
-        {
-            static constexpr FSet Reserve={{One(GoldBar),One(Coins),Some(Cash,1200,2400)}};
-            static constexpr FSet Bullion={{One(GoldBar),One(GoldBar),One(GoldBar),One(GoldBar)}};
-            static constexpr FSet Repairs={{One(Watch),One(Ring),One(Diamonds)}};
-            static constexpr FSet Orders={{One(Necklace),One(Watch),One(Coins)}};
-            static constexpr FSet Till={{Some(Cash,700,1600)}};
-            Set=Model==12 ? &Bullion : Model==0 ? &Repairs : Model==14 ? &Orders : Model==9 ? &Till : &Reserve;
         }
         if (!Set) return Stock;
         for (const FPick& Pick:Set->Picks)

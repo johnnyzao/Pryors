@@ -5,7 +5,7 @@
 int main()
 {
     using namespace PryorsTownLoot;
-    // The purple key house uses a separate selection. Each visit puts one camera on either shelf.
+    // The sample house uses a separate selection. Each visit puts one camera on either shelf.
     constexpr int HouseModels[]={4,3,5,2,0,1,7,5,0,2,1,0,7};
     for (int Visit=0;Visit<4;++Visit)
     {

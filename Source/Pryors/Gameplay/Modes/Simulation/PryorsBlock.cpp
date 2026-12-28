@@ -336,6 +336,11 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
             UE_LOG(LogTemp,Display,TEXT("CEDAR_ESTATE furniture=%s items=%d first=%d"),*Box.Title,Box.Stock.Num(),
                 Box.Stock.Num() ? int32(Box.Stock[0].Kind) : 0);
         }
+        else if (Pieces[Index].Stock==PryorsTestTown::EStock::PurpleHouse)
+        {
+            UE_LOG(LogTemp,Display,TEXT("PURPLE_HOUSE furniture=%s items=%d first=%d"),*Box.Title,Box.Stock.Num(),
+                Box.Stock.Num() ? int32(Box.Stock[0].Kind) : 0);
+        }
         else if (Pieces[Index].Stock==PryorsTestTown::EStock::HouseY)
         {
             UE_LOG(LogTemp,Display,TEXT("HOUSE_Y furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
@@ -395,8 +400,7 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
     };
     for (int32 I=0;I<Pieces.Num();++I)
         if (auto* Box=TownFurniture[I].Get(); Box && Box->FurnitureState &&
-            Pieces[I].Stock!=PryorsTestTown::EStock::Dispensary &&
-            Away(*Box,Pieces[I].Stock==PryorsTestTown::EStock::CedarEstate))
+            Pieces[I].Stock!=PryorsTestTown::EStock::Dispensary && Away(*Box,Pieces[I].Stock==PryorsTestTown::EStock::CedarEstate))
             Refill(*Box,I);
 }
 

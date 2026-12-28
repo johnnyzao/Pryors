@@ -5,6 +5,7 @@
 #include "PryorsScenery.h"
 #include "PryorsTurntable.h"
 #include "PryorsTestTown.h"
+#include "PryorsTestBushes.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
@@ -231,6 +232,16 @@ void PryorsBlockScene::Build(UWorld* World, FVector Origin,bool bLab)
         for (int32 Id=FPryorsBlock::RigFirst;Id<=FPryorsBlock::RigLast;++Id)
             Paint(FPryorsBlock::RigPost(Id)+FVector(0,0,1.2),{150,150,1},TEXT("terracotta"));
         PryorsTestTown::Build(*Owner);
+        // Keep the TestZone scenery silhouette stable across the shoulder zoom.
+        // Only touch this scene's batches, never shared mesh assets or gameplay actors.
+        if (World->GetNetMode()!=NM_DedicatedServer)
+        {
+            TInlineComponentArray<UStaticMeshComponent*> Scenery(Owner);
+            for (UStaticMeshComponent* Part : Scenery)
+                if (const UStaticMesh* Asset=Part->GetStaticMesh(); Asset && Asset->GetNumLODs()>1)
+                    Part->SetForcedLodModel(1);
+        }
+        PryorsTestBushes::Build(*Owner);
         if (World->GetNetMode()!=NM_DedicatedServer)
             World->SpawnActor<APryorsTurntable>(Origin+APryorsTurntable::Place,FRotator::ZeroRotator);
         return;

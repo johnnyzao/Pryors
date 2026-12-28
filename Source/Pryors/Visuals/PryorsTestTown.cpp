@@ -1,20 +1,26 @@
 #include "PryorsTestTown.h"
+#include "PryorsCedarEstate.h"
 #include "PryorsMarket.h"
 #include "PryorsMarketPlan.h"
-#include "PryorsCedarEstate.h"
-#include "PryorsLegendaryEntrance.h"
-#include "PryorsWatchmakerLoot.h"
-#include "PryorsWatchmakerPlan.h"
-#include "PryorsValuables.h"
 #include "Heists/PryorsJewellerAccess.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsJewellerStock.h"
 #include "PryorsPurpleJeweller.h"
+#include "PryorsLegendaryEntrance.h"
+#include "PryorsWatchmakerLoot.h"
+#include "PryorsWatchmakerPlan.h"
+#include "PryorsValuables.h"
 #include "PryorsDumpster.h"
-#include "Engine/World.h"
 #include "PryorsAlpha.h"
-#include "PryorsNpcPose.h"
+#include "PryorsBodyMesh.h"
+#include "PryorsStreet.h"
+#include "Animation/AnimSequence.h"
+#include "Engine/SkeletalMesh.h"
+#include "Engine/Texture2D.h"
+#include "Materials/MaterialInstanceDynamic.h"
+#include "Engine/World.h"
+#include "PryorsContact.h"
 #include "PryorsNeighbourhoodPlan.h"
 
 #include "Components/InstancedStaticMeshComponent.h"
@@ -24,7 +30,6 @@
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
-#include "Misc/PackageName.h"
 #include "PryorsText.h"
 #include "PryorsShipyard.h"
 
@@ -197,9 +202,9 @@ namespace PryorsTestTownParts
             Text->SetRelativeRotation(FRotator(0,Yaw,0));
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
-            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("Electronics") || FStringView(Sign)==TEXTVIEW("PHARMACY") ||
-                FStringView(Sign)==TEXTVIEW("MARKET") || FStringView(Sign)==TEXTVIEW("Jewelry Store");
-            Text->SetTextRenderColor(bDarkEnamel ? FColor(243,227,195) : FColor(9,24,46));
+            const bool bDarkEnamel=FStringView(Sign)==TEXTVIEW("PHARMACY") || FStringView(Sign)==TEXTVIEW("Electronics") ||
+                FStringView(Sign)==TEXTVIEW("MARKET");
+            Text->SetTextRenderColor(bDarkEnamel || FStringView(Sign)==TEXTVIEW("Jewelry Store") ? FColor(243,227,195) : FColor(9,24,46));
             Text->SetWorldSize(Size);
             Text->RegisterComponent();
             PryorsText::Sign(*Text,Sign);
@@ -240,6 +245,10 @@ namespace PryorsTestTownParts
                 Known=&Models.Add(Key,Mesh ? Batch(Mesh,nullptr,true) : nullptr);
             }
             if (*Known) { (*Known)->AddInstance(Base); return; }
+            BuildingParts(Type,Base);
+        }
+        void BuildingParts(const TCHAR* Type,const FTransform& Base)
+        {
             const FStringView Wanted(Type);
             for (const auto& Part : Blocks())
             {
@@ -265,16 +274,11 @@ namespace PryorsTestTownParts
         // An approved model with its own material and collision.
         void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
         {
-            // House Y's furniture atlas uses regular static mesh shaders.
-            if (Package.StartsWith(TEXT("/Game/Pryors/Environments/HouseY/")))
-            {
-                if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
-                    Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
-                return;
-            }
-            // The shop glass has no instanced shader.
-            if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")) || Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")) ||
-                Package.EndsWith(TEXT("/PurpleJeweller/Gallery/SM_PJ_Gallery")))
+            // The cabinet glass and House Y's furniture atlas use regular static mesh shaders.
+            if (Package.StartsWith(TEXT("/Game/Pryors/Environments/HouseY/")) ||
+                Package.EndsWith(TEXT("/PurpleJeweller/Gallery/SM_PJ_Gallery")) ||
+                Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")) ||
+                Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")))
             {
                 if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
                     Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
@@ -297,7 +301,7 @@ namespace PryorsTestTownParts
                     Parts->SetCollisionEnabled(ECollisionEnabled::QueryOnly);
                     Parts->SetCollisionObjectType(ECC_WorldStatic);
                     Parts->SetCollisionResponseToAllChannels(ECR_Ignore);
-                    for (const auto Channel : {ECC_Pawn,ECC_Camera,ECC_GameTraceChannel1}) Parts->SetCollisionResponseToChannel(Channel,ECR_Block);
+                    for (const auto Channel : {ECC_Pawn,ECC_Camera,PryorsThrown}) Parts->SetCollisionResponseToChannel(Channel,ECR_Block);
                 }
             }
             Parts->AddInstance(Where);
@@ -494,27 +498,112 @@ namespace PryorsTestTownParts
 #include "PryorsWatchmaker.inl"
 #include "PryorsLegendaryJeweller.inl"
 
+    static void Receiver(FBuilder& Town,const FVector& At)
+    {
+        PryorsNpcPose::SpawnReceiver(Town.Owner,At);
+    }
+
+    static void Warehouse(FBuilder& Town)
+    {
+        // Rear of the market. West faces the village street and the loading door faces the lanes.
+        Town.Ground(-7830,-2040,1020,900,TEXT("concrete"));
+        Town.Solid(-7330,-2040,0,20,900,450,TEXT("brick"));
+        Town.Solid(-7830,-1600,0,980,20,450,TEXT("brick"));
+        const auto Portal=[&](FVector Centre,bool bSide,double Left,double Right,double Half)
+        {
+            const auto Beam=[&](double A,double B,double Low,double High,double Depth,const TCHAR* Paint,bool bBlock)
+            {
+                const double Mid=(A+B)*.5;
+                Town.Box(Centre+FVector(bSide ? Mid : 0.,bSide ? 0. : Mid,(High+Low)*.5),
+                    FVector(bSide ? B-A : Depth,bSide ? Depth : B-A,High-Low),Paint,bBlock);
+            };
+            Beam(-Left,-Half,0,450,20,TEXT("brick"),true);
+            Beam(Half,Right,0,450,20,TEXT("brick"),true);
+            Beam(-Half,Half,326,450,20,TEXT("brick"),true);
+            for (double Side:{-1.,1.})
+            {
+                const double Edge=Side*(Half+6);
+                Beam(Edge-6,Edge+6,0,338,30,TEXT("slate"),false);
+                for (int32 I=0;I<3;++I)
+                    Beam(Edge-6,Edge+6,14+I*26,26+I*26,31,TEXT("ochre"),false);
+            }
+            Beam(-Half-15,Half+15,326,360,36,TEXT("slate"),false);
+            for (int32 I=0;I<4;++I)
+                Beam(-Half,Half,288+I*10,297+I*10,8,TEXT("steel"),true);
+        };
+        Portal({-8330,-2040,0},false,450,450,192);
+        Portal({-7990,-2480,0},true,330,650,230);
+        Town.Box({-7830,-2040,460},{1020,900,20},TEXT("slate"));
+        // The one-door mesh includes low side vents and a plinth across the second opening.
+        // Use the gable, roof panels and awning separately to leave both approaches clear.
+        Town.BuildingParts(TEXT("OverWarehouse"),
+            FTransform(FRotator(0,-90,0),FVector(-7830,-2040,0),FVector(.90,1020./1400.,1)));
+        for (double Side:{-1.,1.})
+        {
+            Town.Box({-7830,-2040+Side*451,444},{1030,12,16},TEXT("steel"),false);
+            Town.Box({-7830+Side*511,-2040,444},{12,900,16},TEXT("steel"),false);
+            for (double End:{-1.,1.})
+                Town.Box({-7830+Side*506,-2040+End*446,218},{16,16,436},TEXT("slate"),false);
+        }
+        // Steel ceiling joists and two suspended workshop lights.
+        for (double X:{-8240.,-7960.,-7680.,-7400.})
+        {
+            Town.Box({X,-2040,432},{7,860,36},TEXT("slate"),false);
+            Town.Box({X,-2040,414},{20,860,5},TEXT("steel"),false);
+        }
+        for (double X:{-8060.,-7560.})
+            Town.Model(TEXT("/Game/Pryors/Environments/Farm/SM_Light"),FTransform(FVector(X,-2110,344)),false,false);
+        const auto Cave=[&](const TCHAR* Name,FVector At,double Yaw)
+        {
+            // CaveHome and CaveWork are authored for individual components.
+            const FString Path=FString::Printf(TEXT("/Game/Pryors/Environments/Cave/SM_Cave%s.SM_Cave%s"),Name,Name);
+            if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path))
+                Town.Single(Mesh,FTransform(FRotator(0,Yaw,0),At),false,4000);
+        };
+        Cave(TEXT("Board"),{-7341,-2150,169},180);
+        Cave(TEXT("Clock"),{-7341,-2238,198},180);
+        Cave(TEXT("Coat"),{-7341,-2350,190},180);
+        Cave(TEXT("Shelf"),{-7341,-1856,1},180);
+        Town.Veil(FTransform(FQuat::Identity,FVector(-7366,-1856,112),FVector(.48,2.16,2.22)));
+        Town.Prop(TEXT("WoodCrate"),-7480,-2382,180,115,90,90,TEXT("timber"));
+        Town.Prop(TEXT("WoodCrate"),-7480,-1995,180,115,90,90,TEXT("timber"));
+        Town.Model(TEXT("/Game/Pryors/Environments/Neighbourhood/SM_Drums"),
+            FTransform(FRotator(0,90,0),FVector(-8245,-1700,1)),true);
+        Cave(TEXT("Trolley"),{-8245,-2345,1},25);
+        Town.Veil(FTransform(FRotator(0,25,0),FVector(-8245,-2345,51),FVector(.49,.78,1)));
+        for (double X:{-7610.,-7730.})
+        {
+            Cave(TEXT("Crate"),{X,-1680,1},90);
+            Town.Veil(FTransform(FQuat::Identity,FVector(X,-1680,51),FVector(1.05,.93,1)));
+        }
+        Cave(TEXT("WallLamp"),{-7341,-2034,226},180);
+        Cave(TEXT("Tools"),{-7635,-1611,203},-90);
+        Cave(TEXT("Hose"),{-7820,-1611,1},-90);
+        Town.Lamp(-7555,-2080,252,455,19);
+        Town.Lamp(-7980,-2230,288,525,39);
+        Town.Lamp(-7730,-1780,305,505,20);
+    }
+
     static void StreetBuyer(FBuilder& Town)
     {
         const FVector Sill=PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
         const TCHAR* Truck=TEXT("/Game/Pryors/Equipment/TradeTruck/SM_TradeTruck");
         Town.Model(Truck,FTransform(FRotator(0,90,0),Sill),true);
-        PryorsNpcPose::SpawnReceiver(Town.Owner,Sill+FVector(0,0,127));
+        Receiver(Town,Sill+FVector(0,0,127));
         for (const int Side : {-1,1})
             Town.Lamp(Sill.X-55,Sill.Y+Side*76,220,225,8,.045f);
+        // Spill across the cash and the rear wheel, with a soft reflection on the cab.
         Town.Lamp(Sill.X+155,Sill.Y-248,188,255,9,.055f);
         Town.Lamp(Sill.X+155,Sill.Y+185,235,345,8,.08f);
     }
+
 }
 
+#include "CedarEstateGrounds.inl"
+#include "CollectorHouse.inl"
+#include "MarketHallGrounds.inl"
 #include "ElectronicsGrounds.inl"
 #include "PryorsJewellerGallery.inl"
-
-#include "CedarEstateGrounds.inl"
-
-#include "MarketHallGrounds.inl"
-
-#include "CollectorHouse.inl"
 
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {
@@ -563,7 +652,9 @@ void PryorsTestTown::Build(AActor& Owner)
 #define TOWN_WALL(X0,Y0,X1,Y1,Bays) Town.Fence(X0,Y0,X1,Y1,Bays);
 #define TOWN_SIGN(Text,X,Y,Z,Yaw,Size) Town.Label(TEXT(Text),FVector(X,Y,Z),Yaw,Size);
 #include "PryorsTestTownPlan.inl"
-    PryorsTestTownParts::BuildElectronicsGrounds(Town);
+    PryorsTestTownParts::BuildCedarEstate(Town,Owner);
+    PryorsTestTownParts::BuildCollectorHouse(Town);
+    PryorsTestTownParts::BuildMarketHall(Town,Owner);
     // Independent pharmacy apron. Bridge the existing perimeter wall without cutting other routes.
     Town.Box(FVector(10000,12250,-80),FVector(4120,4900,160),TEXT("shale"));
     Town.Yard(10000,12250,.7,4120,4900,TEXT("Pad"));
@@ -578,20 +669,25 @@ void PryorsTestTown::Build(AActor& Owner)
         }
     }
     Town.Box(FVector(9000,9750,122),FVector(500,100,4),TEXT("concrete"));
-    PryorsTestTownParts::BuildCedarEstate(Town,Owner);
-    PryorsTestTownParts::BuildMarketHall(Town,Owner);
-    PryorsTestTownParts::BuildCollectorHouse(Town);
+    PryorsTestTownParts::BuildElectronicsGrounds(Town);
     PryorsTestTownParts::BuildJewellerGallery(Town);
     Town.CloseFences();
+    APryorsPurpleJeweller::Build(Owner);
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::LegendaryJeweller(Town);
+    const FVector VillageHome(-6597,2892,0);
+    Town.Model(TEXT("/Game/Pryors/Environments/PurpleHouse/SM_Letterbox"),
+        FTransform(VillageHome+FVector(124,-471.5,118)),false,true,40);
+    const FVector Centre=Owner.GetActorTransform().TransformPosition(VillageHome);
+    APryorsLegendaryEntrance::Create(*Owner.GetWorld(),Centre+FVector(0,-460,4),FVector::ZeroVector,
+        Centre+FVector(124,-483,116),-90,136,240,false,PryorsFieldGrid::PurpleHouseKey);
+    PryorsTestTownParts::Warehouse(Town);
     const FVector HouseYOrigin(5000,13200,0);
     Town.Model(TEXT("/Game/Pryors/Environments/PurpleHouse/SM_Letterbox"),
         FTransform(HouseYOrigin+FVector(124,-601.5,118)),false,true,40);
     const FVector EstateDoor=Owner.GetActorTransform().TransformPosition(HouseYOrigin+FVector(0,-590,4));
     APryorsLegendaryEntrance::Create(*Owner.GetWorld(),EstateDoor,FVector::ZeroVector,
         EstateDoor+FVector(124,-23,112),-90,136,240,false,PryorsFieldGrid::PurpleHouseKey);
-    APryorsPurpleJeweller::Build(Owner);
     PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());
