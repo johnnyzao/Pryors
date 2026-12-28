@@ -102,13 +102,13 @@ namespace PryorsRaidLoot
             }
             else if (Kind==1)
             {
-                Place(-24.1,-23.2,{Make(Cash,50000),Make(Cash,20000),Gun(0,Epic),Ammo(RifleAmmo),Ammo(RifleAmmo),Make(Lookout)});
+                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,20000),Gun(0,Epic),Ammo(RifleAmmo),Ammo(RifleAmmo),Make(Lookout)});
                 Place(-12.6,-23.1,{Gun(7,Rare),Ammo(SMGAmmo),Make(100,5),Make(Syringe)});
                 Place(20.6,10.05,{Make(RepairKit,3),Make(Duffel2),Make(101)});
             }
             else
             {
-                Place(-24.1,-23.2,{Make(Cash,50000),Make(Cash,50000),Make(Cash,30000),Gun(3,Covert),Ammo(SniperAmmo),Make(Harbor),Make(Shift)});
+                Place(-24.1,-23.2,{Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,25000),Make(Cash,5000),Gun(3,Covert),Ammo(SniperAmmo),Make(Harbor),Make(Shift)});
                 Place(-12.6,-23.1,{Gun(4,Epic),Gun(0,Legendary),Ammo(RifleAmmo),Ammo(RifleAmmo),Gun(8,Rare)});
                 Place(20.6,10.05,{Make(RepairKit,3),Make(Duffel3),Make(Duffel2),Make(106)});
                 Place(-37.2,3.6,{Make(Cocaine,10),Make(Cocaine,10),Make(Pills,6)});

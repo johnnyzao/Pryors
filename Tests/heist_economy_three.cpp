@@ -71,7 +71,7 @@ Item Describe(int K)
     if (const auto* V = FindValuable(K)) return {K, V->Width, V->Height, 1, V->Credits};
     switch (K)
     {
-    case Cash: return {K,1,1,50000,1};
+    case Cash: return {K,1,1,25000,1};
     case Silk: return {K,1,1,1,Trade::Goods{1,0}.Value()};
     case Watch: return {K,2,1,1,Trade::Goods{0,1}.Value()};
     case Ammo: return {K,1,1,60,0};

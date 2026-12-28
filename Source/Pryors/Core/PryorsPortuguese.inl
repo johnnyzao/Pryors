@@ -806,6 +806,7 @@
 {TEXT("Arrest"),TEXT("Deter")},
 {TEXT("Suspect"),TEXT("Suspeito")},
 {TEXT("Boarding"),TEXT("A embarcar")},
+{TEXT("Collecting"),TEXT("A recolher")},
 {TEXT("Middle Island"),TEXT("Ilha do Meio")},
 {TEXT("Deck"),TEXT("Convés")},
 {TEXT("Waterfront"),TEXT("Marginal")},

@@ -1,4 +1,5 @@
 #include "PryorsCharacter.h"
+#include "PryorsLootReveal.h"
 #include "PryorsArc.h"
 #include "PryorsHomeMode.h"
 #include "PryorsBlock.h"
@@ -454,14 +455,21 @@ void APryorsCharacter::CorrectSpread_Implementation(uint8 Model,uint32 Predictio
     if (Model<UE_ARRAY_COUNT(WeaponBloom) && WeaponBloom[Model].Prediction==Prediction)
         WeaponBloom[Model].State={Anchor,Extra};
 }
-void APryorsCharacter::ShowLoot_Implementation()
+void APryorsCharacter::ShowLoot_Implementation(uint8 Kind)
 {
-    PryorsLootGesture::Play(*this);
+    PryorsLootGesture::Play(*this,1,MakeArrayView(&Kind,1));
 }
-void APryorsCharacter::ShowSweep_Implementation(uint8 Count,bool bCart)
+void APryorsCharacter::ShowSweep_Implementation(uint8 Count,bool bCart,const TArray<uint8>& Kinds)
 {
-    if (bCart) PryorsLootGesture::PlayPile(*this,Count,true);
-    else PryorsLootGesture::Play(*this,Count);
+    if (!bCart) { PryorsLootGesture::Play(*this,Count,Kinds); return; }
+    // Another bar while the hand is still at work goes on with the same gesture, and the ring starts again.
+    const double Age=GetWorld()->GetTimeSeconds()-Loot.Start;
+    if (Loot.Start>=0 && Loot.Cancelled<0 && Loot.bGold && Age<PryorsLootReveal::ReachLength(Loot.Strokes)-PryorsLootReveal::ReachOut)
+    {
+        PryorsLootGesture::Play(*this,Count);
+        Loot.Ring=Age;
+    }
+    else PryorsLootGesture::PlayPile(*this,Count,true);
 }
 void APryorsCharacter::StopSweep_Implementation()
 {

@@ -172,16 +172,55 @@ namespace PryorsLootGesture
     {
         return Runner.GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender() && FClip::Get() && !Busy(Runner);
     }
-    void Play(APryorsCharacter& Runner,int32 Items)
+    // Five families, heard as the hand gets to the object.
+    enum ESound : uint8 { Silent, Notes, Weapon, Metal, Valuable, Large };
+    struct FTakes { const TCHAR* Name; int32 Count; };
+    constexpr FTakes Takes[]={{nullptr,0},{TEXT("Cash"),5},{TEXT("Weapon"),4},{TEXT("Metal"),4},{TEXT("Valuable"),4},{TEXT("Large"),4}};
+    static_assert(UE_ARRAY_COUNT(Takes)==Large+1);
+    ESound SoundOf(uint8 Kind)
+    {
+        using namespace PryorsFieldGrid;
+        // Crowbar and drill are as heavy as a gun.
+        if (IsWeapon(Kind) || Kind==101 || Kind==106) return Weapon;
+        if (IsAmmo(Kind) || IsUtility(Kind) || IsHackTool(Kind) || IsGateItem(Kind) || IsPracticeKey(Kind)) return Metal;
+        if (IsVest(Kind) || (Kind>=PryorsTrade::Duffel1 && Kind<=PryorsTrade::Duffel5)) return Large;
+        switch (Kind)
+        {
+        // Paper: notes, documents and the police file.
+        case Cash: case 124: case PoliceFile: return Notes;
+        // Lockpick, keys and passes, cutlery, coins and the gold bar.
+        case 100: case 102: case 103: case 104: case 105: case 107: case 108: case 110: case 122: case 130: return Metal;
+        // Cloth, paintings, violin, server, crates and the big electronics.
+        case Silk: case Case: case 126: case 128: case 129: case 131: case 134: case 135: case 136: case 137:
+        case StereoUnit: case Loudspeaker: case Television: return Large;
+        default: return Valuable;
+        }
+    }
+    void Play(APryorsCharacter& Runner,int32 Items,TConstArrayView<uint8> Kinds)
     {
         if (!Draws(Runner)) return;
         auto& Loot=Runner.Loot;
         const int32 More=ReachStrokes(Items);
-        if (Loot.Start<0 || Loot.Cancelled>=0) { Begin(Runner,More); return; }
+        const auto Name=[&Loot,Kinds,More]()
+        {
+            Loot.Takes.SetNumZeroed(Loot.Strokes);
+            // A stroke keeps the first sound it was given.
+            for (int32 I=0;I<FMath::Min(More,Kinds.Num());++I)
+                if (auto& Take=Loot.Takes[Loot.Strokes-More+I]; Take==Silent) Take=SoundOf(Kinds[I]);
+        };
+        if (Loot.Start<0 || Loot.Cancelled>=0) { Begin(Runner,More); Name(); return; }
         const double T=Now(Runner)-Loot.Start;
         if (T<ReachLength(Loot.Strokes)-ReachOut)
+        {
             Loot.Strokes=FMath::Max(Loot.Strokes,FMath::Max(0,FMath::CeilToInt32((T-ReachIn)/ReachCycle))+More);
-        else Loot.Again=FMath::Max(Loot.Again,More);
+            Name();
+        }
+        else
+        {
+            Loot.Again=FMath::Max(Loot.Again,More);
+            Loot.Next.Reset();
+            for (const uint8 Kind:Kinds) Loot.Next.Add(Kind);
+        }
     }
     void PlayPile(APryorsCharacter& Runner,int32 Items,bool bGold)
     {
@@ -199,6 +238,8 @@ namespace PryorsLootGesture
         if (Loot.Start<0 || Loot.Cancelled>=0) return;
         Loot.Cancelled=Now(Runner);
         Hush(Loot);
+        if (auto* Taken=Loot.Taken.Get()) Taken->FadeOut(.15f,0.f);
+        Loot.Taken.Reset();
     }
 
     // The bed starts as the hand arrives and dies away with the last stroke. The close is heard as the hand shuts at the bag.
@@ -206,15 +247,28 @@ namespace PryorsLootGesture
     {
         const double Was=Loot.Heard;
         Loot.Heard=T;
-        if (!Loot.bPile || !Runner.IsLocallyControlled() || Runner.IsBot() || !PryorsSfx::CanPlay(Runner.GetWorld())) return;
+        if (!Runner.IsLocallyControlled() || Runner.IsBot() || !PryorsSfx::CanPlay(Runner.GetWorld())) return;
         const auto Crossed=[Was,T](double At) { return Was<At && T>=At; };
-        const auto Sound=[&](const TCHAR* Name,float Gain) -> UAudioComponent*
+        const auto Sound=[&](const TCHAR* Name,float Gain,const TCHAR* Bank=TEXT("LootDrag")) -> UAudioComponent*
         {
-            auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/LootDrag/%s.%s"),Name,Name));
+            auto* Wave=LoadObject<USoundWave>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Audio/%s/%s.%s"),Bank,Name,Name));
             if (!Wave) return nullptr;
             PryorsSfx::Route(Wave);
             return UGameplayStatics::SpawnSound2D(&Runner,Wave,Gain);
         };
+        if (!Loot.bPile)
+        {
+            for (int32 I=0;I<Loot.Takes.Num();++I)
+            {
+                const uint8 Kind=Loot.Takes[I];
+                if (Kind==Silent || !Crossed(ReachIn+.04+I*ReachCycle)) continue;
+                // Never the same recording twice in a row.
+                static int32 Heard[UE_ARRAY_COUNT(Takes)]={};
+                Heard[Kind]=(Heard[Kind]+FMath::RandRange(1,Takes[Kind].Count-1))%Takes[Kind].Count;
+                Loot.Taken=Sound(*FString::Printf(TEXT("LootTake_%s_%d"),Takes[Kind].Name,Heard[Kind]+1),.14f,TEXT("LootTake"));
+            }
+            return;
+        }
         const double Last=ReachIn+(Loot.Strokes-1)*ReachCycle;
         // Between -30 and -23 dB for the bed and -21 dB for the close, under the inventory click.
         if (Crossed(ReachIn-.05)) Loot.Rustle=Sound(Loot.bGold ? TEXT("LootDrag_Gold") : TEXT("LootDrag_Notes"),.13f);
@@ -234,9 +288,10 @@ namespace PryorsLootGesture
         if (Loot.Cancelled<0) Cue(Loot,Runner,T);
         if (Loot.Cancelled>=0 ? Now(Runner)-Loot.Cancelled<Fade : T<ReachLength(Loot.Strokes)) return;
         const int32 Again=Loot.Again;
+        const auto Next=Loot.Next;
         Hush(Loot);
         Loot=FPryorsLootReach();
-        if (Again) Begin(Runner,Again);
+        if (Again) Play(Runner,Again*3-2,Next);
     }
     double Phase(const APryorsCharacter& Runner)
     {
@@ -296,7 +351,10 @@ namespace PryorsLootGesture
             if (const int32 Bone=Ref.FindBoneIndex(Clip->Bones[I]); Keys.IsValidIndex(Bone)) Keys[Bone]=I;
         const int32 Waist=Ref.FindBoneIndex(TEXT("spine_01")),Neck=Ref.FindBoneIndex(TEXT("neck_01"));
         const int32 Collars[]={Ref.FindBoneIndex(TEXT("clavicle_l")),Ref.FindBoneIndex(TEXT("clavicle_r"))};
-        const int32 Holding=Loot.bFree ? INDEX_NONE : Collars[Loot.bMirror ? 0 : 1];
+        // The other arm keeps its own pose with or without a weapon. Empty, it only hangs from the moving chest.
+        const int32 Holding=Collars[Loot.bMirror ? 0 : 1];
+        const int32 Hanging=Loot.bFree ? Ref.FindBoneIndex(Loot.bMirror ? TEXT("upperarm_l") : TEXT("upperarm_r")) : INDEX_NONE;
+        const int32 Ribs=Ref.FindBoneIndex(TEXT("spine_05"));
         for (int32 I=Hips;I<Pose.Num();++I)
         {
             const int32 Parent=Ref.GetParentIndex(I);
@@ -341,6 +399,13 @@ namespace PryorsLootGesture
             }
             Goal[I].Normalize();
             Pose[I]=Next*Pose[Parent];
+            if (I==Hanging && Pose.IsValidIndex(Ribs))
+            {
+                // A few degrees out, so the hand clears the hip as the chest turns.
+                const FVector Ahead=(Pose[Ribs].GetRotation()*RestTurn(Ribs).Inverse()).RotateVector(FVector::YAxisVector);
+                const double Out=FMath::DegreesToRadians(4.*Weight.Trunk*Loot.Legs)*(Loot.bMirror ? -1. : 1.);
+                Pose[I].SetRotation((FQuat(Ahead,Out)*Pose[I].GetRotation()).GetNormalized());
+            }
         }
 
         if (FMath::IsNearlyZero(HipTurn*Weight.Trunk,.01)) return;

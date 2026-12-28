@@ -106,6 +106,12 @@ int main(int Count,char** Args)
             if (Kind==EShape::Drawers && Group) CHECK(Out<Open(Kind,Group-1,3) && Open(Kind,Group,Group)==0);
         }
     CHECK(Cart(25) && !Cart(5) && !Shelf(25) && DragStill<DragMoves);
+    // Holding the key on a pile: the next stroke is asked for after the last object left and before the hand goes back.
+    for (int Strokes=1;Strokes<=40;++Strokes)
+    {
+        const double Ask=ReachDone(Strokes)-ReachAgain;
+        CHECK(Ask>LeaveAt(0,1)+(Strokes-1)*ReachCycle && ReachDone(Strokes)<ReachLength(Strokes)-ReachOut && Ask<LeaveAt(0,1)+Strokes*ReachCycle);
+    }
     CHECK(Shelf(5) && Shelf(10) && Shape(5)==EShape::Fixed && Shape(10)==EShape::Fixed && !Shelf(0));
     CHECK(Ease(0)==0 && Ease(1)==1 && Ease(.5)>.5);
 
@@ -150,6 +156,8 @@ int main(int Count,char** Args)
         }
         for (const int Taken:Share) CHECK(Taken>=Items/Strokes && Taken<=Items/Strokes+1);
         CHECK(Last<ReachLength(Strokes)-ReachOut);
+        // The ring fills after the last object leaves and before the hand goes back.
+        CHECK(Last<ReachDone(Strokes) && ReachDone(Strokes)<ReachLength(Strokes)-ReachOut+.01);
     }
     // The scale climbs through the drawers and stays at the top.
     CHECK(Semitones(0,0)==0 && Semitones(0,1)==2 && Semitones(1,0)==4 && Semitones(2,9)==16 && Semitones(-1,-1)==0);

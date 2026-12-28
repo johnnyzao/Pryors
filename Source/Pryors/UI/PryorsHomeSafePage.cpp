@@ -2,6 +2,7 @@
 
 #include "PryorsCleanCanvas.h"
 #include "PryorsConnection.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsHouseRules.h"
 #include "PryorsKeys.h"
@@ -17,19 +18,21 @@ namespace PryorsHomeSafePage
 
     enum EPlace : int32 { Kept, Safe, Pouch, Places };
     constexpr float PanelWide=480,ViewTall=372;
-    constexpr int32 Spaces[Places]={48,FBase::SafeMost/Step,FBase::PouchMost/Step};
+    // The pouch goes to the city, so its stacks are the ones of the backpack.
+    constexpr int32 Full(int32 Place) { return Place==Pouch ? PryorsFieldGrid::CashStack : Step; }
+    constexpr int32 Spaces[Places]={48,FBase::SafeMost/Step,FBase::PouchMost/PryorsFieldGrid::CashStack};
     static_assert(Spaces[Safe]==4 && Spaces[Pouch]==2);
     constexpr double DoorFrame=.055;
     constexpr int32 DoorFrames=14;
 
     int32 Amount(const FBase& Base,int32 Place) { return Place==Safe ? Base.Safe : Place==Pouch ? Base.Pouch : Base.Credits; }
-    // Stacks of 50 000. What does not fit in the last space of the panel is counted in it.
+    // Full stacks and the rest. What does not fit in the last space of the panel is counted in it.
     TArray<int32> Stacks(const FBase& Base,int32 Place)
     {
         TArray<int32> Result;
         for (int32 Left=Amount(Base,Place);Left>0;)
         {
-            const int32 One=Result.Num()+1==Spaces[Place] ? Left : FMath::Min(Left,Step);
+            const int32 One=Result.Num()+1==Spaces[Place] ? Left : FMath::Min(Left,Full(Place));
             Result.Add(One);
             Left-=One;
         }
@@ -190,10 +193,10 @@ void FPryorsHomePanel::DrawSafe(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
     Picture(P,Chest,Cell(Frame+1),Whole,FLinearColor::White,&L.View);
     Outline(P,L.View,Paint(0xffffff,.08f),1,3);
 
-    const auto Full=[&](int32 Where,int32 Most) { return Thousands(Amount(Base,Where))+TEXT(" / ")+Thousands(Most); };
+    const auto Held=[&](int32 Where,int32 Most) { return Thousands(Amount(Base,Where))+TEXT(" / ")+Thousands(Most); };
     Tab(P,L.Tab(Kept),1,TEXT("Money"),Thousands(Base.Credits));
-    Tab(P,L.Tab(Safe),1,TEXT("Money"),Full(Safe,FBase::SafeMost));
-    Tab(P,L.Tab(Pouch),1,TEXT("Protected pouch"),Full(Pouch,FBase::PouchMost));
+    Tab(P,L.Tab(Safe),1,TEXT("Money"),Held(Safe,FBase::SafeMost));
+    Tab(P,L.Tab(Pouch),1,TEXT("Protected pouch"),Held(Pouch,FBase::PouchMost));
     const auto Stack=[&](const FArea& A,int32 Value,bool bOver,float Beat,float Alpha)
     {
         Tile(P,A,PryorsFieldInventoryUI::CashPicture(Value),Lime,Thousands(Value),bOver,Beat,50,5,Alpha);
@@ -291,8 +294,8 @@ bool FPryorsHomeMoneyTest::RunTest(const FString&)
     TestTrue(TEXT("Back home"),Apply(Base,EMove::PouchOut) && Apply(Base,EMove::SafeOut) && Base.Credits==100000 && Base.Safe==150000);
     FBase Poor;
     Poor.Credits=140000;
-    Poor.Pouch=100000;
-    TestTrue(TEXT("The basement stops at its limit"),Apply(Poor,EMove::PouchOut) && Poor.Credits==FBase::Basement && Poor.Pouch==90000 && !Apply(Poor,EMove::PouchOut));
+    Poor.Pouch=50000;
+    TestTrue(TEXT("The basement stops at its limit"),Apply(Poor,EMove::PouchOut) && Poor.Credits==FBase::Basement && Poor.Pouch==40000 && !Apply(Poor,EMove::PouchOut));
     // The stacks on screen add up to the money, and each one moves by itself.
     FBase Rich;
     Rich.House=1;
@@ -327,6 +330,8 @@ bool FPryorsHomeMoneyTest::RunTest(const FString&)
         TestTrue(TEXT("Inside the screen"),L.Home.Y>=0 && L.Home.Y+Tall<=L.Page.Height && L.Chest.X+L.Chest.W<=L.Page.Width);
     }
     TestFalse(TEXT("Impossible safe"),Copy.Decode(TEXT("0,0,0,0,0,0,0,0,0,0,0,1,200001,0")));
+    TestTrue(TEXT("The pouch of an older profile sends the rest home"),Copy.Decode(TEXT("7,0,0,0,0,0,0,0,0,0,0,1,0,100000")) && Copy.Pouch==50000 && Copy.Credits==50007);
+    TestTrue(TEXT("Two stacks in the pouch"),Stacks(Copy,Pouch)==TArray<int32>{25000,25000});
     TestFalse(TEXT("Impossible pouch"),Copy.Decode(TEXT("0,0,0,0,0,0,0,0,0,0,0,1,0,100001")));
     return true;
 }

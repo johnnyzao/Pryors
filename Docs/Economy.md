@@ -32,7 +32,7 @@ Width and height count separately. Six scattered cells may not fit a server. The
 |---|---|---|---:|
 | 64 | Silk | 1 × 1 | 450 |
 | 65 | Watch | 2 × 1 | 950 |
-| 67 | Cash | 1 × 1 per stack | 1 per banknote |
+| 67 | Cash | 1 × 1 per stack of up to 25 000 | 1 per banknote |
 | 110 | Silver cutlery | 2 × 1 | 240 |
 | 111 | Portable radio | 1 × 1 | 400 |
 | 112 | Bottle of liquor | 1 × 2 | 160 |

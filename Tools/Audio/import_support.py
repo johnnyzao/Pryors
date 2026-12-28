@@ -37,6 +37,7 @@ FOOTSTEPS = "-pryorsfootsteps" in ue.SystemLibrary.get_command_line().lower()
 SWAP = "-pryorsweaponswap" in ue.SystemLibrary.get_command_line().lower()
 UNLOCK = "-pryorsunlock" in ue.SystemLibrary.get_command_line().lower()
 LOOT_DRAG = "-pryorslootdrag" in ue.SystemLibrary.get_command_line().lower()
+LOOT_TAKE = "-pryorsloottake" in ue.SystemLibrary.get_command_line().lower()
 REAL_GLASS = "-pryorsrealglass" in ue.SystemLibrary.get_command_line().lower()
 GLASS = "-pryorsglass" in ue.SystemLibrary.get_command_line().lower()
 GRENADES = "-pryorsgrenades" in ue.SystemLibrary.get_command_line().lower()
@@ -96,6 +97,11 @@ elif UNLOCK:
     # Same names and take counts as Play in PryorsUnlock.cpp.
     BANK = BANK.with_name("Unlock")
     NAMES = [f"Unlock_{cue}_{i}" for cue, count in (("Pin", 4), ("Snap", 3), ("Open", 3)) for i in range(1, count+1)]
+elif LOOT_TAKE:
+    # Same names and take counts as Takes in PryorsLootGesture.cpp.
+    BANK = BANK.with_name("LootTake")
+    counts = {"Cash": 5, "Weapon": 4, "Metal": 4, "Valuable": 4, "Large": 4}
+    NAMES = [f"LootTake_{kind}_{i}" for kind, count in counts.items() for i in range(1, count+1)]
 elif LOOT_DRAG:
     # Same names as Cue in PryorsLootGesture.cpp.
     BANK = BANK.with_name("LootDrag")
@@ -186,6 +192,8 @@ def destination(name):
         return DEST + "/WeaponSwap"
     if UNLOCK:
         return DEST + "/Unlock"
+    if LOOT_TAKE:
+        return DEST + "/LootTake"
     if LOOT_DRAG:
         return DEST + "/LootDrag"
     if REAL_GLASS:

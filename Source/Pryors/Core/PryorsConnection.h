@@ -175,14 +175,20 @@ public:
     TWeakObjectPtr<AActor> CashDesk;
     TWeakObjectPtr<class UInstancedStaticMeshComponent> CashPile,CashLoose;
     PryorsCashRules::Layout CashLayout;
-    // Credits left on the table, credits of the place being taken, and the places of this press in the order they leave.
-    int32 CashBalance=0,CashAmount=0;
-    TArray<int32> CashQueue;
-    int32 CashNext=0;
+    // Credits left on the table, credits of the action under way, the place they leave and the actions before it in the same gesture.
+    int32 CashBalance=0,CashAmount=0,CashPlace=INDEX_NONE,CashTurn=0;
     double CashStart=0,CashPressed=0;
     bool bCashNear=false,bCashTaking=false,bCashDirty=true;
+    // The key is still down, it was pressed again during the gesture, and the credits of this action already left.
+    bool bCashHeld=false,bCashAgain=false,bCashLeft=false;
+    // Gold cart or shelf with cash whose key is still down. A shelf is asked again after each gesture, a cart during it.
+    TWeakObjectPtr<class APryorsFieldCache> HeldShelf;
+    double HeldShelfAsked=0;
+    bool bHeldShelfSeen=false;
     // When the key asked for the gold cart. The gesture waits a moment for the runner to stop.
     double PileAsked=-1;
+    // Gesture and stroke of the last request to a gold cart. Each stroke asks once.
+    double PileMark=-1;
     // Puts cash in the backpack, in stacks of up to PryorsFieldGrid::CashStack. All of it or none.
     bool GrantFieldCash(int32 Amount);
     bool GrantMissionPicks(int32 Count);
@@ -225,7 +231,7 @@ public:
     UFUNCTION(Server,Reliable) void ServerUseJeweller(int32 Revision,int32 Slot);
     UFUNCTION(Server,Reliable) void ServerFieldAccess(int32 Request,uint8 Mode,AActor* Target);
     UFUNCTION(Server,Reliable) void ServerFieldDelete(int32 Request,int32 Item);
-    // One press empties a shelf or a gold cart into the backpack.
+    // One press empties a shelf into the backpack, up to the cash limit, or takes one bar of a gold cart.
     UFUNCTION(Server,Reliable) void ServerEmptyShelf(class APryorsFieldCache* Shelf,int32 ProductId=0);
     UFUNCTION(Server,Reliable) void ServerFieldMove(int32 Request,int32 Item,uint8 Zone,int32 Cell);
     // Moves only part of a stack.
@@ -370,6 +376,11 @@ private:
     TArray<int32> ShelfPlan;
     int32 ShelfNext=0;
     double ShelfSince=0;
+    // Gold cart of the last gesture and how many bars it took before this one.
+    TWeakObjectPtr<class APryorsFieldCache> ShelfPile;
+    int32 ShelfTurn=0;
+    // Cash this action may still take.
+    int32 ShelfCash=0;
     // The sack is already drawn, so its items are not drawn one by one.
     bool bShelfQuiet=false;
     void AdvanceShelf();

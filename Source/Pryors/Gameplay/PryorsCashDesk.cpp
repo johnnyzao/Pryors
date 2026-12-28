@@ -31,7 +31,8 @@ namespace PryorsPoseSkin
 namespace CashDeskSim
 {
     using namespace PryorsCashRules;
-    static_assert(Stack==PryorsFieldGrid::CashStack);
+    // A bundle on the table is worth two full stacks of the backpack.
+    static_assert(Stack==2*PryorsFieldGrid::CashStack);
     FVector Slot(int32 Index)
     {
         const Spot& Place=Spots[FMath::Clamp(Index,0,Slots)];
@@ -66,7 +67,7 @@ int32 APryorsPlayerController::PocketCash() const
 
 bool APryorsPlayerController::TakeCash(int32 Amount)
 {
-    if (!HasAuthority() || GetNetMode()!=NM_Standalone || Amount<=0 || Amount>CashDeskSim::Stack || CashBalance<Amount ||
+    if (!HasAuthority() || GetNetMode()!=NM_Standalone || Amount<=0 || Amount>CashDeskSim::Grab || CashBalance<Amount ||
         !FieldReady() || !AdminMode() || !GrantFieldCash(Amount)) return false;
     CashBalance-=Amount;
     bCashDirty=true;
@@ -76,22 +77,61 @@ bool APryorsPlayerController::TakeCash(int32 Amount)
 
 bool APryorsPlayerController::CashKey(FKey Key,EInputEvent Event)
 {
+    if (Event==IE_Released && Key==EKeys::E) bCashHeld=false;
     if (Event==IE_Released || !bCashNear || !CashDesk.IsValid() || (Admin && Admin->bOpen)) return false;
     if (Key!=EKeys::E) return false;
     if (!CashAmount) CashPressed=GetWorld()->GetTimeSeconds();
-    bCashTaking=true;
+    bCashAgain=CashAmount>0;
+    bCashTaking=bCashHeld=true;
     return true;
 }
 
 void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
 {
+    using namespace PryorsLootReveal;
+    const auto& Loot=Runner.Loot;
+    const double Now=GetWorld()->GetTimeSeconds(),Age=Now-Loot.Start,Mark=Loot.Start<0 ? -1. : Loot.Start+Loot.Strokes;
+    // During the gesture at the cart, the next bar waits for the hand to reach the bag.
+    const bool bGold=Loot.Start>=0 && Loot.Cancelled<0 && Loot.bGold;
+    const bool bTurn=!bGold || (Mark!=PileMark && Age>=ReachDone(Loot.Strokes)-ReachAgain && Age<ReachLength(Loot.Strokes)-ReachOut);
+    if (auto* Shelf=HeldShelf.Get())
+    {
+        const bool bCart=Shelf->IsCart();
+        const auto Wanted=[Shelf,bCart](int32 Id) { const auto* Item=Shelf->FindShown(Id); return Item && (bCart || Item->Kind==PryorsFieldGrid::Cash); };
+        // A shot, the inventory or looking away ends it until the next press.
+        if (FieldOpen() || Loot.Cancelled>=0 || !Shelf->Shown().ContainsByPredicate(Wanted) || APryorsFieldCache::Nearby(Runner)!=Shelf)
+            HeldShelf.Reset();
+        else if (PryorsLootGesture::Phase(Runner)>=0.)
+        {
+            if (!bCart || Mark!=PileMark) bHeldShelfSeen=true;
+            if (bCart && bGold && bTurn) PileAsked=Now;
+        }
+        else if (PileAsked<0 && Now-HeldShelfAsked>=ReachLength(1))
+        {
+            // No gesture came from the last request: the server refused it.
+            if (!bHeldShelfSeen) HeldShelf.Reset();
+            else if (bCart) PileAsked=Now;
+            else
+            {
+                ServerEmptyShelf(Shelf);
+                HeldShelfAsked=Now;
+                bHeldShelfSeen=false;
+            }
+        }
+    }
     if (PileAsked<0) return;
-    if (PryorsLootGesture::Stands(Runner))
+    if (bTurn && PryorsLootGesture::Stands(Runner))
     {
         PileAsked=-1;
-        if (auto* Cart=APryorsFieldCache::Nearby(Runner); Cart && Cart->IsCart() && !FieldOpen()) ServerEmptyShelf(Cart);
+        if (auto* Cart=APryorsFieldCache::Nearby(Runner); Cart && Cart->IsCart() && !FieldOpen())
+        {
+            PileMark=Mark;
+            HeldShelfAsked=Now;
+            bHeldShelfSeen=false;
+            ServerEmptyShelf(Cart);
+        }
     }
-    else if (GetWorld()->GetTimeSeconds()-PileAsked>PryorsLootReveal::DragPatience) PileAsked=-1;
+    else if (Now-PileAsked>DragPatience) PileAsked=-1;
 }
 
 void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
@@ -167,71 +207,98 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
     auto Stop=[&]()
     {
         CashAmount=0;
-        CashQueue.Reset();
-        bCashTaking=false;
+        bCashTaking=bCashHeld=bCashAgain=false;
     };
-    const bool bPile=CashQueue.Num()>1;
-    // A pile is only taken standing still. What already left the table stays in the backpack.
-    if ((bCashTaking || CashAmount) && (!bCashNear || (bPile && CashAmount && Runner.GetVelocity().Size()>PryorsLootReveal::DragMoves)))
+    // Only taken standing still. What already left the table stays in the backpack.
+    if ((bCashTaking || CashAmount) && (!bCashNear || (CashAmount && Runner.GetVelocity().Size()>PryorsLootReveal::DragMoves)))
     {
         if (CashAmount) PryorsLootGesture::Cancel(Runner);
         Stop();
     }
+    // A shot called the gesture off.
+    if (CashAmount && Runner.Loot.Cancelled>=0) Stop();
+    // Chooses the place of the next action and tries it on a copy of the backpack. 0 when there is nothing or no room.
+    const auto Choose=[&]()
+    {
+        CashPlace=CashLayout.Next(Local.Y,65.);
+        if (CashPlace<0) CashPlace=CashLayout.Next(Local.Y,DBL_MAX);
+        const int32 Amount=CashPlace<0 ? 0 : PryorsCashRules::Take(CashLayout.Worth(CashPlace));
+        if (!Amount) return 0;
+        auto Pack=FieldPack;
+        int32 Id=MAX_int32-2;
+        if (PryorsFieldGrid::AddUnits(Pack,PryorsFieldGrid::Cash,Amount,false,[&Id]{ return Id++; })) return Amount;
+        ClientMessage(PryorsText::Show(TEXT("No room for the cash")));
+        return 0;
+    };
     if (bCashTaking && !CashAmount)
     {
         // Somebody arriving at the table gets a moment to stop.
         if (!PryorsLootGesture::Stands(Runner)) { if (Now-CashPressed>PryorsLootReveal::DragPatience) Stop(); }
         else
         {
-            // As much as fits in the backpack, tried on a copy.
-            const bool bRight=Runner.LeftHold();
-            int32 Order[Slots+1]={},Room=0;
-            auto Pack=FieldPack;
-            int32 Id=MAX_int32-Slots-1;
-            while (Room<=Slots && PryorsFieldGrid::AddUnits(Pack,PryorsFieldGrid::Cash,Stack,false,[&Id]{ return Id++; })) ++Room;
-            // The runner looks along +X, so the left shoulder is towards -Y.
-            int32 Count=CashLayout.Haul(Local.Y,65.,bRight ? 1 : -1,Room,Order);
-            if (!Count) Count=CashLayout.Haul(Local.Y,DBL_MAX,bRight ? 1 : -1,FMath::Min(Room,1),Order);
-            if (!Count)
-            {
-                if (CashBalance && !Room) ClientMessage(PryorsText::Show(TEXT("No room for the cash")));
-                Stop();
-            }
+            CashAmount=Choose();
+            if (!CashAmount) Stop();
             else
             {
-                CashQueue=TArray<int32>(Order,Count);
-                CashNext=0;
                 CashStart=Now;
-                CashAmount=CashLayout.Worth(Order[0]);
-                if (Count==1) PryorsLootGesture::Play(Runner);
-                else PryorsLootGesture::PlayPile(Runner,Count,false);
+                CashTurn=0;
+                bCashLeft=bCashAgain=false;
+                PryorsLootGesture::PlayPile(Runner,1,false);
             }
         }
     }
     if (CashAmount)
     {
+        const double Age=Now-CashStart;
+        const int32 Strokes=CashTurn+1;
         // The money leaves the table as the hand gets to it. The gesture itself is only drawn.
-        while (CashQueue.IsValidIndex(CashNext) && Now-CashStart>=PryorsLootReveal::LeaveAt(CashNext,CashQueue.Num()))
+        if (!bCashLeft && Age>=PryorsLootReveal::LeaveAt(0,1)+CashTurn*PryorsLootReveal::ReachCycle)
         {
-            const int32 Place=CashQueue[CashNext++];
-            CashAmount=CashLayout.Worth(Place);
-            if (!CashAmount || !TakeCash(CashAmount))
+            if (TakeCash(CashAmount))
+            {
+                CashLayout.Take(CashPlace,CashAmount);
+                bCashLeft=true;
+            }
+            else
             {
                 ClientMessage(PryorsText::Show(TEXT("No room for the cash")));
                 PryorsLootGesture::Cancel(Runner);
                 Stop();
-                break;
             }
-            CashLayout.Take(Place);
         }
-        if (CashAmount && Now-CashStart>=PryorsLootReveal::ReachLength(PryorsLootReveal::ReachStrokes(CashQueue.Num()))) Stop();
+        if (bCashLeft && CashAmount)
+        {
+            const bool bMore=bCashHeld || bCashAgain;
+            // With the key down, the hand goes back for more from the bag, just before the last way back would begin.
+            if (bMore && Age>=PryorsLootReveal::ReachDone(Strokes)-PryorsLootReveal::ReachAgain &&
+                Age<PryorsLootReveal::ReachLength(Strokes)-PryorsLootReveal::ReachOut)
+            {
+                bCashAgain=false;
+                if (const int32 Amount=Choose())
+                {
+                    CashAmount=Amount;
+                    ++CashTurn;
+                    bCashLeft=false;
+                    PryorsLootGesture::Play(Runner,1);
+                    Runner.Loot.Ring=Age;
+                }
+                else bCashHeld=false;
+            }
+            else if (Age>=PryorsLootReveal::ReachLength(Strokes))
+            {
+                // A slow frame missed the way back to the table: start again.
+                if (bMore) { CashAmount=0; CashPressed=Now; }
+                else Stop();
+            }
+        }
     }
     if (bCashDirty)
     {
         CashPile->ClearInstances();
         CashLoose->ClearInstances();
-        for (int32 I=0;I<Slots;++I) if (CashLayout.Has(I)) AddBrick(*CashPile,I);
-        Add(*CashLoose,CashLayout.Loose,Slots,Slot(Slots));
+        for (int32 I=0;I<=Slots;++I)
+            if (CashLayout.Whole(I)) AddBrick(*CashPile,I);
+            else Add(*CashLoose,CashLayout.Worth(I),I,Slot(I));
         bCashDirty=false;
         UE_LOG(LogTemp,Verbose,TEXT("CASH_DESK table=%d stacks=%d loose=%d"),CashBalance,CashPile->GetInstanceCount(),CashLoose->GetInstanceCount());
     }

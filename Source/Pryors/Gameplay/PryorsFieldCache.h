@@ -106,7 +106,7 @@ public:
 
     // Shelves never open: what they hold stands on the boards and one press takes it all, without the window.
     bool IsShelf() const;
-    // The bars of a gold cart are taken from their place in one press, by a runner standing still.
+    // The bars of a gold cart are taken from their place one by one, by a runner standing still.
     bool IsCart() const;
     bool InSight() const { return IsShelf() || IsCart(); }
     // Server: puts on the boards what the stock holds now. Whatever stays keeps its place.

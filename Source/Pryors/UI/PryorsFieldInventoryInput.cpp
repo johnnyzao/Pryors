@@ -1252,6 +1252,7 @@ void APryorsPlayerController::FieldSweepTick()
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
     if (Args.Event==IE_Released && Args.Key==EKeys::LeftMouseButton) EndFieldSweep();
+    if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key)) HeldShelf.Reset();
     if (bHoldingFurniture && Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key))
     {
         RequestField(0);
@@ -1553,6 +1554,12 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 {
                     if (Box->IsCart()) PileAsked=GetWorld()->GetTimeSeconds();
                     else ServerEmptyShelf(Box,ProductId);
+                    if (!Box->IsProductDisplay())
+                    {
+                        HeldShelf=Box;
+                        HeldShelfAsked=GetWorld()->GetTimeSeconds();
+                        bHeldShelfSeen=false;
+                    }
                 }
                 return true;
             }

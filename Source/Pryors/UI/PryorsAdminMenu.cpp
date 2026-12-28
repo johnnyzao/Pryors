@@ -275,7 +275,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     }
 
     // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
-    for (const int32 Amount : {5000, 10000, 25000, PryorsFieldGrid::CashStack})
+    for (const int32 Amount : {5000, 10000, PryorsFieldGrid::CashStack})
         Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
 
     // Ammunition: one full stack of each calibre, straight from the field inventory table.

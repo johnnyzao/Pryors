@@ -72,9 +72,10 @@ public:
     // The weapon is over the left shoulder, so the right arm is free.
     bool LeftHold() const { return bLeftHold; }
     // An item left a container.
-    UFUNCTION(NetMulticast,Unreliable) void ShowLoot();
+    UFUNCTION(NetMulticast,Unreliable) void ShowLoot(uint8 Kind);
     // A whole shelf or gold cart, with this many objects. One message for the whole gesture.
-    UFUNCTION(NetMulticast,Unreliable) void ShowSweep(uint8 Count,bool bCart);
+    // Kinds has the first object of each stroke.
+    UFUNCTION(NetMulticast,Unreliable) void ShowSweep(uint8 Count,bool bCart,const TArray<uint8>& Kinds);
     // It ended before the last object.
     UFUNCTION(NetMulticast,Reliable) void StopSweep();
     int32 VisiblePack=0;

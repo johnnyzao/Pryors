@@ -37,7 +37,7 @@ namespace
         if (const auto* V=FindValuable(Kind)) return {Kind,V->Width,V->Height,1,V->Credits};
         switch (Kind)
         {
-        case 67: return {Kind,1,1,50000,1};
+        case 67: return {Kind,1,1,25000,1};
         case 80: return {Kind,1,1,60,0};
         case PickKind: return {Kind,1,1,5,0};
         case Trade::Pills: return {Kind,1,1,Trade::Stack(Kind),0};

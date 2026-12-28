@@ -582,15 +582,12 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
     {
         PryorsLootGesture::Update(*this,Dt);
-        // Loot can be taken without an equipped backpack.
-        // Borrow the same visual only, without modifying inventory or player state.
         const bool bLooting=PryorsLootGesture::Phase(*this)>=0.;
         const uint8 Equipped=Identity ? Identity->MarketPack : 0;
-        const uint8 DisplayPack=bLooting && !Equipped ? uint8(PryorsTrade::Duffel1) : Equipped;
-        if ((Identity || bLooting) && VisiblePack!=DisplayPack)
+        if (Identity && VisiblePack!=Equipped)
         {
-            PryorsWearPack::Apply(this,DisplayPack);
-            VisiblePack=DisplayPack;
+            PryorsWearPack::Apply(this,Equipped);
+            VisiblePack=Equipped;
             if (Local && Equipped && FootAudio.Started)
                 FootAudio.Play(this,FPryorsFootAudio::Pack);
         }

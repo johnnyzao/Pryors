@@ -43,7 +43,7 @@ def game():
     for case, r, w, h in re.findall(r'case (\w+): return \{TEXT\("[^"]*"\),(\d),(\d),(\d)\};', grid):
         kind = names.get(case) or (int(case) if case.isdigit() else None)
         if kind:
-            out[kind] = (int(w), int(h), int(r), {67: 50000, 100: 5, 140: 5}.get(kind, 1))
+            out[kind] = (int(w), int(h), int(r), {67: 25000, 100: 5, 140: 5}.get(kind, 1))
     for i, size in enumerate(re.findall(r'\{TEXT\("[^"]+"\),(\d+)\}', grid.split("Ammunition[]={")[1].split("};")[0])):
         out[80 + i] = (1, 1, 1, int(size))
     for i in range(3):
@@ -65,7 +65,7 @@ def picture(kind, rarity, designs):
     if kind in range(85, 88):
         return f"{field}/Pouch/T_Pouch"
     if kind == 67:
-        return f"{field}/Cash/T_Cash_50k"
+        return f"{field}/Cash/T_Cash_25k"
     if kind in range(1, 6):
         return "Equipment/Duffel/T_Duffel_Icon2D"
     if kind in range(7, 11):

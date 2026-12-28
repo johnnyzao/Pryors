@@ -20,8 +20,9 @@ ROOT = OUTPUT.parent
 PROJECT = ROOT / "Pryors.uproject"
 TESTZONE = "/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 # Step, table, pocket and stacks on the table. The last step fills the backpack from a full table.
-EXPECTED = [(1, 0, 200000, 0), (2, 0, 250000, 0), (3, 0, 265000, 0), (4, 0, 630000, 0)]
-FUNDS = 2100000 + 630000
+EXPECTED = [(1, 190000, 10000, 3), (2, 0, 60000, 0), (3, 0, 75000, 0), (4, 0, 175000, 0)]
+FUNDS = 2100000 + 175000
+GRAB = 10000
 
 
 def find_engine():
@@ -80,6 +81,7 @@ def main():
     if good:
         _, table, pocket, stacks = actual[-1]
         good = table < 2100000 and table + pocket == FUNDS and stacks == table // 50000 and sum(deltas) == -pocket
+        good = good and all(-GRAB <= delta < 0 for delta in deltas)
     if (result.returncode or "CASH_PROBE PASS" not in contents or "CASH_PROBE FAIL" in contents
             or not good):
         raise SystemExit(f"Cash cycle failed (Unreal exit {result.returncode}, checkpoints {actual}, "
@@ -89,7 +91,7 @@ def main():
             shot = run / name
             if not shot.is_file() or not shot.stat().st_size:
                 raise SystemExit(f"Missing screenshot {shot}")
-    print("PASS TestZone cash pickup: full table by default, one press for each pile, and a full table into a full backpack")
+    print("PASS TestZone cash pickup: full table by default, 10 000 for each tap, the key held down, and a full table into a full backpack")
 
 
 if __name__ == "__main__":

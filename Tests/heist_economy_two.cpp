@@ -106,7 +106,7 @@ Haul Draw(int Id)
             }
             else switch (K)
             {
-            case Cash: Price = 1; Limit = 50000; break;
+            case Cash: Price = 1; Limit = 25000; break;
             case Silk: case Watch:
             {
                 const Trade::Goods Goods{K == Silk, K == Watch};

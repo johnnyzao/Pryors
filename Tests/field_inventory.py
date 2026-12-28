@@ -505,7 +505,7 @@ def exercise_stacks(probe, capture):
 
 
 def exercise_cash(probe, capture):
-    """Cash from the administrator menu: 50,000 per stack, one picture per tier, in and out of a box."""
+    """Cash from the administrator menu: 25,000 per stack, one picture per tier, in and out of a box."""
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("house")

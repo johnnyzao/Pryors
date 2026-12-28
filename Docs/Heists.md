@@ -183,18 +183,20 @@ The server runs the search and everybody looking shares it. It stops when nobody
 
 ### The loot gesture
 
-One gesture collects everything: drawers, cupboards, shelves, the cash table and the gold cart. The free hand reaches the loot, sweeps back past the hip and shuts under the end of the bag. The hand is always empty and nothing flies: an object leaves its place when the hand gets there. The bag stays closed and slides 17 cm to the other side to make room for the elbow. The hand that holds the weapon keeps it.
+One gesture collects everything: drawers, cupboards, shelves, the cash table and the gold cart. The free hand reaches the loot, sweeps back past the hip and shuts under the end of the bag. The hand is always empty and nothing flies: an object leaves its place when the hand gets there. The bag stays closed and slides 17 cm to the other side to make room for the elbow. Without a bag, none appears. The hand that holds the weapon keeps it, and with empty hands the other arm hangs at the side.
 
 | Objects | 1 to 3 | 4 to 6 | 7 to 9 | 10 or more |
 |---|---|---|---|---|
 | Strokes | 1 | 2 | 3 | 4 |
 | Time (s) | 1.27 | 2.05 | 2.84 | 3.62 |
 
+The [crosshair ring](Identity/HUD.md#actions-with-progress--01-orbit) fills from the start of the gesture until the hand shuts for the last time (`ReachDone`). An interruption removes it.
+
 An item taken from an open window during the gesture adds a stroke. On the move and crouched only the upper body does it. [BakeCollect.mjs](../Tools/Atelier/BakeCollect.mjs) records one cycle, standing and crouched, and [PryorsLootGesture.cpp](../Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp) plays it over the pose of the moment.
 
 ### Shelves
 
-The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it, never item by item, with [the loot gesture](#the-loot-gesture) and from the bottom board up.
+The bookcase and the shop shelf never open and have no window. What they hold stands on the boards, and the caption names the shelf. One press empties it, never item by item, except for cash over [10 000](#piles), with [the loot gesture](#the-loot-gesture) and from the bottom board up.
 
 The server sends one message with the number of objects and takes each one when the hand gets to it (`LeaveAt` in [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h)). It then leaves the board for everybody.
 
@@ -206,11 +208,13 @@ The server keeps the contents and publishes only number, kind and place (`APryor
 
 ### Piles
 
-The cash table and the gold cart have no window either. One press takes whatever fits with the same gesture, stack by stack from the far side to the free hand.
+The cash table and the gold cart have no window either. One press takes one bar of the cart with the same gesture, and holding the key goes on with the next, one stroke for each: the three bars take 2.84 s.
 
-It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. Stacks leave from the top, so an interrupted table never has money floating (`Layout::Haul` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)).
+One collecting action takes at most 10 000 cash from a pile in sight (`Grab` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)): the cash table, a shelf and the payment on the buyer's table. The server decides. At the table, holding the key goes on at one stroke of 0.785 s for each action, and the ring starts again with each. A press during the gesture adds one action. On a shelf the other items go with the first press, and holding the key repeats the gesture while cash is left. The buyer's table takes one press for each action. Money inside a window is not in sight and keeps the inventory rules.
 
-The gold cart uses the server path of the shelves, item by item. The sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Safes and car boots are not piles, because their loot is not in sight.
+It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. The hand empties one stack before opening another and takes them from the top, so an interrupted table never has money floating (`Layout::Next`).
+
+The gold cart uses the server path of the shelves, item by item. The sounds are in [LootDrag](../Assets/Shared/Audio/LootDrag/README.md). Any other object has a sound by its kind for each stroke of the hand, in [LootTake](../Assets/Shared/Audio/LootTake/README.md). Safes and car boots are not piles, because their loot is not in sight.
 
 [PryorsLootReveal.h](../Source/Pryors/Gameplay/PryorsLootReveal.h) holds the times and shapes, and `python Tests/loot_reveal.py` checks them.
 

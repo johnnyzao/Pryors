@@ -306,7 +306,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
         }
         else if (I>=11)
         {
-            const int32 Most[]={5,SafeMost,PouchMost};
+            const int32 Most[]={5,SafeMost,OldPouchMost};
             if (V>Most[I-11]) return false;
             (I==11 ? Next.House : I==12 ? Next.Safe : Next.Pouch)=int32(V);
         }
@@ -324,6 +324,12 @@ bool PryorsCity::FBase::Decode(const FString& Data)
     }
     PryorsTrade::UpgradeVest(Next);
     PryorsTrade::DropRetired(Next);
+    // The pouch used to hold twice as much. The rest goes home, over the limit of the basement if need be.
+    if (const int32 Over=FMath::Min(Next.Pouch-PouchMost,PryorsTrade::Limit-Next.Credits); Over>0)
+    {
+        Next.Pouch-=Over;
+        Next.Credits+=Over;
+    }
     if (!Next.Check()) return false;
     *this=Next;
     return true;

@@ -97,6 +97,8 @@ namespace
     constexpr int32 MaxData=8192;
 
     // Decimal fields only. Check bounds before narrowing to an item kind or cell.
+    constexpr int32 OldCashStack=50000;
+
     struct FProfileReader
     {
         const FString& Data;
@@ -240,7 +242,14 @@ bool PryorsProfile::Decode(const FString& Data,FPryorsProfile& Out)
             const uint8 Grade=uint8(Reader.Read(0,Legendary));
             Item.Rarity=Weapon ? ClampRarity(Item.Kind-WeaponBase,Grade) : Describe(Item.Kind).Rarity;
             if (Weapon && Grade && Grade!=Item.Rarity) return false;
-            Item.Count=Reader.Read(1,StackLimit(Item.Kind));
+            Item.Count=Reader.Read(1,Item.Kind==Cash ? OldCashStack : StackLimit(Item.Kind));
+            // Stacks of notes used to be twice as large. What no longer fits in the cell goes home.
+            if (Item.Kind==Cash && Item.Count>CashStack)
+            {
+                const int32 Over=FMath::Min(Item.Count-CashStack,PryorsTrade::Limit-Next.Credits);
+                Item.Count=CashStack;
+                Next.Credits+=Over;
+            }
             Item.Loaded=Reader.Read(INDEX_NONE,Weapon ? PryorsFps::Magazine(Item.Kind-WeaponBase) : INDEX_NONE);
             if (Version>=2) Item.DrillUses=uint8(Reader.Read(0,Item.Kind==BayHeists::DrillKind ? 2 : 0));
             if (!Reader.bOk) return false;

@@ -381,7 +381,7 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
     }
     else if (Action==Collect)
     {
-        const int32 TakeAmount=FMath::Min(Post->Payment,PryorsFieldGrid::CashStack);
+        const int32 TakeAmount=PryorsCashRules::Take(Post->Payment);
         const FVector TableAt=FPryorsBlock::Origin+NearestTable(*Runner,Post->Payment)+FVector(0,0,82);
         if (!GrantFieldCash(TakeAmount)) { CityNotice(TEXT("No room for cash"),true); return; }
         Post->SetStock(Post->bCrateReady,Post->Payment-TakeAmount);

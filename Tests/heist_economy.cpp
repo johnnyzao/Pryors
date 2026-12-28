@@ -41,7 +41,7 @@ struct Stock
         {
         case Trade::Pills: case Trade::RepairKit:
             assert(Count <= Trade::Stack(Kind)); break;
-        case Cash: assert(Count <= 50000); break;
+        case Cash: assert(Count <= 25000); break;
         case Ammo: assert(Count <= 60); break;
         case PickKind: assert(Count <= 5); break;
         case Silk: case Watch: case CrowbarKind: case MedicalPass:

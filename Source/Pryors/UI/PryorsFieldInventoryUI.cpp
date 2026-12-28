@@ -1851,7 +1851,7 @@ UTexture2D* PouchPicture(int32 CardRarity)
 
 UTexture2D* CashPicture(int32 Count)
 {
-    static const TCHAR* const Names[]={TEXT("5k"),TEXT("10k"),TEXT("25k"),TEXT("50k")};
+    static const TCHAR* const Names[]={TEXT("5k"),TEXT("10k"),TEXT("25k")};
     static TWeakObjectPtr<UTexture2D> Pictures[UE_ARRAY_COUNT(Names)];
     const int32 Tier=PryorsFieldGrid::CashTier(Count);
     auto& Entry=Pictures[Tier];

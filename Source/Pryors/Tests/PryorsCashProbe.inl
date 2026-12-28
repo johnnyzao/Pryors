@@ -7,17 +7,18 @@
     {
         int32 Start;
         int32 Table;
+        bool bHold;
         const TCHAR* Shot;
     };
     static const FCashProbeStep Usual[]={
-        // Four stacks, a single one, the loose bundles, seven stacks with loose bundles and a full table with little room left.
-        {200000,0,TEXT("empty-table.png")},
-        {50000,0,nullptr},
-        {15000,0,nullptr},
-        {365000,0,nullptr},
-        {-1,-1,TEXT("after-full.png")},
+        // One tap, then the key held down over one stack, the loose bundles, two stacks and a full table.
+        {200000,190000,false,nullptr},
+        {50000,0,true,TEXT("empty-table.png")},
+        {15000,0,true,nullptr},
+        {100000,0,true,nullptr},
+        {-1,-1,true,TEXT("after-full.png")},
     };
-    static const FCashProbeStep Places[]={{-1,-1,nullptr}};
+    static const FCashProbeStep Places[]={{-1,-1,false,nullptr}};
     static const TArrayView<const FCashProbeStep> Steps=FParse::Param(FCommandLine::Get(),TEXT("CashProbePlaces"))
         ? MakeArrayView(Places) : MakeArrayView(Usual);
     struct FCashProbeState
@@ -131,10 +132,10 @@
             Fail(TEXT("key was not consumed"));
             return;
         }
-        Press(EKeys::E,IE_Released);
+        if (!Step.bHold) Press(EKeys::E,IE_Released);
         Probe.bStarted=true;
         Probe.bSawReach=false;
-        Probe.Deadline=ProbeTime+8.;
+        Probe.Deadline=ProbeTime+(Step.bHold ? 90. : 8.);
         return;
     }
 
@@ -186,6 +187,7 @@
     }
     if (PryorsLootGesture::Phase(Runner)>.2) Probe.bSawReach=true;
     if (CashAmount || bCashTaking) return;
+    if (Step.bHold) Press(EKeys::E,IE_Released);
     if (!Probe.bSawReach || (Step.Table>=0 ? CashBalance!=Step.Table : CashBalance>=CashDeskSim::Cap) ||
         CashPile->GetInstanceCount()!=CashBalance/PryorsCashRules::Stack ||
         CashLoose->GetInstanceCount()!=PryorsCashRules::Count(CashBalance%PryorsCashRules::Stack))

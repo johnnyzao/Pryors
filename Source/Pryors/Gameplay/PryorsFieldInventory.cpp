@@ -20,6 +20,7 @@
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "PryorsLootReveal.h"
+#include "PryorsCashRules.h"
 #include "PryorsBay.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsPlayerState.h"
@@ -1583,6 +1584,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     auto Pack=FieldPack;
     TArray<int32> Plan;
     TArray<int32> Targets;
+    int32 Money=PryorsCashRules::Grab;
     if (Shelf->IsProductDisplay())
     {
         if (!ProductId || !Shelf->FindShown(ProductId) || !Shelf->ReachProduct(*Runner,ProductId)) return;
@@ -1591,12 +1593,21 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     else Targets=Shelf->Sweep(Runner->LeftHold());
     for (const int32 Id:Targets)
     {
+        // The bars of a cart leave one for each action.
+        if (bLoot && Shelf->IsCart()) break;
         // Decoration needs no room.
         if (Id<0) { Plan.Add(Id); continue; }
         const auto* Lying=Find(Shelf->Stock,Id);
         if (!Lying) continue;
         auto Item=*Lying;
         if (!bThief && IsValuable(Item.Kind)) { bForbidden=true; continue; }
+        // Everything goes in one press except cash, which has a limit for each action.
+        if (Item.Kind==Cash)
+        {
+            Item.Count=FMath::Min(Item.Count,Money);
+            if (!Item.Count) continue;
+        }
+        const int32 Portion=Item.Count;
         // Something smaller may still fit.
         if (FirstFit(Pack,Item)==INDEX_NONE)
         {
@@ -1613,6 +1624,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
             Item.Count-=Added;
         }
         if (Item.Count) Insert(Pack,Item);
+        if (Item.Kind==Cash) Money-=Portion;
         bLoot=true;
         Plan.Add(Id);
     }
@@ -1629,15 +1641,28 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     ShelfRunner=Runner;
     ShelfPlan=MoveTemp(Plan);
     ShelfNext=0;
-    ShelfSince=Runner->Clock();
-    Runner->ShowSweep(uint8(FMath::Min(ShelfPlan.Num(),255)),Shelf->IsCart());
+    ShelfCash=PryorsCashRules::Grab;
+    // Another bar during the gesture is one more stroke of it, so asking often never makes it faster.
+    const bool bGoesOn=Shelf->IsCart() && ShelfPile.Get()==Shelf &&
+        Runner->Clock()-ShelfSince<PryorsLootReveal::ReachLength(ShelfTurn+1)-PryorsLootReveal::ReachOut;
+    ShelfPile=Shelf->IsCart() ? Shelf : nullptr;
+    ShelfTurn=bGoesOn ? ShelfTurn+1 : 0;
+    if (!bGoesOn) ShelfSince=Runner->Clock();
+    TArray<uint8> Kinds;
+    for (int32 I=0;I<PryorsLootReveal::ReachStrokes(ShelfPlan.Num());++I)
+    {
+        const auto* Lying=Find(Shelf->Stock,ShelfPlan[PryorsLootReveal::FirstOf(I,ShelfPlan.Num())]);
+        Kinds.Add(Lying ? Lying->Kind : 0);
+    }
+    Runner->ShowSweep(uint8(FMath::Min(ShelfPlan.Num(),255)),Shelf->IsCart(),Kinds);
     AwaitShelf();
 }
 
 // Each object leaves as the hand gets to it.
 void APryorsPlayerController::AwaitShelf()
 {
-    const double Wait=ShelfSince+PryorsLootReveal::LeaveAt(ShelfNext,ShelfPlan.Num())-ShelfRunner->Clock();
+    const double Wait=ShelfSince+PryorsLootReveal::LeaveAt(ShelfNext,ShelfPlan.Num())+
+        ShelfTurn*PryorsLootReveal::ReachCycle-ShelfRunner->Clock();
     GetWorldTimerManager().SetTimer(ShelfTimer,this,&APryorsPlayerController::AdvanceShelf,FMath::Max(.001f,float(Wait)),false);
 }
 
@@ -1656,6 +1681,7 @@ void APryorsPlayerController::AdvanceShelf()
     const auto Interrupt=[&]()
     {
         if (Runner) Runner->StopSweep();
+        ShelfPile.Reset();
         ReleaseShelf();
     };
     // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.
@@ -1678,7 +1704,12 @@ void APryorsPlayerController::AdvanceShelf()
         const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
         if (bAllowed)
         {
-            ServerFieldMove_Implementation(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE);
+            const auto* Lying=Find(Shelf->Stock,Id);
+            const bool bCash=Lying && Lying->Kind==Cash;
+            const int32 Whole=Lying ? Lying->Count : 0,Part=bCash ? FMath::Min(Whole,ShelfCash) : Whole;
+            if (bCash) ShelfCash-=Part;
+            if (Part==Whole) ServerFieldMove_Implementation(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE);
+            else if (Part) SplitFieldItem(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE,Part);
             if (Shelf->Stock.IsEmpty() && Shelf->FurnitureState!=2) Shelf->SetFurnitureState(2);
         }
         Shelf->Expose();
@@ -1686,8 +1717,8 @@ void APryorsPlayerController::AdvanceShelf()
         if (!bAllowed) { Interrupt(); return; }
     }
     if (ShelfPlan.IsValidIndex(ShelfNext)) { AwaitShelf(); return; }
-    // The boards are bare now, except for the loot that did not fit.
-    if (Shelf->Stock.Num() && !Shelf->IsProductDisplay())
+    // The boards are bare now, except for the loot that did not fit and the cash over the limit.
+    if (!Shelf->IsProductDisplay() && !Shelf->IsCart() && Shelf->Stock.ContainsByPredicate([this](const FPryorsFieldItem& Item) { return Item.Kind!=Cash || ShelfCash>0; }))
     {
         const bool bForbidden=!PryorsRoles::CanRob(*Runner) &&
             Shelf->Stock.ContainsByPredicate([](const FPryorsFieldItem& Item) { return IsValuable(Item.Kind); });
@@ -1735,7 +1766,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     {
         if (!bFromDrawer || bShelfQuiet) return;
         const auto* Left=Find(*External,ItemId);
-        if (!Left || Left->Count<LootCount) Runner->ShowLoot();
+        if (!Left || Left->Count<LootCount) Runner->ShowLoot(LootKind);
     };
     if (Source==External && (IsValuable(Item.Kind) || Item.Kind==Case))
     {

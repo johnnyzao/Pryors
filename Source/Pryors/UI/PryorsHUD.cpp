@@ -28,6 +28,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsLootGesture.h"
 #include "PryorsMarket.h"
+#include "PryorsLootReveal.h"
 #include "PryorsLegendaryEntrance.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "PryorsFieldGrid.h"
@@ -611,6 +612,12 @@ void APryorsHUD::DrawHUD()
             }
         }
         const double HoldSeconds=PryorsRules::CaseState::Hold*.001;
+        // Collecting runs on the clock of the world, the ring on the one of the character.
+        if (const auto& Loot=P->Loot; Loot.Start>=0 && Loot.Cancelled<0)
+        {
+            const double Age=World->GetTimeSeconds()-Loot.Start-Loot.Ring,Whole=PryorsLootReveal::ReachDone(Loot.Strokes)-Loot.Ring;
+            if (Age<Whole) Progress(TEXT("Collecting"),Now-Age,Now-Age+Whole,FLinearColor::White);
+        }
         if (bDriving && P->CarHoldFraction()>0)
         {
             const double Start=Now-P->CarHoldFraction()*P->CarHoldSeconds;

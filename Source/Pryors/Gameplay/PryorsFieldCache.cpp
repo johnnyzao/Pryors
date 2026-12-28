@@ -838,12 +838,18 @@ void APryorsFieldCache::Expose()
         }
     for (const auto& Item:Stock)
     {
-        if (FindShown(Item.Id)) continue;
+        const bool bFull=Item.Count>=PryorsFieldGrid::CashStack;
+        if (auto* Known=OnBoards.FindByPredicate([&Item](const FPryorsShownItem& Each) { return Each.Id==Item.Id; }))
+        {
+            // Part of a stack left.
+            if (Known->bFull!=bFull) { Known->bFull=bFull; bChanged=true; }
+            continue;
+        }
         const int32 Free=OnBoards.IndexOfByPredicate([](const FPryorsShownItem& Each) { return !Each.Id; });
         auto& Each=Free==INDEX_NONE ? OnBoards.AddDefaulted_GetRef() : OnBoards[Free];
         Each.Id=Item.Id;
         Each.Kind=Item.Kind;
-        Each.bFull=Item.Count>=PryorsFieldGrid::CashStack;
+        Each.bFull=bFull;
         bChanged=true;
     }
     if (!bChanged && Before==OnBoards.Num()) return;

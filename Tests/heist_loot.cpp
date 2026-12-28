@@ -21,7 +21,7 @@ struct Box
         switch (Kind)
         {
         case 14: case 21: case 64: case 65: case 100: assert(Units == 1); break;
-        case 67: assert(Units <= 50000); break;
+        case 67: assert(Units <= 25000); break;
         case 80: assert(Units >= 6 && Units <= 12); break;
         default: assert(false);
         }

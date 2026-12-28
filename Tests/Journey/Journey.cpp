@@ -383,6 +383,14 @@ void Codec()
     corrupt.Pouch[0]=Make(5,Cash,0,1234);
     corrupt.Pouch.Add(Make(7,Cash,1,500));
     CHECK(Decode(Encode(corrupt),decoded) && decoded.Pouch==corrupt.Pouch);
+    // Stacks of 50 000 from an older profile keep 25 000 in the cell and send the rest home.
+    auto older=corrupt;
+    older.Pouch[0].Count=50000;
+    older.Pouch[1].Count=25001;
+    CHECK(Decode(Encode(older),decoded) && decoded.Pouch[0].Count==25000 && decoded.Pouch[1].Count==25000 &&
+          decoded.Credits==older.Credits+25001);
+    older.Pouch[0].Count=50001;
+    reject(Encode(older),__LINE__);
     corrupt.Pouch.Add(Make(8,Cash,2,1));
     reject(Encode(corrupt),__LINE__);
     corrupt=p;

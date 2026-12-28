@@ -55,16 +55,22 @@ namespace PryorsLootReveal
     inline constexpr int MostStrokes=4;
     constexpr int ReachStrokes(int Count) { return Count<4 ? 1 : Count>=3*MostStrokes ? MostStrokes : (Count+2)/3; }
     constexpr double ReachLength(int Strokes) { return ReachIn+(Strokes-ReachRest)*ReachCycle+ReachOut; }
+    // The hand shuts at the bag for the last time: the collection is over and only the way back is left.
+    constexpr double ReachDone(int Strokes) { return ReachIn+(Strokes-1+ReachShut)*ReachCycle; }
+    // First object of a stroke.
+    constexpr int FirstOf(int Stroke,int Count) { return (Stroke*Count+ReachStrokes(Count)-1)/ReachStrokes(Count); }
+    // With the key held on a pile, the next action joins the gesture this long before the hand shuts at the bag.
+    inline constexpr double ReachAgain=.10;
     // When object I of Count leaves its place: as the hand touches it, the ones of the same stroke right after each other.
     constexpr double LeaveAt(int I,int Count)
     {
         const int Strokes=ReachStrokes(Count), Stroke=I*Strokes/Count;
-        const int First=(Stroke*Count+Strokes-1)/Strokes, Share=((Stroke+1)*Count+Strokes-1)/Strokes-First;
+        const int First=FirstOf(Stroke,Count), Share=FirstOf(Stroke+1,Count)-First;
         return ReachIn+.04+Stroke*ReachCycle+.15*(I-First)/Share;
     }
 
     // A pile is only taken while the runner stands still.
-    // The gold cart: its three bars are in plain sight.
+    // The gold cart: its three bars are in plain sight and leave one for each action.
     constexpr bool Cart(int Model) { return Model==25; }
     // Below the first speed it starts, above the second it lets go. Centimetres per second.
     inline constexpr double DragStill=25., DragMoves=60.;

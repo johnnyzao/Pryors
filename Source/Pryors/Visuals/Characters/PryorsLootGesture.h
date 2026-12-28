@@ -11,6 +11,7 @@ struct FReferenceSkeleton;
 struct FPryorsLootReach
 {
     double Start=-1,Cancelled=-1,Heard=0;
+    double Ring=0;           // Second of the gesture where the action under way began. The crosshair ring counts from it.
     int32 Strokes=1;
     int32 Again=0;           // Strokes asked for while the hand was already leaving.
     float Legs=1.f,Crouch=0.f;
@@ -18,6 +19,10 @@ struct FPryorsLootReach
     bool bFree=false;        // No weapon in the hands.
     bool bPile=false,bGold=false;
     TWeakObjectPtr<UAudioComponent> Rustle;
+    // Sound of what each stroke takes (ESound in PryorsLootGesture.cpp). The last one still rings out after the gesture.
+    TArray<uint8,TInlineAllocator<8>> Takes;
+    TArray<uint8,TInlineAllocator<8>> Next;   // Kinds that wait with Again.
+    TWeakObjectPtr<UAudioComponent> Taken;
 };
 
 namespace PryorsLootGesture
@@ -34,8 +39,9 @@ namespace PryorsLootGesture
     // Turn that lays the long side of the object along X.
     FQuat Turn(const UStaticMesh& Mesh);
 
-    // More loot during the gesture adds strokes to it.
-    void Play(APryorsCharacter& Runner,int32 Items=1);
+    // More loot during the gesture adds strokes to it. Kinds holds the first object of each stroke, for its sound:
+    // zero for decoration. Without them the gesture is silent.
+    void Play(APryorsCharacter& Runner,int32 Items=1,TConstArrayView<uint8> Kinds={});
     // Loot in plain sight, taken only while the runner stands still, with its own sound.
     void PlayPile(APryorsCharacter& Runner,int32 Items,bool bGold);
     // Slow enough to take a pile.
@@ -46,6 +52,6 @@ namespace PryorsLootGesture
     double Phase(const APryorsCharacter& Runner);
     // Centimetres the bag slides along the back, away from the elbow. Positive toward the character's right.
     double BagSlide(const APryorsCharacter& Runner);
-    // Over the finished pose. The arm that holds the weapon keeps its own pose over the moving chest.
+    // Over the finished pose. The other arm keeps its own pose over the moving chest, with a weapon or empty.
     void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner);
 }

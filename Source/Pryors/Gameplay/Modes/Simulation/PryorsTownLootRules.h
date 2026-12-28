@@ -64,17 +64,17 @@ namespace PryorsTownLoot
         {{One(Bottle),Gun(PX9S,Common),Some(Cash,1000,3000)}},
         {{One(Bottle),Some(Pills,1,3),One(Medicine),One(Regenerator)}}
     }};
-    // Cash crosses the four pictures of a stack from one set to the next.
+    // Cash crosses the three pictures of a stack from one set to the next.
     inline constexpr FTable SmallSafe={{
         {{Some(Cash,5000,9000),One(Ring),One(Watch),One(Diamonds)}},
         {{Some(Cash,10000,20000),One(Documents),One(GoldBar)}},
-        {{Gun(DesertHawk,Common),Some(PistolAmmo,14,42),Some(Cash,25000,40000),One(Necklace),One(Coins)}},
-        {{One(Lockpick),Some(Cash,50000,50000),One(Diamonds),One(GoldBar),One(Pouch3)}}
+        {{Gun(DesertHawk,Common),Some(PistolAmmo,14,42),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Necklace),One(Coins)}},
+        {{One(Lockpick),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Diamonds),One(GoldBar),One(Pouch3)}}
     }};
     inline constexpr FTable LargeSafe={{
-        {{Some(Cash,50000,50000),Some(Cash,50000,50000),One(Necklace),One(GoldBar),One(GoldBar)}},
+        {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Necklace),One(GoldBar),One(GoldBar)}},
         {{One(Ring),One(Watch),One(Diamonds),One(Statuette),One(Violin)}},
-        {{Gun(VX9,Common),Some(SMGAmmo,60,144),Some(Cash,25000,40000),One(Ring),One(Painting)}}
+        {{Gun(VX9,Common),Some(SMGAmmo,60,144),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Ring),One(Painting)}}
     }};
     inline constexpr FTable Register={{
         {{Some(Cash,200,600),One(Tobacco),One(Phone)}},
@@ -97,8 +97,8 @@ namespace PryorsTownLoot
     inline constexpr FTable CashMachine={{
         {{Some(Cash,1000,4000)}},
         {{Some(Cash,10000,20000)}},
-        {{Some(Cash,25000,40000)}},
-        {{Some(Cash,50000,50000),Some(Cash,5000,9000)}}
+        {{Some(Cash,25000,25000),Some(Cash,1000,15000)}},
+        {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,5000,9000)}}
     }};
     inline constexpr FTable Locker={{
         {{One(Bag2),Some(RifleAmmo,30,90),Some(Shock,1,3),Gun(MK4A,Epic)}},
@@ -157,7 +157,7 @@ namespace PryorsTownLoot
     // Shelves show small things that fit in one hand and have a model. They have no reels.
     inline constexpr FTable Bookcase={{
         {{One(Bottle),One(Bottle),One(Perfume),One(Tobacco),Some(Cash,30,90)}},
-        {{Some(Cash,50000,50000),Some(Cocaine,1,3),One(Tobacco),One(Bottle)}},
+        {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cocaine,1,3),One(Tobacco),One(Bottle)}},
         {{One(Medicine),Some(Pills,1,3),One(Syringe),One(Perfume),Some(Cash,200,600),Some(Light,1,2)}}
     }};
     inline constexpr FTable ShopShelf={{

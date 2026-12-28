@@ -73,7 +73,7 @@ namespace PryorsFieldGrid
     // What goes in the box beside the gate (PryorsGateBox.h).
     inline bool IsGateItem(uint8 K) { return K==Firewall || K==GateAlarm; }
     // Most cash in one cell. Anything above it opens another stack.
-    inline constexpr int32 CashStack=50000;
+    inline constexpr int32 CashStack=25000;
     // A carried stack assigned to a key has no backpack coordinates.
     inline constexpr uint8 HotbarCell=255;
     inline constexpr int32 Columns=6, Rows=5, Capacity=Columns*Rows;
@@ -149,9 +149,9 @@ namespace PryorsFieldGrid
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);
 
-    // Picture of a cash stack: 0 below 10,000, 1 from 10,000, 2 from 25,000 and 3 for a full stack.
+    // Picture of a cash stack: 0 below 10,000, 1 from 10,000 and 2 for a full stack.
 
-    constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 3 : Count>=25000 ? 2 : Count>=10000 ? 1 : 0; }
+    constexpr int32 CashTier(int32 Count) { return Count>=CashStack ? 2 : Count>=10000 ? 1 : 0; }
     // The item keeps its footprint. Internal moves can ignore only the departing item.
     bool CanPlace(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 Cell,int32 IgnoreId=0);
     int32 FirstFit(const TArray<FPryorsFieldItem>& Items,const FPryorsFieldItem& Item,int32 IgnoreId=0);

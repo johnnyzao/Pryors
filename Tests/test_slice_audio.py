@@ -2,6 +2,7 @@
 import csv
 import hashlib
 from pathlib import Path
+import re
 import unittest
 import wave
 
@@ -147,6 +148,22 @@ class SliceBank(unittest.TestCase):
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
                 # The longest drag is heard for 3.35 s.
                 self.assertGreater(clip.getnframes(), 0 if row['Fonte WAV'].endswith('_Close.wav') else 3.35 * 48000)
+
+    def test_loot_take(self):
+        """Every take of the hand on an object matches its package, and the game asks for the same takes."""
+        with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
+            rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Apanhar loot']
+        code = (ROOT / 'Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp').read_text(encoding='utf-8')
+        table = re.search(r'constexpr FTakes Takes\[\]=(.*);', code)[1]
+        takes = {f'LootTake_{name}_{i + 1}' for name, count in re.findall(r'TEXT\("(\w+)"\),(\d)', table) for i in range(int(count))}
+        self.assertEqual(len(takes), 21)
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, takes)
+        for row in rows:
+            package = ROOT / row['Pacote Unreal']
+            self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
+            with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
+                self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
+                self.assertLess(clip.getnframes(), 1.6 * 48000)
 
     @staticmethod
     def sounds(pcm, gap=1440):
