@@ -10,6 +10,7 @@ param(
     [switch]$TestZone,
     [switch]$CornerMarket,
     [switch]$LegendaryHouse,
+    [switch]$CollectorHouse,
     [switch]$CedarEstate,
     [switch]$Electronics,
     [switch]$Pharmacy,
@@ -29,6 +30,9 @@ param(
     [ValidateSet('Rules','Smoke','Game','Network','All')][string]$Suite='Smoke'
 )
 $ErrorActionPreference='Stop'
+if ($CollectorHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $LegendaryJeweller -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer -or $Menu -or $Base)) {
+    throw 'Use Live -TestZone -CollectorHouse on its own.'
+}
 if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $Electronics -or $Pharmacy -or $CedarEstate -or $LegendaryHouse -or $LegendaryJeweller)) {
     throw 'Use Live -TestZone -CornerMarket on its own.'
 }
@@ -237,6 +241,10 @@ if ($Action -eq 'Live') {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         if ($CornerMarket) { $testzoneMcp=18650 }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
+        if ($CollectorHouse) {
+            $testzoneMcp=18668
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         if ($CedarEstate) {
             $testzoneMcp=18664
             # The kit menu draws a vehicle and moves the visitor to the car park.
@@ -254,6 +262,7 @@ if ($Action -eq 'Live') {
         }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
+        if ($CollectorHouse) { $options+=' -CollectorReview' }
         if ($CedarEstate) { $options+=' -CedarEstateReview' }
         if ($Electronics) { $options+=' -ElectronicsReview' }
         if ($Pharmacy) { $options+=' -PharmacyReview' }

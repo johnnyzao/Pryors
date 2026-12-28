@@ -4,7 +4,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.generated.h"
 
-// The open watch case uses the ordinary replicated shelf sweep.
+// The open watch case and the individual table items use the ordinary replicated shelf sweep.
 UCLASS()
 class APryorsJewelleryCase final : public APryorsFieldCache
 {
@@ -12,7 +12,12 @@ class APryorsJewelleryCase final : public APryorsFieldCache
 public:
     APryorsJewelleryCase();
     virtual void BeginPlay() override;
+    virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     void ShowContents(TConstArrayView<FPryorsShownItem> Items);
+
+    // INDEX_NONE is the open case. Each other index selects one independent pickup.
+    UPROPERTY(Replicated)
+    int32 PlanIndex=INDEX_NONE;
 
 private:
     UPROPERTY()
@@ -22,4 +27,5 @@ private:
 namespace PryorsValuables
 {
     void Build(AActor& Owner);
+    void BuildEstate(AActor& Owner);
 }

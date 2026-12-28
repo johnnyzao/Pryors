@@ -6,15 +6,20 @@
 #include "PryorsGameState.h"
 #include "PryorsRoles.h"
 #include "PryorsTownLootRules.h"
+#include "PryorsValuablesPlan.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "Misc/App.h"
 #include "Misc/PackageName.h"
+#include "Net/UnrealNetwork.h"
 
 namespace PryorsValuables
 {
+    namespace Plan=PryorsValuablesPlan;
+    namespace Loot=PryorsTownLoot;
+
     struct FValuable
     {
         uint8 Kind;
@@ -37,6 +42,49 @@ namespace PryorsValuables
         return LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".")+Name));
     }
 
+    // Every kind on a surface has its own model. Missing content never becomes a generic pickup.
+    UStaticMesh* TableModel(const Plan::FPlacement& Entry,FRotator& Facing)
+    {
+        const TCHAR* Path=nullptr;
+        switch (Entry.Kind)
+        {
+        case Loot::MedicKit: Path=TEXT("/Game/Pryors/Equipment/MedicKit/SM_MedicKit_Closed"); break;
+        case Loot::Cash:
+            Path=Entry.Count==PryorsFieldGrid::CashStack ? TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick") :
+                TEXT("/Game/Pryors/Equipment/Cash/SM_CashStack");
+            break;
+        case Loot::Camera: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_HouseCamera"); break;
+        case Loot::Bottle:
+        {
+            // Use the shelf's position-based choice of five bottles.
+            static const TCHAR* const Bottles[]={TEXT("Whisky"),TEXT("Wine"),TEXT("Rum"),TEXT("Gin"),TEXT("Flask")};
+            const FVector At=FPryorsBlock::Origin+Entry.At;
+            const int32 Place=FMath::RoundToInt32((At.X+At.Y)/19.)+2*FMath::RoundToInt32(At.Z/36.);
+            return LoadObject<UStaticMesh>(nullptr,*FString::Printf(
+                TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_%s"),Bottles[(Place%5+5)%5]));
+        }
+        case Loot::Tobacco: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Tin"); break;
+        case Loot::Perfume: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Perfume"); break;
+        case Loot::Medicine: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Carton"); break;
+        case Loot::Watch: Path=TEXT("/Game/Pryors/Environments/LegendaryJeweller/Goods/SM_JewellerWatch"); break;
+        case Loot::Ring: Path=TEXT("/Game/Pryors/Environments/LegendaryJeweller/Goods/SM_JewellerRing"); break;
+        case Loot::Necklace: Path=TEXT("/Game/Pryors/Environments/LegendaryJeweller/Goods/SM_JewellerNecklace"); break;
+        case Loot::Diamonds: Path=TEXT("/Game/Pryors/Environments/LegendaryJeweller/Goods/SM_JewellerDiamonds"); break;
+        // The basement shelf models face +Y and have their origin in the centre.
+        case Loot::Painting:
+            Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfLighthouse");
+            Facing.Yaw-=90;
+            Facing.Roll=-81; // The frame already leans nine degrees against the shelf wall.
+            break;
+        case Loot::Coins: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfCoins"); Facing.Yaw-=90; break;
+        case Loot::Statuette: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfStatuette"); Facing.Yaw-=90; break;
+        case Loot::GoldBar: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfGold"); Facing.Yaw-=90; break;
+        case Loot::Violin: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfViolin"); Facing.Yaw-=90; break;
+        default: return nullptr;
+        }
+        return LoadObject<UStaticMesh>(nullptr,Path);
+    }
+
     APryorsGameMode* Practice(UWorld* World)
     {
         if (!PryorsRoles::FreeRules(World)) return nullptr;
@@ -47,25 +95,46 @@ namespace PryorsValuables
         return Game;
     }
 
-    void PlaceCase(APryorsGameMode& Game,const FVector& Local,float Yaw)
+    // Keep occupied positions even after a pickup vanishes or the room is rebuilt.
+    TArray<FVector> OccupiedTables(UWorld* World)
     {
-        const FTransform Place(FRotator(0,Yaw,0),FPryorsBlock::Origin+Local);
-        // The case stays, empty, after its pieces are taken or the room is rebuilt.
-        for (TActorIterator<APryorsJewelleryCase> It(Game.GetWorld());It;++It)
-            if (It->GetActorLocation().Equals(Place.GetLocation(),.1)) return;
+        TArray<FVector> Occupied;
+        for (TActorIterator<APryorsJewelleryCase> It(World);It;++It)
+            Occupied.Add(It->PlanIndex>=0 && It->PlanIndex<int32(UE_ARRAY_COUNT(Plan::Items)) ?
+                Plan::Items[It->PlanIndex].At : It->GetActorLocation()-FPryorsBlock::Origin);
+        return Occupied;
+    }
+
+    void PlaceLoot(APryorsGameMode& Game,TArray<FVector>& Occupied,const FVector& Local,float Yaw,int32 Index=INDEX_NONE)
+    {
+        if (Occupied.ContainsByPredicate([&Local](const FVector& At){ return Local.Equals(At,.1); })) return;
         TArray<FPryorsFieldItem> Stock;
-        for (const FValuable& Entry:Contents)
-            if (!PryorsFieldGrid::Insert(Stock,FPryorsFieldItem{Game.AllocateFieldItem(),Entry.Kind,0,false}))
-            {
-                UE_LOG(LogTemp,Error,TEXT("PRYORS_TESTZONE invalid case item kind=%d"),Entry.Kind);
-                return;
-            }
+        const auto Add=[&](uint8 Kind,int32 Count)
+        {
+            FPryorsFieldItem Item{Game.AllocateFieldItem(),Kind,0,false};
+            Item.Count=Count;
+            if (Count>0 && Count<=PryorsFieldGrid::StackLimit(Kind) && PryorsFieldGrid::Insert(Stock,Item))
+                return true;
+            UE_LOG(LogTemp,Error,TEXT("PRYORS_TESTZONE invalid table item kind=%d count=%d"),Kind,Count);
+            return false;
+        };
+        if (Index==INDEX_NONE)
+        {
+            for (const FValuable& Entry:Contents) if (!Add(Entry.Kind,1)) return;
+        }
+        else if (!Add(Plan::Items[Index].Kind,Plan::Items[Index].Count)) return;
+
+        const FTransform Place(FRotator(0,Yaw,0),FPryorsBlock::Origin+Local);
         auto* Box=Game.GetWorld()->SpawnActorDeferred<APryorsJewelleryCase>(APryorsJewelleryCase::StaticClass(),Place,
             nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
         if (!Box) return;
+        Box->PlanIndex=Index;
+        if (Index!=INDEX_NONE) Box->Title=PryorsFieldGrid::Describe(Plan::Items[Index].Kind).Name;
         Box->Stock=MoveTemp(Stock);
         Box->FinishSpawning(Place);
-        UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE valuables items=%d"),Box->Stock.Num());
+        Occupied.Add(Local);
+        if (Index==INDEX_NONE)
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE valuables items=%d"),Box->Stock.Num());
     }
 }
 
@@ -73,6 +142,12 @@ APryorsJewelleryCase::APryorsJewelleryCase()
 {
     Kind=Crate;
     Title=TEXT("Valuables");
+}
+
+void APryorsJewelleryCase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
+{
+    Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(APryorsJewelleryCase,PlanIndex,COND_InitialOnly);
 }
 
 void APryorsJewelleryCase::BeginPlay()
@@ -84,6 +159,34 @@ void APryorsJewelleryCase::BeginPlay()
     Base->EmptyOverrideMaterials();
     Base->SetCanEverAffectNavigation(false);
     Base->SetGenerateOverlapEvents(false);
+    if (PlanIndex!=INDEX_NONE)
+    {
+        Super::BeginPlay();
+        if (PlanIndex>=0 && PlanIndex<int32(UE_ARRAY_COUNT(Plan::Items)))
+        {
+            const auto& Entry=Plan::Items[PlanIndex];
+            FRotator Facing(0,Entry.Yaw,0);
+            if (auto* Model=TableModel(Entry,Facing))
+            {
+                Base->SetStaticMesh(Model);
+                Base->SetCullDistance(1800.f);
+                // Use the plan, not the replicated actor position, which already includes the pivot adjustment.
+                const FBox Bounds=Model->GetBoundingBox().TransformBy(FTransform(Facing));
+                FVector Foot=Bounds.GetCenter();
+                Foot.Z=Bounds.Min.Z;
+                // The tilted frame has empty corners. Use the actual bottom of its 848 FBX vertices when face up.
+                if (Entry.Kind==Loot::Painting)
+                    Foot=FRotator(0,Facing.Yaw,0).RotateVector(FVector(0,.3116,-3.222));
+                Base->SetWorldTransform(FTransform(Facing,FPryorsBlock::Origin+Entry.At-Foot));
+                return;
+            }
+        }
+        UE_LOG(LogTemp,Error,TEXT("PRYORS_TESTZONE missing table item mesh index=%d"),PlanIndex);
+        Base->SetStaticMesh(nullptr);
+        SetActorHiddenInGame(true);
+        if (HasAuthority()) SetBare(true);
+        return;
+    }
     Base->SetStaticMesh(CasePart(TEXT("Case")));
     bool bComplete=Base->GetStaticMesh()!=nullptr;
     if (GetNetMode()!=NM_DedicatedServer && FApp::CanEverRender())
@@ -119,6 +222,14 @@ void APryorsJewelleryCase::BeginPlay()
 void APryorsJewelleryCase::ShowContents(TConstArrayView<FPryorsShownItem> Items)
 {
     using namespace PryorsValuables;
+    if (PlanIndex!=INDEX_NONE)
+    {
+        const bool bPresent=Items.ContainsByPredicate([](const FPryorsShownItem& Item){ return Item.Id!=0; });
+        GetRootComponent()->SetVisibility(bPresent);
+        // Expose already schedules replication. SetBare would call Expose again.
+        if (HasAuthority()) bBare=!bPresent;
+        return;
+    }
     for (int32 I=0;I<ItemCount;++I)
         if (Jewels[I])
             Jewels[I]->SetVisibility(Items.ContainsByPredicate([I](const FPryorsShownItem& Item)
@@ -129,6 +240,20 @@ void PryorsValuables::Build(AActor& Owner)
 {
     if (auto* Game=Practice(Owner.GetWorld()))
     {
-        PlaceCase(*Game,PryorsWatchmaker::JewelleryTable(),-90.f);
+        auto Occupied=OccupiedTables(Owner.GetWorld());
+        PlaceLoot(*Game,Occupied,PryorsWatchmaker::JewelleryTable(),-90.f);
+    }
+}
+
+void PryorsValuables::BuildEstate(AActor& Owner)
+{
+    auto* Game=Practice(Owner.GetWorld());
+    if (!Game) return;
+    auto Occupied=OccupiedTables(Owner.GetWorld());
+    PlaceLoot(*Game,Occupied,Plan::CaseAt,Plan::CaseYaw);
+    for (int32 I=0;I<int32(UE_ARRAY_COUNT(Plan::Items));++I)
+    {
+        const auto& Entry=Plan::Items[I];
+        PlaceLoot(*Game,Occupied,Entry.At,Entry.Yaw,I);
     }
 }

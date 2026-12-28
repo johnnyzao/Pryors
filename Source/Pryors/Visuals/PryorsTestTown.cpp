@@ -504,6 +504,8 @@ namespace PryorsTestTownParts
 
 #include "MarketHallGrounds.inl"
 
+#include "CollectorHouse.inl"
+
 TConstArrayView<PryorsTestTown::FPiece> PryorsTestTown::Pieces()
 {
     static const FPiece List[]={
@@ -568,6 +570,7 @@ void PryorsTestTown::Build(AActor& Owner)
     Town.Box(FVector(9000,9750,122),FVector(500,100,4),TEXT("concrete"));
     PryorsTestTownParts::BuildCedarEstate(Town,Owner);
     PryorsTestTownParts::BuildMarketHall(Town,Owner);
+    PryorsTestTownParts::BuildCollectorHouse(Town);
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::LegendaryJeweller(Town);

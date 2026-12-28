@@ -151,6 +151,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - **Plantation:** old brick with flaking paint, terracotta floor, caged lamps and the pink light of the plants.
 - **Legendary house, closed 27 December 2026.** The [watchmaker's house](../../Assets/Environments/Watchmaker/README.md) in the TestZone keeps its two floors of 660 m² each, the huge rooms with wide lanes, the clocks on the long walls and the full furnishing in cream and light wood. A legendary key opens the front door. Legendary houses are this large and are never shown half empty.
 - **Cedar Estate, approved 27 December 2026.** The [purple key villa](../../Assets/Environments/CedarEstate/README.md) in the TestZone keeps its ochre render, stone arches and gallery, green shutters and clay roofs, the cobbled forecourt with cypresses, and the open hall with its wooden stair. Do not change unasked.
+- **Collector House, closed 27 December 2026.** The [collector's house](../../Assets/Environments/CollectorHouse/README.md) in the TestZone keeps its two floors of 46 × 31 m, the ochre render, granite piers and clay hipped roof on its own planted estate, the open stair in the central hall and 228 pieces lying on tables and counters, each taken on its own. A legendary key opens the front door.
 - Never show an empty shell. A room is shown finished and lived in.
 
 ## Blood mist

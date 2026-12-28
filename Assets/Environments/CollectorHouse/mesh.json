@@ -1,0 +1,76 @@
+{
+  "SM_CollectorExterior_LOD0": {
+    "slots": [
+      "render",
+      "Plaster",
+      "stone",
+      "Marks",
+      "SteelProps",
+      "HomeKitchen",
+      "wall",
+      "lamp",
+      "RoofTile"
+    ],
+    "triangles": 21962
+  },
+  "SM_CollectorGallery_LOD0": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "felt",
+      "lamp",
+      "stone"
+    ],
+    "triangles": 16976
+  },
+  "SM_CollectorExterior_LOD1": {
+    "slots": [
+      "render",
+      "Plaster",
+      "stone",
+      "Marks",
+      "SteelProps",
+      "HomeKitchen",
+      "wall",
+      "lamp",
+      "RoofTile"
+    ],
+    "triangles": 16634
+  },
+  "SM_CollectorGallery_LOD1": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "felt",
+      "lamp",
+      "stone"
+    ],
+    "triangles": 16784
+  },
+  "SM_CollectorExterior_LOD2": {
+    "slots": [
+      "render",
+      "Plaster",
+      "stone",
+      "Marks",
+      "SteelProps",
+      "wall",
+      "lamp",
+      "RoofTile"
+    ],
+    "triangles": 12362
+  },
+  "SM_CollectorGallery_LOD2": {
+    "slots": [
+      "Boards",
+      "Plaster",
+      "SteelProps",
+      "felt",
+      "lamp",
+      "stone"
+    ],
+    "triangles": 8976
+  }
+}
