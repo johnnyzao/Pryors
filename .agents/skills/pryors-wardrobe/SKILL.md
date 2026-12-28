@@ -1,6 +1,6 @@
 ---
 name: pryors-wardrobe
-description: Create, adapt, equip and test PRYORS modular clothing on the two Humanoits. Use for clothing, bandanas, masks and wearable accessories with changes of shape, fit, weights or attachment. Excludes surface-only skins, props and isolated icons.
+description: Create, adapt, equip and test PRYORS modular clothing on the two Humanoits. Use for clothing, bandanas, masks and wearable accessories with changes of shape, fit, weights or attachment. Also use to find and fix skin coming through clothes, slits or tears in motion. Excludes surface-only skins, props and isolated icons.
 ---
 
 # Modular clothing of the Humanoits
@@ -42,6 +42,8 @@ Compare the neutral silhouette in the approved views. Model thickness, cut-outs 
 Lock approved pieces. For trousers, shorts or boots follow the [lower-body checks](references/proof.md#lower-body-checks) before detailing and again on the final evaluated surfaces. Keep a render with the underlying body visible. A skin mask can conceal a failed fit.
 
 ## 3. Proof and integration
+
+When skin shows through cloth, a garment looks cut in a movement, or a new garment has to be judged in motion, start with [See the cloth without the game](references/cloth-sight.md). It measures every pose, draws the worst spots before and after, and has the fix that worked on Raven.
 
 Run the matrix of the sheet. Correct, repeat and compare with the previous version at 100% before the details. A visible failure blocks approval even when the measurements pass. For an authorised preview use desktop Chrome with rotation, zoom, comparison, switching between the man and Raven, variants and relevant movements. Preserve the reference and the control.
 

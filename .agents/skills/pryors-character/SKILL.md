@@ -64,4 +64,5 @@ Our bases, sculpts and dressed scenes are private and stay outside the repositor
 - Triangles, bones and influences printed by `game_mesh.py`, with no refusal.
 - Looked at from the front, both sides, the back and three quarters, close up on eyes, nose, mouth and ears, and at five metres.
 - Looked at in the match poses beside Raven or Hush, not only at rest.
+- Clothes measured and drawn in motion with [cloth sight](../pryors-wardrobe/references/cloth-sight.md) whenever skin may come through.
 - Say what was not tested: animation in a real match, distance levels, other clothes, frame rate, online.
