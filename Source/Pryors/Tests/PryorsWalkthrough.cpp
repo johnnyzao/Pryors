@@ -29,6 +29,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAdminMenu.h"
 #include "PryorsContact.h"
+#include "PryorsBulletSurface.h"
 #include "PryorsShoulderCover.h"
 #include "PryorsPerspective.h"
 #include "EngineUtils.h"
@@ -57,6 +58,15 @@ struct FPryorsScopeTest
     static FVector Lens(const APryorsCharacter& Runner,const FVector& Eye,float Zoom,float Side)
     {
         return Runner.ShoulderCamera(Eye,FRotator::ZeroRotator,Zoom,Side);
+    }
+    static void SendImpact(APryorsCharacter& Owner,int32 Sample)
+    {
+        using namespace PryorsContact;
+        const uint8 Surface[]={PryorsBulletSurface::Render,PryorsBulletSurface::Masonry,Wood,Metal,Glass,
+            Metal,SmallGlass,Metal,Metal,Unmapped};
+        const FVector Point=Owner.GetActorLocation()+FVector(250,Sample*25,60);
+        Owner.Impact(FVector_NetQuantize10(Point),FVector_NetQuantizeNormal(-FVector::ForwardVector),
+            Surface[Sample],false,Sample>=5 && Sample<=8,Sample==7,Sample==8);
     }
     static void Stop(APryorsCharacter& Runner) { Runner.StopFire(); }
     static void Press(APryorsCharacter& Runner) { Runner.StartFire(); }
@@ -1306,6 +1316,35 @@ namespace PryorsWalkthrough
         const bool bCoast=FParse::Param(FCommandLine::Get(),TEXT("PryorsCoast"));
         if (Now - Start < 2 && !(bCoast && World->GetNetMode()==NM_Client)) return;
         const bool bObserver = World->GetNetMode()==NM_ListenServer;
+        if (FParse::Param(Args,TEXT("PryorsNaturalImpacts")))
+        {
+            // Exercise the real multicast without depending on a particular street layout.
+            if (bObserver)
+            {
+                APryorsCharacter* Remote=nullptr;
+                for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                    if (*It!=&Runner && !It->IsBot() && It->GetController()) { Remote=*It; break; }
+                if (!Remote) { Changed=Now; return; }
+                if (Now-Changed<.45) return;
+                FPryorsScopeTest::SendImpact(*Remote,Step%10);
+                Changed=Now;
+                if (++Step==30) Finish(true);
+                return;
+            }
+            TActorIterator<APryorsContactFX> It(World);
+            if (!It || !It->ChipCount()) return;
+            const FVector Delta=It->LastPoint-P;
+            const int32 Index=FMath::RoundToInt(Delta.Y/25.);
+            if (Index<0 || Index>=10 || FMath::Abs(Delta.X-250.)>2. || FMath::Abs(Delta.Y-25.*Index)>2.) return;
+            using namespace PryorsContact;
+            const uint8 Expected[]={Stone,Stone,Wood,Metal,Glass,Metal,Glass,Metal,Metal,Stone};
+            if (It->LastKind!=Expected[Index]) return Finish(false);
+            if (!(Step&(1<<Index)))
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK natural=%d pieces=%d"),Index,It->ChipCount());
+            Step|=1<<Index;
+            if (Step==1023) Finish(true);
+            return;
+        }
         if (bCoast && FParse::Param(Args,TEXT("PoleChase")))
         {
             const bool Client=World->GetNetMode()==NM_Client;

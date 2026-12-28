@@ -12,6 +12,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Materials/MaterialInstanceDynamic.h"
 #include "Engine/Texture2D.h"
+#include "PryorsNaturalImpact.h"
 
 namespace PryorsContact
 {
@@ -21,11 +22,11 @@ namespace PryorsContact
         {
             const auto* Mat=Mesh ? Mesh->GetMaterial(0) : nullptr;
             const FName Key=Mat ? Mat->GetFName() : NAME_None;
-            if (Key=="M_steel" || Key=="M_garage") return Metal;
+            if (Key=="M_steel" || Key=="M_garage" || Key=="M_PlotWallProps") return Metal;
             if (Key=="M_glass" || Key=="M_pane") return Glass;
             if (Key=="M_timber" || Key=="M_bark") return Wood;
             if (!AudioDetail || Key=="M_paving" || Key=="M_stone" || Key=="M_rock" || Key=="M_granite") return Stone;
-            if (Key=="M_brick") return Brick;
+            if (Key=="M_brick" || Key=="M_PlotWallRender") return Brick;
             return Unmapped;
         }
 
@@ -160,9 +161,9 @@ namespace PryorsContact
     {
         if (auto* Fx=Pool(World)) Fx->PlayDrag(Ground,Side,Velocity);
     }
-    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind)
+    void Show(UWorld* World,const FVector& Point,const FVector& Normal,uint8 Kind,bool Panel,bool Tyre,bool Lamp)
     {
-        if (auto* Fx=Pool(World)) Fx->PlayContact(Point,Normal,Kind,false);
+        if (auto* Fx=Pool(World)) Fx->PlayBullet(Point,Normal,Kind,Panel,Tyre,Lamp);
     }
     bool Keeps(const AActor* Actor)
     {
@@ -207,6 +208,8 @@ APryorsContactFX::APryorsContactFX()
 void APryorsContactFX::BeginPlay()
 {
     Super::BeginPlay();
+    Natural=MakeShared<FNaturalImpact>();
+    Natural->Start(*this);
     auto* Bevel=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Clay/SM_Bevel"));
     auto* Soap=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Clay/SM_Soap"));
     for (const auto& Style:Finishes)
@@ -334,7 +337,7 @@ bool APryorsContactFX::PrepareGlass()
     return true;
 }
 
-void APryorsContactFX::PlayShatter(const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry)
+void APryorsContactFX::PlayShatter(const FVector& Point,const FVector& Normal,float Strength,const FVector& Carry,bool Bullet)
 {
     if (Chips.IsEmpty() || !PrepareGlass()) return;
     const FVector Face=Normal.GetSafeNormal();
@@ -364,6 +367,7 @@ void APryorsContactFX::PlayShatter(const FVector& Point,const FVector& Normal,fl
         Piece.Life=Dice.FRandRange(.75f,1.45f);
         Piece.Spin=Dice.FRandRange(-760.f,760.f);
         Piece.Floor=Floor;
+        Piece.BulletShard=Bullet;
         Flight[Slot]=Piece;
         const float Pick=Dice.FRand();
         Chips[Slot]->SetMaterial(0,GlassPaint[Pick<.55f ? 0 : Pick<.82f ? 1 : 2].Get());
@@ -371,8 +375,31 @@ void APryorsContactFX::PlayShatter(const FVector& Point,const FVector& Normal,fl
     SetActorTickEnabled(true);
 }
 
+void APryorsContactFX::PlayBullet(FVector Point,FVector Normal,uint8 Kind,bool Panel,bool Tyre,bool Lamp)
+{
+    const uint8 Visual=PryorsContact::Look(Kind);
+    if (Visual>=PryorsContact::Count || !Normal.Normalize()) return;
+    if (!Natural || !Natural->Batch.IsValid())
+    {
+        PlayContact(Point,Normal,Visual,false);
+        return;
+    }
+    const auto Finish=FNaturalImpact::Finish(Kind,Panel,Tyre,Lamp);
+    Natural->Emit(Finish,Point,Normal);
+    if (Finish==FNaturalImpact::Pane || Finish==FNaturalImpact::Window || Finish==FNaturalImpact::Lamp)
+        PlayShatter(Point,Normal,Finish==FNaturalImpact::Lamp ? .12f : Finish==FNaturalImpact::Window ? .42f : .25f,FVector::ZeroVector,true);
+    SetActorTickEnabled(true);
+#if !UE_BUILD_SHIPPING
+    LastPoint=Point;
+    LastKind=Visual;
+    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsContacts")))
+        UE_LOG(LogTemp,Display,TEXT("NATURAL_IMPACT finish=%d shot=%d"),int32(Finish),Natural->Serial);
+#endif
+}
+
 void APryorsContactFX::ResetPool()
 {
+    if (Natural) Natural->Clear();
     for (auto& State:Flight) State.Life=0;
     for (auto& State:Prints) State.Left=0;
     for (auto& Mesh:Chips) Mesh->SetVisibility(false);
@@ -453,6 +480,11 @@ void APryorsContactFX::Tick(float Dt)
 {
     Super::Tick(Dt);
     bool Active=false;
+    if (Natural && Natural->Serial)
+    {
+        auto* PC=GetWorld()->GetFirstPlayerController();
+        Active=Natural->Draw(Dt,PC && PC->PlayerCameraManager ? PC->PlayerCameraManager->GetCameraRotation() : FRotator::ZeroRotator);
+    }
     for (int32 I=0;I<Flight.Num();++I)
     {
         auto& C=Flight[I];
@@ -475,7 +507,8 @@ void APryorsContactFX::Tick(float Dt)
         Mesh->SetWorldTransform(FTransform(R,At,
             C.Size*(.01*FMath::Square(1-FMath::Square(T/C.Life)))));
         if (!Mesh->IsVisible()) Mesh->SetVisibility(true);
-        C.Age+=FMath::Min(Dt,.065f);
+        // Bullet shards share the dust clock, including on slow rendered frames.
+        C.Age+=C.BulletShard ? Dt : FMath::Min(Dt,.065f);
         Active=true;
     }
     for (int32 I=0;I<Prints.Num();++I)
@@ -505,5 +538,5 @@ int32 APryorsContactFX::MarkCount() const
 {
     return Algo::CountIf(Prints,[](const FMark& M){return M.Left>0;})+PryorsBulletMarks::Count(GetWorld());
 }
-int32 APryorsContactFX::ChipCount() const { return Algo::CountIf(Flight,[](const FChip& C){return C.Life>0;}); }
+int32 APryorsContactFX::ChipCount() const { return (Natural ? Natural->Visible : 0)+Algo::CountIf(Flight,[](const FChip& C){return C.Life>0;}); }
 #endif

@@ -124,6 +124,7 @@ bool APryorsCharacter::ApplyArmorPlate()
 #include "PryorsCar.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsContact.h"
+#include "PryorsBulletSurface.h"
 #include "PryorsShoulderCover.h"
 #include "EngineUtils.h"
 #include "PryorsShot.h"
@@ -1331,7 +1332,8 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         if (Repeat) continue;
         if (Surface) Counted.Add(Surface);
         if (Kind==PryorsContact::Glass && !Vehicle) Kind=PryorsContact::GlassSize(Hit);
-        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,Kind,PryorsContact::Keeps(Surface),
+        Impact(FVector_NetQuantize10(Hit.ImpactPoint),Hit.ImpactNormal,
+            PryorsBulletSurface::Encode(Kind,Hit.GetComponent()),PryorsContact::Keeps(Surface),
             Vehicle && Vehicle->IsAudioPanel(Hit.GetComponent()), Rubber,
             Vehicle && Vehicle->IsAudioLamp(Address));
     }

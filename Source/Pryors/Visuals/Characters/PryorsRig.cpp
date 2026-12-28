@@ -52,6 +52,7 @@ void PryorsStreetRunTick(class APryorsCharacter& Runner);
 #include "Kismet/GameplayStatics.h"
 #include "Net/UnrealNetwork.h"
 #include "PryorsContact.h"
+#include "PryorsBulletSurface.h"
 #include "PryorsSfx.h"
 #include "PryorsPanelAudio.h"
 #include "PryorsWeaponAudio.h"
@@ -1347,12 +1348,14 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
 void APryorsCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)
 {
     if (GetNetMode()==NM_DedicatedServer) return;
+    const uint8 Debris=PryorsBulletSurface::Debris(Surface);
+    Surface=PryorsBulletSurface::Original(Surface);
     const uint8 Visual=PryorsContact::Look(Surface);
     if (Visual>=PryorsContact::Count) return;
     auto* PC=GetWorld()->GetFirstPlayerController();
     const auto* Viewer=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
     if (!Viewer || FVector::DistSquared(Viewer->GetActorLocation(),Point)>FMath::Square(5400.)) return;
-    PryorsContact::Show(GetWorld(),Point,Normal,Visual);
+    PryorsContact::Show(GetWorld(),Point,Normal,Debris,bCarPanel,bTyre,bLamp);
     // The pellets of a shotgun are marked one by one in RemotePulse.
     const uint8 Ammo=PryorsFieldGrid::AmmoOf(DesignIndex());
     if (bFixed && Ammo!=PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells)

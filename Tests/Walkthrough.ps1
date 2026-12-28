@@ -11,7 +11,7 @@ param(
     [switch]$RemoteMotion,
     [switch]$ClientLocomotion,
     [switch]$Accessories,
-    [ValidateSet('Duel','Pass','Balcony','ViewTest','Facets','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Pass',
+    [ValidateSet('Duel','NaturalImpacts','Pass','Balcony','ViewTest','Facets','Settings','Drift','DriftExit','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest','CameraStudy')][string]$Scenario='Pass',
     [string]$EngineRoot=$env:UE_ROOT,
     [string]$Executable,
     [int]$Port=17847,
@@ -127,14 +127,14 @@ function Read-PryorsResult([string]$Role) {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'PRYORS_TEST|PRYORS_VIEW|Set new viewmode|missing usage flag|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
-    if ($Scenario -in 'Duel','Balcony','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest') {
+    if ($Scenario -in 'Duel','NaturalImpacts','Balcony','Coast','Contacts','FleetNet','FleetChain','FleetLamps','ShoulderTest','LocomotionTest') {
         return (Select-String -LiteralPath $log -Encoding utf8 -Pattern 'PRYORS_TEST|PRYORS_FLEET_NET|PRYORS_FLEET_LAMPS|PRYORS_CHECK|PRYORS_TRIAL|PRYORS_CONTACT|PRYORS_HANDLING|PRYORS_PERSPECTIVE|PRYORS_LOCOMOTION|Fatal error|Assertion failed|Error:' |
             Select-Object -Last 60 -ExpandProperty Line) -join "`n"
     }
     return (Get-Content -LiteralPath $log -Tail 160 -Encoding utf8) -join "`n"
 }
 try {
-    $testzone=$Scenario -in 'Duel','Pass','Balcony','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
+    $testzone=$Scenario -in 'Duel','NaturalImpacts','Pass','Balcony','Settings','Coast','Drift','DriftExit','CameraStudy','ShoulderTest' -or ($Scenario -eq 'ViewTest' -and !$Pair)
     # Shoulder checks need the same equipped weapon as Live -TestZone, including after leaving a car.
     $muzzle=$Scenario -eq 'Duel' -and $Extra -match '-MuzzleProbe\b'
     $map=if ($Scenario -eq 'ShoulderTest' -or $muzzle) {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit'}
@@ -144,6 +144,7 @@ try {
          }
          elseif ($testzone) {'/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=0'}
          else {'/Game/Pryors/Maps/PortoGaia'}
+    if ($Scenario -eq 'NaturalImpacts' -and (!$Pair -or !$Render)) { throw 'NaturalImpacts requires -Pair -Render.' }
     if ($Scenario -eq 'Duel' -and !$Pair) { throw 'Duel requires a second process (-Pair).' }
     if ($Scenario -eq 'Pass' -and $Pair) { throw "$Scenario uses a standalone runner." }
     if ($Pair) {
