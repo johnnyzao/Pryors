@@ -47,6 +47,8 @@ The set covers the Tartan Mulligan, Auroch Sturm, MK4-A, PX9-S, R-880, AWX, KA-4
 
 The local provider reserves product 9, with eligibility and publication disabled by default. Only isolated automation exercises the eligible checkout. The player approved the second pass on all 15 finishes. Owners select them in the Collection with F. The case uses its three paper slots for four offers when the bundle is available or owned. Before listing publicly, connect authoritative tester and ownership checks and verify multiplayer. A host's local profile cannot authorise a guest.
 
+For local art review, the Development editor game can wear the finishes in standalone play when `Saved/Development/PryorsFinishes.enabled` exists at launch. Remove the local file and restart to restore ownership checks. This leaves the wallet, sale and Alpha Tester checks unchanged. Packaged games, network play, online mode and explicit commerce profiles ignore the file. Test with `python Tools/RunTest.py -n 1 -- Tests/commerce.py --local-bundle` on a fresh profile and `--bundle` for the simulated purchase.
+
 ### Season, membership and founders
 
 | Offer | Price | Content and commitment |

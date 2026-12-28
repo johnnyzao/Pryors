@@ -4,7 +4,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsCollectionWeapons.h"
-#include "../Commerce/PryorsLocalCommerce.h"
+#include "../Commerce/PryorsPryorsBundle.h"
 #include "Components/SceneCaptureComponent2D.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/Texture2D.h"
@@ -188,7 +188,7 @@ bool Shortcut(APryorsPlayerController& PC,FKey Key)
 // This entitlement covers the first thirteen persisted designs only.
 bool HasPryors(int32 Design)
 {
-    return Design>=0 && Design<PryorsCollectionWeapons::Count && PryorsSC::Get().Owns(PryorsSC::PryorsBundleId);
+    return Design>=0 && Design<PryorsCollectionWeapons::Count && PryorsSC::CanWearPryors();
 }
 
 bool PryorsSelected(int32 Design)

@@ -5,6 +5,8 @@
 
 namespace PryorsSC
 {
+    bool CanWearPryors(const FCommerce* Wallet = nullptr);
+
     // Keep the original asset name and replicated index. A selection is never a grant.
     inline bool BundleSkin(int32 Index)
     {
@@ -18,7 +20,7 @@ namespace PryorsSC
     inline int32 WearableSkin(int32 Index, int32 Variant, bool bLocal = true, const FCommerce* Wallet = nullptr)
     {
         const int32 Fit = APryorsCar::FitSkin(Index, Variant);
-        if (BundleSkin(Fit) && (!bLocal || !(Wallet ? *Wallet : Get()).Owns(PryorsBundleId))) return 0;
+        if (BundleSkin(Fit) && (!bLocal || !CanWearPryors(Wallet))) return 0;
         return Fit;
     }
 }

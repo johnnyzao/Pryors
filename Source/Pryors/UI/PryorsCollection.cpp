@@ -197,6 +197,8 @@ struct FCollectionStage
                 if (bPryors && !PryorsSCView::ApplyPryors(*Model,Design)) { Pick(Row()); return; }
             }
             PryorsSCView::SelectPryors(Design,bPryors);
+            // Switching finishes replaces the material after Pick streamed the original.
+            Model->PrestreamTextures(5.f,true);
             return;
         }
         const int32 Id=CollectionView::Cars[Row()];
