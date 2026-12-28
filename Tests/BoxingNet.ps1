@@ -43,17 +43,17 @@ try {
             if (!(Test-Path -LiteralPath $log)) { continue }
             $events=@(Select-String -LiteralPath $log -Pattern 'BOX_NET |Fatal error|Assertion failed|Ensure condition failed' | ForEach-Object { $_.Line })
             if ($events -match 'FAIL|Fatal error|Assertion failed|Ensure condition failed') { throw "$role failed" }
-            $results=@($events -match 'BOX_NET PASS role=\w+ hp=63 hits=2 strikes=3 ')
+            $results=@($events -match 'BOX_NET PASS role=\w+ hp=70 hits=2 strikes=3 ')
             if (!$results.Count) { continue }
             if ($results.Count -ne 1 -or ($events -match 'BOX_NET damage ').Count -ne 2 -or
                 ($events -match 'BOX_NET punch ').Count -ne 3 -or
-                !($events -match 'n=1 loss=15 hp=85') -or !($events -match 'n=2 loss=22 hp=63')) {
+                !($events -match 'n=1 loss=15 hp=85') -or !($events -match 'n=2 loss=15 hp=70')) {
                 throw "Unexpected number of punches or damage events on $role"
             }
             if ($WithAudio -and $role -ne 'server') {
                 $kind=if ($results -match 'role=owner ') { 'spatial' } else { 'victim' }
-                if (($events -match 'BOX_NET audio ').Count -ne 2 -or ($events -match "BOX_NET audio $kind cue=Knock_Damage_").Count -ne 2) {
-                    throw "Expected two $kind impacts on $role"
+                if (($events -match 'BOX_NET audio ').Count -ne 3 -or ($events -match "BOX_NET audio $kind cue=Knock_Damage_").Count -ne 3) {
+                    throw "Expected three $kind impacts on $role"
                 }
             }
             $passed+=$results
@@ -64,7 +64,7 @@ try {
         if (($passed -match "role=$peer ").Count -ne 1) { throw "Missing $peer result" }
     }
     $passed
-    Write-Output "PASS jab, cross, miss, holster and replicated wrist motion. Requested lag $LagMs ms"
+    Write-Output "PASS collision, jab, cross, miss, knocked hit, holster and replicated wrist motion. Requested lag $LagMs ms"
 } catch {
     $KeepLogs=$true
     foreach ($role in $jobs.Keys) {

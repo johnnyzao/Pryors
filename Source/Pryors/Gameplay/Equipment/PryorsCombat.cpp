@@ -200,7 +200,6 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
     FVector Point=Points[0];
     if (PunchDamage>0)
     {
-        if (Other->Downed()) return;
         Event.Head=HeadMask!=0;
         Event.Total=PunchDamage;
     }
@@ -232,13 +231,14 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
         const int32 Damage=bSameSide || Other->ShieldUntil>Clock() ? 0 : PryorsRules::DamageProfile::Round(Event.Total);
         if (Damage<=0) return;
         const int32 Left=PryorsDown::AfterHit(Other->DownHP,Damage);
-        RunnerImpact(Other,FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
+        if (PunchDamage>0) PunchContact(Other,FVector_NetQuantize10(Point),uint8(FMath::RandRange(0,2)));
+        else RunnerImpact(Other,FVector_NetQuantize10(Point),Event.Head,uint8(FMath::RandRange(0,1)));
         const int32 Applied=Other->DownHP-Left;
         Other->DownHP=Left;
         Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
         if (!Left)
         {
-            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),uint8(DesignIndex()));
+            Other->DownCredit=KillCredit(*Other,Event.Head,Caldera::Obscured(GetWorld(),GetPawnViewLocation(),Point),PunchDamage>0 ? uint8(255) : uint8(DesignIndex()));
             GetWorld()->GetAuthGameMode<APryorsGameMode>()->Eliminate(Other);
         }
         Other->ForceNetUpdate();

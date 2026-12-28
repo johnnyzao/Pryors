@@ -93,17 +93,34 @@ void APryorsCharacter::TickBoxing()
     const FVector Chest=PryorsShot::SightPoints(*this).Points[1];
     const FVector Start(GetActorLocation().X,GetActorLocation().Y,Chest.Z);
     const auto PunchAim=GetBaseAimRotation();
-    const double Pitch=FMath::Clamp(FRotator::NormalizeAxis(double(PunchAim.Pitch)),-28.,28.);
-    const FVector End=Start+FRotator(Pitch,PunchAim.Yaw,0.).Vector()*(Cross ? 72. : 75.);
+    const double Pitch=FMath::Clamp(FRotator::NormalizeAxis(double(PunchAim.Pitch)),-75.,28.);
+    constexpr double Reach=140.;
+    const FRotator Look(Pitch,PunchAim.Yaw,0.);
+    const FVector End=Start+Look.Vector()*Reach;
     FHitResult Hit;
     uint8 Kind=0;
     uint64 Address=0;
-    PryorsShot::Resolve(GetWorld(),Start,End,FCollisionQueryParams(SCENE_QUERY_STAT(Boxing),false,this),Hit,Kind,Address);
+    const FCollisionQueryParams Query(SCENE_QUERY_STAT(Boxing),false,this);
+    PryorsShot::Resolve(GetWorld(),Start,End,Query,Hit,Kind,Address);
+    if (!Hit.bBlockingHit)
+    {
+        // At arm's length the shoulder ray can be a torso width away from the fist.
+        // Use it only to pick a direction. The chest trace still owns reach and cover.
+        const FVector Eye=ShotOrigin();
+        const FVector Lens=ShoulderCamera(Eye,Look,0.f,bLeftHold ? -1.f : 1.f);
+        const double Skip=FMath::Max(0.,FVector::DotProduct(Eye-Lens,Look.Vector()));
+        FHitResult Sight;
+        PryorsShot::Resolve(GetWorld(),Lens,Lens+Look.Vector()*(Skip+Reach),Query,Sight,Kind,Address,0.,Skip);
+        if (!Cast<APryorsCharacter>(Sight.GetActor())) return;
+        const FVector Toward=Sight.ImpactPoint-Start;
+        if (Toward.SizeSquared()>Reach*Reach || FVector::DotProduct(Toward,Look.Vector())<=0.) return;
+        PryorsShot::Resolve(GetWorld(),Start,Start+Toward.GetSafeNormal()*Reach,Query,Hit,Kind,Address);
+    }
     auto* Target=Cast<APryorsCharacter>(Hit.GetActor());
-    if (!Target || Target->Ride || Target->Downed() || PryorsShot::IsLegs(Hit)) return;
+    if (!Target || Target->Ride || (PryorsShot::IsLegs(Hit) && !Target->Downed())) return;
     const bool Head=PryorsShot::IsHead(Hit);
     const FVector Points[]={Hit.ImpactPoint};
-    HitRunner(Target,Points,Head ? 1 : 0,0.,0,Cross ? (Head ? 28 : 22) : (Head ? 20 : 15));
+    HitRunner(Target,Points,Head ? 1 : 0,0.,0,Head ? 18 : 15);
 }
 
 void APryorsCharacter::PunchContact_Implementation(APryorsCharacter* Victim,FVector_NetQuantize10 Point,uint8 Take)

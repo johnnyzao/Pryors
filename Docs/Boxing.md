@@ -2,7 +2,7 @@
 
 Press the current weapon slot again and let the holster gesture finish. Press Fire with free hands to jab. A second press 0.46 to 0.96 seconds after the jab throws a cross. Each punch requires its own press. The cross recovers in 0.58 seconds. Guard settles back to locomotion 1.65 seconds after the last accepted punch. Guard is a stance and does not absorb damage.
 
-The server checks the first surface from chest height at 45% of the clip. Jab and cross reach 75 and 72 cm. Initial torso damage is 15 and 22, head damage 20 and 28. Existing protection and team rules apply. Attacking ends spawn protection. The [Quaternius clips](../Assets/Characters/Motion/README.md) keep the walking stride. The [ElevenLabs bank](../Assets/Shared/Audio/Knock/README.md) supplies the victim response and the 12 m spatial contact for other listeners.
+On foot, movement capsules block one another. If the forward punch finds no surface, the server checks the shoulder sight line for a nearby character and traces again from the chest toward that contact. The server checks the first surface from chest height at 45% of the clip. Both strikes reach 140 cm and deal 15 body or 18 head damage. Aim down to hit a knocked opponent. A hit removes knock health directly. Existing protection and team rules apply. Attacking ends spawn protection. The [Quaternius clips](../Assets/Characters/Motion/README.md) keep the walking stride. The [ElevenLabs bank](../Assets/Shared/Audio/Knock/README.md) supplies the victim response and the 12 m spatial contact for other listeners.
 
 ### Network regression
 
@@ -17,3 +17,7 @@ On 27 December 2026 the TestZone server and both rendered clients loaded UnrealE
 The server owns hit timing. A new punch on a connected client catches up by at most 80 ms on receipt, then advances on local game time. Initial replication keeps the estimated age so joining during guard does not restart the strike.
 
 A repeat in TestZone exposed a clock offset that skipped all three animations on one client. With the local playback clock, the isolated Development build passed on the server and both clients on 27 December 2026. Even with an initial offset of 1.463 s, both clients sampled 20, 25 and 20 frames of wrist motion, with two impacts and a silent miss. Logs are local in output/boxing-net-5e73cfcb9cea494ca2509bdb8838ca9e. Module SHA-256 3543971EF864A666BD168861A354C72813A3B34F591FFB15C850D4D00FF1D33E.
+
+### Close contact regression, 28 December 2026
+
+The root Development run in `output/boxing-net-cc658c57425b4484af5ed82ed4e99320` passed on the dedicated server and two rendered clients with no added latency. The movement sweep stopped after 10 cm from 90 cm apart. The lens retained clearance on both shoulders at both zoom endpoints. Two body hits took health from 100 to 85 to 70, the 3 m attempt missed, and a downward punch removed 15 knock health independently of bleeding. This checks lens geometry, not rendered facial clipping. Head damage and the off-axis correction were not measured separately. Module SHA-256 A6BA20FB70E19C0E1FBC5776744B172E62209C9058D577860403307D4987A483.

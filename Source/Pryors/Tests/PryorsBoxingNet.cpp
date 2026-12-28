@@ -3,6 +3,8 @@
 #include "PryorsBlock.h"
 #include "PryorsGameState.h"
 #include "PryorsKeys.h"
+#include "PryorsPerspective.h"
+#include "Components/CapsuleComponent.h"
 #include "PryorsPlayerState.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
@@ -106,8 +108,71 @@ void TickBoxingNet(APryorsCharacter& Runner)
     static double LastStamp=0.,LastPress=0.,MovedAt=-1.;
     static bool Release=false,Valid=true,SawGuard=false;
     static int32 Samples[3]={};
+    static bool CheckedContact=false;
+    if (!CheckedContact)
+    {
+        CheckedContact=true;
+        const auto* Capsule=Boxer->GetCapsuleComponent();
+        FHitResult Block;
+        const FVector From=Boxer->GetActorLocation();
+        const bool Stopped=World->SweepSingleByChannel(Block,From,From+FVector(150,0,0),FQuat::Identity,
+            Capsule->GetCollisionObjectType(),Capsule->GetCollisionShape(),
+            FCollisionQueryParams(NAME_None,false,Boxer),FCollisionResponseParams(Capsule->GetCollisionResponseToChannels()));
+        Valid&=Stopped && Block.GetActor()==Target && Block.Distance<15.;
+        const FVector Eye=From+FVector(Block.Distance,0,68);
+        for (float Side : {-1.f,1.f})
+            for (float Zoom : {0.f,1.f})
+            {
+                FRotator Rotation;
+                const FVector Lens=PryorsPerspective::Place(*World,Boxer,Eye,FRotator::ZeroRotator,Zoom,Rotation,0.f,Side);
+                Valid&=Eye.X-Lens.X>=89. && (Lens.Y-Eye.Y)*Side>=61.;
+            }
+        UE_LOG(LogTemp,Display,TEXT("BOX_NET collision role=%s stopped=%d travel=%.2f framing=%d"),Role,int(Stopped),Block.Distance,int(Valid));
+    }
     static double MinX[3]={1000.,1000.,1000.},MaxX[3]={-1000.,-1000.,-1000.};
     Valid&=Boxer->bHolstered && !Target->Armor && (Observer || Boxer->Ammo()==Ammo);
+    static bool StandingComplete=false;
+    static double KnockTime=-1.;
+    static int32 PreviousDownHP=0;
+    if (StandingComplete)
+    {
+        if (Now-Start>30.)
+        {
+            Done=true;
+            UE_LOG(LogTemp,Error,TEXT("BOX_NET FAIL knocked timeout role=%s hp=%d"),Role,Target->DownHP);
+            return;
+        }
+        if (Server && !Target->Downed())
+        {
+            if (!FPaths::FileExists(Dir/TEXT("owner-standing")) || !FPaths::FileExists(Dir/TEXT("observer-standing"))) return;
+            Target->SetActorLocation(Origin+FVector(90,0,0),false,nullptr,ETeleportType::TeleportPhysics);
+            Target->Knock();
+        }
+        if (!Target->Downed()) return;
+        if (KnockTime<0.) KnockTime=Now;
+        if (!Server && !Observer)
+        {
+            auto* PC=CastChecked<APlayerController>(Runner.GetController());
+            PC->SetControlRotation(FRotator(-45,0,0));
+            if (Release || (Clicks==3 && Now-KnockTime>1.5))
+            {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    PryorsKeys::Get(EPryorsAction::Fire),Release ? IE_Released : IE_Pressed,Release ? 0.f : 1.f,false,FPlatformTime::Cycles64()));
+                if (!Release) ++Clicks;
+                Release=!Release;
+            }
+        }
+        const int32 Loss=PreviousDownHP-Target->DownHP;
+        PreviousDownHP=Target->DownHP;
+        if (Loss<15) return;
+        Valid&=Loss<=19 && Boxer->BoxingStamp!=0.;
+        Done=true;
+        UE_LOG(LogTemp,Display,TEXT("BOX_NET knocked role=%s loss=%d hp=%d"),Role,Loss,Target->DownHP);
+        UE_LOG(LogTemp,Display,TEXT("BOX_NET %s role=%s hp=%d hits=%d strikes=%d frames=%d/%d/%d wrist_cm=%.1f/%.1f/%.1f"),
+            Valid ? TEXT("PASS") : TEXT("FAIL"),Role,LastHP,Losses,Strikes,Samples[0],Samples[1],Samples[2],
+            MaxX[0]-MinX[0],MaxX[1]-MinX[1],MaxX[2]-MinX[2]);
+        return;
+    }
     if (Boxer->BoxingStamp!=0. && Boxer->BoxingStamp!=LastStamp)
     {
         LastStamp=Boxer->BoxingStamp;
@@ -117,11 +182,11 @@ void TickBoxingNet(APryorsCharacter& Runner)
         UE_LOG(LogTemp,Display,TEXT("BOX_NET punch role=%s n=%d cross=%d estimated_age=%.3f played_age=%.3f"),
             Role,Strikes,int(Boxer->BoxingCross()),Boxer->Clock()-FMath::Abs(LastStamp),Boxer->BoxingAge());
     }
-    if (Target->HP!=LastHP)
+    if (!Target->Downed() && Target->HP!=LastHP)
     {
         const int32 Damage=LastHP-Target->HP;
         ++Losses;
-        Valid&=(Losses==1 && Damage==15) || (Losses==2 && Damage==22);
+        Valid&=Losses<=2 && Damage==15;
         LastHP=Target->HP;
         UE_LOG(LogTemp,Display,TEXT("BOX_NET damage role=%s n=%d loss=%d hp=%d"),Role,Losses,Damage,LastHP);
     }
@@ -157,14 +222,12 @@ void TickBoxingNet(APryorsCharacter& Runner)
     }
     if (Strikes>=3 && !Boxer->BoxingStamp && !Release)
     {
-        Done=true;
-        Valid&=SawGuard && Strikes==3 && Losses==2 && Target->HP==63 && Boxer->BoxingGuard()==0.f &&
+        Valid&=SawGuard && Strikes==3 && Losses==2 && LastHP==70 && Boxer->BoxingGuard()==0.f &&
             Boxer->BoxingPhase()<0.f && (Server || Observer || Clicks==3);
         if (!Server)
             for (int32 I=0;I<3;++I) Valid&=Samples[I]>=3 && MaxX[I]-MinX[I]>5.;
-        UE_LOG(LogTemp,Display,TEXT("BOX_NET %s role=%s hp=%d hits=%d strikes=%d frames=%d/%d/%d wrist_cm=%.1f/%.1f/%.1f"),
-            Valid ? TEXT("PASS") : TEXT("FAIL"),Role,Target->HP,Losses,Strikes,Samples[0],Samples[1],Samples[2],
-            MaxX[0]-MinX[0],MaxX[1]-MinX[1],MaxX[2]-MinX[2]);
+        StandingComplete=true;
+        if (!Server) FFileHelper::SaveStringToFile(TEXT("ready"),*(Dir/(FString(Role)+TEXT("-standing"))));
     }
     else if (Now-Start>25.)
     {

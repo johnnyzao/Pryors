@@ -162,7 +162,7 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(40,92);
     GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Visibility,ECR_Block);
-    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Ignore);
+    GetCapsuleComponent()->SetCollisionResponseToChannel(ECC_Pawn,ECR_Block);
     bUseControllerRotationYaw = true;
     BaseEyeHeight = 68;
     GetCharacterMovement()->MaxWalkSpeed = PryorsFps::Pace(0);
