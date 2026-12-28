@@ -20,7 +20,9 @@ namespace PryorsStreet
         // Body tattoos: one design for each zone, and three places for the face.
         BodyInk, FaceTattoo=BodyInk+10,
         // The outfit: 0 is Beginner and N is entry N of Outfits.
-        Outfit=FaceTattoo+3, Count
+        Outfit=FaceTattoo+3,
+        // The neck of Raven has four places. The front is the zone Neck of BodyInk. Hush keeps one for the whole neck.
+        NeckLeft, NeckRight, Nape, Count
     };
     using FLook=TStaticArray<int32,Count>;
     struct FOption { const TCHAR* Id; const TCHAR* Name; };
@@ -108,6 +110,10 @@ namespace PryorsStreet
     namespace EZone { enum : int32 { ArmL, ArmR, LegL, LegR, Torso, Back, Neck, Head, HandL, HandR, Count }; }
     static_assert(EZone::Count==FaceTattoo-BodyInk);
     inline constexpr int32 ZoneTattoos=5, FaceTattoos=9, FacePlaces=PryorsStreet::Outfit-FaceTattoo;
+    // Raven: five small pieces for each place, then five whole ones for the front and the nape, then five more for the nape.
+    inline constexpr int32 NeckWhole=10, NapeTattoos=15;
+    // A whole piece covers the sides. They stay in the look and come back when it is taken off.
+    inline bool NeckCovered(const FLook& Look) { return Look[BodyInk+EZone::Neck]>ZoneTattoos || Look[Nape]>ZoneTattoos; }
     bool RavenTattoosAvailable();
     // The heart of Raven takes one of the three places of the face.
     int32 FaceTattooCount(const FLook& Look);

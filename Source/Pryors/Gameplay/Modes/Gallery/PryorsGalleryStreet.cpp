@@ -37,25 +37,34 @@ namespace StreetPage
 
     // A zone of the body tattoos: its photographs, its designs and the camera that shows it.
     // Eye and Aim are fractions of her height. Across leaves the photographs clear of the arms.
-    struct FZone { const TCHAR* Name; const TCHAR* Print; const TCHAR* Designs[ZoneTattoos]; double Turn,Far,Eye,Aim,Angle,Across; };
+    struct FZone { const TCHAR* Name; const TCHAR* Print; const TCHAR* Designs[NapeTattoos]; double Turn,Far,Eye,Aim,Angle,Across; };
     const FZone ZoneList[EZone::Count]={
         {TEXT("Left arm"),TEXT("InkArmL"),{TEXT("Koi"),TEXT("Roses"),TEXT("Cards"),TEXT("Geometric"),TEXT("Octopus")},56,230,.74,.695,32,830},
         {TEXT("Right arm"),TEXT("InkArmR"),{TEXT("Dragon"),TEXT("Clockwork"),TEXT("Tiger"),TEXT("Mandalas"),TEXT("Flames")},-56,230,.74,.695,32,1110},
-        {TEXT("Left leg"),TEXT("InkLegL"),{TEXT("Lighthouse"),TEXT("Skull"),TEXT("Scorpion"),TEXT("Tribal"),TEXT("Revolver")},48,230,.26,.23,30,850},
-        {TEXT("Right leg"),TEXT("InkLegR"),{TEXT("Cobra"),TEXT("Skyline"),TEXT("Compass"),TEXT("Mantis"),TEXT("Triangles")},-48,230,.26,.23,30,1030},
+        {TEXT("Left leg"),TEXT("InkLegL"),{TEXT("Lighthouse"),TEXT("Skull"),TEXT("Scorpion"),TEXT("Tribal"),TEXT("Revolver")},48,230,.30,.28,44,850},
+        {TEXT("Right leg"),TEXT("InkLegR"),{TEXT("Cobra"),TEXT("Skyline"),TEXT("Compass"),TEXT("Mantis"),TEXT("Triangles")},-48,230,.30,.28,44,1030},
         {TEXT("Torso"),TEXT("InkTorso"),{TEXT("Chandelier"),TEXT("Sacred heart"),TEXT("Wolf"),TEXT("Swallows"),TEXT("Snake and dagger")},0,230,.64,.632,30,1040},
         {TEXT("Lower back"),TEXT("InkBack"),{TEXT("Phoenix"),TEXT("Samurai"),TEXT("Moon phases"),TEXT("Tree"),TEXT("Reaper")},180,230,.64,.632,30,1040},
-        {TEXT("Neck"),TEXT("InkNeck"),{TEXT("Rose"),TEXT("Moth"),TEXT("Razors"),TEXT("Panther"),TEXT("Lace")},50,195,.91,.90,24,970},
+        {TEXT("Neck front"),TEXT("InkNeck"),{TEXT("Rose"),TEXT("Moth"),TEXT("Razors"),TEXT("Panther"),TEXT("Lace"),
+            TEXT("Full rose"),TEXT("Full moth"),TEXT("Full razors"),TEXT("Full panther"),TEXT("Full lace")},0,195,.91,.90,24,1000},
         {TEXT("Head"),TEXT("InkHead"),{TEXT("Mandala"),TEXT("Web"),TEXT("Crow"),TEXT("Circuit"),TEXT("Centipede")},90,195,.99,.965,28,930},
         {TEXT("Left hand"),TEXT("InkHandL"),{TEXT("Eye"),TEXT("Bones"),TEXT("Web"),TEXT("Mandala"),TEXT("Rose")},78,230,.60,.565,22,1120},
         {TEXT("Right hand"),TEXT("InkHandR"),{TEXT("Eye"),TEXT("Bones"),TEXT("Web"),TEXT("Mandala"),TEXT("Rose")},-75,230,.60,.565,22,880}};
+    // The other places of the neck, only for Raven. They come after the zones of the body.
+    constexpr int32 AreaCount=EZone::Count+Count-NeckLeft;
+    const FZone NeckList[Count-NeckLeft]={
+        {TEXT("Neck left"),TEXT("InkNeckL"),{TEXT("Rose"),TEXT("Moth"),TEXT("Razors"),TEXT("Panther"),TEXT("Lace")},62,195,.91,.90,24,1000},
+        {TEXT("Neck right"),TEXT("InkNeckR"),{TEXT("Rose"),TEXT("Moth"),TEXT("Razors"),TEXT("Panther"),TEXT("Lace")},-62,195,.91,.90,24,1000},
+        {TEXT("Nape"),TEXT("InkNape"),{TEXT("Rose"),TEXT("Moth"),TEXT("Razors"),TEXT("Panther"),TEXT("Lace"),
+            TEXT("Full rose"),TEXT("Full moth"),TEXT("Full razors"),TEXT("Full panther"),TEXT("Full lace"),
+            TEXT("Angel wings"),TEXT("Winged sword"),TEXT("Bat wings"),TEXT("Spider web"),TEXT("Lotus")},180,195,.91,.90,24,1000}};
     const TCHAR* const FaceNames[FaceTattoos]={TEXT("Dagger"),TEXT("Moon"),TEXT("Spider"),TEXT("Rose"),TEXT("Ornament"),TEXT("Spade"),TEXT("Stars"),TEXT("Tears"),TEXT("Chin lines")};
     // Hush has his own designs. The shirt covers his chest and back.
     const FZone HushZones[EZone::Count]={
         {TEXT("Left arm"),TEXT("InkArmL"),{TEXT("Samurai"),TEXT("Skulls and smoke"),TEXT("Bank robbery"),TEXT("Black waves"),TEXT("Forest wolf")},56,230,.74,.695,32,830},
         {TEXT("Right arm"),TEXT("InkArmR"),{TEXT("Eagle and snake"),TEXT("Engine"),TEXT("Longship"),TEXT("Steel and cables"),TEXT("Chess")},-56,230,.74,.695,32,1110},
-        {TEXT("Left leg"),TEXT("InkLegL"),{TEXT("Sailing ship"),TEXT("Lantern"),TEXT("Shark"),TEXT("Broken chain"),TEXT("Money roses")},48,230,.26,.23,30,850},
-        {TEXT("Right leg"),TEXT("InkLegR"),{TEXT("Gorilla"),TEXT("Drift"),TEXT("Boxing gloves"),TEXT("Crocodile"),TEXT("Wire and blades")},-48,230,.26,.23,30,1030},
+        {TEXT("Left leg"),TEXT("InkLegL"),{TEXT("Sailing ship"),TEXT("Lantern"),TEXT("Shark"),TEXT("Broken chain"),TEXT("Money roses")},48,230,.30,.28,44,850},
+        {TEXT("Right leg"),TEXT("InkLegR"),{TEXT("Gorilla"),TEXT("Drift"),TEXT("Boxing gloves"),TEXT("Crocodile"),TEXT("Wire and blades")},-48,230,.30,.28,44,1030},
         {nullptr,nullptr,{},0,0,0,0,0,0},
         {nullptr,nullptr,{},0,0,0,0,0,0},
         {TEXT("Neck"),TEXT("InkNeck"),{TEXT("Winged skull"),TEXT("Bunch of keys"),TEXT("Wolf"),TEXT("Falcon"),TEXT("Chain")},50,195,.91,.90,24,970},
@@ -63,17 +72,30 @@ namespace StreetPage
         {TEXT("Left hand"),TEXT("InkHandL"),{TEXT("Skull"),TEXT("Broken watch"),TEXT("Scorpion"),TEXT("Padlock"),TEXT("Lion")},78,230,.60,.565,22,1120},
         {TEXT("Right hand"),TEXT("InkHandR"),{TEXT("Skull"),TEXT("Broken watch"),TEXT("Scorpion"),TEXT("Padlock"),TEXT("Lion")},-75,230,.60,.565,22,880}};
     const TCHAR* const HushFaceNames[FaceTattoos]={TEXT("Lightning"),TEXT("Crown"),TEXT("Blade"),TEXT("Bones"),TEXT("Skull"),TEXT("Wire"),TEXT("Dice"),TEXT("Web"),TEXT("Bullet")};
-    const FZone& ZoneOf(const FLook& Look,int32 Zone) { return (IsRaven(Look) ? ZoneList : HushZones)[Zone]; }
+    const FZone& ZoneOf(const FLook& Look,int32 Area)
+    {
+        static const FZone None={};
+        if (Area>=EZone::Count) return IsRaven(Look) ? NeckList[Area-EZone::Count] : None;
+        return (IsRaven(Look) ? ZoneList : HushZones)[Area];
+    }
+    int32 FieldOf(int32 Area) { return Area<EZone::Count ? BodyInk+Area : NeckLeft+Area-EZone::Count; }
+    // The order on the wall and of the arrows: the four places of the neck stay together.
+    constexpr int32 AreaOrder[AreaCount]={EZone::ArmL,EZone::ArmR,EZone::LegL,EZone::LegR,EZone::Torso,EZone::Back,
+        EZone::Neck,EZone::Count,EZone::Count+1,EZone::Count+2,EZone::Head,EZone::HandL,EZone::HandR};
+    // What is seen there. A whole piece of the neck covers the sides.
+    int32 Shown(const FLook& Look,int32 Area)
+    {
+        const int32 Field=FieldOf(Area);
+        return (Field==NeckLeft || Field==NeckRight) && NeckCovered(Look) ? 0 : Look[Field];
+    }
     bool HasInk(const FLook& Look) { return IsRaven(Look) ? RavenTattoosAvailable() : HushTattoosAvailable(); }
-    // The turn that shows the design. Two of the head are behind, and the lace is in front.
+    // The turn that shows the design. Two of the head are behind.
     double ZoneTurn(const FLook& Look,int32 Zone)
     {
-        const int32 Design=Look[BodyInk+Zone];
-        if (!IsRaven(Look)) return HushZones[Zone].Turn;
-        if (Zone==EZone::Head && (Design==1 || Design==4)) return 180;
-        return Zone==EZone::Neck && Design==5 ? 0 : ZoneList[Zone].Turn;
+        const int32 Design=Look[FieldOf(Zone)];
+        return IsRaven(Look) && Zone==EZone::Head && (Design==1 || Design==4) ? 180 : ZoneOf(Look,Zone).Turn;
     }
-    bool InZone(int32 Section,const FLook& Look,int32 Area) { return Section==Tattoos && HasInk(Look) && Area>=0 && Area<EZone::Count && ZoneOf(Look,Area).Name; }
+    bool InZone(int32 Section,const FLook& Look,int32 Area) { return Section==Tattoos && HasInk(Look) && Area>=0 && Area<AreaCount && ZoneOf(Look,Area).Name; }
     FLook SelectFace(FLook Look,int32 Design)
     {
         for (int32 I=FaceTattoo;I<Outfit;++I) if (Look[I]==Design) { Look[I]=0; return Look; }
@@ -347,10 +369,10 @@ namespace StreetPage
             if (!InZone(Section,Look,Area))
             {
                 // The body, zone by zone, with what each one wears. A photograph opens its zone.
-                for (int32 Zone=0;Zone<EZone::Count;++Zone)
+                for (const int32 Zone : AreaOrder)
                 {
                     if (!ZoneOf(Look,Zone).Name) continue;
-                    const int32 Design=Look[BodyInk+Zone];
+                    const int32 Design=Shown(Look,Zone);
                     FPick& Pick=Add(ZoneOf(Look,Zone).Name,ZoneOf(Look,Zone).Print,Design,Look,Design>0 || Sleeve(Zone));
                     Pick.Area=Zone;
                     if (Sleeve(Zone)) Pick.Print=TEXT("RavenTattoo1");
@@ -359,12 +381,16 @@ namespace StreetPage
             else
             {
                 const FZone& Zone=ZoneOf(Look,Area);
-                for (int32 I=0;I<=ZoneTattoos;++I)
+                const int32 Field=FieldOf(Area);
+                for (int32 I=0;I<Limit(Field,Look[Sex]);++I)
                 {
                     FLook Next=Look;
-                    Next[BodyInk+Area]=I;
+                    Next[Field]=I;
                     if (bRaven && Area==EZone::ArmR) Next[HideArm]=1;
-                    Add(I ? Zone.Designs[I-1] : TEXT("None"),Zone.Print,I,Next,Look[BodyInk+Area]==I && !Sleeve(Area));
+                    // A side needs its place free, so it takes off the whole piece that covers it.
+                    if (I && (Field==NeckLeft || Field==NeckRight) && NeckCovered(Look))
+                        for (const int32 Whole : {BodyInk+int32(EZone::Neck),int32(Nape)}) if (Next[Whole]>ZoneTattoos) Next[Whole]=0;
+                    Add(I ? Zone.Designs[I-1] : TEXT("None"),Zone.Print,I,Next,Shown(Look,Area)==I && !Sleeve(Area));
                 }
                 if (bRaven && Area==EZone::ArmR && RavenArmAvailable())
                 {
@@ -377,6 +403,12 @@ namespace StreetPage
                 {
                     Page.Note=TEXT("Seen with shaved hair");
                     Page.NoteY=478;
+                }
+                // The wolf cut, the mullet and the braids fall over the nape.
+                if (bRaven && Field==Nape && !Look[HideHair] && (Look[Cut]==0 || Look[Cut]==3 || Look[Cut]==5))
+                {
+                    Page.Note=TEXT("Seen with short or tied hair");
+                    Page.NoteY=604;
                 }
             }
         }
@@ -663,8 +695,8 @@ void APryorsGallery::WearStreet(const PryorsStreet::FLook& Next,int32 Pieces)
     if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
     StreetHistory.Add(FStreetEdit{Street,StreetPieces});
     bool bReframe=StreetSection==StreetPage::Clothing && StreetPieces!=Pieces;
-    // Some designs of the head and the neck are on another side.
-    if (StreetPage::InZone(StreetSection,Street,StreetArea) && (StreetArea==PryorsStreet::EZone::Head || StreetArea==PryorsStreet::EZone::Neck))
+    // Some designs of the head are on another side.
+    if (StreetPage::InZone(StreetSection,Street,StreetArea) && StreetArea==PryorsStreet::EZone::Head)
         bReframe|=Street[PryorsStreet::BodyInk+StreetArea]!=Next[PryorsStreet::BodyInk+StreetArea];
     const bool bChangedBase=Street[PryorsStreet::Sex]!=Next[PryorsStreet::Sex];
     StreetPieces=Pieces;
@@ -781,7 +813,9 @@ bool APryorsGallery::StreetKey(FKey Key)
         if (bZone)
         {
             PryorsSfx::Menu(this,EMenu::Tab);
-            do StreetArea=(StreetArea+EZone::Count+(Key==EKeys::Up ? -1 : 1))%EZone::Count; while (!ZoneOf(Street,StreetArea).Name);
+            int32 At=MakeArrayView(AreaOrder).IndexOfByKey(StreetArea);
+            do At=(At+AreaCount+(Key==EKeys::Up ? -1 : 1))%AreaCount; while (!ZoneOf(Street,AreaOrder[At]).Name);
+            StreetArea=AreaOrder[At];
             FrameStreet();
             return true;
         }
@@ -918,7 +952,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
             FVector2D C[4];
             if (!P.WardrobeSet->Corners(I,C)) continue;
             const FVector2D From=FMath::Lerp(C[0],C[3],.905),To=FMath::Lerp(C[1],C[2],.905);
-            Along(FMath::Lerp(From,To,.04),FMath::Lerp(From,To,.96),13.8f,Page.Picks[I].Name,RGB(0x17130C));
+            Along(FMath::Lerp(From,To,.04),FMath::Lerp(From,To,.96),13.8f*APryorsWardrobeSet::Shrink(Page.Picks.Num()),Page.Picks[I].Name,RGB(0x17130C));
             if (!Page.Picks[I].bOn) continue;
             TArray<FVector2f> Ring;
             for (int32 K=0;K<6;++K) Ring.Add(FVector2f(C[K%4]));

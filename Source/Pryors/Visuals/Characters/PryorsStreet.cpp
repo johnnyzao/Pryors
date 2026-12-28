@@ -265,6 +265,8 @@ int32 Limit(int32 Field,int32 ForSex)
     if (Field==Sex) return 2;
     if (Field==Outfit) return UE_ARRAY_COUNT(Outfits);
     // Dedicated servers validate choices without loading private editor packages.
+    if (Field>=NeckLeft) return ForSex!=1 ? 1 : (Field==Nape ? NapeTattoos : ZoneTattoos)+1;
+    if (ForSex==1 && Field==BodyInk+EZone::Neck) return NeckWhole+1;
     if (Field>=HideHair && Field<Count) 
     {
         if (Field<BodyInk) return ForSex==1 ? 2 : 1;
@@ -717,7 +719,7 @@ static void RavenSkin(USkeletalMeshComponent& Rig,const FLook& Look,bool bMatch)
     auto* Heart=bReady && !Look[HideHeart] ? Texture(TEXT("T_Raven_Heart")) : nullptr;
     auto* Arm=RavenArmAvailable() && !Look[HideArm] ? Texture(TEXT("T_Raven_Arm")) : nullptr;
     bool bInk=false;
-    if (RavenTattoosAvailable()) for (int32 I=BodyInk;I<Outfit;++I) bInk|=Look[I]>0;
+    if (RavenTattoosAvailable()) for (int32 I=BodyInk;I<Count;++I) bInk|=I!=Outfit && Look[I]>0;
     const bool bLayers=Paint || Mark || Heart || Arm || bInk;
     auto* Parent=bLayers ? Load<UMaterialInterface>(TEXT("Materials/M_Raven_SkinLayers")) : Rig.GetSkeletalMeshAsset()->GetMaterials()[Slot].MaterialInterface.Get();
     if (!Parent) return;
@@ -745,10 +747,11 @@ static void RavenSkin(USkeletalMeshComponent& Rig,const FLook& Look,bool bMatch)
         Layer(TEXT("PaintMask"),TEXT("HasPaint"),Paint);
         if (Paint && RavenPaint::FullColour(Look)) Mat->SetScalarParameterValue(TEXT("HasPaint"),2.f);
         // One sheet holds every tattoo. The numbers choose the designs.
-        const auto Draw=[Mat,&Look](FName Name,int32 A,int32 B,int32 C,int32 D)
-        { Mat->SetVectorParameterValue(Name,FLinearColor(Look[A],Look[B],Look[C],Look[D])); };
-        Draw(TEXT("InkLimbs"),BodyInk+EZone::ArmL,BodyInk+EZone::ArmR,BodyInk+EZone::LegL,BodyInk+EZone::LegR);
-        Draw(TEXT("InkTrunk"),BodyInk+EZone::Torso,BodyInk+EZone::Back,BodyInk+EZone::Neck,BodyInk+EZone::Head);
+        const auto Zone=[&Look](int32 I) { return float(Look[BodyInk+I]); };
+        Mat->SetVectorParameterValue(TEXT("InkLimbs"),FLinearColor(Zone(EZone::ArmL),Zone(EZone::ArmR),Zone(EZone::LegL),Zone(EZone::LegR)));
+        // The four places of the neck share one number, in base sixteen: front, left, right and nape.
+        const int32 Neck=Look[BodyInk+EZone::Neck]+16*Look[NeckLeft]+256*Look[NeckRight]+4096*Look[Nape];
+        Mat->SetVectorParameterValue(TEXT("InkTrunk"),FLinearColor(Zone(EZone::Torso),Zone(EZone::Back),float(Neck),Zone(EZone::Head)));
         // One number carries both hands: the left one, and eight times the right one.
         Mat->SetVectorParameterValue(TEXT("InkFace"),FLinearColor(Look[BodyInk+EZone::HandL]+8*Look[BodyInk+EZone::HandR],
             Look[FaceTattoo],Look[FaceTattoo+1],Look[FaceTattoo+2]));
@@ -944,14 +947,14 @@ TArray<uint8> Pack(const FLook& Look)
     TArray<uint8> Data;
     // The end of the look is left out when it is all zero.
     const auto Any=[&Look](int32 From,int32 To) { for (int32 I=From;I<To;++I) if (Look[I]) return true; return false; };
-    const int32 Sent=Look[Outfit] ? Count : Any(BodyInk,Outfit) ? Outfit : Any(HideHair,BodyInk) ? BodyInk : HideHair;
+    const int32 Sent=Any(NeckLeft,Count) ? Count : Look[Outfit] ? NeckLeft : Any(BodyInk,Outfit) ? Outfit : Any(HideHair,BodyInk) ? BodyInk : HideHair;
     for (int32 I=0;I<Sent;++I) Data.Add(uint8(I==Body ? 0 : Look[I]));
     return Data;
 }
 
 bool Unpack(const TArray<uint8>& Data,FLook& Look)
 {
-    if (Data.Num()!=HideHair && Data.Num()!=HideArm && Data.Num()!=BodyInk && Data.Num()!=Outfit && Data.Num()!=Count) return false;
+    if (Data.Num()!=HideHair && Data.Num()!=HideArm && Data.Num()!=BodyInk && Data.Num()!=Outfit && Data.Num()!=NeckLeft && Data.Num()!=Count) return false;
     for (int32 I=0;I<Count;++I) Look[I]=Data.IsValidIndex(I) ? Data[I] : 0;
     Check(Look);
     return true;

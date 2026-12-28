@@ -690,6 +690,27 @@ void APryorsGallery::StreetProbe()
             }
             Acts.Add([this]{ WearStreet(Hero(0)); OpenStreetSection(7); StreetArea=3; FrameStreet(); });
             Acts.Add([Shot]{ Shot(TEXT("back"),true); });
+            // The four places of her neck, with a small piece in each and then with whole pieces.
+            for (int32 K=0;K<6;++K)
+            {
+                Acts.Add([this,K]
+                {
+                    FLook Look=Hero(1);
+                    Look[Cut]=K!=5;
+                    Look[NeckLeft]=1;
+                    Look[NeckRight]=4;
+                    Look[BodyInk+EZone::Neck]=K==4 ? 7 : 2;
+                    Look[Nape]=K==3 ? 11 : 3;
+                    WearStreet(Look);
+                    OpenStreetSection(7);
+                    // All zones, left side, right side, nape, front, and the nape under long hair.
+                    StreetArea=K==0 ? INDEX_NONE : K==4 ? int32(EZone::Neck) : EZone::Count+(K==5 ? 2 : K-1);
+                    FrameStreet();
+                });
+                // The camera arrives first.
+                for (int32 Warm=0;Warm<4;++Warm) Acts.Add([]{});
+                Acts.Add([Shot,K]{ Shot(FString::Printf(TEXT("neck%d"),K),true); });
+            }
             Acts.Add([this]{ OpenStreetSection(0); Action(EKeys::SpaceBar); });
             Acts.Add([Shot]{ Shot(TEXT("jog"),true); });
             // Every choice of every field has to resolve its mesh and material slots.

@@ -29,7 +29,10 @@ public:
         FVector2D At=FVector2D::ZeroVector,Size=FVector2D::ZeroVector;
         FLinearColor Paint=FLinearColor::White;
     };
-    static constexpr int32 Photos=12,Boards=3;  // places on the wall
+    static constexpr int32 Photos=16,Boards=3;  // places on the wall
+    // Up to twelve photographs hang in three rows. More of them hang in four, smaller.
+    static constexpr int32 LargePhotos=12;
+    static constexpr double Shrink(int32 Shown) { return Shown>LargePhotos ? .77 : 1; }
     static const FVector Origin,Mark;       // the set in the world and the place of the character in the set
 
     APryorsWardrobeSet();
@@ -80,7 +83,7 @@ private:
     };
     UStaticMeshComponent* Piece(UStaticMesh* Mesh,const FTransform& Place,class UMaterialInterface* Finish,USceneComponent* Parent=nullptr);
     UTexture2D* Print(const FString& File);
-    void Place(FSheet& Item,FVector2D At,double Lean,const FShot& Shot,double Off);
+    void Place(FSheet& Item,FVector2D At,double Lean,const FShot& Shot,double Off,double Part=1);
     bool Edges(const FSheet& Item,FVector2D (&At)[4]) const;
     void Walls();
     void Pin();

@@ -25,10 +25,16 @@ namespace WardrobeSet
     // Menu units. A photograph with its white border, and its place in the picture.
     constexpr double Wide=103,Tall=128.8;
     // X, Y, lean and turn of the tape, four in a row.
-    constexpr double Pins[APryorsWardrobeSet::Photos][4]={
+    constexpr double Pins[APryorsWardrobeSet::LargePhotos][4]={
         {202.4,246.8,1.21,-9.8},{316.4,245.2,-3.54,.2},{427.0,244.7,-3.44,-9.4},{542.3,242.2,-3.01,-6.3},
         {204.1,382.8,.62,-2.4},{318.9,388.7,2.87,-4.8},{427.9,388.3,-1.53,7.2},{541.0,385.3,1.11,-2.9},
         {203.6,530.2,-3.52,-6.7},{317.2,527.7,-1.49,2.0},{429.1,528.5,2.36,4.6},{541.6,527.0,-.84,-5.2}};
+    // The same for four rows of smaller ones. The tape keeps the turn it was made with.
+    constexpr double Small[APryorsWardrobeSet::Photos][3]={
+        {190.4,231.2,1.21},{286.4,230.1,-2.54},{381.0,229.7,-2.44},{476.3,228.2,-2.01},
+        {191.1,334.8,.62},{287.9,337.0,1.87},{381.9,336.6,-1.53},{475.8,334.9,1.11},
+        {190.6,440.2,-2.52},{286.8,438.9,-1.49},{382.6,439.4,1.86},{476.0,438.6,-.84},
+        {191.3,543.6,1.32},{286.2,544.4,-1.17},{381.4,543.1,.94},{476.7,543.9,-1.72}};
     constexpr double Hung[APryorsWardrobeSet::Boards]={-1.6,1.3,-1.1};
     const FLinearColor Paper(.55f,.52f,.45f),Tape(.42f,.34f,.16f);
 
@@ -187,7 +193,7 @@ void APryorsWardrobeSet::Pin()
         Border->SetVectorParameterValue(TEXT("Color"),Paper);
         Photo.Paper=Border;
         Piece(Cube,FTransform(FQuat::Identity,FVector::ZeroVector,FVector(.002,Wide*.01,Tall*.01)),Border,Parent);
-        const FQuat Tilt(FVector::ForwardVector,FMath::DegreesToRadians(-Pins[I][3]));
+        const FQuat Tilt(FVector::ForwardVector,FMath::DegreesToRadians(-Pins[I%APryorsWardrobeSet::LargePhotos][3]));
         Piece(Cube,FTransform(Tilt,FVector(-.4,0,Tall*.5),FVector(.001,.296,.101)),Sticky,Parent);
         if (!Sheet || !Glossy) continue;
         auto* Made=Picture(Glossy);
@@ -220,7 +226,7 @@ UTexture2D* APryorsWardrobeSet::Print(const FString& File)
 }
 
 // Off is the distance to the wall. The size on screen is the same from any shot.
-void APryorsWardrobeSet::Place(FSheet& Item,FVector2D At,double Lean,const FShot& Shot,double Off)
+void APryorsWardrobeSet::Place(FSheet& Item,FVector2D At,double Lean,const FShot& Shot,double Off,double Part)
 {
     const FRotationMatrix Way(UKismetMathLibrary::FindLookAtRotation(Shot.Eye,Shot.Aim));
     const double Spread=FMath::Tan(FMath::DegreesToRadians(Shot.Angle*.5))/640;
@@ -230,7 +236,7 @@ void APryorsWardrobeSet::Place(FSheet& Item,FVector2D At,double Lean,const FShot
     Item.At=Shot.Eye+Ray*Reach;
     Item.Right=Tilt.GetRightVector();
     Item.Up=Tilt.GetUpVector();
-    Item.Scale=Reach*Spread;
+    Item.Scale=Reach*Spread*Part;
     if (auto* Hook=Item.Hook.Get()) Hook->SetRelativeTransform(FTransform(Tilt,Item.At,FVector(1,Item.Scale,Item.Scale)));
 }
 
@@ -254,7 +260,8 @@ void APryorsWardrobeSet::Hang(const TArray<FString>& Files,const TArray<FBoard>&
         if (Show(Photo,bShow,bShow ? Files[I] : FString()))
             if (auto* Picture=Photo.Picture.Get())
                 if (auto* Found=Print(Files[I]+TEXT(".jpg"))) Picture->SetTextureParameterValue(TEXT("SlateUI"),Found);
-        if (bShow) Place(Photo,FVector2D(Pins[I][0],Pins[I][1]),Pins[I][2],Shot,.8);
+        const double* Pin=Files.Num()>LargePhotos ? Small[I] : Pins[FMath::Min(I,LargePhotos-1)];
+        if (bShow) Place(Photo,FVector2D(Pin[0],Pin[1]),Pin[2],Shot,.8,Shrink(Files.Num()));
     }
     for (int32 I=0;I<Palettes.Num();++I)
     {

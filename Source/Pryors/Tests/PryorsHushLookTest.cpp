@@ -116,6 +116,38 @@ bool FPryorsHushLookTest::RunTest(const FString&)
     FLook Got;
     TestTrue(TEXT("Raven packet"),Unpack(Pack(Hers),Got) && Got==Hers);
     // Beginner stays the default, and looks sent or saved before the outfits existed come back with it.
+    // The four places of her neck: the packet, the profile and the number of the skin.
+    for (int32 I=0;I<=NapeTattoos;++I)
+    {
+        FLook Look=Hero(1);
+        Look[Outfit]=OutfitAvailable(1) ? I%2 : 0;
+        Look[BodyInk+EZone::Neck]=FMath::Min(I,NeckWhole);
+        Look[NeckLeft]=I%(ZoneTattoos+1);
+        Look[NeckRight]=ZoneTattoos-I%(ZoneTattoos+1);
+        Look[Nape]=I;
+        FLook Checked=Look;
+        Check(Checked);
+        TestTrue(TEXT("neck valid"),Checked==Look);
+        TestTrue(TEXT("neck packet"),Unpack(Pack(Look),Got) && Got==Look);
+        TestTrue(TEXT("neck saved"),Save(Look) && Read()==Look && LastLook(1)==Look);
+        TestEqual(TEXT("whole piece covers the sides"),NeckCovered(Look),I>ZoneTattoos);
+        Apply(*Rig,Look);
+        const auto* Mat=Cast<UMaterialInstanceDynamic>(Rig->GetMaterial(Rig->GetMaterialIndex(TEXT("Raven_Skin"))));
+        FLinearColor Trunk;
+        TestTrue(TEXT("neck skin"),Mat && Mat->GetVectorParameterValue(FMaterialParameterInfo(TEXT("InkTrunk")),Trunk) &&
+            int32(Trunk.B)==Look[BodyInk+EZone::Neck]+16*Look[NeckLeft]+256*Look[NeckRight]+4096*I);
+    }
+    // Hush has one place, and a packet from before the four places keeps its front.
+    FLook His=Hero(0);
+    His[BodyInk+EZone::Neck]=9;
+    His[NeckLeft]=His[NeckRight]=His[Nape]=3;
+    Check(His);
+    TestTrue(TEXT("one place for Hush"),His[BodyInk+EZone::Neck]==ZoneTattoos && !His[NeckLeft] && !His[NeckRight] && !His[Nape]);
+    FLook Dressed=Hero(1);
+    Dressed[BodyInk+EZone::Neck]=4;
+    Dressed[Outfit]=OutfitAvailable(1);
+    TArray<uint8> Older=Pack(Dressed);
+    TestTrue(TEXT("packet before the neck"),Older.Num()==(Dressed[Outfit] ? int32(NeckLeft) : int32(Outfit)) && Unpack(Older,Got) && Got==Dressed);
     TArray<uint8> Before=Pack(Hers);
     TestTrue(TEXT("packet before the outfits"),Before.Num()==Outfit && Unpack(Before,Got) && !Got[Outfit] && !Was[Outfit]);
     for (int32 S=0;S<2;++S) TestTrue(TEXT("Beginner first"),!Hero(S)[Outfit] && BodyName(Hero(S))==(S ? RavenMeshName : HushMeshName));
