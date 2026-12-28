@@ -1,5 +1,6 @@
 """Place approved PCM contacts on the weapon clock, without stretching or changing gain."""
 from pathlib import Path
+import shutil
 import numpy as np
 import soundfile as sf
 
@@ -21,9 +22,6 @@ assert np.array_equal(runtime[runtime != 0], source[source != 0])
 sf.write(bank / 'Reload_AWX.wav', runtime, rate, subtype='PCM_16')
 
 for name, duration, cuts, contacts in [
-    ('MK4A', 1.32, [.6], [.23*1.32, .71*1.32]),
-    ('KA47', 1.32, [.6], [.23*1.32, .73*1.32]),
-    ('PX9S', 1.05, [.5], [.23*1.05, .73*1.05]),
     ('MX7', 1.32, [.4], [.23*1.32, .71*1.32]),
     ('R880', .55, [.3], [.74*.55, .92*.55]),
     ('R880_Empty', .55, [.1, .3], [1/24, .74*.55, .92*.55]),
@@ -45,3 +43,7 @@ for name, duration, cuts, contacts in [
         y[start:start+len(body)] = body
     sf.write(path,y,rate,subtype='PCM_16')
 
+# These approved edits already use the game clock, including the T-45 original seating.
+for weapon in ('MK4A', 'KA47', 'PX9S', 'T45', 'R38'):
+    master = bank.parents[2] / 'Equipment/Weapons' / weapon / 'Audio/Approved/Reload' / f'Reload_{weapon}.wav'
+    shutil.copyfile(master, bank / master.name)

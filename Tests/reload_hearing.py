@@ -40,7 +40,7 @@ def shots(player, offset, design):
 
 
 def check_shot(host, viewer, probe, cm, design):
-    """The owner hears a trial at 1.05 and the other player at .7 * (1 - d / 150 m)^2, to nothing at 150 m."""
+    """The owner hears a trial at its calibrated level and the other player at .7 * (1 - d / 150 m)^2, to nothing at 150 m."""
     position(host, viewer, cm)
     probe.run(f"reloadModel {design}")
     time.sleep(1.2)
@@ -51,7 +51,7 @@ def check_shot(host, viewer, probe, cm, design):
     time.sleep(1)
     a, b = shots(host, local, design), shots(viewer, remote, design)
     print("shot", design, cm, fired, a, b, flush=True)
-    assert len(a) == fired and all(s == 0 and abs(g - 1.05) < .001 for s, g in a), a
+    assert len(a) == fired and all(s == 0 and abs(g - 1.05 * {10: 1.14, 12: .95}.get(design, 1)) < .001 for s, g in a), a
     assert len(b) == fired and all(s == 1 and abs(g - .7 * (1 - cm / 15000) ** 2) < .02 for s, g in b), b
 
 
@@ -80,7 +80,8 @@ def check(host, viewer, probe, cm, cancel=False, design=0):
     a, b = events(host, local), events(viewer, remote)
     print(cm, cancel, a, b, flush=True)
     assert viewer.check(humans=2)
-    assert [e[3] for e in a if e[:2] == (b"start", b"1")] == [b"0.750000"]
+    owner_gain = .75 * {1: 1.25, 3: .90, 4: 1.35, 10: 1.30}.get(design, 1)
+    assert [e[3] for e in a if e[:2] == (b"start", b"1")] == [f"{owner_gain:.6f}".encode()]
     check_magazine(host, local, True, design)
     if cm >= 2000:
         assert not b

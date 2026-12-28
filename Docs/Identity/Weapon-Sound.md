@@ -14,9 +14,13 @@ For new sounds, listen to the equivalent gesture in the bank before choosing the
 
 ## Current reloads
 
-The player restored the original Direto 06 contacts for MK4-A and KA-47 with game timing. The [seven selected masters](../../Assets/Shared/Audio/ReloadContacts/README.md) are for MK4-A, KA-47, PX9-S, MX7 and R-880. Use their game-timed versions at unity pitch. Separate the R-880 pump from the individual shells. Only the owner hears the extra contact at the start of an empty reload. AWX uses the original Direto 06 samples at unity pitch and gain in Reload_AWX. Align magazine release, seating, bolt pull and closure to 0.672, 1.960, 2.450 and 2.688 s within the 2.8 s cycle. Keep the shot bolt separate. GR-12, VX-9 and Desert Hawk retain their existing dedicated resources.
+The current [runtime bank](../../Assets/Shared/Audio/ReloadContacts/README.md) uses PX9-S Cinema, R-38 Soft, T-45 Cinema (new release only), KA-47 round two Direct and MK4-A round two Latch. These five choices supersede the archived edits below. The R-38 still opens, ejects, seats and closes at 0.1755, 0.310, 0.567 and 0.766 s. Keep the R-880 pump separate from shell insertion. Only the owner hears the extra empty contact.
 
-T-45, LB-6 and G-200 play Direto, approved by the player on 27 December 2026, with the magazine out at 0.3036 s and seated at 0.9372 s (0.9636 s on the G-200) of the 1.32 s cycle. The R-38 reload, Redondo, is approved as a sound in three parts (cylinder out, rounds in, cylinder shut). The six cases leaving the cylinder add one hit, Duro, approved on 28 December 2026. It plays on the contacts of the cylinder gesture, at 0.18, 0.31, 0.57 and 0.77 s of the 1.05 s cycle. The cases make no sound on the ground.
+The owner mix in PryorsRig.cpp trims shots and reloads by design before compression. Compare the loudest 100 ms of each action, keeping the character of each firearm. The GR-12 empty closure has a separate trim. Leave dry fire at 0.9 and Low Mist at 48% of the calibrated shot. The other listener retains the original gain and attenuation.
+
+AWX uses the original Direto 06 samples at unity pitch and gain in Reload_AWX. Align magazine release, seating, bolt pull and closure to 0.672, 1.960, 2.450 and 2.688 s within the 2.8 s cycle. Keep the shot bolt separate. GR-12, VX-9 and Desert Hawk retain their existing dedicated resources.
+
+LB-6 and G-200 retain Direct with release at 0.3036 s and seating at 0.9372 and 0.9636 s respectively. The cases make no sound on the ground.
 
 ## The nine original references
 
@@ -66,7 +70,7 @@ To restore the nine reloads, run the same command without `-PryorsVerifyWeaponAu
 
 ## Identity selection
 
-The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other four proposals and the previous version. Each folder contains the same nine names from the table. For a direct comparison, listen to the same file in each folder. **Only Direto 06 is approved for the reloads in a match.**
+The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other four proposals and the previous version. Each folder contains the same nine names from the table. For a direct comparison, listen to the same file in each folder. Use the current reloads above for production.
 
 | Mix | What you hear |
 | --- | --- |

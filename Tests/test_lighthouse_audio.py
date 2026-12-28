@@ -1,4 +1,4 @@
-"""Farol regression. Pass the probe log and WAV as arguments for a real device run."""
+"""Lighthouse regression. Pass the probe log and WAV as arguments for a real device run."""
 from array import array
 from datetime import datetime
 import math
@@ -40,7 +40,7 @@ class LighthouseAudio(unittest.TestCase):
             self.skipTest('Pass the -PryorsAudioProbeLighthouse log and PryorsAudioProbe.wav')
         log, capture = PROBE
         text = log.read_text(encoding='utf-8-sig', errors='replace')
-        self.assertIn('profile=Farol', text)
+        self.assertIn('profile=Lighthouse', text)
         self.assertIn('PRYORS_AUDIO_PROBE done', text)
         cues = set(re.findall(r'PRYORS_LIGHTHOUSE cue=(\S+)', text))
         expected = {'EngineLoop', 'Direct11_body_01', 'SFX_MenuConfirm', 'Lambda0_shot0_0',
@@ -55,7 +55,10 @@ class LighthouseAudio(unittest.TestCase):
         holds = []
         for (down, t0), (up, t1) in zip(edges[::2], edges[1::2]):
             self.assertAlmostEqual(down, -15, delta=.13)
-            self.assertAlmostEqual(up, -3, delta=.13)
+            # The trace marks the first buffer below 99% ducking, at the
+            # start of the 150 ms release. A mixer block can span 21.3 ms.
+            self.assertGreater(up, -15.)
+            self.assertLessEqual(up, -15. + 12. * (.01 + .022 / .150) + .01)
             self.assertGreater(t1, t0)
             holds.append(t1 - t0)
         self.assertGreater(max(holds), 1.0, holds)
@@ -74,7 +77,7 @@ class LighthouseAudio(unittest.TestCase):
         peak = max(map(abs, samples))
         self.assertGreater(peak, 0)
         self.assertLess(peak, 32767)
-        print(f'Farol: {len(cues)} cues, duck windows {holds}, peak {20*math.log10(peak/32768):.2f} dBFS')
+        print(f'Lighthouse: {len(cues)} cues, duck windows {holds}, peak {20*math.log10(peak/32768):.2f} dBFS')
 
 
 if __name__ == '__main__':

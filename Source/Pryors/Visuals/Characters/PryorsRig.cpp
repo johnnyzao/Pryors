@@ -376,6 +376,24 @@ void APryorsCharacter::ServerReload_Implementation()
 }
 namespace
 {
+    // Owner mix only. World cues keep their original gain and distance curves.
+    struct FOwnerLevels { float Shot, Reload; };
+    constexpr FOwnerLevels OwnerLevels[]={
+        {1.f,1.f},    // MK4-A
+        {1.10f,1.25f},// PX9-S
+        {.92f,1.35f}, // R-880
+        {.72f,.90f},  // AWX
+        {1.f,1.35f},  // KA-47
+        {1.30f,1.f},  // MX7
+        {1.f,1.f},    // GR-12
+        {1.25f,1.f},  // VX-9
+        {1.f,.25f},   // Desert Hawk
+        {1.f,1.f},    // R-38
+        {1.14f,1.30f},// T-45
+        {1.f,1.f},    // LB-6
+        {.95f,1.f}    // G-200
+    };
+    static_assert(UE_ARRAY_COUNT(OwnerLevels)==WeaponDesigns::Count);
     constexpr float ReloadReachCm=2000.f;
 
     float ReloadVolume(const APryorsCharacter& Source)
@@ -1086,9 +1104,10 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
         if (Cycle>0.f)
         {
             const float Delay=FMath::Max(0.f,Seconds-Cycle)*PryorsWeaponAudio::ReloadAccent(Design)-Seconds*Phase;
-            auto Start=[this,Cue,Local](float Offset)
+            const float Level=Empty && Design==6 ? .30f : OwnerLevels[Design].Reload;
+            auto Start=[this,Cue,Local,Level](float Offset)
             {
-                const float Gain=Local ? .75f : ReloadVolume(*this);
+                const float Gain=Local ? .75f*Level : ReloadVolume(*this);
                 if (Gain<=0.f) return;
                 ReloadAudio=Local ? UGameplayStatics::SpawnSound2D(this,Cue,Gain,1.f,Offset) :
                     UGameplayStatics::SpawnSoundAttached(Cue,GetRootComponent(),NAME_None,FVector::ZeroVector,
@@ -1148,13 +1167,13 @@ void APryorsCharacter::PlayPumpAudio(int32 Design)
     PumpAudio.Reset();
     if (Design==PryorsBolt::Design)
     {
-        if (BoltCycle && PryorsSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f);
+        if (BoltCycle && PryorsSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f*.75f);
         return;
     }
     if (Design==PryorsPump::Design && PumpCycle && PryorsSfx::CanPlay(GetWorld()))
     {
         const bool Local=IsLocallyControlled() && !IsBot();
-        const float Gain=Local ? .75f : ReloadVolume(*this);
+        const float Gain=Local ? .75f*1.10f : ReloadVolume(*this);
         if (Gain<=0.f) return;
         PumpAudio=Local ? UGameplayStatics::SpawnSound2D(this,PumpCycle,Gain) :
             UGameplayStatics::SpawnSoundAttached(PumpCycle,GetRootComponent(),NAME_None,FVector::ZeroVector,
@@ -1262,7 +1281,7 @@ void APryorsCharacter::EmitPulse()
     const float Gain=PryorsAccessories::Gain(ActiveKit());
     if (auto* Cue=SnapTake(SnapShots,Index))
     {
-        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain*Design.ShotGain);
+        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain*Design.ShotGain*OwnerLevels[Index].Shot);
         return;
     }
     USoundBase* Cue=ModelSounds[Index];

@@ -1,0 +1,34 @@
+{
+  "selection": "KA47_R2_Direct",
+  "contacts": [
+    0.3036,
+    0.9636
+  ],
+  "sources": [
+    {
+      "file": "hit02.mp3",
+      "id": "4gnIn2z922bG2nypZvIl",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Close dry foley, heavy ribbed blued steel rifle magazine rocking out of a steel receiver once, thick spring catch gives way with a brief gritty steel rub and dense hollow ka-chunk, subdued top end",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    },
+    {
+      "file": "hit04.mp3",
+      "id": "gwt9Zd3LmY8ASLgZPSln",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Close dry foley, heavy ribbed blued steel rifle magazine rocking into a steel receiver once, brief gritty steel rub into a thick spring catch, dense hollow ka-chunk, subdued top end",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    }
+  ],
+  "sha256": "c6e53eb1d7652013488974824621879211bab63746a3f6b6cac3a2d9cc80baad"
+}

@@ -1,0 +1,22 @@
+{
+  "selection": "T45_Cinema",
+  "contacts": [
+    0.3036,
+    0.93721
+  ],
+  "sources": [
+    {
+      "file": "hit25.mp3",
+      "id": "Y2B3zhygBHJgaZjrwLVL",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Heavy steel drum magazine unlatches once from a walnut stocked submachine gun, muted low clunk with short latch release, dry close mic",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    }
+  ],
+  "sha256": "eab47f11349ba0e88926662c6275698fb6eaeffa0168db7e2fabb893e3fc4b01"
+}

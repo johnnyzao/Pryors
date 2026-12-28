@@ -1,0 +1,60 @@
+{
+  "selection": "R38_Soft",
+  "contacts": [
+    0.1755,
+    0.31,
+    0.567,
+    0.766
+  ],
+  "sources": [
+    {
+      "file": "hit10.mp3",
+      "id": "L0eHGrRAxXvaNH05KEG7",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Steel revolver cylinder swings out once, short dense detent click, close mic dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    },
+    {
+      "file": "hit12.mp3",
+      "id": "EmiE1ZrQEPaacYnJa18V",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Six spent brass cases ejected together from revolver cylinder once, single compact brass chatter, close mic dry",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    },
+    {
+      "file": "hit16.mp3",
+      "id": "hSbpgGYjwKPGnKgB67mY",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Six brass rounds seated together once in a steel revolver cylinder, quick muted weighty contact, dry close mic",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    },
+    {
+      "file": "hit23.mp3",
+      "id": "oW1KtPxTZNQoidWkyvr6",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Heavy steel revolver cylinder snaps shut once against steel frame, tight solid lock, dry close mic",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    }
+  ],
+  "sha256": "a160566b1f52eb3c7cc95b5ddf9ee86fd0803196d27e398231331dd8ca8ab193"
+}

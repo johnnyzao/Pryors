@@ -1,0 +1,34 @@
+{
+  "selection": "MK4A_R2_Latch",
+  "contacts": [
+    0.3036,
+    0.93721
+  ],
+  "sources": [
+    {
+      "file": "hit10.mp3",
+      "id": "QUVqJdNwyp9wEJXY5ZhR",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Close dry foley, full aluminum box magazine sliding free from snug alloy rifle magazine well once, pressed steel retention tongue disengages with a compact spring snick into a short brushed metal slid",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    },
+    {
+      "file": "hit15.mp3",
+      "id": "BZnBFFi6SIEKFhBgadke",
+      "model_id": "eleven_text_to_sound_v2",
+      "prompt": "Close dry foley, full aluminum box magazine pushed firmly up a snug alloy rifle magazine well once, short brushed metal slide ending in a positive sprung retention catch, weighty palm seat and mechani",
+      "price": {
+        "credits": 1,
+        "price_cents": 0.01818181818181818,
+        "cost_fiat_currency": "usd"
+      },
+      "duration_secs": 0.6
+    }
+  ],
+  "sha256": "7202a5b49938f16fbb0a8a3a64bdedec1aa54823b6320be448e25e4dfb4bdd23"
+}

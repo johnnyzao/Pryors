@@ -1,6 +1,12 @@
 # Weapon reload contacts
 
-Approved 0.7.5 masters. Mono PCM16 at 48 kHz. Keep pitch and asset volume at unity. The R-880 uses the same shell seating contact in both states. Its pump after firing has a separate pair of contacts. AWX reads the original Direto 06 master from Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_Reload.wav. Only the spacing changes. The two cuts in the decay are at low-amplitude sample boundaries.
+Current runtime bank. Mono PCM16 at 48 kHz. Keep pitch and asset volume at unity. The R-880 uses the same shell seating contact in both states. Its pump after firing has a separate pair of contacts. AWX reads the original Direto 06 master from Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_Reload.wav. Only the spacing changes. The two cuts in the decay are at low-amplitude sample boundaries.
+
+## Approved replacements
+
+PX9-S Cinema, R-38 Soft, T-45 Cinema, KA-47 round two Direct and MK4-A round two Latch replace the previous edits. The T-45 retains its original seating from 0.5 s onward. Each weapon stores the approved PCM master, selected ElevenLabs V2 source takes, prompts, credits and sample timing in `Audio/Approved/Reload`. Run align.py to copy these five without processing. The original trial builder still reproduces the older trial sources. Import with Tools/Audio/import_support.py -PryorsReloadContacts.
+
+## Archived 0.7.5 selections
 
 | Master | Mix | Preview contact seconds |
 |---|---|---|
@@ -14,11 +20,11 @@ Approved 0.7.5 masters. Mono PCM16 at 48 kHz. Keep pitch and asset volume at uni
 
 MK4-A and KA-47 use the archived Direto 06 sources with only the silence between contacts adjusted. For the other five use clean_sound.py mix with the recipes in recipes.json, fade the final 1200 samples with a squared cosine and restore the target loudness. See recipes.json for the selected ElevenLabs V3 takes. The retention contact comes from the end of 09_4. Import with Tools/Audio/import_support.py -PryorsReloadContacts.
 
-T-45, LB-6 and G-200 were approved on 27 December 2026. Their files are exact copies of `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Reload.wav`, already on the game clock, so align.py leaves them alone. Rebuild them with Tools/Audio/build_trial_sounds.py. The R-38 follows the same rule: Redondo in three parts, with the hit Duro for the six cases, approved on 28 December 2026.
+T-45, LB-6 and G-200 were approved on 27 December 2026. Their files are exact copies of `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Reload.wav`, already on the game clock, so the original trial workflow left them alone. Rebuild them with Tools/Audio/build_trial_sounds.py. The R-38 follows the same rule: Redondo in three parts, with the hit Duro for the six cases, approved on 28 December 2026.
 
 ## Game timing
 
-The masters folder preserves the exact seven listening choices. Run align.py to reproduce the runtime WAV files beside it. The pump keeps the approved timing. The other files place the existing attacks on the animated contacts without changing pitch or gain. The shell insertion tail fades over its final 8 ms to leave a silent gap before the catch.
+The masters folder preserves the earlier seven listening choices. Run align.py to reproduce the runtime WAV files beside it. The pump keeps the approved timing. The other files place the existing attacks on the animated contacts without changing pitch or gain. The shell insertion tail fades over its final 8 ms to leave a silent gap before the catch.
 
 | Weapon | Contacts from cycle start (s) |
 |---|---|
