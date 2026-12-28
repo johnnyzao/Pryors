@@ -64,9 +64,7 @@ void Activities(FYard& Yard)
     const TCHAR* ReelMesh=TEXT("/Game/Pryors/Environments/Interiors/SM_PipasReel");
     Moving(ReelMesh,TEXT("PipasReel0"),-.075,.03,.092);
     Moving(ReelMesh,TEXT("PipasReel1"),.015,.03,.092);
-    Moving(Cube,TEXT("PipasRecord"),.12,-.08,.085,FVector(.03,.04,.03),Yard.Glow(FLinearColor(.8f,.035f,.015f)));
     Yard.Ground();
-    Moving(TEXT("/Game/Pryors/Environments/Interiors/SM_PipasShoes"),TEXT("PipasShoes"),0,0,0);
     // Mount the gearbox to the existing light pole, spanning the gap from its back.
     Yard.Box(Steel,4.2,22.37,1.03,.12,.16,.18,Shade,38);
     Yard.Box(Red,4.2,22.2,.91,.34,.2,.42,Wall,60);

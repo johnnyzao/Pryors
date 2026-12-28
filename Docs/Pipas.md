@@ -1,6 +1,6 @@
 # Pipas drive-in
 
-On 26 December 2026 the player selected Miradouro and the 48-second silent film. The player approved the activities, then removed voice selection along with every parking speaker. The remaining seven are popcorn, the marquee, the projector crank, a timed lap on foot or by car, a portrait for the basement, the local tape recorder and returning Ada's shoes. The recorder starts only through explicit use. The tape stays in memory. The film is on the physical drive-in screen. The entrance sign stays separate.
+On 26 December 2026 the player selected Miradouro and the 48-second silent film. The player approved the activities, then removed voice selection along with every parking speaker. Popcorn is the only recreational interaction. The film is on the physical drive-in screen. The entrance sign stays separate.
 
 ## Yard
 
@@ -8,7 +8,7 @@ The only car machine is beside the snack bar. Requests go through the lobby mode
 
 The peaceful rule applies to the lobby. Walking or driving beyond any edge opens the flat map. M opens it inside the yard. Escape closes it. The basement keeps its own map.
 
-The parking area uses a continuous ground surface without per-bay overlays. The shoulder and roads use the bounds-checked Valley imports. Test the perimeter with Pryors.TestLobbyRim and -LobbyRimShots=<output directory>. Run Pryors.TestYardGames with -PipasMediaTest and a private -UserDir under output for synthetic tape input and an isolated photo.
+The parking area uses a continuous ground surface without per-bay overlays. The shoulder and roads use the bounds-checked Valley imports. Test the perimeter with Pryors.TestLobbyRim and -LobbyRimShots=<output directory>. Run Pryors.TestYardGames with -PipasMediaTest and a private -UserDir under output to verify popcorn and the absence of recording.
 
 ## Projection
 

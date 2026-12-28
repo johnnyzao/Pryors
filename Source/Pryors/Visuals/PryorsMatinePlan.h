@@ -43,7 +43,7 @@ namespace PryorsMatinePlan
     constexpr double ScreenWide=31,ScreenHigh=13.6,ScreenLow=4.1;
 
     // What a player can use, with the height of the caption in metres.
-    enum ESpot : int { Shop,Cans,Police,Group,Garage,Popcorn,Billboard,Crank,Lap,Portrait,Tape,Shoes,Spots };
+    enum ESpot : int { Shop,Cans,Police,Group,Garage,Popcorn,Spots };
     struct FUse { FSpot At; double High,Reach; };
     inline FUse Use(int Spot)
     {
@@ -54,12 +54,6 @@ namespace PryorsMatinePlan
         case Police: return {At(Booth,0,-1.05),1.5,2.2};
         case Garage: return {CarMachine,1.55+BarFloor,2.4};
         case Popcorn: return {At(Bar,-4.5,-2.7),1.62,2.5};
-        case Billboard: return {{39.35,49.9},1.5,4.2};
-        case Crank: return {{4.2,22.1},1.55,2.3};
-        case Lap: return {{9,9.5},1.55,2.4};
-        case Portrait: return {{3.4,7.2},1.75,2.4};
-        case Tape: return {{-8.4,10.4},1.08,2.1};
-        case Shoes: return {{-10.4,4.2},.3,2.1};
         default: return {{9,9.95},1.25,1.7};
         }
     }

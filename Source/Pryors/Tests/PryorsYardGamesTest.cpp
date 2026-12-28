@@ -1,6 +1,7 @@
 #include "CoreMinimal.h"
 #if !UE_BUILD_SHIPPING
 #include "Containers/Ticker.h"
+#include "Components/InstancedStaticMeshComponent.h"
 #include "Engine/Engine.h"
 #include "Engine/GameViewportClient.h"
 #include "Engine/World.h"
@@ -15,13 +16,13 @@
 #include "PryorsLobbyMedia.h"
 #include "HAL/FileManager.h"
 
-static FAutoConsoleCommand YardGamesTest(TEXT("Pryors.TestYardGames"),TEXT("Check the seven activities in a private test world."),
+static FAutoConsoleCommand YardGamesTest(TEXT("Pryors.TestYardGames"),TEXT("Check popcorn in a private test world."),
     FConsoleCommandDelegate::CreateLambda([]()
     {
         FString User;
         if (!FParse::Param(FCommandLine::Get(),TEXT("PipasMediaTest")) ||
             !FParse::Value(FCommandLine::Get(),TEXT("UserDir="),User) || !User.Contains(TEXT("output"))) return;
-        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Frame=0,Ok=true](float) mutable
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda([Frame=0,Ok=true,User](float) mutable
         {
             using namespace PryorsMatinePlan;
             UWorld* W=GEngine && GEngine->GameViewport ? GEngine->GameViewport->GetWorld() : nullptr;
@@ -32,38 +33,39 @@ static FAutoConsoleCommand YardGamesTest(TEXT("Pryors.TestYardGames"),TEXT("Chec
             auto& G=L->Games;
             if (Frame==0)
             {
-                G.Play(*PC,Billboard);
-                for (int I=0;I<4;++I) G.Play(*PC,Popcorn);
-                G.Play(*PC,Shoes);
-                Ok=G.Carry && G.Sign==1 && G.Lines[0].IsValid() && G.Scores[0].IsValid() && G.Parts.Num()>=5 &&
-                    G.Ada.IsValid() && G.Ada->NpcPose.bActive;
-                G.Play(*PC,Shop);
-                Ok &= G.Ada.IsValid() && G.Ada->NpcPose.Reaction==EPryorsNpcReaction::Receive;
-                const auto A=G.Place(Crank).At;
-                P->SetActorLocation(PryorsMatine::Point(A.X,A.Y-1,1));
-                G.Play(*PC,Crank);
-                G.Play(*PC,Tape);
+                G.Random.Initialize(18273);
+                const auto Stand=At(Bar,-4.5,-4.35);
+                const auto Machine=PryorsMatinePlan::Use(Popcorn).At;
+                const FVector Feet=PryorsMatine::Point(Stand.X,Stand.Y,1.);
+                P->SetActorLocation(Feet);
+                PC->SetControlRotation((PryorsMatine::Point(Machine.X,Machine.Y,1.)-Feet).Rotation());
+                Ok=G.Kernels.IsEmpty() && APryorsLobbyMode::Spot(*PC)==Popcorn;
+                for (int I=0;I<4;++I) Ok &= L->Use(*PC);
+                Ok &= G.Loads==4 && G.Heat>0 && G.Ada.IsValid() && G.Ada->NpcPose.Reaction==EPryorsNpcReaction::Warn;
             }
-            if (Frame==30)
+            ++Frame;
+            if (Frame==30) FScreenshotRequest::RequestScreenshot(User/TEXT("burst.png"),false,false);
+            if (Frame==31) for (int I=0;I<2;++I) G.Play(*PC,Popcorn);
+            if (Frame>=31 && Frame<=115) G.Pop(.05f);
+            if (Frame==115) FScreenshotRequest::RequestScreenshot(User/TEXT("peak.png"),false,false);
+            if (Frame>118 && !FScreenshotRequest::IsScreenshotRequested())
             {
-                UE_LOG(LogTemp,Display,TEXT("YARD_CHECK setup=%d parts=%d spin=%f corn=%d"),int(Ok),G.Parts.Num(),G.Spin,G.Kernels.Num());
-                Ok &= !G.Carry && G.Returned>0 && G.Spin>0 && G.Kernels.Num()>0 && PryorsLobbyMedia::RecordingSeconds()>0;
-                G.Cranking=false;
-                G.Play(*PC,Tape);
-                G.Play(*PC,Tape);
-                G.Play(*PC,Lap);
-            }
-            if (Frame>=30 && Frame<90 && Frame%10==0)
-            {
-                constexpr FSpot Points[]={{16,11.3},{30,13.5},{30,50},{2,50},{1.9,14},{16,11.3}};
-                const auto A=Points[(Frame-30)/10];
-                P->SetActorLocation(PryorsMatine::Point(A.X,A.Y,1));
-            }
-            if (Frame==90) G.Play(*PC,Portrait);
-            if (++Frame>270)
-            {
-                Ok &= G.Best[0]>0 && PryorsLobbyMedia::RecentPhoto()!=nullptr;
-                UE_LOG(LogTemp,Display,TEXT("YARD_CHECK %s lap=%f"),Ok ? TEXT("PASS") : TEXT("FAIL"),G.Best[0]);
+                Ok &= G.Kernels.Num()>0 && PryorsLobbyMedia::RecordingSeconds()==0;
+                int32 Desk=0,Ground=0;
+                for (const auto& K:G.Kernels)
+                {
+                    Ok &= K.Size>=2 && K.Size<=3;
+                    if (K.Hits==2) { if (K.Surface==124) ++Desk; else ++Ground; }
+                }
+                Ok &= Desk>0 && Ground>0 && G.Kernels.Num()==900 && G.Corn.IsValid() && G.Hulls.IsValid() &&
+                    G.Corn->GetInstanceCount()>=2700 && G.Corn->GetInstanceCount()<=3600 && G.Hulls->GetInstanceCount()==900;
+                UE_LOG(LogTemp,Display,TEXT("YARD_SETTLED counter=%d ground=%d"),Desk,Ground);
+                G.Heat=0;
+                for (auto& K:G.Kernels) K.Age=21.99f;
+                G.Pop(.05f);
+                Ok &= G.Kernels.IsEmpty() && G.Corn.IsValid() && G.Hulls.IsValid() &&
+                    !G.Corn->GetInstanceCount() && !G.Hulls->GetInstanceCount();
+                UE_LOG(LogTemp,Display,TEXT("YARD_CHECK %s corn=%d"),Ok ? TEXT("PASS") : TEXT("FAIL"),G.Kernels.Num());
                 FPlatformMisc::RequestExit(false);
                 return false;
             }
@@ -121,28 +123,19 @@ static FAutoConsoleCommand AdaShotsTest(TEXT("Pryors.TestAda"),TEXT("Capture Ada
             if (Step==5) { FScreenshotRequest::RequestScreenshot(Shots/TEXT("03_sip.png"),false,false); Wait=8; ++Step; return true; }
             if (Step==6)
             {
-                L->Games.Carry=false;
-                L->Games.Play(*PC,Shop);
+                Ada->NpcPose.Trigger(EPryorsNpcReaction::Dismiss,2.2f);
                 Ada->NpcPose.ReactionTime=0.9f;
                 Wait=10; ++Step; return true;
             }
             if (Step==7) { FScreenshotRequest::RequestScreenshot(Shots/TEXT("04_dismiss.png"),false,false); Wait=8; ++Step; return true; }
             if (Step==8)
             {
-                L->Games.Play(*PC,Shoes);
-                L->Games.Play(*PC,Shop);
-                Ada->NpcPose.ReactionTime=1.0f;
-                Wait=10; ++Step; return true;
-            }
-            if (Step==9) { FScreenshotRequest::RequestScreenshot(Shots/TEXT("05_shoes.png"),false,false); Wait=8; ++Step; return true; }
-            if (Step==10)
-            {
                 L->Games.Loads=3;
                 L->Games.Play(*PC,Popcorn);
                 Ada->NpcPose.ReactionTime=1.0f;
                 Wait=10; ++Step; return true;
             }
-            if (Step==11) { FScreenshotRequest::RequestScreenshot(Shots/TEXT("06_popcorn.png"),false,false); Wait=12; ++Step; return true; }
+            if (Step==9) { FScreenshotRequest::RequestScreenshot(Shots/TEXT("06_popcorn.png"),false,false); Wait=12; ++Step; return true; }
             UE_LOG(LogTemp,Display,TEXT("ADA_CHECK PASS active=%d prop=%d"),int(Ada->NpcPose.bActive),int(Ada->NpcPose.Prop.IsValid()));
             FPlatformMisc::RequestExit(false);
             return false;

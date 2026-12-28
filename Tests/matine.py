@@ -82,7 +82,8 @@ int main()
             Seen[Y*W+X]=1; Next.push(Y*W+X);
         }
     }
-    const char* Names[]={"counter","film cans","police","group","car machine","popcorn","sign","reel","lap","photo","tape","shoes"};
+    const char* Names[]={"counter","film cans","police","group","car machine","popcorn"};
+    static_assert(Spots==6 && Popcorn==5);
     for (int S=0;S<Spots;++S) Check(Reach[S]<Use(S).Reach-.3,Names[S],Reach[S]);
     const double Farthest=*std::max_element(CarReach.begin(),CarReach.end());
     Check(Farthest<.6,"every parked car can be reached",Farthest);
@@ -96,8 +97,7 @@ int main()
     Check(Edge>0 && Sides==Edge,"map opens all round, share reached",Edge ? double(Sides)/Edge : 0);
     double Inside=99;
     for (int I=0;I<Bays;++I) Inside=std::min(Inside,Room(Bay(I).X,Bay(I).Y));
-    for (int S=0;S<Spots;++S) if (S!=Billboard) Inside=std::min(Inside,Room(Use(S).At.X,Use(S).At.Y));
-    Check(Room(Use(Billboard).At.X,Use(Billboard).At.Y)>Use(Billboard).Reach,"sign reachable before boundary",Use(Billboard).Reach);
+    for (int S=0;S<Spots;++S) Inside=std::min(Inside,Room(Use(S).At.X,Use(S).At.Y));
     Check(Room(Arrival.X,Arrival.Y)>10 && Inside>Margin,"nothing to use outside the yard",Inside);
     return Bad ? 1 : 0;
 }

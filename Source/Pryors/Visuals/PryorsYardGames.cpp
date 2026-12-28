@@ -1,40 +1,17 @@
 #include "PryorsYardGames.h"
 #include "PryorsBodyMesh.h"
-#include "PryorsCar.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsFilm.h"
 #include "PryorsLobbyMedia.h"
 #include "PryorsMatine.h"
-#include "PryorsPrompt.h"
 #include "Components/InstancedStaticMeshComponent.h"
-#include "Components/TextRenderComponent.h"
 #include "Engine/StaticMesh.h"
 #include "EngineUtils.h"
 #include "Materials/MaterialInstanceDynamic.h"
-#include "Misc/ConfigCacheIni.h"
 
 namespace PipasGames
 {
     using namespace PryorsMatinePlan;
-    constexpr FSpot Hiding[]={{-10.4,4.2},{41.4,52.6},{25.4,59.2},{1.2,57},{-11.6,24.8},{27.4,46.2},{-16.4,32.4}};
-    struct FGate { double X,Y,Radius; };
-    constexpr FGate Route[]={{16,11.3,3.2},{30,13.5,3.4},{30,50,3.4},{2,50,3.4},{1.9,14,3}};
-    constexpr int32 Count=UE_ARRAY_COUNT(Route);
-    const TCHAR* const Signs[][3]={
-        {TEXT("TODAY: PORTO / GAIA"),TEXT("SILENT FILM"),TEXT("BRING YOUR OWN VOICE")},
-        {TEXT("TODAY: NOTHING"),TEXT("TOMORROW: THE SAME"),TEXT("POPCORN: YES")},
-        {TEXT("POLICE GET IN FREE"),TEXT("BUT STILL PAY"),TEXT("FOR POPCORN")},
-        {TEXT("WANTED"),TEXT("A CALM DRIVER"),TEXT("ASK AT THE COUNTER")},
-        {TEXT("TWELVE SECOND FILM"),TEXT("NO SOUND"),TEXT("WORTH IT")},
-        {TEXT("IT WASN'T ME"),TEXT("NOW SHOWING"),TEXT("FOR THIRTEEN YEARS")}};
-    const TCHAR* const Keys[]={TEXT("FootSeconds"),TEXT("CarSeconds")};
-    FString Clock(double Seconds)
-    {
-        FString Value=FString::Printf(TEXT("%.2f s"),Seconds);
-        if (PryorsText::Portuguese()) Value.ReplaceInline(TEXT("."),TEXT(","));
-        return Value;
-    }
     UInstancedStaticMeshComponent* Batch(AActor& Owner,const TCHAR* Mesh,FLinearColor Tint)
     {
         auto* Part=NewObject<UInstancedStaticMeshComponent>(&Owner);
@@ -44,7 +21,7 @@ namespace PipasGames
         Part->SetCollisionEnabled(ECollisionEnabled::NoCollision);
         Part->SetCanEverAffectNavigation(false);
         Part->SetCastShadow(false);
-        if (auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Caldera/M_Gloss.M_Gloss")))
+        if (auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Pipas/M_Popcorn.M_Popcorn")))
         {
             auto* Look=UMaterialInstanceDynamic::Create(Base,&Owner);
             Look->SetVectorParameterValue(TEXT("Tint"),Tint);
@@ -53,85 +30,49 @@ namespace PipasGames
         Part->RegisterComponent();
         return Part;
     }
+
+    void Upload(UInstancedStaticMeshComponent& Mesh,const TArray<FTransform>& Parts)
+    {
+        const int32 Old=Mesh.GetInstanceCount(),Count=Parts.Num();
+        if (!Count) { if (Old) Mesh.ClearInstances(); return; }
+        if (Old>Count)
+        {
+            TArray<int32> Tail;
+            Tail.Reserve(Old-Count);
+            for (int32 I=Old-1;I>=Count;--I) Tail.Add(I);
+            Mesh.RemoveInstances(Tail,true);
+        }
+        if (Count>Old)
+        {
+            TArray<FTransform> Extra(Parts.GetData()+Old,Count-Old);
+            Mesh.AddInstances(Extra,false,true,false);
+        }
+        const int32 Shared=FMath::Min(Old,Count);
+        if (Shared) Mesh.BatchUpdateInstancesTransforms(0,MakeArrayView(Parts.GetData(),Shared),true,true,true);
+    }
 }
 
 using namespace PryorsMatinePlan;
 
 void FPryorsYardGames::Start(UWorld& World)
 {
-    Hide=FMath::RandHelper(UE_ARRAY_COUNT(PipasGames::Hiding));
-    for (int32 I=0;I<2;++I) GConfig->GetFloat(TEXT("Pipas"),PipasGames::Keys[I],Best[I],GGameUserSettingsIni);
     for (TActorIterator<AActor> It(&World);It;++It)
     {
         if (!It->ActorHasTag(TEXT("Matine"))) continue;
-        It->ForEachComponent<UTextRenderComponent>(false,[&](UTextRenderComponent* T)
-        {
-            for (int32 I=0;I<3;++I)
-                if (T->ComponentHasTag(FName(*FString::Printf(TEXT("Marquee%d"),I)))) Lines[I]=T;
-            for (int32 I=0;I<2;++I)
-                if (T->ComponentHasTag(FName(*FString::Printf(TEXT("LapScore%d"),I)))) Scores[I]=T;
-        });
-        It->ForEachComponent<UStaticMeshComponent>(false,[&](UStaticMeshComponent* M)
-        {
-            for (const FName Tag:M->ComponentTags)
-                if (Tag.ToString().StartsWith(TEXT("Pipas"))) { Parts.Add(FPart{M,M->GetRelativeTransform()}); break; }
-        });
         It->ForEachComponent<UPryorsBodyMesh>(false,[&](UPryorsBodyMesh* B)
         {
             if (B->ComponentHasTag(TEXT("PipasAda"))) Ada=B;
         });
         if (FApp::CanEverRender())
         {
-            Corn=PipasGames::Batch(**It,TEXT("/Engine/BasicShapes/Sphere.Sphere"),FLinearColor(1,.82f,.46f));
-            Chalk=PipasGames::Batch(**It,TEXT("/Engine/BasicShapes/Cube.Cube"),FLinearColor(1,.94f,.78f));
+            const TCHAR* Piece=TEXT("/Game/Pryors/Art/Clay/SM_Pebble.SM_Pebble");
+            Corn=PipasGames::Batch(**It,Piece,FLinearColor(.91f,.83f,.65f));
+            Hulls=PipasGames::Batch(**It,Piece,FLinearColor(.33f,.115f,.028f));
+            if (const UStaticMesh* Mesh=Corn->GetStaticMesh())
+                MeshWidth=FMath::Max(1.,Mesh->GetBounds().BoxExtent.X*2.);
+            Random.GenerateNewSeed();
         }
         break;
-    }
-    UpdateScores();
-    UpdateShoes();
-}
-
-FUse FPryorsYardGames::Place(int32 Id) const
-{
-    if (Id==Shoes && Hide>=0) return {PipasGames::Hiding[Hide],.3,2.1};
-    return PryorsMatinePlan::Use(Id);
-}
-
-void FPryorsYardGames::UpdateShoes()
-{
-    const FSpot At=Returned>0 ? PryorsMatinePlan::At(Bar,-3.05,-2.75) : Place(Shoes).At;
-    for (const auto& Part:Parts)
-        if (auto* M=Part.Mesh.Get(); M && M->ComponentHasTag(TEXT("PipasShoes")))
-        {
-            M->SetRelativeLocation(Part.Base.GetLocation()+PryorsMatine::Point(At.X,At.Y,Returned>0 ? 1.21 : .01));
-            M->SetVisibility(!Carry);
-        }
-}
-
-void FPryorsYardGames::UpdateScores()
-{
-    for (int32 I=0;I<2;++I)
-        if (auto* Text=Scores[I].Get())
-            Text->SetText(FText::FromString(PryorsText::Show(I ? TEXT("By car") : TEXT("On foot"))+TEXT("   ")+
-                (Best[I]>0 ? PipasGames::Clock(Best[I]) : TEXT("--"))));
-}
-
-void FPryorsYardGames::Mark()
-{
-    if (!Chalk.IsValid()) return;
-    Chalk->ClearInstances();
-    if (Gate<0) return;
-    for (int32 J=0;J<PipasGames::Count;++J)
-    {
-        const auto& G=PipasGames::Route[J];
-        const bool Next=J==Gate%PipasGames::Count;
-        const int32 Steps=Next ? 48 : 16;
-        for (int32 I=0;I<Steps;++I)
-        {
-            const double A=2.*PI*I/Steps;
-            const FVector At=PryorsMatine::Point(G.X+G.Radius*FMath::Sin(A),G.Y+G.Radius*FMath::Cos(A),.025);
-            Chalk->AddInstance(FTransform(FRotator(0,FMath::RadiansToDegrees(A),0),At,FVector(Next?.16:.06,.43,.01)));
-        }
     }
 }
 
@@ -139,14 +80,8 @@ FString FPryorsYardGames::Caption(int32 Id) const
 {
     switch (Id)
     {
-    case Shop: return Carry ? TEXT("Give Ada her shoes") : TEXT("Talk to Ada");
+    case Shop: return TEXT("Talk to Ada");
     case Popcorn: return Loads>2 ? TEXT("Add even more kernels") : Loads ? TEXT("Add kernels") : TEXT("Make popcorn");
-    case Billboard: return TEXT("Change the sign");
-    case Crank: return TEXT("Hold to turn the reel");
-    case Lap: return Gate<0 ? TEXT("Start a lap") : TEXT("Abandon lap");
-    case Portrait: return TEXT("Take a photo in 5 seconds");
-    case Tape: return PryorsLobbyMedia::TapePrompt();
-    case Shoes: return TEXT("Pick up the shoes");
     default: return FString();
     }
 }
@@ -155,25 +90,6 @@ void FPryorsYardGames::Play(APryorsPlayerController& PC,int32 Id)
 {
     switch (Id)
     {
-    case Shop:
-        if (!Carry)
-        {
-            PC.CityNotice(TEXT("Ada / The counter is still closed."));
-            if (auto* A=Ada.Get()) A->NpcPose.Trigger(EPryorsNpcReaction::Dismiss,2.2f);
-            break;
-        }
-        Carry=false; Returned=9; UpdateShoes();
-        PC.CityNotice(TEXT("Ada / Evie, those are mine!"));
-        if (auto* A=Ada.Get())
-        {
-            const FSpot AtShoes=PryorsMatinePlan::At(Bar,-3.05,-2.75);
-            const FVector ShoesPos=PryorsMatine::Point(AtShoes.X,AtShoes.Y,1.21);
-            const FTransform Xf=A->GetComponentTransform();
-            A->NpcPose.Trigger(EPryorsNpcReaction::Receive,3.0f,&ShoesPos,&Xf);
-        }
-        break;
-    case Shoes:
-        Carry=true; UpdateShoes(); PC.CityNotice(TEXT("Ada's shoes / Take them to the counter")); break;
     case Popcorn:
         Loads=FMath::Min(6,Loads+1);
         Heat=FMath::Clamp(Heat+2.,8.,16.);
@@ -189,69 +105,105 @@ void FPryorsYardGames::Play(APryorsPlayerController& PC,int32 Id)
             }
         }
         break;
-    case Billboard:
-        Sign=(Sign+1)%UE_ARRAY_COUNT(PipasGames::Signs);
-        for (int32 I=0;I<3;++I) if (auto* T=Lines[I].Get()) PryorsText::Sign(*T,PipasGames::Signs[Sign][I]);
-        break;
-    case Lap:
-        Gate=Gate<0 ? 0 : INDEX_NONE;
-        Elapsed=0; ByCar=false; Mark();
-        if (Gate==0) PC.CityNotice(TEXT("Time starts at the chalk line"));
-        break;
-    case Crank: Cranking=true; break;
-    case Portrait: PryorsLobbyMedia::Photograph(PC); break;
-    case Tape: PryorsLobbyMedia::Tape(PC); break;
     }
 }
 
 void FPryorsYardGames::Pop(float Dt)
 {
-    if (!Corn.IsValid() || (Heat<=0 && Kernels.IsEmpty())) return;
+    if (!Corn.IsValid() || !Hulls.IsValid() || (Heat<=0 && Kernels.IsEmpty())) return;
     if (Heat>0)
     {
+        // Keep the rate per load, but release small clusters between pauses.
         Spawn+=Dt*(6+Loads*Loads*7);
-        const auto Mouth=At(Bar,-4.5,-2.7);
-        while (Spawn>=1)
+        while (Spawn>=Burst)
         {
-            Spawn-=1;
-            const double Power=Loads>2 ? 1.+Loads*.34 : .55;
-            const double A=FMath::FRand()*2.*PI;
-            const FVector Speed=FVector(FMath::Cos(A)*FMath::FRand()-.4,FMath::Sin(A)*FMath::FRand()+.4,0)*Power*100;
-            if (Kernels.Num()>=900) Kernels.RemoveAtSwap(0,1,EAllowShrinking::No);
-            Kernels.Add(FKernel{PryorsMatine::Point(Mouth.X,Mouth.Y,1.76),
-                Speed+FVector(0,0,FMath::FRandRange(160.f,330.f)+Loads*16),0,FMath::FRandRange(.032f,.066f)});
+            Spawn-=Burst;
+            for (int32 J=0;J<Burst;++J)
+            {
+                const double Power=Loads>2 ? 1.+Loads*.34 : .55;
+                const double Side=Random.FRandRange(-1.f,1.f);
+                const auto Mouth=At(Bar,-4.5+.09*Side,-2.945);
+                const double Out=Random.FRand()<.16f ? Random.FRandRange(.015f,.085f) : Power*Random.FRandRange(.12f,1.15f);
+                const auto Aim=At(Bar,-4.5+.09*Side+Side*Power,-2.945-Out);
+                if (Kernels.Num()>=900) Kernels.RemoveAtSwap(0,1,EAllowShrinking::No);
+                auto& K=Kernels.AddDefaulted_GetRef();
+                K.Pos=PryorsMatine::Point(Mouth.X,Mouth.Y,1.79);
+                K.Speed=PryorsMatine::Point(Aim.X-Mouth.X,Aim.Y-Mouth.Y,Random.FRandRange(.95f,1.8f)+Loads*.14);
+                K.Size=Random.FRandRange(2.f,3.f);
+                K.Axis=Random.VRand();
+                K.Spin=Random.FRandRange(7.f,21.f);
+                K.Yaw=Random.FRand()*2*PI;
+                K.Shape=Random.RandRange(0,2);
+            }
+            Burst=Random.RandRange(1,2+Loads);
         }
         Heat-=Dt;
-        if (Heat<=0) Loads=0;
+        if (Heat<=0) { Loads=0; Spawn=0; Burst=1; }
     }
-    TArray<FTransform> Transforms;
-    Transforms.Reserve(Kernels.Num());
+
+    // Offsets and diameters are fractions of a flake's width. The last part is the split hull.
+    struct FPart { FVector Centre,Diameter; double Tilt; };
+    static const FPart Shapes[3][5]={
+        {{{-.21,-.08,.04},{.62,.49,.59},-.38},{{.22,-.13,.02},{.55,.47,.54},.52},
+         {{.04,.21,.08},{.63,.52,.52},-.22},{{-.07,.01,.28},{.43,.34,.36},.48},{{.02,-.26,-.06},{.28,.19,.26},.3}},
+        {{{-.23,.06,0},{.58,.53,.49},.38},{{.18,.15,.06},{.64,.42,.53},-.6},
+         {{.04,-.17,.09},{.55,.55,.69},-.44},{{0,0,0},{0,0,0},0},{{-.09,.26,-.04},{.26,.22,.21},-.4}},
+        {{{-.22,.06,.02},{.59,.48,.54},-.28},{{.19,-.02,.04},{.62,.49,.59},.36},
+         {{-.08,-.2,.03},{.43,.43,.48},-.54},{{.07,.23,.14},{.5,.4,.48},.66},{{.13,-.25,0},{.21,.23,.22},.5}}
+    };
+    // Once the last flake rests, only age the pile until the first one fades.
+    if (!Kernels.ContainsByPredicate([Dt](const FKernel& K){ return K.Hits<2 || K.Age+Dt>=21; }))
+    {
+        for (auto& K:Kernels) K.Age+=Dt;
+        return;
+    }
+    White.Reset(Kernels.Num()*4);
+    Brown.Reset(Kernels.Num());
     for (int32 I=Kernels.Num()-1;I>=0;--I)
     {
         auto& K=Kernels[I];
         K.Age+=Dt;
-        if (K.Age>22) { Kernels.RemoveAtSwap(I,1,EAllowShrinking::No); continue; }
-        K.Speed.Z-=981.*Dt;
-        K.Pos+=K.Speed*Dt;
-        const double X=K.Pos.Y/100.-Bar.X,Y=K.Pos.X/100.-Bar.Y;
-        const double LocalX=X*std::cos(Bar.Turn)+Y*std::sin(Bar.Turn);
-        const double LocalY=Y*std::cos(Bar.Turn)-X*std::sin(Bar.Turn);
-        const double Ground=FMath::Abs(LocalX)<6.6 && LocalY>-4. ? 19 : 0;
-        const double Floor=LocalX>-5.4 && LocalX<.5 && LocalY>-3.01 ? 121 : Ground;
-        if (K.Pos.Z<Floor+2)
+        if (K.Age>=22) { Kernels.RemoveAtSwap(I,1,EAllowShrinking::No); continue; }
+        const double Size=K.Size*FMath::Min(1.f,22-K.Age);
+        if (K.Hits<2)
         {
-            K.Pos.Z=Floor+2;
-            K.Speed*=.36;
-            K.Speed.Z=FMath::Abs(K.Speed.Z);
+            K.Angle+=K.Spin*Dt;
+            K.Pos+=K.Speed*Dt;
+            K.Pos.Z-=490.5*Dt*Dt;
+            K.Speed.Z-=981.*Dt;
+            const double X=K.Pos.Y/100.-Bar.X,Y=K.Pos.X/100.-Bar.Y;
+            const double Along=X*std::cos(Bar.Turn)+Y*std::sin(Bar.Turn);
+            const double Across=Y*std::cos(Bar.Turn)-X*std::sin(Bar.Turn);
+            const bool Counter=Along>-5.5 && Along<.5 && Across>=-3.03 && Across<=-2.41;
+            const double Floor=Counter ? 124. : FMath::Abs(Along)<7.4 && FMath::Abs(Across)<4. ? 19. : 0.;
+            if (K.Pos.Z<=Floor+.28*Size && K.Speed.Z<0)
+            {
+                K.Pos.Z=Floor+.28*Size;
+                K.Speed*=.23;
+                K.Speed.Z*=-1;
+                K.Spin*=.31;
+                if (++K.Hits==2 || K.Speed.Z<24)
+                {
+                    K.Hits=2;
+                    K.Surface=Floor;
+                    K.Yaw+=K.Angle;
+                    K.Angle=0;
+                }
+            }
         }
-        Transforms.Emplace(FQuat::Identity,K.Pos,FVector(K.Size*FMath::Min(1.f,22-K.Age)));
+        if (K.Hits==2) K.Pos.Z=K.Surface+.28*Size;
+        const FQuat Turn=FQuat(K.Axis,K.Angle)*FQuat(FVector::UpVector,K.Yaw);
+        for (int32 J=0;J<5;++J)
+        {
+            const auto& Part=Shapes[K.Shape][J];
+            if (Part.Diameter.X==0) continue;
+            auto& Batch=J==4 ? Brown : White;
+            Batch.Emplace(Turn*FQuat(FVector::YAxisVector,Part.Tilt),
+                K.Pos+Turn.RotateVector(Part.Centre*Size),Part.Diameter*(Size/MeshWidth));
+        }
     }
-    if (Transforms.Num()!=Corn->GetInstanceCount())
-    {
-        Corn->ClearInstances();
-        if (!Transforms.IsEmpty()) Corn->AddInstances(Transforms,false,true,false);
-    }
-    else if (!Transforms.IsEmpty()) Corn->BatchUpdateInstancesTransforms(0,Transforms,true,true,true);
+    PipasGames::Upload(*Corn.Get(),White);
+    PipasGames::Upload(*Hulls.Get(),Brown);
 }
 
 void FPryorsYardGames::Tick(APryorsPlayerController& PC,float Dt,bool Modal)
@@ -265,67 +217,6 @@ void FPryorsYardGames::Tick(APryorsPlayerController& PC,float Dt,bool Modal)
         const FVector Eye=P->GetActorLocation()+FVector(0.,0.,62.);
         A->NpcPose.Update(Dt,Eye,A->GetComponentTransform(),!Modal);
     }
-    if (Returned>0 && (Returned-=Dt)<=0)
-    {
-        Hide=(Hide+FMath::RandRange(1,int32(UE_ARRAY_COUNT(PipasGames::Hiding))-1))%UE_ARRAY_COUNT(PipasGames::Hiding);
-        UpdateShoes();
-    }
-    if (Cranking)
-    {
-        const auto A=Place(Crank).At;
-        if (Modal || P->Ride || FVector::Dist2D(P->GetActorLocation(),PryorsMatine::Point(A.X,A.Y))>240) Cranking=false;
-    }
-    if (Cranking || Spin>0)
-    {
-        Spin=Cranking ? FMath::Min(2.4,Spin+Dt*1.7) : FMath::Max(0.,Spin-Dt*2.4);
-        PryorsFilm::SetSpeed(PC.GetWorld(),1.+Spin);
-    }
-    const bool Recording=PryorsLobbyMedia::RecordingSeconds()>0;
-    for (const auto& Part:Parts)
-    {
-        auto* M=Part.Mesh.Get();
-        if (!M) continue;
-        if (M->ComponentHasTag(TEXT("PipasCrank")) && Spin>0) M->AddLocalRotation(FRotator(0,0,Dt*Spin*360));
-        if (M->ComponentHasTag(TEXT("PipasRecord"))) M->SetVisibility(Recording);
-        if ((Recording || PryorsLobbyMedia::Playing()) && (M->ComponentHasTag(TEXT("PipasReel0")) || M->ComponentHasTag(TEXT("PipasReel1"))))
-            M->AddLocalRotation(FRotator(0,0,Dt*130));
-    }
-    if (Gate<0) return;
-    if (Modal) { Gate=INDEX_NONE; Mark(); return; }
-    const auto& Target=PipasGames::Route[Gate%PipasGames::Count];
-    const FVector Here=P->Ride ? P->Ride->GetActorLocation() : P->GetActorLocation();
-    if (Gate>0) { Elapsed+=Dt; ByCar|=P->Ride!=nullptr; }
-    if (FVector::Dist2D(Here,PryorsMatine::Point(Target.X,Target.Y))>Target.Radius*100) return;
-    if (Gate==0) ByCar=P->Ride!=nullptr;
-    if (++Gate>PipasGames::Count)
-    {
-        const int32 I=ByCar ? 1 : 0;
-        const bool Record=Best[I]<=0 || Elapsed<Best[I];
-        if (Record)
-        {
-            Best[I]=Elapsed;
-            GConfig->SetFloat(TEXT("Pipas"),PipasGames::Keys[I],Best[I],GGameUserSettingsIni);
-            GConfig->Flush(false,GGameUserSettingsIni);
-            UpdateScores();
-        }
-        PC.CityNotice(PryorsText::Show(Record ? TEXT("New best") : TEXT("Lap time"))+TEXT(" / ")+PipasGames::Clock(Elapsed));
-        Gate=INDEX_NONE;
-    }
-    Mark();
-}
-
-void FPryorsYardGames::Draw(const PryorsHUDCanvas::FHUDText& Board) const
-{
-    const auto Pen=PryorsPrompt::Pen(Board);
-    const float X=Pen.Canvas.SizeX/Pen.Scale*.5f;
-    const float Seconds=FMath::Max(PryorsLobbyMedia::PhotoSeconds(),PryorsLobbyMedia::RecordingSeconds());
-    FString Info;
-    if (Seconds>0) Info=FString::Printf(TEXT("%d s"),FMath::CeilToInt(Seconds));
-    else if (Gate==0) Info=PryorsText::Show(TEXT("Go to the chalk line"));
-    else if (Gate>0) Info=PipasGames::Clock(Elapsed)+FString::Printf(TEXT("    %d / %d"),Gate,PipasGames::Count);
-    if (!Info.IsEmpty()) PryorsPrompt::Ink(Pen,Info,X,165,27,PryorsInk::Bone,450,1);
-    if (auto* Photo=PryorsLobbyMedia::RecentPhoto())
-        Board.DrawAtlasTile(Photo,Board.Canvas.SizeX/Board.Scale-312,180,280,210,0,0,1,1,0);
 }
 
 void FPryorsYardGames::Quit()

@@ -417,13 +417,11 @@ int32 APryorsLobbyMode::Spot(const APryorsPlayerController& PC)
     const auto* Player=Cast<APryorsCharacter>(PC.GetPawn());
     if (!Player || !Player->OnFootNow()) return INDEX_NONE;
     const FVector Here=Player->GetActorLocation(),View=PC.GetControlRotation().Vector().GetSafeNormal2D();
-    const auto* Lobby=PC.GetWorld()->GetAuthGameMode<APryorsLobbyMode>();
     int32 Best=INDEX_NONE;
     double Nearest=DBL_MAX;
     for (int32 I=0;I<Spots;++I)
     {
-        if (I==Shoes && (!Lobby || Lobby->Games.Carry || Lobby->Games.Returned>0)) continue;
-        const FUse Each=Lobby ? Lobby->Games.Place(I) : PryorsMatinePlan::Use(I);
+        const FUse Each=PryorsMatinePlan::Use(I);
         const FVector Way=PryorsMatine::Point(Each.At.X,Each.At.Y)-Here;
         const double Away=Way.Size2D()/100;
         if (Away>Each.Reach || Away>=Nearest || FVector::DotProduct(Way.GetSafeNormal2D(),View)<.45) continue;
@@ -441,10 +439,9 @@ bool APryorsLobbyMode::Use(APryorsPlayerController& PC,int32 Model,int32 Coat,in
     switch (Found)
     {
     case Shop:
-        if (Games.Carry) Games.Play(PC,Found);
-        else APryorsHardcoreMode::Launch(&PC,APryorsHardcoreMode::NextMission());
+        APryorsHardcoreMode::Launch(&PC,APryorsHardcoreMode::NextMission());
         break;
-    case Popcorn: case Billboard: case Crank: case Lap: case Portrait: case Tape: case Shoes:
+    case Popcorn:
         Games.Play(PC,Found); break;
     case Cans: Storage.Open(PC,FPryorsHomePanel::EPage::Store); break;
     case Police:
@@ -491,13 +488,12 @@ void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHU
 {
     using namespace PryorsMatinePlan;
     if (Storage.IsOpen()) { Storage.Draw(HUD,Canvas,PC); return; }
-    Games.Draw(Board);
     const int32 Found=Spot(PC);
     if (Found!=INDEX_NONE)
     {
-        const FUse Place=Games.Place(Found);
+        const FUse Place=PryorsMatinePlan::Use(Found);
         const int32 PrivateMission=Found==Shop ? APryorsHardcoreMode::NextMission() : 0;
-        const FString What=Found==Shop && !Games.Carry ? (PrivateMission==22 ? TEXT("Private ledger mission (gear lost on death)") :
+        const FString What=Found==Shop ? (PrivateMission==22 ? TEXT("Private ledger mission (gear lost on death)") :
             PrivateMission==23 ? TEXT("Private shipment mission (gear lost on death)") : TEXT("Ask Ada for a mission")) :
             Found==Cans ? TEXT("Open your film can") :
             Found==Police ? (PryorsRoles::Enlisted() ? TEXT("Leave the police list") : TEXT("Join the police next time")) :
