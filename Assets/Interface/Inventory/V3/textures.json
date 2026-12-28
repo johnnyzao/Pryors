@@ -273,6 +273,27 @@
     "height": 256
   },
   {
+    "item": "Terminal",
+    "target": "Art/Clay/HUD/Inventory/T_Field_139",
+    "file": "Textures/T_Field_139.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Firewall",
+    "target": "Art/Clay/HUD/Inventory/T_Field_140",
+    "file": "Textures/T_Field_140.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Alarm",
+    "target": "Art/Clay/HUD/Inventory/T_Field_141",
+    "file": "Textures/T_Field_141.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Cocaine",
     "target": "Art/Clay/HUD/Inventory/T_Field_18",
     "file": "Textures/T_Field_18.png",
