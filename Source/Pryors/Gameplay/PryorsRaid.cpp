@@ -130,7 +130,9 @@ void FPryorsRaid::Start(APryorsPlayerController& PC,int32 Phase,int32 Late,int32
     Owner.Clear(*PC.GetWorld());
     *this=FPryorsRaid();
     bOn=true;
-    Raid.Begin(Trials[FMath::Clamp(Phase,0,2)],Late,Box);
+    auto Trial=Trials[FMath::Clamp(Phase,0,2)];
+    Trial.Plot=PryorsNeighbourhood::TrialIndex(Trial.Plot);
+    Raid.Begin(Trial,Late,Box);
     Haul.Begin(Raid.Kind);
     Frame=PryorsNeighbourhood::PlotFrame(Raid.Plot);
     UWorld& World=*PC.GetWorld();

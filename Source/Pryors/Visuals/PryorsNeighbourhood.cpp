@@ -23,6 +23,8 @@
 #include "PryorsSettings.h"
 #include "PryorsCar.h"
 #include "PryorsCity.h"
+#include "PryorsHouseRules.h"
+#include "PryorsOnline.h"
 #include "PryorsContact.h"
 #include "PryorsHomeDoors.h"
 #include "PryorsFleetMeshes.h"
@@ -38,8 +40,11 @@
 // Kept out of the global names, where the engine's own templates would trip over them.
 namespace PryorsNeighbourhoodPlan::Built
 {
-    // The plot of this player. There is no shared street yet, so it is the first, or the end of the street for its owner.
-    constexpr int32 Own=0;
+    // The resident plot is the origin of the entire private street.
+    int32 Own=0;
+    bool bLetting=false,bRentalStreet=false;
+    int32 PracticePlot=INDEX_NONE;
+    constexpr double BoardX=-2.45,BoardOut=-.32,BoardHigh=1.48;
     // The home of this visit, chosen before the street is built.
     int32 Living=Phase1;
     const FHome& Mine() { return Home[Living]; }
@@ -89,7 +94,7 @@ namespace PryorsNeighbourhoodPlan::Built
     TAutoConsoleVariable<int32> NewHomes(TEXT("Pryors.NewHomes"),1,TEXT("1: the new houses. 0: the homes from before. Read when My Base is built."));
     TUniquePtr<FLand> MeasuredLand;
     const FLand& Measured() { if (!MeasuredLand) MeasuredLand=MakeUnique<FLand>(); return *MeasuredLand; }
-    void ReadHomes(int32 Choice) { PryorsNeighbourhoodPlan::UseNewHomes(NewHomes.GetValueOnGameThread()!=0,Living,Choice); MeasuredLand.Reset(); }
+    void ReadHomes(int32 Choice) { PryorsNeighbourhoodPlan::UseNewHomes(NewHomes.GetValueOnGameThread()!=0,Living,Choice,Own); MeasuredLand.Reset(); }
 
     struct FSite
     {
@@ -294,17 +299,26 @@ namespace PryorsNeighbourhoodPlan::Built
             }
             Parts->AddInstance(FTransform(FQuat::Identity,FVector(X,Y,Z+H/2)*100,FVector(W,D,H))*Frame);
         }
-        void Number(const TCHAR* Value,double X,double Y,double Z)
+        void Number(const TCHAR* Value,double X,double Y,double Z,bool bRental=false)
         {
-            Box(Blue,X,Y,Z-.21,.42,.03,.42,Paint,90);
+            if (bRental)
+            {
+                // A freestanding enamel board set back from the lane.
+                for (double DX : {-.74,.74}) Box(Wood,X+DX,Y-.105,-.05,.10,.10,Z+.33,Wall,90);
+                Box(Zinc,X,Y-.026,Z-.33,1.88,.055,.66,Wall,90);
+                Box(Ink,X,Y,Z-.30,1.82,.02,.60,Paint,90);
+                for (double DX : {-.85,.85}) for (double DZ : {-.24,.24})
+                    Box(Steel,X+DX,Y+.016,Z+DZ-.017,.034,.018,.034,Paint,32);
+            }
+            else Box(Blue,X,Y,Z-.21,.42,.03,.42,Paint,90);
             auto* Text=NewObject<UTextRenderComponent>(&Owner);
             Text->SetMobility(EComponentMobility::Static);
             Text->SetupAttachment(Owner.GetRootComponent());
             Text->SetRelativeTransform(FTransform(FRotator(0,90,0),FVector(X,Y+.02,Z)*100)*Frame);
             Text->SetHorizontalAlignment(EHTA_Center);
             Text->SetVerticalAlignment(EVRTA_TextCenter);
-            Text->SetTextRenderColor(FColor::White);
-            Text->SetWorldSize(32);
+            Text->SetTextRenderColor(bRental ? FColor(226,220,208) : FColor::White);
+            Text->SetWorldSize(bRental ? 24 : 32);
             Text->SetCullDistance(9000);
             Text->RegisterComponent();
             PryorsText::Sign(*Text,Value);
@@ -1390,6 +1404,17 @@ namespace PryorsNeighbourhoodPlan::Built
         const bool bOwner=Kind==Owner;
         Site.Go(bOwner ? OwnerAt() : PlotAt(Plot),bOwner ? EndHigh() : PlotHigh[Plot]);
         Site.Planted=Site.Planters=Site.Posts=0;
+        if (PryorsNeighbourhood::Vacant(Plot))
+        {
+            // One continuous patch, including the future lift, staircase and grate.
+            Site.Floor(Grass,(H.X0+H.X1)/2,0,-.2,H.X1-H.X0,H.Deep,.2,FVector4(0,0,0,0),false,Solid);
+            if (PryorsNeighbourhood::RentalAvailable(Plot+1))
+            {
+                Site.Number(TEXT("For rent"),BoardX,H.Deep/2+BoardOut,BoardHigh,true);
+                Site.Number(*FString::FromInt(Plot+1),BoardX+.74,H.Deep/2+BoardOut-.035,BoardHigh-.58);
+            }
+            return;
+        }
         const double HeightOfHouse=H.Data ? H.Data->Ceil : Ceiling;
         const int32 RoomKind=bOwn && !H.Data && PryorsHomeRooms::Furnish(Site.Owner,Site.Frame,Kind) ? Kind : INDEX_NONE;
         // Only a home that is drawn inside has a lift. An area without size makes no hole.
@@ -2125,7 +2150,7 @@ namespace PryorsNeighbourhoodPlan::Built
     FNearGrass NearGrass;
     bool OnTrial(int32 Plot)
     {
-        for (const auto& Each : PryorsRaidRules::Trials) if (Each.Plot==Plot) return true;
+        for (const auto& Each : PryorsRaidRules::Trials) if (PryorsNeighbourhood::TrialIndex(Each.Plot)==Plot) return true;
         return false;
     }
     FString PlotTag(int32 Plot) { return FString::Printf(TEXT("TrialPlot%d"),Plot); }
@@ -2200,12 +2225,45 @@ bool PryorsNeighbourhood::Owned()
     return bOwned;
 }
 
+int32 PryorsNeighbourhood::ResidentIndex() { return PryorsNeighbourhoodPlan::Built::Own; }
+
+int32 PryorsNeighbourhood::TrialIndex(int32 Index)
+{
+    // The two starter houses can exchange roles without changing the raid kit or phase.
+    return Index==ResidentIndex() ? 0 : Index;
+}
+
+bool PryorsNeighbourhood::Vacant(int32 Index)
+{
+    using namespace PryorsNeighbourhoodPlan::Built;
+    return bRentalStreet && (bLetting || Index!=Own) && Index!=PracticePlot && PryorsHouseRules::CanRent(Index+1);
+}
+
+bool PryorsNeighbourhood::RentalAvailable(int32 Number)
+{
+    return PryorsNeighbourhoodPlan::Built::bLetting && Vacant(Number-1);
+}
+
+FTransform PryorsNeighbourhood::RentalSign(int32 Number)
+{
+    using namespace PryorsNeighbourhoodPlan;
+    if (!PryorsHouseRules::CanRent(Number)) return FTransform::Identity;
+    const int32 Index=Number-1;
+    return FTransform(FVector(Built::BoardX,Depths[Index]/2+Built::BoardOut+.02,Built::BoardHigh)*100)*PlotFrame(Index);
+}
+
 void PryorsNeighbourhood::Build(UWorld& World)
 {
     const int32 Choice=ResidenceChoice();
     PryorsNeighbourhoodPlan::Built::Living=PryorsNeighbourhoodPlan::Tier(Choice);
     using namespace PryorsNeighbourhoodPlan;
     using namespace PryorsNeighbourhoodPlan::Built;
+    PryorsCity::FBase Account;
+    const bool bPrivate=World.GetNetMode()==NM_Standalone && !PryorsOnline::On() && Account.Load();
+    Own=bPrivate && Account.RentalPlot ? Account.RentalPlot-1 : 0;
+    bLetting=bPrivate && !Account.House && Choice==Phase1 && Asked==INDEX_NONE;
+    bRentalStreet=bLetting || (bPrivate && Account.RentalPlot && Asked==INDEX_NONE);
+    PracticePlot=INDEX_NONE;
     ReadHomes(Choice);
     auto* Actor=Stage(World,TEXT("Neighbourhood"));
     if (!Actor) return;
@@ -2242,6 +2300,7 @@ void PryorsNeighbourhood::ShowDoors(UWorld& World,uint32 Open)
     using namespace PryorsNeighbourhoodPlan;
     using namespace PryorsNeighbourhoodPlan::Built;
     Clear(World,DoorsTag);
+    if (Vacant(Own)) return;
     auto* Actor=Stage(World,TEXT("HomeDoors"));
     if (!Actor) return;
     FSite Site{*Actor};
@@ -2427,6 +2486,7 @@ void PryorsNeighbourhood::ShowRaid(UWorld& World,int32 Plot,bool bRaided)
     const bool bNight=IsNight(World);
     Clear(World,TEXT("RaidWork"));
     Clear(World,TEXT("RaidCar"));
+    PracticePlot=bRaided ? Plot : INDEX_NONE;
     TrialPlot(World,Plot,bRaided);
     if (bRaided) RaisedGate(World,Plot); else Clear(World,TEXT("RaidGate"));
     if (!bNight) return;
@@ -2669,7 +2729,9 @@ static FAutoConsoleCommandWithWorldAndArgs RaidPreview(TEXT("Pryors.RaidPreview"
     {
         if (!World || Args.IsEmpty()) return;
         PryorsRaidRules::FRaid Raid;
-        Raid.Begin(PryorsRaidRules::Trials[FMath::Clamp(FCString::Atoi(*Args[0]),0,2)],0,1);
+        auto Trial=PryorsRaidRules::Trials[FMath::Clamp(FCString::Atoi(*Args[0]),0,2)];
+        Trial.Plot=PryorsNeighbourhood::TrialIndex(Trial.Plot);
+        Raid.Begin(Trial,0,1);
         if (Args.Num()>1) { Raid.Box={}; Raid.GateAt=0; Raid.Doors=MAX_uint32; Raid.bHatch=Raid.bGrate=true; }
         PryorsNeighbourhood::ShowRaid(*World,Raid.Plot,true);
         PryorsNeighbourhood::ShowRaidWork(*World,Raid);
@@ -2720,7 +2782,11 @@ static FVector InFirst(PryorsNeighbourhoodPlan::EModel Model,double Front,double
     for (const auto& F : Built::Mine().Set[0]) if (F.Model==Model) return FVector(F.X+Front,F.Y,F.Up+Up)*100;
     return FVector::ZeroVector;
 }
-FVector PryorsNeighbourhood::Gate() { return FVector(-2.8,PryorsNeighbourhoodPlan::Built::Mine().Deep/2+.2,1.35)*100; }
+FVector PryorsNeighbourhood::Gate()
+{
+    using namespace PryorsNeighbourhoodPlan::Built;
+    return FVector(BoardX,Mine().Deep/2+BoardOut+.02,BoardHigh)*100;
+}
 FVector PryorsNeighbourhood::GateBox()
 {
     using namespace PryorsNeighbourhoodPlan;

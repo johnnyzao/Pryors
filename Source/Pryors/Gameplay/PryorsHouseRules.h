@@ -8,6 +8,14 @@ namespace PryorsHouseRules
     // The plot comes with the first house. Without the guild that owns the street, the plot has the price of a tenant.
     // Phases three and four share the current price. Save value 4 remains the street owner.
     inline constexpr int32 Phases=4, Cost[Phases]={120000,180000,450000,450000};
+    // A private street has no shared owner or guild. Show the regular rate without billing future weeks.
+    inline constexpr int32 WeeklyRent=5000;
+    inline constexpr int32 RentalPlots[]={1,5};
+    inline bool CanRent(int32 Plot)
+    {
+        for (int32 Number : RentalPlots) if (Plot==Number) return true;
+        return false;
+    }
     // Notes move one stack at a time. A smaller stack moves whole.
     inline constexpr int32 Step=50000;
     enum class EMove : uint8 { Buy, SafeIn, SafeOut, PouchIn, PouchOut };
@@ -43,6 +51,13 @@ namespace PryorsHouseRules
         const bool bIn=Move==EMove::SafeIn || Move==EMove::PouchIn;
         (Move==EMove::SafeIn || Move==EMove::SafeOut ? Base.Safe : Base.Pouch)+=bIn ? Amount : -Amount;
         Base.Credits+=bIn ? -Amount : Amount;
+        return true;
+    }
+
+    inline bool Rent(PryorsCity::FBase& Base,int32 Plot)
+    {
+        if (!CanRent(Plot) || Base.RentalPlot || !Apply(Base,EMove::Buy,0)) return false;
+        Base.RentalPlot=Plot;
         return true;
     }
 }

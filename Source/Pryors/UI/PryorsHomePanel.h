@@ -13,10 +13,10 @@ class UCanvas;
 // Plot, phases, safe, pouch and storage in My Base. Every change is saved at once in the practice profile.
 struct FPryorsHomePanel
 {
-    enum class EPage : uint8 { House, Safe, Store, Raid, Box };
+    enum class EPage : uint8 { House, Safe, Store, Raid, Box, Rent };
 
     bool IsOpen() const { return bOpen; }
-    void Open(APryorsPlayerController& PC,EPage Page);
+    void Open(APryorsPlayerController& PC,EPage Page,int32 PlotNumber=0);
     void Close(APryorsPlayerController& PC);
     void Tick(APryorsPlayerController& PC);
     void Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
@@ -32,6 +32,9 @@ private:
     // The storage and the gate box are the inventory of the game, so they have its scale and pointer.
     bool ShowsItems() const { return Page==EPage::Store || Page==EPage::Box; }
     // The other pages have the look of the inventory too, in the scale of PryorsCleanCanvas.h.
+    void TickRent(APryorsPlayerController& PC);
+    void DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
+    int32 RentalNumber=0;
     void TickHouse(APryorsPlayerController& PC);
     void DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     void TickSafe(APryorsPlayerController& PC);
@@ -77,6 +80,7 @@ private:
     FPulse Pulse;
     // Opened at the object itself, not at the computer, so leaving closes the panel.
     bool bDirect=false;
+    bool bRentArmed=false;
     uint64 OpenFrame=0;
     double FeedbackUntil=0,ChangedAt=0;
     FString Feedback;

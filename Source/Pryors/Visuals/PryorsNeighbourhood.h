@@ -17,8 +17,14 @@ namespace PryorsNeighbourhood
     bool MatchesHouse(int32 House);
     void Choose(int32 Kind);
     void Forget();
-    // The plot is bought. Before that, the street shows it with the first house.
+    // A confirmed lease includes the first house.
     bool Owned();
+    bool Vacant(int32 Index);
+    // Numbered plots, starting at one. Only the standalone base offers leases.
+    bool RentalAvailable(int32 Number);
+    FTransform RentalSign(int32 Number);
+    int32 ResidentIndex();
+    int32 TrialIndex(int32 Index);
     void Build(UWorld& World);
     // Draws the security devices of the profile on the own plot, instead of the ones there before.
     void ShowDevices(UWorld& World);

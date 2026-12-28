@@ -30,7 +30,7 @@ def main():
     saved.parent.mkdir(parents=True)
     # Seed the owned profile with the front door open, as expected by the door cycle.
     fourth = "--fourth-plan" in sys.argv
-    saved.write_text("120000,3,0,2,0,0,0,0,0,0,0,5,0,0,,,,,1" if fourth else "120000,3,0,2", encoding="utf-8")
+    saved.write_text(f"120000,3,0,2,0,0,0,0,0,0,0,{5 if fourth else 1},0,0,,,,,1", encoding="utf-8")
     job = launch_game([ed, str(ROOT / "Pryors.uproject"), HOME, "-game", "-unattended", "-NoSound", "-RenderOffscreen",
                        "-windowed", "-ResX=1280", "-ResY=720", "-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384",
                        "-NoLiveCoding", "-NoAnalytics", "-NoSteam", "-NoSplash", "-NoCrashDialog", "-nop4", "-multiprocess",

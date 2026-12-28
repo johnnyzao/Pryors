@@ -9,6 +9,7 @@
 #include "PryorsSfx.h"
 #include "PryorsCity.h"
 #include "PryorsHomeStore.h"
+#include "PryorsHouseRules.h"
 #include "PryorsGateBox.h"
 #include "PryorsHomeGuards.h"
 #include "PryorsHomeDoors.h"
@@ -246,7 +247,7 @@ bool PryorsCity::FBase::Decode(const FString& Data)
     if (Data.Len()>TextMost) return false;
     TArray<FString> Values;
     Data.ParseIntoArray(Values,TEXT(","),false);
-    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19) return false;
+    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19 && Values.Num()!=20) return false;
     FBase Next;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
@@ -275,8 +276,16 @@ bool PryorsCity::FBase::Decode(const FString& Data)
             if ((Values.Num()==18 || !Values[I].IsEmpty()) && !PryorsGateBox::Read(Values[I],Next)) return false;
             continue;
         }
+        if (I==19)
+        {
+            if (Values[I].Len()!=1 || !Next.House || Next.House==4) return false;
+            Next.RentalPlot=Values[I][0]-'0';
+            if (!PryorsHouseRules::CanRent(Next.RentalPlot)) return false;
+            continue;
+        }
         if (I==18)
         {
+            if (Values.Num()==20 && Values[I].IsEmpty()) continue;
             if (Values[I].IsEmpty() || Values[I].Len()>4 || !Next.House) return false;
             for (const TCHAR C : Values[I]) if (C<'0' || C>'9') return false;
             Next.Doors=uint32(FCString::Atoi(*Values[I]));
@@ -334,11 +343,13 @@ FString PryorsCity::FBase::Encode() const
     if (TableCash || MissionPicks || bNotes) Data+=FString::Printf(TEXT(",%d"),TableCash);
     if (MissionPicks || bNotes) Data+=FString::Printf(TEXT(",%d"),MissionPicks);
     if (bNotes) Data+=FString::Printf(TEXT(",%d,%d,%d"),House,Safe,Pouch);
-    if (bRooms || bDevices || bGuards || bBox || Doors) Data+=TEXT(",")+PryorsHomeStore::Write(*this);
-    if (bDevices || bGuards || bBox || Doors) Data+=TEXT(",")+(bDevices ? PryorsHomeSecurity::Write(Security) : FString());
-    if (bGuards || bBox || Doors) Data+=TEXT(",")+(bGuards ? PryorsHomeGuards::Write(*this) : FString());
-    if (bBox || Doors) Data+=TEXT(",")+(bBox ? PryorsGateBox::Write(Box) : FString());
-    if (Doors) Data+=FString::Printf(TEXT(",%u"),Doors);
+    const bool bDoorsOrLease=Doors || RentalPlot;
+    if (bRooms || bDevices || bGuards || bBox || bDoorsOrLease) Data+=TEXT(",")+PryorsHomeStore::Write(*this);
+    if (bDevices || bGuards || bBox || bDoorsOrLease) Data+=TEXT(",")+(bDevices ? PryorsHomeSecurity::Write(Security) : FString());
+    if (bGuards || bBox || bDoorsOrLease) Data+=TEXT(",")+(bGuards ? PryorsHomeGuards::Write(*this) : FString());
+    if (bBox || bDoorsOrLease) Data+=TEXT(",")+(bBox ? PryorsGateBox::Write(Box) : FString());
+    if (bDoorsOrLease) Data+=Doors ? FString::Printf(TEXT(",%u"),Doors) : TEXT(",");
+    if (RentalPlot) Data+=FString::Printf(TEXT(",%d"),RentalPlot);
     return Data;
 }
 

@@ -77,15 +77,17 @@ EPryorsFloor PryorsNeighbourhood::StepFloor(const FVector& Feet,int32 Kind)
     const int32 Living=Kind==INDEX_NONE ? Built::Living : Kind;
     // The own yard is the zero of the world. Far below the lowest ground there is only the basement.
     const bool bOwner=Living==Owner;
-    if (Feet.Z<-100*(bOwner ? EndHigh() : PlotHigh[0])-200) return EPryorsFloor::Hard;
-    const FSpot P=From(bOwner ? OwnerAt() : PlotAt(0),Feet.X/100,Feet.Y/100);
+    const int32 Resident=PryorsNeighbourhood::ResidentIndex();
+    if (Feet.Z<-100*(bOwner ? EndHigh() : PlotHigh[Resident])-200) return EPryorsFloor::Hard;
+    const FSpot P=From(bOwner ? OwnerAt() : PlotAt(Resident),Feet.X/100,Feet.Y/100);
     for (int I=0;I<=Plots;++I)
     {
-        // The first plot takes the home of the player, the others their drawn phase.
-        const int32 There=I==Plots ? int32(Owner) : I==0 && !bOwner ? Living : int32(Drawn[I]);
+        // The leased plot takes the home of the player, the others their drawn phase.
+        const int32 There=I==Plots ? int32(Owner) : I==Resident && !bOwner ? Living : int32(Drawn[I]);
         const FHome& H=Home[There];
         const FSpot Q=Seen(I==Plots ? OwnerAt() : PlotAt(I),P);
-        if (Q.X>=H.X0 && Q.X<=H.X1 && std::abs(Q.Y)<=H.Deep/2) return Steps::Plot(H,Q);
+        if (Q.X>=H.X0 && Q.X<=H.X1 && std::abs(Q.Y)<=H.Deep/2)
+            return PryorsNeighbourhood::Vacant(I) ? EPryorsFloor::Earth : Steps::Plot(H,Q);
     }
     return Steps::Street(P);
 }

@@ -502,13 +502,13 @@ namespace PryorsNeighbourhoodPlan
     inline constexpr int FourthChoice=4;
     inline constexpr int BrickChoice=5;
     inline int Tier(int Choice) { return Choice==BrickChoice ? int(Owner) : Choice==FourthChoice ? int(Phase3) : Choice; }
-    inline void UseNewHomes(bool bNew,int Living=Phase1,int Choice=Phase1)
+    inline void UseNewHomes(bool bNew,int Living=Phase1,int Choice=Phase1,int ResidentPlot=0)
     {
         Home[Phase1]=bNew ? FirstHome : Original[Phase1];
         Home[Phase2]=bNew ? SecondHome : Original[Phase2];
         Home[Phase3]=bNew ? (Choice==FourthChoice ? FourthHome : ThirdHome) : Original[Phase3];
         Home[Owner]=bNew ? (Choice==BrickChoice ? BrickHome : RanchHome) : OldOwnerHome;
-        for (int I=0;I<Plots;++I) Depths[I]=Home[I==0 && Living!=Owner ? Living : int(Drawn[I])].Deep;
+        for (int I=0;I<Plots;++I) Depths[I]=Home[I==ResidentPlot && Living!=Owner ? Living : int(Drawn[I])].Deep;
         OwnerDeep=Home[Owner].Deep;
         OwnerLeft=Home[Owner].X0;
         OwnerRight=Home[Owner].X1;

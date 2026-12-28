@@ -1,4 +1,6 @@
 #include "PryorsHomePanel.h"
+#include "PryorsCleanCanvas.h"
+#include "PryorsTide.h"
 
 #include "Plantation/PryorsPlantationStore.h"
 #include "PryorsCharacter.h"
@@ -21,10 +23,13 @@ namespace PryorsHomePage
     using EHomeCue=PryorsSfx::EMenu;
 }
 
-void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted)
+void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotNumber)
 {
     using namespace PryorsHomePage;
     if (bOpen) return;
+    if (Wanted==EPage::Rent && (!PryorsNeighbourhood::RentalAvailable(PlotNumber) || PC.GetNetMode()!=NM_Standalone || PryorsOnline::On())) return;
+    RentalNumber=PlotNumber;
+    bRentArmed=false;
     bOpen=true;
     bDirect=Wanted!=EPage::House;
     OpenFrame=GFrameCounter;
@@ -127,6 +132,7 @@ void FPryorsHomePanel::Tick(APryorsPlayerController& PC)
     if (!PC.GetPawn()) { Close(PC); return; }
 
     if (ShowsItems()) TickItems(PC);
+    else if (Page==EPage::Rent) TickRent(PC);
     else if (Page==EPage::House) TickHouse(PC);
     else if (Page==EPage::Safe) TickSafe(PC);
     else TickRaid(PC);
@@ -136,9 +142,99 @@ void FPryorsHomePanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
 {
     if (!bOpen || Canvas.SizeX<=0 || Canvas.SizeY<=0) return;
     if (ShowsItems()) { DrawItems(HUD,Canvas,PC); return; }
+    if (Page==EPage::Rent) { DrawRent(HUD,Canvas,PC); return; }
     if (Page==EPage::House) DrawHouse(HUD,Canvas,PC);
     else if (Page==EPage::Safe) DrawSafe(HUD,Canvas,PC);
     else DrawRaid(HUD,Canvas,PC);
+}
+
+namespace PryorsHomePage
+{
+    PryorsTide::FLayout LeaseLayout(float Width,float Height)
+    {
+        auto Layout=PryorsTide::Centered(Width,Height);
+        Layout.Y-=40*Layout.Scale;
+        Layout.Extra=61;
+        return Layout;
+    }
+}
+
+void FPryorsHomePanel::TickRent(APryorsPlayerController& PC)
+{
+    using namespace PryorsHomePage;
+    const auto Sign=PryorsNeighbourhood::RentalSign(RentalNumber);
+    const FVector Offset=Sign.InverseTransformPosition(PC.GetPawn()->GetActorLocation());
+    if (!PryorsNeighbourhood::RentalAvailable(RentalNumber) || Offset.Y<=0 || Offset.Size2D()>210 ||
+        FMath::Abs(Offset.Z)>=150 || PC.GetNetMode()!=NM_Standalone || PryorsOnline::On() ||
+        APryorsHomeMode::Raiding(PC.GetWorld()))
+    {
+        Close(PC);
+        return;
+    }
+    int32 W=0,H=0;
+    float X=-1,Y=-1;
+    PC.GetViewportSize(W,H);
+    const auto Modal=LeaseLayout(W,H);
+    const bool bClick=PC.WasInputKeyJustPressed(EKeys::LeftMouseButton) && PC.GetMousePosition(X,Y);
+    if (PC.WasInputKeyJustPressed(EKeys::RightMouseButton) || (bClick && Modal.Button(false).Contains({X,Y})))
+    {
+        Close(PC);
+        return;
+    }
+    // The use press can reach player input one frame after the sign opened the panel.
+    // Require a neutral frame with the terms fully visible before taking a second press.
+    if (!bRentArmed)
+    {
+        bRentArmed=FPlatformTime::Seconds()-ChangedAt>=.21 && !PC.IsInputKeyDown(EKeys::E) &&
+            !PC.WasInputKeyJustPressed(EKeys::E) && !PC.IsInputKeyDown(EKeys::LeftMouseButton) && !bClick;
+        return;
+    }
+    if (!PC.WasInputKeyJustPressed(EKeys::E) && !(bClick && Modal.Button(true).Contains({X,Y}))) return;
+    if (!bLoaded || Base.House || Base.Credits<Cost[0]) return;
+    if (!Commit(PC,[this](PryorsCity::FBase& Changed)
+        {
+            return Changed.LocalRevision==Base.LocalRevision && Rent(Changed,RentalNumber);
+        })) return;
+    UE_LOG(LogTemp,Display,TEXT("PRIVATE_LEASE saved plot=%d cash=%d"),RentalNumber,Base.Credits);
+    Close(PC);
+    PryorsNeighbourhood::Forget();
+    APryorsHomeMode::Travel(&PC);
+}
+
+void FPryorsHomePanel::DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const
+{
+    using namespace PryorsHomePage;
+    using namespace PryorsClean;
+    const FClay Board{{HUD,Canvas,1.f},nullptr};
+    auto Modal=LeaseLayout(Canvas.SizeX,Canvas.SizeY);
+    Modal.Entry=FMath::SmoothStep(0.f,.21f,float(FPlatformTime::Seconds()-ChangedAt));
+    const float S=Modal.Scale;
+    float X=-1,Y=-1;
+    PC.GetMousePosition(X,Y);
+    const auto Box=[&](float L,float T,float W,float H,FLinearColor C,float R) { Board.Panel(L,T,W,H,C,R); };
+    const auto Text=[&](float CX,float CY,float Size,const FString& Line,FLinearColor C,bool bTitle)
+    {
+        const bool bName=bTitle || (Size>15*S && Size<20*S);
+        Board.DrawLabel(Line,CX,CY,Size,C,bTitle ? 700*S : 300*S,1,bName ? EFace::Name : EFace::Label,0);
+    };
+    Board.Panel(0,0,Canvas.SizeX,Canvas.SizeY,PryorsTide::Dim,0);
+    const FString Title=FString::Printf(TEXT("Rent plot %02d?"),RentalNumber);
+    PryorsTide::Heading(Modal,Title,PryorsText::Show(TEXT("Due now"))+TEXT("   ")+Thousands(Cost[0]),false,Box,Text);
+    const auto Detail=[&](float YOffset,const FString& Line,FLinearColor Color)
+    {
+        Board.DrawLabel(Line,Modal.X,Modal.Y+YOffset*S,18*S,Color,720*S,1,EFace::Label,0);
+    };
+    Detail(32,PryorsText::Show(TEXT("Balance"))+TEXT("   ")+Thousands(Base.Credits)+TEXT("      /      ")+
+        PryorsText::Show(TEXT("Weekly rent"))+TEXT("   ")+Thousands(WeeklyRent),PryorsInk::Bone);
+    const bool bShort=Base.Credits<Cost[0];
+    const bool bFailed=bError && FPlatformTime::Seconds()<FeedbackUntil;
+    Detail(60,!bLoaded ? TEXT("Balance unavailable") : Base.House ? TEXT("Already housed") : bShort ? TEXT("Not enough money at home") :
+        bFailed ? TEXT("Not saved. Nothing changed.") : TEXT("First house included. Weekly payments paused."),
+        !bLoaded || Base.House || bShort || bFailed ? PryorsTide::Alert : PryorsInk::Bone);
+    const FVector2D Mouse(X,Y);
+    if (bLoaded && !Base.House && !bShort)
+        PryorsTide::Action(Modal,TEXT("E  Rent"),true,Modal.Button(true).Contains(Mouse),Box,Text);
+    PryorsTide::Action(Modal,TEXT("Esc  Cancel"),false,Modal.Button(false).Contains(Mouse),Box,Text);
 }
 
 #if WITH_DEV_AUTOMATION_TESTS

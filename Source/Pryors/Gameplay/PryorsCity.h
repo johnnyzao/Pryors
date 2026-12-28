@@ -72,6 +72,8 @@ namespace PryorsCity
         // Practice only. Credits are the notes kept at home, or in the basement of the menu without a house.
         // House: 0 nothing bought, 1 to 3 the phase, 4 the owner of the street, 5 the fourth upgrade. Safe and Pouch are notes too.
         int32 House=0, Safe=0, Pouch=0;
+        // One-based private lease. Zero preserves existing purchases and the old save format.
+        int32 RentalPlot=0;
         static constexpr int32 Basement=150000, SafeMost=200000, PouchMost=100000;
         int32 HouseChoice() const { return House-1; }
         int32 HouseTier() const { return House==5 ? 2 : HouseChoice(); }

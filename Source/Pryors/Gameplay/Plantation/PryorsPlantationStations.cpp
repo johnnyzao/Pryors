@@ -8,6 +8,7 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsHazeCanvas.h"
 #include "PryorsNeighbourhood.h"
+#include "PryorsHouseRules.h"
 #include "PryorsKoukiBench.h"
 #include "PryorsHomeMode.h"
 #include "PryorsPrompt.h"
@@ -69,23 +70,33 @@ namespace PryorsPlantation
     {
         if (!Inside)
         {
+            if (FVector::Dist2D(Position,Sign())<=420 && FMath::Abs(Position.Z-Sign().Z)<200 &&
+                (!Ray || Ray->Score(Sign(),FVector(10,300,75),PryorsNeighbourhood::Sign().GetRotation())<DBL_MAX))
+                return {EStation::Sign,0,Sign()};
+            for (int32 Number : PryorsHouseRules::RentalPlots)
+            {
+                if (!PryorsNeighbourhood::RentalAvailable(Number)) continue;
+                const FTransform Board=PryorsNeighbourhood::RentalSign(Number);
+                const FVector Delta=Board.InverseTransformPosition(Position);
+                if (Delta.Y>0 && Delta.Size2D()<=210 && FMath::Abs(Delta.Z)<150 &&
+                    (!Ray || Ray->Score(Board.GetLocation(),FVector(92,10,33),Board.GetRotation())<DBL_MAX))
+                    return {EStation::Gate,Number,Board.GetLocation()};
+            }
+            if (PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex())) return {};
             // Inside the cabin its button is always at hand, wherever the player looks.
             if (APryorsLift::Aboard(LiftAbove(),Position)) return {EStation::Hatch,0,APryorsLift::Panel(LiftAbove())};
             if (FVector::Dist2D(Position,Grate())<=200 && FMath::Abs(Position.Z-Grate().Z)<185 &&
                 (!Ray || Ray->Score(Grate(),FVector(55,55,15))<DBL_MAX))
                 return {EStation::Grate,0,Grate()};
-            if (FVector::Dist2D(Position,Sign())<=420 && FMath::Abs(Position.Z-Sign().Z)<200 &&
-                (!Ray || Ray->Score(Sign(),FVector(10,300,75),PryorsNeighbourhood::Sign().GetRotation())<DBL_MAX))
-                return {EStation::Sign,0,Sign()};
             FFocus Found;
             double Near=DBL_MAX;
             struct FHomeSpot { EStation Station; FVector At,Size; };
-            for (const FHomeSpot& Spot : {FHomeSpot{EStation::Gate,Gate(),FVector(45,12,40)},FHomeSpot{EStation::GateBox,GateBox(),FVector(80,14,55)},
+            for (const FHomeSpot& Spot : {FHomeSpot{EStation::GateBox,GateBox(),FVector(80,14,55)},
                 FHomeSpot{EStation::Desk,Desk(),FMath::Abs(PryorsNeighbourhood::DeskFront().X)>.5 ? FVector(36,70,32) : FVector(70,36,32)},FHomeSpot{EStation::Safe,Safe(),FVector(24,28,26)},
                 FHomeSpot{EStation::Lockers,Lockers(),FVector(140,30,94)}})
                 if (FVector::Dist2D(Position,Spot.At)<=170 && FMath::Abs(Position.Z-Spot.At.Z)<150 &&
                     // From the side the piece looks at, never through the wall behind it.
-                    (Spot.Station==EStation::GateBox ? Position.Y<Spot.At.Y : Spot.Station==EStation::Gate ? Position.Y>Spot.At.Y :
+                    (Spot.Station==EStation::GateBox ? Position.Y<Spot.At.Y :
                         Spot.Station==EStation::Lockers ? FVector::DotProduct(Position-Spot.At,PryorsNeighbourhood::LockerFront())>0 :
                         Spot.Station==EStation::Desk ? FVector::DotProduct(Position-Spot.At,PryorsNeighbourhood::DeskFront())>0 : FVector::DotProduct(Position-Spot.At,PryorsNeighbourhood::SafeFront())>0))
                 {
@@ -326,7 +337,7 @@ void FPryorsPlantationFloor::Interact(APryorsPlayerController& PC,Store& Plantat
     case EStation::Locker: Panel.Open(PC,EPage::Locker); break;
     case EStation::Panel: Panel.Open(PC,EPage::Upgrades); break;
     case EStation::Sign: PryorsStreetName::Open(PC); break;
-    case EStation::Gate:
+    case EStation::Gate: Home.Open(PC,FPryorsHomePanel::EPage::Rent,Focus.Index); break;
     case EStation::Desk: Home.Open(PC,FPryorsHomePanel::EPage::House); break;
     case EStation::GateBox: Home.Open(PC,FPryorsHomePanel::EPage::Box); break;
     case EStation::Safe: Home.Open(PC,FPryorsHomePanel::EPage::Safe); break;
@@ -348,12 +359,13 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
 {
     if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone) return;
     UWorld& World=*PC.GetWorld();
-    if (!Entrance.IsValid())
+    const bool bBare=PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex());
+    if (!bBare && !Entrance.IsValid())
     {
         BuildEntrance(World);
         Leaves.Begin();
     }
-    Leaves.Tick(World,Dt);
+    if (!bBare) Leaves.Tick(World,Dt);
     Layout.Doors=Leaves.Open();
     const bool Pressed=bUse;
     bUse=false;
@@ -407,7 +419,7 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
     }
     if (PryorsStreetName::IsOpen()) return;
     if (Home.IsOpen()) { Home.Tick(PC); return; }
-    if (!Inside && !PC.bShowMouseCursor && !APryorsHomeMode::Raiding(&World))
+    if (!bBare && !Inside && !PC.bShowMouseCursor && !APryorsHomeMode::Raiding(&World))
         PryorsKoukiBench::DrawCircles(World,Player->GetActorLocation());
     const FPryorsInteractionRay Ray(*Player);
     const auto Point=Layout.Find(Plantation.View(),Player->GetActorLocation(),PC.GetControlRotation().Vector().GetSafeNormal2D(),Inside,Panel.IsOpen() ? nullptr : &Ray,Panel.IsOpen() ? &Focus : nullptr);
@@ -421,9 +433,8 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
     {
         Focus=Point;
         if (Focus.Station==EStation::Workshop && APryorsHomeMode::Raiding(&World)) Focus={};
-        // Once the plot is bought, everything else is bought at the computer.
-        // The plate sells the plot, and the box comes with it.
-        if ((Focus.Station==EStation::Gate || Focus.Station==EStation::GateBox) && PryorsNeighbourhood::Owned()==(Focus.Station==EStation::Gate)) Focus={};
+        if (Focus.Station==EStation::GateBox && !PryorsNeighbourhood::Owned()) Focus={};
+        if (Focus.Station==EStation::Gate && APryorsHomeMode::Raiding(&World)) Focus={};
         if (Pressed && (bReady || Focus.Station==EStation::Stairs || Focus.Station==EStation::Ladder)) Interact(PC,Plantation,Now);
     }
     if (Inside)
@@ -436,7 +447,7 @@ void FPryorsPlantationFloor::Tick(APryorsPlayerController& PC,float Dt)
 
 void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerController& PC)
 {
-    if (!Entrance.IsValid() || Passage>0) return;
+    if (Passage>0 || (!Entrance.IsValid() && !PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))) return;
     const auto& S=GetStore(LocalWallet()).View();
     if (bReady) Panel.Draw(HUD,Canvas,PC,S);
     Home.Draw(HUD,Canvas,PC);
@@ -456,8 +467,8 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),Focus.Station==EStation::Hatch ? TEXT("Go down") : TEXT("Go up"));
     if (bReady && (Focus.Station==EStation::Gate || Focus.Station==EStation::Desk || Focus.Station==EStation::Safe ||
         Focus.Station==EStation::Lockers || Focus.Station==EStation::GateBox))
-        PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),
-            Focus.Station==EStation::Gate ? TEXT("Buy plot") : Focus.Station==EStation::Desk ? TEXT("House") :
+        PryorsPrompt::Action(Board,PC,Focus.Target+FVector(0,0,Focus.Station==EStation::Gate ? 52 : 0),PryorsKeys::Name(EPryorsAction::Use),
+            Focus.Station==EStation::Gate ? TEXT("Rent plot") : Focus.Station==EStation::Desk ? TEXT("House") :
             Focus.Station==EStation::GateBox ? TEXT("Gate box") : Focus.Station==EStation::Safe ? TEXT("Safe") : TEXT("Storage"));
     if (bReady && Focus.Station==EStation::Door && !Leaves.Moving(Focus.Index))
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),Leaves.Open()>>Focus.Index&1 ? TEXT("Close door") : TEXT("Open door"));
@@ -516,8 +527,15 @@ bool FPryorsBasementTest::RunTest(const FString& Parameters)
     TestTrue(TEXT("Surface grate"),Layout.Find(S,Layout.Grate()+FVector(0,0,96),Forward,false).Station==EStation::Grate);
     TestTrue(TEXT("Grate in reach after climbing out"),Layout.Find(S,Layout.GrateStep()+FVector(0,0,96),-Forward,false).Station==EStation::Grate);
     TestTrue(TEXT("Street sign from outside the entrance"),Layout.Find(S,Layout.Sign()+PryorsNeighbourhood::Sign().GetRotation().GetForwardVector()*200-FVector(0,0,94),Forward,false).Station==EStation::Sign);
-    TestTrue(TEXT("Plate from outside the gate"),Layout.Find(S,Layout.Gate()+FVector(0,110,0),-FVector::RightVector,false).Station==EStation::Gate);
-    TestTrue(TEXT("No plate from inside the yard"),Layout.Find(S,Layout.Gate()-FVector(0,110,0),FVector::RightVector,false).Station==EStation::None);
+    for (int32 Number : PryorsHouseRules::RentalPlots)
+    {
+        const FTransform Board=PryorsNeighbourhood::RentalSign(Number);
+        const FVector Out=Board.GetUnitAxis(EAxis::Y);
+        const auto Seen=Layout.Find(S,Board.GetLocation()+Out*110,-Out,false);
+        TestTrue(TEXT("Only a vacant lot offers a lease from the lane"),
+            (Seen.Station==EStation::Gate && Seen.Index==Number)==PryorsNeighbourhood::RentalAvailable(Number));
+        TestTrue(TEXT("No plate from inside the yard"),Layout.Find(S,Board.GetLocation()-Out*110,Out,false).Station!=EStation::Gate);
+    }
     TestTrue(TEXT("Gate box from inside the yard, and not from the lane"),Layout.Find(S,Layout.GateBox()-FVector(0,90,0),FVector::RightVector,false).Station==EStation::GateBox &&
         Layout.Find(S,Layout.GateBox()+FVector(0,90,0),-FVector::RightVector,false).Station==EStation::None);
     TestTrue(TEXT("Computer"),Layout.Find(S,Layout.Desk()+PryorsNeighbourhood::DeskFront()*100,-PryorsNeighbourhood::DeskFront(),false).Station==EStation::Desk);

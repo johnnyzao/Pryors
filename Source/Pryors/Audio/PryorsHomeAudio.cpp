@@ -137,9 +137,14 @@ FPryorsHomeAudio::EPlace FPryorsHomeAudio::PlaceOf(const FVector& Ears)
         for (const auto& R : H.Rooms) if (P.X>R.X0-.2 && P.X<R.X1+.2 && P.Y>R.Y0-.2 && P.Y<R.Y1+.2) return House;
         return Outside;
     };
-    if (const EPlace Mine=Inside(PryorsNeighbourhood::Chosen(),FTransform::Identity); Mine!=Outside) return Mine;
+    if (!PryorsNeighbourhood::Vacant(PryorsNeighbourhood::ResidentIndex()))
+        if (const EPlace Mine=Inside(PryorsNeighbourhood::Chosen(),FTransform::Identity); Mine!=Outside) return Mine;
     for (const auto& Trial : PryorsRaidRules::Trials)
-        if (const EPlace Theirs=Inside(Trial.Kind,PryorsNeighbourhood::PlotFrame(Trial.Plot)); Theirs!=Outside) return Theirs;
+    {
+        const int32 Index=PryorsNeighbourhood::TrialIndex(Trial.Plot);
+        if (PryorsNeighbourhood::Vacant(Index)) continue;
+        if (const EPlace Theirs=Inside(Trial.Kind,PryorsNeighbourhood::PlotFrame(Index)); Theirs!=Outside) return Theirs;
+    }
     return Outside;
 }
 
