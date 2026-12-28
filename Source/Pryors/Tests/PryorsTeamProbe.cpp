@@ -108,6 +108,7 @@ void APryorsPlayerController::Probe()
 #include "HeistTierThree.inl"
 #include "HeistBank.inl"
 #include "HeistTestZone.inl"
+#include "HouseYProbe.inl"
 #include "CedarEstateProbe.inl"
 #include "HideLockerProbe.inl"
 #include "HeistPerf.inl"
@@ -301,9 +302,10 @@ void APryorsPlayerController::Probe()
                 if (Arg!=TEXT("entrance"))
                 {
                     FTransform Place=PryorsTestTown::CashTable();
+                    // The first chest of the plan is the one in the warehouse. The houses add theirs after it.
                     if (Arg==TEXT("drawers"))
                         for (const auto& Piece:PryorsTestTown::Pieces())
-                            if (!Piece.Model) Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At);
+                            if (!Piece.Model) { Place=FTransform(FRotator(0,Piece.Yaw,0),Piece.At); break; }
                     // Offset the pawn so the right shoulder ray hits the drawers, not the gap beside them.
                     const FVector Stand=Arg==TEXT("drawers") ? FVector(135,60,100) : FVector(85,0,100);
                     Spot=FPryorsBlock::Origin+Place.TransformPosition(Stand);

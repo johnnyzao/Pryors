@@ -264,6 +264,13 @@ namespace PryorsTestTownParts
         // An approved model with its own material and collision.
         void Model(const FString& Package,const FTransform& Where,bool bSolid,bool bShadow=true,float Reach=0)
         {
+            // House Y's furniture atlas uses regular static mesh shaders.
+            if (Package.StartsWith(TEXT("/Game/Pryors/Environments/HouseY/")))
+            {
+                if (auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Package))
+                    Single(Mesh,Where,bSolid,Reach*100.f)->SetCastShadow(bShadow);
+                return;
+            }
             // The shop glass has no instanced shader.
             if (Package.EndsWith(TEXT("/Electronics/SM_ElectronicsHall")) || Package.EndsWith(TEXT("/LegendaryJeweller/SM_LegendaryHall")))
             {
@@ -574,6 +581,12 @@ void PryorsTestTown::Build(AActor& Owner)
     Town.CloseFences();
     PryorsTestTownParts::Watchmaker(Town);
     PryorsTestTownParts::LegendaryJeweller(Town);
+    const FVector HouseYOrigin(5000,13200,0);
+    Town.Model(TEXT("/Game/Pryors/Environments/PurpleHouse/SM_Letterbox"),
+        FTransform(HouseYOrigin+FVector(124,-601.5,118)),false,true,40);
+    const FVector EstateDoor=Owner.GetActorTransform().TransformPosition(HouseYOrigin+FVector(0,-590,4));
+    APryorsLegendaryEntrance::Create(*Owner.GetWorld(),EstateDoor,FVector::ZeroVector,
+        EstateDoor+FVector(124,-23,112),-90,136,240,false,PryorsFieldGrid::PurpleHouseKey);
     PryorsTestTownParts::StreetBuyer(Town);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town solids=%d paints=%d props=%d pieces=%d city=%d"),
         Town.Solids.Num(),Town.Paints.Num(),Town.Props.Num(),Pieces().Num(),Town.City.Num());

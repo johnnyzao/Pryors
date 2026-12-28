@@ -173,6 +173,22 @@ namespace PryorsTownLoot
         {{One(Camera),One(Perfume),One(Tobacco),Some(Cash,60,130)}},
     }};
 
+    // The purple key house has its own first visit. A camera alternates between the two shelves.
+    constexpr const FSet* PurpleHouseSet(int Model,int Visit)
+    {
+        switch (Model)
+        {
+        case 0: return &Drawers.Sets[Visit%3];
+        case 1: return &Nightstand.Sets[Visit%2 ? 1 : 3];
+        case 2: return &Wardrobe.Sets[Visit%2 ? 1 : 2];
+        case 3: return &Kitchen.Sets[Visit%2];
+        case 4: return &Fridge.Sets[Visit%2 ? 3 : 0];
+        case 5: return Visit%2 ? &Bookcase.Sets[0] : &CameraShelf.Sets[0];
+        case 7: return &SmallSafe.Sets[Visit%2];
+        default: return nullptr;
+        }
+    }
+
     // Furniture models as in Heists/HouseBlocks.inl. Null for scenery.
     constexpr const FTable* Find(int Model)
     {

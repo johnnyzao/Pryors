@@ -337,6 +337,10 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
             UE_LOG(LogTemp,Display,TEXT("CEDAR_ESTATE furniture=%s items=%d first=%d"),*Box.Title,Box.Stock.Num(),
                 Box.Stock.Num() ? int32(Box.Stock[0].Kind) : 0);
         }
+        else if (Pieces[Index].Stock==PryorsTestTown::EStock::HouseY)
+        {
+            UE_LOG(LogTemp,Display,TEXT("HOUSE_Y furniture=%s items=%d"),*Box.Title,Box.Stock.Num());
+        }
         else
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE furniture=%s items=%d"),*Box.Title,Box.Stock.Num());

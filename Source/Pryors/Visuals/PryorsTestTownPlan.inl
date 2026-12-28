@@ -665,6 +665,8 @@ TOWN_PIECE(11,-1145,-11450,4,0,EStock::Computers)
 TOWN_PIECE(11,1145,-12100,4,180,EStock::Phones)
 TOWN_PIECE(9,-444.9,-12120.9,109,180)
 
+#include "HouseYPlan.inl"
+
 #undef TOWN_GROUND
 #undef TOWN_ROOM
 #undef TOWN_INTERIOR

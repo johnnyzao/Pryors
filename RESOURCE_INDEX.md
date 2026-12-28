@@ -21,6 +21,7 @@ For materials and lighting follow the [Basement method](Docs/Rules/Assets.md#mé
 | Shops and wharf | [ShopShelf](Assets/Environments/Interiors/ShopShelf/README.md) · [ShippingContainer](Assets/Environments/Interiors/ShippingContainer/README.md) · [WoodCrate](Assets/Environments/Interiors/WoodCrate/README.md) | Local candidates. Compare measurements and state with [Interiors](Assets/Environments/Interiors) before importing. |
 | Collector House | [Estate, surfaces and stock](Assets/Environments/CollectorHouse/README.md) | TestZone east court, legendary key 142. Two 46 × 31 m floors with an open staircase, 26 supports, 228 loose pickups and a separate jewellery case. |
 | Playable buildings | `Docs/Heists.md` · `Source/Pryors/Gameplay/Heists/HouseLayout.h` · `Source/Pryors/Gameplay/Heists/HouseBlocks.inl` | Preserve entrances, interaction volumes, lines of sight and routes. |
+| Purple key house | [Estate and rebuild](Assets/Environments/HouseY/README.md) · [Door, letterbox and key](Assets/Environments/PurpleHouse/Entrance/CONTROL.md) | TestZone, purple key 143. 40 × 21 m on two floors, two stairs, 32 stocked fixtures. Its scripts reuse the PurpleHouse interior kit. |
 | Repetition and distance | [BlockScene](Source/Pryors/Visuals/PryorsBlockScene.cpp) · [Scenery](Source/Pryors/Visuals/PryorsScenery.cpp) | Look for ISM and HISM. The Porto/Gaia and Marina maps load whole, without a streaming grid. |
 
 ## External libraries for concrete gaps

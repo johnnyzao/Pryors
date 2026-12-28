@@ -42,6 +42,11 @@ namespace PryorsTownLoot
         TArray<FPryorsFieldItem> Stock;
         const int32 Visit=Visits.FindOrAdd(Index)++;
         const FSet* Set=At(Model,Twin,Visit);
+        if (Pieces[Index].Stock==PryorsTestTown::EStock::HouseY)
+        {
+            // Keep the workshop and study on their own stock tables.
+            if (const FSet* Home=PurpleHouseSet(Model,Visit+Twin)) Set=Home;
+        }
         if (Pieces[Index].Stock==PryorsTestTown::EStock::CedarEstate)
         {
             // The wine merchant's first bookcase shows the camera. The other

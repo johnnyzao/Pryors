@@ -9,6 +9,7 @@ param(
     [switch]$Menu,
     [switch]$TestZone,
     [switch]$CornerMarket,
+    [switch]$HouseY,
     [switch]$LegendaryHouse,
     [switch]$CollectorHouse,
     [switch]$CedarEstate,
@@ -35,6 +36,9 @@ if ($CollectorHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $L
 }
 if ($CornerMarket -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $Electronics -or $Pharmacy -or $CedarEstate -or $LegendaryHouse -or $LegendaryJeweller)) {
     throw 'Use Live -TestZone -CornerMarket on its own.'
+}
+if ($HouseY -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $LegendaryHouse -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
+    throw 'Use Live -TestZone -HouseY on its own.'
 }
 if ($LegendaryHouse -and ($Action -ne 'Live' -or !$TestZone -or $Training -or $CarryLayers -or $BikePair -or $DriveRamps -or $DoorLineup -or $Auroch -or $CityServer)) {
     throw 'Use Live -TestZone -LegendaryHouse on its own.'
@@ -240,6 +244,10 @@ if ($Action -eq 'Live') {
     } elseif ($TestZone) {
         $testzoneMcp=if ($CarryLayers) { 18596 } else { 18592 }
         if ($CornerMarket) { $testzoneMcp=18650 }
+        if ($HouseY) {
+            $testzoneMcp=18657
+            $testzoneTravel=$testzoneTravel.Replace('?Kit','')
+        }
         if ($LegendaryHouse) { $testzoneMcp=18645 }
         if ($CollectorHouse) {
             $testzoneMcp=18668
@@ -261,6 +269,7 @@ if ($Action -eq 'Live') {
             $testzoneTravel=$testzoneTravel.Replace('?Kit','')
         }
         $options+="$testzoneTravel$nameOption -LiveCoding -ModelContextProtocolPort=$testzoneMcp"
+        if ($HouseY) { $options+=' -HouseYReview' }
         if ($LegendaryHouse) { $options+=' -WatchmakerReview' }
         if ($CollectorHouse) { $options+=' -CollectorReview' }
         if ($CedarEstate) { $options+=' -CedarEstateReview' }
