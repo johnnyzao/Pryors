@@ -42,6 +42,7 @@ def material():
         assert lib.save_loaded_asset(tex, False)
         node = put(edit.create_material_expression(m, u.MaterialExpressionTextureSample, -600, i*300), texture=tex, sampler_type=kind)
         for out, prop in pins: assert edit.connect_material_property(node, out, prop)
+    edit.set_material_usage(m, u.MaterialUsage.MATUSAGE_INSTANCED_STATIC_MESHES)
     edit.recompile_material(m)
     assert lib.save_loaded_asset(m, False)
     return m

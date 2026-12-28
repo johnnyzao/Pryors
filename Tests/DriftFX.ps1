@@ -88,12 +88,7 @@ foreach($id in $ids){
                 $row.png=($bitmap.Width -eq 1280 -and $bitmap.Height -eq 720 -and ($range.Maximum-$range.Minimum) -gt .08)
             }finally{$bitmap.Dispose()}
         }
-        if($text -match 'Fatal error|Assertion failed|Failed to compile Material'){throw $Matches[0]}
-        foreach($warning in [regex]::Matches($text,'(?im)^.*missing usage flag.*$')){
-            # The TestZone also loads interior props unrelated to the tyres or test surface.
-            if($warning.Value -match '/Environments/Interiors/'){Write-Warning $warning.Value;continue}
-            throw $warning.Value
-        }
+        if($text -match 'Fatal error|Assertion failed|Failed to compile Material|(?m:^.*missing usage flag.*$)'){throw $Matches[0]}
         if($wanted -and ($row.left -ne $wanted -or $row.right -ne $wanted -or
             (($Surface -eq 'Mixed') -ne ($row.mixed -gt 0)))){
             throw "Expected $Surface mask $wanted on each tyre, got $($row.left)/$($row.right), split frames $($row.mixed)"
