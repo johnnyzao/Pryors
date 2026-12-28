@@ -177,7 +177,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Tattoos cover the whole zone, front and back. The player approved the full leg tattoos of Raven and Hush on 28 December 2026: from the hip, under the shorts, to the ankle, with the foot clear. On the same day the player approved the neck of Raven in four places, front, left, right and nape, with one piece in each: small ones for every place, whole ones for the front and the nape, and five classics for the nape (angel wings, winged sword, bat wings, spider web and lotus). Highlights are fine threads, never whole painted locks.
 - The player approved the Raven and Hush grenade grips on 27 December 2026. Preserve palm alignment, finger contact and release while adjusting locomotion. The player also approved the lateral sprint reversals with a grenade.
 - The player approved unarmed boxing for Raven and Hush with a guard, jab and cross, using the local Quaternius motions as the starting point. Keep the existing stride. Armed strikes are outside this decision. The player approved the [boxing implementation](../Boxing.md) on 27 December 2026. A landed punch uses the existing [ElevenLabs impacts](../../Assets/Shared/Audio/Knock/README.md) once per listener. A miss is silent.
-- Weapons are carried **up**. Do not move that pose to fix a number.
+- Standing, weapons are carried **up**. Do not move that pose to fix a number. Walking, running and sprinting carry them low and across the body, as approved on 28 December 2026 ([locomotion](../Locomotion.md)). The steps while aiming or holding a grenade and the jumps, approved the same day, are on that page too.
 - Doors, gates and buttons have no character gesture. A new gesture needs the player's yes, one by one.
 
 ## Muzzle flash and smoke
@@ -228,7 +228,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 What this page shows and names is the whole identity. The only reference images are the ones on this page and the ones its area pages mark as approved. Anything else you find in the code, the assets, a study or the git history is not a direction: do not copy it, quote it or propose going back to it.
 
-These were removed from the game and do not return: first person, bandages, hacking items, every character other than Raven and Hush, cars 0 to 6 and weapons carried down.
+These were removed from the game and do not return: first person, bandages, hacking items, every character other than Raven and Hush, cars 0 to 6 and the old one-hand carry beside the thigh.
 
 ## Before showing anything
 

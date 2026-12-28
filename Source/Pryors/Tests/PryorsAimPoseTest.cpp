@@ -935,7 +935,7 @@ struct FPryorsAimPoseTest
                 static int32 Sample=0;
                 static double MinFree=1000.,MaxFree=-1000.,MinCarry=1000.,MaxCarry=-1000.;
                 static int32 Strides=0;
-                if (Now-SprintStart>.36 && Runner.GetVelocity().Size2D()>600.)
+                if (Now-SprintStart>.36 && Runner.GetVelocity().Size2D()>.94*PryorsFps::Pace(1))
                 {
                     auto* Rig=Runner.GetMesh();
                     const auto Hand=[&](FName Name) {
@@ -952,7 +952,7 @@ struct FPryorsAimPoseTest
                     Passed&=Carry.Z>25. && Runner.OuterProp->GetForwardVector().Z>.9;
                     ++Strides;
                 }
-                if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>600.)
+                if (Sample<5 && Now-SprintStart>.32+.1*Sample && Runner.GetVelocity().Size2D()>.94*PryorsFps::Pace(1))
                 {
                     auto* Body=Runner.GetMesh();
                     const FVector Base=Body->GetSocketTransform(TEXT("pelvis"),RTS_Component).GetLocation();

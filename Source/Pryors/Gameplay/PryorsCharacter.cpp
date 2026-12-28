@@ -435,7 +435,7 @@ void APryorsCharacter::UpdateFacing()
 float APryorsCharacter::MovementSpread() const
 {
     const auto* Move=GetCharacterMovement();
-    return PryorsFps::Movement(GetVelocity().Size2D(),PryorsFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=300.f);
+    return PryorsFps::Movement(GetVelocity().Size2D(),PryorsFps::Pace(0),bIsCrouched || Move->MaxWalkSpeed<=PryorsFps::Pace(2));
 }
 PryorsFps::FSpreadRange APryorsCharacter::SpreadRange() const
 {

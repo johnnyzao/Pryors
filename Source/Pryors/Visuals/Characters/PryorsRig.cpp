@@ -892,7 +892,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         }
         else WorldReload.Update(*OuterProp,WorldDesign,State,Local && (bReloadEmpty || Ammo()==0));
     }
-    if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/450.),.55f,1.85f));
+    if (Running && Action==1 && !HasCase()) GetMesh()->SetPlayRate(FMath::Clamp(float(Speed/257.),.55f,1.85f));
     // Headless listen servers also need the downed pose for shot history.
     bool bEvaluateBody=FApp::CanEverRender() || (HasAuthority() && Downed());
 #if !UE_BUILD_SHIPPING
@@ -1058,9 +1058,9 @@ void APryorsCharacter::UpdateRig(float Dt)
     if (Aim<.001f) Aim=0;
     CrouchBlend=FMath::Lerp(CrouchBlend,bIsCrouched ? 1.f : 0.f,1.f-FMath::Exp(-15*Dt));
     const bool Grounded=GetCharacterMovement()->IsMovingOnGround();
-    const float Stride=Grounded ? FMath::Min(1.f,float(Speed/640.)) : 0.f;
+    const float Stride=Grounded ? FMath::Min(1.f,float(Speed/PryorsFps::Pace(1))) : 0.f;
     FootWeight=FMath::Lerp(FootWeight,Stride,1.f-FMath::Exp(-12*Dt));
-    if(Grounded) Gait=FMath::Fmod(Gait+Dt*FMath::Min(Speed,860.f)*(.016f+.004f*CrouchBlend),2*PI);
+    if(Grounded) Gait=FMath::Fmod(Gait+Dt*2*PI*PryorsLocomotion::Cadence(Speed),2*PI);
     const float Weight=FootWeight*(1-Aim)*(1-.47f*CrouchBlend);
     const float Lift=Weight*(FMath::Cos(2*Gait)-.18f*FMath::Sin(4*Gait));
     // Critically damped return, integrated analytically so the kick survives low frame rates.

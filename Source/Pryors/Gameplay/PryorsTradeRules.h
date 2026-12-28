@@ -61,7 +61,7 @@ namespace PryorsTrade
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
     {
         if (Id==RepairKit) return Grounded && Speed<.1;
-        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 445. : 5.));
+        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 256. : 5.));
     }
     constexpr uint64_t Unit(int Id) { return uint64_t(1)<<Offsets[Id-FirstStock]; }
     constexpr int StockMask(int Id) { return (1<<(Offsets[Id-FirstStock+1]-Offsets[Id-FirstStock]))-1; }

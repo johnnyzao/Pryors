@@ -12,14 +12,14 @@ namespace PryorsGuardRules
     inline constexpr double Sight=18, Hearing=25, Awake=40, HalfView=.5, Forget=20, FirstShot=.75, Rest=9;
     // The owner is on the alert and looks further than somebody paid to walk round. Study values.
     inline constexpr double OwnerSight=30, OwnerHearing=50;
-    inline constexpr float Stroll=165, Rush=420, Strafe=240;
+    inline constexpr float Stroll=120, Rush=240, Strafe=137;
     // In a fight, study values. Calling reaches the other guards by radio. Two shoot at a time, the others move or wait.
     inline constexpr double FightSight=40, Call=45, CoverNear=9, CoverClose=5, CoverFar=30;
     inline constexpr int32 Shooters=2, Plates=1;
     // Half the angle of the cone of their shots, in degrees: it closes while the raider stays in view, and opens with movement.
     inline double Spread(double Tracking,double RaiderSpeed,bool bMoving)
     {
-        return FMath::Lerp(4.2,2.3,FMath::Clamp(Tracking/2.5,0.,1.))+FMath::Clamp(RaiderSpeed/640,0.,1.)*1.2+(bMoving ? 1. : 0.);
+        return FMath::Lerp(4.2,2.3,FMath::Clamp(Tracking/2.5,0.,1.))+FMath::Clamp(RaiderSpeed/510,0.,1.)*1.2+(bMoving ? 1. : 0.);
     }
     // MK4-A at the gate, MX7 by the container, VX-9 in the house.
     inline int32 Weapon(int32 Guard) { constexpr int32 All[]={0,5,7}; return All[Guard%UE_ARRAY_COUNT(All)]; }

@@ -1,5 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
+#include "PryorsLocomotion.h"
 
 // What is under the foot. Hard and Sand are Movement 13; the other three are the grounds of My Base, Movement 14.
 enum class EPryorsFloor : uint8 { Hard, Sand, Stone, Gravel, Earth };
@@ -13,7 +14,7 @@ struct FPryorsFootAudio
     static constexpr int32 Takes(ECue Cue) { return Cue<=Stop ? MaxTakes : 4; }
     // Remote range only. Crouched steps are local. Standing steps have a shorter HUD range.
     static constexpr float SprintRange=1800.f;
-    static constexpr float Reach(bool Quiet,double Speed) { return Quiet ? 0.f : Speed>=540. ? SprintRange : 1200.f; }
+    static constexpr float Reach(bool Quiet,double Speed) { return Quiet ? 0.f : Speed>=PryorsLocomotion::SprintSteps ? SprintRange : 1200.f; }
     static constexpr float LandingThreshold=175.f;
     void RemoteLanding(const AActor& Runner,float Speed,bool Sand,float Distance,float Range);
     void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
