@@ -217,6 +217,11 @@ namespace MatineYard
             FPackageName::DoesPackageExist(TEXT("/Game/Pryors/Environments/Pipas/Valley/SM_Pipas_Miradouro_Road"));
     }
 
+    UMaterialInterface* GroundSurface()
+    {
+        return LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Pipas/M_Pipas_Apron"));
+    }
+
     void Land(FYard& Yard)
     {
         const bool bValley=HasValley();
@@ -224,6 +229,9 @@ namespace MatineYard
         constexpr double X=(Left+Right)/2,Y=(Near+Far)/2;
         auto* Turf=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Environments/Ground/M_Ground_Pad"));
         constexpr double HalfW=(Right-Left-6)/2,HalfD=(Far-Near-6)/2;
+        // A single world-space mask crosses the level yard and the sloped valley.
+        auto* YardSurface=GroundSurface();
+        if (YardSurface) Turf=YardSurface;
         // Never stack two floors. The four verges meet the apron at ground level.
         for (double Side : {-1.,1.})
         {
@@ -237,56 +245,61 @@ namespace MatineYard
                     FVector(Border,2*HalfW,.2)),bValley ? CollisionOnly : Solid,0);
         }
 
-        // A world-space apron keeps the gravel grain continuous across the parking rows.
-        // The neighbourhood lane adds wheel ruts using the same earth maps as the apron.
-        auto EarthSurface=[&](const TCHAR* Master) -> UMaterialInterface*
+        const FTransform Floor(FQuat::Identity,PryorsMatine::Point(X,Y,-.1),FVector(2*HalfD,2*HalfW,.2));
+        if (YardSurface)
+            Yard.Put(Cube,YardSurface,Floor,Solid,0);
+        else
         {
-            auto* Base=LoadObject<UMaterialInterface>(nullptr,Master);
-            if (!Base) return Yard.Material(PipasEarth);
-            auto* Ground=UMaterialInstanceDynamic::Create(Base,&Yard.Owner);
-            const TCHAR* Inputs[]={TEXT("Colour"),TEXT("Normals"),TEXT("ORM")};
-            const TCHAR* Channels[]={TEXT("BaseColor"),TEXT("Normal"),TEXT("ORM")};
-            for (int32 I=0;I<3;++I)
+            // Preserve the separate road pieces only for installations missing the combined material.
+            auto EarthSurface=[&](const TCHAR* Master) -> UMaterialInterface*
             {
-                const FString Path=FString(TEXT("/Game/Pryors/Environments/Ground/T_GroundEarth_"))+Channels[I];
-                if (auto* Map=LoadObject<UTexture2D>(nullptr,*Path)) Ground->SetTextureParameterValue(Inputs[I],Map);
+                auto* Base=LoadObject<UMaterialInterface>(nullptr,Master);
+                if (!Base) return Yard.Material(PipasEarth);
+                auto* Ground=UMaterialInstanceDynamic::Create(Base,&Yard.Owner);
+                const TCHAR* Inputs[]={TEXT("Colour"),TEXT("Normals"),TEXT("ORM")};
+                const TCHAR* Channels[]={TEXT("BaseColor"),TEXT("Normal"),TEXT("ORM")};
+                for (int32 I=0;I<3;++I)
+                {
+                    const FString Path=FString(TEXT("/Game/Pryors/Environments/Ground/T_GroundEarth_"))+Channels[I];
+                    if (auto* Map=LoadObject<UTexture2D>(nullptr,*Path)) Ground->SetTextureParameterValue(Inputs[I],Map);
+                }
+                return Ground;
+            };
+            auto* Apron=EarthSurface(TEXT("/Game/Pryors/Environments/Ground/M_Ground_Road"));
+            Yard.Put(Cube,Apron,Floor,Solid,0);
+            // Keep the downhill ribbon above the terrain triangles at the flat-to-slope transition.
+            if (bValley) Yard.ImportedMesh(TEXT("SM_Pipas_Miradouro_Road"),nullptr,Paint,Apron,12.);
+            auto* GravelLook=EarthSurface(TEXT("/Game/Pryors/Environments/Ground/M_Ground_Lane"));
+            auto* GroundParts=NewObject<UInstancedStaticMeshComponent>(&Yard.Owner);
+            GroundParts->SetupAttachment(Yard.Owner.GetRootComponent());
+            GroundParts->SetMobility(EComponentMobility::Static);
+            GroundParts->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Cube));
+            GroundParts->SetMaterial(0,GravelLook);
+            GroundParts->SetNumCustomDataFloats(9);
+            GroundParts->SetCollisionProfileName(TEXT("NoCollision"));
+            GroundParts->SetCanEverAffectNavigation(false);
+            GroundParts->SetGenerateOverlapEvents(false);
+            GroundParts->SetCastShadow(false);
+            GroundParts->RegisterComponent();
+            auto Patch=[&](double PX,double PY,double Z,double W,double D,double Edge,double End,double Angle,double Offset)
+            {
+                const FTransform Where(FRotator(0,90+Angle,0),PryorsMatine::Point(PX,PY,Z),FVector(W,D,.004));
+                const float Data[]={float(Offset),float(-PY),float(W),float(D),float(Edge),float(End),float(Edge),float(End),0};
+                GroundParts->SetCustomData(GroundParts->AddInstance(Where),MakeArrayView(Data));
+                ++Yard.Pieces;
+            };
+            GroundParts->bForceMipStreaming=true;
+            // Keep the apron exposed under every bay. Only the access roads need ruts.
+            const FSpot Way[]={{31.5,56},{32,66},{35,76},{41,92},{52,118},{60,150}};
+            const int32 Segments=bValley ? 2 : UE_ARRAY_COUNT(Way)-1;
+            for (int32 I=0;I<Segments;++I)
+            {
+                const FSpot A=Way[I],B=Way[I+1];
+                const FVector Along(B.Y-A.Y,B.X-A.X,0);
+                Patch((A.X+B.X)/2,(A.Y+B.Y)/2,.006-I*.001,7,Along.Size()+1.2,.65,0,Along.Rotation().Yaw,0);
             }
-            return Ground;
-        };
-        auto* Apron=EarthSurface(TEXT("/Game/Pryors/Environments/Ground/M_Ground_Road"));
-        Yard.Put(Cube,Apron,FTransform(FQuat::Identity,PryorsMatine::Point(X,Y,-.1),FVector(2*HalfD,2*HalfW,.2)),Solid,0);
-        // Keep the downhill ribbon above the terrain triangles at the flat-to-slope transition.
-        if (bValley) Yard.ImportedMesh(TEXT("SM_Pipas_Miradouro_Road"),nullptr,Paint,Apron,12.);
-        auto* GravelLook=EarthSurface(TEXT("/Game/Pryors/Environments/Ground/M_Ground_Lane"));
-        auto* GroundParts=NewObject<UInstancedStaticMeshComponent>(&Yard.Owner);
-        GroundParts->SetupAttachment(Yard.Owner.GetRootComponent());
-        GroundParts->SetMobility(EComponentMobility::Static);
-        GroundParts->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Cube));
-        GroundParts->SetMaterial(0,GravelLook);
-        GroundParts->SetNumCustomDataFloats(9);
-        GroundParts->SetCollisionProfileName(TEXT("NoCollision"));
-        GroundParts->SetCanEverAffectNavigation(false);
-        GroundParts->SetGenerateOverlapEvents(false);
-        GroundParts->SetCastShadow(false);
-        GroundParts->RegisterComponent();
-        auto Patch=[&](double PX,double PY,double Z,double W,double D,double Edge,double End,double Angle,double Offset)
-        {
-            const FTransform Where(FRotator(0,90+Angle,0),PryorsMatine::Point(PX,PY,Z),FVector(W,D,.004));
-            const float Data[]={float(Offset),float(-PY),float(W),float(D),float(Edge),float(End),float(Edge),float(End),0};
-            GroundParts->SetCustomData(GroundParts->AddInstance(Where),MakeArrayView(Data));
-            ++Yard.Pieces;
-        };
-        GroundParts->bForceMipStreaming=true;
-        // Keep the apron exposed under every bay. Only the access roads need ruts.
-        const FSpot Way[]={{31.5,56},{32,66},{35,76},{41,92},{52,118},{60,150}};
-        const int32 Segments=bValley ? 2 : UE_ARRAY_COUNT(Way)-1;
-        for (int32 I=0;I<Segments;++I)
-        {
-            const FSpot A=Way[I],B=Way[I+1];
-            const FVector Along(B.Y-A.Y,B.X-A.X,0);
-            Patch((A.X+B.X)/2,(A.Y+B.Y)/2,.006-I*.001,7,Along.Size()+1.2,.65,0,Along.Rotation().Yaw,0);
+            Patch(1.5,bValley ? -10.5 : -32.,.006,7,bValley ? 15. : 58.,.65,0,0,0);
         }
-        Patch(1.5,bValley ? -10.5 : -32.,.006,7,bValley ? 15. : 58.,.65,0,0,0);
 
         // Leave the two exits, parking and playable centre clear. Group plants by mesh.
         static constexpr struct FTreeAnchor { int16 X,Y,Z; } Anchors[]={
@@ -370,7 +383,7 @@ namespace MatineYard
             if (!Air->IsRegistered()) Air->RegisterComponent();
             Air->SetVisibility(true);
             Yard.ImportedMesh(TEXT("SM_Pipas_Miradouro_Land"),
-                TEXT("/Game/Pryors/Environments/Ground/M_Ground_Pad"),Paint);
+                TEXT("/Game/Pryors/Environments/Ground/M_Ground_Pad"),Paint,GroundSurface());
             Yard.ImportedMesh(TEXT("SM_Pipas_Miradouro_Cards"),
                 TEXT("/Game/Pryors/Environments/Pipas/M_Pipas_Miradouro_Cards"),Paint);
             return;

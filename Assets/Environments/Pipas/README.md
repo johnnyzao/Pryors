@@ -27,6 +27,8 @@ The images are Base Color only. The ground materials use roughness 0.92 and meta
 
 The three panorama layers remain as a fallback while the Miradouro meshes are unavailable. They sit at 400 m, 520 m and 660 m. The existing ground pictures remain in the asset library for the earlier surface study. The runtime Pipas apron continues to use shared ground materials. The previous projection values are authored scales, not a scan of real-world measurements.
 
+The 54 × 62 m apron uses `M_Pipas_Apron`. Rebuild it with `Tools/pipas_apron.py` in the Unreal Python commandlet with `-AllowCommandletRendering -RenderOffscreen`. It reuses the neighbourhood's `M_Ground_Pad` grass projection, noise and earth maps, with the original 4.37 × 4.385 m road projection in the centre. The irregular verge blends colour, normals, roughness and occlusion inside the level slab. Its two openings follow the access lanes. The same material follows the two Miradouro road centre lines on the valley mesh. The minimum distance to the segments blends earth and turf continuously across the bends and yard boundary. The elevated road ribbon and thin access blocks are only used if the material is unavailable. Driving colliders, map trigger and lighting stay unchanged. Check rim14 through rim17 with Pryors.TestLobbyRim for both approaches and returns.
+
 The SnackBar roof name is runtime text from `PryorsMatine::Name()`, including when the imported SnackBar mesh is present. The baked `MATINÉ` mesh letters were removed from all three LODs; the current `PIPAS` lettering remains provisional with the rest of this study.
 
 The hashes below identify the source images used by the earlier importer.

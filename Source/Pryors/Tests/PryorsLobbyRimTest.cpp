@@ -27,7 +27,9 @@ FAutoConsoleCommand LobbyRimTest(TEXT("Pryors.TestLobbyRim"),TEXT("Capture the P
             if (!P) return true;
             using namespace PryorsMatinePlan;
             struct FView { double X,Y,Yaw; };
-            constexpr FView Views[]={{8,68,0},{44,68,45},{44,28,90},{44,-12,135},{8,-12,180},{-28,-12,-135},{-28,28,-90},{-28,68,-45},{32,68,0},{1.5,-12,180},{45,69,45},{-29,69,-45},{45,-13,135},{-29,-13,-135}};
+            constexpr FView Views[]={{8,68,0},{44,68,45},{44,28,90},{44,-12,135},{8,-12,180},{-28,-12,-135},{-28,28,-90},{-28,68,-45},{32,68,0},{1.5,-12,180},{45,69,45},{-29,69,-45},{45,-13,135},{-29,-13,-135},
+                // Across both verges, towards the slope and back to the yard.
+                {5.4,-12,-135},{5.4,-10,-45},{28,67,45},{28,65,135}};
             if (Step==UE_ARRAY_COUNT(Views))
             {
                 UE_LOG(LogTemp,Display,TEXT("LOBBY_RIM PASS"));
