@@ -26,7 +26,7 @@ export async function openCity(env, server, body, now) {
     return { ok: true };
 }
 
-export async function joinCity(env, player, body, now) {
+async function eligibleCities(env, player, body, now) {
     const { city, version } = body;
     if (!CITIES.includes(city) || !text(version)) refuse(400, 'Invalid city.', 'invalid_city');
     const { results } = await env.DB.prepare(`SELECT o.* FROM open_cities o JOIN match_servers m ON m.id=o.server_id
@@ -42,6 +42,18 @@ export async function joinCity(env, player, body, now) {
     if (!open.length) refuse(404, 'No server has this city open.', 'city_closed');
     open = open.filter(o => o.version === version);
     if (!open.length) refuse(409, 'The city has another version.', 'city_version');
+    return open;
+}
+
+// Preview the same automatic choice as joinCity without holding a seat or revealing an address.
+export async function cityStatus(env, player, body, now) {
+    const open = await eligibleCities(env, player, body, now);
+    const { players, room } = open.find(row => row.players < row.room) ?? open[0];
+    return { players, room };
+}
+
+export async function joinCity(env, player, body, now) {
+    const open = await eligibleCities(env, player, body, now);
     // The fullest one with a place, so that players meet. The place is held until the server counts again.
     for (const { server_id, address } of open) {
         const held = await env.DB.prepare('UPDATE open_cities SET players=players+1 WHERE server_id=? AND players<room').bind(server_id).run();

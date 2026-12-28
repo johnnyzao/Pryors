@@ -54,6 +54,7 @@ private:
     APryorsCar* OwnCar(const APryorsPlayerController& PC) const;
     void ReleasePlayer(APryorsPlayerController& PC);
     FPryorsHomePanel Storage;
+    TSharedPtr<struct FStreamableHandle> TravelArt;
     // The bay of each player who called a car, also while the car is out of it.
     TMap<TWeakObjectPtr<APryorsPlayerController>,int32> ReservedBays;
     TMap<TWeakObjectPtr<APryorsPlayerController>,FCarRequest> PendingCars;

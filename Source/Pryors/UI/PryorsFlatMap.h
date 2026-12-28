@@ -7,11 +7,13 @@
 
 class APryorsPlayerController;
 class UTexture2D;
+struct FStreamableHandle;
 
 // Lobby map: a still of the basement table with interactive lighting and live labels.
 // The chart, the names, the keys, the lamp and the trips are the ones of PryorsWorldMap and PryorsMapTravel.
 namespace PryorsFlatMap
 {
+    TSharedPtr<FStreamableHandle> PreloadArt();
     void Open(APryorsPlayerController& PC);
     bool IsOpen();
     // A key that reached the game because the page had lost the focus.
@@ -40,14 +42,27 @@ public:
     virtual FReply NativeOnMouseButtonDown(const FGeometry& Geometry,const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseButtonUp(const FGeometry& Geometry,const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseButtonDoubleClick(const FGeometry& Geometry,const FPointerEvent& Event) override;
+    virtual FReply NativeOnMouseWheel(const FGeometry& Geometry,const FPointerEvent& Event) override;
     virtual FReply NativeOnMouseMove(const FGeometry& Geometry,const FPointerEvent& Event) override;
 
 private:
     friend struct FPryorsLobbySafeProbe;
+    friend struct FPryorsLobbyTravelProbe;
+    FString Availability[PryorsWorldMap::PlaceCount];
+    int32 PendingCities=0;
+    double StatusDeadline=0;
+    float LoadingTime=0;
     void Take(PryorsWorldMap::EResult Result);
 
     UPROPERTY(Transient) TObjectPtr<UTexture2D> Paper;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> PipasArt;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> PortoArt;
     PryorsWorldMap::FMap Map;
+    TSharedPtr<struct FStreamableHandle> Loading;
+    FVector2D Pan=FVector2D::ZeroVector;
+    float Zoom=1;
+    bool bSelected=false;
+    void ClampPan();
     float Shown=0;      // 0 the yard, 1 the map
     float Wait=0;       // seconds before the yard shows again, while the player is put back in it
     bool bClosing=false;

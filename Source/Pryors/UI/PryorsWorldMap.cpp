@@ -23,7 +23,6 @@ namespace
     };
 
     constexpr float Edge = PryorsMenu::Edge, EscMid = 676, NameDrop = 31, NamePx = 14.6f, SaysDrop = 48, AgainDrop = 67, Patience = 12;
-    constexpr float Confirm = 1.25f;    // seconds from the choice to the travel
 
     const TCHAR* const NoAnswer = TEXT("The city is not answering");
 
@@ -98,6 +97,8 @@ namespace
         return Best;
     }
 }
+
+int32 HitDestination(const FMap& M,FVector2D At) { return PlaceAt(M,At); }
 
 void Found(FMap& M, int32 Asked, const FString& Address)
 {

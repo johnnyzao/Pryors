@@ -32,6 +32,22 @@ async function service() {
 }
 const refused = (r, status, code) => assert.deepEqual([r.status, r.body.code], [status, code]);
 
+test('map status is private, versioned and never reserves the last seat', async () => {
+    const s = await service(), p = await s.player('Rui');
+    const status = (version = '1') => s.send('/v1/cities/status', { city: 'portogaia', version }, 'Bearer ' + p.secret);
+    assert.equal((await s.send('/v1/cities/status', {})).status, 401);
+    refused(await status(), 404, 'city_closed');
+    await s.open(s.one, { players: 23 });
+    refused(await status('2'), 409, 'city_version');
+    for (let i = 0; i < 3; i++) assert.deepEqual((await status()).body, { players: 23, room: 24 });
+    assert.equal((await s.join(p)).status, 200);
+    assert.deepEqual((await status()).body, { players: 24, room: 24 });
+    await s.open(s.two, { players: 4, room: 18 });
+    assert.deepEqual((await status()).body, { players: 4, room: 18 });
+    s.env.clock += OPEN_SECONDS;
+    refused(await status(), 404, 'city_closed');
+});
+
 test('a city is open only while its server says so', async () => {
     const s = await service(), p = await s.player('Rui');
     refused(await s.join(p), 404, 'city_closed');

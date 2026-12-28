@@ -43,12 +43,14 @@ void APryorsLobbyMode::InitGameState()
 void APryorsLobbyMode::BeginPlay()
 {
     Super::BeginPlay();
+    TravelArt=PryorsFlatMap::PreloadArt();
     Games.Start(*GetWorld());
     UE_LOG(LogTemp,Display,TEXT("PRYORS_LOBBY ready"));
 }
 
 void APryorsLobbyMode::EndPlay(const EEndPlayReason::Type Reason)
 {
+    TravelArt.Reset();
     Games.Quit();
     Super::EndPlay(Reason);
 }
@@ -497,6 +499,4 @@ void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHU
             Found==Garage ? TEXT("Call your car") : Found==Group ? TEXT("Look for a group") : Games.Caption(Found);
         PryorsPrompt::Action(Board,PC,PryorsMatine::Point(Place.At.X,Place.At.Y,Place.High),What);
     }
-    // Outside the yard and still going. Notices are drawn with the rest of the HUD.
-    if (PC.GetWorld()->GetTimeSeconds()>=PC.MessageUntil && Left(PC)<Margin) PryorsPrompt::Event(Board,TEXT("Keep going to open the map"));
 }

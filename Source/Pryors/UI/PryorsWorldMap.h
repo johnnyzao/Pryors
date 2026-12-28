@@ -20,6 +20,7 @@ namespace PryorsWorldMap
 
     // Seconds of the shot: its length, when each lamp strikes and until when the menu rows are in view.
     constexpr float Length = 1.8f, LampAt = .88f, SpotAt = 1.22f, NearMenu = .75f;
+    constexpr float Confirm = 1.25f;    // seconds from the choice to the travel
 
     struct FMap
     {
@@ -60,6 +61,7 @@ namespace PryorsWorldMap
     void Fail(FMap& Map, int32 Place, const TCHAR* Why);
 
     EResult Key(FMap& Map, const FKey& Key);
+    int32 HitDestination(const FMap& Map,FVector2D At);
     void MouseMove(FMap& Map, FVector2D At);
     EResult MouseDown(FMap& Map, FVector2D At);
 
