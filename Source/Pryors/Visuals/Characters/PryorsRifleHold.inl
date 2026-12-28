@@ -48,6 +48,23 @@ namespace PryorsRifleHold
           {-9.1,0.7,0.9,1.,-8.5,6.6,0.3},{-8.9,0.4,1.2,-0.1,-6.3,3.6,-2.1}}}}; // G-200
     static_assert(UE_ARRAY_COUNT(Rows)==WeaponDesigns::Count);
 
+    // Halfway between the sprint and any other hold the weapon swings past the arm and the head. The elbow and the hand
+    // give way there, and nowhere else: swing, ahead and out, Raven and Hush.
+    static const double Cross[WeaponDesigns::Count][2][3]={
+        {{0.,0.,0.},{0.,5.,4.}},
+        {{0.,0.,0.},{0.,0.,0.}},
+        {{0.,0.,0.},{0.,0.,0.}},
+        {{-15.,5.,4.},{-15.,5.,4.}},
+        {{15.,5.,0.},{0.,3.,4.}},
+        {{0.,0.,0.},{-25.,3.,4.}},
+        {{15.,5.,0.},{0.,5.,4.}},
+        {{15.,5.,0.},{-15.,5.,4.}},
+        {{0.,0.,0.},{0.,0.,0.}},
+        {{0.,0.,0.},{0.,0.,0.}},
+        {{-15.,9.,3.},{0.,3.,4.}},
+        {{0.,3.,4.},{0.,0.,0.}},
+        {{-10.,3.,7.},{0.,3.,4.}}};
+
     // Stride is how much of the hold of the stride is on the arms, Holster how much of the place beside the hip.
     inline FHold At(int32 Design,bool bRaven,double Run,double Sprint,double Stride,double Holster)
     {
@@ -56,8 +73,20 @@ namespace PryorsRifleHold
         const auto& Row=Rows[Design].V;
         const int32 Body=bRaven ? 0 : 1;
         for (int32 I=0;I<Values;++I)
-            Out.V[I]=FMath::Lerp(FMath::Lerp(Row[0][I],Row[1][I],Run),Row[2+Body][I],Sprint)*Stride+Row[4+Body][I]*Holster;
+            Out.V[I]=(FMath::Lerp(FMath::Lerp(Row[0][I],Row[1][I],Run),Row[2+Body][I],Sprint)+
+                (I<3 ? Cross[Design][Body][I]*4.*Sprint*(1.-Sprint) : 0.))*Stride+Row[4+Body][I]*Holster;
         return Out;
+    }
+
+    // Both arms turn as one about the line of the shoulders, so the hands keep their places on the weapon.
+    inline void Raise(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Degrees)
+    {
+        const int32 Left=Ref.FindBoneIndex(TEXT("upperarm_l")), Right=Ref.FindBoneIndex(TEXT("upperarm_r"));
+        if (FMath::Abs(Degrees)<.01 || !Pose.IsValidIndex(Left) || !Pose.IsValidIndex(Right)) return;
+        const FVector Across=(Pose[Left].GetLocation()-Pose[Right].GetLocation()).GetSafeNormal();
+        if (Across.IsNearlyZero()) return;
+        const FQuat Turn(Across,FMath::DegreesToRadians(Degrees));
+        for (const int32 Arm:{Left,Right}) TransformBranch(Pose,Ref,Arm,Turn,Pose[Arm].GetLocation());
     }
 
     // Component space: +Y ahead, X to the left and Z up. Sight takes the grip bone to the weapon.

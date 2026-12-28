@@ -25,7 +25,7 @@ def main():
     if data != SOURCE.read_bytes():
         failures.append("the two copies differ")
     magic, version, tracks, count, rate = struct.unpack_from("<4sIIIf", data)
-    if (magic, version, count, rate) != (b"STRD", 1, 18, 60):
+    if (magic, version, count, rate) != (b"STRD", 2, 22, 60):
         raise SystemExit("bad header")
     at, names = 20, []
     for _ in range(tracks):
@@ -38,7 +38,7 @@ def main():
     if not walk <= aim < run < sprint:
         failures.append("paces out of order")
     width = 5 + 4 * tracks
-    for index in range(count):
+    for index in range(18):
         body, hands, slot, speed, duration, frames = struct.unpack_from("<iiiffi", data, at)
         at += 24
         name = f"{('Raven', 'Hush')[body]} {('empty', 'long gun', 'pistol')[hands]} {GAITS[slot - 1]}"
@@ -57,6 +57,20 @@ def main():
             failures.append(f"{name}: the loop does not close")
         if abs(rows[-1][0] - duration) > 1e-4:
             failures.append(f"{name}: wrong duration")
+    # The standing arms: a long gun and a pistol for each body, one pose held.
+    for index in range(4):
+        body, hands, slot, speed, duration, frames = struct.unpack_from("<iiiffi", data, at)
+        at += 24
+        name = f"{('Raven', 'Hush')[body]} {('long gun', 'pistol')[hands - 1]} standing"
+        if (body, hands, slot, speed, frames) != (index // 2, index % 2 + 1, 0, 0, 2):
+            failures.append(f"{name}: out of order")
+        rows = [struct.unpack_from(f"<{width}f", data, at + 4 * width * i) for i in range(frames)]
+        at += 4 * width * frames
+        if rows[0][1:] != rows[1][1:]:
+            failures.append(f"{name}: it moves")
+        for k in range(tracks):
+            if abs(math.hypot(*rows[0][5 + 4 * k:9 + 4 * k]) - 1) > 1e-3:
+                failures.append(f"{name}: {names[k]} is not a rotation")
     if at != len(data):
         failures.append("bytes left over")
     print("\n".join(failures) or f"Stride OK: {count} clips, walk {walk}, run {run}, sprint {sprint}, aim {aim} cm/s")

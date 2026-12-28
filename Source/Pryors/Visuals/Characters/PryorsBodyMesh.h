@@ -189,7 +189,7 @@ private:
     void CloseGrip(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight);
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
-    void DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const;
+    void DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
     void BuildDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class APryorsCharacter& Runner,double Turned);
     void FinishDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class APryorsCharacter& Runner,double Turned);
@@ -304,6 +304,10 @@ private:
     float LowHold=1;
     double Facing=0, FacingSpeed=0, LastActorYaw=0;
     float ShootTarget=0;
+    // Where the sights started from when they last changed direction, and how long ago.
+    float ShootFrom=0, ShootAge=10, ShootGoal=0;
+    // How far the muzzle has risen beside an obstacle, in radians. Negative while the weapon is not drawn in.
+    double DrawRise=-1.;
     bool bFacingReady=false, bStrafing=true;
     float LegYaw=0;
 };

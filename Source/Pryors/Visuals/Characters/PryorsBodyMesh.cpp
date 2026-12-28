@@ -1313,13 +1313,11 @@ static const double* StockHoldValues(int32 Design)
 void UPryorsBodyMesh::UpdateLocomotion(bool bCrouched,float Speed,float StrideYaw,const FVector& GroundVelocity,float Dt)
 {
     PoseDelta=Dt;
-    const int32 Clip=Motion.Clip();
-    const bool bStride=Clip==Gesture11::Run || Clip==Gesture11::Sprint || Clip==Gesture11::RunBack;
-    // Fade through the 160 ms gait transition. Low poses keep their own authored layer.
-    CarryStride=bCrouched ? 0.f :
-        FMath::FInterpConstantTo(CarryStride,bStride ? 1.f : 0.f,Dt,6.25f);
-    CarrySprint=bCrouched ? 0.f :
-        FMath::FInterpConstantTo(CarrySprint,Clip==Gesture11::Sprint ? 1.f : 0.f,Dt,6.25f);
+    const int32 Pace=Motion.ArmPace();
+    // In step with the arms, whatever they take from one hold to the next.
+    const float HoldRate=1.f/float(FMath::Max(.1,Motion.HoldSpan()));
+    CarryStride=FMath::FInterpConstantTo(CarryStride,Pace>=2 ? 1.f : 0.f,Dt,HoldRate);
+    CarrySprint=FMath::FInterpConstantTo(CarrySprint,Pace==3 ? 1.f : 0.f,Dt,HoldRate);
     BlendAge+=Dt;
     if (BlendAge>=.15f) PreviousStride.Reset();
     const float ForwardSpeed=GroundVelocity.Y;
@@ -1623,7 +1621,25 @@ void UPryorsBodyMesh::SetShootPose(const UAnimSequence* Clip,float Weight,float 
     FreeArm.Tick(Mode,Raised,Dt,Motion.Stride());
     // The world rig shares one reversible 215 ms envelope across the chest,
     // both shoulders and both hands.
-    if (HandGesture.Initialized) ShootWeight=float(FreeArm.Focus);
+    if (HandGesture.Initialized)
+    {
+        if (Raised!=ShootGoal)
+        {
+            ShootGoal=Raised;
+            ShootFrom=ShootWeight;
+            ShootAge=0.f;
+        }
+        ShootAge+=Dt;
+        // The sights come up on that envelope. They go down over 420 ms with soft ends, so stopping or walking off never
+        // drops the weapon, and raising them again starts from wherever they are.
+        const auto Along=[this](float Span)
+        {
+            const float T=FMath::Clamp(ShootAge/Span,0.f,1.f);
+            return FMath::Lerp(T,FMath::SmoothStep(0.f,1.f,T),.5f);
+        };
+        ShootWeight=Raised>0.f ? FMath::Max(float(FreeArm.Focus),ShootFrom>0.f ? FMath::Lerp(ShootFrom,Raised,Along(.215f)) : 0.f) :
+            ShootFrom*(1.f-Along(.42f));
+    }
     else
     {
         // A shot raises it at once. A reload takes the time the hand needs to reach the belt, and starts from rest.
@@ -2163,7 +2179,7 @@ void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkele
     }
 }
 
-void UPryorsBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref) const
+void UPryorsBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
 {
     const FLimb& Arm=Arms[1];
     const int32 Wrist=Ref.FindBoneIndex(Arm.End);
@@ -2176,21 +2192,39 @@ void UPryorsBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleto
     const double Length=FMath::Max(12.,double(SightBarrel));
     const double Back=FMath::Clamp(Hand+Length-SightRoom,0.,FMath::Max(0.,Hand-22.));
     const double Fit=FMath::Clamp((SightRoom-(Hand-Back))/Length,0.,1.);
-    const double Rise=FMath::Clamp(FMath::Acos(Fit),0.,FMath::Max(0.,FMath::DegreesToRadians(78.)-FMath::Max(0.,Pitch)));
+    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
+    const bool bRifle=Runner && PryorsSupportGrip::HasHandguard(Runner->DesignIndex());
+    const bool bLongStock=Runner && Runner->DesignIndex()==4;
+    const double Most=FMath::Max(0.,FMath::DegreesToRadians(bLongStock ? 74. : 78.)-FMath::Max(0.,Pitch));
+    // The angle that fits starts infinitely steep. The muzzle follows it at a pace the forearm can take.
+    const double Fitting=FMath::Clamp(FMath::Acos(Fit),0.,Most);
+    DrawRise=DrawRise<0. ? Fitting : FMath::Min(Most,FMath::FInterpConstantTo(DrawRise,Fitting,double(PoseDelta),FMath::DegreesToRadians(300.)));
+    const double Rise=DrawRise;
     const double W=FMath::SmoothStep(0.,1.,double(ShootWeight))*AimWeight;
     if (W*(Back+Rise)<1.e-3) return;
     const double Raised=FMath::Sin(Rise);
     // Lower and further out as the muzzle rises, so the stock passes beside the ribs and the sight stays clear.
-    const FVector Goal=From-Sight*Back+FVector(Arm.Side*7.,0.,-9.)*Raised;
+    FVector Goal=From-Sight*Back+FVector(Arm.Side*7.,0.,-9.)*Raised;
+    FVector Pole(Arm.Side,-.35,-.8);
+    // A long gun ends in the hold of the up carry, in front of the shoulder with the elbow under it. Left where it aims,
+    // the hand bends past the wrist's range and the forearm turns over to find another way.
+    const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper), Opposite=Ref.FindBoneIndex(Arms[0].Upper);
+    if (bRifle && Pose.IsValidIndex(Shoulder) && Pose.IsValidIndex(Opposite))
+    {
+        const FVector Across=(Pose[Opposite].GetLocation()-Pose[Shoulder].GetLocation()).GetSafeNormal();
+        const FVector Ahead=FVector::CrossProduct(FVector::UpVector,Across).GetSafeNormal();
+        const double Turned=FMath::SmoothStep(0.,FMath::DegreesToRadians(74.),Rise);
+        Goal=FMath::Lerp(From-Sight*Back,Pose[Shoulder].GetLocation()+Ahead*27.-Across*6.-FVector::UpVector*8.,Turned);
+        Pole=FMath::Lerp(Pole,-FVector::UpVector-Across*(bLongStock ? .85 : .35),Turned);
+    }
     const FQuat Held=FQuat(FVector::ForwardVector,Rise*W)*Pose[Wrist].GetRotation();
     FBendMemory Bend;
     // A pistol has no handguard to find again: the free hand keeps its place on the grip.
     const FLimb& Free=Arms[0];
     const int32 Palm=Ref.FindBoneIndex(Free.End);
-    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
-    const bool bCup=Pose.IsValidIndex(Palm) && Runner && !PryorsSupportGrip::HasHandguard(Runner->DesignIndex());
+    const bool bCup=Pose.IsValidIndex(Palm) && Runner && !bRifle;
     const FTransform Cup=bCup ? Pose[Palm].GetRelativeTransform(Pose[Wrist]) : FTransform::Identity;
-    Reach(Pose,Ref,Arm,FMath::Lerp(From,Goal,W),FVector(Arm.Side,-.35,-.8),float(W),0.,0.,Bend,0.,true);
+    Reach(Pose,Ref,Arm,FMath::Lerp(From,Goal,W),Pole,float(W),0.,0.,Bend,0.,true);
     TransformBranch(Pose,Ref,Wrist,(Held*Pose[Wrist].GetRotation().Inverse()).GetNormalized(),Pose[Wrist].GetLocation());
     if (bCup)
     {
@@ -2803,16 +2837,17 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 Runner->GetCharacterMovement()->IsMovingOnGround() && ShootRecoil==0.f)
                 Motion.LayerCarry(Ref,Pose,UpHold*UpGesture*(1.-CrouchUpper)*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight))));
 #endif
-            // Walking, running and sprinting carry the weapon as their own clips do. The up hold is the standing one.
+            // Walking, running and sprinting carry the weapon as their own clips do. Standing has its own pose of them.
             // The weapon arm goes straight from one hold to the other. The free arm returns with the share itself.
             const double Carrying=Upper*StrideHold*Lowered;
             Motion.ApplyCarry(Ref,Pose,Carrying*Moving,Carrying*FMath::SmoothStep(0.,.35,Moving));
             // Each design has its own place in that hold and, walking and running, beside the hip, clear of the body.
             const int32 Rifle=HandGesture.Initialized && HandGesture.Kept!=INDEX_NONE ? HandGesture.Kept : int32(Runner->DesignIndex());
-            if (Moving>0. && !Runner->Utility && !bLoot && !Runner->HandsTaken() && !Runner->HasCase())
+            if (Moving>0. && !Runner->Utility && !Runner->HandsTaken() && !Runner->HasCase())
                 PryorsRifleHold::Apply(Pose,Ref,Grip,Sight,PryorsRifleHold::At(Rifle,bRavenHands,
                     FMath::SmoothStep(0.,1.,double(CarryStride)),Dash,
                     FMath::Max(Carrying,Upper*Gripped)*Moving,HandGesture.Hold()*(1.-Raised)*Paced*Lowered));
+            PryorsRifleHold::Raise(Pose,Ref,Motion.Rise()*Carrying*Moving);
             // The free hand lets go of the handguard first and takes hold of it last, once the weapon is up.
             StrideSupport=bSampled ? Motion.Support()*(Raised<1. ? FMath::SmoothStep(.8,1.,StrideHold) : StrideHold) : 0.;
             // Raising the sights eases out of the up hold on the same curve the shot pose eases in.
@@ -2826,7 +2861,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 if (Pose.IsValidIndex(Top) && Pose.IsValidIndex(End))
                 {
                     const FTransform Hand=Pose[End];
-                    const double Swing=28.*(1.-FMath::Pow(2.*Rise-1.,4.))*LowLean(Pose,Ref)*LowTorso;
+                    const double Swing=28.*(1.-FMath::Pow(2.*Rise-1.,4.))*LowLean(Pose,Ref)*LowTorso*(1.-Moving);
                     TransformBranch(Pose,Ref,Top,FQuat((Hand.GetLocation()-Pose[Top].GetLocation()).GetSafeNormal(),FMath::DegreesToRadians(Swing)),Pose[Top].GetLocation());
                     TransformBranch(Pose,Ref,End,(Hand.GetRotation()*Pose[End].GetRotation().Inverse()).GetNormalized(),Pose[End].GetLocation());
                 }
@@ -2975,8 +3010,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             FreeArm.Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
                 Draw*(1.-FreeArm.Focus)*Posture*(1.-CarryStill)*Carried);
         }
-        if (SightRoom<SightReach && ShootWeight>0.f && !Runner->HandsTaken() && !Runner->HasCase())
+        if ((SightRoom<SightReach || DrawRise>0.) && ShootWeight>0.f && !Runner->HandsTaken() && !Runner->HasCase())
             DrawIn(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
+        else DrawRise=-1.;
         if (bOutside) EaseCollars<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
     // The grenade: over the stride of the empty hands and before mirroring, so both shoulders share it.
@@ -3878,9 +3914,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
             if (Placed.IsValidIndex(Other)) TrialSupport=Placed[Other].GetRelativeTransform(Held->GetRelativeTransform());
         }
-        // The standard weapons have their own hands over the strides. Aiming and crouching keep theirs.
+        // The standard weapons have their own hands over the strides, the stand and the crouch. Aiming keeps its own.
+        // Taking loot does not change them: its gesture comes later and moves the free arm alone.
         const int32 CarryDesign=Runner ? int32(Runner->DesignIndex()) : INDEX_NONE;
-        const bool bStandard=bHolding && !Runner->Utility && !bLoot && CarryDesign>=0 && CarryDesign<WeaponDesigns::StandardCount;
+        const bool bStandard=bHolding && !Runner->Utility && CarryDesign>=0 && CarryDesign<WeaponDesigns::StandardCount;
         const bool bWanted=bStandard && Motion.Carry()>0. && bPalmsReady && !HandGesture.Moving && !WorkingBolt() && !HandlingShells() &&
             !Runner->LockerMoving() && !PryorsDrink::Active(*Runner) &&
             !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),CarryDesign);
@@ -3898,7 +3935,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (CarryHands>0.f)
         {
             const double Share=FMath::SmoothStep(0.,1.,double(CarryHands))*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)))*
-                (1.-CrouchUpper)*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+                FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
             const FTransform Weapon=Held->GetRelativeTransform();
             PryorsSupportGrip::Carry(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Weapon,CarryModel,
                 Share*Motion.Carry(),Share*StrideSupport,PumpBack(),MirrorWeight>.5f,bRavenHands);
@@ -3993,7 +4030,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 }
                 // Over a stride PryorsRifleHold already keeps the stock clear. The upright elbow clearance here would
                 // force the wrist out of its grip twice a second as the shoulder rolls.
-                const double StrideRelief=Moving*(1.-Aim)*(1.-ReloadArc)*(1.-CrouchUpper);
+                const double StrideRelief=Moving*(1.-Aim)*(1.-ReloadArc);
                 PryorsSupportGrip::ClearStock(Finished,Skeleton,Relative,Equipped,MirrorWeight<=.5f,bRavenHands,
                     FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight))*(1.-StrideRelief),Passage);
             }
@@ -4211,18 +4248,20 @@ void APryorsCharacter::UpdateLowPose(float Dt)
             Body->JogTime=FMath::Fmod(Body->JogTime+Dt*FMath::Clamp(Speed/257.f,.35f,1.85f),float(Jog->GetPlayLength()));
     }
     // Free hands are never mirrored, so their gait keeps its own side.
-    const bool bArmed=!Body->bMotionFree && Body->ShowsWeapon() && !Utility && !HandsTaken() && !HasCase() &&
-        !Drinking() && !Smashing();
+    // Drinking and breaking glass take one arm later and leave the weapon low in the other.
+    const bool bArmed=!Body->bMotionFree && Body->ShowsWeapon() && !Utility && !HandsTaken() && !HasCase();
+    // Both hands are busy: the legs walk free and the hold waits, whole, for them to come back.
+    const bool bWaiting=HandsTaken() && !bHolstered && !Utility && !HasCase();
     // Drawing and putting away at a walk or a run, the arms go through the gesture and the legs and torso change once.
     // In the sprint they change with the weapon: once it is out of sight the empty hand goes straight back to its swing.
     const auto& Draw=Body->HandGesture;
     const auto Class=[](int32 Design){ return Design==INDEX_NONE ? 0 : WeaponDesigns::IsPistol(Design) ? 2 : 1; };
     const bool bDrawing=bArmed && Draw.Initialized;
     const int32 Hands=!bArmed || (bDrawing && Draw.bBare && (!Body->Sprinting() || (Draw.bAway && !Draw.Visible()))) ? 0 : Class(DesignIndex());
-    const int32 Carried=!bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
+    const int32 Carried=bWaiting ? Class(DesignIndex()) : !bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
     Body->Motion.Update(*this,Dt,
         {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree,
-        Body->bRavenHands ? 0 : 1,Hands,Carried,!bDrawing || Draw.Rise>0.});
+        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || Draw.Rise>0.)});
     Body->UpdateDown(*this,bGrounded ? Local : FVector::ZeroVector,Dt);
     Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,bGrounded ? Local : FVector::ZeroVector,Dt);
 }

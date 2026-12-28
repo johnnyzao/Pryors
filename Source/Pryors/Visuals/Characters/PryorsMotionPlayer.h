@@ -36,10 +36,14 @@ struct FPryorsMotionPlayer
     void ApplyUpper(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Weight, double Joints=0., double Open=0.) const;
     // Both arms of the armed walk, run and sprint over the pose, from the collars to the hands.
     void ApplyCarry(const FReferenceSkeleton& Ref, TArrayView<FTransform> Pose, double Left, double Right) const;
-    // How far the weapon left the raised carry for the one of the stride, and how far the support hand belongs on
+    // How far the arms carry the weapon as the stride and the stand do, over any other pose, and how far the support hand belongs on
     // the handguard. The sprint and the pistol leave that hand to the arm swing.
     double Carry() const { return FMath::SmoothStep(0.,1.,CarryShare); }
     double Support() const { return FMath::SmoothStep(0.,1.,SupportShare); }
+    // Seconds the arms take between two holds, for every layer that changes with them, and how far both arms turn up
+    // about the shoulders, in degrees.
+    double HoldSpan() const { return CarrySpan; }
+    double Rise() const { return CarryRise; }
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;
@@ -51,6 +55,8 @@ struct FPryorsMotionPlayer
     bool bStudy=false;
     double BackwardLow=0.;
     int32 Clip() const { return Current; }
+    // Pace of the weapon's hold: 2 the run, 3 the sprint, less for the rest. A jump keeps the one it left the ground at.
+    int32 ArmPace() const;
     double ClipTime() const { return Time; }
     double BlendAge() const { return Blend; }
     double Seconds() const { return Time; }
@@ -68,13 +74,19 @@ private:
     // The armed arms keep playing while their share fades, so stopping never freezes them.
     TArray<FTransform> CarryPose, CarryFrom;
     int32 CarryClip=INDEX_NONE, CarryVariant=INDEX_NONE;
-    double CarryTime=0., CarryBlend=.16, CarryShare=0., SupportShare=0.;
-    bool bCarryLive=false;
+    double CarryTime=0., CarryBlend=.16, CarrySpan=.16, CarryShare=0., SupportShare=0.;
+    // CarryFrom holds poses until the first sample of a blend turns it into the difference to the new hold.
+    bool bCarryLive=false, bCarryOffset=false;
+    // This blend goes into the sprint or out of it.
+    bool bCarryDash=false;
+    double CarryRise=0.;
     // The pace the jump left the ground at, and whether the steps are the fast ones.
     int32 Leap=INDEX_NONE;
     bool bFastSteps=false;
     int32 Wanted=INDEX_NONE;
     double Held=0.;
+    // Seconds since it left the ground.
+    double AirTime=0.;
     double Time=0., Blend=0., LastYaw=0.;
     bool bGroundClip=false, bLeavingGround=false;
     bool bFalling=false, bRunningJump=false, bReady=false, bRaw=false;
