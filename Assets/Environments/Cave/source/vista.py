@@ -1,7 +1,7 @@
 """The cave of today and the new one, with the same lamps, cameras and furniture. blender -b -P vista.py -- <antes|depois|jogo> <view,...> [draft]
 Places of PryorsCave.cpp; x is Unreal Y and y is Unreal X, in metres. antes: slabs and boxes as in the game. depois: SM_CaveRoom and SM_CaveDoor.
 jogo: the new room lit only by its picture, as the material of the game will do it."""
-import sys; sys.path.insert(0, 'C:/Users/local/Projects/Pryors/output/lobby-01')
+import sys; sys.path.insert(0, __import__('pathlib').Path(__file__).resolve().parents[4].as_posix()+'/output/lobby-01')
 from kit import *
 import kit
 PAGES = 'luzes' in sys.argv; WHO, VIEWS = sys.argv[sys.argv.index('--') + 1:][:2]; DRAFT = 'draft' in sys.argv; EXPO = -.35; pi = math.pi; ME = ROOT + 'output/cave/'

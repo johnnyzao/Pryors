@@ -1,6 +1,6 @@
 import bpy, bmesh, math, mathutils, json
-A='C:/Users/local/Projects/Pryors/Assets/Equipment/Weapons/MX7/'
-bpy.ops.wm.open_mainfile(filepath='C:/Users/local/Projects/Pryors/output/MX7-1218/s1.blend')
+A=__import__('pathlib').Path(__file__).resolve().parents[5].as_posix()+'/Assets/Equipment/Weapons/MX7/'
+bpy.ops.wm.open_mainfile(filepath=__import__('pathlib').Path(__file__).resolve().parents[5].as_posix()+'/output/MX7-1218/s1.blend')
 o=bpy.data.objects['MX7']; me=o.data
 s=0.76/0.82
 me.transform(mathutils.Matrix.Scale(s,4))

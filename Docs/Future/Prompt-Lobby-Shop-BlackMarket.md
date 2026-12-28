@@ -100,7 +100,7 @@ During the preparation, copy them to the root, compile and update the three copi
 The bottleneck is compilation and RAM, not the number of agents. A full build takes between 4 and 8 minutes and an incremental one about 1.
 
 - Always compile with `Tools/Build.ps1`, up to two copies at the same time. Group changes, do not compile for every file.
-- The copies do not have the `Tools` folder. Use the root's and give the project: `powershell -ExecutionPolicy Bypass -File C:\Users\local\Projects\Pryors\Tools\Build.ps1 -Project C:\Users\local\Projects\Pryors\output\copies\<n>\Pryors.uproject`. Tests are launched with the root's `Tools/RunTest.py` and the copy's `Tests/` files.
+- The copies do not have the `Tools` folder. Use the root's and give the project: `powershell -ExecutionPolicy Bypass -File Tools\Build.ps1 -Project output\copies\<n>\Pryors.uproject`. Tests are launched with the root's `Tools/RunTest.py` and the copy's `Tests/` files.
 - With a build running, two test Unreals at most. With none, up to four, always through `Tools/RunTest.py`.
 - Below 5 GB of free RAM, do not open another Unreal. If memory runs out, the PC starts using the disk and every workstream slows down.
 - Tests of pure rules do not need Unreal. Run them first.

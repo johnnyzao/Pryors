@@ -15,4 +15,4 @@ print('DIM',mx-mn, 'tris',sum(len(p.vertices)-2 for p in o.data.polygons))
 for ob in list(bpy.data.objects):
     if ob!=o: bpy.data.objects.remove(ob)
 o.name='MX7'
-bpy.ops.wm.save_as_mainfile(filepath='C:/Users/local/Projects/Pryors/output/MX7-1218/s1.blend')
+bpy.ops.wm.save_as_mainfile(filepath=__import__('pathlib').Path(__file__).resolve().parents[5].as_posix()+'/output/MX7-1218/s1.blend')

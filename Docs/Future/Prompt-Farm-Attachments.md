@@ -2,7 +2,7 @@
 
 Before pasting:
 
-1. Save the plant GLB in `C:\Users\local\Downloads`, preferably under the name `coca_plant.glb`.
+1. Save the plant GLB in `%USERPROFILE%\Downloads`, preferably under the name `coca_plant.glb`.
 2. Close the game, the editor and any sessions you do not need. The PC has 32 GB and each Unreal takes about 3.3 GB.
 3. Open a new Codex session at the project root and paste everything below the line.
 
@@ -178,7 +178,7 @@ Checked on 19 December 2026. There is active work in these files, so confirm eac
 
 Apply `Docs/Tripo-Polish.md` in full, with the same care the Ember, the Crag, the Northwind and the Lambo received. Before you start, read `Assets/Vehicles/Lambo/README.md` and a recent `HANDOFF.md` in `Assets/Equipment/Weapons/`. The player cannot be the one who finds the defects.
 
-1. **Find the file** in `C:\Users\local\Downloads`. Look for `coca_plant.glb` and, if it does not exist, the most recent GLBs with `coca`, `plant` or `planta` in the name. Open it and confirm that it is a plant. `black duffel bag 3d model.glb` and `white sports car 3d model.glb` belong to other work. If in doubt between two, ask the player and carry on with the rest.
+1. **Find the file** in `%USERPROFILE%\Downloads`. Look for `coca_plant.glb` and, if it does not exist, the most recent GLBs with `coca`, `plant` or `planta` in the name. Open it and confirm that it is a plant. `black duffel bag 3d model.glb` and `white sports car 3d model.glb` belong to other work. If in doubt between two, ask the player and carry on with the rest.
 2. **If it is not there yet,** use a simple provisional plant, give notice once and check again on every integration. Do not generate one in Tripo.
 3. **Keep the original** intact in `Assets/Environments/Farm/Coca/Original/`, with SHA-256 and origin. Copy, do not move. Always work on copies. If the GLB uses `EXT_meshopt`, which Blender 4.5 does not read, convert it first.
 4. **Inspect** from six sides, in grey, with base colour only and with grazing light. Record the defects in the README before correcting them.
@@ -260,8 +260,8 @@ There are two more pieces of work, each with its own session, that may run on th
 Each workstream is a session of its own, launched with `codex exec` in the background. Create `output/farm-1219/<frente>/` and write the `pedido.md` there.
 
 ```powershell
-$f='C:\Users\local\Projects\Pryors\output\farm-1219\F1'
-$dir='C:\Users\local\Projects\Pryors\output\copies\2'  # the copy you reserved
+$f='output\farm-1219\F1'
+$dir='output\copies\2'  # the copy you reserved
 $p=Start-Process codex.exe -PassThru -WindowStyle Hidden -ArgumentList @('exec','-C',"`"$dir`"",'--skip-git-repo-check','-m','gpt-6.3-astra','-c','model_reasoning_effort=high','-o',"`"$f\final.md`"",'-') -RedirectStandardInput "$f\pedido.md" -RedirectStandardOutput "$f\sessao.log" -RedirectStandardError "$f\erros.log"
 $p.Id | Set-Content "$f\pid.txt"
 ```

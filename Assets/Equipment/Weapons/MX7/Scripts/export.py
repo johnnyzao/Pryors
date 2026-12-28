@@ -1,5 +1,5 @@
 import bpy
-A='C:/Users/local/Projects/Pryors/Assets/Equipment/Weapons/MX7/'
+A=__import__('pathlib').Path(__file__).resolve().parents[5].as_posix()+'/Assets/Equipment/Weapons/MX7/'
 bpy.ops.wm.open_mainfile(filepath=A+'MX7.blend')
 b=bpy.data.objects['MX7_Body']; m=bpy.data.objects['MX7_Magazine']
 def sel(*obs):
