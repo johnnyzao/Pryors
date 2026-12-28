@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsArena.h"
 #include "PryorsLegacy.h"
 #include "UObject/CoreRedirects.h"
 #include "PryorsDumpster.h"
@@ -777,6 +778,35 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 GS->Block->Shop.Input(*this,Key);
             }
             return true;
+        }
+        if (Runner && Args.Event==IE_Pressed && !bSettingsOpen && !bMapOpen && !FieldOpen() &&
+            !Trading() && PryorsArena::Active(GetWorld()))
+        {
+            const bool bUse=PryorsKeys::Is(EPryorsAction::Use,Key);
+            if (Runner->Out() && (bUse || Key==EKeys::SpaceBar))
+            {
+                if (Runner->Clock()>=Runner->ReturnAt)
+                    ServerArena(bUse ? PryorsArena::Repeat : PryorsArena::Vendor,INDEX_NONE);
+                return true;
+            }
+            auto* ArenaState=GetWorld()->GetGameState<APryorsGameState>();
+            if (bUse && ArenaState && ArenaState->Block)
+            {
+                auto& Desk=ArenaState->Block->Shop;
+                switch (PryorsArena::Near(*Runner))
+                {
+                case PryorsArena::Kit: Desk.OpenKits(*this); return true;
+                case PryorsArena::Drive:
+                    if (RoomKit==INDEX_NONE) CityNotice(TEXT("Choose a kit first"),true);
+                    else Desk.SetView(*this,FPryorsBlockShop::EView::Cars);
+                    return true;
+                case PryorsArena::Loot:
+                case PryorsArena::Sell:
+                case PryorsArena::Deposit:
+                case PryorsArena::Walk: ServerArena(PryorsArena::Near(*Runner),INDEX_NONE); return true;
+                default: break;
+                }
+            }
         }
         if (Admin && Admin->bOpen)
         {

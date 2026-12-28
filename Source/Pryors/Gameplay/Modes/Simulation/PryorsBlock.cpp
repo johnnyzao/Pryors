@@ -1,4 +1,5 @@
 #include "PryorsBlock.h"
+#include "PryorsArena.h"
 #include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsHideLocker.h"
 #include "PryorsHomeMode.h"
@@ -760,6 +761,12 @@ bool FPryorsBlock::Input(APryorsPlayerController& PC,const FKey& Key)
     {
         if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;
         if (auto* Player=Visitor(World)) Operation->Eliminate(Player);
+        return true;
+    }
+    if (PryorsArena::Active(World))
+    {
+        if (!PryorsKeys::Is(EPryorsAction::Leave,Key)) return false;
+        UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/Menu"),true);
         return true;
     }
     if (PryorsAlpha::Active(World))

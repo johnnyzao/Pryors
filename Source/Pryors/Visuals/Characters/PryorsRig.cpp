@@ -127,6 +127,8 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,Armor);
     DOREPLIFETIME(APryorsCharacter,PlateVest);
     DOREPLIFETIME(APryorsCharacter,KOs);
+    DOREPLIFETIME_CONDITION(APryorsCharacter,ArenaBank,COND_OwnerOnly);
+    DOREPLIFETIME(APryorsCharacter,ArenaDeaths);
     DOREPLIFETIME(APryorsCharacter,ReturnAt);
     DOREPLIFETIME(APryorsCharacter,bKnocked);
     DOREPLIFETIME(APryorsCharacter,DownHP);

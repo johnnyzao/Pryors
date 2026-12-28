@@ -1,4 +1,5 @@
 #include "PryorsGame.h"
+#include "PryorsArena.h"
 #include "PryorsProgress.h"
 #include "Heists/PryorsCaseWatch.h"
 #include "PryorsMaps.h"
@@ -101,6 +102,8 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsGameState,bCity);
     DOREPLIFETIME(APryorsGameState,bAlpha);
+    DOREPLIFETIME(APryorsGameState,ArenaWinner);
+    DOREPLIFETIME(APryorsGameState,ArenaEmpty);
     DOREPLIFETIME(APryorsGameState,bPeaceful);
     DOREPLIFETIME(APryorsGameState,bLobby);
     DOREPLIFETIME(APryorsGameState,bSealBroken);
@@ -188,12 +191,24 @@ void APryorsGameState::BeginPlay()
         if (FApp::CanEverRender()) PrepareEffects();
         return;
     }
-    if (!HasAuthority() && GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+    if (!HasAuthority() && (PryorsArena::Active(GetWorld()) || GetWorld()->GetMapName().EndsWith(TEXT("TestZone"))))
     {
         Block=MakeShared<FPryorsBlock>();
         Block->Shop.bLab=true;
     }
-    if (Block) PryorsBlockScene::Build(GetWorld(),FPryorsBlock::Origin,Block->Shop.bLab);
+    if (PryorsArena::Active(GetWorld()))
+    {
+        PryorsFFAScene::Build(GetWorld());
+        FTimerHandle GateTimer;
+        GetWorldTimerManager().SetTimer(GateTimer,FTimerDelegate::CreateWeakLambda(this,[this,Shown=0]() mutable
+        {
+            PryorsFFAScene::Tick(GetWorld());
+            for (int32 I=0;I<UE_ARRAY_COUNT(PryorsFFAScene::LootSpots);++I)
+                if ((Shown^ArenaEmpty)&(1<<I)) PryorsFFAScene::SetLootVisible(GetWorld(),I,!(ArenaEmpty&(1<<I)));
+            Shown=ArenaEmpty;
+        }),.05f,true);
+    }
+    else if (Block) PryorsBlockScene::Build(GetWorld(),FPryorsBlock::Origin,Block->Shop.bLab);
     else if (bCity)
     {
         PryorsPort::Build(GetWorld());
@@ -285,10 +300,10 @@ void APryorsGameMode::InitGameState()
     Super::InitGameState();
     auto* GS=GetGameState<APryorsGameState>();
     GS->bCity=true;
-    if (GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
+    if (PryorsArena::Active(GetWorld()) || GetWorld()->GetMapName().EndsWith(TEXT("TestZone")))
     {
         GS->Block=MakeShared<FPryorsBlock>();
-        GS->bAlpha=UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));
+        GS->bAlpha=PryorsArena::Active(GetWorld()) || UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));
         // Opt into the original solo vault drill without changing the normal TestZone or Alpha.
         GS->Block->Shop.bLab=GS->bAlpha || GetNetMode()!=NM_Standalone ||
             !UGameplayStatics::HasOption(OptionsString,TEXT("VaultPractice"));
@@ -304,6 +319,7 @@ void APryorsGameMode::BeginPlay()
     if (GS->Block)
     {
         GS->StartSeconds=GS->GetServerWorldTimeSeconds();
+        if (PryorsArena::Active(GetWorld())) return;
         GS->Block->Begin(*this);
 #if !UE_BUILD_SHIPPING
         int32 Delivered=FParse::Param(FCommandLine::Get(),TEXT("TestAuroch")) ? APryorsCar::AurochVariant :
@@ -577,7 +593,13 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     if (!PS || !GS || UGameplayStatics::GetIntOption(Options,TEXT("SpectatorOnly"),0))
         return TEXT("This match only accepts players.");
     if (UGameplayStatics::HasOption(Options,TEXT("Alpha")) && !GS->bAlpha) return PryorsAlpha::WrongRoom;
-    if (GS->bAlpha)
+    if (PryorsArena::Active(GetWorld()))
+    {
+        if (GetNumPlayers()>=12) return TEXT("Arena full");
+        PryorsAlpha::JoinTeam(*GetWorld(),*PS,PryorsAlpha::SoloChoice);
+        PS->Profile=PryorsCity::Thief;
+    }
+    else if (GS->bAlpha)
     {
         // Resolve before Super selects a start. Never inherit the host's options for remote players.
         const FString& Travel=PC->IsLocalController() ? OptionsString : Options;
@@ -801,11 +823,12 @@ AActor* APryorsGameMode::ChoosePlayerStart_Implementation(AController* Player)
     // Use the same team ring for login and respawn. Parked cars also occupy slots.
     if (PryorsAlpha::Active(GetWorld()))
     {
-        const int32 First=FMath::RandHelper(PryorsAlpha::EntryCount);
-        for (int32 I=0;I<PryorsAlpha::EntryCount;++I)
+        const int32 Slots=PryorsArena::Active(GetWorld()) ? 12 : PryorsAlpha::EntryCount;
+        const int32 First=FMath::RandHelper(Slots);
+        for (int32 I=0;I<Slots;++I)
         {
-            const int32 Index=(I+First)%PryorsAlpha::EntryCount;
-            const FTransform Entry=PryorsAlpha::Entry(*PS,Index);
+            const int32 Index=(I+First)%Slots;
+            const FTransform Entry=PryorsArena::Active(GetWorld()) ? PryorsArena::ShopStart(Index) : PryorsAlpha::Entry(*PS,Index);
             bool Taken=GetWorld()->OverlapBlockingTestByChannel(Entry.GetLocation(),FQuat::Identity,ECC_Pawn,
                 FCollisionShape::MakeCapsule(44.f,90.f),FCollisionQueryParams(SCENE_QUERY_STAT(AlphaSpawn),false,Player->GetPawn()));
             for (TActorIterator<APryorsCharacter> It(GetWorld());It && !Taken;++It)
@@ -955,7 +978,7 @@ void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,b
 
 void APryorsGameMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
 {
-    if (!Player) return;
+    if (!Player || PryorsArena::Active(GetWorld())) return;
     if (!bNewLife && Player->Out() && !Player->IsBot() && PryorsAlpha::Equips(GetWorld()) &&
         (!FApp::IsUnattended() || FParse::Param(FCommandLine::Get(),TEXT("TestRoomTeams")) ||
             FParse::Param(FCommandLine::Get(),TEXT("CombatKitTest"))))
@@ -1024,7 +1047,7 @@ void APryorsGameMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
 void APryorsGameMode::PostLogin(APlayerController* NewPlayer)
 {
     Super::PostLogin(NewPlayer);
-    if (auto* PC=Cast<APryorsPlayerController>(NewPlayer); PC && GetNetMode()!=NM_Standalone)
+    if (auto* PC=Cast<APryorsPlayerController>(NewPlayer); PC && GetNetMode()!=NM_Standalone && !PryorsArena::Active(GetWorld()))
         PC->bAwaitingGarage=true;
 }
 
@@ -1137,6 +1160,7 @@ void APryorsGameMode::Tick(float DeltaSeconds)
     if (!GS || GS->StartSeconds<0) return;
     if (GS->Block)
     {
+        if (PryorsArena::Active(GetWorld())) { PryorsArena::Step(*this); return; }
         GS->Block->Step(*this);
         if (GS->Block->Shop.bLab)
         {

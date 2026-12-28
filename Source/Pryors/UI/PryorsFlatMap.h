@@ -22,7 +22,7 @@ namespace PryorsFlatMap
     // Width and height of the printed sheet, and each destination on it from its upper left corner.
     // In the order of PryorsWorldMap::EPlace. Tests/flat_map.py compares them with Tools/Menu/build_menu_basement.py.
     constexpr float SheetWide=3580,SheetHigh=2365;
-    constexpr float Marks[PryorsWorldMap::PlaceCount][2]={{.70536f,.52703f},{.77679f,.37162f},{.18750f,.27027f},{.44643f,.77027f}};
+    constexpr float Marks[PryorsWorldMap::PlaceCount][2]={{.70536f,.52703f},{.77679f,.37162f},{.18750f,.27027f},{.44643f,.77027f},{.32143f,.50000f}};
 }
 
 UCLASS()

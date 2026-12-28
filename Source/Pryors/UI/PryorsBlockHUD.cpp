@@ -1,5 +1,8 @@
 #include "Misc/NetworkVersion.h"
+#include "PryorsArena.h"
+#include "PryorsFieldGrid.h"
 #include "PryorsAlpha.h"
+#include "PryorsText.h"
 #include "PryorsBlock.h"
 #include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsKeys.h"
@@ -45,6 +48,58 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
         B.Label(Text,X,Y,Size,Color,Limit,Centre);
     };
     const auto Tint=[](int32 Profile){return Profile==PryorsCity::Civil ? Mint : Profile==PryorsCity::Thief ? Yellow : Blue;};
+    if (PryorsArena::Active(P.GetWorld()))
+    {
+        if (!GS.ArenaWinner.IsEmpty())
+        {
+            Label(PryorsText::Show(TEXT("Winner"))+FString(TEXT("   "))+GS.ArenaWinner,Mid,H*.3f,30,Light,W*.8f,true);
+            return;
+        }
+        if (PC.SettingsOpen() || PC.MapOpen() || PC.FieldOpen() || P.Out()) return;
+        const FVector Lift(0,0,125);
+        const auto Focus=PryorsArena::Near(P);
+        if (PryorsFFAScene::IsSafe(P.GetActorLocation()))
+        {
+            const FVector Points[]={PryorsFFAScene::Counter,PryorsFFAScene::Car,PryorsFFAScene::Exit};
+            const TCHAR* Names[]={TEXT("Combat kits"),TEXT("Choose car"),TEXT("Enter on foot")};
+            for (int32 I=0;I<3;++I)
+            {
+                if (I==Focus) PryorsPrompt::Action(B,PC,Points[I]+Lift,Names[I]);
+                else
+                {
+                    FVector2D At;
+                    if (PC.ProjectWorldLocationToScreen(Points[I]+Lift,At,true))
+                        Label(PryorsText::Show(Names[I]),At.X/B.Scale,At.Y/B.Scale,15,Light,220,true);
+                }
+            }
+        }
+        else
+        {
+            auto Target=[&](FVector Point,const TCHAR* Name,const TCHAR* Action,bool Near)
+            {
+                if (Near) { PryorsPrompt::Action(B,PC,Point,Action); return; }
+                FVector2D At;
+                const int32 M=FMath::RoundToInt(FVector::Dist2D(Point,P.GetActorLocation())*.01);
+                if (PC.ProjectWorldLocationToScreen(Point,At,true))
+                    Label(FString::Printf(TEXT("%s   %d m"),*PryorsText::Show(Name),M),At.X/B.Scale,At.Y/B.Scale,14,Light,200,true);
+            };
+            Target(PryorsFFAScene::Safe+Lift,TEXT("Safe"),TEXT("Deposit cash"),Focus==PryorsArena::Deposit);
+            for (const FVector& Buyer:PryorsFFAScene::Buyers)
+                Target(Buyer+Lift,TEXT("Buyer"),TEXT("Sell goods"),Focus==PryorsArena::Sell && FVector::Dist2D(Buyer,P.GetActorLocation())<230);
+            if (const int32 I=PryorsArena::Spot(P); Focus==PryorsArena::Loot && I!=INDEX_NONE)
+                PryorsPrompt::Action(B,PC,PryorsFFAScene::LootSpots[I]+FVector(0,0,45),TEXT("Take goods"));
+        }
+        Label(FString::Printf(TEXT("%s   %d     %s   %d / 1 000 000"),*PryorsText::Show(TEXT("Cash")),
+            PryorsFieldGrid::Units(PC.SeizablePack(),PryorsFieldGrid::Cash),*PryorsText::Show(TEXT("Safe")),P.ArenaBank),24,160,15,Light,420);
+        const float Ratio=float(P.KOs)/FMath::Max(1,P.ArenaDeaths);
+        Label(FString::Printf(TEXT("FFA   %d / %d    K/D %.2f"),P.KOs,P.ArenaDeaths,Ratio),24,110,16,Light,280);
+        if (P.GetWorld()->GetNetMode()==NM_ListenServer && GS.PlayerArray.Num()==1)
+        {
+            const auto& Addresses=PryorsAlpha::HostAddresses();
+            if (!Addresses.IsEmpty()) Label(FString::Printf(TEXT("%s:%d"),*Addresses[0],P.GetWorld()->URL.Port),24,135,15,Light,270);
+        }
+        return;
+    }
     if (Shop.bLab)
     {
         const FHUDShapes UI{{{B.HUD,B.Canvas,B.Scale},B.MapAtlas}};

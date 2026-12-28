@@ -38,7 +38,7 @@ namespace MenuScene
     const FVector Over(261,-170,196),Chart(346.2,-180,78);
     constexpr double OverAngle=55.8;
     // World map tags of the level, in the order of PryorsWorldMap::EPlace.
-    const TCHAR* const PlaceTags[]={TEXT("MapTwin"),TEXT("MapMarina"),TEXT("MapHome"),TEXT("MapTestZone")};
+    const TCHAR* const PlaceTags[]={TEXT("MapTwin"),TEXT("MapMarina"),TEXT("MapHome"),TEXT("MapTestZone"),TEXT("MapFFA")};
     static_assert(UE_ARRAY_COUNT(PlaceTags)==PryorsWorldMap::PlaceCount);
 
     // The phone: over the desk, then over the notepad. Approved on 2026-12-22.
@@ -347,6 +347,7 @@ void APryorsMenuScene::Show(bool bShow)
     bShown=bShow;
     auto* Player=GetWorld()->GetFirstPlayerController();
     if (Rig) Rig->SetVisibility(bShow,true);
+    if (FFAPin) FFAPin->SetVisibility(bShow);
     for (UStaticMeshComponent* Item : Held) if (Item) Item->SetVisibility(bShow);
     if (bShow)
     {
@@ -731,6 +732,7 @@ void APryorsMenuScene::Tick(float Dt)
         GuildPart.SetNum(UE_ARRAY_COUNT(MenuScene::GuildParts));
         GuildKey.SetNum(UE_ARRAY_COUNT(MenuScene::GuildKeys));
         UMaterialInstanceDynamic* Ink=nullptr;
+        bool bHasFFA=false;
         for (AActor* Item : Level->GetLoadedLevel()->Actors)
         {
             if (auto* Lens=Cast<ACameraActor>(Item)) Camera=Lens;
@@ -739,6 +741,7 @@ void APryorsMenuScene::Tick(float Dt)
                 if (Item->ActorHasTag(MenuScene::PlaceTags[I]))
                 {
                     Places[I]=Item->GetActorLocation()-MenuScene::Origin;
+                    if (I==PryorsWorldMap::FFA) bHasFFA=true;
                     if (I==PryorsWorldMap::Marina && !PryorsMaps::bMarinaOpen) Item->SetActorHiddenInGame(true);
                 }
             for (int32 I=0;I<PryorsPhone::PointCount;++I)
@@ -783,11 +786,36 @@ void APryorsMenuScene::Tick(float Dt)
             // The point lights are only the faint fill of the room and stay.
             else if (Light->GetLightType()==LightType_Spot || Light->GetLightType()==LightType_Rect) Room.Add(Lamp());
         }
+        // Existing MenuBasement levels predate the fifth round. Use the same position as world_map().
+        if (!bHasFFA)
+        {
+            Places[PryorsWorldMap::FFA]=FVector(345.062,-163.132,78.2);
+            FFAPin=Thing(TEXT("Art/Menu/Drum/SM_Bullet"),true);
+        }
         bReady=Camera!=nullptr;
         // Not on screen yet: the set must not light the opening.
         bShown=true;
         Show(false);
         Furnish();
+    }
+    // Seat both a new pin and one already present when Live Coding updates the scene.
+    // The map generator specifies the longest dimension in centimetres, not a scale.
+    static const FName Seated(TEXT("MapFFASeated"));
+    if (FFAPin && !FFAPin->ComponentHasTag(Seated) && FFAPin->GetStaticMesh())
+    {
+        const FBox Bounds=FFAPin->GetStaticMesh()->GetBoundingBox();
+        const double Length=Bounds.GetSize().GetMax();
+        if (Length>UE_SMALL_NUMBER)
+        {
+            FTransform Pin(FRotator(90,0,0),FVector::ZeroVector,FVector(3.3/Length));
+            const FBox Upright=Bounds.TransformBy(Pin);
+            const FVector Base(Upright.GetCenter().X,Upright.GetCenter().Y,Upright.Min.Z);
+            Pin.SetTranslation(Places[PryorsWorldMap::FFA]-Base);
+            FFAPin->SetRelativeTransform(Pin);
+            FFAPin->ComponentTags.Add(Seated);
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP FFA pin height=%.3f base=%.3f"),
+                Upright.GetSize().Z,Pin.GetTranslation().Z+Upright.Min.Z);
+        }
     }
     if (!Camera || !bShown) return;
     // Over the bench the character is behind the camera: it rests and costs nothing.

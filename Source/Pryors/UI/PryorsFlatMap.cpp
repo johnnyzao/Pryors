@@ -27,7 +27,7 @@ namespace
     constexpr const TCHAR* PipasPath=TEXT("/Game/Pryors/Art/Menu/Travel/T_PipasV4.T_PipasV4");
     constexpr const TCHAR* PortoPath=TEXT("/Game/Pryors/Art/Menu/Travel/T_PortoV4.T_PortoV4");
     // Pixel centres of the basement pins in the 1280 by 720 reference frame.
-    const FVector2D Pins[]={{1051,416},{1096,361},{690,280},{854,494}};
+    const FVector2D Pins[]={{1051,416},{1096,361},{690,280},{854,494},{771,372}};
     static_assert(UE_ARRAY_COUNT(Pins)==PryorsWorldMap::PlaceCount);
     const FLinearColor Glow(1.f,.86f,.62f);
     constexpr float PoolWide=142,PoolHigh=102;
@@ -235,7 +235,7 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
         else if (Map.Entering!=INDEX_NONE)
         {
             Caption=Map.Entering==Home ? TEXT("Entering base") : Map.Entering==TestZone ? TEXT("Entering TestZone") :
-                Map.Entering==Marina ? TEXT("Entering the Marina") : TEXT("Entering Porto");
+                Map.Entering==FFA ? TEXT("Entering FFA") : Map.Entering==Marina ? TEXT("Entering the Marina") : TEXT("Entering Porto");
             if (Map.bSent && !Map.Address.IsEmpty()) Caption=TEXT("Connecting to the city…");
         }
         const bool bDeparting=bFinding || Map.Entering!=INDEX_NONE;
@@ -257,7 +257,7 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
         const TCHAR* Tip=!bDeparting ? TEXT("Use the wheel to zoom. Hold the right mouse button to move the map.") :
             bPorto ? TEXT("Drive out of Pipas to bring your car into the city.") :
             Map.Focus==Home ? TEXT("Keep spare gear in your home storage.") :
-            TEXT("Practice does not affect your vault.");
+            Map.Focus==FFA ? TEXT("After a death, you can reuse your last kit.") : TEXT("Practice does not affect your vault.");
         constexpr float Left=64,Wide=1152,Track=632;
         const float LabelWidth=FMath::Min(500.f,PryorsMenuPen::FPen::Width(Caption,32,PryorsType::EFace::Name));
         P.Gothic(Left+Wide-LabelWidth,598,32,Caption,Bone,500,false,true);
@@ -298,13 +298,20 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
         const float Power=(bSelected ? A : 0.f)*FMath::Min(1.f,Strike(Map.Since));
         Pool(P,Brush,Size,Pan,Map.Spot[Map.Focus],FLinearColor(2.35f,2.18f,1.9f),Power,true);
         Pool(P,*FCoreStyle::Get().GetBrush("WhiteBrush"),Size,Pan,Map.Spot[Map.Focus],Glow,.56f*Power,false);
+        // The original still has four destinations. Reuse its upright round over the fifth spot.
+        FSlateBrush Round=Brush;
+        Round.SetUVRegion(FBox2f(FVector2f(686.f/1280,266.f/720),FVector2f(694.f/1280,288.f/720)));
+        const FVector2D At=Map.Spot[FFA];
+        FSlateDrawElement::MakeBox(Out,++Layer,P.At(At.X-4*Scale,At.Y-14*Scale,8*Scale,22*Scale),&Round,ESlateDrawEffect::None,
+            FLinearColor(Rest,Rest,Rest,Opacity));
     }
     if (bSelected && !bClosing && Map.Search==ESearch::Calm && Map.Entering==INDEX_NONE)
     {
         const TCHAR* Detail=Map.Focus==Home ? TEXT("Private base") :
+            Map.Focus==FFA ? TEXT("Free for all") :
             Map.Focus==TestZone ? TEXT("Free practice") :
             Map.bOnline ? TEXT("Online city") : TEXT("Offline city");
-        const TCHAR* Destination=Map.Focus==Home ? TEXT("My Base") : Map.Focus==TestZone ? TEXT("TestZone") :
+        const TCHAR* Destination=Map.Focus==FFA ? TEXT("FFA") : Map.Focus==Home ? TEXT("My Base") : Map.Focus==TestZone ? TEXT("TestZone") :
             Map.Focus==Marina ? TEXT("Marina") : TEXT("Porto");
         P.Gothic(640,604,26,Destination,PryorsInk::Bone,370,true,true);
         FString Info=Detail;
@@ -346,7 +353,7 @@ void UPryorsFlatMap::Press(const FKey& Key)
     }
     const bool bMove=Key==EKeys::Left || Key==EKeys::Right || Key==EKeys::Up || Key==EKeys::Down || Key==EKeys::Tab;
     if (!bMove && Key!=EKeys::One && Key!=EKeys::NumPadOne && Key!=EKeys::Three && Key!=EKeys::NumPadThree &&
-        Key!=EKeys::Four && Key!=EKeys::NumPadFour &&
+        Key!=EKeys::Four && Key!=EKeys::NumPadFour && Key!=EKeys::Five && Key!=EKeys::NumPadFive &&
         !((Key==EKeys::Two || Key==EKeys::NumPadTwo) && PryorsWorldMap::Shown(PryorsWorldMap::Marina))) return;
     if (bSelected || !bMove) PryorsWorldMap::Key(Map,Key);
     bSelected=true;

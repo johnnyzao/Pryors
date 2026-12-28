@@ -1,4 +1,5 @@
 #include "PryorsBlockShop.h"
+#include "PryorsArena.h"
 #include "PryorsKoukiWorkshop.h"
 #include "PryorsCombatKits.h"
 #include "PryorsInteraction.h"
@@ -202,6 +203,15 @@ int32 FPryorsBlockShop::SkinOn(int32 CarRow) const
 
 void FPryorsBlockShop::BuyCar(APryorsPlayerController& PC)
 {
+    if (PryorsArena::Active(PC.GetWorld()))
+    {
+        if (Row>=0 && Row<APryorsCar::GarageCount)
+        {
+            SetView(PC,EView::Closed);
+            PC.ServerArena(PryorsArena::Drive,APryorsCar::GarageCars[Row]);
+        }
+        return;
+    }
     if (!PC.AdminMode() || !bLab || Row<0 || Row>=APryorsCar::GarageCount) return;
     const int32 Model=APryorsCar::GarageCars[Row];
     const bool bShowroom=View==EView::Showroom;
@@ -440,7 +450,8 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         if (!P) return true;
         if (Key==EKeys::Escape)
         {
-            if (!Teams && PryorsAlpha::Active(PC.GetWorld())) OpenTeams(PC);
+            if (PryorsArena::Active(PC.GetWorld())) SetView(PC,EView::Closed);
+            else if (!Teams && PryorsAlpha::Active(PC.GetWorld())) OpenTeams(PC);
         }
         else if (Key==EKeys::Down || Key==EKeys::MouseScrollDown || Key==EKeys::Right)
             Row=(Row+1)%Count;
@@ -464,6 +475,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
                 }
                 else OpenKits(PC);
             }
+            else if (PryorsArena::Active(PC.GetWorld())) PC.ServerArena(PryorsArena::Kit,Row);
             else if (PC.bChoosingReturn)
             {
                 PC.RoomKit=Row;
@@ -479,7 +491,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
         if (Open()) { SetView(PC,EView::Closed); return true; }
         return false;
     }
-    if (bLab && PC.AdminMode())
+    if (bLab && (PC.AdminMode() || (PryorsArena::Active(PC.GetWorld()) && View==EView::Cars)))
     {
         if (!Open() && AtCars(*P) && PryorsKeys::Is(EPryorsAction::Use,Key))
         {
@@ -662,16 +674,17 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     Out.Row=Row;
     if (View==EView::Cars)
     {
-        Out.Hints.Add({TEXT("Enter"),TEXT("Spawn")});
+        const bool bArena=PryorsArena::Active(PC.GetWorld());
+        Out.Hints.Add({TEXT("Enter"),bArena ? TEXT("Enter with car") : TEXT("Spawn")});
         if (Row>=0 && Row<APryorsCar::GarageCount) PryorsFleetMeshes::PrepareGarageCar(APryorsCar::GarageCars[Row]);
         Out.Title=TEXT("Choose a car");
-        Out.Corner=TEXT("TestZone");
-        Out.Note=TEXT("Delivered to the first free spot.");
+        Out.Corner=bArena ? TEXT("FFA") : TEXT("TestZone");
+        Out.Note=bArena ? TEXT("Enter with car") : TEXT("Delivered to the first free spot.");
         static const TCHAR* Models[]={TEXT("Sports car"),TEXT("Motorcycle"),TEXT("Motorcycle"),TEXT("SUV"),TEXT("Hot hatch"),TEXT("Sedan"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Sports car"),TEXT("Van"),TEXT("Pickup")};
         static_assert(UE_ARRAY_COUNT(Models)==APryorsCar::GarageCount);
         for (int32 I:APryorsCar::GarageCars)
             Out.Cards.Add({PryorsStudio::Car(I+1),APryorsCar::FleetName(I),Models[I-APryorsCar::FirstGarageCar]});
-        Out.Action=[](int32) { return FString(TEXT("Spawn")); };
+        Out.Action=[bArena](int32) { return FString(bArena ? TEXT("Enter with car") : TEXT("Spawn")); };
         Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
         return;
     }

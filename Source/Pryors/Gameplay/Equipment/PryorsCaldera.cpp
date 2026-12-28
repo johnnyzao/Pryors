@@ -1,4 +1,5 @@
 #include "PryorsCaldera.h"
+#include "PryorsArena.h"
 #include "PryorsArc.h"
 #include "PryorsContact.h"
 #include "PryorsSfx.h"
@@ -432,7 +433,7 @@ void APryorsCharacter::ServerHoldUtility_Implementation(uint8 Slot)
     if (WindingUp()) return;
     if (!APryorsGameState::Peaceful(GetWorld()) && Slot && Slot==Utility && Caldera::IsActive(Slot-1) && Eligible(*this) && UtilityHandReady())
     {
-        if (!HoldingThrow()) HoldStarted=Clock();
+        if (PryorsArena::Protected(*this) || !HoldingThrow()) HoldStarted=Clock();
         HeldUtility=Slot;
         UpdateFacing();
     }
@@ -446,7 +447,7 @@ void APryorsCharacter::ServerHoldUtility_Implementation(uint8 Slot)
 void APryorsCharacter::ServerCast_Implementation(uint8 Slot)
 {
     const double Now=Clock();
-    if (!HoldingThrow() || Slot!=HeldUtility || WindingUp() || APryorsGameState::Peaceful(GetWorld())) return;
+    if (PryorsArena::Protected(*this) || !HoldingThrow() || Slot!=HeldUtility || WindingUp() || APryorsGameState::Peaceful(GetWorld())) return;
     HeldUtility=0;
     ForceNetUpdate();
     if (!Caldera::IsActive(Slot-1) || Utility!=Slot || !Eligible(*this) || Now<EquipUntil) return;
@@ -459,7 +460,7 @@ void APryorsCharacter::ServerCast_Implementation(uint8 Slot)
 }
 void APryorsCharacter::ReleaseUtility(uint8 Slot)
 {
-    if (APryorsGameState::Peaceful(GetWorld())) return;
+    if (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)) return;
     const double Now=Clock();
     FActorSpawnParameters Args;
     Args.Instigator=this;

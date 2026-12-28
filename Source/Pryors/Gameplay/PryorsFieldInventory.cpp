@@ -1,3 +1,4 @@
+#include "PryorsArena.h"
 #include "PryorsConnection.h"
 #include "PryorsHomeMode.h"
 #include "PryorsProgress.h"
@@ -1582,7 +1583,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         {
             if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
         }
-        else Statement(Wallet.Encode(),-2,0);
+        else if (!PryorsArena::Active(GetWorld())) Statement(Wallet.Encode(),-2,0);
     }
     const auto LoseMount=[bDeath,bDrop](const FPryorsFieldItem& Item)
     {

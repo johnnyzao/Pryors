@@ -1,4 +1,5 @@
 #include "PryorsAlpha.h"
+#include "PryorsArena.h"
 #include "PryorsCombatKits.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
@@ -55,6 +56,7 @@ TArray<const APryorsPlayerState*> PryorsAlpha::Members(const UWorld* World,int32
 
 void PryorsAlpha::JoinTeam(const UWorld& World,APryorsPlayerState& Player,int32 Choice)
 {
+    if (PryorsArena::Active(&World) && Choice!=SoloChoice) return;
     if (Choice<0 || Choice>SoloChoice) return;
     int32 Team=FirstTeam+Choice;
     if (Choice==SoloChoice)
@@ -74,6 +76,7 @@ void PryorsAlpha::JoinTeam(const UWorld& World,APryorsPlayerState& Player,int32 
 
 bool PryorsAlpha::SameTeam(const APryorsCharacter& A,const APryorsCharacter& B)
 {
+    if (PryorsArena::Active(A.GetWorld())) return &A==&B;
     if (!Active(A.GetWorld())) return A.East()==B.East();
     const auto* Mine=A.GetPlayerState<APryorsPlayerState>();
     const auto* Theirs=B.GetPlayerState<APryorsPlayerState>();
@@ -157,6 +160,7 @@ void APryorsPlayerController::ServerChooseReturn_Implementation(int32 Kit)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     auto* Mode=GetWorld()->GetAuthGameMode<APryorsGameMode>();
+    if (PryorsArena::Active(GetWorld())) return;
     const bool bReturn=bAwaitingReturn && Runner && Runner->Out();
     if ((!bReturn && !bArrivalChoice) || !Runner || !Mode || !PryorsAlpha::Equips(GetWorld()) ||
         Kit<0 || Kit>=PryorsCombatKits::Count) return;

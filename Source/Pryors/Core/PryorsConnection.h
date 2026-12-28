@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "PryorsKeys.h"
+#include "PryorsFFA.h"
 #include "PryorsSettingsPanel.h"
 #include "GameFramework/PlayerController.h"
 #include "Subsystems/GameInstanceSubsystem.h"
@@ -308,6 +309,9 @@ public:
     UFUNCTION(Client,Reliable) void ClientLobbyMap();
     // The map was put away without a trip: back to the yard.
     UFUNCTION(Server,Reliable) void ServerLobbyReturn();
+    PryorsFFA::FLife ArenaLife;
+    UFUNCTION(Server,Reliable) void ServerArena(int32 Action,int32 Selection);
+    UFUNCTION(Client,Reliable) void ClientArenaKit(int32 Selection);
     bool bRoomOpen=false;
     int32 RoomRow=0,RoomKit=INDEX_NONE;
     // Server: the player is choosing, after an elimination or on arrival in a room.

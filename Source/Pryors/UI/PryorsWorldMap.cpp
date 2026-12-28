@@ -20,6 +20,7 @@ namespace
         {TEXT("Marina"), TEXT("Entering the Marina"), EResult::EnterMarina},
         {TEXT("My Base"), TEXT("Entering base"), EResult::EnterHome},
         {TEXT("TestZone"), TEXT("Entering TestZone"), EResult::EnterTestZone},
+        {TEXT("FFA"), TEXT("Entering FFA"), EResult::EnterFFA},
     };
 
     constexpr float Edge = PryorsMenu::Edge, EscMid = 676, NameDrop = 31, NamePx = 14.6f, SaysDrop = 48, AgainDrop = 67, Patience = 12;
@@ -233,6 +234,7 @@ EResult Key(FMap& M, const FKey& K)
     else if (K == EKeys::Two || K == EKeys::NumPadTwo) Choose(M, 1);
     else if (K == EKeys::Three || K == EKeys::NumPadThree) Choose(M, 2);
     else if (K == EKeys::Four || K == EKeys::NumPadFour) Choose(M, 3);
+    else if (K == EKeys::Five || K == EKeys::NumPadFive) Choose(M, FFA);
     else if (!M.There()) return EResult::None;
     else if (K == EKeys::Tab) Choose(M, Next(M.Focus, 1));
     else if (K == EKeys::Right) Choose(M, Towards(M, {1, 0}));

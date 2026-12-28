@@ -200,7 +200,7 @@ uint8 APryorsMarket::Kind(int32 Slot)
 bool APryorsMarket::CanReach(const APryorsCharacter& Runner,int32 Slot) const
 {
     using namespace PryorsMarketPlan;
-    if (Slot<0 || Slot>=Capacity() || !Taken.IsValidIndex(Slot/8) || (Taken[Slot/8]&(1<<(Slot%8))) ||
+    if (!GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) || Slot<0 || Slot>=Capacity() || !Taken.IsValidIndex(Slot/8) || (Taken[Slot/8]&(1<<(Slot%8))) ||
         !Runner.OnFootNow() || Runner.HasCase() || Runner.Consuming || Runner.UseStart>0 ||
         Runner.UnlockEnd>Runner.Clock()) return false;
     const auto& D=Displays[Plan().Units[Slot].Display];

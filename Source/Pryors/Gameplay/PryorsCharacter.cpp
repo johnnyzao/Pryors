@@ -1,4 +1,5 @@
 #include "PryorsCharacter.h"
+#include "PryorsArena.h"
 #include "PryorsLootReveal.h"
 #include "PryorsBlockShop.h"
 #include "PryorsBlock.h"
@@ -67,7 +68,7 @@ void APryorsCharacter::JumpLanding_Implementation(FVector_NetQuantize10 At,float
 
 void APryorsCharacter::ApplyImpactLoss(int32 Loss)
 {
-    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0 || APryorsGameState::Peaceful(GetWorld())) return;
+    if (!HasAuthority() || Loss <= 0 || !OnFootNow() || HP <= 0 || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
     auto* Mode = GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Mode) return;
     ApplyEffectiveDamage(FMath::Max(0, EffectiveHealth() - Loss),Armor);
@@ -496,7 +497,7 @@ void APryorsCharacter::StartFire()
         return;
     }
     // The trigger does nothing in the lobby, with a weapon or a grenade.
-    if (APryorsGameState::Peaceful(GetWorld()))
+    if ((APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)))
     {
         if (auto* Player=Cast<APryorsPlayerController>(Controller); Player && OnFootNow() && GetWorld()->GetTimeSeconds()>=Player->MessageUntil)
             Player->CityNotice(TEXT("No shooting here"),true);
@@ -565,7 +566,7 @@ bool APryorsCharacter::UtilityHandReady() const
 }
 void APryorsCharacter::PrepareThrow()
 {
-    if (!UtilityHandReady() || APryorsGameState::Peaceful(GetWorld())) return;
+    if (!UtilityHandReady() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
     PreparedUtility=Utility;
     UpdateFacing();
     if (!HasAuthority()) ServerPrepareThrow(Utility);
@@ -1022,7 +1023,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
-    const bool bTriggerBlocked=APryorsGameState::Peaceful(GetWorld()) || (PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
+    const bool bTriggerBlocked=(APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)) || (PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
         PryorsTrade::Wear(Consuming) || (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=PryorsFps::ShotHold))
@@ -1146,7 +1147,7 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
 
 void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
-    if (LockerMoving() || APryorsGameState::Peaceful(GetWorld())) return;
+    if (LockerMoving() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
     if (const auto* Carrier=Cast<APryorsPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();

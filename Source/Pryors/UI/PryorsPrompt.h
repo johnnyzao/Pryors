@@ -111,13 +111,13 @@ namespace PryorsPrompt
     }
 
     // Key held for an action, with its stroke. Draws from X and returns the width; without bDraw it only measures.
-    inline float Held(const FHUDPen& B,float X,float Y,const FString& Key,const FString& What,bool bDraw)
+    inline float Held(const FHUDPen& B,float X,float Y,const FString& Key,const FString& What,bool bDraw,bool bHold=true)
     {
         constexpr float Px=20,High=Px*1.6f;
         const float Cap=FMath::Max(High,Wide(B,Key,Px)+Px*.7f);
         if (bDraw)
         {
-            PryorsKeyArt::Key(B,X,Y,Cap,High,Px,Key,1,true);
+            PryorsKeyArt::Key(B,X,Y,Cap,High,Px,Key,1,bHold);
             Ink(B,What,X+Cap+10,Y,Px,PryorsInk::Bone);
         }
         return Cap+10+Wide(B,What,Px);
