@@ -39,7 +39,7 @@ public:
     int32 LastProfile=0;
     int32 LastGarageCar=0; // APryorsCar::DefaultCar until the player picks one
     int32 LastGarageCoat=0;
-    // Drawing each car wears, chosen by the player and kept on this machine. Zero shows the colour.
+    // Drawing each car wears, chosen in the Collection and kept on this machine. Zero shows the colour.
     static int32 CarSkin(int32 Variant);
     static void WearCarSkin(int32 Variant,int32 Skin);
     // The last visit was an Alpha-Tester room, so a lost connection selects TestZone.

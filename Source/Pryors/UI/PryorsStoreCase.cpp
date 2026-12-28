@@ -655,7 +655,7 @@ void FCase::Cue(const TCHAR* Sound,float Wait)
     Cues.Add({Sound,Take,Wait});
 }
 
-void Open(FCase& C,int32 Finish,bool bAtOnce)
+void Open(FCase& C,int32 Finish,bool bAtOnce,int32 Tab)
 {
     const FView Was=C.View;
     const auto Pad=C.Pad;
@@ -668,6 +668,8 @@ void Open(FCase& C,int32 Finish,bool bAtOnce)
     C.Pad=Pad ? Pad : TSharedPtr<FPad>(MakePad());
     C.bOpen=true;
     C.Finish=FMath::Clamp(Finish,0,CosmeticCount-1);
+    if (Tab==TabOffers) { C.Tab=TabOffers; C.Offer=0; }
+    if (Tab==TabCollection) SetTab(C,TabCollection);
     if (bAtOnce) { C.View.Fly=Length; C.View.Clock=LidTo; C.Rows=0; }
 }
 

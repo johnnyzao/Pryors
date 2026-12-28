@@ -13,7 +13,7 @@ Approved by the player on 22 December 2026. The main menu shows the player's own
 - **Map.** PLAY takes the camera across the basement to a paper map on the wall bench. See [World map](#world-map--table).
 - **Music.** One theme for the opening and every page, [Guitarra](../../Assets/Interface/Menu/Music/README.md), with its own **Music** volume. Never in a match, the city or My Base. The sounds of the menu sit beside it, not above it.
 - **Sound.** Every page is the same basement: one background, `Cave_Room`, that only steps back a little inside a page. Every 22 to 48 seconds the building is heard above. No other places, no hiss and no camera whoosh. Sources in [the sound folder](../../Assets/Interface/Menu/Basement/Audio/README.md).
-- **Data.** Only what exists. The phone and the police file entered the bar with their data. Newspaper and Shelf enter when the game has theirs. See [The four pages](#the-four-pages--light-recipe).
+- **Data.** Only what exists. The phone and the police file entered the bar with their data. The newspaper uses the online cash ranking. See [The four pages](#the-four-pages--light-recipe).
 - **Weight.** The player's rule on 22 December 2026: the menu must be light. See the same section.
 
 ## How it is made
@@ -29,13 +29,55 @@ The motion is solved separately for Raven, Hush and the older men, because the h
 
 Review with `-PryorsBasementProbe=<folder>` on `/Game/Pryors/Maps/Menu -game`: it saves the five scenes and each page, writes the frame times to the log and closes. `-StreetSex=0` and `-StreetSex=1` pick the body.
 
+# Short menu · PLAY enters the basement
+
+## Selected layout · Workbench
+
+On 26 December 2026 the player chose **3 · Workbench** from the five main menu layouts in `output/menu-studio/index.html`. The reference capture is `output/menu-studio-comparison/1366-3.jpg`. Keep the approved PRYORS lettering and PLAY together. Group the Wardrobe portrait, Season Pass and Collection as three photographs on the workbench, with Settings and Quit separate. Keep MAP off the main menu. PLAY enters the basement.
+
+This choice covers the main menu layout only. The comparison controls belong to the preview. The selection does not approve pass rewards, prices or purchases. Workbench is the default in Unreal. The portrait opens the existing dressing room. Season Pass flies to the store case and selects the pass. The approved Collection study in `output/collection-workbench/index.html` replaces the inventory grid with a physical bench and an adjacent garage. The camera travels between Weapons (9), Garage (9) and Equipment (4). These are display models only. Leave purchases, ownership and finishes in the existing store case. Administrator access never filters the catalogue. PLAY pushes the camera forward, fades out over the character swap and settles behind the walker over 1.3 seconds. Settings retains its wall transition. The ringing phone remains beside PLAY. The Development gallery test covers all three photographs, Settings, their return paths and walking into the basement. Captures are in `output/native-collection/verified/`.
+
+### Collection controls
+
+Click a section or use Q/E to travel. Use the arrows, A/D or the markers to select an object. Drag to turn it, scroll to zoom, press Enter to inspect or put it back and R to restore the initial view. Escape puts the object back before returning to Workbench. Each section remembers its selection until the player leaves Collection. The camera, objects and lights belong to that visit.
+
+## Earlier short menu · 25 December
+
+Ordered by the player on 25 December 2026: a cleaner menu with only what matters and one button that enters the basement. He asked for it to be chosen and built without waiting, so the look is **not approved and not yet seen in the game**. Proposals in `.runtime/previews/pryors-menu-03`; this is number 1.
+
+- **Way back.** One value: `Pryors.FullMenu` in `Config/DefaultEngine.ini`. `0` is the short menu, `1` is the bar with nine words described above, exactly as it was. No build is needed, only to open the game again.
+- **PLAY.** A large slanted button in the lower left corner, under the name, and the first choice when the menu opens. It enters the basement on foot through the same short black as a movement key.
+- **Four words at the top.** MAP, STORE, SETTINGS and QUIT. MAP is the quick way to the city: it does what PLAY does in the bar.
+- **Inside the basement.** Phone, police file, shelf, wardrobe and guild cabinet are only objects there, next to the map, the store and the settings. The map key of a match, `M` by default, opens the map from anywhere in the room.
+- **Phone.** While it rings, "Ksum is calling" stands beside PLAY with the blinking lamp and picks up the phone page at once. Otherwise there is nothing.
+- **Store tag.** A paper tag in the lower right corner with one finish of the catalogue the player does not have, another on each entry. It opens the case at that finish. No price, countdown or window, and no tag when the player has all of them.
+- **Without the basement.** If its level is missing, the bar with nine words appears by itself, so no page is ever out of reach.
+
+Code in `Source/Pryors/UI/PryorsMenuShort.cpp`. The sounds are the approved ones.
+
+# On foot · Dark basement
+
+The look was approved by the player in Blender pictures on 25 December 2026, first the dark room and then its models (`.runtime/previews/pryors-cave-sala-03`). The player saw the room in the game the same day and accepted it. The frame time and the packaged game are untested.
+
+- **Seated first.** The menu opens as before, with its bar. A movement key stands the player up through a short black. `Esc` sits down again, and the bar with QUIT comes back.
+- **Walking.** Third person, the camera, pace, gait and footsteps of a match, with empty hands. Alone and local: nothing goes to a server.
+- **Objects.** `E` opens the same approved page as the word in the bar: phone, map, shelf, settings panel, guild cabinet, wardrobe, police file and store case. Closing the page returns to walking.
+- **Door.** The way out. Until there is a lobby it does what PLAY does: it opens the map.
+- **Style.** Blue-grey concrete with damp, repairs and pipes, dark ceiling, green shades with warm pools, orange steel door, patterned dark red rug, lived-in furniture. Never brighten it.
+- **Weight.** About 23 400 triangles and 40 pieces for the room and its furniture, with four texture sheets. The room carries its own light in one small picture. Fifteen lamps without shadows light the furniture and the body, and only while on foot. The seated picture does not change.
+- **Lamps of the pages.** Approved on 25 December 2026 (`.runtime/previews/pryors-cave-luzes-01`), not yet seen in the game. The police file has a short arm on the wall; the store case, the shelf, the settings panel, the guild cabinet and the wardrobe have a lamp on a pipe from the ceiling. The phone and the map keep their green shades. Each new lamp stands where the light of its page comes from, so opening the page on foot passes from one light to the other without going out, and without the click of the lamp. From the seated menu nothing changes.
+- **Pages.** The vice, the pencils, the tool board and the stool leave while a page is open, so its picture stays as approved.
+
+`MenuBasement` stays as it is. `Source/Pryors/UI/PryorsCave.h/.cpp` builds the room of [Assets/Environments/Cave](../../Assets/Environments/Cave/README.md) while the game runs, with plain boxes for the feet and the camera. On foot, `APryorsMenuScene::Strip` hides the walls, benches and shelf of the level. `PryorsGalleryCave.cpp` holds the keys. `python Tests/cave_page.py` checks without the game that the room is closed and every object can be reached.
+
 # World map · Table
 
 Approved by the player on 22 December 2026, chosen from five proposals. It replaces the map that opened through the barrel.
 
 - **Move.** One shot of 1.8 seconds, from the character to the bench under the electrical panel. The bar leaves by the top. The lamp over the bench strikes on the way. The second lamp lights the destination. **Esc** goes back the same way, a little faster, also half way. **Enter** during the shot skips it.
 - **Bench.** A paper map with a standing round on each destination. The lamp follows the choice.
-- **Choosing.** Only on the map, at the player's request on 22 December 2026: no title, list or description. The mouse lights the nearest destination and a click enters. The arrows go to the destination that lies that way, the keys `1` to `4` are Porto/Gaia, Marina, My Base and TestZone, and **Enter** confirms. Each name sits under its round, in dark ink where the paper is lit. Only **Esc · Back** stays in the corner.
+- **Choosing.** Only on the map, at the player's request on 22 December 2026: no title, list or description. The mouse lights the nearest destination and a click enters. The arrows go to the destination that lies that way, the keys `1` to `4` are Porto/Gaia, Marina (on [standby](../Future/Marina/README.md), not shown since 25 December 2026), My Base and TestZone, and **Enter** confirms. Each name sits under its round, in dark ink where the paper is lit. Only **Esc · Back** stays in the corner.
+- **Finding a place.** Online, the choice of a city first asks for a server. The other names go away, a red pencil goes round the destination and **Esc** cancels. If the city is full or does not answer, a red cross marks it, the reason is written under the name and **Enter** tries again. No address and no list are ever shown. Path decided by the player on 25 December 2026 from a preview (`.runtime/previews/pryors-servidor-01`), not seen in the game yet.
 - **Entering.** The other lights go out, the camera falls towards the destination and the picture goes black.
 - **Weight.** The character rests while the map is on screen. The two lamps are off in the menu.
 
@@ -66,7 +108,6 @@ Phone, Newspaper, Police File and Shelf were approved as playable previews on 22
 |---|---|
 | Phone | In the game, see [Phone](#phone--ksum). It still waits for the other contacts and for the first reward |
 | Newspaper | The city newspaper on the police bench. The most wanted player leads the cover with a police portrait, name and money below it. The masthead, Most wanted and Top 10 use Grenze Gotisch. The running ink and brush masks, red pencil line and placement are approved. Only the newspaper portrait uses black and white halftone dots at 45 degrees. The police file stays in colour. The ten largest positive wallets are printed with their balances, with a red pencil line under the reader. No sample players or invented reports. See [Most wanted](../Progress-Server.md#most-wanted-by-cash-balance) |
-| Newspaper | The week's results of the server, and its front page |
 | Police File | In the game, see [Police File](#police-file) |
 | Shelf | In the game, see [Shelf](#shelf). |
 
@@ -77,9 +118,11 @@ Written on 22 December 2026 from the approved preview. **Not yet seen, heard or 
 - **Trust, never levels.** Trust is pencil marks on Ksum's page. A finished job gives two, a failed one takes two and never below zero. Refusing or cancelling is free. The most is 30.
 - **Calls.** Ksum calls with the result of a job or with the next one. In the menu the phone rings low every 15 seconds and a white light blinks beside its word. His three jobs are First Night, Quiet Hands and Shopping List, which the city already had. A refused, cancelled or failed job goes to the end of the list. A finished job does not come back.
 - **In the city.** A job taken on the phone starts by itself when the player is a thief and free to work. If there is no target it tries again every 20 seconds. Only the server says how a job ended. Disconnecting, going home or losing the target to somebody else changes nothing. His jobs count too when they start from the local map.
+- **Voice.** Every call has the voice **Silas**, chosen by the user on 24 December 2026, in English with subtitles in both languages that follow it. The music steps back while he speaks and **Space** stops him.
+- **The police file.** Online only. He calls once each time the wharf starts to keep more (10%, 20%, 35%) and once when the file can be stolen from the station, after any news and before the next job. The share stays at the top of his page with the one before struck out. The file has the last line while it is at the station. A new file starts again from zero. Rules in [Burning the file](../Wipe.md#heat-example-values).
 - **Saved** in `Saved/SaveGames/Trust-v1.txt`, apart from the vault, whose format did not change. The file is on the player's computer: **nothing in the city may depend on trust until the server checks it.** Automatic runs keep it in memory.
-- **Left out.** The preview promised an MX7 at five marks. No shop in the city sells weapons yet, so the page promises nothing. Ksum has no voice yet, only subtitles.
-- **Weight.** 8 186 triangles in seven pieces, two 1024 textures and one of 512. The small lamp is only a glowing material. The page is one 512 × 708 picture, written only while the pencil moves and released on leaving. The coiled cord is one mesh that carries both of its shapes.
+- **Left out.** The preview promised an MX7 at five marks. No shop in the city sells weapons yet, so the page promises nothing.
+- **Weight.** 8 186 triangles in seven pieces, two 1024 textures, one of 1024 × 512 and one of 512. The small lamp is only a glowing material. The page is one 512 × 708 picture, written only while the pencil moves and released on leaving. The coiled cord is one mesh that carries both of its shapes.
 - **Handwriting.** The words of the page are a picture (`T_PhoneInk`), made by `textures.py` with a font of this PC that does not go into the game. A new or changed line means running it again.
 
 The rules are in `Core/PryorsTrustRules.h` and `Core/PryorsTrust.h/.cpp`, the page in `UI/PryorsPhone.h/.cpp`, the camera, lamps and moving parts in `PryorsMenuScene.cpp` and the link with the city in `HeistMissions.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/Phone/README.md). Tests without the game: `python Tests/trust_rules.py` and `python Tests/phone_page.py`.
@@ -92,9 +135,11 @@ Written on 23 December 2026 from the preview approved on 22 December 2026. **Not
 - **Charges, never levels.** Part of each charge is blacked out until it is proven. The page opens on the sheet with something new, and there the bar goes away, the cross is typed and the date is written. That happens once for each charge.
 - **Photograph.** The one of the Wardrobe with the hair the character has now, twice, the second mirrored. Without its file the frame stays white.
 - **Changed from the preview.** Four charges depended on things the game does not have and were replaced: 12 deposit boxes in one night, ten jobs, the bank and the jewelry store in one night, and leaving with no armour. The two of the bridge can only be earned in Porto/Gaia.
+- **Themes.** From the second file on, the page opens on the choice of a theme: the first sheet shows its eight charges, **A** turns to the other theme and **Enter** writes it on the left and stamps its mark. The rules are in [Burning the file](../Wipe.md#themes).
+- **Ransom.** Online only. Whoever has somebody else's file finds the folder shut beside a note of cut-out letters: **A** and **D** change the price and **Enter** sends it. The owner finds the note and a photograph where the folder was, and pays by holding **F**. The folder then comes back over the near edge. Approved in the preview of 24 December 2026, **not yet seen in the game**. The preview faded between some of these moments, here things slide off the bench.
 - **Burning.** With the 24 charges proven and something on the shelf to keep, **F** opens the [Shelf](#shelf) to choose what stays. The scraps of the burned files were left out.
 - **Proof.** Only the server decides that something happened. It is saved on the player's computer, like trust: **nothing in the city may depend on it until the server checks it.**
-- **Weight.** 3 164 triangles in eight pieces and one texture. The papers are pictures written when the page opens or a sheet turns, and every frame only while a new charge is typed. They are released on leaving.
+- **Weight.** 4 182 triangles in thirteen pieces and three textures, never all at once: the ransom shows either the folder or its own objects. The papers are pictures written when the page opens or a sheet turns, and every frame only while a new charge is typed. They are released on leaving.
 - **Typewriter.** Courier Prime Bold, under the SIL Open Font License, with its licence beside it in `Content/Slate/Fonts`. Only this page uses it. The Courier of Windows must not go into the game.
 
 The rules are in `Core/PryorsRecordRules.h` and `Core/PryorsRecord.h/.cpp`, what the server watches in `Gameplay/Heists/PryorsCaseWatch.h/.cpp`, the page in `UI/PryorsPoliceFile.h/.cpp` and the camera and moving parts in `UI/PryorsMenuSceneFile.cpp`. The objects are in [their folder](../../Assets/Interface/Menu/Basement/File/README.md). Tests without the game: `python Tests/record_rules.py` and `python Tests/file_page.py`.

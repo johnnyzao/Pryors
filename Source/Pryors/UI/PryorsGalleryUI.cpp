@@ -2,16 +2,18 @@
 #include "PryorsWardrobeSet.h"
 #include "PryorsGuildEmblem.h"
 #include "PryorsNametags.h"
-#include "PryorsNotice.h"
 #include "PryorsKeys.h"
 #include "PryorsTrade.h"
 #include "PryorsHaze.h"
 #include "PryorsMenu.h"
+#include "PryorsCave.h"
 #include "PryorsMenuScene.h"
 #include "PryorsProfile.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "PryorsDrumMenu.h"
+#include "PryorsKeyArt.h"
+#include "PryorsNotice.h"
 #include "PryorsSettingsPanel.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -71,16 +73,18 @@ namespace GalleryUI
             for (int32 I=0;I<Count;++I) { X[I]=At; At+=W[I]+BarGap; }
         }
     };
-    int32 Hit(const FGeometry& G,const FPointerEvent& E,EGalleryView View)
-    {
-        const float S=Scale(G);
-        const FVector2D Pos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/S+FVector2D(640,360);
-        if (View!=EGalleryView::Menu || FMath::Abs(Pos.Y-PryorsMenu::BarMiddle)>PryorsMenu::BarReach) return INDEX_NONE;
-        const FBar Bar;
-        for (int32 I=0;I<PryorsMenu::Count;++I)
-            if (Pos.X>=Bar.X[I]-PryorsMenu::BarGap*.5f && Pos.X<Bar.X[I]+Bar.W[I]+PryorsMenu::BarGap*.5f) return I;
-        return INDEX_NONE;
-    }
+}
+
+int32 UPryorsGalleryUI::MenuHit(const APryorsGallery& P,const FGeometry& G,const FPointerEvent& E)
+{
+    const float S=GalleryUI::Scale(G);
+    const FVector2D Pos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/S+FVector2D(640,360);
+    if (P.View==EGalleryView::Menu && P.ShortMenu()) return P.bOnFoot ? INDEX_NONE : P.ShortHit(Pos);
+    if (P.View!=EGalleryView::Menu || FMath::Abs(Pos.Y-PryorsMenu::BarMiddle)>PryorsMenu::BarReach) return INDEX_NONE;
+    const GalleryUI::FBar Bar;
+    for (int32 I=0;I<PryorsMenu::Count;++I)
+        if (Pos.X>=Bar.X[I]-PryorsMenu::BarGap*.5f && Pos.X<Bar.X[I]+Bar.W[I]+PryorsMenu::BarGap*.5f) return I;
+    return INDEX_NONE;
 }
 
 TSharedRef<SWidget> UPryorsGalleryUI::RebuildWidget() { return SNew(SBox); }
@@ -198,7 +202,13 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
 
     // The menu only darkens the strip under its bar: nothing covers the room.
     const bool bPage=Player.bBase;
-    if (const float Bar=MenuMaster*Player.BarRows();!bPage && Bar>.005f)
+    if (const float Bar=MenuMaster*Player.BarRows();!bPage && Bar>.005f && Player.ShortMenu())
+        FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
+            {FVector2f(0,ViewSize.Y*.67f),Color(0,0,0,0)},
+            {FVector2f(0,ViewSize.Y*.83f),Color(0,0,0,.66f*Bar)},
+            {FVector2f(0,ViewSize.Y),Color(0,0,0,.93f*Bar)}
+        },Orient_Horizontal);
+    else if (!bPage && Bar>.005f)
         FSlateDrawElement::MakeGradient(Out,++Layer,WholeView,{
             {FVector2f::ZeroVector,Color(4,7,13,.85f*Bar)},
             {FVector2f(0,Origin.Y+65*S),Color(4,7,13,0)},
@@ -324,13 +334,15 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     // The first entry follows the name.
     Stage.Entered=bShowBoot ? FMath::Max(0.f,RevealT-BarAt) : Stage.Entered+Dt;
     // PLAY: the bar leaves by the top while the camera goes to the map.
-    const float Stay=1.f-PryorsDrumMenu::Part((1.f-Player.BarRows())*.31f,0,.2f);
+    const float FootFade=Player.Basement ? 1.f-FMath::SmoothStep(0.f,.44f,Player.Basement->FootTravel) : 1.f;
+    const float Stay=Player.bOnFoot ? 0.f : FootFade*(1.f-PryorsDrumMenu::Part((1.f-Player.BarRows())*.31f,0,.2f));
     if (const float A=PryorsDrumMenu::Out(Stage.Entered,0,.35f)*Stay;A>.005f)
     {
         const int32 Row=FMath::Clamp(Player.MenuRow,0,PryorsMenu::Count-1);
-        const float Middle=PryorsMenu::BarMiddle-42.f*FMath::Square(1.f-A);
+        const float Drop=42.f*FMath::Square(1.f-A),Middle=PryorsMenu::BarMiddle-Drop;
         const GalleryUI::FBar Bar;
-        for (int32 I=0;I<PryorsMenu::Count;++I)
+        if (Player.ShortMenu()) Player.PaintShortMenu(Pen,A,Drop);
+        else for (int32 I=0;I<PryorsMenu::Count;++I)
         {
             const auto Ink=(I==Row ? Gold : Color(168,172,178)).CopyWithNewOpacity(A);
             if (I==0) Pen.Title(Bar.X[I],Middle,PryorsMenu::FirstPx,PryorsMenu::Names[I],Ink,0,false,true);
@@ -356,6 +368,32 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
             FSlateDrawElement::MakeBox(Out,++Layer,Geo(NameX,NameY,W,H),&NameBrush,ESlateDrawEffect::None,White.CopyWithNewOpacity(NameA));
     }
 
+    // 4. On foot the key and what it does sit on the object, like in a match, on the 1280 scale of the menu.
+    const auto Caption=[&Pen](float X,float Mid,const FString& Key,const TCHAR* What,bool bCentre,float A)
+    {
+        PryorsKeyArt::Caption(Pen,X,Mid,Key,What,bCentre,A);
+    };
+    if (Player.bOnFoot)
+    {
+        // In the order of APryorsCave::ESpot.
+        static const TCHAR* const Uses[]={TEXT("Use the phone"),TEXT("Look at the map"),TEXT("Open the settings"),TEXT("Open the guild cabinet"),
+            TEXT("Look at the shelf"),TEXT("Read the police file"),TEXT("Open the store case"),TEXT("Open the wardrobe"),TEXT("Go out"),TEXT("Read the newspaper")};
+        static_assert(UE_ARRAY_COUNT(Uses)==APryorsCave::Spots);
+        FVector2D At;
+        if (const int32 Spot=Player.FootTarget();Spot!=INDEX_NONE && Player.Basement->Where(APryorsCave::At(Spot),At))
+            Caption(At.X,FMath::Clamp(float(At.Y),90.f,620.f),PryorsKeys::Name(EPryorsAction::Use),Uses[Spot],true,1);
+        if (!Player.PageOpen() && !Player.Away() && Player.FootCut<0)
+        {
+            Caption(1280-PryorsMenu::NameLeft,PryorsMenu::NameMiddle,TEXT("Esc"),TEXT("Sit down"),false,.9f);
+            if (Player.ShortMenu())
+                Caption(1280-PryorsMenu::NameLeft,PryorsMenu::NameMiddle-34,PryorsKeys::Name(EPryorsAction::Map),TEXT("Map"),false,.9f);
+        }
+    }
+    else if (const float A=PryorsDrumMenu::Out(Stage.Entered,.3f,.8f)*Stay;!Player.ShortMenu() && A>.005f && Player.Basement && Player.Basement->Shown())
+        Caption(1280-PryorsMenu::NameLeft,PryorsMenu::NameMiddle,PryorsKeys::Name(EPryorsAction::Forward),TEXT("Walk around"),false,.9f*A);
+    if (const float Black=Player.FootBlack();Black>0)
+        FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,FLinearColor(0,0,0,Black));
+
     // Leaving for another level: the picture goes dark while the choice is heard.
     if (const float Gone=Player.GetWorldTimerManager().GetTimerElapsed(Player.Leaving);Gone>0.f)
         FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),
@@ -377,7 +415,7 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
     {
         if (P->bCollection)
         {
-            const PryorsDrumMenu::FPen Pen(G,Out,Layer,GalleryUI::Scale(G),nullptr);
+            const PryorsDrumMenu::FPen Pen(G,Out,Layer,Scale(G),nullptr);
             P->PaintCollection(Pen,HoverPos);
             return Layer;
         }
@@ -387,6 +425,22 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
             const auto& Map=P->WorldMap;
             Map.bSpots=P->Basement!=nullptr;
             for (int32 I=0;I<PryorsWorldMap::PlaceCount && Map.bSpots;++I) Map.bSpots=P->Basement->Where(I,Map.Spot[I]);
+#if !UE_BUILD_SHIPPING
+            if (FParse::Param(FCommandLine::Get(),TEXT("BakePipasMap")) && Map.bSpots)
+            {
+                static bool Logged=false;
+                if (!Logged && Map.Since>.4f) {
+                    for (int32 I=0;I<PryorsWorldMap::PlaceCount;++I)
+                    {
+                        FVector2D At;
+                        P->Basement->Where(I,At);
+                        UE_LOG(LogTemp,Display,TEXT("MAP_PIN %d %.3f %.3f"),I,At.X,At.Y);
+                    }
+                    Logged=true;
+                }
+                return Layer;
+            }
+#endif
             Layer=PryorsWorldMap::Paint(Map,G,Out,Layer);
         }
         if (const auto& Phone=P->Phone;Phone.View.Fly>0 && !P->bBase)
@@ -484,7 +538,10 @@ FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
     if (P && P->bCollection) P->CollectionRelease(E.GetKey());
+    // A quick tap ends before the picture changes hands.
+    if (P && E.GetKey()==P->FootKeyHeld) P->FootKeyHeld=FKey();
     if (P && P->Shelf.bOpen) { PryorsShelf::KeyUp(P->Shelf,E.GetKey()); return FReply::Handled(); }
+    if (P && P->Dossier.bOpen) { PryorsPoliceFile::KeyUp(P->Dossier,E.GetKey()); return FReply::Handled(); }
     if (!P || !P->Store.bOpen) return FReply::Unhandled();
     PryorsStoreCase::KeyUp(P->Store,E.GetKey());
     return FReply::Handled();
@@ -493,19 +550,19 @@ FReply UPryorsGalleryUI::NativeOnKeyUp(const FGeometry&,const FKeyEvent& E)
 void UPryorsGalleryUI::NativeOnFocusLost(const FFocusEvent& E)
 {
     Super::NativeOnFocusLost(E);
-    if (auto* P=GetOwningPlayer<APryorsGallery>()) { if (P->bCollection) { P->DragCollection({},false); P->CollectionRelease(FKey()); } PryorsStoreCase::Release(P->Store); PryorsShelf::Release(P->Shelf); }
+    if (auto* P=GetOwningPlayer<APryorsGallery>()) { if (P->bCollection) { P->DragCollection({},false); P->CollectionRelease(FKey()); } PryorsStoreCase::Release(P->Store); PryorsShelf::Release(P->Shelf); PryorsPoliceFile::Release(P->Dossier); }
 }
 
 FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
     HoverPos=(G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360);
-    if (P && P->IsMenuLoading()) return FReply::Handled();
     if (P && P->bCollection)
     {
         P->DragCollection(HoverPos,E.IsMouseButtonDown(EKeys::LeftMouseButton));
         return FReply::Handled();
     }
+    if (P && P->IsMenuLoading()) return FReply::Handled();
     if (P && P->bFitting && bSpinning && E.IsMouseButtonDown(EKeys::LeftMouseButton))
     {
         P->Yaw+=E.GetCursorDelta().X*.34;
@@ -532,7 +589,7 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
     }
     else if (P && !P->bBase && !P->GuildPage.bOpen && P->View==EGalleryView::Menu && !P->Away())
     {
-        const int32 I=GalleryUI::Hit(G,E,P->View);
+        const int32 I=MenuHit(*P,G,E);
         if (I>=0 && I!=P->MenuRow)
         {
             P->MenuRow=I;
@@ -545,12 +602,6 @@ FReply UPryorsGalleryUI::NativeOnMouseMove(const FGeometry& G,const FPointerEven
 FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPointerEvent& E)
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
-    if (P && P->bCollection)
-    {
-        if (E.GetEffectingButton()==EKeys::LeftMouseButton)
-            P->CollectionClick((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
-        return FReply::Handled();
-    }
     // Reveal the menu without consuming the click that selected a control.
     if (P && E.GetEffectingButton()==EKeys::LeftMouseButton)
         if (auto Banner=P->GetGameInstance()->GetSubsystem<UPryorsConnection>()->HostNotice.Pin())
@@ -559,6 +610,15 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
     {
         if (E.GetEffectingButton()==EKeys::LeftMouseButton)
             P->Booking->Click((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
+        return FReply::Handled();
+    }
+    if (P && P->bCollection)
+    {
+        if (E.GetEffectingButton()==EKeys::LeftMouseButton)
+        {
+            P->CollectionClick((G.AbsoluteToLocal(E.GetScreenSpacePosition())-G.GetLocalSize()*.5)/GalleryUI::Scale(G)+FVector2D(640,360));
+            return FReply::Handled().CaptureMouse(TakeWidget());
+        }
         return FReply::Handled();
     }
     if (P && P->IsMenuLoading()) { P->Action(E.GetEffectingButton()); return FReply::Handled(); }
@@ -661,7 +721,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
         return FReply::Handled().CaptureMouse(TakeWidget());
     }
     if (P->View==EGalleryView::Menu && P->Away()) return FReply::Handled();
-    const int32 I=GalleryUI::Hit(G,E,P->View);
+    const int32 I=MenuHit(*P,G,E);
     if (I<0 || P->View!=EGalleryView::Menu) return FReply::Handled();
     P->MenuRow=I;
     P->Action(EKeys::Enter);
@@ -672,7 +732,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonUp(const FGeometry& G,const FPointer
 {
     auto* P=GetOwningPlayer<APryorsGallery>();
     if (P && P->bCollection) P->DragCollection({},false);
-    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); PryorsStoreCase::MouseUp(P->Store); PryorsShelf::MouseUp(P->Shelf); }
+    if (P && E.GetEffectingButton()==EKeys::LeftMouseButton) { P->SettingsRelease(); PryorsStoreCase::MouseUp(P->Store); PryorsShelf::MouseUp(P->Shelf); PryorsPoliceFile::Release(P->Dossier); }
     return FReply::Handled().ReleaseMouseCapture();
 }
 

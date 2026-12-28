@@ -1,13 +1,15 @@
 #include "PryorsGallery.h"
 
 #if !UE_BUILD_SHIPPING
+#include "PryorsMenu.h"
 #include "PryorsSCView.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "PryorsCollectionWeapons.h"
-#include "PryorsMenu.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
+#include "PryorsCave.h"
+#include "PryorsMenuScene.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
@@ -50,8 +52,14 @@ void APryorsGallery::Test()
         FPlatformMisc::RequestExit(false);
     };
     if (GetNetMode()!=NM_Standalone || GetWorld()->GetGameState<APryorsGameState>() ||
-        GetWorld()->GetAuthGameMode<APryorsGameMode>() || TActorIterator<APryorsCharacter>(GetWorld()) || GetPawn())
+        GetWorld()->GetAuthGameMode<APryorsGameMode>() || GetPawn())
         return Finish(false);
+    int32 Walkers=0;
+    for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
+    {
+        if (!bOnFoot || !It->IsA<APryorsCaveWalker>()) return Finish(false);
+        ++Walkers;
+    }
     const bool bFilm=FParse::Param(FCommandLine::Get(),TEXT("GetawayTest"));
     const auto Equipped=[bFilm](){ return bFilm ? PryorsGetaway::Selected() : PryorsZingut::Selected(); };
     switch (Step)
@@ -59,12 +67,21 @@ void APryorsGallery::Test()
     case 0:
         if (View!=EGalleryView::Menu || Clips.IsEmpty())
             return Finish(false);
+        // Let the streamed room and its first lit frames settle before judging the overlay.
+        if (ShortMenu() && (!Basement->Shown() || Now<4 || GFrameCounter<55)) return;
         UE_LOG(LogTemp,Display,TEXT("GALLERY_TEST menu art=%s clips=%d"),NameArt ? TEXT("loaded") : TEXT("fallback"),Clips.Num());
+        // Check the saved drive-in portrait without going through the shop or the collection.
+        if (FParse::Param(FCommandLine::Get(),TEXT("PipasWallTest")))
+        {
+            if (!ShortMenu()) return Finish(false);
+            Step=21;
+            return;
+        }
         if (bFilm || FParse::Param(FCommandLine::Get(),TEXT("ZingutTest")))
         {
             if (bFilm) PryorsGetaway::Select(false);
             else PryorsZingut::Select(false);
-            MenuRow=PryorsMenu::Collection;
+            MenuRow=ShortMenu() ? PryorsMenu::Premium : PryorsMenu::Collection;
             Key(EKeys::Enter);
             if (!bCollection) return Finish(false);
             Step=40;
@@ -73,7 +90,7 @@ void APryorsGallery::Test()
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsBundleTest")))
         {
             if (!PryorsSCView::HasPryors(0)) return Finish(false);
-            MenuRow=PryorsMenu::Collection;
+            MenuRow=ShortMenu() ? PryorsMenu::Premium : PryorsMenu::Collection;
             Key(EKeys::Enter);
             if (!bCollection) return Finish(false);
             Step=100;
@@ -81,7 +98,7 @@ void APryorsGallery::Test()
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("OpenSeasonTest")))
         {
-            MenuRow=PryorsMenu::Collection;
+            MenuRow=ShortMenu() ? PryorsMenu::Premium : PryorsMenu::Collection;
             Key(EKeys::Enter);
             if (!bCollection) return Finish(false);
             Step=30;
@@ -97,6 +114,12 @@ void APryorsGallery::Test()
         if (!WorldMap.There()) return Finish(false);
         break;
     case 2:
+        if (FParse::Param(FCommandLine::Get(),TEXT("BakePipasMap")))
+        {
+            Capture(TEXT("PipasTable.png"));
+            Step=24;
+            return;
+        }
         Capture(TEXT("map.png"));
         Key(EKeys::Three);
         break;
@@ -118,7 +141,21 @@ void APryorsGallery::Test()
         if (WorldMap.Fly>0) return; // The camera goes back to the character first.
         // The desktop cursor may already be hovering another item.
         MenuRow=PryorsMenu::Map;
-        for (int32 I=0;I<PryorsMenu::Outfit;++I) Key(EKeys::Down);
+        if (ShortMenu())
+        {
+            const auto Rows=ShortRows();
+            if (Rows.Contains(PryorsMenu::Map) || !Rows.Contains(PryorsMenu::Premium) || !Rows.Contains(PryorsMenu::Offer) || WorkbenchPhotos.Contains(nullptr)) return Finish(false);
+            MenuRow=PryorsMenu::Enter;
+            Key(EKeys::Down);
+            if (MenuRow==PryorsMenu::Phone) Key(EKeys::Down);
+            for (const int32 Row : TArray<int32>{PryorsMenu::Outfit,PryorsMenu::Offer,PryorsMenu::Premium,PryorsMenu::Settings,PryorsMenu::Quit})
+            {
+                if (MenuRow!=Row || ShortHit(FVector2D(ShortArea(Row).GetCenter()))!=Row) return Finish(false);
+                if (Row!=PryorsMenu::Quit) Key(EKeys::Down);
+            }
+            for (int32 I=0;I<4;++I) Key(EKeys::Up);
+        }
+        else for (int32 I=0;I<PryorsMenu::Outfit;++I) Key(EKeys::Down);
         if (MenuRow!=PryorsMenu::Outfit) return Finish(false);
         Key(EKeys::Enter);
         break;
@@ -135,6 +172,117 @@ void APryorsGallery::Test()
         break;
     case 9:
         if (bFitting || View!=EGalleryView::Menu || !Display.IsEmpty()) return Finish(false);
+        if (!ShortMenu()) return Finish(true);
+        break;
+    case 10:
+        if (Away()) return;
+        MenuRow=PryorsMenu::Offer;
+        Key(EKeys::Enter);
+        if (!Store.bOpen || Store.View.There()) return Finish(false);
+        break;
+    case 11:
+        if (!Store.bOpen) return Finish(false);
+        if (!Store.View.There() || Store.View.Lid<1) return;
+        if (Step==11 && (Store.Tab!=PryorsStoreCase::TabOffers || Store.Offer!=0)) return Finish(false);
+        Capture(TEXT("pass.png"));
+        break;
+    case 12:
+        Key(EKeys::Escape);
+        if (Store.bOpen) return Finish(false);
+        break;
+    case 13:
+        if (Away()) return;
+        MenuRow=PryorsMenu::Premium;
+        Key(EKeys::Enter);
+        if (!bCollection || Store.bOpen || CollectionIndex()!=0) return Finish(false);
+        Next=Now+.2;
+        break;
+    case 14:
+    {
+        static int32 Item=0;
+        if (!CollectionReady())
+        {
+            if (Item==0)
+            {
+                static int32 Frame=0;
+                Capture(*FString::Printf(TEXT("entry-%02d.png"),Frame++));
+                Next=Now+.17;
+            }
+            if (Item==9) Capture(TEXT("to-garage.png"));
+            if (Item==19) Capture(TEXT("to-bench.png"));
+            return;
+        }
+        // Nine weapons, ten cars, four supplies.
+        const int32 Section=Item<9 ? 0 : Item<19 ? 1 : 2,Row=Item-(Section==0 ? 0 : Section==1 ? 9 : 19);
+        if (CollectionIndex()!=Section*100+Row) return Finish(false);
+        Capture(*FString::Printf(TEXT("collection-%02d.png"),Item));
+        ++Item;
+        if (Item<23)
+        {
+            Next=Now+.28;
+            Step=25;
+            return;
+        }
+        break;
+    }
+    case 25:
+        if (CollectionIndex()==8 || CollectionIndex()==109) Key(EKeys::Tab);
+        else Key(EKeys::Right);
+        Step=14;
+        Next=Now+.48;
+        return;
+    case 15:
+        CollectionClick({490,50});
+        if (CollectionIndex()!=8) return Finish(false);
+        Next=Now+2;
+        break;
+    case 16:
+        if (!CollectionReady()) return;
+        CollectionClick({564,653});
+        if (CollectionIndex()!=0) return Finish(false);
+        CollectionClick({640,360});
+        DragCollection({710,405},true);
+        DragCollection({},false);
+        CollectionKey(EKeys::MouseScrollUp);
+        Next=Now+1;
+        break;
+    case 17:
+        Capture(TEXT("inspect.png"));
+        Key(EKeys::Escape);
+        if (!bCollection) return Finish(false);
+        break;
+    case 18:
+        if (bCollection) { Key(EKeys::Escape); Next=Now+1; return; }
+        if (Away()) return;
+        MenuRow=PryorsMenu::Settings;
+        Key(EKeys::Enter);
+        if (!bSettings) return Finish(false);
+        Next=Now+3;
+        break;
+    case 19:
+        Capture(TEXT("settings.png"));
+        break;
+    case 20:
+        Key(EKeys::Escape);
+        break;
+    case 21:
+        if (Away()) return;
+        if (bSettings) return Finish(false);
+        MenuRow=PryorsMenu::Enter;
+        Key(EKeys::Enter);
+        if (FootCut<0) return Finish(false);
+        Next=Now+.24;
+        break;
+    case 22:
+        if (!Basement || Basement->FootTravel<=0) return Finish(false);
+        Capture(TEXT("play.png"));
+        break;
+    case 23:
+        if (FootCut>=0) return;
+        Capture(TEXT("basement.png"));
+        if (!bOnFoot || bMap || Walkers!=1) return Finish(false);
+        break;
+    case 24:
         return Finish(true);
     case 36:
         if (bCollection) return Finish(false);

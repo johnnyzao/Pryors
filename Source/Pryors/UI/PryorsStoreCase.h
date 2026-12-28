@@ -122,7 +122,7 @@ namespace PryorsStoreCase
     };
 
     // bAtOnce: the camera is already over the case, coming back from the TestZone.
-    void Open(FCase& C,int32 Finish=INDEX_NONE,bool bAtOnce=false);
+    void Open(FCase& C,int32 Finish=INDEX_NONE,bool bAtOnce=false,int32 Tab=TabFinishes);
     void Tick(FCase& C,float Dt);
     void Key(FCase& C,const FKey& Key,bool bRepeat);
     void KeyUp(FCase& C,const FKey& Key);

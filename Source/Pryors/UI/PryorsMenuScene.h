@@ -16,6 +16,7 @@
 #include "PryorsMenuScene.generated.h"
 
 class ACameraActor;
+class APryorsCave;
 class UCameraComponent;
 class ULevelStreamingDynamic;
 class UMaterialInstanceDynamic;
@@ -60,9 +61,11 @@ public:
     bool Ready() const { return bReady; }
     // The level will not come: nobody should wait for it.
     bool Missing() const;
+    bool UsesRaven() const { return Look[PryorsStreet::Sex]==1; }
     // What Enter reads from the disk for the saved look, to load it before.
     static TArray<FSoftObjectPath> Needs();
     UCameraComponent* View() const;
+    float FootTravel=0;
     // The name of the opening passes close to the lens: everything stays sharp until it has gone.
     void Sharpen(bool bHold) { bSharp=bHold; if (bHold) Sharpness=1; }
     // Puts the player's saved look on the set, in the next scene of the shuffled five.
@@ -73,13 +76,24 @@ public:
     bool Shown() const { return bShown; }
     // Colour of the picture and units of the lamps, for the Wardrobe. Null while the level loads.
     const FPostProcessSettings* Studio(ELightUnits& Units) const;
+    // The player on foot in the same room (PryorsCave.h). While there, every page starts from that camera and goes back to it.
+    TWeakObjectPtr<APryorsCave> Stroll;
+    // Strength of the lamp over the money, in candelas: the measure of every other light of the room.
+    float Lead() const;
+    // The plain boxes of the cave replace the collision of the set.
+    void Clear();
+    // Hides the walls and the benches of the level while the player walks among the new ones.
+    void Strip(bool bStrip);
+    // What the character of this scene leaves on the floor.
+    bool Chair(FVector& At) const;
+    bool PhoneContact(FVector& At) const;
+    bool Where(const FVector& Place,FVector2D& At) const { return Project(Place,At); }
     // World map on the wall bench: the menu copies its state here and the camera and the lamps follow it.
     PryorsWorldMap::FMap Map;
     // Where a destination is on screen, in the 1280 by 720 units of the menu.
     bool Where(int32 Place,FVector2D& At) const { return Place>=0 && Place<PryorsWorldMap::PlaceCount && Project(Places[Place],At); }
     // The phone on the middle bench works the same way.
     PryorsPhone::FView Phone;
-    bool PhoneContact(FVector& At) const;
     bool Where(PryorsPhone::EPoint Point,FVector2D& At) const { return Project(Points[Point],At); }
     // Ksum's page on the notepad. Null leaves it blank.
     void Paper(UTexture* Picture);
@@ -208,7 +222,7 @@ private:
     // Pieces in the order of MenuFile::Tags, then the ink of each picture, what the page has now and what is on the paper.
     TArray<TWeakObjectPtr<UStaticMeshComponent>> FilePart;
     UPROPERTY() TArray<TObjectPtr<UMaterialInstanceDynamic>> FileInk;
-    TWeakObjectPtr<UTexture> FilePaper[PryorsPoliceFile::PictureCount],FileShown[PryorsPoliceFile::PictureCount];
+    TWeakObjectPtr<UTexture> FilePaper[PryorsPoliceFile::PictureCount],FileShown[PryorsPoliceFile::PictureCount+1];
     UPROPERTY() TObjectPtr<UMaterialInstanceDynamic> NewspaperInk;
     TWeakObjectPtr<UTexture> NewspaperShown;
     UPROPERTY() TObjectPtr<UTexture> FoldedPrint;

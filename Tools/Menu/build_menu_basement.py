@@ -560,8 +560,27 @@ def ink_only(name):
     return m
 
 
+def cutout(name, picture, rough, tone):
+    """Printed paper with holes: the alpha of the picture says where the paper is."""
+    lib, m = u.MaterialEditingLibrary, surface(name, rough)
+    lib.delete_all_material_expressions(m)
+    ink, colour, mul, shine = (lib.create_material_expression(m, c) for c in (
+        u.MaterialExpressionTextureSample, u.MaterialExpressionConstant3Vector, u.MaterialExpressionMultiply, u.MaterialExpressionConstant))
+    ink.set_editor_property('texture', picture)
+    colour.set_editor_property('constant', u.LinearColor(*tone, 1))
+    shine.set_editor_property('r', rough)
+    m.set_editor_property('blend_mode', u.BlendMode.BLEND_MASKED)
+    lib.connect_material_expressions(ink, 'RGB', mul, 'A')
+    lib.connect_material_expressions(colour, '', mul, 'B')
+    for part, out, where in ((mul, '', 'BASE_COLOR'), (ink, 'A', 'OPACITY_MASK'), (shine, '', 'ROUGHNESS')):
+        assert lib.connect_material_property(part, out, getattr(u.MaterialProperty, 'MP_' + where))
+    lib.recompile_material(m)
+    assert u.EditorAssetLibrary.save_loaded_asset(m, False)
+    return m
+
+
 def police_file():
-    """The folder of the POLICE FILE page, light version of the still approved on 2026-12-22. Assets/Interface/Menu/Basement/File."""
+    """The folder of the POLICE FILE page, light version of the still approved on 2026-12-22, and the ransom of 2026-12-24. Assets/Interface/Menu/Basement/File."""
     global tag
     tag = 'FileBench'
     prop(GAME + 'Equipment/Cash/SM_CashTable', -60, 414, 0)
@@ -569,33 +588,41 @@ def police_file():
     pose = json.load(open(os.path.join(SOURCE, 'File/pose.json')))
     skin, blank = bring('File/T_File.png', 'T_File'), load('/Engine/EngineResources/WhiteSquareTexture')
     assert u.EditorAssetLibrary.save_loaded_asset(skin, False)
+    cut, shot = bring('File/T_FileNews.png', 'T_FileNews'), bring('File/T_FileInstant.jpg', 'T_FileInstant')
+    assert u.EditorAssetLibrary.save_loaded_asset(cut, False) and u.EditorAssetLibrary.save_loaded_asset(shot, False)
     card, steel = surface('M_File', .85, skin), surface('M_FileSteel', .32, skin, metal=True)
     paper_tone = (.50, .46, .37)
     dress = dict(Back=card, Cover=card, Clips=steel, Lighter=steel, Left=surface('M_FilePage', .9, blank, tone=paper_tone, page=True),
                  Right=surface('M_FileSheet', .9, blank, tone=paper_tone, page=True, lift=True),
-                 Photo=surface('M_FilePhoto', .36, blank, tone=(.62, .60, .56), page=True), Stamp=ink_only('M_FileStamp'))
+                 Photo=surface('M_FilePhoto', .36, blank, tone=(.62, .60, .56), page=True), Stamp=ink_only('M_FileStamp'),
+                 News=cutout('M_FileNews', cut, .92, (.48, .45, .38)), Scissors=steel, Instant=card)
+    dress.update(Note=dress['Left'], InstantName=dress['Stamp'])
+    ransom = ('Note', 'News', 'Scissors', 'Instant', 'InstantName')
     assert set(dress) == {name[len('SM_File'):] for name in pose['triangles']}
     tool = u.get_editor_subsystem(u.StaticMeshEditorSubsystem)
     for short, material in dress.items():
         mesh = bring(f'File/fbx/SM_File{short}.fbx', f'SM_File{short}')
         build = tool.get_lod_build_settings(mesh, 0)
-        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=short in ('Left', 'Right'), recompute_normals=False).items():
+        for k, v in dict(generate_lightmap_u_vs=False, use_full_precision_u_vs=short in ('Left', 'Right', 'Note'), recompute_normals=False).items():
             build.set_editor_property(k, v)
         tool.set_lod_build_settings(mesh, 0, build)
         mesh.set_material(0, material)
+        if short == 'Instant':
+            assert len(mesh.static_materials) == 2
+            mesh.set_material(1, surface('M_FileInstant', .3, shot, tone=(.85, .85, .85)))
         assert u.EditorAssetLibrary.save_loaded_asset(mesh, False)
         # The menu puts every piece that moves in its place on the first picture. The sheet below is the same mesh.
         for name in (short, 'Under') if short == 'Right' else (short,):
             tag = 'File' + name
             a = spawn(u.StaticMeshActor, FOLDER, rot(0, 180 + LEAN, 0))
             c = a.static_mesh_component
-            c.set_mobility(u.ComponentMobility.STATIC if name in ('Back', 'Lighter') else u.ComponentMobility.MOVABLE)
+            c.set_mobility(u.ComponentMobility.MOVABLE)
             c.set_static_mesh(mesh)
             c.set_collision_enabled(u.CollisionEnabled.NO_COLLISION)
             c.set_editor_property('force_mip_streaming', True)
-            if name in ('Stamp', 'Under'):
+            if name in ('Stamp', 'Under', 'InstantName'):
                 c.set_cast_shadow(False)
-            if name == 'Under':
+            if name == 'Under' or name in ransom:
                 c.set_visibility(False)
             if short == 'Right':
                 c.set_editor_property('bounds_scale', 2)

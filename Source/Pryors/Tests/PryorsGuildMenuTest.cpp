@@ -35,7 +35,8 @@ void UPryorsGuild::TestGuildMenu(APryorsGallery& Gallery)
     switch (MenuTestStep)
     {
     case 0:
-        for (int32 I=0;I<PryorsMenu::Count && Gallery.MenuRow!=PryorsMenu::Guild;++I) Gallery.Action(EKeys::Down);
+        if (Gallery.ShortMenu()) Gallery.MenuRow=PryorsMenu::Guild;
+        else for (int32 I=0;I<PryorsMenu::Count && Gallery.MenuRow!=PryorsMenu::Guild;++I) Gallery.Action(EKeys::Down);
         Gallery.Action(EKeys::Enter);
         Ok=Page.bOpen;
         break;

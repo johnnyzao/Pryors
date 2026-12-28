@@ -17,6 +17,7 @@
 #include "PryorsPoliceFile.h"
 #include "PryorsShelf.h"
 #include "PryorsStoreCase.h"
+
 #include "PryorsWorldMap.h"
 #include "PryorsGallery.generated.h"
 
@@ -112,6 +113,11 @@ private:
     PryorsPhone::FPhone Phone;
     void OpenPhone();
     void PhoneTick(float Dt);
+    // Ksum on the line, and the sound that is playing.
+    void PhoneVoice(const TCHAR* Sound);
+    UPROPERTY() TObjectPtr<class UAudioComponent> KsumVoice;
+    const TCHAR* KsumSound=nullptr;
+    int32 KsumCall=0;
     // POLICE FILE: a folder on its bench. See UI/PryorsPoliceFile.h.
     PryorsPoliceFile::FDossier Dossier;
     void OpenNewspaper();
@@ -136,11 +142,25 @@ private:
     void BrowseCollection(int32 Tab);
     void CollectionKey(FKey Key);
     void CollectionClick(FVector2D Position);
-    void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false);
+    void OpenStore(int32 Finish=INDEX_NONE,bool bAtOnce=false,int32 Tab=PryorsStoreCase::TabFinishes);
     void StoreTick(float Dt);
     // How much of the bar is in place, and whether the camera is far from the menu.
     float BarRows() const { return FMath::Min(FMath::Min3(WorldMap.Rows,Phone.Rows,Cabinet.Rows),FMath::Min3(Store.Rows,SettingsWall.Rows,FMath::Min(Dossier.Rows,Shelf.Rows))); }
     bool Away() const { return FMath::Max(FMath::Max3(WorldMap.Fly,Phone.View.Fly,Cabinet.View.Fly),FMath::Max3(Store.View.Fly,SettingsWall.View.Fly,FMath::Max(Dossier.View.Fly,Shelf.View.Fly)))>=PryorsWorldMap::NearMenu; }
+    // On foot in the basement: Esc goes back to the seated picture. See PryorsGalleryCave.cpp and UI/PryorsCave.h.
+    UPROPERTY() TObjectPtr<class APryorsCave> Cave;
+    bool bOnFoot=false,bFootNext=false;
+    float FootCut=-1;   // age of the short black between the two
+    FKey FootKeyHeld;
+    bool PageOpen() const;
+    float FootBlack() const;
+    int32 FootTarget() const;
+    // On foot the lamp of an object already shines when its page opens: no click.
+    bool LampLit(const TCHAR* Sound,float Fly) const;
+    bool StandUp(FKey Key);
+    bool EnterCave(FKey Held=FKey());
+    void FootAction(FKey Key);
+    void FootTick(float Dt);
     void EnterBase();
     // SETTINGS: an electrical panel on the wall. See UI/PryorsSettingsWall.h. Without the basement it is drawn flat, as in the match.
     bool bSettings=false;
@@ -168,8 +188,6 @@ private:
     void CrosshairProbe(const FString& Path);
 #endif
     int32 BaseRow=0;
-    // City chosen on the world map. Empty means the Bay.
-    FString CityMap;
     int32 BaseProfile=0;
     int32 GarageCarIndex=1;
     int32 GarageFocus=1;
@@ -191,6 +209,17 @@ private:
     void MenuSound(float Dt);
     TSharedPtr<class FPryorsMenuMusic> Music;
     int32 MenuRow=0, ClipIndex=-1;
+    // The short menu. See UI/PryorsMenuShort.cpp.
+    UPROPERTY(Transient) TArray<TObjectPtr<UTexture2D>> WorkbenchPhotos;
+    bool ShortMenu() const;
+    TArray<int32,TInlineAllocator<8>> ShortRows() const;
+    FBox2f ShortArea(int32 Row) const;
+
+    int32 ShortHit(FVector2D At) const;
+    void StepMenu(bool bNext);
+    void NewMenu();
+    void SettleMenu();
+    void PaintShortMenu(const PryorsDrumMenu::FPen& Pen,float A,float Drop) const;
     FString Status;
     double Yaw=0, Zoom=1;
     UPROPERTY() TObjectPtr<class UPryorsGalleryUI> Panel;
@@ -243,5 +272,6 @@ private:
     int32 PaintStreet(const APryorsGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const;
     bool StreetClick(APryorsGallery& P,FVector2D V);
     void StreetPoint(APryorsGallery& P);
+    static int32 MenuHit(const APryorsGallery& P,const FGeometry& G,const FPointerEvent& E);
     int32 PaintMenu(const APryorsGallery& Player, const FGeometry& Geometry, FSlateWindowElementList& Out, int32 Layer) const;
 };

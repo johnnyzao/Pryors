@@ -11,6 +11,7 @@
 #include "../../../Commerce/PryorsSCOutfits.h"
 #include "PryorsIntro.h"
 #include "PryorsMenuMusic.h"
+#include "PryorsCave.h"
 #include "PlacesPhone.h"
 #include "PryorsMenuScene.h"
 #include "PryorsWardrobeSet.h"
@@ -62,7 +63,17 @@ void APryorsGallery::BeginPlay()
     auto* Link=GetGameInstance()->GetSubsystem<UPryorsConnection>();
     Address=Link->LastAddress;
     BaseProfile=Link->LastProfile;
-    if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap(true);
+    const int32 City=Link->City;
+    Link->City=INDEX_NONE;
+    if (City!=INDEX_NONE && !Link->Notice.IsEmpty())
+    {
+        OpenMap(true);
+        PryorsWorldMap::Fail(WorldMap,City,Link->Notice==PryorsConnection::Full ? TEXT("The city is full") :
+            Link->Notice==PryorsConnection::Version ? TEXT("Update the game to enter") :
+            Link->Notice==PryorsConnection::HostLost ? PryorsConnection::HostLost : TEXT("The city is not answering"));
+        Link->Notice.Reset();
+    }
+    else if (GetWorld()->URL.HasOption(TEXT("WorldMap"))) OpenMap(true);
     else if (GetWorld()->URL.HasOption(TEXT("Alpha")) || (Link->bAlpha && !Link->Notice.IsEmpty())) { MenuRow=PryorsMenu::Map; Link->bAlpha=false; }
     else if (GetWorld()->URL.HasOption(TEXT("Base")) || !Link->Notice.IsEmpty())
     {
@@ -285,12 +296,12 @@ void APryorsGallery::SetMenuIdleLimit(bool Enable)
 
 void APryorsGallery::EndPlay(const EEndPlayReason::Type Reason)
 {
+    ReleaseCollection();
     SetMenuIdleLimit(false);
     if (MenuAmbience) { MenuAmbience->Stop(); MenuAmbience=nullptr; }
     if (Music) Music->Stop();
     PryorsSfx::SetBasement(false);
     if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=false;
-    ReleaseCollection();
     Super::EndPlay(Reason);
 }
 
@@ -301,7 +312,7 @@ void APryorsGallery::SwitchView(EGalleryView Next)
     if (View==EGalleryView::Menu)
     {
         MenuOpenedAt=FSlateApplication::Get().GetCurrentTime();
-        MenuRow=PryorsMenu::Map;
+        NewMenu();
         const bool bAutoSkip=bMenuBootDone || GetWorld()->URL.HasOption(TEXT("WorldMap")) || GetWorld()->URL.HasOption(TEXT("SCBack")) || bBase ||
             FParse::Param(FCommandLine::Get(),TEXT("PryorsBlockTest")) ||
             FParse::Param(FCommandLine::Get(),TEXT("GalleryTest")) ||
@@ -359,6 +370,7 @@ void APryorsGallery::UpdateBasement()
     // A late basement load would take the camera and switch off the workbench lights.
     if (!bCollection || Basement->Shown())
         Basement->Show(View==EGalleryView::Menu && !bBase && !Booking && bOpened);
+    if (Cave) Cave->Present(bOnFoot && Basement->Shown());
     if (Intro && Basement->Shown()) Intro->Behind(Basement->View());
 }
 
@@ -421,17 +433,31 @@ void APryorsGallery::OpenPhone()
 
 void APryorsGallery::PhoneTick(float Dt)
 {
-    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
+    if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) { PhoneVoice(nullptr); return; }
     const bool bNear=!bSettings && !bMap && !GuildPage.bOpen && !Store.bOpen && !PryorsPremiumStore::IsOpen() && !Away();
     Phone.ToBar=Music ? Music->ToBar() : -1.f;
     PryorsPhone::Tick(Phone,bNear,Dt);
     for (const auto& Cue : Phone.Cues)
     {
+        if (LampLit(Cue.Name,Phone.View.Fly)) continue;
         FVector Contact;
         if (Basement && Basement->PhoneContact(Contact) && PlacesPhone::Phone(*Basement,Cue.Name,Contact,Cue.Gain)) continue;
         PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     }
     Phone.Cues.Reset();
+    PhoneVoice(Phone.Voice ? Phone.Voice->Sound : nullptr);
+}
+
+void APryorsGallery::PhoneVoice(const TCHAR* Sound)
+{
+    if (Sound) FPryorsMenuMusic::GiveWay();
+    if (Sound==KsumSound && (!Sound || Phone.Calls==KsumCall)) return;
+    KsumSound=Sound;
+    KsumCall=Phone.Calls;
+    if (KsumVoice) KsumVoice->FadeOut(.05f,0.f);
+    KsumVoice=nullptr;
+    if (!Sound || !PryorsSfx::CanPlay(GetWorld())) return;
+    if (auto* Wave=PryorsSfx::Load(Sound)) KsumVoice=UGameplayStatics::SpawnSound2D(this,Wave);
 }
 
 void APryorsGallery::OpenNewspaper()
@@ -450,7 +476,7 @@ void APryorsGallery::FileTick(float Dt)
 {
     if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
     PryorsPoliceFile::Tick(Dossier,Dt);
-    for (const auto& Cue : Dossier.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
+    for (const auto& Cue : Dossier.Cues) if (!LampLit(Cue.Name,Dossier.View.Fly)) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Dossier.Cues.Reset();
     if (Dossier.bBurn) { Dossier.bBurn=false; OpenShelf(true); }
 }
@@ -465,7 +491,7 @@ void APryorsGallery::ShelfTick(float Dt)
 {
     if (bBase || View!=EGalleryView::Menu || Booking || IsMenuLoading()) return;
     PryorsShelf::Tick(Shelf,Dt);
-    for (const auto& Cue : Shelf.Cues) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
+    for (const auto& Cue : Shelf.Cues) if (!LampLit(Cue.Name,Shelf.View.Fly)) PryorsSfx::PlayMenu(this,Cue.Name,Cue.Gain);
     Shelf.Cues.Reset();
     if (Shelf.bMoved) PryorsSfx::Menu(this,PryorsSfx::EMenu::Move);
     Shelf.bMoved=false;
@@ -486,6 +512,7 @@ bool APryorsGallery::InputKey(const FInputKeyEventArgs& Args)
 {
     if (PryorsPremiumStore::IsOpen()) return true;
     const bool Handled=Super::InputKey(Args);
+    if (Args.Event==IE_Pressed || (Args.Event==IE_Released && Args.Key==FootKeyHeld)) FootKeyHeld=FKey();
     if (Panel && !bShowMouseCursor && Args.Event==IE_Pressed) Action(Args.Key);
     return Handled;
 }
@@ -498,6 +525,7 @@ void APryorsGallery::LeaveMenu(TFunction<void(APryorsGallery&)> Go)
 
 void APryorsGallery::Action(FKey K)
 {
+    if (bCollection) { CollectionKey(K); return; }
     if (PryorsPremiumStore::IsOpen()) return;
     if (GetWorldTimerManager().IsTimerActive(Leaving)) return;
     if (IsMenuLoading())
@@ -505,7 +533,6 @@ void APryorsGallery::Action(FKey K)
         if (Intro) Intro->Skip();
         return;
     }
-    if (bCollection) { CollectionKey(K); return; }
     if (bSettings && View==EGalleryView::Menu) { SettingsAction(K); return; }
     if (Store.bOpen && View==EGalleryView::Menu) { PryorsStoreCase::Key(Store,K,false); return; }
     if (bFitting)
@@ -531,11 +558,12 @@ void APryorsGallery::Action(FKey K)
         if (Phone.bOpen) { PryorsPhone::Key(Phone,K); return; }
         if (Dossier.bOpen) { PryorsPoliceFile::Key(Dossier,K); return; }
         if (Shelf.bOpen) { PryorsShelf::Key(Shelf,K); return; }
+        if (bOnFoot || FootCut>=0) { FootAction(K); return; }
         // The camera is still coming back: only Enter counts, and turns it round.
         if (Away())
         {
             if (K==EKeys::Enter && SettingsWall.View.Fly>0) OpenSettings();
-            else if (K==EKeys::Enter && Store.View.Fly>0) OpenStore();
+            else if (K==EKeys::Enter && Store.View.Fly>0) OpenStore(INDEX_NONE,false,Store.Tab);
             else if (K==EKeys::Enter && Cabinet.View.Fly>0) OpenGuild();
             else if (K==EKeys::Enter && Phone.View.Fly>0) OpenPhone();
             else if (K==EKeys::Enter && Dossier.View.Fly>0) { if (Dossier.View.bNewspaper) OpenNewspaper(); else OpenFile(); }
@@ -543,18 +571,21 @@ void APryorsGallery::Action(FKey K)
             else if (K==EKeys::Enter) OpenMap();
             return;
         }
+        if (StandUp(K)) return;
         // The bar is a line: left and right. Up and down still work.
         const bool bNext=K==EKeys::Right || K==EKeys::Down;
         if (bNext || K==EKeys::Left || K==EKeys::Up)
         {
-            MenuRow=(MenuRow+PryorsMenu::Count+(bNext ? 1 : -1))%PryorsMenu::Count;
+            StepMenu(bNext);
             PryorsSfx::Menu(this,PryorsSfx::EMenu::Move);
         }
         if (K==EKeys::Enter)
         {
-            PryorsSfx::Menu(this,MenuRow==PryorsMenu::Map ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
-            if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
-            else if (MenuRow==PryorsMenu::Collection) BrowseCollection(0);
+            PryorsSfx::Menu(this,MenuRow==PryorsMenu::Enter || (MenuRow==PryorsMenu::Map && !ShortMenu()) ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Latch,true);
+            if (MenuRow==PryorsMenu::Enter) EnterCave();
+            else if (MenuRow==PryorsMenu::Offer) OpenStore(INDEX_NONE,false,PryorsStoreCase::TabOffers);
+            else if (MenuRow==PryorsMenu::Outfit) OpenWardrobe();
+            else if (MenuRow==PryorsMenu::Collection || (MenuRow==PryorsMenu::Premium && ShortMenu())) BrowseCollection(0);
             else if (MenuRow==PryorsMenu::Premium) OpenStore();
             else if (MenuRow==PryorsMenu::Settings) OpenSettings();
             else if (MenuRow==PryorsMenu::Guild) OpenGuild();
@@ -678,7 +709,9 @@ void APryorsGallery::PlayerTick(float Dt)
         StreetFitting::Update(*StreetRig);
     if (bCollection) TickCollection(Dt);
     else UpdateCamera(Dt);
-    PryorsSfx::Menu(this,WorldMap.TakeCue(),true);
+    // Value is the click of the lamp over the chart, already lit on foot.
+    if (const auto Cue=WorldMap.TakeCue();!bOnFoot || Cue!=PryorsSfx::EMenu::Value) PryorsSfx::Menu(this,Cue,true);
+    WorldMap.bOnline=PryorsOnline::On();
     if (!bBase && View==EGalleryView::Menu && !IsMenuLoading()) MapResult(PryorsWorldMap::Tick(WorldMap,bMap,Dt));
     PhoneTick(Dt);
     FileTick(Dt);
@@ -686,6 +719,8 @@ void APryorsGallery::PlayerTick(float Dt)
     GuildTick(Dt);
     StoreTick(Dt);
     SettingsTick(Dt);
+    FootTick(Dt);
+    SettleMenu();
     UpdateBasement();
     MenuSound(Dt);
     // The Store covers the whole screen: the room behind it is neither drawn nor moved.

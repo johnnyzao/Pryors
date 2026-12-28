@@ -1,5 +1,8 @@
 #include "PryorsMenuScene.h"
+#include "PryorsCave.h"
 #include "PryorsFitting.h"
+#include "PryorsMaps.h"
+#include "PryorsSettings.h"
 #include "Camera/CameraActor.h"
 #include "Camera/CameraComponent.h"
 #include "Components/ExponentialHeightFogComponent.h"
@@ -407,8 +410,13 @@ void APryorsMenuScene::Lamps()
     const float Fly=bShelf ? Shelf.Fly : bFile ? Dossier.Fly : bSettings ? Settings.Fly : bStore ? Store.Fly : bGuild ? Guild.Fly : bPhone ? Phone.Fly : Map.Fly;
     // Entering: only the destination stays lit.
     const float Dark=Map.Entering==INDEX_NONE ? 1.f : 1.f-.92f*(1.f-FMath::Exp(-4.f*Map.Enter));
-    const float Down=(1.f-.85f*FMath::SmoothStep(.62f,1.1f,Fly))*Dark;
+    // On foot the room has its own lamps. These only come back as the faint rest that every page keeps.
+    const float Page=FMath::SmoothStep(.62f,1.1f,Fly);
+    const bool bFoot=Stroll.IsValid() && Stroll->On();
+    const float Down=(bFoot ? .15f*Page : 1.f-.85f*Page)*Dark;
     for (const FLamp& Lamp : Room) if (Lamp.Light.IsValid()) Lamp.Light->SetIntensity(Lamp.Power*Down);
+    // On foot the lamp of the object is already lit, in the same place: its light passes to the page without going out.
+    const float Strikes=bFoot ? 1.f-Stroll->Share() : Strike(Fly-LampAt);
     const auto Set=[](const FLamp& Lamp,float Part)
     {
         if (!Lamp.Light.IsValid()) return;
@@ -432,7 +440,7 @@ void APryorsMenuScene::Lamps()
         // One hard lamp from the upper left and a small one on the chosen object, which goes to the hand with it.
         FBeam Hard,Small;
         LightShelf(Hard,Small);
-        const float Lit=Strike(Fly-LampAt)*Shelf.Lit;
+        const float Lit=Strikes*Shelf.Lit;
         const auto Far=[this,&Seat](const FLamp& Lamp,const FBeam& Beam)
         {
             return Seat(Lamp,Beam.Eye,Beam.At,Beam.Outer,Beam.Inner,Beam.Strength*FVector::DistSquared(Beam.Eye,Beam.At)*1.e-4*Key.Candela);
@@ -444,15 +452,15 @@ void APryorsMenuScene::Lamps()
     if (bFile)
     {
         // One hard lamp from the right, over the far edge of the folder.
-        if (Dossier.bNewspaper) Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-115,410,78},22,12,.76f*Key.Candela));
-        else Set(Key,Strike(Fly-LampAt)*Seat(Key,{-138,436,194},{-60,410,78},22,8,1.05f*Key.Candela));
+        if (Dossier.bNewspaper) Set(Key,Strikes*Seat(Key,{-138,436,194},{-115,410,78},22,12,.76f*Key.Candela));
+        else Set(Key,Strikes*Seat(Key,{-138,436,194},{-60,410,78},22,8,1.05f*Key.Candela));
         Set(Spot,0);
         return;
     }
     if (bSettings)
     {
         // One hard lamp from the left shows the shut door on the way and strikes when the panel gets its power. Its face has its own light.
-        const float Lit=FMath::Max(.45f*FMath::SmoothStep(.15f,.42f,Settings.At),Strike(Settings.Power));
+        const float Lit=bFoot ? Strikes : FMath::Max(.45f*FMath::SmoothStep(.15f,.42f,Settings.At),Strike(Settings.Power));
         Set(Key,Lit*Seat(Key,{262,-236,263},{400.5,-121,163},19,6,3.2f*Key.Candela));
         Set(Spot,0);
         return;
@@ -460,7 +468,7 @@ void APryorsMenuScene::Lamps()
     if (bStore)
     {
         // One hard lamp over the case and a softer one from the other side, which goes to the weapon in the hand.
-        const float Lit=Strike(Fly-LampAt),Hand=FMath::SmoothStep(0.f,1.f,Store.Hold);
+        const float Lit=Strikes,Hand=FMath::SmoothStep(0.f,1.f,Store.Hold);
         const FVector At=Camera->GetActorTransform().TransformPosition(FVector(StoreReach(),0,0))-MenuScene::Origin;
         Set(Key,Lit*(1-.75f*Hand)*Seat(Key,StoreAt({-115,62,156}),StoreAt({-21,2,13}),21,6,2.13f*Key.Candela));
         Set(Spot,Lit*Seat(Spot,StoreAt(FMath::Lerp(FVector(-132,-45,106),FVector(-150,-60,150),double(Hand))),FMath::Lerp(StoreAt({1,0,32}),At,double(Hand)),
@@ -470,7 +478,7 @@ void APryorsMenuScene::Lamps()
     if (bGuild)
     {
         // One hard lamp from the left. With something in the hand it goes down and the other one lights the hand.
-        const float Lit=Strike(Fly-LampAt),Hand=FMath::SmoothStep(0.f,1.f,Guild.Hand);
+        const float Lit=Strikes,Hand=FMath::SmoothStep(0.f,1.f,Guild.Hand);
         const FVector At=Camera->GetActorTransform().TransformPosition(FVector(MenuScene::Reach,0,0))-MenuScene::Origin;
         Set(Key,Lit*(1-.58f*Hand)*Seat(Key,{175,-462,250},{405,-400,152.5},19.5f,6,5.3f*Key.Candela));
         Set(Spot,Lit*Hand*Seat(Spot,{200,-435,215},At,20,8,.34f*Key.Candela));
@@ -479,7 +487,7 @@ void APryorsMenuScene::Lamps()
     if (bPhone)
     {
         // One hard lamp on the phone and a weaker one on the notepad, as in the approved picture.
-        const float Lit=Strike(Fly-LampAt);
+        const float Lit=Strikes;
         Set(Key,Lit*Seat(Key,{375,88,195},{335,-1,78},17,6,1.3f*Key.Candela));
         Set(Spot,Lit*Seat(Spot,{375,108,175},{338.5,47.5,79},13,4.5f,.44f*Key.Candela));
         return;
@@ -491,13 +499,60 @@ void APryorsMenuScene::Lamps()
             Light->SetInnerConeAngle(Lamp->Inner);
             Light->SetOuterConeAngle(Lamp->Outer);
         }
-    Set(Key,Strike(Fly-LampAt)*Dark);
+    Set(Key,Strikes*Dark);
     Set(Spot,Strike(FMath::Min(Fly-SpotAt,Map.Since)));
+#if !UE_BUILD_SHIPPING
+    if (FParse::Param(FCommandLine::Get(),TEXT("BakePipasMap"))) Set(Spot,0);
+#endif
     if (Spot.Light.IsValid() && Map.Focus>=0 && Map.Focus<PlaceCount)
     {
         const FVector At=Places[Map.Focus],Eye=At+FVector(-34,52,68);
         Spot.Light->SetWorldLocationAndRotation(MenuScene::Origin+Eye,UKismetMathLibrary::FindLookAtRotation(Eye,At));
     }
+}
+
+float APryorsMenuScene::Lead() const
+{
+    float Most=0;
+    for (const FLamp& Lamp : Room) if (Cast<USpotLightComponent>(Lamp.Light.Get())) Most=FMath::Max(Most,float(Lamp.Candela));
+    return Most;
+}
+
+void APryorsMenuScene::Clear()
+{
+    if (!IsValid(Level) || !Level->GetLoadedLevel()) return;
+    for (AActor* Item : Level->GetLoadedLevel()->Actors) if (Item) Item->SetActorEnableCollision(false);
+}
+
+// The walls, the benches and the shelf of the level, with what lies on that shelf. The basement on foot has its own.
+// room(), store() and police_file() of Tools/Menu/build_menu_basement.py put them there. Only the objects of the pages stay.
+void APryorsMenuScene::Strip(bool bStrip)
+{
+    if (!IsValid(Level) || !Level->GetLoadedLevel()) return;
+    for (const FLamp* Lamp : {&Key,&Spot}) if (Lamp->Light.IsValid()) Lamp->Light->SetLightingChannels(true,bStrip,false);
+    for (AActor* Item : Level->GetLoadedLevel()->Actors)
+    {
+        const auto* Part=Item ? Item->FindComponentByClass<UStaticMeshComponent>() : nullptr;
+        if (!Part || !Part->GetStaticMesh()) continue;
+        const FName Tag=Item->Tags.IsEmpty() ? NAME_None : Item->Tags[0];
+        bool bOld=Tag==TEXT("FileBench") || Tag==TEXT("ShelfWall") || Tag==TEXT("ShelfMark");
+        if (Tag.IsNone())
+        {
+            const FString Name=Part->GetStaticMesh()->GetName();
+            const FVector At=Part->Bounds.Origin-MenuScene::Origin;
+            const bool bOnShelf=At.X>340 && At.Y>130 && At.Y<330 && At.Z>40;
+            bOld=Name==TEXT("Cube") || Name==TEXT("SM_CashTable") || Name==TEXT("SM_ShelfPlus") || Name==TEXT("SM_MedicKit_Closed") ||
+                (bOnShelf && (Name==TEXT("SM_CashBrick") || Name==TEXT("SM_Duffel_Drop")));
+        }
+        if (bOld) Item->SetActorHiddenInGame(bStrip);
+    }
+}
+
+// The places are in SCENES of Tools/Menu/build_menu_basement.py.
+bool APryorsMenuScene::Chair(FVector& At) const
+{
+    At=Scene==Pistol ? FVector(74,80,0) : Scene==Rifle ? FVector(62,124,0) : FVector(42,112,0);
+    return Scene==Pistol || Scene==Rifle || Scene==Shoulder;
 }
 
 const FPostProcessSettings* APryorsMenuScene::Studio(ELightUnits& Units) const
@@ -681,7 +736,11 @@ void APryorsMenuScene::Tick(float Dt)
             if (auto* Lens=Cast<ACameraActor>(Item)) Camera=Lens;
             if (!Item) continue;
             for (int32 I=0;I<PryorsWorldMap::PlaceCount;++I)
-                if (Item->ActorHasTag(MenuScene::PlaceTags[I])) Places[I]=Item->GetActorLocation()-MenuScene::Origin;
+                if (Item->ActorHasTag(MenuScene::PlaceTags[I]))
+                {
+                    Places[I]=Item->GetActorLocation()-MenuScene::Origin;
+                    if (I==PryorsWorldMap::Marina && !PryorsMaps::bMarinaOpen) Item->SetActorHiddenInGame(true);
+                }
             for (int32 I=0;I<PryorsPhone::PointCount;++I)
                 if (Item->ActorHasTag(MenuScene::PointTags[I])) Points[I]=Item->GetActorLocation()-MenuScene::Origin;
             if (auto* Part=Item->FindComponentByClass<UStaticMeshComponent>())
@@ -732,7 +791,8 @@ void APryorsMenuScene::Tick(float Dt)
     }
     if (!Camera || !bShown) return;
     // Over the bench the character is behind the camera: it rests and costs nothing.
-    const bool bThere=Map.There(),bAway=bThere || Phone.There() || Guild.There() || Store.There() || Settings.There() || Dossier.There() || Shelf.There();
+    const bool bStroll=Stroll.IsValid() && Stroll->On();
+    const bool bThere=Map.There(),bAway=bStroll || bThere || Phone.There() || Guild.There() || Store.There() || Settings.There() || Dossier.There() || Shelf.There();
     if (bDressed && Rig->IsVisible()==bAway)
     {
         Rig->SetVisibility(!bAway,true);
@@ -744,15 +804,24 @@ void APryorsMenuScene::Tick(float Dt)
     if (bDressed && !bAway) Seat();
     Lamps();
     MovePhone();
+    // On foot the curves of the pages would cross the room backwards. Each page then gives only where it ends, and Page takes
+    // the camera there in a straight line.
+    double Page=0;
+    if (bStroll)
+    {
+        for (const float Fly : {Map.Fly,Phone.Fly,Guild.Fly,Store.Fly,Dossier.Fly,Shelf.Fly}) Page=FMath::Max(Page,MenuScene::Ease(Fly/PryorsWorldMap::Length));
+        Page=FMath::Max(Page,FMath::SmoothStep(0.,1.,double(Settings.At)));
+    }
+    const auto Shot=[bStroll](double Part) { return bStroll && Part>0 ? 1. : Part; };
     const double X=UE_DOUBLE_TWO_PI*Clock/Length;
     const FVector Rest(Scene==Cash ? -440 : -480,20,116), Aim(110,38,Scene==Cash ? 90 : 82);
     const FVector Start=Rest+FVector(5*FMath::Sin(X),4*FMath::Sin(X+1.2),1.5*FMath::Sin(2*X));
     // From the character to the chart in one curve through the room. At zero it is the picture of the menu.
-    const double Way=MenuScene::Ease(Map.Fly/PryorsWorldMap::Length),Left=1-Way;
+    const double Way=Shot(MenuScene::Ease(Map.Fly/PryorsWorldMap::Length)),Left=1-Way;
     FVector Eye=Start*(Left*Left*Left)+FVector(-250,6,118)*(3*Left*Left*Way)+FVector(20,-205,205)*(3*Left*Way*Way)+MenuScene::Over*(Way*Way*Way);
     FVector Target=FMath::Lerp(Aim,MenuScene::Chart,FMath::SmoothStep(0.,1.,Way*1.12));
     // To the phone the camera also goes round the character, on the side of the map. From there one move leads to the notepad.
-    const double Walk=MenuScene::Ease(Phone.Fly/PryorsWorldMap::Length),Stay=1-Walk;
+    const double Walk=Shot(MenuScene::Ease(Phone.Fly/PryorsWorldMap::Length)),Stay=1-Walk;
     const double Turned=MenuScene::Ease((Phone.Call-.28)/1.25);
     const FVector Desk=FMath::Lerp(MenuScene::Desk,MenuScene::Pad,Turned),DeskAim=FMath::Lerp(MenuScene::DeskAim,MenuScene::PadAim,Turned);
     if (Walk>0)
@@ -761,7 +830,7 @@ void APryorsMenuScene::Tick(float Dt)
         Target=FMath::Lerp(Target,DeskAim,FMath::SmoothStep(0.,1.,Walk*1.12));
     }
     // The cabinet hangs on the same wall, left of the bench. The camera waits in front of the shut door and backs off as it opens.
-    const double Go=MenuScene::Ease(Guild.Fly/PryorsWorldMap::Length),Still=1-Go;
+    const double Go=Shot(MenuScene::Ease(Guild.Fly/PryorsWorldMap::Length)),Still=1-Go;
     const double Ajar=FMath::SmoothStep(0.,1.,double(Guild.Door)),Close=MenuScene::Ease(Guild.Near);
     const auto GuildShot=[&](auto Part) { return FMath::Lerp(FMath::Lerp(Part(MenuScene::GuildShut),Part(MenuScene::GuildOpen),Ajar),Part(MenuScene::GuildNear),Close); };
     const FVector GuildAim=GuildShot([](const auto& S) { return S.Aim; });
@@ -772,7 +841,7 @@ void APryorsMenuScene::Tick(float Dt)
         Target=FMath::Lerp(Target,GuildAim,FMath::SmoothStep(0.,1.,Go*1.12));
     }
     // The case lies on its own bench, on the other side of the room.
-    const double Deal=MenuScene::Ease(Store.Fly/PryorsWorldMap::Length),Off=1-Deal;
+    const double Deal=Shot(MenuScene::Ease(Store.Fly/PryorsWorldMap::Length)),Off=1-Deal;
     const FShot StoreNow=StoreShot(MenuScene::Ease(Store.Close));
     if (Deal>0)
     {
@@ -782,18 +851,39 @@ void APryorsMenuScene::Tick(float Dt)
     double Angle=FMath::Lerp(FMath::Lerp(FMath::Lerp(FMath::Lerp(36.,MenuScene::OverAngle,Way),FMath::Lerp(MenuScene::DeskAngle,MenuScene::PadAngle,Turned),Walk),
         GuildShot([](const auto& S) { return S.Angle; }),Go),StoreNow.Angle,Deal),Roll=0;
     // The police file lies on its own bench, nearer to the start than the store.
-    const double Read=MenuScene::Ease(Dossier.Fly/PryorsWorldMap::Length);
+    const double Read=Shot(MenuScene::Ease(Dossier.Fly/PryorsWorldMap::Length));
     FilmFile(Eye,Target,Angle,Read);
-    const double Reach=MenuScene::Ease(Shelf.Fly/PryorsWorldMap::Length);
+    const double Reach=Shot(MenuScene::Ease(Shelf.Fly/PryorsWorldMap::Length));
     FilmShelf(Eye,Target,Angle,Reach);
+    const float Opened=Settings.At;
+    Settings.At=float(Shot(Opened));
     FilmSettings(Eye,Target,Roll,Angle);
+    Settings.At=Opened;
     FRotator Turn=UKismetMathLibrary::FindLookAtRotation(Eye,Target);
     Turn.Roll+=Roll;
     // Over the chart the camera leans to the destination, and falls towards it on entering.
     const bool bEntering=Map.Entering!=INDEX_NONE;
     const FVector Lean=bThere ? (Places[Map.Focus]-MenuScene::Over)*(1-1/(bEntering ? 1.75 : 1.035)) : FVector::ZeroVector;
+#if !UE_BUILD_SHIPPING
+    if (bThere && FParse::Param(FCommandLine::Get(),TEXT("BakePipasMap"))) Push=Lean;
+#endif
     Push=FMath::Lerp(Push,Lean,1-FMath::Exp(-(bEntering ? 1.9 : bThere ? 1.3 : 16.)*FMath::Min(Dt,.1f)));
     Eye+=Push;
+    if (bStroll)
+    {
+        FVector From;
+        FRotator Head;
+        Stroll->View(From,Head);
+        Eye=FMath::Lerp(From,Eye,Page);
+        Turn=FQuat::Slerp(Head.Quaternion(),Turn.Quaternion(),Page).Rotator();
+        Angle=FMath::Lerp(double(PryorsSettings::FixedFov),Angle,Page);
+        Stroll->Yield(Page,Eye);
+    }
+    if (FootTravel>0)
+    {
+        const FVector Offset=bStroll ? FVector(0,0,42)-Turn.Vector()*32 : Turn.Vector()*145+FVector(0,0,16);
+        Eye+=Offset*FootTravel;
+    }
     Camera->SetActorLocationAndRotation(MenuScene::Origin+Eye,Turn);
     auto* Lens=Camera->GetCameraComponent();
     // The layout keeps 16:9. A wider window shows more of the room instead of cropping the character.
@@ -827,9 +917,18 @@ void APryorsMenuScene::Tick(float Dt)
         Picture.DepthOfFieldFocalDistance=FMath::Lerp(Sharp,StoreReach(),Hand);
         Picture.DepthOfFieldFstop=FMath::Lerp(double(Picture.DepthOfFieldFstop),4.5,Hand);
     }
+    Settings.At=float(Shot(Opened));
     FocusSettings(Eye,Lens->PostProcessSettings);
+    Settings.At=Opened;
     FocusFile(Eye,Lens->PostProcessSettings,Read);
     FocusShelf(Eye,Lens->PostProcessSettings,Reach);
+    if (bStroll)
+    {
+        // On foot everything is sharp, like in a match.
+        auto& Picture=Lens->PostProcessSettings;
+        Picture.DepthOfFieldFocalDistance=FMath::Lerp(350.,double(Picture.DepthOfFieldFocalDistance),Page);
+        Picture.DepthOfFieldFstop=FMath::Lerp(22.,double(Picture.DepthOfFieldFstop),Page);
+    }
     Sharpness=FMath::FInterpConstantTo(Sharpness,bSharp ? 1.f : 0.f,Dt,2.5f);
     if (Sharpness>0) Lens->PostProcessSettings.DepthOfFieldFstop*=FMath::Pow(24.f,FMath::SmoothStep(0.f,1.f,Sharpness));
     MoveGuild();
