@@ -1,4 +1,4 @@
-# Pryors · Bahia
+# PRYORS · Bahia
 
 <a id="dois-mapas-de-cidade"></a>
 ## Two city maps

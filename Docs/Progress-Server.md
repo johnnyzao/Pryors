@@ -1,4 +1,4 @@
-# Pryors · Progress server, plan
+# PRYORS · Progress server, plan
 
 Written on 24 December 2026. **Stage 1 is written and tested on this PC. The game side of stages 2 to 5 is written and never ran: nobody opened the game with it. Nothing was published or paid for.** It exists so that the [wipe](Wipe.md) can count. The newspaper and, later, the street of houses need the same server.
 

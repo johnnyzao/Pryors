@@ -1,4 +1,4 @@
-# Pryors · Playing and developing
+# PRYORS · Playing and developing
 
 ## Opening the game
 

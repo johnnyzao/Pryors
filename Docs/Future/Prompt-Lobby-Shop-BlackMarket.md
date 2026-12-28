@@ -1,12 +1,12 @@
 # Prompt · Lobby, legal shop, house and black market
 
-Open a new Codex session at the Pryors root and paste everything below the line. That session is the orchestrator and opens the others. The points marked **[assumed]** have not yet been decided by the player.
+Open a new Codex session at the project root and paste everything below the line. That session is the orchestrator and opens the others. The points marked **[assumed]** have not yet been decided by the player.
 
 Before pasting, close the game, the editor and any sessions that do not need to stay open. Each Unreal takes about 3.3 GB and the PC has 32 GB.
 
 ---
 
-Implement the player's initial journey in Pryors: arriving in the city, lobby with a legal shop, travel through the map, loot in Bahia, life as a crook or as police, buying a house and the black market.
+Implement the player's initial journey in PRYORS: arriving in the city, lobby with a legal shop, travel through the map, loot in Bahia, life as a crook or as police, buying a house and the black market.
 
 **This is not work for one session.** You are the orchestrator of a swarm: you open several Codex sessions in parallel, hand out the workstreams below, put the result together and keep this conversation free for the player. Do not implement the workstreams yourself.
 
@@ -249,7 +249,7 @@ Confirm these references before using them, because there is work in progress in
 - **Free inventory:** `BeginField` in `Gameplay/PryorsFieldInventory.cpp` today gives utilities to everyone and the eight weapons to anyone who is not a civilian, in Bahia too. `PryorsAlpha::Equips` only covers the Alpha rooms and the solo TestZone with `Kit`. Do not use it as the only condition for recognising the TestZone.
 - **Purchases and profile:** `PryorsTradeRules.h`, `PryorsTrade.cpp` and `FBase` in `PryorsBase.cpp`. The file `Saved/SaveGames/Base-v1.txt` stores balance, backpack, vest and consumables. It does not store weapons, rarities or grid positions.
 - **Personal items:** `bPersonal` today protects purchases on death, in `ClearFieldLoot`.
-- **Mask:** it does not exist in Pryors. There is none either in the catalogue of the local project `../humanoit`, which for the head only has the `beanie` cap.
+- **Mask:** it does not exist in PRYORS. There is none either in the catalogue of the local project `../humanoit`, which for the head only has the `beanie` cap.
 - **Character look:** `PryorsStreet` in `Visuals/Characters/`, with the editor in `PryorsGalleryStreet.cpp`. It is saved in `Saved/Street.ini` and is already sent to the server and the other players. The characters come from Humanoit, with hair and beards attached to the `head` bone. See `Assets/Characters/Models/Street/README.md`.
 - **Windows package:** today it does not include these characters, because of the licence of the resources. Masks from the same pack have the same limitation. Record it on delivery and do not work around it.
 - **Profile:** `Thief`, `Police` or `Civil` is set on entry, in `EProfile`. It must now be able to change during the visit, decided by the server and replicated.

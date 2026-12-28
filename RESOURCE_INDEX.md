@@ -1,4 +1,4 @@
-# Pryors · Resources for building the city
+# PRYORS · Resources for building the city
 
 Part of the [city skill](.agents/skills/pryors-city/SKILL.md). Choose a row and open only the useful references, besides the required reading. Paths relative to the root. Confirm the local state before reusing. Presence in Content proves that a file exists, not that it is loaded, approved or in use.
 

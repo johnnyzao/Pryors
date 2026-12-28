@@ -1,6 +1,6 @@
 # PRYORS · PvP movement and combat
 
-Study of 14/12/2026 on base 8ca247f. The damage is implemented. The proximity retraction was implemented and then removed on 22 December 2026. The exit, the changes of direction and the rhythm remain under study. The movement parameters are proposals for Pryors, without measurements.
+Study of 14/12/2026 on base 8ca247f. The damage is implemented. The proximity retraction was implemented and then removed on 22 December 2026. The exit, the changes of direction and the rhythm remain under study. The movement parameters are proposals for PRYORS, without measurements.
 
 ## Current state and proposal for trial
 

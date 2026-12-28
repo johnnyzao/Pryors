@@ -1,4 +1,4 @@
-# Pryors · Networked play
+# PRYORS · Networked play
 
 ## Match chat
 

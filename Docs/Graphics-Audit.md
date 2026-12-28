@@ -1,4 +1,4 @@
-# Initial Pryors graphics audit
+# Initial PRYORS graphics audit
 
 Static survey of the local main tree on 20 December 2026, with local changes and 27 commits behind the origin/main reference available at the time. No synchronisation, engine change or billing query. Recount before planning a batch.
 

@@ -1,4 +1,4 @@
-# Pryors guilds and squads
+# PRYORS guilds and squads
 
 ## Decisions approved on 19 December 2026
 
@@ -34,7 +34,7 @@ Guild invites last 72 hours. After a refusal, the same guild waits 24 hours. The
 
 ## Identity, presence and privacy
 
-- Pryors's own identity is independent of Steam and Epic. Authenticated requests use the Authorization header. On Windows, the credential stored in `Saved/Pryors/Guild.json` is protected by DPAPI. Generate a recovery code and keep it private before changing PC. Recovery consumes the code and replaces the previous credential.
+- PRYORS's own identity is independent of Steam and Epic. Authenticated requests use the Authorization header. On Windows, the credential stored in `Saved/Pryors/Guild.json` is protected by DPAPI. Generate a recovery code and keep it private before changing PC. Recovery consumes the code and replaces the previous credential.
 - The temporary PlayerState number identifies the connection in the room. The opaque social identifier and the name with discriminator are only published after checking an individual proof signed by the service for that connection's challenge. The proof carries the guild and the emblem, even for those who play solo. The collective ticket still validates profile, composition and validity of the trip. Admission to the squad waits for the individual proof.
 - The open page queries `GET /v1/me` every five seconds. The subsystem sends `POST /v1/presence` approximately every 15 seconds in the menu and 20 in a match, and when the state changes. The service expires presence after 60 seconds. The occupancy reported by the room is informative. Authority over the team in a match belongs to Unreal.
 - Presence never includes the room address. Only the squad members obtain the destination through `GET /v1/squads/{id}/ticket` when they confirm the trip. Direct hosting requires the participants to know the address. The travel ticket is still part of the Unreal connection options. Do not publish raw connection logs.

@@ -1,6 +1,6 @@
 # Prompt · Opening cinematic: the arrival in the city
 
-Paste into a new session, in the Pryors root, everything below the line.
+Paste into a new session, at the project root, everything below the line.
 
 ---
 

@@ -1,6 +1,6 @@
 # Damage by model and zone
 
-The values below are Pryors balance decisions for characters with 100 health points. Players and bots use the same profile per model.
+The values below are PRYORS balance decisions for characters with 100 health points. Players and bots use the same profile per model.
 
 ## Models in the game
 

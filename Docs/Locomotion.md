@@ -1,4 +1,4 @@
-# Pryors · Locomotion on foot
+# PRYORS · Locomotion on foot
 
 Grenade carry uses the directional GASP walk, strafe, forward diagonal and backward loops when available. Run, sprint and crouch retain their own banks. The arm swing follows the blended foot positions, so reversing or changing pace does not reset a separate arm clock. These changes do not alter capsule velocity, throw timing or the approved hand fit.
 

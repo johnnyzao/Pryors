@@ -1,6 +1,6 @@
 # Prompt · Redo the medkit animation
 
-Paste everything below the line into a new session, at the Pryors root.
+Paste everything below the line into a new session, at the project root.
 
 ---
 

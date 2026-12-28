@@ -4,13 +4,13 @@ Before pasting:
 
 1. Save the plant GLB in `C:\Users\local\Downloads`, preferably under the name `coca_plant.glb`.
 2. Close the game, the editor and any sessions you do not need. The PC has 32 GB and each Unreal takes about 3.3 GB.
-3. Open a new Codex session at the Pryors root and paste everything below the line.
+3. Open a new Codex session at the project root and paste everything below the line.
 
 The **[assumed]** points are design choices the player has not confirmed yet. Change them here before pasting, if you like.
 
 ---
 
-Implement a plantation and manufacturing system in Pryors. The player brings cuttings and blueprints from Bahia, sets up a clandestine operation in a bunker under the base and comes back later to collect what it produced, even with the game closed.
+Implement a plantation and manufacturing system in PRYORS. The player brings cuttings and blueprints from Bahia, sets up a clandestine operation in a bunker under the base and comes back later to collect what it produced, even with the game closed.
 
 **This is not work for one session.** You are the orchestrator of a swarm. You open several Codex sessions in parallel, hand out the workstreams below, integrate the result and keep this conversation free for the player. You do not implement the workstreams: you write the contracts and make the connections to the shared code.
 

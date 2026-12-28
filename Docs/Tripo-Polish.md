@@ -1,4 +1,4 @@
-# Polishing Tripo assets in Pryors
+# Polishing Tripo assets in PRYORS
 
 Apply this procedure both to a new generation and to a GLB supplied by the player. The first version delivered for play must already go through the whole finishing cycle. Do as many internal iterations as necessary. If the request is only to study proportions, identify the result as a study and keep it out of the fleet or the final catalogue.
 

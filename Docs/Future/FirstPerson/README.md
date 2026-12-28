@@ -1,6 +1,6 @@
 # Future · First person
 
-**Removed from the game on 18 December 2026, by decision of the player.** Designing weapons and models for two cameras was slowing production down. Pryors is now played in third person only. This folder keeps the decisions we made about first person, so that they can be recovered if the idea comes back. The [study of the Reflex 02 on the Breaker](Reflex02/README.md) includes Unreal captures and the prototype archived on 20 December 2026.
+**Removed from the game on 18 December 2026, by decision of the player.** Designing weapons and models for two cameras was slowing production down. PRYORS is now played in third person only. This folder keeps the decisions we made about first person, so that they can be recovered if the idea comes back. The [study of the Reflex 02 on the Breaker](Reflex02/README.md) includes Unreal captures and the prototype archived on 20 December 2026.
 
 The complete code is in commit `113ac6f` (the last one before the removal). To recover it, start from that commit and from the files listed in [Where the code was](#onde-estava-o-código).
 

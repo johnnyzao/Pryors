@@ -1,4 +1,4 @@
-# Pryors · Trading in the Bay
+# PRYORS · Trading in the Bay
 
 To play, see the [routes and alarms of the 37 sites](Heists.md). To compare heists, see the [results by ID](#resultados-por-local) and the [purchase times](#tempo-até-cada-mochila). The [historical reference](#comércio-anterior) and the [lobby and house proposal](#economia-prevista) have their own launch rules.
 

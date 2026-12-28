@@ -1,10 +1,10 @@
 # Prompt · Loot, heists and missions in Bahia
 
-Open a new Codex session at the Pryors root and paste everything below the line. The points marked **[assumed]** have not yet been decided by the player. Delete or change whatever you do not want before pasting.
+Open a new Codex session at the project root and paste everything below the line. The points marked **[assumed]** have not yet been decided by the player. Delete or change whatever you do not want before pasting.
 
 ---
 
-Implement the Bahia loot system in Pryors: sites to rob, containers to open, tools, alarms, missions and the value of all this in the economy. The inspiration is the heist genre, with its own names, shapes and rules.
+Implement the Bahia loot system in PRYORS: sites to rob, containers to open, tools, alarms, missions and the value of all this in the economy. The inspiration is the heist genre, with its own names, shapes and rules.
 
 ## What the player must be able to do
 

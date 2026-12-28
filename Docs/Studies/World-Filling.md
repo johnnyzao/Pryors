@@ -6,7 +6,7 @@ Budgets and order for the [42 interior pieces](../Bay-Interiors-Inventory.md). T
 
 Few triangles, small textures, shared materials and early LODs. The look comes from correct proportions, bevelled edges that catch light, clean materials with distinct roughness, and many different small objects. Detail goes to the outline and to what the player opens. Screws, grain and wear stay in the texture.
 
-## Where Pryors stands
+## Where PRYORS stands
 
 - The inventory allows 5 000 triangles and 2K textures per piece, far more than a small prop needs.
 - A set of three 2K maps takes about 16 MB. For 42 pieces, about 670 MB. Six shared 1K sets take about 24 MB.
