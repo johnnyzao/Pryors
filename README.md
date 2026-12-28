@@ -4,7 +4,7 @@
 
 PRYORS is a third-person multiplayer crime game for Windows, built with **Unreal Engine 5.9**. You start as a small-time criminal with little to your name. You break in, take what you can carry, try to get it home and come back for more.
 
-**In development · alpha 0.7.3** · [Download the installer](https://github.com/johnnyzao/Pryors-Alpha/releases/latest) · [Build from source](#build-from-source)
+**In development · alpha 0.4.2** · [Download the installer](https://github.com/johnnyzao/Pryors-Alpha/releases/latest) · [Build from source](#build-from-source)
 
 [The game](#the-game) · [Play](#play) · [Multiplayer](#multiplayer) · [Controls](#controls) · [Development](#development) · [Documentation](#documentation)
 
