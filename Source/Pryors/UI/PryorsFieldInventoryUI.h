@@ -62,6 +62,8 @@ namespace PryorsFieldInventoryUI
         FString Name, Detail;
         int32 Value=0;
         uint8 Rarity=0, Width=1, Height=1;
+        uint8 PricedUnits=1; // Ammunition is priced by the box.
+        int32 Estimate() const { return Value*Count/PricedUnits; }
         int32 Cell=0;
         // A texture of the project, or the picture of a police file with the face of its owner.
         UTexture* Icon=nullptr;

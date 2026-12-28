@@ -25,6 +25,8 @@
 #include "PryorsFpsRules.h"
 #include "PryorsSfx.h"
 #include "PryorsTrade.h"
+#include "PryorsShops.h"
+#include "PryorsGateBox.h"
 #include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "GameFramework/GameStateBase.h"
@@ -79,12 +81,35 @@ namespace
         return Entry.Get();
     }
 
+    // Display estimates only. Never use these fallback rates for sales or rewards.
+    int32 CardPrice(uint8 Kind,uint8 Rarity,int32 Listed)
+    {
+        if (Listed>0) return Listed;
+        using PryorsShops::EShop;
+        if (const int32 Legal=PryorsShops::Price(EShop::Legal,Kind,Rarity)) return Legal;
+        if (const int32 Market=PryorsShops::Price(EShop::BlackMarket,Kind,Rarity)) return Market;
+        if (Kind==Firewall) return PryorsGateBox::FirewallPrice;
+        if (Kind==GateAlarm) return PryorsGateBox::AlarmPrice;
+        if (IsWeapon(Kind))
+        {
+            if (const int32 Next=PryorsShops::Price(EShop::Legal,Kind,Uncommon)) return Next/2;
+            return IsPistol(Kind) ? 1500 : 3500;
+        }
+        if (IsPracticeKey(Kind)) return Kind==LegendaryHouseKey ? 10000 : 5000;
+        if (Kind==Terminal) return 3000;
+        if (Kind==PoliceFile) return 1000;
+        // Recover the full rate from the fence for pouches, supplies and tools.
+        return FMath::Max(100,2*FencePrice({1,Kind}));
+    }
+
     // World is only needed for the portrait of a police file.
     FItem Card(const FPryorsFieldItem& Item,const UWorld* World=nullptr)
     {
         const auto Def=Describe(Item.Kind);
         const uint8 Rarity=IsWeapon(Item.Kind) ? ClampRarity(Item.Kind-WeaponBase,Item.Rarity) : Def.Rarity;
-        FItem Result{Item.Id,Def.Name,Def.Detail,Def.Value,Rarity,Def.Width,Def.Height,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
+        const uint8 PricedUnits=IsAmmo(Item.Kind) ? BoxUnits(Item.Kind) : 1;
+        FItem Result{Item.Id,Def.Name,Def.Detail,CardPrice(Item.Kind,Rarity,Def.Value),Rarity,Def.Width,Def.Height,
+            PricedUnits,Item.Cell,Icon(Item.Kind,Rarity),Item.Kind==Case};
         Result.Count=Item.Count;
         // Principal axes measured from the V3 alpha silhouettes.
         if (Def.Width!=Def.Height && !IsWeapon(Item.Kind))

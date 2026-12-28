@@ -1106,6 +1106,15 @@ namespace
                 for (int32 X=0;X<Columns;++X) Crossed({Grid.X+X*Pitch,Y,Side,Side});
         }
         const float MidY=L.FootY+Study::Foot*.5f*S, Left=Panel.X+Study::Pad*S, Right=Panel.X+Panel.W-Study::Pad*S;
+        if (Personal && V.Mode!=EMode::Fence)
+        {
+            // Match the stack estimates on the cards, including partial ammo boxes.
+            int32 Estimate=0;
+            for (const auto* Slots : {&V.Pack,&V.Pouch})
+                for (const auto& Item : *Slots)
+                    Estimate+=Item.Estimate();
+            B.DrawLabel(TEXT("$")+Thousands(Estimate),Right,Panel.Y+28*S,20*S,White,(Right-Left)*.5f,2,EFace::Label,0);
+        }
         if (V.Mode==EMode::Fence)
         {
             for (const auto& I:Items)
@@ -1469,7 +1478,7 @@ namespace
             B.DrawLabel(FString::Printf(TEXT("%d / %d"),I->Ammo.Loaded,I->Ammo.Capacity),
                 HasPrice ? X+130*S : X+W-18*S,Foot,16*S,Ink,82*S,HasPrice ? 0 : 2,EFace::Label,0);
             if (HasPrice)
-                B.DrawLabel(TEXT("$")+Thousands(I->Value*I->Count),X+W-18*S,Foot,16*S,Ink,106*S,2,EFace::Label,0);
+                B.DrawLabel(TEXT("$")+Thousands(I->Estimate()),X+W-18*S,Foot,16*S,Ink,106*S,2,EFace::Label,0);
             return;
         }
 
@@ -1493,7 +1502,7 @@ namespace
         else if (I->Armor>=0) Figure=FString::Printf(TEXT("%s %d / 100"),*PryorsText::Show(TEXT("Armor")),I->Armor);
         else Figure=FString::Printf(TEXT("%s %d × %d"),*PryorsText::Show(TEXT("Size")),int32(I->Width),int32(I->Height));
         const auto Muted=Paint(0x9da5ab);
-        const int32 TotalValue=!I->bCash && I->Value>0 ? I->Value*I->Count : 0;
+        const int32 TotalValue=I->bCash ? 0 : I->Estimate();
         B.DrawLabel(Caps(Figure),A.X+16*S,FootMid,15*S,F(Muted),TotalValue>0 ? Inner*.52f : Inner,0,EFace::Label,40);
         if (TotalValue>0)
         {
