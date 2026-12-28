@@ -13,13 +13,13 @@ On the left is the Poly Haven PBR finish, on the right the matte clay with `M_Cl
 - `Knoll_PolyHaven.blend`: editable scene with the two variants, light and camera.
 - `SM_Knoll_PolyHaven.fbx/.glb` and `SM_Knoll_ClayMatte.fbx/.glb`: base of 80 × 80 × 16 cm and bollard of 47 × 57.5 cm. The UVs are cylindrical on the bollard.
 - `Textures/`: 1K maps converted to JPG (diffuse, OpenGL normal and ARM) and the HDRI `small_harbour_morning_1k.hdr`.
-- In Unreal everything is in `/Game/Pryors/Environments/Studies/KnollPolyHaven`: meshes, materials, textures and the capture level `L_Cabeco_Captura`.
+- In Unreal, `/Game/Pryors/Environments/Studies/KnollPolyHaven` keeps only the iron and concrete materials and their textures, used by the Basement and the plantation. The bollard meshes, the clay materials and the HDRI were removed on 28 December 2026.
 
 ## Repeat
 
 1. Blender 5.2.5, the same as the MCP one:
    `blender -b --factory-startup -P Tools/Blender/knoll_polyhaven.py -- <Texturas> <esta pasta>`
-2. Unreal 5.9, as a commandlet. It does not touch the open windows. Set `PRY_CABECO_CAPTURE` to a PNG and run:
+2. Unreal 5.9, as a commandlet. It does not touch the open windows. It imports the two materials:
    `UnrealEditor-Cmd.exe Pryors.uproject -run=pythonscript -script=Tools/import_knoll_polyhaven.py -AllowCommandletRendering -unattended -nosplash -nop4 -NoSound -NoLiveCoding`
 
 ## Migration notes

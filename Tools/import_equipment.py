@@ -1,9 +1,7 @@
 """Import the approved equipment of the Tide House.
 
-PRYORS_EQUIPMENT=Charcoal imports only the approved plate and its icon.
 PRYORS_EQUIPMENT=Syringe imports only the legendary syringe and its icon.
 PRYORS_EQUIPMENT=Cocaine imports only the approved bag (Do bolso) and its icon.
-PRYORS_EQUIPMENT=RepairKit imports only the screwdriver of the car repair kit (its icon stays as it is).
 PRYORS_EQUIPMENT=Missing imports only the pieces without a model and leaves the others untouched.
 """
 
@@ -22,11 +20,6 @@ staging = project / ".artifacts" / "equipment-import"
 staging.mkdir(parents=True, exist_ok=True)
 destination = "/Game/Pryors/Equipment"
 packs = {
-    "lota": "Fishmarket",
-    "barra": "Harbor",
-    "turno": "Shift",
-    "cabrestante": "Capstan",
-    "azulejo": "Tile",
     "fonia": "Phone",
     "navegante": "Navigator",
     "macaco": "Jack",
@@ -46,10 +39,9 @@ clay = assets.load_asset("/Game/Pryors/Art/Palette/M_Clay")
 assert clay, "M_Clay"
 
 choice = os.environ.get("PRYORS_EQUIPMENT")
-plate = choice == "Charcoal"
 syringe = choice == "Syringe"
 # Single pieces with their own folder in Assets/Equipment and their field inventory icon.
-icons = {"Charcoal": "T_Field_19", "Syringe": "T_Field_20", "Cocaine": "T_Field_18", "RepairKit": None}
+icons = {"Syringe": "T_Field_20", "Cocaine": "T_Field_18"}
 single = choice in icons
 missing = choice == "Missing"
 if missing:

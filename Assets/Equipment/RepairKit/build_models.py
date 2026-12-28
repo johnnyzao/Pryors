@@ -1,7 +1,7 @@
 """Blender 4.5 / RepairKit: the screwdriver of the car repair kit. Dimensions in centimetres.
 
 blender -b -P build_models.py            exports SM_RepairKit.fbx and paleta.json next to this file.
-Imported with PRYORS_EQUIPAMENTO=RepairKit and Tools/import_equipment.py.
+First version, no longer imported. The game uses the HD kit of export_hd.py.
 
 The 24 cm and the handle section are those of RepairToolProxy in Anim_RepairCar_ClayGraph.usda (and of the steel cube
 the RepairKit used to carry). It stands upright on Z, centred like that cube: with the PryorsConsume grip (Place 2,0,10)

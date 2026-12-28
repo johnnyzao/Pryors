@@ -359,7 +359,7 @@ void FPryorsAdminMenu::LoadObjects()
         const FString Pkg = Asset.PackageName.ToString();
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Art/Helicopter/"))) continue;
         // Already listed as trade items: the plate and the cocaine bag.
-        if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipment/Charcoal/SM_Charcoal") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
+        if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Shipyard/")) ||
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
