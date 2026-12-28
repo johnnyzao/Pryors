@@ -87,6 +87,12 @@ The licensed men, Inmate and Locksmith, were removed on 24 December 2026 with th
 
 The heads have no jaw bone. Raven has the morph `Mouth`, which the game turns on in the Painkillers gesture (`OpenMouth` in `PryorsMedkit.cpp`). Hush has none.
 
+## Whole outfits
+
+An outfit is a whole dressed body for each character, `SK_<outfit>_F` and `SK_<outfit>_M`, listed in `PryorsStreet::Outfits`. It keeps the bones, the three slots, the face shapes and the three LODs of `SK_Model_F` and `SK_Model_M`, so hair, skin, tattoos and weapons work without changes. Entry 0 is Beginner, the default. The list is append-only because its order is part of the network packet and of the saved profile. When the jacket is thicker than the default clothes, the bag strap has its own copy, `<strap>_<outfit>`. The card photographs are `Photos/RavenClothing<3 + entry>.jpg` and `Photos/HushClothing<3 + entry>.jpg`.
+
+Rider is entry 1. `-StreetOutfit=1` dresses the look in tests.
+
 ## Clothing fit
 
 The [local modular clothing trial](../../../../Tools/Street/Clothing/HANDOFF.md) applies the aiming and fabric corrections to the male Humanoit and validates the jacket and the mask in Unreal. Run it with `python Tools/Street/Clothing/fit_stage.py` from the root. It uses the local subfolder `fbx/Clothing/`, separate from the body import and from the playable catalogue.

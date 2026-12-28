@@ -53,6 +53,17 @@ namespace
     constexpr float ManHeight=95.125f, RavenHeight=91.033f;
     // At full size the arms go through the corners while running and reloading.
     constexpr float ManSize=0.9f, RavenSize=0.795f;
+
+    // An outfit whose jacket stands higher than the default clothes has its own copy of the strap, <strap>_<outfit>.
+    USkeletalMesh* OutfitStrap(const TCHAR* Name,const USkeletalMesh& Shown)
+    {
+        const FString Path=FString(TEXT("/Game/Pryors/Equipment/Duffel/"))+Name;
+        const FString Worn=Shown.GetName();
+        for (int32 Set=1;Set<int32(UE_ARRAY_COUNT(PryorsStreet::Outfits));++Set)
+            if (Worn.StartsWith(FString::Printf(TEXT("SK_%s_"),PryorsStreet::Outfits[Set].Id)))
+                if (auto* Own=LoadObject<USkeletalMesh>(nullptr,*(Path+TEXT("_")+PryorsStreet::Outfits[Set].Id),nullptr,LOAD_NoWarn)) return Own;
+        return LoadObject<USkeletalMesh>(nullptr,*Path,nullptr,LOAD_NoWarn);
+    }
 }
 
 void UPryorsDuffelPart::Dress(USkeletalMeshComponent& InBody)
@@ -85,7 +96,7 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
     const USkeletalMesh* Shown=Street ? Street->GetSkeletalMeshAsset() : nullptr;
     USkeletalMesh* FittedStrap=nullptr;
     const bool bRaven=Shown && Street->ComponentHasTag(TEXT("RavenBody"));
-    if (bRaven) FittedStrap=LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/SK_Raven_Strap"),nullptr,LOAD_NoWarn);
+    if (bRaven) FittedStrap=OutfitStrap(TEXT("SK_Raven_Strap"),*Shown);
     // The body moves from its own joints with the driver's rest rotation (PryorsStreet::Align). So does the bag.
     const auto& Lead=Driver.GetSkeletalMeshAsset()->GetRefSkeleton();
     const int32 LeadBone=Lead.FindBoneIndex(Mount);
@@ -115,7 +126,7 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
 
     auto* Band=Strap.Get();
     if (!Band) return;
-    auto* Mesh=FittedStrap ? FittedStrap : LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Duffel/SK_Duffel_Strap_M"));
+    auto* Mesh=FittedStrap ? FittedStrap : OutfitStrap(TEXT("SK_Duffel_Strap_M"),Shown ? *Shown : *Driver.GetSkeletalMeshAsset());
     if (!Mesh) return;
     if (Band->GetSkeletalMeshAsset()!=Mesh)
     {

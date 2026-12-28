@@ -650,6 +650,17 @@ void APryorsGallery::StreetProbe()
             for (int32 S=0;S<2;++S)
             {
                 Acts.Add([this,S]{ WearStreet(Hero(S),0); OpenStreetSection(8); });
+                // The outfits come before the loose pieces.
+                for (int32 Set=1;Set<int32(UE_ARRAY_COUNT(Outfits)) && OutfitAvailable(Set);++Set)
+                {
+                    Acts.Add([this]{ StreetKey(EKeys::Right); });
+                    Acts.Add([this,Expect,Verify,Shot,S,Set]
+                    {
+                        Verify(0,S);
+                        Expect(Street[Outfit]==Set && GetNameSafe(StreetRig->GetSkeletalMeshAsset())==BodyName(Street) && PryorsStreet::Read()==Street,TEXT("whole outfit"));
+                        Shot(FString::Printf(TEXT("set-%d-%d"),S,Set),true);
+                    });
+                }
                 for (int32 Bits=1;Bits<=3;++Bits)
                 {
                     Acts.Add([this]{ StreetKey(EKeys::Right); });

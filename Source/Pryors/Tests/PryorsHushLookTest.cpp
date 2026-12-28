@@ -115,6 +115,48 @@ bool FPryorsHushLookTest::RunTest(const FString&)
     Hers[Tips]=5;
     FLook Got;
     TestTrue(TEXT("Raven packet"),Unpack(Pack(Hers),Got) && Got==Hers);
+    // Beginner stays the default, and looks sent or saved before the outfits existed come back with it.
+    TArray<uint8> Before=Pack(Hers);
+    TestTrue(TEXT("packet before the outfits"),Before.Num()==Outfit && Unpack(Before,Got) && !Got[Outfit] && !Was[Outfit]);
+    for (int32 S=0;S<2;++S) TestTrue(TEXT("Beginner first"),!Hero(S)[Outfit] && BodyName(Hero(S))==(S ? RavenMeshName : HushMeshName));
+    for (int32 Set=1;Set<int32(UE_ARRAY_COUNT(Outfits));++Set)
+    {
+        if (!TestTrue(TEXT("outfit installed"),OutfitAvailable(Set))) break;
+        for (int32 S=0;S<2;++S)
+        {
+            FLook Look=Hero(S);
+            Look[Face]=3;
+            Look[Outfit]=Set;
+            TestTrue(TEXT("outfit packet"),Unpack(Pack(Look),Got) && Got==Look);
+            TestTrue(TEXT("outfit saved"),Save(Look) && Read()==Look && LastLook(S)==Look);
+            Apply(*Rig,Look);
+            const USkeletalMesh* Worn=Rig->GetSkeletalMeshAsset();
+            const USkeletalMesh* Plain=LoadObject<USkeletalMesh>(nullptr,*(FString(TEXT("/Game/Pryors/People/Street/"))+BodyName(Hero(S))));
+            if (!TestTrue(TEXT("outfit body"),Worn && Plain && Worn->GetName()==BodyName(Look) && (S ? IsRavenBody(Worn->GetFName()) : IsHushBody(Worn->GetFName())))) continue;
+            TestTrue(TEXT("same slots and levels"),Worn->GetMaterials().Num()==Plain->GetMaterials().Num() && Worn->GetLODNum()==Plain->GetLODNum());
+            for (int32 Slot=0;Slot<Worn->GetMaterials().Num();++Slot)
+                TestEqual(TEXT("slot"),Worn->GetMaterials()[Slot].MaterialSlotName,Plain->GetMaterials()[Slot].MaterialSlotName);
+            const auto& A=Worn->GetRefSkeleton();
+            const auto& B=Plain->GetRefSkeleton();
+            bool bBones=A.GetRawBoneNum()==B.GetRawBoneNum();
+            for (int32 Bone=0;bBones && Bone<A.GetRawBoneNum();++Bone)
+                bBones=A.GetBoneName(Bone)==B.GetBoneName(Bone) && A.GetRawRefBonePose()[Bone].Equals(B.GetRawRefBonePose()[Bone],.01);
+            TestTrue(TEXT("same bones"),bBones);
+            for (int32 I=1;I<(S ? RavenFaceCount : HushFaceCount);++I)
+            {
+                const auto* Target=Worn->FindMorphTarget(FName(*FString::Printf(TEXT("%sFace%02d"),S ? TEXT("Raven") : TEXT("Hush"),I)));
+                for (int32 Level=0;Level<Worn->GetLODNum();++Level)
+                    TestTrue(FString::Printf(TEXT("outfit shape %d level %d"),I,Level),Target && Target->HasDataForLOD(Level));
+            }
+            TestEqual(TEXT("face kept"),Rig->GetMorphTarget(S ? TEXT("RavenFace03") : TEXT("HushFace03")),1.f);
+            // Back to Beginner, and each character remembers its own outfit.
+            FLook Bare=Look;
+            Bare[Outfit]=0;
+            TestTrue(TEXT("outfit off"),Save(Bare) && Read()==Bare && !LastLook(S)[Outfit]);
+            Apply(*Rig,Bare);
+            TestTrue(TEXT("Beginner again"),Rig->GetSkeletalMeshAsset()==Plain);
+        }
+    }
     World->DestroyWorld(false);
     return true;
 }

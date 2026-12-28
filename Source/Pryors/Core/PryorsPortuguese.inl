@@ -1044,6 +1044,7 @@
 {TEXT("Jacket"),TEXT("Casaco")},
 {TEXT("Mask"),TEXT("Máscara")},
 {TEXT("Wardrobe only"),TEXT("Só no Vestuário")},
+{TEXT("Jacket, Mask and Wave: Wardrobe only"),TEXT("Casaco, Máscara e Wave: só no Vestuário")},
 {TEXT("Clothing is not installed on this PC"),TEXT("A roupa não está instalada neste PC")},
 {TEXT("Young"),TEXT("Jovem")},
 {TEXT("Wolf cut"),TEXT("Corte lobo")},

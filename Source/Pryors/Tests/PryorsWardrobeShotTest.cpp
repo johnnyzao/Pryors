@@ -170,6 +170,31 @@ struct FPryorsWardrobeShot
             P->OpenStreetSection(3);
             P->StreetKey(EKeys::Escape);
         }
+        if (FParse::Param(FCommandLine::Get(),TEXT("Outfits")) && OutfitAvailable(1))
+        {
+            // The page of the clothes with every outfit on both characters.
+            for (int32 S=0;S<2;++S)
+            {
+                if (!P->bStreetPair) P->StreetKey(EKeys::Escape);
+                P->EnterStreet(S);
+                P->WearStreet(Hero(S),0);
+                P->OpenStreetSection(8);
+                for (int32 Set=0;Set<int32(UE_ARRAY_COUNT(Outfits));++Set)
+                {
+                    Test.TestTrue(TEXT("outfit worn"),P->Street[Sex]==S && P->Street[Outfit]==Set && P->StreetRig->GetSkeletalMeshAsset()->GetName()==BodyName(P->Street) && Read()==P->Street);
+                    Shot(*FString::Printf(TEXT("outfit-%d-%d"),S,Set));
+                    P->StreetKey(EKeys::Right);
+                }
+                // Next come the loose pieces, always over Beginner, and undo goes back to the outfit.
+                if (P->StreetPieces)
+                {
+                    Test.TestTrue(TEXT("piece over Beginner"),!P->Street[Outfit]);
+                    P->StreetKey(EKeys::Z);
+                    Test.TestTrue(TEXT("undo"),P->Street[Outfit]==int32(UE_ARRAY_COUNT(Outfits))-1 && !P->StreetPieces);
+                }
+                P->WearStreet(Hero(S),0);
+            }
+        }
         P->ClearStage();
         Test.TestTrue(TEXT("nothing stays"),!P->StreetOther && !P->WardrobeSet && P->Display.IsEmpty());
         Seen->RemoveFromRoot();

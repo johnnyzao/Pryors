@@ -32,6 +32,8 @@ node_modules/
 # Raven and Hush are normal assets of the game: see RavenRights.md and HushRights.md in Assets/Characters/Models/Street
 !/Content/Pryors/People/Street/SK_Model_F.uasset
 !/Content/Pryors/People/Street/SK_Model_M.uasset
+!/Content/Pryors/People/Street/SK_Rider_F.uasset
+!/Content/Pryors/People/Street/SK_Rider_M.uasset
 !/Content/Pryors/People/Street/Hair/
 /Content/Pryors/People/Street/Hair/*
 !/Content/Pryors/People/Street/Hair/SM_Groom_Raven_*.uasset

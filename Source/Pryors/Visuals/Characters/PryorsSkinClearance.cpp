@@ -41,7 +41,7 @@ void FPryorsSkinClearance::Build(const USkeletalMeshComponent& Worn,const FRefer
     Bands.Reset();
     static const TCHAR* const Spine[]={TEXT("pelvis"),TEXT("spine_01"),TEXT("spine_02"),TEXT("spine_03"),TEXT("spine_04"),TEXT("spine_05")};
     // Raven's own body is new and keeps the measures that the motion was approved with.
-    if (!Mesh || (Mesh->GetFName()!=PryorsStreet::HushMeshName && Mesh->GetFName()!=PryorsStreet::RavenMeshName)) return;
+    if (!Mesh || (!PryorsStreet::IsHushBody(Mesh->GetFName()) && !PryorsStreet::IsRavenBody(Mesh->GetFName()))) return;
     TArray<FVector3f> Unused;
     Shape=0;
     PryorsSkinSample::Bind(Worn,Unused,&Shape);

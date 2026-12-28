@@ -164,10 +164,38 @@ bool RavenTattoosAvailable()
     return Own;
 }
 
+bool OutfitAvailable(int32 Index)
+{
+    static const TArray<bool> Installed=[]
+    {
+        TArray<bool> Result;
+        for (const FOption& Item : Outfits)
+            Result.Add(FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_")+Item.Id+TEXT("_F")) &&
+                FPackageName::DoesPackageExist(FString(Root)+TEXT("SK_")+Item.Id+TEXT("_M")));
+        return Result;
+    }();
+    return Installed.IsValidIndex(Index) && Installed[Index];
+}
+
+FString BodyName(const FLook& Look)
+{
+    const int32 Worn=OutfitAvailable(Look[Outfit]) ? Look[Outfit] : 0;
+    return FString(TEXT("SK_"))+Outfits[Worn].Id+(Look[Sex]==1 ? TEXT("_F") : TEXT("_M"));
+}
+
+static bool IsBody(FName Mesh,const TCHAR* Suffix)
+{
+    for (const FOption& Item : Outfits)
+        if (Mesh==FName(*(FString(TEXT("SK_"))+Item.Id+Suffix))) return true;
+    return false;
+}
+bool IsHushBody(FName Mesh) { return IsBody(Mesh,TEXT("_M")); }
+bool IsRavenBody(FName Mesh) { return IsBody(Mesh,TEXT("_F")); }
+
 int32 FaceTattooCount(const FLook& Look)
 {
     int32 N=Look[Sex]!=1 || Look[HideHeart] ? 0 : 1;
-    for (int32 I=FaceTattoo;I<Count;++I) N+=Look[I]>0;
+    for (int32 I=FaceTattoo;I<Outfit;++I) N+=Look[I]>0;
     return N;
 }
 
@@ -235,6 +263,7 @@ bool PracticeLooksReady()
 int32 Limit(int32 Field,int32 ForSex)
 {
     if (Field==Sex) return 2;
+    if (Field==Outfit) return UE_ARRAY_COUNT(Outfits);
     // Dedicated servers validate choices without loading private editor packages.
     if (Field>=HideHair && Field<Count) 
     {
@@ -386,7 +415,7 @@ void Check(FLook& Look)
     // One tattoo on the right arm, no face tattoo twice, and never more than three with the heart.
     if (bRaven && Look[BodyInk+EZone::ArmR]) Look[HideArm]=1;
     int32 Places=!bRaven || Look[HideHeart] ? FacePlaces : FacePlaces-1;
-    for (int32 I=FaceTattoo;I<Count;++I)
+    for (int32 I=FaceTattoo;I<Outfit;++I)
     {
         for (int32 J=FaceTattoo;J<I;++J) if (Look[J]==Look[I]) Look[I]=0;
         if (Look[I] && --Places<0) Look[I]=0;
@@ -541,7 +570,7 @@ static void HushInk(USkeletalMeshComponent& Rig,const FLook& Look,bool bMatch)
     const int32 Slot=Rig.GetMaterialIndex(TEXT("Hush_Skin"));
     if (Slot==INDEX_NONE) return;
     bool bInk=false;
-    if (HushTattoosAvailable()) for (int32 I=BodyInk;I<Count;++I) bInk|=Look[I]>0;
+    if (HushTattoosAvailable()) for (int32 I=BodyInk;I<Outfit;++I) bInk|=Look[I]>0;
     auto* Parent=bInk ? Load<UMaterialInterface>(TEXT("Materials/M_Hush_SkinInk")) : nullptr;
     if (!Parent) Parent=Rig.GetSkeletalMeshAsset()->GetMaterials()[Slot].MaterialInterface.Get();
     if (!Parent) return;
@@ -688,7 +717,7 @@ static void RavenSkin(USkeletalMeshComponent& Rig,const FLook& Look,bool bMatch)
     auto* Heart=bReady && !Look[HideHeart] ? Texture(TEXT("T_Raven_Heart")) : nullptr;
     auto* Arm=RavenArmAvailable() && !Look[HideArm] ? Texture(TEXT("T_Raven_Arm")) : nullptr;
     bool bInk=false;
-    if (RavenTattoosAvailable()) for (int32 I=BodyInk;I<Count;++I) bInk|=Look[I]>0;
+    if (RavenTattoosAvailable()) for (int32 I=BodyInk;I<Outfit;++I) bInk|=Look[I]>0;
     const bool bLayers=Paint || Mark || Heart || Arm || bInk;
     auto* Parent=bLayers ? Load<UMaterialInterface>(TEXT("Materials/M_Raven_SkinLayers")) : Rig.GetSkeletalMeshAsset()->GetMaterials()[Slot].MaterialInterface.Get();
     if (!Parent) return;
@@ -753,7 +782,7 @@ void Apply(USkeletalMeshComponent& Rig,const FLook& Wanted)
     if (bRaven!=(Look[Sex]==1)) Look=Hero(bRaven);
     const bool bFace=bRaven && Look[Face];
     // Everybody sees the character that the player chose.
-    auto* Mesh=bRaven ? Load<USkeletalMesh>(RavenMeshName) : bHush ? Load<USkeletalMesh>(HushMeshName) :
+    auto* Mesh=bRaven ? Load<USkeletalMesh>(BodyName(Look)) : bHush ? Load<USkeletalMesh>(BodyName(Look)) :
         LoadObject<USkeletalMesh>(nullptr,TEXT("/Game/Characters/Mannequins/Meshes/SKM_Quinn_Simple"));
     if (!Mesh) return;
     if (Rig.GetSkeletalMeshAsset()!=Mesh)
@@ -915,14 +944,14 @@ TArray<uint8> Pack(const FLook& Look)
     TArray<uint8> Data;
     // The end of the look is left out when it is all zero.
     const auto Any=[&Look](int32 From,int32 To) { for (int32 I=From;I<To;++I) if (Look[I]) return true; return false; };
-    const int32 Sent=Any(BodyInk,Count) ? Count : Any(HideHair,BodyInk) ? BodyInk : HideHair;
+    const int32 Sent=Look[Outfit] ? Count : Any(BodyInk,Outfit) ? Outfit : Any(HideHair,BodyInk) ? BodyInk : HideHair;
     for (int32 I=0;I<Sent;++I) Data.Add(uint8(I==Body ? 0 : Look[I]));
     return Data;
 }
 
 bool Unpack(const TArray<uint8>& Data,FLook& Look)
 {
-    if (Data.Num()!=HideHair && Data.Num()!=HideArm && Data.Num()!=BodyInk && Data.Num()!=Count) return false;
+    if (Data.Num()!=HideHair && Data.Num()!=HideArm && Data.Num()!=BodyInk && Data.Num()!=Outfit && Data.Num()!=Count) return false;
     for (int32 I=0;I<Count;++I) Look[I]=Data.IsValidIndex(I) ? Data[I] : 0;
     Check(Look);
     return true;
@@ -954,10 +983,11 @@ static FLook HushLook(const FConfigFile& Profile)
     Restore(TEXT("HushBeardColour"),BeardColor,HushHairColours);
     Restore(TEXT("HushEyes"),Eyes,HushEyeColours-1);
     Restore(TEXT("HushBrows"),Brows,HushBrowColours-1);
+    Restore(TEXT("HushOutfit"),Outfit,UE_ARRAY_COUNT(Outfits)-1);
     FString Kept;
     TArray<FString> Designs;
     if (Profile.GetString(TEXT("Wardrobe"),TEXT("HushInk"),Kept)) Kept.ParseIntoArray(Designs,TEXT(" "));
-    for (int32 I=0;I<FMath::Min(Designs.Num(),int32(Count-BodyInk));++I) Look[BodyInk+I]=FCString::Atoi(*Designs[I]);
+    for (int32 I=0;I<FMath::Min(Designs.Num(),int32(Outfit-BodyInk));++I) Look[BodyInk+I]=FCString::Atoi(*Designs[I]);
     Check(Look);
     return Look;
 }
@@ -975,6 +1005,7 @@ FLook Read()
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetCut="),Value)) Chosen[Cut]=Value;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetFace="),Value)) Chosen[Face]=Value;
         if (FParse::Value(FCommandLine::Get(),TEXT("StreetSkin="),Value)) Chosen[Skin]=Value;
+        if (FParse::Value(FCommandLine::Get(),TEXT("StreetOutfit="),Value)) Chosen[Outfit]=Value;
         Check(Chosen);
         return Chosen;
     };
@@ -998,7 +1029,7 @@ FLook Read()
         int32 InkVersion=0;
         if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("RavenInkVersion"),InkVersion) || InkVersion<2)
         {
-            for (int32 I=Count-1;I>=FaceTattoo;--I) Look[I]=Look[I-1];
+            for (int32 I=Outfit-1;I>=FaceTattoo;--I) Look[I]=Look[I-1];
             Look[BodyInk+EZone::HandR]=Look[BodyInk+EZone::HandL];
         }
         // Old female indices described a retired mesh and resolve to the single Raven mesh.
@@ -1118,8 +1149,9 @@ bool Save(const FLook& Input,int32 Pieces)
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushBeardColour"),*FString::FromInt(Look[BeardColor]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushEyes"),*FString::FromInt(Look[Eyes]));
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushBrows"),*FString::FromInt(Look[Brows]));
+        Profile.SetString(TEXT("Wardrobe"),TEXT("HushOutfit"),*FString::FromInt(Look[Outfit]));
         FString Designs;
-        for (int32 I=BodyInk;I<Count;++I) Designs+=FString::FromInt(Look[I])+TEXT(" ");
+        for (int32 I=BodyInk;I<Outfit;++I) Designs+=FString::FromInt(Look[I])+TEXT(" ");
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushInk"),*Designs.TrimEnd());
         Profile.SetString(TEXT("Wardrobe"),TEXT("HushLookVersion"),TEXT("2"));
     }

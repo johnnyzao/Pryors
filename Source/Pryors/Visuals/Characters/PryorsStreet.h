@@ -18,7 +18,9 @@ namespace PryorsStreet
         // Append-only. Zero keeps the original look on existing profiles and bots.
         HideHair, HideHeart, HideScar, HideMakeup, HideArm,
         // Body tattoos: one design for each zone, and three places for the face.
-        BodyInk, FaceTattoo=BodyInk+10, Count=FaceTattoo+3
+        BodyInk, FaceTattoo=BodyInk+10,
+        // The outfit: 0 is Beginner and N is entry N of Outfits.
+        Outfit=FaceTattoo+3, Count
     };
     using FLook=TStaticArray<int32,Count>;
     struct FOption { const TCHAR* Id; const TCHAR* Name; };
@@ -105,7 +107,7 @@ namespace PryorsStreet
     // Zones of the body tattoos in the order of the fields. Zero is none in every one of them.
     namespace EZone { enum : int32 { ArmL, ArmR, LegL, LegR, Torso, Back, Neck, Head, HandL, HandR, Count }; }
     static_assert(EZone::Count==FaceTattoo-BodyInk);
-    inline constexpr int32 ZoneTattoos=5, FaceTattoos=9, FacePlaces=PryorsStreet::Count-FaceTattoo;
+    inline constexpr int32 ZoneTattoos=5, FaceTattoos=9, FacePlaces=PryorsStreet::Outfit-FaceTattoo;
     bool RavenTattoosAvailable();
     // The heart of Raven takes one of the three places of the face.
     int32 FaceTattooCount(const FLook& Look);
@@ -115,6 +117,17 @@ namespace PryorsStreet
     // Model F is Raven and model M is Hush. F is also the default body.
     inline constexpr const TCHAR* RavenMeshName=TEXT("SK_Model_F");
     inline constexpr const TCHAR* HushMeshName=TEXT("SK_Model_M");
+    // An outfit is a whole dressed body for each character, with the bones, slots and face shapes of the default one.
+    // The order is part of the packet. Id is the asset between SK_ and _F or _M.
+    inline constexpr FOption Outfits[]={
+        {TEXT("Model"),TEXT("Beginner")},
+        {TEXT("Rider"),TEXT("Rider")}};
+    bool OutfitAvailable(int32 Index);
+    // The body of this look, or the default one when the outfit is not on this PC.
+    FString BodyName(const FLook& Look);
+    // Any dressed body of the two characters.
+    bool IsHushBody(FName Mesh);
+    bool IsRavenBody(FName Mesh);
     FLinearColor RavenSkinGain(int32 Tone);
     // Number of choices of a field.
     int32 Limit(int32 Field,int32 ForSex);

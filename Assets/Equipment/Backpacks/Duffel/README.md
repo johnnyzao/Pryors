@@ -25,6 +25,7 @@ It is the backpack of the game, in the five tiers: Common, Uncommon, Rare, Epic 
 | `SM_Duffel_Display` | None | Still | All three | Shop and bag set down |
 
 - The bag is 48 cm on men. Raven has a smaller one, with her own strap `SK_Raven_Strap`. At 53 cm, the arms entered up to 4.4 cm into the corners when running and reloading.
+- `SK_Raven_Strap_Rider` and `SK_Duffel_Strap_M_Rider` are the same straps, raised by up to 1.1 cm where the Rider jackets are thicker.
 - Triangles in LOD0: bag 10 878, of which 2 724 are the lining, strap 1 992. The bag has four LODs and box collision. The strap has only one, because the reduced version appeared near the camera, all jagged.
 - In Unreal everything is in `Content/Pryors/Equipment/Duffel`. The strap materials need the `MorphTargets` permission. Without it, the game shows the grey default material.
 - Textures of 2048 on the bag and of 512 on the webbing.

@@ -31,6 +31,9 @@ namespace StreetPage
     constexpr int32 PhotoColumns=4;
 
     bool IsRaven(const FLook& Look) { return Look[Sex]==1; }
+    // The page of the clothes: a whole outfit for the match, or a loose piece over Beginner.
+    bool HasOutfits() { return OutfitAvailable(1); }
+    bool HasClothing() { return HasOutfits() || StreetFitting::Installed(); }
 
     // A zone of the body tattoos: its photographs, its designs and the camera that shows it.
     // Eye and Aim are fractions of her height. Across leaves the photographs clear of the arms.
@@ -73,8 +76,8 @@ namespace StreetPage
     bool InZone(int32 Section,const FLook& Look,int32 Area) { return Section==Tattoos && HasInk(Look) && Area>=0 && Area<EZone::Count && ZoneOf(Look,Area).Name; }
     FLook SelectFace(FLook Look,int32 Design)
     {
-        for (int32 I=FaceTattoo;I<Count;++I) if (Look[I]==Design) { Look[I]=0; return Look; }
-        for (int32 I=FaceTattoo;I<Count;++I) if (!Look[I]) { Look[I]=Design; break; }
+        for (int32 I=FaceTattoo;I<Outfit;++I) if (Look[I]==Design) { Look[I]=0; return Look; }
+        for (int32 I=FaceTattoo;I<Outfit;++I) if (!Look[I]) { Look[I]=Design; break; }
         return Look;
     }
     // INDEX_NONE is no hair.
@@ -123,7 +126,7 @@ namespace StreetPage
             Result.Add(Haircut);
             if (RavenLayersAvailable()) Result.Append({Scars,Paint});
             if (RavenTattoosAvailable()) Result.Insert({FaceInk,Tattoos},Result.Num()-2);
-            if (StreetFitting::Installed()) Result.Add(Clothing);
+            if (HasClothing()) Result.Add(Clothing);
             return Result;
         }();
         return Pages;
@@ -138,7 +141,7 @@ namespace StreetPage
             if (HushFaceAvailable()) Result.Add(BeardCut);
             if (HushTattoosAvailable()) Result.Append({FaceInk,Tattoos});
             if (HushScarsAvailable()) Result.Add(Scars);
-            if (StreetFitting::Installed()) Result.Add(Clothing);
+            if (HasClothing()) Result.Add(Clothing);
             return Result;
         }();
         return Raven ? RavenPages() : His;
@@ -319,13 +322,28 @@ namespace StreetPage
         }
         else if (Section==Clothing)
         {
+            // The photographs of the loose pieces were the first three.
+            for (int32 I=0;HasOutfits() && I<int32(UE_ARRAY_COUNT(Outfits));++I)
+            {
+                if (!OutfitAvailable(I)) continue;
+                FLook Next=Look;
+                Next[Outfit]=I;
+                Add(Outfits[I].Name,TEXT("Clothing"),3+I,Next,Look[Outfit]==I).Pieces=I ? 0 : Pieces;
+            }
+            // The loose pieces were cut for the body of Beginner.
+            FLook Plain=Look;
+            Plain[Outfit]=0;
             const TCHAR* const Parts[]={TEXT("Jacket"),TEXT("Mask"),TEXT("Wave")};
-            for (int32 I=0;I<3;++I)
+            for (int32 I=0;StreetFitting::Installed() && I<3;++I)
             {
                 const int32 Bit=1<<I;
-                Add(Parts[I],TEXT("Clothing"),I,Look,(Pieces&Bit)!=0).Pieces=I==0 ? Pieces^Bit : (Pieces&~StreetFitting::FaceSlot)|((Pieces&Bit) ? 0 : Bit);
+                Add(Parts[I],TEXT("Clothing"),I,Plain,(Pieces&Bit)!=0).Pieces=I==0 ? Pieces^Bit : (Pieces&~StreetFitting::FaceSlot)|((Pieces&Bit) ? 0 : Bit);
             }
-            Page.Note=TEXT("Wardrobe only");
+            if (StreetFitting::Installed())
+            {
+                Page.Note=HasOutfits() ? TEXT("Jacket, Mask and Wave: Wardrobe only") : TEXT("Wardrobe only");
+                if (HasOutfits()) Page.NoteY=478;
+            }
         }
         else if (Section==Tattoos && HasInk(Look))
         {
@@ -370,7 +388,7 @@ namespace StreetPage
         {
             FLook Clean=Look;
             if (bRaven) Clean[HideHeart]=1;
-            for (int32 I=FaceTattoo;I<Count;++I) Clean[I]=0;
+            for (int32 I=FaceTattoo;I<Outfit;++I) Clean[I]=0;
             const int32 Worn=FaceTattooCount(Look);
             Add(TEXT("None"),TEXT("InkFace"),0,Clean,!Worn);
             const auto Face=[&](const TCHAR* Name,const TCHAR* Set,int32 Number,const FLook& Next,bool bOn)
@@ -378,7 +396,7 @@ namespace StreetPage
             for (int32 I=1;I<=FaceTattoos;++I)
             {
                 bool bOn=false;
-                for (int32 J=FaceTattoo;J<Count;++J) bOn|=Look[J]==I;
+                for (int32 J=FaceTattoo;J<Outfit;++J) bOn|=Look[J]==I;
                 Face((bRaven ? FaceNames : HushFaceNames)[I-1],TEXT("InkFace"),I,SelectFace(Look,I),bOn);
             }
             if (bRaven)
@@ -577,7 +595,8 @@ void APryorsGallery::AimStreet(float Seconds)
     // Lower than the portrait of Raven, so the beards and the throat are in the picture.
     else if (HushClose(StreetSection,Street)) Pose={195,171,168,30,Across};
     else if (RavenCloseUp()) Pose=StreetSection==Haircut ? FView{195,Tall*.95,Tall*.935,36,Page.Palettes.IsEmpty() ? 980. : 1064.} : Portrait;
-    else if (StreetSection==Clothing) Pose=StreetPieces==StreetFitting::Wave ? Portrait : FView{330,Tall*.74,Tall*.70,34,920};
+    // A loose piece is seen from close, and an outfit from head to toe.
+    else if (StreetSection==Clothing && (StreetPieces || !HasOutfits())) Pose=StreetPieces==StreetFitting::Wave ? Portrait : FView{330,Tall*.74,Tall*.70,34,920};
     const auto Shoot=[&](FView View,double Closer)
     {
         if (StreetSection==Characters)
@@ -647,7 +666,7 @@ void APryorsGallery::WearStreet(const PryorsStreet::FLook& Next,int32 Pieces)
     }
     if (StreetHistory.Num()>=24) StreetHistory.RemoveAt(0);
     StreetHistory.Add(FStreetEdit{Street,StreetPieces});
-    bool bReframe=StreetSection==StreetPage::Clothing && (StreetPieces==StreetFitting::Wave || Pieces==StreetFitting::Wave);
+    bool bReframe=StreetSection==StreetPage::Clothing && StreetPieces!=Pieces;
     // Some designs of the head and the neck are on another side.
     if (StreetPage::InZone(StreetSection,Street,StreetArea) && (StreetArea==PryorsStreet::EZone::Head || StreetArea==PryorsStreet::EZone::Neck))
         bReframe|=Street[PryorsStreet::BodyInk+StreetArea]!=Next[PryorsStreet::BodyInk+StreetArea];
@@ -728,7 +747,7 @@ bool APryorsGallery::StreetKey(FKey Key)
         PryorsSfx::Menu(this,EMenu::Back);
         const bool bChangedBase=Street[Sex]!=Previous.Look[Sex];
         Street=Previous.Look;
-        const bool bReframe=StreetSection==Clothing && (StreetPieces==StreetFitting::Wave || Previous.Pieces==StreetFitting::Wave);
+        const bool bReframe=StreetSection==Clothing && StreetPieces!=Previous.Pieces;
         StreetPieces=Previous.Pieces;
         Status.Reset();
         PryorsStreet::Apply(*StreetRig,Street);
@@ -823,8 +842,13 @@ bool APryorsGallery::StreetKey(FKey Key)
         const int32 Step=Key==EKeys::Left ? -1 : 1, Field=Main[StreetSection];
         if (StreetSection==Clothing)
         {
-            const int32 CountFits=StreetFitting::HasWave() ? 6 : 4;
-            WearStreet(Street,(StreetPieces+Step+CountFits)%CountFits);
+            // Beginner, the other outfits, and then the loose pieces.
+            const int32 Sets=HasOutfits() ? UE_ARRAY_COUNT(Outfits) : 1,Fits=!StreetFitting::Installed() ? 1 : StreetFitting::HasWave() ? 6 : 4;
+            const int32 Total=Sets+Fits-1,Now=Street[Outfit] && HasOutfits() ? Street[Outfit] : StreetPieces ? Sets+StreetPieces-1 : 0;
+            const int32 To=(Now+Step+Total)%Total;
+            FLook Next=Street;
+            Next[Outfit]=To<Sets ? To : 0;
+            WearStreet(Next,To<Sets ? 0 : To-Sets+1);
             return true;
         }
         if (Field!=INDEX_NONE)

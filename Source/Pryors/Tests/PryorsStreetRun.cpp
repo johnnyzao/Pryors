@@ -23,7 +23,7 @@
 #include "PryorsRavenScars.h"
 
 // Hush with the cut of -StreetCut=N, the beard of -StreetBeard=N, the mark of -StreetScar=N
-// and the colours of -StreetSkin=N and -StreetHair=N.
+// and the colours of -StreetSkin=N and -StreetHair=N. -StreetOutfit=N dresses both characters.
 static PryorsStreet::FLook TestHush()
 {
     auto Look=PryorsStreet::Hero(0);
@@ -32,6 +32,7 @@ static PryorsStreet::FLook TestHush()
     FParse::Value(FCommandLine::Get(),TEXT("StreetScar="),Look[PryorsStreet::Mark]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetSkin="),Look[PryorsStreet::Skin]);
     FParse::Value(FCommandLine::Get(),TEXT("StreetHair="),Look[PryorsStreet::Hair]);
+    FParse::Value(FCommandLine::Get(),TEXT("StreetOutfit="),Look[PryorsStreet::Outfit]);
     PryorsStreet::Check(Look);
     return Look;
 }
@@ -154,7 +155,9 @@ struct FPryorsStreetRun
         const auto Body=Runner.GetMesh()->GetBoneLocation(TEXT("spine_03"));
         const bool bSeat=Step%10==6 || Step%10==7;
         const double Way=FMath::DegreesToRadians(Runner.GetActorRotation().Yaw+(Step%10==2 || Step%10==3 ? 205. : bSeat ? 70. : 28.));
-        const FVector Eye=Body+FVector(FMath::Cos(Way),FMath::Sin(Way),.16)*(bSeat ? 520. : 470.);
+        FVector Eye=Body+FVector(FMath::Cos(Way),FMath::Sin(Way),.16)*(bSeat ? 520. : 470.);
+        // Plants beside the car cover the lens, so the car is seen from the front and a little above.
+        if (bSeat) Eye=Body+FVector(FMath::Cos(Way-FMath::DegreesToRadians(48.)),FMath::Sin(Way-FMath::DegreesToRadians(48.)),.3)*430.;
         Lens->SetActorLocationAndRotation(Eye,(Body-FVector(0,0,bSeat || Step%10>7 ? 0 : 22)-Eye).Rotation());
         // Face the sun.
         if (Step%10<5) PC->SetControlRotation(FRotator(0,200,0));
@@ -163,7 +166,7 @@ struct FPryorsStreetRun
             for (USceneComponent* Child : Runner.GetMesh()->GetAttachChildren())
             {
                 auto* Worn=Cast<USkeletalMeshComponent>(Child);
-                if (!Worn || !GetNameSafe(Worn->GetSkeletalMeshAsset()).StartsWith(PryorsStreet::HushMeshName)) continue;
+                if (!Worn || !Worn->GetSkeletalMeshAsset() || !PryorsStreet::IsHushBody(Worn->GetSkeletalMeshAsset()->GetFName())) continue;
                 TArray<FMatrix44f> Bones;
                 Worn->GetCurrentRefToLocalMatrices(Bones,0);
                 if (Bones.IsEmpty()) continue;
@@ -232,7 +235,10 @@ struct FPryorsStreetRun
                 if (auto* PS=Runner.GetPlayerState<APryorsPlayerState>())
                 {
                     const bool Trial=Who==0 && PryorsStreet::HushAvailable();
-                    PS->Street=PryorsStreet::Pack(Trial ? TestHush() : PryorsStreet::Hero(Who));
+                    PryorsStreet::FLook Look=Trial ? TestHush() : PryorsStreet::Hero(Who);
+                    FParse::Value(FCommandLine::Get(),TEXT("StreetOutfit="),Look[PryorsStreet::Outfit]);
+                    PryorsStreet::Check(Look);
+                    PS->Street=PryorsStreet::Pack(Look);
                 }
                 break;
             case 1: Shot(TEXT("front")); break;

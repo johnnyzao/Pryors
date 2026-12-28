@@ -247,7 +247,7 @@ TArray<FSoftObjectPath> APryorsMenuScene::Needs()
         if (FPackageName::DoesPackageExist(Path)) Out.Add(FSoftObjectPath(Path+TEXT(".")+FPackageName::GetShortName(Path)));
     };
     const bool bRaven=Now[Sex]==1 && RavenAvailable(),bHush=!bRaven;
-    Add(Folder+(bRaven ? RavenMeshName : HushMeshName));
+    Add(Folder+(bRaven==(Now[Sex]==1) ? BodyName(Now) : FString(bRaven ? RavenMeshName : HushMeshName)));
     // The body starts in this pose. The hair stays last: the opening looks at it.
     Add(TEXT("/Game/Characters/Mannequins/Anims/Unarmed/MM_Idle"));
     if (bRaven && !Now[HideHair]) Add(RavenCutPath(RavenCutAvailable(Now[Cut]) ? Now[Cut] : 0));
@@ -284,7 +284,7 @@ void APryorsMenuScene::Dress()
     if (!Mesh) return;
     // Each body has its own solved motion.
     const FString Name=Mesh->GetName();
-    if (!Body.Load(Name==PryorsStreet::HushMeshName ? TEXT("Hush") : TEXT("Raven")))
+    if (!Body.Load(PryorsStreet::IsHushBody(Mesh->GetFName()) ? TEXT("Hush") : TEXT("Raven")))
     {
         UE_LOG(LogTemp,Warning,TEXT("PRYORS_MENU motion missing for %s"),*Name);
         return;
