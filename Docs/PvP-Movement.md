@@ -1,8 +1,8 @@
-# Pryors · PvP movement and combat
+# PRYORS · PvP movement and combat
 
 Study of 14/12/2026 on base 8ca247f. The damage is implemented. The proximity retraction was implemented and then removed on 22 December 2026. The exit, the changes of direction and the rhythm remain under study. The movement parameters are proposals for Pryors, without measurements.
 
-## Current Pryors and proposal for trial
+## Current state and proposal for trial
 
 [Dismount](../Source/Pryors/Gameplay/Vehicles/PryorsCar.cpp) looks for ground and space at the sides and ends. Above 420 cm/s in magnitude it excludes positions in the car's trajectory. Without a place, the normal request fails. On success it frees the seat, repositions and orients the view by the car. [ResolveAttempt](../Source/Pryors/Gameplay/PryorsCharacter.cpp) requires being on foot and validates phase, load, fire rate, switch and reload. The occlusion of a contact after consuming ammunition is different from refusing the action before the consumption.
 
