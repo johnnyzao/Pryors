@@ -31,6 +31,10 @@ class ProjectLayout(unittest.TestCase):
                 if relative == "Tools/Pryors.ps1":
                     # The portable launcher only has the packaged game.
                     source = source.replace("Start-Process -FilePath $app -ArgumentList $opts", "")
+                if relative == "Tools/Atelier/WeaponSkins/Pryors/run.py":
+                    # It opens a temporary Finish.uproject without the game module.
+                    self.assertIn('project = lab/"Finish.uproject"', source)
+                    source = source.replace("subprocess.run(args,env=dict(os.environ,FINISH_PHASE=phase", "", 1)
                 self.assertNotRegex(source, r"(?i)\bStart-Process\b|subprocess\.(Popen|run)\(\s*\[?(?:str\()?(?:(?:args\.)?editor|launch|command|cmd|args|opts)\b",
                                     relative)
 
