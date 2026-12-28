@@ -93,35 +93,54 @@ def triangle(buf, a, b, c, n):
     buf.extend((a, b, c))
 
 
-def merge(mesh, vertices):
+def merge(mesh, vertices, slot=0):
     if not vertices:
         return
     buf = ue.GeometryScriptSimpleMeshBuffers()
     buf.vertices = [ue.Vector(x*100, y*100, z*100) for x, y, z in vertices]
     buf.triangles = [ue.IntVector(i, i+1, i+2) for i in range(0, len(vertices), 3)]
     buf.uv0 = [ue.Vector2D(x/4, y/4) for x, y, _ in vertices]
-    mesh.append_buffers_to_mesh(buf)
+    mesh.append_buffers_to_mesh(buf, slot)
 
 
-def save(name, mesh, color, solid_block):
+def save(name, mesh, color, solid_block, finishes=(), spawn_actor=True):
     path = ART + "SM_" + name
     mesh.set_per_face_normals()
     if assets.does_asset_exist(path):
         surface = assets.load_asset(path)
-        _, result = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
-            mesh, surface, ue.GeometryScriptCopyMeshToAssetOptions(), ue.GeometryScriptMeshWriteLOD())
     else:
         opts = ue.GeometryScriptCreateNewStaticMeshAssetOptions()
         opts.enable_collision = False
         surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh, path, opts)
+        if not surface or result != ue.GeometryScriptOutcomePins.SUCCESS:
+            raise RuntimeError("Failed to create " + path)
+    options = ue.GeometryScriptCopyMeshToAssetOptions()
+    if finishes:
+        options.replace_materials = True
+        options.new_materials = [load("/Game/Pryors/Environments/Ground/M_Ground_" + key) for key in finishes]
+        options.new_material_slot_names = list(finishes)
+    _, result = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
+        mesh, surface, options, ue.GeometryScriptMeshWriteLOD())
     if not surface or result != ue.GeometryScriptOutcomePins.SUCCESS:
         raise RuntimeError("Failed " + path)
-    surface.set_material(0, load(CLAY + "M_" + color))
+    if not finishes:
+        surface.set_material(0, load(CLAY + "M_" + color))
     if solid_block:
         surface.get_editor_property("body_setup").set_editor_property(
             "collision_trace_flag", ue.CollisionTraceFlag.CTF_USE_COMPLEX_AS_SIMPLE)
-    if not assets.save_loaded_asset(surface, only_if_is_dirty=False):
+    # Other Development checks may still have the map packages open on Windows.
+    if not spawn_actor:
+        import time
+        deadline = time.monotonic() + 600
+        while not assets.save_loaded_asset(surface, only_if_is_dirty=False):
+            if time.monotonic() >= deadline:
+                raise RuntimeError("Still locked: " + path)
+            time.sleep(10)
+    elif not assets.save_loaded_asset(surface, only_if_is_dirty=False):
         raise RuntimeError("Did not save " + path)
+    ue.log(f"PG_SURFACE {name} triangles={mesh.get_triangle_count()} materials={finishes}")
+    if not spawn_actor:
+        return
     a = spawn(ue.StaticMeshActor, name)
     a.static_mesh_component.set_static_mesh(surface)
     if solid_block:
@@ -299,6 +318,10 @@ def markers():
 
 
 def build():
+    if RIVER and "-portogroundonly" in ue.SystemLibrary.get_command_line().lower():
+        from porto_river import ground
+        ground(globals(), False)
+        return
     if assets.does_asset_exist(MAP):
         if not levels.load_level(MAP):
             raise RuntimeError("Did not open " + MAP)

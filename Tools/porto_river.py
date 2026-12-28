@@ -4,31 +4,45 @@ from math import atan2, degrees, dist, hypot
 from collections import defaultdict
 
 
+def ground(api, spawn_actor):
+    ue=api['ue']
+    folder=api['ROOT']/'Assets/Maps/PortoGaia/River'
+    def read(name):
+        return json.loads((folder/name).read_text(encoding='utf8'))
+    data=read('terrain.json')
+    layers=(folder/'surfaces.bin').read_bytes()
+    cover=(folder/'cover.bin').read_bytes()
+    pos=data['positions']
+    vertices=list(zip(pos[::3],pos[2::3],pos[1::3]))
+    indices=data['indices']
+    assert len(layers)*3==len(indices) and len(cover)==len(layers)
+    assert set(layers)=={0,1,2} and set(cover)=={0,1}
+    for layer,finishes in enumerate((('Setts','Pad'),('Setts',),('Road',))):
+        mesh=ue.DynamicMesh()
+        batches=[[] for _ in finishes]
+        for i,k in enumerate(layers):
+            if k!=layer:continue
+            slot=cover[i]
+            buf=batches[slot]
+            a,b,c=(vertices[j] for j in indices[i*3:i*3+3])
+            # The source exchanges Y and Z, reversing the triangle winding.
+            buf.extend((a,b,c))
+            if len(buf)>=30000:
+                api['merge'](mesh,buf,slot)
+                buf.clear()
+        for slot,buf in enumerate(batches):
+            api['merge'](mesh,buf,slot)
+        assert mesh.get_triangle_count()==layers.count(layer)
+        api['save']('RiverGround'+str(layer),mesh,None,True,finishes,spawn_actor)
+
+
 def assemble(api):
+    ground(api, True)
     ue=api['ue']
     folder=api['ROOT']/'Assets/Maps/PortoGaia/River'
     def read(name):
         return json.loads((folder/name).read_text(encoding='utf8'))
     plan=read('layout.json')
-    data=read('terrain.json')
-    layers=(folder/'surfaces.bin').read_bytes()
-    pos=data['positions']
-    vertices=list(zip(pos[::3],pos[2::3],pos[1::3]))
-    indices=data['indices']
-    assert len(layers)*3==len(indices)
-    for layer,color in enumerate(('biscuit','pearl','shale')):
-        mesh=ue.DynamicMesh()
-        buf=[]
-        for i,k in enumerate(layers):
-            if k!=layer:continue
-            a,b,c=(vertices[j] for j in indices[i*3:i*3+3])
-            # The source exchanges Y and Z, reversing the triangle winding.
-            buf.extend((a,b,c))
-            if len(buf)>=30000:
-                api['merge'](mesh,buf)
-                buf=[]
-        api['merge'](mesh,buf)
-        api['save']('RiverGround'+str(layer),mesh,color,True)
     groups=defaultdict(list)
     def box(color,x,y,z,w,d,h,yaw=0,pitch=0,solid=True):
         groups[color,solid,int(x//180),int(y//180)].append(api['transform'](x,y,z,w,d,h,yaw,pitch))

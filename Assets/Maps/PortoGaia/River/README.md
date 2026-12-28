@@ -31,3 +31,9 @@ Run `Tools/porto_bridge_materials.py` in Unreal before building the level. It re
 `Tools/porto_bridge.py` groups by material and collision. The kerb faces and paint do not add collision. Run `python -B Tests/porto_bridge.py` to check the original 386 solid transforms and the scope of the generator. Check the saved level separately in Unreal.
 
 On 28 December 2026 the saved Porto level reopened with 504 instances in six groups, including the 386 original solids. Development captures at player height on both decks are in `output/bridge-luis-01/play-{lower,upper}.cmd.png`. Both runs completed without material fallback warnings. These views do not verify a full vehicle crossing or close detail on the outside of the arch.
+
+## Ground
+
+The urban blocks and squares use stone, the hills low vegetation. Keep the existing street, stair and pavement boundaries. The three RiverGround meshes use the [shared street materials](../../../Environments/Street/Ground/README.md) at their original scale. Road projects asphalt at 4.37 by 4.385 m, Setts projects stone at 1.667 by 1.386 m on the unscaled terrain, and Pad mixes turf and dry grass. The mesh origin stays at world zero. Lighting, bridges and buildings are separate.
+
+Run `python -B Tools/porto_cover.py` after regenerating surfaces.bin. It writes one material index per source triangle in cover.bin. On the first layer, protect squares, building aprons and the waterfront. Use grass outside blocks and on slopes above 14 degrees, filtering small islands on a one-metre grid. The other layers keep their single slot. The Unreal builder accepts `-PortoGroundOnly` to update the three mesh packages without saving the level.
