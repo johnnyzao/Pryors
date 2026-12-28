@@ -133,7 +133,7 @@ Checked on 19 December 2026. There is active work in these files, so confirm eac
 - **Field items:** `FPryorsFieldItem` in `Gameplay/PryorsFieldGrid.h`, with a 6 × 5 grid, stacks, rarity and pouch. The transfers are in `PryorsFieldInventory.cpp`.
 - **Selling at the wharf:** there are two paths, `TradeStep` in `PryorsTrade.cpp` and `CityTick` in `PryorsCity.cpp`. They only start if there is silk, a watch, cash or the bank bag. `CityReward` with the thief profile opens the base map on the client straight away. **Everything else that was in the backpack disappears.**
 - **Containers:** `APryorsFieldCache`, with the positions in `PryorsBay::LootSites`.
-- **Attachments on weapons:** `Visuals/Characters/PryorsAccessories.*`, with nine meshes in `/Game/Pryors/Shipyard/Accessories/`. The choice comes from a settings file, per weapon model, in 6 bits. It reaches the server through `ServerAccessorySet` and is locked during the visit. Today no screen lets you change it. Only the Low Mist has an effect, on the sound.
+- **Attachments on weapons:** `Visuals/Characters/PryorsAccessories.*`, with nine meshes in `/Game/Pryors/Equipment/Weapons/Shared/Accessories/`. The choice comes from a settings file, per weapon model, in 6 bits. It reaches the server through `ServerAccessorySet` and is locked during the visit. Today no screen lets you change it. Only the Low Mist has an effect, on the sound.
 - **Fittings:** the positions were tuned for weapons that have since been replaced. Expect adjustments on several.
 - **Cocaine:** `PryorsTrade::Cocaine`, with approved use, sound and gesture. The mesh is in `/Game/Pryors/Equipment/Cocaine/SM_Cocaine`.
 - **Interface:** shop page `UI/PryorsStore.h` and the [PRYORS identity](../Identity/README.md).

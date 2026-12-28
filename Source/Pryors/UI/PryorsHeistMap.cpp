@@ -1,5 +1,5 @@
 #include "PryorsHeistMap.h"
-#include "PryorsHazeCanvas.h"
+#include "PryorsHUDShapes.h"
 #include "PryorsChart.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -30,7 +30,7 @@ namespace PryorsHUDCanvas
             {
                 return P.X>=X && P.X<X+W && P.Y>=Y && P.Y<Y+H;
             }
-            void Draw(const FHaze& B,const FVector2D& Mouse,const TCHAR* Caption,bool Selected=false) const
+            void Draw(const FHUDShapes& B,const FVector2D& Mouse,const TCHAR* Caption,bool Selected=false) const
             {
                 B.Box(X,Y,W,H,Selected ? Sand : Hit(Mouse) ? Steel : Steel.CopyWithNewOpacity(.45f));
                 B.Say(Caption,X+W*.5f,Y+H*.5f,17,Selected ? Night : Paper,W-8,1);
@@ -52,7 +52,7 @@ namespace PryorsHUDCanvas
             FButton Cancel() const { return {X+12,Top+354,258,38}; }
         };
 
-        static void DrawMissions(const FHaze& B,const FPanel& Panel,const FVector2D& Mouse,
+        static void DrawMissions(const FHUDShapes& B,const FPanel& Panel,const FVector2D& Mouse,
             const UHeistMissions* Missions)
         {
             const float X=Panel.X+12;
@@ -67,21 +67,21 @@ namespace PryorsHUDCanvas
                 {
                     if (Row+1<MaxLines && !Line.IsEmpty() && Line.Len()+1+Word.Len()>29)
                     {
-                        B.SayNote(Line,X,Y+Row*21,17,Haze,258);
+                        B.SayNote(Line,X,Y+Row*21,17,Faint,258);
                         ++Row;
                         Line.Reset();
                     }
                     if (!Line.IsEmpty()) Line+=TEXT(" ");
                     Line+=Word;
                 }
-                B.SayNote(Line,X,Y+Row*21,17,Haze,258);
+                B.SayNote(Line,X,Y+Row*21,17,Faint,258);
             };
             const FString Active=Missions ? Missions->ActiveName() : FString();
             if (!Active.IsEmpty())
             {
                 B.SayTitle(Active,X,Panel.Top+78,23,Paper,258);
                 Paragraph(Missions->ProgressText(),Panel.Top+118,9);
-                B.SayNote(Missions->CancelHint(),X,Panel.Top+327,16,Haze,258);
+                B.SayNote(Missions->CancelHint(),X,Panel.Top+327,16,Faint,258);
                 Panel.Cancel().Draw(B,Mouse,TEXT("Cancel mission"));
                 return;
             }
@@ -92,7 +92,7 @@ namespace PryorsHUDCanvas
                 const FString Name=Missions ? Missions->OfferName(Slot) : FString();
                 if (Name.IsEmpty())
                 {
-                    B.SayNote(TEXT("No mission available"),X,Y+18,17,Haze,258);
+                    B.SayNote(TEXT("No mission available"),X,Y+18,17,Faint,258);
                     continue;
                 }
                 B.SayTitle(Name,X,Y+18,22,Paper,258);
@@ -140,7 +140,7 @@ namespace PryorsHUDCanvas
         return false;
     }
 
-    void DrawHeistMap(const FHaze& B,const FPryorsChart& Chart,
+    void DrawHeistMap(const FHUDShapes& B,const FPryorsChart& Chart,
         const APryorsCharacter& Player,const APryorsPlayerController& PC)
     {
         using namespace HeistMap;
@@ -227,7 +227,7 @@ namespace PryorsHUDCanvas
         }
         if (!HasSites)
         {
-            B.SayNote(TEXT("No sites available"),X+12,Top+90,17,Haze,258);
+            B.SayNote(TEXT("No sites available"),X+12,Top+90,17,Faint,258);
             return;
         }
 
@@ -250,7 +250,7 @@ namespace PryorsHUDCanvas
             {36,37,TEXT("Bay Bank"),TEXT("Silent alarm"),TEXT("Bank pass and drill")}
         };
         const TCHAR* Labels[]={TEXT("Ready"),TEXT("Robbed"),TEXT("Alarm")};
-        const FLinearColor Colors[]={Sea,Haze,Alarm};
+        const FLinearColor Colors[]={Sea,Faint,Alarm};
         const FVector Origin=Player.GetActorLocation();
         int Focus=INDEX_NONE;
         double Best=11;
@@ -271,13 +271,13 @@ namespace PryorsHUDCanvas
             B.Say(Group.Name,X+12,Y+13,18,Shield,258);
             if (ThirdPage)
             {
-                B.SayNote(Group.Risk,X+12,Y+36,16,Haze,258);
+                B.SayNote(Group.Risk,X+12,Y+36,16,Faint,258);
                 B.SayNote(Group.Tool,X+12,Y+58,16,Paper,258);
                 Y+=74;
             }
             else
             {
-                B.SayNote(Group.Risk,X+12,Y+34,15,Haze,126);
+                B.SayNote(Group.Risk,X+12,Y+34,15,Faint,126);
                 B.SayNote(Group.Tool,X+270,Y+34,15,Paper,126,2);
                 Y+=48;
             }

@@ -4,7 +4,7 @@
 #include "Heists/HeistCapacity.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGateBox.h"
 #include "PryorsHomeSecurity.h"

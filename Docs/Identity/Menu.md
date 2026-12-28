@@ -201,7 +201,7 @@ What is chosen is in `UI/PryorsSettingsPanel.h/.cpp` and `UI/PryorsCrosshairPage
 
 ## Changing and reviewing
 
-The shared drawing is in `Source/Pryors/UI/PryorsDrumMenu.h/.cpp`. It serves the pages that have not been redrawn. New pages use `PryorsInk`.
+The shared drawing is in `Source/Pryors/UI/PryorsMenuPen.h/.cpp`. It serves the pages that have not been redrawn. New pages use `PryorsInk`.
 
 To review the movement, start `/Game/Pryors/Maps/Menu -game -UseFixedTimeStep -FPS=60 -PryorsMenuProbe=<pasta>`. It goes through the menu, the Settings and the map, saves twenty frames per second and closes at the end.
 

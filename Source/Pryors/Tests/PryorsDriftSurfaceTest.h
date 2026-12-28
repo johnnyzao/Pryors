@@ -16,7 +16,7 @@ namespace PryorsDriftSurfaceTest
             TEXT("/Game/Pryors/Environments/Ground/M_Ground_Road"),
             TEXT("/Game/Pryors/Environments/Ground/M_Ground_Setts"),
             TEXT("/Game/Pryors/Environments/Ground/M_Ground_Road"),
-            TEXT("/Game/Pryors/Shipyard/MI_sand"),
+            TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_sand"),
             TEXT("/Game/Pryors/Environments/Ground/M_Ground_Pad")};
         const bool Mixed=Requested.Equals(TEXT("Mixed"),ESearchCase::IgnoreCase);
         FHitResult Floor;

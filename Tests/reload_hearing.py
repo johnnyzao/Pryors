@@ -36,7 +36,7 @@ def shots(player, offset, design):
     with player.log.open("rb") as stream:
         stream.seek(offset)
         data = stream.read().decode("utf8", errors="replace")
-    return [(int(s), float(g)) for s, g in re.findall(rf"SOUND_TRACE cue=\S*/Shipyard_{name}_Shot\.\S+ spatial=(\d) gain=([.\d]+)", data)]
+    return [(int(s), float(g)) for s, g in re.findall(rf"SOUND_TRACE cue=\S*/Weapon_{name}_Shot\.\S+ spatial=(\d) gain=([.\d]+)", data)]
 
 
 def check_shot(host, viewer, probe, cm, design):

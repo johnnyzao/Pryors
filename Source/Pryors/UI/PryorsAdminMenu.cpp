@@ -20,7 +20,7 @@
 #include "PryorsCar.h"
 #include "PryorsHelicopter.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
 #include "PryorsFieldGrid.h"
@@ -84,10 +84,10 @@ namespace
         {
         case FPryorsAdminMenu::WeaponDesign:
         {
-            const auto& Design=Shipyard::Designs[Entry.Index & 255];
-            const FString Asset=Shipyard::IsTrial(Entry.Index & 255) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Design.Id) :
+            const auto& Design=WeaponDesigns::Designs[Entry.Index & 255];
+            const FString Asset=WeaponDesigns::IsTrial(Entry.Index & 255) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Design.Id) :
                 FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,Entry.Index >> 8);
-            return Card(FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
+            return Card(FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
         }
         case FPryorsAdminMenu::TestAction:
         {
@@ -235,14 +235,14 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Reset();
     bObjectsReady = false;
 
-    // 1. Weapons (Shipyard) — automatically reflects every registered design, once per rarity it can have,
+    // 1. Weapons — automatically reflects every registered design, once per rarity it can have,
     //    best first. Index packs the design in the low byte and the rarity above it (see WeaponOf/RarityOf).
     static const TCHAR* const Rarities[] = {TEXT("Common"), TEXT("Uncommon"), TEXT("Rare"), TEXT("Epic"), TEXT("Covert"), TEXT("Legendary")};
     static_assert(UE_ARRAY_COUNT(Rarities) == PryorsFieldGrid::RarityCount);
-    for (int32 I = 0; I < Shipyard::Count; ++I)
+    for (int32 I = 0; I < WeaponDesigns::Count; ++I)
     {
-        const auto& D = Shipyard::Designs[I];
-        if (Shipyard::IsTrial(I))
+        const auto& D = WeaponDesigns::Designs[I];
+        if (WeaponDesigns::IsTrial(I))
         {
             Items.Add({D.Name,TEXT("TestZone"),D.MeshPath(),Weapons,WeaponDesign,I | (int32(PryorsFieldGrid::Unranked) << 8)});
             continue;
@@ -261,7 +261,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     for (const int32 Id : {PryorsTrade::Adrenaline, PryorsTrade::Regenerator})
     {
         const auto Def = PryorsFieldGrid::Describe(uint8(Id));
-        Items.Add({Def.Name, Def.Detail, FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d_Card.T_Field_%d_Card"), Id, Id),
+        Items.Add({Def.Name, Def.Detail, FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/T_Field_%d_Card.T_Field_%d_Card"), Id, Id),
             Gear, TradeItem, Id});
     }
     for (int32 Id = PryorsTrade::Duffel1; Id < PryorsTrade::Count; ++Id)
@@ -326,16 +326,16 @@ void FPryorsAdminMenu::RefreshCatalog()
     Items.Add({TEXT("House: owner of the street"),TEXT("My Base · Opens it again with this house"),{},Testing,TestAction,121933});
 #endif
 
-    Items.Add({TEXT("GETAWAY"),Shipyard::Designs[PryorsGetaway::Design].Name,
-        TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5"),Weapons,SpecialFinish,PryorsGetaway::Design});
-    Items.Add({TEXT("ZINGUT"),Shipyard::Designs[PryorsZingut::Design].Name,
-        TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5"),Weapons,SpecialFinish,PryorsZingut::Design});
+    Items.Add({TEXT("GETAWAY"),WeaponDesigns::Designs[PryorsGetaway::Design].Name,
+        TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5"),Weapons,SpecialFinish,PryorsGetaway::Design});
+    Items.Add({TEXT("ZINGUT"),WeaponDesigns::Designs[PryorsZingut::Design].Name,
+        TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5"),Weapons,SpecialFinish,PryorsZingut::Design});
     for (int32 Id=0;Id<Skin;++Id)
         Items.Add({SCLabels[Id],TEXT("Simulated Pry only"),{},Economy,LocalEconomy,Id});
     for (const auto& Product:PryorsSC::Products())
     {
         if (Product.Id>=PryorsSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_%s_5"),Shipyard::IdForName(Product.Weapon));
+        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_%s_5"),WeaponDesigns::IdForName(Product.Weapon));
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     PryorsHeistAdmin::Append(Items);
@@ -360,7 +360,7 @@ void FPryorsAdminMenu::LoadObjects()
         if (Pkg.StartsWith(TEXT("/Game/Pryors/Art/Helicopter/"))) continue;
         // Already listed as trade items: the plate and the cocaine bag.
         if (Pkg == TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate") || Pkg == TEXT("/Game/Pryors/Equipment/Cocaine/SM_Cocaine")) continue;
-        if (Pkg.StartsWith(TEXT("/Game/Pryors/Shipyard/")) ||
+        if (Pkg.StartsWith(TEXT("/Game/Pryors/Equipment/Weapons/Shared/")) ||
             Pkg.StartsWith(TEXT("/Game/Pryors/Caldera/"))) continue;
         FString Nice = Asset.AssetName.ToString();
         Nice.RemoveFromStart(TEXT("SM_"));
@@ -609,8 +609,8 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     {
         const int32 Design = Entry.Index & 0xff;
         const int32 Rarity = Entry.Index >> 8;
-        if (Design >= Shipyard::Count) return;
-        if (Shipyard::IsTrial(Design))
+        if (Design >= WeaponDesigns::Count) return;
+        if (WeaponDesigns::IsTrial(Design))
         {
             const auto* State=World->GetGameState<APryorsGameState>();
             if (!PC.AdminMode() || !State || !State->Block || State->bAlpha || !State->Block->Shop.bLab ||
@@ -625,7 +625,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
                 if (!Runner.OnFootNow() || Runner.HasCase()) Status=TEXT("Equip on foot without the case");
                 else if (PC.EquipTestZoneItem(Runner,Design,Rarity) && Runner.DesignIndex()==Design && !Runner.bHolstered)
                     Status=Runner.Reserve()<Runner.Capacity() ? FString(TEXT("Equipped. No backpack space for all spare rounds.")) :
-                        FString::Printf(TEXT("Equipped: %s"),Shipyard::Designs[Design].Name);
+                        FString::Printf(TEXT("Equipped: %s"),WeaponDesigns::Designs[Design].Name);
                 else Status=TEXT("Could not equip weapon. Check backpack space.");
                 return;
             }
@@ -660,7 +660,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             {
                 if (Runner.Utility) Runner.ServerUtility(0);
                 Runner.bHolstered = false;
-                Runner.bCompact = Shipyard::IsPistol(Design);
+                Runner.bCompact = WeaponDesigns::IsPistol(Design);
                 (Runner.bCompact ? Runner.SidearmDesign : Runner.PrimaryDesign) = uint8(Design);
             }
             if (Shop)

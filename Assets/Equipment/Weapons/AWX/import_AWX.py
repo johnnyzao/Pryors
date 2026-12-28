@@ -7,9 +7,9 @@ Add -AWXVerify to only verify, -AWXMaterial to only redo the material and -AWXBo
 
 - /Game/Pryors/Equipment/Weapons/AWX/: SM_AWX (whole weapon), SM_AWX_Fixed, SM_AWX_Piece and SM_AWX_Bolt (reload), with
   Nanite, M_AWX (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures, as they come.
-- Shipyard_AWX_Shot and Shipyard_AWX_Empty (Direto proposal, approved by the player on 18-12-2026). The
-  Shipyard_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 3.
-- Shipyard_AWX_BoltCycle (chosen by the player on 24-12-2026): the bolt after each shot, from PryorsBolt::ShotCue.
+- Weapon_AWX_Shot and Weapon_AWX_Empty (Direto proposal, approved by the player on 18-12-2026). The
+  Weapon_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 3.
+- Weapon_AWX_BoltCycle (chosen by the player on 24-12-2026): the bolt after each shot, from PryorsBolt::ShotCue.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -25,13 +25,13 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-awxverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_AWX_Shot'): HERE / 'Audio/Chosen/AWX_Shot.wav',
-    (FOLDER, 'Shipyard_AWX_Empty'): HERE / 'Audio/Chosen/AWX_Empty.wav',
-    (FOLDER, 'Shipyard_AWX_BoltCycle'): HERE / 'Audio/Approved/AWX_BoltCycle.wav',
+    (FOLDER, 'Weapon_AWX_Shot'): HERE / 'Audio/Chosen/AWX_Shot.wav',
+    (FOLDER, 'Weapon_AWX_Empty'): HERE / 'Audio/Chosen/AWX_Empty.wav',
+    (FOLDER, 'Weapon_AWX_BoltCycle'): HERE / 'Audio/Approved/AWX_BoltCycle.wav',
 }
 # -AWXBoltSound imports only the bolt between shots and leaves every other asset alone.
 ONLY_BOLT = '-awxboltsound' in ue.SystemLibrary.get_command_line().lower()
-if ONLY_BOLT: SOUNDS = {k: v for k, v in SOUNDS.items() if k[1] == 'Shipyard_AWX_BoltCycle'}
+if ONLY_BOLT: SOUNDS = {k: v for k, v in SOUNDS.items() if k[1] == 'Weapon_AWX_BoltCycle'}
 
 
 def ingest(file, destination, name, options=None):

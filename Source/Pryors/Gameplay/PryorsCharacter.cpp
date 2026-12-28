@@ -15,7 +15,7 @@
 #include "PryorsDownRules.h"
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -951,7 +951,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
             {
                 if (PryorsKeys::Pressed(PC,EPryorsAction::Slot1)) ServerDesign(PrimaryDesign,true);
                 else if (PryorsKeys::Pressed(PC,EPryorsAction::Slot2)) ServerDesign(SidearmDesign,true);
-                for(int32 I=2;I<Shipyard::StandardCount;++I)
+                for(int32 I=2;I<WeaponDesigns::StandardCount;++I)
                     if (PryorsKeys::Pressed(PC,PryorsKeys::Slot(I))) ServerDesign(uint8(I),true);
             }
         }
@@ -1096,7 +1096,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         {
             BurstLeft=0;
             // Local feedback only: one click per press, so a held trigger does not rattle.
-            if (const TCHAR* Dry=Shipyard::Designs[DesignIndex()].Dry; FreshPress && Dry && PryorsSfx::CanPlay(GetWorld()))
+            if (const TCHAR* Dry=WeaponDesigns::Designs[DesignIndex()].Dry; FreshPress && Dry && PryorsSfx::CanPlay(GetWorld()))
                 if (auto* Cue=LoadObject<USoundWave>(nullptr,Dry,nullptr,LOAD_NoWarn))
                 {
                     PryorsSfx::Route(Cue);
@@ -1215,9 +1215,9 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
             PryorsPerspective::Scoped(DesignIndex(),ShoulderAim));
     }
     FCollisionQueryParams Params(SCENE_QUERY_STAT(Practice),false,this);
-    static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==Shipyard::Count);
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==Shipyard::Count);
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Climb)==Shipyard::Count,
+    static_assert(UE_ARRAY_COUNT(PryorsRules::Designs)==WeaponDesigns::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Patterns)==WeaponDesigns::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Climb)==WeaponDesigns::Count,
         "Add a vertical recoil profile for each new Estaleiro firearm.");
     static_assert([]() constexpr
     {
@@ -1227,7 +1227,7 @@ uint16 APryorsCharacter::TraceAttempt(FRotator View,float Third,float ShoulderAi
         }
         return true;
     }(), "New firearms require positive vertical recoil.");
-    static_assert(UE_ARRAY_COUNT(PryorsFps::Magazines)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(PryorsFps::Magazines)==WeaponDesigns::Count);
     struct FContacts
     {
         APryorsCharacter* Runner;

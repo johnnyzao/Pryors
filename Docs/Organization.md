@@ -35,7 +35,7 @@ In [Assets](../Assets/) start with the family. Study materials are kept separate
 
 | Family | Working folders |
 |---|---|
-| Weapons | [Shipyard](../Assets/Weapons/Shipyard/) gathers models, accessories, audio and the [Lambda studio](../Assets/Weapons/Shipyard/Audio/Lambda/README.md). |
+| Weapons | [Shared weapon files](../Assets/Weapons/Shared/) gathers models, accessories, audio and the [Lambda studio](../Assets/Weapons/Shared/Audio/Lambda/README.md). |
 | Grenades and utilities | [Caldera](../Assets/Grenades/Caldera/) contains models, palette and audio. The [study room](../Tools/Caldera/README.md) has its own project. |
 | Vehicles | [Vehicles](../Assets/Vehicles/) contains Garage, Tide, audio and fleet studies. |
 | Characters | [Characters](../Assets/Characters/) contains the editable models, the import files and the atelier profile. |

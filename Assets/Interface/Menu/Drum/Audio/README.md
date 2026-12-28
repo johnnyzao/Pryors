@@ -18,7 +18,7 @@ Mix of 16 December 2026, **approved by the player**. There are 17 stereo WAVs, 1
 
 | File | Moment |
 | --- | --- |
-| `Drum_Turn1` to `4` | Changing row: the drum advances one chamber. |
+| `Menu_Move1` to `4` | Changing row: the drum advances one chamber. |
 | `Drum_Tab1` and `2` | Changing section in Settings. |
 | `Drum_Value1` to `3` | Dragging a bar or zooming the map. |
 | `Drum_Start1` and `2` | Changing an option. |
@@ -28,6 +28,6 @@ Mix of 16 December 2026, **approved by the player**. There are 17 stereo WAVs, 1
 
 ## Origin
 
-All the source recordings are CC0 1.0: [The Free Firearm Sound Library](../../../../Weapons/Shipyard/Audio/StudiesFPS/README.md), [Samples](../../../../Weapons/Shipyard/Audio/Lambda/Samples/README.md), [Impacts](../../../../Weapons/Shipyard/Audio/Lambda/Impacts/README.md) and [Foley](../../../../Weapons/Shipyard/Audio/Lambda/Foley/README.md).
+All the source recordings are CC0 1.0: [The Free Firearm Sound Library](../../../../Weapons/Shared/Audio/StudiesFPS/README.md), [Samples](../../../../Weapons/Shared/Audio/Lambda/Samples/README.md), [Impacts](../../../../Weapons/Shared/Audio/Lambda/Impacts/README.md) and [Foley](../../../../Weapons/Shared/Audio/Lambda/Foley/README.md).
 
 To assemble again, run `python -B Tools/build_drum_audio.py` (NumPy and SciPy). The argument `--previa <ficheiro.wav>` joins everything at the pace of the animation. To import, run `Tools/Audio/import_drum.py` with the Unreal Python commandlet. The timings have to match those in `Source/Pryors/UI/PryIntro.cpp`.

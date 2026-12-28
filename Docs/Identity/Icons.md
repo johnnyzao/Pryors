@@ -15,11 +15,11 @@ The game reads one atlas of 512 × 256 px with cells of 128 px. The order of the
 
 | Index | Motif | Dark background | Light background | Origin in pixels |
 | --- | --- | --- | --- | --- |
-| 0 | Bag | [SVG](../../Assets/Interface/HUD/HazeIcons/Cobalt/bag.svg) | [SVG](../../Assets/Interface/HUD/HazeIcons/Salt/bag.svg) | 0, 0 |
-| 1 | Tidal GT | [SVG](../../Assets/Interface/HUD/HazeIcons/Cobalt/tide-gt.svg) | [SVG](../../Assets/Interface/HUD/HazeIcons/Salt/tide-gt.svg) | 128, 0 |
-| 2 | Ferry | [SVG](../../Assets/Interface/HUD/HazeIcons/Cobalt/ferry.svg) | [SVG](../../Assets/Interface/HUD/HazeIcons/Salt/ferry.svg) | 256, 0 |
-| 3 | Lighthouse | [SVG](../../Assets/Interface/HUD/HazeIcons/Cobalt/lighthouse.svg) | [SVG](../../Assets/Interface/HUD/HazeIcons/Salt/lighthouse.svg) | 384, 0 |
-| 4 | Compass | [SVG](../../Assets/Interface/HUD/HazeIcons/Cobalt/compass.svg) | [SVG](../../Assets/Interface/HUD/HazeIcons/Salt/compass.svg) | 0, 128 |
+| 0 | Bag | [SVG](../../Assets/Interface/HUD/MapIcons/Cobalt/bag.svg) | [SVG](../../Assets/Interface/HUD/MapIcons/Salt/bag.svg) | 0, 0 |
+| 1 | Tidal GT | [SVG](../../Assets/Interface/HUD/MapIcons/Cobalt/tide-gt.svg) | [SVG](../../Assets/Interface/HUD/MapIcons/Salt/tide-gt.svg) | 128, 0 |
+| 2 | Ferry | [SVG](../../Assets/Interface/HUD/MapIcons/Cobalt/ferry.svg) | [SVG](../../Assets/Interface/HUD/MapIcons/Salt/ferry.svg) | 256, 0 |
+| 3 | Lighthouse | [SVG](../../Assets/Interface/HUD/MapIcons/Cobalt/lighthouse.svg) | [SVG](../../Assets/Interface/HUD/MapIcons/Salt/lighthouse.svg) | 384, 0 |
+| 4 | Compass | [SVG](../../Assets/Interface/HUD/MapIcons/Cobalt/compass.svg) | [SVG](../../Assets/Interface/HUD/MapIcons/Salt/compass.svg) | 0, 128 |
 
 ## Generating and importing into Unreal 5.9
 
@@ -31,4 +31,4 @@ With the path of UnrealEditor-Cmd.exe in `$editorCmd`, run the [importer](../../
 & $editorCmd (Resolve-Path Pryors.uproject).Path -run=pythonscript "-script=$((Resolve-Path Tools/import_hud.py).Path)" -BrumaIcons -NullRHI -NoLiveCoding -unattended
 ```
 
-`Tools/import_hud.py` without options imports only `/Game/Pryors/Art/Clay/HUD/HazeIcons.HazeIcons`. The texture uses the UI group, icon compression, sRGB, no mipmaps and streaming disabled.
+`Tools/import_hud.py` without options imports only `/Game/Pryors/Art/HUD/MapIcons.MapIcons`. The texture uses the UI group, icon compression, sRGB, no mipmaps and streaming disabled.

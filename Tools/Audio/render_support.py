@@ -15,7 +15,7 @@ from master_loudness import biquad
 ROOT = Path(__file__).resolve().parents[2]
 BANK = ROOT / "Assets/Shared/Audio/SupportV2"
 TAKES = BANK.with_name("SupportV2Sources")
-OBJECTS = ROOT / "Assets/Weapons/Shipyard/Audio/Lambda/Foley"
+OBJECTS = ROOT / "Assets/Weapons/Shared/Audio/Lambda/Foley"
 SR = 48000
 
 

@@ -132,7 +132,7 @@ void PryorsCasings::Eject(const APryorsCharacter& Shooter,const FVector& Port,co
         if (!Part)
         {
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder"));
-            auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Shipyard/MI_brass"));
+            auto* Paint=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_brass"));
             if (!Mesh || !Paint) return;
             Part=NewObject<UStaticMeshComponent>(Owner);
             Part->SetStaticMesh(Mesh);

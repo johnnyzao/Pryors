@@ -13,7 +13,7 @@
 #include "PryorsText.h"
 #include "PryorsTide.h"
 #include "PryorsKeys.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsCaldera.h"
 #include "PryorsTradeRules.h"
@@ -21,7 +21,7 @@
 #include "PryorsFpsRules.h"
 #include "../Gameplay/PryorsRules.h"
 #include "PryorsLootReveal.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsSeats.h"
 #include "Engine/Texture2D.h"
 
@@ -29,8 +29,8 @@ namespace PryorsFieldInventoryUI
 {
 namespace
 {
-    using PryorsHUDCanvas::EHazeIcon;
-    using PryorsHUDCanvas::FClay;
+    using PryorsHUDCanvas::EMapIcon;
+    using PryorsHUDCanvas::FHUDText;
     using PryorsHUDCanvas::Paint;
     using PryorsType::EFace;
 
@@ -332,12 +332,12 @@ namespace
         }
     };
 
-    void Fill(const FClay& B,const FArea& A,FLinearColor C,float Radius=7)
+    void Fill(const FHUDText& B,const FArea& A,FLinearColor C,float Radius=7)
     {
         B.Panel(A.X,A.Y,A.W,A.H,C,Radius);
     }
 
-    void Frame(const FClay& B,const FArea& A,FLinearColor Edge,FLinearColor Face,float Thickness=1,float Radius=7)
+    void Frame(const FHUDText& B,const FArea& A,FLinearColor Edge,FLinearColor Face,float Thickness=1,float Radius=7)
     {
         Fill(B,A,Edge,Radius);
         B.Panel(A.X+Thickness,A.Y+Thickness,A.W-2*Thickness,A.H-2*Thickness,Face,Radius-Thickness);
@@ -345,7 +345,7 @@ namespace
 
     // Stroke only, following the same rounded corners as Panel, so a translucent face stays clean. Drawn as a band of
     // triangles: canvas lines ignore the colour's opacity, and the study's edges are faint.
-    void Outline(const FClay& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
+    void Outline(const FHUDText& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
     {
         if (A.W<=Thickness*2 || A.H<=Thickness*2 || Thickness<=0) return;
         const auto Ring=[&](float Inset)
@@ -386,7 +386,7 @@ namespace
 
     // Rounded box whose colour runs from Top to Bottom. The fan vertices take the colour of their height, so the
     // vertical gradient is exact inside each triangle.
-    void FadePanel(const FClay& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius,bool Horizontal=false)
+    void FadePanel(const FHUDText& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius,bool Horizontal=false)
     {
         if (A.W<=0.f || A.H<=0.f) return;
         const float R=FMath::Min3(Radius,A.W*.5f,A.H*.5f);
@@ -417,7 +417,7 @@ namespace
     }
 
     // Plain polygon (convex, clockwise) in one colour.
-    void Polygon(const FClay& B,TConstArrayView<FVector2D> Points,FLinearColor C)
+    void Polygon(const FHUDText& B,TConstArrayView<FVector2D> Points,FLinearColor C)
     {
         if (Points.Num()<3) return;
         FCanvasTriangleItem Fan(Points[0]*B.Scale,Points[1]*B.Scale,Points[2]*B.Scale,GWhiteTexture);
@@ -434,7 +434,7 @@ namespace
     }
 
     // Rectangle whose colour runs from Left to Right.
-    void Sweep(const FClay& B,const FArea& A,FLinearColor Left,FLinearColor Right)
+    void Sweep(const FHUDText& B,const FArea& A,FLinearColor Left,FLinearColor Right)
     {
         const FVector2D P[]={{A.X,A.Y},{A.X+A.W,A.Y},{A.X+A.W,A.Y+A.H},{A.X,A.Y+A.H}};
         const FLinearColor C[]={Left,Right,Right,Left};
@@ -457,7 +457,7 @@ namespace
     FLinearColor Shade(const FItem& I,float Alpha=1) { return Paint(ItemTone(I),Alpha); }
 
     // Draws a texture fitted into an area, keeping its proportions.
-    void Fit(const FClay& B,UTexture* Texture,const FArea& A,FLinearColor Tint)
+    void Fit(const FHUDText& B,UTexture* Texture,const FArea& A,FLinearColor Tint)
     {
         if (!Texture || Texture->GetSurfaceWidth()<=0 || Texture->GetSurfaceHeight()<=0) return;
         const float Scale=FMath::Min(A.W/Texture->GetSurfaceWidth(),A.H/Texture->GetSurfaceHeight());
@@ -474,14 +474,14 @@ namespace
         return {A.CX()-Width*.5f,A.CY()-Height*.5f+Width*.016f,Width,Height};
     }
 
-    void FitWeapon(const FClay& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
+    void FitWeapon(const FHUDText& B,UTexture2D* Texture,const FArea& A,FLinearColor Tint)
     {
         if (Texture && Texture->GetSizeX()>0) Fit(B,Texture,WeaponRoom(*Texture,A),Tint);
     }
 
     // Rectangle, plain or with a picture, turned around Pivot and cut at the edges of Clip. Crop cuts it before the
     // turn. The canvas has no clipping of its own. Tones are the corners from the top left, clockwise.
-    void Cut(const FClay& B,UTexture* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
+    void Cut(const FHUDText& B,UTexture* Texture,const FArea& A,const FArea& Crop,float Degrees,FVector2D Pivot,
         const FArea& Clip,const FLinearColor (&Tones)[4])
     {
         const FTexture* Skin=GWhiteTexture;
@@ -531,9 +531,9 @@ namespace
         B.Canvas.DrawItem(Fan);
     }
 
-    void Art(const FClay& B,const FItem& I,const FArea& A,bool bLetters=true)
+    void Art(const FHUDText& B,const FItem& I,const FArea& A,bool bLetters=true)
     {
-        if (I.bMissionCase && !I.Icon && B.HazeIcon(EHazeIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
+        if (I.bMissionCase && !I.Icon && B.MapIcon(EMapIcon::Luggage,A.CX(),A.CY(),FMath::Min(A.W,A.H))) return;
         if (I.Icon && I.Icon->GetSurfaceWidth()>0 && I.Icon->GetSurfaceHeight()>0)
         {
             Fit(B,I.Icon,A,FLinearColor::White);
@@ -550,7 +550,7 @@ namespace
     }
 
     // While recharging: the slot darkens from the top as the wait runs out and shows the seconds left.
-    void Cooldown(const FClay& B,const FArea& A,const FItem& Item)
+    void Cooldown(const FHUDText& B,const FArea& A,const FItem& Item)
     {
         const float Wait=Item.Wait;
         const float Share=FMath::Clamp(Wait/Item.WaitDuration,0.f,1.f);
@@ -585,7 +585,7 @@ namespace
     // Closed hotbar, approved study 01 (.runtime/previews/pryors-hotbar-02): neutral translucent boxes, the item
     // in hand outlined in lime with its rounds in the corner, the key under each slot and the backpack after a divider.
     // Empty dedicated slots show the silhouette of what they take (rifle, pistol, grenade, medkit); free slots an X.
-    void DrawClosedBar(const FClay& B,const FView& V,const FLayout& L)
+    void DrawClosedBar(const FHUDText& B,const FView& V,const FLayout& L)
     {
         const float U=L.Keys[0].H/52.f;
         const auto BarAccent=Paint(0xc9e35b);
@@ -793,14 +793,14 @@ namespace
     // ---------- Open inventory: inventory study 01 ----------
 
     // The translucent veil behind each panel (Light), with its fine inner edge.
-    void Veil(const FClay& B,const FLayout& L,const FArea& A)
+    void Veil(const FHUDText& B,const FLayout& L,const FArea& A)
     {
         FadePanel(B,A,Paint(0x0c1726,.70f),Paint(0x060d18,.80f),5*L.S);
         Outline(B,A,Paint(0xffffff,.07f),1,5*L.S);
     }
 
     // Shade over the street behind the panels, darkest at the left edge.
-    void Backdrop(const FClay& B,float Width,float Height)
+    void Backdrop(const FHUDText& B,float Width,float Height)
     {
         const auto Ink=[](float Alpha){ return Paint(0x060d18,Alpha); };
         Sweep(B,{0,0,Width*.40f,Height},Ink(.45f),Ink(.40f));
@@ -809,14 +809,14 @@ namespace
     }
 
     // Panel heading.
-    void Heading(const FClay& B,const FLayout& L,const FArea& A,const FString& Title)
+    void Heading(const FHUDText& B,const FLayout& L,const FArea& A,const FString& Title)
     {
         const float S=L.S, MidY=A.Y+28*S;
         B.DrawLabel(Title,A.X+Study::Pad*S,MidY,23*S,White,A.W-2*Study::Pad*S,0,EFace::Name,0,Paint(0x060d18,.5f));
     }
 
     // A key cap and its caption in a panel footer. Returns the caption's right edge.
-    float KeyCap(const FClay& B,const FLayout& L,float X,const FString& Key,const FString& Caption,bool bHover)
+    float KeyCap(const FHUDText& B,const FLayout& L,float X,const FString& Key,const FString& Caption,bool bHover)
     {
         const float S=L.S, MidY=L.FootY+Study::Foot*.5f*S;
         const FArea Cap{X,MidY-13*S,FMath::Max(26.f,10.f+Measure(Key,15)*1.f)*S,26*S};
@@ -828,7 +828,7 @@ namespace
 
     // Item tile: the rarity colour rises from the bottom edge, the picture in the middle and the rounds (or the vest's
     // protection, or a count) in the corner.
-    void Tile(const FClay& B,const FView& V,const FLayout& L,const FArea& A,const FItem& I,bool bHover,bool bSlot,
+    void Tile(const FHUDText& B,const FView& V,const FLayout& L,const FArea& A,const FItem& I,bool bHover,bool bSlot,
         const FString& Key=FString(),const FString& Count=FString())
     {
         const float S=L.S;
@@ -935,7 +935,7 @@ namespace
         }
     }
 
-    void EmptyCell(const FClay& B,const FLayout& L,const FArea& A,bool bHover)
+    void EmptyCell(const FHUDText& B,const FLayout& L,const FArea& A,bool bHover)
     {
         B.Panel(A.X,A.Y,A.W,A.H,Paint(0xffffff,bHover ? .09f : .043f),3*L.S);
         Outline(B,A,Paint(0xffffff,bHover ? .22f : .05f),1,3*L.S);
@@ -951,7 +951,7 @@ namespace
     }
 
     // Price at the foot of a tile, dark all around so it reads over any picture.
-    void DrawPrice(const FClay& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha,FLinearColor Tint=White)
+    void DrawPrice(const FHUDText& B,const FArea& A,float S,int32 Price,float Grow,float Rise,float Alpha,FLinearColor Tint=White)
     {
         const FString Text=TEXT("$")+Thousands(Price);
         const float Y=A.Y+A.H-(5+10*Grow+Rise)*S;
@@ -962,7 +962,7 @@ namespace
     }
 
     // A closed item: it falls into its cell, spins, and climbs colour by colour to its rarity while its price grows.
-    void DrawReel(const FClay& B,const FView& V,const FLayout& L,const FReel& R)
+    void DrawReel(const FHUDText& B,const FView& V,const FLayout& L,const FReel& R)
     {
         if (R.Fall<0) return;
         const float S=L.S;
@@ -1026,7 +1026,7 @@ namespace
     }
 
     // The compartment tab above a multi-compartment grid: white while open, with the number of objects inside.
-    void DrawTab(const FClay& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true)
+    void DrawTab(const FHUDText& B,const FLayout& L,const FArea& A,const FString& Name,int32 Count,bool bOpen=true)
     {
         const float S=L.S;
         const float Cut=9*S;
@@ -1037,7 +1037,7 @@ namespace
         B.DrawLabel(FString::FromInt(Count),A.X+A.W-16*S,A.CY(),22*S,Ink,0,2,EFace::Label,0);
     }
 
-    void DrawGrid(const FClay& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
+    void DrawGrid(const FHUDText& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
     {
         const bool Personal=Zone==EZone::Pack;
         const bool Stored=Zone==EZone::Store, Home=V.Mode==EMode::Home;
@@ -1205,7 +1205,7 @@ namespace
         KeyCap(B,L,L.Actions[0].X,TEXT("1×"),TEXT("Take all"),Hover);
     }
 
-    void DrawEquipment(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    void DrawEquipment(const FHUDText& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         using namespace Study;
         const float S=L.S;
@@ -1293,7 +1293,7 @@ namespace
     FTip TipFor(const FView& V,const FLayout& L,const FItem& I,float Width,float Height)
     {
         constexpr float Row=34,Between=6,Foot=16;
-        const bool Weapon=I.Ammo.Capacity>0 && Algo::AnyOf(Shipyard::Designs,[&I](const auto& Design){ return I.Name==Design.Name; });
+        const bool Weapon=I.Ammo.Capacity>0 && Algo::AnyOf(WeaponDesigns::Designs,[&I](const auto& Design){ return I.Name==Design.Name; });
         const bool HasDetail=!I.Detail.IsEmpty() && I.Detail!=I.Name;
         FTip Tip;
         Tip.Units=Weapon ? 409.f : 44+12+(HasDetail ? 34 : 0)+26+14;
@@ -1322,7 +1322,7 @@ namespace
         return Tip;
     }
 
-    void DrawCardButtons(const FClay& B,const FView& V,const FTip& Tip,const FHit& Over)
+    void DrawCardButtons(const FHUDText& B,const FView& V,const FTip& Tip,const FHit& Over)
     {
         for (int32 K=0;K<FView::CardCount;++K)
         {
@@ -1337,7 +1337,7 @@ namespace
 
     // Information panel beside the object under the pointer: name, rarity, description, the figures that matter
     // and how to move it.
-    void DrawTip(const FClay& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
+    void DrawTip(const FHUDText& B,const FView& V,const FLayout& L,const FHit& Over,float Width,float Height)
     {
         // As in the study, the panel fades in while rising 4 px over 0.12 s, and fades out the same way. Moving from
         // one object to the next keeps it shown.
@@ -1369,13 +1369,13 @@ namespace
         if (!I || V.Dragged) return;
         const auto F=[Fade](FLinearColor C){ return C.CopyWithNewOpacity(C.A*Fade); };
 
-        // FieldGrid::Describe supplies the canonical, untranslated Shipyard name in every container.
-        static_assert(Shipyard::Count==UE_ARRAY_COUNT(PryorsRules::Designs));
-        static_assert(Shipyard::Count==UE_ARRAY_COUNT(PryorsFps::Patterns));
+        // FieldGrid::Describe supplies the canonical, untranslated weapon name in every container.
+        static_assert(WeaponDesigns::Count==UE_ARRAY_COUNT(PryorsRules::Designs));
+        static_assert(WeaponDesigns::Count==UE_ARRAY_COUNT(PryorsFps::Patterns));
         int32 Model=INDEX_NONE;
         if (I->Ammo.Capacity>0)
-            for (int32 N=0;N<Shipyard::Count;++N)
-                if (I->Name==Shipyard::Designs[N].Name) { Model=N; break; }
+            for (int32 N=0;N<WeaponDesigns::Count;++N)
+                if (I->Name==WeaponDesigns::Designs[N].Name) { Model=N; break; }
         const bool Weapon=Model!=INDEX_NONE;
         const bool HasDetail=!I->Detail.IsEmpty() && I->Detail!=I->Name;
         const FTip Tip=TipFor(V,L,*I,Width,Height);
@@ -1394,7 +1394,7 @@ namespace
                 TEXT("Shotgun."),TEXT("Compact automatic."),TEXT("Heavy pistol."),
                 TEXT("Revolver."),TEXT("Drum submachine gun."),TEXT("Bullpup light machine gun."),TEXT("Light machine gun.")
             };
-            static_assert(UE_ARRAY_COUNT(Descriptions)==Shipyard::Count);
+            static_assert(UE_ARRAY_COUNT(Descriptions)==WeaponDesigns::Count);
             B.Panel(X,Y,W,H,F(Paint(0x333435)),4*S);
             if (I->Rarity!=PryorsFieldGrid::Unranked)
                 FadePanel(B,{X,Y,W,49*S},F(Blend(Tone,0x292a2b,.38f)),F(Paint(0x2c2d2e)),4*S,true);
@@ -1504,7 +1504,7 @@ namespace
         }
     }
 
-    void Highlight(const FClay& B,const FLayout& L,const FArea& A,bool bOk)
+    void Highlight(const FHUDText& B,const FLayout& L,const FArea& A,bool bOk)
     {
         const auto C=bOk ? Lime : Alert;
         B.Panel(A.X,A.Y,A.W,A.H,C.CopyWithNewOpacity(.2f),3*L.S);
@@ -1513,7 +1513,7 @@ namespace
 
     // While dragging: the cells it would take light up (lime when it fits, orange when it does not) and the object
     // follows the pointer from the point where it was picked up.
-    void DrawDrag(const FClay& B,const FView& V,const FLayout& L,const FHit& Over)
+    void DrawDrag(const FHUDText& B,const FView& V,const FLayout& L,const FHit& Over)
     {
         const auto* I=V.bFromOffer ? Find(V.External,V.Dragged) : Visible(V,V.Dragged);
         if (!I) return;
@@ -1596,7 +1596,7 @@ PryorsTide::FButton SplitBar(float Width,float Height)
     return {Modal.X-148*Modal.Scale,Modal.Y+24*Modal.Scale,296*Modal.Scale,22*Modal.Scale};
 }
 
-void DrawCarDraw(const PryorsHUDCanvas::FClay& B,float Width,float Height,const FPryorsBlockShop& Shop)
+void DrawCarDraw(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,const FPryorsBlockShop& Shop)
 {
     const float X=Width*.5f,Y=Height*.5f;
     const float Position=Shop.ReelPosition();
@@ -1631,7 +1631,7 @@ void DrawCarDraw(const PryorsHUDCanvas::FClay& B,float Width,float Height,const 
     B.DrawLabel(APryorsCar::FleetName(Shop.DrawCars[Centre%Count]),X,Y+115,24,White,670,1,EFace::Title,0);
 }
 
-void DrawRoomTeams(const PryorsHUDCanvas::FClay& B,float Width,float Height,int32 Row,const APryorsPlayerController& PC)
+void DrawRoomTeams(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,int32 Row,const APryorsPlayerController& PC)
 {
     namespace Kits=PryorsCombatKits;
     const float X=Width*.5f+Kits::Left,Start=Height*.5f+Kits::TeamTop;
@@ -1663,7 +1663,7 @@ void DrawRoomTeams(const PryorsHUDCanvas::FClay& B,float Width,float Height,int3
     }
 }
 
-void DrawCombatKits(const PryorsHUDCanvas::FClay& B,float Width,float Height,int32 Row)
+void DrawCombatKits(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,int32 Row)
 {
     namespace Kits=PryorsCombatKits;
     const FView V{};
@@ -1686,7 +1686,7 @@ void DrawCombatKits(const PryorsHUDCanvas::FClay& B,float Width,float Height,int
             const float Start=X+8+Slot*340;
             const auto Gun=KitCard(uint8(PryorsFieldGrid::WeaponBase+Design),1);
             Tile(B,V,L,{Start,Top+4,164,52},Gun,false,false);
-            B.DrawLabel(Shipyard::Designs[Design].Name,Start+176,Area.CY(),18,White,105,0,EFace::Label,0);
+            B.DrawLabel(WeaponDesigns::Designs[Design].Name,Start+176,Area.CY(),18,White,105,0,EFace::Label,0);
             B.DrawLabel(FString::Printf(TEXT("×%d"),Kits::Reserve(Design)),Start+326,Area.CY(),16,Pale,44,2,EFace::Label,0);
         }
         if (Active) Outline(B,Area,Gold,2,3);
@@ -1704,7 +1704,7 @@ void DrawCombatKits(const PryorsHUDCanvas::FClay& B,float Width,float Height,int
     }
 }
 
-void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height)
+void Draw(const PryorsHUDCanvas::FHUDText& Board,const FView& View,float Width,float Height)
 {
     if (Width<=0 || Height<=0) return;
     const FLayout Layout(View,Width,Height);
@@ -1776,7 +1776,7 @@ void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,floa
     }
 }
 
-void DrawSeats(const PryorsHUDCanvas::FClay& B,const TArray<FSeat>& Seats,float X,float Y)
+void DrawSeats(const PryorsHUDCanvas::FHUDText& B,const TArray<FSeat>& Seats,float X,float Y)
 {
     // Pictures by seat: /Game/Pryors/Art/HUD/Seats, rendered by Assets/Interface/HUD/Seats/model_seats.py.
     static const TCHAR* const Names[]={TEXT("Wheel"),TEXT("Front"),TEXT("Back")};
@@ -1845,16 +1845,16 @@ void DrawSeats(const PryorsHUDCanvas::FClay& B,const TArray<FSeat>& Seats,float 
 
 UTexture2D* WeaponCard(int32 Design,uint8 Rarity)
 {
-    if (Design<0 || Design>=Shipyard::Count) return nullptr;
+    if (Design<0 || Design>=WeaponDesigns::Count) return nullptr;
     Rarity=PryorsFieldGrid::ClampRarity(Design,Rarity);
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cards;
     auto& Entry=Cards.FindOrAdd((Design<<8)|Rarity);
     if (!Entry.IsValid())
     {
-        const FString Asset=Shipyard::IsTrial(Design) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),Shipyard::Designs[Design].Id) :
-            FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
+        const FString Asset=WeaponDesigns::IsTrial(Design) ? FString::Printf(TEXT("T_Weapon_%s_Trial"),WeaponDesigns::Designs[Design].Id) :
+            FString::Printf(TEXT("T_Weapon_%s_%d"),WeaponDesigns::Designs[Design].Id,int32(Rarity));
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+            *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
 }
@@ -1867,7 +1867,7 @@ UTexture2D* PouchPicture(int32 CardRarity)
     {
         const FString Asset=CardRarity==INDEX_NONE ? FString(TEXT("T_Pouch")) : FString::Printf(TEXT("T_Pouch_%d"),CardRarity);
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Pouch/%s.%s"),*Asset,*Asset),
+            *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Pouch/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
@@ -1883,7 +1883,7 @@ UTexture2D* CashPicture(int32 Count)
     {
         const FString Asset=FString::Printf(TEXT("T_Cash_%s"),Names[Tier]);
         Entry=LoadObject<UTexture2D>(nullptr,
-            *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Cash/%s.%s"),*Asset,*Asset),
+            *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Cash/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }
     return Entry.Get();
@@ -1933,13 +1933,13 @@ UTexture2D* AmmoPicture(int32 Ammo,bool bCard)
 
 UTexture2D* HotbarCutout(int32 Design)
 {
-    if (Design<0 || Design>=Shipyard::Count) return nullptr;
+    if (Design<0 || Design>=WeaponDesigns::Count) return nullptr;
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
-    if (Shipyard::IsTrial(Design)) return WeaponCard(Design,PryorsFieldGrid::Unranked);
+    if (WeaponDesigns::IsTrial(Design)) return WeaponCard(Design,PryorsFieldGrid::Unranked);
     auto& Entry=Cutouts.FindOrAdd(Design);
     if (!Entry.IsValid())
     {
-        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),Shipyard::Designs[Design].Id);
+        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),WeaponDesigns::Designs[Design].Id);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
     }

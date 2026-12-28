@@ -9,7 +9,7 @@
 #include "PryorsSfx.h"
 #include "FieldSound.h"
 #include "PryorsStore.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsPrompt.h"
 
 namespace
@@ -194,7 +194,7 @@ namespace
 
     bool Over(FVector2D Pt,float X,float Y,float W,float H)
     {
-        return PryorsHaze::In(Pt,X,Y,W,H);
+        return PryorsPaper::In(Pt,X,Y,W,H);
     }
 
     int HitRow(FVector2D Pt,int Count)
@@ -227,7 +227,7 @@ void FPryorsPlantationPanel::Open(APryorsPlayerController& PC,EPage Page)
     PC.bShowMouseCursor=true;
     PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
         .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-    PryorsDrumMenu::Warm();
+    PryorsMenuPen::Warm();
     PryorsSfx::Menu(&PC,ECue::Tab);
 }
 
@@ -368,12 +368,12 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     if ((!bOpen && At>=ReturnUntil) || Canvas.SizeX<=0 || Canvas.SizeY<=0) return;
     const float Scale=FMath::Min(Canvas.SizeX/1280.f,Canvas.SizeY/720.f);
     const float W=Canvas.SizeX/Scale,H=Canvas.SizeY/Scale,X=(W-1280)*.5f,Y=(H-720)*.5f;
-    const FClay Board{{HUD,Canvas,Scale},nullptr};
-    const FDrum P{{Board}};
+    const FHUDText Board{{HUD,Canvas,Scale},nullptr};
+    const FHUDPen P{{Board}};
     if (!bOpen)
     {
         const float A=FMath::Clamp(float(ReturnUntil-At)*2.f,0.f,1.f);
-        const FDrum NoticePen=PryorsPrompt::Pen(Board);
+        const FHUDPen NoticePen=PryorsPrompt::Pen(Board);
         const float CX=Canvas.SizeX/NoticePen.Scale*.5f;
         const auto Show=[](const auto& Text) { return PryorsText::Show(Text); };
         PryorsNotice::Show(NoticePen,PryorsNotice::EKind::Info,Show(TEXT("While you were away"))+TEXT(" / ")+
@@ -392,14 +392,14 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     const int Count=Tabs(Station),N=Rows(Station,Category);
     const auto Pt=PryorsStore::Pointer(PC);
     const FChoice C=Choice(S,Station,Category,Row,Credits);
-    const float Motion=PryorsDrumMenu::Out(float(At-ChangedAt),0,.22f);
+    const float Motion=PryorsMenuPen::Out(float(At-ChangedAt),0,.22f);
     const auto Upper=[](const FString& Text){ return PryorsType::Upper(PryorsText::Show(Text)); };
     P.Fade(0,0,W,H,.88f,.97f);
-    P.Wheel(X+113,Y+57,34,PryorsDrumMenu::Notch*(Row+Tab+Motion-1),255);
+    P.Wheel(X+113,Y+57,34,PryorsMenuPen::Notch*(Row+Tab+Motion-1),255);
     P.SayTitle(Upper(Heading(Cargo ? EPage::Cargo : Station)),X+165,Y+57,40,Paper,660);
     if ((Station==EPage::Weapons || Station==EPage::Upgrades) && Credits>=0)
-        P.Say(Price(Credits),X+1063,Y+57,22,Haze,200,2);
-    P.Say(TEXT("BACK"),X+1192,Y+57,21,Over(Pt,1090,30,112,54) ? Sand : Haze,96,2);
+        P.Say(Price(Credits),X+1063,Y+57,22,Faint,200,2);
+    P.Say(TEXT("BACK"),X+1192,Y+57,21,Over(Pt,1090,30,112,54) ? Sand : Faint,96,2);
     if (Count>1)
     {
         for (int I=0;I<Count;++I)
@@ -408,7 +408,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
             const float Left=ListX+I*250;
             if (Tab==I) P.Round(X+Left,Y+103,240,38);
             P.Say(Upper(Cat<0 ? Heading(Station) : Categories[Cat]),X+Left+20,Y+122,19,
-                Tab==I ? Night : Over(Pt,Left,101,250,42) ? Sand : Haze,176);
+                Tab==I ? Night : Over(Pt,Left,101,250,42) ? Sand : Faint,176);
         }
     }
     else
@@ -427,7 +427,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
         const bool Guns=Station==EPage::Weapons,Upgrade=Station==EPage::Upgrades;
         const auto Column=[&](const FString& Name,float Left,int Align,float Limit)
         {
-            P.Say(Upper(Name),X+Left,Y+168,15,Haze,Limit,Align);
+            P.Say(Upper(Name),X+Left,Y+168,15,Faint,Limit,Align);
         };
         Column(Upgrade ? TEXT("Equipment") : Category==2 ? TEXT("Weapon Blueprint") : TEXT("Attachment"),100,0,295);
         Column(Guns ? TEXT("Job Card") : Upgrade ? TEXT("Level") : Cargo ? TEXT("Storage") : TEXT("In locker"),497,2,140);
@@ -440,7 +440,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
                 P.Box(X+ListX,Mid-Step*.5f,ListW,Step-1,Focus ? Sand.CopyWithNewOpacity(.12f) : Steel.CopyWithNewOpacity(.45f));
             if (Focus) P.Box(X+ListX,Mid-20,4,40,Sand);
             P.Box(X+ListX,Mid+Step*.5f-1,ListW,1,Steel.CopyWithNewOpacity(.56f));
-            P.Say(Upgrade ? Upgrades[I] : PartName(I),X+100,Mid,22,Focus ? Sand : Haze,300);
+            P.Say(Upgrade ? Upgrades[I] : PartName(I),X+100,Mid,22,Focus ? Sand : Faint,300);
             FString Middle,EndText;
             if (Guns)
             {
@@ -458,14 +458,14 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
                 EndText=FString::FromInt(Cargo ? Quantity(S.Cargo,Category,I) : S.Depot.Parts[I]);
             }
             P.Say(Middle,X+497,Mid,21,Paper,90,2);
-            P.Say(EndText,X+744,Mid,19,Focus ? Sand : Haze,216,2);
+            P.Say(EndText,X+744,Mid,19,Focus ? Sand : Faint,216,2);
         }
     }
     else
     {
         const bool Process=Station==EPage::Processing;
         P.SayTitle(Upper(TEXT("Cocaine")),X+100,Y+243,34,Paper,625);
-        P.Say(Process ? TEXT("Time remaining") : Cargo ? TEXT("In cargo") : TEXT("Shelf"),X+100,Y+307,23,Haze,600);
+        P.Say(Process ? TEXT("Time remaining") : Cargo ? TEXT("In cargo") : TEXT("Shelf"),X+100,Y+307,23,Faint,600);
         const FString Main=Process ? (S.BagDue ? Duration(S.BagDue-S.Now) : C.Reason) :
             Cargo ? FString::FromInt(S.Cargo.Bags) : Ratio(S.Bags,ShelfCapacity(S));
         P.Say(Main,X+100,Y+373,72,Sand,618);
@@ -476,7 +476,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
             P.Box(X+100,Y+434,618,5,Steel);
             P.Box(X+100,Y+434,618*FMath::Clamp(Fraction,0.f,1.f),5,Sand);
         }
-        P.Say(Process ? TEXT("Coca Leaves") : TEXT("Storage"),X+100,Y+510,23,Haze,355);
+        P.Say(Process ? TEXT("Coca Leaves") : TEXT("Storage"),X+100,Y+510,23,Faint,355);
         P.Say(Process ? Ratio(S.Leaves,Rules.LeafCapacity) : FString::FromInt(S.Depot.Bags),X+718,Y+510,28,Paper,220,2);
         if (Process)
             P.SayNote(FString::Printf(TEXT("Time per bag: %s"),*Duration(BagSeconds(S))),X+100,Y+560,18,Paper,615);
@@ -484,7 +484,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
 
     const auto Stat=[&](float Mid,const TCHAR* Caption,const FString& Value,FLinearColor Color)
     {
-        P.Say(Caption,X+ButtonX,Y+Mid,19,Haze,200);
+        P.Say(Caption,X+ButtonX,Y+Mid,19,Faint,200);
         P.Say(Value,X+ButtonX+ButtonW,Y+Mid,22,Color,162,2);
     };
     const auto Note=[&](float Mid,const FString& Line,FLinearColor Color)
@@ -497,7 +497,7 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
         Stat(259,Categories[0],FString::FromInt(S.Cargo.Bags),Sand);
         Stat(300,Categories[1],FString::FromInt(Total(S.Cargo.Parts)),Sand);
         Stat(341,Categories[2],FString::FromInt(Total(S.Cargo.Plans)),Sand);
-        Note(401,TEXT("Space is checked when you enter Bahia."),Haze);
+        Note(401,TEXT("Space is checked when you enter Bahia."),Faint);
         Note(430,TEXT("You lose this cargo if you die."),Alarm);
     }
     else if (Station==EPage::Weapons)
@@ -505,17 +505,17 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
         Stat(200,TEXT("Queue"),Ratio(S.Queued,Rules.QueueCapacity),Paper);
         Stat(237,TEXT("Attachment locker"),Ratio(LockerCount(S),Rules.LockerCapacity),Paper);
         P.Box(X+ButtonX,Y+260,ButtonW,1,Steel);
-        if (!S.Queued) Note(290,TEXT("No attachments queued"),Haze);
+        if (!S.Queued) Note(290,TEXT("No attachments queued"),Faint);
         for (int I=0;I<S.Queued;++I)
         {
-            P.Say(PartName(S.Queue[I]),X+ButtonX,Y+287+I*32,21,I ? Haze : Sand,214);
+            P.Say(PartName(S.Queue[I]),X+ButtonX,Y+287+I*32,21,I ? Faint : Sand,214);
             if (!I)
                 P.Say(S.PartDue ? Duration(S.PartDue-S.Now) : FString(TEXT("Locker full")),
                     X+ButtonX+ButtonW,Y+287,22,S.PartDue ? Paper : Alarm,148,2);
         }
         Stat(401,TEXT("Cost per attachment"),Price(Rules.CraftCost),Sand);
         Note(436,C.Primary.Op==Action::Learn ? TEXT("A job card unlocks this attachment for good.") :
-            TEXT("You pay when you place the order."),Haze);
+            TEXT("You pay when you place the order."),Faint);
     }
     else if (Station==EPage::Upgrades)
     {
@@ -535,16 +535,16 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
         else Stat(209,TEXT("Shelf"),Ratio(S.Bags,ShelfCapacity(S)),Paper);
         if (Station==EPage::Processing)
         {
-            Note(280,TEXT("Each finished bag goes to the shelf."),Haze);
-            Note(313,TEXT("Collect bags there to free up space."),Haze);
+            Note(280,TEXT("Each finished bag goes to the shelf."),Faint);
+            Note(313,TEXT("Collect bags there to free up space."),Faint);
             if ((HeldBag && HeldBag==S.BagDue) || (!bError && FeedbackUntil>At && At-HoldStart>=Rules.ManualSeconds))
                 PryorsOrbit::Draw(Board,X+ButtonX+ButtonW*.5f,Y+401,TEXT("Processing bench"),
                     At-HoldStart,Rules.ManualSeconds,Sand);
         }
         else
         {
-            Note(280,TEXT("Collected items go into storage."),Haze);
-            Note(313,TEXT("Use the other tabs to pack for Bahia."),Haze);
+            Note(280,TEXT("Collected items go into storage."),Faint);
+            Note(313,TEXT("Use the other tabs to pack for Bahia."),Faint);
             if (Locker && S.Queued && !S.PartDue) Note(396,TEXT("Locker full"),Alarm);
             if (!Locker && S.Bags>=ShelfCapacity(S)) Note(396,TEXT("Shelf full"),Alarm);
         }
@@ -559,12 +559,12 @@ void FPryorsPlantationPanel::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerC
     if (Live) P.Round(X+ButtonX,Y+ButtonY,ButtonW,50,Hover ? 1.f : .92f);
     else P.Panel(X+ButtonX,Y+ButtonY,ButtonW,50,Steel,5);
     P.Say(Upper(C.Verb),X+ButtonX+ButtonW*.5f-(Live ? 20 : 0),Y+ButtonY+25,22,
-        Live ? Night : Haze,ButtonW-80,1);
+        Live ? Night : Faint,ButtonW-80,1);
     if (!C.Other.IsEmpty())
     {
         const bool Lit=C.bOther && Over(Pt,ButtonX,SecondY,ButtonW,38);
         P.Frame(X+ButtonX,Y+SecondY,ButtonW,38,Lit ? Sand : Steel);
-        P.Say(C.Other,X+ButtonX+ButtonW*.5f,Y+SecondY+19,18,Lit ? Sand : C.bOther ? Haze : Steel,ButtonW-24,1);
+        P.Say(C.Other,X+ButtonX+ButtonW*.5f,Y+SecondY+19,18,Lit ? Sand : C.bOther ? Faint : Steel,ButtonW-24,1);
     }
     float Left=X+ListX;
     const auto Hint=[&](const FString& Key,const FString& Label){ Left=P.Key(Left,Y+674,Key,Label,15); };

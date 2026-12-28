@@ -26,7 +26,7 @@ Done on 19/12/2026 at the player's request, with the recipe of the MK4A, PX9S, A
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Index 6, finish «Light alloy and black», Tag {6,-3.1,7.5}. New field `ReloadEmpty`, for a weapon to have another sound in the empty reload. |
+| `PryorsWeaponDesigns.h` | Index 6, finish «Light alloy and black», Tag {6,-3.1,7.5}. New field `ReloadEmpty`, for a weapon to have another sound in the empty reload. |
 | `BodyGrip` | (1.7; -1.6; 2.8) cm and 3.8° to align the barrel with the aim, as on the KA47. |
 | `PryorsSupportGrip.cpp` | {36, 20, 60, 0, 11.45, 3.4, 5, 0}: the support hand holds the handguard from the side. From below, the forearm went 3.8 cm through the drum. |
 | `PryorsBodyMesh.cpp` | `ClearCheek`: only on the GR12 and only when aiming, the head rises 10° and tilts 11° away from the stock, which is higher and wider than the others. |
@@ -104,7 +104,7 @@ Concept: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/pr
   - Average metallic: 0.80 → **0.28**, with only 9.8 % of the surface in metal.
   - Both were remapped from the luminance of the base color. The polymer is matte and the steel is satin.
 
-### Differences from `Assets/Weapons/Shipyard/Models/GR12.glb`
+### Differences from `Assets/Weapons/Shared/Models/GR12.glb`
 
 | | Old GR12 | New GR12 |
 | --- | --- | --- |
@@ -118,7 +118,7 @@ Concept: `output/concepts/icon_drum_shotgun.jpg`. Preview: `.runtime/previews/pr
 
 Distances in UE cm with the Shipyard axes: X towards the muzzle and Z up. UE has Y to the right, so the left side of the weapon corresponds to −Y in UE.
 
-1. **`Shipyard::Designs[6].Centre`**: `{18,0,5}` becomes **`{14.1, 0.4, 8.5}`** (centre of the bbox in relation to the grip, measured on `GR12_Centrado`).
+1. **`WeaponDesigns::Designs[6].Centre`**: `{18,0,5}` becomes **`{14.1, 0.4, 8.5}`** (centre of the bbox in relation to the grip, measured on `GR12_Centrado`).
    - `Tag` (`{-10,-3.2,1}`) was not recalculated: check in Unreal whether the sticker is still on the stock.
 2. **`PryorsReloadBake.cpp` · `Moving[6]`**: `{14.,32.,-.05,2.,22.}` becomes **`{-3.5,11.5,-19.,-.5,14.5}`**.
    - I validated it with a Python simulation of `Partition` (same welding at 1e-4 cm and same centre and length test).
@@ -151,7 +151,7 @@ Distances in UE cm with the Shipyard axes: X towards the muzzle and Z up. UE has
 5. **`PryorsViewHandling.h` · `Profiles[6]`**: keep `{.9,-2.1,6.1,5,16,3.4,5.2}` as a starting point. The `SlideRoll` of 16° belonged to the pump; for the drum swap I suggest ~11°, like the MK4A. To be confirmed in first person in Unreal.
 6. **Firing rules:** `Patterns[6]={Tap,.93,7,0}` is already a Tap shotgun with 7 pellets. Moving to semi-automatic requires lowering the 0.93 s interval, a design value that **depends on the player's approval**. `Primary{24,1.32}` stays: the drum swap fits in 1.15 s active within the 1.32 s.
 7. **The draw stays the same.**
-8. **Admin menu (`K`):** slot 6 is already registered in `Shipyard::Designs`, so the mesh swap keeps it visible. There is no new text for the player; the name "GR12" already exists.
+8. **Admin menu (`K`):** slot 6 is already registered in `WeaponDesigns::Designs`, so the mesh swap keeps it visible. There is no new text for the player; the name "GR12" already exists.
 
 ## Contact marks (sound ↔ animation)
 

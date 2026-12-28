@@ -8,7 +8,7 @@ icons = [
     (root / 'Interface/Inventory/T_Field_21.png', '/Game/Pryors/Equipment/Pills/Icons2D', 'T_Supply_Painkillers'),
     (root / 'Equipment/Medical/Icons2D/cards/shadow/pills_q256.png', '/Game/Pryors/Equipment/Medical/Icons2D', 'T_Supply_Pills_Card'),
     (root / 'Interface/Inventory/T_Field_17.png', '/Game/Pryors/Equipment/MedicKit/Icons2D', 'T_Supply_MedicKit'),
-    (root / 'Interface/Inventory/T_Field_18.png', '/Game/Pryors/Art/Clay/HUD/Inventory', 'T_Field_18'),
+    (root / 'Interface/Inventory/T_Field_18.png', '/Game/Pryors/Art/HUD/Inventory', 'T_Field_18'),
     (root / 'Equipment/Cocaine/Icons2D/Cocaine_Card_256.png', '/Game/Pryors/Equipment/Cocaine/Icons2D', 'T_Supply_Cocaine_Card'),
     (root / 'Equipment/Medical/Icons2D/cards/shadow/syringe_q256.png', '/Game/Pryors/Equipment/Medical/Icons2D', 'T_Supply_Syringe_Card'),
 ]

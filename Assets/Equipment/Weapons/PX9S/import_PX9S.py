@@ -7,8 +7,8 @@ Add -PX9SVerify to only verify and -PX9SMaterial to only redo the material.
 
 - /Game/Pryors/Equipment/Weapons/PX9S/: SM_PX9S (whole weapon), SM_PX9S_Fixed and SM_PX9S_Piece (reload), with
   Nanite, M_PX9S (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures, as they come.
-- Shipyard_PX9S_Shot and Shipyard_PX9S_Empty (Direto proposal, approved by the player on 18-12-2026). The
-  Shipyard_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 1.
+- Weapon_PX9S_Shot and Weapon_PX9S_Empty (Direto proposal, approved by the player on 18-12-2026). The
+  Weapon_ prefix puts them on the weapon volume channel. The reload is the Direto 06 that the game already plays in slot 1.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-px9sverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_PX9S_Shot'): HERE / 'Audio/Chosen/PX9S_Shot.wav',
-    (FOLDER, 'Shipyard_PX9S_Empty'): HERE / 'Audio/Chosen/PX9S_Empty.wav',
+    (FOLDER, 'Weapon_PX9S_Shot'): HERE / 'Audio/Chosen/PX9S_Shot.wav',
+    (FOLDER, 'Weapon_PX9S_Empty'): HERE / 'Audio/Chosen/PX9S_Empty.wav',
 }
 
 

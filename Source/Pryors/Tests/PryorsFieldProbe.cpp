@@ -23,7 +23,7 @@
 #include "Components/SkeletalMeshComponent.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsFieldCache.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGameMode.h"
@@ -211,7 +211,7 @@ namespace
     {
         const FView View=PC.FieldView();
         const auto* Counting=View.Reels.FindByPredicate([](const FReel& Reel){return Reel.Step!=INDEX_NONE;});
-        const FItem* Candidate=Named(View.Pack,Shipyard::Designs[2].Name);
+        const FItem* Candidate=Named(View.Pack,WeaponDesigns::Designs[2].Name);
         const FItem* Primary=View.Equipment.FindByPredicate([](const FItem& Item){return Item.Cell==0;});
         const FItem* Grenade=View.Pack.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
         const FItem* GrenadeOut=View.External.FindByPredicate([](const FItem& Item){return Item.UtilityIndex==0;});
@@ -345,9 +345,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         const int32 Model=FCString::Atoi(*Parts[2]);
         // A trial is put straight in the hand: its own way in, K, only exists alone.
-        if (Model==0 || Model==1 || Model==3 || Model==4 || Model==5 || Shipyard::IsTrial(Model))
+        if (Model==0 || Model==1 || Model==3 || Model==4 || Model==5 || WeaponDesigns::IsTrial(Model))
         {
-            Runner->bCompact=Shipyard::IsPistol(Model);
+            Runner->bCompact=WeaponDesigns::IsPistol(Model);
             (Runner->bCompact ? Runner->SidearmDesign : Runner->PrimaryDesign)=uint8(Model);
             (Runner->bCompact ? Runner->SpareCharge : Runner->Charge)=Runner->Capacity();
             Runner->ForceNetUpdate();
@@ -759,7 +759,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         auto* Game=World->GetAuthGameMode<APryorsGameMode>();
         auto& FieldPack=FPryorsFieldProbeAccess::Pack(Controller);
         const auto Next=[Game]{return Game->AllocateFieldItem();};
-        if (Design>=0 && Design<Shipyard::Count)
+        if (Design>=0 && Design<WeaponDesigns::Count)
         {
             FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return IsAmmo(Item.Kind);});
             Runner->ReloadUntil=Runner->EquipUntil=0;
@@ -808,7 +808,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 return Runner->DesignIndex()==Design && Controller.EquippedKit().ContainsByPredicate([&](const FPryorsFieldItem& Item)
                     { return Item.Kind==WeaponBase+Design && Item.Rarity==ClampRarity(Design,Rarity); });
             };
-            for (int32 Design=0;Design<Shipyard::StandardCount && bOk;++Design)
+            for (int32 Design=0;Design<WeaponDesigns::StandardCount && bOk;++Design)
             {
                 const int32 Steps=RarityCount-LowestRarity(Design);
                 for (int32 Rarity=LowestRarity(Design);Rarity<RarityCount && bOk;++Rarity) bOk&=Buy(Design,uint8(Rarity));

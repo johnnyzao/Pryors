@@ -5,7 +5,7 @@
 #include "Plantation/PryorsPlantationStore.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsGateBox.h"
 #include "PryorsHomeGuards.h"
 #include "PryorsHomeMode.h"
@@ -46,7 +46,7 @@ void FPryorsHomePanel::Open(APryorsPlayerController& PC,EPage Wanted,int32 PlotN
     PC.SetIgnoreLookInput(true);
     PC.bShowMouseCursor=true;
     PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false).SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-    PryorsDrumMenu::Warm();
+    PryorsMenuPen::Warm();
     PryorsSfx::Menu(&PC,EHomeCue::Tab);
 }
 
@@ -205,7 +205,7 @@ void FPryorsHomePanel::DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
 {
     using namespace PryorsHomePage;
     using namespace PryorsClean;
-    const FClay Board{{HUD,Canvas,1.f},nullptr};
+    const FHUDText Board{{HUD,Canvas,1.f},nullptr};
     auto Modal=LeaseLayout(Canvas.SizeX,Canvas.SizeY);
     Modal.Entry=FMath::SmoothStep(0.f,.21f,float(FPlatformTime::Seconds()-ChangedAt));
     const float S=Modal.Scale;

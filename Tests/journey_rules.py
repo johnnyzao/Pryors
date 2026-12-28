@@ -22,14 +22,14 @@ def prepare(dest, source, overlay, live_current=False):
 
     # Only the visual labels depend on actors. Take design order from the game.
     equipment = "Gameplay/Equipment/Pryors"
-    designs = read(equipment + "Shipyard.h").split("Designs[]={", 1)[1].split("};", 1)[0]
+    designs = read(equipment + "WeaponDesigns.h").split("Designs[]={", 1)[1].split("};", 1)[0]
     names = re.findall(r'\{\s*TEXT\("[^"]+"\),\s*TEXT\("([^"]+)"\)', designs)
     assert names, "Missing weapon definitions"
     pistol = re.search(r"inline constexpr bool IsPistol\(int32 \w+\)\s*\{[^{}]+\}",
-                       read(equipment + "Shipyard.h"))
-    standard = re.search(r"inline constexpr int32 StandardCount=\d+;", read(equipment + "Shipyard.h"))
-    trial = re.search(r"inline constexpr bool IsTrial\(int32 \w+\)\s*\{[^{}]+\}", read(equipment + "Shipyard.h"))
-    write("PryorsShipyard.h", '#pragma once\nnamespace Shipyard { struct Design {const char* Name;};'
+                       read(equipment + "WeaponDesigns.h"))
+    standard = re.search(r"inline constexpr int32 StandardCount=\d+;", read(equipment + "WeaponDesigns.h"))
+    trial = re.search(r"inline constexpr bool IsTrial\(int32 \w+\)\s*\{[^{}]+\}", read(equipment + "WeaponDesigns.h"))
+    write("PryorsWeaponDesigns.h", '#pragma once\nnamespace WeaponDesigns { struct Design {const char* Name;};'
           ' inline constexpr Design Designs[]={' + ",".join('{"'+n+'"}' for n in names)
           + '}; constexpr int Count=std::size(Designs); '
           + standard[0] + ' ' + trial[0] + ' '

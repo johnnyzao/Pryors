@@ -4,7 +4,7 @@ The new **KA47** (automatic rifle in wood and steel, concept `output/concepts/ic
 **State: integrated in `main` (commit 78c5349, 18/12/2026) and approved by the player on 19/12/2026.** On 19/12/2026 the player asked for a lower fire rate: it went from 600 to **400 shots per minute** (`DunaInterval=.150`), with the same damage. At less than 100 m it gives about 233 damage per second, against 240 for the MK4A.
 
 **Measurement of the hands on 19/12/2026** (visible mesh, capture `carry-catalog-control` of 18/12, five poses on each shoulder, 7 frames per case, one vertex in every three; tolerance of 1.2 cm):
-- Grip corrected on 19/12 in `Shipyard::BodyGrip` (offset `1.4, -1.5, 4.1` and 3.8° of yaw) and support hand connected in `PryorsBodyMesh.cpp`, with `B 3.1` in the table of `PryorsSupportGrip.cpp`. The player approved both shoulders on 19/12.
+- Grip corrected on 19/12 in `WeaponDesigns::BodyGrip` (offset `1.4, -1.5, 4.1` and 3.8° of yaw) and support hand connected in `PryorsBodyMesh.cpp`, with `B 3.1` in the table of `PryorsSupportGrip.cpp`. The player approved both shoulders on 19/12.
 - Measured in the TestZone after the correction, in an isolated copy of `main` (limit 1.2 cm): aiming on the right shoulder, the support hand closes on the handguard and goes in 1.0 cm at most. Outside the reload and the draw, the weapon hand goes in 1.1 to 1.4 cm (before 2.4 to 2.6). When idle, the forearm goes in 0.1 cm (before 2.4).
 - Forearm in the stock corrected on 19/12 in `PryorsBodyMesh.cpp`: in the up carry, the elbow opens more and the barrel tilts 10° further forward (`ApplyUp`). When stowing and drawing, the wrist moves the stock away (`ClearStock`). Measured in the TestZone on both shoulders (limit 1.2 cm): no frame above it with the weapon up, idle, running, sprinting and crouched, nor in the complete reload. 2 to 4 frames per case remain, up to 2.7 cm, when stowing and drawing while sprinting and, on the left shoulder, also while running. The support hand now closes on both shoulders.
 - Complete reload measured on 19/12: the forearm does not go in, the weapon hand goes in up to 2.0 cm and the arm up to 2.2 cm. To be tested: two clients over the network and FPS.
@@ -35,7 +35,7 @@ Tripo ids: image to model task `01a2887e-6331-7ce4-9306-f58f8a50e06b` (model `01
 - **Bbox (cm, from the pivot):** min (−27.11, −4.96, −16.61), max (60.89, 3.37, 12.84).
 - Magazine and handle are children of `KA47_Body`, each with its own origin (see Moving parts).
 
-### Differences from the current KA47 (`Assets/Weapons/Shipyard/Models/KA47.glb`)
+### Differences from the current KA47 (`Assets/Weapons/Shared/Models/KA47.glb`)
 
 | | Current KA47 | KA47 |
 | --- | --- | --- |
@@ -46,7 +46,7 @@ Tripo ids: image to model task `01a2887e-6331-7ce4-9306-f58f8a50e06b` (model `01
 | Origin | Centre of the bbox and barrel at −X in the GLB | On the grip, with the barrel at +X |
 | Parts | Moving part cut out in the bake (`ReloadBake`) | Magazine and handle already separated in the mesh |
 
-## Grips and offsets (values for `PryorsShipyard.h` and `PryorsViewArms.cpp`, already applied)
+## Grips and offsets (values for `PryorsWeaponDesigns.h` and `PryorsViewArms.cpp`, already applied)
 
 - **`Centre` (ModelGrip):** the KA47 uses `{18, 0, 4}` with the origin at the centre of the bbox. For the KA47:
   - with the pivot on the grip of this FBX: **`Centre = {1, 0, 0}`**;
@@ -118,7 +118,7 @@ The trial runs in the browser with the Thief, the `design4` poses and the `grips
 5. Provisional preview: the render in Unreal is missing, with the Bay light, the LODs and the simple collision.
 6. The `HandGrip_R` socket and the final grip were not checked in the engine.
 7. The original Tripo GLBs are in meshopt; to open them in Blender, use the FBX zips.
-8. On integration, register the weapon in the **Admin menu (`K`)** (the KA47 slot is already in `Shipyard::Designs`) and confirm that the name «KA47» has a translation in `PryorsPortuguese.inl`.
+8. On integration, register the weapon in the **Admin menu (`K`)** (the KA47 slot is already in `WeaponDesigns::Designs`) and confirm that the name «KA47» has a translation in `PryorsPortuguese.inl`.
 
 ## Clean base · 26-12-2026
 

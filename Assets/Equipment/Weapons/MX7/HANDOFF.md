@@ -35,7 +35,7 @@ Done on 19/12/2026 at the player's request, with the recipe of the MK4A, the PX9
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Index 5, `MX7`/`MX7`, finish «Light alloy and black» (Liga clara e preto), centre {0,0,0}, Tag {-1,-2.95,7}, shot gain 1. |
+| `PryorsWeaponDesigns.h` | Index 5, `MX7`/`MX7`, finish «Light alloy and black» (Liga clara e preto), centre {0,0,0}, Tag {-1,-2.95,7}, shot gain 1. |
 | `BodyGrip` | (2; -1; 2.3) cm and 3.8° to align the barrel with the aim, as on the KA47 and the VX9. The index finger is on the trigger. |
 | `PryorsSupportGrip.cpp`, `PryorsBodyMesh.cpp` | {17, 20, 10, 0, 6.85, 3.14, 3.1, 30}: when aiming, the support hand now holds the handguard. |
 | `PryorsReloadBake.cpp` | Magazine {-4,6,-17,-6,9}. The reload movement did not change. |
@@ -92,7 +92,7 @@ Preview: `.runtime/previews/pryors-mx7-01/index.html` (local only, §6).
 - **Front:** barrel at **+X** in the `.blend` and in the FBX (the same as what `export_shipyard.py` produces after rotating the old MX7 180°). **Do not run this model through `export_shipyard.py`**: it rotates 180°, swaps the UVs for a box projection and throws away the textures.
 - **Pivot:** at the `HandGrip_R` hand point of the grip, the same anatomical point as on the old MX7: in the middle of the grip (46 % from front to back) and at the height of the bottom of the trigger guard. On the old MX7 that point was at (−5, 0, −1) cm in mesh space, hence the `Centre {5,0,1}`.
 
-### Comparison with `Assets/Weapons/Shipyard/Models/MX7.glb` (cm, relative to the hand point, barrel at +X)
+### Comparison with `Assets/Weapons/Shared/Models/MX7.glb` (cm, relative to the hand point, barrel at +X)
 
 | Measurement | MX7 | Old MX7 | Difference |
 | --- | --- | --- | --- |
@@ -111,7 +111,7 @@ Preview: `.runtime/previews/pryors-mx7-01/index.html` (local only, §6).
 
 | Where | MX7 line today | New value | Why |
 | --- | --- | --- | --- |
-| `Gameplay/Equipment/PryorsShipyard.h` `Designs[5]` | `Centre {5,0,1}` | **`{0,0,0}`** | the pivot is already at the hand point |
+| `Gameplay/Equipment/PryorsWeaponDesigns.h` `Designs[5]` | `Centre {5,0,1}` | **`{0,0,0}`** | the pivot is already at the hand point |
 | same | `Tag {-6,-2.9,6}` | **`{-1,-2.9,7}`** | same place in relation to the hand; receiver with ±2.66 of half width at z = 7 |
 | same | `Finish TEXT("Petrol blue")` | `TEXT("Light alloy and black")` | only if you want the new finish; add «Liga clara e preto» in `PryorsPortuguese.inl` and run `python Tests/languages.py` |
 | same | `Motion .72, Recovery .13, Zoom 19`, `Asset "MX7"` | **the same** | the internal id and the rules stay |

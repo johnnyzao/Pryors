@@ -8,8 +8,8 @@ Add -KA47Verify to only verify.
 - /Game/Pryors/Equipment/Weapons/KA47/: SM_KA47 (whole weapon), SM_KA47_Fixed (body and lever) and SM_KA47_Piece
   (magazine) for the reload; M_KA47 (colour, normal and rm: G = roughness, B = metallic) and M_KA47_SteelDark (well cover and
   lever), with the three textures.
-- Shipyard_KA47_Shot (take A with Fundição, approved on 18/12/2026) and Shipyard_KA47_Empty (Fundição, which the Dry field
-  of FDesign plays), in the same folder. The Shipyard_ prefix puts them on the weapon volume channel.
+- Weapon_KA47_Shot (take A with Fundição, approved on 18/12/2026) and Weapon_KA47_Empty (Fundição, which the Dry field
+  of FDesign plays), in the same folder. The Weapon_ prefix puts them on the weapon volume channel.
 - The reload stays on Pulp_reload4 (Direto 06, 06-KA47.wav). The script confirms it sample by sample against the bank
   approved in Docs/Identity/WeaponSounds.
 - Verifies each SoundWave against the source WAV (±1 step, like import_pulp.py and import_MK4A.py).
@@ -27,8 +27,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-ka47verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_KA47_Shot'): HERE / 'Audio/Chosen/KA47_Shot.wav',
-    (FOLDER, 'Shipyard_KA47_Empty'): HERE / 'Audio/Chosen/KA47_Empty.wav',
+    (FOLDER, 'Weapon_KA47_Shot'): HERE / 'Audio/Chosen/KA47_Shot.wav',
+    (FOLDER, 'Weapon_KA47_Empty'): HERE / 'Audio/Chosen/KA47_Empty.wav',
 }
 
 

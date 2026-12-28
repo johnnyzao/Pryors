@@ -547,7 +547,7 @@ def exercise_ammo(probe, capture):
 
 
 MAGAZINES = (30, 12, 6, 1, 30, 32, 12, 32)
-if 'TEXT("Desert Hawk")' in (ROOT / "Source/Pryors/Gameplay/Equipment/PryorsShipyard.h").read_text(encoding="utf-8"):
+if 'TEXT("Desert Hawk")' in (ROOT / "Source/Pryors/Gameplay/Equipment/PryorsWeaponDesigns.h").read_text(encoding="utf-8"):
     MAGAZINES += (7,)
 
 

@@ -6,7 +6,7 @@ from mathutils import Vector
 
 root=Path(__file__).resolve().parents[1] / "Assets"
 model_folders = {
-    "Estaleiro": root / "Weapons/Shipyard/Models",
+    "Estaleiro": root / "Weapons/Shared/Models",
     "Guarda-roupa": root / "Wardrobe/Models",
 }
 bpy.ops.wm.read_factory_settings(use_empty=True)

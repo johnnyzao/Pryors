@@ -21,7 +21,7 @@
 #include "PryorsCaldera.h"
 #include "PryorsCar.h"
 #include "PryorsWeaponAccess.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsFpsRules.h"
 #include "PryorsSfx.h"
 #include "PryorsTrade.h"
@@ -254,7 +254,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         }
         // An equipped model can have its shortcut removed or replaced.
         if (Runner && V.ActiveSlot==INDEX_NONE && (!Runner->Utility || Runner->Ride) &&
-            !Runner->HasCase() && Active>=0 && Active<Shipyard::Count)
+            !Runner->HasCase() && Active>=0 && Active<WeaponDesigns::Count)
         {
             for (const auto& Item : FieldEquipment)
             {

@@ -6,7 +6,7 @@ import unreal as ue
 ORIGIN = Path(__file__).resolve().parents[2] / "Assets/Interface/Menu/Drum/Audio"
 TARGET = "/Game/Pryors/Audio"
 
-for file in sorted(ORIGIN.glob("Drum_*.wav")):
+for file in sorted([*ORIGIN.glob("Drum_*.wav"), *ORIGIN.glob("Menu_*.wav")]):
     task = ue.AssetImportTask()
     for k, v in dict(filename=str(file), destination_path=TARGET, destination_name=file.stem, automated=True,
                      replace_existing=True, replace_existing_settings=True, save=False).items():

@@ -2,7 +2,7 @@
 from pathlib import Path
 import unreal as ue
 
-dest = '/Game/Pryors/Art/Clay/HUD'
+dest = '/Game/Pryors/Art/HUD'
 args = ue.SystemLibrary.get_command_line().split()
 if '-PortoGaiaChart' in args:
     names = ['PortoGaiaChart']
@@ -10,10 +10,10 @@ elif '-CityMini' in args:
     names = ['PortoGaiaMini','MarinaMini']
 elif '-MarinaChart' in args:
     names = ['MarinaChart']
-elif '-HazeChart' in args:
-    names = ['HazeChart']
+elif '-DefaultChart' in args:
+    names = ['DefaultChart']
 else:
-    names = ['HazeIcons']
+    names = ['MapIcons']
 for name in names:
     src = Path(__file__).resolve().parents[1]/'Assets/Interface/HUD'/(name+'.png')
     asset_name = name

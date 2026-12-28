@@ -27,7 +27,7 @@
 #include "PryorsSkinSample.h"
 #include "PryorsTradeRules.h"
 #include "PryorsConsume.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsConnection.h"
 #include "PryorsCaldera.h"
 
@@ -230,7 +230,7 @@ struct FPryorsPoseMotionTest
             Lens->GetCameraComponent()->SetFieldOfView(32);
             Lens->GetCameraComponent()->bConstrainAspectRatio=false;
         }
-        const int32 Designs=Only==INDEX_NONE ? Shipyard::StandardCount : 1;
+        const int32 Designs=Only==INDEX_NONE ? WeaponDesigns::StandardCount : 1;
         if (Step>=Designs*2*Count)
         {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST PASS low_fire_capture"));
@@ -662,9 +662,9 @@ struct FPryorsPoseMotionTest
         static const bool Catalog=FParse::Param(FCommandLine::Get(),TEXT("PoseCatalog")) && FParse::Param(FCommandLine::Get(),TEXT("PoseLayerAB"));
         // -PoseWeapon=<design>: only that weapon, e.g. while fitting a new model to the hands.
         static int32 Only=INDEX_NONE;
-        static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<Shipyard::Count;
+        static const bool bOnly=FParse::Value(FCommandLine::Get(),TEXT("PoseWeapon="),Only) && Only>=0 && Only<WeaponDesigns::Count;
         // The catalogue keeps the standard weapons. -PoseWeapon= also reaches the trials.
-        const int32 Weapons=bOnly ? Shipyard::Count : Shipyard::StandardCount;
+        const int32 Weapons=bOnly ? WeaponDesigns::Count : WeaponDesigns::StandardCount;
         const int32 Profiles=bOnly ? 1 : Catalog ? Weapons+int32(UE_ARRAY_COUNT(Caldera::Active)) : 2;
         const int32 Poses=UE_ARRAY_COUNT(Cases)*2*Profiles, Total=Poses+UE_ARRAY_COUNT(Flips);
         static const FVector Start(-14200,-11500,3598);
@@ -720,7 +720,7 @@ struct FPryorsPoseMotionTest
             {
                 const int32 Item=(Step/UE_ARRAY_COUNT(Cases))%Profiles;
                 const int32 Action=Step%UE_ARRAY_COUNT(Cases);
-                if (Item<Weapons && !Shipyard::IsPistol(Item) && (Action==3 || Action==4)) break;
+                if (Item<Weapons && !WeaponDesigns::IsPistol(Item) && (Action==3 || Action==4)) break;
                 ++Step;
             }
             if (Step>=Poses) Step=Total;
@@ -774,7 +774,7 @@ struct FPryorsPoseMotionTest
                 R.Utility=Profile<Weapons ? 0 : Caldera::Active[Profile-Weapons]+1;
                 if (auto* Identity=R.GetPlayerState<APryorsPlayerState>()) Identity->MarketPack=Pack>0 ? Pack : 1+Profile%5;
                 R.Pendant=OverrideKit ? FMath::Max(0,Kit-1) : Profile%3;
-                R.AccessorySet=Shipyard::IsTrial(Design) ? 0 : uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
+                R.AccessorySet=WeaponDesigns::IsTrial(Design) ? 0 : uint64(21*(OverrideKit ? Kit : 1+Profile%3))<<(6*Design);
             }
         }
         const bool Left=Flip ? Step-Poses>=LeftFlips : int32(Step/UE_ARRAY_COUNT(Cases))>=Profiles;

@@ -16,6 +16,6 @@ Cells are 256 px, eight per row, at 60 fps, with the fade painted in. Sizes are 
 - The knock has no red: the runner is still alive. The glove keeps its bone colour and size.
 - The damage number is a single total for 0.5 s. Armour paints its share of the digits blue from the foot up. There is no sum.
 
-`python Assets/Interface/HUD/HitMarks/Source/marks.py` rebuilds the three files. `Tools/Series13/import_safe.py -EstouroOnly` imports them to /Game/Pryors/Art/Clay/HUD. The code is in PryorsHitFeedback.h and PryorsHUD.cpp. A new version needs new asset names, because an open game locks the asset it has loaded.
+`python Assets/Interface/HUD/HitMarks/Source/marks.py` rebuilds the three files. `Tools/Series13/import_safe.py -EstouroOnly` imports them to /Game/Pryors/Art/HUD. The code is in PryorsHitFeedback.h and PryorsHUD.cpp. A new version needs new asset names, because an open game locks the asset it has loaded.
 
 glove.png and mask.png were made with Z-Image Turbo (Apache 2.0).

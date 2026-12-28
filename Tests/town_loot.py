@@ -55,7 +55,7 @@ def game():
 
 def picture(kind, rarity, designs):
     """The texture the inventory loads for this item (PictureFor in PryorsFieldInventoryInput.cpp)."""
-    field = "Art/Clay/HUD/Inventory"
+    field = "Art/HUD/Inventory"
     if kind in WEAPONS:
         return f"{field}/Weapons/V3Adaptive/T_Weapon_{designs[kind - 32]}_{rarity}"
     if kind in range(80, 85):
@@ -104,9 +104,9 @@ def sets():
 
 if __name__ == "__main__":
     table, items = sets(), game()
-    designs = re.findall(r'^        \{TEXT\("(\w+)"\),TEXT\("[^"]+"\),TEXT\(', read("Gameplay/Equipment/PryorsShipyard.h"), re.M)
+    designs = re.findall(r'^        \{TEXT\("(\w+)"\),TEXT\("[^"]+"\),TEXT\(', read("Gameplay/Equipment/PryorsWeaponDesigns.h"), re.M)
     # Trial weapons stay out of the loot.
-    designs = designs[:int(re.search(r"StandardCount=(\d+);", read("Gameplay/Equipment/PryorsShipyard.h"))[1])]
+    designs = designs[:int(re.search(r"StandardCount=(\d+);", read("Gameplay/Equipment/PryorsWeaponDesigns.h"))[1])]
     assert designs == ["MK4A", "PX9S", "R880", "AWX", "KA47", "MX7", "GR12", "VX9", "DesertHawk"], designs
     lowest = {35: 4, 32: 3, 36: 3}
     content = ROOT / "Content/Pryors"

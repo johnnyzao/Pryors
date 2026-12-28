@@ -16,12 +16,12 @@ docs = root / "Docs/Identity"
 ui = root / "Source/Pryors/UI"
 assets = root / "Assets/Interface"
 reference = docs / "Reference"
-icons = assets / "HUD/HazeIcons"
+icons = assets / "HUD/MapIcons"
 areas = {
     "base": [docs/"README.md", docs/"Typography.md", ui/"PryorsFonts.h", ui/"PryorsInk.h", ui/"PryorsKeyArt.h", ui/"PryorsNotice.h"],
     "entrada": [docs/"Entry.md", reference/"menu.jpg", ui/"PryorsIntro.cpp", ui/"PryorsMenu.h"],
     "definicoes": [ui/"PryorsSettingsPanel.cpp", ui/"PryorsSettingsBoard.cpp", reference/"paper.jpg"],
-    "hud": [docs/"HUD.md", docs/"HUD-Functions.md", reference/"keys.jpg", ui/"PryorsHazeHUD.cpp"],
+    "hud": [docs/"HUD.md", docs/"HUD-Functions.md", reference/"keys.jpg", ui/"PryorsMatchHUD.cpp"],
     "inventario": [reference/"item.jpg", assets/"Inventory/V3", ui/"PryorsFieldInventoryUI.cpp", ui/"PryorsFieldInventoryInput.cpp"],
     "mapa": [ui/"PryorsWorldMap.cpp", ui/"PryorsChart.h", docs/"Icons.md"],
     "icones": [assets/"Inventory/V3/README.md", reference/"item.jpg", docs/"Icons.md"],

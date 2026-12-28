@@ -314,7 +314,7 @@ void FPryorsYardGames::Tick(APryorsPlayerController& PC,float Dt,bool Modal)
     Mark();
 }
 
-void FPryorsYardGames::Draw(const PryorsHUDCanvas::FClay& Board) const
+void FPryorsYardGames::Draw(const PryorsHUDCanvas::FHUDText& Board) const
 {
     const auto Pen=PryorsPrompt::Pen(Board);
     const float X=Pen.Canvas.SizeX/Pen.Scale*.5f;

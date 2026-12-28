@@ -4,7 +4,7 @@ from pathlib import Path
 import unreal as ue
 
 SOURCE = Path(__file__).resolve().parents[1] / "Assets/Interface/HUD/Keys/T_KeyInk.png"
-TARGET = "/Game/Pryors/Art/Clay/HUD/Keys"
+TARGET = "/Game/Pryors/Art/HUD/Keys"
 
 task = ue.AssetImportTask()
 for k, v in dict(filename=str(SOURCE), destination_path=TARGET, destination_name=SOURCE.stem, automated=True, save=False,

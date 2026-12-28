@@ -13,8 +13,8 @@ from scipy.signal import butter, fftconvolve, resample_poly, sosfilt
 
 warnings.simplefilter("ignore")
 ROOT = Path(__file__).resolve().parents[1]
-LAMBDA = ROOT / "Assets/Weapons/Shipyard/Audio/Lambda"
-FIELD = ROOT / "Assets/Weapons/Shipyard/Audio/StudiesFPS/Sources/Prepared SFX Library"
+LAMBDA = ROOT / "Assets/Weapons/Shared/Audio/Lambda"
+FIELD = ROOT / "Assets/Weapons/Shared/Audio/StudiesFPS/Sources/Prepared SFX Library"
 EXIT = ROOT / "Assets/Interface/Menu/Drum/Audio"
 R = 48000
 rng = np.random.default_rng(1572)
@@ -269,7 +269,7 @@ def main():
     sounds = {"Drum_Open": opening(), "Drum_Spin": spin(), "Drum_Notes": notes(), "Drum_Coin": coin(), "Drum_Finish": finial()}
     sounds |= {f"Drum_Bullet{v + 1}": bullet(v) for v in range(4)}
     sounds |= {f"Drum_Shot{i + 1}": shot(i) for i in range(8)}
-    sounds |= {f"Drum_Turn{v + 1}": turns(v) for v in range(4)} | {f"Drum_Tab{v + 1}": tab(v) for v in range(2)}
+    sounds |= {f"Menu_Move{v + 1}": turns(v) for v in range(4)} | {f"Drum_Tab{v + 1}": tab(v) for v in range(2)}
     sounds |= {f"Drum_Value{v + 1}": value(v) for v in range(3)} | {f"Drum_Start{v + 1}": starts(v) for v in range(2)}
     sounds |= {f"Drum_Fire{v + 1}": fires(v) for v in range(2)} | {"Drum_Lap": lap(), "Drum_Target": target()}
     for name, x in sounds.items():

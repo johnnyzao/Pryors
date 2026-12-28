@@ -1,6 +1,6 @@
 #include "PryorsFlatMap.h"
 #include "PryorsConnection.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeys.h"
 #include "PryorsMapTravel.h"
 #include "PryorsOnline.h"
@@ -37,7 +37,7 @@ namespace
     }
 
     // The light of the lamp on the paper: the same picture again, brighter, fading towards the rim.
-    void Pool(const PryorsDrumMenu::FPen& P,const FSlateBrush& Brush,FVector2D Size,FVector2D At,FLinearColor Tint,float Alpha,bool bPicture)
+    void Pool(const PryorsMenuPen::FPen& P,const FSlateBrush& Brush,FVector2D Size,FVector2D At,FLinearColor Tint,float Alpha,bool bPicture)
     {
         constexpr int32 Sides=48,Rings=7;
         const auto Handle=FSlateApplication::Get().GetRenderer()->GetResourceHandle(Brush);
@@ -55,7 +55,7 @@ namespace
         for (int32 Ring=1;Ring<=Rings;++Ring)
         {
             // Even up to the first ring, and from there a soft rim.
-            const float Reach=.56f+.44f*(Ring-1)/(Rings-1),Part=1-PryorsDrumMenu::Smooth(Reach,.56f,1.f);
+            const float Reach=.56f+.44f*(Ring-1)/(Rings-1),Part=1-PryorsMenuPen::Smooth(Reach,.56f,1.f);
             for (int32 Side=0;Side<Sides;++Side)
             {
                 const float Turn=UE_TWO_PI*Side/Sides;
@@ -94,7 +94,7 @@ void UPryorsFlatMap::Begin()
     auto* PC=GetOwningPlayer<APryorsPlayerController>();
     Paper=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Environments/Pipas/PipasTable.PipasTable"));
     if (Paper) Paper->SetForceMipLevelsToBeResident(60.f);
-    PryorsDrumMenu::Warm();
+    PryorsMenuPen::Warm();
     PryorsWorldMap::Open(Map,true);
     // What was held when the map opened must not go on in the yard.
     PC->FlushPressedKeys();
@@ -158,11 +158,11 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
 {
     using namespace PryorsWorldMap;
     Layer=Super::NativePaint(Args,G,Cull,Out,Layer,Style,bEnabled);
-    const float A=PryorsDrumMenu::Smooth(Shown,0,1);
+    const float A=PryorsMenuPen::Smooth(Shown,0,1);
     if (A<=.005f) return Layer;
     const FVector2f View(G.GetLocalSize());
     const FVector2D Size(1280,720);
-    const PryorsDrumMenu::FPen P(G,Out,Layer,Unit(G),nullptr);
+    const PryorsMenuPen::FPen P(G,Out,Layer,Unit(G),nullptr);
     FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(View,FSlateLayoutTransform()),FCoreStyle::Get().GetBrush("WhiteBrush"),
         ESlateDrawEffect::None,FLinearColor(0,0,0,A));
     for (int32 I=0;I<PlaceCount;++I)
@@ -184,7 +184,7 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
     if (A<1)
     {
         // The names and the key wait for the paper, and leave before it.
-        const float Names=PryorsDrumMenu::Smooth(A,.6f,1.f);
+        const float Names=PryorsMenuPen::Smooth(A,.6f,1.f);
         FMap Fading=Map;
         Fading.Names*=Names;
         Fading.Back*=Names;

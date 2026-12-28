@@ -12,7 +12,7 @@ On standby since 25 December 2026 by decision of the player: the focus is Porto/
 |---|---|
 | Level | [Marina.umap](../../../Content/Pryors/Maps/Marina.umap) |
 | Plan | [plan.json](../../../Assets/Maps/Marina/plan.json) |
-| Chart and minimap | `Content/Pryors/Art/Clay/HUD/MarinaChart` and `MarinaMini` |
+| Chart and minimap | `Content/Pryors/Art/HUD/MarinaChart` and `MarinaMini` |
 
 ## What only existed there
 

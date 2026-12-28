@@ -27,7 +27,7 @@
         static const TArray<FShellCase> Cues=[]
         {
             TArray<FShellCase> All;
-            for (int32 I=0;I<Shipyard::Count;++I) All.Add({Shipyard::Designs[I].Id,Still,1,I,0.,I==3 ? 3.2 : 2.,2});
+            for (int32 I=0;I<WeaponDesigns::Count;++I) All.Add({WeaponDesigns::Designs[I].Id,Still,1,I,0.,I==3 ? 3.2 : 2.,2});
             return All;
         }();
         const FShellCase* Runs=bCues ? Cues.GetData() : bContacts ? Contacts : List;

@@ -25,7 +25,7 @@ namespace PryorsNotice
 
         float Wide(const FString& Line,float Px)
         {
-            return Line.IsEmpty() ? 0 : FMath::Min(Limit,PryorsDrumMenu::FPen::Width(Line,Px,Face));
+            return Line.IsEmpty() ? 0 : FMath::Min(Limit,PryorsMenuPen::FPen::Width(Line,Px,Face));
         }
 
         // One drawing for the match canvas and for Slate. TPen writes, measures, paints the stroke and draws a line.
@@ -65,7 +65,7 @@ namespace PryorsNotice
 
         struct FMatchPen
         {
-            const PryorsHUDCanvas::FClay& B;
+            const PryorsHUDCanvas::FHUDText& B;
             float Wide(const FString& Line,float Px) const { return PryorsNotice::Wide(Line,Px); }
             void Write(const FString& Line,float X,float Y,float Px,FLinearColor Color) const { B.DrawLabel(Line,X,Y,Px,Color,Limit,1,Face,0); }
             void Line(FVector2f From,FVector2f To,FLinearColor Color,float Thick) const { B.Line(From.X,From.Y,To.X,To.Y,Color,Thick); }
@@ -78,7 +78,7 @@ namespace PryorsNotice
 
         struct FPaperPen
         {
-            const PryorsHaze::FPaper& P;
+            const PryorsPaper::FPaper& P;
             float Wide(const FString& Line,float Px) const { return PryorsNotice::Wide(Line,Px); }
             void Write(const FString& Line,float X,float Y,float Px,FLinearColor Color) const
             {
@@ -115,7 +115,7 @@ namespace PryorsNotice
                 const FVector2f Size(G.GetLocalSize());
                 const float Scale=FMath::Min(Size.X/1280.f,Size.Y/720.f);
                 if (Scale<=0) return Layer;
-                Show(PryorsHaze::FPaper(G,Out,Layer,Scale,nullptr),Kind,Message,800,46);
+                Show(PryorsPaper::FPaper(G,Out,Layer,Scale,nullptr),Kind,Message,800,46);
                 return Layer;
             }
 
@@ -132,12 +132,12 @@ namespace PryorsNotice
         return FMath::Max(Wide(Lines.Head,HeadPx),Wide(Lines.Next,NextPx))+(Kind==EKind::Danger ? 28 : 0);
     }
 
-    void Show(const PryorsHUDCanvas::FClay& B,EKind Kind,const FString& Message,float X,float Y,float Alpha)
+    void Show(const PryorsHUDCanvas::FHUDText& B,EKind Kind,const FString& Message,float X,float Y,float Alpha)
     {
         Lay(FMatchPen{B},Kind,Split(Message),X,Y,Alpha);
     }
 
-    void Show(const PryorsHaze::FPaper& P,EKind Kind,const FString& Message,float X,float Y,float Alpha)
+    void Show(const PryorsPaper::FPaper& P,EKind Kind,const FString& Message,float X,float Y,float Alpha)
     {
         Lay(FPaperPen{P},Kind,Split(Message),X,Y,Alpha);
     }

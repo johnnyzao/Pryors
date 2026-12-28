@@ -13,7 +13,7 @@ class FSlateWindowElementList;
 struct FGeometry;
 struct FKey;
 
-// Booking at the station: the cinematic of a profile's first entry. It plays before the Drum menu opening,
+// Booking at the station: the cinematic of a profile's first entry. It plays before the menu opening,
 // which is the game's loading screen, and hands over to it at the end of the exit shot.
 // The film was rendered in Blender (output/ficha-1217) and plays from Content/Movies/Booking.mp4 through Electra. It has no sound since 24 December 2026.
 // The name typed on the board is written into the film by M_BookingFilm, through the board-coordinate pass under the picture.

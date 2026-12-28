@@ -14,7 +14,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
 #include "PryorsStore.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsPrompt.h"
 #include "PryorsHUDViews.h"
 #include "Engine/GameViewportClient.h"
@@ -196,7 +196,7 @@ void APryorsPlayerController::TradeInput(FKey Key)
     }
 }
 
-void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& User,APryorsCharacter* Runner,float W,float H)
+void PryorsTrade::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& User,APryorsCharacter* Runner,float W,float H)
 {
     using namespace PryorsHUDCanvas;
     const auto& A=User.Wallet;
@@ -208,8 +208,8 @@ void PryorsTrade::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContro
         const auto* PS=Runner->GetPlayerState<APryorsPlayerState>();
         const bool Thief=PS && PS->Profile==PryorsCity::Thief;
         const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
-        const FHaze Scene{B};
-        // Last lines of the minimap column, which DrawHaze lays out on the 1600x900 scale of the HUD.
+        const FHUDShapes Scene{B};
+        // Last lines of the minimap column, which DrawMatch lays out on the 1600x900 scale of the HUD.
         const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*PryorsVideo::HudScale()/B.Scale;
         Scene.Say(Summary,MiniColumn::L*Unit,MiniColumn::Pack*Unit,17*Unit,Paper,240*Unit);
         if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),MiniColumn::L*Unit,MiniColumn::Sale*Unit,17*Unit,Sand,240*Unit);
@@ -228,8 +228,8 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     const auto G=User.Goods();
     const bool Shop=User.bShop;
     const auto Items=Rows(User);
-    const FLinearColor Tints[]={PryorsHaze::RGB(0xA8BDD0),PryorsHaze::RGB(0x85DCAC),PryorsHaze::RGB(0x80C8FF),
-        PryorsHaze::RGB(0xD9B3FC),PryorsHaze::RGB(0xFFBB69)};
+    const FLinearColor Tints[]={PryorsPaper::RGB(0xA8BDD0),PryorsPaper::RGB(0x85DCAC),PryorsPaper::RGB(0x80C8FF),
+        PryorsPaper::RGB(0xD9B3FC),PryorsPaper::RGB(0xFFBB69)};
     Out.Title=Shop ? TEXT("Tide House") : TEXT("Your cargo");
     Out.Corner=FString::Printf(TEXT("%d credits"),A.Credits);
     Out.Empty=TEXT("No personal items.");
@@ -313,7 +313,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     Out.Hints.Add({TEXT("Esc"),TEXT("Close")});
 }
 
-void PryorsTrade::DrawMap(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& User,const FVector& Position,float L,float T)
+void PryorsTrade::DrawMap(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& User,const FVector& Position,float L,float T)
 {
     using namespace PryorsHUDCanvas;
     const FVector Places[]={PryorsMaps::Market(User.GetWorld(),Position),PryorsMaps::Exchange(User.GetWorld(),Position)};

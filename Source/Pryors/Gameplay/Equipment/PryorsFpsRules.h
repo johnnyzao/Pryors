@@ -19,7 +19,7 @@ namespace PryorsFps
     inline constexpr FMatchSlot Primary{1.32};
     inline constexpr FMatchSlot Compact{1.05};
 
-    // Shipyard order. The TestZone entries are R-38, T-45, LB-6 and G-200.
+    // Weapon design order. The TestZone entries are R-38, T-45, LB-6 and G-200.
     // Keep their own capacities while borrowing the corresponding family performance.
     inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7,6,50,60,200};
     inline constexpr int32 Magazine(int32 Design)

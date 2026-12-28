@@ -47,7 +47,7 @@ Integrate the Economy section in [PryorsAdminMenu.cpp](../../Source/Pryors/UI/Pr
 
 ## 2 · Playable store and pilot content
 
-1. **Navigation and purchases.** Integrate [menu](../../Source/Pryors/UI/PryorsMenu.h), [HUD](../../Source/Pryors/UI/PryorsHUD.cpp), [shared menu drawing](../../Source/Pryors/UI/PryorsDrumMenu.h) and [cards and navigation](../../Source/Pryors/UI/PryorsStore.h). Create in UI the pages PryorsPremiumStore, PryorsCreditPage, PryorsPurchaseDialog and PryorsPurchaseHistory.
+1. **Navigation and purchases.** Integrate [menu](../../Source/Pryors/UI/PryorsMenu.h), [HUD](../../Source/Pryors/UI/PryorsHUD.cpp), [shared menu drawing](../../Source/Pryors/UI/PryorsMenuPen.h) and [cards and navigation](../../Source/Pryors/UI/PryorsStore.h). Create in UI the pages PryorsPremiumStore, PryorsCreditPage, PryorsPurchaseDialog and PryorsPurchaseHistory.
 2. **Inspection and trial.** Reuse [Studio](../../Source/Pryors/UI/PryorsStudio.h) and [Wardrobe](../../Source/Pryors/UI/PryorsGalleryUI.cpp). Create Commerce/PryorsTrial for the private TestZone session. Keep selection, position and filters on return.
 3. **Collection.** UI/PryorsCollection, Commerce/PryorsCosmetics and PryorsLoadouts apply preferences, profiles, favourites, equipment and loot rules. No local selection can grant an entitlement.
 4. **Simulated benefits.** UI/PryorsSeasonPass, UI/PryorsClub and Commerce/PryorsRewards. Include ten trial levels, membership, founders, gifts between test profiles and history.

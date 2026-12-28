@@ -1,5 +1,5 @@
 ﻿#include "PryorsPremiumStore.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsConnection.h"
 
 #include "../Commerce/PryorsLocalCommerce.h"
@@ -8,7 +8,7 @@
 #include "Engine/Texture2D.h"
 #include "PryorsSCView.h"
 #include "PryorsSfx.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsTide.h"
 #include "GameFramework/PlayerController.h"
 #include "Widgets/Layout/SBox.h"
@@ -58,11 +58,11 @@ void UPryorsPremiumStore::BeginStore(int32 InitialPage)
     bPriorCursor = PC->bShowMouseCursor;
     PC->bShowMouseCursor = true;
     SetIsFocusable(true);
-    PryorsDrumMenu::Warm();
+    PryorsMenuPen::Warm();
     Bay = LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/T_Bay.T_Bay"));
     for (int32 I = 0; I < PryorsSC::CosmeticCount; ++I)
     {
-        const TCHAR* Name = Shipyard::IdForName(PryorsSC::Products()[I].Weapon);
+        const TCHAR* Name = WeaponDesigns::IdForName(PryorsSC::Products()[I].Weapon);
         const FString Path = FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_%s.T_Hotbar_%s"), Name, Name);
         Icons.Add(LoadObject<UTexture2D>(nullptr, *Path));
     }
@@ -170,7 +170,7 @@ void UPryorsPremiumStore::Activate(EAction Action, int32 Index)
     case EAction::Previous:
     case EAction::Next:
         Item = (Item + CosmeticCount + (Action == EAction::Next ? 1 : -1)) % CosmeticCount;
-        Spin += Action == EAction::Next ? PryorsDrumMenu::Notch : -PryorsDrumMenu::Notch;
+        Spin += Action == EAction::Next ? PryorsMenuPen::Notch : -PryorsMenuPen::Notch;
         break;
     case EAction::Buy:
     case EAction::Gift:
@@ -317,7 +317,7 @@ int32 UPryorsPremiumStore::Hit(FVector2D Pos) const
     for (int32 I = Targets.Num() - 1; I >= 0; --I)
     {
         const auto& T = Targets[I];
-        if (PryorsHaze::In(Pos,T.X,T.Y,T.W,T.H)) return I;
+        if (PryorsPaper::In(Pos,T.X,T.Y,T.W,T.H)) return I;
     }
     return INDEX_NONE;
 }
@@ -375,7 +375,7 @@ FReply UPryorsPremiumStore::NativeOnMouseButtonDown(const FGeometry& G, const FP
             if (T.Action == EAction::Confirm) { CancelHold(); Held = EKeys::LeftMouseButton; }
             else Activate(T.Action,T.Index);
         }
-        else if (Dialog == EDialog::Inspect && PryorsHaze::In(Pointer,80,138,1120,430)) bDragging = true;
+        else if (Dialog == EDialog::Inspect && PryorsPaper::In(Pointer,80,138,1120,430)) bDragging = true;
         if (bDragging || Held.IsValid()) return FReply::Handled().CaptureMouse(TakeWidget());
     }
     return FReply::Handled();
@@ -452,11 +452,11 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
 {
     using namespace PryorsSC;
     using namespace PryorsPremiumStore;
-    using PryorsHaze::RGB;
-    using PryorsHaze::Fog;
-    using PryorsHaze::Ivory;
-    using PryorsDrumMenu::Gold;
-    using PryorsDrumMenu::Deep;
+    using PryorsPaper::RGB;
+    using PryorsPaper::Fog;
+    using PryorsPaper::Ivory;
+    using PryorsMenuPen::Gold;
+    using PryorsMenuPen::Deep;
     using PryorsText::Show;
 
     Layer = Super::NativePaint(Args,G,Cull,Out,Layer,Style,bEnabled);
@@ -465,7 +465,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     const auto& Product = Catalog[Item];
     const auto Ledger = Wallet.History();
     const float S = StoreScale(G);
-    PryorsDrumMenu::FPen P(G,Out,Layer,S,nullptr);
+    PryorsMenuPen::FPen P(G,Out,Layer,S,nullptr);
     const FVector2f Size = FVector2f(G.GetLocalSize()) / S;
     const auto Night = RGB(0x0C1726);
     const auto LineColor = RGB(0x536479,.58f);
@@ -507,7 +507,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     {
         if (Dialog != EDialog::None && !bModalLayer) return false;
         const int32 N = Targets.Add(FTarget{X,Y,W,H,Action,Index});
-        return bKeyboard ? N == FocusIndex : PryorsHaze::In(Pointer,X,Y,W,H);
+        return bKeyboard ? N == FocusIndex : PryorsPaper::In(Pointer,X,Y,W,H);
     };
     const auto Button = [&](float X,float Y,float W,float H,const FString& Name,EAction Action,int32 Index = 0,bool bPrimary = false)
     {
@@ -558,8 +558,8 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     P.Brass({1052,32},11);
     P.Box(0,674,1280,46,Deep);
     P.Note(50,697,15,TEXT("Simulation only. No charges."),Gold,345);
-    if (Wallet.HasPending()) P.Label(460,697,16,TEXT("Payment pending"),PryorsHaze::Coral,260);
-    static const PryorsDrumMenu::FHint Keys[] = {{TEXT("Tab"),TEXT("Select")},{TEXT("Enter"),TEXT("Select")}};
+    if (Wallet.HasPending()) P.Label(460,697,16,TEXT("Payment pending"),PryorsPaper::Coral,260);
+    static const PryorsMenuPen::FHint Keys[] = {{TEXT("Tab"),TEXT("Select")},{TEXT("Enter"),TEXT("Select")}};
     P.Hints(1064,697,Keys,true);
     Button(1080,680,150,34,TEXT("Close"),EAction::Back);
     if (Page == 0)

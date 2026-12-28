@@ -6,7 +6,7 @@
 #include "PryorsLootReveal.h"
 #include "PryorsMugshot.h"
 #include "PryorsSfx.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsTradeRules.h"
 #include "AnimationRuntime.h"
 #include "Components/AudioComponent.h"
@@ -101,7 +101,7 @@ namespace PryorsLootGesture
         using namespace PryorsTrade;
         const auto Load=[](const TCHAR* Path) { return LoadObject<UStaticMesh>(nullptr,Path,nullptr,LOAD_NoWarn|LOAD_Quiet); };
         UStaticMesh* Mesh=nullptr;
-        if (PryorsFieldGrid::IsWeapon(Kind)) Mesh=Load(*Shipyard::Designs[Kind-PryorsFieldGrid::WeaponBase].MeshPath());
+        if (PryorsFieldGrid::IsWeapon(Kind)) Mesh=Load(*WeaponDesigns::Designs[Kind-PryorsFieldGrid::WeaponBase].MeshPath());
         else if (PryorsFieldGrid::IsUtility(Kind)) Mesh=Caldera::Model(Kind-PryorsFieldGrid::UtilityBase);
         else switch (Kind)
         {

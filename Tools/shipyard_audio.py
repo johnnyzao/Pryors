@@ -9,7 +9,7 @@ from dataclasses import dataclass
 from pathlib import Path
 
 RATE = 48_000
-SOURCE = Path(__file__).resolve().parents[1] / "Assets/Weapons/Shipyard/Audio"
+SOURCE = Path(__file__).resolve().parents[1] / "Assets/Weapons/Shared/Audio"
 
 
 @dataclass(frozen=True)

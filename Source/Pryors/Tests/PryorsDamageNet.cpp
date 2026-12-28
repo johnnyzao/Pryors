@@ -1,6 +1,6 @@
 #include "PryorsDamageNet.h"
 #include "Engine/NetConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
 #include "PryorsCaldera.h"
@@ -65,7 +65,7 @@ namespace
         // Include both the camera ray and the sight line from the eyes.
         constexpr int Values[][5]={{35,30,30,30,22},{28,20,20,20,15},{},
             {100,95,95,95,62},{40,33,33,33,25},{28,20,20,20,15},{},{23,16,16,16,12},{71,38,38,38,27}};
-        for (int Model=0;Model<Shipyard::StandardCount;++Model)
+        for (int Model=0;Model<WeaponDesigns::StandardCount;++Model)
             if (Model!=2 && Model!=6)
             for (int Zone=0;Zone<5;++Zone) Out.Add(FDamageCase{Model,Zone,Values[Model][Zone]});
         Out.Add(FDamageCase{2,1,144,200,true});
@@ -340,10 +340,10 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
             const FVector Points[]={Other->GetActorLocation()+FVector(0,0,70)};
             int32 TestWeapon=0;
             FParse::Value(FCommandLine::Get(),TEXT("KillWeapon="),TestWeapon);
-            TestWeapon=FMath::Clamp(TestWeapon,0,Shipyard::Count-1);
+            TestWeapon=FMath::Clamp(TestWeapon,0,WeaponDesigns::Count-1);
             const auto OldPrimary=Runner.PrimaryDesign;
             const bool OldCompact=Runner.bCompact;
-            Runner.bCompact=Shipyard::IsPistol(TestWeapon);
+            Runner.bCompact=WeaponDesigns::IsPistol(TestWeapon);
             Runner.PrimaryDesign=Runner.bCompact ? 0 : TestWeapon;
             if (Runner.bCompact) Runner.SidearmDesign=TestWeapon;
             Runner.HitRunner(Other,MakeArrayView(Points),1);
@@ -585,7 +585,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
             }();
             const int32 From=Pairs[Index].X,To=Pairs[Index].Y;
             const bool Local=!Server && !Victim;
-            const bool FromPistol=Shipyard::IsPistol(From);
+            const bool FromPistol=WeaponDesigns::IsPistol(From);
             const int32 TargetRounds=PryorsFps::Magazine(To);
             static const int32 LagMs=[]{
                 int32 Delay=0;
@@ -788,7 +788,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 if (!LossCheck && !EmptyOnly && Server && !(Progress>0. && Progress<1.)) return Fail(TEXT("outside reload"));
                 if (!LagMs && (Manual || Partial) && !EmptyOnly && Server && (Progress<.35 || Progress>.75)) return Fail(TEXT("outside mid-reload"));
                 UE_LOG(LogTemp,Display,TEXT("SWAP_NET switch case=%d role=%s from=%s to=%s remaining=%.3f progress=%.3f"),
-                    Index,Role,Shipyard::Designs[From].Name,Shipyard::Designs[To].Name,EmptyOnly ? 0. : End-Time,Progress);
+                    Index,Role,WeaponDesigns::Designs[From].Name,WeaponDesigns::Designs[To].Name,EmptyOnly ? 0. : End-Time,Progress);
                 Phase=4;
             }
             if (Phase==4)
@@ -920,7 +920,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 if ((!Victim && Gunner->Ammo()!=Retained+Added) || (Server && PC->FieldReserve(From)!=Stock-Added))
                     return Fail(TEXT("second R ammunition"));
                 UE_LOG(LogTemp,Display,TEXT("SWAP_NET second_r case=%d role=%s model=%s empty_only=%d before=%d after=%d stock=%d left=%d"),
-                    Index,Role,Shipyard::Designs[From].Name,int(EmptyOnly),Retained,Victim ? -1 : Gunner->Ammo(),
+                    Index,Role,WeaponDesigns::Designs[From].Name,int(EmptyOnly),Retained,Victim ? -1 : Gunner->Ammo(),
                     Server ? Stock : -1,Server ? PC->FieldReserve(From) : -1);
                 Signal(Server ? TEXT("server-full") : Victim ? TEXT("observer-full") : TEXT("owner-full"));
                 Phase=11;
@@ -954,7 +954,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 if (Gunner->ReloadUntil<=End || (Server && DrawAge<(Manual ? 3.5 : 0.)))
                     return Fail(TEXT("invalid reload timing"));
                 UE_LOG(LogTemp,Display,TEXT("SWAP_NET restart case=%d role=%s auto=%d model=%s after_draw=%.3f"),
-                    Index,Role,int(!Manual),Shipyard::Designs[From].Name,DrawAge);
+                    Index,Role,int(!Manual),WeaponDesigns::Designs[From].Name,DrawAge);
                 Since=Time;
                 Phase=10;
             }
@@ -1186,7 +1186,7 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 return;
             }
             Target->Armor=Vest;
-            Runner.bCompact=Shipyard::IsPistol(C.Model);
+            Runner.bCompact=WeaponDesigns::IsPistol(C.Model);
             Runner.PrimaryDesign=Runner.bCompact ? 0 : C.Model;
             if (Runner.bCompact) Runner.SidearmDesign=C.Model;
             Runner.Charge=Runner.SpareCharge=Runner.Capacity();

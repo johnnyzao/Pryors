@@ -2,16 +2,16 @@
 
 #include "CanvasItem.h"
 #include "Engine/Canvas.h"
-#include "PryorsDrumCanvas.h"
-#include "PryorsHUDClay.h"
+#include "PryorsHUDPen.h"
+#include "PryorsHUDText.h"
 #include "PryorsPrompt.h"
 
 // The clean look: pieces of the open inventory (inventory study 01, approved on 18 December 2026),
 // copied from PryorsFieldInventoryUI.cpp. S is the size of one pixel of the study.
 namespace PryorsClean
 {
-    using PryorsHUDCanvas::FClay;
-    using PryorsHUDCanvas::FDrum;
+    using PryorsHUDCanvas::FHUDText;
+    using PryorsHUDCanvas::FHUDPen;
     using PryorsHUDCanvas::Paint;
     using PryorsType::EFace;
 
@@ -28,12 +28,12 @@ namespace PryorsClean
     // Rough width of a Barlow Condensed caption, to place right-aligned key captions.
     inline float Measure(const FString& Text,float Pixels) { return PryorsText::Show(Text).Len()*Pixels*.6f; }
 
-    inline void Fill(const FClay& B,const FArea& A,FLinearColor C,float Radius=7)
+    inline void Fill(const FHUDText& B,const FArea& A,FLinearColor C,float Radius=7)
     {
         B.Panel(A.X,A.Y,A.W,A.H,C,Radius);
     }
 
-    inline void Frame(const FClay& B,const FArea& A,FLinearColor Edge,FLinearColor Face,float Thickness=1,float Radius=7)
+    inline void Frame(const FHUDText& B,const FArea& A,FLinearColor Edge,FLinearColor Face,float Thickness=1,float Radius=7)
     {
         Fill(B,A,Edge,Radius);
         B.Panel(A.X+Thickness,A.Y+Thickness,A.W-2*Thickness,A.H-2*Thickness,Face,Radius-Thickness);
@@ -41,7 +41,7 @@ namespace PryorsClean
 
     // Stroke only, following the same rounded corners as Panel, so a translucent face stays clean. Drawn as a band of
     // triangles: canvas lines ignore the colour's opacity, and the study's edges are faint.
-    inline void Outline(const FClay& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
+    inline void Outline(const FHUDText& B,const FArea& A,FLinearColor C,float Thickness=2,float Radius=7)
     {
         if (A.W<=Thickness*2 || A.H<=Thickness*2 || Thickness<=0) return;
         const auto Ring=[&](float Inset)
@@ -82,7 +82,7 @@ namespace PryorsClean
 
     // Rounded box whose colour runs from Top to Bottom. The fan vertices take the colour of their height, so the
     // vertical gradient is exact inside each triangle.
-    inline void FadePanel(const FClay& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius)
+    inline void FadePanel(const FHUDText& B,const FArea& A,FLinearColor Top,FLinearColor Bottom,float Radius)
     {
         if (A.W<=0.f || A.H<=0.f) return;
         const float R=FMath::Min3(Radius,A.W*.5f,A.H*.5f);
@@ -113,7 +113,7 @@ namespace PryorsClean
     }
 
     // Plain polygon (convex, clockwise) in one colour.
-    inline void Polygon(const FClay& B,TConstArrayView<FVector2D> Points,FLinearColor C)
+    inline void Polygon(const FHUDText& B,TConstArrayView<FVector2D> Points,FLinearColor C)
     {
         if (Points.Num()<3) return;
         FCanvasTriangleItem Fan(Points[0]*B.Scale,Points[1]*B.Scale,Points[2]*B.Scale,GWhiteTexture);
@@ -130,14 +130,14 @@ namespace PryorsClean
     }
 
     // The translucent veil behind a panel, with its fine inner edge.
-    inline void Veil(const FClay& B,const FArea& A,float S)
+    inline void Veil(const FHUDText& B,const FArea& A,float S)
     {
         FadePanel(B,A,Paint(0x0c1726,.70f),Paint(0x060d18,.80f),5*S);
         Outline(B,A,Paint(0xffffff,.07f),1,5*S);
     }
 
     // The slanted tab above the contents of a panel: white while open, with a value on the right.
-    inline void Tab(const FClay& B,const FArea& A,float S,const FString& Name,const FString& Value,bool bOpen=true)
+    inline void Tab(const FHUDText& B,const FArea& A,float S,const FString& Name,const FString& Value,bool bOpen=true)
     {
         const float Cut=9*S;
         const FVector2D Corners[]={{A.X+Cut,A.Y},{A.X+A.W,A.Y},{A.X+A.W-Cut,A.Y+A.H},{A.X,A.Y+A.H}};
@@ -149,7 +149,7 @@ namespace PryorsClean
 
     inline float KeyWide(const FString& Key,float S) { return FMath::Max(26.f,10.f+Measure(Key,15))*S; }
     // A key cap. Returns its right edge.
-    inline float Key(const FClay& B,float X,float MidY,float S,const FString& Name)
+    inline float Key(const FHUDText& B,float X,float MidY,float S,const FString& Name)
     {
         const float W=KeyWide(Name,S);
         PryorsKeyArt::Key(B,X,MidY,W,26*S,15*S,Name);
@@ -158,7 +158,7 @@ namespace PryorsClean
 
     // Part of a ring between two radii, clockwise from the top. From and Share are parts of a turn. The colour goes from
     // Inner to Outer. Canvas lines ignore opacity, so faint rings need triangles.
-    inline void Arc(const FClay& B,FVector2D Middle,float Low,float High,float From,float Share,FLinearColor Inner,FLinearColor Outer)
+    inline void Arc(const FHUDText& B,FVector2D Middle,float Low,float High,float From,float Share,FLinearColor Inner,FLinearColor Outer)
     {
         const int32 Sides=FMath::Max(1,FMath::CeilToInt32(96*Share));
         const auto At=[&](int32 I,float Far)
@@ -183,7 +183,7 @@ namespace PryorsClean
     }
 
     // A straight stroke that keeps the opacity of its colour.
-    inline void Stroke(const FClay& B,FVector2D From,FVector2D To,FLinearColor Color,float Width)
+    inline void Stroke(const FHUDText& B,FVector2D From,FVector2D To,FLinearColor Color,float Width)
     {
         const FVector2D Along=(To-From).GetSafeNormal()*(Width*.5f),Side(Along.Y,-Along.X);
         const FVector2D Points[]={From+Side,To+Side,To-Side,From-Side};
@@ -191,7 +191,7 @@ namespace PryorsClean
     }
 
     // Shade over the street behind a panel in the middle of the screen, gone at the corners.
-    inline void Shade(const FClay& B,float Width,float Height)
+    inline void Shade(const FHUDText& B,float Width,float Height)
     {
         const FVector2D Middle(Width*.5f,Height*.5f);
         const float Far=Middle.Size();
@@ -233,7 +233,7 @@ namespace PryorsClean
     }
 
     // The street stays in sight on the right.
-    inline void Dusk(const FClay& B,float Width,float Height)
+    inline void Dusk(const FHUDText& B,float Width,float Height)
     {
         const auto Ink=[](float Alpha){ return Paint(0x060d18,Alpha); };
         const auto Sweep=[&](float From,float To,FLinearColor Left,FLinearColor Right)
@@ -257,7 +257,7 @@ namespace PryorsClean
     }
 
     // A panel with its title and, on the right, an amount of credits.
-    inline void Panel(const FClay& B,const FArea& A,const FString& Title,const FString& Credits=FString())
+    inline void Panel(const FHUDText& B,const FArea& A,const FString& Title,const FString& Credits=FString())
     {
         Veil(B,A,1);
         B.DrawLabel(Caps(Title),A.X+Pad,A.Y+28,22,Paint(0xffffff),A.W*.62f,0,EFace::Title,0,Paint(0x060d18,.5f));
@@ -267,7 +267,7 @@ namespace PryorsClean
     }
 
     // Part of a texture, in its own pixels, over an area. What falls outside Window is cut.
-    inline void Picture(const FClay& B,UTexture2D* Texture,FArea From,FArea To,FLinearColor Tint=FLinearColor::White,const FArea* Window=nullptr)
+    inline void Picture(const FHUDText& B,UTexture2D* Texture,FArea From,FArea To,FLinearColor Tint=FLinearColor::White,const FArea* Window=nullptr)
     {
         if (!Texture || To.W<=0 || To.H<=0) return;
         if (Window)
@@ -284,7 +284,7 @@ namespace PryorsClean
         B.HUD.DrawTexture(Texture,To.X*B.Scale,To.Y*B.Scale,To.W*B.Scale,To.H*B.Scale,From.X/W,From.Y/H,From.W/W,From.H/H,Tint,BLEND_Translucent);
     }
     // A whole texture inside a square, with its own proportions.
-    inline void Icon(const FClay& B,UTexture* Texture,float MidX,float MidY,float Size,float Alpha=1)
+    inline void Icon(const FHUDText& B,UTexture* Texture,float MidX,float MidY,float Size,float Alpha=1)
     {
         if (!Texture || Texture->GetSurfaceWidth()<=0 || Texture->GetSurfaceHeight()<=0) return;
         const float K=Size/FMath::Max(Texture->GetSurfaceWidth(),Texture->GetSurfaceHeight());
@@ -292,13 +292,13 @@ namespace PryorsClean
         B.HUD.DrawTexture(Texture,(MidX-.5f*W)*B.Scale,(MidY-.5f*H)*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,FLinearColor(1,1,1,Alpha),BLEND_Translucent);
     }
 
-    inline void Empty(const FClay& B,const FArea& A)
+    inline void Empty(const FHUDText& B,const FArea& A)
     {
         Fill(B,A,Paint(0xffffff,.043f),3);
         Outline(B,A,Paint(0xffffff,.05f),1,3);
     }
     // A space that does not exist yet.
-    inline void Closed(const FClay& B,const FArea& A)
+    inline void Closed(const FHUDText& B,const FArea& A)
     {
         Fill(B,A,Paint(0x060d18,.22f),3);
         const auto Cross=Paint(0xa8bdd0,.30f);
@@ -306,7 +306,7 @@ namespace PryorsClean
         Stroke(B,{A.CX()+5,A.CY()-5},{A.CX()-5,A.CY()+5},Cross,1.4f);
     }
     // An object of the inventory. Pulse goes from 1 to 0 after it arrives and from -1 to 0 after it is refused.
-    inline void Tile(const FClay& B,FArea A,UTexture* Texture,FLinearColor C,const FString& Corner,bool bOver,float Pulse=0,float Size=46,float Lift=0,float Alpha=1)
+    inline void Tile(const FHUDText& B,FArea A,UTexture* Texture,FLinearColor C,const FString& Corner,bool bOver,float Pulse=0,float Size=46,float Lift=0,float Alpha=1)
     {
         if (Pulse<0) A.X+=FMath::Sin(Pulse*25)*Pulse*3;
         const auto Dim=[Alpha](FLinearColor Color){ return Color.CopyWithNewOpacity(Color.A*Alpha); };
@@ -321,7 +321,7 @@ namespace PryorsClean
     }
 
     // Pins over the plan. A guard, 28 pixels wide.
-    inline void Person(const FClay& B,float X,float Y,float Alpha)
+    inline void Person(const FHUDText& B,float X,float Y,float Alpha)
     {
         constexpr float K=28/46.f;
         const auto At=[&](float U,float V) { return FVector2D(X+(U-23)*K,Y+(V-26)*K); };
@@ -333,7 +333,7 @@ namespace PryorsClean
         const FVector2D Vest[]={At(23,38),At(33,32),At(33,50),At(13,50),At(13,32)};
         Polygon(B,Vest,Paint(0x0c1726,.7f*Alpha));
     }
-    inline void Pin(const FClay& B,const FArea& A,FLinearColor C,bool bOver,float Alpha=1)
+    inline void Pin(const FHUDText& B,const FArea& A,FLinearColor C,bool bOver,float Alpha=1)
     {
         Fill(B,{A.X,A.Y+3,A.W,A.H},Paint(0x000000,.4f*Alpha),4);
         Fill(B,A,Paint(0x10192a,.93f*Alpha),4);

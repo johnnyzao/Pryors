@@ -20,7 +20,7 @@
 #include "PryorsReloadView.h"
 #include "PryorsCylinderReload.h"
 #include "Components/StaticMeshComponent.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsCar.h"
 #include "PryorsPassengerPose.h"
 #include "PryorsBlockShop.h"
@@ -463,7 +463,7 @@ namespace
         {
             // Solve the hinge before seating the hand. Locomotion must not feed its
             // alternating arm swing into the wrist of a stationary grip.
-            const double Roll=CarryDesign==4 ? -44. : Shipyard::IsPistol(CarryDesign) ? -12. : -21.;
+            const double Roll=CarryDesign==4 ? -44. : WeaponDesigns::IsPistol(CarryDesign) ? -12. : -21.;
             const FQuat Current=Pose[Mid].GetRotation();
             LowerTurn=PryorsSupportGrip::ElbowFrame(Ref,End,Knee-Origin,LowerGoal,LowerTurn*Current,Roll,
                 FMath::SmoothStep(.25,1.,double(Weight)))*Current.Inverse();
@@ -1256,7 +1256,7 @@ static const double* StockHoldValues(int32 Design)
         {7.5,4.,0.,4., 13.,4.5,0.,3., -2.5,13.,4., .1,.35, 0., 3.,45., 30.65,-3.44,0.}, // T-45
         {12.,4.,0.,8., 19.5,5.,1.,2.5, -2.5,19.5,0., .1,.35, 0., 4.,45., 20.,-3.1,2.5}, // LB-6
         {8.,3.5,0.,3., 13.,4.5,1.,1., -2.5,13.,4., .1,.35, 0., 4.,45., 23.,-3.1,-11.3}}; // G-200, from under the box
-    static_assert(UE_ARRAY_COUNT(Rows)==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(Rows)==WeaponDesigns::Count);
 
 #if !UE_BUILD_SHIPPING
     static const bool bRead=[]
@@ -3164,7 +3164,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             // KeepLowTorso borrows a slide from another weapon. Start at the trial's
             // actual grip and let the collar solve take up the difference.
             const int32 SupportDesign=Runner->DesignIndex();
-            const bool bTrial=Shipyard::IsTrial(SupportDesign);
+            const bool bTrial=WeaponDesigns::IsTrial(SupportDesign);
             double Slide=bTrial ? 0. : LowSlide;
             // The weapon is held further ahead than the support arm reaches. That collar comes forward instead of the
             // hand sliding along the handguard. Only what the collar cannot give is left to the hand.
@@ -3480,7 +3480,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
 #endif
     // R-880: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
     if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
-        Shipyard::StockGrip(HandGesture.Model==INDEX_NONE ? Runner->DesignIndex() : HandGesture.Model,Stock) &&
+        WeaponDesigns::StockGrip(HandGesture.Model==INDEX_NONE ? Runner->DesignIndex() : HandGesture.Model,Stock) &&
         Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics())
     {
         const auto* Held=HeldModel.Get();
@@ -3511,7 +3511,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         {
             const double FitWeight=FMath::SmoothStep(0.,1.,double(FiringShare))*ShootWeight*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
             const int32 FiringDesign=Runner->DesignIndex();
-            if (FiringDesign==PryorsPump::Design || (!bRavenHands && Shipyard::IsPistol(FiringDesign)==false))
+            if (FiringDesign==PryorsPump::Design || (!bRavenHands && WeaponDesigns::IsPistol(FiringDesign)==false))
             {
                 // Seat the palm before solving the trigger finger. Ease out into the
                 // dedicated low-stock poses as the player crouches.
@@ -3561,7 +3561,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             // The default shoulder uses HandGrip_R directly, even before the first mirror.
             const FTransform Weapon=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None
                 ? Held->GetRelativeTransform() : HeldGrip*GripRight*Pose[GripBone];
-            const auto Fit=Shipyard::IsPistol(Runner->DesignIndex()) ? PryorsSupportGrip::Pistol : PryorsSupportGrip::LongGun;
+            const auto Fit=WeaponDesigns::IsPistol(Runner->DesignIndex()) ? PryorsSupportGrip::Pistol : PryorsSupportGrip::LongGun;
             Fit(Pose,Ref,Weapon,Runner->DesignIndex(),Contact,MirrorWeight>.5f,bRavenHands);
         }
     }
@@ -3784,7 +3784,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
     {
         const auto* Held=HeldModel.Get();
-        const bool bTrial=bHolding && Shipyard::IsTrial(Runner->DesignIndex()) && !Runner->Utility && !bLoot && Held &&
+        const bool bTrial=bHolding && WeaponDesigns::IsTrial(Runner->DesignIndex()) && !Runner->Utility && !bLoot && Held &&
             Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
         const bool bOwn=bTrial && bPalmsReady && !HandGesture.Moving && !Runner->LockerMoving() && !PryorsDrink::Active(*Runner) &&
             !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex());
@@ -3817,14 +3817,14 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             auto& Finished=GetEditableComponentSpaceTransforms();
             const auto& Skeleton=Mesh->GetRefSkeleton();
             const int32 Equipped=HandGesture.Moving && HandGesture.Model!=INDEX_NONE ? HandGesture.Model : int32(Runner->DesignIndex());
-            const bool Firearm=Equipped>=0 && Equipped<Shipyard::Count && !Runner->Utility && !bLoot &&
+            const bool Firearm=Equipped>=0 && Equipped<WeaponDesigns::Count && !Runner->Utility && !bLoot &&
                 !Runner->LockerMoving() && !PryorsDrink::Active(*Runner) &&
                 (Handling || CarryWeight>0.f || ShootWeight>0.f);
             const bool Continuous=LastGripFrame+1==GFrameCounter && LastGripDesign==Equipped && PoseDelta>0.f && PoseDelta<.1f;
             if (Firearm) LastGripFrame=GFrameCounter;
             LastGripDesign=Firearm ? Equipped : INDEX_NONE;
             auto* Gun=HeldModel.Get();
-            if (Firearm && !Shipyard::IsPistol(Equipped) && Finished.IsValidIndex(GripBone))
+            if (Firearm && !WeaponDesigns::IsPistol(Equipped) && Finished.IsValidIndex(GripBone))
             {
                 const bool RootPlaced=Gun && Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                 FTransform Relative=RootPlaced
@@ -3909,13 +3909,13 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             for (const bool bRight:{GripOnRight,!GripOnRight})
             {
                 // The K trials' weapon goes with its hand through any correction, so the fitted grip never opens.
-                const bool Follows=Firearm && bRight==GripOnRight && Shipyard::IsTrial(Equipped) && TrialShare>0.f && Gun &&
+                const bool Follows=Firearm && bRight==GripOnRight && WeaponDesigns::IsTrial(Equipped) && TrialShare>0.f && Gun &&
                     Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                 const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
                     PreviousForearm[bRight ? 1 : 0],Continuous ? PoseDelta : 0.,
-                    !Shipyard::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
+                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
                     CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(GetComponentSpaceTransforms()),PoseDelta);
                 if (Follows)
                 {

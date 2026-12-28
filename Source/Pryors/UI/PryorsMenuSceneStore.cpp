@@ -1,6 +1,6 @@
 #include "PryorsMenuScene.h"
 #include "PryorsSCView.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 #include "Camera/CameraActor.h"
 #include "Components/StaticMeshComponent.h"
@@ -136,7 +136,7 @@ void APryorsMenuScene::MoveStore()
     if (StoreShown!=Shown)
     {
         const int32 Design=PryorsSCView::DesignFor(Id);
-        auto* Shape=Design==INDEX_NONE ? nullptr : LoadObject<UStaticMesh>(nullptr,*Shipyard::Designs[Design].MeshPath());
+        auto* Shape=Design==INDEX_NONE ? nullptr : LoadObject<UStaticMesh>(nullptr,*WeaponDesigns::Designs[Design].MeshPath());
         StoreWeapon->EmptyOverrideMaterials();
         StoreWeapon->SetStaticMesh(Shape);
         StorePaint.SetNum(PryorsSC::CosmeticCount);

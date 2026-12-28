@@ -10,13 +10,13 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsPrompt.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "Engine/World.h"
 
-void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
+void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
                       const APryorsGameState& GS,float W,float H) const
 {
     using namespace PryorsHUDCanvas;
@@ -34,7 +34,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         {
             const auto Corner=[&](float X,float Y) { return At+FVector2D(X,Y).GetRotated(Turn)*Size; };
             for (const float S : {-1.f,1.f})
-                FDrum{{B}}.Fan({Corner(0,-10),Corner(S*7.5f,8),Corner(0,4)},Tint,Tint);
+                FHUDPen{{B}}.Fan({Corner(0,-10),Corner(S*7.5f,8),Corner(0,4)},Tint,Tint);
         };
         Side(1.4f,Black);
         Side(1.f,Light);
@@ -47,7 +47,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const auto Tint=[](int32 Profile){return Profile==PryorsCity::Civil ? Mint : Profile==PryorsCity::Thief ? Yellow : Blue;};
     if (Shop.bLab)
     {
-        const FHaze UI{{{B.HUD,B.Canvas,B.Scale},B.HazeAtlas}};
+        const FHUDShapes UI{{{B.HUD,B.Canvas,B.Scale},B.MapAtlas}};
         if (PC.bRoomOpen)
         {
             const float X=Mid-224,Y=H*.5f-130;
@@ -77,7 +77,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         if (GS.bAlpha && People<2)
         {
             const UWorld* World=P.GetWorld();
-            const FDrum Bare{UI};
+            const FHUDPen Bare{UI};
             const bool Hosting=World->GetNetMode()==NM_ListenServer;
             PryorsPrompt::Ink(Bare,Hosting ? TEXT("Waiting for a player") : World->GetNetMode()==NM_Client ? TEXT("Alone in the room") : TEXT("Could not open the room"),24,113,15,PryorsInk::Bone,305);
             if (Hosting)
@@ -121,8 +121,8 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             }
             auto Here=Chart.Project(P.GetActorLocation());
             Arrow(Here);
-            if (GS.bAlpha) UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Leave room"),Mid,H*.5f+185,17,Haze,600,1);
-            else UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Haze,600,1);
+            if (GS.bAlpha) UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Leave room"),Mid,H*.5f+185,17,Faint,600,1);
+            else UI.Say(PryorsKeys::Name(EPryorsAction::Leave)+TEXT("   Menu"),Mid,H*.5f+185,17,Faint,600,1);
         }
         return;
     }
@@ -130,7 +130,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     const int32 Courier=Operation ? Operation->Courier() : 0;
     if (PryorsKeys::Down(&PC,EPryorsAction::Scores) || PC.MapOpen())
     {
-        FHaze{B}.Veil(Mid,H*.5f-238,476,1070);
+        FHUDShapes{B}.Veil(Mid,H*.5f-238,476,1070);
         const float L=Mid-436,T=H*.5f-210;
 
         B.Label(Operation ? TEXT("Hardcore") : TEXT("TESTZONE"),L+31,T+35,20,Light,460);
@@ -154,12 +154,12 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
             B.Shape(XY.X,XY.Y,5,true,Gold);
         }
         const auto Dock=Point(Ferry);
-        if (!B.HazeIcon(EHazeIcon::Ferry,Dock.X,Dock.Y,22,true)) B.Shape(Dock.X,Dock.Y,5,true,Gold);
+        if (!B.MapIcon(EMapIcon::Ferry,Dock.X,Dock.Y,22,true)) B.Shape(Dock.X,Dock.Y,5,true,Gold);
         for (auto Car : Cars)
             if (Car.IsValid())
             {
                 const auto XY=Point(Car->GetActorLocation());
-                if (!B.HazeIcon(EHazeIcon::Car,XY.X,XY.Y,24,true)) B.Shape(XY.X,XY.Y,5,false,Gold);
+                if (!B.MapIcon(EMapIcon::Car,XY.X,XY.Y,24,true)) B.Shape(XY.X,XY.Y,5,false,Gold);
             }
         for (auto& Agent : Agents)
             if (auto* Bot=Agent.Pawn.Get(); Bot && Caldera::CanSee(P,Bot->GetActorLocation()))
@@ -192,7 +192,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
 
     FVector Goal=Card;
     FString Objective;
-    EHazeIcon GoalIcon=EHazeIcon::None;
+    EMapIcon GoalIcon=EMapIcon::None;
     if (Operation)
     {
         if (Courier)
@@ -203,7 +203,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
         else
         {
             Goal=Ferry;
-            GoalIcon=EHazeIcon::Ferry;
+            GoalIcon=EMapIcon::Ferry;
             Objective=TEXT("Board the ferry");
         }
     }
@@ -221,13 +221,13 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     else if (P.HasCase() || (P.Ride && GS.Cargo==P.Ride))
     {
         Goal=Ferry;
-        GoalIcon=EHazeIcon::Ferry;
+        GoalIcon=EMapIcon::Ferry;
         Objective=P.Ride ? TEXT("Take the bag") : TEXT("Board the ferry");
     }
     else if (!GS.bLocked)
     {
         Goal=GS.Bag;
-        GoalIcon=EHazeIcon::Luggage;
+        GoalIcon=EMapIcon::Luggage;
         Objective=TEXT("Recover the bag");
     }
     else if (PC.bCard)
@@ -237,10 +237,10 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerContr
     }
     else Objective=TEXT("Pick up the keycard");
     const auto Delta=Goal-P.GetActorLocation();
-    const FHaze Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},B.HazeAtlas}};
+    const FHUDShapes Overlay{{{B.HUD,B.Canvas,FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)},B.MapAtlas}};
     const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Objective,
         Goal==Ferry || Goal==Depot ? TEXT("Dock") : Operation ? TEXT("Courier") : TEXT("Bank"),GoalIcon};
-    DrawHaze(Overlay,nullptr,P,PC,GS,Target);
+    DrawMatch(Overlay,nullptr,P,PC,GS,Target);
     if (!Operation && Shop.Available(P) && Shop.Near(P))
         PryorsPrompt::Action(B,PC,Origin+FPryorsBlockShop::Counter+FVector(0,0,110),TEXT("Practice shop"));
     FVector2D Screen;

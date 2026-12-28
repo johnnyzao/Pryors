@@ -8,7 +8,7 @@
 #include "PryorsShops.h"
 #include "PryorsTravel.h"
 #include "PryorsTradeRules.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include <cstdio>
 #include <fstream>
 #include <map>
@@ -146,9 +146,9 @@ void Shops()
             expected+=int(cost>0);
         };
         bool legal=shop==Legal;
-        for(int i=0;i<Shipyard::StandardCount;++i)
+        for(int i=0;i<WeaponDesigns::StandardCount;++i)
         {
-            auto& costs=weapons.at(Shipyard::Designs[i].Name);
+            auto& costs=weapons.at(WeaponDesigns::Designs[i].Name);
             for(uint8 r=Uncommon;r<=Legendary;++r)
             {
                 CHECK(AllowsRarity(i,r)==(costs[r-Uncommon]>0));
@@ -443,12 +443,12 @@ void Storage()
     CHECK(!Transfer(p,2,true) && p.Stash==full && Units(p.Pack,T::MedicKit)==1);
     CHECK(Buy(p,EShop::BlackMarket,{T::MedicKit,Rare,1,245},true)==EResult::NoSpace);
     CHECK(p.Credits==10000 && p.Stash==full);
-    for(int i=0;i<Shipyard::StandardCount;++i)
+    for(int i=0;i<WeaponDesigns::StandardCount;++i)
     {
         const std::map<FString,int> calibres={{"PX9-S",PistolAmmo},{"Desert Hawk",PistolAmmo},
             {"MX7",SMGAmmo},{"VX-9",SMGAmmo},{"KA-47",RifleAmmo},{"MK4-A",RifleAmmo},
             {"R-880",ShotgunShells},{"GR-12",ShotgunShells},{"AWX",SniperAmmo}};
-        CHECK(AmmoOf(i)==AmmoBase+calibres.at(Shipyard::Designs[i].Name));
+        CHECK(AmmoOf(i)==AmmoBase+calibres.at(WeaponDesigns::Designs[i].Name));
         int size=PryorsFps::Magazine(i);
         CHECK(PryorsFps::ReloadAmount(size,size,9)==0);
         CHECK(PryorsFps::ReloadAmount(size-1,size,9)==1);

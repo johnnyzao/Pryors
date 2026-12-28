@@ -1,6 +1,6 @@
 #include "PryorsPoliceFile.h"
 #include "PryorsCar.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsFonts.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
@@ -28,8 +28,8 @@ namespace PryorsPoliceFile
 {
 namespace
 {
-    using PryorsDrumMenu::Part;
-    using PryorsHaze::RGB;
+    using PryorsMenuPen::Part;
+    using PryorsPaper::RGB;
     using PryorsRecord::ChargeCount;
     using PryorsRecord::PerSheet;
     using PryorsRecord::Sheets;
@@ -911,8 +911,8 @@ namespace
         FKey Press;
         bool bMain=false,bOff=false;
         float X=0,Mid=0,Alpha=1;
-        float KeyWide() const { return FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Key,KeyPx)+14); }
-        float Wide() const { using PryorsDrumMenu::FPen; return KeyWide()+KeyGap+FPen::Width(Action,ActionPx,EFace::Text); }
+        float KeyWide() const { return FMath::Max(KeyHigh,PryorsMenuPen::FPen::Width(Key,KeyPx)+14); }
+        float Wide() const { using PryorsMenuPen::FPen; return KeyWide()+KeyGap+FPen::Width(Action,ActionPx,EFace::Text); }
     };
     struct FLine { FString Text; float X=0,Mid=0,Px=17; bool bCenter=true; EFace Face=EFace::Text; };
     struct FCaptions
@@ -936,7 +936,7 @@ namespace
         // Title and sentence to the right of X. Gives the middle of the next line.
         float Block(float X,float Mid,const FString& Title,const FString& Text)
         {
-            using PryorsDrumMenu::FPen;
+            using PryorsMenuPen::FPen;
             Lines.Add({Title,X,Mid,28,false,EFace::Title});
             Mid+=36;
             TArray<FString> Words;
@@ -1196,11 +1196,11 @@ void Tick(FDossier& Page,float Dt)
 
 int32 Paint(const FDossier& Page,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
 {
-    using namespace PryorsHaze;
+    using namespace PryorsPaper;
     if (Page.Back<=.005f) return Layer;
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
-    const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+    const PryorsMenuPen::FPen Pen(G,Out,Layer,S,nullptr);
     const FCaptions All=Captions(Page);
     for (const FHint& Hint : All.Hints)
     {
@@ -1251,7 +1251,7 @@ void KeyUp(FDossier& Page,const FKey& K) { if (K==EKeys::F) Release(Page); }
 void MouseDown(FDossier& Page,FVector2D At)
 {
     for (const FHint& Hint : Captions(Page).Hints)
-        if (PryorsHaze::In(At,Hint.X-10,Hint.Mid-16,Hint.Wide()+20,32)) { Key(Page,Hint.Press); return; }
+        if (PryorsPaper::In(At,Hint.X-10,Hint.Mid-16,Hint.Wide()+20,32)) { Key(Page,Hint.Press); return; }
 }
 
 void Release(FDossier& Page)

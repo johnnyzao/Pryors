@@ -39,7 +39,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "PryorsAdminMenu.h"
@@ -53,7 +53,7 @@
 #include "PryorsShoulderCover.h"
 #include "PryorsStore.h"
 #include "PryorsTurntable.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsNametags.h"
 #include "PryorsKillFeed.h"
 #include "PryorsDownRules.h"
@@ -142,7 +142,7 @@ namespace
                 Id==PryorsTrade::MedicKit ? TEXT("/Game/Pryors/Equipment/MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit.T_Supply_MedicKit") :
                 Id==PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipment/ArmorPlate/V3Adaptive/T_Field_19.T_Field_19") :
                 Id==PryorsTrade::RepairKit ? TEXT("/Game/Pryors/Equipment/RepairKit/HD/T_Field_13.T_Field_13") :
-                *FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id)));
+                *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id)));
         return Icons[Id].Get();
     }
 
@@ -251,19 +251,19 @@ namespace
 void APryorsHUD::BeginPlay()
 {
     Super::BeginPlay();
-    HazePoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/HazePoints.HazePoints"));
+    HitPoints=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/HitPoints.HitPoints"));
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     const bool bCityChart=State && State->bCity && !State->Block;
     Chart=LoadObject<UTexture2D>(nullptr,bCityChart ?
-        PryorsMaps::Chart(GetWorld()).Texture : TEXT("/Game/Pryors/Art/Clay/HUD/HazeChart.HazeChart"));
+        PryorsMaps::Chart(GetWorld()).Texture : TEXT("/Game/Pryors/Art/HUD/DefaultChart.DefaultChart"));
     if (bCityChart) MiniChart=LoadObject<UTexture2D>(nullptr,PryorsMaps::Chart(GetWorld()).Mini);
     if (!MiniChart) MiniChart=Chart;
-    HazeIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/HazeIcons.HazeIcons"));
+    MapIcons=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/MapIcons.MapIcons"));
 }
 
 struct FPryorsSocialCanvas
 {
-    const PryorsHUDCanvas::FHaze& B;
+    const PryorsHUDCanvas::FHUDShapes& B;
     APlayerController& PC;
     const APryorsGameState& GS;
     float W,H;
@@ -401,7 +401,7 @@ void APryorsHUD::DrawHUD()
     const float X=W*.5f,Y=H*.5f;
     const float CX=Width*.5f,CY=Height*.5f;
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
-    const FClay Board{{*this,*Canvas,Scale},HazeIcons.Get()};
+    const FHUDText Board{{*this,*Canvas,Scale},MapIcons.Get()};
     const double Now=P->Clock();
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
@@ -485,23 +485,23 @@ void APryorsHUD::DrawHUD()
     if (bFlashed && !bMenu && Menu && Menu->FieldOpen())
         PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
     if (bMenu || !Menu) return;
-    const FHaze HazeBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},HazeIcons.Get()}};
+    const FHUDShapes MatchBoard{{{*this,*Canvas,FMath::Min(W/1600.f,H/900.f)},MapIcons.Get()}};
     // Under the rest of the HUD: friend and enemy dots, and the stamped name under the crosshair.
     if (GS->bLobby && !P->Ride && !P->Out() && !bFlashed && !bInSmoke && !bMap && !Menu->Trading() && !Menu->FieldOpen())
         DrawPipasChevron(*this,*Menu,W,H);
-    if (!bFlashed && !bInSmoke && !bMap) PryorsNametags::Draw(HazeBoard,*PC,*P);
-    // Draw after the global Haze shading, including on early returns during a flash.
+    if (!bFlashed && !bInSmoke && !bMap) PryorsNametags::Draw(MatchBoard,*PC,*P);
+    // Draw after the global shading, including on early returns during a flash.
     ON_SCOPE_EXIT
     {
         if (!bMap && !Menu->Trading() && !Menu->FieldOpen())
-            DrawKillFeed(HazeBoard,GS->Kills,World->GetTimeSeconds());
+            DrawKillFeed(MatchBoard,GS->Kills,World->GetTimeSeconds());
     };
     if (bFlashed) return;
     ON_SCOPE_EXIT
     {
         if (!bMap && !Menu->Trading() && !Menu->FieldOpen())
             if (auto* Social=GetGameInstance()->GetSubsystem<UPryorsGuild>())
-                Social->DrawSocial({HazeBoard,*PC,*GS,W/FMath::Min(W/1600.f,H/900.f),H/FMath::Min(W/1600.f,H/900.f)});
+                Social->DrawSocial({MatchBoard,*PC,*GS,W/FMath::Min(W/1600.f,H/900.f),H/FMath::Min(W/1600.f,H/900.f)});
     };
     const bool bOwn=P->HasCase(),bDriving=P->Ride!=nullptr;
     const bool bTransport=bDriving && GS->Cargo==P->Ride;
@@ -520,7 +520,7 @@ void APryorsHUD::DrawHUD()
     if (P->Out() && !bMap)
     {
         // In the place of the knocked state, which comes before it.
-        const FDrum Pen=PryorsPrompt::Pen(Board);
+        const FHUDPen Pen=PryorsPrompt::Pen(Board);
         PryorsNotice::Show(Pen,PryorsNotice::EKind::Info,PryorsText::Show(TEXT("Down"))+TEXT(" / ")+
             PryorsText::Show(FString::Printf(TEXT("Back in %d s"),FMath::Max(0,FMath::CeilToInt(float(P->ReturnAt-Now))))),
             W/Pen.Scale*.5f,H/Pen.Scale*.5f+77);
@@ -748,7 +748,7 @@ void APryorsHUD::DrawHUD()
         Mark(Shown,Frame,FMarks::BreakX,FMarks::BreakY);
         P->Feedback.Draw(Now,[&](float Share,int32 Tile,float DX,float DY,float Side,float Alpha)
         {
-            UTexture2D* Sheet=HazePoints.Get();
+            UTexture2D* Sheet=HitPoints.Get();
             if (!Sheet) return;
             // White above the line and blue below it, in two bands that never overlap.
             const auto Band=[&](float From,float To,const FLinearColor& Tint)
@@ -777,15 +777,15 @@ void APryorsHUD::DrawHUD()
             if (PC->PlayerCameraManager && World->LineTraceTestByChannel(PC->PlayerCameraManager->GetCameraLocation(),
                 Point,ECC_Visibility,FCollisionQueryParams(SCENE_QUERY_STAT(BagMarker),false,P))) continue;
             const int32 Left=FMath::Min(300,FMath::CeilToInt(Bag->BagExpiresAt-ServerNow));
-            const float BagX=Pixel.X/HazeBoard.Scale,BagY=Pixel.Y/HazeBoard.Scale-32;
+            const float BagX=Pixel.X/MatchBoard.Scale,BagY=Pixel.Y/MatchBoard.Scale-32;
             UTexture2D* Silhouette=PryorsFieldInventoryUI::BagSilhouette();
             const FString Countdown=FString::Printf(TEXT("%02d:%02d"),Left/60,Left%60);
-            const float Unit=HazeBoard.Scale;
+            const float Unit=MatchBoard.Scale;
             const auto DrawMarker=[&](float DX,float DY,FLinearColor Tint)
             {
                 if (Silhouette) DrawTexture(Silhouette,(BagX-51)*Unit+DX,(BagY-21)*Unit+DY,
                     42*Unit,42*Unit,0,0,1,1,Tint,BLEND_Translucent);
-                HazeBoard.Label(Countdown,BagX+18+DX/Unit,BagY+DY/Unit,23,Tint,58,true);
+                MatchBoard.Label(Countdown,BagX+18+DX/Unit,BagY+DY/Unit,23,Tint,58,true);
             };
             const float Edge=FMath::Max(1.f,1.35f*Unit);
             for (float DX : {-Edge,Edge})
@@ -888,7 +888,7 @@ void APryorsHUD::DrawHUD()
         const FObjective Target{P->GetActorLocation()};
         if (!bMap)
         {
-            DrawHaze(HazeBoard,nullptr,*P,*Menu,*GS,Target);
+            DrawMatch(MatchBoard,nullptr,*P,*Menu,*GS,Target);
             if (bCompassSounds) DrawSoundArcs(*P,W,H);
             if (Lobby && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
             if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
@@ -927,7 +927,7 @@ void APryorsHUD::DrawHUD()
         const bool Alert=User->ReportUntil>0;
         FVector Goal=PryorsMaps::Vault(GetWorld());
         FString Task,Detail;
-        EHazeIcon GoalIcon=EHazeIcon::None;
+        EMapIcon GoalIcon=EMapIcon::None;
         if (Job==Police)
         {
             if (Alert) Goal=User->Report;
@@ -943,14 +943,14 @@ void APryorsHUD::DrawHUD()
         else if (bOwn || bTransport)
         {
             Goal=PryorsPort::Destination(GetWorld(),P->GetActorLocation());
-            GoalIcon=EHazeIcon::Luggage;
+            GoalIcon=EMapIcon::Luggage;
             Task=bTransport ? TEXT("Park at the dock") : TEXT("Deliver to the dock");
             Detail=bTransport ? TEXT("Take the bag and continue on foot") : TEXT("Unloading Dock");
         }
         else if (User->Goods().Value()+User->FieldLootValue()>0 && !User->bCard)
         {
             Goal=PryorsPort::Destination(GetWorld(),P->GetActorLocation());
-            GoalIcon=EHazeIcon::Luggage;
+            GoalIcon=EMapIcon::Luggage;
             Task=TEXT("Sell the loot at the dock");
             Detail=TEXT("Loading Dock");
         }
@@ -963,8 +963,8 @@ void APryorsHUD::DrawHUD()
         }
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Task,Detail,GoalIcon};
-        if (bMap) { DrawChart(HazeBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
-        DrawHaze(HazeBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
+        if (bMap) { DrawChart(MatchBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+        DrawMatch(MatchBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
         if (bCompassSounds) DrawSoundArcs(*P,W,H);
         if (!User->FieldOpen()) PryorsTrade::Draw(Board,*User,P,Width,Height);
         if (User->FieldReady())
@@ -986,7 +986,7 @@ void APryorsHUD::DrawHUD()
                 const float PX=Pixel.X/Scale,PY=Pixel.Y/Scale;
                 if (Job==Civil || Range<=210)
                     Offer(It->GetActorLocation()+FVector(0,0,124),Job==Civil ? TEXT("Report") : TEXT("Arrest"));
-                else FHaze{Board}.Say(TEXT("Suspect"),PX,PY,15,Alarm,118,1);
+                else FHUDShapes{Board}.Say(TEXT("Suspect"),PX,PY,15,Alarm,118,1);
             }
         }
         if (Job==Thief && User->Cipher && GS->bLocked && Delta.Size()<=Reach && !bDriving)

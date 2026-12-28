@@ -16,7 +16,7 @@ Done on 19/12/2026 at the player's request, with the recipe of the other weapons
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Index 2, `R880`/`R880`, finish «Walnut and steel» (Nogueira e aço), centre {0,0,0}, Tag {12,-3,2.5}, shot gain 1. `BodyGrip` (7; -4.5; 1.5) cm and 3.8°. `StockGrip` (1.75; -4.75; 3.5) cm, with the hand tilted 25°. |
+| `PryorsWeaponDesigns.h` | Index 2, `R880`/`R880`, finish «Walnut and steel» (Nogueira e aço), centre {0,0,0}, Tag {12,-3,2.5}, shot gain 1. `BodyGrip` (7; -4.5; 1.5) cm and 3.8°. `StockGrip` (1.75; -4.75; 3.5) cm, with the hand tilted 25°. |
 | `PryorsSupportGrip.h/.cpp` | Fore-end {35.5, 20, 10, 0, -.2, 3.53, 3.2, 30}. `Stock` closes the right hand on the wrist of the stock. New parameters, all at zero on the other weapons: fore-end travel, exit from the outside, arm rotation and lack of reach. |
 | `PryorsReloadView.h/.cpp` | `PryorsPump`: the fore-end moves back 6.6 cm. The red shell leaves from (15, 3, 1.5). |
 | `PryorsBodyMesh.h/.cpp` | The support hand does the pump stroke on both shoulders. If the arm does not reach, the clavicle advances up to 9° and the weapon moves back by what is missing. At the end of the reload the hand leaves the fore-end from the outside, in 0.28 s. |
@@ -98,12 +98,12 @@ Preview with actions: `.runtime/previews/pryors-r880-01/index.html#R880` (local 
 ## Integration in Unreal (proposal, not applied)
 
 1. **Do not apply to the R880 the 180° rotation in Z of `Tools/export_shipyard.py`.** The old GLB files had the barrel at −X; this one is already at +X.
-2. **`Shipyard::ModelGrip` (provisional):** Centre {0,0,0}, with the origin of the mesh on the target `HandGrip_R`. On the R880 it was {1,0,5}.
+2. **`WeaponDesigns::ModelGrip` (provisional):** Centre {0,0,0}, with the origin of the mesh on the target `HandGrip_R`. On the R880 it was {1,0,5}.
 3. **Aim height:** the top of the rail is +6.7 cm and the axis of the barrel +3.5 cm above the grip. On the R880 the rail was at +14.6 cm and the carry rail at +19.3 cm. The Zoom 24 and the `ViewHandling` profile {.5,−1.3,5.2,6,14,3.1,5.4} need retuning in the engine.
 4. **`FMovingIsland` (ReloadBake):** proposal {MinX 30, MaxX 52, MinZ −3.5, MaxZ 3, MaxLength 21}. The fore-end measures 19.5 cm, so the MaxLength of 16.3 of the R880 is not enough. It remains to be confirmed that no other island of the body falls inside this box.
 5. **`ReloadView`, travel of the piece:** use **7 cm** and not the 10 of the R880, because the clearance to the receiver is about 7.5 cm.
 6. **SupportOffset of the Grip (provisional):** (0; −4.6; −3.9) cm from the centre of the fore-end box. The left hand holds from below, at z = −3.6 cm.
-7. Register the model in the canonical table (`Shipyard::Designs`) so it still appears in the Admin menu (`K`). The name "R880" stays, so there is no new text to translate.
+7. Register the model in the canonical table (`WeaponDesigns::Designs`) so it still appears in the Admin menu (`K`). The name "R880" stays, so there is no new text to translate.
 
 ## Animation · specification
 

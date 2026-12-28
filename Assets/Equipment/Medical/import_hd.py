@@ -186,7 +186,7 @@ def pictures():
     """Field icons (transparent, drawn over the slot) and the neutral Sombra cards for the K menu and the shop."""
     icons = HERE / "Icons2D"
     inventory = HERE.parents[1] / "Interface" / "Inventory"
-    jobs = [(inventory / f"T_Field_{n}.png", "/Game/Pryors/Art/Clay/HUD/Inventory", f"T_Field_{n}", False)
+    jobs = [(inventory / f"T_Field_{n}.png", "/Game/Pryors/Art/HUD/Inventory", f"T_Field_{n}", False)
             for n in (20,)]
     jobs.append((inventory / "T_Field_21.png", "/Game/Pryors/Equipment/Pills/Icons2D", "T_Supply_Painkillers", False))
     jobs.append((inventory / "T_Field_17.png", "/Game/Pryors/Equipment/MedicKit/Icons2D", "T_Supply_MedicKit", False))

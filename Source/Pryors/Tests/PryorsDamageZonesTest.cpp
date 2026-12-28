@@ -15,7 +15,7 @@
 #include "PryorsContact.h"
 #include "PryorsShot.h"
 #include "PryorsShoulderCover.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Engine/StaticMesh.h"
 #include "Materials/MaterialInterface.h"
 #include "Components/CapsuleComponent.h"
@@ -569,7 +569,7 @@ struct FPryorsDamageTest
             for (int Bot=0;Bot<2;++Bot)
             for (int Profile=0;Profile<UE_ARRAY_COUNT(Expected);++Profile)
             {
-                Source->bCompact=Shipyard::IsPistol(Profile);
+                Source->bCompact=WeaponDesigns::IsPistol(Profile);
                 Source->PrimaryDesign=Source->bCompact ? 0 : Profile;
                 Source->SidearmDesign=Source->bCompact ? Profile : 1;
                 Source->BotNumber=Bot;

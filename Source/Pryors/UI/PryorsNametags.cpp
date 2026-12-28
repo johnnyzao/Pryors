@@ -3,7 +3,7 @@
 #include "PryorsBushCover.h"
 #include "PryorsSpeaker.h"
 #include "PryorsVoiceComponent.h"
-#include "PryorsHazeCanvas.h"
+#include "PryorsHUDShapes.h"
 #include "PryorsPlayerState.h"
 #include "PryorsCharacter.h"
 #include "PryorsPings.h"
@@ -30,7 +30,7 @@ namespace
     const TCHAR* const Section=TEXT("Pryors.Nametags");
     using FV=FVector2D;
 
-    // Reference size: 22 px in a 1920 window, in the 1600-wide Haze units of the HUD.
+    // Reference size: 22 px in a 1920 window, in the 1600-wide units of the HUD.
     constexpr float Unit=22.f*1600.f/1920.f;
     constexpr float In=.16f, Linger=.3f, Out=.2f, DotRange=5000.f;
     const FLinearColor Ink(FColor(0x06,0x0D,0x18));
@@ -49,7 +49,7 @@ namespace
     // Smooth back-out ease of the stamp, as cubic-bezier(.34,1.56,.64,1) in the study.
     float Back(float P) { const float Q=P-1; return 1+2.7f*Q*Q*Q+1.7f*Q*Q; }
 
-    void Fan(const PryorsHUDCanvas::FHaze& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
+    void Fan(const PryorsHUDCanvas::FHUDShapes& B,FV Mid,const TArray<FV>& Rim,FLinearColor Inner,FLinearColor Outer)
     {
         if (Rim.Num()<3) return;
         FCanvasTriangleItem Item(Mid,Rim[0],Rim[1],GWhiteTexture);
@@ -66,7 +66,7 @@ namespace
         B.Canvas.DrawItem(Item);
     }
     // Ellipse in HUD units.
-    void Disc(const PryorsHUDCanvas::FHaze& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
+    void Disc(const PryorsHUDCanvas::FHUDShapes& B,FV At,float RX,float RY,FLinearColor Inner,FLinearColor Outer,int32 Sides=24)
     {
         TArray<FV> Rim;
         for (int32 I=0;I<Sides;++I)
@@ -96,7 +96,7 @@ namespace
     const FLinearColor MarkTints[]={FLinearColor(FColor(0xFF,0xB0,0x2E)),FLinearColor(FColor(0xC9,0xB6,0xFF)),FLinearColor(FColor(0x4A,0xD8,0xE8))};
     static_assert(UE_ARRAY_COUNT(MarkTints)==PryorsRecord::ThemeCount);
 
-    void Mark(const PryorsHUDCanvas::FHaze& B,int32 Which,FV Mid,float R,FLinearColor C)
+    void Mark(const PryorsHUDCanvas::FHUDShapes& B,int32 Which,FV Mid,float R,FLinearColor C)
     {
         const float K=R/100,Wide=17*K;
         const auto Stroke=[&](FV P,FV Q,float Width) { B.Line(Mid.X+P.X*K,Mid.Y+P.Y*K,Mid.X+Q.X*K,Mid.Y+Q.Y*K,C,Width); };
@@ -150,7 +150,7 @@ namespace
         for (const float Way : {UE_HALF_PI,UE_PI*7/6+.1f,UE_PI*11/6-.1f}) Stroke(FV::ZeroVector,FV(FMath::Cos(Way),FMath::Sin(Way))*80,Wide);
     }
 
-    float Measure(const PryorsHUDCanvas::FHaze& B,const FString& Source,float Pixels,PryorsType::EFace Face)
+    float Measure(const PryorsHUDCanvas::FHUDShapes& B,const FString& Source,float Pixels,PryorsType::EFace Face)
     {
         if (Source.IsEmpty() || !B.Canvas.Canvas) return 0;
         const FString Value=PryorsText::Show(Source);
@@ -509,7 +509,7 @@ FLinearColor Swatch(EPryorsSetting S)
     return FLinearColor(S==EPryorsSetting::FriendColor ? Prefs().Friend : Prefs().Enemy);
 }
 
-void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter& Self)
+void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsCharacter& Self)
 {
     UWorld* World=Self.GetWorld();
     if (!World || !B.Canvas.Canvas) return;
@@ -632,7 +632,7 @@ void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter
         {
             static TWeakObjectPtr<UTexture2D> Dazed;
             if (!Dazed.IsValid())
-                Dazed=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Dazed.Dazed"));
+                Dazed=LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/Dazed.Dazed"));
             if (UTexture2D* Icon=Dazed.Get())
             {
                 const float Size=24.f*K;

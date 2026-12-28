@@ -45,7 +45,7 @@ if {order[i] for i in labels} != named:
     errors.append('the labels are not those of the objects')
 # Everything written on the page has a translation.
 portuguese = dict(re.findall(r'^\{TEXT\("(.*?)"\),TEXT\("(.*?)"\)\},', table, re.M))
-skip = r'Cave_\w+|Drum_\w+|PRYORS.*|RenderOffscreen|Seen|Shelf|PoliceFile|Page|, |[ |]|%d %s|A D|[EF]|Esc'
+skip = r'Cave_\w+|Drum_\w+|Menu_\w+|PRYORS.*|RenderOffscreen|Seen|Shelf|PoliceFile|Page|, |[ |]|%d %s|A D|[EF]|Esc'
 # FileState comparisons use protocol values, even inside a heading's condition.
 display = re.sub(r'PryorsOnline::FileState\(\)\s*(?:==|!=)\s*TEXT\("(?:home|station)"\)', '', page)
 for text in {*re.findall(r'TEXT\("(.+?)"\)', display), 'SHELF', 'Burn the file'}:

@@ -63,7 +63,7 @@ Each file has **a single owner**. Check the table against the current code durin
 | **A2** | Copy 1 | Rarities, death, pouch, loot draw, test inventory (stages 1 and 2) | `PryorsFieldGrid.*`, `PryorsFieldInventory.cpp`, `PryorsFieldCache.*`, `PryorsAlpha.*` |
 | **A3** | Copy 1 | Rarities and pouch on the screens, Admin menu, removing the Tide House from the interface (stage 1) | `PryorsFieldInventoryUI.*`, `PryorsFieldInventoryInput.cpp`, `PryorsAdminMenu.*`, `PryorsTradeUI.cpp` |
 | **B1** · captain of copy 2 | Copy 2 | Civilian and crook rules, firing, damage and checking ammunition on reload (stages 2 and 3) | `PryorsCharacter.*`, `PryorsCombat.cpp`, `PryorsCaldera.*`, `PryorsSquad.cpp`, `PryorsPlayerState.h`, `PryorsKeys.*`, new `PryorsRoles.*` |
-| **B2** | Copy 2 | Police, slots, arrest, salary, reputation, notices and HUD (stage 3) | `PryorsCity.*`, `PryorsHUD.cpp`, `PryorsHazeHUD.cpp`, `PryorsNametags.*` |
+| **B2** | Copy 2 | Police, slots, arrest, salary, reputation, notices and HUD (stage 3) | `PryorsCity.*`, `PryorsHUD.cpp`, `PryorsMatchHUD.cpp`, `PryorsNametags.*` |
 | **B3** | Copy 2 | Mask in the look and its section in the editor (stage 3) | `PryorsStreet.*` |
 | **C1** · captain of copy 3 | Copy 3 | Lobby, seller, police station, Bica delivery and edges (stage 4) | New files in `Gameplay/Modes/Lobby/` and the lobby level |
 | **C2** | Copy 3 | World map, menu, travel, house, storage, computer and catalogue of the two shops (stages 4 and 5) | `PryorsWorldMap.*`, `PryorsMenu.h`, `PryorsHomeMode.*`, `PryorsStore.*`, new files in `Gameplay/Modes/Home/`, new `PryorsShops.*` and `PryorsTravel.*` and the house level |

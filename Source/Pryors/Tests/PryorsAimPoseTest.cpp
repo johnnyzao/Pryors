@@ -387,7 +387,7 @@ struct FPryorsAimPoseTest
         if (Index>=6 || Now<At) return;
         const int32 Model=Index<3 ? 1 : 4;
         // The first shot leaves when the draw gesture ends.
-        const double Draw=Shipyard::IsPistol(Model) ? .4816 : .56;
+        const double Draw=WeaponDesigns::IsPistol(Model) ? .4816 : .56;
         const bool Cancel=Index%3==0;
         if (Phase==0)
         {

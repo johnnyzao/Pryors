@@ -2,7 +2,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsCarryStudy.h"
 #include "PryorsBodyMesh.h"
@@ -263,12 +263,12 @@ namespace PryorsGestureTest
             UE_LOG(LogTemp,Display,TEXT("CARRY_NET moving role=%s"),P.IsLocallyControlled() ? TEXT("owner") : TEXT("proxy"));
             Reported=true;
         }
-        if (Pistol>=0 && Pistol<Shipyard::Count && Shipyard::Designs[Pistol].Mesh)
+        if (Pistol>=0 && Pistol<WeaponDesigns::Count && WeaponDesigns::Designs[Pistol].Mesh)
         {
             static bool Seen=false;
             if (!Seen && P.DesignIndex()==Pistol && Visible)
             {
-                const FString Wanted=FPaths::GetBaseFilename(Shipyard::Designs[Pistol].Mesh);
+                const FString Wanted=FPaths::GetBaseFilename(WeaponDesigns::Designs[Pistol].Mesh);
                 TArray<UStaticMeshComponent*> Parts;
                 P.GetComponents(Parts);
                 for (const auto* Part:Parts)

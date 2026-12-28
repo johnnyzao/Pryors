@@ -21,7 +21,7 @@
 #include "PryorsMenu.h"
 #include "PryorsMenuScene.h"
 #include "PryorsSfx.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 
 // The study with the same numbers is .runtime/previews/pryors-entrada-01 (percurso.js, cena.js and app.js).
 namespace
@@ -89,9 +89,9 @@ void APryorsIntro::BeginPlay()
     if (Link->Arsenal.IsEmpty())
     {
         auto& Loader = UAssetManager::GetStreamableManager();
-        for (const auto& Design : Shipyard::Designs) Link->Arsenal.Add(Loader.RequestAsyncLoad(FSoftObjectPath(Design.MeshPath())));
+        for (const auto& Design : WeaponDesigns::Designs) Link->Arsenal.Add(Loader.RequestAsyncLoad(FSoftObjectPath(Design.MeshPath())));
         Link->Arsenal.Add(Loader.RequestAsyncLoad(TArray<FSoftObjectPath>{
-            FSoftObjectPath(TEXT("/Game/Pryors/Shipyard/SM_TagLighthouse")), FSoftObjectPath(TEXT("/Game/Pryors/Shipyard/SM_TagTide"))}));
+            FSoftObjectPath(TEXT("/Game/Pryors/Equipment/Weapons/Shared/SM_TagLighthouse")), FSoftObjectPath(TEXT("/Game/Pryors/Equipment/Weapons/Shared/SM_TagTide"))}));
     }
     // Loaded ahead, so the first sound does not wait for the disk.
     if (PryorsSfx::CanPlay(GetWorld()))

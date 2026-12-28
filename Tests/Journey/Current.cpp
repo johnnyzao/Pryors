@@ -3,7 +3,7 @@
 #include "PryorsShops.h"
 #include "PryorsHomeStore.h"
 #include "PryorsFpsRules.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsRoles.h"
 #include "PryorsTravel.h"
 #include <cstdio>
@@ -43,8 +43,8 @@ void CurrentStorageAndRarity()
 {
     namespace Home=PryorsHomeStore;
     constexpr uint8 Minimums[]={Epic,Common,Common,Covert,Epic,Common,Common,Common,Common};
-    static_assert(UE_ARRAY_COUNT(Minimums)==Shipyard::StandardCount);
-    for(int Design=0;Design<Shipyard::StandardCount;++Design)
+    static_assert(UE_ARRAY_COUNT(Minimums)==WeaponDesigns::StandardCount);
+    for(int Design=0;Design<WeaponDesigns::StandardCount;++Design)
     {
         CHECK(LowestRarity(Design)==Minimums[Design]);
         CHECK(ClampRarity(Design,0)==Minimums[Design]);
@@ -251,8 +251,8 @@ void RolesAndInventory()
     CHECK(!FitsPouchLimits({Make(1,Cash,0),Make(2,Cash,1),Make(3,Cash,2)},6));
     constexpr int Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,
                               SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo};
-    static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::StandardCount);
-    for(int I=0;I<Shipyard::StandardCount;++I)
+    static_assert(UE_ARRAY_COUNT(Calibres)==WeaponDesigns::StandardCount);
+    for(int I=0;I<WeaponDesigns::StandardCount;++I)
     {
         CHECK(AmmoOf(I)==AmmoBase+Calibres[I]);
         int Size=PryorsFps::Magazine(I);

@@ -20,7 +20,7 @@ if not only_dazed:
 for name,height in images:
     if height:
         assert struct.unpack('>IIBB',(src/name).read_bytes()[16:26])==(2048,height,8,6)
-    tex=load(name,'Art/Clay/HUD',u.Texture2D)
+    tex=load(name,'Art/HUD',u.Texture2D)
     for k,v in dict(compression_settings=u.TextureCompressionSettings.TC_EDITOR_ICON,lod_group=u.TextureGroup.TEXTUREGROUP_UI,mip_gen_settings=u.TextureMipGenSettings.TMGS_NO_MIPMAPS,never_stream=True,srgb=True).items():
         tex.set_editor_property(k,v)
     assert u.EditorAssetLibrary.save_loaded_asset(tex,only_if_is_dirty=False)

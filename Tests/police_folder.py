@@ -30,7 +30,7 @@ assert report['triangles'] <= 400 and list(report['slots']) == ['File', 'Cover']
 C = R / 'Content/Pryors'
 for f in ('SM_PoliceFile', 'M_PoliceFile', 'MI_PoliceFile_Cover', 'T_PoliceFile', 'T_PoliceFile_Cover', 'T_PoliceFile_Plate', 'T_PoliceFile_Top'):
     assert (C / f'Equipment/PoliceFile/{f}.uasset').is_file(), f
-assert (C / 'Art/Clay/HUD/Inventory/T_Field_138.uasset').is_file()
+assert (C / 'Art/HUD/Inventory/T_Field_138.uasset').is_file()
 for path in re.findall(r'/Game/Pryors/([\w/]+)\.', code):
     assert (C / f'{path}.uasset').is_file(), path
 # The list reaches everybody, and the bag and the hand both use it.

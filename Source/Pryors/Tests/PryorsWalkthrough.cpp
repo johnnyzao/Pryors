@@ -11,7 +11,7 @@
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "GameFramework/HUD.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsConnection.h"
 #include "PryorsRunnerAppearance.h"
 #include "PryorsSettings.h"
@@ -2669,7 +2669,7 @@ namespace PryorsWalkthrough
                     Changed=Now;
                     return;
                 }
-                if (Motion && Step>Shipyard::StandardCount)
+                if (Motion && Step>WeaponDesigns::StandardCount)
                 {
                     // The replicated end of the final swap gives both processes a common clock.
                     auto* Actor=bObserver ? &Runner : Other;
@@ -2728,7 +2728,7 @@ namespace PryorsWalkthrough
                         // Reload samples use fractions of the replicated cycle. Other times are relative to equip.
                         {.18,TEXT("Start"),TEXT("Reload")},{.50,TEXT("Middle"),TEXT("Reload")},
                         {.80,TEXT("End"),TEXT("Reload")},{5.32,TEXT("Return"),TEXT("Idle")}};
-                    const int32 I=Step-Shipyard::StandardCount-1;
+                    const int32 I=Step-WeaponDesigns::StandardCount-1;
                     if (I<UE_ARRAY_COUNT(Samples))
                     {
                         const auto& Sample=Samples[I];
@@ -2809,14 +2809,14 @@ namespace PryorsWalkthrough
                     });
                     if (!Remote || !(*Remote)->GetStaticMesh() || (*Remote)->GetAttachParent()!=Other->GetMesh() ||
                         (*Remote)->GetAttachSocketName()!=TEXT("HandGrip_R") ||
-                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(Shipyard::Designs[Index].MeshPath()))
+                        !(*Remote)->GetStaticMesh()->GetPathName().StartsWith(WeaponDesigns::Designs[Index].MeshPath()))
                         return Finish(false);
                     if (Equipped)
                     {
                         int32 VisibleParts=0;
                         for (USceneComponent* Child:(*Remote)->GetAttachChildren())
                             if (auto* Part=Cast<UStaticMeshComponent>(Child); Part && Part->GetStaticMesh() &&
-                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Pryors/Shipyard/Accessories/")) &&
+                                Part->GetStaticMesh()->GetPathName().StartsWith(TEXT("/Game/Pryors/Equipment/Weapons/Shared/Accessories/")) &&
                                 Part->IsVisible() && Part->GetCollisionEnabled()==ECollisionEnabled::NoCollision) ++VisibleParts;
                         if (VisibleParts!=3) return Finish(false);
                     }
@@ -2824,7 +2824,7 @@ namespace PryorsWalkthrough
                 Sent=false;
                 const auto Name=FString::Printf(TEXT("Remote-%d.png"),Index+1);
                 Photo(*Name);
-                if (!Motion && Step>Shipyard::StandardCount) Finish(true);
+                if (!Motion && Step>WeaponDesigns::StandardCount) Finish(true);
                 return;
             }
             if (Now-Changed>10) { Finish(false); return; }

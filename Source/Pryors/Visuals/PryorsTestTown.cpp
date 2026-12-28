@@ -31,7 +31,7 @@
 #include "Materials/MaterialInterface.h"
 #include "Misc/App.h"
 #include "PryorsText.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 
 namespace PryorsTestTownParts
 {
@@ -438,7 +438,7 @@ namespace PryorsTestTownParts
         }
         static UStaticMesh* Weapon(const TCHAR* Id)
         {
-            for (const auto& Each : Shipyard::Designs)
+            for (const auto& Each : WeaponDesigns::Designs)
                 if (FCString::Strcmp(Each.Id,Id)==0) return LoadObject<UStaticMesh>(nullptr,*Each.MeshPath());
             return nullptr;
         }

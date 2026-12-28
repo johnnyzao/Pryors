@@ -6,7 +6,7 @@ Replaced by the smaller [hit marks](../HitMarks/README.md), which reuse these ma
 
 Chosen by the player on 22 December 2026, version 4 of five, to match the weapon, ammunition and grenade icons. BoneKill.png is the elimination (bone skull, folded notes) and CeramicBreak.png is the shield break. Only the painted art changed: motion, duration, size, position, grid and sounds are those of BleedFall.png and PierceShield.png, described below, which are kept as the motion source.
 
-Source/render.py rebuilds both files from Source/skull.png, shield.png and note.png, the rifle cutout in Assets/Equipment/Ammo/Icons2D and the motion that track.py measures in the previous atlases. Tools/Series13/import_safe.py -EstouroOnly imports them to /Game/Pryors/Art/Clay/HUD. They have their own asset names because an open game locks the asset it has loaded.
+Source/render.py rebuilds both files from Source/skull.png, shield.png and note.png, the rifle cutout in Assets/Equipment/Ammo/Icons2D and the motion that track.py measures in the previous atlases. Tools/Series13/import_safe.py -EstouroOnly imports them to /Game/Pryors/Art/HUD. They have their own asset names because an open game locks the asset it has loaded.
 
 `Pryors.TestHitBadges <folder>` in the TestZone breaks a vest and eliminates through the regular damage path, and saves captures of both animations in slow motion.
 

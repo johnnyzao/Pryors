@@ -26,6 +26,6 @@ private:
 
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> Chart;
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> MiniChart;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazePoints;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazeIcons;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HitPoints;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> MapIcons;
 };

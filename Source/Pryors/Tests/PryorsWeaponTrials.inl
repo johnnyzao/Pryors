@@ -6,7 +6,7 @@ if (Verb==TEXT("weaponTrial"))
     using FMenu=FPryorsAdminMenu;
     const int32 Seq=FCString::Atoi(*Parts[0]);
     const int32 Design=Parts.Num()==4 ? FCString::Atoi(*Parts[2]) : INDEX_NONE;
-    if (Design<9 || Design>12 || !Shipyard::IsTrial(Design) || Parts[2]!=FString::FromInt(Design) ||
+    if (Design<9 || Design>12 || !WeaponDesigns::IsTrial(Design) || Parts[2]!=FString::FromInt(Design) ||
         World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone")) ||
         !Controller.IsLocalController() || !Controller.AdminMode() || !Controller.FieldReady() || Controller.FieldOpen())
     {
@@ -23,7 +23,7 @@ if (Verb==TEXT("weaponTrial"))
     const int32 Slot=Design==9 ? 1 : 0;
     const int32 Size=Sizes[Design-9];
     const uint8 Calibre=Calibres[Design-9];
-    const auto& Art=Shipyard::Designs[Design];
+    const auto& Art=WeaponDesigns::Designs[Design];
     auto& Menu=Controller.AdminMenu();
     int32 Matches=0,Row=INDEX_NONE;
     bool bAction=false;

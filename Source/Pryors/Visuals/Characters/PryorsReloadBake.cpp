@@ -1,5 +1,5 @@
 #if WITH_EDITOR
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "AssetRegistry/AssetRegistryModule.h"
 #include "HAL/FileManager.h"
 #include "MeshDescription.h"
@@ -38,7 +38,7 @@ namespace
         {-3.,3.,-7.,-5.8,6.}, // Desert Hawk base plate (imported already split beside the art)
     };
     // Trial meshes ship with authored splits. Exclude them from the legacy baker.
-    static_assert(UE_ARRAY_COUNT(Moving)==Shipyard::StandardCount);
+    static_assert(UE_ARRAY_COUNT(Moving)==WeaponDesigns::StandardCount);
 
     int32 RootOf(TArray<int32>& Parents,int32 Polygon)
     {
@@ -126,7 +126,7 @@ namespace
     bool SavePart(const UStaticMesh& Source,FMeshDescription Description,const TCHAR* Suffix,int32& BuiltTriangles)
     {
         const FString Name=Source.GetName()+Suffix;
-        const FString Path=TEXT("/Game/Pryors/Shipyard/Reload/")+Name;
+        const FString Path=TEXT("/Game/Pryors/Equipment/Weapons/Shared/Reload/")+Name;
         FString Filename;
         if (!FPackageName::TryConvertLongPackageNameToFilename(Path,Filename,FPackageName::GetAssetPackageExtension())) return false;
         const FString ObjectPath=Path+TEXT(".")+Name;
@@ -196,9 +196,9 @@ namespace
 bool BakePryorsReloadMeshes()
 {
     bool bPassed=true;
-    for (int32 Index=0;Index<Shipyard::StandardCount;++Index)
+    for (int32 Index=0;Index<WeaponDesigns::StandardCount;++Index)
     {
-        const auto& Design=Shipyard::Designs[Index];
+        const auto& Design=WeaponDesigns::Designs[Index];
         auto* Source=LoadObject<UStaticMesh>(nullptr,*Design.MeshPath());
         const FMeshDescription* Original=Source ? Source->GetMeshDescription(0) : nullptr;
         FMeshDescription Fixed,Piece;

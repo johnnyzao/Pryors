@@ -19,7 +19,7 @@ Replacement for the model of the **MK4A** (slot 0, internal id `MK4A`, name MK4A
 - Tripo tasks: image_to_model `01a28878-f105-7846-8494-5aaa844ad092` (model `01a28879-a459-…`) and smart low poly `01a28879-c97f-7af1-9d9a-3cd59971e409` (model `01a2887a-6abf-…`). Concept: `output/concepts/icon_m4_MK4A.jpg`.
 - Textures (2K): base color, normal and `rm` (1K). In `rm`, G is the roughness (0.36–0.49) and B the metallic (average 0.76). R is at 1, unused. **The roughness is not excessive and was not changed.**
 - The Tripo GLBs use `EXT_meshopt_compression`, which Blender 4.5 cannot read. To decode: `npx -y @gltf-transform/cli@4 copy in.glb out.glb`.
-- **Do not run this model through `Tools/export_shipyard.py`.** That script redoes the UVs as a box projection and uses flat palette colours, which erases the PBR textures. Import `SM_MK4A.fbx` (or the GLB) directly as `/Game/Pryors/Shipyard/SM_MK4A`, to preserve the id. The material uses the three textures: the G of `rm` in Roughness and the B in Metallic.
+- **Do not run this model through `Tools/export_shipyard.py`.** That script redoes the UVs as a box projection and uses flat palette colours, which erases the PBR textures. Import `SM_MK4A.fbx` (or the GLB) directly as `/Game/Pryors/Equipment/Weapons/Shared/SM_MK4A`, to preserve the id. The material uses the three textures: the G of `rm` in Roughness and the B in Metallic.
 
 ## 2. Scale, front and pivot
 
@@ -51,7 +51,7 @@ All in cm, in the local space of the new mesh (pivot in the palm). **Changing th
 
 | File · field (slot 0) | Current (MK4A) | Proposed (MK4A) |
 | --- | --- | --- |
-| `Gameplay/Equipment/PryorsShipyard.h` · `Designs[0].Centre` | `{18,0,4}` | `{0,0,0}` |
+| `Gameplay/Equipment/PryorsWeaponDesigns.h` · `Designs[0].Centre` | `{18,0,4}` | `{0,0,0}` |
 | same · `Designs[0].Tag` | `{-5,-3.3,6}` | `{13,-2.9,10}` |
 | same · `ModelGrip()` rotations | `Grip(-16.28,11.49,-12.48)`, `Rest(0,-4,1)` | unchanged |
 | same · `BodyGrip()` offset of Model 0 | `(0,-2.5,0)` | `(0,-1.65,0)` (the grip is 0.85 cm thinner per side) |
@@ -128,9 +128,9 @@ I validated in Chrome at 1600×900: the layout, the navigation, the 360°, the p
 - **Assets** in `Content/Pryors/Equipment/Weapons/MK4A/`, imported with `import_MK4A.py` from the files that `exportar_unreal.py` takes from `MK4A.blend` (folder `Unreal/`):
   - Meshes: `SM_MK4A` (18 265 triangles), `SM_MK4A_Fixed` and `SM_MK4A_Piece` (reload, already separate, without going through the bake).
   - Material and textures: `M_MK4A`, with `T_MK4A_BaseColor`, `T_MK4A_Normal` (inverted green, glTF → DirectX) and `T_MK4A_RM`. The roughness is remapped to 0.55–0.85 and the metallic to 0–0.45, with the parameters `RoughnessMin/Max` and `MetallicMin/Max`, because the Tripo values gave a varnished plastic look.
-  - Sounds: `Shipyard_MK4A_Shot` (EL04) and `Shipyard_MK4A_Empty` (EL01), in inline PCM. The PCM matches the WAVs (±1 step).
+  - Sounds: `Weapon_MK4A_Shot` (EL04) and `Weapon_MK4A_Empty` (EL01), in inline PCM. The PCM matches the WAVs (±1 step).
 - **Code:**
-  - `PryorsShipyard.h`: `FDesign` gains `Mesh`, `Shot`, `ShotGain` and `Dry`, and the function `ReloadPath()`. Slot 0 line with the values of section 3.
+  - `PryorsWeaponDesigns.h`: `FDesign` gains `Mesh`, `Shot`, `ShotGain` and `Dry`, and the function `ReloadPath()`. Slot 0 line with the values of section 3.
   - `PryorsAccessories.cpp`, `PryorsViewArms.cpp`, `PryorsReloadView.cpp` and `PryorsReloadBake.cpp`: values of section 3.
   - `PryorsRig.cpp`: any weapon with `Shot` uses that take in both variations, playing at `ShotGain` (MK4A: 1.41, +3 dB, at the player's request).
   - `PryorsCharacter.cpp`: local empty shot, one click per trigger press, with the magazine empty, for the weapons with `Dry`. Before the automatic reload.
@@ -234,8 +234,8 @@ Old and new differ by at most 0.2 cm at the support hand (X 29 to 37), the grip,
 
 ### Who else uses it
 
-- `PryorsReloadView.cpp` and `PryorsShipyard.h`: same paths, nothing to change.
-- `PryorsMatine.cpp` still hangs `/Game/Pryors/Shipyard/SM_MK4A`, an older weapon, on the board of the cinema. `Tools/studio.py` reads old GLB files. Neither shows this mesh.
+- `PryorsReloadView.cpp` and `PryorsWeaponDesigns.h`: same paths, nothing to change.
+- `PryorsMatine.cpp` still hangs `/Game/Pryors/Equipment/Weapons/Shared/SM_MK4A`, an older weapon, on the board of the cinema. `Tools/studio.py` reads old GLB files. Neither shows this mesh.
 
 ### Not confirmed one by one
 

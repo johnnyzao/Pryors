@@ -7,7 +7,7 @@ class UInstancedStaticMeshComponent;
 class UPryorsBodyMesh;
 class UTextRenderComponent;
 class UStaticMeshComponent;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsHUDCanvas { struct FHUDText; }
 
 // The yard currently runs as a standalone map. Keep each visit's state with its game mode.
 struct FPryorsYardGames
@@ -16,7 +16,7 @@ struct FPryorsYardGames
     void Tick(APryorsPlayerController& PC,float Dt,bool Modal);
     void Play(APryorsPlayerController& PC,int32 Id);
     FString Caption(int32 Id) const;
-    void Draw(const PryorsHUDCanvas::FClay& Board) const;
+    void Draw(const PryorsHUDCanvas::FHUDText& Board) const;
     PryorsMatinePlan::FUse Place(int32 Id) const;
     void Quit();
     int32 Sign=0,Hide=INDEX_NONE,Gate=INDEX_NONE,Loads=0;

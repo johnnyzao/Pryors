@@ -218,7 +218,7 @@ namespace PryorsHomeHousePage
         return T;
     }
 
-    void Dashes(const FClay& B,const FArea& A,FLinearColor C)
+    void Dashes(const FHUDText& B,const FArea& A,FLinearColor C)
     {
         const FVector2D Corners[]={{A.X,A.Y},{A.X+A.W,A.Y},{A.X+A.W,A.Y+A.H},{A.X,A.Y+A.H}};
         for (int32 I=0;I<4;++I)
@@ -326,8 +326,8 @@ void FPryorsHomePanel::DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
 {
     using namespace PryorsHomeHousePage;
     const FLayout L(Canvas.SizeX,Canvas.SizeY);
-    const FClay Board{{HUD,Canvas,L.Page.Scale},nullptr};
-    const FDrum P{{Board}};
+    const FHUDText Board{{HUD,Canvas,L.Page.Scale},nullptr};
+    const FHUDPen P{{Board}};
     float X=-1,Y=-1;
     PC.GetMousePosition(X,Y);
     const auto All=Parts(L,Base,Stage);

@@ -165,7 +165,7 @@ public:
         ETool Tool;
         int32 Index;
         float X,Y,W,H;
-        bool Contains(FVector2D Pt) const { return PryorsHaze::In(Pt,X,Y,W,H); }
+        bool Contains(FVector2D Pt) const { return PryorsPaper::In(Pt,X,Y,W,H); }
         bool Slider() const { return Tool==ETool::Fit || Tool==ETool::RGB; }
     };
     mutable TArray<FTarget> Targets;
@@ -342,7 +342,7 @@ public:
         Targets.Reset();
         if (bClosed || EntranceTime<=.18f) return Layer;
         const float S=ScaleFor(G);
-        PryorsHaze::FPaper P(G,Out,Layer,S,nullptr);
+        PryorsPaper::FPaper P(G,Out,Layer,S,nullptr);
         const float Left=-P.Origin.X/S, Top=-P.Origin.Y/S;
         const float W=1280-2*Left,H=720-2*Top;
         const float Entry=FMath::SmoothStep(.18f,.72f,EntranceTime);

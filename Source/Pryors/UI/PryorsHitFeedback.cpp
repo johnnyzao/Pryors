@@ -22,7 +22,7 @@ struct FPryorsSeriesMedia
         const auto Load=[](TStrongObjectPtr<UTexture2D>& Sheet,const FPryorsHitFeedback::FMark& Mark)
         {
             if (!Sheet.IsValid())
-                Sheet.Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/%s.%s"),Mark.Name,Mark.Name)));
+                Sheet.Reset(LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/%s.%s"),Mark.Name,Mark.Name)));
         };
         Load(Kill,FPryorsHitFeedback::KillMark);
         Load(Knock,FPryorsHitFeedback::KnockMark);

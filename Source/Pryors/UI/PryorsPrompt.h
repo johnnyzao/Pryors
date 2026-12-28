@@ -2,7 +2,7 @@
 
 #include "PryorsConnection.h"
 #include "PryorsDownRules.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsKeys.h"
 #include "PryorsNotice.h"
@@ -17,15 +17,15 @@ namespace PryorsPrompt
 {
     using namespace PryorsHUDCanvas;
 
-    inline FDrum Pen(const FClay& B)
+    inline FHUDPen Pen(const FHUDText& B)
     {
-        FDrum Result{{B}};
+        FHUDPen Result{{B}};
         Result.Scale=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f);
         return Result;
     }
 
     // Kept clear of the minimap, the health and the hotbar. An object outside the view uses the space under the crosshair.
-    inline FVector2D Place(const FDrum& B,const APryorsPlayerController& PC,const FVector& Where,float Half)
+    inline FVector2D Place(const FHUDPen& B,const APryorsPlayerController& PC,const FVector& Where,float Half)
     {
         const float W=B.Canvas.SizeX/B.Scale,H=B.Canvas.SizeY/B.Scale;
         FVector2D Pixel;
@@ -36,13 +36,13 @@ namespace PryorsPrompt
     }
 
     // Same width as DrawLabel, which enlarges the condensed face.
-    inline float Wide(const FDrum& B,const FString& Value,float Pixels,PryorsType::EFace Face=PryorsType::EFace::Label)
+    inline float Wide(const FHUDPen& B,const FString& Value,float Pixels,PryorsType::EFace Face=PryorsType::EFace::Label)
     {
         return B.Wide(Value,Pixels*PryorsType::Fit(Face),Face);
     }
 
     // Without a band the text needs a dark edge to stay readable over pale walls.
-    inline void Ink(const FDrum& B,const FString& Value,float X,float Y,float Size,FLinearColor Color,float Limit=0,int32 Align=0,
+    inline void Ink(const FHUDPen& B,const FString& Value,float X,float Y,float Size,FLinearColor Color,float Limit=0,int32 Align=0,
         PryorsType::EFace Face=PryorsType::EFace::Label)
     {
         const FLinearColor Edge=PryorsInk::Ink.CopyWithNewOpacity(.68f*Color.A);
@@ -78,7 +78,7 @@ namespace PryorsPrompt
     }
 
     // Seconds above zero mean that the key is held, and from three on the wait is written. Line stacks a second key under the first.
-    inline void Action(const FClay& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& Key,
+    inline void Action(const FHUDText& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& Key,
         const FString& What,float Seconds=0,int32 Line=0)
     {
         const double Now=PC.GetWorld()->GetTimeSeconds();
@@ -88,7 +88,7 @@ namespace PryorsPrompt
         PC.PromptAt=Where;
         PC.PromptSeen=Now;
         if (Refused(PC)) return;
-        const FDrum B=Pen(Base);
+        const FHUDPen B=Pen(Base);
         constexpr float Px=20;
         const float Shown=FMath::Clamp(float(Now-PC.PromptStart)/.16f,0.f,1.f);
         const FString Text=PryorsText::Show(What);
@@ -105,13 +105,13 @@ namespace PryorsPrompt
         if (bLong) Ink(B,Time,X+Cap+20+Words,At.Y,Px,PryorsInk::Steel.CopyWithNewOpacity(Shown));
     }
 
-    inline void Action(const FClay& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& What,float Seconds=0)
+    inline void Action(const FHUDText& Base,const APryorsPlayerController& PC,const FVector& Where,const FString& What,float Seconds=0)
     {
         Action(Base,PC,Where,PryorsKeys::Name(EPryorsAction::Use),What,Seconds);
     }
 
     // Key held for an action, with its stroke. Draws from X and returns the width; without bDraw it only measures.
-    inline float Held(const FDrum& B,float X,float Y,const FString& Key,const FString& What,bool bDraw)
+    inline float Held(const FHUDPen& B,float X,float Y,const FString& Key,const FString& What,bool bDraw)
     {
         constexpr float Px=20,High=Px*1.6f;
         const float Cap=FMath::Max(High,Wide(B,Key,Px)+Px*.7f);
@@ -125,10 +125,10 @@ namespace PryorsPrompt
 
     // Approved proposal 01 "Linha" (2026-12-23): name, seconds left and a thin bar under the crosshair, then the keys.
     // UseKey is empty without a syringe. Bleeding pauses during a revive or an injection, so the bar goes pale.
-    inline void Knocked(const FClay& Base,int32 Health,const FString& UseKey,bool bPaused,bool bGivingUp,double Now)
+    inline void Knocked(const FHUDText& Base,int32 Health,const FString& UseKey,bool bPaused,bool bGivingUp,double Now)
     {
         constexpr float Width=340,Gap=30;
-        const FDrum B=Pen(Base);
+        const FHUDPen B=Pen(Base);
         const float X=B.Canvas.SizeX/B.Scale*.5f,Y=B.Canvas.SizeY/B.Scale*.5f,Left=X-Width*.5f;
         const float Share=FMath::Clamp(float(Health)/PryorsDown::Health,0.f,1.f);
         const int32 Seconds=FMath::CeilToInt32(FMath::Max(0,Health)/PryorsDown::BleedRate);
@@ -151,11 +151,11 @@ namespace PryorsPrompt
     }
 
     // The three directions of a vault, as keys. Decode from the right: the ones already read fade.
-    inline void Code(const FClay& Base,int32 Cipher,int32 Decoded)
+    inline void Code(const FHUDText& Base,int32 Cipher,int32 Decoded)
     {
         constexpr float Px=20,High=Px*1.6f,Gap=18;
         const TCHAR* Names[]={TEXT(""),TEXT("LEFT"),TEXT("UP"),TEXT("RIGHT")};
-        const FDrum B=Pen(Base);
+        const FHUDPen B=Pen(Base);
         const float X=B.Canvas.SizeX/B.Scale*.5f,Y=B.Canvas.SizeY/B.Scale*.5f;
         float Cap=High;
         for (const TCHAR* Name : Names) Cap=FMath::Max(Cap,Wide(B,Name,Px)+Px*.7f);
@@ -168,9 +168,9 @@ namespace PryorsPrompt
     }
 
     // What happened goes under the compass, with the next step on a second line.
-    inline void Event(const FClay& Base,const FString& Message,PryorsNotice::EKind Kind=PryorsNotice::EKind::Info,float Alpha=1)
+    inline void Event(const FHUDText& Base,const FString& Message,PryorsNotice::EKind Kind=PryorsNotice::EKind::Info,float Alpha=1)
     {
-        const FDrum B=Pen(Base);
+        const FHUDPen B=Pen(Base);
         // Long lines go below the objective, which reaches x=626.
         // The visual sounds take the row under the compass when that style is on.
         const bool bFree=PryorsSettings::SoundStyle()!=PryorsSettings::ESoundStyle::Compass;
@@ -179,13 +179,13 @@ namespace PryorsPrompt
     }
 
     // A refusal takes the place of the caption that was just used, or sits under the crosshair.
-    inline void Notice(const FClay& Base,const APryorsPlayerController& PC)
+    inline void Notice(const FHUDText& Base,const APryorsPlayerController& PC)
     {
         using PryorsNotice::EKind;
         const double Now=PC.GetWorld()->GetTimeSeconds();
         if (Now>=PC.MessageUntil) return;
         if (!Refused(PC)) { Event(Base,PC.CityMessage,PC.bMessageDanger ? EKind::Danger : EKind::Info); return; }
-        const FDrum B=Pen(Base);
+        const FHUDPen B=Pen(Base);
         FVector2D At(B.Canvas.SizeX/B.Scale*.5f,B.Canvas.SizeY/B.Scale*.5f+70);
         if (Now-PC.PromptSeen<.5) At=Place(B,PC,PC.PromptAt,PryorsNotice::Width(PC.CityMessage,EKind::Refusal)*.5f);
         PryorsNotice::Show(B,EKind::Refusal,PC.CityMessage,At.X,At.Y);

@@ -86,7 +86,7 @@ async function make() {
     const bytes=await sharp(icon).resize(512,256,{fit:'contain',background:'#00000000'}).png().toBuffer()
     const leaf='T_Weapon_'+id+'_Trial'
     fs.writeFileSync(path.join(textures,leaf+'.png'),bytes)
-    result.push({item:name,target:'Art/Clay/HUD/Inventory/Weapons/V3Adaptive/'+leaf,file:'Textures/'+leaf+'.png',width:512,height:256})
+    result.push({item:name,target:'Art/HUD/Inventory/Weapons/V3Adaptive/'+leaf,file:'Textures/'+leaf+'.png',width:512,height:256})
     sources.push({...source,texture:sha(bytes)})
     console.log(leaf,source.crop,'error',source.maxRecompositeError,light.recipe)
   }

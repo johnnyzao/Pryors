@@ -5,7 +5,7 @@
 #include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsFleetMeshes.h"
 #include "PryorsGameState.h"
 #include "PryorsKeys.h"
@@ -194,10 +194,10 @@ namespace PryorsTurntable
         return {EZone::Bar};
     }
 
-    void Draw(const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& PC,const FPryorsBlockShop& Shop)
+    void Draw(const PryorsHUDCanvas::FHUDText& Board,const APryorsPlayerController& PC,const FPryorsBlockShop& Shop)
     {
         using namespace PryorsHUDCanvas;
-        FDrum B{{Board}};
+        FHUDPen B{{Board}};
         B.Scale=FMath::Min(B.Canvas.SizeX/1280.f,B.Canvas.SizeY/720.f);
         if (B.Scale<=0 || Shop.Row<0 || Shop.Row>=APryorsCar::GarageCount) return;
         // The frame of the menus is centred on the screen, whatever its shape.

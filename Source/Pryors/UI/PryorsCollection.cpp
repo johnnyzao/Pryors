@@ -140,7 +140,7 @@ struct FCollectionStage
         float X=92;
         const auto Add=[&](int32 Skin,const TCHAR* Name)
         {
-            const float W=PryorsDrumMenu::FPen::Width(Name,LookPx,PryorsType::EFace::Name);
+            const float W=PryorsMenuPen::FPen::Width(Name,LookPx,PryorsType::EFace::Name);
             Out.Add({Skin,Name,X,W});
             X+=W+34;
         };
@@ -494,7 +494,7 @@ void APryorsGallery::DragCollection(FVector2D Position,bool bHeld)
     S.Tilt=FMath::Clamp(S.Tilt+float(Delta.Y)*.295f,S.Tab==1 ? -16.f:-89.f,S.Tab==1 ? 30.f:89.f);
 }
 
-void APryorsGallery::PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D Cursor) const
+void APryorsGallery::PaintCollection(const PryorsMenuPen::FPen& Pen,FVector2D Cursor) const
 {
     using namespace CollectionView;
     const auto& S=*Collection;
@@ -520,7 +520,7 @@ void APryorsGallery::PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D C
     {
         const FString Name=Sections[I];
         Pen.Gothic(Tabs[I],50,20.5f,Name,S.Tab==I || Hot(Tabs[I],50,74)?Bone:Steel,138,true,true);
-        const float W=FMath::Min(138.f,PryorsDrumMenu::FPen::Width(Name,20.5f,PryorsType::EFace::Name));
+        const float W=FMath::Min(138.f,PryorsMenuPen::FPen::Width(Name,20.5f,PryorsType::EFace::Name));
         if (I==S.Tab) Stamp(Pen,EMark::Stroke,Tabs[I]-W*.5f-10,73,W+22,22,Bone);
     }
     Pen.Label(1168,50,20,FString::Printf(TEXT("%02d"),S.Row()+1),Bone,32,true,true);

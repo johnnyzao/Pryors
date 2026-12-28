@@ -33,7 +33,7 @@ with tempfile.TemporaryDirectory(prefix="weapon-shots-", dir=ROOT / "output") as
     for weapon in WEAPONS:
         for cue in ("Shot", "Empty"):
             source = ROOT / f"Assets/Equipment/Weapons/{weapon}/Audio/Chosen/{weapon}_{cue}.wav"
-            folder, name = f"/Game/Pryors/Equipment/Weapons/{weapon}", f"Shipyard_{weapon}_{cue}"
+            folder, name = f"/Game/Pryors/Equipment/Weapons/{weapon}", f"Weapon_{weapon}_{cue}"
             expected = pcm(source)
             if not VERIFY:
                 task = ue.AssetImportTask()

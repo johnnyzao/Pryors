@@ -1,5 +1,5 @@
 #include "PryorsStoreCase.h"
-#include "PryorsHaze.h"
+#include "PryorsPaper.h"
 #include "PryorsFonts.h"
 #include "PryorsInk.h"
 #include "PryorsText.h"
@@ -15,7 +15,7 @@
 namespace PryorsStoreCase
 {
 using namespace PryorsSC;
-using PryorsHaze::RGB;
+using PryorsPaper::RGB;
 using PryorsType::EFace;
 
 namespace

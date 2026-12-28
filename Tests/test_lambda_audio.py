@@ -14,7 +14,7 @@ import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT))
-from Assets.Weapons.Shipyard.Audio.Lambda import studio
+from Assets.Weapons.Shared.Audio.Lambda import studio
 sys.path.insert(0, str(ROOT / "Tools"))
 import echoes_audio as ecos
 

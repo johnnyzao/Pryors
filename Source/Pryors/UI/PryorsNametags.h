@@ -6,7 +6,7 @@
 class APlayerController;
 class APryorsCharacter;
 class APryorsPlayerState;
-namespace PryorsHUDCanvas { struct FHaze; }
+namespace PryorsHUDCanvas { struct FHUDShapes; }
 
 // Street stencil nametags over the other players (approved study: .runtime/previews/pryors-nametags-02).
 // Without aim each visible player shows a dot: green for a friend, red for any enemy, in the Bay too.
@@ -32,7 +32,7 @@ namespace PryorsNametags
     const TCHAR* VisionName(int32 Vision);
     extern const FColor FriendSwatches[4], EnemySwatches[4];
 
-    void Draw(const PryorsHUDCanvas::FHaze& B,APlayerController& PC,APryorsCharacter& Self);
+    void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsCharacter& Self);
     // Player names: 3 to 14 letters, numbers, _ or - (the same rule as Services/Guilds validAlias).
     enum : int32 { MinName=3, MaxName=14 };
     FString CleanName(const FString& Wanted,int32 PlayerId);

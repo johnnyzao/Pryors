@@ -1,5 +1,5 @@
 #include "PryorsStoreCase.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsProfile.h"
@@ -9,7 +9,7 @@
 namespace PryorsStoreCase
 {
 using namespace PryorsSC;
-using PryorsHaze::RGB;
+using PryorsPaper::RGB;
 
 const FSpot Spots[SpotCount]={
 #define STORE_SPOT(Name,X,Y,Z,RightX,RightY,RightZ,UpX,UpY,UpZ,Left,Top,Wide,High) \
@@ -436,9 +436,9 @@ namespace
         EAct Does=EAct::None;
         float Side=0;       // 0 starts at the place, .5 around it, 1 ends there
         bool bHold=false;
-        FLinearColor Colour=PryorsHaze::Ivory;
-        float KeyWide() const { return Key.IsEmpty() ? 0 : FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Key,KeyPx)+KeyPad*2); }
-        float Wide() const { return KeyWide()+(Action.IsEmpty() ? 0 : (Key.IsEmpty() ? 0 : KeyGap)+PryorsDrumMenu::FPen::Width(Action,ActionPx)); }
+        FLinearColor Colour=PryorsPaper::Ivory;
+        float KeyWide() const { return Key.IsEmpty() ? 0 : FMath::Max(KeyHigh,PryorsMenuPen::FPen::Width(Key,KeyPx)+KeyPad*2); }
+        float Wide() const { return KeyWide()+(Action.IsEmpty() ? 0 : (Key.IsEmpty() ? 0 : KeyGap)+PryorsMenuPen::FPen::Width(Action,ActionPx)); }
         float Left() const { return Place.X-Wide()*Side; }
     };
     TArray<FHint> Hints(const FCase& C)
@@ -449,7 +449,7 @@ namespace
         {
             Out.Add({FVector2D(X,Y),FCString::Strlen(Key)>1 ? Say(Key) : FString(Key),Action,Does,Side,bHold});
         };
-        const auto Tell=[&Out](double X,double Y,const FString& Text,float Side,FLinearColor Colour=PryorsHaze::Ivory)
+        const auto Tell=[&Out](double X,double Y,const FString& Text,float Side,FLinearColor Colour=PryorsPaper::Ivory)
         {
             Out.Add({FVector2D(X,Y),FString(),Text,EAct::None,Side,false,Colour});
         };
@@ -834,10 +834,10 @@ void MouseMove(FCase& C,FVector2D P)
 void MouseDown(FCase& C,FVector2D P)
 {
     C.Down=C.Last=P;
-    if (C.Back>.5f && PryorsHaze::In(P,PryorsMenu::Edge-12,BackMid-16,170,32)) { Act(C,EAct::Back); return; }
+    if (C.Back>.5f && PryorsPaper::In(P,PryorsMenu::Edge-12,BackMid-16,170,32)) { Act(C,EAct::Back); return; }
     if (C.bNaming) { EndName(C,false); return; }
     for (const FHint& Hint : Hints(C))
-        if (Hint.Does!=EAct::None && PryorsHaze::In(P,Hint.Left()-5,Hint.Place.Y-15,Hint.Wide()+10,30)) { Act(C,Hint.Does); return; }
+        if (Hint.Does!=EAct::None && PryorsPaper::In(P,Hint.Left()-5,Hint.Place.Y-15,Hint.Wide()+10,30)) { Act(C,Hint.Does); return; }
     if (C.At==EAt::Inspect) { C.bDrag=true; C.Spin=0; return; }
     if (C.At!=EAt::Main) return;
     FVector2D UV;
@@ -865,11 +865,11 @@ void Wheel(FCase& C,float Delta)
 
 int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
 {
-    using PryorsHaze::Ivory;
+    using PryorsPaper::Ivory;
     using PryorsInk::Bone;
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
-    const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+    const PryorsMenuPen::FPen Pen(G,Out,Layer,S,nullptr);
     const auto Put=[&](const FHint& Hint,float A)
     {
         float X=Hint.Left();

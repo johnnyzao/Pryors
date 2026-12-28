@@ -26,7 +26,7 @@ namespace
         return Row==PryorsMenu::Enter ? TEXT("Play") : Row==PryorsMenu::Phone ? TEXT("Ksum is calling") :
             Row==PryorsMenu::Settings ? TEXT("Settings") : TEXT("Quit");
     }
-    float ShortWide(int32 Row) { return PryorsDrumMenu::FPen::Width(ShortWord(Row),17,PryorsType::EFace::Name); }
+    float ShortWide(int32 Row) { return PryorsMenuPen::FPen::Width(ShortWord(Row),17,PryorsType::EFace::Name); }
     const FPrint* Photo(int32 Row)
     {
         for (const auto& Print : Prints) if (Print.Row==Row) return &Print;
@@ -88,7 +88,7 @@ int32 APryorsGallery::ShortHit(FVector2D At) const
             const FVector2D Centre(Area.GetCenter());
             Local=Centre+(At-Centre).GetRotated(-P->Angle);
         }
-        if (PryorsHaze::In(Local,Area.Min.X,Area.Min.Y,Area.Max.X-Area.Min.X,Area.Max.Y-Area.Min.Y)) return Row;
+        if (PryorsPaper::In(Local,Area.Min.X,Area.Min.Y,Area.Max.X-Area.Min.X,Area.Max.Y-Area.Min.Y)) return Row;
     }
     return INDEX_NONE;
 }
@@ -116,10 +116,10 @@ void APryorsGallery::SettleMenu()
     else if (MenuRow>=PryorsMenu::Count) MenuRow=PryorsMenu::Map;
 }
 
-void APryorsGallery::PaintShortMenu(const PryorsDrumMenu::FPen& Pen,float A,float Drop) const
+void APryorsGallery::PaintShortMenu(const PryorsMenuPen::FPen& Pen,float A,float Drop) const
 {
     using namespace PryorsMenu;
-    using PryorsHaze::RGB;
+    using PryorsPaper::RGB;
     using PryorsInk::Stamp;
     using PryorsInk::EMark;
     const auto Bone=PryorsInk::Bone.CopyWithNewOpacity(A);
@@ -153,7 +153,7 @@ void APryorsGallery::PaintShortMenu(const PryorsDrumMenu::FPen& Pen,float A,floa
             const auto Geo=Pen.G.MakeChild(FVector2f(W,H)*Pen.S,
                 FSlateLayoutTransform(Pen.Origin+FVector2f(X+(P->W-W)*.5f,Y+(P->H-H)*.5f-Drop-(bOn ? 8.f : 0.f))*Pen.S),
                 FSlateRenderTransform(FQuat2f(FMath::DegreesToRadians(P->Angle))),FVector2f(.5f,.5f));
-            PryorsHaze::FPaper Paper(Geo,Pen.Out,Pen.L,Pen.S,nullptr);
+            PryorsPaper::FPaper Paper(Geo,Pen.Out,Pen.L,Pen.S,nullptr);
             Paper.Origin=FVector2f::ZeroVector;
             for (int32 I=1;I<=5;++I) Paper.Box(2-I,5-I,W+2*I,H+2*I,Fade(0x040608,.12f),I);
             Paper.Box(0,0,W,H,bOn ? Bone : Fade(0x15120F));

@@ -8,8 +8,8 @@ from pathlib import Path
 import unreal as ue
 
 
-SOURCE = Path(__file__).resolve().parents[1] / "Assets/Weapons/Shipyard/Art" / "Accessories"
-DESTINATION = "/Game/Pryors/Shipyard/Accessories"
+SOURCE = Path(__file__).resolve().parents[1] / "Assets/Weapons/Shared/Art" / "Accessories"
+DESTINATION = "/Game/Pryors/Equipment/Weapons/Shared/Accessories"
 PALETTE_BASE = "/Game/Pryors/Art/Palette/M_Clay"
 MESHES = {
     "buoy": "Buoy",

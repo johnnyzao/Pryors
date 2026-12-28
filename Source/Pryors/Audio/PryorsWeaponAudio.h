@@ -12,7 +12,7 @@ namespace PryorsWeaponAudio
     inline constexpr const TCHAR* PumpCycle=TEXT("/Game/Pryors/Audio/ReloadContacts/Reload_R880_Pump.Reload_R880_Pump");
 
     // The AWX's bolt between shots: back and closed. Its instant 0 is PryorsBolt::ShotCue.
-    inline constexpr const TCHAR* BoltCycle=TEXT("/Game/Pryors/Equipment/Weapons/AWX/Shipyard_AWX_BoltCycle.Shipyard_AWX_BoltCycle");
+    inline constexpr const TCHAR* BoltCycle=TEXT("/Game/Pryors/Equipment/Weapons/AWX/Weapon_AWX_BoltCycle.Weapon_AWX_BoltCycle");
 
     // How far someone else's shot is heard, and seen by the visual sound option. Pawns leave the network at the same 150 m.
     inline constexpr float ShotReach=15000.f,SilencedReach=7500.f;

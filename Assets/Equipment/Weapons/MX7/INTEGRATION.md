@@ -4,7 +4,7 @@
 
 Apply only when the orchestrator gives the turn (after the KA47). None of this was edited in `Source/` or `Content/`.
 
-## 1. `Source/Pryors/Gameplay/Equipment/PryorsShipyard.h` (line 41)
+## 1. `Source/Pryors/Gameplay/Equipment/PryorsWeaponDesigns.h` (line 41)
 
 Today:
 ```cpp
@@ -15,13 +15,13 @@ New, **option A: with the approved files** (the player has to authorise the use 
         // MX7: the pivot is the palm on the grip, so the model needs no centring offset.
         {TEXT("MX7"),TEXT("MX7"),TEXT("Petrol blue"),TEXT("mint"),.72f,.13f,19,{0,0,0},{-1,-2.9,7},
             TEXT("/Game/Pryors/Equipment/Weapons/MX7/SM_MX7"),
-            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Shipyard_MX7_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Shipyard_MX7_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Weapon_MX7_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/MX7/Weapon_MX7_Empty")},
 ```
 - `ShotGain` stays 1.f (the MK4A tuning of 1.41 does not carry over here without the player's order).
 - The «Petrol blue» finish stays (the new model is light alloy and black; changing the name requires a pt-PT entry and `Tests/languages.py`, only with approval).
 
-**Option B: without `Mesh`/`Shot`/`Dry`:** only `Centre {0,0,0}` and `Tag {-1,-2.9,7}`; the new model then has to go in at the Shipyard path (`/Game/Pryors/Shipyard/SM_MX7`), the shot is still Estalo and the empty stays silent.
+**Option B: without `Mesh`/`Shot`/`Dry`:** only `Centre {0,0,0}` and `Tag {-1,-2.9,7}`; the new model then has to go in at the Shipyard path (`/Game/Pryors/Equipment/Weapons/Shared/SM_MX7`), the shot is still Estalo and the empty stays silent.
 
 ## 2. Assets to import (option A)
 
@@ -29,8 +29,8 @@ New, **option A: with the approved files** (the player has to authorise the use 
 | --- | --- |
 | `SM_MX7.fbx` + `Textures/` (connect `T_MX7_MetalRough.png` by hand: R=AO?, G=roughness, B=metal, see §2 of the HANDOFF) | `/Game/Pryors/Equipment/Weapons/MX7/SM_MX7` |
 | Reload parts (`SM_MX7_Parts.fbx`: body and magazine) with the suffixes that `ReloadPath()` uses — **confirm the suffixes with the MK4A/KA47 import** (`Tools/import_equipment.py`) | `/Game/Pryors/Equipment/Weapons/MX7/SM_MX7<sufixo>` |
-| `Audio/shot_bolt.wav` | `.../MX7/Shipyard_MX7_Shot` |
-| `Audio/empty_direct.wav` | `.../MX7/Shipyard_MX7_Empty` |
+| `Audio/shot_bolt.wav` | `.../MX7/Weapon_MX7_Shot` |
+| `Audio/empty_direct.wav` | `.../MX7/Weapon_MX7_Empty` |
 
 Check the sample by sample match of the imported WAVs. Reload: Direto 06 `07-MX7.wav`, already in the game, no changes. Do not run the model through `export_shipyard.py`.
 

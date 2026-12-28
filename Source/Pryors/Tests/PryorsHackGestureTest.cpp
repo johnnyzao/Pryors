@@ -140,7 +140,7 @@ bool FPryorsHackGestureTest::RunTest(const FString&)
         Wait(.3);
         FAssetCompilingManager::Get().FinishAllCompilation();
         if (!TestNotNull(TEXT("Driver mesh"),Body->GetSkeletalMeshAsset())) break;
-        const FString Path=Shipyard::Designs[Runner->DesignIndex()].MeshPath();
+        const FString Path=WeaponDesigns::Designs[Runner->DesignIndex()].MeshPath();
         UStaticMeshComponent* Gun=nullptr;
         TInlineComponentArray<UStaticMeshComponent*> Parts(Runner);
         for (auto* Part : Parts) if (Part->GetStaticMesh() && Path.StartsWith(Part->GetStaticMesh()->GetPackage()->GetName())) Gun=Part;

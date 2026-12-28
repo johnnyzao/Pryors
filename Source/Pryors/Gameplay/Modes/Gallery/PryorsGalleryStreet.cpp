@@ -1,6 +1,6 @@
 #include "PryorsGallery.h"
 #include "PryorsFitting.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsStreet.h"
 #include "PryorsRavenPaint.h"
 #include "PryorsRavenScars.h"
@@ -867,14 +867,14 @@ bool APryorsGallery::StreetKey(FKey Key)
 int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer) const
 {
     using namespace StreetPage;
-    using PryorsHaze::RGB;
+    using PryorsPaper::RGB;
     const auto Size=G.GetLocalSize();
-    const PryorsDrumMenu::FPen D(G,Out,Layer,FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.))),nullptr);
+    const PryorsMenuPen::FPen D(G,Out,Layer,FMath::Max(.01f,float(FMath::Min(Size.X/1280.,Size.Y/720.))),nullptr);
     const float Ex=D.Origin.X/D.S,Ey=D.Origin.Y/D.S;
-    const FLinearColor Gold=PryorsDrumMenu::Gold,White=FLinearColor::White,GoldInk=RGB(0x0F0D0C),Dark=RGB(0x0B0F16,.88f),
+    const FLinearColor Gold=PryorsMenuPen::Gold,White=FLinearColor::White,GoldInk=RGB(0x0F0D0C),Dark=RGB(0x0B0F16,.88f),
         Raised=RGB(0x1D2430,.94f),Soft=RGB(0xCFD5DC),Quiet=RGB(0xC6CFD9);
     constexpr auto LabelFace=PryorsType::EFace::Label;
-    const auto Hot=[&](float X,float Y,float Wide,float High){ return PryorsHaze::In(HoverPos,X,Y,Wide,High); };
+    const auto Hot=[&](float X,float Y,float Wide,float High){ return PryorsPaper::In(HoverPos,X,Y,Wide,High); };
     const auto Measure=FSlateApplication::Get().GetRenderer()->GetFontMeasureService();
     const auto Capitals=[](const FString& Source){ return PryorsType::Upper(PryorsText::Show(Source)); };
     // Condensed face, Px high. Align is 0 from the left, .5 centred and 1 to the right of X. Returns the width.
@@ -903,13 +903,13 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
 
     const int32 Section=P.StreetSection;
     const bool bRaven=IsRaven(P.Street);
-    const float Arrived=P.WardrobeSet ? PryorsDrumMenu::Smooth(P.WardrobeSet->Arrival(),.72f,1.f) : 1.f;
+    const float Arrived=P.WardrobeSet ? PryorsMenuPen::Smooth(P.WardrobeSet->Arrival(),.72f,1.f) : 1.f;
     D.Shade(-Ex,-Ey,384+Ex,720+2*Ey,RGB(0x060A12,.72f),RGB(0x060A12,0),true);
     D.Shade(-Ex,-Ey,1280+2*Ex,173+Ey,RGB(0x060A12,.66f),RGB(0x060A12,0));
 
     // The names go on the white strip of the photographs and on the tape of the palettes. The chosen ones are ringed in white.
     const FPage Page=P.bStreetPair ? FPage() : PageOf(Section,P.Street,P.StreetPieces,P.StreetArea);
-    const float Near=Arrived*(1-PryorsDrumMenu::Smooth(float(FMath::Abs(1-P.Zoom)),.04f,.10f));
+    const float Near=Arrived*(1-PryorsMenuPen::Smooth(float(FMath::Abs(1-P.Zoom)),.04f,.10f));
     const auto Along=[&](FVector2D From,FVector2D To,float Px,const FString& Text,FLinearColor Colour)
     {
         const FVector2D Middle=(From+To)*.5;
@@ -960,7 +960,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
     {
         if (!P.WardrobeSet) return;
         const float Age=P.WardrobeSet->Age();
-        const float Black=FMath::Max(1-PryorsDrumMenu::Smooth(Age,.05f,.4f),P.StreetCut>=0 ? 1-PryorsDrumMenu::Smooth(Age-P.StreetCut,.03f,.34f) : 0.f);
+        const float Black=FMath::Max(1-PryorsMenuPen::Smooth(Age,.05f,.4f),P.StreetCut>=0 ? 1-PryorsMenuPen::Smooth(Age-P.StreetCut,.03f,.34f) : 0.f);
         if (Black>.005f) D.Box(-Ex,-Ey,1280+2*Ex,720+2*Ey,FLinearColor(0,0,0,Black));
     };
     if (P.bStreetPair && P.WardrobeSet)
@@ -985,8 +985,8 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
         {
             const FVector2f Centre=Arc[12];
             D.Line(MoveTemp(Arc),Gold,3.f);
-            const float Wide=PryorsDrumMenu::FPen::Width(TEXT("Enter"),14.3f/PryorsType::Fit(LabelFace));
-            const float More=PryorsDrumMenu::FPen::Width(PryorsText::Show(TEXT("Customize")),14.25f/PryorsType::Fit(LabelFace));
+            const float Wide=PryorsMenuPen::FPen::Width(TEXT("Enter"),14.3f/PryorsType::Fit(LabelFace));
+            const float More=PryorsMenuPen::FPen::Width(PryorsText::Show(TEXT("Customize")),14.25f/PryorsType::Fit(LabelFace));
             Key(Centre.X-(Wide+7+More)*.5f,FMath::Min(Centre.Y+47,Bottom+22),TEXT("Enter"),TEXT("Customize"),true);
         }
         Key(Left,Bottom,TEXT("Esc"),TEXT("Back"),Hot(Left-8,Bottom-16,110,32));
@@ -1028,7 +1028,7 @@ int32 UPryorsGalleryUI::PaintStreet(const APryorsGallery& P,const FGeometry& G,F
         const float Y=IconY+I*IconStep;
         if (Pages[I]==Section || !Hot(Left,Y,IconSide,IconSide)) continue;
         const FString Name=Capitals(Names[Pages[I]]);
-        const float Wide=PryorsDrumMenu::FPen::Width(Name,15.2f/PryorsType::Fit(LabelFace));
+        const float Wide=PryorsMenuPen::FPen::Width(Name,15.2f/PryorsType::Fit(LabelFace));
         D.Box(Left+IconSide+7,Y+8,Wide+20,28,RGB(0x0B0F16,.96f));
         Say(Left+IconSide+17,Y+22,15.2f,Name,White);
     }
@@ -1073,7 +1073,7 @@ void UPryorsGalleryUI::StreetPoint(APryorsGallery& P)
 bool UPryorsGalleryUI::StreetClick(APryorsGallery& P,FVector2D V)
 {
     using namespace StreetPage;
-    const auto Hit=[&](float X,float Y,float Wide,float High){ return PryorsHaze::In(V,X,Y,Wide,High); };
+    const auto Hit=[&](float X,float Y,float Wide,float High){ return PryorsPaper::In(V,X,Y,Wide,High); };
     const auto Press=[&](FKey Key){ P.Action(Key); return true; };
     const int32 Section=P.StreetSection;
     if (Hit(Left-8,Bottom-16,110,32)) return Press(EKeys::Escape);

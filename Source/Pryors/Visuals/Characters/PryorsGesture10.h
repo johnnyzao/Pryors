@@ -1,6 +1,6 @@
 #pragma once
 #include "CoreMinimal.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 
 // The body runs one as a visual clock. The server runs its own (APryorsCharacter::DrawClock) to hold the shot
 // until the weapon is out. The inventory remains authoritative even during a reversal.
@@ -33,7 +33,7 @@ struct FPryorsGesture10
     };
     FEase Still, Fast, RunClock;
     bool Active() const { return Moving || Release>0; }
-    bool Small() const { return Shipyard::IsPistol(Model); }
+    bool Small() const { return WeaponDesigns::IsPistol(Model); }
     double Gesture() const { return Small() ? .4816 : .56; }
     // The live rig owns the transition to aim. The inventory clock ends at carry.
     double Duration() const { return Gesture(); }

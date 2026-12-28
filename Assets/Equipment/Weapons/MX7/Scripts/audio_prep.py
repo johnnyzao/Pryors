@@ -2,7 +2,7 @@ import sys, json, shutil, wave, base64
 from pathlib import Path
 import numpy as np, pyloudnorm as pyln
 root=Path(sys.argv[1]); out=Path(sys.argv[2]); (out/'som').mkdir(parents=True,exist_ok=True)
-M=root/'Assets/Weapons/Shipyard/Audio/Lambda/Mastered'
+M=root/'Assets/Weapons/Shared/Audio/Lambda/Mastered'
 src={
  'recarga_direto06.wav': root/'output/MX7-1218/ref/07-MX7.wav',
  'disparo_anterior_a.wav': M/'Lambda0_shot5_0.wav','disparo_anterior_b.wav': M/'Lambda0_shot5_1.wav',

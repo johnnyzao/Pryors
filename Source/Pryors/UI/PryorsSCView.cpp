@@ -19,8 +19,8 @@ namespace PryorsSCView
     int32 DesignFor(int32 Id)
     {
         if (Id>=0 && Id<PryorsSC::CosmeticCount)
-            for (int32 I=0;I<Shipyard::Count;++I)
-                if (FCString::Strcmp(Shipyard::Designs[I].Name,PryorsSC::Products()[Id].Weapon)==0) return I;
+            for (int32 I=0;I<WeaponDesigns::Count;++I)
+                if (FCString::Strcmp(WeaponDesigns::Designs[I].Name,PryorsSC::Products()[Id].Weapon)==0) return I;
         return INDEX_NONE;
     }
 
@@ -36,7 +36,7 @@ namespace PryorsSCView
         if (!Mesh.GetStaticMesh() || !Mesh.GetNumMaterials()) return;
         auto* Base=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/M_TideFinish.M_TideFinish"));
         if (!Base) return;
-        const TCHAR* Weapon=Shipyard::IdForName(PryorsSC::Products()[Id].Weapon);
+        const TCHAR* Weapon=WeaponDesigns::IdForName(PryorsSC::Products()[Id].Weapon);
         auto* Paint=UMaterialInstanceDynamic::Create(Base,&Mesh);
         for (const TCHAR* Map:{TEXT("BaseColor"),TEXT("Normal"),TEXT("RM")})
         {
@@ -101,7 +101,7 @@ namespace
             {
                 const int32 Design=DesignFor(Id);
                 if (Design==INDEX_NONE) return nullptr;
-                auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Shipyard::Designs[Design].MeshPath());
+                auto* Mesh=LoadObject<UStaticMesh>(nullptr,*WeaponDesigns::Designs[Design].MeshPath());
                 if (!Mesh) return nullptr;
                 Model->EmptyOverrideMaterials();
                 Model->SetStaticMesh(Mesh);
@@ -225,13 +225,13 @@ bool OpenSeasonSelected(int32 Design)
 {
     bool bSelected=false;
     return HasOpenSeason(Design) && GConfig && !GGameUserSettingsIni.IsEmpty() &&
-        GConfig->GetBool(TEXT("Pryors.OpenSeason"),Shipyard::Designs[Design].Id,bSelected,GGameUserSettingsIni) && bSelected;
+        GConfig->GetBool(TEXT("Pryors.OpenSeason"),WeaponDesigns::Designs[Design].Id,bSelected,GGameUserSettingsIni) && bSelected;
 }
 
 bool ApplyOpenSeason(UStaticMeshComponent& Mesh,int32 Design)
 {
     if (!HasOpenSeason(Design) || !Mesh.GetStaticMesh()) return false;
-    const TCHAR* Id=Shipyard::Designs[Design].Id;
+    const TCHAR* Id=WeaponDesigns::Designs[Design].Id;
     const FString Path=FString::Printf(TEXT("/Game/Pryors/Equipment/Weapons/%s/OpenSeason/M_%s_OpenSeason.M_%s_OpenSeason"),Id,Id,Id);
     auto* Paint=LoadObject<UMaterialInterface>(nullptr,*Path);
     if (!Paint) return false;
@@ -244,7 +244,7 @@ void SelectOpenSeason(UStaticMeshComponent& Mesh,int32 Design,bool bWear)
     if (!HasOpenSeason(Design) || !GConfig || GGameUserSettingsIni.IsEmpty()) return;
     if (bWear && !ApplyOpenSeason(Mesh,Design)) return;
     if (!bWear) Mesh.EmptyOverrideMaterials();
-    GConfig->SetBool(TEXT("Pryors.OpenSeason"),Shipyard::Designs[Design].Id,bWear,GGameUserSettingsIni);
+    GConfig->SetBool(TEXT("Pryors.OpenSeason"),WeaponDesigns::Designs[Design].Id,bWear,GGameUserSettingsIni);
     GConfig->Flush(false,GGameUserSettingsIni);
 }
 

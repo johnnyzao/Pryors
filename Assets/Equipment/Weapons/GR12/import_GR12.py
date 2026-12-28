@@ -7,8 +7,8 @@ Add -GR12Verify to only verify and -GR12Material to only redo the material.
 
 - /Game/Pryors/Equipment/Weapons/GR12/: SM_GR12 (whole weapon), SM_GR12_Fixed, SM_GR12_Piece
   and SM_GR12_Handle (reload), with Nanite, M_GR12 (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures.
-- Shipyard_GR12_Shot, _Empty, _Reload and _ReloadEmpty: the Direto proposal, approved by the player on 18-12-2026.
-  The Shipyard_ prefix puts them on the weapon volume channel.
+- Weapon_GR12_Shot, _Empty, _Reload and _ReloadEmpty: the Direto proposal, approved by the player on 18-12-2026.
+  The Weapon_ prefix puts them on the weapon volume channel.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -24,10 +24,10 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-gr12verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, f'Shipyard_GR12_{name}'): HERE / f'Audio/Proposals/Direct/GR12_{wav}.wav'
+    (FOLDER, f'Weapon_GR12_{name}'): HERE / f'Audio/Proposals/Direct/GR12_{wav}.wav'
     for name, wav in (('Reload', 'reload'), ('ReloadEmpty', 'reload_empty'))
 }
-SOUNDS |= {(FOLDER, f'Shipyard_GR12_{name}'): HERE / f'Audio/Chosen/GR12_{name}.wav' for name in ('Shot', 'Empty')}
+SOUNDS |= {(FOLDER, f'Weapon_GR12_{name}'): HERE / f'Audio/Chosen/GR12_{name}.wav' for name in ('Shot', 'Empty')}
 
 
 def ingest(file, destination, name, options=None):

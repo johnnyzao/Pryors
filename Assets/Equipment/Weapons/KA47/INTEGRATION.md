@@ -7,11 +7,11 @@ Updated after the MK4A finished: the minimal patch is the **KA47 row (1)**, the 
 
 1. `blender -b Assets/Equipment/Weapons/KA47/KA47.blend --python Assets/Equipment/Weapons/KA47/export_unreal.py`. Already run: `Unreal/` holds the files `SM_KA47.fbx` (15 141 triangles), `SM_KA47_Fixed.fbx` (12 547), `SM_KA47_Piece.fbx` (2 594) and `T_KA47_{BaseColor,Normal,RM}.png`.
 2. Run `UnrealEditor-Cmd.exe Pryors.uproject -run=pythonscript -script=Assets/Equipment/Weapons/KA47/import_KA47.py -NullRHI -unattended -nosplash -nop4 -NoSound -NoLiveCoding -NoAnalytics '-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`.
-   It creates `/Game/Pryors/Equipment/Weapons/KA47/` with SM_KA47, SM_KA47_Fixed, SM_KA47_Piece, M_KA47, M_KA47_SteelDark, the three textures, Shipyard_KA47_Shot and Shipyard_KA47_Empty.
+   It creates `/Game/Pryors/Equipment/Weapons/KA47/` with SM_KA47, SM_KA47_Fixed, SM_KA47_Piece, M_KA47, M_KA47_SteelDark, the three textures, Weapon_KA47_Shot and Weapon_KA47_Empty.
    It checks the PCM (±1) of each sound and confirms that `Pulp_reload4` is the `06-KA47.wav` from Direto 06. Expect to see `KA47_IMPORT PASS`, `KA47_MESH` with X from −27.1 to 60.9 and `KA47_PCM` three times.
 3. The commandlet cannot run with the game open on the same project: close only the instances I open.
 
-## 1. `Source/Pryors/Gameplay/Equipment/PryorsShipyard.h` · KA47 row in `Designs[]`
+## 1. `Source/Pryors/Gameplay/Equipment/PryorsWeaponDesigns.h` · KA47 row in `Designs[]`
 
 Before:
 ```cpp
@@ -22,8 +22,8 @@ After. On 18/12/2026, the player authorised in this session that the KA47 row us
         // KA47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("KA47"),TEXT("KA47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-4.2,9},
             TEXT("/Game/Pryors/Equipment/Weapons/KA47/SM_KA47"),
-            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Shot"),1.f,
-            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Empty")},
+            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Weapon_KA47_Shot"),1.f,
+            TEXT("/Game/Pryors/Equipment/Weapons/KA47/Weapon_KA47_Empty")},
 ```
 - **Centre {1,0,0}:** comes from the anatomical trial (see `HANDOFF.md`). `ModelGrip` puts the origin of the mesh at socket + R·Centre.
 - **Tag {7,−4.2,9}:** the charm stays in the same place in relation to the hand as on the KA47, because the old Centre + Tag (8, −4.2, 9) minus the new Centre gives this value. It sits 2 cm to the side of the receiver. Confirm in the TestZone.

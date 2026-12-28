@@ -7,7 +7,7 @@ class APryorsGameState;
 class APryorsPlayerController;
 class APryorsCharacter;
 class APryorsCar;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsHUDCanvas { struct FHUDText; }
 
 // Local Doca 09. The game state owns every run, including autonomous visits.
 struct FPryorsBlock
@@ -79,7 +79,7 @@ struct FPryorsBlock
     void ReportCrime(UWorld* World);
     void GoToTargets(APryorsPlayerController& PC);
     bool Input(APryorsPlayerController& PC,const FKey& Key);
-    void Draw(const PryorsHUDCanvas::FClay& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
+    void Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
               const APryorsGameState& GS,float Width,float Height) const;
     bool Aboard(FVector P) const
     {

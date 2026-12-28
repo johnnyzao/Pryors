@@ -223,7 +223,7 @@ bool PryorsMaps::Offers(const UWorld* World,int32 Mission)
 
 const PryorsMaps::FChart& PryorsMaps::Chart(const UWorld* World)
 {
-    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Pryors/Art/Clay/HUD/PortoGaiaChart.PortoGaiaChart"),TEXT("/Game/Pryors/Art/Clay/HUD/PortoGaiaMini.PortoGaiaMini")};
-    static const FChart Marina{113000,69100,21900,TEXT("/Game/Pryors/Art/Clay/HUD/MarinaChart.MarinaChart"),TEXT("/Game/Pryors/Art/Clay/HUD/MarinaMini.MarinaMini")};
+    static const FChart Twin{128000,-15000,34600,TEXT("/Game/Pryors/Art/HUD/PortoGaiaChart.PortoGaiaChart"),TEXT("/Game/Pryors/Art/HUD/PortoGaiaMini.PortoGaiaMini")};
+    static const FChart Marina{113000,69100,21900,TEXT("/Game/Pryors/Art/HUD/MarinaChart.MarinaChart"),TEXT("/Game/Pryors/Art/HUD/MarinaMini.MarinaMini")};
     return IsMarina(World) ? Marina : Twin;
 }

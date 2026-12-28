@@ -2,7 +2,7 @@
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsCaldera.h"
 #include "PryorsCar.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsShapes.h"
 #include "PryorsTrade.h"
 #include "Async/Async.h"
@@ -274,7 +274,7 @@ namespace PryorsStudio
             float Turn(const FVector& Extent) const
             {
                 if (Subject.Kind==FSubject::Car) return 38;
-                if (Subject.Path.Contains(TEXT("/Shipyard/"))) return -62;
+                if (Subject.Path.Contains(TEXT("/Weapons/Shared/"))) return -62;
                 // Printed or dished on one side only, modelled facing away from the camera.
                 if (Subject.Path.Contains(TEXT("Note"))) return 118;
                 if (Cast<USkeletalMesh>(FSoftObjectPath(Subject.Path).ResolveObject())) return 66;
@@ -460,8 +460,8 @@ namespace PryorsStudio
 
     FSubject Weapon(int32 Design)
     {
-        if (Design<0 || Design>=Shipyard::Count) return {};
-        const TCHAR* Id=Shipyard::Designs[Design].Id;
+        if (Design<0 || Design>=WeaponDesigns::Count) return {};
+        const TCHAR* Id=WeaponDesigns::Designs[Design].Id;
         return Card(FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_%s.T_Hotbar_%s"),Id,Id));
     }
 

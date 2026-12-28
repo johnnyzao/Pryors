@@ -557,10 +557,10 @@ namespace
         {{1.7,-.5,2.6},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
         {{.9,.2,2.1},15.,{7.3,3.2},{{-5.,3.},{-22.,13.},{-13.,-11.}}}, // VX-9
         {{0.,0.,0.},8.,{4.5,1.9},{}}}; // DesertHawk
-    static_assert(UE_ARRAY_COUNT(FiringFits)==Shipyard::StandardCount);
+    static_assert(UE_ARRAY_COUNT(FiringFits)==WeaponDesigns::StandardCount);
     // Trigger faces on the frozen trial meshes, X and Z in game cm.
     constexpr double TrialTriggers[][2]={{6.38,1.},{6.54,2.},{6.77,5.5},{8.16,3.8}};
-    static_assert(UE_ARRAY_COUNT(TrialTriggers)+Shipyard::StandardCount==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(TrialTriggers)+WeaponDesigns::StandardCount==WeaponDesigns::Count);
 }
 
 void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FTransform& Weapon,int32 Design,double Weight,bool bRight)
@@ -576,7 +576,7 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
     const int32 Profile=PryorsTrialFit::HandProfile(Design);
     const FFiringFit* Fit=Profile>=0 && Profile<UE_ARRAY_COUNT(FiringFits) ? &FiringFits[Profile] : nullptr;
     double Swing=-11., Rise=Fit ? Fit->Rise : 10., Out=-3.;
-    if (Shipyard::IsPistol(Design)) { Swing=-20.; Out=0.; }  // Two hands share a pistol's grip.
+    if (WeaponDesigns::IsPistol(Design)) { Swing=-20.; Out=0.; }  // Two hands share a pistol's grip.
     if (Design==2) { Swing=-16.; Out=0.; }              // The R-880's stock has no pistol grip.
 #if !UE_BUILD_SHIPPING
     // -FiringArm="Swing Rise Out" while tuning.
@@ -619,7 +619,7 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
         TurnBranch(Pose,Ref,Bone,FQuat::Slerp(FQuat::Identity,FQuat::FindBetweenNormals(From.GetSafeNormal(),To.GetSafeNormal()),W));
     };
     const auto Tip=[&]{ const FVector End=Pose[Third].GetLocation(); return End+(End-Pose[Second].GetLocation()).GetSafeNormal()*Pad; };
-    const double* Trigger=Shipyard::IsTrial(Design) ? TrialTriggers[Design-Shipyard::StandardCount] : Fit->Trigger;
+    const double* Trigger=WeaponDesigns::IsTrial(Design) ? TrialTriggers[Design-WeaponDesigns::StandardCount] : Fit->Trigger;
     const FVector Root=Pose[Index].GetLocation(), Goal=Weapon.TransformPosition(FVector(Trigger[0]+Thick,-.1*Side,Trigger[1]));
     const double A=FVector::Dist(Root,Pose[Second].GetLocation()), B=FVector::Dist(Pose[Second].GetLocation(),Tip());
     const FVector Line=(Goal-Root).GetSafeNormal();
@@ -951,7 +951,7 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
         if (const int32 Collar=Find(TEXT("clavicle")); !Row.Support && Raised>0. && Pose.IsValidIndex(Collar))
             TurnBranch(Pose,Ref,Collar,FQuat(Weapon.GetRotation().GetAxisZ(),FMath::DegreesToRadians(FMath::Lerp(V[30],V[31],Low)*Raised*W*Side)));
         const FVector Target=FMath::Lerp(From,Goal,W), Line=(Target-Pose[Top].GetLocation()).GetSafeNormal();
-        if (Row.Support || !Shipyard::IsPistol(Design))
+        if (Row.Support || !WeaponDesigns::IsPistol(Design))
         {
             // Crouched, the leaning chest leaves the clip's elbow pointing into the weapon. It hangs from the weapon's
             // own down instead, V[33] degrees outwards: the support arm in every stance, the firing arm only crouched. A
@@ -968,7 +968,7 @@ void PryorsSupportGrip::Own(TArrayView<FTransform> Pose,const FReferenceSkeleton
         }
         Reach(Pose,Ref,Top,Mid,Hand,Target,Swing);
         TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
-        if (const double Follow=Row.Support ? W : Shipyard::IsPistol(Design) ? 0. : W*Low*Raised; Follow>0.)
+        if (const double Follow=Row.Support ? W : WeaponDesigns::IsPistol(Design) ? 0. : W*Low*Raised; Follow>0.)
         {
             // The forearm rolls with its hand. Left a quarter turn behind, the wrist had two equal ways back into its
             // range and each stride took the other one, weapon included.

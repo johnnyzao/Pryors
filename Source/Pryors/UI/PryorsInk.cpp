@@ -52,7 +52,7 @@ namespace PryorsInk
 
     void Warm() { for (int32 I=0;I<UE_ARRAY_COUNT(MarkNames);++I) MarkArt(EMark(I)); }
 
-    void Stamp(const PryorsHaze::FPaper& Paper,EMark Mark,float X,float Y,float W,float H,FLinearColor Color,float Across,float Down)
+    void Stamp(const PryorsPaper::FPaper& Paper,EMark Mark,float X,float Y,float W,float H,FLinearColor Color,float Across,float Down)
     {
         Across=FMath::Clamp(Across,0.f,1.f);
         Down=FMath::Clamp(Down,0.f,1.f);
@@ -62,7 +62,7 @@ namespace PryorsInk
         FSlateDrawElement::MakeBox(Paper.Out,++Paper.L,Paper.At(X,Y,W*Across,H*Down),&Brush,ESlateDrawEffect::None,Color);
     }
 
-    void Logo(const PryorsHaze::FPaper& Paper,float X,float Bottom,float W,float Alpha)
+    void Logo(const PryorsPaper::FPaper& Paper,float X,float Bottom,float W,float Alpha)
     {
         const float H=W*LogoRatio;
         Stamp(Paper,EMark::Logo,X,Bottom-H,W,H,FLinearColor(1,1,1,Alpha));

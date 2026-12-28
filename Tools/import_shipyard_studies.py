@@ -15,7 +15,7 @@ import unreal as ue
 PROJECT_ROOT = Path(__file__).resolve().parents[1]
 SOURCE = Path(os.environ.get(
     "PRYORS_SHIPYARD_STUDIES_SRC",
-    PROJECT_ROOT / "Assets/Weapons/Shipyard/Audio" / "StudiesFPS" / "Exports",
+    PROJECT_ROOT / "Assets/Weapons/Shared/Audio" / "StudiesFPS" / "Exports",
 ))
 DESTINATION = "/Game/Pryors/Audio"
 NAME_PATTERN = re.compile(

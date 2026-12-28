@@ -3,7 +3,7 @@
 #include "PryorsGameMode.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsRules.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsTestTown.h"
 #include "PryorsCedarEstate.h"
 #include "PryorsTownLootRules.h"
@@ -16,7 +16,7 @@ namespace PryorsTownLoot
 {
     static_assert(Bag1==PryorsTrade::Duffel1 && Vest1==PryorsTrade::Harbor && RepairKit==PryorsTrade::RepairKit &&
         MedicKit==PryorsTrade::MedicKit && Pills==PryorsTrade::Pills && Regenerator==PryorsTrade::Regenerator);
-    static_assert(MK4A==PryorsFieldGrid::WeaponBase && DesertHawk==MK4A+Shipyard::StandardCount-1);
+    static_assert(MK4A==PryorsFieldGrid::WeaponBase && DesertHawk==MK4A+WeaponDesigns::StandardCount-1);
     static_assert(Silk==PryorsFieldGrid::Silk && Watch==PryorsFieldGrid::Watch && Cash==PryorsFieldGrid::Cash);
     static_assert(Mist==PryorsFieldGrid::UtilityBase+Caldera::Mist && Shock==PryorsFieldGrid::UtilityBase+Caldera::Shock &&
         Light==PryorsFieldGrid::UtilityBase+Caldera::Light && Gas==PryorsFieldGrid::UtilityBase+Caldera::Gas);

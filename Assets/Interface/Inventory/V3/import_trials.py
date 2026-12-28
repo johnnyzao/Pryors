@@ -5,7 +5,7 @@ import struct
 import unreal as ue
 
 ROOT = Path(__file__).resolve().parent
-DEST = "/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive"
+DEST = "/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive"
 NAMES = tuple("T_Weapon_" + model + "_Trial" for model in ("R38", "T45", "LB6", "G200"))
 SETTINGS = {
     "compression_settings": ue.TextureCompressionSettings.TC_EDITOR_ICON,

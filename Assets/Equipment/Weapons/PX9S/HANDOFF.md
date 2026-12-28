@@ -122,8 +122,8 @@ When importing, check again the sample by sample match with these WAVs. The appr
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Slot 1: Centre {0,0,0} (pivot in the palm), Tag {6,-2.5,5}, mesh, shot at gain 1 and PX9S empty shot. Finish «Blackened steel» / «Aço enegrecido». |
-| `PryorsShipyard.h`, `BodyGrip` | The weapon is offset (0.8; -0.4; 1.6) cm in the hand, measured on the street body. Without this the fingers went into the grip. |
+| `PryorsWeaponDesigns.h` | Slot 1: Centre {0,0,0} (pivot in the palm), Tag {6,-2.5,5}, mesh, shot at gain 1 and PX9S empty shot. Finish «Blackened steel» / «Aço enegrecido». |
+| `PryorsWeaponDesigns.h`, `BodyGrip` | The weapon is offset (0.8; -0.4; 1.6) cm in the hand, measured on the street body. Without this the fingers went into the grip. |
 | `PryorsAccessories.cpp` | `Layout[1]` {7,1.6,-9,6.4,.31,1.25}: optic on the slide between the sights, magazine at the bottom of the grip and muzzle at the tip of the suppressor. |
 | `PryorsReloadBake.cpp` | Island of the base {-3,5,-9,-6.7,8}. |
 | `PryorsReloadView.cpp` | Body of the magazine tilted -12° (the angle of the PX9S grip) and centred in it. |

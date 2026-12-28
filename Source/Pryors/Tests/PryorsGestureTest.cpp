@@ -3,7 +3,7 @@
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
 #include "PryorsBodyMesh.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Engine/World.h"
 #include "UnrealClient.h"
 #include "InputKeyEventArgs.h"
@@ -80,7 +80,7 @@ namespace PryorsGestureTest
             UE_LOG(LogTemp,Display,TEXT("GESTURE10 moving samples=%d"),InMotion);
             if (InMotion<10) ++Errors;
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TEST %s Gesture10 mask=%d errors=%d"),
-                !Errors && Seen==(1<<Shipyard::Count)-1 ? TEXT("PASS") : TEXT("FAIL"),Seen,Errors);
+                !Errors && Seen==(1<<WeaponDesigns::Count)-1 ? TEXT("PASS") : TEXT("FAIL"),Seen,Errors);
             return;
         }
         Start=Now;

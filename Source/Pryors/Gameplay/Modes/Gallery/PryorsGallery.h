@@ -11,7 +11,7 @@
 #include "PryorsSettingsPanel.h"
 #include "PryorsSettingsWall.h"
 #include "PryorsStreet.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsWardrobeSet.h"
 #include "PryorsPhone.h"
 #include "PryorsPoliceFile.h"
@@ -84,7 +84,7 @@ private:
     bool StreetKey(FKey Key);
     float MenuTime=0;
     // Clock of the menu page. Only the painting advances it.
-    mutable PryorsDrumMenu::FMenu Stage;
+    mutable PryorsMenuPen::FMenu Stage;
     FTimerHandle Leaving;
     void LeaveMenu(TFunction<void(APryorsGallery&)> Go);
     bool bMenuBootDone=false;
@@ -131,7 +131,7 @@ private:
     PryorsStoreCase::FCase Store;
     TSharedPtr<struct FCollectionStage> Collection;
     void TickCollection(float Dt);
-    void PaintCollection(const PryorsDrumMenu::FPen& Pen,FVector2D Cursor) const;
+    void PaintCollection(const PryorsMenuPen::FPen& Pen,FVector2D Cursor) const;
     void CollectionRelease(FKey Key);
     int32 CollectionFilmFrame() const;
     void DragCollection(FVector2D Position,bool bHeld);
@@ -219,7 +219,7 @@ private:
     void StepMenu(bool bNext);
     void NewMenu();
     void SettleMenu();
-    void PaintShortMenu(const PryorsDrumMenu::FPen& Pen,float A,float Drop) const;
+    void PaintShortMenu(const PryorsMenuPen::FPen& Pen,float A,float Drop) const;
     FString Status;
     double Yaw=0, Zoom=1;
     UPROPERTY() TObjectPtr<class UPryorsGalleryUI> Panel;
@@ -232,11 +232,11 @@ private:
     // The basement with the player's character behind the menu.
     UPROPERTY() TObjectPtr<class APryorsMenuScene> Basement;
     void UpdateBasement();
-    // First-entry cinematic (UI/PryorsBooking.cpp). It plays before the Drum menu opening and hands over to it.
+    // First-entry cinematic (UI/PryorsBooking.cpp). It plays before the menu opening and hands over to it.
     TSharedPtr<class FPryorsBooking> Booking;
     void StartOpening();
     UPROPERTY(Transient) TObjectPtr<class UTexture2D> TideSheet;
-    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HazePoints;
+    UPROPERTY(Transient) TObjectPtr<class UTexture2D> HitPoints;
     void Catalog();
     void SwitchView(EGalleryView Next);
     void Action(FKey Key);

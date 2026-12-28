@@ -53,7 +53,7 @@ void APryorsGallery::BeginPlay()
     Lens->GetCameraComponent()->bConstrainAspectRatio=false;
     SetViewTarget(Lens);
     Catalog();
-    PryorsDrumMenu::Warm();
+    PryorsMenuPen::Warm();
     PryorsSfx::WarmMenu(GetWorld());
     NameArt=LoadObject<UTexture2D>(nullptr, TEXT("/Game/Pryors/Art/Menu/Ink/T_InkLogo.T_InkLogo"), nullptr, LOAD_NoWarn);
     Panel=CreateWidget<UPryorsGalleryUI>(this,UPryorsGalleryUI::StaticClass());

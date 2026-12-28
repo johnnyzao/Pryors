@@ -5,7 +5,7 @@
 
 namespace PryorsFps
 {
-    // Degrees after each shot at full climb, in Shipyard design order.
+    // Degrees after each shot at full climb, in Weapon design order.
     inline constexpr double Climb[]={.20,.35,1.10,2.20,.40,.18,1.45,.20,.70,.70,.18,.20,.40};
 
     // The R-38 trial shares the Desert Hawk progression, with its own shot history.

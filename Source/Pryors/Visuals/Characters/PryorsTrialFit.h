@@ -1,12 +1,12 @@
 #pragma once
 
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 
 // K trials use existing grips and clips. Keep the actual design for mesh contacts.
 namespace PryorsTrialFit
 {
     inline constexpr int32 R38=9, T45=10, LB6=11, G200=12;
-    static_assert(R38==Shipyard::StandardCount && G200+1==Shipyard::Count);
+    static_assert(R38==WeaponDesigns::StandardCount && G200+1==WeaponDesigns::Count);
 
     inline constexpr int32 HandProfile(int32 Design)
     {

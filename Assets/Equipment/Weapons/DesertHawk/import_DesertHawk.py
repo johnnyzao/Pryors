@@ -7,9 +7,9 @@ Add -DesertHawkVerify to only verify and -DesertHawkMaterial to only redo the ma
 
 - /Game/Pryors/Equipment/Weapons/DesertHawk/: SM_DesertHawk (whole weapon), SM_DesertHawk_Fixed and SM_DesertHawk_Piece
   (reload), with Nanite, M_DesertHawk (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures.
-- Shipyard_DesertHawk_Shot, _Empty and _Reload: the Cinema proposal approved by the
+- Weapon_DesertHawk_Shot, _Empty and _Reload: the Cinema proposal approved by the
   player on 18-12-2026 and the Direto 06 reload of the PX9S. The
-  Shipyard_ prefix puts them on the weapon volume channel.
+  Weapon_ prefix puts them on the weapon volume channel.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -25,9 +25,9 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-deserthawkverify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_DesertHawk_Shot'): HERE / 'Audio/Chosen/DesertHawk_Shot.wav',
-    (FOLDER, 'Shipyard_DesertHawk_Empty'): HERE / 'Audio/Chosen/DesertHawk_Empty.wav',
-    (FOLDER, 'Shipyard_DesertHawk_Reload'): HERE / 'Audio/Approved/DesertHawk_Reload.wav',
+    (FOLDER, 'Weapon_DesertHawk_Shot'): HERE / 'Audio/Chosen/DesertHawk_Shot.wav',
+    (FOLDER, 'Weapon_DesertHawk_Empty'): HERE / 'Audio/Chosen/DesertHawk_Empty.wav',
+    (FOLDER, 'Weapon_DesertHawk_Reload'): HERE / 'Audio/Approved/DesertHawk_Reload.wav',
 }
 
 

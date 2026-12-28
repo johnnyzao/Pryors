@@ -2,7 +2,7 @@
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
 #include "PryorsAccessories.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Components/StaticMeshComponent.h"
 
 #include "Camera/PlayerCameraManager.h"
@@ -34,7 +34,7 @@ namespace
         float CinderChance,Light;
     };
 
-    // Shipyard order. Lengths in cm, velocities in cm/s, durations in seconds.
+    // Weapon design order. Lengths in cm, velocities in cm/s, durations in seconds.
     constexpr FRecipe Profiles[]={
         {EShape::Ports,    20,3,3,1.08f,12.f,.20f,18.f,27.f,42.f,.062f,48.f,17.f,.060f,1.f},  // MK4-A
         {EShape::Report,    8,2,1, .67f, 8.f,.13f,20.f, 6.f,35.f,.040f,23.f,10.f,.025f,.62f}, // PX9-S
@@ -46,15 +46,15 @@ namespace
         {EShape::Report,    7,2,1, .61f, 8.f,.12f,22.f, 7.f,33.f,.035f,24.f,11.f,.020f,.58f}, // VX-9
         {EShape::Report,   17,3,1,1.00f,13.f,.18f,25.f, 8.f,47.f,.048f,39.f,14.f,.050f,.92f}  // Desert Hawk
     };
-    static_assert(UE_ARRAY_COUNT(Profiles)==Shipyard::StandardCount);
+    static_assert(UE_ARRAY_COUNT(Profiles)==WeaponDesigns::StandardCount);
 
     // Reuse Report (Desert Hawk, VX-9), Ports (MK4-A) and Afterburn (KA-47).
     // Suppression is determined by the actual model, not the borrowed effect.
     constexpr int32 TrialEffects[]={8,7,0,4};
-    static_assert(UE_ARRAY_COUNT(TrialEffects)+Shipyard::StandardCount==Shipyard::Count);
+    static_assert(UE_ARRAY_COUNT(TrialEffects)+WeaponDesigns::StandardCount==WeaponDesigns::Count);
     constexpr const FRecipe& Recipe(int32 Design)
     {
-        return Profiles[Shipyard::IsTrial(Design) ? TrialEffects[Design-Shipyard::StandardCount] : Design];
+        return Profiles[WeaponDesigns::IsTrial(Design) ? TrialEffects[Design-WeaponDesigns::StandardCount] : Design];
     }
 
     // These three bodies include a suppressor even with an empty accessory row.
@@ -84,7 +84,7 @@ namespace
         int32 NextSmoke=0,NextSpark=SparkStart,NextFlash=FlashStart,Serial=0;
         bool bProbe=false;
         int32 ProbeShots=0;
-        int32 ProbeSequence[Shipyard::Count]={};
+        int32 ProbeSequence[WeaponDesigns::Count]={};
         int32 CapturePhase=0;
         double ShotTime=0;
     } Pool;
@@ -328,13 +328,13 @@ bool PryorsMuzzle::VisibleBore(const UStaticMeshComponent& Gun,int32 Design)
 
 float PryorsMuzzle::LightScale(int32 Design,uint8 Kit)
 {
-    if (Design<0 || Design>=Shipyard::Count) return 0.f;
+    if (Design<0 || Design>=WeaponDesigns::Count) return 0.f;
     return Recipe(Design).Light*FMath::Square(MuzzlePower(Design,Kit));
 }
 
 bool PryorsMuzzle::Emit(AActor* Owner,UStaticMeshComponent* Gun,int32 Design,FVector Origin,FVector Direction,uint8 Kit)
 {
-    if (!Owner || !Gun || Design<0 || Design>=Shipyard::Count) return false;
+    if (!Owner || !Gun || Design<0 || Design>=WeaponDesigns::Count) return false;
     const FRecipe& Spec=Recipe(Design);
     const float Power=MuzzlePower(Design,Kit);
     const bool Suppressed=Power<1.f;

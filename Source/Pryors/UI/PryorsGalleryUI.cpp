@@ -4,14 +4,14 @@
 #include "PryorsNametags.h"
 #include "PryorsKeys.h"
 #include "PryorsTrade.h"
-#include "PryorsHaze.h"
+#include "PryorsPaper.h"
 #include "PryorsMenu.h"
 #include "PryorsCave.h"
 #include "PryorsMenuScene.h"
 #include "PryorsProfile.h"
 #include "PryorsPremiumStore.h"
 #include "../Commerce/PryorsLocalCommerce.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsNotice.h"
 #include "PryorsSettingsPanel.h"
@@ -67,7 +67,7 @@ namespace GalleryUI
         {
             using namespace PryorsMenu;
             float All=BarGap*(Count-1);
-            for (int32 I=0;I<Count;++I) All+=W[I]=PryorsDrumMenu::FPen::Width(Names[I],I==0 ? FirstPx : RowPx,
+            for (int32 I=0;I<Count;++I) All+=W[I]=PryorsMenuPen::FPen::Width(Names[I],I==0 ? FirstPx : RowPx,
                 I==0 ? PryorsType::EFace::Title : PryorsType::EFace::Label);
             float At=640-All*.5f;
             for (int32 I=0;I<Count;++I) { X[I]=At; At+=W[I]+BarGap; }
@@ -114,7 +114,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     // Approved Sal & Cobalto palette
     const auto Cobalt=Color(12,23,38);
     const auto CobaltDeep=Color(6,13,24);
-    const auto Gold=PryorsDrumMenu::Gold;
+    const auto Gold=PryorsMenuPen::Gold;
     const auto Lime=Color(184,242,90);
     const auto White=Color(255,255,255);
     const auto Fog=Color(168,189,208);
@@ -136,7 +136,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         Y-=PryorsType::Lift(Face,Size);
         FSlateDrawElement::MakeText(Out,++Layer,Geo(X,Y,680,165),PryorsText::Show(Label),Font,ESlateDrawEffect::None,Tint);
     };
-    const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+    const PryorsMenuPen::FPen Pen(G,Out,Layer,S,nullptr);
 
     const float T=Player.MenuTime;
     const float NormX=HoverPos.X>=0.f ? FMath::Clamp((float(HoverPos.X)-640.f)/640.f,-1.f,1.f) : 0.f;
@@ -335,8 +335,8 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
     Stage.Entered=bShowBoot ? FMath::Max(0.f,RevealT-BarAt) : Stage.Entered+Dt;
     // PLAY: the bar leaves by the top while the camera goes to the map.
     const float FootFade=Player.Basement ? 1.f-FMath::SmoothStep(0.f,.44f,Player.Basement->FootTravel) : 1.f;
-    const float Stay=Player.bOnFoot ? 0.f : FootFade*(1.f-PryorsDrumMenu::Part((1.f-Player.BarRows())*.31f,0,.2f));
-    if (const float A=PryorsDrumMenu::Out(Stage.Entered,0,.35f)*Stay;A>.005f)
+    const float Stay=Player.bOnFoot ? 0.f : FootFade*(1.f-PryorsMenuPen::Part((1.f-Player.BarRows())*.31f,0,.2f));
+    if (const float A=PryorsMenuPen::Out(Stage.Entered,0,.35f)*Stay;A>.005f)
     {
         const int32 Row=FMath::Clamp(Player.MenuRow,0,PryorsMenu::Count-1);
         const float Drop=42.f*FMath::Square(1.f-A),Middle=PryorsMenu::BarMiddle-Drop;
@@ -389,7 +389,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
                 Caption(1280-PryorsMenu::NameLeft,PryorsMenu::NameMiddle-34,PryorsKeys::Name(EPryorsAction::Map),TEXT("Map"),false,.9f);
         }
     }
-    else if (const float A=PryorsDrumMenu::Out(Stage.Entered,.3f,.8f)*Stay;!Player.ShortMenu() && A>.005f && Player.Basement && Player.Basement->Shown())
+    else if (const float A=PryorsMenuPen::Out(Stage.Entered,.3f,.8f)*Stay;!Player.ShortMenu() && A>.005f && Player.Basement && Player.Basement->Shown())
         Caption(1280-PryorsMenu::NameLeft,PryorsMenu::NameMiddle,PryorsKeys::Name(EPryorsAction::Forward),TEXT("Walk around"),false,.9f*A);
     if (const float Black=Player.FootBlack();Black>0)
         FSlateDrawElement::MakeBox(Out,++Layer,WholeView,FCoreStyle::Get().GetBrush("WhiteBrush"),ESlateDrawEffect::None,FLinearColor(0,0,0,Black));
@@ -415,7 +415,7 @@ int32 UPryorsGalleryUI::NativePaint(const FPaintArgs& Args,const FGeometry& G,co
     {
         if (P->bCollection)
         {
-            const PryorsDrumMenu::FPen Pen(G,Out,Layer,Scale(G),nullptr);
+            const PryorsMenuPen::FPen Pen(G,Out,Layer,Scale(G),nullptr);
             P->PaintCollection(Pen,HoverPos);
             return Layer;
         }
@@ -646,7 +646,7 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
             {
                 const int32 Variant=APryorsCar::GarageCars[GarageRow];
                 const FBox2f Tile=GalleryUI::GarageTile(GarageRow);
-                if (!PryorsHaze::In(V,Tile.Min.X,Tile.Min.Y,Tile.Max.X-Tile.Min.X,29)) continue;
+                if (!PryorsPaper::In(V,Tile.Min.X,Tile.Min.Y,Tile.Max.X-Tile.Min.X,29)) continue;
                 P->GarageFocus=Variant;
                 P->BaseAction(EKeys::Enter);
                 return FReply::Handled();
@@ -655,14 +655,14 @@ FReply UPryorsGalleryUI::NativeOnMouseButtonDown(const FGeometry& G,const FPoint
             for (int32 I=0;I<Coats;++I)
             {
                 const FBox2f Tile=GalleryUI::CoatTile(I);
-                if (!PryorsHaze::In(V,Tile.Min.X,Tile.Min.Y,34,34)) continue;
+                if (!PryorsPaper::In(V,Tile.Min.X,Tile.Min.Y,34,34)) continue;
                 for (int32 Step=(I-Coat+Coats)%Coats;Step>0;--Step) P->BaseAction(EKeys::Right);
                 return FReply::Handled();
             }
-            if (PryorsHaze::In(V,PryorsMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);
+            if (PryorsPaper::In(V,PryorsMenu::Left,483,146,40)) P->BaseAction(EKeys::Escape);
             return FReply::Handled();
         }
-        if (PryorsHaze::In(V,810,462,394,65))
+        if (PryorsPaper::In(V,810,462,394,65))
         {
             P->BaseRow=8;
             P->BaseAction(EKeys::Enter);

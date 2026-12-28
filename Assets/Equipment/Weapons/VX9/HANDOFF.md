@@ -29,7 +29,7 @@ Done on 19/12/2026 at the player's request, with the recipe of the PX9S, the MK4
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Index 7, `VX9`/`VX9`, finish «Gunmetal and black», cyan trail, Tag {12,-3.2,6}, shot gain 0.85. New field `Reload` for a weapon to bring its own reload. |
+| `PryorsWeaponDesigns.h` | Index 7, `VX9`/`VX9`, finish «Gunmetal and black», cyan trail, Tag {12,-3.2,6}, shot gain 0.85. New field `Reload` for a weapon to bring its own reload. |
 | `BodyGrip` | (0.2; -1.1; 1.3) cm and 3.8° to align the barrel with the aim, as on the KA47. The index finger is on the trigger. |
 | `PryorsCadence.h`, `PryorsFpsRules.h` | Automatic, 60 ms (1000 shots/min), spread 0.038. |
 | `PryorsRules.h` | 19 / 13 / 11 / 9, with its own curve up to 150 m. See [DamageByZone](../../../../Docs/DamageByZone.md). |
@@ -110,10 +110,10 @@ Useful measurements (cm, from the pivot):
 
 ## Grips and offsets proposed in the study (replaced by the integration)
 
-Calculated against `PryorsShipyard.h`, `PryorsViewHandling.h`, `PryorsViewArms.cpp`, `PryorsReloadView.cpp` and `PryorsReloadBake.cpp`, without editing any of them.
+Calculated against `PryorsWeaponDesigns.h`, `PryorsViewHandling.h`, `PryorsViewArms.cpp`, `PryorsReloadView.cpp` and `PryorsReloadBake.cpp`, without editing any of them.
 
 ```cpp
-// Shipyard::Designs, new entry (the order decides the index; update Count and the static_assert checks)
+// WeaponDesigns::Designs, new entry (the order decides the index; update Count and the static_assert checks)
 {TEXT("VX9"), TEXT("VX9"), TEXT("Gunmetal and black polymer"), TEXT("Cyan"),
  /*Motion*/ .78f, /*Recovery*/ .14f, /*Zoom*/ 20.f, /*Centre*/ {-0.3f, 0.f, -0.8f}, /*Tag*/ TEXT("RPT")}
 ```
@@ -187,7 +187,7 @@ Proposals in the preview (detail in `Audio/CREDITS.md`):
 
 1. The Tripo mesh has wavy surfaces on the handguard and the upper. It reads well at game distance, but in first person it may call for a cleaner normal map or manual retopology of the handguard.
 2. **Hands:** see the Anatomy section.
-3. The MX7 reload branch is coded by index. Integrating the VX9 means touching `PryorsReloadView.cpp`, `PryorsReloadBake.cpp`, `PryorsViewHandling.h` (static_assert) and the Admin menu (`K`, automatic through `Shipyard::Designs`). The English text `VX9`, the translation in `PryorsPortuguese.inl` and running `Tests/languages.py` are also missing.
+3. The MX7 reload branch is coded by index. Integrating the VX9 means touching `PryorsReloadView.cpp`, `PryorsReloadBake.cpp`, `PryorsViewHandling.h` (static_assert) and the Admin menu (`K`, automatic through `WeaponDesigns::Designs`). The English text `VX9`, the translation in `PryorsPortuguese.inl` and running `Tests/languages.py` are also missing.
 4. The sight is about 1 cm higher than on the MX7, which calls for an adjustment of the first person aim camera. Validate with the Bay perspective trial.
 5. The Ferrolho and Cobalto shots of the VX9 are spectrally close to the approved Ferrolho of the MX7. To tell the two SMGs apart, Direto and Abafado are the safest choices.
 6. Licence: confirm the commercial use of the ElevenLabs plan before integrating.

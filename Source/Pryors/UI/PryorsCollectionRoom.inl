@@ -82,7 +82,7 @@ namespace CollectionRoom
             if (Block && Clay)
             {
                 auto* Paint=UMaterialInstanceDynamic::Create(Clay,Block);
-                Paint->SetVectorParameterValue(TEXT("Tint"),PryorsHaze::RGB(Tint));
+                Paint->SetVectorParameterValue(TEXT("Tint"),PryorsPaper::RGB(Tint));
                 Block->SetMaterial(0,Paint);
             }
             return Block;

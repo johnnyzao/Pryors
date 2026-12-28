@@ -487,7 +487,7 @@ void APryorsPlayerController::ServerLobbyReturn_Implementation()
 
 void APryorsPlayerController::ClientLobbyMap_Implementation() { PryorsFlatMap::Open(*this); }
 
-void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& PC) const
+void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHUDText& Board,const APryorsPlayerController& PC) const
 {
     using namespace PryorsMatinePlan;
     if (Storage.IsOpen()) { Storage.Draw(HUD,Canvas,PC); return; }

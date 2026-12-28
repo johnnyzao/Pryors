@@ -36,7 +36,7 @@ The marks indicate the contact frames of the Dock 07 capture at 24 frames per se
 
 On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use the file that matches the state of the game. The original listening session shared the same image capture between the two versions of each model.
 
-The AWX also plays `Shipyard_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
+The AWX also plays `Weapon_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
 
 Other players hear the standard reload take at the weapon user's position. Gain falls linearly from 0.75 to silence at 20 m, measured between pawns. Playback follows the replicated reload deadline and stops on interruption. The owner keeps the local mix and empty-magazine variants. Round counts remain private. Reloads do not add a visual sound indicator.
 
@@ -53,12 +53,12 @@ On 24 December 2026 the player chose the shot and the dry fire of the nine stand
 
 ### Importing and checking in Unreal
 
-The [reload importer](../../Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.
+The [reload importer](../../Assets/Weapons/Shared/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.
 
 In the PRYORS root, with `UE_ROOT` set to the Unreal 5.9 installation, the following command **only checks** the installed resources. It reopens each SoundWave, compares the exported samples with the original PCM, checks direct loading into memory and confirms the pitch and volume of the resource at 1. The Unreal 5.9 exporter goes through floating point, so the export comparison allows one 16-bit quantisation step.
 
 ```powershell
-$script = (Resolve-Path 'Assets/Weapons/Shipyard/Audio/Lambda/import_pulp.py').Path
+$script = (Resolve-Path 'Assets/Weapons/Shared/Audio/Lambda/import_pulp.py').Path
 & "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Pryors.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -PryorsVerifyWeaponAudio
 ```
 
@@ -77,7 +77,7 @@ The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other fou
 | Camurça | Fabric in the foreground and a damped closing. |
 | Anterior | The reload that preceded the selection, kept apart from the five proposals. |
 
-The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from the [Impacts 02 bank](Impacts02/bank.js). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shipyard/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
+The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from the [Impacts 02 bank](Impacts02/bank.js). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shared/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
 
 ## Checking and reproduction
 
@@ -89,5 +89,5 @@ The production combined buckle, ratchet, fabric, objects and fruit with local ta
 
 1. Extract `Sources.zip` to an isolated folder inside `output/` in the PRYORS root. Work in the extracted folder, next to `LEIA-ME.txt`.
 2. Use Python with NumPy, SciPy, PyAV and pyloudnorm. The reproduction was verified with Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 and pyloudnorm 0.2.0.
-3. Run `python -B Assets/Weapons/Shipyard/Audio/Lambda/reloads_preview.py --out output/recargas`. The five ZIPs and the listening bank are placed in `output/recargas/` inside the copy. The bank also contains the Anterior version.
+3. Run `python -B Assets/Weapons/Shared/Audio/Lambda/reloads_preview.py --out output/recargas`. The five ZIPs and the listening bank are placed in `output/recargas/` inside the copy. The bank also contains the Anterior version.
 4. Check the SHA-256 hashes of the WAVs against the manifests. The original bank `banco.js` of Direto 06 on Windows has SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. The rebuilt ZIPs may have different internal dates. Preserve the approved archive and clean up the temporary files of the check.

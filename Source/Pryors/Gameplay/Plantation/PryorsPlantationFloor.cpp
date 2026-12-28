@@ -209,7 +209,7 @@ namespace
         static constexpr const TCHAR* Names[]={TEXT("Buoy"),TEXT("LighthouseKeeper"),TEXT("Astrolabe"),
             TEXT("DocksideWrap"),TEXT("DoubleStow"),TEXT("Sunset"),TEXT("Seashell"),TEXT("Backwash"),TEXT("LowMist")};
         static_assert(UE_ARRAY_COUNT(Names)==PryorsPlantation::PartCount);
-        return FString(TEXT("/Game/Pryors/Shipyard/Accessories/SM_"))+Names[Index];
+        return FString(TEXT("/Game/Pryors/Equipment/Weapons/Shared/Accessories/SM_"))+Names[Index];
     }
 }
 

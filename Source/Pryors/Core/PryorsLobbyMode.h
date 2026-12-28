@@ -10,7 +10,7 @@ class AHUD;
 class APryorsCar;
 class APryorsPlayerController;
 class UCanvas;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsHUDCanvas { struct FHUDText; }
 
 // The Matiné: a closed drive-in cinema where players walk around between the basement and the city.
 // The HUD of a match and a copy of the things of the player, but nobody shoots or gets hurt. Leaving the yard on any side opens the flat map over it. Alone for now: the shared one needs the server.
@@ -42,7 +42,7 @@ public:
     void OpenMap(APryorsPlayerController& PC);
     // The map was put away. Whoever had walked or driven out goes back inside, turned to the yard.
     void Return(APryorsPlayerController& PC);
-    void Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& PC) const;
+    void Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHUDText& Board,const APryorsPlayerController& PC) const;
 
 private:
     friend struct FPryorsLobbyCarProbe;

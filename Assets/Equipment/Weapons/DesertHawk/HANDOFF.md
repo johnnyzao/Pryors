@@ -17,7 +17,7 @@ It replaces the proposals for grip, anatomy and pending items written below for 
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Index 8, coral trail, Tag {7,-2.9,5}, shot gain 1.35. `Shipyard::IsPistol` replaces the comparisons with index 1. |
+| `PryorsWeaponDesigns.h` | Index 8, coral trail, Tag {7,-2.9,5}, shot gain 1.35. `WeaponDesigns::IsPistol` replaces the comparisons with index 1. |
 | `PryorsCharacter.h`, `PryorsRig.cpp` | `SidearmDesign`, replicated: which of the two pistols is in slot 2. |
 | `BodyGrip` | (3.3; 0; 2.35) cm. |
 | `PryorsBodyMesh.cpp` | `CloseGrip`: in the carry and the reload the fingers close as when aiming. Only on the DesertHawk. |
@@ -113,12 +113,12 @@ SHA-256: `DesertHawk.glb` b68f388a…4dc3 · `DesertHawk.fbx` ef5005b6…e5bf ·
 
 The hand pose comes from the compact slot: `Model = bCompact ? 1 : 0` in `PryorsRig.cpp`. A pistol in the compact slot reuses the PX9S clips, including **the draw unchanged**.
 
-**Attention:** `Shipyard::ModelGrip()` decides the compact grip by the **design index** (`Compact=Model==1`). With the DesertHawk at index 7, it would receive the rifle grip. The condition has to be extended to cover the DesertHawk, for example `Model==1 || Model==7`, or read the slot instead.
+**Attention:** `WeaponDesigns::ModelGrip()` decides the compact grip by the **design index** (`Compact=Model==1`). With the DesertHawk at index 7, it would receive the rifle grip. The condition has to be extended to cover the DesertHawk, for example `Model==1 || Model==7`, or read the slot instead.
 
 Proposed entries (not written in the code):
 
 ```cpp
-// PryorsShipyard.h · Shipyard::Designs (index 7)
+// PryorsWeaponDesigns.h · WeaponDesigns::Designs (index 7)
 {TEXT("DesertHawk"),TEXT("DesertHawk"),TEXT("Brushed steel and rubber"),TEXT("coral"),1.05f,.24f,18,{7.2,0,1.4},{-9,-2.9,3}},
 // PryorsViewHandling.h · Profiles: stronger recoil and more slide roll than the PX9S
 { .8f, 1.6f, 2.8f, 10.f,  9.f, 1.6f, 5.0f }, // Desert Hawk
@@ -132,7 +132,7 @@ Proposed entries (not written in the code):
 - `export_shipyard.py` rotates the GLBs 180° in Z (the Shipyard weapons have the barrel at −X in the GLB). The DesertHawk already has the barrel at +X: it must not get that rotation, or it has to be inverted beforehand.
 - Even as a new slot, the `static_assert` checks of `Profiles` and `Moving` force the lines above to be added. `PryorsFps::Patterns` is also indexed by design.
 - Capacity: the compact slot gives 10 bullets. A real Desert Eagle .50 takes 7. It is up to Game design to decide.
-- Admin menu (`K`): once it is in `Shipyard::Designs`, it appears by itself. The PT-PT translation («Desert Hawk», «Aço escovado e borracha») in `PryorsPortuguese.inl` is missing, as is running `python Tests/languages.py`.
+- Admin menu (`K`): once it is in `WeaponDesigns::Designs`, it appears by itself. The PT-PT translation («Desert Hawk», «Aço escovado e borracha») in `PryorsPortuguese.inl` is missing, as is running `python Tests/languages.py`.
 
 ## Animation
 

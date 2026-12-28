@@ -44,7 +44,7 @@ namespace PryorsSettingsWall
             Pen.Z(0);
             Pen.Word(EFace::Label,X+61,Y+2,27,Text,FLinearColor(0,0,0,.7f*A));
             Pen.Z(1);
-            PryorsHaze::FPaper Paper(Pen.Geometry,Pen.Out,Pen.Layer,Pen.Scale,nullptr);
+            PryorsPaper::FPaper Paper(Pen.Geometry,Pen.Out,Pen.Layer,Pen.Scale,nullptr);
             Paper.Origin=Pen.Origin;
             PryorsKeyArt::Key(Paper,X,Y,50,31.5f,19.5f,TEXT("Esc"),A);
             Pen.Top=FMath::Max(Pen.Top,Pen.Layer);

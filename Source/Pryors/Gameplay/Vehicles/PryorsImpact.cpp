@@ -1,6 +1,6 @@
 #include "PryorsGameState.h"
 #include "PryorsRewind.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsContact.h"
 #include "Engine/StaticMesh.h"
@@ -29,7 +29,7 @@ void APryorsGameState::PrepareEffects()
         return Part;
     };
     PryorsContact::Prepare(GetWorld());
-    for (const auto& Design:Shipyard::Designs)
+    for (const auto& Design:WeaponDesigns::Designs)
         TrailPaint.Add(LoadObject<UMaterialInterface>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/Palette/M_%s"),Design.Trail)));
     auto* Glow=LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Art/Palette/M_light"));
     for (int32 N=0;N<UE_ARRAY_COUNT(TrailState);++N) Trails.Add(Make(Glow));

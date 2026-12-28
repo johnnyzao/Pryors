@@ -115,7 +115,7 @@ namespace PryorsHomeRaidPage
         }
         return Result;
     }
-    void Lens(const FClay& B,const FArea& A)
+    void Lens(const FHUDText& B,const FArea& A)
     {
         constexpr float K=19/24.f;
         const auto At=[&](float U,float V) { return FVector2D(A.CX()+(U-12)*K,A.CY()+(V-12)*K); };
@@ -181,8 +181,8 @@ void FPryorsHomePanel::DrawRaid(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
 {
     using namespace PryorsHomeRaidPage;
     const FLayout L(Canvas.SizeX,Canvas.SizeY);
-    const FClay Board{{HUD,Canvas,L.Page.Scale},nullptr};
-    const FDrum P{{Board}};
+    const FHUDText Board{{HUD,Canvas,L.Page.Scale},nullptr};
+    const FHUDPen P{{Board}};
     float X=-1,Y=-1;
     PC.GetMousePosition(X,Y);
     const auto Carried=Armed(PC);

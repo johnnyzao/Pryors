@@ -1,6 +1,6 @@
 #pragma once
 
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 
 // The Collection can show a finish before its weapon enters the playable catalogue.
 // Keep these visual references separate from combat, inventory and shop availability.
@@ -10,7 +10,7 @@ namespace PryorsCollectionWeapons
     struct FAppearance
     {
         const TCHAR *Id, *Name, *Finish, *Mesh;
-        FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Pryors/Shipyard/SM_"))+Id; }
+        FString MeshPath() const { return Mesh ? FString(Mesh) : FString(TEXT("/Game/Pryors/Equipment/Weapons/Shared/SM_"))+Id; }
     };
     inline constexpr FAppearance Trials[]={
         {TEXT("R38"),TEXT("R-38"),TEXT("Walnut and steel"),TEXT("/Game/Pryors/Equipment/Weapons/R38/SM_R38")},
@@ -19,12 +19,12 @@ namespace PryorsCollectionWeapons
         {TEXT("G200"),TEXT("G-200"),TEXT("Gunmetal and black"),TEXT("/Game/Pryors/Equipment/Weapons/G200/SM_G200")}
     };
     constexpr int32 Count=StandardCount+UE_ARRAY_COUNT(Trials);
-    static_assert(Shipyard::Count>=StandardCount);
+    static_assert(WeaponDesigns::Count>=StandardCount);
     inline FAppearance Appearance(int32 Design)
     {
         check(Design>=0 && Design<Count);
         if (Design>=StandardCount) return Trials[Design-StandardCount];
-        const auto& Base=Shipyard::Designs[Design];
+        const auto& Base=WeaponDesigns::Designs[Design];
         return {Base.Id,Base.Name,Base.Finish,Base.Mesh};
     }
 }

@@ -7,7 +7,7 @@ import unreal as ue
 
 
 SOURCE = Path(__file__).resolve().parents[2] / "Assets/Interface/HUD/Series13"
-HUD = "/Game/Pryors/Art/Clay/HUD"
+HUD = "/Game/Pryors/Art/HUD"
 AUDIO = "/Game/Pryors/Audio"
 
 

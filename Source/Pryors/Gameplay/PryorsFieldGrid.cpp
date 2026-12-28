@@ -2,7 +2,7 @@
 #include "PryorsShops.h"
 #include "Heists/TierTwo.h"
 #include "Heists/HeistCapacity.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsTrade.h"
 #include "PryorsCaldera.h"
 static_assert(Caldera::Count==7);
@@ -61,7 +61,7 @@ namespace
         TEXT("Keeps 6 slots of consumables when you die")
     };
     static_assert(UE_ARRAY_COUNT(PouchDetails)==PryorsFieldGrid::PouchCount);
-    static_assert(PryorsFieldGrid::WeaponBase+Shipyard::Count<=PryorsFieldGrid::Silk);
+    static_assert(PryorsFieldGrid::WeaponBase+WeaponDesigns::Count<=PryorsFieldGrid::Silk);
 
     struct FAmmo
     {
@@ -143,24 +143,24 @@ namespace
 
 uint8 PryorsFieldGrid::AmmoOf(int32 Design)
 {
-    // Same order as Shipyard::Designs.
+    // Same order as WeaponDesigns::Designs.
     static constexpr EAmmo Calibres[]={RifleAmmo,PistolAmmo,ShotgunShells,SniperAmmo,RifleAmmo,SMGAmmo,ShotgunShells,SMGAmmo,PistolAmmo,
         PistolAmmo,SMGAmmo,RifleAmmo,RifleAmmo};
-    static_assert(UE_ARRAY_COUNT(Calibres)==Shipyard::Count);
-    return Design>=0 && Design<Shipyard::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
+    static_assert(UE_ARRAY_COUNT(Calibres)==WeaponDesigns::Count);
+    return Design>=0 && Design<WeaponDesigns::Count ? uint8(AmmoBase+Calibres[Design]) : 0;
 }
 
 bool PryorsFieldGrid::IsTrialWeapon(uint8 Kind)
 {
-    return Shipyard::IsTrial(int32(Kind)-WeaponBase);
+    return WeaponDesigns::IsTrial(int32(Kind)-WeaponBase);
 }
 
 uint8 PryorsFieldGrid::LowestRarity(int32 Design)
 {
-    if (Design<0 || Design>=Shipyard::Count) return Common;
-    if (Shipyard::IsTrial(Design)) return Unranked;
+    if (Design<0 || Design>=WeaponDesigns::Count) return Common;
+    if (WeaponDesigns::IsTrial(Design)) return Unranked;
     // By weapon name so new designs need no entry here unless they are a sniper or a rifle.
-    const FString Name=Shipyard::Designs[Design].Name;
+    const FString Name=WeaponDesigns::Designs[Design].Name;
     if (Name==TEXT("AWX")) return Covert;
     if (Name==TEXT("KA-47") || Name==TEXT("MK4-A")) return Epic;
     return Common;
@@ -173,18 +173,18 @@ bool PryorsFieldGrid::AllowsRarity(int32 Design,uint8 Rarity)
 
 uint8 PryorsFieldGrid::ClampRarity(int32 Design,uint8 Rarity)
 {
-    if (Shipyard::IsTrial(Design)) return Unranked;
+    if (WeaponDesigns::IsTrial(Design)) return Unranked;
     return uint8(FMath::Clamp<int32>(Rarity,LowestRarity(Design),Legendary));
 }
 
 bool PryorsFieldGrid::IsWeapon(uint8 Kind)
 {
-    return Kind>=WeaponBase && Kind<WeaponBase+Shipyard::Count;
+    return Kind>=WeaponBase && Kind<WeaponBase+WeaponDesigns::Count;
 }
 
 bool PryorsFieldGrid::IsPistol(uint8 Kind)
 {
-    return IsWeapon(Kind) && Shipyard::IsPistol(Kind-WeaponBase);
+    return IsWeapon(Kind) && WeaponDesigns::IsPistol(Kind-WeaponBase);
 }
 
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
@@ -249,7 +249,7 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
     else if (IsWeapon(Kind))
     {
         const int32 Design=Kind-WeaponBase;
-        Name=Shipyard::Designs[Design].Name;
+        Name=WeaponDesigns::Designs[Design].Name;
     }
     else
     {

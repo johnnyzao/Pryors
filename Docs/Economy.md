@@ -365,7 +365,7 @@ The legal shop sells green and blue weapons, backpacks and vests. The black mark
 | MK4-A, KA-47 | — | — | 18 000 | 36 000 | 72 000 |
 | AWX | — | — | — | 50 000 | 100 000 |
 
-The table reserves prices for the Desert Hawk. The shop can only offer it when it exists in `Shipyard::Designs`.
+The table reserves prices for the Desert Hawk. The shop can only offer it when it exists in `WeaponDesigns::Designs`.
 
 | Item · credits | Legal shop | Black market |
 | --- | ---: | ---: |

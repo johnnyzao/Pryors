@@ -1,5 +1,5 @@
 #include "PryorsPhone.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsHeatRules.h"
 #include "PryorsMenu.h"
@@ -17,8 +17,8 @@ namespace PryorsPhone
 {
 namespace
 {
-    using PryorsDrumMenu::Part;
-    using PryorsHaze::RGB;
+    using PryorsMenuPen::Part;
+    using PryorsPaper::RGB;
     using PryorsTrust::FContact;
 
     // Seconds the pencil takes at most, and the page: 340 by 470 units.
@@ -327,10 +327,10 @@ namespace
     // Keys and what they do, on one line. The first is the main one.
     struct FWord { const TCHAR* Key; const TCHAR* Action; };
     constexpr float KeyPx=14.4f, ActionPx=16, KeyGap=8, WordGap=26, KeyHigh=21;
-    float KeyWide(const FWord& Word) { return FMath::Max(KeyHigh,PryorsDrumMenu::FPen::Width(Word.Key,KeyPx)+14); }
+    float KeyWide(const FWord& Word) { return FMath::Max(KeyHigh,PryorsMenuPen::FPen::Width(Word.Key,KeyPx)+14); }
     float WordWide(const FWord& Word)
     {
-        using PryorsDrumMenu::FPen;
+        using PryorsMenuPen::FPen;
         return KeyWide(Word)+KeyGap+FPen::Width(Word.Action,ActionPx,PryorsType::EFace::Text);
     }
     float WordsWide(TConstArrayView<FWord> Words)
@@ -421,10 +421,10 @@ void Tick(FPhone& P,bool bNear,float Dt)
 
 int32 Paint(const FPhone& P,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
 {
-    using namespace PryorsHaze;
+    using namespace PryorsPaper;
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
-    const PryorsDrumMenu::FPen Pen(G,Out,Layer,S,nullptr);
+    const PryorsMenuPen::FPen Pen(G,Out,Layer,S,nullptr);
     const auto Row=[&Pen](float X,float Mid,TConstArrayView<FWord> Words,float A)
     {
         for (int32 I=0;I<Words.Num();++I)
@@ -495,7 +495,7 @@ void MouseMove(FPhone& P,FVector2D At)
 
 void MouseDown(FPhone& P,FVector2D At)
 {
-    using PryorsHaze::In;
+    using PryorsPaper::In;
     if (!P.View.There()) return;
     if (In(At,PryorsMenu::Edge-12,EscMid-16,140,32)) { Key(P,EKeys::Escape); return; }
     if (P.Step==EStep::Talk)

@@ -182,7 +182,7 @@ try {
     Save-HUD 'Selecao'
     $dll=Select-String -LiteralPath $log -Pattern 'InternalLoadLibrary.*UnrealEditor-Pryors.*dll' | Select-Object -First 1
     if ($dll) { Write-Output $dll.Line }
-    if (Select-String -LiteralPath $log -Pattern 'Failed to load .*Clay/HUD|Failed to load font|Fatal error|Assertion failed') {
+    if (Select-String -LiteralPath $log -Pattern 'Failed to load .*Art/HUD|Failed to load font|Fatal error|Assertion failed') {
         throw 'Missing HUD resources or runtime error'
     }
     Write-Output "HUD PASS ${Width}x$Height"

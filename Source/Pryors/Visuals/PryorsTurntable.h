@@ -6,7 +6,7 @@
 
 class APryorsPlayerController;
 struct FPryorsBlockShop;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsHUDCanvas { struct FHUDText; }
 
 // The turntable of the TestZone car dealer. Every machine has its own, so each player sees the car they are choosing.
 UCLASS(NotPlaceable,Transient)
@@ -46,5 +46,5 @@ namespace PryorsTurntable
     // Drawings made for the car of that row, as indices of APryorsCar::Skins.
     TArray<int32,TInlineAllocator<4>> Skins(int32 Row);
     FHit Under(FVector2D Pt,int32 Row);
-    void Draw(const PryorsHUDCanvas::FClay& Board,const APryorsPlayerController& PC,const FPryorsBlockShop& Shop);
+    void Draw(const PryorsHUDCanvas::FHUDText& Board,const APryorsPlayerController& PC,const FPryorsBlockShop& Shop);
 }

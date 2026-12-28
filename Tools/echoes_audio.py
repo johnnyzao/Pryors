@@ -14,7 +14,7 @@ from scipy import signal
 
 ROOT = Path(__file__).resolve().parents[1]
 AUDIO = ROOT / "Assets/Shared/Audio"
-SHIPYARD = ROOT / "Assets/Weapons/Shipyard/Audio"
+SHIPYARD = ROOT / "Assets/Weapons/Shared/Audio"
 RATE = 48_000
 MODELS = ("MK4A", "PX9S", "R880", "AWX", "KA47", "MX7", "GR12")
 LEGACY_CONTACTS = dict(wall="Stone", metal="Metal", wood="Wood", glass="Glass")
@@ -252,7 +252,7 @@ Doca · Ataque definido com ecos mais espaçados.
 Anterior · Disparos originais de Estaleiro 07 e sons originais da Doca 07. Os impactos de personagem, cabeça e corpo não tinham equivalente. O mesmo som original ocupa as duas tomadas.
 
 Fontes e autoria
-Projeto Pryors e Codex · Assets/Weapons/Shipyard/Audio e Assets/Shared/Audio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
+Projeto Pryors e Codex · Assets/Weapons/Shared/Audio e Assets/Shared/Audio/Snap.wav, Stone.wav, Metal.wav, Wood.wav e Glass.wav.
 Tratamento, recargas e novos impactos · síntese e mistura desenvolvidas para o Pryors.
 Os WAV das misturas foram gerados localmente. Não contêm gravações externas nem recursos de terceiros.
 A referência Anterior preserva as amostras dos disparos. A recarga antiga usa Snap a partir de 24% da animação. Os impactos usam o ganho antigo de 0,34 da Doca 07. Os sons de referência a 44,1 kHz passaram para 48 kHz.

@@ -23,7 +23,7 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsCaldera.h"
 #include "PryorsCity.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsTrialFit.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsPlateMotion.h"
@@ -274,13 +274,13 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 {
     const auto* OwnerPC=Cast<APryorsPlayerController>(GetController());
     // Trial equipment must already have been granted to the field inventory by K.
-    if (Shipyard::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
+    if (WeaponDesigns::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
     if (OwnerPC && !OwnerPC->FieldOwnsDesign(Choice)) return;
     if (const auto* S=FPryorsBlockShop::For(*this); S && !S->bLab && !S->Slots.Contains(Choice)) return;
     // Choosing a weapon puts the utility away, ready or recharging, and always draws the weapon.
     const bool bStow=Utility!=0;
     const bool bSeat=Ride && !Out() && !bKnocked;
-    if (Choice>=Shipyard::Count || (!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || (ReloadUntil && Choice==DesignIndex()) || (!bStow && SwapLocked())) return;
+    if (Choice>=WeaponDesigns::Count || (!PryorsWeaponAccess::CanPrepare(*this) && !(bSeat && Ride->IsMotorcycle())) || HasCase() || (ReloadUntil && Choice==DesignIndex()) || (!bStow && SwapLocked())) return;
     if (bStow) ServerUtility_Implementation(0);
     else TickDrawClock(0.f);
     {
@@ -307,7 +307,7 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
         // The hands change weapon or use the supply, never both. In a seat neither has a gesture.
         if (auto* User=Cast<APryorsPlayerController>(Controller); User && !bSeat) User->DropUse(*this);
         const int32 Before=DesignIndex();
-        bCompact=Shipyard::IsPistol(Choice);
+        bCompact=WeaponDesigns::IsPistol(Choice);
         (bCompact ? SidearmDesign : PrimaryDesign)=Choice;
         if (!bStow) SwapCadence(Before);
         int32& Loaded=bCompact ? SpareCharge : Charge;
@@ -337,7 +337,7 @@ void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 void APryorsCharacter::ServerPendant_Implementation()
 {
     if (!OnFootNow() || HasCase()) return;
-    Pendant=(Pendant+1)%UE_ARRAY_COUNT(Shipyard::Tags);
+    Pendant=(Pendant+1)%UE_ARRAY_COUNT(WeaponDesigns::Tags);
     ForceNetUpdate();
 }
 // The AWX's long interval stays with the AWX: the next weapon waits only for its draw, and coming back does not skip the bolt.
@@ -483,7 +483,7 @@ void APryorsCharacter::LoadRig()
     {
         return PryorsSfx::Load(Name);
     };
-    for (const auto& Style:Shipyard::Designs)
+    for (const auto& Style:WeaponDesigns::Designs)
     {
         Models.Add(LoadObject<UStaticMesh>(nullptr,*Style.MeshPath()));
         ModelSounds.Add(Sound(Style.Id));
@@ -496,9 +496,9 @@ void APryorsCharacter::LoadRig()
         if (auto* Bank=GetWorld()->GetSubsystem<UPryorsPanelAudio>()) Bank->Prepare();
     if (GetNetMode()!=NM_DedicatedServer)
     {
-        for (int32 Design=0;Design<Shipyard::Count;++Design)
+        for (int32 Design=0;Design<WeaponDesigns::Count;++Design)
         {
-            if (const TCHAR* Shot=Shipyard::Designs[Design].Shot)
+            if (const TCHAR* Shot=WeaponDesigns::Designs[Design].Shot)
             {
                 // One approved take fills both variation slots.
                 auto* Wave=LoadObject<USoundWave>(nullptr,Shot,nullptr,LOAD_NoWarn);
@@ -506,14 +506,14 @@ void APryorsCharacter::LoadRig()
                 for (int32 Take=0;Take<SnapTakeCount;++Take) SnapShots.Add(Wave);
             }
             else LoadSnapTakes(SnapShots,FString::Printf(TEXT("shot%d"),Design));
-            if (const TCHAR* Reload=Shipyard::Designs[Design].Reload)
+            if (const TCHAR* Reload=WeaponDesigns::Designs[Design].Reload)
             {
                 auto* Wave=LoadObject<USoundWave>(nullptr,Reload,nullptr,LOAD_NoWarn);
                 PryorsSfx::Route(Wave);
                 for (int32 Take=0;Take<SnapTakeCount;++Take) SnapReloads.Add(Wave);
             }
             else LoadSnapTakes(SnapReloads,FString::Printf(TEXT("reload%d"),Design));
-            const TCHAR* Empty=Shipyard::Designs[Design].ReloadEmpty;
+            const TCHAR* Empty=WeaponDesigns::Designs[Design].ReloadEmpty;
             auto* Wave=Empty ? LoadObject<USoundWave>(nullptr,Empty,nullptr,LOAD_NoWarn) : nullptr;
             if (Wave) PryorsSfx::Route(Wave);
             EmptyReloads.Add(Wave);
@@ -689,7 +689,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const bool bFreeHands=Carry || Unlock.bHands || HackGesture.bHands || (bConsuming && (SupplyInHand()==PryorsTrade::Cocaine || PryorsTrade::Wear(SupplyInHand())));
     const int32 Pose=bFreeHands ? (Speed>100 ? 9 : 8) : BasePose+Action;
     const int32 Design=DesignIndex();
-    const auto& Style=Shipyard::Designs[Design];
+    const auto& Style=WeaponDesigns::Designs[Design];
     const bool bGun=!Utility && !Releasing && !Held && !Carry && !bConsuming;
     // The sights are up while firing or aiming, for the owner and for everyone watching.
     // The free hand is busy with the vial or the glass: only a shot raises the weapon.
@@ -773,8 +773,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         Gesture.Shown=WorldDesign;
         OuterProp->SetStaticMesh(Models[WorldDesign]);
         PryorsSCView::Dress(*OuterProp,Held || Releasing ? INDEX_NONE : WorldDesign,Local);
-        Shipyard::AttachModel(OuterProp,WorldDesign,true);
-        Shipyard::SetTag(RemoteTag,WorldDesign,Pendant);
+        WeaponDesigns::AttachModel(OuterProp,WorldDesign,true);
+        WeaponDesigns::SetTag(RemoteTag,WorldDesign,Pendant);
         if (Held || Releasing)
         {
             RemoteTag->SetStaticMesh(nullptr);
@@ -910,9 +910,9 @@ void APryorsCharacter::UpdateRig(float Dt)
         bPlaced|=bGun && WorldDesign==PryorsBolt::Design;
         // The R-880 stays put while its hand moves to the stock.
         FTransform Stock;
-        bPlaced|=bGun && Shipyard::StockGrip(WorldDesign,Stock);
+        bPlaced|=bGun && WeaponDesigns::StockGrip(WorldDesign,Stock);
         // The K trials close their own hand on the grip in every hold, so the model stays put under it.
-        bPlaced|=bGun && Shipyard::IsTrial(WorldDesign);
+        bPlaced|=bGun && WeaponDesigns::IsTrial(WorldDesign);
         // Behind the sights the firing hand turns on the grip while the model stays put.
         bPlaced|=bGun && ((bReady && bSightUp) || Body->FiringShare>0.f);
 #if !UE_BUILD_SHIPPING
@@ -920,7 +920,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         // right shoulder which normally bypasses PlaceHeldModel via its socket.
         bPlaced|=(bGun || bThrowing) && PryorsCarryLayers::WeightFor(this)>.001;
 #endif
-        Body->HeldGrip=Held || Releasing ? GrenadeGrip : Shipyard::BodyGrip(WorldDesign);
+        Body->HeldGrip=Held || Releasing ? GrenadeGrip : WeaponDesigns::BodyGrip(WorldDesign);
         Body->bPalmsReady=bReady;
         Body->AimChest=Model ? 12.f : 30.f;
         if (bPlaced!=(OuterProp->GetAttachSocketName()==NAME_None))
@@ -931,11 +931,11 @@ void APryorsCharacter::UpdateRig(float Dt)
             {
                 OuterProp->AttachToComponent(GetMesh(),FAttachmentTransformRules::SnapToTargetNotIncludingScale,TEXT("HandGrip_R"));
                 if (Held || Releasing) OuterProp->SetRelativeTransform(GrenadeGrip);
-                else Shipyard::AttachModel(OuterProp,WorldDesign,true);
+                else WeaponDesigns::AttachModel(OuterProp,WorldDesign,true);
             }
         }
         Body->SetAim(FRotator::NormalizeAxis(GetBaseAimRotation().Pitch),bReady ? 1.f : 0.f,
-            Shipyard::BodyGrip(WorldDesign).GetRotation(),Dt,Local);
+            WeaponDesigns::BodyGrip(WorldDesign).GetRotation(),Dt,Local);
         Body->SightReach=SightReach;
         Body->SightBarrel=Barrel;
         Body->SightRoom=SightReach-DrawIn;
@@ -968,7 +968,7 @@ void APryorsCharacter::UpdateRig(float Dt)
             const double PlateAge=Now-ConsumeStart;
             const double Stowed=FMath::SmoothStep(0.,.24,PlateAge)*(1.-FMath::SmoothStep(1.73,2.,PlateAge));
             const FTransform Socket=GetMesh()->GetSocketTransform(TEXT("HandGrip_R"));
-            const FTransform Grip=Shipyard::BodyGrip(WorldDesign);
+            const FTransform Grip=WeaponDesigns::BodyGrip(WorldDesign);
             const FVector Side=GetActorRightVector();
             const FVector Anchor=GetMesh()->GetSocketLocation(TEXT("spine_03"))+Side*27.-GetActorForwardVector()*22.;
             const FQuat SlingTurn=GetActorQuat()*FRotator(-68.,0.,90.).Quaternion();
@@ -983,7 +983,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         }
         else if (OuterProp->ComponentTags.Remove(SlingTag) && !Utility && !Releasing &&
             OuterProp->GetAttachSocketName()==TEXT("HandGrip_R"))
-            Shipyard::AttachModel(OuterProp,WorldDesign,true);
+            WeaponDesigns::AttachModel(OuterProp,WorldDesign,true);
     }
     if (GetNetMode()!=NM_DedicatedServer)
     {
@@ -1240,7 +1240,7 @@ namespace
 
     void EmitBarrelGas(APryorsCharacter& Shooter,UStaticMeshComponent& Weapon,int32 Design,uint8 Kit,bool Local)
     {
-        if (Design<0 || Design>=Shipyard::Count || PendingBarrelGas.Num()>=128) return;
+        if (Design<0 || Design>=WeaponDesigns::Count || PendingBarrelGas.Num()>=128) return;
         PendingBarrelGas.Add(FPendingBarrelGas{&Shooter,&Weapon,Design,Kit,Local,Shooter.GetWorld()->GetTimeSeconds()+PryorsFps::ShotHoldSeconds(Design,Shooter.bIsCrouched)});
         if (!BarrelTick.IsValid())
             BarrelTick=FWorldDelegates::OnWorldPostActorTick.AddStatic(&FlushBarrelGas);
@@ -1255,7 +1255,7 @@ void APryorsCharacter::EmitPulse()
     const int32 Index=DesignIndex();
     if (FApp::CanEverRender() && GetNetMode()!=NM_DedicatedServer && !Utility)
         EmitBarrelGas(*this,*OuterProp,Index,ActiveKit(),true);
-    const auto& Design=Shipyard::Designs[Index];
+    const auto& Design=WeaponDesigns::Designs[Index];
     const float Motion=MovementSpread();
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
@@ -1338,7 +1338,7 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
     FPryorsArc::Emit(*this,EPryorsCue::Gunfire,GetActorLocation(),Reach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const int32 Index=DesignIndex();
-    const float Gain=.7f*Muzzle*PryorsWeaponAudio::ShotLevel(Distance,Reach)*Shipyard::Designs[Index].ShotGain;
+    const float Gain=.7f*Muzzle*PryorsWeaponAudio::ShotLevel(Distance,Reach)*WeaponDesigns::Designs[Index].ShotGain;
     if (auto* Cue=SnapTake(SnapShots,Index))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain,1.f,0.f,PryorsSfx::Direction(true));
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])

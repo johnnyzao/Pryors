@@ -8,7 +8,7 @@ Open [PRY.blend](Shared/PRY.blend) in Blender 4.5. The scene selector shows **Ga
 
 You can also import the 10 GLB files separately. The dimensions are in metres.
 
-- [Shipyard](Weapons/Shipyard/Models/) includes the seven approved GLB meshes. Blender imports them without changing the originals.
+- [Shared weapon files](Weapons/Shared/Models/) includes the seven approved GLB meshes. Blender imports them without changing the originals.
 - [Wardrobe](Wardrobe/Models/) includes the original pieces of the Maré Alta, Farol and Oficina outfits in display pose. The external outfits are static and do not include the body or the skeleton of the Epic mannequins. In Unreal the pieces attach to the bones of the character.
 
 ## Reproduction
@@ -31,7 +31,7 @@ try {
 
 ## Shipyard 07
 
-The approved GLB files in Assets/Weapons/Shipyard/Models are the source of the meshes. The exporter prepares the orientation, the UV coordinates, three tileable textures and the Lighthouse and Tide charms. The importer creates the material instances and loads the seven [original sounds](../Assets/Weapons/Shipyard/Audio/README.md). The Blender studio keeps the original finish of the GLB files. The surface details and the charms are applied in Unreal.
+The approved GLB files in Assets/Weapons/Shared/Models are the source of the meshes. The exporter prepares the orientation, the UV coordinates, three tileable textures and the Lighthouse and Tide charms. The importer creates the material instances and loads the seven [original sounds](../Assets/Weapons/Shared/Audio/README.md). The Blender studio keeps the original finish of the GLB files. The surface details and the charms are applied in Unreal.
 
 To reimport, prepare an empty temporary folder in .artifacts and point PRY_ESTALEIRO_SRC to the absolute path of that folder. Run from the PRY root with Unreal 5.9 and Blender 4.5 available.
 

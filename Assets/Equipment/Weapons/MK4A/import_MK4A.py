@@ -7,8 +7,8 @@ Add -MK4AVerify to only verify.
 
 - /Game/Pryors/Equipment/Weapons/MK4A/: SM_MK4A (whole weapon), SM_MK4A_Fixed and SM_MK4A_Piece (reload),
   M_MK4A (colour, normal and rm: G = roughness, B = metallic) and the three textures.
-- Shipyard_MK4A_Shot (EL04 approved) and Shipyard_MK4A_Empty (EL01 approved, the game does not have a dry-fire
-  yet), in the same folder. The Shipyard_ prefix puts them on the weapon volume channel. The Estalo (Lambda0_shot0_*) stays
+- Weapon_MK4A_Shot (EL04 approved) and Weapon_MK4A_Empty (EL01 approved, the game does not have a dry-fire
+  yet), in the same folder. The Weapon_ prefix puts them on the weapon volume channel. The Estalo (Lambda0_shot0_*) stays
   untouched for the galleries. The reload stays on Pulp_reload0 (Direto 06).
 - Verifies the samples of each SoundWave against the source WAV (±1 step, like import_pulp.py).
 """
@@ -25,8 +25,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-mk4averify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_MK4A_Shot'): HERE / 'Audio/Chosen/MK4A_Shot.wav',
-    (FOLDER, 'Shipyard_MK4A_Empty'): HERE / 'Audio/Chosen/MK4A_Empty.wav',
+    (FOLDER, 'Weapon_MK4A_Shot'): HERE / 'Audio/Chosen/MK4A_Shot.wav',
+    (FOLDER, 'Weapon_MK4A_Empty'): HERE / 'Audio/Chosen/MK4A_Empty.wav',
 }
 
 

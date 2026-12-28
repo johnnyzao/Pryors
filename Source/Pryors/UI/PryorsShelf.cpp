@@ -1,6 +1,6 @@
 #include "PryorsShelf.h"
 #include "PryorsCity.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsRecord.h"
@@ -19,9 +19,9 @@ namespace PryorsShelf
 {
 namespace
 {
-    using PryorsDrumMenu::FPen;
-    using PryorsDrumMenu::Smooth;
-    using PryorsHaze::RGB;
+    using PryorsMenuPen::FPen;
+    using PryorsMenuPen::Smooth;
+    using PryorsPaper::RGB;
     using PryorsRecord::FFile;
     using PryorsText::Show;
     using PryorsType::EFace;
@@ -89,7 +89,7 @@ namespace
     // Degrees a second with a key held.
     constexpr float TurnSpeed=130;
     constexpr const TCHAR* Section=TEXT("Shelf");
-    const FLinearColor Ivory=PryorsHaze::Ivory, Dim=RGB(0xC3C7CC), Scorched=RGB(0xFF8A4A);
+    const FLinearColor Ivory=PryorsPaper::Ivory, Dim=RGB(0xC3C7CC), Scorched=RGB(0xFF8A4A);
 
     // Labels: two in each row, in the cells of SM_ShelfLabels.
     const FIntPoint Sheet(1024,768);
@@ -357,7 +357,7 @@ void Tick(FShelf& Page,float Dt)
                 Page.Mode=EMode::Look;
             }
         }
-        else if (Was<1) Page.View.Yaw=-180*(1-PryorsDrumMenu::Out(Hold,0,1));
+        else if (Was<1) Page.View.Yaw=-180*(1-PryorsMenuPen::Out(Hold,0,1));
         else if (Page.Drag<0)
         {
             Page.Spin=FMath::FInterpTo(Page.Spin,Page.Turn*TurnSpeed,Step,Page.Turn ? 9.f : 4.f);
@@ -530,7 +530,7 @@ void MouseMove(FShelf& Page,FVector2D At)
 
 void MouseDown(FShelf& Page,FVector2D At)
 {
-    using PryorsHaze::In;
+    using PryorsPaper::In;
     if (Page.Mode==EMode::Burn || !Page.View.There()) return;
     if (Page.Mode==EMode::Hand)
     {

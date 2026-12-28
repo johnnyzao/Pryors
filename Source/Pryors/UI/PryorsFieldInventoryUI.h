@@ -7,7 +7,7 @@
 
 class UTexture;
 class UTexture2D;
-namespace PryorsHUDCanvas { struct FClay; }
+namespace PryorsHUDCanvas { struct FHUDText; }
 
 struct FPryorsBlockShop;
 struct FPryorsFieldItem;
@@ -25,7 +25,7 @@ namespace PryorsFieldInventoryUI
     {
         // The round brass key already has a V3 cutout. The inventory supplies its rarity.
         if (Id==PryorsFieldGrid::LegendaryHouseKey) Id=102;
-        return FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id);
+        return FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/T_Field_%d.T_Field_%d"),Id,Id);
     }
 
     // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
@@ -33,15 +33,15 @@ namespace PryorsFieldInventoryUI
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store, Card };
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
-    // name: /Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to
-    // Shipyard::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
+    // name: /Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to
+    // WeaponDesigns::Designs (Desert Hawk, VX-9) shows its card as soon as its textures are imported; until then the
     // inventory draws the plain fallback. Generator: Assets/Interface/Inventory/V3/build.cjs.
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
     // Transparent cutout of a weapon design for the closed hotbar: /Game/Pryors/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_<Id>,
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
-    // Picture of a cash stack by its value: /Game/Pryors/Art/Clay/HUD/Inventory/Cash/T_Cash_5k, 10k, 25k or 50k,
+    // Picture of a cash stack by its value: /Game/Pryors/Art/HUD/Inventory/Cash/T_Cash_5k, 10k, 25k or 50k,
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/Cash.
     class UTexture2D* CashPicture(int32 Count);
 
@@ -52,7 +52,7 @@ namespace PryorsFieldInventoryUI
     class UTexture2D* GrenadePicture(int32 Kind);
     class UTexture2D* AmmoPicture(int32 Ammo,bool bCard=false);
 
-    // The pouch: /Game/Pryors/Art/Clay/HUD/Inventory/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
+    // The pouch: /Game/Pryors/Art/HUD/Inventory/Pouch/T_Pouch, a cutout for the tiles, or T_Pouch_<Rarity>, its
     // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipment/Pouch/Icons2D.
     class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);
 
@@ -179,9 +179,9 @@ namespace PryorsFieldInventoryUI
         int32 Id=0;
     };
 
-    // Positions and dimensions are in the same reference units as FClay.
+    // Positions and dimensions are in the same reference units as FHUDText.
     FHit Hit(const FView& View,float Width,float Height,FVector2D Position);
-    void Draw(const PryorsHUDCanvas::FClay& Board,const FView& View,float Width,float Height);
+    void Draw(const PryorsHUDCanvas::FHUDText& Board,const FView& View,float Width,float Height);
     // The dialog that splits a stack, and the bar that chooses the quantity.
     PryorsTide::FLayout SplitDialog(float Width,float Height);
     PryorsTide::FButton SplitBar(float Width,float Height);
@@ -190,10 +190,10 @@ namespace PryorsFieldInventoryUI
     FItem StoredCard(const FPryorsFieldItem& Item);
     // The click of an object that changes place.
     void TransferCue(const UObject* Owner);
-    void DrawCarDraw(const PryorsHUDCanvas::FClay& Board,float Width,float Height,const FPryorsBlockShop& Shop);
-    void DrawCombatKits(const PryorsHUDCanvas::FClay& Board,float Width,float Height,int32 Row);
+    void DrawCarDraw(const PryorsHUDCanvas::FHUDText& Board,float Width,float Height,const FPryorsBlockShop& Shop);
+    void DrawCombatKits(const PryorsHUDCanvas::FHUDText& Board,float Width,float Height,int32 Row);
     // Team list of a room, with the names of who is in each team.
-    void DrawRoomTeams(const PryorsHUDCanvas::FClay& Board,float Width,float Height,int32 Row,const APryorsPlayerController& PC);
+    void DrawRoomTeams(const PryorsHUDCanvas::FHUDText& Board,float Width,float Height,int32 Row,const APryorsPlayerController& PC);
 
     // Seat picker of a car (PryorsSeats), drawn with the same veil, tiles and key caps as the inventory.
     struct FSeat
@@ -201,5 +201,5 @@ namespace PryorsFieldInventoryUI
         FString Key, Place, Rider;
         bool bMine=false, bFree=false;
     };
-    void DrawSeats(const PryorsHUDCanvas::FClay& Board,const TArray<FSeat>& Seats,float X,float Y);
+    void DrawSeats(const PryorsHUDCanvas::FHUDText& Board,const TArray<FSeat>& Seats,float X,float Y);
 }

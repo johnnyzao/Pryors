@@ -1,6 +1,6 @@
 #include "PryorsHUDViews.h"
 #include "PryorsMaps.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsChart.h"
 #include "PryorsHeistMap.h"
 #include "PryorsMatinePlan.h"
@@ -49,7 +49,7 @@ namespace PryorsHUDCanvas
 
     namespace
     {
-        void SheetTitle(const FHaze& B,float X,float Y,const APryorsGameState& State,bool Table)
+        void SheetTitle(const FHUDShapes& B,float X,float Y,const APryorsGameState& State,bool Table)
         {
             const float I=X+21;
             if (Table)
@@ -80,7 +80,7 @@ namespace PryorsHUDCanvas
             B.Say(TEXT("Open city"),X+956,Y,31,Sand,225,2);
         }
 
-        void Direction(const FHaze& B,float X,float Y,float Angle,float Size)
+        void Direction(const FHUDShapes& B,float X,float Y,float Angle,float Size)
         {
             const FVector2D V=FVector2D(0,-Size).GetRotated(Angle);
             const FVector2D Tip=FVector2D(X,Y)+V;
@@ -94,22 +94,22 @@ namespace PryorsHUDCanvas
         }
 
         // Solid white arrow with a dark edge, readable over the light streets.
-        void MiniArrow(const FHaze& B,const FVector2D& At,float Angle)
+        void MiniArrow(const FHUDShapes& B,const FVector2D& At,float Angle)
         {
             const auto Draw=[&](float Tip,float Side,float Tail,float Notch,const FLinearColor& Tint)
             {
                 const auto P=[&](float X,float Y) { return At+FVector2D(X,Y).GetRotated(Angle); };
                 for (const float S : {-1.f,1.f})
-                    FDrum{B}.Fan({P(0,-Tip),P(S*Side,Tail),P(0,Notch)},Tint,Tint);
+                    FHUDPen{B}.Fan({P(0,-Tip),P(S*Side,Tail),P(0,Notch)},Tint,Tint);
             };
             Draw(14,10.5f,11.5f,6.5f,Night);
             Draw(10,7.5f,8,4,Paper);
         }
 
-        void KeyIcon(const FHaze& B,float X,float Y,int Type,FLinearColor C)
+        void KeyIcon(const FHUDShapes& B,float X,float Y,int Type,FLinearColor C)
         {
-            if (Type==2 && B.HazeIcon(EHazeIcon::Car,X,Y,24)) return;
-            if (Type==3 && B.HazeIcon(EHazeIcon::Luggage,X,Y,24)) return;
+            if (Type==2 && B.MapIcon(EMapIcon::Car,X,Y,24)) return;
+            if (Type==3 && B.MapIcon(EMapIcon::Luggage,X,Y,24)) return;
             if (Type==0) Direction(B,X,Y,35,11);
             if (Type==1)
             {
@@ -139,7 +139,7 @@ namespace PryorsHUDCanvas
                 Allies.Add(*It);
     }
 
-    void DrawYard(const FHaze& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team)
+    void DrawYard(const FHUDShapes& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team)
     {
         using namespace PryorsMatinePlan;
         constexpr float L=MiniColumn::L,T=MiniColumn::T,W=MiniColumn::W,H=MiniColumn::H;
@@ -155,7 +155,7 @@ namespace PryorsHUDCanvas
                 const FSpot P=PryorsMatinePlan::At(Place,A*Wide/2,D*Deep/2);
                 Corners.Add(At(P.X,P.Y));
             }
-            FDrum{B}.Fan(Corners,Tint,Tint);
+            FHUDPen{B}.Fan(Corners,Tint,Tint);
         };
         B.Panel(L,T,W,H,Paint(0x262a33,.65f),3);
         const auto Ground=Paint(0x8f8878,.92f),House=Paint(0xd8d3c6),Line=Paint(0xb9b2a1);
@@ -174,7 +174,7 @@ namespace PryorsHUDCanvas
         {
             if (Player.Ride==*It) continue;
             const auto Q=Inside(It->GetActorLocation());
-            B.HazeIcon(EHazeIcon::Car,Q.X,Q.Y,16,true);
+            B.MapIcon(EMapIcon::Car,Q.X,Q.Y,16,true);
         }
         for (const auto* Ally : Team.Allies)
         {
@@ -193,7 +193,7 @@ namespace PryorsHUDCanvas
         }
     }
 
-    void DrawChart(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
+    void DrawChart(const FHUDShapes& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini)
     {
@@ -211,10 +211,10 @@ namespace PryorsHUDCanvas
             };
             B.Box(L,T,W,H,Paint(0x7d817f,.94f));
             B.Box(L,T+H*.09f,W,H*.195f,Paint(0x495969));
-            B.Box(L+W*.48f,T+H*.39f,W*.04f,H*.22f,Haze);
+            B.Box(L+W*.48f,T+H*.39f,W*.04f,H*.22f,Faint);
             B.Box(L+W*.27f,T+H*.73f,W*.43f,H*.18f,Paint(0xc5b6a2));
             B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6));
-            B.Frame(L,T,W,H,Haze);
+            B.Frame(L,T,W,H,Faint);
             if (!State.Block->bHome && PryorsAlpha::Equips(Player.GetWorld()))
             {
                 const auto Truck=XY(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset);
@@ -229,7 +229,7 @@ namespace PryorsHUDCanvas
                 B.Say(TEXT("S"),SX,SY,12,Mint,16,1);
             }
             const auto A=XY(Target.Point);
-            if (!B.HazeIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
+            if (!B.MapIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
             const auto Q=XY(Loc);
             Direction(B,Q.X,Q.Y,90+PC.GetControlRotation().Yaw,9);
             for (const auto& M : Team.Markers)
@@ -286,38 +286,38 @@ namespace PryorsHUDCanvas
         }
         if (!Mini)
         {
-            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EHazeIcon Icon=EHazeIcon::None)
+            const auto Place=[&](float A,float D,float Size,const TCHAR* Caption,EMapIcon Icon=EMapIcon::None)
             {
                 const float X=L+A*W,Y=T+D*H;
                 B.Box(X-Size/2,Y-15,Size,30,Night.CopyWithNewOpacity(.90f));
-                const bool HasIcon=B.HazeIcon(Icon,X-Size*.5f+14,Y,18);
+                const bool HasIcon=B.MapIcon(Icon,X-Size*.5f+14,Y,18);
                 B.Say(Caption,X+(HasIcon ? 9 : 0),Y,19,Paper,Size-(HasIcon ? 28 : 10),1);
             };
             if (Chart.Bay)
             {
-                const auto Mark=[&](double X,double Y,float Size,const TCHAR* Caption,EHazeIcon Icon=EHazeIcon::None)
+                const auto Mark=[&](double X,double Y,float Size,const TCHAR* Caption,EMapIcon Icon=EMapIcon::None)
                 {
                     Place((Y*100-Chart.West)/Chart.Span,(Chart.North-X*100)/Depth,Size,Caption,Icon);
                 };
                 if (PryorsMaps::IsMarina(Player.GetWorld()))
                 {
-                    Mark(-345,1125,90,TEXT("Dock"),EHazeIcon::Luggage); Mark(-180,960,99,TEXT("Marina"));
+                    Mark(-345,1125,90,TEXT("Dock"),EMapIcon::Luggage); Mark(-180,960,99,TEXT("Marina"));
                     Mark(150,1080,96,TEXT("Hillside")); Mark(-350,1520,115,TEXT("Peninsula"));
                 }
                 else
                 {
-                    Mark(20,445,90,TEXT("Dock"),EHazeIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EHazeIcon::Luggage);
+                    Mark(20,445,90,TEXT("Dock"),EMapIcon::Luggage); Mark(-175,600,90,TEXT("Dock"),EMapIcon::Luggage);
                     Mark(180,190,88,TEXT("Porto")); Mark(230,780,85,TEXT("Gaia")); Mark(-590,640,135,TEXT("Middle Island"));
                 }
             }
             else
             {
-            Place(.64f,.06f,90,TEXT("Ferry"),EHazeIcon::Ferry); Place(.69f,.27f,96,TEXT("Market"));
+            Place(.64f,.06f,90,TEXT("Ferry"),EMapIcon::Ferry); Place(.69f,.27f,96,TEXT("Market"));
             Place(.37f,.54f,92,TEXT("Exchange")); Place(.13f,.89f,84,TEXT("West")); Place(.87f,.89f,107,TEXT("East"));
             }
             const float A=L+689;
             B.Say(Target.Task,A,T+54,30,Sand,270);
-            B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(Loc,Target.Point)*.01),A,T+95,20,Haze,270);
+            B.Say(FString::Printf(TEXT("%s  ·  %.0f m"),*Target.Detail,FVector::Dist(Loc,Target.Point)*.01),A,T+95,20,Faint,270);
             if (Chart.Bay) DrawHeistMap(B,Chart,Player,PC);
             if (State.bCity) PryorsTrade::DrawMap(B,PC,Loc,L,T);
             else
@@ -330,16 +330,16 @@ namespace PryorsHUDCanvas
                 }
             }
             B.SayNote(TEXT("Open city  ·  The game keeps running"),
-                L,T+551,19,Haze,706);
-            B.Frame(L+743,T+522,213,56,Haze);
+                L,T+551,19,Faint,706);
+            B.Frame(L+743,T+522,213,56,Faint);
             B.Say(TEXT("Back to match"),L+849,T+550,21,Paper,190,1);
         }
         const auto Symbol=[&](const FVector& Pos,int Kind,FLinearColor Tint)
         {
             const auto Q=Point(Pos);
             if (!In(Q)) return;
-            const auto Icon=Kind==2 ? EHazeIcon::Car : Kind==3 ? EHazeIcon::Luggage : EHazeIcon::None;
-            if (B.HazeIcon(Icon,Q.X,Q.Y,Mini ? 16.f : 24.f,true)) return;
+            const auto Icon=Kind==2 ? EMapIcon::Car : Kind==3 ? EMapIcon::Luggage : EMapIcon::None;
+            if (B.MapIcon(Icon,Q.X,Q.Y,Mini ? 16.f : 24.f,true)) return;
             if (Mini)
             {
                 B.Shape(Q.X,Q.Y,6,Kind==2,Night);
@@ -358,13 +358,13 @@ namespace PryorsHUDCanvas
         for (const auto* Ally : Team.Allies)
             if (!Ally->Out()) Symbol(Ally->GetActorLocation(),1,Mint);
         if (!Mini && !State.bCity && !State.bLocked && !Player.HasCase() &&
-            (Target.Icon!=EHazeIcon::Luggage || !B.HazeAtlas))
+            (Target.Icon!=EMapIcon::Luggage || !B.MapAtlas))
             Symbol((State.Cargo || State.Courier) ? State.Beacon : State.Bag,3,Sand);
         const auto Goal=Edge(Point(Target.Point));
-        const bool bGoalIcon=B.HazeIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true);
+        const bool bGoalIcon=B.MapIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true);
         if (!bGoalIcon && Mini)
             for (const auto& [R,Tint] : {TPair<float,FLinearColor>(10.6f,Night),TPair<float,FLinearColor>(7.8f,Sand)})
-                FDrum{B}.Fan({Goal+FVector2D(0,-R),Goal+FVector2D(R,0),Goal+FVector2D(0,R),Goal+FVector2D(-R,0)},Tint,Tint);
+                FHUDPen{B}.Fan({Goal+FVector2D(0,-R),Goal+FVector2D(R,0),Goal+FVector2D(0,R),Goal+FVector2D(-R,0)},Tint,Tint);
         else if (!bGoalIcon)
         {
             B.Shape(Goal.X,Goal.Y,13,true,Night);

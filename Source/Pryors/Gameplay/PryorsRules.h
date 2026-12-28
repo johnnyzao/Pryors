@@ -103,7 +103,7 @@ namespace PryorsRules
     inline constexpr DamageProfile MX7Damage{{29,21,16},15,100,5./21.,0,MX7Curve,sizeof(MX7Curve)/sizeof(DamagePoint)};
     inline constexpr DamageProfile DesertHawkDamage{{71,38,27},25,100,30.4/38.,0,DesertHawkCurve,sizeof(DesertHawkCurve)/sizeof(DamagePoint)};
 
-    // Shipyard design order. Player and bot use the same selected model.
+    // Weapon design order. Player and bot use the same selected model.
     inline constexpr DamageProfile Designs[]={
         MK4ADamage,
         {{28,20,15},18,45,10./20.,0,PX9SCurve,sizeof(PX9SCurve)/sizeof(DamagePoint)},    // PX9-S · pistol

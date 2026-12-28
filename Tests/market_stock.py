@@ -33,7 +33,7 @@ def check(content):
         assert list(map(float, size.split(","))) == description["size_cm"], (mesh, size, description)
         name, price = defs[i]
         assert price > 0 and name in translations and artwork[i] == name, (i, name)
-        target = f"Art/Clay/HUD/Inventory/T_Field_{i}"
+        target = f"Art/HUD/Inventory/T_Field_{i}"
         icon = by_target[target]
         assert icon["item"] == name and (v3/"Originals"/(name+".png")).is_file()
         data = (v3/icon["file"]).read_bytes()

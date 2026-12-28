@@ -9,7 +9,7 @@
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsPracticeCargo.h"
 #include "PryorsBodyMesh.h"

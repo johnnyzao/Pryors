@@ -1,11 +1,11 @@
 #pragma once
 
-#include "PryorsHUDClay.h"
+#include "PryorsHUDText.h"
 
 // Orbit. Times are seconds relative to the action's own clock, never wall time.
 namespace PryorsOrbit
 {
-    inline void Draw(const PryorsHUDCanvas::FClay& B,float X,float Y,const FString& Name,
+    inline void Draw(const PryorsHUDCanvas::FHUDText& B,float X,float Y,const FString& Name,
         double Age,double Duration,FLinearColor Accent,UTexture2D* Icon=nullptr,bool ShowTime=true,float Size=1.f,bool bDecaying=false)
     {
         if (Duration<=0 || Age<0 || Age>=Duration+.25) return;
@@ -73,7 +73,7 @@ namespace PryorsOrbit
     }
 
     // Crosshair radial ring (approved 2026-12-26 · Proposal 01 without text): 360° ring around the crosshair.
-    inline void DrawRing(const PryorsHUDCanvas::FClay& B,float X,float Y,
+    inline void DrawRing(const PryorsHUDCanvas::FHUDText& B,float X,float Y,
         double Age,double Duration,FLinearColor Accent,float Size=1.f,bool bDecaying=false)
     {
         if (Duration<=0 || Age<0 || Age>=Duration+.25) return;

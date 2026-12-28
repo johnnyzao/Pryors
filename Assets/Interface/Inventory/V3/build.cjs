@@ -1,7 +1,7 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
 const sharp=require('sharp'),{shadow}=require('./shadow.cjs')
 process.chdir(__dirname)
-const inventory='Art/Clay/HUD/Inventory', equipment='Equipment'
+const inventory='Art/HUD/Inventory', equipment='Equipment'
 const jobs=[]
 pair('Adrenaline',inventory+'/T_Field_22')
 pair('Regenerator',inventory+'/T_Field_23')

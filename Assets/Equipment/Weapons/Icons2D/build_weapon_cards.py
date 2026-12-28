@@ -24,7 +24,7 @@ RAIZ = os.path.normpath(os.path.join(AQUI, '..', '..', '..', '..'))
 CONCEITOS = os.path.join(RAIZ, 'output', 'concepts')
 FONTE = os.path.join(AQUI, 'barlow-condensed-bold.ttf')
 # Game textures: 2:1 strip without count (the inventory draws the real ammunition on top).
-# Name T_Weapon_<weapon in English>_<rarity 0-5>; the game loads them by Shipyard::Designs[].Name.
+# Name T_Weapon_<weapon in English>_<rarity 0-5>; the game loads them by WeaponDesigns::Designs[].Name.
 JOGO = os.path.join(RAIZ, 'Assets', 'Interface', 'Inventory', 'Weapons')
 JOGO_TAM = (512, 256)
 

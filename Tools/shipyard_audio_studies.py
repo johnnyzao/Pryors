@@ -21,7 +21,7 @@ import pyloudnorm as pyln
 
 
 ROOT = Path(__file__).resolve().parents[1]
-STUDY_ROOT = ROOT / "Assets/Weapons/Shipyard/Audio" / "StudiesFPS"
+STUDY_ROOT = ROOT / "Assets/Weapons/Shared/Audio" / "StudiesFPS"
 SOURCE_ROOT = STUDY_ROOT / "Sources"
 PREPARED_ROOT = SOURCE_ROOT / "Prepared SFX Library"
 OUTPUT_ROOT = STUDY_ROOT / "Exports"

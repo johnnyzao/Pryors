@@ -1,5 +1,5 @@
 #include "PryorsGuildCabinet.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
 #include "PryorsText.h"
@@ -11,7 +11,7 @@
 namespace PryorsGuildCabinet
 {
 using namespace PryorsGuildPage;
-using PryorsHaze::RGB;
+using PryorsPaper::RGB;
 using PryorsGuild::FMember;
 using PryorsType::EFace;
 
@@ -920,8 +920,8 @@ namespace
 
 int32 Draw(const FCabinet& C,const UPryorsGuild& Guild,const FPage& Page,const FGeometry& G,FSlateWindowElementList& Out,int32 Layer)
 {
-    using PryorsHaze::Ivory;
-    using PryorsDrumMenu::FPen;
+    using PryorsPaper::Ivory;
+    using PryorsMenuPen::FPen;
     const FVector2f View(G.GetLocalSize());
     const float S=FMath::Max(.01f,FMath::Min(View.X/1280.f,View.Y/720.f));
     const FPen Pen(G,Out,Layer,S,nullptr);
@@ -1019,5 +1019,5 @@ int32 Under(const FCabinet& C,const UPryorsGuild& Guild,const FPage& Page,FVecto
     return INDEX_NONE;
 }
 
-bool OnBack(FVector2D At) { return PryorsHaze::In(At,PryorsMenu::Edge-12,EscMid-16,140,32); }
+bool OnBack(FVector2D At) { return PryorsPaper::In(At,PryorsMenu::Edge-12,EscMid-16,140,32); }
 }

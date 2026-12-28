@@ -14,7 +14,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "Engine/World.h"
 #include "Components/LineBatchComponent.h"
 #include "Camera/PlayerCameraManager.h"

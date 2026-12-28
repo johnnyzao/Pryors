@@ -130,7 +130,7 @@ namespace PryorsMugshot
                 FCanvas Canvas(Resource,nullptr,FGameTime(),GMaxRHIFeatureLevel);
                 Canvas.Clear(FLinearColor::Transparent);
                 const FVector2D All(IconSize,IconSize);
-                Paste(Canvas,Picture(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/T_Field_138.T_Field_138")),FVector2D::ZeroVector,All,SE_BLEND_Opaque);
+                Paste(Canvas,Picture(TEXT("/Game/Pryors/Art/HUD/Inventory/T_Field_138.T_Field_138")),FVector2D::ZeroVector,All,SE_BLEND_Opaque);
                 if (Photo && Photo->GetResource())
                 {
                     FCanvasUVTri Halves[2];

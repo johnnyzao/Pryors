@@ -19,7 +19,7 @@ TRIALS = [
     ("LB6", "LB-6", 60, "MK4-A"), ("G200", "G-200", 200, "KA-47"),
 ]
 CAPACITY = [30, 12, 6, 5, 30, 32, 12, 32, 7]
-CARDS = "Art/Clay/HUD/Inventory/Weapons/V3Adaptive"
+CARDS = "Art/HUD/Inventory/Weapons/V3Adaptive"
 
 
 def read(path):
@@ -37,7 +37,7 @@ def body(source, start):
 def check_trials(designs, rows, prices, translations):
     first = len(MODELS)
     names = [model[0] for model in MODELS]
-    shipyard = read("Gameplay/Equipment/PryorsShipyard.h")
+    shipyard = read("Gameplay/Equipment/PryorsWeaponDesigns.h")
     assert re.search(r"StandardCount=(\d+);", shipyard)[1] == str(first)
     assert rows[first:] == [trial[:2] for trial in TRIALS], rows[first:]
 
@@ -54,13 +54,13 @@ def check_trials(designs, rows, prices, translations):
             assert table[first + offset] == table[names.index(trial[3])], (trial[1], table)
 
     # No rarity and no price, in the shops or when sold.
-    unranked = "if (Shipyard::IsTrial(Design)) return Unranked;"
+    unranked = "if (WeaponDesigns::IsTrial(Design)) return Unranked;"
     for name in ("LowestRarity", "ClampRarity"):
         assert unranked in body(grid, f"uint8 PryorsFieldGrid::{name}("), name
     assert "IsTrialWeapon(Kind)" in body(grid, "int32 PryorsFieldGrid::FencePrice("), "sale price"
     shops = read("Gameplay/PryorsShops.cpp")
-    assert "Design>=Shipyard::StandardCount" in body(shops, "int32 WeaponPrice(")
-    assert "Design<Shipyard::StandardCount" in body(shops, "PryorsShops::Catalogue(")
+    assert "Design>=WeaponDesigns::StandardCount" in body(shops, "int32 WeaponPrice(")
+    assert "Design<WeaponDesigns::StandardCount" in body(shops, "PryorsShops::Catalogue(")
     # Saved profiles and the home storage refuse them.
     assert "IsTrialWeapon(Item.Kind)" in read("Core/PryorsProfile.cpp")
     assert "IsTrialWeapon(Kind)" in read("Gameplay/PryorsHomeStore.cpp")
@@ -79,7 +79,7 @@ def check_trials(designs, rows, prices, translations):
 
 
 def main():
-    designs = read("Gameplay/Equipment/PryorsShipyard.h").split("Designs[]={", 1)[1].split("};", 1)[0]
+    designs = read("Gameplay/Equipment/PryorsWeaponDesigns.h").split("Designs[]={", 1)[1].split("};", 1)[0]
     rows = re.findall(r'\{TEXT\("([^"]+)"\),TEXT\("([^"]+)"\)', designs)
     prices = re.findall(r'\{TEXT\("([^"]+)"\),\{[0-9,]+\}\}', read("Gameplay/PryorsShops.cpp"))
     translations = read("Core/PryorsPortuguese.inl")

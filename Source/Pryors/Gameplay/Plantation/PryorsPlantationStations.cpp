@@ -6,7 +6,7 @@
 #include "PryorsPlantationRules.h"
 #include "PryorsPlantationStore.h"
 #include "PryorsAdminMenu.h"
-#include "PryorsHazeCanvas.h"
+#include "PryorsHUDShapes.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsHouseRules.h"
 #include "PryorsKoukiBench.h"
@@ -454,7 +454,7 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
     if (Panel.IsOpen() || Home.IsOpen()) return;
     using namespace PryorsHUDCanvas;
     const float Scale=FMath::Min(Canvas.SizeX/1152.f,Canvas.SizeY/684.f);
-    const FHaze Board{{{HUD,Canvas,Scale},nullptr}};
+    const FHUDShapes Board{{{HUD,Canvas,Scale},nullptr}};
     if (Focus.Station==EStation::Sign && !PryorsStreetName::IsOpen())
         PryorsPrompt::Action(Board,PC,Focus.Target,PryorsKeys::Name(EPryorsAction::Use),TEXT("Rename"));
     if (bReady && Focus.Station==EStation::Workshop)
@@ -479,7 +479,7 @@ void FPryorsPlantationFloor::Draw(AHUD& HUD,UCanvas& Canvas,APryorsPlayerControl
         Board.Ring(Screen.X/Scale,Screen.Y/Scale,7,PryorsInk::Bone,2);
     const FString Label=Remaining(Focus,S);
     if (Label.IsEmpty() || PryorsPrompt::Refused(PC)) return;
-    const FDrum Pen=PryorsPrompt::Pen(Board);
+    const FHUDPen Pen=PryorsPrompt::Pen(Board);
     const FVector2D At=PryorsPrompt::Place(Pen,PC,Focus.Target,PryorsPrompt::Wide(Pen,Label,20)*.5f);
     PryorsPrompt::Ink(Pen,Label,At.X,At.Y+34,20,PryorsInk::Bone,0,1);
 }

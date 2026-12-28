@@ -29,7 +29,7 @@ Set of 5 2D ammo icons (Pistol, SMG, Rifle, Sniper and Shotgun) **approved by th
 
 ## Quick notes for the integration in Unreal
 
-- Suggested destination for the imported textures (aligned with the weapons in `/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/T_Weapon_<Name>_<Rarity>`):
+- Suggested destination for the imported textures (aligned with the weapons in `/Game/Pryors/Art/HUD/Inventory/Weapons/T_Weapon_<Name>_<Rarity>`):
   - `/Game/Pryors/Equipment/Ammo/Icons2D/T_Ammo_Pistol` (from `cards/shadow/pistol_q256.png` or `cutouts/square/pistol_q256.png`, depending on whether the slot draws its own background)
   - `T_Ammo_SMG`, `T_Ammo_Rifle`, `T_Ammo_Sniper`, `T_Ammo_Shotgun`
 - Visible texts in code must be in English (`Pistol Ammo`, `SMG Ammo`, `Rifle Ammo`, `Sniper Ammo`, `Shotgun Shells`) with a PT-PT translation in `Source/Pryors/Core/PryorsPortuguese.inl` + validation with `python Tests/languages.py`.

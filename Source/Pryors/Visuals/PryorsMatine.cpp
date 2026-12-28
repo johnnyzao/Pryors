@@ -451,7 +451,7 @@ namespace MatineYard
 
     void Gun(FYard& Yard,const TCHAR* Name,double X,double Y,double Z)
     {
-        const FString Path=FString(TEXT("/Game/Pryors/Shipyard/SM_"))+Name;
+        const FString Path=FString(TEXT("/Game/Pryors/Equipment/Weapons/Shared/SM_"))+Name;
         auto* Mesh=FPackageName::DoesPackageExist(Path) ? LoadObject<UStaticMesh>(nullptr,*Path) : nullptr;
         if (!Mesh) return;
         // Every weapon hangs along the board, whichever way its model lies, and none is longer than the board.

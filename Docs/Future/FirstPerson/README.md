@@ -47,7 +47,7 @@ Three choices, saved in `GameUserSettings.ini`, Pryors section, key `Perspective
 
 - When aiming through the weapon's sight: a square dot of 4 px, outline up to 7 px at 1920 × 1080, `#F8FAFF` with outline `#162237` at 85%.
 - In **Settings → Crosshair**, the **When aiming** section chose the small dot (with its own size and colour) or the same crosshair as always. The **Preview aiming** button showed that view.
-- The HUD drew the model's reticle (`Shipyard::Lens`) on top, with the opacity of the aim.
+- The HUD drew the model's reticle (`WeaponDesigns::Lens`) on top, with the opacity of the aim.
 - The fields `bAimCross`, `AimSize` and `AimColor` remain in the shared crosshair code, so that the `PRY…`/`Pryors…` codes already shared stay valid. They no longer have any effect in the game.
 
 ### Camera arms

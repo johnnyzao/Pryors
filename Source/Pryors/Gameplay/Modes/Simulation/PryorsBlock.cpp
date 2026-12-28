@@ -6,7 +6,7 @@
 #include "PryorsNeighbourhoodPlan.h"
 #include "PryorsMatine.h"
 #include "PryorsCombatKits.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "UnrealClient.h"
 #include "PryorsNametags.h"
 #include "PryorsAlpha.h"
@@ -571,7 +571,7 @@ void FPryorsBlock::Step(APryorsGameMode& GM)
                             Grid::Units(Pack,PryorsTrade::Plate),PlateStacks,
                             Grid::Used(Pack),PC->FieldPackCells(),int32(Passed));
                     }
-                    for (int32 D=0;D<Shipyard::StandardCount;++D) Passed&=TestedDesigns.Contains(D);
+                    for (int32 D=0;D<WeaponDesigns::StandardCount;++D) Passed&=TestedDesigns.Contains(D);
                     if (Passed) { CheckingDraw=true; return; }
                     UE_LOG(LogTemp,Display,TEXT("COMBAT_KIT FAIL"));
                     FPlatformMisc::RequestExit(false);

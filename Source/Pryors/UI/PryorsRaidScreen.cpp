@@ -4,7 +4,7 @@
 #include "Engine/World.h"
 #include "PryorsCleanCanvas.h"
 #include "PryorsConnection.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsKeys.h"
 #include "PryorsPrompt.h"
 #include "PryorsStore.h"
@@ -29,7 +29,7 @@ namespace PryorsRaidScreen
     }
 
     // The hacking panel. Value is what is left to hack, on the right of the tab.
-    void DrawHack(const FDrum& P,float W,float H,const PryorsHack::FDial& N,const FString& Name,const FString& Value)
+    void DrawHack(const FHUDPen& P,float W,float H,const PryorsHack::FDial& N,const FString& Name,const FString& Value)
     {
         using namespace PryorsClean;
         // Sizes in pixels of the inventory study, drawn at its 82 %.
@@ -97,8 +97,8 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
     const double Time=PC.GetWorld()->GetTimeSeconds();
     if (!bOn && Time>=DoneUntil) return;
     const float Scale=FMath::Min(Canvas.SizeX/1600.f,Canvas.SizeY/900.f);
-    const FClay Board{{HUD,Canvas,Scale},nullptr};
-    const FDrum P{{Board}};
+    const FHUDText Board{{HUD,Canvas,Scale},nullptr};
+    const FHUDPen P{{Board}};
     const float W=Canvas.SizeX/Scale,H=Canvas.SizeY/Scale;
     // The top left corner, where a match has the minimap. The right one belongs to the kill feed. Clear of the compass.
     constexpr float Edge=32,Column=246,Long=440,Step=30;
@@ -116,11 +116,11 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
         // What happened, for a few seconds after coming home.
         Top(Say(TEXT("Trial raid over")),DoneSeconds,DoneFirst<0 ? Say(TEXT("The owner knew nothing")) : Say(TEXT("Owner warned after"))+TEXT(" ")+Clock(DoneFirst),DoneFirst<0 ? Paper : Alarm);
         if (bDoneAway) Line(Say(TEXT("Money taken"))+TEXT("  ")+Thousands(DoneMoney)+TEXT("     ")+Say(TEXT("Objects"))+FString::Printf(TEXT("  %d"),DoneObjects),Sea);
-        else Line(Say(bDoneBeaten ? TEXT("You were stopped, so nothing was taken") : TEXT("You left without the car, so nothing was taken")),bDoneBeaten ? Alarm : Haze);
-        Line(Say(TEXT("Left behind"))+FString::Printf(TEXT("  %d"),DoneBehind)+(bDoneKey ? TEXT("     ")+Say(TEXT("With the key copy")) : FString()),Haze);
-        if (DoneWarnings) Line(Say(TEXT("Warnings sent"))+FString::Printf(TEXT("  %d"),DoneWarnings),Haze);
-        if (DoneGuards) Line(Say(TEXT("Guards down"))+FString::Printf(TEXT("  %d     "),DoneGuards)+Say(bDoneFree ? TEXT("The gate never opened, so they return free") : TEXT("The owner pays for new ones")),Haze);
-        if (DoneOwner!=FPryorsOwner::EState::Away) Line(Say(DoneOwner==FPryorsOwner::EState::Down ? TEXT("You beat the owner") : TEXT("The owner came back")),Haze);
+        else Line(Say(bDoneBeaten ? TEXT("You were stopped, so nothing was taken") : TEXT("You left without the car, so nothing was taken")),bDoneBeaten ? Alarm : Faint);
+        Line(Say(TEXT("Left behind"))+FString::Printf(TEXT("  %d"),DoneBehind)+(bDoneKey ? TEXT("     ")+Say(TEXT("With the key copy")) : FString()),Faint);
+        if (DoneWarnings) Line(Say(TEXT("Warnings sent"))+FString::Printf(TEXT("  %d"),DoneWarnings),Faint);
+        if (DoneGuards) Line(Say(TEXT("Guards down"))+FString::Printf(TEXT("  %d     "),DoneGuards)+Say(bDoneFree ? TEXT("The gate never opened, so they return free") : TEXT("The owner pays for new ones")),Faint);
+        if (DoneOwner!=FPryorsOwner::EState::Away) Line(Say(DoneOwner==FPryorsOwner::EState::Down ? TEXT("You beat the owner") : TEXT("The owner came back")),Faint);
         return;
     }
     const FWarning* First=Raid.First();
@@ -134,7 +134,7 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
     Line(Say(TEXT("Backpack"))+FString::Printf(TEXT("  %d / %d"),PryorsFieldGrid::Used(Haul.Pack),Haul.PackCells)+TEXT("     ")+
         Say(TEXT("Car"))+FString::Printf(TEXT("  %d / %d"),PryorsFieldGrid::Used(Haul.Boot),PryorsFieldGrid::Capacity),Paper);
     if (Raid.bKey) Line(Say(TEXT("With the key copy")),Sea);
-    if (!Raid.Powered()) Line(Say(TEXT("No power for"))+TEXT(" ")+Clock(Raid.CutAt+PowerSeconds-Raid.Now),Haze);
+    if (!Raid.Powered()) Line(Say(TEXT("No power for"))+TEXT(" ")+Clock(Raid.CutAt+PowerSeconds-Raid.Now),Faint);
     if (Raid.bUnitOff) Line(Say(TEXT("Central unit off")),Sea);
     if (Raid.MarkedUntil>Raid.Now) Line(Say(TEXT("You are marked for"))+TEXT(" ")+Clock(Raid.MarkedUntil-Raid.Now),Alarm);
     // What the box holds is only known once somebody is inside it.
@@ -148,7 +148,7 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
         {
             if (!Raid.Has(K,I)) continue;
             const bool bPlace=K==Kit::Sensor || K==Kit::Camera;
-            PryorsPrompt::Ink(P,Say(Devices[K])+(bPlace ? TEXT(" · ")+Say(FRaid::Place(K==Kit::Sensor ? ESpot::Sensor : ESpot::Camera,I)) : FString()),Edge,Row-3,18,Haze,Long);
+            PryorsPrompt::Ink(P,Say(Devices[K])+(bPlace ? TEXT(" · ")+Say(FRaid::Place(K==Kit::Sensor ? ESpot::Sensor : ESpot::Camera,I)) : FString()),Edge,Row-3,18,Faint,Long);
             Row+=24;
         }
     }
@@ -168,7 +168,7 @@ void FPryorsRaid::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& 
             PryorsClean::Arc(P,At,15,19,0,float(FMath::Min(1.,Raid.Watched[I]/FRaid::WatchSeconds)),Alarm,Alarm);
         }
     }
-    PryorsPrompt::Ink(P,Say(TEXT("End the raid")),PryorsClean::Key(P,Edge,Row+7,1,PryorsKeys::Name(EPryorsAction::Leave))+9,Row+7,18,Haze,300);
+    PryorsPrompt::Ink(P,Say(TEXT("End the raid")),PryorsClean::Key(P,Edge,Row+7,1,PryorsKeys::Name(EPryorsAction::Leave))+9,Row+7,18,Faint,300);
     if (const FWarning* Last=Raid.Last(); Last && Raid.Now-Last->At<6)
     {
         // Under the compass, and above the hacking panel.

@@ -62,7 +62,7 @@ namespace PryorsSfx
     // Plays one sound of the menu. The music steps back for the heavy ones.
     void PlayMenu(const UObject* Owner,const TCHAR* Name,float Gain,bool bTravelling=false);
 
-    // Menu sounds of the Drum menu family (Tools/build_drum_audio.py). Shared by the menu, Settings, map and shops.
+    // Menu sounds (Tools/build_drum_audio.py). Shared by the menu, Settings, map and shops.
     enum class EMenu : uint8 { None, Move, Tab, Value, Latch, Back, Place, Fire, DeleteWarning, Count };
     void Menu(const UObject* Owner,EMenu Cue,bool bTravelling=false);
     void WarmMenu(UWorld* World);

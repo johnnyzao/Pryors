@@ -10,11 +10,11 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
-#include "PryorsHazeCanvas.h"
+#include "PryorsHUDShapes.h"
 #include "PryorsCity.h"
 #include "PryorsConnection.h"
 #include "../../../Commerce/PryorsPryorsBundle.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
@@ -29,7 +29,7 @@
 
 namespace PryorsDockStore
 {
-    constexpr int32 ShopItemCount=Shipyard::StandardCount;
+    constexpr int32 ShopItemCount=WeaponDesigns::StandardCount;
     constexpr int32 Prices[]={1400,450,1100,2200,1650,950,1900,1050,850};
     static_assert(ShopItemCount==9 && UE_ARRAY_COUNT(Prices)==ShopItemCount);
     // One full stack of each calibre, in the order of PryorsFieldGrid::EAmmo.
@@ -51,8 +51,8 @@ namespace PryorsDockStore
     // The loot card, whose background is the colour of the rarity.
     PryorsStudio::FSubject WeaponPhoto(int32 Design,uint8 Rarity)
     {
-        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Shipyard::Designs[Design].Id,int32(Rarity));
-        return PryorsStudio::Card(FString::Printf(TEXT("/Game/Pryors/Art/Clay/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
+        const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),WeaponDesigns::Designs[Design].Id,int32(Rarity));
+        return PryorsStudio::Card(FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
     }
     bool Has(const TArray<FPryorsFieldItem>& Items,int32 Design,uint8 Rarity)
     {
@@ -68,8 +68,8 @@ namespace PryorsDockStore
     FString Users(int32 Ammo)
     {
         FString Text;
-        for (int32 I=0;I<Shipyard::Count;++I)
-            if (PryorsFieldGrid::AmmoOf(I)==PryorsFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(Shipyard::Designs[I].Name);
+        for (int32 I=0;I<WeaponDesigns::Count;++I)
+            if (PryorsFieldGrid::AmmoOf(I)==PryorsFieldGrid::AmmoBase+Ammo) Text+=(Text.IsEmpty() ? TEXT("") : TEXT("   ·   "))+FString(WeaponDesigns::Designs[I].Name);
         return Text;
     }
     FString Digit(int32 I) { return PryorsKeys::Name(PryorsKeys::Slot(I)); }
@@ -80,7 +80,7 @@ namespace PryorsDockStore
     }
     const TCHAR* ItemName(int32 Id)
     {
-        return Shipyard::Designs[Id].Name;
+        return WeaponDesigns::Designs[Id].Name;
     }
     PryorsStore::FHit Press(const APryorsPlayerController& PC,const FPryorsBlockShop& Shop)
     {
@@ -579,7 +579,7 @@ bool FPryorsBlockShop::Input(APryorsPlayerController& PC,const FKey& Key)
                 const int32 Id=Slots[Slot];
                 const bool bSame=Selected==Id;
                 Select(Id,*P);
-                if (Id<Shipyard::Count && Id==P->DesignIndex())
+                if (Id<WeaponDesigns::Count && Id==P->DesignIndex())
                     P->SelectDesign(uint8(Id),bSame);
             }
         }
@@ -746,7 +746,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
             auto& Card=Out.Cards.AddDefaulted_GetRef();
             Card.Photo=WeaponPhoto(Id,Grade);
             Card.Name=ItemName(Id);
-            Card.Detail=FString(Rarities[Grade])+TEXT(" · ")+Shipyard::Designs[Id].Finish;
+            Card.Detail=FString(Rarities[Grade])+TEXT(" · ")+WeaponDesigns::Designs[Id].Finish;
             Card.Tint=PryorsFieldInventoryUI::RarityColour(Grade);
             Card.Price=FString::Printf(TEXT("$%d"),WeaponPrice(Id,Grade));
             if (Has(PC.EquippedKit(),Id,Grade)) Card.Mark=TEXT("Equipped");
@@ -772,7 +772,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         const int32 Slot=Slots.IndexOfByKey(Id);
         Card.Photo=PryorsStudio::Weapon(Id);
         Card.Name=ItemName(Id);
-        Card.Detail=FString(TEXT("Weapon   /   "))+Shipyard::Designs[Id].Finish;
+        Card.Detail=FString(TEXT("Weapon   /   "))+WeaponDesigns::Designs[Id].Finish;
         if (Buying) Card.Price=FString::Printf(TEXT("%d cr"),Prices[Id]);
         if (Slot!=INDEX_NONE && Id==Selected) Card.Mark=TEXT("In use");
         if (Slot!=INDEX_NONE && !bLab) Card.Corner=Digit(Slot);
@@ -785,7 +785,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
     Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
 }
 
-void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCharacter& P) const
+void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHUDShapes& B,const APryorsCharacter& P) const
 {
     using namespace PryorsDockStore;
     using namespace PryorsHUDCanvas;
@@ -803,7 +803,7 @@ void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHaze& B,const APryorsCha
         const float X=W-26-144*(FMath::Min(5,Slots.Num()-5*(I/5))-I%5);
         const float Y=H-96-(Slots.Num()>5 && I<5 ? 78 : 0);
         const bool Active=Selected==Id;
-        const auto Color=Active ? Sand : Haze;
+        const auto Color=Active ? Sand : Faint;
         B.Box(X,Y,138,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
         if (Active) B.Frame(X,Y,138,72,Sand,2);
         const float U=X+69,V=Y+26;

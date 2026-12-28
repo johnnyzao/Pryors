@@ -1,5 +1,5 @@
 #pragma once
-#include "PryorsHazeCanvas.h"
+#include "PryorsHUDShapes.h"
 #include "PryorsPings.h"
 
 class APryorsCharacter;
@@ -18,7 +18,7 @@ namespace PryorsHUDCanvas
     {
         FVector Point;
         FString Mode,Task,Detail;
-        EHazeIcon Icon=EHazeIcon::None;
+        EMapIcon Icon=EMapIcon::None;
     };
     // One draw only. The minimap, status list and world labels see the same players.
     struct FTeamOverlay
@@ -27,11 +27,11 @@ namespace PryorsHUDCanvas
         TArray<PryorsPings::FMarker> Markers;
         FTeamOverlay(const APryorsCharacter& Player,const APryorsGameState& State,bool IncludeAllies=true);
     };
-    void DrawChart(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
+    void DrawChart(const FHUDShapes& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target,
         const FTeamOverlay& Team,bool Mini);
     // The minimap of the lobby: the whole yard, drawn from its plan.
-    void DrawYard(const FHaze& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team);
-    void DrawHaze(const FHaze& B,UTexture2D* Map,const APryorsCharacter& Player,
+    void DrawYard(const FHUDShapes& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team);
+    void DrawMatch(const FHUDShapes& B,UTexture2D* Map,const APryorsCharacter& Player,
         const APryorsPlayerController& PC,const APryorsGameState& State,const FObjective& Target);
 }

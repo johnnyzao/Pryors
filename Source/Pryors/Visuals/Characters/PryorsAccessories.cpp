@@ -1,5 +1,5 @@
 #include "PryorsAccessories.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsFpsRules.h"
@@ -8,7 +8,7 @@
 
 namespace PryorsAccessories
 {
-    static_assert(Shipyard::StandardCount==Models);
+    static_assert(WeaponDesigns::StandardCount==Models);
     static constexpr const TCHAR* Section=TEXT("Pryors.Shipyard");
     static constexpr const TCHAR* Names[Rows][Columns]={
         {TEXT("Original"),TEXT("Buoy"),TEXT("Lighthouse Keeper"),TEXT("Astrolabe")},
@@ -31,7 +31,7 @@ namespace PryorsAccessories
         for (int32 I=0;I<Models;++I)
         {
             int32 Entry=0;
-            const auto& Design=Shipyard::Designs[I];
+            const auto& Design=WeaponDesigns::Designs[I];
             if ((GConfig->GetInt(Section,Design.Id,Entry,GGameUserSettingsIni) ||
                  GConfig->GetInt(PreviousSection,Design.Id,Entry,GGameUserSettingsIni) ||
                  (I<UE_ARRAY_COUNT(PreviousKeys) && GConfig->GetInt(PreviousSection,PreviousKeys[I],Entry,GGameUserSettingsIni))) && Entry>=0 && Entry<=63)
@@ -43,7 +43,7 @@ namespace PryorsAccessories
     {
         if (!GConfig || GGameUserSettingsIni.IsEmpty()) return;
         for (int32 I=0;I<Models;++I)
-            GConfig->SetInt(Section,Shipyard::Designs[I].Id,Kit(Selection,I),GGameUserSettingsIni);
+            GConfig->SetInt(Section,WeaponDesigns::Designs[I].Id,Kit(Selection,I),GGameUserSettingsIni);
         PryorsSettings::Commit();
     }
 
@@ -78,13 +78,13 @@ namespace PryorsAccessories
         {7.70,FVector(8.84,2.04,7.70)},   // T-45
         {10.81,FVector(-14.15,2.96,10.81)}, // LB-6
         {11.14,FVector(22.93,2.91,11.14)}};  // G-200
-    static_assert(Models+UE_ARRAY_COUNT(Trials)==Shipyard::Count);
+    static_assert(Models+UE_ARRAY_COUNT(Trials)==WeaponDesigns::Count);
 
     FVector Muzzle(const UStaticMeshComponent& Display,int32 Model)
     {
         const UStaticMesh* Original=Display.GetStaticMesh();
-        if (!Original || Model<0 || Model>=Shipyard::Count) return Display.GetComponentLocation();
-        if (Shipyard::IsTrial(Model))
+        if (!Original || Model<0 || Model>=WeaponDesigns::Count) return Display.GetComponentLocation();
+        if (WeaponDesigns::IsTrial(Model))
             return Display.GetComponentTransform().TransformPosition(
                 FVector(Original->GetBoundingBox().Max.X,0,Trials[Model-Models].TipZ));
         // A fitted muzzle piece extends the barrel. Its pivot already sits on the bore line.
@@ -102,7 +102,7 @@ namespace PryorsAccessories
 
     FVector Port(const UStaticMeshComponent& Display,int32 Model)
     {
-        if (Shipyard::IsTrial(Model))
+        if (WeaponDesigns::IsTrial(Model))
             return Display.GetComponentTransform().TransformPosition(Trials[Model-Models].Port);
         if (Model<0 || Model>=Models) return Display.GetComponentLocation();
         return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,2.5,Layout[Model].TipZ));
@@ -110,10 +110,10 @@ namespace PryorsAccessories
 
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)
     {
-        if (!Parent || Model<0 || Model>=Shipyard::Count) return false;
+        if (!Parent || Model<0 || Model>=WeaponDesigns::Count) return false;
         const UStaticMesh* Original=Parent->GetStaticMesh();
         // Clear any previous weapon's attachments even when this one has no kit.
-        if (!Original || Shipyard::IsTrial(Model)) Bits=0;
+        if (!Original || WeaponDesigns::IsTrial(Model)) Bits=0;
         for (int32 Row=0;Row<Rows;++Row)
         {
             const FName Id(*FString::Printf(TEXT("PryorsStyle%d"),Row));
@@ -126,7 +126,7 @@ namespace PryorsAccessories
                 if (Part) Part->SetStaticMesh(nullptr);
                 continue;
             }
-            const FString Path=FString(TEXT("/Game/Pryors/Shipyard/Accessories/SM_"))+Art[Row][Option-1];
+            const FString Path=FString(TEXT("/Game/Pryors/Equipment/Weapons/Shared/Accessories/SM_"))+Art[Row][Option-1];
             auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
             if (!Mesh) { UE_LOG(LogTemp,Error,TEXT("PRYORS_STYLE missing %s"),*Path); return false; }
             if (!Part)

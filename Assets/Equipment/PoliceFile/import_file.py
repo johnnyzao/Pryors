@@ -5,7 +5,7 @@ import unreal as ue
 
 SRC = Path(__file__).resolve().parent
 FOLDER = '/Game/Pryors/Equipment/PoliceFile'
-ICONS = '/Game/Pryors/Art/Clay/HUD/Inventory'
+ICONS = '/Game/Pryors/Art/HUD/Inventory'
 TOOLS, LIB, EDIT = ue.AssetToolsHelpers.get_asset_tools(), ue.EditorAssetLibrary, ue.MaterialEditingLibrary
 C, M, G = ue.TextureCompressionSettings, ue.TextureMipGenSettings, ue.TextureGroup
 

@@ -4,7 +4,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldProbe.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsFpsRules.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
@@ -37,7 +37,7 @@ namespace PryorsCarReloadNet
             if (Design!=Pair.Primary && Design!=Pair.Sidearm) continue;
             if (!PryorsFieldProbe::PrepareCombatKit(*PC,P,K)) return false;
             // Start with the other weapon so every selection must travel through the hotbar.
-            P.bCompact=!Shipyard::IsPistol(Design);
+            P.bCompact=!WeaponDesigns::IsPistol(Design);
             P.bHolstered=false;
             return PC->FieldOwnsDesign(Design) && PC->FieldReserve(Design)>=PryorsFps::Magazine(Design);
         }
@@ -125,11 +125,11 @@ namespace PryorsCarReloadNet
             if (Trio) FParse::Value(FCommandLine::Get(),TEXT("ReloadPlayer="),Id);
             return Id;
         }();
-        const int32 Rounds=All ? Shipyard::StandardCount*Count : 2;
+        const int32 Rounds=All ? WeaponDesigns::StandardCount*Count : 2;
         static const bool Mixed=Trio && All && FParse::Param(FCommandLine::Get(),TEXT("MixedReload"));
         const auto Model=[](int32 Index,int32 Player)
         {
-            if (Mixed) return (Index/Count+Player*(1<<(Index%Count)))%int32(Shipyard::StandardCount);
+            if (Mixed) return (Index/Count+Player*(1<<(Index%Count)))%int32(WeaponDesigns::StandardCount);
             return All ? Index/Count : (Index ? 4 : 1);
         };
         const auto SeatFor=[](int32 Player,int32 Index){ return (Player+Count-Index%Count)%Count; };
@@ -178,7 +178,7 @@ namespace PryorsCarReloadNet
                     P->Ride=Car.Get();
                     P->RideSeat=SeatFor(I,ServerRound);
                     if (!P->RideSeat) Car->TakeWheel(P);
-                    (Shipyard::IsPistol(Target) ? P->SpareCharge : P->Charge)=0;
+                    (WeaponDesigns::IsPistol(Target) ? P->SpareCharge : P->Charge)=0;
                     ReserveBefore[I]=CastChecked<APryorsPlayerController>(P->GetController())->FieldReserve(Target);
                     Cycles[I]=0;
                     LastEnd[I]=0;
@@ -240,7 +240,7 @@ namespace PryorsCarReloadNet
                         Cycles[I]==(PryorsFps::LoadsByShell(Target) ? P->Capacity() : 1) &&
                         P->DesignIndex()==Target && P->Reserve()+P->Ammo()==ReserveBefore[I];
                     UE_LOG(LogTemp,Display,TEXT("SEAT_TEST %s server_%d_%d seat=%d design=%d loaded=%d reserve=%d before=%d cycles=%d weapon=%s"),
-                        Ok ? TEXT("ok") : TEXT("FAIL"),ServerRound,I,Place,P->DesignIndex(),P->Ammo(),P->Reserve(),ReserveBefore[I],Cycles[I],Shipyard::Designs[Target].Name);
+                        Ok ? TEXT("ok") : TEXT("FAIL"),ServerRound,I,Place,P->DesignIndex(),P->Ammo(),P->Reserve(),ReserveBefore[I],Cycles[I],WeaponDesigns::Designs[Target].Name);
                 }
                 Car->Destroy();
                 Car.Reset();
@@ -319,7 +319,7 @@ namespace PryorsCarReloadNet
         else if (Step==1 && Now-Since>1 && (!Moving || (Me->Ride && Me->Ride->Speed>450)))
         {
             Before=PC->FieldReserve(Design);
-            const auto Slot=Shipyard::IsPistol(Design) ? EPryorsAction::Slot2 : EPryorsAction::Slot1;
+            const auto Slot=WeaponDesigns::IsPistol(Design) ? EPryorsAction::Slot2 : EPryorsAction::Slot1;
             Key(Slot,IE_Pressed);
             Key(Slot,IE_Released);
             Next();

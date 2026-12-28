@@ -20,7 +20,7 @@ namespace PryorsKeyArt
     {
         static TStrongObjectPtr<UTexture2D> Loaded;
         if (!Loaded.IsValid())
-            Loaded.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/Clay/HUD/Keys/T_KeyInk.T_KeyInk"),nullptr,LOAD_NoWarn));
+            Loaded.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/Keys/T_KeyInk.T_KeyInk"),nullptr,LOAD_NoWarn));
         return Loaded.Get();
     }
 
@@ -42,7 +42,7 @@ namespace PryorsKeyArt
         return Out;
     }
 
-    void Key(const PryorsHUDCanvas::FClay& B,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha,bool bHeld)
+    void Key(const PryorsHUDCanvas::FHUDText& B,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha,bool bHeld)
     {
         if (Alpha<=.005f) return;
         if (UTexture2D* Texture=Art())
@@ -61,7 +61,7 @@ namespace PryorsKeyArt
         B.DrawLabel(Name,X+W*.5f,Mid,Px,PryorsInk::Ink.CopyWithNewOpacity(Alpha),0,1,PryorsType::EFace::Label,0);
     }
 
-    void Key(const PryorsHaze::FPaper& P,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha,bool bHeld)
+    void Key(const PryorsPaper::FPaper& P,float X,float Mid,float W,float H,float Px,const FString& Name,float Alpha,bool bHeld)
     {
         if (Alpha<=.005f) return;
         if (UTexture2D* Texture=Art())
@@ -79,9 +79,9 @@ namespace PryorsKeyArt
         P.Label(X+W*.5f,Mid,Px,Name,PryorsInk::Ink.CopyWithNewOpacity(Alpha),0,true);
     }
 
-    void Caption(const PryorsDrumMenu::FPen& Pen,float X,float Mid,const FString& Name,const TCHAR* What,bool bCentre,float Alpha)
+    void Caption(const PryorsMenuPen::FPen& Pen,float X,float Mid,const FString& Name,const TCHAR* What,bool bCentre,float Alpha)
     {
-        using PryorsDrumMenu::FPen;
+        using PryorsMenuPen::FPen;
         constexpr float Px=16,High=25.6f,Gap=8;
         const FString Text=PryorsText::Show(What);
         const float Cap=FMath::Max(High,FPen::Width(Name,Px)+Px*.7f),Total=Cap+Gap+FPen::Width(Text,Px);

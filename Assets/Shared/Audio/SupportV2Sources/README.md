@@ -4,7 +4,7 @@ The thirteen mono 24-bit PCM takes at 44.1 kHz in this folder are the assembly s
 
 ## Assemble again
 
-At the PRY root, run `python -B Tools/Audio/render_support.py`. To compare with the published bank, add `--out output/apoio-verificacao` and compare the SHA-256 of the WAVs with those in the `ApoioV2` folder. The assembly uses Python, NumPy and SciPy, the K-weighting filter of `Tools/Audio/master_loudness.py` and the [CC0 recordings of objects and fabric](../../../Weapons/Shipyard/Audio/Lambda/Foley/README.md) by Brian MacIntosh and Iochi Glaucus. The wind generation uses the fixed seed 987.
+At the PRY root, run `python -B Tools/Audio/render_support.py`. To compare with the published bank, add `--out output/apoio-verificacao` and compare the SHA-256 of the WAVs with those in the `ApoioV2` folder. The assembly uses Python, NumPy and SciPy, the K-weighting filter of `Tools/Audio/master_loudness.py` and the [CC0 recordings of objects and fabric](../../../Weapons/Shared/Audio/Lambda/Foley/README.md) by Brian MacIntosh and Iochi Glaucus. The wind generation uses the fixed seed 987.
 
 Each effect has a maximum momentary loudness target in a 400 ms window. The generator shows that value, the peak estimated by 4× oversampling and the start of the SHA-256. Short effects include padding silence in the measurement. The render does not add that silence to the WAV. The three loops are joined with a constant power overlap inside the clip.
 

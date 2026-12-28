@@ -1,5 +1,5 @@
 #include "PryorsWorldMap.h"
-#include "PryorsDrumMenu.h"
+#include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMaps.h"
 #include "PryorsMenu.h"
@@ -10,8 +10,8 @@ bool Shown(int32 Place) { return Place != Marina || PryorsMaps::bMarinaOpen; }
 
 namespace
 {
-    using PryorsDrumMenu::Part;
-    using PryorsDrumMenu::Smooth;
+    using PryorsMenuPen::Part;
+    using PryorsMenuPen::Smooth;
     using ESound = PryorsSfx::EMenu;
 
     struct FPlace { const TCHAR* Name; const TCHAR* Going; EResult Result; };
@@ -163,17 +163,17 @@ EResult Tick(FMap& M, bool bOpen, float Dt)
 
 int32 Paint(const FMap& M, const FGeometry& G, FSlateWindowElementList& Out, int32 Layer)
 {
-    using namespace PryorsHaze;
+    using namespace PryorsPaper;
     const FVector2f View(G.GetLocalSize());
     const float S = FMath::Max(.01f, FMath::Min(View.X / 1280.f, View.Y / 720.f));
-    const PryorsDrumMenu::FPen P(G, Out, Layer, S, nullptr);
+    const PryorsMenuPen::FPen P(G, Out, Layer, S, nullptr);
     const float Stay = M.Entering == INDEX_NONE ? 1 : 1 - Part(M.Enter, 0, .3f);
     const auto Tint = [](FLinearColor C, float A) { return C.CopyWithNewOpacity(C.A * A); };
 
     if (const float A = M.Back * Stay; A > .005f)
     {
         constexpr float Px = 12.8f, High = Px * 1.6f;
-        const float Wide = FMath::Max(High, PryorsDrumMenu::FPen::Width(TEXT("Esc"), Px) + Px * .7f);
+        const float Wide = FMath::Max(High, PryorsMenuPen::FPen::Width(TEXT("Esc"), Px) + Px * .7f);
         PryorsKeyArt::Key(P, Edge, EscMid, Wide, High, Px, TEXT("Esc"), A);
         P.Label(Edge + Wide + 7, EscMid, 14.25f, M.Search == ESearch::Finding ? TEXT("Cancel") : TEXT("Back"), Tint(PryorsInk::Bone, A), 0, false, true);
     }
@@ -205,7 +205,7 @@ int32 Paint(const FMap& M, const FGeometry& G, FSlateWindowElementList& Out, int
         {
             P.Line({At + FVector2f(-15, -10), At + FVector2f(15, 10)}, Red, 2.6f);
             P.Line({At + FVector2f(14, -11), At + FVector2f(-13, 11)}, Red, 2.6f);
-            const float Key = PryorsDrumMenu::FPen::Width(TEXT("Enter"), 11.4f) + 10, Text = PryorsDrumMenu::FPen::Width(TEXT("Try again"), 13.4f);
+            const float Key = PryorsMenuPen::FPen::Width(TEXT("Enter"), 11.4f) + 10, Text = PryorsMenuPen::FPen::Width(TEXT("Try again"), 13.4f);
             const float Left = At.X - (Key + 6 + Text) / 2, Mid = At.Y + AgainDrop;
             PryorsKeyArt::Key(P, Left, Mid, Key, 16, 11.4f, TEXT("Enter"), A);
             P.Label(Left + Key + 6, Mid, 13.4f, TEXT("Try again"), Ink);
@@ -250,10 +250,10 @@ void MouseMove(FMap& M, FVector2D At)
 EResult MouseDown(FMap& M, FVector2D At)
 {
     if (!M.There() || M.Entering != INDEX_NONE) return EResult::None;
-    if (PryorsHaze::In(At, Edge - 12, EscMid - 16, 110, 32)) return Leave(M);
+    if (PryorsPaper::In(At, Edge - 12, EscMid - 16, 110, 32)) return Leave(M);
     if (M.Search == ESearch::Finding) return EResult::None;
     if (M.Search == ESearch::Failed && M.bSpots &&
-        PryorsHaze::In(At, M.Spot[M.Focus].X - 70, M.Spot[M.Focus].Y + AgainDrop - 12, 140, 24)) return Confirmed(M);
+        PryorsPaper::In(At, M.Spot[M.Focus].X - 70, M.Spot[M.Focus].Y + AgainDrop - 12, 140, 24)) return Confirmed(M);
     const int32 Place = PlaceAt(M, At);
     if (Place == INDEX_NONE) return EResult::None;
     if (Place == M.Focus) return Confirmed(M);

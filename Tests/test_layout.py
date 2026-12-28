@@ -39,7 +39,7 @@ class ProjectLayout(unittest.TestCase):
                                     relative)
 
     def test_editable_assets(self):
-        for family in ("Weapons/Shipyard", "Grenades/Caldera",
+        for family in ("Weapons/Shared", "Grenades/Caldera",
                        "Characters", "Vehicles", "Wardrobe", "Equipment",
                        "Environments/Foz", "Interface", "Shared"):
             self.assertTrue((ASSETS / family).is_dir(), family)

@@ -29,7 +29,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsCar.h"
 #include "PryorsStreet.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsFpsRules.h"
 #include "PryorsHomeStore.h"
 #include "Engine/World.h"
@@ -441,8 +441,8 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
 bool APryorsPlayerController::EquipTestZoneItem(APryorsCharacter& Runner,int32 Design,int32 Rarity)
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-    if (!State || !State->Block || Design<0 || Design>=Shipyard::Count) return false;
-    const bool Trial=Shipyard::IsTrial(Design);
+    if (!State || !State->Block || Design<0 || Design>=WeaponDesigns::Count) return false;
+    const bool Trial=WeaponDesigns::IsTrial(Design);
     // Check here as well as in K so a direct equip RPC cannot buy, rank or unlock a trial.
     if (Trial && (!AdminMode() || State->bAlpha || !State->Block->Shop.bLab || State->Block->bLobby ||
         !GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) ||
@@ -1113,7 +1113,7 @@ bool APryorsPlayerController::FieldFitsTradeItem(uint8 Kind) const
 
 bool APryorsPlayerController::FieldOwnsDesign(uint8 Design) const
 {
-    if (Shipyard::IsTrial(Design) && (!bFieldReady || !AdminMode())) return false;
+    if (WeaponDesigns::IsTrial(Design) && (!bFieldReady || !AdminMode())) return false;
     return !bFieldReady || FieldEquipment.ContainsByPredicate([Design](const FPryorsFieldItem& Item)
         { return Item.Kind==WeaponBase+Design; });
 }

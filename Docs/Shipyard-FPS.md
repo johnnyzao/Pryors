@@ -76,7 +76,7 @@ At Dock 07 choose a model with **1–7**. Use **K** or open **Tab** and click **
 
 The Lighthouse Keeper and the Astrolabe bring the view in further in the game. The Low Mist lowers the volume of the local and remote action. The epic and legendary magazines change only the look. The capacity of each weapon is the maximum. The swap never grants a free charge.
 
-The selection is saved in GameUserSettings, in the Pryors.Shipyard section. The character communicates it to the server when it enters the game. Each player sees the other's attachments. The server applies the limits of the catalogue. The approved files are in [Models](../Assets/Weapons/Shipyard/Models/Accessories), [Art](../Assets/Weapons/Shipyard/Art/Accessories) and [Content](../Content/Pryors/Shipyard/Accessories). The importer is [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). The modelling recipe of the study is in [kit.zip](Shipyard/Accessories/kit.zip).
+The selection is saved in GameUserSettings, in the Pryors.Shipyard section. The character communicates it to the server when it enters the game. Each player sees the other's attachments. The server applies the limits of the catalogue. The approved files are in [Models](../Assets/Weapons/Shared/Models/Accessories), [Art](../Assets/Weapons/Shared/Art/Accessories) and [Content](../Content/Pryors/Equipment/Weapons/Shared/Accessories). The importer is [import_shipyard_accessories.py](../Tools/import_shipyard_accessories.py). The modelling recipe of the study is in [kit.zip](Shipyard/Accessories/kit.zip).
 
 The specific checks are in `Tests/Gallery.ps1 -DebugGame -Range -Accessories -FixedStep -Fps 60` and `Tests/Walkthrough.ps1 -DebugGame -Render -Pair -Scenario ViewTest -Accessories -RemoteMotion -CaptureDirectory output/estaleiro-rede`.
 
@@ -84,7 +84,7 @@ To repeat the tests from the root with the updated DebugGame module, use `Tests/
 
 ### Audio
 
-[Provenance, licences and generation of the studies](../Assets/Weapons/Shipyard/Audio/StudiesFPS/README.md). The two mixes can be selected only for the two models of the trial. The other references are the seven synthesised compositions that already existed. The Dock's distant perspective is a local simulation. In the Bay, the local player hears their own action and the remote event plays the sound only on the other clients.
+[Provenance, licences and generation of the studies](../Assets/Weapons/Shared/Audio/StudiesFPS/README.md). The two mixes can be selected only for the two models of the trial. The other references are the seven synthesised compositions that already existed. The Dock's distant perspective is a local simulation. In the Bay, the local player hears their own action and the remote event plays the sound only on the other clients.
 
 
 ## History before revision B · captures and results

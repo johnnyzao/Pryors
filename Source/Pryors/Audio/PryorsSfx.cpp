@@ -163,11 +163,11 @@ namespace PryorsSfx
             for (const TCHAR* Place : {TEXT("SFX_Harbour"),TEXT("Cave_Room"),TEXT("Cave_Steps"),TEXT("Cave_Door"),TEXT("Cave_Street")})
                 if (Name==Place) return E::Environment;
             if (Name.StartsWith(TEXT("Series13_")) || Name==TEXT("Elimination")) return E::Eliminations;
-            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Drum_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
+            if (Name==TEXT("Purchase") || Name.StartsWith(TEXT("Menu_")) || Name.StartsWith(TEXT("Booking_")) || Name.StartsWith(TEXT("Cave_")) || Name.StartsWith(TEXT("SFX_Menu")) || Name==TEXT("Ping") || Name==TEXT("Chime") || Name==TEXT("InventoryTransfer")) return E::Interface;
             for (const TCHAR* Material : {TEXT("Wall"),TEXT("Stone"),TEXT("Wood"),TEXT("Glass"),TEXT("Metal"),TEXT("Body"),TEXT("Head")})
                 if (Name.StartsWith(Material) || Name.Contains(FString(TEXT("_"))+Material+TEXT("_"))) return E::Impacts;
             if (Name.StartsWith(TEXT("Swap_Key_")) || Name.StartsWith(TEXT("M12_Equip_")) || Name.StartsWith(TEXT("Lambda")) || Name.StartsWith(TEXT("Pulp")) ||
-                Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Reload_")) || Name.StartsWith(TEXT("Shipyard_"))) return E::Weapons;
+                Name.StartsWith(TEXT("Echoes")) || Name.StartsWith(TEXT("Reload_")) || Name.StartsWith(TEXT("Weapon_"))) return E::Weapons;
             for (const TCHAR* Cue : {TEXT("GR12"),TEXT("PX9S"),TEXT("KA47"),TEXT("AWX"),
                 TEXT("MX7"),TEXT("R880"),TEXT("MK4A"),TEXT("Latch"),TEXT("Equip")})
                 if (Name==Cue) return E::Weapons;
@@ -231,7 +231,7 @@ namespace PryorsSfx
         bool bBasement=false;
         bool HasQuietTake(const FString& Name)
         {
-            for (const TCHAR* Start : {TEXT("Cave_Panel"),TEXT("Drum_Turn")}) if (Name.StartsWith(Start)) return true;
+            for (const TCHAR* Start : {TEXT("Cave_Panel"),TEXT("Menu_Move")}) if (Name.StartsWith(Start)) return true;
             return false;
         }
     }
@@ -458,7 +458,7 @@ namespace PryorsSfx
                     {
                         auto* Player=Cast<APryorsCharacter>(UGameplayStatics::GetPlayerPawn(World,0));
                         if (!Player) return;
-                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/KA47/Shipyard_KA47_Shot"));
+                        auto* Shot=LoadObject<USoundWave>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/KA47/Weapon_KA47_Shot"));
                         if (!Shot) return;
                         Route(Shot);
                         UPryorsPanelAudio::NoteLocalShot(World);
@@ -666,10 +666,10 @@ namespace PryorsSfx
         struct FMenuSound { const TCHAR* Name; int32 Takes; float Gain; };
         constexpr FMenuSound MenuSounds[]={
             {nullptr,0,0},
-            {TEXT("Drum_Turn"),4,.12f},
+            {TEXT("Menu_Move"),4,.12f},
             // Tab, Value, Latch, Back, Place and Fire are silent since 24 December 2026.
             {nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},{nullptr,0,0},
-            {TEXT("Drum_Notice"),1,.13f}
+            {TEXT("Menu_DeleteWarning"),1,.13f}
         };
         static_assert(UE_ARRAY_COUNT(MenuSounds)==int32(EMenu::Count));
         FString MenuTake(EMenu Cue,int32 Take)

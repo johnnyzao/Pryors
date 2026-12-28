@@ -2,15 +2,15 @@
 #include "PryorsGameState.h"
 #include "UnrealClient.h"
 #include "PryorsCity.h"
-#include "PryorsDrumCanvas.h"
+#include "PryorsHUDPen.h"
 #include "PryorsKillIcons.h"
 #include "PryorsCaldera.h"
-#include "PryorsShipyard.h"
+#include "PryorsWeaponDesigns.h"
 #include "PryorsGuildEmblem.h"
 
 namespace PryorsHUDCanvas
 {
-    inline void DrawKillFeed(const FHaze& B,const TArray<FPryorsKill>& Rows,double NowSeconds)
+    inline void DrawKillFeed(const FHUDShapes& B,const TArray<FPryorsKill>& Rows,double NowSeconds)
     {
         if (Rows.IsEmpty() || !B.Canvas.Canvas) return;
         const float DPI=B.Canvas.Canvas->GetDPIScale();
@@ -160,7 +160,7 @@ namespace PryorsHUDCanvas
             }
             X+=Padding;
             const auto White=Paint(0xffffff,Alpha);
-            static_assert(Shipyard::Count==13,"Add a kill icon for each new weapon");
+            static_assert(WeaponDesigns::Count==13,"Add a kill icon for each new weapon");
             auto Silhouette=PryorsKillIcons::Weapon(K.WeaponId);
             // Utility damage can arrive long after the thrower changed weapons.
             if (K.WeaponId>=0x80)

@@ -22,7 +22,7 @@ NAMES = ("Cave_Room", "Cave_Steps", "Cave_Door", "Cave_Street",
          *(f"Cave_Panel{name}" for name in ("Paper", "Tape", "Latch", "Lamp", "Stop", "Shut")))
 QUIET = (*(f"Cave_Panel{name}{take}" for name in ("Breaker", "Button", "Lever") for take in (1, 2, 3)),
          *(f"Cave_Panel{name}" for name in ("Paper", "Tape", "Latch", "Lamp", "Stop", "Shut")),
-         *(f"Drum_Turn{take}" for take in (1, 2, 3, 4)), *(f"Drum_Value{take}" for take in (1, 2, 3)),
+         *(f"Menu_Move{take}" for take in (1, 2, 3, 4)), *(f"Drum_Value{take}" for take in (1, 2, 3)),
          *(f"Drum_{name}{take}" for name in ("Tab", "Start", "Fire") for take in (1, 2)), "Drum_Lap", "Drum_Target")
 # -only=Cave_Panel imports the names that start like that.
 if only := re.search(r"-only=(\w+)", u.SystemLibrary.get_command_line()):

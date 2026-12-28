@@ -11,7 +11,7 @@ The approved olive base supersedes the HD import below. Keep the mesh and UV fro
 # AWX · study 01 · delivery for integration
 
 Status: **in the game and approved by the player on 19-12-2026**. See [Integration in the game](#integração-no-jogo--malha-original-hd--19-12-2026), at the end. The sound is approved (Direto). The sections up to there describe the light version of 18-12-2026, with the bolt on the left, and stay as a record.
-Replaces the model of the AWX (internal id `AWX`, `Shipyard::Designs[3]`, precision) with the scoped bolt-action sniper of the concept `output/concepts/icon_awp.jpg`.
+Replaces the model of the AWX (internal id `AWX`, `WeaponDesigns::Designs[3]`, precision) with the scoped bolt-action sniper of the concept `output/concepts/icon_awp.jpg`.
 Preview with actions: `.runtime/previews/pryors-awx-01/index.html` (local only). Opens with a double click (`file://`) in desktop Chrome: the model and the sounds are embedded in `offline/*.js` and the code in `AWX.bundle.js`. The source is `AWX.js`, bundled with esbuild (`--bundle --format=iife --alias:three=./three.module.min.js`).
 
 ## Files
@@ -129,7 +129,7 @@ The detail is in `Anatomy.md`. The reproducible bench is in `Anatomy/`; see the 
 What passes: the bolt does not collide with the weapon (the ball is 1.13 cm away and the rod 0.39 cm). When aiming, the eye is on the axis 6.6 cm from the eyepiece.
 Not checked: Unreal, first person, the clavicle and the Lean and Slim bodies, because the GLB files of the bench have no morphs. The 45 % split of the bolt Sweep between lifting and moving back is an assumption of the bench.
 
-## Differences from the current model (`Assets/Weapons/Shipyard/Models/AWX.glb`)
+## Differences from the current model (`Assets/Weapons/Shared/Models/AWX.glb`)
 
 - The stock goes from wood and steel to olive green polymer and steel, with an ergonomic thumbhole stock, a bipod and a wide-tube scope.
 - The weapon is 7 cm longer (118 against 111 cm) and the scope is higher and further back.
@@ -170,8 +170,8 @@ The player asked for the M4 route: «Faz o que fizemos com a m4, mantem as textu
 
 | File | Value |
 | --- | --- |
-| `PryorsShipyard.h` | Slot 3: Centre {0,0,0}, Tag {12,-3.3,5}, mesh, shot at gain 1 and dry fire of the AWX. Finish «Olive green» / «Verde-oliva». |
-| `PryorsShipyard.h`, `BodyGrip` | (4.4; -2.25; 3.85) cm, measured on the street body. |
+| `PryorsWeaponDesigns.h` | Slot 3: Centre {0,0,0}, Tag {12,-3.3,5}, mesh, shot at gain 1 and dry fire of the AWX. Finish «Olive green» / «Verde-oliva». |
+| `PryorsWeaponDesigns.h`, `BodyGrip` | (4.4; -2.25; 3.85) cm, measured on the street body. |
 | `PryorsSupportGrip.cpp` | When aiming, the left hand closes on the handguard {33,20,10,0,6.6,3.1,3.3,30}. `Bolt` takes the right hand to the ball of the bolt. |
 | `PryorsReloadView.cpp` | `PryorsBolt`: lifts 50°, pulls 9 cm, closes and lowers, between 79 % and 96 % of the reload. |
 | `PryorsAccessories.cpp` | `Layout[3]` {16,16.1,-1,9,.38,8.1}. |

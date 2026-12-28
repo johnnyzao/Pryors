@@ -147,8 +147,8 @@ void FPryorsHomePanel::DrawSafe(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
 {
     using namespace PryorsHomeSafePage;
     const FLayout L(Canvas.SizeX,Canvas.SizeY);
-    const FClay Board{{HUD,Canvas,L.Page.Scale},nullptr};
-    const FDrum P{{Board}};
+    const FHUDText Board{{HUD,Canvas,L.Page.Scale},nullptr};
+    const FHUDPen P{{Board}};
     float X=-1,Y=-1;
     PC.GetMousePosition(X,Y);
     const FVector2D At=FVector2D(X,Y)/L.Page.Scale;

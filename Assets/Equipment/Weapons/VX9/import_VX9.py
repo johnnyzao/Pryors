@@ -7,8 +7,8 @@ Add -VX9Verify to only verify and -VX9Material to only redo the material.
 
 - /Game/Pryors/Equipment/Weapons/VX9/: SM_VX9 (whole weapon), SM_VX9_Fixed e SM_VX9_Piece
   (reload), with Nanite, M_VX9 (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures.
-- Shipyard_VX9_Shot, _Empty and _Reload: the Ferrolho proposal, approved by the player on 18-12-2026. The
-  Shipyard_ prefix puts them on the weapon volume channel.
+- Weapon_VX9_Shot, _Empty and _Reload: the Ferrolho proposal, approved by the player on 18-12-2026. The
+  Weapon_ prefix puts them on the weapon volume channel.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
 import io, struct, tempfile, wave
@@ -24,9 +24,9 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-vx9verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_VX9_Shot'): HERE / 'Audio/Chosen/VX9_Shot.wav',
-    (FOLDER, 'Shipyard_VX9_Empty'): HERE / 'Audio/Chosen/VX9_Empty.wav',
-    (FOLDER, 'Shipyard_VX9_Reload'): HERE / 'Audio/Proposals/VX9_Reload_03_Magazine.wav',
+    (FOLDER, 'Weapon_VX9_Shot'): HERE / 'Audio/Chosen/VX9_Shot.wav',
+    (FOLDER, 'Weapon_VX9_Empty'): HERE / 'Audio/Chosen/VX9_Empty.wav',
+    (FOLDER, 'Weapon_VX9_Reload'): HERE / 'Audio/Proposals/VX9_Reload_03_Magazine.wav',
 }
 
 

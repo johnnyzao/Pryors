@@ -7,7 +7,7 @@ Add -R880Verify to only verify and -R880Material to only redo the material.
 
 - /Game/Pryors/Equipment/Weapons/R880/: SM_R880 (whole weapon), SM_R880_Fixed and SM_R880_Piece
   (reload), with Nanite, M_R880 (colour, normal and rm: G = roughness, B = metallic) and the three Tripo textures.
-- Shipyard_R880_Shot and _Empty (Direto), approved by the player on 18-12-2026. The Shipyard_ prefix puts them
+- Weapon_R880_Shot and _Empty (Direto), approved by the player on 18-12-2026. The Weapon_ prefix puts them
   on the weapon volume channel. The reload stays the Direto 06 take that is already in the game.
 - Verifies the samples of each SoundWave against the source WAV (±1 step).
 """
@@ -24,8 +24,8 @@ LIB = ue.EditorAssetLibrary
 EDIT = ue.MaterialEditingLibrary
 VERIFY = '-r880verify' in ue.SystemLibrary.get_command_line().lower()
 SOUNDS = {
-    (FOLDER, 'Shipyard_R880_Shot'): HERE / 'Audio/Chosen/R880_Shot.wav',
-    (FOLDER, 'Shipyard_R880_Empty'): HERE / 'Audio/Chosen/R880_Empty.wav',
+    (FOLDER, 'Weapon_R880_Shot'): HERE / 'Audio/Chosen/R880_Shot.wav',
+    (FOLDER, 'Weapon_R880_Empty'): HERE / 'Audio/Chosen/R880_Empty.wav',
 }
 
 
