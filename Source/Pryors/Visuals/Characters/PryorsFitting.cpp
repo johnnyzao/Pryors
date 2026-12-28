@@ -85,10 +85,11 @@ bool HasWave()
 
 bool Installed()
 {
-    static const bool Ready=FPackageName::DoesPackageExist(Path(Jacket,false)) && FPackageName::DoesPackageExist(Path(Jacket,true)) &&
-        FPackageName::DoesPackageExist(Path(Mask,false)) && FPackageName::DoesPackageExist(Path(Mask,true));
+    static const bool Ready=FPackageName::DoesPackageExist(Path(Mask,false)) && FPackageName::DoesPackageExist(Path(Mask,true));
     return Ready;
 }
+
+static void Update(USkeletalMeshComponent& Rig);
 
 void Dress(USkeletalMeshComponent& Rig,const PryorsStreet::FLook& Look,int32 Pieces)
 {
@@ -140,7 +141,7 @@ void Dress(USkeletalMeshComponent& Rig,const PryorsStreet::FLook& Look,int32 Pie
     if (Pieces&Jacket) Update(Rig);
 }
 
-void Update(USkeletalMeshComponent& Rig)
+static void Update(USkeletalMeshComponent& Rig)
 {
     auto* Coat=Find(Rig,TEXT("StreetJacket"));
     if (!Coat || !Coat->GetSkeletalMeshAsset() || !Coat->GetSkeletalMeshAsset()->FindMorphTarget(TEXT("Fit_idle0"))) return;

@@ -1106,8 +1106,8 @@ int32 Read()
     if (SavedSex==1 && RavenAvailable()) return 0;
     if (HushAvailable()) return 0;
     if (!Profile.GetInt(TEXT("Wardrobe"),TEXT("Pieces"),Pieces) &&
-        FParse::Param(FCommandLine::Get(),TEXT("PryorsWardrobe")) && Installed()) Pieces=Both;
-    return Normalize(HasWave() ? Pieces : (Pieces&Both));
+        FParse::Param(FCommandLine::Get(),TEXT("PryorsWardrobe")) && Installed()) Pieces=Mask;
+    return Normalize(HasWave() ? Pieces : (Pieces&Mask));
 }
 
 bool Save(const FLook& Input,int32 Pieces)

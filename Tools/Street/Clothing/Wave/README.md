@@ -2,7 +2,7 @@
 
 ![Approved concept](concept.png)
 
-The Wave takes the place of the fabric mask and can be combined with the jacket. The game only shows the option when it finds the local mesh. The simplified relief and the proof materials were approved in the Wardrobe. The piece is not equipped in a match.
+The Wave takes the place of the fabric mask. The game only shows the option when it finds the local mesh. The simplified relief and the proof materials were approved in the Wardrobe. The piece is not equipped in a match.
 
 ## Local reconstruction
 

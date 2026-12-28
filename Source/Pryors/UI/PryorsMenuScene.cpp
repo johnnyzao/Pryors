@@ -960,7 +960,6 @@ void APryorsMenuScene::Seat()
     Animation->Pose.Reset();
     for (int32 I=0;I<Local.Num();++I)
         if (MeshBones[I]!=INDEX_NONE && !Body.Bones[I].ToString().StartsWith(TEXT("ik_"))) Animation->Pose.Emplace(MeshBones[I],Local[I]);
-    if (Pieces&StreetFitting::Jacket) StreetFitting::Update(*Rig);
 }
 
 FTransform APryorsMenuScene::ThingAt(const FClip& Clip,int32 Index) const

@@ -705,8 +705,6 @@ void APryorsGallery::PlayerTick(float Dt)
 {
     Super::PlayerTick(Dt);
     if (!Panel || !Lens) return;
-    if (bFitting && StreetRig && (StreetPieces&StreetFitting::Jacket))
-        StreetFitting::Update(*StreetRig);
     if (bCollection) TickCollection(Dt);
     else UpdateCamera(Dt);
     // Value is the click of the lamp over the chart, already lit on foot.

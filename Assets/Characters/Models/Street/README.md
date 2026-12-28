@@ -95,7 +95,7 @@ Rider is entry 1. `-StreetOutfit=1` dresses the look in tests.
 
 ## Clothing fit
 
-The [local modular clothing trial](../../../../Tools/Street/Clothing/HANDOFF.md) applies the aiming and fabric corrections to the male Humanoit and validates the jacket and the mask in Unreal. Run it with `python Tools/Street/Clothing/fit_stage.py` from the root. It uses the local subfolder `fbx/Clothing/`, separate from the body import and from the playable catalogue.
+The [local modular clothing trial](../../../../Tools/Street/Clothing/HANDOFF.md) applies the aiming and fabric corrections to the male Humanoit and validates the jacket and the mask in Unreal. Run it with `python Tools/Street/Clothing/fit_stage.py` from the root. It uses the local subfolder `fbx/Clothing/`, separate from the body import and from the playable catalogue. Since 28 December 2026 the Wardrobe offers Mask and Wave as loose pieces and no longer the jacket. `SK_Jacket_M` stays because the buyer at the sales counter wears it (`PryorsReceiver.cpp`). `fbx/SK_Street_M.fbx` stays as the input of the Wave recipe.
 
 ### Raven faces and skin
 

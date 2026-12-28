@@ -27,7 +27,7 @@ As protection against regressions in this set, reject edges initially above 2.5 
 
 After validating the base, `python Tools/Street/Clothing/wardrobe.py` transfers the body and face variations in Blender, prepares two derived FBX files in output and imports the two local meshes into /Game/Pryors/People/Street/Clothing. The command replaces only these pieces. Use the Bulk barrier before saving the content. The approved FBX files and the references of the previous test stay intact.
 
-The Wardrobe uses Leader Pose, the variations of the character and the Fit_ corrections on the jacket. Open with `Tools/Pryors.ps1 Live -Wardrobe`. In Clothing, click Jacket and Mask to turn each piece on or off. The side arrows go through the four combinations. Saving the look keeps the local choice in Street.ini. The choice does not enter the network data and does not equip items in a match.
+The Wardrobe uses Leader Pose, the variations of the character and the Fit_ corrections on the jacket. Open with `Tools/Pryors.ps1 Live -Wardrobe`. Since 28 December 2026 the jacket is no longer offered there and only dresses the buyer at the sales counter. In Clothing, click Mask to turn it on or off. The side arrows go through the outfits and then Mask and Wave. Saving the look keeps the local choice in Street.ini. The choice does not enter the network data and does not equip items in a match.
 
 To repeat the integration test, run `python Tools/RunTest.py -n 1 -- Tests/StreetWardrobe.ps1`. The test keeps captures in output without saving the profile. The geometric trial of 158 poses refers to the bases. Inspecting the remaining bodies in the Wardrobe does not replace contact measurements of all the combinations.
 

@@ -333,15 +333,11 @@ namespace StreetPage
             // The loose pieces were cut for the body of Beginner.
             FLook Plain=Look;
             Plain[Outfit]=0;
-            const TCHAR* const Parts[]={TEXT("Jacket"),TEXT("Mask"),TEXT("Wave")};
-            for (int32 I=0;StreetFitting::Installed() && I<3;++I)
-            {
-                const int32 Bit=1<<I;
-                Add(Parts[I],TEXT("Clothing"),I,Plain,(Pieces&Bit)!=0).Pieces=I==0 ? Pieces^Bit : (Pieces&~StreetFitting::FaceSlot)|((Pieces&Bit) ? 0 : Bit);
-            }
             if (StreetFitting::Installed())
             {
-                Page.Note=HasOutfits() ? TEXT("Jacket, Mask and Wave: Wardrobe only") : TEXT("Wardrobe only");
+                Add(TEXT("Mask"),TEXT("Clothing"),1,Plain,Pieces==StreetFitting::Mask).Pieces=Pieces==StreetFitting::Mask ? 0 : StreetFitting::Mask;
+                Add(TEXT("Wave"),TEXT("Clothing"),2,Plain,Pieces==StreetFitting::Wave).Pieces=Pieces==StreetFitting::Wave ? 0 : StreetFitting::Wave;
+                Page.Note=HasOutfits() ? TEXT("Mask and Wave: Wardrobe only") : TEXT("Wardrobe only");
                 if (HasOutfits()) Page.NoteY=478;
             }
         }
@@ -843,12 +839,12 @@ bool APryorsGallery::StreetKey(FKey Key)
         if (StreetSection==Clothing)
         {
             // Beginner, the other outfits, and then the loose pieces.
-            const int32 Sets=HasOutfits() ? UE_ARRAY_COUNT(Outfits) : 1,Fits=!StreetFitting::Installed() ? 1 : StreetFitting::HasWave() ? 6 : 4;
-            const int32 Total=Sets+Fits-1,Now=Street[Outfit] && HasOutfits() ? Street[Outfit] : StreetPieces ? Sets+StreetPieces-1 : 0;
+            const int32 Sets=HasOutfits() ? UE_ARRAY_COUNT(Outfits) : 1,Fits=!StreetFitting::Installed() ? 1 : StreetFitting::HasWave() ? 3 : 2;
+            const int32 Total=Sets+Fits-1,Now=Street[Outfit] && HasOutfits() ? Street[Outfit] : StreetPieces ? Sets+(StreetPieces==StreetFitting::Wave ? 1 : 0) : 0;
             const int32 To=(Now+Step+Total)%Total;
             FLook Next=Street;
             Next[Outfit]=To<Sets ? To : 0;
-            WearStreet(Next,To<Sets ? 0 : To-Sets+1);
+            WearStreet(Next,To<Sets ? 0 : To==Sets ? StreetFitting::Mask : StreetFitting::Wave);
             return true;
         }
         if (Field!=INDEX_NONE)

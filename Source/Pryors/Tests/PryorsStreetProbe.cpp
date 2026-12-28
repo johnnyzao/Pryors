@@ -632,19 +632,19 @@ void APryorsGallery::StreetProbe()
             {
                 Expect(StreetPieces==Pieces,TEXT("outfit state"));
                 const TCHAR* Suffix=SexIndex==1 ? TEXT("F") : TEXT("M");
-                for (int32 Bit : {StreetFitting::Jacket,StreetFitting::Mask})
+                for (const FName Tag : {FName(TEXT("StreetJacket")),FName(TEXT("StreetMask"))})
                 {
                     int32 Found=0;
                     for (USceneComponent* Child : StreetRig->GetAttachChildren())
                     {
-                        if (!Child->ComponentHasTag(Bit==1 ? TEXT("StreetJacket") : TEXT("StreetMask"))) continue;
+                        if (!Child->ComponentHasTag(Tag)) continue;
                         const auto* Part=Cast<USkeletalMeshComponent>(Child);
                         ++Found;
                         Expect(Part && Part->LeaderPoseComponent.Get()==StreetRig.Get() && Part->IsVisible(),TEXT("outfit leader"));
-                        const FString Asset=FString(Bit==1 ? TEXT("SK_Jacket_") : (Pieces&StreetFitting::Wave) ? TEXT("SK_Wave_") : TEXT("SK_Mask_"))+Suffix;
+                        const FString Asset=FString((Pieces&StreetFitting::Wave) ? TEXT("SK_Wave_") : TEXT("SK_Mask_"))+Suffix;
                         Expect(Part && GetNameSafe(Part->GetSkeletalMeshAsset())==Asset,TEXT("outfit asset"));
                     }
-                    Expect(Found==((Pieces&(Bit==1 ? Bit : StreetFitting::FaceSlot)) ? 1 : 0),TEXT("outfit component count"));
+                    Expect(Found==(Pieces && Tag==TEXT("StreetMask") ? 1 : 0),TEXT("outfit component count"));
                 }
             };
             for (int32 S=0;S<2;++S)
@@ -661,19 +661,13 @@ void APryorsGallery::StreetProbe()
                         Shot(FString::Printf(TEXT("set-%d-%d"),S,Set),true);
                     });
                 }
-                for (int32 Bits=1;Bits<=3;++Bits)
-                {
-                    Acts.Add([this]{ StreetKey(EKeys::Right); });
-                    Acts.Add([Verify,Bits,Shot,S]{ Verify(Bits,S); Shot(FString::Printf(TEXT("outfit-%d-%d"),S,Bits),true); });
-                }
-                Acts.Add([this,Verify,S]{ StreetKey(EKeys::Z); Verify(2,S); StreetKey(EKeys::Right); });
+                Acts.Add([this]{ StreetKey(EKeys::Right); });
+                Acts.Add([Verify,Shot,S]{ Verify(StreetFitting::Mask,S); Shot(FString::Printf(TEXT("mask-%d"),S),true); });
                 if (StreetFitting::HasWave())
                 {
                     Acts.Add([this]{ StreetKey(EKeys::Right); });
                     Acts.Add([Verify,Shot,S]{ Verify(4,S); Shot(FString::Printf(TEXT("wave-%d"),S),true); });
-                    Acts.Add([this]{ StreetKey(EKeys::Right); });
-                    Acts.Add([Verify,Shot,S]{ Verify(5,S); Shot(FString::Printf(TEXT("wave-coat-%d"),S),true); });
-                    Acts.Add([this,Verify,S]{ StreetKey(EKeys::Right); Verify(0,S); StreetKey(EKeys::Z); Verify(5,S); });
+                    Acts.Add([this,Verify,S]{ StreetKey(EKeys::Right); Verify(0,S); StreetKey(EKeys::Z); Verify(4,S); });
                 }
                 Acts.Add([this]{ FrameStreet(); Action(EKeys::SpaceBar); });
                 Acts.Add([Shot,S]{ Shot(FString::Printf(TEXT("motion-%d"),S),true); });
