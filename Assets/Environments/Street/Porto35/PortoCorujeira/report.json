@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PortoCorujeira_Body_LOD0": 112,
+  "total": 112,
+  "size_cm": [
+   49.0,
+   248.0,
+   46.5
+  ]
+ },
+ "LOD1": {
+  "SM_PortoCorujeira_Body_LOD1": 48,
+  "total": 48,
+  "size_cm": [
+   49.0,
+   248.0,
+   46.5
+  ]
+ },
+ "LOD2": {
+  "SM_PortoCorujeira_Body_LOD2": 36,
+  "total": 36,
+  "size_cm": [
+   49.0,
+   248.0,
+   46.5
+  ]
+ }
+}

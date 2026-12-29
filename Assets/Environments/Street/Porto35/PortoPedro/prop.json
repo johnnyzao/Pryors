@@ -1,0 +1,46 @@
+{
+  "id": "PortoPedro",
+  "title": "Pedro",
+  "family": "Porto35",
+  "sheet": "..",
+  "atlas": 1024,
+  "content": "Interiors/Porto35",
+  "mount": "floor",
+  "budget": 1200,
+  "moves": {},
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            -23,
+            0,
+            91
+          ],
+          "size_cm": [
+            40,
+            170,
+            182
+          ]
+        },
+        {
+          "centre_cm": [
+            23,
+            0,
+            20
+          ],
+          "size_cm": [
+            54,
+            110,
+            40
+          ]
+        }
+      ]
+    }
+  },
+  "size_cm": [
+    182.0,
+    97.5,
+    182.0
+  ]
+}

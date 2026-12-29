@@ -1,0 +1,34 @@
+{
+  "id": "PortoCorujeira",
+  "title": "Corujeira",
+  "family": "Porto35",
+  "sheet": "..",
+  "atlas": 1024,
+  "content": "Interiors/Porto35",
+  "mount": "floor",
+  "budget": 600,
+  "moves": {},
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            23
+          ],
+          "size_cm": [
+            49,
+            248,
+            46
+          ]
+        }
+      ]
+    }
+  },
+  "size_cm": [
+    248.0,
+    49.0,
+    46.5
+  ]
+}

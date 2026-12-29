@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PortoPedro_Body_LOD0": 1038,
+  "total": 1038,
+  "size_cm": [
+   97.5,
+   182.0,
+   182.0
+  ]
+ },
+ "LOD1": {
+  "SM_PortoPedro_Body_LOD1": 252,
+  "total": 252,
+  "size_cm": [
+   97.5,
+   182.0,
+   182.0
+  ]
+ },
+ "LOD2": {
+  "SM_PortoPedro_Body_LOD2": 212,
+  "total": 212,
+  "size_cm": [
+   97.5,
+   182.0,
+   182.0
+  ]
+ }
+}

@@ -1,0 +1,46 @@
+{
+  "id": "PortoCathedral",
+  "title": "Cathedral",
+  "family": "Porto35",
+  "sheet": "..",
+  "atlas": 1024,
+  "content": "Interiors/Porto35",
+  "mount": "floor",
+  "budget": 600,
+  "moves": {},
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            132
+          ],
+          "size_cm": [
+            26,
+            26,
+            264
+          ]
+        },
+        {
+          "centre_cm": [
+            0,
+            0,
+            298
+          ],
+          "size_cm": [
+            39,
+            39,
+            55
+          ]
+        }
+      ]
+    }
+  },
+  "size_cm": [
+    46.67,
+    46.67,
+    341.0
+  ]
+}

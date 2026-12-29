@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PortoCathedral_Body_LOD0": 492,
+  "total": 492,
+  "size_cm": [
+   46.67,
+   46.67,
+   341.0
+  ]
+ },
+ "LOD1": {
+  "SM_PortoCathedral_Body_LOD1": 250,
+  "total": 250,
+  "size_cm": [
+   46.67,
+   46.67,
+   341.0
+  ]
+ },
+ "LOD2": {
+  "SM_PortoCathedral_Body_LOD2": 158,
+  "total": 158,
+  "size_cm": [
+   46.67,
+   46.67,
+   341.0
+  ]
+ }
+}

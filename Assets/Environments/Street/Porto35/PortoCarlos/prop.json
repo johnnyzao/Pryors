@@ -1,0 +1,58 @@
+{
+  "id": "PortoCarlos",
+  "title": "Carlos",
+  "family": "Porto35",
+  "sheet": "..",
+  "atlas": 1024,
+  "content": "Interiors/Porto35",
+  "mount": "floor",
+  "budget": 2500,
+  "moves": {},
+  "meshes": {
+    "": {
+      "collision": [
+        {
+          "centre_cm": [
+            0,
+            0,
+            108
+          ],
+          "size_cm": [
+            211,
+            142,
+            216
+          ]
+        },
+        {
+          "centre_cm": [
+            0,
+            0,
+            108
+          ],
+          "size_cm": [
+            150,
+            206,
+            216
+          ]
+        },
+        {
+          "centre_cm": [
+            0,
+            0,
+            238
+          ],
+          "size_cm": [
+            166,
+            166,
+            48
+          ]
+        }
+      ]
+    }
+  },
+  "size_cm": [
+    277.58,
+    244.0,
+    301.0
+  ]
+}

@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_PortoCarlos_Body_LOD0": 1726,
+  "total": 1726,
+  "size_cm": [
+   244.0,
+   277.58,
+   301.0
+  ]
+ },
+ "LOD1": {
+  "SM_PortoCarlos_Body_LOD1": 802,
+  "total": 802,
+  "size_cm": [
+   244.0,
+   277.58,
+   301.0
+  ]
+ },
+ "LOD2": {
+  "SM_PortoCarlos_Body_LOD2": 414,
+  "total": 414,
+  "size_cm": [
+   244.0,
+   277.58,
+   301.0
+  ]
+ }
+}
