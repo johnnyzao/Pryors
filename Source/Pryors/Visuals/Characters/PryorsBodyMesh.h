@@ -250,10 +250,14 @@ private:
     // How much the forearms share the turn of the hands, and how much the up carry fits the fingers.
     float ForearmShare=0.f;
     FQuat PreviousForearm[2]={FQuat::Identity,FQuat::Identity};
-    // The last pose shown without the gesture of a lock, the Terminal or a glass. Empty without one.
+    // The last pose shown and its placed weapon without the gesture of a lock, the Terminal or a glass. Empty without one.
     TArray<FTransform> UnderGesture;
+    FQuat UnderWeapon=FQuat::Identity;
     uint64 LastGripFrame=0;
     float StockPassage=0.f;
+    // Whether StockTurn stands down, and how much of it is left.
+    bool StockRest=false;
+    float StockShare=0.f;
     int32 LastGripDesign=INDEX_NONE;
     FQuat ShootRoot=FQuat::Identity;
     FPryorsFreeArm FreeArm;

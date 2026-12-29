@@ -152,7 +152,7 @@ FQuat PryorsSupportGrip::StockTurn(TConstArrayView<FTransform> Pose,const FRefer
 // line if rolling alone would exceed the available flexion or pronation.
 void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
-        TConstArrayView<FTransform> Displayed,double FrameTime)
+        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm)
 {
     const int32 Hand=Ref.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
     const int32 Thumb=Ref.FindBoneIndex(bRight ? TEXT("thumb_01_r") : TEXT("thumb_01_l"));
@@ -237,7 +237,10 @@ void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSk
             const double Error=FMath::Square(FMath::Max(0.,FMath::Abs(Dev)-22.))+
                 FMath::Square(FMath::Max(0.,FMath::Abs(Twist-Angle)-91.))+
                 FMath::Square(Flex-FMath::Clamp(Flex,-68.,73.));
-            const double Cost=Error*900.+Angle*Angle+6.*Swing*Swing+.18*FMath::Square(FMath::Max(0.,Step-Budget));
+            // Over a stride both solutions cost nearly the same and trade places twice a cycle. Stay on the current one
+            // unless it leaves the wrist range by more than two degrees.
+            const double Stay=Dt>0. ? 4000.*Firm*FMath::SmoothStep(20.,40.,Step-Budget) : 0.;
+            const double Cost=Error*900.+Angle*Angle+6.*Swing*Swing+.18*FMath::Square(FMath::Max(0.,Step-Budget))+Stay;
             if (Cost<Best) { Best=Cost; Bend=Swing; Roll=Angle; }
         };
         Try(Twist-FMath::Clamp(Twist,-91.,91.));
@@ -330,7 +333,9 @@ void PryorsSupportGrip::SettleArm(TArrayView<FTransform> Pose,const FReferenceSk
             const double B=C*(Rel.W*(Goal|Axis)+((Goal^V)|Axis))+S*(Goal|V);
             Trim=FMath::UnwindRadians(2.*FMath::Atan2(A,B));
         }
-        const FQuat Target=(Frame*FQuat(Goal,Trim)*Local).GetNormalized();
+        // Halfway between the two solutions the trim would swing the weapon with the hand. Over a stride the hand keeps
+        // its place and only the forearm goes round.
+        const FQuat Target=FQuat::Slerp((Frame*FQuat(Goal,Trim)*Local).GetNormalized(),Current,Firm).GetNormalized();
         if (Refit)
         {
             const FVector Offset=Current.UnrotateVector(Pose[Middle].GetLocation()-Pose[Hand].GetLocation());

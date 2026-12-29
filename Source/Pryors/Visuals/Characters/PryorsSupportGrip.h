@@ -64,9 +64,10 @@ namespace PryorsSupportGrip
         int32 Design,bool bRight,bool bRaven,double Weight,double Passage);
     FQuat StockTurn(TConstArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         const FTransform& Weapon,int32 Design,bool bRight,bool Planted,TConstArrayView<FTransform> Displayed,double Dt);
+    // Firm is how much this hand carries a long gun over a stride: the forearm stays on its side and the weapon still.
     void SettleArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FReferenceSkeleton& Skin,
         bool bRight,FQuat& Previous,double Dt,bool StockSide,bool SmoothSupport,
-        TConstArrayView<FTransform> Displayed,double FrameTime);
+        TConstArrayView<FTransform> Displayed,double FrameTime,double Firm=0.);
     void Forearm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,double Weight,bool bRight);
     // Straightens the wrist of the firing hand behind the sights: the elbow swings in under the shoulder and the hand
     // turns on the grip, with the index finger on the trigger. Weapon (component space) and Design say what it holds; the model must not follow the hand.

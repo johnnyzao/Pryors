@@ -2428,6 +2428,18 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     double DrumCarry=0.;
     // How far the support hand holds the handguard of a long gun carried through the walk and the run.
     double StrideSupport=0.;
+    // How far the firing hand carries a long gun on its own hold, through the stand and every stride.
+    double CarryFirm=0.;
+    // Over a stride PryorsRifleHold already keeps the stock clear, so the frame by frame clearance stands down.
+    double StrideRelief=0.;
+    // A mirrored weapon is placed on the mesh before the final arm solve.
+    // Keep its last displayed rotation before PlaceHeldModel writes this frame.
+    const auto* PreviousModel=bNeedToFlipSpaceBaseBuffers && IsInGameThread() ? HeldModel.Get() : nullptr;
+    const bool WasPlaced=PreviousModel && PreviousModel->GetAttachParent()==this &&
+        PreviousModel->GetAttachSocketName()==NAME_None;
+    const FQuat PreviousWeapon=WasPlaced ? PreviousModel->GetRelativeTransform().GetRotation() : FQuat::Identity;
+    // Off the hand socket this very frame the model still has its rotation in the hand, which means nothing on the mesh.
+    const bool LeftSocket=WasPlaced && PreviousWeapon.AngularDistance(HeldGrip.GetRotation())<.001;
     // Those gestures are added over the settled arms. The limits on the arms start from the pose under them: from the one on
     // screen the same turn was added again on every frame, and the arm spun with the weapon.
     TArray<FTransform> Under;
@@ -3921,6 +3933,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 Runner->DesignIndex(),FMath::SmoothStep(0.,1.,double(ShootWeight)),double(CrouchUpper),MirrorWeight>.5f,bRavenHands,
                 FMath::SmoothStep(0.,1.,double(TrialShare))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),
                 FMath::SmoothStep(.6,1.,double(TrialReload))*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight)),TrialNear,PoseDelta,TrialHeld);
+            CarryFirm=FMath::SmoothStep(0.,1.,double(TrialShare))*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)))*Motion.Carry();
             const auto& Placed=GetEditableComponentSpaceTransforms();
             const int32 Other=Mesh->GetRefSkeleton().FindBoneIndex(MirrorWeight>.5f ? TEXT("hand_r") : TEXT("hand_l"));
             if (Placed.IsValidIndex(Other)) TrialSupport=Placed[Other].GetRelativeTransform(Held->GetRelativeTransform());
@@ -3948,6 +3961,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const double Share=FMath::SmoothStep(0.,1.,double(CarryHands))*(1.-FMath::SmoothStep(0.,1.,double(ShootWeight)))*
                 FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
             const FTransform Weapon=Held->GetRelativeTransform();
+            CarryFirm=Share*Motion.Carry();
             PryorsSupportGrip::Carry(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Weapon,CarryModel,
                 Share*Motion.Carry(),Share*StrideSupport,PumpBack(),MirrorWeight>.5f,bRavenHands);
             const auto& Closed=GetEditableComponentSpaceTransforms();
@@ -3963,9 +3977,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     // goes stale, and twist bones turned against the hand pinch the skin of the wrist.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
     {
-        const bool Handling=bHolding && !Runner->Utility && !bLoot && (HandGesture.Moving ||
+        const bool Seating=bHolding && !Runner->Utility && !bLoot && (HandGesture.Moving ||
             PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex()) ||
-            Magazine.bOn || HandlingShells() || WorkingBolt());
+            Magazine.bOn || HandlingShells());
+        const bool Handling=Seating || (bHolding && !Runner->Utility && !bLoot && WorkingBolt());
         ForearmShare=FMath::Clamp(ForearmShare+(bHolding && (bPalmsReady || Handling) ? 1.f : -1.f)*PoseDelta/.15f,0.f,1.f);
         if (ForearmShare>0.f && bHolding && !(Runner->Dumpster && Runner->LockerMoving()))
         {
@@ -4039,9 +4054,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                         if (RootPlaced) Gun->SetRelativeLocationAndRotation(Relative.GetLocation(),Relative.GetRotation());
                     }
                 }
-                // Over a stride PryorsRifleHold already keeps the stock clear. The upright elbow clearance here would
-                // force the wrist out of its grip twice a second as the shoulder rolls.
-                const double StrideRelief=Moving*(1.-Aim)*(1.-ReloadArc);
+                // The upright elbow clearance here would force the wrist out of its grip twice a second as the shoulder rolls.
+                StrideRelief=Moving*(1.-Aim)*(1.-ReloadArc);
                 PryorsSupportGrip::ClearStock(Finished,Skeleton,Relative,Equipped,MirrorWeight<=.5f,bRavenHands,
                     FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight))*(1.-StrideRelief),Passage);
             }
@@ -4063,34 +4077,65 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 (Motion.Carry()>0. && Motion.Carry()<1.);
             // A magazine can be seated while the gun is still returning.
             // Do not continue to steer a settled pose or a different gun.
-            StockPassage=LongStock && Handling ? .2f :
+            StockPassage=LongStock && Seating ? .2f :
                 (LongStock && Continuous && Passing ? FMath::Max(0.f,StockPassage-float(PoseDelta)) : 0.f);
-            const bool FitStock=LongStock && (Handling || Passing);
+            const bool FitStock=LongStock && (Seating || Passing);
+            // StockTurn searches a new angle every frame, which only the draw and the stow need. With a hand on the bolt or
+            // on the magazine, or the weapon on its way to or from the sights, it shook the weapon. It stands down there
+            // until the weapon has settled again.
+            StockRest=!HandGesture.Moving && (Handling || ShootWeight>0.f || (StockRest && Continuous && Passing));
+            StockShare=!StockRest ? (FitStock ? 1.f : 0.f) : Continuous ? FMath::Max(0.f,StockShare-float(PoseDelta)/.12f) : 0.f;
             const bool Planted=StockPassage<=0.f && Equipped!=6;
+            // Stay active through the last return to idle. The input goal releases
+            // this constraint immediately when the player aims or shoots.
+            const bool Handoff=Firearm && Continuous && !Handling && !Runner->HandsTaken() &&
+                ShootTarget<=0.f && CrouchUpper<=0.f && (MirrorWeight==0.f || MirrorWeight==1.f) &&
+                Runner->GetCharacterMovement()->IsMovingOnGround();
             for (const bool bRight:{GripOnRight,!GripOnRight})
             {
-                // The K trials' weapon goes with its hand through any correction, so the fitted grip never opens.
-                const bool Follows=Firearm && bRight==GripOnRight && ((WeaponDesigns::IsTrial(Equipped) && TrialShare>0.f) || bCarryPlaced) && Gun &&
+                // Socket weapons already follow the settled wrist. Keep the same
+                // wrist-relative fit on the mirrored side and on placed models.
+                const bool Trial=WeaponDesigns::IsTrial(Equipped) && TrialShare>0.f;
+                const bool Follows=Firearm && bRight==GripOnRight && (Trial || bCarryPlaced || (Handoff && ShootWeight<=0.f)) && Gun &&
                     Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                 const int32 GripWrist=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
                 const FTransform InHand=Follows ? Gun->GetRelativeTransform().GetRelativeTransform(Finished[GripWrist]) : FTransform::Identity;
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
                     PreviousForearm[bRight ? 1 : 0],Continuous ? PoseDelta : 0.,
                     !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
-                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),PoseDelta);
+                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),PoseDelta,
+                    !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight ? CarryFirm : 0.);
                 if (Follows)
                 {
                     const FTransform Kept=InHand*Finished[GripWrist];
                     Gun->SetRelativeLocationAndRotation(Kept.GetLocation(),Kept.GetRotation());
                     // Everything since Own that moved the weapon left the support hand behind.
-                    PryorsSupportGrip::Rejoin(Finished,Skeleton,TrialSupport,Gun->GetRelativeTransform(),!bRight,TrialHeld);
+                    if (Trial || TrialHeld>0.f) PryorsSupportGrip::Rejoin(Finished,Skeleton,TrialSupport,Gun->GetRelativeTransform(),!bRight,TrialHeld);
                 }
-                if (FitStock && bRight==GripOnRight && Finished.IsValidIndex(GripBone))
+                // Keep the entire grip together when a short input reverses the
+                // raised/stride handoff. Resolve the stock first, then bound
+                // the combined turn about the wrist in body space.
+                if ((FitStock || Handoff) && bRight==GripOnRight && Finished.IsValidIndex(GripBone))
                 {
                     const bool Placed=Gun && Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                     const FTransform AtGrip=Placed ? Gun->GetRelativeTransform() : HeldGrip*GripRight*Finished[GripBone];
-                    const FQuat Correction=PryorsSupportGrip::StockTurn(Finished,Skeleton,*Anatomy,AtGrip,
-                        Equipped,bRight,Planted,ShownArms,PoseDelta);
+                    const double StockWeight=(1.-StrideRelief)*StockShare;
+                    FQuat Correction=FitStock && StockWeight>0. ? PryorsSupportGrip::StockTurn(Finished,Skeleton,*Anatomy,AtGrip,
+                        Equipped,bRight,Planted,ShownArms,PoseDelta) : FQuat::Identity;
+                    // Searched again every frame, it shook the weapon through the whole draw and let go of it at the end.
+                    if (StockWeight<1.) Correction=FQuat::Slerp(FQuat::Identity,Correction,StockWeight).GetNormalized();
+                    if (Handoff && Placed==WasPlaced && ShownArms.IsValidIndex(GripBone))
+                    {
+                        FQuat From=Placed && !LeftSocket ? (Under.Num() ? UnderWeapon : PreviousWeapon) : (HeldGrip*GripRight*ShownArms[GripBone]).GetRotation();
+                        // The cylinder gesture of the R-38 is another layer: start from the weapon in the hand under it.
+                        if (const auto Rested=CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms); Rested.GetData()!=ShownArms.GetData())
+                            From=(Rested[GripWrist].GetRotation()*ShownArms[GripWrist].GetRotation().Inverse()*From).GetNormalized();
+                        const FQuat To=(Correction*AtGrip.GetRotation()).GetNormalized();
+                        const double Arc=From.AngularDistance(To);
+                        const double Limit=FMath::DegreesToRadians(720.*PoseDelta);
+                        if (Arc>Limit)
+                            Correction=(FQuat::Slerp(From,To,Limit/Arc)*AtGrip.GetRotation().Inverse()).GetNormalized();
+                    }
                     if (!Correction.IsIdentity(1.e-6))
                     {
                         const int32 Joint=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
@@ -4123,7 +4168,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             {Cast<UStaticMeshComponent>(Held),bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->LockerMoving() &&
                 !PryorsDrink::Active(*Runner),bRavenHands,MirrorWeight,FMath::SmoothStep(0.,1.,double(ShootWeight)),CrouchUpper,LastTurned,PoseDelta});
         if (PryorsUnlock::Active(*Runner) || PryorsHackGesture::Active(*Runner) || PryorsSmash::Active(*Runner))
+        {
             UnderGesture=GetEditableComponentSpaceTransforms();
+            UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
+        }
     }
     if (bLoot)
     {

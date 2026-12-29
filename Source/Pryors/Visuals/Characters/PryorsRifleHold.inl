@@ -2,7 +2,8 @@
 
 // The stride clips hold one long gun, and each design has its own stock and magazine. These keep every one of them out of
 // Raven's and Hush's arms, chest and head, walking, running, sprinting and at the holster, with the wrist inside its range.
-// In the sprint only the arm gives way: the weapon keeps the angle of the clip.
+// In the sprint only the arm gives way: the weapon keeps the angle of the clip. The AWX also stands 8 degrees more upright,
+// because its stock passes outside the elbow of the hand that PryorsCarryHands closes on it.
 // Measured on the skins of both bodies. The firing hand never leaves the grip: the arm and the weapon move together.
 namespace PryorsRifleHold
 {
@@ -21,7 +22,7 @@ namespace PryorsRifleHold
           {0.,0.,0.,0.,0.,0.,0.},{0.,0.,0.,0.,0.,0.,0.},
           {-7.6,-1.8,3.7,-3.9,-4.6,-17.4,11.7},{-5.,-0.6,3.3,-2.3,18.5,12.1,6.6}}}, // R-880
         {{{-4.,1.3,1.1,0.6,2.6,0.6,-2.5},{-2.5,1.4,0.4,0.,2.6,0.7,-1.6},
-          {-27.3,-0.1,5.8,4.1,0.,0.,0.},{-28.,-1.,3.1,0.1,0.,0.,0.},
+          {-35.,-1.5,7.3,6.5,0.,-1.5,-8.},{-38.,-2.,5.3,5.,-0.5,-1.5,-7.5},
           {-20.8,2.4,2.3,2.,-14.9,16.3,-3.4},{-24.7,0.5,4.2,-2.9,-22.9,-4.,-3.1}}}, // AWX
         {{{0.,0.,0.,0.,0.,0.,0.},{0.,0.,0.,0.,0.,0.,0.},
           {1.4,-0.3,-0.1,-0.6,0.,0.,0.},{-28.,-0.5,3.4,1.7,0.,0.,0.},
