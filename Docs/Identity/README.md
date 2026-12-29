@@ -155,6 +155,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - **Porto 34 · Garça do Cais, approved in game 29 December 2026.** Follow the [grey heron relief](../../Assets/Environments/Street/Porto34/Concept.png) around corner p0 of lot 79 in Gaia. Keep the head on the front and the wing on the side wall.
 
+- **Porto 26 · Jorge Nuno Pinto da Costa mural, 29 December 2026.** The player rejected the simplified portrait. Match the actual painting in the [close view](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/33/33/ca/c3/caption.jpg?w=1536&h=-1&s=1), preserving the facial marks, gesture, clothing, flag and proportions. Use the [street view](https://dynamic-media-cdn.tripadvisor.com/media/photo-o/30/98/09/07/great-mural.jpg?w=400&h=-1&s=1) for its surroundings. Keep the original FC Porto crest on the painted flag. This exception to the real-brand rule applies only to this mural.
+
 - **Gaia cable car.** The player approved the cable car in `output/porto-street/index.html`. Keep twenty silver cabins with smoked windows, three towers and a continuous loop between Cais de Gaia and Jardim do Morro. A leg takes five minutes and each station turnaround takes sixteen seconds. The cabins are scenery only, with no boarding or passenger transport.
 
 - **Water, approved 28 December 2026.** In daylight keep a subtle current on the Douro and stronger waves at sea. Break up reflections, let foam follow the shore and leave short ripples where players pass through the water.
