@@ -1,5 +1,6 @@
 #include "PryorsWalkthrough.h"
 #include "PryorsPoleTest.h"
+#include "PryorsMinimap.h"
 #include "Components/BoxComponent.h"
 #include "CoreMinimal.h"
 
@@ -1728,7 +1729,27 @@ namespace PryorsWalkthrough
                 Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 Tap(EKeys::Down); Tap(EKeys::Enter);
-                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Video > HUD and camera (no field of view row: everyone plays at 94°)
+                Tap(EKeys::Tab); Tap(EKeys::PageUp); // Graphics > Minimap
+                {
+                    const auto DefaultMap=PryorsMinimap::Read();
+                    if (DefaultMap.Range!=450 || !DefaultMap.Visible || DefaultMap.Rotate) return Finish(false);
+                    Tap(EKeys::Right);
+                    Tap(EKeys::Down); Tap(EKeys::Right);
+                    Tap(EKeys::Down); Tap(EKeys::Left);
+                    for (int32 I=0;I<4;++I) { Tap(EKeys::Down); Tap(EKeys::Enter); }
+                    const auto Custom=PryorsMinimap::Read();
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_SETTINGS minimap distance=%.0f scale=%.2f opacity=%.2f rotate=%d center=%d places=%d visible=%d"),
+                        Custom.Range,Custom.Scale,Custom.Opacity,Custom.Rotate,Custom.Center,Custom.Locations,Custom.Visible);
+                    if (Custom.Range!=475 || !FMath::IsNearlyEqual(Custom.Scale,1.05f,.0001f) ||
+                        !FMath::IsNearlyEqual(Custom.Opacity,.85f,.0001f) || !Custom.Rotate || Custom.Center || Custom.Locations || Custom.Visible)
+                        return Finish(false);
+                    Tap(EKeys::Down); Tap(EKeys::Enter);
+                    const auto Restored=PryorsMinimap::Read();
+                    if (Restored.Range!=450 || Restored.Scale!=1.f || !FMath::IsNearlyEqual(Restored.Opacity,.9f,.0001f) ||
+                        Restored.Rotate || !Restored.Center || !Restored.Locations || !Restored.Visible) return Finish(false);
+                    Tap(EKeys::Up); Tap(EKeys::Enter);
+                }
+                Tap(EKeys::PageUp); // Video > HUD and camera (no field of view row: everyone plays at 94°)
                 Tap(EKeys::Down); Tap(EKeys::Enter);
                 if (Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Left) return Finish(false);
                 Tap(EKeys::Right);
@@ -1758,6 +1779,8 @@ namespace PryorsWalkthrough
                 // to verify persistence independently of the in-memory GConfig cache.
                 const FString Filename=FConfigCacheIni::GetDestIniFilename(TEXT("GameUserSettings"),nullptr,*FPaths::GeneratedConfigDir());
                 Saved.Read(Filename);
+                int32 MapVisible=1;
+                if (!Saved.GetInt(Section,TEXT("MapVisible"),MapVisible) || MapVisible!=0) return Finish(false);
                 bool bConfirmation=true,bToggle=false,bAutoReloadSaved=true;
                 float SavedSensitivity=0,SavedScope=0,SavedAds=0;
                 int32 SavedVolume=0,SavedMode=INDEX_NONE;

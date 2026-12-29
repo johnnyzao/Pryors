@@ -116,7 +116,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
     // White arrow with a dark edge for the player, the same as on the city minimap.
     const auto Arrow=[&](const FVector2D& At)
     {
-        const float Turn=90+PC.GetControlRotation().Yaw;
+        const float Turn=90+P.GetActorRotation().Yaw;
         const auto Side=[&](float Size,const FLinearColor& Tint)
         {
             const auto Corner=[&](float X,float Y) { return At+FVector2D(X,Y).GetRotated(Turn)*Size; };

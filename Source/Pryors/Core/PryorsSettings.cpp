@@ -1,4 +1,5 @@
 #include "PryorsSettings.h"
+#include "PryorsMinimap.h"
 #include "PryorsArena.h"
 #include "PryorsLegacy.h"
 #include "UObject/CoreRedirects.h"
@@ -279,8 +280,92 @@ void PryorsSettings::FValues::Load()
     Volume=FMath::Clamp(Volume,0,100);
 }
 
+
+namespace PryorsMinimap
+{
+    using E=EPryorsSetting;
+    struct FOption
+    {
+        const TCHAR* Key;
+        const TCHAR* Label;
+        int32 Low, High, Step, Default;
+        int32 Value=Default;
+    };
+    static FOption Options[]={
+        {TEXT("MapRange"),TEXT("Visible distance"),150,800,25,450},
+        {TEXT("MapSize"),TEXT("Minimap size"),75,150,5,100},
+        {TEXT("MapOpacity"),TEXT("Minimap opacity"),20,100,5,90},
+        {TEXT("MapRotation"),TEXT("Map rotation"),0,1,1,0},
+        {TEXT("MapCenter"),TEXT("Centre player"),0,1,1,1},
+        {TEXT("MapLocations"),TEXT("Location icons"),0,1,1,1},
+        {TEXT("MapVisible"),TEXT("Show minimap"),0,1,1,1}
+    };
+    static_assert(UE_ARRAY_COUNT(Options)==int32(E::MapReset)-int32(E::MapRange));
+    static bool Owns(E S) { return S>=E::MapRange && S<=E::MapReset; }
+    static FOption& Option(E S)
+    {
+        static const bool Loaded=[] {
+            if (PryorsSettings::UsesFile())
+                for (auto& O:Options)
+                {
+                    int32 Saved=O.Default;
+                    GConfig->GetInt(PryorsSettings::Section,O.Key,Saved,GGameUserSettingsIni);
+                    O.Value=FMath::Clamp(Saved,O.Low,O.High);
+                }
+            return true;
+        }();
+        (void)Loaded;
+        return Options[int32(S)-int32(E::MapRange)];
+    }
+    FOptions Read()
+    {
+        return {float(Option(E::MapRange).Value),Option(E::MapSize).Value*.01f,Option(E::MapOpacity).Value*.01f,
+            Option(E::MapRotation).Value!=0,Option(E::MapCenter).Value!=0,Option(E::MapLocations).Value!=0,Option(E::MapVisible).Value!=0};
+    }
+    static bool Changed()
+    {
+        Option(E::MapRange);
+        for (const auto& O:Options) if (O.Value!=O.Default) return true;
+        return false;
+    }
+    static FString Text(E S)
+    {
+        if (S==E::MapReset) return Changed() ? TEXT("Reset") : TEXT("Default");
+        const int32 V=Option(S).Value;
+        if (S==E::MapRange) return FString::Printf(TEXT("%d m"),V);
+        if (S<=E::MapOpacity) return FString::Printf(TEXT("%d%%"),V);
+        if (S==E::MapRotation) return V ? TEXT("Follow character") : TEXT("North up");
+        return V ? TEXT("On") : TEXT("Off");
+    }
+    static bool Change(E S,int32 Direction,float Position=-1.f)
+    {
+        const bool Store=PryorsSettings::UsesFile();
+        const auto Set=[Store](FOption& O,int32 V){
+            O.Value=V;
+            if (Store) GConfig->SetInt(PryorsSettings::Section,O.Key,V,GGameUserSettingsIni);
+        };
+        if (S==E::MapReset)
+        {
+            if (!Changed()) return false;
+            for (auto& O:Options) Set(O,O.Default);
+        }
+        else
+        {
+            auto& O=Option(S);
+            const int32 Next=Position>=0 ? O.Low+O.Step*FMath::RoundToInt(Position*(O.High-O.Low)/O.Step) :
+                S>E::MapRotation ? 1-O.Value : O.Value+Direction*O.Step;
+            const int32 V=FMath::Clamp(Next,O.Low,O.High);
+            if (V==O.Value) return false;
+            Set(O,V);
+        }
+        if (Store) PryorsSettings::Commit();
+        return true;
+    }
+}
+
 const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 {
+    if (PryorsMinimap::Owns(Setting)) return Setting==EPryorsSetting::MapReset ? TEXT("Reset minimap") : PryorsMinimap::Option(Setting).Label;
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Label(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Label(Setting);
     switch (Setting)
@@ -313,6 +398,7 @@ const TCHAR* PryorsSettings::FValues::Label(EPryorsSetting Setting)
 
 bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 {
+    if (PryorsMinimap::Owns(Setting)) return Setting==EPryorsSetting::MapReset ? !PryorsMinimap::Changed() : PryorsMinimap::Option(Setting).Value!=0;
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Enabled(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Enabled(Setting);
     if (Setting==EPryorsSetting::Borderless) return PryorsDisplay::Borderless();
@@ -325,6 +411,7 @@ bool PryorsSettings::FValues::Enabled(EPryorsSetting Setting) const
 
 FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 {
+    if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Text(Setting);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Text(Setting);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Text(Setting);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music)
@@ -361,6 +448,7 @@ FString PryorsSettings::FValues::Text(EPryorsSetting Setting) const
 
 bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) const
 {
+    if (Setting>=EPryorsSetting::MapRange && Setting<=EPryorsSetting::MapOpacity) { const auto& O=PryorsMinimap::Option(Setting); return O.Value==(Direction<0 ? O.Low : O.High); }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::AtLimit(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music)
@@ -381,6 +469,13 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
 bool PryorsSettings::FValues::Range(EPryorsSetting Setting,int32& Index,int32& Last) const
 {
     if (IsRange(Setting)) return false;
+    if (PryorsMinimap::Owns(Setting))
+    {
+        if (Setting!=EPryorsSetting::MapRotation) return false;
+        Index=PryorsMinimap::Option(Setting).Value;
+        Last=1;
+        return true;
+    }
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Range(Setting,Index,Last);
     Last=1;
     switch (Setting)
@@ -400,13 +495,18 @@ bool PryorsSettings::FValues::Range(EPryorsSetting Setting,int32& Index,int32& L
 
 bool PryorsSettings::FValues::IsRange(EPryorsSetting Setting)
 {
-    return Setting==EPryorsSetting::Fov || Setting==EPryorsSetting::Sensitivity || Setting==EPryorsSetting::Volume ||
+    return (Setting>=EPryorsSetting::MapRange && Setting<=EPryorsSetting::MapOpacity) || Setting==EPryorsSetting::Fov || Setting==EPryorsSetting::Sensitivity || Setting==EPryorsSetting::Volume ||
         Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity ||
         (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music);
 }
 
 float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
 {
+    if (Setting>=EPryorsSetting::MapRange && Setting<=EPryorsSetting::MapOpacity)
+    {
+        const auto& O=PryorsMinimap::Option(Setting);
+        return float(O.Value-O.Low)/(O.High-O.Low);
+    }
     switch (Setting)
     {
     case EPryorsSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
@@ -424,6 +524,7 @@ float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
 bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld* World)
 {
     if (!IsRange(Setting)) return false;
+    if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Change(Setting,0,FMath::Clamp(Fraction,0.f,1.f));
     Fraction=FMath::Clamp(Fraction,0.f,1.f);
     const int32 Percent=FMath::RoundToInt(Fraction*100.f);
     if (Setting>=EPryorsSetting::Environment && Setting<=EPryorsSetting::Music) return PryorsSfx::SetCategory(Setting,Percent);
@@ -525,6 +626,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
         return true;
     }
     if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
+    if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Change(Setting,Direction);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);
@@ -624,6 +726,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     if (Setting==EPryorsSetting::AdsSensitivity || Setting==EPryorsSetting::ScopeSensitivity ||
         Setting==EPryorsSetting::VisualSoundEffects) return FValues().Step(Setting,Direction,GetWorld());
     if (Setting==EPryorsSetting::DrivingCrosshair) { PryorsSettings::SetDrivingCrosshair(!PryorsSettings::DrivingCrosshair()); return true; }
+    if (PryorsMinimap::Owns(Setting)) return PryorsMinimap::Change(Setting,Direction);
     if (PryorsNametags::Owns(Setting)) return PryorsNametags::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::VSync) return PryorsVideo::Step(Setting,Direction);
     if (Setting>=EPryorsSetting::Environment) return PryorsSfx::StepCategory(Setting,Direction);

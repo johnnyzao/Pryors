@@ -45,7 +45,7 @@ namespace PryorsNametags
     extern FFrame LastFrame;
 
     // Rows of Settings → General → Nametags and Guild emblem (PryorsSettingsPanel).
-    inline bool Owns(EPryorsSetting S) { return S>=EPryorsSetting::NametagNames && S<EPryorsSetting::Count; }
+    inline bool Owns(EPryorsSetting S) { return S>=EPryorsSetting::NametagNames && S<=EPryorsSetting::GuildColor; }
     const TCHAR* Label(EPryorsSetting S);
     bool Enabled(EPryorsSetting S);
     FString Text(EPryorsSetting S);

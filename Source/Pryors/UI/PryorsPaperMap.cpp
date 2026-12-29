@@ -115,6 +115,14 @@ namespace
         {35,35,5,TEXT("Police Station"),TEXT("Entrance · Police pass"),TEXT("Armoury · Pass or drill"),TEXT("Immediate siren")},
         {36,36,2,TEXT("Bay Bank"),TEXT("Bank vault"),TEXT("Lockpicks and drill"),TEXT("Alarm in 30 or 90 s · Siren 15 s later")},
     };
+    const FJob* VisibleJob(const APryorsHouse& House,bool Rob,bool Police)
+    {
+        const int Id=House.SiteId;
+        const bool Reported=Police && Id>=31 && House.SiteStatus==2;
+        if ((!Rob && !Reported) || House.SitePoint.IsZero() || House.SiteStatus>2) return nullptr;
+        for (const auto& Job:Jobs) if (Id>=Job.First && Id<=Job.Last) return &Job;
+        return nullptr;
+    }
     void Collect(FSheet& S,const APryorsCharacter& Player,const APryorsPlayerController& PC,
         const FTeamOverlay& Team,const FObjective& Target)
     {
@@ -127,17 +135,12 @@ namespace
         {
             for (TActorIterator<APryorsHouse> It(World);It;++It)
             {
-                const int Id=It->SiteId;
-                const bool Reported=Police && Id>=31 && It->SiteStatus==2;
-                if ((!Reported && (!Rob || S.Filter>1)) || It->SitePoint.IsZero() || It->SiteStatus>2) continue;
-                for (const auto& Job:Jobs)
+                if (const auto* Job=VisibleJob(**It,Rob && S.Filter<=1,Police))
                 {
-                    if (Id<Job.First || Id>Job.Last) continue;
-                    FString Name=PryorsText::Show(Job.Name);
-                    if (Job.Last>Job.First) Name+=FString::Printf(TEXT(" %d"),Id-Job.First+1);
-                    S.Spots.Emplace(It->SitePoint,Name,Job.Icon,Job.Action,Job.Tool ? Job.Tool : TEXT(""),
-                        Job.Alarm ? Job.Alarm : TEXT(""),It->SiteStatus);
-                    break;
+                    FString Name=PryorsText::Show(Job->Name);
+                    if (Job->Last>Job->First) Name+=FString::Printf(TEXT(" %d"),It->SiteId-Job->First+1);
+                    S.Spots.Emplace(It->SitePoint,Name,Job->Icon,Job->Action,Job->Tool ? Job->Tool : TEXT(""),
+                        Job->Alarm ? Job->Alarm : TEXT(""),It->SiteStatus);
                 }
             }
             if (Police && PC.ReportUntil>0) S.Spots.Emplace(PC.Report,TEXT("Alarm"),15);
@@ -176,7 +179,7 @@ namespace
             if (M.bOwn) S.Goal=M.Point;
             S.Spots.Emplace(M.Point,M.bOwn ? FString(TEXT("Marker")) : M.Author,14,M.bOwn ? TEXT("Click to clear") : TEXT(""));
         }
-        if (!Player.Out()) S.Spots.Emplace(Player.GetActorLocation(),TEXT("You"),13,TEXT("Centre map"),TEXT(""),TEXT(""),-1,PC.GetControlRotation().Yaw);
+        if (!Player.Out()) S.Spots.Emplace(Player.GetActorLocation(),TEXT("You"),13,TEXT("Centre map"),TEXT(""),TEXT(""),-1,Player.GetActorRotation().Yaw);
     }
     void CentreOn(FSheet& S,FVector Point)
     {
@@ -199,6 +202,68 @@ namespace
         for (int I=0;I<3;++I)
             if (!Board->Journal() && !Board->OfferName(I).IsEmpty() && FMath::Abs(P.Y-327-I*218)<20) Board->Choose(I);
     }
+}
+
+UTexture2D* MiniChart(const APryorsPlayerController& PC)
+{
+    return Sheet(PC).Chart.Get();
+}
+
+void MiniPaper(const FHUDShapes& B,const APryorsPlayerController& PC,float L,float T,float W,float H,float Opacity)
+{
+    if (auto* Grain=Sheet(PC).Grain.Get())
+        B.HUD.DrawTexture(Grain,(L+1)*B.Scale,(T+1)*B.Scale,(W-2)*B.Scale,(H-2)*B.Scale,
+            0,0,W/512,H/512,FLinearColor(1,1,1,.65f*Opacity));
+    const auto Crease=PryorsInk::Ink.CopyWithNewOpacity(.05f*Opacity);
+    for (float Fold:{.333f,.666f})
+    {
+        B.Box(L+W*Fold,T,1,H,Crease);
+        B.Box(L+W*Fold+1,T,1,H,FLinearColor(1,1,1,.17f*Opacity));
+    }
+    B.Box(L,T+H*.5f,W,1,Crease);
+}
+
+void DrawMiniLocations(const FHUDShapes& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,
+    TFunctionRef<FVector2D(const FVector&)> Project,TFunctionRef<bool(const FVector2D&)> Inside,
+    float Rotation,float Opacity)
+{
+    auto* Atlas=Sheet(PC).Icons.Get();
+    if (!Atlas) return;
+    const auto Black=PryorsInk::Ink.CopyWithNewOpacity(Opacity);
+    const auto Bone=PryorsInk::Bone.CopyWithNewOpacity(Opacity);
+    TArray<FVector2D,TInlineAllocator<24>> Occupied;
+    Occupied.Add(Project(Player.GetActorLocation()));
+    const auto Pin=[&](const FVector& At,int Icon,float Angle=0)
+    {
+        const auto Q=Project(At);
+        if (!Inside(Q)) return;
+        for (const auto& P:Occupied) if ((Q-P).SizeSquared()<19*19) return;
+        Occupied.Add(Q);
+        const bool Exit=Icon==11;
+        if (!Exit)
+        {
+            B.Shape(Q.X,Q.Y,9,false,Bone);
+            B.Shape(Q.X,Q.Y,8,false,Black);
+        }
+        const float Size=Exit ? 16 : 12;
+        B.HUD.DrawTexture(Atlas,(Q.X-Size*.5)*B.Scale,(Q.Y-Size*.5)*B.Scale,Size*B.Scale,Size*B.Scale,
+            (Icon%4)*.25f,(Icon/4)*.25f,.25f,.25f,Exit ? Black : Bone,BLEND_Translucent,1,false,Angle,FVector2D(.5,.5));
+    };
+    auto* World=Player.GetWorld();
+    if (PryorsMaps::IsTwin(World))
+        for (const auto& Gate:PryorsRiver::Gates) Pin(Gate.Point(),11,Gate.Yaw+90.+Rotation);
+    for (int I=0;I<PryorsMaps::Counters(World);++I)
+    {
+        Pin(PryorsMaps::Shop(World,I).TransformPosition(PryorsCity::Market),0);
+        Pin(PryorsMaps::Quay(World,I).TransformPosition(PryorsCity::Exchange),8);
+    }
+    const auto* PS=Player.GetPlayerState<APryorsPlayerState>();
+    const bool Police=PS && PS->Profile==PryorsCity::Police;
+    if (Police && PC.ReportUntil>0) Pin(PC.Report,15);
+    const bool Rob=PryorsRoles::CanRob(Player);
+    if (!Rob && !Police) return;
+    for (TActorIterator<APryorsHouse> It(World);It;++It)
+        if (const auto* Job=VisibleJob(**It,Rob,Police)) Pin(It->SitePoint,Job->Icon);
 }
 
 FVector2D Probe(int32 W,int32 H,double U,double V)

@@ -2,6 +2,7 @@
 #include "PryorsMaps.h"
 #include "PryorsSpeaker.h"
 #include "PryorsHUDViews.h"
+#include "PryorsMinimap.h"
 #include "PryorsMatine.h"
 #include "PryorsMatinePlan.h"
 #include "PryorsVoiceComponent.h"
@@ -560,38 +561,42 @@ namespace PryorsHUDCanvas
             {
                 // The same column as in the city, with the yard on the minimap and the way out as the objective.
                 constexpr float Left=MiniColumn::L;
-                DrawYard(B,P,PC,Overlay);
+                const auto Mini=PryorsMinimap::Read();
+                const float MapOffset=Mini.Visible ? (Mini.Scale-1.f)*MiniColumn::H : -MiniColumn::Mode+MiniColumn::T;
+                if (Mini.Visible) DrawYard(B,P,PC,Overlay);
                 const FVector Here=P.GetActorLocation();
-                B.Say(PryorsType::Upper(PryorsText::Show(TEXT("Way out"))),Left,MiniColumn::Mode,18,Sand,170);
+                B.Say(PryorsType::Upper(PryorsText::Show(TEXT("Way out"))),Left,MiniColumn::Mode+MapOffset,18,Sand,170);
                 B.Say(FString::Printf(TEXT("%.0f m"),FMath::Max(0.,PryorsMatinePlan::Room(Here.Y/100,Here.X/100))),
-                    Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
-                B.SayTitle(PryorsType::Upper(PryorsText::Show(TEXT("Open the city map"))),Left,MiniColumn::Task,22.5f,Paper,400);
-                B.Say(TEXT("Leave the yard on any side"),Left,MiniColumn::Detail,19,Paper,400);
-                const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place,20);
-                B.Say(PryorsText::Show(PryorsMatine::Name()),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
-                B.Say(TEXT("Meeting point"),Left,MiniColumn::City,18,Faint,240);
+                    Left+MiniColumn::W,MiniColumn::Mode+MapOffset,19,Paper,74,2);
+                B.SayTitle(PryorsType::Upper(PryorsText::Show(TEXT("Open the city map"))),Left,MiniColumn::Task+MapOffset,22.5f,Paper,400);
+                B.Say(TEXT("Leave the yard on any side"),Left,MiniColumn::Detail+MapOffset,19,Paper,400);
+                const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place+MapOffset,20);
+                B.Say(PryorsText::Show(PryorsMatine::Name()),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place+MapOffset,18,Paper,214,0,160);
+                B.Say(TEXT("Meeting point"),Left,MiniColumn::City+MapOffset,18,Faint,240);
             }
             VitalSigns(B,P,GS,PC,H-50,Overlay);
         }
         else if (ShowGuide)
         {
-            DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
+            const auto Mini=PryorsMinimap::Read();
+            const float MapOffset=Mini.Visible ? (Mini.Scale-1.f)*MiniColumn::H : -MiniColumn::Mode+MiniColumn::T;
+            if (Mini.Visible) DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
             constexpr float Left=MiniColumn::L;
             if (GS.Block)
             {
-                B.Say(PryorsType::Upper(PryorsText::Show(Target.Mode)),Left,MiniColumn::Mode,18,Sand,170);
+                B.Say(PryorsType::Upper(PryorsText::Show(Target.Mode)),Left,MiniColumn::Mode+MapOffset,18,Sand,170);
                 B.Say(FString::Printf(TEXT("%.0f m"),FVector::Dist(P.GetActorLocation(),Target.Point)/100),
-                    Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
-                B.SayTitle(PryorsType::Upper(PryorsText::Show(Target.Task)),Left,MiniColumn::Task,22.5f,Paper,400);
-                B.Say(Target.Detail,Left,MiniColumn::Detail,19,Paper,400);
-                const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place,20);
-                B.Say(TEXT("DOCK 09"),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
-                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Left,MiniColumn::City,18,Faint,240);
+                    Left+MiniColumn::W,MiniColumn::Mode+MapOffset,19,Paper,74,2);
+                B.SayTitle(PryorsType::Upper(PryorsText::Show(Target.Task)),Left,MiniColumn::Task+MapOffset,22.5f,Paper,400);
+                B.Say(Target.Detail,Left,MiniColumn::Detail+MapOffset,19,Paper,400);
+                const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place+MapOffset,20);
+                B.Say(TEXT("DOCK 09"),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place+MapOffset,18,Paper,214,0,160);
+                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Left,MiniColumn::City+MapOffset,18,Faint,240);
             }
             else if (Target.bActive)
             {
-                const float Y=MiniColumn::Mode;
+                const float Y=MiniColumn::Mode+MapOffset;
                 B.Ring(Left+10,Y,9,Paper,2,4);
                 B.Shape(Left+10,Y,2,false,Paper);
                 const FString Task=Target.Task==TEXT("Sell the loot at the dock") ? FString(TEXT("Sell loot")) : Target.Task;

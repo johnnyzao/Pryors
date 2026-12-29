@@ -33,7 +33,8 @@ namespace PryorsSettingsPanel
             Sections[int32(EPage::Graphics)],
             {TEXT("Quality"),{18,19,20,21,22,23,24,25,-1}},
             {TEXT("Image"),{28,27,33,29,26,30,31,32,-1}},
-            {TEXT("HUD and camera"),{17,11,49,47,-1,-1,-1,-1,-1}}
+            {TEXT("HUD and camera"),{17,11,49,47,-1,-1,-1,-1,-1}},
+            {TEXT("Minimap"),{52,53,54,55,56,57,58,59,-1}}
         };
         // Settings → General also holds the nametags and the guild emblem.
         constexpr FSection Match[]={
@@ -68,6 +69,14 @@ namespace PryorsSettingsPanel
         {
             switch (Setting)
             {
+            case EPryorsSetting::MapRange: return TEXT("Width of the area shown in metres. Higher values show more streets.");
+            case EPryorsSetting::MapSize: return TEXT("Resize the minimap without changing the visible distance.");
+            case EPryorsSetting::MapOpacity: return TEXT("Adjust the transparency of the map.");
+            case EPryorsSetting::MapRotation: return TEXT("Keep north at the top or turn the map with your character.");
+            case EPryorsSetting::MapCenter: return TEXT("Keep your character in the middle of the minimap.");
+            case EPryorsSetting::MapLocations: return TEXT("Show nearby places on the minimap.");
+            case EPryorsSetting::MapVisible: return TEXT("Hide or show the minimap without changing the full map.");
+            case EPryorsSetting::MapReset: return TEXT("Restore only the minimap settings to their defaults.");
             case EPryorsSetting::VisualSoundEffects:
                 return TEXT("Show where nearby sounds come from: around the crosshair, under the compass or as loose icons.");
             case EPryorsSetting::Confirmation:

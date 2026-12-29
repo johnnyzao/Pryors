@@ -1,4 +1,7 @@
 #include "PryorsHUDViews.h"
+#include "PryorsMinimap.h"
+#include "PryorsPaperMap.h"
+#include "TextureResource.h"
 #include "PryorsPlayerState.h"
 #include "PryorsMaps.h"
 #include "PryorsHUDPen.h"
@@ -149,9 +152,11 @@ namespace PryorsHUDCanvas
     void DrawYard(const FHUDShapes& B,const APryorsCharacter& Player,const APryorsPlayerController& PC,const FTeamOverlay& Team)
     {
         using namespace PryorsMatinePlan;
-        constexpr float L=MiniColumn::L,T=MiniColumn::T,W=MiniColumn::W,H=MiniColumn::H;
+        const auto Config=PryorsMinimap::Read();
+        if (!Config.Visible) return;
+        const float L=MiniColumn::L,T=MiniColumn::T,W=MiniColumn::W*Config.Scale,H=MiniColumn::H*Config.Scale;
         // The whole yard, with the screen at the top.
-        constexpr double Tall=Far-Near+8,Metre=H/Tall,MidX=(Left+Right)/2,MidY=(Near+Far)/2;
+        const double Tall=Far-Near+8,Metre=H/Tall,MidX=(Left+Right)/2,MidY=(Near+Far)/2;
         const auto At=[&](double X,double Y) { return FVector2D(L+W*.5+(X-MidX)*Metre,T+H*.5-(Y-MidY)*Metre); };
         const auto Block=[&](double X,double Y,double Wide,double Deep,double Turn,const FLinearColor& Tint)
         {
@@ -162,9 +167,10 @@ namespace PryorsHUDCanvas
                 const FSpot P=PryorsMatinePlan::At(Place,A*Wide/2,D*Deep/2);
                 Corners.Add(At(P.X,P.Y));
             }
-            FHUDPen{B}.Fan(Corners,Tint,Tint);
+            const auto Shade=Tint.CopyWithNewOpacity(Tint.A*Config.Opacity);
+            FHUDPen{B}.Fan(Corners,Shade,Shade);
         };
-        B.Panel(L,T,W,H,Paint(0x262a33,.65f),3);
+        B.Panel(L,T,W,H,Paint(0x262a33,.65f*Config.Opacity),3);
         const auto Ground=Paint(0x8f8878,.92f),House=Paint(0xd8d3c6),Line=Paint(0xb9b2a1);
         Block(MidX,MidY,Right-Left-4,Far-Near-4,0,Ground);
         for (int32 I=0;I<Bays;++I) Block(Bay(I).X-Pitch/2,Bay(I).Y,.35,5,0,Line);
@@ -189,7 +195,7 @@ namespace PryorsHUDCanvas
             B.Shape(Q.X,Q.Y,6,false,Night);
             B.Shape(Q.X,Q.Y,4,false,Mint);
         }
-        MiniArrow(B,Inside(Player.GetActorLocation()),PC.GetControlRotation().Yaw);
+        MiniArrow(B,Inside(Player.GetActorLocation()),Player.GetActorRotation().Yaw);
         for (const auto& M : Team.Markers)
         {
             const auto Q=Inside(M.Point);
@@ -206,7 +212,9 @@ namespace PryorsHUDCanvas
     {
         const FPryorsChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,false,State.bCity && !State.Block,false,Player.GetWorld());
         const FVector Loc=Player.GetActorLocation();
-        const float W=Mini ? MiniColumn::W : Chart.W,H=Mini ? MiniColumn::H : Chart.H;
+        const auto Config=PryorsMinimap::Read();
+        if (Mini && !Config.Visible) return;
+        const float W=Mini ? MiniColumn::W*Config.Scale : Chart.W,H=Mini ? MiniColumn::H*Config.Scale : Chart.H;
         const float L=Mini ? MiniColumn::L : Chart.L,T=Mini ? MiniColumn::T : Chart.T;
         if (State.Block && Mini)
         {
@@ -216,13 +224,13 @@ namespace PryorsHUDCanvas
                 auto Q=Dock.Project(Pos);
                 return FVector2D(L+(Q.X-Dock.L)*W/Dock.W,T+(Q.Y-Dock.T)*H/Dock.H);
             };
-            B.Box(L,T,W,H,Paint(0x7d817f,.94f));
-            B.Box(L,T+H*.09f,W,H*.195f,Paint(0x495969));
-            B.Box(L+W*.48f,T+H*.39f,W*.04f,H*.22f,Faint);
-            B.Box(L+W*.27f,T+H*.73f,W*.43f,H*.18f,Paint(0xc5b6a2));
-            B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6));
-            B.Frame(L,T,W,H,Faint);
-            if (!State.Block->bHome && PryorsAlpha::Equips(Player.GetWorld()))
+            B.Box(L,T,W,H,Paint(0x7d817f,Config.Opacity));
+            B.Box(L,T+H*.09f,W,H*.195f,Paint(0x495969,Config.Opacity));
+            B.Box(L+W*.48f,T+H*.39f,W*.04f,H*.22f,Faint.CopyWithNewOpacity(Config.Opacity));
+            B.Box(L+W*.27f,T+H*.73f,W*.43f,H*.18f,Paint(0xc5b6a2,Config.Opacity));
+            B.Box(L+W*.86f,T+H*.65f,W*.13f,H*.14f,Paint(0xdacdb6,Config.Opacity));
+            B.Frame(L,T,W,H,Faint.CopyWithNewOpacity(Config.Opacity));
+            if (Config.Locations && !State.Block->bHome && PryorsAlpha::Equips(Player.GetWorld()))
             {
                 const auto Truck=XY(FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset);
                 const float TX=FMath::Clamp(float(Truck.X),L+9,L+W-9),TY=FMath::Clamp(float(Truck.Y),T+9,T+H-9);
@@ -238,7 +246,7 @@ namespace PryorsHUDCanvas
             const auto A=XY(Target.Point);
             if (!B.MapIcon(Target.Icon,A.X,A.Y,16,true)) B.Ring(A.X,A.Y,7,Sand,2,4);
             const auto Q=XY(Loc);
-            Direction(B,Q.X,Q.Y,90+PC.GetControlRotation().Yaw,9);
+            Direction(B,Q.X,Q.Y,90+Player.GetActorRotation().Yaw,9);
             for (const auto& M : Team.Markers)
             {
                 const auto Dot=XY(M.Point);
@@ -249,17 +257,19 @@ namespace PryorsHUDCanvas
             }
             return;
         }
-        // A 215 m window follows the local player until the chart edge.
+        // Use the same transform for landmarks, teammates and the chart's texture coordinates.
         const float Span=Chart.Bay ? Chart.Span : 48000.f;
         const float West=Chart.Bay ? Chart.West : -24000.f,North=Chart.Bay ? Chart.North : 19000.f;
         const float Depth=Span*368.f/480.f;
-        const float DU=Mini ? 21500.f/Span : 1.f,DV=DU*H/W*480.f/368.f;
-        const float U=Mini ? FMath::Clamp(float((Loc.Y-West)/Span)-DU*.5f,0.f,1.f-DU) : 0;
-        const float V=Mini ? FMath::Clamp(float((North-Loc.X)/Depth)-DV*.5f,0.f,1.f-DV) : 0;
+        const float Yaw=Player.GetActorRotation().Yaw;
+        const float Rotation=Mini && Config.Rotate ? -Yaw : 0;
+        const double Pixels=W/(Config.Range*100.);
+        const FVector2D Mid(L+W*.5,T+H*.5);
+        const auto Origin=Config.Center ? Mid : Mid+FVector2D(0,H*.2).GetRotated(Yaw+Rotation);
         const auto Point=[&](const FVector& A)
         {
             if (!Mini) return Chart.Project(A);
-            return FVector2D(L+W*((A.Y-West)/Span-U)/DU,T+H*((North-A.X)/Depth-V)/DV);
+            return Origin+FVector2D(A.Y-Loc.Y,Loc.X-A.X).GetRotated(Rotation)*Pixels;
         };
         const auto In=[&](const FVector2D& Q)
         {
@@ -267,8 +277,11 @@ namespace PryorsHUDCanvas
         };
         const auto Edge=[&](FVector2D Q)
         {
-            const FVector2D Mid(L+W*.5,T+H*.5), D=Q-Mid;
-            return Mid+D/FMath::Max3(1.,FMath::Abs(D.X)/(W*.5-10),FMath::Abs(D.Y)/(H*.5-10));
+            const auto Start=Mini ? Origin : Mid;
+            const auto D=Q-Start;
+            const double DX=D.X<0 ? Start.X-L-11 : L+W-11-Start.X;
+            const double DY=D.Y<0 ? Start.Y-T-11 : T+H-11-Start.Y;
+            return Start+D/FMath::Max3(1.,FMath::Abs(D.X)/DX,FMath::Abs(D.Y)/DY);
         };
         if (!Mini)
         {
@@ -277,16 +290,64 @@ namespace PryorsHUDCanvas
         }
         if (Mini)
         {
-            // Hotbar box. The water of the recoloured chart is transparent and shows it.
-            B.Panel(L,T,W,H,Paint(0x262a33,.65f),3);
-            if (Map) B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,FLinearColor::White);
+            auto* Plate=Chart.Bay && PryorsMaps::IsTwin(Player.GetWorld()) ? PryorsPaperMap::MiniChart(PC) : nullptr;
+            if (Plate) Map=Plate;
+            else B.Panel(L,T,W,H,Paint(0x262a33,.65f*Config.Opacity),3);
+            if (Map && Map->GetResource())
+            {
+                // Rotate the sampling window only. Clip unbounded charts before their UVs can wrap.
+                const auto UV=[&](FVector2D P)
+                {
+                    const auto Delta=(P-Origin).GetRotated(-Rotation)/Pixels;
+                    return FVector2D((Loc.Y-West+Delta.X)/Span,(North-Loc.X+Delta.Y)/Depth);
+                };
+                using FPolygon=TArray<FVector2D,TInlineAllocator<12>>;
+                FPolygon Corners={{L+3,T},{L+W-3,T},{L+W,T+3},{L+W,T+H-3},
+                    {L+W-3,T+H},{L+3,T+H},{L,T+H-3},{L,T+3}};
+                if (!Plate)
+                    for (int Side=0;Side<4 && Corners.Num();++Side)
+                    {
+                        const auto Distance=[&](FVector2D P)
+                        {
+                            const auto Coord=UV(P);
+                            const double Value=Side<2 ? Coord.X : Coord.Y;
+                            return Side%2 ? 1.-Value : Value;
+                        };
+                        FPolygon Clipped;
+                        auto Previous=Corners.Last();
+                        double A=Distance(Previous);
+                        for (const auto& Current:Corners)
+                        {
+                            const double D=Distance(Current);
+                            if ((A>=0)!=(D>=0)) Clipped.Add(Previous+(Current-Previous)*(A/(A-D)));
+                            if (D>=0) Clipped.Add(Current);
+                            Previous=Current;
+                            A=D;
+                        }
+                        Corners=MoveTemp(Clipped);
+                    }
+                FCanvasTriangleItem Tile(Mid,Mid,Mid,Map->GetResource());
+                Tile.BlendMode=SE_BLEND_Translucent;
+                Tile.TriangleList.Reset(Corners.Num());
+                for (int I=2;I<Corners.Num();++I)
+                {
+                    auto& Tri=Tile.TriangleList.AddDefaulted_GetRef();
+                    Tri.V0_Pos=Corners[0]*B.Scale; Tri.V1_Pos=Corners[I-1]*B.Scale; Tri.V2_Pos=Corners[I]*B.Scale;
+                    Tri.V0_UV=UV(Corners[0]); Tri.V1_UV=UV(Corners[I-1]); Tri.V2_UV=UV(Corners[I]);
+                    Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=FLinearColor(1,1,1,Config.Opacity);
+                }
+                if (Tile.TriangleList.Num()) B.Canvas.DrawItem(Tile);
+            }
+            if (Plate) PryorsPaperMap::MiniPaper(B,PC,L,T,W,H,Config.Opacity);
+            if (Chart.Bay && Config.Locations)
+                PryorsPaperMap::DrawMiniLocations(B,Player,PC,Point,In,Rotation,Config.Opacity);
         }
         else
         {
             B.Box(L-3,T-3,W+6,H+6,Paint(0x081421,.65f));
             if (Map)
             {
-                B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,U,V,DU,DV,Paper);
+                B.HUD.DrawTexture(Map,L*B.Scale,T*B.Scale,W*B.Scale,H*B.Scale,0,0,1,1,Paper);
                 B.Box(L,T,W,H,Night.CopyWithNewOpacity(.24f));
             }
             B.Frame(L,T,W,H,Paper.CopyWithNewOpacity(.55f),1);
@@ -393,8 +454,8 @@ namespace PryorsHUDCanvas
         if (!Player.Out())
         {
             const auto Q=Edge(Point(Loc));
-            if (Mini) MiniArrow(B,Q,PC.GetControlRotation().Yaw);
-            else Direction(B,Q.X,Q.Y,PC.GetControlRotation().Yaw,12);
+            if (Mini) MiniArrow(B,Q,Yaw+Rotation);
+            else Direction(B,Q.X,Q.Y,Player.GetActorRotation().Yaw,12);
         }
         for (const auto& M : Team.Markers)
         {

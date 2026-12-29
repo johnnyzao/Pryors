@@ -10,7 +10,8 @@ enum class EPryorsSetting : uint8
     Environment, Weapons, Impacts, Eliminations, Effects, Interface, Music,
     VSync, FrameCap, RenderScale, HudScale, Preset, Texture, Shadow, ViewDistance, Reflection, Shading, VisualEffect, Foliage, PostProcessing, AntiAliasing, Method, Sharpness, Blur, Bloom, Dof, Anisotropy, Statistics,
     // Nametags and the guild emblem (UI/PryorsNametags.cpp), General page.
-    NametagNames, ColorVision, FriendColor, EnemyColor, Guild, GuildShape, GuildSymbol, GuildAccent, GuildColor, Count
+    NametagNames, ColorVision, FriendColor, EnemyColor, Guild, GuildShape, GuildSymbol, GuildAccent, GuildColor,
+    MapRange, MapSize, MapOpacity, MapRotation, MapCenter, MapLocations, MapVisible, MapReset, Count
 };
 
 namespace PryorsSettings
