@@ -1,4 +1,5 @@
 #include "PryorsHUD.h"
+#include "PryorsPaperMap.h"
 #include "PryorsArena.h"
 #include "PryorsDumpster.h"
 #include "PryorsSettings.h"
@@ -985,7 +986,14 @@ void APryorsHUD::DrawHUD()
         }
         const FVector Delta=Goal-P->GetActorLocation();
         const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Task,Detail,GoalIcon,bActiveObjective};
-        if (bMap) { DrawChart(MatchBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
+        if (bMap)
+        {
+            const FTeamOverlay Team(*P,*GS);
+            if (GS->bCity && !GS->Block && PryorsMaps::IsTwin(GetWorld()))
+                PryorsPaperMap::Draw(MatchBoard,*P,*Menu,Target,Team);
+            else DrawChart(MatchBoard,Chart.Get(),*P,*Menu,*GS,Target,Team,false);
+            return;
+        }
         DrawMatch(MatchBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
         if (bCompassSounds) DrawSoundArcs(*P,W,H);
         if (!User->FieldOpen()) PryorsTrade::Draw(Board,*User,P,Width,Height);

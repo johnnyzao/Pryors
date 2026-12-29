@@ -25,6 +25,7 @@
 #include "PryorsCar.h"
 #include "PryorsBlock.h"
 #include "PryorsChart.h"
+#include "PryorsPaperMap.h"
 #include "PryorsHeistMap.h"
 #include "PryorsPings.h"
 #include "Kismet/GameplayStatics.h"
@@ -722,6 +723,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
         if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && Args.Key==EKeys::BackSpace)) RoomInput(Args.Key);
         return true;
     }
+    PryorsPaperMap::Reset(*this);
     if (IsLocalController() && PryorsPremiumStore::IsOpen()) return true;
     if (IsLocalController() && PryorsFlatMap::IsOpen())
     {
@@ -787,6 +789,18 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
             {
                 if (Runner->Clock()>=Runner->ReturnAt)
                     ServerArena(bUse ? PryorsArena::Repeat : PryorsArena::Vendor,INDEX_NONE);
+        if (bMapOpen && Runner && PryorsMaps::IsTwin(GetWorld()))
+        {
+            const auto* CityState=GetWorld()->GetGameState<APryorsGameState>();
+            if (CityState && CityState->bCity && !CityState->Block &&
+                !PryorsKeys::Is(EPryorsAction::Map,Key) && Key!=EKeys::Escape)
+            {
+                if (Args.Event==IE_Released) MenuKeys.Remove(Key);
+                else if (Args.Event==IE_Pressed && !Key.IsAnalog()) MenuKeys.Add(Key);
+                PryorsPaperMap::Input(*this,*Runner,Key,Args.Event,IsPing(Key));
+                return true;
+            }
+        }
                 return true;
             }
             auto* ArenaState=GetWorld()->GetGameState<APryorsGameState>();

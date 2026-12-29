@@ -19,6 +19,9 @@ WORDS = re.compile(r"\b(?:com|para|uma|sem|mais|entrar|voltar|sair|sala|carro|ar
 # Language names are always shown in their own language.
 # The name of the drive-in cinema is the same in both.
 ALLOWED = {"Português", "MATINÉ"}
+# Porto place names retain their spelling in both languages (Identity, Words).
+ALLOWED.update({"Ponte Luís I", "Praça da Ribeira", "Largo de São Domingos",
+                "Praça da Batalha", "Largo Joaquim Magalhães"})
 
 errors, english = [], {}
 for number, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):

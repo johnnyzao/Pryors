@@ -11,7 +11,8 @@
 **Minimap column · 21 December 2026.** Approved by the player as proposal 04 · Coluna of the study in `.runtime/previews/pryors-minimapa-01`.
 
 - **Shape.** One rectangle of 246 × 146 at x 32 and y 28, on the 1600 × 900 scale. It has the margin and the width of the health bar, and the 3-unit corner of the hotbar. The positions are in `MiniColumn` (`PryorsHUDViews.h`).
-- **Chart.** Streets light, blocks grey and water dark, 215 m across, always north up. `Tools/build_minimap.py` recolours the city charts into `PortoGaiaMini.png` and `MarinaMini.png`, and `Tools/import_hud.py -CityMini` imports them. The large map on **M** keeps the colour chart.
+- **Chart.** Streets light, blocks grey and water dark, 215 m across, always north up. `Tools/build_minimap.py` recolours the city charts into `PortoGaiaMini.png` and `MarinaMini.png`, and `Tools/import_hud.py -CityMini` imports them. In Porto the large map on **M** uses [Paper II](Reference/PaperII.png), approved 28 December 2026. Other maps keep their charts.
+- **Paper II in Porto.** Scroll to zoom at the cursor and drag to pan. The centre control follows the player back to their position. All, Sites, Exits and Squares filter the same view. Hover for distance, status, tools and alarm. Mark with the usual ping controls or a click, repeat to clear. The six gates use their actual crossing lines. Missions stay accessible from the upper left. Keep the live game visible around the sheet. Plate and icon sources are in `Assets/Interface/HUD/PaperMap`.
 - **Signals.** White arrow for the player, white diamond for the objective (held at the edge when it is outside the window), lime for allies.
 - **City · Focus (05).** Show only an active objective with one white diamond and its distance under the minimap. Keep free exploration clear, with the nearest loot suggestion on the full map only. Keep the balance and pocket count off the match HUD.
 

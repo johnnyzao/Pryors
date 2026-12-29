@@ -43,6 +43,7 @@
 #include "PryorsSettings.h"
 #include "PryorsCrosshair.h"
 #include "PryorsChart.h"
+#include "PryorsPaperMap.h"
 #include "PryorsStore.h"
 #include "Slate/SceneViewport.h"
 #include "Engine/GameInstance.h"
@@ -815,7 +816,9 @@ void APryorsPlayerController::Probe()
                     const FIntPoint Size=View->GetSizeXY();
                     const FPryorsChart Chart(Size.X,Size.Y,GS->Block.IsValid(),GS->bCity,GS->Block && GS->Block->Shop.bLab,GetWorld());
                     const FGeometry Geo=View->GetCachedGeometry();
-                    const FVector2D Local=FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
+                    const FVector2D Local=Chart.Bay && PryorsMaps::IsTwin(World) ?
+                        PryorsPaperMap::Probe(Size.X,Size.Y,Arg.Contains(TEXT("west"))?.3:.56,.4) :
+                        FVector2D(Chart.L+Chart.W*(Arg.Contains(TEXT("west"))?.3:.56),
                         Chart.T+Chart.H*.40)*Chart.Scale;
                     const FVector2D Pos=Geo.LocalToAbsolute(Local*Geo.GetLocalSize()/FVector2D(Size));
                     const TSet<FKey> Buttons;
