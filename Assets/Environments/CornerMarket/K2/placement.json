@@ -1,0 +1,52 @@
+{
+  "site": 7,
+  "index": 111,
+  "source_sha256": {
+    "terrain.json": "74ba982aa17219f401612ad09774fd6c4d725ab05b8de3cd2ec4efe45ce33d4b",
+    "layout.json": "6b992a932c21b233b090c8f46dc8f3765051b65395ac90573fe3a21b623c07d9",
+    "game.json": "8eeb5e82310f1bda148f2cd3b229e0fd34b76ad131884a93d976407539701a21"
+  },
+  "ranges_m": {
+    "parcel": [
+      45.0,
+      45.0
+    ],
+    "front pavement and street connection": [
+      45.0,
+      45.0
+    ],
+    "threshold outside": [
+      45.0,
+      45.0
+    ],
+    "threshold inside": [
+      45.0,
+      45.0
+    ],
+    "rear inside": [
+      45.0,
+      45.0
+    ],
+    "rear outside": [
+      45.0,
+      45.0
+    ],
+    "front to street centre": [
+      45.0,
+      45.0
+    ]
+  },
+  "samples": 2612,
+  "world_pivot_cm": [
+    -20010,
+    73408.5,
+    4496.5
+  ],
+  "yaw_deg": -172.6652044247124,
+  "local_floor_cm": 4,
+  "finished_floor_world_cm": 4500.5,
+  "threshold_delta_cm": 0,
+  "outer_edge_delta_cm": 0.5,
+  "wall_base_below_grade_cm": 8.5,
+  "pavement_base_below_grade_cm": 10.5
+}

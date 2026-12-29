@@ -1,0 +1,9 @@
+# K2 | Rua de Serpa Pinto
+
+The player approved the K2 exterior, sales floor, checkout and aisle views on 28 December 2026. Preserve the tiled facade, granite, cloth awnings, wide lanes and individually removable groceries of the approved Market Hall. This variant reuses its materials, authored modules, stock and collision design. Source images and assembly are in output/porto-k2-prep. Building origin is at the centre, local +Y faces the street. Coordinates in K2.csv are Unreal centimetres, yaw in degrees.
+
+Porto only, reserved solid 111, site 7. The local half turn and -3.5 cm pivot offset are applied in APryorsMarket::HallPose. Both sides of the threshold finish 5 mm above the source terrain. The 25.60 by 23 m shell has a 4.40 m opening and a 1.60 m apron. Ground height is 45 m at 2612 samples. No terrain cut. The 70 cm side setbacks are not walk routes. The rear delivery point is inside, at hall (0,-880,98) cm, accessible by the central aisle. Preserve the existing site key, alarm and three heist containers. The second register and two cash machines are set dressing. MarketSite selects a distinct stock actor. The approved 64 racks generate 3608 pickup slots in 15 product batches.
+
+Import only the new SM_K2Hall.fbx through the queued Development editor commandlet with -ExecutePythonScript pointing at Tools/import_k2.py. It expects the existing CornerMarket materials, 23 UCX hulls and an empty destination. Never double up the upright boxes in boxes.json. The script refuses to overwrite a package. Verify ISM materials under the renderer before promotion.
+
+Run python -B Tests/porto_k2.py, then python Tools/RunTest.py -n 2 -- Tests/k2_visit.py --development --port 18678 after the coordinated build. Check the door on both shoulders at walking and running speeds, both pickups, late join and opposing traffic. Verify the three caches, restock, glass and rear mission in Porto separately.
