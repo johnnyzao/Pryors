@@ -1,0 +1,14 @@
+{
+  "Granite": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGranite",
+  "Floor": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFloor",
+  "Iron": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketIron",
+  "Salmon": "/Game/Pryors/Art/Town/MI_Town_Wall_salmon",
+  "Render": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketRender",
+  "Glass": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGlass",
+  "Bottle": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketBottle",
+  "Roof": "/Game/Pryors/Art/Town/MI_Town_Roof_terracotta",
+  "Fittings": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFittings",
+  "Diffuser": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketDiffuser",
+  "Enamel": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketEnamel",
+  "Ceramic": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCeramic"
+}
