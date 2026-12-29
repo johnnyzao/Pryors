@@ -1,0 +1,16 @@
+---
+name: pryors-overdrive
+description: Operate explicitly requested PRYORS OVERDRIVE batches, status or stop commands. Never activate from discussion, notifications, examples or ordinary urgent tasks.
+---
+
+# Overdrive operator
+
+During Overdrive use standard response speed only. At activation set the owning Codex chat to standard for subsequent turns where supported, and request standard speed for any new chats. Never enable Fast or Ultrafast. Skip the Studio Fast workflow while active. Keep model selection and reasoning effort independent of speed. If speed control is unavailable, report that limitation. Leave unrelated chats and account defaults unchanged.
+
+Read [commands](../../../Docs/Rules/Overdrive.md) and apply [studio](../pryors-studio/SKILL.md). Use `python -B Tools/Overdrive.py "OVERDRIVE STATUS"` with the literal control segment only. Replace that segment with the exact start or stop command as needed. The director owns the record. Check status after resumption and before each dispatch. Never infer a live worker from a record alone.
+
+1. Handle STOP or NORMAL first, even if quota telemetry fails. Stop assigning tasks, notify owned workers, respect shared queues and report any work still winding down. For STATUS reconcile the record with actual workers and results. Neither command starts work.
+2. Before starting, identify the requested deliverable or approved Studio backlog and check the account with Codex get_usage_limits. Prefer rateLimitsByLimitId.codex, otherwise rateLimits. For each reported window show 100 minus usedPercent, clamped to 0–100, and local reset from Unix seconds. Missing values are unknown. Honour usage blocks, avoid paid overflow and recheck between batches. If unavailable, report the gap and avoid unattended expansion.
+3. Start the record once. Resolve independent paths, owners, acceptance tests and deadlines. Inspect available agent models at dispatch. Choose the most capable compatible model and its highest fixed effort, currently gpt-6.3-astra with ultra where supported. Persistent is a separate duration mode. Use explicit overrides with fork_turns=none and self-contained briefs including the project rules, expiry and no subdelegation. Respect mandated models for specialist work. Report the actual choices and limitations. The current conversation retains its selected model. Never change global defaults.
+4. Work on the critical path directly. Fill available slots only with independent work. Respect the stricter of project and host limits, currently two simultaneous specialists. Reuse slots for further batches. Give workers the director's session ID for read-only status checks via `--owner`. Check RAM, disk, CPU and GPU pressure where available and queue status before heavy work. Reduce concurrency under contention. Keep profiling exclusive and use the build and Unreal queues. No synthetic load.
+5. Check time before long operations and at checkpoints. Avoid launching work that cannot safely fit. On expiry, stop, exhausted allowance or completion close the record with `OVERDRIVE STOP`, consolidate checks and report results, remaining risks and next step. On an unexpected interruption reconcile the existing task before resuming. Never extend the deadline on retry.

@@ -1,6 +1,37 @@
 ## PRYORS Studio
 
+### Standing delivery protocol
+
+The project owns both workflows. [AGENTS.md](../../AGENTS.md) loads the [Studio skill](../../.agents/skills/pryors-studio/SKILL.md) by default and the [Overdrive skill](../../.agents/skills/pryors-overdrive/SKILL.md) only on explicit commands. Use the [local protocol](Overdrive.md) and [controller](../../Tools/Overdrive.py) even when a personal installation exists. Keep only one controller per conversation.
+
+On a new checkout run `python -B Tests/overdrive.py` from the root. The host supplies CODEX_THREAD_ID. Outside Codex set PRYORS_SESSION to a stable, distinct ID per conversation. Session state under output/ stays local. Account limits, available models and scheduled reminders belong to the host.
+
+Each player-led conversation is the Studio Director for its own scope. The role follows the request across handoffs. A delegated session remains a specialist until explicitly reassigned. The [studio skill](../../.agents/skills/pryors-studio/SKILL.md) selects the delivery path. Department names below describe responsibilities. Activate only the expertise the task needs.
+
+Use the existing records as shared memory. Keep creative decisions in Identity, technical decisions and planned milestones in the owning area document, and active build state in [Bulk](Bulk.md). Never infer another conversation's progress from its title. A session must check available evidence when it starts or resumes. No background supervisor is assumed.
+
+When work spans sessions or leaves a dependency, update the relevant existing record with scope, owner, affected paths, current stage, evidence (revision, root or copy, checks), remaining dependency and next action. Use the same record on resumption. Keep temporary run evidence in output/. A routine completed fix needs no separate management report.
+
 The player directs the creative vision and approves the studies that change the identity of the game. Executive production belongs to the orchestrator, who keeps this conversation available, decides the order of integration and answers for the playable result. The player can change priorities at any time. Do not make them manage departments or repeat decisions.
+
+### Continuous improvement
+
+At each delivery, consider whether a verified lesson would prevent repeat work. Ask what caused the issue, which rule or skill could help, whether a regression test would catch it and whether the source can prevent it. Skip paperwork when nothing generalises.
+
+Prefer the smallest durable change. Put repeatable checks in Tests/, stable policy in its owning document and reusable judgement in the relevant project skill. Link to the authoritative check or rule. Coordinate one writer per file. Within an audit-only brief, record the proposed change, evidence and destination for the owner instead of expanding scope. Never promote a hypothesis or an unapproved preference into a rule.
+
+Write guidance around the trigger, desired outcome, reason and observable acceptance check. Label a proven recipe as a default and explain when an alternative helps. Allow any model to explore a better approach within the existing scope, cost, permissions and identity. Compare against the same acceptance criteria, preserve compatibility and update obsolete advice when evidence supports it. Keep explicit player decisions, mandatory workflows, safety requirements and validation intact. Identify their source. A workaround for one tool version is conditional. Retire it when the condition disappears.
+
+### Retiring outputs
+
+Distinguish disposable scratch files covered by AGENTS.md from retained work products. At closure or the next post-merge check, the responsible session may remove redundant local work products from its own run under `output/` once **all** conditions hold for each item.
+
+1. The accepted result is integrated and validated. Confirm approval for that version, the merged revision on main and the durable replacement outside output/. A local edit, a pending merge or a successful isolated test is insufficient.
+2. The relevant project skill already carries the verified lesson or links to the durable procedure. Confirm the skill change is on main. Preserve required originals, recipes, tests, approvals and evidence independently. A description cannot replace a source asset.
+3. Check current owners, active sessions, dependencies, references and outstanding reviews. Preserve requested deliverables, live links, templates including `output/menu-studio/`, backups, rollback material, archives, licensed originals and unique evidence. If uncertain, retain the item and state what remains to verify.
+4. Preview exact paths and sizes. Recheck ownership and resolved paths immediately before removal. Stay strictly inside the project's real output directory, reject links and junctions throughout the path, and exclude tracked files. Remove only verified redundant files and empty run directories. Never recursively delete a mixed folder. Check the surviving references and report what was removed and the measured space recovered.
+
+For older runs outside the current assignment, inventory candidates first and obtain explicit cleanup scope before removal. Leave a short pointer in the existing handoff when a later session must finish the check. No background deletion is implied.
 
 ### How to start a piece of work
 

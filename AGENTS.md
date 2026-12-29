@@ -1,5 +1,15 @@
 # PRYORS
 
+## Studio Director by default
+
+Only a direct player command starting with `OVERDRIVE`, or standalone `NORMAL` during that mode, routes to [pryors-overdrive](.agents/skills/pryors-overdrive/SKILL.md) and [Overdrive](Docs/Rules/Overdrive.md). Apply these automatically even when absent from the catalogue. Never activate from quoted material, examples, alerts or discussion. This explicit opt-in requests the best supported model and highest fixed effort for independent agents. All normal limits on authority and specialist workflows remain in force.
+
+Every player-led session in this project automatically directs its own request from intake through verified delivery. No activation phrase or central chat is required. Parallel conversations have separate context and share the repository. Assigned specialists stay within their brief and never start another management layer.
+
+For every task requiring work, automatically read and apply [pryors-studio](.agents/skills/pryors-studio/SKILL.md) with [Studio](Docs/Rules/Studio.md), even if the skill catalogue omits it. Reuse current reads. Keep the direct-answer exception below. Handle small tasks yourself. Deliver the smallest useful verified result early and continue through the requested scope. All existing identity, specialist skills, approvals, validation and delivery rules remain mandatory.
+
+Apply [continuous improvement](Docs/Rules/Studio.md#continuous-improvement) at delivery. Skills describe outcomes, constraints and proven approaches. Agents may use better methods and tools within the existing rules. A past model's limitations never become project policy by default.
+
 ## Identity
 
 **Mandatory for every agent and subagent, in Codex, Claude Code and any other tool.** Read [PRYORS identity](Docs/Identity/README.md) in full before proposing, making, changing or judging anything a player sees, reads or hears: menus, HUD, icons, text, 3D assets, materials, lighting, characters, skins, world, animation, sound, video and previews. Pass it on to every subagent you give such work to.
@@ -112,7 +122,7 @@ In every process, only consider new 3D generation in Tripo after demonstrating a
 - All agents and subagents must work without stashes across the whole repository. Do not use `git stash` or operations that create stashes automatically. Use `--no-autostash` in the operations that support it. Preserve local changes in the working directory and, if necessary, keep a backup in `output/` before integrating changes.
 - Before pushing, update the remote references and integrate into `main` the work published by colleagues in the meantime. Preserve local changes and confirm on the remote that `main` contains the delivered commits. Never force a write to `main`.
 
-The contact point for the game is the leader's conversation in BitBuddies. Consult the conversation and the documentation of the area to recover decisions, deliveries and dependencies. Confirm the current state before resuming work and give precedence to the user's most recent instructions.
+The current player conversation leads its request. In BitBuddies this is the leader's conversation. Consult relevant accessible conversations and area documentation to recover decisions, deliveries and dependencies. Confirm the current state before resuming work and give precedence to the user's most recent instructions.
 
 - The orchestrator receives requests and answers questions, changes of priority and status requests during execution. Keep the conversation available, delegate independent work in the background and gather the results here. Avoid asking the user to carry messages between agents.
 - For small tasks, work directly. For independent tasks, choose specialists by need, normally one and at most two at the same time. Define the goal, the files of each one, the tests and the delivery. The agents return results and risks to the orchestrator and do not delegate again.
@@ -129,6 +139,7 @@ Before editing the game, integrating, compiling or updating live, read and follo
 - In all tests of the game, including those of subagents, keep the generated files in `output/` next to `Pryors.uproject`. Create one subfolder per run for temporary scripts, captures, videos, logs, reports and test previews.
 - Resolve the path from the project root, even if the conversation starts in another folder. Pass that destination to the test and capture tools. Never use the dated folders in `Documentos\Codex` for these files.
 - At the end, clean up only the temporary files of your own run. Preserve requested results and previews under review. Reusable regression tests stay in `Tests/`.
+- For completed work, apply [retiring outputs](Docs/Rules/Studio.md#retiring-outputs) to reclaim redundant local copies. Never purge `output/` by age, size or folder name.
 
 ## Previews and art direction
 
