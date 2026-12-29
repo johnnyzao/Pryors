@@ -143,6 +143,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Water, approved 28 December 2026.** In daylight keep a subtle current on the Douro and stronger waves at sea. Break up reflections, let foam follow the shore and leave short ripples where players pass through the water.
+
 - **Porto E2, approved 28 December 2026.** Keep the [exterior](../../Assets/Environments/Electronics/E2/Exterior.png) and [furnished interior](../../Assets/Environments/Electronics/E2/Interior.png) of the electronics shop on Rua de Serpa Pinto in Gaia. Use the original hall dimensions, both entrances and the five open routes on lot 50.
 
 - **Porto G1, approved 28 December 2026.** Keep the [plan](../../Assets/Environments/G1/PlanV2.png) and [interior](../../Assets/Environments/G1/Interior.png) on Rua de Serpa Pinto in Gaia. The 26 by 27 m lot holds an 18 by 9 m shop. Both opposed doors have 3 m clear width. Keep the 4 m central route clear, one low stocked gondola on the left, the till on the right, and the glazed workshop behind it with a 2.4 m entrance.

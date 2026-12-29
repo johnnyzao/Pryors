@@ -1,0 +1,76 @@
+// World metres. The coast field encodes the last six metres before the bank.
+float2 p = WSDemote(GetWorldPosition(Parameters)).xy * .01;
+float bank = (1.0 - saturate(Shore.r)) * 6.0;
+float sea = saturate(Shore.g);
+float2 flow = Shore.ba * 2.0 - 1.0;
+float pixel = length(fwidth(p));
+
+// Two overlapping periods of advection keep the current attached to bends.
+// Each sample resets only while its contribution is zero.
+float2 cycle = frac(Clock / 4.6 + float2(0, .5));
+float2 travel = flow * lerp(.37, .18, sea) * 4.6;
+float2 a = p - travel * (cycle.x - .5);
+float2 b = p - travel * (cycle.y - .5);
+float2 driftA = Texture2DSample(Variation, VariationSampler, a / float2(13.7, 26.1)).rg;
+float2 driftB = Texture2DSample(Variation, VariationSampler, b / float2(13.7, 26.1) + .37).rg;
+float2 drift = lerp(driftA, driftB, smoothstep(0, .5, abs(cycle.x - .5))) - .5;
+float2 broad = Texture2DSample(Variation, VariationSampler,
+    (p + float2(.51, -.18) * Clock) / 179.0).rg - .5;
+float2 chop = Texture2DSample(Variation, VariationSampler,
+    float2(.8*p.x + .6*p.y, .8*p.y - .6*p.x) / float2(4.3, 10.9)
+    + float2(.037, -.012) * Clock + .018 * drift).rg - .5;
+
+// Analytic slopes of three crossing wave trains. The long swell gains
+// strength offshore. Unresolved crests give way to a broader specular lobe.
+float2 swell = float2(-.83, .56);
+float2 crossSea = float2(-.39, .92);
+float2 wind = float2(-.98, -.20);
+float3 phase = float3(dot(p, swell), dot(p, crossSea), dot(p, wind))
+    * float3(.52, 1.19, 3.47) - Clock * float3(2.26, 3.42, 5.83)
+    + float3(broad.y, broad.x, broad.y + .32 * drift.y) * float3(1.7, 3.1, 4.3);
+float3 resolved = saturate(1.2 - pixel * float3(.25, .6, 1.8));
+float3 tilt = cos(phase) * resolved
+    * lerp(float3(.009, .013, .018), float3(.074, .054, .038), sea);
+float2 slope = tilt.x * swell + tilt.y * crossSea + tilt.z * wind;
+slope += (float2(drift.y, drift.x) * .145 + chop * .18) * lerp(.82, 1.3, sea);
+
+// Run-up leaves interrupted streaks near the contact line. Use the same
+// disturbance on the foam and the slopes so they travel together.
+float surge = sin(Clock * 1.72 + bank * 2.35 + broad.y * 4.6);
+float edge = bank + drift.x * .64 + chop.y * .21;
+float width = lerp(.27, 1.25, sea) * (1.0 + .48 * surge);
+float wash = 1.0 - smoothstep(.08, width + .17, edge);
+float lace = smoothstep(-.16, .20, drift.y + chop.x + .17 * surge);
+float foam = wash * (.13 + .66 * lace) * lerp(.41, .96, sea);
+
+// A contact starts a short outward packet. Skip the expensive part outside
+// the packet's bounds and avoid dividing by zero at the centre.
+float4 wakes[4] = {Wake0, Wake1, Wake2, Wake3};
+[unroll]
+for (int i = 0; i < 4; ++i)
+{
+    float4 wake = wakes[i];
+    float age = wake.z;
+    float2 offset = p - wake.xy;
+    float r2 = dot(offset, offset);
+    [branch]
+    if (wake.w > 0 && age >= 0 && age < 1.4 && r2 < 6.25)
+    {
+        float radius = sqrt(max(r2, .0001));
+        float front = radius - (.14 + age * 1.35);
+        float packet = 1.0 - smoothstep(.04, .42, abs(front + .13));
+        float energy = saturate(wake.w) * (1.0 - smoothstep(.05, 1.4, age))
+                     * packet * (1.0 - smoothstep(.05, .18, pixel));
+        slope += offset / radius * (.22 * energy * cos(front * 21.0));
+        foam += .29 * energy * (1.0 - smoothstep(.0, .085, abs(front)));
+    }
+}
+
+foam = saturate(foam);
+WorldNormal = normalize(float3(-slope, 1.0));
+float rough = .19 + .038 * sea + .09 * drift.x + .055 * chop.y + .085 * (1.0 - resolved.z);
+Roughness = lerp(rough, .63, foam);
+float3 water = lerp(float3(.047, .100, .094), float3(.029, .085, .108), sea);
+water *= 1.0 + .26 * broad.x + .12 * drift.y;
+water += float3(.032, .027, .014) * (1.0 - smoothstep(.0, 3.5, bank));
+return lerp(water, float3(.62, .67, .65), foam);
