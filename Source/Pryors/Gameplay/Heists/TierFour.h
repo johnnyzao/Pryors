@@ -95,8 +95,12 @@ namespace BayHeists
         else if (Box == 0) Put(Cash, Rand(1200, 2400));
         else if (Box <= 12)
         {
-            constexpr int Lots[] = {Ring, Phone, Watch, Coins};
-            Put(Lots[Rand(0, 3)], 1);
+            // One object per box. Four of sixteen lots are jewellery or coins worth
+            // 1,250. Across the whole table the mean remains 850 per lockpick.
+            constexpr int Camera=116, Documents=124;
+            constexpr int Lots[] = {Ring,Ring,Ring,Phone,Phone,Phone,Watch,Watch,
+                Camera,Camera,Camera,Documents,Coins,Coins,Necklace,Necklace};
+            Put(Lots[Rand(0, 15)], 1);
         }
         else if (Box == 15)
         {

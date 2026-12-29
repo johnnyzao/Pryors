@@ -16,6 +16,7 @@
 #include "PryorsTownLootRules.h"
 #include "PryorsDispensary.h"
 #include "PryorsTestTown.h"
+#include "PryorsMarket.h"
 #include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
 #include "Components/InstancedStaticMeshComponent.h"
@@ -1039,6 +1040,8 @@ void APryorsFieldCache::OnRep_Shown()
         if (bMarket && bThere && I%5==0 && OnBoards[I].Kind==PryorsTownLoot::Bottle)
             Object=LoadObject<UStaticMesh>(nullptr,
                 TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/SM_MarketBottle"),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        if (bThere && PryorsFieldGrid::IsGrocery(OnBoards[I].Kind))
+            Object=APryorsMarket::ProductMesh(OnBoards[I].Kind);
         if (bThere && !Object)
             Object=PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I));
         if (!Object)
@@ -1066,7 +1069,7 @@ void APryorsFieldCache::OnRep_Shown()
         Lay=FQuat(FVector::UpVector,UE_DOUBLE_HALF_PI)*Lay;
         double Long=bAlong ? Box.GetSize().X : Box.GetSize().Y, Deep=bAlong ? Box.GetSize().Y : Box.GetSize().X;
         // Bottles and packages show their label, which is on the front of the mesh.
-        if (bCamera || PryorsLootGesture::IsGoods(OnBoards[I].Kind))
+        if (bCamera || PryorsFieldGrid::IsGrocery(OnBoards[I].Kind) || PryorsLootGesture::IsGoods(OnBoards[I].Kind))
         {
             Lay=FRotator(0,FurnitureIndex==1 ? 180 : 0,0).Quaternion();
             Long=Box.GetSize().Y;

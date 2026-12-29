@@ -96,6 +96,13 @@ FVector APryorsMarket::Centre()
     return FPryorsBlock::Origin+FVector(PryorsMarketPlan::CentreX,PryorsMarketPlan::CentreY,0);
 }
 
+UStaticMesh* APryorsMarket::ProductMesh(uint8 Kind)
+{
+    if (!PryorsFieldGrid::IsGrocery(Kind)) return nullptr;
+    return LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/SM_MarketGoods_%s"),
+        PryorsMarketPlan::Products[Kind-PryorsFieldGrid::GroceryFirst].Mesh));
+}
+
 APryorsMarket::APryorsMarket()
 {
     bReplicates=true;

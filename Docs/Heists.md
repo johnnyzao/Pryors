@@ -51,6 +51,16 @@ Hold the interaction key until the piece opens and click the item to take it ([t
 
 H1 corresponds to ID 0 in the catalogue. The isolated trial `heist_loot.cpp`, seed 1219, obtained 1 195.78 cr on average, with 582.40 and 2 111.69 in the extreme tenths. The joint sample uses another seed. In stocked H2–H6 the drawer contains 1–2 lockpicks and 190–330 cr, with additional draws for a store key (30%) and a medical pass (10%).
 
+## What turns up on a search
+
+The amounts in the house table above are the starting rolls. After moving any stock from bare furniture, the server can exchange part of a cash stack for goods that fit the remaining space. The first drawer in H1, registers, ATMs, visible shelves and mission cargo keep their original rolls. A quarter of eligible rolls skip the exchange. If nothing fits the space or budget, the cash stays put.
+
+Small safes can hold perfume, silver cutlery or a portable radio. The office at the hospital can hold medicine or a phone. Each street crate has a theme based on its location, either groceries, electronics or household goods. It can gain up to three distinct products, with one to three units per grocery stack. Other locations can gain one object. At least one fifth of the original cash remains. The base value stays the same before any buyer bonuses. Each new stack has its own server ID and counts towards the original stock of this visit.
+
+The twelve bank deposit boxes each contain one item. Rings, phones and cameras each account for three of sixteen draws. Watches, antique coins and necklaces each account for two. Documents account for one. The mean is 850 credits per box.
+
+Run `Tests/heist_capacity.cpp` for space, value and transfers and `python Tools/RunTest.py -n 1 -- python -B Tests/container_finds.py --development` for the ten street crates in Porto.
+
 ## Bank and police station
 
 The first robber's entry sets the bank's deadline. The front needs no pass. The back consumes the bank pass and gives an extra 60 s. The arrival of an accomplice does not restart the countdown. The register opens in 3 s. Each of the 12 deposit boxes has two cells and costs one lockpick and 4 s.

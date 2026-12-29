@@ -177,7 +177,8 @@ void Survey(int Id)
                 if (Id == 36 && B == 0) assert(K == Cash);
                 if (Id == 36 && B >= 1 && B <= 12)
                 {
-                    const int Bit = K == 117 ? 1 : K == 115 ? 2 : K == Watch ? 4 : K == 122 ? 8 : 0;
+                    const int Bit = K == 117 ? 1 : K == 115 ? 2 : K == Watch ? 4 : K == 122 ? 8 :
+                        K == 116 ? 16 : K == 124 ? 32 : K == 120 ? 64 : 0;
                     assert(Bit);
                     DrawerLots[B-1] |= Bit;
                 }
@@ -191,7 +192,7 @@ void Survey(int Id)
         }
     }
     if (Id == 35) assert(Guns > N/100 && Guns < 3*N/100);
-    else for (int Mask : DrawerLots) assert(Mask == 15);
+    else for (int Mask : DrawerLots) assert(Mask == 127);
     const double Trip = Travel(Id)+Visit(Id)+Sale;
     const double Period = S.RefillSeconds+Visit(Id);
     // Independent savings targets for an equipped crew of three. Assume an

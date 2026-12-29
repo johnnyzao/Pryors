@@ -23,7 +23,7 @@ int main()
             }
         }
     }
-    for (int Model=0;Model<64;++Model)
+    for (int Model=0;Model<=64;++Model)
     {
         const FTable* Table=Find(Model);
         if (!Table) continue;

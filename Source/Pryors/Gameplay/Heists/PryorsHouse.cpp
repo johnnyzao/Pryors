@@ -1,5 +1,6 @@
 #include "PryorsHouse.h"
 #include "HouseDraw.h"
+#include "ContainerFinds.h"
 #include "TierOneLayout.h"
 #include "TierOneLoot.h"
 #include "TierTwoLayout.h"
@@ -172,6 +173,14 @@ void APryorsHouse::Fill()
             Box->Stock.Reset();
             continue;
         }
+        BayHeists::Finds::Place(SiteId,I,Box->Stock,PryorsFieldGrid::Describe,
+            [](int Min,int Max){ return FMath::RandRange(Min,Max); },
+            [Game,Box](int Kind,int Cell,int Units)
+            {
+                FPryorsFieldItem Item{Game->AllocateFieldItem(),uint8(Kind),uint8(Cell),false};
+                Item.Count=Units;
+                Box->Stock.Add(Item);
+            });
         for (const auto& Item : Box->Stock) OriginalUnits.Add(Item.Id,Item.Count);
     }
     if (Vacant) GetWorldTimerManager().SetTimer(Maintenance,this,&APryorsHouse::Check,5.f,true);

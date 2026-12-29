@@ -16,6 +16,7 @@ class APryorsMarket : public AActor
 public:
     APryorsMarket();
     static FVector Centre();
+    static UStaticMesh* ProductMesh(uint8 Kind);
     static void Build(AActor& Owner);
     static APryorsMarket* Find(UWorld* World);
     static int32 Nearby(const APryorsCharacter& Runner);

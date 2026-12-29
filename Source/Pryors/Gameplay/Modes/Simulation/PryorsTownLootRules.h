@@ -15,7 +15,9 @@ namespace PryorsTownLoot
         Lockpick=100, Crowbar=101, Drill=106,
         Cutlery=110, Radio, Bottle, Tobacco, Perfume, Phone, Camera, Ring, Console, Medicine, Necklace, Laptop, Coins,
         Surgical, Documents, Diamonds, Painting, Statuette, Server, Antibiotics, GoldBar, Violin,
-        Terminal=139, Firewall, GateAlarm
+        Terminal=139, Firewall, GateAlarm, Headphones=144, StereoUnit, Loudspeaker, Television,
+        Tea=154, Coffee, Rice, Milk, OliveOil, CannedBeans, Pasta, Oats, BottledWater, RedWine,
+        OrangeJuice, Apple, Pear, Tangerine, Cabbage
     };
     enum ERank : int { Uncommon=1, Epic=3, Legendary=4, Mythic=5 };
 
@@ -30,7 +32,7 @@ namespace PryorsTownLoot
     constexpr FPick One(int Kind) { return {Kind}; }
 
     // In the order they appear. A set of drawers shares them out from the bottom drawer up.
-    inline constexpr int MostPicks=15, MostSets=4;
+    inline constexpr int MostPicks=15, MostSets=6;
     struct FSet { FPick Picks[MostPicks]; };
     struct FTable { FSet Sets[MostSets]; };
 
@@ -56,25 +58,33 @@ namespace PryorsTownLoot
         {{One(Cutlery),One(Bottle),Some(Pills,1,3),One(MedicKit)}},
         {{One(Cutlery),Some(Cash,100,400),One(Coins),One(Statuette)}},
         {{One(Bottle),One(Tobacco),Gun(DesertHawk,Legendary),Some(PistolAmmo,7,21),Some(Cocaine,1,4)}},
-        {{One(Bottle),One(Cutlery),One(Medicine),One(GoldBar)}}
+        {{One(Bottle),One(Cutlery),One(Medicine),One(GoldBar)}},
+        {{One(Tea),One(Coffee),One(Rice),One(Milk),One(OliveOil),One(CannedBeans),One(Pasta),One(Oats),One(BottledWater),One(RedWine)}},
+        {{One(OrangeJuice),One(Apple),One(Pear),One(Tangerine),One(Cabbage),One(Tea),One(Milk),One(OliveOil),One(Pasta),One(BottledWater)}}
     }};
     inline constexpr FTable Fridge={{
         {{One(Bottle),One(Bottle),One(Medicine),One(Adrenaline),One(Pouch3)}},
         {{One(Bottle),Some(Cocaine,1,4),One(Surgical),One(Antibiotics)}},
         {{One(Bottle),Gun(PX9S,Legendary),Some(Cash,1000,3000)}},
-        {{One(Bottle),Some(Pills,1,3),One(Medicine),One(Regenerator)}}
+        {{One(Bottle),Some(Pills,1,3),One(Medicine),One(Regenerator)}},
+        {{One(Milk),One(BottledWater),One(OrangeJuice),One(RedWine),One(Apple),One(Pear),One(Medicine),One(Antibiotics)}},
+        {{One(Milk),One(BottledWater),One(OrangeJuice),One(RedWine),One(Apple),One(Pear),One(Tangerine),One(Cabbage)}}
     }};
     // Cash crosses the three pictures of a stack from one set to the next.
     inline constexpr FTable SmallSafe={{
         {{Some(Cash,5000,9000),One(Ring),One(Watch),One(Diamonds)}},
         {{Some(Cash,10000,20000),One(Documents),One(GoldBar)}},
         {{Gun(DesertHawk,Legendary),Some(PistolAmmo,14,42),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Necklace),One(Coins)}},
-        {{One(Lockpick),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Diamonds),One(GoldBar),One(Pouch3)}}
+        {{One(Lockpick),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Diamonds),One(GoldBar),One(Pouch3)}},
+        {{Some(Cash,10000,25000),One(Headphones),One(Phone),One(Camera),One(Watch)}},
+        {{Some(Cash,5000,20000),One(Headphones),One(Ring),One(Diamonds),One(GoldBar),One(Pouch2)}}
     }};
     inline constexpr FTable LargeSafe={{
         {{Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),Some(Cash,25000,25000),One(Necklace),One(GoldBar),One(GoldBar)}},
         {{One(Ring),One(Watch),One(Diamonds),One(Statuette),One(Violin)}},
-        {{Gun(VX9,Legendary),Some(SMGAmmo,60,144),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Ring),One(Painting)}}
+        {{Gun(VX9,Legendary),Some(SMGAmmo,60,144),Some(Cash,25000,25000),Some(Cash,1000,15000),One(Ring),One(Painting)}},
+        {{Some(Cash,10000,25000),One(Headphones),One(StereoUnit),One(Laptop),One(Camera),One(Watch)}},
+        {{Some(Cash,10000,25000),One(Headphones),One(Console),One(Phone),One(Diamonds),One(GoldBar)}}
     }};
     inline constexpr FTable Register={{
         {{Some(Cash,200,600),One(Tobacco),One(Phone)}},
@@ -104,7 +114,9 @@ namespace PryorsTownLoot
         {{One(Bag2),Some(RifleAmmo,30,90),Some(Shock,1,3),Gun(MK4A,Uncommon)}},
         {{Gun(R880,Epic),Some(Shells,6,18),One(MedicKit)}},
         {{Some(SniperAmmo,5,10),Some(Light,1,3),Gun(AWX,Legendary),One(Syringe),One(Pouch3)}},
-        {{Some(PistolAmmo,15,45),Gun(PX9S,Legendary),Some(Plate,1,3),One(Vest1)}}
+        {{Some(PistolAmmo,15,45),Gun(PX9S,Legendary),Some(Plate,1,3),One(Vest1)}},
+        {{One(Headphones),One(Camera),One(Phone),One(Radio),Some(PistolAmmo,12,30)}},
+        {{One(Headphones),One(Console),One(Phone),One(Camera),One(Vest2)}}
     }};
     inline constexpr FTable Filing={{
         {{Some(Cash,200,600),One(Firewall),One(Documents)}},
@@ -116,7 +128,9 @@ namespace PryorsTownLoot
         {{One(Lockpick),Some(Cash,200,400),One(Documents)}},
         {{Gun(DesertHawk,Legendary),Some(PistolAmmo,7,21),One(Phone)}},
         {{One(Camera),One(Laptop),One(Pouch2)}},
-        {{One(Tobacco),One(Bottle),One(Firewall),One(Watch),One(GoldBar)}}
+        {{One(Tobacco),One(Bottle),One(Firewall),One(Watch),One(GoldBar)}},
+        {{One(Headphones),One(Laptop),One(Camera),One(Phone),One(Documents)}},
+        {{One(Headphones),One(Console),One(Radio),One(Laptop),Some(Cash,200,600),One(Firewall)}}
     }};
     inline constexpr FTable Pharmacy={{
         {{Some(Pills,2,6),One(Medicine),Some(MedicKit,1,2)}},
@@ -145,7 +159,10 @@ namespace PryorsTownLoot
         {{Some(Mist,1,3),Some(Light,1,3),Some(Gas,1,3),One(RepairKit)}},
         {{Some(RifleAmmo,30,90),Some(Shells,6,18),Gun(KA47,Epic),Gun(GR12,Uncommon)}},
         {{Gun(VX9,Legendary),Some(SMGAmmo,30,90),Some(Plate,1,3)}},
-        {{One(Bottle),One(Bottle),One(Bottle),One(Console),One(Painting)}}
+        {{One(Bottle),One(Bottle),One(Bottle),One(Console),One(Painting)}},
+        {{One(Headphones),One(StereoUnit),One(Loudspeaker),One(Television)}},
+        {{One(Tea),One(Coffee),One(Rice),One(Milk),One(OliveOil),One(CannedBeans),One(Pasta),One(Oats),
+          One(BottledWater),One(RedWine),One(OrangeJuice),One(Apple),One(Pear),One(Tangerine),One(Cabbage)}}
     }};
     // Backpacks climb through all four ranks.
     inline constexpr FTable Freight={{
@@ -167,6 +184,14 @@ namespace PryorsTownLoot
             One(Perfume),One(Tobacco)}},
         {{One(Mist),One(Shock),One(Light),One(Gas),One(Plate),One(Bottle),One(Bottle),One(Cocaine),One(Bottle),One(Bottle),
             Some(Cash,200,600),One(Tobacco)}}
+    }};
+
+    // The village market keeps its first two grocery rows. New rows cycle through the already imported products.
+    inline constexpr FTable MarketGroceries={{
+        {{One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Tobacco),One(Tobacco),One(Tobacco),One(Perfume),One(Perfume)}},
+        {{One(Bottle),One(Perfume),One(Perfume),One(Tobacco),One(Tobacco),One(Medicine),One(Tobacco),One(Bottle),One(Bottle),One(Medicine)}},
+        {{One(Tea),One(Coffee),One(Rice),One(Milk),One(OliveOil),One(CannedBeans),One(Pasta),One(Oats),One(BottledWater),One(RedWine)}},
+        {{One(OrangeJuice),One(Apple),One(Pear),One(Tangerine),One(Cabbage),One(Tea),One(Coffee),One(OliveOil),One(Pasta),One(BottledWater)}}
     }};
 
     inline constexpr FTable CameraShelf={{
@@ -216,6 +241,7 @@ namespace PryorsTownLoot
         case 21: return &Crate;
         case 22: return &Freight;
         case 25: return &GoldCart;
+        case 64: return &MarketGroceries;
         default: return nullptr;
         }
     }

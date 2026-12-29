@@ -23,6 +23,9 @@ namespace PryorsTownLoot
     static_assert(PistolAmmo==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::PistolAmmo &&
         Shells==PryorsFieldGrid::AmmoBase+PryorsFieldGrid::ShotgunShells && Pouch1==PryorsFieldGrid::PouchBase);
     static_assert(Terminal==PryorsFieldGrid::Terminal && Firewall==PryorsFieldGrid::Firewall && GateAlarm==PryorsFieldGrid::GateAlarm);
+    static_assert(Headphones==PryorsFieldGrid::Headphones && StereoUnit==PryorsFieldGrid::StereoUnit &&
+        Loudspeaker==PryorsFieldGrid::Loudspeaker && Television==PryorsFieldGrid::Television);
+    static_assert(Tea==PryorsFieldGrid::GroceryFirst && Cabbage==PryorsFieldGrid::GroceryLast);
     static_assert(int(Legendary)==int(PryorsFieldGrid::Legendary));
 
     // Index is the place of the piece in PryorsTestTown::Pieces. Each call moves that piece on to its next set.
@@ -65,14 +68,8 @@ namespace PryorsTownLoot
         }
         if (Pieces[Index].Stock==PryorsTestTown::EStock::Market)
         {
-            // Only goods with shelf models. The centre of each upper board carries the local bottle.
-            static constexpr FSet Groceries[]={
-                {{One(Bottle),One(Bottle),One(Bottle),One(Bottle),One(Bottle),
-                  One(Tobacco),One(Tobacco),One(Tobacco),One(Perfume),One(Perfume)}},
-                {{One(Bottle),One(Perfume),One(Perfume),One(Tobacco),One(Tobacco),
-                  One(Medicine),One(Tobacco),One(Bottle),One(Bottle),One(Medicine)}}
-            };
-            Set=&Groceries[(Visit+Twin)%2];
+            // The first two stocked visits retain their existing groceries before the imported pantry goods cycle in.
+            Set=At(64,Twin,Visit);
         }
         if (Pieces[Index].Stock==PryorsTestTown::EStock::LegendaryJeweller)
         {

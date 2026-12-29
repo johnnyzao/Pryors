@@ -1,4 +1,6 @@
 #include "../Source/Pryors/Gameplay/Heists/HeistCapacity.h"
+#include "../Source/Pryors/Gameplay/Heists/ContainerFinds.h"
+#include "../Source/Pryors/Gameplay/Heists/HouseDraw.h"
 #include "../Source/Pryors/Gameplay/Heists/HeistCatalog.h"
 #include "../Source/Pryors/Gameplay/Heists/TierOneLoot.h"
 #include "../Source/Pryors/Gameplay/Heists/Events/EventRules.h"
@@ -7,6 +9,7 @@
 #include <cassert>
 #include <cstdio>
 #include <cstdlib>
+#include <map>
 #include <random>
 #include <vector>
 
@@ -28,22 +31,29 @@ namespace
     {
         using std::vector<Stack>::vector;
         int Num() const { return int(size()); }
+        void Add(const Stack& S) { push_back(S); }
     };
 
     // FieldGrid traits for the non-catalogue kinds in these rolls.
     Item Describe(int Kind)
     {
         if (const auto* V=FindValuable(Kind)) return {Kind,V->Width,V->Height,1,V->Credits};
+        constexpr int Prices[]={28,45,20,12,56,15,16,19,10,75,18,8,8,7,10};
+        if (Kind>=154 && Kind<=168) return {Kind,1,1,12,Prices[Kind-154]};
         switch (Kind)
         {
+        case 144: return {Kind,1,1,1,350};
+        case 146: return {Kind,1,2,1,600};
+        case 64: return {Kind,1,1,1,450};
+        case 65: return {Kind,2,1,1,950};
         case 67: return {Kind,1,1,25000,1};
         case 80: return {Kind,1,1,60,0};
         case PickKind: case FirewallKind: return {Kind,1,1,5,0};
         case Trade::Pills: return {Kind,1,1,Trade::Stack(Kind),0};
         case Trade::RepairKit: case Trade::MedicKit: return {Kind,2,1,Trade::Stack(Kind),0};
-        case 64: case 102: case 103: case 104: case MedicalPass: case PolicePass: case BankPass:
+        case 102: case 103: case 104: case MedicalPass: case PolicePass: case BankPass:
             return {Kind,1,1,1,0};
-        case 33: case 40: case 65: case CrowbarKind: case Missions::Evidence: case 135: case 136: case 137:
+        case 33: case 40: case CrowbarKind: case Missions::Evidence: case 135: case 136: case 137:
             return {Kind,2,1,1,0};
         case DrillKind: return {Kind,2,2,1,0};
         case Events::Crown: case Missions::Cargo: return {Kind,3,2,1,0};
@@ -182,10 +192,43 @@ int main()
     std::mt19937 Engine(78);
     auto Rand=[&](int A,int B){return std::uniform_int_distribution<int>(A,B)(Engine);};
     int Rolls=0,Stacks=0;
+    int AddedFinds=0;
+    int Quantities=0;
+    int Profiles=0;
+    double OldRepeat=0,NewRepeat=0;
+    // Count repeated combinations of kinds, ignoring stack sizes and ordering.
+    using Frequencies=std::map<std::vector<int>,int>;
+    auto Signature=[](const Stock& Items)
+    {
+        std::vector<int> Kinds;
+        for (const auto& Entry : Items) Kinds.push_back(Entry.Kind);
+        std::sort(Kinds.begin(),Kinds.end());
+        return Kinds;
+    };
+    auto SamePair=[](const Frequencies& Table)
+    {
+        double Matching=0,Total=0;
+        for (const auto& Pair : Table)
+        {
+            const double N=Pair.second;
+            Matching+=N*(N-1);
+            Total+=N;
+        }
+        return Matching/(Total*(Total-1));
+    };
+    bool Seen[256]{};
+    auto Look=[](int Kind)
+    {
+        struct Shape { int Width,Height,Value; };
+        const auto D=Describe(Kind);
+        return Shape{D.Width,D.Height,D.Credits};
+    };
     for (int SiteId=0;SiteId<SiteCount;++SiteId)
         for (int Box=0;Box<Containers(SiteId);++Box)
         {
             const int Cells=ContainerAt(SiteId,Box).Cells;
+            const bool Eligible=Finds::Choices(SiteId,Box).Goods[0]!=0;
+            Frequencies OriginalRolls,FinalRolls;
             for (int Iteration=0;Iteration<10000;++Iteration)
             {
                 Stock Items;
@@ -199,6 +242,47 @@ int main()
                 assert(ArrangeRoll(Cells,Items,Describe) && Items.size()==Before.size());
                 for (int I=0;I<Items.Num();++I)
                     assert(Items[I].Id==Before[I].Id && Items[I].Kind==Before[I].Kind && Items[I].Count==Before[I].Count);
+                const Stock Packed=Items;
+                const bool Changed=Finds::Place(SiteId,Box,Items,Look,Rand,[&](int Kind,int Cell,int Units)
+                {
+                    for (auto& Existing : Items) assert(Existing.Kind!=Kind);
+                    if (Kind>=154 && Kind<=168 && SiteId>=15 && SiteId<25)
+                    {
+                        assert(Units>=1 && Units<=3);
+                        Quantities |= 1<<Units;
+                    }
+                    else assert(Units==1);
+                    Items.push_back({++Stacks,Kind,Units,Cell});
+                    Seen[Kind]=true;
+                });
+                if (!Changed) assert(Items==Packed);
+                else
+                {
+                    const int NewCount=Items.Num()-Packed.Num();
+                    AddedFinds+=NewCount;
+                    assert(NewCount>=1 && NewCount<=(SiteId>=15 && SiteId<25 ? 3 : 1));
+                    assert(Finds::Choices(SiteId,Box).Goods[0]);
+                    int Spent=0;
+                    for (int I=0;I<Packed.Num();++I)
+                    {
+                        Stack Original=Packed[I];
+                        if (Original.Kind==67)
+                        {
+                            Spent+=Original.Count-Items[I].Count;
+                            assert(Items[I].Count*5>=Original.Count);
+                            Original.Count=Items[I].Count;
+                        }
+                        assert(Original==Items[I]);
+                    }
+                    int Goods=0;
+                    for (int I=Packed.Num();I<Items.Num();++I) Goods+=Look(Items[I].Kind).Value*Items[I].Count;
+                    assert(Spent>0 && Spent==Goods);
+                }
+                if (Eligible)
+                {
+                    ++OriginalRolls[Signature(Packed)];
+                    ++FinalRolls[Signature(Items)];
+                }
                 RoundTrip(Cells,Items);
                 ++Rolls;
                 if (SiteId<6 && Box==1) assert(Append(Cells,Items,Missions::FirstPainting+Iteration%3));
@@ -212,6 +296,70 @@ int main()
                     if (Added) assert(Items.back().Kind==(Size==2 ? Events::Crown : Events::Gold));
                 }
             }
+            if (Eligible)
+            {
+                assert(FinalRolls.size()>OriginalRolls.size());
+                assert(SamePair(FinalRolls)<SamePair(OriginalRolls));
+                ++Profiles;
+                OldRepeat+=SamePair(OriginalRolls);
+                NewRepeat+=SamePair(FinalRolls);
+            }
         }
-    std::printf("PASS seed=78 sites=%d rolls=%d stacks=%d returns=%d\n",SiteCount,Rolls,Stacks,Returns);
+    assert(Profiles==43 && NewRepeat<OldRepeat/2);
+    std::printf("PASS profiles=%d old_repeat=%.2f%% new_repeat=%.2f%%\n",Profiles,
+        100*OldRepeat/Profiles,100*NewRepeat/Profiles);
+    // Test the production order as well: bare furniture first, then a find
+    // paid for out of the remaining money. No displaced key or vanished unit.
+    int Transfers=0;
+    for (int Site=0;Site<SiteCount;++Site)
+    {
+        if (!CommonPieces(Site)) continue;
+        for (int Run=0;Run<2000;++Run)
+        {
+            Stock Rooms[20];
+            int Next=1,BeforeValue=0,AfterValue=0;
+            for (int I=0;I<Containers(Site);++I)
+            {
+                auto Put=[&](int Kind,int Count)
+                {
+                    BeforeValue+=Look(Kind).Value*Count;
+                    Rooms[I].push_back({Next++,Kind,Count});
+                };
+                if (Site<TierOneCount) RollTierOne(Site,I,Rand,Put);
+                else if (Site<=30) RollTierTwo(Site,I,Rand,Put);
+                else RollTierThree(Site,I,Rand,Put);
+            }
+            const int Bare=DrawBare(Site,Rand);
+            if (Bare<0 || !HandOver(Site,Bare,Rooms,Describe,Limit)) continue;
+            ++Transfers;
+            for (int I=0;I<Containers(Site);++I)
+            {
+                auto& Items=Rooms[I];
+                const int Cells=ContainerAt(Site,I).Cells;
+                assert(ArrangeRoll(Cells,Items,Describe));
+                const auto Packed=Items;
+                Finds::Place(Site,I,Items,Look,Rand,[&](int Kind,int Cell,int Count)
+                {
+                    Items.push_back({Next++,Kind,Count,Cell});
+                });
+                if (I==Bare) assert(Items.empty());
+                if (Site==0 && I==0) assert(Items==Packed);
+                for (int J=0;J<Packed.Num();++J)
+                    if (Packed[J].Kind!=67) assert(Packed[J]==Items[J]);
+                for (const auto& Entry : Items) AfterValue+=Look(Entry.Kind).Value*Entry.Count;
+                RoundTrip(Cells,Items);
+            }
+            assert(BeforeValue==AfterValue);
+        }
+    }
+    assert(Transfers>0);
+    int BankValue=0;
+    for (int Ticket=0;Ticket<16;++Ticket)
+        RollTierFour(36,1,[&](int Low,int High){assert(Low==0 && High==15); return Ticket;},
+            [&](int Kind,int Units){assert(Units==1); BankValue+=Look(Kind).Value;});
+    assert(BankValue==16*850);
+    std::printf("PASS redistributed=%d bank_mean=%d\n",Transfers,BankValue/16);
+    const int Kinds=int(std::count(Seen,Seen+256,true));
+    assert(Kinds==29 && Seen[144] && Seen[146] && Seen[124] && Quantities==14);
+    std::printf("PASS seed=78 sites=%d rolls=%d stacks=%d returns=%d finds=%d kinds=%d\n",SiteCount,Rolls,Stacks,Returns,AddedFinds,Kinds);
 }

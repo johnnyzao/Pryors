@@ -16,8 +16,9 @@ RANKS = {"Uncommon": 1, "Epic": 3, "Legendary": 4, "Mythic": 5}
 EVERY = set(RANKS.values())
 WEAPONS = range(32, 41)
 CASH_MACHINE = 13
+MARKET_GOODS = 64
 # Kinds with a model of their own on a board (PryorsLootGesture::Model) that fit in one hand.
-ON_BOARDS = {18, 19, 20, 21, 67, 70, 71, 72, 75, 112, 113, 114, 119}
+ON_BOARDS = {18, 19, 20, 21, 67, 70, 71, 72, 75, 112, 113, 114, 119, *range(154, 169)}
 
 
 def read(path):
@@ -27,6 +28,7 @@ def read(path):
 def game():
     """Kind: (width, height, rarity, stack), read from the game."""
     grid, trade, tier = (read(p) for p in ("Gameplay/PryorsFieldGrid.cpp", "Gameplay/PryorsTradeRules.h", "Gameplay/Heists/TierTwo.h"))
+    field_header = read("Gameplay/PryorsFieldGrid.h")
     # Rows with a width of zero left the game.
     rows = re.findall(r'\{TEXT\("[^"]*"\),([\w:]+),(\d),(\d)\}', grid.split("TradeTraits[]={")[1].split("};")[0])
     assert len(rows) == 22, len(rows)
@@ -50,6 +52,21 @@ def game():
         out[85 + i] = (1, 1, 3 + i, 1)
     for kind in (70, 71, 72, 75):
         out[kind] = (1, 1, 3, 5)
+    grocery_range = re.search(r"GroceryFirst=(\d+), GroceryLast=(\d+)", field_header)
+    assert grocery_range, "could not read grocery item range"
+    grocery_first, grocery_last = map(int, grocery_range.groups())
+    grocery_shape = re.search(r'if \(IsGrocery\(Kind\)\) return \{TEXT\("Groceries"\),Uncommon,(\d+),(\d+)\};', grid)
+    grocery_stack = re.search(r"if \(IsGrocery\(Kind\)\) return (\d+);", grid)
+    assert grocery_shape and grocery_stack, "could not read grocery item traits"
+    for kind in range(grocery_first, grocery_last + 1):
+        out[kind] = (*map(int, grocery_shape.groups()), 1, int(grocery_stack[1]))
+    electronics = {name: int(kind) for name, kind in re.findall(
+        r"\b(Headphones|StereoUnit|Loudspeaker|Television)=(\d+)", field_header)}
+    assert electronics == {"Headphones": 144, "StereoUnit": 145, "Loudspeaker": 146, "Television": 147}, electronics
+    for name, rarity, width, height in re.findall(
+            r'if \(Kind==(Headphones|StereoUnit|Loudspeaker|Television)\) return \{TEXT\("[^"]*"\),(\w+),(\d+),(\d+)\};', grid):
+        out[electronics[name]] = (int(width), int(height), RANKS[rarity], 1)
+    assert set(electronics.values()) <= set(out), "missing electronics item traits"
     return out
 
 
@@ -115,6 +132,15 @@ if __name__ == "__main__":
         return pick[3] if pick[0] in WEAPONS else items[pick[0]][2]
 
     pictures = set()
+    market_source = read("Gameplay/Modes/Simulation/PryorsMarket.cpp")
+    products = re.search(r"static const FProduct Products\[\]=\{(.*?)\};", market_source, re.S)
+    assert products, "could not read market product models"
+    market_models = re.findall(r'TEXT\("(\w+)"\),FVector', products[1])
+    assert market_models == ["Tea", "Coffee", "Rice", "Milk", "Oil", "Beans", "Pasta", "Oats", "Water", "Red",
+                            "Orange", "Apple", "Pear", "Tangerine", "Cabbage"], market_models
+    for model in market_models:
+        assert (content / f"Environments/Interiors/CornerMarket/SM_MarketGoods_{model}.uasset").is_file(), \
+            f"no visible market model SM_MarketGoods_{model}"
     for model, turns in table.items():
         for turn, picks in enumerate(turns):
             where = f"model {model} set {turn}"
@@ -124,7 +150,7 @@ if __name__ == "__main__":
                     assert rarity in EVERY and grades[kind] == rarity and low == high == 1, f"{where}: weapon {kind} rarity {rarity}"
                 else:
                     assert not rarity and 1 <= low <= high <= items[kind][3], f"{where}: kind {kind} amount {low} to {high}"
-                if model in SHELVES:
+                if model in SHELVES or model == MARKET_GOODS:
                     assert kind in ON_BOARDS, f"{where}: kind {kind} has no model for a board"
                 pictures.add(picture(kind, rarity, designs))
             assert fits([(2, 1) if k in WEAPONS else items[k][:2] for k, *_ in picks]), f"{where} does not fit"
@@ -132,7 +158,7 @@ if __name__ == "__main__":
         assert (content / f"{path}.uasset").is_file(), f"no picture {path}"
 
     # Shelves, the cash machine and the gold cart have no climb worth watching or hold one thing only.
-    reels = {m: t for m, t in table.items() if m not in SHELVES | {CASH_MACHINE, 25}}
+    reels = {m: t for m, t in table.items() if m not in SHELVES | {CASH_MACHINE, 25, MARKET_GOODS}}
     for model, turns in reels.items():
         seen = {rank(p) for picks in turns for p in picks}
         # Gun cabinets and crates exclude the two Mythic TestZone-only designs.
@@ -141,6 +167,19 @@ if __name__ == "__main__":
         assert all(len(picks) > 1 for picks in turns), f"model {model} has a set with one item"
     # The first house: nightstand, wardrobe, kitchen cabinet and fridge.
     assert {rank(p) for m in (1, 2, 3, 4) for p in table[m][0]} == EVERY
+    # Existing first visits remain in place; the later visits add the imported groceries and electronics.
+    assert len(table[MARKET_GOODS]) == 4
+    assert [p[0] for p in table[MARKET_GOODS][0]] == [112,112,112,112,112,113,113,113,114,114]
+    assert [p[0] for p in table[MARKET_GOODS][1]] == [112,114,114,113,113,119,113,112,112,119]
+    assert {p[0] for turn in table[MARKET_GOODS][2:] for p in turn} == set(range(154, 169))
+    for model in (3, 4, 6, 7, 14, 16, 21):
+        assert len(table[model]) == 6, f"model {model} lacks the two new themed visits"
+    assert len(table[8]) == 5, "large safe lacks its two new themed visits"
+    electronic_goods = {144, 145, 146, 147}
+    stored_goods = {p[0] for model in (8, 14, 16, 21) for turn in table[model] for p in turn}
+    assert electronic_goods <= stored_goods, f"missing electronics from closed-container draws: {electronic_goods - stored_goods}"
+    assert not any(p[0] in electronic_goods for model in SHELVES | {MARKET_GOODS} for turn in table.get(model, []) for p in turn), \
+        "large electronics must not be added to boards or market shelves"
 
     # The real town. Pieces that open need a table, twins start apart and every visit shows the four rarities.
     plan = [int(m) for m in re.findall(r"^TOWN_PIECE\((\d+),", read("Visuals/PryorsTestTownPlan.inl"), re.M)]
@@ -151,10 +190,11 @@ if __name__ == "__main__":
         first.append((model, twin[model]))
         twin[model] += 1
     kinds = set()
-    for visit in range(4):
+    for visit in range(6):
         shown = Counter(rank(p) for m, t in first if m in reels for p in table[m][(t + visit) % len(table[m])])
         assert set(shown) == EVERY, f"visit {visit} lacks {EVERY - set(shown)}"
         kinds |= {p[0] for m, t in first for p in table[m][(t + visit) % len(table[m])]}
+        kinds |= {p[0] for picks in table[MARKET_GOODS] for p in picks}
         print(f"Visit {visit + 1}: " + ", ".join(f"{name} {shown[r]}" for name, r in RANKS.items()))
     if "--list" in sys.argv:
         for model, turns in table.items():
