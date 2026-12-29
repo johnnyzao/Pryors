@@ -1,0 +1,167 @@
+{
+  "materials": {
+    "Granite": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGranite",
+    "Render": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketRender",
+    "Enamel": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketEnamel",
+    "Iron": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketIron",
+    "Bottle": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketBottle",
+    "Fittings": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFittings",
+    "Glass": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGlass",
+    "Diffuser": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketDiffuser",
+    "Canvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCanvas",
+    "Floor": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFloor",
+    "Roof": "/Game/Pryors/Art/Town/MI_Town_Roof_terracotta",
+    "Ceramic": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCeramic",
+    "Wine": {
+      "source": "white",
+      "tint": [
+        0.25,
+        0.04,
+        0.055
+      ]
+    },
+    "Ochre": {
+      "source": "wall",
+      "tint": [
+        1,
+        0.68,
+        0.26
+      ]
+    },
+    "Pane": {
+      "source": "glass",
+      "tint": [
+        0.29,
+        0.34,
+        0.37
+      ]
+    }
+  },
+  "boxes": [
+    [
+      0.0,
+      992.0,
+      -25.5,
+      2084,
+      1980,
+      61
+    ],
+    [
+      -956.0,
+      1038.0,
+      173.5,
+      172,
+      1888,
+      337
+    ],
+    [
+      536.0,
+      1038.0,
+      173.5,
+      1012,
+      1888,
+      337
+    ],
+    [
+      -420.0,
+      1521.0,
+      173.5,
+      900,
+      922,
+      337
+    ],
+    [
+      -696.5,
+      104.5,
+      168.0,
+      347,
+      21,
+      326
+    ],
+    [
+      -143.5,
+      104.5,
+      168.0,
+      347,
+      21,
+      326
+    ],
+    [
+      -420.0,
+      104.5,
+      287.0,
+      206,
+      21,
+      88
+    ],
+    [
+      0.0,
+      1038.0,
+      863.0,
+      2084,
+      1888,
+      1064
+    ],
+    [
+      -435.5,
+      836.0,
+      60.0,
+      617,
+      78,
+      110
+    ],
+    [
+      -433.0,
+      1021.5,
+      52.0,
+      614,
+      73,
+      94
+    ],
+    [
+      -371.5,
+      830.0,
+      155.5,
+      101,
+      58,
+      81
+    ],
+    [
+      -429.0,
+      50.0,
+      354.5,
+      1060,
+      88,
+      17
+    ],
+    [
+      -429.0,
+      11.5,
+      411.0,
+      1060,
+      5,
+      96
+    ],
+    [
+      602.5,
+      50.0,
+      354.5,
+      783,
+      88,
+      17
+    ],
+    [
+      602.5,
+      11.5,
+      411.0,
+      783,
+      5,
+      96
+    ]
+  ],
+  "triangles": [
+    15448,
+    10336,
+    5420
+  ]
+}
