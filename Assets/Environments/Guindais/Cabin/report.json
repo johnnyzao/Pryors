@@ -1,0 +1,163 @@
+{
+  "grade": 0.25,
+  "drop_m": 1.25,
+  "gauge_m": 1.4,
+  "modules": {
+    "Cabin": {
+      "triangles": 4676,
+      "slots": [
+        "Steel",
+        "Frame",
+        "Glass",
+        "Rubber",
+        "Light",
+        "Floor"
+      ],
+      "bounds_m": [
+        [
+          -2.4,
+          2.4
+        ],
+        [
+          -1.4,
+          1.4
+        ],
+        [
+          -0.18,
+          2.65
+        ]
+      ]
+    },
+    "DoorLeft": {
+      "triangles": 552,
+      "slots": [
+        "Steel",
+        "Frame",
+        "Glass",
+        "Rubber"
+      ],
+      "bounds_m": [
+        [
+          -0.8,
+          0.0
+        ],
+        [
+          -1.37,
+          -1.32
+        ],
+        [
+          0.02,
+          2.25
+        ]
+      ]
+    },
+    "DoorRight": {
+      "triangles": 552,
+      "slots": [
+        "Steel",
+        "Frame",
+        "Glass",
+        "Rubber"
+      ],
+      "bounds_m": [
+        [
+          0.0,
+          0.8
+        ],
+        [
+          -1.37,
+          -1.32
+        ],
+        [
+          0.02,
+          2.25
+        ]
+      ]
+    },
+    "Bellows": {
+      "triangles": 408,
+      "slots": [
+        "Rubber",
+        "Steel"
+      ],
+      "bounds_m": [
+        [
+          -2.1234,
+          2.1234
+        ],
+        [
+          -1.128,
+          1.128
+        ],
+        [
+          -1.42541,
+          -0.18
+        ]
+      ]
+    },
+    "Chassis": {
+      "triangles": 1040,
+      "slots": [
+        "Steel",
+        "Frame",
+        "Light"
+      ],
+      "bounds_m": [
+        [
+          -2.34,
+          2.34
+        ],
+        [
+          -1.105,
+          1.105
+        ],
+        [
+          -1.62598,
+          -0.3174
+        ]
+      ]
+    },
+    "AxleDown": {
+      "triangles": 748,
+      "slots": [
+        "Steel",
+        "Frame"
+      ],
+      "bounds_m": [
+        [
+          -1.91078,
+          -1.40078
+        ],
+        [
+          -1.01,
+          1.01
+        ],
+        [
+          -1.68187,
+          -1.17187
+        ]
+      ]
+    },
+    "AxleUp": {
+      "triangles": 748,
+      "slots": [
+        "Steel",
+        "Frame"
+      ],
+      "bounds_m": [
+        [
+          1.28922,
+          1.79922
+        ],
+        [
+          -1.01,
+          1.01
+        ],
+        [
+          -0.88187,
+          -0.37187
+        ]
+      ]
+    }
+  }
+}

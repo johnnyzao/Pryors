@@ -149,6 +149,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - **Porto 31 · Batalha ticket kiosk, approved 29 December 2026.** Keep the [east-facing kiosk](../../Assets/Maps/PortoGaia/TicketKiosk/HANDOFF.md) on the west edge of Praça da Batalha. Preserve its dark domed roof, finial, diamond glazing bars, route panels and worn base. Leave at least 2 m clear for pedestrians.
 
+- **Guindais funicular, approved 29 December 2026.** Two level satin aluminium cabins with broad glass, dark mullions, tubular guards, low lamps, roof vents and grey bellows above the inclined chassis. Keep the passing loop, pale lower station, granite upper portal, maintenance steps and restrained Guindais lettering. Preserve human scale when shortening the track. Use the Porto V3 street and cellar finishes below. Players board and leave at both ends.
+
 - **Porto 34 · Garça do Cais, approved in game 29 December 2026.** Follow the [grey heron relief](../../Assets/Environments/Street/Porto34/Concept.png) around corner p0 of lot 79 in Gaia. Keep the head on the front and the wing on the side wall.
 
 - **Gaia cable car.** The player approved the cable car in `output/porto-street/index.html`. Keep twenty silver cabins with smoked windows, three towers and a continuous loop between Cais de Gaia and Jardim do Morro. A leg takes five minutes and each station turnaround takes sixteen seconds. The cabins are scenery only, with no boarding or passenger transport.
