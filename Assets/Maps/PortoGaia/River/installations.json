@@ -1,0 +1,43 @@
+{
+  "cuts": [
+    "F1",
+    "C1",
+    "N1",
+    "T1",
+    "C2"
+  ],
+  "placement": [
+    "porto_f1",
+    "porto_t1",
+    "porto_f2",
+    "porto_c2"
+  ],
+  "remove": [
+    "porto_k3"
+  ],
+  "requires": [
+    "/Game/Pryors/Environments/Pharmacy/SM_PortoF1",
+    "/Game/Pryors/Environments/Interiors/PortoC1/SM_C1Structure",
+    "/Game/Pryors/Environments/Interiors/PortoN1/SM_N1Structure",
+    "/Game/Pryors/Environments/Interiors/PortoN1/SM_N1Fittings",
+    "/Game/Pryors/Environments/Interiors/CornerMarket/SM_K3Hall",
+    "/Game/Pryors/Environments/Interiors/PortoT1/SM_T1Structure",
+    "/Game/Pryors/Environments/Pharmacy/SM_PortoF2",
+    "/Game/Pryors/Environments/PortoC2/SM_C2Structure",
+    "/Game/Pryors/Environments/PortoC2/SM_C2Fittings"
+  ],
+  "tags": {
+    "PortoF1": 1,
+    "PortoT1": 51,
+    "PortoF2": 1,
+    "PortoC2": 8
+  },
+  "reservations": [
+    1,
+    40,
+    41,
+    261,
+    356,
+    431
+  ]
+}

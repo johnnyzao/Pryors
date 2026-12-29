@@ -318,6 +318,10 @@ def markers():
 
 
 def build():
+    if RIVER and "-portocoastonly" in ue.SystemLibrary.get_command_line().lower():
+        from porto_coast import update
+        update(globals())
+        return
     if RIVER and "-portogroundonly" in ue.SystemLibrary.get_command_line().lower():
         from porto_river import ground
         ground(globals(), False)
@@ -349,7 +353,8 @@ def build():
 
 
 try:
-    build()
+    if __name__ != 'build_porto_gaia':
+        build()
 except Exception:
     ue.log_error("PG_FALHOU\n" + traceback.format_exc())
     raise

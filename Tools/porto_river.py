@@ -17,7 +17,20 @@ def ground(api, spawn_actor):
     indices=data['indices']
     assert len(layers)*3==len(indices) and len(cover)==len(layers)
     assert set(layers)=={0,1,2} and set(cover)=={0,1}
+    # Keep an installed beach when refreshing the city's paving independently.
+    coastal = spawn_actor
+    if not coastal and 'assets' in api:
+        existing = api['assets'].load_asset(api['ART']+'SM_RiverGround0')
+        coastal = existing and len(existing.get_editor_property('static_materials')) >= 4
+    if coastal:
+        from porto_coast import build
+        build(api,spawn_actor)
+    else:
+        from porto_ground_cuts import apply
+        vertices,indices,layers,cover=apply(vertices,indices,layers,cover)
     for layer,finishes in enumerate((('Setts','Pad'),('Setts',),('Road',))):
+        if coastal and layer==0:
+            continue
         mesh=ue.DynamicMesh()
         batches=[[] for _ in finishes]
         for i,k in enumerate(layers):
@@ -87,3 +100,5 @@ def assemble(api):
     for entry in read('arrivals.json'):
         x,y,z,yaw=entry['slots'][1]
         api['spawn'](ue.PlayerStart,'Arrival '+str(entry['id']),x,y,z+1.05,yaw=yaw,extra=['PortoRiver'])
+    from porto_installations import place_sites
+    place_sites(read('installations.json'))
