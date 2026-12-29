@@ -1,0 +1,17 @@
+{
+  "CV_wood": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_wood",
+  "CV_plaster": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_plaster",
+  "CV_azulejo": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_azulejo",
+  "CV_iron": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_iron",
+  "CV_granite": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_granite",
+  "CV_render": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_render",
+  "CV_glass": "/Game/Pryors/Environments/Pharmacy/M_Pharmacy_Glass",
+  "CV_fascia": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_fascia",
+  "CV_steel": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_steel",
+  "CV_paint": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_paint",
+  "CV_boards": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_boards",
+  "CV_Kitchen": "/Game/Pryors/Environments/Electronics/M_HomeKitchen",
+  "CV_green": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_green",
+  "CV_lamp": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketDiffuser",
+  "CV_Living": "/Game/Pryors/Environments/Homes/Brick/M_BrickHomeLiving"
+}
