@@ -1,0 +1,32 @@
+{
+  "39": {
+    "name": "BLACKFIN",
+    "triangles": 16044,
+    "width": 59.06,
+    "depth": 26.06,
+    "base": -9.6,
+    "eave": 6.8,
+    "letter_bottom": 10.03,
+    "letter_height": 4.25
+  },
+  "458": {
+    "name": "WREN",
+    "triangles": 7180,
+    "width": 24.06,
+    "depth": 26.06,
+    "base": -9.2,
+    "eave": 8.4,
+    "letter_bottom": 12.319999999999999,
+    "letter_height": 3.65
+  },
+  "459": {
+    "name": "ASHFORD",
+    "triangles": 7268,
+    "width": 24.06,
+    "depth": 17.06,
+    "base": -6.3,
+    "eave": 6.3,
+    "letter_bottom": 9.77,
+    "letter_height": 3.15
+  }
+}
