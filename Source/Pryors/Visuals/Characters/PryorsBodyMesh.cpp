@@ -2428,6 +2428,12 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     double DrumCarry=0.;
     // How far the support hand holds the handguard of a long gun carried through the walk and the run.
     double StrideSupport=0.;
+    // Those gestures are added over the settled arms. The limits on the arms start from the pose under them: from the one on
+    // screen the same turn was added again on every frame, and the arm spun with the weapon.
+    TArray<FTransform> Under;
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread()) Swap(Under,UnderGesture);
+    if (Under.Num()!=GetComponentSpaceTransforms().Num()) Under.Reset();
+    const TArray<FTransform>& ShownArms=Under.Num() ? Under : GetComponentSpaceTransforms();
     bool bSampled=false;
     // Let the crouched gait drive the free arm until the shooting pose takes over.
     const bool LowCarry=Motion.CrouchStudy() && ShootClip.Get() && Runner &&
@@ -4071,7 +4077,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                 if (Firearm) PryorsSupportGrip::SettleArm(Finished,Skeleton,*Anatomy,bRight,
                     PreviousForearm[bRight ? 1 : 0],Continuous ? PoseDelta : 0.,
                     !WeaponDesigns::IsPistol(Equipped) && bRight==GripOnRight,FitStock && !Planted && bRight!=GripOnRight,
-                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(GetComponentSpaceTransforms()),PoseDelta);
+                    CastChecked<APryorsCharacter>(GetOwner())->WorldReload.Cylinder().Under(ShownArms),PoseDelta);
                 if (Follows)
                 {
                     const FTransform Kept=InHand*Finished[GripWrist];
@@ -4084,7 +4090,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                     const bool Placed=Gun && Gun->GetAttachParent()==this && Gun->GetAttachSocketName()==NAME_None;
                     const FTransform AtGrip=Placed ? Gun->GetRelativeTransform() : HeldGrip*GripRight*Finished[GripBone];
                     const FQuat Correction=PryorsSupportGrip::StockTurn(Finished,Skeleton,*Anatomy,AtGrip,
-                        Equipped,bRight,Planted,GetComponentSpaceTransforms(),PoseDelta);
+                        Equipped,bRight,Planted,ShownArms,PoseDelta);
                     if (!Correction.IsIdentity(1.e-6))
                     {
                         const int32 Joint=Skeleton.FindBoneIndex(bRight ? TEXT("hand_r") : TEXT("hand_l"));
@@ -4105,7 +4111,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             GFrameCounter-LastGripFrame<=20 && PoseDelta>0.f && PoseDelta<.1f)
         {
             PryorsSupportGrip::ReleaseArms(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),
-                GetComponentSpaceTransforms(),PoseDelta);
+                ShownArms,PoseDelta);
         }
     }
     // The R-38 opens its cylinder over the finished arms, and gives them back where they were.
@@ -4116,6 +4122,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         Reloader.WorldReload.Cylinder().Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Reloader,
             {Cast<UStaticMeshComponent>(Held),bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->LockerMoving() &&
                 !PryorsDrink::Active(*Runner),bRavenHands,MirrorWeight,FMath::SmoothStep(0.,1.,double(ShootWeight)),CrouchUpper,LastTurned,PoseDelta});
+        if (PryorsUnlock::Active(*Runner) || PryorsHackGesture::Active(*Runner) || PryorsSmash::Active(*Runner))
+            UnderGesture=GetEditableComponentSpaceTransforms();
     }
     if (bLoot)
     {
@@ -4158,7 +4166,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         auto* Held=HeldModel.Get();
         const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
         const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
-        PryorsUnlock::Apply(Animated,*Mesh,*CastChecked<APryorsCharacter>(GetOwner()),LastTurned);
+        PryorsUnlock::Apply(Animated,*Mesh,*CastChecked<APryorsCharacter>(GetOwner()));
         if (bPlaced)
         {
             const FTransform Moved=Model*Animated[Holding];
@@ -4174,7 +4182,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         auto* Held=HeldModel.Get();
         const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
         const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
-        PryorsHackGesture::Apply(Animated,*Mesh,*CastChecked<APryorsCharacter>(GetOwner()),LastTurned);
+        PryorsHackGesture::Apply(Animated,*Mesh,*CastChecked<APryorsCharacter>(GetOwner()));
         if (bPlaced)
         {
             const FTransform Moved=Model*Animated[Holding];

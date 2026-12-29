@@ -171,9 +171,21 @@ namespace PryorsLootGesture
         const auto* Body=Cast<UPryorsBodyMesh>(Runner.GetMesh());
         if (!Body) return;
         Hush(Loot);
+        // Asked again with the hand still out, the arm goes on from where it is.
+        TSharedPtr<FPryorsLootReach> Before;
+        if (Loot.Start>=0) Before=MakeShared<FPryorsLootReach>(Loot);
         Loot=FPryorsLootReach();
         Loot.Start=Now(Runner);
         Loot.Strokes=Count;
+        if (Before)
+        {
+            Loot.Before=Before;
+            Loot.bFree=Before->bFree;
+            Loot.bMirror=Before->bMirror;
+            Loot.Legs=Before->Legs;
+            Loot.Crouch=Before->Crouch;
+            return;
+        }
         // The free hand is chosen once and stays the same until the gesture ends.
         Loot.bFree=Body->bMotionFree;
         Loot.bMirror=Body->HandMirror()>.5f && !Loot.bFree;
@@ -297,6 +309,7 @@ namespace PryorsLootGesture
         Loot.Legs=FMath::FInterpConstantTo(Loot.Legs,float(UsesLegs(Runner)),Dt,5.f);
         Loot.Crouch=FMath::FInterpConstantTo(Loot.Crouch,Runner.bIsCrouched ? 1.f : 0.f,Dt,5.f);
         const double T=Now(Runner)-Loot.Start;
+        if (T>=ReachIn) Loot.Before.Reset();
         if (Loot.Cancelled<0) Cue(Loot,Runner,T);
         if (Loot.Cancelled>=0 ? Now(Runner)-Loot.Cancelled<Fade : T<ReachLength(Loot.Strokes)) return;
         const int32 Again=Loot.Again;
@@ -314,15 +327,30 @@ namespace PryorsLootGesture
     // The trunk starts first and settles last.
     struct FWeights
     {
+        // One gesture, its share of the pose and the place of its hand in the cycle.
+        struct FLayer { double Trunk,Arm,At; };
+        TArray<FLayer,TInlineAllocator<4>> Layers;
         double Trunk=0.,Arm=0.;
         explicit FWeights(const APryorsCharacter& Runner)
         {
-            const auto& Loot=Runner.Loot;
-            if (Loot.Start<0) return;
-            const double T=Now(Runner)-Loot.Start,All=ReachLength(Loot.Strokes);
-            const double Stays=Loot.Cancelled<0 ? 1. : 1.-Smooth(0.,Fade,Now(Runner)-Loot.Cancelled);
-            Trunk=Stays*FMath::Min(Smooth(0.,ReachIn*.95,T),1.-Smooth(All-ReachOut*.95,All,T));
-            Arm=Stays*FMath::Min(Smooth(.04,ReachIn,T),1.-Smooth(All-ReachOut,All-.06,T));
+            // What the newest gesture does not hold yet belongs to the one it began over.
+            double TrunkLeft=1.,ArmLeft=1.;
+            for (const auto* Loot=&Runner.Loot;Loot && Loot->Start>=0 && (TrunkLeft>0. || ArmLeft>0.);Loot=Loot->Before.Get())
+            {
+                const double T=Now(Runner)-Loot->Start,All=ReachLength(Loot->Strokes);
+                const double Stays=Loot->Cancelled<0 ? 1. : 1.-Smooth(0.,Fade,Now(Runner)-Loot->Cancelled);
+                const double TrunkIn=Smooth(0.,ReachIn*.95,T),ArmIn=Smooth(.04,ReachIn,T);
+                // Behind the hip the hand settles instead of stopping dead.
+                const double Stop=Loot->Strokes-ReachRest,Soft=.05;
+                double At=(T-ReachIn)/ReachCycle;
+                if (At>Stop) At=Stop+Soft*(1.-FMath::Exp((Stop-At)/Soft));
+                Layers.Add({TrunkLeft*Stays*FMath::Min(TrunkIn,1.-Smooth(All-ReachOut*.95,All,T)),
+                    ArmLeft*Stays*FMath::Min(ArmIn,1.-Smooth(All-ReachOut,All-.06,T)),At});
+                Trunk+=Layers.Last().Trunk;
+                Arm+=Layers.Last().Arm;
+                TrunkLeft*=Stays*(1.-TrunkIn);
+                ArmLeft*=Stays*(1.-ArmIn);
+            }
         }
     };
     double BagSlide(const APryorsCharacter& Runner) { return FWeights(Runner).Trunk*(Runner.Loot.bMirror ? -17. : 17.); }
@@ -342,11 +370,20 @@ namespace PryorsLootGesture
         const int32 Hips=Ref.FindBoneIndex(TEXT("pelvis"));
         if (!Clip || (Weight.Trunk<=0. && Weight.Arm<=0.) || !Pose.IsValidIndex(Hips) || Pose.Num()>Ref.GetNum()) return;
 
-        // Behind the hip the hand settles instead of stopping dead.
-        const double Stop=Loot.Strokes-ReachRest,Soft=.05;
-        double At=(Now(Runner)-Loot.Start-ReachIn)/ReachCycle;
-        if (At>Stop) At=Stop+Soft*(1.-FMath::Exp((Stop-At)/Soft));
-        const auto Key=[&](int32 Bone) { return Clip->Sample(At,Loot.Crouch,Loot.bMirror,Bone); };
+        const auto Key=[&](int32 Bone,bool bArm=false)
+        {
+            FQuat Mixed=Clip->Sample(Weight.Layers[0].At,Loot.Crouch,Loot.bMirror,Bone);
+            double Sum=bArm ? Weight.Layers[0].Arm : Weight.Layers[0].Trunk;
+            for (int32 I=1;I<Weight.Layers.Num();++I)
+            {
+                const auto& Layer=Weight.Layers[I];
+                const double Share=bArm ? Layer.Arm : Layer.Trunk;
+                if (Share<=0.) continue;
+                Sum+=Share;
+                Mixed=FQuat::Slerp(Mixed,Clip->Sample(Layer.At,Loot.Crouch,Loot.bMirror,Bone),Share/Sum);
+            }
+            return Mixed;
+        };
         const auto RestTurn=[&](int32 Bone) { return FAnimationRuntime::GetComponentSpaceTransformRefPose(Ref,Bone).GetRotation(); };
         const auto Around=[](double Degrees) { return FQuat(FVector::UpVector,FMath::DegreesToRadians(Degrees)); };
 
@@ -398,7 +435,7 @@ namespace PryorsLootGesture
             Goal[I]=Goal[Parent]*Next.GetRotation();
             if (Keys[I]!=INDEX_NONE && Part[I]!=EPart::Lower && Part[I]!=EPart::Weapon)
             {
-                const FQuat Recorded=Key(Keys[I])*RestTurn(I);
+                const FQuat Recorded=Key(Keys[I],Part[I]==EPart::Arm)*RestTurn(I);
                 if (Part[I]==EPart::Look) Goal[I]=FQuat::Slerp(Pose[I].GetRotation(),Recorded,Loot.Legs); // On the move the eyes stay on the way.
                 else
                 {
@@ -433,8 +470,12 @@ namespace PryorsLootGesture
         // The clip stores rotations. A different shoulder span or torso turn can
         // leave the wrist in front of the hip at the end of the return stroke.
         // Swing the whole free arm, preserving the elbow bend and finger pose.
-        const double Cycle=At-FMath::FloorToDouble(At);
-        const double Return=At>0. ? Smooth(.24,.47,Cycle)*(1.-Smooth(.53,.72,Cycle))*Weight.Arm : 0.;
+        double Return=0.;
+        for (const auto& Layer:Weight.Layers)
+        {
+            const double Cycle=Layer.At-FMath::FloorToDouble(Layer.At);
+            if (Layer.At>0.) Return+=Smooth(.24,.47,Cycle)*(1.-Smooth(.53,.72,Cycle))*Layer.Arm;
+        }
         if (Return>0.)
         {
             const int32 Shoulder=Ref.FindBoneIndex(Loot.bMirror ? TEXT("upperarm_r") : TEXT("upperarm_l"));

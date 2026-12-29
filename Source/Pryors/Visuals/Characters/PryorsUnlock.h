@@ -7,6 +7,22 @@ class USkeletalMesh;
 struct FReferenceSkeleton;
 class UStaticMeshComponent;
 
+// The weapon's way round the side as it is shown, in degrees of the shoulder. A gesture that is let go, started again or
+// taken by a shot changes curve, and the arm goes on from the angle on screen instead of jumping.
+struct FPryorsAside
+{
+    double Shown=0,Left=0,From=0,Span=1;
+    bool bRejoin=false;
+    void Rejoin(double At,double Seconds) { bRejoin=true; From=At; Span=Seconds; }
+    void Follow(double Curve,double Now)
+    {
+        if (bRejoin) Left=Shown-Curve;
+        bRejoin=false;
+        Shown=Curve+Left*(1.-FMath::SmoothStep(0.,Span,Now-From));
+    }
+    bool Gone() const { return FMath::Abs(Shown)<.01; }
+};
+
 // The pick and the tension wrench on a locked piece of loot. The server says when and where (UnlockStart, UnlockEnd,
 // UnlockAt); every machine keeps its own copy of the gesture.
 struct FPryorsUnlock
@@ -22,7 +38,10 @@ struct FPryorsUnlock
     bool bStow=false,bHands=false;
     // A weapon was in the hand when it began.
     bool bGun=false;
+    // A long gun, which goes round the side. A pistol already hangs by the thigh, clear of the piece.
+    bool bSwing=false;
     float Weight=0.f,Low=0.f;
+    FPryorsAside Aside;
     // Centimetres the body steps back and the hips lean on top of it, and how much of each is in.
     float Step=0.f,Lean=0.f,StepIn=0.f,LeanIn=0.f;
     double Heard=-1,PinAt=-1;
@@ -43,13 +62,14 @@ namespace PryorsUnlock
     bool Active(const APryorsCharacter& Runner);
     // From the centre of the body to the nearest thing along Way, up to Reach.
     double Gap(const APryorsCharacter& Runner,const FVector& Way,double Reach);
-    // Over the finished pose of the game. Turned is the facing that was added to it, in degrees.
-    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned);
+    // Over the finished pose of the game.
+    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner);
 
-    // The weapon round the side, shared with the Terminal (PryorsHackGesture.cpp): shoulder yaw, shoulder pitch and elbow in
-    // degrees after S seconds of the stow or D of the draw, and those angles on the arms. Left is how much of the hold is mirrored.
-    FVector AsideOut(double S,bool bLow);
-    FVector AsideBack(double D,bool bLow);
+    // The weapon round the side, shared with the Terminal (PryorsHackGesture.cpp): degrees of the shoulder after S seconds
+    // of the stow or D of the draw, and that angle on the arms. Left is how much of the hold is mirrored.
+    bool Swings(const APryorsCharacter& Runner);
+    double AsideOut(double S,bool bLow);
+    double AsideBack(double D,bool bLow);
     void Turn(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,int32 Joint,const FQuat& By);
-    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],const FVector& Way,double Left,double Turned);
+    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],double Way,double Left);
 }

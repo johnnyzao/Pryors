@@ -137,37 +137,40 @@ namespace PryorsUnlock
     }
 
     double Ease(double A,double B,double X) { return FMath::SmoothStep(A,B,X); }
-    // Shoulder yaw, shoulder pitch and elbow in degrees that take the weapon round the side instead of through the piece.
-    // The same curves as ASIDE in study.js.
-    FVector AsideOut(double S,bool bLow)
+    // Degrees of the shoulder that take a long gun round the side instead of through the piece, with the times of the study.
+    // The guns are carried low and close to the chest: any further, or with the elbow bent more, the stock goes through the back.
+    double AsideOut(double S,bool bLow) { return -(bLow ? 10. : 27.)*Ease(0.,.092,S); }
+    double AsideBack(double D,bool bLow)
     {
-        return FVector(-76.*Ease(0.,.092,S),bLow ? 0. : 17.*Ease(0.,.05,S),35.*Ease(.02,.085,S));
+        return -(bLow ? 6.+4.*Ease(.35,.44,D) : 16.+11.*Ease(.35,.44,D))*Ease(0.,.2,D)*(1.-Ease(.485,.64,D));
     }
-    FVector AsideBack(double D,bool bLow)
+    bool Swings(const APryorsCharacter& Runner)
     {
-        const double I=Ease(0.,.2,D);
-        return FVector(-(45.+(bLow ? 45. : 34.)*Ease(.35,.44,D))*I*(1.-Ease(.485,.64,D)),
-            bLow ? -15.*I*(1.-Ease(.42,.5,D)) : 0.,bLow ? 0. : 20.*I*(1.-Ease(.5,.64,D)));
+        const int32 Model=CastChecked<UPryorsBodyMesh>(Runner.GetMesh())->HandGesture.Model;
+        return Model!=INDEX_NONE && !WeaponDesigns::IsPistol(Model);
     }
-    FVector Aside(const APryorsCharacter& Runner)
+    double Aside(const APryorsCharacter& Runner)
     {
         const auto& Unlock=Runner.Unlock;
-        if (!Unlock.bGun || Unlock.bShot || Unlock.Start<0.) return FVector::ZeroVector;
+        if (!Unlock.bSwing || Unlock.bShot || Unlock.Start<0.) return 0.;
         const double Now=Runner.Clock();
-        const bool bLow=Unlock.Low>.5f;
-        if (Unlock.Cut>=0.)
+        const auto Curve=[&](bool bLow)
         {
-            // Let go before the weapon was away: the arm just comes back.
-            if (const double Age=Unlock.Cut-Unlock.Start;Age<Stow) return AsideOut(Age,bLow)*(1.-Ease(0.,LetGo,Now-Unlock.Cut));
-            return AsideBack(Now-Unlock.Cut,bLow);
-        }
-        const double Age=Now-Unlock.Start,Drawn=Now-(Unlock.End-Return);
-        return Drawn>=0. ? AsideBack(Drawn,bLow) : AsideOut(FMath::Min(Age,Stow),bLow);
+            if (Unlock.Cut>=0.)
+            {
+                // Let go before the weapon was away: the arm just comes back.
+                if (const double Age=Unlock.Cut-Unlock.Start;Age<Stow) return AsideOut(Age,bLow)*(1.-Ease(0.,LetGo,Now-Unlock.Cut));
+                return AsideBack(Now-Unlock.Cut,bLow);
+            }
+            const double Age=Now-Unlock.Start,Drawn=Now-(Unlock.End-Return);
+            return Drawn>=0. ? AsideBack(Drawn,bLow) : AsideOut(FMath::Min(Age,Stow),bLow);
+        };
+        return FMath::Lerp(Curve(false),Curve(true),Ease(0.,1.,Unlock.Low));
     }
 
     bool Active(const APryorsCharacter& Runner)
     {
-        return Runner.Unlock.Start>=0. && (Runner.Unlock.Weight>0.f || Runner.Unlock.StepIn>0.f || Runner.Unlock.LeanIn>0.f || !Aside(Runner).IsNearlyZero(.01));
+        return Runner.Unlock.Start>=0. && (Runner.Unlock.Weight>0.f || Runner.Unlock.StepIn>0.f || Runner.Unlock.LeanIn>0.f || !Runner.Unlock.Aside.Gone());
     }
     // Hidden in game, not made invisible: getting in or out of a car shows every part attached to the body again.
     void HideTools(FPryorsUnlock& Unlock)
@@ -277,6 +280,7 @@ namespace PryorsUnlock
             Unlock.Start=Unlock.Cut=-1;
             Unlock.Weight=Unlock.StepIn=Unlock.LeanIn=0.f;
             Unlock.bStow=Unlock.bHands=false;
+            Unlock.Aside=FPryorsAside();
         };
         // The whole body belongs to something else.
         if (!Body || !Clip || Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Body->IsSimulatingPhysics())
@@ -296,15 +300,19 @@ namespace PryorsUnlock
             {
                 // Still coming back from the last one: the body goes on from where it is.
                 const float StepIn=Unlock.StepIn,LeanIn=Unlock.LeanIn;
+                const FPryorsAside Kept=Unlock.Aside;
                 Stop();
                 Unlock.StepIn=StepIn;
                 Unlock.LeanIn=LeanIn;
                 Unlock.End=Runner.UnlockEnd;
                 Unlock.bShot=false;
                 Unlock.bGun=Body->HandGesture.Model!=INDEX_NONE;
+                Unlock.bSwing=Swings(Runner);
                 MakeRoom(Runner);
                 Unlock.Begin=Start;
                 Unlock.Start=Start+StepLead(Unlock.Step+Unlock.Lean,Unlock.End-Start);
+                Unlock.Aside=Kept;
+                if (!Kept.Gone()) Unlock.Aside.Rejoin(Unlock.Start,LetGo);
                 Unlock.Low=Runner.bIsCrouched ? 1.f : 0.f;
                 Unlock.Heard=Unlock.PinAt=-1;
                 Dress(Runner);
@@ -314,6 +322,8 @@ namespace PryorsUnlock
         Unlock.Low=FMath::FInterpConstantTo(Unlock.Low,Runner.bIsCrouched ? 1.f : 0.f,Dt,1.f/.2f);
         const auto* Take=Clip->Find(Body->Throw.bHush,Unlock.Low>.5f,Unlock.End-Unlock.Begin);
         if (!Take) { Stop(); return; }
+        const double WasCut=Unlock.Cut;
+        const bool bWasShot=Unlock.bShot;
         if (Unlock.Cut<0. && Now<Unlock.End-Return)
         {
             // The key was let go, or the server ended it. The last tenth of a second is the piece opening.
@@ -328,6 +338,8 @@ namespace PryorsUnlock
         }
         // The other way round: the shot or the grenade came while the weapon was already returning.
         else if ((ShotAt>Unlock.Begin && Now-ShotAt<.3) || bBusy) Unlock.bShot=true;
+        if (Unlock.Cut!=WasCut || Unlock.bShot!=bWasShot) Unlock.Aside.Rejoin(Now,Unlock.bShot ? Taken : LetGo);
+        Unlock.Aside.Follow(Aside(Runner),Now);
         const bool bLive=Unlock.Cut<0. && Now<Unlock.End-Return;
         Unlock.bStow=bLive && Now>=Unlock.Start && Now-Unlock.Start<Stow;
         Unlock.bHands=bLive && Now-Unlock.Start>=Stow;
@@ -345,7 +357,7 @@ namespace PryorsUnlock
         const double Lead=Unlock.Start-Unlock.Begin;
         Unlock.StepIn=FMath::FInterpConstantTo(Unlock.StepIn,Unlock.Step>0.f && bStill && (bLive || bDrawing) ? 1.f : 0.f,Dt,float(1./(bLive && bStill ? FMath::Max(.12,Lead+.04) : .3)));
         Unlock.LeanIn=FMath::FInterpConstantTo(Unlock.LeanIn,Unlock.Lean>0.f && bStill && (bStowing || bDrawing) ? 1.f : 0.f,Dt,float(1./(bStowing && bStill ? FMath::Max(.12,Lead+.02) : .28)));
-        if (!bLive && Unlock.Weight<=0.f && Unlock.StepIn<=0.f && Unlock.LeanIn<=0.f && (Unlock.bShot || !Unlock.bGun || Since>=AsideEnd)) Stop();
+        if (!bLive && Unlock.Weight<=0.f && Unlock.StepIn<=0.f && Unlock.LeanIn<=0.f && Unlock.Aside.Gone() && (Unlock.bShot || !Unlock.bGun || Since>=AsideEnd)) Stop();
     }
 
     // The clip as this skeleton reads it.
@@ -423,21 +435,15 @@ namespace PryorsUnlock
             }
     }
 
-    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],const FVector& Way,double Left,double Turned)
+    void TurnAside(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,const int32 (&Arms)[2][4],double Way,double Left)
     {
-        const FVector Across=FQuat(FVector::UpVector,FMath::DegreesToRadians(Turned)).RotateVector(FVector::ForwardVector);
         for (int32 S=0;S<2;++S)
         {
             const double Share=S ? 1.-Left : Left;
             if (Share<.001) continue;
-            const int32* Arm=Arms[S];
-            // Mirrored: the turn about the vertical changes side, the pitch and the elbow do not.
-            const FVector Angle=FVector(FMath::DegreesToRadians(Way.X*(S ? 1. : -1.)),FMath::DegreesToRadians(Way.Y),FMath::DegreesToRadians(Way.Z))*Share;
-            Turn(Pose,Ref,Arm[0],FQuat(FVector::UpVector,Angle.X*.12));
-            Turn(Pose,Ref,Arm[1],FQuat(Across,Angle.Y)*FQuat(FVector::UpVector,Angle.X*.88));
-            const FVector Upper=Pose[Arm[2]].GetLocation()-Pose[Arm[1]].GetLocation(),Fore=Pose[Arm[3]].GetLocation()-Pose[Arm[2]].GetLocation();
-            const FVector Hinge=Upper^Fore;
-            if (Hinge.Size()>1.) Turn(Pose,Ref,Arm[2],FQuat(Hinge.GetSafeNormal(),Angle.Z));
+            const double Angle=FMath::DegreesToRadians(S ? Way : -Way)*Share;
+            Turn(Pose,Ref,Arms[S][0],FQuat(FVector::UpVector,Angle*.12));
+            Turn(Pose,Ref,Arms[S][1],FQuat(FVector::UpVector,Angle*.88));
         }
     }
 
@@ -489,7 +495,7 @@ namespace PryorsUnlock
         }
     }
 
-    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned)
+    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner)
     {
         auto& Unlock=Runner.Unlock;
         const auto* Clip=FClip::Get();
@@ -500,8 +506,8 @@ namespace PryorsUnlock
         auto* Body=CastChecked<UPryorsBodyMesh>(Runner.GetMesh());
         const auto& Ref=Mesh.GetRefSkeleton();
         if (Unlock.StepIn>0.f || Unlock.LeanIn>0.f) StepBack(Pose,Ref,Bones,Runner);
-        if (const FVector Way=Aside(Runner);!Way.IsNearlyZero(.01))
-            TurnAside(Pose,Ref,Bones.Arm,Way,FMath::Clamp(double(Body->HandMirror()),0.,1.),Turned);
+        if (!Unlock.Aside.Gone())
+            TurnAside(Pose,Ref,Bones.Arm,Unlock.Aside.Shown,FMath::Clamp(double(Body->HandMirror()),0.,1.));
         if (Unlock.Weight<=0.f) return;
         const double Length=Unlock.End-Unlock.Begin;
         const FTake* Takes[2]={Clip->Find(Body->Throw.bHush,false,Length),Clip->Find(Body->Throw.bHush,true,Length)};

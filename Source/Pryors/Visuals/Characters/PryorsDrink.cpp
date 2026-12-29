@@ -128,7 +128,9 @@ namespace PryorsDrink
             return;
         }
         const bool bUse=bKit && Now<Runner.ConsumeEnd;
-        if (bUse && Drink.Start!=Runner.ConsumeStart)
+        // Asked again while the hand is still going back: it gets home first, and then joins the new use late.
+        const bool bNew=bUse && Drink.Start!=Runner.ConsumeStart, bCut=Drink.Start>=0. && Now<Drink.End;
+        if (bNew && !(bCut && Drink.Weight>0.f))
         {
             Hide(Drink);
             Drink.Start=Runner.ConsumeStart;
@@ -137,7 +139,7 @@ namespace PryorsDrink
             Drink.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
             // The gesture itself leaves from the arm of the game. Joined late, it has to be blended.
             // A grenade still being put away keeps the hand, so the vial waits for it.
-            Drink.Weight=Now-Drink.Start<.15 && !Runner.Utility && !Body->Throw.Active() ? 1.f : 0.f;
+            Drink.Weight=!bCut && Now-Drink.Start<.15 && !Runner.Utility && !Body->Throw.Active() ? 1.f : 0.f;
             Dress(Runner);
         }
         if (Drink.Start>=0.)
@@ -145,7 +147,7 @@ namespace PryorsDrink
             const double T=Time(Runner), ShotAt=Runner.ShownShotAt();
             const bool bTaken=Now-ShotAt<PryorsConsume::ShotHold || Runner.ReloadUntil>Now || Runner.Utility || Body->Throw.Active();
             // Once the hand has left, it only comes back when there is something left to see.
-            Drink.bOwns=bUse && !bTaken && (Drink.Weight>0.f || T+Blend<=Away-.1);
+            Drink.bOwns=bUse && Drink.Start==Runner.ConsumeStart && !bTaken && (Drink.Weight>0.f || T+Blend<=Away-.1);
             // At the end of the use the pose is already the game's.
             Drink.Weight=Now>=Drink.End ? 0.f : FMath::FInterpConstantTo(Drink.Weight,Drink.bOwns ? 1.f : 0.f,Dt,float(1./Blend));
             if (Drink.bCap && T>=PryorsDrinkMotion::Spit) Spit(Runner);

@@ -134,6 +134,7 @@ namespace PryorsHackGesture
         Hack.Step=EStep::None;
         Hack.Weight=0.f;
         Hack.bStow=Hack.bHands=false;
+        Hack.Aside=FPryorsAside();
     }
     void Dress(APryorsCharacter& Runner)
     {
@@ -200,13 +201,18 @@ namespace PryorsHackGesture
         const FTransform Kept=Hack.Device;
         Hack.Device=FTransform(Device.GetRotation(),Device.GetLocation());
         if (Way(Runner).Size()>Reach) { Hack.Device=Kept; return false; }
+        // Still coming back from the last one: the weapon goes on from where it is.
+        const FPryorsAside Swung=Hack.Aside;
         Stop(Hack);
+        Hack.Aside=Swung;
+        if (!Swung.Gone()) Hack.Aside.Rejoin(Runner.Clock(),LetGo);
         Hack.Step=Hack.Part=EStep::In;
         Hack.Age=Hack.Loop=Hack.Since=Hack.Wait=0;
         Hack.Tapped=1;
         Hack.Begun=Runner.Clock();
         Hack.bLeave=Hack.bCut=Hack.bShot=false;
         Hack.bGun=Body->HandGesture.Model!=INDEX_NONE;
+        Hack.bSwing=PryorsUnlock::Swings(Runner);
         Hack.bStow=true;
         Dress(Runner);
         return true;
@@ -218,8 +224,11 @@ namespace PryorsHackGesture
     void Cut(APryorsCharacter& Runner,bool bShot)
     {
         auto& Hack=Runner.HackGesture;
+        const bool bTaken=bShot && !Hack.bShot;
         Hack.bShot|=bShot;
-        if (Hack.Step==EStep::None || Hack.Step==EStep::Back) return;
+        if (Hack.Step==EStep::None) return;
+        if (bTaken || Hack.Step!=EStep::Back) Hack.Aside.Rejoin(Runner.Clock(),Hack.bShot ? Taken : LetGo);
+        if (Hack.Step==EStep::Back) return;
         HideTools(Hack);
         Hack.Step=EStep::Back;
         Hack.Since=0;
@@ -257,6 +266,16 @@ namespace PryorsHackGesture
             Runner.SetActorLocation(Runner.GetActorLocation()+To/Far*FMath::Min(Far,90.*Dt),true);
         const double Step=FMath::Max(FMath::Abs(Left)*(1.-FMath::Exp(-12.*Dt)),60.*Dt);
         if (FMath::Abs(Left)>.05) Runner.SetActorRotation(FRotator(0.,Runner.GetActorRotation().Yaw+FMath::Clamp(Left,-Step,Step),0.));
+    }
+
+    // Degrees of the shoulder that take the weapon round the side instead of through the device.
+    double Aside(const FPryorsHackGesture& Hack)
+    {
+        if (!Hack.bSwing || Hack.bShot || Hack.Step==EStep::None) return 0.;
+        if (Hack.Step!=EStep::Back) return Hack.Part==EStep::In ? PryorsUnlock::AsideOut(FMath::Min(Hack.Age,Stow),false) : 0.;
+        // Let go before the weapon was away: the arm just comes back.
+        if (Hack.bCut && Hack.Part==EStep::In && Hack.Age<Stow) return PryorsUnlock::AsideOut(Hack.Age,false)*(1.-Ease(0.,LetGo,Hack.Since));
+        return PryorsUnlock::AsideBack(Hack.Since,false);
     }
 
     void Update(APryorsCharacter& Runner,float Dt)
@@ -309,17 +328,8 @@ namespace PryorsHackGesture
         if (!bLive) HideTools(Hack);
         const double Seconds=Hack.bHands ? Arrive : Hack.bShot ? Taken : Hack.bCut ? LetGo : Leave;
         Hack.Weight=FMath::FInterpConstantTo(Hack.Weight,Hack.bHands ? 1.f : 0.f,Dt,float(1./Seconds));
-        if (!bLive && Hack.Weight<=0.f && (Hack.bShot || !Hack.bGun || Hack.Since>=AsideEnd)) Stop(Hack);
-    }
-
-    // Shoulder yaw, shoulder pitch and elbow that take the weapon round the side instead of through the device.
-    FVector Aside(const FPryorsHackGesture& Hack)
-    {
-        if (!Hack.bGun || Hack.bShot || Hack.Step==EStep::None) return FVector::ZeroVector;
-        if (Hack.Step!=EStep::Back) return Hack.Part==EStep::In ? PryorsUnlock::AsideOut(FMath::Min(Hack.Age,Stow),false) : FVector::ZeroVector;
-        // Let go before the weapon was away: the arm just comes back.
-        if (Hack.bCut && Hack.Part==EStep::In && Hack.Age<Stow) return PryorsUnlock::AsideOut(Hack.Age,false)*(1.-Ease(0.,LetGo,Hack.Since));
-        return PryorsUnlock::AsideBack(Hack.Since,false);
+        Hack.Aside.Follow(Aside(Hack),Now);
+        if (!bLive && Hack.Weight<=0.f && Hack.Aside.Gone() && (Hack.bShot || !Hack.bGun || Hack.Since>=AsideEnd)) Stop(Hack);
     }
 
     // The clip as this skeleton reads it.
@@ -360,7 +370,7 @@ namespace PryorsHackGesture
     }
     using PryorsUnlock::Turn;
 
-    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned)
+    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner)
     {
         auto& Hack=Runner.HackGesture;
         const auto* Clip=FClip::Get();
@@ -370,7 +380,7 @@ namespace PryorsHackGesture
         if (!Bones.bValid || Num!=Bones.Key.Num()) return;
         auto* Body=CastChecked<UPryorsBodyMesh>(Runner.GetMesh());
         const auto& Ref=Mesh.GetRefSkeleton();
-        if (const FVector Side=Aside(Hack);!Side.IsNearlyZero(.01)) PryorsUnlock::TurnAside(Pose,Ref,Bones.Arm,Side,FMath::Clamp(double(Body->HandMirror()),0.,1.),Turned);
+        if (!Hack.Aside.Gone()) PryorsUnlock::TurnAside(Pose,Ref,Bones.Arm,Hack.Aside.Shown,FMath::Clamp(double(Body->HandMirror()),0.,1.));
         if (Hack.Weight<=0.f) return;
 
         const int32 Who=Body->Throw.bHush ? 1 : 0;

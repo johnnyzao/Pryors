@@ -1,6 +1,7 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsUnlock.h"
 
 class APryorsCharacter;
 class USkeletalMesh;
@@ -23,8 +24,9 @@ struct FPryorsHackGesture
     // The weapon is on its way out of the hand, or the hands belong to the Terminal.
     bool bStow=false,bHands=false;
     // A weapon was in the hand when it began.
-    bool bGun=false;
+    bool bGun=false,bSwing=false;
     float Weight=0.f;
+    FPryorsAside Aside;
     FTransform Device=FTransform::Identity;
     // How far the right hand stayed from its place on the plug in the last pose, in cm.
     float Miss=0.f;
@@ -65,6 +67,6 @@ namespace PryorsHackGesture
     void Update(APryorsCharacter& Runner,float Dt);
     // The pose differs from the game's.
     bool Active(const APryorsCharacter& Runner);
-    // Over the finished pose of the game. Turned is the facing that was added to it, in degrees.
-    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned);
+    // Over the finished pose of the game.
+    void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner);
 }

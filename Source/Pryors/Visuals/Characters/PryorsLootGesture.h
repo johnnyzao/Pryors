@@ -24,6 +24,8 @@ struct FPryorsLootReach
     TArray<uint8,TInlineAllocator<8>> Takes;
     TArray<uint8,TInlineAllocator<8>> Next;   // Kinds that wait with Again.
     TWeakObjectPtr<UAudioComponent> Taken;
+    // The gesture still on screen when this one began. It goes on underneath until the hand has reached again.
+    TSharedPtr<FPryorsLootReach> Before;
 };
 
 namespace PryorsLootGesture
