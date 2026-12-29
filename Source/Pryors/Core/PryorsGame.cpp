@@ -132,6 +132,9 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,Squad);
     DOREPLIFETIME(APryorsPlayerState,SquadInviteFrom);
     DOREPLIFETIME(APryorsPlayerState,Knockouts);
+    DOREPLIFETIME(APryorsPlayerState,ArenaKills);
+    DOREPLIFETIME(APryorsPlayerState,ArenaDeaths);
+    DOREPLIFETIME(APryorsPlayerState,ArenaDeposited);
     DOREPLIFETIME(APryorsPlayerState,bReturning);
     DOREPLIFETIME(APryorsPlayerState,SocialPlayerId);
     DOREPLIFETIME(APryorsPlayerState,SocialName);

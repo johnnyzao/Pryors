@@ -815,8 +815,11 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     else Desk.SetView(*this,FPryorsBlockShop::EView::Cars);
                     return true;
                 case PryorsArena::Collect:
-                case PryorsArena::Sell:
-                case PryorsArena::Deposit:
+                    HoldDirectLoot(true);
+                    ServerArena(PryorsArena::Collect,INDEX_NONE);
+                    return true;
+                case PryorsArena::Sell: return FieldInput(Args,*Runner);
+                case PryorsArena::Deposit: return FieldInput(Args,*Runner);
                 case PryorsArena::Walk: ServerArena(PryorsArena::Near(*Runner),INDEX_NONE); return true;
                 default: break;
                 }

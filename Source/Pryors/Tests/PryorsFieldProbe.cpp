@@ -28,6 +28,7 @@
 #include "PryorsConnection.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsFieldCache.h"
+#include "PryorsInteraction.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
@@ -50,6 +51,7 @@ struct FPryorsFieldProbeAccess
     {
         return PC.ApplyCombatKit(Runner,Choice);
     }
+    static int32 Queued(const APryorsPlayerController& PC) { return PC.FieldQueue.Num(); }
     static TArray<int32>& Keys(APryorsPlayerController& PC) { return PC.FieldShortcuts; }
     static int32 OpenLoot(APryorsPlayerController& PC,APryorsFieldCache* Box)
     {
@@ -82,8 +84,8 @@ namespace
 
     FKey KeyByName(const FString& Name)
     {
-        if (Name==TEXT("left")) return EKeys::LeftMouseButton;
-        if (Name==TEXT("right")) return EKeys::RightMouseButton;
+        if (Name.Equals(TEXT("left"),ESearchCase::CaseSensitive)) return EKeys::LeftMouseButton;
+        if (Name.Equals(TEXT("right"),ESearchCase::CaseSensitive)) return EKeys::RightMouseButton;
         if (Name==TEXT("shift")) return EKeys::LeftShift;
         return FKey(FName(*Name));
     }
@@ -265,6 +267,116 @@ namespace
             FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y),
             Accepted,Refused,View.Card,View.Split,View.SplitCount,View.SplitTotal);
     }
+}
+
+bool PryorsFieldProbe::ExerciseSafe(APryorsPlayerController& PC)
+{
+    using namespace PryorsFieldInventoryUI;
+    const auto Before=PC.FieldView();
+    auto* Port=PC.GetWorld()->GetGameViewport()->Viewport;
+    const auto* Stack=Before.Pack.FindByPredicate([&](const FItem& Entry){return Entry.Id==Before.SafeStack;});
+    if (!Port || !Stack || !PointAt(PC,EZone::Pack,Stack->Cell)) return false;
+    const auto Tap=[&](FKey Key){SendKey(PC,*Port,Key,true); SendKey(PC,*Port,Key,false);};
+    Tap(EKeys::RightMouseButton);
+    if (PC.FieldView().Card!=Stack->Id) return false;
+    Tap(EKeys::Escape);
+    SendKey(PC,*Port,EKeys::LeftMouseButton,true);
+    if (!PointAt(PC,EZone::External,0)) return false;
+    SendKey(PC,*Port,EKeys::LeftMouseButton,false);
+    const auto After=PC.FieldView();
+    if (After.SafeBalance!=Before.SafeBalance+Stack->Count || After.SafeCash!=Before.SafeCash-Stack->Count ||
+        !PointAt(PC,EZone::Action,2)) return false;
+    Tap(EKeys::LeftMouseButton);
+    const auto Dialog=PC.FieldView();
+    if (!Dialog.Split) return false;
+    const int32 Step=FMath::Max(1,Dialog.SplitTotal/100);
+    Tap(EKeys::Right);
+    if (PC.FieldView().SplitCount!=Dialog.SplitCount+Step) return false;
+    Tap(EKeys::Left);
+    if (PC.FieldView().SplitCount!=Dialog.SplitCount) return false;
+    Tap(EKeys::MouseScrollUp);
+    if (PC.FieldView().SplitCount!=Dialog.SplitCount+Step) return false;
+    Tap(EKeys::MouseScrollDown);
+    if (PC.FieldView().SplitCount!=Dialog.SplitCount) return false;
+    Tap(EKeys::Enter);
+    const auto SplitView=PC.FieldView();
+    return !SplitView.Split && SplitView.SafeCash==After.SafeCash && SplitView.SafeBalance==After.SafeBalance &&
+        SplitView.Pack.Num()==After.Pack.Num()+1 && SplitView.SafeStack!=After.SafeStack;
+}
+
+bool PryorsFieldProbe::SafeStroke(APryorsPlayerController& PC,int32 Step)
+{
+    using namespace PryorsFieldInventoryUI;
+    using namespace PryorsFieldGrid;
+    auto* Port=PC.GetWorld()->GetGameViewport()->Viewport;
+    const auto View=PC.FieldView();
+    if (!Port || View.Mode!=EMode::ArenaSafe) return false;
+    static int32 First, Balance, CashBefore;
+    const auto Point=[&](int32 Cell){return PointAt(PC,EZone::Pack,Cell);};
+    const auto Key=[&](FKey K,bool Down){SendKey(PC,*Port,K,Down);};
+    const auto Tap=[&](FKey K){Key(K,true); Key(K,false);};
+    const auto Paid=[&](int32 N){
+        return View.SafeBalance==Balance+N*CashStack && View.SafeCash==CashBefore-N*CashStack;
+    };
+    switch (Step)
+    {
+    case 0:
+    {
+        Balance=View.SafeBalance;
+        CashBefore=View.SafeCash;
+        const auto& Pack=FPryorsFieldProbeAccess::Pack(PC);
+        First=INDEX_NONE;
+        for (int32 Cell=0;Cell<Capacity;Cell+=Columns)
+        {
+            int32 Full=0;
+            for (const auto& Item:Pack)
+                if (Item.Kind==Cash && Item.Count==CashStack && Item.Cell>=Cell && Item.Cell<Cell+Columns) ++Full;
+            if (Full==Columns) { First=Cell; break; }
+        }
+        if (First==INDEX_NONE || !Point(First)) return false;
+        Key(EKeys::LeftControl,true);
+        return true;
+    }
+    case 1: return Paid(0) && Point(First+Columns-1);
+    case 2:
+        if (!Paid(0) || !Point(First)) return false;
+        Key(EKeys::LeftMouseButton,true);
+        // Complete the stroke between ticks. A later frame may sample a different OS cursor.
+        if (PC.FieldView().SafeBalance!=Balance+CashStack || !Point(First+Columns-1)) return false;
+        Key(EKeys::LeftMouseButton,false);
+        UE_LOG(LogTemp,Display,TEXT("Safe stroke first=%d queued=%d"),First,FPryorsFieldProbeAccess::Queued(PC));
+        return FPryorsFieldProbeAccess::Queued(PC)==Columns-1;
+    case 3:
+        Key(EKeys::LeftControl,false);
+        return Paid(Columns-FPryorsFieldProbeAccess::Queued(PC));
+    case 4:
+        UE_LOG(LogTemp,Display,TEXT("Safe stroke deposited=%d remaining=%d queued=%d"),
+            View.SafeBalance-Balance,View.SafeCash,FPryorsFieldProbeAccess::Queued(PC));
+        return Paid(Columns) && Point(First+Columns);
+    case 5:
+        if (!Paid(Columns)) return false;
+        Key(EKeys::X,true);
+        return true;
+    case 6:
+        if (!Point(First+Columns)) return false;
+        Tap(EKeys::LeftMouseButton);
+        Key(EKeys::X,false);
+        if (!PC.FieldView().PendingDelete) return false;
+        Tap(EKeys::Escape);
+        return !PC.FieldView().PendingDelete;
+    case 7:
+    {
+        if (!Paid(Columns) || !Point(First+Columns)) return false;
+        PryorsKeys::FEditor Editor;
+        Editor.Row=int32(EPryorsAction::FastMove);
+        Editor.bAlt=true;
+        Editor.Begin();
+        if (!Editor.Capture(EKeys::MouseScrollDown) || Editor.bWarning) return false;
+        Tap(EKeys::MouseScrollDown);
+        return PC.FieldView().SafeBalance==Balance+(Columns+1)*CashStack;
+    }
+    }
+    return false;
 }
 
 void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Command)
@@ -1016,8 +1128,20 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         for (TActorIterator<APryorsFieldCache> It(Runner->GetWorld());It;++It)
         {
             if (!It->ActorHasTag(TEXT("FieldTestHouse"))) continue;
-            It->SetActorLocation(Runner->GetActorLocation()+Runner->GetActorForwardVector()*130.-FVector(0,0,45));
-            bOk=It->CanReach(*Runner) && APryorsFieldCache::Nearby(*Runner)==*It;
+            // Aim with the displayed camera, including the third-person shoulder offset.
+            const FPryorsInteractionRay Ray(*Runner);
+            const FVector Here=Runner->GetActorLocation();
+            const double Depth=FVector::DotProduct(Here-Ray.Origin,Ray.Direction);
+            for (double Ahead : {115.,85.,55.})
+            {
+                const FVector Centre=Ray.Origin+Ray.Direction*(Depth+Ahead);
+                const FVector Offset=It->GetRootComponent()->Bounds.Origin-It->GetActorLocation();
+                It->SetActorLocation(Centre-Offset,false,nullptr,ETeleportType::TeleportPhysics);
+                bOk=It->CanReach(*Runner) && APryorsFieldCache::Nearby(*Runner)==*It;
+                if (bOk) break;
+            }
+            if (!bOk) UE_LOG(LogTemp,Warning,TEXT("Field box reach=%d distance=%.1f"),
+                It->CanReach(*Runner),FVector::Distance(Here,It->GetActorLocation()));
             break;
         }
     }

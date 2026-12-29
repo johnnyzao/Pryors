@@ -921,10 +921,14 @@ void APryorsHUD::DrawHUD()
     };
     const auto DrawFieldHUD=[&](UTexture2D* Map,const FObjective& Target,bool ShowTrade)
     {
-        DrawMatch(MatchBoard,Map,*P,*Menu,*GS,Target);
-        if (bCompassSounds) DrawSoundArcs(*P,W,H);
-        if (ShowTrade && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
-        PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+        const auto InventoryView=Menu->FieldView();
+        if (InventoryView.Mode!=PryorsFieldInventoryUI::EMode::ArenaSafe)
+        {
+            DrawMatch(MatchBoard,Map,*P,*Menu,*GS,Target);
+            if (bCompassSounds) DrawSoundArcs(*P,W,H);
+            if (ShowTrade && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
+        }
+        PryorsFieldInventoryUI::Draw(Board,InventoryView,Width,Height);
     };
     if (GS->Block && GS->Block->Shop.bLab)
     {

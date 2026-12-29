@@ -50,10 +50,10 @@ namespace PryorsHUDCanvas
 
         void DrawLabel(const FString& Source,float X,float MidY,float Pixels,const FLinearColor& Color,
             float MaxWidth,int32 Align,PryorsType::EFace Face,int32 Spacing,
-            const FLinearColor& Shadow=FLinearColor::Transparent) const
+            const FLinearColor& Shadow=FLinearColor::Transparent,bool bTranslate=true) const
         {
             if (Source.IsEmpty() || !Canvas.Canvas) return;
-            const FString Value=PryorsText::Show(Source);
+            const FString Value=bTranslate ? PryorsText::Show(Source) : Source;
             const float DPI=Canvas.Canvas->GetDPIScale();
             const float PointsPerPixel=.75f/DPI;
             int32 RasterPixels=FMath::Max(10,FMath::RoundToInt(Pixels*Scale*PryorsType::Fit(Face)));

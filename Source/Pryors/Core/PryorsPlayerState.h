@@ -32,6 +32,10 @@ public:
     UPROPERTY(Replicated) int32 RoomTeam = 0;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated) int32 Knockouts = 0;
+    // The FFA table needs scores even when a distant pawn is outside net relevance.
+    UPROPERTY(Replicated) int32 ArenaKills=0;
+    UPROPERTY(Replicated) int32 ArenaDeaths=0;
+    UPROPERTY(Replicated) int32 ArenaDeposited=0;
     UPROPERTY(Replicated) bool bReturning = false;
     // Squad of up to three on the same side, inside this room (PryorsSquad.cpp). Zero is solo.
     // Guilds will later fill this id when the squad joins the room together.

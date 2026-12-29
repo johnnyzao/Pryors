@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsArena.h"
 #include "PryorsMaps.h"
 #include "PryorsKeys.h"
 #include "PryorsInteraction.h"
@@ -150,7 +151,13 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
     // Never repeat a delivery, deposit, door, lock or inventory interaction.
     if (bHoldingPayment)
     {
-        if (!PryorsPracticeCargo::TryUse(*this,Runner,true)) bHoldingLoot=false;
+        if (PryorsArena::Active(GetWorld()))
+        {
+            if (PryorsArena::Near(Runner)!=PryorsArena::Collect) { bHoldingLoot=false; return; }
+            HoldDirectLoot(true);
+            ServerArena(PryorsArena::Collect,INDEX_NONE);
+        }
+        else if (!PryorsPracticeCargo::TryUse(*this,Runner,true)) bHoldingLoot=false;
     }
     else if (!TryDirectLoot(Runner,State->Revision,true))
         NextLootRequest=Now+.06; // Allow moving the aim across empty spaces between products.

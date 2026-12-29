@@ -12,7 +12,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.h"
 #include "PryorsFFACash.h"
-#include "GameFramework/PlayerState.h"
+#include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "EngineUtils.h"
 #include "Engine/World.h"
@@ -105,7 +105,14 @@ void PryorsArena::Step(APryorsGameMode& Game)
     for (TActorIterator<APryorsPlayerController> It(Game.GetWorld());It;++It)
     {
         auto* P=Cast<APryorsCharacter>(It->GetPawn());
-        if (!P || P->Out()) continue;
+        if (!P) continue;
+        if (auto* State=P->GetPlayerState<APryorsPlayerState>())
+        {
+            State->ArenaKills=P->KOs;
+            State->ArenaDeaths=P->ArenaDeaths;
+            State->ArenaDeposited=P->ArenaBank;
+        }
+        if (P->Out()) continue;
         const FVector At=P->GetActorLocation();
         if (It->ArenaLife.Phase()==PryorsFFA::EPhase::Shop)
         {
@@ -163,44 +170,6 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
             {
                 PryorsFFACash::Take(*this,*P);
                 return;
-            }
-            if (Action!=Sell && Action!=Deposit) return;
-            const bool Banking=Action==Deposit;
-            auto Next=FieldPack;
-            int32 Amount=0;
-            Next.RemoveAll([&](const FPryorsFieldItem& Item)
-            {
-                if (Item.bPersonal) return false;
-                const int32 Price=Banking ? (Item.Kind==Cash ? 1 : 0) :
-                    Item.Kind==Cash || !IsValuable(Item.Kind) ? 0 :
-                    IsGrocery(Item.Kind) ? 75000 : IsElectronicsGoods(Item.Kind) ? 125000 :
-                    Item.Kind==PryorsTownLoot::GoldBar || Item.Kind==PryorsTownLoot::Violin ? 200000 :
-                    Item.Kind==PryorsTownLoot::Diamonds || Item.Kind==PryorsTownLoot::Painting ||
-                    Item.Kind==PryorsTownLoot::Statuette || Item.Kind==PryorsTownLoot::Server ? 150000 : 100000;
-                Amount+=Price*Item.Count;
-                return Price>0;
-            });
-            if (!Amount) { CityNotice(Banking ? TEXT("No cash to deposit") : TEXT("Nothing to sell"),true); return; }
-            if (!Banking && !PryorsFFACash::Credit(*World,BuyerAt(*P),Amount)) return;
-            for (int32& Key:FieldShortcuts)
-            {
-                auto Bound=[Key](const FPryorsFieldItem& Item){return Item.Id==Key;};
-                if (Key && FieldPack.ContainsByPredicate(Bound) && !Next.ContainsByPredicate(Bound)) Key=0;
-            }
-            FieldPack=MoveTemp(Next);
-            ForceNetUpdate();
-            if (!Banking) { CityNotice(TEXT("Collect your cash from the table")); return; }
-            P->ArenaBank+=Amount;
-            P->ForceNetUpdate();
-            CityNotice(TEXT("Cash deposited"));
-            if (P->ArenaBank>=1000000)
-            {
-                GS->ArenaWinner=PlayerState ? PlayerState->GetPlayerName() : FString();
-                if (GS->ArenaWinner.IsEmpty()) GS->ArenaWinner=TEXT("FFA");
-                GS->bPeaceful=true;
-                GS->ForceNetUpdate();
-                for (TActorIterator<APryorsPlayerController> It(World);It;++It)
-                    It->GameHasEnded(It->GetPawn(),*It==this);
             }
             return;
         }

@@ -159,6 +159,7 @@ namespace
     {
         // S: canvas units per study pixel. G: gutter between cells.
         float S=1, G=Gap, FootY=0, QuickY=0, PouchY=0;
+        FArea SafeSplit;
         FArea Pack,External,Equipment,PackGrid,ExternalGrid,Store,StoreGrid,StoreTabs[FView::StoreTabs],Tabs,Mounts[4],Keys[MaxKeys],Actions[2],Pouch,Spaces[PryorsFieldGrid::PouchCapacity];
 
         FLayout(const FView& V,float Width,float Height)
@@ -209,6 +210,22 @@ namespace
                 const float Take=(26+9)*S+CaptionWidth(Selling ? FenceBtn : V.PackAction.IsEmpty() ? FString(TEXT("Take all")) : V.PackAction,S);
                 Actions[0]={Panel.X+Panel.W-Pad*S-Take,FootY,Take,Foot*S};
             };
+            if (V.Mode==EMode::ArenaSafe)
+            {
+                const float RowsHeight=PackRows(V)*(Cell+CellGap)-CellGap;
+                S=U*FMath::Min(1.f,804.f/(Head+RowsHeight+Foot));
+                G=CellGap*S;
+                const float TopEdge=(Height-(Head+FMath::Max(RowsHeight,346.f)+Foot)*S)*.5f;
+                Pack={Width*.5f-514*S,TopEdge,GridW*S,(Head+RowsHeight+Foot)*S};
+                PackGrid={Pack.X+Pad*S,TopEdge+Head*S,GridSide*S,RowsHeight*S};
+                External={Width*.5f+176*S,TopEdge,338*S,(Head+346+Foot)*S};
+                ExternalGrid={External.X+Pad*S,TopEdge+Head*S,310*S,346*S};
+                FootY=ExternalGrid.Y+ExternalGrid.H;
+                SafeSplit={PackGrid.X,PackGrid.Y+PackGrid.H+9*S,113*S,39*S};
+                Actions[0]={PackGrid.X+PackGrid.W-241*S,SafeSplit.Y,241*S,39*S};
+                Actions[1]={ExternalGrid.X+ExternalGrid.W-112*S,FootY,112*S,Foot*S};
+                return;
+            }
             if (V.Mode==EMode::Home)
             {
                 Store={X,Y,GridW*S,H};
@@ -283,6 +300,11 @@ namespace
                 Point.X>=External.X+9*S && Point.X<External.X+184*S) return {EZone::Action,2,0};
             for (int32 I=0;I<2;++I)
                 if (Actions[I].Contains(Point)) return {EZone::Action,I,0};
+            if (V.Mode==EMode::ArenaSafe)
+            {
+                if (SafeSplit.Contains(Point)) return {EZone::Action,2,0};
+                if (ExternalGrid.Contains(Point)) return {EZone::External,0,0};
+            }
             // The tabs of the storage follow the two buttons.
             for (int32 I=0;I<FView::StoreTabs;++I)
                 if (StoreTabs[I].Contains(Point)) return {EZone::Action,2+I,0};
@@ -903,7 +925,11 @@ namespace
         if (I.OfferedInPlace)
             B.DrawLabel(FString::Printf(TEXT("%d / %d"),I.OfferedInPlace,I.Count),A.CX(),A.Y+A.H-13*S,16*S,Lime,A.W-6*S,1,EFace::Label,0,Shadow);
         if ((I.Count>1 || I.bCash) && Count.IsEmpty())
-            B.DrawLabel(I.bCash ? TEXT("$")+Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count),Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
+        {
+            FString Units=I.bCash ? TEXT("$")+Thousands(I.Count) : FString::Printf(TEXT("×%d"),I.Count);
+            if (V.Mode==EMode::ArenaSafe && I.bCash) Units.ReplaceInline(TEXT(","),TEXT(" "));
+            B.DrawLabel(Units,Right,MidY,17*S,White,A.W-10*S,2,EFace::Label,20,Shadow);
+        }
         if (!Key.IsEmpty())
         {
             const FArea Badge{A.X+5*S,A.Y+5*S,FMath::Max(17.f,8.f+Measure(Key,13))*S,17*S};
@@ -1044,6 +1070,64 @@ namespace
         Polygon(B,Corners,bOpen ? Gold : Paint(0xffffff,.08f));
         B.DrawLabel(Name,A.X+18*S,A.CY(),22*S,Ink,A.W*.7f,0,EFace::Name,0);
         B.DrawLabel(FString::FromInt(Count),A.X+A.W-16*S,A.CY(),22*S,Ink,0,2,EFace::Label,0);
+    }
+
+    void DrawArenaSafe(const FHUDText& B,const FView& V,const FLayout& L,const FHit& Over)
+    {
+        const float S=L.S;
+        const auto& Grid=L.PackGrid;
+        const auto& Drop=L.ExternalGrid;
+        const auto Amount=[](int32 Value){return TEXT("$")+Thousands(Value).Replace(TEXT(","),TEXT(" "));};
+        const auto Hot=[&](int32 Index){return Over.Zone==EZone::Action && Over.Cell==Index;};
+        const float TitleY=Grid.Y-36*S;
+        B.DrawLabel(TEXT("Inventory"),Grid.X,TitleY,38*S,White,270*S,0,EFace::Name,0);
+        B.DrawLabel(Amount(V.SafeCash),Grid.X+Grid.W,TitleY,31*S,White,175*S,2,EFace::Label,0);
+        B.DrawLabel(TEXT("Safe"),Drop.X,TitleY,38*S,White,155*S,0,EFace::Name,0);
+        B.DrawLabel(Caps(TEXT("Deposits only")),Drop.X+Drop.W,TitleY,15*S,Pale,150*S,2,EFace::Label,0);
+        for (int32 N=0;N<Columns*PackRows(V);++N)
+        {
+            const auto* Item=AtCell(V.Pack,N);
+            if (!Item && N<V.PackCells) EmptyCell(B,L,CellArea(Grid,N,L.G),false);
+            if (!Item || Item->Cell!=N) continue;
+            const auto Area=CellArea(Grid,N,L.G,Item->Width,Item->Height);
+            Tile(B,V,L,Area,*Item,!V.Dragged && Over.Zone==EZone::Pack && Over.Id==Item->Id,false);
+            if (V.SafeStack==Item->Id) Outline(B,Area,White,1.5f*S,3*S);
+        }
+        const auto* Selected=Find(V.Pack,V.SafeStack);
+        const auto Button=[&](const FArea& A,const TCHAR* Caption,int32 Index,bool Enabled)
+        {
+            B.Panel(A.X,A.Y,A.W,A.H,Paint(0x171514,Hot(Index) && Enabled ? .97f : .76f),2*S);
+            B.DrawLabel(Caption,A.X+12*S,A.CY(),24*S,Enabled ? White : Pale.CopyWithNewOpacity(.45f),
+                104*S,0,EFace::Name,0);
+        };
+        Button(L.SafeSplit,TEXT("Split"),2,Selected && Selected->Count>1);
+        Button(L.Actions[0],TEXT("Deposit"),0,Selected!=nullptr);
+        if (Selected) B.DrawLabel(Amount(Selected->Count),Grid.X+Grid.W-10*S,L.Actions[0].CY(),23*S,White,110*S,2,EFace::Label,0);
+        B.Panel(Drop.X,Drop.Y,Drop.W,Drop.H,Paint(0x141416,.78f),3*S);
+        Outline(B,Drop,Paint(0xffffff,.14f),S,3*S);
+        static TStrongObjectPtr<UTexture2D> SafeSheet,Notes;
+        if (!SafeSheet.IsValid()) SafeSheet.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/Home/T_Safe.T_Safe")));
+        if (!Notes.IsValid()) Notes.Reset(LoadObject<UTexture2D>(nullptr,TEXT("/Game/Pryors/Art/HUD/Home/T_Safe_Money.T_Safe_Money")));
+        const int32 Frame=FMath::Clamp(int32(V.SafeAge/.055f),0,13);
+        const FArea Whole{Drop.X,Drop.Y+10*S,Drop.W,Drop.W*592/768};
+        const auto Sprite=[&](UTexture2D* Sheet,const FArea& A,float X,float Y,float W,float H,float SW,float SH)
+        {
+            if (Sheet) B.HUD.DrawTexture(Sheet,A.X*B.Scale,A.Y*B.Scale,A.W*B.Scale,A.H*B.Scale,
+                (X+.5f)/SW,(Y+.5f)/SH,(W-1)/SW,(H-1)/SH,White,BLEND_Translucent);
+        };
+        Sprite(SafeSheet.Get(),Whole,2304+Frame%4*192,1776+Frame/4*148,192,148,3072,2368);
+        Sprite(SafeSheet.Get(),Whole,0,0,768,592,3072,2368);
+        for (int32 I=0;I<4 && V.SafeBalance>I*50000;++I)
+        {
+            const int32 Row=FMath::Min(4,(V.SafeBalance-I*50000-1)/10000);
+            const FArea Stack{Whole.X+(.203f+.214f*(I%2))*Whole.W,Whole.Y+(.204f+.175f*(I/2))*Whole.H,
+                .225f*Whole.W,.172f*Whole.H};
+            Sprite(Notes.Get(),Stack,I*192,Row*128,192,128,1152,768);
+        }
+        Sprite(SafeSheet.Get(),Whole,(Frame+1)%4*768,(Frame+1)/4*592,768,592,3072,2368);
+        B.DrawLabel(Amount(V.SafeBalance),Drop.CX(),Drop.Y+278*S,40*S,White,Drop.W,1,EFace::Label,0);
+        B.DrawLabel(TEXT("Drop cash here"),Drop.CX(),Drop.Y+321*S,18*S,White,Drop.W,1,EFace::Label,0);
+        KeyCap(B,L,L.Actions[1].X,PryorsKeys::Name(EPryorsAction::Use),TEXT("Close"),Hot(1));
     }
 
     void DrawGrid(const FHUDText& B,const FView& V,const FLayout& L,EZone Zone,const FHit& Over)
@@ -1555,7 +1639,9 @@ namespace
         for (int32 N=0;N<=PryorsFieldGrid::PouchMount;++N) if (V.MountDrop & (1u<<N)) Open(L.Slot(N));
         for (int32 N=0;N<PryorsFieldGrid::PouchCapacity;++N) if (V.PouchDrop & (1u<<N)) Open(L.Spaces[N]);
         for (int32 N=Study::QuickFirst;N<MaxKeys;++N) if (V.KeyDrop & (1u<<N)) Open(L.Keys[N]);
-        if (V.Mode==EMode::Fence && (V.bFromOffer || Over.Zone==EZone::External))
+        if (V.Mode==EMode::ArenaSafe && Over.Zone==EZone::External)
+            Highlight(B,L,L.ExternalGrid,V.bCanDrop);
+        else if (V.Mode==EMode::Fence && (V.bFromOffer || Over.Zone==EZone::External))
         {
             if (V.bCanDrop)
                 Highlight(B,L,V.bFromOffer ? L.PackGrid : L.ExternalGrid,true);
@@ -1741,10 +1827,14 @@ void Draw(const PryorsHUDCanvas::FHUDText& Board,const FView& View,float Width,f
     else
     {
         Backdrop(Board,Width,Height);
-        if (View.Mode==EMode::Home) DrawGrid(Board,View,Layout,EZone::Store,Over);
-        else DrawEquipment(Board,View,Layout,Over);
-        DrawGrid(Board,View,Layout,EZone::Pack,Over);
-        if (View.Mode!=EMode::Player && View.PackAction.IsEmpty()) DrawGrid(Board,View,Layout,EZone::External,Over);
+        if (View.Mode==EMode::ArenaSafe) DrawArenaSafe(Board,View,Layout,Over);
+        else
+        {
+            if (View.Mode==EMode::Home) DrawGrid(Board,View,Layout,EZone::Store,Over);
+            else DrawEquipment(Board,View,Layout,Over);
+            DrawGrid(Board,View,Layout,EZone::Pack,Over);
+            if (View.Mode!=EMode::Player && View.PackAction.IsEmpty()) DrawGrid(Board,View,Layout,EZone::External,Over);
+        }
         if (View.PendingDelete || View.Split)
         {
             const bool bSplit=!View.PendingDelete;

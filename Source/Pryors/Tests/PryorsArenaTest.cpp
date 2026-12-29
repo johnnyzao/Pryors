@@ -1,4 +1,9 @@
 #include "PryorsArena.h"
+#include "PryorsKeys.h"
+#include "Engine/GameViewportClient.h"
+#include "InputKeyEventArgs.h"
+#include "PryorsFieldProbe.h"
+#include "UnrealClient.h"
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.h"
 #include "PryorsFFACash.h"
@@ -62,6 +67,39 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         return false;
     };
     auto Table=[&](int32 I){ Stand(PryorsFFACash::Point(I)+FVector(115,0,22),FRotator(0,180,0)); };
+    const auto Use=[&](bool Down)
+    {
+        PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+            PryorsKeys::Get(EPryorsAction::Use),Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+    };
+    const auto Enter=[&]()
+    {
+        for (const bool Down:{true,false})
+            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                EKeys::Enter,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+    };
+    const auto BankStacks=[&]()
+    {
+        for (int32 I=0;I<PackLimit && PC->FieldView().SafeStack && P->ArenaBank<1000000;++I) Enter();
+        PC->CloseFieldInventory();
+    };
+    const auto Offer=[&](int32 Limit=MAX_int32)
+    {
+        Use(true);
+        Use(false);
+        if (!Check(PC->bFenceOpen && PC->FieldView().FenceQuote==0,TEXT("seller_open"))) return false;
+        for (const auto& Item:PC->SeizablePack())
+        {
+            if (!Limit || !FencePrice(Item,BuyerPriceList)) continue;
+            const int32 Count=FMath::Min<int32>(Limit,Item.Count);
+            PC->FenceSelection.Add(Item.Id);
+            PC->FenceCounts.Add(Count);
+            Limit-=Count;
+        }
+        Use(true);
+        Use(false);
+        return Check(!PC->FieldOpen(),TEXT("seller_confirm"));
+    };
     if (Phase==0)
     {
         if (FParse::Param(FCommandLine::Get(),TEXT("FFAWithPeer")))
@@ -148,7 +186,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     {
         if (!Check(Fixture->Stock.Num()==Before-(Before+2)/3,TEXT("stock"))) return;
         Stand(PryorsFFAScene::Buyers[0]+FVector(0,0,100),FRotator::ZeroRotator);
-        PC->ServerArena(Sell,-1);
+        if (!Offer()) return;
         PC->ServerArena(Deposit,-1);
         if (!Check(!Units(PC->SeizablePack(),Cash) && !P->ArenaBank && PryorsFFACash::Balance(*World,0)==675000,TEXT("sale"))) return;
         Table(0);
@@ -156,18 +194,65 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==14)
     {
-        const int32 Remaining=PryorsFFACash::Balance(*World,0);
-        PC->ServerArena(Collect,-1);
+        static int32 Previous=675000;
+        if (Previous==675000) Use(true);
         const int32 Left=PryorsFFACash::Balance(*World,0);
-        if (!Check(Left<Remaining && Units(PC->SeizablePack(),Cash)+Left==675000,TEXT("table"))) return;
-        if (Left) { Next=World->GetTimeSeconds()+1.; return; }
+        if (!Check(Left<Previous && Units(PC->SeizablePack(),Cash)+Left==675000,TEXT("table"))) return;
+        Previous=Left;
+        if (Left) { Next=World->GetTimeSeconds()+.85; return; }
+        Use(false);
+        if (!Check(!PC->bHoldingLoot,TEXT("release_payment"))) return;
         P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
         PC->ServerArena(Deposit,-1);
-        PC->ServerArena(Deposit,-1);
+        Use(true);
+        Use(false);
+        const auto SafeView=PC->FieldView();
+        if (!Check(SafeView.Mode==PryorsFieldInventoryUI::EMode::ArenaSafe && !P->ArenaBank &&
+            SafeView.SafeCash==675000 && SafeView.SafeStack,TEXT("safe_open"))) return;
+        Enter();
+        if (!Check(P->ArenaBank==CashStack && PC->FieldView().SafeCash==675000-CashStack,TEXT("one_stack"))) return;
+        Phase=16;
+        Next=World->GetTimeSeconds()+1.1;
+        return;
+    }
+    else if (Phase==16)
+    {
+        FString Folder;
+        if (FParse::Value(FCommandLine::Get(),TEXT("FFAShots="),Folder))
+        {
+            FScreenshotRequest::RequestScreenshot(Folder/TEXT("safe.png"),true,false);
+            Phase=17;
+            Next=World->GetTimeSeconds()+.45;
+            return;
+        }
+        Phase=17;
+        return;
+    }
+    else if (Phase==17)
+    {
+        if (FParse::Param(FCommandLine::Get(),TEXT("FFAProbe")) && FApp::CanEverRender() &&
+            !Check(PryorsFieldProbe::ExerciseSafe(*PC),TEXT("safe_card_drag_split"))) return;
+        if (FApp::CanEverRender())
+        {
+            Phase=30;
+            return;
+        }
+        Phase=38;
+        return;
+    }
+    else if (Phase>=30 && Phase<38)
+    {
+        if (!Check(PryorsFieldProbe::SafeStroke(*PC,Phase-30),*FString::Printf(TEXT("safe_input_%d"),Phase-30))) return;
+        if (Phase==33) Next=World->GetTimeSeconds()+1.8;
+    }
+    else if (Phase==38)
+    {
+        BankStacks();
+        Phase=14;
         if (!Check(P->ArenaBank==675000 && !Units(PC->SeizablePack(),Cash),TEXT("deposit"))) return;
         PC->GrantHeistItem(Watch);
         P->SetActorLocation(PryorsFFAScene::Buyers[1]+FVector(0,0,100));
-        PC->ServerArena(Sell,-1);
+        if (!Offer()) return;
         Table(1);
         Next=World->GetTimeSeconds()+1.;
     }
@@ -235,22 +320,35 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         if (!Check(P->Ride && P->Ride->Driver==P && PC->RoomKit==0 && PC->ArenaLife.CanFight(),TEXT("drive"))) return;
         P->Dismount(true);
         // The shelf above tests a real transfer. Seed only the remaining inventory to stress large settlements.
-        for (int32 I=0;I<4;++I) PC->GrantHeistItem(115);
+        for (int32 I=0;I<5;++I) PC->GrantHeistItem(115);
         Stand(PryorsFFAScene::Buyers[1]+FVector(0,0,100),FRotator::ZeroRotator);
-        PC->ServerArena(Sell,-1);
-        if (!Check(PryorsFFACash::Balance(*World,1)==400000,TEXT("outer_sale"))) return;
+        if (!Offer(4)) return;
+        if (!Check(Units(PC->SeizablePack(),115)==1 && PryorsFFACash::Balance(*World,1)==400000,TEXT("outer_sale"))) return;
         Table(1);
         Next=World->GetTimeSeconds()+1.2;
     }
     else
     {
         const int32 Balance=PryorsFFACash::Balance(*World,1);
+        if (Balance==400000)
+        {
+            Use(true);
+            Use(false);
+            if (!Check(PryorsFFACash::Balance(*World,1)==300000,TEXT("single_payment"))) return;
+            Next=World->GetTimeSeconds()+1.;
+            return;
+        }
+        static bool FirstAfterRelease=true;
+        if (FirstAfterRelease && !Check(Balance==300000 && !PC->bHoldingLoot,TEXT("stopped_payment"))) return;
+        FirstAfterRelease=false;
         PC->ServerArena(Collect,-1);
         if (!Check(PryorsFFACash::Balance(*World,1)<Balance,TEXT("collect"))) return;
         if (PryorsFFACash::Balance(*World,1)==200000)
         {
             P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
-            PC->ServerArena(Deposit,-1);
+            Use(true);
+            Use(false);
+            BankStacks();
             if (!Check(P->ArenaBank==875000 && PryorsFFACash::Balance(*World,1)==200000,TEXT("split_payment"))) return;
             Table(1);
         }
@@ -258,8 +356,10 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         if (!Check(Units(PC->SeizablePack(),Cash)==200000 &&
             World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty(),TEXT("cash_not_banked"))) return;
         P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
-        PC->ServerArena(Deposit,-1);
-        Check(P->ArenaBank==1075000 && !World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty(),TEXT("winner"));
+        Use(true);
+        Use(false);
+        BankStacks();
+        Check(P->ArenaBank==1000000 && Units(PC->SeizablePack(),Cash)==75000 && !World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty(),TEXT("winner"));
         Phase=-1;
         return;
     }

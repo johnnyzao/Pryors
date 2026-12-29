@@ -10,7 +10,10 @@ parser.add_argument('--project', type=Path, default=root / 'Pryors.uproject')
 parser.add_argument('--engine', type=Path, default=Path('E:/EpicGames/UE_5.9'))
 parser.add_argument('--port', type=int, default=18761)
 parser.add_argument('--solo', action='store_true')
+parser.add_argument('--scores', action='store_true', help='Capture the safe and the guest scoreboard')
 args = parser.parse_args()
+if args.solo and args.scores:
+    parser.error('--scores requires a guest')
 out = root / 'output' / ('ffa-' + time.strftime('%Y%m%d-%H%M%S'))
 out.mkdir()
 print(out, flush=True)
@@ -20,8 +23,10 @@ jobs = []
 
 def start(role, place, *options):
     log = out / (role + '.log')
+    render = ['-RenderOffscreen', '-windowed', '-ResX=1600', '-ResY=900',
+              '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', f'-FFAShots={out}']
     cmd = [str(exe), str(args.project.resolve()), place, '-game', '-unattended',
-           '-NoPryorsBooking', '-NullRHI', '-NoSound', '-NoLiveCoding', '-nosplash',
+           '-NoPryorsBooking', *(render if args.scores else ['-NullRHI']), '-NoSound', '-NoLiveCoding', '-nosplash',
            '-nop4', '-NoSteam', '-NoAnalytics', '-NoCrashDialog', '-multiprocess',
            '-NoAssetRegistryCacheWrite', '-forcelogflush', '-ExecCmds=t.MaxFPS 35',
            f'-ModelContextProtocolPort={args.port+10+len(jobs)}', f'-abslog={log}',
@@ -54,7 +59,8 @@ try:
                  f'-port={args.port}', '-FFAProbe', *([] if args.solo else ['-FFAWithPeer']))
     if not args.solo:
         wait(host, 'PRYORS_ALPHA kit player=')
-        guest = start('guest', f'127.0.0.1:{args.port}?PryorsName=GuestFFA')
+        guest = start('guest', f'127.0.0.1:{args.port}?PryorsName=GuestFFA',
+                      *(['-FFAScores'] if args.scores else []))
         wait(guest, 'Welcomed by server')
     result = wait(host, 'PRYORS_FFA_TEST winner PASS')
     for line in result.splitlines():
@@ -62,6 +68,14 @@ try:
             print(line)
     for check in ['yard', 'no_bypass', 'counter', 'walk', 'delay', 'repeat', 'vendor', 'drive', 'stock', 'sale', 'deposit', 'bag', 'outer_sale', 'fixtures', 'table_variety', 'single_reach', 'single_pickup', 'variety', 'locker_open', 'glass_open', 'table', 'split_payment', 'collect', 'cash_not_banked', 'winner']:
         assert f'PRYORS_FFA_TEST {check} PASS' in result, check
+    if args.scores:
+        for check in ['safe_open', 'one_stack', 'safe_card_drag_split', *(f'safe_input_{i}' for i in range(8))]:
+            assert f'PRYORS_FFA_TEST {check} PASS' in result, check
+        for line in wait(guest, 'FFA_SCORES PASS').splitlines():
+            if 'FFA_SCORES' in line:
+                print(line)
+        for name in ('safe', 'scores', 'released', 'map'):
+            assert (out / f'{name}.png').stat().st_size > 0, name
 finally:
     for proc, _ in reversed(jobs):
         if proc.poll() is None:

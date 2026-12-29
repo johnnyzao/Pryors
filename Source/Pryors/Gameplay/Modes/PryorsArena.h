@@ -7,6 +7,7 @@ class APryorsGameMode;
 
 namespace PryorsArena
 {
+    constexpr int32 BuyerPriceList=1;
     enum EAction : int32 { Kit, Drive, Walk, Repeat, Vendor, Collect, Sell, Deposit, None };
     void StartRefills(UWorld& World);
     int32 BuyerAt(const APryorsCharacter& Runner);

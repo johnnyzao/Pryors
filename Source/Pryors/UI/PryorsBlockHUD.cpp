@@ -1,7 +1,6 @@
 #include "Misc/NetworkVersion.h"
 #include "PryorsArena.h"
 #include "PryorsFFACash.h"
-#include "PryorsFieldGrid.h"
 #include "PryorsAlpha.h"
 #include "PryorsText.h"
 #include "PryorsBlock.h"
@@ -19,6 +18,90 @@
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
 #include "Engine/World.h"
+
+namespace
+{
+    using namespace PryorsHUDCanvas;
+
+    void DrawArenaScores(const FHUDText& B,const APryorsGameState& GS,const APryorsPlayerState& Local,float W,float H)
+    {
+        TArray<const APryorsPlayerState*> Players;
+        for (const APlayerState* Entry:GS.PlayerArray)
+            if (const auto* State=Cast<APryorsPlayerState>(Entry); State && !State->IsInactive() && !State->IsABot())
+                Players.Add(State);
+        Players.Sort([](const APryorsPlayerState& A,const APryorsPlayerState& Other)
+        {
+            if (A.ArenaDeposited!=Other.ArenaDeposited) return A.ArenaDeposited>Other.ArenaDeposited;
+            return A.GetPlayerId()<Other.GetPlayerId();
+        });
+        const int32 Rank=Players.IndexOfByKey(&Local)+1;
+        if (!Rank) return;
+
+        const FHUDPen UI{{B}};
+        const float Width=FMath::Min(W*.90f,H*1.38f);
+        const float Unit=Width/1380.f;
+        const float X=W*.95f-Width;
+        const float Row=62.4f*Unit,Header=47.4f*Unit,Pad=39.f*Unit;
+        const float TableHeight=Header+Row*Players.Num();
+        const float Height=FMath::Max(420.f*Unit,2*Pad+TableHeight),Top=(H-Height)*.5f;
+        const float Side=X+Width*.77f,Left=X+Pad,Span=Side-Left-Pad;
+        const auto Column=[&](float Fraction){return Left+Span*Fraction;};
+        const auto Line=Paper.CopyWithNewOpacity(.18f);
+        UI.Box(X,Top,Width,Height,Paint(0x111113,.81f));
+        UI.Box(Side,Top,Width*.23f,Height,Paper.CopyWithNewOpacity(.035f));
+        const float TitleX=Side+36.4f*Unit,Mid=H*.5f;
+        UI.Say(TEXT("Free for all"),TitleX,Mid-85*Unit,44.2f*Unit,Paper,Width*.18f,0,0,PryorsType::EFace::Name);
+        UI.Label(FString::Printf(TEXT("#%d"),Rank),TitleX,Mid,122.2f*Unit,Paper,Width*.18f);
+        UI.Label(TEXT("Your rank"),TitleX,Mid+86*Unit,20.5f*Unit,Faint,Width*.18f);
+        PryorsPrompt::Held(UI,TitleX,Top+Height-Pad-12*Unit,PryorsKeys::Name(EPryorsAction::Scores),PryorsText::Show(TEXT("Close")),true);
+
+        const float Start=Mid-TableHeight*.5f;
+        UI.Box(Left,Start,Span,1,Paper.CopyWithNewOpacity(.39f));
+        UI.Box(Left,Start+Header,Span,1,Paper.CopyWithNewOpacity(.39f));
+        const auto Cell=[&](const FString& Value,float At,float Y,float Size,float Limit,FLinearColor Color=Paper)
+        {
+            UI.Say(Value,Column(At),Y,Size*Unit,Color,Limit*Span,2);
+        };
+        const float Head=Start+Header*.5f;
+        UI.Label(TEXT("#"),Column(.027f),Head,20*Unit,Faint);
+        UI.Label(TEXT("Player"),Column(.094f),Head,20*Unit,Faint);
+        Cell(TEXT("Kills"),.43f,Head,20,.09f,Faint);
+        Cell(TEXT("Deaths"),.525f,Head,20,.09f,Faint);
+        Cell(TEXT("K/D"),.62f,Head,20,.09f,Faint);
+        Cell(TEXT("Deposited"),.81f,Head,20,.17f);
+        const float Arrow=Column(.824f);
+        UI.Line(Arrow,Head-6*Unit,Arrow,Head+6*Unit,Paper,1);
+        UI.Line(Arrow-4*Unit,Head+2*Unit,Arrow,Head+6*Unit,Paper,1);
+        UI.Line(Arrow+4*Unit,Head+2*Unit,Arrow,Head+6*Unit,Paper,1);
+        Cell(TEXT("Ping"),.972f,Head,20,.11f,Faint);
+
+        const int32 Lead=Players[0]->ArenaDeposited;
+        for (int32 I=0;I<Players.Num();++I)
+        {
+            const auto& State=*Players[I];
+            const bool Mine=&State==&Local;
+            const float Y=Start+Header+I*Row,Center=Y+Row*.5f;
+            if (Mine)
+            {
+                UI.Box(Left,Y,Span,Row,Paper.CopyWithNewOpacity(.10f));
+                UI.Box(Left,Y,5*Unit,Row,Paper);
+            }
+            UI.Box(Left,Y+Row,Span,1,Line);
+            UI.Label(FString::FromInt(I+1),Column(.027f),Center,26*Unit,Mine ? Paper : Faint);
+            UI.DrawLabel(State.GetPlayerName(),Column(.094f),Center,26*Unit,Paper,Span*(Mine ? .18f : .23f),
+                0,PryorsType::EFace::Label,0,FLinearColor::Transparent,false);
+            if (Mine) UI.Label(TEXT("You"),Column(.286f),Center,17*Unit,Faint,Span*.045f);
+            Cell(FString::FromInt(State.ArenaKills),.43f,Center,26,.09f);
+            Cell(FString::FromInt(State.ArenaDeaths),.525f,Center,26,.09f);
+            Cell(FString::Printf(TEXT("%.2f"),float(State.ArenaKills)/FMath::Max(1,State.ArenaDeaths)),.62f,Center,26,.09f);
+            const float Bar=Span*.216f*State.ArenaDeposited/FMath::Max(1,Lead);
+            UI.Box(Column(.87f)-Bar,Y,Bar,Row,Paper.CopyWithNewOpacity(.094f));
+            const FString Amount=FText::AsNumber(State.ArenaDeposited).ToString().Replace(TEXT(","),TEXT(" "));
+            Cell(TEXT("$")+Amount,.84f,Center,31,.19f);
+            Cell(FString::Printf(TEXT("%.0f ms"),State.GetPingInMilliseconds()),.972f,Center,26,.11f,Mine ? Paper : Faint);
+        }
+    }
+}
 
 void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& PC,const APryorsCharacter& P,
                       const APryorsGameState& GS,float W,float H) const
@@ -57,7 +140,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
             return;
         }
         if (PC.SettingsOpen() || PC.FieldOpen() || P.Out()) return;
-        if (PC.MapOpen() || PryorsKeys::Down(&PC,EPryorsAction::Scores))
+        if (PC.MapOpen())
         {
             const FHUDShapes UI{{{B.HUD,B.Canvas,B.Scale},B.MapAtlas}};
             const FPryorsChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true,false,true,P.GetWorld());
@@ -84,6 +167,11 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
             else Arrow(Chart.Project(P.GetActorLocation()));
             return;
         }
+        if (PryorsKeys::Down(&PC,EPryorsAction::Scores))
+        {
+            DrawArenaScores(B,GS,*PS,W,H);
+            return;
+        }
         const FVector Lift(0,0,125);
         const auto Focus=PryorsArena::Near(P);
         if (Focus==PryorsArena::Kit) PryorsPrompt::Action(B,PC,PryorsFFAScene::Counter+Lift,TEXT("Combat kits"));
@@ -99,10 +187,6 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
                 PryorsText::Show(TEXT("Take cash"))+FString::Printf(TEXT("   /   $%d"),PryorsFFACash::Balance(*P.GetWorld(),Index)));
         }
         if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
-        Label(FString::Printf(TEXT("%s   %d     %s   %d / 1 000 000"),*PryorsText::Show(TEXT("Cash")),
-            PryorsFieldGrid::Units(PC.SeizablePack(),PryorsFieldGrid::Cash),*PryorsText::Show(TEXT("Safe")),P.ArenaBank),24,160,15,Light,420);
-        const float Ratio=float(P.KOs)/FMath::Max(1,P.ArenaDeaths);
-        Label(FString::Printf(TEXT("FFA   %d / %d    K/D %.2f"),P.KOs,P.ArenaDeaths,Ratio),24,110,16,Light,280);
         if (P.GetWorld()->GetNetMode()==NM_ListenServer && GS.PlayerArray.Num()==1)
         {
             const auto& Addresses=PryorsAlpha::HostAddresses();

@@ -108,6 +108,9 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## Match HUD
 
+- **FFA, approved 29 December 2026.** Hold the scoreboard key (Tab by default) for proposal 05 from the FFA study, with the personal rank panel moved to the right of the table and the whole sheet aligned to the right margin as in 02. Show position, player, kills, deaths, K/D, deposited cash and ping. Rank by deposits. Carried cash stays private. M keeps the map.
+- **FFA safe, approved 29 December 2026.** Use opens proposal 04. Keep the field inventory on the left and the opening safe with its balance on the right. Use the regular inventory shortcuts, including the item card, split, drag and held fast transfer. Only cash goes in. No withdrawals or automatic deposit on opening.
+
 - **Porto match map, Paper II, approved 28 December 2026.** On M, use the [second sheet](Reference/PaperII.png) from the Paper comparison. Keep the lightly folded bone paper, dark buildings, pale streets, black site silhouettes, dry ink selection, district names and bridge. Reveal street names on zoom and show the tool and alarm on hover. The city minimap and travel map are separate.
 - **City HUD · Focus (05).** During free exploration, leave the minimap column clear. Show an active task and distance once under the map. No permanent role, location, balance or capacity readouts. Keep the compass, health, armour and hotbar. Reference: `output/hud-five/index.html`, proposal 5.
 - **Wanted · Eye (03), approved 28 December 2026.** On the Focus HUD, show one eye beside health when wanted. The eye opens wider for Most Wanted. In Normal, hide it completely. Keep the health number and bars clear. No persistent label, duplicate exclamation mark, stars or progress bar. The reference is proposal 3 in `output/hud-wanted/index.html`. Hide the eye at zero points, show Wanted at 1–9 and open it wider at 10.

@@ -2,6 +2,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsArena.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
@@ -195,7 +196,10 @@ static constexpr double FieldPulseSeconds=.55;
 
 void APryorsPlayerController::ClientFieldResult_Implementation(int32 Request,int32 ItemId,bool bAccepted)
 {
-    if (Request==FieldRequest && FieldOpen()) PulseFieldItem(ItemId,bAccepted);
+    if (Request!=FieldRequest || !FieldOpen()) return;
+    if (bAccepted && FieldLocalMode==Mode(EMode::ArenaSafe) && !FieldCard)
+        FieldSelected=ItemId;
+    PulseFieldItem(ItemId,bAccepted);
 }
 
 void APryorsPlayerController::PulseFieldItem(int32 ItemId,bool bAccepted)
@@ -356,7 +360,18 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));
     for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item,GetWorld()));
     V.PouchSpaces=FieldPouchSpaces();
-    if (V.Mode!=EMode::Player)
+    if (V.Mode==EMode::ArenaSafe)
+    {
+        V.SafeAge=float(PulseNow-FieldOpenedAt);
+        V.SafeBalance=Runner ? Runner->ArenaBank : 0;
+        for (const auto& Stack:FieldPack)
+        {
+            if (Stack.Kind!=Cash || Stack.bPersonal) continue;
+            V.SafeCash+=Stack.Count;
+            if (!V.SafeStack || Stack.Id==FieldSelected) V.SafeStack=Stack.Id;
+        }
+    }
+    else if (V.Mode!=EMode::Player)
         for (const auto& Item : FieldExternal) V.External.Add(Card(Item,GetWorld()));
     V.bTakingAll=bFieldTakeAll;
     if (V.Mode==EMode::Loot)
@@ -446,14 +461,15 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         V.Selected=Selected->Id;
         V.bSelectedEquippable=IsWeapon(Selected->Kind) || IsVest(Selected->Kind) || IsPouch(Selected->Kind);
         V.bSelectedBound=FieldShortcuts.Contains(Selected->Id);
-        if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : InSource ? TEXT("Take") : TEXT("Store");
+        if (V.Mode==EMode::ArenaSafe && InPack && Selected->Kind==Cash && !Selected->bPersonal) V.PrimaryAction=TEXT("Deposit");
+        else if (V.Mode==EMode::Loot) V.PrimaryAction=InPack ? TEXT("Return") : InSource ? TEXT("Take") : TEXT("Store");
         else if (V.Mode==EMode::Vehicle) V.PrimaryAction=InPack ? TEXT("Load") : InSource ? TEXT("Remove") : TEXT("Store");
         else if (Equipped) V.PrimaryAction=TEXT("Store");
         else if (V.bSelectedEquippable) V.PrimaryAction=TEXT("Equip");
         else if (IsUtility(Selected->Kind) || PryorsTrade::TrialKit(Selected->Kind)) V.PrimaryAction=TEXT("Use##item");
         else if (Selected->Kind>=PryorsTrade::FirstStock && Selected->Kind<PryorsTrade::Count &&
             Selected->Kind!=PryorsTrade::RepairKit) V.PrimaryAction=TEXT("Use##item");
-        if (V.Mode==EMode::Player && Selected->Kind!=Case &&
+        if ((V.Mode==EMode::Player || V.Mode==EMode::ArenaSafe) && Selected->Kind!=Case &&
             (V.bSelectedBound || ((!IsWeapon(Selected->Kind) || Equipped) && FreeShortcut(FieldShortcuts,Selected->Kind)!=INDEX_NONE)))
             V.SecondaryAction=V.bSelectedBound ? TEXT("Remove shortcut") : TEXT("Create shortcut");
         if (FieldCard==Selected->Id)
@@ -500,7 +516,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             FItem& Kept=V.Pack[I];
             const auto* Item=Find(FieldPack,Kept.Id);
             Kept.Price=Item ? FencePrice(*Item,Point) : 0;
-            Kept.bBonus=Item && Kept.Price>FencePrice(*Item,INDEX_NONE);
+            Kept.bBonus=Point==0 && Item && Kept.Price>FencePrice(*Item,INDEX_NONE);
             if (Kept.Price<=0) continue;
             const int32 Index=FenceSelection.IndexOfByKey(Kept.Id);
             if (Index==INDEX_NONE || (FenceCounts.IsValidIndex(Index) && FenceCounts[Index]>Kept.Count))
@@ -513,7 +529,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             if (FenceCounts.IsValidIndex(Index)) Offered.Count=FenceCounts[Index];
             Offered.Price=FencePrice(*Item,Point,Offered.Count);
             V.FenceQuote+=Offered.Price;
-            V.FenceBonus+=Offered.Price-FencePrice(*Item,INDEX_NONE,Offered.Count);
+            if (Point==0) V.FenceBonus+=Offered.Price-FencePrice(*Item,INDEX_NONE,Offered.Count);
             Layout.Add(*Item);
             V.External.Add(Offered);
             Kept.Count-=Offered.Count;
@@ -544,7 +560,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 Lot.Count=Offered;
                 const int32 Value=FencePrice(Lot,Point);
                 V.FenceQuote+=Value;
-                V.FenceBonus+=Value-FencePrice(Lot);
+                if (Point==0) V.FenceBonus+=Value-FencePrice(Lot);
                 // Placement needs a positive grid ID even for the worn backpack.
                 if (Lot.Id<0) Lot.Id=MAX_int32-1;
                 Placed=Insert(Layout,Lot,INDEX_NONE,V.PackCells);
@@ -692,6 +708,11 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
                 return Found;
             };
             V.PackDrop=Places(EZone::Pack,FieldPack,MAX_uint64,V.PackCells);
+            if (V.Mode==EMode::ArenaSafe)
+            {
+                if (Target.Zone==EZone::External) V.bCanDrop=From==&FieldPack && Item->Kind==Cash && !Item->bPersonal;
+                return V;
+            }
             if (bSource) V.ExternalDrop=Places(EZone::External,FieldExternal,V.ExternalMask,Capacity);
             for (int32 At=0;At<=PouchMount;++At) if (Mounts(At)) V.MountDrop|=1u<<At;
             for (int32 At=0;At<V.PouchSpaces;++At) if (Pouches(At)) V.PouchDrop|=1u<<At;
@@ -773,7 +794,7 @@ void APryorsPlayerController::FieldButton(int32 Action)
         else PulseFieldItem(FieldSelected,false);
         return;
     }
-    if (FieldLocalMode!=Mode(EMode::Player))
+    if (FieldLocalMode==Mode(EMode::ArenaSafe) ? Item->Kind==Cash : FieldLocalMode!=Mode(EMode::Player))
     {
         TransferCue(this);
         ServerFieldMove(FieldRequest,FieldSelected,Zone(InPack ? EZone::External : EZone::Pack),INDEX_NONE);
@@ -937,7 +958,7 @@ void APryorsPlayerController::OfferFieldItem(int32 Id,int32 Units)
 {
     const auto StockItems=FenceStock();
     const auto* Item=Find(StockItems,Id);
-    if (!Item || FencePrice(*Item)<=0) return;
+    if (!Item || FencePrice(*Item,PryorsArena::Active(GetWorld()) ? PryorsArena::BuyerPriceList : INDEX_NONE)<=0) return;
     // A whole-stack request may omit the parallel quantities.
     if (FenceCounts.IsEmpty())
         for (int32 SelectedId : FenceSelection)
@@ -1054,6 +1075,12 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
     {
         // Let Enhanced Input process movement and jump normally. Check after dispatch
         // so Use and Jump in either order cannot reopen the source on the same frame.
+        if (FieldLocalMode==Mode(EMode::ArenaSafe))
+        {
+            const auto* Body=Cast<APryorsCharacter>(GetPawn());
+            if (!Body || PryorsArena::Near(*Body)!=PryorsArena::Deposit || PryorsKeys::Pressed(this,EPryorsAction::Jump))
+                CloseFieldInventory();
+        }
         if (FieldLocalMode==Mode(EMode::Loot))
         {
             const auto* Runner=Cast<APryorsCharacter>(GetPawn());
@@ -1280,6 +1307,11 @@ void APryorsPlayerController::FieldSweepTick()
         if (!Over.Id || Side!=FieldSweepFrom || FieldSwept.Contains(Over.Id)) continue;
         FieldSwept.Add(Over.Id);
         const bool bToPouch=FieldSweepTo==Zone(EZone::Pouch);
+        if (V.Mode==EMode::ArenaSafe)
+        {
+            const auto* Stack=Find(FieldPack,Over.Id);
+            if (!Stack || Stack->Kind!=Cash || Stack->bPersonal) continue;
+        }
         if (bToPouch)
         {
             const auto* Item=Find(FieldPack,Over.Id);
@@ -1345,7 +1377,13 @@ bool APryorsPlayerController::TryDirectLoot(APryorsCharacter& Runner,int32 Revis
 
 bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsCharacter& Runner)
 {
-    if (Args.Event==IE_Released && Args.Key==EKeys::LeftMouseButton) EndFieldSweep();
+    if (Args.Event==IE_Released && FieldSweepKey.IsValid() &&
+        (Args.Key==EKeys::LeftMouseButton || Args.Key==FieldSweepKey))
+    {
+        // A fast stroke can end between two ticks. Keep the final segment before ending it.
+        FieldSweepTick();
+        EndFieldSweep();
+    }
     if (Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key)) bHoldingLoot=false;
     if (bHoldingFurniture && Args.Event==IE_Released && PryorsKeys::Is(EPryorsAction::Use,Args.Key))
     {
@@ -1358,6 +1396,11 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     const FKey& Key=Args.Key;
     const bool Press=Args.Event==IE_Pressed || Args.Event==IE_DoubleClick;
     const bool Use=PryorsKeys::Is(EPryorsAction::Use,Key);
+    if (!FieldOpen() && Press && Use && PryorsArena::Near(Runner)==PryorsArena::Deposit)
+    {
+        RequestField(Mode(EMode::ArenaSafe));
+        return true;
+    }
     if (!FieldOpen() && Press && Use && State->Block && PryorsAlpha::Equips(GetWorld()) && !State->Block->bHome)
     {
         if (PryorsAlpha::ArrestTarget(Runner)) return false;
@@ -1483,7 +1526,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                                 FenceCounts.Add(Lot ? Lot->Count : 0);
                             }
                         for (const auto& Item:StockItems)
-                            if (IsValuable(Item.Kind) && FencePrice(Item)>0)
+                            if (IsValuable(Item.Kind) && FencePrice(Item,FencePoint(Runner))>0)
                             {
                                 const int32 Index=FenceSelection.IndexOfByKey(Item.Id);
                                 if (Index==INDEX_NONE) { FenceSelection.Add(Item.Id); FenceCounts.Add(Item.Count); }
@@ -1497,7 +1540,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                         FenceCounts.Reset();
                         if (View.bFenceCanAdd)
                             for (const auto& Item:StockItems)
-                                if (FencePrice(Item)>0)
+                                if (FencePrice(Item,FencePoint(Runner))>0)
                                 {
                                     FenceSelection.Add(Item.Id);
                                     FenceCounts.Add(Item.Count);
@@ -1667,6 +1710,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     }
     if (FieldOpen() && Press && Key==EKeys::Enter)
     {
+        if (FieldLocalMode==Mode(EMode::ArenaSafe) && !FieldCard) FieldSelected=FieldView().SafeStack;
         if (FieldSelected) { FieldButton(0); CloseFieldCard(); }
         else if (FieldLocalMode==Mode(EMode::Player))
         {
@@ -1873,7 +1917,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             DiscardFieldItem(Pressed);
             return true;
         }
-        const int32 Cell=TargetCell(Target,FieldGrabOffset);
+        const int32 Cell=V.Mode==EMode::ArenaSafe && Target.Zone==EZone::External ? 0 : TargetCell(Target,FieldGrabOffset);
         if (Cell>=0)
         {
             // A drop into another zone sounds like a click transfer; a move inside the same grid stays quiet.
@@ -1894,6 +1938,18 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     if (Pressed || Target.Id) return true;
     if (Target.Zone==EZone::Action)
     {
+        if (V.Mode==EMode::ArenaSafe)
+        {
+            if (Target.Cell==1) CloseFieldInventory();
+            else if (Target.Cell==2 && V.SafeStack) BeginFieldSplit(V.SafeStack);
+            else if (Target.Cell==0 && V.SafeStack)
+            {
+                FieldSelected=V.SafeStack;
+                FieldButton(0);
+                FieldSelected=0;
+            }
+            return true;
+        }
         // Footer buttons of inventory study 01: Take all (container footer) and Close (equipment footer).
         const auto* Box=Cast<APryorsFieldCache>(FieldSource.Get());
         if (Target.Cell==0 && (bFieldTakeAll || FieldQueue.Num()))

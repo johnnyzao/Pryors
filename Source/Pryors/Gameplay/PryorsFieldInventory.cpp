@@ -1,4 +1,5 @@
 #include "PryorsArena.h"
+#include "PryorsFFACash.h"
 #include "PryorsConnection.h"
 #include "PryorsHomeMode.h"
 #include "PryorsProgress.h"
@@ -707,6 +708,12 @@ APryorsCar* APryorsPlayerController::FieldNearbyBoot(APryorsCharacter& Runner)
 
 bool APryorsPlayerController::CanAccessFieldTarget(const APryorsCharacter& Runner) const
 {
+    if (FieldAuthorityMode==Mode(EMode::ArenaSafe))
+    {
+        const auto* Room=GetWorld()->GetGameState<APryorsGameState>();
+        return Room && Room->ArenaWinner.IsEmpty() && ArenaLife.CanFight() && !Runner.Out() && !Runner.Downed() &&
+            PryorsArena::Near(Runner)==PryorsArena::Deposit;
+    }
     if (const auto* Box=Cast<APryorsFieldCache>(FieldTarget.Get()))
     {
         if (Box->FurnitureIndex!=INDEX_NONE)
@@ -727,7 +734,7 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
 {
     AActor* Target=FieldTarget.Get();
     const bool bAccessible=!Runner.Out() && CanAccessFieldTarget(Runner);
-    if (Runner.Out() || (!bAccessible && FieldAuthorityMode==Mode(EMode::Loot)))
+    if (Runner.Out() || (!bAccessible && (FieldAuthorityMode==Mode(EMode::Loot) || FieldAuthorityMode==Mode(EMode::ArenaSafe))))
     {
         FieldAuthorityMode=0;
         FieldTarget.Reset();
@@ -776,6 +783,9 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
 int32 APryorsPlayerController::FencePoint(const APryorsCharacter& Runner) const
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (PryorsArena::Active(GetWorld()))
+        return State && State->ArenaWinner.IsEmpty() && PryorsArena::Near(Runner)==PryorsArena::Sell ?
+            PryorsArena::BuyerPriceList : INDEX_NONE;
     if (!State || !State->Block || State->Block->bHome || !PryorsAlpha::Equips(GetWorld())) return INDEX_NONE;
     const FVector Local=Runner.GetActorLocation()-FPryorsBlock::Origin;
     int32 Point=INDEX_NONE;
@@ -788,6 +798,7 @@ int32 APryorsPlayerController::FencePoint(const APryorsCharacter& Runner) const
 
 TArray<FPryorsFieldItem> APryorsPlayerController::FenceStock() const
 {
+    if (PryorsArena::Active(GetWorld())) return FieldPack;
     auto StockItems=FieldCarried();
     StockItems.Append(FieldEquipment);
     // The worn pack lives in the practice wallet. Its negative ID cannot alias a field item.
@@ -825,6 +836,25 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
         !bFieldReady || SaleStart>=0 || Quote<=0) return;
     const int32 Point=FencePoint(*Runner);
     if (Point==INDEX_NONE || FenceTotal(FenceStock(),Items,Point,Counts)!=Quote) return;
+    if (Point==PryorsArena::BuyerPriceList)
+    {
+        if (!ArenaLife.CanFight() || Runner->Out() ||
+            !PryorsFFACash::Credit(*GetWorld(),PryorsArena::BuyerAt(*Runner),Quote)) return;
+        // The quote above validated every ID and quantity against this pack.
+        for (auto& Item:FieldPack)
+        {
+            const int32 Index=Items.Find(Item.Id);
+            if (Index==INDEX_NONE) continue;
+            Item.Count-=Counts.IsEmpty() ? Item.Count : Counts[Index];
+            if (!Item.Count)
+                for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+        }
+        FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return Item.Count==0;});
+        FieldAuthorityMode=0;
+        ForceNetUpdate();
+        CityNotice(TEXT("Collect your cash from the table"));
+        return;
+    }
     auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get());
     if (!Post) return;
     if (Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
@@ -986,7 +1016,12 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
         ClientFieldAccess(Request,0);
         return;
     }
-    if (Wanted==Mode(EMode::Player))
+    if (Wanted==Mode(EMode::ArenaSafe))
+    {
+        FieldAuthorityMode=Wanted;
+        if (!CanAccessFieldTarget(*Runner)) FieldAuthorityMode=0;
+    }
+    else if (Wanted==Mode(EMode::Player))
     {
         if (auto* Post=Cast<APryorsPracticeCargo>(Target))
         {
@@ -1912,6 +1947,27 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const int32 LootCount=Item.Count;
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
+    if (FieldAuthorityMode==Mode(EMode::ArenaSafe) && Zone==EZone::External)
+    {
+        auto* Room=GetWorld()->GetGameState<APryorsGameState>();
+        if (!Room || Source!=&FieldPack || Item.Kind!=Cash || Item.bPersonal || Item.Count<=0 ||
+            Item.Count>CashStack || Runner->ArenaBank>MAX_int32-Item.Count || !CanAccessFieldTarget(*Runner)) return 0;
+        FieldPack.RemoveAll([ItemId](const FPryorsFieldItem& Stack){return Stack.Id==ItemId;});
+        for (int32& Key:FieldShortcuts) if (Key==ItemId) Key=0;
+        Runner->ArenaBank+=Item.Count;
+        Runner->ForceNetUpdate();
+        ForceNetUpdate();
+        if (Runner->ArenaBank>=1000000)
+        {
+            Room->ArenaWinner=PlayerState ? PlayerState->GetPlayerName() : FString();
+            if (Room->ArenaWinner.IsEmpty()) Room->ArenaWinner=TEXT("FFA");
+            Room->bPeaceful=true;
+            Room->ForceNetUpdate();
+            for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
+                It->GameHasEnded(It->GetPawn(),*It==this);
+        }
+        return ItemId;
+    }
     // Whatever really leaves the drawer shows the hand collecting it. The hotbar goes through the backpack move above.
     const bool bFromDrawer=Source==External && Zone!=EZone::External && Zone!=EZone::Hotbar && Searched;
     ON_SCOPE_EXIT

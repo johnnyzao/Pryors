@@ -817,11 +817,19 @@ def exercise_casings(probe, capture):
     print("PASS / each shot of the nine weapons drops a casing, which disappears by itself", flush=True)
 
 
+def open_transfer_box(probe):
+    opened = probe.tap("E")
+    assert opened["view"] == 2, opened
+    # Hidden items cannot be moved until the container finishes revealing them.
+    return probe.until(lambda s: s["view"] == 2 and not s["reels"] and s["external"] > 3,
+                       "transfer box contents revealed", 30)
+
+
 def exercise_fast_move(probe):
     probe.run("state", timeout=180)
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("fieldbox")
-    state = probe.tap("E")
+    state = open_transfer_box(probe)
     assert state["view"] == 2, state
     wide = state["source_wide"]
     assert wide > 0, state
@@ -863,7 +871,7 @@ def exercise_gestures(probe):
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("fieldbox")
     probe.run("largepack")
-    before = probe.tap("E")
+    before = open_transfer_box(probe)
     assert before["view"] == 2 and before["external"] > 3, before
 
     # The modifier alone moves nothing: the button has to be held too (see exercise_sweep).
@@ -912,7 +920,7 @@ def exercise_sweep(probe):
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("fieldbox")
     probe.run("largepack")
-    before = probe.tap("E")
+    before = open_transfer_box(probe)
     assert before["view"] == 2 and before["external"] > 3, before
     total = before["pack"] + before["external"]
 

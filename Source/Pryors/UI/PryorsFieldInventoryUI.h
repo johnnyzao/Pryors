@@ -29,7 +29,7 @@ namespace PryorsFieldInventoryUI
     }
 
     // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
-    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home, Fence };
+    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home, Fence, ArenaSafe };
     enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store, Card };
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
@@ -149,6 +149,8 @@ namespace PryorsFieldInventoryUI
         // While dragging: one bit for each cell, mount, space and key that takes the object.
         uint64 PackDrop=0, ExternalDrop=0;
         uint32 StoreDrop=0, MountDrop=0, PouchDrop=0, KeyDrop=0;
+        int32 SafeBalance=0,SafeCash=0,SafeStack=0;
+        float SafeAge=0;
         int32 Selected=0, Dragged=0, ActiveSlot=INDEX_NONE;
         // Objects waiting their turn in a sweep or in "Take all".
         TArray<int32> Queued;
