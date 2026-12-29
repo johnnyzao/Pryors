@@ -32,7 +32,9 @@ namespace PryorsVault
             bool Found=false;
             if (!Files.LoadRecord(R,Found)) return false;
             if (!Found) return true;
-            if (R.Kind==EKind::Conflict || R.Kind==EKind::Offer) return false;
+            if (R.Kind==EKind::Conflict) return false;
+            // An unanswered quote never authorizes payment or rollback of the current profile.
+            if (R.Kind==EKind::Offer) return Files.ArchiveOffer();
             // A quote is not a payment. An interrupted handoff after debit
             // needs explicit reconciliation, never an automatic second grant.
             if (R.Kind==EKind::Picks)
@@ -110,6 +112,7 @@ public:
     bool LoadRecord(PryorsVault::TRecord<FString>& Record,bool& Found) const;
     bool AddsReward(const FString& Before,const FString& After) const;
     bool Stage(const PryorsVault::TRecord<FString>& Record) const;
+    bool ArchiveOffer() const;
     bool Clear() const;
     bool Replace(const FString& Data) const;
     bool Locked() const { return Lock.IsValid(); }

@@ -9,7 +9,6 @@
 #include "PryorsHUDPen.h"
 #include "PryorsText.h"
 #include "PryorsVideo.h"
-#include "PryorsSlotArt.h"
 #include "PryorsAmmoCard.h"
 #include "PryorsAccessories.h"
 #include "PryorsPlayerState.h"
@@ -41,24 +40,6 @@ FPryorsAmmoCard FPryorsAmmoCard::For(const APryorsCharacter& Player,int32 Design
     if (const auto* PC=Cast<APryorsPlayerController>(Player.GetController()); PC && PC->FieldReady())
         Card.Reserve=PC->FieldReserve(Design);
     return Card;
-}
-
-void FPryorsAmmoCard::Draw(const PryorsHUDCanvas::FHUDText& Board,const FString& Name,float X,float Bottom,
-    float Width,bool Active,float Scale) const
-{
-    using namespace PryorsHUDCanvas;
-    const FHUDShapes B{Board};
-    const bool Wide=Width>=94*Scale;
-    const float Right=X+Width-(Wide ? 6 : 4)*Scale;
-    const float Mid=Bottom-12*Scale;
-    if (Wide) B.Say(Name,X+6*Scale,Mid,12*Scale,Active ? Paper : Faint,Width-62*Scale);
-    B.Say(FString::FromInt(Loaded),Right-25*Scale,Mid,17*Scale,Low() ? Alarm : Paper,22*Scale,2);
-    B.Say(FString::Printf(TEXT("/%d"),Behind()),Right,Mid+Scale,12*Scale,Faint,24*Scale,2);
-    if (Active && Reload>=0)
-    {
-        B.Box(X+2,Bottom-4*Scale,Width-4,3*Scale,Night);
-        B.Box(X+2,Bottom-4*Scale,(Width-4)*Reload,3*Scale,Sand);
-    }
 }
 
 namespace PryorsHUDCanvas
@@ -437,41 +418,6 @@ namespace PryorsHUDCanvas
         void Equipment(const FHUDShapes& B,const APryorsCharacter& P,const APryorsPlayerController& PC,
             const APryorsGameState& GS,float W,float H)
         {
-            const auto* PS=P.GetPlayerState<APryorsPlayerState>();
-            const bool Civil=GS.bCity && PS && PS->Profile==PryorsCity::Civil;
-            const bool Busy=P.HasCase();
-            const bool Tool=!P.Ride && Caldera::IsActive(P.Utility-1);
-            const float Y=H-78;
-            if (!Civil && GS.Block && !PC.FieldReady()) GS.Block->Shop.DrawGear(B,P);
-            else if (!Civil && !PC.FieldReady())
-            {
-                const int N=Tool ? 3 : 2;
-                for (int I=0;I<N;++I)
-                {
-                    const bool Active=!Busy && (Tool ? I==2 : I==int(P.bCompact));
-                    const float L=W-(I==0 ? 326 : I==1 ? 176 : 408);
-                    const float Width=I<2 ? 144.f : 76.f, Top=H-100;
-                    const int Id=I==0 ? P.PrimaryDesign : I==1 ? P.SidearmDesign : -1;
-                    const auto Color=Active ? Sand : Paper.CopyWithNewOpacity(Busy ? .48f : .85f);
-                    B.Panel(L,Top,Width,76,Night.CopyWithNewOpacity(Active ? .72f : .55f),5);
-                    if (Active)
-                    {
-                        B.Frame(L,Top,Width,76,Sand,2);
-                        B.Box(L,Top,32,4,Sand);
-                    }
-                    else B.Panel(L+2,Top+73,Width-4,2.5f,Paper.CopyWithNewOpacity(.27f),1.25f);
-                    const float U=L+Width*.5f,V=Top+28;
-                    PryorsSlotArt::ItemGlyph(Id,
-                        [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
-                        [&](float A,float D,float E,float F,float Size){B.Line(U+A,V+D,U+E,V+F,Color,Size);},
-                        [&](float A,float D,float R){B.Shape(U+A,V+D,R,false,Color);});
-                    if (I<2)
-                        FPryorsAmmoCard::For(P,Id).Draw(B,WeaponDesigns::Designs[Id].Name,L,Top+76,Width,Active,1.3f);
-                    else
-                        B.Say(Caldera::Label(P.Utility-1),
-                            U,Top+60,16,Color,Width-12,1);
-                }
-            }
             if (P.Ride)
             {
                 // Approved Driving HUD (01 · Arco Fino, 26 December 2026):
@@ -522,7 +468,7 @@ namespace PryorsHUDCanvas
             }
             else if (P.HasCase() || PC.bParcel || PC.bCard)
             {
-                const float LabelY=Y-50;
+                const float LabelY=H-128;
                 if (P.HasCase()) B.MapIcon(EMapIcon::Luggage,W-51,LabelY,22);
                 B.Say(P.HasCase() ? TEXT("Bag   ·   Deck  2 s") : PC.bParcel ? TEXT("Package") : TEXT("Keycard"),
                     W-72,LabelY,22,Sand,300,2);

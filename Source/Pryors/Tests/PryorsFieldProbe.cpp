@@ -344,6 +344,14 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     #include "PryorsWeaponTrials.inl"
     bool bOk=false;
     if (Verb==TEXT("state") && Parts.Num()==2) bOk=true;
+    else if (Verb==TEXT("hudknock") && Parts.Num()==2 && World->GetNetMode()==NM_Standalone &&
+        Controller.FieldReady() && Runner->OnFootNow())
+    {
+        const auto Before=FPryorsFieldProbeAccess::Keys(Controller);
+        World->GetAuthGameMode<APryorsGameMode>()->Fall(Runner);
+        bOk=Runner->Downed() && Controller.FieldReady() && !Before.IsEmpty() &&
+            Before==FPryorsFieldProbeAccess::Keys(Controller);
+    }
     else if (Verb==TEXT("reloadModel") && Parts.Num()==3 && World->GetNetMode()==NM_ListenServer)
     {
         const int32 Model=FCString::Atoi(*Parts[2]);

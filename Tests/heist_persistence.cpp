@@ -50,6 +50,13 @@ struct Storage
     {
         return Before==Sale && After==FirstNight;
     }
+    std::optional<Receipt> Archived;
+    bool ArchiveOffer()
+    {
+        if (!CanClear || !Record || Record->Kind!=EKind::Offer) return false;
+        Archived=Record;
+        return Clear();
+    }
     bool Clear()
     {
         if (!CanClear) return false;
@@ -106,7 +113,18 @@ static void Sales()
     Storage S;
     Visit V;
     assert(V.Open(S) && V.Apply(S,Sale,Quote) && S.Profile==Old && S.Writes==0);
-    assert(!Visit{}.Open(S)); // no speculative payment after a lost reply
+    Storage Interrupted=S;
+    Interrupted.CanClear=false;
+    assert(!Visit{}.Open(Interrupted) && Interrupted.Record && !Interrupted.Writes);
+    Interrupted.CanClear=true;
+    Interrupted.Profile=Bought;
+    ++Interrupted.Revision;
+    Visit Rejoined;
+    assert(Rejoined.Open(Interrupted) && Rejoined.Current==Bought && !Interrupted.Writes);
+    assert(!Interrupted.Record && Interrupted.Archived && Interrupted.Archived->After==Sale);
+    assert(Visit{}.Open(Interrupted) && !Interrupted.Writes);
+    Storage LostReply=S;
+    assert(Visit{}.Open(LostReply) && LostReply.Profile==Old && !LostReply.Writes);
     assert(V.Apply(S,Old,Cancel) && !S.Record && !S.Writes);
     assert(V.Apply(S,Sale,Quote));
     S.Writable=false;

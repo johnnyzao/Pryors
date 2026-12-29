@@ -11,6 +11,7 @@ import subprocess
 import tempfile
 import time
 import winreg
+import zlib
 
 from pryors_output import OUTPUT, capture_directory
 import journey_profile
@@ -1001,6 +1002,8 @@ def exercise_reveal(probe, capture):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--hud", choices=("porto", "marina", "testzone"),
+                        help="Check field startup, inventory and knock with an isolated profile")
     parser.add_argument("--journey", action="store_true", help="Use the separate saved profile and mask flow")
     parser.add_argument("--slot-feedback", action="store_true", help="Check inventory move feedback")
     parser.add_argument("--dose-bar", action="store_true", help="Check silent refusals and shortcut recovery")
@@ -1043,7 +1046,18 @@ def main():
         # The tagged FieldTestHouse used by the pouch, drag and stack tests is spawned in Bahia.
         testzone = args.fence or args.hands or args.dose_bar or args.pack_limits or args.shop or args.casings or args.testzone_death or args.delete_items or args.reload
         testzone = testzone or args.car_reload or args.reveal
-        if not testzone and args.journey:
+        if args.hud:
+            testzone = args.hud == "testzone"
+            if not testzone:
+                # The last visit ended with a quote and a newer profile on disk.
+                base = folder / "field.cmd.base"
+                pending = folder / "field.cmd.base.pending"
+                saved = b"1300,1,0,0"
+                base.write_bytes(saved)
+                body = "2|previous|1200,1,0,0|1650,1,0,0"
+                receipt = f"{body}|{zlib.crc32(body.encode('utf-32le'))}".encode()
+                pending.write_bytes(receipt)
+        elif not testzone and args.journey:
             journey_profile.seed(folder, "field", rifle=True, utility=True)
         command = [
             str(editor), str(ROOT / "Pryors.uproject"), TESTZONE if testzone else BAY, "-game", "-RenderOffscreen",
@@ -1057,6 +1071,8 @@ def main():
             f"-ModelContextProtocolPort={probe_port}", f"-UserDir={folder / 'user'}",
             f"-abslog={folder / 'field.log'}", f"-PryorsBayProbe={folder / 'field.cmd'}", "-PryorsFieldTest",
         ]
+        if args.hud == "marina":
+            command[2] = BAY.replace("PortoGaia", "Marina")
         if args.fence:
             command[command.index("-NoSound")] = "-AudioMixer"
             command.append("-SellerAudioTest")
@@ -1070,6 +1086,24 @@ def main():
         process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
         probe = Probe(process, folder)
         try:
+            if args.hud:
+                probe.run("state", timeout=180)
+                probe.until(lambda s: s["ready"] and not s["view"], "field startup", 30)
+                if not testzone:
+                    assert not pending.exists() and base.read_bytes() == saved
+                    assert [f.read_bytes() for f in folder.glob("field.cmd.base.quote-*")] == [receipt]
+                    probe.run("start")
+                time.sleep(2)
+                probe.screenshot(args.capture, args.hud + "-standing")
+                assert probe.tap("B")["view"] == 1
+                assert not probe.tap("Escape")["view"]
+                probe.run("hudknock")
+                time.sleep(1)
+                state = probe.run("state")
+                assert state["ready"] and not state["hp"] and not state["view"], state
+                probe.screenshot(args.capture, args.hud + "-knocked")
+                print("PASS / field HUD", args.hud)
+                return
             if not testzone and args.journey:
                 probe.run("state", timeout=180)
                 probe.until(lambda s: s["ready"], "profile ready", 30)

@@ -906,15 +906,19 @@ void APryorsHUD::DrawHUD()
             }
         }
     };
+    const auto DrawFieldHUD=[&](UTexture2D* Map,const FObjective& Target,bool ShowTrade)
+    {
+        DrawMatch(MatchBoard,Map,*P,*Menu,*GS,Target);
+        if (bCompassSounds) DrawSoundArcs(*P,W,H);
+        if (ShowTrade && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
+        PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+    };
     if (GS->Block && GS->Block->Shop.bLab)
     {
         const FObjective Target{P->GetActorLocation()};
         if (!bMap)
         {
-            DrawMatch(MatchBoard,nullptr,*P,*Menu,*GS,Target);
-            if (bCompassSounds) DrawSoundArcs(*P,W,H);
-            if (Lobby && !Menu->FieldOpen()) PryorsTrade::Draw(Board,*Menu,P,Width,Height);
-            if (Menu->FieldReady()) PryorsFieldInventoryUI::Draw(Board,Menu->FieldView(),Width,Height);
+            DrawFieldHUD(nullptr,Target,Lobby!=nullptr);
             if (Menu->FieldOpen()) return;
             // Beside the cash table the key takes the money.
             if (Menu->FieldReady() && !Menu->bCashNear && !bHacking) FurnitureCaption();
@@ -996,15 +1000,9 @@ void APryorsHUD::DrawHUD()
             else DrawChart(MatchBoard,Chart.Get(),*P,*Menu,*GS,Target,Team,false);
             return;
         }
-        DrawMatch(MatchBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
-        if (bCompassSounds) DrawSoundArcs(*P,W,H);
-        if (!User->FieldOpen()) PryorsTrade::Draw(Board,*User,P,Width,Height);
-        if (User->FieldReady())
-        {
-            PryorsFieldInventoryUI::Draw(Board,User->FieldView(),Width,Height);
-            if (User->FieldOpen()) return;
-            FurnitureCaption();
-        }
+        DrawFieldHUD(MiniChart.Get(),Target,true);
+        if (Menu->FieldOpen()) return;
+        if (Menu->FieldReady()) FurnitureCaption();
         if (Job!=Thief)
         {
             for (TActorIterator<APryorsCharacter> It(World);It;++It)

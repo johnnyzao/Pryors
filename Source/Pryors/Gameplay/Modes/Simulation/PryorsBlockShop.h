@@ -5,7 +5,6 @@
 class APryorsCharacter;
 class APryorsCar;
 class APryorsPlayerController;
-namespace PryorsHUDCanvas { struct FHUDShapes; }
 namespace PryorsStore { struct FPage; }
 
 // Owned by the standalone simulation, never by the profile or the shared city.
@@ -67,5 +66,4 @@ struct FPryorsBlockShop
     void OpenKits(APryorsPlayerController& PC);
     int32 LastKitHover=INDEX_NONE;
     void Page(const APryorsPlayerController& PC,PryorsStore::FPage& Out) const;
-    void DrawGear(const PryorsHUDCanvas::FHUDShapes& B,const APryorsCharacter& P) const;
 };

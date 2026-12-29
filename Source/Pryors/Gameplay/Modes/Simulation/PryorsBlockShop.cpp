@@ -11,7 +11,6 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
-#include "PryorsHUDShapes.h"
 #include "PryorsCity.h"
 #include "PryorsConnection.h"
 #include "../../../Commerce/PryorsPryorsBundle.h"
@@ -20,9 +19,7 @@
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
-#include "PryorsSlotArt.h"
 #include "PryorsStore.h"
-#include "PryorsAmmoCard.h"
 #include "PryorsShops.h"
 #include "PryorsText.h"
 #include "PryorsWeaponPrices.h"
@@ -784,34 +781,4 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         return FString(Buying && !Slots.Contains(I) ? TEXT("Buy") : TEXT("Equip"));
     };
     Out.Hints.Add({FString(TEXT("Esc")),TEXT("Close")});
-}
-
-void FPryorsBlockShop::DrawGear(const PryorsHUDCanvas::FHUDShapes& B,const APryorsCharacter& P) const
-{
-    using namespace PryorsDockStore;
-    using namespace PryorsHUDCanvas;
-    const float W=B.Canvas.SizeX/B.Scale,H=B.Canvas.SizeY/B.Scale;
-    if (P.Ride || P.HasCase() || P.Utility) return;
-    if (Slots.IsEmpty())
-    {
-        B.Say(TEXT("Empty hands"),W-72,H-93,24,Paper,260,2);
-        B.Say(bLab ? PryorsKeys::Name(EPryorsAction::Admin)+TEXT("   Equipment") : TEXT("Shop on the right, past the car"),W-72,H-63,18,Sand,320,2);
-        return;
-    }
-    for (int32 I=0;I<Slots.Num();++I)
-    {
-        const int32 Id=Slots[I];
-        const float X=W-26-144*(FMath::Min(5,Slots.Num()-5*(I/5))-I%5);
-        const float Y=H-96-(Slots.Num()>5 && I<5 ? 78 : 0);
-        const bool Active=Selected==Id;
-        const auto Color=Active ? Sand : Faint;
-        B.Box(X,Y,138,72,Night.CopyWithNewOpacity(Active ? .84f : .65f));
-        if (Active) B.Frame(X,Y,138,72,Sand,2);
-        const float U=X+69,V=Y+26;
-        PryorsSlotArt::ItemGlyph(Id,
-            [&](float A,float D,float E,float F){B.Box(U+A,V+D,E,F,Color);},
-            [&](float A,float D,float E,float F,float T){B.Line(U+A,V+D,U+E,V+F,Color,T);},
-            [&](float A,float D,float R){B.Shape(U+A,V+D,R,false,Color);});
-        FPryorsAmmoCard::For(P,Id).Draw(B,ItemName(Id),X,Y+72,138,Active,1.25f);
-    }
 }

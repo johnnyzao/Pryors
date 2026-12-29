@@ -799,8 +799,6 @@ The notices ELIMINATION, DOUBLE KILL, MULTI KILL, ULTRA KILL, FANTASTIC and UNBE
 | Para comprar mais peças, visita a loja à direita, depois do carro. | To buy more items, visit the shop on the right, past the car. |
 | Usa o rato ou as setas e Enter para comprar ou equipar. | Use the mouse, or arrows and Enter, to buy or equip. |
 | Seleciona uma peça com o rato ou com a sua tecla. | Select an item with the mouse or its key. |
-| Mãos vazias | Empty hands |
-| Loja à direita, depois do carro | Shop on the right, past the car |
 | Carros | Cars |
 | Loja | Shop |
 | Bots | Bots |

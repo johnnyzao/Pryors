@@ -181,6 +181,16 @@ bool FPryorsVaultSession::LoadRecord(FVaultRecord& Record,bool& Found) const
     return true;
 }
 
+bool FPryorsVaultSession::ArchiveOffer() const
+{
+    // Only Stage(.pending) can issue an offer. Never suppress a retry or a payment.
+    FString Stamp;
+    if (!VaultStamp(Path+TEXT(".retry"),Stamp) || Stamp!=TEXT("missing")) return false;
+    const FString Pending=Path+TEXT(".pending");
+    const FString Archive=Path+TEXT(".quote-")+FGuid::NewGuid().ToString();
+    return FPlatformFileManager::Get().GetPlatformFile().MoveFile(*Archive,*Pending);
+}
+
 bool FPryorsVaultSession::Stage(const FVaultRecord& Record) const
 {
     FString Data=FString::Printf(TEXT("%d|%s|%s|%s"),int32(Record.Kind),*Record.Revision,*Record.Before,*Record.After);

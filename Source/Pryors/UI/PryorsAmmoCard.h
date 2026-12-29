@@ -2,7 +2,6 @@
 #include "CoreMinimal.h"
 
 class APryorsCharacter;
-namespace PryorsHUDCanvas { struct FHUDText; }
 
 struct FPryorsAmmoCard
 {
@@ -15,6 +14,4 @@ struct FPryorsAmmoCard
     int32 Behind() const { return Reserve<0 ? Capacity : Reserve; }
 
     static FPryorsAmmoCard For(const APryorsCharacter& Player,int32 Design);
-    void Draw(const PryorsHUDCanvas::FHUDText& Board,const FString& Name,float X,float Bottom,
-        float Width,bool Active,float Scale=1.f) const;
 };

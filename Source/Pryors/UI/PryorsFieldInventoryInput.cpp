@@ -213,7 +213,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     V.PendingDelete=FieldPendingDelete;
     V.Queued=FieldQueue;
     V.Mode=static_cast<EMode>(FieldLocalMode);
-    if (!bFieldReady) return V;
+    if (!bFieldReady) return {};
     const auto* Runner=Cast<APryorsCharacter>(GetPawn());
     const double Age=GetWorld()->GetTimeSeconds()-InterruptedAt;
     if (InterruptedKind && Age>=0. && Age<.55)
