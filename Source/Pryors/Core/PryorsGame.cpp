@@ -138,7 +138,6 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsGameState,bCity);
     DOREPLIFETIME(APryorsGameState,bAlpha);
     DOREPLIFETIME(APryorsGameState,ArenaWinner);
-    DOREPLIFETIME(APryorsGameState,ArenaEmpty);
     DOREPLIFETIME(APryorsGameState,bPeaceful);
     DOREPLIFETIME(APryorsGameState,bLobby);
     DOREPLIFETIME(APryorsGameState,bSealBroken);
@@ -235,13 +234,11 @@ void APryorsGameState::BeginPlay()
     {
         PryorsFFAScene::Build(GetWorld());
         FTimerHandle GateTimer;
-        GetWorldTimerManager().SetTimer(GateTimer,FTimerDelegate::CreateWeakLambda(this,[this,Shown=0]() mutable
+        GetWorldTimerManager().SetTimer(GateTimer,FTimerDelegate::CreateWeakLambda(this,[this]
         {
             PryorsFFAScene::Tick(GetWorld());
-            for (int32 I=0;I<UE_ARRAY_COUNT(PryorsFFAScene::LootSpots);++I)
-                if ((Shown^ArenaEmpty)&(1<<I)) PryorsFFAScene::SetLootVisible(GetWorld(),I,!(ArenaEmpty&(1<<I)));
-            Shown=ArenaEmpty;
         }),.05f,true);
+        if (HasAuthority()) PryorsArena::StartRefills(*GetWorld());
     }
     else if (Block) PryorsBlockScene::Build(GetWorld(),FPryorsBlock::Origin,Block->Shop.bLab);
     else if (bCity)

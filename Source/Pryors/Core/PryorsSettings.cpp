@@ -800,7 +800,7 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                     if (RoomKit==INDEX_NONE) CityNotice(TEXT("Choose a kit first"),true);
                     else Desk.SetView(*this,FPryorsBlockShop::EView::Cars);
                     return true;
-                case PryorsArena::Loot:
+                case PryorsArena::Collect:
                 case PryorsArena::Sell:
                 case PryorsArena::Deposit:
                 case PryorsArena::Walk: ServerArena(PryorsArena::Near(*Runner),INDEX_NONE); return true;

@@ -16,6 +16,7 @@
 #include "PryorsTownLootRules.h"
 #include "PryorsDispensary.h"
 #include "PryorsTestTown.h"
+#include "PryorsArena.h"
 #include "PryorsMarket.h"
 #include "PryorsBlock.h"
 #include "Components/StaticMeshComponent.h"
@@ -39,6 +40,12 @@ namespace LootRules=PryorsLootReveal;
 // Only the pharmacy's glass cases and medicine cabinets expose their contents before opening.
 static bool PharmacyStock(const APryorsFieldCache& Cache)
 {
+    if (PryorsArena::Active(Cache.GetWorld()) && Cache.HeistSite<=-2)
+        return PryorsFFAScene::Fixtures().ContainsByPredicate([&Cache](const PryorsTestTown::FPiece& Piece)
+        {
+            return Piece.At.Equals(Cache.GetActorLocation(),1.) && (Piece.Stock==PryorsTestTown::EStock::Dispensary ||
+                Piece.Model==11 || Piece.Model==17);
+        });
     if (Cache.FurnitureIndex!=INDEX_NONE || !Cache.GetWorld() || Cache.GetWorld()->GetMapName()!=TEXT("TestZone")) return false;
     return PryorsDispensary::Inside(Cache.GetActorLocation()-FPryorsBlock::Origin);
 }
@@ -1042,6 +1049,26 @@ void APryorsFieldCache::OnRep_Shown()
                 TEXT("/Game/Pryors/Environments/Interiors/CornerMarket/SM_MarketBottle"),nullptr,LOAD_NoWarn|LOAD_Quiet);
         if (bThere && PryorsFieldGrid::IsGrocery(OnBoards[I].Kind))
             Object=APryorsMarket::ProductMesh(OnBoards[I].Kind);
+        if (bThere && PryorsFieldGrid::IsElectronicsGoods(OnBoards[I].Kind))
+        {
+            static const TCHAR* const Products[]={TEXT("headphones"),TEXT("receiver"),TEXT("speaker"),TEXT("tv")};
+            Object=LoadObject<UStaticMesh>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Environments/Electronics/SM_Product_%s"),
+                Products[OnBoards[I].Kind-PryorsFieldGrid::Headphones]));
+        }
+        if (bThere && !Object && PryorsArena::Active(GetWorld()))
+        {
+            const TCHAR* Asset=nullptr;
+            switch (OnBoards[I].Kind)
+            {
+            case PryorsTownLoot::Phone: Asset=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_phone"); break;
+            case PryorsTownLoot::Camera: Asset=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_camera"); break;
+            case PryorsTownLoot::Console: Asset=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_console"); break;
+            case PryorsTownLoot::Laptop: Asset=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_laptop"); break;
+            case PryorsTownLoot::Surgical: Asset=TEXT("/Game/Pryors/Equipment/MedicKit/SM_MedicKit_Closed"); break;
+            case PryorsTownLoot::Antibiotics: Asset=TEXT("/Game/Pryors/Equipment/Pills/SM_Pills"); break;
+            }
+            if (Asset) Object=LoadObject<UStaticMesh>(nullptr,Asset);
+        }
         if (bThere && !Object)
             Object=PryorsLootGesture::Model(OnBoards[I].Kind,OnBoards[I].bFull ? PryorsFieldGrid::CashStack : 1,ShownCentre(I));
         if (!Object)

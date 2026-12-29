@@ -1,8 +1,10 @@
 #pragma once
 
 #include "CoreMinimal.h"
+#include "PryorsTestTown.h"
 
 class UWorld;
+class APryorsFieldCache;
 
 namespace PryorsFFAScene
 {
@@ -14,11 +16,9 @@ namespace PryorsFFAScene
     inline const FVector ShopSpawn=CourtOffset+FVector(7800,-5000,0);
     inline const FVector Safe(8200,-6500,0);
     inline const FVector Buyers[]={{-10400,-2600,0},{10900,2700,0}};
-    // Market, pharmacy and electronics, first in the square and then on the outer streets.
-    inline const FVector LootSpots[]={
-        {-4200,3350,105},{-600,3450,105},{4200,3450,105},
-        {-9100,-7350,105},{7300,3800,105},{9100,-1650,105}
-    };
+    inline const FVector Markets[]={{-3300,5500,0},{-8200,-5500,0}};
+    inline const FVector Pharmacies[]={{300,5350,0},{8200,5500,0}};
+    inline const FVector Electronics[]={{3300,5250,0},{8200,0,0}};
     inline const FVector ArenaSpawns[]={
         {-10800,-7900,0},{-10600,1000,0},{-10500,7900,0},{-5600,1600,0},
         {0,7850,0},{10500,7900,0},{10800,800,0},{10800,-7900,0},
@@ -33,5 +33,7 @@ namespace PryorsFFAScene
 
     void Build(UWorld* World);
     void Tick(UWorld* World);
-    void SetLootVisible(UWorld* World,int32 Index,bool bVisible);
+    TConstArrayView<FVector> Buildings();
+    TConstArrayView<PryorsTestTown::FPiece> Fixtures();
+    void Refill(APryorsFieldCache& Cache);
 }

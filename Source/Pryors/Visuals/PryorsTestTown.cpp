@@ -1,8 +1,9 @@
 #include "PryorsTestTown.h"
 #include "PryorsFFAScene.h"
+#include "PryorsFieldCache.h"
+#include "PryorsGameMode.h"
 #include "PryorsCar.h"
 #include "GameFramework/Pawn.h"
-#include "PryorsFurnitureMeshes.h"
 #include "PryorsTownLootRules.h"
 #include "PryorsFieldGrid.h"
 #include "EngineUtils.h"
@@ -40,6 +41,8 @@
 #include "Misc/App.h"
 #include "PryorsText.h"
 #include "PryorsWeaponDesigns.h"
+
+namespace PryorsHeistAdmin { const TCHAR* PieceName(int32 Model); }
 
 namespace PryorsTestTownParts
 {
@@ -255,13 +258,22 @@ namespace PryorsTestTownParts
             if (*Known) { (*Known)->AddInstance(Base); return; }
             BuildingParts(Type,Base);
         }
-        void BuildingParts(const TCHAR* Type,const FTransform& Base)
+        void BuildingParts(const TCHAR* Type,const FTransform& Base,bool bOpen=false)
         {
             const FStringView Wanted(Type);
             for (const auto& Part : Blocks())
             {
                 if (Wanted!=Part.Type) continue;
-                const FTransform Where=FTransform(Part.Angle,Part.At,Part.Size/100.)*Base;
+                FVector Centre=Part.At,Size=Part.Size;
+                if (bOpen && Centre.Z<550)
+                {
+                    if (!Part.bSolid) continue;
+                    // The lower storey is a walkable room. Keep the original upper walls and roof.
+                    const double Top=Centre.Z+Size.Z*.5;
+                    Size.Z=Top-320;
+                    Centre.Z=320+Size.Z*.5;
+                }
+                const FTransform Where=FTransform(Part.Angle,Centre,Size/100.)*Base;
                 const double Large=FMath::Max3(Part.Size.X,Part.Size.Y,Part.Size.Z), Wide=FMath::Max(Part.Size.X,Part.Size.Y);
                 const bool bSmall=!Part.bSolid && Large<450;
                 const TCHAR* Mesh=Part.Shape==0 ? TEXT("/Engine/BasicShapes/Cube.Cube") :
@@ -273,6 +285,7 @@ namespace PryorsTestTownParts
             {
                 if (Wanted!=Part.Type) continue;
                 const FStringView Name(Part.Finish);
+                if (bOpen && Name.StartsWith(TEXTVIEW("Door"))) continue;
                 const bool bRoof=Name.StartsWith(TEXTVIEW("Rooftile")) || Name.StartsWith(TEXTVIEW("Clay"));
                 const float Reach=bRoof ? 0.f : Name.StartsWith(TEXTVIEW("Window")) ? 185.f : Name.StartsWith(TEXTVIEW("Door")) ? 125.f : 195.f;
                 CityPart(FString::Printf(TEXT("/Game/Pryors/Art/Foz/SM_Street_%s.SM_Street_%s"),Part.Finish,Part.Finish),

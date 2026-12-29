@@ -1,5 +1,6 @@
 #include "Misc/NetworkVersion.h"
 #include "PryorsArena.h"
+#include "PryorsFFACash.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsAlpha.h"
 #include "PryorsText.h"
@@ -55,40 +56,49 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
             Label(PryorsText::Show(TEXT("Winner"))+FString(TEXT("   "))+GS.ArenaWinner,Mid,H*.3f,30,Light,W*.8f,true);
             return;
         }
-        if (PC.SettingsOpen() || PC.MapOpen() || PC.FieldOpen() || P.Out()) return;
+        if (PC.SettingsOpen() || PC.FieldOpen() || P.Out()) return;
+        if (PC.MapOpen() || PryorsKeys::Down(&PC,EPryorsAction::Scores))
+        {
+            const FHUDShapes UI{{{B.HUD,B.Canvas,B.Scale},B.MapAtlas}};
+            const FPryorsChart Chart(B.Canvas.SizeX,B.Canvas.SizeY,true,false,true,P.GetWorld());
+            UI.Panel(Chart.L-22,Chart.T-22,Chart.W+44,Chart.H+44,Paint(0x101010,.97f),12);
+            UI.Frame(Chart.L,Chart.T,Chart.W,Chart.H,Faint,1);
+            for (const FVector& House:PryorsFFAScene::Buildings())
+            {
+                const auto Pt=Chart.Project(House);
+                UI.Box(Pt.X-8,Pt.Y-6,16,12,Faint);
+            }
+            const auto Mark=[&](FVector Point,const TCHAR* Caption,bool Below=false)
+            {
+                const auto Pt=Chart.Project(Point);
+                UI.Shape(Pt.X,Pt.Y,4,false,Paper);
+                Label(PryorsText::Show(Caption),Pt.X,Pt.Y+(Below ? 10 : -23),14,Light,88,true);
+            };
+            for (const auto& Point:PryorsFFAScene::Markets) Mark(Point,TEXT("Market"));
+            for (const auto& Point:PryorsFFAScene::Electronics) Mark(Point,TEXT("Electronics"));
+            for (const auto& Point:PryorsFFAScene::Pharmacies) Mark(Point,TEXT("Pharmacy"),true);
+            for (const auto& Point:PryorsFFAScene::Buyers) Mark(Point,TEXT("Buyer"));
+            Mark(PryorsFFAScene::Safe,TEXT("Safe"),true);
+            if (PryorsFFAScene::IsSafe(P.GetActorLocation()))
+                Label(PryorsText::Show(TEXT("Combat kits")),Mid,Chart.T+Chart.H+5,14,Light,200,true);
+            else Arrow(Chart.Project(P.GetActorLocation()));
+            return;
+        }
         const FVector Lift(0,0,125);
         const auto Focus=PryorsArena::Near(P);
-        if (PryorsFFAScene::IsSafe(P.GetActorLocation()))
+        if (Focus==PryorsArena::Kit) PryorsPrompt::Action(B,PC,PryorsFFAScene::Counter+Lift,TEXT("Combat kits"));
+        if (Focus==PryorsArena::Drive) PryorsPrompt::Action(B,PC,PryorsFFAScene::Car+Lift,TEXT("Choose car"));
+        if (Focus==PryorsArena::Walk) PryorsPrompt::Action(B,PC,PryorsFFAScene::Exit+Lift,TEXT("Enter on foot"));
+        if (Focus==PryorsArena::Deposit) PryorsPrompt::Action(B,PC,PryorsFFAScene::Safe+Lift,TEXT("Deposit cash"));
+        if (Focus==PryorsArena::Sell)
+            PryorsPrompt::Action(B,PC,PryorsFFAScene::Buyers[PryorsArena::BuyerAt(P)]+Lift,TEXT("Sell loot"));
+        if (Focus==PryorsArena::Collect)
         {
-            const FVector Points[]={PryorsFFAScene::Counter,PryorsFFAScene::Car,PryorsFFAScene::Exit};
-            const TCHAR* Names[]={TEXT("Combat kits"),TEXT("Choose car"),TEXT("Enter on foot")};
-            for (int32 I=0;I<3;++I)
-            {
-                if (I==Focus) PryorsPrompt::Action(B,PC,Points[I]+Lift,Names[I]);
-                else
-                {
-                    FVector2D At;
-                    if (PC.ProjectWorldLocationToScreen(Points[I]+Lift,At,true))
-                        Label(PryorsText::Show(Names[I]),At.X/B.Scale,At.Y/B.Scale,15,Light,220,true);
-                }
-            }
+            const int32 Index=PryorsFFACash::Nearby(P);
+            PryorsPrompt::Action(B,PC,PryorsFFACash::Point(Index)+FVector(0,0,40),
+                PryorsText::Show(TEXT("Take cash"))+FString::Printf(TEXT("   /   $%d"),PryorsFFACash::Balance(*P.GetWorld(),Index)));
         }
-        else
-        {
-            auto Target=[&](FVector Point,const TCHAR* Name,const TCHAR* Action,bool Near)
-            {
-                if (Near) { PryorsPrompt::Action(B,PC,Point,Action); return; }
-                FVector2D At;
-                const int32 M=FMath::RoundToInt(FVector::Dist2D(Point,P.GetActorLocation())*.01);
-                if (PC.ProjectWorldLocationToScreen(Point,At,true))
-                    Label(FString::Printf(TEXT("%s   %d m"),*PryorsText::Show(Name),M),At.X/B.Scale,At.Y/B.Scale,14,Light,200,true);
-            };
-            Target(PryorsFFAScene::Safe+Lift,TEXT("Safe"),TEXT("Deposit cash"),Focus==PryorsArena::Deposit);
-            for (const FVector& Buyer:PryorsFFAScene::Buyers)
-                Target(Buyer+Lift,TEXT("Buyer"),TEXT("Sell goods"),Focus==PryorsArena::Sell && FVector::Dist2D(Buyer,P.GetActorLocation())<230);
-            if (const int32 I=PryorsArena::Spot(P); Focus==PryorsArena::Loot && I!=INDEX_NONE)
-                PryorsPrompt::Action(B,PC,PryorsFFAScene::LootSpots[I]+FVector(0,0,45),TEXT("Take goods"));
-        }
+        if (Now<PC.MessageUntil) PryorsPrompt::Notice(B,PC);
         Label(FString::Printf(TEXT("%s   %d     %s   %d / 1 000 000"),*PryorsText::Show(TEXT("Cash")),
             PryorsFieldGrid::Units(PC.SeizablePack(),PryorsFieldGrid::Cash),*PryorsText::Show(TEXT("Safe")),P.ArenaBank),24,160,15,Light,420);
         const float Ratio=float(P.KOs)/FMath::Max(1,P.ArenaDeaths);

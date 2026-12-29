@@ -914,7 +914,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 {
     if (!HasAuthority() || !Bay(GetWorld())) return;
     // My Base has no selling points.
-    if (bFieldReady && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) PryorsPracticeCargo::Tick(*this,Runner);
+    if (bFieldReady && !PryorsArena::Active(GetWorld()) && PryorsAlpha::Equips(GetWorld()) && !GetWorld()->GetAuthGameMode<APryorsHomeMode>()) PryorsPracticeCargo::Tick(*this,Runner);
     if (!bHasBase && !PryorsAlpha::Active(GetWorld()) && !APryorsGameState::Peaceful(GetWorld()) &&
         !(AdminMode() && GetWorld()->GetGameState<APryorsGameState>()->Block)) return;
     if (!bFieldReady) BeginField(Runner);

@@ -57,6 +57,14 @@ namespace CashDeskSim
         const FVector Shift(Random.FRandRange(-.1f,.1f),Random.FRandRange(-.12f,.12f),0);
         Mesh.AddInstance(FTransform(FRotator(0,(Index%2 ? 270. : 90.)+Random.FRandRange(-.8f,.8f),0),Slot(Index)+Shift));
     }
+    void Draw(UInstancedStaticMeshComponent& Bricks,UInstancedStaticMeshComponent& Notes,const Layout& Stock)
+    {
+        Bricks.ClearInstances();
+        Notes.ClearInstances();
+        for (int32 I=0;I<=Slots;++I)
+            if (Stock.Whole(I)) AddBrick(Bricks,I);
+            else Add(Notes,Stock.Worth(I),I,Slot(I));
+    }
 }
 
 int32 APryorsPlayerController::PocketCash() const
@@ -308,11 +316,7 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
     }
     if (bCashDirty)
     {
-        CashPile->ClearInstances();
-        CashLoose->ClearInstances();
-        for (int32 I=0;I<=Slots;++I)
-            if (CashLayout.Whole(I)) AddBrick(*CashPile,I);
-            else Add(*CashLoose,CashLayout.Worth(I),I,Slot(I));
+        Draw(*CashPile,*CashLoose,CashLayout);
         bCashDirty=false;
         UE_LOG(LogTemp,Verbose,TEXT("CASH_DESK table=%d stacks=%d loose=%d"),CashBalance,CashPile->GetInstanceCount(),CashLoose->GetInstanceCount());
     }

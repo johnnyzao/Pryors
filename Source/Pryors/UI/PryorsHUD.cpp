@@ -649,7 +649,7 @@ void APryorsHUD::DrawHUD()
             const double Start=Now-(Time-GS->HoldStart)*.001;
             Progress(TEXT("Boarding"),Start,Start+HoldSeconds,Sand);
         }
-        if (!Home && PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
+        if (!Home && !PryorsArena::Active(World) && PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
         {
             const FVector Counter=FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset;
             FVector CargoAt;

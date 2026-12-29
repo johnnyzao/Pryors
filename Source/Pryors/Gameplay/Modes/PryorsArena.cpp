@@ -8,6 +8,10 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsGameMode.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsTownLootRules.h"
+#include "PryorsFieldCache.h"
+#include "PryorsValuables.h"
+#include "PryorsFFACash.h"
 #include "GameFramework/PlayerState.h"
 #include "PryorsGameState.h"
 #include "EngineUtils.h"
@@ -28,12 +32,41 @@ bool PryorsArena::Protected(const APryorsCharacter& Runner)
         PryorsFFAScene::IsSafe(Runner.GetActorLocation());
 }
 
-int32 PryorsArena::Spot(const APryorsCharacter& Runner)
+void PryorsArena::StartRefills(UWorld& World)
 {
-    const auto* GS=Runner.GetWorld()->GetGameState<APryorsGameState>();
-    if (GS) for (int32 I=0;I<UE_ARRAY_COUNT(PryorsFFAScene::LootSpots);++I)
-        if (!(GS->ArenaEmpty&(1<<I)) && FVector::Dist(Runner.GetActorLocation(),PryorsFFAScene::LootSpots[I])<210)
-            return I;
+    auto* GS=World.GetGameState<APryorsGameState>();
+    if (!GS) return;
+    FTimerHandle Timer;
+    World.GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(GS,
+        [GS,Due=TMap<TWeakObjectPtr<APryorsFieldCache>,double>()]() mutable
+    {
+        if (!GS->ArenaWinner.IsEmpty()) return;
+        auto* W=GS->GetWorld();
+        const double Now=W->GetTimeSeconds();
+        for (TActorIterator<APryorsFieldCache> It(W);It;++It)
+        {
+            const auto* Single=Cast<APryorsJewelleryCase>(*It);
+            if ((It->HeistSite>-2 && !(Single && Single->TableKind)) || It->FurnitureIndex!=INDEX_NONE || !It->HoldsLoot()) continue;
+            const TWeakObjectPtr<APryorsFieldCache> Key(*It);
+            if (!It->Stock.IsEmpty()) { Due.Remove(Key); continue; }
+            double& Ready=Due.FindOrAdd(Key);
+            if (!Ready) Ready=Now+20.;
+            if (Now<Ready || It->OpeningBy.IsValid()) continue;
+            bool Occupied=false;
+            for (TActorIterator<APryorsCharacter> Player(W);Player;++Player)
+                if (!Player->Out() && FVector::DistSquared(Player->GetActorLocation(),It->GetActorLocation())<350.*350.)
+                { Occupied=true; break; }
+            if (Occupied) continue;
+            PryorsFFAScene::Refill(**It);
+            Due.Remove(Key);
+        }
+    }),1.f,true);
+}
+
+int32 PryorsArena::BuyerAt(const APryorsCharacter& Runner)
+{
+    for (int32 I=0;I<UE_ARRAY_COUNT(PryorsFFAScene::Buyers);++I)
+        if (FVector::Dist2D(Runner.GetActorLocation(),PryorsFFAScene::Buyers[I])<230) return I;
     return INDEX_NONE;
 }
 
@@ -43,9 +76,8 @@ PryorsArena::EAction PryorsArena::Near(const APryorsCharacter& Runner)
     const FVector At=Runner.GetActorLocation();
     if (FMath::Abs(At.Z-100)>180) return None;
     if (FVector::Dist2D(At,PryorsFFAScene::Safe)<220) return Deposit;
-    for (const FVector& Buyer:PryorsFFAScene::Buyers)
-        if (FVector::Dist2D(At,Buyer)<230) return Sell;
-    if (Spot(Runner)!=INDEX_NONE) return Loot;
+    if (PryorsFFACash::Nearby(Runner)!=INDEX_NONE) return Collect;
+    if (BuyerAt(Runner)!=INDEX_NONE) return Sell;
     if (!PryorsFFAScene::IsSafe(At)) return None;
     if (FVector::Dist2D(At,PryorsFFAScene::Counter)<320) return Kit;
     if (FVector::Dist2D(At,PryorsFFAScene::Car)<320) return Drive;
@@ -127,23 +159,9 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
         if (ArenaLife.CanFight())
         {
             using namespace PryorsFieldGrid;
-            constexpr uint8 Stock[]={GroceryFirst,Watch,Headphones};
-            auto Allocate=[Game]{ return Game->AllocateFieldItem(); };
-            if (Action==Loot)
+            if (Action==Collect)
             {
-                const int32 I=Spot(*P);
-                if (I==INDEX_NONE) return;
-                if (!AddUnits(FieldPack,Stock[I%3],1,false,Allocate,FieldPackCells()))
-                { CityNotice(TEXT("Backpack full"),true); return; }
-                GS->ArenaEmpty|=1<<I;
-                GS->ForceNetUpdate();
-                FTimerHandle Restock;
-                World->GetTimerManager().SetTimer(Restock,FTimerDelegate::CreateWeakLambda(GS,[GS,I]
-                {
-                    GS->ArenaEmpty&=~(1<<I);
-                    GS->ForceNetUpdate();
-                }),20.f,false);
-                ForceNetUpdate();
+                PryorsFFACash::Take(*this,*P);
                 return;
             }
             if (Action!=Sell && Action!=Deposit) return;
@@ -154,13 +172,16 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
             {
                 if (Item.bPersonal) return false;
                 const int32 Price=Banking ? (Item.Kind==Cash ? 1 : 0) :
-                    Item.Kind==GroceryFirst ? 75000 : Item.Kind==Watch ? 100000 : Item.Kind==Headphones ? 125000 : 0;
+                    Item.Kind==Cash || !IsValuable(Item.Kind) ? 0 :
+                    IsGrocery(Item.Kind) ? 75000 : IsElectronicsGoods(Item.Kind) ? 125000 :
+                    Item.Kind==PryorsTownLoot::GoldBar || Item.Kind==PryorsTownLoot::Violin ? 200000 :
+                    Item.Kind==PryorsTownLoot::Diamonds || Item.Kind==PryorsTownLoot::Painting ||
+                    Item.Kind==PryorsTownLoot::Statuette || Item.Kind==PryorsTownLoot::Server ? 150000 : 100000;
                 Amount+=Price*Item.Count;
                 return Price>0;
             });
             if (!Amount) { CityNotice(Banking ? TEXT("No cash to deposit") : TEXT("Nothing to sell"),true); return; }
-            if (!Banking && !AddUnits(Next,Cash,Amount,false,Allocate,FieldPackCells()))
-            { CityNotice(TEXT("Backpack full"),true); return; }
+            if (!Banking && !PryorsFFACash::Credit(*World,BuyerAt(*P),Amount)) return;
             for (int32& Key:FieldShortcuts)
             {
                 auto Bound=[Key](const FPryorsFieldItem& Item){return Item.Id==Key;};
@@ -168,7 +189,7 @@ void APryorsPlayerController::ServerArena_Implementation(int32 Action,int32 Sele
             }
             FieldPack=MoveTemp(Next);
             ForceNetUpdate();
-            if (!Banking) { CityNotice(TEXT("Goods sold")); return; }
+            if (!Banking) { CityNotice(TEXT("Collect your cash from the table")); return; }
             P->ArenaBank+=Amount;
             P->ForceNetUpdate();
             CityNotice(TEXT("Cash deposited"));

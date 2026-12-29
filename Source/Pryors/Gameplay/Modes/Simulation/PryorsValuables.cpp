@@ -54,6 +54,8 @@ namespace PryorsValuables
                 TEXT("/Game/Pryors/Equipment/Cash/SM_CashStack");
             break;
         case Loot::Phone: Path=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_phone"); break;
+        case Loot::Laptop: Path=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_laptop"); break;
+        case Loot::Console: Path=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_console"); break;
         case Loot::Camera: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_HouseCamera"); break;
         case Loot::Bottle:
         {

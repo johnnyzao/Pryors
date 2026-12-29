@@ -7,8 +7,9 @@ class APryorsGameMode;
 
 namespace PryorsArena
 {
-    enum EAction : int32 { Kit, Drive, Walk, Repeat, Vendor, Loot, Sell, Deposit, None };
-    int32 Spot(const APryorsCharacter& Runner);
+    enum EAction : int32 { Kit, Drive, Walk, Repeat, Vendor, Collect, Sell, Deposit, None };
+    void StartRefills(UWorld& World);
+    int32 BuyerAt(const APryorsCharacter& Runner);
     bool Active(const UWorld* World);
     bool Protected(const APryorsCharacter& Runner);
     EAction Near(const APryorsCharacter& Runner);
