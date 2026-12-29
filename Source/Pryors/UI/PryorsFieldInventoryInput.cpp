@@ -1297,20 +1297,24 @@ void APryorsPlayerController::LetGoOfRecords()
 
 bool APryorsPlayerController::TryDirectLoot(APryorsCharacter& Runner,int32 Revision,bool bRepeat)
 {
-    if (const int32 Slot=APryorsPurpleJeweller::Nearby(Runner); Slot!=INDEX_NONE)
+    const auto* State=GetWorld()->GetGameState<APryorsGameState>();
+    if (!State) return false;
+    const bool bGallery=State->Block || PortoJ1::Near(GetWorld(),Runner.GetActorLocation());
+    if (const int32 Slot=State->Block ? APryorsPurpleJeweller::Nearby(Runner) : INDEX_NONE; Slot!=INDEX_NONE)
     {
         if (!Slot && bRepeat) return false; // The shop door.
         if (Slot) HoldDirectLoot(false);
         ServerUseJeweller(Revision,Slot);
         return true;
     }
-    if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
+    const bool bMarket=State->Block || (PryorsMaps::IsTwin(GetWorld()) && PryorsRoles::CanRob(Runner));
+    if (const int32 Slot=bMarket ? APryorsMarket::Nearby(Runner) : INDEX_NONE; Slot!=INDEX_NONE)
     {
         HoldDirectLoot(false);
         ServerUseMarket(Revision,Slot);
         return true;
     }
-    if (auto* Piece=APryorsJewellerDisplay::Nearby(Runner))
+    if (auto* Piece=bGallery ? APryorsJewellerDisplay::Nearby(Runner) : nullptr)
     {
         HoldDirectLoot(false);
         ServerUseLoose(Revision,Piece);
@@ -1329,7 +1333,7 @@ bool APryorsPlayerController::TryDirectLoot(APryorsCharacter& Runner,int32 Revis
         else ServerEmptyShelf(Box,ProductId);
         return true;
     }
-    if (bRepeat && PryorsRoles::CanRob(Runner))
+    if (bRepeat && State->Block && PryorsRoles::CanRob(Runner))
         if (auto* Goods=APryorsConsignment::Nearby(&Runner))
         {
             HoldDirectLoot(false);
@@ -1618,16 +1622,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 ServerUseLoose(State->Revision,Entrance);
                 return true;
             }
-        if (!State->Block && !FieldOpen() && SaleStart<0 && PryorsMaps::IsTwin(GetWorld()) && PryorsRoles::CanRob(Runner))
-        {
-            if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
-            {
-                HoldDirectLoot(false);
-                ServerUseMarket(State->Revision,Slot);
-                return true;
-            }
-        }
-        if ((State->Block || bGallery) && !FieldOpen() && SaleStart<0 && TryDirectLoot(Runner,State->Revision,false)) return true;
+        if (!FieldOpen() && SaleStart<0 && TryDirectLoot(Runner,State->Revision,false)) return true;
         if (auto* Cabinet=FieldOpen() ? nullptr : APryorsRecords::Nearby(Runner))
         {
             RecordsHeld=Cabinet;

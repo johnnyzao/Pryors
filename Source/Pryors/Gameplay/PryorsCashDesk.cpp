@@ -1,8 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsPracticeCargo.h"
-#include "PryorsMarket.h"
 #include "PryorsMaps.h"
-#include "PryorsRoles.h"
 #include "PryorsKeys.h"
 #include "PryorsInteraction.h"
 #include "PryorsLootGesture.h"
@@ -123,9 +121,8 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
     if (!bHoldingLoot && PileAsked<0) return;
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     const double Now=GetWorld()->GetTimeSeconds();
-    const bool bPortoMarket=State && !State->Block && State->bCity && bHoldingLoot && !bHoldingPayment &&
-        PileAsked<0 && PryorsMaps::IsTwin(GetWorld()) && PryorsRoles::CanRob(Runner);
-    if (!State || (!State->Block && !bPortoMarket) || !FieldReady() || FieldOpen() || Trading() || SaleStart>=0 ||
+    const bool bCityLoot=State && !State->Block && State->bCity && !bHoldingPayment && PryorsMaps::IsCity(GetWorld());
+    if (!State || (!State->Block && !bCityLoot) || !FieldReady() || FieldOpen() || Trading() || SaleStart>=0 ||
         bSettingsOpen || bMapOpen || (Admin && Admin->bOpen) || !Runner.OnFootNow() ||
         Runner.Out() || Runner.Downed() || Runner.HasCase() || Runner.ShotAge()<Now-LootHeldSince)
     {
@@ -150,16 +147,6 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
         return;
     }
     if (Now<NextLootRequest) return;
-    if (bPortoMarket)
-    {
-        if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
-        {
-            HoldDirectLoot(false);
-            ServerUseMarket(State->Revision,Slot);
-        }
-        else NextLootRequest=Now+.06;
-        return;
-    }
     // Never repeat a delivery, deposit, door, lock or inventory interaction.
     if (bHoldingPayment)
     {
