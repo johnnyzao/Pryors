@@ -1,6 +1,12 @@
 name: Discord
 
 on:
+  workflow_dispatch:
+    inputs:
+      commits:
+        description: "Full commit SHAs to resend in order, separated by spaces (no group mention)"
+        required: true
+        type: string
   push:
     branches: ["**"]
 
@@ -9,7 +15,7 @@ permissions:
 
 jobs:
   notify:
-    if: ${{ !github.event.deleted }}
+    if: ${{ !github.event.deleted && (github.event_name == 'push' || github.ref == 'refs/heads/main') }}
     runs-on: ubuntu-latest
     timeout-minutes: 60
     steps:

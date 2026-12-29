@@ -15,8 +15,6 @@ import urllib.request
 from collections import Counter
 
 MAX_BODY = 1200
-CARDS_PER_MESSAGE = 3  # Discord allows 6000 characters per message.
-MAX_CARDS = 15
 MODEL = os.environ.get("MODEL", "gemma4:12b")
 OLLAMA = os.environ.get("OLLAMA_URL", "http://127.0.0.1:11434")
 TRAILER = re.compile(r"^(co-authored-by|signed-off-by):", re.IGNORECASE)
@@ -230,9 +228,10 @@ def coauthors_of(message):
     return names, picture
 
 
-def card(commit, branch, translator):
+def card(commit, branch, translator, details=None):
     original, body = split_message(commit["message"])
-    details = commit_details(commit["id"])
+    if details is None:
+        details = commit_details(commit["id"])
     title, body = translator.translate(original, body)
     label, colour = kind_of(original)
     login = (details.get("author") or {}).get("login") or commit["author"].get("username")
@@ -275,26 +274,38 @@ def card(commit, branch, translator):
     return result
 
 
+def replay(shas):
+    ids = list(dict.fromkeys(shas.lower().split()))
+    if not ids or not all(re.fullmatch(r"[a-f0-9]{40}", sha) for sha in ids):
+        raise ValueError("Provide full commit SHAs separated by spaces")
+    commits = []
+    for sha in ids:
+        details = commit_details(sha)
+        if details.get("sha") != sha:
+            raise ValueError(f"Unable to verify {sha}")
+        source = details["commit"]
+        commits.append(dict(id=sha, message=source["message"], author=source["author"],
+                            timestamp=source["committer"]["date"], url=details["html_url"],
+                            details=details))
+    return commits
+
+
 def build(event):
     branch = event["ref"].removeprefix("refs/heads/")
+    manual = "inputs" in event
     # "distinct" is false for commits already announced on another branch.
-    commits = [c for c in event["commits"] if c.get("distinct", True)]
+    commits = (replay(event["inputs"]["commits"]) if manual else
+               [c for c in event["commits"] if c.get("distinct", True)])
     translator = Translator()
-    cards = [card(c, branch, translator) for c in commits[-MAX_CARDS:]]
-    messages = [
-        {"embeds": cards[i : i + CARDS_PER_MESSAGE], "allowed_mentions": {"parse": []}}
-        for i in range(0, len(cards), CARDS_PER_MESSAGE)
-    ]
-    if messages:
-        # One mention per push, so everyone who sees the channel gets a notification.
-        # The spoiler bars cover the word and Discord still notifies.
-        first, count = messages[0], len(commits)
-        news = "1 novo commit" if count == 1 else f"{count} novos commits"
-        first["content"] = f"🚀 **{news}** em `{cut(branch.replace('`', ''), 80)}` ||@everyone||"
-        first["allowed_mentions"] = {"parse": ["everyone"]}
-        if count > len(cards):
-            first["content"] += f"\nAqui estão os últimos {len(cards)}. Todos: <{event['compare']}>"
-    return messages
+    for index, c in enumerate(commits):
+        message = {"embeds": [card(c, branch, translator, c.get("details"))],
+                   "allowed_mentions": {"parse": []}}
+        if index == 0 and not manual:
+            count = len(commits)
+            news = "1 novo commit" if count == 1 else f"{count} novos commits"
+            message["content"] = f"🚀 **{news}** em `{cut(branch.replace('`', ''), 80)}` ||@everyone||"
+            message["allowed_mentions"] = {"parse": ["everyone"]}
+        yield message
 
 
 def send(url, message):
@@ -324,11 +335,14 @@ def main():
     with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as file:
         messages = build(json.load(file))
     if dry_run:
-        print(json.dumps(messages, indent=2, ensure_ascii=False))
+        print(json.dumps(list(messages), indent=2, ensure_ascii=False))
         return
+    count = 0
     for message in messages:
         send(url, message)
-    print(f"{len(messages)} message(s) sent.")
+        count += 1
+        print("Sent", message["embeds"][0]["footer"]["text"])
+    print(f"{count} message(s) sent.")
 
 
 if __name__ == "__main__":
