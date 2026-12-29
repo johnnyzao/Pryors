@@ -26,8 +26,8 @@ struct FPryorsMotionPlayer
     // A mirrored (left-handed) body plays the opposite side, because the whole pose is reflected later.
     // Body is the one drawn: 0 Raven, 1 Hush. Hands is what the right hand carries: 0 nothing, 1 a long gun, 2 a pistol.
     // Arms is the weapon the arms carry over the stride, which a draw brings in and a holster takes out before or after
-    // the legs change. Shown is false while none of it can be seen.
-    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; int32 Body=0, Hands=0, Arms=0; bool Shown=true, BeltClear=false; };
+    // the legs change. Shown is false while none of it can be seen. Design is the weapon the arms carry.
+    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; int32 Body=0, Hands=0, Arms=0; bool Shown=true, BeltClear=false; int32 Design=INDEX_NONE; };
     static bool GroundedForPose(const APryorsCharacter& Actor);
     void Update(const APryorsCharacter& Actor, float Dt, const FStance& Stance);
     // Torso, neck and arms of the sampled gait, blended over an equipped pose. Joints is how far the joints also
@@ -44,6 +44,11 @@ struct FPryorsMotionPlayer
     // about the shoulders, in degrees.
     double HoldSpan() const { return CarrySpan; }
     double Rise() const { return CarryRise; }
+    // How far a long gun is on the still hold of the sprint and the jump (PryorsLeapHold), which has no use for the places of
+    // the other strides,
+    // and the move that takes the weapon round the forearm between the two. False without one.
+    double LeapShare() const { return FMath::SmoothStep(0.,1.,LeapHeld); }
+    bool LeapWay(double (&Move)[7]) const;
     // Normalized stride, shared with the free arm. Negative outside the gaits.
     bool CrouchStudy() const;
     double Stride() const;
@@ -86,6 +91,10 @@ private:
     // This blend goes into the sprint or out of it.
     bool bCarryDash=false;
     double CarryRise=0.;
+    double LeapHeld=0.;
+    int32 LeapDesign=INDEX_NONE, LeapBody=0, LeapPace=0;
+    // It reached that hold and is on its way back to the stride's.
+    bool bLeapBack=false;
     // The pace the jump left the ground at, and whether the steps are the fast ones.
     int32 Leap=INDEX_NONE;
     bool bFastSteps=false;

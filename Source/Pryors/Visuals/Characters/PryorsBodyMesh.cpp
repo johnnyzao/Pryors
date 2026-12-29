@@ -2869,7 +2869,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             if (Moving>0. && !Runner->Utility && !Runner->HandsTaken() && !Runner->HasCase())
                 PryorsRifleHold::Apply(Pose,Ref,Grip,Sight,PryorsRifleHold::At(Rifle,bRavenHands,
                     FMath::SmoothStep(0.,1.,double(CarryStride)),Dash,
-                    FMath::Max(Carrying,Upper*Gripped)*Moving,HandGesture.Hold()*(1.-Raised)*Paced*Lowered));
+                    FMath::Max(Carrying,Upper*Gripped)*Moving*(1.-Motion.LeapShare()),HandGesture.Hold()*(1.-Raised)*Paced*Lowered));
             PryorsRifleHold::Raise(Pose,Ref,Motion.Rise()*Carrying*Moving);
             // The free hand lets go of the handguard first and takes hold of it last, once the weapon is up.
             StrideSupport=bSampled ? Motion.Support()*(Raised<1. ? FMath::SmoothStep(.8,1.,StrideHold) : StrideHold) : 0.;
@@ -4356,7 +4356,8 @@ void APryorsCharacter::UpdateLowPose(float Dt)
     const int32 Carried=bWaiting ? Class(DesignIndex()) : !bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
     Body->Motion.Update(*this,Dt,
         {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree,
-        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || (Draw.Rise>0. && !Draw.bSwapped)),!Draw.Visible()});
+        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || (Draw.Rise>0. && !Draw.bSwapped)),!Draw.Visible(),
+        Draw.Initialized && Draw.Kept!=INDEX_NONE ? Draw.Kept : int32(DesignIndex())});
     Body->UpdateDown(*this,bGrounded ? Local : FVector::ZeroVector,Dt);
     Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,bGrounded ? Local : FVector::ZeroVector,Dt);
 }

@@ -48,6 +48,39 @@ def turns(names, rows):
                for a, b in zip(rows, rows[1:]) for k, n in enumerate(names))
 
 
+def holds():
+    """The still arms of the jump: one row per long gun and body, unit rotations, and ways only for weapons with one."""
+    failures = []
+    code = CODE / "Visuals/Characters"
+    text = (code / "PryorsLeapHold.inl").read_text("utf-8")
+    table, ways = text.split("constexpr FWay Ways[]={")
+    rows = re.findall(r"\{(\d+),([01]), (\{\{.*?\}\}),\s*(\{\{.*?\}\})\}, //", table, re.S)
+    found = [(int(d), int(b)) for d, b, _, _ in rows]
+    carried = {int(d) for d in re.findall(r"^        \{(\d+), [01], 1, ", (code / "PryorsCarryHands.inl").read_text("utf-8")
+                                         + (code / "PryorsTrialHands.inl").read_text("utf-8"), re.M)} - {1, 8, 9}
+    if sorted(found) != sorted((d, b) for d in carried for b in (0, 1)):
+        failures.append(f"jump holds: {sorted(found)} for the long guns {sorted(carried)}")
+    for design, body, both, dash in rows:
+        for part, count in ((both, 8), (dash, 4)):
+            turns_ = re.findall(r"\{([-\d.,]+)\}", part)
+            if len(turns_) != count or any(abs(math.hypot(*map(float, t.split(","))) - 1) > .001 for t in turns_):
+                failures.append(f"jump hold {design} {BODY[int(body)]}: bad rotations")
+    rooms = re.search(r"Rooms\[\]=\{(.*?)\n    \};", text, re.S)
+    for design, body in re.findall(r"^        \{(\d+),([01]), ", rooms[1] if rooms else "", re.M):
+        if (int(design), int(body)) not in found:
+            failures.append(f"sprint room {design} {BODY[int(body)]}: no hold")
+    middle = re.search(r"Middle\[2\]\[2\]\[4\]=(.*?), Sway\[2\]=\{([\d.]+),([\d.]+)\};", text)
+    turns_ = re.findall(r"\{([-\d.,]+)\}", middle[1]) if middle else []
+    if len(turns_) != 4 or any(abs(math.hypot(*map(float, t.split(","))) - 1) > .001 for t in turns_):
+        failures.append("sprint hold: bad middle of the shoulder")
+    if not middle or not all(0 <= float(share) <= 1 for share in middle.groups()[1:]):
+        failures.append("sprint hold: bad sway")
+    for design, body in re.findall(r"^        \{(\d+),([01]),[0-3],[01], ", ways, re.M):
+        if (int(design), int(body)) not in found:
+            failures.append(f"jump way {design} {BODY[int(body)]}: no hold")
+    return failures
+
+
 def main():
     failures = []
     rules = (CODE / "Gameplay/Equipment/PryorsFpsRules.h").read_text("utf-8")
@@ -83,6 +116,7 @@ def main():
         worst = turns(names, rows)
         if worst[0] > STEP:
             failures.append(f"{name}: {worst[1]} turns {worst[0]:.0f} degrees in one sample")
+    failures += holds()
     print("\n".join(failures) or f"Steps OK: {len(steps)} steps, {len(leaps)} jumps, aim {aim} cm/s")
     return bool(failures)
 

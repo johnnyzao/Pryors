@@ -10,6 +10,7 @@
 #include "HAL/IConsoleManager.h"
 #include "Serialization/MemoryReader.h"
 #include <atomic>
+#include "PryorsLeapHold.inl"
 
 namespace Gesture11
 {
@@ -572,6 +573,8 @@ namespace Gesture11
     };
     const FStepBank* Steps=nullptr;
     const FLeapBank* Leaps=nullptr;
+    // Seconds after a standing jump touches down until its arms leave for the stand, and how long they take.
+    constexpr double LeapStay=.55, LeapRest=.3;
     bool UseSteps=false, UseLeaps=false;
     void UpdateSteps()
     {
@@ -1136,7 +1139,24 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         CarryBlend=CarrySpan;
         CarryRise=Rise;
     }
+    // The sprint and the jump hold a long gun still, and between the two nothing changes. Standing, the arms are back in the
+    // stand before the clip ends.
+    const bool bLeapHold=CarryClip!=INDEX_NONE && (CarryClip==Sprint || FLeapBank::Is(CarryVariant)) && Stance.Arms==1 &&
+        PryorsLeapHold::Find(Stance.Design,Stance.Body);
+    const int32 HeldPace=!bLeapHold ? LeapPace : FLeapBank::Is(CarryVariant) ? (CarryVariant-FLeapBank::First)%FLeapBank::Paces : 3;
+    const double Back=bLeapHold && HeldPace==0 ? 1.-FMath::Clamp((CarryTime-Leaps->Of(CarryVariant).Touch-LeapStay)/LeapRest,0.,1.) : 1.;
+    if (bLeapHold && (LeapHeld<=0. || LeapHeld>=1.)) LeapPace=HeldPace;
+    LeapDesign=Stance.Design;
+    LeapBody=Stance.Body;
+    LeapHeld=FMath::Min(Back,FMath::FInterpConstantTo(LeapHeld,bLeapHold ? 1. : 0.,double(Dt),1./(CarryClip==Idle || HeldPace==3 || (bLeapHold && HeldPace==0) ? LeapRest : .16)));
+    if (!Stance.Shown) LeapHeld=bLeapHold ? Back : 0.;
+    bLeapBack=LeapHeld>=1. || (bLeapBack && LeapHeld>0.);
     if (CarryShare<=0.) CarryClip=INDEX_NONE;
+}
+
+bool FPryorsMotionPlayer::LeapWay(double (&Move)[7]) const
+{
+    return PryorsLeapHold::Way(LeapDesign,LeapBody,LeapPace,bLeapBack,LeapShare(),Move);
 }
 
 bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
@@ -1231,6 +1251,39 @@ bool FPryorsMotionPlayer::Sample(const USkeletalMesh& Mesh)
     {
         CarryPose=bCarryLive ? Local : Ref.GetRefBonePose();
         if (!bCarryLive) Data.Sample(ClipOf(CarryClip,bAlt,false,CarryVariant),CarryTime,Indices,Pelvis,CarryPose);
+        if (CarryClip==Sprint && !FLeapBank::Is(CarryVariant) && CarryVariant%FStrideBank::Hands==1)
+        {
+            const int32 Body=CarryVariant/FStrideBank::Hands;
+            if (const auto* Hold=PryorsLeapHold::Find(LeapDesign,Body))
+                for (int32 I=0;I<4;++I)
+                {
+                    const int32 Bone=Ref.FindBoneIndex(PryorsLeapHold::Bones[I]);
+                    if (!CarryPose.IsValidIndex(Bone)) continue;
+                    const double* Q=Hold->Dash[I];
+                    FQuat Still=FQuat(Q[0],Q[1],Q[2],Q[3]).GetNormalized();
+                    if (I<2)
+                    {
+                        const double* M=PryorsLeapHold::Middle[Body][I];
+                        const FQuat Away=CarryPose[Bone].GetRotation()*FQuat(M[0],M[1],M[2],M[3]).GetNormalized().Inverse();
+                        Still=FQuat::Slerp(FQuat::Identity,Away,PryorsLeapHold::Sway[I])*Still;
+                    }
+                    CarryPose[Bone].SetRotation(Still.GetNormalized());
+                }
+        }
+        else if (FLeapBank::Is(CarryVariant) && (CarryVariant-FLeapBank::First)/FLeapBank::Paces%FLeapBank::Hands==1)
+            if (const auto* Hold=PryorsLeapHold::Find(LeapDesign,(CarryVariant-FLeapBank::First)/(FLeapBank::Hands*FLeapBank::Paces)))
+            {
+                const auto& Take=Leaps->Of(CarryVariant);
+                const int32 Pace=(CarryVariant-FLeapBank::First)%FLeapBank::Paces;
+                const double Rest=Pace ? 0. : FMath::SmoothStep(0.,1.,(CarryTime-Take.Touch-LeapStay)/LeapRest);
+                for (int32 I=0;I<(Pace==3 ? 4 : 8);++I)
+                {
+                    const int32 Bone=Ref.FindBoneIndex(PryorsLeapHold::Bones[I]);
+                    if (!CarryPose.IsValidIndex(Bone)) continue;
+                    const double* Q=Pace==3 ? Hold->Dash[I] : Hold->Both[I];
+                    CarryPose[Bone].SetRotation(FQuat::Slerp(FQuat(Q[0],Q[1],Q[2],Q[3]).GetNormalized(),CarryPose[Bone].GetRotation(),Rest).GetNormalized());
+                }
+            }
         // The difference to the hold it leaves is taken once and fades. Two moving clips more than half a turn apart
         // at some joint would otherwise change the way round in the middle of the blend.
         if (CarryBlend<CarrySpan && CarryFrom.Num()==CarryPose.Num())
