@@ -539,13 +539,6 @@
     "height": 512
   },
   {
-    "item": "50k",
-    "target": "Art/HUD/Inventory/Cash/T_Cash_50k",
-    "file": "Textures/T_Cash_50k.png",
-    "width": 512,
-    "height": 512
-  },
-  {
     "item": "Pistol",
     "target": "Equipment/Ammo/Icons2D/T_Ammo_Pistol",
     "file": "Textures/T_Ammo_Pistol.png",

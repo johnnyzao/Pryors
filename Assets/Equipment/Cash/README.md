@@ -14,4 +14,5 @@ Both read `T_CashStack_BaseColor`, `_Normal` and `_RM`, 1024 each. Nanite is off
 1. `python Assets/Equipment/Cash/textures.py` paints the maps from `Assets/Interface/Menu/Drum/T_Note.png`.
 2. `blender -b --factory-startup --python-exit-code 1 -P Assets/Equipment/Cash/bundle.py` builds both pieces.
 3. Run `import_cash.py` with UnrealEditor-Cmd `-run=pythonscript`, through `python Tools/RunTest.py -n 1 --`. It ends with `CASH_IMPORT PASS`.
-4. `Assets/Interface/Inventory/Cash/render.py` draws the inventory pictures from the same bundle, at 1024. The game uses them at 512.
+
+The inventory pictures are not renders of this bundle. They are painted, live in [V3](../../Interface/Inventory/V3/README.md) and go in with `Tools/import_cash_pictures.py`.

@@ -20,7 +20,7 @@ for(const line of fs.readFileSync('heists.txt','utf8').trim().split(/\r?\n/)){
 }
 for(const [id,item] of Object.entries({18:'Cocaine',20:'Syringe',64:'Silk',65:'Watch',66:'Bag'}))
   add(item,inventory+'/T_Field_'+id)
-for(const n of ['5k','10k','25k','50k'])add(n,inventory+'/Cash/T_Cash_'+n)
+for(const n of ['5k','10k','25k'])add(n,inventory+'/Cash/T_Cash_'+n)
 for(const n of ['Pistol','Rifle','Shotgun','SMG','Sniper'])pair(n,equipment+'/Ammo/Icons2D/T_Ammo_'+n)
 for(const n of ['Glare','Kelp','Mist','Tremor'])pair(n,'Caldera/Icons2D/T_Grenade_'+n)
 for(const [item,target] of Object.entries({'Repair kit':'RepairKit/HD/T_Field_13','Medic kit':'MedicKit/Icons2D/V3Adaptive/T_Supply_MedicKit',Pills:'Pills/Icons2D/T_Supply_Painkillers'}))add(item,equipment+'/'+target)
@@ -65,7 +65,10 @@ async function render({item,target,rank},icon){
 }
 async function build(){
   fs.mkdirSync('Textures',{recursive:true})
-  const items=new Set(jobs.map(j=>j.item)),output=[]
+  // Item names on the command line draw only those and leave the other files and textures.json alone.
+  const only=process.argv.slice(2)
+  const items=new Set(jobs.map(j=>j.item).filter(n=>!only.length || only.includes(n))),output=[]
+  assert(only.every(n=>items.has(n)),'Unknown item')
   for(const item of items){
     const {data,info}=await sharp(guns[item] ? '../../../Equipment/Weapons/Icons2D/cutouts/'+guns[item]+'.png' : path.join('Originals',item+'.png')).resize(432,432,{fit:'inside'}).png().toBuffer({resolveWithObject:true})
     const {input}=await shadow(data,info,item)
@@ -80,7 +83,7 @@ async function build(){
     for(const job of jobs.filter(j=>j.item===item))output.push(await render(job,icon))
   }
   assert.equal(new Set(output.map(o=>o.file)).size,output.length)
-  fs.writeFileSync('textures.json',JSON.stringify(output,null,2)+'\n')
+  if(!only.length)fs.writeFileSync('textures.json',JSON.stringify(output,null,2)+'\n')
   console.log(items.size,'items',output.length,'textures')
 }
 build().catch(e=>{console.error(e);process.exitCode=1})

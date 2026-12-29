@@ -41,8 +41,8 @@ namespace PryorsFieldInventoryUI
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
     class UTexture2D* HotbarCutout(int32 Design);
 
-    // Picture of a cash stack by its value: /Game/Pryors/Art/HUD/Inventory/Cash/T_Cash_5k, 10k, 25k or 50k,
-    // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/Cash.
+    // Picture of a cash stack by its value: /Game/Pryors/Art/HUD/Inventory/Cash/T_Cash_5k, 10k or 25k,
+    // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/V3/Textures.
     class UTexture2D* CashPicture(int32 Count);
 
     // Picture of a calibre (PryorsFieldGrid::EAmmo): /Game/Pryors/Equipment/Ammo/Icons2D/T_Ammo_<Name>, a

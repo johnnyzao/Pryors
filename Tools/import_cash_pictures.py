@@ -1,6 +1,6 @@
 """Import the cash stack pictures of the inventory with UnrealEditor-Cmd -run=pythonscript.
 
-Assets/Interface/Inventory/Cash holds T_Cash_5k/10k/25k/50k.png (512x512, transparent).
+Assets/Interface/Inventory/V3/build.cjs draws T_Cash_5k/10k/25k.png (512x512, transparent, with the V3 shadow).
 They land next to the other item pictures, in /Game/Pryors/Art/HUD/Inventory/Cash.
 """
 
@@ -8,9 +8,9 @@ from pathlib import Path
 
 import unreal as ue
 
-source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventory/Cash'
+source = Path(__file__).resolve().parents[1] / 'Assets/Interface/Inventory/V3/Textures'
 destination = '/Game/Pryors/Art/HUD/Inventory/Cash'
-icons = [source / f'T_Cash_{tier}.png' for tier in ('5k', '10k', '25k', '50k')]
+icons = [source / f'T_Cash_{tier}.png' for tier in ('5k', '10k', '25k')]
 assert all(icon.is_file() for icon in icons), f'Cash pictures missing in {source}'
 
 tasks = []
