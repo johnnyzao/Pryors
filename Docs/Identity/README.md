@@ -211,6 +211,8 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 ## Cars and skins
 
+- **Auroch Sturm, approved 29 December 2026.** Keep the smooth rear shoulders and windscreen rails across all four levels. The stock paint has softer clear coat highlights with a more subdued gloss in recesses. Keep the original colours, skins, glass, camera and the finishes of other cars.
+
 - **Natural** is the approved effect for drifting and hard braking in cars. Each rear tyre follows its own ground contact. Asphalt leaves soft-edged rubber and low pale smoke. Cobbles break up the marks and reduce the smoke. Dirt and sand leave different furrows and throw up dust and grains. Grass flattens under the tyre and sheds small clumps beneath the same pale tyre smoke as asphalt. At a verge, each wheel changes independently. Existing marks and particles keep their original surface.
 
 - New cars are built in white. Paint colours come later, in the workshop. A colour is paint, **not a skin**.

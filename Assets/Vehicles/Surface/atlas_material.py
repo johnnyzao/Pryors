@@ -1,4 +1,5 @@
 """Import the drawn textures of one car and make its MI_Car_<car>. "materials" instead of a car makes M_CarBody and M_CarLens again.
+"sturm" rebuilds the approved Sturm coat from the installed atlas without reimporting textures.
 "skins" makes M_CarSkin and every MI_Skin_<skin>, from Assets/Vehicles/<Car>/Skins, made by Tools/Atelier/CarBody/skin.py. It leaves the plain cars alone.
 
 Run it with Tools/Atelier/CarBody/import_atlas.ps1 <car>, one at a time. Sources: Assets/Vehicles/<Car>/Atlas, made by Tools/Atelier/CarBody/game_car.py.
@@ -19,7 +20,10 @@ lib.make_directory(DIR + "/Atlas")
 cars = {}
 wanted = os.environ["PRYORS_CAR"]
 materials, skins = wanted == "materials", wanted == "skins"
-for folder in [] if skins else sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")):
+if wanted == "sturm":
+    cars["lambo"] = {kind: lib.load_asset(f"{DIR}/Atlas/T_Lambo_{kind}") for kind in KINDS}
+    assert all(cars["lambo"].values())
+for folder in [] if skins or wanted == "sturm" else sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")):
     car = folder.parent.name.lower()
     if not materials and car != wanted:
         continue
@@ -41,13 +45,13 @@ for folder in [] if skins else sorted((ROOT / "Assets/Vehicles").glob("*/Atlas")
 assert cars or skins, wanted
 
 
-def material(name):
-    path = f"{DIR}/{name}"
+def material(name, folder=DIR):
+    path = f"{folder}/{name}"
     if lib.does_asset_exist(path):
         m = lib.load_asset(path)
         edit.delete_all_material_expressions(m)
         return m
-    return tools.create_asset(name, DIR, u.Material, u.MaterialFactoryNew())
+    return tools.create_asset(name, folder, u.Material, u.MaterialFactoryNew())
 
 
 def node(mat, kind, x, y, **values):
@@ -151,12 +155,15 @@ def skin_material():
 # What a lamp gives, by its group in the vertex colour and the numbers of the part.
 LAMPS = "return Power*(Group.r*On.r*float3(1,0.93,0.82)+(Group.g*On.g*0.8+Group.b*On.b*1.3)*float3(1,0.015,0.01)+GroupA*OnA*float3(0.8,0.85,0.9)*0.6);"
 
-if materials:
+def body_material(first, sturm=False):
     # Base: colour, with the paint in alpha. Mask: shade, roughness, metal, lacquer.
     # Per part, without a material of its own: numbers 0-3 the coat (alpha 0 keeps the drawn white), 4-7 the lamps front, tail, brake and reverse.
-    body = material("M_CarBody")
+    # PaintPiece recognises the base name, so isolate the variant by package path.
+    folder = DIR + "/Sturm" if sturm else DIR
+    if sturm:
+        lib.make_directory(folder)
+    body = material("M_CarBody", folder)
     body.set_editor_property("shading_model", u.MaterialShadingModel.MSM_CLEAR_COAT)
-    first = next(iter(cars.values()))
     tex = {k: node(body, u.MaterialExpressionTextureSampleParameter2D, -900, 300 * i, parameter_name=k, texture=first[k], sampler_type=KINDS[k][2]) for i, k in enumerate(KINDS)}
     coat = node(body, u.MaterialExpressionVectorParameter, -900, 950, parameter_name="Coat", default_value=u.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=0)
     lamps = node(body, u.MaterialExpressionVectorParameter, -900, 1200, parameter_name="Lamps", default_value=u.LinearColor(0, 0, 0, 0), use_custom_primitive_data=True, primitive_data_index=4)
@@ -165,10 +172,19 @@ if materials:
     colour = custom(body, "return lerp(Base,Coat*(0.7+0.3*Shade),Own*Paint);", 3, -400, 0, Base=(tex["Base"], "RGB"), Paint=(tex["Base"], "A"), Coat=(coat, ""), Own=(coat, "A"), Shade=(tex["Mask"], "R"))
     light = custom(body, LAMPS, 3, -400, 1200,
                    Group=(vertex, ""), GroupA=(vertex, "A"), On=(lamps, ""), OnA=(lamps, "A"), Power=(power, ""))
-    lacquer = node(body, u.MaterialExpressionConstant, -400, 700, r=.06)
+    if sturm:
+        lacquer = custom(body, "float cavity = 1.0 - Shade; return lerp(0.06, 0.12 + 0.12*cavity*cavity, Paint);",
+                         1, -400, 700, Paint=(tex["Base"], "A"), Shade=(tex["Mask"], "R"))
+    else:
+        lacquer = node(body, u.MaterialExpressionConstant, -400, 700, r=.06)
     finish(body, ((colour, "", "BASE_COLOR"), (tex["Mask"], "G", "ROUGHNESS"), (tex["Mask"], "B", "METALLIC"), (tex["Normal"], "RGB", "NORMAL"), (light, "", "EMISSIVE_COLOR"),
                   (tex["Mask"], "A", "CUSTOM_DATA0"), (lacquer, "", "CUSTOM_DATA1")))
 
+    return body
+
+
+if materials:
+    body = body_material(next(iter(cars.values())))
     # The cover of the lamps: almost clear, brighter at a grazing angle. Unlit, so it costs next to nothing.
     lens = material("M_CarLens")
     lens.set_editor_property("blend_mode", u.BlendMode.BLEND_TRANSLUCENT)
@@ -187,7 +203,9 @@ if skins:
 for car, maps in cars.items():
     path = f"{DIR}/MI_Car_{car}"
     own = lib.load_asset(path) if lib.does_asset_exist(path) else tools.create_asset(f"MI_Car_{car}", DIR, u.MaterialInstanceConstant, u.MaterialInstanceConstantFactoryNew())
-    edit.set_material_instance_parent(own, body)
+    parent = body_material(maps, sturm=True) if car == "lambo" else body
+    edit.set_material_instance_parent(own, parent)
+    assert own.get_editor_property("parent") == parent
     for kind, t in maps.items():
         edit.set_material_instance_texture_parameter_value(own, kind, t)
         assert edit.get_material_instance_texture_parameter_value(own, kind) == t, kind

@@ -73,6 +73,7 @@ The pictures go to a new `output/lambo-<date>` folder. View them together first,
 | A black rectangle beside a window, or a strip under the sill | Bay, well or old cabin comes out through the new skin | Clamp the old cabin under the roof (`under_roof`), keep wells above the sill, skip upright edges when building tubs |
 | Stairs of texels along the border of two colours, only on a light car | Both colours shared one piece of the atlas | Each finish its own piece (`welded` in `game_car.py`) |
 | Ground or sky through a window or between spokes, only on a light car | Hidden faces were searched too coarsely, or a long face was taken as shut in | `see_through.py`, then [the light car](light.md) |
+| A highlight breaks over a curved shoulder or follows a zigzag along a narrow roof rail | The slope changes abruptly across neighbouring vertices, even on the full body | Compare the normal profile on both meshes, fit the curved surface and rail separately, pin seams and check every level with the original UVs. See cars/lambo/fair_panels.py and Tests/sturm_panels.py |
 | A pale patch on a sill or ledge that moves with the eye | Twisted normals under the clear coat | One normal for the ledge (`steady` in `look.py`) |
 
 ## Rules for separate solids

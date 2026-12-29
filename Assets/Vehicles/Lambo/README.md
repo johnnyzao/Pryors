@@ -60,3 +60,18 @@ Redhorn, in `Skins/`: pearl white with a low black cut, bronze wheels and thin r
 - `Tests/Lambo.ps1` checks the moving parts while driving. To play, use -TestLambo in the local TestZone with administrator or choose Lambo in K at the base.
 
 The places the hole detector may skip are listed with their reasons in `Tools/Atelier/CarBody/cars/lambo/known.txt`: air under the wing and behind the front blades, edges of the plate, and dark steps on dark parts. The engine, the bay linings and the lamps are simplified. The plates and the badge are separate pieces.
+
+## Rear shoulders and windscreen rails — 29 December 2026
+
+The original shoulder changed slope sharply above the rear wheel. Three narrow rows along the windscreen rail bent the reflection at intermediate corners. The panel fit follows both full-resolution panels in Plain and pins seams and contacts. It changes positions by at most 1.4 mm and transfers normals without changing face order, UVs, pivots, skins or triangle count.
+
+Apply this separate final pass to the untreated fleet from a fresh build. Never run the fit twice. The shared builder does not run this step automatically.
+
+~~~powershell
+python -B Tools/Atelier/CarBody/cars/lambo/fair_panels.py --source output/lambo-light/fleet --out output/sturm-fair/fleet
+python -B Tests/sturm_panels.py --source output/lambo-light/fleet --fleet output/sturm-fair/fleet
+python -B Tests/car_light.py lambo --fleet output/sturm-fair/fleet
+python -B .agents/skills/pryors-vehicles/scripts/look_for_holes.py lambo --fleet output/sturm-fair/fleet --known Tools/Atelier/CarBody/cars/lambo/known_light.txt --out output/sturm-fair/holes
+~~~
+
+Compare the same side and rear views in Unreal before replacing the four body FVC files. Preserve the Bay files. The regression checks the second difference of unit normals along the outer shoulder at 90 cm and verifies all 266,136 skin corners across the four levels. Local evidence is in output/finish-2333/repair. The approved stock finish uses the paint mask and baked shade to soften highlights in recesses. Rebuild only this finish with `Tools/Atelier/CarBody/import_atlas.ps1 sturm`.
