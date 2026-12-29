@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_QuayHeron_Body_LOD0": 2163,
+  "total": 2163,
+  "size_cm": [
+   305.8,
+   106.0,
+   335.07
+  ]
+ },
+ "LOD1": {
+  "SM_QuayHeron_Body_LOD1": 1027,
+  "total": 1027,
+  "size_cm": [
+   305.8,
+   106.0,
+   335.07
+  ]
+ },
+ "LOD2": {
+  "SM_QuayHeron_Body_LOD2": 291,
+  "total": 291,
+  "size_cm": [
+   305.8,
+   106.0,
+   335.07
+  ]
+ }
+}

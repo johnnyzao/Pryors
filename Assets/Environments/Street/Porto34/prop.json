@@ -1,0 +1,22 @@
+{
+  "id": "QuayHeron",
+  "family": "QuayHeron",
+  "mount": "wall",
+  "budget": 4000,
+  "content": "Interiors/Porto34",
+  "meshes": {
+    "": {
+      "collision": []
+    }
+  },
+  "lod_screen": [
+    1,
+    0.23,
+    0.075
+  ],
+  "size_cm": [
+    106.0,
+    305.8,
+    335.07
+  ]
+}
