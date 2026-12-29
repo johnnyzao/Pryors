@@ -1,0 +1,25 @@
+// Metric courses in the same tangent frame as the Dock 07 granite normal.
+float3 N=normalize(Face);
+float2 side=float2(-N.y,N.x);
+float3 T=dot(side,side)<.0001 ? float3(1,0,0) : float3(normalize(side),0);
+float2 p=float2(dot(P,T),dot(P,cross(N,T)));
+float grain=dot(C,float3(.2126,.7152,.0722));
+float2 m=p+float2(.45,.7)*(grain-.3)*2.8;
+float row=floor(m.y/32.);
+float seed=frac(row*.618034);
+float pitch=44.+seed*21.;
+float2 coord=float2(m.x/pitch+seed*3.2,m.y/32.);
+float2 cell=floor(coord);
+float2 edge=(frac(coord)-.5)*float2(pitch,32.);
+float2 dist=.5*float2(pitch,32.)-abs(edge);
+float joint=min(dist.x,dist.y);
+float aa=max(fwidth(p.x),fwidth(p.y));
+float fade=1.-smoothstep(1.7,7.,aa);
+float seam=(1.-smoothstep(.15,.87+aa*.65,joint))*fade;
+float bevel=(1.-smoothstep(.5,2.1+aa,joint))*fade;
+float variation=frac(52.982*frac(dot(cell,float2(.06711056,.00583715))));
+float wet=1.-smoothstep(3730.,4010.,P.z-.058*(P.x-11842.)+grain*66.);
+float3 granite=lerp(float3(.264,.247,.218),C,.52);
+granite*=.66+.53*variation;
+granite*=lerp(float3(1.,1.,1.),float3(.56,.60,.48),wet);
+return granite*(1.-.53*seam-.20*bevel+.13*bevel*sign(edge.y));
