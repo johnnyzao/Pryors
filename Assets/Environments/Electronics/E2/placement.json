@@ -1,0 +1,33 @@
+{
+  "index": 50,
+  "site": null,
+  "origin_cm": [
+    37707.5,
+    64514.5,
+    4500
+  ],
+  "yaw_deg": -3.1814191533250313,
+  "scale": 1,
+  "lot_m": [
+    60.0024749489552,
+    27.001696243014102
+  ],
+  "min_shell_margin_m": 0.04034338086992399,
+  "front_m": [
+    377.76872,
+    657.62574
+  ],
+  "rear_m": [
+    376.38128,
+    632.66426
+  ],
+  "terrain_samples": 247,
+  "mesh": "/Game/Pryors/Environments/Electronics/SM_ElectronicsHall",
+  "clearance_after_radius_cm": {
+    "through": 60.0,
+    "west": 55.0,
+    "east": 77.3,
+    "front": 113.7,
+    "back": 114.5
+  }
+}
