@@ -44,6 +44,14 @@ The **Palma** (plate, 2.0 s) and the **Ombro** (medic kit, 5.0 and 5.5 s) are th
 
 ### Validation of new or changed animations
 
+- **The approved motion has regression tests, asked by the player on 29 December 2026.** Run them after any change to the strides, the jumps, the draw, the holds, the arms or a gesture over them. They compile the game's own code outside the engine and never open the game:
+  - `python Tests/weapon_motion.py`: the draw and the holster in one movement, the sights on the target and at the approved height, crouched too, and the still hold of the sprint and the jump, for the 13 weapons and both bodies.
+  - `python Tests/arm_layers.py`: the last layers of `FinalizeBoneTransform` over recorded strides. The weapon, the hands and the elbows must be where they were approved, frame by frame, on both shoulders, without spinning or shaking.
+  - `python Tests/approved_motion.py`: the clips, the tables of holds and the bodies are the approved ones.
+  - `Tests/stride.py`, `steps.py`, `smash.py`, `unlock.py` and `revive_motion.py` check each clip on its own.
+- A failure names the weapon, the body, the pace and the moment. If the change was not meant, undo it. If it was, show it to the player first and only then run the same test with `--approve`, in the commit of the change. Never approve to make a test pass.
+- The tests cut the code by its own text (`Tests/Motion/cut.py`). If a marker is gone, move it with the code. After changing the tests, `python Tests/Motion/proof.py` puts the old mistakes back one at a time and must see them all.
+- **Not covered:** which clip the body picks, the layers before the last ones (legs, torso, aim and reload), the pictures on screen, the feel in the hand and the network. Those are still checked in the game.
 - Apply this rule to all animations. Use **GASPALS** as the technical reference for combining gestures with locomotion over the GASP mocap. Separate the layers by body region, preserve the stride and resolve the grips and contacts in the final pose. Use the [A/B carry](../../Docs/Identity/Gesture11.md) as the test reference. Variant B is still under evaluation and is not the default.
 - In the TestZone, compare with the approved version under the same conditions. Check the visible mesh frame by frame, including entries, exits and blends. Use `Tests/amplitudes.py` and `Tests/skin.py` when compatible and measure the missing joints and contacts with a specific test. Keep the 1.2 cm limit. Confirm that each expected model appears in the capture and that the hands keep their grips.
 - For each action, cover both shoulders and the applicable states, including rest, movement, sprint and aim. Test the compatible weapons, accessories, backpacks, utilities and bodies. Record the combinations checked, the absences and the failures.
