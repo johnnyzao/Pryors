@@ -813,8 +813,29 @@
   },
   {
     "item": "PX9-S",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_1",
+    "file": "Textures/T_Weapon_PX9S_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_3",
+    "file": "Textures/T_Weapon_PX9S_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_4",
     "file": "Textures/T_Weapon_PX9S_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "PX9-S",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_PX9S_5",
+    "file": "Textures/T_Weapon_PX9S_5.png",
     "width": 512,
     "height": 256
   },
@@ -827,8 +848,29 @@
   },
   {
     "item": "Desert Hawk",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_1",
+    "file": "Textures/T_Weapon_DesertHawk_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_3",
+    "file": "Textures/T_Weapon_DesertHawk_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_4",
     "file": "Textures/T_Weapon_DesertHawk_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "Desert Hawk",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_DesertHawk_5",
+    "file": "Textures/T_Weapon_DesertHawk_5.png",
     "width": 512,
     "height": 256
   },
@@ -841,8 +883,29 @@
   },
   {
     "item": "MX7",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_1",
+    "file": "Textures/T_Weapon_MX7_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_3",
     "file": "Textures/T_Weapon_MX7_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_4",
+    "file": "Textures/T_Weapon_MX7_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MX7",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MX7_5",
+    "file": "Textures/T_Weapon_MX7_5.png",
     "width": 512,
     "height": 256
   },
@@ -855,8 +918,29 @@
   },
   {
     "item": "VX-9",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_1",
+    "file": "Textures/T_Weapon_VX9_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_3",
+    "file": "Textures/T_Weapon_VX9_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_4",
     "file": "Textures/T_Weapon_VX9_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "VX-9",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5",
+    "file": "Textures/T_Weapon_VX9_5.png",
     "width": 512,
     "height": 256
   },
@@ -869,8 +953,29 @@
   },
   {
     "item": "R-880",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_1",
+    "file": "Textures/T_Weapon_R880_1.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_3",
     "file": "Textures/T_Weapon_R880_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_4",
+    "file": "Textures/T_Weapon_R880_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "R-880",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_R880_5",
+    "file": "Textures/T_Weapon_R880_5.png",
     "width": 512,
     "height": 256
   },
@@ -889,6 +994,27 @@
     "height": 256
   },
   {
+    "item": "GR-12",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_3",
+    "file": "Textures/T_Weapon_GR12_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_4",
+    "file": "Textures/T_Weapon_GR12_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "GR-12",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_GR12_5",
+    "file": "Textures/T_Weapon_GR12_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
     "item": "KA-47",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_KA47",
     "file": "Textures/T_Hotbar_KA47.png",
@@ -899,6 +1025,20 @@
     "item": "KA-47",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_3",
     "file": "Textures/T_Weapon_KA47_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_4",
+    "file": "Textures/T_Weapon_KA47_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "KA-47",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5",
+    "file": "Textures/T_Weapon_KA47_5.png",
     "width": 512,
     "height": 256
   },
@@ -917,6 +1057,27 @@
     "height": 256
   },
   {
+    "item": "MK4-A",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_3",
+    "file": "Textures/T_Weapon_MK4A_3.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_4",
+    "file": "Textures/T_Weapon_MK4A_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "MK4-A",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_MK4A_5",
+    "file": "Textures/T_Weapon_MK4A_5.png",
+    "width": 512,
+    "height": 256
+  },
+  {
     "item": "AWX",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_AWX",
     "file": "Textures/T_Hotbar_AWX.png",
@@ -927,6 +1088,13 @@
     "item": "AWX",
     "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_4",
     "file": "Textures/T_Weapon_AWX_4.png",
+    "width": 512,
+    "height": 256
+  },
+  {
+    "item": "AWX",
+    "target": "Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_AWX_5",
+    "file": "Textures/T_Weapon_AWX_5.png",
     "width": 512,
     "height": 256
   },

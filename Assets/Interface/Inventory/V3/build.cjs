@@ -1,5 +1,5 @@
 const fs=require('node:fs'),path=require('node:path'),assert=require('node:assert/strict')
-const sharp=require('sharp'),{shadow}=require('./shadow.cjs')
+const sharp=require('sharp'),shadows=require('./shadow.cjs')
 process.chdir(__dirname)
 const inventory='Art/HUD/Inventory', equipment='Equipment'
 const jobs=[]
@@ -36,7 +36,9 @@ const grades={'PX9-S':4,'Desert Hawk':4,MX7:3,'VX-9':4,'R-880':3,'GR-12':1,'KA-4
 for(const [item,r] of Object.entries(grades)){
   const id=item.replace(/[ -]/g,'')
   if(!['R38','T45','LB6','G200'].includes(id))add(item,'Art/HUD/Hotbar/V3Adaptive/T_Hotbar_'+id)
-  add(item,inventory+'/Weapons/V3Adaptive/T_Weapon_'+id+'_'+r,r)
+  // The other approved ranks that already have a card, such as the ones of the special finishes.
+  for(const rank of [1,3,4,5])if(rank===r||fs.existsSync('Textures/T_Weapon_'+id+'_'+rank+'.png'))
+    add(item,inventory+'/Weapons/V3Adaptive/T_Weapon_'+id+'_'+rank,rank)
 }
 const palette=[
   ['101418','323d48','7a8b9c','c3d2df'],
@@ -71,15 +73,7 @@ async function build(){
   assert(only.every(n=>items.has(n)),'Unknown item')
   for(const item of items){
     const {data,info}=await sharp(guns[item] ? '../../../Equipment/Weapons/Icons2D/cutouts/'+guns[item]+'.png' : path.join('Originals',item+'.png')).resize(432,432,{fit:'inside'}).png().toBuffer({resolveWithObject:true})
-    const {input}=await shadow(data,info,item)
-    let icon
-    if(guns[item] || item==='Syringe'){
-      // Keep the full shadow crop so the silhouette retains its original size.
-      const bounds=await sharp(input).trim({threshold:4}).png().toBuffer({resolveWithObject:true})
-      const {width,height,trimOffsetLeft,trimOffsetTop}=bounds.info
-      const light=await shadow(data,info,item,true)
-      icon=await sharp(light.input).extract({left:-trimOffsetLeft,top:-trimOffsetTop,width,height}).png().toBuffer()
-    }else icon=await sharp(input).trim({threshold:4}).png().toBuffer()
+    const icon=await shadows.icon(data,info,item)
     for(const job of jobs.filter(j=>j.item===item))output.push(await render(job,icon))
   }
   assert.equal(new Set(output.map(o=>o.file)).size,output.length)

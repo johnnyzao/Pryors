@@ -6,7 +6,7 @@ const crypto = require('node:crypto')
 const sharp = require('sharp')
 const root = path.resolve(process.cwd())
 const v3 = path.join(root, 'Assets/Interface/Inventory/V3')
-const {shadow} = require(path.join(v3, 'shadow.cjs'))
+const shadows = require(path.join(v3, 'shadow.cjs'))
 assert.equal(sharp.versions.sharp, JSON.parse(fs.readFileSync(path.join(v3, 'package.json'))).dependencies.sharp)
 const stage = __dirname
 const installed = path.resolve(stage) === path.resolve(v3)
@@ -77,18 +77,14 @@ async function make() {
   for(const name of approved){
     const id=name.replace('-','')
     const {out,source}=await cutout(name,id)
-    // V3 build.cjs weapon branch. Full shadow is used only to establish bounds.
     const {data,info}=await sharp(out).resize(432,432,{fit:'inside'}).png().toBuffer({resolveWithObject:true})
-    const {input}=await shadow(data,info,name)
-    const {width,height,trimOffsetLeft,trimOffsetTop}=(await sharp(input).trim({threshold:4}).png().toBuffer({resolveWithObject:true})).info
-    const light=await shadow(data,info,name,true)
-    const icon=await sharp(light.input).extract({left:-trimOffsetLeft,top:-trimOffsetTop,width,height}).png().toBuffer()
+    const icon=await shadows.icon(data,info,name)
     const bytes=await sharp(icon).resize(512,256,{fit:'contain',background:'#00000000'}).png().toBuffer()
     const leaf='T_Weapon_'+id+'_Trial'
     fs.writeFileSync(path.join(textures,leaf+'.png'),bytes)
     result.push({item:name,target:'Art/HUD/Inventory/Weapons/V3Adaptive/'+leaf,file:'Textures/'+leaf+'.png',width:512,height:256})
     sources.push({...source,texture:sha(bytes)})
-    console.log(leaf,source.crop,'error',source.maxRecompositeError,light.recipe)
+    console.log(leaf,source.crop,'error',source.maxRecompositeError)
   }
   fs.writeFileSync(path.join(stage,'trials.json'),JSON.stringify(result,null,2)+'\n')
   fs.writeFileSync(path.join(src,'manifest.json'),JSON.stringify(sources,null,2)+'\n')

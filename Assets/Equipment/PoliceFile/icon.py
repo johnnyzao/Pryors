@@ -28,9 +28,9 @@ def paint():
 
 
 def fit():
-    script = ("const sharp=require('sharp'),{shadow}=require(process.argv[2]);(async()=>{"
+    script = ("const sharp=require('sharp'),{icon}=require(process.argv[2]);(async()=>{"
               "const {data,info}=await sharp(process.argv[1]).resize(432,432,{fit:'inside'}).png().toBuffer({resolveWithObject:true});"
-              "const {input}=await shadow(data,info,'place');const t=await sharp(input).trim({threshold:4}).png().toBuffer();"
+              "const t=await icon(data,info,'Police file');"
               "await sharp(t).resize(256,256,{fit:'contain',background:'#00000000'}).png().toFile(process.argv[3])})()")
     subprocess.run(['node', '-e', script, str(H / 'parts/place8.png'), str(V3 / 'shadow.cjs'), str(H / 'parts/place256.png')], check=True)
     p = np.asarray(Image.open(H / 'parts/place256.png').convert('RGBA')).astype(float)

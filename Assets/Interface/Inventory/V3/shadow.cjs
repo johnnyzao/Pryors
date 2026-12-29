@@ -1,6 +1,15 @@
 const sharp=require('sharp'),assert=require('assert')
+const sizes=require('./sizes.json')
+// How large an item is drawn in the field inventory, against an item of one cell. The shadow divides by it, so
+// every icon shows the same shadow in screen pixels. Exceptions carry their own number in sizes.json.
+const drawn={'1x1':1,'2x1':1.28,'1x2':1.28,'2x2':2.57,'3x2':2.92,worn:1.97,weapon:3.26}
+function drawnSize(item){
+ const size=sizes[item],value=typeof size==='number'?size:drawn[size]
+ assert(value>0,item+' needs its grid size in sizes.json')
+ return value
+}
 const samples=[]
-async function shadow(data,info,n,light=false){
+async function shadow(data,info,n,times=1){
  const {width:w,height:h}=info,D=Math.max(w,h),p=Math.ceil(D*.16),W=w+2*p,H=h+2*p
  const alpha=await sharp(data).ensureAlpha().extractChannel(3).raw().toBuffer()
  const dist=new Float32Array(W*H).fill(1e5)
@@ -13,9 +22,7 @@ async function shadow(data,info,n,light=false){
   }
  }
  const rgba=Buffer.alloc(W*H*4)
- // Long silhouettes need a narrower shadow so it does not fill the negative space.
- const recipe=light ? {strength:.32,contact:.52,cast:.36} : {strength:1,contact:.92,cast:.90}
- const span=D*recipe.strength
+ const recipe={contact:.92,cast:.90},span=D/times
  const offset=Math.round(.038*span)*W+Math.round(.005*span)
  for(let i=0;i<dist.length;i++){
   const d=dist[i],q=dist[i-offset]??1e5
@@ -34,6 +41,13 @@ async function shadow(data,info,n,light=false){
  }
  return {input:result,p,recipe}
 }
-module.exports={shadow,samples}
+// The finished icon. The crop of the one-cell shadow keeps the object at the same size and place in every texture.
+async function icon(data,info,item){
+ const {input}=await shadow(data,info,item)
+ const {width,height,trimOffsetLeft,trimOffsetTop}=(await sharp(input).trim({threshold:4}).png().toBuffer({resolveWithObject:true})).info
+ const own=await shadow(data,info,item,drawnSize(item))
+ return sharp(own.input).extract({left:-trimOffsetLeft,top:-trimOffsetTop,width,height}).png().toBuffer()
+}
+module.exports={shadow,icon,samples}
 
 
