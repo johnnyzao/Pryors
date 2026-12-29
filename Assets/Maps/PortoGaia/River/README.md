@@ -41,3 +41,16 @@ Generate the seven shelf templates with Blender 4.5 in background mode using Too
 The urban blocks and squares use stone, the hills low vegetation. Keep the existing street, stair and pavement boundaries. The three RiverGround meshes use the [shared street materials](../../../Environments/Street/Ground/README.md) at their original scale. Road projects asphalt at 4.37 by 4.385 m, Setts projects stone at 1.667 by 1.386 m on the unscaled terrain, and Pad mixes turf and dry grass. The mesh origin stays at world zero. Lighting, bridges and buildings are separate.
 
 Run `python -B Tools/porto_cover.py` after regenerating surfaces.bin. It writes one material index per source triangle in cover.bin. On the first layer, protect squares, building aprons and the waterfront. Use grass outside blocks and on slopes above 14 degrees, filtering small islands on a one-metre grid. The other layers keep their single slot. The Unreal builder accepts `-PortoGroundOnly` to update the three mesh packages without saving the level.
+
+## Street surfaces 06
+
+The player selected study 06 on 29 December 2026 for both banks. The road and footway actors retain their identities. The bank, buildings, bridge decks and saved level are independent. The street bake uses the original metre coordinates and each terrain triangle's plane. The asphalt half-width is 32 percent of the corridor width. Granite lips rise up to 9 cm, taper at the bank and drop at level crossings. Secondary crossings retain a 3.2 m table and rise 9 cm over 5.4 m approaches. Five intervals sample a cubic smoothstep on each side so the collision and visible surface share the same eased transition. The garage apron uses the centre of the first frontage edge of the mapped Garage lot. It does not create a door.
+
+Rebuild with Python, NumPy and Shapely 2.2 using `python -B Tools/porto_streets.py`. Run `python -B Tests/porto_streets.py` before the queued Development Python commandlet `-script=Tools/build_porto_gaia.py -PortoStreetsOnly`. Do not omit the flag for an isolated street update. A full ground rebuild also loads streets.bin. Each of six batches stores a little-endian uint32 triangle count followed by float32 XYZ triples in metres.
+
+Reuse the ground Road and Setts surfaces and the existing Dock 07 bridge granite, iron, white paint and asphalt for kerbs, utility metalwork, markings and patches respectively. Paving meets the existing stone at the same projection scale. All details share the collision surface. Inspect wheel contact on slopes and in both directions over raised crossings before treating vehicle behaviour as verified.
+
+The north exit at (31, -728) leaves 12 m clear for turning traffic. A 3 m
+transition joins the apron to the deck. Keep the two street ground meshes
+as shadow receivers only. The street geometry and collision remain intact.
+Use Tools/porto_north.py in the editor to update an existing level in place.

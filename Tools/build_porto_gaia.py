@@ -117,7 +117,7 @@ def save(name, mesh, color, solid_block, finishes=(), spawn_actor=True):
     options = ue.GeometryScriptCopyMeshToAssetOptions()
     if finishes:
         options.replace_materials = True
-        options.new_materials = [load("/Game/Pryors/Environments/Ground/M_Ground_" + key) for key in finishes]
+        options.new_materials = [load(key if key.startswith("/") else "/Game/Pryors/Environments/Ground/M_Ground_" + key) for key in finishes]
         options.new_material_slot_names = list(finishes)
     _, result = ue.GeometryScript_AssetUtils.copy_mesh_to_static_mesh(
         mesh, surface, options, ue.GeometryScriptMeshWriteLOD())
@@ -143,6 +143,9 @@ def save(name, mesh, color, solid_block, finishes=(), spawn_actor=True):
         return
     a = spawn(ue.StaticMeshActor, name)
     a.static_mesh_component.set_static_mesh(surface)
+    if name in ('RiverGround1', 'RiverGround2'):
+        # Keep receiving building shadows without drawing both banks into each cascade.
+        a.static_mesh_component.set_cast_shadow(False)
     if solid_block:
         block(a, a.static_mesh_component)
     else:
@@ -318,6 +321,10 @@ def markers():
 
 
 def build():
+    if RIVER and "-portostreetsonly" in ue.SystemLibrary.get_command_line().lower():
+        from porto_river import streets
+        streets(globals(), False)
+        return
     if RIVER and "-portocoastonly" in ue.SystemLibrary.get_command_line().lower():
         from porto_coast import update
         update(globals())

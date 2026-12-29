@@ -1,7 +1,33 @@
 """Build the approved Porto terrain with the shared city builder."""
 import json
+import struct
 from math import atan2, degrees, dist, hypot
 from collections import defaultdict
+
+
+def streets(api, spawn_actor):
+    """Reuse the two existing collidable actors and leave the bank untouched."""
+    path = api['ROOT']/'Assets/Maps/PortoGaia/River/streets.bin'
+    bridge = '/Game/Pryors/Environments/PortoBridge/M_Bridge_'
+    materials = ('Road', 'Setts', bridge+'Granite', bridge+'White', bridge+'Iron', bridge+'Road')
+    batches = []
+    with path.open('rb') as stream:
+        for material in materials:
+            count, = struct.unpack('<I', stream.read(4))
+            block = stream.read(count*36)
+            if not count or len(block) != count*36:
+                raise ValueError('Incomplete street geometry')
+            batches.append(block)
+        if stream.read(1):
+            raise ValueError('Unexpected street geometry')
+    for layer, slots in ((1,(1,2)), (2,(0,3,4,5))):
+        mesh = api['ue'].DynamicMesh()
+        for index, slot in enumerate(slots):
+            block = batches[slot]
+            for offset in range(0,len(block),360000):
+                api['merge'](mesh,list(struct.iter_unpack('<fff',block[offset:offset+360000])),index)
+        assert mesh.get_triangle_count() == sum(len(batches[i])//36 for i in slots)
+        api['save']('RiverGround'+str(layer),mesh,None,True,tuple(materials[i] for i in slots),spawn_actor)
 
 
 def ground(api, spawn_actor):
@@ -28,9 +54,9 @@ def ground(api, spawn_actor):
     else:
         from porto_ground_cuts import apply
         vertices,indices,layers,cover=apply(vertices,indices,layers,cover)
-    for layer,finishes in enumerate((('Setts','Pad'),('Setts',),('Road',))):
-        if coastal and layer==0:
-            continue
+    streets(api, spawn_actor)
+    if not coastal:
+        layer, finishes = 0, ('Setts','Pad')
         mesh=ue.DynamicMesh()
         batches=[[] for _ in finishes]
         for i,k in enumerate(layers):
@@ -82,12 +108,11 @@ def assemble(api):
         length=hypot(u-x,v-y)
         dx,dy=(u-x)/length,(v-y)/length
         yaw=degrees(atan2(dy,dx))
-        def strip(offset,width,height,level,color):
-            box(color,(x+u)/2-dy*offset,(y+v)/2+dx*offset,level,length,width,height,yaw)
-        strip(0,w,1,z-.5,'shale')
-        for side in (-1,1):
-            strip(side*w*.45,w*.1,.18,z,'pearl')
-            strip(side*(w/2-.16),.32,1.18,z+.59,'ink')
+        from porto_north import deck, edges
+        for slab in deck(r):
+            box(*slab)
+        for edge in edges(r):
+            box(*edge)
         if r['kind']=='access':
             for s in range(20,int(length),35):
                 box('shade',x+s*dx,y+s*dy,(z-6)/2,3,14,z+4,yaw)
