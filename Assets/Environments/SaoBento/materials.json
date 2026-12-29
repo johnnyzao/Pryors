@@ -1,0 +1,32 @@
+{
+  "Granite": [
+    "PurpleJeweller/Building/M_PJ_Granite",
+    "stone",
+    80
+  ],
+  "Ashlar": [
+    "PurpleJeweller/Building/M_PJ_Limestone",
+    "Limestone",
+    180
+  ],
+  "Iron": [
+    "Electronics/M_ES_lamp",
+    "lamp",
+    100
+  ],
+  "Glass": [
+    "Electronics/M_ES_glass",
+    "glass",
+    160
+  ],
+  "Zinc": [
+    "Electronics/M_ES_gate",
+    "gate",
+    200
+  ],
+  "Ivory": [
+    "Electronics/M_ES_ivory",
+    "ivory",
+    150
+  ]
+}

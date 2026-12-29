@@ -1,0 +1,11 @@
+# Porto 05 · São Bento
+
+Original static exterior for scenery lot 476 on Rua dos Clérigos. The master station is compressed to this lot. The five central bays, two projecting wings, upper arches, rectangular lower openings, balustrade, clock pediments and roof railings use the [inspected view of the facade](https://commons.wikimedia.org/wiki/File:Esta%C3%A7%C3%A3o_S%C3%A3o_Bento_-_fachada.jpg) as a visual reference only. The rear, side window spacing, roof lantern and second wing are adaptations. No photo pixels are used. Compare the native street context against [Porto V3](../../Maps/PortoGaia/River/Facades/Street.png).
+
+Run Blender 4.5.15 in background with build.py. The packed source reopens with 18 images, six materials and one physical-scale UV channel. The three FBXs use the same material names, with 22,433 / 15,697 / 5,797 source triangles. The model spans 34.76 × 18.19 × 15.78 m. Use unit scale, ground-centre lot origin at Z 45 m, local +Y facing the street. No rail extensions or interior. The doors are closed. No footprint, pavement or map edits in this family.
+
+The project owns the geometry. materials.json lists each existing Unreal material, Blender source and UV repeat in cm. Reuse Dock07/stone, lamp, glass, gate and ivory (project VTD sets and CC0 plaster as documented in the shared catalogue), and PurpleJeweller/Building/maps/Limestone. No new texture imports. Blender uses OpenGL normals and linear ORM. Unreal reuses the existing materials with their native normal settings. The clock face uses the shared light finish. Its colour and the roof response need checking in the game light.
+
+The coordinator runs import_unreal.py through the queued editor with -ExecutePythonScript. It imports only /Game/Pryors/Environments/SaoBento/SM_SaoBento, sets the LOD screens to 1, 0.51 and 0.19 and supplies seven simple boxes. The two outer ground boxes end at local Y 780 cm. The central box ends at 645 cm. Allow Y 800 to 1000 cm along the frontage and Y 660 to 1000 cm between X ±930 cm for exterior foot traffic. Upper projections are above that route.
+
+Blender export and packed reopen passed. Native import, material and collision inspection, pedestrian and traffic tests, distance views and performance checks belong to the coordinated Unreal pass. This record does not claim integration or player approval.
