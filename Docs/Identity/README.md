@@ -95,7 +95,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 ## Menus and pages
 
 - At the Pipas boundary, show a full-screen loading page before the map, without an advance notice. Check online city availability without holding a seat. The Pipas table allows zoom and pan. Select a destination to inspect its details, then confirm entry separately. Show the loading page again during automatic server selection and travel. Cancelling the map returns to the yard. The basement keeps its single-click map.
-- The approved travel illustrations are [Pipas V4](../../Assets/Interface/Menu/Travel/T_PipasV4.png) before the map and [Porto V4](../../Assets/Interface/Menu/Travel/T_PortoV4.png) when finding a place in Porto and entering it. Keep the Rider outfits, stylised faces, daylight and painted sky. Other destinations keep Pipas until they have their own approved art. Overlay the complete light logo, a thin bone progress bar and a useful tip along the bottom. Show activity without a percentage when the wait is unknown.
+- **Loading pages are part of the identity, ordered by the player on 29 December 2026.** Every map opens with its own painting, in the look of the approved [Pipas V4](../../Assets/Interface/Menu/Travel/T_PipasV4.png) and [Porto V4](../../Assets/Interface/Menu/Travel/T_PortoV4.png). The rules, the list of places and how to add one are in [Loading pages](Loading.md). The menu keeps its painted wall.
 
 - One real place, one strong image and very little interface. Panels over a photograph were refused as cheap.
 - **PLAY** enters the basement. Wardrobe, Season Pass and Collection are three photographs on the workbench. Settings and Quit stay apart.

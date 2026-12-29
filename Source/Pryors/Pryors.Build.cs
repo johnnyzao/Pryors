@@ -28,7 +28,9 @@ public class Pryors : ModuleRules
         });
         PrivateDependencyModuleNames.AddRange(new[] { "RenderCore", "RHI", "GeometryCore", "GeometryFramework", "HTTP", "Json",
             // The first-entry cinematic plays Content/Movies/Booking.mp4 through Electra (UI/PryorsBooking.cpp).
-            "Media", "MediaAssets" });
+            "Media", "MediaAssets",
+            // Keeps the loading page on screen while a level loads (UI/PryorsLoading.cpp).
+            "MoviePlayer" });
         // Only the interface, to end a game whose Live Coding console died (Pryors.cpp).
         if (Target.bWithLiveCoding) PrivateIncludePathModuleNames.Add("LiveCoding");
         if (Target.Platform == UnrealTargetPlatform.Win64) PublicSystemLibraries.Add("Crypt32.lib");

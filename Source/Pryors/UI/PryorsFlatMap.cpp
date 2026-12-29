@@ -8,6 +8,7 @@
 #include "PryorsKeyArt.h"
 #include "PryorsInk.h"
 #include "PryorsMenu.h"
+#include "PryorsLoading.h"
 #include "Engine/AssetManager.h"
 #include "Engine/StreamableManager.h"
 
@@ -25,7 +26,6 @@ namespace
 {
     constexpr float Appear=.65f,Vanish=.24f,Return=.12f;
     constexpr const TCHAR* PipasPath=TEXT("/Game/Pryors/Art/Menu/Travel/T_PipasV4.T_PipasV4");
-    constexpr const TCHAR* PortoPath=TEXT("/Game/Pryors/Art/Menu/Travel/T_PortoV4.T_PortoV4");
     // Pixel centres of the basement pins in the 1280 by 720 reference frame.
     const FVector2D Pins[]={{1051,416},{1096,361},{690,280},{854,494},{771,372}};
     static_assert(UE_ARRAY_COUNT(Pins)==PryorsWorldMap::PlaceCount);
@@ -33,6 +33,19 @@ namespace
     constexpr float PoolWide=142,PoolHigh=102;
 
     TWeakObjectPtr<UPryorsFlatMap> Active;
+
+    PryorsLoading::EPlace PlaceOf(int32 Destination)
+    {
+        using PryorsLoading::EPlace;
+        switch (Destination)
+        {
+        case PryorsWorldMap::Twin: return EPlace::Porto;
+        case PryorsWorldMap::Marina: return EPlace::Marina;
+        case PryorsWorldMap::Home: return EPlace::Home;
+        case PryorsWorldMap::FFA: return EPlace::FFA;
+        default: return EPlace::TestZone;
+        }
+    }
 
     float Unit(const FGeometry& G)
     {
@@ -87,8 +100,7 @@ namespace
 TSharedPtr<FStreamableHandle> PryorsFlatMap::PreloadArt()
 {
     if (!FApp::CanEverRender()) return nullptr;
-    return UAssetManager::GetStreamableManager().RequestAsyncLoad(
-        TArray<FSoftObjectPath>{FSoftObjectPath(PipasPath),FSoftObjectPath(PortoPath)});
+    return UAssetManager::GetStreamableManager().RequestAsyncLoad(FSoftObjectPath(PipasPath));
 }
 
 bool PryorsFlatMap::IsOpen() { return Active.IsValid() && Active->IsInViewport(); }
@@ -107,8 +119,7 @@ TSharedRef<SWidget> UPryorsFlatMap::RebuildWidget() { return SNew(SBox); }
 void UPryorsFlatMap::Begin()
 {
     auto* PC=GetOwningPlayer<APryorsPlayerController>();
-    PipasArt=LoadObject<UTexture2D>(nullptr,PipasPath);
-    PortoArt=LoadObject<UTexture2D>(nullptr,PortoPath);
+    PipasArt=PryorsLoading::Art(PryorsLoading::EPlace::Pipas);
     PryorsInk::Texture(PryorsInk::EMark::Logo);
     Loading=UAssetManager::GetStreamableManager().RequestAsyncLoad(
         FSoftObjectPath(TEXT("/Game/Pryors/Environments/Pipas/PipasTable.PipasTable")));
@@ -207,6 +218,12 @@ void UPryorsFlatMap::NativeTick(const FGeometry& Geometry,float Dt)
     if (UGameViewportClient* Screen=GetWorld()->GetGameViewport()) Screen->bDisableWorldRendering=Shown>=1 && !bClosing;
     if (bClosing && Shown<=0) { RemoveFromParent(); return; }
     Map.bOnline=PryorsOnline::On();
+    // Only the painting of the chosen place is read, when the choice is made.
+    if ((Map.Entering!=INDEX_NONE || Map.Search==PryorsWorldMap::ESearch::Finding) && ArtFocus!=Map.Focus)
+    {
+        ArtFocus=Map.Focus;
+        PlaceArt=PryorsLoading::Art(PlaceOf(ArtFocus));
+    }
     Take(PryorsWorldMap::Tick(Map,true,Dt));
     // As over the table, moving from one place to another makes no sound.
     if (const auto Cue=Map.TakeCue();Cue!=PryorsSfx::EMenu::Move) PryorsSfx::Menu(GetOwningPlayer(),Cue,true);
@@ -230,52 +247,22 @@ int32 UPryorsFlatMap::NativePaint(const FPaintArgs& Args,const FGeometry& G,cons
     const bool bFinding=Map.Search==ESearch::Finding;
     if (!bClosing && (Shown<1 || bFinding || Map.Entering!=INDEX_NONE))
     {
+        const bool bDeparting=bFinding || Map.Entering!=INDEX_NONE;
+        const auto Going=bDeparting ? PlaceOf(Map.Focus) : PryorsLoading::EPlace::Pipas;
         const TCHAR* Caption=PendingCities ? TEXT("Checking servers") : TEXT("Loading map");
         if (bFinding) Caption=TEXT("Finding a place…");
-        else if (Map.Entering!=INDEX_NONE)
-        {
-            Caption=Map.Entering==Home ? TEXT("Entering base") : Map.Entering==TestZone ? TEXT("Entering TestZone") :
-                Map.Entering==FFA ? TEXT("Entering FFA") : Map.Entering==Marina ? TEXT("Entering the Marina") : TEXT("Entering Porto");
-            if (Map.bSent && !Map.Address.IsEmpty()) Caption=TEXT("Connecting to the city…");
-        }
-        const bool bDeparting=bFinding || Map.Entering!=INDEX_NONE;
-        const bool bPorto=bDeparting && Map.Focus==Twin;
-        UTexture2D* Art=bPorto && PortoArt ? PortoArt.Get() : PipasArt.Get();
-        if (Art)
-        {
-            const FVector2f Pixels(Art->GetSizeX(),Art->GetSizeY());
-            const FVector2f DrawSize=Pixels*FMath::Min(View.X/Pixels.X,View.Y/Pixels.Y);
-            FSlateBrush Brush;
-            Brush.SetResourceObject(Art);
-            FSlateDrawElement::MakeBox(Out,++Layer,G.ToPaintGeometry(DrawSize,FSlateLayoutTransform((View-DrawSize)*.5f)),
-                &Brush,ESlateDrawEffect::None,FLinearColor::White);
-        }
-        const auto Ink=PryorsInk::Ink;
-        const auto Bone=PryorsInk::Bone;
-        PryorsInk::Stamp(P,PryorsInk::EMark::Logo,65,608-194*PryorsInk::LogoRatio,194,194*PryorsInk::LogoRatio,Ink.CopyWithNewOpacity(.82f));
-        PryorsInk::Logo(P,63,605,194);
-        const TCHAR* Tip=!bDeparting ? TEXT("Use the wheel to zoom. Hold the right mouse button to move the map.") :
-            bPorto ? TEXT("Drive out of Pipas to bring your car into the city.") :
-            Map.Focus==Home ? TEXT("Keep spare gear in your home storage.") :
-            Map.Focus==FFA ? TEXT("After a death, you can reuse your last kit.") : TEXT("Practice does not affect your vault.");
-        constexpr float Left=64,Wide=1152,Track=632;
-        const float LabelWidth=FMath::Min(500.f,PryorsMenuPen::FPen::Width(Caption,32,PryorsType::EFace::Name));
-        P.Gothic(Left+Wide-LabelWidth,598,32,Caption,Bone,500,false,true);
-        P.Box(Left,Track-1,Wide,6,Ink.CopyWithNewOpacity(.78f));
-        P.Box(Left,Track,Wide,3,Bone.CopyWithNewOpacity(.28f));
+        else if (bDeparting) Caption=Map.bSent && !Map.Address.IsEmpty() ? TEXT("Connecting to the city…") : PryorsLoading::Caption(Going);
+        PryorsLoading::FPage Page;
+        Page.Place=Going;
+        Page.Caption=PryorsText::Show(Caption);
+        Page.Tip=PryorsText::Show(bDeparting ? PryorsLoading::Tip(Going) : TEXT("Use the wheel to zoom. Hold the right mouse button to move the map."));
+        Page.TipX=bFinding || PendingCities ? 218.f : 64.f;
         // Only the two local transitions have a known duration. Network waits have no percentage.
-        if (PendingCities || bFinding || Map.bSent || !Paper)
-        {
-            const float Phase=.5f-.5f*FMath::Cos(LoadingTime*4.f);
-            P.Box(Left+Phase*(Wide-180),Track,180,3,Bone);
-        }
-        else
-        {
-            const float Progress=bDeparting ? FMath::Clamp(Map.Enter/Confirm,0.f,1.f) : Shown;
-            if (Progress>0) P.Box(Left,Track,Wide*Progress,3,Bone);
-        }
-        const float TipX=bFinding || PendingCities ? 218.f : Left;
-        P.Note(TipX,665,19,Tip,Bone,Left+Wide-TipX,false,true);
+        if (!PendingCities && !bFinding && !Map.bSent && Paper)
+            Page.Progress=bDeparting ? FMath::Clamp(Map.Enter/Confirm,0.f,1.f) : Shown;
+        FSlateBrush Picture;
+        if (UTexture2D* Art=bDeparting && PlaceArt ? PlaceArt.Get() : PipasArt.Get()) Picture.SetResourceObject(Art);
+        Layer=PryorsLoading::Paint(Page,Picture,PryorsInk::Picture(PryorsInk::EMark::Logo),LoadingTime,G,Out,Layer);
         if (bFinding || PendingCities)
         {
             PryorsKeyArt::Key(P,PryorsMenu::Edge,665,34,21,13,TEXT("Esc"),1.f);

@@ -56,7 +56,8 @@ private:
 
     UPROPERTY(Transient) TObjectPtr<UTexture2D> Paper;
     UPROPERTY(Transient) TObjectPtr<UTexture2D> PipasArt;
-    UPROPERTY(Transient) TObjectPtr<UTexture2D> PortoArt;
+    UPROPERTY(Transient) TObjectPtr<UTexture2D> PlaceArt;
+    int32 ArtFocus=INDEX_NONE;     // destination of PlaceArt
     PryorsWorldMap::FMap Map;
     TSharedPtr<struct FStreamableHandle> Loading;
     FVector2D Pan=FVector2D::ZeroVector;

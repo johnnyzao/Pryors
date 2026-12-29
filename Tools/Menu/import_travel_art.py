@@ -1,10 +1,15 @@
-"""Import the approved full-screen travel paintings without baking UI into them."""
+"""Import the full-screen paintings of the loading pages without baking UI into them.
+
+What is already in the project stays as it is. To replace a painting, delete its texture first.
+"""
 from pathlib import Path
 import unreal as u
 
 root = Path(u.Paths.convert_relative_path_to_full(u.Paths.project_dir()))
 dest = "/Game/Pryors/Art/Menu/Travel"
-for name in ("T_PipasV4", "T_PortoV4"):
+for name in ("T_PipasV4", "T_PortoV4", "T_Base", "T_TestZone", "T_FFA"):
+    if u.EditorAssetLibrary.does_asset_exist(dest + "/" + name):
+        continue
     task = u.AssetImportTask()
     task.filename = str(root / "Assets/Interface/Menu/Travel" / (name + ".png"))
     task.destination_path = dest

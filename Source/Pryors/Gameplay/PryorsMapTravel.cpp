@@ -5,6 +5,7 @@
 #include "PryorsConnection.h"
 #include "PryorsGuild.h"
 #include "PryorsHomeMode.h"
+#include "PryorsLoading.h"
 #include "PryorsMaps.h"
 #include "PryorsRoles.h"
 #include "../Commerce/PryorsSCOutfits.h"
@@ -115,6 +116,7 @@ void PryorsMapTravel::Carry(APlayerController& PC,const PryorsWorldMap::FMap& Ma
         break;
     case EResult::EnterTestZone:
         UE_LOG(LogTemp,Display,TEXT("PRYORS_BLOCK menu=1"));
+        PryorsLoading::Going(PryorsLoading::EPlace::TestZone);
         UGameplayStatics::OpenLevel(&PC,TEXT("/Game/Pryors/Maps/TestZone"),true,TEXT("Admin?Parque?Profile=1?Kit"));
         break;
     default:

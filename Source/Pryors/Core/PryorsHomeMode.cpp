@@ -1,6 +1,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsBlock.h"
 #include "PryorsHomeGuards.h"
+#include "PryorsLoading.h"
 #include "PryorsOnline.h"
 #include "Plantation/PryorsPlantationStore.h"
 #include "Misc/FileHelper.h"
@@ -59,6 +60,7 @@ void APryorsHomeMode::ResetRunner(APryorsCharacter* Player,bool bNewLife)
 
 void APryorsHomeMode::Travel(UObject* Context)
 {
+    PryorsLoading::Going(PryorsLoading::EPlace::Home);
     // Reuse the empty, lit level with a playable controller instead of the gallery.
     UGameplayStatics::OpenLevel(Context,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("game=/Script/Pryors.PryorsHomeMode"));
 }

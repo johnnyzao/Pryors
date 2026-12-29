@@ -299,6 +299,7 @@ struct FPryorsLobbyTravelProbe
                     for (TObjectIterator<UPryorsFlatMap> It;It;++It)
                         if (It->GetWorld()==&World && It->IsInViewport() && It->Map.Enter>=PryorsWorldMap::Confirm*.5f)
                         {
+                            if (!It->PlaceArt) return Finish(false,TEXT("missing painting of the destination"));
                             FScreenshotRequest::RequestScreenshot(Folder/TEXT("entering.png"),true,false);
                             bEntryShot=true;
                             break;
@@ -366,7 +367,7 @@ struct FPryorsLobbyTravelProbe
             const bool bShots=FParse::Value(FCommandLine::Get(),TEXT("LobbyMapShots="),Folder);
             if (Page->Shown<1)
             {
-                if (!Page->PipasArt || !Page->PortoArt) return Finish(false,TEXT("missing travel paintings"));
+                if (!Page->PipasArt) return Finish(false,TEXT("missing travel paintings"));
                 if (Page->Shown<.4f) return true;
                 if (!bSawLoading && bShots) FScreenshotRequest::RequestScreenshot(Folder/TEXT("loading.png"),true,false);
                 bSawLoading=true;

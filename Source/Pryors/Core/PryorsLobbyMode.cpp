@@ -8,6 +8,7 @@
 #include "PryorsFleetMeshes.h"
 #include "PryorsGameState.h"
 #include "PryorsGuild.h"
+#include "PryorsLoading.h"
 #include "PryorsMatine.h"
 #include "PryorsMatinePlan.h"
 #include "PryorsPrompt.h"
@@ -22,6 +23,7 @@
 
 void APryorsLobbyMode::Travel(UObject* Context)
 {
+    PryorsLoading::Going(PryorsLoading::EPlace::Pipas);
     // The same empty, lit level that My Base uses.
     UGameplayStatics::OpenLevel(Context,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("game=/Script/Pryors.PryorsLobbyMode"));
 }

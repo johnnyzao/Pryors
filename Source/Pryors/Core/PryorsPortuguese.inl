@@ -812,6 +812,8 @@
 {TEXT("Drive out of Pipas to bring your car into the city."),TEXT("Sai do Pipas ao volante para levares o carro para a cidade.")},
 {TEXT("Keep spare gear in your home storage."),TEXT("Guarda o equipamento de reserva em casa.")},
 {TEXT("After a death, you can reuse your last kit."),TEXT("Quando morres, podes voltar a usar o último kit.")},
+{TEXT("Entering Pipas"),TEXT("A entrar no Pipas")},
+{TEXT("Leave the yard on any side to open the map."),TEXT("Sai do recinto por qualquer lado para abrir o mapa.")},
 {TEXT("Loading map"),TEXT("A carregar mapa")},
 {TEXT("Private base"),TEXT("Base privada")},
 {TEXT("Offline city"),TEXT("Cidade offline")},
