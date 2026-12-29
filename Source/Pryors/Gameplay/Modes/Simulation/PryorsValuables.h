@@ -13,6 +13,9 @@ public:
     APryorsJewelleryCase();
     virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
+    UPROPERTY(Replicated)
+    uint8 TableKind=0;
+
     void ShowContents(TConstArrayView<FPryorsShownItem> Items);
 
     // INDEX_NONE is the open case. Each other index selects one independent pickup.
@@ -26,6 +29,7 @@ private:
 
 namespace PryorsValuables
 {
+    void PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind);
     void Build(AActor& Owner);
     void BuildEstate(AActor& Owner);
 }

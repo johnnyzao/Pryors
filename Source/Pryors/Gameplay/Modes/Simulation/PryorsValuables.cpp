@@ -43,7 +43,7 @@ namespace PryorsValuables
     }
 
     // Every kind on a surface has its own model. Missing content never becomes a generic pickup.
-    UStaticMesh* TableModel(const Plan::FPlacement& Entry,FRotator& Facing)
+    UStaticMesh* TableModel(const Plan::FPlacement& Entry,FRotator& Facing,bool bSingle=false)
     {
         const TCHAR* Path=nullptr;
         switch (Entry.Kind)
@@ -53,9 +53,11 @@ namespace PryorsValuables
             Path=Entry.Count==PryorsFieldGrid::CashStack ? TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick") :
                 TEXT("/Game/Pryors/Equipment/Cash/SM_CashStack");
             break;
+        case Loot::Phone: Path=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_phone"); break;
         case Loot::Camera: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_HouseCamera"); break;
         case Loot::Bottle:
         {
+            if (bSingle) return LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Wine"));
             // Use the shelf's position-based choice of five bottles.
             static const TCHAR* const Bottles[]={TEXT("Whisky"),TEXT("Wine"),TEXT("Rum"),TEXT("Gin"),TEXT("Flask")};
             const FVector At=FPryorsBlock::Origin+Entry.At;
@@ -138,6 +140,26 @@ namespace PryorsValuables
     }
 }
 
+void PryorsValuables::PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind)
+{
+    auto* Game=World.GetAuthGameMode<APryorsGameMode>();
+    if (!Game) return;
+    FRotator Facing(0,Yaw,0);
+    auto* Model=TableModel({Kind,At-FPryorsBlock::Origin,float(Yaw)},Facing,true);
+    if (!Model) return;
+    const FBox Bounds=Model->GetBoundingBox().TransformBy(FTransform(Facing));
+    FVector Foot=Bounds.GetCenter();
+    Foot.Z=Bounds.Min.Z;
+    const FTransform Place(Facing,At-Foot);
+    auto* Box=World.SpawnActorDeferred<APryorsJewelleryCase>(APryorsJewelleryCase::StaticClass(),Place,
+        nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
+    if (!Box) return;
+    Box->TableKind=Kind;
+    Box->Title=PryorsFieldGrid::Describe(Kind).Name;
+    PryorsFieldGrid::Insert(Box->Stock,FPryorsFieldItem{Game->AllocateFieldItem(),Kind});
+    Box->FinishSpawning(Place);
+}
+
 APryorsJewelleryCase::APryorsJewelleryCase()
 {
     Kind=Crate;
@@ -147,6 +169,7 @@ APryorsJewelleryCase::APryorsJewelleryCase()
 void APryorsJewelleryCase::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(APryorsJewelleryCase,TableKind,COND_InitialOnly);
     DOREPLIFETIME_CONDITION(APryorsJewelleryCase,PlanIndex,COND_InitialOnly);
 }
 
@@ -159,6 +182,16 @@ void APryorsJewelleryCase::BeginPlay()
     Base->EmptyOverrideMaterials();
     Base->SetCanEverAffectNavigation(false);
     Base->SetGenerateOverlapEvents(false);
+    if (TableKind)
+    {
+        const FTransform Place=GetActorTransform();
+        Super::BeginPlay();
+        FRotator Facing=Place.Rotator();
+        Base->SetStaticMesh(TableModel({TableKind,Place.GetLocation()-FPryorsBlock::Origin,float(Facing.Yaw)},Facing,true));
+        Base->SetCullDistance(1800.f);
+        Base->SetWorldTransform(FTransform(Place.GetRotation(),Place.GetLocation()));
+        return;
+    }
     if (PlanIndex!=INDEX_NONE)
     {
         Super::BeginPlay();
@@ -222,7 +255,7 @@ void APryorsJewelleryCase::BeginPlay()
 void APryorsJewelleryCase::ShowContents(TConstArrayView<FPryorsShownItem> Items)
 {
     using namespace PryorsValuables;
-    if (PlanIndex!=INDEX_NONE)
+    if (TableKind || PlanIndex!=INDEX_NONE)
     {
         const bool bPresent=Items.ContainsByPredicate([](const FPryorsShownItem& Item){ return Item.Id!=0; });
         GetRootComponent()->SetVisibility(bPresent);
