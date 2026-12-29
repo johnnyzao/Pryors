@@ -1,0 +1,20 @@
+{
+  "size": 1024,
+  "bbox_size": [
+    1,
+    1,
+    0.001
+  ],
+  "maps": "flat",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "Inlay",
+      "textures": ".",
+      "normal_strength": 1
+    }
+  ]
+}
