@@ -61,6 +61,8 @@ def command(args):
 def main():
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument('-n', type=int, default=1, help='Unreal instances open at once')
+    parser.add_argument('--exclusive', action='store_true',
+                        help='Reserve the full queue during an isolated performance measurement')
     parser.add_argument('--limit', type=int, default=LIMIT, help=argparse.SUPPRESS)
     parser.add_argument('--folder', type=Path, default=Path(tempfile.gettempdir()) / 'Pryors-TestQueue', help=argparse.SUPPRESS)
     parser.add_argument('--no-scan', action='store_true', help=argparse.SUPPRESS)
@@ -73,7 +75,7 @@ def main():
         return subprocess.call(command(run))  # Already inside a turn.
 
     # A test above the limit still runs, alone.
-    n = min(args.n, args.limit)
+    n = args.limit if args.exclusive else min(args.n, args.limit)
     args.folder.mkdir(parents=True, exist_ok=True)
     mine = args.folder / f'{time.time_ns()}-{os.getpid()}.json'
     with open(mine, 'x', encoding='utf-8') as ticket:

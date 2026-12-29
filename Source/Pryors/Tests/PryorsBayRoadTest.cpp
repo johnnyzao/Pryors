@@ -66,37 +66,47 @@ namespace BayRoadTest
             if (Only>=0 && Model!=Only) continue;
             auto* Car=Create(W,Model,FVector(0,0,10000));
             if (!Car) { UE_LOG(LogTemp,Error,TEXT("BROAD spawn %d"),Model); continue; }
-            for (const auto& R:Routes)
-            for (int32 Rev=0;Rev<2;++Rev)
+            const bool Crossings=FParse::Param(FCommandLine::Get(),TEXT("RoadCrossings"));
+            const float Top=Car->DriveTune().ForwardSpeed;
+            for (const float Pace : {1500.f, 2000.f, Top})
             {
-                FVector A=Rev ? R.B : R.A;
-                const FVector B=Rev ? R.A : R.B;
-                const FVector D=(B-A).GetSafeNormal2D();
-                const double Length=FVector::Dist2D(A,B);
-                const bool Ground=Floor(W,A,Car);
-                Car->SetGarageHome(A);
-                Car->Park();
-                Car->Integrity=100;
-                Car->SetActorRotation(D.Rotation());
-                FVector P=A;
-                double Progress=0.;
-                float Min=1.f;
-                const float Pace=1500;
-                for (int32 I=0;Ground && Progress<Length && I<Length/15.+60;++I)
+                if (Pace!=1500.f && !Crossings) continue;
+                for (const auto& R:Routes)
+                for (int32 Rev=0;Rev<2;++Rev)
                 {
-                    if (!Car->IsAirborne()) Car->Speed=Pace;
-                    Car->Tick(1.f/60);
-                    P=Car->GetActorLocation();
-                    Progress=D.Dot(P-A);
-                    Min=FMath::Min(Min,Car->Speed/Pace);
-                    if (Min<.8f || Car->Integrity<100 || Car->IsOverturned()) break;
+                    FVector A=Rev ? R.B : R.A;
+                    const FVector B=Rev ? R.A : R.B;
+                    const FVector D=(B-A).GetSafeNormal2D();
+                    const double Length=FVector::Dist2D(A,B);
+                    const bool Ground=Floor(W,A,Car);
+                    Car->SetGarageHome(A);
+                    Car->Park();
+                    Car->Integrity=100;
+                    Car->SetActorRotation(D.Rotation());
+                    FVector P=A;
+                    double Progress=0.;
+                    float Min=1.f;
+                    int32 AirTicks=0;
+                    double PeakPitch=0., PeakRoll=0.;
+                    for (int32 I=0;Ground && Progress<Length && I<Length/15.+60;++I)
+                    {
+                        if (!Car->IsAirborne()) Car->Speed=Pace;
+                        Car->Tick(1.f/60);
+                        AirTicks+=Car->IsAirborne() ? 1 : 0;
+                        PeakPitch=FMath::Max(PeakPitch,FMath::Abs(Car->GetActorRotation().Pitch));
+                        PeakRoll=FMath::Max(PeakRoll,FMath::Abs(Car->GetActorRotation().Roll));
+                        P=Car->GetActorLocation();
+                        Progress=D.Dot(P-A);
+                        Min=FMath::Min(Min,Car->Speed/Pace);
+                        if (Min<.8f || Car->Integrity<100 || Car->IsOverturned()) break;
+                    }
+                    FVector Destination=B;
+                    const bool EndFloor=Floor(W,Destination,Car);
+                    const bool Ok=Ground && Progress>=Length && Min>=.8f && Car->Integrity==100 &&
+                        EndFloor && FMath::Abs(P.Z-Destination.Z)<100;
+                    UE_LOG(LogTemp,Display,TEXT("BROAD %d %s %d %s %.0f/%.0f min=%.2f pos=%s target=%.1f hp=%d air=%d pitch=%.2f kmh=%.1f airborneTicks=%d peakPitch=%.2f peakRoll=%.2f"),
+                        Model,*R.Name,Rev,!Ground ? TEXT("FLOOR") : Ok ? TEXT("PASS") : TEXT("FAIL"),Progress,Length,Min,*P.ToString(),Destination.Z,Car->Integrity,Car->IsAirborne(),Car->GetActorRotation().Pitch,Pace*.036f,AirTicks,PeakPitch,PeakRoll);
                 }
-                FVector Destination=B;
-                const bool EndFloor=Floor(W,Destination,Car);
-                const bool Ok=Ground && Progress>=Length && Min>=.8f && Car->Integrity==100 &&
-                    EndFloor && FMath::Abs(P.Z-Destination.Z)<100;
-                UE_LOG(LogTemp,Display,TEXT("BROAD %d %s %d %s %.0f/%.0f min=%.2f pos=%s target=%.1f hp=%d air=%d pitch=%.2f"),
-                    Model,*R.Name,Rev,!Ground ? TEXT("FLOOR") : Ok ? TEXT("PASS") : TEXT("FAIL"),Progress,Length,Min,*P.ToString(),Destination.Z,Car->Integrity,Car->IsAirborne(),Car->GetActorRotation().Pitch);
             }
             Car->Destroy();
         }
