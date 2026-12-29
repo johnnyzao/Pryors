@@ -25,15 +25,15 @@ def exercise(action, player, revision):
         return int(state["code"])
 
     step("vault")  # no keycard
-    step("card", card=1, wanted=1)
-    step("vault", card=1, wanted=1, seal=1)
-    cipher = step("vault", card=1, wanted=1, seal=1, code=None)
+    step("card", card=1, wanted=0)
+    step("vault", card=1, wanted=0, seal=1)
+    cipher = step("vault", card=1, wanted=0, seal=1, code=None)
     check(re.fullmatch("[123]{3}", str(cipher)), "invalid cipher", cipher)
     first, second, third = map(int, str(cipher)[::-1])
     for symbol, progress in ((first, 1), (second % 3 + 1, 0), (first, 1), (second, 2)):
-        step("vault", symbol, card=1, wanted=1, seal=1, code=cipher, solved=progress)
-    step("vault", third, wanted=1, seal=1, bag=1)
-    step("vault", wanted=1, seal=1, bag=1)  # no second pickup
+        step("vault", symbol, card=1, wanted=0, seal=1, code=cipher, solved=progress)
+    step("vault", third, wanted=0, seal=1, bag=1)
+    step("vault", wanted=0, seal=1, bag=1)  # no second pickup
     print("PASS TestZone VaultPractice: card, seal, wrong symbol, retry, single bag", flush=True)
 
 

@@ -77,7 +77,7 @@ if (Verb==TEXT("testzonevault") && GS->Block && !GS->Block->Shop.bLab && !GS->bA
     if (Ready) Mode->CityAction(Runner,Choice);
     UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE_VAULT seq=%s op=%s choice=%d ready=%d distance=%.1f lab=%d acted=%d card=%d wanted=%d seal=%d code=%d solved=%d locked=%d timeout=%.2f bag=%d me=%d owner=%d rev=%d end=1"),
         *Args[0],*Args[1],Choice,int32(Ready),Distance,int32(GS->Block->Shop.bLab),int32(NextAction>Now),
-        int32(bCard),int32(PS->bWanted),int32(GS->bSealBroken),Cipher,Decoded,int32(GS->bLocked),
+        int32(bCard),int32(PS->IsWanted()),int32(GS->bSealBroken),Cipher,Decoded,int32(GS->bLocked),
         FMath::Max(0.,double(Mode->BankTimeout)-Now),int32(Runner->HasCase()),PS->GetPlayerId(),GS->Carrier,GS->Revision);
     return;
 }

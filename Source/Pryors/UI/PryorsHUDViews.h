@@ -19,12 +19,14 @@ namespace PryorsHUDCanvas
         FVector Point;
         FString Mode,Task,Detail;
         EMapIcon Icon=EMapIcon::None;
+        bool bActive=true; // Free exploration still has a suggestion on the full map.
     };
     // One draw only. The minimap, status list and world labels see the same players.
     struct FTeamOverlay
     {
         TArray<const APryorsCharacter*,TInlineAllocator<5>> Allies;
         TArray<PryorsPings::FMarker> Markers;
+        TArray<FVector,TInlineAllocator<2>> MostWanted;
         FTeamOverlay(const APryorsCharacter& Player,const APryorsGameState& State,bool IncludeAllies=true);
     };
     void DrawChart(const FHUDShapes& B,UTexture2D* Map,const APryorsCharacter& Player,

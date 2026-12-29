@@ -10,6 +10,7 @@
 {TEXT("Cash deposited"),TEXT("Dinheiro depositado")},
 {TEXT("Nothing to sell"),TEXT("Nada para vender")},
 {TEXT("No cash to deposit"),TEXT("Sem dinheiro para depositar")},
+{TEXT("Sell loot"),TEXT("Vender saque")},
 {TEXT("Sell goods"),TEXT("Vender mercadoria")},
 {TEXT("Deposit cash"),TEXT("Depositar dinheiro")},
 {TEXT("Take goods"),TEXT("Recolher mercadoria")},

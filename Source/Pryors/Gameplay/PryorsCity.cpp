@@ -71,7 +71,8 @@ void APryorsPlayerController::ServerCityAction_Implementation(int32 Choice)
 
 void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest)
 {
-    if (auto* PS=Player->GetPlayerState<APryorsPlayerState>()) PS->bWanted=false;
+    if (bArrest)
+        if (auto* PS=Player->GetPlayerState<APryorsPlayerState>()) PS->ClearWanted();
     // Rig rivals in the TestZone keep ids beyond the agents and have no job to clear.
     if (auto* GS=GetGameState<APryorsGameState>(); GS->Block && Player->IsBot() &&
         Player->BotNumber<UE_ARRAY_COUNT(GS->Block->Agents))
@@ -183,7 +184,7 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
         for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
         {
             const auto* Other=It->GetPlayerState<APryorsPlayerState>();
-            if (!Other || Other->Profile!=Thief || !Other->bWanted || !It->OnFootNow()) continue;
+            if (!Other || Other->Profile!=Thief || !Other->IsWanted() || !It->OnFootNow()) continue;
             const double D=FVector::Dist(Here,It->GetActorLocation());
             if (D>Distance || !Caldera::CanSee(*Player,It->GetActorLocation())) continue;
             if (PC)
@@ -255,7 +256,6 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
     if (!Choice && Near(Block ? FPryorsBlock::Card : Card))
     {
         bCard=true;
-        PS->bWanted=true;
         return;
     }
     if (!Near(Block ? FPryorsBlock::Vault : Vault) || !bCard) return;
@@ -338,6 +338,7 @@ void APryorsGameMode::CityTick(float Dt)
         Publish();
         return;
     }
+    if (auto* State=Runner->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
     ClearJob(Runner);
     ResetBank();
     if (GS->Block)

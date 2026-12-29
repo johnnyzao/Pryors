@@ -18,7 +18,7 @@ The values below are PRYORS balance decisions for characters with 100 health poi
 
 Each trajectory that hits a character contributes the value of its zone. The server adds up per character and issues a single confirmation. With eight contacts on the torso at point-blank range, the R-880 adds up to 144 (ceiling 145) and the GR-12 adds up to 80. The GR-12 ceiling is 90. One contact on the head is enough for the confirmation to indicate a headshot. The confirmation uses the actual loss of vest and health. The X on the crosshair always keeps the size and thickness of the white cross. It turns orange on headshots and red on the shot that eliminates the opponent, even if it hits the head. Damage absorbed by the vest appears in blue and damage to health in white. When the same shot depletes the vest and takes health, the two values appear separated by a plus sign, first the vest and then the health. An exact break shows only the blue number. The sound priority stays the same.
 
-The server preserves the restrictions on teams, initial protection and civilian immunity in the city. Area effects, vehicles and scoring targets follow their own rules. This table expresses direct damage without distance modifiers or protective equipment.
+The server preserves the restrictions on teams, initial protection and civilian protection against police in the city. Criminals can injure civilians with direct hits and explosions. Area effects, vehicles and scoring targets follow their own rules. This table expresses direct damage without distance modifiers or protective equipment.
 
 ## Balance by distance · 19 December 2026
 

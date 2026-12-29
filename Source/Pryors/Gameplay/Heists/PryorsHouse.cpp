@@ -190,7 +190,6 @@ void APryorsHouse::Crime(APryorsCharacter& Runner,bool bTaken)
 {
     auto* State=Runner.GetPlayerState<APryorsPlayerState>();
     if (!HasAuthority() || !State) return;
-    State->bWanted=true;
     if (SiteId==37) return;
     const double Now=GetWorld()->GetTimeSeconds();
     Cycle.Crime(State->GetPlayerId(),Now);
@@ -344,7 +343,7 @@ bool APryorsHouse::Resolve(APryorsCharacter& Officer)
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         const auto* Suspect=It->GetPlayerState<APryorsPlayerState>();
-        if (Suspect && Suspect->Profile==PryorsCity::Thief && Suspect->bWanted && !It->Out() &&
+        if (Suspect && Suspect->Profile==PryorsCity::Thief && (Suspect->GetPlayerId()==Cycle.Alert.Offender || Suspect->IsWanted()) && !It->Out() &&
             FVector::DistSquared(It->GetActorLocation(),SitePoint)<FMath::Square(2000.)) return false;
     }
     Cycle.Alert.State=BayHeists::Alarm::Closed;

@@ -230,6 +230,70 @@ namespace PryorsHUDCanvas
             else B.SayTitle(FString::FromInt(HP+R.TemporaryHP),X,Y,15,Color,36,1);
         }
 
+        // Focus 03, in the approved 96-unit view box. Batch both lids, pupil and shadow.
+        void WantedEye(const FHUDShapes& B,float X,float Y,float Size,float Alpha,bool bMost)
+        {
+            constexpr int Steps=20;
+            const float Unit=Size*B.Scale*(bMost ? 35.f : 32.f)/96.f;
+            const FVector2D Center(X*B.Scale,Y*B.Scale);
+            FCanvasTriangleItem Eye(Center,Center,Center,GWhiteTexture);
+            Eye.BlendMode=SE_BLEND_Translucent;
+            Eye.TriangleList.Reset(10*Steps+12);
+            for (int Pass=0;Pass<2;++Pass)
+            {
+                const auto Tint=Pass ? Paper.CopyWithNewOpacity(Alpha) : FLinearColor(0,0,0,.68f*Alpha);
+                const FVector2D Origin=Center+FVector2D(0,Pass ? 0.f : B.Scale);
+                const auto Triangle=[&](FVector2D A,FVector2D D,FVector2D E)
+                {
+                    auto& Tri=Eye.TriangleList.AddDefaulted_GetRef();
+                    Tri.V0_Pos=Origin+A*Unit;
+                    Tri.V1_Pos=Origin+D*Unit;
+                    Tri.V2_Pos=Origin+E*Unit;
+                    Tri.V0_UV=Tri.V1_UV=Tri.V2_UV=FVector2D::ZeroVector;
+                    Tri.V0_Color=Tri.V1_Color=Tri.V2_Color=Tint;
+                };
+                if (bMost)
+                {
+                    Triangle({-5,-47},{5,-47},{5,-35});
+                    Triangle({-5,-47},{5,-35},{-5,-35});
+                    for (float Sign : {-1.f,1.f})
+                    {
+                        const FVector2D A(38*Sign,-34),D(31*Sign,-41),E(20*Sign,-29),F(27*Sign,-22);
+                        Triangle(A,D,E);
+                        Triangle(A,E,F);
+                    }
+                }
+                for (float Side : {-1.f,1.f})
+                {
+                    FVector2D Outer(-46,0),Inner(bMost ? -21 : -32,0);
+                    for (int Step=1;Step<=Steps;++Step)
+                    {
+                        const float U=2.f*Step/Steps-1.f;
+                        const float V=Side*(1-U*U);
+                        const FVector2D NextOuter(46*U,(bMost ? 32.5f : 28.f)*V);
+                        const float Angle=UE_PI*Step/Steps;
+                        const FVector2D NextInner=bMost
+                            ? FVector2D(-21*FMath::Cos(Angle),Side*21*FMath::Sin(Angle))
+                            : FVector2D(32*U,17.5f*V);
+                        Triangle(Outer,NextOuter,NextInner);
+                        Triangle(Outer,NextInner,Inner);
+                        Outer=NextOuter;
+                        Inner=NextInner;
+                    }
+                }
+                const float Pupil=bMost ? 12.f : 11.f;
+                FVector2D Last(Pupil,0);
+                for (int Step=1;Step<=Steps;++Step)
+                {
+                    const float Angle=2*UE_PI*Step/Steps;
+                    const FVector2D Next(Pupil*FMath::Cos(Angle),Pupil*FMath::Sin(Angle));
+                    Triangle(FVector2D::ZeroVector,Last,Next);
+                    Last=Next;
+                }
+            }
+            B.Canvas.DrawItem(Eye);
+        }
+
         void VitalSigns(const FHUDShapes& B,const APryorsCharacter& P,const APryorsGameState& GS,const APryorsPlayerController& PC,float Bottom,
             FTeamOverlay& Overlay)
         {
@@ -255,7 +319,7 @@ namespace PryorsHUDCanvas
             // The admin mark follows the name and still clears the health number.
             const bool bAdmin=PC.AdminMode();
             const float NameLimit=bAdmin ? 130.f : 166.f;
-            const float Top=Bottom-46, Row=Bottom-22, Life=Bottom+8;
+            const float Row=Bottom-22, Life=Bottom+8;
             const auto* PS=P.GetPlayerState<APryorsPlayerState>();
             const FString Name=PS ? PS->GetPlayerName() : FString();
             B.Say(Name,Meter,Row,21,Paper,NameLimit);
@@ -275,13 +339,24 @@ namespace PryorsHUDCanvas
                 B.Panel(Meter,Life,Width*Lost*.01f,8,Alarm,4);
             B.Panel(Meter,Life,Width*HP*.01f,8,C,4);
 
-            constexpr float X=Meter+Width+18;
-            if (GS.bCity && !GS.Block)
+            static TWeakObjectPtr<const APryorsPlayerState> WantedPlayer;
+            static double Since=0;
+            static bool bOpen=false;
+            if (!PS || !PS->IsWanted()) WantedPlayer.Reset();
+            else
             {
-                B.Panel(X,Top,104,72,Night.CopyWithNewOpacity(.55f),5);
-                B.Ring(X+52,Top+22,12,Sea,2);
-                B.Say(PryorsKeys::Name(EPryorsAction::Report),X+52,Top+22,17,Sea,20,1);
-                B.Say(FString::Printf(TEXT("%d cr"),PC.Purse()),X+52,Top+51,18,Paper,92,1);
+                const double Now=P.Clock();
+                if (WantedPlayer.Get()!=PS || Now<Since || bOpen!=PS->IsMostWanted())
+                {
+                    bOpen=PS->IsMostWanted();
+                    WantedPlayer=PS;
+                    Since=Now;
+                }
+                const float T=FMath::Clamp(float((Now-Since)/.22),0.f,1.f);
+                const float Size=T<.65f ? FMath::Lerp(.76f,1.07f,T/.65f) : FMath::Lerp(1.07f,1.f,(T-.65f)/.35f);
+                const float Phase=FMath::Fmod(float(Now-Since),1.65f);
+                const float Pulse=bOpen && Phase<.528f ? .82f+.18f*FMath::Cos(2*UE_PI*Phase/.528f) : 1.f;
+                WantedEye(B,Meter+Width+26,Row+14,Size,T*Pulse,bOpen);
             }
         }
 
@@ -292,7 +367,6 @@ namespace PryorsHUDCanvas
             const APryorsGameState& GS,float W,float H)
         {
             if (P.Out()) return;
-            const auto* PS=P.GetPlayerState<APryorsPlayerState>();
             const double Boost=PC.CocaineUntil-GS.GetServerWorldTimeSeconds();
             const double Guard=P.ShieldUntil-P.Clock();
             // The bar's top edge (1600x900 reference: 22 margin, 18 key, 6 gap, 52 slot) on this canvas.
@@ -340,8 +414,6 @@ namespace PryorsHUDCanvas
                     for (int32 I=0;I<Edge.Num();++I) B.Line(Edge[I].X,Edge[I].Y,Edge[(I+1)%Edge.Num()].X,Edge[(I+1)%Edge.Num()].Y,Shield,2.4f);
                     B.Panel(X-6,Y-7,12,12,Shield,4);
                 });
-            if (PS && PS->bWanted)
-                Cell(Alarm,0,0,[&](float X,float Y){ B.SayTitle(TEXT("!"),X,Y,26,Alarm,0,1); });
         }
 
         void SeatPicker(const FHUDShapes& B,const APryorsCharacter& P,float X,float Y)
@@ -530,7 +602,6 @@ namespace PryorsHUDCanvas
         }
         const float FadeHeight=H*.27f;
         B.Fade(0,0,W,FadeHeight,.66f,0); B.Fade(0,H-FadeHeight,W,FadeHeight,0,.66f);
-        const auto* PS=P.GetPlayerState<APryorsPlayerState>();
         const bool ShowGuide=P.bShowGuide || GS.bCity;
         FTeamOverlay Overlay(P,GS,ShowGuide);
         if (GS.bCity && !PC.Trading() && !(GS.Block && GS.Block->Shop.Open()))
@@ -560,42 +631,27 @@ namespace PryorsHUDCanvas
         {
             DrawChart(B,Map,P,PC,GS,Target,Overlay,true);
             CompassRose(B,W*.5f,FRotator::NormalizeAxis(PC.GetControlRotation().Yaw));
-            // Longer objectives run past the column and still clear the compass.
-            constexpr float Left=MiniColumn::L,Long=400;
-            B.Say(PryorsType::Upper(PryorsText::Show(Target.Mode)),Left,MiniColumn::Mode,18,Sand,170);
-            B.Say(FString::Printf(TEXT("%.0f m"),FVector::Dist(P.GetActorLocation(),Target.Point)/100),
-                Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
-            B.SayTitle(PryorsType::Upper(PryorsText::Show(Target.Task)),Left,MiniColumn::Task,22.5f,Paper,Long);
-            B.Say(Target.Detail,Left,MiniColumn::Detail,19,Paper,Long);
-            // The place sits under the objective and leaves the top right corner to the kill feed.
-            const FString Place=PryorsText::Show(GS.Block ? FString(TEXT("DOCK 09")) :
-                PryorsType::Upper(FString(District(P.GetWorld(),P.GetActorLocation()))));
-            const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place,20);
-            B.Say(Place,Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
+            constexpr float Left=MiniColumn::L;
             if (GS.Block)
-                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Left,MiniColumn::City,18,Faint,240);
-            else if (GS.bCity)
-                B.Say(PS && PS->bWanted ? TEXT("Wanted") : PryorsMaps::Name(P.GetWorld()),Left,MiniColumn::City,18,PS && PS->bWanted ? Alarm : Faint,240);
-            // The training simulation keeps the objective on the chart and reserves world markers for pings.
-            if (!GS.Block)
             {
-                const FVector Delta=Target.Point-P.GetActorLocation();
-                FVector2D Q;
-                const bool OnScreen=PC.ProjectWorldLocationToScreen(Target.Point,Q);
-                if (OnScreen) Q/=B.Scale;
-                else Q=FVector2D(FRotator::NormalizeAxis(Delta.Rotation().Yaw-PC.GetControlRotation().Yaw)<0 ? 54 : W-54,H*.5);
-                const float X=FMath::Clamp(float(Q.X),54.f,W-54);
-                float Y=FMath::Clamp(float(Q.Y)-42,225.f,H-276);
-                if (FMath::Abs(X-W*.5f)<70 && FMath::Abs(Y-H*.5f)<108) Y=H*.5f-121;
-                if (B.MapIcon(Target.Icon,X,Y,27,true)) B.Ring(X,Y,20,Sand,2);
-                else
-                {
-                    B.Ring(X,Y,17,Night.CopyWithNewOpacity(.7f),4,4);
-                    B.Ring(X,Y,17,Sand,2.4f,4);
-                    B.Shape(X,Y,4,false,Sand);
-                }
-                B.Line(X,Y+23,X,Y+40,Sand,1.8f);
-                B.Say(FString::Printf(TEXT("%.0f m"),Delta.Size()/100),X,Y+61,19,Paper,98,1);
+                B.Say(PryorsType::Upper(PryorsText::Show(Target.Mode)),Left,MiniColumn::Mode,18,Sand,170);
+                B.Say(FString::Printf(TEXT("%.0f m"),FVector::Dist(P.GetActorLocation(),Target.Point)/100),
+                    Left+MiniColumn::W,MiniColumn::Mode,19,Paper,74,2);
+                B.SayTitle(PryorsType::Upper(PryorsText::Show(Target.Task)),Left,MiniColumn::Task,22.5f,Paper,400);
+                B.Say(Target.Detail,Left,MiniColumn::Detail,19,Paper,400);
+                const bool bPlaceIcon=B.MapIcon(EMapIcon::Lighthouse,Left+10,MiniColumn::Place,20);
+                B.Say(TEXT("DOCK 09"),Left+(bPlaceIcon ? 27 : 0),MiniColumn::Place,18,Paper,214,0,160);
+                B.Say(GS.Block->bPaused ? TEXT("Paused") : TEXT("Simulation"),Left,MiniColumn::City,18,Faint,240);
+            }
+            else if (Target.bActive)
+            {
+                const float Y=MiniColumn::Mode;
+                B.Ring(Left+10,Y,9,Paper,2,4);
+                B.Shape(Left+10,Y,2,false,Paper);
+                const FString Task=Target.Task==TEXT("Sell the loot at the dock") ? FString(TEXT("Sell loot")) : Target.Task;
+                const FString Caption=FString::Printf(TEXT("%s    %.0f m"),*PryorsText::Show(Task),
+                    FVector::Dist(P.GetActorLocation(),Target.Point)/100);
+                B.Say(Caption,Left+26,Y,21,Paper,400);
             }
             VitalSigns(B,P,GS,PC,H-50,Overlay);
         }

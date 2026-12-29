@@ -103,6 +103,11 @@ namespace
         const auto* GS=P.GetWorld()->GetGameState<APryorsGameState>();
         return GS && GS->Block && P.BotNumber==3;
     }
+    bool CanHarmCivilian(const APryorsCharacter* Source)
+    {
+        const auto* State=Source ? Source->GetPlayerState<APryorsPlayerState>() : nullptr;
+        return State && State->Profile==PryorsCity::Thief;
+    }
     bool Eligible(const APryorsCharacter& P)
     {
         const auto* GS=P.GetWorld()->GetGameState<APryorsGameState>();
@@ -605,7 +610,8 @@ void APryorsCharacter::ResetUtilities()
 }
 void APryorsCharacter::UtilityDamage(int32 Amount,APryorsCharacter* Source,FVector Origin,uint8 Kind)
 {
-    if (!HasAuthority() || Amount<=0 || APryorsGameState::Peaceful(GetWorld()) || !Present() || ShieldUntil>Clock() || Civilian(*this)) return;
+    if (!HasAuthority() || Amount<=0 || APryorsGameState::Peaceful(GetWorld()) || !Present() || ShieldUntil>Clock() ||
+        (Civilian(*this) && !CanHarmCivilian(Source))) return;
     if (Downed())
     {
         const int32 Before=DownHP;
@@ -795,8 +801,12 @@ void APryorsCloud::Affect()
     for(TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
         APryorsCharacter& P=**It;
-        if (!P.Present() || P.ShieldUntil>Now || Civilian(P) ||
-            (&P!=Source && (Source ? PryorsAlpha::SameTeam(P,*Source) : P.East()==bSourceEast) && !PryorsAlpha::IsPracticeTarget(P))) continue;
+        if (!P.Present() || P.ShieldUntil>Now) continue;
+        if (Civilian(P))
+        {
+            if (!CanHarmCivilian(Source)) continue;
+        }
+        else if (&P!=Source && (Source ? PryorsAlpha::SameTeam(P,*Source) : P.East()==bSourceEast) && !PryorsAlpha::IsPracticeTarget(P)) continue;
         const FVector Pos=P.GetActorLocation();
         const FVector Center=Origin+FVector(0,0,32);
         const double D=FVector::Distance(Pos,Center);

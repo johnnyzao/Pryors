@@ -1002,7 +1002,7 @@ void UHeistMissions::Reported(APryorsCharacter* Suspect)
     if (!Run || Run->bFinished || Run->Task!=Jobs::GoodWitness || !Eligible() || !Suspect ||
         Suspect->GetWorld()!=GetWorld()) return;
     const auto* PS=Suspect->GetPlayerState<APryorsPlayerState>();
-    if (!PS || !PS->bWanted || PS->Profile!=PryorsCity::Thief) return;
+    if (!PS || !PS->IsWanted() || PS->Profile!=PryorsCity::Thief) return;
     Run->Suspect=Suspect;
     Run->ReportUntil=Now()+Jobs::ReportSeconds;
     Update();
@@ -1014,7 +1014,7 @@ void UHeistMissions::Arrested(APryorsPlayerController* Officer,APryorsCharacter*
     const auto* OfficerPS=Officer->GetPlayerState<APryorsPlayerState>();
     const auto* SuspectPS=Suspect->GetPlayerState<APryorsPlayerState>();
     if (!OfficerPS || OfficerPS->Profile!=PryorsCity::Police || !SuspectPS ||
-        !SuspectPS->bWanted || SuspectPS->Profile!=PryorsCity::Thief) return;
+        !SuspectPS->IsWanted() || SuspectPS->Profile!=PryorsCity::Thief) return;
     for (TActorIterator<APryorsPlayerController> It(Officer->GetWorld());It;++It)
     {
         auto* Board=It->FindComponentByClass<UHeistMissions>();
@@ -1401,7 +1401,7 @@ void UHeistMissions::Update()
         if (!Run->ReportUntil) { Status=TEXT("Report a wanted thief to the police."); return; }
         const auto* Suspect=Run->Suspect.Get();
         const auto* PS=Suspect ? Suspect->GetPlayerState<APryorsPlayerState>() : nullptr;
-        if (!PS || !PS->bWanted || Suspect->Out()) { Finish(Lost); return; }
+        if (!PS || !PS->IsWanted() || Suspect->Out()) { Finish(Lost); return; }
         if (Now()>=Run->ReportUntil) { Finish(Timeout); return; }
         RespondBy=Run->ReportUntil;
         Status=TEXT("Report sent. Wait for the arrest.");

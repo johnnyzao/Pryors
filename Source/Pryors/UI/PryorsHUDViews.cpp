@@ -1,4 +1,5 @@
 #include "PryorsHUDViews.h"
+#include "PryorsPlayerState.h"
 #include "PryorsMaps.h"
 #include "PryorsHUDPen.h"
 #include "PryorsChart.h"
@@ -133,6 +134,12 @@ namespace PryorsHUDCanvas
     FTeamOverlay::FTeamOverlay(const APryorsCharacter& Player,const APryorsGameState& State,bool IncludeAllies)
         : Markers(PryorsPings::Active(Player))
     {
+        // Player states stay relevant even when a distant pawn is culled.
+        if (State.bCity && !State.Block)
+            for (const APlayerState* Entry : State.PlayerArray)
+                if (const auto* Suspect=Cast<APryorsPlayerState>(Entry);
+                    Suspect && Suspect!=Player.GetPlayerState() && Suspect->IsMostWanted())
+                    MostWanted.Add(Suspect->WantedLocation);
         if (!IncludeAllies) return;
         for (TActorIterator<APryorsCharacter> It(Player.GetWorld());It;++It)
             if (*It!=&Player && (State.bCity ? PryorsPings::AreAllies(Player,**It) : It->East()==Player.East()))
@@ -357,19 +364,31 @@ namespace PryorsHUDCanvas
                 if (It->bEast==Player.East()) Symbol(It->GetActorLocation(),2,Paper);
         for (const auto* Ally : Team.Allies)
             if (!Ally->Out()) Symbol(Ally->GetActorLocation(),1,Mint);
+        for (const FVector& At : Team.MostWanted)
+        {
+            const auto Q=Point(At);
+            if (!In(Q)) continue;
+            const float Radius=Mini ? 7.f : 11.f;
+            B.Shape(Q.X,Q.Y,Radius+1,false,Night);
+            B.Ring(Q.X,Q.Y,Radius,Alarm,2);
+            B.Shape(Q.X,Q.Y,Radius*.45f,false,Paper);
+        }
         if (!Mini && !State.bCity && !State.bLocked && !Player.HasCase() &&
             (Target.Icon!=EMapIcon::Luggage || !B.MapAtlas))
             Symbol((State.Cargo || State.Courier) ? State.Beacon : State.Bag,3,Sand);
-        const auto Goal=Edge(Point(Target.Point));
-        const bool bGoalIcon=B.MapIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true);
-        if (!bGoalIcon && Mini)
-            for (const auto& [R,Tint] : {TPair<float,FLinearColor>(10.6f,Night),TPair<float,FLinearColor>(7.8f,Sand)})
-                FHUDPen{B}.Fan({Goal+FVector2D(0,-R),Goal+FVector2D(R,0),Goal+FVector2D(0,R),Goal+FVector2D(-R,0)},Tint,Tint);
-        else if (!bGoalIcon)
+        if (!Mini || Target.bActive)
         {
-            B.Shape(Goal.X,Goal.Y,13,true,Night);
-            B.Ring(Goal.X,Goal.Y,11,Sand,2.5f,4);
-            B.Shape(Goal.X,Goal.Y,2,false,Sand);
+            const auto Goal=Edge(Point(Target.Point));
+            const bool bGoalIcon=B.MapIcon(Target.Icon,Goal.X,Goal.Y,Mini ? 16.f : 24.f,true);
+            if (!bGoalIcon && Mini)
+                for (const auto& [R,Tint] : {TPair<float,FLinearColor>(10.6f,Night),TPair<float,FLinearColor>(7.8f,Sand)})
+                    FHUDPen{B}.Fan({Goal+FVector2D(0,-R),Goal+FVector2D(R,0),Goal+FVector2D(0,R),Goal+FVector2D(-R,0)},Tint,Tint);
+            else if (!bGoalIcon)
+            {
+                B.Shape(Goal.X,Goal.Y,13,true,Night);
+                B.Ring(Goal.X,Goal.Y,11,Sand,2.5f,4);
+                B.Shape(Goal.X,Goal.Y,2,false,Sand);
+            }
         }
         if (!Player.Out())
         {

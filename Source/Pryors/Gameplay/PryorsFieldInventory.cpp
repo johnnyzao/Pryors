@@ -1935,10 +1935,6 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                             Missions->Record(Home->SiteId,Kind,Original,IsValuable(Kind) ? Describe(Kind).Value*Original : 0,SourceId,IntoId);
                     }
                 }
-            if (!Reported)
-                if (auto* Identity=Runner->GetPlayerState<APryorsPlayerState>();
-                    Identity && Identity->Profile==PryorsCity::Thief && PryorsRoles::CanRob(*Runner))
-                    Identity->bWanted=true;
             Reported=true;
         }
         if (Missions && IntoId!=SourceId && Count>Original) Missions->MoveUnits(SourceId,IntoId,Count-Original);

@@ -621,7 +621,7 @@ void FPryorsBlock::Walk(APryorsCharacter& Bot)
     FVector Goal=At;
     auto* Thief=PS->Profile==PryorsCity::Thief ? P : Agents[1].Pawn.Get();
     const auto* Identity=Thief ? Thief->GetPlayerState<APryorsPlayerState>() : nullptr;
-    const bool Wanted=Identity && Identity->bWanted && Thief->OnFootNow();
+    const bool Wanted=Identity && Identity->IsWanted() && Thief->OnFootNow();
     if (Bot.LuredUntil>Now && !Bot.HasCase()) Goal=Bot.LurePoint;
     else if (Bot.BotNumber==1)
     {

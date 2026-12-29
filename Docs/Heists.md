@@ -72,7 +72,7 @@ At the police station, the evidence box starts with a bag and diamonds. Three ce
 ## Who controls the heist
 
 - The server validates access, reach, player state, damage and tool during opening. Releasing **E**, moving away or taking damage interrupts the action. A lock only admits one operator at a time. The normal drill consumes one charge at the end of the first second and stays mounted. The dispatch code belongs to the player until the restock.
-- Starting an illegal opening or the restricted passage can mark the player as wanted before the warning. The cameras can report a position for 30 s. The alarm lasts 90 s. At the bank, the switch to an audible alarm starts 90 s of siren. With no police present when it goes off, sites 31–36 close the outside access after 60 s and allow people to leave.
+- Illegal openings and restricted passages trigger site alerts independently of personal Wanted points. The cameras can report a position for 30 s. The alarm lasts 90 s. At the bank, the switch to an audible alarm starts 90 s of siren. With no police present when it goes off, sites 31–36 close the outside access after 60 s and allow people to leave.
 - A police officer can close at the panel a real incident by another player when the suspect leaves the 20 m radius or goes down. They receive up to 200 cr once, subject to the wallet limit. A civilian report and a camera warning indicate a temporary position.
 
 ## Administrator commands

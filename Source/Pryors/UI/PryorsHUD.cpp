@@ -948,6 +948,7 @@ void APryorsHUD::DrawHUD()
         FVector Goal=PryorsMaps::Vault(GetWorld());
         FString Task,Detail;
         EMapIcon GoalIcon=EMapIcon::None;
+        bool bActiveObjective=true;
         if (Job==Police)
         {
             if (Alert) Goal=User->Report;
@@ -979,10 +980,11 @@ void APryorsHUD::DrawHUD()
             const auto& Entry=PryorsMaps::Entries(GetWorld()).NearestLoot(P->GetActorLocation());
             Goal=Entry.Loot();
             Task=PryorsMaps::Explore(GetWorld());
+            bActiveObjective=false;
             Detail=Entry.Name;
         }
         const FVector Delta=Goal-P->GetActorLocation();
-        const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Task,Detail,GoalIcon};
+        const FObjective Target{Goal,PryorsType::Upper(PryorsCity::Name(Job)),Task,Detail,GoalIcon,bActiveObjective};
         if (bMap) { DrawChart(MatchBoard,Chart.Get(),*P,*Menu,*GS,Target,FTeamOverlay(*P,*GS),false); return; }
         DrawMatch(MatchBoard,MiniChart.Get(),*P,*Menu,*GS,Target);
         if (bCompassSounds) DrawSoundArcs(*P,W,H);
@@ -998,7 +1000,7 @@ void APryorsHUD::DrawHUD()
             for (TActorIterator<APryorsCharacter> It(World);It;++It)
             {
                 const auto* Suspect=It->GetPlayerState<APryorsPlayerState>();
-                if (!Suspect || !Suspect->bWanted || !It->OnFootNow()) continue;
+                if (!Suspect || !Suspect->IsWanted() || !It->OnFootNow()) continue;
                 const double Range=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
                 if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldera::CanSee(*P,It->GetActorLocation())) continue;
                 FVector2D Pixel;

@@ -200,20 +200,11 @@ void APryorsPlayerController::TradeInput(FKey Key)
 void PryorsTrade::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerController& User,APryorsCharacter* Runner,float W,float H)
 {
     using namespace PryorsHUDCanvas;
-    const auto& A=User.Wallet;
-    const auto G=User.Goods();
-    const int32 Used=User.FieldReady() ? PryorsFieldGrid::Used(User.SeizablePack()) : A.Used()+G.Load();
     if (!User.Trading())
     {
         const auto Here=Runner->GetActorLocation();
         const auto* PS=Runner->GetPlayerState<APryorsPlayerState>();
         const bool Thief=PS && PS->Profile==PryorsCity::Thief;
-        const FString Summary=FString::Printf(TEXT("%s   %d/%d"),ItemName(A.Pack),Used,A.Capacity());
-        const FHUDShapes Scene{B};
-        // Last lines of the minimap column, which DrawMatch lays out on the 1600x900 scale of the HUD.
-        const float Unit=FMath::Min(B.Canvas.SizeX/1600.f,B.Canvas.SizeY/900.f)*PryorsVideo::HudScale()/B.Scale;
-        Scene.Say(Summary,MiniColumn::L*Unit,MiniColumn::Pack*Unit,17*Unit,Paper,240*Unit);
-        if (G.Any()) Scene.Say(FString::Printf(TEXT("To sell   %d cr"),G.Value()),MiniColumn::L*Unit,MiniColumn::Sale*Unit,17*Unit,Sand,240*Unit);
         if (User.SaleStart>=0 || APryorsGameState::Peaceful(User.GetWorld())) return;
         if (User.Applying || !Runner->OnFootNow()) return;
         if (PryorsMaps::AtMarket(User.GetWorld(),Here))

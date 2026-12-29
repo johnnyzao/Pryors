@@ -309,8 +309,8 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
         if (!Other || !PC.ProjectWorldLocationToScreen(Bot->GetActorLocation()+FVector(0,0,126),Screen)) continue;
         Screen/=B.Scale;
         if (Screen.Y<108 || Screen.Y>H-115) continue;
-        Label(Courier && Bot->BotNumber==Courier ? TEXT("Courier") : Other->bWanted ? TEXT("Wanted") : PryorsCity::Name(Other->Profile),Screen.X,Screen.Y,15,
-            Other->bWanted ? Red : Tint(Other->Profile),102,true);
+        Label(Courier && Bot->BotNumber==Courier ? TEXT("Courier") : Other->IsWanted() ? TEXT("Wanted") : PryorsCity::Name(Other->Profile),Screen.X,Screen.Y,15,
+            Other->IsWanted() ? Red : Tint(Other->Profile),102,true);
     }
     if (PC.Cipher && GS.bLocked && PC.bCard && Delta.Size()<=PryorsCity::Reach)
         PryorsPrompt::Code(B,PC.Cipher,PC.Decoded);

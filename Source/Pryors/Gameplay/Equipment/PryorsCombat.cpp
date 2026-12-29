@@ -123,6 +123,13 @@ void APryorsCharacter::RecordKill(const APryorsCharacter& Victim,const FPryorsKi
         Killer->ForceNetUpdate();
     }
     if (bRevived) return;
+    if (GS->bCity && !GS->bPeaceful && !PryorsArena::Active(Victim.GetWorld()) && !Killer->Out())
+    {
+        const auto* Target=Victim.GetPlayerState<APryorsPlayerState>();
+        if (Target && Target->Profile==PryorsCity::Civil)
+            if (auto* Offender=Killer->GetPlayerState<APryorsPlayerState>())
+                Offender->AddCivilianKill(Victim.IsBot() || Target->IsABot());
+    }
     if (auto* Operation=Victim.GetWorld()->GetAuthGameMode<APryorsHardcoreMode>())
         Operation->Confirmed(Victim,*Killer);
     if (!Killer->IsBot() && !PryorsArena::Active(Victim.GetWorld()))
@@ -189,14 +196,17 @@ static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillC
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask,int32 PunchDamage)
 {
     if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed() || APryorsGameState::Peaceful(GetWorld())) return;
+    bool bCivilTarget=false;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
     {
         const auto* A=GetPlayerState<APryorsPlayerState>();
         const auto* B=Other->GetPlayerState<APryorsPlayerState>();
-        if (!A || !B || A->Profile==PryorsCity::Civil || B->Profile==PryorsCity::Civil) return;
+        if (!A || !B || A->Profile==PryorsCity::Civil) return;
+        bCivilTarget=B->Profile==PryorsCity::Civil;
+        if (bCivilTarget && A->Profile!=PryorsCity::Thief) return;
     }
     const bool bPracticeTarget=PryorsAlpha::IsPracticeTarget(*Other);
-    const bool bSameSide=PryorsAlpha::SameTeam(*this,*Other) && !bPracticeTarget;
+    const bool bSameSide=!bCivilTarget && PryorsAlpha::SameTeam(*this,*Other) && !bPracticeTarget;
     PryorsRules::DamageEvent Event;
     FVector Point=Points[0];
     if (PunchDamage>0)
@@ -341,6 +351,7 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
     }
     // StandUp settles successful revivals separately.
     if (Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
+    if (auto* State=Victim->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
     Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);
     if (auto* PC=Cast<APryorsPlayerController>(Victim->GetController()); PC && !bArrest)

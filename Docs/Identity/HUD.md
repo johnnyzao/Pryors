@@ -13,7 +13,7 @@
 - **Shape.** One rectangle of 246 × 146 at x 32 and y 28, on the 1600 × 900 scale. It has the margin and the width of the health bar, and the 3-unit corner of the hotbar. The positions are in `MiniColumn` (`PryorsHUDViews.h`).
 - **Chart.** Streets light, blocks grey and water dark, 215 m across, always north up. `Tools/build_minimap.py` recolours the city charts into `PortoGaiaMini.png` and `MarinaMini.png`, and `Tools/import_hud.py -CityMini` imports them. The large map on **M** keeps the colour chart.
 - **Signals.** White arrow for the player, white diamond for the objective (held at the edge when it is outside the window), lime for allies.
-- **Under the map.** Mode and distance on one line, then the objective, its detail, the place, the city and the pockets, all aligned to the left. No dark band behind them.
+- **City · Focus (05).** Show only an active objective with one white diamond and its distance under the minimap. Keep free exploration clear, with the nearest loot suggestion on the full map only. Keep the balance and pocket count off the match HUD.
 
 **Knocked · Linha · 23 December 2026.** Chosen by the player as proposal 1 of five, studied in the browser. It replaces the dark band in the centre. On the 1600 × 900 scale, 77 units under the crosshair: **KNOCKED** on the left and the seconds left on the right, over a bar of 340 × 8 in orange. Under it, the use key with **Use syringe** (or **Wait for your squad** without one) and Space with **Give up**, both with the paint stroke of a held key. The seconds blink in the last 8. During a revive or an injection the bleeding is paused, so the bar goes pale. The keys leave during any timed action and Orbit shows its progress. The code is `PryorsPrompt::Knocked`.
 
@@ -79,7 +79,7 @@ The server only sends the voice to players less than 25 metres away, including t
 
 ## Lower bars · 13 December 2026
 
-On the left, each ally has a name, a colour dot, health and respawn status. The cross identifies the player's health. The group shows how many are active. The shield appears during respawn protection and the exclamation mark shows that the player is wanted. In the Bay, the coin shows the balance and the coffee shows the movement bonus while it lasts.
+On the left, each ally has a name, a colour dot, health and respawn status. The cross identifies the player's health. The group shows how many are active. The shield appears during respawn protection and coffee marks the temporary movement bonus. Eye (03) appears once beside the local health number when wanted and disappears when clear. The eye opens wider at 10 points, when other players can see the Most Wanted position on the city map.
 
 On the right, the name and the ammunition share the footer of the card. In the compact slots, the count has priority over the name. If the equipped weapon loses its shortcut, its card stays visible next to the backpack. The field inventory presents two wide slots and three compact ones. The backpack shows the occupied cells in the 24-cell personal grid. The line next to the city zone still indicates the commercial capacity. The first number of the counter is the bullets in the magazine and the second is the ones you have in the backpack for that weapon. Each weapon keeps its own bullets.
 

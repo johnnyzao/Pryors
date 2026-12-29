@@ -393,7 +393,6 @@ bool APryorsGameMode::TradeAction(APryorsCharacter* Player,bool Drop,AActor* Tar
         Box->Contents.Watches-=W;
         Box->Contents.Cloth-=C;
         if (!Box->Contents.Any()) Box->Destroy();
-        PS->bWanted=true;
         PC->CityNotice(TEXT("Goods picked up   /   Sell at the dock"));
         return true;
     }
@@ -453,6 +452,7 @@ bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
         CityNotice(TEXT("No room at home for what you carry. Drop something first."));
         return false;
     }
+    if (auto* State=Runner.GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
     bRiverLeaving=true;
     const auto Cargo=[](const FPryorsFieldItem& Item){return !Item.bPersonal && IsValuable(Item.Kind);};
     FieldPack.RemoveAll(Cargo);
@@ -545,6 +545,7 @@ void APryorsGameMode::TradeStep()
         It->CleanNotes=0;
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>(); Missions && Stolen>0) Missions->Sale(Sale);
         if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Stolen);
+        if (auto* State=Runner->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
         ClearJob(Runner);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->Statement(It->Wallet.Encode(),PryorsCity::Thief,Paid);

@@ -103,10 +103,9 @@ try {
         $s=[Math]::Min($Width/1600.0,$Height/900.0)
         $ink=0
         $paper=0
-        # The city column has the objective, the district and the pockets under the minimap.
-        # The TestZone title leaves after 2.8 s, so read the player name and health at the bottom left.
-        $first,$last=if ($City) {244,350} else {812,844}
-        $left=if ($City) {32} else {28}
+        # Focus leaves the city column empty in free roam. Name and health stay visible in both modes.
+        $first,$last=812,844
+        $left=28
         for ($v=$first;$v -lt $last;$v++) {
             for ($u=$left;$u -lt $left+248;$u++) {
                 $at=$u*$s
@@ -123,6 +122,21 @@ try {
     Save-HUD 'Entrada'
     Send-HUD 'haze effects'
     Save-HUD 'Efeitos'
+    if ($City) {
+        # The eye sits just beyond the health number, centred at (302,842).
+        $eye=[System.Drawing.Bitmap]::new((Join-Path $dest 'Efeitos.png'))
+        try {
+            $white=0
+            for ($y=832;$y -le 852;$y++) {
+                for ($x=287;$x -le 317;$x++) {
+                    $p=$eye.GetPixel([int]($x*$s),[int]($y*$s))
+                    if ([Math]::Min([int]$p.R,[Math]::Min([int]$p.G,[int]$p.B)) -gt 205) { $white++ }
+                }
+            }
+            if ($white -lt 55) { throw "Missing Wanted eye ($white light samples)" }
+            Write-Output "Focus Wanted eye PASS ($white light samples)"
+        } finally { $eye.Dispose() }
+    }
     Send-HUD 'haze aim'
     Wait-HUD 'PRYORS_HUD map=0 .*count=1 own=1'
     Save-HUD 'Ping'

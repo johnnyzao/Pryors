@@ -106,7 +106,6 @@ void APryorsGameMode::AssignCargo(APryorsCharacter* Player)
     if (GS->bCity && !GS->Block)
         if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()); PC && !PC->FieldFitsCase()) return;
     if (!Rules.Pickup(Player->IsBot() ? 10000+Player->BotNumber : Player->GetPlayerState()->GetPlayerId(),Player->UseRevision)) return;
-    if (GS->bCity) Player->GetPlayerState<APryorsPlayerState>()->bWanted=true;
     GS->Cargo=nullptr;
     GS->bLocked=false;
     Holder=Player;

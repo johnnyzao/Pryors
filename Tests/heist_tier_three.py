@@ -112,7 +112,7 @@ def enter(who, site, tool):
     h.check(h.totals(h.items(state))[tool] == 1, "entry tool", state)
     crossed = cross(who, site, 2 if site == 31 else 0)
     if site == 31:
-        wait_for(who, site, 2, lambda s: s["wanted"] == "1" and not h.totals(h.items(s))[tool])
+        wait_for(who, site, 2, lambda s: s["wanted"] == "0" and not h.totals(h.items(s))[tool])
     h.check(crossed["cameras"] == "1", "missing camera", crossed)
 
 
@@ -129,7 +129,7 @@ def loot(who, site, index, seconds):
     finally:
         h.command(who, "use", 0)
     opened = probe(who, site, index)
-    h.check(opened["open"] == opened["state"] == opened["wanted"] == "1"
+    h.check(opened["open"] == opened["state"] == "1" and opened["wanted"] == "0"
             # Under six seconds without a tool it opens with one press.
             and float(opened["progress"]) >= (seconds if seconds >= 6 else 0) and h.items(opened, "stock") == stock
             and h.totals(h.items(view)) == h.totals(h.items(opened)) == bag, "opening or auto-loot", opened, view)

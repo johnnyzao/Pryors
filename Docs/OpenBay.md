@@ -85,6 +85,8 @@ At the base, choose a profile and join a server by IPv4 and port. You can also t
 | Police | Patrol the bank and the shops, investigate the last reported positions and use **E** next to a visible suspect on foot, up to 2.1 m away. An arrest only seizes the loot of the visit. | Each arrest is worth 450 credits. No report is needed to arrest a wanted player. |
 | Civilian | Use **E** at the green bank counter to accept the parcel and again at the green wharf post to deliver it. Use **C** to report a visible suspect on foot up to 25 m away. The police receive a fixed position for 30 seconds. | The delivery is worth 300 credits. The job remains available even with no crime or police in the city. |
 
+A criminal gains 4 points for killing a civilian NPC or 1 for killing a peaceful civilian player. Police, criminals, knockdowns and robberies give no points. Wanted starts at 1. At 10 points, the cap, Most Wanted reveals the position to everyone else in the city, refreshed every quarter second. Points never decay. Escape, death or arrest clears them.
+
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
 Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.
@@ -190,7 +192,7 @@ The [first entry](Identity/Entry.md#entrada-prevista) leads to the local lobby, 
 
 You enter as a civilian, unless you have a police place. You can buy, carry and equip weapons. The server blocks shooting, throwing utilities, heists and opening loot containers while you are a civilian. **M** shows the local map and **B** opens the inventory and shows the reputation.
 
-Use **I** to put on the mask. You can change the key in **Settings → Keys**. The gesture takes about two seconds and damage interrupts it. When it ends, you become a bandit in everyone's eyes, including those who arrive later. The mask stays on until you leave. Only the first crime makes you wanted. Selling, dying, being arrested or leaving ends the search. The next visit starts without a mask.
+Use **I** to put on the mask. You can change the key in **Settings → Keys**. The gesture takes about two seconds and damage interrupts it. When it ends, you become a bandit in everyone's eyes, including those who arrive later. The mask stays on until you leave. Only civilian kills add Wanted points. Selling, dying, being arrested or leaving ends the search. The next visit starts without a mask.
 
 Reputation starts at zero. A bandit who injures a civilian loses 5 points, at most once per minute per victim. Killing a civilian costs 25 points. For now, reputation does not rise and has no other effects. The police use weapons without a mask, bring their own equipment, and cannot put on the mask or injure civilians.
 

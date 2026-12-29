@@ -1,3 +1,4 @@
+#include "PryorsHUDViews.h"
 #include "PryorsConnection.h"
 
 #if !UE_BUILD_SHIPPING
@@ -572,6 +573,46 @@ void APryorsPlayerController::Probe()
                 Key(K,true);
                 Key(K,false);
             }
+            if (HasAuthority() && Verb==TEXT("pursuit") && FParse::Param(FCommandLine::Get(),TEXT("PryorsWantedTest")))
+            {
+                APryorsCharacter *ThiefPawn=nullptr,*CivilPawn=nullptr,*OfficerPawn=nullptr;
+                for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                    if (const auto* TestRole=It->GetPlayerState<APryorsPlayerState>(); TestRole && !It->IsBot())
+                    {
+                        if (TestRole->Profile==PryorsCity::Civil) CivilPawn=*It;
+                        if (TestRole->Profile==PryorsCity::Police) OfficerPawn=*It;
+                        if (TestRole->Profile==PryorsCity::Thief) ThiefPawn=*It;
+                    }
+                if (ThiefPawn && OfficerPawn && CivilPawn)
+                {
+                    auto* Suspect=ThiefPawn->GetPlayerState<APryorsPlayerState>();
+                    const FVector Hit[]={CivilPawn->GetActorLocation()};
+                    if (Arg==TEXT("damage"))
+                    {
+                        CivilPawn->ShieldUntil=0;
+                        CivilPawn->Armor=CivilPawn->TemporaryHP=0;
+                        CivilPawn->HP=100;
+                        OfficerPawn->HitRunner(CivilPawn,Hit,0);
+                        CivilPawn->UtilityDamage(25,OfficerPawn,Hit[0]);
+                        const int Protected=CivilPawn->HP;
+                        ThiefPawn->HitRunner(CivilPawn,Hit,0);
+                        const int AfterShot=CivilPawn->HP;
+                        CivilPawn->UtilityDamage(500,ThiefPawn,Hit[0]);
+                        const bool Knock=CivilPawn->Downed() && !Suspect->IsWanted();
+                        if (Knock) CivilPawn->StandUp(100);
+                        UE_LOG(LogTemp,Display,TEXT("PRYORS_PURSUIT protected=%d hit=%d knock=%d revived=%d"),
+                            Protected,int32(AfterShot<100),int32(Knock),int32(!CivilPawn->Downed() && !Suspect->IsWanted()));
+                    }
+                    if (Arg==TEXT("kill"))
+                    {
+                        CivilPawn->ShieldUntil=0;
+                        for (int I=0;I<2;++I) CivilPawn->UtilityDamage(500,ThiefPawn,Hit[0]);
+                    }
+                    if (Arg==TEXT("npc")) Suspect->AddCivilianKill(true);
+                    if (Arg==TEXT("arrest")) World->GetAuthGameMode<APryorsGameMode>()->ClearJob(ThiefPawn,true);
+                    if (Arg==TEXT("death")) World->GetAuthGameMode<APryorsGameMode>()->Eliminate(ThiefPawn);
+                }
+            }
             if (HasAuthority() && Verb==TEXT("place"))
             {
                 // Spots are authored once. Each city turns them with its shop or quay.
@@ -586,6 +627,7 @@ void APryorsPlayerController::Probe()
                     if (!Member || It->Out()) continue;
                     if (Member->Profile==PryorsCity::Thief)
                     {
+                        if (Arg==TEXT("wanted")) It->GetPlayerState<APryorsPlayerState>()->AddCivilianKill(false);
                         if (Arg.StartsWith(TEXT("card"))) It->StartLife({-1300,410,300},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("safe"))) It->StartLife({880,0,300},FRotator::ZeroRotator);
                         if (Arg.StartsWith(TEXT("quay"))) Put(**It,Quay,{14600,0,100});
@@ -744,6 +786,8 @@ void APryorsPlayerController::Probe()
                 EquipTestZoneItem(*Runner,0);
             }
             // The hotbar effects zone: a cocaine boost part spent, the respawn shield and the wanted mark.
+            if (Arg==TEXT("most") && HasAuthority())
+                for (int I=0;I<3;++I) PS->AddCivilianKill(true);
             if (Arg==TEXT("effects"))
             {
                 auto* Runner=CastChecked<APryorsCharacter>(GetPawn());
@@ -751,7 +795,7 @@ void APryorsPlayerController::Probe()
                 CocaineUntil=Now+6.4;
                 CocaineReady=Now+26;
                 Runner->ShieldUntil=Runner->Clock()+60;
-                if (auto* State=GetPlayerState<APryorsPlayerState>()) State->bWanted=true;
+                if (auto* State=GetPlayerState<APryorsPlayerState>()) State->AddCivilianKill(false);
             }
             if (Arg==TEXT("fire")) Tap(PryorsKeys::Get(EPryorsAction::Fire));
             if (Arg==TEXT("reload")) Tap(PryorsKeys::Get(EPryorsAction::Reload));
@@ -993,10 +1037,18 @@ void APryorsPlayerController::Probe()
                 Wallet.Capacity(),Goods().Value(),Boxes,Seen,MeshCount,int32(P->Out()),ShopTab,ShopRow,Applying,
                 P->Armor,P->Plates(),PryorsRules::VestPlates(P->PlateVest));
         }
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsWantedTest")))
+        {
+            const PryorsHUDCanvas::FTeamOverlay Overlay(*P,*GS);
+            for (const APlayerState* Entry:GS->PlayerArray)
+                if (const auto* Suspect=Cast<APryorsPlayerState>(Entry); Suspect && Suspect->Profile==PryorsCity::Thief)
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_PURSUIT points=%d public=%d markers=%d"),
+                        int32(Suspect->WantedPoints),int32(!Suspect->WantedLocation.IsZero()),Overlay.MostWanted.Num());
+        }
         // Reported in the authored frame of the nearest piece, the same in every city.
         const FVector Spot=FPryorsAuthoring::Near(World,P->GetActorLocation()).In(P->GetActorLocation());
         UE_LOG(LogTemp,Display,TEXT("BAY_STATE job=%d players=%d card=%d wanted=%d parcel=%d report=%d seal=%d code=%d solved=%d bag=%d locked=%d out=%d x=%.0f y=%.0f z=%.0f ms=%d"),
-            int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->bWanted),int32(bParcel),
+            int32(PS->Profile),GS->PlayerArray.Num(),int32(bCard),int32(PS->IsWanted()),int32(bParcel),
             int32(ReportUntil>0),int32(GS->bSealBroken),Cipher,Decoded,
             int32(P->HasCase()),int32(GS->bLocked),int32(P->Out()),Spot.X,Spot.Y,Spot.Z,GS->Elapsed());
     }

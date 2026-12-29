@@ -74,6 +74,40 @@ namespace
     }
 }
 
+void APryorsPlayerState::AddCivilianKill(bool bNpc)
+{
+    if (!HasAuthority() || Profile!=PryorsCity::Thief || IsMostWanted()) return;
+    WantedPoints=FMath::Min<int32>(MostWantedThreshold,WantedPoints+(bNpc ? 4 : 1));
+    if (IsMostWanted()) UpdateWantedLocation();
+    ForceNetUpdate();
+}
+
+void APryorsPlayerState::ClearWanted()
+{
+    if (!HasAuthority() || !IsWanted()) return;
+    WantedPoints=0;
+    WantedLocation=FVector_NetQuantize(0,0,0);
+    NextWantedUpdate=0;
+    ForceNetUpdate();
+}
+
+void APryorsPlayerState::UpdateWantedLocation()
+{
+    if (!HasAuthority() || !IsMostWanted()) return;
+    const double Now=GetWorld()->GetTimeSeconds();
+    if (Now<NextWantedUpdate) return;
+    NextWantedUpdate=Now+.25;
+    if (const auto* Runner=Cast<APryorsCharacter>(GetPawn()); Runner && !Runner->Out())
+    {
+        const FVector At=Runner->GetActorLocation();
+        if (!WantedLocation.Equals(At,1.))
+        {
+            WantedLocation=FVector_NetQuantize(At);
+            ForceNetUpdate();
+        }
+    }
+}
+
 void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
@@ -82,7 +116,8 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
     DOREPLIFETIME(APryorsPlayerState,Street);
     DOREPLIFETIME(APryorsPlayerState,bZingut);
     DOREPLIFETIME(APryorsPlayerState,bGetaway);
-    DOREPLIFETIME(APryorsPlayerState,bWanted);
+    DOREPLIFETIME(APryorsPlayerState,WantedPoints);
+    DOREPLIFETIME(APryorsPlayerState,WantedLocation);
     DOREPLIFETIME(APryorsPlayerState,bEast);
     DOREPLIFETIME(APryorsPlayerState,RoomTeam);
     DOREPLIFETIME(APryorsPlayerState,Squad);
@@ -970,7 +1005,6 @@ void APryorsGameMode::Interact(APryorsCharacter* Player,int32 ExpectedRevision,b
     if (Rules.Pickup(RunnerId(Player),ExpectedRevision))
     {
         GS->bFlying=false;
-        if (GS->bCity) Player->GetPlayerState<APryorsPlayerState>()->bWanted=true;
         Holder = Player;
         Publish();
     }
@@ -1138,6 +1172,8 @@ void APryorsGameMode::LeavePlay(AController* Exiting)
 
 void APryorsGameMode::Logout(AController* Exiting)
 {
+    if (auto* Leaving=Exiting ? Exiting->GetPlayerState<APryorsPlayerState>() : nullptr)
+        Leaving->ClearWanted();
     // A file never stays behind with the rest of the loot.
     if (auto* Player=Cast<APryorsPlayerController>(Exiting))
         if (auto* Online=UPryorsProgress::Of(GetWorld())) Online->KeepFiles(*Player);
@@ -1171,5 +1207,9 @@ void APryorsGameMode::Tick(float DeltaSeconds)
             return;
         }
     }
+    if (GS->bCity && !GS->Block)
+        for (APlayerState* Entry : GS->PlayerArray)
+            if (auto* State=Cast<APryorsPlayerState>(Entry); State && State->IsMostWanted())
+                State->UpdateWantedLocation();
     CityTick(DeltaSeconds);
 }

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "GameFramework/PlayerState.h"
+#include "Engine/NetSerialization.h"
 #include "PryorsPlayerState.generated.h"
 
 UCLASS()
@@ -16,7 +17,15 @@ public:
     UPROPERTY(Replicated) bool bZingut = false;
     UPROPERTY(Replicated) bool bGetaway = false;
     UFUNCTION(Server,Reliable) void ServerStreet(const TArray<uint8>& Look,bool bWearZingut,bool bWearGetaway);
-    UPROPERTY(Replicated) bool bWanted = false;
+    static constexpr uint8 MostWantedThreshold=10;
+    UPROPERTY(Replicated) uint8 WantedPoints=0;
+    UPROPERTY(Replicated) FVector_NetQuantize WantedLocation=FVector_NetQuantize(0,0,0);
+    bool IsWanted() const { return WantedPoints!=0; }
+    bool IsMostWanted() const { return WantedPoints>=MostWantedThreshold; }
+    void AddCivilianKill(bool bNpc);
+    void ClearWanted();
+    void UpdateWantedLocation();
+    double NextWantedUpdate=0;
     UPROPERTY(Replicated) bool bEast = false;
     // Team in an Alpha room (PryorsAlpha::ETeam). Zero outside a room.
     UPROPERTY(Replicated) int32 RoomTeam = 0;

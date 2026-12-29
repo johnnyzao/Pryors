@@ -94,7 +94,7 @@ APryorsCharacter* PryorsAlpha::ArrestTarget(const APryorsCharacter& Officer)
     for (TActorIterator<APryorsCharacter> It(Officer.GetWorld());It;++It)
     {
         const auto* Suspect=It->GetPlayerState<APryorsPlayerState>();
-        if (!Suspect || Suspect->Profile!=PryorsCity::Thief || !Suspect->bWanted ||
+        if (!Suspect || Suspect->Profile!=PryorsCity::Thief || !Suspect->IsWanted() ||
             !It->OnFootNow() || SameTeam(Officer,**It)) continue;
         const double Distance=FVector::Dist(Officer.GetActorLocation(),It->GetActorLocation());
         if (Distance>Closest || !Caldera::CanSee(Officer,It->GetActorLocation()) ||
@@ -200,9 +200,6 @@ void PryorsAlpha::Step(APryorsGameMode& Game)
         if (Runner->GetActorLocation().Z<-500 && !Runner->Out()) Game.ResetRunner(Runner);
         It->TradeTick(Runner);
         It->FieldTick(*Runner);
-        if (auto* Identity=Runner->GetPlayerState<APryorsPlayerState>())
-            Identity->bWanted=Identity->Profile==PryorsCity::Thief &&
-                PryorsFieldGrid::Units(It->SeizablePack(),PryorsFieldGrid::Cash)>0;
     }
 }
 

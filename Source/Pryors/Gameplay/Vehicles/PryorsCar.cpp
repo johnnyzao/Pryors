@@ -1923,7 +1923,7 @@ static bool HasInteraction(APryorsCharacter& Runner,bool bBoot)
         if (!Mine || !Other || !It->OnFootNow()) continue;
         if (Mine->SquadInviteFrom && Mine->SquadInviteFrom==Other->GetPlayerId() && Offset.Size2D()<=250. &&
             FVector::DotProduct(Offset.GetSafeNormal2D(),View)>=.85) return true;
-        if (GS->bCity && Mine->Profile==PryorsCity::Police && Other->Profile==PryorsCity::Thief && Other->bWanted &&
+        if (GS->bCity && Mine->Profile==PryorsCity::Police && Other->Profile==PryorsCity::Thief && Other->IsWanted() &&
             Offset.Size()<=210.) return true;
     }
     const auto Near=[&Here](const FVector& Point){ return FVector::DistSquared(Here,Point)<=FMath::Square(PryorsCity::Reach); };

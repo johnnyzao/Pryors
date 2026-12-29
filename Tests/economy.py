@@ -126,7 +126,7 @@ def recover_drop(pid, amount, reserve):
     import heist_network as h
     # Fall on clear ground, then return after respawn to inspect the actual personal cache.
     h.command("police", "away", pid)
-    bay.wait("thief", "wanted=1 .*x=14600 y=500 ")
+    bay.wait("thief", "wanted=0 .*x=14600 y=500 ")
     before = h.items(h.command("thief"))
     cash, = [row for row in before if row[1] == h.CASH]
     assert cash[2] == amount, cash

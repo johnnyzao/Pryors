@@ -98,7 +98,7 @@ if (Verb==TEXT("tier3") && !GS->Block && IsLocalController() &&
     const FVector Pos=Frame.In(Body->GetActorLocation());
     UE_LOG(LogTemp,Display,TEXT("TIER3 seq=%d ok=%d pid=%d site=%d index=%d near=%d open=%d progress=%.3f state=%d stock=%s pack=%s wanted=%d alarm=%d status=%d close=%.3f time=%.3f door=%d gx=%.0f gy=%.0f gz=%.0f x=%.0f y=%.0f z=%.0f cameras=%d"),
         Seq,int32(Ok),Id,Site,Index,int32(APryorsFieldCache::Nearby(*Body)==Box),int32(Lock.Open),Lock.Progress,
-        int32(Box->FurnitureState),*Encode(Box->Stock),*Encode(Subject->FieldPack),int32(ThiefState->bWanted),
+        int32(Box->FurnitureState),*Encode(Box->Stock),*Encode(Subject->FieldPack),int32(ThiefState->IsWanted()),
         int32(Home->Cycle.Alert.State),int32(Home->SiteStatus),Home->CloseAt,double(World->GetTimeSeconds()),
         int32(IsDoor && Security->DoorOpen(Index)),Gate.X,Gate.Y,Gate.Z,Pos.X,Pos.Y,Pos.Z,
         int32(Security->CameraIntact(0) && Security->CameraIntact(1)));

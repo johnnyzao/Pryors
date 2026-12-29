@@ -228,6 +228,8 @@ def exercise_journey():
     send("civil", "place silk")
     wait("thief", "x=-2875 ")
     use("thief")
+    wait("thief", "wanted=0")
+    send("civil", "place wanted")
     wait("thief", "wanted=1")
     # Bring the suspect within sight of the witness at the dispatch office.
     send("civil", "place card")
@@ -251,10 +253,10 @@ def exercise_journey():
     send("civil", "place watch")
     wait("thief", "x=4525 ")
     use("thief")
-    wait("thief", "wanted=1")
+    wait("thief", "wanted=0")
     send("civil", "place quay")
     time.sleep(3)
-    wait("thief", "wanted=1 .*out=0 x=14600")
+    wait("thief", "wanted=0 .*out=0 x=14600")
     send("thief", "face quay")
     frame("Cais")
     send("thief", "walk on")
@@ -324,7 +326,7 @@ def take_cash(pid, index):
     h.click("thief", cash, stock, bag)
     h.command("thief", "close")
     h.until("thief", lambda s: s["mode"] == "0", "closed")
-    wait("thief", "wanted=1 ")
+    wait("thief", "wanted=0 ")
     verify_stock(pid, index, stock, cash[2])
     return cash[2], stock
 
@@ -336,6 +338,7 @@ def verify_stock(pid, index, stock, amount):
 
 
 def arrest(pid, stock, witness=False):
+    send("police", "place wanted")
     send("police", "place card")
     wait("thief", "wanted=1 .*x=-1300 ")
     if witness:
@@ -356,7 +359,7 @@ def arrest(pid, stock, witness=False):
 
 def sale(pid, amount, initial, players, desk=False):
     h.command("police", "quay", pid)
-    wait("thief", "wanted=1 .*out=0 x=14600 ")
+    wait("thief", "wanted=0 .*out=0 x=14600 ")
     time.sleep(3)
     before = h.command("thief")
     assert int(before["credits"]) == initial and h.totals(h.items(before))[h.CASH] == amount, before
