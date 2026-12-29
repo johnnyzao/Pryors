@@ -146,6 +146,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 ## World
 
+- **Porto 31 · Batalha ticket kiosk, approved 29 December 2026.** Keep the [east-facing kiosk](../../Assets/Maps/PortoGaia/TicketKiosk/HANDOFF.md) on the west edge of Praça da Batalha. Preserve its dark domed roof, finial, diamond glazing bars, route panels and worn base. Leave at least 2 m clear for pedestrians.
+
 - **Porto 34 · Garça do Cais, approved in game 29 December 2026.** Follow the [grey heron relief](../../Assets/Environments/Street/Porto34/Concept.png) around corner p0 of lot 79 in Gaia. Keep the head on the front and the wing on the side wall.
 
 - **Water, approved 28 December 2026.** In daylight keep a subtle current on the Douro and stronger waves at sea. Break up reflections, let foam follow the shore and leave short ripples where players pass through the water.
