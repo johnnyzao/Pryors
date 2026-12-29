@@ -243,6 +243,7 @@ public:
     bool LeaveLocker();
     bool Present() const { return !LockerMoving() && !bInLocker && !Out() && !Ride; }
     bool OnFootNow() const { return !bInLocker && !Out() && !Ride && !bKnocked && !Tumbling(); }
+    bool Swimming() const;
     // Knocked over by a car (PryorsRunOver.cpp): out of action for 2 s, then back on foot.
     double TumbleAt = -10;
     FVector TumbleDirection = FVector::ZeroVector;
@@ -376,7 +377,11 @@ public:
     void KnockOver(const FVector& Direction);
     UFUNCTION(NetMulticast,Reliable) void Tumble(FVector_NetQuantizeNormal Direction);
 private:
+    // Server only. Restore the player's choice when their feet reach land again.
+    bool bBeforeSwimHolstered=false;
+    void ChangeSwimState(bool Entering);
     friend void TickBoxingNet(APryorsCharacter& Runner);
+    friend void TickSwimNet(APryorsCharacter& Runner);
     // Signed server start time keeps the hand and its animation clock in one update.
     UPROPERTY(ReplicatedUsing=OnRep_BoxingStamp) double BoxingStamp=0.;
     UFUNCTION() void OnRep_BoxingStamp();

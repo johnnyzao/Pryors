@@ -1,5 +1,39 @@
 # PRYORS · Locomotion on foot
 
+## Surface swimming
+
+The player chose treading water and forward swimming for Raven and Hush on
+28 December 2026. The [four cycles](../Assets/Characters/Motion/Swim.md)
+use a separate bank. The shared driver measures 147 cm from the mesh origin
+to the waterline. The walk, run, jumps and retired gallery slots stay intact.
+
+The movement component tests the water sheet in Porto and Marina during
+predicted movement. The capsule centre travels 55 cm below the surface at up
+to 180 cm/s. Shallow ground keeps the walking pose. A walkable slope returns
+the player to land. There is no diving control. The player stows a gun on
+entry and draws it on exit only if it was out before entering. The draw
+clock gates the next shot. Both cycles use server time, with the amount of
+forward stroke set by horizontal speed. The shoulder camera checks the
+waterline and nearby cover.
+
+For acceptance, walk into deep water, stop, reverse, return up the beach
+and re-enter from a fall. Check entry and exit on both shoulders,
+with empty hands, a pistol and a long gun. Test the original holster state
+after exit, including a quick reversal. Verify the Marina recovery threshold
+and check that the server and observer agree on the pose. The synthetic
+TestZone trials do not cover the water meshes or the real shore.
+
+Run the real shoreline round trip with
+`python -B Tools/RunTest.py -n 3 -- Tests/swim_net.py --shore --city PortoGaia --body Raven`.
+Use `-n 1` and append `--solo` for one player. Repeat with Hush and Marina.
+The test starts on dry ground at the Porto beach or the third Marina pontoon
+from the west. Its 3.4 m wide slipway descends 3.5 m over 14 m, reaching
+below swimming depth. The runner walks out, swims, stops, turns and walks
+back using movement input alone. Remote swimmers stop at the slope until
+the walking update arrives so extrapolation cannot push them up the bank.
+
+## Ground movement
+
 Grenade carry uses the grenade steps of `Step.bin`, described below. Sprint and crouch retain their own banks. The arm swing follows the blended foot positions, so reversing or changing pace does not reset a separate arm clock. These changes do not alter capsule velocity, throw timing or the approved hand fit.
 
 Ctrl crouches while it is held. Crouched is the lowest posture. The maximum crouched speed is 170 cm/s and the capsule half-height is 59 cm.

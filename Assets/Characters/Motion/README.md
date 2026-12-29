@@ -1,5 +1,14 @@
 # Source motion
 
+The [surface swimming bank](Swim.md) contains separate tread and forward cycles
+for Raven and Hush on the shared driver. It bypasses the legacy gallery slots.
+Use `python -B Tests/swimming.py` to check the file, the loop seams and mouth
+clearance during cross-fades. After a Development build, run
+`python -B Tools/RunTest.py -n 1 -- Tests/swim_pose.py` for the two bodies and
+`python -B Tools/RunTest.py -n 3 -- Tests/swim_net.py` for the server, owner and
+observer. Both trials use a synthetic water plane. Also check the actual shore
+in Porto and Marina before accepting the movement and camera in those maps.
+
 Approved clips, exactly as the `Tools/Atelier/Bake*` exporters write them. They are built on `Tools/Atelier/StudyRig.json`, the study rig. The game does **not** read this folder.
 
 The game reads `Content/Pryors/Motion`, which holds the same clips converted to `SK_Model_F`, the body of Raven and the skeleton of every player. After changing a clip here, convert again:

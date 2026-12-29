@@ -4197,6 +4197,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
     }
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
+        !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
+        Motion.ApplySwim(*Mesh,GetEditableComponentSpaceTransforms(),Runner->GetActorRotation().Yaw);
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && !Runner && NpcPose.bActive && !IsSimulatingPhysics())
     {
         auto& Animated=GetEditableComponentSpaceTransforms();
@@ -4261,7 +4264,7 @@ void APryorsCharacter::UpdateLowPose(float Dt)
     const int32 Carried=bWaiting ? Class(DesignIndex()) : !bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
     Body->Motion.Update(*this,Dt,
         {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree,
-        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || Draw.Rise>0.)});
+        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || Draw.Rise>0.),!Draw.Visible()});
     Body->UpdateDown(*this,bGrounded ? Local : FVector::ZeroVector,Dt);
     Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,bGrounded ? Local : FVector::ZeroVector,Dt);
 }

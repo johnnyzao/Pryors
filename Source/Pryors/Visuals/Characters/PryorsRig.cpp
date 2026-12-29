@@ -196,6 +196,7 @@ void APryorsCharacter::RefreshPractice()
 void APryorsCharacter::Swap(){ ServerSwap(); }
 void APryorsCharacter::Reload()
 {
+    if (Swimming()) return;
     // In a raid the same key forces doors and leaves with the car. An empty weapon always reloads.
     const auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>();
     if (!Home || Ammo()<=0 || !Home->Raid.HoldsReload()) ServerReload();
@@ -212,6 +213,12 @@ static double LockerDrawDelta(const APryorsCharacter& Player,const FPryorsGestur
     return FMath::Max(0.,Draw.Remaining(Target)-Left);
 }
 
+// The hand reaches the belt at 36% on the reversed draw. Match both weapon lengths.
+static double FastStowDelta(const FPryorsGesture10& Gesture,double Dt)
+{
+    return Dt*Gesture.Gesture()*.64/.28;
+}
+
 void APryorsCharacter::TickDrawClock(float Dt)
 {
     if (!HasAuthority()) return;
@@ -225,9 +232,9 @@ void APryorsCharacter::TickDrawClock(float Dt)
         if (Dt>0.f) return;
     }
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
-    const int32 Target=FPryorsBlockShop::EmptyHands(*this) ||
+    const int32 Target=Swimming() || FPryorsBlockShop::EmptyHands(*this) ||
         (Identity && Identity->Profile==PryorsCity::Civil) ? INDEX_NONE : DesignIndex();
-    DrawClock.Tick(Target,LockerDrawDelta(*this,DrawClock,Target,Dt));
+    DrawClock.Tick(Target,Swimming() ? FastStowDelta(DrawClock,Dt) : LockerDrawDelta(*this,DrawClock,Target,Dt));
     // Covers the draws that start without a weapon key, such as the first weapon taken with empty hands.
     // LockerAction already gates the shot until the server releases the character.
     // A second replicated deadline can outlive that release on a lagging client.
@@ -241,6 +248,7 @@ void APryorsCharacter::TickDrawClock(float Dt)
 }
 void APryorsCharacter::ServerSwap_Implementation()
 {
+    if (Swimming()) return;
     if (Utility) { ServerUtility_Implementation(0); return; }
     if (const auto* Shop=FPryorsBlockShop::For(*this); Shop && !Shop->bLab) return;
     if (!OnFootNow() || HasCase() || SwapLocked()) return;
@@ -276,6 +284,7 @@ void APryorsCharacter::ServerSwap_Implementation()
 }
 void APryorsCharacter::ServerDesign_Implementation(uint8 Choice,bool bToggle)
 {
+    if (Swimming()) return;
     const auto* OwnerPC=Cast<APryorsPlayerController>(GetController());
     // Trial equipment must already have been granted to the field inventory by K.
     if (WeaponDesigns::IsTrial(Choice) && (!OwnerPC || !OwnerPC->FieldReady())) return;
@@ -365,6 +374,7 @@ bool APryorsCharacter::CanBreakReload() const
 }
 void APryorsCharacter::ServerReload_Implementation()
 {
+    if (Swimming()) return;
     // In a seat the hands hold nothing, so a selected grenade does not get in the way.
     const bool bSeat=Ride && !Out() && !bKnocked;
     if ((Utility && !bSeat) || FPryorsBlockShop::EmptyHands(*this)) return;
@@ -579,7 +589,7 @@ double APryorsCharacter::ThrowPoseAge() const
 void APryorsCharacter::UpdateRig(float Dt)
 {
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
-    const bool Local=IsLocallyControlled() && !IsBot(), Carry=HasCase() || FPryorsBlockShop::EmptyHands(*this) ||
+    const bool Local=IsLocallyControlled() && !IsBot(), Carry=Swimming() || HasCase() || FPryorsBlockShop::EmptyHands(*this) ||
         (Identity && Identity->Profile==PryorsCity::Civil);
 #if !UE_BUILD_SHIPPING
     static const bool bTestConsume=FParse::Param(FCommandLine::Get(),TEXT("PryorsConsumeTest"));
@@ -778,6 +788,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         (Beat==PryorsConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=PryorsConsume::ShotPause(Consuming));
     // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
     if (bWorldGesture) Gesture.Tick(Carry || bRescueStow || bPutAway || Unlock.bStow || HackGesture.bStow ? INDEX_NONE : Design,
+        Swimming() ? FastStowDelta(Gesture,Dt) :
         LockerAction==4 ? (Dumpster ? Dt*.406/.28 : Dt*Gesture.Duration()/.10) :
         LockerAction==5 && !Carry ? LockerDrawDelta(*this,Gesture,Design,Dt) :
         bRescueStow ? Dt*.406/PryorsDownClip::StowSeconds :

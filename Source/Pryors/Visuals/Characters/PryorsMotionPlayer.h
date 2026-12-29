@@ -27,7 +27,7 @@ struct FPryorsMotionPlayer
     // Body is the one drawn: 0 Raven, 1 Hush. Hands is what the right hand carries: 0 nothing, 1 a long gun, 2 a pistol.
     // Arms is the weapon the arms carry over the stride, which a draw brings in and a holster takes out before or after
     // the legs change. Shown is false while none of it can be seen.
-    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; int32 Body=0, Hands=0, Arms=0; bool Shown=true; };
+    struct FStance { double Facing=0.; bool Strafing=true, Mirrored=false, FreeHands=false; int32 Body=0, Hands=0, Arms=0; bool Shown=true, BeltClear=false; };
     static bool GroundedForPose(const APryorsCharacter& Actor);
     void Update(const APryorsCharacter& Actor, float Dt, const FStance& Stance);
     // Torso, neck and arms of the sampled gait, blended over an equipped pose. Joints is how far the joints also
@@ -52,6 +52,7 @@ struct FPryorsMotionPlayer
 #endif
     bool Sample(const USkeletalMesh& Mesh);
     bool Apply(const USkeletalMesh& Mesh, TArrayView<FTransform> Pose, bool FreeHands, double Floor);
+    void ApplySwim(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,double Facing);
     bool bStudy=false;
     double BackwardLow=0.;
     int32 Clip() const { return Current; }
@@ -61,6 +62,11 @@ struct FPryorsMotionPlayer
     double BlendAge() const { return Blend; }
     double Seconds() const { return Time; }
 private:
+    double SwimWeight=0., SwimForward=0., SwimClock=0., SwimYaw=0.;
+    int32 SwimBody=0;
+    TArray<FTransform> FloatPose, StrokePose;
+    TWeakObjectPtr<const USkeletalMesh> SwimHandMesh;
+    TArray<int32> SwimFingers;
     TWeakObjectPtr<const USkeletalMesh> Skeleton;
     TArray<int32> Indices;
     TArray<FTransform> Previous, Local;

@@ -7,6 +7,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsNeighbourhood.h"
 #include "PryorsMaps.h"
+#include "PryorsSwimMovement.h"
 #include "Heists/Security/HeistSecurity.h"
 #include "Heists/PryorsCaseWatch.h"
 #include "PryorsPlayerState.h"
@@ -158,7 +159,8 @@ bool APryorsCharacter::ApplyArmorPlate()
 #endif
 
 APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
-    : Super(ObjectInitializer.SetDefaultSubobjectClass<UPryorsBodyMesh>(ACharacter::MeshComponentName))
+    : Super(ObjectInitializer.SetDefaultSubobjectClass<UPryorsBodyMesh>(ACharacter::MeshComponentName)
+        .SetDefaultSubobjectClass<UPryorsSwimMovement>(ACharacter::CharacterMovementComponentName))
 {
     PrimaryActorTick.bCanEverTick = true;
     GetCapsuleComponent()->InitCapsuleSize(40,92);
@@ -170,7 +172,9 @@ APryorsCharacter::APryorsCharacter(const FObjectInitializer& ObjectInitializer)
     GetCharacterMovement()->MaxWalkSpeedCrouched = PryorsLocomotion::CrouchSpeed;
     GetCharacterMovement()->SetCrouchedHalfHeight(PryorsLocomotion::CrouchHalfHeight);
     GetCharacterMovement()->GetNavAgentPropertiesRef().bCanCrouch = true;
-    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanSwim = false;
+    GetCharacterMovement()->GetNavAgentPropertiesRef().bCanSwim = true;
+    GetCharacterMovement()->MaxSwimSpeed=PryorsSwim::Speed;
+    GetCharacterMovement()->BrakingDecelerationSwimming=360.f;
     GetCharacterMovement()->JumpZVelocity = 455;
     // Turn rate while sprinting towards the path and when easing back to the view.
     GetCharacterMovement()->RotationRate = FRotator(0,900,0);
@@ -321,7 +325,7 @@ void APryorsCharacter::Duck()
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (!OnFootNow()) return;
     if (GetCharacterMovement()->IsFlying()) { AddMovementInput(FVector::UpVector,-1); return; }
-    if (GetCharacterMovement()->IsFalling()) return;
+    if (GetCharacterMovement()->IsFalling() || Swimming()) return;
     Crouch();
 }
 void APryorsCharacter::Stand(){ UnCrouch(); }
@@ -372,7 +376,7 @@ void APryorsCharacter::ServerLeftHold_Implementation(bool bLeft)
 }
 void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 {
-    const bool bNewPose=bWantsAimPose && OnFootNow() && !HasCase() && !Utility && !bHolstered;
+    const bool bNewPose=bWantsAimPose && OnFootNow() && !Swimming() && !HasCase() && !Utility && !bHolstered;
     if (bAimPose!=bNewPose)
     {
         bAimPose=bNewPose;
@@ -383,7 +387,7 @@ void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 }
 bool APryorsCharacter::Sprinting() const
 {
-    return PaceMode==1 && OnFootNow() && !bIsCrouched && !IsBot() &&
+    return PaceMode==1 && OnFootNow() && !Swimming() && !bIsCrouched && !IsBot() &&
         !GetCharacterMovement()->IsFalling() &&
         GetCharacterMovement()->GetCurrentAcceleration().SizeSquared2D()>1.;
 }
@@ -481,7 +485,7 @@ void APryorsCharacter::StopSweep_Implementation()
 }
 void APryorsCharacter::StartFire()
 {
-    if (bInLocker || LockerMoving()) return;
+    if (bInLocker || LockerMoving() || Swimming()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (CanBox())
     {
@@ -587,6 +591,7 @@ void APryorsCharacter::StopPreparingThrow()
 }
 void APryorsCharacter::StartAim()
 {
+    if (Swimming()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
     if (FPryorsBlockShop::EmptyHands(*this)) return;
     if (Utility)
@@ -663,6 +668,7 @@ void APryorsCharacter::ReleaseUse()
 
 void APryorsCharacter::TryPickup()
 {
+    if (Swimming()) return;
     if (Downed()) return ServerInteract(KnockRevision(DownAt,true),false);
     if (Ride) return ServerHatch();
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
@@ -681,6 +687,7 @@ void APryorsCharacter::LeaveCase()
 }
 void APryorsCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool bDrop)
 {
+    if (Swimming() && !bDrop) return;
     if (Downed() || ExpectedRevision<0)
     {
         if (!Downed()) return;
@@ -723,9 +730,59 @@ void APryorsCharacter::NotifyJumpApex()
     Super::NotifyJumpApex();
 }
 
+bool APryorsCharacter::Swimming() const
+{
+    return GetCharacterMovement() && GetCharacterMovement()->IsSwimming();
+}
+
+void APryorsCharacter::ChangeSwimState(bool Entering)
+{
+    if (Entering)
+    {
+        if (IsLocallyControlled())
+        {
+            StopFire();
+            EndAim();
+            StopJumping();
+            HolsteredModel=INDEX_NONE;
+            bPressPending=bHeldForRedraw=false;
+            BurstLeft=0;
+        }
+        PryorsLootGesture::Cancel(*this);
+        if (!HasAuthority()) return;
+        bBeforeSwimHolstered=bHolstered;
+        bHolstered=true;
+        bAimPose=false;
+        ServerBurstLeft=0;
+        UseStart=0.;
+        if (Patient) StopRescue(false);
+        if (auto* Player=Cast<APryorsPlayerController>(Controller))
+        {
+            Player->CancelUseOnShot(*this);
+            Player->DropUse(*this);
+        }
+        CancelReload();
+        Utility=HeldUtility=PreparedUtility=0;
+        ThrowReleaseAt=HoldStarted=-1.;
+        TickDrawClock(0.f);
+    }
+    else
+    {
+        if (!HasAuthority()) return;
+        bHolstered=bBeforeSwimHolstered;
+        if (OnFootNow() && !bHolstered && !HasCase() && !FPryorsBlockShop::EmptyHands(*this))
+        {
+            TickDrawClock(0.f);
+            EquipUntil=FMath::Max(EquipUntil,Clock()+DrawClock.Remaining(DesignIndex()));
+        }
+    }
+    ForceNetUpdate();
+}
+
 void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
 {
     Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    if (Swimming()!=(PreviousMode==MOVE_Swimming)) ChangeSwimState(Swimming());
     if (HasAuthority())
     {
         auto* Move=GetCharacterMovement();
@@ -788,10 +845,15 @@ void APryorsCharacter::Tick(float DeltaSeconds)
 #if !UE_BUILD_SHIPPING
     static const bool BoxingNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet"));
     if (BoxingNetTest) TickBoxingNet(*this);
+#if UE_BUILD_DEVELOPMENT
+    static const bool SwimNetTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsSwimNet"));
+    if (SwimNetTest) TickSwimNet(*this);
+#endif
     if (FPryorsDamageNet::Enabled()) FPryorsDamageNet::Tick(*this);
 #endif
     if (KeyRevision!=PryorsKeys::Revision() && IsLocallyControlled() && !IsBot()) RebindKeys();
-    if (HasAuthority() && GetActorLocation().Z < -180 && !Out())
+    if (HasAuthority() && !Out() && GetActorLocation().Z<PryorsSwim::ResetZ &&
+        CastChecked<UPryorsSwimMovement>(GetCharacterMovement())->NeedsRecovery())
         if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
     if (Downed() && IsLocallyControlled() && !IsBot())
@@ -969,7 +1031,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
     // Keep a held trigger only across a redraw of the same weapon. A release
     // cancels it without queuing a tap or starting a burst.
-    if (!bCanLook || Utility || HasCase() || PC->HasHeistGold() || ReloadUntil ||
+    if (!bCanLook || Swimming() || Utility || HasCase() || PC->HasHeistGold() || ReloadUntil ||
         (Identity && Identity->Profile==PryorsCity::Civil))
     {
         HolsteredModel=INDEX_NONE;
@@ -1023,7 +1085,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
-    const bool bTriggerBlocked=(APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)) || (PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
+    const bool bTriggerBlocked=Swimming() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this)) || (PC && PC->HasHeistGold()) || bHolstered || PressModel!=DesignIndex() || Utility || HasCase() || (ReloadUntil && !CanBreakReload()) || Now<EquipUntil ||
         PryorsTrade::Wear(Consuming) || (Identity && Identity->Profile==PryorsCity::Civil) || (PC && PC->SettingsOpen());
     // A sprint key still held takes over again once the shots and their held pose are over.
     if (bTriggerBlocked || (!bFiring && !bPressPending && !BurstLeft && Now-LastShotAt>=PryorsFps::ShotHold))
@@ -1147,7 +1209,7 @@ void APryorsCharacter::ServerViewAttempt_Implementation(FRotator Look,uint8 Shou
 
 void APryorsCharacter::ResolveAttempt(FRotator View,float Third,float ShoulderAim,float Side,uint16 Seen)
 {
-    if (LockerMoving() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
+    if (Swimming() || LockerMoving() || (APryorsGameState::Peaceful(GetWorld()) || PryorsArena::Protected(*this))) return;
     if (const auto* Carrier=Cast<APryorsPlayerController>(Controller); Carrier && Carrier->HasHeistGold()) return;
     if (Utility || FPryorsBlockShop::EmptyHands(*this)) return;
     const double Now=GetWorld()->GetTimeSeconds();

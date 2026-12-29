@@ -111,7 +111,7 @@ namespace
     bool Eligible(const APryorsCharacter& P)
     {
         const auto* GS=P.GetWorld()->GetGameState<APryorsGameState>();
-        return GS && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow()
+        return GS && GS->Elapsed()>=0 && P.GetController() && P.OnFootNow() && !P.Swimming()
             && !P.HasCase() && !Civilian(P) && !P.UseStart;
     }
     bool Clear(UWorld* W,FVector From,FVector To)

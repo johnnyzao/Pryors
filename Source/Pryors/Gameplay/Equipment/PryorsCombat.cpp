@@ -6,6 +6,7 @@
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
+#include "PryorsSwimMovement.h"
 #include "PryorsHomeMode.h"
 #include "PryorsDownRules.h"
 #include "Animation/AnimSequence.h"
@@ -601,7 +602,7 @@ FVector APryorsCharacter::ShoulderCamera(const FVector& Eye,const FRotator& Look
 
 bool APryorsCharacter::ScopeView() const
 {
-    return OnFootNow() && !Utility && PryorsPerspective::Scoped(DesignIndex(),Aim);
+    return OnFootNow() && !Swimming() && !Utility && PryorsPerspective::Scoped(DesignIndex(),Aim);
 }
 
 float APryorsCharacter::LookScale() const
@@ -740,6 +741,19 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
         SetOwnBodyHidden(bScoped);
         View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,PryorsPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
+        if (Swimming())
+        {
+            // Looking up must not orbit the lens below the surface. Recheck the raised arm against cover.
+            const double Minimum=CastChecked<UPryorsSwimMovement>(GetCharacterMovement())->Surface()+12.;
+            if (View.Location.Z<Minimum)
+            {
+                View.Location.Z=Minimum;
+                FHitResult Hit;
+                if (GetWorld()->SweepSingleByChannel(Hit,Eye,View.Location,FQuat::Identity,ECC_Camera,
+                    FCollisionShape::MakeSphere(10.f),FCollisionQueryParams(SCENE_QUERY_STAT(SwimLens),false,this)))
+                    View.Location=Hit.Location;
+            }
+        }
         return;
     }
     const FVector Anchor=GetActorLocation();

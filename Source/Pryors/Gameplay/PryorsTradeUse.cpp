@@ -235,6 +235,7 @@ double APryorsCharacter::RecoveryWait(int32 Id,double Now,float& Duration) const
 
 void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
 {
+    if (Runner.Swimming()) return;
     using namespace PryorsTrade;
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();
     if (Id==Syringe && (!Runner.Downed() || Runner.Rescuer))

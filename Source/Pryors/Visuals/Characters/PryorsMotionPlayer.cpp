@@ -1,4 +1,5 @@
 #include "PryorsMotionPlayer.h"
+#include "PryorsSupportGrip.h"
 #include "PryorsConsume.h"
 #include "PryorsCharacter.h"
 #include "Engine/SkeletalMesh.h"
@@ -445,6 +446,36 @@ namespace Gesture11
         return true;
     }
 
+    // Separate bank so the retired gallery slots and old recordings stay unchanged.
+    struct FSwimBank
+    {
+        FClip Clips[4];
+        bool Valid=false;
+
+        FSwimBank()
+        {
+            Valid=Load();
+            if (!Valid) UE_LOG(LogTemp,Error,TEXT("Swim: invalid or missing motion bank"));
+        }
+
+        bool Load()
+        {
+            const auto& Base=Library();
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Swim.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            if (!ReadBank(Reader,Base,0x4D495753,4)) return false;
+            for (int32 I=0;I<4;++I)
+            {
+                int32 Body=-1,Action=-1;
+                Reader << Body << Action;
+                if (Body!=I/2 || Action!=I%2 || !ReadClip(Reader,Clips[I],Base.Width,Base.Names.Num())) return false;
+                if (Clips[I].Frames!=1+FMath::RoundToInt(Clips[I].Duration*60.f)) return false;
+            }
+            return Reader.AtEnd();
+        }
+    };
+
     // The two back diagonals only exist in Step.bin.
     enum : int32 { BackLeft=GroundCount, BackRight };
 
@@ -765,6 +796,25 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     using namespace Gesture11;
     const auto& Data=Library();
     if (!Data.Valid || !Actor.OnFootNow()) { *this=FPryorsMotionPlayer(); return; }
+    const bool InWater=Actor.Swimming() && !Actor.Downed();
+    if (InWater || SwimWeight>0.)
+    {
+        // The visible hand must reach the holster first. On exit the empty hand
+        // blends back during the approach to the belt, before the weapon appears.
+        const bool Ready=InWater && Stance.BeltClear;
+        const bool Entering=SwimWeight<=0.;
+        SwimWeight=FMath::Clamp(SwimWeight+(Ready ? Dt : -Dt)/.14,0.,1.);
+        SwimBody=Stance.Body;
+        SwimClock=Actor.Clock();
+        const FVector Velocity=Actor.GetVelocity();
+        const double Speed=Velocity.Size2D();
+        const double Goal=FMath::SmoothStep(8.,100.,Speed);
+        SwimForward=FMath::FInterpConstantTo(SwimForward,Goal,double(Dt),3.5);
+        const double Yaw=Speed>12. ? Velocity.Rotation().Yaw : Actor.GetActorRotation().Yaw;
+        const double Turn=FMath::Clamp(FRotator::NormalizeAxis(Yaw-SwimYaw),-420.*Dt,420.*Dt);
+        SwimYaw=Entering ? Yaw : FRotator::NormalizeAxis(SwimYaw+Turn);
+        if (!InWater && SwimWeight<=0.) SwimForward=0.;
+    }
 #if !UE_BUILD_SHIPPING
     PryorsCarryLayers::Update(Actor,Dt);
 #endif
@@ -1244,6 +1294,59 @@ void FPryorsMotionPlayer::ApplyCarry(const FReferenceSkeleton& Ref,TArrayView<FT
             Pose[Part.Key]=Part.Value*Pose[Ref.GetParentIndex(Part.Key)];
         }
     }
+}
+
+void FPryorsMotionPlayer::ApplySwim(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,double Facing)
+{
+    if (SwimWeight<=0. || !bReady || Skeleton.Get()!=&Mesh) return;
+    const auto& Ref=Mesh.GetRefSkeleton();
+    if (Pose.Num()!=Ref.GetNum()) return;
+    static const Gesture11::FSwimBank Bank;
+    if (!Bank.Valid) return;
+    const auto& Data=Gesture11::Library();
+    const auto SampleWater=[&](int32 Action,TArray<FTransform>& Out)
+    {
+        Out=Ref.GetRefBonePose();
+        const auto& Clip=Bank.Clips[SwimBody*2+Action];
+        Data.Sample(Clip,FMath::Fmod(FMath::Max(0.,SwimClock),double(Clip.Duration)),Indices,Pelvis,Out);
+    };
+    SampleWater(0,FloatPose);
+    SampleWater(1,StrokePose);
+    if (SwimHandMesh.Get()!=&Mesh)
+    {
+        SwimHandMesh=&Mesh;
+        SwimFingers.Reset();
+        for (const TCHAR* Side:{TEXT("l"),TEXT("r")})
+            for (const TCHAR* Digit:{TEXT("index"),TEXT("middle"),TEXT("ring"),TEXT("pinky")})
+                for (int32 Joint=1;Joint<=3;++Joint)
+                {
+                    const int32 Index=Ref.FindBoneIndex(*FString::Printf(TEXT("%s_0%d_%s"),Digit,Joint,Side));
+                    if (Index!=INDEX_NONE) SwimFingers.Add(Index);
+                }
+    }
+    // The rest hand is cupped. Open a little further during propulsion.
+    for (const int32 Index:SwimFingers)
+    {
+        const FQuat Rest=FloatPose[Index].GetRotation();
+        FloatPose[Index].SetRotation(Rest*FQuat(FVector::UpVector,.08));
+        StrokePose[Index].SetRotation(Rest*FQuat(FVector::UpVector,.16));
+    }
+    const double Advance=FMath::SmoothStep(0.,1.,SwimForward);
+    const double Weight=FMath::SmoothStep(0.,1.,SwimWeight);
+    // Work backwards while the parent still has its original component transform.
+    // Only the pelvis translates. No ground correction survives the full stroke.
+    for (int32 I=Pose.Num()-1;I>=0;--I)
+    {
+        FTransform& Target=FloatPose[I];
+        Target.BlendWith(StrokePose[I],Advance);
+        const int32 Parent=Ref.GetParentIndex(I);
+        if (Parent==INDEX_NONE)
+            Target.SetRotation(FQuat(FVector::UpVector,FMath::DegreesToRadians(SwimYaw-Facing))*Target.GetRotation());
+        else Pose[I]=Pose[I].GetRelativeTransform(Pose[Parent]);
+        Pose[I].BlendWith(Target,Weight);
+    }
+    for (int32 I=1;I<Pose.Num();++I) Pose[I]=Pose[I]*Pose[Ref.GetParentIndex(I)];
+    for (const bool Right:{false,true}) PryorsSupportGrip::Forearm(Pose,Ref,Weight,Right);
 }
 
 bool FPryorsMotionPlayer::Apply(const USkeletalMesh& Mesh,TArrayView<FTransform> Pose,bool FreeHands,double Floor)

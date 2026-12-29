@@ -2508,7 +2508,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
 void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double ObservedReloadEnd)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->HasCase()) return;
+    if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->Swimming() || Runner->HasCase()) return;
     // Wheel requests carry a negated item ID. A delayed repeat must never toggle the grenade off.
     const bool bWheel=ItemId<0;
     if (bWheel)
