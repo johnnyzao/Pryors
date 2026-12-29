@@ -1,4 +1,5 @@
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsPortoJ1.h"
 #include "PryorsBlock.h"
 #include "PryorsFieldCache.h"
 #include "Components/StaticMeshComponent.h"
@@ -22,7 +23,9 @@ namespace PryorsLegendaryJeweller
     void DressCounter(APryorsFieldCache& Counter)
     {
         if (!FApp::CanEverRender() || Counter.GetNetMode()==NM_DedicatedServer) return;
-        const FVector At=Counter.GetActorLocation()-FPryorsBlock::Origin;
+        const FVector At=PryorsMaps::IsTwin(Counter.GetWorld()) ?
+            PortoJ1::Pose(Counter.GetWorld()).InverseTransformPosition(Counter.GetActorLocation())+Centre :
+            Counter.GetActorLocation()-FPryorsBlock::Origin;
         if (!OnPlot(At)) return;
         const auto& Contents=*Stock(12,At);
         static const FName Tags[]={TEXT("LegendaryTrayLeft"),TEXT("LegendaryTrayInnerLeft"),

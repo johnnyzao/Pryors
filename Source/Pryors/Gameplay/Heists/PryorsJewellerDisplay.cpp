@@ -6,6 +6,9 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsInteraction.h"
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsPortoJ1.h"
+#include "PryorsRoles.h"
+#include "PryorsHouse.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -31,7 +34,8 @@ APryorsJewellerDisplay::APryorsJewellerDisplay()
 APryorsJewellerDisplay* APryorsJewellerDisplay::Spawn(UWorld& World,FVector Position,float Yaw,float Scale,
     uint8 Kind,const TCHAR* MeshPath,float Reach)
 {
-    if (World.GetNetMode()==NM_Client || !World.GetMapName().EndsWith(TEXT("TestZone")) ||
+    if (World.GetNetMode()==NM_Client ||
+        (!World.GetMapName().EndsWith(TEXT("TestZone")) && !PortoJ1::Near(&World,Position)) ||
         !MeshPath || !*MeshPath || Scale<=0 || Reach<=0 || !PryorsFieldGrid::Valid(Kind)) return nullptr;
 
     FString Path(MeshPath);
@@ -99,7 +103,8 @@ bool APryorsJewellerDisplay::CanReach(const APryorsCharacter& Runner) const
 APryorsJewellerDisplay* APryorsJewellerDisplay::Nearby(const APryorsCharacter& Runner)
 {
     // Avoid visiting every item each HUD frame elsewhere in the TestZone.
-    const FVector Shop=FPryorsBlock::Origin+PryorsLegendaryJeweller::Centre;
+    const FVector Shop=PryorsMaps::IsTwin(Runner.GetWorld()) ? PortoJ1::Pose(Runner.GetWorld()).GetLocation() :
+        FPryorsBlock::Origin+PryorsLegendaryJeweller::Centre;
     const FVector Here=Runner.GetActorLocation();
     if (FVector::DistSquared2D(Here,Shop)>FMath::Square(3000.)) return nullptr;
     const FPryorsInteractionRay Ray(Runner);
@@ -121,9 +126,11 @@ APryorsJewellerDisplay* APryorsJewellerDisplay::Nearby(const APryorsCharacter& R
 
 void APryorsJewellerDisplay::Use(APryorsPlayerController& Player)
 {
-    const auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
+    auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner)) return;
     if (!Player.CanPickUpNow()) return;
+    const bool bPorto=PryorsMaps::IsTwin(GetWorld());
+    if (bPorto && !PryorsRoles::CanRob(*Runner)) return;
     // Cash uses the same all-or-nothing backpack transfer as a stack of banknotes.
     static const FName Brick(TEXT("SM_CashBrick"));
     const bool Received=StockKind==PryorsFieldGrid::Cash ?
@@ -134,6 +141,9 @@ void APryorsJewellerDisplay::Use(APryorsPlayerController& Player)
         return;
     }
     Player.RecordPickup();
+    if (bPorto)
+        for (TActorIterator<APryorsHouse> It(GetWorld());It;++It)
+            if (It->SiteId==32) { It->Crime(*Runner,true); break; }
     SetTaken(true);
     GetWorldTimerManager().SetTimer(Restock,this,&APryorsJewellerDisplay::CheckVisitors,2.f,true);
 }
@@ -156,7 +166,10 @@ void APryorsJewellerDisplay::CheckVisitors()
         if (!Visitor) continue;
         // A trip to the opposite end of the gallery is still the same visit.
         const FVector Here=Visitor->GetActorLocation();
-        if (PryorsLegendaryJeweller::OnPlot(Here-FPryorsBlock::Origin) ||
+        const FVector Local=PryorsMaps::IsTwin(GetWorld()) ?
+            PortoJ1::Pose(GetWorld()).InverseTransformPosition(Here)+PryorsLegendaryJeweller::Centre :
+            Here-FPryorsBlock::Origin;
+        if (PryorsLegendaryJeweller::OnPlot(Local) ||
             FVector::DistSquared2D(Here,GetActorLocation())<=FMath::Square(2000.)) return;
     }
     GetWorldTimerManager().ClearTimer(Restock);

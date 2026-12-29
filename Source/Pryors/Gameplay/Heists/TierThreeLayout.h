@@ -1,6 +1,7 @@
 #pragma once
 
 #include "HouseLayout.h"
+#include "PryorsPortoJ1.h"
 
 struct FTierThreeLayout
 {
@@ -32,6 +33,7 @@ struct FTierThreeLayout
     {
         Points.Reset();
         if (!World || Site<31 || Site>34) return;
+        if (Site==32 && PryorsMaps::IsTwin(World) && PortoJ1::Build(*World,Points)) return;
         const FTransform At=PryorsMaps::Site(World,Site,Floor(Site));
         const FName Tag(*FString::Printf(TEXT("PryorsTierThree_%d"),Site));
         if (!EnsureShell(World,Tag,At,Site)) return;

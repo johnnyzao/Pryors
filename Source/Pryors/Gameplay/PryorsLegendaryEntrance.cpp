@@ -1,4 +1,5 @@
 #include "PryorsLegendaryEntrance.h"
+#include "PryorsPortoJ1.h"
 
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -36,7 +37,8 @@ APryorsLegendaryEntrance::APryorsLegendaryEntrance()
 
 void APryorsLegendaryEntrance::Create(UWorld& World,FVector Front,FVector Rear,FVector Key,float FrontOutYaw,float Width,float Height,bool bRear,uint8 RequiredKey)
 {
-    if (World.GetNetMode()==NM_Client || !World.GetMapName().EndsWith(TEXT("TestZone"))) return;
+    if (World.GetNetMode()==NM_Client ||
+        (!World.GetMapName().EndsWith(TEXT("TestZone")) && !PortoJ1::Near(&World,Front))) return;
     const auto Place=[&](EPart Which,FVector Point,float Yaw)
     {
         const FTransform At(FRotator(0,Yaw,0),Point);
@@ -89,6 +91,7 @@ void APryorsLegendaryEntrance::BeginPlay()
     else
     {
         // HomeDoor_Panels is 160 x 240 cm, with the pivot at the jamb and its +Y face outside.
+        const bool bGallery=PryorsMaps::IsTwin(GetWorld());
         Hinge->SetRelativeLocation(FVector(0,Opening.X*.5,0));
         if (bPurple)
         {
@@ -100,7 +103,8 @@ void APryorsLegendaryEntrance::BeginPlay()
         {
             Model->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,
                 TEXT("/Game/Pryors/Environments/Homes/Exterior/SM_HomeDoor_Panels.SM_HomeDoor_Panels")));
-            Model->SetRelativeTransform(FTransform(FRotator(0,-90,0),FVector(-2.5,0,-2),FVector(Opening.X/160.,1,Opening.Y/236.)));
+            Model->SetRelativeTransform(FTransform(FRotator(0,-90,0),FVector(-2.5,0,bGallery ? -3.6655 : -2.),
+                FVector(Opening.X/160.,1,bGallery ? 286.4/235. : Opening.Y/236.)));
         }
         Leaf->SetRelativeLocation(FVector(0,-Opening.X*.5,Opening.Y*.5));
         Leaf->SetBoxExtent(FVector(3,Opening.X*.5,Opening.Y*.5));
