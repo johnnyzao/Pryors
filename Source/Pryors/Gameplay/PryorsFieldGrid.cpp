@@ -198,10 +198,10 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
     if (Point==PryorsArena::BuyerPriceList)
     {
         if (Item.bPersonal || !IsValuable(Kind)) return 0;
-        const int32 UnitPrice=IsGrocery(Kind) ? 75000 : IsElectronicsGoods(Kind) ? 125000 :
-            Kind==PryorsTownLoot::GoldBar || Kind==PryorsTownLoot::Violin ? 200000 :
+        const int32 UnitPrice=IsGrocery(Kind) ? 15000 : IsElectronicsGoods(Kind) ? 25000 :
+            Kind==PryorsTownLoot::GoldBar || Kind==PryorsTownLoot::Violin ? 40000 :
             Kind==PryorsTownLoot::Diamonds || Kind==PryorsTownLoot::Painting ||
-            Kind==PryorsTownLoot::Statuette || Kind==PryorsTownLoot::Server ? 150000 : 100000;
+            Kind==PryorsTownLoot::Statuette || Kind==PryorsTownLoot::Server ? 30000 : 20000;
         return Lot.Count<=MAX_int32/UnitPrice ? UnitPrice*Lot.Count : 0;
     }
     if (IsValuable(Kind))

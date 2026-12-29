@@ -372,8 +372,14 @@ bool PryorsFieldProbe::SafeStroke(APryorsPlayerController& PC,int32 Step)
         Editor.bAlt=true;
         Editor.Begin();
         if (!Editor.Capture(EKeys::MouseScrollDown) || Editor.bWarning) return false;
+        const auto* Stack=FPryorsFieldProbeAccess::Pack(PC).FindByPredicate([](const FPryorsFieldItem& Item){
+            return Item.Cell==First+Columns && Item.Kind==Cash && !Item.bPersonal;
+        });
+        if (!Stack || Stack->Count<=0) return false;
+        const int32 Amount=Stack->Count;
         Tap(EKeys::MouseScrollDown);
-        return PC.FieldView().SafeBalance==Balance+(Columns+1)*CashStack;
+        const auto After=PC.FieldView();
+        return After.SafeBalance==View.SafeBalance+Amount && After.SafeCash==View.SafeCash-Amount;
     }
     }
     return false;

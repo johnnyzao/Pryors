@@ -66,7 +66,7 @@ try:
     for line in result.splitlines():
         if 'PRYORS_FFA' in line:
             print(line)
-    for check in ['yard', 'no_bypass', 'counter', 'walk', 'delay', 'repeat', 'vendor', 'drive', 'stock', 'sale', 'deposit', 'bag', 'outer_sale', 'fixtures', 'table_variety', 'single_reach', 'single_pickup', 'variety', 'locker_open', 'glass_open', 'table', 'split_payment', 'collect', 'cash_not_banked', 'winner']:
+    for check in ['yard', 'no_bypass', 'counter', 'walk', 'delay', 'repeat', 'vendor', 'drive', 'stock', 'shelf_value', 'sale', 'deposit', 'second_sale', 'two_runs', 'bag', 'outer_sale', 'fixtures', 'table_variety', 'single_reach', 'single_pickup', 'variety', 'locker_open', 'glass_open', 'table', 'split_payment', 'collect', 'cash_not_banked', 'winner']:
         assert f'PRYORS_FFA_TEST {check} PASS' in result, check
     if args.scores:
         for check in ['safe_open', 'one_stack', 'safe_card_drag_split', *(f'safe_input_{i}' for i in range(8))]:
