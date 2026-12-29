@@ -107,6 +107,7 @@ In every process, only consider new 3D generation in Tripo after demonstrating a
 
 ## Git and deliveries
 
+- Every agent writing a commit must include a short English subject, a blank line and an explanatory English body. In one to three sentences, describe what changed and why or how it affects the game or workflow. Check the message against the staged changes before committing. Repeating the subject or adding only co-author or sign-off trailers does not count. Keep trailers in a separate final paragraph. Discord uses the body as the card description.
 - Always work on `main`. Make authorised commits directly on `main` and push them to `origin/main`. Do not create or publish parallel branches.
 - All agents and subagents must work without stashes across the whole repository. Do not use `git stash` or operations that create stashes automatically. Use `--no-autostash` in the operations that support it. Preserve local changes in the working directory and, if necessary, keep a backup in `output/` before integrating changes.
 - Before pushing, update the remote references and integrate into `main` the work published by colleagues in the meantime. Preserve local changes and confirm on the remote that `main` contains the delivered commits. Never force a write to `main`.
