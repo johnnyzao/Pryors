@@ -9,6 +9,7 @@
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsCharacter.h"
+#include "Components/DynamicMeshComponent.h"
 #include "PryorsHomeMode.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsBodyMesh.h"
@@ -133,6 +134,8 @@ void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsCharacter,bKnocked);
     DOREPLIFETIME(APryorsCharacter,DownHP);
     DOREPLIFETIME(APryorsCharacter,DownAt);
+    DOREPLIFETIME(APryorsCharacter,bSurrendered);
+    DOREPLIFETIME(APryorsCharacter,CustodyUntil);
     DOREPLIFETIME(APryorsCharacter,Rescuer);
     DOREPLIFETIME(APryorsCharacter,RescueStart);
     DOREPLIFETIME(APryorsCharacter,RescueEnd);
@@ -234,7 +237,7 @@ void APryorsCharacter::TickDrawClock(float Dt)
     const auto* Identity=GetPlayerState<APryorsPlayerState>();
     const int32 Target=Swimming() || FPryorsBlockShop::EmptyHands(*this) ||
         (Identity && Identity->Profile==PryorsCity::Civil) ? INDEX_NONE : DesignIndex();
-    DrawClock.Tick(Target,Swimming() ? FastStowDelta(DrawClock,Dt) : LockerDrawDelta(*this,DrawClock,Target,Dt));
+    DrawClock.Tick(Target,(Swimming() || Surrendered()) ? FastStowDelta(DrawClock,Dt) : LockerDrawDelta(*this,DrawClock,Target,Dt));
     // Covers the draws that start without a weapon key, such as the first weapon taken with empty hands.
     // LockerAction already gates the shot until the server releases the character.
     // A second replicated deadline can outlive that release on a lagging client.
@@ -693,7 +696,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const bool bSightRequested=Local ? (bAiming || (bFiring && Ammo()>0)) : bAimPose;
     auto& Throw=CastChecked<UPryorsBodyMesh>(GetMesh())->Throw;
     {
-        const bool bBusy=!OnFootNow() || Downed() || HasCase() || bConsuming;
+        const bool bBusy=!StandingOnFoot() || Downed() || HasCase() || bConsuming;
         // Shooting, aiming or reloading takes the weapon at once.
         const bool bWeapon=!Utility && (ReloadUntil>Now || Now-(Local ? LastShotAt : RemoteAt)<.3 || bSightRequested);
         if (!Throw.Active()) Throw.bGun=!bThrowCarry;
@@ -754,7 +757,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const int32 DisplayId=Releasing ? 100 : Held ? 100+Held : Design;
     const uint8 Kit=Held || Releasing ? 0 : ActiveKit();
     auto& Gesture=CastChecked<UPryorsBodyMesh>(GetMesh())->HandGesture;
-    const bool bWorldGesture=OnFootNow() && !HasCase() &&
+    const bool bWorldGesture=StandingOnFoot() && !HasCase() &&
         !Utility && !Releasing && !Held && !bConsuming && Action!=2 && GetNetMode()!=NM_DedicatedServer;
     // A grenade that interrupts a draw or a holster starts from the pose on screen.
     if (Utility && Gesture.Active()) CastChecked<UPryorsBodyMesh>(GetMesh())->BeginPoseBlend(.14);
@@ -788,7 +791,7 @@ void APryorsCharacter::UpdateRig(float Dt)
         (Beat==PryorsConsume::EBeat::Stow || Now-(Local ? LastShotAt : RemoteAt)<=PryorsConsume::ShotPause(Consuming));
     // The holster gesture takes .406 s at the pace of a weapon switch: the hand leaves the holster just as the gesture takes it.
     if (bWorldGesture) Gesture.Tick(Carry || bRescueStow || bPutAway || Unlock.bStow || HackGesture.bStow ? INDEX_NONE : Design,
-        Swimming() ? FastStowDelta(Gesture,Dt) :
+        (Swimming() || Surrendered()) ? FastStowDelta(Gesture,Dt) :
         LockerAction==4 ? (Dumpster ? Dt*.406/.28 : Dt*Gesture.Duration()/.10) :
         LockerAction==5 && !Carry ? LockerDrawDelta(*this,Gesture,Design,Dt) :
         bRescueStow ? Dt*.406/PryorsDownClip::StowSeconds :
@@ -909,7 +912,8 @@ void APryorsCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
     static const bool bMotionCheck=FParse::Param(FCommandLine::Get(),TEXT("PryorsMotionCheck"));
     // The standalone pose test samples the local skeleton even under NullRHI.
-    bEvaluateBody|=bMotionCheck || (bTestAim && Local && GetNetMode()==NM_Standalone);
+    static const bool bCustodyPose=FParse::Param(FCommandLine::Get(),TEXT("PryorsCustodyPose"));
+    bEvaluateBody|=bMotionCheck || bCustodyPose || (bTestAim && Local && GetNetMode()==NM_Standalone);
 #endif
     // The dedicated server judges head shots against this pose (PryorsShot::HeadVolume), so it holds the
     // weapon the way every client draws it. Left out, it tested an idle with the weapon down: the head sat
@@ -1050,7 +1054,19 @@ void APryorsCharacter::UpdateRig(float Dt)
     // Knocked, reviving or rising: the draw gesture must not bring the weapon back early.
     if (bWorldGesture && !bStow && OuterProp->GetVisibleFlag()!=Gesture.Visible())
         OuterProp->SetVisibility(Gesture.Visible(),true);
+    // Both hands are free only after the actual model has reached the belt.
+    // On release the first part of the draw takes the hands back to the holster.
+    auto& HandsUp=CastChecked<UPryorsBodyMesh>(GetMesh())->SurrenderLift;
+    if (Surrendered() || HandsUp>0.f)
+    {
+        if (!StandingOnFoot() || OuterProp->GetVisibleFlag() || Throw.Active() || bConsuming || HasCase()) HandsUp=0.f;
+        else HandsUp=FMath::Clamp(HandsUp+(Surrendered() ? Dt/.56f : -Dt/(Carry ? .45f : .16f)),0.f,1.f);
+    }
 #if !UE_BUILD_SHIPPING
+    static FString CustodySkin;
+    static const bool bRecordCustody=FParse::Value(FCommandLine::Get(),TEXT("CustodySkin="),CustodySkin);
+    if (bRecordCustody && Local && (Surrendered() || CastChecked<UPryorsBodyMesh>(GetMesh())->bTraceSurrender))
+        PryorsPoseSkin::Dump(*this,*GetMesh(),CustodySkin,TEXT("surrender"),Design,LocalTime);
     static const bool bTraceRecovery=FParse::Param(FCommandLine::Get(),TEXT("DownTraceRecovery"));
     if (bTraceRecovery && Local)
         UE_LOG(LogTemp,Display,TEXT("DOWN_HANDS t=%.3f down=%d stowed=%d shown=%d gun=%d held=%d supply=%d syringe=%d"),

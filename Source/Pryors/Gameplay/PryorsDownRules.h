@@ -8,6 +8,8 @@ namespace PryorsDown
     // Knock health bleeds out on its own in this time.
     constexpr double BleedSeconds=60.;
     constexpr double GiveUpSeconds=3.;
+    constexpr double CustodySeconds=15.;
+    constexpr double BookingDelay=3.;
     // A squad mate holds Interact this long; the runner stands with ReviveHealth.
     constexpr double ReviveSeconds=5.;
     constexpr int ReviveHealth=50;

@@ -44,7 +44,7 @@ namespace
             {TEXT("Use"),TEXT("Interact"),EKeys::E},
             {TEXT("Inventory"),TEXT("Personal inventory"),EKeys::B},
             {TEXT("Car"),TEXT("Enter or exit car"),EKeys::E},
-            {TEXT("LookBack"),TEXT("Look back in vehicle"),EKeys::X},
+            {TEXT("LookBack"),TEXT("Look back · surrender (hold)"),EKeys::X},
             {TEXT("Drop"),TEXT("Drop the bag"),EKeys::G},
             {TEXT("Pass"),TEXT("Throw the bag"),EKeys::Z},
             {TEXT("Caldera"),TEXT("Caldera"),EKeys::U},

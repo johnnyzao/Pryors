@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "GameFramework/GameModeBase.h"
 #include "PryorsRules.h"
+#include "PryorsPatrol.h"
 #include "PryorsGameMode.generated.h"
 
 class APryorsCharacter;
@@ -21,7 +22,9 @@ public:
     virtual void InitGameState() override;
     // Every rename (login, setname) keeps the 3 to 14 character rule of the nametags.
     virtual void ChangeName(AController* Controller,const FString& NewName,bool bNameChange) override;
-    void CityAction(APryorsCharacter* Player, int32 Choice);
+    FPryorsPatrol Patrol;
+    void CityAction(APryorsCharacter* Player,int32 Choice,APryorsCharacter* PatrolTarget=nullptr);
+    void CompleteArrest(APryorsCharacter* Suspect,class APryorsPlayerController* Officer);
     void CityTick(float Dt);
     bool TradeAction(APryorsCharacter* Player,bool Drop,AActor* Target);
     int32 AllocateFieldItem() { return NextFieldItem++; }

@@ -351,7 +351,9 @@ void APryorsGameMode::Eliminate(APryorsCharacter* Victim,bool bArrest)
         ++Victim->ArenaDeaths;
     }
     // StandUp settles successful revivals separately.
-    if (Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
+    Victim->ClearSurrender();
+    Victim->ClearCustody();
+    if (!bArrest && Victim->bKnocked) APryorsCharacter::RecordKill(*Victim,Victim->DownCredit);
     if (auto* State=Victim->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
     Victim->DownCredit={};
     if (Victim->Ride) Victim->Dismount(true);
@@ -388,6 +390,8 @@ void APryorsCharacter::StartLife(FVector Where,FRotator Facing)
     ResetUtilities();
     GetCharacterMovement()->StopMovementImmediately();
     UseStart=ReturnAt=0;
+    ClearSurrender();
+    ClearCustody();
     bKnocked=false;
     DownCredit={};
     DownHP=0;
@@ -445,7 +449,8 @@ void APryorsCharacter::UpdateState(float Dt)
     auto* GS=GetWorld()->GetGameState<APryorsGameState>();
     if (!GS) return;
     if (HasAuthority() && Out() && ReturnAt<=Now && !PryorsArena::Active(GetWorld()))
-        GetWorld()->GetAuthGameMode<APryorsGameMode>()->ResetRunner(this);
+        if (auto* Mode=GetWorld()->GetAuthGameMode<APryorsGameMode>(); Mode && !Mode->Patrol.IsOfficer(*this))
+            Mode->ResetRunner(this);
     if (Out()!=bRagdoll || bSeated!=(Ride!=nullptr))
     {
         if (bSeated && !Ride && !Out() && IsLocallyControlled() && !HasAuthority() && Controller && CarLook.bInitialized)
@@ -461,7 +466,7 @@ void APryorsCharacter::UpdateState(float Dt)
         Flash->SetIntensity(0);
         OuterProp->SetVisibility(false,true);
         LastPose=-1;
-        if (!OnFootNow())
+        if (!StandingOnFoot())
         {
             StopReloadAudio();
             const FVector Velocity=GetVelocity();
@@ -572,7 +577,7 @@ void APryorsCharacter::UpdateState(float Dt)
             }
         }
     }
-    if (!OnFootNow()) return;
+    if (!StandingOnFoot()) return;
     if (IsBot() || !IsLocallyControlled())
     {
         const bool bLit=Now-RemoteAt<.07;

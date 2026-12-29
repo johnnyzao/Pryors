@@ -37,6 +37,7 @@
 #include "PryorsConnection.h"
 #include "PryorsBlock.h"
 #include "PryorsCity.h"
+#include "PryorsCaldera.h"
 #include "PryorsDownRules.h"
 #include "PryorsKeys.h"
 #include "PryorsMaps.h"
@@ -634,7 +635,7 @@ FVector APryorsCar::SweepDrive(const FVector& From,const FVector& To,FRotator& F
         {
             auto* Runner=Cast<APryorsCharacter>(Hit.GetActor());
             if (!Runner || Passed>=32) return true;
-            if (Runner->OnFootNow() && !JustLeft(*Runner,*this))
+            if (Runner->StandingOnFoot() && !JustLeft(*Runner,*this))
             {
                 const FVector Motion=(End-Start)*(Hit.bStartPenetrating ? 1. : 1.-Hit.Time);
                 RunOver(*Runner,Hit,Velocity,Motion,ContactShape,Facing);
@@ -1917,9 +1918,13 @@ static bool HasInteraction(APryorsCharacter& Runner,bool bBoot)
     {
         if (*It==&Runner) continue;
         const FVector Offset=It->GetActorLocation()-Here;
-        if (Runner.SquadMate(**It) && It->Downed() && !It->Rescuer && It->Consuming!=PryorsTrade::Syringe &&
-            Offset.Size()<=PryorsDown::ReviveReach) return true;
+        if (It->Downed() && !It->Rescuer && It->Consuming!=PryorsTrade::Syringe &&
+            Offset.Size()<=PryorsDown::ReviveReach && Runner.CanRescue(**It)) return true;
         const auto* Other=It->GetPlayerState<APryorsPlayerState>();
+        if (GS->bCity && !GS->Block && Mine && Mine->Profile==PryorsCity::Police && Other && Other->Profile==PryorsCity::Thief &&
+            (It->Surrendered() || It->Downed()) && It->Present() && !It->IsBot() && Offset.SizeSquared()<=210.*210. &&
+            Runner.GetController() && Runner.GetController()->LineOfSightTo(*It,Runner.GetPawnViewLocation()) &&
+            Caldera::CanSee(Runner,It->GetActorLocation())) return true;
         if (!Mine || !Other || !It->OnFootNow()) continue;
         if (Mine->SquadInviteFrom && Mine->SquadInviteFrom==Other->GetPlayerId() && Offset.Size2D()<=250. &&
             FVector::DotProduct(Offset.GetSafeNormal2D(),View)>=.85) return true;

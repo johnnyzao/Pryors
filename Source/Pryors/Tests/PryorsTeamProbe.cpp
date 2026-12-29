@@ -102,6 +102,11 @@ void APryorsPlayerController::Probe()
         };
         if (GS->bCity)
         {
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCustodyTest")))
+            {
+                if (Verb==TEXT("surrender")) Key(PryorsKeys::Get(EPryorsAction::LookBack),Arg==TEXT("on"));
+                if (Verb==TEXT("policefire")) Key(PryorsKeys::Get(EPryorsAction::Fire),Arg==TEXT("on"));
+            }
 #include "HeistNetwork.inl"
 #include "HeistTierOne.inl"
 #include "HeistTierTwo.inl"
@@ -580,6 +585,7 @@ void APryorsPlayerController::Probe()
                 for (TActorIterator<APryorsCharacter> It(World);It;++It)
                     if (const auto* TestRole=It->GetPlayerState<APryorsPlayerState>(); TestRole && !It->IsBot())
                     {
+                        if (It->ActorHasTag(TEXT("CustodyHelper"))) { CivilPawn=*It; continue; }
                         if (TestRole->Profile==PryorsCity::Civil) CivilPawn=*It;
                         if (TestRole->Profile==PryorsCity::Police) OfficerPawn=*It;
                         if (TestRole->Profile==PryorsCity::Thief) ThiefPawn=*It;
@@ -587,6 +593,7 @@ void APryorsPlayerController::Probe()
                 if (ThiefPawn && OfficerPawn && CivilPawn)
                 {
                     auto* Suspect=ThiefPawn->GetPlayerState<APryorsPlayerState>();
+#include "PoliceCustody.inl"
                     const FVector Hit[]={CivilPawn->GetActorLocation()};
                     if (Arg==TEXT("damage"))
                     {
@@ -1042,6 +1049,22 @@ void APryorsPlayerController::Probe()
         }
         if (FParse::Param(FCommandLine::Get(),TEXT("PryorsWantedTest")))
         {
+            UE_LOG(LogTemp,Display,TEXT("PRYORS_CUSTODY_PEER until=%.6f down=%d"),P->CustodyUntil,int32(P->Downed()));
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsCustodyTest")))
+            {
+                int32 Units=0;
+                for (TActorIterator<APryorsCharacter> It(World);It;++It)
+                {
+                    const auto* Identity=It->GetPlayerState<APryorsPlayerState>();
+                    if (Identity && It->IsBot() && Identity->Profile==PryorsCity::Police)
+                    {
+                        ++Units;
+                    }
+                }
+                UE_LOG(LogTemp,Display,TEXT("POLICE_PEER ready=%d can=%d surrendered=%d down=%d custody=%d wanted=%d ammo=%d units=%d"),
+                    int32(bHasBase || FieldReady()),int32(P->CanSurrender()),int32(P->Surrendered()),int32(P->Downed()),
+                    int32(P->InCustody()),int32(PS->IsWanted()),P->Ammo(),Units);
+            }
             const PryorsHUDCanvas::FTeamOverlay Overlay(*P,*GS);
             for (const APlayerState* Entry:GS->PlayerArray)
                 if (const auto* Suspect=Cast<APryorsPlayerState>(Entry); Suspect && Suspect->Profile==PryorsCity::Thief)

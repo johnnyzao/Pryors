@@ -73,6 +73,7 @@ if (Verb==TEXT("missions") && !GS->Block && IsLocalController() &&
         if (Op==TEXT("salary") && IdentityState->Profile==PryorsCity::Police &&
             FParse::Param(FCommandLine::Get(),TEXT("SalaryTest")) && Subject->bHasBase)
         {
+            Body->GetPlayerState<APryorsPlayerState>()->bOnDuty=true;
             Subject->Shift.PrepareTestBoundary();
             Ok=true;
         }

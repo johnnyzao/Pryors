@@ -38,9 +38,14 @@ def earn(saved):
     time.sleep(3)
     still = probe(COP, server=True)
     h.check(before["duty"] == still["duty"] == "1798.000", "idle", before, still)
+    def notes():
+        return sum(int(item.split(":")[2]) for item in h.command(COP)["pack"].split(",")
+                   if len(item.split(":")) >= 3 and item.split(":")[1] == "67")
+    start = notes()
     h.command(COP, "walk")
     try:
-        bay.wait(COP, rf"PRYORS_CITY payout=-2 saved={int(saved)} credits={5000 if saved else 10000} value=-5000\b", 15)
+        balance = "(0|5000)" if saved else "10000"
+        bay.wait(COP, rf"PRYORS_CITY payout=-2 saved={int(saved)} credits={balance} value=-5000\b", 15)
     finally:
         h.command(COP, "stop")
     time.sleep(3)
@@ -48,6 +53,10 @@ def earn(saved):
     h.check(state["rejected"] == str(int(not saved)) and float(state["duty"]) < 20, state)
     log = (bay.folder / f"{COP}.log").read_text(encoding="utf8", errors="replace")
     h.check(log.count("value=-5000") == 1, "duplicate statement")
+    if saved and state["credits"] == "0":
+        h.check(notes() == start + 5000, "salary missing from backpack", state)
+        print("PASS practice salary, idle start, single payment of 5000 in notes", flush=True)
+        return True
     print("PASS salary boundary", saved, state["credits"], state["duty"], flush=True)
 
 
@@ -56,7 +65,13 @@ def run():
                     "-MULTIHOME=127.0.0.1", "-SalaryTest", *FLAGS)
     bay.wait(HOST, "job=2 players=1 ", 240)
     h.check(connect()["credits"] == "0", "dirty profile")
-    earn(True)
+    if earn(True):
+        # Practice pays physical notes. No deposit or vault conflict until extraction.
+        disconnect()
+        state = connect()
+        h.check(state["credits"] == "0" and float(state["duty"]) < 1, "rejoin", state)
+        print("PASS practice reconnect without duplicate deposit")
+        return
     vault = bay.folder / f"{COP}.cmd.base"
     data = vault.read_bytes()
     h.check(data.decode("utf-8-sig").split(",")[0] == "5000", "disk")

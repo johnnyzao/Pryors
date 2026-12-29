@@ -631,6 +631,7 @@ namespace
 }
 
 #include "PryorsFootFloor.inl"
+#include "PryorsSurrender.inl"
 #include "PryorsConsumePose.inl"
 #include "PryorsDownPose.inl"
 #include "PryorsDownRules.h"
@@ -2291,7 +2292,10 @@ void UPryorsBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActorCo
     }
     // Behind the scope the own body is hidden, but its weapon still sets where the tracer starts.
     const bool bScoped=Runner && bOwnerNoSee && Runner->IsLocallyControlled();
-    const bool bRefresh=bDriving || bScoped;
+    bool bRefresh=bDriving || bScoped || (Runner && (Runner->Surrendered() || SurrenderLift>0.f));
+#if !UE_BUILD_SHIPPING
+    bRefresh|=bTraceSurrender;
+#endif
     if (bRefresh || bWasRefreshed)
     {
         bWasRefreshed=bRefresh;
@@ -2438,7 +2442,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         (1.-FMath::Min(1.f,CrouchUpper-LowRest)) : 0.;
     // Reloading keeps the approved Gesture 11 stride: the legs and pelvis walk, the reload clip keeps the torso.
     // The compact jog below is only the fallback when the stride is not sampled.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics())
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->StandingOnFoot() && !IsSimulatingPhysics())
     {
         const auto* Movement=Runner->GetCharacterMovement();
         const double GroundOffset=Movement->IsMovingOnGround() ? -FMath::Clamp(double(Movement->CurrentFloor.GetDistanceToFloor()),0.,4.) : 0.;
@@ -2549,7 +2553,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             PryorsFootFloor::Keep(Animated,Ref,GroundOffset+.65);
         }
     }
-    if (!bSampled && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
+    if (!bSampled && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->StandingOnFoot() &&
         !IsSimulatingPhysics() && (JogWeight>0.f || RunWeight>.001f || PreviousStride.Num()>0 || CrouchWeight>.001f || FMath::Abs(LegYaw)>.15f))
     {
         const FReferenceSkeleton& Ref=Mesh->GetRefSkeleton();
@@ -2673,7 +2677,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
     }
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
-        Runner->OnFootNow() && !IsSimulatingPhysics())
+        Runner->StandingOnFoot() && !IsSimulatingPhysics())
     {
         if (Upper>0. && (bSampled || Motion.Sample(*Mesh)))
         {
@@ -3016,7 +3020,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         if (bOutside) EaseCollars<FBendMemory>(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     }
     // The grenade: over the stride of the empty hands and before mirroring, so both shoulders share it.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Throw.Active() && Runner->OnFootNow() &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Throw.Active() && Runner->StandingOnFoot() &&
         !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics())
     {
         static const FName Grip(TEXT("HandGrip_R"));
@@ -3026,10 +3030,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     }
     // Left shoulder: the torso, arms and head take the mirrored hold, after every procedural layer above.
     if (!(bSampled && bMotionFree) && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && MirrorWeight>0.f &&
-        Runner->OnFootNow() && !IsSimulatingPhysics())
+        Runner->StandingOnFoot() && !IsSimulatingPhysics())
         ApplyMirror(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton());
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->ShowConsumeGesture() &&
-        Runner->OnFootNow() && !IsSimulatingPhysics())
+        Runner->StandingOnFoot() && !IsSimulatingPhysics())
     {
         // Cocaine: the recorded Back of the hand upper body over the run (PryorsSnortClip).
         // Held but not used yet, it waits with the bag out, as at 0.8 s of the study.
@@ -3047,7 +3051,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     }
     // A clip that starts or ends in one frame (the end of a reload, a weapon swap, a new crouch clip) would
     // snap the body. Ease from the last pose shown into the new one instead, in each bone's parent space.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics() && !Runner->Downed())
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->StandingOnFoot() && !IsSimulatingPhysics() && !Runner->Downed())
     {
         auto& Pose=GetEditableComponentSpaceTransforms();
         const auto& Ref=Mesh->GetRefSkeleton();
@@ -3101,7 +3105,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     }
     // No arm sinks into the visible body's own trunk, hips or thighs (AGENTS.md anatomy rule, Tests/skin.py).
     // Hands on the weapon at the sight or in another hold keep the pose those layers placed.
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !IsSimulatingPhysics() &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->StandingOnFoot() && !IsSimulatingPhysics() &&
         !Runner->Downed() && !CarFloored(*Runner) && !Runner->HasCase())
     {
         const bool Using=Runner->ShowConsumeGesture();
@@ -3151,7 +3155,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             FMath::Max(0.,Up)*PryorsRiseClip::Seconds()/RiseSeconds,Weight);
     }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Turned!=0. &&
-        (Runner->OnFootNow() || bDownPose || CarFloored(*Runner)) && !IsSimulatingPhysics())
+        (Runner->StandingOnFoot() || bDownPose || CarFloored(*Runner)) && !IsSimulatingPhysics())
     {
         // Every layer above works in the body's own frame. Turn the finished pose as one piece.
         const FQuat Turn(FVector::UpVector,FMath::DegreesToRadians(Turned));
@@ -3466,7 +3470,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     };
     const bool bSupportGrip=Runner && (bMag || PryorsSupportGrip::HasHandguard(Runner->DesignIndex()));
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight>0.f &&
-        MirrorWeight<1.f && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
+        MirrorWeight<1.f && Runner->StandingOnFoot() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         // Raised weapon: the left hand closes round the handguard, as in the camera arms (PryorsSupportGrip).
         static const FName GripName(TEXT("HandGrip_R"));
@@ -3483,7 +3487,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     }
     // On the left shoulder the right hand is the support one, and closes round the model where it was placed.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && bSupportGrip && SupportWeight*MirrorWeight>0.f &&
-        Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics())
+        Runner->StandingOnFoot() && !Runner->Downed() && !IsSimulatingPhysics())
     {
         if (const auto* Held=HeldModel.Get(); Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None)
         {
@@ -3491,7 +3495,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             ClearCheek(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),Held->GetRelativeTransform().GetRotation(),-1.);
         }
     }
-    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() && !Runner->Downed() &&
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->StandingOnFoot() && !Runner->Downed() &&
         !Runner->HasCase() && !IsSimulatingPhysics())
         for (const bool bRight:{true,false}) EaseFist(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),bRight);
 #if !UE_BUILD_SHIPPING
@@ -3592,7 +3596,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     // R-880: the hand that holds it goes from the shared grip to the wrist of the stock. The model stays where it was placed.
     if (FTransform Stock; bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && !Runner->Utility &&
         WeaponDesigns::StockGrip(HandGesture.Model==INDEX_NONE ? Runner->DesignIndex() : HandGesture.Model,Stock) &&
-        Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics())
+        Runner->StandingOnFoot() && !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics())
     {
         const auto* Held=HeldModel.Get();
         auto& Pose=GetEditableComponentSpaceTransforms();
@@ -3609,7 +3613,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
     }
     // After the carry layers. Release before the hands exchange roles on a shoulder switch.
-    const bool bHolding=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootClip.Get() && Runner->OnFootNow() &&
+    const bool bHolding=bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && ShootClip.Get() && Runner->StandingOnFoot() &&
         !Runner->Downed() && !Runner->HasCase() && !Runner->HandsTaken() && !IsSimulatingPhysics();
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread())
     {
@@ -4089,13 +4093,13 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
                             (Correction*AtGrip.GetRotation()).GetNormalized());
                     }
                 }
-                PryorsSupportGrip::Forearm(Finished,Skeleton,ForearmShare,bRight);
+                if (SurrenderLift<=0.f) PryorsSupportGrip::Forearm(Finished,Skeleton,ForearmShare,bRight);
             }
         }
         // The left shoulder returns to the unarmed stance just after the
         // firearm disappears. The weapon IK no longer runs on that frame.
-        if (Mesh && Runner && Runner->bHolstered && !Runner->Utility && !bLoot &&
-            !Runner->HandsTaken() && Runner->OnFootNow() && !Runner->Downed() && !Runner->HasCase() &&
+        if (Mesh && Runner && SurrenderLift<=0.f && Runner->bHolstered && !Runner->Utility && !bLoot &&
+            !Runner->HandsTaken() && Runner->StandingOnFoot() && !Runner->Downed() && !Runner->HasCase() &&
             !IsSimulatingPhysics() && LastGripFrame && GFrameCounter>LastGripFrame &&
             GFrameCounter-LastGripFrame<=20 && PoseDelta>0.f && PoseDelta<.1f)
         {
@@ -4200,12 +4204,41 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
         Motion.ApplySwim(*Mesh,GetEditableComponentSpaceTransforms(),Runner->GetActorRotation().Yaw);
+    if (SurrenderLift>0.f && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+        Runner->StandingOnFoot() && !IsSimulatingPhysics())
+    {
+        PryorsSurrender::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),SurrenderLift);
+        LastFinal=GetEditableComponentSpaceTransforms();
+    }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && !Runner && NpcPose.bActive && !IsSimulatingPhysics())
     {
         auto& Animated=GetEditableComponentSpaceTransforms();
         PryorsNpcPose::Apply(Animated,*Mesh,NpcPose);
     }
 #if !UE_BUILD_SHIPPING
+    static const bool bCustodyPose=FParse::Param(FCommandLine::Get(),TEXT("PryorsCustodyPose"));
+    if (bCustodyPose && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
+        (Runner->Surrendered() || bTraceSurrender))
+    {
+        const auto& Pose=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const auto Point=[&](FName JointName)
+        {
+            const int32 Joint=Ref.FindBoneIndex(JointName);
+            return Pose.IsValidIndex(Joint) ? Pose[Joint].GetLocation() : FVector::ZeroVector;
+        };
+        const double HeadHeight=Point(TEXT("head")).Z;
+        const FVector L=Point(Arms[0].End),R=Point(Arms[1].End);
+        const FVector Forward=(FVector::UpVector^(Point(Arms[0].Upper)-Point(Arms[1].Upper))).GetSafeNormal();
+        const FVector LPalm=((Point(TEXT("index_01_l"))-Point(TEXT("pinky_01_l")))^(Point(TEXT("middle_01_l"))-L)).GetSafeNormal();
+        const FVector RPalm=((Point(TEXT("pinky_01_r"))-Point(TEXT("index_01_r")))^(Point(TEXT("middle_01_r"))-R)).GetSafeNormal();
+        const bool bDone=!Runner->Surrendered() && SurrenderLift<=0.f && (!HandGesture.Moving || Runner->Downed());
+        bTraceSurrender=!bDone;
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_SURRENDER local=%d held=%d lift=%.3f left=%.2f right=%.2f palmL=%.3f palmR=%.3f gun=%d done=%d"),
+            int32(Runner->IsLocallyControlled()),int32(Runner->Surrendered()),SurrenderLift,
+            L.Z-HeadHeight,R.Z-HeadHeight,LPalm|Forward,RPalm|Forward,
+            int32(Runner->OuterProp && Runner->OuterProp->GetVisibleFlag()),int32(bDone));
+    }
     static const bool bCaptureCarry=FParse::Param(FCommandLine::Get(),TEXT("PoseCarryForward")) || FParse::Param(FCommandLine::Get(),TEXT("PoseCarryTurns")) || FParse::Param(FCommandLine::Get(),TEXT("PoseCarryReversal"));
     if (bCaptureCarry && bHolding && Runner->IsLocallyControlled())
     {

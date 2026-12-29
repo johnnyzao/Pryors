@@ -329,6 +329,10 @@ void APryorsCharacter::Duck()
     Crouch();
 }
 void APryorsCharacter::Stand(){ UnCrouch(); }
+bool APryorsCharacter::CanJumpInternal_Implementation() const
+{
+    return !Surrendered() && Super::CanJumpInternal_Implementation();
+}
 void APryorsCharacter::Run()
 {
     bShiftHeld=true;
@@ -345,7 +349,7 @@ float APryorsCharacter::SprintSpeed() const
 }
 float APryorsCharacter::ApplyPaceLimit(uint8 Mode)
 {
-    const float Scale=ReloadUntil>Clock() ? .7f : 1.f;
+    const float Scale=Surrendered() ? 0.f : ReloadUntil>Clock() ? .7f : 1.f;
     auto* Move=GetCharacterMovement();
     Move->MaxWalkSpeedCrouched=bKnocked ? PryorsDown::CrawlSpeed : PryorsLocomotion::CrouchSpeed*Scale;
     Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : PryorsFps::Pace(Mode))*Scale;
@@ -647,6 +651,26 @@ void APryorsCharacter::SuspendFieldPointer()
     BurstLeft=0;
     EndAim();
 }
+void APryorsCharacter::SurrenderInput()
+{
+    const auto* PC=Cast<APryorsPlayerController>(Controller);
+    if (!PC) return;
+    // A held rear-view key must never turn into a surrender when leaving a vehicle.
+    constexpr auto Key=EPryorsAction::LookBack;
+    const bool bHeld=PryorsKeys::Down(PC,Key) && !PC->SettingsOpen() && !PC->bRoomOpen &&
+        !PC->Trading() && !PC->MapOpen() && !PC->FieldOpen() && !PC->bShowMouseCursor;
+    if (bSurrenderHeld && !bHeld)
+    {
+        bSurrenderHeld=false;
+        ServerSurrender(false);
+    }
+    else if (!bSurrenderHeld && bHeld && PryorsKeys::Pressed(PC,Key) && CanSurrender())
+    {
+        bSurrenderHeld=true;
+        ServerSurrender(true);
+    }
+}
+
 // Bag revisions are non-negative. Bind a downed interaction to this knock
 // so a delayed pickup cannot start a surrender (or vice versa).
 static int32 KnockRevision(double DownAt,bool bSyringe=false)
@@ -690,7 +714,7 @@ void APryorsCharacter::ServerInteract_Implementation(int32 ExpectedRevision,bool
     if (Swimming() && !bDrop) return;
     if (Downed() || ExpectedRevision<0)
     {
-        if (!Downed()) return;
+        if (!Downed() || InCustody()) return;
         if (ExpectedRevision==KnockRevision(DownAt,true))
         {
             if (auto* PC=Cast<APryorsPlayerController>(Controller))
@@ -782,6 +806,7 @@ void APryorsCharacter::ChangeSwimState(bool Entering)
 void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 PreviousCustomMode)
 {
     Super::OnMovementModeChanged(PreviousMode,PreviousCustomMode);
+    if (HasAuthority() && Surrendered() && !GetCharacterMovement()->IsMovingOnGround()) ClearSurrender();
     if (Swimming()!=(PreviousMode==MOVE_Swimming)) ChangeSwimState(Swimming());
     if (HasAuthority())
     {
@@ -856,6 +881,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         CastChecked<UPryorsSwimMovement>(GetCharacterMovement())->NeedsRecovery())
         if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->ResetRunner(this);
     UpdateState(DeltaSeconds);
+    if (IsLocallyControlled() && !IsBot()) SurrenderInput();
     if (Downed() && IsLocallyControlled() && !IsBot())
     {
         if (auto* Local=Cast<APryorsPlayerController>(Controller))
@@ -890,7 +916,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
 #endif
     TumbleTick();
     const bool bPrepareWeapon=PryorsWeaponAccess::CanPrepare(*this);
-    if (bPrepareWeapon) TickDrawClock(DeltaSeconds);
+    if (bPrepareWeapon || Surrendered()) TickDrawClock(DeltaSeconds);
     else DrawClock={};
     const double Now=Clock();
     const auto LocalFloor=[this](const FPryorsBlockShop* Shop)
@@ -900,7 +926,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         return FootSurfaceIsSand(Shop,GetActorLocation()) ? EPryorsFloor::Sand : EPryorsFloor::Hard;
     };
     if (!Downed() && FootAudio.KnockStamp>=0.) FootAudio={};
-    if (!OnFootNow())
+    if (!StandingOnFoot())
     {
         HolsteredModel=INDEX_NONE;
         bHeldForRedraw=false;

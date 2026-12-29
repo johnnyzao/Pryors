@@ -17,6 +17,10 @@ class UPryorsBodyMesh final : public USkeletalMeshComponent
 
 public:
     FPryorsGesture10 HandGesture;
+    float SurrenderLift=0.f;
+#if !UE_BUILD_SHIPPING
+    bool bTraceSurrender=false;
+#endif
     FPryorsNpcPose NpcPose;
     TWeakObjectPtr<UAnimSequence> ReloadJog;
     float JogTime=0.f, JogWeight=0.f;

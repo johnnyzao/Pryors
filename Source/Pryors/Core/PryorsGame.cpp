@@ -84,7 +84,15 @@ void APryorsPlayerState::AddCivilianKill(bool bNpc)
 
 void APryorsPlayerState::ClearWanted()
 {
-    if (!HasAuthority() || !IsWanted()) return;
+    if (!HasAuthority()) return;
+    if (Profile==PryorsCity::Thief)
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity && !GS->Block)
+        {
+            if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->Patrol.CloseSuspect(*GM,GetPlayerId());
+            for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
+                It->Dispatch.CloseSuspect(**It,GS->GetServerWorldTimeSeconds(),GetPlayerId());
+        }
+    if (!IsWanted()) return;
     WantedPoints=0;
     WantedLocation=FVector_NetQuantize(0,0,0);
     NextWantedUpdate=0;
@@ -112,6 +120,7 @@ void APryorsPlayerState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& O
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsPlayerState,Profile);
+    DOREPLIFETIME(APryorsPlayerState,bOnDuty);
     DOREPLIFETIME(APryorsPlayerState,MarketPack);
     DOREPLIFETIME(APryorsPlayerState,Street);
     DOREPLIFETIME(APryorsPlayerState,bZingut);

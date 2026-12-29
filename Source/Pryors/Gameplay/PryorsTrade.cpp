@@ -321,6 +321,7 @@ void APryorsPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
     const int32 Value=Job==Thief ? Sale+(Bank ? 1200 : 0) : Job==Police ? 450 : 300;
     if (Value<=0) return;
     if (Bank && Wallet.Hauls<PryorsTrade::Limit) ++Wallet.Hauls;
+    if (Job==Police && DutyPoints<PryorsTrade::Limit) ++DutyPoints;
     if (Job==Police && Wallet.Arrests<PryorsTrade::Limit) ++Wallet.Arrests;
     if (Job==Civil && Wallet.Deliveries<PryorsTrade::Limit) ++Wallet.Deliveries;
     auto* Online=UPryorsProgress::Of(GetWorld());
@@ -479,13 +480,15 @@ void APryorsGameMode::TradeStep()
     {
         // A slow listen host and a remote client can advance at different rates.
         // Expire the fixed report on the same clock that issued it.
-        if (GS && GS->bCity && !GS->Block && It->ReportUntil>0 && It->ReportUntil<=GS->GetServerWorldTimeSeconds())
+        if (GS && GS->bCity && !GS->Block && It->ReportUntil>0)
         {
-            It->ReportUntil=0;
-            It->ForceNetUpdate();
+            const auto* Duty=It->GetPlayerState<APryorsPlayerState>();
+            It->Dispatch.Step(**It,GS->GetServerWorldTimeSeconds(),Duty && Duty->bOnDuty && Duty->Profile==PryorsCity::Police);
         }
         auto* Runner=Cast<APryorsCharacter>(It->GetPawn());
-        It->Shift.Step(*It,GS,It->GetPlayerState<APryorsPlayerState>(),Runner);
+        const auto* OfficerState=It->GetPlayerState<APryorsPlayerState>();
+        if (It->Shift.Step(*It,GS,OfficerState && OfficerState->bOnDuty ? OfficerState : nullptr,Runner)>0 &&
+            It->DutyPoints<PryorsTrade::Limit) ++It->DutyPoints;
         if (!Runner || It->bRiverLeaving) continue;
         if (!It->bAskedForBase)
         {

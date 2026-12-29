@@ -12,6 +12,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsMaps.h"
 #include "PryorsGameState.h"
+#include "PryorsGameMode.h"
 #include "PryorsPlayerState.h"
 #include "PryorsRoles.h"
 #include "PryorsSfx.h"
@@ -581,14 +582,16 @@ void AHeistSecurity::Observe(APryorsCharacter& Runner)
         if (SiteId==31)
             if (auto* Player=Cast<APryorsPlayerController>(Runner.GetController()))
                 if (auto* Missions=Player->FindComponentByClass<UHeistMissions>()) Missions->Seen(31);
+        const auto* Subject=Runner.GetPlayerState();
+        if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>())
+            GM->Patrol.Report(*GM,Position,SiteId,Subject ? Subject->GetPlayerId() : INDEX_NONE);
         for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
         {
             auto* PC=Cast<APryorsPlayerController>(It->Get());
             const auto* PS=PC ? PC->GetPlayerState<APryorsPlayerState>() : nullptr;
-            if (!PS || PS->Profile!=PryorsCity::Police) continue;
-            PC->Report=Position;
-            PC->ReportUntil=GS->GetServerWorldTimeSeconds()+30.;
-            PC->ForceNetUpdate();
+            if (!PS || !PS->bOnDuty || PS->Profile!=PryorsCity::Police) continue;
+            PC->Dispatch.Record(*PC,GS->GetServerWorldTimeSeconds(),SiteId,
+                Subject ? Subject->GetPlayerId() : -1,Position);
         }
         return;
     }

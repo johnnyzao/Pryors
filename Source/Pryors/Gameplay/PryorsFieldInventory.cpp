@@ -924,6 +924,11 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
     SyncFieldPack(Runner);
     SyncMagazines(Runner);
     KeepPouch();
+    if (FieldAuthorityMode && (Runner.Surrendered() || Runner.InCustody()))
+    {
+        ServerFieldAccess_Implementation(FieldAuthorityRequest,0,nullptr);
+        return;
+    }
     if (FieldAuthorityMode>Mode(EMode::Player)) SyncFieldTarget(Runner);
     else if (FieldAuthorityMode && Runner.Out())
     {
@@ -975,7 +980,8 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     FieldSubtitle.Reset();
     FieldContainerCells=Columns*Rows;
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!Wanted || !Runner || Runner->Out() || bVaultRejected || !bFieldReady || !Bay(GetWorld()))
+    if (!Wanted || !Runner || Runner->Out() || Runner->Surrendered() || Runner->InCustody() ||
+        bVaultRejected || !bFieldReady || !Bay(GetWorld()))
     {
         ClientFieldAccess(Request,0);
         return;
@@ -1664,7 +1670,7 @@ void APryorsPlayerController::ServerFieldDelete_Implementation(int32 Request,int
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!ItemId || Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
-        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return;
+        Runner->Surrendered() || Runner->InCustody() || bVaultRejected || !bFieldReady || !Bay(GetWorld())) return;
     SyncFieldPack(*Runner);
     SyncMagazines(*Runner);
     auto* Source=Find(FieldPack,ItemId) ? &FieldPack : Find(FieldEquipment,ItemId) ? &FieldEquipment :
@@ -1729,6 +1735,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (!CanPickUpNow() || !Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+        Runner->Surrendered() || Runner->InCustody() ||
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
     const bool bThief=PryorsRoles::CanRob(*Runner);
@@ -1837,7 +1844,7 @@ void APryorsPlayerController::AdvanceShelf()
         ReleaseShelf();
     };
     // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.
-    if (!Shelf || !Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() || FieldAuthorityMode || !ShelfPlan.IsValidIndex(ShelfNext) ||
+    if (!Shelf || !Runner || GetPawn()!=Runner || Runner->Out() || Runner->Downed() || Runner->Surrendered() || FieldAuthorityMode || !ShelfPlan.IsValidIndex(ShelfNext) ||
         OpeningFurniture.IsValid() || Runner->ShotAge()<Runner->Clock()-ShelfSince || !Shelf->CanReach(*Runner) ||
         (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves))
     {
@@ -1884,7 +1891,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() ||
-        bVaultRejected || !bFieldReady || !Bay(GetWorld())) return 0;
+        Runner->Surrendered() || Runner->InCustody() || bVaultRejected || !bFieldReady || !Bay(GetWorld())) return 0;
     if (FieldAuthorityMode>Mode(EMode::Player) && !CanAccessFieldTarget(*Runner))
     {
         SyncFieldTarget(*Runner);
@@ -2367,7 +2374,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || Runner->Out() || Applying ||
-        bVaultRejected || !bFieldReady || !Bay(GetWorld()) || Cell<0) return 0;
+        Runner->Surrendered() || Runner->InCustody() || bVaultRejected || !bFieldReady || !Bay(GetWorld()) || Cell<0) return 0;
     auto* External=FieldAuthorityMode>Mode(EMode::Player) && CanAccessFieldTarget(*Runner) ? Stock(FieldTarget.Get()) : nullptr;
     const EZone Zone=static_cast<EZone>(RawZone);
     auto* To=Zone==EZone::Pack ? &FieldPack : Zone==EZone::Pouch ? &FieldPouch : Zone==EZone::External ? External : nullptr;
@@ -2448,7 +2455,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (Request!=FieldAuthorityRequest || !FieldAuthorityMode || !Runner || !Game || Runner->Out() || bVaultRejected ||
-        !bFieldReady || !Bay(GetWorld()) || Count<1 || (Applying && FieldApplying==ItemId)) return 0;
+        Runner->Surrendered() || Runner->InCustody() || !bFieldReady || !Bay(GetWorld()) || Count<1 || (Applying && FieldApplying==ItemId)) return 0;
     const EZone Zone=static_cast<EZone>(RawZone);
     if (Zone!=EZone::Pack && Zone!=EZone::External && Zone!=EZone::Pouch && Zone!=EZone::Hotbar) return 0;
     // Settle the stacks before counting them.
@@ -2508,7 +2515,8 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
 void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double ObservedReloadEnd)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->Swimming() || Runner->HasCase()) return;
+    if (bVaultRejected || !bFieldReady || !Bay(GetWorld()) || !Runner || Runner->Out() || Runner->Swimming() ||
+        Runner->Surrendered() || Runner->InCustody() || Runner->HasCase()) return;
     // Wheel requests carry a negated item ID. A delayed repeat must never toggle the grenade off.
     const bool bWheel=ItemId<0;
     if (bWheel)

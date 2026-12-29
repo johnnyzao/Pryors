@@ -571,7 +571,15 @@ void APryorsHUD::DrawHUD()
     if (!bMap)
     {
         const FString UseKey=PryorsKeys::Name(EPryorsAction::Use);
-        if (auto* Bin=APryorsDumpster::Nearby(*P))
+        if (P->Surrendered())
+        {
+            const FHUDPen Pen=PryorsPrompt::Pen(Board);
+            const FString Key=PryorsKeys::Name(EPryorsAction::LookBack);
+            const FString State=PryorsText::Show(TEXT("Surrendered"));
+            const float Left=(W/Pen.Scale-PryorsPrompt::Held(Pen,0,0,Key,State,false))*.5f;
+            PryorsPrompt::Held(Pen,Left,H/Pen.Scale*.5f+77,Key,State,true);
+        }
+        else if (auto* Bin=APryorsDumpster::Nearby(*P))
             PryorsPrompt::Action(Board,*Menu,Bin->GetActorLocation()+FVector(0,0,135),UseKey,TEXT("Hide"));
         else if (P->bInLocker || P->NearLocker())
         {
@@ -585,6 +593,11 @@ void APryorsHUD::DrawHUD()
                 PryorsPrompt::Action(Board,*Menu,Handle,UseKey,TEXT("Hide"),1);
                 PryorsPrompt::Action(Board,*Menu,Handle,PryorsKeys::Name(EPryorsAction::Reload),TEXT("Check"),1,1);
             }
+        }
+        else if (P->InCustody())
+        {
+            if (P->Rescuer) Progress(TEXT("Being revived"),P->RescueStart,P->RescueEnd,Sand);
+            else Progress(TEXT("Handcuffed"),P->CustodyUntil-PryorsDown::CustodySeconds,P->CustodyUntil,Sand);
         }
         else if (P->Downed())
         {
@@ -613,14 +626,14 @@ void APryorsHUD::DrawHUD()
         }
         // The server waits two seconds at the vault and one at a boot (APryorsGameMode::Interact).
         else if (bTaking) Progress(TEXT("Taking the bag"),P->UseStart,P->UseStart+(GS->bLocked ? 2. : 1.),Sand,0,false);
-        else if (P->OnFootNow() && P->SquadId())
+        else if (P->OnFootNow() && (P->SquadId() || (GS->bCity && !GS->Block)))
         {
             // Match the server's nearest eligible squad mate.
             const APryorsCharacter* Nearest=nullptr;
             double Reach=PryorsDown::ReviveReach;
             for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
             {
-                if (!P->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==PryorsTrade::Syringe) continue;
+                if (!It->Downed() || !P->CanRescue(**It) || It->Rescuer || It->Consuming==PryorsTrade::Syringe) continue;
                 const double Distance=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
                 if (Distance<=Reach) { Nearest=*It; Reach=Distance; }
             }
@@ -668,7 +681,7 @@ void APryorsHUD::DrawHUD()
             const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
             Progress(FString::Printf(TEXT("Selling at the dock   /   %d cr"),Menu->Goods().Value()),Start,Start+HoldSeconds,Sand);
         }
-        if (const auto* Mine=P->GetPlayerState<APryorsPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed())
+        if (const auto* Mine=P->GetPlayerState<APryorsPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed() && !P->Surrendered())
             for (const APlayerState* Other : GetWorld()->GetGameState()->PlayerArray)
                 if (Other && Other->GetPlayerId()==Mine->SquadInviteFrom)
                 {
@@ -956,7 +969,15 @@ void APryorsHUD::DrawHUD()
         FString Task,Detail;
         EMapIcon GoalIcon=EMapIcon::None;
         bool bActiveObjective=true;
-        if (Job==Police)
+        const FVector Desk=PryorsMaps::Dispatch(GetWorld());
+        const bool AtDesk=FVector::DistSquared(P->GetActorLocation(),Desk)<=Reach*Reach;
+        if (Job==Police && !GS->Block && (!PS->bOnDuty || AtDesk))
+        {
+            Goal=Desk;
+            Task=PS->bOnDuty ? TEXT("End shift") : User->bPoliceKit ? TEXT("Equip uniform and start shift") : TEXT("Collect police kit");
+            Detail=TEXT("Bank entrance");
+        }
+        else if (Job==Police)
         {
             if (Alert) Goal=User->Report;
             Task=Alert ? TEXT("Investigate the report") : TEXT("Patrol the bank");
@@ -1002,13 +1023,43 @@ void APryorsHUD::DrawHUD()
         }
         DrawFieldHUD(MiniChart.Get(),Target,true);
         if (Menu->FieldOpen()) return;
-        if (Menu->FieldReady()) FurnitureCaption();
-        if (Job!=Thief)
+        if (Menu->FieldReady() && !P->Surrendered()) FurnitureCaption();
+        if (Job==Police && !GS->Block && AtDesk && P->OnFootNow())
+        {
+            Offer(Desk+FVector(0,0,45),Task);
+            if (!PS->bOnDuty && !User->bPoliceKit && User->DutyPoints>0)
+            {
+                const EPryorsAction Keys[]={EPryorsAction::CipherLeft,EPryorsAction::CipherUp,EPryorsAction::CipherRight};
+                const TCHAR* Labels[]={TEXT("Pistol ammo"),TEXT("SMG ammo"),TEXT("Rifle ammo")};
+                for (int32 I=0;I<3;++I)
+                    PryorsPrompt::Action(Board,*Menu,Desk+FVector(0,0,45),PryorsKeys::Name(Keys[I]),Labels[I],0,I+1);
+            }
+        }
+        if (Job!=Thief && (Job!=Police || GS->Block || PS->bOnDuty))
         {
             for (TActorIterator<APryorsCharacter> It(World);It;++It)
             {
                 const auto* Suspect=It->GetPlayerState<APryorsPlayerState>();
-                if (!Suspect || !Suspect->IsWanted() || !It->OnFootNow()) continue;
+                if (!Suspect || Suspect->Profile!=Thief) continue;
+                const bool CanCuff=Job==Police && !GS->Block && (It->Downed() || It->Surrendered()) && It->Present() && !It->IsBot();
+                if (CanCuff)
+                {
+                    const double Distance2=FVector::DistSquared(It->GetActorLocation(),P->GetActorLocation());
+                    if (Distance2>FMath::Square(It->Surrendered() ? 2500. : 210.) ||
+                        !P->OnFootNow() || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) ||
+                        !Caldera::CanSee(*P,It->GetActorLocation())) continue;
+                    const FVector At=It->GetActorLocation()+FVector(0,0,It->Surrendered() ? 124. : 85.);
+                    if (Distance2>210.*210.)
+                    {
+                        FVector2D Pixel;
+                        if (PC->ProjectWorldLocationToScreen(At,Pixel))
+                            FHUDShapes{Board}.Say(TEXT("Surrendered"),Pixel.X/Scale,Pixel.Y/Scale,15,Ivory,118,1);
+                    }
+                    else if (!It->InCustody() || Now>=It->CustodyUntil-PryorsDown::CustodySeconds+PryorsDown::BookingDelay)
+                        Offer(At,It->InCustody() ? TEXT("Arrest") : TEXT("Handcuff"));
+                    continue;
+                }
+                if (!Suspect->IsWanted() || !It->OnFootNow()) continue;
                 const double Range=FVector::Dist(It->GetActorLocation(),P->GetActorLocation());
                 if (Range>2500 || !PC->LineOfSightTo(*It,P->GetPawnViewLocation()) || !Caldera::CanSee(*P,It->GetActorLocation())) continue;
                 FVector2D Pixel;

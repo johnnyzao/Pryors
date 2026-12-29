@@ -10,6 +10,7 @@
 #include "PryorsDownRules.h"
 #include "PryorsTradeRules.h"
 #include "PryorsCity.h"
+#include "PryorsCaldera.h"
 #include "PryorsAlpha.h"
 #include "PryorsKeys.h"
 #include "EngineUtils.h"
@@ -18,14 +19,14 @@
 
 namespace
 {
-    APryorsPlayerController* Owner(const APryorsCharacter* Runner)
+    APryorsPlayerController* RunnerOwner(const APryorsCharacter* Runner)
     {
         return Runner ? Cast<APryorsPlayerController>(Runner->GetController()) : nullptr;
     }
 
     void Notice(const APryorsCharacter* Runner,const FString& Text)
     {
-        if (auto* PC=Owner(Runner)) PC->CityNotice(Text);
+        if (auto* PC=RunnerOwner(Runner)) PC->CityNotice(Text);
     }
 
     // Standing members keep a squad alive: on foot or in a car, but not knocked or out.
@@ -42,6 +43,76 @@ bool APryorsCharacter::SquadMate(const APryorsCharacter& Other) const
 {
     const int32 Squad=SquadId();
     return Squad && &Other!=this && Other.SquadId()==Squad;
+}
+
+bool APryorsCharacter::CanSurrender() const
+{
+    const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+    const auto* PS=GetPlayerState<APryorsPlayerState>();
+    const auto* PC=RunnerOwner(this);
+    return GS && GS->bCity && !GS->Block && !GS->bPeaceful && !GS->bLobby &&
+        PS && PS->Profile==PryorsCity::Thief && !PS->bReturning && !IsBot() && PC && (!HasAuthority() || PC->bHasBase) &&
+        OnFootNow() && GetCharacterMovement()->IsMovingOnGround() && !LockerAction && !WindingUp() &&
+        !Patient && !UseStart && !UnlockStart && PC->SaleStart<0.;
+}
+
+void APryorsCharacter::OnRep_Surrendered()
+{
+    if (bSurrendered)
+    {
+        SuspendFieldPointer();
+        StopJumping();
+        GetCharacterMovement()->StopMovementImmediately();
+        PryorsLootGesture::Cancel(*this);
+    }
+    ApplyPaceLimit(PaceMode);
+}
+
+void APryorsCharacter::ClearSurrender()
+{
+    if (!HasAuthority() || !bSurrendered) return;
+    bSurrendered=false;
+    bHolstered=bBeforeSurrenderHolstered;
+    OnRep_Surrendered();
+    ForceNetUpdate();
+}
+
+void APryorsCharacter::ServerSurrender_Implementation(bool bStart)
+{
+    if (!bStart)
+    {
+        if (!Surrendered()) return;
+        ClearSurrender();
+        // A release can reverse a stow. The same draw clock gates the next shot.
+        if (!bHolstered && !HasCase())
+        {
+            TickDrawClock(0.f);
+            EquipUntil=FMath::Max(EquipUntil,Clock()+DrawClock.Remaining(DesignIndex()));
+        }
+        return;
+    }
+    if (!CanSurrender()) return;
+    RunnerOwner(this)->DropUse(*this);
+    CancelReload();
+    if (Utility) ServerUtility_Implementation(0);
+    bBeforeSurrenderHolstered=bHolstered;
+    bHolstered=true;
+    bAimPose=false;
+    ServerBurstLeft=0;
+    bSurrendered=true;
+    OnRep_Surrendered();
+    TickDrawClock(0.f);
+    ForceNetUpdate();
+}
+
+bool APryorsCharacter::CanRescue(const APryorsCharacter& Other) const
+{
+    if (!Other.InCustody()) return SquadMate(Other);
+    const auto* Identity=GetPlayerState<APryorsPlayerState>();
+    const auto* PC=Cast<APryorsPlayerController>(GetController());
+    return Identity && Identity->Profile==PryorsCity::Thief && PC &&
+        FVector::DistSquared(GetActorLocation(),Other.GetActorLocation())<=FMath::Square(PryorsDown::ReviveKeep) &&
+        Caldera::CanSee(*this,Other.GetActorLocation()) && PC->LineOfSightTo(&Other,GetPawnViewLocation());
 }
 
 bool APryorsCharacter::CarriesSyringe() const
@@ -115,10 +186,21 @@ void APryorsCharacter::DownTick(float Dt)
     if (!Downed()) return;
 
     const double Now=Clock();
+    if (InCustody() && !ArrestingOfficer.IsValid())
+    {
+        StopRescue(false);
+        ClearCustody();
+        ForceNetUpdate();
+    }
+    if (InCustody() && Now>=CustodyUntil && (!Rescuer || RescueEnd>=CustodyUntil))
+    {
+        if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->CompleteArrest(this,nullptr);
+        return;
+    }
     if (APryorsCharacter* Helper=Rescuer)
     {
         const bool bClose=FVector::Dist(Helper->GetActorLocation(),GetActorLocation())<=PryorsDown::ReviveKeep;
-        if (!Helper->OnFootNow() || Helper->Patient!=this || !bClose)
+        if (!Helper->OnFootNow() || Helper->Patient!=this || !bClose || (InCustody() && !Helper->CanRescue(*this)))
         {
             StopRescue(true);
         }
@@ -131,6 +213,7 @@ void APryorsCharacter::DownTick(float Dt)
             return;
         }
     }
+    if (InCustody()) return;
     // Bleeding pauses while a squad mate revives or the syringe is going in.
     if (Rescuer || Consuming==PryorsTrade::Syringe)
     {
@@ -160,6 +243,7 @@ void APryorsCharacter::StandUp(int32 Health)
     if (!HasAuthority() || !Downed()) return;
     StopRescue(false);
     RescueStart=RescueEnd=0;
+    ClearCustody();
     bKnocked=false;
     // A completed rescue or syringe closes the previous scoring life.
     const auto Credit=DownCredit;
@@ -175,6 +259,7 @@ void APryorsCharacter::StandUp(int32 Health)
 void APryorsCharacter::Knock()
 {
     if (!HasAuthority() || Out() || bKnocked) return;
+    ClearSurrender();
     StopRescue(false);
     bKnocked=true;
     // Even the emergency relocation for a completely blocked car must
@@ -217,7 +302,7 @@ bool APryorsGameMode::SquadInteract(APryorsCharacter* Player)
     double BestDistance=PryorsDown::ReviveReach;
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {
-        if (!Player->SquadMate(**It) || !It->Downed() || It->Rescuer || It->Consuming==PryorsTrade::Syringe) continue;
+        if (!It->Downed() || !Player->CanRescue(**It) || It->Rescuer || It->Consuming==PryorsTrade::Syringe) continue;
         const double Distance=FVector::Dist(It->GetActorLocation(),Player->GetActorLocation());
         if (Distance<=BestDistance) { Best=*It; BestDistance=Distance; }
     }

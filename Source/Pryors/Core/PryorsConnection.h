@@ -10,6 +10,7 @@
 #include "PryorsCashRules.h"
 #include "PryorsFieldGrid.h"
 #include "Heists/PoliceShift.h"
+#include "Heists/PoliceDispatch.h"
 #include "PryorsConnection.generated.h"
 
 class APryorsCharacter;
@@ -83,6 +84,9 @@ public:
     UPROPERTY(Replicated) int32 Decoded=0;
     UPROPERTY(Replicated) FVector Report=FVector::ZeroVector;
     BayHeists::PoliceShift Shift;
+    UPROPERTY(Replicated) bool bPoliceKit=false;
+    UPROPERTY(Replicated) int32 DutyPoints=0;
+    BayHeists::PoliceDispatch Dispatch;
     UPROPERTY(Replicated) double ReportUntil=0;
     double NextReport=0;
     double NextAction=0;

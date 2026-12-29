@@ -148,7 +148,7 @@ void APryorsPlayerController::ProcessTrade(int32 Id,bool Store,bool Use,int32 It
 void APryorsPlayerController::BeginSyringeHold(APryorsCharacter& Runner)
 {
     using namespace PryorsTrade;
-    if (!HasAuthority() || GetPawn()!=&Runner || !Runner.Downed() || Runner.Rescuer || Applying || Runner.Consuming) return;
+    if (!HasAuthority() || GetPawn()!=&Runner || !Runner.Downed() || Runner.InCustody() || Runner.Rescuer || Applying || Runner.Consuming) return;
     const bool bPersonal=Amount(Wallet.Carry,Syringe)>0;
     const auto Carried=FieldCarried();
     const auto* Item=Carried.FindByPredicate([bPersonal](const FPryorsFieldItem& Entry)
@@ -235,6 +235,7 @@ double APryorsCharacter::RecoveryWait(int32 Id,double Now,float& Duration) const
 
 void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
 {
+    if (Runner.InCustody() || Runner.Surrendered()) return;
     if (Runner.Swimming()) return;
     using namespace PryorsTrade;
     const double Now=GetWorld()->GetGameState()->GetServerWorldTimeSeconds();

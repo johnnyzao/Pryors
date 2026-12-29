@@ -87,6 +87,20 @@ At the base, choose a profile and join a server by IPv4 and port. You can also t
 
 A criminal gains 4 points for killing a civilian NPC or 1 for killing a peaceful civilian player. Police, criminals, knockdowns and robberies give no points. Wanted starts at 1. At 10 points, the cap, Most Wanted reveals the position to everyone else in the city, refreshed every quarter second. Points never decay. Escape, death or arrest clears them.
 
+#### City police dispatch and custody
+
+The server keeps separate calls for each officer. A civilian sighting records the suspect's position at the time of the report. Cameras and alarms share one call per site. An alarm does not replace a more precise active camera sighting at that site. The newest call supplies the existing marker. When it closes, the previous open call returns for the remainder of its original 30 seconds. Resolving a site clears that site's call for all officers. Arrest, death and departure clear the suspect's sightings. A separate site alarm can remain open.
+
+In Porto and Marina a thief standing on the ground can hold **X** (the rebindable rear-view action) to surrender. The thief puts the weapon away, raises both hands with open palms and cannot move or fire. On cancellation the hands lower before the weapon returns. Releasing the key cancels surrender until an officer applies handcuffs. Surrender leaves Wanted points unchanged. In a vehicle the same control still looks back.
+
+An officer can use **E** within 2.1 m of a visible thief who surrendered or was knocked down, even at zero points. Handcuffing interrupts injection, giving up and revival. Bleeding pauses. A thief can hold **E** nearby to complete a five-second rescue, including outside the squad, while maintaining sight. A successful rescue clears custody. If the arresting officer disconnects, the normal knocked state resumes.
+
+The provisional custody window is 15 seconds. After three seconds an officer in reach can press **E** again to finish early. Otherwise the server completes the arrest at the deadline. The original officer receives the existing 450 payment once at completion. Existing instant arrests of standing wanted suspects and the separate TestZone rules remain in place. The online map's entry policy is unchanged.
+
+Four server-controlled officers walk separate street routes per city. Site alarms go to a district unit. Civilian calls go to the nearest available officer. A patrol pursues a visible wanted or surrendered thief and can handcuff a downed thief identified in a current report. When sight is lost, the patrol searches the last observed position for five seconds. Walking uses local obstacle avoidance, so reaching a distant interior is not guaranteed. An autonomous arrest pays no human player.
+
+Check dispatch with `Tests/police_dispatch.cpp` (C++20, include `Tests/Journey`). Run `python -B Tools/RunTest.py -n 3 -- Tests/police_custody.py --development` for surrender, rescue and payment and `python -B Tools/RunTest.py -n 3 -- Tests/police_patrol.py --development` for a street encounter. Set `PRYORS_PATROL_CITY=Marina` for the second city. The tests use assisted placement, a listen server and two remote players.
+
 Cargo can travel in the boot. **E** gets in, a tap inside moves the lid and holding it gets out. Use **E** at the back of the car to transfer objects between the backpack and the boot.
 
 Sell the loot on foot on the marked strip of the loading wharf. Being outside the strip or inside a vehicle does not count. Leaving the zone before the two seconds are up interrupts the delivery. Ponte Luís I carries traffic only. The six outer approaches are designated exits for unsold cargo in the replacement layout.

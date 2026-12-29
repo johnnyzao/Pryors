@@ -10,6 +10,7 @@ class APryorsPlayerState : public APlayerState
 {
     GENERATED_BODY()
 public:
+    UPROPERTY(Replicated) bool bOnDuty=false;
     UPROPERTY(Replicated) uint8 Profile = 0;
     UPROPERTY(Replicated) uint8 MarketPack = 0;
     // Saved street look of this player, one byte per field of PryorsStreet::EField.

@@ -260,7 +260,8 @@ void APryorsCharacter::SetBase(FMovementBaseInterfaceData* Base,const FName Bone
 
 void APryorsCharacter::Strike(const FVector& Launch)
 {
-    if (!HasAuthority() || !OnFootNow()) return;
+    if (!HasAuthority() || !StandingOnFoot()) return;
+    ClearSurrender();
     LaunchCharacter(Launch,true,true);
     // The owning client predicts its own movement. Launch there too, so it is not corrected back.
     if (!IsBot() && !IsLocallyControlled()) ClientStrike(FVector_NetQuantize10(Launch));
@@ -269,7 +270,7 @@ void APryorsCharacter::Strike(const FVector& Launch)
 
 void APryorsCharacter::ClientStrike_Implementation(FVector_NetQuantize10 Launch)
 {
-    if (OnFootNow()) LaunchCharacter(Launch,true,true);
+    if (StandingOnFoot()) LaunchCharacter(Launch,true,true);
 }
 
 bool APryorsCharacter::Tumbling() const
@@ -279,7 +280,8 @@ bool APryorsCharacter::Tumbling() const
 
 void APryorsCharacter::KnockOver(const FVector& Direction)
 {
-    if (!HasAuthority() || !OnFootNow()) return;
+    if (!HasAuthority() || !StandingOnFoot()) return;
+    ClearSurrender();
     // Out of action: whatever the person was doing stops here.
     UseStart=0;
     ReloadUntil=0;

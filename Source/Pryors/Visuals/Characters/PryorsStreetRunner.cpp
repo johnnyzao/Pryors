@@ -52,6 +52,13 @@ void APryorsCharacter::UpdateStreet(bool bLocal)
         if (!IsBot() && Now-StreetSince<3.) return;
         Wanted=DefaultStreet(PS);
     }
+    if (PS && PS->bOnDuty)
+    {
+        PryorsStreet::FLook Uniform;
+        if (!PryorsStreet::Unpack(Wanted,Uniform)) return;
+        Uniform[PryorsStreet::Outfit]=1;
+        Wanted=PryorsStreet::Pack(Uniform);
+    }
     if (Wanted==StreetWorn) return;
     PryorsStreet::FLook Look;
     if (!PryorsStreet::Unpack(Wanted,Look)) return;

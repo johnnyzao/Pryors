@@ -125,6 +125,13 @@ void APryorsHouse::Publish(uint8 Status)
     if (Boxes.Num() && Boxes[0].IsValid() && BayHeists::HasSidePanel(SiteId,0))
         Boxes[0]->SetAlertLight(Status==2);
     FlushNetDormancy();
+    if (SiteStatus==2 && Status!=2 && HasAuthority())
+        if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>())
+        {
+            if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>()) GM->Patrol.CloseSite(*GM,SiteId);
+            for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
+                It->Dispatch.CloseSite(**It,GS->GetServerWorldTimeSeconds(),SiteId);
+        }
     SiteStatus=Status;
     const bool Loud=Status==2 && Cycle.Alert.State==BayHeists::Alarm::Loud;
     if (bLoudAlarm!=Loud)
@@ -312,17 +319,16 @@ void APryorsHouse::Check()
         if (SiteId>=31) CloseAt=Now+60;
         Publish(2);
         UPryorsCaseWatch::Raised(*this);
+        if (auto* GM=GetWorld()->GetAuthGameMode<APryorsGameMode>())
+            GM->Patrol.Report(*GM,Point,SiteId,INDEX_NONE);
         for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
         {
             const auto* Officer=It->GetPlayerState<APryorsPlayerState>();
-            if (!Officer || Officer->Profile!=PryorsCity::Police) continue;
+            if (!Officer || !Officer->bOnDuty || Officer->Profile!=PryorsCity::Police) continue;
             CloseAt=0;
             if (auto* Missions=It->FindComponentByClass<UHeistMissions>()) Missions->Alarm(SiteId);
-            if (SiteId<31 || It->ReportUntil<=Now || FVector::DistSquared(It->Report,SitePoint)>FMath::Square(2000.))
-            {
-                It->Report=Point;
-                It->ReportUntil=GetWorld()->GetGameState<APryorsGameState>()->GetServerWorldTimeSeconds()+30;
-            }
+            const auto* GS=GetWorld()->GetGameState<APryorsGameState>();
+            It->Dispatch.Record(**It,GS->GetServerWorldTimeSeconds(),SiteId,-1,Point);
             It->CityNotice(SiteId<6 ? TEXT("Silent alarm / Small House") : SiteId<9 ?
                 TEXT("Alarm / Corner Store") : SiteId<11 ? TEXT("Alarm / Gas Station") : SiteId<15 ? TEXT("Alarm / ATM") :
                 SiteId<=27 ? TEXT("Alarm / Townhouse") : SiteId==28 ? TEXT("Alarm / Fabric Shop") :
@@ -366,7 +372,7 @@ bool APryorsHouse::Resolve(APryorsCharacter& Officer)
 {
     auto* PC=Cast<APryorsPlayerController>(Officer.GetController());
     const auto* PS=Officer.GetPlayerState<APryorsPlayerState>();
-    if (!HasAuthority() || !PC || !PC->bHasBase || !PS || PS->Profile!=PryorsCity::Police ||
+    if (!HasAuthority() || !PC || !PC->bHasBase || !PS || !PS->bOnDuty || PS->Profile!=PryorsCity::Police ||
         SiteStatus!=2 || Cycle.Alert.Offender<0 || PS->GetPlayerId()==Cycle.Alert.Offender) return false;
     for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
     {

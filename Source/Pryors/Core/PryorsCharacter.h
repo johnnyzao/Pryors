@@ -210,6 +210,19 @@ public:
     UPROPERTY(Replicated) bool bKnocked = false;
     UPROPERTY(Replicated) int32 DownHP = 0;
     UPROPERTY(Replicated) double DownAt = 0;
+    // Voluntary surrender ends on release. Once cuffed, only the custody rules apply.
+    UPROPERTY(ReplicatedUsing=OnRep_Surrendered) bool bSurrendered=false;
+    UFUNCTION() void OnRep_Surrendered();
+    UFUNCTION(Server,Reliable) void ServerSurrender(bool bStart);
+    bool Surrendered() const { return bSurrendered; }
+    bool CanSurrender() const;
+    void ClearSurrender();
+    virtual bool CanJumpInternal_Implementation() const override;
+    UPROPERTY(Replicated) double CustodyUntil=0;
+    TWeakObjectPtr<AActor> ArrestingOfficer;
+    bool InCustody() const { return CustodyUntil>0 && Downed(); }
+    void ClearCustody() { CustodyUntil=0; ArrestingOfficer.Reset(); }
+    bool CanRescue(const APryorsCharacter& Other) const;
     // On the patient: the squad mate reviving it and the revive window (server clock).
     UPROPERTY(Replicated) TObjectPtr<APryorsCharacter> Rescuer;
     UPROPERTY(Replicated) double RescueStart = 0;
@@ -242,7 +255,9 @@ public:
     void TickLocker();
     bool LeaveLocker();
     bool Present() const { return !LockerMoving() && !bInLocker && !Out() && !Ride; }
-    bool OnFootNow() const { return !bInLocker && !Out() && !Ride && !bKnocked && !Tumbling(); }
+    // The standing body is still visible and vulnerable while its actions are locked.
+    bool StandingOnFoot() const { return !bInLocker && !Out() && !Ride && !bKnocked && !Tumbling(); }
+    bool OnFootNow() const { return !Surrendered() && StandingOnFoot(); }
     bool Swimming() const;
     // Knocked over by a car (PryorsRunOver.cpp): out of action for 2 s, then back on foot.
     double TumbleAt = -10;
@@ -589,6 +604,8 @@ private:
     void ToggleGuide();
     friend struct FPryorsDownTest;
     friend struct FPryorsAlphaNet;
+    bool bSurrenderHeld=false,bBeforeSurrenderHolstered=false;
+    void SurrenderInput();
     void GiveUpInput(bool bHeld);
     void TryPickup();
     void LeaveCase();

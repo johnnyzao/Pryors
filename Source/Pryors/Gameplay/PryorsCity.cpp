@@ -1,4 +1,5 @@
 #include "PryorsCity.h"
+#include "PryorsDownRules.h"
 #include "PryorsAlpha.h"
 #include "PryorsProgress.h"
 #include "PryorsMaps.h"
@@ -23,6 +24,8 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
     DOREPLIFETIME(APryorsPlayerController,bParcel);
+    DOREPLIFETIME(APryorsPlayerController,bPoliceKit);
+    DOREPLIFETIME(APryorsPlayerController,DutyPoints);
     DOREPLIFETIME(APryorsPlayerController,Cloth);
     DOREPLIFETIME(APryorsPlayerController,Watches);
     DOREPLIFETIME(APryorsPlayerController,SaleStart);
@@ -112,7 +115,58 @@ void APryorsGameMode::ResetBank()
     Publish();
 }
 
-void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
+void APryorsGameMode::CompleteArrest(APryorsCharacter* Suspect,APryorsPlayerController* PC)
+{
+    auto* GS=GetGameState<APryorsGameState>();
+    if (!GS || !GS->bCity || !Suspect || Suspect->Out()) return;
+    auto* Block=GS->Block.Get();
+    if (Suspect->InCustody())
+    {
+        // The officer who applied the cuffs owns the arrest. A second officer
+        // can finish it but never receives a second payment or a bot's payment.
+        PC=Cast<APryorsPlayerController>(Suspect->ArrestingOfficer.Get());
+        const auto* Bot=Cast<APryorsCharacter>(Suspect->ArrestingOfficer.Get());
+        const auto* Duty=PC ? PC->GetPlayerState<APryorsPlayerState>() : nullptr;
+        if (!(Bot && Patrol.IsOfficer(*Bot)) && (!Duty || !Duty->bOnDuty || Duty->Profile!=PryorsCity::Police || !PC->bHasBase))
+        {
+            Suspect->ClearCustody();
+            Suspect->ForceNetUpdate();
+            return;
+        }
+        Suspect->ClearCustody();
+    }
+    if (!Block)
+        if (const auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
+        {
+            const int32 Value=Other->Goods().Value()+Other->FieldLootValue(false);
+            if (PC) UHeistMissions::Arrested(PC,Suspect,Value);
+            if (auto* Dossier=UPryorsCaseWatch::Of(Other)) Dossier->Night.Arrest();
+            // Only goods that ClearJob is about to confiscate can enter evidence.
+            for (TActorIterator<APryorsHouse> It(GetWorld());It;++It)
+                if (It->SiteId==35)
+                {
+                    for (const auto& Item:Other->SeizablePack())
+                        if (!Item.bPersonal && PryorsFieldGrid::IsValuable(Item.Kind) &&
+                            It->AddEventLoot(0,Item.Kind,Item.Count)) break;
+                    break;
+                }
+        }
+    if (auto* Online=UPryorsProgress::Of(GetWorld()))
+        if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController())) Online->Arrested(*Other);
+    const bool Seized=Holder.Get()==Suspect;
+    ClearJob(Suspect,true);
+    if (Seized) ResetBank();
+    // An arrest is not an elimination for whoever knocked the suspect.
+    Suspect->DownCredit={};
+    Eliminate(Suspect,true);
+    if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
+        Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));
+    if (Block && PC) PC->ReportUntil=0;
+    if (Block) Block->Reward(*this,PryorsCity::Police);
+    else if (PC) PC->CityReward(PryorsCity::Police);
+}
+
+void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice,APryorsCharacter* PatrolTarget)
 {
     using namespace PryorsCity;
     auto* GS=GetGameState<APryorsGameState>();
@@ -134,27 +188,70 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
         if (PC) PC->CityNotice(TEXT("Arrest confirmed"));
         return;
     }
+    if (!PS) return;
+    const bool IsPatrol=!Block && !PC && PS->Profile==Police && Patrol.IsOfficer(*Player);
+    if (IsPatrol && (Choice!=0 || !IsValid(PatrolTarget) || PatrolTarget->InCustody())) return;
     auto* Agent=Block && Player->IsBot() ? &Block->Agents[Player->BotNumber] : nullptr;
-    if (!PS || (!PC && !Agent)) return;
-    if (!Block && !PC->bHasBase) return;
-    auto& NextAction=Agent ? Agent->NextAction : PC->NextAction;
-    auto& NextReport=Agent ? Agent->NextReport : PC->NextReport;
-    auto& bParcel=Agent ? Agent->bParcel : PC->bParcel;
-    auto& bCard=Agent ? Agent->bCard : PC->bCard;
-    auto& Cipher=Agent ? Agent->Cipher : PC->Cipher;
-    auto& Decoded=Agent ? Agent->Decoded : PC->Decoded;
+    if (!IsPatrol && !Agent && (!PC || (!Block && !PC->bHasBase))) return;
     const auto Notify=[&](const TCHAR* Message,bool bRefused=false){ if (PC) PC->CityNotice(Message,bRefused); };
     const auto Credit=[&](uint8 Job)
     {
         if (Block) Block->Reward(*this,Job);
         else PC->CityReward(Job);
     };
-    if (Now<NextAction) return;
-    NextAction=Now+.08;
+    if (!IsPatrol)
+    {
+        auto& NextAction=Agent ? Agent->NextAction : PC->NextAction;
+        if (Now<NextAction) return;
+        NextAction=Now+.08;
+    }
     const FVector Here=Player->GetActorLocation();
     const auto Near=[&](FVector Point){return FVector::DistSquared(Here,Point)<=Reach*Reach;};
+    if (!Block && PC && PS->Profile==Police)
+    {
+        if (Near(PryorsMaps::Dispatch(GetWorld())) && !GS->bAlpha)
+        {
+            if (!PC->FieldReady() || PC->bVaultRejected || PC->bRiverLeaving || PC->Applying) return;
+            if (Choice==0)
+            {
+                if (PS->bOnDuty)
+                {
+                    for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
+                        if (It->InCustody() && It->ArrestingOfficer.Get()==PC)
+                            return Notify(TEXT("Finish the arrest first"),true);
+                    PS->bOnDuty=false;
+                    PC->bPoliceKit=false;
+                    PC->Dispatch.Step(*PC,GS->GetServerWorldTimeSeconds(),false);
+                    PC->CityNotice(FString::Printf(TEXT("Shift over   /   %d points"),PC->DutyPoints));
+                }
+                else if (PC->bPoliceKit)
+                {
+                    PS->bOnDuty=true;
+                    Notify(TEXT("On duty   /   Return here to end your shift"));
+                }
+                else
+                {
+                    PC->bPoliceKit=true;
+                    Notify(TEXT("Police kit collected"));
+                }
+                PC->NextAction=Now+.35;
+                PS->ForceNetUpdate();
+                PC->ForceNetUpdate();
+            }
+            else if (!PS->bOnDuty && !PC->bPoliceKit && Choice<=3 && Choice>=1 && PC->DutyPoints>0)
+            {
+                const int32 Boxes[]={PryorsFieldGrid::PistolAmmo,PryorsFieldGrid::SMGAmmo,PryorsFieldGrid::RifleAmmo};
+                if (!PC->GrantFieldAmmo(Boxes[Choice-1])) return Notify(TEXT("No room in backpack"),true);
+                --PC->DutyPoints;
+                PC->CityNotice(FString::Printf(TEXT("Ammo collected   /   %d points left"),PC->DutyPoints));
+            }
+            return;
+        }
+        if (!PS->bOnDuty) return;
+    }
     if (PS->Profile==Civil && Choice==0)
     {
+        auto& bParcel=Agent ? Agent->bParcel : PC->bParcel;
         if (!bParcel && Near(Block ? FPryorsBlock::Dispatch : PryorsMaps::Dispatch(GetWorld())))
         {
             if (!Block)
@@ -178,13 +275,16 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
     if ((PS->Profile==Civil && Choice==4) || (PS->Profile==Police && Choice==0))
     {
         const bool Witness=PS->Profile==Civil;
-        if (Witness && Now<NextReport) { Notify(TEXT("Wait before reporting again"),true); return; }
+        if (Witness && Now<(Agent ? Agent->NextReport : PC->NextReport)) { Notify(TEXT("Wait before reporting again"),true); return; }
         APryorsCharacter* Suspect=nullptr;
         double Distance=Witness ? 2500. : 210.;
         for (TActorIterator<APryorsCharacter> It(GetWorld());It;++It)
         {
             const auto* Other=It->GetPlayerState<APryorsPlayerState>();
-            if (!Other || Other->Profile!=Thief || !Other->IsWanted() || !It->OnFootNow()) continue;
+            if (!Other || Other->Profile!=Thief) continue;
+            if (IsPatrol && *It!=PatrolTarget) continue;
+            const bool CanCuff=!Block && !Witness && (It->Downed() || It->Surrendered()) && It->Present() && !It->IsBot();
+            if (!CanCuff && (!Other->IsWanted() || !It->OnFootNow())) continue;
             const double D=FVector::Dist(Here,It->GetActorLocation());
             if (D>Distance || !Caldera::CanSee(*Player,It->GetActorLocation())) continue;
             if (PC)
@@ -203,15 +303,21 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
         if (!Suspect) { Notify(TEXT("No visible suspect nearby"),true); return; }
         if (Witness)
         {
-            NextReport=Now+10;
+            (Agent ? Agent->NextReport : PC->NextReport)=Now+10;
             int32 Receivers=0;
             if (Block) { Block->ReportCrime(GetWorld()); ++Receivers; }
+            else if (Patrol.Report(*this,Suspect->GetActorLocation(),INDEX_NONE,Suspect->GetPlayerState()->GetPlayerId())) ++Receivers;
             for (TActorIterator<APryorsPlayerController> It(GetWorld());It;++It)
             {
                 const auto* Officer=It->GetPlayerState<APryorsPlayerState>();
-                if (!Officer || Officer->Profile!=Police) continue;
-                It->Report=Suspect->GetActorLocation();
-                It->ReportUntil=GS->GetServerWorldTimeSeconds()+30;
+                if (!Officer || Officer->Profile!=Police || (!Block && !Officer->bOnDuty)) continue;
+                if (Block)
+                {
+                    It->Report=Suspect->GetActorLocation();
+                    It->ReportUntil=GS->GetServerWorldTimeSeconds()+30;
+                }
+                else It->Dispatch.Record(**It,GS->GetServerWorldTimeSeconds(),-1,
+                    Suspect->GetPlayerState()->GetPlayerId(),Suspect->GetActorLocation());
                 It->CityNotice(TEXT("Civilian report   /   Last position marked"));
                 ++Receivers;
             }
@@ -221,38 +327,40 @@ void APryorsGameMode::CityAction(APryorsCharacter* Player,int32 Choice)
         }
         else
         {
-            if (!Block && PC)
-                if (const auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
+            if (!Block && Suspect->Surrendered())
+            {
+                if (Holder.Get()==Suspect) DropCase(false);
+                Suspect->Knock();
+                if (!Suspect->Downed()) return;
+            }
+            if (!Block && Suspect->Downed())
+            {
+                if (!Suspect->InCustody())
                 {
-                    const int32 Value=Other->Goods().Value()+Other->FieldLootValue(false);
-                    UHeistMissions::Arrested(PC,Suspect,Value);
-                    if (auto* Dossier=UPryorsCaseWatch::Of(Other)) Dossier->Night.Arrest();
-                    // Only goods that ClearJob is about to confiscate can enter evidence.
-                    for (TActorIterator<APryorsHouse> It(GetWorld());It;++It)
-                        if (It->SiteId==35)
-                        {
-                            for (const auto& Item:Other->SeizablePack())
-                                if (!Item.bPersonal && PryorsFieldGrid::IsValuable(Item.Kind) &&
-                                    It->AddEventLoot(0,Item.Kind,Item.Count)) break;
-                            break;
-                        }
+                    Suspect->StopRescue(true);
+                    if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
+                    {
+                        if (Other->Applying) Other->InterruptUse(*Suspect);
+                        Other->bHoldingSyringe=false;
+                        Other->CityNotice(TEXT("Handcuffed / Awaiting arrest"),false,true);
+                    }
+                    Suspect->UseStart=0;
+                    Suspect->ArrestingOfficer=IsPatrol ? static_cast<AActor*>(Player) : static_cast<AActor*>(PC);
+                    Suspect->CustodyUntil=Suspect->Clock()+PryorsDown::CustodySeconds;
+                    Suspect->ForceNetUpdate();
+                    Notify(TEXT("Suspect handcuffed"));
+                    return;
                 }
-            if (auto* Online=UPryorsProgress::Of(GetWorld()))
-                if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController())) Online->Arrested(*Other);
-            const bool Seized=Holder.Get()==Suspect;
-            ClearJob(Suspect,true);
-            if (Seized) ResetBank();
-            // An arrest is not an elimination for whoever knocked the suspect.
-            Suspect->DownCredit={};
-            Eliminate(Suspect,true);
-            if (auto* Other=Cast<APryorsPlayerController>(Suspect->GetController()))
-                Other->CityNotice(TEXT("Arrested   /   Loot seized, equipment kept"));
-            if (PC) PC->ReportUntil=0;
-            Credit(Police);
+                if (Suspect->Clock()<Suspect->CustodyUntil-PryorsDown::CustodySeconds+PryorsDown::BookingDelay) return;
+            }
+            CompleteArrest(Suspect,PC);
         }
         return;
     }
     if (!Block || PS->Profile!=Thief || !GS->bLocked) return;
+    auto& bCard=Agent ? Agent->bCard : PC->bCard;
+    auto& Cipher=Agent ? Agent->Cipher : PC->Cipher;
+    auto& Decoded=Agent ? Agent->Decoded : PC->Decoded;
     if (!Choice && Near(Block ? FPryorsBlock::Card : Card))
     {
         bCard=true;
@@ -304,7 +412,11 @@ void APryorsGameMode::CityTick(float Dt)
 {
     auto* GS=GetGameState<APryorsGameState>();
     const double Now=GetWorld()->GetTimeSeconds();
-    if (!GS->Block) TradeStep();
+    if (!GS->Block)
+    {
+        TradeStep();
+        if (GS->bCity && !GS->bAlpha) Patrol.Tick(*this,Dt);
+    }
     if (GS->bLocked)
     {
         if (BankTimeout>0 && Now>=BankTimeout) ResetBank();
