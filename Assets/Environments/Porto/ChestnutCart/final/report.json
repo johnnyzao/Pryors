@@ -1,0 +1,29 @@
+{
+ "LOD0": {
+  "SM_ChestnutCart_Body_LOD0": 2330,
+  "total": 2330,
+  "size_cm": [
+   190.0,
+   260.0,
+   253.0
+  ]
+ },
+ "LOD1": {
+  "SM_ChestnutCart_Body_LOD1": 1158,
+  "total": 1158,
+  "size_cm": [
+   190.0,
+   260.0,
+   253.0
+  ]
+ },
+ "LOD2": {
+  "SM_ChestnutCart_Body_LOD2": 266,
+  "total": 266,
+  "size_cm": [
+   190.0,
+   260.0,
+   253.0
+  ]
+ }
+}

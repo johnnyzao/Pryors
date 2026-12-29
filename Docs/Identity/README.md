@@ -153,6 +153,8 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - **Porto 25 · Farol de Felgueiras, approved 29 December 2026.** Keep the [lighthouse and walkable pier](../../Assets/Maps/PortoGaia/Felgueiras/HANDOFF.md) as approved in the native views. The high granite wall is on the right when walking out to sea. The tower door faces land and stays closed.
 
+- **Porto 32 · Santa Catarina, model approved 29 December 2026.** Keep the approved chestnut stall with its roasters and chestnut burrs on the west side of Rua de Santa Catarina. The approved model is shown in [the front view](../../output/porto32-reference/Cart.png) and [counter detail](../../output/porto32-reference/Counter.png).
+
 - **Porto 34 · Garça do Cais, approved in game 29 December 2026.** Follow the [grey heron relief](../../Assets/Environments/Street/Porto34/Concept.png) around corner p0 of lot 79 in Gaia. Keep the head on the front and the wing on the side wall.
 
 - **Porto 28 · Café Vilar, art direction approved 29 December 2026.** On lot 360, Rua de Passos Manuel, keep the original café design with granite and plaster, a glazed frontage and metal CAFÉ VILAR lettering. Inside, keep the dark wood and stone counter, open kitchen in stainless steel, ceramic wall tiles below the dado line, timber floor and small tables.

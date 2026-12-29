@@ -1,0 +1,2 @@
+{"id":"ChestnutCart","title":"Chestnut cart","family":"ChestnutCart","size_cm":[260,190,253],"mount":"floor","budget":2500,"content":"Interiors/ChestnutCart","moves":{},"meshes":{"":{"collision":[{"centre_cm":[0,0,48],"size_cm":[74,190,96]},{"centre_cm":[-8,0,161],"size_cm":[4,4,130]},{"centre_cm":[-6,57,125],"size_cm":[36,36,58]},{"centre_cm":[-6,-57,119],"size_cm":[36,36,46]}]}},"lod_screen":[1,0.22,0.08]}
+
