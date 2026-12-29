@@ -2,16 +2,22 @@
 
 #include "CoreMinimal.h"
 #include "Components/InstancedStaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/Actor.h"
 #include "Materials/MaterialInterface.h"
 #include "PryorsMaps.h"
+#if !UE_BUILD_SHIPPING
+#include "Misc/CommandLine.h"
+namespace PortoH1Test { void Start(UWorld& World,const FTransform& Site); }
+#endif
 
 struct FHouseLayout
 {
-    // Gaia H1. World cm at the finished floor, 20 cm above the riverbank.
+    // Fallback floor for worlds without a city site transform.
     static FVector Floor() { return FVector(-500,77500,403); }
 
     // One local static shell per world. Only the server spawns the replicated caches.
@@ -29,6 +35,12 @@ struct FHouseLayout
                 CacheCenters(At,OutPoints);
                 return;
             }
+        }
+
+        if (PryorsMaps::IsTwin(World) && BuildPortoHouse(World,At,Tag))
+        {
+            CacheCenters(At,OutPoints);
+            return;
         }
 
         auto* Cube=LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cube.Cube"));
@@ -78,6 +90,57 @@ struct FHouseLayout
     }
 
 private:
+    static bool BuildPortoHouse(UWorld* World,const FTransform& At,const FName& Tag)
+    {
+        auto* House=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/H1/SM_H1.SM_H1"));
+        if (!House)
+        {
+            UE_LOG(LogTemp,Warning,TEXT("H1 missing Porto mesh, using fallback shell"));
+            return false;
+        }
+        FActorSpawnParameters Params;
+        Params.ObjectFlags |= RF_Transient;
+        // Both peers build this floor locally. Movement corrections identify it by this path.
+        Params.Name=TEXT("PryorsPortoH1Floor");
+        Params.bDeferConstruction=true;
+        Params.SpawnCollisionHandlingOverride=ESpawnActorCollisionHandlingMethod::AlwaysSpawn;
+        auto* Actor=World->SpawnActor<AStaticMeshActor>(AStaticMeshActor::StaticClass(),At,Params);
+        if (!Actor) return false;
+        Actor->SetNetAddressable();
+        auto* Shell=Actor->GetStaticMeshComponent();
+        Shell->SetNetAddressable();
+        Shell->SetMobility(EComponentMobility::Movable);
+        Shell->SetStaticMesh(House);
+        Shell->SetCollisionProfileName(TEXT("BlockAll"));
+        Shell->SetGenerateOverlapEvents(false);
+        Shell->SetCanEverAffectNavigation(false);
+        Actor->Tags.Add(Tag);
+        Actor->FinishSpawning(At);
+        Shell->SetMobility(EComponentMobility::Static);
+        if (World->GetNetMode()!=NM_DedicatedServer)
+        {
+            for (double X : {-600.,0.,600.})
+            {
+                auto* Light=NewObject<UPointLightComponent>(Actor);
+                Light->SetupAttachment(Shell);
+                Light->SetRelativeLocation(FVector(X,0,275));
+                Light->SetCastShadows(false);
+                Light->SetAttenuationRadius(575.f);
+                Light->SetIntensity(750.f);
+                Light->SetLightColor(FLinearColor(1.f,.88f,.76f));
+                Light->RegisterComponent();
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("H1 Porto house loaded at %s base=%s stable=%d"),*At.ToString(),*Shell->GetPathName(),
+            int32(Actor->IsNameStableForNetworking() && Shell->IsNameStableForNetworking() && Shell->GetMobility()==EComponentMobility::Static));
+#if !UE_BUILD_SHIPPING
+        if ((World->GetNetMode()==NM_ListenServer || World->GetNetMode()==NM_Client) &&
+            FParse::Param(FCommandLine::Get(),TEXT("unattended")) && FParse::Param(FCommandLine::Get(),TEXT("PryorsH1Check")))
+            PortoH1Test::Start(*World,At);
+#endif
+        return true;
+    }
+
     static void CacheCenters(const FTransform& At,TArray<FVector>& OutPoints)
     {
         // FieldCache centers, in HouseRules::Furniture order. Local cm.
