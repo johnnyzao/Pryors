@@ -1,0 +1,11 @@
+{
+  "maps": "sources",
+  "size": 2048,
+  "layers": [
+    {
+      "name": "SharedDock07",
+      "textures": "sources"
+    }
+  ],
+  "height_normal_strength": 0
+}
