@@ -258,6 +258,15 @@ private:
     // Whether StockTurn stands down, and how much of it is left.
     bool StockRest=false;
     float StockShare=0.f;
+    // Shares of the walk, of a weapon being put away, of the sights going down and of a reload for PryorsWeaponRoom,
+    // the phase of that reload and the seconds since the clock of the draw stopped.
+    float RoomWalk=0.f, RoomSide=0.f, RoomAway=0.f, RoomLower=0.f, RoomReload=0.f;
+    double RoomPhase=0., RoomAfter=1.;
+    // Its last move, and what fades out of it when the weapon or the hands change.
+    double RoomMove[7]={}, RoomGap[7]={}, RoomFade=0.;
+    int32 RoomLast=INDEX_NONE, LeanDesign=INDEX_NONE;
+    // How much of the move of a glass, a lock or the terminal is in: the hands are on the weapon.
+    float RoomLean=1.f;
     int32 LastGripDesign=INDEX_NONE;
     FQuat ShootRoot=FQuat::Identity;
     FPryorsFreeArm FreeArm;

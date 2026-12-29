@@ -1223,6 +1223,7 @@ namespace PryorsReady
 }
 
 #include "PryorsRifleHold.inl"
+#include "PryorsWeaponRoom.inl"
 
 void UPryorsBodyMesh::SetCarry(bool bCarry,bool bThrowing,float Dt)
 {
@@ -1319,6 +1320,9 @@ void UPryorsBodyMesh::UpdateLocomotion(bool bCrouched,float Speed,float StrideYa
     const float HoldRate=1.f/float(FMath::Max(.1,Motion.HoldSpan()));
     CarryStride=FMath::FInterpConstantTo(CarryStride,Pace>=2 ? 1.f : 0.f,Dt,HoldRate);
     CarrySprint=FMath::FInterpConstantTo(CarrySprint,Pace==3 ? 1.f : 0.f,Dt,HoldRate);
+    RoomWalk=FMath::FInterpConstantTo(RoomWalk,Motion.Stride()>=0. ? 1.f : 0.f,Dt,HoldRate);
+    // The pose is mirrored for the left shoulder, so this step is always to the side of the weapon.
+    RoomSide=FMath::FInterpConstantTo(RoomSide,Motion.Clip()==Gesture11::LowRight ? 1.f : 0.f,Dt,HoldRate);
     BlendAge+=Dt;
     if (BlendAge>=.15f) PreviousStride.Reset();
     const float ForwardSpeed=GroundVelocity.Y;
@@ -4172,6 +4176,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             UnderGesture=GetEditableComponentSpaceTransforms();
             UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
         }
+        #include "PryorsWeaponRoomPose.inl"
     }
     if (bLoot)
     {
@@ -4261,6 +4266,11 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
         !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
         Motion.ApplySwim(*Mesh,GetEditableComponentSpaceTransforms(),Runner->GetActorRotation().Yaw);
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && Runner->OnFootNow() &&
+        !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
+    {
+        #include "PryorsWeaponRoomOver.inl"
+    }
     if (SurrenderLift>0.f && bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner &&
         Runner->StandingOnFoot() && !IsSimulatingPhysics())
     {
