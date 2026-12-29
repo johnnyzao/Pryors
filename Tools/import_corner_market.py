@@ -127,7 +127,7 @@ def piece(family, name):
     folder = SOURCE / family
     data = json.loads((folder / "manifest.json").read_text(encoding="utf-8-sig"))
     row = name.startswith("SM_MarketRow")
-    if family == "Hall":
+    if family in ("Hall", "K1"):
         mats = {k: LIB.load_asset(v.get("unreal", f"{DEST}/M_CM_Architecture_{k}"))
                 for k, v in data["materials"].items()}
         assert all(mats.values()), "Import Architecture before Hall"
@@ -189,13 +189,19 @@ def piece(family, name):
         assert b.max.y > 510 and b.min.y > -450 and b.max.z < 312
     if family == "Bottle":
         assert 21 < b.max.z < 26 and abs(b.min.z) < .1
-    if family == "Hall":
-        assert 1550 < b.max.y < 1750 and b.min.y < -1480 and b.max.x >= 1800
+    if family in ("Hall", "K1"):
+        if family == "K1":
+            assert 1039 < b.max.y < 1041 and -912 < b.min.y < -900 and 1309 < b.max.x < 1311
+        else:
+            assert 1550 < b.max.y < 1750 and b.min.y < -1480 and b.max.x >= 1800
     if family == "Displays":
         assert abs(b.min.z) < .2 and count == 3, name
         assert abs(b.max.z - data["size_cm"][2]) < .5, name
     ue.log(f"CORNER_MARKET PASS {name}")
 
+
+if os.getenv("MARKET_GROUP") == "K1":
+    piece("K1", "SM_K1Hall")
 
 for group, mesh in [("Architecture", "SM_CornerMarket"), ("Stock", "SM_CornerStock"), ("Bottle", "SM_MarketBottle")]:
     if not os.getenv("MARKET_GROUP") or os.getenv("MARKET_GROUP") == group:
