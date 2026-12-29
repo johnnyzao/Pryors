@@ -1,0 +1,9 @@
+{
+  "Granite": "/Game/Pryors/Art/Town/PortoV3/M_PortoGranite",
+  "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+  "Glass": "/Game/Pryors/Art/Arrival/MI_glass_dark",
+  "Door": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_wood",
+  "Render": "/Game/Pryors/Art/Town/MI_Town_Wall_ivory",
+  "Trim": "/Game/Pryors/Art/Town/MI_Town_Trim_cloud",
+  "Roof": "/Game/Pryors/Art/Town/MI_Town_Roof_terracotta"
+}
