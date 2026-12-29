@@ -1,0 +1,20 @@
+{
+  "size": 2048,
+  "bbox_size": [
+    9.6,
+    9.6,
+    0.001
+  ],
+  "maps": "flat",
+  "ambient_occlusion": "ao.png",
+  "height_normal_strength": 0,
+  "microsurface": false,
+  "wear": "medium",
+  "layers": [
+    {
+      "name": "Cobalt",
+      "textures": ".",
+      "normal_strength": 1
+    }
+  ]
+}
