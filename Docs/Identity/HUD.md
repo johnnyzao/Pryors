@@ -55,9 +55,20 @@ Use `PryorsOrbit::DrawRing` from `Source/Pryors/UI/PryorsOrbit.h` for timed acti
 - Persistent values of health, protection and weapon reload stay in their own indicators. Do not confuse waiting time with an action in progress.
 - Validate in Unreal with `Tests/field_inventory.py --consumables` and `--delete-items` in separate runs via `Tools/RunTest.py`, with `--capture` in output.
 
-### Shops and admin inventory
+### Admin menu
 
-All the pages are drawn by `PryorsStore`. Each owner fills in an `FPage` with the cards and keeps its own purchase rules. The **arrows** and the wheel move through the grid, **Tab** changes section, **Enter** confirms and **F** searches in the admin inventory. In the admin inventory and in the TestZone, clicking a card confirms straight away. In the Tide House the card only selects, because it spends real credits.
+Approved on 29 December 2026 from the playable preview. **K** opens it over the live world: the player keeps moving and looking, and noclip still answers. A light wash of ink on the left, 45 % at the edge, replaces any panel. The list is 36 from the left, on 1280 by 720: names in Grenze Gotisch, values and keys in Barlow Condensed, and only the chosen row painted in bone. Deleting is painted in danger and asks for a second press.
+
+- **Lists:** Noclip, Go to, Weapons, Equipment, Vehicles, World, Loot, Practice, Economy and Placed. The last three used stay under Recent.
+- **Keys:** up and down choose, left and right change the value of the row, Enter uses it, Backspace goes back, Tab changes section, F searches everything in both languages, K or Escape closes. The menu opens again where it was.
+- **Editor:** an object, a piece or a car shows a see-through bone preview on the ground under the centre dot before Enter drops it. In noclip, or from Placed, choose a placed object with the left button: G moves, R turns 15 degrees, C copies, Delete removes and Escape lets go. The wheel turns what is held and otherwise changes the noclip speed: 5, 20, 60, 130 and 250 m/s.
+- **Match HUD:** hidden while the menu is open or during noclip.
+
+The code is in `UI/PryorsAdminMenu.cpp` (catalogue and actions), `PryorsAdminTree.cpp` (lists and keys), `PryorsAdminEditor.cpp` and `PryorsAdminPanel.cpp`. An entry nobody placed in a list still appears at the end of its section.
+
+### Shops
+
+All the pages are drawn by `PryorsStore`. Each owner fills in an `FPage` with the cards and keeps its own purchase rules. The **arrows** and the wheel move through the grid, **Tab** changes section, **Enter** confirms. In the TestZone, clicking a card confirms straight away. In the Tide House the card only selects, because it spends real credits.
 
 The photographs come from `PryorsStudio`. The game places the real model in a set of its own, with the same lights, lens and background, and photographs it when the card appears for the first time. It keeps the 72 most recent. A new item with a model does not need an image. If the model is missing, the card shows "No photo" and the game log writes `PRYORS_PHOTO missing`. The Tide House pieces are imported with `Tools/import_equipment.py`. `PRYORS_EQUIPAMENTO=Faltam` imports only the ones that do not exist yet.
 

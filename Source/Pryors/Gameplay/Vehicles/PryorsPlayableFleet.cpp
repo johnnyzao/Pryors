@@ -122,6 +122,21 @@ const TCHAR* APryorsCar::FleetName(int32 Variant)
 {
     return IsGarageCar(Variant) ? Variants[Variant].Label : TEXT("");
 }
+const TCHAR* APryorsCar::FleetClass(int32 Variant)
+{
+    using E=PryorsDriving::VehicleClass;
+    if (!IsGarageCar(Variant)) return TEXT("");
+    switch (Variants[Variant].Class)
+    {
+    case E::Supercar: return TEXT("Supercar");
+    case E::Compact: return TEXT("Compact");
+    case E::Van: return TEXT("Van");
+    case E::OffRoad: return TEXT("Off-road");
+    case E::SportSUV: return TEXT("Sport SUV");
+    case E::SportSedan: return TEXT("Sport sedan");
+    default: return TEXT("Motorbike");
+    }
+}
 #if !UE_BUILD_SHIPPING
 static TAutoConsoleVariable<int32> FleetHandlingMode(TEXT("Pryors.FleetHandling"),2,
     TEXT("Standalone handling comparison: 0 previous, 1 fleet trial, 2 integrated."));

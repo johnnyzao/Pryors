@@ -92,6 +92,21 @@ namespace PryorsHeistAdmin
             Add(Events, Event + Id, AHeistEvents::EventName(Id), TEXT("Replaces the current city event"));
     }
 
+    AActor* Spawn(UWorld& World, int32 Model, const FVector& At, const FRotator& Facing)
+    {
+        if (Model < 0 || Model >= ModelCount) return nullptr;
+        TArray<FPryorsFieldItem> Stock;
+        if (StoresLoot(Model))
+            if (auto* Game = World.GetAuthGameMode<APryorsGameMode>())
+                Stock.Add(FPryorsFieldItem{Game->AllocateFieldItem(), Grid::Cash, 0, false});
+        auto* Box = APryorsFieldCache::Create(World, APryorsFieldCache::Crate, At, Models[Model], MoveTemp(Stock), Facing);
+        if (!Box) return nullptr;
+        Box->HeistSite = -2 - Model;
+        Box->SetBare(!StoresLoot(Model));
+        Box->SetFurnitureState(0);
+        return Box;
+    }
+
     static APryorsHouse* FindSite(UWorld* World, int32 Id)
     {
         for (TActorIterator<APryorsHouse> It(World); It; ++It)
@@ -124,20 +139,16 @@ namespace PryorsHeistAdmin
         else if (Index >= Piece && Index < Piece + ModelCount)
         {
             const int32 Model = Index - Piece;
-            TArray<FPryorsFieldItem> Stock;
-            if (StoresLoot(Model))
-                if (auto* Game = World->GetAuthGameMode<APryorsGameMode>())
-                    Stock.Add(FPryorsFieldItem{Game->AllocateFieldItem(), Grid::Cash, 0, false});
             // Present the long side of the 606 cm container so its centre is still in reach.
             const FVector At = SpawnPoint(Runner, 190.f, 0.f);
             const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + (Model == 22 ? 90.f : 180.f), 0.f);
-            auto* Box = APryorsFieldCache::Create(*World, APryorsFieldCache::Crate, At,
-                Models[Model], MoveTemp(Stock), Facing);
+            auto* Box = Spawn(*World, Model, At, Facing);
             if (!Box) return;
-            Box->HeistSite = -2 - Model;
-            Box->SetBare(!StoresLoot(Model));
-            Box->SetFurnitureState(0);
-            Menu.Spawned.Add(Box);
+            FPryorsAdminMenu::FEntry Entry;
+            Entry.Name = Models[Model];
+            Entry.Kind = MenuType::TestAction;
+            Entry.Index = Index;
+            Menu.Track(PC, *Box, Entry, 0);
             Menu.Status = FString::Printf(TEXT("Spawned: %s"), Models[Model]);
         }
         else if (Index >= Site && Index < Site + Actions * BayHeists::SiteCount)

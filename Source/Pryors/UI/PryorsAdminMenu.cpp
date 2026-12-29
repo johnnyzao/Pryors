@@ -28,8 +28,6 @@
 #include "PryorsGameMode.h"
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
-#include "PryorsShapes.h"
-#include "PryorsStore.h"
 #include "PryorsText.h"
 #include "PryorsTrade.h"
 #include "AssetRegistry/AssetData.h"
@@ -43,20 +41,7 @@
 
 namespace
 {
-    const TCHAR* const CategoryLabels[FPryorsAdminMenu::CategoryCount] = {
-        TEXT("Weapons"),
-        TEXT("Utilities"),
-        TEXT("Equipment"),
-        TEXT("Vehicles"),
-        TEXT("Objects"),
-        TEXT("Tests"),
-        TEXT("Economy")
-    };
-    enum ESCAction : int32
-    {
-        Shop, TopUp, Grant, SetZero, Starter, SetTenK, ShowHistory, GrantAll,
-        GrantPass, LevelUp, GrantClub, DeclineNext, DelayNext, Complete, Cancel, ResetProfile, Skin
-    };
+    using namespace PryorsAdminEconomy;
     constexpr const TCHAR* SCLabels[]={
         TEXT("Open store"),TEXT("Top up Pry"),TEXT("Add 500 Pry"),TEXT("Set 0 Pry"),
         TEXT("Set 850 Pry"),TEXT("Set 10000 Pry"),TEXT("Pry history"),TEXT("Unlock all finishes"),
@@ -64,70 +49,6 @@ namespace
         TEXT("Delay next payment"),TEXT("Approve pending"),TEXT("Cancel pending"),TEXT("Reset Pry profile")
     };
     static_assert(UE_ARRAY_COUNT(SCLabels)==Skin);
-
-    // Accents do not matter when searching.
-    FString Plain(const FString& Source)
-    {
-        FString Out = Source.ToLower();
-        constexpr const TCHAR* From = TEXT("\u00E1\u00E0\u00E2\u00E3\u00E9\u00EA\u00ED\u00F3\u00F4\u00F5\u00FA\u00E7");
-        constexpr const TCHAR* To = TEXT("aaaaeeiooouc");
-        for (TCHAR& C : Out)
-            if (const TCHAR* At = FCString::Strchr(From, FChar::ToLower(C))) C = To[At - From];
-        return Out;
-    }
-
-    // Keep the mesh path for spawning, even when the catalogue uses an illustrated card.
-    PryorsStudio::FSubject Subject(const FPryorsAdminMenu::FEntry& Entry)
-    {
-        using namespace PryorsStudio;
-        switch (Entry.Kind)
-        {
-        case FPryorsAdminMenu::WeaponDesign:
-        {
-            const auto& Design=WeaponDesigns::Designs[Entry.Index & 255];
-            const FString Asset=FString::Printf(TEXT("T_Weapon_%s_%d"),Design.Id,(Entry.Index >> 8)&255);
-            return Card(FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Asset,*Asset));
-        }
-        case FPryorsAdminMenu::TestAction:
-        {
-            const int32 Id=Entry.Index-PryorsHeistAdmin::Item;
-            if (Entry.Category==PryorsHeistAdmin::Loot && PryorsFieldInventoryUI::HasLootIcon(Id))
-                return Card(PryorsFieldInventoryUI::FieldIconPath(Id));
-            return {};
-        }
-        case FPryorsAdminMenu::SpecialFinish: return Card(Entry.AssetPath);
-        case FPryorsAdminMenu::LocalEconomy:
-            return Entry.Index>=Skin ? Card(Entry.AssetPath) : FSubject{};
-        case FPryorsAdminMenu::CalderaUtility: return Utility(Entry.Index);
-        case FPryorsAdminMenu::TradeItem:
-            return PryorsTrade::TrialKit(Entry.Index) ? Card(Entry.AssetPath) : PryorsStudio::Gear(Entry.Index);
-        case FPryorsAdminMenu::DrivableCar: return Car(Entry.Index);
-        case FPryorsAdminMenu::CashStack: return Cash(Entry.Index);
-        case FPryorsAdminMenu::AmmoStack: return Ammo(Entry.Index);
-        case FPryorsAdminMenu::PouchItem: return Pouch(PryorsFieldGrid::Epic + Entry.Index);
-        case FPryorsAdminMenu::CarOption: return Card(TEXT("/Game/Pryors/Art/HUD/Seats/T_Seat_Wheel.T_Seat_Wheel"));
-        default: return Mesh(Entry.AssetPath);
-        }
-    }
-
-    bool WearsSpecial(int32 Design)
-    {
-        return Design==PryorsGetaway::Design ? PryorsGetaway::Selected() : PryorsZingut::Selected();
-    }
-
-    const TCHAR* Verb(const FPryorsAdminMenu::FEntry& Entry)
-    {
-        if (Entry.Kind==FPryorsAdminMenu::SpecialFinish)
-            return WearsSpecial(Entry.Index) ? TEXT("Original") : TEXT("Equip");
-        if (Entry.Kind==FPryorsAdminMenu::LocalEconomy)
-            return Entry.Index>=Skin ? TEXT("Unlock and equip") : TEXT("Use");
-        if (Entry.Kind == FPryorsAdminMenu::TestAction && Entry.Index >= PryorsHeistAdmin::Open)
-            return PryorsHeistAdmin::Verb(Entry.Index);
-        if (Entry.Kind == FPryorsAdminMenu::TestAction) return TEXT("Use");
-        if (Entry.Kind == FPryorsAdminMenu::CashStack || Entry.Kind == FPryorsAdminMenu::AmmoStack ||
-            Entry.Kind == FPryorsAdminMenu::PouchItem) return TEXT("Add");
-        return Entry.Kind <= FPryorsAdminMenu::TradeItem || Entry.Kind == FPryorsAdminMenu::CarOption ? TEXT("Equip") : TEXT("Spawn");
-    }
 
     FVector SpawnPointInFront(const APryorsCharacter& Runner, float Distance, float Lift = 0.f)
     {
@@ -337,7 +258,7 @@ void FPryorsAdminMenu::RefreshCatalog()
         Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
     }
     PryorsHeistAdmin::Append(Items);
-    Filter();
+    Root.Reset();
 }
 
 void FPryorsAdminMenu::LoadObjects()
@@ -372,48 +293,28 @@ void FPryorsAdminMenu::LoadObjects()
 
 }
 
-void FPryorsAdminMenu::Filter()
-{
-    if (!bHeists && Tab == Objects) LoadObjects();
-    const int32 Category = bHeists ? CategoryCount + Tab : Tab;
-    Visible.Reset();
-    // The search reads the name and the line under it, in English and in the player's language.
-    const FString Wanted = Plain(Query);
-    const auto Says = [&](const FString& Text)
-    {
-        return Plain(Text).Contains(Wanted) || Plain(PryorsText::Show(Text)).Contains(Wanted);
-    };
-    for (int32 I = 0; I < Items.Num(); ++I)
-        if (Items[I].Category == Category && (Wanted.IsEmpty() || Says(Items[I].Name) || Says(Items[I].Detail))) Visible.Add(I);
-    Row = Visible.IsEmpty() ? 0 : FMath::Clamp(Row, 0, Visible.Num() - 1);
-}
-
 void FPryorsAdminMenu::SetOpen(APryorsPlayerController& PC, bool bEnable)
 {
-    bOpen = bEnable;
-    ConfirmResetUntil=0;
-    bTyping = false;
-    if (bOpen)
+    if (bEnable && Items.IsEmpty())
     {
-        if (Items.IsEmpty())
-        {
-            RefreshCatalog();
-            // In Pipas a car only comes from the machine by the snack bar.
-            if (const auto* State = PC.GetWorld()->GetGameState<APryorsGameState>(); State && State->bLobby)
-            {
-                Items.RemoveAll([](const FEntry& Entry) { return Entry.Kind == DrivableCar || Entry.Kind == Helicopter; });
-                Filter();
-            }
-        }
-        if (auto* Runner = Cast<APryorsCharacter>(PC.GetPawn())) Runner->SuspendMatchInput();
+        RefreshCatalog();
+        // In Pipas a car only comes from the machine by the snack bar.
+        if (const auto* State = PC.GetWorld()->GetGameState<APryorsGameState>(); State && State->bLobby)
+            Items.RemoveAll([](const FEntry& Entry) { return Entry.Kind == DrivableCar || Entry.Kind == Helicopter; });
     }
-    PC.FlushPressedKeys();
-    PC.bShowMouseCursor = bOpen;
-    if (bOpen)
-        PC.SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false)
-            .SetLockMouseToViewportBehavior(EMouseLockMode::DoNotLock));
-    else
-        PC.SetInputMode(FInputModeGameOnly().SetConsumeCaptureMouseDown(false));
+    if (bEnable && !Root) BuildTree(PC);
+    bOpen = bEnable;
+    ConfirmResetUntil = 0;
+    Sure.Reset();
+    Status.Reset();
+    Query.Reset();
+    if (!bOpen) { DropGhost(); return; }
+    // The world stays live and keeps the mouse. Only the hands come to rest.
+    if (auto* Runner = Cast<APryorsCharacter>(PC.GetPawn()))
+    {
+        Runner->StopFire();
+        Runner->EndAim();
+    }
 }
 
 int32 FPryorsAdminMenu::SpawnedCount() const
@@ -421,26 +322,6 @@ int32 FPryorsAdminMenu::SpawnedCount() const
     int32 Count = RemoteSpawned;
     for (const auto& Ref : Spawned) Count += Ref.IsValid();
     return Count;
-}
-
-void FPryorsAdminMenu::ClearSpawned(APryorsPlayerController& PC)
-{
-    if (!PC.HasAuthority())
-    {
-        PC.ServerAdminClear();
-        return;
-    }
-    int32 Removed = 0;
-    for (auto& Ref : Spawned)
-    {
-        if (AActor* Actor = Ref.Get())
-        {
-            Actor->Destroy();
-            ++Removed;
-        }
-    }
-    Spawned.Reset();
-    Status = Removed ? FString::Printf(TEXT("Removed %d spawned items."), Removed) : TEXT("No spawned items to clear.");
 }
 
 AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsCharacter& Runner, const FString& Path, const FString& Label)
@@ -454,36 +335,41 @@ AActor* FPryorsAdminMenu::SpawnMeshInFront(APryorsPlayerController& PC, APryorsC
     const FRotator Facing(0.f, Runner.GetActorRotation().Yaw + 180.f, 0.f);
     auto* Actor = APryorsAdminProp::Create(*PC.GetWorld(), At, Facing, Path);
     if (!Actor) return nullptr;
-    Spawned.Add(Actor);
+    FEntry Entry;
+    Entry.Name = Label;
+    Entry.AssetPath = Path;
+    Track(PC, *Actor, Entry, 0);
     Status = FString::Printf(TEXT("Spawned: %s"), *Label);
     return Actor;
 }
 
-void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry, bool bForceWorldSpawn)
+void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Runner, const FEntry& Entry)
 {
-    if (Entry.Kind==Helicopter)
+    if (Placeable(Entry))
     {
-        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode())
+        if (Entry.Kind==Helicopter && (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone))
         {
             Status=TEXT("Private session only");
             return;
         }
-        auto* Aircraft=APryorsHelicopter::Create(*PC.GetWorld(),SpawnPointInFront(Runner,780.f),Runner.GetActorRotation().Yaw);
-        if (!Aircraft) { Status=TEXT("Helicopter unavailable"); return; }
-        Spawned.Add(Aircraft);
-        SetOpen(PC,false);
+        const float Yaw=PlaceYaw(PC,Entry);
+        Spot=AimSpot(PC,Entry.Kind==AssetMesh || Entry.Kind==TestAction ? 350 : 600,nullptr);
+        if (PC.HasAuthority()) Place(PC,Entry,Spot,Yaw);
+        else PC.ServerAdminPlace(uint8(Entry.Kind),Entry.Index,Entry.AssetPath,Entry.Name,Spot,Yaw);
+        PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Place);
         return;
     }
     if (Entry.Kind==SpecialFinish)
     {
         if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode()) { Status=TEXT("Private session only"); return; }
-        const bool bWear=!WearsSpecial(Entry.Index);
-        if (Entry.Index==PryorsGetaway::Design) PryorsGetaway::Select(bWear);
+        // Below zero is the original finish of the same weapon.
+        const bool bWear=Entry.Index>=0;
+        if ((bWear ? Entry.Index : -1-Entry.Index)==PryorsGetaway::Design) PryorsGetaway::Select(bWear);
         else PryorsZingut::Select(bWear);
         Status=bWear ? Entry.Name : TEXT("Original");
         return;
     }
-    if (Entry.Kind==CarOption && Entry.Index==1)
+    if (Entry.Kind==CarOption && Entry.Index==Workshop)
     {
         auto* Car=PryorsKoukiWorkshop::Find(PC);
         if (!Car) { Status=TEXT("Park your empty Kouki first"); return; }
@@ -551,16 +437,11 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         PC.ServerTestZonePractice(Restart ? EPryorsTestZonePractice::Restart : EPryorsTestZonePractice::ClearCars);
         return;
     }
-    if (Entry.Kind == TestAction && Entry.Index == PryorsHeistAdmin::Open)
-    {
-        SwitchCatalog(PC, true);
-        return;
-    }
 #if UE_BUILD_DEVELOPMENT
-    if (Entry.Kind==TestAction && Entry.Index==121920)
+    if (Entry.Kind==TestAction && (Entry.Index==SwapLight || Entry.Index==DayLight || Entry.Index==NightLight))
     {
         if (!PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) { Status=TEXT("Only in My Base"); return; }
-        const bool bNight=!PryorsNeighbourhood::IsNight(*PC.GetWorld());
+        const bool bNight=Entry.Index==SwapLight ? !PryorsNeighbourhood::IsNight(*PC.GetWorld()) : Entry.Index==NightLight;
         PryorsNeighbourhood::SetNight(*PC.GetWorld(),bNight);
         Status=bNight ? TEXT("Night") : TEXT("Day");
         return;
@@ -585,13 +466,8 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         return;
     }
 #endif
-    if (PC.HasAuthority()) Apply(PC, Runner, Entry, bForceWorldSpawn);
-    else
-    {
-        PC.ServerAdminItem(uint8(Entry.Kind), Entry.Index, Entry.AssetPath, Entry.Name, bForceWorldSpawn);
-        Status.Reset();
-    }
-    PryorsStore::Fire();
+    if (PC.HasAuthority()) Apply(PC, Runner, Entry, false);
+    else PC.ServerAdminItem(uint8(Entry.Kind), Entry.Index, Entry.AssetPath, Entry.Name, false);
     PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Fire);
 }
 
@@ -675,7 +551,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             (Runner.bCompact ? Runner.SpareCharge : Runner.Charge) = Runner.Capacity();
             Runner.ReloadUntil = 0;
             Runner.EquipUntil = 0;
-            Status = FString::Printf(TEXT("Equipped: %s (Space spawns it on the ground)"), *Entry.Name);
+            Status = FString::Printf(TEXT("Equipped: %s"), *Entry.Name);
         }
         break;
     }
@@ -764,7 +640,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
                 Status = TEXT("Could not load the car.");
                 break;
             }
-            if (auto* Previous=PC.GarageVehicle.Get(); Previous && !Previous->RetireDelivery(Car))
+            if (auto* Last=PC.GarageVehicle.Get(); Last && !Last->RetireDelivery(Car))
             {
                 Car->Destroy();
                 Status=TEXT("Car delivery unavailable");
@@ -773,7 +649,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
             Car->SetOwner(&PC);
             PC.GarageVehicle=Car;
             PryorsKoukiWorkshop::LoadLocal(PC,*Car);
-            Spawned.Add(Car);
+            Track(PC, *Car, Entry, At.Z - SpawnPointInFront(Runner, 460.f).Z);
             Status = FString::Printf(TEXT("Spawned: %s"), *Entry.Name);
         }
         break;
@@ -781,14 +657,14 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case CarOption:
     {
-        if (Entry.Index!=0) return;
+        if (Entry.Index!=SwapTires && Entry.Index!=StandardTires && Entry.Index!=ArmoredTires) return;
         auto* Car = Runner.Ride ? Runner.Ride.Get() : APryorsCar::Near(&Runner);
         if (!Car)
         {
             Status = TEXT("Move closer to a car first.");
             break;
         }
-        Car->SetArmouredTyres(!Car->bArmouredTyres);
+        Car->SetArmouredTyres(Entry.Index==SwapTires ? !Car->bArmouredTyres : Entry.Index==ArmoredTires);
         Status = Car->bArmouredTyres ? TEXT("Armored tires fitted.") : TEXT("Standard tires fitted.");
         break;
     }
@@ -839,174 +715,25 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     }
 }
 
-void FPryorsAdminMenu::SwitchCatalog(const APryorsPlayerController& PC, bool bEnter)
+UTexture* FPryorsAdminMenu::Picture(const FEntry& Entry)
 {
-    bHeists = bEnter;
-    bTyping = false;
-    Query.Reset();
-    Tab = INDEX_NONE;
-    Choose(PC, bEnter ? 0 : int32(Testing));
+    using namespace PryorsFieldInventoryUI;
+    const auto Load=[](const TCHAR* Path) { return LoadObject<UTexture2D>(nullptr,Path,nullptr,LOAD_NoWarn|LOAD_Quiet); };
+    switch (Entry.Kind)
+    {
+    case WeaponDesign: return HotbarCutout(Entry.Index&255);
+    case SpecialFinish: return HotbarCutout(Entry.Index<0 ? -1-Entry.Index : Entry.Index);
+    case LocalEconomy:
+        for (int32 I=0;Entry.Index>=Skin && I<WeaponDesigns::Count;++I)
+            if (Entry.Detail==WeaponDesigns::Designs[I].Name) return HotbarCutout(I);
+        return nullptr;
+    case CalderaUtility: return GrenadePicture(Entry.Index);
+    case AmmoStack: return AmmoPicture(Entry.Index);
+    case CashStack: return CashPicture(Entry.Index);
+    case PouchItem: return PouchPicture();
+    case TestAction:
+        return HasLootIcon(Entry.Index-PryorsHeistAdmin::Item) ? Load(*FieldIconPath(Entry.Index-PryorsHeistAdmin::Item)) : nullptr;
+    case TradeItem: return TradePicture(Entry.Index);
+    default: return nullptr;
+    }
 }
-
-void FPryorsAdminMenu::Choose(const APryorsPlayerController& PC, int32 NextTab)
-{
-    if (NextTab == Tab) return;
-    Tab = NextTab;
-    Row = 0;
-    Status.Reset();
-    Filter();
-    PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Tab);
-}
-
-// Letters belong to the search box while it has the caret, so the key that closes the menu can be typed.
-bool FPryorsAdminMenu::Type(const APryorsPlayerController& PC, const FKey& Key)
-{
-    const FString Name = Key.GetFName().ToString();
-    const FKey Digits[] = {EKeys::Zero, EKeys::One, EKeys::Two, EKeys::Three, EKeys::Four, EKeys::Five, EKeys::Six, EKeys::Seven, EKeys::Eight, EKeys::Nine};
-    if (Key == EKeys::BackSpace) Query.LeftChopInline(1);
-    else if (Key == EKeys::Escape) { Query.Reset(); bTyping = false; }
-    else if (Key == EKeys::Enter || Key == EKeys::Tab) { bTyping = false; return true; }
-    else if (Query.Len() >= 24) return Name.Len() == 1;
-    else if (Key == EKeys::SpaceBar) Query += TEXT(" ");
-    else if (Name.Len() == 1 && FChar::IsAlpha(Name[0])) Query += Name.ToLower();
-    else
-    {
-        int32 Digit = 0;
-        while (Digit < 10 && Digits[Digit] != Key) ++Digit;
-        if (Digit == 10) return false;
-        Query.AppendInt(Digit);
-    }
-    Row = 0;
-    Filter();
-    // The item may live in another section.
-    const int32 Count = bHeists ? PryorsHeistAdmin::TabCount : int32(CategoryCount);
-    for (int32 I = 1; I < Count && Visible.IsEmpty() && !Query.IsEmpty(); ++I)
-    {
-        Tab = (Tab + 1) % Count;
-        Filter();
-    }
-    return true;
-}
-
-bool FPryorsAdminMenu::Input(APryorsPlayerController& PC, const FKey& Key)
-{
-    auto* Runner = Cast<APryorsCharacter>(PC.GetPawn());
-    if (!Runner) { SetOpen(PC, false); return true; }
-    if (bTyping && Type(PC, Key)) return true;
-    if (bHeists && Key == EKeys::Escape) { SwitchCatalog(PC, false); return true; }
-
-    if (Key == EKeys::Escape || PryorsKeys::Is(EPryorsAction::Admin, Key))
-    {
-        SetOpen(PC, false);
-        PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Back);
-        return true;
-    }
-    if (Key == EKeys::Tab)
-    {
-        const bool bBack = PC.IsInputKeyDown(EKeys::LeftShift) || PC.IsInputKeyDown(EKeys::RightShift);
-        const int32 Count = bHeists ? PryorsHeistAdmin::TabCount : int32(CategoryCount);
-        Choose(PC, (Tab + Count + (bBack ? -1 : 1)) % Count);
-        return true;
-    }
-    const int32 Before = Row;
-    if (PryorsStore::Move(Key, Row, Visible.Num()))
-    {
-        if (Row != Before) { Status.Reset(); PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Move); }
-        return true;
-    }
-    if (Key == EKeys::F) { bTyping = true; return true; }
-    if (Key == EKeys::BackSpace)
-    {
-        if (!bHeists && Tab==Economy) return true;
-        ClearSpawned(PC);
-        PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch);
-        return true;
-    }
-    if (Key == EKeys::Enter || Key == EKeys::SpaceBar)
-    {
-        if (Visible.IsValidIndex(Row))
-            Execute(PC, *Runner, Items[Visible[Row]], Key == EKeys::SpaceBar);
-        return true;
-    }
-    if (Key == EKeys::LeftMouseButton)
-    {
-        PryorsStore::FPage Now;
-        Page(Now);
-        const auto Hit = PryorsStore::Under(Now, PryorsStore::Pointer(PC));
-        bTyping = Hit.Is(PryorsStore::EZone::Search);
-        switch (Hit.Zone)
-        {
-        case PryorsStore::EZone::Back:
-            if (bHeists) { SwitchCatalog(PC, false); break; }
-            SetOpen(PC, false);
-            PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Back);
-            break;
-        case PryorsStore::EZone::Tab: Choose(PC, Hit.Index); break;
-        case PryorsStore::EZone::Card: Row = Hit.Index; Execute(PC, *Runner, Items[Visible[Row]], false); break;
-        case PryorsStore::EZone::Action: Execute(PC, *Runner, Items[Visible[Row]], false); break;
-        case PryorsStore::EZone::Second: ClearSpawned(PC); PryorsSfx::Menu(&PC, PryorsSfx::EMenu::Latch); break;
-        default: break;
-        }
-    }
-    return true;
-}
-
-void FPryorsAdminMenu::Page(PryorsStore::FPage& Out) const
-{
-    Out.Title = TEXT("Item inventory");
-    Out.Corner = FString::Printf(TEXT("%d items   ·   %d spawned"), Visible.Num(), SpawnedCount());
-    if (bHeists)
-    {
-        Out.Title = TEXT("Heists");
-        for (const TCHAR* Label : PryorsHeistAdmin::Labels) Out.Tabs.Add(Label);
-    }
-    else for (const TCHAR* Label : CategoryLabels) Out.Tabs.Add(Label);
-    Out.Tab = Tab;
-    if (!bHeists && Tab==Economy)
-    {
-        Out.Title=TEXT("Economy");
-        Out.Corner=FString::Printf(TEXT("%d Pry"),PryorsSC::Get().Balance());
-    }
-    Out.Row = Row;
-    Out.bSearch = true;
-    Out.bTyping = bTyping;
-    Out.Query = Query;
-    Out.Empty = Query.IsEmpty() ? TEXT("No items in this category.") : TEXT("No item matches your search.");
-    Out.Status = Status;
-    for (const int32 I : Visible)
-    {
-        Out.Cards.Add({Subject(Items[I]), Items[I].Name, Items[I].Detail});
-        if (Items[I].Kind==SpecialFinish && WearsSpecial(Items[I].Index)) Out.Cards.Last().Mark=TEXT("Equipped");
-        if (Items[I].Kind==LocalEconomy)
-        {
-            const int32 Id=Items[I].Index-Skin;
-            Out.Cards.Last().bEmpty=Id<0;
-            if (Id>=0 && PryorsSC::Get().Equipped(Id)) Out.Cards.Last().Mark=TEXT("Equipped");
-        }
-        if (bHeists)
-        {
-            auto& Card = Out.Cards.Last();
-            Card.bEmpty = Card.Photo.Kind!=PryorsStudio::FSubject::Card;
-            if (Items[I].Category == PryorsHeistAdmin::Sites ||
-                Items[I].Category == PryorsHeistAdmin::Missions) Card.Mark = Items[I].Detail;
-        }
-    }
-    Out.Action = [this](int32 I) { return Visible.IsValidIndex(I) ? FString(Verb(Items[Visible[I]])) : FString(); };
-    if (bHeists || Tab!=Economy)
-    {
-        Out.Second = TEXT("Clear spawned  (Backspace)");
-        Out.bSecondLive = SpawnedCount() > 0;
-    }
-    if (Visible.IsValidIndex(Row))
-    {
-        const auto& Entry = Items[Visible[Row]];
-        Out.Hints.Add({TEXT("Enter"), Verb(Entry)});
-        if (Entry.Kind == WeaponDesign || (Entry.Kind == TradeItem && Entry.Index == PryorsTrade::Plate))
-            Out.Hints.Add({PryorsKeys::Name(EKeys::SpaceBar), TEXT("Spawn on the ground")});
-    }
-    Out.Hints.Add({TEXT("Tab"), TEXT("Section")});
-    Out.Hints.Add({TEXT("F"), TEXT("Search")});
-    Out.Hints.Add({PryorsKeys::Name(EPryorsAction::Admin), TEXT("Close")});
-}
-
-FString FPryorsAdminMenu::PhotoKey(const FEntry& Entry) { return Subject(Entry).Key(); }

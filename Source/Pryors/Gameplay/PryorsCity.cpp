@@ -44,6 +44,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,FieldEquipment);
     DOREPLIFETIME(APryorsPlayerController,FieldPouch);
     DOREPLIFETIME_CONDITION(APryorsPlayerController,bFileWaiting,COND_OwnerOnly);
+    DOREPLIFETIME_CONDITION(APryorsPlayerController,AdminPlaced,COND_OwnerOnly);
     DOREPLIFETIME(APryorsPlayerController,FieldShortcuts);
     DOREPLIFETIME(APryorsPlayerController,FieldExternal);
     DOREPLIFETIME(APryorsPlayerController,FieldClosed);

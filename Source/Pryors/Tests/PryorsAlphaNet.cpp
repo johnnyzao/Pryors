@@ -650,14 +650,8 @@ void FPryorsAlphaNet::Tick(UPryorsConnection& Link)
                 if (!Requested)
                 {
                     if (!PC->GetPawn()) return;
-                    auto& Panel=PC->AdminMenu();
-                    Panel.SetOpen(*PC,true);
-                    Panel.Tab=FPryorsAdminMenu::Vehicles;
-                    Panel.Filter();
                     PC->ServerTestZoneCar(-1);
-                    Panel.Row=bHost ? 3 : 4;
-                    Panel.Input(*PC,EKeys::Enter);
-                    Panel.SetOpen(*PC,false);
+                    PC->ServerTestZoneCar(APryorsCar::GarageCars[bHost ? 3 : 4]);
                     Requested=true;
                     return;
                 }

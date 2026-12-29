@@ -192,7 +192,7 @@ namespace PryorsAurochTest
         }
         else if (Step==2 && Age>.35)
         {
-            Tap(PC,EKeys::SpaceBar);
+            // Enter already put it on the ground. The preview stays under the point of the camera.
             Next(Now);
         }
         else if (Step==3 && Age>.8)

@@ -25,29 +25,25 @@ if (Verb==TEXT("weaponTrial"))
     const uint8 Calibre=Calibres[Design-9];
     const auto& Art=WeaponDesigns::Designs[Design];
     auto& Menu=Controller.AdminMenu();
-    int32 Matches=0,Row=INDEX_NONE;
+    int32 Matches=0;
     bool bAction=false;
-    if (bEquip && Menu.bOpen && !Menu.bHeists && !Menu.bTyping)
+    if (bEquip && Menu.bOpen)
     {
-        Menu.Tab=FMenu::Weapons;
-        Menu.Query.Reset();
-        Menu.Filter();
-        for (int32 I=0;I<Menu.Visible.Num();++I)
+        // One row for the weapon, with its three levels as values.
+        bool bRow=false;
+        if (Menu.Find(FMenu::WeaponDesign,Design|(int32(LowestRarity(Design))<<8)))
         {
-            const auto& Entry=Menu.Items[Menu.Visible[I]];
-            if (Entry.Kind!=FMenu::WeaponDesign || (Entry.Index&255)!=Design) continue;
-            ++Matches;
-            if (Entry.Index==(Design|(int32(LowestRarity(Design))<<8)) &&
-                Entry.Name==Art.Name && Entry.AssetPath==Expected) Row=I;
+            const auto Chosen=Menu.Current();
+            Matches=Chosen->Entries.Num();
+            bRow=Chosen->Entry()->Name==Art.Name && Chosen->Entry()->AssetPath==Expected;
         }
         const auto Tap=[&](const FKey& Key)
         {
             SendKey(Controller,*Client->Viewport,Key,true);
             SendKey(Controller,*Client->Viewport,Key,false);
         };
-        if (Matches==3 && Row!=INDEX_NONE)
+        if (Matches==3 && bRow)
         {
-            Menu.Row=Row;
             Tap(EKeys::Enter);
             bAction=Runner->Ammo()==Size && Runner->Reserve()>=Size;
         }
@@ -76,9 +72,9 @@ if (Verb==TEXT("weaponTrial"))
         AmmoOf(Design)==AmmoBase+Calibre && Worn && Worn->Kind==WeaponBase+Design &&
         Worn->Rarity==LowestRarity(Design) && (!bEquip || Worn->Loaded==Size) &&
         FPryorsFieldProbeAccess::Keys(Controller).Contains(Worn->Id);
-    UE_LOG(LogTemp,Display,TEXT("WEAPON_TRIAL seq=%d phase=%s expected=%d ok=%d matches=%d row=%d menu=%d ")
+    UE_LOG(LogTemp,Display,TEXT("WEAPON_TRIAL seq=%d phase=%s expected=%d ok=%d matches=%d menu=%d ")
         TEXT("design=%d slot=%d kind=%d rank=%d capacity=%d ammo=%d reserve=%d shown=%d mesh=%s status=%s"),
-        Seq,*Phase,Design,int32(bTrialOk),Matches,Row,int32(Menu.bOpen),Runner->DesignIndex(),int32(Runner->bCompact),
+        Seq,*Phase,Design,int32(bTrialOk),Matches,int32(Menu.bOpen),Runner->DesignIndex(),int32(Runner->bCompact),
         Worn ? int32(Worn->Kind) : -1,Worn ? int32(Worn->Rarity) : -1,Runner->Capacity(),Runner->Ammo(),
         Runner->Reserve(),int32(bShown),*Mesh,*Menu.Status);
     State(Controller,*Runner,Seq,bTrialOk);

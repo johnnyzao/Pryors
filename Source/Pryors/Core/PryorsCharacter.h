@@ -98,6 +98,9 @@ public:
     FCollisionResponseContainer WalkingResponses;
     FVector LastClearPosition=FVector::ZeroVector;
     bool CanExitNoclip() const;
+    // Noclip leaves the body behind: the camera arm closes onto the eyes, and opens again on the way back.
+    float FlightArm=1.f;
+    FVector FlightFrom=FVector::ZeroVector;
     bool HasCase() const;
     float MarkerSeconds = 0;
     bool bLastCleared = false, bHeadMarker = false;
@@ -294,6 +297,7 @@ public:
     float BoxingPhase() const;
     bool BoxingCross() const { return BoxingStamp<0.; }
     friend struct FPryorsGuards;
+    friend struct FPryorsAdminMenu;
     friend class UPryorsBodyMesh;
     friend class APryorsCaveWalker;
     friend struct FPryorsDamageTest;

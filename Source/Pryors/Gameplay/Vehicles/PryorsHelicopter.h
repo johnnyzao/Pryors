@@ -19,6 +19,9 @@ public:
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     static APryorsHelicopter* Create(UWorld& World, FVector Ground, float Heading);
     bool Board(APryorsCharacter& Pilot);
+    bool Ridden() const { return Rider!=nullptr; }
+    // Sets it down somewhere else, for the admin editor. Only while nobody flies it.
+    void Stand(const FVector& Ground,float Heading);
 private:
     friend struct FPryorsFlightContactTest;
     UPROPERTY() TObjectPtr<UStaticMeshComponent> Body;

@@ -56,6 +56,9 @@ namespace PryorsFieldInventoryUI
     // card for the administrator menu. Imported by Tools/import_pouch_pictures.py from Assets/Equipment/Pouch/Icons2D.
     class UTexture2D* PouchPicture(int32 CardRarity=INDEX_NONE);
 
+    // Cutout of supplies, bags and vests (PryorsTrade), the one of the tiles.
+    class UTexture2D* TradePicture(int32 Id);
+
     struct FItem
     {
         int32 Id=0;

@@ -19,6 +19,17 @@ namespace PryorsFieldInventoryUI { struct FView; }
 UENUM()
 enum class EPryorsTestZonePractice : uint8 { Restart, ClearCars, Targets };
 
+// One object of the admin editor. Only its owner sees the list.
+USTRUCT()
+struct FPryorsAdminPlaced
+{
+    GENERATED_BODY()
+    UPROPERTY() TObjectPtr<AActor> Actor=nullptr;
+    UPROPERTY() FString Name;
+    // Height of the actor above the ground.
+    UPROPERTY() float Lift=0;
+};
+
 namespace PryorsConnection
 {
     inline constexpr TCHAR HostLost[]=TEXT("Connection lost");
@@ -341,6 +352,17 @@ public:
     UFUNCTION(Server,Reliable) void ServerAdminFlight(bool bFly);
     UFUNCTION(Server,Reliable) void ServerAdminItem(uint8 Kind,int32 Index,const FString& Path,const FString& Name,bool bGround);
     UFUNCTION(Server,Reliable) void ServerAdminClear();
+    // Editor. The server checks the reach and that the object belongs to this player's list.
+    UPROPERTY(Replicated) TArray<FPryorsAdminPlaced> AdminPlaced;
+    UFUNCTION(Server,Reliable) void ServerAdminPlace(uint8 Kind,int32 Index,const FString& Path,const FString& Name,FVector At,float Yaw);
+    UFUNCTION(Server,Reliable) void ServerAdminEdit(AActor* Actor,uint8 Action,FVector At,float Yaw);
+    UFUNCTION(Server,Unreliable) void ServerAdminDrag(AActor* Actor,FVector At,float Yaw);
+    // Exact keeps the place in the air. Otherwise the player lands on the ground below it.
+    UFUNCTION(Server,Reliable) void ServerAdminGo(FVector At,float Yaw,bool bExact);
+    // Step of the noclip, 0 to 4.
+    uint8 FlightSpeed=2;
+    void SetFlightSpeed(int32 Step);
+    UFUNCTION(Server,Reliable) void ServerAdminSpeed(uint8 Step);
     UFUNCTION(Client,Reliable) void ClientAdminStatus(const FString& Status,int32 Spawned);
     // Purchases at the TestZone desks of a shared room run on the server.
     UFUNCTION(Server,Reliable) void ServerTestZoneEquip(int32 Design,int32 Rarity,int32 Level);

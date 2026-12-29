@@ -581,7 +581,7 @@ void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsChar
     for (TActorIterator<APryorsCharacter> It(World);It;++It)
     {
         APryorsCharacter* Other=*It;
-        if (Other==&Self || Other->bInLocker || Other->Out() || Other->Ride) continue;
+        if (Other==&Self || Other->bInLocker || Other->Out() || Other->Ride || Other->IsHidden()) continue;
         if (InBush(*Other))
         {
             // Drop the lingering name and cached sight immediately, even under the crosshair.

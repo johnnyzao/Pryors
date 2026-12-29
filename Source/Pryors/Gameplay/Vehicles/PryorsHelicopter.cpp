@@ -75,6 +75,14 @@ APryorsHelicopter* APryorsHelicopter::Create(UWorld& World,FVector Ground,float 
     return H;
 }
 
+void APryorsHelicopter::Stand(const FVector& Ground,float Heading)
+{
+    if (Rider) return;
+    SetActorLocationAndRotation(Ground+FVector(0,0,CentreHeight+2),FRotator(0,Heading,0),false,nullptr,ETeleportType::TeleportPhysics);
+    Flight.Heading=Heading;
+    Flight.Grounded=false;
+}
+
 bool APryorsHelicopter::Board(APryorsCharacter& Pilot)
 {
     auto* PC=Cast<APlayerController>(Pilot.GetController());

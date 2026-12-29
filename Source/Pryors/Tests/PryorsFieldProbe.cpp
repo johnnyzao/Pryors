@@ -1223,15 +1223,9 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
-        Menu.Tab=FPryorsAdminMenu::Gear;
-        Menu.Query.Reset();
-        Menu.Filter();
-        TArray<int32> Ammo;
-        for (int32 I=0;I<Menu.Visible.Num();++I)
-            if (Menu.Items[Menu.Visible[I]].Kind==FPryorsAdminMenu::AmmoStack) Ammo.Add(I);
-        bOk=Ammo.Num()==PryorsFieldGrid::AmmoCount;
-        if (bOk) Menu.Row=Ammo[0];
         Menu.SetOpen(Controller,true);
+        // One row holds every calibre.
+        bOk=Menu.Find(FPryorsAdminMenu::AmmoStack,0) && Menu.Current()->Entries.Num()==PryorsFieldGrid::AmmoCount;
     }
     else if (Verb==TEXT("pouch") && Parts.Num()==2 && Controller.FieldReady() && !Controller.FieldOpen())
     {
@@ -1775,14 +1769,11 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
-        Menu.Tab=FPryorsAdminMenu::Gear;
         const bool bPlate=Verb==TEXT("armorplatemenu");
         const auto Item=bPlate ? PryorsTrade::Plate : PryorsTrade::RepairKit;
-        Menu.Query=PryorsTrade::ItemName(Item);
-        Menu.Filter();
         Menu.SetOpen(Controller,true);
         UTexture* Card=nullptr;
-        bOk=Menu.Visible.Num()==1 &&
+        bOk=Menu.Find(FPryorsAdminMenu::TradeItem,Item) && FPryorsAdminMenu::Picture(*Menu.Current()->Entry()) &&
             PryorsStudio::Photo(PryorsStudio::Gear(Item),Card)==PryorsStudio::EState::Ready &&
             Card && Card->GetFName()==(bPlate ? TEXT("T_Supply_ArmorPlate_Card") : TEXT("T_Supply_RepairKit_Card"));
     }
@@ -1806,21 +1797,16 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
-        Menu.Tab=FPryorsAdminMenu::Gear;
-        Menu.Query=TEXT("pouch");
-        Menu.Filter();
         Menu.SetOpen(Controller,true);
-        bOk=Menu.Visible.Num()==PryorsFieldGrid::PouchCount;
+        bOk=Menu.Find(FPryorsAdminMenu::PouchItem,0) && Menu.Current()->Entries.Num()==PryorsFieldGrid::PouchCount;
     }
     else if (Verb==TEXT("cashmenu") && Parts.Num()==2 && !Controller.FieldOpen())
     {
         auto& Menu=Controller.AdminMenu();
         Menu.RefreshCatalog();
-        Menu.Tab=FPryorsAdminMenu::Gear;
-        Menu.Query=TEXT("cash");
-        Menu.Filter();
         Menu.SetOpen(Controller,true);
-        bOk=Menu.Visible.Num()==4;
+        const auto* Note=Menu.Items.FindByPredicate([](const FPryorsAdminMenu::FEntry& Item) { return Item.Kind==FPryorsAdminMenu::CashStack; });
+        bOk=Note && Menu.Find(Note->Kind,Note->Index) && Menu.Current()->Entries.Num()==4;
     }
     else if (Verb==TEXT("health") && Parts.Num()==3)
     {

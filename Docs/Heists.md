@@ -77,7 +77,7 @@ At the police station, the evidence box starts with a bag and diamonds. Three ce
 
 ## Administrator commands
 
-Open **K → Tests → Heists**. In **Loot**, add loot and tools with the field backpack active or read the warehouse code. **Interiors** creates pieces. In **Sites**, choose **Restock site**, **Trigger alarm** or **Stop alarm**. **Missions** respects the profile and **Events** replaces the current event. Actions on sites require them to exist in the session's world. This description follows the code in [PryorsHeistAdmin.cpp](../Source/Pryors/UI/PryorsHeistAdmin.cpp) and awaits validation in the engine.
+Open **K**. In **Loot**, add loot and tools with the field backpack active or read the warehouse code. **World → Interiors** places pieces. In **World → Sites**, choose with left and right **Restock site**, **Trigger alarm** or **Stop alarm**. **Missions** respects the profile and **City events** replaces the current event. Actions on sites require them to exist in the session's world. This description follows the code in [PryorsHeistAdmin.cpp](../Source/Pryors/UI/PryorsHeistAdmin.cpp) and awaits validation in the engine.
 
 In administrator mode, `APryorsHouse::AdminCommand` accepts 0 to restock, 1 to trigger and 2 to stop an alarm on IDs 0–36. Manual restock refuses an opening in progress or a site protected by an event. An administrative alarm has no offender eligible for a reward.
 

@@ -208,6 +208,8 @@ public:
     bool SelectFleetCar(int32 Variant);
     const TCHAR* FleetName() const;
     static const TCHAR* FleetName(int32 Variant);
+    // What kind of car it is, in words.
+    static const TCHAR* FleetClass(int32 Variant);
     static constexpr int32 FirstGarageCar=7, LastGarageCar=18, LamboVariant=7;
     static constexpr int32 AurochVariant=10, TartanVariant=11, SternVariant=12, NightlineVariant=13, KoukiVariant=14, SopraVariant=15, RennardVariant=16, ProxityVariant=17, IronhornVariant=18;
     // What a new car is until someone picks another model.

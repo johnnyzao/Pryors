@@ -1,4 +1,5 @@
 #include "PryorsCharacter.h"
+#include "PryorsInkBody.h"
 #include "PryorsArena.h"
 #include "PryorsLootReveal.h"
 #include "PryorsBlockShop.h"
@@ -825,12 +826,16 @@ void APryorsCharacter::OnMovementModeChanged(EMovementMode PreviousMode,uint8 Pr
         LastClearPosition=GetActorLocation();
         WalkingResponses=Capsule->GetCollisionResponseToChannels();
         Capsule->SetCollisionResponseToAllChannels(ECR_Ignore);
+        FlightFrom=GetActorLocation();
+        FlightArm=1.f;
+        APryorsInkBody::Play(*this,true);
     }
     else if (PreviousMode==MOVE_Flying && !GetCharacterMovement()->IsFlying())
     {
         Capsule->SetCollisionResponseToChannels(WalkingResponses);
         // Resets and knocks also end the flight, without going through the admin toggle.
         GetCharacterMovement()->MaxAcceleration=GetDefault<APryorsCharacter>(GetClass())->GetCharacterMovement()->MaxAcceleration;
+        APryorsInkBody::Play(*this,false);
     }
 }
 

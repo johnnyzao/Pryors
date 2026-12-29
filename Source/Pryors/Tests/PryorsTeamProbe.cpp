@@ -559,11 +559,7 @@ void APryorsPlayerController::Probe()
                 {
                     auto& Panel=AdminMenu();
                     Panel.SetOpen(*this,true);
-                    Panel.Tab=FPryorsAdminMenu::Testing;
-                    Panel.Filter();
-                    const int32 Action=Arg==TEXT("restart") ? 3 : 4;
-                    Panel.Row=Panel.Visible.IndexOfByPredicate([&](int32 Id){return Panel.Items[Id].Kind==FPryorsAdminMenu::TestAction && Panel.Items[Id].Index==Action;});
-                    if (Panel.Row!=INDEX_NONE) Panel.Input(*this,EKeys::Enter);
+                    if (Panel.Find(FPryorsAdminMenu::TestAction,Arg==TEXT("restart") ? 3 : 4)) Panel.Input(*this,EKeys::Enter,IE_Pressed);
                 }
                 else if (Arg.StartsWith(TEXT("key "))) Tap(FKey(FName(*Arg.Mid(4))));
             }
@@ -919,7 +915,7 @@ void APryorsPlayerController::Probe()
         if (Verb==TEXT("shotui")) FScreenshotRequest::RequestScreenshot(ProbePath+TEXT(".png"),true,false);
         if (Verb==TEXT("photos") && Admin)
             for (const auto& Item:Admin->Items)
-                UE_LOG(LogTemp,Display,TEXT("PRYORS_PHOTO item %d %s %s"),int32(Item.Category),*FPryorsAdminMenu::PhotoKey(Item),*Item.Name);
+                UE_LOG(LogTemp,Display,TEXT("PRYORS_PHOTO item %d %s %s"),int32(Item.Category),*GetPathNameSafe(FPryorsAdminMenu::Picture(Item)),*Item.Name);
         if (Verb==TEXT("quit")) ConsoleCommand(TEXT("quit"));
         if (Verb==TEXT("arcpass") && HasAuthority() && GS->Block && GS->Block->Shop.bLab &&
             FParse::Param(FCommandLine::Get(),TEXT("PryorsArcProbe")) && (Arg==TEXT("7") || Arg==TEXT("8")))

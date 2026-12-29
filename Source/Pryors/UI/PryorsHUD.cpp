@@ -431,11 +431,8 @@ void APryorsHUD::DrawHUD()
         DrawDamageFeedback(*Canvas,Scale,Now-P->HurtAt);
         return;
     }
-    if (Menu && Menu->Admin && Menu->Admin->bOpen)
-    {
-        PryorsStore::Show(*Menu);
-        return;
-    }
+    // Noclip and the open menu take the screen. The world stays live behind them.
+    if (Menu && Menu->Admin && Menu->AdminMode() && !Menu->SettingsOpen() && Menu->Admin->Draw(*this,*Canvas,*Menu)) return;
     if (Menu && Menu->bCashNear && !Menu->CashAmount && !bMenu)
     {
         const FVector Table=Menu->CashDesk->GetActorLocation();

@@ -101,16 +101,18 @@ struct FPryorsSCProbe
             {
                 Key(EKeys::K);
                 Check(Admin.bOpen,TEXT("K"));
-                for (int32 I=0;I<FPryorsAdminMenu::CategoryCount && Admin.Tab!=FPryorsAdminMenu::Economy;++I) Key(EKeys::Tab);
-                Check(Admin.Tab==FPryorsAdminMenu::Economy && Admin.Visible.Num()>=22,TEXT("economy"));
+                for (int32 I=0;I<12 && Admin.Title()!=TEXT("Economy");++I) Key(EKeys::Tab);
+                int32 Actions=0;
+                for (const auto& Item : Admin.Items) Actions+=Item.Kind==FPryorsAdminMenu::LocalEconomy;
+                Check(Admin.Title()==TEXT("Economy") && Actions>=22,TEXT("economy"));
             }
             if (Step==2) Shot(TEXT("admin"));
             if (Step==3)
             {
-                Admin.Row=2;
+                Check(Admin.Find(FPryorsAdminMenu::LocalEconomy,PryorsAdminEconomy::Grant),TEXT("grant row"));
                 Key(EKeys::Enter);
                 Check(Wallet.Balance()==500,TEXT("admin grant"));
-                Admin.Row=0;
+                Check(Admin.Find(FPryorsAdminMenu::LocalEconomy,PryorsAdminEconomy::Shop),TEXT("store row"));
                 Key(EKeys::Enter);
                 Check(PryorsPremiumStore::IsOpen(),TEXT("admin store"));
             }

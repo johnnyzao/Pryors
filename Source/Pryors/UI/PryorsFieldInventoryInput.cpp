@@ -1979,3 +1979,5 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     else if (FieldSelected && Target.Cell>=0) ServerFieldMove(FieldRequest,FieldSelected,Zone(Target.Zone),Target.Cell);
     return true;
 }
+
+UTexture2D* PryorsFieldInventoryUI::TradePicture(int32 Id) { return Icon(uint8(Id),0); }

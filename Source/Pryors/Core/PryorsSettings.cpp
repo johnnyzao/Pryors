@@ -928,13 +928,10 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 }
             }
         }
-        if (Admin && Admin->bOpen)
+        // The world stays live behind the admin menu: what it does not use goes on to the game.
+        if (Admin && AdminMode() && !Trading() && !bSettingsOpen && !bMapOpen && !FieldOpen() && Admin->Input(*this,Key,Args.Event))
         {
-            if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && (Key==EKeys::Down || Key==EKeys::Up || Key==EKeys::Left || Key==EKeys::Right)))
-            {
-                MenuKeys.Add(Key);
-                Admin->Input(*this,Key);
-            }
+            if (Args.Event!=IE_Repeat && Key!=EKeys::MouseScrollUp && Key!=EKeys::MouseScrollDown) MenuKeys.Add(Key);
             return true;
         }
         if (auto* Home=GetWorld()->GetAuthGameMode<APryorsHomeMode>())

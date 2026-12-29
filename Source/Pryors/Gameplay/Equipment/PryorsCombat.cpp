@@ -744,6 +744,10 @@ void APryorsCharacter::CalcCamera(float Dt,FMinimalViewInfo& View)
         const FRotator Look=GetBaseAimRotation();
         View.Rotation=Look;
         View.Location=ShoulderCamera(Eye,Look,Aim,Shoulder.Side());
+        if (GetCharacterMovement()->IsFlying())
+            FlightArm=FMath::Min(FlightArm,1.f-FMath::Clamp(float(FVector::Dist(FlightFrom,GetActorLocation())/300.),0.f,1.f));
+        else FlightArm=FMath::Min(1.f,FlightArm+Dt/.35f);
+        if (FlightArm<1.f) View.Location=FMath::Lerp(Eye,View.Location,double(FMath::SmoothStep(0.f,1.f,FlightArm)));
         SetOwnBodyHidden(bScoped);
         View.FOV=bScoped ? FMath::Lerp(45.f,ScopeCurrentFov,PryorsPerspective::ScopeBlend(Aim)) : BaseFov-9.f*Aim;
         if (Swimming())

@@ -12,6 +12,7 @@
 #include "PryorsAlphaNet.h"
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
+#include "Components/CapsuleComponent.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsNotice.h"
 #include "PryorsSettings.h"
@@ -126,15 +127,33 @@ FPryorsAdminMenu& APryorsPlayerController::AdminMenu()
     return *Admin;
 }
 
+static float FlightCm(uint8 Step)
+{
+    constexpr float Cm[]={500,2000,6000,13000,25000};
+    return Cm[FMath::Min<int32>(Step,UE_ARRAY_COUNT(Cm)-1)];
+}
+
+void APryorsPlayerController::SetFlightSpeed(int32 Step)
+{
+    FlightSpeed=uint8(FMath::Clamp(Step,0,4));
+    if (const auto* Runner=Cast<APryorsCharacter>(GetPawn())) Runner->GetCharacterMovement()->MaxFlySpeed=FlightCm(FlightSpeed);
+    if (!HasAuthority()) ServerAdminSpeed(FlightSpeed);
+}
+
+void APryorsPlayerController::ServerAdminSpeed_Implementation(uint8 Step)
+{
+    if (AdminMode()) SetFlightSpeed(Step);
+}
+
 void APryorsPlayerController::ApplyAdminFlight(APryorsCharacter& Runner,bool bFly)
 {
     auto* Move=Runner.GetCharacterMovement();
     if (!Move || bFly==Move->IsFlying()) return;
     Move->StopMovementImmediately();
     if (bFly) FlightWalkAcceleration=Move->MaxAcceleration;
-    Move->MaxFlySpeed=10800.f;
-    Move->BrakingDecelerationFlying=48000.f;
-    if (bFly) Move->MaxAcceleration=40000.f;
+    Move->MaxFlySpeed=FlightCm(FlightSpeed);
+    Move->BrakingDecelerationFlying=240000.f;
+    if (bFly) Move->MaxAcceleration=95000.f;
     else if (!bFly && FlightWalkAcceleration>0.f) Move->MaxAcceleration=FlightWalkAcceleration;
     if (!bFly && !Runner.CanExitNoclip())
         Runner.SetActorLocation(Runner.LastClearPosition,false,nullptr,ETeleportType::TeleportPhysics);
@@ -172,6 +191,65 @@ void APryorsPlayerController::ServerAdminItem_Implementation(uint8 Kind,int32 In
     auto& Menu=AdminMenu();
     Menu.Apply(*this,*Runner,Entry,bGround);
     ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void APryorsPlayerController::ServerAdminPlace_Implementation(uint8 Kind,int32 Index,const FString& Path,const FString& Name,FVector At,float Yaw)
+{
+    const APawn* Runner=GetPawn();
+    FPryorsAdminMenu::FEntry Entry;
+    Entry.Kind=FPryorsAdminMenu::EKind(Kind);
+    Entry.Index=Index;
+    Entry.AssetPath=Path;
+    Entry.Name=Name.Left(80);
+    if (!AdminMode() || !Runner || At.ContainsNaN() || !FMath::IsFinite(Yaw) || Kind>FPryorsAdminMenu::Helicopter ||
+        !FPryorsAdminMenu::Placeable(Entry) || FVector::Dist(At,Runner->GetActorLocation())>8000) return;
+    auto& Menu=AdminMenu();
+    Menu.Place(*this,Entry,At,Yaw);
+    ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void APryorsPlayerController::ServerAdminEdit_Implementation(AActor* Actor,uint8 Action,FVector At,float Yaw)
+{
+    const APawn* Runner=GetPawn();
+    if (!AdminMode() || !Runner || !Actor || At.ContainsNaN() || !FMath::IsFinite(Yaw)) return;
+    // Only taking an object away works from afar, from the list of placed ones.
+    if (Action!=FPryorsAdminMenu::Remove && FVector::Dist(At,Runner->GetActorLocation())>8000) return;
+    auto& Menu=AdminMenu();
+    Menu.Status.Reset();
+    Menu.Edit(*this,Actor,Action,At,Yaw);
+    if (!Menu.Status.IsEmpty()) ClientAdminStatus(Menu.Status,Menu.SpawnedCount());
+}
+
+void APryorsPlayerController::ServerAdminDrag_Implementation(AActor* Actor,FVector At,float Yaw)
+{
+    ServerAdminEdit_Implementation(Actor,FPryorsAdminMenu::Move,At,Yaw);
+}
+
+void APryorsPlayerController::ServerAdminGo_Implementation(FVector At,float Yaw,bool bExact)
+{
+    auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    if (!AdminMode() || !Runner || Runner->Ride || Runner->Out() || At.ContainsNaN() || !FMath::IsFinite(Yaw)) return;
+    const bool bFly=Runner->GetCharacterMovement()->IsFlying();
+    if (bExact && !bFly) return;
+    if (!bExact)
+    {
+        FHitResult Hit;
+        if (!GetWorld()->LineTraceSingleByChannel(Hit,At,At-FVector(0,0,60000),ECC_WorldStatic,
+            FCollisionQueryParams(SCENE_QUERY_STAT(PryorsAdminGo),false,Runner)))
+        {
+            ClientAdminStatus(TEXT("No ground there"),AdminMenu().SpawnedCount());
+            return;
+        }
+        At=Hit.ImpactPoint+FVector(0,0,bFly ? 300 : Runner->GetCapsuleComponent()->GetScaledCapsuleHalfHeight()+4);
+    }
+    Runner->GetCharacterMovement()->StopMovementImmediately();
+    if (!Runner->TeleportTo(At,FRotator(0,Yaw,0),false,bFly))
+    {
+        ClientAdminStatus(TEXT("No room here"),AdminMenu().SpawnedCount());
+        return;
+    }
+    Runner->ForceNetUpdate();
+    if (!bExact) ClientSetRotation(FRotator(0,Yaw,0));
 }
 
 void APryorsPlayerController::ServerAdminClear_Implementation()

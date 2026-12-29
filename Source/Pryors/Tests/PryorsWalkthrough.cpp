@@ -947,10 +947,7 @@ namespace PryorsWalkthrough
                 {
                     Tap(EKeys::K);
                     if (!Panel.bOpen) return false;
-                    Panel.Tab=FPryorsAdminMenu::Testing;
-                    Panel.Filter();
-                    Panel.Row=Panel.Visible.IndexOfByPredicate([&](int32 Id){return Panel.Items[Id].Kind==FPryorsAdminMenu::TestAction && Panel.Items[Id].Index==Action;});
-                    if (Panel.Row==INDEX_NONE) return false;
+                    if (!Panel.Find(FPryorsAdminMenu::TestAction,Action)) return false;
                     Tap(EKeys::Enter);
                     return !Panel.bOpen;
                 };
