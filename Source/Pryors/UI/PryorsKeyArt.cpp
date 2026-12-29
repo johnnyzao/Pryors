@@ -31,7 +31,12 @@ namespace PryorsKeyArt
         W=FMath::Max(W,H);
         TArray<FSlice,TInlineAllocator<4>> Out;
         Out.Add({X-Pad*K,Top,End*K,High*K,Part(From,0,End,High)});
-        if (W-H>.01f) Out.Add({X+H*.5f,Top,W-H,High*K,Part(From+End,0,KeyHigh,High)});
+        if (W-H>.01f)
+        {
+            // A narrow centre must not minify the whole strip into a coarse atlas mip.
+            const float SampleWidth=FMath::Min(KeyHigh,(W-H)/K);
+            Out.Add({X+H*.5f,Top,W-H,High*K,Part(From+End,0,SampleWidth,High)});
+        }
         Out.Add({X+W-H*.5f,Top,End*K,High*K,Part(From+End+KeyHigh,0,End,High)});
         if (bHeld)
         {
