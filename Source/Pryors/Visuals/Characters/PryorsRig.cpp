@@ -840,7 +840,12 @@ void APryorsCharacter::UpdateRig(float Dt)
         // the support hand reaches for the firing grip after a long frame.
         const bool bStrideOnly=bGun && OnFootNow() && !Gesture.Active() && Action<2 &&
             PreviousPose==BasePose+1-Action;
-        if (!bStrideOnly && PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
+        // The gesture drives the arm through the whole draw and holster, and the clip underneath does not show. Blending
+        // from the last pose held the arm still in the middle of the movement and then drew it a second time.
+        const bool bGestureOnly=bWorldGesture && Gesture.Initialized && (Gesture.Moving || Gesture.Rise<1.) &&
+            !bSupplyShown && Unlock.Start<0. && !PryorsHackGesture::Busy(*this) &&
+            (PreviousPose<4 ? PreviousPose!=2 : PreviousPose>=8) && (Action==3 || PreviousPose==3 || (Carry && Gesture.bAway));
+        if (!bStrideOnly && !bGestureOnly && PreviousPose>=0 && (PreviousPose<8 || Pose<8) && !Throw.Active())
             CastChecked<UPryorsBodyMesh>(GetMesh())->BeginPoseBlend(PreviousPose%4==2 && PreviousPose<8 ? .22 : .16);
         OuterProp->SetVisibility(!Carry,true);
         if (Local && bGun && Action==2)

@@ -22,7 +22,7 @@ namespace PryorsGesture10
         const double Fast=FMath::Clamp(State.Fast.Step(FMath::SmoothStep(140.,228.,Speed),Dt),0.,1.);
         const double Clock=FMath::Clamp(State.RunClock.Step(bRunClock ? 1. : 0.,Dt),0.,1.);
         // Hand over to the live posture after waist contact, in either direction.
-        const double Weight=State.Weight()*(1.-FMath::SmoothStep(7.,15.,Stage))*Left;
+        const double Weight=State.Weight()*(1.-State.KeysOut(Stage))*Left;
         if (Weight<=0.) return;
         const int32 Arm=Ref.FindBoneIndex(TEXT("upperarm_r"));
         TArray<FTransform,TInlineAllocator<128>> Parts;
@@ -74,7 +74,7 @@ namespace PryorsGesture10
         for (int32 I=0;I<4;++I)
             if (Arm[I]<=Root || !Ref.BoneIsChildOf(Arm[I],I ? Arm[I-1] : Root)) return;
         const bool bSmall=WeaponDesigns::IsPistol(State.Kept);
-        const double Stage=FMath::Clamp(State.Sample(),6.,7.);
+        const double Lift=State.Lift();
         const auto& Key=Keys[bSmall ? 1 : 0][0];
         const auto Turn=[&](int32 Bone,const FQuat& Fallback)
         {
@@ -87,7 +87,7 @@ namespace PryorsGesture10
                     const int16* Q=&Key[S][4*T];
                     return FQuat(Q[0]/32767.,Q[1]/32767.,Q[2]/32767.,Q[3]/32767.).GetNormalized();
                 };
-                return FQuat::Slerp(Read(6),Read(7),Stage-6.).GetNormalized();
+                return FQuat::Slerp(Read(6),Read(7),Lift).GetNormalized();
             }
             return Fallback;
         };
@@ -105,8 +105,9 @@ namespace PryorsGesture10
             Still=Part*Still;
             if (J==Arm[2]) Elbow=Still.GetLocation();
         }
-        // The sprint leans the barrel towards the rising thigh: a long gun is held a little further out.
-        const double Lean=bSmall ? 0. : FMath::SmoothStep(300.,480.,Speed);
+        // The rising thigh comes up to the barrel, of a long gun in the sprint and of a pistol in the run: both are held
+        // a little further out.
+        const double Lean=bSmall ? FMath::SmoothStep(140.,228.,Speed) : FMath::SmoothStep(300.,480.,Speed);
         const FVector Goal=Still.GetLocation()+FVector(-4.,2.,3.)*Lean;
         Elbow+=FVector(-4.,0.,-8.)*Lean;
         // The same arm on the chest of the stride, bent to reach that place.

@@ -49,6 +49,8 @@ struct FPryorsGesture10
     int32 Kept=INDEX_NONE;
     // Away: putting the weapon away or without one. Bare: the legs and torso still run as with empty hands.
     bool bAway=false, bBare=false;
+    // The weapon in the hand changed on this tick, at the holster.
+    bool bSwapped=false;
     static double Smooth(double T)
     {
         T=FMath::Clamp(T,0.,1.);
@@ -56,8 +58,36 @@ struct FPryorsGesture10
     }
     double Hold() const { return Initialized ? Smooth(Hip) : 1.; }
     double Raised() const { return Initialized ? Smooth(Rise) : 1.; }
+    // From the grip at the holster (0) to clear of it (1). Rise lifts the weapon too, so both are one movement:
+    // lifted by the clock it came out, slowed down and was raised a second time.
+    double Lift() const { return Smooth(Rise/.6); }
     // The fingers of the weapon hand are closed on the grip before the model shows, at 36%, and open after it is gone.
     double Closed() const { return !Initialized ? 1. : Model==INDEX_NONE ? 0. : FMath::SmoothStep(.1,.34,Time/Gesture()); }
+    // A draw or a holster ends the way it started. Pace is how much of the sprint it began with (1) or of the slower
+    // strides (0), kept until the arm is done: changing between the two halfway sent the weapon back and out again.
+    double Pace=0.;
+    bool bPaced=false;
+    bool Settled() const { return !Initialized || (!Active() && (Rise>=1. || (Rise<=0. && Hip<=0.))); }
+    void HoldPace(double Sprint)
+    {
+        if (Settled()) bPaced=false;
+        else if (!bPaced) { bPaced=true; Pace=Sprint; }
+    }
+    double PaceOf(double Sprint) const { return bPaced ? Pace : Sprint; }
+    // In the sprint the hold of the stride takes the arm from the keys while it still moves, so both are one movement.
+    // A pistol hangs beside the hip and gets there sooner.
+    double Takeover() const
+    {
+        if (!Active()) return 1.;
+        if (Model==INDEX_NONE) return 0.;
+        const double X=Time/Gesture();
+        return Small() ? Smooth((X-.3)/.55) : Smooth((X-.56)/.44);
+    }
+    // Where the keys have left the arm to that hold, on the scale of Sample.
+    double KeysOut(double Stage) const
+    {
+        return FMath::Lerp(FMath::SmoothStep(7.,15.,Stage),FMath::SmoothStep(6.,Small() ? 12. : 13.5,Stage),bPaced ? Pace : 0.);
+    }
     double EntryFrom=0.;
     double Weight() const
     {
@@ -75,10 +105,13 @@ struct FPryorsGesture10
         const double Length=Gesture();
         const bool bPast=Model!=INDEX_NONE && Time>=Length*.36;
         bAway=Target==INDEX_NONE;
+        bSwapped=Model!=INDEX_NONE && Kept!=INDEX_NONE && Model!=Kept;
         if (Model!=INDEX_NONE) Kept=Model;
-        if (bAway || (bBare && Time>=Length)) bBare=bAway;
+        // The legs and the torso change halfway, under the movement of the arm. At either end they moved the weapon alone.
+        if (bAway ? Model==INDEX_NONE || Time<=Length*.5 : bBare && Time>=Length*.5) bBare=bAway;
         Rise=FMath::Clamp(Rise+(Model==Target && bPast ? Dt/.6 : -Dt/(.72*Length)),0.,1.);
-        Hip=FMath::Clamp(Hip+(!bAway || bPast ? Dt/(.45*Length) : -Dt/.5),0.,1.);
+        // The hand is at the holster when the weapon shows.
+        Hip=FMath::Clamp(Hip+(!bAway || bPast ? Dt/(.36*Length) : -Dt/.5),0.,1.);
         if (Moving && !bWasMoving) { Entry=0.; EntryFrom=Before; }
         else Entry+=Dt;
     }

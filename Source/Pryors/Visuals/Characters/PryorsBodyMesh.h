@@ -115,7 +115,8 @@ public:
     bool bRavenHands=false;
     // A weapon is out, or on its way in or out of the hands.
     bool ShowsWeapon() const { return ShootClip.IsValid(); }
-    bool Sprinting() const { return CarrySprint>=.5f; }
+    // How much of the arms the sprint has, 0 to 1.
+    double SprintShare() const { return FMath::SmoothStep(0.,1.,double(CarrySprint)); }
     // A weapon is ready in the hands, outside a reload or a draw clip.
     bool bPalmsReady=false;
     // How far the firing arm is into its straighter wrist behind the sights. The model keeps its own place meanwhile.

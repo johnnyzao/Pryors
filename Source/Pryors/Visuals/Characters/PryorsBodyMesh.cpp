@@ -2795,9 +2795,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         }
         float HoldWeight=Posture;
         // Walking and running, the draw and the holster move the arms alone. Moving is the share of every stride and Paced
-        // the share of those two: the sprint keeps the whole gesture and its own hold.
+        // the share of those two: the sprint keeps the whole gesture and its own hold. A draw keeps
+        // the share it started with, also when the sprint begins or ends in the middle of it.
         const double Moving=bSampled ? Motion.Carry() : 0.;
-        const double Dash=FMath::SmoothStep(0.,1.,double(CarrySprint)), Paced=Moving*(1.-Dash);
+        const double Dash=FMath::SmoothStep(0.,1.,double(CarrySprint)), DrawDash=HandGesture.PaceOf(Dash), Paced=Moving*(1.-DrawDash);
         const double Lowered=1.-FMath::SmoothStep(0.,1.,double(ShootWeight));
         const double Raised=HandGesture.Raised();
         if (HandGesture.Active() && bOutside && !Runner->HandsTaken() && !Runner->HasCase())
@@ -2805,7 +2806,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             const double Speed=Runner->GetVelocity().Size2D();
             PryorsGesture10::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),HandGesture,Speed,
                 GetPosition()/.6,RunPhase,Speed>=188. && RunWeight>.1f,GetWorld() ? GetWorld()->GetDeltaSeconds() : 0.,
-                1.-Paced,FMath::Lerp(double(CrouchUpper),1.,Dash));
+                1.-Paced,FMath::Lerp(double(CrouchUpper),1.,DrawDash));
             HoldWeight=float(FMath::SmoothStep(6.,14.,HandGesture.Sample()))*
                 (1.f-CrouchUpper);
         }
@@ -2824,9 +2825,9 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             ? FMath::SmoothStep(.1,.32,HandGesture.Time/HandGesture.Gesture())*(1.-FMath::SmoothStep(0.,1.,double(UpLinear))*UpGesture)*(1.-Moving) : 0.;
         // The hold of the stride leaves for the holster and comes back on the gesture's own ramp.
         const double StrideHold=ShootClip.Get() && !Runner->HandsTaken() && !Runner->HasCase() ?
-            FMath::Lerp(FMath::SmoothStep(0.,1.,double(StrideUp))*(LowCarry ? 1. : 1.-CrouchUpper)*Raised,UpHold*UpGesture,Dash) : 0.;
+            FMath::Lerp(FMath::SmoothStep(0.,1.,double(StrideUp))*(LowCarry ? 1. : 1.-CrouchUpper)*Raised,UpHold*HandGesture.Takeover(),DrawDash) : 0.;
         // The sprint keeps its clearance for as long as the weapon shows, through the draw and the holster too.
-        const double Gripped=ShootClip.Get() && !Runner->HandsTaken() && !Runner->HasCase() ? Dash*HandGesture.Closed()*Lowered : 0.;
+        const double Gripped=ShootClip.Get() && !Runner->HandsTaken() && !Runner->HasCase() ? DrawDash*HandGesture.Closed()*Lowered : 0.;
         if (UpHold*UpGesture>.001 || StrideHold*Moving>.001 || (Raised<1. && HandGesture.Hold()*Paced>.001) ||
             Gripped*Moving>.001 || Clear>.001)
         {
@@ -4290,14 +4291,16 @@ void APryorsCharacter::UpdateLowPose(float Dt)
     const bool bWaiting=HandsTaken() && !bHolstered && !Utility && !HasCase();
     // Drawing and putting away at a walk or a run, the arms go through the gesture and the legs and torso change once.
     // In the sprint they change with the weapon: once it is out of sight the empty hand goes straight back to its swing.
-    const auto& Draw=Body->HandGesture;
+    auto& Draw=Body->HandGesture;
+    Draw.HoldPace(Body->SprintShare());
     const auto Class=[](int32 Design){ return Design==INDEX_NONE ? 0 : WeaponDesigns::IsPistol(Design) ? 2 : 1; };
     const bool bDrawing=bArmed && Draw.Initialized;
-    const int32 Hands=!bArmed || (bDrawing && Draw.bBare && (!Body->Sprinting() || (Draw.bAway && !Draw.Visible()))) ? 0 : Class(DesignIndex());
+    const int32 Hands=!bArmed || (bDrawing && Draw.bBare && (Draw.Pace<.5 || (Draw.bAway && !Draw.Visible()))) ? 0 : Class(DesignIndex());
+    // A weapon that has just taken the place of another at the holster starts from its own hold, not from the other's.
     const int32 Carried=bWaiting ? Class(DesignIndex()) : !bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
     Body->Motion.Update(*this,Dt,
         {Facing,Body->IsStrafing(),Body->HandMirror()>.5f && !Body->bMotionFree,Body->bMotionFree,
-        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || Draw.Rise>0.),!Draw.Visible()});
+        Body->bRavenHands ? 0 : 1,Hands,Carried,!bWaiting && (!bDrawing || (Draw.Rise>0. && !Draw.bSwapped)),!Draw.Visible()});
     Body->UpdateDown(*this,bGrounded ? Local : FVector::ZeroVector,Dt);
     Body->UpdateLocomotion(bIsCrouched,Speed,StrideYaw,bGrounded ? Local : FVector::ZeroVector,Dt);
 }
