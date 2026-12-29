@@ -1,0 +1,16 @@
+{
+  "Cream": "/Game/Pryors/Environments/PortoC2/M_C2_Cream",
+  "Limestone": "/Game/Pryors/Environments/PurpleJeweller/Building/M_PJ_Limestone",
+  "Granite": "/Game/Pryors/Art/Town/PortoV3/M_PortoGranite",
+  "Paving": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFloor",
+  "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+  "Slate": "/Game/Pryors/Art/Palette/M_slate",
+  "Glass": "/Game/Pryors/Art/Arrival/MI_glass_dark",
+  "Canopy": "/Game/Pryors/Environments/Interiors/M_ShopGlass",
+  "Timber": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_wood",
+  "Tile": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCeramic",
+  "Red": "/Game/Pryors/Art/Palette/M_red",
+  "Green": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketLeaf",
+  "Orange": "/Game/Pryors/Equipment/MedicKit/M_Kit_orange",
+  "Brass": "/Game/Pryors/Environments/PortoC2/M_C2_Brass"
+}
