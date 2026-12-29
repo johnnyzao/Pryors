@@ -1191,12 +1191,13 @@ void UHeistMissions::Update()
             return;
         }
         if (!Run->Members.ContainsByPredicate([](const auto& M){return M.bLastDisplay;})) { Finish(Lost); return; }
-        if (Member->bLastDisplay && Body->OnFootNow() && Glass.Escaped(Now(),FMath::Abs(Aisle)>540.))
+        const bool bGallery=PryorsMaps::IsTwin(GetWorld());
+        if (Member->bLastDisplay && Body->OnFootNow() && Glass.Escaped(Now(),FMath::Abs(Aisle)>(bGallery ? 1290. : 540.)))
         {
             Finish();
             return;
         }
-        Destination=Shop.TransformPosition(FVector(0,Aisle<0 ? -650 : 650,95));
+        Destination=Shop.TransformPosition(FVector(0,(Aisle<0 ? -1 : 1)*(bGallery ? 1400 : 650),95));
         Status=TEXT("Leave through either door after the fourth display.");
         return;
     }
@@ -1385,8 +1386,13 @@ void UHeistMissions::Update()
             }
             Member->bStock=true;
         }
-        // Register at (-220,-300,50), stockroom behind the counter on +Y.
-        Destination=Shop->SitePoint+PryorsMaps::Turn(GetWorld(),Shop->SiteId,FVector(220,590,44));
+        // K1 has a rear cross aisle between the shelving and the chilled cases.
+        if (Shop->SiteId==7 && PryorsMaps::IsTwin(GetWorld()))
+            Destination=PryorsMaps::Site(GetWorld(),7,FVector::ZeroVector).TransformPosition(FVector(0,880,94.5));
+        else if (Shop->SiteId==6 && PryorsMaps::IsTwin(GetWorld()))
+            Destination=PryorsMaps::Site(GetWorld(),6,FVector::ZeroVector).TransformPosition(FVector(0,-660,98));
+        else
+            Destination=Shop->SitePoint+PryorsMaps::Turn(GetWorld(),Shop->SiteId,FVector(220,590,44));
         if (CanDeliver(*Body,Destination))
         {
             Shop->Cycle.RefillAt=Jobs::RestockAt(Shop->Cycle.RefillAt,Time);

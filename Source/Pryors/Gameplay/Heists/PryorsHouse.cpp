@@ -1,4 +1,6 @@
 #include "PryorsHouse.h"
+#include "PryorsPortoH2.h"
+#include "PryorsMarket.h"
 #include "HouseDraw.h"
 #include "ContainerFinds.h"
 #include "TierOneLayout.h"
@@ -45,7 +47,30 @@ void APryorsHouse::BeginPlay()
     Super::BeginPlay();
     if (SiteId==37) return;
     TArray<FVector> Points;
-    if (SiteId<BayHeists::TierOneCount) FTierOneLayout::Build(GetWorld(),SiteId,Points);
+    const bool bH2=SiteId==2 && PryorsPortoH2::Build(GetWorld(),Points);
+    const bool bK1=SiteId==6 && PryorsMaps::IsTwin(GetWorld());
+    const bool bK2=SiteId==7 && PryorsMaps::IsTwin(GetWorld());
+    if (bK2)
+    {
+        APryorsMarket::Build(*this,7);
+        const auto At=APryorsMarket::HallPose(GetWorld(),7);
+        Points.Add(At.TransformPosition(FVector(-465,740,159)));
+        Points.Add(At.TransformPosition(FVector(1200,720,54)));
+        Points.Add(At.TransformPosition(FVector(-1200,440,54)));
+    }
+    else if (bK1)
+    {
+        APryorsMarket::Build(*this);
+        const FTransform At=APryorsMarket::HallPose(GetWorld());
+        // Cache pivots stand 50 cm above each supporting surface.
+        Points.Add(At.TransformPosition(FVector(-415,520,159)));
+        Points.Add(At.TransformPosition(FVector(1220,475,54)));
+        Points.Add(At.TransformPosition(FVector(-1210,295,54)));
+    }
+    else if (SiteId<BayHeists::TierOneCount)
+    {
+        if (!bH2) FTierOneLayout::Build(GetWorld(),SiteId,Points);
+    }
     else if (SiteId<=30) FTierTwoLayout::Build(GetWorld(),SiteId,Points);
     else if (SiteId<=34) FTierThreeLayout::Build(GetWorld(),SiteId,Points);
     else FTierFourLayout::Build(GetWorld(),SiteId,Points);
@@ -72,7 +97,8 @@ void APryorsHouse::BeginPlay()
         const auto Kind=SiteId>=11 ? APryorsFieldCache::Crate :
             I==1 ? APryorsFieldCache::Locker : APryorsFieldCache::House;
         auto* Box=APryorsFieldCache::Create(*GetWorld(),Kind,Points[I],Label,{},
-            PryorsMaps::Site(GetWorld(),SiteId,FVector::ZeroVector).Rotator());
+            bH2 ? PryorsPortoH2::Facing(GetWorld(),I) :
+            PryorsMaps::Site(GetWorld(),SiteId,FVector::ZeroVector).Rotator()+FRotator(0,bK2 ? (I==0 ? 0. : 180.) : (bK1 && I==0 ? 180. : 0.),0));
         if (!Box) return;
         Box->SetOwner(this);
         Box->FurnitureIndex=I;
@@ -117,6 +143,8 @@ void APryorsHouse::Fill()
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     if (!Game) return;
     ++LootCycle;
+    if ((SiteId==6 || SiteId==7) && PryorsMaps::IsTwin(GetWorld()))
+        if (auto* Store=APryorsMarket::Find(GetWorld(),SiteId)) Store->Restock();
     OriginalUnits.Reset();
     KnownCodes.Reset();
     if (SiteId==33) RefreshCode();

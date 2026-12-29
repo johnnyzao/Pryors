@@ -7,8 +7,10 @@
 #include "Heists/PryorsRecords.h"
 #include "PryorsInteraction.h"
 #include "PryorsLegendaryEntrance.h"
+#include "PryorsPortoJ1.h"
 #include "PryorsPurpleJeweller.h"
 #include "PryorsMarket.h"
+#include "PryorsMaps.h"
 #include "Heists/PryorsJewellerDisplay.h"
 #include "Heists/HeistCapacity.h"
 #include "PryorsLootReveal.h"
@@ -1609,13 +1611,23 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
             RequestField(0);
             return true;
         }
-        if (State->Block && !FieldOpen() && SaleStart<0)
+        const bool bGallery=PortoJ1::Near(GetWorld(),Runner.GetActorLocation());
+        if ((State->Block || bGallery) && !FieldOpen() && SaleStart<0)
             if (auto* Entrance=APryorsLegendaryEntrance::Nearby(Runner))
             {
                 ServerUseLoose(State->Revision,Entrance);
                 return true;
             }
-        if (State->Block && !FieldOpen() && SaleStart<0 && TryDirectLoot(Runner,State->Revision,false)) return true;
+        if (!State->Block && !FieldOpen() && SaleStart<0 && PryorsMaps::IsTwin(GetWorld()) && PryorsRoles::CanRob(Runner))
+        {
+            if (const int32 Slot=APryorsMarket::Nearby(Runner); Slot!=INDEX_NONE)
+            {
+                HoldDirectLoot(false);
+                ServerUseMarket(State->Revision,Slot);
+                return true;
+            }
+        }
+        if ((State->Block || bGallery) && !FieldOpen() && SaleStart<0 && TryDirectLoot(Runner,State->Revision,false)) return true;
         if (auto* Cabinet=FieldOpen() ? nullptr : APryorsRecords::Nearby(Runner))
         {
             RecordsHeld=Cabinet;

@@ -120,7 +120,10 @@ void AHeistSecurity::BeginPlay()
         return Part;
     };
     const FVector Origin=SecurityFloor(SiteId);
-    const int32 Count=SiteId==36 ? 4 : SiteId==31 ? 3 : 2;
+    // The J1 key and exit leaves own their collision. Do not spawn a second pair in the aisle.
+    const bool bGallery=SiteId==32 && PryorsMaps::IsTwin(GetWorld()) &&
+        LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/LegendaryJeweller/SM_PortoJ1.SM_PortoJ1"));
+    const int32 Count=bGallery ? 0 : SiteId==36 ? 4 : SiteId==31 ? 3 : 2;
     for (int32 Side=0;Side<Count;++Side)
     {
         const FVector At=SecurityDoor(SiteId,Side)-Origin;
@@ -148,7 +151,8 @@ void AHeistSecurity::BeginPlay()
     }
     for (int32 I=0;I<2;++I)
     {
-        const auto View=Viewpoint(SiteId,I);
+        const auto View=bGallery ? (I==0 ? FSecurityView{{-1720,1120,420},{-400,0,110}} :
+            FSecurityView{{1720,-460,420},{400,650,110}}) : Viewpoint(SiteId,I);
         const FRotator Aim=(View.Target-View.Mount).Rotation();
         // Blender kit Camera, model 33. Both the housing and lens take hits.
         Cameras.Add(Block(View.Mount-Aim.Vector()*.48,{36.04,16,17},Aim,TEXT("steel")));

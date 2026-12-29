@@ -1,6 +1,8 @@
 #pragma once
 
 #include "HouseLayout.h"
+#include "PryorsE1.h"
+#include "PryorsL1.h"
 
 struct FTierTwoLayout
 {
@@ -9,6 +11,8 @@ struct FTierTwoLayout
     {
         Points.Reset();
         if (!World || Site<25 || Site>30) return;
+        if (Site==25 && PryorsMaps::IsTwin(World) && PryorsL1::Build(*World,Points)) return;
+        if (Site==29 && PryorsMaps::IsTwin(World) && PryorsE1::Build(*World,Points)) return;
 
         // Finished floors in world cm, including the 20 cm slab.
         const FVector Floors[]={

@@ -3,6 +3,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsProgress.h"
 #include "PryorsMaps.h"
+#include "PryorsMarket.h"
 #include "PryorsRules.h"
 #include "PryorsRoles.h"
 #include "Heists/PryorsHouse.h"
@@ -17,6 +18,7 @@
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsLegendaryJeweller.h"
+#include "PryorsPortoJ1.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
@@ -1207,12 +1209,19 @@ bool APryorsPlayerController::HasHeistGold() const
     return FieldPack.ContainsByPredicate([](const FPryorsFieldItem& Item){return Item.Kind==130 && Item.Count>0;});
 }
 
-bool APryorsPlayerController::GrantHeistItem(uint8 Kind)
+bool APryorsPlayerController::GrantHeistItem(uint8 Kind,const APryorsMarket* SourceMarket)
 {
+    // Only the server-side market pickup supplies a source after its slot and reach checks.
+    const auto* Shopper=SourceMarket ? Cast<APryorsCharacter>(GetPawn()) : nullptr;
+    const bool bPortoGrocery=Shopper && PryorsFieldGrid::IsGrocery(Kind) && PryorsMaps::IsTwin(GetWorld()) &&
+        SourceMarket->GetWorld()==GetWorld() && SourceMarket->HasAuthority() && PryorsRoles::CanRob(*Shopper);
     const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
     const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
+    const bool bGalleryKey=Kind==PryorsFieldGrid::LegendaryHouseKey && GetPawn() &&
+        PortoJ1::Near(GetWorld(),GetPawn()->GetActorLocation());
     if (!HasAuthority() || !bFieldReady || (Kind<100 && !bKit && !IsUtility(Kind) && Kind!=PryorsFieldGrid::Silk && Kind!=PryorsFieldGrid::Watch) ||
-        Kind==109 || Kind==PryorsFieldGrid::PoliceFile || (Kind>PryorsFieldGrid::GateAlarm && !bPracticeKey)) return false;
+        Kind==109 || Kind==PryorsFieldGrid::PoliceFile ||
+        (Kind>PryorsFieldGrid::GateAlarm && !bPracticeKey && !bGalleryKey && !bPortoGrocery)) return false;
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
     // A partially used TestZone starter stack keeps its ownership when topped up from K.
     const bool bTopUpKit=IsUtility(Kind) && FindStack(FieldPack,{0,Kind,0,true})!=INDEX_NONE;

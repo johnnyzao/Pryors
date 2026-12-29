@@ -235,7 +235,7 @@ public:
     bool HasHeistGold() const;
     const TArray<FPryorsFieldItem>& SeizablePack() const { return FieldPack; }
     const TArray<FPryorsFieldItem>& EquippedKit() const { return FieldEquipment; }
-    bool GrantHeistItem(uint8 Kind);
+    bool GrantHeistItem(uint8 Kind,const class APryorsMarket* SourceMarket=nullptr);
     // The item that stands for a police file. Zero without space in the backpack.
     int32 GrantPoliceFile();
     void RemovePoliceFile(int32 Item);

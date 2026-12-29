@@ -33,6 +33,7 @@
 #include "PryorsLootGesture.h"
 #include "PryorsLootReveal.h"
 #include "PryorsLegendaryEntrance.h"
+#include "PryorsPortoJ1.h"
 #include "PryorsPurpleJeweller.h"
 #include "PryorsMarket.h"
 #include "Heists/PryorsJewellerDisplay.h"
@@ -817,7 +818,8 @@ void APryorsHUD::DrawHUD()
     // Name of the furniture within reach, and the wait while it opens. The TestZone has the same furniture.
     const auto FurnitureCaption=[&]()
     {
-        if (GS->Block && Menu->SaleStart<0)
+        const bool bGallery=PortoJ1::Near(P->GetWorld(),P->GetActorLocation());
+        if ((GS->Block || bGallery) && Menu->SaleStart<0)
             if (const auto* Entrance=APryorsLegendaryEntrance::Nearby(*P))
             {
                 bool bLocked=false;
@@ -836,13 +838,13 @@ void APryorsHUD::DrawHUD()
                 else Offer(At,Action);
                 return;
             }
-        if (GS->Block && Menu->SaleStart<0)
+        if (Menu->SaleStart<0 && (GS->Block || (GS->bCity && PryorsMaps::IsTwin(GetWorld()) && PryorsRoles::CanRob(*P))))
             if (const int32 Slot=APryorsMarket::Nearby(*P); Slot!=INDEX_NONE)
             {
-                Offer(APryorsMarket::Focus(Slot),PryorsFieldGrid::Describe(APryorsMarket::Kind(Slot)).Name);
+                Offer(APryorsMarket::Focus(Slot,P->GetWorld()),PryorsFieldGrid::Describe(APryorsMarket::Kind(Slot,P->GetWorld())).Name);
                 return;
             }
-        if (GS->Block && Menu->SaleStart<0)
+        if ((GS->Block || bGallery) && Menu->SaleStart<0)
             if (const auto* LoosePiece=APryorsJewellerDisplay::Nearby(*P))
             {
                 Offer(LoosePiece->Focus(),PryorsFieldGrid::Describe(LoosePiece->ItemKind()).Name);

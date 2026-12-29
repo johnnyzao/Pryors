@@ -78,9 +78,16 @@ APryorsConsignment* APryorsConsignment::Nearby(APryorsCharacter* Runner)
 void APryorsPlayerController::ServerUseMarket_Implementation(int32 Revision,int32 Slot)
 {
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-    if (!State || !State->Block || State->Revision!=Revision || FieldAuthorityMode ||
+    if (!State || State->Revision!=Revision || FieldAuthorityMode ||
         OpeningFurniture.IsValid() || EmptyingShelf.IsValid() || RecordsOpening.IsValid() || SaleStart>=0) return;
-    if (auto* Market=APryorsMarket::Find(GetWorld())) Market->Use(*this,Slot);
+    if (!State->Block)
+    {
+        const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+        if (!State->bCity || !PryorsMaps::IsTwin(GetWorld()) || !Runner || !PryorsRoles::CanRob(*Runner)) return;
+    }
+    const int32 Site=APryorsMarket::SiteForSlot(Slot);
+    if (auto* Market=APryorsMarket::Find(GetWorld(),Site))
+        Market->Use(*this,Slot-APryorsMarket::SlotBase(Site));
 }
 
 void APryorsPlayerController::ServerUseJeweller_Implementation(int32 Revision,int32 Slot)
@@ -106,7 +113,8 @@ void APryorsPlayerController::ServerUseLoose_Implementation(int32 Revision,AActo
     if (auto* LoosePiece=Cast<APryorsJewellerDisplay>(Target))
     {
         const auto* State=GetWorld()->GetGameState<APryorsGameState>();
-        if (Runner && GM && IsValid(LoosePiece) && State && State->Block && State->Revision==Revision && !FieldAuthorityMode &&
+        if (Runner && GM && IsValid(LoosePiece) && State && (State->Block || PryorsMaps::IsTwin(GetWorld())) &&
+            State->Revision==Revision && !FieldAuthorityMode &&
             !OpeningFurniture.IsValid() && !EmptyingShelf.IsValid() && !RecordsOpening.IsValid() && SaleStart<0)
             LoosePiece->Use(*this);
         return;

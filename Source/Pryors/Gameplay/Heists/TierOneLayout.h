@@ -1,7 +1,14 @@
 #pragma once
 
 #include "HouseLayout.h"
+#include "PryorsM1.h"
 #include "PryorsBay.h"
+#include "Components/StaticMeshComponent.h"
+#include "Components/PointLightComponent.h"
+#if !UE_BUILD_SHIPPING
+#include "Misc/CommandLine.h"
+namespace PortoG1Test { void Start(UWorld& World,const FTransform& Site); }
+#endif
 
 struct FTierOneLayout
 {
@@ -34,6 +41,16 @@ struct FTierOneLayout
         const double HalfX=House ? 400 : Station ? 900 : 500;
         const double HalfY=House ? 350 : Site==10 ? 700 : 450;
         const FName Tag(*FString::Printf(TEXT("PryorsTierOne_%d"),Site));
+        if (Site==4 && PryorsMaps::IsTwin(World) && PryorsM1::Build(*World,At,Tag,Points)) return;
+        if (Site==9 && PryorsMaps::IsTwin(World))
+        {
+            if (!EnsureStation(World,Tag,At)) return;
+            // Interaction faces sit just outside the fitted furniture, in site centimetres.
+            Points.Add(At.TransformPosition(FVector(290,-389,116)));
+            Points.Add(At.TransformPosition(FVector(-816,-650,97)));
+            Points.Add(At.TransformPosition(FVector(800,-995,116)));
+            return;
+        }
         if (!EnsureShell(World,Tag,At,HalfX,HalfY,Site)) return;
         if (Site>=11)
         {
@@ -54,6 +71,51 @@ struct FTierOneLayout
     }
 
 private:
+    static bool EnsureStation(UWorld* World,const FName& Tag,const FTransform& At)
+    {
+        for (TActorIterator<AActor> It(World); It; ++It)
+            if (It->ActorHasTag(Tag)) return true;
+        auto* Model=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Environments/G1/SM_G1.SM_G1"));
+        if (!Model) return false;
+        FActorSpawnParameters Params;
+        Params.ObjectFlags |= RF_Transient;
+        Params.Name=TEXT("PryorsPortoG1Floor");
+        auto* Station=World->SpawnActor<AActor>(FVector::ZeroVector,FRotator::ZeroRotator,Params);
+        if (!Station) return false;
+        Station->SetNetAddressable();
+        auto* Shell=NewObject<UStaticMeshComponent>(Station,TEXT("G1Shell"));
+        Shell->SetNetAddressable();
+        Station->SetRootComponent(Shell);
+        Shell->SetMobility(EComponentMobility::Static);
+        Shell->SetGenerateOverlapEvents(false);
+        Shell->SetCanEverAffectNavigation(false);
+        Shell->SetStaticMesh(Model);
+        Shell->SetCollisionProfileName(TEXT("BlockAll"));
+        Shell->SetWorldTransform(At);
+        Shell->RegisterComponent();
+        Station->Tags.Add(Tag);
+        if (World->GetNetMode()!=NM_DedicatedServer)
+        {
+            for (double X : {-550.,0.,550.})
+            {
+                auto* Light=NewObject<UPointLightComponent>(Station);
+                Light->SetupAttachment(Shell);
+                Light->SetRelativeLocation(FVector(X,-650,270));
+                Light->SetCastShadows(false);
+                Light->SetAttenuationRadius(530.f);
+                Light->SetIntensity(850.f);
+                Light->SetLightColor(FLinearColor(1.f,.94f,.85f));
+                Light->RegisterComponent();
+            }
+        }
+        UE_LOG(LogTemp,Display,TEXT("G1 station loaded at %s"),*At.ToString());
+#if !UE_BUILD_SHIPPING
+        if (FParse::Param(FCommandLine::Get(),TEXT("PryorsG1Test")))
+            PortoG1Test::Start(*World,At);
+#endif
+        return true;
+    }
+
     static bool EnsureShell(UWorld* World, FName Tag, const FTransform& At, double X, double Y, int32 Site)
     {
         for (TActorIterator<AActor> It(World); It; ++It)

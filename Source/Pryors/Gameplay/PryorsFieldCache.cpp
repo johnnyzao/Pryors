@@ -15,6 +15,7 @@
 #include "PryorsLootGesture.h"
 #include "PryorsTownLootRules.h"
 #include "PryorsDispensary.h"
+#include "PryorsPortoF2.h"
 #include "PryorsTestTown.h"
 #include "PryorsArena.h"
 #include "PryorsMarket.h"
@@ -40,6 +41,16 @@ namespace LootRules=PryorsLootReveal;
 // Only the pharmacy's glass cases and medicine cabinets expose their contents before opening.
 static bool PharmacyStock(const APryorsFieldCache& Cache)
 {
+    if (Cache.HeistSite<=-2 && Cache.FurnitureIndex==INDEX_NONE && Cache.GetWorld() &&
+        Cache.GetWorld()->GetMapName().EndsWith(TEXT("PortoGaia")))
+    {
+        // Standalone fixtures replicate their position, including on a late join.
+        if (PryorsPortoF2::Inside(Cache.GetActorLocation())) return true;
+        const FVector Local=FRotator(0,-168.735017,0).UnrotateVector(
+            Cache.GetActorLocation()-FVector(-25638,-30060,2341.5922));
+        if (FMath::Abs(Local.X)<1480 && Local.Y>-1240 && Local.Y<1330 &&
+            Local.Z>=-1 && Local.Z<160) return true;
+    }
     if (PryorsArena::Active(Cache.GetWorld()) && Cache.HeistSite<=-2)
         return PryorsFFAScene::Fixtures().ContainsByPredicate([&Cache](const PryorsTestTown::FPiece& Piece)
         {
@@ -532,6 +543,12 @@ bool APryorsFieldCache::HoldsLoot() const
     return FurnitureIndex==INDEX_NONE || BayHeists::ContainerAt(HeistSite,FurnitureIndex).Cells>0;
 }
 
+// G1 supplies its own fitted furniture. Keep the usual game models for loot and timing.
+static bool IsFittedStation(const APryorsFieldCache& Cache)
+{
+    return Cache.HeistSite==9 && Cache.GetWorld() && Cache.GetWorld()->GetMapName().EndsWith(TEXT("PortoGaia"));
+}
+
 int32 APryorsFieldCache::ModelId() const
 {
     if (FurnitureIndex!=INDEX_NONE) return HeistSite<0 ? INDEX_NONE : BayHeists::ModelAt(HeistSite,FurnitureIndex);
@@ -681,6 +698,11 @@ void APryorsFieldCache::OnRep_Furniture()
 
 void APryorsFieldCache::LayOut()
 {
+    if (IsFittedStation(*this))
+    {
+        Mesh->SetVisibility(false);
+        return;
+    }
     const bool StandalonePiece=FurnitureIndex==INDEX_NONE;
     const int32 Model=ModelId();
     if (Model==INDEX_NONE) return;
@@ -1009,6 +1031,7 @@ static bool IsVillageMarketShelf(const APryorsFieldCache& Shelf)
 
 void APryorsFieldCache::OnRep_Shown()
 {
+    if (IsFittedStation(*this)) return;
     if (ElectronicsDisplay) { ShowElectronics(); return; }
     if (APryorsPurpleJeweller::IsCounter(*this))
     {
@@ -1151,6 +1174,7 @@ void APryorsFieldCache::Undress(int32 Board)
 
 void APryorsFieldCache::OnRep_Dressed()
 {
+    if (IsFittedStation(*this)) return;
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !IsShelf()) return;
     GetWorldTimerManager().ClearTimer(RowTimer);
     // Rows that go together leave one after the other, like the loot.

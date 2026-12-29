@@ -1,5 +1,12 @@
 #include "PryorsMarket.h"
-#include "PryorsMarketPlan.h"
+#include "PryorsK1Plan.h"
+#include "PryorsK2Plan.h"
+#include "PryorsK3Plan.h"
+#include "PryorsMaps.h"
+#include "Heists/PryorsHouse.h"
+#include "PryorsText.h"
+#include "Components/TextRenderComponent.h"
+#include "Components/PointLightComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -44,21 +51,22 @@ namespace PryorsMarketPlan
     {
         TArray<FUnit> Units;
         TArray<int32> First;
-        FPlan()
+        TConstArrayView<FDisplay> Racks;
+        explicit FPlan(bool bPorto,int32 Site=6) : Racks(Site==APryorsMarket::K3Site ? MakeArrayView(K3Displays) : Site==7 ? MakeArrayView(K2Displays) : bPorto ? MakeArrayView(K1Displays) : MakeArrayView(Displays))
         {
             int32 Instances[UE_ARRAY_COUNT(Products)]={};
             constexpr int32 FruitY[]={-86,-66,-46,-20,0,20,46,66,86};
             constexpr int32 Dry[]={0,1,2,4,5,6,7,9};
             constexpr int32 Cold[]={3,8,10,9};
-            for (int32 I=0;I<int32(UE_ARRAY_COUNT(Displays));++I)
+            for (int32 I=0;I<Racks.Num();++I)
             {
-                const auto& D=Displays[I];
+                const auto& D=Racks[I];
                 First.Add(Units.Num());
                 const auto Place=[&](int32 P,int32 X,int32 Y,int32 Z)
                 {
                     // The hall faces south. Vary labels a little within their own bin.
-                    const double Facing=D.Yaw+180.;
-                    const FVector Position=FVector(-D.X,-D.Y,4)+FRotator(0,Facing,0).RotateVector(FVector(X,Y,Z));
+                    const double Facing=D.Yaw+(bPorto ? 0. : 180.);
+                    const FVector Position=FVector(bPorto ? D.X : -D.X,bPorto ? D.Y : -D.Y,4)+FRotator(0,Facing,0).RotateVector(FVector(X,Y,Z));
                     const double Turn=((Units.Num()*13+I*3)%11-5)*(P>=11 ? 2. : .7);
                     Units.Add({Position,I,P,Instances[P]++,Facing+Turn});
                 };
@@ -84,9 +92,21 @@ namespace PryorsMarketPlan
         }
     };
 
-    static const FPlan& Plan()
+    static const FPlan& Plan(const UWorld* World,int32 Site=6)
     {
-        static const FPlan Data;
+        if (World && PryorsMaps::IsTwin(World))
+        {
+            if (Site==APryorsMarket::K3Site)
+            {
+                static const FPlan Ribeira(true,APryorsMarket::K3Site);
+                return Ribeira;
+            }
+            static const FPlan Gaia(true,7);
+            if (Site==7) return Gaia;
+            static const FPlan Porto(true);
+            return Porto;
+        }
+        static const FPlan Data(false);
         return Data;
     }
 }
@@ -109,35 +129,161 @@ APryorsMarket::APryorsMarket()
     SetRootComponent(CreateDefaultSubobject<USceneComponent>(TEXT("Market")));
 }
 
-void APryorsMarket::Build(AActor& Owner)
+FTransform APryorsMarket::HallPose(const UWorld* World,int32 Site)
 {
-    UWorld* World=Owner.GetWorld();
-    if (World->GetNetMode()==NM_Client || !World->GetMapName().EndsWith(TEXT("TestZone")) || Find(World)) return;
-    World->SpawnActor<APryorsMarket>(Centre(),FRotator::ZeroRotator);
+    if (Site==K3Site && PryorsMaps::IsTwin(World))
+        return FTransform(FRotator(0,-28.403832227,0),FVector(25964.7,-23702.2,1599.));
+    if (Site==7 && World && PryorsMaps::IsTwin(World))
+        return FTransform(FRotator(0,180,0),FVector(0,0,-3.5))*PryorsMaps::Site(World,7,FVector::ZeroVector);
+    if (World && PryorsMaps::IsTwin(World))
+        // The authored floor is 4 cm above the pivot. Keep 5 mm clear of the street.
+        return FTransform(FVector(0,-80,-3.5))*PryorsMaps::Site(World,6,FVector::ZeroVector);
+    return FTransform(Centre());
 }
 
-APryorsMarket* APryorsMarket::Find(UWorld* World)
+void APryorsMarket::Build(AActor& Owner,int32 Site)
 {
-    for (TActorIterator<APryorsMarket> It(World);It;++It) return *It;
+    UWorld* World=Owner.GetWorld();
+    if (World->GetNetMode()==NM_Client || (!PryorsMaps::IsTwin(World) && !World->GetMapName().EndsWith(TEXT("TestZone"))) || Find(World,Site)) return;
+    const FTransform At=HallPose(World,Site);
+    FActorSpawnParameters Params;
+    if (Site!=K3Site && PryorsMaps::IsTwin(World)) Params.Owner=&Owner;
+    Params.bDeferConstruction=true;
+    if (auto* Market=World->SpawnActor<APryorsMarket>(At.GetLocation(),At.Rotator(),Params))
+    {
+        Market->MarketSite=Site;
+        Market->FinishSpawning(At);
+    }
+}
+
+APryorsMarket* APryorsMarket::Find(UWorld* World,int32 Site)
+{
+    for (TActorIterator<APryorsMarket> It(World);It;++It) if (It->MarketSite==Site) return *It;
     return nullptr;
 }
 
 void APryorsMarket::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
     Super::GetLifetimeReplicatedProps(OutLifetimeProps);
+    DOREPLIFETIME_CONDITION(APryorsMarket,MarketSite,COND_InitialOnly);
     DOREPLIFETIME(APryorsMarket,Taken);
+}
+
+namespace
+{
+    void BuildPortoHall(APryorsMarket& Shop,int32 Site)
+    {
+        const bool bGaia=Site==7;
+        const bool bK3=Site==APryorsMarket::K3Site;
+        using namespace PryorsMarketPlan;
+        const FString Root=TEXT("/Game/Pryors/Environments/Interiors/");
+        const auto Batch=[&](const FString& Path,FName ComponentName=NAME_None)
+        {
+            auto* Mesh=LoadObject<UStaticMesh>(nullptr,*Path);
+            if (!ensureMsgf(Mesh,TEXT("Market missing %s"),*Path)) return static_cast<UInstancedStaticMeshComponent*>(nullptr);
+            auto* Part=NewObject<UInstancedStaticMeshComponent>(&Shop,ComponentName);
+            Part->SetupAttachment(Shop.GetRootComponent());
+            Part->SetStaticMesh(Mesh);
+            Part->SetCollisionProfileName(TEXT("BlockAll"));
+            Part->SetGenerateOverlapEvents(false);
+            Part->SetCanEverAffectNavigation(false);
+            return Part;
+        };
+        // The floor is part of the shell. Both peers must resolve the same movement base.
+        auto* Shell=Batch(Root+(bK3 ? TEXT("CornerMarket/SM_K3Hall.SM_K3Hall") : bGaia ? TEXT("CornerMarket/SM_K2Hall.SM_K2Hall") : TEXT("CornerMarket/SM_K1Hall.SM_K1Hall")),FName(TEXT("MarketHallFloor")));
+        if (!Shell) return;
+        Shell->SetNetAddressable();
+        Shell->AddInstance(FTransform::Identity);
+        Shell->RegisterComponent();
+        const TCHAR* Models[]={TEXT("Bay"),TEXT("Cooler"),TEXT("Window"),TEXT("Fruit")};
+        for (int32 I=0;I<DisplayCount;++I)
+        {
+            const FString Name=FString(TEXT("SM_Market"))+Models[I];
+            auto* Part=Batch(Root+TEXT("CornerMarket/")+Name+TEXT(".")+Name);
+            if (!Part) continue;
+            for (const auto& D:Plan(Shop.GetWorld(),Site).Racks)
+                if (D.Model==I) Part->AddInstance(FTransform(FRotator(0,D.Yaw,0),FVector(D.X,D.Y,4)));
+            Part->RegisterComponent();
+        }
+        const auto Prop=[&](const TCHAR* Name,FVector At,double Yaw)
+        {
+            if (auto* Part=Batch(Root+Name+TEXT(".")+Name))
+            {
+                Part->AddInstance(FTransform(FRotator(0,Yaw,0),At));
+                Part->RegisterComponent();
+            }
+        };
+        if (bK3)
+        {
+            Prop(TEXT("SM_Counter"),{-410,155,4},0);
+            Prop(TEXT("SM_CashRegister"),{-410,195,109},180);
+            Prop(TEXT("SM_ATM"),{-732,313,4},180);
+        }
+        else if (bGaia)
+        {
+            Prop(TEXT("SM_Counter"),{-465,700,4},180);
+            Prop(TEXT("SM_Counter"),{-840,700,4},180);
+            Prop(TEXT("SM_CashRegister"),{-840,740,109},180);
+            Prop(TEXT("SM_ATM"),{-1200,805,4},0);
+            Prop(TEXT("SM_ATM"),{-1200,565,4},0);
+        }
+        else
+        {
+            Prop(TEXT("SM_Counter"),{-415,480,4},180);
+            Prop(TEXT("SM_Counter"),{-815,480,4},180);
+            Prop(TEXT("SM_CashRegister"),{-815,520,109},180);
+            Prop(TEXT("SM_ATM"),{-1215,480,4},0);
+        }
+        if (Shop.GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
+        auto* Text=NewObject<UTextRenderComponent>(&Shop);
+        Text->SetupAttachment(Shop.GetRootComponent());
+        Text->SetRelativeLocation(bK3 ? FVector(0,571,430) : bGaia ? FVector(0,1167.5,430) : FVector(-635,900,430));
+        Text->SetRelativeRotation(FRotator(0,90,0));
+        Text->SetHorizontalAlignment(EHTA_Center);
+        Text->SetVerticalAlignment(EVRTA_TextCenter);
+        Text->SetTextRenderColor(FColor(243,227,195));
+        Text->SetWorldSize(66);
+        Text->RegisterComponent();
+        PryorsText::Sign(*Text,TEXT("MARKET"));
+        for (int32 X=-2;X<=(bK3 ? 1 : 2);++X)
+            for (int32 Y=-1;Y<=1;++Y)
+            {
+                auto* Lamp=NewObject<UPointLightComponent>(&Shop);
+                Lamp->SetupAttachment(Shop.GetRootComponent());
+                Lamp->SetRelativeLocation(bK3 ? FVector(X*400+200,Y*350,395) : FVector(X*480,Y*540,395));
+                Lamp->SetCastShadows(false);
+                Lamp->SetAttenuationRadius(560.f);
+                Lamp->SetIntensity(700.f);
+                Lamp->SetLightColor(FLinearColor(1.f,.945f,.86f));
+                Lamp->RegisterComponent();
+            }
+    }
+}
+
+void APryorsMarket::Restock()
+{
+    if (!HasAuthority()) return;
+    Taken.Init(0,(Capacity(GetWorld(),MarketSite)+7)/8);
+    RefreshStock();
+    ForceNetUpdate();
 }
 
 void APryorsMarket::BeginPlay()
 {
     Super::BeginPlay();
     using namespace PryorsMarketPlan;
-    if (HasAuthority()) Taken.SetNumZeroed((Capacity()+7)/8);
-    UE_LOG(LogTemp,Display,TEXT("MARKET_HALL displays=%d products=%d stock=%d"),int32(UE_ARRAY_COUNT(Displays)),
-        int32(UE_ARRAY_COUNT(Products)),Capacity());
+    if (PryorsMaps::IsTwin(GetWorld()))
+    {
+        bAlwaysRelevant=true;
+        SetActorTransform(HallPose(GetWorld(),MarketSite));
+        BuildPortoHall(*this,MarketSite);
+    }
+    if (HasAuthority()) Taken.SetNumZeroed((Capacity(GetWorld(),MarketSite)+7)/8);
+    UE_LOG(LogTemp,Display,TEXT("MARKET_HALL displays=%d products=%d stock=%d"),Plan(GetWorld(),MarketSite).Racks.Num(),
+        int32(UE_ARRAY_COUNT(Products)),Capacity(GetWorld(),MarketSite));
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender()) return;
     TArray<FTransform> Transforms[UE_ARRAY_COUNT(Products)];
-    for (const auto& Unit:Plan().Units)
+    for (const auto& Unit:Plan(GetWorld(),MarketSite).Units)
         Transforms[Unit.Product].Emplace(FRotator(0,Unit.Yaw,0),Unit.Foot);
     for (int32 P=0;P<int32(UE_ARRAY_COUNT(Products));++P)
     {
@@ -155,7 +301,7 @@ void APryorsMarket::BeginPlay()
         Batch->RegisterComponent();
         Goods.Add(Batch);
     }
-    Applied.SetNumZeroed((Capacity()+7)/8);
+    Applied.SetNumZeroed((Capacity(GetWorld(),MarketSite)+7)/8);
     RefreshStock();
 }
 
@@ -170,8 +316,8 @@ void APryorsMarket::RefreshStock()
         for (int32 Bit=0;Bit<8;++Bit)
         {
             const int32 Slot=Byte*8+Bit;
-            if (!(Changed&(1<<Bit)) || Slot>=Capacity()) continue;
-            const auto& Unit=Plan().Units[Slot];
+            if (!(Changed&(1<<Bit)) || Slot>=Capacity(GetWorld(),MarketSite)) continue;
+            const auto& Unit=Plan(GetWorld(),MarketSite).Units[Slot];
             const bool Hidden=(Taken[Byte]&(1<<Bit))!=0;
             const FTransform Where(FRotator(0,Unit.Yaw,0),Unit.Foot,FVector(Hidden ? 0. : 1.));
             Goods[Unit.Product]->UpdateInstanceTransform(Unit.Instance,Where,false,true,true);
@@ -180,43 +326,49 @@ void APryorsMarket::RefreshStock()
     }
 }
 
-int32 APryorsMarket::Capacity()
+int32 APryorsMarket::Capacity(const UWorld* World,int32 Site)
 {
-    return PryorsMarketPlan::Plan().Units.Num();
+    return PryorsMarketPlan::Plan(World,Site).Units.Num();
 }
 
 int32 APryorsMarket::Remaining() const
 {
-    int32 Count=Capacity();
+    int32 Count=Capacity(GetWorld(),MarketSite);
     for (uint8 Byte:Taken) Count-=FMath::CountBits(uint64(Byte));
     return Count;
 }
 
-FVector APryorsMarket::Focus(int32 Slot)
+FVector APryorsMarket::Focus(int32 Slot,const UWorld* World)
 {
     using namespace PryorsMarketPlan;
-    const auto& Unit=Plan().Units[Slot];
-    return Centre()+Unit.Foot+FVector(0,0,Products[Unit.Product].Size.Z*.5);
+    const int32 Site=SiteForSlot(Slot);
+    Slot-=SlotBase(Site);
+    const auto& Unit=Plan(World,Site).Units[Slot];
+    return HallPose(World,Site).TransformPosition(Unit.Foot)+FVector(0,0,Products[Unit.Product].Size.Z*.5);
 }
 
-uint8 APryorsMarket::Kind(int32 Slot)
+uint8 APryorsMarket::Kind(int32 Slot,const UWorld* World)
 {
-    return PryorsFieldGrid::GroceryFirst+PryorsMarketPlan::Plan().Units[Slot].Product;
+    const int32 Site=SiteForSlot(Slot);
+    return PryorsFieldGrid::GroceryFirst+PryorsMarketPlan::Plan(World,Site).Units[Slot-SlotBase(Site)].Product;
 }
 
 bool APryorsMarket::CanReach(const APryorsCharacter& Runner,int32 Slot) const
 {
     using namespace PryorsMarketPlan;
-    if (!GetWorld()->GetMapName().EndsWith(TEXT("TestZone")) || Slot<0 || Slot>=Capacity() || !Taken.IsValidIndex(Slot/8) || (Taken[Slot/8]&(1<<(Slot%8))) ||
+    if (Slot<0 || Slot>=Capacity(GetWorld(),MarketSite) || !Taken.IsValidIndex(Slot/8) || (Taken[Slot/8]&(1<<(Slot%8))) ||
         !Runner.OnFootNow() || Runner.HasCase() || Runner.Consuming || Runner.UseStart>0 ||
         Runner.UnlockEnd>Runner.Clock()) return false;
-    const auto& D=Displays[Plan().Units[Slot].Display];
-    const FVector Offset=Runner.GetActorLocation()-Centre();
-    const FVector Front=FRotator(0,D.Yaw+180.,0).Vector();
+    const auto& Data=Plan(GetWorld(),MarketSite);
+    const auto& D=Data.Racks[Data.Units[Slot].Display];
+    const FTransform Pose=HallPose(GetWorld(),MarketSite);
+    const bool bPorto=PryorsMaps::IsTwin(GetWorld());
+    const FVector Offset=Pose.InverseTransformPosition(Runner.GetActorLocation());
+    const FVector Front=Pose.TransformVectorNoScale(FRotator(0,D.Yaw+(bPorto ? 0. : 180.),0).Vector());
     // The rack itself is solid. Trace to its open face, never through glass or the back of a rack.
     const double Half=D.Model==Bay ? 27.5 : D.Model==Window ? 22.5 : 40.;
-    const FVector At=Focus(Slot);
-    const FVector Base=Centre()-FVector(D.X,D.Y,0);
+    const FVector At=Focus(Slot+SlotBase(MarketSite),GetWorld());
+    const FVector Base=Pose.TransformPosition(FVector(D.X,D.Y,0)*(bPorto ? 1. : -1.));
     if ((Runner.GetActorLocation()-Base).Dot(Front)<Half || FMath::Abs(Offset.Z-100)>125 ||
         FVector::DistSquared(Runner.GetActorLocation(),At)>FMath::Square(185.)) return false;
     const FVector Face=At+Front*(Half+2.-(At-Base).Dot(Front));
@@ -227,25 +379,36 @@ bool APryorsMarket::CanReach(const APryorsCharacter& Runner,int32 Slot) const
 int32 APryorsMarket::Nearby(const APryorsCharacter& Runner)
 {
     using namespace PryorsMarketPlan;
-    const FVector Offset=Runner.GetActorLocation()-Centre();
+    const UWorld* World=Runner.GetWorld();
+    int32 Site=6;
+    if (PryorsMaps::IsTwin(World))
+    {
+        const FVector Location=Runner.GetActorLocation();
+        if (FVector::DistSquared2D(Location,HallPose(World,K3Site).GetLocation())<FMath::Square(1250.)) Site=K3Site;
+        else if (FVector::DistSquared2D(Location,HallPose(World,7).GetLocation())<FMath::Square(2400.)) Site=7;
+    }
+    const int32 Base=SlotBase(Site);
+    const FTransform Pose=HallPose(World,Site);
+    const FVector Offset=Pose.InverseTransformPosition(Runner.GetActorLocation());
     if (FMath::Abs(Offset.X)>1820 || FMath::Abs(Offset.Y)>1800) return INDEX_NONE;
-    const auto* Market=Find(Runner.GetWorld());
+    const auto* Market=Find(Runner.GetWorld(),Site);
     if (!Market) return INDEX_NONE;
     const FPryorsInteractionRay Ray(Runner);
     int32 Pick=INDEX_NONE;
     double Best=DBL_MAX;
-    const auto& Data=Plan();
-    for (int32 I=0;I<int32(UE_ARRAY_COUNT(Displays));++I)
+    const auto& Data=Plan(World,Site);
+    const double Sign=PryorsMaps::IsTwin(World) ? 1. : -1.;
+    for (int32 I=0;I<Data.Racks.Num();++I)
     {
-        const auto& D=Displays[I];
-        if (FVector::DistSquared2D(Offset,FVector(-D.X,-D.Y,0))>FMath::Square(300.)) continue;
+        const auto& D=Data.Racks[I];
+        if (FVector::DistSquared2D(Offset,FVector(Sign*D.X,Sign*D.Y,0))>FMath::Square(300.)) continue;
         for (int32 Slot=Data.First[I];Slot<Data.First[I+1];++Slot)
         {
             const auto& Unit=Data.Units[Slot];
             if (FVector::DistSquared(Offset,Unit.Foot)>FMath::Square(213.)) continue;
-            const double Score=Ray.Score(Focus(Slot),Products[Unit.Product].Size*.5,FRotator(0,Unit.Yaw,0).Quaternion());
+            const double Score=Ray.Score(Focus(Base+Slot,World),Products[Unit.Product].Size*.5,Pose.GetRotation()*FRotator(0,Unit.Yaw,0).Quaternion());
             if (Score>=Best || !Market->CanReach(Runner,Slot)) continue;
-            Pick=Slot;
+            Pick=Base+Slot;
             Best=Score;
         }
     }
@@ -257,12 +420,13 @@ void APryorsMarket::Use(APryorsPlayerController& Player,int32 Slot)
     auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner,Slot)) return;
     if (!Player.CanPickUpNow()) return;
-    if (!Player.GrantHeistItem(Kind(Slot)))
+    if (!Player.GrantHeistItem(Kind(Slot+SlotBase(MarketSite),GetWorld()),this))
     {
         Player.CityNotice(TEXT("Backpack full"),true);
         return;
     }
     Player.RecordPickup();
+    if (auto* Store=Cast<APryorsHouse>(GetOwner())) Store->Crime(*Runner,true);
     Taken[Slot/8]|=1<<(Slot%8);
     RefreshStock();
     ForceNetUpdate();

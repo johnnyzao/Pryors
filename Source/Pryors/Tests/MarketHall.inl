@@ -1,3 +1,6 @@
+#include "K1Visit.inl"
+#include "K2Visit.inl"
+#include "K3Visit.inl"
 // Standalone TestZone only. Set a view, then leave targeting and transfers to normal Use input.
 if (Verb==TEXT("mart") && GS->Block && GS->Block->Shop.bLab && AdminMode() &&
     World->GetMapName()==TEXT("TestZone") && World->GetNetMode()==NM_Standalone &&

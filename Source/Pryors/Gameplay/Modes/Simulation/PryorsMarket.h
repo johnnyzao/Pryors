@@ -15,20 +15,29 @@ class APryorsMarket : public AActor
     GENERATED_BODY()
 public:
     APryorsMarket();
-    static FVector Centre();
     static UStaticMesh* ProductMesh(uint8 Kind);
-    static void Build(AActor& Owner);
-    static APryorsMarket* Find(UWorld* World);
+    static FVector Centre();
+    static void Build(AActor& Owner,int32 Site=6);
+    static APryorsMarket* Find(UWorld* World,int32 Site=6);
     static int32 Nearby(const APryorsCharacter& Runner);
-    static FVector Focus(int32 Slot);
-    static uint8 Kind(int32 Slot);
-    static int32 Capacity();
+    static FVector Focus(int32 Slot,const UWorld* World=nullptr);
+    static uint8 Kind(int32 Slot,const UWorld* World=nullptr);
+    static int32 Capacity(const UWorld* World=nullptr,int32 Site=6);
+    static FTransform HallPose(const UWorld* World,int32 Site=6);
+    void Restock();
     int32 Remaining() const;
     void Use(APryorsPlayerController& Player,int32 Slot);
     virtual void BeginPlay() override;
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
 
+    static constexpr int32 K2Base=10000;
+    static constexpr int32 K3Base=20000;
+    // Internal market key only. River building 356 has no heist site.
+    static constexpr int32 K3Site=8;
+    static int32 SiteForSlot(int32 Slot) { return Slot>=K3Base ? K3Site : Slot>=K2Base ? 7 : 6; }
+    static int32 SlotBase(int32 Site) { return Site==K3Site ? K3Base : Site==7 ? K2Base : 0; }
 private:
+    UPROPERTY(Replicated) int32 MarketSite=6;
     bool CanReach(const APryorsCharacter& Runner,int32 Slot) const;
     UFUNCTION() void RefreshStock();
     UPROPERTY(ReplicatedUsing=RefreshStock) TArray<uint8> Taken;
