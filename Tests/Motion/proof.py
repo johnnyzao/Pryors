@@ -8,10 +8,11 @@ from concurrent.futures import ThreadPoolExecutor
 
 import native
 import arm_layers
+import hand_before_weapon
 import weapon_motion
 
 BODY, ROOM, POSE = "PryorsBodyMesh.cpp", "PryorsWeaponRoom.inl", "PryorsWeaponRoomPose.inl"
-DRAW, LEAP = "PryorsGesture10.h", "PryorsLeapHold.inl"
+DRAW, LEAP, PLAYER = "PryorsGesture10.h", "PryorsLeapHold.inl", "PryorsMotionPlayer.cpp"
 # name: test, file, what is there, what was there before
 MISTAKES = {
     "the arm spins at a lock or a glass": (arm_layers, BODY, "ShownArms=Under.Num() ? Under : GetComponentSpaceTransforms();", "ShownArms=GetComponentSpaceTransforms();"),
@@ -26,6 +27,9 @@ MISTAKES = {
     "the weapon shows before the hand is there": (weapon_motion, DRAW, "Dt/(.36*Length) : -Dt/.5", "Dt/(.72*Length) : -Dt/.5"),
     "the weapon is lifted by another clock": (weapon_motion, DRAW, "return Smooth(Rise/.6);", "return Smooth(Time/Gesture());"),
     "the legs change after the weapon is away": (weapon_motion, DRAW, "Model==INDEX_NONE || Time<=Length*.5", "Model==INDEX_NONE"),
+    "the hand takes the upright weapon as a sprint jump lands": (hand_before_weapon, PLAYER, "CarryBlend<.45*CarrySpan)", "CarryBlend<.45*CarrySpan && !bLeapArms)"),
+    "the hand rises to the upright weapon in a long fall": (hand_before_weapon, PLAYER, "Stance.Arms==1 && !Dashing(CarryClip,CarryVariant);", "Stance.Arms==1 && CarryClip!=Sprint;"),
+    "a second change forgets that the weapon is still upright": (hand_before_weapon, PLAYER, "((bCarryDash && CarryBlend<CarrySpan) || ", "(false || "),
 }
 
 
@@ -36,6 +40,8 @@ def main():
     def look(name):
         test, file, now, before = MISTAKES[name]
         edits = {file: [(now, before)]}
+        if test is hand_before_weapon:
+            return name, test.faults(edits, (0, 7)), []
         if test is weapon_motion:
             rows = test.ask(edits)
             return name, test.rules(rows), test.compare(rows)

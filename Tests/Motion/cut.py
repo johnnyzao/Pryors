@@ -89,3 +89,23 @@ def pieces(replace=None):
     out["Settle.inl"], out["Over.inl"] = settle, over
     out["Share.inl"] = between(get("PryorsBodyMesh.h"), "    // How much the forearms share the turn of the hands", "    int32 LastGripDesign", "PryorsBodyMesh.h")
     return out
+
+
+def player(replace=None):
+    """The headers HoldChange.cpp includes: the motion player whole, but for the water, the repair and the network."""
+    name = "PryorsMotionPlayer.cpp"
+
+    def get(file):
+        text = (CODE / "Visuals/Characters" / file).read_text("utf-8-sig")
+        for old, new in (replace or {}).get(file, ()):
+            assert old in text, f"{file}: the proof looks for {old!r}"
+            text = text.replace(old, new)
+        return bare(text)
+
+    text = get(name)
+    for start, new in (("bool PryorsConsume::RepairGASP()", ""), ("FVector PryorsConsume::RepairShift(", ""), ("void FPryorsMotionPlayer::ApplySwim(", ""),
+                       ("bool FPryorsMotionPlayer::GroundedForPose(",
+                        "bool FPryorsMotionPlayer::GroundedForPose(const APryorsCharacter& Actor) { return !Actor.GetCharacterMovement()->IsFalling(); }")):
+        text = stub(text, start, new, name)
+    return {"PlayerHead.inl": get("PryorsMotionPlayer.h"), "Player.inl": text,
+            "Leap.inl": get("PryorsLeapHold.inl"), "CarryHands.inl": get("PryorsCarryHands.inl")}

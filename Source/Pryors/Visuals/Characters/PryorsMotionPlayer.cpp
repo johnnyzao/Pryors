@@ -1076,10 +1076,11 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     const auto Dashing=[](int32 Id,int32 Set) { return FLeapBank::Is(Set) ? (Set-FLeapBank::First)%FLeapBank::Paces==3 : Id==Sprint; };
     const auto Ease=[&](int32 Id,int32 Set)
     {
+        // Changed again on the way, the weapon still has the rest of it to go.
+        bCarryDash=Stance.Arms==1 && ((bCarryDash && CarryBlend<CarrySpan) || Dashing(Id,Set)!=Dashing(CarryClip,CarryVariant));
         CarryFrom=CarryPose;
         bCarryOffset=false;
         CarryBlend=0.;
-        bCarryDash=Stance.Arms==1 && Dashing(Id,Set)!=Dashing(CarryClip,CarryVariant);
         CarrySpan=bCarryDash ? .35 : Id==Idle || CarryClip==Idle ? .3 : .16;
     };
     // The jumps bring their own.
@@ -1126,10 +1127,11 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     }
     CarryBlend=FMath::Min(CarrySpan,CarryBlend+Dt);
     CarryShare=FMath::FInterpConstantTo(CarryShare,bStride || bStand || bAirborne || bLeapArms ? 1. : 0.,double(Dt),1./.28);
-    const bool bSupport=bLeapArms ? Leaps->Of(Variant).bSupport : (bStride || bStand || bAirborne) && Stance.Arms==1 && CarryClip!=Sprint;
+    const bool bSupport=bLeapArms ? Leaps->Of(Variant).bSupport : (bStride || bStand || bAirborne) && Stance.Arms==1 && !Dashing(CarryClip,CarryVariant);
     // Out of the sprint the free hand comes round to the front with the blend before it reaches for the handguard, and
-    // into it lets go at once. Taken any earlier it cuts straight across the body.
-    const bool bReaching=bSupport && !(bCarryDash && CarryBlend<.45*CarrySpan && !bLeapArms);
+    // into it lets go at once. Taken any earlier it cuts straight across the body. The same goes for the jump of the sprint,
+    // and falling past it the weapon stays upright and that hand free until it lands.
+    const bool bReaching=bSupport && !(bCarryDash && CarryBlend<.45*CarrySpan);
     SupportShare=FMath::FInterpConstantTo(SupportShare,bReaching ? 1. : 0.,double(Dt),bCarryDash && !bSupport ? 1./.12 : 1./.2);
     // Out of sight there is nothing to ease: a draw on the run starts from the whole stride.
     if (!Stance.Shown)
