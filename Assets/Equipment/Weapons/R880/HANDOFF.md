@@ -184,3 +184,26 @@ New mesh with the detail in the textures, made with the skill `pryors-weapons`. 
 - **Placed:** the files in `Content/Pryors/Equipment/Weapons/R880/` are equal to the imported ones (md5). No C++ changed.
 - **To go back:** the previous files are in git, in the last commit of that folder; `place` does not touch the HD sources. `import_R880.py` is history: running it puts the HD weapon back.
 - **Not reported on one by one by the player:** both hands, shell-by-shell reload and pump, attachments, store finish, level change at 6, 15 and 40 m, frame time.
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player chose the drawing "Cacho" (cluster) and approved the three icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | no rail, pad or sight, thin steel butt plate | 8 761 / 4 305 / 1 337 / 388 |
+| Enhanced `_L1` | rail, rubber pad and a low open sight | 10 313 / 4 757 / 1 725 / 436 |
+| Masterwork `_L2` | the same, a cluster of four short tubes with a shell in sight on each side, a tight choke and two lips at the loading port | 13 059 / 6 176 / 2 079 / 496 |
+
+- **No silencer, by order of the player:** `bSilencer=false`, so every level fires the open shot, heard to 150 m. The choke shows the range.
+- Each level is one mesh with its own `_Fixed`. The fore-end keeps the approved `SM_R880_Piece` on the three levels, so no level has a `_Piece`. The shells do not change.
+- The tube and its cap, clamp and barrel band come off on the Masterwork: the tube ends inside the back plate of the cluster (x 53.6 cm). Nothing new lies in the travel of the fore-end or in the path of the shell, by measurement.
+- Slot 0 keeps the approved sheet, slot 1 is `M_R880_Parts`. The second UV, `Skin`, and `Levels/skin.json` are for finishes. The PRYORS finish paints the parts, the others do not.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project.
+- Icons `T_Hotbar_R880_L0` to `_L2`, from `Icons2D/cutouts/pump_shotgun_L0` to `_L2`. The Standard cutout sits one pixel lower in the frame, so that it falls on the pixel that `Tests/icon_shadow.py` measures.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone. The cities keep `SM_R880`.
+- 30 December 2026: in the shared build. `weapon_catalog`, `icon_shadow`, `interface_colour` and `foreign_names` pass, and the project of the game loads the six meshes (four LODs, both slots) and the three icons.
+- PRYORS finish on the parts, approved by the player on 30 December 2026: `Skins/Pryors/parts.py` makes `T_R880_Parts_Skin.png` and `T_R880_Parts_SkinMask.png`. The broken wall of the fore-end goes on into the cluster, ink runs down its upper tube, and the sight and the lips of the loading port wear the plaster. Choke, steel, caps, shells, dot, butt plate and pad stay bare. The sheets of the gun did not change. In the game: `T_R880_Pryors_Parts`, `MI_R880_Pryors_Parts` and `T_R880_Parts_SkinMask`. Not seen in the game: putting it on and taking it off, each level, the reload.
+- Seen in Blender and in an isolated Unreal project. Not seen or heard in the game: hands, shell-by-shell reload and pump, carry, sights, shoulder on the Standard (its stock is about 2 cm shorter), weapon on the ground, sound by level and network.

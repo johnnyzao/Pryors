@@ -26,7 +26,7 @@ namespace PryorsWeaponLevels
     inline constexpr FParts Parts[]={
         {true,true,4},  // MK4-A
         {true,true,4},  // PX9-S
-        {},            // R-880
+        {true,false,0}, // R-880
         {},            // AWX
         {},            // KA-47
         {},            // MX7

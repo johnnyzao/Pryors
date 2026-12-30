@@ -1284,6 +1284,30 @@
     "framed": true
   },
   {
+    "item": "R-880 L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_R880_L0",
+    "file": "Textures/T_Hotbar_R880_L0.png",
+    "width": 512,
+    "height": 190,
+    "framed": true
+  },
+  {
+    "item": "R-880 L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_R880_L1",
+    "file": "Textures/T_Hotbar_R880_L1.png",
+    "width": 512,
+    "height": 190,
+    "framed": true
+  },
+  {
+    "item": "R-880 L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_R880_L2",
+    "file": "Textures/T_Hotbar_R880_L2.png",
+    "width": 512,
+    "height": 190,
+    "framed": true
+  },
+  {
     "item": "MK4-A L0",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MK4A_L0",
     "file": "Textures/T_Hotbar_MK4A_L0.png",
