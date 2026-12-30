@@ -98,6 +98,8 @@ private:
     // The pace the jump left the ground at, and whether the steps are the fast ones.
     int32 Leap=INDEX_NONE;
     bool bFastSteps=false;
+    // The run and the fast steps are at the pace of the longer ones (Gesture11::FWideBank and FStepBank::Wide).
+    bool bWideRun=false;
     int32 Wanted=INDEX_NONE;
     double Held=0.;
     // Seconds since it left the ground.

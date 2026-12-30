@@ -447,6 +447,56 @@ namespace Gesture11
         return true;
     }
 
+    // The run at its full pace (approved 2026-12-30): longer steps than the run of Stride.bin, which stays for the slower
+    // paces and takes over below them. Tools/Atelier/BakeWideRun.mjs writes it and describes the file. A variant from First
+    // on is one of these sets, in the order of the ones of Stride.bin. First is a multiple of the hands, so they read alike.
+    struct FWideBank
+    {
+        enum : int32 { Total=FStrideBank::Bodies*FStrideBank::Hands, First=60, Last=First+Total };
+        static_assert(First%FStrideBank::Hands==0);
+        FClip Clips[Total];
+        float Speed[Total]={};
+
+        static bool Is(int32 Variant) { return Variant>=First && Variant<Last; }
+
+        bool Load(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/RunWide.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            if (!ReadBank(Reader,Base,0x45444957,Total)) return false;
+            for (int32 I=0;I<Total;++I)
+            {
+                int32 Body=-1,Held=-1;
+                Reader << Body << Held << Speed[I];
+                if (Body!=I/FStrideBank::Hands || Held!=I%FStrideBank::Hands || !(Speed[I]>0 && Speed[I]<2000) ||
+                    !ReadClip(Reader,Clips[I],Base.Width,Base.Names.Num())) return false;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+    };
+    const FWideBank* Wides=nullptr;
+    bool UseWide=false;
+    void UpdateWide()
+    {
+#if UE_BUILD_SHIPPING
+        constexpr bool Requested=true;
+#else
+        static TAutoConsoleVariable<int32> Enable(TEXT("Pryors.WideRun"),1,
+            TEXT("Run and steps at full pace: 1 RunWide.bin and StepWide.bin (approved), 0 the slower clips played faster, for comparison."));
+        const bool Requested=Enable.GetValueOnGameThread()!=0;
+#endif
+        static bool bTried=false;
+        if (!bTried)
+        {
+            bTried=true;
+            static FWideBank Bank;
+            if (Bank.Load(Library())) Wides=&Bank;
+            UE_LOG(LogTemp,Display,TEXT("Wide run: %s"),Wides ? TEXT("loaded 6 clips") : TEXT("missing or invalid"));
+        }
+        UseWide=Requested && Wides && UseStrides;
+    }
+
     // Separate bank so the retired gallery slots and old recordings stay unchanged.
     struct FSwimBank
     {
@@ -482,16 +532,19 @@ namespace Gesture11
 
     // Steps of a body that faces its aim (approved 2026-12-28): eight ways, slow and fast, with a grenade, a long gun
     // and a pistol, for each body. Tools/Atelier/BakeSteps.mjs writes them and describes the file.
-    // A variant from First on is one of these sets.
+    // A variant from First on is one of these sets. From Wide on they are the fast ones at the full pace of the run
+    // (approved 2026-12-30), whose hips and legs reach further: StepWide.bin, by Tools/Atelier/BakeWideSteps.mjs.
     struct FStepBank
     {
-        enum : int32 { Bodies=2, Hands=3, Paces=2, Ways=8, Total=Bodies*Hands*Paces*Ways, First=100, Last=First+Bodies*Hands*Paces };
-        FClip Clips[Total];
-        float Speed[Total]={};
+        enum : int32 { Bodies=2, Hands=3, Paces=2, Ways=8, Total=Bodies*Hands*Paces*Ways, First=100, Wide=First+Bodies*Hands*Paces,
+            Last=Wide+Bodies*Hands, WideTotal=Bodies*Hands*Ways, All=Total+WideTotal };
+        FClip Clips[All];
+        float Speed[All]={};
 
         static bool Is(int32 Variant) { return Variant>=First && Variant<Last; }
-        static bool Fast(int32 Variant) { return Is(Variant) && (Variant-First)%Paces==1; }
+        static bool Fast(int32 Variant) { return Is(Variant) && (Variant>=Wide || (Variant-First)%Paces==1); }
         static int32 Set(int32 Body,int32 Held,bool bFast) { return First+(Body*Hands+Held)*Paces+(bFast ? 1 : 0); }
+        static int32 WideSet(int32 Body,int32 Held) { return Wide+Body*Hands+Held; }
         static int32 Way(int32 Id)
         {
             switch (Id)
@@ -529,6 +582,23 @@ namespace Gesture11
                 Reader << Body << Held << Pace << To << Speed[I];
                 if (((Body*Hands+Held)*Paces+Pace)*Ways+To!=I || To<0 || To>=Ways || Pace<0 || Pace>=Paces || Held<0 || Held>=Hands ||
                     !(Speed[I]>0 && Speed[I]<2000) || !ReadClip(Reader,Clips[I],Base.Width,Base.Names.Num())) return false;
+            }
+            return !Reader.IsError() && Reader.AtEnd();
+        }
+
+        bool LoadWide(const FLibrary& Base)
+        {
+            TArray<uint8> Bytes;
+            if (!Base.Valid || !FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/StepWide.bin")))) return false;
+            FMemoryReader Reader(Bytes);
+            if (!ReadBank(Reader,Base,0x57505453,WideTotal)) return false;
+            for (int32 I=0;I<WideTotal;++I)
+            {
+                int32 Body=-1,Held=-1,To=-1;
+                float& Source=Speed[Total+I];
+                Reader << Body << Held << To << Source;
+                if (Body!=I/(Hands*Ways) || Held!=I/Ways%Hands || To!=I%Ways || !(Source>0 && Source<2000) ||
+                    !ReadClip(Reader,Clips[Total+I],Base.Width,Base.Names.Num())) return false;
             }
             return !Reader.IsError() && Reader.AtEnd();
         }
@@ -575,7 +645,7 @@ namespace Gesture11
     const FLeapBank* Leaps=nullptr;
     // Seconds after a standing jump touches down until its arms leave for the stand, and how long they take.
     constexpr double LeapStay=.55, LeapRest=.3;
-    bool UseSteps=false, UseLeaps=false;
+    bool UseSteps=false, UseWideSteps=false, UseLeaps=false;
     void UpdateSteps()
     {
 #if UE_BUILD_SHIPPING
@@ -585,19 +655,22 @@ namespace Gesture11
             TEXT("Aimed and grenade steps, and jumps: 1 Step.bin and Leap.bin (approved), 0 the clips before them for comparison."));
         const bool Requested=Enable.GetValueOnGameThread()!=0;
 #endif
-        static bool bTried=false;
+        static bool bTried=false, bWide=false;
         if (!bTried)
         {
             bTried=true;
             static FStepBank StepBank;
             static FLeapBank LeapBank;
             if (StepBank.Load(Library())) Steps=&StepBank;
+            bWide=Steps && StepBank.LoadWide(Library());
             if (LeapBank.Load(Library())) Leaps=&LeapBank;
-            UE_LOG(LogTemp,Display,TEXT("Steps: %s. Leaps: %s"),Steps ? TEXT("loaded 96 clips") : TEXT("missing or invalid"),
+            UE_LOG(LogTemp,Display,TEXT("Steps: %s. Wide steps: %s. Leaps: %s"),Steps ? TEXT("loaded 96 clips") : TEXT("missing or invalid"),
+                bWide ? TEXT("loaded 48 clips") : TEXT("missing or invalid"),
                 Leaps ? TEXT("loaded 24 clips") : TEXT("missing or invalid"));
         }
         // They hand over to the strides, so they need them.
         UseSteps=Requested && Steps && UseStrides;
+        UseWideSteps=UseSteps && bWide && UseWide;
         UseLeaps=Requested && Leaps && UseStrides;
     }
 
@@ -652,6 +725,11 @@ namespace Gesture11
     {
         if (Steps && FStepBank::Is(Variant) && FStepBank::Way(Id)!=INDEX_NONE) return Steps->Clips[FStepBank::Slot(Id,Variant)];
         if (Leaps && FLeapBank::Is(Variant)) return Leaps->Of(Variant).Clip;
+        if (FWideBank::Is(Variant))
+        {
+            Variant-=FWideBank::First;
+            if (Wides && Id==Run) return Wides->Clips[Variant];
+        }
         if (Strides && Variant!=INDEX_NONE && Variant<FStepBank::First && IsStrideClip(Id)) return Strides->Clips[FStrideBank::Slot(Id,Variant)];
         // Only the arms ask for the idle of a set.
         if (Strides && Id==Idle && Variant>=0 && Variant<FStepBank::First && Variant%FStrideBank::Hands) return Strides->Clips[FStrideBank::Stand(Variant)];
@@ -670,6 +748,11 @@ namespace Gesture11
     double SpeedOf(int32 Id,bool bGround,int32 Variant=INDEX_NONE)
     {
         if (Steps && FStepBank::Is(Variant) && FStepBank::Way(Id)!=INDEX_NONE) return Steps->Speed[FStepBank::Slot(Id,Variant)];
+        if (FWideBank::Is(Variant))
+        {
+            Variant-=FWideBank::First;
+            if (Wides && Id==Run) return Wides->Speed[Variant];
+        }
         if (Strides && Variant!=INDEX_NONE && Variant<FStepBank::First && IsStrideClip(Id)) return Strides->Speed[FStrideBank::Slot(Id,Variant)];
         if (LowBank && IsLowClip(Id) && (UseLow || Id>=LowBack)) return LowBank->Speed[Id];
         const FGroundOverlay* Ground=bGround ? LiveGround.load() : nullptr;
@@ -825,6 +908,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     UpdateLow();
     UpdateRun();
     UpdateStrides();
+    UpdateWide();
     UpdateSteps();
     const double ReleaseAge=Actor.ThrowPoseAge();
     const bool bGrenade=Actor.Utility!=0 || (ReleaseAge>=0. && ReleaseAge<.6);
@@ -842,6 +926,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     const double Pace=Actor.GetVelocity().Size2D();
     // The margin keeps a speed around the limit from swapping the two paces over and over.
     bFastSteps=Pace>(bFastSteps ? RunFrom-15. : RunFrom);
+    bWideRun=UseWide && Pace>(bWideRun ? PryorsLocomotion::WideRun-15. : PryorsLocomotion::WideRun);
     bool bKeep=false;
     // A grenade throws from the empty-handed run and sprint.
     const auto VariantFor=[&](int32 Id)
@@ -850,8 +935,13 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         // While a change of gait waits to be sure, the one it leaves goes on as it was.
         if (bKeep && Id==Current && UseSteps) return Variant;
         if (FStepBank::Way(Id)!=INDEX_NONE && (bSteps || Id==BackLeft || Id==BackRight))
-            return FStepBank::Set(Stance.Body,bGrenade ? 0 : FMath::Max(1,Stance.Hands),Id==Run || (Id!=Walk && bFastSteps));
-        return UseStrides && IsStrideClip(Id) && !GroundFor(Id) ? Stance.Body*FStrideBank::Hands+(bGrenade ? 0 : Stance.Hands) : INDEX_NONE;
+        {
+            const int32 Carried=bGrenade ? 0 : FMath::Max(1,Stance.Hands);
+            const bool bFast=Id==Run || (Id!=Walk && bFastSteps);
+            return bFast && bWideRun && UseWideSteps ? FStepBank::WideSet(Stance.Body,Carried) : FStepBank::Set(Stance.Body,Carried,bFast);
+        }
+        return UseStrides && IsStrideClip(Id) && !GroundFor(Id) ? Stance.Body*FStrideBank::Hands+(bGrenade ? 0 : Stance.Hands)+
+            (Id==Run && bWideRun ? FWideBank::First : 0) : INDEX_NONE;
     };
     auto ClipAt=[this,&GroundFor,&VariantFor](int32 Id)->const FClip& {
         return ClipOf(Id,bAlt,GroundFor(Id),VariantFor(Id));
@@ -1035,7 +1125,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     {
         Time=Age;
         if (Leaving!=INDEX_NONE) LeavingTime=Advance(Leaving,bLeavingGround,LeavingTime,FLeapBank::Is(LeavingVariant) ? 1. :
-            bGrenade || FStepBank::Is(LeavingVariant) || FLeapBank::Is(Variant) ? Tempo(Leaving,bLeavingGround,LeavingVariant) : Cadence,LeavingVariant);
+            bGrenade || FStepBank::Is(LeavingVariant) || FLeapBank::Is(Variant) || FWideBank::Is(Variant) || FWideBank::Is(LeavingVariant) ? Tempo(Leaving,bLeavingGround,LeavingVariant) : Cadence,LeavingVariant);
     }
     if (Leaving!=INDEX_NONE)
     {
@@ -1090,7 +1180,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
     if (bStride)
     {
         const int32 Id=IsStrideClip(Current) ? Current : Current==RunBack || FStepBank::Fast(Variant) ? Run : Walk;
-        const int32 Set=Stance.Body*FStrideBank::Hands+Stance.Arms;
+        const int32 Set=Stance.Body*FStrideBank::Hands+Stance.Arms+(Current==Run && FWideBank::Is(Variant) ? FWideBank::First : 0);
         const bool bLive=Id==Current && Variant==Set && Blend<.16 && Leaving!=INDEX_NONE && IsStrideClip(Leaving) &&
             LeavingVariant!=INDEX_NONE && LeavingVariant<FStepBank::First && LeavingVariant%FStrideBank::Hands==Stance.Arms &&
             (Stance.Arms!=1 || Dashing(Leaving,LeavingVariant)==Dashing(Id,Set));

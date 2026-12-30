@@ -109,7 +109,9 @@ def player(replace=None):
                        ("bool FPryorsMotionPlayer::GroundedForPose(",
                         "bool FPryorsMotionPlayer::GroundedForPose(const APryorsCharacter& Actor) { return !Actor.GetCharacterMovement()->IsFalling(); }")):
         text = stub(text, start, new, name)
-    return {"PlayerHead.inl": get("PryorsMotionPlayer.h"), "Player.inl": text,
+    locomotion = (CODE / "Gameplay/PryorsLocomotion.h").read_text("utf-8-sig")
+    wide = re.search(r"inline constexpr float WideRun=[^;]*;", locomotion).group()
+    return {"PlayerHead.inl": f"namespace PryorsLocomotion{{ {wide} }}\n" + get("PryorsMotionPlayer.h"), "Player.inl": text,
             "Leap.inl": get("PryorsLeapHold.inl"), "CarryHands.inl": get("PryorsCarryHands.inl")}
 
 

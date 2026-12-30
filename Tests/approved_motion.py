@@ -17,7 +17,9 @@ CLIPS, CODE, PEOPLE = "Content/Pryors/Motion", "Source/Pryors/Visuals/Characters
 COPY = "Assets/Characters/Motion"
 FILES = {
     f"{CLIPS}/Stride.bin": "walk, run and sprint, with and without a weapon",
+    f"{CLIPS}/RunWide.bin": "the run at its full pace, with longer steps",
     f"{CLIPS}/Step.bin": "steps back, to the sides and crouched",
+    f"{CLIPS}/StepWide.bin": "the fast steps at the full pace of the run",
     f"{CLIPS}/Leap.bin": "jumps",
     f"{CLIPS}/Smash.bin": "breaking a display glass",
     f"{CLIPS}/Unlock.bin": "opening a lock",

@@ -1,4 +1,4 @@
-"""Checks Step.bin and Leap.bin: layout, seams, smooth joints, a planted foot that does not slide and the jump's times."""
+"""Checks Step.bin, StepWide.bin and Leap.bin: layout, seams, smooth joints, a planted foot that does not slide and the jump's times."""
 import math
 import re
 import struct
@@ -13,6 +13,10 @@ BODY = ("Raven", "Hush")
 WAYS = ("forward", "back", "left", "right", "forward left", "forward right", "back left", "back right")
 # Largest turn of one joint between two samples at 60 Hz, in degrees.
 STEP = 30
+# The same for the wide steps. They play at their own speed. The fast ones turn a joint up to 33 degrees when sped up to 400.
+WIDE_STEP = 33
+# How far a joint above the hips may be from the fast step, in degrees: the two are sampled at different moments.
+UPPER = 2
 
 
 def angle(a, b):
@@ -81,6 +85,50 @@ def holds():
     return failures
 
 
+def blend(rows, seconds):
+    """The sample at a time between two of them. Short way round for every rotation."""
+    i = min(int(seconds * 60), len(rows) - 2)
+    x = min(1, (seconds - rows[i][0]) / (rows[i + 1][0] - rows[i][0]))
+    out = [p + (q - p) * x for p, q in zip(rows[i], rows[i + 1])]
+    for k in range(5, len(out), 4):
+        size = math.hypot(*out[k:k + 4])
+        out[k:k + 4] = [v / size for v in out[k:k + 4]]
+    return out
+
+
+def wide(names, steps, high, run):
+    """The fast steps at the full pace of the run: only the hips and the legs differ from the fast ones of Step.bin."""
+    failures = []
+    tracks, clips = read("StepWide.bin", b"STPW", 48, "<iiif")
+    if tracks != names:
+        return ["StepWide.bin: the tracks are not the ones of Step.bin"]
+    legs = ("pelvis", "thigh_", "calf_", "foot_", "ball_")
+    upper = [k for k, n in enumerate(names) if not n.startswith(legs)]
+    start = float(re.search(r"WideRun=([\d.]+)f", (CODE / "Gameplay/PryorsLocomotion.h").read_text("utf-8"))[1])
+    for i, ((body, hands, way, speed), duration, rows) in enumerate(clips):
+        name = f"{BODY[body]} {('grenade', 'long gun', 'pistol')[hands]} wide {WAYS[way]}"
+        if (body * 3 + hands) * 8 + way != i:
+            failures.append(f"{name}: out of order")
+        if not .97 < speed / 400 <= 1.0001:
+            failures.append(f"{name}: planted at {speed:.0f} cm/s")
+        if not .4 <= (start - 15) / speed or run / speed > high:
+            failures.append(f"{name}: the feet slip")
+        worst = turns(names, rows)
+        if worst[0] > WIDE_STEP:
+            failures.append(f"{name}: {worst[1]} turns {worst[0]:.0f} degrees in one sample")
+        if max(angle(rows[0][5 + 4 * k:9 + 4 * k], rows[-1][5 + 4 * k:9 + 4 * k]) for k in range(len(names))) > .5 \
+                or math.dist(rows[0][1:4], rows[-1][1:4]) > .1:
+            failures.append(f"{name}: the loop does not close")
+        _, length, fast = steps[((body * 3 + hands) * 2 + 1) * 8 + way]
+        for share in range(0, 20):
+            a, b = blend(rows, share / 20 * duration), blend(fast, share / 20 * length)
+            far = max((angle(a[5 + 4 * k:9 + 4 * k], b[5 + 4 * k:9 + 4 * k]), names[k]) for k in upper)
+            if far[0] > UPPER:
+                failures.append(f"{name}: {far[1]} is {far[0]:.0f} degrees from the fast step")
+                break
+    return failures
+
+
 def main():
     failures = []
     rules = (CODE / "Gameplay/Equipment/PryorsFpsRules.h").read_text("utf-8")
@@ -108,6 +156,7 @@ def main():
         if max(angle(rows[0][5 + 4 * k:9 + 4 * k], rows[-1][5 + 4 * k:9 + 4 * k]) for k in range(len(names))) > .5 \
                 or math.dist(rows[0][1:4], rows[-1][1:4]) > .1:
             failures.append(f"{name}: the loop does not close")
+    failures += wide(names, steps, high, run)
     names, leaps = read("Leap.bin", b"LEAP", 24, "<iiiifffff")
     character = (CODE / "Gameplay/PryorsCharacter.cpp").read_text("utf-8")
     air = 2 * float(re.search(r"JumpZVelocity = (\d+)", character)[1]) / 980
@@ -123,7 +172,7 @@ def main():
         if worst[0] > STEP:
             failures.append(f"{name}: {worst[1]} turns {worst[0]:.0f} degrees in one sample")
     failures += holds()
-    print("\n".join(failures) or f"Steps OK: {len(steps)} steps, {len(leaps)} jumps, aim {aim} cm/s")
+    print("\n".join(failures) or f"Steps OK: {len(steps)} steps, 48 wide steps, {len(leaps)} jumps, aim {aim} cm/s")
     return bool(failures)
 
 

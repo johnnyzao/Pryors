@@ -1,4 +1,4 @@
-"""Checks Stride.bin: layout, seams, smooth joints, soles on the floor and the paces the game moves at."""
+"""Checks Stride.bin and RunWide.bin: layout, seams, smooth joints and the paces the game moves at."""
 import math
 import re
 import struct
@@ -8,6 +8,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 GAME = ROOT / "Content/Pryors/Motion/Stride.bin"
 SOURCE = ROOT / "Assets/Characters/Motion/Stride.bin"
+WIDE = "RunWide.bin"  # The run from PryorsLocomotion::WideRun up.
+LOCOMOTION = ROOT / "Source/Pryors/Gameplay/PryorsLocomotion.h"
 RULES = ROOT / "Source/Pryors/Gameplay/Equipment/PryorsFpsRules.h"
 GAITS = ("walk", "run", "sprint")
 MADE = dict(walk=120, run=251, sprint=510)  # The speed each clip was made at. The game plays it faster, at its own pace.
@@ -19,6 +21,47 @@ STEP = 30
 def angle(a, b):
     dot = abs(sum(x * y for x, y in zip(a, b)))
     return math.degrees(2 * math.acos(min(1, dot)))
+
+
+def wide(names, low, high, run, sprint_from):
+    """The longer steps: the run reaches its pace on them, and neither run slips where one takes over from the other."""
+    data, failures = (GAME.parent / WIDE).read_bytes(), []
+    if data != (SOURCE.parent / WIDE).read_bytes():
+        failures.append(f"{WIDE}: the two copies differ")
+    if struct.unpack_from("<4sIIIf", data) != (b"WIDE", 1, len(names), 6, 60):
+        return [f"{WIDE}: bad header"]
+    at, width = 20, 5 + 4 * len(names)
+    for name in names:
+        size = struct.unpack_from("<H", data, at)[0]
+        if data[at + 2:at + 2 + size].decode() != name:
+            return [f"{WIDE}: the tracks are not the ones of Stride.bin"]
+        at += 2 + size
+    text = LOCOMOTION.read_text("utf-8")
+    start = float(re.search(r"WideRun=([\d.]+)f", text).group(1))
+    cadence = float(re.search(r"Speed<=450\.f \? Speed\*([\d.]+)f", text).group(1))
+    for index in range(6):
+        body, hands, speed, duration, frames = struct.unpack_from("<iiffi", data, at)
+        at += 20
+        name = f"{('Raven', 'Hush')[index // 3]} {('empty', 'long gun', 'pistol')[index % 3]} wide run"
+        if (body, hands) != (index // 3, index % 3):
+            failures.append(f"{name}: out of order")
+        for pace, made in ((run, speed), (sprint_from, speed), (start - 15, speed), (start, MADE["run"])):
+            if not low - .03 <= pace / made <= high:
+                failures.append(f"{name}: the feet slip at {pace:.0f} cm/s")
+        if abs(cadence * speed * duration - 1) > .01:
+            failures.append(f"{name}: PryorsLocomotion::Cadence has another stride")
+        rows = [struct.unpack_from(f"<{width}f", data, at + 4 * width * i) for i in range(frames)]
+        at += 4 * width * frames
+        worst = max((angle(a[5 + 4 * k:9 + 4 * k], b[5 + 4 * k:9 + 4 * k]), names[k])
+                    for a, b in zip(rows, rows[1:]) for k in range(len(names)))
+        seam = max(angle(rows[0][5 + 4 * k:9 + 4 * k], rows[-1][5 + 4 * k:9 + 4 * k]) for k in range(len(names)))
+        if worst[0] > STEP:
+            failures.append(f"{name}: {worst[1]} turns {worst[0]:.0f} degrees in one sample")
+        if seam > .5 or math.dist(rows[0][1:4], rows[-1][1:4]) > .1:
+            failures.append(f"{name}: the loop does not close")
+        if abs(rows[-1][0] - duration) > 1e-4:
+            failures.append(f"{name}: wrong duration")
+    return failures + ([f"{WIDE}: bytes left over"] if at != len(data) else [])
 
 
 def main():
@@ -84,6 +127,7 @@ def main():
                 failures.append(f"{name}: {names[k]} is not a rotation")
     if at != len(data):
         failures.append("bytes left over")
+    failures += wide(names, low, high, run, enter["sprint"])
     print("\n".join(failures) or f"Stride OK: {count} clips, walk {walk}, run {run}, sprint {sprint}, aim {aim} cm/s")
     return bool(failures)
 

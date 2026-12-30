@@ -29,6 +29,8 @@ The converter fixes the pelvis height, the pace of the steps, the hand contacts,
 
 `Stride.bin`, the walk, run and sprint with empty hands, a long gun and a pistol, and the arms of the armed stand, follows the same rule. `node Tools/Atelier/BakeStride.mjs` reads the studies in `output/loco-compare` and `output/step-compare`, which stay out of Git, and writes both copies. `--check` compares without writing and `python Tests/stride.py` checks the clips and the paces.
 
+`RunWide.bin`, the run at its full pace of 400 cm/s with longer steps, was approved on 30 December 2026 and is used above 325 cm/s. `node Tools/Atelier/BakeWideRun.mjs [--check]` reads the study in `output/run-stride`, which stays out of Git, and writes both copies. `python Tests/stride.py` checks it too. `StepWide.bin` holds the fast steps in eight directions at the same pace: `node Tools/Atelier/BakeWideSteps.mjs [--check]` writes it and `python Tests/steps.py` checks it.
+
 `Step.bin`, the steps of a body that faces its aim, and `Leap.bin`, the jumps, follow the same rule. `node Tools/Atelier/BakeSteps.mjs` reads the approved study in `output/step-compare`, which stays out of Git, and writes both copies. `--check` compares without writing and `python Tests/steps.py` checks the clips and the times.
 
 In the jumps the face stays ahead and level, and with a long gun the trunk turns 45% less over the hips and, from the run and the sprint, leans 75% less to the side. The long-gun arms of the jumps are not in the bank: `PryorsLeapHold.inl` holds them still, one hold per weapon and body, and only the standing jump brings the stand it goes back to. The sprint of `Stride.bin` with a long gun takes its firing arm from the same table.
