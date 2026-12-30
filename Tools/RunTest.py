@@ -6,10 +6,63 @@
 reached the test waits its turn, in order of arrival. Windows the user plays in
 do not count. The exit code is the test's own.
 """
+from contextlib import contextmanager
+import sqlite3
 import argparse, json, os, subprocess, sys, tempfile, time
 from pathlib import Path
 
 LIMIT = 4
+
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def editor_root(run):
+    for arg in run:
+        value = Path(arg.split('=', 1)[-1])
+        if value.suffix.lower() == '.uproject':
+            return value.resolve().parent if value.name.lower() == 'pryors.uproject' else None
+        if value.name.lower() == 'pryors.exe':
+            return None
+    # A test launched from the main checkout can use a copy's editor.
+    # Resolve the entry script only, never a later output or fixture path.
+    for arg in run:
+        if arg in ('-c', '-m', '-Command'):
+            break
+        if Path(arg).suffix.lower() in ('.py', '.ps1'):
+            script = Path(arg).resolve()
+            for parent in script.parents:
+                if parent.name.lower() in ('tests', 'tools') and (parent.parent / 'Pryors.uproject').is_file():
+                    return parent.parent
+            break
+    return ROOT
+
+
+def bulk_building(root):
+    """Check the target copy before the editor marker is written."""
+    db = root / 'Intermediate' / 'BuildQueue' / 'bulk.sqlite'
+    if not db.is_file():
+        return False
+    try:
+        connection = sqlite3.connect(db.resolve().as_uri() + '?mode=ro', uri=True, timeout=1)
+        try:
+            row = connection.execute('SELECT owner FROM build').fetchone()
+        finally:
+            connection.close()
+    except sqlite3.OperationalError as error:
+        if error.sqlite_errorcode in (sqlite3.SQLITE_BUSY, sqlite3.SQLITE_LOCKED):
+            return True
+        if 'no such table' in str(error):
+            return False
+        raise
+    if not row or not row[0].startswith('ps:'):
+        return False
+    from Bulk import stopped
+    return not stopped(int(row[0][3:]))
+
+
+def editor_building(root):
+    return root is not None and bulk_building(root)
 
 
 def tickets(folder):
@@ -74,10 +127,40 @@ def main():
     if os.environ.get('PRYORS_IN_QUEUE'):
         return subprocess.call(command(run))  # Already inside a turn.
 
+    root = None if args.no_scan else editor_root(run)
+    # Keep the original arrival time across editor builds without holding a slot.
+    args.arrival_ns = time.time_ns()
+    while True:
+        if editor_building(root):
+            print(f'Waiting for PryorsEditor in {root} before reserving test slots.', flush=True)
+            while editor_building(root):
+                time.sleep(0.2 if args.no_scan else 3)
+        code = queued(args, run, root)
+        if code is not None:
+            return code
+
+
+@contextmanager
+def admission(folder):
+    """Serialize only the final slot check. Windows releases the lock on exit."""
+    import msvcrt
+    with (folder / 'admission.lock').open('a+b') as gate:
+        gate.seek(0)
+        msvcrt.locking(gate.fileno(), msvcrt.LK_LOCK, 1)
+        try:
+            yield
+        finally:
+            gate.seek(0)
+            msvcrt.locking(gate.fileno(), msvcrt.LK_UNLCK, 1)
+
+
+def queued(args, run, root):
     # A test above the limit still runs, alone.
+    code = None
     n = args.limit if args.exclusive else min(args.n, args.limit)
     args.folder.mkdir(parents=True, exist_ok=True)
-    mine = args.folder / f'{time.time_ns()}-{os.getpid()}.json'
+    arrival = getattr(args, 'arrival_ns', None) or time.time_ns()
+    mine = args.folder / f'{arrival}-{os.getpid()}.json'
     with open(mine, 'x', encoding='utf-8') as ticket:
         def write(running):
             ticket.seek(0)
@@ -87,21 +170,33 @@ def main():
         write(False)
         told = None
         while True:
+            # A build may start during an earlier test or the process scan.
+            # Close our waiting ticket before sleeping on the editor.
+            if editor_building(root):
+                break
             live = tickets(args.folder)
             ahead = [t for name, t in live if name < mine.name and not t['running']]
             busy = sum(t['n'] for _, t in live if t['running'])
             if not ahead and busy + n <= args.limit:
                 stray = 0 if args.no_scan else outside({t['pid'] for _, t in live})
                 if busy + stray + n <= args.limit:
+                    # An older request may have returned during the process scan.
+                    with admission(args.folder):
+                        if editor_building(root):
+                            break
+                        current = tickets(args.folder)
+                        if any(name < mine.name and not t['running'] for name, t in current):
+                            continue
+                        if sum(t['n'] for _, t in current if t['running']) + stray + n > args.limit:
+                            continue
+                        write(True)
+                    code = subprocess.call(command(run), env={**os.environ, 'PRYORS_IN_QUEUE': '1'})
                     break
-                busy += stray
             state = f'Queue: {busy} of {args.limit} test Unreals open, {len(ahead)} ahead. Waiting for {n}.'
             if state != told:
                 print(state, flush=True)
                 told = state
             time.sleep(0.2 if args.no_scan else 3)
-        write(True)
-        code = subprocess.call(command(run), env={**os.environ, 'PRYORS_IN_QUEUE': '1'})
     mine.unlink(missing_ok=True)
     return code
 
