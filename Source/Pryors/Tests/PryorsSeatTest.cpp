@@ -406,8 +406,13 @@ namespace
                         Closer->FleetIndex()==APryorsCar::DefaultCar,
                         TEXT("same_vehicle"),Me);
                     Me.ServerDrive_Implementation(0,-1,false,0);
-                    Verdict(Closer.IsValid() && Me.Ride==Closer.Get() && Closer->Driver==&Me && Closer->Turn==-1,
+                    Verdict(Closer.IsValid() && Me.Ride==Closer.Get() && Me.RideSeat==0 && Closer->Driver==&Me && Closer->Turn==-1,
                         TEXT("uninterrupted_driver"),Me);
+                    if (CityReturn)
+                    {
+                        const auto* OwnerPawn=Buyer ? Cast<APryorsCharacter>(Buyer->GetPawn()) : nullptr;
+                        Verdict(OwnerPawn && !OwnerPawn->Ride && !Buyer->bPendingTravelDrive,TEXT("owner_on_foot"),Me);
+                    }
                     if (Buyer) Buyer->ClientTravel(TEXT("/Game/Pryors/Maps/Menu?Base"),TRAVEL_Absolute);
                     Next();
                 }

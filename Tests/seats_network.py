@@ -1,9 +1,11 @@
 """Seats in a car with two machines: an empty wheel stays empty until somebody picks it.
 
-Run: python Tests/seats_network.py [--lag 120] [--loss 3] [--keep DIR]
+Run: python -B Tools/RunTest.py -n 2 -- Tests/seats_network.py [--lag 120] [--loss 3] [--keep DIR]
+Compare --garage-return with --garage-return --drive-car on the same module digest.
 The client presses the real keys and the host checks the seats. --keep stores the two HUD captures.
 """
 from argparse import ArgumentParser
+import hashlib
 from pathlib import Path
 import json
 import os
@@ -34,6 +36,7 @@ parser.add_argument("--split-credit", action="store_true", help="Use three Unrea
 parser.add_argument("--controlled-finish", action="store_true", help="Simulate finishing impacts on the server in split-credit mode.")
 parser.add_argument("--aim-pair", action="store_true", help="Check proximity selection beside an owned car.")
 parser.add_argument("--garage-return", action="store_true", help="Reconnect the owner in PortoGaia while a teammate drives.")
+parser.add_argument("--drive-car", action="store_true", help="Request the wheel on --garage-return while the borrower is driving.")
 parser.add_argument("--partial-hit", action="store_true", help="Have the third player fire once, then wait for bleeding.")
 parser.add_argument("--recover-after-hit", action="store_true", help="Use a second syringe after one nonlethal shot.")
 parser.add_argument("--hit-during-injection", action="store_true", help="Shoot during the second syringe use.")
@@ -42,6 +45,8 @@ parser.add_argument("--repeat-knocker", action="store_true", help="Have the orig
 parser.add_argument("--squad-life", action="store_true", help="Repeat the knock after a squad mate revives the victim on foot.")
 parser.add_argument("--rescue-space", choices=["wall", "corner"], help="Sweep the helper camera against solid test walls.")
 args = parser.parse_args()
+if args.drive_car and not args.garage_return:
+    parser.error("--drive-car requires --garage-return")
 if args.rescue_space:
     args.squad_life = True
 if args.squad_life:
@@ -80,6 +85,7 @@ output = ROOT / "output"
 output.mkdir(exist_ok=True)
 out = Path(tempfile.mkdtemp(prefix="lugares-rede-", dir=output))
 peers = {}
+garage_modules = set()
 HOST = ["wind_start", "wind_ready", "spark_start", "spark_ready",
         "ignition_forward", "ignition_reverse", "ignition_ready",
         "driver_left", "passenger_stays", "key_takes_wheel", "key_goes_back", "outsider_gets_first_free",
@@ -121,7 +127,7 @@ elif args.aim_pair:
     HOST += ["same_vehicle", "uninterrupted_driver"]
     CLIENT = ["bumper_not_lid", "adjacent_owned_car", "target_inventory", "target_ride"]
     if args.garage_return:
-        HOST = ["owner_departure", "same_vehicle", "uninterrupted_driver", "borrower_return"]
+        HOST = ["owner_departure", "same_vehicle", "uninterrupted_driver", "owner_on_foot", "borrower_return"]
         CLIENT = []
 
 
@@ -200,6 +206,13 @@ def start(who, url, *extra):
         options.append(f"-PktLoss={args.loss}")
     peers[who] = launch_game([str(editor), str(ROOT / "Pryors.uproject"), url, *options, *extra],
                                   cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
+    if args.garage_return:
+        module = peers[who].pryors_module
+        digest = hashlib.sha256(module.read_bytes()).hexdigest()
+        print(f"Garage module {who} {module.name} {digest}", flush=True)
+        garage_modules.add(digest)
+        if len(garage_modules) != 1:
+            raise RuntimeError("Development module changed during garage return")
 
 
 def log(who):
@@ -261,7 +274,8 @@ try:
             assert accounts["returning"]["id"] == accounts["guest"]["id"]
             assert accounts["returning"]["secret"] != accounts["guest"]["secret"]
             print("PASS recovered account with fresh credentials and empty user directory", flush=True)
-            start("returning", f"127.0.0.1:{args.port}?Profile=1?Garagem=8", "-NullRHI")
+            intent = "?DriveCar" if args.drive_car else ""
+            start("returning", f"127.0.0.1:{args.port}?Profile=1?Garagem=8{intent}", "-NullRHI")
     wait("host", r"SEAT_TEST (done|FAIL spawn)", 330 if args.aim_pair else 400)
     lines = re.findall(r"SEAT_(?:TEST|CLIENT) .*", "\n".join(log(who) for who in peers))
     if "returning" in peers:
