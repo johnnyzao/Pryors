@@ -66,8 +66,10 @@ def main():
         for peer, net in [('host', 2), ('guest', 3)]:
             log = wait(peer, 'PLACES_TEST PASS')
             assert not re.search('Fatal error:|Ensure condition failed|PLACES_TEST FAIL', log)
-            hits = re.findall(rf'PLACES_AUDIO id=(\d+) net={net} playing=1 spatial=1 loop=(\d) at={XYZ} near=1.000 far=0.000', log)
+            hits = re.findall(rf'PLACES_AUDIO id=(\d+) net={net} playing=1 spatial=(?:0|1) loop=(\d) at={XYZ} near=1.000 far=0.000', log)
             ids = [int(h[0]) for h in hits]
+            around = re.findall(rf'PLACES_AUDIO id=(\d+) net={net} playing=1 spatial=0', log)
+            assert set(around) == {'4','8'}, around # the open air is stereo, the rest is a point
             assert set(ids) == set(range(1,11)), (peer, ids)
             for i in (1,2,3,5,8,10):
                 assert ids.count(i)==1, (i,ids)

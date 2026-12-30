@@ -20,7 +20,8 @@ void PryorsDoorAudio::Play(UWorld* World, const FVector& Position, bool bOpening
 
     constexpr float Inner = 450.f;
     const float Range = Reach(bOpening);
-    float Gain = 0.8f;
+    // Through the game mix, opening stays 20 dB under the own shot and shutting 16.
+    float Gain = bOpening ? 0.132f : 0.05f;
     // Measure the short impact at the player, independent of chase camera distance.
     // Keep the latch as the spatial source and let openings use their original falloff.
     const APawn* Listener = bOpening ? nullptr : UGameplayStatics::GetPlayerPawn(World, 0);

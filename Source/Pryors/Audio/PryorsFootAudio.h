@@ -17,7 +17,8 @@ struct FPryorsFootAudio
     static constexpr float Reach(bool Quiet,double Speed) { return Quiet ? 0.f : Speed>=PryorsLocomotion::SprintSteps ? SprintRange : 1200.f; }
     static constexpr float LandingThreshold=175.f;
     void RemoteLanding(const AActor& Runner,float Speed,bool Sand,float Distance,float Range);
-    void Play(const UObject* Owner,ECue Cue,float GainScale=1.f);
+    // Foot: 0 left, 1 right. Without it the feet take turns.
+    void Play(const UObject* Owner,ECue Cue,float GainScale=1.f,int32 Foot=INDEX_NONE);
     void Update(const UObject* Owner,float Dt,float Speed,float Vertical,bool Grounded,bool Quiet,
         EPryorsFloor Ground,const class USkeletalMeshComponent* Legs);
     // For another player on the ground. Distance and Range are measured from the listener's body.
@@ -36,6 +37,7 @@ struct FPryorsFootAudio
     float SinceLift=1.f, SinceStep=1.f;
     float Phase=0, Lockout=0, FallSpeed=0;
     uint8 LastTake[Count]={};
+    uint8 LastFoot=1, FootTake[2]={};
     EPryorsFloor Floor=EPryorsFloor::Hard;
     bool CanStop=false;
     bool Started=false, WasGrounded=false;

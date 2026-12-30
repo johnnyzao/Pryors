@@ -1148,7 +1148,8 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
 UAudioComponent* APryorsPlayerController::FieldCue(const TCHAR* Name,float Pitch)
 {
     if (!PryorsSfx::CanPlay(GetWorld())) return nullptr;
-    auto* Cue=PryorsSfx::Load(Name);
+    // The coins of a sale also land in the world, so that one has two versions.
+    auto* Cue=FCString::Stricmp(Name,TEXT("Loot_Land"))==0 ? PryorsSfx::LoadOwn(Name) : PryorsSfx::Load(Name);
     auto* Voice=Cue ? UGameplayStatics::SpawnSound2D(this,Cue,.14f,Pitch) : nullptr;
     FieldVoices.RemoveAll([](const TWeakObjectPtr<UAudioComponent>& Entry){return !Entry.IsValid() || !Entry->IsPlaying();});
     if (Voice) FieldVoices.Add(Voice);

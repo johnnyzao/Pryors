@@ -94,7 +94,9 @@ void APryorsGallery::FootAction(FKey Key)
     case APryorsCave::Wardrobe: OpenWardrobe(); break;
     case APryorsCave::Door:
         // The transition cue must outlive the menu world.
-        PryorsSfx::PlayMenu(this,TEXT("Door_Open"),.07f,true);
+        if (PryorsSfx::CanPlay(GetWorld()))
+            if (auto* Wave=PryorsSfx::LoadOwn(TEXT("Door_Open")))
+                UGameplayStatics::SpawnSound2D(this,Wave,.07f,1.f,0.f,nullptr,true);
         APryorsLobbyMode::Travel(this);
         break;
     }

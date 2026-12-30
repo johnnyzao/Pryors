@@ -8,7 +8,7 @@ class UAudioComponent;
 namespace HeistAudio
 {
     using FVoice = TWeakObjectPtr<UAudioComponent>;
-    FVoice Play(AActor& Owner, const TCHAR* Id, FVector At);
+    FVoice Play(AActor& Owner, const TCHAR* Id, FVector At, float Fade=0.f);
     void Stop(FVoice& Voice);
 
     struct FDrill

@@ -1,4 +1,5 @@
 """Import only the support bank (-PryorsCocaine imports the two sniff takes). Run in UE with -PryorsVerifySupport to check disk assets."""
+import json
 from pathlib import Path
 import tempfile
 import wave
@@ -292,6 +293,10 @@ def destination(name):
     return DEST + "/SupportV2" if name in REPLACEMENTS else DEST
 
 
+# The game plays the files of import_stereo.py in these packages. The mono files here stay as their approved centre.
+STEREO = {entry["package"] for entry in json.loads((ROOT / "Assets/Shared/Audio/Stereo/bank.json").read_text(encoding="utf-8")).values()}
+
+
 def pcm(path):
     with wave.open(str(path), "rb") as stream:
         channels = 2 if KNOCK_KILL or (AMBIENCE and Path(path).stem in LOOPS) else 1
@@ -343,6 +348,8 @@ def run():
         with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="apoio-existing-") as temp:
             for name in NAMES:
                 path = f"{destination(name)}/{name}"
+                if path in STEREO:
+                    continue
                 if ue.EditorAssetLibrary.does_asset_exist(path):
                     try:
                         verify(ue.EditorAssetLibrary.load_asset(path), expected[name], Path(temp))
@@ -365,6 +372,8 @@ def run():
     assets = []
     with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="apoio-pcm-") as temp:
         for name in NAMES:
+            if f"{destination(name)}/{name}" in STEREO:
+                continue
             sound = ue.EditorAssetLibrary.load_asset(f"{destination(name)}/{name}")
             if not isinstance(sound, ue.SoundWave):
                 raise TypeError(name)

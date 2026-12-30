@@ -11,7 +11,7 @@ void PlayHoodAudio(AActor* Car, const FVector& Point, bool bOpening)
 {
     if (!IsValid(Car) || Car->GetNetMode() == NM_DedicatedServer) return;
 
-    // Original gallery cues, decoded to interleaved stereo PCM16 at 48 kHz.
+    // Original gallery cues, decoded to mono PCM16 at 48 kHz.
     static TArray<uint8> Clips[2];
     TArray<uint8>& Clip = Clips[bOpening ? 0 : 1];
     if (Clip.IsEmpty())
@@ -23,8 +23,8 @@ void PlayHoodAudio(AActor* Car, const FVector& Point, bool bOpening)
 
     USoundWaveProcedural* Wave = NewObject<USoundWaveProcedural>();
     Wave->SetSampleRate(48000);
-    Wave->NumChannels = 2;
-    Wave->Duration = Clip.Num() / (48000.f * 4.f);
+    Wave->NumChannels = 1;
+    Wave->Duration = Clip.Num() / (48000.f * 2.f);
     Wave->QueueAudio(Clip.GetData(), Clip.Num());
     PryorsSfx::Route(Wave); // The Effects volume, like every other gesture.
     // Full level for whoever is at the car, gone at 18 m like the boot always was.
@@ -35,9 +35,9 @@ void PlayHoodAudio(AActor* Car, const FVector& Point, bool bOpening)
     Space->Attenuation.FalloffDistance = 1200.f;
     Space->Attenuation.NonSpatializedRadiusStart = 600.f;
     Space->Attenuation.NonSpatializedRadiusEnd = 200.f;
-    // Both sit at -20 dB after the game mix, like the armour plate. The closing take is much hotter.
+    // Through the game mix, opening stays 24 dB under the own shot and shutting 19.
     if (UAudioComponent* Audio = UGameplayStatics::SpawnSoundAtLocation(
-        Car, Wave, Point, FRotator::ZeroRotator, bOpening ? .19f : .093f, 1.f, 0.f, Space))
+        Car, Wave, Point, FRotator::ZeroRotator, bOpening ? .026f : .025f, 1.f, 0.f, Space))
     {
         // Procedural streams may keep playing silence after their queue drains.
         Audio->StopDelayed(Wave->Duration + 0.1f);

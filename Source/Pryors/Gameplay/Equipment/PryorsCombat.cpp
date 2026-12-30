@@ -294,7 +294,11 @@ void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
         // Never the same sound twice in a row.
         static int32 Last=0;
         Last=(Last+FMath::RandRange(1,HurtCues.Num()-1))%HurtCues.Num();
-        if (HurtCues[Last]) UGameplayStatics::PlaySound2D(this,HurtCues[Last],.15848932f);
+        // The attacker hears the mono take at the body, the victim the stereo one.
+        static TArray<TStrongObjectPtr<USoundWave>> OwnHurt;
+        if (OwnHurt.IsEmpty() && PryorsSfx::CanPlay(GetWorld()))
+            for (const auto& Cue:HurtCues) OwnHurt.Emplace(Cue ? PryorsSfx::LoadOwn(*Cue->GetName()) : nullptr);
+        if (OwnHurt.IsValidIndex(Last) && OwnHurt[Last].IsValid()) UGameplayStatics::PlaySound2D(this,OwnHurt[Last].Get(),.15848932f);
 #if !UE_BUILD_SHIPPING
         if (HurtCues[Last] && PryorsSfx::CanPlay(GetWorld()) && FParse::Param(FCommandLine::Get(),TEXT("PryorsBoxingNet")))
             UE_LOG(LogTemp,Display,TEXT("BOX_NET audio victim cue=%s"),*HurtCues[Last]->GetName());

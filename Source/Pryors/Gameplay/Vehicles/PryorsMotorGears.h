@@ -3,6 +3,8 @@
 // Level of every running sound of a vehicle: engine, ignition, road, skid and bare rims. One trim keeps
 // their balance. At 1 the engine alone was as loud as a shot and made the master compressor duck the game.
 inline constexpr float PryorsVehicleLevel=.30f;
+// Whoever rides hears the vehicle all the time, all around. 12 dB lower, it stays under the steps and voices outside.
+inline constexpr float PryorsRiderLevel=.25f;
 
 // Audio only. Speeds are fractions of this model's forward or reverse limit.
 struct FPryorsMotorGears

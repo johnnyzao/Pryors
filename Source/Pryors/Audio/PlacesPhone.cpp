@@ -16,18 +16,15 @@ namespace PlacesPhone
         const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/PlacesPhone/PP_%02d.PP_%02d"),Id,Id);
         auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
         const bool Loop=Id==4 || Id==5 || Id==6 || Id==8 || Id==10;
-        if (!Wave || Wave->NumChannels!=1 || Wave->IsLooping()!=Loop) return nullptr;
+        // The open air of the street and of Pipas is all around, in stereo. The rest is a point.
+        const bool bAround=Id==4 || Id==8;
+        if (!Wave || Wave->NumChannels!=(bAround ? 2 : 1) || Wave->IsLooping()!=Loop) return nullptr;
         PryorsSfx::Route(Wave);
         // Keep distant machines available for the walk back into earshot.
         if (Loop) Wave->VirtualizationMode=EVirtualizationMode::Restart;
         auto Rules=PryorsSfx::Direction()->Attenuation;
-        Rules.bSpatialize=true;
+        Rules.bSpatialize=!bAround;
         Rules.NonSpatializedRadiusStart=Rules.NonSpatializedRadiusEnd=0.f;
-        if (Id==4 || Id==8)
-        {
-            Rules.NonSpatializedRadiusStart=NearCm;
-            Rules.NonSpatializedRadiusEnd=NearCm*.9f;
-        }
         Rules.bAttenuate=Rules.bAttenuateWithLPF=true;
         Rules.AttenuationShapeExtents=FVector(NearCm,0,0);
         Rules.FalloffDistance=FMath::Max(1.f,FarCm-NearCm);

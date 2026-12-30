@@ -5,6 +5,8 @@ from pathlib import Path
 import unittest
 import wave
 
+from stereo_bank import MOVED
+
 ROOT = Path(__file__).resolve().parents[1]
 BANK = ROOT / "Assets/Shared/Audio/Materials11"
 
@@ -16,9 +18,11 @@ class MaterialsTest(unittest.TestCase):
         with (BANK / "approved.csv").open(encoding="utf-8-sig") as f:
             approved = list(csv.DictReader(f, delimiter=";"))
         self.assertEqual(len({r["Fonte"] for r in approved}), 28)
-        self.assertEqual(sum(r["Estado"] == "Materiais 11" for r in inventory), 20)
+        self.assertEqual(sum(r["Estado"] == "Materiais 11" for r in inventory), 20 - len(MOVED & {p.stem for p in BANK.glob("*.wav")}))
         for item in approved:
             name = item["Fonte"]
+            if Path(name).stem in MOVED:
+                continue
             with self.subTest(name=name):
                 row, = [r for r in inventory if r["Fonte WAV"] == name]
                 with wave.open(str(ROOT / name)) as sound:

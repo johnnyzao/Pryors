@@ -120,7 +120,8 @@ def run_unreal():
     verify_only = "-pryorsverifymovimento12" in ue.SystemLibrary.get_command_line().lower()
     # -only=M12_Pack touches the names that start like that. Every asset is still verified.
     only = re.search(r"-only=(\w+)", ue.SystemLibrary.get_command_line())
-    chosen = [name for name in CUES if not only or name.startswith(only[1])]
+    # Pack plays in stereo, from import_stereo.py.
+    chosen = [name for name in CUES if "_Pack_" not in name and (not only or name.startswith(only[1]))]
     if not verify_only:
         tasks = []
         for name in chosen:
@@ -139,6 +140,8 @@ def run_unreal():
     (ROOT / "output").mkdir(exist_ok=True)
     with tempfile.TemporaryDirectory(dir=ROOT / "output", prefix="movimento12-pcm-") as temp:
         for name, samples in expected.items():
+            if "_Pack_" in name:
+                continue
             sound = ue.EditorAssetLibrary.load_asset(f"{DEST}/{name}")
             if not verify_only and name in chosen:
                 sound.set_editor_property("looping", False)

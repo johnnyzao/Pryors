@@ -544,7 +544,8 @@ void APryorsCar::WallImpact_Implementation(FVector_NetQuantize Point,FVector_Net
     const bool Glazed=PryorsContact::Look(Surface)==PryorsContact::Glass;
     FPryorsArc::Emit(*this,Glazed ? EPryorsCue::Glass : EPryorsCue::Crash,Point,4500.f);
     if (!CrashSound || !PryorsSfx::CanPlay(GetWorld())) return;
-    const float Gain=(.16f+.36f*ImpactStrength)*(Glazed ? .6f : 1.f);
+    // Through the game mix, 20 dB under the own shot for a light knock and 19 for the hardest.
+    const float Gain=(.034f+.006f*ImpactStrength)*(Glazed ? .6f : 1.f);
     if (const auto* Player=GetWorld()->GetFirstPlayerController())
     {
         const float Distance=FVector::Dist(Player->PlayerCameraManager
@@ -1725,6 +1726,14 @@ void APryorsCar::Tick(float Dt)
     const float Slide=FMath::Clamp((FMath::Abs(Slip)-7.f)/19.f,0.f,1.f);
     AudioSlide=FMath::FInterpTo(AudioSlide,Slide*FMath::Min(1.f,V*4.f),Dt,16.f);
     // Round the peak at closest approach. Smooth only propagation, so gear
+    // Whoever rides hears the car all around, everybody else hears it where it is.
+    const auto* Listening=Cast<APryorsCharacter>(PC->GetPawn());
+    const bool bInside=Listening && Listening->Ride==this;
+    PryorsSfx::SetInside(RoadAudio,bInside);
+    PryorsSfx::SetInside(SlipAudio,bInside);
+    // The generic engine only exists in mono.
+    if (IgnitionAudio->GetSound())
+        for (auto* Layer : {Motor.Get(),DriveAudio.Get(),ExhaustAudio.Get(),IntakeAudio.Get()}) PryorsSfx::SetInside(Layer,bInside);
     // changes and throttle transients keep their timing on every layer.
     const float TargetGain=(1.f-FMath::SmoothStep(.58f*Range,Range,Distance))/
         FMath::Sqrt(1.f+FMath::Square(Distance/2450.f));
@@ -1736,7 +1745,8 @@ void APryorsCar::Tick(float Dt)
         MotorDistanceGain+=(TargetGain-MotorDistanceGain)*(1.f-FMath::Exp(-Dt/Tau));
     }
     const float Near=MotorDistanceGain;
-    auto Mix=[this,Near,Close](UAudioComponent* Layer,float Gain,float Pitch,float Echo=0.f)
+    const float Level=PryorsVehicleLevel*(bInside ? PryorsRiderLevel : 1.f);
+    auto Mix=[this,Near,Close,Level](UAudioComponent* Layer,float Gain,float Pitch,float Echo=0.f)
     {
         const float Falloff=Layer==RoadAudio || Layer==SlipAudio ? Close : Near;
         if (!Layer->GetSound()) return;
@@ -1749,7 +1759,8 @@ void APryorsCar::Tick(float Dt)
             }
             return;
         }
-        Layer->SetVolumeMultiplier(PryorsVehicleLevel*Gain*Falloff);
+        // The road is already at the limit of what can be heard from the seat.
+        Layer->SetVolumeMultiplier((Layer==RoadAudio ? PryorsVehicleLevel : Level)*Gain*Falloff);
         Layer->SetPitchMultiplier(Pitch);
         if (!Layer->IsPlaying())
         {
@@ -1769,7 +1780,7 @@ void APryorsCar::Tick(float Dt)
                 FParse::Param(FCommandLine::Get(),TEXT("PryorsCarCamera")))
                 UE_LOG(LogTemp,Display,TEXT("Ignition %s target=%.3fs total=%.3fs"),
                     *Start->GetName(),IgnitionSeconds(*this),StartRemaining);
-            IgnitionAudio->SetVolumeMultiplier(PryorsVehicleLevel*.34f*Near);
+            IgnitionAudio->SetVolumeMultiplier(Level*.34f*Near);
             SendMotorEcho(IgnitionAudio,.27f);
             IgnitionAudio->Play();
         }
@@ -1784,7 +1795,7 @@ void APryorsCar::Tick(float Dt)
         const float RunningGain=Powered ? FMath::Max(1.f-FMath::Clamp(StartRemaining/.20f,0.f,1.f),
             FMath::Min(1.f,V*12.f)) : 0.f;
         if (IgnitionAudio->IsPlaying())
-            IgnitionAudio->SetVolumeMultiplier(PryorsVehicleLevel*.34f*Near*(1.f-.8f*RunningGain));
+            IgnitionAudio->SetVolumeMultiplier(Level*.34f*Near*(1.f-.8f*RunningGain));
         if (Powered)
         {
             const bool bReverse=Speed<-5.f;

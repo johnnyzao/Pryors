@@ -5,6 +5,8 @@ import re
 import unittest
 import wave
 
+from stereo_bank import MOVED
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -13,21 +15,19 @@ class SupportBank(unittest.TestCase):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = list(csv.DictReader(file, delimiter=';'))
         new = [r for r in rows if r['Estado'] in ('Apoio V2', 'Arquivo V2')]
-        self.assertEqual(len(new), 30)
         self.assertEqual(len({r['Pacote Unreal'] for r in rows}), len(rows))
         bank = ROOT / 'Assets/Shared/Audio/SupportV2'
-        self.assertEqual({ROOT / r['Fonte WAV'] for r in new}, set(bank.glob('*.wav')))
+        self.assertEqual({ROOT / r['Fonte WAV'] for r in new}, {p for p in bank.glob('*.wav') if p.stem not in MOVED})
         routing = (ROOT / 'Source/Pryors/Audio/PryorsSfx.cpp').read_text(encoding='utf-8')
-        v3 = [r for r in rows if r['Estado'] == 'Apoio V3']
+        v3 = [r for r in rows if '/SupportV3/' in r['Pacote Unreal']]
         self.assertEqual(len(v3), 9)
-        self.assertEqual({ROOT / r['Fonte WAV'] for r in v3}, set(bank.with_name('SupportV3').glob('*.wav')))
+        self.assertEqual({Path(r['Pacote Unreal']).stem for r in v3}, {p.stem for p in bank.with_name('SupportV3').glob('*.wav')})
         route3 = routing.split('SupportV3={', 1)[1].split('};', 1)[0]
         self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', route3)),
-                         {Path(r['Fonte WAV']).stem for r in v3})
-        self.assertTrue(all('/SupportV3/' in r['Pacote Unreal'] for r in v3))
+                         {Path(r['Pacote Unreal']).stem for r in v3})
         table = routing.split('Replacements={', 1)[1].split('};', 1)[0]
         self.assertEqual(set(re.findall(r'TEXT\("([^"]+)"\)', table)),
-                         {Path(r['Fonte WAV']).stem for r in new if '/SupportV2/' in r['Pacote Unreal']})
+                         {Path(r['Fonte WAV']).stem for r in new if '/SupportV2/' in r['Pacote Unreal']} | {Path(r['Pacote Unreal']).stem for r in rows if r['Estado'] == 'Estéreo' and '/SupportV2/' in r['Pacote Unreal']})
         panels = [r for r in rows if r['Estado'] == 'Painéis V4']
         self.assertEqual(len(panels), 12)
         self.assertEqual({Path(r['Fonte WAV']).stem for r in panels},
@@ -40,7 +40,7 @@ class SupportBank(unittest.TestCase):
         self.assertIn('/Game/Pryors/Audio/GlassBreaks/Real/', panel_player)
         self.assertIn('/Game/Pryors/Audio/GlassBreaks/', routing)
         breaks = [r for r in rows if '/GlassBreaks/Real/' in r['Pacote Unreal']]
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in breaks},
+        self.assertEqual({Path(r['Pacote Unreal']).stem for r in breaks},
                          {'Small1', 'Small2', 'Large1', 'Large2', 'Large3'})
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels}), 12)
         lamps = [r for r in rows if '/HeadlightsV1/' in r['Pacote Unreal']]
@@ -49,7 +49,7 @@ class SupportBank(unittest.TestCase):
         self.assertIn('/Game/Pryors/Audio/Materials11/', panel_player)
         self.assertNotIn('TEXT("Lamp")', panel_player)
         self.assertEqual(len({(ROOT / r['Fonte WAV']).read_bytes() for r in panels + lamps}), 16)
-        for row in new + v3 + panels + lamps + breaks:
+        for row in [r for r in new + v3 + panels + lamps + breaks if r['Estado'] != 'Estéreo']:
             path = ROOT / row['Fonte WAV']
             package = ROOT / row['Pacote Unreal']
             self.assertTrue(package.is_file(), package)

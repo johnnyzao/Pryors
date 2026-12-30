@@ -3,6 +3,7 @@
 #include "PryorsCashRules.h"
 #include "Components/AudioComponent.h"
 #include "Sound/SoundAttenuation.h"
+#include "UObject/StrongObjectPtr.h"
 #include "Components/InstancedStaticMeshComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsCar.h"
@@ -256,6 +257,21 @@ void APryorsPracticeCargo::Refill()
     SetStock(true,Payment);
 }
 
+// The reach of the seller's voice: full level at the counter, gone at 12 m.
+static USoundAttenuation* CounterSpace()
+{
+    static TStrongObjectPtr<USoundAttenuation> Space;
+    if (!Space.IsValid())
+    {
+        Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+        Space->Attenuation=PryorsSfx::Direction()->Attenuation;
+        Space->Attenuation.bAttenuate=true;
+        Space->Attenuation.AttenuationShapeExtents=FVector(350,0,0);
+        Space->Attenuation.FalloffDistance=850.f;
+    }
+    return Space.Get();
+}
+
 void APryorsPracticeCargo::MulticastCollect_Implementation(APryorsCharacter* Collector,int32 Amount,FVector From)
 {
     if (GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !Collector || Amount<=0) return;
@@ -265,7 +281,7 @@ void APryorsPracticeCargo::MulticastCollect_Implementation(APryorsCharacter* Col
         PryorsLootGesture::Play(*Collector);
         if (PryorsSfx::CanPlay(GetWorld()))
             if (auto* Cue=PryorsSfx::Load(TEXT("LootDrag_Notes_Close")))
-                UGameplayStatics::PlaySoundAtLocation(this,Cue,From,.18f);
+                UGameplayStatics::PlaySoundAtLocation(this,Cue,From,FRotator::ZeroRotator,.18f,1.f,0.f,CounterSpace());
         return;
     }
     // One stroke for each pickup, however much it is.
@@ -281,7 +297,7 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
     else if (Cue==1)
     {
         if (auto* Land=PryorsSfx::Load(TEXT("Loot_Land")))
-            UGameplayStatics::PlaySoundAtLocation(this,Land,At,.22f);
+            UGameplayStatics::PlaySoundAtLocation(this,Land,At,FRotator::ZeroRotator,.22f,1.f,0.f,CounterSpace());
         PryorsSfx::PurchaseCue(this);
     }
     else if (Cue==2) PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);

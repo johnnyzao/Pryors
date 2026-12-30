@@ -6,6 +6,8 @@ import re
 import unittest
 import wave
 
+from stereo_bank import MOVED
+
 ROOT = Path(__file__).resolve().parents[1]
 
 
@@ -23,7 +25,7 @@ class SliceBank(unittest.TestCase):
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Consumíveis limpos']
         expected = {f'{name}_{t}_{take}': t * 4800 for name, t in (('Plate', 20), ('Kit', 50), ('Kit', 55), ('Pills', 20), ('Pills', 25), ('Drink', 25), ('Syringe', 40))
                     for take in 'ABC'}
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected) - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
@@ -58,7 +60,7 @@ class SliceBank(unittest.TestCase):
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Gesto e arma']
         expected = {f'{name}_{t}_{take}': t * 4800 for name, t, takes in (('RepairKit', 60, 'ABC'), ('RepairKit', 65, 'ABC'),
                     ('Vest', 20, 'ABC'), ('Cocaine', 32, 'AB')) for take in takes}
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected))
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(expected) - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
@@ -158,9 +160,8 @@ class SliceBank(unittest.TestCase):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Knock Cinema']
         frames = {'Damage': 11520, 'Crawl': 20640, 'Fall': 43200}
-        self.assertEqual(len(rows), 9)
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows},
-                         {f'Knock_{action}_{take}' for action in frames for take in 'ABC'})
+                         {f'Knock_{action}_{take}' for action in frames for take in 'ABC'} - MOVED)
         rig = (ROOT / 'Source/Pryors/Visuals/Characters/PryorsRig.cpp').read_text(encoding='utf-8')
         for row in rows:
             package = ROOT / row['Pacote Unreal']
@@ -181,7 +182,7 @@ class SliceBank(unittest.TestCase):
         """The glass that cracks and the glass that breaks: one sound per take, matching their packages."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Partir vidro']
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, {f'Glass_{name}_{take}' for name in ('Crack', 'Break') for take in range(1, 4)})
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, {f'Glass_{name}_{take}' for name in ('Crack', 'Break') for take in range(1, 4)} - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
@@ -194,7 +195,7 @@ class SliceBank(unittest.TestCase):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Destrancar loot']
         names = {f'Unlock_{name}_{take}' for name, takes in (('Pin', 4), ('Snap', 3), ('Open', 3)) for take in range(1, takes + 1)}
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names)
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, names - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
@@ -207,7 +208,7 @@ class SliceBank(unittest.TestCase):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Arrastar loot']
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows},
-                         {'LootDrag_Notes', 'LootDrag_Notes_Close', 'LootDrag_Gold', 'LootDrag_Gold_Close'})
+                         {'LootDrag_Notes', 'LootDrag_Notes_Close', 'LootDrag_Gold', 'LootDrag_Gold_Close'} - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
@@ -224,7 +225,7 @@ class SliceBank(unittest.TestCase):
         table = re.search(r'constexpr FTakes Takes\[\]=(.*);', code)[1]
         takes = {f'LootTake_{name}_{i + 1}' for name, count in re.findall(r'TEXT\("(\w+)"\),(\d)', table) for i in range(int(count))}
         self.assertEqual(len(takes), 21)
-        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, takes)
+        self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, takes - MOVED)
         for row in rows:
             package = ROOT / row['Pacote Unreal']
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])

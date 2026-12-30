@@ -276,6 +276,7 @@ The player approved a compact civilian helicopter in satin white. The windscreen
 
 - Only what is happening, with silence between actions. No cloth, room, hiss, whoosh or synthetic tones.
 - In the menus everything happens in one basement: dry, physical, quiet, under the guitar theme. No music in a match.
+- **What the player does is heard in stereo, the world around them in mono with a direction** (approved on 29 December 2026, [bank and method](../../Assets/Shared/Audio/Stereo/README.md)). Each foot, hand and side of the car has its place, and the approved timbre stays the same. Other players never lose their direction. Weapons follow the same rule with their [own bank](Weapon-Sound.md).
 - The player's own shot never gets quieter. Birds and wind never cover footsteps.
 - In Porto, Marina and the TestZone, the Environment control carries the breeze, leaves, occasional birds and distant road traffic. Buildings soften the street. No simulated footsteps, gunfire, alarms or other combat cues.
 - [Breaking glass](../../Assets/Shared/Audio/GlassBreaks/README.md) uses the approved field recordings 11 and 12 for small panes and 13, 14 and 15 for large panes. Each listener draws a take with equal probability within its size. Keep the pharmacy cabinet's first crack separate. Glass hit by gunfire comes from the impact point for everyone, including the shooter. A shot through several panes of one car sounds at the first pane.

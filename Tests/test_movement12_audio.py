@@ -5,6 +5,8 @@ import hashlib
 import itertools
 import unittest
 import wave
+
+from stereo_bank import MOVED
 from array import array
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -16,7 +18,7 @@ class MovementAudio(unittest.TestCase):
     def test_inventory(self):
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Movimento 12']
-        expected = {f'M12_{c}_{f}_{i}' for c, f, i in itertools.product(CUES, FLOORS, range(1, 5))}
+        expected = {f'M12_{c}_{f}_{i}' for c, f, i in itertools.product(CUES, FLOORS, range(1, 5))} - MOVED
         self.assertEqual(len(rows), len(expected))
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, expected)
         for row in rows:

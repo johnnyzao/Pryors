@@ -1,4 +1,5 @@
 #include "PryorsCar.h"
+#include "PryorsCharacter.h"
 #include "PryorsArc.h"
 #include "PryorsContact.h"
 #include "PryorsSfx.h"
@@ -165,6 +166,8 @@ void APryorsCar::UpdateRims(float Dt)
     const auto* PC=GetWorld()->GetFirstPlayerController();
     const float Distance=PC && PC->GetPawn() ? FVector::Distance(PC->GetPawn()->GetActorLocation(),GetActorLocation()) : 1.e5f;
     const float Near=FMath::Clamp(1.f-Distance/3200.f,0.f,1.f);
+    const auto* Listening=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+    const float Level=PryorsVehicleLevel*(Listening && Listening->Ride==this ? PryorsRiderLevel : 1.f);
     const float V=FMath::Min(1.f,FMath::Abs(Speed)/DriveTune().ForwardSpeed);
     for (int32 Right=0;Right<2;++Right)
     {
@@ -206,7 +209,7 @@ void APryorsCar::UpdateRims(float Dt)
         Place/=Bare;
         Place.Y+=Right ? 350. : -350.;
         Voice->SetRelativeLocation(Place);
-        Voice->SetVolumeMultiplier(PryorsVehicleLevel*Gain);
+        Voice->SetVolumeMultiplier(Level*Gain);
         Voice->SetPitchMultiplier(.72f+.62f*V);
         // Two sides never start on the same sample, which would fold them into one centred source.
         if (!Voice->IsPlaying()) Voice->FadeIn(.05f,1.f,Right ? 1.7f : 0.f);

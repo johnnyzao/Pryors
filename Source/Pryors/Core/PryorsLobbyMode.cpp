@@ -462,7 +462,7 @@ bool APryorsLobbyMode::Use(APryorsPlayerController& PC,int32 Model,int32 Coat,in
         static int32 NextTake[Spots]={};
         const int32 Take=NextTake[Found]+1;
         NextTake[Found]=Take%3;
-        const FString Name=FString::Printf(TEXT("Cave_Store%s%d"),Found==Cans ? TEXT("Latch") : TEXT("Stamp"),Take);
+        const FString Name=FString::Printf(TEXT("Cave_Store%s%d_World"),Found==Cans ? TEXT("Latch") : TEXT("Stamp"),Take);
         const FUse Desk=PryorsMatinePlan::Use(Found);
         const FVector At=PryorsMatine::Point(Desk.At.X,Desk.At.Y,1.);
         if (auto* Wave=PryorsSfx::Load(*Name))

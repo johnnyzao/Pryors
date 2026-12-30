@@ -54,6 +54,18 @@ namespace PryorsSfx
         return Wave;
     }
 
+    // The stereo version of a sound that others also hear in the world. Only for 2D: placed in the world, Unreal folds it to mono.
+    // Stereo files carry half the level, because the engine splits a mono sound in two halves. Gains are the same for both.
+    FString OwnPath(const FString& Path);
+    inline USoundWave* LoadOwn(const TCHAR* Name)
+    {
+        auto* Wave=LoadObject<USoundWave>(nullptr,*OwnPath(WavePath(Name)),nullptr,LOAD_NoWarn);
+        Route(Wave);
+        return Wave ? Wave : Load(Name);
+    }
+    // Whoever rides hears a running layer in stereo, everybody else hears the mono one at the vehicle.
+    void SetInside(UAudioComponent* Layer,bool bInside);
+
     inline void PurchaseCue(const UObject* Owner)
     {
         if (!CanPlay(Owner->GetWorld())) return;

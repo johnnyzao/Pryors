@@ -10,6 +10,8 @@ struct FPryorsFootSamples
 {
     static constexpr int32 Grounds=int32(EPryorsFloor::Earth)+1;
     TStrongObjectPtr<USoundWave> Waves[FPryorsFootAudio::Count][Grounds][FPryorsFootAudio::MaxTakes];
+    // The player's own steps, in stereo. The odd files are the left foot and the even ones the right.
+    TStrongObjectPtr<USoundWave> Own[FPryorsFootAudio::Stop+1][Grounds][FPryorsFootAudio::MaxTakes];
     TStrongObjectPtr<USoundWave> Crawl[3], Fall[3];
     bool bStreet=false;
     FPryorsFootSamples()
@@ -56,6 +58,10 @@ struct FPryorsFootSamples
                 auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
                 PryorsSfx::Route(Wave);
                 Waves[I][int32(Ground)][Take].Reset(Wave);
+                if (I>FPryorsFootAudio::Stop) continue;
+                auto* Mine=LoadObject<USoundWave>(nullptr,*PryorsSfx::OwnPath(Path));
+                PryorsSfx::Route(Mine);
+                Own[I][int32(Ground)][Take].Reset(Mine);
             }
     }
 
@@ -110,7 +116,7 @@ void FPryorsFootAudio::UpdateRemote(const AActor& Runner,float Dt,float Speed,bo
     RemoteGain=0;
 }
 
-void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
+void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale,int32 Foot)
 {
     if (!Bank)
     {
@@ -122,10 +128,20 @@ void FPryorsFootAudio::Play(const UObject* Owner,ECue Cue,float GainScale)
     // Keep the same variation history across changes of pace and terrain.
     uint8& Last=LastTake[Cue<=Crouch ? Run : Cue];
     const int32 Total=Takes(Cue);
-    Last=Last ? 1+(Last-1+Variation.RandRange(1,Total-1))%Total : Variation.RandRange(1,Total);
+    const bool bOwn=RemoteGain<=0.f && Cue<=Stop;
+    if (bOwn && Cue!=Jump && Cue!=Land)
+    {
+        if (Foot==INDEX_NONE) Foot=1-LastFoot;
+        // Five takes for each foot, never the same twice in a row on that foot.
+        auto& Step=FootTake[Foot];
+        Step=Step ? 1+(Step-1+Variation.RandRange(1,Total/2-1))%(Total/2) : Variation.RandRange(1,Total/2);
+        Last=2*Step-1+Foot;
+    }
+    else Last=Last ? 1+(Last-1+Variation.RandRange(1,Total-1))%Total : Variation.RandRange(1,Total);
+    if (bOwn && Cue!=Jump) LastFoot=1-Last%2;
     Bank->Need(Floor);
     const EPryorsFloor Under=Cue>Stop && Floor>EPryorsFloor::Sand ? EPryorsFloor::Hard : Floor;
-    if (auto* Wave=Bank->Waves[Cue][int32(Under)][Last-1].Get())
+    if (auto* Wave=bOwn ? Bank->Own[Cue][int32(Under)][Last-1].Get() : Bank->Waves[Cue][int32(Under)][Last-1].Get())
     {
         // From a semitone down to half a semitone up, so no two footfalls match.
         const float Pitch=Cue<=Stop ? FMath::Pow(2.f,Variation.FRandRange(-100.f,50.f)/1200.f) : 1.f;
@@ -265,7 +281,7 @@ void FPryorsFootAudio::Update(const UObject* Owner,float Dt,float Speed,float Ve
     if (SinceStep<.145f) return;
     SinceStep=0;
     CanStop=true;
-    Play(Owner,Quiet ? Crouch : Speed>=PryorsLocomotion::SprintSteps ? Sprint : Run);
+    Play(Owner,Quiet ? Crouch : Speed>=PryorsLocomotion::SprintSteps ? Sprint : Run,1.f,Contact);
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsFootProbe"));
     if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_FOOT t=%.3f foot=%d ankle=%.1f/%.1f floor=%d take=%d speed=%.1f"),

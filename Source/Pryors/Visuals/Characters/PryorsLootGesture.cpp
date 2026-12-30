@@ -340,7 +340,8 @@ namespace PryorsLootGesture
         if (Crossed(ReachIn-.05)) Loot.Rustle=Sound(Loot.bGold ? TEXT("LootDrag_Gold") : TEXT("LootDrag_Notes"),.13f);
         if (auto* Rustle=Loot.Rustle.Get(); Rustle && Crossed(Last+.15)) Rustle->FadeOut(.22f,0.f);
         // The peak is .12 s into the file.
-        if (Crossed(Last+ReachShut*ReachCycle-.12)) Sound(Loot.bGold ? TEXT("LootDrag_Gold_Close") : TEXT("LootDrag_Notes_Close"),.14f);
+        if (Crossed(Last+ReachShut*ReachCycle-.12)) Sound(Loot.bGold ? TEXT("LootDrag_Gold_Close") : TEXT("LootDrag_Notes_Close"),.14f,
+            Loot.bGold ? TEXT("LootDrag") : TEXT("LootDrag/Own"));
     }
     void Update(APryorsCharacter& Runner,float Dt)
     {

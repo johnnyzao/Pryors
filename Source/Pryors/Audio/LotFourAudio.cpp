@@ -21,8 +21,8 @@ namespace LotFourAudio
         {TEXT("CarHorn"),.18f,8000,true}, {TEXT("BikeHorn"),.18f,6500,true},
         {TEXT("Paint"),.14f,1250}, {TEXT("Wrench"),.14f,2000},
         {TEXT("Fire"),.14f,2400,true}, {TEXT("Stand"),.16f,1150}, {TEXT("Fall"),.16f,2200},
-        {TEXT("HaulerOpen"),.19f,1600}, {TEXT("HaulerClose"),.093f,2000},
-        {TEXT("GoliathOpen"),.19f,1600}, {TEXT("GoliathClose"),.093f,2000}
+        {TEXT("HaulerOpen"),.021f,1600}, {TEXT("HaulerClose"),.024f,2000},
+        {TEXT("GoliathOpen"),.019f,1600}, {TEXT("GoliathClose"),.024f,2000}
     };
     static_assert(UE_ARRAY_COUNT(Cues)==GoliathClose);
 

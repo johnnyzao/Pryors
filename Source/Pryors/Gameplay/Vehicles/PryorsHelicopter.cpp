@@ -559,6 +559,7 @@ void APryorsHelicopter::Tick(float DeltaSeconds)
             const double Falloff=FMath::Clamp((15500.-Distance)/14000.,0.,1.);
             Loop->SetVolumeMultiplier(float(.18*Flight.Rotor*Flight.Rotor*Falloff*Falloff));
             Loop->SetPitchMultiplier(float(.45+.55*Flight.Rotor));
+            PryorsSfx::SetInside(Loop,IsValid(Rider) && PC==GetController());
         }
     }
 }

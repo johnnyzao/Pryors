@@ -2,6 +2,8 @@
 
 The player selected all ten recommendations in the 0.7.5 Lot 5 study. These are byte-for-byte copies of the approved WAV masters. Keep all leading and trailing silence. Each file is mono PCM16 at 48 kHz. Pitch and volume on the Unreal asset are unity. Apply the linear gains below at playback.
 
+Since 29 December 2026 the game plays PP_04, PP_05, PP_06, PP_08 and PP_10 from the [stereo bank](../Stereo/README.md). PP_04 and PP_08 are stereo with distance only. The files here stay as the approved centre.
+
 | Wave | Event | Choice | Gain | Loop |
 |---|---|---|---|---|
 | PP_01 | Phone vibration | Direct | 0.14 | No |

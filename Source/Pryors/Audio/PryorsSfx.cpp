@@ -10,6 +10,7 @@
 #include "AudioMixerSubmix.h"
 #include "PryorsSettings.h"
 #include "AudioThread.h"
+#include "Components/AudioComponent.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundClass.h"
 #include "UObject/StrongObjectPtr.h"
@@ -275,6 +276,35 @@ namespace PryorsSfx
         };
         return FString::Printf(TEXT("/Game/Pryors/Audio/%s%s.%s"),
             Replacements.Contains(FName(Name)) ? TEXT("SupportV2/") : TEXT(""),Name,Name);
+    }
+
+    FString OwnPath(const FString& Path)
+    {
+        int32 Slash=INDEX_NONE;
+        Path.FindLastChar(TEXT('/'),Slash);
+        return Path.Left(Slash)+TEXT("/Own")+Path.Mid(Slash);
+    }
+
+    void SetInside(UAudioComponent* Layer,bool bInside)
+    {
+        auto* Wave=Layer ? Cast<USoundWave>(Layer->GetSound()) : nullptr;
+        if (!Wave) return;
+        // Every layer outside is mono, so the channels say which version is on.
+        if ((Wave->NumChannels==2)==bInside) { Layer->bAllowSpatialization=!bInside; return; }
+        const FString Path=Wave->GetPathName();
+        auto* Next=LoadObject<USoundWave>(nullptr,*(bInside ? OwnPath(Path) : Path.Replace(TEXT("/Own/"),TEXT("/"))),nullptr,LOAD_NoWarn);
+        if (!Next) return;
+        Route(Next);
+        const bool bPlaying=Layer->IsPlaying();
+        // Restarting is not the end of a component that destroys itself, like the rotor.
+        const bool bLeaves=Layer->bAutoDestroy;
+        Layer->bAutoDestroy=false;
+        Layer->Stop();
+        Layer->bAutoDestroy=bLeaves;
+        Layer->SetSound(Next);
+        Layer->bAllowSpatialization=!bInside;
+        // Layers that share a phase change in the same frame, so they still start together.
+        if (bPlaying) Layer->FadeIn(.08f,1.f);
     }
 
     void Route(USoundBase* Sound)

@@ -1,0 +1,2502 @@
+{
+ "Menu_Cave_Spray.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Spray",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Spray",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Spray.wav"
+ },
+ "Menu_Cave_Bar.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Bar",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Bar",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Bar.wav"
+ },
+ "PlacesPhone_PP_04.wav": {
+  "package": "/Game/Pryors/Audio/PlacesPhone/PP_04",
+  "like": "/Game/Pryors/Audio/PlacesPhone/PP_04",
+  "mono": "Assets/Shared/Audio/PlacesPhone/PP_04.wav"
+ },
+ "PlacesPhone_PP_08.wav": {
+  "package": "/Game/Pryors/Audio/PlacesPhone/PP_08",
+  "like": "/Game/Pryors/Audio/PlacesPhone/PP_08",
+  "mono": "Assets/Shared/Audio/PlacesPhone/PP_08.wav"
+ },
+ "Menu_Cave_Room.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Room",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Room",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Room.wav"
+ },
+ "Menu_Cave_Street.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Street",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Street",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Street.wav"
+ },
+ "Menu_Cave_Steps.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Steps",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Steps",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Steps.wav"
+ },
+ "Menu_Cave_Door.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_Door",
+  "like": "/Game/Pryors/Audio/Menu/Cave_Door",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_Door.wav"
+ },
+ "PlacesPhone_PP_05.wav": {
+  "package": "/Game/Pryors/Audio/PlacesPhone/PP_05",
+  "like": "/Game/Pryors/Audio/PlacesPhone/PP_05"
+ },
+ "Menu_Cave_StoreLatch1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch1.wav"
+ },
+ "Menu_Cave_StoreLatch2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch2.wav"
+ },
+ "Menu_Cave_StoreLatch3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch3.wav"
+ },
+ "Menu_Cave_StoreOpen1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreOpen1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreOpen1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreOpen1.wav"
+ },
+ "Menu_Cave_StoreOpen2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreOpen2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreOpen2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreOpen2.wav"
+ },
+ "Menu_Cave_StoreOpen3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreOpen3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreOpen3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreOpen3.wav"
+ },
+ "Menu_Cave_StoreShut1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreShut1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreShut1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreShut1.wav"
+ },
+ "Menu_Cave_StoreShut2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreShut2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreShut2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreShut2.wav"
+ },
+ "Menu_Cave_StoreShut3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreShut3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreShut3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreShut3.wav"
+ },
+ "Menu_Cave_StoreStamp1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp1.wav"
+ },
+ "Menu_Cave_StoreStamp2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp2.wav"
+ },
+ "Menu_Cave_StoreStamp3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp3.wav"
+ },
+ "Menu_Cave_GuildDoor1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildDoor1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildDoor1"
+ },
+ "Menu_Cave_GuildDoor2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildDoor2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildDoor2"
+ },
+ "Menu_Cave_GuildDoor3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildDoor3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildDoor3"
+ },
+ "Menu_InMenu_Cave_PanelShut.wav": {
+  "package": "/Game/Pryors/Audio/Menu/InMenu/Cave_PanelShut",
+  "like": "/Game/Pryors/Audio/Menu/InMenu/Cave_PanelShut",
+  "mono": "Assets/Interface/Menu/Basement/Audio/InMenu/Cave_PanelShut.wav"
+ },
+ "Menu_Cave_PanelShut.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_PanelShut",
+  "like": "/Game/Pryors/Audio/Menu/Cave_PanelShut",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_PanelShut.wav"
+ },
+ "Menu_Cave_FileOpen.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_FileOpen",
+  "like": "/Game/Pryors/Audio/Menu/Cave_FileOpen"
+ },
+ "Menu_Cave_FileShut.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_FileShut",
+  "like": "/Game/Pryors/Audio/Menu/Cave_FileShut"
+ },
+ "SupportV3_Purchase.wav": {
+  "package": "/Game/Pryors/Audio/SupportV3/Purchase",
+  "like": "/Game/Pryors/Audio/SupportV3/Purchase",
+  "mono": "Assets/Shared/Audio/SupportV3/Purchase.wav"
+ },
+ "PlacesPhone_PP_06.wav": {
+  "package": "/Game/Pryors/Audio/PlacesPhone/PP_06",
+  "like": "/Game/Pryors/Audio/PlacesPhone/PP_06"
+ },
+ "PlacesPhone_PP_10.wav": {
+  "package": "/Game/Pryors/Audio/PlacesPhone/PP_10",
+  "like": "/Game/Pryors/Audio/PlacesPhone/PP_10"
+ },
+ "Menu_Cave_GuildKey1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildKey1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildKey1"
+ },
+ "Menu_Cave_GuildKey2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildKey2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildKey2"
+ },
+ "Menu_Cave_GuildKey3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildKey3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildKey3"
+ },
+ "Menu_Cave_GuildCard1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildCard1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildCard1"
+ },
+ "Menu_Cave_GuildCard2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildCard2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildCard2"
+ },
+ "Menu_Cave_GuildCard3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildCard3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildCard3"
+ },
+ "Menu_Cave_GuildBrush1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBrush1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBrush1"
+ },
+ "Menu_Cave_GuildBrush2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBrush2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBrush2"
+ },
+ "Menu_Cave_GuildBrush3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBrush3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBrush3"
+ },
+ "Menu_Cave_GuildBunch1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBunch1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBunch1"
+ },
+ "Menu_Cave_GuildBunch2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBunch2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBunch2"
+ },
+ "Menu_Cave_GuildBunch3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildBunch3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildBunch3"
+ },
+ "Menu_Cave_GuildLatch1.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildLatch1",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildLatch1"
+ },
+ "Menu_Cave_GuildLatch2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildLatch2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildLatch2"
+ },
+ "Menu_Cave_GuildLatch3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_GuildLatch3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_GuildLatch3"
+ },
+ "Menu_InMenu_Cave_PanelButton2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/InMenu/Cave_PanelButton2",
+  "like": "/Game/Pryors/Audio/Menu/InMenu/Cave_PanelButton2"
+ },
+ "Menu_Cave_PanelButton2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_PanelButton2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_PanelButton2"
+ },
+ "Menu_Cave_StorePass3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StorePass3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StorePass3"
+ },
+ "Menu_Cave_StoreReturn3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreReturn3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreReturn3"
+ },
+ "Menu_Cave_StoreTape2.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreTape2",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreTape2"
+ },
+ "Menu_Cave_StoreTape3.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreTape3",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreTape3"
+ },
+ "Menu_DeleteWarning.wav": {
+  "package": "/Game/Pryors/Audio/Menu_DeleteWarning",
+  "like": "/Game/Pryors/Audio/Menu_DeleteWarning"
+ },
+ "Consumables_Pills_20_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_20_A",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_20_A",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_20_A.wav"
+ },
+ "Consumables_Pills_25_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_25_A",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_25_A",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_25_A.wav"
+ },
+ "Consumables_Plate_20_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Plate_20_A",
+  "like": "/Game/Pryors/Audio/Consumables/Plate_20_A",
+  "mono": "Assets/Shared/Audio/Consumables/Plate_20_A.wav"
+ },
+ "Consumables_Kit_50_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_50_A",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_50_A",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_50_A.wav"
+ },
+ "Consumables_Kit_55_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_55_A",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_55_A",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_55_A.wav"
+ },
+ "Consumables_Pills_20_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_20_B",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_20_B",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_20_B.wav"
+ },
+ "Consumables_Pills_25_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_25_B",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_25_B",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_25_B.wav"
+ },
+ "Consumables_Plate_20_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Plate_20_B",
+  "like": "/Game/Pryors/Audio/Consumables/Plate_20_B",
+  "mono": "Assets/Shared/Audio/Consumables/Plate_20_B.wav"
+ },
+ "Consumables_Kit_50_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_50_B",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_50_B",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_50_B.wav"
+ },
+ "Consumables_Kit_55_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_55_B",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_55_B",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_55_B.wav"
+ },
+ "Consumables_Pills_20_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_20_C",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_20_C",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_20_C.wav"
+ },
+ "Consumables_Pills_25_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Pills_25_C",
+  "like": "/Game/Pryors/Audio/Consumables/Pills_25_C",
+  "mono": "Assets/Shared/Audio/Consumables/Pills_25_C.wav"
+ },
+ "Consumables_Plate_20_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Plate_20_C",
+  "like": "/Game/Pryors/Audio/Consumables/Plate_20_C",
+  "mono": "Assets/Shared/Audio/Consumables/Plate_20_C.wav"
+ },
+ "Consumables_Kit_50_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_50_C",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_50_C",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_50_C.wav"
+ },
+ "Consumables_Kit_55_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Kit_55_C",
+  "like": "/Game/Pryors/Audio/Consumables/Kit_55_C",
+  "mono": "Assets/Shared/Audio/Consumables/Kit_55_C.wav"
+ },
+ "Consumables_Drink_25_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Drink_25_A",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_A",
+  "mono": "Assets/Shared/Audio/Consumables/Drink_25_A.wav"
+ },
+ "Consumables_Drink_25_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Drink_25_B",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_B",
+  "mono": "Assets/Shared/Audio/Consumables/Drink_25_B.wav"
+ },
+ "Consumables_Drink_25_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Drink_25_C",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_C",
+  "mono": "Assets/Shared/Audio/Consumables/Drink_25_C.wav"
+ },
+ "Consumables_Syringe_40_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Syringe_40_A",
+  "like": "/Game/Pryors/Audio/Consumables/Syringe_40_A",
+  "mono": "Assets/Shared/Audio/Consumables/Syringe_40_A.wav"
+ },
+ "Consumables_Syringe_40_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Syringe_40_B",
+  "like": "/Game/Pryors/Audio/Consumables/Syringe_40_B",
+  "mono": "Assets/Shared/Audio/Consumables/Syringe_40_B.wav"
+ },
+ "Consumables_Syringe_40_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Syringe_40_C",
+  "like": "/Game/Pryors/Audio/Consumables/Syringe_40_C",
+  "mono": "Assets/Shared/Audio/Consumables/Syringe_40_C.wav"
+ },
+ "WeaponGesture_RepairKit_60_A.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_A",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_A",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_60_A.wav"
+ },
+ "WeaponGesture_RepairKit_60_B.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_B",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_B",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_60_B.wav"
+ },
+ "WeaponGesture_RepairKit_60_C.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_C",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_60_C",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_60_C.wav"
+ },
+ "WeaponGesture_RepairKit_65_A.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_A",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_A",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_65_A.wav"
+ },
+ "WeaponGesture_RepairKit_65_B.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_B",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_B",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_65_B.wav"
+ },
+ "WeaponGesture_RepairKit_65_C.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_C",
+  "like": "/Game/Pryors/Audio/WeaponGesture/RepairKit_65_C",
+  "mono": "Assets/Shared/Audio/WeaponGesture/RepairKit_65_C.wav"
+ },
+ "WeaponGesture_Cocaine_32_A.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/Cocaine_32_A",
+  "like": "/Game/Pryors/Audio/WeaponGesture/Cocaine_32_A",
+  "mono": "Assets/Shared/Audio/WeaponGesture/Cocaine_32_A.wav"
+ },
+ "WeaponGesture_Cocaine_32_B.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/Cocaine_32_B",
+  "like": "/Game/Pryors/Audio/WeaponGesture/Cocaine_32_B",
+  "mono": "Assets/Shared/Audio/WeaponGesture/Cocaine_32_B.wav"
+ },
+ "WeaponGesture_Vest_20_A.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/Vest_20_A",
+  "like": "/Game/Pryors/Audio/WeaponGesture/Vest_20_A",
+  "mono": "Assets/Shared/Audio/WeaponGesture/Vest_20_A.wav"
+ },
+ "WeaponGesture_Vest_20_B.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/Vest_20_B",
+  "like": "/Game/Pryors/Audio/WeaponGesture/Vest_20_B",
+  "mono": "Assets/Shared/Audio/WeaponGesture/Vest_20_B.wav"
+ },
+ "WeaponGesture_Vest_20_C.wav": {
+  "package": "/Game/Pryors/Audio/WeaponGesture/Vest_20_C",
+  "like": "/Game/Pryors/Audio/WeaponGesture/Vest_20_C",
+  "mono": "Assets/Shared/Audio/WeaponGesture/Vest_20_C.wav"
+ },
+ "LootDrag_LootDrag_Notes.wav": {
+  "package": "/Game/Pryors/Audio/LootDrag/LootDrag_Notes",
+  "like": "/Game/Pryors/Audio/LootDrag/LootDrag_Notes",
+  "mono": "Assets/Shared/Audio/LootDrag/LootDrag_Notes.wav"
+ },
+ "LootDrag_LootDrag_Notes_Close_Own.wav": {
+  "package": "/Game/Pryors/Audio/LootDrag/Own/LootDrag_Notes_Close",
+  "like": "/Game/Pryors/Audio/LootDrag/LootDrag_Notes_Close",
+  "mono": "Assets/Shared/Audio/LootDrag/LootDrag_Notes_Close.wav"
+ },
+ "LootDrag_LootDrag_Gold.wav": {
+  "package": "/Game/Pryors/Audio/LootDrag/LootDrag_Gold",
+  "like": "/Game/Pryors/Audio/LootDrag/LootDrag_Gold",
+  "mono": "Assets/Shared/Audio/LootDrag/LootDrag_Gold.wav"
+ },
+ "LootDrag_LootDrag_Gold_Close.wav": {
+  "package": "/Game/Pryors/Audio/LootDrag/LootDrag_Gold_Close",
+  "like": "/Game/Pryors/Audio/LootDrag/LootDrag_Gold_Close",
+  "mono": "Assets/Shared/Audio/LootDrag/LootDrag_Gold_Close.wav"
+ },
+ "Unlock_Unlock_Pin_1.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Pin_1",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Pin_1",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Pin_1.wav"
+ },
+ "Unlock_Unlock_Pin_2.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Pin_2",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Pin_2",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Pin_2.wav"
+ },
+ "Unlock_Unlock_Pin_3.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Pin_3",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Pin_3",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Pin_3.wav"
+ },
+ "Unlock_Unlock_Pin_4.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Pin_4",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Pin_4",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Pin_4.wav"
+ },
+ "Unlock_Unlock_Snap_1.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Snap_1",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Snap_1",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Snap_1.wav"
+ },
+ "Unlock_Unlock_Snap_2.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Snap_2",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Snap_2",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Snap_2.wav"
+ },
+ "Unlock_Unlock_Snap_3.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Snap_3",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Snap_3",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Snap_3.wav"
+ },
+ "Unlock_Unlock_Open_1.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Open_1",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Open_1",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Open_1.wav"
+ },
+ "Unlock_Unlock_Open_2.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Open_2",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Open_2",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Open_2.wav"
+ },
+ "Unlock_Unlock_Open_3.wav": {
+  "package": "/Game/Pryors/Audio/Unlock/Unlock_Open_3",
+  "like": "/Game/Pryors/Audio/Unlock/Unlock_Open_3",
+  "mono": "Assets/Shared/Audio/Unlock/Unlock_Open_3.wav"
+ },
+ "Movement12_M12_Pack_Hard_1.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement12/M12_Pack_Hard_1.wav"
+ },
+ "Movement12_M12_Pack_Hard_2.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_2"
+ },
+ "Movement12_M12_Pack_Hard_3.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_3"
+ },
+ "Movement12_M12_Pack_Hard_4.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Hard_4"
+ },
+ "Movement12_M12_Pack_Sand_1.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement12/M12_Pack_Sand_1.wav"
+ },
+ "Movement12_M12_Pack_Sand_2.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_2"
+ },
+ "Movement12_M12_Pack_Sand_3.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_3"
+ },
+ "Movement12_M12_Pack_Sand_4.wav": {
+  "package": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement12/M12_Pack_Sand_4"
+ },
+ "Loot_Loot_Rarity0.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity0",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity0"
+ },
+ "Loot_Loot_Rarity1.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity1",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity1"
+ },
+ "Loot_Loot_Rarity2.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity2",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity2"
+ },
+ "Loot_Loot_Rarity3.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity3",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity3"
+ },
+ "Loot_Loot_Rarity4.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity4",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity4"
+ },
+ "Loot_Loot_Rarity5.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Rarity5",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Rarity5"
+ },
+ "Loot_Loot_Reel3.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Reel3",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Reel3"
+ },
+ "Loot_Loot_Reel4.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Reel4",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Reel4"
+ },
+ "Loot_Loot_Reel5.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Loot_Reel5",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Reel5"
+ },
+ "Loot_Loot_Land_Own.wav": {
+  "package": "/Game/Pryors/Audio/Loot/Own/Loot_Land",
+  "like": "/Game/Pryors/Audio/Loot/Loot_Land"
+ },
+ "LootTake_LootTake_Cash_1.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Cash_1",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Cash_1",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Cash_1.wav"
+ },
+ "LootTake_LootTake_Cash_2.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Cash_2",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Cash_2",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Cash_2.wav"
+ },
+ "LootTake_LootTake_Cash_3.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Cash_3",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Cash_3",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Cash_3.wav"
+ },
+ "LootTake_LootTake_Cash_4.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Cash_4",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Cash_4",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Cash_4.wav"
+ },
+ "LootTake_LootTake_Cash_5.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Cash_5",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Cash_5",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Cash_5.wav"
+ },
+ "LootTake_LootTake_Weapon_1.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_1",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_1",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Weapon_1.wav"
+ },
+ "LootTake_LootTake_Weapon_2.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_2",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_2",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Weapon_2.wav"
+ },
+ "LootTake_LootTake_Weapon_3.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_3",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_3",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Weapon_3.wav"
+ },
+ "LootTake_LootTake_Weapon_4.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_4",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Weapon_4",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Weapon_4.wav"
+ },
+ "LootTake_LootTake_Metal_1.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Metal_1",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Metal_1",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Metal_1.wav"
+ },
+ "LootTake_LootTake_Metal_2.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Metal_2",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Metal_2",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Metal_2.wav"
+ },
+ "LootTake_LootTake_Metal_3.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Metal_3",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Metal_3",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Metal_3.wav"
+ },
+ "LootTake_LootTake_Metal_4.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Metal_4",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Metal_4",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Metal_4.wav"
+ },
+ "LootTake_LootTake_Valuable_1.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_1",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_1",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Valuable_1.wav"
+ },
+ "LootTake_LootTake_Valuable_2.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_2",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_2",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Valuable_2.wav"
+ },
+ "LootTake_LootTake_Valuable_3.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_3",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_3",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Valuable_3.wav"
+ },
+ "LootTake_LootTake_Valuable_4.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_4",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Valuable_4",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Valuable_4.wav"
+ },
+ "LootTake_LootTake_Large_1.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Large_1",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Large_1",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Large_1.wav"
+ },
+ "LootTake_LootTake_Large_2.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Large_2",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Large_2",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Large_2.wav"
+ },
+ "LootTake_LootTake_Large_3.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Large_3",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Large_3",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Large_3.wav"
+ },
+ "LootTake_LootTake_Large_4.wav": {
+  "package": "/Game/Pryors/Audio/LootTake/LootTake_Large_4",
+  "like": "/Game/Pryors/Audio/LootTake/LootTake_Large_4",
+  "mono": "Assets/Shared/Audio/LootTake/LootTake_Large_4.wav"
+ },
+ "Movement13_M13_Run_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_1.wav"
+ },
+ "Movement13_M13_Run_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_2.wav"
+ },
+ "Movement13_M13_Run_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_3.wav"
+ },
+ "Movement13_M13_Run_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_4.wav"
+ },
+ "Movement13_M13_Run_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_5.wav"
+ },
+ "Movement13_M13_Run_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_6.wav"
+ },
+ "Movement13_M13_Run_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_7.wav"
+ },
+ "Movement13_M13_Run_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_8.wav"
+ },
+ "Movement13_M13_Run_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_9.wav"
+ },
+ "Movement13_M13_Run_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Hard_10.wav"
+ },
+ "Movement13_M13_Sprint_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_1.wav"
+ },
+ "Movement13_M13_Sprint_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_2.wav"
+ },
+ "Movement13_M13_Sprint_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_3.wav"
+ },
+ "Movement13_M13_Sprint_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_4.wav"
+ },
+ "Movement13_M13_Sprint_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_5.wav"
+ },
+ "Movement13_M13_Sprint_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_6.wav"
+ },
+ "Movement13_M13_Sprint_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_7.wav"
+ },
+ "Movement13_M13_Sprint_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_8.wav"
+ },
+ "Movement13_M13_Sprint_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_9.wav"
+ },
+ "Movement13_M13_Sprint_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Hard_10.wav"
+ },
+ "Movement13_M13_Crouch_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_1.wav"
+ },
+ "Movement13_M13_Crouch_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_2.wav"
+ },
+ "Movement13_M13_Crouch_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_3.wav"
+ },
+ "Movement13_M13_Crouch_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_4.wav"
+ },
+ "Movement13_M13_Crouch_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_5.wav"
+ },
+ "Movement13_M13_Crouch_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_6.wav"
+ },
+ "Movement13_M13_Crouch_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_7.wav"
+ },
+ "Movement13_M13_Crouch_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_8.wav"
+ },
+ "Movement13_M13_Crouch_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_9.wav"
+ },
+ "Movement13_M13_Crouch_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Hard_10.wav"
+ },
+ "Movement13_M13_Jump_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_1.wav"
+ },
+ "Movement13_M13_Jump_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_2.wav"
+ },
+ "Movement13_M13_Jump_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_3.wav"
+ },
+ "Movement13_M13_Jump_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_4.wav"
+ },
+ "Movement13_M13_Jump_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_5.wav"
+ },
+ "Movement13_M13_Jump_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_6.wav"
+ },
+ "Movement13_M13_Jump_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_7.wav"
+ },
+ "Movement13_M13_Jump_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_8.wav"
+ },
+ "Movement13_M13_Jump_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_9.wav"
+ },
+ "Movement13_M13_Jump_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Hard_10.wav"
+ },
+ "Movement13_M13_Land_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_1.wav"
+ },
+ "Movement13_M13_Land_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_2.wav"
+ },
+ "Movement13_M13_Land_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_3.wav"
+ },
+ "Movement13_M13_Land_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_4.wav"
+ },
+ "Movement13_M13_Land_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_5.wav"
+ },
+ "Movement13_M13_Land_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_6.wav"
+ },
+ "Movement13_M13_Land_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_7.wav"
+ },
+ "Movement13_M13_Land_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_8.wav"
+ },
+ "Movement13_M13_Land_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_9.wav"
+ },
+ "Movement13_M13_Land_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Hard_10.wav"
+ },
+ "Movement13_M13_Stop_Hard_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_1.wav"
+ },
+ "Movement13_M13_Stop_Hard_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_2.wav"
+ },
+ "Movement13_M13_Stop_Hard_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_3.wav"
+ },
+ "Movement13_M13_Stop_Hard_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_4.wav"
+ },
+ "Movement13_M13_Stop_Hard_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_5.wav"
+ },
+ "Movement13_M13_Stop_Hard_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_6.wav"
+ },
+ "Movement13_M13_Stop_Hard_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_7.wav"
+ },
+ "Movement13_M13_Stop_Hard_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_8.wav"
+ },
+ "Movement13_M13_Stop_Hard_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_9.wav"
+ },
+ "Movement13_M13_Stop_Hard_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Hard_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Hard_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Hard_10.wav"
+ },
+ "Movement13_M13_Run_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_1.wav"
+ },
+ "Movement13_M13_Run_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_2.wav"
+ },
+ "Movement13_M13_Run_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_3.wav"
+ },
+ "Movement13_M13_Run_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_4.wav"
+ },
+ "Movement13_M13_Run_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_5.wav"
+ },
+ "Movement13_M13_Run_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_6.wav"
+ },
+ "Movement13_M13_Run_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_7.wav"
+ },
+ "Movement13_M13_Run_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_8.wav"
+ },
+ "Movement13_M13_Run_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_9.wav"
+ },
+ "Movement13_M13_Run_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Run_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Run_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Run_Sand_10.wav"
+ },
+ "Movement13_M13_Sprint_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_1.wav"
+ },
+ "Movement13_M13_Sprint_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_2.wav"
+ },
+ "Movement13_M13_Sprint_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_3.wav"
+ },
+ "Movement13_M13_Sprint_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_4.wav"
+ },
+ "Movement13_M13_Sprint_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_5.wav"
+ },
+ "Movement13_M13_Sprint_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_6.wav"
+ },
+ "Movement13_M13_Sprint_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_7.wav"
+ },
+ "Movement13_M13_Sprint_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_8.wav"
+ },
+ "Movement13_M13_Sprint_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_9.wav"
+ },
+ "Movement13_M13_Sprint_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Sprint_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Sprint_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Sprint_Sand_10.wav"
+ },
+ "Movement13_M13_Crouch_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_1.wav"
+ },
+ "Movement13_M13_Crouch_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_2.wav"
+ },
+ "Movement13_M13_Crouch_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_3.wav"
+ },
+ "Movement13_M13_Crouch_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_4.wav"
+ },
+ "Movement13_M13_Crouch_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_5.wav"
+ },
+ "Movement13_M13_Crouch_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_6.wav"
+ },
+ "Movement13_M13_Crouch_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_7.wav"
+ },
+ "Movement13_M13_Crouch_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_8.wav"
+ },
+ "Movement13_M13_Crouch_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_9.wav"
+ },
+ "Movement13_M13_Crouch_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Crouch_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Crouch_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Crouch_Sand_10.wav"
+ },
+ "Movement13_M13_Jump_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_1.wav"
+ },
+ "Movement13_M13_Jump_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_2.wav"
+ },
+ "Movement13_M13_Jump_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_3.wav"
+ },
+ "Movement13_M13_Jump_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_4.wav"
+ },
+ "Movement13_M13_Jump_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_5.wav"
+ },
+ "Movement13_M13_Jump_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_6.wav"
+ },
+ "Movement13_M13_Jump_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_7.wav"
+ },
+ "Movement13_M13_Jump_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_8.wav"
+ },
+ "Movement13_M13_Jump_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_9.wav"
+ },
+ "Movement13_M13_Jump_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Jump_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Jump_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Jump_Sand_10.wav"
+ },
+ "Movement13_M13_Land_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_1.wav"
+ },
+ "Movement13_M13_Land_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_2.wav"
+ },
+ "Movement13_M13_Land_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_3.wav"
+ },
+ "Movement13_M13_Land_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_4.wav"
+ },
+ "Movement13_M13_Land_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_5.wav"
+ },
+ "Movement13_M13_Land_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_6.wav"
+ },
+ "Movement13_M13_Land_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_7.wav"
+ },
+ "Movement13_M13_Land_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_8.wav"
+ },
+ "Movement13_M13_Land_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_9.wav"
+ },
+ "Movement13_M13_Land_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Land_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Land_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Land_Sand_10.wav"
+ },
+ "Movement13_M13_Stop_Sand_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_1",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_1",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_1.wav"
+ },
+ "Movement13_M13_Stop_Sand_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_2",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_2",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_2.wav"
+ },
+ "Movement13_M13_Stop_Sand_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_3",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_3",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_3.wav"
+ },
+ "Movement13_M13_Stop_Sand_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_4",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_4",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_4.wav"
+ },
+ "Movement13_M13_Stop_Sand_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_5",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_5",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_5.wav"
+ },
+ "Movement13_M13_Stop_Sand_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_6",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_6",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_6.wav"
+ },
+ "Movement13_M13_Stop_Sand_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_7",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_7",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_7.wav"
+ },
+ "Movement13_M13_Stop_Sand_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_8",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_8",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_8.wav"
+ },
+ "Movement13_M13_Stop_Sand_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_9",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_9",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_9.wav"
+ },
+ "Movement13_M13_Stop_Sand_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement13/Own/M13_Stop_Sand_10",
+  "like": "/Game/Pryors/Audio/Movement13/M13_Stop_Sand_10",
+  "mono": "Assets/Shared/Audio/Movement13/M13_Stop_Sand_10.wav"
+ },
+ "Movement14_M14_Run_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_1.wav"
+ },
+ "Movement14_M14_Run_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_2.wav"
+ },
+ "Movement14_M14_Run_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_3.wav"
+ },
+ "Movement14_M14_Run_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_4.wav"
+ },
+ "Movement14_M14_Run_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_5.wav"
+ },
+ "Movement14_M14_Run_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_6.wav"
+ },
+ "Movement14_M14_Run_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_7.wav"
+ },
+ "Movement14_M14_Run_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_8.wav"
+ },
+ "Movement14_M14_Run_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_9.wav"
+ },
+ "Movement14_M14_Run_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Stone_10.wav"
+ },
+ "Movement14_M14_Sprint_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_1.wav"
+ },
+ "Movement14_M14_Sprint_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_2.wav"
+ },
+ "Movement14_M14_Sprint_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_3.wav"
+ },
+ "Movement14_M14_Sprint_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_4.wav"
+ },
+ "Movement14_M14_Sprint_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_5.wav"
+ },
+ "Movement14_M14_Sprint_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_6.wav"
+ },
+ "Movement14_M14_Sprint_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_7.wav"
+ },
+ "Movement14_M14_Sprint_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_8.wav"
+ },
+ "Movement14_M14_Sprint_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_9.wav"
+ },
+ "Movement14_M14_Sprint_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Stone_10.wav"
+ },
+ "Movement14_M14_Crouch_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_1.wav"
+ },
+ "Movement14_M14_Crouch_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_2.wav"
+ },
+ "Movement14_M14_Crouch_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_3.wav"
+ },
+ "Movement14_M14_Crouch_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_4.wav"
+ },
+ "Movement14_M14_Crouch_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_5.wav"
+ },
+ "Movement14_M14_Crouch_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_6.wav"
+ },
+ "Movement14_M14_Crouch_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_7.wav"
+ },
+ "Movement14_M14_Crouch_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_8.wav"
+ },
+ "Movement14_M14_Crouch_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_9.wav"
+ },
+ "Movement14_M14_Crouch_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Stone_10.wav"
+ },
+ "Movement14_M14_Jump_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_1.wav"
+ },
+ "Movement14_M14_Jump_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_2.wav"
+ },
+ "Movement14_M14_Jump_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_3.wav"
+ },
+ "Movement14_M14_Jump_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_4.wav"
+ },
+ "Movement14_M14_Jump_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_5.wav"
+ },
+ "Movement14_M14_Jump_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_6.wav"
+ },
+ "Movement14_M14_Jump_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_7.wav"
+ },
+ "Movement14_M14_Jump_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_8.wav"
+ },
+ "Movement14_M14_Jump_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_9.wav"
+ },
+ "Movement14_M14_Jump_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Stone_10.wav"
+ },
+ "Movement14_M14_Land_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_1.wav"
+ },
+ "Movement14_M14_Land_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_2.wav"
+ },
+ "Movement14_M14_Land_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_3.wav"
+ },
+ "Movement14_M14_Land_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_4.wav"
+ },
+ "Movement14_M14_Land_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_5.wav"
+ },
+ "Movement14_M14_Land_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_6.wav"
+ },
+ "Movement14_M14_Land_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_7.wav"
+ },
+ "Movement14_M14_Land_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_8.wav"
+ },
+ "Movement14_M14_Land_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_9.wav"
+ },
+ "Movement14_M14_Land_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Stone_10.wav"
+ },
+ "Movement14_M14_Stop_Stone_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_1.wav"
+ },
+ "Movement14_M14_Stop_Stone_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_2.wav"
+ },
+ "Movement14_M14_Stop_Stone_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_3.wav"
+ },
+ "Movement14_M14_Stop_Stone_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_4.wav"
+ },
+ "Movement14_M14_Stop_Stone_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_5.wav"
+ },
+ "Movement14_M14_Stop_Stone_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_6.wav"
+ },
+ "Movement14_M14_Stop_Stone_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_7.wav"
+ },
+ "Movement14_M14_Stop_Stone_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_8.wav"
+ },
+ "Movement14_M14_Stop_Stone_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_9.wav"
+ },
+ "Movement14_M14_Stop_Stone_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Stone_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Stone_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Stone_10.wav"
+ },
+ "Movement14_M14_Run_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_1.wav"
+ },
+ "Movement14_M14_Run_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_2.wav"
+ },
+ "Movement14_M14_Run_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_3.wav"
+ },
+ "Movement14_M14_Run_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_4.wav"
+ },
+ "Movement14_M14_Run_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_5.wav"
+ },
+ "Movement14_M14_Run_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_6.wav"
+ },
+ "Movement14_M14_Run_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_7.wav"
+ },
+ "Movement14_M14_Run_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_8.wav"
+ },
+ "Movement14_M14_Run_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_9.wav"
+ },
+ "Movement14_M14_Run_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Gravel_10.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_1.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_2.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_3.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_4.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_5.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_6.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_7.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_8.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_9.wav"
+ },
+ "Movement14_M14_Sprint_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Gravel_10.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_1.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_2.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_3.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_4.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_5.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_6.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_7.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_8.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_9.wav"
+ },
+ "Movement14_M14_Crouch_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Gravel_10.wav"
+ },
+ "Movement14_M14_Jump_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_1.wav"
+ },
+ "Movement14_M14_Jump_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_2.wav"
+ },
+ "Movement14_M14_Jump_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_3.wav"
+ },
+ "Movement14_M14_Jump_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_4.wav"
+ },
+ "Movement14_M14_Jump_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_5.wav"
+ },
+ "Movement14_M14_Jump_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_6.wav"
+ },
+ "Movement14_M14_Jump_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_7.wav"
+ },
+ "Movement14_M14_Jump_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_8.wav"
+ },
+ "Movement14_M14_Jump_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_9.wav"
+ },
+ "Movement14_M14_Jump_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Gravel_10.wav"
+ },
+ "Movement14_M14_Land_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_1.wav"
+ },
+ "Movement14_M14_Land_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_2.wav"
+ },
+ "Movement14_M14_Land_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_3.wav"
+ },
+ "Movement14_M14_Land_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_4.wav"
+ },
+ "Movement14_M14_Land_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_5.wav"
+ },
+ "Movement14_M14_Land_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_6.wav"
+ },
+ "Movement14_M14_Land_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_7.wav"
+ },
+ "Movement14_M14_Land_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_8.wav"
+ },
+ "Movement14_M14_Land_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_9.wav"
+ },
+ "Movement14_M14_Land_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Gravel_10.wav"
+ },
+ "Movement14_M14_Stop_Gravel_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_1.wav"
+ },
+ "Movement14_M14_Stop_Gravel_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_2.wav"
+ },
+ "Movement14_M14_Stop_Gravel_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_3.wav"
+ },
+ "Movement14_M14_Stop_Gravel_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_4.wav"
+ },
+ "Movement14_M14_Stop_Gravel_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_5.wav"
+ },
+ "Movement14_M14_Stop_Gravel_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_6.wav"
+ },
+ "Movement14_M14_Stop_Gravel_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_7.wav"
+ },
+ "Movement14_M14_Stop_Gravel_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_8.wav"
+ },
+ "Movement14_M14_Stop_Gravel_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_9.wav"
+ },
+ "Movement14_M14_Stop_Gravel_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Gravel_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Gravel_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Gravel_10.wav"
+ },
+ "Movement14_M14_Run_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_1.wav"
+ },
+ "Movement14_M14_Run_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_2.wav"
+ },
+ "Movement14_M14_Run_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_3.wav"
+ },
+ "Movement14_M14_Run_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_4.wav"
+ },
+ "Movement14_M14_Run_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_5.wav"
+ },
+ "Movement14_M14_Run_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_6.wav"
+ },
+ "Movement14_M14_Run_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_7.wav"
+ },
+ "Movement14_M14_Run_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_8.wav"
+ },
+ "Movement14_M14_Run_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_9.wav"
+ },
+ "Movement14_M14_Run_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Run_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Run_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Run_Earth_10.wav"
+ },
+ "Movement14_M14_Sprint_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_1.wav"
+ },
+ "Movement14_M14_Sprint_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_2.wav"
+ },
+ "Movement14_M14_Sprint_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_3.wav"
+ },
+ "Movement14_M14_Sprint_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_4.wav"
+ },
+ "Movement14_M14_Sprint_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_5.wav"
+ },
+ "Movement14_M14_Sprint_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_6.wav"
+ },
+ "Movement14_M14_Sprint_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_7.wav"
+ },
+ "Movement14_M14_Sprint_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_8.wav"
+ },
+ "Movement14_M14_Sprint_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_9.wav"
+ },
+ "Movement14_M14_Sprint_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Sprint_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Sprint_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Sprint_Earth_10.wav"
+ },
+ "Movement14_M14_Crouch_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_1.wav"
+ },
+ "Movement14_M14_Crouch_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_2.wav"
+ },
+ "Movement14_M14_Crouch_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_3.wav"
+ },
+ "Movement14_M14_Crouch_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_4.wav"
+ },
+ "Movement14_M14_Crouch_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_5.wav"
+ },
+ "Movement14_M14_Crouch_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_6.wav"
+ },
+ "Movement14_M14_Crouch_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_7.wav"
+ },
+ "Movement14_M14_Crouch_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_8.wav"
+ },
+ "Movement14_M14_Crouch_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_9.wav"
+ },
+ "Movement14_M14_Crouch_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Crouch_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Crouch_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Crouch_Earth_10.wav"
+ },
+ "Movement14_M14_Jump_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_1.wav"
+ },
+ "Movement14_M14_Jump_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_2.wav"
+ },
+ "Movement14_M14_Jump_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_3.wav"
+ },
+ "Movement14_M14_Jump_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_4.wav"
+ },
+ "Movement14_M14_Jump_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_5.wav"
+ },
+ "Movement14_M14_Jump_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_6.wav"
+ },
+ "Movement14_M14_Jump_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_7.wav"
+ },
+ "Movement14_M14_Jump_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_8.wav"
+ },
+ "Movement14_M14_Jump_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_9.wav"
+ },
+ "Movement14_M14_Jump_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Jump_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Jump_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Jump_Earth_10.wav"
+ },
+ "Movement14_M14_Land_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_1.wav"
+ },
+ "Movement14_M14_Land_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_2.wav"
+ },
+ "Movement14_M14_Land_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_3.wav"
+ },
+ "Movement14_M14_Land_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_4.wav"
+ },
+ "Movement14_M14_Land_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_5.wav"
+ },
+ "Movement14_M14_Land_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_6.wav"
+ },
+ "Movement14_M14_Land_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_7.wav"
+ },
+ "Movement14_M14_Land_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_8.wav"
+ },
+ "Movement14_M14_Land_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_9.wav"
+ },
+ "Movement14_M14_Land_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Land_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Land_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Land_Earth_10.wav"
+ },
+ "Movement14_M14_Stop_Earth_1_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_1",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_1",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_1.wav"
+ },
+ "Movement14_M14_Stop_Earth_2_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_2",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_2",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_2.wav"
+ },
+ "Movement14_M14_Stop_Earth_3_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_3",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_3",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_3.wav"
+ },
+ "Movement14_M14_Stop_Earth_4_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_4",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_4",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_4.wav"
+ },
+ "Movement14_M14_Stop_Earth_5_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_5",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_5",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_5.wav"
+ },
+ "Movement14_M14_Stop_Earth_6_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_6",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_6",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_6.wav"
+ },
+ "Movement14_M14_Stop_Earth_7_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_7",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_7",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_7.wav"
+ },
+ "Movement14_M14_Stop_Earth_8_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_8",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_8",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_8.wav"
+ },
+ "Movement14_M14_Stop_Earth_9_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_9",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_9",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_9.wav"
+ },
+ "Movement14_M14_Stop_Earth_10_Own.wav": {
+  "package": "/Game/Pryors/Audio/Movement14/Own/M14_Stop_Earth_10",
+  "like": "/Game/Pryors/Audio/Movement14/M14_Stop_Earth_10",
+  "mono": "Assets/Shared/Audio/Movement14/M14_Stop_Earth_10.wav"
+ },
+ "Knock_Knock_Fall_A.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Fall_A",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Fall_A",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Fall_A.wav"
+ },
+ "Knock_Knock_Fall_B.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Fall_B",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Fall_B",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Fall_B.wav"
+ },
+ "Knock_Knock_Fall_C.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Fall_C",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Fall_C",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Fall_C.wav"
+ },
+ "Knock_Knock_Crawl_A.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Crawl_A",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Crawl_A",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Crawl_A.wav"
+ },
+ "Knock_Knock_Crawl_B.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Crawl_B",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Crawl_B",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Crawl_B.wav"
+ },
+ "Knock_Knock_Crawl_C.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Knock_Crawl_C",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Crawl_C",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Crawl_C.wav"
+ },
+ "Knock_Knock_Damage_A_Own.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Own/Knock_Damage_A",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Damage_A",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Damage_A.wav"
+ },
+ "Knock_Knock_Damage_B_Own.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Own/Knock_Damage_B",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Damage_B",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Damage_B.wav"
+ },
+ "Knock_Knock_Damage_C_Own.wav": {
+  "package": "/Game/Pryors/Audio/Knock/Own/Knock_Damage_C",
+  "like": "/Game/Pryors/Audio/Knock/Knock_Damage_C",
+  "mono": "Assets/Shared/Audio/Knock/Knock_Damage_C.wav"
+ },
+ "Engines_Tartan_Mulligan_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Tartan_Mulligan_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Tartan_Mulligan_Idle"
+ },
+ "Engines_Tartan_Mulligan_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Tartan_Mulligan_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Tartan_Mulligan_Torque"
+ },
+ "Engines_Tartan_Mulligan_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Tartan_Mulligan_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Tartan_Mulligan_Exhaust"
+ },
+ "Engines_Tartan_Mulligan_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Tartan_Mulligan_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Tartan_Mulligan_Intake"
+ },
+ "Engines_Auroch_Sturm_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Sturm_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Sturm_Idle"
+ },
+ "Engines_Auroch_Sturm_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Sturm_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Sturm_Torque"
+ },
+ "Engines_Auroch_Sturm_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Sturm_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Sturm_Exhaust"
+ },
+ "Engines_Auroch_Sturm_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Sturm_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Sturm_Intake"
+ },
+ "Engines_Auroch_Koloss_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Koloss_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Koloss_Idle"
+ },
+ "Engines_Auroch_Koloss_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Koloss_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Koloss_Torque"
+ },
+ "Engines_Auroch_Koloss_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Koloss_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Koloss_Exhaust"
+ },
+ "Engines_Auroch_Koloss_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Auroch_Koloss_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Auroch_Koloss_Intake"
+ },
+ "Engines_Stern_Kanzler_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stern_Kanzler_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Stern_Kanzler_Idle"
+ },
+ "Engines_Stern_Kanzler_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stern_Kanzler_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Stern_Kanzler_Torque"
+ },
+ "Engines_Stern_Kanzler_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stern_Kanzler_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Stern_Kanzler_Exhaust"
+ },
+ "Engines_Stern_Kanzler_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stern_Kanzler_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Stern_Kanzler_Intake"
+ },
+ "Engines_Nightline_Kaiju_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Nightline_Kaiju_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Nightline_Kaiju_Idle"
+ },
+ "Engines_Nightline_Kaiju_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Nightline_Kaiju_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Nightline_Kaiju_Torque"
+ },
+ "Engines_Nightline_Kaiju_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Nightline_Kaiju_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Nightline_Kaiju_Exhaust"
+ },
+ "Engines_Nightline_Kaiju_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Nightline_Kaiju_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Nightline_Kaiju_Intake"
+ },
+ "Engines_Kouki_Touge_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Kouki_Touge_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Kouki_Touge_Idle"
+ },
+ "Engines_Kouki_Touge_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Kouki_Touge_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Kouki_Touge_Torque"
+ },
+ "Engines_Kouki_Touge_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Kouki_Touge_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Kouki_Touge_Exhaust"
+ },
+ "Engines_Kouki_Touge_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Kouki_Touge_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Kouki_Touge_Intake"
+ },
+ "Engines_Sopra_Kaido_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Sopra_Kaido_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Sopra_Kaido_Idle"
+ },
+ "Engines_Sopra_Kaido_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Sopra_Kaido_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Sopra_Kaido_Torque"
+ },
+ "Engines_Sopra_Kaido_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Sopra_Kaido_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Sopra_Kaido_Exhaust"
+ },
+ "Engines_Sopra_Kaido_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Sopra_Kaido_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Sopra_Kaido_Intake"
+ },
+ "Engines_Rennard_Blitz_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Rennard_Blitz_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Rennard_Blitz_Idle"
+ },
+ "Engines_Rennard_Blitz_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Rennard_Blitz_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Rennard_Blitz_Torque"
+ },
+ "Engines_Rennard_Blitz_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Rennard_Blitz_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Rennard_Blitz_Exhaust"
+ },
+ "Engines_Rennard_Blitz_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Rennard_Blitz_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Rennard_Blitz_Intake"
+ },
+ "Engines_Proxity_Hauler_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Proxity_Hauler_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Proxity_Hauler_Idle"
+ },
+ "Engines_Proxity_Hauler_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Proxity_Hauler_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Proxity_Hauler_Torque"
+ },
+ "Engines_Proxity_Hauler_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Proxity_Hauler_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Proxity_Hauler_Exhaust"
+ },
+ "Engines_Proxity_Hauler_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Proxity_Hauler_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Proxity_Hauler_Intake"
+ },
+ "Engines_Ironhorn_Goliath_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Ironhorn_Goliath_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Ironhorn_Goliath_Idle"
+ },
+ "Engines_Ironhorn_Goliath_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Ironhorn_Goliath_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Ironhorn_Goliath_Torque"
+ },
+ "Engines_Ironhorn_Goliath_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Ironhorn_Goliath_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Ironhorn_Goliath_Exhaust"
+ },
+ "Engines_Ironhorn_Goliath_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Ironhorn_Goliath_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Ironhorn_Goliath_Intake"
+ },
+ "Engines_Wind_RS_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Wind_RS_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Wind_RS_Idle"
+ },
+ "Engines_Wind_RS_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Wind_RS_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Wind_RS_Torque"
+ },
+ "Engines_Wind_RS_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Wind_RS_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Wind_RS_Exhaust"
+ },
+ "Engines_Wind_RS_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Wind_RS_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Wind_RS_Intake"
+ },
+ "Engines_Spark_600_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Spark_600_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Spark_600_Idle"
+ },
+ "Engines_Spark_600_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Spark_600_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Spark_600_Torque"
+ },
+ "Engines_Spark_600_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Spark_600_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Spark_600_Exhaust"
+ },
+ "Engines_Spark_600_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Spark_600_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Spark_600_Intake"
+ },
+ "Rivet_Road_Own.wav": {
+  "package": "/Game/Pryors/Audio/Rivet/Own/Road",
+  "like": "/Game/Pryors/Audio/Rivet/Road",
+  "mono": "Assets/Vehicles/Audio/Rivet/Road.wav"
+ },
+ "Rivet_Slip_Own.wav": {
+  "package": "/Game/Pryors/Audio/Rivet/Own/Slip",
+  "like": "/Game/Pryors/Audio/Rivet/Slip",
+  "mono": "Assets/Vehicles/Audio/Rivet/Slip.wav"
+ },
+ "HelicopterRotor_Own.wav": {
+  "package": "/Game/Pryors/Audio/Own/HelicopterRotor",
+  "like": "/Game/Pryors/Audio/HelicopterRotor",
+  "mono": "Assets/Vehicles/Audio/Helicopter/HelicopterRotor.wav"
+ },
+ "TeamAndFleet_TF_Fire.wav": {
+  "package": "/Game/Pryors/Audio/TeamAndFleet/TF_Fire",
+  "like": "/Game/Pryors/Audio/TeamAndFleet/TF_Fire"
+ },
+ "Caldera_S_Kelp_Bounce_2.wav": {
+  "package": "/Game/Pryors/Caldera/S_Kelp_Bounce_2",
+  "like": "/Game/Pryors/Caldera/S_Kelp_Bounce_2",
+  "mono": "Assets/Grenades/Caldera/Audio/Throw/S_Kelp_Bounce_2.wav"
+ },
+ "Caldera_S_Kelp_2.wav": {
+  "package": "/Game/Pryors/Caldera/S_Kelp_2",
+  "like": "/Game/Pryors/Caldera/S_Kelp_2",
+  "mono": "Assets/Grenades/Caldera/Audio/Throw/S_Kelp_2.wav"
+ },
+ "Rim_TyreHit1.wav": {
+  "package": "/Game/Pryors/Audio/Rim/TyreHit1",
+  "like": "/Game/Pryors/Audio/Rim/TyreHit1"
+ },
+ "Rim_TyreHit2.wav": {
+  "package": "/Game/Pryors/Audio/Rim/TyreHit2",
+  "like": "/Game/Pryors/Audio/Rim/TyreHit2"
+ },
+ "Rim_TyreHit3.wav": {
+  "package": "/Game/Pryors/Audio/Rim/TyreHit3",
+  "like": "/Game/Pryors/Audio/Rim/TyreHit3"
+ },
+ "Rim_TyreHit4.wav": {
+  "package": "/Game/Pryors/Audio/Rim/TyreHit4",
+  "like": "/Game/Pryors/Audio/Rim/TyreHit4"
+ },
+ "Materials11_Brick2.wav": {
+  "package": "/Game/Pryors/Audio/Materials11/Brick2",
+  "like": "/Game/Pryors/Audio/Materials11/Brick2"
+ },
+ "Heists_Heist_A4.wav": {
+  "package": "/Game/Pryors/Audio/Heists/Heist_A4",
+  "like": "/Game/Pryors/Audio/Heists/Heist_A4"
+ },
+ "Doors_Door_Open_Own.wav": {
+  "package": "/Game/Pryors/Audio/Doors/Own/Door_Open",
+  "like": "/Game/Pryors/Audio/Doors/Door_Open",
+  "mono": "Assets/Shared/Audio/Doors/Door_Open.wav"
+ },
+ "Glass_Glass_Crack_1.wav": {
+  "package": "/Game/Pryors/Audio/Glass/Glass_Crack_1",
+  "like": "/Game/Pryors/Audio/Glass/Glass_Crack_1"
+ },
+ "Glass_Glass_Crack_3.wav": {
+  "package": "/Game/Pryors/Audio/Glass/Glass_Crack_3",
+  "like": "/Game/Pryors/Audio/Glass/Glass_Crack_3"
+ },
+ "GlassBreaks_Real_Large1.wav": {
+  "package": "/Game/Pryors/Audio/GlassBreaks/Real/Large1",
+  "like": "/Game/Pryors/Audio/GlassBreaks/Real/Large1"
+ },
+ "GlassBreaks_Real_Large3.wav": {
+  "package": "/Game/Pryors/Audio/GlassBreaks/Real/Large3",
+  "like": "/Game/Pryors/Audio/GlassBreaks/Real/Large3"
+ },
+ "Menu_Cave_StoreLatch1_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch1_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch1.wav"
+ },
+ "Menu_Cave_StoreLatch2_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch2_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch2.wav"
+ },
+ "Menu_Cave_StoreLatch3_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreLatch3_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreLatch3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreLatch3.wav"
+ },
+ "Menu_Cave_StoreStamp1_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp1_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp1",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp1.wav"
+ },
+ "Menu_Cave_StoreStamp2_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp2_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp2",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp2.wav"
+ },
+ "Menu_Cave_StoreStamp3_World.wav": {
+  "package": "/Game/Pryors/Audio/Menu/Cave_StoreStamp3_World",
+  "like": "/Game/Pryors/Audio/Menu/Cave_StoreStamp3",
+  "mono": "Assets/Interface/Menu/Basement/Audio/Cave_StoreStamp3.wav"
+ },
+ "Consumables_Monstro_32_A.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Monstro_32_A",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_A",
+  "mono": "Assets/Shared/Audio/Consumables/Monstro/Monstro_32_A.wav"
+ },
+ "Consumables_Monstro_32_B.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Monstro_32_B",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_B",
+  "mono": "Assets/Shared/Audio/Consumables/Monstro/Monstro_32_B.wav"
+ },
+ "Consumables_Monstro_32_C.wav": {
+  "package": "/Game/Pryors/Audio/Consumables/Monstro_32_C",
+  "like": "/Game/Pryors/Audio/Consumables/Drink_25_C",
+  "mono": "Assets/Shared/Audio/Consumables/Monstro/Monstro_32_C.wav"
+ }
+}

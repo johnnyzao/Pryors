@@ -19,7 +19,7 @@ The gains apply outside the WAVs. In Equip, the cut occupies the 160–260 ms in
 
 ## Origin and reproduction
 
-Pack no longer comes from the layers below. The player chose it on 24 December 2026: one ElevenLabs take (`eleven_text_to_sound_v3`) in eight takes less than a semitone apart, 24 kHz. Import only these with `-only=M12_Pack`.
+Pack no longer comes from the layers below. The player chose it on 24 December 2026: one ElevenLabs take (`eleven_text_to_sound_v3`) in eight takes less than a semitone apart, 24 kHz. Since 29 December 2026 the game plays the [stereo versions](../Stereo/README.md), four different recordings.
 
 The user chose the gestures. The local editing and synthesis were done by Codex from PRY's SupportV3/Sources.zip, including paving, dune, path and sole, and from synthesis layers of friction and resonance. The Stable Audio 3 Small SFX Base parameters are in the JSON files of Sources.zip. The selection excludes the rejected ElevenLabs takes, voices, music and archive mixes.
 

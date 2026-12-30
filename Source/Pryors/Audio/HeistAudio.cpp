@@ -6,7 +6,7 @@
 
 namespace HeistAudio
 {
-    FVoice Play(AActor& Owner, const TCHAR* Id, FVector At)
+    FVoice Play(AActor& Owner, const TCHAR* Id, FVector At, float Fade)
     {
         if (!PryorsSfx::CanPlay(Owner.GetWorld())) return {};
         const FString Name=FString(TEXT("Heist_"))+Id;
@@ -30,7 +30,8 @@ namespace HeistAudio
         Voice->SetVolumeMultiplier(.14f);
         Voice->SetWorldLocation(At);
         Voice->RegisterComponent();
-        Voice->Play();
+        if (Fade>0.f) Voice->FadeIn(Fade,1.f);
+        else Voice->Play();
 #if !UE_BUILD_SHIPPING
         if (Voice->IsPlaying() && FParse::Param(FCommandLine::Get(),TEXT("HeistAudioTest")))
             UE_LOG(LogTemp,Display,TEXT("HEIST_AUDIO play %s net=%d owner=%s at=%s"),Id,int32(Owner.GetNetMode()),*Owner.GetName(),*At.ToString());
@@ -63,7 +64,8 @@ namespace HeistAudio
         Play(Owner,Restart ? TEXT("A4") : TEXT("A1"),At);
         Owner.GetWorldTimerManager().SetTimer(Start,FTimerDelegate::CreateWeakLambda(&Owner,[this,&Owner,At]()
         {
-            Motor=Play(Owner,TEXT("A2"),At);
+            // The loop grows out of the start instead of cutting in.
+            Motor=Play(Owner,TEXT("A2"),At,.12f);
         }),Restart ? .45f : .65f,false);
     }
 

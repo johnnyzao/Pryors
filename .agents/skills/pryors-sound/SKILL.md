@@ -62,5 +62,6 @@ Consumables and interactions sit 7 to 10 dB below shots and reloads. The game mi
 
 1. Show five proposals in sync with the animation, with the previous sound and a shot for comparison, following the preview rules. Start from the preview the player has already approved for the same type of sound, or say so if there is no base. Wait for the choice.
 2. Copy the chosen takes to the bank in `Assets/Shared/Audio/`, with README, instants, recipe and provenance. Keep only the takes used.
-3. Import with Tools/Audio/import_support.py, update `Docs/Identity/Audio-Inventory.csv` and run the audio tests. Follow Bulk before changing the game. If the open game holds the files, do not close it: tell the player or use a new bank.
-4. Confirm in Unreal that the sound plays and that no resource is missing. Say what you measured and what only the player's ear can judge.
+3. A sound of the player's own action is heard in 2D and goes to the [stereo bank](../../../Assets/Shared/Audio/Stereo/README.md), with the approved mono recording as its centre and half the level. A sound with a place in the world stays mono.
+4. Import with Tools/Audio/import_support.py, or import_stereo.py for the stereo bank, update `Docs/Identity/Audio-Inventory.csv` and run the audio tests. Follow Bulk before changing the game. If the open game holds the files, do not close it: tell the player or use a new bank.
+5. Confirm in Unreal that the sound plays and that no resource is missing. Say what you measured and what only the player's ear can judge.
