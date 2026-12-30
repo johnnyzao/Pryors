@@ -398,7 +398,11 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
     case MedicKit: Runner->HP=100; break;
     case Pills: Runner->StartPainkillerRecovery(Now); break;
     case Monstro:
-    case Cocaine: CocaineUntil=Now+PryorsTrade::CocaineBoost; CocaineReady=Now+PryorsTrade::CocaineWait; break;
+    case Cocaine:
+        SprintBoostItem=uint8(Id);
+        CocaineUntil=Now+PryorsTrade::CocaineBoost;
+        CocaineReady=Now+PryorsTrade::CocaineWait;
+        break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
     case RepairKit: if (!RepairTarget->RepairInPlace()) return; break;
     case Syringe: if (!Runner->Downed()) { FieldApplying=0; return; } Runner->StandUp(PryorsDown::SyringeHealth); break;

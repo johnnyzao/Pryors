@@ -172,6 +172,8 @@ public:
     UPROPERTY(Replicated) int32 Applying=0;
     UPROPERTY(Replicated) double ApplyEnd=0;
     UPROPERTY(Replicated) double CocaineUntil=0;
+    // Keep the source after Applying clears, including when the last unit is spent.
+    UPROPERTY(Replicated) uint8 SprintBoostItem=0;
     // Server world time of the next allowed dose. Replicated so the hotbar can count it down.
     UPROPERTY(Replicated) double CocaineReady=0;
     double NextTrade=0;

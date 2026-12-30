@@ -374,14 +374,17 @@ namespace PryorsHUDCanvas
             if (Boost>0)
                 Cell(Sea,Boost,PryorsTrade::CocaineBoost,[&](float X,float Y)
                 {
-                    static TWeakObjectPtr<UTexture2D> Bag;
-                    if (!Bag.IsValid())
+                    const bool Energy=PC.SprintBoostItem==PryorsTrade::Monstro;
+                    static TWeakObjectPtr<UTexture2D> Can, Bag;
+                    auto& Icon=Energy ? Can : Bag;
+                    if (!Icon.IsValid())
                     {
-                        const FString Asset=FString::Printf(TEXT("T_Field_%d"),int32(PryorsTrade::Cocaine));
-                        Bag=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/%s.%s"),*Asset,*Asset),
+                        const int32 Item=Energy ? PryorsTrade::Monstro : int32(PryorsTrade::Cocaine);
+                        const FString Asset=FString::Printf(TEXT("T_Field_%d"),Item);
+                        Icon=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/%s.%s"),*Asset,*Asset),
                             nullptr,LOAD_NoWarn|LOAD_Quiet);
                     }
-                    if (UTexture2D* T=Bag.Get())
+                    if (UTexture2D* T=Icon.Get())
                         B.HUD.DrawTexture(T,(X-15)*B.Scale,(Y-15)*B.Scale,30*B.Scale,30*B.Scale,0,0,1,1,FLinearColor::White,BLEND_Translucent);
                     else
                     {

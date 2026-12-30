@@ -33,6 +33,7 @@ void APryorsPlayerController::GetLifetimeReplicatedProps(TArray<FLifetimePropert
     DOREPLIFETIME(APryorsPlayerController,Applying);
     DOREPLIFETIME(APryorsPlayerController,ApplyEnd);
     DOREPLIFETIME(APryorsPlayerController,CocaineUntil);
+    DOREPLIFETIME(APryorsPlayerController,SprintBoostItem);
     DOREPLIFETIME(APryorsPlayerController,CocaineReady);
     DOREPLIFETIME(APryorsPlayerController,bCard);
     DOREPLIFETIME(APryorsPlayerController,Cipher);

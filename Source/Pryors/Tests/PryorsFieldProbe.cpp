@@ -271,7 +271,7 @@ namespace
             TEXT("pack_wide=%d pack_cell=%d source_wide=%d source_cell=%d wide_w=%d wide_h=%d ")
             TEXT("pack_fit=%d source_fit=%d pills=%d pills_cell=%d ")
             TEXT("hp=%d bonus=%d armor=%d applying=%d gesture=%d meshes=%d zoom=%d stock=%d supply=%d cell=%d ")
-            TEXT("cocaine=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d accepted=%d refused=%d card=%d split=%d split_count=%d split_total=%d"),
+            TEXT("cocaine=%d boost_item=%d integrity=%d grenade=%d grenade_cell=%d grenade_out=%d grenade_out_cell=%d hot5=%d reserve=%d capacity=%d reloading=%d cursor_x=%d cursor_y=%d accepted=%d refused=%d card=%d split=%d split_count=%d split_total=%d"),
             Seq,int32(bOk),int32(PC.FieldReady()),int32(View.Mode),int32(PC.bShowMouseCursor),
             int32(PC.IsInputKeyDown(EKeys::W)),int32(PC.IsInputKeyDown(EKeys::LeftShift)),
             FMath::RoundToInt32(Runner.GetVelocity().Size2D()),int32(Runner.bIsCrouched),
@@ -286,7 +286,7 @@ namespace
             int32(Runner.HP),Runner.TemporaryHP,int32(Runner.Armor),PC.Applying,int32(Runner.Consuming),Props,
             FMath::RoundToInt(Runner.Aim*100.f),
             PryorsTrade::Amount(PC.Wallet.Carry,SupplyKind),Id(Supply),At(Supply),
-            int32(PC.CocaineUntil>Runner.Clock()),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
+            int32(PC.CocaineUntil>Runner.Clock()),int32(PC.SprintBoostItem),TestCar.IsValid() ? int32(TestCar->Integrity) : -1,
             Id(Grenade),At(Grenade),Id(GrenadeOut),At(GrenadeOut),Id(Hot5),
             Runner.Reserve(),Runner.Capacity(),int32(Runner.ReloadUntil>Runner.Clock()),
             FMath::RoundToInt32(View.Cursor.X),FMath::RoundToInt32(View.Cursor.Y),
@@ -592,7 +592,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     else if (Verb==TEXT("trialkit") && Parts.Num()==4 && Controller.FieldReady())
     {
         const int32 Kind=FCString::Atoi(*Parts[2]);
-        if (!PryorsTrade::TrialKit(Kind)) return;
+        if (!PryorsTrade::FieldSupply(Kind)) return;
         auto& Menu=Controller.AdminMenu();
         auto& Grid=FPryorsFieldProbeAccess::Pack(Controller);
         const int32 Before=PryorsFieldGrid::Units(Grid,uint8(Kind));

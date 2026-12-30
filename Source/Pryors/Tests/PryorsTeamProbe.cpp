@@ -796,6 +796,7 @@ void APryorsPlayerController::Probe()
             {
                 auto* Runner=CastChecked<APryorsCharacter>(GetPawn());
                 const double Now=GS->GetServerWorldTimeSeconds();
+                SprintBoostItem=PryorsTrade::Cocaine;
                 CocaineUntil=Now+6.4;
                 CocaineReady=Now+26;
                 Runner->ShieldUntil=Runner->Clock()+60;
