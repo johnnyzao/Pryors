@@ -20,6 +20,8 @@
 #include "PryorsBlock.h"
 #include "PryorsLegendaryJeweller.h"
 #include "PryorsPortoJ1.h"
+#include "PryorsPortoLoot.h"
+#include "PryorsValuables.h"
 #include "PryorsCombatKits.h"
 #include "PryorsFieldCache.h"
 #include "Heists/PryorsRecords.h"
@@ -1042,6 +1044,14 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     {
         if (auto* Box=Cast<APryorsFieldCache>(Target); Box && Box->CanReach(*Runner))
         {
+            // Reserved displays only open through a server shelf gesture.
+            // A client-supplied request number cannot imitate this guard.
+            if (const auto* Display=Cast<APryorsJewelleryCase>(Box); Display && Display->RequiredKey &&
+                (!bShelfQuiet || !PryorsFieldGrid::Units(FieldPack,Display->RequiredKey)))
+            {
+                ClientFieldAccess(Request,0);
+                return;
+            }
             if (Box->FurnitureIndex!=INDEX_NONE)
             {
                 auto* Home=Cast<APryorsHouse>(Box->GetOwner());
@@ -1780,6 +1790,12 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     if (!Runner || !CanReachNow(*Runner) || !Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || FieldAuthorityMode ||
         Runner->Surrendered() || Runner->InCustody() ||
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
+    const auto* Display=Cast<APryorsJewelleryCase>(Shelf);
+    if (Display && Display->RequiredKey && !PryorsFieldGrid::Units(FieldPack,Display->RequiredKey))
+    {
+        if (const auto* Key=PryorsPortoKeys::Find(Display->RequiredKey)) CityNotice(Key->Missing,true);
+        return;
+    }
     // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
     const bool bThief=PryorsRoles::CanRob(*Runner);
     bool bForbidden=false;
@@ -1836,6 +1852,7 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
         CityNotice(bForbidden ? TEXT("Only the thief can collect valuables to extract") : TEXT("The item does not fit there"),true);
         return;
     }
+    const TGuardValue<bool> CheckingDisplay(bShelfQuiet,true);
     ServerFieldAccess_Implementation(QuietRequest,Mode(EMode::Loot),Shelf);
     const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
     ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
@@ -1902,11 +1919,33 @@ void APryorsPlayerController::AdvanceShelf()
         if (bAllowed)
         {
             const auto* Lying=Find(Shelf->Stock,Id);
+            const auto* Display=Cast<APryorsJewelleryCase>(Shelf);
+            const uint8 Required=Display ? Display->RequiredKey : 0;
+            const int32 KeyIndex=Required ? FieldPack.IndexOfByPredicate([Required](const FPryorsFieldItem& Entry)
+                { return Entry.Kind==Required && Entry.Count==1; }) : INDEX_NONE;
+            auto* Reserves=Required ? GetWorld()->GetSubsystem<UPryorsPortoLoot>() : nullptr;
+            if (Required && (!Reserves || KeyIndex==INDEX_NONE || !Lying || Lying->Kind!=Display->TableKind))
+            {
+                ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
+                Interrupt();
+                return;
+            }
+            const int32 KeyId=Required ? FieldPack[KeyIndex].Id : 0;
             const bool bCash=Lying && Lying->Kind==Cash;
             const int32 Whole=Lying ? Lying->Count : 0,Part=bCash ? FMath::Min(Whole,ShelfCash) : Whole;
             if (bCash) ShelfCash-=Part;
             if (Part==Whole) ServerFieldMove_Implementation(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE);
             else if (Part) SplitFieldItem(QuietRequest,Id,uint8(EZone::Pack),INDEX_NONE,Part);
+            // Both the transfer and the lock change run synchronously on the
+            // authority. The card stays in the bag until this exact ID arrives.
+            if (Required && !Find(Shelf->Stock,Id) && Find(FieldPack,Id))
+            {
+                Remove(FieldPack,KeyId);
+                for (int32& Shortcut:FieldShortcuts) if (Shortcut==KeyId) Shortcut=0;
+                Reserves->UnlockReserve(Required);
+                CityNotice(TEXT("Reserve unlocked"));
+                ForceNetUpdate();
+            }
             if (Shelf->Stock.IsEmpty() && Shelf->FurnitureState!=2) Shelf->SetFurnitureState(2);
         }
         Shelf->Expose();
@@ -2001,6 +2040,9 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
                 if (auto* Home=Cast<APryorsHouse>(Box->GetOwner()))
                 {
                     if (!Reported) Home->Crime(*Runner,true);
+                    if (PryorsPortoKeys::Find(Kind))
+                        if (auto* Reserves=GetWorld()->GetSubsystem<UPryorsPortoLoot>())
+                            Reserves->ClaimKey(*Box,SourceId);
                     if (int32* Left=Home->OriginalUnits.Find(SourceId); Left && *Left>0)
                     {
                         Original=FMath::Min(Count,*Left);

@@ -15,6 +15,8 @@ public:
     virtual void GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const override;
     UPROPERTY(Replicated)
     uint8 TableKind=0;
+    // Server authority. The ordinary replicated title reports the lock to all peers.
+    uint8 RequiredKey=0;
 
     void ShowContents(TConstArrayView<FPryorsShownItem> Items);
 
@@ -29,7 +31,7 @@ private:
 
 namespace PryorsValuables
 {
-    void PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind);
+    bool PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind,int32 SourceSite=0);
     void Build(AActor& Owner);
     void BuildEstate(AActor& Owner);
 }

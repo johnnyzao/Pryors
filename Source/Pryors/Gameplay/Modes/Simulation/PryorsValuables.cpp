@@ -6,6 +6,9 @@
 #include "PryorsGameState.h"
 #include "PryorsRoles.h"
 #include "PryorsTownLootRules.h"
+#include "PryorsMarket.h"
+#include "PryorsMaps.h"
+#include "PryorsPortoFinds.h"
 #include "PryorsValuablesPlan.h"
 #include "Components/StaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
@@ -42,12 +45,50 @@ namespace PryorsValuables
         return LoadObject<UStaticMesh>(nullptr,*(Package+TEXT(".")+Name));
     }
 
+    // Both peers use the same physical size, including for pieces with off-centre source pivots.
+    double FindScale(uint8 Kind,const UStaticMesh& Mesh)
+    {
+        namespace Finds=PryorsPortoFinds;
+        if (!Finds::Find(Kind) && Kind!=Loot::Documents) return 1.;
+        double Size=0.;
+        switch (Kind)
+        {
+        case Finds::Cup1987:
+        case Finds::Cup2004: Size=30.; break; // Closed presentation case.
+        case Finds::MasterRecording: Size=22.; break; // Closed master transport case.
+        case Finds::MarketLedger: Size=23.; break;
+        case Finds::FirstEdition: Size=21.; break;
+        case Finds::RailTicket: Size=12.; break;
+        case Finds::Accreditation: Size=11.; break;
+        case Finds::StudioHeadphones: Size=20.; break;
+        case Loot::Documents: Size=24.; break;
+        default: return 1.;
+        }
+        return Size/FMath::Max(1.,Mesh.GetBoundingBox().GetSize().GetMax());
+    }
+
     // Every kind on a surface has its own model. Missing content never becomes a generic pickup.
     UStaticMesh* TableModel(const Plan::FPlacement& Entry,FRotator& Facing,bool bSingle=false)
     {
+        namespace Finds=PryorsPortoFinds;
+        if (PryorsFieldGrid::IsGrocery(Entry.Kind)) return APryorsMarket::ProductMesh(Entry.Kind);
         const TCHAR* Path=nullptr;
         switch (Entry.Kind)
         {
+        case Finds::Cup1987:
+        case Finds::Cup2004:
+        case Finds::MasterRecording: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_StoreCase"); break;
+        case Finds::StationWatch: Path=TEXT("/Game/Pryors/Art/Menu/Basement/SM_ShelfWatch"); break;
+        case Finds::MarketLedger: Path=TEXT("/Game/Pryors/Art/Arrival/SM_PassportClosed"); break;
+        case Finds::FirstEdition: Path=TEXT("/Game/Pryors/Art/Arrival/SM_PassportClosed"); break;
+        case Finds::Reserve: return APryorsMarket::ProductMesh(Loot::RedWine);
+        case Finds::Accreditation: Path=TEXT("/Game/Pryors/Art/Arrival/SM_Ticket"); break;
+        case Finds::RailTicket: Path=TEXT("/Game/Pryors/Environments/Farm/SM_JobCard"); break;
+        case Finds::CoffeeTin: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Can"); break;
+        case Finds::BinderStamp: Path=TEXT("/Game/Pryors/Art/Arrival/SM_Stamp"); break;
+        case Finds::QuayVintage: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_ShelfGoods_Rum"); break;
+        case Finds::StudioHeadphones: Path=TEXT("/Game/Pryors/Environments/Electronics/SM_Product_headphones"); break;
+        case Loot::Documents: Path=TEXT("/Game/Pryors/Environments/Interiors/SM_RecordsCabinet_File"); break;
         case Loot::MedicKit: Path=TEXT("/Game/Pryors/Equipment/MedicKit/SM_MedicKit_Closed"); break;
         case Loot::Cash:
             Path=Entry.Count==PryorsFieldGrid::CashStack ? TEXT("/Game/Pryors/Equipment/Cash/SM_CashBrick") :
@@ -142,24 +183,38 @@ namespace PryorsValuables
     }
 }
 
-void PryorsValuables::PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind)
+bool PryorsValuables::PlaceSingle(UWorld& World,FVector At,double Yaw,uint8 Kind,int32 SourceSite)
 {
     auto* Game=World.GetAuthGameMode<APryorsGameMode>();
-    if (!Game) return;
+    if (!Game || !PryorsPortoFinds::AvailableAt(Kind,SourceSite) ||
+        (SourceSite && !PryorsMaps::IsTwin(&World))) return false;
     FRotator Facing(0,Yaw,0);
     auto* Model=TableModel({Kind,At-FPryorsBlock::Origin,float(Yaw)},Facing,true);
-    if (!Model) return;
-    const FBox Bounds=Model->GetBoundingBox().TransformBy(FTransform(Facing));
+    if (!Model) return false;
+    const FVector Scale(FindScale(Kind,*Model));
+    const FBox Bounds=Model->GetBoundingBox().TransformBy(FTransform(Facing,FVector::ZeroVector,Scale));
     FVector Foot=Bounds.GetCenter();
     Foot.Z=Bounds.Min.Z;
     const FTransform Place(Facing,At-Foot);
     auto* Box=World.SpawnActorDeferred<APryorsJewelleryCase>(APryorsJewelleryCase::StaticClass(),Place,
         nullptr,nullptr,ESpawnActorCollisionHandlingMethod::AlwaysSpawn);
-    if (!Box) return;
+    if (!Box) return false;
     Box->TableKind=Kind;
     Box->Title=PryorsFieldGrid::Describe(Kind).Name;
-    PryorsFieldGrid::Insert(Box->Stock,FPryorsFieldItem{Game->AllocateFieldItem(),Kind});
+    if (const auto* Local=PryorsPortoFinds::Find(Kind))
+    {
+        const auto* Key=PryorsPortoKeys::ForSite(Local->Site);
+        check(Key);
+        Box->RequiredKey=Key->Kind;
+        Box->Title=Key->LockedTitle;
+    }
+    if (!PryorsFieldGrid::Insert(Box->Stock,FPryorsFieldItem{Game->AllocateFieldItem(),Kind}))
+    {
+        Box->Destroy();
+        return false;
+    }
     Box->FinishSpawning(Place);
+    return true;
 }
 
 APryorsJewelleryCase::APryorsJewelleryCase()
@@ -189,9 +244,25 @@ void APryorsJewelleryCase::BeginPlay()
         const FTransform Place=GetActorTransform();
         Super::BeginPlay();
         FRotator Facing=Place.Rotator();
-        Base->SetStaticMesh(TableModel({TableKind,Place.GetLocation()-FPryorsBlock::Origin,float(Facing.Yaw)},Facing,true));
+        UStaticMesh* Model=TableModel({TableKind,Place.GetLocation()-FPryorsBlock::Origin,float(Facing.Yaw)},Facing,true);
+        Base->SetStaticMesh(Model);
         Base->SetCullDistance(1800.f);
-        Base->SetWorldTransform(FTransform(Place.GetRotation(),Place.GetLocation()));
+        const double Scale=Model ? FindScale(TableKind,*Model) : 1.;
+        Base->SetWorldTransform(FTransform(Place.GetRotation(),Place.GetLocation(),FVector(Scale)));
+        if (Model && (TableKind==PryorsPortoFinds::Cup1987 || TableKind==PryorsPortoFinds::Cup2004 ||
+            TableKind==PryorsPortoFinds::MasterRecording))
+        {
+            // Both pieces of the existing transport case use its rear hinge as their origin.
+            auto* Lid=NewObject<UStaticMeshComponent>(this);
+            Lid->SetupAttachment(Base);
+            Lid->SetCanEverAffectNavigation(false);
+            Lid->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+            Lid->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Menu/Basement/SM_StoreLid")));
+            Lid->SetRelativeLocation(FVector(0,0,11.5));
+            Lid->SetCullDistance(1800.f);
+            Lid->SetVisibility(Base->IsVisible());
+            Lid->RegisterComponent();
+        }
         return;
     }
     if (PlanIndex!=INDEX_NONE)
@@ -260,7 +331,7 @@ void APryorsJewelleryCase::ShowContents(TConstArrayView<FPryorsShownItem> Items)
     if (TableKind || PlanIndex!=INDEX_NONE)
     {
         const bool bPresent=Items.ContainsByPredicate([](const FPryorsShownItem& Item){ return Item.Id!=0; });
-        GetRootComponent()->SetVisibility(bPresent);
+        GetRootComponent()->SetVisibility(bPresent,true);
         // Expose already schedules replication. SetBare would call Expose again.
         if (HasAuthority()) bBare=!bPresent;
         return;

@@ -2,7 +2,10 @@
 
 #if !UE_BUILD_SHIPPING
 #include "PryorsConnection.h"
-#include "UObject/ObjectKey.h"
+#include "PryorsFieldGrid.h"
+#include "PryorsInventoryTypes.h"
+#include "Misc/CommandLine.h"
+#include "Misc/Parse.h"
 #include "PryorsCharacter.h"
 #include "Components/SceneComponent.h"
 #include "Engine/World.h"
@@ -85,82 +88,293 @@ namespace PortoLootTest
     {
         FTimerHandle Timer;
         TWeakObjectPtr<APryorsJewelleryCase> Target;
-        TSet<FObjectKey> Seen;
-        int32 Before=0;
-        double TakeAt=0;
+        FString Site;
+        TArray<FVector> Tops;
+        int32 Id=0,HostBefore=0,GuestBefore=0,RequestedKind=0;
+        bool bPlaced=false;
+        double CheckAt=0;
+
+        static int32 Units(const APryorsPlayerController& PC,uint8 Kind)
+        {
+            int32 Count=0;
+            for (const auto& Item:PC.SeizablePack()) if (Item.Kind==Kind) Count+=Item.Count;
+            return Count;
+        }
+
+        static bool Approach(UWorld& World,APryorsCharacter& Pawn,APryorsFieldCache& Item)
+        {
+            const bool bFurniture=Item.FurnitureIndex!=INDEX_NONE;
+            const FVector P=bFurniture ? Item.Handle() : Item.GetActorLocation();
+            // House drawers are anchored only 24 cm above the floor. A
+            // tabletop's 35 cm drop test discards the entire walkable room.
+            const double MinDrop=bFurniture ? 5. : 35.;
+            FCollisionQueryParams Query(SCENE_QUERY_STAT(PortoLootApproach),false,&Pawn);
+            for (double Radius:{108.,145.,86.,168.})
+            for (int32 I=0;I<16;++I)
+            {
+                const FVector Side=P+FRotator(0,I*22.5,0).Vector()*Radius;
+                FHitResult Hit;
+                if (!World.LineTraceSingleByChannel(Hit,Side+FVector(0,0,10),Side-FVector(0,0,210),ECC_Pawn,Query)
+                    || Hit.ImpactPoint.Z>P.Z-MinDrop || Hit.ImpactNormal.Z<.7) continue;
+                const FVector At=Hit.ImpactPoint+FVector(0,0,96);
+                if (!Pawn.TeleportTo(At,FRotator(0,(P-At).Rotation().Yaw,0)) || !Item.CanReach(Pawn)) continue;
+                Pawn.GetCharacterMovement()->StopMovementImmediately();
+                return true;
+            }
+            return false;
+        }
+
+        // Use the ordinary server furniture and inventory calls. No test-only
+        // credential grant can mask a missing house or an inaccessible drawer.
+        TWeakObjectPtr<APryorsFieldCache> Drawer;
+        int32 Credential=0,KeyId=0;
+        double DeniedAt=0,OpenedAt=0;
+        bool bKeyReady=false;
+        TWeakObjectPtr<APryorsJewelleryCase> SecondCup;
+        int32 SecondId=0;
+        double SecondAt=0,SharedAt=0;
+
+        bool Refuse(UWorld& World,const TCHAR* Reason)
+        {
+            UE_LOG(LogTemp,Error,TEXT("PORTO_LOOT probe failed %s"),Reason);
+            World.GetTimerManager().ClearTimer(Timer);
+            return false;
+        }
+
+        bool OneCupRoom(APryorsPlayerController& Guest,const APryorsJewelleryCase& Item)
+        {
+            namespace Grid=PryorsFieldGrid;
+            if (!SecondCup.IsValid()) return false;
+            const int32 Cells=Guest.FieldPackCells();
+            for (int32 N=Cells;N>=0;--N)
+            {
+                auto Pack=Guest.SeizablePack();
+                int32 Next=MAX_int32-100;
+                if (N && !Grid::AddUnits(Pack,Grid::Cash,N*Grid::CashStack,false,[&Next]{ return Next++; },Cells)) continue;
+                if (!Grid::Insert(Pack,Item.Stock[0],INDEX_NONE,Cells)) continue;
+                Pack.RemoveAll([&](const FPryorsFieldItem& Entry){return Entry.Id==KeyId;});
+                if (Grid::FirstFit(Pack,SecondCup->Stock[0],0,Cells)!=INDEX_NONE) continue;
+                return !N || Guest.GrantFieldCash(N*Grid::CashStack);
+            }
+            return false;
+        }
+
+        bool PrepareAccess(UWorld& World,APryorsPlayerController& Host,APryorsPlayerController& Guest,
+                           APryorsCharacter& Other,APryorsJewelleryCase& Item)
+        {
+            if (bKeyReady) return true;
+            if (!Item.RequiredKey) return !Credential || Refuse(World,TEXT("unexpected unlock"));
+            const double Now=World.GetTimeSeconds();
+            constexpr uint8 Loot=uint8(PryorsInventory::EMode::Loot),Pack=uint8(PryorsInventory::EZone::Pack);
+            if (!DeniedAt)
+            {
+                Credential=Item.RequiredKey;
+                if (Units(Host,Credential) || Units(Guest,Credential)) return Refuse(World,TEXT("unexpected key"));
+                Host.ServerFieldAccess(7101,Loot,&Item);
+                Host.ServerFieldMove(7101,Id,Pack,INDEX_NONE);
+                Host.ServerFieldAccess(7102,0,nullptr);
+                Host.ServerEmptyShelf(&Item);
+                DeniedAt=Now;
+                return false;
+            }
+            if (Now-DeniedAt<1.5) return false;
+            if (Item.Stock.Num()!=1 || Item.Stock[0].Id!=Id || Item.RequiredKey!=Credential)
+                return Refuse(World,TEXT("unkeyed transfer"));
+            if (!OpenedAt)
+            {
+                for (TActorIterator<APryorsFieldCache> It(&World);It;++It)
+                {
+                    if (It->HeistSite<0 || It->HeistSite>=6 || It->FurnitureIndex<0 || It->FurnitureIndex>1) continue;
+                    const auto* Key=It->Stock.FindByPredicate([&](const FPryorsFieldItem& Entry){return Entry.Kind==Credential;});
+                    if (!Key || !Approach(World,Other,**It)) continue;
+                    Drawer=*It;
+                    KeyId=Key->Id;
+                    UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT drawer approach house=%d drawer=%d key=%d at=%s"),
+                        It->HeistSite,It->FurnitureIndex,Credential,*Other.GetActorLocation().ToString());
+                    OpenedAt=Now;
+                    Guest.ServerFieldAccess(7103,Loot,*It);
+                    return false;
+                }
+                if (Now-DeniedAt>12.) return Refuse(World,TEXT("unreachable credential"));
+                return false;
+            }
+            if (Now-OpenedAt>35. || !Drawer.IsValid()) return Refuse(World,TEXT("house withdrawal"));
+            if (!Drawer->FurnitureState || Drawer->IsHidden(KeyId)) return false;
+            Guest.ServerFieldMove(7103,KeyId,Pack,INDEX_NONE);
+            if (Units(Guest,Credential)!=1) return false;
+            Guest.ServerFieldAccess(7104,0,nullptr);
+            UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT acquired=%d id=%d house=%d drawer=%d denied=1"),
+                Credential,KeyId,Drawer->HeistSite,Drawer->FurnitureIndex);
+            bKeyReady=true;
+            const uint8 Sibling=Item.TableKind==PryorsPortoFinds::Cup1987 ? uint8(PryorsPortoFinds::Cup2004) :
+                Item.TableKind==PryorsPortoFinds::Cup2004 ? uint8(PryorsPortoFinds::Cup1987) : 0;
+            if (Sibling)
+            {
+                for (TActorIterator<APryorsJewelleryCase> It(&World);It;++It)
+                    if (It->TableKind==Sibling && It->RequiredKey==Credential && It->Stock.Num()==1)
+                    {
+                        if (SecondCup.IsValid()) return Refuse(World,TEXT("duplicate cup"));
+                        SecondCup=*It;
+                        SecondId=It->Stock[0].Id;
+                    }
+                if (!SecondId || SecondId==Id || !OneCupRoom(Guest,Item)) return Refuse(World,TEXT("one cup capacity"));
+            }
+            return true;
+        }
+
+        bool VerifyAccess(UWorld& World,APryorsPlayerController& Host,APryorsPlayerController& Guest,
+                          APryorsCharacter& Pawn,APryorsCharacter& Other)
+        {
+            if (!Credential) return true;
+            if (Target->RequiredKey || Units(Guest,Credential) || Units(Host,Credential))
+                return Refuse(World,TEXT("credential consumption"));
+            if (SecondId)
+            {
+                const double Now=World.GetTimeSeconds();
+                auto* Cup=SecondCup.Get();
+                if (!Cup || Cup->RequiredKey) return Refuse(World,TEXT("second lock"));
+                if (!SecondAt)
+                {
+                    if (Cup->Stock.Num()!=1 || Cup->Stock[0].Id!=SecondId ||
+                        PryorsFieldGrid::FirstFit(Guest.SeizablePack(),Cup->Stock[0],0,Guest.FieldPackCells())!=INDEX_NONE)
+                        return Refuse(World,TEXT("second cup should not fit"));
+                    if (!Approach(World,Other,*Cup)) return Refuse(World,TEXT("guest reach"));
+                    Guest.ServerEmptyShelf(Cup);
+                    SecondAt=Now;
+                    return false;
+                }
+                if (Now-SecondAt<1.5) return false;
+                if (!SharedAt)
+                {
+                    if (Cup->Stock.Num()!=1 || Units(Guest,Cup->TableKind) || !Approach(World,Pawn,*Cup))
+                        return Refuse(World,TEXT("second cup lost"));
+                    Host.ServerEmptyShelf(Cup);
+                    SharedAt=Now;
+                    return false;
+                }
+                if (Now-SharedAt<2.) return false;
+                Host.ServerEmptyShelf(Cup);
+                if (!Cup->Stock.IsEmpty() || Units(Host,Cup->TableKind)!=1 || Units(Guest,Cup->TableKind))
+                    return Refuse(World,TEXT("shared access"));
+                UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT pair first=%d second=%d full=1 shared=1"),
+                    int32(Target->TableKind),int32(Cup->TableKind));
+            }
+            UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT consumed=%d remaining=0"),Credential);
+            return true;
+        }
 
         void Step(UWorld& World)
         {
-            if (World.GetNetMode()==NM_Client)
-            {
-                for (TActorIterator<APryorsJewelleryCase> It(&World);It;++It)
-                {
-                    if (!It->TableKind) continue;
-                    const FObjectKey Key(*It);
-                    if (It->GetRootComponent()->IsVisible()) Seen.Add(Key);
-                    else if (Seen.Contains(Key))
-                    {
-                        UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT remote_removed kind=%d"),int32(It->TableKind));
-                        World.GetTimerManager().ClearTimer(Timer);
-                        return;
-                    }
-                }
-                return;
-            }
             auto* PC=Cast<APryorsPlayerController>(World.GetFirstPlayerController());
             auto* Pawn=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
-            if (!Pawn || World.GetNumPlayerControllers()!=2) return;
-            auto Units=[&](uint8 Kind)
+            if (!Pawn || World.GetTimeSeconds()<2.) return;
+            if (World.GetNetMode()==NM_Client)
             {
-                int32 Count=0;
-                for (const auto& Item:PC->SeizablePack()) if (Item.Kind==Kind) Count+=Item.Count;
-                return Count;
-            };
+                // Repeat a real client RPC during the gesture and after removal.
+                if (!Target.IsValid())
+                    for (TActorIterator<APryorsJewelleryCase> It(&World);It;++It)
+                        if (It->TableKind && It->FindShown(Id) && It->GetRootComponent()->IsVisible() && It->CanReach(*Pawn))
+                        {
+                            Target=*It;
+                            if (const auto* Local=PryorsPortoFinds::Find(It->TableKind))
+                            {
+                                const auto* Key=PryorsPortoKeys::ForSite(Local->Site);
+                                if (!Key || It->Title!=Key->LockedTitle) { Refuse(World,TEXT("lock caption")); return; }
+                                UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT remote_locked=%d"),int32(Key->Kind));
+                            }
+                            UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT remote_request id=%d kind=%d"),Id,int32(It->TableKind));
+                            break;
+                        }
+                auto* Remote=Target.Get();
+                if (!Remote) return;
+                PC->ServerEmptyShelf(Remote);
+                if (Remote->FindShown(Id) || !Remote->bBare || Remote->GetRootComponent()->IsVisible()) return;
+                UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT remote_removed kind=%d id=%d"),int32(Remote->TableKind),Id);
+                World.GetTimerManager().ClearTimer(Timer);
+                return;
+            }
             if (!Target.IsValid())
             {
                 for (TActorIterator<APryorsJewelleryCase> It(&World);It;++It)
                 {
-                    if (!It->TableKind || It->Stock.Num()!=1) continue;
+                    if (!It->TableKind || It->Stock.Num()!=1 || (RequestedKind && It->TableKind!=RequestedKind)) continue;
                     const FVector P=It->GetActorLocation();
-                    for (int32 I=0;I<8;++I)
-                    {
-                        const FVector Side=P+FRotator(0,I*45.,0).Vector()*108.;
-                        FHitResult Hit;
-                        if (!World.LineTraceSingleByChannel(Hit,Side+FVector(0,0,10),Side-FVector(0,0,145),ECC_Pawn)
-                            || Hit.ImpactPoint.Z>P.Z-35.) continue;
-                        const FVector At=Hit.ImpactPoint+FVector(0,0,96);
-                        if (!Pawn->TeleportTo(At,(P-At).Rotation()) || !It->CanReach(*Pawn)) continue;
-                        for (auto Controller=World.GetPlayerControllerIterator();Controller;++Controller)
-                        {
-                            auto* Other=Controller->Get();
-                            if (!Other || Other==PC || !Other->GetPawn()) continue;
-                            Other->GetPawn()->TeleportTo(At+(At-P).GetSafeNormal2D()*125.,(P-At).Rotation());
-                        }
-                        Target=*It;
-                        Before=Units(It->TableKind);
-                        TakeAt=World.GetTimeSeconds()+5.;
-                        UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT reachable kind=%d"),int32(It->TableKind));
-                        return;
-                    }
+                    if (!Tops.ContainsByPredicate([&](const FVector& Top){return FVector::DistSquared(P,Top)<FMath::Square(32.);})
+                        || !Approach(World,*Pawn,**It)) continue;
+                    Target=*It;
+                    Id=It->Stock[0].Id;
+                    UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT reachable kind=%d id=%d site=%s"),int32(It->TableKind),Id,*Site);
+                    return;
                 }
-                UE_LOG(LogTemp,Error,TEXT("PORTO_LOOT no reachable target"));
+                UE_LOG(LogTemp,Error,TEXT("PORTO_LOOT no reachable target at %s"),*Site);
                 World.GetTimerManager().ClearTimer(Timer);
                 return;
             }
-            if (World.GetTimeSeconds()<TakeAt) return;
+            if (World.GetNumPlayerControllers()!=2) return;
+            APryorsPlayerController* Guest=nullptr;
+            for (auto Controller=World.GetPlayerControllerIterator();Controller;++Controller)
+                if (Controller->Get()!=PC) Guest=Cast<APryorsPlayerController>(Controller->Get());
+            auto* Other=Guest ? Cast<APryorsCharacter>(Guest->GetPawn()) : nullptr;
+            if (!Other) return;
             auto* Item=Target.Get();
+            if (!bPlaced)
+            {
+                if (!PrepareAccess(World,*PC,*Guest,*Other,*Item)) return;
+                if (!Approach(World,*Other,*Item)) return;
+                HostBefore=Units(*PC,Item->TableKind);
+                GuestBefore=Units(*Guest,Item->TableKind);
+                bPlaced=true;
+            }
+            if (!Item->Stock.IsEmpty())
+            {
+                if (!Item->CanReach(*Other)) Approach(World,*Other,*Item);
+                return;
+            }
+            // The guest already took this ID. Neither peer may receive it again.
+            if (!CheckAt) CheckAt=World.GetTimeSeconds()+3.;
             PC->ServerEmptyShelf(Item);
-            if (World.GetTimeSeconds()<TakeAt+3.) return;
-            const int32 Delta=Units(Item->TableKind)-Before;
-            UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT pickup kind=%d delta=%d empty=%d reachable=%d"),
-                int32(Item->TableKind),Delta,int32(Item->Stock.IsEmpty()),int32(Item->CanReach(*Pawn)));
+            if (World.GetTimeSeconds()<CheckAt) return;
+            if (!VerifyAccess(World,*PC,*Guest,*Pawn,*Other)) return;
+            const int32 HostDelta=Units(*PC,Item->TableKind)-HostBefore;
+            const int32 GuestDelta=Units(*Guest,Item->TableKind)-GuestBefore;
+            UE_LOG(LogTemp,Display,TEXT("PORTO_LOOT pickup kind=%d delta=%d empty=%d reachable=%d id=%d host=%d guest=%d"),
+                int32(Item->TableKind),GuestDelta+HostDelta,int32(Item->Stock.IsEmpty()),
+                int32(Item->CanReach(*Pawn) || Item->CanReach(*Other)),Id,HostDelta,GuestDelta);
             World.GetTimerManager().ClearTimer(Timer);
         }
     };
 
-    void Start(UWorld& World)
+    void Start(UWorld& World,const TMap<FName,TArray<FVector>>& Sites)
     {
+        if (!FParse::Param(FCommandLine::Get(),TEXT("unattended"))) return;
         auto Run=MakeShared<FRun>();
+        if (World.GetNetMode()==NM_Client)
+        {
+            if (!FParse::Value(FCommandLine::Get(),TEXT("PryorsPortoLootId="),Run->Id) || !Run->Id) return;
+        }
+        else
+        {
+            FParse::Value(FCommandLine::Get(),TEXT("PryorsPortoLootKind="),Run->RequestedKind);
+            if (!FParse::Value(FCommandLine::Get(),TEXT("PryorsPortoLootSite="),Run->Site) && Run->RequestedKind)
+            {
+                for (TActorIterator<APryorsJewelleryCase> It(&World);It;++It)
+                {
+                    if (It->TableKind!=Run->RequestedKind) continue;
+                    const FVector P=It->GetActorLocation();
+                    for (const auto& Pair:Sites)
+                        if (Pair.Value.ContainsByPredicate([&](const FVector& Top)
+                            { return FVector::DistSquared(P,Top)<FMath::Square(32.); }))
+                            Run->Site=Pair.Key.ToString();
+                }
+            }
+            else if (Run->Site.IsEmpty())
+            {
+                Run->Site=TEXT("Site01");
+                for (const auto& Pair:Sites)
+                    if (Pair.Key.ToString().StartsWith(TEXT("PortoStock"))) { Run->Site=Pair.Key.ToString(); break; }
+            }
+            if (const auto* Points=Sites.Find(FName(*Run->Site))) Run->Tops=*Points;
+        }
         World.GetTimerManager().SetTimer(Run->Timer,FTimerDelegate::CreateWeakLambda(&World,
             [Run,&World](){Run->Step(World);}),.25f,true);
     }
