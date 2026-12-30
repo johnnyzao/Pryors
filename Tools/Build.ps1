@@ -4,7 +4,7 @@ param(
     [string]$Target='PryorsEditor',
     [ValidateSet('Development','DebugGame')][string]$Configuration='Development',
     [string]$EngineRoot=$env:UE_ROOT,
-    [ValidateRange(1,4)][int]$Slots=2,
+    [ValidateRange(1,4)][int]$Slots=1,
     [ValidateRange(1,16)][int]$Actions=6,
     [ValidateRange(0,64)][int]$SpareMemoryGB=8,
     [ValidateRange(0,30)][int]$StartGap=3,
@@ -12,7 +12,7 @@ param(
     [switch]$Force,
     [string[]]$ExtraArgs=@()
 )
-# Build queue shared by every session. Different project copies compile side by side.
+# Build queue shared by every session. Serialize copies by default.
 # Requests for the same copy never kill each other: those that arrive during a build
 # wait, then share a single build that already includes everybody's saved changes.
 # Slots go to the root first and then in order of arrival. A copy whose files have just failed
@@ -148,7 +148,13 @@ try {
         while (!$slot) {
             if (Test-Turn) { for ($i=1; $i -le $Slots -and !$slot; $i++) {
                 # The first slot is always usable. The others need memory to spare.
-                if ($i -gt 1 -and (Get-CimInstance Win32_OperatingSystem).FreeVirtualMemory -lt $SpareMemoryGB*1MB) { break }
+                if ($i -gt 1 -and $SpareMemoryGB -gt 0) {
+                    # CIM reports KiB. Pagefile capacity cannot keep compiler working sets resident.
+                    $memory=Get-CimInstance Win32_OperatingSystem
+                    $minimumKiB=$SpareMemoryGB*1MB
+                    if ($memory.FreePhysicalMemory -lt $minimumKiB -or
+                        $memory.FreeVirtualMemory -lt ($minimumKiB + $Actions*3MB)) { break }
+                }
                 $candidate=[Threading.Mutex]::new($false,"Local\Pryors-Build-$(Get-Key $engine)-Slot-$i")
                 if (Wait-Mutex $candidate 0) { $slot=$candidate } else { $candidate.Dispose() }
             } }

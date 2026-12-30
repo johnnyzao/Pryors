@@ -23,7 +23,9 @@
 #include "PryorsPassengerPose.h"
 #include "PryorsConnection.h"
 #include "PryorsKeys.h"
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
+#include "PryorsGuildEmblem.h"
+#include "PryorsSettings.h"
 #include "PryorsRunnerAppearance.h"
 #include "Heists/Missions/HeistMissions.h"
 #include "Heists/Missions/KillContracts.h"
@@ -150,7 +152,7 @@ static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillC
     {
         // The same name the nametag stamps: street bots carry theirs in the player state too.
         const auto* PS=Runner.GetPlayerState<APryorsPlayerState>();
-        const FString Name=PS ? PS->GetPlayerName().TrimStartAndEnd().Left(PryorsNametags::MaxName) : FString();
+        const FString Name=PS ? PS->GetPlayerName().TrimStartAndEnd().Left(PryorsPlayerName::MaxLength) : FString();
         if (!Name.IsEmpty()) return Name;
         return Runner.IsBot() ? FString::Printf(TEXT("Bot %02d"),Runner.BotNumber) : FString(TEXT("Player"));
     };

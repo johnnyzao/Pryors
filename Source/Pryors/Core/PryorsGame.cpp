@@ -3,7 +3,7 @@
 #include "PryorsProgress.h"
 #include "Heists/PryorsCaseWatch.h"
 #include "PryorsMaps.h"
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsDownTest.h"
 #include "Camera/CameraActor.h"
@@ -727,7 +727,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     FString Wanted=UGameplayStatics::ParseOption(Options,TEXT("PryorsName"));
     if (Wanted.IsEmpty() && PC->IsLocalController())
         if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UPryorsGuild>() : nullptr) Wanted=Guild->TravelName();
-    ChangeName(PC,PryorsNametags::CleanName(Wanted,PS->GetPlayerId()),false);
+    ChangeName(PC,PryorsPlayerName::Clean(Wanted,PS->GetPlayerId()),false);
     PS->SocialChallenge=FGuid::NewGuid().ToString(EGuidFormats::Digits);
     PS->ChallengeAt=FPlatformTime::Seconds();
     // Credentials expire independently of gameplay. Leaving a social guild must not break a rescue.
@@ -757,7 +757,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
 void APryorsGameMode::ChangeName(AController* Controller,const FString& NewName,bool bNameChange)
 {
     const auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
-    Super::ChangeName(Controller,PryorsNametags::CleanName(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
+    Super::ChangeName(Controller,PryorsPlayerName::Clean(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
 }
 
 void APryorsGameMode::JoinGuildSquad(APryorsPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem)
@@ -1095,22 +1095,39 @@ void APryorsGameMode::PostLogin(APlayerController* NewPlayer)
         PC->bAwaitingGarage=true;
 }
 
+namespace
+{
+    void TryDriveOnArrival(APryorsPlayerController& PC,APryorsCar& Car)
+    {
+        if (!PC.bPendingTravelDrive) return;
+        // Restoring ownership does not transfer an occupied wheel. Consume the
+        // request even before possession so a later restart cannot steal it.
+        if (Car.Driver)
+        {
+            PC.bPendingTravelDrive=false;
+            return;
+        }
+        auto* Runner=Cast<APryorsCharacter>(PC.GetPawn());
+        if (!Runner) return;
+        PC.bPendingTravelDrive=false;
+        if (Runner->Ride) return;
+        Car.TakeWheel(Runner);
+        if (Car.Driver!=Runner) return;
+        Runner->Ride=&Car;
+        Runner->RideSeat=0;
+        Car.UseSideDoor(0,Runner->GetActorLocation(),false);
+        Car.ForceNetUpdate();
+        Runner->ForceNetUpdate();
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
+            Car.FleetIndex(),Car.CoatIndex(),Car.SkinIndex());
+    }
+}
+
 void APryorsGameMode::RestartPlayer(AController* NewPlayer)
 {
     Super::RestartPlayer(NewPlayer);
     auto* PC=Cast<APryorsPlayerController>(NewPlayer);
-    auto* Runner=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
-    auto* Car=PC ? PC->GarageVehicle.Get() : nullptr;
-    if (!PC || !Runner || !Car || !PC->bPendingTravelDrive) return;
-    Runner->Ride=Car;
-    Runner->RideSeat=0;
-    Car->TakeWheel(Runner);
-    Car->UseSideDoor(0,Runner->GetActorLocation(),false);
-    Car->ForceNetUpdate();
-    Runner->ForceNetUpdate();
-    PC->bPendingTravelDrive=false;
-    UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
-        Car->FleetIndex(),Car->CoatIndex(),Car->SkinIndex());
+    if (PC && PC->GarageVehicle.IsValid()) TryDriveOnArrival(*PC,*PC->GarageVehicle.Get());
 }
 
 void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
@@ -1136,37 +1153,13 @@ void APryorsGameMode::ResolveGarageVisit(APryorsPlayerController& PC)
         if (GS->Block && GS->Block->Shop.Fleet.Contains(*It))
             GS->Block->Shop.Deliveries.Add(*It,&PC);
         else PC.GarageVehicle=*It;
-        if (PC.bPendingTravelDrive)
-            if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn()))
-            {
-                Runner->Ride=*It;
-                Runner->RideSeat=0;
-                It->TakeWheel(Runner);
-                It->UseSideDoor(0,Runner->GetActorLocation(),false);
-                It->ForceNetUpdate();
-                Runner->ForceNetUpdate();
-                PC.bPendingTravelDrive=false;
-                UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
-                    It->FleetIndex(),It->CoatIndex(),It->SkinIndex());
-            }
+        TryDriveOnArrival(PC,**It);
         return;
     }
     const auto* PS=PC.GetPlayerState<APryorsPlayerState>();
     if (Model!=INDEX_NONE && PS && !AssignGarageVehicle(PC,Model,PS->bEast,PC.PendingGarageCoat,PC.PendingGarageSkin))
         PC.CityNotice(TEXT("No safe entry for you and your car. Try again in a moment."),true);
-    if (PC.bPendingTravelDrive && PC.GarageVehicle.IsValid())
-        if (auto* Runner=Cast<APryorsCharacter>(PC.GetPawn()))
-        {
-            Runner->Ride=PC.GarageVehicle.Get();
-            Runner->RideSeat=0;
-            PC.GarageVehicle->TakeWheel(Runner);
-            PC.GarageVehicle->UseSideDoor(0,Runner->GetActorLocation(),false);
-            PC.GarageVehicle->ForceNetUpdate();
-            Runner->ForceNetUpdate();
-            PC.bPendingTravelDrive=false;
-            UE_LOG(LogTemp,Display,TEXT("PRYORS_MAP arrived_driving car=%d coat=%d skin=%d"),
-                PC.GarageVehicle->FleetIndex(),PC.GarageVehicle->CoatIndex(),PC.GarageVehicle->SkinIndex());
-        }
+    if (PC.GarageVehicle.IsValid()) TryDriveOnArrival(PC,*PC.GarageVehicle.Get());
 }
 
 void APryorsGameMode::LeavePlay(AController* Exiting)

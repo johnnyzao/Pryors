@@ -139,10 +139,27 @@ namespace
         return PC.GetMousePosition(Actual.X,Actual.Y) && Match(Actual);
     }
 
-    // A clear straight road with room to drive towards -X. Porto/Gaia: Rua das Traseiras, street level at 402.
-    FVector ClearRoad(const UWorld* World)
+    // Porto's old test street is under water in the river layout. Use the level upper
+    // deck of Ponte Luis I and check its collision before placing the car or the runner.
+    bool ClearRoad(APryorsCharacter& Runner,FVector& Road,FRotator& Facing)
     {
-        return PryorsMaps::IsTwin(World) ? FVector(6000,83100,402) : FVector(11000,21400,0);
+        auto* World=Runner.GetWorld();
+        if (!PryorsMaps::IsTwin(World))
+        {
+            Road=FVector(11000,21400,0);
+            Facing=FRotator(0,180,0);
+            return true;
+        }
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(FieldRoad),false,&Runner);
+        for (TActorIterator<APryorsCar> It(World);It;++It) Query.AddIgnoredActor(*It);
+        Road=FVector(0,4000,4500);
+        Facing=FRotator(0,-90,0);
+        FHitResult Floor;
+        if (!World->LineTraceSingleByChannel(Floor,Road+FVector(0,0,180),Road-FVector(0,0,180),
+            ECC_WorldStatic,Query) || Floor.ImpactNormal.Z<.95) return false;
+        Road.Z=Floor.ImpactPoint.Z;
+        UE_LOG(LogTemp,Display,TEXT("PRYORS_FIELD_ROAD %s"),*Road.ToString());
+        return true;
     }
 
     bool PlaceAtHouse(APryorsPlayerController& PC,APryorsCharacter& Runner)
@@ -153,6 +170,12 @@ namespace
         {
             if (It->Kind!=APryorsFieldCache::House || !It->ActorHasTag(TEXT("FieldTestHouse"))) continue;
             const FVector House=It->GetActorLocation();
+            if (PryorsMaps::IsTwin(World))
+            {
+                // Keep the tagged house clear of the driving lane. PlaceAtHouse still
+                // requires a walkable floor and the usual reach check.
+                It->SetActorLocation(FVector(0,8000,4523),false,nullptr,ETeleportType::TeleportPhysics);
+            }
             for (const FVector Offset : {FVector(-130,0,0),FVector(0,130,0),FVector(0,-130,0),FVector(130,0,0)})
             {
                 const FVector At=House+Offset;
@@ -174,10 +197,12 @@ namespace
         {
             if (It->Driver || !It->Running()) continue;
             It->Park();
-            const FVector Road=ClearRoad(Runner.GetWorld());
-            It->SetActorLocationAndRotation(Road+FVector(0,0,73),FRotator(0,180,0));
+            FVector Road;
+            FRotator Facing;
+            if (!ClearRoad(Runner,Road,Facing)) return false;
+            It->SetActorLocationAndRotation(Road+FVector(0,0,73),Facing);
             It->ResetMotion();
-            Runner.StartLife(Road+FVector(bAtBoot ? 185 : -185,-170,100),FRotator(0,180,0));
+            Runner.StartLife(Road+Facing.RotateVector(FVector(bAtBoot ? -185 : 185,170,100)),Facing);
             return APryorsCar::Near(&Runner)==*It;
         }
         return false;
@@ -1069,7 +1094,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
         {
             if (Parts[2]==TEXT("reopen"))
             {
-                Controller.ServerFieldAccess(FPryorsFieldProbeAccess::NextRequest(Controller),uint8(EMode::Loot),Box);
+                FPryorsFieldProbeAccess::OpenLoot(Controller,Box);
                 bOk=Controller.FieldOpen();
             }
             else if (Parts[2]==TEXT("setup"))
@@ -1084,8 +1109,8 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
                 Box->Stock[0].Loaded=2;
                 Box->Stock[0].Rarity=Epic;
                 Box->Stock[1].Loaded=4;
-                const int32 Ticket=FPryorsFieldProbeAccess::NextRequest(Controller);
-                Controller.ServerFieldAccess(Ticket,uint8(EMode::Loot),Box);
+                // Keep the local source and the authority request in sync across frames.
+                const int32 Ticket=FPryorsFieldProbeAccess::OpenLoot(Controller,Box);
                 Box->RevealAll();
                 Controller.FieldTick(*Runner);
                 const auto Before=Box->Stock;
@@ -1972,10 +1997,14 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
     }
     else if (Verb==TEXT("road") && Parts.Num()==2 && !Runner->Ride && !Controller.FieldOpen())
     {
-        // The quay approach crosses the bank. Use the clear outer road for the sprint.
-        Runner->StartLife(ClearRoad(World)+FVector(600,0,100),FRotator(0,180,0));
-        Controller.SetControlRotation(FRotator(0,180,0));
-        bOk=true;
+        FVector Road;
+        FRotator Facing;
+        if (ClearRoad(*Runner,Road,Facing))
+        {
+            Runner->StartLife(Road+Facing.RotateVector(FVector(-600,0,100)),Facing);
+            Controller.SetControlRotation(Facing);
+            bOk=true;
+        }
     }
     else if (Verb==TEXT("house") && Parts.Num()==2) bOk=PlaceAtHouse(Controller,*Runner);
     else if (Verb==TEXT("board") && Parts.Num()==2 && Runner->HasAuthority() && !Runner->Ride)

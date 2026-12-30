@@ -8,9 +8,13 @@ env = {k: v for k, v in os.environ.items() if k != 'PRYORS_IN_QUEUE'}
 runs = []
 
 
-def ask(name, n, seconds, code=0):
+def ask(name, n, seconds, code=0, peer=None):
+    rendezvous = ("deadline=time.monotonic()+45\n"
+                  f"while not (p.parent/'{peer}.txt').exists() and time.monotonic()<deadline: time.sleep(.05)\n"
+                  if peer else "")
     body = (f"import time,sys;from pathlib import Path;p=Path(r'{work}')/'{name}.txt';"
-            f"p.write_text(str(time.time()));time.sleep({seconds});p.write_text(p.read_text()+' '+str(time.time()));sys.exit({code})")
+            f"p.write_text(str(time.time()))\n{rendezvous}"
+            f"time.sleep({seconds});p.write_text(p.read_text()+' '+str(time.time()));sys.exit({code})")
     run = subprocess.Popen([sys.executable, root / 'Tools/RunTest.py', '-n', str(n), '--no-scan', '--folder', work / 'queue',
                             '--', sys.executable, '-c', body], env=env, stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
     runs.append(run)
@@ -28,11 +32,12 @@ def span(name):
 
 
 def queue():
-    first, second = ask('a', 2, 3), ask('b', 2, 3, 7)
+    # Measure admission overlap independently of interpreter startup under build load.
+    first, second = ask('a', 2, 1, peer='b'), ask('b', 2, 1, 7, peer='a')
     big, small = ask('c', 9, 1), ask('d', 1, 1)
-    assert [r.wait(30) for r in (first, second, big, small)] == [0, 7, 0, 0], 'exit codes'
+    assert [r.wait(60) for r in (first, second, big, small)] == [0, 7, 0, 0], 'exit codes'
     a, b, c, d = map(span, 'abcd')
-    assert b[0] < a[1], 'two tests within the limit should overlap'
+    assert max(a[0], b[0]) < min(a[1], b[1]), 'two tests within the limit should overlap'
     assert c[0] >= max(a[1], b[1]), 'the limit was exceeded'
     assert d[0] >= c[1], f'the queue must keep the order of arrival: {c=} {d=}'
     killed = ask('e', 4, 5)

@@ -5,7 +5,7 @@
 #include "PryorsBlockShop.h"
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 #include "PryorsPlayerState.h"
 #include "PryorsCar.h"
 #include "PryorsStudio.h"
@@ -1765,7 +1765,7 @@ void DrawRoomTeams(const PryorsHUDCanvas::FHUDText& B,float Width,float Height,i
             const auto Players=PryorsAlpha::Members(PC.GetWorld(),I);
             for (const auto* Player : Players)
             {
-                B.DrawLabel(Player->GetPlayerName().TrimStartAndEnd().Left(PryorsNametags::MaxName),At,Area.CY(),17,
+                B.DrawLabel(Player->GetPlayerName().TrimStartAndEnd().Left(PryorsPlayerName::MaxLength),At,Area.CY(),17,
                     Player==PC.PlayerState ? White : Pale,122,0,EFace::Text,0);
                 At+=129;
             }

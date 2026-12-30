@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "PryorsAmmoCard.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsInventoryTypes.h"
 #include "PryorsTide.h"
 
 class UTexture;
@@ -29,8 +30,8 @@ namespace PryorsFieldInventoryUI
     }
 
     // Home shows the storage and the backpack side by side, with an open box or not, and without the equipment.
-    enum class EMode : uint8 { Closed, Player, Loot, Vehicle, Home, Fence, ArenaSafe };
-    enum class EZone : uint8 { None, Pack, External, Equipment, Hotbar, Action, Pouch, Ground, Store, Card };
+    using PryorsInventory::EMode;
+    using PryorsInventory::EZone;
 
     // Loot card of a weapon design at a rarity (PryorsFieldGrid::ERarity), loaded by the design's English
     // name: /Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_<Id>_<Rarity>. A design added to

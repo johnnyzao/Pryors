@@ -2,6 +2,7 @@
 #include "PryorsBooking.h"
 #include "PryorsAlpha.h"
 #include "PryorsConnection.h"
+#include "Identity/PryorsPlayerName.h"
 #include "PryorsNametags.h"
 #include "PryorsGallery.h"
 #include "PryorsGuildCabinet.h"
@@ -164,7 +165,7 @@ FString PryorsGuildPage::DefaultName()
     FString Name;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
         if (FChar::IsAlnum(C) && C<128) Name.AppendChar(C);
-    return PryorsNametags::CleanName(Name,FMath::Rand());
+    return PryorsPlayerName::Clean(Name,FMath::Rand());
 }
 
 bool PryorsGuildPage::IsField(ERow Kind)
@@ -200,7 +201,7 @@ bool PryorsGuildPage::Accepts(ERow Kind,TCHAR C,int32 Length)
     switch (Kind)
     {
     case ERow::Server: return Length<64 && (bAlnum || C=='.' || C==':' || C=='/' || C=='-');
-    case ERow::Name: return Length<PryorsNametags::MaxName && (bAlnum || C=='_' || C=='-');
+    case ERow::Name: return Length<PryorsPlayerName::MaxLength && PryorsPlayerName::IsEntryCharacter(C);
     case ERow::GuildName: return Length<20 && (bAlnum || C==' ' || C=='\'' || C=='.' || C=='-');
     case ERow::GuildTag: return Length<3 && ((C>='a' && C<='z') || (C>='A' && C<='Z'));
     case ERow::Search: return Length<28 && (bAlnum || C==' ' || C=='#' || C=='-' || C=='_');

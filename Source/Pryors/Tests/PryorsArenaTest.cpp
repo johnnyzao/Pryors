@@ -7,6 +7,7 @@
 #include "PryorsFieldCache.h"
 #include "PryorsValuables.h"
 #include "PryorsFFACash.h"
+#include "PryorsLootReveal.h"
 #include "PryorsFieldInventoryUI.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsAlpha.h"
@@ -45,7 +46,9 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     using namespace PryorsFieldGrid;
     static TWeakObjectPtr<APryorsFieldCache> Fixture;
     constexpr int32 FirstRun=335000;
-    static int32 Before=0;
+    constexpr double SecondContact=PryorsLootReveal::ShelfContact(0,1)+PryorsLootReveal::ReachCycle;
+    static int32 Before=0,ShelfLeft=0;
+    static double ShelfStarted=0.,ShelfProgress=0.;
     static uint8 LooseKind=0;
     auto Stand=[&](FVector At,FRotator View)
     {
@@ -72,6 +75,49 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     {
         PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
             PryorsKeys::Get(EPryorsAction::Use),Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
+    };
+    // A request starts a reach. Only the contact transfers cash. Sample each game
+    // tick and never send a second request to hide a missed or stalled contact.
+    enum class EPaymentInput { Hold, Tap, Request };
+    const auto AwaitPayment=[&](int32 Buyer,EPaymentInput Input,const TCHAR* Name)
+    {
+        static int32 Previous=0,Carried=0,Banked=0;
+        static double Since=0.;
+        const double Now=World->GetTimeSeconds();
+        if (!Previous)
+        {
+            Previous=PryorsFFACash::Balance(*World,Buyer);
+            Carried=Units(PC->SeizablePack(),Cash);
+            Banked=P->ArenaBank;
+            Since=Now;
+            if (Previous<=0) return Check(false,Name);
+            if (Input==EPaymentInput::Request) PC->ServerArena(Collect,-1);
+            else
+            {
+                Use(true);
+                if (Input==EPaymentInput::Tap) Use(false);
+            }
+        }
+        const int32 Left=PryorsFFACash::Balance(*World,Buyer);
+        const int32 PackCash=Units(PC->SeizablePack(),Cash);
+        const int32 Taken=Previous-Left;
+        const bool Holding=Input==EPaymentInput::Hold;
+        const bool Valid=PackCash==Carried+Taken && P->ArenaBank==Banked &&
+            (PC->bHoldingLoot==Holding || (Holding && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,100000));
+        constexpr double Timeout=SecondContact+PryorsLootReveal::ReachCycle;
+        if (!Valid || Taken || Now-Since>Timeout)
+            UE_LOG(LogTemp,Display,TEXT("FFA payment %s buyer=%d table=%d->%d pack=%d->%d bank=%d->%d held=%d elapsed=%.3f"),
+                Name,Buyer,Previous,Left,Carried,PackCash,Banked,P->ArenaBank,int32(PC->bHoldingLoot),Now-Since);
+        if (!Valid || Now-Since>Timeout) return Check(false,Name);
+        if (Taken)
+        {
+            Previous=Holding ? Left : 0;
+            Carried=PackCash;
+            Since=Now;
+            if (!Previous) return Check(true,Name);
+        }
+        Next=Now;
+        return false;
     };
     const auto Enter=[&]()
     {
@@ -180,12 +226,33 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==12)
     {
+        ShelfLeft=Before;
+        ShelfStarted=ShelfProgress=World->GetTimeSeconds();
         PC->ServerEmptyShelf(Fixture.Get());
-        Next=World->GetTimeSeconds()+2.;
+        Next=ShelfStarted;
     }
     else if (Phase==13)
     {
-        if (!Check(Fixture->Stock.Num()==Before-(Before+2)/3,TEXT("stock"))) return;
+        // Each object has its own timer. At low frame rates the first third
+        // can still be in flight when a fixed two-second sample would fire.
+        const double Now=World->GetTimeSeconds();
+        const int32 Left=Fixture.IsValid() ? Fixture->Stock.Num() : -1;
+        const int32 Expected=Before-(Before+2)/3;
+        const bool Ready=PC->CanPickUpNow();
+        const bool Progress=Left<ShelfLeft;
+        constexpr double Stall=SecondContact+PryorsLootReveal::ReachCycle;
+        const bool Waiting=!Ready && Left>=Expected && Left<=ShelfLeft && Now-ShelfProgress<=Stall;
+        if (Progress || !Waiting)
+            UE_LOG(LogTemp,Display,TEXT("FFA shelf start=%d left=%d expected=%d ready=%d elapsed=%.3f"),
+                Before,Left,Expected,int32(Ready),Now-ShelfStarted);
+        if (Waiting)
+        {
+            if (Progress) ShelfProgress=Now;
+            ShelfLeft=Left;
+            Next=Now;
+            return;
+        }
+        if (!Check(Ready && Left==Expected && Left<=ShelfLeft,TEXT("stock"))) return;
         int32 ShelfValue=0;
         for (const auto& Item:PC->SeizablePack()) ShelfValue+=FencePrice(Item,BuyerPriceList);
         if (!Check(ShelfValue==135000,TEXT("shelf_value"))) return;
@@ -200,14 +267,9 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==14)
     {
-        static int32 Previous=FirstRun;
-        if (Previous==FirstRun) Use(true);
-        const int32 Left=PryorsFFACash::Balance(*World,0);
-        if (!Check(Left<Previous && Units(PC->SeizablePack(),Cash)+Left==FirstRun,TEXT("table"))) return;
-        Previous=Left;
-        if (Left) { Next=World->GetTimeSeconds()+.85; return; }
+        if (!AwaitPayment(0,EPaymentInput::Hold,TEXT("table"))) return;
         Use(false);
-        if (!Check(!PC->bHoldingLoot,TEXT("release_payment"))) return;
+        if (!Check(!PC->bHoldingLoot && Units(PC->SeizablePack(),Cash)==FirstRun,TEXT("release_payment"))) return;
         P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
         PC->ServerArena(Deposit,-1);
         Use(true);
@@ -265,10 +327,8 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==39)
     {
-        const int32 Left=PryorsFFACash::Balance(*World,0);
-        PC->ServerArena(Collect,-1);
-        if (!Check(PryorsFFACash::Balance(*World,0)<Left,TEXT("second_pickup"))) return;
-        if (PryorsFFACash::Balance(*World,0)) { Next=World->GetTimeSeconds()+1.; return; }
+        if (!AwaitPayment(0,EPaymentInput::Request,TEXT("second_pickup"))) return;
+        if (PryorsFFACash::Balance(*World,0)) { Next=World->GetTimeSeconds()+PryorsLootReveal::ReachCycle; return; }
         Stand(PryorsFFAScene::Safe+FVector(100,0,100),FRotator::ZeroRotator);
         Use(true);
         Use(false);
@@ -284,7 +344,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==15)
     {
-        PC->ServerArena(Collect,-1);
+        if (!AwaitPayment(1,EPaymentInput::Request,TEXT("before_death"))) return;
         Phase=1;
         P->Charge=0;
         Game.Fall(P);
@@ -353,22 +413,19 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         Table(1);
         Next=World->GetTimeSeconds()+1.2;
     }
+    else if (Phase==5)
+    {
+        if (!AwaitPayment(1,EPaymentInput::Tap,TEXT("single_payment"))) return;
+        Next=World->GetTimeSeconds()+SecondContact;
+    }
+    else if (Phase==6)
+    {
+        if (!Check(PryorsFFACash::Balance(*World,1)==300000 && Units(PC->SeizablePack(),Cash)==100000 &&
+            !PC->bHoldingLoot,TEXT("stopped_payment"))) return;
+    }
     else
     {
-        const int32 Balance=PryorsFFACash::Balance(*World,1);
-        if (Balance==400000)
-        {
-            Use(true);
-            Use(false);
-            if (!Check(PryorsFFACash::Balance(*World,1)==300000,TEXT("single_payment"))) return;
-            Next=World->GetTimeSeconds()+1.;
-            return;
-        }
-        static bool FirstAfterRelease=true;
-        if (FirstAfterRelease && !Check(Balance==300000 && !PC->bHoldingLoot,TEXT("stopped_payment"))) return;
-        FirstAfterRelease=false;
-        PC->ServerArena(Collect,-1);
-        if (!Check(PryorsFFACash::Balance(*World,1)<Balance,TEXT("collect"))) return;
+        if (!AwaitPayment(1,EPaymentInput::Request,TEXT("collect"))) return;
         if (PryorsFFACash::Balance(*World,1)==200000)
         {
             P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
@@ -378,7 +435,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
             if (!Check(P->ArenaBank==875000 && PryorsFFACash::Balance(*World,1)==200000,TEXT("split_payment"))) return;
             Table(1);
         }
-        if (PryorsFFACash::Balance(*World,1)>0) { Next=World->GetTimeSeconds()+1.; return; }
+        if (PryorsFFACash::Balance(*World,1)>0) { Next=World->GetTimeSeconds()+PryorsLootReveal::ReachCycle; return; }
         if (!Check(Units(PC->SeizablePack(),Cash)==200000 &&
             World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty(),TEXT("cash_not_banked"))) return;
         P->SetActorLocation(PryorsFFAScene::Safe+FVector(100,0,100));
