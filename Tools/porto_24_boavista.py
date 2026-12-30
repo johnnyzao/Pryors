@@ -57,11 +57,14 @@ def cast_finish(ue):
     assert assets.save_loaded_asset(mat,False)
 
 
-def build(ue):
+def build(ue, central=False):
     assets = ue.EditorAssetLibrary
     cast_finish(ue)
     mesh = ue.DynamicMesh()
-    faces = json.loads(SOURCE.read_bytes())
+    source = SOURCE.with_name('BoavistaCentral.json') if central else SOURCE
+    mesh_path = MESH+'Central' if central else MESH
+    cx,cy = (900,-60200) if central else (-25500,-72400)
+    faces = json.loads(source.read_bytes())
     materials = [assets.load_asset('/Game/Pryors/'+MATERIALS[key]) for key in faces]
     assert all(materials), list(zip(faces,materials))
     for slot, (key,data) in enumerate(faces.items()):
@@ -71,18 +74,18 @@ def build(ue):
             buf.vertices = [ue.Vector(*p[:3]) for p in rows]
             if key in ('road','paving','grass'):
                 # Match the ground importer across the seam, including its world phase.
-                buf.uv0 = [ue.Vector2D((p[0]-25500)/400,(p[1]-72400)/400) for p in rows]
+                buf.uv0 = [ue.Vector2D((p[0]+cx)/400,(p[1]+cy)/400) for p in rows]
             else:
                 buf.uv0 = [ue.Vector2D(*p[3:5]) for p in rows]
             buf.normals = [ue.Vector(*p[5:]) for p in rows]
             buf.triangles = [ue.IntVector(j,j+1,j+2) for j in range(0,len(rows),3)]
             mesh.append_buffers_to_mesh(buf, slot)
-    if assets.does_asset_exist(MESH):
-        surface = assets.load_asset(MESH)
+    if assets.does_asset_exist(mesh_path):
+        surface = assets.load_asset(mesh_path)
     else:
         opts = ue.GeometryScriptCreateNewStaticMeshAssetOptions()
         opts.enable_collision = False
-        surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh,MESH,opts)
+        surface, result = ue.GeometryScript_NewAssetUtils.create_new_static_mesh_asset_from_mesh(mesh,mesh_path,opts)
         assert surface and result == ue.GeometryScriptOutcomePins.SUCCESS
     options = ue.GeometryScriptCopyMeshToAssetOptions()
     options.replace_materials = True
@@ -106,20 +109,23 @@ def build(ue):
     return surface
 
 
-def install(ue):
+def install(ue, central=False):
     sys.path.insert(0,str(ROOT/'Tools'))
     from foz_world import block
     from porto_squares import instances
     world = ue.get_editor_subsystem(ue.UnrealEditorSubsystem).get_editor_world()
     assert world.get_name() in ('PortoGaia','Porto24Test'), world.get_name()
     actors = ue.get_editor_subsystem(ue.EditorActorSubsystem)
-    asset = ue.EditorAssetLibrary.load_asset(MESH)
+    asset = ue.EditorAssetLibrary.load_asset(MESH+'Central' if central else MESH)
+    cx,cy = (900,-60200) if central else (-25500,-72400)
+    island = 1.48 if central else 1.
+    outer = 16.8 if central else 12.
     assert asset
     old = [actor for actor in actors.get_all_level_actors() if actor.actor_has_tag(TAG)]
     if old:
         assert actors.destroy_actors(old)
     def spawn(cls,label):
-        actor = actors.spawn_actor_from_class(cls,ue.Vector(-25500,-72400,4500))
+        actor = actors.spawn_actor_from_class(cls,ue.Vector(cx,cy,4500))
         actor.set_actor_label('Boavista '+label)
         actor.set_editor_property('tags',['FozWorld',TAG])
         return actor
@@ -133,16 +139,22 @@ def install(ue):
     pieces.set_editor_property('hidden_in_game',True)
     pieces.set_cast_shadow(False)
     block(batch,pieces)
-    boxes = [(0,0,2,yaw,(23.94*math.cos(math.pi/36),23.94*math.sin(math.pi/36),.15))
+    span = 2*outer-.06
+    boxes = [(0,0,2,yaw,(span*math.cos(math.pi/36),span*math.sin(math.pi/36),.15))
              for yaw in range(0,180,10)]
     for i in range(36):
         a = i*math.pi/18
-        boxes.append((1294*math.cos(a),1294*math.sin(a),-2.8,10*i,(1.98,2.24,.15)))
+        if central:
+            for j in range(5):
+                r = 1670+(j+.5)*54
+                boxes.append((r*math.cos(a),r*math.sin(a),2.3-1.94*j,10*i,(.58,r*.00176,.15)))
+        else:
+            boxes.append((1294*math.cos(a),1294*math.sin(a),-2.8,10*i,(1.98,2.24,.15)))
     for lo,hi,radius in [(-.12,.115,5.8),(.115,.28,2.9),(.28,.44,2.64),(.44,.61,2.37),
                          (.61,2.87,1.81),(2.87,3.35,1.07),(3.35,10.8,.82),
                          (10.8,11.38,1.04),(11.38,12.85,.78)]:
         for yaw in range(0,180,45):
-            boxes.append((0,0,(lo+hi)*50+8,yaw,(radius*1.84776,radius*.76537,hi-lo)))
+            boxes.append((0,0,(lo+hi)*50*island+8,yaw,(radius*1.84776*island,radius*.76537*island,(hi-lo)*island)))
     instances(ue,pieces,boxes)
     for kind,offset,scale in [('Rosemary',.34,.66),('Shrub',.57,.51)]:
         shrub = spawn(ue.PryorsScenery,kind).get_editor_property('pieces')
@@ -150,11 +162,11 @@ def install(ue):
         shrub.set_collision_profile_name('NoCollision')
         poses = []
         for i in range(4):
-            for j in range(3):
-                a = i*math.pi/2+offset+j*.336
-                r = 433+32*math.sin(11*a)
+            for j in range(4 if central else 3):
+                a = i*math.pi/2+offset+j*(.252 if central else .336)
+                r = (433+32*math.sin(11*a))*island
                 size = scale*(1+.14*math.cos(9*a))
-                poses.append((r*math.cos(a),r*math.sin(a),20,145*i+73*j,(size,)*3))
+                poses.append((r*math.cos(a),r*math.sin(a),8+12*island,145*i+73*j,(size,)*3))
         instances(ue,shrub,poses)
     actors.select_nothing()
     assert len([a for a in actors.get_all_level_actors() if a.actor_has_tag(TAG)])==4

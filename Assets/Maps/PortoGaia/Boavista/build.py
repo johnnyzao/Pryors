@@ -1,10 +1,12 @@
 """Blender 4.5, metres, north +Y. Export split surfaces for Geometry Script."""
-import bpy, json, math
+import bpy, json, math, sys
 from math import sin, cos, pi, tau
 from mathutils import Vector
 from pathlib import Path
 
 root = Path(__file__).resolve().parent
+central = '--central' in sys.argv
+variant = 'BoavistaCentral' if central else 'Boavista'
 bpy.ops.wm.read_factory_settings(use_empty=True)
 groups = {}
 
@@ -85,17 +87,28 @@ def fuse(start, density, budget):
     bpy.data.objects.remove(obj,do_unlink=True)
 
 
-# The retained street mesh has a 90 mm kerb. Carry a raised table over it
-# and taper down to the three approaches inside the reserved perimeter.
-ring('road',[(12,.105),(5.65,.105)],96)
-for i in range(96):
-    a,b = i*tau/96,(i+1)*tau/96
-    if all(abs(math.remainder((a+b)/2-t,tau))>.53 for t in (pi-.008,.136,-1.469)):
-        ring('paving',[(13.98,.008),(12,.105)],1,a,b)
-        ring('stone',[(12,.105),(12,.135),(11.82,.135),(11.82,.105)],1,a,b)
+# The retained street mesh has a 90 mm kerb. Carry a table over it.
+if central:
+    outer,edge,island=16.8,19.5,1.48
+    arms=[math.atan2(-dy,dx) for dx,dy in [(-81,5),(92,-30),(-1,75),(33.11,-65.17)]]
+    segments=192
+else:
+    outer,edge,island=12,13.98,1.
+    arms=[pi-.008,.136,-1.469]
+    segments=96
+ring('road',[(outer,.105),(5.65*island,.105)],segments)
+for i in range(segments):
+    a,b = i*tau/segments,(i+1)*tau/segments
+    if all(abs(math.remainder((a+b)/2-t,tau))>(.595 if central else .53) for t in arms):
+        ring('paving',[(edge,.008),(outer,.105)],1,a,b)
+        ring('stone',[(outer,.105),(outer,.135),(outer-.18,.135),(outer-.18,.105)],1,a,b)
     else:
-        ring('road',[(13.98,.008),(12,.105)],1,a,b)
-    if i%3==0:
+        ring('road',[(edge,.008),(outer,.105)],1,a,b)
+    if central:
+        ring('light',[(8.94,.114),(8.83,.114)],1,a,b)
+        if i%12<5:
+            ring('light',[(12.85,.114),(12.71,.114)],1,a,b)
+    elif i%3==0:
         ring('light',[(6.02,.113),(5.93,.113)],1,a,b)
 approach_faces={key:len(polys) for key,polys in groups.items()}
 ring('paving',[(5.8,.115),(0,.115)],96)
@@ -324,7 +337,7 @@ def source_material(name):
 export = {}
 for name, polys in groups.items():
     first=approach_faces.get(name,0)
-    polys[first:]=[[(x,y,z+.08) for x,y,z in poly] for poly in polys[first:]]
+    polys[first:]=[[(x*island,y*island,z*island+.08) for x,y,z in poly] for poly in polys[first:]]
     mesh = bpy.data.meshes.new(name)
     coords = list(dict.fromkeys(v for poly in polys for v in poly))
     ids = {v:i for i,v in enumerate(coords)}
@@ -359,5 +372,5 @@ for name, polys in groups.items():
     print(name,len(data)//3)
 bpy.context.preferences.filepaths.save_version=0
 bpy.ops.file.pack_all()
-bpy.ops.wm.save_as_mainfile(filepath=str(root/'Boavista.blend'),compress=True)
-(root/'Boavista.json').write_text(json.dumps(export,separators=(',',':')))
+bpy.ops.wm.save_as_mainfile(filepath=str(root/(variant+'.blend')),compress=True)
+(root/(variant+'.json')).write_text(json.dumps(export,separators=(',',':')))
