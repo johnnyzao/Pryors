@@ -19,7 +19,7 @@ namespace PryorsGuardRules
     // Half the angle of the cone of their shots, in degrees: it closes while the raider stays in view, and opens with movement.
     inline double Spread(double Tracking,double RaiderSpeed,bool bMoving)
     {
-        return FMath::Lerp(4.2,2.3,FMath::Clamp(Tracking/2.5,0.,1.))+FMath::Clamp(RaiderSpeed/510,0.,1.)*1.2+(bMoving ? 1. : 0.);
+        return FMath::Lerp(4.2,2.3,FMath::Clamp(Tracking/2.5,0.,1.))+FMath::Clamp(RaiderSpeed/570,0.,1.)*1.2+(bMoving ? 1. : 0.);
     }
     // MK4-A at the gate, MX7 by the container, VX-9 in the house.
     inline int32 Weapon(int32 Guard) { constexpr int32 All[]={0,5,7}; return All[Guard%UE_ARRAY_COUNT(All)]; }

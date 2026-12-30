@@ -59,10 +59,11 @@ namespace PryorsTrade
     constexpr bool Valid(int Id) { return Id>=Duffel2 && Id<Count && !Gone(Id); }
     constexpr bool Walk(int Id) { return Id==Lookout || Id==Riverside; }
     constexpr bool MobileUse(int Id) { return Valid(Id) && !Wear(Id) && Id!=RepairKit; }
+    // Running keeps it going. The limit is between PryorsFps::Pace(0) and Pace(1), so the sprint cancels it.
     constexpr bool CanContinueUse(int Id,bool Grounded,double Speed)
     {
         if (Id==RepairKit) return Grounded && Speed<.1;
-        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 256. : 5.));
+        return MobileUse(Id) || (Wear(Id) && Grounded && Speed<=(Walk(Id) ? 445. : 5.));
     }
     constexpr uint64_t Unit(int Id) { return uint64_t(1)<<Offsets[Id-FirstStock]; }
     constexpr int StockMask(int Id) { return (1<<(Offsets[Id-FirstStock+1]-Offsets[Id-FirstStock]))-1; }

@@ -26,27 +26,27 @@ HELD, UPRIGHT = .5, .5
 HIGH = -8.
 # Seconds, then ground speed, jump, crouch and how far below the floor of the landing is.
 CASES = {
-    "sprint, run": "0,510,0,0,0;.2,251,0,0,0;1.6,251,0,0,0",
-    "sprint, stop": "0,510,0,0,0;.2,0,0,0,0;1.6,0,0,0,0",
-    "sprint, crouch": "0,510,0,0,0;.2,60,0,1,0;1.6,60,0,1,0",
-    "sprint, run, walk at once": "0,510,0,0,0;.2,251,0,0,0;.45,120,0,0,0;1.6,120,0,0,0",
-    "sprint jump, stop": "0,510,0,0,0;.2,510,1,0,0;.6,0,0,0,0;2.4,0,0,0,0",
-    "sprint jump, crouch": "0,510,0,0,0;.2,510,1,0,0;.6,0,0,1,0;2.4,0,0,1,0",
-    "sprint jump, run, jump": "0,510,0,0,0;.2,510,1,0,0;.9,251,0,0,0;1.35,251,1,0,0;2.8,251,0,0,0",
-    "sprint jump to lower ground": "0,510,0,0,0;.2,510,1,0,500;2.8,510,0,0,0",
-    "sprint jump to lower ground, stop": "0,510,0,0,0;.2,510,1,0,500;.6,0,0,0,0;3,0,0,0,0",
+    "sprint, run": "0,570,0,0,0;.2,400,0,0,0;1.6,400,0,0,0",
+    "sprint, stop": "0,570,0,0,0;.2,0,0,0,0;1.6,0,0,0,0",
+    "sprint, crouch": "0,570,0,0,0;.2,60,0,1,0;1.6,60,0,1,0",
+    "sprint, run, walk at once": "0,570,0,0,0;.2,400,0,0,0;.45,120,0,0,0;1.6,120,0,0,0",
+    "sprint jump, stop": "0,570,0,0,0;.2,570,1,0,0;.6,0,0,0,0;2.4,0,0,0,0",
+    "sprint jump, crouch": "0,570,0,0,0;.2,570,1,0,0;.6,0,0,1,0;2.4,0,0,1,0",
+    "sprint jump, run, jump": "0,570,0,0,0;.2,570,1,0,0;.9,400,0,0,0;1.35,400,1,0,0;2.8,400,0,0,0",
+    "sprint jump to lower ground": "0,570,0,0,0;.2,570,1,0,500;2.8,570,0,0,0",
+    "sprint jump to lower ground, stop": "0,570,0,0,0;.2,570,1,0,500;.6,0,0,0,0;3,0,0,0,0",
 }
 
 
 def cases():
     dice, out = random.Random(4), dict(CASES)
     for i in range(150):
-        at, line = 0., [f"0,{dice.choice((0, 120, 251, 510, 510))},0,0,0"]
+        at, line = 0., [f"0,{dice.choice((0, 120, 400, 570, 570))},0,0,0"]
         for _ in range(9):
             at += dice.choice((.08, .15, .3, .5, .95))
             jump = dice.random() < .4
             low = not jump and dice.random() < .15
-            line.append(f"{at:.2f},{dice.choice((0, 120, 251, 510, 510))},{int(jump)},{int(low)},{dice.choice((0, 0, 0, 250, 600)) if jump else 0}")
+            line.append(f"{at:.2f},{dice.choice((0, 120, 400, 570, 570))},{int(jump)},{int(low)},{dice.choice((0, 0, 0, 250, 600)) if jump else 0}")
         out[f"random {i}"] = ";".join(line + [f"{at + 1:.2f},0,0,0,0"])
     return out
 

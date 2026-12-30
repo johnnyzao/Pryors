@@ -145,7 +145,7 @@ namespace PryorsGesture10
         }
         // The rising thigh comes up to the barrel, of a long gun in the sprint and of a pistol in the run: both are held
         // a little further out.
-        const double Lean=bSmall ? FMath::SmoothStep(140.,228.,Speed) : FMath::SmoothStep(300.,480.,Speed);
+        const double Lean=bSmall ? FMath::SmoothStep(140.,228.,Speed) : FMath::SmoothStep(410.,540.,Speed);
         const FVector Goal=Still.GetLocation()+FVector(-4.,2.,3.)*Lean;
         Elbow+=FVector(-4.,0.,-8.)*Lean;
         // The same arm on the chest of the stride, bent to reach that place.

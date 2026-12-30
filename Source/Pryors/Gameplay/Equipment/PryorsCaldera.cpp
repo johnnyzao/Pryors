@@ -536,9 +536,10 @@ void APryorsCharacter::UtilityTick()
         const double Speed=Motion.Size2D();
         const double RunPace=PryorsFps::Pace(0);
         const double SprintPace=PryorsFps::Pace(1);
+        // The running pose is whole from 251 cm/s, the pace its clip was made at.
         // Mean extended grip relative to the capsule in the three locomotion poses (cm).
         const FVector Standing(51.,17.5,68.), Running(58.,17.5,54.), Sprinting(48.,17.5,59.);
-        FVector Grip=Speed<RunPace ? FMath::Lerp(Standing,Running,Speed/RunPace) :
+        FVector Grip=Speed<RunPace ? FMath::Lerp(Standing,Running,FMath::Min(1.,Speed/251.)) :
             FMath::Lerp(Running,Sprinting,FMath::Clamp((Speed-RunPace)/(SprintPace-RunPace),0.,1.));
         Grip.Y*=Shoulder.Side();
         // Input is sampled next tick. Allow half a tick for the release deadline

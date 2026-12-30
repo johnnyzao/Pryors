@@ -274,6 +274,6 @@ namespace PryorsFps
 
     inline constexpr float Pace(uint8 Mode)
     {
-        return Mode==1 ? 510.f : Mode==2 ? 120.f : Mode==3 ? 120.f : 251.f;
+        return Mode==1 ? 570.f : Mode==2 ? 210.f : Mode==3 ? 120.f : 400.f;
     }
 }

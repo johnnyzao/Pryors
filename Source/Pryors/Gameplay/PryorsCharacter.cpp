@@ -351,7 +351,8 @@ float APryorsCharacter::SprintSpeed() const
 }
 float APryorsCharacter::ApplyPaceLimit(uint8 Mode)
 {
-    const float Scale=Surrendered() ? 0.f : ReloadUntil>Clock() ? .7f : 1.f;
+    // A reload only takes the hands: the legs keep their full pace.
+    const float Scale=Surrendered() ? 0.f : 1.f;
     auto* Move=GetCharacterMovement();
     Move->MaxWalkSpeedCrouched=bKnocked ? PryorsDown::CrawlSpeed : PryorsLocomotion::CrouchSpeed*Scale;
     Move->MaxWalkSpeed=(Mode==1 ? SprintSpeed() : PryorsFps::Pace(Mode))*Scale;
@@ -913,7 +914,7 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsWalkthrough")))
         PryorsWalkthrough::Tick(*this);
     if (IsLocallyControlled() && !IsBot() && FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadStrideTest")))
-        PryorsReloadStrideTest::Tick(*this);
+        if (PryorsReloadStrideTest::Tick(*this)) Run();
 #endif
     TumbleTick();
     const bool bPrepareWeapon=PryorsWeaponAccess::CanPrepare(*this);

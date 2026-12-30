@@ -23,7 +23,7 @@ BAY = "/Game/Pryors/Maps/PortoGaia?Profile=0?Garagem=11"
 TESTZONE = "/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "PRYORS_FIELD_PROBE "
 PILLS = 21  # PryorsTrade::Pills. Slots 11, 12, 14, 15 and 16 are retired.
-SPRINT_SPEED = 510  # PryorsFps::Pace(1), without a stimulant or a carried gold bar.
+SPRINT_SPEED = 570  # PryorsFps::Pace(1), without a stimulant or a carried gold bar.
 
 
 def engine_editor():
@@ -293,7 +293,7 @@ def exercise_consumables(probe, capture):
     try:
         probe.key("W", True)
         probe.key("LeftShift", True)
-        probe.until(lambda s: s["pawn_speed"] >= 600, "sprint before plate")
+        probe.until(lambda s: s["pawn_speed"] == SPRINT_SPEED, "sprint before plate")
         probe.key("LeftControl", True)
         probe.until(lambda s: s["crouched"], "crouch before plate")
         plate = probe.key("Three", True)

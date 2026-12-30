@@ -86,15 +86,21 @@ def main():
     rules = (CODE / "Gameplay/Equipment/PryorsFpsRules.h").read_text("utf-8")
     sprint, aim, walk, run = map(int, re.search(
         r"Mode==1 \? (\d+)\.f : Mode==2 \? (\d+)\.f : Mode==3 \? (\d+)\.f : (\d+)\.f", rules).groups())
-    if aim != walk:
-        failures.append(f"aiming moves at {aim} cm/s, its steps are the slow ones at {walk}")
+    made = (120, 251)  # The speed the slow and the fast steps were made at.
+    player = (CODE / "Visuals/Characters/PryorsMotionPlayer.cpp").read_text("utf-8-sig")
+    fast = float(re.search(r"RunFrom=(\d+)\.", player)[1])
+    high = float(re.search(r"FMath::Clamp\(V\.Size2D\(\)/Source,\.4,([\d.]+)\)", player)[1])
+    for name, pace in (("walking", walk), ("aiming", aim), ("running", run)):
+        # Hush's steps are up to 3% slower.
+        if pace / (.97 * made[pace > fast]) > high:
+            failures.append(f"{name}: the feet slip at {pace} cm/s")
     names, steps = read("Step.bin", b"STEP", 96, "<iiiif")
     for i, ((body, hands, pace, way, speed), duration, rows) in enumerate(steps):
         name = f"{BODY[body]} {('grenade', 'long gun', 'pistol')[hands]} {('slow', 'fast')[pace]} {WAYS[way]}"
         if ((body * 3 + hands) * 2 + pace) * 8 + way != i:
             failures.append(f"{name}: out of order")
         # Hush's legs are his own on a driver 2% shorter.
-        if not .97 < speed / (walk, run)[pace] <= 1.0001:
+        if not .97 < speed / made[pace] <= 1.0001:
             failures.append(f"{name}: planted at {speed:.0f} cm/s")
         worst = turns(names, rows)
         if worst[0] > STEP:

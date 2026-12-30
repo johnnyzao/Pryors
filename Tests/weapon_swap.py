@@ -25,7 +25,7 @@ import native
 PISTOLS = (1, 8, 9)
 GUNS = tuple(i for i in range(13) if i not in PISTOLS)
 PAIRS = [(g, 1) for g in GUNS] + [(p, 0) for p in PISTOLS] + [(1, g) for g in GUNS[1:]] + [(0, 8), (5, 9), (0, 4), (11, 3), (1, 8)]
-PACES = {"standing": 0, "walking": 120, "running": 251, "sprinting": 510}
+PACES = {"standing": 0, "walking": 120, "running": 400, "sprinting": 570}
 SHOULDER = ("right shoulder", "left shoulder")
 # How far from the plain stow, in centimetres and degrees. The legs of a stow at a walk change halfway, and with them the lean.
 LIKE = (("elbow", 4., "cm"), ("hand", 3., "cm"), ("forearm", 9., "degrees"), ("weapon", 6., "degrees"))

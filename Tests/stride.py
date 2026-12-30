@@ -10,6 +10,8 @@ GAME = ROOT / "Content/Pryors/Motion/Stride.bin"
 SOURCE = ROOT / "Assets/Characters/Motion/Stride.bin"
 RULES = ROOT / "Source/Pryors/Gameplay/Equipment/PryorsFpsRules.h"
 GAITS = ("walk", "run", "sprint")
+MADE = dict(walk=120, run=251, sprint=510)  # The speed each clip was made at. The game plays it faster, at its own pace.
+PLAYER = ROOT / "Source/Pryors/Visuals/Characters/PryorsMotionPlayer.cpp"
 # Largest turn of one joint between two samples at 60 Hz, in degrees.
 STEP = 30
 
@@ -35,8 +37,17 @@ def main():
     pace = re.search(r"Mode==1 \? (\d+)\.f : Mode==2 \? (\d+)\.f : Mode==3 \? (\d+)\.f : (\d+)\.f", RULES.read_text("utf-8"))
     sprint, aim, walk, run = map(int, pace.groups())
     speeds = dict(walk=walk, run=run, sprint=sprint)
+    player = PLAYER.read_text("utf-8-sig")
+    enter = dict(zip(GAITS, (0, *map(float, re.search(r"RunFrom=(\d+)\., SprintFrom=(\d+)\.;", player).groups()))))
+    low, high = map(float, re.search(r"FMath::Clamp\(Ratio,\.4,2\.1\) : FMath::Clamp\(Ratio,([\d.]+),([\d.]+)\)", player).groups())
     if not walk <= aim < run < sprint:
         failures.append("paces out of order")
+    for name, pace_ in (*speeds.items(), ("aim", aim)):
+        gait = max((g for g in GAITS if pace_ > enter[g]), key=lambda g: enter[g])
+        if name in GAITS and gait != name:
+            failures.append(f"{name}: {pace_} cm/s plays the {gait}")
+        if not low <= pace_ / MADE[gait] <= high:
+            failures.append(f"{name}: the feet slip, {pace_ / MADE[gait]:.2f} times the {gait} clip")
     width = 5 + 4 * tracks
     for index in range(18):
         body, hands, slot, speed, duration, frames = struct.unpack_from("<iiiffi", data, at)
@@ -44,8 +55,8 @@ def main():
         name = f"{('Raven', 'Hush')[body]} {('empty', 'long gun', 'pistol')[hands]} {GAITS[slot - 1]}"
         if (body, hands, slot) != (index // 9, index // 3 % 3, index % 3 + 1):
             failures.append(f"{name}: out of order")
-        if speed != speeds[GAITS[slot - 1]]:
-            failures.append(f"{name}: planted at {speed:.0f} cm/s, the game moves at {speeds[GAITS[slot - 1]]}")
+        if speed != MADE[GAITS[slot - 1]]:
+            failures.append(f"{name}: planted at {speed:.0f} cm/s, it was made at {MADE[GAITS[slot - 1]]}")
         rows = [struct.unpack_from(f"<{width}f", data, at + 4 * width * i) for i in range(frames)]
         at += 4 * width * frames
         worst = max((angle(a[5 + 4 * k:9 + 4 * k], b[5 + 4 * k:9 + 4 * k]), names[k])

@@ -276,7 +276,7 @@ int main(int Count,char** Args)
             const bool Low=Pace[0]=='c';
             Runner.bIsCrouched=Low;
             Runner.Design=Design;
-            Runner.Velocity=FVector(0,Pace=="2" ? 251 : Pace=="3" ? 510 : 0,0);
+            Runner.Velocity=FVector(0,Pace=="2" ? 400 : Pace=="3" ? 570 : 0,0);
             Runner.UnlockAt=FVector(Mirrored ? -18 : 18,62,Low ? 85 : 108);
             Body.CrouchUpper=Low ? 1.f : 0.f;
             Body.CarryStride=Pace=="2" || Pace=="3" ? 1.f : 0.f;

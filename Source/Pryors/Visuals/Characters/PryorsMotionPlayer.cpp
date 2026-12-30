@@ -426,7 +426,7 @@ namespace Gesture11
     }
     bool IsStrideClip(int32 Id) { return Id>=Walk && Id<=Sprint; }
     // Halfway between the paces of the walk and the run, and of the run and the sprint.
-    constexpr double RunFrom=185., SprintFrom=380.;
+    constexpr double RunFrom=185., SprintFrom=450.;
 
     // The header shared by the two banks below: magic, version 1, the Gesture 11 track names in order.
     bool ReadBank(FMemoryReader& Reader,const FLibrary& Base,uint32 Magic,int32 Total)
@@ -909,7 +909,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
         {
             const FVector2D To=FStepBank::Direction(Id);
             const double Along=(V.X*To.X+V.Y*To.Y)/FMath::Max(1.,V.Size2D());
-            return FMath::Clamp(V.Size2D()/Source,.4,1.6)*(bSteps ? FMath::Clamp(Along/.92,-1.,1.) : 1.);
+            return FMath::Clamp(V.Size2D()/Source,.4,1.8)*(bSteps ? FMath::Clamp(Along/.92,-1.,1.) : 1.);
         }
         // During the direction filter and cross-fade the outgoing foot still
         // belongs to its original lateral axis. Brake to zero and retrace the
@@ -918,7 +918,7 @@ void FPryorsMotionPlayer::Update(const APryorsCharacter& Actor,float Dt,const FS
             return FMath::Clamp((Id==Left ? -V.Y : V.Y)/Source,-2.1,2.1);
         const double Ratio=Velocity.Size2D()/Source;
         // Reloading crouched is slower than the band of the upright strides.
-        return IsLowClip(Id) || (bGrenade && UseBank) ? FMath::Clamp(Ratio,.4,2.1) : FMath::Clamp(Ratio,.75,1.4);
+        return IsLowClip(Id) || (bGrenade && UseBank) ? FMath::Clamp(Ratio,.4,2.1) : FMath::Clamp(Ratio,.75,1.8);
     };
     const double Cadence=Tempo(Current,bGroundClip,Variant);
     const auto Advance=[&](int32 Id,bool Bank,double At,double RateScale,int32 Set)

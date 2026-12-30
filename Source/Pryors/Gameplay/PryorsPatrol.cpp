@@ -284,7 +284,7 @@ void FPryorsPatrol::Decide(APryorsGameMode& Game,int32 Index,double Now)
             Unit.Destination=Beat[Unit.Stop]*100.;
         }
     }
-    Body.GetCharacterMovement()->MaxWalkSpeed=PryorsFps::Pace(Unit.Task==ETask::Round ? 2 : 1);
+    Body.GetCharacterMovement()->MaxWalkSpeed=PryorsFps::Pace(Unit.Task==ETask::Round ? 3 : 1);
     Unit.Steering=FVector::DistSquared2D(Here,Unit.Destination)<FMath::Square(90.)
         ? FVector::ZeroVector : WalkDirection(Body,Unit.Destination,Target,Unit.Side);
 }
