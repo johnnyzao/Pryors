@@ -1,0 +1,11286 @@
+[
+ {
+  "lot": 12,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 42.00499,
+  "depth": 19.00251,
+  "base": 14.574,
+  "top": 18.474,
+  "ground": [
+   10.636,
+   9.74,
+   8.812
+  ],
+  "doors": [
+   -10.501
+  ],
+  "laundry": [],
+  "clearance": 4.99,
+  "route": 2.412,
+  "rays": 5,
+  "street_distance": 7.466,
+  "windows": 19
+ },
+ {
+  "lot": 13,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 41.99624,
+  "depth": 18.99947,
+  "base": 16.343,
+  "top": 20.243,
+  "ground": [
+   12.75,
+   11.909,
+   10.923
+  ],
+  "doors": [
+   -6.299
+  ],
+  "laundry": [],
+  "clearance": 4.747,
+  "route": 1.638,
+  "rays": 5,
+  "street_distance": 8.113,
+  "windows": 19
+ },
+ {
+  "lot": 14,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 42.00599,
+  "depth": 19.00268,
+  "base": 16.803,
+  "top": 20.703,
+  "ground": [
+   13.876,
+   15.433,
+   16.968
+  ],
+  "doors": [
+   18.903
+  ],
+  "laundry": [],
+  "clearance": 7.771,
+  "route": 10.108,
+  "rays": 5,
+  "street_distance": 14.31,
+  "windows": 9
+ },
+ {
+  "lot": 16,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 42.00247,
+  "depth": 19.00984,
+  "base": 15.202,
+  "top": 19.102,
+  "ground": [
+   8.487,
+   9.546,
+   10.64
+  ],
+  "doors": [
+   6.3
+  ],
+  "laundry": [],
+  "clearance": 3.127,
+  "route": 20.532,
+  "rays": 5,
+  "street_distance": 7.516,
+  "windows": 20
+ },
+ {
+  "lot": 16,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 42.00247,
+  "depth": 19.00984,
+  "base": 15.202,
+  "top": 19.102,
+  "ground": [
+   15.377,
+   14.318,
+   13.27
+  ],
+  "doors": [
+   -10.501
+  ],
+  "laundry": [],
+  "clearance": 3.551,
+  "route": 1.522,
+  "rays": 5,
+  "street_distance": 18.553,
+  "windows": 9
+ },
+ {
+  "lot": 17,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 41.99177,
+  "depth": 19.00033,
+  "base": 18.161,
+  "top": 22.061,
+  "ground": [
+   17.281,
+   17.75,
+   18.365
+  ],
+  "doors": [
+   10.498
+  ],
+  "laundry": [],
+  "clearance": 7.866,
+  "route": 3.479,
+  "rays": 5,
+  "street_distance": 7.987,
+  "windows": 9
+ },
+ {
+  "lot": 18,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 42.00235,
+  "depth": 18.99507,
+  "base": 10.988,
+  "top": 14.888,
+  "ground": [
+   4.503,
+   5.661,
+   7.528
+  ],
+  "doors": [
+   18.901
+  ],
+  "laundry": [],
+  "clearance": 5.915,
+  "route": 4.328,
+  "rays": 5,
+  "street_distance": 6.69,
+  "windows": 20
+ },
+ {
+  "lot": 18,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 18.99507,
+  "depth": 42.00235,
+  "base": 10.988,
+  "top": 14.888,
+  "ground": [
+   6.042,
+   5.116,
+   4.516
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.033,
+  "route": 4.659,
+  "rays": 3,
+  "street_distance": 17.073,
+  "windows": 3
+ },
+ {
+  "lot": 19,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 42.00395,
+  "depth": 19.00468,
+  "base": 18.928,
+  "top": 22.828,
+  "ground": [
+   19.065,
+   16.518,
+   14.026
+  ],
+  "doors": [
+   -18.902
+  ],
+  "laundry": [],
+  "clearance": 7.47,
+  "route": 58.173,
+  "rays": 4,
+  "street_distance": 16.805,
+  "windows": 13
+ },
+ {
+  "lot": 19,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 19.00468,
+  "depth": 42.00395,
+  "base": 18.928,
+  "top": 22.828,
+  "ground": [
+   15.009,
+   16.968,
+   18.953
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.364,
+  "route": 49.354,
+  "rays": 5,
+  "street_distance": 14.815,
+  "windows": 1
+ },
+ {
+  "lot": 20,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 41.99805,
+  "depth": 18.99718,
+  "base": 35.076,
+  "top": 38.976,
+  "ground": [
+   28.544,
+   27.927,
+   27.29
+  ],
+  "doors": [
+   -18.899
+  ],
+  "laundry": [],
+  "clearance": 7.91,
+  "route": 47.497,
+  "rays": 5,
+  "street_distance": 8.022,
+  "windows": 29
+ },
+ {
+  "lot": 22,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 41.99766,
+  "depth": 19.0058,
+  "base": 40.34,
+  "top": 44.24,
+  "ground": [
+   40.436,
+   39.137,
+   37.824
+  ],
+  "doors": [
+   -10.499
+  ],
+  "laundry": [],
+  "clearance": 6.844,
+  "route": 7.028,
+  "rays": 5,
+  "street_distance": 13.157,
+  "windows": 9
+ },
+ {
+  "lot": 23,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 42.00174,
+  "depth": 19.00202,
+  "base": 29.444,
+  "top": 33.344,
+  "ground": [
+   24.026,
+   24.322,
+   24.648
+  ],
+  "doors": [
+   -6.3
+  ],
+  "laundry": [],
+  "clearance": 7.912,
+  "route": 44.009,
+  "rays": 5,
+  "street_distance": 8.022,
+  "windows": 19
+ },
+ {
+  "lot": 25,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 42.00743,
+  "depth": 18.9977,
+  "base": 25.813,
+  "top": 29.713,
+  "ground": [
+   21.126,
+   21.712,
+   22.292
+  ],
+  "doors": [
+   2.1
+  ],
+  "laundry": [],
+  "clearance": 4.137,
+  "route": 1.688,
+  "rays": 5,
+  "street_distance": 7.863,
+  "windows": 19
+ },
+ {
+  "lot": 28,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 41.99963,
+  "depth": 19.00647,
+  "base": 26.331,
+  "top": 30.231,
+  "ground": [
+   22.492,
+   22.529,
+   22.475
+  ],
+  "doors": [
+   14.7
+  ],
+  "laundry": [],
+  "clearance": 4.679,
+  "route": 4.79,
+  "rays": 5,
+  "street_distance": 8.019,
+  "windows": 19
+ },
+ {
+  "lot": 29,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 41.99957,
+  "depth": 19.00228,
+  "base": 39.964,
+  "top": 43.864,
+  "ground": [
+   38.48,
+   39.3,
+   40.046
+  ],
+  "doors": [
+   18.9
+  ],
+  "laundry": [],
+  "clearance": 4.877,
+  "route": 3.125,
+  "rays": 5,
+  "street_distance": 12.059,
+  "windows": 9
+ },
+ {
+  "lot": 31,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 42.00144,
+  "depth": 19.00532,
+  "base": 44.975,
+  "top": 52.225,
+  "ground": [
+   44.751,
+   44.881,
+   44.974
+  ],
+  "doors": [
+   -14.701
+  ],
+  "laundry": [],
+  "clearance": 4.099,
+  "route": 4.673,
+  "rays": 5,
+  "street_distance": 7.903,
+  "windows": 19
+ },
+ {
+  "lot": 32,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 41.99238,
+  "depth": 18.99632,
+  "base": 44.633,
+  "top": 51.883,
+  "ground": [
+   44.035,
+   44.073,
+   44.084
+  ],
+  "doors": [
+   -10.498
+  ],
+  "laundry": [
+   [
+    -14.697,
+    48.853
+   ]
+  ],
+  "clearance": 5.715,
+  "route": 3.988,
+  "rays": 5,
+  "street_distance": 10.834,
+  "windows": 19
+ },
+ {
+  "lot": 32,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 18.99632,
+  "depth": 41.99238,
+  "base": 44.633,
+  "top": 51.883,
+  "ground": [
+   44.625,
+   44.391,
+   44.076
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.479,
+  "route": 11.462,
+  "rays": 5,
+  "street_distance": 16.013,
+  "windows": 2
+ },
+ {
+  "lot": 34,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 41.99469,
+  "depth": 18.99959,
+  "base": 44.926,
+  "top": 52.176,
+  "ground": [
+   43.894,
+   44.408,
+   44.783
+  ],
+  "doors": [
+   -2.1
+  ],
+  "laundry": [
+   [
+    14.698,
+    48.376
+   ]
+  ],
+  "clearance": 4.006,
+  "route": 2.891,
+  "rays": 5,
+  "street_distance": 10.175,
+  "windows": 19
+ },
+ {
+  "lot": 36,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 41.99551,
+  "depth": 19.00012,
+  "base": 43.73,
+  "top": 50.98,
+  "ground": [
+   42.663,
+   42.588,
+   42.655
+  ],
+  "doors": [
+   6.299
+  ],
+  "laundry": [
+   [
+    14.698,
+    47.95
+   ]
+  ],
+  "clearance": 4.391,
+  "route": 5.028,
+  "rays": 5,
+  "street_distance": 8.757,
+  "windows": 19
+ },
+ {
+  "lot": 37,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 41.99715,
+  "depth": 18.99218,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   10.499
+  ],
+  "laundry": [
+   [
+    -6.3,
+    48.45
+   ]
+  ],
+  "clearance": 6.072,
+  "route": 5.228,
+  "rays": 5,
+  "street_distance": 9.826,
+  "windows": 19
+ },
+ {
+  "lot": 37,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santo Ildefonso",
+  "width": 18.99218,
+  "depth": 41.99715,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.663,
+  "route": 2.164,
+  "rays": 5,
+  "street_distance": 8.09,
+  "windows": 4
+ },
+ {
+  "lot": 38,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Santo Ildefonso",
+  "width": 42.00801,
+  "depth": 19.00164,
+  "base": 44.854,
+  "top": 52.104,
+  "ground": [
+   43.476,
+   44.214,
+   44.844
+  ],
+  "doors": [
+   14.703
+  ],
+  "laundry": [
+   [
+    10.502,
+    49.074
+   ]
+  ],
+  "clearance": 5.954,
+  "route": 4.225,
+  "rays": 5,
+  "street_distance": 6.755,
+  "windows": 19
+ },
+ {
+  "lot": 38,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 19.00164,
+  "depth": 42.00801,
+  "base": 44.854,
+  "top": 52.104,
+  "ground": [
+   43.316,
+   43.367,
+   43.422
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.526,
+  "route": 4.68,
+  "rays": 5,
+  "street_distance": 18.743,
+  "windows": 6
+ },
+ {
+  "lot": 70,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 27.00031,
+  "depth": 30.99993,
+  "base": 9.12,
+  "top": 13.02,
+  "ground": [
+   4.436,
+   4.437,
+   4.468
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.579,
+  "route": 9.213,
+  "rays": 5,
+  "street_distance": 13.457,
+  "windows": 5
+ },
+ {
+  "lot": 71,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 26.99957,
+  "depth": 27.99999,
+  "base": 17.287,
+  "top": 21.187,
+  "ground": [
+   16.72,
+   17.098,
+   17.477
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.829,
+  "route": 15.202,
+  "rays": 5,
+  "street_distance": 19.047,
+  "windows": 1
+ },
+ {
+  "lot": 72,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 37.00004,
+  "depth": 26.99983,
+  "base": 19.215,
+  "top": 23.115,
+  "ground": [
+   19.403,
+   19.247,
+   18.765
+  ],
+  "doors": [
+   -16.444
+  ],
+  "laundry": [],
+  "clearance": 5.895,
+  "route": 17.373,
+  "rays": 5,
+  "street_distance": 7.455,
+  "windows": 8
+ },
+ {
+  "lot": 73,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 41.00075,
+  "depth": 27.00016,
+  "base": 18.456,
+  "top": 22.356,
+  "ground": [
+   18.628,
+   18.293,
+   18.104
+  ],
+  "doors": [
+   -6.15
+  ],
+  "laundry": [],
+  "clearance": 3.151,
+  "route": 4.812,
+  "rays": 5,
+  "street_distance": 8.0,
+  "windows": 9
+ },
+ {
+  "lot": 76,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 37.99957,
+  "depth": 27.00007,
+  "base": 12.576,
+  "top": 16.476,
+  "ground": [
+   12.718,
+   11.622,
+   10.553
+  ],
+  "doors": [
+   -4.222
+  ],
+  "laundry": [],
+  "clearance": 2.534,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 8
+ },
+ {
+  "lot": 77,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 26.00013,
+  "depth": 27.00018,
+  "base": 10.132,
+  "top": 14.032,
+  "ground": [
+   10.266,
+   9.558,
+   8.847
+  ],
+  "doors": [
+   6.5
+  ],
+  "laundry": [],
+  "clearance": 2.781,
+  "route": 1.796,
+  "rays": 5,
+  "street_distance": 7.655,
+  "windows": 5
+ },
+ {
+  "lot": 78,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 34.99992,
+  "depth": 27.00039,
+  "base": 7.687,
+  "top": 11.587,
+  "ground": [
+   4.324,
+   4.3,
+   4.322
+  ],
+  "doors": [
+   10.937
+  ],
+  "laundry": [],
+  "clearance": 3.646,
+  "route": 2.274,
+  "rays": 5,
+  "street_distance": 11.381,
+  "windows": 15
+ },
+ {
+  "lot": 80,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 41.00039,
+  "depth": 27.00039,
+  "base": 8.164,
+  "top": 12.064,
+  "ground": [
+   4.35,
+   4.357,
+   4.355
+  ],
+  "doors": [
+   -18.45
+  ],
+  "laundry": [],
+  "clearance": 3.207,
+  "route": 6.733,
+  "rays": 5,
+  "street_distance": 10.925,
+  "windows": 19
+ },
+ {
+  "lot": 83,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 14.99981,
+  "depth": 13.00039,
+  "base": 17.91,
+  "top": 21.81,
+  "ground": [
+   18.083,
+   18.054,
+   18.037
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 3.151,
+  "route": 4.674,
+  "rays": 5,
+  "street_distance": 8.012,
+  "windows": 2
+ },
+ {
+  "lot": 84,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 15.99984,
+  "depth": 12.99948,
+  "base": 6.455,
+  "top": 10.355,
+  "ground": [
+   6.557,
+   6.237,
+   5.916
+  ],
+  "doors": [
+   -5.333
+  ],
+  "laundry": [],
+  "clearance": 2.949,
+  "route": 4.575,
+  "rays": 5,
+  "street_distance": 7.654,
+  "windows": 2
+ },
+ {
+  "lot": 84,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 15.99984,
+  "depth": 12.99948,
+  "base": 6.455,
+  "top": 10.355,
+  "ground": [
+   4.536,
+   4.7,
+   4.853
+  ],
+  "doors": [
+   -5.333
+  ],
+  "laundry": [],
+  "clearance": 2.949,
+  "route": 6.155,
+  "rays": 5,
+  "street_distance": 16.874,
+  "windows": 2
+ },
+ {
+  "lot": 85,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 15.99943,
+  "depth": 12.99988,
+  "base": 5.734,
+  "top": 12.984,
+  "ground": [
+   4.36,
+   4.354,
+   4.357
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 3.207,
+  "route": 6.767,
+  "rays": 5,
+  "street_distance": 11.236,
+  "windows": 5
+ },
+ {
+  "lot": 86,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 26.99982,
+  "depth": 37.99931,
+  "base": 31.756,
+  "top": 35.656,
+  "ground": [
+   25.937,
+   25.7,
+   25.332
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.622,
+  "route": 28.355,
+  "rays": 5,
+  "street_distance": 10.483,
+  "windows": 5
+ },
+ {
+  "lot": 89,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 43.00003,
+  "depth": 26.9999,
+  "base": 36.817,
+  "top": 40.717,
+  "ground": [
+   31.916,
+   31.894,
+   32.22
+  ],
+  "doors": [
+   2.15
+  ],
+  "laundry": [],
+  "clearance": 6.51,
+  "route": 1.629,
+  "rays": 5,
+  "street_distance": 14.32,
+  "windows": 19
+ },
+ {
+  "lot": 91,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 16.00012,
+  "depth": 12.99947,
+  "base": 36.33,
+  "top": 43.58,
+  "ground": [
+   36.417,
+   36.423,
+   36.454
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 2.731,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 10.157,
+  "windows": 5
+ },
+ {
+  "lot": 91,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 16.00012,
+  "depth": 12.99947,
+  "base": 36.33,
+  "top": 43.58,
+  "ground": [
+   34.255,
+   34.207,
+   34.177
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 5.01,
+  "route": 1.885,
+  "rays": 5,
+  "street_distance": 15.037,
+  "windows": 5
+ },
+ {
+  "lot": 92,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 11.99915,
+  "depth": 12.99996,
+  "base": 27.607,
+  "top": 31.507,
+  "ground": [
+   26.037,
+   25.554,
+   25.047
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 4.077,
+  "route": 32.329,
+  "rays": 5,
+  "street_distance": 7.547,
+  "windows": 1
+ },
+ {
+  "lot": 93,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 18.0006,
+  "depth": 26.99981,
+  "base": 42.817,
+  "top": 50.067,
+  "ground": [
+   41.207,
+   41.244,
+   41.296
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 11.728,
+  "route": 14.547,
+  "rays": 5,
+  "street_distance": 12.93,
+  "windows": 2
+ },
+ {
+  "lot": 93,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Rei Ramiro",
+  "width": 26.99981,
+  "depth": 18.0006,
+  "base": 42.817,
+  "top": 50.067,
+  "ground": [
+   42.587,
+   41.975,
+   41.274
+  ],
+  "doors": [
+   2.25
+  ],
+  "laundry": [],
+  "clearance": 5.257,
+  "route": 3.756,
+  "rays": 5,
+  "street_distance": 19.539,
+  "windows": 11
+ },
+ {
+  "lot": 93,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Rei Ramiro",
+  "width": 18.0006,
+  "depth": 26.99981,
+  "base": 42.817,
+  "top": 50.067,
+  "ground": [
+   42.851,
+   42.744,
+   42.655
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.793,
+  "route": 5.129,
+  "rays": 3,
+  "street_distance": 16.7,
+  "windows": 1
+ },
+ {
+  "lot": 96,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 29.99972,
+  "depth": 27.00006,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.571
+  ],
+  "laundry": [],
+  "clearance": 3.132,
+  "route": 6.156,
+  "rays": 5,
+  "street_distance": 9.182,
+  "windows": 20
+ },
+ {
+  "lot": 97,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 26.99985,
+  "depth": 25.00064,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.207,
+  "route": 10.305,
+  "rays": 5,
+  "street_distance": 13.681,
+  "windows": 1
+ },
+ {
+  "lot": 99,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 36.00031,
+  "depth": 27.00061,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.25
+  ],
+  "laundry": [],
+  "clearance": 5.86,
+  "route": 4.266,
+  "rays": 5,
+  "street_distance": 7.601,
+  "windows": 15
+ },
+ {
+  "lot": 101,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00002,
+  "depth": 40.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.922,
+   44.914,
+   44.902
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.557,
+  "route": 8.645,
+  "rays": 5,
+  "street_distance": 16.593,
+  "windows": 1
+ },
+ {
+  "lot": 102,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 30.00002,
+  "depth": 26.99967,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   44.87,
+   44.87,
+   44.869
+  ],
+  "doors": [
+   4.286
+  ],
+  "laundry": [],
+  "clearance": 6.108,
+  "route": 4.517,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 20
+ },
+ {
+  "lot": 103,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 26.99915,
+  "depth": 34.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.224,
+  "route": 15.707,
+  "rays": 5,
+  "street_distance": 18.774,
+  "windows": 1
+ },
+ {
+  "lot": 104,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 11.99999,
+  "depth": 13.00041,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 2.783,
+  "route": 1.362,
+  "rays": 5,
+  "street_distance": 9.819,
+  "windows": 5
+ },
+ {
+  "lot": 104,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 13.00041,
+  "depth": 11.99999,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.789,
+  "route": 1.69,
+  "rays": 5,
+  "street_distance": 16.793,
+  "windows": 9
+ },
+ {
+  "lot": 105,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 13.99966,
+  "depth": 13.0001,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   44.982
+  ],
+  "doors": [
+   -4.667
+  ],
+  "laundry": [],
+  "clearance": 4.529,
+  "route": 23.202,
+  "rays": 5,
+  "street_distance": 7.635,
+  "windows": 5
+ },
+ {
+  "lot": 106,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 21.0003,
+  "depth": 13.00019,
+  "base": 44.955,
+  "top": 52.205,
+  "ground": [
+   44.911,
+   44.909,
+   44.908
+  ],
+  "doors": [
+   -4.2
+  ],
+  "laundry": [],
+  "clearance": 7.73,
+  "route": 24.784,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 9
+ },
+ {
+  "lot": 106,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 13.00019,
+  "depth": 21.0003,
+  "base": 44.955,
+  "top": 52.205,
+  "ground": [
+   44.953,
+   44.935,
+   44.915
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.81,
+  "route": 25.166,
+  "rays": 5,
+  "street_distance": 10.669,
+  "windows": 1
+ },
+ {
+  "lot": 108,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 13.99994,
+  "depth": 13.00048,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.667
+  ],
+  "laundry": [],
+  "clearance": 4.579,
+  "route": 3.023,
+  "rays": 5,
+  "street_distance": 7.833,
+  "windows": 5
+ },
+ {
+  "lot": 109,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 13.99994,
+  "depth": 13.00048,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 7.696,
+  "route": 6.752,
+  "rays": 5,
+  "street_distance": 7.81,
+  "windows": 5
+ },
+ {
+  "lot": 112,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 26.99998,
+  "depth": 26.99998,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   6.75
+  ],
+  "laundry": [],
+  "clearance": 4.926,
+  "route": 6.134,
+  "rays": 5,
+  "street_distance": 10.529,
+  "windows": 11
+ },
+ {
+  "lot": 112,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 26.99998,
+  "depth": 26.99998,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.833,
+  "route": 5.371,
+  "rays": 5,
+  "street_distance": 12.914,
+  "windows": 3
+ },
+ {
+  "lot": 113,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 37.00016,
+  "depth": 17.99948,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -8.222
+  ],
+  "laundry": [],
+  "clearance": 6.778,
+  "route": 5.173,
+  "rays": 5,
+  "street_distance": 11.363,
+  "windows": 17
+ },
+ {
+  "lot": 114,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua do Agro",
+  "width": 13.00002,
+  "depth": 16.99947,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 8.509,
+  "route": 7.195,
+  "rays": 5,
+  "street_distance": 12.976,
+  "windows": 2
+ },
+ {
+  "lot": 114,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 16.99947,
+  "depth": 13.00002,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -6.375
+  ],
+  "laundry": [],
+  "clearance": 8.515,
+  "route": 7.036,
+  "rays": 5,
+  "street_distance": 11.073,
+  "windows": 11
+ },
+ {
+  "lot": 115,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 12.99962,
+  "depth": 13.0006,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 5.061,
+  "route": 5.658,
+  "rays": 5,
+  "street_distance": 20.024,
+  "windows": 8
+ },
+ {
+  "lot": 116,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 26.99951,
+  "depth": 25.9994,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 2.959,
+  "route": 15.522,
+  "rays": 3,
+  "street_distance": 20.524,
+  "windows": 2
+ },
+ {
+  "lot": 116,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 25.9994,
+  "depth": 26.99951,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.167
+  ],
+  "laundry": [],
+  "clearance": 4.388,
+  "route": 5.91,
+  "rays": 5,
+  "street_distance": 19.371,
+  "windows": 17
+ },
+ {
+  "lot": 117,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 38.00001,
+  "depth": 26.99955,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.444
+  ],
+  "laundry": [],
+  "clearance": 4.294,
+  "route": 2.664,
+  "rays": 5,
+  "street_distance": 22.516,
+  "windows": 17
+ },
+ {
+  "lot": 118,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 14.00006,
+  "depth": 13.00015,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 7.611,
+  "route": 8.415,
+  "rays": 5,
+  "street_distance": 7.806,
+  "windows": 8
+ },
+ {
+  "lot": 118,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 13.00015,
+  "depth": 14.00006,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.69,
+  "route": 6.616,
+  "rays": 5,
+  "street_distance": 11.232,
+  "windows": 2
+ },
+ {
+  "lot": 119,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 32.00002,
+  "depth": 27.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   13.714
+  ],
+  "laundry": [],
+  "clearance": 5.767,
+  "route": 4.072,
+  "rays": 4,
+  "street_distance": 20.502,
+  "windows": 13
+ },
+ {
+  "lot": 120,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 33.00002,
+  "depth": 27.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   10.313
+  ],
+  "laundry": [],
+  "clearance": 5.009,
+  "route": 7.126,
+  "rays": 5,
+  "street_distance": 17.602,
+  "windows": 15
+ },
+ {
+  "lot": 123,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 23.99993,
+  "depth": 18.00049,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 5.96,
+  "route": 4.363,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 9
+ },
+ {
+  "lot": 123,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 18.00049,
+  "depth": 23.99993,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.507,
+  "route": 6.414,
+  "rays": 5,
+  "street_distance": 10.785,
+  "windows": 3
+ },
+ {
+  "lot": 124,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 31.00002,
+  "depth": 17.99972,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.857
+  ],
+  "laundry": [],
+  "clearance": 3.059,
+  "route": 6.499,
+  "rays": 5,
+  "street_distance": 9.781,
+  "windows": 13
+ },
+ {
+  "lot": 125,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 19.99994,
+  "depth": 13.0003,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 3.059,
+  "route": 6.67,
+  "rays": 5,
+  "street_distance": 9.752,
+  "windows": 11
+ },
+ {
+  "lot": 130,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 11.99997,
+  "depth": 13.00046,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 4.927,
+  "route": 5.467,
+  "rays": 5,
+  "street_distance": 18.097,
+  "windows": 5
+ },
+ {
+  "lot": 131,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 12.00051,
+  "depth": 12.99971,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 9.017,
+  "route": 11.465,
+  "rays": 5,
+  "street_distance": 9.164,
+  "windows": 5
+ },
+ {
+  "lot": 132,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 14.00091,
+  "depth": 12.99971,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.667
+  ],
+  "laundry": [
+   [
+    4.667,
+    52.57
+   ]
+  ],
+  "clearance": 2.677,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 9.718,
+  "windows": 8
+ },
+ {
+  "lot": 134,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 28.00017,
+  "depth": 26.99928,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   44.927,
+   44.706
+  ],
+  "doors": [
+   -2.333
+  ],
+  "laundry": [],
+  "clearance": 2.645,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 11
+ },
+ {
+  "lot": 135,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 37.99999,
+  "depth": 26.99921,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.623,
+   44.773,
+   44.881
+  ],
+  "doors": [
+   -16.889
+  ],
+  "laundry": [],
+  "clearance": 6.167,
+  "route": 2.026,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 17
+ },
+ {
+  "lot": 136,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00017,
+  "depth": 33.9998,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.941,
+   44.947,
+   44.951
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.113,
+  "route": 4.188,
+  "rays": 5,
+  "street_distance": 8.255,
+  "windows": 1
+ },
+ {
+  "lot": 137,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00046,
+  "depth": 27.99948,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.984,
+   44.967,
+   44.953
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.387,
+  "route": 6.14,
+  "rays": 5,
+  "street_distance": 12.754,
+  "windows": 1
+ },
+ {
+  "lot": 138,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 32.00016,
+  "depth": 27.0008,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   9.143
+  ],
+  "laundry": [],
+  "clearance": 4.38,
+  "route": 2.903,
+  "rays": 5,
+  "street_distance": 7.848,
+  "windows": 13
+ },
+ {
+  "lot": 139,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 27.99933,
+  "depth": 26.99985,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -7.0
+  ],
+  "laundry": [],
+  "clearance": 5.32,
+  "route": 5.546,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 11
+ },
+ {
+  "lot": 141,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 38.00035,
+  "depth": 27.00075,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.445
+  ],
+  "laundry": [],
+  "clearance": 2.832,
+  "route": 1.312,
+  "rays": 5,
+  "street_distance": 9.897,
+  "windows": 17
+ },
+ {
+  "lot": 142,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 18.00036,
+  "depth": 27.99978,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.829,
+  "route": 12.864,
+  "rays": 4,
+  "street_distance": 11.973,
+  "windows": 2
+ },
+ {
+  "lot": 142,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 27.99978,
+  "depth": 18.00036,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   7.0
+  ],
+  "laundry": [],
+  "clearance": 6.786,
+  "route": 5.156,
+  "rays": 3,
+  "street_distance": 15.267,
+  "windows": 17
+ },
+ {
+  "lot": 143,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 13.00051,
+  "depth": 17.99959,
+  "base": 44.783,
+  "top": 52.033,
+  "ground": [
+   44.549,
+   44.407,
+   44.255
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.98,
+  "route": 3.089,
+  "rays": 5,
+  "street_distance": 9.092,
+  "windows": 1
+ },
+ {
+  "lot": 144,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 13.00001,
+  "depth": 21.00056,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.195,
+  "route": 4.27,
+  "rays": 5,
+  "street_distance": 9.246,
+  "windows": 1
+ },
+ {
+  "lot": 145,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 13.00053,
+  "depth": 19.9998,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.192,
+  "route": 5.687,
+  "rays": 5,
+  "street_distance": 8.808,
+  "windows": 5
+ },
+ {
+  "lot": 146,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 27.00067,
+  "depth": 35.00027,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.72,
+  "route": 8.026,
+  "rays": 3,
+  "street_distance": 13.586,
+  "windows": 1
+ },
+ {
+  "lot": 146,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 35.00027,
+  "depth": 27.00067,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.845,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -15.313
+  ],
+  "laundry": [],
+  "clearance": 3.922,
+  "route": 4.577,
+  "rays": 4,
+  "street_distance": 16.773,
+  "windows": 15
+ },
+ {
+  "lot": 148,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 12.99991,
+  "depth": 11.99923,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.464,
+  "route": 5.707,
+  "rays": 5,
+  "street_distance": 11.138,
+  "windows": 1
+ },
+ {
+  "lot": 148,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 11.99923,
+  "depth": 12.99991,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 3.8,
+  "route": 5.565,
+  "rays": 5,
+  "street_distance": 10.872,
+  "windows": 3
+ },
+ {
+  "lot": 149,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 11.99967,
+  "depth": 13.00005,
+  "base": 44.581,
+  "top": 55.181,
+  "ground": [
+   44.135,
+   44.116,
+   44.094
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 2.71,
+  "route": 1.364,
+  "rays": 5,
+  "street_distance": 7.615,
+  "windows": 5
+ },
+ {
+  "lot": 149,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 13.00005,
+  "depth": 11.99967,
+  "base": 44.581,
+  "top": 55.181,
+  "ground": [
+   44.132,
+   44.326,
+   44.505
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.991,
+  "route": 4.389,
+  "rays": 5,
+  "street_distance": 17.368,
+  "windows": 2
+ },
+ {
+  "lot": 152,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 27.00042,
+  "depth": 30.00048,
+  "base": 33.127,
+  "top": 37.027,
+  "ground": [
+   28.579,
+   28.46,
+   28.419
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.535,
+  "route": 9.504,
+  "rays": 5,
+  "street_distance": 9.321,
+  "windows": 6
+ },
+ {
+  "lot": 153,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 26.00057,
+  "depth": 26.99964,
+  "base": 31.018,
+  "top": 34.918,
+  "ground": [
+   27.521,
+   27.047,
+   26.497
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [],
+  "clearance": 7.041,
+  "route": 4.947,
+  "rays": 5,
+  "street_distance": 8.005,
+  "windows": 11
+ },
+ {
+  "lot": 153,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Rocha Leão",
+  "width": 26.99964,
+  "depth": 26.00057,
+  "base": 31.018,
+  "top": 34.918,
+  "ground": [
+   26.574,
+   27.977,
+   29.385
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.001,
+  "route": 8.35,
+  "rays": 5,
+  "street_distance": 12.567,
+  "windows": 3
+ },
+ {
+  "lot": 156,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 32.00005,
+  "depth": 27.0003,
+  "base": 38.689,
+  "top": 42.589,
+  "ground": [
+   38.788,
+   38.685,
+   38.617
+  ],
+  "doors": [
+   -4.571
+  ],
+  "laundry": [],
+  "clearance": 7.874,
+  "route": 6.305,
+  "rays": 5,
+  "street_distance": 10.148,
+  "windows": 6
+ },
+ {
+  "lot": 157,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Rocha Leão",
+  "width": 29.00053,
+  "depth": 18.00017,
+  "base": 37.753,
+  "top": 45.003,
+  "ground": [
+   33.743,
+   34.591,
+   35.425
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 2.691,
+  "route": 1.327,
+  "rays": 5,
+  "street_distance": 7.542,
+  "windows": 17
+ },
+ {
+  "lot": 157,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 29.00053,
+  "depth": 18.00017,
+  "base": 37.753,
+  "top": 45.003,
+  "ground": [
+   37.825,
+   37.089,
+   36.337
+  ],
+  "doors": [
+   -4.143
+  ],
+  "laundry": [],
+  "clearance": 5.327,
+  "route": 1.641,
+  "rays": 5,
+  "street_distance": 16.396,
+  "windows": 13
+ },
+ {
+  "lot": 158,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 18.99973,
+  "depth": 12.99952,
+  "base": 38.751,
+  "top": 46.001,
+  "ground": [
+   38.536,
+   38.69,
+   38.848
+  ],
+  "doors": [
+   2.375
+  ],
+  "laundry": [
+   [
+    -7.125,
+    42.971
+   ]
+  ],
+  "clearance": 8.043,
+  "route": 6.854,
+  "rays": 5,
+  "street_distance": 10.55,
+  "windows": 7
+ },
+ {
+  "lot": 161,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 36.00054,
+  "depth": 27.00021,
+  "base": 7.122,
+  "top": 14.372,
+  "ground": [
+   4.289,
+   4.299,
+   4.293
+  ],
+  "doors": [
+   -11.25
+  ],
+  "laundry": [],
+  "clearance": 5.558,
+  "route": 7.19,
+  "rays": 5,
+  "street_distance": 11.656,
+  "windows": 16
+ },
+ {
+  "lot": 162,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 40.99939,
+  "depth": 26.99951,
+  "base": 7.106,
+  "top": 14.356,
+  "ground": [
+   4.29,
+   4.272,
+   4.285
+  ],
+  "doors": [
+   -18.222
+  ],
+  "laundry": [],
+  "clearance": 5.561,
+  "route": 7.348,
+  "rays": 5,
+  "street_distance": 11.827,
+  "windows": 18
+ },
+ {
+  "lot": 163,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 24.00055,
+  "depth": 27.00068,
+  "base": 7.03,
+  "top": 14.28,
+  "ground": [
+   4.281,
+   4.268,
+   4.259
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 4.836,
+  "route": 8.328,
+  "rays": 5,
+  "street_distance": 11.913,
+  "windows": 10
+ },
+ {
+  "lot": 164,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 41.00029,
+  "depth": 27.00011,
+  "base": 6.984,
+  "top": 14.234,
+  "ground": [
+   4.257,
+   4.293,
+   4.26
+  ],
+  "doors": [
+   -2.05
+  ],
+  "laundry": [],
+  "clearance": 4.837,
+  "route": 7.374,
+  "rays": 5,
+  "street_distance": 11.78,
+  "windows": 20
+ },
+ {
+  "lot": 165,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 26.00092,
+  "depth": 27.00012,
+  "base": 6.858,
+  "top": 14.108,
+  "ground": [
+   4.25,
+   4.232,
+   4.22
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [],
+  "clearance": 5.226,
+  "route": 20.221,
+  "rays": 5,
+  "street_distance": 11.678,
+  "windows": 11
+ },
+ {
+  "lot": 166,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 41.00047,
+  "depth": 26.9997,
+  "base": 7.089,
+  "top": 14.339,
+  "ground": [
+   4.219,
+   4.231,
+   4.305
+  ],
+  "doors": [
+   6.15
+  ],
+  "laundry": [],
+  "clearance": 5.226,
+  "route": 1.752,
+  "rays": 5,
+  "street_distance": 11.459,
+  "windows": 20
+ },
+ {
+  "lot": 167,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 37.00011,
+  "depth": 27.00057,
+  "base": 7.809,
+  "top": 11.709,
+  "ground": [
+   4.34,
+   4.377,
+   4.404
+  ],
+  "doors": [
+   4.111
+  ],
+  "laundry": [],
+  "clearance": 3.518,
+  "route": 6.016,
+  "rays": 5,
+  "street_distance": 10.989,
+  "windows": 17
+ },
+ {
+  "lot": 168,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 36.00004,
+  "depth": 26.99997,
+  "base": 15.133,
+  "top": 19.033,
+  "ground": [
+   12.611,
+   13.926,
+   15.255
+  ],
+  "doors": [
+   15.75
+  ],
+  "laundry": [],
+  "clearance": 5.721,
+  "route": 17.101,
+  "rays": 5,
+  "street_distance": 7.625,
+  "windows": 7
+ },
+ {
+  "lot": 169,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 29.99953,
+  "depth": 26.99952,
+  "base": 21.293,
+  "top": 25.193,
+  "ground": [
+   20.789,
+   21.099,
+   21.417
+  ],
+  "doors": [
+   -8.571
+  ],
+  "laundry": [],
+  "clearance": 4.984,
+  "route": 4.693,
+  "rays": 5,
+  "street_distance": 7.99,
+  "windows": 6
+ },
+ {
+  "lot": 171,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 25.99921,
+  "depth": 17.9994,
+  "base": 6.887,
+  "top": 14.137,
+  "ground": [
+   7.028,
+   6.777,
+   6.55
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [],
+  "clearance": 2.95,
+  "route": 1.449,
+  "rays": 3,
+  "street_distance": 20.394,
+  "windows": 11
+ },
+ {
+  "lot": 173,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 26.99993,
+  "depth": 18.00055,
+  "base": 23.228,
+  "top": 30.478,
+  "ground": [
+   22.614,
+   23.01,
+   23.347
+  ],
+  "doors": [
+   11.25
+  ],
+  "laundry": [],
+  "clearance": 4.761,
+  "route": 3.672,
+  "rays": 5,
+  "street_distance": 7.83,
+  "windows": 11
+ },
+ {
+  "lot": 174,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 12.99935,
+  "depth": 12.00043,
+  "base": 5.517,
+  "top": 12.767,
+  "ground": [
+   4.442,
+   4.397,
+   4.364
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 12.0,
+  "route": 13.215,
+  "rays": 5,
+  "street_distance": 16.505,
+  "windows": 1
+ },
+ {
+  "lot": 175,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 11.99924,
+  "depth": 12.99961,
+  "base": 6.101,
+  "top": 13.351,
+  "ground": [
+   4.455,
+   4.444,
+   4.432
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 2.639,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 10.376,
+  "windows": 3
+ },
+ {
+  "lot": 175,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 11.99924,
+  "depth": 12.99961,
+  "base": 6.101,
+  "top": 13.351,
+  "ground": [
+   6.186,
+   6.218,
+   6.251
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 4.804,
+  "route": 1.6,
+  "rays": 5,
+  "street_distance": 9.104,
+  "windows": 3
+ },
+ {
+  "lot": 176,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 19.99956,
+  "depth": 13.00054,
+  "base": 10.928,
+  "top": 18.178,
+  "ground": [
+   9.663,
+   10.361,
+   11.06
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [],
+  "clearance": 7.477,
+  "route": 3.254,
+  "rays": 5,
+  "street_distance": 7.594,
+  "windows": 7
+ },
+ {
+  "lot": 177,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 21.00038,
+  "depth": 12.99999,
+  "base": 17.175,
+  "top": 24.425,
+  "ground": [
+   15.745,
+   16.514,
+   17.288
+  ],
+  "doors": [
+   8.4
+  ],
+  "laundry": [],
+  "clearance": 5.721,
+  "route": 24.495,
+  "rays": 5,
+  "street_distance": 7.646,
+  "windows": 9
+ },
+ {
+  "lot": 178,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 19.99949,
+  "depth": 25.99931,
+  "base": 6.891,
+  "top": 14.141,
+  "ground": [
+   4.234,
+   4.232,
+   4.22
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.885,
+  "route": 20.61,
+  "rays": 5,
+  "street_distance": 10.51,
+  "windows": 1
+ },
+ {
+  "lot": 180,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 29.00069,
+  "depth": 19.99986,
+  "base": 20.314,
+  "top": 24.214,
+  "ground": [
+   20.46,
+   20.142,
+   19.835
+  ],
+  "doors": [
+   8.286
+  ],
+  "laundry": [],
+  "clearance": 3.037,
+  "route": 4.187,
+  "rays": 5,
+  "street_distance": 7.427,
+  "windows": 6
+ },
+ {
+  "lot": 181,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 22.00059,
+  "depth": 19.99961,
+  "base": 18.865,
+  "top": 22.765,
+  "ground": [
+   19.037,
+   18.922,
+   18.621
+  ],
+  "doors": [
+   -4.4
+  ],
+  "laundry": [],
+  "clearance": 4.026,
+  "route": 21.388,
+  "rays": 5,
+  "street_distance": 7.303,
+  "windows": 4
+ },
+ {
+  "lot": 182,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 29.00027,
+  "depth": 20.00037,
+  "base": 18.362,
+  "top": 22.262,
+  "ground": [
+   18.506,
+   18.139,
+   17.769
+  ],
+  "doors": [
+   -12.429
+  ],
+  "laundry": [],
+  "clearance": 4.027,
+  "route": 4.947,
+  "rays": 5,
+  "street_distance": 7.955,
+  "windows": 6
+ },
+ {
+  "lot": 183,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 32.99957,
+  "depth": 20.00037,
+  "base": 17.498,
+  "top": 21.398,
+  "ground": [
+   17.646,
+   17.276,
+   16.947
+  ],
+  "doors": [
+   14.437
+  ],
+  "laundry": [],
+  "clearance": 4.217,
+  "route": 4.68,
+  "rays": 5,
+  "street_distance": 7.994,
+  "windows": 7
+ },
+ {
+  "lot": 184,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 26.99932,
+  "depth": 19.99998,
+  "base": 16.669,
+  "top": 20.569,
+  "ground": [
+   16.816,
+   16.357,
+   15.97
+  ],
+  "doors": [
+   6.75
+  ],
+  "laundry": [],
+  "clearance": 6.181,
+  "route": 5.62,
+  "rays": 5,
+  "street_distance": 9.433,
+  "windows": 5
+ },
+ {
+  "lot": 186,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 34.00028,
+  "depth": 19.9999,
+  "base": 12.839,
+  "top": 16.739,
+  "ground": [
+   12.983,
+   11.82,
+   10.685
+  ],
+  "doors": [
+   -14.875
+  ],
+  "laundry": [],
+  "clearance": 3.509,
+  "route": 1.908,
+  "rays": 5,
+  "street_distance": 7.573,
+  "windows": 7
+ },
+ {
+  "lot": 187,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 21.9996,
+  "depth": 20.00073,
+  "base": 7.745,
+  "top": 14.995,
+  "ground": [
+   4.592,
+   4.54,
+   4.51
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 2.626,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 11.098,
+  "windows": 14
+ },
+ {
+  "lot": 187,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 21.9996,
+  "depth": 20.00073,
+  "base": 7.745,
+  "top": 14.995,
+  "ground": [
+   7.388,
+   7.621,
+   7.912
+  ],
+  "doors": [
+   4.4
+  ],
+  "laundry": [],
+  "clearance": 5.791,
+  "route": 5.097,
+  "rays": 5,
+  "street_distance": 11.7,
+  "windows": 9
+ },
+ {
+  "lot": 188,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 31.9999,
+  "depth": 19.99968,
+  "base": 6.249,
+  "top": 13.499,
+  "ground": [
+   4.251,
+   4.23,
+   4.246
+  ],
+  "doors": [
+   13.714
+  ],
+  "laundry": [
+   [
+    -9.143,
+    10.469
+   ]
+  ],
+  "clearance": 4.746,
+  "route": 1.376,
+  "rays": 5,
+  "street_distance": 11.471,
+  "windows": 13
+ },
+ {
+  "lot": 189,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 22.00004,
+  "depth": 20.00068,
+  "base": 6.218,
+  "top": 13.468,
+  "ground": [
+   4.254,
+   4.271,
+   4.289
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 4.78,
+  "route": 4.536,
+  "rays": 5,
+  "street_distance": 11.594,
+  "windows": 9
+ },
+ {
+  "lot": 191,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 24.99968,
+  "depth": 19.99977,
+  "base": 6.349,
+  "top": 13.599,
+  "ground": [
+   4.285,
+   4.309,
+   4.294
+  ],
+  "doors": [
+   10.417
+  ],
+  "laundry": [],
+  "clearance": 2.801,
+  "route": 1.424,
+  "rays": 5,
+  "street_distance": 11.26,
+  "windows": 11
+ },
+ {
+  "lot": 192,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 26.99976,
+  "depth": 19.99985,
+  "base": 6.422,
+  "top": 13.672,
+  "ground": [
+   4.277,
+   4.307,
+   4.337
+  ],
+  "doors": [
+   -11.25
+  ],
+  "laundry": [
+   [
+    -6.75,
+    10.642
+   ]
+  ],
+  "clearance": 4.188,
+  "route": 7.094,
+  "rays": 5,
+  "street_distance": 11.544,
+  "windows": 11
+ },
+ {
+  "lot": 193,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 31.99986,
+  "depth": 19.99945,
+  "base": 6.428,
+  "top": 13.678,
+  "ground": [
+   4.345,
+   4.334,
+   4.319
+  ],
+  "doors": [
+   4.571
+  ],
+  "laundry": [],
+  "clearance": 4.188,
+  "route": 8.44,
+  "rays": 5,
+  "street_distance": 11.82,
+  "windows": 13
+ },
+ {
+  "lot": 194,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 19.9994,
+  "depth": 14.00079,
+  "base": 21.127,
+  "top": 28.377,
+  "ground": [
+   21.263,
+   20.956,
+   20.701
+  ],
+  "doors": [
+   2.5
+  ],
+  "laundry": [],
+  "clearance": 7.021,
+  "route": 12.644,
+  "rays": 5,
+  "street_distance": 7.198,
+  "windows": 7
+ },
+ {
+  "lot": 195,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 17.00077,
+  "depth": 11.00037,
+  "base": 19.596,
+  "top": 26.846,
+  "ground": [
+   19.748,
+   19.536,
+   19.25
+  ],
+  "doors": [
+   6.375
+  ],
+  "laundry": [
+   [
+    2.125,
+    23.816
+   ]
+  ],
+  "clearance": 3.037,
+  "route": 22.334,
+  "rays": 5,
+  "street_distance": 7.603,
+  "windows": 7
+ },
+ {
+  "lot": 196,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 13.99902,
+  "depth": 10.99993,
+  "base": 10.222,
+  "top": 17.472,
+  "ground": [
+   10.365,
+   9.92,
+   9.473
+  ],
+  "doors": [
+   -4.666
+  ],
+  "laundry": [],
+  "clearance": 3.995,
+  "route": 25.552,
+  "rays": 5,
+  "street_distance": 7.537,
+  "windows": 5
+ },
+ {
+  "lot": 197,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 12.00025,
+  "depth": 10.99983,
+  "base": 6.401,
+  "top": 13.651,
+  "ground": [
+   6.315,
+   6.437,
+   6.557
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 3.781,
+  "route": 1.308,
+  "rays": 5,
+  "street_distance": 10.437,
+  "windows": 3
+ },
+ {
+  "lot": 198,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00007,
+  "depth": 36.99972,
+  "base": 32.73,
+  "top": 36.63,
+  "ground": [
+   26.593,
+   26.551,
+   26.574
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.155,
+  "route": 5.579,
+  "rays": 5,
+  "street_distance": 10.093,
+  "windows": 4
+ },
+ {
+  "lot": 199,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 22.00004,
+  "depth": 20.00002,
+  "base": 36.29,
+  "top": 43.54,
+  "ground": [
+   36.39,
+   36.391,
+   36.378
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 4.471,
+  "route": 6.426,
+  "rays": 5,
+  "street_distance": 9.473,
+  "windows": 9
+ },
+ {
+  "lot": 203,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 23.00037,
+  "depth": 19.99988,
+  "base": 36.943,
+  "top": 44.193,
+  "ground": [
+   37.044,
+   36.812,
+   36.603
+  ],
+  "doors": [
+   4.6
+  ],
+  "laundry": [
+   [
+    4.6,
+    40.393
+   ]
+  ],
+  "clearance": 4.503,
+  "route": 5.553,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 9
+ },
+ {
+  "lot": 204,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 33.00095,
+  "depth": 19.99988,
+  "base": 36.412,
+  "top": 40.312,
+  "ground": [
+   36.52,
+   36.325,
+   36.224
+  ],
+  "doors": [
+   2.063
+  ],
+  "laundry": [],
+  "clearance": 4.502,
+  "route": 5.822,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 7
+ },
+ {
+  "lot": 204,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 33.00095,
+  "depth": 19.99988,
+  "base": 36.412,
+  "top": 40.312,
+  "ground": [
+   32.919,
+   33.056,
+   33.243
+  ],
+  "doors": [
+   -6.188
+  ],
+  "laundry": [],
+  "clearance": 4.258,
+  "route": 3.002,
+  "rays": 5,
+  "street_distance": 15.3,
+  "windows": 15
+ },
+ {
+  "lot": 205,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 29.00024,
+  "depth": 20.00019,
+  "base": 31.076,
+  "top": 34.976,
+  "ground": [
+   28.579,
+   27.198,
+   26.042
+  ],
+  "doors": [
+   -12.429
+  ],
+  "laundry": [],
+  "clearance": 5.193,
+  "route": 1.461,
+  "rays": 5,
+  "street_distance": 6.885,
+  "windows": 13
+ },
+ {
+  "lot": 206,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 25.00108,
+  "depth": 19.99989,
+  "base": 27.664,
+  "top": 34.914,
+  "ground": [
+   23.908,
+   24.378,
+   24.742
+  ],
+  "doors": [
+   -2.083
+  ],
+  "laundry": [],
+  "clearance": 6.796,
+  "route": 2.892,
+  "rays": 5,
+  "street_distance": 8.547,
+  "windows": 16
+ },
+ {
+  "lot": 206,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 19.99989,
+  "depth": 25.00108,
+  "base": 27.664,
+  "top": 34.914,
+  "ground": [
+   26.274,
+   25.14,
+   24.004
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.787,
+  "route": 4.159,
+  "rays": 5,
+  "street_distance": 10.66,
+  "windows": 2
+ },
+ {
+  "lot": 207,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 23.99972,
+  "depth": 20.00029,
+  "base": 28.905,
+  "top": 36.155,
+  "ground": [
+   24.989,
+   25.316,
+   25.617
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 6.55,
+  "route": 4.389,
+  "rays": 5,
+  "street_distance": 7.988,
+  "windows": 14
+ },
+ {
+  "lot": 208,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 25.99952,
+  "depth": 13.99945,
+  "base": 32.956,
+  "top": 40.206,
+  "ground": [
+   30.635,
+   29.817,
+   29.12
+  ],
+  "doors": [
+   6.5
+  ],
+  "laundry": [],
+  "clearance": 4.494,
+  "route": 3.106,
+  "rays": 5,
+  "street_distance": 7.395,
+  "windows": 14
+ },
+ {
+  "lot": 209,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 15.00019,
+  "depth": 11.00045,
+  "base": 36.148,
+  "top": 43.398,
+  "ground": [
+   34.477,
+   34.012,
+   33.543
+  ],
+  "doors": [
+   -5.0
+  ],
+  "laundry": [],
+  "clearance": 4.863,
+  "route": 3.272,
+  "rays": 5,
+  "street_distance": 7.595,
+  "windows": 5
+ },
+ {
+  "lot": 209,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 15.00019,
+  "depth": 11.00045,
+  "base": 36.148,
+  "top": 43.398,
+  "ground": [
+   35.336,
+   35.783,
+   36.229
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 3.776,
+  "route": 4.869,
+  "rays": 5,
+  "street_distance": 12.913,
+  "windows": 5
+ },
+ {
+  "lot": 211,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 22.00045,
+  "depth": 13.99992,
+  "base": 41.719,
+  "top": 48.969,
+  "ground": [
+   41.775,
+   41.775,
+   41.772
+  ],
+  "doors": [
+   -4.4
+  ],
+  "laundry": [],
+  "clearance": 5.21,
+  "route": 13.339,
+  "rays": 5,
+  "street_distance": 7.399,
+  "windows": 9
+ },
+ {
+  "lot": 211,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 22.00045,
+  "depth": 13.99992,
+  "base": 41.719,
+  "top": 48.969,
+  "ground": [
+   40.694,
+   40.673,
+   40.649
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 3.775,
+  "route": 3.436,
+  "rays": 5,
+  "street_distance": 14.156,
+  "windows": 9
+ },
+ {
+  "lot": 212,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 31.00071,
+  "depth": 13.99982,
+  "base": 41.514,
+  "top": 48.764,
+  "ground": [
+   40.555,
+   40.482,
+   40.421
+  ],
+  "doors": [
+   -4.429
+  ],
+  "laundry": [],
+  "clearance": 5.36,
+  "route": 5.716,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 13
+ },
+ {
+  "lot": 212,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 31.00071,
+  "depth": 13.99982,
+  "base": 41.514,
+  "top": 48.764,
+  "ground": [
+   41.532,
+   41.549,
+   41.563
+  ],
+  "doors": [
+   -8.857
+  ],
+  "laundry": [],
+  "clearance": 3.617,
+  "route": 5.545,
+  "rays": 5,
+  "street_distance": 12.159,
+  "windows": 13
+ },
+ {
+  "lot": 220,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 25.99916,
+  "depth": 19.99951,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   6.5
+  ],
+  "laundry": [],
+  "clearance": 6.561,
+  "route": 2.702,
+  "rays": 5,
+  "street_distance": 16.422,
+  "windows": 5
+ },
+ {
+  "lot": 226,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Bonjardim",
+  "width": 34.99994,
+  "depth": 20.00015,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -6.562
+  ],
+  "laundry": [],
+  "clearance": 4.136,
+  "route": 2.629,
+  "rays": 5,
+  "street_distance": 7.287,
+  "windows": 7
+ },
+ {
+  "lot": 226,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Passos Manuel",
+  "width": 34.99994,
+  "depth": 20.00015,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -15.312
+  ],
+  "laundry": [],
+  "clearance": 6.408,
+  "route": 4.713,
+  "rays": 5,
+  "street_distance": 10.587,
+  "windows": 7
+ },
+ {
+  "lot": 234,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Taipas",
+  "width": 19.99978,
+  "depth": 31.00041,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.294,
+  "route": 2.697,
+  "rays": 4,
+  "street_distance": 20.259,
+  "windows": 1
+ },
+ {
+  "lot": 235,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Taipas",
+  "width": 28.00034,
+  "depth": 19.99998,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -7.0
+  ],
+  "laundry": [],
+  "clearance": 4.036,
+  "route": 2.748,
+  "rays": 5,
+  "street_distance": 8.008,
+  "windows": 5
+ },
+ {
+  "lot": 238,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 19.99957,
+  "depth": 20.00056,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   2.5
+  ],
+  "laundry": [],
+  "clearance": 4.551,
+  "route": 6.074,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 7
+ },
+ {
+  "lot": 240,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 21.99974,
+  "depth": 20.00041,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -8.8
+  ],
+  "laundry": [
+   [
+    4.4,
+    49.22
+   ]
+  ],
+  "clearance": 2.813,
+  "route": 1.42,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 9
+ },
+ {
+  "lot": 242,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 11.00047,
+  "depth": 16.00045,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.63,
+  "route": 1.689,
+  "rays": 5,
+  "street_distance": 9.245,
+  "windows": 4
+ },
+ {
+  "lot": 243,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Taipas",
+  "width": 20.0007,
+  "depth": 28.00054,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.139,
+  "route": 5.116,
+  "rays": 5,
+  "street_distance": 14.2,
+  "windows": 6
+ },
+ {
+  "lot": 243,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua das Taipas",
+  "width": 28.00054,
+  "depth": 20.0007,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   2.333
+  ],
+  "laundry": [],
+  "clearance": 4.006,
+  "route": 2.766,
+  "rays": 3,
+  "street_distance": 15.501,
+  "windows": 11
+ },
+ {
+  "lot": 244,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 21.00025,
+  "depth": 13.99921,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.4
+  ],
+  "laundry": [
+   [
+    4.2,
+    49.22
+   ]
+  ],
+  "clearance": 6.74,
+  "route": 5.24,
+  "rays": 5,
+  "street_distance": 9.819,
+  "windows": 9
+ },
+ {
+  "lot": 244,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Taipas",
+  "width": 13.99921,
+  "depth": 21.00025,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.006,
+  "route": 6.341,
+  "rays": 5,
+  "street_distance": 10.438,
+  "windows": 6
+ },
+ {
+  "lot": 245,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 19.99927,
+  "depth": 34.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   43.992,
+   43.769,
+   43.568
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 8.776,
+  "route": 10.651,
+  "rays": 5,
+  "street_distance": 17.079,
+  "windows": 1
+ },
+ {
+  "lot": 246,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 20.00026,
+  "depth": 20.00026,
+  "base": 44.256,
+  "top": 51.506,
+  "ground": [
+   43.025,
+   43.004,
+   42.978
+  ],
+  "doors": [
+   2.5
+  ],
+  "laundry": [],
+  "clearance": 4.92,
+  "route": 4.088,
+  "rays": 5,
+  "street_distance": 7.296,
+  "windows": 7
+ },
+ {
+  "lot": 247,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 29.00048,
+  "depth": 20.00006,
+  "base": 44.111,
+  "top": 51.361,
+  "ground": [
+   42.96,
+   42.901,
+   42.818
+  ],
+  "doors": [
+   -4.143
+  ],
+  "laundry": [],
+  "clearance": 4.5,
+  "route": 1.721,
+  "rays": 5,
+  "street_distance": 7.559,
+  "windows": 13
+ },
+ {
+  "lot": 248,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 20.99984,
+  "depth": 20.00014,
+  "base": 44.643,
+  "top": 51.893,
+  "ground": [
+   44.59,
+   44.625,
+   44.665
+  ],
+  "doors": [
+   8.4
+  ],
+  "laundry": [],
+  "clearance": 3.932,
+  "route": 3.112,
+  "rays": 5,
+  "street_distance": 19.682,
+  "windows": 9
+ },
+ {
+  "lot": 251,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 31.99984,
+  "depth": 20.00053,
+  "base": 44.126,
+  "top": 48.026,
+  "ground": [
+   43.387,
+   43.483,
+   43.567
+  ],
+  "doors": [
+   13.714
+  ],
+  "laundry": [],
+  "clearance": 2.904,
+  "route": 1.477,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 6
+ },
+ {
+  "lot": 252,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 19.99987,
+  "depth": 19.99958,
+  "base": 44.899,
+  "top": 48.799,
+  "ground": [
+   44.56,
+   44.745,
+   44.894
+  ],
+  "doors": [
+   -7.5
+  ],
+  "laundry": [],
+  "clearance": 7.249,
+  "route": 13.462,
+  "rays": 5,
+  "street_distance": 7.489,
+  "windows": 3
+ },
+ {
+  "lot": 252,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 19.99958,
+  "depth": 19.99987,
+  "base": 44.899,
+  "top": 48.799,
+  "ground": [
+   44.905,
+   44.88,
+   44.846
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.67,
+  "route": 10.867,
+  "rays": 5,
+  "street_distance": 14.422,
+  "windows": 3
+ },
+ {
+  "lot": 254,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 33.00003,
+  "depth": 20.00019,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.976,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   10.313
+  ],
+  "laundry": [],
+  "clearance": 3.043,
+  "route": 1.405,
+  "rays": 5,
+  "street_distance": 9.681,
+  "windows": 15
+ },
+ {
+  "lot": 255,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 10.99945,
+  "depth": 19.00042,
+  "base": 43.87,
+  "top": 54.47,
+  "ground": [
+   42.816,
+   42.787,
+   42.757
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.193,
+  "route": 2.807,
+  "rays": 5,
+  "street_distance": 8.578,
+  "windows": 2
+ },
+ {
+  "lot": 256,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Miragaia",
+  "width": 14.9998,
+  "depth": 10.99953,
+  "base": 38.871,
+  "top": 46.121,
+  "ground": [
+   38.193,
+   38.533,
+   38.862
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 5.348,
+  "route": 3.711,
+  "rays": 5,
+  "street_distance": 7.163,
+  "windows": 5
+ },
+ {
+  "lot": 256,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 10.99953,
+  "depth": 14.9998,
+  "base": 38.871,
+  "top": 46.121,
+  "ground": [
+   37.903,
+   38.007,
+   38.106
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.876,
+  "route": 5.22,
+  "rays": 5,
+  "street_distance": 11.986,
+  "windows": 1
+ },
+ {
+  "lot": 258,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00018,
+  "depth": 31.00034,
+  "base": 28.8,
+  "top": 32.7,
+  "ground": [
+   23.346,
+   23.283,
+   23.184
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.551,
+  "route": 17.028,
+  "rays": 5,
+  "street_distance": 19.559,
+  "windows": 5
+ },
+ {
+  "lot": 259,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 25.00003,
+  "depth": 20.00027,
+  "base": 24.635,
+  "top": 28.535,
+  "ground": [
+   20.963,
+   20.815,
+   20.569
+  ],
+  "doors": [
+   -6.25
+  ],
+  "laundry": [],
+  "clearance": 6.465,
+  "route": 4.871,
+  "rays": 5,
+  "street_distance": 7.999,
+  "windows": 11
+ },
+ {
+  "lot": 259,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 20.00027,
+  "depth": 25.00003,
+  "base": 24.635,
+  "top": 28.535,
+  "ground": [
+   20.725,
+   22.158,
+   23.55
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.147,
+  "route": 18.521,
+  "rays": 5,
+  "street_distance": 15.848,
+  "windows": 1
+ },
+ {
+  "lot": 263,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 19.99919,
+  "depth": 13.99978,
+  "base": 32.162,
+  "top": 36.062,
+  "ground": [
+   28.474,
+   29.16,
+   29.844
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [],
+  "clearance": 3.294,
+  "route": 24.234,
+  "rays": 5,
+  "street_distance": 7.68,
+  "windows": 5
+ },
+ {
+  "lot": 263,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 19.99919,
+  "depth": 13.99978,
+  "base": 32.162,
+  "top": 36.062,
+  "ground": [
+   32.264,
+   31.653,
+   31.05
+  ],
+  "doors": [
+   -7.5
+  ],
+  "laundry": [],
+  "clearance": 3.379,
+  "route": 12.816,
+  "rays": 5,
+  "street_distance": 19.355,
+  "windows": 3
+ },
+ {
+  "lot": 264,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 18.99909,
+  "depth": 11.00045,
+  "base": 33.202,
+  "top": 37.102,
+  "ground": [
+   30.14,
+   30.787,
+   31.437
+  ],
+  "doors": [
+   7.125
+  ],
+  "laundry": [],
+  "clearance": 3.437,
+  "route": 4.185,
+  "rays": 5,
+  "street_distance": 7.821,
+  "windows": 3
+ },
+ {
+  "lot": 264,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 18.99909,
+  "depth": 11.00045,
+  "base": 33.202,
+  "top": 37.102,
+  "ground": [
+   33.297,
+   32.684,
+   32.079
+  ],
+  "doors": [
+   -7.125
+  ],
+  "laundry": [],
+  "clearance": 3.437,
+  "route": 4.537,
+  "rays": 5,
+  "street_distance": 14.244,
+  "windows": 3
+ },
+ {
+  "lot": 266,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 36.00026,
+  "depth": 19.99996,
+  "base": 7.549,
+  "top": 11.449,
+  "ground": [
+   4.356,
+   4.432,
+   4.439
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 5.369,
+  "route": 6.476,
+  "rays": 5,
+  "street_distance": 10.927,
+  "windows": 15
+ },
+ {
+  "lot": 267,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 36.0002,
+  "depth": 20.00075,
+  "base": 11.328,
+  "top": 15.228,
+  "ground": [
+   11.123,
+   11.242,
+   11.524
+  ],
+  "doors": [
+   -11.25
+  ],
+  "laundry": [],
+  "clearance": 3.983,
+  "route": 35.026,
+  "rays": 5,
+  "street_distance": 17.195,
+  "windows": 7
+ },
+ {
+  "lot": 269,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 23.00025,
+  "depth": 19.99953,
+  "base": 7.212,
+  "top": 14.462,
+  "ground": [
+   4.438,
+   4.406,
+   4.393
+  ],
+  "doors": [
+   9.2
+  ],
+  "laundry": [],
+  "clearance": 2.556,
+  "route": 1.299,
+  "rays": 5,
+  "street_distance": 11.262,
+  "windows": 10
+ },
+ {
+  "lot": 270,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 23.00025,
+  "depth": 19.99972,
+  "base": 7.088,
+  "top": 14.338,
+  "ground": [
+   4.388,
+   4.391,
+   4.366
+  ],
+  "doors": [
+   -9.2
+  ],
+  "laundry": [
+   [
+    9.2,
+    11.308
+   ]
+  ],
+  "clearance": 4.442,
+  "route": 8.136,
+  "rays": 5,
+  "street_distance": 11.297,
+  "windows": 9
+ },
+ {
+  "lot": 271,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 28.99972,
+  "depth": 19.99972,
+  "base": 6.9,
+  "top": 14.15,
+  "ground": [
+   4.4,
+   4.377,
+   4.377
+  ],
+  "doors": [
+   8.286
+  ],
+  "laundry": [
+   [
+    8.286,
+    10.35
+   ]
+  ],
+  "clearance": 4.0,
+  "route": 6.812,
+  "rays": 5,
+  "street_distance": 11.515,
+  "windows": 13
+ },
+ {
+  "lot": 271,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 28.99972,
+  "depth": 19.99972,
+  "base": 6.9,
+  "top": 14.15,
+  "ground": [
+   7.041,
+   7.053,
+   7.051
+  ],
+  "doors": [
+   4.143
+  ],
+  "laundry": [],
+  "clearance": 3.061,
+  "route": 26.811,
+  "rays": 5,
+  "street_distance": 10.936,
+  "windows": 13
+ },
+ {
+  "lot": 272,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 32.00014,
+  "depth": 20.00019,
+  "base": 13.436,
+  "top": 17.336,
+  "ground": [
+   12.515,
+   13.119,
+   13.629
+  ],
+  "doors": [
+   13.714
+  ],
+  "laundry": [],
+  "clearance": 4.502,
+  "route": 3.483,
+  "rays": 5,
+  "street_distance": 8.786,
+  "windows": 6
+ },
+ {
+  "lot": 273,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 25.99996,
+  "depth": 19.99966,
+  "base": 14.111,
+  "top": 18.011,
+  "ground": [
+   13.748,
+   14.042,
+   14.313
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [],
+  "clearance": 4.302,
+  "route": 29.842,
+  "rays": 5,
+  "street_distance": 7.944,
+  "windows": 5
+ },
+ {
+  "lot": 274,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 22.00006,
+  "depth": 20.00018,
+  "base": 14.424,
+  "top": 18.324,
+  "ground": [
+   14.385,
+   14.644,
+   14.637
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 4.301,
+  "route": 4.298,
+  "rays": 5,
+  "street_distance": 7.579,
+  "windows": 4
+ },
+ {
+  "lot": 275,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 26.99994,
+  "depth": 14.00013,
+  "base": 6.369,
+  "top": 13.619,
+  "ground": [
+   4.455,
+   4.478,
+   4.467
+  ],
+  "doors": [
+   11.25
+  ],
+  "laundry": [],
+  "clearance": 5.369,
+  "route": 7.804,
+  "rays": 5,
+  "street_distance": 11.027,
+  "windows": 11
+ },
+ {
+  "lot": 276,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 21.99997,
+  "depth": 13.99987,
+  "base": 8.999,
+  "top": 16.249,
+  "ground": [
+   9.092,
+   9.14,
+   9.183
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 6.346,
+  "route": 28.378,
+  "rays": 5,
+  "street_distance": 10.78,
+  "windows": 9
+ },
+ {
+  "lot": 277,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 29.99944,
+  "depth": 13.99958,
+  "base": 5.935,
+  "top": 13.185,
+  "ground": [
+   4.398,
+   4.379,
+   4.333
+  ],
+  "doors": [
+   4.286
+  ],
+  "laundry": [],
+  "clearance": 3.808,
+  "route": 8.087,
+  "rays": 5,
+  "street_distance": 11.446,
+  "windows": 13
+ },
+ {
+  "lot": 277,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 29.99944,
+  "depth": 13.99958,
+  "base": 5.935,
+  "top": 13.185,
+  "ground": [
+   5.842,
+   5.97,
+   6.062
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 4.229,
+  "route": 21.727,
+  "rays": 5,
+  "street_distance": 10.612,
+  "windows": 13
+ },
+ {
+  "lot": 278,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 28.00038,
+  "depth": 13.9999,
+  "base": 12.009,
+  "top": 19.259,
+  "ground": [
+   10.766,
+   11.455,
+   12.181
+  ],
+  "doors": [
+   -2.333
+  ],
+  "laundry": [
+   [
+    7.0,
+    16.229
+   ]
+  ],
+  "clearance": 5.413,
+  "route": 2.021,
+  "rays": 5,
+  "street_distance": 7.659,
+  "windows": 11
+ },
+ {
+  "lot": 279,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 16.99954,
+  "depth": 10.99998,
+  "base": 5.342,
+  "top": 15.942,
+  "ground": [
+   4.335,
+   4.357,
+   4.368
+  ],
+  "doors": [
+   6.375
+  ],
+  "laundry": [
+   [
+    -2.125,
+    9.562
+   ]
+  ],
+  "clearance": 3.807,
+  "route": 8.053,
+  "rays": 5,
+  "street_distance": 11.459,
+  "windows": 11
+ },
+ {
+  "lot": 279,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 16.99954,
+  "depth": 10.99998,
+  "base": 5.342,
+  "top": 15.942,
+  "ground": [
+   5.449,
+   5.453,
+   5.443
+  ],
+  "doors": [
+   -2.125
+  ],
+  "laundry": [],
+  "clearance": 3.088,
+  "route": 4.744,
+  "rays": 5,
+  "street_distance": 9.486,
+  "windows": 11
+ },
+ {
+  "lot": 280,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 15.99999,
+  "depth": 11.0007,
+  "base": 8.839,
+  "top": 16.089,
+  "ground": [
+   8.338,
+   8.661,
+   8.988
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 6.42,
+  "route": 26.82,
+  "rays": 5,
+  "street_distance": 7.658,
+  "windows": 5
+ },
+ {
+  "lot": 281,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 18.99978,
+  "depth": 10.99972,
+  "base": 13.393,
+  "top": 20.643,
+  "ground": [
+   13.592,
+   13.504,
+   13.43
+  ],
+  "doors": [
+   -2.375
+  ],
+  "laundry": [
+   [
+    -2.375,
+    16.843
+   ]
+  ],
+  "clearance": 4.455,
+  "route": 25.45,
+  "rays": 5,
+  "street_distance": 7.843,
+  "windows": 7
+ },
+ {
+  "lot": 282,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Miragaia",
+  "width": 30.00055,
+  "depth": 19.99938,
+  "base": 41.158,
+  "top": 48.408,
+  "ground": [
+   40.473,
+   39.814,
+   39.234
+  ],
+  "doors": [
+   -4.286
+  ],
+  "laundry": [
+   [
+    -4.286,
+    45.378
+   ]
+  ],
+  "clearance": 6.098,
+  "route": 4.405,
+  "rays": 5,
+  "street_distance": 7.658,
+  "windows": 13
+ },
+ {
+  "lot": 282,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 19.99938,
+  "depth": 30.00055,
+  "base": 41.158,
+  "top": 48.408,
+  "ground": [
+   41.192,
+   40.886,
+   40.574
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.234,
+  "route": 7.324,
+  "rays": 5,
+  "street_distance": 12.048,
+  "windows": 1
+ },
+ {
+  "lot": 283,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 36.99982,
+  "depth": 20.00025,
+  "base": 39.46,
+  "top": 46.71,
+  "ground": [
+   37.996,
+   38.087,
+   38.096
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 5.998,
+  "route": 1.493,
+  "rays": 5,
+  "street_distance": 10.456,
+  "windows": 17
+ },
+ {
+  "lot": 283,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Miragaia",
+  "width": 20.00025,
+  "depth": 36.99982,
+  "base": 39.46,
+  "top": 46.71,
+  "ground": [
+   39.032,
+   38.57,
+   38.056
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.686,
+  "route": 5.656,
+  "rays": 5,
+  "street_distance": 9.941,
+  "windows": 2
+ },
+ {
+  "lot": 284,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 23.00027,
+  "depth": 20.00073,
+  "base": 39.56,
+  "top": 46.81,
+  "ground": [
+   38.104,
+   38.125,
+   38.163
+  ],
+  "doors": [
+   9.2
+  ],
+  "laundry": [],
+  "clearance": 3.022,
+  "route": 4.585,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 9
+ },
+ {
+  "lot": 285,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São Bento da Vitória",
+  "width": 24.00044,
+  "depth": 20.00047,
+  "base": 40.967,
+  "top": 48.217,
+  "ground": [
+   39.827,
+   40.364,
+   40.86
+  ],
+  "doors": [
+   -9.6
+  ],
+  "laundry": [],
+  "clearance": 4.541,
+  "route": 2.185,
+  "rays": 5,
+  "street_distance": 7.402,
+  "windows": 9
+ },
+ {
+  "lot": 285,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 20.00047,
+  "depth": 24.00044,
+  "base": 40.967,
+  "top": 48.217,
+  "ground": [
+   40.917,
+   40.959,
+   41.004
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.38,
+  "route": 4.226,
+  "rays": 5,
+  "street_distance": 14.983,
+  "windows": 1
+ },
+ {
+  "lot": 286,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 36.0004,
+  "depth": 19.99977,
+  "base": 41.371,
+  "top": 48.621,
+  "ground": [
+   41.374,
+   41.436,
+   41.418
+  ],
+  "doors": [
+   11.25
+  ],
+  "laundry": [],
+  "clearance": 6.223,
+  "route": 4.748,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 15
+ },
+ {
+  "lot": 287,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 16.00036,
+  "depth": 11.00015,
+  "base": 39.089,
+  "top": 49.689,
+  "ground": [
+   38.18,
+   38.22,
+   38.27
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [],
+  "clearance": 3.022,
+  "route": 5.684,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 8
+ },
+ {
+  "lot": 287,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de São Bento da Vitória",
+  "width": 11.00015,
+  "depth": 16.00036,
+  "base": 39.089,
+  "top": 49.689,
+  "ground": [
+   38.374,
+   38.738,
+   39.068
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 8.564,
+  "route": 6.167,
+  "rays": 5,
+  "street_distance": 15.144,
+  "windows": 2
+ },
+ {
+  "lot": 290,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Bonjardim",
+  "width": 25.99949,
+  "depth": 20.00091,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.167
+  ],
+  "laundry": [],
+  "clearance": 4.273,
+  "route": 4.67,
+  "rays": 5,
+  "street_distance": 8.098,
+  "windows": 5
+ },
+ {
+  "lot": 290,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua do Bonjardim",
+  "width": 20.00091,
+  "depth": 25.99949,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.12,
+  "route": 5.207,
+  "rays": 4,
+  "street_distance": 13.622,
+  "windows": 1
+ },
+ {
+  "lot": 291,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 21.00051,
+  "depth": 14.00001,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.2
+  ],
+  "laundry": [],
+  "clearance": 7.844,
+  "route": 9.827,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 9
+ },
+ {
+  "lot": 291,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 14.00001,
+  "depth": 21.00051,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.791,
+  "route": 8.935,
+  "rays": 5,
+  "street_distance": 15.002,
+  "windows": 6
+ },
+ {
+  "lot": 292,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Bonjardim",
+  "width": 17.00076,
+  "depth": 11.00036,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -6.375
+  ],
+  "laundry": [],
+  "clearance": 4.271,
+  "route": 4.399,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 7
+ },
+ {
+  "lot": 292,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 11.00036,
+  "depth": 17.00076,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.508,
+  "route": 5.488,
+  "rays": 5,
+  "street_distance": 13.578,
+  "windows": 3
+ },
+ {
+  "lot": 293,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Rocha Leão",
+  "width": 39.00003,
+  "depth": 27.00003,
+  "base": 41.346,
+  "top": 45.246,
+  "ground": [
+   41.399,
+   40.384,
+   39.351
+  ],
+  "doors": [
+   4.333
+  ],
+  "laundry": [],
+  "clearance": 3.932,
+  "route": 4.544,
+  "rays": 5,
+  "street_distance": 9.082,
+  "windows": 8
+ },
+ {
+  "lot": 294,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 38.00075,
+  "depth": 27.00032,
+  "base": 31.597,
+  "top": 35.497,
+  "ground": [
+   26.265,
+   26.582,
+   26.744
+  ],
+  "doors": [
+   8.445
+  ],
+  "laundry": [],
+  "clearance": 5.705,
+  "route": 5.956,
+  "rays": 5,
+  "street_distance": 8.789,
+  "windows": 17
+ },
+ {
+  "lot": 296,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 39.0,
+  "depth": 27.0,
+  "base": 34.431,
+  "top": 38.331,
+  "ground": [
+   28.037,
+   28.517,
+   29.078
+  ],
+  "doors": [
+   17.333
+  ],
+  "laundry": [],
+  "clearance": 6.415,
+  "route": 4.048,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 17
+ },
+ {
+  "lot": 297,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 13.00015,
+  "depth": 13.00015,
+  "base": 32.861,
+  "top": 40.111,
+  "ground": [
+   29.978,
+   29.909,
+   29.848
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.541,
+  "route": 3.268,
+  "rays": 5,
+  "street_distance": 9.478,
+  "windows": 5
+ },
+ {
+  "lot": 300,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Rocha Leão",
+  "width": 40.99994,
+  "depth": 27.00023,
+  "base": 30.906,
+  "top": 34.806,
+  "ground": [
+   30.996,
+   29.797,
+   28.655
+  ],
+  "doors": [
+   -18.222
+  ],
+  "laundry": [],
+  "clearance": 4.029,
+  "route": 2.572,
+  "rays": 5,
+  "street_distance": 7.566,
+  "windows": 8
+ },
+ {
+  "lot": 301,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Rocha Leão",
+  "width": 15.99997,
+  "depth": 13.00047,
+  "base": 27.955,
+  "top": 35.205,
+  "ground": [
+   27.984,
+   27.343,
+   26.769
+  ],
+  "doors": [
+   -5.333
+  ],
+  "laundry": [],
+  "clearance": 6.378,
+  "route": 4.328,
+  "rays": 5,
+  "street_distance": 8.266,
+  "windows": 5
+ },
+ {
+  "lot": 301,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 15.99997,
+  "depth": 13.00047,
+  "base": 27.955,
+  "top": 35.205,
+  "ground": [
+   25.506,
+   26.143,
+   26.819
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [],
+  "clearance": 6.009,
+  "route": 7.983,
+  "rays": 5,
+  "street_distance": 15.186,
+  "windows": 5
+ },
+ {
+  "lot": 301,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 13.00047,
+  "depth": 15.99997,
+  "base": 27.955,
+  "top": 35.205,
+  "ground": [
+   26.573,
+   26.057,
+   25.518
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.416,
+  "route": 4.396,
+  "rays": 5,
+  "street_distance": 13.903,
+  "windows": 1
+ },
+ {
+  "lot": 302,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 18.99988,
+  "depth": 13.0007,
+  "base": 27.715,
+  "top": 34.965,
+  "ground": [
+   25.126,
+   25.204,
+   25.299
+  ],
+  "doors": [
+   2.375
+  ],
+  "laundry": [],
+  "clearance": 5.825,
+  "route": 2.392,
+  "rays": 5,
+  "street_distance": 8.016,
+  "windows": 7
+ },
+ {
+  "lot": 303,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 13.00061,
+  "depth": 19.99963,
+  "base": 29.16,
+  "top": 36.41,
+  "ground": [
+   25.418,
+   25.488,
+   25.561
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.081,
+  "route": 3.483,
+  "rays": 5,
+  "street_distance": 8.286,
+  "windows": 3
+ },
+ {
+  "lot": 309,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 20.00039,
+  "depth": 19.9999,
+  "base": 39.751,
+  "top": 43.651,
+  "ground": [
+   39.83,
+   39.465,
+   39.087
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 7.951,
+  "route": 6.361,
+  "rays": 5,
+  "street_distance": 12.509,
+  "windows": 3
+ },
+ {
+  "lot": 310,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00028,
+  "depth": 22.00039,
+  "base": 32.609,
+  "top": 36.509,
+  "ground": [
+   26.45,
+   26.83,
+   27.254
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.665,
+  "route": 35.706,
+  "rays": 5,
+  "street_distance": 10.545,
+  "windows": 4
+ },
+ {
+  "lot": 313,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 28.00044,
+  "depth": 20.00068,
+  "base": 27.88,
+  "top": 31.78,
+  "ground": [
+   23.569,
+   23.207,
+   22.819
+  ],
+  "doors": [
+   -7.0
+  ],
+  "laundry": [],
+  "clearance": 2.743,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 11
+ },
+ {
+  "lot": 314,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 13.99957,
+  "depth": 10.99997,
+  "base": 24.072,
+  "top": 31.322,
+  "ground": [
+   22.288,
+   22.336,
+   22.405
+  ],
+  "doors": [
+   4.667
+  ],
+  "laundry": [
+   [
+    4.667,
+    27.522
+   ]
+  ],
+  "clearance": 2.568,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 8.017,
+  "windows": 5
+ },
+ {
+  "lot": 314,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Augusto Rosa",
+  "width": 13.99957,
+  "depth": 10.99997,
+  "base": 24.072,
+  "top": 31.322,
+  "ground": [
+   24.156,
+   24.163,
+   24.193
+  ],
+  "doors": [
+   4.667
+  ],
+  "laundry": [],
+  "clearance": 3.993,
+  "route": 1.572,
+  "rays": 5,
+  "street_distance": 20.316,
+  "windows": 5
+ },
+ {
+  "lot": 316,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 35.99976,
+  "depth": 19.9996,
+  "base": 44.721,
+  "top": 51.971,
+  "ground": [
+   44.34,
+   44.243,
+   44.121
+  ],
+  "doors": [
+   2.25
+  ],
+  "laundry": [],
+  "clearance": 6.194,
+  "route": 4.553,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 15
+ },
+ {
+  "lot": 316,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 19.9996,
+  "depth": 35.99976,
+  "base": 44.721,
+  "top": 51.971,
+  "ground": [
+   44.715,
+   44.541,
+   44.369
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.672,
+  "route": 2.172,
+  "rays": 5,
+  "street_distance": 10.163,
+  "windows": 4
+ },
+ {
+  "lot": 316,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 35.99976,
+  "depth": 19.9996,
+  "base": 44.721,
+  "top": 51.971,
+  "ground": [
+   44.61,
+   44.689,
+   44.734
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 3.231,
+  "route": 1.555,
+  "rays": 3,
+  "street_distance": 15.138,
+  "windows": 15
+ },
+ {
+  "lot": 318,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 30.0,
+  "depth": 20.00057,
+  "base": 44.277,
+  "top": 51.527,
+  "ground": [
+   43.671,
+   43.49,
+   43.29
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 2.693,
+  "route": 1.332,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 13
+ },
+ {
+  "lot": 319,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 20.00057,
+  "depth": 20.00057,
+  "base": 43.94,
+  "top": 51.19,
+  "ground": [
+   43.208,
+   43.065,
+   42.914
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [
+   [
+    2.5,
+    48.16
+   ]
+  ],
+  "clearance": 4.876,
+  "route": 3.503,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 7
+ },
+ {
+  "lot": 320,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 31.00053,
+  "depth": 20.00049,
+  "base": 43.704,
+  "top": 50.954,
+  "ground": [
+   42.73,
+   42.777,
+   42.826
+  ],
+  "doors": [
+   8.857
+  ],
+  "laundry": [],
+  "clearance": 6.603,
+  "route": 4.406,
+  "rays": 5,
+  "street_distance": 7.906,
+  "windows": 13
+ },
+ {
+  "lot": 321,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 20.00052,
+  "depth": 30.00031,
+  "base": 44.407,
+  "top": 51.657,
+  "ground": [
+   43.073,
+   43.151,
+   43.223
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.869,
+  "route": 10.5,
+  "rays": 5,
+  "street_distance": 14.198,
+  "windows": 1
+ },
+ {
+  "lot": 323,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santo Ildefonso",
+  "width": 13.9999,
+  "depth": 23.00059,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.898,
+   44.967,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.43,
+  "route": 12.332,
+  "rays": 5,
+  "street_distance": 15.894,
+  "windows": 6
+ },
+ {
+  "lot": 325,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 29.0002,
+  "depth": 19.99982,
+  "base": 41.618,
+  "top": 48.868,
+  "ground": [
+   41.649,
+   41.664,
+   41.655
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [
+   [
+    -4.143,
+    45.838
+   ]
+  ],
+  "clearance": 4.48,
+  "route": 1.245,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 13
+ },
+ {
+  "lot": 325,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santo Ildefonso",
+  "width": 19.99982,
+  "depth": 29.0002,
+  "base": 41.618,
+  "top": 48.868,
+  "ground": [
+   40.631,
+   41.122,
+   41.588
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.213,
+  "route": 3.716,
+  "rays": 5,
+  "street_distance": 7.395,
+  "windows": 1
+ },
+ {
+  "lot": 325,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 29.0002,
+  "depth": 19.99982,
+  "base": 41.618,
+  "top": 48.868,
+  "ground": [
+   40.64,
+   40.603,
+   40.567
+  ],
+  "doors": [
+   -4.143
+  ],
+  "laundry": [],
+  "clearance": 2.668,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 13.365,
+  "windows": 13
+ },
+ {
+  "lot": 326,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 19.99982,
+  "depth": 20.0008,
+  "base": 41.61,
+  "top": 52.21,
+  "ground": [
+   41.644,
+   41.616,
+   41.583
+  ],
+  "doors": [
+   2.5
+  ],
+  "laundry": [],
+  "clearance": 4.48,
+  "route": 3.315,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 11
+ },
+ {
+  "lot": 326,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua do Cativo",
+  "width": 20.0008,
+  "depth": 19.99982,
+  "base": 41.61,
+  "top": 52.21,
+  "ground": [
+   41.529,
+   41.142,
+   40.729
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.163,
+  "route": 7.087,
+  "rays": 4,
+  "street_distance": 14.76,
+  "windows": 2
+ },
+ {
+  "lot": 327,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Cativo",
+  "width": 16.0006,
+  "depth": 11.00054,
+  "base": 41.099,
+  "top": 51.699,
+  "ground": [
+   41.11,
+   40.878,
+   40.644
+  ],
+  "doors": [
+   -5.334
+  ],
+  "laundry": [],
+  "clearance": 6.059,
+  "route": 4.418,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 8
+ },
+ {
+  "lot": 327,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 16.0006,
+  "depth": 11.00054,
+  "base": 41.099,
+  "top": 51.699,
+  "ground": [
+   40.247,
+   40.504,
+   40.755
+  ],
+  "doors": [
+   -5.334
+  ],
+  "laundry": [],
+  "clearance": 4.218,
+  "route": 7.075,
+  "rays": 5,
+  "street_distance": 17.203,
+  "windows": 8
+ },
+ {
+  "lot": 327,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 11.00054,
+  "depth": 16.0006,
+  "base": 41.099,
+  "top": 51.699,
+  "ground": [
+   40.57,
+   40.416,
+   40.251
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.152,
+  "route": 4.498,
+  "rays": 5,
+  "street_distance": 16.846,
+  "windows": 2
+ },
+ {
+  "lot": 328,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 39.99977,
+  "depth": 26.99965,
+  "base": 43.334,
+  "top": 50.584,
+  "ground": [
+   41.966,
+   41.778,
+   41.65
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 6.334,
+  "route": 6.938,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 17
+ },
+ {
+  "lot": 328,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Guilherme Gomes Fernandes",
+  "width": 26.99965,
+  "depth": 39.99977,
+  "base": 43.334,
+  "top": 50.584,
+  "ground": [
+   43.325,
+   42.762,
+   42.055
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.948,
+  "route": 7.091,
+  "rays": 5,
+  "street_distance": 10.285,
+  "windows": 1
+ },
+ {
+  "lot": 329,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 36.99989,
+  "depth": 27.00033,
+  "base": 43.143,
+  "top": 50.393,
+  "ground": [
+   41.62,
+   41.691,
+   41.725
+  ],
+  "doors": [
+   4.111
+  ],
+  "laundry": [],
+  "clearance": 6.382,
+  "route": 6.361,
+  "rays": 5,
+  "street_distance": 11.737,
+  "windows": 17
+ },
+ {
+  "lot": 330,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 30.00043,
+  "depth": 27.00026,
+  "base": 43.65,
+  "top": 50.9,
+  "ground": [
+   41.939,
+   42.19,
+   42.475
+  ],
+  "doors": [
+   -8.572
+  ],
+  "laundry": [
+   [
+    -8.572,
+    47.87
+   ]
+  ],
+  "clearance": 3.611,
+  "route": 1.821,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 13
+ },
+ {
+  "lot": 331,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 24.99936,
+  "depth": 27.00014,
+  "base": 44.563,
+  "top": 51.813,
+  "ground": [
+   44.158,
+   44.394,
+   44.561
+  ],
+  "doors": [
+   -6.25
+  ],
+  "laundry": [],
+  "clearance": 5.325,
+  "route": 3.882,
+  "rays": 5,
+  "street_distance": 6.784,
+  "windows": 11
+ },
+ {
+  "lot": 331,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00014,
+  "depth": 24.99936,
+  "base": 44.563,
+  "top": 51.813,
+  "ground": [
+   44.572,
+   44.553,
+   44.538
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.432,
+  "route": 4.022,
+  "rays": 5,
+  "street_distance": 19.031,
+  "windows": 1
+ },
+ {
+  "lot": 333,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 26.00013,
+  "depth": 26.99975,
+  "base": 44.475,
+  "top": 55.075,
+  "ground": [
+   44.487,
+   44.37,
+   44.255
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [
+   [
+    2.167,
+    52.045
+   ]
+  ],
+  "clearance": 6.395,
+  "route": 1.733,
+  "rays": 5,
+  "street_distance": 9.137,
+  "windows": 17
+ },
+ {
+  "lot": 334,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 25.00014,
+  "depth": 18.00087,
+  "base": 43.838,
+  "top": 51.088,
+  "ground": [
+   42.567,
+   42.843,
+   43.145
+  ],
+  "doors": [
+   6.25
+  ],
+  "laundry": [
+   [
+    6.25,
+    47.288
+   ]
+  ],
+  "clearance": 3.611,
+  "route": 5.676,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 334,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 18.00087,
+  "depth": 25.00014,
+  "base": 43.838,
+  "top": 51.088,
+  "ground": [
+   43.233,
+   43.567,
+   43.841
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 10.149,
+  "route": 9.519,
+  "rays": 4,
+  "street_distance": 17.465,
+  "windows": 1
+ },
+ {
+  "lot": 335,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 21.00044,
+  "depth": 12.99958,
+  "base": 44.146,
+  "top": 51.396,
+  "ground": [
+   44.16,
+   44.021,
+   43.874
+  ],
+  "doors": [
+   -8.4
+  ],
+  "laundry": [],
+  "clearance": 6.046,
+  "route": 4.635,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 9
+ },
+ {
+  "lot": 336,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua do Cativo",
+  "width": 19.9996,
+  "depth": 29.99977,
+  "base": 42.693,
+  "top": 49.943,
+  "ground": [
+   41.37,
+   41.701,
+   42.036
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.59,
+  "route": 4.638,
+  "rays": 5,
+  "street_distance": 10.158,
+  "windows": 1
+ },
+ {
+  "lot": 337,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 35.99976,
+  "depth": 19.9996,
+  "base": 43.361,
+  "top": 50.611,
+  "ground": [
+   42.811,
+   43.115,
+   43.371
+  ],
+  "doors": [
+   -11.25
+  ],
+  "laundry": [
+   [
+    6.75,
+    46.811
+   ]
+  ],
+  "clearance": 2.552,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 15
+ },
+ {
+  "lot": 338,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 21.00038,
+  "depth": 20.0008,
+  "base": 43.278,
+  "top": 53.878,
+  "ground": [
+   43.281,
+   43.106,
+   42.905
+  ],
+  "doors": [
+   4.2
+  ],
+  "laundry": [],
+  "clearance": 5.409,
+  "route": 3.228,
+  "rays": 5,
+  "street_distance": 6.865,
+  "windows": 14
+ },
+ {
+  "lot": 339,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 26.00025,
+  "depth": 19.99994,
+  "base": 42.58,
+  "top": 49.83,
+  "ground": [
+   41.824,
+   41.514,
+   41.217
+  ],
+  "doors": [
+   2.167
+  ],
+  "laundry": [],
+  "clearance": 6.839,
+  "route": 5.007,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 341,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 15.99993,
+  "depth": 10.99924,
+  "base": 43.613,
+  "top": 54.213,
+  "ground": [
+   43.446,
+   43.537,
+   43.622
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [],
+  "clearance": 5.024,
+  "route": 4.969,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 8
+ },
+ {
+  "lot": 341,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 15.99993,
+  "depth": 10.99924,
+  "base": 43.613,
+  "top": 54.213,
+  "ground": [
+   43.437,
+   43.341,
+   43.238
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [],
+  "clearance": 4.946,
+  "route": 2.909,
+  "rays": 3,
+  "street_distance": 20.991,
+  "windows": 8
+ },
+ {
+  "lot": 342,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 11.00051,
+  "depth": 14.00068,
+  "base": 42.77,
+  "top": 53.37,
+  "ground": [
+   42.774,
+   42.647,
+   42.5
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.421,
+  "route": 2.278,
+  "rays": 5,
+  "street_distance": 7.532,
+  "windows": 2
+ },
+ {
+  "lot": 343,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 35.00038,
+  "depth": 27.00015,
+  "base": 20.861,
+  "top": 24.761,
+  "ground": [
+   15.382,
+   14.334,
+   12.913
+  ],
+  "doors": [
+   -15.313
+  ],
+  "laundry": [],
+  "clearance": 7.471,
+  "route": 25.39,
+  "rays": 5,
+  "street_distance": 8.874,
+  "windows": 19
+ },
+ {
+  "lot": 343,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 35.00038,
+  "depth": 27.00015,
+  "base": 20.861,
+  "top": 24.761,
+  "ground": [
+   18.48,
+   19.87,
+   21.0
+  ],
+  "doors": [
+   15.313
+  ],
+  "laundry": [],
+  "clearance": 6.783,
+  "route": 10.863,
+  "rays": 5,
+  "street_distance": 13.299,
+  "windows": 7
+ },
+ {
+  "lot": 344,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 26.99935,
+  "depth": 28.00007,
+  "base": 8.639,
+  "top": 12.539,
+  "ground": [
+   4.267,
+   4.356,
+   4.5
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.365,
+  "route": 4.001,
+  "rays": 5,
+  "street_distance": 11.745,
+  "windows": 5
+ },
+ {
+  "lot": 345,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 24.00041,
+  "depth": 26.99947,
+  "base": 22.971,
+  "top": 26.871,
+  "ground": [
+   23.171,
+   22.787,
+   22.484
+  ],
+  "doors": [
+   -9.6
+  ],
+  "laundry": [],
+  "clearance": 3.204,
+  "route": 8.106,
+  "rays": 5,
+  "street_distance": 8.558,
+  "windows": 4
+ },
+ {
+  "lot": 346,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 24.00059,
+  "depth": 18.00027,
+  "base": 21.549,
+  "top": 25.449,
+  "ground": [
+   20.585,
+   21.156,
+   21.715
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 7.001,
+  "route": 10.675,
+  "rays": 5,
+  "street_distance": 10.528,
+  "windows": 4
+ },
+ {
+  "lot": 347,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 15.00016,
+  "depth": 12.99988,
+  "base": 20.608,
+  "top": 27.858,
+  "ground": [
+   20.773,
+   20.727,
+   20.666
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 6.435,
+  "route": 4.845,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 5
+ },
+ {
+  "lot": 347,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Calçada da Serra",
+  "width": 15.00016,
+  "depth": 12.99988,
+  "base": 20.608,
+  "top": 27.858,
+  "ground": [
+   17.695,
+   17.753,
+   17.794
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 3.519,
+  "route": 17.844,
+  "rays": 5,
+  "street_distance": 15.473,
+  "windows": 6
+ },
+ {
+  "lot": 348,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 17.99952,
+  "depth": 13.00056,
+  "base": 21.362,
+  "top": 25.262,
+  "ground": [
+   20.896,
+   21.22,
+   21.524
+  ],
+  "doors": [
+   2.25
+  ],
+  "laundry": [],
+  "clearance": 4.906,
+  "route": 6.447,
+  "rays": 5,
+  "street_distance": 8.938,
+  "windows": 3
+ },
+ {
+  "lot": 349,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 18.00031,
+  "depth": 13.00022,
+  "base": 22.198,
+  "top": 26.098,
+  "ground": [
+   22.395,
+   22.217,
+   22.058
+  ],
+  "doors": [
+   -2.25
+  ],
+  "laundry": [],
+  "clearance": 3.204,
+  "route": 18.247,
+  "rays": 5,
+  "street_distance": 8.425,
+  "windows": 3
+ },
+ {
+  "lot": 350,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 19.99999,
+  "depth": 19.99999,
+  "base": 6.689,
+  "top": 13.939,
+  "ground": [
+   4.348,
+   4.304,
+   4.282
+  ],
+  "doors": [
+   2.5
+  ],
+  "laundry": [],
+  "clearance": 4.712,
+  "route": 6.654,
+  "rays": 5,
+  "street_distance": 11.163,
+  "windows": 7
+ },
+ {
+  "lot": 351,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 11.99989,
+  "depth": 11.00032,
+  "base": 11.344,
+  "top": 18.594,
+  "ground": [
+   8.579,
+   8.539,
+   8.529
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 6.508,
+  "route": 24.347,
+  "rays": 5,
+  "street_distance": 10.72,
+  "windows": 4
+ },
+ {
+  "lot": 353,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 19.99999,
+  "depth": 10.99974,
+  "base": 5.397,
+  "top": 15.997,
+  "ground": [
+   4.291,
+   4.317,
+   4.35
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 4.712,
+  "route": 7.992,
+  "rays": 5,
+  "street_distance": 11.148,
+  "windows": 11
+ },
+ {
+  "lot": 355,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Gustavo Eiffel",
+  "width": 20.99964,
+  "depth": 14.00046,
+  "base": 14.957,
+  "top": 22.207,
+  "ground": [
+   10.853,
+   11.327,
+   11.678
+  ],
+  "doors": [
+   8.4
+  ],
+  "laundry": [
+   [
+    -8.4,
+    18.407
+   ]
+  ],
+  "clearance": 3.124,
+  "route": 24.25,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 14
+ },
+ {
+  "lot": 355,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.99964,
+  "depth": 14.00046,
+  "base": 14.957,
+  "top": 22.207,
+  "ground": [
+   15.139,
+   14.853,
+   14.433
+  ],
+  "doors": [
+   -4.2
+  ],
+  "laundry": [],
+  "clearance": 3.166,
+  "route": 19.144,
+  "rays": 5,
+  "street_distance": 15.403,
+  "windows": 9
+ },
+ {
+  "lot": 358,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 23.99925,
+  "depth": 19.99978,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 5.781,
+  "route": 3.013,
+  "rays": 5,
+  "street_distance": 7.476,
+  "windows": 4
+ },
+ {
+  "lot": 359,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Sá da Bandeira",
+  "width": 27.00031,
+  "depth": 19.99954,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   11.25
+  ],
+  "laundry": [],
+  "clearance": 4.3,
+  "route": 5.827,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 5
+ },
+ {
+  "lot": 361,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 32.00025,
+  "depth": 26.99998,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.571
+  ],
+  "laundry": [],
+  "clearance": 5.877,
+  "route": 6.496,
+  "rays": 5,
+  "street_distance": 9.846,
+  "windows": 13
+ },
+ {
+  "lot": 362,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 41.00051,
+  "depth": 26.99983,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -10.25
+  ],
+  "laundry": [],
+  "clearance": 2.797,
+  "route": 1.397,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 19
+ },
+ {
+  "lot": 364,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 28.0001,
+  "depth": 26.99983,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.964,
+   44.919,
+   44.86
+  ],
+  "doors": [
+   7.0
+  ],
+  "laundry": [],
+  "clearance": 5.276,
+  "route": 4.485,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 11
+ },
+ {
+  "lot": 364,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Pilar",
+  "width": 26.99983,
+  "depth": 28.0001,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.851,
+   44.829,
+   44.815
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.051,
+  "route": 6.638,
+  "rays": 3,
+  "street_distance": 17.566,
+  "windows": 1
+ },
+ {
+  "lot": 366,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 31.00001,
+  "depth": 27.00005,
+  "base": 44.921,
+  "top": 52.171,
+  "ground": [
+   44.428,
+   44.388,
+   44.364
+  ],
+  "doors": [
+   -4.429
+  ],
+  "laundry": [],
+  "clearance": 4.544,
+  "route": 6.794,
+  "rays": 5,
+  "street_distance": 10.113,
+  "windows": 13
+ },
+ {
+  "lot": 368,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 36.00011,
+  "depth": 27.00028,
+  "base": 44.961,
+  "top": 52.211,
+  "ground": [
+   44.48,
+   44.553,
+   44.667
+  ],
+  "doors": [
+   -15.75
+  ],
+  "laundry": [
+   [
+    2.25,
+    48.411
+   ]
+  ],
+  "clearance": 2.549,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 9.881,
+  "windows": 15
+ },
+ {
+  "lot": 369,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 24.99945,
+  "depth": 27.00006,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.771,
+   44.86,
+   44.938
+  ],
+  "doors": [
+   2.083
+  ],
+  "laundry": [],
+  "clearance": 4.385,
+  "route": 4.478,
+  "rays": 5,
+  "street_distance": 10.125,
+  "windows": 11
+ },
+ {
+  "lot": 369,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 27.00006,
+  "depth": 24.99945,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.951,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.63,
+  "route": 3.779,
+  "rays": 4,
+  "street_distance": 16.386,
+  "windows": 1
+ },
+ {
+  "lot": 371,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 13.00012,
+  "depth": 19.99998,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.085,
+  "route": 6.166,
+  "rays": 5,
+  "street_distance": 9.729,
+  "windows": 1
+ },
+ {
+  "lot": 372,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 17.99946,
+  "depth": 12.99943,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 2.72,
+  "route": 1.391,
+  "rays": 5,
+  "street_distance": 9.757,
+  "windows": 11
+ },
+ {
+  "lot": 373,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 29.99972,
+  "depth": 19.99982,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.286
+  ],
+  "laundry": [
+   [
+    0.0,
+    49.22
+   ]
+  ],
+  "clearance": 6.459,
+  "route": 5.359,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 13
+ },
+ {
+  "lot": 373,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 19.99982,
+  "depth": 29.99972,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.943,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 8.099,
+  "route": 6.399,
+  "rays": 5,
+  "street_distance": 13.785,
+  "windows": 7
+ },
+ {
+  "lot": 374,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 31.00002,
+  "depth": 20.00073,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 6.007,
+  "route": 6.473,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 13
+ },
+ {
+  "lot": 375,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 36.00016,
+  "depth": 19.99946,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   15.75
+  ],
+  "laundry": [
+   [
+    -15.75,
+    49.22
+   ]
+  ],
+  "clearance": 6.011,
+  "route": 5.745,
+  "rays": 5,
+  "street_distance": 10.567,
+  "windows": 15
+ },
+ {
+  "lot": 375,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 19.99946,
+  "depth": 36.00016,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.157,
+  "route": 7.313,
+  "rays": 4,
+  "street_distance": 15.592,
+  "windows": 1
+ },
+ {
+  "lot": 376,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 30.00022,
+  "depth": 19.9993,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.571
+  ],
+  "laundry": [
+   [
+    8.571,
+    48.45
+   ]
+  ],
+  "clearance": 4.282,
+  "route": 5.376,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 13
+ },
+ {
+  "lot": 377,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 19.99961,
+  "depth": 19.9993,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 4.282,
+  "route": 5.574,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 3
+ },
+ {
+  "lot": 377,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 19.9993,
+  "depth": 19.99961,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.32,
+  "route": 17.405,
+  "rays": 5,
+  "street_distance": 12.82,
+  "windows": 2
+ },
+ {
+  "lot": 378,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 21.00087,
+  "depth": 20.00077,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.2
+  ],
+  "laundry": [
+   [
+    8.4,
+    49.22
+   ]
+  ],
+  "clearance": 6.947,
+  "route": 5.446,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 9
+ },
+ {
+  "lot": 379,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 23.99947,
+  "depth": 19.99995,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   9.6
+  ],
+  "laundry": [],
+  "clearance": 6.447,
+  "route": 5.656,
+  "rays": 5,
+  "street_distance": 10.282,
+  "windows": 9
+ },
+ {
+  "lot": 380,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 22.00017,
+  "depth": 20.00087,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   44.995
+  ],
+  "doors": [
+   -8.8
+  ],
+  "laundry": [],
+  "clearance": 4.424,
+  "route": 2.788,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 9
+ },
+ {
+  "lot": 381,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 21.00091,
+  "depth": 20.00004,
+  "base": 44.947,
+  "top": 55.547,
+  "ground": [
+   44.884,
+   44.845,
+   44.806
+  ],
+  "doors": [
+   -4.2
+  ],
+  "laundry": [],
+  "clearance": 3.909,
+  "route": 4.735,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 14
+ },
+ {
+  "lot": 383,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 13.99909,
+  "depth": 28.9997,
+  "base": 44.925,
+  "top": 55.525,
+  "ground": [
+   44.783,
+   44.756,
+   44.729
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.007,
+  "route": 3.276,
+  "rays": 5,
+  "street_distance": 6.724,
+  "windows": 2
+ },
+ {
+  "lot": 384,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 22.00019,
+  "depth": 14.00063,
+  "base": 44.749,
+  "top": 51.999,
+  "ground": [
+   44.535,
+   44.513,
+   44.494
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 4.786,
+  "route": 3.283,
+  "rays": 5,
+  "street_distance": 7.885,
+  "windows": 9
+ },
+ {
+  "lot": 384,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 14.00063,
+  "depth": 22.00019,
+  "base": 44.749,
+  "top": 51.999,
+  "ground": [
+   44.513,
+   44.625,
+   44.733
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.3,
+  "route": 7.791,
+  "rays": 5,
+  "street_distance": 10.468,
+  "windows": 1
+ },
+ {
+  "lot": 389,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 24.00014,
+  "depth": 27.00007,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   9.6
+  ],
+  "laundry": [],
+  "clearance": 6.028,
+  "route": 4.613,
+  "rays": 5,
+  "street_distance": 7.635,
+  "windows": 4
+ },
+ {
+  "lot": 390,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 41.99915,
+  "depth": 27.00038,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -18.9
+  ],
+  "laundry": [],
+  "clearance": 5.301,
+  "route": 1.656,
+  "rays": 5,
+  "street_distance": 9.526,
+  "windows": 19
+ },
+ {
+  "lot": 390,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00038,
+  "depth": 41.99915,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.324,
+  "route": 8.848,
+  "rays": 3,
+  "street_distance": 20.613,
+  "windows": 1
+ },
+ {
+  "lot": 391,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 29.99993,
+  "depth": 27.00072,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   12.857
+  ],
+  "laundry": [
+   [
+    0.0,
+    49.22
+   ]
+  ],
+  "clearance": 5.3,
+  "route": 3.72,
+  "rays": 5,
+  "street_distance": 9.819,
+  "windows": 13
+ },
+ {
+  "lot": 392,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 38.99977,
+  "depth": 27.00023,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.333
+  ],
+  "laundry": [],
+  "clearance": 7.144,
+  "route": 6.653,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 8
+ },
+ {
+  "lot": 394,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 22.00067,
+  "depth": 20.00018,
+  "base": 43.922,
+  "top": 54.522,
+  "ground": [
+   43.52,
+   43.679,
+   43.821
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 6.037,
+  "route": 4.446,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 14
+ },
+ {
+  "lot": 395,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 20.00032,
+  "depth": 20.00012,
+  "base": 44.0,
+  "top": 54.6,
+  "ground": [
+   44.005,
+   43.938,
+   43.853
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [
+   [
+    7.5,
+    47.45
+   ]
+  ],
+  "clearance": 4.447,
+  "route": 2.897,
+  "rays": 5,
+  "street_distance": 7.62,
+  "windows": 11
+ },
+ {
+  "lot": 396,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 19.99998,
+  "depth": 19.99998,
+  "base": 43.641,
+  "top": 54.241,
+  "ground": [
+   43.0,
+   43.186,
+   43.325
+  ],
+  "doors": [
+   -7.5
+  ],
+  "laundry": [],
+  "clearance": 4.779,
+  "route": 3.279,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 11
+ },
+ {
+  "lot": 396,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 19.99998,
+  "depth": 19.99998,
+  "base": 43.641,
+  "top": 54.241,
+  "ground": [
+   43.314,
+   43.167,
+   42.995
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.255,
+  "route": 4.663,
+  "rays": 5,
+  "street_distance": 14.028,
+  "windows": 2
+ },
+ {
+  "lot": 397,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 22.00057,
+  "depth": 13.99943,
+  "base": 43.605,
+  "top": 50.855,
+  "ground": [
+   43.156,
+   43.121,
+   43.1
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [
+   [
+    -4.4,
+    47.825
+   ]
+  ],
+  "clearance": 3.472,
+  "route": 2.182,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 9
+ },
+ {
+  "lot": 397,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 13.99943,
+  "depth": 22.00057,
+  "base": 43.605,
+  "top": 50.855,
+  "ground": [
+   43.597,
+   43.429,
+   43.208
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.398,
+  "route": 2.108,
+  "rays": 5,
+  "street_distance": 14.22,
+  "windows": 3
+ },
+ {
+  "lot": 397,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 22.00057,
+  "depth": 13.99943,
+  "base": 43.605,
+  "top": 50.855,
+  "ground": [
+   43.54,
+   43.582,
+   43.621
+  ],
+  "doors": [
+   4.4
+  ],
+  "laundry": [],
+  "clearance": 6.824,
+  "route": 6.051,
+  "rays": 4,
+  "street_distance": 16.853,
+  "windows": 9
+ },
+ {
+  "lot": 398,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 12.00062,
+  "depth": 11.00038,
+  "base": 44.141,
+  "top": 54.741,
+  "ground": [
+   44.098,
+   44.122,
+   44.148
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 7.73,
+  "route": 5.805,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 5
+ },
+ {
+  "lot": 398,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Santa Catarina",
+  "width": 11.00038,
+  "depth": 12.00062,
+  "base": 44.141,
+  "top": 54.741,
+  "ground": [
+   43.955,
+   44.015,
+   44.077
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.81,
+  "route": 4.258,
+  "rays": 5,
+  "street_distance": 9.154,
+  "windows": 5
+ },
+ {
+  "lot": 398,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 11.00038,
+  "depth": 12.00062,
+  "base": 44.141,
+  "top": 54.741,
+  "ground": [
+   44.14,
+   44.085,
+   44.032
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.51,
+  "route": 5.819,
+  "rays": 5,
+  "street_distance": 18.232,
+  "windows": 5
+ },
+ {
+  "lot": 399,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 11.00035,
+  "depth": 14.99975,
+  "base": 44.128,
+  "top": 54.728,
+  "ground": [
+   44.031,
+   44.08,
+   44.13
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.51,
+  "route": 4.746,
+  "rays": 5,
+  "street_distance": 18.391,
+  "windows": 2
+ },
+ {
+  "lot": 400,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 24.99942,
+  "depth": 27.00025,
+  "base": 38.61,
+  "top": 42.51,
+  "ground": [
+   30.549,
+   31.048,
+   31.637
+  ],
+  "doors": [
+   6.25
+  ],
+  "laundry": [],
+  "clearance": 6.652,
+  "route": 20.198,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 17
+ },
+ {
+  "lot": 401,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 30.9998,
+  "depth": 27.00025,
+  "base": 42.037,
+  "top": 45.937,
+  "ground": [
+   32.002,
+   32.721,
+   33.218
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 4.863,
+  "route": 12.946,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 21
+ },
+ {
+  "lot": 403,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 34.99917,
+  "depth": 17.99935,
+  "base": 44.638,
+  "top": 48.538,
+  "ground": [
+   44.68,
+   43.958,
+   43.118
+  ],
+  "doors": [
+   -15.312
+  ],
+  "laundry": [],
+  "clearance": 4.631,
+  "route": 6.909,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 7
+ },
+ {
+  "lot": 404,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 22.00034,
+  "depth": 20.00009,
+  "base": 44.488,
+  "top": 48.388,
+  "ground": [
+   43.948,
+   44.425,
+   44.531
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 2.761,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 10.251,
+  "windows": 4
+ },
+ {
+  "lot": 405,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.0,
+  "depth": 27.0,
+  "base": 40.022,
+  "top": 43.922,
+  "ground": [
+   30.695,
+   30.157,
+   29.541
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.981,
+  "route": 46.384,
+  "rays": 5,
+  "street_distance": 11.521,
+  "windows": 10
+ },
+ {
+  "lot": 406,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 15.99936,
+  "depth": 10.99964,
+  "base": 39.951,
+  "top": 43.851,
+  "ground": [
+   40.066,
+   39.676,
+   39.29
+  ],
+  "doors": [
+   -5.333
+  ],
+  "laundry": [],
+  "clearance": 9.368,
+  "route": 30.004,
+  "rays": 5,
+  "street_distance": 13.474,
+  "windows": 2
+ },
+ {
+  "lot": 407,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Mercadores",
+  "width": 22.99974,
+  "depth": 19.99955,
+  "base": 44.526,
+  "top": 55.126,
+  "ground": [
+   44.18,
+   44.247,
+   44.305
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 4.587,
+  "route": 3.086,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 14
+ },
+ {
+  "lot": 407,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 19.99955,
+  "depth": 22.99974,
+  "base": 44.526,
+  "top": 55.126,
+  "ground": [
+   44.325,
+   44.428,
+   44.525
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.766,
+  "route": 3.171,
+  "rays": 5,
+  "street_distance": 13.417,
+  "windows": 2
+ },
+ {
+  "lot": 409,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 20.00011,
+  "depth": 13.99935,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 3.343,
+  "route": 1.415,
+  "rays": 5,
+  "street_distance": 9.447,
+  "windows": 7
+ },
+ {
+  "lot": 410,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 11.00048,
+  "depth": 14.00073,
+  "base": 44.722,
+  "top": 55.322,
+  "ground": [
+   44.654,
+   44.689,
+   44.722
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.208,
+  "route": 3.577,
+  "rays": 5,
+  "street_distance": 6.738,
+  "windows": 7
+ },
+ {
+  "lot": 412,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 26.99981,
+  "depth": 40.99945,
+  "base": 23.299,
+  "top": 27.199,
+  "ground": [
+   23.404,
+   20.707,
+   18.181
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.023,
+  "route": 3.104,
+  "rays": 3,
+  "street_distance": 13.761,
+  "windows": 3
+ },
+ {
+  "lot": 412,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 40.99945,
+  "depth": 26.99981,
+  "base": 23.299,
+  "top": 27.199,
+  "ground": [
+   14.763,
+   18.994,
+   23.4
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 2.849,
+  "route": 1.541,
+  "rays": 3,
+  "street_distance": 16.942,
+  "windows": 17
+ },
+ {
+  "lot": 413,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 24.00018,
+  "depth": 17.99986,
+  "base": 6.442,
+  "top": 13.692,
+  "ground": [
+   4.373,
+   4.347,
+   4.316
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 6.669,
+  "route": 2.982,
+  "rays": 5,
+  "street_distance": 11.266,
+  "windows": 9
+ },
+ {
+  "lot": 415,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 27.00011,
+  "depth": 20.0003,
+  "base": 19.136,
+  "top": 23.036,
+  "ground": [
+   19.387,
+   19.353,
+   19.277
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 3.653,
+  "route": 77.237,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 5
+ },
+ {
+  "lot": 416,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Cais da Ribeira",
+  "width": 20.0,
+  "depth": 35.0,
+  "base": 11.688,
+  "top": 15.588,
+  "ground": [
+   4.933,
+   4.879,
+   4.836
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 12.0,
+  "route": 14.263,
+  "rays": 5,
+  "street_distance": 18.732,
+  "windows": 8
+ },
+ {
+  "lot": 418,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 22.00023,
+  "depth": 19.99977,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.4
+  ],
+  "laundry": [
+   [
+    0.0,
+    49.22
+   ]
+  ],
+  "clearance": 3.766,
+  "route": 1.654,
+  "rays": 5,
+  "street_distance": 7.617,
+  "windows": 9
+ },
+ {
+  "lot": 419,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 20.00015,
+  "depth": 20.00015,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.938,
+  "route": 16.941,
+  "rays": 4,
+  "street_distance": 15.974,
+  "windows": 2
+ },
+ {
+  "lot": 420,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 24.99929,
+  "depth": 19.99935,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -10.416
+  ],
+  "laundry": [],
+  "clearance": 4.983,
+  "route": 3.407,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 11
+ },
+ {
+  "lot": 421,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 25.99949,
+  "depth": 20.00023,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -6.5
+  ],
+  "laundry": [],
+  "clearance": 8.131,
+  "route": 6.531,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 5
+ },
+ {
+  "lot": 421,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Passos Manuel",
+  "width": 20.00023,
+  "depth": 25.99949,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 2.854,
+  "route": 7.796,
+  "rays": 5,
+  "street_distance": 17.806,
+  "windows": 1
+ },
+ {
+  "lot": 424,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 23.00051,
+  "depth": 14.00054,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   9.2
+  ],
+  "laundry": [],
+  "clearance": 3.759,
+  "route": 2.185,
+  "rays": 5,
+  "street_distance": 7.13,
+  "windows": 4
+ },
+ {
+  "lot": 425,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 26.99989,
+  "depth": 36.99943,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.79,
+  "route": 8.131,
+  "rays": 5,
+  "street_distance": 13.741,
+  "windows": 1
+ },
+ {
+  "lot": 426,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 30.99934,
+  "depth": 26.99989,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   13.285
+  ],
+  "laundry": [],
+  "clearance": 3.487,
+  "route": 1.927,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 20
+ },
+ {
+  "lot": 428,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 24.00007,
+  "depth": 26.99954,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [
+   [
+    -9.6,
+    52.57
+   ]
+  ],
+  "clearance": 5.318,
+  "route": 1.361,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 14
+ },
+ {
+  "lot": 430,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 40.99918,
+  "depth": 26.9996,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.981,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   13.666
+  ],
+  "laundry": [
+   [
+    13.666,
+    48.45
+   ]
+  ],
+  "clearance": 4.551,
+  "route": 3.05,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 17
+ },
+ {
+  "lot": 433,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 37.99943,
+  "depth": 26.99967,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -12.666
+  ],
+  "laundry": [],
+  "clearance": 4.182,
+  "route": 5.289,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 17
+ },
+ {
+  "lot": 434,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 11.99995,
+  "depth": 13.00021,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   44.963,
+   44.954,
+   44.945
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 4.229,
+  "route": 1.956,
+  "rays": 5,
+  "street_distance": 8.132,
+  "windows": 5
+ },
+ {
+  "lot": 434,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 13.00021,
+  "depth": 11.99995,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   44.946,
+   44.96,
+   44.973
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.572,
+  "route": 1.69,
+  "rays": 5,
+  "street_distance": 9.661,
+  "windows": 2
+ },
+ {
+  "lot": 435,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 12.99981,
+  "depth": 12.99981,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.333
+  ],
+  "laundry": [],
+  "clearance": 5.305,
+  "route": 3.663,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 5
+ },
+ {
+  "lot": 435,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 12.99981,
+  "depth": 12.99981,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.63,
+  "route": 5.003,
+  "rays": 5,
+  "street_distance": 12.216,
+  "windows": 1
+ },
+ {
+  "lot": 436,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Serpa Pinto",
+  "width": 11.99996,
+  "depth": 13.00021,
+  "base": 45.0,
+  "top": 55.6,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 4.182,
+  "route": 4.397,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 5
+ },
+ {
+  "lot": 437,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 28.00039,
+  "depth": 27.00011,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   11.667
+  ],
+  "laundry": [],
+  "clearance": 5.392,
+  "route": 6.38,
+  "rays": 5,
+  "street_distance": 9.57,
+  "windows": 11
+ },
+ {
+  "lot": 438,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 35.00009,
+  "depth": 26.99984,
+  "base": 44.94,
+  "top": 52.19,
+  "ground": [
+   44.785,
+   44.6,
+   44.379
+  ],
+  "doors": [
+   10.938
+  ],
+  "laundry": [],
+  "clearance": 3.876,
+  "route": 5.107,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 15
+ },
+ {
+  "lot": 438,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 26.99984,
+  "depth": 35.00009,
+  "base": 44.94,
+  "top": 52.19,
+  "ground": [
+   44.383,
+   44.552,
+   44.65
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.322,
+  "route": 3.49,
+  "rays": 5,
+  "street_distance": 17.531,
+  "windows": 1
+ },
+ {
+  "lot": 439,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 27.00022,
+  "depth": 26.99971,
+  "base": 44.882,
+  "top": 55.482,
+  "ground": [
+   44.576,
+   44.667,
+   44.744
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 5.479,
+  "route": 3.891,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 17
+ },
+ {
+  "lot": 441,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 42.00002,
+  "depth": 17.99945,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -14.7
+  ],
+  "laundry": [
+   [
+    2.1,
+    49.22
+   ]
+  ],
+  "clearance": 8.035,
+  "route": 2.719,
+  "rays": 5,
+  "street_distance": 9.765,
+  "windows": 19
+ },
+ {
+  "lot": 441,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 17.99945,
+  "depth": 42.00002,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.308,
+  "route": 3.718,
+  "rays": 5,
+  "street_distance": 10.617,
+  "windows": 1
+ },
+ {
+  "lot": 442,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida da República",
+  "width": 14.00073,
+  "depth": 12.99937,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 5.392,
+  "route": 9.239,
+  "rays": 5,
+  "street_distance": 9.738,
+  "windows": 5
+ },
+ {
+  "lot": 442,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 12.99937,
+  "depth": 14.00073,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   44.995
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 8.467,
+  "route": 6.492,
+  "rays": 5,
+  "street_distance": 12.692,
+  "windows": 1
+ },
+ {
+  "lot": 444,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 21.0,
+  "depth": 19.9994,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.4
+  ],
+  "laundry": [],
+  "clearance": 3.995,
+  "route": 1.995,
+  "rays": 5,
+  "street_distance": 10.233,
+  "windows": 9
+ },
+ {
+  "lot": 445,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 19.99969,
+  "depth": 23.99943,
+  "base": 44.405,
+  "top": 55.005,
+  "ground": [
+   44.04,
+   43.977,
+   43.888
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.328,
+  "route": 5.488,
+  "rays": 5,
+  "street_distance": 16.618,
+  "windows": 3
+ },
+ {
+  "lot": 446,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 25.00024,
+  "depth": 13.99989,
+  "base": 44.056,
+  "top": 54.656,
+  "ground": [
+   43.519,
+   43.48,
+   43.415
+  ],
+  "doors": [
+   -2.083
+  ],
+  "laundry": [],
+  "clearance": 5.906,
+  "route": 2.721,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 17
+ },
+ {
+  "lot": 447,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 15.00043,
+  "depth": 11.0003,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -5.0
+  ],
+  "laundry": [],
+  "clearance": 3.983,
+  "route": 2.078,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 5
+ },
+ {
+  "lot": 447,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 11.0003,
+  "depth": 15.00043,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.688,
+  "route": 7.631,
+  "rays": 5,
+  "street_distance": 9.285,
+  "windows": 1
+ },
+ {
+  "lot": 449,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 34.00021,
+  "depth": 19.99977,
+  "base": 44.888,
+  "top": 52.138,
+  "ground": [
+   44.818,
+   44.704,
+   44.575
+  ],
+  "doors": [
+   -10.625
+  ],
+  "laundry": [],
+  "clearance": 5.201,
+  "route": 3.769,
+  "rays": 5,
+  "street_distance": 7.242,
+  "windows": 15
+ },
+ {
+  "lot": 450,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 31.00023,
+  "depth": 19.99973,
+  "base": 44.977,
+  "top": 52.227,
+  "ground": [
+   44.744,
+   44.876,
+   44.97
+  ],
+  "doors": [
+   -4.429
+  ],
+  "laundry": [
+   [
+    4.429,
+    49.197
+   ]
+  ],
+  "clearance": 5.392,
+  "route": 4.623,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 13
+ },
+ {
+  "lot": 451,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 24.00043,
+  "depth": 19.99973,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.8
+  ],
+  "laundry": [],
+  "clearance": 5.391,
+  "route": 4.583,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 9
+ },
+ {
+  "lot": 451,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 19.99973,
+  "depth": 24.00043,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.81,
+  "route": 7.009,
+  "rays": 5,
+  "street_distance": 11.39,
+  "windows": 5
+ },
+ {
+  "lot": 452,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Avenida de Dom Afonso Henriques",
+  "width": 19.99991,
+  "depth": 19.99991,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -7.5
+  ],
+  "laundry": [],
+  "clearance": 7.953,
+  "route": 6.54,
+  "rays": 5,
+  "street_distance": 9.773,
+  "windows": 3
+ },
+ {
+  "lot": 455,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 22.00011,
+  "depth": 20.00013,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -8.8
+  ],
+  "laundry": [],
+  "clearance": 6.505,
+  "route": 6.527,
+  "rays": 5,
+  "street_distance": 9.913,
+  "windows": 4
+ },
+ {
+  "lot": 455,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 20.00013,
+  "depth": 22.00011,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.464,
+  "route": 20.941,
+  "rays": 5,
+  "street_distance": 8.99,
+  "windows": 3
+ },
+ {
+  "lot": 456,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 26.00021,
+  "depth": 20.00037,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   44.95,
+   44.884
+  ],
+  "doors": [
+   -10.833
+  ],
+  "laundry": [],
+  "clearance": 5.436,
+  "route": 3.737,
+  "rays": 5,
+  "street_distance": 7.658,
+  "windows": 5
+ },
+ {
+  "lot": 460,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 17.00026,
+  "depth": 12.99977,
+  "base": 21.5,
+  "top": 25.4,
+  "ground": [
+   21.651,
+   20.701,
+   19.645
+  ],
+  "doors": [
+   -6.375
+  ],
+  "laundry": [],
+  "clearance": 4.368,
+  "route": 1.332,
+  "rays": 5,
+  "street_distance": 10.744,
+  "windows": 3
+ },
+ {
+  "lot": 461,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00031,
+  "depth": 25.99954,
+  "base": 36.298,
+  "top": 40.198,
+  "ground": [
+   27.474,
+   27.755,
+   27.99
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.208,
+  "route": 65.922,
+  "rays": 5,
+  "street_distance": 10.668,
+  "windows": 8
+ },
+ {
+  "lot": 463,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 22.00085,
+  "depth": 19.99977,
+  "base": 43.469,
+  "top": 47.369,
+  "ground": [
+   43.511,
+   42.666,
+   41.855
+  ],
+  "doors": [
+   -8.8
+  ],
+  "laundry": [],
+  "clearance": 3.156,
+  "route": 7.125,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 4
+ },
+ {
+  "lot": 465,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 11.0,
+  "depth": 21.0,
+  "base": 35.429,
+  "top": 39.329,
+  "ground": [
+   28.096,
+   28.064,
+   28.027
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.696,
+  "route": 65.173,
+  "rays": 5,
+  "street_distance": 8.452,
+  "windows": 4
+ },
+ {
+  "lot": 466,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 13.00006,
+  "depth": 10.99993,
+  "base": 41.495,
+  "top": 48.745,
+  "ground": [
+   41.581,
+   41.19,
+   40.835
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 3.155,
+  "route": 7.422,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 5
+ },
+ {
+  "lot": 473,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 15.00062,
+  "depth": 13.00018,
+  "base": 30.771,
+  "top": 34.671,
+  "ground": [
+   28.034,
+   27.992,
+   27.955
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 5.533,
+  "route": 3.889,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 3
+ },
+ {
+  "lot": 478,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 27.99976,
+  "depth": 19.99993,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   7.0
+  ],
+  "laundry": [],
+  "clearance": 6.935,
+  "route": 4.573,
+  "rays": 5,
+  "street_distance": 9.82,
+  "windows": 5
+ },
+ {
+  "lot": 479,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 31.99935,
+  "depth": 19.99996,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 7.55,
+  "route": 2.641,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 13
+ },
+ {
+  "lot": 482,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Passos Manuel",
+  "width": 20.00018,
+  "depth": 26.99943,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.154,
+  "route": 4.106,
+  "rays": 5,
+  "street_distance": 14.416,
+  "windows": 1
+ },
+ {
+  "lot": 483,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 23.99928,
+  "depth": 20.00031,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 5.423,
+  "route": 2.871,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 9
+ },
+ {
+  "lot": 483,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Passos Manuel",
+  "width": 20.00031,
+  "depth": 23.99928,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.305,
+  "route": 7.662,
+  "rays": 5,
+  "street_distance": 7.748,
+  "windows": 1
+ },
+ {
+  "lot": 484,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 29.99957,
+  "depth": 20.00031,
+  "base": 45.0,
+  "top": 48.9,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -8.571
+  ],
+  "laundry": [],
+  "clearance": 5.424,
+  "route": 2.592,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 6
+ },
+ {
+  "lot": 487,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 20.00014,
+  "depth": 22.00015,
+  "base": 44.832,
+  "top": 52.082,
+  "ground": [
+   44.358,
+   44.399,
+   44.438
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.973,
+  "route": 11.685,
+  "rays": 5,
+  "street_distance": 14.381,
+  "windows": 5
+ },
+ {
+  "lot": 487,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 22.00015,
+  "depth": 20.00014,
+  "base": 44.832,
+  "top": 52.082,
+  "ground": [
+   44.785,
+   44.598,
+   44.38
+  ],
+  "doors": [
+   4.4
+  ],
+  "laundry": [],
+  "clearance": 6.156,
+  "route": 4.469,
+  "rays": 5,
+  "street_distance": 14.63,
+  "windows": 9
+ },
+ {
+  "lot": 488,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 21.99988,
+  "depth": 20.00079,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 7.734,
+  "route": 6.108,
+  "rays": 5,
+  "street_distance": 11.242,
+  "windows": 9
+ },
+ {
+  "lot": 489,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 21.99943,
+  "depth": 19.99939,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   44.888,
+   44.957,
+   45.0
+  ],
+  "doors": [
+   8.8
+  ],
+  "laundry": [],
+  "clearance": 5.922,
+  "route": 4.447,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 9
+ },
+ {
+  "lot": 490,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua dos Clérigos",
+  "width": 22.99924,
+  "depth": 14.00017,
+  "base": 45.0,
+  "top": 52.25,
+  "ground": [
+   45.0,
+   45.0,
+   45.0
+  ],
+  "doors": [
+   -4.6
+  ],
+  "laundry": [],
+  "clearance": 6.435,
+  "route": 6.527,
+  "rays": 5,
+  "street_distance": 11.547,
+  "windows": 9
+ },
+ {
+  "lot": 493,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 13.99985,
+  "depth": 10.99991,
+  "base": 44.867,
+  "top": 52.117,
+  "ground": [
+   44.693,
+   44.749,
+   44.8
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 7.55,
+  "route": 8.495,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 5
+ },
+ {
+  "lot": 494,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Diogo Leite",
+  "width": 24.99989,
+  "depth": 27.00011,
+  "base": 7.863,
+  "top": 11.763,
+  "ground": [
+   4.282,
+   4.291,
+   4.299
+  ],
+  "doors": [
+   -2.083
+  ],
+  "laundry": [],
+  "clearance": 3.509,
+  "route": 2.798,
+  "rays": 5,
+  "street_distance": 11.704,
+  "windows": 11
+ },
+ {
+  "lot": 494,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 27.00011,
+  "depth": 24.99989,
+  "base": 7.863,
+  "top": 11.763,
+  "ground": [
+   4.355,
+   5.583,
+   7.699
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.681,
+  "route": 2.631,
+  "rays": 3,
+  "street_distance": 13.285,
+  "windows": 1
+ },
+ {
+  "lot": 495,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 40.00016,
+  "depth": 18.00015,
+  "base": 21.634,
+  "top": 25.534,
+  "ground": [
+   21.784,
+   20.923,
+   20.033
+  ],
+  "doors": [
+   8.889
+  ],
+  "laundry": [],
+  "clearance": 7.855,
+  "route": 6.12,
+  "rays": 5,
+  "street_distance": 13.13,
+  "windows": 8
+ },
+ {
+  "lot": 496,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 19.99962,
+  "depth": 12.9999,
+  "base": 9.339,
+  "top": 13.239,
+  "ground": [
+   5.463,
+   6.308,
+   7.259
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [],
+  "clearance": 3.818,
+  "route": 1.726,
+  "rays": 5,
+  "street_distance": 7.461,
+  "windows": 5
+ },
+ {
+  "lot": 497,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 15.00016,
+  "depth": 13.00007,
+  "base": 11.121,
+  "top": 15.021,
+  "ground": [
+   7.636,
+   8.071,
+   8.512
+  ],
+  "doors": [
+   5.0
+  ],
+  "laundry": [],
+  "clearance": 5.926,
+  "route": 4.415,
+  "rays": 5,
+  "street_distance": 7.567,
+  "windows": 4
+ },
+ {
+  "lot": 498,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 15.00012,
+  "depth": 13.00056,
+  "base": 21.864,
+  "top": 25.764,
+  "ground": [
+   21.998,
+   21.614,
+   21.216
+  ],
+  "doors": [
+   -5.0
+  ],
+  "laundry": [],
+  "clearance": 8.457,
+  "route": 6.706,
+  "rays": 5,
+  "street_distance": 10.592,
+  "windows": 2
+ },
+ {
+  "lot": 499,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 13.00037,
+  "depth": 12.99996,
+  "base": 21.659,
+  "top": 28.909,
+  "ground": [
+   21.774,
+   21.456,
+   21.163
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.347,
+  "route": 5.587,
+  "rays": 5,
+  "street_distance": 11.412,
+  "windows": 1
+ },
+ {
+  "lot": 499,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 13.00037,
+  "depth": 12.99996,
+  "base": 21.659,
+  "top": 28.909,
+  "ground": [
+   18.769,
+   19.094,
+   19.425
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.223,
+  "route": 15.989,
+  "rays": 5,
+  "street_distance": 19.768,
+  "windows": 1
+ },
+ {
+  "lot": 500,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 16.00035,
+  "depth": 12.99969,
+  "base": 21.29,
+  "top": 28.54,
+  "ground": [
+   20.935,
+   21.178,
+   21.419
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [
+   [
+    5.333,
+    24.74
+   ]
+  ],
+  "clearance": 6.482,
+  "route": 4.841,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 5
+ },
+ {
+  "lot": 500,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Avenida de Ramos Pinto",
+  "width": 16.00035,
+  "depth": 12.99969,
+  "base": 21.29,
+  "top": 28.54,
+  "ground": [
+   18.952,
+   18.673,
+   18.39
+  ],
+  "doors": [
+   5.333
+  ],
+  "laundry": [],
+  "clearance": 5.16,
+  "route": 17.792,
+  "rays": 5,
+  "street_distance": 11.371,
+  "windows": 6
+ },
+ {
+  "lot": 501,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 19.99981,
+  "depth": 19.99981,
+  "base": 17.531,
+  "top": 24.781,
+  "ground": [
+   13.923,
+   13.457,
+   13.003
+  ],
+  "doors": [
+   -2.5
+  ],
+  "laundry": [],
+  "clearance": 4.745,
+  "route": 3.148,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 11
+ },
+ {
+  "lot": 501,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 19.99981,
+  "depth": 19.99981,
+  "base": 17.531,
+  "top": 24.781,
+  "ground": [
+   16.851,
+   17.24,
+   17.658
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [],
+  "clearance": 3.112,
+  "route": 1.299,
+  "rays": 5,
+  "street_distance": 11.212,
+  "windows": 7
+ },
+ {
+  "lot": 502,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 15.0005,
+  "depth": 10.99989,
+  "base": 17.325,
+  "top": 24.575,
+  "ground": [
+   17.461,
+   17.253,
+   17.049
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [
+   [
+    0.0,
+    20.775
+   ]
+  ],
+  "clearance": 6.768,
+  "route": 4.912,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 5
+ },
+ {
+  "lot": 502,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 15.0005,
+  "depth": 10.99989,
+  "base": 17.325,
+  "top": 24.575,
+  "ground": [
+   14.746,
+   14.992,
+   15.235
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 4.803,
+  "route": 8.552,
+  "rays": 5,
+  "street_distance": 10.343,
+  "windows": 5
+ },
+ {
+  "lot": 503,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 11.99969,
+  "depth": 10.99972,
+  "base": 17.213,
+  "top": 21.113,
+  "ground": [
+   16.987,
+   17.191,
+   17.387
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 6.769,
+  "route": 10.261,
+  "rays": 5,
+  "street_distance": 7.452,
+  "windows": 1
+ },
+ {
+  "lot": 504,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua do Infante Dom Henrique",
+  "width": 12.00048,
+  "depth": 10.99974,
+  "base": 10.338,
+  "top": 17.588,
+  "ground": [
+   8.024,
+   7.655,
+   7.299
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 2.605,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 7.527,
+  "windows": 3
+ },
+ {
+  "lot": 506,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 26.9994,
+  "depth": 26.9994,
+  "base": 44.759,
+  "top": 52.009,
+  "ground": [
+   44.703,
+   44.743,
+   44.763
+  ],
+  "doors": [
+   -2.25
+  ],
+  "laundry": [],
+  "clearance": 4.102,
+  "route": 2.195,
+  "rays": 5,
+  "street_distance": 7.147,
+  "windows": 11
+ },
+ {
+  "lot": 507,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 36.99997,
+  "depth": 27.00032,
+  "base": 44.768,
+  "top": 52.018,
+  "ground": [
+   44.768,
+   44.772,
+   44.773
+  ],
+  "doors": [
+   -4.111
+  ],
+  "laundry": [],
+  "clearance": 5.027,
+  "route": 4.325,
+  "rays": 5,
+  "street_distance": 7.45,
+  "windows": 17
+ },
+ {
+  "lot": 508,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Barão de Forrester",
+  "width": 25.00012,
+  "depth": 26.99936,
+  "base": 44.497,
+  "top": 51.747,
+  "ground": [
+   44.495,
+   44.372,
+   44.217
+  ],
+  "doors": [
+   6.25
+  ],
+  "laundry": [],
+  "clearance": 5.115,
+  "route": 3.614,
+  "rays": 5,
+  "street_distance": 7.083,
+  "windows": 11
+ },
+ {
+  "lot": 508,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 26.99936,
+  "depth": 25.00012,
+  "base": 44.497,
+  "top": 51.747,
+  "ground": [
+   44.19,
+   44.102,
+   44.005
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.447,
+  "route": 6.318,
+  "rays": 5,
+  "street_distance": 17.95,
+  "windows": 3
+ },
+ {
+  "lot": 510,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 39.99916,
+  "depth": 27.00033,
+  "base": 43.853,
+  "top": 51.103,
+  "ground": [
+   42.793,
+   42.318,
+   41.898
+  ],
+  "doors": [
+   8.889
+  ],
+  "laundry": [],
+  "clearance": 5.805,
+  "route": 5.609,
+  "rays": 5,
+  "street_distance": 10.047,
+  "windows": 17
+ },
+ {
+  "lot": 511,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua da Fonte Nova",
+  "width": 38.99968,
+  "depth": 27.00043,
+  "base": 43.38,
+  "top": 50.63,
+  "ground": [
+   41.42,
+   42.222,
+   42.927
+  ],
+  "doors": [
+   13.0
+  ],
+  "laundry": [
+   [
+    17.333,
+    47.6
+   ]
+  ],
+  "clearance": 5.874,
+  "route": 4.25,
+  "rays": 5,
+  "street_distance": 7.433,
+  "windows": 17
+ },
+ {
+  "lot": 511,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 27.00043,
+  "depth": 38.99968,
+  "base": 43.38,
+  "top": 50.63,
+  "ground": [
+   41.678,
+   41.528,
+   41.375
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.587,
+  "route": 7.058,
+  "rays": 5,
+  "street_distance": 11.605,
+  "windows": 1
+ },
+ {
+  "lot": 512,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 23.99933,
+  "depth": 27.00064,
+  "base": 44.354,
+  "top": 54.954,
+  "ground": [
+   44.321,
+   44.342,
+   44.374
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [
+   [
+    0.0,
+    47.804
+   ]
+  ],
+  "clearance": 5.402,
+  "route": 4.478,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 14
+ },
+ {
+  "lot": 512,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua da Fonte Nova",
+  "width": 27.00064,
+  "depth": 23.99933,
+  "base": 44.354,
+  "top": 54.954,
+  "ground": [
+   43.348,
+   43.834,
+   44.28
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.81,
+  "route": 6.959,
+  "rays": 4,
+  "street_distance": 15.544,
+  "windows": 2
+ },
+ {
+  "lot": 513,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 26.99994,
+  "depth": 26.99967,
+  "base": 44.467,
+  "top": 55.067,
+  "ground": [
+   44.394,
+   44.438,
+   44.482
+  ],
+  "doors": [
+   2.25
+  ],
+  "laundry": [],
+  "clearance": 5.403,
+  "route": 4.792,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 17
+ },
+ {
+  "lot": 514,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 36.0001,
+  "depth": 17.9999,
+  "base": 44.398,
+  "top": 51.648,
+  "ground": [
+   43.876,
+   43.889,
+   43.917
+  ],
+  "doors": [
+   -6.75
+  ],
+  "laundry": [],
+  "clearance": 3.806,
+  "route": 4.565,
+  "rays": 5,
+  "street_distance": 9.986,
+  "windows": 15
+ },
+ {
+  "lot": 516,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 12.00041,
+  "depth": 12.99921,
+  "base": 44.621,
+  "top": 55.221,
+  "ground": [
+   44.599,
+   44.615,
+   44.63
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 2.78,
+  "route": 1.372,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 5
+ },
+ {
+  "lot": 518,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 27.00056,
+  "depth": 26.00003,
+  "base": 32.9,
+  "top": 36.8,
+  "ground": [
+   28.168,
+   27.983,
+   27.797
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.075,
+  "route": 5.654,
+  "rays": 5,
+  "street_distance": 10.29,
+  "windows": 5
+ },
+ {
+  "lot": 520,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 32.00007,
+  "depth": 27.00035,
+  "base": 27.485,
+  "top": 31.385,
+  "ground": [
+   23.368,
+   23.33,
+   23.278
+  ],
+  "doors": [
+   -4.571
+  ],
+  "laundry": [],
+  "clearance": 4.374,
+  "route": 5.646,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 13
+ },
+ {
+  "lot": 520,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 32.00007,
+  "depth": 27.00035,
+  "base": 27.485,
+  "top": 31.385,
+  "ground": [
+   27.275,
+   27.466,
+   27.6
+  ],
+  "doors": [
+   -9.143
+  ],
+  "laundry": [],
+  "clearance": 5.536,
+  "route": 3.384,
+  "rays": 4,
+  "street_distance": 19.934,
+  "windows": 6
+ },
+ {
+  "lot": 521,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 38.99982,
+  "depth": 26.99964,
+  "base": 40.975,
+  "top": 44.875,
+  "ground": [
+   40.969,
+   41.016,
+   41.065
+  ],
+  "doors": [
+   17.333
+  ],
+  "laundry": [],
+  "clearance": 4.504,
+  "route": 6.902,
+  "rays": 5,
+  "street_distance": 10.676,
+  "windows": 8
+ },
+ {
+  "lot": 522,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 28.9997,
+  "depth": 26.99968,
+  "base": 41.132,
+  "top": 45.032,
+  "ground": [
+   41.071,
+   41.115,
+   41.216
+  ],
+  "doors": [
+   4.143
+  ],
+  "laundry": [],
+  "clearance": 4.503,
+  "route": 6.932,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 6
+ },
+ {
+  "lot": 524,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 32.00069,
+  "depth": 18.00015,
+  "base": 28.627,
+  "top": 32.527,
+  "ground": [
+   25.664,
+   25.174,
+   24.671
+  ],
+  "doors": [
+   13.715
+  ],
+  "laundry": [],
+  "clearance": 2.936,
+  "route": 1.386,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 13
+ },
+ {
+  "lot": 526,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 13.00057,
+  "depth": 12.99974,
+  "base": 25.227,
+  "top": 32.477,
+  "ground": [
+   25.249,
+   25.29,
+   25.34
+  ],
+  "doors": [
+   0.0
+  ],
+  "laundry": [],
+  "clearance": 4.374,
+  "route": 5.972,
+  "rays": 3,
+  "street_distance": 22.497,
+  "windows": 5
+ },
+ {
+  "lot": 527,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 12.00052,
+  "depth": 12.99974,
+  "base": 25.189,
+  "top": 32.439,
+  "ground": [
+   23.326,
+   23.372,
+   23.44
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 3.014,
+  "route": 1.54,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 3
+ },
+ {
+  "lot": 527,
+  "side": 2,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 12.00052,
+  "depth": 12.99974,
+  "base": 25.189,
+  "top": 32.439,
+  "ground": [
+   25.29,
+   25.242,
+   25.232
+  ],
+  "doors": [
+   3.0
+  ],
+  "laundry": [],
+  "clearance": 6.859,
+  "route": 1.374,
+  "rays": 5,
+  "street_distance": 11.755,
+  "windows": 3
+ },
+ {
+  "lot": 527,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 12.99974,
+  "depth": 12.00052,
+  "base": 25.189,
+  "top": 32.439,
+  "ground": [
+   23.624,
+   24.409,
+   25.155
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.845,
+  "route": 13.292,
+  "rays": 5,
+  "street_distance": 10.919,
+  "windows": 1
+ },
+ {
+  "lot": 528,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua do Choupelo",
+  "width": 13.99997,
+  "depth": 13.00029,
+  "base": 39.681,
+  "top": 46.931,
+  "ground": [
+   38.932,
+   39.33,
+   39.731
+  ],
+  "doors": [
+   4.667
+  ],
+  "laundry": [],
+  "clearance": 6.341,
+  "route": 4.427,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 5
+ },
+ {
+  "lot": 529,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Cândido dos Reis",
+  "width": 15.00033,
+  "depth": 12.99956,
+  "base": 30.467,
+  "top": 37.717,
+  "ground": [
+   27.855,
+   27.791,
+   27.735
+  ],
+  "doors": [
+   -0.0
+  ],
+  "laundry": [],
+  "clearance": 7.91,
+  "route": 1.339,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 5
+ },
+ {
+  "lot": 530,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 27.99957,
+  "depth": 20.00054,
+  "base": 22.446,
+  "top": 26.346,
+  "ground": [
+   19.128,
+   19.126,
+   19.234
+  ],
+  "doors": [
+   -2.333
+  ],
+  "laundry": [],
+  "clearance": 6.213,
+  "route": 4.849,
+  "rays": 5,
+  "street_distance": 8.02,
+  "windows": 11
+ },
+ {
+  "lot": 530,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 27.99957,
+  "depth": 20.00054,
+  "base": 22.446,
+  "top": 26.346,
+  "ground": [
+   22.56,
+   22.312,
+   22.161
+  ],
+  "doors": [
+   -2.333
+  ],
+  "laundry": [],
+  "clearance": 5.541,
+  "route": 5.408,
+  "rays": 5,
+  "street_distance": 15.186,
+  "windows": 5
+ },
+ {
+  "lot": 531,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 33.00058,
+  "depth": 20.00051,
+  "base": 23.154,
+  "top": 27.054,
+  "ground": [
+   19.328,
+   19.655,
+   19.853
+  ],
+  "doors": [
+   -2.063
+  ],
+  "laundry": [],
+  "clearance": 6.216,
+  "route": 5.097,
+  "rays": 5,
+  "street_distance": 8.555,
+  "windows": 15
+ },
+ {
+  "lot": 532,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00013,
+  "depth": 20.00013,
+  "base": 24.358,
+  "top": 31.608,
+  "ground": [
+   20.376,
+   20.673,
+   20.957
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.143,
+  "route": 2.529,
+  "rays": 5,
+  "street_distance": 7.817,
+  "windows": 5
+ },
+ {
+  "lot": 533,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 20.00035,
+  "depth": 24.00002,
+  "base": 27.907,
+  "top": 31.807,
+  "ground": [
+   23.208,
+   23.056,
+   22.98
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.366,
+  "route": 3.416,
+  "rays": 5,
+  "street_distance": 7.337,
+  "windows": 6
+ },
+ {
+  "lot": 534,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 19.99903,
+  "depth": 27.00026,
+  "base": 29.576,
+  "top": 33.476,
+  "ground": [
+   23.812,
+   23.932,
+   24.049
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.036,
+  "route": 6.51,
+  "rays": 5,
+  "street_distance": 10.577,
+  "windows": 4
+ },
+ {
+  "lot": 535,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 19.99964,
+  "depth": 22.00064,
+  "base": 28.773,
+  "top": 32.673,
+  "ground": [
+   24.223,
+   23.779,
+   23.301
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.929,
+  "route": 3.919,
+  "rays": 5,
+  "street_distance": 9.344,
+  "windows": 4
+ },
+ {
+  "lot": 536,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 19.99938,
+  "depth": 21.00062,
+  "base": 38.856,
+  "top": 42.756,
+  "ground": [
+   37.555,
+   38.275,
+   38.934
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 9.23,
+  "route": 10.488,
+  "rays": 5,
+  "street_distance": 14.587,
+  "windows": 1
+ },
+ {
+  "lot": 537,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 36.99947,
+  "depth": 19.99927,
+  "base": 38.672,
+  "top": 42.572,
+  "ground": [
+   38.774,
+   38.748,
+   38.756
+  ],
+  "doors": [
+   8.222
+  ],
+  "laundry": [],
+  "clearance": 8.69,
+  "route": 7.049,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 8
+ },
+ {
+  "lot": 539,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 29.00068,
+  "depth": 19.99963,
+  "base": 28.441,
+  "top": 32.341,
+  "ground": [
+   28.536,
+   27.614,
+   26.657
+  ],
+  "doors": [
+   -12.429
+  ],
+  "laundry": [],
+  "clearance": 2.621,
+  "route": 1.3,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 6
+ },
+ {
+  "lot": 541,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua da Reboleira",
+  "width": 10.99978,
+  "depth": 15.99936,
+  "base": 26.356,
+  "top": 33.606,
+  "ground": [
+   22.921,
+   23.076,
+   23.248
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.364,
+  "route": 2.598,
+  "rays": 5,
+  "street_distance": 10.422,
+  "windows": 3
+ },
+ {
+  "lot": 542,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Ferreira Borges",
+  "width": 12.00025,
+  "depth": 10.99955,
+  "base": 26.307,
+  "top": 33.557,
+  "ground": [
+   26.392,
+   25.998,
+   25.598
+  ],
+  "doors": [
+   -3.0
+  ],
+  "laundry": [],
+  "clearance": 3.103,
+  "route": 3.247,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 3
+ },
+ {
+  "lot": 543,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 20.00022,
+  "depth": 20.00022,
+  "base": 43.097,
+  "top": 53.697,
+  "ground": [
+   42.072,
+   42.201,
+   42.342
+  ],
+  "doors": [
+   7.5
+  ],
+  "laundry": [],
+  "clearance": 7.177,
+  "route": 5.677,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 543,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 20.00022,
+  "depth": 20.00022,
+  "base": 43.097,
+  "top": 53.697,
+  "ground": [
+   42.733,
+   42.454,
+   42.106
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.257,
+  "route": 5.757,
+  "rays": 5,
+  "street_distance": 14.482,
+  "windows": 4
+ },
+ {
+  "lot": 543,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 20.00022,
+  "depth": 20.00022,
+  "base": 43.097,
+  "top": 53.697,
+  "ground": [
+   42.422,
+   42.81,
+   43.099
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.254,
+  "route": 4.253,
+  "rays": 5,
+  "street_distance": 9.498,
+  "windows": 5
+ },
+ {
+  "lot": 544,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São João",
+  "width": 16.99932,
+  "depth": 10.99999,
+  "base": 43.493,
+  "top": 54.093,
+  "ground": [
+   43.251,
+   43.384,
+   43.502
+  ],
+  "doors": [
+   -6.375
+  ],
+  "laundry": [],
+  "clearance": 5.627,
+  "route": 3.919,
+  "rays": 5,
+  "street_distance": 7.787,
+  "windows": 11
+ },
+ {
+  "lot": 544,
+  "side": 2,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 16.99932,
+  "depth": 10.99999,
+  "base": 43.493,
+  "top": 54.093,
+  "ground": [
+   43.25,
+   43.118,
+   42.973
+  ],
+  "doors": [
+   2.125
+  ],
+  "laundry": [],
+  "clearance": 4.309,
+  "route": 2.708,
+  "rays": 5,
+  "street_distance": 17.053,
+  "windows": 11
+ },
+ {
+  "lot": 544,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 10.99999,
+  "depth": 16.99932,
+  "base": 43.493,
+  "top": 54.093,
+  "ground": [
+   43.496,
+   43.397,
+   43.294
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.545,
+  "route": 3.147,
+  "rays": 5,
+  "street_distance": 9.826,
+  "windows": 2
+ },
+ {
+  "lot": 545,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 24.00061,
+  "depth": 20.0005,
+  "base": 43.027,
+  "top": 50.277,
+  "ground": [
+   43.045,
+   42.966,
+   42.89
+  ],
+  "doors": [
+   -9.6
+  ],
+  "laundry": [
+   [
+    -4.8,
+    47.247
+   ]
+  ],
+  "clearance": 5.004,
+  "route": 7.013,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 9
+ },
+ {
+  "lot": 545,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 20.0005,
+  "depth": 24.00061,
+  "base": 43.027,
+  "top": 50.277,
+  "ground": [
+   42.566,
+   42.796,
+   43.024
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.816,
+  "route": 3.864,
+  "rays": 5,
+  "street_distance": 9.785,
+  "windows": 1
+ },
+ {
+  "lot": 547,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 31.99981,
+  "depth": 19.99953,
+  "base": 42.597,
+  "top": 49.847,
+  "ground": [
+   42.618,
+   42.454,
+   42.261
+  ],
+  "doors": [
+   -9.143
+  ],
+  "laundry": [],
+  "clearance": 2.69,
+  "route": 1.35,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 13
+ },
+ {
+  "lot": 548,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 21.00004,
+  "depth": 20.0005,
+  "base": 42.116,
+  "top": 49.366,
+  "ground": [
+   42.14,
+   41.988,
+   41.826
+  ],
+  "doors": [
+   4.2
+  ],
+  "laundry": [],
+  "clearance": 6.169,
+  "route": 4.58,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 9
+ },
+ {
+  "lot": 549,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de São Bento da Vitória",
+  "width": 28.00075,
+  "depth": 20.00071,
+  "base": 41.524,
+  "top": 48.774,
+  "ground": [
+   41.33,
+   40.772,
+   40.188
+  ],
+  "doors": [
+   2.333
+  ],
+  "laundry": [],
+  "clearance": 6.489,
+  "route": 4.768,
+  "rays": 5,
+  "street_distance": 8.192,
+  "windows": 11
+ },
+ {
+  "lot": 549,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua das Flores",
+  "width": 20.00071,
+  "depth": 28.00075,
+  "base": 41.524,
+  "top": 48.774,
+  "ground": [
+   41.555,
+   41.467,
+   41.391
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.706,
+  "route": 4.268,
+  "rays": 5,
+  "street_distance": 8.806,
+  "windows": 1
+ },
+ {
+  "lot": 550,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 37.00066,
+  "depth": 20.00076,
+  "base": 40.757,
+  "top": 48.007,
+  "ground": [
+   38.902,
+   39.271,
+   39.582
+  ],
+  "doors": [
+   -12.334
+  ],
+  "laundry": [],
+  "clearance": 4.92,
+  "route": 3.242,
+  "rays": 5,
+  "street_distance": 10.416,
+  "windows": 17
+ },
+ {
+  "lot": 550,
+  "side": 1,
+  "bank": "Ribeira",
+  "region": "Rua de São Bento da Vitória",
+  "width": 20.00076,
+  "depth": 37.00066,
+  "base": 40.757,
+  "top": 48.007,
+  "ground": [
+   39.96,
+   39.491,
+   38.95
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 4.952,
+  "route": 3.282,
+  "rays": 5,
+  "street_distance": 11.192,
+  "windows": 1
+ },
+ {
+  "lot": 551,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 26.99949,
+  "depth": 19.99969,
+  "base": 41.342,
+  "top": 48.592,
+  "ground": [
+   39.687,
+   39.945,
+   40.231
+  ],
+  "doors": [
+   11.25
+  ],
+  "laundry": [
+   [
+    2.25,
+    45.562
+   ]
+  ],
+  "clearance": 4.878,
+  "route": 1.355,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 552,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 25.9998,
+  "depth": 19.99969,
+  "base": 41.87,
+  "top": 49.12,
+  "ground": [
+   40.361,
+   40.667,
+   40.981
+  ],
+  "doors": [
+   -10.833
+  ],
+  "laundry": [
+   [
+    10.833,
+    46.09
+   ]
+  ],
+  "clearance": 4.051,
+  "route": 1.715,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 553,
+  "side": 0,
+  "bank": "Ribeira",
+  "region": "Rua de Mouzinho da Silveira",
+  "width": 24.00028,
+  "depth": 13.99927,
+  "base": 42.091,
+  "top": 52.691,
+  "ground": [
+   41.1,
+   41.389,
+   41.64
+  ],
+  "doors": [
+   4.8
+  ],
+  "laundry": [],
+  "clearance": 4.052,
+  "route": 2.417,
+  "rays": 5,
+  "street_distance": 10.55,
+  "windows": 14
+ },
+ {
+  "lot": 553,
+  "side": 3,
+  "bank": "Ribeira",
+  "region": "Rua de Belomonte",
+  "width": 13.99927,
+  "depth": 24.00028,
+  "base": 42.091,
+  "top": 52.691,
+  "ground": [
+   41.705,
+   41.904,
+   42.091
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 6.039,
+  "route": 9.746,
+  "rays": 5,
+  "street_distance": 10.504,
+  "windows": 2
+ },
+ {
+  "lot": 554,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 39.99948,
+  "depth": 26.99952,
+  "base": 42.477,
+  "top": 49.727,
+  "ground": [
+   40.938,
+   40.907,
+   40.911
+  ],
+  "doors": [
+   4.444
+  ],
+  "laundry": [],
+  "clearance": 4.578,
+  "route": 5.368,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 17
+ },
+ {
+  "lot": 554,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua da Fonte Nova",
+  "width": 26.99952,
+  "depth": 39.99948,
+  "base": 42.477,
+  "top": 49.727,
+  "ground": [
+   42.163,
+   41.628,
+   41.008
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 5.255,
+  "route": 3.605,
+  "rays": 5,
+  "street_distance": 7.39,
+  "windows": 1
+ },
+ {
+  "lot": 556,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de General Torres",
+  "width": 25.9998,
+  "depth": 26.99952,
+  "base": 42.656,
+  "top": 49.906,
+  "ground": [
+   41.056,
+   41.101,
+   41.101
+  ],
+  "doors": [
+   6.5
+  ],
+  "laundry": [
+   [
+    -2.167,
+    46.876
+   ]
+  ],
+  "clearance": 7.127,
+  "route": 5.627,
+  "rays": 5,
+  "street_distance": 10.18,
+  "windows": 11
+ },
+ {
+  "lot": 556,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Rei Ramiro",
+  "width": 26.99952,
+  "depth": 25.9998,
+  "base": 42.656,
+  "top": 49.906,
+  "ground": [
+   41.17,
+   41.867,
+   42.487
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 10.15,
+  "route": 10.411,
+  "rays": 5,
+  "street_distance": 15.205,
+  "windows": 1
+ },
+ {
+  "lot": 557,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Rei Ramiro",
+  "width": 28.99982,
+  "depth": 26.99908,
+  "base": 44.595,
+  "top": 51.845,
+  "ground": [
+   42.993,
+   43.471,
+   43.949
+  ],
+  "doors": [
+   4.143
+  ],
+  "laundry": [],
+  "clearance": 3.904,
+  "route": 2.247,
+  "rays": 5,
+  "street_distance": 7.155,
+  "windows": 13
+ },
+ {
+  "lot": 557,
+  "side": 3,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 26.99908,
+  "depth": 28.99982,
+  "base": 44.595,
+  "top": 51.845,
+  "ground": [
+   44.024,
+   44.355,
+   44.609
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 7.597,
+  "route": 7.447,
+  "rays": 4,
+  "street_distance": 16.772,
+  "windows": 1
+ },
+ {
+  "lot": 558,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 42.00023,
+  "depth": 26.9994,
+  "base": 44.728,
+  "top": 51.978,
+  "ground": [
+   44.745,
+   44.751,
+   44.706
+  ],
+  "doors": [
+   14.7
+  ],
+  "laundry": [],
+  "clearance": 6.105,
+  "route": 4.679,
+  "rays": 5,
+  "street_distance": 7.84,
+  "windows": 19
+ },
+ {
+  "lot": 559,
+  "side": 1,
+  "bank": "Gaia",
+  "region": "Rua de Luís de Camões",
+  "width": 27.00032,
+  "depth": 33.99996,
+  "base": 44.403,
+  "top": 51.653,
+  "ground": [
+   44.25,
+   44.345,
+   44.424
+  ],
+  "doors": [],
+  "laundry": [],
+  "clearance": 3.996,
+  "route": 4.501,
+  "rays": 4,
+  "street_distance": 16.47,
+  "windows": 1
+ },
+ {
+  "lot": 560,
+  "side": 0,
+  "bank": "Gaia",
+  "region": "Rua da Fonte Nova",
+  "width": 12.99926,
+  "depth": 12.9997,
+  "base": 43.156,
+  "top": 53.756,
+  "ground": [
+   43.155,
+   42.958,
+   42.758
+  ],
+  "doors": [
+   4.333
+  ],
+  "laundry": [],
+  "clearance": 3.138,
+  "route": 1.564,
+  "rays": 5,
+  "street_distance": 7.66,
+  "windows": 8
+ }
+]
