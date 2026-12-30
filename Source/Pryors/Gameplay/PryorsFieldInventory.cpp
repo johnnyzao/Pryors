@@ -16,6 +16,7 @@
 #include "TimerManager.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsPortoSales.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "PryorsBlock.h"
 #include "PryorsLegendaryJeweller.h"
@@ -53,8 +54,9 @@ namespace
     constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
-    FVector SellerWindow()
+    FVector SellerWindow(const APryorsPracticeCargo& Post)
     {
+        if (Post.IsA<APryorsPortoSale>()) return Post.GetActorLocation()+FVector(0,0,127);
         return FPryorsBlock::Origin+PryorsAlpha::SalePoints[0]+PryorsAlpha::CounterOffset+FVector(0,0,127);
     }
 
@@ -208,6 +210,7 @@ void APryorsGameMode::SpawnFieldCaches()
 #endif
         )
     {
+        PryorsPortoSales::Start(*GetWorld());
         for (int32 Site=0;Site<BayHeists::SiteCount;++Site)
         {
             if (!PryorsMaps::HasSite(GetWorld(),Site)) continue;
@@ -785,6 +788,7 @@ void APryorsPlayerController::SyncFieldTarget(APryorsCharacter& Runner)
 
 int32 APryorsPlayerController::FencePoint(const APryorsCharacter& Runner) const
 {
+    if (PryorsMaps::IsTwin(GetWorld())) return PryorsPortoSales::PriceList(Runner);
     const auto* State=GetWorld()->GetGameState<APryorsGameState>();
     if (PryorsArena::Active(GetWorld()))
         return State && State->ArenaWinner.IsEmpty() && PryorsArena::Near(Runner)==PryorsArena::Sell ?
@@ -859,7 +863,7 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
         return;
     }
     auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get());
-    if (!Post) return;
+    if (!Post || (PryorsMaps::IsTwin(GetWorld()) && Post!=PryorsPortoSales::Post(*Runner))) return;
     if (Post->Payment) { CityNotice(TEXT("Collect the cash first"),true); return; }
     // Stage all three containers before changing the loadout. If the pouch goes, its unsold contents must fit.
     auto Pack=FieldPack;
@@ -938,7 +942,7 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
     Post->SetStock(Post->bCrateReady,Quote);
     // Consume this visit before the client's close request arrives.
     FieldTarget.Reset();
-    Post->MulticastSale(SellerWindow(),Post->NextSaleCue);
+    Post->MulticastSale(SellerWindow(*Post),Post->NextSaleCue);
     Post->NextSaleCue=Post->NextSaleCue==5 ? 3 : Post->NextSaleCue+1;
     CityNotice(TEXT("Collect payment at the table"));
     Runner->ForceNetUpdate();
@@ -972,6 +976,12 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
 
 void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uint8 Wanted,AActor* Target)
 {
+    if (Wanted==PryorsPortoSales::CollectRequest)
+    {
+        if (auto* Hand=Cast<APryorsCharacter>(GetPawn()); Hand && !FieldAuthorityMode && !bVaultRejected)
+            PryorsPortoSales::Collect(*this,*Hand,Target);
+        return;
+    }
     ReleaseFurniture();
     FieldAuthorityRequest=Request;
     if (!Wanted && FieldAuthorityMode==Mode(EMode::Player))
@@ -979,7 +989,7 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
         if (auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get()))
         {
             static uint8 NextLeave=9;
-            Post->MulticastSale(SellerWindow(),NextLeave);
+            Post->MulticastSale(SellerWindow(*Post),NextLeave);
             NextLeave=NextLeave==11 ? 9 : NextLeave+1;
         }
     }
@@ -1028,14 +1038,15 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     {
         if (auto* Post=Cast<APryorsPracticeCargo>(Target))
         {
-            if (FencePoint(*Runner)==INDEX_NONE || SaleStart>=0)
+            if (FencePoint(*Runner)==INDEX_NONE || SaleStart>=0 ||
+                (PryorsMaps::IsTwin(GetWorld()) && Post!=PryorsPortoSales::Post(*Runner)))
             {
                 ClientFieldAccess(Request,0);
                 return;
             }
             FieldTarget=Post;
             static uint8 NextOpen=6;
-            Post->MulticastSale(SellerWindow(),NextOpen);
+            Post->MulticastSale(SellerWindow(*Post),NextOpen);
             NextOpen=NextOpen==8 ? 6 : NextOpen+1;
         }
         FieldAuthorityMode=Wanted;

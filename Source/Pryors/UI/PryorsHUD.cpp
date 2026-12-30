@@ -43,6 +43,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsPortoSales.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsCar.h"
 #include "PryorsConnection.h"
@@ -660,6 +661,12 @@ void APryorsHUD::DrawHUD()
         {
             const double Start=Now-(Time-GS->HoldStart)*.001;
             Progress(TEXT("Boarding"),Start,Start+HoldSeconds,Sand);
+        }
+        if (GS->bCity && !GS->Block && !Menu->FieldOpen() && Menu->FieldReady() && Menu->SaleStart<0)
+        {
+            FVector SaleAt;
+            FString SaleLabel;
+            if (PryorsPortoSales::Prompt(*P,SaleAt,SaleLabel)) Offer(SaleAt,SaleLabel);
         }
         if (!Home && !PryorsArena::Active(World) && PryorsAlpha::Equips(GetWorld()) && !Menu->FieldOpen())
         {

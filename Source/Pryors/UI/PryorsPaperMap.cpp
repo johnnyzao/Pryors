@@ -4,6 +4,7 @@
 #include "PryorsCity.h"
 #include "PryorsInk.h"
 #include "PryorsMaps.h"
+#include "PryorsPortoSales.h"
 #include "PryorsPlayerState.h"
 #include "PryorsRiver.h"
 #include "PryorsRoles.h"
@@ -141,6 +142,14 @@ namespace
                     if (Job->Last>Job->First) Name+=FString::Printf(TEXT(" %d"),It->SiteId-Job->First+1);
                     S.Spots.Emplace(It->SitePoint,Name,Job->Icon,Job->Action,Job->Tool ? Job->Tool : TEXT(""),
                         Job->Alarm ? Job->Alarm : TEXT(""),It->SiteStatus);
+                }
+            }
+            if (Rob && S.Filter<=1)
+            {
+                for (TActorIterator<APryorsPortoSale> Buyer(World);Buyer;++Buyer)
+                {
+                    S.Spots.Emplace(Buyer->GetActorLocation(),Buyer->bCargo ? TEXT("Special cargo") : TEXT("Sell loot"),
+                        8,TEXT("Buyer"));
                 }
             }
             if (Police && PC.ReportUntil>0) S.Spots.Emplace(PC.Report,TEXT("Alarm"),15);

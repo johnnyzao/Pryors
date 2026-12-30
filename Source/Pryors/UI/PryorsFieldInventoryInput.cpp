@@ -2,6 +2,7 @@
 #include "PryorsBlock.h"
 #include "PryorsAlpha.h"
 #include "PryorsPracticeCargo.h"
+#include "PryorsPortoSales.h"
 #include "PryorsArena.h"
 #include "PryorsKeys.h"
 #include "PryorsFieldCache.h"
@@ -498,7 +499,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
     {
         V.Mode=EMode::Fence;
         const int32 Point=Runner ? FencePoint(*Runner) : INDEX_NONE;
-        const auto* Post=PryorsPracticeCargo::Find(GetWorld());
+        const auto* Post=Runner ? PryorsPortoSales::Post(*Runner) : nullptr;
         V.FenceTableCash=Post ? Post->Payment : 0;
         V.FenceSpecialty=Point==0 ? TEXT("Electronics & Medical +50%") : TEXT("");
         V.SourceName=TEXT("Your offer");
@@ -958,7 +959,8 @@ void APryorsPlayerController::OfferFieldItem(int32 Id,int32 Units)
 {
     const auto StockItems=FenceStock();
     const auto* Item=Find(StockItems,Id);
-    if (!Item || FencePrice(*Item,PryorsArena::Active(GetWorld()) ? PryorsArena::BuyerPriceList : INDEX_NONE)<=0) return;
+    const auto* Body=Cast<APryorsCharacter>(GetPawn());
+    if (!Item || !Body || FencePrice(*Item,FencePoint(*Body))<=0) return;
     // A whole-stack request may omit the parallel quantities.
     if (FenceCounts.IsEmpty())
         for (int32 SelectedId : FenceSelection)
@@ -1406,11 +1408,19 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         if (PryorsAlpha::ArrestTarget(Runner)) return false;
         if (SaleStart<0 && PryorsPracticeCargo::TryUse(*this,Runner,false,true)) return true;
     }
+    if (!FieldOpen() && Press && Use && SaleStart<0)
+    {
+        if (auto* Counter=PryorsPortoSales::CashAt(Runner))
+        {
+            ServerFieldAccess(0,PryorsPortoSales::CollectRequest,Counter);
+            return true;
+        }
+    }
     if (!FieldOpen() && Press && Use && FencePoint(Runner)!=INDEX_NONE)
     {
         if (SaleStart<0)
         {
-            RequestField(Mode(EMode::Player),PryorsPracticeCargo::Find(GetWorld()));
+            RequestField(Mode(EMode::Player),PryorsPortoSales::Post(Runner));
             bFenceOpen=FieldOpen();
         }
         return true;

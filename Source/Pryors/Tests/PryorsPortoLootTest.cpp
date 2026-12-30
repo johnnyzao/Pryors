@@ -4,6 +4,7 @@
 #include "PryorsConnection.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsInventoryTypes.h"
+#include "PryorsPortoSales.h"
 #include "Misc/CommandLine.h"
 #include "Misc/Parse.h"
 #include "PryorsCharacter.h"
@@ -344,9 +345,112 @@ namespace PortoLootTest
         }
     };
 
+    // Standalone Development visit. Use normal field requests and the contact callback.
+    struct FBuyerVisit
+    {
+        FTimerHandle Timer;
+        TArray<TWeakObjectPtr<APryorsPortoSale>> Stops;
+        int32 Index=0,Phase=0,Request=8200,Before=0,Quote=0;
+        double Until=0;
+
+        void Step(UWorld& World)
+        {
+            auto* PC=Cast<APryorsPlayerController>(World.GetFirstPlayerController());
+            auto* Pawn=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
+            const double Now=World.GetTimeSeconds();
+            if (!Pawn || !PC->FieldReady() || Now<4.) return;
+            const auto Fail=[&](const TCHAR* Detail)
+            {
+                UE_LOG(LogTemp,Error,TEXT("PORTO_BUYER FAIL stop=%d phase=%d %s"),Index,Phase,Detail);
+                World.GetTimerManager().ClearTimer(Timer);
+                FPlatformMisc::RequestExit(false);
+            };
+            if (Stops.IsEmpty())
+            {
+                int32 CargoCount=0;
+                for (TActorIterator<APryorsPortoSale> It(&World);It;++It)
+                {
+                    Stops.Add(*It);
+                    if (It->bCargo) ++CargoCount;
+                }
+                if (Stops.Num()!=6 || CargoCount!=2) return Fail(TEXT("buyer count"));
+            }
+            if (Index==Stops.Num())
+            {
+                UE_LOG(LogTemp,Display,TEXT("PORTO_BUYER PASS stops=%d"),Index);
+                World.GetTimerManager().ClearTimer(Timer);
+                FPlatformMisc::RequestExit(false);
+                return;
+            }
+            auto* Target=Stops[Index].Get();
+            if (!Target) return Fail(TEXT("lost counter"));
+            const auto Stand=[&](const FVector& Local)
+            {
+                const FRotator Facing(0,Target->GetActorRotation().Yaw+180,0);
+                Pawn->SetActorLocationAndRotation(Target->GetActorTransform().TransformPosition(Local),Facing,
+                    false,nullptr,ETeleportType::TeleportPhysics);
+                PC->SetControlRotation(Facing);
+                Until=Now+6.;
+                ++Phase;
+            };
+            if (Phase==0)
+            {
+                Stand(FVector(145,0,96));
+                return;
+            }
+            if (Now>Until) return Fail(TEXT("timeout"));
+            if (Phase==1)
+            {
+                if (PryorsPortoSales::Post(*Pawn)!=Target) return;
+                const uint8 Kind=Target->bCargo ? PryorsPortoSales::CargoKind : 130;
+                if (!PC->GrantHeistItem(Kind)) return Fail(TEXT("test item"));
+                const auto* Item=PC->SeizablePack().FindByPredicate([Kind](const FPryorsFieldItem& Entry)
+                    { return Entry.Kind==Kind && !Entry.bPersonal; });
+                if (!Item) return Fail(TEXT("inventory"));
+                const int32 Other=Target->bCargo ? PryorsPortoSales::Inventory : PryorsPortoSales::Cargo;
+                Quote=PryorsFieldGrid::FencePrice(*Item,PryorsPortoSales::PriceList(*Pawn),1);
+                if (Quote<=0 || PryorsFieldGrid::FencePrice(*Item,Other,1)) return Fail(TEXT("category"));
+                const int32 ItemId=Item->Id;
+                const int32 Prior=FRun::Units(*PC,Kind);
+                Before=PC->PocketCash();
+                PC->ServerFieldAccess(++Request,uint8(PryorsInventory::EMode::Player),Target);
+                PC->ServerFence(Request,{ItemId},Quote+1,{1});
+                if (Target->Payment || FRun::Units(*PC,Kind)!=Prior) return Fail(TEXT("wrong quote accepted"));
+                PC->ServerFence(Request,{ItemId},Quote,{1});
+                if (Target->Payment!=Quote || FRun::Units(*PC,Kind)!=Prior-1 || PC->PocketCash()!=Before)
+                    return Fail(TEXT("sale"));
+                PC->ServerFieldAccess(++Request,0,nullptr);
+                for (auto& Stop:Stops)
+                    if (Stop.Get()!=Target && Stop->Payment) return Fail(TEXT("crossed payments"));
+                Stand(FVector(200,-206,96));
+                return;
+            }
+            if (Phase==2)
+            {
+                if (PryorsPortoSales::CashAt(*Pawn)!=Target || !PC->CanReachNow(*Pawn)) return;
+                PC->ServerFieldAccess(++Request,PryorsPortoSales::CollectRequest,Target);
+                ++Phase;
+                return;
+            }
+            if (Target->Payment) return;
+            PC->ServerFieldAccess(++Request,PryorsPortoSales::CollectRequest,Target);
+            if (PC->PocketCash()!=Before+Quote) return Fail(TEXT("cash delta"));
+            UE_LOG(LogTemp,Display,TEXT("PORTO_BUYER sold=%d cargo=%d paid=%d"),Index,int32(Target->bCargo),Quote);
+            ++Index;
+            Phase=0;
+        }
+    };
+
     void Start(UWorld& World,const TMap<FName,TArray<FVector>>& Sites)
     {
         if (!FParse::Param(FCommandLine::Get(),TEXT("unattended"))) return;
+        if (World.GetNetMode()==NM_Standalone && FParse::Param(FCommandLine::Get(),TEXT("PryorsPortoSaleCheck")))
+        {
+            auto CheckBuyers=MakeShared<FBuyerVisit>();
+            World.GetTimerManager().SetTimer(CheckBuyers->Timer,FTimerDelegate::CreateWeakLambda(&World,
+                [CheckBuyers,&World](){CheckBuyers->Step(World);}),.25f,true);
+            return;
+        }
         auto Run=MakeShared<FRun>();
         if (World.GetNetMode()==NM_Client)
         {

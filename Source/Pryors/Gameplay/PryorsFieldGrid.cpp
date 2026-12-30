@@ -1,6 +1,7 @@
 #include "PryorsFieldGrid.h"
 #include "PryorsShops.h"
 #include "PryorsArena.h"
+#include "PryorsPortoSales.h"
 #include "PryorsTownLootRules.h"
 #include "Heists/TierTwo.h"
 #include "Heists/HeistCapacity.h"
@@ -200,6 +201,13 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
+    if (Point==PryorsPortoSales::Inventory || Point==PryorsPortoSales::Cargo)
+    {
+        if (Item.bPersonal || !IsValuable(Kind) || Kind==133 ||
+            (Kind==PryorsPortoSales::CargoKind)!=(Point==PryorsPortoSales::Cargo)) return 0;
+        const int32 UnitPrice=Describe(Kind).Value;
+        return UnitPrice>0 && Lot.Count<=MAX_int32/UnitPrice ? UnitPrice*Lot.Count : 0;
+    }
     if (Point==PryorsArena::BuyerPriceList)
     {
         if (Item.bPersonal || !IsValuable(Kind)) return 0;
