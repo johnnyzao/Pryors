@@ -10,6 +10,29 @@ This section supersedes the HD import below. The player approved the new look in
 - Isolated Unreal readback and forced LOD renders completed. Local evidence is in output/weapon-base/MX7/integration-1614/. Collection, hand contacts, reload, accessories, shop finish, distance transitions, network and frame time still need in-game checks.
 - For rollback recover the seven previous mesh, texture and material packages together from the pre-integration Git revision. The old import_MX7.py is historical and would restore the HD version.
 
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the drawing of the three levels with the drum of the VX-9, and then the three icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles in Unreal |
+| --- | --- | --- |
+| Standard `_L0` | short muzzle, iron sights up | 8 936 / 5 158 / 2 082 / 525 |
+| Enhanced `_L1` | the gun's own holographic sight and a compensator | 11 074 / 6 408 / 2 485 / 637 |
+| Masterwork `_L2` | the same sight, the gun's own suppressor, wide well and drum of forty-five | 15 893 / 8 351 / 3 126 / 837 |
+
+- Each level is one mesh, with its own `_Fixed`. Only the Masterwork has its own `_Piece`; the others use the approved magazine.
+- The drum is the one of the VX-9, 0.92 of its size, with a neck of the MX7.
+- Slot 0 keeps the approved sheet, so finishes still cover the gun. Slot 1, `M_MX7_Parts`, holds the new parts, with a second UV, `Skin`, for finishes.
+- The PRYORS finish paints the new parts (approved 29 December 2026): `Skins/Pryors/parts.py` draws `T_MX7_Parts_Skin` and its mask, and `MI_MX7_Pryors_Parts` goes on slot 1. The approved sheets of the gun already painted the suppressor and did not change. The short muzzle of the Standard stays bare metal.
+- The shared build of 30 December 2026 passed with the levels. The finish and the icons were added after it and are content only.
+- `SM_MX7_L1` and `SM_MX7_L2` need `allow_cpu_access`: `PryorsIronView.cpp` builds the aimed view from them. `Levels/import.py` sets it. Keep the sight and the irons where they are, because the code finds them by their place.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone. The cities keep `SM_MX7`.
+- Icons `T_Hotbar_MX7_L0` to `_L2`, made from `Icons2D/cutouts/mp7_MX7_L0` to `_L2` in a frame of 512 x 282.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project.
+- Not seen or heard in the game: hands on the drum, reload, carry, the aimed view of each level, shots by level and network.
+
 ## Historical delivery
 
 It replaces the model of the **MX7** (slot and internal id `MX7`, name in the game **MX7**) with the SMG from the concepts

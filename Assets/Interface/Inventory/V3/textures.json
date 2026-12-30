@@ -1332,6 +1332,30 @@
     "framed": true
   },
   {
+    "item": "MX7 L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MX7_L0",
+    "file": "Textures/T_Hotbar_MX7_L0.png",
+    "width": 512,
+    "height": 282,
+    "framed": true
+  },
+  {
+    "item": "MX7 L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MX7_L1",
+    "file": "Textures/T_Hotbar_MX7_L1.png",
+    "width": 512,
+    "height": 282,
+    "framed": true
+  },
+  {
+    "item": "MX7 L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MX7_L2",
+    "file": "Textures/T_Hotbar_MX7_L2.png",
+    "width": 512,
+    "height": 282,
+    "framed": true
+  },
+  {
     "item": "MK4-A L0",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_MK4A_L0",
     "file": "Textures/T_Hotbar_MK4A_L0.png",
