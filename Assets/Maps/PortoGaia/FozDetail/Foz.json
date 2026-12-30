@@ -1,0 +1,60 @@
+{
+  "materials": {
+    "Granite": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Granite",
+    "Damp": "/Game/Pryors/Art/Town/MI_Town_Stone_garage",
+    "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+    "Steel": "/Game/Pryors/Environments/Interiors/PortoD2/M_Bridge_steel"
+  },
+  "meshes": {
+    "SM_FozBreakwater": {
+      "bounds_cm": [
+        [
+          -1715.1,
+          -557.99,
+          -249.0
+        ],
+        [
+          5799.871,
+          557.99,
+          208.7
+        ]
+      ],
+      "screen": [
+        1.0,
+        0.98,
+        0.52
+      ],
+      "cull_cm": 15500,
+      "triangles": [
+        12900,
+        7040,
+        2168
+      ]
+    },
+    "SM_FozLantern": {
+      "bounds_cm": [
+        [
+          4753.2,
+          -228.714,
+          -0.4
+        ],
+        [
+          5473.638,
+          223.638,
+          1280.729
+        ]
+      ],
+      "screen": [
+        1.0,
+        0.46,
+        0.21
+      ],
+      "cull_cm": 17500,
+      "triangles": [
+        6480,
+        3588,
+        1948
+      ]
+    }
+  }
+}
