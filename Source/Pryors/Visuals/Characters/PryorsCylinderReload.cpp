@@ -308,7 +308,7 @@ void FPryorsCylinder::Place(FSpent& Case,int32 Index,double Age)
     if (!Case.bHeard && Age>=Hit)
     {
         Case.bHeard=true;
-        PryorsWeaponBank::Land(Case.Runner.Get(),PryorsTrialFit::R38);
+        PryorsWeaponBank::Land(Case.Runner.Get(),PryorsTrialFit::R38,FVector(Case.At.X,Case.At.Y,Case.Floor));
     }
     FVector At=Case.At+Case.Speed*Along;
     At.Z=After>0. ? Case.Floor+7.*FMath::Abs(FMath::Sin(After*13.))*FMath::Exp(-After*8.) : Case.At.Z+Case.Speed.Z*Age-.5*G*Age*Age;

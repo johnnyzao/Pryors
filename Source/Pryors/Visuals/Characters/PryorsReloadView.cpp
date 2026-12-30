@@ -1,6 +1,6 @@
 #include "PryorsReloadView.h"
-#include "PryorsPullReload.h"
 #include "PryorsCylinderReload.h"
+#include "PryorsPullReload.h"
 #include "PryorsZingut.h"
 #include "PryorsWeaponLevels.h"
 #include "PryorsGetaway.h"
@@ -13,7 +13,7 @@
 
 namespace
 {
-    constexpr int32 MK4A=0, AWX=PryorsBolt::Design, MX7=5, GR12=PryorsDrum::Design, VX9=7, DesertHawk=8;
+    constexpr int32 MK4A=0, PX9S=1, AWX=PryorsBolt::Design, MX7=5, GR12=PryorsDrum::Design, VX9=7, DesertHawk=8;
     constexpr double ExchangeRelease=.23, MX7Return=.38, ExchangeSeat=.71;
     const FVector MX7Pull(4.5,-11.,-.6);
     const FVector MX7ReturnFrom(7.,-13.,-2.8);
@@ -318,10 +318,15 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Insert=Layer(Model);
             Brass=Layer(Model);
         }
+        // The sight of the PX9-S levels rides on the slide.
+        const bool bSight=Design==PX9S && Level>0;
         Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==AWX ? *Art.ReloadPath(TEXT("_Bolt")) :
+            bSight ? *PryorsWeaponLevels::ReloadPath(Design,Level,TEXT("_Handle")) :
             Design==GR12 || PryorsPull::Of(Design) ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Pryors/Art/Clay/SM_Bevel")));
         Insert->EmptyOverrideMaterials();
-        if (bPistol) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_coal")));
+        // With a slide in Insert, the dark body of a pistol's magazine takes the layer of the spent shell, that only the R-880 needs.
+        UStaticMeshComponent* Plug=bPistol && PryorsPull::Of(Design) ? Brass.Get() : Insert.Get();
+        if (bPistol) Plug->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_coal")));
         Fixed->SetStaticMesh(A);
         Piece->SetStaticMesh(B);
         Fixed->EmptyOverrideMaterials();
@@ -341,8 +346,11 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
                 Loose->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
         // The R-880's shell is the one of the inventory: red hull and brass head, two plain cylinders.
         if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_red")));
-        Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);
-        Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_brass")));
+        const bool bPlug=Plug==Brass.Get();
+        Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh().Get() : bPlug ? LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Art/Clay/SM_Bevel")) : nullptr);
+        // The plug goes wherever the hand takes the magazine.
+        Brass->AttachToComponent(bPlug ? static_cast<USceneComponent*>(Piece.Get()) : &Model,FAttachmentTransformRules::KeepRelativeTransform);
+        if (!bPlug) Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_brass")));
         Current=Design;
         LevelMesh=Whole;
     }
@@ -377,7 +385,8 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     const auto Pivot=Piece->GetStaticMesh()->GetBoundingBox().GetCenter();
     const auto& Drum=PryorsDrum::Beats(bEmpty);
     const double Release=Design==GR12 ? Drum.Release : Design==AWX ? PryorsMag::Release : ExchangeRelease;
-    const double Reappear=Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : Design==AWX ? PryorsMag::Take : .43;
+    const auto* Pulled=PryorsPull::Of(Design);
+    const double Reappear=Pulled ? Pulled->Shown : Design==MX7 ? MX7Return : Design==GR12 ? Drum.Reappear : Design==AWX ? PryorsMag::Take : .43;
     const double Travel=bPistol ? 12. : 17.;
     const auto PullOffset=Design==MX7 ? MX7Pull : Design==GR12 ? FVector(1,-2,-8.5) : FVector(1,-2,-Travel*.38);
     FTransform Pose=FTransform::Identity;
@@ -387,6 +396,12 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     {
         const double Pull=Smooth(.10,Release);
         Pose=About(Pivot,PullOffset*Pull,FRotator(-5*Pull,0,0));
+    }
+    else if (Pulled)
+    {
+        // Where the hand of the pull holds it.
+        const double Lift=1.-Smooth(Pulled->Rise,Pulled->Seat);
+        Pose=About(Pivot,FVector(0,-5,-Pulled->Below)*Lift,FRotator(-5*Lift,0,2*Lift));
     }
     else if (Design==MX7)
     {
@@ -408,7 +423,6 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         Pose=About(Pivot,FVector(3*Lift,-10*Lift,-(Travel+12)*Lift+1.1*Seat),FRotator(-15*Lift,6*Lift,9*Lift));
     }
     // The AWX's goes where the hand has it. The body places it with the final pose.
-    const auto* Pulled=PryorsPull::Of(Design);
     auto* Carrier=Design==AWX || Pulled ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
     const bool bCarried=Carrier && Carrier->SetMagParts(Piece.Get(),Style.Get(),StyleBind);
     if (!bCarried) Piece->SetRelativeTransform(Pose);
@@ -420,15 +434,17 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     }
     const bool bInsert=bPistol && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
     // The bodies of the AWX, the GR-12 and the weapons with a pull come without bolt and handle, so these show through the whole reload.
+    UStaticMeshComponent* Plug=Pulled && bPistol ? Brass.Get() : Insert.Get();
+    if (Plug!=Insert.Get()) Plug->SetHiddenInGame(!bInsert);
     Insert->SetHiddenInGame(!bInsert && Design!=AWX && Design!=GR12 && !Pulled);
     if (bInsert)
     {
         // Each magazine body leans with its own grip.
         const bool bDesertHawk=Design==DesertHawk;
-        Insert->SetRelativeTransform(FTransform(FRotator(bDesertHawk ? -15. : -12.,0,0),Pivot+FVector(bDesertHawk ? 1.2 : .7,0,4.6),
-            bDesertHawk ? FVector(.042,.027,.091) : FVector(.048,.031,.091))*Pose);
+        Plug->SetRelativeTransform(FTransform(FRotator(bDesertHawk ? -15. : -12.,0,0),Pivot+FVector(bDesertHawk ? 1.2 : .7,0,4.6),
+            bDesertHawk ? FVector(.042,.027,.091) : FVector(.048,.031,.091))*(Plug==Insert.Get() ? Pose : FTransform::Identity));
     }
-    else if (Design==AWX) Insert->SetRelativeTransform(bShotBolt ? Shooter->BoltState().Lever() : PryorsBolt::At(T));
+    if (Design==AWX) Insert->SetRelativeTransform(bShotBolt ? Shooter->BoltState().Lever() : PryorsBolt::At(T));
     else if (Design==GR12) Insert->SetRelativeTransform(FTransform(FVector(bEmpty ? -PryorsDrum::Handle(T) : 0.,0,0)));
     else if (Pulled) Insert->SetRelativeTransform(FTransform(FVector(-PryorsPull::Handle(*Pulled,T*Pulled->Length),0,0)));
     // Detached pieces fall in world space even if the camera turns.

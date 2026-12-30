@@ -110,6 +110,13 @@ const FGesture* PryorsPull::Of(int32 Design)
     return nullptr;
 }
 
+double PryorsPull::Body(const FGesture& G,double Phase)
+{
+    const double T=Phase*G.Length;
+    if (G.Wait<=0. || T<=G.Wait) return Phase;
+    return FMath::Lerp(G.Wait/G.Length,1.,FMath::SmoothStep(G.Let,G.Let+.3,T));
+}
+
 double PryorsPull::Handle(const FGesture& G,double Seconds)
 {
     // The spring takes it forward at once when the hand lets go.
@@ -198,7 +205,7 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
             // From the pouch to under the well, and up into it with the magazine.
             const double Lift=1.-FMath::SmoothStep(G.Rise,G.Seat,FMath::Max(G.Shown,T/G.Length));
             const FRotator Tip(-5.*Lift,0.,2.*Lift);
-            const FTransform Magazine(Tip,G.Centre+FVector(0.,-5.,-22.)*Lift-Tip.RotateVector(G.Centre));
+            const FTransform Magazine(Tip,G.Centre+FVector(0.,-5.,-G.Below)*Lift-Tip.RotateVector(G.Centre));
             const FTransform Rising=OnMagazine*Magazine;
             const double Way=Ease(G.Take,G.Under);
             Hand=Way<1. ? Moved(Mix(S.From,Rising,Way),FVector(0.,-6.*FMath::Sin(PI*Way),0.)) : Rising;
@@ -208,6 +215,7 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
         else
         {
             const FTransform Back=Moved(OnHandle,FVector(-G.Pull,0.,0.));
+            const auto InPose=[&](const FTransform& Left){ return (S.bRight ? Mirrored(Left) : Left)*Weapon; };
             if (T<=G.Back)
             {
                 const FTransform Far=Moved(OnHandle,G.Before);
@@ -217,6 +225,17 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
                 Hand=Path(Keys,T);
             }
             else if (T<=G.Let) Hand=Moved(OnHandle,FVector(-Handle(G,T),0.,0.));
+            else if (G.Wait>0.)
+            {
+                // The pistol rises again: the arm goes down to its place in the space of the body, clear of the weapon.
+                if (!S.bReleased) { S.bReleased=true; S.Released=InPose(Back); }
+                const double Way=Ease(G.Let,G.Home);
+                FTransform Down=Mix(S.Released,InPose(Live),Way);
+                Down.AddToTranslation(FVector(S.bRight ? -4. : 4.,8.,0.)*FMath::Pow(FMath::Max(0.,FMath::Sin(PI*Way)),1.2));
+                Hand=Down.GetRelativeTransform(Weapon);
+                Hand.SetScale3D(FVector::OneVector);
+                if (S.bRight) Hand=Mirrored(Hand);
+            }
             else
             {
                 const FPullHandKey Keys[]={{G.Let,Back},{G.Let+.045,Moved(Back,G.Loose)},{G.Let+.16,Moved(Mix(Back,Live,.45),G.Return)},{G.Home,Live}};
@@ -225,8 +244,16 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
                 Hand=Path(Keys,X>0. ? Rest0+(G.Home-Rest0)*(X+X*X-X*X*X) : T);
             }
             const double Open=Ease(G.Off-.01,G.Off+.05), Hook=Ease(G.Off+.07,G.Off+.2), Rest=Ease(G.Let,G.Let+.2);
+            const double Wide=G.Open*Ease(G.Let+.08,G.Let+.2)*(1.-Ease(G.Home-.09,G.Home));
             for (int32 I=0;I<Fingers;++I)
-                Wanted[I]=FQuat::Slerp(FQuat::Slerp(FQuat::Slerp(Shape(0,I),Shape(1,I),Open),Shape(2,I),Hook),LiveFingers[I],Rest).GetNormalized();
+            {
+                // The thumb stays with the hand and only opens once it reaches the weapon. The fingers come back open and close there.
+                const bool bThumb=I>=16;
+                const double Gone=bThumb && G.bCalmThumb ? Ease(G.Home-.2,G.Home) : Rest;
+                Wanted[I]=FQuat::Slerp(FQuat::Slerp(FQuat::Slerp(Shape(0,I),Shape(1,I),Open),Shape(2,I),Hook),LiveFingers[I],Gone).GetNormalized();
+                static constexpr double Joint[]={0.,.9,.45,.2};
+                if (!bThumb && Wide>0.) Wanted[I]=(Wanted[I]*FQuat(FVector::UpVector,FMath::DegreesToRadians(Wide*Joint[I%4]))).GetNormalized();
+            }
         }
     }
 

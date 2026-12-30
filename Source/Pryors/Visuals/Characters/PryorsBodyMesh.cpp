@@ -4188,17 +4188,6 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
         }
         #include "PryorsWeaponRoomPose.inl"
-    }
-    if (bLoot)
-    {
-        auto& Animated=GetEditableComponentSpaceTransforms();
-        const auto& Ref=Mesh->GetRefSkeleton();
-        const int32 Holding=Ref.FindBoneIndex(Arms[Runner->Loot.bMirror ? 0 : 1].End);
-        auto* Held=HeldModel.Get();
-        const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
-        const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
-        PryorsLootGesture::Apply(Animated,Ref,*Runner);
-        // Already placed by the layers above: it goes with the hand that holds it.
         const bool bInHand=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
         const bool bPlacedInHand=bInHand || GetEditableComponentSpaceTransforms().IsValidIndex(GripBone);
         PryorsPull::Update(Pull,Runner->DesignIndex(),Runner->ReloadUntil,Runner->Clock(),
@@ -4223,6 +4212,17 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             MagPiece->SetRelativeTransform(Pull.Magazine);
             if (MagStyle.IsValid()) MagStyle->SetRelativeTransform(MagBind*Pull.Magazine);
         }
+    }
+    if (bLoot)
+    {
+        auto& Animated=GetEditableComponentSpaceTransforms();
+        const auto& Ref=Mesh->GetRefSkeleton();
+        const int32 Holding=Ref.FindBoneIndex(Arms[Runner->Loot.bMirror ? 0 : 1].End);
+        auto* Held=HeldModel.Get();
+        const bool bPlaced=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Animated.IsValidIndex(Holding);
+        const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
+        PryorsLootGesture::Apply(Animated,Ref,*Runner);
+        // Already placed by the layers above: it goes with the hand that holds it.
         if (bPlaced)
         {
             const FTransform Moved=Model*Animated[Holding];

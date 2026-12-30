@@ -14,7 +14,7 @@ The reference is what is in the game: `Assets/Equipment/Weapons/<ID>/Audio/Bank`
 6. **The silencer is another recording.** It is never the open shot turned down. The boom goes, a tight body between 150 Hz and 1 kHz stays, with the action of the weapon audible, about 5 to 6 dB below the open shot.
 7. **A reload is many small pieces of metal.** Three phases: magazine out, magazine in, bolt. Each has several separate ticks about 25 to 35 ms apart, mostly above 1 kHz, with the ring of real metal and silence between phases. Never one blurred thud per phase.
 8. **The last round speaks.** The shot that empties the magazine carries a light metal layer. The trigger on an empty chamber is a small dry click.
-9. **The case lands.** Each empty case rings once, from its first contact with the ground, light and small. The R-38 drops its six in the reload. The player asked for it on 29 December 2026, and it replaces the older rule of silent cases.
+9. **The case lands.** Each empty case rings once, from its first contact with the ground, light and small. The R-38 drops its six in the reload. The player asked for it on 29 December 2026, and it replaces the older rule of silent cases. On 30 December the player found them far too loud and turning around the head: a case is a background sound from below. It plays at the place where it fell, from a single point, dull above 4.5 kHz, and fades within a few metres. The falling cases inside the reload take of the R-38 follow the same rule.
 10. **No take repeats.** Five shots, five silenced shots and three of each handling sound. The same take never plays twice in a row.
 
 No cloth, breath, voice, hiss or synthetic tone.
@@ -39,7 +39,7 @@ A Masterwork reloads faster. Its take is never sped up: each contact is a piece 
 | R-38 | 2.5 | cases from 0.31, cylinder closed at 1.825 |
 | R-880 | 0.55 | 0.407 for each shell |
 
-The magazine weapons sound the bolt at the end of every reload. The MK4-A shows it: the hand seats the magazine, pulls the charging handle on the first tick and lets it go on the last (`PryorsPullReload.h`, approved on 29 December 2026). The others wait for their own approved gesture. The R-880 pump knocks at 0.167 and 0.375 s of its own take and the AWX bolt between shots at 0.29 and 0.53 s, on the hand.
+The magazine weapons sound the bolt at the end of every reload. The hand shows it: it seats the magazine, pulls the charging handle on the first tick and lets it go on the last (`PryorsPullReload.h`). The MK4-A was approved on 29 December 2026, and the VX-9, MX7, KA-47, PX9-S and Desert Hawk on 30 December. On the pistols the hand works the slide while the weapon waits low. The T-45, LB-6 and G-200 have no handle in the model and keep only the sound. The R-880 pump knocks at 0.167 and 0.375 s of its own take and the AWX bolt between shots at 0.29 and 0.53 s, on the hand.
 
 ## Levels
 
@@ -52,11 +52,11 @@ Loudest 100 ms after the game compressor. The table is in [PryorsWeaponBank.inl]
 | Pump and bolt between shots | −18 |
 | Reload | −20 |
 | Dry fire | −22 |
-| Case on the ground | −28 |
+| Case on the ground | −40, dulled |
 
 - The player's own shot never drops when it hits or kills. If a confirmation gets covered, adjust the confirmation.
 - A reload gives way to a hit or kill confirmation, as before.
-- Up to four cases ring at once.
+- Up to two cases ring at once.
 - Up to ten shot tails of one player overlap. The oldest leaves in 150 ms, which changes a burst by less than 0.2 dB.
 
 ## What the others hear

@@ -2,6 +2,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
 #include "Kismet/GameplayStatics.h"
+#include "Sound/SoundAttenuation.h"
 #include "Sound/SoundConcurrency.h"
 #include "UObject/StrongObjectPtr.h"
 
@@ -57,7 +58,30 @@ namespace PryorsWeaponBank
         return Bank[Slot(Design,Cue,Draw(Design,Cue))];
     }
 
-    void Land(const APryorsCharacter* Shooter,int32 Design)
+    // A small sound that stays down where the case fell: one point, dull and gone a few metres away.
+    static USoundAttenuation* Ground()
+    {
+        static TStrongObjectPtr<USoundAttenuation> Space;
+        if (!Space.IsValid())
+        {
+            Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+            auto& Rules=Space->Attenuation;
+            Rules.bSpatialize=true;
+            // Both sides of the take come from the same point, so it never spreads around the head.
+            Rules.StereoSpread=0.f;
+            Rules.bAttenuate=true;
+            Rules.AttenuationShapeExtents=FVector(600.f,0.f,0.f);
+            Rules.FalloffDistance=1800.f;
+            Rules.bAttenuateWithLPF=true;
+            Rules.LPFRadiusMin=600.f;
+            Rules.LPFRadiusMax=2400.f;
+            Rules.LPFFrequencyAtMin=4500.f;
+            Rules.LPFFrequencyAtMax=2000.f;
+        }
+        return Space.Get();
+    }
+
+    void Land(const APryorsCharacter* Shooter,int32 Design,const FVector& At)
     {
         if (!Shooter || !Shooter->IsLocallyControlled() || Shooter->IsBot() || !PryorsSfx::CanPlay(Shooter->GetWorld()) ||
             Design<0 || Design>=WeaponDesigns::Count || !Banks[Design].Takes[int32(ECue::Case)]) return;
@@ -65,14 +89,14 @@ namespace PryorsWeaponBank
         if (!Rule.IsValid())
         {
             Rule.Reset(NewObject<USoundConcurrency>(GetTransientPackage(),NAME_None,RF_Transient));
-            Rule->Concurrency.MaxCount=4;
+            Rule->Concurrency.MaxCount=2;
             Rule->Concurrency.bLimitToOwner=true;
             Rule->Concurrency.ResolutionRule=EMaxConcurrentResolutionRule::StopOldest;
             Rule->Concurrency.VoiceStealReleaseTime=.15f;
         }
         // The runner keeps the whole bank loaded.
         if (auto* Cue=LoadObject<USoundWave>(nullptr,*Path(Design,int32(ECue::Case),Draw(Design,ECue::Case))))
-            UGameplayStatics::PlaySound2D(Shooter,Cue,Gain(Design,ECue::Case),1.f,0.f,Rule.Get(),Shooter,false);
+            UGameplayStatics::PlaySoundAtLocation(Shooter,Cue,At,FRotator::ZeroRotator,Gain(Design,ECue::Case),1.f,0.f,Ground(),Rule.Get(),Shooter);
     }
 
     USoundConcurrency* Tails(bool bOwn)

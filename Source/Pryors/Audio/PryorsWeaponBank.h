@@ -38,6 +38,6 @@ namespace PryorsWeaponBank
     USoundBase* Take(const TArray<TObjectPtr<USoundBase>>& Bank,int32 Design,ECue Cue);
     // The tails of a burst overlap. The oldest leaves under the newer shots.
     USoundConcurrency* Tails(bool bOwn);
-    // One of the runner's cases has just touched the ground. Only the player who fired hears it.
-    void Land(const APryorsCharacter* Shooter,int32 Design);
+    // One of the runner's cases has just touched the ground at this place. Only the player who fired hears it.
+    void Land(const APryorsCharacter* Shooter,int32 Design,const FVector& At);
 }

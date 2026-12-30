@@ -14,6 +14,7 @@
 #include "PryorsHomeMode.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsBodyMesh.h"
+#include "PryorsPullReload.h"
 #include "PryorsDownClip.h"
 #include "PryorsConnection.h"
 #include "PryorsBlockShop.h"
@@ -830,6 +831,13 @@ void APryorsCharacter::UpdateRig(float Dt)
         // The next shell: UPryorsBodyMesh drives the hands through the new cycle.
         if (Local) PlayReloadAudio(Design,Phase,ActionSeconds);
     }
+    // A pistol stays low while the hand works its slide, and the clip waits with it.
+    if (const auto* Pulled=Action==2 && bGun && !Carry ? PryorsPull::Of(Design) : nullptr; Pulled && Pulled->Wait>0.)
+        if (const auto* Clip=Motions[Pose].Get())
+        {
+            GetMesh()->SetPlayRate(0.f);
+            GetMesh()->SetPosition(float(PryorsPull::Body(*Pulled,Phase))*Clip->GetPlayLength(),false);
+        }
     const float CylinderPhase=bCylinder ? FMath::Clamp(1.f-float((ReloadUntil-Now)/PryorsFps::ReloadSeconds(Design,WeaponLevel())),0.f,1.f) : -1.f;
     // The server may correct the end of this reload by a few frames. The sound only starts once.
     if (Local && bGun && bCylinder && FMath::Abs(ReloadUntil-ReloadCycleUntil)>.3)

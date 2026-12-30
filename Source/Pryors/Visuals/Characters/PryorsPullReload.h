@@ -22,8 +22,12 @@ namespace PryorsPull
         double Take, Under, Off, On, Back, Stop, Let, Home;
         // When the magazine shows, starts to rise and is seated, as shares of the reload.
         double Shown, Rise, Seat;
-        // How far the handle comes back, and the middle of the magazine.
-        double Pull;
+        // How far the handle or the slide comes back, how far under the well the magazine is first held, how many degrees the
+        // fingers open to come back around the weapon, and the moment a pistol stops rising and waits low for its slide (0: never).
+        double Pull, Below, Open, Wait;
+        // The thumb keeps its place until the hand is home.
+        bool bCalmThumb;
+        // The middle of the magazine.
         FVector Centre;
         // Where the hand passes, in the model's space: leaving the magazine, half way, before the handle, letting go, going back.
         FVector Leave, Half, Before, Loose, Return;
@@ -33,6 +37,9 @@ namespace PryorsPull
 
     // Null when this weapon has no pull of its own.
     const FGesture* Of(int32 Design);
+
+    // The share of the body's reload to show at this share of the clock: a pistol stays low until its slide is let go.
+    double Body(const FGesture& Gesture,double Phase);
 
     // How far back the handle is, in centimetres.
     double Handle(const FGesture& Gesture,double Seconds);
@@ -45,6 +52,9 @@ namespace PryorsPull
         // The hand carries the magazine, that is here in the held model's space.
         bool bCarries=false;
         FTransform Magazine=FTransform::Identity;
+        // The hand as it let go of a slide, in the space of the pose.
+        FTransform Released=FTransform::Identity;
+        bool bReleased=false;
         // Where the hand was when the gesture took it, and in the last frame, for the left hand and in the model's space.
         FTransform From=FTransform::Identity, Last=FTransform::Identity;
         FQuat FromFingers[Fingers], LastFingers[Fingers];

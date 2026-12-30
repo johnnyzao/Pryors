@@ -65,7 +65,7 @@ for data, name in zip(cases[::2],cases[1::2]):
         else:
             rows = re.findall(rf"RELOAD_POSE design={design} phase=([.\d]+) dropped=(\d) hidden=(\d) z=([-\d.]+)",data)
             release = next(float(t) for t,d,h,z in rows if d=="1" and h=="1")
-            seat = next(float(t) for t,d,h,z in rows if float(t)>.6 and h=="0" and float(z)>=(1.08 if design in (1,4,8) else -.02))
+            seat = next(float(t) for t,d,h,z in rows if float(t)>.6 and h=="0" and float(z)>=-.02)
             # The G-200 opens with several handling ticks. Its measured contact is the belt going in.
             drawn = np.array([seat] if gun=="g200" else [release,seat,.841] if empty else [release,seat])*seconds
         delta = (audio-drawn)*1000

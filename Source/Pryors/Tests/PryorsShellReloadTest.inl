@@ -36,10 +36,12 @@
             for (int32 I=0;I<WeaponDesigns::Count;++I) All.Add({WeaponDesigns::Designs[I].Id,Still,1,I,0.,I==3 ? 3.2 : 2.,2});
             return All;
         }();
-        // -ReloadPullTest: the hand on the handle while standing, walking, crouched, aiming, and cut by another weapon.
+        // -ReloadPullTest -PullDesign=<index>: the hand on the handle or the slide while standing, walking, crouched, aiming, and cut by another weapon.
         static const bool bPull=FParse::Param(FCommandLine::Get(),TEXT("ReloadPullTest"));
-        static const FShellCase Pulls[]={{TEXT("pull"),Still,20,0,0.,3.},{TEXT("pullwalk"),W,20,0,0.,3.},{TEXT("pulllow"),Low,20,0,0.,3.},
-            {TEXT("pulllowwalk"),W|Low,20,0,0.,3.},{TEXT("pullaim"),Aim,20,0,0.,3.},{TEXT("pullcut"),Still,20,0,2.05,3.}};
+        static const int32 Pulled=[]{ int32 I=0; FParse::Value(FCommandLine::Get(),TEXT("PullDesign="),I); return I; }();
+        static const FShellCase Pulls[]={{TEXT("pull"),Still,5,Pulled,0.,3.2},{TEXT("pullwalk"),W,5,Pulled,0.,3.2},{TEXT("pulllow"),Low,5,Pulled,0.,3.2},
+            {TEXT("pulllowwalk"),W|Low,5,Pulled,0.,3.2},{TEXT("pullaim"),Aim,5,Pulled,0.,3.2},{TEXT("pullcut"),Still,5,Pulled,2.05,3.2},
+            {TEXT("pulltop"),Still,5,Pulled,0.,3.2,0,2}};
         const FShellCase* Runs=bPull ? Pulls : bCues ? Cues.GetData() : bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
@@ -111,7 +113,7 @@
         {
             bAsked=true;
             (R.bCompact ? R.SpareCharge : R.Charge)=Case.Loaded;
-            if (R.Reserve()<12) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
+            if (R.Reserve()<R.Capacity()) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;
             Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 || bPull ? R.Capacity() : bContacts && Case.Design!=2 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();

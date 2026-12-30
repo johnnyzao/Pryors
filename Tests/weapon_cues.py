@@ -49,6 +49,9 @@ for weapon, data in zip(parts[::2], parts[1::2]):
     impacts = re.findall(r"cue=\S+/Materials11/(\w+)\.", data)
     swap = [name for name in names if name.startswith("Swap_Key_")]
     ok = [n for n, _ in shots] == [n for n, _ in wanted] and all(abs(a[1] - b[1]) < .002 for a, b in zip(shots, wanted)) and impacts and swap
+    # A case is heard where it fell, never in the middle of the head.
+    placed = re.findall(rf"SOUND_TRACE cue=\S+/Weapon_{weapon}_Case_\d\.\w+ spatial=(\d)", data)
+    ok = ok and all(flag == "1" for flag in placed)
     # The R-38 keeps its cases until the reload.
     ok = ok and len(cases) == (weapon != "R38") and all(abs(gain - gains[weapon]["Case"]) < .002 for gain in cases)
     print("PASS" if ok else "FAIL", weapon, shots, "swap", swap, "impact", impacts, "case", cases, flush=True)

@@ -1,4 +1,5 @@
 """Imports SM_<ID>_Open and SM_<ID>_Handle from output/weapon-pull/<ID>, written by split.py, with the material of the weapon.
+With -PullLevels it imports the parts of the levels instead, written by split_levels.py, with the materials of each level.
 
     UnrealEditor-Cmd.exe Pryors.uproject -ExecutePythonScript=<this file> -PullParts=MK4A -RenderOffscreen -unattended -nosplash -nop4 -NoSound
 
@@ -11,6 +12,7 @@ import unreal as ue
 
 ROOT = Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_dir()))
 NAMES = re.search(r'-PullParts=([\w,]+)', ue.SystemLibrary.get_command_line())[1].split(',')
+LEVELS = '-pulllevels' in ue.SystemLibrary.get_command_line().lower()
 LIB = ue.EditorAssetLibrary
 SUB = ue.get_editor_subsystem(ue.StaticMeshEditorSubsystem)
 ue.SystemLibrary.execute_console_command(None, 'Interchange.FeatureFlags.Import.FBX 0')
@@ -25,7 +27,9 @@ for name in NAMES:
     whole = LIB.load_asset(f'{folder}/SM_{name}')
     screens = [float(x) for x in SUB.get_lod_screen_sizes(whole)]
     size = whole.get_bounds().sphere_radius
-    for part in ('Open', 'Handle'):
+    parts = [f'L{i}_{p}' for i in range(3) for p in ('Open', 'Handle')] if LEVELS else ['Open', 'Handle']
+    for part in parts:
+        if LEVELS and not (ROOT / f'output/weapon-pull/{name}/SM_{name}_{part}_LOD0.fbx').exists(): continue
         stem = f'SM_{name}_{part}'
         source = lambda level: ROOT / f'output/weapon-pull/{name}/{stem}_LOD{level}.fbx'
         s = ue.FbxImportUI()
@@ -48,8 +52,11 @@ for name in NAMES:
         # A small part has a small sphere: smaller numbers, so it changes level together with the weapon.
         share = m.get_bounds().sphere_radius / size
         need(SUB.set_lod_screen_sizes(m, [1.] + [x * share for x in screens[1:4]]), stem + ' screen sizes')
-        need(len(m.static_materials) == 1, f'{stem} has {len(m.static_materials)} slots')
-        m.set_material(0, whole.get_material(0))
+        paint = {f'M_{name}': whole.get_material(0)}
+        if LEVELS: paint[f'M_{name}_Parts'] = LIB.load_asset(f'{folder}/M_{name}_Parts')
+        slots = [str(x.material_slot_name) for x in m.static_materials]
+        need(len(slots) == 1 or slots == list(paint), f'{stem} slots {slots}')
+        for i, slot in enumerate(slots): m.set_material(i, paint[slot] if LEVELS else whole.get_material(0))
         m.set_editor_property('light_map_coordinate_index', 0)
         for attempt in range(60):
             if LIB.save_loaded_asset(m, False): break

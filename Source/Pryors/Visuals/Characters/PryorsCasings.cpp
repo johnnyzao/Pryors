@@ -87,7 +87,7 @@ namespace
                     if (!Spent.bHeard && Hit.ImpactNormal.Z>.6f)
                     {
                         Spent.bHeard=true;
-                        PryorsWeaponBank::Land(Spent.Shooter.Get(),Spent.Design);
+                        PryorsWeaponBank::Land(Spent.Shooter.Get(),Spent.Design,Hit.ImpactPoint);
                     }
                     Spent.At=Hit.ImpactPoint+Hit.ImpactNormal*Radius;
                     Spent.Speed=FVector::VectorPlaneProject(Spent.Speed,Hit.ImpactNormal)*.5f-
