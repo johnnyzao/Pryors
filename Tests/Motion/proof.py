@@ -10,8 +10,10 @@ import native
 import arm_layers
 import hand_before_weapon
 import weapon_motion
+import weapon_swap
 
 BODY, ROOM, POSE = "PryorsBodyMesh.cpp", "PryorsWeaponRoom.inl", "PryorsWeaponRoomPose.inl"
+GESTURE = "PryorsGesture10.inl"
 DRAW, LEAP, PLAYER = "PryorsGesture10.h", "PryorsLeapHold.inl", "PryorsMotionPlayer.cpp"
 # name: test, file, what is there, what was there before
 MISTAKES = {
@@ -30,6 +32,10 @@ MISTAKES = {
     "the hand takes the upright weapon as a sprint jump lands": (hand_before_weapon, PLAYER, "CarryBlend<.45*CarrySpan)", "CarryBlend<.45*CarrySpan && !bLeapArms)"),
     "the hand rises to the upright weapon in a long fall": (hand_before_weapon, PLAYER, "Stance.Arms==1 && !Dashing(CarryClip,CarryVariant);", "Stance.Arms==1 && CarryClip!=Sprint;"),
     "a second change forgets that the weapon is still upright": (hand_before_weapon, PLAYER, "((bCarryDash && CarryBlend<CarrySpan) || ", "(false || "),
+    "the arm swings with the pistol still to come": (weapon_swap, BODY, "Class(bDrawing && Draw.Model!=INDEX_NONE ? Draw.Model : int32(DesignIndex()));", "Class(DesignIndex());"),
+    "a swapped weapon goes away on the path of a draw": (weapon_swap, POSE, "HandGesture.bAway || HandGesture.bLeaving ?", "HandGesture.bAway ?"),
+    "a swapped weapon keeps its hold on the way out": (weapon_swap, BODY, "bWant && !(HandGesture.Initialized && HandGesture.bLeaving);", "bWant;"),
+    "the elbow jumps as one weapon takes the place of another": (weapon_swap, GESTURE, "            State.Left=1.;", "            State.Left=0.;"),
 }
 
 
@@ -42,6 +48,8 @@ def main():
         edits = {file: [(now, before)]}
         if test is hand_before_weapon:
             return name, test.faults(edits, (0, 7)), []
+        if test is weapon_swap:
+            return name, test.faults(edits, [(0, 1), (12, 1), (1, 0)]), []
         if test is weapon_motion:
             rows = test.ask(edits)
             return name, test.rules(rows), test.compare(rows)

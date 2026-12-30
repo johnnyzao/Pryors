@@ -63,6 +63,44 @@ namespace PryorsGesture10
             if (Ref.BoneIsChildOf(J,Root)) Pose[J]=Parts[J]*Pose[Ref.GetParentIndex(J)];
     }
 
+    // Each weapon has its own place at the holster. When one takes the place of another in the hand, the shoulder and the
+    // elbow go from the first to the second instead of jumping there in one frame. The hand takes the new grip at once.
+    void Change(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,FPryorsArmChange& State,int32 Model,double Dt)
+    {
+        const int32 Arm[4]={Ref.FindBoneIndex(TEXT("clavicle_r")),Ref.FindBoneIndex(TEXT("upperarm_r")),
+            Ref.FindBoneIndex(TEXT("lowerarm_r")),Ref.FindBoneIndex(TEXT("hand_r"))};
+        if (Model==INDEX_NONE || Pose.Num()!=Ref.GetNum() || Arm[0]<=0 || Arm[1]<0 || Arm[2]<0 || Arm[3]<0)
+        {
+            State.Model=INDEX_NONE;
+            State.Left=0.;
+            return;
+        }
+        const auto Local=[&](int32 I){ return (Pose[Ref.GetParentIndex(Arm[I])].GetRotation().Inverse()*Pose[Arm[I]].GetRotation()).GetNormalized(); };
+        State.Left=FMath::Max(0.,State.Left-Dt/FPryorsArmChange::Span);
+        if (State.Model!=INDEX_NONE && State.Model!=Model)
+        {
+            State.Left=1.;
+            for (int32 I=0;I<3;++I) State.Gap[I]=(Local(I).Inverse()*State.Was[I]).GetNormalized();
+        }
+        State.Model=Model;
+        if (const double Share=FMath::SmoothStep(0.,1.,State.Left); Share>0.)
+        {
+            const FQuat Grip=Pose[Arm[3]].GetRotation();
+            TArray<TPair<int32,FTransform>,TInlineAllocator<48>> Parts;
+            for (int32 J=Arm[0];J<Pose.Num();++J)
+                if (J==Arm[0] || Ref.BoneIsChildOf(J,Arm[0])) Parts.Emplace(J,Pose[J].GetRelativeTransform(Pose[Ref.GetParentIndex(J)]));
+            for (auto& Entry:Parts)
+            {
+                for (int32 I=0;I<3;++I)
+                    if (Arm[I]==Entry.Key)
+                        Entry.Value.SetRotation((Entry.Value.GetRotation()*FQuat::Slerp(FQuat::Identity,State.Gap[I],Share)).GetNormalized());
+                Pose[Entry.Key]=Entry.Value*Pose[Ref.GetParentIndex(Entry.Key)];
+                if (Entry.Key==Arm[3]) Pose[Entry.Key].SetRotation(Grip);
+            }
+        }
+        for (int32 I=0;I<3;++I) State.Was[I]=Local(I);
+    }
+
     // The weapon arm at the holster over a stride. The hand goes to the place beside the hip that the standing gesture
     // gives it and keeps that wrist, so the grip never bends. The shoulder and the elbow take up the lean of the stride.
     void Holster(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const FPryorsGesture10& State,double Speed,double Weight)

@@ -8,7 +8,9 @@
     if (bReloading)
         RoomPhase=FMath::Clamp(1.-(Runner->ReloadUntil-Runner->Clock())/FMath::Max(.1f,PryorsFps::ReloadSeconds(RoomDesign,Runner->WeaponLevel())),0.,1.);
     RoomReload=FMath::FInterpConstantTo(RoomReload,bReloading ? 1.f : 0.f,PoseDelta,1.f/.1f);
-    RoomAway=FMath::FInterpConstantTo(RoomAway,HandGesture.bAway ? 1.f : 0.f,PoseDelta,1.f/.12f);
+    // A weapon that makes way for another goes away as any other. The next one comes out from its own first key.
+    if (RoomLast!=INDEX_NONE && HandGesture.Model!=INDEX_NONE && HandGesture.Model!=RoomLast) RoomAway=0.f;
+    RoomAway=FMath::FInterpConstantTo(RoomAway,HandGesture.bAway || HandGesture.bLeaving ? 1.f : 0.f,PoseDelta,1.f/.12f);
     RoomLower=FMath::FInterpConstantTo(RoomLower,ShootTarget<.5f ? 1.f : 0.f,PoseDelta,1.f/.12f);
     // The draw is read from the arm, that rises on after its clock has stopped: .36 of the gesture, then .6 s of rise. Taken
     // back before it left the hand, or put away, the weapon goes on from where the arm is and never jumps to another key.

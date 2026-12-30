@@ -1370,7 +1370,9 @@ void UPryorsBodyMesh::SetAim(float Pitch,float Weight,const FQuat& Grip,float Dt
 void UPryorsBodyMesh::SetUpCarry(bool bWant,float Dt)
 {
     // Linear ramp read through a smoothstep: the hold leaves and settles without the exponential snap.
-    UpLinear=FMath::FInterpConstantTo(UpLinear,bWant ? 1.f : 0.f,Dt,bWant ? 1.f/.28f : 1.f/.2f);
+    // A weapon that makes way for another leaves its hold as one that is put away.
+    const bool bUp=bWant && !(HandGesture.Initialized && HandGesture.bLeaving);
+    UpLinear=FMath::FInterpConstantTo(UpLinear,bUp ? 1.f : 0.f,Dt,bUp ? 1.f/.28f : 1.f/.2f);
     const bool bStride=bWant || (HandGesture.Initialized && HandGesture.bAway);
     StrideUp=FMath::FInterpConstantTo(StrideUp,bStride ? 1.f : 0.f,Dt,bStride ? 1.f/.28f : 1.f/.2f);
 }
@@ -2897,6 +2899,8 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             }
             PryorsReady::ClearStock(Pose,Ref,Clear,FMath::Max(double(RunWeight),double(CarryStride)),Grip,Sight);
         }
+        PryorsGesture10::Change(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),SwapArm,
+            ShootClip.Get() && HandGesture.Initialized && !Runner->Utility && !Runner->HandsTaken() && !Runner->HasCase() ? HandGesture.Model : INDEX_NONE,PoseDelta);
         // Apply the weapon's sampled finger rotations before mirroring the hand.
         // Leave the authored socket transform unchanged for both shoulders.
         // They stay on it until the hand has left it for a grenade.
@@ -4455,7 +4459,10 @@ void APryorsCharacter::UpdateLowPose(float Dt)
     Draw.HoldPace(Body->SprintShare());
     const auto Class=[](int32 Design){ return Design==INDEX_NONE ? 0 : WeaponDesigns::IsPistol(Design) ? 2 : 1; };
     const bool bDrawing=bArmed && Draw.Initialized;
-    const int32 Hands=!bArmed || (bDrawing && Draw.bBare && (Draw.Pace<.5 || (Draw.bAway && !Draw.Visible()))) ? 0 : Class(DesignIndex());
+    // Until the next weapon takes its place, the body still carries the one in the hand: changed as the key was pressed, the
+    // arm swung as with a pistol under the long gun and the elbow twisted behind the back.
+    const int32 Hands=!bArmed || (bDrawing && Draw.bBare && (Draw.Pace<.5 || (Draw.bAway && !Draw.Visible()))) ? 0 :
+        Class(bDrawing && Draw.Model!=INDEX_NONE ? Draw.Model : int32(DesignIndex()));
     // A weapon that has just taken the place of another at the holster starts from its own hold, not from the other's.
     const int32 Carried=bWaiting ? Class(DesignIndex()) : !bArmed ? 0 : !bDrawing ? Hands : Draw.Active() || Draw.Hip>0. ? Class(Draw.Kept) : Hands;
     Body->Motion.Update(*this,Dt,

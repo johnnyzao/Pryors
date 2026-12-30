@@ -6,8 +6,10 @@
 #include <memory>
 #include "PoseMath.h"
 
+#ifndef PRYORS_WHOLE_MOTION
 template<class T> using TUniquePtr=std::unique_ptr<T>;
 template<class T> std::unique_ptr<T> MakeUnique() { return std::make_unique<T>(); }
+#endif
 template<class T> void Swap(T& A,T& B) { std::swap(A,B); }
 namespace WeaponDesigns
 {
@@ -67,6 +69,11 @@ struct FCylinder
     void Apply(TArray<FTransform>&,const FReferenceSkeleton&,APryorsCharacter&,const FIn&) {}
 };
 struct FWorldReload { FCylinder Barrel; FCylinder& Cylinder() { return Barrel; } };
+#ifdef PRYORS_WHOLE_MOTION
+// Swap.cpp runs the motion player itself.
+#include "PlayerHead.inl"
+using FMotion=FPryorsMotionPlayer;
+#else
 // The hold of the sprint and of the jump, already settled: what FPryorsMotionPlayer answers in the middle of a stride.
 struct FMotion
 {
@@ -77,6 +84,7 @@ struct FMotion
     bool LeapWay(double (&Move)[7]) const { return PryorsLeapHold::Way(Design,Body,3,false,Held,Move); }
     void ApplySwim(USkeletalMesh&,TArray<FTransform>&,double) {}
 };
+#endif
 struct FLimb { const TCHAR *Start, *Middle, *End; double Side; };
 #include "Limbs.inl"
 
@@ -121,7 +129,15 @@ struct UPryorsBodyMesh:USceneComponent
     void Finish(const FTransform& Weapon,double Firm);
 };
 struct FCapsule { double GetScaledCapsuleRadius() const { return 34; } };
-struct FWalk { void AddInputVector(const FVector&,bool) {} bool IsMovingOnGround() const { return true; } };
+struct FWalk
+{
+    double JumpZVelocity=455.;
+    bool bAir=false;
+    void AddInputVector(const FVector&,bool) {}
+    bool IsMovingOnGround() const { return !bAir; }
+    bool IsFalling() const { return bAir; }
+    bool IsFlying() const { return false; }
+};
 class APryorsCharacter
 {
 public:
@@ -143,6 +159,8 @@ public:
     int32 DesignIndex() const { return Design; }
     int32 WeaponLevel() const { return 0; }
     bool Out() const { return false; }
+    bool Swimming() const { return false; }
+    double ThrowPoseAge() const { return -1.; }
     bool Downed() const { return false; }
     bool OnFootNow() const { return true; }
     bool StandingOnFoot() const { return true; }
@@ -197,6 +215,7 @@ struct FIn
 };
 inline FQuat Reflect(const FQuat& Q) { return {Q.X,-Q.Y,-Q.Z,Q.W}; }
 
+#ifndef PRYORS_WHOLE_MOTION
 int main(int Count,char** Args)
 {
     if (Count<2) return 1;
@@ -347,3 +366,4 @@ int main(int Count,char** Args)
         }
     }
 }
+#endif

@@ -18,6 +18,7 @@ class UPryorsBodyMesh final : public USkeletalMeshComponent
 
 public:
     FPryorsGesture10 HandGesture;
+    FPryorsArmChange SwapArm;
     float SurrenderLift=0.f;
 #if !UE_BUILD_SHIPPING
     bool bTraceSurrender=false;

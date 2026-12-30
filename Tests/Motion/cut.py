@@ -109,3 +109,29 @@ def player(replace=None):
         text = stub(text, start, new, name)
     return {"PlayerHead.inl": get("PryorsMotionPlayer.h"), "Player.inl": text,
             "Leap.inl": get("PryorsLeapHold.inl"), "CarryHands.inl": get("PryorsCarryHands.inl")}
+
+
+def swap(replace=None):
+    """The headers Swap.cpp includes: everything above, and what UPryorsBodyMesh does between the two in a draw or a swap."""
+    name, folder = "PryorsBodyMesh.cpp", CODE / "Visuals/Characters"
+
+    def get(file):
+        text = (folder / file).read_text("utf-8-sig")
+        for old, new in (replace or {}).get(file, ()):
+            assert old in text, f"{file}: the proof looks for {old!r}"
+            text = text.replace(old, new)
+        return text
+
+    out, body = player(replace) | pieces(replace), get(name)
+    # The engine the motion player asks for is written once, in HoldChange.cpp.
+    out["Engine.inl"] = between((Path(__file__).parent / "HoldChange.cpp").read_text("utf-8"), "struct FVector4\n", "// The jump of", "HoldChange.cpp")
+    out["Cadence.inl"] = "namespace PryorsLocomotion{" + function((CODE / "Gameplay/PryorsLocomotion.h").read_text("utf-8-sig"), "inline constexpr float Cadence(", "PryorsLocomotion.h") + "}"
+    out["Draw.inl"] = bare(get("PryorsGesture10.inl").replace('#include "PryorsGesture10Data.inl"', get("PryorsGesture10Data.inl")))
+    out["Hold.inl"] = bare(get("PryorsRifleHold.inl"))
+    out["Stance.inl"] = between(body, "    // Free hands are never mirrored, so their gait keeps its own side.", "    Body->UpdateDown(*this,", name)
+    out["Pace.inl"] = between(body, "    const int32 Pace=Motion.ArmPace();", "    BlendAge+=Dt;", name)
+    out["Raise.inl"] = function(body, "void UPryorsBodyMesh::SetUpCarry(", name).split("{", 1)[1].rsplit("}", 1)[0]
+    # The upper body of the stride, then the gesture, the holster and the hold of the stride over it.
+    out["Upper.inl"] = between(body, "            // The sight pose keeps the joints it was approved with", "        // The eyes still follow the view while", name).rstrip().removesuffix("}")
+    out["Compose.inl"] = between(body, "        // Walking and running, the draw and the holster move the arms alone.", "        // Apply the weapon's sampled finger rotations before mirroring", name)
+    return out

@@ -49,6 +49,8 @@ struct FPryorsGesture10
     int32 Kept=INDEX_NONE;
     // Away: putting the weapon away or without one. Bare: the legs and torso still run as with empty hands.
     bool bAway=false, bBare=false;
+    // The weapon in the hand is on its way to the holster, whether or not another one comes out after it.
+    bool bLeaving=false;
     // The weapon in the hand changed on this tick, at the holster.
     bool bSwapped=false;
     static double Smooth(double T)
@@ -105,6 +107,7 @@ struct FPryorsGesture10
         const double Length=Gesture();
         const bool bPast=Model!=INDEX_NONE && Time>=Length*.36;
         bAway=Target==INDEX_NONE;
+        bLeaving=Model!=INDEX_NONE && Model!=Target;
         bSwapped=Model!=INDEX_NONE && Kept!=INDEX_NONE && Model!=Kept;
         if (Model!=INDEX_NONE) Kept=Model;
         // The legs and the torso change halfway, under the movement of the arm. At either end they moved the weapon alone.
@@ -178,4 +181,13 @@ struct FPryorsGesture10
         if (X<1.) return 6.+9.*Ease((X-.3725)/.6275);
         return 15.;
     }
+};
+
+// What is left of the arm of the weapon just put away, from the collar to the elbow, while the next one comes out.
+struct FPryorsArmChange
+{
+    static constexpr double Span=.14;
+    int32 Model=INDEX_NONE;
+    double Left=0.;
+    FQuat Was[3], Gap[3];
 };
