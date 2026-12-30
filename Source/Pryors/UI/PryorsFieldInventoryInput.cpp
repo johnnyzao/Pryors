@@ -1060,8 +1060,7 @@ void APryorsPlayerController::SelectFieldItem(int32 Id)
 void APryorsPlayerController::PlayerTick(float DeltaTime)
 {
 #if PLATFORM_WINDOWS
-    // Cursor capture can hand key-up to another window. Repair only stale travel
-    // keys during the inventory and the first frames back in game mode.
+    // Mouse capture can lose either edge of a movement hold. Never replay a jump.
     if (IsLocalController() && FieldOpenedAt>0 && (FieldOpen() || GetWorld()->GetRealTimeSeconds()-FieldOpenedAt<.25) &&
         !FApp::IsUnattended() && FApp::HasFocus())
     {
@@ -1072,12 +1071,17 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
         for (bool Alt : {false,true})
         {
             const FKey Key=PryorsKeys::Get(Action,Alt);
-            if (!Key.IsValid() || Key.IsMouseButton() || Key.IsGamepadKey() || !IsInputKeyDown(Key)) continue;
+            if (!Key.IsValid() || Key.IsMouseButton() || Key.IsGamepadKey()) continue;
+            const bool Held=IsInputKeyDown(Key);
+            if (!Held && (Action==A::Jump || !FieldOpen() || SettingsOpen() || MapOpen() ||
+                Trading() || bFenceOpen || FieldSplit.Id || !Client->Viewport->HasFocus())) continue;
             const uint32 *Code=nullptr,*CharCode=nullptr;
             FInputKeyManager::Get().GetCodesFromKey(Key,Code,CharCode);
-            if (Code && *Code && *Code<256 && !(::GetKeyState(*Code)&0x8000))
+            if (!Code || !*Code || *Code>=256) continue;
+            const bool Down=(::GetAsyncKeyState(*Code)&0x8000)!=0;
+            if (Held!=Down)
                 Super::InputKey(FInputKeyEventArgs(Client->Viewport,FInputDeviceId::CreateFromInternalId(0),
-                    Key,IE_Released,0.f,false,FPlatformTime::Cycles64()));
+                    Key,Down ? IE_Pressed : IE_Released,Down ? 1.f : 0.f,false,FPlatformTime::Cycles64()));
         }
     }
 #endif
@@ -1434,12 +1438,12 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         }
         return true;
     }
-    // Both dialogs consume presses, but a movement hold may predate the dialog.
-    if ((bFenceOpen || FieldPendingDelete || FieldSplit.Id) && Args.Event==IE_Released && !Key.IsMouseButton())
+    // Deletion keeps travel live. Other dialogs still need releases for existing holds.
+    if ((FieldPendingDelete || ((bFenceOpen || FieldSplit.Id) && Args.Event==IE_Released)) && !Key.IsMouseButton())
     {
         using A=EPryorsAction;
         // A modifier let go over a dialog must not look held afterwards.
-        if (Key==EKeys::X || PryorsKeys::Is(A::FastMove,Key)) return false;
+        if (Args.Event==IE_Released && (Key==EKeys::X || PryorsKeys::Is(A::FastMove,Key))) return false;
         for (A Action : {A::Forward,A::Backward,A::Left,A::Right,A::Run})
             if (PryorsKeys::Is(Action,Key)) return false;
     }

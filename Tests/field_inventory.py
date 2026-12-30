@@ -714,16 +714,38 @@ def exercise_delete(probe, capture):
         if key == "Escape":
             probe.key("W", False)
             probe.until(lambda s: s["pending"] and not s["w"] and not s["pawn_speed"], "stop during confirmation")
+            probe.key("W", True)
+            probe.until(lambda s: s["pending"] and s["w"] and s["pawn_speed"] > 0, "resume during confirmation")
+            probe.key("shift", True)
+            probe.until(lambda s: s["pending"] and s["shift"] and s["pawn_speed"] == SPRINT_SPEED, "sprint during confirmation")
+            probe.key("D", True)
+            probe.key("W", False)
+            probe.until(lambda s: s["pending"] and not s["w"] and s["pawn_speed"] == SPRINT_SPEED, "strafe during confirmation")
+            probe.key("W", True)
+            probe.key("D", False)
+            probe.until(lambda s: s["pending"] and s["w"] and s["pawn_speed"] == SPRINT_SPEED, "forward again")
         if capture and key == "Escape":
             time.sleep(.3)
             probe.screenshot(capture, "mare-delete")
         state = probe.tap(key)
         assert not state["pending"] and state["primary"] == weapon and state["view"] == 1
+        if key == "Escape":
+            assert state["w"] and state["shift"] and state["pawn_speed"] == SPRINT_SPEED, state
+            probe.key("shift", False)
+            probe.key("W", False)
     # The open inventory shows weapons in equipment and shortcuts from key 3.
     shortcut = state["hot3"]
+    probe.key("W", True)
+    probe.key("shift", True)
+    probe.until(lambda s: s["pawn_speed"] == SPRINT_SPEED, "sprint before dragging")
     hover, state = probe.drag("hotbar", 2, "ground", -2)
     assert shortcut and hover["dragged"] == state["pending"] == shortcut
-    assert not probe.tap("E")["pending"]
+    state = probe.tap("E")
+    for sample in (hover, state):
+        assert sample["w"] and sample["shift"] and sample["pawn_speed"] == SPRINT_SPEED, sample
+    assert not state["pending"]
+    probe.key("shift", False)
+    probe.key("W", False)
     probe.run(f"unbound {shortcut}")
     _, state = probe.drag("equipment", 0, "ground", -2)
     assert state["pending"] == weapon

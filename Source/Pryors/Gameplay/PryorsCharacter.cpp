@@ -1108,7 +1108,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
     KeepAimPoint();
     // A held sprint may predate possession or a mapping rebuild. Track both bindings
     // through release even when Enhanced Input never sent Started for this pawn.
-    const bool bRunDown=bCanLook && PryorsKeys::Down(PC,EPryorsAction::Run);
+    const bool bRunDown=(bCanLook || (PC && PC->FieldOpen() && !PC->SettingsOpen() && !PC->MapOpen() && !PC->Trading())) &&
+        PryorsKeys::Down(PC,EPryorsAction::Run);
     if (bRunDown && !bShiftHeld) bRecoveredRun=bShiftHeld=true;
     if (!bRunDown && bRecoveredRun) bRecoveredRun=bShiftHeld=false;
     bSlowHeld=PC && !PC->SettingsOpen() && PryorsKeys::Down(PC,EPryorsAction::Slow);
