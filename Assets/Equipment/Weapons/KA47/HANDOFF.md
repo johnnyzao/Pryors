@@ -136,3 +136,26 @@ New mesh with the detail in the textures, made with the skill `pryors-weapons`. 
 - **Placed:** the files in `Content/Pryors/Equipment/Weapons/KA47/` are equal to the imported ones (md5). No C++ changed.
 - **To go back:** the previous files are in git, in the last commit of that folder. `import_KA47.py` is history: running it puts the HD weapon back.
 - **Not reported on one by one by the player:** hands, reload, attachments, store finish, level change at 6, 15 and 40 m. Frame time, network and the packaged build were not measured.
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the picture (magazine option 1, steel) and the three icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | the approved gun, nothing added | 13 930 / 7 787 / 2 329 / 638 |
+| Enhanced `_L1` | red dot sight, muzzle brake, walnut hand stop | 17 244 / 9 811 / 2 777 / 806 |
+| Masterwork `_L2` | sight and hand stop, silencer, steel magazine of forty five, magazine guides and long release | 18 796 / 10 315 / 2 937 / 950 |
+
+- Each level is one mesh, with its own `_Fixed`. Only the Masterwork has its own `_Piece`; the others use the approved magazine.
+- Slot 0 keeps the approved sheet, so finishes still cover the gun. Slot 1, `M_KA47_Parts`, holds the new parts. The Standard has no new parts and only slot 0; the loose magazine has only the parts material.
+- Second UV `Skin` for the skins of the parts, with the plan in `Levels/skin.json`. Adding it moved nothing: 28 models compared, largest difference 0. The PRYORS finish paints them (approved 29 December 2026): `Skins/Pryors/parts.py` draws `T_KA47_Parts_Skin` on that UV, following the curve of the magazine, and `T_KA47_Parts_SkinMask` keeps steel, glass and openings bare. `MI_KA47_Pryors_Parts` goes on slot 1. The approved sheets of the gun did not change. It uses the shared `M_PryorsPartsFinish`. Photographed in an isolated Unreal project on the three levels and equal to the approved picture; in `Content/` since 30 December 2026.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone. The cities keep `SM_KA47`.
+- GETAWAY keeps the approved model at every level, because its film is mapped to the approved magazine. The sound still follows the level: a Masterwork with GETAWAY fires the silenced shot with the full flash and no silencer to be seen. The player was told and has not answered on this point.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend --python-exit-code 1 -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project with a copy of the KA47 folder.
+- Icons `T_Hotbar_KA47_L0` to `_L2`: the approved drawing with only the parts changed (`output/ka47-icons/`).
+- Checked in an isolated Unreal project: slots, four levels of detail, box of the Standard equal to the approved gun, photographs of the three levels.
+- Shared build of 30 December 2026, 00:20, compiled with the levels. The finish came in after it and only adds content.
+- Not seen or heard in the game: putting on and taking off the PRYORS finish at each level, hands on the new magazine, left hand against the hand stop, reload, carry, view through the sights, sound and flash by level, finishes with the new parts, network. Frame time not measured.
