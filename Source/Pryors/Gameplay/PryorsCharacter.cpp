@@ -1,6 +1,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsInkBody.h"
 #include "PryorsArena.h"
+#include "PryorsBout.h"
 #include "PryorsLootReveal.h"
 #include "PryorsBlockShop.h"
 #include "PryorsBlock.h"
@@ -383,7 +384,7 @@ void APryorsCharacter::ServerLeftHold_Implementation(bool bLeft)
 }
 void APryorsCharacter::ServerPace_Implementation(uint8 Mode,bool bWantsAimPose)
 {
-    const bool bNewPose=bWantsAimPose && OnFootNow() && !Swimming() && !HasCase() && !Utility && !bHolstered;
+    const bool bNewPose=bWantsAimPose && OnFootNow() && !Swimming() && !HasCase() && !Utility && (!bHolstered || APryorsBout::Of(*this));
     if (bAimPose!=bNewPose)
     {
         bAimPose=bNewPose;
@@ -595,7 +596,8 @@ void APryorsCharacter::StartAim()
 {
     if (Swimming()) return;
     if (const auto* PC=Cast<APryorsPlayerController>(Controller); PC && PC->FieldOpen()) return;
-    if (FPryorsBlockShop::EmptyHands(*this)) return;
+    // Free hands have nothing to aim, except in a ring, where the same button raises the guard.
+    if (FPryorsBlockShop::EmptyHands(*this) && !APryorsBout::Of(*this)) return;
     if (Utility)
     {
         // Right button zooms over the shoulder: held by default, or toggled with Alternar.
@@ -1083,7 +1085,8 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         else StopFire();
         EndAim();
     }
-    if (bHolstered && !Utility) EndAim();
+    // In a ring the same button keeps the guard up with free hands.
+    if (bHolstered && !Utility && !APryorsBout::Of(*this)) EndAim();
     // Firing keeps the released sight up; it leaves once the shots stop for ShotAimLock.
     if (bAimReleasePending && Now-LastShotAt>=PryorsFps::ShotAimLock) EndAim();
     if (bCanLook)

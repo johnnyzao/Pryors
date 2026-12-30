@@ -295,6 +295,8 @@ public:
     void HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask=0x8000,double ShotAge=0.,uint16 LegMask=0x8000,int32 PunchDamage=0);
     float BoxingGuard() const;
     float BoxingPhase() const;
+    // Hands up in a fist fight, with the aim button. Stops part of a punch from the front (PryorsBout).
+    bool FistGuard() const;
     bool BoxingCross() const { return BoxingStamp<0.; }
     friend struct FPryorsGuards;
     friend struct FPryorsAdminMenu;

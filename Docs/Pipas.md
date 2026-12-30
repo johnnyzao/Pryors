@@ -29,9 +29,25 @@ Walk up to a free place and press Use. The camera goes over the paper and Backsp
 
 Chips cost what they say, in notes of the protected pouch: 50, 100, 500, 1 000 and 2 500. They stay in the saved profile (`FBase::Chips`, field 21) until changed back in Exchange. The roulette result is saved when the bets close and a blackjack stake leaves the profile before the first card, so closing the game undoes nothing. A hand left in the middle stands and is paid.
 
-The yard still runs alone, so there are no other people at the tables and the money only moves in practice. The fight table has nothing to bet on until the ring is in the yard. It shows "No fights yet". The tables have no sounds.
+The yard still runs alone, so there are no other people at the tables and the money only moves in practice. The fight table has nothing to bet on until two people can meet in the yard. It shows "No fights yet". The tables have no sounds.
 
 Sums are in `PryorsCasinoRules.h`, the bets of the paper in `PryorsBetLayout.h` and the tables in `PryorsBetTables.cpp`. Models are in [Tables](../Assets/Environments/Pipas/Tables/CONTROL.md). Run `Tests/casino.py`, and in the yard `Pryors.TestBetTables` with a `-UserDir` of its own and `-BetShots=<output directory>`.
+
+## Fight ring
+
+The player chose the ring of lorry tyres and chain and approved its look on 30 December 2026. It stands to the right of the cars, with one way in towards the tables (`Ring` in `PryorsMatinePlan.h`). The tyres and drums stop players. Nothing grows inside.
+
+`APryorsBout` is both the ring and the fight. The lobby places one in the yard and the TestZone one beside its entrance. Two people with free hands who stay inside for 3 s start a fight: best of three rounds of 60 s, breath, guard, and a loss for whoever leaves for 3 s. Nobody loses health, armor or equipment. The rules and their numbers are in `PryorsBoutRules.h`.
+
+The yard has one player until the lobby is shared, so for now fights happen only in the TestZone.
+
+| Check | Command |
+|---|---|
+| Rules | `python Tests/bout.py` |
+| Two players and a server | `Tests/BoutNet.ps1` |
+| Ring in the yard, with pictures | `Pryors.TestRing` with `-RingShots=<output directory>` and a `-UserDir` of its own |
+
+The model is in [Ring](../Assets/Environments/Pipas/Ring/CONTROL.md).
 
 ## Yard
 

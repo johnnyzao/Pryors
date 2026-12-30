@@ -393,6 +393,8 @@ namespace MatineYard
                         +(1.7*FMath::Sin(3.*Angle+.5)+1.1*FMath::Sin(7.*Angle+2.))*FMath::SmoothStep(18.,95.,D);
                 }
             }
+            // Nothing grows in the raked sand of the ring or under its drums.
+            if (FMath::Square(PX-Ring.X)+FMath::Square(PY-Ring.Y)<FMath::Square(RingDrums+.5)) continue;
             Yard.Put(*(FString(TEXT("/Game/Pryors/Environments/Plants/"))+Mesh),nullptr,
                 FTransform(FRotator(0,Turn,0),PryorsMatine::Point(PX,PY,Height-.01),FVector(Size)),
                 Distant ? Shade : Paint,Distant ? 180 : 75);

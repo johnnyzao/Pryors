@@ -117,9 +117,9 @@ def piece(HERE):
         mesh = load(DEST, HERE / f'fbx/{name}_L0.fbx', name, opt)
         for i in (1, 2): assert sm.import_lod(mesh, i, str(HERE / f'fbx/{name}_L{i}.fbx')) == i
         assert len(mesh.get_editor_property('static_materials')) == 1
-        mesh.set_material(0, pane(DEST, rule['glass']) if 'glass' in rule else glow(DEST, S['family'], rule['glow']) if 'glow' in rule else shared)
+        mesh.set_material(0, pane(DEST, rule['glass']) if 'glass' in rule else glow(DEST, S['family'], rule['glow']) if 'glow' in rule else material(DEST, rule['family'], HERE / S.get('sheet', '.')) if 'family' in rule else shared)
         assert sm.set_lod_screen_sizes(mesh, S.get('lod_screen', [1., .3, .12])) and sm.get_lod_count(mesh) == 3
-        boxes = [put(u.KBoxElem(), center=u.Vector(*b['centre_cm']), x=b['size_cm'][0], y=b['size_cm'][1], z=b['size_cm'][2])
+        boxes = [put(u.KBoxElem(), center=u.Vector(*b['centre_cm']), x=b['size_cm'][0], y=b['size_cm'][1], z=b['size_cm'][2], rotation=u.Rotator(0, 0, b.get('yaw', 0)))
                  for b in rule['collision']]
         body = mesh.get_editor_property('body_setup')
         agg = body.get_editor_property('agg_geom')
@@ -132,7 +132,7 @@ def piece(HERE):
         assert got == want, (got, want)
         if not suffix:
             size = [b - a for a, b in zip(box.min.to_tuple(), box.max.to_tuple())]
-            width, depth, height = S['size_cm']
+            width, depth, height = rule.get('size_cm', S['size_cm'])
             assert all(abs(a - b) < .1 for a, b in zip(size, (depth, width, height))), size
     u.log(f'PROP_IMPORT PASS {ID}')
 

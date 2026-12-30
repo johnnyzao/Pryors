@@ -1,0 +1,41 @@
+{
+ "LOD0": {
+  "SM_FightRing_Tyres_LOD0": 8256,
+  "SM_FightRing_Chain_LOD0": 10176,
+  "SM_FightRing_Drums_LOD0": 4264,
+  "SM_FightRing_Lens_LOD0": 384,
+  "SM_FightRing_Floor_LOD0": 1824,
+  "total": 24904,
+  "size_cm": [
+   940.0,
+   941.81,
+   185.25
+  ]
+ },
+ "LOD1": {
+  "SM_FightRing_Tyres_LOD1": 3552,
+  "SM_FightRing_Chain_LOD1": 848,
+  "SM_FightRing_Drums_LOD1": 1600,
+  "SM_FightRing_Lens_LOD1": 128,
+  "SM_FightRing_Floor_LOD1": 432,
+  "total": 6560,
+  "size_cm": [
+   940.0,
+   941.47,
+   185.25
+  ]
+ },
+ "LOD2": {
+  "SM_FightRing_Tyres_LOD2": 1024,
+  "SM_FightRing_Chain_LOD2": 224,
+  "SM_FightRing_Drums_LOD2": 244,
+  "SM_FightRing_Lens_LOD2": 96,
+  "SM_FightRing_Floor_LOD2": 168,
+  "total": 1756,
+  "size_cm": [
+   940.0,
+   940.45,
+   183.52
+  ]
+ }
+}

@@ -1,5 +1,6 @@
 #include "PryorsCharacter.h"
 #include "PryorsArena.h"
+#include "PryorsBout.h"
 #include "PryorsBlockShop.h"
 #include "PryorsBoxingAudio.h"
 #include "PryorsBodyMesh.h"
@@ -25,7 +26,9 @@ bool APryorsCharacter::CanBox() const
     if (!State || State->Elapsed()<0 || !OnFootNow() || LockerAction || Utility || HasCase() || Patient || Consuming ||
         ReloadUntil || UseStart || UnlockStart || HandsTaken() || IsBot() ||
         !GetCharacterMovement()->IsMovingOnGround() || Sprinting() ||
-        State->bPeaceful || PryorsArena::Protected(*this)) return false;
+        PryorsArena::Protected(*this)) return false;
+    // In a ring the fists wait for the bell. Where nobody fights, the ring is the only exception.
+    if (const auto* Bout=APryorsBout::Of(*this); Bout ? !Bout->Fighting() : State->bPeaceful) return false;
     if (!FPryorsBlockShop::EmptyHands(*this)) return false;
     const auto& Draw=HasAuthority() ? DrawClock : CastChecked<UPryorsBodyMesh>(GetMesh())->HandGesture;
     if (Draw.Active() || Draw.Model!=INDEX_NONE) return false;
@@ -50,8 +53,17 @@ double APryorsCharacter::BoxingAge() const
     return HasAuthority() ? Clock()-FMath::Abs(BoxingStamp) : GetWorld()->GetTimeSeconds()-BoxingVisualStart;
 }
 
+bool APryorsCharacter::FistGuard() const
+{
+    if (!(IsLocallyControlled() ? bAiming : bAimPose) || !bHolstered || !OnFootNow() || Utility || Consuming) return false;
+    if (BoxingStamp && BoxingAge()<PunchLength(BoxingCross())) return false;
+    const auto* Bout=APryorsBout::Of(*this);
+    return Bout && Bout->Fighting();
+}
+
 float APryorsCharacter::BoxingGuard() const
 {
+    if (FistGuard()) return 1.f;
     if (!BoxingStamp || !OnFootNow() || Utility || Consuming || Patient || UnlockStart || LockerAction) return 0.f;
     return float(FMath::Clamp((GuardSeconds-BoxingAge())/.18,0.,1.));
 }
@@ -71,6 +83,11 @@ void APryorsCharacter::ServerPunch_Implementation()
     ShieldUntil=0.;
     BoxingStamp=Cross ? -Now : Now;
     BoxingReady=Now+PunchLength(Cross);
+    if (auto* Bout=APryorsBout::Of(*this))
+    {
+        if (Bout->Tired(*this)) BoxingReady=Now+PunchLength(Cross)*PryorsBoutRules::TiredPace;
+        Bout->Throw(*this,Cross);
+    }
     bPunchPending=true;
     UpdateFacing();
     ForceNetUpdate();

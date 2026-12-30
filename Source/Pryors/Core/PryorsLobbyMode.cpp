@@ -1,5 +1,6 @@
 #include "PryorsLobbyMode.h"
 #include "PryorsBlock.h"
+#include "PryorsBout.h"
 #include "PryorsCar.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -48,6 +49,9 @@ void APryorsLobbyMode::BeginPlay()
     TravelArt=PryorsFlatMap::PreloadArt();
     Games.Start(*GetWorld());
     Tables.Start(*GetWorld());
+    // Its ways in lie along the width of the yard, which is Y in the world.
+    GetWorld()->SpawnActor<APryorsBout>(PryorsMatine::Point(PryorsMatinePlan::Ring.X,PryorsMatinePlan::Ring.Y),
+        FRotator(0,90-FMath::RadiansToDegrees(PryorsMatinePlan::Ring.Turn),0));
     UE_LOG(LogTemp,Display,TEXT("PRYORS_LOBBY ready"));
 }
 

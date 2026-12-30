@@ -1,7 +1,7 @@
 """blender -b <id>.blend --python-exit-code 1 -P export_prop.py. Writes fbx/ and fbx/triangles.json beside the .blend.
 
 prop.json "meshes" says which meshes the game gets. "" is the closed piece in one component, without the
-faces listed in "hide". The others split the piece into what stays and what moves, each with its own pivot.
+faces listed in "hide". A mesh on a sheet of its own names its "family". The others split the piece into what stays and what moves, each with its own pivot.
 """
 import json
 import os
@@ -25,7 +25,7 @@ def region(me, p):
     return min(R, key=lambda r: max(R[r][0] - u, u - R[r][0] - R[r][2], 0) + max(R[r][1] - v, v - R[r][1] - R[r][3], 0))
 
 
-def merged(name, wanted, lod, hide, pivot):
+def merged(name, wanted, lod, hide, pivot, family):
     points, faces, normals, uvs, light = [], [], [], [], []
     px, py, pz = (v/100 for v in pivot)
     for part in wanted:
@@ -44,7 +44,7 @@ def merged(name, wanted, lod, hide, pivot):
                 if len(me.uv_layers) > 1: light.append(me.uv_layers[1].data[i].uv.copy())
     me = bpy.data.meshes.new(name)
     me.from_pydata(points, [], faces)
-    me.materials.append(bpy.data.materials['M_' + S['family']])
+    me.materials.append(bpy.data.materials['M_' + family])
     layer = me.uv_layers.new(name='UVMap')
     for i, u in enumerate(uvs): layer.data[i].uv = u
     if light:                                           # a second channel, for light worked out beforehand
@@ -60,7 +60,7 @@ def merged(name, wanted, lod, hide, pivot):
 for suffix, rule in S['meshes'].items():
     for lod in range(3):
         name = f'SM_{ID}{suffix}_L{lod}'
-        o = merged(name + 'x', rule.get('parts', parts), lod, rule.get('hide', {}), rule.get('pivot_cm', (0, 0, 0)))
+        o = merged(name + 'x', rule.get('parts', parts), lod, rule.get('hide', {}), rule.get('pivot_cm', (0, 0, 0)), rule.get('family', S['family']))
         bpy.ops.object.select_all(action='DESELECT')
         o.select_set(True)
         bpy.context.view_layer.objects.active = o

@@ -61,6 +61,11 @@ namespace PryorsMatinePlan
         return Best;
     }
 
+    // The ring of the fist fights: lorry tyres and chain, to the right of the cars. One way in looks at the tables.
+    constexpr FHouse Ring{32.5,9,0};
+    // Middle of the tyres, middle of the drums and half the angle of a way in.
+    constexpr double RingTyres=3.88,RingDrums=5.85,RingWay=17.5*Pi/180;
+
     // What a player can use, with the height of the caption in metres.
     enum ESpot : int { Shop,Cans,Police,Group,Garage,Popcorn,Roulette,Blackjack,Fights,Spots };
     struct FUse { FSpot At; double High,Reach; };

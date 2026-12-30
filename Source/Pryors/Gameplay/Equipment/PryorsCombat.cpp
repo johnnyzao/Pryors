@@ -1,5 +1,6 @@
 #include "PryorsPlayerState.h"
 #include "PryorsArena.h"
+#include "PryorsBout.h"
 #include "PryorsMuzzle.h"
 #include "PryorsDumpster.h"
 #include "PryorsRewind.h"
@@ -198,7 +199,19 @@ static void PublishCombatEvent(const APryorsCharacter& Victim,const FPryorsKillC
 
 void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector> Points,uint16 HeadMask,double ShotAge,uint16 LegMask,int32 PunchDamage)
 {
-    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed() || APryorsGameState::Peaceful(GetWorld())) return;
+    if (!HasAuthority() || !Other || Other==this || Other->Out() || Points.IsEmpty() || Downed()) return;
+    // Two people in a ring only hurt each other, and only with their fists.
+    if (auto* Bout=APryorsBout::Of(*Other); Bout || APryorsBout::Of(*this))
+    {
+        const int32 Taken=Bout && PunchDamage>0 ? Bout->Land(*this,*Other,PunchDamage) : 0;
+        if (Taken<=0) return;
+        PunchContact(Other,FVector_NetQuantize10(Points[0]),uint8(FMath::RandRange(0,2)));
+        Other->React((Other->GetActorLocation()-GetActorLocation()).GetSafeNormal());
+        Other->ForceNetUpdate();
+        ConfirmOpponent(false,HeadMask!=0,Taken,0,false);
+        return;
+    }
+    if (APryorsGameState::Peaceful(GetWorld())) return;
     bool bCivilTarget=false;
     if (const auto* GS=GetWorld()->GetGameState<APryorsGameState>(); GS && GS->bCity)
     {

@@ -1,6 +1,7 @@
 #include "PryorsHUD.h"
 #include "PryorsPaperMap.h"
 #include "PryorsArena.h"
+#include "PryorsBout.h"
 #include "PryorsDumpster.h"
 #include "PryorsSettings.h"
 #include "PryorsOrbit.h"
@@ -951,6 +952,20 @@ void APryorsHUD::DrawHUD()
             if (Menu->FieldReady() && !Menu->bCashNear && !bHacking) FurnitureCaption();
         }
         GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        // Small bare letters at the edge while the fight lasts. Health stays where it always is.
+        if (const auto* Bout=bMap ? nullptr : APryorsBout::Of(*P))
+        {
+            const FHUDPen Pen=PryorsPrompt::Pen(Board);
+            const int32 I=Bout->Side(*P);
+            const float Edge=W/Pen.Scale-40,Middle=H/Pen.Scale*.5f;
+            const auto Row=[&](const TCHAR* Name,const FString& Value,float At)
+            {
+                Pen.Say(PryorsText::Show(Name)+TEXT("  ")+Value,Edge,At,18,PryorsInk::Bone,0,2);
+            };
+            Row(TEXT("Rounds"),FString::Printf(TEXT("%d-%d"),Bout->Wins[I],Bout->Wins[1-I]),Middle-26);
+            Row(TEXT("Time"),FString::FromInt(Bout->Seconds),Middle);
+            Row(TEXT("Breath"),FString::FromInt(Bout->Air[I]),Middle+26);
+        }
         if (Lobby) Lobby->Draw(*this,*Canvas,Board,*Menu);
         if (Home)
         {

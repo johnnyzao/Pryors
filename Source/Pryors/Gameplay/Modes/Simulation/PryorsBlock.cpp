@@ -1,5 +1,6 @@
 #include "PryorsBlock.h"
 #include "PryorsArena.h"
+#include "PryorsBout.h"
 #include "Modes/Hardcore/PryorsHardcoreMode.h"
 #include "PryorsHideLocker.h"
 #include "PryorsHomeMode.h"
@@ -372,7 +373,11 @@ void FPryorsBlock::TendTown(APryorsGameMode& GM,const APryorsCharacter& Runner)
         }
         TownFurniture.Add(Box);
         if (TownFurniture.Num()==Pieces.Num())
+        {
             UE_LOG(LogTemp,Display,TEXT("PRYORS_TESTZONE town furniture=%d"),Pieces.Num());
+            // The fist fight on trial, beside the entrance. It looks for free ground, so the town comes first.
+            APryorsBout::Place(*GM.GetWorld(),Origin+FVector(-5120,900,0));
+        }
         return;
     }
     const auto Away=[&Runner](const APryorsFieldCache& Box,bool bEstate)

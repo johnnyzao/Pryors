@@ -32,6 +32,16 @@ int main()
         {Booth,0,.1,2.5,2.3},{{Screen.X,Screen.Y,0},0,.35,ScreenWide,1.6},{{39.5,51,0},0,0,5.4,.4},{{-3.3,10.8,0},0,0,.92,.92},{{-8.4,10.4,0},0,0,.92,.92},
         {{4.2,22.5,0},0,0,.15,.15},{{3.4,34,0},0,0,.15,.15},{Bar,MachineAlong,MachineOut,.78,.6}};
     for (const FTable& T : Tables) Solids.push_back({T.Frame,0,0,T.Long,TableDeep});
+    // The ring: eight tyres on each side, touching the chain between them, and four drums.
+    std::vector<FSolid> Fence;
+    const auto Out=[](double R,double A){ return FHouse{Ring.X+R*std::cos(A),Ring.Y+R*std::sin(A),A}; };
+    for (int Side=0;Side<2;++Side) for (int I=0;I<8;++I) Fence.push_back({Out(RingTyres,Side*Pi+RingWay+(I+.5)*(Pi-2*RingWay)/8),0,0,.42,1.08});
+    for (int I=0;I<4;++I) Fence.push_back({Out(RingDrums,(I+.5)*Pi/2),0,0,.61,.61});
+    double RingRoom=99;
+    for (auto& F : Fence) for (auto& S : Solids) for (int I=0;I<=8;++I) for (int J=0;J<=8;++J)
+        RingRoom=std::min(RingRoom,Off(S,At(F.At,(I/8.-.5)*F.W,(J/8.-.5)*F.D)));
+    Check(RingRoom>2.5,"ring away from the tables",RingRoom);
+    Solids.insert(Solids.end(),Fence.begin(),Fence.end());
     for (FSpot P : {FSpot{-3.4,10},FSpot{-2.3,10.8},FSpot{-4.1,11.2},FSpot{-7.6,10.4},FSpot{-8.9,9.7}}) Solids.push_back({{P.X,P.Y,0},0,0,.6,.6});
     // The parking rows have no speaker posts.
     std::vector<FSolid> Cars;
@@ -96,6 +106,11 @@ int main()
         const double Own=Off({A.Frame,0,0,A.Long,TableDeep},P);
         Check(Own>.25 && Own<.3 && Behind>.9,"place at a table, way behind it",Behind);
     }
+    // Two people walk into the ring, and it stands inside the yard.
+    Check(Seen[int((Ring.Y-Near+Margin+2)/Step)*W+int((Ring.X-Left+Margin+2)/Step)],"way into the ring",1);
+    double RingYard=99;
+    for (auto& F : Fence) RingYard=std::min(RingYard,Room(F.At.X,F.At.Y));
+    Check(RingYard>Margin,"ring inside the yard",RingYard-Margin);
     const double Farthest=*std::max_element(CarReach.begin(),CarReach.end());
     Check(Farthest<.6,"every parked car can be reached",Farthest);
     // Every point of the line where the map opens is reached on foot.
