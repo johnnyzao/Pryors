@@ -649,8 +649,9 @@ void APryorsHUD::DrawHUD()
         // Collecting runs on the clock of the world, the ring on the one of the character.
         if (const auto& Loot=P->Loot; Loot.Start>=0 && Loot.Cancelled<0)
         {
-            const double Age=World->GetTimeSeconds()-Loot.Start-Loot.Ring,Whole=PryorsLootReveal::ReachDone(Loot.Strokes)-Loot.Ring;
-            if (Age<Whole) Progress(TEXT("Collecting"),Now-Age,Now-Age+Whole,FLinearColor::White);
+            const double Age=World->GetTimeSeconds()-Loot.Start;
+            const auto Ring=PryorsLootReveal::ReachRing(Age,Loot.Strokes,Menu->bHoldingLoot && Menu->LootAsked==Loot.Strokes);
+            if (Ring.To>Ring.From) Progress(TEXT("Collecting"),Now-Age+Ring.From,Now-Age+Ring.To,FLinearColor::White);
         }
         if (bDriving && P->CarHoldFraction()>0)
         {

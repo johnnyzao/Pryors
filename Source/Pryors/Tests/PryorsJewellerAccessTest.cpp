@@ -377,9 +377,19 @@ namespace
                 PC->SetControlRotation((Item->Focus()-FPryorsInteractionRay(*Runner).Origin).Rotation());
                 if (Age<1.) return;
                 UE_LOG(LogTemp,Display,TEXT("JEWELLER_ACCESS sample=%d kind=%d reach=%d"),Sample,Item->ItemKind(),Item->CanReach(*Runner));
-                if (APryorsJewellerDisplay::Nearby(*Runner)!=Item) return Finish(TEXT("FAIL physical aim"));
-                const int32 Count=PryorsFieldGrid::Units(PC->SeizablePack(),Item->ItemKind());
-                Use(*PC);
+                if (!Item->IsTaken() && APryorsJewellerDisplay::Nearby(*Runner)!=Item) return Finish(TEXT("FAIL physical aim"));
+                static double AskedAt=-1.;
+                static int32 Count=0;
+                if (AskedAt<0.)
+                {
+                    Count=PryorsFieldGrid::Units(PC->SeizablePack(),Item->ItemKind());
+                    AskedAt=Now;
+                    Use(*PC);
+                    return;
+                }
+                // The piece leaves its place as the hand gets to it.
+                if (Now-AskedAt<.7) return;
+                AskedAt=-1.;
                 if (!Item->IsTaken()) return Finish(TEXT("FAIL pickup input"));
                 // Replaying the same request cannot grant the item twice.
                 PC->ServerUseLoose(State->Revision,Item);

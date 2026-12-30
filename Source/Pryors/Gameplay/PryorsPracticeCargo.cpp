@@ -268,7 +268,10 @@ void APryorsPracticeCargo::MulticastCollect_Implementation(APryorsCharacter* Col
                 UGameplayStatics::PlaySoundAtLocation(this,Cue,From,.18f);
         return;
     }
-    PryorsLootGesture::PlayPile(*Collector,Pieces,false);
+    // One stroke for each pickup, however much it is.
+    const uint8 Kind=PryorsFieldGrid::Cash;
+    if (PryorsLootGesture::GoesOn(*Collector)) PryorsLootGesture::Play(*Collector,1,MakeArrayView(&Kind,1));
+    else PryorsLootGesture::PlayPile(*Collector,1,false);
 }
 
 void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
@@ -382,14 +385,27 @@ void APryorsPlayerController::ServerPracticeCargo_Implementation(uint8 Action)
     }
     else if (Action==Collect)
     {
-        if (!CanPickUpNow()) return;
+        if (!CanReachNow(*Runner)) return;
         const int32 TakeAmount=PryorsCashRules::Take(Post->Payment);
         const FVector TableAt=FPryorsBlock::Origin+NearestTable(*Runner,Post->Payment)+FVector(0,0,82);
-        if (!GrantFieldCash(TakeAmount)) { CityNotice(TEXT("No room for cash"),true); return; }
-        RecordPickup();
-        Post->SetStock(Post->bCrateReady,Post->Payment-TakeAmount);
+        if (!HasRoomFor(PryorsFieldGrid::Cash,TakeAmount))
+        {
+            CityNotice(TEXT("No room for cash"),true);
+            return;
+        }
+        // The money leaves the table as the hand gets to it.
+        TakeAtContact(*Runner,[this]()
+        {
+            auto* Table=PryorsPracticeCargo::Find(GetWorld());
+            const auto* Hand=Cast<APryorsCharacter>(GetPawn());
+            if (!Table || !Hand || FieldAuthorityMode || Focus(*this,*Hand,*Table)!=Collect) return false;
+            const int32 Taken=PryorsCashRules::Take(Table->Payment);
+            if (!Taken || !GrantFieldCash(Taken)) return false;
+            Table->SetStock(Table->bCrateReady,Table->Payment-Taken);
+            CityNotice(TEXT("Cash in backpack"));
+            return true;
+        });
         Post->MulticastCollect(Runner,TakeAmount,TableAt);
-        CityNotice(TEXT("Cash in backpack"));
     }
     else if (Action==Deposit)
     {

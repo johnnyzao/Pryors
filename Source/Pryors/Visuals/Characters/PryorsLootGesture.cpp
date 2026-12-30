@@ -8,6 +8,7 @@
 #include "PryorsSfx.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsTradeRules.h"
+#include "Components/CapsuleComponent.h"
 #include "AnimationRuntime.h"
 #include "Components/AudioComponent.h"
 #include "Components/StaticMeshComponent.h"
@@ -25,12 +26,22 @@ namespace PryorsLootGesture
 {
     using namespace PryorsLootReveal;
 
-    // One closed cycle, standing and crouched. A key is the turn of a bone from its rest pose, in component space.
+    double Smooth(double From,double To,double T)
+    {
+        const double X=FMath::Clamp((T-From)/(To-From),0.,1.);
+        return X*X*X*(X*(6.*X-15.)+10.);
+    }
+
+    // Closed cycles, standing and crouched, and the way out of empty hands. A key is the turn of a bone from its rest pose, in
+    // component space.
     struct FClip
     {
         TArray<FName> Bones;
         TArray<int32> Partner;
         TArray<int16> Keys;
+        TArray<bool> Reaches;    // The arm of the clip that collects, the left one.
+        // Crouched, the stance over a table follows the one on the floor.
+        enum EStance { Standing, Free, Side=3, Road=5, Stances=7 };
         int32 Frames=0,Hips=INDEX_NONE;
 
         bool Load()
@@ -42,7 +53,7 @@ namespace PryorsLootGesture
             uint32 Version=0,Count=0,Total=0;
             R.Serialize(Magic,4);
             R<<Version<<Count<<Total;
-            if (R.IsError() || FMemory::Memcmp(Magic,"REAC",4) || Version!=1 || !Count || Count>256 || Total<2 || Total>1024) return false;
+            if (R.IsError() || FMemory::Memcmp(Magic,"REAC",4) || Version!=2 || !Count || Count>256 || Total<2 || Total>1024) return false;
             for (uint32 I=0;I<Count;++I)
             {
                 uint16 Size=0;
@@ -58,12 +69,13 @@ namespace PryorsLootGesture
                 FString Other=Bone.ToString();
                 if (Other.EndsWith(TEXT("_l"))) Other=Other.LeftChop(2)+TEXT("_r");
                 else if (Other.EndsWith(TEXT("_r"))) Other=Other.LeftChop(2)+TEXT("_l");
+                Reaches.Add(Bone.ToString().EndsWith(TEXT("_l")));
                 Partner.Add(Bones.IndexOfByKey(FName(*Other)));
                 if (Partner.Last()==INDEX_NONE) return false;
             }
             Hips=Bones.IndexOfByKey(FName(TEXT("pelvis")));
             Frames=Total;
-            Keys.SetNumUninitialized(2*Frames*Bones.Num()*4);
+            Keys.SetNumUninitialized(Stances*Frames*Bones.Num()*4);
             if (Hips==INDEX_NONE || R.TotalSize()-R.Tell()!=int64(Keys.Num())*sizeof(int16)) return false;
             R.Serialize(Keys.GetData(),Keys.Num()*sizeof(int16));
             return !R.IsError();
@@ -85,14 +97,36 @@ namespace PryorsLootGesture
             const int16* K=&Keys[((Stance*Frames+Frame)*Bones.Num()+Bone)*4];
             return FQuat(K[0],K[1],K[2],K[3]).GetNormalized();
         }
-        FQuat Sample(double At,double Crouch,bool bMirror,int32 Bone) const
+        struct FPlace { double At,In,Out,Crouch,Table; bool bFree,bMirror; };
+        static FQuat Between(const FQuat& A,const FQuat& B,double T) { return T<=0. ? A : T>=1. ? B : FQuat::Slerp(A,B,T); }
+        // In and Out are the shares of the way in and of the way out already done, at most 1.
+        FQuat Sample(const FPlace& P,int32 Bone) const
         {
-            const double Place=(At-FMath::FloorToDouble(At))*Frames;
-            const int32 Frame=FMath::Min(FMath::FloorToInt32(Place),Frames-1),Next=(Frame+1)%Frames;
-            const int32 From=bMirror ? Partner[Bone] : Bone;
-            const auto Stance=[&](int32 I) { return FQuat::Slerp(Key(I,Frame,From),Key(I,Next,From),Place-Frame); };
-            const FQuat Q=Crouch<=0. ? Stance(0) : Crouch>=1. ? Stance(1) : FQuat::Slerp(Stance(0),Stance(1),Crouch);
-            return bMirror ? FQuat(Q.X,-Q.Y,-Q.Z,Q.W) : Q;
+            const int32 From=P.bMirror ? Partner[Bone] : Bone;
+            const auto Stance=[&](int32 I,double At)
+            {
+                const double Place=(At-FMath::FloorToDouble(At))*Frames;
+                const int32 Frame=FMath::Min(FMath::FloorToInt32(Place),Frames-1),Next=(Frame+1)%Frames;
+                return FQuat::Slerp(Key(I,Frame,From),Key(I,Next,From),Place-Frame);
+            };
+            const auto Low=[&](int32 I,double At)
+            {
+                return P.Table<=0. ? Stance(I,At) : P.Table>=1. ? Stance(I+1,At) : FQuat::Slerp(Stance(I,At),Stance(I+1,At),P.Table);
+            };
+            FQuat Q=P.Crouch<1. ? Stance(Standing,P.At) : FQuat::Identity;
+            if (P.Crouch>0.)
+            {
+                FQuat Down=Low(P.bFree ? Free : Side,P.At);
+                if (P.bFree && Reaches[From])
+                {
+                    // Empty hands leave the belly over the thigh, and arrive by the same road backwards.
+                    const double Last=double(Frames-1)/Frames;
+                    if (P.In<1.) Down=Between(Low(Road,FMath::Max(0.,1.-P.In/.6)*Last),Down,Smooth(.42,.85,P.In));
+                    else if (P.Out>0.) Down=Between(Down,Low(Road,FMath::Min(1.,P.Out)*Last),Smooth(0.,.12,P.Out));
+                }
+                Q=P.Crouch>=1. ? Down : FQuat::Slerp(Q,Down,P.Crouch);
+            }
+            return P.bMirror ? FQuat(Q.X,-Q.Y,-Q.Z,Q.W) : Q;
         }
     };
 
@@ -147,11 +181,6 @@ namespace PryorsLootGesture
 
     constexpr double Fade=.18;
     double Now(const APryorsCharacter& Runner) { return Runner.GetWorld()->GetTimeSeconds(); }
-    double Smooth(double From,double To,double T)
-    {
-        const double X=FMath::Clamp((T-From)/(To-From),0.,1.);
-        return X*X*X*(X*(6.*X-15.)+10.);
-    }
 
     // Both hands belong to something else.
     bool Busy(const APryorsCharacter& Runner)
@@ -164,6 +193,22 @@ namespace PryorsLootGesture
     {
         if (auto* Rustle=Loot.Rustle.Get()) Rustle->FadeOut(.15f,0.f);
         Loot.Rustle.Reset();
+    }
+    // A flat top in front of a crouched runner, between the thigh and the chest.
+    bool AtTable(const APryorsCharacter& Runner,bool bMirror)
+    {
+        if (!Runner.bIsCrouched) return false;
+        const FVector Feet=Runner.GetActorLocation()-FVector(0.,0.,Runner.GetCapsuleComponent()->GetScaledCapsuleHalfHeight());
+        const FVector Side=Runner.GetActorRightVector()*(bMirror ? 12. : -12.);
+        FCollisionQueryParams Query(SCENE_QUERY_STAT(PryorsLootTable),false,&Runner);
+        for (const double Ahead:{46.,60.})
+        {
+            const FVector At=Feet+Runner.GetActorForwardVector()*Ahead+Side;
+            FHitResult Hit;
+            if (Runner.GetWorld()->LineTraceSingleByChannel(Hit,At+FVector(0.,0.,105.),At+FVector(0.,0.,58.),ECC_Visibility,Query) &&
+                !Hit.bStartPenetrating && Hit.ImpactNormal.Z>.7) return true;
+        }
+        return false;
     }
     void Begin(APryorsCharacter& Runner,int32 Count)
     {
@@ -184,6 +229,7 @@ namespace PryorsLootGesture
             Loot.bMirror=Before->bMirror;
             Loot.Legs=Before->Legs;
             Loot.Crouch=Before->Crouch;
+            Loot.Table=AtTable(Runner,Loot.bMirror) ? 1.f : 0.f;
             return;
         }
         // The free hand is chosen once and stays the same until the gesture ends.
@@ -191,6 +237,7 @@ namespace PryorsLootGesture
         Loot.bMirror=Body->HandMirror()>.5f && !Loot.bFree;
         Loot.Legs=float(UsesLegs(Runner));
         Loot.Crouch=Runner.bIsCrouched ? 1.f : 0.f;
+        Loot.Table=AtTable(Runner,Loot.bMirror) ? 1.f : 0.f;
     }
     bool Draws(const APryorsCharacter& Runner)
     {
@@ -220,6 +267,11 @@ namespace PryorsLootGesture
         default: return Valuable;
         }
     }
+    bool GoesOn(const APryorsCharacter& Runner)
+    {
+        const auto& Loot=Runner.Loot;
+        return Loot.Start>=0 && Loot.Cancelled<0 && ReachGoesOn(Now(Runner)-Loot.Start,Loot.Strokes);
+    }
     void Play(APryorsCharacter& Runner,int32 Items,TConstArrayView<uint8> Kinds)
     {
         if (!Draws(Runner)) return;
@@ -232,19 +284,10 @@ namespace PryorsLootGesture
             for (int32 I=0;I<FMath::Min(More,Kinds.Num());++I)
                 if (auto& Take=Loot.Takes[Loot.Strokes-More+I]; Take==Silent) Take=SoundOf(Kinds[I]);
         };
-        if (Loot.Start<0 || Loot.Cancelled>=0) { Begin(Runner,More); Name(); return; }
-        const double T=Now(Runner)-Loot.Start;
-        if (T<ReachLength(Loot.Strokes)-ReachOut)
-        {
-            Loot.Strokes=FMath::Max(Loot.Strokes,FMath::Max(0,FMath::CeilToInt32((T-ReachIn)/ReachCycle))+More);
-            Name();
-        }
-        else
-        {
-            Loot.Again=FMath::Max(Loot.Again,More);
-            Loot.Next.Reset();
-            for (const uint8 Kind:Kinds) Loot.Next.Add(Kind);
-        }
+        if (GoesOn(Runner))
+            Loot.Strokes=FMath::Max(Loot.Strokes,FMath::Max(0,FMath::CeilToInt32((Now(Runner)-Loot.Start-ReachIn)/ReachCycle))+More);
+        else Begin(Runner,More);
+        Name();
     }
     void PlayPile(APryorsCharacter& Runner,int32 Items,bool bGold)
     {
@@ -258,7 +301,6 @@ namespace PryorsLootGesture
     void Cancel(APryorsCharacter& Runner)
     {
         auto& Loot=Runner.Loot;
-        Loot.Again=0;
         if (Loot.Start<0 || Loot.Cancelled>=0) return;
         Loot.Cancelled=Now(Runner);
         Hush(Loot);
@@ -307,16 +349,15 @@ namespace PryorsLootGesture
         if (Busy(Runner) || (Loot.bPile && Runner.GetVelocity().Size()>DragMoves)) Cancel(Runner);
         // Hips only join in while the runner stands. On the move the upper body does it alone.
         Loot.Legs=FMath::FInterpConstantTo(Loot.Legs,float(UsesLegs(Runner)),Dt,5.f);
+        // Down in the middle of it, the table counts from here.
+        if (Runner.bIsCrouched && Loot.Crouch<=0.f) Loot.Table=AtTable(Runner,Loot.bMirror) ? 1.f : 0.f;
         Loot.Crouch=FMath::FInterpConstantTo(Loot.Crouch,Runner.bIsCrouched ? 1.f : 0.f,Dt,5.f);
         const double T=Now(Runner)-Loot.Start;
         if (T>=ReachIn) Loot.Before.Reset();
         if (Loot.Cancelled<0) Cue(Loot,Runner,T);
         if (Loot.Cancelled>=0 ? Now(Runner)-Loot.Cancelled<Fade : T<ReachLength(Loot.Strokes)) return;
-        const int32 Again=Loot.Again;
-        const auto Next=Loot.Next;
         Hush(Loot);
         Loot=FPryorsLootReach();
-        if (Again) Play(Runner,Again*3-2,Next);
     }
     double Phase(const APryorsCharacter& Runner)
     {
@@ -328,7 +369,7 @@ namespace PryorsLootGesture
     struct FWeights
     {
         // One gesture, its share of the pose and the place of its hand in the cycle.
-        struct FLayer { double Trunk,Arm,At; };
+        struct FLayer { double Trunk,Arm; FClip::FPlace Place; };
         TArray<FLayer,TInlineAllocator<4>> Layers;
         double Trunk=0.,Arm=0.;
         explicit FWeights(const APryorsCharacter& Runner)
@@ -337,15 +378,18 @@ namespace PryorsLootGesture
             double TrunkLeft=1.,ArmLeft=1.;
             for (const auto* Loot=&Runner.Loot;Loot && Loot->Start>=0 && (TrunkLeft>0. || ArmLeft>0.);Loot=Loot->Before.Get())
             {
-                const double T=Now(Runner)-Loot->Start,All=ReachLength(Loot->Strokes);
+                const double T=Now(Runner)-Loot->Start,All=ReachLength(Loot->Strokes),Down=Loot->Crouch;
                 const double Stays=Loot->Cancelled<0 ? 1. : 1.-Smooth(0.,Fade,Now(Runner)-Loot->Cancelled);
-                const double TrunkIn=Smooth(0.,ReachIn*.95,T),ArmIn=Smooth(.04,ReachIn,T);
+                // Crouched the arm takes its own road, so it holds sooner and lets go later.
+                const double Leaving=FMath::Clamp((T-All+ReachOut)/ReachOut,0.,1.);
+                const double TrunkIn=Smooth(0.,ReachIn*.95,T),ArmIn=FMath::Lerp(Smooth(.04,ReachIn,T),Smooth(0.,Loot->bFree ? .13 : .24,T),Down);
+                const double ArmOut=FMath::Lerp(Smooth(All-ReachOut,All-.06,T),Loot->bFree ? Smooth(.5,1.,Leaving) : Smooth(All-ReachOut,All-.04,T),Down);
                 // Behind the hip the hand settles instead of stopping dead.
                 const double Stop=Loot->Strokes-ReachRest,Soft=.05;
                 double At=(T-ReachIn)/ReachCycle;
                 if (At>Stop) At=Stop+Soft*(1.-FMath::Exp((Stop-At)/Soft));
                 Layers.Add({TrunkLeft*Stays*FMath::Min(TrunkIn,1.-Smooth(All-ReachOut*.95,All,T)),
-                    ArmLeft*Stays*FMath::Min(ArmIn,1.-Smooth(All-ReachOut,All-.06,T)),At});
+                    ArmLeft*Stays*FMath::Min(ArmIn,1.-ArmOut),{At,T/ReachIn,Leaving,Down,Loot->Table,Loot->bFree,Loot->bMirror}});
                 Trunk+=Layers.Last().Trunk;
                 Arm+=Layers.Last().Arm;
                 TrunkLeft*=Stays*(1.-TrunkIn);
@@ -353,7 +397,12 @@ namespace PryorsLootGesture
             }
         }
     };
-    double BagSlide(const APryorsCharacter& Runner) { return FWeights(Runner).Trunk*(Runner.Loot.bMirror ? -17. : 17.); }
+    FBag Bag(const APryorsCharacter& Runner)
+    {
+        const FWeights Weight(Runner);
+        if (Weight.Layers.IsEmpty()) return {};
+        return {Weight.Trunk,.07*Weight.Trunk*FMath::Sin(UE_DOUBLE_TWO_PI*(Weight.Layers[0].Place.At-.18))};
+    }
 
     // Degrees the body is turned about the vertical, from the turn of a bone since its rest pose.
     double Heading(const FQuat& Since)
@@ -372,7 +421,7 @@ namespace PryorsLootGesture
 
         const auto Key=[&](int32 Bone,bool bArm=false)
         {
-            FQuat Mixed=Clip->Sample(Weight.Layers[0].At,Loot.Crouch,Loot.bMirror,Bone);
+            FQuat Mixed=Clip->Sample(Weight.Layers[0].Place,Bone);
             double Sum=bArm ? Weight.Layers[0].Arm : Weight.Layers[0].Trunk;
             for (int32 I=1;I<Weight.Layers.Num();++I)
             {
@@ -380,7 +429,7 @@ namespace PryorsLootGesture
                 const double Share=bArm ? Layer.Arm : Layer.Trunk;
                 if (Share<=0.) continue;
                 Sum+=Share;
-                Mixed=FQuat::Slerp(Mixed,Clip->Sample(Layer.At,Loot.Crouch,Loot.bMirror,Bone),Share/Sum);
+                Mixed=FQuat::Slerp(Mixed,Clip->Sample(Layer.Place,Bone),Share/Sum);
             }
             return Mixed;
         };
@@ -470,14 +519,17 @@ namespace PryorsLootGesture
         // The clip stores rotations. A different shoulder span or torso turn can
         // leave the wrist in front of the hip at the end of the return stroke.
         // Swing the whole free arm, preserving the elbow bend and finger pose.
+        // The crouched stances are solved on these joints and need none of it.
         double Return=0.;
         for (const auto& Layer:Weight.Layers)
         {
-            const double Cycle=Layer.At-FMath::FloorToDouble(Layer.At);
-            if (Layer.At>0.) Return+=Smooth(.24,.47,Cycle)*(1.-Smooth(.53,.72,Cycle))*Layer.Arm;
+            const double Cycle=Layer.Place.At-FMath::FloorToDouble(Layer.Place.At);
+            if (Layer.Place.At>0.) Return+=Smooth(.24,.47,Cycle)*(1.-Smooth(.53,.72,Cycle))*Layer.Arm;
         }
+        Return*=1.-Loot.Crouch;
         if (Return>0.)
         {
+            const int32 Collar=Collars[Loot.bMirror ? 1 : 0];
             const int32 Shoulder=Ref.FindBoneIndex(Loot.bMirror ? TEXT("upperarm_r") : TEXT("upperarm_l"));
             const int32 Wrist=Ref.FindBoneIndex(Loot.bMirror ? TEXT("hand_r") : TEXT("hand_l"));
             if (Pose.IsValidIndex(Shoulder) && Pose.IsValidIndex(Wrist))
@@ -494,6 +546,14 @@ namespace PryorsLootGesture
                     const double Limit=FMath::DegreesToRadians(22.);
                     Swing(Shoulder,FQuat::Slerp(FQuat::Identity,Turn,Return*FMath::Min(1.,Limit/FMath::Max(Turn.GetAngle(),.001))));
                 }
+                // Room at the back of the stroke: the shoulder sinks out of the strap and the arm opens from the ribs.
+                const auto Tilt=[&](const FVector& Axis,double Degrees)
+                {
+                    return FQuat(Axis,FMath::DegreesToRadians(Degrees*Return*(Loot.bMirror ? -1. : 1.)));
+                };
+                const FQuat Held=Pose[Shoulder].GetRotation();
+                Swing(Collar,Tilt(FVector::ZAxisVector,-4.)*Tilt(FVector::YAxisVector,7.));
+                Swing(Shoulder,Tilt(FVector::YAxisVector,-8.)*Held*Pose[Shoulder].GetRotation().Inverse());
             }
         }
 

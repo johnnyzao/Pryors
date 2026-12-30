@@ -1,6 +1,7 @@
 // Rules of the drawer by drawer loot reveal, without Unreal. Built and run by Tests/loot_reveal.py.
 #include "../Source/Pryors/Gameplay/PryorsLootReveal.h"
 #include "../Source/Pryors/Gameplay/Heists/HeistCatalog.h"
+#include <random>
 #include <cmath>
 #include <cstdio>
 #include <cstdlib>
@@ -121,12 +122,58 @@ int main(int Count,char** Args)
             if (Kind==EShape::Drawers && Group) CHECK(Out<Open(Kind,Group-1,3) && Open(Kind,Group,Group)==0);
         }
     CHECK(Cart(25) && !Cart(5) && !Shelf(25) && DragStill<DragMoves);
-    // Holding the key on a pile: the next stroke is asked for after the last object left and before the hand goes back.
-    for (int Strokes=1;Strokes<=40;++Strokes)
+    // Holding the key, as PileTick, CanReachNow and BeginReach do it: every object one cycle after the last, one gesture that
+    // never goes home, and a ring that fills for each of them. Slow frames and up to 150 ms of network.
+    for (const double Frame:{1/240.,1/144.,1/60.,1/30.}) for (const double Trip:{0.,.03,.08,.15}) for (int Seed=0;Seed<12;++Seed)
     {
-        const double Ask=ReachDone(Strokes)-ReachAgain;
-        CHECK(Ask>LeaveAt(0,1)+(Strokes-1)*ReachCycle && ReachDone(Strokes)<ReachLength(Strokes)-ReachOut && Ask<LeaveAt(0,1)+Strokes*ReachCycle);
+        std::mt19937 Dice(Seed);
+        std::uniform_real_distribution<double> Jitter(.6,1.4);
+        constexpr int Objects=30;
+        double Since=-1,Contact=-1,Start=-1,Retry=0,Full=0,Before=0;
+        int Turn=0,Taken=0,Strokes=0,Asked=0,Begun=0;
+        std::vector<double> Requests,Answers,Contacts;
+        for (double Now=0;Taken<Objects && Now<60;Now+=Frame*Jitter(Dice))
+        {
+            if (Contact>=0 && Now>=Contact) { Contacts.push_back(Contact); Contact=-1; ++Taken; }
+            while (!Requests.empty() && Now>=Requests.front())
+            {
+                Requests.erase(Requests.begin());
+                if (Contact>=0) continue;
+                if (Since>=0 && ReachGoesOn(Now-Since,Turn+1)) ++Turn;
+                else { Since=Now; Turn=0; }
+                Contact=Since+ReachTouch(Turn+1);
+                Answers.push_back(Now+Trip/2);
+            }
+            while (!Answers.empty() && Now>=Answers.front())
+            {
+                Answers.erase(Answers.begin());
+                if (Start>=0 && ReachGoesOn(Now-Start,Strokes)) ++Strokes;
+                else { Start=Now; Strokes=1; ++Begun; }
+            }
+            const double Age=Now-Start;
+            if (Start>=0)
+            {
+                const auto Ring=ReachRing(Age,Strokes,Asked==Strokes);
+                const double Share=Ring.To>Ring.From ? (Age-Ring.From)/(Ring.To-Ring.From) : 0;
+                CHECK(Share>=0 && Share<=1);
+                // It only ever drops from full, give or take the frame that saw it last.
+                if (Share<Before) { CHECK(Before>1-1.5*Frame/ReachTouch(1)-1e-9); ++Full; }
+                Before=Share;
+            }
+            if (Start>=0 ? Age>=ReachTouch(Strokes)+ReachAgain && (Asked!=Strokes || Now>=Retry) : !Asked)
+            {
+                Requests.push_back(Now+Trip/2);
+                Asked=Start>=0 ? Strokes : 1;
+                Retry=Now+ReachRetry;
+                if (Start<0) Asked=-1;
+            }
+        }
+        CHECK(Taken==Objects && Begun==1 && Full>=Objects-2);
+        for (std::size_t I=1;I<Contacts.size();++I) CHECK(std::abs(Contacts[I]-Contacts[I-1]-ReachCycle)<1e-9);
     }
+    // Asked for too late, it is a new reach and never sooner than a cycle.
+    for (int Strokes=1;Strokes<=40;++Strokes)
+        CHECK(ReachTouch(Strokes)+ReachAgain<ReachLength(Strokes)-ReachOut-.25 && ReachLength(Strokes)-ReachOut+ReachTouch(1)>=ReachTouch(Strokes)+ReachCycle);
     CHECK(Shelf(5) && Shelf(10) && Shape(5)==EShape::Fixed && Shape(10)==EShape::Fixed && !Shelf(0));
     CHECK(Ease(0)==0 && Ease(1)==1 && Ease(.5)>.5);
 
@@ -171,8 +218,7 @@ int main(int Count,char** Args)
         }
         for (const int Taken:Share) CHECK(Taken>=Items/Strokes && Taken<=Items/Strokes+1);
         CHECK(Last<ReachLength(Strokes)-ReachOut);
-        // The ring fills after the last object leaves and before the hand goes back.
-        CHECK(Last<ReachDone(Strokes) && ReachDone(Strokes)<ReachLength(Strokes)-ReachOut+.01);
+        CHECK(ReachGoesOn(Last,Strokes));
     }
     // The scale climbs through the drawers and stays at the top.
     CHECK(Semitones(0,0)==0 && Semitones(0,1)==2 && Semitones(1,0)==4 && Semitones(2,9)==16 && Semitones(-1,-1)==0);

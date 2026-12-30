@@ -12,9 +12,8 @@ struct FReferenceSkeleton;
 struct FPryorsLootReach
 {
     double Start=-1,Cancelled=-1,Heard=0;
-    double Ring=0;           // Second of the gesture where the action under way began. The crosshair ring counts from it.
     int32 Strokes=1;
-    int32 Again=0;           // Strokes asked for while the hand was already leaving.
+    float Table=0.f;         // Crouched at a table: the hand goes over its top.
     float Legs=1.f,Crouch=0.f;
     bool bMirror=false;      // The weapon is in the left hand, so the right one collects.
     bool bFree=false;        // No weapon in the hands.
@@ -22,7 +21,6 @@ struct FPryorsLootReach
     TWeakObjectPtr<UAudioComponent> Rustle;
     // Sound of what each stroke takes (ESound in PryorsLootGesture.cpp). The last one still rings out after the gesture.
     TArray<uint8,TInlineAllocator<8>> Takes;
-    TArray<uint8,TInlineAllocator<8>> Next;   // Kinds that wait with Again.
     TWeakObjectPtr<UAudioComponent> Taken;
     // The gesture still on screen when this one began. It goes on underneath until the hand has reached again.
     TSharedPtr<FPryorsLootReach> Before;
@@ -47,6 +45,8 @@ namespace PryorsLootGesture
     // More loot during the gesture adds strokes to it. Kinds holds the first object of each stroke, for its sound:
     // zero for decoration. Without them the gesture is silent.
     void Play(APryorsCharacter& Runner,int32 Items=1,TConstArrayView<uint8> Kinds={});
+    // The hand is still at work, so more loot is one more stroke. Later it reaches again from where it is.
+    bool GoesOn(const APryorsCharacter& Runner);
     // Loot in plain sight, taken only while the runner stands still, with its own sound.
     void PlayPile(APryorsCharacter& Runner,int32 Items,bool bGold);
     // Slow enough to take a pile.
@@ -55,8 +55,9 @@ namespace PryorsLootGesture
     void Update(APryorsCharacter& Runner,float Dt);
     // From 0 to 1, negative outside a gesture.
     double Phase(const APryorsCharacter& Runner);
-    // Centimetres the bag slides along the back, away from the elbow. Positive toward the character's right.
-    double BagSlide(const APryorsCharacter& Runner);
+    // How far the bag swings away from the elbow, from 0 to 1, and a small give with every stroke.
+    struct FBag { double Swing=0,Give=0; };
+    FBag Bag(const APryorsCharacter& Runner);
     // Over the finished pose. The other arm keeps its own pose over the moving chest, with a weapon or empty.
     void Apply(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const APryorsCharacter& Runner);
 }

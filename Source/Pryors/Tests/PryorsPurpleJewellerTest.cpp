@@ -318,6 +318,8 @@ namespace
             case Empty:
             {
                 Use(false);
+                // The piece leaves its place as the hand gets to it.
+                if (Age<.7) return;
                 const int32 Slot=Picks[Index];
                 if (Units(Kinds[Index])!=Before+(Kinds[Index]==Grid::Cash ? 1500 : 1))
                     return End(TEXT("FAIL pickup input"));

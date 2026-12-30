@@ -54,6 +54,15 @@ namespace
     // At full size the arms go through the corners while running and reloading.
     constexpr float ManSize=0.9f, RavenSize=0.795f;
 
+    // While a hand collects, the bag hangs from the shoulder and swings away from the elbow: degrees about the vertical and across
+    // the back, then centimetres. The strap has the same swing as a shape. High and Low are the shares standing and crouched.
+    // [side of the bag][body], each against both arms and the back with rifle, pistol and empty hands.
+    struct FHang { double Turn,Roll; FVector Move; double High,Low; };
+    constexpr double PivotX=8.,PivotZ=148.;
+    const FHang Hangs[2][2]={
+        {{0.,13.5,{1.8,0.,0.},.45,.20},{-14.3,12.4,{0.,0.,-.8},.75,.40}},
+        {{0.,-15.5,{0.,-4.,0.},.70,.25},{0.,-17.,{0.,0.,-4.4},.85,.12}}};
+
     // An outfit whose jacket stands higher than the default clothes has its own copy of the strap, <strap>_<outfit>.
     USkeletalMesh* OutfitStrap(const TCHAR* Name,const USkeletalMesh& Shown)
     {
@@ -115,12 +124,13 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
     const float Side=FittedStrap ? -2.35f : 0.f;
     const FTransform Worn(FQuat::Identity,FVector(Side,-Back,FittedStrap ? RavenHeight : ManHeight),FVector(FittedStrap ? RavenSize : ManSize));
     FTransform FitPose=Worn;
-    if (const auto* OwnerPawn=Cast<APryorsCharacter>(GetOwner()))
+    bFittedRaven=FittedStrap!=nullptr;
     {
-        // While the hand collects, the bag slides along the back to clear the elbow. The strap cannot follow it.
-        const double Slide=PryorsLootGesture::BagSlide(*OwnerPawn);
-        FitPose.AddToTranslation(FVector(-Slide,0.,0.));
-        if (auto* Belt=Strap.Get()) Belt->SetHiddenInGame(FMath::Abs(Slide)>1.);
+        const auto& Way=Hangs[bHangLeft][bFittedRaven ? 0 : 1];
+        const FVector Pivot(PivotX,0.,PivotZ);
+        const FQuat Roll(FVector::YAxisVector,FMath::DegreesToRadians(Way.Roll*Hang)),Turn(FVector::ZAxisVector,FMath::DegreesToRadians(Way.Turn*Hang));
+        FitPose.SetLocation(Turn.RotateVector(Roll.RotateVector(Worn.GetLocation()-Pivot)+Pivot)+Way.Move*Hang);
+        FitPose.SetRotation(Turn*Roll);
     }
     SetRelativeTransform(FitPose*Rest.Inverse());
 
@@ -136,6 +146,29 @@ void UPryorsDuffelPart::Fit(USkeletalMeshComponent& Driver)
     PryorsStreet::Follow(*Band,Driver);
     for (const UMorphTarget* Morph : Mesh->GetMorphTargets())
         if (Morph) Band->SetMorphTarget(Morph->GetFName(),bRaven ? Street->GetMorphTarget(Morph->GetFName()) : 0.f);
+    Band->SetMorphTarget(TEXT("LootRight"),bHangLeft ? 0.f : float(Hang),false);
+    Band->SetMorphTarget(TEXT("LootLeft"),bHangLeft ? float(Hang) : 0.f,false);
+}
+
+void UPryorsDuffelPart::Follow(const APryorsCharacter& Runner,float DeltaTime)
+{
+    const auto Bag=PryorsLootGesture::Bag(Runner);
+    if (Bag.Swing<=0. && FMath::Abs(Swing)<.002 && FMath::Abs(SwingSpeed)<.02) { Swing=SwingSpeed=Hang=0.; return; }
+    constexpr double Pull=11.,Loose=.55;
+    const int32 Steps=FMath::Clamp(FMath::CeilToInt32(DeltaTime*480.),1,48);
+    const double Step=FMath::Min(DeltaTime,.1f)/Steps;
+    for (int32 I=0;I<Steps;++I)
+    {
+        SwingSpeed+=(Pull*Pull*(Bag.Swing-Swing)-2.*Loose*Pull*SwingSpeed)*Step;
+        Swing+=SwingSpeed*Step;
+    }
+    if (Runner.Loot.Start>=0)
+    {
+        bHangLeft=Runner.Loot.bMirror;
+        Low=Runner.Loot.Crouch;
+    }
+    const auto& Way=Hangs[bHangLeft][bFittedRaven ? 0 : 1];
+    Hang=FMath::Lerp(Way.High,Way.Low,double(Low))*Swing+Bag.Give;
 }
 
 void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* ThisTickFunction)
@@ -152,8 +185,9 @@ void UPryorsDuffelPart::TickComponent(float DeltaTime,ELevelTick TickType,FActor
         if (auto* Band=Strap.Get()) Band->SetHiddenInGame(bStowed);
     }
     if (bStowed) return;
-    // A loot gesture raises the rate so the bag follows the back. Drop it again afterwards.
+    // A loot gesture raises the rate so the bag swings with the arm. Drop it again afterwards.
     const double T=Runner ? PryorsLootGesture::Phase(*Runner) : -1.;
+    if (Runner) Follow(*Runner,DeltaTime);
     Fit(*Driver);
-    if (GetComponentTickInterval()==0.f && T<0.) SetComponentTickInterval(.5f);
+    if (GetComponentTickInterval()==0.f && T<0. && Hang==0.) SetComponentTickInterval(.5f);
 }

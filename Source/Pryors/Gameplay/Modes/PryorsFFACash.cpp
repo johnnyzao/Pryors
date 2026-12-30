@@ -135,18 +135,26 @@ bool PryorsFFACash::Take(APryorsPlayerController& PC,APryorsCharacter& Runner)
     if (!PC.HasAuthority() || PC.GetPawn()!=&Runner || !PC.ArenaLife.CanFight()) return false;
     const int32 Buyer=Nearby(Runner);
     if (Buyer==INDEX_NONE) return false;
-    if (!PC.CanPickUpNow() || !PC.FieldReady() || Runner.HandsTaken() || !PryorsLootGesture::Stands(Runner) ||
+    if (!PC.CanReachNow(Runner) || !PC.FieldReady() || Runner.HandsTaken() || !PryorsLootGesture::Stands(Runner) ||
         !Runner.GetCharacterMovement()->IsMovingOnGround()) return true;
     auto* Table=FindPayment(*PC.GetWorld(),Buyer);
     if (!Table) return false;
     const int32 Amount=RoomForCash(PC,FMath::Min(Table->Balance(),100000));
-    if (!Amount || !PC.GrantFieldCash(Amount))
+    if (!Amount)
     {
         PC.CityNotice(TEXT("No room for cash"),true);
         return true;
     }
-    Table->SetBalance(Table->Balance()-Amount);
-    PC.RecordPickup();
+    // The money leaves the table as the hand gets to it.
+    PC.TakeAtContact(Runner,[&PC,Buyer]()
+    {
+        auto* Hand=Cast<APryorsCharacter>(PC.GetPawn());
+        auto* Payment=Hand && PC.ArenaLife.CanFight() && Nearby(*Hand)==Buyer ? FindPayment(*PC.GetWorld(),Buyer) : nullptr;
+        const int32 Taken=Payment ? RoomForCash(PC,FMath::Min(Payment->Balance(),100000)) : 0;
+        if (!Taken || !PC.GrantFieldCash(Taken)) return false;
+        Payment->SetBalance(Payment->Balance()-Taken);
+        return true;
+    });
     Table->Collect(&Runner);
     return true;
 }

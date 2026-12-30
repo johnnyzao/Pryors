@@ -160,6 +160,8 @@ public:
     void HoldDirectLoot(bool bPayment);
     bool bHoldingLoot=false,bHoldingPayment=false;
     double NextLootRequest=0.,LootHeldSince=0.;
+    // Strokes of the gesture when the next object was asked for. 0 before the first one.
+    int32 LootAsked=0;
     UPROPERTY(Replicated) int32 SafeCash=0;
     UFUNCTION(Server,Reliable) void ServerPracticeCargo(uint8 Action);
     int32 FencePoint(const APryorsCharacter& Runner) const;

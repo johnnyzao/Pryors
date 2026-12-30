@@ -152,7 +152,11 @@ void APryorsPlayerController::HoldDirectLoot(bool bPayment)
     if (!bHoldingLoot) LootHeldSince=Now;
     bHoldingLoot=true;
     bHoldingPayment=bPayment;
-    NextLootRequest=Now+PryorsLootReveal::ReachCycle;
+    // During the gesture the next object is asked for again until the server answers with one more stroke.
+    const auto* Runner=Cast<APryorsCharacter>(GetPawn());
+    const bool bReaching=Runner && Runner->Loot.Start>=0 && Runner->Loot.Cancelled<0;
+    LootAsked=bReaching ? Runner->Loot.Strokes : 0;
+    NextLootRequest=Now+(bReaching ? PryorsLootReveal::ReachRetry : PryorsLootReveal::ReachCycle);
 }
 
 void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
@@ -180,12 +184,16 @@ void APryorsPlayerController::PileTick(APryorsCharacter& Runner)
         else if (PryorsLootGesture::Stands(Runner))
         {
             PileAsked=-1;
-            NextLootRequest=Now+PryorsLootReveal::ReachCycle;
+            HoldDirectLoot(false);
             ServerEmptyShelf(Cart);
         }
         return;
     }
-    if (Now<NextLootRequest) return;
+    // One object at a time: the next one is asked for once the hand has the last.
+    const auto& Loot=Runner.Loot;
+    const bool bReaching=Loot.Start>=0 && Loot.Cancelled<0;
+    if (bReaching && Now-Loot.Start<PryorsLootReveal::ReachTouch(Loot.Strokes)+PryorsLootReveal::ReachAgain) return;
+    if (Now<NextLootRequest && (!bReaching || LootAsked==Loot.Strokes)) return;
     // Never repeat a delivery, deposit, door, lock or inventory interaction.
     if (bHoldingPayment)
     {
@@ -337,9 +345,8 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
         if (bCashLeft && CashAmount)
         {
             const bool bMore=bCashHeld || bCashAgain;
-            // With the key down, the hand goes back for more from the bag, just before the last way back would begin.
-            if (bMore && Age>=PryorsLootReveal::ReachDone(Strokes)-PryorsLootReveal::ReachAgain &&
-                Age<PryorsLootReveal::ReachLength(Strokes)-PryorsLootReveal::ReachOut)
+            // With the key down, the hand goes back for more from the bag.
+            if (bMore && Age>=PryorsLootReveal::ReachTouch(Strokes)+PryorsLootReveal::ReachAgain && PryorsLootReveal::ReachGoesOn(Age,Strokes))
             {
                 bCashAgain=false;
                 if (const int32 Amount=Choose())
@@ -349,7 +356,6 @@ void APryorsPlayerController::CashTick(APryorsCharacter& Runner)
                     NextDirectPickup=CashStart+(CashTurn+1)*PryorsLootReveal::ReachCycle;
                     bCashLeft=false;
                     PryorsLootGesture::Play(Runner,1);
-                    Runner.Loot.Ring=Age;
                 }
                 else bCashHeld=false;
             }

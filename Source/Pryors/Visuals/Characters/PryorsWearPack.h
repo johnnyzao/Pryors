@@ -26,6 +26,11 @@ public:
 
 private:
     void Fit(USkeletalMeshComponent& Driver);
+    void Follow(const APryorsCharacter& Runner,float DeltaTime);
+    // Share of the full swing, with a late and slightly loose follow.
+    double Swing=0,SwingSpeed=0,Hang=0;
+    float Low=0.f;               // Crouched.
+    bool bHangLeft=false,bFittedRaven=false;
 
     TWeakObjectPtr<USkeletalMeshComponent> Body;
     TWeakObjectPtr<USkeletalMeshComponent> Strap;

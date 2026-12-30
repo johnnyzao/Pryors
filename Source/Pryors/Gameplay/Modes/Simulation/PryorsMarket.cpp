@@ -419,15 +419,29 @@ void APryorsMarket::Use(APryorsPlayerController& Player,int32 Slot)
 {
     auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner,Slot)) return;
-    if (!Player.CanPickUpNow()) return;
-    if (!Player.GrantHeistItem(Kind(Slot+SlotBase(MarketSite),GetWorld()),this))
+    if (!Player.CanReachNow(*Runner)) return;
+    const uint8 Product=Kind(Slot+SlotBase(MarketSite),GetWorld());
+    if (!Player.HasRoomFor(Product,1))
     {
         Player.CityNotice(TEXT("Backpack full"),true);
         return;
     }
-    Player.RecordPickup();
-    if (auto* Store=Cast<APryorsHouse>(GetOwner())) Store->Crime(*Runner,true);
-    Taken[Slot/8]|=1<<(Slot%8);
-    RefreshStock();
-    ForceNetUpdate();
+    // The product leaves its place as the hand gets to it. Somebody else may have been quicker.
+    Player.TakeAtContact(*Runner,[Shop=TWeakObjectPtr<APryorsMarket>(this),&Player,Slot,Product]()
+    {
+        auto* Market=Shop.Get();
+        auto* Hand=Cast<APryorsCharacter>(Player.GetPawn());
+        if (!Market || !Hand || !Player.FieldReady() || !Market->CanReach(*Hand,Slot)) return false;
+        if (!Player.GrantHeistItem(Product,Market))
+        {
+            Player.CityNotice(TEXT("Backpack full"),true);
+            return false;
+        }
+        if (auto* Store=Cast<APryorsHouse>(Market->GetOwner())) Store->Crime(*Hand,true);
+        Market->Taken[Slot/8]|=1<<(Slot%8);
+        Market->RefreshStock();
+        Market->ForceNetUpdate();
+        return true;
+    });
+    Runner->ShowLoot(Product);
 }

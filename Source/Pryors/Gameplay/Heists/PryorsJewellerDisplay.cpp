@@ -128,24 +128,36 @@ void APryorsJewellerDisplay::Use(APryorsPlayerController& Player)
 {
     auto* Runner=Cast<APryorsCharacter>(Player.GetPawn());
     if (!HasAuthority() || !Runner || !Player.FieldReady() || !CanReach(*Runner)) return;
-    if (!Player.CanPickUpNow()) return;
+    if (!Player.CanReachNow(*Runner)) return;
     const bool bPorto=PryorsMaps::IsTwin(GetWorld());
     if (bPorto && !PryorsRoles::CanRob(*Runner)) return;
     // Cash uses the same all-or-nothing backpack transfer as a stack of banknotes.
     static const FName Brick(TEXT("SM_CashBrick"));
-    const bool Received=StockKind==PryorsFieldGrid::Cash ?
-        Player.GrantFieldCash(Model->GetFName()==Brick ? 1500 : 500) : Player.GrantHeistItem(StockKind);
-    if (!Received)
+    const int32 Units=StockKind!=PryorsFieldGrid::Cash ? 1 : Model->GetFName()==Brick ? 1500 : 500;
+    if (!Player.HasRoomFor(StockKind,Units))
     {
         Player.CityNotice(TEXT("Backpack full"),true);
         return;
     }
-    Player.RecordPickup();
-    if (bPorto)
-        for (TActorIterator<APryorsHouse> It(GetWorld());It;++It)
-            if (It->SiteId==32) { It->Crime(*Runner,true); break; }
-    SetTaken(true);
-    GetWorldTimerManager().SetTimer(Restock,this,&APryorsJewellerDisplay::CheckVisitors,2.f,true);
+    // The piece leaves its place as the hand gets to it. Somebody else may have been quicker.
+    Player.TakeAtContact(*Runner,[Display=TWeakObjectPtr<APryorsJewellerDisplay>(this),&Player,Units,bPorto]()
+    {
+        auto* Piece=Display.Get();
+        auto* Hand=Cast<APryorsCharacter>(Player.GetPawn());
+        if (!Piece || !Hand || !Player.FieldReady() || !Piece->CanReach(*Hand)) return false;
+        if (!(Piece->StockKind==PryorsFieldGrid::Cash ? Player.GrantFieldCash(Units) : Player.GrantHeistItem(Piece->StockKind)))
+        {
+            Player.CityNotice(TEXT("Backpack full"),true);
+            return false;
+        }
+        if (bPorto)
+            for (TActorIterator<APryorsHouse> It(Piece->GetWorld());It;++It)
+                if (It->SiteId==32) { It->Crime(*Hand,true); break; }
+        Piece->SetTaken(true);
+        Piece->GetWorldTimerManager().SetTimer(Piece->Restock,Piece,&APryorsJewellerDisplay::CheckVisitors,2.f,true);
+        return true;
+    });
+    Runner->ShowLoot(StockKind);
 }
 
 void APryorsJewellerDisplay::SetTaken(bool bCollected)

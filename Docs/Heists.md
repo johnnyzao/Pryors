@@ -197,16 +197,20 @@ The server runs the search and everybody looking shares it. It stops when nobody
 
 ### The loot gesture
 
-One gesture collects everything: drawers, cupboards, shelves, the cash table and the gold cart. The free hand reaches the loot, sweeps back past the hip and shuts under the end of the bag. The hand is always empty and nothing flies: an object leaves its place when the hand gets there. The bag stays closed and slides 17 cm to the other side to make room for the elbow. Without a bag, none appears. The hand that holds the weapon keeps it, and with empty hands the other arm hangs at the side.
+One gesture collects everything: drawers, cupboards, shelves, the cash table, the gold cart and, since 29 December 2026, the products of the markets and the pieces of the jewellers. The free hand reaches the loot, sweeps back past the hip and shuts under the end of the bag. The hand is always empty and nothing flies: an object leaves its place when the hand gets there. The bag stays closed and swings away from the elbow, hanging from the shoulder, and its strap swings with it. Without a bag, none appears. The hand that holds the weapon keeps it, and with empty hands the other arm hangs at the side.
 
 | Objects | 1 to 3 | 4 to 6 | 7 to 9 | 10 or more |
 |---|---|---|---|---|
 | Strokes | 1 | 2 | 3 | 4 |
 | Time (s) | 1.25 | 2.00 | 2.75 | 3.50 |
 
-The [crosshair ring](Identity/HUD.md#actions-with-progress--01-orbit) fills from the start of the gesture until the hand shuts for the last time (`ReachDone`). An interruption removes it.
+The first object is reached after 0.40 s and each of the next ones 0.75 s later, with or without a gun. Do not slow it down: 1.33 s was tried on 29 December 2026 and refused.
 
-An item taken from an open window during the gesture adds a stroke. On the move and crouched only the upper body does it. [BakeCollect.mjs](../Tools/Atelier/BakeCollect.mjs) records one cycle, standing and crouched, and [PryorsLootGesture.cpp](../Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp) plays it over the pose of the moment.
+The [crosshair ring](Identity/HUD.md#actions-with-progress--01-orbit) makes one whole turn for each object: it is full as the hand gets there and the object leaves, and starts again for the next one (`ReachRing`). An interruption removes it.
+
+With the key held it is one gesture from the first object to the last. The client asks for the next one 0.08 s after the last one left (`ReachAgain`) and again every 0.12 s until the server answers, and the hand only turns home 0.35 s after its last object. The server keeps the clock (`BeginReach`), so the objects leave exactly 0.75 s apart whatever the frame rate, up to about 0.25 s of ping. A later request reaches again from where the hand is, without going home first.
+
+An item taken from an open window during the gesture adds a stroke. On the move and crouched only the upper body does it. Crouched, the hand passes over the top of a table in front of the runner. [BakeCollect.mjs](../Tools/Atelier/BakeCollect.mjs) records the cycles, one standing and four crouched, and [PryorsLootGesture.cpp](../Source/Pryors/Visuals/Characters/PryorsLootGesture.cpp) plays it over the pose of the moment.
 
 ### Shelves
 
@@ -224,7 +228,7 @@ The server keeps the contents and publishes only number, kind and place (`APryor
 
 The cash table and the gold cart have no window either. One press takes one bar of the cart with the same gesture, and holding the key goes on with the next, one stroke for each: the three bars take 2.75 s.
 
-One collecting action takes at most 10 000 cash from a pile in sight (`Grab` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)): the cash table, a shelf and the payment on the buyer's table. The server decides. Holding Use repeats the pickup every 0.75 seconds at the desk, on shelves and at the buyer’s tables. The ring starts again with each desk pickup. Money inside a window is not in sight and keeps the inventory rules.
+One collecting action takes at most 10 000 cash from a pile in sight (`Grab` in [PryorsCashRules.h](../Source/Pryors/Gameplay/PryorsCashRules.h)): the cash table, a shelf and the payment on the buyer's table. The server decides. Holding Use repeats the pickup every 0.75 seconds at the desk, on shelves and at the buyer’s tables. Money inside a window is not in sight and keeps the inventory rules.
 
 It only runs while the player stands still, on foot, crouched or not. A press on arrival waits up to 0.6 s for the player to stop. Moving, firing or opening the inventory ends it: what has left the pile is in the backpack and the rest stays where it was. The hand empties one stack before opening another and takes them from the top, so an interrupted table never has money floating (`Layout::Next`).
 

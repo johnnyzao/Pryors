@@ -70,16 +70,24 @@ namespace PryorsLootReveal
     }
     constexpr int ReachStrokes(int Count) { return Count<4 ? 1 : Count>=3*MostStrokes ? MostStrokes : (Count+2)/3; }
     constexpr double ReachLength(int Strokes) { return ReachIn+(Strokes-ReachRest)*ReachCycle+ReachOut; }
-    // The hand shuts at the bag for the last time: the collection is over and only the way back is left.
-    constexpr double ReachDone(int Strokes) { return ReachIn+(Strokes-1+ReachShut)*ReachCycle; }
-    // The hand gets to the object of a stroke, counted from 1. The object leaves and the ring is full.
-    constexpr double ReachTouch(int Stroke) { return ReachIn+.04+(Stroke-1)*ReachCycle; }
-    // Until then another object is one more stroke of the same gesture.
-    constexpr bool ReachGoesOn(double Age,int Strokes) { return Age>=0 && Age<ReachLength(Strokes)-ReachOut; }
     // First object of a stroke.
     constexpr int FirstOf(int Stroke,int Count) { return (Stroke*Count+ReachStrokes(Count)-1)/ReachStrokes(Count); }
-    // With the key held on a pile, the next action joins the gesture this long before the hand shuts at the bag.
-    inline constexpr double ReachAgain=.10;
+    // The hand gets to the object of a stroke, counted from 1. The object leaves and the ring is full.
+    constexpr double ReachTouch(int Stroke) { return ReachIn+.04+(Stroke-1)*ReachCycle; }
+    // With the key held, the next object is asked for this long after the last one left. The rest of the time until the hand
+    // turns home covers the network and slow frames.
+    inline constexpr double ReachAgain=.08, ReachRetry=.12;
+    // Until then another object is one more stroke of the same gesture.
+    constexpr bool ReachGoesOn(double Age,int Strokes) { return Age>=0 && Age<ReachLength(Strokes)-ReachOut; }
+    // The crosshair ring at a second of the gesture: one whole turn for each object. Asked: one more is on its way.
+    struct FReachRing { double From=0,To=0; };
+    constexpr FReachRing ReachRing(double Age,int Strokes,bool bAsked)
+    {
+        for (int Stroke=1;Stroke<=Strokes;++Stroke)
+            if (Age<ReachTouch(Stroke)) return {Stroke>1 ? ReachTouch(Stroke-1) : 0.,ReachTouch(Stroke)};
+        if (bAsked && ReachGoesOn(Age,Strokes)) return {ReachTouch(Strokes),ReachTouch(Strokes+1)};
+        return {};
+    }
     // When object I of Count leaves its place: as the hand touches it, the ones of the same stroke right after each other.
     constexpr double LeaveAt(int I,int Count)
     {

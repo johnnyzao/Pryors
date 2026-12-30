@@ -275,16 +275,31 @@ void APryorsPurpleJeweller::Use(APryorsPlayerController& Player,int32 Slot)
     }
     else
     {
-        if (!Player.CanPickUpNow()) return;
+        if (!Player.CanReachNow(*Runner)) return;
         const uint8 Kind=PurpleGallery::Targets()[Slot].Article->Kind;
-        if (!(Kind==PryorsFieldGrid::Cash ? Player.GrantFieldCash(1500) : Player.GrantHeistItem(Kind)))
+        if (!Player.HasRoomFor(Kind,Kind==PryorsFieldGrid::Cash ? 1500 : 1))
         {
             Player.CityNotice(TEXT("Backpack full"),true);
             return;
         }
-        Player.RecordPickup();
-        Taken[Slot/8]|=1<<(Slot%8);
-        RefreshStock();
+        // The piece leaves its place as the hand gets to it. Somebody else may have been quicker.
+        Player.TakeAtContact(*Runner,[Shop=TWeakObjectPtr<APryorsPurpleJeweller>(this),&Player,Slot,Kind]()
+        {
+            auto* Gallery=Shop.Get();
+            const auto* Hand=Cast<APryorsCharacter>(Player.GetPawn());
+            if (!Gallery || !Hand || !Player.FieldReady() || !Gallery->CanReach(*Hand,Slot)) return false;
+            if (!(Kind==PryorsFieldGrid::Cash ? Player.GrantFieldCash(1500) : Player.GrantHeistItem(Kind)))
+            {
+                Player.CityNotice(TEXT("Backpack full"),true);
+                return false;
+            }
+            Gallery->Taken[Slot/8]|=1<<(Slot%8);
+            Gallery->RefreshStock();
+            Gallery->ForceNetUpdate();
+            return true;
+        });
+        Runner->ShowLoot(Kind);
+        return;
     }
     ForceNetUpdate();
 }

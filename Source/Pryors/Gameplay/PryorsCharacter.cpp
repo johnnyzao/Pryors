@@ -476,13 +476,8 @@ void APryorsCharacter::ShowLoot_Implementation(uint8 Kind)
 void APryorsCharacter::ShowSweep_Implementation(uint8 Count,bool bCart,const TArray<uint8>& Kinds)
 {
     if (!bCart) { PryorsLootGesture::Play(*this,Count,Kinds); return; }
-    // Another bar while the hand is still at work goes on with the same gesture, and the ring starts again.
-    const double Age=GetWorld()->GetTimeSeconds()-Loot.Start;
-    if (Loot.Start>=0 && Loot.Cancelled<0 && Loot.bGold && Age<PryorsLootReveal::ReachLength(Loot.Strokes)-PryorsLootReveal::ReachOut)
-    {
-        PryorsLootGesture::Play(*this,Count);
-        Loot.Ring=Age;
-    }
+    // Another bar while the hand is still at work goes on with the same gesture.
+    if (PryorsLootGesture::GoesOn(*this)) PryorsLootGesture::Play(*this,Count,Kinds);
     else PryorsLootGesture::PlayPile(*this,Count,true);
 }
 void APryorsCharacter::StopSweep_Implementation()

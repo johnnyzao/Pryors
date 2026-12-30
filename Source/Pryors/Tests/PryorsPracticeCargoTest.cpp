@@ -129,9 +129,17 @@ namespace PryorsPracticeCargo
             // Wait for the payment to reach the guest before taking it.
             static double ReadyAt=World->GetTimeSeconds()+1.;
             if (World->GetTimeSeconds()<ReadyAt) return false;
-            Shot(TEXT("cargo-collect.png"));
-            Press();
-            PC.ServerPracticeCargo(3);
+            // The money leaves the table as the hand gets to it.
+            static double AskedAt=-1.;
+            if (AskedAt<0.)
+            {
+                AskedAt=World->GetTimeSeconds();
+                Shot(TEXT("cargo-collect.png"));
+                Press();
+                PC.ServerPracticeCargo(3);
+                return false;
+            }
+            if (World->GetTimeSeconds()<AskedAt+.6) return false;
             if (PC.PocketCash()!=Price || Post->Payment || Guest->PocketCash())
                 return Fail(TEXT("cargo payment lost or duplicated"));
             UE_LOG(LogTemp,Display,TEXT("ALPHA_NET OK server cargo=1500 guest=0 host=1500"));
