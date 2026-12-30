@@ -1,11 +1,12 @@
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17982,[ValidateRange(0,200)][int]$LagMs=0,[switch]$KillFeed,[switch]$FeedRadius,[switch]$Knock,[switch]$Bleed,[switch]$Repair,[switch]$KeepLogs,[switch]$Vest,[ValidateRange(0,58)][int]$From=0,[ValidateRange(0,12)][int]$KillWeapon=0,[switch]$ReloadSwap,[switch]$ManualReloadSwap,[switch]$AllReloadSwaps,[switch]$PartialReloadSwap,
-    [ValidateRange(0,100)][int]$LossPct=0,[switch]$DelayReloadSwaps)
+    [ValidateRange(0,100)][int]$LossPct=0,[switch]$DelayReloadSwaps,[switch]$HeadlessReload)
 if ($DelayReloadSwaps -and (!$AllReloadSwaps -or !$LossPct -or $PartialReloadSwap)) { throw 'Delayed swaps require all empty pairs with packet loss' }
 if ($PartialReloadSwap) {
     $AllReloadSwaps=$true
 }
 if ($AllReloadSwaps) { $ReloadSwap=$true }
+if ($HeadlessReload -and !$AllReloadSwaps) { throw 'Headless reload checks require the reload pair suite.' }
 if ($ManualReloadSwap) { $ReloadSwap=$true }
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
@@ -56,7 +57,10 @@ try {
     if ($FeedRadius) { $clients+='observer' }
     foreach ($role in $clients) {
         $profile=if ($role -eq 'second') {1} else {0}
-        Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
+        # A shell cycle lasts 550 ms. Keep both game clients and their input ticks
+        # when checking ammunition without the cost of drawing two views.
+        $render=if ($HeadlessReload) { '-NullRHI' } else { '-RenderOffscreen' }
+        Start-DamagePeer $role ('127.0.0.1:'+$Port+'?Profile='+$profile+' -game '+$render+' -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=960 -ResY=540 -ExecCmds="t.MaxFPS 45"')
     }
     if ($ReloadSwap) {
         $end=(Get-Date).AddSeconds(180)
@@ -85,6 +89,12 @@ try {
             if (($events -match "SWAP_NET restart .*auto=$auto ").Count -ne 84 -or
                 ($events -match 'SWAP_NET full case=').Count -ne 84 -or
                 ($events -match 'SWAP_NET return_key').Count -ne (28*(1-$auto))) { throw 'Incomplete return evidence' }
+        }
+        if ($AllReloadSwaps) {
+            $mode=if ($PartialReloadSwap -and $ManualReloadSwap) { 'partial-manual' }
+                  elseif ($PartialReloadSwap) { 'partial' } elseif ($LossPct) { 'loss' } else { 'full' }
+            & python -B (Join-Path $PSScriptRoot 'reload_settlement.py') $dir --mode $mode
+            if ($LASTEXITCODE) { throw 'Per-pair reload evidence did not reconcile.' }
         }
         if ($ManualReloadSwap -and $PartialReloadSwap) {
             if (($events -match 'SWAP_NET partial_return_key').Count -ne 28 -or

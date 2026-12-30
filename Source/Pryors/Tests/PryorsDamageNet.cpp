@@ -623,6 +623,18 @@ void FPryorsDamageNet::Tick(APryorsCharacter& Runner)
                 if (Server)
                 {
                     if (!Has(TEXT("observer"))) return;
+                    // This run keeps every previously equipped model and ammo stack across 28 pairs.
+                    // Give the fixture the existing large pack before staging either weapon.
+                    if (PC->Wallet.Pack!=PryorsTrade::Duffel5)
+                    {
+                        PC->Wallet.Owned|=1<<PryorsTrade::Duffel5;
+                        PC->Wallet.Pack=PryorsTrade::Duffel5;
+                        if (auto* State=Runner.GetPlayerState<APryorsPlayerState>())
+                        {
+                            State->MarketPack=PryorsTrade::Duffel5;
+                            State->ForceNetUpdate();
+                        }
+                    }
                     if (!PC->EquipTestZoneItem(Runner,To) || !PC->EquipTestZoneItem(Runner,From))
                         return Fail(TEXT("loadout"));
                     PC->RestockFieldAmmo();

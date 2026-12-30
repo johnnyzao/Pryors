@@ -940,10 +940,11 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             FieldPack.RemoveAll([](const FPryorsFieldItem& Item){return IsAmmo(Item.Kind);});
             Runner->ReloadUntil=Runner->EquipUntil=0;
             const uint8 Kind=uint8(WeaponBase+Design);
+            const int32 EquippedPackCells=Controller.FieldPackCells();
             const auto Same=[Kind](const FPryorsFieldItem& Item){return Item.Kind==Kind;};
             if (!Controller.FieldOwnsDesign(uint8(Design)))
             {
-                if (!FieldPack.ContainsByPredicate(Same)) Insert(FieldPack,{Next(),Kind,0,true});
+                if (!FieldPack.ContainsByPredicate(Same)) Insert(FieldPack,{Next(),Kind,0,true},INDEX_NONE,EquippedPackCells);
                 if (const auto* Item=FieldPack.FindByPredicate(Same))
                 {
                     Controller.ServerFieldAccess(0,uint8(EMode::Player),nullptr);
@@ -954,7 +955,7 @@ void PryorsFieldProbe::Run(APryorsPlayerController& Controller,const FString& Co
             else if (Runner->DesignIndex()!=Design) Runner->SelectDesign(uint8(Design));
             if (const int32 Inside=FCString::Atoi(*Parts[3]); Inside>=0) (Runner->bCompact ? Runner->SpareCharge : Runner->Charge)=Inside;
             const int32 Spare=FCString::Atoi(*Parts[4]);
-            bOk=Runner->DesignIndex()==Design && (!Spare || AddUnits(FieldPack,AmmoOf(Design),Spare,false,Next));
+            bOk=Runner->DesignIndex()==Design && (!Spare || AddUnits(FieldPack,AmmoOf(Design),Spare,false,Next,EquippedPackCells));
         }
     }
     else if (Verb==TEXT("casings") && Parts.Num()==3)

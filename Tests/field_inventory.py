@@ -601,21 +601,44 @@ def exercise_reload(probe):
     probe.until(lambda state: state["ready"] and state["view"] == 0, "inventory ready")
     probe.run("road")
     probe.run("start")
+    probe.run("largepack")  # Keep the previous models when switching through the full catalogue.
+    capacities = (30, 12, 6, 5, 30, 32, 12, 32, 7, 6, 50, 60, 200)
+
+    def advance(state, milliseconds):
+        target = state["world_ms"] + milliseconds
+        return probe.until(lambda s: s["world_ms"] >= target, f"wait for world time {target}", 12)
+
+    def equip(design, inside, spare):
+        armed = probe.run(f"arm {design} {inside} {spare}")
+        # Empty magazines start automatically once the draw ends. Wait for that edge
+        # so the first shell cannot commit while the test waits to press R.
+        automatic = inside == 0 and spare > 0
+        drawn = (probe.until(lambda s: s["reloading"], f"auto reload started for design {design}", 10)
+                 if automatic else advance(armed, 1200))
+        for state in (armed, drawn):
+            assert (state["design"], state["capacity"], state["ammo"], state["reserve"]) == (
+                design, capacities[design], inside, spare), state
+        assert bool(drawn["reloading"]) == automatic, drawn
+        return drawn
 
     def reload(design, inside, spare):
-        probe.run(f"arm {design} {inside} {spare}")
-        time.sleep(.6)  # The draw ends before the reload is accepted.
-        probe.tap("R")
-        time.sleep(1.7)
-        return probe.run("state")
+        drawn = equip(design, inside, spare)
+        requested = drawn if drawn["reloading"] else probe.tap("R")
+        if spare and inside < capacities[design]:
+            assert requested["reloading"], requested
+            return probe.until(lambda s: not s["reloading"], f"reload settled for design {design}", 12)
+        assert not requested["reloading"], requested
+        return requested
 
-    for design, size in enumerate(MAGAZINES):
+    for design, size in enumerate(capacities):
         state = reload(design, 0, size + 5)
         assert (state["design"], state["capacity"], state["ammo"], state["reserve"]) == (design, size, size, 5), state
+        state = reload(design, size - 1, 6)
+        assert (state["design"], state["ammo"], state["reserve"]) == (design, size, 5), state
     for design, inside, spare, expected in ((4, 20, 120, (30, 110)), (4, 2, 7, (9, 0)), (4, 0, 0, (0, 0)), (4, 30, 50, (30, 50))):
         state = reload(design, inside, spare)
         assert (state["ammo"], state["reserve"]) == expected, (design, inside, spare, state)
-    print("PASS / each weapon fills the magazine and spends the backpack; few bullets, none and full magazine", flush=True)
+    print(f"PASS / {len(capacities)} weapons, automatic and manual reloads, limited and empty supply", flush=True)
 
     # The rounds stay inside a weapon that goes to the backpack.
     probe.run("arm 4 11 0")
@@ -624,40 +647,29 @@ def exercise_reload(probe):
     assert probe.run("arm 2 -1 0")["ammo"] == 3
     # The two pistols share the second slot and its pool.
     assert probe.run("arm 1 11 0")["ammo"] == 11
-    if len(MAGAZINES) > 8:
-        assert probe.run("arm 8 4 0")["ammo"] == 4
-        assert probe.run("arm 1 -1 0")["ammo"] == 11
-        assert probe.run("arm 8 -1 0")["ammo"] == 4
-    else:
-        print("SKIP / Desert Hawk absent from Estaleiro", flush=True)
+    assert probe.run("arm 8 4 0")["ammo"] == 4
+    assert probe.run("arm 1 -1 0")["ammo"] == 11
+    assert probe.run("arm 8 -1 0")["ammo"] == 4
     print("PASS / each weapon keeps its own bullets when swapping", flush=True)
 
     # A swap in the middle of a reload cancels it and spends nothing.
-    probe.run("arm 4 0 60")
-    time.sleep(.6)
-    assert probe.tap("R")["reloading"]
-    probe.run("arm 2 1 10")
-    time.sleep(1.7)
-    state = probe.run("state")
+    equip(4, 0, 60)
+    state = advance(probe.run("arm 2 1 10"), 2600)
     assert (state["ammo"], state["reserve"]) == (1, 10), state
 
     # R-880 loads one shell at a time. Every intermediate transfer conserves rounds.
-    probe.run("arm 2 0 6")
-    time.sleep(.6)
-    probe.tap("R")
+    equip(2, 0, 6)
     partial = probe.until(lambda s: 0 < s["ammo"] < 6 and s["reloading"], "first R-880 shell")
     assert partial["ammo"] + partial["reserve"] == 6, partial
-    probe.run("arm 4 1 10")
-    time.sleep(1.7)
+    advance(probe.run("arm 4 1 10"), 1700)
     interrupted = probe.run("arm 2 -1 0")
     assert partial["ammo"] <= interrupted["ammo"] < 6, (partial, interrupted)
 
     # Firing the last round reloads by itself while there are rounds left.
-    probe.run("arm 4 1 4")
-    time.sleep(.6)
+    equip(4, 1, 4)
     probe.key("left", True)
     probe.key("left", False)
-    probe.until(lambda state: (state["ammo"], state["reserve"]) == (4, 0), "automatic reload")
+    probe.until(lambda s: (s["ammo"], s["reserve"], s["reloading"]) == (4, 0, 0), "automatic reload", 12)
     print("PASS / swapping mid-reload cancels and the last bullet reloads by itself", flush=True)
 
 
