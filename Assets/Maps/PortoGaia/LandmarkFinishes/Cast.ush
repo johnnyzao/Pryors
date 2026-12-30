@@ -1,0 +1,13 @@
+// Cupped and upward surfaces on the cast group retain a little more water.
+// The noise is object-relative in all three axes for the small bronze figures.
+float2 deposits = Texture2DSample(Variation,VariationSampler,
+                                      (P.xy+P.z*float2(.46,.79))/94.).rg;
+float oxidation = smoothstep(.33,.79,.63*deposits.x+.29*deposits.y+.19*N.z+.10);
+float3 patina = base*float3(3.2,2.1,1.42);
+float3 exposed = float3(.14,.081,.043)*(.82+grey*4.);
+float3 oxide = float3(.042,.109,.089)*(.70+grey*8.);
+pigment = lerp(patina,oxide,oxidation*.88);
+pigment = lerp(pigment,exposed,.67*smoothstep(.55,.84,deposits.y-.16*N.z));
+SurfaceMetal = lerp(.73,.38,oxidation);
+SurfaceRoughness = .27+orm.g*.52+.18*oxidation;
+slope *= 1.35;

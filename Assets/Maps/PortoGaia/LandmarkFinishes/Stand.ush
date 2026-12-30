@@ -1,0 +1,14 @@
+// Blue banks of seats above the concourse. The continuous fascia below the
+// first tier has the same enamel, with wider interruptions at panel joints.
+float seats = smoothstep(418.,454.,P.z);
+float pitch = lerp(253.,48.,seats);
+float offset = (frac(p.x/pitch)-.5)*pitch;
+float side = .5*pitch-abs(offset);
+float split = (1.-smoothstep(.5,1.18+.65*width,side))*nearby;
+float rise = (1.-smoothstep(1.,4.7+.55*width,side))*nearby;
+float fade = frac(floor(p.x/pitch)*.737 + floor(P.z/36.)*.354);
+float diffuse = 1.0+.26*(fade-.5)*seats+.12*weather.x;
+pigment = base*float3(1.52,1.37,1.61)*diffuse*(1.-.6*split-.16*rise*seats);
+SurfaceAO *= 1.-.41*split;
+SurfaceRoughness += .12*rise+.06*seats;
+slope.x += .27*sign(offset)*(rise-.73*split);

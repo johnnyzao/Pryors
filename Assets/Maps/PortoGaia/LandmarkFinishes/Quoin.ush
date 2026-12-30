@@ -1,0 +1,14 @@
+// Cut stone on narrow jambs, plinth edges and architectural trim. A continuous
+// surface is important across interior worktops, projecting caps and sills.
+float jointHeight = 48.;
+float linePos = frac(p.y/jointHeight)-.5;
+float joint = (1.-smoothstep(.05,.46+.53*width,(.5-abs(linePos))*jointHeight))
+            * vertical*nearby;
+float variance = frac(floor(p.y/jointHeight)*.619);
+float shade = 1.+vertical*(.13*variance-.075)+.14*weather.x;
+float wet = vertical*(1.-smoothstep(8.,95.,P.z+Pivot.z+weather.x*42.));
+shade *= 1.-.26*wet;
+pigment = lerp(float3(.29,.278,.255),base,.69)*shade*@TINT@*(1.-.33*joint);
+SurfaceAO *= 1.-.18*joint;
+SurfaceRoughness += .07*joint-.085*saturate(N.z)-.16*wet;
+slope = slope*.81 + float2(0.,.17*joint*sign(linePos));

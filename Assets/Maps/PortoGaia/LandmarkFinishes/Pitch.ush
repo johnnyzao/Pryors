@@ -1,0 +1,21 @@
+// The grass section has a continuous UV0 across every wedge at all three LODs.
+// The painted lines already belong to a separate mesh section.
+float2 local = float2(Place.x,1.-Place.y)*400.;
+float2 pitchUV = local/230.;
+float3 turf = Texture2DSample(Colour,ColourSampler,pitchUV).rgb;
+float3 tip = UnpackNormalMap(Texture2DSample(Relief,ReliefSampler,pitchUV));
+float2 clumps = Texture2DSample(Variation,VariationSampler,local/float2(534.,389.)).rg-.5;
+float2 press = float2(local.x*0.52,abs(local.y)-1865.);
+float goal = 1.-smoothstep(30.,151.,length(press)+clumps.x*80.);
+float spot = 1.-smoothstep(12.,60.,length(float2(local.x,abs(local.y)-1500.)));
+float centre = 1.-smoothstep(10.,92.,length(local));
+float worn = saturate(.68*goal+.44*spot+.33*centre);
+float stripe = abs(frac((local.y+clumps.x*5.)/475.)-.5);
+float cut = smoothstep(.239,.261,stripe)-.5;
+float3 grass = turf*float3(.82,1.18,.92)*(1.+.18*cut+.18*clumps.y);
+float3 soil = float3(.157,.107,.051)*(.9+.28*clumps.y);
+WorldNormal = normalize(float3(tip.xy,0.)*(.29-.22*worn)+float3(0.,0.,1.));
+SurfaceAO = .94+.04*clumps.y;
+SurfaceRoughness = .87+.08*clumps.x-.10*worn;
+SurfaceMetal = 0.;
+return saturate(lerp(grass,soil,worn));

@@ -1,0 +1,29 @@
+// Broken bond, with one continuous bed along each course and isolated head joints.
+// Keep the stone slightly lighter and drier under protected returns.
+float faceHeight = @HEIGHT@;
+float row = floor(p.y / faceHeight);
+float bond = frac(row*.381966 + .194);
+float2 span = float2(@LENGTH@*(.91+.18*bond),faceHeight);
+float2 cell = p/span + float2(row*.5 + .31*bond,0);
+float2 offset = (frac(cell)-.5)*span;
+float2 edge = .5*span-abs(offset);
+float variance = frac(52.982*frac(dot(floor(cell),float2(.06711056,.00583715))));
+float grain = grey-.31;
+float jointDistance = min(edge.x,edge.y)+grain*.9;
+float seam = (1.-smoothstep(.13,.75+.58*width,jointDistance))*nearby;
+float bevel = (1.-smoothstep(.2,1.67+.55*width,jointDistance))*nearby;
+float2 side = edge.x < edge.y ? float2(sign(offset.x),0) : float2(0,sign(offset.y));
+slope = slope*.88 + side*(bevel-seam*.66)*.37;
+float above = row+1.;
+float nextBond = frac(above*.381966 + .194);
+float nextLength = @LENGTH@*(.91+.18*nextBond);
+float toJoint = abs(frac(p.x/nextLength+above*.5+.31*nextBond+.5)-.5)*nextLength;
+float drip = (1.-smoothstep(.55,4.3+width,toJoint+grain*5.))*
+             smoothstep(.3,1.,frac(cell.y))*vertical*nearby;
+float splash = vertical*(1.-smoothstep(5.,95.,P.z + @WATER@ + 60.*weather.x + grain*52.));
+float exposure = 1.-.19*splash-.14*drip+.11*weather.y;
+float tone = lerp(.79+.40*variance,1.,smoothstep(8.,40.,width));
+pigment = lerp(float3(.29,.278,.255),base,.63)*@TINT@;
+pigment *= exposure * tone * (1.-.38*seam-.065*bevel);
+SurfaceAO *= 1.-.29*seam;
+SurfaceRoughness += .09*seam-.14*splash-.04*drip;

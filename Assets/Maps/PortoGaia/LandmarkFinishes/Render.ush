@@ -1,0 +1,9 @@
+// Mineral render retains light across broad walls and darker low splash zones.
+float2 surface = Texture2DSample(Variation,VariationSampler,
+                                   p/float2(137.,382.) + Pivot.xy*.0007).rg-.5;
+float splash = vertical*(1.-smoothstep(3.,74.,P.z+weather.x*49.+surface.x*18.));
+float chalk = smoothstep(.16,.39,surface.x + weather.x*.30);
+float shade = .98 + .24*weather.y + .09*surface.y + .042*chalk;
+pigment = base*float3(1.09,.984,.823)*shade*lerp(float3(1,1,1),float3(.65,.67,.67),splash);
+SurfaceRoughness += .055*surface.x-.095*splash;
+slope *= 1.26;

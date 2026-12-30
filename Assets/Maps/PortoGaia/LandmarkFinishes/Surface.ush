@@ -1,0 +1,38 @@
+// Coordinates in centimetres. The actor pivot follows a relocated frontage.
+// Ignore object scale so enlarging a building never inflates its stone grain.
+float3 P = WSDemote(GetWorldPosition(Parameters)) - Pivot;
+float3 N = normalize(Parameters.TangentToWorld[2]);
+float3 T = abs(N.z) > .9999 ? float3(1,0,0) : normalize(float3(-N.y,N.x,0));
+float3 B = cross(N,T);
+// Share a projection between adjoining facets of curved masonry and glazing.
+// Quantising the horizontal axis also prevents texture swimming over a cylinder.
+float2 axis = abs(T.x) > .92388 ? float2(sign(T.x),0)
+            : abs(T.y) > .92388 ? float2(0,sign(T.y)) : sign(T.xy)*.70710678;
+float2 p = float2(dot(P.xy,axis), dot(P,B));
+if (abs(N.z) < .12) p.y = P.z;
+if (abs(N.z) > .95) p = P.xy * float2(1,sign(N.z));
+float3 U = abs(N.z) > .95 ? normalize(float3(1,0,0)-N*N.x) : T;
+float3 V = cross(N,U);
+float2 uv = p * float2(1,-1) / @SPAN@;
+float3 base = Texture2DSample(Colour,ColourSampler,uv).rgb;
+float3 orm = Texture2DSample(Packed,PackedSampler,uv).rgb;
+float3 detail = UnpackNormalMap(Texture2DSample(Relief,ReliefSampler,uv));
+float2 weather = Texture2DSample(Variation,VariationSampler,
+                                   p/float2(487.,649.) + Pivot.xy*.00031).rg - .5;
+float vertical = 1.-smoothstep(.17,.75,abs(N.z));
+float width = max(.001,max(fwidth(p.x),fwidth(p.y)));
+float nearby = 1.-smoothstep(1.0,6.0,width);
+float grey = dot(base,float3(.2126,.7152,.0722));
+float2 slope = float2(detail.x,-detail.y);
+float3 pigment = base;
+SurfaceAO = orm.r;
+SurfaceRoughness = orm.g;
+SurfaceMetal = orm.b;
+
+@FINISH@
+
+WorldNormal = normalize(N*max(detail.z,.4) + U*slope.x + V*slope.y);
+SurfaceAO = saturate(SurfaceAO);
+SurfaceRoughness = clamp(SurfaceRoughness,.10,.98);
+SurfaceMetal = saturate(SurfaceMetal);
+return saturate(pigment);

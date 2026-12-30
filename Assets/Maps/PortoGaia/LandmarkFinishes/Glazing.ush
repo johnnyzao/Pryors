@@ -1,0 +1,20 @@
+// Opaque panes only. Existing geometry provides the muntins and outer frames.
+float2 pane = float2(127.,259.);
+float2 box = p/pane;
+float variation = frac(52.982*frac(dot(floor(box),float2(.06711056,.00583715))));
+float2 edge = abs(frac(box+.5)-.5)*pane;
+float frame = (1.-smoothstep(.42,1.52+width*.65,min(edge.x,edge.y)))*nearby*@MODERN@;
+float gasket = (1.-smoothstep(.3,1.25+width*.72,edge.x))*nearby*@MODERN@;
+float2 streaks = Texture2DSample(Variation,VariationSampler,
+                                   p/float2(73.,482.) + Pivot.xy*.0007).rg;
+float residue = smoothstep(.49,.81,streaks.x)*saturate(.91-streaks.y);
+float dust = (1.-smoothstep(8.,64.,P.z + 27.*weather.x))*vertical;
+float fresnel = 1.-saturate(dot(N,normalize(Parameters.CameraVector)));
+float shade = lerp(.69,.90,vertical)+.36*(weather.y-.05);
+shade *= 1.+@MODERN@*.27*(variation-.5);
+pigment = base*float3(.82,.74,.66)*shade;
+pigment += float3(.048,.057,.063)*(residue*.42+dust*.48+fresnel*fresnel);
+pigment *= 1.-.56*frame;
+SurfaceRoughness = .084+orm.g*.68+.21*residue+.24*dust+.27*frame;
+SurfaceAO *= 1.-.21*frame;
+slope += float2(.026*weather.x+.15*sign(frac(box.x)-.5)*gasket,.012*weather.y);

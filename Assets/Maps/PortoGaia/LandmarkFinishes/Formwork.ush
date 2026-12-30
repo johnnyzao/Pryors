@@ -1,0 +1,23 @@
+// Formwork panels and paired tie holes on upright cast concrete. The channels
+// below the ties are worn by runoff, without stamping it on horizontal slabs.
+float2 panel = float2(300.,150.);
+float2 cell = p/panel;
+float2 delta = (frac(cell)-.5)*panel;
+float2 edge = .5*panel-abs(delta);
+float distanceToJoint = min(edge.x,edge.y);
+float seam = (1.-smoothstep(.22,.80+width*.5,distanceToJoint))*nearby;
+float2 border = edge.x < edge.y ? float2(sign(delta.x),0) : float2(0,sign(delta.y));
+float2 tie = abs(delta)-float2(111.,51.);
+float radius = length(tie);
+float bowl = (1.-smoothstep(1.0,1.85+width*.6,radius))*nearby*vertical;
+float rim = (1.-smoothstep(.09,.55+width*.6,abs(radius-1.72)))*nearby*vertical;
+float band = frac(dot(floor(cell),float2(.381966,.723607)));
+float dz = delta.y > -51. ? 51.-delta.y : -51.-delta.y;
+float streak = (1.-smoothstep(.4,3.8+width,abs(tie.x+weather.y*2.)))
+             * (1.-smoothstep(2.,33.,dz))*step(0.,dz)*vertical*nearby;
+float rain = vertical*(1.-smoothstep(0.,88.,P.z+weather.x*53.));
+float value = .93 + .095*band + .15*weather.x - .14*rain;
+pigment *= float3(1.015,1.0,.965)*value*(1.-.39*seam-.53*bowl+.14*rim-.16*streak);
+slope = slope*1.35 + border*seam*.17 - sign(delta)*tie/max(.25,radius)*rim*.44;
+SurfaceAO *= 1.-.32*bowl-.15*seam;
+SurfaceRoughness += .06*seam-.08*streak-.1*rain;
