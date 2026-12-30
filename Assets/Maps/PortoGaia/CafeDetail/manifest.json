@@ -1,0 +1,240 @@
+{
+  "blender": "4.5.15 LTS",
+  "units": "cm",
+  "sites": {
+    "Tavern": {
+      "host": "/Game/Pryors/Maps/Porto27/SM_Porto27_Tavern",
+      "tag": "Porto27",
+      "materials": {
+        "Granite": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGranite",
+        "Plinth": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_plinth",
+        "Ceramic": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCeramic",
+        "Iron": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketIron",
+        "Steel": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFittings",
+        "Canvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCanvas"
+      },
+      "pitch_cm": {
+        "Granite": [
+          80,
+          80
+        ],
+        "Plinth": [
+          160.0,
+          55.00000000000001
+        ],
+        "Ceramic": [
+          120,
+          120
+        ],
+        "Iron": [
+          100,
+          100
+        ],
+        "Steel": [
+          100,
+          100
+        ],
+        "Canvas": [
+          55,
+          55
+        ]
+      },
+      "triangles": [
+        3820,
+        2404,
+        796
+      ],
+      "assemblies": [
+        {
+          "Porch 0": 488,
+          "Porch 1": 488,
+          "Tile return 0": 328,
+          "Tile return 1": 328,
+          "Tile return 2": 80,
+          "Tile return 3": 80,
+          "Tile return 4": 328,
+          "Tile return 5": 80,
+          "Lintel ends": 56,
+          "Console 0": 124,
+          "Console 1": 124,
+          "Console 2": 124,
+          "Console 3": 124,
+          "Console 4": 124,
+          "Console 5": 124,
+          "Console 6": 124,
+          "East string course": 88,
+          "Display 0": 116,
+          "Display 1": 116,
+          "Back bar extraction": 376
+        },
+        {
+          "Porch 0": 312,
+          "Porch 1": 312,
+          "Tile return 0": 200,
+          "Tile return 1": 200,
+          "Tile return 2": 80,
+          "Tile return 3": 80,
+          "Tile return 4": 200,
+          "Tile return 5": 80,
+          "Lintel ends": 56,
+          "Console 0": 72,
+          "Console 1": 72,
+          "Console 2": 72,
+          "Console 3": 72,
+          "Console 4": 72,
+          "Console 5": 72,
+          "Console 6": 72,
+          "East string course": 88,
+          "Display 0": 52,
+          "Display 1": 52,
+          "Back bar extraction": 188
+        },
+        {
+          "Porch 0": 156,
+          "Porch 1": 156,
+          "Tile return 0": 56,
+          "Tile return 1": 56,
+          "Tile return 2": 44,
+          "Tile return 3": 44,
+          "Tile return 4": 56,
+          "Tile return 5": 44,
+          "Lintel ends": 24,
+          "Console 0": 16,
+          "Console 1": 16,
+          "Console 2": 16,
+          "Console 3": 16,
+          "Console 4": 16,
+          "Console 5": 16,
+          "Console 6": 16,
+          "East string course": 16,
+          "Display 0": 16,
+          "Display 1": 16
+        }
+      ],
+      "bounds_cm": [
+        [
+          -1007.0,
+          14.0,
+          4.0
+        ],
+        [
+          1007.0,
+          1059.0,
+          346.5
+        ]
+      ]
+    },
+    "CafeVilar": {
+      "host": "/Game/Pryors/Environments/CafeVilar/SM_CafeVilar",
+      "tag": "Porto28",
+      "materials": {
+        "Granite": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_granite",
+        "Plinth": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_plinth",
+        "Iron": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_iron",
+        "Steel": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_steel",
+        "Canvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCanvas",
+        "GreenCanvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGreenCanvas"
+      },
+      "pitch_cm": {
+        "Granite": [
+          80.0,
+          80.0
+        ],
+        "Plinth": [
+          160.0,
+          55.00000000000001
+        ],
+        "Iron": [
+          100.0,
+          100.0
+        ],
+        "Steel": [
+          100.0,
+          100.0
+        ],
+        "Canvas": [
+          55,
+          55
+        ],
+        "GreenCanvas": [
+          55,
+          55
+        ]
+      },
+      "triangles": [
+        7024,
+        3864,
+        1472
+      ],
+      "assemblies": [
+        {
+          "Canvas 0": 1324,
+          "Drip sill 0": 332,
+          "Fanlight 0": 512,
+          "Inside lintel 0": 132,
+          "Drip sill 1": 132,
+          "Fanlight 1": 512,
+          "Inside lintel 1": 132,
+          "Drip sill 2": 132,
+          "Fanlight 2": 512,
+          "Inside lintel 2": 132,
+          "Canvas 3": 1324,
+          "Drip sill 3": 332,
+          "Fanlight 3": 512,
+          "Inside lintel 3": 132,
+          "Pier 0": 200,
+          "Pier 1": 200,
+          "Pier 2": 72,
+          "Pier 3": 200,
+          "Pier 4": 200
+        },
+        {
+          "Canvas 0": 772,
+          "Drip sill 0": 216,
+          "Fanlight 0": 264,
+          "Inside lintel 0": 52,
+          "Drip sill 1": 132,
+          "Fanlight 1": 264,
+          "Inside lintel 1": 52,
+          "Drip sill 2": 132,
+          "Fanlight 2": 264,
+          "Inside lintel 2": 52,
+          "Canvas 3": 772,
+          "Drip sill 3": 216,
+          "Fanlight 3": 264,
+          "Inside lintel 3": 52,
+          "Pier 0": 72,
+          "Pier 1": 72,
+          "Pier 2": 72,
+          "Pier 3": 72,
+          "Pier 4": 72
+        },
+        {
+          "Canvas 0": 380,
+          "Drip sill 0": 144,
+          "Drip sill 1": 132,
+          "Drip sill 2": 132,
+          "Canvas 3": 380,
+          "Drip sill 3": 144,
+          "Pier 0": 32,
+          "Pier 1": 32,
+          "Pier 2": 32,
+          "Pier 3": 32,
+          "Pier 4": 32
+        }
+      ],
+      "bounds_cm": [
+        [
+          -1248.4,
+          -95.3,
+          0.5
+        ],
+        [
+          908.5,
+          45.4,
+          316.0
+        ]
+      ]
+    }
+  }
+}
