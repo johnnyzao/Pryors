@@ -339,8 +339,8 @@ namespace PryorsLootGesture
         // Between -30 and -23 dB for the bed and -21 dB for the close, under the inventory click.
         if (Crossed(ReachIn-.05)) Loot.Rustle=Sound(Loot.bGold ? TEXT("LootDrag_Gold") : TEXT("LootDrag_Notes"),.13f);
         if (auto* Rustle=Loot.Rustle.Get(); Rustle && Crossed(Last+.15)) Rustle->FadeOut(.22f,0.f);
-        // The peak is .12 s into the file.
-        if (Crossed(Last+ReachShut*ReachCycle-.12)) Sound(Loot.bGold ? TEXT("LootDrag_Gold_Close") : TEXT("LootDrag_Notes_Close"),.14f,
+        // The hand shuts .35 s into the file, after the bag is gathered.
+        if (Crossed(Last+ReachShut*ReachCycle-.35)) Sound(Loot.bGold ? TEXT("LootDrag_Gold_Close") : TEXT("LootDrag_Notes_Close"),.14f,
             Loot.bGold ? TEXT("LootDrag") : TEXT("LootDrag/Own"));
     }
     void Update(APryorsCharacter& Runner,float Dt)

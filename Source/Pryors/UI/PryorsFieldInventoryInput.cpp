@@ -157,12 +157,46 @@ namespace
     }
 }
 
-// Transfer click of inventory study 01 (Som 5): Assets/Interface/Inventory/Audio/InventoryTransfer.wav.
-void PryorsFieldInventoryUI::TransferCue(const UObject* Owner)
+// Bank Inventory: Assets/Shared/Audio/Inventory/README.md.
+void PryorsFieldInventoryUI::InventoryCue(const UObject* Owner,EHandCue Cue)
 {
-    if (!Owner || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
-    if (auto* Cue=PryorsSfx::Load(TEXT("InventoryTransfer")))
-        UGameplayStatics::PlaySound2D(Owner,Cue,.2f,FMath::FRandRange(.97f,1.03f));
+    struct FTakes { const TCHAR* Name; int32 Count; };
+    static constexpr FTakes Takes[]={{TEXT("Open"),3},{TEXT("Close"),3},{TEXT("Grab"),3},{TEXT("Drop"),3},{TEXT("Swap"),3},
+        {TEXT("Pass"),3},{TEXT("Split"),3},{TEXT("Card"),3},{TEXT("Discard"),3},{TEXT("Refused"),1},
+        {TEXT("Weapon"),3},{TEXT("Notes"),3},{TEXT("Jewel"),3},{TEXT("Gold"),3},{TEXT("Pills"),3},{TEXT("Cloth"),3},
+        {TEXT("LongGun"),2},{TEXT("Pistol"),2},{TEXT("VestOn"),2},{TEXT("VestOff"),2}};
+    static_assert(UE_ARRAY_COUNT(Takes)==int32(EHandCue::Count));
+    if (!Owner || Cue>=EHandCue::Count || !PryorsSfx::CanPlay(Owner->GetWorld())) return;
+    // Never the same recording twice in a row.
+    static int32 Heard[UE_ARRAY_COUNT(Takes)]={};
+    const auto& Take=Takes[int32(Cue)];
+    int32& Last=Heard[int32(Cue)];
+    if (Take.Count>1) Last=(Last+FMath::RandRange(1,Take.Count-1))%Take.Count;
+    if (auto* Wave=PryorsSfx::Load(*FString::Printf(TEXT("Inv_%s_%d"),Take.Name,Last+1)))
+        UGameplayStatics::PlaySound2D(Owner,Wave,.2f);
+}
+
+void PryorsFieldInventoryUI::TransferCue(const UObject* Owner) { InventoryCue(Owner,EHandCue::Pass); }
+
+PryorsFieldInventoryUI::EHandCue PryorsFieldInventoryUI::DropCue(uint8 Kind)
+{
+    if (IsWeapon(Kind) || Kind==101 || Kind==106) return EHandCue::Weapon;
+    if (IsVest(Kind) || IsPouch(Kind) || Kind==Silk || (Kind>=PryorsTrade::Duffel1 && Kind<=PryorsTrade::Duffel5)) return EHandCue::Cloth;
+    switch (Kind)
+    {
+    case Cash: case 124: case PoliceFile: return EHandCue::Notes;
+    // Cutlery, coins and the gold bar.
+    case 110: case 122: case 130: return EHandCue::Gold;
+    // Watches, rings, necklaces, diamonds and keys.
+    case Watch: case 100: case 102: case 103: case 104: case 105: case 117: case 120: case 125: return EHandCue::Jewel;
+    case PryorsTrade::Pills: return EHandCue::Pills;
+    default: return EHandCue::Drop;
+    }
+}
+
+PryorsFieldInventoryUI::EHandCue PryorsFieldInventoryUI::WearCue(uint8 Kind)
+{
+    return IsVest(Kind) ? EHandCue::VestOn : IsPistol(Kind) ? EHandCue::Pistol : IsWeapon(Kind) ? EHandCue::LongGun : EHandCue::Cloth;
 }
 
 PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::KitCard(uint8 Kind,int32 Count)
@@ -218,6 +252,9 @@ void APryorsPlayerController::PulseFieldItem(int32 ItemId,bool bAccepted)
     const double Now=GetWorld()->GetRealTimeSeconds();
     for (auto It=FieldPulses.CreateIterator();It;++It)
         if (Now-It.Value().Started>=FieldPulseSeconds) It.RemoveCurrent();
+    // One refusal is heard once, however many times it is asked for.
+    const auto* Before=FieldPulses.Find(ItemId);
+    if (!bAccepted && (!Before || Before->bAccepted)) InventoryCue(this,EHandCue::Refused);
     FieldPulses.Add(ItemId,FFieldPulse{Now,bAccepted});
 }
 
@@ -701,7 +738,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             else if (Target.Zone==EZone::Equipment) V.bCanDrop=Mounts(Target.Cell);
             else if (Target.Zone==EZone::Pouch) V.bCanDrop=Pouches(Target.Cell);
             else if (Target.Zone==EZone::Hotbar) V.bCanDrop=Binds(Target.Cell);
-            if (!V.bCanDrop) V.bCanDrop=Swaps(Cell);
+            if (!V.bCanDrop) V.bCanDrop=V.bSwap=Swaps(Cell);
 
             // Every free place and open stack that takes it. A trade shows only under the pointer.
             const auto Places=[&](EZone To,const TArray<FPryorsFieldItem>& Grid,uint64 Mask,int32 Cells)
@@ -744,6 +781,7 @@ void APryorsPlayerController::ClientFieldAccess_Implementation(int32 Request,uin
 void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
 {
     if (FieldLocalMode==ModeValue) return;
+    const bool bWasOpen=FieldOpen();
     bFenceOpen=false;
     FenceSelection.Reset();
     FenceCounts.Reset();
@@ -762,6 +800,7 @@ void APryorsPlayerController::SetFieldMode(uint8 ModeValue)
     bFieldTakeAll=false;
     FieldOpenedAt=GetWorld()->GetRealTimeSeconds();
     bShowMouseCursor=FieldOpen();
+    if (IsLocalController() && FieldOpen()!=bWasOpen) InventoryCue(this,bWasOpen ? EHandCue::Close : EHandCue::Open);
     if (FieldOpen())
     {
         if (auto* Runner=Cast<APryorsCharacter>(GetPawn())) Runner->SuspendFieldPointer();
@@ -812,12 +851,12 @@ void APryorsPlayerController::FieldButton(int32 Action)
     // A consumable of the pouch is used from there, like one of the backpack.
     else if (!InPack && !Find(FieldPouch,FieldSelected))
     {
-        TransferCue(this);
+        InventoryCue(this,IsVest(Item->Kind) ? EHandCue::VestOff : DropCue(Item->Kind));
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Pack),INDEX_NONE);
     }
     else if (IsWeapon(Item->Kind) || IsVest(Item->Kind) || IsPouch(Item->Kind))
     {
-        TransferCue(this);
+        InventoryCue(this,WearCue(Item->Kind));
         ServerFieldMove(FieldRequest,FieldSelected,Zone(EZone::Equipment),INDEX_NONE);
     }
     else
@@ -857,6 +896,7 @@ void APryorsPlayerController::DiscardFieldItem(int32 Id)
         PryorsSfx::Menu(this,PryorsSfx::EMenu::DeleteWarning);
         return;
     }
+    InventoryCue(this,EHandCue::Discard);
     ServerFieldDelete(FieldRequest,Id);
     FieldSelected=0;
 }
@@ -929,7 +969,7 @@ bool APryorsPlayerController::FieldSplitInput(const FInputKeyEventArgs& Args)
         PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
         return true;
     }
-    TransferCue(this);
+    InventoryCue(this,EHandCue::Split);
     if (const auto* Item=Asked.Zone==Zone(EZone::External) ? Find(FieldExternal,Asked.Id) : nullptr)
         FieldPlaced={Item->Kind,Asked.Count,GetWorld()->GetRealTimeSeconds()};
     ServerFieldSplit(FieldRequest,Asked.Id,Asked.Zone,INDEX_NONE,Asked.Count);
@@ -938,6 +978,15 @@ bool APryorsPlayerController::FieldSplitInput(const FInputKeyEventArgs& Args)
 
 void APryorsPlayerController::FieldSplitTick()
 {
+    // The grab is heard once, when the object starts to follow the pointer.
+    FVector2D Pointer;
+    float ViewWidth=0,ViewHeight=0;
+    if (!FieldOpen() || !bFieldPointerDown || !FieldPressed) FieldGrabbed=0;
+    else if (FieldGrabbed!=FieldPressed && FieldMouse(Pointer,ViewWidth,ViewHeight) && FVector2D::Distance(Pointer,FieldPressPoint)>5)
+    {
+        FieldGrabbed=FieldPressed;
+        InventoryCue(this,EHandCue::Grab);
+    }
     if (FieldSplit.Id)
     {
         const auto* Item=Find(FieldPack,FieldSplit.Id);
@@ -1540,6 +1589,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                 {
                     FieldSelected=FieldCard=Target.Id;
                     bFieldCardOffer=Target.Zone==EZone::External;
+                    InventoryCue(this,EHandCue::Card);
                 }
                 return true;
             }
@@ -1642,7 +1692,13 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
                     }
                     else if (Target.Zone==EZone::Ground) DiscardFieldItem(Held);
                     // Arranging what is carried works here as in the rest of the inventory.
-                    else if (Grid && View.bCanDrop) ServerFieldMove(FieldRequest,Held,Zone(Target.Zone),TargetCell(Target,FieldGrabOffset));
+                    else if (Grid && View.bCanDrop)
+                    {
+                        const auto* Moved=Find(StockItems,Held);
+                        InventoryCue(this,View.bSwap ? EHandCue::Swap : !Moved ? EHandCue::Drop :
+                            Target.Zone==EZone::Equipment ? WearCue(Moved->Kind) : DropCue(Moved->Kind));
+                        ServerFieldMove(FieldRequest,Held,Zone(Target.Zone),TargetCell(Target,FieldGrabOffset));
+                    }
                     else if (Grid) PulseFieldItem(Held,false);
                 }
                 FieldPressed=0;
@@ -1669,7 +1725,8 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         {
             if (Confirm) ServerFieldDelete(FieldRequest,FieldPendingDelete);
             FieldPendingDelete=FieldSelected=0;
-            PryorsSfx::Menu(this,Confirm ? PryorsSfx::EMenu::Fire : PryorsSfx::EMenu::Back);
+            if (Confirm) InventoryCue(this,EHandCue::Discard);
+            else PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
         }
         return true;
     }
@@ -1926,6 +1983,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         Target.Zone==EZone::Pouch))
     {
         FieldSelected=FieldCard=Target.Id;
+        InventoryCue(this,EHandCue::Card);
         return true;
     }
     if (Key!=EKeys::LeftMouseButton) return true;
@@ -1958,10 +2016,13 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
         const int32 Cell=V.Mode==EMode::ArenaSafe && Target.Zone==EZone::External ? 0 : TargetCell(Target,FieldGrabOffset);
         if (Cell>=0)
         {
-            // A drop into another zone sounds like a click transfer; a move inside the same grid stays quiet.
-            const EZone From=Find(FieldPack,Pressed) ? EZone::Pack : Find(FieldEquipment,Pressed) ? EZone::Equipment :
-                Find(FieldPouch,Pressed) ? EZone::Pouch : EZone::External;
-            if (From!=Target.Zone && (Target.Zone!=EZone::Hotbar || From==EZone::External)) TransferCue(this);
+            // What does not fit waits for the refusal of the server.
+            const auto* Worn=Find(FieldEquipment,Pressed);
+            const auto* Moved=Worn ? Worn : FindCarried(Pressed);
+            if (!Moved) Moved=Find(FieldExternal,Pressed);
+            if (V.bCanDrop && Moved)
+                InventoryCue(this,V.bSwap ? EHandCue::Swap : Target.Zone==EZone::Equipment ? WearCue(Moved->Kind) :
+                    Worn && IsVest(Moved->Kind) && Target.Zone!=EZone::Hotbar ? EHandCue::VestOff : DropCue(Moved->Kind));
             ServerFieldMove(FieldRequest,Pressed,Zone(Target.Zone),Cell);
         }
         else PulseFieldItem(Pressed,false);

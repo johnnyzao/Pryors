@@ -1,6 +1,6 @@
 # Loot take
 
-Sounds of the free hand taking an object, approved on 27 December 2026. One sound for each stroke of the collection gesture, chosen by the first object of that stroke. It starts 0.04 s after the hand arrives, so 0.44 s into the gesture and then every 0.785 s.
+Sounds of the free hand taking an object, replaced on 30 December 2026 by the version the player chose. One sound for each stroke of the collection gesture, chosen by the first object of that stroke. It starts 0.04 s after the hand arrives, so 0.44 s into the gesture and then every 0.785 s.
 
 | Bank | Takes | Heard for |
 |---|---|---|
@@ -14,8 +14,8 @@ The table is `SoundOf` in [PryorsLootGesture.cpp](../../../../Source/Pryors/Visu
 
 ## Change
 
-The WAV files are the approved masters, each one put together from short events of the takes in `raw/`. After changing one, run `import.ps1`, update the hashes in the [inventory](../../../../Docs/Identity/Audio-Inventory.csv) and run `python Tests/test_slice_audio.py`.
+The WAV files are the masters in mono. The player hears the versions of the [stereo bank](../Stereo/README.md), at half the level. After changing one, run `Tools/Audio/import_stereo.py`, update the hashes in the [inventory](../../../../Docs/Identity/Audio-Inventory.csv) and run `python Tests/test_slice_audio.py`.
 
 ## Provenance
 
-ElevenLabs text to sound, flow `PgvXMSgQ5JeyKl3gfTqm`, generated on 27 December 2026. No sample of another game was used.
+Montages of 30 December 2026, cut from small contacts of three free libraries (Kenney and Chequered Ink, both CC0, and a pill bottle by DiTroia, free for any use) and from the project's own ElevenLabs takes. No sample of another game was used.

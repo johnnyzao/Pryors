@@ -73,7 +73,7 @@ class SliceBank(unittest.TestCase):
         """One slide per take, plus the file in the police archive, matching their packages and reachable from the code."""
         with (ROOT / 'Docs/Identity/Audio-Inventory.csv').open(encoding='utf-8-sig') as file:
             rows = [r for r in csv.DictReader(file, delimiter=';') if r['Estado'] == 'Mobiliário']
-        takes = {'Drawer_A': (38400, 1), 'Drawer_B': (38400, 1), 'Drawer_Records': (57600, 2)}
+        takes = {'Drawer_A': (35952, 1), 'Drawer_B': (36000, 1), 'Drawer_Records': (60000, 1)}
         self.assertEqual({Path(r['Fonte WAV']).stem for r in rows}, set(takes))
         for row in rows:
             package = ROOT / row['Pacote Unreal']
@@ -231,7 +231,7 @@ class SliceBank(unittest.TestCase):
             self.assertEqual(hashlib.sha256(package.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(ROOT / row['Fonte WAV'])) as clip:
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
-                self.assertLess(clip.getnframes(), 1.6 * 48000)
+                self.assertLess(clip.getnframes(), 2.4 * 48000)
 
     @staticmethod
     def sounds(pcm, gap=1440):

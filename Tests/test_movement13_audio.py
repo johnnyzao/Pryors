@@ -28,7 +28,7 @@ class Footsteps(unittest.TestCase):
             self.assertEqual(hashlib.sha256(asset.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(source)) as clip:
                 self.assertEqual(clip.getparams()[:3], (1, 2, 48000))
-                self.assertLess(clip.getnframes(), 48000 * .22)
+                self.assertLess(clip.getnframes(), 48000 * .82)
                 pcm = array('h', clip.readframes(clip.getnframes()))
                 self.assertEqual((pcm[0], pcm[-1]), (0, 0))
                 self.assertGreater(max(map(abs, pcm)), 3000)

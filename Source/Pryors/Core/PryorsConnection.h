@@ -480,6 +480,8 @@ private:
     TWeakObjectPtr<AActor> FieldTarget;
     int32 FieldPendingDelete=0;
     int32 FieldSelected=0,FieldPressed=0,FieldApplying=0;
+    // The object whose grab was already heard.
+    int32 FieldGrabbed=0;
     FVector2D FieldPressPoint=FVector2D::ZeroVector;
     FIntPoint FieldGrabOffset=FIntPoint::ZeroValue;
     bool bFieldPointerDown=false;

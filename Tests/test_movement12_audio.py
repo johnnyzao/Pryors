@@ -27,8 +27,10 @@ class MovementAudio(unittest.TestCase):
             self.assertEqual(asset.stem, source.stem)
             self.assertEqual(hashlib.sha256(asset.read_bytes()).hexdigest(), row['SHA256 do pacote'])
             with wave.open(str(source)) as clip:
-                self.assertEqual(clip.getparams()[:3], (1, 2, 24000))
-                self.assertAlmostEqual(clip.getnframes()/24000, float(row['Segundos']))
+                rate = clip.getframerate()
+                self.assertEqual(clip.getparams()[:2], (1, 2))
+                self.assertIn(rate, (24000, 48000))
+                self.assertAlmostEqual(clip.getnframes()/rate, float(row['Segundos']))
                 pcm = array('h', clip.readframes(clip.getnframes()))
                 self.assertTrue(any(pcm))
                 self.assertEqual((pcm[0], pcm[-1]), (0, 0))

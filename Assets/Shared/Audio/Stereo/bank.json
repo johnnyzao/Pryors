@@ -2498,5 +2498,221 @@
   "package": "/Game/Pryors/Audio/Consumables/Monstro_32_C",
   "like": "/Game/Pryors/Audio/Consumables/Drink_25_C",
   "mono": "Assets/Shared/Audio/Consumables/Monstro/Monstro_32_C.wav"
+ },
+ "Inventory_Inv_Card_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Card_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Card_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Card_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Card_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Card_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Close_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Close_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Close_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Close_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Close_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Close_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Cloth_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Cloth_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Cloth_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Cloth_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Cloth_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Cloth_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Discard_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Discard_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Discard_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Discard_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Discard_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Discard_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Drop_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Drop_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Drop_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Drop_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Drop_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Drop_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Gold_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Gold_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Gold_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Gold_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Gold_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Gold_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Grab_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Grab_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Grab_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Grab_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Grab_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Grab_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Jewel_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Jewel_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Jewel_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Jewel_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Jewel_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Jewel_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_LongGun_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_LongGun_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_LongGun_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_LongGun_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Notes_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Notes_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Notes_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Notes_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Notes_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Notes_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Open_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Open_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Open_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Open_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Open_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Open_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pass_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pass_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pass_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pass_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pass_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pass_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pills_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pills_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pills_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pills_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pills_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pills_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pistol_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pistol_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Pistol_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Pistol_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Refused_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Refused_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Split_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Split_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Split_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Split_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Split_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Split_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Swap_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Swap_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Swap_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Swap_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Swap_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Swap_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_VestOff_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_VestOff_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_VestOff_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_VestOff_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_VestOn_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_VestOn_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_VestOn_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_VestOn_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Weapon_1.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Weapon_1",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Weapon_2.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Weapon_2",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Inventory_Inv_Weapon_3.wav": {
+  "package": "/Game/Pryors/Audio/Inventory/Inv_Weapon_3",
+  "like": "/Game/Pryors/Audio/InventoryTransfer"
  }
 }

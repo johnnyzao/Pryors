@@ -169,6 +169,8 @@ namespace PryorsFieldInventoryUI
         FIntPoint GrabOffset=FIntPoint::ZeroValue;
         FVector2D Cursor=FVector2D::ZeroVector;
         bool bCanDrop=false;
+        // The place is taken and the two objects trade.
+        bool bSwap=false;
         bool bSelectedEquippable=false, bSelectedBound=false;
         FString PrimaryAction, SecondaryAction;
         // Home only: the tab of the storage on screen, how many objects each has, the count of the box, what closes and a warning.
@@ -200,7 +202,14 @@ namespace PryorsFieldInventoryUI
     FItem KitCard(uint8 Kind,int32 Count);
     // The card of an object kept at home.
     FItem StoredCard(const FPryorsFieldItem& Item);
-    // The click of an object that changes place.
+    // What the hands do in the inventory. One family of recordings, approved by the player on 30 December 2026.
+    enum class EHandCue : uint8 { Open, Close, Grab, Drop, Swap, Pass, Split, Card, Discard, Refused,
+        Weapon, Notes, Jewel, Gold, Pills, Cloth, LongGun, Pistol, VestOn, VestOff, Count };
+    void InventoryCue(const UObject* Owner,EHandCue Cue);
+    // An object let go in a cell sounds like what it is, and one that is worn like putting it on.
+    EHandCue DropCue(uint8 Kind);
+    EHandCue WearCue(uint8 Kind);
+    // An object that changes place with one click.
     void TransferCue(const UObject* Owner);
     void DrawCarDraw(const PryorsHUDCanvas::FHUDText& Board,float Width,float Height,const FPryorsBlockShop& Shop);
     void DrawCombatKits(const PryorsHUDCanvas::FHUDText& Board,float Width,float Height,int32 Row);
