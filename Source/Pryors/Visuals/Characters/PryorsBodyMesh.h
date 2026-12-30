@@ -199,6 +199,8 @@ private:
     void BuildMirror(const FReferenceSkeleton& Ref);
     void ApplyMirror(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
     void DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref);
+    double WallLoose(int32 Design,bool bMay);
+    void HangArm(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,bool bRight,double Share,double Turned) const;
     void PlaceHeldModel(TArrayView<const FTransform> Pose,const FReferenceSkeleton& Ref);
     void BuildDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class APryorsCharacter& Runner,double Turned);
     void FinishDown(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref,const class APryorsCharacter& Runner,double Turned);
@@ -332,8 +334,11 @@ private:
     float ShootTarget=0;
     // Where the sights started from when they last changed direction, and how long ago.
     float ShootFrom=0, ShootAge=10, ShootGoal=0;
-    // How far the muzzle has risen beside an obstacle, in radians. Negative while the weapon is not drawn in.
+    // How far in the weapon is beside an obstacle, 0 to 1. Negative while it is not drawn in.
     double DrawRise=-1.;
+    // How loose the support arm hangs there, and whether it has let go.
+    float WallFree=0;
+    bool bWallLoose=false;
     bool bFacingReady=false, bStrafing=true;
     float LegYaw=0;
 };

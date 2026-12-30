@@ -2188,62 +2188,8 @@ void UPryorsBodyMesh::ApplyAim(TArrayView<FTransform> Pose,const FReferenceSkele
     }
 }
 
-void UPryorsBodyMesh::DrawIn(TArrayView<FTransform> Pose,const FReferenceSkeleton& Ref)
-{
-    const FLimb& Arm=Arms[1];
-    const int32 Wrist=Ref.FindBoneIndex(Arm.End);
-    if (!Pose.IsValidIndex(Wrist)) return;
-    // Measured along the sight: the hand comes back first, then the muzzle rises until the rest of the weapon fits.
-    const double Pitch=FMath::DegreesToRadians(double(AimPitch));
-    const FVector Sight(0.,FMath::Cos(Pitch),FMath::Sin(Pitch));
-    const FVector From=Pose[Wrist].GetLocation();
-    const double Hand=From.Y;
-    const double Length=FMath::Max(12.,double(SightBarrel));
-    const double Back=FMath::Clamp(Hand+Length-SightRoom,0.,FMath::Max(0.,Hand-22.));
-    const double Fit=FMath::Clamp((SightRoom-(Hand-Back))/Length,0.,1.);
-    const auto* Runner=Cast<APryorsCharacter>(GetOwner());
-    const bool bRifle=Runner && PryorsSupportGrip::HasHandguard(Runner->DesignIndex());
-    const bool bLongStock=Runner && Runner->DesignIndex()==4;
-    const double Most=FMath::Max(0.,FMath::DegreesToRadians(bLongStock ? 74. : 78.)-FMath::Max(0.,Pitch));
-    // The angle that fits starts infinitely steep. The muzzle follows it at a pace the forearm can take.
-    const double Fitting=FMath::Clamp(FMath::Acos(Fit),0.,Most);
-    DrawRise=DrawRise<0. ? Fitting : FMath::Min(Most,FMath::FInterpConstantTo(DrawRise,Fitting,double(PoseDelta),FMath::DegreesToRadians(300.)));
-    const double Rise=DrawRise;
-    const double W=FMath::SmoothStep(0.,1.,double(ShootWeight))*AimWeight;
-    if (W*(Back+Rise)<1.e-3) return;
-    const double Raised=FMath::Sin(Rise);
-    // Lower and further out as the muzzle rises, so the stock passes beside the ribs and the sight stays clear.
-    FVector Goal=From-Sight*Back+FVector(Arm.Side*7.,0.,-9.)*Raised;
-    FVector Pole(Arm.Side,-.35,-.8);
-    // A long gun ends in the hold of the up carry, in front of the shoulder with the elbow under it. Left where it aims,
-    // the hand bends past the wrist's range and the forearm turns over to find another way.
-    const int32 Shoulder=Ref.FindBoneIndex(Arm.Upper), Opposite=Ref.FindBoneIndex(Arms[0].Upper);
-    if (bRifle && Pose.IsValidIndex(Shoulder) && Pose.IsValidIndex(Opposite))
-    {
-        const FVector Across=(Pose[Opposite].GetLocation()-Pose[Shoulder].GetLocation()).GetSafeNormal();
-        const FVector Ahead=FVector::CrossProduct(FVector::UpVector,Across).GetSafeNormal();
-        const double Turned=FMath::SmoothStep(0.,FMath::DegreesToRadians(74.),Rise);
-        Goal=FMath::Lerp(From-Sight*Back,Pose[Shoulder].GetLocation()+Ahead*27.-Across*6.-FVector::UpVector*8.,Turned);
-        Pole=FMath::Lerp(Pole,-FVector::UpVector-Across*(bLongStock ? .85 : .35),Turned);
-    }
-    const FQuat Held=FQuat(FVector::ForwardVector,Rise*W)*Pose[Wrist].GetRotation();
-    FBendMemory Bend;
-    // A pistol has no handguard to find again: the free hand keeps its place on the grip.
-    const FLimb& Free=Arms[0];
-    const int32 Palm=Ref.FindBoneIndex(Free.End);
-    const bool bCup=Pose.IsValidIndex(Palm) && Runner && !bRifle;
-    const FTransform Cup=bCup ? Pose[Palm].GetRelativeTransform(Pose[Wrist]) : FTransform::Identity;
-    Reach(Pose,Ref,Arm,FMath::Lerp(From,Goal,W),Pole,float(W),0.,0.,Bend,0.,true);
-    TransformBranch(Pose,Ref,Wrist,(Held*Pose[Wrist].GetRotation().Inverse()).GetNormalized(),Pose[Wrist].GetLocation());
-    if (bCup)
-    {
-        const FTransform Place=Cup*Pose[Wrist];
-        FBendMemory Other;
-        Reach(Pose,Ref,Free,Place.GetLocation(),FVector(Free.Side,-.35,-.8),float(W),0.,0.,Other,0.,true);
-        const FQuat Turn=FQuat::Slerp(Pose[Palm].GetRotation(),Place.GetRotation(),W).GetNormalized();
-        TransformBranch(Pose,Ref,Palm,(Turn*Pose[Palm].GetRotation().Inverse()).GetNormalized(),Pose[Palm].GetLocation());
-    }
-}
+// DrawIn, WallLoose and HangArm: a raised weapon beside an obstacle.
+#include "PryorsWallHold.inl"
 
 void UPryorsBodyMesh::TickComponent(float DeltaTime,ELevelTick TickType,FActorComponentTickFunction* TickFunction)
 {
@@ -4235,6 +4181,26 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         {
             const FTransform Moved=Model*Animated[Holding];
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
+        }
+    }
+    // Beside an obstacle the support hand lets go of a long gun when its arm would twist. It comes back for its work on it.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
+    {
+        const bool bMay=bHolding && PryorsSupportGrip::HasHandguard(Runner->DesignIndex()) && !Runner->Utility && !bLoot &&
+            !HandGesture.Moving && !WorkingBolt() && !HandlingShells() && !ClosingPump() && !Runner->LockerMoving() &&
+            !PryorsDrink::Active(*Runner) && !PryorsUnlock::Active(*Runner) && !PryorsHackGesture::Active(*Runner) &&
+            !PryorsSmash::Active(*Runner) && !PryorsReload::Running(Runner->ReloadUntil,Runner->Clock(),Runner->DesignIndex());
+        const double Loose=WallLoose(Runner->DesignIndex(),bMay)*FMath::SmoothStep(.25,1.,FMath::Abs(1.-2.*MirrorWeight));
+        if (Loose>0. && bHolding)
+        {
+            auto& Settled=GetEditableComponentSpaceTransforms();
+            // The limits of the next frame start from the arms underneath.
+            if (UnderGesture.Num()!=Settled.Num())
+            {
+                UnderGesture=Settled;
+                UnderWeapon=HeldModel.IsValid() ? HeldModel->GetRelativeTransform().GetRotation() : FQuat::Identity;
+            }
+            HangArm(Settled,Mesh->GetRefSkeleton(),MirrorWeight>.5f,Loose,LastTurned);
         }
     }
     // ADREX and ORVEX: the free hand drinks over the finished pose and the other keeps the weapon.
