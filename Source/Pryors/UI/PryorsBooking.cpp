@@ -1,6 +1,6 @@
 #include "PryorsBooking.h"
 #include "PryorsFonts.h"
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 #include "PryorsSavedFile.h"
 #include "PryorsText.h"
 #include "Brushes/SlateRoundedBoxBrush.h"
@@ -207,15 +207,13 @@ void FPryorsBooking::Fire(int32 Id)
 
 bool FPryorsBooking::NameOk() const
 {
-    if (Name.Len()<PryorsNametags::MinName || Name.Len()>PryorsNametags::MaxName) return false;
-    for (TCHAR C : Name) if (!(FChar::IsAlnum(C) && C<128) && C!='_' && C!='-') return false;
-    return true;
+    return PryorsPlayerName::IsValidEntry(Name);
 }
 
 void FPryorsBooking::Type(TCHAR C)
 {
-    if (!bNamer || bSigned || Name.Len()>=PryorsNametags::MaxName) return;
-    if (!((FChar::IsAlnum(C) && C<128) || C=='_' || C=='-')) return;
+    if (!bNamer || bSigned || Name.Len()>=PryorsPlayerName::MaxLength) return;
+    if (!PryorsPlayerName::IsEntryCharacter(C)) return;
     Name.AppendChar(C);
 }
 
@@ -359,7 +357,7 @@ int32 FPryorsBooking::Paint(const FGeometry& G,FSlateWindowElementList& Out,int3
         const FString Shown=PryorsType::Upper(Name);
         Text(PanelX+34,PanelY+50,Shown,Field,FLinearColor::White);
         if (FMath::Fmod(Clock,1.0)<.55) Fill(PanelX+36+Measure(Shown,Field).X,PanelY+54,2,32,FLinearColor::White);
-        const bool bShort=Name.Len()>0 && Name.Len()<PryorsNametags::MinName;
+        const bool bShort=Name.Len()>0 && Name.Len()<PryorsPlayerName::MinLength;
         Text(PanelX+20,PanelY+108,PryorsText::Show(bShort ? TEXT("Too short: 3–14 characters") : TEXT("3–14 letters, numbers, _ or -")),
             Font(FName("Regular"),14),bShort ? Srgb(255,154,61) : Srgb(154,166,167));
         const bool bOk=NameOk();

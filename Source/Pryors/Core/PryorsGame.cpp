@@ -3,7 +3,7 @@
 #include "PryorsProgress.h"
 #include "Heists/PryorsCaseWatch.h"
 #include "PryorsMaps.h"
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 #if !UE_BUILD_SHIPPING
 #include "PryorsDownTest.h"
 #include "Camera/CameraActor.h"
@@ -727,7 +727,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
     FString Wanted=UGameplayStatics::ParseOption(Options,TEXT("PryorsName"));
     if (Wanted.IsEmpty() && PC->IsLocalController())
         if (const auto* Guild=GetGameInstance() ? GetGameInstance()->GetSubsystem<UPryorsGuild>() : nullptr) Wanted=Guild->TravelName();
-    ChangeName(PC,PryorsNametags::CleanName(Wanted,PS->GetPlayerId()),false);
+    ChangeName(PC,PryorsPlayerName::Clean(Wanted,PS->GetPlayerId()),false);
     PS->SocialChallenge=FGuid::NewGuid().ToString(EGuidFormats::Digits);
     PS->ChallengeAt=FPlatformTime::Seconds();
     // Credentials expire independently of gameplay. Leaving a social guild must not break a rescue.
@@ -757,7 +757,7 @@ FString APryorsGameMode::InitNewPlayer(APlayerController* PC,const FUniqueNetIdR
 void APryorsGameMode::ChangeName(AController* Controller,const FString& NewName,bool bNameChange)
 {
     const auto* PS=Controller ? Controller->GetPlayerState<APlayerState>() : nullptr;
-    Super::ChangeName(Controller,PryorsNametags::CleanName(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
+    Super::ChangeName(Controller,PryorsPlayerName::Clean(NewName,PS ? PS->GetPlayerId() : 0),bNameChange);
 }
 
 void APryorsGameMode::JoinGuildSquad(APryorsPlayerState& PS,const FString& GuildSquad,const FString& Tag,const FString& Emblem)

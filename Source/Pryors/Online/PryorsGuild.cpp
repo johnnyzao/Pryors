@@ -10,7 +10,7 @@
 #include <dpapi.h>
 #include "Windows/HideWindowsPlatformTypes.h"
 #endif
-#include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 
 #include "Dom/JsonObject.h"
 #include "GenericPlatform/GenericPlatformHttp.h"
@@ -499,13 +499,13 @@ FString UPryorsGuild::TravelOptions() const
 
 FString UPryorsGuild::TravelName() const
 {
-    const auto Valid=[](const FString& Name){ return PryorsNametags::CleanName(Name,0)==Name; };
+    const auto Valid=[](const FString& Name){ return PryorsPlayerName::Clean(Name,0)==Name; };
     if (const FString Signed=FPryorsBooking::StoredName(); Valid(Signed)) return Signed;
     if (Valid(Alias)) return Alias;
     FString Windows;
     for (TCHAR C : FString(FPlatformProcess::UserName()))
         if (FChar::IsAlnum(C) && C<128) Windows.AppendChar(C);
-    return PryorsNametags::CleanName(Windows,FPlatformProcess::GetCurrentProcessId());
+    return PryorsPlayerName::Clean(Windows,FPlatformProcess::GetCurrentProcessId());
 }
 
 void UPryorsGuild::SyncAlias()
@@ -513,7 +513,7 @@ void UPryorsGuild::SyncAlias()
     // The account follows the name signed on the opening board, once per session: a taken name keeps the old alias.
     static FString Tried;
     const FString Signed=FPryorsBooking::StoredName();
-    if (!Registered() || bBusy || Signed==Alias || Signed==Tried || PryorsNametags::CleanName(Signed,0)!=Signed) return;
+    if (!Registered() || bBusy || Signed==Alias || Signed==Tried || PryorsPlayerName::Clean(Signed,0)!=Signed) return;
     Tried=Signed;
     const auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("alias"),Signed);

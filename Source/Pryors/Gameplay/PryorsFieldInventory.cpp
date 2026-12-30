@@ -26,7 +26,8 @@
 #include "PryorsLootReveal.h"
 #include "PryorsCashRules.h"
 #include "PryorsBay.h"
-#include "PryorsFieldInventoryUI.h"
+#include "PryorsFieldGrid.h"
+#include "PryorsInventoryTypes.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
 #include "PryorsGameMode.h"
@@ -43,8 +44,8 @@
 namespace
 {
     using namespace PryorsFieldGrid;
-    using PryorsFieldInventoryUI::EMode;
-    using PryorsFieldInventoryUI::EZone;
+    using PryorsInventory::EMode;
+    using PryorsInventory::EZone;
     constexpr int32 MissionId=MAX_int32;
     // Everyone starts with the KA-47 and the PX9-S. Other weapons come from the shop, loot or the administrator.
     constexpr uint8 StartRifle=4, StartPistol=1;

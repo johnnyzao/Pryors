@@ -5,7 +5,7 @@
 #include "PryorsCaseWatch.h"
 #include "PryorsCharacter.h"
 #include "PryorsFieldCache.h"
-#include "PryorsFieldInventoryUI.h"
+#include "PryorsInventoryTypes.h"
 #include "PryorsRoles.h"
 #include "PryorsPlayerState.h"
 #include "TimerManager.h"
@@ -90,7 +90,7 @@ void APryorsPlayerController::AdvanceFurniture()
         }
         if (!Box->FurnitureState && Now<Box->OpeningUntil) return;
         if (!Box->FurnitureState) OpenHeistFurniture(*Box);
-        ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsFieldInventoryUI::EMode::Loot),Box);
+        ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsInventory::EMode::Loot),Box);
         return;
     }
     if (!Home || !Runner || GetPawn()!=Runner || !State || Runner->Out() || Runner->Downed() ||
@@ -194,5 +194,5 @@ void APryorsPlayerController::AdvanceFurniture()
         Cancel();
         return;
     }
-    ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsFieldInventoryUI::EMode::Loot),Box);
+    ServerFieldAccess_Implementation(FieldAuthorityRequest,uint8(PryorsInventory::EMode::Loot),Box);
 }

@@ -33,9 +33,6 @@ namespace PryorsNametags
     extern const FColor FriendSwatches[4], EnemySwatches[4];
 
     void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsCharacter& Self);
-    // Player names: 3 to 14 letters, numbers, _ or - (the same rule as Services/Guilds validAlias).
-    enum : int32 { MinName=3, MaxName=14 };
-    FString CleanName(const FString& Wanted,int32 PlayerId);
     // TestZone bots: a random street name and, five times in six, a random guild (server only).
     void DressBot(APryorsPlayerState& Bot);
     // Network check driven by -PryorsNametagTest (Tests/PryorsNametagTest.cpp).

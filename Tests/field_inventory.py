@@ -23,6 +23,7 @@ BAY = "/Game/Pryors/Maps/PortoGaia?Profile=0?Garagem=11"
 TESTZONE = "/Game/Pryors/Maps/TestZone?Admin?Parque?Profile=1?Kit"
 PROBE_LINE = "PRYORS_FIELD_PROBE "
 PILLS = 21  # PryorsTrade::Pills. Slots 11, 12, 14, 15 and 16 are retired.
+SPRINT_SPEED = 510  # PryorsFps::Pace(1), without a stimulant or a carried gold bar.
 
 
 def engine_editor():
@@ -142,13 +143,13 @@ def exercise(probe, capture):
     probe.run("bind B")
     probe.key("W", True)
     probe.key("shift", True)
-    probe.until(lambda state: state["w"] and state["shift"] and state["pawn_speed"] > 560, "sprinting")
+    probe.until(lambda state: state["w"] and state["shift"] and state["pawn_speed"] == SPRINT_SPEED, "sprinting")
     state = probe.tap("B")
     assert state["view"] == 1 and state["cursor"] and state["w"] and state["shift"], state
-    probe.until(lambda state: state["pawn_speed"] > 560, "sprint while inventory is open")
+    probe.until(lambda state: state["pawn_speed"] == SPRINT_SPEED, "sprint while inventory is open")
     state = probe.tap("Escape")
     assert state["view"] == 0 and not state["cursor"] and state["w"] and state["shift"], state
-    assert state["pawn_speed"] > 560, state
+    assert state["pawn_speed"] == SPRINT_SPEED, state
     probe.key("W", False)
     state = probe.key("shift", False)
     ammo = state["ammo"]
@@ -179,17 +180,22 @@ def exercise(probe, capture):
     assert state["view"] == 0 and state["hot3"] == 0, state
     print("PASS / weapon swap, drag assignment and closed Hotbar", flush=True)
 
-    probe.run("house")
     assert probe.tap("B")["view"] == 1
     assert probe.tap("B")["view"] == 0
+    probe.run("fieldbox")  # Check both reach and selection with the third-person camera.
     state = probe.tap("E")
-    assert state["view"] == 2 and state["external"] >= 15, state
+    assert state["view"] == 2, state
+    # SpawnFieldCaches seeds eight items. The server exposes them in stages.
+    state = probe.until(lambda s: s["view"] == 2 and s["external"] == 8 and not s["reels"],
+                        "all eight items revealed in the tagged box", 20)
     wide, original_cell = state["source_wide"], state["source_cell"]
     assert wide > 0 and (state["wide_w"], state["wide_h"]) == (2, 1), state
     fit, pack_count, source_count = state["pack_fit"], state["pack"], state["external"]
     assert fit >= 0, state
     probe.screenshot(capture, "Saque")
-    for cell in (23, 0):
+    # Cell 17 crosses the row edge. Cell 1 spans the weapon (0-1) and ammo (2),
+    # so a legal swap with one occupant cannot turn the collision into a trade.
+    for cell in (17, 1):
         hover, state = probe.drag("external", original_cell, "pack", cell)
         assert hover["dragged"] == wide and not hover["can_drop"], hover
         assert state["source_wide"] == wide and not state["pack_wide"], state
@@ -465,7 +471,7 @@ def exercise_container_hotbar(probe):
     probe.run("arm 2 -1 48")  # The kit has no spare weapon: keep a R-880 in the backpack.
     probe.run("arm 4 -1 120")
     probe.run("carkey F")  # Keep vehicle entry separate from the boot interaction.
-    for place, view in (("house", 2), ("car", 3)):
+    for place, view in (("fieldbox", 2), ("car", 3)):
         probe.run(place)
         state = probe.tap("E")
         assert state["view"] == view and state["grenade"] and not state["hot5"], state
@@ -1141,7 +1147,7 @@ def main():
                 probe.key("W", False)
                 print("PASS / dual slots, reload, inventory and movement")
             elif args.mount_swap:
-                probe.run("house")
+                probe.run("fieldbox")
                 state = probe.run("mountswap setup")
                 original = state["primary"]
                 assert original and state["pack"] == 18, state  # No backpack in the city kit.

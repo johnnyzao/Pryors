@@ -1,4 +1,5 @@
 #include "PryorsNametags.h"
+#include "Identity/PryorsPlayerName.h"
 #include "PryorsBlock.h"
 #include "PryorsBushCover.h"
 #include "PryorsSpeaker.h"
@@ -202,15 +203,6 @@ namespace
         SentTo=PS; SentTag=Tag; SentLook=Look;
         PS->ServerGuild(Tag,Look);
     }
-}
-
-FString CleanName(const FString& Wanted,int32 PlayerId)
-{
-    FString Name=Wanted.TrimStartAndEnd().Left(MaxName);
-    bool bOk=Name.Len()>=MinName;
-    for (TCHAR C:Name) bOk=bOk && (FChar::IsAlnum(C) || C=='_' || C=='-');
-    // Nobody plays without a name: the fallback is unique per player and still fits the limit.
-    return bOk ? Name : FString::Printf(TEXT("Player%04d"),FMath::Abs(PlayerId)%10000);
 }
 
 void DressBot(APryorsPlayerState& Bot)
@@ -689,7 +681,7 @@ void Draw(const PryorsHUDCanvas::FHUDShapes& B,APlayerController& PC,APryorsChar
     const auto* PS=N.Who->GetPlayerState<APryorsPlayerState>();
     FString Name=PS ? PS->GetPlayerName() : FString(TEXT("Bot"));
     // Names are 3 to 14 characters (server login and guild service); anything longer is cut here too.
-    Name=Name.Left(MaxName).ToUpper();
+    Name=Name.Left(PryorsPlayerName::MaxLength).ToUpper();
     PryorsGuildEmblem::FDesign Emblem;
     const bool bGuild=PS && PS->GuildLook>=0 && PryorsGuildEmblem::ValidTag(PS->GuildTag);
     if (bGuild)
