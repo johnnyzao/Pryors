@@ -1308,6 +1308,30 @@
     "framed": true
   },
   {
+    "item": "PX9-S L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_PX9S_L0",
+    "file": "Textures/T_Hotbar_PX9S_L0.png",
+    "width": 512,
+    "height": 356,
+    "framed": true
+  },
+  {
+    "item": "PX9-S L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_PX9S_L1",
+    "file": "Textures/T_Hotbar_PX9S_L1.png",
+    "width": 512,
+    "height": 356,
+    "framed": true
+  },
+  {
+    "item": "PX9-S L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_PX9S_L2",
+    "file": "Textures/T_Hotbar_PX9S_L2.png",
+    "width": 512,
+    "height": 356,
+    "framed": true
+  },
+  {
     "target": "Art/HUD/Inventory/Weapons/Levels/T_Level_1",
     "file": "Textures/T_Level_1.png",
     "width": 128,

@@ -152,3 +152,28 @@ The shot plays at gain 1: the 50 ms peak is at -12.4 dBFS, between the MK4A (-13
 - Mounted attachments: the positions were only seen in Blender.
 - Network with two clients, FPS, and the Lean and Slim bodies.
 - Windows package: it only shows the new PX9S after being rebuilt.
+
+## Levels you can see (30 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player chose the large drum ("Grande") and approved the icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard | Short muzzle, no silencer, approved magazine | about 5 900 at LOD0 |
+| Enhanced | Red dot sight and steel weight under the barrel | about 8 000 at LOD0 |
+| Masterwork | The Enhanced, plus silencer, wide mouth and the drum of 7.8 cm | 14 790, 6 943, 2 125, 686 |
+
+- Each level is one mesh with its own `_Fixed`. Only the Masterwork has its own `_Piece` (the drum). Slot 0 `M_PX9S` takes the skins, slot 1 `M_PX9S_Parts` holds the new parts. The drum carries one tiny face of slot 0 inside, so both slots exist and its box stays true.
+- Second UV `Skin` for the skins of the parts, with the plan in `Levels/skin.json`.
+- `PryorsWeaponLevels.h`, row `{true,true,4}`, only in the TestZone. The cities keep `SM_PX9S`. The silenced shot of the Masterwork is heard to 135 m.
+- Icons `T_Hotbar_PX9S_L0` to `L2`, one frame of 356 at 1.76. The frame fits the drum, so the pistol is drawn about 24 % smaller than on the icon of the cities.
+- The sight has no glass in the model, only the frame and the dot.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend --python-exit-code 1 -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project with a copy of the PX9S folder.
+- Checked in an isolated Unreal project: slots, four levels of detail, box of the drum, photographs of the levels.
+- Not seen or heard in the game: hand against the wide mouth, reload with the drum, carry and holster, drum against the leg, view through the sights, sound by level, network. Frame time not measured.
+
+### PRYORS finish on the parts (approved 30 December 2026)
+
+`Skins/Pryors/parts.py` follows the VX-9: the wall runs down from the magazine into the drum and breaks on its shoulder, the silencer is painted with a metal end cap, the sight is one whole wall, and the weight, bands, buttons and rounds stay bare. The gun sheets change only on the charts of the silencer. The other finishes do not paint the parts. Photographed in the isolated Unreal project on the three levels; compiled in the shared build of 30 December 2026. Not committed and not seen in the game.

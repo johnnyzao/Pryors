@@ -25,7 +25,7 @@ namespace PryorsWeaponLevels
     // One row for each weapon, in the order of WeaponDesigns::Designs.
     inline constexpr FParts Parts[]={
         {true,true,4},  // MK4-A
-        {},            // PX9-S
+        {true,true,4},  // PX9-S
         {},            // R-880
         {},            // AWX
         {},            // KA-47
