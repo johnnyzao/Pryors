@@ -1,0 +1,90 @@
+{
+  "SM_BolhaoFronts": {
+    "site": 10,
+    "exterior": true,
+    "cull_cm": 19500,
+    "bounds_cm": [
+      [
+        -1142.0,
+        -1061.318,
+        8.5
+      ],
+      [
+        1142.0,
+        1070.318,
+        655.0
+      ]
+    ],
+    "slots": [
+      "Iron",
+      "Granite",
+      "Plinth",
+      "Fittings",
+      "Enamel",
+      "GreenCanvas",
+      "Canvas"
+    ],
+    "triangles": 10440,
+    "assemblies": [
+      "Portal -1",
+      "Double shopfront 0",
+      "Double shopfront 1",
+      "Double shopfront 2",
+      "Double shopfront 3",
+      "Portal 1",
+      "Double shopfront 4",
+      "Double shopfront 5",
+      "Double shopfront 6",
+      "Double shopfront 7"
+    ]
+  },
+  "SM_BolhaoTrading": {
+    "site": 10,
+    "exterior": false,
+    "cull_cm": 9100,
+    "bounds_cm": [
+      [
+        -1324.274,
+        -651.0,
+        18.314
+      ],
+      [
+        1324.548,
+        651.0,
+        699.0
+      ]
+    ],
+    "slots": [
+      "Iron",
+      "Fittings",
+      "Canvas",
+      "Enamel",
+      "GreenCanvas"
+    ],
+    "triangles": 27848,
+    "assemblies": [
+      "Gallery -1",
+      "Gallery 1",
+      "Sales island 00",
+      "Sales island 01",
+      "Sales island 03",
+      "Sales island 04",
+      "Sales island 05",
+      "Sales island 06",
+      "Sales island 07",
+      "Sales island 09",
+      "Sales island 10",
+      "Sales island 11",
+      "Sales island 12",
+      "Sales island 13",
+      "Sales island 14",
+      "Sales island 16",
+      "Sales island 17",
+      "Sales island 18",
+      "Sales island 19",
+      "Sales island 20",
+      "Sales island 22",
+      "Sales island 23"
+    ]
+  }
+}

@@ -1,0 +1,214 @@
+{
+  "scale": [
+    2.24,
+    2.14,
+    1.72
+  ],
+  "mesh": "SM_Bolhao",
+  "lights": [
+    [
+      -8.4,
+      -4.15,
+      1.377906976744186
+    ],
+    [
+      -5.04,
+      -1.45,
+      1.377906976744186
+    ],
+    [
+      -4.5200000000000005,
+      4.15,
+      1.377906976744186
+    ],
+    [
+      -2.41,
+      1.45,
+      1.377906976744186
+    ],
+    [
+      2.41,
+      -1.45,
+      1.377906976744186
+    ],
+    [
+      4.5200000000000005,
+      -4.15,
+      1.377906976744186
+    ],
+    [
+      5.04,
+      1.45,
+      1.377906976744186
+    ],
+    [
+      8.4,
+      4.15,
+      1.377906976744186
+    ]
+  ],
+  "islands": [
+    [
+      -8.4,
+      -4.15,
+      -1,
+      false
+    ],
+    [
+      -8.92,
+      -1.45,
+      -1,
+      false
+    ],
+    [
+      -8.92,
+      1.45,
+      1,
+      true
+    ],
+    [
+      -8.4,
+      4.15,
+      1,
+      false
+    ],
+    [
+      -4.5200000000000005,
+      -4.15,
+      -1,
+      false
+    ],
+    [
+      -5.04,
+      -1.45,
+      -1,
+      false
+    ],
+    [
+      -5.04,
+      1.45,
+      1,
+      false
+    ],
+    [
+      -4.5200000000000005,
+      4.15,
+      1,
+      false
+    ],
+    [
+      -1.89,
+      -4.15,
+      -1,
+      true
+    ],
+    [
+      -2.41,
+      -1.45,
+      -1,
+      false
+    ],
+    [
+      -2.41,
+      1.45,
+      1,
+      false
+    ],
+    [
+      -1.89,
+      4.15,
+      1,
+      false
+    ],
+    [
+      1.89,
+      -4.15,
+      -1,
+      false
+    ],
+    [
+      2.41,
+      -1.45,
+      -1,
+      false
+    ],
+    [
+      2.41,
+      1.45,
+      1,
+      false
+    ],
+    [
+      1.89,
+      4.15,
+      1,
+      true
+    ],
+    [
+      4.5200000000000005,
+      -4.15,
+      -1,
+      false
+    ],
+    [
+      5.04,
+      -1.45,
+      -1,
+      false
+    ],
+    [
+      5.04,
+      1.45,
+      1,
+      false
+    ],
+    [
+      4.5200000000000005,
+      4.15,
+      1,
+      false
+    ],
+    [
+      8.4,
+      -4.15,
+      -1,
+      false
+    ],
+    [
+      8.92,
+      -1.45,
+      -1,
+      true
+    ],
+    [
+      8.92,
+      1.45,
+      1,
+      false
+    ],
+    [
+      8.4,
+      4.15,
+      1,
+      false
+    ]
+  ],
+  "materials": {
+    "Cream": "/Game/Pryors/Environments/PortoC2/M_C2_Cream",
+    "Limestone": "/Game/Pryors/Environments/PurpleJeweller/Building/M_PJ_Limestone",
+    "Granite": "/Game/Pryors/Art/Town/PortoV3/M_PortoGranite",
+    "Paving": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFloor",
+    "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+    "Slate": "/Game/Pryors/Art/Palette/M_slate",
+    "Glass": "/Game/Pryors/Art/Arrival/MI_glass_dark",
+    "Canopy": "/Game/Pryors/Environments/Interiors/M_ShopGlass",
+    "Timber": "/Game/Pryors/Environments/Pharmacy/MI_Pharmacy_wood",
+    "Tile": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCeramic",
+    "Red": "/Game/Pryors/Art/Palette/M_red",
+    "Green": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketLeaf",
+    "Orange": "/Game/Pryors/Equipment/MedicKit/M_Kit_orange",
+    "Brass": "/Game/Pryors/Environments/PortoC2/M_C2_Brass"
+  },
+  "hulls": 109,
+  "triangles": 155188
+}

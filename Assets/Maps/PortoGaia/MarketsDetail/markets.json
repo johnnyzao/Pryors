@@ -1,0 +1,206 @@
+{
+  "scales": {
+    "10": [
+      1.22,
+      1.26,
+      1.12
+    ],
+    "18": [
+      1.045,
+      1.045,
+      1.045
+    ]
+  },
+  "meshes": {
+    "SM_BolhaoFronts": {
+      "site": 10,
+      "exterior": true,
+      "cull_cm": 14500,
+      "bounds_cm": [
+        [
+          -1142.0,
+          -1061.318,
+          8.5
+        ],
+        [
+          1142.0,
+          1070.318,
+          655.0
+        ]
+      ],
+      "slots": [
+        "Iron",
+        "Granite",
+        "Plinth",
+        "Fittings",
+        "Enamel",
+        "GreenCanvas",
+        "Canvas"
+      ],
+      "triangles": 10440,
+      "assemblies": [
+        "Portal -1",
+        "Double shopfront 0",
+        "Double shopfront 1",
+        "Double shopfront 2",
+        "Double shopfront 3",
+        "Portal 1",
+        "Double shopfront 4",
+        "Double shopfront 5",
+        "Double shopfront 6",
+        "Double shopfront 7"
+      ]
+    },
+    "SM_BolhaoTrading": {
+      "site": 10,
+      "exterior": false,
+      "cull_cm": 6500,
+      "bounds_cm": [
+        [
+          -1324.274,
+          -651.0,
+          31.5
+        ],
+        [
+          1324.548,
+          651.0,
+          699.0
+        ]
+      ],
+      "slots": [
+        "Iron",
+        "Fittings",
+        "Canvas",
+        "Enamel",
+        "GreenCanvas"
+      ],
+      "triangles": 16040,
+      "assemblies": [
+        "Gallery -1",
+        "Fresh counter 0",
+        "Fresh counter 1",
+        "Fresh counter 2",
+        "Fresh counter 3",
+        "Gallery 1",
+        "Fresh counter 4",
+        "Fresh counter 5",
+        "Fresh counter 6",
+        "Fresh counter 7"
+      ]
+    },
+    "SM_BeiraRioFronts": {
+      "site": 18,
+      "exterior": true,
+      "cull_cm": 14500,
+      "bounds_cm": [
+        [
+          -1898.0,
+          -884.0,
+          -103.5
+        ],
+        [
+          1799.5,
+          805.318,
+          391.0
+        ]
+      ],
+      "slots": [
+        "Iron",
+        "Fittings",
+        "Enamel",
+        "Granite",
+        "Plinth",
+        "Canvas",
+        "GreenCanvas"
+      ],
+      "triangles": 14136,
+      "assemblies": [
+        "Pediment entrance -1",
+        "Terrace bay 0",
+        "Quay course 0",
+        "Terrace bay 1",
+        "Quay course 1",
+        "Terrace bay 2",
+        "Quay course 2",
+        "Terrace bay 3",
+        "Quay course 3",
+        "Terrace bay 4",
+        "Quay course 4",
+        "Terrace bay 5",
+        "Quay course 5",
+        "Terrace bay 6",
+        "Quay course 6",
+        "Terrace bay 7",
+        "Quay course 7",
+        "Terrace bay 8",
+        "Quay course 8",
+        "Terrace bay 9",
+        "Quay course 9",
+        "Pediment entrance 1",
+        "Terrace bay 10",
+        "Terrace bay 12",
+        "Terrace bay 14",
+        "Terrace bay 15",
+        "Terrace bay 17",
+        "Terrace bay 19",
+        "West stair canopy"
+      ]
+    },
+    "SM_BeiraRioTrading": {
+      "site": 18,
+      "exterior": false,
+      "cull_cm": 6500,
+      "bounds_cm": [
+        [
+          -1611.0,
+          -462.0,
+          4.0
+        ],
+        [
+          1611.0,
+          582.5,
+          245.734
+        ]
+      ],
+      "slots": [
+        "Iron",
+        "Fittings",
+        "Canvas",
+        "GreenCanvas"
+      ],
+      "triangles": 5004,
+      "assemblies": [
+        "Service bar 0",
+        "Produce frame 0",
+        "Service bar 1",
+        "Produce frame 1",
+        "Service bar 2",
+        "Produce frame 2",
+        "Service bar 3",
+        "Produce frame 3",
+        "Service bar 4",
+        "Produce frame 4",
+        "Service bar 5",
+        "Produce frame 5"
+      ]
+    }
+  },
+  "materials": {
+    "Canvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketCanvas",
+    "Enamel": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketEnamel",
+    "Fittings": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketFittings",
+    "Granite": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGranite",
+    "GreenCanvas": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketGreenCanvas",
+    "Iron": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketIron",
+    "Plinth": "/Game/Pryors/Environments/Interiors/CornerMarket/M_CM_Architecture_MarketPlinth"
+  },
+  "projection_cm": {
+    "Canvas": 55,
+    "Enamel": 100,
+    "Fittings": 100,
+    "Granite": 80,
+    "GreenCanvas": 55,
+    "Iron": 100,
+    "Plinth": 80
+  }
+}
