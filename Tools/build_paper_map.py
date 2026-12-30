@@ -5,6 +5,7 @@ from pathlib import Path
 
 from PIL import Image
 from playwright.sync_api import sync_playwright
+from porto_paper_plate import porto_plate
 
 ROOT = Path(__file__).resolve().parents[1]
 TARGET = ROOT / "Assets/Interface/HUD/PaperMap"
@@ -15,7 +16,7 @@ ICONS = ("shop cloth bank monitor gem shield pawn pump depot cross atm exit "
 
 def export(page):
     font = b64encode((SOURCE / "BarlowCondensed-Bold.ttf").read_bytes()).decode()
-    plate = (SOURCE / "Plate.svg").read_text(encoding="utf8")
+    plate = porto_plate((SOURCE / "Plate.svg").read_text(encoding="utf8"))
     page.set_content(f"""<!doctype html><style>
         @font-face {{font-family:B;src:url(data:font/ttf;base64,{font})}}
         body {{margin:0;background:#e2dcd0}}

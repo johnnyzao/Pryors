@@ -1,4 +1,5 @@
 """Import the four Paper II layers with the Unreal Python commandlet."""
+import os
 from pathlib import Path
 from struct import unpack
 
@@ -9,7 +10,8 @@ TARGET = "/Game/Pryors/Art/HUD/PaperMap"
 
 # Interchange rejects the non-power-of-two plate and label PNGs.
 ue.SystemLibrary.execute_console_command(None, "Interchange.FeatureFlags.Import.PNG 0")
-for name in ("Chart", "Streets", "Icons", "Grain"):
+layers = ("Chart",) if os.getenv("PORTO_CHART_ONLY") == "1" else ("Chart", "Streets", "Icons", "Grain")
+for name in layers:
     task = ue.AssetImportTask()
     task.filename = str(SOURCE / f"{name}.png")
     task.destination_path = TARGET
@@ -21,6 +23,7 @@ for name in ("Chart", "Streets", "Icons", "Grain"):
     texture = next((obj for obj in task.get_objects() if obj.get_name() == name), None)
     if not isinstance(texture, ue.Texture2D):
         raise RuntimeError(f"Failed to import {name}")
+    ue.SystemLibrary.execute_console_command(None, "Editor.AsyncTextureCompilationFinishAll")
     with open(task.filename, "rb") as png:
         expected = unpack(">II", png.read(24)[16:])
     if (texture.blueprint_get_size_x(), texture.blueprint_get_size_y()) != expected:
