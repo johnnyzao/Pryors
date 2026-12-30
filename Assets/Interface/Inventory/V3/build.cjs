@@ -42,7 +42,7 @@ for(const [item,r] of Object.entries(grades)){
 }
 // Weapons with parts for each level, with the height of their frame. One frame and one scale, so the weapon keeps its
 // size from level to level. The cutouts are the file of the weapon with _L0, _L1 and _L2.
-const levels={'VX-9':234,'R-880':190,'KA-47':236,'GR-12':238,'MX7':282,'MK4-A':262,'AWX':185,'PX9-S':356}
+const levels={'VX-9':234,'R-880':190,'KA-47':236,'GR-12':238,'MX7':282,'MK4-A':262,'AWX':185,'Desert Hawk':268,'PX9-S':356}
 for(const item of Object.keys(levels))for(const n of [0,1,2]){
   guns[item+' L'+n]=guns[item]+'_L'+n
   add(item+' L'+n,'Art/HUD/Hotbar/V3Adaptive/T_Hotbar_'+item.replace(/[ -]/g,'')+'_L'+n)

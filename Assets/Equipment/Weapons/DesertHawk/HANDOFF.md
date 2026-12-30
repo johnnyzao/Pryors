@@ -76,6 +76,36 @@ New mesh with the detail in the textures, made with the skill `pryors-weapons`. 
 - **To go back:** the seven files before this change are in the git history of `Content/`. `import_DesertHawk.py` is history: running it puts the HD weapon back.
 - **Not measured:** frame time, and the level change at 6, 15 and 40 m.
 
+## Levels you can see (30 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player chose the Masterwork ("Vamos com o C.") on 29 December 2026 and approved what had been shown, icons included, on 30 December. The approved mesh, UV and sheets are only read: slot 0 of every level was compared triangle by triangle with `Base/final.blend` and is equal. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | the approved gun, nothing added | 6 491 / 3 643 / 1 797 / 785 |
+| Enhanced `_L1` | low open sight, weight under the barrel | 7 776 / 4 361 / 1 956 / 864 |
+| Masterwork `_L2` | sight, weight with a laser nose, eight-sided suppressor | 9 636 / 5 426 / 2 184 / 1 000 |
+
+- **Magazine:** the approved one at every level. The 9 rounds of the Masterwork are only in the numbers: the player refused a longer magazine twice. No level has its own `_Piece`.
+- Row in `PryorsWeaponLevels.h`: `{true,true,0}`. Only the TestZone uses it; the cities keep `SM_DesertHawk`.
+- Slot 1, `M_DesertHawk_Parts`, holds the new parts. The Standard has one hidden triangle on it inside the grip, so the import keeps both slots.
+- Second UV `Skin` for the finishes of the parts, with the plan in `Levels/skin.json`.
+- Make: `python Levels/paint.py`, `blender -b Base/final.blend -P Levels/build.py`, then `Levels/import.py` in an isolated project with a copy of the DesertHawk folder.
+- Icons `T_Hotbar_DesertHawk_L0` to `_L2`: the approved drawing with only the parts added. No other icon changed.
+- Checked: Blender pictures, an isolated Unreal project (slots, four levels of detail, box, photographs), icon shadow, catalogue, interface colour and name tests, syntax of the files that read the table.
+- Not seen or heard in the game: every level in the hand, aiming with the sight, the support hand near the weight, holster and carry with the suppressor, muzzle flash and sound by level, the icons, the laser (it gives no beam), network. Frame time not measured.
+
+### PRYORS finish on the new parts (30 December 2026)
+
+`Skins/Pryors/parts.py` paints `T_DesertHawk_Parts_Skin.png` and `T_DesertHawk_Parts_SkinMask.png`. The approved sheets of the gun did not change.
+
+- The broken wall of the barrel goes on over the weight. The suppressor has broken concrete at the collar and ink runs; collar, two bands and end cap stay in metal. Screws, lens and dot stay bare.
+- Imported and photographed in the isolated project on the three levels: equal to the picture (`output/deserthawk-levels/skin/`).
+- In the project since 30 December: `Skins/Pryors/MI_DesertHawk_Pryors_Parts`, `T_DesertHawk_Pryors_Parts` and `T_DesertHawk_Parts_SkinMask`, on the shared `M_PryorsPartsFinish` of the VX-9. The player approved the picture (`output/deserthawk-levels/deserthawk-skin-niveis.jpg`) on 30 December ("Aprovo a pintura"). Do not redesign.
+- Not seen in the game: putting the finish on and taking it off, each level with it, the reload with it.
+
 ---
 
 # Study (18/12/2026)
