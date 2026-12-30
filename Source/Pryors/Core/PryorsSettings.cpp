@@ -276,7 +276,7 @@ void PryorsSettings::FValues::Load()
         GConfig->GetBool(Section,PryorsSettings::AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     Fov=PryorsSettings::FixedFov;
-    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,MouseMin,MouseMax) : MouseDefault;
     Volume=FMath::Clamp(Volume,0,100);
 }
 
@@ -457,7 +457,7 @@ bool PryorsSettings::FValues::AtLimit(EPryorsSetting Setting,int32 Direction) co
     {
     case EPryorsSetting::Resolution: return PryorsDisplay::AtLimit(Direction);
     case EPryorsSetting::Fov: return Direction<0 ? Fov<=82.f : Fov>=110.f;
-    case EPryorsSetting::Sensitivity: return Direction<0 ? Sensitivity<=.0301f : Sensitivity>=.3199f;
+    case EPryorsSetting::Sensitivity: return Direction<0 ? Sensitivity<=MouseMin+.0001f : Sensitivity>=MouseMax-.0001f;
     case EPryorsSetting::AdsSensitivity:
     case EPryorsSetting::ScopeSensitivity:
         return Direction<0 ? AimMultiplier(Setting).Value<=ScopeLeast+.001f : AimMultiplier(Setting).Value>=AimMultiplier(Setting).Maximum-.001f;
@@ -510,7 +510,7 @@ float PryorsSettings::FValues::Fraction(EPryorsSetting Setting) const
     switch (Setting)
     {
     case EPryorsSetting::Fov: return FMath::Clamp((Fov-82.f)/28.f,0.f,1.f);
-    case EPryorsSetting::Sensitivity: return FMath::Clamp((Sensitivity-.03f)/.29f,0.f,1.f);
+    case EPryorsSetting::Sensitivity: return FMath::Clamp((Sensitivity-MouseMin)/(MouseMax-MouseMin),0.f,1.f);
     case EPryorsSetting::AdsSensitivity:
     case EPryorsSetting::ScopeSensitivity: {
         const auto& Multiplier=AimMultiplier(Setting);
@@ -543,7 +543,7 @@ bool PryorsSettings::FValues::Slide(EPryorsSetting Setting,float Fraction,UWorld
         return Multiplier.Set(FMath::Lerp(ScopeLeast,Multiplier.Maximum,Fraction));
     }
     if (Setting!=EPryorsSetting::Sensitivity) return false;
-    const float Next=.01f*(3+FMath::RoundToInt(Fraction*29.f));
+    const float Next=.01f*(MouseMinStep+FMath::RoundToInt(Fraction*(MouseMaxStep-MouseMinStep)));
     if (FMath::IsNearlyEqual(Next,Sensitivity,.0001f)) return false;
     Sensitivity=Next;
     if (bStore) GConfig->SetString(Section,PryorsSettings::Sensitivity,*FString::SanitizeFloat(Sensitivity),GGameUserSettingsIni);
@@ -640,7 +640,7 @@ bool PryorsSettings::FValues::Step(EPryorsSetting Setting,int32 Direction,UWorld
     case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
-        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,MouseMinStep,MouseMaxStep);
         if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
         Sensitivity=Next;
         Name=PryorsSettings::Sensitivity;
@@ -714,7 +714,7 @@ void APryorsCharacter::LoadMatchSettings()
         GConfig->GetBool(Section,AutoReload,bAutoReload,GGameUserSettingsIni);
     }
     BaseFov=FixedFov;
-    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,.03f,.32f) : .12f;
+    Sensitivity=FMath::IsFinite(Sensitivity) ? FMath::Clamp(Sensitivity,MouseMin,MouseMax) : MouseDefault;
     MasterVolume=FMath::Clamp(MasterVolume,0,100);
     ApplyMasterVolume(*GetWorld(),MasterVolume);
 }
@@ -740,7 +740,7 @@ bool APryorsCharacter::AdjustMatchSetting(EPryorsSetting Setting,int32 Direction
     case EPryorsSetting::Fov: return false;
     case EPryorsSetting::Sensitivity:
     {
-        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,3,32);
+        const float Next=.01f*FMath::Clamp(FMath::RoundToInt(Sensitivity*100.f)+Direction,MouseMinStep,MouseMaxStep);
         if (FMath::IsNearlyEqual(Next,Sensitivity)) return false;
         Sensitivity=Next;
         Name=PryorsSettings::Sensitivity;

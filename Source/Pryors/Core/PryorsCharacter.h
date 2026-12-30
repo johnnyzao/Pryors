@@ -164,7 +164,7 @@ public:
     // Length of the raised weapon that does not fit before the obstacle ahead, in cm.
     float DrawIn = 0;
     FPryorsCarLook CarLook;
-    float Sensitivity = .12f;
+    float Sensitivity = PryorsSettings::MouseDefault;
     float BaseFov = 94;
     PryorsSettings::FPerspectiveOptions PerspectiveOptions;
     int32 MasterVolume = 100;

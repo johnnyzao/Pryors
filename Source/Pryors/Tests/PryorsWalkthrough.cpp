@@ -1766,7 +1766,7 @@ namespace PryorsWalkthrough
                     FVector::Dist2D(Centre,P),Runner.Ammo()-Ammo,Runner.Aim,Runner.BaseFov,Runner.Sensitivity,
                     int32(Runner.bConfirmSound),Runner.MasterVolume,GS->Elapsed()-Elapsed,int32(PC->IsInputKeyDown(EKeys::W)),int32(PC->IsInputKeyDown(EKeys::LeftMouseButton)));
                 if (FVector::Dist2D(Centre,P)>10 || Runner.Ammo()!=Ammo || Runner.Aim>.05f ||
-                    Runner.BaseFov!=FixedFov || !FMath::IsNearlyEqual(Runner.Sensitivity,.13f,.00001f) ||
+                    Runner.BaseFov!=FixedFov || !FMath::IsNearlyEqual(Runner.Sensitivity,MouseDefault+.01f,.00001f) ||
                     Runner.bConfirmSound || Runner.bAutoReload || Runner.MasterVolume!=80 || Runner.PerspectiveOptions.ShoulderMode!=EShoulderMode::Left ||
                     !Runner.PerspectiveOptions.bAimToggle || GS->Elapsed()<Elapsed+500 ||
                     PC->IsInputKeyDown(EKeys::W) || PC->IsInputKeyDown(EKeys::LeftMouseButton))
@@ -1785,7 +1785,7 @@ namespace PryorsWalkthrough
                     Runner.LookScale()!=1.f) return Finish(false);
                 if (!Saved.GetFloat(Section,TEXT("ScopeSensitivity"),SavedScope) || !FMath::IsNearlyEqual(SavedScope,1.05f,.001f))
                     return Finish(false);
-                if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,.13f,.00001f) ||
+                if (!Saved.GetFloat(Section,Sensitivity,SavedSensitivity) || !FMath::IsNearlyEqual(SavedSensitivity,MouseDefault+.01f,.00001f) ||
                     !Saved.GetBool(Section,Confirmation,bConfirmation) || bConfirmation ||
                     !Saved.GetInt(Section,Volume,SavedVolume) || SavedVolume!=80 ||
                     !Saved.GetInt(Section,ShoulderKey,SavedMode) || SavedMode!=int32(EShoulderMode::Left) ||

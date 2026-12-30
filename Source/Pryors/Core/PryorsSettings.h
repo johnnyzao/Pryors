@@ -21,6 +21,13 @@ namespace PryorsSettings
     // Everyone plays at the same field of view (17 Dec 2026); the old saved value is ignored.
     inline constexpr float FixedFov=94.f;
     inline constexpr TCHAR Sensitivity[]=TEXT("MouseSensitivity");
+    // TestZone at 94 degrees, 800 DPI: about 30 cm/turn by default and 5 at maximum.
+    // Saved values are direct multipliers, independent of slider position.
+    inline constexpr float MouseDefault=.52f;
+    inline constexpr int32 MouseMinStep=3;
+    inline constexpr int32 MouseMaxStep=313;
+    inline constexpr float MouseMin=MouseMinStep/100.f;
+    inline constexpr float MouseMax=MouseMaxStep/100.f;
     inline constexpr TCHAR ConfirmDelete[]=TEXT("ConfirmInventoryDelete");
     inline constexpr TCHAR Confirmation[]=TEXT("ConfirmationSound");
     inline constexpr TCHAR Volume[]=TEXT("MasterVolume");
@@ -37,7 +44,7 @@ namespace PryorsSettings
     struct FValues
     {
         float Fov=94.f;
-        float Sensitivity=.12f;
+        float Sensitivity=MouseDefault;
         bool bConfirmDelete=true;
         bool bConfirm=true;
         int32 Volume=100;
