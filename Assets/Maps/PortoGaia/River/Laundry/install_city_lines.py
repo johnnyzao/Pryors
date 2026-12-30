@@ -14,8 +14,8 @@ from city_lines import extra
 TAG = 'Porto29City'
 
 
-def supports():
-    rows = list(extra())
+def supports(schedule=None):
+    rows = list(extra() if schedule is None else schedule)
     walls, openings = set(),set()
     index = defaultdict(list)
     for row in rows:
@@ -78,8 +78,8 @@ def verify(rows):
     u.log(f'PORTO29 CITY verified {len(rows)+3} buildings')
 
 
-def place_city():
-    rows = supports()
+def place_city(schedule=None):
+    rows = supports(schedule)
     assert 57<=len(rows)<=72,len(rows)
     groups = defaultdict(list)
     for lot,model,_,_,_,(x,y,z,yaw) in rows:
