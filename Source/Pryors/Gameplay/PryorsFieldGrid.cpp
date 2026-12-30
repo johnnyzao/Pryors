@@ -106,6 +106,7 @@ namespace
         if (IsUtility(Kind)) return {TEXT("Utility"),3,1,1};
         if (IsAmmo(Kind)) return {TEXT("Ammunition"),Uncommon,1,1};
         if (IsPouch(Kind)) return {PouchDetails[Kind-PouchBase],uint8(Epic+Kind-PouchBase),1,1};
+        if (Kind==PryorsTrade::Monstro) return {TEXT("+15% sprint speed for 10 s"),Epic,1,1};
         if (Kind==PryorsTrade::Adrenaline) return {TEXT("40 HP + 25 temporary HP for 15 s"),Legendary,1,1};
         if (Kind==PryorsTrade::Regenerator) return {TEXT("Restores 80 HP over 8 s"),Legendary,1,1};
         if (PryorsTrade::Valid(Kind)) return TradeTraits[Kind];
@@ -230,7 +231,7 @@ int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32
     if (IsPouch(Kind)) return (3125 << (Kind-PouchBase))*Lot.Count;
     if (const int32 Worth=PryorsShops::Worth(Lot)) return FMath::Max(1,Worth/2);
     // Unlisted practice supplies use the medic kit rate. Other unpriced items use the cheapest tool.
-    if (PryorsTrade::TrialKit(Kind)) return PryorsTrade::Price[PryorsTrade::MedicKit]*Lot.Count/2;
+    if (PryorsTrade::FieldSupply(Kind)) return PryorsTrade::Price[PryorsTrade::MedicKit]*Lot.Count/2;
     if (const int32 Value=Describe(Kind).Value) return Value*Lot.Count;
     return PryorsShops::Worth({1,100})*Lot.Count/2;
 }
@@ -261,7 +262,7 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
         return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
     FString Name;
     int32 Value=0;
-    if (PryorsTrade::TrialKit(Kind)) Name=PryorsTrade::ItemName(Kind);
+    if (PryorsTrade::FieldSupply(Kind)) Name=PryorsTrade::ItemName(Kind);
     else if (PryorsTrade::Valid(Kind))
     {
         Name=PryorsTrade::ItemName(Kind);
@@ -514,7 +515,7 @@ int32 PryorsFieldGrid::StackLimit(uint8 Kind)
     if (Kind==100) return 20;
     if (Kind==Firewall) return 5;
     if (IsAmmo(Kind)) return Ammunition[Kind-AmmoBase].Stack;
-    return PryorsTrade::Valid(Kind) || PryorsTrade::TrialKit(Kind) ? PryorsTrade::Stack(Kind) : 1;
+    return PryorsTrade::Valid(Kind) || PryorsTrade::FieldSupply(Kind) ? PryorsTrade::Stack(Kind) : 1;
 }
 
 int32 PryorsFieldGrid::BoxUnits(uint8 Kind)
@@ -706,7 +707,7 @@ bool PryorsFieldGrid::AcceptsShortcut(int32 Cell,uint8 Kind)
     case 0: return IsWeapon(Kind) && !IsPistol(Kind);
     case 1: return IsPistol(Kind);
     case 2: case 3: return Kind!=Case && Kind!=Cash && !IsAmmo(Kind) && !IsPouch(Kind) && !IsWeapon(Kind);
-    case 5: return Kind==MedicKit || Kind==Pills || TrialKit(Kind);
+    case 5: return Kind==MedicKit || Kind==Pills || FieldSupply(Kind);
     default: return false;
     }
 }

@@ -397,6 +397,8 @@
 {TEXT("Repair Kit"),TEXT("Kit de reparação")},
 {TEXT("Medic kit"),TEXT("Kit médico")},
 {TEXT("Painkillers"),TEXT("Analgésicos")},
+{TEXT("MONSTRO Energy"),TEXT("MONSTRO Energy")},
+{TEXT("+15% sprint speed for 10 s"),TEXT("+15% de velocidade de corrida durante 10 s")},
 {TEXT("Cocaine"),TEXT("Cocaína")},
 {TEXT("Armor plate"),TEXT("Placa balística")},
 {TEXT("Pistol"),TEXT("Pistola")},

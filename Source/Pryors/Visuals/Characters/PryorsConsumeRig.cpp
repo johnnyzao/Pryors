@@ -5,6 +5,7 @@
 #include "PryorsTradeRules.h"
 #include "PryorsBodyMesh.h"
 #include "PryorsSnortClip.h"
+#include "PryorsMonstro.h"
 #include "PryorsMedkit.h"
 #include "Engine/StaticMesh.h"
 #include "Engine/World.h"
@@ -186,7 +187,11 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
     FVector PowderInHand;
     const bool bBag=bSnort && PryorsSnortClip::Bag(SnortAt,BagInHand);
     const bool bPowder=bSnort && Consuming && PryorsSnortClip::Powder(SnortAt,PowderInHand);
-    const bool bProp=BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (bPalm ? bPalmHeld : bArcPlate ? Phase>=.1f && Phase<.84f : PryorsConsume::PlateMotion(Phase).Held)) &&
+    const bool bEnergy=Gesture==PryorsConsume::EGesture::Energy;
+    FTransform CanInHand;
+    float TabAngle=0.f;
+    const bool bCan=bEnergy && PryorsMonstro::Grip(CastChecked<UPryorsBodyMesh>(GetMesh())->bRavenHands,Phase,CanInHand,TabAngle);
+    const bool bProp=(!bEnergy || bCan) && BodySupply->GetStaticMesh()!=nullptr && (!bPlate || (bPalm ? bPalmHeld : bArcPlate ? Phase>=.1f && Phase<.84f : PryorsConsume::PlateMotion(Phase).Held)) &&
         (!bInject || PryorsConsume::SyringeHeld(Phase)) && (!bSnort || bBag);
     // Follow the own-body hiding in tight corners, which only walks the components that existed at the time.
     if (BodySupply->bOwnerNoSee!=GetMesh()->bOwnerNoSee) BodySupply->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
@@ -255,6 +260,31 @@ void APryorsCharacter::UpdateConsume(bool bCarry)
         BodySupply->SetRelativeLocationAndRotation(Socket.InverseTransformPosition(Origin),Socket.GetRotation().Inverse()*Rotation);
     }
     if (bInject || bSupplyShown) PryorsSyringe::Update(*this,*BodySupply,bInject && bUsing && bProp,Phase);
+    if (bEnergy || bSupplyShown)
+    {
+        auto* Tab=FindObjectFast<UStaticMeshComponent>(this,TEXT("MonstroPullTab"));
+        if (bCan && bProp)
+        {
+            PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),CanInHand);
+            if (!Tab)
+            {
+                Tab=NewObject<UStaticMeshComponent>(this,TEXT("MonstroPullTab"));
+                Tab->SetupAttachment(BodySupply);
+                Tab->SetCollisionEnabled(ECollisionEnabled::NoCollision);
+                Tab->SetGenerateOverlapEvents(false);
+                Tab->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Monstro/SM_MonstroTab.SM_MonstroTab")));
+                Tab->RegisterComponent();
+            }
+            Tab->SetRelativeLocationAndRotation(FVector(0,0,16.4),FQuat(FVector::ForwardVector,FMath::DegreesToRadians(double(TabAngle))));
+        }
+        if (Tab)
+        {
+            const bool Visible=bCan && BodySupply->IsVisible();
+            Tab->SetOwnerNoSee(GetMesh()->bOwnerNoSee);
+            Tab->SetVisibility(Visible);
+            Tab->SetHiddenInGame(!Visible);
+        }
+    }
     if (bBag && bUsing && bProp) PlaceInHand(BodySupply,*GetMesh(),TEXT("hand_r"),BagInHand);
     ShowPowder(this,bUsing && bPowder && !bRagdoll,PowderInHand,GetMesh()->bOwnerNoSee);
     if (bUsing)

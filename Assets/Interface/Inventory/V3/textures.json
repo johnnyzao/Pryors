@@ -28,6 +28,20 @@
     "height": 256
   },
   {
+    "item": "Monstro",
+    "target": "Art/HUD/Inventory/T_Field_24",
+    "file": "Textures/T_Field_24.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Monstro",
+    "target": "Art/HUD/Inventory/T_Field_24_Card",
+    "file": "Textures/T_Field_24_Card.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Armor plate",
     "target": "Equipment/ArmorPlate/V3Adaptive/T_Field_19",
     "file": "Textures/T_Field_19.png",

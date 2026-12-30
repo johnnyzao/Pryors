@@ -95,6 +95,7 @@ const TCHAR* PryorsTrade::ItemName(int Id)
     };
     static_assert(UE_ARRAY_COUNT(Names)==Count);
     if (Id==Adrenaline) return TEXT("ADREX");
+    if (Id==Monstro) return TEXT("MONSTRO Energy");
     if (Id==Regenerator) return TEXT("ORVEX");
     return Names[Valid(Id) ? Id : 0];
 }

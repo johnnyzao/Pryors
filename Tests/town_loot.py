@@ -33,7 +33,7 @@ def game():
     rows = re.findall(r'\{TEXT\("[^"]*"\),([\w:]+),(\d),(\d)\}', grid.split("TradeTraits[]={")[1].split("};")[0])
     assert len(rows) == 22, len(rows)
     stack = re.search(r"return (Id==Cocaine.*?);", trade)[1]
-    assert stack == "Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1"
+    assert stack == "Id==Cocaine || Id==Monstro ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1"
     stacks = {18: 10, 21: 6, 19: 5, 22: 5, 23: 5, 17: 3, 13: 3}
     out = {i: (int(w), int(h), RANKS.get(r.split("::")[-1]) if "::" in r else int(r), stacks.get(i, 1))
            for i, (r, w, h) in enumerate(rows) if int(w)}

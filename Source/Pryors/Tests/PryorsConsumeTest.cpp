@@ -109,7 +109,7 @@ struct FPryorsConsumeTest
         {
             struct FUse { int Id; double Duration, Active; };
             static constexpr FUse Uses[]={
-                {Cocaine,3.2,3.2},{Pills,2.,2.},
+                {Monstro,3.2,3.2},{Cocaine,3.2,3.2},{Pills,2.,2.},
                 {MedicKit,5.,2.2},{RepairKit,6.,6.},{Plate,2.,2.},{Harbor,2.,2.},
                 {Pills,2.5,2.5},{MedicKit,5.,5.}
             };
@@ -124,10 +124,34 @@ struct FPryorsConsumeTest
                     R.Consuming=uint8(Use.Id);
                     R.ConsumeStart=At;
                     R.ConsumeEnd=At+Use.Duration;
-                    if (R.Clock()>At+.25 && Last!=Use.Id)
+                    if (Use.Id==Monstro)
                     {
-                        // 9 clips with three slots each; cocaine has two takes, so its third slot stays empty.
-                        const bool Ok=R.ConsumeBank.Num()==27 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
+                        static int32 Moment=0;
+                        constexpr double Times[]={.65,1.53,2.19,3.10};
+                        if (Moment<UE_ARRAY_COUNT(Times) && R.Clock()>=At+Times[Moment])
+                        {
+                            const bool Visible=Article(R);
+                            const auto* Tab=FindObjectFast<UStaticMeshComponent>(&R,TEXT("MonstroPullTab"));
+                            const bool Pull=Tab && Tab->IsVisible() && !Tab->bHiddenInGame;
+                            Passed&=Visible==(Moment<3) && Pull==Visible;
+                            UE_LOG(LogTemp,Display,TEXT("MONSTRO t=%.3f can=%d tab=%d voice=%d mesh=%s"),R.Clock()-At,Visible,Pull,R.ConsumeVoice.IsValid(),*GetNameSafe(R.GetMesh()->GetSkinnedAsset()));
+                            FString Folder;
+                            if (FParse::Value(FCommandLine::Get(),TEXT("ConsumeShots="),Folder))
+                                FScreenshotRequest::RequestScreenshot(Folder/FString::Printf(TEXT("monstro%d.png"),Moment),false,false);
+                            ++Moment;
+                        }
+                    }
+                    if (Use.Id==Monstro && R.Clock()>At+.5 && Last!=Use.Id)
+                    {
+                        const auto* Tab=FindObjectFast<UStaticMeshComponent>(&R,TEXT("MonstroPullTab"));
+                        const bool Held=Article(R) && R.DressedSupply==Monstro && Tab && Tab->IsVisible() && Tab->GetStaticMesh();
+                        Passed&=Held;
+                        UE_LOG(LogTemp,Display,TEXT("MONSTRO held=%d"),Held);
+                    }
+                    if (R.Clock()>At+(Use.Id==Monstro ? .5 : .25) && Last!=Use.Id)
+                    {
+                        // 12 clips with three slots each; cocaine has two takes, so its third slot stays empty.
+                        const bool Ok=R.ConsumeBank.Num()==36 && Algo::CountIf(R.ConsumeBank,[](const auto& W){ return !W.Get(); })==1 &&
                             R.AudioUseStart==At && R.ConsumeVoice.IsValid();
                         Passed&=Ok;
                         ++Checked;

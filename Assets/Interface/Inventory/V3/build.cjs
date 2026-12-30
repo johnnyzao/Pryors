@@ -5,6 +5,7 @@ const inventory='Art/HUD/Inventory', equipment='Equipment'
 const jobs=[]
 pair('Adrenaline',inventory+'/T_Field_22')
 pair('Regenerator',inventory+'/T_Field_23')
+pair('Monstro',inventory+'/T_Field_24')
 add('Armor plate',equipment+'/ArmorPlate/V3Adaptive/T_Field_19')
 add('Armor plate',equipment+'/ArmorPlate/T_Supply_ArmorPlate_Card',-1)
 function add(item,target,rank=null){

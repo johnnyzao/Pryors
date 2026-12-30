@@ -28,6 +28,7 @@
 #include "PryorsImpactRules.h"
 #include "PryorsRiseClip.h"
 #include "PryorsSnortClip.h"
+#include "PryorsMonstro.h"
 #include "PryorsMedkit.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "HAL/IConsoleManager.h"
@@ -3065,7 +3066,10 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const double Snort=PryorsSnortClip::Seconds();
         const double At=Runner->Consuming ? Snort*PryorsConsume::HandProgress(Runner->Consuming,Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock()) : .8;
         const auto Use=PryorsConsume::For(Runner->SupplyInHand());
-        const bool bRecorded=(Use==PryorsConsume::EGesture::Kit || Use==PryorsConsume::EGesture::Plate || Use==PryorsConsume::EGesture::Eat) &&
+        const bool bRecorded=Use==PryorsConsume::EGesture::Energy ?
+            PryorsMonstro::Apply(*Mesh,GetEditableComponentSpaceTransforms(),bRavenHands,
+                PryorsConsume::Progress(Runner->ConsumeStart,Runner->ConsumeEnd,Runner->Clock())) :
+            (Use==PryorsConsume::EGesture::Kit || Use==PryorsConsume::EGesture::Plate || Use==PryorsConsume::EGesture::Eat) &&
             PryorsMedkit::Apply(*Mesh,GetEditableComponentSpaceTransforms(),
                 Use==PryorsConsume::EGesture::Plate ? PryorsMedkit::EAction::Plate :
                     Use==PryorsConsume::EGesture::Eat ? PryorsMedkit::EAction::Pills : PryorsMedkit::EAction::Kit,

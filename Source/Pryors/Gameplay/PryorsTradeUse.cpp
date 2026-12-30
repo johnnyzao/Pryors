@@ -35,8 +35,8 @@ namespace
         // The syringe is the only supply a knocked runner can use, and only while knocked.
         if (Id==PryorsTrade::Syringe) return P.Downed();
         // In a seat every supply works, at any speed. The repair kit is only for outside the car.
-        if (P.Ride) return !P.Out() && (PryorsTrade::TrialKit(Id) || (Id>PryorsTrade::RepairKit && Id<PryorsTrade::Count));
-        if (PryorsTrade::TrialKit(Id)) return P.OnFootNow();
+        if (P.Ride) return !P.Out() && (PryorsTrade::FieldSupply(Id) || (Id>PryorsTrade::RepairKit && Id<PryorsTrade::Count));
+        if (PryorsTrade::FieldSupply(Id)) return P.OnFootNow();
         return P.OnFootNow() && PryorsTrade::CanContinueUse(Id,
             P.GetCharacterMovement()->IsMovingOnGround(),P.GetVelocity().Size2D());
     }
@@ -244,12 +244,12 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         CityNotice(Runner.Downed() ? TEXT("A squad mate is reviving you") : TEXT("Use the syringe when knocked"),!Runner.Downed());
         return;
     }
-    if (TrialKit(Id) && !PaceAllowed(Runner,Id)) return;
+    if (FieldSupply(Id) && !PaceAllowed(Runner,Id)) return;
     float Duration;
     if (Runner.RecoveryWait(Id,Now,Duration)>0.) return;
     if ((Id==MedicKit || Id==Pills || Id==Regenerator) && Runner.HP>=100) return;
     // The shortcut already displays the remaining cooldown.
-    if (Id==Cocaine && Now<CocaineReady) return;
+    if ((Id==Cocaine || Id==Monstro) && Now<CocaineReady) return;
     if (Id==Plate)
     {
         if (!PryorsRules::VestPlates(Runner.PlateVest)) { CityNotice(TEXT("Put on a vest first"),true); return; }
@@ -277,8 +277,8 @@ void APryorsPlayerController::StartUse(APryorsCharacter& Runner,int32 Id)
         Runner.ReloadUntil=0;
     }
     double Seconds=TrialKit(Id) ? KitSeconds : Id==Syringe ? PryorsDown::SyringeSeconds : Id==RepairKit ? 6. : Id==MedicKit ? 5. : Id==Plate ? PryorsRules::PlateSeconds :
-        Id==Cocaine ? PryorsTrade::CocaineSeconds : 2.;
-    if (!TrialKit(Id) && Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Duffel4 && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
+        (Id==Cocaine || Id==Monstro) ? PryorsTrade::CocaineSeconds : 2.;
+    if (!FieldSupply(Id) && Id!=Plate && Id!=Syringe && !Wear(Id) && Wallet.Pack==Duffel4 && Wallet.Used()+Goods().Load()>6) Seconds+=.5;
     bHoldingSyringe=false;
     Applying=Id;
     ApplyEnd=Now+Seconds;
@@ -397,6 +397,7 @@ void APryorsPlayerController::TradeTick(APryorsCharacter* Runner)
         break;
     case MedicKit: Runner->HP=100; break;
     case Pills: Runner->StartPainkillerRecovery(Now); break;
+    case Monstro:
     case Cocaine: CocaineUntil=Now+PryorsTrade::CocaineBoost; CocaineReady=Now+PryorsTrade::CocaineWait; break;
     case Plate: if (!Runner->ApplyArmorPlate()) { FieldApplying=0; return; } break;
     case RepairKit: if (!RepairTarget->RepairInPlace()) return; break;

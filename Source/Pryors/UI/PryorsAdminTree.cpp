@@ -225,7 +225,7 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
             { return E.Kind==TradeItem && PryorsTrade::Wear(E.Index); }),Trade);
         Worn(TEXT("Pouch"),TEXT("Keeps consumables when you die"),TEXT("Add"),Pick.All([](const FEntry& E) { return E.Kind==PouchItem; }),
             [](int32 Id) { return int32(Grid::Describe(uint8(Grid::PouchBase+Id)).Rarity); });
-        TArray<FEntry> Drinks=Pick.All([](const FEntry& E) { return E.Kind==TradeItem && PryorsTrade::TrialKit(E.Index); });
+        TArray<FEntry> Drinks=Pick.All([](const FEntry& E) { return E.Kind==TradeItem && PryorsTrade::FieldSupply(E.Index); });
         for (const auto& Entry : Pick.All([](const FEntry& E) { return E.Kind==TradeItem; })) Gears->Kids.Add(Single(Entry,TEXT("Add")));
         for (const auto& Entry : Drinks) Gears->Kids.Add(Single(Entry,TEXT("Add")));
         for (const auto& Entry : Pick.All([](const FEntry& E) { return E.Kind==CalderaUtility; })) Gears->Kids.Add(Single(Entry,TEXT("Equip")));

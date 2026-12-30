@@ -75,6 +75,7 @@ EGesture For(int32 Item)
     switch (Item)
     {
     case Plate: return EGesture::Plate;
+    case Monstro: return EGesture::Energy;
     case Cocaine: return EGesture::Snort;
     // Pills: the recorded Lançado, one hand (PryorsMedkit). Eat stays as the fallback without the clip.
     case Pills: return EGesture::Eat;
@@ -88,7 +89,7 @@ EGesture For(int32 Item)
 bool ShotCancels(int32 Item)
 {
     using namespace PryorsTrade;
-    return Item==Plate || Item==MedicKit || Item==Pills || Item==Cocaine || TrialKit(Item) || Item==RepairKit;
+    return Item==Plate || Item==MedicKit || Item==Pills || Item==Cocaine || Item==Monstro || TrialKit(Item) || Item==RepairKit;
 }
 
 float Progress(double Start,double End,double Now)
@@ -107,7 +108,7 @@ bool HasBeats(int32 Item)
 {
     using namespace PryorsTrade;
     return (Item==Plate && PlatePalm()) || (Item==MedicKit && PryorsMedkit::KitShoulder()) ||
-        Item==RepairKit || Item==Cocaine || Item==Pills || Wear(Item);
+        Item==RepairKit || Item==Cocaine || Item==Monstro || Item==Pills || Wear(Item);
 }
 
 double StowTime(int32 Item) { return Item==PryorsTrade::Cocaine ? .4 : StowSeconds; }
@@ -121,7 +122,7 @@ EBeat GestureBeat(int32 Item,double Start,double End,double Now)
 float HandProgress(int32 Item,double Start,double End,double Now)
 {
     // The Painkillers were recorded on the clock of the use, with the stow and the draw already in it.
-    if (!HasBeats(Item) || Item==PryorsTrade::Pills) return Progress(Start,End,Now);
+    if (!HasBeats(Item) || Item==PryorsTrade::Pills || Item==PryorsTrade::Monstro) return Progress(Start,End,Now);
     if (Item==PryorsTrade::MedicKit)
     {
         // Seconds of the 5 s clip: both latches are shut at 4.54 and the case is away before 4.9.
@@ -426,6 +427,11 @@ bool Dress(UStaticMeshComponent* Holder,int32 Item)
     switch (Item)
     {
     // Sizes in metres of the 1 m basic shapes; placed in the grip so the palm closes on the article.
+    case Monstro:
+        Holder->EmptyOverrideMaterials();
+        Holder->SetRelativeTransform(FTransform::Identity);
+        Holder->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/Monstro/SM_Monstro.SM_Monstro")));
+        return Holder->GetStaticMesh()!=nullptr;
     case Plate:
     {
         auto* Mesh=LoadObject<UStaticMesh>(nullptr,TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate.SM_ArmorPlate"));

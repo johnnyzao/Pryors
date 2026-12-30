@@ -177,7 +177,7 @@ void FPryorsAdminMenu::RefreshCatalog()
     }
 
     // 3. Gear & Shop items (PryorsTrade) — automatically reflects every registered pack, vest, utility and consumable.
-    for (const int32 Id : {PryorsTrade::Adrenaline, PryorsTrade::Regenerator})
+    for (const int32 Id : {PryorsTrade::Adrenaline, PryorsTrade::Regenerator, PryorsTrade::Monstro})
     {
         const auto Def = PryorsFieldGrid::Describe(uint8(Id));
         Items.Add({Def.Name, Def.Detail, FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/T_Field_%d_Card.T_Field_%d_Card"), Id, Id),
@@ -569,7 +569,7 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     case TradeItem:
     {
-        if (PryorsTrade::TrialKit(Entry.Index))
+        if (PryorsTrade::FieldSupply(Entry.Index))
         {
             if (!PC.FieldReady() || !APryorsHomeMode::Practice(PC.GetWorld()))
                 Status = TEXT("Drink this in TestZone");

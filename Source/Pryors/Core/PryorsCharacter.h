@@ -475,7 +475,7 @@ private:
     TWeakObjectPtr<UAudioComponent> ConsumeVoice;
     double AudioUseStart=-1.;
     int32 AudioUseGroup=INDEX_NONE;
-    int32 LastConsumeTake[8]={};
+    int32 LastConsumeTake[9]={};
     UPROPERTY() TArray<TObjectPtr<USoundBase>> HurtCues;
     UPROPERTY() TObjectPtr<USoundBase> Ping;
     double NextAttempt = 0;

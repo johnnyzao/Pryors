@@ -397,7 +397,7 @@ bool APryorsPlayerController::ApplyCombatKit(APryorsCharacter& Runner,int32 Choi
     {
         const int32 Target=FMath::Max(0,Kits::SupplyCount(Kind)-Units(FieldPouch,Kind));
         const int32 Missing=Target-Units(Pack,Kind);
-        const bool Trial=PryorsTrade::TrialKit(Kind);
+        const bool Trial=PryorsTrade::FieldSupply(Kind);
         if (Missing<0 || (Missing && !AddUnits(Pack,Kind,Missing,!Trial,Allocate,Cells))) return false;
         if (!Trial) Carry=Carry-PryorsTrade::Unit(Kind)*PryorsTrade::Amount(Carry,Kind)+PryorsTrade::Unit(Kind)*Target;
     }
@@ -1278,7 +1278,7 @@ bool APryorsPlayerController::GrantHeistItem(uint8 Kind,const APryorsMarket* Sou
     const auto* Shopper=SourceMarket ? Cast<APryorsCharacter>(GetPawn()) : nullptr;
     const bool bPortoGrocery=Shopper && PryorsFieldGrid::IsGrocery(Kind) && PryorsMaps::IsTwin(GetWorld()) &&
         SourceMarket->GetWorld()==GetWorld() && SourceMarket->HasAuthority() && PryorsRoles::CanRob(*Shopper);
-    const bool bKit=PryorsTrade::TrialKit(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
+    const bool bKit=PryorsTrade::FieldSupply(Kind) && AdminMode() && APryorsHomeMode::Practice(GetWorld());
     const bool bPracticeKey=(PryorsFieldGrid::IsPracticeKey(Kind) || PryorsFieldGrid::IsGrocery(Kind)) && APryorsHomeMode::Practice(GetWorld());
     const bool bGalleryKey=Kind==PryorsFieldGrid::LegendaryHouseKey && GetPawn() &&
         PortoJ1::Near(GetWorld(),GetPawn()->GetActorLocation());
@@ -2673,7 +2673,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
     // Knocked: only the syringe.
     if (Runner->Downed() && Item->Kind!=PryorsTrade::Syringe) return;
     const bool Portable=(Item->Kind>PryorsTrade::RepairKit && Item->Kind<PryorsTrade::Count) ||
-        PryorsTrade::TrialKit(Item->Kind) || IsWeapon(Item->Kind);
+        PryorsTrade::FieldSupply(Item->Kind) || IsWeapon(Item->Kind);
     if (Runner->Ride && !Portable) return;
     if (IsUtility(Item->Kind))
     {
@@ -2758,7 +2758,7 @@ void APryorsPlayerController::ServerFieldUse_Implementation(int32 ItemId,double 
         return;
     }
     if (Applying) return;
-    if (PryorsTrade::TrialKit(Item->Kind))
+    if (PryorsTrade::FieldSupply(Item->Kind))
     {
         // A purchased kit is a physical item in the local backpack, never a wallet entry.
         if (Item->bPersonal || (GetNetMode()!=NM_Standalone && !(AdminMode() && APryorsHomeMode::Practice(GetWorld())))) return;

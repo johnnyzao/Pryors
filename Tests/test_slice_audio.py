@@ -33,8 +33,24 @@ class SliceBank(unittest.TestCase):
                 pcm = clip.readframes(clip.getnframes())
                 self.assertEqual(pcm[:2] + pcm[-2:], bytes(4))
                 self.assertEqual(self.sounds(pcm), {'Plate': 2, 'Kit': 4, 'Pills': 3, 'Drink': 2, 'Syringe': 2}[package.stem.split('_')[0]], package.stem)
-        self.bank_in_table('Consumables', 7)
+        self.bank_in_table('Consumables', 8)
         self.bank_in_table('PlateKit', 0)
+
+    def test_monstro_direto(self):
+        audio = ROOT / 'Assets/Shared/Audio'
+        table = (ROOT / 'Source/Pryors/Audio/PryorsConsumeAudio.cpp').read_text(encoding='utf-8')
+        self.assertIn('PryorsTrade::Monstro,32,8,TEXT("Monstro"),TEXT("Consumables")', table)
+        for take in 'ABC':
+            name = f'Monstro_32_{take}.wav'
+            with wave.open(str(audio / 'Consumables/Monstro' / name)) as centre:
+                self.assertEqual(centre.getparams()[:4], (1, 2, 48000, 153600))
+                pcm = centre.readframes(153600)
+                self.assertEqual(self.sounds(pcm), 3)
+            with wave.open(str(audio / 'Stereo' / ('Consumables_' + name))) as clip:
+                self.assertEqual(clip.getparams()[:4], (2, 2, 48000, 153600))
+                stereo = memoryview(clip.readframes(153600)).cast('h')
+                self.assertTrue(all(l + r == c for l, r, c in zip(stereo[::2], stereo[1::2], memoryview(pcm).cast('h'))))
+                self.assertNotEqual(stereo[::2], stereo[1::2])
 
     def test_gestures_with_the_weapon(self):
         """Repair, cocaine and vests, with the stow and the draw inside the same time."""

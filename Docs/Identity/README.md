@@ -212,6 +212,14 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 - Never show an empty shell. A room is shown finished and lived in.
 - **Purple key jeweller, closed 27 December 2026.** The [TestZone jeweller](../../Assets/Environments/PurpleJeweller/README.md) keeps its Porto and Gaia front in granite and tile with iron balconies and a dark timber shopfront, the large hall with twelve display islands under dark beams, the chequered floor, and stock that is all loot. Every piece on show can be taken.
 
+## MONSTRO Energy
+
+The [inventory icon](../../Assets/Interface/Inventory/V3/Textures/T_Field_24.png) tilts up to the right. Rotate the print and can together so the claw marks follow the can axis and the lettering follows the rim.
+
+The player approved the diagonal inventory icon, the [white 500 ml model](../../Assets/Equipment/Monstro/Monstro.glb) and the existing stereo sound. Keep the silver scrollwork, three long silver claw marks with black edges, the small eye, black MONSTRO lettering and cyan ENERGY. See the [front artwork](../../Assets/Equipment/Monstro/Monstro.png).
+
+Both hands open the can. The right hand holds it while the left operates the tab and moves away. Only the right hand raises the can and holds it for both sips. Preserve the 3.2 s duration and the approved sound timing. The previous two-handed drinking gesture was rejected. The player approved the revised shoulder motion on Raven and Hush. The tab opens at 0.65 s and the two sips peak at 1.53 and 2.19 s. Use the [recorded motion](../../Content/Pryors/Motion/Monstro.bin) with the [Direto stereo takes](../../Assets/Shared/Audio/Consumables/Monstro/README.md).
+
 ## Blood mist
 
 - **Mist** is the approved blood effect. A shot that damages armour or health releases a short dark red splash, a fine expanding mist and scattered drops at the contact. The mist clears in 0.31 seconds and the last drops fall away by 0.61 seconds. Head hits are more compact. Keep bursts legible, with no blood on the camera or lasting wounds. An invisible vest produces the same Mist as an unarmoured body hit, even when it absorbs all the damage. Hits that deal no damage show no blood.

@@ -16,8 +16,9 @@ namespace PryorsTrade
     // Profiles save these numbers, so a rename must never move one.
     static_assert(Duffel1==1 && Duffel5==5 && Harbor==7 && Shift==8 && Lookout==9 && Riverside==10 && RepairKit==13 && Pills==21 && Count==22);
     // Field-only TestZone kits. Never encode them in the persistent trade wallet.
-    constexpr int Adrenaline=22, Regenerator=23;
+    constexpr int Adrenaline=22, Regenerator=23, Monstro=24;
     constexpr bool TrialKit(int Id) { return Id==Adrenaline || Id==Regenerator; }
+    constexpr bool FieldSupply(int Id) { return TrialKit(Id) || Id==Monstro; }
     static_assert(Count<=Adrenaline);
     constexpr double KitSeconds=2.5, AdrenalineDuration=15., AdrenalineCooldown=AdrenalineDuration, RegenDuration=8., PillsDuration=4.;
     constexpr int AdrenalineHeal=40, AdrenalineBonus=25, RegenTotal=80;
@@ -42,7 +43,7 @@ namespace PryorsTrade
     // Units of one supply that share the same space, in the grid and in the cargo. One means it never stacks.
     constexpr int Stack(int Id)
     {
-        return Id==Cocaine ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
+        return Id==Cocaine || Id==Monstro ? 10 : Id==Pills ? 6 : Id==Plate || TrialKit(Id) ? 5 : Id==MedicKit || Id==RepairKit ? 3 : 1;
     }
     // Each live counter holds 30 spaces plus quick slots. Past that the shop answers that the backpack is full.
     // Retired slots still decode for refunds.

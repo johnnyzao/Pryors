@@ -389,6 +389,8 @@ The legal shop sells green and blue weapons, backpacks and vests. The black mark
 
 The table reserves prices for the Desert Hawk. The shop can only offer it when it exists in `WeaponDesigns::Designs`.
 
+**MONSTRO Energy (planned).** The legal 500 ml drink starts at Epic rarity. Match cocaine's sprint bonus and timing exactly: 3.2 s to consume, then +15% sprint speed for 10 s, with a shared 12 s cooldown from completion. Switching items must not bypass the cooldown or stack the bonus. Cocaine stays cheaper and is the producible option. The drink's exact purchase price is open.
+
 | Item · credits | Legal shop | Black market |
 | --- | ---: | ---: |
 | Ammunition, full stack | 200 | — |
