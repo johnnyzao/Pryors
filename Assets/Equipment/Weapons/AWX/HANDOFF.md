@@ -234,3 +234,25 @@ On the left shoulder the free hand is the right one: it inserts the magazine and
 - The reload sound keeps the old contacts (about 0.45, 0.70, 0.76 and 0.82), so the exit of the magazine and the bolt do not match the image.
 
 **To be tested:** two clients, FPS and Lean and Slim bodies.
+
+## Levels you can see (30 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the drawing with the magazine 5 cm deeper ("vamos com a 2") and the three icons. The approved mesh, UV, sheets, sounds and the side lever are only read, never changed. Sources in [Levels](Levels/).
+
+| Level | Shows | Number it stands for | LOD0 to LOD3 triangles |
+| --- | --- | --- | --- |
+| Standard `_L0` | no cheek rest, no bipod, no brake, a plain ring over the thread | the base | 11 058 / 6 073 / 2 400 / 828 |
+| Enhanced `_L1` | the approved gun, equal point by point | aim 12% less time, climb 12% less | 12 736 / 6 955 / 3 126 / 936 |
+| Masterwork `_L2` | silencer over the barrel (+2.8 cm), wide mouth, magazine 5 cm deeper | 7 rounds, reload 2.8 to 2.4 s, shot heard to 135 m | 15 460 / 7 639 / 3 314 / 1 032 |
+
+- The scope and its place are the same at every level. The side lever stays the approved `_Bolt` and nothing new stands in its path. No extra range.
+- Only the Masterwork has its own `_Piece`. Its foot is at z -8.95, level with the grip. The approved one is at -3.95.
+- Slot 0 keeps the approved sheet. Slot 1, `M_AWX_Parts`, holds the new parts. Enhanced has slot 0 alone.
+- The second UV, `Skin`, and `Levels/skin.json` are for skins on the new parts. The PRYORS paint of the parts, approved by the player on 30 December 2026 ("Aprovo a pintura"), is in the project: `Skins/Pryors/parts.py` makes `T_AWX_Parts_Skin.png` and `T_AWX_Parts_SkinMask.png`, and `MI_AWX_Pryors_Parts` goes on slot 1. The end cap, the ring of the silencer and the ring of Standard stay in metal. The approved sheets of the gun did not change. Photographed in an isolated project, the same as the picture. Not seen in the game: putting it on and taking it off, each level, the reload.
+- Icons `T_Hotbar_AWX_L0` to `_L2`, over the approved drawing `awp.png`, which stays.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project with a copy of the weapon folder.
+- In the project since 30 December 2026: models, icons and the row `{true,true,4}` in `PryorsWeaponLevels.h`. Only in the TestZone. Imported and photographed in an isolated project first, 4 LODs each. Shared build and the tests icon_shadow, weapon_catalog, interface_colour and foreign_names passed.
+- The reload grip `Mag` was measured under the short magazine. On the long one the hand goes 5 cm lower, written by the VX-9 session in `PryorsBodyMesh.cpp`, which keeps the shared code. Not seen in the game.
+- Not seen or heard in the game: hand on the long magazine, reload, muzzle flash at the end of the silencer, carry, sights, sound by level, finishes beside the new parts, frame time and network.

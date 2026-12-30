@@ -1332,6 +1332,30 @@
     "framed": true
   },
   {
+    "item": "AWX L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_AWX_L0",
+    "file": "Textures/T_Hotbar_AWX_L0.png",
+    "width": 512,
+    "height": 185,
+    "framed": true
+  },
+  {
+    "item": "AWX L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_AWX_L1",
+    "file": "Textures/T_Hotbar_AWX_L1.png",
+    "width": 512,
+    "height": 185,
+    "framed": true
+  },
+  {
+    "item": "AWX L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_AWX_L2",
+    "file": "Textures/T_Hotbar_AWX_L2.png",
+    "width": 512,
+    "height": 185,
+    "framed": true
+  },
+  {
     "item": "PX9-S L0",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_PX9S_L0",
     "file": "Textures/T_Hotbar_PX9S_L0.png",

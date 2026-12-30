@@ -27,7 +27,7 @@ namespace PryorsWeaponLevels
         {true,true,4},  // MK4-A
         {true,true,4},  // PX9-S
         {true,false,0}, // R-880
-        {},            // AWX
+        {true,true,4},  // AWX
         {},            // KA-47
         {},            // MX7
         {},            // GR-12
