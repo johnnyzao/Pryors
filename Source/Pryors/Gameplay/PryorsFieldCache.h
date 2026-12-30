@@ -73,8 +73,9 @@ public:
     // A display with loot behind glass, which is broken instead of opened (PryorsGlass.h).
     bool HasGlass() const;
     int32 GlassModel() const { return ModelId(); }
-    // Server, once the opening has begun: where the runner strikes, in the world. False when the glass is already gone.
-    bool AimBlow(const APryorsCharacter& Runner,double Seconds,FVector& At);
+    // Server, once the opening has begun: where the runner strikes, in the world. Returns the UnlockGlass of the gesture,
+    // zero when the glass is already gone.
+    uint8 AimBlow(const APryorsCharacter& Runner,double Seconds,FVector& At);
     // Server: moves the reveal on. Called for every player looking inside; it stops when nobody is.
     void Search();
     bool IsHidden(int32 Item) const { return Hidden.Contains(Item); }

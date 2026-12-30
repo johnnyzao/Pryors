@@ -53,7 +53,9 @@ def pieces(replace=None):
     out = {}
     glass = get("PryorsGlass.h", "Gameplay")
     heads = "".join(bare(get(f"{n}.h")) for n in ("PryorsUnlock", "PryorsHackGesture", "PryorsSmash", "PryorsGesture10"))
-    out["Heads.inl"] = "namespace PryorsGlass{" + "\n".join(re.findall(r"^\s*constexpr double[^;]*;", glass, re.M)) + "}\n" + heads
+    out["Heads.inl"] = "namespace PryorsGlass{" + "\n".join(re.findall(r"^\s*constexpr double[^;]*;", glass, re.M)) + (
+        # Only the jewelry counter is struck from above.
+        "\nstruct FPane{double Over;}; inline const FPane* Find(int32 Model){static const FPane Front{0},Top{7};return Model==12?&Top:&Front;}}\n") + heads
     out["Gesture.inl"] = bare(get("PryorsGesture10.h"))
     unlock, hack = bare(get("PryorsUnlock.cpp")), bare(get("PryorsHackGesture.cpp"))
     unlock = stub(unlock, "void Dress(", "void Dress(APryorsCharacter&){}", "PryorsUnlock.cpp")

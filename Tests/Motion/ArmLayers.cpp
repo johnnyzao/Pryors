@@ -195,8 +195,10 @@ void UPryorsBodyMesh::Finish(const FTransform& Weapon,double Firm)
     if (auto* Model=HeldModel.Get())
     {
         Model->Parent=this;
-        Model->Socket=MirrorWeight>.5f ? NAME_None : FName("hand_r");
-        Model->At=MirrorWeight>.5f ? Weapon : HeldGrip;
+        // Striking a glass it is there on both sides (PryorsRig.cpp).
+        const bool bPlaced=MirrorWeight>.5f || Owner->Smash.Weapon!=INDEX_NONE;
+        Model->Socket=bPlaced ? NAME_None : FName("hand_r");
+        Model->At=bPlaced ? Weapon : HeldGrip;
     }
     CarryFirm=Firm;
 #include "Settle.inl"
@@ -278,6 +280,8 @@ int main(int Count,char** Args)
             Runner.Design=Design;
             Runner.Velocity=FVector(0,Pace=="2" ? 400 : Pace=="3" ? 570 : 0,0);
             Runner.UnlockAt=FVector(Mirrored ? -18 : 18,62,Low ? 85 : 108);
+            // Struck with the weapon: a front (W) or, standing, the top of the counter (T), straight ahead.
+            if (Kind=="W" || Kind=="T") Runner.UnlockAt=FVector(0,62,Low ? 82 : Kind=="T" ? 94 : 111);
             Body.CrouchUpper=Low ? 1.f : 0.f;
             Body.CarryStride=Pace=="2" || Pace=="3" ? 1.f : 0.f;
             Body.CarrySprint=Pace=="3" ? 1.f : 0.f;
@@ -308,7 +312,7 @@ int main(int Count,char** Args)
                     {
                         Runner.UnlockStart=Runner.Now;
                         Runner.UnlockEnd=Runner.Now+Event.Wait;
-                        Runner.UnlockGlass=Kind=="S" ? 11 : 0;
+                        Runner.UnlockGlass=Kind=="S" ? 11 : Kind=="W" ? 11|PryorsSmash::Armed : Kind=="T" ? 12|PryorsSmash::Armed : 0;
                     }
                     else if (Event.Kind=='c') Runner.UnlockStart=0;
                 }
@@ -352,7 +356,7 @@ int main(int Count,char** Args)
                     TransformBranch(Body.Edited,Ref,Hold,FQuat(Along,FMath::DegreesToRadians((Mirrored ? -110. : 110.)*FMath::Sin(3.*Time))),Wrist);
                 }
                 Body.Finish(InHand*Body.Edited[Hold],FMath::SmoothStep(0.,1.,double(Rise))*!WeaponDesigns::IsPistol(Design));
-                const FTransform Weapon=!Body.bHolding ? FTransform() : Mirrored ? Gun.At : Grip*Body.Shown[Right];
+                const FTransform Weapon=!Body.bHolding ? FTransform() : Mirrored || Runner.Smash.Weapon!=INDEX_NONE ? Gun.At : Grip*Body.Shown[Right];
                 printf("%d %d %d %d",Take,Pass,F,int(Body.bHolding));
                 for (const FTransform& At:{Weapon,Body.Shown[Right],Body.Shown[Left]})
                     printf(" %.3f %.3f %.3f %.5f %.5f %.5f %.5f",At.T.X,At.T.Y,At.T.Z,At.Q.X,At.Q.Y,At.Q.Z,At.Q.W);

@@ -909,8 +909,8 @@ void APryorsCharacter::UpdateRig(float Dt)
         bPlaced|=bGun && WeaponDesigns::IsTrial(WorldDesign);
         // Behind the sights the firing hand turns on the grip while the model stays put.
         bPlaced|=bGun && ((bReady && bSightUp) || Body->FiringShare>0.f);
-        // Over the strides the hands close on the grip while the model stays put.
-        Body->bCarryPlaced=!bPlaced && bGun && Body->bCarryHands;
+        // Over the strides the hands close on the grip while the model stays put. At a glass they change hold on it.
+        Body->bCarryPlaced=!bPlaced && bGun && (Body->bCarryHands || (Smash.Weapon!=INDEX_NONE && PryorsSmash::Active(*this)));
         bPlaced|=Body->bCarryPlaced;
 #if !UE_BUILD_SHIPPING
         // The study calibrates both grips on the final pose, including the

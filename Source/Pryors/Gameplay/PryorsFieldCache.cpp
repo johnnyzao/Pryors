@@ -466,21 +466,24 @@ double APryorsFieldCache::OpenSeconds() const
 
 bool APryorsFieldCache::HasGlass() const { return PryorsGlass::Find(ModelId()) && HoldsLoot(); }
 
-bool APryorsFieldCache::AimBlow(const APryorsCharacter& Runner,double Seconds,FVector& At)
+uint8 APryorsFieldCache::AimBlow(const APryorsCharacter& Runner,double Seconds,FVector& At)
 {
     const auto* Pane=PryorsGlass::Find(ModelId());
-    if (!HasAuthority() || !Pane || FurnitureState || Damage==2) return false;
+    if (!HasAuthority() || !Pane || FurnitureState || Damage==2) return 0;
     const FTransform Space=Stand*GetActorTransform();
+    const FVector From=Space.InverseTransformPosition(Runner.GetActorLocation());
+    const FIntPoint Ahead=Damage ? Struck : PryorsGlass::Strike(*Pane,From,Runner.bIsCrouched,0.);
+    const bool bArmed=PryorsSmash::Strikes(Runner,ModelId(),Space.TransformPosition(PryorsGlass::Point(*Pane,Ahead)));
     // A cracked pane is struck again in the same place.
     if (!Damage)
     {
-        Struck=PryorsGlass::Strike(*Pane,Space.InverseTransformPosition(Runner.GetActorLocation()),Runner.bIsCrouched,Runner.LeftHold());
+        Struck=bArmed ? Ahead : PryorsGlass::Strike(*Pane,From,Runner.bIsCrouched,Runner.LeftHold() ? -PryorsGlass::Aside : PryorsGlass::Aside);
     }
     Blows=Seconds>=PryorsGlass::Twice ? 2 : 1;
     At=Space.TransformPosition(PryorsGlass::Point(*Pane,Struck));
     OnRep_Furniture();
     ForceNetUpdate();
-    return true;
+    return uint8(ModelId())|(bArmed ? PryorsSmash::Armed : 0);
 }
 
 void APryorsFieldCache::ShowGlass()

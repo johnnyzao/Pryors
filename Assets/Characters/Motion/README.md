@@ -25,6 +25,8 @@ The converter fixes the pelvis height, the pace of the steps, the hand contacts,
 
 `Smash.bin`, the free fist through display glass, is solved on the joints of the game's own driver for both bodies. `node Tools/Atelier/BakeSmash.mjs` reads the approved study in `output/glass-compare`, which stays out of Git, and `python Tests/smash.py` checks the clip, the panes and the times.
 
+`Strike.bin`, the blows with a weapon through the same glass, holds one take for each weapon, body and aim (front standing, front crouched, top of the counter). `node Tools/Atelier/BakeStrike.mjs` reads the study in `output/glass-weapon/game`, which stays out of Git, and `python Tests/strike.py` runs the game's own code over them.
+
 `Stride.bin`, the walk, run and sprint with empty hands, a long gun and a pistol, and the arms of the armed stand, follows the same rule. `node Tools/Atelier/BakeStride.mjs` reads the studies in `output/loco-compare` and `output/step-compare`, which stay out of Git, and writes both copies. `--check` compares without writing and `python Tests/stride.py` checks the clips and the paces.
 
 `Step.bin`, the steps of a body that faces its aim, and `Leap.bin`, the jumps, follow the same rule. `node Tools/Atelier/BakeSteps.mjs` reads the approved study in `output/step-compare`, which stays out of Git, and writes both copies. `--check` compares without writing and `python Tests/steps.py` checks the clips and the times.

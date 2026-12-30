@@ -4256,7 +4256,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     {
         PryorsBoxingPose::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),*Runner,BoxingWeight);
     }
-    // The glass of a display: the free elbow over the finished pose, and the other hand keeps the weapon.
+    // The glass of a display: the blow over the finished pose, with the weapon or, without one, with the free fist.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner && PryorsSmash::Active(*Runner) &&
         Runner->OnFootNow() && !Runner->Downed() && !CarFloored(*Runner) && !IsSimulatingPhysics())
     {
@@ -4268,7 +4268,7 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         PryorsSmash::Apply(Animated,*Mesh,*CastChecked<APryorsCharacter>(GetOwner()),LastTurned);
         if (bPlaced)
         {
-            const FTransform Moved=Model*Animated[Holding];
+            const FTransform Moved=PryorsSmash::Hold(*Runner,Model)*Animated[Holding];
             Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
         }
     }

@@ -20,6 +20,8 @@ namespace PryorsSmash
     constexpr double Rise[2]={-.58,-.387},Fall[2]={.243,.503};
     // Longest step to the distance of the study, back and forward, and its way out in seconds.
     constexpr double Back=28.,Forth=20.,StepOut=.3;
+    // A weapon reaches further than the fist, so the body goes further back.
+    constexpr double BackArmed=46.;
 
     struct FKeyPose
     {
@@ -102,22 +104,122 @@ namespace PryorsSmash
         }
     };
 
+    // One blow with a weapon, at the same second of every take.
+    struct FStrike
+    {
+        uint32 Weapon=0,Body=0,Aim=0,Frames=0;
+        FVector3f Blow=FVector3f::ZeroVector;
+        // The fingers, which hold one pose, then the frames: the way of the hips, the bones and the weapon.
+        TArray<FKeyPose> Keys;
+    };
+    struct FStrikes
+    {
+        // The moving bones, then the fingers. The weapon is the last moving track.
+        TArray<FName> Bones,Partner;
+        TArray<FStrike> Takes;
+        int32 Moving=0,Still=0;
+        float Hz=0,Before=0;
+
+        bool Load()
+        {
+            TArray<uint8> Bytes;
+            if (!FFileHelper::LoadFileToArray(Bytes,*(FPaths::ProjectContentDir()/TEXT("Pryors/Motion/Strike.bin")))) return false;
+            FMemoryReader R(Bytes);
+            ANSICHAR Magic[4]={};
+            uint32 Version=0,Count=0,Fingers=0,Total=0;
+            R.Serialize(Magic,4);
+            R<<Version<<Count<<Fingers<<Total<<Hz<<Before;
+            if (R.IsError() || FMemory::Memcmp(Magic,"STRK",4) || Version!=1 || Count<2 || Count>128 || Fingers>128 || !Total || Total>256 || Hz<10.f) return false;
+            Moving=int32(Count)-1;
+            Still=int32(Fingers);
+            for (uint32 I=0;I<Count+Fingers;++I)
+            {
+                uint16 Length=0;
+                ANSICHAR Raw[96]={};
+                R<<Length;
+                if (!Length || Length>=sizeof(Raw)) return false;
+                R.Serialize(Raw,Length);
+                if (R.IsError()) return false;
+                if (I==uint32(Moving)) continue;
+                FString Name=ANSI_TO_TCHAR(Raw);
+                Bones.Add(FName(*Name));
+                // Both arms are recorded, so the sides change places.
+                if (Name.EndsWith(TEXT("_l"))) Name=Name.LeftChop(2)+TEXT("_r");
+                else if (Name.EndsWith(TEXT("_r"))) Name=Name.LeftChop(2)+TEXT("_l");
+                Partner.Add(FName(*Name));
+            }
+            for (uint32 I=0;I<Total;++I)
+            {
+                auto& Take=Takes.AddDefaulted_GetRef();
+                R<<Take.Weapon<<Take.Body<<Take.Aim<<Take.Frames<<Take.Blow.X<<Take.Blow.Y<<Take.Blow.Z;
+                if (R.IsError() || Take.Frames<2 || Take.Frames>1024) return false;
+                const int32 Num=Still+int32(Take.Frames)*(Moving+2);
+                if (int64(Num)*int64(sizeof(FKeyPose))>R.TotalSize()-R.Tell()) return false;
+                Take.Keys.SetNumUninitialized(Num);
+                R.Serialize(Take.Keys.GetData(),int64(Num)*sizeof(FKeyPose));
+            }
+            return !R.IsError() && R.Tell()==R.TotalSize();
+        }
+        static const FStrikes* Get()
+        {
+            static const FStrikes* Clip=[]() -> const FStrikes*
+            {
+                auto* Loaded=new FStrikes;
+                if (Loaded->Load()) return Loaded;
+                UE_LOG(LogTemp,Error,TEXT("Smash: invalid or missing Pryors/Motion/Strike.bin"));
+                delete Loaded;
+                return nullptr;
+            }();
+            return Clip;
+        }
+        // Standing at the jewelry counter the weapon comes down on its top.
+        const FStrike* Find(int32 Weapon,bool bHush,int32 Model,bool bLow) const
+        {
+            const auto* Pane=PryorsGlass::Find(Model);
+            const uint32 Aim=bLow ? 1 : Pane && Pane->Over>0. ? 2 : 0;
+            for (const auto& Take:Takes)
+                if (Take.Weapon==uint32(Weapon) && Take.Body==uint32(bHush) && Take.Aim==Aim) return &Take;
+            return nullptr;
+        }
+    };
+
+    // The blow both kinds of clip answer: how long the wait is, and the point they meet.
+    struct FPlan
+    {
+        double Hold=0;
+        FVector Blow=FVector::ZeroVector;
+        bool bValid=false;
+    };
+    FPlan Plan(const FPryorsSmash& Smash,bool bHush,bool bLow)
+    {
+        const double Length=Smash.End-Smash.Seen;
+        if (Smash.Weapon!=INDEX_NONE)
+        {
+            const auto* Clip=FStrikes::Get();
+            const auto* Take=Clip ? Clip->Find(Smash.Weapon,bHush,Smash.Model,bLow) : nullptr;
+            return Take ? FPlan{Length,FVector(Take->Blow),true} : FPlan();
+        }
+        const auto* Clip=FClip::Get();
+        const auto* Take=Clip ? Clip->Find(bHush,Smash.Model,bLow,Length) : nullptr;
+        return Take ? FPlan{double(Take->Hold),FVector(Take->Blow),true} : FPlan();
+    }
+
     // Counted from the end, so the blow lands when the glass breaks, whatever is left of the wait.
-    double Time(const APryorsCharacter& Runner,const FTake& Take)
+    double Time(const APryorsCharacter& Runner,const FPlan& Take)
     {
         const auto& Smash=Runner.Smash;
         return Smash.Cut>=0. ? Smash.Held : FMath::Clamp(double(Take.Hold)-(Smash.End-Runner.Clock()),0.,double(Take.Hold));
     }
     double Ease(double A,double B,double X) { return FMath::SmoothStep(A,B,X); }
     // How much of the recorded blow is in. Before and after it, the body is exactly the one of the game.
-    double Mix(const FTake& Take,double T)
+    double Mix(const FPlan& Take,double T)
     {
         const auto Soft=[](double A,double B,double X) { X=FMath::Clamp((X-A)/(B-A),0.,1.); return X*X*X*(X*(6.*X-15.)+10.); };
         const double End=Take.Hold-PryorsGlass::Last,First=Take.Hold>=PryorsGlass::Twice ? End-PryorsGlass::Again : End;
         return Soft(First+Rise[0],First+Rise[1],T)*(1.-Soft(End+Fall[0],End+Fall[1],T));
     }
     // One at each blow, for the last centimetres to the glass.
-    double Near(const FTake& Take,double T)
+    double Near(const FPlan& Take,double T)
     {
         double Out=0;
         for (double Blow=Take.Hold-PryorsGlass::Last;Blow>.3;Blow-=PryorsGlass::Again)
@@ -126,23 +228,42 @@ namespace PryorsSmash
     }
 
     bool Active(const APryorsCharacter& Runner) { return Runner.Smash.Start>=0. && (Runner.Smash.Weight>0.f || Runner.Smash.StepIn>0.f); }
-    double Lead(const FVector& Way,bool bMirror)
+    double Lead(const FVector& Way,bool bMirror,uint8 Glass)
     {
-        return (bMirror ? -1. : 1.)*FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(PryorsGlass::Aside/FMath::Max(1.,Way.Size2D()),0.,.9)));
+        return Glass&Armed ? 0. : (bMirror ? -1. : 1.)*FMath::RadiansToDegrees(FMath::Asin(FMath::Clamp(PryorsGlass::Aside/FMath::Max(1.,Way.Size2D()),0.,.9)));
     }
 
     // The study strikes from a fixed distance. The body steps to it, without going through what is behind.
-    void MakeRoom(APryorsCharacter& Runner,const FTake& Take)
+    void MakeRoom(APryorsCharacter& Runner,const FPlan& Take)
     {
         auto& Smash=Runner.Smash;
+        const bool bArmed=Smash.Weapon!=INDEX_NONE;
+        const double Most=bArmed ? BackArmed : Back,Side=bArmed ? 0. : PryorsGlass::Aside;
         const FVector Way=Runner.UnlockAt-Runner.GetActorLocation(),Ahead=Way.GetSafeNormal2D();
-        const double Glass=FMath::Sqrt(FMath::Max(0.,Way.SizeSquared2D()-FMath::Square(PryorsGlass::Aside))),Radius=Runner.GetCapsuleComponent()->GetScaledCapsuleRadius();
-        double Step=FMath::Clamp(double(Take.Blow.Y)-Glass,-Forth,Back);
-        if (Step>0. && !Ahead.IsNearlyZero()) Step=FMath::Min(Step,FMath::Max(0.,PryorsUnlock::Gap(Runner,-Ahead,Radius+Back)-Radius));
+        const double Glass=FMath::Sqrt(FMath::Max(0.,Way.SizeSquared2D()-FMath::Square(Side))),Radius=Runner.GetCapsuleComponent()->GetScaledCapsuleRadius();
+        double Step=FMath::Clamp(Take.Blow.Y-Glass,-Forth,Most);
+        if (Step>0. && !Ahead.IsNearlyZero()) Step=FMath::Min(Step,FMath::Max(0.,PryorsUnlock::Gap(Runner,-Ahead,Radius+Most)-Radius));
         Smash.Step=float(Step);
         // Standing at the distance before the first blow.
         const double First=Smash.End-PryorsGlass::Last-(Take.Hold>=PryorsGlass::Twice ? PryorsGlass::Again : 0.)-Runner.Clock();
         Smash.StepSeconds=float(FMath::Clamp(First-.08,.15,.24));
+    }
+
+    // Nothing in the way of the weapon: it is out and the hands are on it.
+    bool InHands(const APryorsCharacter& Runner)
+    {
+        return !Runner.bHolstered && !Runner.Utility && !Runner.HasCase() && !Runner.HandsTaken();
+    }
+    bool Strikes(const APryorsCharacter& Runner,int32 Model,const FVector& At)
+    {
+        const auto* Body=Cast<UPryorsBodyMesh>(Runner.GetMesh());
+        const auto* Clip=FStrikes::Get();
+        const auto* Take=Body && Clip && InHands(Runner) ? Clip->Find(Runner.DesignIndex(),Body->Throw.bHush,Model,Runner.bIsCrouched) : nullptr;
+        if (!Take) return false;
+        const FVector Way=At-Runner.GetActorLocation(),Ahead=Way.GetSafeNormal2D();
+        const double Step=FMath::Min(double(Take->Blow.Y)-Way.Size2D(),BackArmed),Radius=Runner.GetCapsuleComponent()->GetScaledCapsuleRadius();
+        // The solved blow gives way ten centimetres by itself.
+        return Step<=8. || Ahead.IsNearlyZero() || PryorsUnlock::Gap(Runner,-Ahead,Radius+BackArmed)-Radius>=Step-8.;
     }
 
     void Update(APryorsCharacter& Runner,float Dt)
@@ -151,7 +272,6 @@ namespace PryorsSmash
         const bool bAsked=Runner.UnlockGlass && Runner.UnlockStart>0.;
         if (!bAsked && Smash.Start<0.) return;
         auto* Body=Cast<UPryorsBodyMesh>(Runner.GetMesh());
-        const auto* Clip=FClip::Get();
         const double Now=Runner.Clock();
         const auto Stop=[&Smash]
         {
@@ -160,7 +280,7 @@ namespace PryorsSmash
             Smash.bOwns=false;
         };
         // The whole body belongs to something else.
-        if (!Body || !Clip || Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Body->IsSimulatingPhysics())
+        if (!Body || Runner.Out() || Runner.Downed() || Runner.Ride || !Runner.OnFootNow() || Runner.HasCase() || Body->IsSimulatingPhysics())
         {
             Stop();
             return;
@@ -181,11 +301,13 @@ namespace PryorsSmash
                 Smash.StepIn=StepIn;
                 Smash.Start=Now;
                 Smash.End=Runner.UnlockEnd;
-                Smash.Model=Runner.UnlockGlass;
+                Smash.Model=Runner.UnlockGlass&~Armed;
+                Smash.Weapon=(Runner.UnlockGlass&Armed) && InHands(Runner) ? Runner.DesignIndex() : INDEX_NONE;
+                Smash.GripIn=0.f;
                 Smash.bMirror=Body->HandMirror()>.5f && !Body->bMotionFree;
                 Smash.Low=Runner.bIsCrouched ? 1.f : 0.f;
                 Smash.Legs=bStands ? 1.f : 0.f;
-                if (const auto* Take=Clip->Find(Body->Throw.bHush,Smash.Model,Runner.bIsCrouched,Smash.End-Smash.Seen);Take && StepIn<=0.f) MakeRoom(Runner,*Take);
+                if (const FPlan Take=Plan(Smash,Body->Throw.bHush,Runner.bIsCrouched);Take.bValid && StepIn<=0.f) MakeRoom(Runner,Take);
             }
         }
         if (Smash.Start<0.) return;
@@ -195,10 +317,12 @@ namespace PryorsSmash
         const bool bOver=Now>=Smash.End-Free;
         if (Smash.Cut<0. && !bOver)
         {
-            const bool bEnded=!bAsked || Runner.UnlockStart!=Smash.Seen,bShot=ShotAt>Smash.Start && Now-ShotAt<.3;
+            // Another weapon, or none, ends the blow of this one.
+            const bool bGone=Smash.Weapon!=INDEX_NONE && (Runner.DesignIndex()!=Smash.Weapon || !InHands(Runner));
+            const bool bEnded=!bAsked || Runner.UnlockStart!=Smash.Seen || bGone,bShot=ShotAt>Smash.Start && Now-ShotAt<.3;
             if (bEnded || bShot || bBusy)
             {
-                if (const auto* Take=Clip->Find(Body->Throw.bHush,Smash.Model,Smash.Low>.5f,Smash.End-Smash.Seen)) Smash.Held=Time(Runner,*Take);
+                if (const FPlan Take=Plan(Smash,Body->Throw.bHush,Smash.Low>.5f);Take.bValid) Smash.Held=Time(Runner,Take);
                 Smash.Cut=Now;
             }
         }
@@ -221,7 +345,7 @@ namespace PryorsSmash
         int32 Leg[2][3];
         bool bValid=false;
     };
-    const FRig& Rig(const USkeletalMesh& Mesh,const FClip& Clip)
+    template<class T> const FRig& Rig(const USkeletalMesh& Mesh,const T& Clip)
     {
         static FRig Rig;
         const auto& Bones=Mesh.GetRefSkeleton();
@@ -277,6 +401,47 @@ namespace PryorsSmash
         }
     };
 
+    FTransform Mirrored(const FTransform& In)
+    {
+        const FVector P=In.GetLocation();
+        const FQuat Q=In.GetRotation();
+        return FTransform(FQuat(Q.X,-Q.Y,-Q.Z,Q.W),FVector(-P.X,P.Y,P.Z));
+    }
+    // A take of a weapon, From seconds after its blow, and the rest of the way to To: the first blow of two runs into the next.
+    struct FBlow
+    {
+        const FStrikes& Clip;
+        const FStrike& Take;
+        double From,To,Share;
+        bool bMirror;
+        FTransform At(int32 Track,double After) const
+        {
+            const int32 Width=Clip.Moving+2;
+            const double Frame=FMath::Clamp((Clip.Before+After)*Clip.Hz,0.,double(Take.Frames-1));
+            const int32 Index=FMath::Min(int32(Frame),int32(Take.Frames)-2),First=Clip.Still+Index*Width+Track;
+            FTransform Out;
+            Out.Blend(Take.Keys[First].Decode(),Take.Keys[First+Width].Decode(),Frame-Index);
+            return Out;
+        }
+        // Track 0 is the way the hips go, then the bones, the weapon and the fingers.
+        FTransform Track(int32 Which) const
+        {
+            FTransform Out;
+            if (Which>Clip.Moving+1) Out=Take.Keys[Which-Clip.Moving-2].Decode();
+            else if (Share<=0.) Out=At(Which,From);
+            else if (Share>=1.) Out=At(Which,To);
+            else Out.Blend(At(Which,From),At(Which,To),Share);
+            return bMirror ? Mirrored(Out) : Out;
+        }
+    };
+    FBlow BlowAt(const FStrikes& Clip,const FStrike& Take,const FPlan& Plan,double T,bool bMirror)
+    {
+        const double Last=T-(Plan.Hold-PryorsGlass::Last);
+        if (Plan.Hold<PryorsGlass::Twice) return {Clip,Take,Last,Last,1.,bMirror};
+        const double First=Last+PryorsGlass::Again;
+        return {Clip,Take,First,Last,Ease(.06,.3,First),bMirror};
+    }
+
     void Turn(TArray<FTransform>& Pose,const FReferenceSkeleton& Ref,int32 Joint,const FQuat& By)
     {
         const FVector Pivot=Pose[Joint].GetLocation();
@@ -330,26 +495,32 @@ namespace PryorsSmash
 
     void Apply(TArray<FTransform>& Pose,const USkeletalMesh& Mesh,APryorsCharacter& Runner,double Turned)
     {
-        const auto& Smash=Runner.Smash;
+        auto& Smash=Runner.Smash;
+        const bool bArmed=Smash.Weapon!=INDEX_NONE;
         const auto* Clip=FClip::Get();
-        if (!Clip || !Active(Runner)) return;
-        const FRig& Bones=Rig(Mesh,*Clip);
+        const auto* Strikes=FStrikes::Get();
+        Smash.GripIn=0.f;
+        if (!Active(Runner) || (bArmed ? !Strikes : !Clip)) return;
+        const FRig& Bones=bArmed ? Rig(Mesh,*Strikes) : Rig(Mesh,*Clip);
         const int32 Num=Pose.Num();
         if (!Bones.bValid || Num!=Bones.Parent.Num()) return;
         auto* Body=CastChecked<UPryorsBodyMesh>(Runner.GetMesh());
         const auto& Ref=Mesh.GetRefSkeleton();
-        const double Length=Smash.End-Smash.Seen;
-        const FTake* Takes[2]={Clip->Find(Body->Throw.bHush,Smash.Model,false,Length),Clip->Find(Body->Throw.bHush,Smash.Model,true,Length)};
-        if (!Takes[0] || !Takes[1]) return;
+        const FPlan Plans[2]={Plan(Smash,Body->Throw.bHush,false),Plan(Smash,Body->Throw.bHush,true)};
+        if (!Plans[0].bValid || !Plans[1].bValid) return;
         const TArray<int32>& Keys=Bones.Key[Smash.bMirror ? 1 : 0];
-        const double Low=Ease(0.,1.,Smash.Low),T=Time(Runner,*Takes[0]);
-        const FSample High(*Takes[0],Clip->Bones.Num(),Clip->Hz,T,Smash.bMirror),Down(*Takes[1],Clip->Bones.Num(),Clip->Hz,T,Smash.bMirror);
+        const double Low=Ease(0.,1.,Smash.Low),T=Time(Runner,Plans[0]);
+        const auto Read=[&](bool bLow,int32 At)
+        {
+            if (bArmed) return BlowAt(*Strikes,*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow),Plans[bLow],T,Smash.bMirror).Track(At);
+            return FSample(*Clip->Find(Body->Throw.bHush,Smash.Model,bLow,Smash.End-Smash.Seen),Clip->Bones.Num(),Clip->Hz,T,Smash.bMirror).Track(At);
+        };
         const auto Track=[&](int32 At)
         {
-            if (Low<=0.) return High.Track(At);
-            if (Low>=1.) return Down.Track(At);
+            if (Low<=0.) return Read(false,At);
+            if (Low>=1.) return Read(true,At);
             FTransform Out;
-            Out.Blend(High.Track(At),Down.Track(At),Low);
+            Out.Blend(Read(false,At),Read(true,At),Low);
             return Out;
         };
         // Rotations are recorded as component-space changes from bind, so no bone roll is baked in.
@@ -358,11 +529,12 @@ namespace PryorsSmash
         for (int32 I=0;I<Num;++I)
             if (const int32 Key=Keys[I];Key!=INDEX_NONE)
             {
-                Solved[I]=Track(Key+1);
+                // The weapon has a track between the bones and the fingers.
+                Solved[I]=Track(Key+(bArmed && Key>=Strikes->Moving ? 2 : 1));
                 Solved[I].SetRotation((Solved[I].GetRotation()*Bones.Ref[I]).GetNormalized());
             }
 
-        const double Weight=Ease(0.,1.,Smash.Weight)*Mix(*Takes[0],T);
+        const double Weight=Ease(0.,1.,Smash.Weight)*Mix(Plans[0],T);
         TArray<FTransform,TInlineAllocator<128>> Live;
         Live.Append(Pose);
         const FQuat Facing(FVector::UpVector,FMath::DegreesToRadians(Turned));
@@ -371,7 +543,7 @@ namespace PryorsSmash
             const FTransform Hips=Track(0);
             const double Step=Smash.Step*Smash.Legs;
             // What is left between this body and the study: where its hips are, and where the glass is once it has stepped.
-            const FVector Blow=FMath::Lerp(FVector(Takes[0]->Blow),FVector(Takes[1]->Blow),Low)*FVector(Smash.bMirror ? -1. : 1.,1.,1.);
+            const FVector Blow=FMath::Lerp(Plans[0].Blow,Plans[1].Blow,Low)*FVector(Smash.bMirror ? -1. : 1.,1.,1.);
             const FVector Glass=Facing.UnrotateVector(Body->GetComponentTransform().InverseTransformPosition(Runner.UnlockAt));
             const FVector Off=Facing.UnrotateVector(Live[Bones.Hips].GetLocation())-(Solved[Bones.Hips].GetLocation()-Hips.GetLocation());
             const FVector Left=Glass+FVector(0.,Step,0.)-Blow-Off;
@@ -382,13 +554,14 @@ namespace PryorsSmash
                 const double Part=S ? Ease(0.,.6,Smash.StepIn) : Ease(.4,1.,Smash.StepIn);
                 Steps[S]=Facing.RotateVector(FVector(0.,-Step*Part,FMath::Min(1.,FMath::Abs(Step)/8.)*3.*FMath::Sin(UE_DOUBLE_PI*Part)));
             }
-            const FVector Way=(Hips.GetLocation()+Miss*Near(*Takes[0],T))*(Weight*Smash.Legs)-FVector(0.,Step*Ease(0.,1.,Smash.StepIn),0.);
+            const FVector Way=(Hips.GetLocation()+Miss*Near(Plans[0],T))*(Weight*Smash.Legs)-FVector(0.,Step*Ease(0.,1.,Smash.StepIn),0.);
             const FQuat Twist=FQuat::Slerp(FQuat::Identity,Hips.GetRotation(),Weight*Smash.Legs);
             Stand(Pose,Ref,Bones,Facing*Twist*Facing.Inverse(),Facing.RotateVector(Way),Steps,Facing.RotateVector(FVector::RightVector));
         }
         if (Weight<=0.) return;
 
-        // Mixed joint by joint from the waist up, so nothing changes length. The weapon arm is not in the clip and follows the chest.
+        // Mixed joint by joint from the waist up, so nothing changes length. With the fist, the weapon arm is not in the clip and
+        // follows the chest.
         TArray<bool,TInlineAllocator<128>> Upper;
         Upper.Init(false,Num);
         const auto Plain=[](FTransform In) { In.SetScale3D(FVector::OneVector); return In; };
@@ -402,11 +575,39 @@ namespace PryorsSmash
             if (Keys[I]!=INDEX_NONE && Keys[Parent]!=INDEX_NONE)
             {
                 const FTransform From=To;
-                To.Blend(From,Solved[I].GetRelativeTransform(Solved[Parent]),Weight);
+                FTransform Struck=Solved[I].GetRelativeTransform(Solved[Parent]);
+                // Between two blows the recorded places cut the corner of the arc. The joints keep their own distances.
+                if (bArmed) Struck.SetTranslation(From.GetTranslation());
+                To.Blend(From,Struck,Weight);
             }
             Pose[I]=To*Plain(Pose[Parent]);
             Pose[I].NormalizeRotation();
             Pose[I].SetScale3D(Scale);
+        }
+        if (bArmed)
+        {
+            // The same weapon on the other side: the game turns the model about its side axis instead of reflecting it.
+            const int32 Hand=Ref.FindBoneIndex(Smash.bMirror ? TEXT("hand_l") : TEXT("hand_r"));
+            if (Hand==INDEX_NONE || Keys[Hand]==INDEX_NONE) return;
+            const auto Grip=[&](bool bLow,double After)
+            {
+                const auto& Take=*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow);
+                const FBlow Blow{*Strikes,Take,After,After,1.,Smash.bMirror};
+                FTransform Weapon=Blow.Track(Strikes->Moving+1),Palm=Blow.Track(Keys[Hand]+1);
+                if (Smash.bMirror) Weapon.SetRotation(Weapon.GetRotation()*FQuat(0.,0.,1.,0.));
+                Palm.SetRotation((Palm.GetRotation()*Bones.Ref[Hand]).GetNormalized());
+                return Weapon.GetRelativeTransform(Palm);
+            };
+            const auto Held=[&](bool bLow)
+            {
+                const FBlow Now=BlowAt(*Strikes,*Strikes->Find(Smash.Weapon,Body->Throw.bHush,Smash.Model,bLow),Plans[bLow],T,Smash.bMirror);
+                FTransform Out;
+                Out.Blend(Grip(bLow,Now.From),Grip(bLow,Now.To),Now.Share);
+                return Out;
+            };
+            Smash.Grip.Blend(Held(false),Held(true),Low);
+            Smash.GripIn=float(Weight);
+            return;
         }
         // The weapon turns with the line of the shoulders but never leans with them, so the raised barrel stays out of the furniture.
         const auto Across=[&Bones](const auto& In)
@@ -417,5 +618,14 @@ namespace PryorsSmash
         const FQuat Yaw(FVector::UpVector,FMath::FindDeltaAngleRadians(Across(Live),Across(Pose)));
         const int32 Arm=Bones.Arm[Smash.bMirror ? 1 : 0];
         Turn(Pose,Ref,Arm,(Yaw*Live[Arm].GetRotation()*Pose[Arm].GetRotation().Inverse()).GetNormalized());
+    }
+
+    FTransform Hold(const APryorsCharacter& Runner,const FTransform& Live)
+    {
+        const auto& Smash=Runner.Smash;
+        if (Smash.Weapon==INDEX_NONE || Smash.GripIn<=0.f) return Live;
+        FTransform Out;
+        Out.Blend(Live,Smash.Grip,Smash.GripIn);
+        return Out;
     }
 }

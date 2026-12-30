@@ -55,13 +55,13 @@ public:
     UPROPERTY(Replicated) double UnlockEnd=0;
     // The handle of the piece, which the body turns to. For glass, the point of the blow.
     UPROPERTY(Replicated) FVector_NetQuantize UnlockAt=FVector::ZeroVector;
-    // Model of a glass piece, which is broken with the elbow instead (PryorsSmash.cpp).
+    // Model of a glass piece, which is broken instead, and whether the weapon does it (PryorsSmash::Armed).
     UPROPERTY(Replicated) uint8 UnlockGlass=0;
     FPryorsUnlock Unlock;
     // The Terminal at the gate device (PryorsHackGesture.cpp). Only for the player who hacks.
     FPryorsHackGesture HackGesture;
     FPryorsSmash Smash;
-    // The free arm is at the glass and the other keeps the weapon.
+    // The arms are at the glass. The weapon stays in the hand.
     bool Smashing() const { return Smash.bOwns; }
     // Server only.
     void BeginUnlock(const FVector& Handle,double Seconds,uint8 Glass=0);

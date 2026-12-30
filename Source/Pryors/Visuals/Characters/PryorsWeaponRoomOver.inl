@@ -1,8 +1,9 @@
 // Included by UPryorsBodyMesh::FinalizeBoneTransform after the gestures over the finished arms.
-// A blow at a glass and the weapon's way round the side lean the body over the arm that holds it. The weapon keeps clear by
+// A blow of the fist at a glass and the weapon's way round the side lean the body over the arm that holds it. The weapon keeps clear by
 // the fixed move PryorsWeaponRoom gives each. The limits of the next frame never see it: they start from UnderGesture.
 {
-    const double Blow=PryorsSmash::Active(*Runner) ? FMath::SmoothStep(0.,1.,double(Runner->Smash.Weight)) : 0.;
+    // A blow with the weapon already has its own way round the body.
+    const double Blow=PryorsSmash::Active(*Runner) && Runner->Smash.Weapon==INDEX_NONE ? FMath::SmoothStep(0.,1.,double(Runner->Smash.Weight)) : 0.;
     const double Round=FMath::Max(PryorsUnlock::Active(*Runner) ? FMath::Abs(Runner->Unlock.Aside.Shown) : 0.,
         PryorsHackGesture::Active(*Runner) ? FMath::Abs(Runner->HackGesture.Aside.Shown) : 0.)/27.;
     // It fades when the hands leave the weapon, and is back before the weapon shows again.

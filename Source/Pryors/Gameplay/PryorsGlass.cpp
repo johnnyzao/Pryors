@@ -15,9 +15,9 @@ namespace PryorsGlass
         return Panes.FindByPredicate([Model](const FPane& Each) { return Each.Model==Model; });
     }
 
-    FIntPoint Strike(const FPane& Pane,const FVector& At,bool bLow,bool bMirror)
+    FIntPoint Strike(const FPane& Pane,const FVector& At,bool bLow,double Side)
     {
-        // The height of the fist in each posture, moved only as far as the boards ask for.
+        // The height of the blow in each posture, moved only as far as the boards ask for.
         const double Wanted=bLow ? 82. : 111.;
         double Z=0,Away=UE_BIG_NUMBER;
         for (const FBoard& Board:Pane.Open)
@@ -27,12 +27,12 @@ namespace PryorsGlass
             Away=FMath::Abs(Here-Wanted);
             Z=Here;
         }
-        double Y=At.Y+(bMirror ? -Aside : Aside);
+        double Y=At.Y+Side;
         const double Edge=FMath::Min(10.,(Pane.Left[1]-Pane.Left[0])*.3);
         if (Pane.bTwin)
         {
-            const double Side=Y<0. ? -1. : 1.;
-            Y=Side*FMath::Clamp(Y*Side,Pane.Left[0]+Edge,Pane.Left[1]-Edge);
+            const double Door=Y<0. ? -1. : 1.;
+            Y=Door*FMath::Clamp(Y*Door,Pane.Left[0]+Edge,Pane.Left[1]-Edge);
         }
         else Y=FMath::Clamp(Y,Pane.Left[0]+Edge,Pane.Left[1]-Edge);
         if (Pane.Over>0. && !bLow) Z=Pane.X+Pane.Front-Pane.Over;
