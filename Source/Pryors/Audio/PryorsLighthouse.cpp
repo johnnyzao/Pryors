@@ -32,7 +32,9 @@ void UPryorsLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
 #if !UE_BUILD_SHIPPING
     // Every sound the device accepts, for Tests/weapon_cues.py and Tests/reload_hearing.py.
     static const bool bTrace=FParse::Param(FCommandLine::Get(),TEXT("PryorsSoundTrace"));
-    if (bTrace) UE_LOG(LogTemp,Display,TEXT("SOUND_TRACE cue=%s spatial=%d gain=%.4f"),*Path,int32(Sound.bAllowSpatialization),Sound.GetVolume());
+    if (bTrace) UE_LOG(LogTemp,Display,TEXT("SOUND_TRACE cue=%s spatial=%d gain=%.4f near=%.0f reach=%.0f"),*Path,int32(Sound.bAllowSpatialization),Sound.GetVolume(),
+        Sound.bHasAttenuationSettings && Sound.AttenuationSettings.bAttenuate ? Sound.AttenuationSettings.AttenuationShapeExtents.X : -1.,
+        Sound.bHasAttenuationSettings && Sound.AttenuationSettings.bAttenuate ? Sound.AttenuationSettings.AttenuationShapeExtents.X+Sound.AttenuationSettings.FalloffDistance : -1.);
 #endif
     // The player's own shot is left out on purpose: it never drops on a hit or a kill.
     const FString Name=Cue->GetName();

@@ -16,7 +16,9 @@ public:
     static USoundWave* GlassBreak(UWorld* World,bool bSmall);
     static void NoteLocalShot(UWorld* World);
     bool HasRecentShot(double Now) const { return Now>=LastShotTime && Now-LastShotTime<.35; }
-    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false,bool CarPanel=true);
+    static bool Play(const UObject* Owner,uint8 Surface,bool Tyre=false,bool Lamp=false,bool CarPanel=true,float Level=1.f);
+    // The player's own round against something this far away (cm). A little lower with distance, never gone.
+    static float OwnLevel(float Distance);
     static bool PlayAt(const UObject* Owner,const FVector& Point,uint8 Surface,bool Tyre=false,bool Lamp=false,bool CarPanel=true);
 private:
     UPROPERTY() TArray<TObjectPtr<USoundWave>> Samples;

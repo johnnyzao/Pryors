@@ -315,6 +315,36 @@ namespace PryorsSfx
         return Space.Get();
     }
 
+    USoundAttenuation* Fading(float Near,float Reach,bool bSquared)
+    {
+        static TMap<FIntVector,TStrongObjectPtr<USoundAttenuation>> Spaces;
+        auto& Space=Spaces.FindOrAdd(FIntVector(FMath::RoundToInt(Near),FMath::RoundToInt(Reach),bSquared));
+        if (!Space.IsValid())
+        {
+            Space.Reset(NewObject<USoundAttenuation>(GetTransientPackage(),NAME_None,RF_Transient));
+            auto& Rules=Space->Attenuation;
+            Rules=Direction()->Attenuation;
+            Rules.bAttenuate=true;
+            Rules.AttenuationShapeExtents=FVector(Near,0.f,0.f);
+            Rules.FalloffDistance=Reach-Near;
+            if (bSquared)
+            {
+                // (1-x)^2, exact in one cubic segment.
+                Rules.DistanceAlgorithm=EAttenuationDistanceModel::Custom;
+                auto& Curve=*Rules.CustomAttenuationCurve.GetRichCurve();
+                Curve.Reset();
+                for (const float X:{0.f,1.f})
+                {
+                    auto& Key=Curve.GetKey(Curve.AddKey(X,1.f-X));
+                    Key.InterpMode=RCIM_Cubic;
+                    Key.TangentMode=RCTM_User;
+                    Key.ArriveTangent=Key.LeaveTangent=2.f*X-2.f;
+                }
+            }
+        }
+        return Space.Get();
+    }
+
     USoundWave* HitConfirmation(bool bHead,bool bArmorHit,bool bArmorBreak)
     {
         static TStrongObjectPtr<USoundWave> Body,Plate,Fracture;

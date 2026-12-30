@@ -164,13 +164,16 @@ namespace
                 FPryorsArc::Emit(Emitter,Icon,Point,Reach);
             }
         }
-        float Level=Volume*FMath::Square(1.f-Distance/Reach);
+        // Smoke and gas hiss for seven seconds. Their level follows whoever walks away or comes closer.
+        const bool bHiss=FCString::Strcmp(Cue,TEXT("Mist"))==0 || FCString::Strcmp(Cue,TEXT("Kelp"))==0;
+        float Level=bHiss ? Volume : Volume*FMath::Square(1.f-Distance/Reach);
         if (P && P->BlindUntil>P->Clock())Level*=.54f;
         if (auto* S=Resource<USoundWave>(Name))
         {
             if (FParse::Param(FCommandLine::Get(),TEXT("CalderaTest")))
                 UE_LOG(LogTemp,Display,TEXT("CALDERA_AUDIO %s %s level=%.3f"),*Emitter.GetName(),*S->GetName(),Level);
-            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level,1.f,0.f,PryorsSfx::Direction());
+            return UGameplayStatics::SpawnSoundAtLocation(&Emitter,S,Point,FRotator::ZeroRotator,Level,1.f,0.f,
+                bHiss ? PryorsSfx::Fading(0.f,Reach,true) : PryorsSfx::Direction());
         }
         return nullptr;
     }

@@ -115,7 +115,13 @@ void UPryorsPanelAudio::NoteLocalShot(UWorld* World)
         Bank->LastShotTime=World->GetTimeSeconds();
 }
 
-bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool Lamp,bool CarPanel)
+float UPryorsPanelAudio::OwnLevel(float Distance)
+{
+    // Full up to 5 m, 7 dB less at 50 m.
+    return 1.f-.55f*FMath::SmoothStep(500.f,5000.f,Distance);
+}
+
+bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool Lamp,bool CarPanel,float Level)
 {
     const int32 Group=GroupFor(Surface,Tyre,Lamp,CarPanel);
     if (Group==INDEX_NONE) return false;
@@ -130,7 +136,7 @@ bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool L
     // Keep the existing spacing of vehicle contacts. Glass is immediate everywhere.
     const bool Spaced=Group==Sheet || Group==Rubber || Lamp;
     const float Delay=Spaced ? float(Bank->LastShotTime+.055-World->GetTimeSeconds()) : 0.f;
-    const float Gain=(Lamp ? .78f : MaterialSets[Group].Gain);
+    const float Gain=(Lamp ? .78f : MaterialSets[Group].Gain)*Level;
     if (Delay>0.f)
     {
         FTimerHandle Timer;
@@ -143,7 +149,7 @@ bool UPryorsPanelAudio::Play(const UObject* Owner,uint8 Surface,bool Tyre,bool L
 #if !UE_BUILD_SHIPPING
     static const bool Probe=FParse::Param(FCommandLine::Get(),TEXT("PryorsPanelProbe")) ||
         FParse::Param(FCommandLine::Get(),TEXT("PryorsMaterialsProbe"));
-    if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_PANEL_AUDIO %s"),*Wave->GetName());
+    if (Probe) UE_LOG(LogTemp,Display,TEXT("PRYORS_PANEL_AUDIO %s level=%.2f"),*Wave->GetName(),Level);
 #endif
     return true;
 }

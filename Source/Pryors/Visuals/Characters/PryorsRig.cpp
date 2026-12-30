@@ -1395,7 +1395,7 @@ void APryorsCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector
         PryorsBulletMarks::Add(GetWorld(),Point,Normal,Point-ShotOrigin(),Visual,Ammo);
     if (Surface==PryorsContact::GlassDebris) return;
     if (IsLocallyControlled() && Visual!=PryorsContact::Glass && !bLamp)
-        UPryorsPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel);
+        UPryorsPanelAudio::Play(this,Surface,bTyre,bLamp,bCarPanel,UPryorsPanelAudio::OwnLevel(float(FVector::Dist(Viewer->GetActorLocation(),Point))));
     else
         UPryorsPanelAudio::PlayAt(this,Point,Surface,bTyre,bLamp,bCarPanel);
 }

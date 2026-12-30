@@ -449,7 +449,7 @@ void APryorsHelicopter::ShowDamage(float DeltaSeconds)
         else MainRotor->SetVisibility(false);
         if (Sounds)
             if (auto* Wreck=PryorsSfx::Load(TEXT("GT_Wreck")))
-                UGameplayStatics::PlaySoundAtLocation(this,Wreck,Hub.GetLocation(),.5f,1.f,0.f,PryorsSfx::Direction());
+                UGameplayStatics::PlaySoundAtLocation(this,Wreck,Hub.GetLocation(),.5f,1.f,0.f,PryorsSfx::Fading(1500.f,15500.f,true));  // As far as the rotor.
     }
     if (Flight.TailLost && !bTailShed)
     {
@@ -468,7 +468,7 @@ void APryorsHelicopter::ShowDamage(float DeltaSeconds)
             FPryorsArc::Emit(*this,EPryorsCue::Crash,Knock.ImpactPoint,4500.f);
             if (Sounds)
                 if (auto* Crash=PryorsSfx::Load(TEXT("GT_Crash")))
-                    UGameplayStatics::PlaySoundAtLocation(this,Crash,Knock.ImpactPoint,.16f+.36f*Strength,1.f,0.f,PryorsSfx::Direction());
+                    UGameplayStatics::PlaySoundAtLocation(this,Crash,Knock.ImpactPoint,.16f+.36f*Strength,1.f,0.f,PryorsSfx::Fading(1500.f,4500.f));
             KnockQuiet=.3;
         }
         KnockSpeed=0;

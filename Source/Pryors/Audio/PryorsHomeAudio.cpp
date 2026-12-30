@@ -100,7 +100,7 @@ void FPryorsHomeAudio::Door(UWorld& World,const FVector& At,bool bOpen)
     UE_LOG(LogTemp,Display,TEXT("PRYORS_DOOR_SOUND open=%d"),bOpen);
     if (!PryorsSfx::CanPlay(&World)) return;
     if (auto* Wave=HomeWave(TEXT("Doors"),bOpen ? TEXT("Door_Open") : TEXT("Door_Close")))
-        UGameplayStatics::PlaySoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,1.f,0.f,PryorsSfx::Direction());
+        UGameplayStatics::PlaySoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,1.f,0.f,PryorsSfx::Fading(400.f,2000.f,true));
 }
 
 UAudioComponent* FPryorsHomeAudio::GarageDoor(UWorld& World,const FVector& At,bool bOpen,float TravelSeconds)
@@ -111,7 +111,7 @@ UAudioComponent* FPryorsHomeAudio::GarageDoor(UWorld& World,const FVector& At,bo
     auto* Wave=HomeWave(TEXT("GarageDoors"),Name);
     // Match the recorded end stop to the last frame and let its short tail decay.
     const float Pitch=(bOpen ? 2.06f : 2.f)/TravelSeconds;
-    return Wave ? UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,Pitch,0.f,PryorsSfx::Direction()) : nullptr;
+    return Wave ? UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,Pitch,0.f,PryorsSfx::Fading(500.f,3500.f,true)) : nullptr;
 }
 
 UAudioComponent* FPryorsHomeAudio::Gate(UWorld& World,const FVector& At,EGate Cue)
@@ -120,7 +120,7 @@ UAudioComponent* FPryorsHomeAudio::Gate(UWorld& World,const FVector& At,EGate Cu
     UE_LOG(LogTemp,Display,TEXT("PRYORS_GATE_SOUND %s"),Names[int32(Cue)]);
     if (!PryorsSfx::CanPlay(&World)) return nullptr;
     auto* Wave=HomeWave(TEXT("Gate"),Names[int32(Cue)]);
-    return Wave ? UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,1.f,0.f,PryorsSfx::Direction()) : nullptr;
+    return Wave ? UGameplayStatics::SpawnSoundAtLocation(&World,Wave,At,FRotator::ZeroRotator,.14f,1.f,0.f,PryorsSfx::Fading(600.f,6000.f,true)) : nullptr;
 }
 
 FPryorsHomeAudio::EPlace FPryorsHomeAudio::PlaceOf(const FVector& Ears)

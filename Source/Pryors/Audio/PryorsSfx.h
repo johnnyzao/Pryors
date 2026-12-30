@@ -38,6 +38,9 @@ namespace PryorsSfx
     // Direction of a sound in the world. Without it Unreal plays the sound centred, on stereo and surround alike.
     // The caller's gain carries the distance. Far also dulls the highs of shots beyond 40 m.
     USoundAttenuation* Direction(bool bFar=false);
+    // Direction plus a level that follows the camera while the sound rings: full within Near, silent at Reach (cm).
+    // Squared falls faster at first. For anything that rings long enough to walk away from. The caller's gain leaves the distance out.
+    USoundAttenuation* Fading(float Near,float Reach,bool bSquared=false);
 
     FString WavePath(const TCHAR* Name);
     USoundWave* HitConfirmation(bool bHead,bool bArmorHit=false,bool bArmorBreak=false);
