@@ -4316,6 +4316,60 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         PryorsSurrender::Apply(GetEditableComponentSpaceTransforms(),Mesh->GetRefSkeleton(),SurrenderLift);
         LastFinal=GetEditableComponentSpaceTransforms();
     }
+    // The wheel and the support grip can be over a quarter turn apart. Keep the
+    // displayed transition out of the next grip solve, just like a hand gesture.
+    if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
+    {
+        constexpr float Duration=.2f;
+        if (Runner->Ride)
+            SeatRelease=Runner->Ride->IsMotorcycle() ? 0.f : Duration;
+        else if (SeatRelease>0.f)
+        {
+            auto& Target=GetEditableComponentSpaceTransforms();
+            const auto& Seen=GetComponentSpaceTransforms();
+            const auto& Skeleton=Mesh->GetRefSkeleton();
+            const float Before=SeatRelease;
+            SeatRelease=bHolding && !Runner->bHolstered && !Runner->Utility && ShootTarget<=0.f &&
+                !bLoot && !HandGesture.Moving && Seen.Num()==Target.Num() ?
+                FMath::Max(0.f,Before-PoseDelta) : 0.f;
+            if (SeatRelease>0.f)
+            {
+                const float Step=1.f-FMath::SmoothStep(0.f,Duration,SeatRelease)/FMath::SmoothStep(0.f,Duration,Before);
+                auto* Held=HeldModel.Get();
+                const int32 Wrist=Skeleton.FindBoneIndex(Arms[MirrorWeight>.5f ? 0 : 1].End);
+                const bool Placed=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None && Target.IsValidIndex(Wrist);
+                const FTransform Offset=Placed ? Held->GetRelativeTransform().GetRelativeTransform(Target[Wrist]) : FTransform::Identity;
+                if (UnderGesture.Num()!=Target.Num())
+                {
+                    UnderGesture=Target;
+                    UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
+                }
+                // Follow the chest immediately. Interpolate each joint in its parent's
+                // frame so that elbows, twist helpers and fingers keep their lengths.
+                const TArray<FTransform> Goal=Target;
+                for (const FName CollarName : {FName(TEXT("clavicle_l")),FName(TEXT("clavicle_r"))})
+                {
+                    const int32 Collar=Skeleton.FindBoneIndex(CollarName);
+                    if (!Target.IsValidIndex(Collar)) continue;
+                    Target[Collar].SetRotation(FQuat::Slerp(Seen[Collar].GetRotation(),Goal[Collar].GetRotation(),Step));
+                    for (int32 Bone=Collar+1;Bone<Target.Num();++Bone)
+                    {
+                        if (!Skeleton.BoneIsChildOf(Bone,Collar)) continue;
+                        const int32 Parent=Skeleton.GetParentIndex(Bone);
+                        FTransform Local=Goal[Bone].GetRelativeTransform(Goal[Parent]);
+                        const FQuat From=Seen[Parent].GetRotation().Inverse()*Seen[Bone].GetRotation();
+                        Local.SetRotation(FQuat::Slerp(From,Local.GetRotation(),Step));
+                        Target[Bone]=Local*Target[Parent];
+                    }
+                }
+                if (Placed)
+                {
+                    const FTransform Moved=Offset*Target[Wrist];
+                    Held->SetRelativeLocationAndRotation(Moved.GetLocation(),Moved.GetRotation());
+                }
+            }
+        }
+    }
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && !Runner && NpcPose.bActive && !IsSimulatingPhysics())
     {
         auto& Animated=GetEditableComponentSpaceTransforms();

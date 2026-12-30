@@ -310,6 +310,7 @@ private:
     // The carrying elbow turns at most 260 cm/s around the arm, so fading the carry in or out (crouching,
     // aiming) no longer swings it out 25 cm and back in two frames.
     FBendMemory CarryElbow;
+    float SeatRelease=0.f;
     float PoseDelta=0;
     float BlendAge=0;
     float CrouchWeight=0;
