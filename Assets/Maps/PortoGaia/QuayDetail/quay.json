@@ -1,0 +1,498 @@
+{
+  "meshes": {
+    "Cellar39": {
+      "host": "Porto08_39",
+      "mesh": "/Game/Pryors/Maps/PortoGaia/Cellars/SM_Cellars39.SM_Cellars39",
+      "position": [
+        -203.16,
+        231.94,
+        17.831
+      ],
+      "yaw": 156.8666229248047,
+      "triangles": [
+        3668,
+        1220,
+        548
+      ],
+      "slots": [
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "gate": 5,
+        "hopper": 6
+      }
+    },
+    "Cellar458": {
+      "host": "Porto08_458",
+      "mesh": "/Game/Pryors/Maps/PortoGaia/Cellars/SM_Cellars458.SM_Cellars458",
+      "position": [
+        -40.306,
+        237.587,
+        22.449
+      ],
+      "yaw": -172.77293395996097,
+      "triangles": [
+        1244,
+        324,
+        132
+      ],
+      "slots": [
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "gate": 1,
+        "hopper": 2
+      }
+    },
+    "Cellar459": {
+      "host": "Porto08_459",
+      "mesh": "/Game/Pryors/Maps/PortoGaia/Cellars/SM_Cellars459.SM_Cellars459",
+      "position": [
+        -74.792,
+        231.9305,
+        19.696
+      ],
+      "yaw": -179.25283813476562,
+      "triangles": [
+        1668,
+        548,
+        236
+      ],
+      "slots": [
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "gate": 2,
+        "hopper": 3
+      }
+    },
+    "GaiaWest": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -238.0,
+        128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        1389,
+        957,
+        717
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron"
+      ],
+      "parts": {
+        "Drain": 4
+      },
+      "fittings": [
+        {
+          "kind": "Drain",
+          "x": -276.6,
+          "depth": [
+            -0.23181077799285538,
+            0.19144071683103192,
+            133.82978706130345
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -250.0,
+          "depth": [
+            -0.13600727985440253,
+            0.2071428571428484,
+            130.20142857142852
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -226.0,
+          "depth": [
+            -0.09999565974105196,
+            0.3842812449072497,
+            126.7328441930298
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -202.0,
+          "depth": [
+            -0.17379674758775768,
+            0.5283043057512344,
+            123.857631256191
+          ],
+          "residual": 0.00665
+        }
+      ]
+    },
+    "GaiaMiddle": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -124.0,
+        128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        1202,
+        678,
+        522
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "Post": 2,
+        "Pair": 1,
+        "Drain": 1
+      },
+      "fittings": [
+        {
+          "kind": "Post",
+          "x": -146.0,
+          "depth": [
+            -0.01799081707721174,
+            0.20972004069408712,
+            122.20915974323597
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Pair",
+          "x": -134.0,
+          "depth": [
+            -0.018000621079629103,
+            0.17885092014511864,
+            122.1165589130957
+          ],
+          "residual": 1e-05
+        },
+        {
+          "kind": "Drain",
+          "x": -122.0,
+          "depth": [
+            -0.01799026985402467,
+            0.14799721995831305,
+            122.02399165987488
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Post",
+          "x": -110.0,
+          "depth": [
+            0.020019599607822625,
+            0.17142857142857437,
+            122.09428571428577
+          ],
+          "residual": 0.0
+        }
+      ]
+    },
+    "GaiaEast": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -68.0,
+        128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        1216,
+        688,
+        496
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "Pair": 1,
+        "Drain": 2,
+        "Post": 1
+      },
+      "fittings": [
+        {
+          "kind": "Pair",
+          "x": -90.0,
+          "depth": [
+            0.020019599608074187,
+            0.2285714285714177,
+            122.26571428571427
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -78.0,
+          "depth": [
+            0.051485772286629906,
+            0.27185307779613765,
+            122.39555923338855
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Post",
+          "x": -66.0,
+          "depth": [
+            0.051486300844338403,
+            0.3601414379927306,
+            122.66042467990233
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -54.0,
+          "depth": [
+            0.05149374204275318,
+            0.44843031357046925,
+            122.92528659344153
+          ],
+          "residual": 0.0
+        }
+      ]
+    },
+    "RibeiraWest": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -238.0,
+        -128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        2083,
+        1139,
+        851
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "Pair": 3,
+        "Post": 1,
+        "Drain": 2
+      },
+      "fittings": [
+        {
+          "kind": "Pair",
+          "x": -274.0,
+          "depth": [
+            0.13600006563849196,
+            -0.24200652647898485,
+            -133.3260124618943
+          ],
+          "residual": 1e-05
+        },
+        {
+          "kind": "Post",
+          "x": -250.0,
+          "depth": [
+            0.13600727985443753,
+            -0.34714285714285253,
+            -129.6414285714287
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Pair",
+          "x": -238.0,
+          "depth": [
+            0.10845936992217492,
+            -0.2113907514398264,
+            -128.6262716279874
+          ],
+          "residual": 0.0188
+        },
+        {
+          "kind": "Drain",
+          "x": -226.0,
+          "depth": [
+            0.09999565974114864,
+            -0.5242812449072147,
+            -126.17284419302986
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -214.0,
+          "depth": [
+            0.09999565974110762,
+            -0.35286161223555723,
+            -125.65858437839881
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Pair",
+          "x": -202.0,
+          "depth": [
+            0.09650227939577659,
+            -0.18259808452681328,
+            -125.14091001694416
+          ],
+          "residual": 0.01744
+        }
+      ]
+    },
+    "RibeiraMiddle": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -124.0,
+        -128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        1242,
+        710,
+        482
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "Drain": 3,
+        "Pair": 1
+      },
+      "fittings": [
+        {
+          "kind": "Drain",
+          "x": -146.0,
+          "depth": [
+            0.017998521051173017,
+            -0.34972037509188425,
+            -121.64915662448759
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Drain",
+          "x": -134.0,
+          "depth": [
+            0.017998521051298993,
+            -0.3188510534795057,
+            -121.55655766122688
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Pair",
+          "x": -122.0,
+          "depth": [
+            0.01736162814469881,
+            -0.2882078057966681,
+            -121.46338488129228
+          ],
+          "residual": 0.00314
+        },
+        {
+          "kind": "Drain",
+          "x": -110.0,
+          "depth": [
+            -0.020019599608071568,
+            -0.3114285714285927,
+            -121.53428571428556
+          ],
+          "residual": 0.0
+        }
+      ]
+    },
+    "RibeiraEast": {
+      "host": "RiverGround0",
+      "mesh": "/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0",
+      "position": [
+        -68.0,
+        -128,
+        0
+      ],
+      "yaw": 0.0,
+      "triangles": [
+        1110,
+        686,
+        518
+      ],
+      "slots": [
+        "Ashlar",
+        "Granite",
+        "Iron",
+        "Timber"
+      ],
+      "parts": {
+        "Drain": 2,
+        "Pair": 1
+      },
+      "fittings": [
+        {
+          "kind": "Drain",
+          "x": -90.0,
+          "depth": [
+            -0.020019599607983676,
+            -0.3685714285713999,
+            -121.70571428571425
+          ],
+          "residual": 0.0
+        },
+        {
+          "kind": "Pair",
+          "x": -78.0,
+          "depth": [
+            -0.04968668288105604,
+            -0.41245574660591666,
+            -121.83382271335954
+          ],
+          "residual": 0.00898
+        },
+        {
+          "kind": "Drain",
+          "x": -66.0,
+          "depth": [
+            -0.05149374204255995,
+            -0.5001411150009432,
+            -122.10042769227279
+          ],
+          "residual": 0.0
+        }
+      ]
+    }
+  },
+  "geometry_sha256": "4cd9574aaa1ef01813747872e2b23521cc19f986508fe4e97049bbc883bbb720",
+  "sources": {
+    "River/terrain.json": "74ba982aa17219f401612ad09774fd6c4d725ab05b8de3cd2ec4efe45ce33d4b",
+    "River/surfaces.bin": "a1c4291fee6f0b6061648a0f2dec78912e2ec1fb87c36696c1b1ee8c347f8a1a",
+    "Cellars/lots.json": "7fbf075719bce0b6c3ebe832315bebfe3b6601f414ca027d31ee2b654340d32b",
+    "Cellars/SM_Cellars39.fbx": "43dfb8137279ef958a00502bd777e1bfad0e0c59112f8aff8b959ea824381e8a",
+    "Cellars/SM_Cellars458.fbx": "689eb10b984eeff2c302e1270a5270ba78077c3d9cb383d0b15ae152d9adf095",
+    "Cellars/SM_Cellars459.fbx": "1457fb6a43e707dda87e02707d778119429c70c72d37ac85ac11d2edf1e2c3a6"
+  }
+}
