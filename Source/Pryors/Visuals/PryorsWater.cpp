@@ -4,6 +4,8 @@
 #include "PryorsScenery.h"
 #include "Components/HierarchicalInstancedStaticMeshComponent.h"
 #include "Engine/StaticMesh.h"
+#include "Engine/StaticMeshActor.h"
+#include "Engine/Texture2D.h"
 #include "Engine/World.h"
 #include "EngineUtils.h"
 #include "GameFramework/CharacterMovementComponent.h"
@@ -91,7 +93,18 @@ void UPryorsWater::OnWorldBeginPlay(UWorld& World)
         // The beach revision adds sand and reef slots to the existing ground mesh.
         const auto* Ground=PryorsMaps::IsTwin(&World) ? FindObject<UStaticMesh>(nullptr,
             TEXT("/Game/Pryors/Art/PortoGaia/River/SM_RiverGround0.SM_RiverGround0")) : nullptr;
-        const bool bBeach=Ground && Ground->GetStaticMaterials().Num()>=4;
+        bool bBeach=Ground && Ground->GetStaticMaterials().Num()>=4;
+        for (TActorIterator<AStaticMeshActor> Bank(&World);Bank;++Bank)
+        {
+            if (!Bank->ActorHasTag(TEXT("PortoCoastRim"))) continue;
+            if (auto* Mask=LoadObject<UTexture2D>(nullptr,
+                TEXT("/Game/Pryors/Art/PortoGaia/CoastRim/T_ShoreRim.T_ShoreRim")))
+            {
+                Surface->SetTextureParameterValue(TEXT("Coast"),Mask);
+                bBeach=true;
+            }
+            break;
+        }
         Surface->SetScalarParameterValue(TEXT("Beach"),bBeach ? 1.f : 0.f);
         for (FName Name:WakeNames) Surface->SetVectorParameterValue(Name,FLinearColor::Transparent);
         Parts->SetMaterial(0,Surface);
