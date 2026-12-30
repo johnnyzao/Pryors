@@ -285,9 +285,15 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
         PryorsSfx::PurchaseCue(this);
     }
     else if (Cue==2) PryorsSfx::Menu(this,PryorsSfx::EMenu::Back);
-    else if (Cue>=3 && Cue<=11)
+    else PryorsPracticeCargo::PlaySeller(*this,At,Cue,NextSellerLine);
+}
+
+void PryorsPracticeCargo::PlaySeller(AActor& Owner,FVector At,uint8 Cue,double& NextSellerLine)
+{
+    if (Owner.GetNetMode()==NM_DedicatedServer || !FApp::CanEverRender() || !PryorsSfx::CanPlay(Owner.GetWorld())) return;
+    if (Cue>=3 && Cue<=11)
     {
-        const auto PlayAtCounter=[this,At](const TCHAR* Name,bool bSpeech)
+        const auto PlayAtCounter=[&Owner,At](const TCHAR* Name,bool bSpeech)
         {
             const FString Path=FString::Printf(TEXT("/Game/Pryors/Audio/Seller/%s.%s"),Name,Name);
             auto* Wave=LoadObject<USoundWave>(nullptr,*Path);
@@ -298,7 +304,7 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
             Rules.AttenuationShapeExtents=FVector(350,0,0);
             Rules.FalloffDistance=850.f;
             Rules.NonSpatializedRadiusStart=Rules.NonSpatializedRadiusEnd=0.f;
-            auto* Sound=NewObject<UAudioComponent>(this);
+            auto* Sound=NewObject<UAudioComponent>(&Owner);
             Sound->bAutoActivate=false;
             Sound->bAutoDestroy=true;
             Sound->SetSound(Wave);
@@ -309,7 +315,7 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
             {
                 // A quick decision can precede the end of the greeting. Fade it during the next line's lead-in.
                 static const FName VoiceTag(TEXT("SellerVoice"));
-                if (auto* Previous=FindComponentByTag<UAudioComponent>(VoiceTag))
+                if (auto* Previous=Owner.FindComponentByTag<UAudioComponent>(VoiceTag))
                 {
                     Previous->ComponentTags.Remove(VoiceTag);
                     Previous->FadeOut(.045f,0.f);
@@ -328,7 +334,7 @@ void APryorsPracticeCargo::MulticastSale_Implementation(FVector At,uint8 Cue)
         // Only repeated payouts suppress a reply. Neither a greeting nor a goodbye holds up a sale.
         const bool bSale=Cue<=5;
         const bool bCash=bSale && PlayAtCounter(TEXT("Seller_Cash"),false);
-        const double Now=GetWorld()->GetAudioTimeSeconds();
+        const double Now=Owner.GetWorld()->GetAudioTimeSeconds();
         const bool bVoice=(!bSale || Now>=NextSellerLine) && PlayAtCounter(Lines[Cue-3],true);
         if (bSale && bVoice) NextSellerLine=Now+2.5;
         if (FParse::Param(FCommandLine::Get(),TEXT("SellerAudioTest")))

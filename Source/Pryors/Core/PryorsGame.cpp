@@ -150,6 +150,7 @@ void APryorsGameState::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& Out
     DOREPLIFETIME(APryorsGameState,bCity);
     DOREPLIFETIME(APryorsGameState,bAlpha);
     DOREPLIFETIME(APryorsGameState,ArenaWinner);
+    DOREPLIFETIME(APryorsGameState,ArenaWinningCash);
     DOREPLIFETIME(APryorsGameState,bPeaceful);
     DOREPLIFETIME(APryorsGameState,bLobby);
     DOREPLIFETIME(APryorsGameState,bSealBroken);

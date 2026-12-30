@@ -1,6 +1,7 @@
 #include "PryorsSettings.h"
 #include "PryorsMinimap.h"
 #include "PryorsArena.h"
+#include "PryorsTide.h"
 #include "PryorsLegacy.h"
 #include "UObject/CoreRedirects.h"
 #include "PryorsDumpster.h"
@@ -821,6 +822,41 @@ void APryorsPlayerController::SetMapOpen(bool bOpen)
 
 bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
 {
+    if (IsLocalController() && PryorsArena::Active(GetWorld()))
+    {
+        auto* Room=GetWorld()->GetGameState<APryorsGameState>();
+        if (Room && !Room->ArenaWinner.IsEmpty())
+        {
+            if (Args.Event==IE_Released) return Super::InputKey(Args);
+            if (!HasAuthority() || Room->bArenaLeaving || Args.Event!=IE_Pressed) return true;
+            bool Yes=Args.Key==EKeys::Y;
+            if (Args.Key==EKeys::LeftMouseButton)
+            {
+                int32 W=0,H=0;
+                float X=0,Y=0;
+                GetViewportSize(W,H);
+                if (!GetMousePosition(X,Y) || W<=0 || H<=0) return true;
+                const auto Layout=PryorsTide::ArenaResult(W,H);
+                Yes=Layout.Button(true).Contains(FVector2D(X,Y));
+                if (!Yes && !Layout.Button(false).Contains(FVector2D(X,Y))) return true;
+            }
+            else if (!Yes && Args.Key!=EKeys::N) return true;
+            Room->bArenaLeaving=true;
+            if (Yes)
+            {
+                if (!GetWorld()->ServerTravel(TEXT("/Game/Pryors/Maps/FFA?listen?Profile=1?Kit")))
+                    Room->bArenaLeaving=false;
+            }
+            else
+            {
+                for (auto It=GetWorld()->GetPlayerControllerIterator();It;++It)
+                    if (auto* Guest=It->Get(); Guest && !Guest->IsLocalController())
+                        Guest->ClientTravel(TEXT("/Game/Pryors/Maps/Menu"),TRAVEL_Absolute);
+                GetWorldTimerManager().SetTimer(LeavingMatch,this,&APryorsPlayerController::LeaveMatch,.5f,false);
+            }
+            return true;
+        }
+    }
     if (IsLocalController() && bRoomOpen)
     {
         if (Args.Event==IE_Pressed || (Args.Event==IE_Repeat && Args.Key==EKeys::BackSpace)) RoomInput(Args.Key);

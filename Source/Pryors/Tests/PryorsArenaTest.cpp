@@ -1,4 +1,5 @@
 #include "PryorsArena.h"
+#include "TimerManager.h"
 #include "PryorsKeys.h"
 #include "Engine/GameViewportClient.h"
 #include "InputKeyEventArgs.h"
@@ -110,7 +111,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
             if (PC->IsInputKeyDown(Key) || P->Ride) return Check(false,TEXT("payment_repeat_leaked"));
         }
         const bool Valid=PackCash==Carried+Taken && P->ArenaBank==Banked &&
-            (PC->bHoldingLoot==Holding || (Holding && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,100000));
+            (PC->bHoldingLoot==Holding || (Holding && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,10000));
         constexpr double Timeout=SecondContact+PryorsLootReveal::ReachCycle;
         if (!Valid || Taken || Now-Since>Timeout)
             UE_LOG(LogTemp,Display,TEXT("FFA payment %s buyer=%d table=%d->%d pack=%d->%d bank=%d->%d held=%d elapsed=%.3f"),
@@ -154,6 +155,38 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         Use(false);
         return Check(!PC->FieldOpen(),TEXT("seller_confirm"));
     };
+    if (Phase==90)
+    {
+        int32 Players=0;
+        for (TActorIterator<APryorsPlayerController> It(World);It;++It)
+        {
+            auto* Body=Cast<APryorsCharacter>(It->GetPawn());
+            if (!Body || !It->FieldReady()) return;
+            if (!Check(PryorsFFAScene::IsSafe(Body->GetActorLocation()) && !Body->ArenaBank &&
+                !Body->ArenaDeaths && !Body->KOs && !It->ArenaLife.CanFight(),TEXT("fresh_player"))) return;
+            ++Players;
+        }
+        if (Players<(FParse::Param(FCommandLine::Get(),TEXT("FFAWithPeer")) ? 2 : 1)) return;
+        Check(World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty() &&
+            !PryorsFFACash::Balance(*World,0) && !PryorsFFACash::Balance(*World,1),TEXT("rematch"));
+        if (Phase<0) return;
+        Phase=-1;
+        // Exercise the other host choice after verifying the clean second round.
+        if (FParse::Param(FCommandLine::Get(),TEXT("FFAExitProbe")))
+        {
+            auto* Room=World->GetGameState<APryorsGameState>();
+            Room->ArenaWinner=TEXT("Exit probe");
+            Room->ArenaWinningCash=1000000;
+            Room->ForceNetUpdate();
+            FTimerHandle Exit;
+            World->GetTimerManager().SetTimer(Exit,FTimerDelegate::CreateWeakLambda(PC,[PC,World]()
+            {
+                PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                    EKeys::N,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+            }),1.f,false);
+        }
+        return;
+    }
     if (Phase==0)
     {
         if (FParse::Param(FCommandLine::Get(),TEXT("FFAWithPeer")))
@@ -351,7 +384,8 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==15)
     {
-        if (!AwaitPayment(1,EPaymentInput::Request,TEXT("before_death"))) return;
+        if (!AwaitPayment(1,EPaymentInput::Hold,TEXT("before_death"))) return;
+        Use(false);
         Phase=1;
         P->Charge=0;
         Game.Fall(P);
@@ -427,7 +461,7 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
     }
     else if (Phase==6)
     {
-        if (!Check(PryorsFFACash::Balance(*World,1)==300000 && Units(PC->SeizablePack(),Cash)==100000 &&
+        if (!Check(PryorsFFACash::Balance(*World,1)==390000 && Units(PC->SeizablePack(),Cash)==10000 &&
             !PC->bHoldingLoot,TEXT("stopped_payment"))) return;
     }
     else
@@ -450,7 +484,24 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         Use(false);
         BankStacks();
         Check(P->ArenaBank==1000000 && Units(PC->SeizablePack(),Cash)==75000 && !World->GetGameState<APryorsGameState>()->ArenaWinner.IsEmpty(),TEXT("winner"));
-        Phase=-1;
+        if (Phase<0) return;
+        Phase=90;
+        Next=2.;
+        FString Folder;
+        if (FParse::Value(FCommandLine::Get(),TEXT("FFAShots="),Folder))
+        {
+            FTimerHandle Capture;
+            World->GetTimerManager().SetTimer(Capture,FTimerDelegate::CreateWeakLambda(PC,[Folder]()
+            {
+                FScreenshotRequest::RequestScreenshot(Folder/TEXT("winner.png"),true,false);
+            }),.65f,false);
+        }
+        FTimerHandle Restart;
+        World->GetTimerManager().SetTimer(Restart,FTimerDelegate::CreateWeakLambda(PC,[PC,World]()
+        {
+            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                EKeys::Y,IE_Pressed,1.f,false,FPlatformTime::Cycles64()));
+        }),2.f,false);
         return;
     }
     ++Phase;

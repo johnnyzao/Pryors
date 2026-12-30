@@ -1,5 +1,6 @@
 #include "Misc/NetworkVersion.h"
 #include "PryorsArena.h"
+#include "PryorsTide.h"
 #include "PryorsFFACash.h"
 #include "PryorsAlpha.h"
 #include "PryorsText.h"
@@ -38,7 +39,7 @@ namespace
         if (!Rank) return;
 
         const FHUDPen UI{{B}};
-        const float Width=FMath::Min(W*.90f,H*1.38f);
+        const float Width=FMath::Min(W*(GS.ArenaWinner.IsEmpty() ? .90f : .61f),H*1.38f);
         const float Unit=Width/1380.f;
         const float X=W*.95f-Width;
         const float Row=62.4f*Unit,Header=47.4f*Unit,Pad=39.f*Unit;
@@ -53,7 +54,7 @@ namespace
         UI.Say(TEXT("Free for all"),TitleX,Mid-85*Unit,44.2f*Unit,Paper,Width*.18f,0,0,PryorsType::EFace::Name);
         UI.Label(FString::Printf(TEXT("#%d"),Rank),TitleX,Mid,122.2f*Unit,Paper,Width*.18f);
         UI.Label(TEXT("Your rank"),TitleX,Mid+86*Unit,20.5f*Unit,Faint,Width*.18f);
-        PryorsPrompt::Held(UI,TitleX,Top+Height-Pad-12*Unit,PryorsKeys::Name(EPryorsAction::Scores),PryorsText::Show(TEXT("Close")),true);
+        if (GS.ArenaWinner.IsEmpty()) PryorsPrompt::Held(UI,TitleX,Top+Height-Pad-12*Unit,PryorsKeys::Name(EPryorsAction::Scores),PryorsText::Show(TEXT("Close")),true);
 
         const float Start=Mid-TableHeight*.5f;
         UI.Box(Left,Start,Span,1,Paper.CopyWithNewOpacity(.39f));
@@ -136,7 +137,32 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
     {
         if (!GS.ArenaWinner.IsEmpty())
         {
-            Label(PryorsText::Show(TEXT("Winner"))+FString(TEXT("   "))+GS.ArenaWinner,Mid,H*.3f,30,Light,W*.8f,true);
+            const FHUDPen UI{{B}};
+            UI.Box(0,0,W,H,PryorsTide::Dim);
+            DrawArenaScores(B,GS,*PS,W,H);
+            const auto Layout=PryorsTide::ArenaResult(W,H);
+            const float X=Layout.X,S=Layout.Scale;
+            using Face=PryorsType::EFace;
+            UI.Say(TEXT("Winner"),X,H*.31f,24*S,PryorsInk::Bone,W*.28f,1,0,Face::Name);
+            UI.DrawLabel(GS.ArenaWinner,X,H*.39f,52*S,PryorsInk::Bone,W*.28f,1,Face::Name,0,FLinearColor::Transparent,false);
+            UI.Say(TEXT("$")+FText::AsNumber(GS.ArenaWinningCash).ToString().Replace(TEXT(","),TEXT(" ")),X,H*.47f,30*S,PryorsInk::Bone,W*.28f,1);
+            if (!PC.HasAuthority())
+            {
+                UI.SayNote(TEXT("Waiting for host"),X,Layout.Y,18*S,PryorsInk::Bone,W*.28f,1);
+                return;
+            }
+            float MX=0,MY=0;
+            const bool Mouse=PC.GetMousePosition(MX,MY);
+            const FVector2D Pointer(MX/B.Scale,MY/B.Scale);
+            const auto Box=[&](float L,float T,float A,float D,FLinearColor C,float){ UI.Box(L,T,A,D,C); };
+            const auto Text=[&](float L,float T,float Size,const FString& Value,FLinearColor C,bool)
+            {
+                UI.DrawLabel(Value,L,T,Size,C,W*.28f,1,Face::Name,0,FLinearColor::Transparent,false);
+            };
+            PryorsTide::Heading(Layout,PryorsText::Show(TEXT("Restart match?")),FString(),false,Box,Text);
+            for (bool Yes:{true,false})
+                PryorsTide::Action(Layout,Yes ? TEXT("Yes") : TEXT("No"),Yes,
+                    Mouse && Layout.Button(Yes).Contains(Pointer),Box,Text);
             return;
         }
         if (PC.SettingsOpen() || PC.FieldOpen() || P.Out()) return;
@@ -179,7 +205,7 @@ void FPryorsBlock::Draw(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayerCo
         if (Focus==PryorsArena::Walk) PryorsPrompt::Action(B,PC,PryorsFFAScene::Exit+Lift,TEXT("Enter on foot"));
         if (Focus==PryorsArena::Deposit) PryorsPrompt::Action(B,PC,PryorsFFAScene::Safe+Lift,TEXT("Deposit cash"));
         if (Focus==PryorsArena::Sell)
-            PryorsPrompt::Action(B,PC,PryorsFFAScene::Buyers[PryorsArena::BuyerAt(P)]+Lift,TEXT("Sell loot"));
+            PryorsPrompt::Action(B,PC,PryorsFFACash::Window(PryorsArena::BuyerAt(P))+FVector(0,0,126),TEXT("Sell loot"));
         if (Focus==PryorsArena::Collect)
         {
             const int32 Index=PryorsFFACash::Nearby(P);

@@ -1086,6 +1086,20 @@ void APryorsPlayerController::PlayerTick(float DeltaTime)
     }
 #endif
     Super::PlayerTick(DeltaTime);
+    if (IsLocalController() && PryorsArena::Active(GetWorld()))
+    {
+        if (auto* Room=GetWorld()->GetGameState<APryorsGameState>(); Room && !Room->ArenaWinner.IsEmpty())
+        {
+            RemoveChat();
+            if (FieldOpen()) CloseFieldInventory();
+            if (HasAuthority() && !bShowMouseCursor)
+            {
+                bShowMouseCursor=true;
+                SetInputMode(FInputModeGameAndUI().SetHideCursorDuringCapture(false));
+            }
+            return;
+        }
+    }
     if (IsLocalController())
     {
         // Let Enhanced Input process movement and jump normally. Check after dispatch
@@ -1433,7 +1447,7 @@ bool APryorsPlayerController::FieldInput(const FInputKeyEventArgs& Args,APryorsC
     {
         if (SaleStart<0)
         {
-            RequestField(Mode(EMode::Player),PryorsPortoSales::Post(Runner));
+            RequestField(Mode(EMode::Player),PryorsArena::Active(GetWorld()) ? static_cast<AActor*>(&Runner) : PryorsPortoSales::Post(Runner));
             bFenceOpen=FieldOpen();
         }
         return true;

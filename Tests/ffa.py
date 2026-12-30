@@ -31,7 +31,7 @@ def start(role, place, *options):
               '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', f'-FFAShots={out}']
     scene = [place] if args.executable else [str(args.project.resolve()), place, '-game']
     cmd = [str(exe), *scene, '-unattended',
-           '-NoPryorsBooking', *(render if args.scores else ['-NullRHI']), '-NoSound', '-NoLiveCoding', '-nosplash',
+           '-NoPryorsBooking', *(render if args.scores else ['-NullRHI']), *(['-AudioMixer','-SellerAudioTest'] if args.scores else ['-NoSound']), '-NoLiveCoding', '-nosplash',
            '-nop4', '-NoSteam', '-NoAnalytics', '-NoCrashDialog', '-multiprocess',
            '-NoAssetRegistryCacheWrite', '-forcelogflush', '-ExecCmds=t.MaxFPS 35',
            f'-ModelContextProtocolPort={args.port+10+len(jobs)}', f'-abslog={log}',
@@ -43,7 +43,7 @@ def start(role, place, *options):
 
 
 def wait(log, token):
-    deadline = time.monotonic() + 180
+    deadline = time.monotonic() + 360
     while time.monotonic() < deadline:
         for proc, path in jobs:
             lines = path.read_text(errors='replace') if path.exists() else ''
@@ -61,13 +61,15 @@ def wait(log, token):
 
 try:
     host = start('host', '/Game/Pryors/Maps/FFA?listen?Profile=1?Kit?PryorsName=HostFFA',
-                 f'-port={args.port}', '-FFAProbe', *([] if args.solo else ['-FFAWithPeer']))
+                 f'-port={args.port}', '-FFAProbe', '-FFAExitProbe', *([] if args.solo else ['-FFAWithPeer']))
     if not args.solo:
         wait(host, 'PRYORS_ALPHA kit player=')
         guest = start('guest', f'127.0.0.1:{args.port}?PryorsName=GuestFFA',
                       *(['-FFAScores'] if args.scores else []))
         wait(guest, 'Welcomed by server')
-    result = wait(host, 'PRYORS_FFA_TEST winner PASS')
+    result = wait(host, 'PRYORS_FFA_TEST rematch PASS')
+    for log in ([host] if args.solo else [host, guest]):
+        wait(log, 'Bringing World /Game/Pryors/Maps/Menu')
     for line in result.splitlines():
         if 'PRYORS_FFA' in line:
             print(line)
@@ -79,7 +81,7 @@ try:
         for line in wait(guest, 'FFA_SCORES PASS').splitlines():
             if 'FFA_SCORES' in line:
                 print(line)
-        for name in ('safe', 'scores', 'released', 'map'):
+        for name in ('safe', 'scores', 'released', 'map', 'winner', 'guest-result'):
             assert (out / f'{name}.png').stat().st_size > 0, name
 finally:
     for proc, _ in reversed(jobs):

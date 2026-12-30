@@ -54,6 +54,13 @@ namespace
     constexpr uint8 StartRifle=4, StartPistol=1;
     constexpr uint8 Mode(EMode Value) { return static_cast<uint8>(Value); }
 
+    void ArenaReply(APryorsFFACash& Desk,int32 Event)
+    {
+        uint8& Cue=Desk.NextReply[Event];
+        Desk.Seller(Cue);
+        Cue=3+3*Event+(Cue+1)%3;
+    }
+
     FVector SellerWindow(const APryorsPracticeCargo& Post)
     {
         if (Post.IsA<APryorsPortoSale>()) return Post.GetActorLocation()+FVector(0,0,127);
@@ -847,6 +854,7 @@ void APryorsPlayerController::ServerFence_Implementation(int32 Request,const TAr
     {
         if (!ArenaLife.CanFight() || Runner->Out() ||
             !PryorsFFACash::Credit(*GetWorld(),PryorsArena::BuyerAt(*Runner),Quote)) return;
+        if (auto* Desk=PryorsFFACash::Desk(*GetWorld(),PryorsArena::BuyerAt(*Runner))) ArenaReply(*Desk,0);
         // The quote above validated every ID and quantity against this pack.
         for (auto& Item:FieldPack)
         {
@@ -986,7 +994,8 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     FieldAuthorityRequest=Request;
     if (!Wanted && FieldAuthorityMode==Mode(EMode::Player))
     {
-        if (auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get()))
+        if (auto* Desk=Cast<APryorsFFACash>(FieldTarget.Get())) ArenaReply(*Desk,2);
+        else if (auto* Post=Cast<APryorsPracticeCargo>(FieldTarget.Get()))
         {
             static uint8 NextLeave=9;
             Post->MulticastSale(SellerWindow(*Post),NextLeave);
@@ -1036,7 +1045,14 @@ void APryorsPlayerController::ServerFieldAccess_Implementation(int32 Request,uin
     }
     else if (Wanted==Mode(EMode::Player))
     {
-        if (auto* Post=Cast<APryorsPracticeCargo>(Target))
+        if (Target==Runner && PryorsArena::Active(GetWorld()))
+        {
+            auto* Desk=FencePoint(*Runner)==PryorsArena::BuyerPriceList ? PryorsFFACash::Desk(*GetWorld(),PryorsArena::BuyerAt(*Runner)) : nullptr;
+            if (!Desk) { ClientFieldAccess(Request,0); return; }
+            FieldTarget=Desk;
+            ArenaReply(*Desk,1);
+        }
+        else if (auto* Post=Cast<APryorsPracticeCargo>(Target))
         {
             if (FencePoint(*Runner)==INDEX_NONE || SaleStart>=0 ||
                 (PryorsMaps::IsTwin(GetWorld()) && Post!=PryorsPortoSales::Post(*Runner)))
@@ -2008,10 +2024,16 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
         FieldPack.RemoveAll([ItemId](const FPryorsFieldItem& Stack){return Stack.Id==ItemId;});
         for (int32& Key:FieldShortcuts) if (Key==ItemId) Key=0;
         Runner->ArenaBank+=Item.Count;
+        if (auto* Scores=Runner->GetPlayerState<APryorsPlayerState>())
+        {
+            Scores->ArenaDeposited=Runner->ArenaBank;
+            Scores->ForceNetUpdate();
+        }
         Runner->ForceNetUpdate();
         ForceNetUpdate();
         if (Runner->ArenaBank>=1000000)
         {
+            Room->ArenaWinningCash=Runner->ArenaBank;
             Room->ArenaWinner=PlayerState ? PlayerState->GetPlayerName() : FString();
             if (Room->ArenaWinner.IsEmpty()) Room->ArenaWinner=TEXT("FFA");
             Room->bPeaceful=true;

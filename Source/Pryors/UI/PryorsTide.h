@@ -46,6 +46,11 @@ namespace PryorsTide
         }
     };
 
+    inline FLayout ArenaResult(float W,float H)
+    {
+        return {W*.175f,H*.60f,FMath::Min(W/1280.f,H/720.f)};
+    }
+
     inline FLayout Centered(float Width,float Height)
     {
         return {Width*.5f,Height*.5f,FMath::Min(Width/1280.f,Height/720.f)};
@@ -57,7 +62,6 @@ namespace PryorsTide
     {
         const float X=Layout.X,S=Layout.Scale;
         const float Y=Layout.Y+17.f*S*(1.f-Layout.Entry);
-        const auto Ink=FLinearColor::White.CopyWithNewOpacity(Layout.Entry);
         Text(X,Y-25*S,24*S,Title,FLinearColor::White,true);
         if (Subject.IsEmpty()) return;
         Text(X,Y+3*S,21*S,Subject,FLinearColor::White,false);
@@ -84,7 +88,7 @@ namespace PryorsTide
         }
         const auto Fill=bHot ? FLinearColor::White : bConfirm ? PryorsInk::Bone : PryorsInk::Ink.CopyWithNewOpacity(.68f);
         Box(B.X,B.Y,B.W,B.H,Fill,3.f*Layout.Scale);
-        const auto Ink=bConfirm || bHot ? PryorsInk::Ink : PryorsInk::Bone;
+        const auto ButtonTextColour=bConfirm || bHot ? PryorsInk::Ink : PryorsInk::Bone;
         const float S=Layout.Scale,Mid=B.Y+B.H*.5f;
         FString Key,Verb;
         if (PryorsText::Show(Label).Split(TEXT("  "),&Key,&Verb) && Key.Len()<=5)
@@ -92,11 +96,11 @@ namespace PryorsTide
             Verb.TrimStartInline();
             const float KeyWidth=(Key.Len()==1 ? 21.f : Key.Len()*7.f+10.f)*S;
             const float L=B.X+9*S;
-            Box(L,Mid-11*S,KeyWidth,22*S,Ink,3*S);
+            Box(L,Mid-11*S,KeyWidth,22*S,ButtonTextColour,3*S);
             Box(L+1.5f*S,Mid-9.5f*S,KeyWidth-3*S,19*S,bConfirm || bHot ? Fill : PryorsInk::Ink,2*S);
-            Text(L+KeyWidth*.5f,Mid,14*S,Key,Ink,false);
-            Text(B.X+(B.W+KeyWidth+4*S)*.5f,Mid,16*S,Verb,Ink,false);
+            Text(L+KeyWidth*.5f,Mid,14*S,Key,ButtonTextColour,false);
+            Text(B.X+(B.W+KeyWidth+4*S)*.5f,Mid,16*S,Verb,ButtonTextColour,false);
         }
-        else Text(B.X+B.W*.5f,Mid,17*S,Label,Ink,false);
+        else Text(B.X+B.W*.5f,Mid,17*S,Label,ButtonTextColour,false);
     }
 }

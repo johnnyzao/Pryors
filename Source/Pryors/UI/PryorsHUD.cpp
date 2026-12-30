@@ -408,6 +408,11 @@ void APryorsHUD::DrawHUD()
     const FLinearColor ReticleShadow(.008f,.016f,.038f,.85f),ReticleLight(.94f,.96f,1);
     const FHUDText Board{{*this,*Canvas,Scale},MapIcons.Get()};
     const double Now=P->Clock();
+    if (Menu && GS->Block && !GS->ArenaWinner.IsEmpty() && PryorsArena::Active(World))
+    {
+        GS->Block->Draw(Board,*Menu,*P,*GS,Width,Height);
+        return;
+    }
     if (Menu && GS->Block && GS->Block->Shop.Open())
     {
         if (GS->Block->Shop.View==FPryorsBlockShop::EView::Showroom) PryorsTurntable::Draw(Board,*Menu,GS->Block->Shop);

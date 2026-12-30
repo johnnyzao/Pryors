@@ -25,6 +25,12 @@ namespace
             const auto* GS=World->GetGameState<APryorsGameState>();
             if (!Pawn || !GS || !PC->IsLocalController() || !PC->FieldReady()) return;
             if (World->GetNetMode()!=NM_Client || !World->GetGameViewport() || Folder.IsEmpty()) return;
+            static bool ResultCaptured=false;
+            if (!ResultCaptured && !GS->ArenaWinner.IsEmpty() && GS->ArenaWinningCash>=1000000)
+            {
+                FScreenshotRequest::RequestScreenshot(Folder/TEXT("guest-result.png"),true,false);
+                ResultCaptured=true;
+            }
             static int32 Step=0;
             static double Due=0.;
             if (Step>=7 || FPlatformTime::Seconds()<Due) return;

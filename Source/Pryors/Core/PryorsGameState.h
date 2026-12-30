@@ -55,6 +55,8 @@ public:
     UPROPERTY(Replicated) bool bAlpha = false;
     // The lobby: nobody shoots, throws or gets hurt. Set once by the server.
     UPROPERTY(Replicated) FString ArenaWinner;
+    UPROPERTY(Replicated) int32 ArenaWinningCash=0;
+    bool bArenaLeaving=false;
     UPROPERTY(Replicated) bool bPeaceful = false;
     UPROPERTY(Replicated) bool bLobby = false;
     UPROPERTY(Replicated) bool bSealBroken = false;

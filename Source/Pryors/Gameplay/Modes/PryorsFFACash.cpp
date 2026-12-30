@@ -1,5 +1,7 @@
 #include "PryorsFFACash.h"
 #include "PryorsArena.h"
+#include "PryorsAlpha.h"
+#include "PryorsPracticeCargo.h"
 #include "PryorsCashRules.h"
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
@@ -107,11 +109,29 @@ int32 PryorsFFACash::Balance(const UWorld& World,int32 Buyer)
     return Table ? Table->Balance() : 0;
 }
 
+FVector PryorsFFACash::Window(int32 Buyer)
+{
+    return PryorsFFAScene::Buyers[Buyer]+PryorsAlpha::CounterOffset+FVector(0,0,127);
+}
+
+void APryorsFFACash::Seller_Implementation(uint8 Cue)
+{
+    for (int32 I=0;I<Buyers;++I)
+        if (GetActorLocation().Equals(PryorsFFACash::Point(I)))
+            PryorsPracticeCargo::PlaySeller(*this,PryorsFFACash::Window(I),Cue,NextSellerLine);
+}
+
+APryorsFFACash* PryorsFFACash::Desk(UWorld& World,int32 Buyer)
+{
+    if (!PryorsArena::Active(&World) || World.GetNetMode()==NM_Client || Buyer<0 || Buyer>=Buyers) return nullptr;
+    if (auto* Table=FindPayment(World,Buyer)) return Table;
+    return World.SpawnActor<APryorsFFACash>(Point(Buyer),FRotator(0,180,0));
+}
+
 bool PryorsFFACash::Credit(UWorld& World,int32 Buyer,int32 Amount)
 {
     if (!PryorsArena::Active(&World) || World.GetNetMode()==NM_Client || Buyer<0 || Buyer>=Buyers || Amount<=0) return false;
-    auto* Table=FindPayment(World,Buyer);
-    if (!Table) Table=World.SpawnActor<APryorsFFACash>(Point(Buyer),FRotator(0,180,0));
+    auto* Table=Desk(World,Buyer);
     if (!Table || Table->Balance()>MAX_int32-Amount) return false;
     Table->SetBalance(Table->Balance()+Amount);
     return true;
@@ -139,7 +159,7 @@ bool PryorsFFACash::Take(APryorsPlayerController& PC,APryorsCharacter& Runner)
         !Runner.GetCharacterMovement()->IsMovingOnGround()) return true;
     auto* Table=FindPayment(*PC.GetWorld(),Buyer);
     if (!Table) return false;
-    const int32 Amount=RoomForCash(PC,FMath::Min(Table->Balance(),100000));
+    const int32 Amount=RoomForCash(PC,PryorsCashRules::Take(Table->Balance()));
     if (!Amount)
     {
         PC.CityNotice(TEXT("No room for cash"),true);
@@ -150,7 +170,7 @@ bool PryorsFFACash::Take(APryorsPlayerController& PC,APryorsCharacter& Runner)
     {
         auto* Hand=Cast<APryorsCharacter>(PC.GetPawn());
         auto* Payment=Hand && PC.ArenaLife.CanFight() && Nearby(*Hand)==Buyer ? FindPayment(*PC.GetWorld(),Buyer) : nullptr;
-        const int32 Taken=Payment ? RoomForCash(PC,FMath::Min(Payment->Balance(),100000)) : 0;
+        const int32 Taken=Payment ? RoomForCash(PC,PryorsCashRules::Take(Payment->Balance())) : 0;
         if (!Taken || !PC.GrantFieldCash(Taken)) return false;
         Payment->SetBalance(Payment->Balance()-Taken);
         return true;

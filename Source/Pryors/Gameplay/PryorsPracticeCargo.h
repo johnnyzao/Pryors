@@ -42,6 +42,7 @@ private:
 
 namespace PryorsPracticeCargo
 {
+    void PlaySeller(AActor& Owner,FVector At,uint8 Cue,double& NextSellerLine);
     inline const FVector SourcePoint(-7390,2260,0);
     inline const FVector BuyerPoint(-2070,-2316,0);
     inline const FVector SecondPoint(-1962,-2424,0);
