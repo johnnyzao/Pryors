@@ -61,7 +61,7 @@ Loudest 100 ms after the game compressor. The table is in [PryorsWeaponBank.inl]
 
 ## What the others hear
 
-Mono takes at the weapon's owner, never the stereo ones. Shots reach 150 m, or 75 m with a silencer, and reloads 20 m, with the levels and curves the game already had. Others hear the standard reload, so the round count stays private. The empty click, the last round, the cases and the AWX bolt between shots are heard only by the owner.
+Mono takes at the weapon's owner, never the stereo ones. Shots reach 150 m, or 75 m with a silencer (135 m on a Masterwork that brings one), and reloads 20 m, with the levels and curves the game already had. Others hear the standard reload, so the round count stays private. The empty click, the last round, the cases and the AWX bolt between shots are heard only by the owner.
 
 ## A new weapon
 

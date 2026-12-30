@@ -36,6 +36,8 @@ namespace PryorsSupportGrip
     inline constexpr int32 Drum=WeaponDesigns::Count, DrumHandle=Drum+1, Shell=Drum+2, Mag=Drum+3, Handle=Drum+4;
     // The same knob between shots, with the weapon on the right shoulder and on the left.
     inline constexpr int32 KnobRight=Drum+5, KnobLeft=Drum+6, LockerBar=Drum+7;
+    // The GR-12's straight magazine of twelve. Weapon is then PryorsDrum::Box where the magazine is.
+    inline constexpr int32 Box=Drum+8;
     inline constexpr bool HasHandguard(int32 Design) { return Design>=0 && Design<WeaponDesigns::Count && !WeaponDesigns::IsPistol(Design); }
     // Closes the left hand round the handguard of Design held at Weapon (component space) on any body.
     // bRight closes the right hand instead, for a weapon held on the left shoulder. Weight 0..1. False when the design has no handguard grip.

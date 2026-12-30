@@ -1,4 +1,5 @@
 #include "PryorsMuzzle.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
 #include "PryorsAccessories.h"
@@ -58,9 +59,12 @@ namespace
     }
 
     // These three bodies include a suppressor even with an empty accessory row.
-    constexpr float MuzzlePower(int32 Design,uint8 Kit)
+    float MuzzlePower(int32 Design,uint8 Kit,const UStaticMesh* Body)
     {
         if (PryorsAccessories::Pick(Kit,2)==3) return .25f;
+        // A level model has its silencer only on the Masterwork.
+        if (const int32 Level=PryorsWeaponLevels::LevelOf(Design,Body); Level!=INDEX_NONE)
+            return PryorsWeaponLevels::Silenced(Design,Level) ? .40f : 1.f;
         return Design==1 || Design==5 || Design==7 ? .40f : 1.f;
     }
 
@@ -326,17 +330,17 @@ bool PryorsMuzzle::VisibleBore(const UStaticMeshComponent& Gun,int32 Design)
     return false;
 }
 
-float PryorsMuzzle::LightScale(int32 Design,uint8 Kit)
+float PryorsMuzzle::LightScale(int32 Design,uint8 Kit,const UStaticMesh* Body)
 {
     if (Design<0 || Design>=WeaponDesigns::Count) return 0.f;
-    return Recipe(Design).Light*FMath::Square(MuzzlePower(Design,Kit));
+    return Recipe(Design).Light*FMath::Square(MuzzlePower(Design,Kit,Body));
 }
 
 bool PryorsMuzzle::Emit(AActor* Owner,UStaticMeshComponent* Gun,int32 Design,FVector Origin,FVector Direction,uint8 Kit)
 {
     if (!Owner || !Gun || Design<0 || Design>=WeaponDesigns::Count) return false;
     const FRecipe& Spec=Recipe(Design);
-    const float Power=MuzzlePower(Design,Kit);
+    const float Power=MuzzlePower(Design,Kit,Gun->GetStaticMesh());
     const bool Suppressed=Power<1.f;
     const bool Ports=Spec.Shape==EShape::Ports && !Suppressed;
     const bool Wide=Spec.Shape==EShape::Afterburn;

@@ -584,7 +584,7 @@ void APryorsCharacter::UpdateState(float Dt)
     {
         const bool bLit=Now-RemoteAt<.07;
         if (bLit && !Utility) Flash->SetWorldLocation(MuzzlePoint());
-        Flash->SetIntensity(bLit && !Utility ? 11.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit()) : 0.f);
+        Flash->SetIntensity(bLit && !Utility ? 11.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit(),OuterProp->GetStaticMesh()) : 0.f);
     }
     const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
     const FVector Local=GetActorTransform().InverseTransformVectorNoScale(Reaction);

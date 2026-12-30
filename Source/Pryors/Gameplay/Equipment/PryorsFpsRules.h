@@ -160,6 +160,8 @@ namespace PryorsFps
         }
         return P;
     }
+    // Share of the sideways deviation left from Enhanced on.
+    inline constexpr double LateralControl[]={.92,1.,1.,1.,.90,1.,1.,.90,1.,1.,.88,.88,.92};
     inline constexpr double AimMultiplier(int32 Design,int32 Level)
     {
         constexpr double Reductions[]={.10,.15,.12,.12,.10,.15,.10,.15,.12,.15,0.,.10,0.};
@@ -252,8 +254,7 @@ namespace PryorsFps
         X+=Distance*FMath::Cos(Angle);
         Y+=Distance*FMath::Sin(Angle);
         // Horizontal control narrows lateral shot deviation without moving the camera.
-        constexpr double Lateral[]={.92,1.,1.,1.,.90,1.,1.,.90,1.,1.,.88,.88,.92};
-        if (Level>=1 && Index>=0 && Index<int32(UE_ARRAY_COUNT(Lateral))) X*=Lateral[Index];
+        if (Level>=1 && Index>=0 && Index<int32(UE_ARRAY_COUNT(LateralControl))) X*=LateralControl[Index];
         if (X==0. && Y==0.) return View.Vector();
         return View.RotateVector(FVector(1,X,Y).GetSafeNormal());
     }

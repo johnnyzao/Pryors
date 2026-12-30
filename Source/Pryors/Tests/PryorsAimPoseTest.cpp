@@ -293,7 +293,7 @@ struct FPryorsAimPoseTest
             if (Stage==EStage::Warmup && (Wall-At<1.2 || R.Aim<.99f || R.EquipUntil>Now)) return;
             if (R.DesignIndex()!=Model || R.bHolstered || R.Aim<.99f || Ammo!=R.Capacity() ||
                 !R.OuterProp || !PryorsMuzzle::VisibleBore(*R.OuterProp,Model) || !R.Models.IsValidIndex(Model) ||
-                !R.Models[Model] || R.OuterProp->GetStaticMesh()!=R.Models[Model].Get() ||
+                !R.Models[Model] || (R.OuterProp->GetStaticMesh()!=R.Models[Model].Get() && !R.LevelModels.Contains(R.OuterProp->GetStaticMesh())) ||
                 Equipped!=(Window%2!=0)) return Finish(TEXT("held_weapon"));
             const FVector Camera=PC.PlayerCameraManager->GetCameraLocation();
             if (Window==0 && Stage==EStage::Warmup)

@@ -10,7 +10,7 @@
 ## Sounds in the world
 
 - Every sound with a place in the world passes `PryorsSfx::Direction()` as its attenuation. Without one Unreal plays it centred, with no direction on stereo or surround.
-- Another player's shot is heard up to 150 m, or 75 m with a silencer (`PryorsWeaponAudio::ShotReach`). The visual sound option uses the same reach.
+- Another player's shot is heard up to 150 m, or 75 m with a silencer (`PryorsWeaponAudio::ShotReach`). The silencer of a Masterwork is lighter, 135 m, chosen by the player on 29 December 2026 (`PryorsWeaponLevels::SilencerReach`, TestZone only). The weapons that have one are in `PryorsWeaponLevels.h`. The visual sound option uses the same reach.
 - Crouched footsteps are heard only by the player who makes them, and the visual sound option does not show them to others (asked by the player on 25 December 2026). Walking reaches 12 m and running 18 m (`FPryorsFootAudio::Reach`).
 - Sounds built in code from raw samples, like the car doors, hood and boot, also pass `PryorsSfx::Route`. Without it they ignore the category volumes in Settings.
 - Output follows the speaker layout set in Windows: stereo, 5.1 or 7.1. The game has no layout option of its own.

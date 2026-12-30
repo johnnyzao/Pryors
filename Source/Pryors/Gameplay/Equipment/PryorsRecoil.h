@@ -7,6 +7,8 @@ namespace PryorsFps
 {
     // Degrees after each shot at full climb, in Weapon design order.
     inline constexpr double Climb[]={.20,.35,1.10,2.20,.40,.18,1.45,.20,.70,.70,.18,.20,.40};
+    // Share of the climb left from Enhanced on.
+    inline constexpr double ClimbControl[]={.88,.90,.88,.88,.84,.88,.90,.86,.85,.88,.85,.88,.90};
 
     // The R-38 trial shares the Desert Hawk progression, with its own shot history.
     inline constexpr int HawkDesign=8, R38Design=9;
@@ -53,8 +55,7 @@ namespace PryorsFps
             // Slow actions always reset before the next shot, so use their isolated impulse.
             const double Ramp=HeavyPistol ? HawkClimb(Shots) : Interval>.20 ? 1. : .40+.12*std::max(0,Shots-3);
             const double Scale=(Aiming ? 1. : 1.25)*(Crouched ? .8 : 1.);
-            constexpr double Control[]={.88,.90,.88,.88,.84,.88,.90,.86,.85,.88,.85,.88,.90};
-            const double Upgrade=Level>=1 ? Control[Design] : 1.;
+            const double Upgrade=Level>=1 ? ClimbControl[Design] : 1.;
             const double Rise=std::clamp(84.-Pitch,0.,Climb[Design]*Ramp*Scale*Upgrade);
             Remaining+=Rise;
             return Rise;

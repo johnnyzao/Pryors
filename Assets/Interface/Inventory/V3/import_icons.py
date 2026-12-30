@@ -36,7 +36,8 @@ for entry, task in zip(entries, tasks):
     assert isinstance(tex, ue.Texture2D), target
     assert (tex.blueprint_get_size_x(), tex.blueprint_get_size_y()) == (entry['width'], entry['height']), target
     # Cash is 512 wide and drawn at about 45, so it keeps its mipmaps. The game no longer draws 50k.
-    cash = target.endswith(('T_Cash_5k', 'T_Cash_10k', 'T_Cash_25k'))
+    # The level strokes are 128 wide and drawn at 36.
+    cash = target.endswith(('T_Cash_5k', 'T_Cash_10k', 'T_Cash_25k')) or '/T_Level_' in target
     settings = dict(compression_settings=ue.TextureCompressionSettings.TC_EDITOR_ICON,
                     lod_group=ue.TextureGroup.TEXTUREGROUP_UI, mip_gen_settings=ue.TextureMipGenSettings.TMGS_SIMPLE_AVERAGE if cash else ue.TextureMipGenSettings.TMGS_NO_MIPMAPS,
                     never_stream=True, srgb=True)

@@ -1258,5 +1258,47 @@
     "file": "Textures/T_Weapon_G200_5.png",
     "width": 512,
     "height": 256
+  },
+  {
+    "item": "VX-9 L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_VX9_L0",
+    "file": "Textures/T_Hotbar_VX9_L0.png",
+    "width": 512,
+    "height": 234,
+    "framed": true
+  },
+  {
+    "item": "VX-9 L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_VX9_L1",
+    "file": "Textures/T_Hotbar_VX9_L1.png",
+    "width": 512,
+    "height": 234,
+    "framed": true
+  },
+  {
+    "item": "VX-9 L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_VX9_L2",
+    "file": "Textures/T_Hotbar_VX9_L2.png",
+    "width": 512,
+    "height": 234,
+    "framed": true
+  },
+  {
+    "target": "Art/HUD/Inventory/Weapons/Levels/T_Level_1",
+    "file": "Textures/T_Level_1.png",
+    "width": 128,
+    "height": 128
+  },
+  {
+    "target": "Art/HUD/Inventory/Weapons/Levels/T_Level_2",
+    "file": "Textures/T_Level_2.png",
+    "width": 128,
+    "height": 128
+  },
+  {
+    "target": "Art/HUD/Inventory/Weapons/Levels/T_Level_3",
+    "file": "Textures/T_Level_3.png",
+    "width": 128,
+    "height": 128
   }
 ]

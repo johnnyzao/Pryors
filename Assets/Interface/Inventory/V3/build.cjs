@@ -40,6 +40,13 @@ for(const [item,r] of Object.entries(grades)){
   for(const rank of [1,3,4,5])if(rank===r||fs.existsSync('Textures/T_Weapon_'+id+'_'+rank+'.png'))
     add(item,inventory+'/Weapons/V3Adaptive/T_Weapon_'+id+'_'+rank,rank)
 }
+// Weapons with parts for each level, with the height of their frame. One frame and one scale, so the weapon keeps its
+// size from level to level. The cutouts are the file of the weapon with _L0, _L1 and _L2.
+const levels={'VX-9':234}
+for(const item of Object.keys(levels))for(const n of [0,1,2]){
+  guns[item+' L'+n]=guns[item]+'_L'+n
+  add(item+' L'+n,'Art/HUD/Hotbar/V3Adaptive/T_Hotbar_'+item.replace(/[ -]/g,'')+'_L'+n)
+}
 const palette=[
   ['101418','323d48','7a8b9c','c3d2df'],
   ['0b160b','255717','57d12e','67f835'],
@@ -52,10 +59,11 @@ async function render({item,target,rank},icon){
   const card=rank!==null,wide=target.includes('/Weapons/')
   const large=target.endsWith('T_Supply_RepairKit_Card')||target.endsWith('T_Supply_ArmorPlate_Card')||target.includes('/Cash/')
   const dimensions=await sharp(icon).metadata()
-  const cutout=target.includes('/Hotbar/')
+  const cutout=target.includes('/Hotbar/'),framed=/ L\d$/.test(item)
   const width=wide||large||cutout?512:256
-  const height=cutout?Math.round(512*dimensions.height/dimensions.width):large?512:256
-  const image=await sharp(icon).resize(width,height,{fit:'contain',background:'#00000000'}).png().toBuffer()
+  const height=framed?levels[item.slice(0,-3)]:cutout?Math.round(512*dimensions.height/dimensions.width):large?512:256
+  if(framed)assert(dimensions.width<=512&&dimensions.height<=height,item+' needs a frame of '+dimensions.height)
+  const image=await sharp(icon).resize(width,height,{fit:'contain',background:'#00000000',withoutEnlargement:framed}).png().toBuffer()
   const file='Textures/'+target.split('/').pop()+'.png'
   if(!card)fs.writeFileSync(file,image)
   else{
@@ -63,7 +71,15 @@ async function render({item,target,rank},icon){
     const svg=`<svg width="${width}" height="${height}" xmlns="http://www.w3.org/2000/svg"><defs><linearGradient id="g" x2="0" y2="1"><stop stop-color="#${top}"/><stop offset="60%" stop-color="#${mid}"/><stop offset="100%" stop-color="#${low}"/></linearGradient></defs><rect width="100%" height="${height}" fill="url(#g)"/><rect width="100%" y="${height-3}" height="3" fill="#${edge}"/></svg>`
     await sharp(Buffer.from(svg)).composite([{input:image}]).png().toFile(file)
   }
-  return {item,target,file,width,height}
+  return {item,target,file,width,height,...framed&&{framed}}
+}
+// Level of a weapon: one, two or three dry strokes, 27 units wide in a square of 36.
+const strokes=['M3.6 1.2C4.8 1 5.6 1.4 5.5 2.6L4.6 14.6C4.5 16 2.4 16.4 2.3 15Z','M10 .8C11.4 .5 12 1.2 11.8 2.4L10.7 15C10.5 16.6 8.7 16.4 8.7 15Z','M16.4 1.4C17.6 .8 18.6 1.6 18.3 2.8L16.8 14.4C16.6 16 14.6 16.2 14.7 14.7Z']
+async function level(n){
+  const target=inventory+'/Weapons/Levels/T_Level_'+n,file='Textures/T_Level_'+n+'.png'
+  const shapes=(extra)=>`<g ${extra} transform="scale(3.5556) translate(4.35 4.35) scale(1.3)">${strokes.slice(0,n).map(d=>`<path d="${d}"/>`).join('')}</g>`
+  await sharp(Buffer.from(`<svg width="128" height="128" xmlns="http://www.w3.org/2000/svg"><defs><filter id="b" filterUnits="userSpaceOnUse" x="-10" y="-10" width="50" height="50"><feGaussianBlur stdDeviation="1.5"/></filter></defs>${shapes('filter="url(#b)" stroke="#000" stroke-width="1.4"')}${shapes('fill="#f2eee6"')}</svg>`)).png().toFile(file)
+  return {target,file,width:128,height:128}
 }
 async function build(){
   fs.mkdirSync('Textures',{recursive:true})
@@ -76,6 +92,7 @@ async function build(){
     const icon=await shadows.icon(data,info,item)
     for(const job of jobs.filter(j=>j.item===item))output.push(await render(job,icon))
   }
+  if(!only.length)for(const n of [1,2,3])output.push(await level(n))
   assert.equal(new Set(output.map(o=>o.file)).size,output.length)
   if(!only.length)fs.writeFileSync('textures.json',JSON.stringify(output,null,2)+'\n')
   console.log(items.size,'items',output.length,'textures')

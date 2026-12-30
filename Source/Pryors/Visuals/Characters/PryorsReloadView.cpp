@@ -2,6 +2,7 @@
 #include "PryorsPullReload.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsZingut.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsGetaway.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsTrialFit.h"
@@ -155,6 +156,13 @@ FTransform PryorsDrum::Pose(double Phase,bool bEmpty)
     return About(Pivot,FVector(0.,-4.,-22.)*Lift,FRotator(-4.*Lift,0.,6.*Lift));
 }
 
+FTransform PryorsDrum::Box()
+{
+    // It leans 8.6 degrees, as the drum does.
+    static const FTransform Place(FRotator(98.6,0.,0.),FVector(18.864,0.,-4.024));
+    return Place;
+}
+
 double PryorsDrum::Hand(double Phase,bool bEmpty,bool bHandle)
 {
     const auto& Beat=Beats(bEmpty);
@@ -271,6 +279,13 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     const auto* Shooter=Design==AWX ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
     const bool bShotBolt=Shooter && Shooter->WorkingBolt();
     if (bShotBolt && Phase<0) Phase=0.f;
+    // Another level of the same weapon has another body and may have another magazine.
+    const int32 Level=PryorsWeaponLevels::LevelOf(Design,Model.GetStaticMesh());
+    const UStaticMesh* Whole=Level!=INDEX_NONE ? Model.GetStaticMesh() : nullptr;
+    // A grenade in the hand uses the same component and changes nothing here.
+    const bool bGun=Whole || (PryorsWeaponLevels::Has(Design) && Model.GetStaticMesh() &&
+        WeaponDesigns::Designs[Design].MeshPath().EndsWith(TEXT("/")+Model.GetStaticMesh()->GetName()));
+    if (Design==Current && bGun && Whole!=LevelMesh.Get()) Current=INDEX_NONE;
     if (Phase<0 || Design!=Current)
     {
         if (Showing())
@@ -292,8 +307,8 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     if (!Fixed.IsValid() || Current!=Design)
     {
         const auto& Art=WeaponDesigns::Designs[Design];
-        auto* A=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(PryorsPull::Of(Design) ? TEXT("_Open") : TEXT("_Fixed")));
-        auto* B=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Piece")));
+        auto* A=LoadObject<UStaticMesh>(nullptr,*PryorsWeaponLevels::ReloadPath(Design,Level,PryorsPull::Of(Design) ? TEXT("_Open") : TEXT("_Fixed")));
+        auto* B=LoadObject<UStaticMesh>(nullptr,*PryorsWeaponLevels::ReloadPath(Design,Level,TEXT("_Piece")));
         if (!A || !B) return;
         if (!Fixed.IsValid())
         {
@@ -320,12 +335,16 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) :
             bCylinder ? LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Rounds"))) : B);
         Loose->EmptyOverrideMaterials();
-        if ((Design==MK4A || bCylinder) && Model.GetNumOverrideMaterials()>0) Loose->SetMaterial(0,Model.GetMaterial(0));
+        // The magazine that falls wears the same finish as the one in the hand, painted parts included.
+        if (!Slide)
+            for (int32 SlotIndex=0;SlotIndex<FMath::Min(Model.GetNumOverrideMaterials(),bCylinder ? 1 : Loose->GetNumMaterials());++SlotIndex)
+                Loose->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
         // The R-880's shell is the one of the inventory: red hull and brass head, two plain cylinders.
         if (Slide) Loose->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_red")));
         Brass->SetStaticMesh(Slide ? Loose->GetStaticMesh() : nullptr);
         Brass->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_brass")));
         Current=Design;
+        LevelMesh=Whole;
     }
     // Load and register the component layers as soon as the item is equipped.
     // The full model stays visible until the layers have had a render frame.

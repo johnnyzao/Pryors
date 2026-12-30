@@ -57,6 +57,10 @@ One approval per weapon. Approving one does not approve the next.
 - The lighter levels keep the outline and nothing floats.
 - Trigger, sights, magazine and muzzle are where they were. Numbers, not by eye.
 
+## Levels
+
+To give a finished weapon the parts of Standard, Enhanced and Masterwork, follow [Levels you can see](references/levels.md). The VX-9 is the example. The finish on those parts is in the [weapon skins skill](../pryors-weapon-skins/references/level-parts.md).
+
 ## Closing
 
 Update the `HANDOFF.md` of the weapon and add to [Method](references/method.md) only what is new and will serve the next one. Say what nobody has seen in the game or measured. No commit unless asked.

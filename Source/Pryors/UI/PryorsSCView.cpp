@@ -213,6 +213,11 @@ bool ApplyPryors(UStaticMeshComponent& Mesh,int32 Design)
     auto* Paint=LoadObject<UMaterialInterface>(nullptr,*Path);
     if (!Paint) return false;
     Mesh.SetMaterial(0,Paint);
+    // The parts of a level wear a sheet of their own. A weapon whose sheet is not made yet keeps them bare.
+    if (Mesh.GetNumMaterials()>1)
+        Mesh.SetMaterial(1,LoadObject<UMaterialInterface>(nullptr,
+            *FString::Printf(TEXT("/Game/Pryors/Equipment/Weapons/%s/Skins/Pryors/MI_%s_Pryors_Parts.MI_%s_Pryors_Parts"),Id,Id,Id),
+            nullptr,LOAD_NoWarn|LOAD_Quiet));
     return Mesh.GetMaterial(0)==Paint;
 }
 
@@ -252,7 +257,8 @@ void Dress(UStaticMeshComponent& Part,int32 Design,bool bLocal)
 {
     if (!bLocal || Part.GetWorld()->GetNetMode()==NM_DedicatedServer) return;
     static const FName Applied(TEXT("SCFinish"));
-    if (Part.ComponentTags.Remove(Applied)>0) Part.SetMaterial(0,nullptr);
+    if (Part.ComponentTags.Remove(Applied)>0)
+        for (int32 Slot=0;Slot<Part.GetNumOverrideMaterials();++Slot) Part.SetMaterial(Slot,nullptr);
     if (Design==INDEX_NONE) return;
     const int32 TrialProduct=TrialId(*Part.GetWorld());
     if (TrialProduct==INDEX_NONE && ((PryorsSelected(Design) && ApplyPryors(Part,Design)) ||

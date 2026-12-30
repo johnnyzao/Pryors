@@ -21,9 +21,11 @@
 #include "PryorsTradeRules.h"
 #include "PryorsFieldGrid.h"
 #include "PryorsFpsRules.h"
+#include "PryorsRecoil.h"
 #include "../Gameplay/PryorsRules.h"
 #include "PryorsLootReveal.h"
 #include "PryorsWeaponDesigns.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsSeats.h"
 #include "Engine/Texture2D.h"
 
@@ -849,6 +851,20 @@ namespace
         return Cap.X+Cap.W+9*S+CaptionWidth(Caption,S);
     }
 
+    // The strokes of a weapon level, with their shadow: T_Level_1 to T_Level_3.
+    UTexture2D* LevelStrokes(int32 Level)
+    {
+        static TWeakObjectPtr<UTexture2D> Pictures[PryorsWeaponLevels::Count];
+        const int32 N=FMath::Clamp(Level,0,PryorsWeaponLevels::Count-1);
+        if (!Pictures[N].IsValid())
+        {
+            const FString Asset=FString::Printf(TEXT("T_Level_%d"),N+1);
+            Pictures[N]=LoadObject<UTexture2D>(nullptr,
+                *FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/Levels/%s.%s"),*Asset,*Asset),nullptr,LOAD_NoWarn|LOAD_Quiet);
+        }
+        return Pictures[N].Get();
+    }
+
     // Item tile: the rarity colour rises from the bottom edge, the picture in the middle and the rounds (or the vest's
     // protection, or a count) in the corner.
     void Tile(const FHUDText& B,const FView& V,const FLayout& L,const FArea& A,const FItem& I,bool bHover,bool bSlot,
@@ -956,11 +972,8 @@ namespace
         }
         if (I.Ammo.Capacity>0)
         {
-            static const TCHAR* const WeaponLevels[]={TEXT("Std"),TEXT("Enhanced"),TEXT("Masterwork")};
-            const FString Level=PryorsText::Show(WeaponLevels[FMath::Min<int32>(I.Level,2)]);
-            const float BadgeW=Measure(Level,11*S)+8*S;
-            B.Panel(A.X+4*S,A.Y+4*S,BadgeW,15*S,Paint(0x060d18,.78f),2*S);
-            B.DrawLabel(Level,A.X+8*S,A.Y+11*S,11*S,White,BadgeW-8*S,0,EFace::Label,0);
+            // One, two or three strokes say the level. Its name stays in the card and in the menus.
+            Fit(B,LevelStrokes(I.Level),{A.X+3.5f*S,A.Y+3.5f*S,36*S,36*S},FLinearColor::White);
         }
         if (V.Dragged==I.Id) B.Panel(A.X,A.Y,A.W,A.H,Paint(0x060d18,.62f),3*S);
         else if (V.Queued.Contains(I.Id))
@@ -1387,6 +1400,45 @@ namespace
         KeyCap(B,L,L.Actions[1].X,PryorsKeys::Name(EKeys::Escape),TEXT("Close"),Hover);
     }
 
+    // What a weapon level gives over the one before, read from the rules of the match.
+    struct FGain { const TCHAR* Name; FString Value; };
+    using FGains=TArray<FGain,TInlineAllocator<4>>;
+
+    FGains LevelGains(const FItem& I)
+    {
+        int32 Design=WeaponDesigns::Count-1;
+        while (Design>=0 && I.Name!=WeaponDesigns::Designs[Design].Name) --Design;
+        FGains Gains;
+        if (Design==INDEX_NONE || I.Ammo.Capacity<=0 || I.Level<1) return Gains;
+        const auto Share=[&Gains](const TCHAR* Name,double Part,const TCHAR* Words)
+        {
+            if (const int32 Percent=FMath::RoundToInt32(100*Part); Percent>0)
+                Gains.Add({Name,PryorsText::Show(Words).Replace(TEXT("#"),*FString::FromInt(Percent))});
+        };
+        const auto Change=[&Gains](const TCHAR* Name,const FString& From,const FString& To,const TCHAR* Words)
+        {
+            if (From!=To) Gains.Add({Name,PryorsText::Show(Words).Replace(TEXT("#"),*From).Replace(TEXT("@"),*To)});
+        };
+        if (I.Level==1)
+        {
+            Share(TEXT("Aiming"),1.-1./PryorsFps::AimMultiplier(Design,1),TEXT("#% less time"));
+            Share(TEXT("Climb"),1.-PryorsFps::ClimbControl[Design],TEXT("#% less"));
+            Share(TEXT("Sideways recoil"),1.-PryorsFps::LateralControl[Design],TEXT("#% less"));
+            return Gains;
+        }
+        const auto Seconds=[Design](int32 Level){ return FString::Printf(TEXT("%.2f"),PryorsFps::ReloadSeconds(Design,Level)); };
+        Change(TEXT("Magazine"),FString::FromInt(PryorsFps::Magazine(Design,1)),FString::FromInt(PryorsFps::Magazine(Design,2)),TEXT("# to @"));
+        Change(TEXT("Reload"),Seconds(1),Seconds(2),TEXT("# to @ s"));
+        Share(TEXT("Range"),PryorsFps::RangeMultiplier(Design,2)-1.,TEXT("#% more"));
+        if (I.bLevelParts && PryorsWeaponLevels::Silenced(Design,2))
+            Gains.Add({TEXT("Silenced shot"),PryorsText::Show(TEXT("heard to # m"))
+                .Replace(TEXT("#"),*FString::FromInt(FMath::RoundToInt32(PryorsWeaponLevels::SilencerReach/100)))});
+        return Gains;
+    }
+
+    // Height the gains add to the card, with the space above them.
+    float GainsHeight(const FGains& Gains) { return Gains.IsEmpty() ? 0.f : 50.f+25.f*Gains.Num(); }
+
     // Place and size of the information card, with its buttons when it stays open.
     struct FTip
     {
@@ -1401,7 +1453,7 @@ namespace
         const bool Weapon=I.Ammo.Capacity>0 && Algo::AnyOf(WeaponDesigns::Designs,[&I](const auto& Design){ return I.Name==Design.Name; });
         const bool HasDetail=!I.Detail.IsEmpty() && I.Detail!=I.Name;
         FTip Tip;
-        Tip.Units=Weapon ? 409.f : 44+12+(HasDetail ? 34 : 0)+26+14;
+        Tip.Units=Weapon ? 409.f+GainsHeight(LevelGains(I)) : 44+12+(HasDetail ? 34 : 0)+26+14;
         int32 Count=0;
         if (V.Card==I.Id) for (const auto& Name : V.CardActions) if (!Name.IsEmpty()) ++Count;
         const int32 Lines=(Count+1)/2;
@@ -1572,7 +1624,20 @@ namespace
                 LastX=PX;
                 LastY=PY;
             }
-            const float Foot=Y+384*S;
+            const auto Gains=LevelGains(*I);
+            if (!Gains.IsEmpty())
+            {
+                const float Top=Y+369*S;
+                B.Panel(X+18*S,Top,W-36*S,(GainsHeight(Gains)-8)*S,F(Paint(0x242526)),4*S);
+                B.DrawLabel(TEXT("Upgrades"),Left,Top+21*S,15.5f*S,Ink,Right-Left,0,EFace::Name,0);
+                for (int32 N=0;N<Gains.Num();++N)
+                {
+                    const float Mid=Top+(46.5f+25*N)*S;
+                    B.DrawLabel(Gains[N].Name,Left,Mid,15.5f*S,Dim,140*S,0,EFace::Name,0);
+                    B.DrawLabel(Gains[N].Value,Right,Mid,16*S,Ink,140*S,2,EFace::Label,0);
+                }
+            }
+            const float Foot=Y+(384+GainsHeight(Gains))*S;
             B.DrawLabel(TEXT("Magazine"),X+18*S,Foot,15.5f*S,Dim,105*S,0,EFace::Name,0);
             const bool HasPrice=I->Value>0 && !I->bCash;
             B.DrawLabel(FString::Printf(TEXT("%d / %d"),I->Ammo.Loaded,I->Ammo.Capacity),
@@ -2046,23 +2111,32 @@ UTexture2D* AmmoPicture(int32 Ammo,bool bCard)
     return Entry.Get();
 }
 
-UTexture2D* HotbarCutout(int32 Design)
+UTexture2D* HotbarCutout(int32 Design,int32 Level)
 {
     if (Design<0 || Design>=WeaponDesigns::Count) return nullptr;
     static TMap<int32,TWeakObjectPtr<UTexture2D>> Cutouts;
-    auto& Entry=Cutouts.FindOrAdd(Design);
+    Level=PryorsWeaponLevels::Has(Design) && Level>=0 ? FMath::Min(Level,PryorsWeaponLevels::Count-1) : INDEX_NONE;
+    auto& Entry=Cutouts.FindOrAdd(Design*(PryorsWeaponLevels::Count+1)+Level+1);
     if (!Entry.IsValid())
     {
-        if (WeaponDesigns::IsTrial(Design))
+        if (Level==INDEX_NONE && WeaponDesigns::IsTrial(Design))
         {
             // Keep the transparent cutout on the hotbar. Ranked cards already include a backdrop.
             const FString Trial=FString::Printf(TEXT("T_Weapon_%s_Trial"),WeaponDesigns::Designs[Design].Id);
             Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/%s.%s"),*Trial,*Trial));
             return Entry.Get();
         }
-        const FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),WeaponDesigns::Designs[Design].Id);
+        FString Asset=FString::Printf(TEXT("T_Hotbar_%s"),WeaponDesigns::Designs[Design].Id);
+        if (Level!=INDEX_NONE) Asset+=FString::Printf(TEXT("_L%d"),Level);
         Entry=LoadObject<UTexture2D>(nullptr,*FString::Printf(TEXT("/Game/Pryors/Art/HUD/Hotbar/V3Adaptive/%s.%s"),*Asset,*Asset),
             nullptr,LOAD_NoWarn|LOAD_Quiet);
+        // A level without its own picture shows the one of the weapon.
+        if (Level!=INDEX_NONE && !Entry.IsValid())
+        {
+            UTexture2D* Common=HotbarCutout(Design);
+            Cutouts.Add(Design*(PryorsWeaponLevels::Count+1)+Level+1,Common);
+            return Common;
+        }
     }
     return Entry.Get();
 }

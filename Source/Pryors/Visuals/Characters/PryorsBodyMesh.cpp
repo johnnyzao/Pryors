@@ -18,6 +18,7 @@
 #include "Animation/Skeleton.h"
 #include "PryorsCharacter.h"
 #include "PryorsReloadView.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsCylinderReload.h"
 #include "Components/StaticMeshComponent.h"
 #include "PryorsWeaponDesigns.h"
@@ -3288,7 +3289,13 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         {
             const double OnDrum=PryorsDrum::Hand(DrumPhase,bDrumEmpty,bDrumEmpty && !bRight), OnHandle=bRight ? 0. : PryorsDrum::HandleHand(DrumPhase,bDrumEmpty);
             PryorsSupportGrip::Apply(Pose,Ref,Weapon,PryorsDrum::Design,Weight*ShootWeight*(1.-FMath::Max(OnDrum,OnHandle)),bRight);
-            PryorsSupportGrip::Apply(Pose,Ref,PryorsDrum::Pose(DrumPhase,bDrumEmpty)*Weapon,PryorsSupportGrip::Drum,Weight*OnDrum,bRight,0.,6.);
+            // Standard and Enhanced bring a straight magazine, far narrower than the drum.
+            const auto* Shown=Cast<UStaticMeshComponent>(Held);
+            const int32 Level=Shown ? PryorsWeaponLevels::LevelOf(PryorsDrum::Design,Shown->GetStaticMesh()) : INDEX_NONE;
+            const bool bBox=Level!=INDEX_NONE && (PryorsWeaponLevels::Parts[PryorsDrum::Design].Magazines & (1<<Level));
+            const FTransform Magazine=PryorsDrum::Pose(DrumPhase,bDrumEmpty)*Weapon;
+            PryorsSupportGrip::Apply(Pose,Ref,bBox ? PryorsDrum::Box()*Magazine : Magazine,
+                bBox ? PryorsSupportGrip::Box : PryorsSupportGrip::Drum,Weight*OnDrum,bRight,0.,6.);
             PryorsSupportGrip::Apply(Pose,Ref,Weapon,PryorsSupportGrip::DrumHandle,Weight*OnHandle,bRight,PryorsDrum::Handle(DrumPhase),6.);
             return;
         }
@@ -3427,8 +3434,12 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
             Magazine.Part=Goal.GetRelativeTransform(Weapon);
             Magazine.Last=Goal;
         }
+        // A level with a magazine of its own is 5 cm deeper: the hand goes to its floor and the magazine keeps its place.
+        const auto* Gun=Cast<APryorsCharacter>(GetOwner());
+        const int32 Level=Gun && Gun->OuterProp ? PryorsWeaponLevels::LevelOf(Design,Gun->OuterProp->GetStaticMesh()) : INDEX_NONE;
+        const bool bDeep=Level!=INDEX_NONE && (PryorsWeaponLevels::Parts[Design].Magazines & (1<<Level));
         if (Held>0. && Bolt<1.)
-            CarryPart(Pose,Ref,Magazine.Last,PryorsSupportGrip::Mag,FVector(-9.,0.,-8.),Pole,Down,
+            CarryPart(Pose,Ref,bDeep ? FTransform(FVector(0.,0.,-5.))*Magazine.Last : Magazine.Last,PryorsSupportGrip::Mag,FVector(-9.,0.,-8.),Pole,Down,
                 FMath::Clamp(Weight*Held,0.,1.),bRight,[](TArray<FQuat>&){});
         if (Bolt>0.)
         {

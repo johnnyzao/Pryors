@@ -41,7 +41,8 @@ namespace PryorsFieldInventoryUI
     class UTexture2D* WeaponCard(int32 Design,uint8 Rarity);
     // Transparent cutout of a weapon design for the closed hotbar: /Game/Pryors/Art/HUD/Hotbar/V3Adaptive/T_Hotbar_<Id>,
     // imported by Tools/import_hotbar_icons.py from Assets/Interface/HUD/Hotbar.
-    class UTexture2D* HotbarCutout(int32 Design);
+    // Level (0 to 2) asks for the picture with the parts of that level, for the weapons that have them.
+    class UTexture2D* HotbarCutout(int32 Design,int32 Level=INDEX_NONE);
 
     // Picture of a cash stack by its value: /Game/Pryors/Art/HUD/Inventory/Cash/T_Cash_5k, 10k or 25k,
     // imported by Tools/import_cash_pictures.py from Assets/Interface/Inventory/V3/Textures.
@@ -75,6 +76,8 @@ namespace PryorsFieldInventoryUI
         bool bMissionCase=false;
         // Weapons only: the transparent cutout drawn in the closed hotbar instead of the loot card.
         UTexture2D* Cutout=nullptr;
+        // Weapons only: the picture shows the parts of its level.
+        bool bLevelParts=false;
         // Pistols only: their cutout is drawn smaller in the tiles and the hotbar, so they never look bigger than a rifle.
         bool bPistol=false;
         FPryorsAmmoCard Ammo{};

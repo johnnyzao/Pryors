@@ -17,6 +17,8 @@ shadow = (V3 / 'shadow.cjs').read_text(encoding='utf-8')
 DRAWN = {k.strip("'"): float(v) for k, v in re.findall(r"('?\w+'?):([\d.]+)", re.search(r'const drawn=\{(.*?)\}', shadow)[1])}
 ONE_CELL = 37.2  # Longest side of a one-cell item, in pixels, with a cell of 70.
 guns = dict(re.findall(r"'?([\w -]+)'?:'(\w+)'", ' '.join(re.findall(r'(?:const guns=|Object\.assign\(guns,)(\{.*?\})', (V3 / 'build.cjs').read_text(encoding='utf-8')))))
+levels = re.findall(r"'([^']+)':\d+", re.search(r'const levels=\{(.*?)\}', (V3 / 'build.cjs').read_text(encoding='utf-8'))[1])
+guns.update({f'{gun} L{n}': f'{guns[gun]}_L{n}' for gun in levels for n in range(3)})
 
 # The sizes follow the footprints of the game.
 heists = (ROOT / 'Source/Pryors/Gameplay/Heists/TierTwo.h').read_text(encoding='utf-8')
@@ -28,6 +30,8 @@ for name, w, h in found:
 entries = json.loads((V3 / 'textures.json').read_text(encoding='utf-8')) + json.loads((V3 / 'trials.json').read_text(encoding='utf-8'))
 bad, seen = [], {}
 for e in entries:
+    if 'item' not in e:  # The level strokes are a mark, not an item.
+        continue
     seen.setdefault(e['item'], e)
     if '/Hotbar/' in e['target'] or e['target'].endswith('_Trial'):
         seen[e['item']] = e
@@ -47,7 +51,7 @@ for item, e in seen.items():
     full = 1 - (1 - np.clip(9.57 - d, 0, 1)) * (1 - .92 * np.exp(-np.maximum(0, d - 6.9) ** 2 / 95.6)) * (1 - .9 * np.exp(-np.maximum(0, q - 5.2) ** 2 / 382.2))
     ys, xs = np.where(full * 255 > 4)
     crop = pad[ys.min():ys.max() + 1, xs.min():xs.max() + 1]
-    s = min(alpha.shape[1] / crop.shape[1], alpha.shape[0] / crop.shape[0])
+    s = 1 if e.get('framed') else min(alpha.shape[1] / crop.shape[1], alpha.shape[0] / crop.shape[0])
     w, h = min(alpha.shape[1], round(crop.shape[1] * s)), min(alpha.shape[0], round(crop.shape[0] * s))
     mask = np.zeros(alpha.shape, bool)
     y, x = (alpha.shape[0] - h) // 2, (alpha.shape[1] - w) // 2

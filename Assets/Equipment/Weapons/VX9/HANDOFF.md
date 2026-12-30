@@ -192,3 +192,27 @@ Proposals in the preview (detail in `Audio/CREDITS.md`):
 5. The Ferrolho and Cobalto shots of the VX9 are spectrally close to the approved Ferrolho of the MX7. To tell the two SMGs apart, Direto and Abafado are the safest choices.
 6. Licence: confirm the commercial use of the ElevenLabs plan before integrating.
 7. The preview is **provisional**: there is no Unreal render. Still to do: import the FBX, apply simple collision and LODs, see the material under the Bay light and render in the engine (UE 5.9).
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The drawing was approved by the player: Standard bare, Enhanced and Masterwork with parts. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | short muzzle, iron sights | 11 437 / 6 313 / 2 505 / 693 |
+| Enhanced `_L1` | sight and the gun's own hand stop | 12 407 / 6 757 / 2 709 / 765 |
+| Masterwork `_L2` | the same, the gun's own suppressor, drum of fifty and wide well | 16 775 / 8 509 / 3 460 / 965 |
+
+- Each level is one mesh, with its own `_Fixed`. Only the Masterwork has its own `_Piece`; the others use the approved magazine.
+- Slot 0 keeps the approved sheet, so finishes still cover the gun. Slot 1, `M_VX9_Parts`, holds the new parts. The PRYORS finish paints them too, drum and well included (approved 29 December 2026): `Skins/Pryors/parts.py` draws `T_VX9_Parts_Skin` on the second UV, `Skin`, and `MI_VX9_Pryors_Parts` goes on slot 1. The same script painted the suppressor on the sheet of the gun, so it is painted in the cities as well.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone. The cities keep `SM_VX9`. ZINGUT also keeps it, because it brings its own magazine.
+- Aiming still looks through the iron sights, which hide the new sight from the eye of the player.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/final.blend -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project.
+- Sound, reach and flash follow the level (`Silencer`, `SilencerReach`, `Silenced`): Standard and Enhanced fire the open shot, heard to 150 m, with the full flash. Masterwork fires the silenced one, heard to 135 m, with the small flash. ZINGUT follows the level in sound and keeps the small flash of its own model.
+- Icons `T_Hotbar_VX9_L0` to `_L2`, the strokes of the level and the "Upgrades" block of the card are in the project. The code is one table for the thirteen weapons.
+- Open: the gun on the ground and the shop.
+- Not seen or heard in the game: hands, reload, carry, shots by level and network.
+- 30 December 2026: the finish on the level parts is in `Content/`, photographed in Unreal and equal to the approved picture (`output/vx9-skin/ue-sheet.jpg`). `M_PryorsPartsFinish` is shared by every weapon. Not seen in the game yet, no commit.
+- 30 December 2026: `PryorsReloadView.cpp`: the magazine that falls in the reload wears the same finish as the one in the hand, on every weapon with a magazine. Built, not seen in the game.

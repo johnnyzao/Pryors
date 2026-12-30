@@ -46,7 +46,12 @@ namespace
                 if (Format[I]!='%') { Part.AppendChar(Format[I]); continue; }
                 int32 End=I+1;
                 while (End<Format.Len() && (FChar::IsDigit(Format[End]) || Format[End]=='.')) ++End;
-                if (End>=Format.Len()) break;
+                // A percent before a space or at the end of a caption is literal, even if translated elsewhere.
+                if (End>=Format.Len() || (Format[End]!='%' && !FChar::IsAlpha(Format[End])))
+                {
+                    Part.AppendChar('%');
+                    continue;
+                }
                 if (Format[End]=='%') Part.AppendChar('%');
                 else
                 {

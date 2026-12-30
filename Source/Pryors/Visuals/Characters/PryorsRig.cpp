@@ -5,6 +5,7 @@
 #include "PryorsShoulderCover.h"
 #include "PryorsSCView.h"
 #include "PryorsZingut.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsGetaway.h"
 #include "PryorsPlayerState.h"
 #include "PryorsGameState.h"
@@ -487,6 +488,10 @@ void APryorsCharacter::LoadRig()
         Models.Add(LoadObject<UStaticMesh>(nullptr,*Style.MeshPath()));
         ModelSounds.Add(Sound(Style.Id));
     }
+    if (PryorsWeaponLevels::Open(GetWorld()))
+        for (int32 Weapon=0;Weapon<WeaponDesigns::Count;++Weapon)
+            for (int32 Level=0;PryorsWeaponLevels::Has(Weapon) && Level<PryorsWeaponLevels::Count;++Level)
+                LevelModels.Add(LoadObject<UStaticMesh>(nullptr,*PryorsWeaponLevels::Path(Weapon,Level)));
     Click=Sound(TEXT("Latch"));
     for (const TCHAR* Name : {TEXT("Knock_Damage_A"),TEXT("Knock_Damage_B"),TEXT("Knock_Damage_C")})
         HurtCues.Add(Sound(Name));
@@ -737,10 +742,16 @@ void APryorsCharacter::UpdateRig(float Dt)
     const int32 WorldDesign=Gesture.Model==INDEX_NONE ? Design : Gesture.Model;
     const uint8 WorldKit=WorldDesign==Design ? Kit : PryorsAccessories::Kit(AccessorySet,WorldDesign);
     const FTransform GrenadeGrip=Throw.Grip();
-    if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign)
+    // The weapon still leaving the hand keeps the level of its own slot.
+    const uint8 WorldLevel=WorldDesign==Design ? WeaponLevel() : bCompact ? PrimaryLevel : SecondaryLevel;
+    const int32 LevelShown=PryorsWeaponLevels::Index(WorldDesign,PryorsWeaponLevels::Shown(GetWorld(),WorldDesign,WorldLevel,
+        PryorsWeaponLevels::KeepsModel(WorldDesign,Local ? PryorsZingut::Selected() : Identity && Identity->bZingut,
+            Local ? PryorsGetaway::Selected() : Identity && Identity->bGetaway)));
+    if (DisplayId!=LastModel || Pendant!=LastPendant || LastKit!=Kit || Gesture.Shown!=WorldDesign || LastLevelShown!=LevelShown)
     {
         Gesture.Shown=WorldDesign;
-        OuterProp->SetStaticMesh(Models[WorldDesign]);
+        LastLevelShown=LevelShown;
+        OuterProp->SetStaticMesh(LevelModels.IsValidIndex(LevelShown) && LevelModels[LevelShown] ? LevelModels[LevelShown] : Models[WorldDesign]);
         PryorsSCView::Dress(*OuterProp,Held || Releasing ? INDEX_NONE : WorldDesign,Local);
         WeaponDesigns::AttachModel(OuterProp,WorldDesign,true);
         WeaponDesigns::SetTag(RemoteTag,WorldDesign,Pendant);
@@ -1017,7 +1028,7 @@ void APryorsCharacter::UpdateRig(float Dt)
 #if !UE_BUILD_SHIPPING
     static const bool bGestureTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsGestureTest"));
     if (bGestureTest && GetNetMode()==NM_Standalone)
-        PryorsGestureTest::Tick(*this,Gesture,*OuterProp,Models[WorldDesign]);
+        PryorsGestureTest::Tick(*this,Gesture,*OuterProp,LevelModels.IsValidIndex(LevelShown) && LevelModels[LevelShown] ? LevelModels[LevelShown] : Models[WorldDesign]);
 #endif
     // The third-person leg cycle remains active while walking with the sight raised.
     const bool Zoom=(PreparingThrow() || (bAiming && (Action==0 || Action==1))) && !Carry && !bConsuming && !Drinking() && !Smashing();
@@ -1050,7 +1061,7 @@ void APryorsCharacter::UpdateRig(float Dt)
     const FVector Ahead=CastChecked<UPryorsBodyMesh>(GetMesh())->DownEyeAhead();
     Eyes->SetRelativeLocation(FVector(Ahead.X,Ahead.Y,EyeZ));
     if (bGun) Flash->SetWorldLocation(MuzzlePoint());
-    Flash->SetIntensity(bGun && Pulse>.44f ? 7.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit())*FMath::Square((Pulse-.44f)/.56f) : 0.f);
+    Flash->SetIntensity(bGun && Pulse>.44f ? 7.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit(),OuterProp->GetStaticMesh())*FMath::Square((Pulse-.44f)/.56f) : 0.f);
 }
 
 void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
@@ -1266,7 +1277,7 @@ void APryorsCharacter::EmitPulse()
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*FMath::Lerp(1.f,RecoilControl[Index],float(WeaponLevel()>=1))*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
     const float Gain=PryorsAccessories::Gain(ActiveKit());
     using PryorsWeaponBank::ECue;
-    const ECue Kind=Gain<1.f ? ECue::Silenced : ECue::Shot;
+    const ECue Kind=Gain<1.f || PryorsWeaponLevels::Silencer(GetWorld(),Index,WeaponLevel()) ? ECue::Silenced : ECue::Shot;
     if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Index,Kind))
     {
         UGameplayStatics::PlaySound2D(this,Cue,PryorsWeaponBank::Gain(Index,Kind),1.f,0.f,PryorsWeaponBank::Tails(true),this,false);
@@ -1344,13 +1355,14 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
     if (!Listener) return;
     const float Distance=FVector::Distance(Listener->GetActorLocation(),GetActorLocation());
     const float Muzzle=PryorsAccessories::Gain(ActiveKit());
-    const float Reach=Muzzle<1.f ? PryorsWeaponAudio::SilencedReach : PryorsWeaponAudio::ShotReach;
+    const bool bSilencer=PryorsWeaponLevels::Silencer(GetWorld(),DesignIndex(),WeaponLevel());
+    const float Reach=bSilencer ? PryorsWeaponLevels::SilencerReach : Muzzle<1.f ? PryorsWeaponAudio::SilencedReach : PryorsWeaponAudio::ShotReach;
     if (Distance>=Reach) return;
     FPryorsArc::Emit(*this,EPryorsCue::Gunfire,GetActorLocation(),Reach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const int32 Index=DesignIndex();
     const float Gain=.7f*PryorsWeaponAudio::ShotLevel(Distance,Reach);
-    const auto Kind=Muzzle<1.f ? PryorsWeaponBank::ECue::SilencedWorld : PryorsWeaponBank::ECue::ShotWorld;
+    const auto Kind=bSilencer || Muzzle<1.f ? PryorsWeaponBank::ECue::SilencedWorld : PryorsWeaponBank::ECue::ShotWorld;
     if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Index,Kind))
         UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),FRotator::ZeroRotator,Gain*PryorsWeaponBank::Gain(Index,Kind),1.f,0.f,
             PryorsSfx::Direction(true),PryorsWeaponBank::Tails(false),this);

@@ -26,6 +26,7 @@
 #include "PryorsCar.h"
 #include "PryorsWeaponAccess.h"
 #include "PryorsWeaponDesigns.h"
+#include "PryorsWeaponLevels.h"
 #include "PryorsFpsRules.h"
 #include "PryorsSfx.h"
 #include "PryorsTrade.h"
@@ -106,7 +107,7 @@ namespace
         return FMath::Max(100,2*FencePrice({1,Kind}));
     }
 
-    // World is only needed for the portrait of a police file.
+    // World gives the portrait of a police file and says whether the weapons show the parts of their level.
     FItem Card(const FPryorsFieldItem& Item,const UWorld* World=nullptr)
     {
         const auto Def=Describe(Item.Kind);
@@ -136,7 +137,11 @@ namespace
             Result.Icon=CashPicture(Item.Count);
         }
         if (IsUtility(Item.Kind)) Result.UtilityIndex=Item.Kind-UtilityBase;
-        if (IsWeapon(Item.Kind)) Result.Cutout=HotbarCutout(Item.Kind-WeaponBase);
+        if (IsWeapon(Item.Kind))
+        {
+            Result.bLevelParts=PryorsWeaponLevels::Shown(World,Item.Kind-WeaponBase,Item.Level,false)!=INDEX_NONE;
+            Result.Cutout=HotbarCutout(Item.Kind-WeaponBase,Result.bLevelParts ? Item.Level : INDEX_NONE);
+        }
         Result.bPistol=IsPistol(Item.Kind);
         return Result;
     }
@@ -173,7 +178,11 @@ PryorsFieldInventoryUI::FItem PryorsFieldInventoryUI::StoredCard(const FPryorsFi
     auto Result=Card(Item);
     if (IsWeapon(Item.Kind))
     {
-        Result.Ammo.Capacity=PryorsFps::Magazine(Item.Kind-WeaponBase,Item.Level);
+        // At home and in the armoury the picture always follows the level.
+        const int32 Design=Item.Kind-WeaponBase;
+        Result.bLevelParts=PryorsWeaponLevels::Has(Design);
+        Result.Cutout=HotbarCutout(Design,Item.Level);
+        Result.Ammo.Capacity=PryorsFps::Magazine(Design,Item.Level);
         Result.Ammo.Loaded=Item.Loaded<0 ? Result.Ammo.Capacity : Item.Loaded;
     }
     if (IsVest(Item.Kind)) Result.Armor=Item.StoredArmor;
@@ -291,7 +300,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
             for (const auto& Item : FieldEquipment)
             {
                 if (Item.Kind!=WeaponBase+Active) continue;
-                auto Equipped=Card(Item);
+                auto Equipped=Card(Item,GetWorld());
                 Equipped.Ammo=FPryorsAmmoCard::For(*Runner,Active);
                 V.Unbound=MoveTemp(Equipped);
                 break;
@@ -358,7 +367,7 @@ PryorsFieldInventoryUI::FView APryorsPlayerController::FieldView() const
         if (Left>0) V.Pulses.Add(Entry.Key,Entry.Value.bAccepted ? Left : -Left);
     }
     for (const auto& Item : FieldPack) V.Pack.Add(Card(Item,GetWorld()));
-    for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item));
+    for (const auto& Item : FieldEquipment) V.Equipment.Add(Card(Item,GetWorld()));
     for (const auto& Item : FieldPouch) V.Pouch.Add(Card(Item,GetWorld()));
     V.PouchSpaces=FieldPouchSpaces();
     if (V.Mode==EMode::ArenaSafe)

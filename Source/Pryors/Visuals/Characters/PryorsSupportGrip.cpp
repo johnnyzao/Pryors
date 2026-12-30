@@ -67,8 +67,11 @@ namespace
             {-1.2,22.,197.,0.,0.,.8,.8,0.,2.,1.51,FVector(-.85,-3.82,.22)},
             {-1.51,-60.8,63.3,0.,0.,.8,.8,0.,2.,2.,FVector(.28,.44,1.78),true},
             // Vertical locker pull, half section 14 x 5.5 mm. X points up.
-            {0.,90.,90.,0.,0.,1.4,.55,0.,4.,.05,FVector(3.,-1.6,-.6),true}};
-        static_assert(UE_ARRAY_COUNT(Grips)==PryorsSupportGrip::LockerBar+1);
+            {0.,90.,90.,0.,0.,1.4,.55,0.,4.,.05,FVector(3.,-1.6,-.6),true},
+            // The GR-12's straight magazine, X up along it: the palm on its near front corner, the fingers round the front
+            // and the thumb up the near side, below the front of the well.
+            {0.,42.,59.,0.,0.,2.8,3.7,46.,3.,.05,FVector(7.,-4.4,1.2),true}};
+        static_assert(UE_ARRAY_COUNT(Grips)==PryorsSupportGrip::Box+1);
         if (Design<0 || Design>=UE_ARRAY_COUNT(Grips) || Grips[Design].A<=0) return false;
         Out=Grips[Design];
 #if !UE_BUILD_SHIPPING

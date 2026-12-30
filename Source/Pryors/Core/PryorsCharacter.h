@@ -456,6 +456,7 @@ private:
 
     UPROPERTY() TArray<TObjectPtr<class UAnimSequence>> Motions;
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
+    UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> LevelModels; // PryorsWeaponLevels; empty outside the TestZone
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
     UPROPERTY() TArray<TObjectPtr<USoundBase>> WeaponTakes; // PryorsWeaponBank
@@ -503,7 +504,7 @@ private:
     UFUNCTION(Server,Reliable) void ServerLeftHold(bool bLeft);
     FPryorsReloadView WorldReload;
     int32 LastPose = -1;
-    int32 LastModel = -1, LastPendant = -1;
+    int32 LastModel = -1, LastPendant = -1, LastLevelShown = -1;
     // Street character worn by this runner (PryorsStreetRunner.cpp).
     TArray<uint8> StreetWorn;
     bool bStreetSent=false;

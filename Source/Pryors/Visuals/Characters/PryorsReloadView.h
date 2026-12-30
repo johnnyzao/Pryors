@@ -92,6 +92,8 @@ namespace PryorsDrum
     double Handle(double Phase);
     // Where the drum is against its place in the model, on the way out and back in.
     FTransform Pose(double Phase,bool bEmpty);
+    // The middle of the hold on the straight magazine of the levels that bring one, X up along it.
+    FTransform Box();
     // How far the support hand has closed on the drum and on the handle, 0..1.
     // Without the handle to work, the hand stays on the drum until the clip brings its own past it.
     double Hand(double Phase,bool bEmpty,bool bHandle);
@@ -120,5 +122,6 @@ private:
     FTransform DropStart=FTransform::Identity;
     FVector DropVelocity=FVector::ZeroVector;
     int32 Current=INDEX_NONE;
+    TWeakObjectPtr<const UStaticMesh> LevelMesh; // The level model these parts belong to.
     float LastPhase=-1;
 };
