@@ -151,6 +151,7 @@ Never set small text or numbers in Grenze Gotisch, and never a whole word of it 
 
 - **Guindais funicular, approved 29 December 2026.** Two level satin aluminium cabins with broad glass, dark mullions, tubular guards, low lamps, roof vents and grey bellows above the inclined chassis. Keep the passing loop, pale lower station, granite upper portal, maintenance steps and restrained Guindais lettering. Preserve human scale when shortening the track. Use the Porto V3 street and cellar finishes below. Players board and leave at both ends.
 
+- **Porto 22 · Casa da Música, approved 29 December 2026.** Keep the [approved exterior and recital hall](../../Assets/Maps/PortoGaia/CasaDaMusica/Detail/HANDOFF.md), the open foyer, two stair routes, timber and metal pipe wall, and interior lighting. See the [front](Reference/PortoMusicFront.png) and [recital room](Reference/PortoMusicHall.png).
 - **Porto 25 · Farol de Felgueiras, approved 29 December 2026.** Keep the [lighthouse and walkable pier](../../Assets/Maps/PortoGaia/Felgueiras/HANDOFF.md) as approved in the native views. The high granite wall is on the right when walking out to sea. The tower door faces land and stays closed.
 
 - **Porto 32 · Santa Catarina, model approved 29 December 2026.** Keep the approved chestnut stall with its roasters and chestnut burrs on the west side of Rua de Santa Catarina. The approved model is shown in [the front view](../../output/porto32-reference/Cart.png) and [counter detail](../../output/porto32-reference/Counter.png).
