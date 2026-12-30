@@ -88,6 +88,21 @@ if (Verb==TEXT("missions") && !GS->Block && IsLocalController() &&
                 FTierThreeLayout::Pose(World,31).TransformPosition(FVector(0,-390,94)),false,nullptr,ETeleportType::TeleportPhysics);
             Body->ForceNetUpdate();
         }
+        // Local listen-host fixture only. Skip travel, never issue mission credit.
+        if (Op==TEXT("landmark") && PryorsMaps::IsTwin(World) && Value>0 && Value<100 &&
+            FParse::Param(FCommandLine::Get(),TEXT("PortoMissionTest")))
+        {
+            const FName Marker(*FString::Printf(TEXT("PortoMission%02d"),Value));
+            for (TActorIterator<AActor> It(World);It;++It)
+                if (It->ActorHasTag(Marker))
+                {
+                    const FVector Point=It->GetActorLocation();
+                    Ok=Body->TeleportTo(Point,Body->GetActorRotation()) &&
+                        FVector::DistSquared(Body->GetActorLocation(),Point)<=FMath::Square(25.);
+                    Body->ForceNetUpdate();
+                    break;
+                }
+        }
         if (Op==TEXT("site") || Op==TEXT("deliver"))
         {
             for (TActorIterator<APryorsHouse> It(World);It;++It)
@@ -109,8 +124,8 @@ if (Verb==TEXT("missions") && !GS->Block && IsLocalController() &&
     FString Offers;
     for (int32 Slot=0;Slot<3;++Slot)
         Offers+=FString::Printf(TEXT(" n%d=%s d%d=%s"),Slot,*Encode(Board->OfferName(Slot)),Slot,*Encode(Board->OfferDetail(Slot)));
-    UE_LOG(LogTemp,Display,TEXT("MISSIONS seq=%d ok=%d pid=%d out=%d credits=%d duty=%.3f rejected=%d time=%.3f active=%s progress=%s%s"),
+    UE_LOG(LogTemp,Display,TEXT("MISSIONS seq=%d ok=%d pid=%d out=%d credits=%d duty=%.3f rejected=%d time=%.3f active=%s progress=%s%s deliveries=%d"),
         Seq,int32(Ok),IdentityState->GetPlayerId(),int32(Body->Out()),Subject->Wallet.Credits,Subject->Shift.Seconds(),int32(Subject->bVaultRejected),
-        GS->GetServerWorldTimeSeconds(),*Encode(Board->ActiveName()),*Encode(Board->ProgressText()),*Offers);
+        GS->GetServerWorldTimeSeconds(),*Encode(Board->ActiveName()),*Encode(Board->ProgressText()),*Offers,Subject->Wallet.Deliveries);
 }
 #endif

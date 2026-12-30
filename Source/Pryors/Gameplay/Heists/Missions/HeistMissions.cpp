@@ -193,6 +193,8 @@ struct FHeistMissionReservation : Jobs::Reservation
 };
 
 #ifndef PRYORS_PROVENANCE_TEST
+#include "PortoRoutes.inl"
+
 namespace
 {
     static_assert(PryorsCity::Thief==0 && PryorsCity::Police==1 && PryorsCity::Civil==2);
@@ -251,7 +253,7 @@ namespace
     // The yacht is moored at the marina. Elsewhere its place goes to the first job.
     Jobs::Job OfferAt(const UWorld* World,int32 Profile,int32 Slot,int32 Page)
     {
-        const auto Task=Jobs::Offer(Profile,Slot,Page);
+        const auto Task=Jobs::Offer(Profile,Slot,Page==PortoRoutes::Page ? 0 : Page);
         return PryorsMaps::Offers(World,Task) ? Task : Jobs::FirstNight;
     }
 
@@ -318,6 +320,7 @@ struct FHeistMissionRun
     int32 Slot=0, Squad=0, House=INDEX_NONE;
     bool bFinished=false;
     Jobs::Route Route;
+    PortoRoutes::FMarkers Landmarks;
     Jobs::Response Response;
     unsigned long long Fresh=0;
     TWeakObjectPtr<APryorsHouse> Sites[BayHeists::SiteCount];
@@ -504,6 +507,11 @@ struct FHeistMissionRun
 
     bool Prepare(UWorld* World)
     {
+        if (!Landmarks.IsEmpty())
+        {
+            Route.Targets=PortoRoutes::Targets(Task,Slot-PortoRoutes::FirstSlot);
+            if (Task==Jobs::Patrol) return Route.Targets!=0;
+        }
         unsigned long long HousesPresent=0;
         for (TActorIterator<APryorsHouse> It(World);It;++It)
         {
@@ -514,6 +522,7 @@ struct FHeistMissionRun
             if (Id<6) HousesPresent|=Jobs::Bit(Id);
             if (!It->SiteStatus) Fresh|=Jobs::Bit(Id);
         }
+        if (!Landmarks.IsEmpty()) return Route.Targets && Sites[31].IsValid();
         // Patrol and delivery target the public street, even if the shop or
         // house on it is empty. Only theft objectives need fresh stock.
         if (Task==Jobs::Patrol || Task==Jobs::PharmacyRun)
@@ -606,13 +615,18 @@ bool UHeistMissions::Eligible() const
 
 uint8 UHeistMissions::PageForProfile() const
 {
+    if (OfferPage==PortoRoutes::Page && PortoRoutes::Supports(Profile())) return OfferPage;
     return OfferPage<=Jobs::Pages(Profile()) ? OfferPage : 0;
 }
 
 void UHeistMissions::NextOffers()
 {
-    const int32 Pages=Jobs::Pages(Profile())+1;
-    if (!Active && Pages) OfferPage=uint8((PageForProfile()+1)%Pages);
+    if (Active) return;
+    const uint8 Current=PageForProfile();
+    PortoRoutes::FMarkers Markers;
+    if (Journal() && PortoRoutes::Supports(Profile()) && PortoRoutes::Find(GetWorld(),Markers))
+        OfferPage=PortoRoutes::Page;
+    else OfferPage=Current<Jobs::Pages(Profile()) ? uint8(Current+1) : 0;
 }
 
 FString UHeistMissions::MissionName(int32 Id)
@@ -630,6 +644,8 @@ FString UHeistMissions::OfferDetail(int32 Slot) const
 {
     if (Journal()) return JournalDetail(Slot);
     const Jobs::Job Task=OfferAt(GetWorld(),Profile(),Slot,PageForProfile());
+    if (PageForProfile()==PortoRoutes::Page && (Task==Jobs::Patrol || Task==Jobs::PharmacyRun))
+        return PortoRoutes::Detail(Task,Slot);
     if (Task>=Jobs::ContractA) return KillContracts::Detail(Task);
     if (BayHeists::Campaign::Record{Completed,Branch}.Chapter()==3)
     {
@@ -729,7 +745,10 @@ void UHeistMissions::CancelMission()
 
 void UHeistMissions::ServerChoose_Implementation(int32 Slot,uint8 OfferedProfile,uint8 Page)
 {
-    if (OfferedProfile==Profile() && Page<Jobs::Pages(Profile()) && Slot>=0 && Slot<3) BeginMission(OfferAt(GetWorld(),OfferedProfile,Slot,Page),Slot);
+    if (OfferedProfile!=Profile() || Slot<0 || Slot>=3) return;
+    const bool Interior=Page==PortoRoutes::Page && PortoRoutes::Supports(OfferedProfile);
+    if (Interior || Page<Jobs::Pages(OfferedProfile))
+        BeginMission(OfferAt(GetWorld(),OfferedProfile,Slot,Page),Interior ? Slot+PortoRoutes::FirstSlot : Slot);
 }
 
 void UHeistMissions::BeginMission(int32 Id,int32 Slot)
@@ -743,6 +762,8 @@ void UHeistMissions::BeginMission(int32 Id,int32 Slot)
     auto* PC=Controller();
     const auto* Body=Cast<APryorsCharacter>(PC->GetPawn());
     if (Body->Downed()) return;
+    PortoRoutes::FMarkers Markers;
+    if (Slot>=PortoRoutes::FirstSlot && !PortoRoutes::Find(GetWorld(),Markers)) return;
     const int32 Squad=Body->SquadId();
     // Only the two original multi-route jobs distinguish identical offers by slot.
     if (Task!=Jobs::Patrol && Task!=Jobs::PharmacyRun) Slot=0;
@@ -765,6 +786,7 @@ void UHeistMissions::BeginMission(int32 Id,int32 Slot)
         Run->Task=Task;
         Run->Slot=Slot;
         Run->Squad=Squad;
+        if (Slot>=PortoRoutes::FirstSlot) Run->Landmarks=MoveTemp(Markers);
         if (Task<Jobs::ContractA && !Run->Prepare(GetWorld())) { Leave(TEXT("Target unavailable")); return; }
     }
     Run->Members.AddDefaulted_GetRef().Board=this;
@@ -1417,9 +1439,11 @@ void UHeistMissions::Update()
     case Jobs::PharmacyRun:
     {
         const bool Delivery=Run->Task==Jobs::PharmacyRun;
+        const bool Interior=!Run->Landmarks.IsEmpty();
         auto& Route=Run->Route;
         for (int32 I=0;I<6;++I)
-            if ((Route.Targets & ~Route.Visited & Jobs::Bit(I)) && !Run->Sites[I].IsValid())
+            if ((Route.Targets & ~Route.Visited & Jobs::Bit(I)) &&
+                !(Interior ? Run->Landmarks[I].IsValid() : Run->Sites[I].IsValid()))
             {
                 Finish(Lost);
                 return;
@@ -1437,23 +1461,31 @@ void UHeistMissions::Update()
         }
         Destination=FVector::ZeroVector;
         double Best=0;
+        int32 Nearest=INDEX_NONE;
         for (int32 I=0;I<6;++I)
         {
             if (!(Route.Targets & ~Route.Visited & Jobs::Bit(I))) continue;
-            const auto& Site=*Run->Sites[I].Get();
-            const FVector Point=Delivery ? Door(Site) : Site.SitePoint;
+            const FVector Point=Interior ? Run->Landmarks[I]->GetActorLocation() :
+                Delivery ? Door(*Run->Sites[I].Get()) : Run->Sites[I]->SitePoint;
             const double Distance=FVector::DistSquared(Here,Point);
-            if (Delivery ? CanDeliver(*Body,Point) : (!Body->Downed() && Near(Here,Point,Jobs::VisitCm)))
+            if ((Delivery || Interior) ? CanDeliver(*Body,Point) : (!Body->Downed() && Near(Here,Point,Jobs::VisitCm)))
                 Route.Visit(I);
             else if (Destination.IsZero() || Distance<Best)
             {
                 Destination=Point;
                 Best=Distance;
+                Nearest=I;
             }
         }
         if (Route.Complete()) { Finish(); return; }
-        const FString Left=Houses(Route.Targets & ~Route.Visited);
+        const auto Remaining=Route.Targets & ~Route.Visited;
+        const FString Left=Interior ? PortoRoutes::Names(Remaining,Nearest) : Houses(Remaining);
         const int32 Done=Jobs::Count(Route.Visited);
+        if (Interior && Delivery)
+        {
+            Status=FString::Printf(TEXT("%d/2   ·   "),Done)+TEXT("Deliveries")+TEXT("   ·   ")+Left;
+            return;
+        }
         Status=Delivery ?
             FString::Printf(TEXT("%d/2 delivered. Walk to the front door of %s."),Done,*Left) :
             FString::Printf(TEXT("%d/4 visited. Patrol %s."),Done,*Left);
