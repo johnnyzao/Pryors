@@ -14,6 +14,23 @@ Written on 24 December 2026. **Stage 1 is written and tested on this PC. The gam
 
 **A database alone does not stop cheating.** If a player's computer runs the match, it can report false sales. Two pieces are needed: a service that keeps the progress and match servers that we run.
 
+## Integration checks for online progress
+
+Engineering and QA, 29 December 2026. Local checks passed on the working tree starting at 168349c80cae. Concurrent work moved main to 3347f4f50dc8 during validation. No release. Keep the service ahead of the game. Apply schema.sql and progress.sql before the handler, then confirm save receipts before updating match servers. Never downgrade a running service underneath queued saves.
+
+The local service passed 53 cases including a deterministic SQLite restore and repeated confirmation. The timed restart test recorded zero lost replies. Development module UnrealEditor-Pryors-7637.dll (SHA-256 2AD810123C5F1E01ECC5CE130FD384FB7A72545457AC78EC86DBD97C8F042886) ran Tests/progress_visit.py (practice, city admission and logout), Tests/guild_social.py (three peers and service interruption) and Tests/progress_queue.py (five pending saves, three archived together). Local evidence under output/ is visit2925ab0f964c, guilda1204a9453 and progress-queue-19a051155c8641babcf260574badad43. Two-player trade in a live city, remote infrastructure and production backup recovery remain separate checks.
+
+| Context | Authoriser | Permitted durable effect |
+|---|---|---|
+| Practice, TestZone, hosted Alpha, standalone admin | Local simulation | Practice data only. No online match writer. |
+| Guild member, officer or leader | Guild service | Social operations for the current role. No match writer privileges. |
+| Online menu | Progress service | Weapon orders, storage moves, burning and ransom payment require no active visit. A successful operation retires the expired writer. |
+| Operated city | Dedicated match and progress service | One current visit per player. Repeated joins reuse the temporary seat until the next population count. The match still decides final capacity. |
+
+An online profile reply arriving in practice is ignored. Burning requires a successful profile read within 45 seconds and stops on a failed refresh. The existing display copy remains available. A receipt must identify the queued save and its ordered participants. Missing confirmation leaves the original pending. A permanent refusal archives the whole group and later groups sharing participants, transitively. Independent groups continue. An archived group requires operator reconciliation against committed service state. Never resubmit a subset automatically. A disk write failure blocks later journal writes. Until storage recovers, in-memory changes are not crash durable.
+
+Run the Guilds Node tests including the SQLite restore case. Confirm one item and one reward after retry. Report observed interruptions separately from scheduled restarts. Then run `python -B Tools/RunTest.py -n 1 -- Tests/progress_queue.py` with the matching Development build. It uses synthetic journal entries and loopback receipts, without a real player profile. Check live city admission and transfers separately. The journal check alone cannot certify city gameplay.
+
 ## Design
 
 **One service, grown from the guild one.** Same identity, Node code and schema that run locally and on Cloudflare (Worker and D1). Progress gets its own module and tables. Premium credits and real money stay apart, as in the [store architecture](PremiumShop/Architecture.md).
@@ -178,7 +195,11 @@ The second command creates the key of a match server in `Saved/GuildService`. Ad
 - A paid ransom puts the file straight in the owner's basement, ready to burn.
 - The 24 hours count from the first loss, even if the file changes hands.
 
-**What the match server must respect:** players who exchanged items go in the same save. A save without an answer is sent again with the same number.
+**Linked saves.** Players who exchanged items go in the same save. Retry an unanswered save with the same number.
+
+On a permitted departure from Porto, only valuables already placed in the home backpack enter the service's `carried` snapshot. The crossing pays nothing. At the next admission, put the goods back into play once and keep any overflow and unrelated service items in the profile. A normal disconnect cannot extract fresh field loot. A dock sale consumes the quoted goods and preserves the online weapons and their loaded rounds. Seizure, death and local play retain their separate rules.
+
+Run `python -B Tools/RunTest.py -n 3 -- Tests/progress_visit.py --transfer` for a disposable Porto match. The editor fixture drives the server inventory operations with two connected players, checks the linked save, and compares the dock receipt and both profiles after reconnecting. The unsold case starts at the home storage boundary after a permitted crossing. Test bridge geometry separately.
 
 Every request of the player gets the whole profile back.
 
@@ -186,7 +207,7 @@ Every request of the player gets the whole profile back.
 
 The server prices each step using the [economy](Economy.md#weapon-research) and checks stock against its own UTC day. Burning a file clears equipment and research while retaining the two purchase dates. Practice inventories never migrate. The two online lockers hold 30 weapons together and each firearm uses two cells of the current backpack. Only an authenticated match server replaces the carried list, excluding personal samples and starting weapons. Keep the stored list unchanged during a visit. When the visit closes, store additional loot where possible and keep overflow in the backpack. Empty snapshots record losses. Missing snapshots from older queued messages leave the list alone.
 
-Update the progress service before starting new match servers. Use `node Tests/online_weapons.mjs` for a disposable HTTP test with real saves, simultaneous orders, prices from the game header and a server restart.
+Update the progress service before starting new match servers. Use `node Tests/online_weapons.mjs` for a disposable HTTP test with real saves, simultaneous orders, prices from the game header and a server restart. Menu orders require a profile less than 45 seconds old and a closed visit. An order receipt must include a readable inventory with a new revision. Refresh an ambiguous result with a read and leave the next purchase to the player.
 
 **Not done:** general backpack and house sizes, reserve ammunition and weapon finishes, house prices and daily copies. The Cloudflare edition was not run.
 

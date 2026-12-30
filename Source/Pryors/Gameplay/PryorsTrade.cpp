@@ -332,10 +332,22 @@ void APryorsPlayerController::CityReward(uint8 Job,int32 Sale,bool Bank)
     Statement(Wallet.Encode(),Job,Paid);
 }
 
-void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool bDeath)
+void APryorsPlayerController::LoseGoods(APryorsCharacter* Runner,bool Drop,bool bDeath,bool bSold)
 {
     if (!HasAuthority()) return;
-    ClearFieldLoot(Runner,Drop,bDeath);
+    if (bSold && !Drop && !bDeath && UPryorsProgress::Of(GetWorld()))
+    {
+        // Online weapons are saved from the live inventory. Only consume the goods in the quote.
+        FieldPack.RemoveAll([this](const FPryorsFieldItem& Item)
+        {
+            using namespace PryorsFieldGrid;
+            if (Item.bPersonal ? Item.Kind!=Silk && Item.Kind!=Watch : !IsValuable(Item.Kind)) return false;
+            for (int32& Key:FieldShortcuts) if (Key==Item.Id) Key=0;
+            return true;
+        });
+        ForceNetUpdate();
+    }
+    else ClearFieldLoot(Runner,Drop,bDeath);
     // Personal watches and silk are already in the death bag via SyncFieldPack.
     if (Drop && !(bDeath && bFieldReady) && Goods().Any() && Runner && !Runner->Ride)
     {
@@ -557,7 +569,7 @@ void APryorsGameMode::TradeStep()
         if (auto* Missions=It->FindComponentByClass<UHeistMissions>(); Missions && Stolen>0) Missions->Sale(Sale);
         if (auto* Dossier=UPryorsCaseWatch::Of(*It)) Dossier->Sold(Stolen);
         if (auto* State=Runner->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
-        ClearJob(Runner);
+        ClearJob(Runner,false,true);
         if (GetNetMode()==NM_ListenServer && It->IsLocalController()) ResetRunner(Runner);
         It->Statement(It->Wallet.Encode(),PryorsCity::Thief,Paid);
     }

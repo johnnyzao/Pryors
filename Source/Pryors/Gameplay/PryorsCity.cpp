@@ -73,7 +73,7 @@ void APryorsPlayerController::ServerCityAction_Implementation(int32 Choice)
         GM->CityAction(Cast<APryorsCharacter>(GetPawn()),Choice);
 }
 
-void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest)
+void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest,bool bSold)
 {
     if (bArrest)
         if (auto* PS=Player->GetPlayerState<APryorsPlayerState>()) PS->ClearWanted();
@@ -88,7 +88,7 @@ void APryorsGameMode::ClearJob(APryorsCharacter* Player,bool bArrest)
     if (auto* PC=Cast<APryorsPlayerController>(Player->GetController()))
     {
         // Respawn still resets job flags. Inventory was already settled at elimination.
-        if (!Player->Out()) PC->LoseGoods(Player,false,bArrest);
+        if (!Player->Out()) PC->LoseGoods(Player,false,bArrest,bSold);
         PC->bCard=PC->bParcel=false;
         PC->Cipher=PC->Decoded=0;
     }
@@ -452,7 +452,7 @@ void APryorsGameMode::CityTick(float Dt)
         return;
     }
     if (auto* State=Runner->GetPlayerState<APryorsPlayerState>()) State->ClearWanted();
-    ClearJob(Runner);
+    ClearJob(Runner,false,true);
     ResetBank();
     if (GS->Block)
     {

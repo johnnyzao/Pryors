@@ -312,7 +312,8 @@ bool UPryorsGuild::SocialTick(float)
             Send(TEXT("GET"),TEXT("/v1/progress"),nullptr,[this,Turn=ProgressTurn](int32 Code,const auto& Json)
             {
                 if (Turn!=ProgressTurn) return;
-                if (Code==200 && Json && !PryorsOnline::Read(*Json)) UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS profile unreadable"));
+                if (Code!=200 || !Json) PryorsOnline::MarkStale();
+                else if (PryorsOnline::On() && !PryorsOnline::Read(*Json)) UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS profile unreadable"));
             },true);
         }
     }

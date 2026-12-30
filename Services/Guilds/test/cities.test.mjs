@@ -43,7 +43,10 @@ test('map status is private, versioned and never reserves the last seat', async 
     assert.equal((await s.join(p)).status, 200);
     assert.deepEqual((await status()).body, { players: 24, room: 24 });
     await s.open(s.two, { players: 4, room: 18 });
-    assert.deepEqual((await status()).body, { players: 4, room: 18 });
+    assert.deepEqual((await status()).body, { players: 24, room: 24 });
+    const other = await s.player('Other');
+    assert.deepEqual((await s.send('/v1/cities/status', { city: 'portogaia', version: '1' }, 'Bearer ' + other.secret)).body,
+        { players: 4, room: 18 });
     s.env.clock += OPEN_SECONDS;
     refused(await status(), 404, 'city_closed');
 });
@@ -64,10 +67,10 @@ test('the fullest server with a place comes first, and a place is held', async (
     await s.open(s.one, { players: 22 });
     await s.open(s.two, { players: 3, address: '10.1.1.2:7777' });
     const got = [];
-    for (let i = 0; i < 3; ++i) got.push((await s.join(p)).body.address);
+    for (const guest of [p, await s.player('Second'), await s.player('Third')]) got.push((await s.join(guest)).body.address);
     assert.deepEqual(got, ['10.1.1.1:7777', '10.1.1.1:7777', '10.1.1.2:7777']);
     await s.open(s.two, { players: 24, address: '10.1.1.2:7777' });
-    refused(await s.join(p), 409, 'city_full');
+    refused(await s.join(await s.player('Fourth')), 409, 'city_full');
     await s.open(s.one, { players: 23 });
     assert.equal((await s.join(p)).status, 200);
 });
@@ -95,4 +98,16 @@ test('only a known server opens a city, and only with valid values', async () =>
     refused(await s.join(p), 404, 'city_closed');
     assert.equal((await s.send('/v1/cities/join', { city: 'marina', version: '1' })).status, 401);
     assert.equal((await s.join(p, 'casa')).status, 400);
+});
+
+test('concurrent retries hold one place until the next population count', async () => {
+    const s = await service(), a = await s.player('First'), b = await s.player('Second');
+    await s.open(s.one, { room: 2 });
+    const results = await Promise.all([s.join(a), s.join(a), s.join(b)]);
+    assert.deepEqual(results.map(r => r.status), [200, 200, 200]);
+    assert.equal((await s.join(a)).status, 200);
+    assert.equal(s.env.DB.raw.prepare('SELECT players FROM open_cities').get().players, 2);
+    await s.open(s.one, { room: 2, players: 1 });
+    assert.equal(s.env.DB.raw.prepare('SELECT COUNT(*) AS n FROM city_holds').get().n, 0);
+    assert.equal((await s.join(b)).status, 200);
 });

@@ -40,6 +40,12 @@ Guild invites last 72 hours. After a refusal, the same guild waits 24 hours. The
 - Presence never includes the room address. Only the squad members obtain the destination through `GET /v1/squads/{id}/ticket` when they confirm the trip. Direct hosting requires the participants to know the address. The travel ticket is still part of the Unreal connection options. Do not publish raw connection logs.
 - When the service fails, the requests are spaced out and the activity appears as unknown. The match continues. The verified identity stops being shown after the validation expires, without dissolving a team that is in combat.
 
+### Operational diagnostics and recovery
+
+The local service writes request summaries with a process reference, elapsed seconds, a fixed area and HTTP status. Only these four fields belong in shared evidence. Keep startup output, engine logs and local databases private. The QA run owner controls access to the isolated run and reviews retention at closure under the Studio output rules. Do not copy connection options, aliases, addresses or credentials into a report. A deployment owner must set access and expiry before enabling remote collection.
+
+Recovery advances the identity generation and clears presence in the same transaction. An outstanding proof from an earlier generation cannot open a new online visit. The player obtains a fresh proof and resumes the same eligible visit. This does not disconnect a running match or replace squad admission checks. Apply both service schemas before using the updated handler.
+
 ## Verification
 
 ```powershell

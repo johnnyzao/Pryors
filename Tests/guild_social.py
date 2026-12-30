@@ -40,10 +40,10 @@ def start(args):
     return p
 
 def stop(p):
-    PROCS.remove(p)
     if p.poll() is None:
         p.terminate()
-        p.wait(timeout=20)
+        p.wait(timeout=120)
+    PROCS.remove(p)
 
 def run():
     assert "--service-only" in sys.argv or os.environ.get("PRYORS_IN_QUEUE"), "Use Tools/RunTest.py -n 3"
@@ -185,8 +185,12 @@ if __name__=="__main__":
     try:
         run()
     finally:
-        for p in PROCS[:][::-1]:
-            stop(p)
+        # Stop all owned processes before waiting for a slow editor shutdown.
+        for p in PROCS[::-1]:
+            if p.poll() is None:
+                p.terminate()
+        for p in PROCS[::-1]:
+            p.wait(timeout=120)
         for f in FILES:
             f.unlink(missing_ok=True)
             if not any(f.parent.iterdir()): f.parent.rmdir()

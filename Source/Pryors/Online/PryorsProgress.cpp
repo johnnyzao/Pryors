@@ -10,6 +10,7 @@
 #include "PryorsCar.h"
 #include "PryorsMaps.h"
 #include "PryorsFieldCache.h"
+#include "PryorsHomeStore.h"
 #include "Heists/TierTwo.h"
 #include "PryorsPlayerState.h"
 #include "PryorsPort.h"
@@ -33,6 +34,9 @@
 #include "Misc/Paths.h"
 #include "Serialization/JsonReader.h"
 #include "Serialization/JsonSerializer.h"
+#if WITH_EDITOR
+#include "../Tests/ProgressTransfer.inl"
+#endif
 
 namespace
 {
@@ -64,6 +68,62 @@ namespace
         Kit.Encode().ParseIntoArray(Fields,TEXT(","),false);
         if (Fields.Num()>11) Fields.SetNum(11);
         return FString::Join(Fields,TEXT(","));
+    }
+
+    // Only the backpack set aside at home survives a bridge crossing. Ordinary field loot is still at risk.
+    bool ReadCargo(const FJsonObject& Profile,PryorsCity::FBase& Wallet,TMap<int32,int32>& Unpacked)
+    {
+        using namespace PryorsFieldGrid;
+        if (!Profile.HasField(TEXT("carried"))) return true;
+        const TArray<TSharedPtr<FJsonValue>>* CargoRows=nullptr;
+        if (!Profile.TryGetArrayField(TEXT("carried"),CargoRows) || CargoRows->Num()>200) return false;
+        TSet<int32> Seen;
+        for (const auto& Value:*CargoRows)
+        {
+            const TSharedPtr<FJsonObject>* Row=nullptr;
+            int32 Kind,Left;
+            if (!Value || !Value->TryGetObject(Row) || !Row || !(*Row)->TryGetNumberField(TEXT("k"),Kind) ||
+                Kind<0 || Kind>65535 || Seen.Contains(Kind) || !(*Row)->TryGetNumberField(TEXT("n"),Left) ||
+                Left<=0 || Left>200000000) return false;
+            Seen.Add(Kind);
+            if (Kind<=255 && IsValuable(uint8(Kind)))
+            {
+                FPryorsFieldItem Item;
+                Item.Kind=uint8(Kind);
+                while (Left>0)
+                {
+                    Item.Count=FMath::Min(Left,StackLimit(Item.Kind));
+                    if (!PryorsHomeStore::StoreCargo(Wallet,Item)) break;
+                    Left-=Item.Count;
+                }
+            }
+            if (Left) Unpacked.Add(Kind,Left);
+        }
+        return true;
+    }
+
+    FString CargoSnapshot(const PryorsCity::FBase& Wallet,const TMap<int32,int32>& Unpacked,FJsonObject* Message=nullptr)
+    {
+        TMap<int32,int32> Counts=Unpacked;
+        for (const auto& Item:Wallet.Rooms[PryorsCity::FBase::Backpack])
+            if (!Item.bPersonal && PryorsFieldGrid::IsValuable(Item.Kind)) Counts.FindOrAdd(Item.Kind)+=Item.Count;
+        Counts.KeySort([](int32 A,int32 B){return A<B;});
+        FString Key;
+        TArray<TSharedPtr<FJsonValue>> Rows;
+        for (const auto& Pair:Counts)
+        {
+            Key+=FString::Printf(TEXT("%d/%d,"),Pair.Key,Pair.Value);
+            if (!Message) continue;
+            for (int32 Left=Pair.Value;Left>0;Left-=1000000)
+            {
+                auto Row=MakeShared<FJsonObject>();
+                Row->SetNumberField(TEXT("k"),Pair.Key);
+                Row->SetNumberField(TEXT("n"),FMath::Min(Left,1000000));
+                Rows.Add(MakeShared<FJsonValueObject>(Row));
+            }
+        }
+        if (Message) Message->SetArrayField(TEXT("carried"),Rows);
+        return Key;
     }
 
     FString WeaponSnapshot(APryorsPlayerController& Player,FJsonObject* Message=nullptr)
@@ -120,8 +180,22 @@ void UPryorsProgress::Initialize(FSubsystemCollectionBase& Collection)
         FString Data;
         const FString Path=Folder/Name;
         const auto Body=FFileHelper::LoadFileToString(Data,*Path) ? Parse(Data) : nullptr;
-        if (Body) Queue.Add({Path,Body});
-        else IFileManager::Get().Move(*(Path+TEXT(".bad")),*Path);
+        const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
+        FString SaveId;
+        if (!Body || !Body->TryGetStringField(TEXT("id"),SaveId) || SaveId.IsEmpty() ||
+            !Body->TryGetArrayField(TEXT("players"),Rows) || Rows->IsEmpty() ||
+            Rows->ContainsByPredicate([](const auto& Row)
+            {
+                FString Id;
+                return !Row || Row->Type!=EJson::Object || !Row->AsObject() ||
+                    !Row->AsObject()->TryGetStringField(TEXT("player"),Id) || Id.IsEmpty();
+            }))
+        {
+            UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS journal unreadable, admission paused"));
+            Key.Reset();
+            return;
+        }
+        Queue.Add({Path,Body,true});
         Order=FMath::Max(Order,FCString::Atoi(*Name.Left(8)));
     }
     Ticker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&UPryorsProgress::Tick),.25f);
@@ -139,7 +213,7 @@ UPryorsProgress* UPryorsProgress::Of(const UWorld* World)
 {
     if (!World || World->GetNetMode()!=NM_DedicatedServer || !World->GetGameInstance()) return nullptr;
     const auto* GS=World->GetGameState<APryorsGameState>();
-    if (!GS || !GS->bCity || GS->Block || PryorsAlpha::Equips(World)) return nullptr;
+    if (!GS || !GS->bCity || GS->Block || !PryorsMaps::IsCity(World) || PryorsAlpha::Equips(World)) return nullptr;
     return World->GetGameInstance()->GetSubsystem<UPryorsProgress>();
 }
 
@@ -201,7 +275,7 @@ void UPryorsProgress::Open(const FArrival& Next)
         FString Reason;
         if (Json) Json->TryGetStringField(TEXT("code"),Reason);
         if (Code==200 && Json) { Begin(*Who,Id,Json); return; }
-        UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS enter http=%d %s"),Code,*Reason);
+        UE_LOG(LogTemp,Warning,TEXT("PRYORS_PROGRESS enter http=%d"),Code);
         Who->CityNotice(Reason==TEXT("in_match") ? TEXT("Still in another match / Trying again") :
             TEXT("Online progress not answering / Trying again"),false,true);
     });
@@ -219,7 +293,7 @@ void UPryorsProgress::Begin(APryorsPlayerController& Player,const FString& Id,co
         !Json->TryGetNumberField(TEXT("seq"),Visit.Seq) || !Json->TryGetObjectField(TEXT("profile"),Profile) ||
         !(*Profile)->TryGetNumberField(TEXT("credits"),Visit.Credits) || !(*Profile)->TryGetNumberField(TEXT("sold"),Visit.Sold) ||
         !(*Profile)->TryGetStringField(TEXT("kit"),Kit) || (!Kit.IsEmpty() && !Wallet.Decode(Kit)) ||
-        !PryorsOnline::ReadWeapons(**Profile,Wallet,true))
+        !PryorsOnline::ReadWeapons(**Profile,Wallet,true) || !ReadCargo(**Profile,Wallet,Visit.Unpacked))
     {
         UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS profile unreadable"));
         Player.CityNotice(TEXT("Online progress not answering / Trying again"),false,true);
@@ -240,6 +314,7 @@ void UPryorsProgress::Begin(APryorsPlayerController& Player,const FString& Id,co
     Player.bFileWaiting=bFile;
     Visit.Player=Id;
     Visit.Kit=KitOf(Wallet);
+    Visit.Cargo=CargoSnapshot(Wallet,Visit.Unpacked);
     Visit.SavedAt=FPlatformTime::Seconds();
     Wallet.Credits=Visit.Credits;
     Visits.Add(&Player,MoveTemp(Visit));
@@ -332,6 +407,8 @@ TSharedPtr<FJsonValue> UPryorsProgress::Entry(APryorsPlayerController& Player,FV
     Json->SetNumberField(TEXT("seq"),++Visit.Seq);
     Json->SetStringField(TEXT("kit"),Visit.Kit);
     Visit.Weapons=WeaponSnapshot(Player,&Json.Get());
+    if (CargoSnapshot(Player.Wallet,Visit.Unpacked)!=Visit.Cargo)
+        Visit.Cargo=CargoSnapshot(Player.Wallet,Visit.Unpacked,&Json.Get());
     if (const auto* PS=Player.GetPlayerState<APryorsPlayerState>(); PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet)
     {
         TArray<TSharedPtr<FJsonValue>> Street;
@@ -355,7 +432,8 @@ void UPryorsProgress::Save()
         const auto* PS=Player->GetPlayerState<APryorsPlayerState>();
         const bool bNewLook=PS && !PS->Street.IsEmpty() && PS->Street!=Visit.LastStreet;
         if (!bNewLook && !Visit.Sale && Player->Wallet.Credits==Visit.Credits && Visit.Events.IsEmpty() && Now-Visit.SavedAt<KeepAlive &&
-            KitOf(Player->Wallet)==Visit.Kit && WeaponSnapshot(*Player)==Visit.Weapons) continue;
+            KitOf(Player->Wallet)==Visit.Kit && WeaponSnapshot(*Player)==Visit.Weapons &&
+            CargoSnapshot(Player->Wallet,Visit.Unpacked)==Visit.Cargo) continue;
         Players.Add(Entry(*Player,Visit,false));
     }
     NextSave=Now+SaveEvery;
@@ -367,6 +445,8 @@ void UPryorsProgress::SaveDeparture(APryorsPlayerController& Player)
     if (auto* Visit=Visits.Find(&Player))
     {
         if (Visit->ExitSequence) return;
+        // Flush any linked transfers before the individual exit checkpoint.
+        Save();
         Visit->ExitSequence=Visit->Seq+1;
         Push({Entry(Player,*Visit,false)});
     }
@@ -387,19 +467,34 @@ void UPryorsProgress::Leave(APryorsPlayerController& Player)
     Visits.Remove(&Player);
 }
 
-void UPryorsProgress::Push(const TArray<TSharedPtr<FJsonValue>>& Players,bool bFirst)
+void UPryorsProgress::Push(const TArray<TSharedPtr<FJsonValue>>& Players)
 {
     const auto Body=MakeShared<FJsonObject>();
     const FString Id=FGuid::NewGuid().ToString(EGuidFormats::Digits);
     Body->SetStringField(TEXT("id"),Id);
     Body->SetArrayField(TEXT("players"),Players);
-    // A message sent again without somebody keeps the place of the original.
-    const int32 Number=bFirst && !Queue.IsEmpty() ? FCString::Atoi(*FPaths::GetCleanFilename(Queue[0].File).Left(8))-1 : ++Order;
-    const FString File=Folder/FString::Printf(TEXT("%08d-%s.json"),FMath::Max(0,Number),*Id);
-    if (!FFileHelper::SaveStringToFile(Text(Body),*(File+TEXT(".tmp"))) || !IFileManager::Get().Move(*File,*(File+TEXT(".tmp"))))
-        UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS message only in memory"));
-    if (bFirst) Queue.Insert({File,Body},0);
-    else Queue.Add({File,Body});
+    const FString File=Folder/FString::Printf(TEXT("%08d-%s.json"),++Order,*Id);
+    Queue.Add({File,Body});
+    PersistPending();
+}
+
+bool UPryorsProgress::PersistPending()
+{
+    // Do not write a later snapshot past a gap in the journal.
+    for (FMessage& Message : Queue)
+    {
+        if (Message.bStored) continue;
+        const FString Temp=Message.File+TEXT(".tmp");
+        if (!FFileHelper::SaveStringToFile(Text(Message.Body.ToSharedRef()),*Temp) ||
+            !IFileManager::Get().Move(*Message.File,*Temp))
+        {
+            UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS journal pending"));
+            NextSend=FPlatformTime::Seconds()+5;
+            return false;
+        }
+        Message.bStored=true;
+    }
+    return true;
 }
 
 bool UPryorsProgress::Tick(float)
@@ -429,6 +524,21 @@ bool UPryorsProgress::Tick(float)
         if (Visit.bFile && Who.IsValid() && !Who->FieldCarries(BayHeists::PolicePass)) Who->GrantHeistItem(BayHeists::PolicePass);
 #endif
     FollowFiles();
+#if WITH_EDITOR
+    static const bool bTransferTest=FParse::Param(FCommandLine::Get(),TEXT("PryorsTransferTest")) &&
+        FParse::Param(FCommandLine::Get(),TEXT("NullRHI")) && FParse::Param(FCommandLine::Get(),TEXT("unattended"));
+    if (bTransferTest && Address.StartsWith(TEXT("127.0.0.1:")) && Service &&
+        Service->Url.StartsWith(TEXT("http://127.0.0.1:")) && Of(GetWorld())==this && PryorsMaps::IsTwin(GetWorld()) &&
+        Queue.IsEmpty() && !bSending)
+    {
+        static FProgressTransferTest Test;
+        const int32 Before=Test.Phase;
+        Test.Step(*this,Visits);
+        if (Before==2 && Test.Phase==3 &&
+            (Queue.Num()!=1 || Queue[0].Body->GetArrayField(TEXT("players")).Num()!=2))
+            Test.Fail(TEXT("linked-save"));
+    }
+#endif
     if (Now>=NextCity) { NextCity=Now+CityEvery; Announce(); }
     if (Now>=NextSave) Save();
     Send();
@@ -458,6 +568,7 @@ void UPryorsProgress::Send()
 {
     // One at a time: the order is what makes a late message safe.
     if (bSending || Queue.IsEmpty() || Key.IsEmpty() || FPlatformTime::Seconds()<NextSend) return;
+    if (!PersistPending()) return;
     bSending=true;
     Post(TEXT("/v1/match/save"),Queue[0].Body,[this](int32 Code,const TSharedPtr<FJsonObject>& Json) { bSending=false; Answer(Code,Json); Send(); });
 }
@@ -480,6 +591,32 @@ void UPryorsProgress::Reject(const FString& Id)
 
 void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
 {
+    // A proxy response or incomplete reply cannot retire a durable group.
+    if (Code==200)
+    {
+        FString Receipt;
+        const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
+        const auto& Expected=Queue[0].Body->GetArrayField(TEXT("players"));
+        if (!Json || !Json->TryGetStringField(TEXT("save"),Receipt) ||
+            Receipt!=Queue[0].Body->GetStringField(TEXT("id")) ||
+            !Json->TryGetArrayField(TEXT("players"),Rows) ||
+            Rows->Num()!=Expected.Num()) Code=0;
+        else for (int32 I=0;I<Expected.Num();++I)
+        {
+            const auto& Row=(*Rows)[I];
+            FString Id;
+            int32 Credits=0;
+            if (!Row || Row->Type!=EJson::Object || !Row->AsObject() ||
+                !Row->AsObject()->TryGetStringField(TEXT("player"),Id) ||
+                Id!=Expected[I]->AsObject()->GetStringField(TEXT("player")) ||
+                !Row->AsObject()->TryGetNumberField(TEXT("credits"),Credits) || Credits<0)
+            {
+                Code=0;
+                break;
+            }
+        }
+    }
+    else if (!Json || !Json->HasTypedField<EJson::String>(TEXT("code"))) Code=0;
     // No answer, or a problem of the service: the same message again, waiting longer each time.
     if (Code!=200 && (Code==0 || Code==401 || Code==408 || Code==429 || Code>=500))
     {
@@ -493,8 +630,12 @@ void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
     const TArray<TSharedPtr<FJsonValue>>* Players=nullptr;
     if (Code==200)
     {
+        if (!IFileManager::Get().Delete(*Sent.File))
+        {
+            NextSend=FPlatformTime::Seconds()+5;
+            return;
+        }
         Queue.RemoveAt(0);
-        IFileManager::Get().Delete(*Sent.File);
         // The service and the match disagree about a file, for example after its time ended. The service is right.
         const TArray<TSharedPtr<FJsonValue>>* Ignored=nullptr;
         if (Json && Json->TryGetArrayField(TEXT("ignored"),Ignored))
@@ -540,38 +681,31 @@ void UPryorsProgress::Answer(int32 Code,const TSharedPtr<FJsonObject>& Json)
         }
         return;
     }
-    // Refused for good. Whoever caused it stops here, with what the service has.
-    FString Reason;
-    if (Json) Json->TryGetStringField(TEXT("code"),Reason);
-    UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS save refused http=%d %s"),Code,*Reason);
-    TSet<FString> Ended;
-    const TArray<TSharedPtr<FJsonValue>>* List=nullptr;
-    if (Json && Json->TryGetArrayField(TEXT("ended"),List)) for (const auto& Value : *List) Ended.Add(Value->AsString());
-    TArray<TSharedPtr<FJsonValue>> Rest;
-    TSet<FString> Out;
-    if (Sent.Body->TryGetArrayField(TEXT("players"),Players)) for (const auto& Value : *Players)
+    // No dependency metadata exists inside a snapshot. Preserve the entire
+    // refused group and every later group linked by a participant.
+    TSet<FString> Affected;
+    TArray<int32> Archive;
+    for (int32 I=0;I<Queue.Num();++I)
     {
-        const FString Id=Value->AsObject()->GetStringField(TEXT("player"));
-        if (Ended.IsEmpty() || Ended.Contains(Id)) { Reject(Id); Out.Add(Id); }
-        else Rest.Add(Value);
+        const auto& Rows=Queue[I].Body->GetArrayField(TEXT("players"));
+        if (I && !Rows.ContainsByPredicate([&Affected](const auto& Row)
+            { return Affected.Contains(Row->AsObject()->GetStringField(TEXT("player"))); })) continue;
+        Archive.Add(I);
+        for (const auto& Row : Rows) Affected.Add(Row->AsObject()->GetStringField(TEXT("player")));
     }
-    // The original stays in the queue until its replacement is on disk.
-    if (!Rest.IsEmpty()) Push(Rest,true);
-    Queue.RemoveAt(Rest.IsEmpty() ? 0 : 1);
-    IFileManager::Get().Move(*(Sent.File+TEXT(".bad")),*Sent.File);
-    // What they did afterwards depends on the message that was refused.
-    for (int32 I=Queue.Num()-1;I>=(Rest.IsEmpty() ? 0 : 1);--I)
+    for (const FString& Id : Affected) Reject(Id);
+    UE_LOG(LogTemp,Error,TEXT("PRYORS_PROGRESS refused http=%d groups=%d"),Code,Archive.Num());
+    // Move the head last so a restart never replays a dependent tail alone.
+    if (!PersistPending()) return;
+    for (int32 I=Archive.Num()-1;I>=0;--I)
     {
-        TArray<TSharedPtr<FJsonValue>> Left=Queue[I].Body->GetArrayField(TEXT("players"));
-        if (!Left.RemoveAll([&Out](const TSharedPtr<FJsonValue>& Value) { return Out.Contains(Value->AsObject()->GetStringField(TEXT("player"))); })) continue;
-        if (Left.IsEmpty())
+        const FString& File=Queue[Archive[I]].File;
+        if (!IFileManager::Get().Move(*(File+TEXT(".bad")),*File))
         {
-            IFileManager::Get().Delete(*Queue[I].File);
-            Queue.RemoveAt(I);
-            continue;
+            NextSend=FPlatformTime::Seconds()+5;
+            return;
         }
-        Queue[I].Body->SetArrayField(TEXT("players"),Left);
-        FFileHelper::SaveStringToFile(Text(Queue[I].Body.ToSharedRef()),*Queue[I].File);
+        Queue.RemoveAt(Archive[I]);
     }
 }
 

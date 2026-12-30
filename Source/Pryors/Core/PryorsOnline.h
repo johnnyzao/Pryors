@@ -21,7 +21,8 @@ namespace PryorsOnline
     // Out of any city.
     void Leave();
     // The answer of GET /v1/progress, for the pages of the menu. False when it cannot be read.
-    bool Read(const FJsonObject& Json);
+    bool Read(const FJsonObject& Json,const FString& OrderRevision=FString());
+    void MarkStale();
     // Marks of the burned files in a profile of the service, as PryorsRecord::FFile::Burned.
     int32 Burned(const FJsonObject& Profile);
     // Last wallet read, as in Base-v1.txt. Empty before the first answer.

@@ -35,16 +35,12 @@ const WEAPON_MAGAZINE_ADDS = [10, 6, 2, 2, 15, 13, 4, 18, 2, 0, 15, 15, 0];
 const weaponMagazine = (design, level) => WEAPON_MAGAZINES[design] + (level >= 2 ? WEAPON_MAGAZINE_ADDS[design] : 0);
 const weaponPrice = (design, level) => Math.floor(WEAPON_TERMS[design][0] * (100 + 15 * level) / 100);
 const dayNumber = now => Math.floor(now / 86400);
-const weaponRecord = item => item && whole(item.design, 0, 12) && whole(item.level, 0, 2) &&
-    (item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) && typeof item.carried === 'boolean';
-function weaponSnapshot(list) {
-    if (!Array.isArray(list) || list.length > 45 || list.some(item =>
-        !item || !whole(item.design, 0, 12) || !whole(item.level, 0, 2) ||
-        !(item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) ||
-        (item.carried !== undefined && typeof item.carried !== 'boolean')))
-        refuse(400, 'Invalid weapons.', 'invalid_weapons');
-    return list.map(({ design, level, loaded }) => ({ design, level, loaded, carried: true }));
-}
+const weaponItem = item => item && whole(item.design, 0, 12) && whole(item.level, 0, 2) &&
+    (item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level)));
+const weaponRecord = item => weaponItem(item) && typeof item.carried === 'boolean';
+// Match snapshots never grant access to the lockers. Older saves omit the entire list.
+const validWeaponSnapshot = list => Array.isArray(list) && list.length <= 45 &&
+    list.every(item => weaponItem(item) && (item.carried === undefined || typeof item.carried === 'boolean'));
 function carriedWeapons(p) { return p.doc.weapons.filter(item => item.carried); }
 function storedWeapons(p) { return p.doc.weapons.filter(item => !item.carried); }
 // Six cells per row, two cells per firearm. The kit stores the backpack type in field six.
@@ -341,7 +337,7 @@ async function provenPlayer(env, ticket, challenge, now) {
         }
     } catch { /* refused below */ }
     if (proof?.v !== 2 || proof.c !== challenge || !(proof.e > now)) wrong();
-    return proof.id;
+    return { id: proof.id, generation: proof.generation ?? 0 };
 }
 
 export async function matchRoute(request, env, path, now) {
@@ -354,8 +350,10 @@ export async function matchRoute(request, env, path, now) {
 }
 
 async function openVisit(env, server, body, now) {
-    const id = await provenPlayer(env, body.ticket, body.challenge, now);
+    const { id, generation } = await provenPlayer(env, body.ticket, body.challenge, now);
+    const current = 'SELECT 1 WHERE COALESCE((SELECT generation FROM identity_generations WHERE player_id=?),0)=?';
     return commit(env, now, 'visit', async get => {
+        if (!await env.DB.prepare(current).bind(id, generation).first()) refuse(401, 'Invalid proof of identity.', 'invalid_proof');
         const p = await get(id);
         if (visiting(p, now) && p.visit_server !== server.id) refuse(409, 'This player is in another match.', 'in_match');
         // Back to the same match before the visit ended: it goes on.
@@ -365,7 +363,8 @@ async function openVisit(env, server, body, now) {
             Object.assign(p, { visit_id: randomId('v', 20), visit_server: server.id, visit_seq: 0 });
         }
         p.visit_saved = now;
-        return { result: { visit: p.visit_id, seq: p.visit_seq, player: id, profile: view(p, now) } };
+        return { extra: [guard(env, current, id, generation)],
+            result: { visit: p.visit_id, seq: p.visit_seq, player: id, profile: view(p, now) } };
     });
 }
 
@@ -377,10 +376,7 @@ async function save(env, server, body, now) {
         players.some(e => !e || typeof e.player !== 'string' || typeof e.visit !== 'string' || !whole(e.seq, 1, MOST) ||
             (e.kit !== undefined && !validKit(e.kit)) || (e.street !== undefined && !validStreet(e.street)) ||
             (e.events !== undefined && (!Array.isArray(e.events) || e.events.length > 200)) ||
-            (e.weapons !== undefined && (!Array.isArray(e.weapons) || e.weapons.length > 45 || e.weapons.some(item =>
-                !item || !whole(item.design, 0, 12) || !whole(item.level, 0, 2) ||
-                !(item.loaded === -1 || whole(item.loaded, 0, weaponMagazine(item.design, item.level))) ||
-                (item.carried !== undefined && typeof item.carried !== 'boolean'))))) ||
+            (e.weapons !== undefined && !validWeaponSnapshot(e.weapons))) ||
         new Set(players.map(e => e.player)).size !== players.length) refuse(400, 'Invalid save.');
     const key = server.id + ':' + id;
     const hash = await sha256(JSON.stringify(players));
@@ -396,10 +392,10 @@ async function save(env, server, body, now) {
             present.push([entry, p]);
             if (p.visit_id !== entry.visit || p.visit_server !== server.id) gone.push(entry.player);
         }
-        const result = () => ({ players: present.map(([, p]) => ({ player: p.player_id, credits: p.credits, sold: p.sold,
+        const result = () => ({ save: id, players: present.map(([, p]) => ({ player: p.player_id, credits: p.credits, sold: p.sold,
             file: p.file_state, seq: p.visit_seq, ...weaponView(p, now) })) });
         if (known) return { done: true, result: { ...result(), repeated: true } };
-        // The match drops these and sends the rest again, with another number.
+        // The match archives the whole failed snapshot, including linked transfers.
         if (gone.length) refuse(409, 'These visits have ended.', 'visit_ended', { ended: gone });
 
         for (const [entry, p] of present) {
@@ -411,7 +407,7 @@ async function save(env, server, body, now) {
             if (entry.kit !== undefined) p.doc.kit = entry.kit;
             if (entry.carried !== undefined) p.doc.carried = await blame(entry.player, () => items(entry.carried));
             if (entry.weapons !== undefined) {
-                const incoming = await blame(entry.player, () => weaponSnapshot(entry.weapons));
+                const incoming = entry.weapons.map(({ design, level, loaded }) => ({ design, level, loaded, carried: true }));
                 p.doc.weapons = [...storedWeapons(p), ...incoming];
                 for (const item of incoming) p.doc.weaponResearch[item.design] = Math.max(p.doc.weaponResearch[item.design] ?? 0, 1);
             }
@@ -470,6 +466,17 @@ const places = ['carried', 'house', 'safe'];
 export async function playerRoute(env, method, path, player, body, now) {
     const action = method + ' ' + path.slice('/v1/progress'.length);
     const mine = async get => { const p = await get(player.id); settle(p, now); return p; };
+    // Take ownership only inside a successful menu transaction. Late snapshots
+    // may still land after timeout until this profile changes hands.
+    const menuOnly = async get => {
+        const p = await mine(get);
+        if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+        if (p.visit_id) {
+            settleWeapons(p);
+            Object.assign(p, { visit_id: null, visit_server: null });
+        }
+        return p;
+    };
 
     // Every answer is the whole profile, so the menu always shows what is true now.
     const profile = async () => {
@@ -497,14 +504,8 @@ export async function playerRoute(env, method, path, player, body, now) {
             (['upgrade', 'pack', 'store'].includes(move) && !whole(index, 0, 74)))
             refuse(400, 'Invalid weapon request.', 'invalid_weapon_request');
         await commit(env, now, 'weapon', async get => {
-            const p = await mine(get);
-            if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+            const p = await menuOnly(get);
             if (revision !== p.stamp) refuse(409, 'Weapon inventory changed. Refresh and try again.', 'weapon_revision');
-            // A delayed save from an expired visit cannot overwrite a subsequent menu order.
-            if (p.visit_id) {
-                settleWeapons(p);
-                Object.assign(p, { visit_id: null, visit_server: null });
-            }
             p.doc.weapons ??= [];
             p.doc.weaponResearch ??= Array(13).fill(0);
             p.doc.mythicPurchaseDay ??= [-1, -1];
@@ -567,8 +568,7 @@ export async function playerRoute(env, method, path, player, body, now) {
     }
     if (action === 'POST /burn') {
         await commit(env, now, 'burn', async get => {
-            const p = await mine(get);
-            if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+            const p = await menuOnly(get);
             if (p.file_state !== 'home') refuse(409, 'The file is not in the basement.', 'file_state');
             // The page says which file it is burning, so an answer that got lost never burns the next one.
             if (body.number !== p.number) refuse(409, 'That file is already burned.', 'already_burned');
@@ -615,8 +615,7 @@ export async function playerRoute(env, method, path, player, body, now) {
         if (!places.includes(from) || !places.includes(to) || from === to) refuse(400, 'Invalid place.');
         const moved = items(body.items);
         await commit(env, now, 'move', async get => {
-            const p = await mine(get);
-            if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+            const p = await menuOnly(get);
             if (to === 'carried' && houseLocked(p)) refuse(409, 'The house is locked until the file burns.', 'house_locked');
             const left = new Map(p.doc[from].map(i => [i.k, i.n]));
             for (const { k, n } of moved) {
@@ -655,8 +654,7 @@ export async function playerRoute(env, method, path, player, body, now) {
     // The owner pays the price they saw and gets the file in the basement.
     if (action === 'POST /ransom/pay') {
         await commit(env, now, 'ransom', async get => {
-            const p = await mine(get);
-            if (visiting(p, now)) refuse(409, 'Leave the city first.', 'in_match');
+            const p = await menuOnly(get);
             if (p.file_state !== 'held' || !p.file_price) refuse(409, 'Nobody is asking for a ransom.', 'file_state');
             if (body.price !== p.file_price) refuse(409, 'The price has changed.', 'price_changed');
             const lost = Math.ceil(p.file_price * RANSOM_LOST / 100);

@@ -105,13 +105,15 @@ void UPryorsGuild::Initialize(FSubsystemCollectionBase& Collection)
     PryorsOnline::SetRoute([Self=TWeakObjectPtr<UPryorsGuild>(this)](const FString& Path,const TSharedRef<FJsonObject>& Body,const PryorsOnline::FAnswer& Done)
     {
         if (!Self.IsValid() || !Self->Registered()) { Done(false); return; }
-        Self->Send(TEXT("POST"),Path,Body,[Self,Done](int32 Code,const TSharedPtr<FJsonObject>& Json)
+        const FString OrderRevision=Field(Body,TEXT("revision"));
+        Self->Send(TEXT("POST"),Path,Body,[Self,Done,OrderRevision](int32 Code,const TSharedPtr<FJsonObject>& Json)
         {
             ++Self->ProgressTurn;
             PryorsOnline::Refuse(Field(Json,TEXT("code")));
-            // Refused: what this computer shows is old.
-            if (Code!=200) Self->NextProgress=0;
-            Done(Code==200 && Json && PryorsOnline::Read(*Json));
+            // A missing or unreadable receipt triggers a fresh GET, never a repeated purchase.
+            const bool bConfirmed=Code==200 && Json && PryorsOnline::Read(*Json,OrderRevision);
+            if (!bConfirmed) Self->NextProgress=0;
+            Done(bConfirmed);
         },true);
     });
     SocialTicker=FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateUObject(this,&UPryorsGuild::SocialTick),.5f);

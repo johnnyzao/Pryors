@@ -307,7 +307,7 @@ public:
     PryorsTrade::Goods Goods() const { return {Cloth,Watches}; }
     void CityReward(uint8 Job,int32 Sale=0,bool Bank=false);
     void TradeTick(APryorsCharacter* Runner);
-    void LoseGoods(APryorsCharacter* Runner,bool Drop,bool bDeath=false);
+    void LoseGoods(APryorsCharacter* Runner,bool Drop,bool bDeath=false,bool bSold=false);
     void TradeMenu(bool Shop,bool Bag);
     void TradeInput(FKey Key);
     void FinishOrder(int32 Id,bool Store);

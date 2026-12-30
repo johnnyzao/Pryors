@@ -26,7 +26,9 @@ if (!existsSync(keyFile)) {
 }
 const env = { DB: openD1(join(data, 'guilds.sqlite')), SIGNING_KEY: readFileSync(keyFile, 'utf8') };
 
+import { diagnostic } from './diagnostics.mjs';
 const server = createServer(async (incoming, outgoing) => {
+    outgoing.once('finish', () => console.log(JSON.stringify(diagnostic(incoming.url, outgoing.statusCode))));
     const chunks = [];
     let size = 0;
     for await (const chunk of incoming) {
@@ -46,12 +48,9 @@ const server = createServer(async (incoming, outgoing) => {
     const response = await handle(request, env);
     outgoing.writeHead(response.status, Object.fromEntries(response.headers));
     outgoing.end(Buffer.from(await response.arrayBuffer()));
-    console.log(`${new Date().toISOString()} ${incoming.method} ${incoming.url.split('?')[0]} ${response.status}`);
 });
 server.listen(port, host, () => {
-    const key = JSON.parse(env.SIGNING_KEY).x;
-    console.log(`PRYORS guild service on http://${host}:${port}  data=${data}`);
-    console.log(`Ticket key (Ed25519): ${key}`);
+    console.log('PRYORS guild service online');
 });
 const stop = () => server.close(() => { env.DB.close(); process.exit(0); });
 process.on('SIGINT', stop);

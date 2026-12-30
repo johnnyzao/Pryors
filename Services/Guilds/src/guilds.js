@@ -71,7 +71,8 @@ async function authenticate(request, env, now) {
     const header = request.headers.get('authorization') || '';
     const match = /^Bearer ([A-Za-z0-9_-]{32,64})$/.exec(header);
     if (!match) refuse(401, 'Sign in to the guild service first.');
-    const player = await env.DB.prepare('SELECT * FROM players WHERE secret_hash=?').bind(await sha256(match[1])).first();
+    const player = await env.DB.prepare(`SELECT p.*, COALESCE(i.generation,0) AS generation
+        FROM players p LEFT JOIN identity_generations i ON i.player_id=p.id WHERE p.secret_hash=?`).bind(await sha256(match[1])).first();
     if (!player) refuse(401, 'This identity is not known to the guild service.');
     await limit(env, 'p:' + player.id, 240, 60, now);
     return player;
@@ -310,6 +311,11 @@ async function route(request, env) {
         // The code must be consumed in the same transaction as the credential rotation.
         const [used] = await env.DB.batch([
             restored,
+            env.DB.prepare(`INSERT INTO identity_generations (player_id,generation)
+                SELECT player_id,1 FROM recovery WHERE code_hash=?
+                ON CONFLICT(player_id) DO UPDATE SET generation=generation+1`).bind(hash),
+            env.DB.prepare('DELETE FROM room_presence WHERE player_id IN (SELECT player_id FROM recovery WHERE code_hash=?)').bind(hash),
+            env.DB.prepare('DELETE FROM presence WHERE player_id IN (SELECT player_id FROM recovery WHERE code_hash=?)').bind(hash),
             env.DB.prepare('DELETE FROM recovery WHERE code_hash=?').bind(hash),
         ]);
         if (!used.meta.changes) refuse(404, 'This recovery code is no longer valid.');
@@ -367,6 +373,7 @@ async function route(request, env) {
         if (typeof body.challenge !== 'string' || !/^[a-fA-F0-9]{32}$/.test(body.challenge)) refuse(400, 'Invalid connection challenge.');
         const guild = player.guild_id && await env.DB.prepare('SELECT tag,emblem FROM guilds WHERE id=?').bind(player.guild_id).first();
         const ticket = await signTicket(env, { v: 2, id: player.id, alias: player.alias, tag: player.tag,
+            ...(player.generation ? { generation: player.generation } : {}),
             g: guild ? player.guild_id : '', t: guild?.tag ?? '', m: guild?.emblem ?? '', c: body.challenge, e: now + IDENTITY_SECONDS });
         return json(200, { ticket });
     }
@@ -694,7 +701,7 @@ export async function handle(request, env) {
             const code = error.code || errorCodes.get(error.message) || ('http_' + error.status);
             return json(error.status, { error: error.message, code, ...error.more });
         }
-        console.error(error);
+        console.error('Guild service request failed');
         return json(500, { error: 'The guild service failed. Try again.' });
     }
 }

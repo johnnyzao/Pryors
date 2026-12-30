@@ -47,7 +47,9 @@ public:
 private:
     struct FVisit
     {
-        FString Player,Id,Kit,Weapons;
+        FString Player,Id,Kit,Weapons,Cargo;
+        // Other service items and cargo which did not fit stay outside the active inventory.
+        TMap<int32,int32> Unpacked;
         TArray<uint8> LastStreet;
         int32 ExitSequence=0;
         int32 Seq=0;
@@ -68,7 +70,7 @@ private:
     };
     struct FArrival { TWeakObjectPtr<APryorsPlayerController> Who; FString Id,Ticket,Challenge; };
     // Kept on disk until the service answers. The same number again changes nothing there.
-    struct FMessage { FString File; TSharedPtr<FJsonObject> Body; };
+    struct FMessage { FString File; TSharedPtr<FJsonObject> Body; bool bStored=false; };
 
     TMap<TWeakObjectPtr<APryorsPlayerController>,FVisit> Visits;
     TSet<TWeakObjectPtr<APryorsPlayerController>> Opening;
@@ -90,7 +92,8 @@ private:
     bool Unsent(const FString& Id) const;
     bool Exists(int32 Item) const;
     void Answer(int32 Code,const TSharedPtr<FJsonObject>& Json);
-    void Push(const TArray<TSharedPtr<FJsonValue>>& Players,bool bFirst=false);
+    void Push(const TArray<TSharedPtr<FJsonValue>>& Players);
+    bool PersistPending();
     TSharedPtr<FJsonValue> Entry(APryorsPlayerController& Player,FVisit& Visit,bool bClose);
     void Begin(APryorsPlayerController& Player,const FString& Id,const TSharedPtr<FJsonObject>& Json);
     void Reject(const FString& Id);

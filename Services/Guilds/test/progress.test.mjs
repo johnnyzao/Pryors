@@ -124,6 +124,7 @@ test('a repeated save changes nothing, and its number cannot be reused', async (
     const entry = s.entry(p, { events: [{ t: 'sale', amount: 1000 }] });
     const all = await Promise.all(Array.from({ length: 6 }, () => s.saveAll(s.key, [entry], 'same-number')));
     assert.deepEqual(all.map(r => r.status), Array(6).fill(200));
+    assert.ok(all.every(r => r.body.save === 'same-number'));
     assert.equal(all.filter(r => r.body.repeated).length, 5);
     const me = await s.me(p);
     assert.deepEqual([me.credits, me.sold, me.fame], [1000, 1000, 10]);
@@ -252,6 +253,29 @@ test('weapon purchases, research, upgrades and daily mythical stock are authorit
     check(s.env.DB);
 });
 
+test('Porto handoff, unsold departure and dock sale reconcile both visits exactly once', async () => {
+    const s = await service();
+    const a = await s.player('Harbour'), b = await s.player('Estuary');
+    await s.enter(a, s.key);
+    await s.enter(b, s.key);
+    const gun = { design: 0, level: 1, loaded: 7 };
+    const cargo = [{ k: 64, n: 1 }], watch = [{ k: 65, n: 1 }];
+    await s.ok(a, [], { weapons: [gun], carried: [...cargo, ...watch] });
+    await s.ok(b, [{ t: 'sale', amount: 500_000 }]);
+    const exchange = [s.entry(a, { weapons: [], carried: cargo, close: true }),
+        s.entry(b, { weapons: [gun], carried: watch })];
+    for (let i = 0; i < 2; ++i) assert.equal((await s.saveAll(s.key, exchange, 'linked-handoff')).status, 200);
+    const left = await s.me(a), right = await s.me(b);
+    assert.deepEqual([left.weapons, left.carried, left.credits, left.sold, left.visiting], [[], cargo, 0, 0, false]);
+    assert.deepEqual([right.weapons, right.carried, right.credits], [[{ ...gun, carried: true }], watch, 500_000]);
+    const sale = [s.entry(b, { carried: [], events: [{ t: 'sale', amount: 950 }], close: true })];
+    for (let i = 0; i < 2; ++i) assert.equal((await s.saveAll(s.key, sale, 'dock-sale')).status, 200);
+    const back = (await s.enter(b, s.other)).body.profile;
+    assert.deepEqual([back.carried, back.weapons, back.sold, back.credits], [[], right.weapons, 500_950, 500_855]);
+    assert.deepEqual((await s.enter(a, s.other)).body.profile.carried, cargo);
+    check(s.env.DB);
+});
+
 test('match weapon snapshots preserve storage and auto-store on close', async () => {
     const s = await service();
     const p = await ready(s, 'ArsenalSave', 100_000);
@@ -280,6 +304,35 @@ test('match weapon snapshots preserve storage and auto-store on close', async ()
     assert.equal(state.weapons.filter(item => item.carried).length, 9);
     assert.equal(state.weapons[0].design, snapshot[0].design, 'duplicates and match order are preserved');
     assert.equal(before.weapons.length, 2);
+    check(s.env.DB);
+});
+
+test('one order receipt, a legacy close and an explicit field loss preserve the locker', async () => {
+    const s = await service();
+    const p = await s.player('Ledger');
+    await s.enter(p, s.key);
+    await s.ok(p, [{ t: 'reward', amount: 100_000, reason: 'test' }], { close: true });
+    const before = await s.me(p);
+    const order = { action: 'buy', design: 0, level: 0, revision: before.weaponRevision };
+    // Drop the reply. Refresh first and reconcile the debit and the copy with the ledger.
+    await s.ask(p, '/weapon', order);
+    const refreshed = await s.me(p);
+    assert.notEqual(refreshed.weaponRevision, order.revision);
+    assert.equal(refreshed.weapons.length, 1);
+    const purchases = s.env.DB.raw.prepare("SELECT amount FROM movements WHERE reason='weapon_purchase'").all();
+    assert.equal(purchases.length, 1);
+    assert.equal(before.credits + purchases[0].amount, refreshed.credits);
+    assert.equal((await s.ask(p, '/weapon', order)).body.code, 'weapon_revision');
+    await s.enter(p, s.key);
+    const field = { design: 1, level: 1, loaded: 3 };
+    await s.ok(p, [], { weapons: [field] });
+    await s.ok(p, [], { close: true });
+    const legacy = (await s.enter(p, s.key)).body.profile;
+    assert.deepEqual(legacy.weapons, [...refreshed.weapons, { ...field, carried: true }]);
+    await s.ok(p, [], { weapons: [], close: true });
+    const after = await s.me(p);
+    assert.deepEqual(after.weapons, refreshed.weapons);
+    assert.equal(after.credits, refreshed.credits);
     check(s.env.DB);
 });
 
@@ -611,4 +664,85 @@ test('front page follows the winner and retains only a validated match appearanc
     assert.ok(!('street' in page) && page.ranking.every(r => !('portrait' in r)));
     await s.ok(b, [{ t: 'spend', amount: 200, reason: 'shop' }]);
     assert.deepEqual((await s.me(b)).portrait, raven);
+});
+
+test('online profiles are restored by identity across separate match visits', async () => {
+    const s = await service();
+    const a = await s.player('Harbour'), b = await s.player('Bridge');
+    for (const [p, amount] of [[a, 11], [b, 22]]) {
+        await s.enter(p, s.key);
+        await s.ok(p, [{ t: 'reward', amount, reason: 'test' }], { close: true, carried: [{ k: 65, n: 1 }] });
+    }
+    for (const [p, amount] of [[b, 22], [a, 11]]) {
+        const profile = await s.me(p);
+        assert.equal(profile.credits, amount);
+        const visit = await s.enter(p, s.other);
+        assert.equal(visit.body.profile.credits, amount);
+        assert.deepEqual(visit.body.profile.carried, profile.carried);
+        assert.deepEqual(visit.body.profile.weaponResearch, profile.weaponResearch);
+    }
+});
+
+test('recovery retires outstanding admission proofs and preserves the current visit', async () => {
+    const s = await service(), p = await s.player('Return');
+    await s.enter(p, s.key);
+    const visit = p.visit;
+    for (let i = 0; i < 2; i++) {
+        const { ticket } = (await s.send('POST', '/v1/identity/ticket', { challenge }, p.auth)).body;
+        const { code } = (await s.send('POST', '/v1/identity/recovery', {}, p.auth)).body;
+        const restored = await s.send('POST', '/v1/identity/restore', { code });
+        assert.equal(restored.status, 200);
+        p.auth = 'Bearer ' + restored.body.secret;
+        const previous = await s.send('POST', '/v1/match/visits', { ticket, challenge }, 'Match ' + s.key);
+        assert.equal(previous.body.code, 'invalid_proof');
+        assert.equal((await s.enter(p, s.key)).status, 200);
+        assert.equal(p.visit, visit);
+    }
+});
+
+test('menu ownership starts at successful transfer after visit expiry', async () => {
+    const s = await service(), p = await s.player('Storage');
+    await s.enter(p, s.key);
+    const carried = [{ k: 7, n: 1 }];
+    await s.ok(p, [], { carried });
+    const move = { from: 'carried', to: 'house', items: carried };
+    for (const [path, body] of [['/move', move], ['/burn', { number: 1 }], ['/ransom/pay', { price: 1 }],
+        ['/weapon', { action: 'buy', design: 0, level: 0, revision: 'pending' }]]) {
+        assert.equal((await s.ask(p, path, body)).body.code, 'in_match');
+    }
+    s.env.clock += rules.VISIT_SECONDS;
+    assert.equal((await s.ask(p, '/move', move)).status, 200);
+    assert.equal((await s.save(p, [], { carried })).body.code, 'visit_ended');
+    const after = await s.me(p);
+    assert.deepEqual([after.carried, after.house], [[], carried]);
+});
+
+test('restored snapshot recognises the whole confirmed exchange when its reply is lost', async t => {
+    const s = await service();
+    const folder = mkdtempSync(join(root, 'output', 'progress-restore-'));
+    t.after(() => {
+        s.env.DB.close();
+        rmSync(folder, { recursive: true, force: true });
+    });
+    const a = await s.player('Source'), b = await s.player('Target');
+    await s.enter(a, s.key);
+    await s.enter(b, s.key);
+    const item = [{ k: 65, n: 1 }];
+    await s.ok(a, [], { carried: item });
+    const group = [s.entry(a, { carried: [] }), s.entry(b, { carried: item,
+        events: [{ t: 'reward', amount: 12, reason: 'test' }] })];
+    const id = 'restore-group';
+    assert.equal((await s.saveAll(s.key, group, id)).status, 200);
+    const file = join(folder, 'snapshot.sqlite');
+    s.env.DB.raw.prepare('VACUUM INTO ?').run(file);
+    const restored = openD1(file);
+    s.env.DB.close();
+    s.env.DB = restored;
+    const receipt = await s.saveAll(s.key, group, id);
+    assert.equal(receipt.status, 200);
+    assert.deepEqual([receipt.body.save, receipt.body.repeated], [id, true]);
+    assert.deepEqual(receipt.body.players.map(row => row.player), [a.id, b.id]);
+    const [left, right] = await Promise.all([s.me(a), s.me(b)]);
+    assert.deepEqual([left.carried, right.carried, left.credits, right.credits], [[], item, 0, 12]);
+    check(restored);
 });

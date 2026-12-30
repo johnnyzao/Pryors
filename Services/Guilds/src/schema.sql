@@ -13,6 +13,12 @@ CREATE TABLE IF NOT EXISTS players (
 );
 CREATE INDEX IF NOT EXISTS players_guild ON players (guild_id);
 
+-- Existing identities start at generation zero. Rotate in the recovery transaction.
+CREATE TABLE IF NOT EXISTS identity_generations (
+    player_id TEXT PRIMARY KEY,
+    generation INTEGER NOT NULL
+);
+
 CREATE TABLE IF NOT EXISTS guilds (
     id TEXT PRIMARY KEY,
     name TEXT NOT NULL,

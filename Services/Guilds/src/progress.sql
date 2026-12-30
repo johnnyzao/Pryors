@@ -76,3 +76,18 @@ CREATE TABLE IF NOT EXISTS open_cities (
 
 -- Always empty. A false condition inserted here undoes the whole batch.
 CREATE TABLE IF NOT EXISTS guard (ok INTEGER NOT NULL CHECK (ok=1));
+
+-- A heartbeat replaces the temporary count with the actual match population.
+CREATE TABLE IF NOT EXISTS city_holds (
+    server_id TEXT NOT NULL,
+    player_id TEXT NOT NULL,
+    PRIMARY KEY (server_id, player_id)
+);
+CREATE TRIGGER IF NOT EXISTS count_city_hold AFTER INSERT ON city_holds
+BEGIN
+    UPDATE open_cities SET players=players+1 WHERE server_id=NEW.server_id;
+END;
+CREATE TRIGGER IF NOT EXISTS reset_city_holds AFTER UPDATE OF seen ON open_cities
+BEGIN
+    DELETE FROM city_holds WHERE server_id=NEW.server_id;
+END;

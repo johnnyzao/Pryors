@@ -18,6 +18,11 @@ namespace
     int32 LastOrder=0;
     TArray<PryorsOnline::FStanding> Standings;
     double RankingTime=-1;
+    double ProfileTime=-1;
+    bool CurrentMenuProfile()
+    {
+        return PryorsOnline::On() && !bMatch && ProfileTime>=0 && FPlatformTime::Seconds()-ProfileTime<45;
+    }
     PryorsOnline::FRoute Route;
     int32 Money=0,Asked=0,Reads=0;
     double Ends=0,Ahead=0;  // time of the service, and how far it is from the clock of this computer
@@ -53,7 +58,7 @@ namespace
     }
     void Send(const TCHAR* Path,const TSharedRef<FJsonObject>& Body,const PryorsOnline::FAnswer& Done)
     {
-        if (Route) Route(Path,Body,Done);
+        if (PryorsOnline::On() && Route) Route(Path,Body,Done);
         else Done(false);
     }
 }
@@ -113,13 +118,13 @@ bool PryorsOnline::Armoury(PryorsCity::FBase& Base,FString& Stamp)
 {
     Stamp=WeaponStamp;
     Base=WeaponStore;
-    return !Stamp.IsEmpty();
+    return CurrentMenuProfile() && !Stamp.IsEmpty();
 }
 bool PryorsOnline::Ordering() { return bOrdering; }
 int32 PryorsOnline::OrderResult() { return LastOrder; }
 void PryorsOnline::OrderWeapon(const FString& Stamp,const TCHAR* Action,int32 Design,int32 Level,int32 Index)
 {
-    if (!On() || bOrdering || Stamp.IsEmpty() || Stamp!=WeaponStamp) return;
+    if (!CurrentMenuProfile() || bOrdering || Stamp.IsEmpty() || Stamp!=WeaponStamp) return;
     auto Body=MakeShared<FJsonObject>();
     Body->SetStringField(TEXT("revision"),Stamp);
     Body->SetStringField(TEXT("action"),Action);
@@ -136,11 +141,13 @@ void PryorsOnline::OrderWeapon(const FString& Stamp,const TCHAR* Action,int32 De
 }
 
 bool PryorsOnline::On() { return bMatch || (Always() && !bPractice); }
-void PryorsOnline::Enter() { bMatch=true; bPractice=false; }
-void PryorsOnline::Leave() { bMatch=bPractice=false; }
+void PryorsOnline::MarkStale() { ProfileTime=-1; WeaponStamp.Reset(); }
+void PryorsOnline::Enter() { MarkStale(); bMatch=true; bPractice=false; }
+void PryorsOnline::Leave() { MarkStale(); bMatch=bPractice=false; }
 void PryorsOnline::Practice()
 {
     const bool bWas=On();
+    MarkStale();
     bMatch=false;
     bPractice=true;
     if (!bWas) return;
@@ -175,7 +182,8 @@ int32 PryorsOnline::Hours(double Until) { return FMath::Max(1,FMath::CeilToInt32
 const TArray<PryorsOnline::FHeld>& PryorsOnline::Holding() { return Held; }
 const TArray<PryorsOnline::FPaid>& PryorsOnline::Paid() { return Gains; }
 const FString& PryorsOnline::Refusal() { return Reason; }
-void PryorsOnline::Refuse(const FString& Code) { Reason=Code; }
+// Every order response invalidates the old read until Read accepts its replacement.
+void PryorsOnline::Refuse(const FString& Code) { MarkStale(); Reason=Code; }
 void PryorsOnline::SetRoute(FRoute Next) { Route=MoveTemp(Next); }
 
 void PryorsOnline::Plan(int32 Keep,FAnswer Done)
@@ -187,6 +195,11 @@ void PryorsOnline::Plan(int32 Keep,FAnswer Done)
 
 void PryorsOnline::Burn(int32 Keep,FAnswer Done)
 {
+    if (!CurrentMenuProfile())
+    {
+        Done(false);
+        return;
+    }
     const auto Body=MakeShared<FJsonObject>();
     Body->SetNumberField(TEXT("keep"),Keep);
     Body->SetNumberField(TEXT("number"),PryorsRecord::Current().Number);
@@ -223,8 +236,11 @@ void PryorsOnline::SeenPaid(int32 Last)
     Send(TEXT("/v1/progress/ransom/seen"),Body,[](bool){});
 }
 
-bool PryorsOnline::Read(const FJsonObject& Json)
+bool PryorsOnline::Read(const FJsonObject& Json,const FString& OrderRevision)
 {
+    // A menu reply may arrive after the player has entered practice.
+    if (!On()) return false;
+    MarkStale();
     const TSharedPtr<FJsonObject> *Charges=nullptr,*Counts=nullptr,*Shelf=nullptr,*Trust=nullptr;
     FString Kit;
     PryorsCity::FBase Base;
@@ -236,12 +252,15 @@ bool PryorsOnline::Read(const FJsonObject& Json)
     Base.Credits=int32(FMath::Clamp<int64>(Credits,0,PryorsTrade::Limit));
     FString Stamp;
     auto Store=Base;
-    if (Json.TryGetStringField(TEXT("weaponRevision"),Stamp) && !Stamp.IsEmpty() && ReadWeapons(Json,Store,false))
+    bool bVisiting=true;
+    if (Json.TryGetBoolField(TEXT("visiting"),bVisiting) && !bVisiting &&
+        Json.TryGetStringField(TEXT("weaponRevision"),Stamp) && !Stamp.IsEmpty() &&
+        Stamp!=OrderRevision && ReadWeapons(Json,Store,false))
     {
         WeaponStore=MoveTemp(Store);
         WeaponStamp=Stamp;
     }
-    else WeaponStamp.Reset();
+    else if (!OrderRevision.IsEmpty()) return false;
     Money=Base.Credits;
     Known=Base.Encode();
     const TArray<TSharedPtr<FJsonValue>>* Rows=nullptr;
@@ -316,6 +335,7 @@ bool PryorsOnline::Read(const FJsonObject& Json)
         Gain.Id=Number(Entry,TEXT("id"));
     });
     ++Reads;
+    ProfileTime=FPlatformTime::Seconds();
 
     PryorsRecord::FFile File;
     File.Number=FMath::Max(1,Number(Json,TEXT("number")));
