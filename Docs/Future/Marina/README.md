@@ -21,6 +21,6 @@ The yacht (site 34), the captain's safe job, one theme charge of Ghost and one c
 ## Bringing it back
 
 1. Set `bMarinaOpen` to `true`.
-2. Put its line back in `MapsToCook` of `Config/DefaultGame.ini` and in the `Package` action of `Tools/Pryors.ps1`.
+2. After approval, retire the standby guard in `Tools/Get-PryorsMaps.ps1` and update the required maps and fixtures in `Tests/package_maps.py`. Restore the level in `Config/DefaultGame.ini` under `MapsToCook`. The Package action derives its map argument from that list. Check the resolved list with `python -B Tests/package_maps.py`.
 3. Recover the round on the paper chart: `T_MapPaper.png` of commit `fe7dacd4`, imported again. The current one has no round there and its dashed route goes to Porto/Gaia.
 4. Compile, build the package and see it in the game.

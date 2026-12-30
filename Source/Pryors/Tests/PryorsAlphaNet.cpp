@@ -963,26 +963,43 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
         if (!Visits)
         {
             // The admin of a tester: a car from the TestZone desk, an object from the inventory and flight, all through the server.
+            // The first server time correction after travel can jump past the entire delivery window.
             static double Asked=0;
-            const FVector Bay=FPryorsBlock::Origin+FVector(-2300,-1320+660*2,73);
-            int32 Cars=0,Props=0;
-            for (TActorIterator<APryorsCar> It(PC.GetWorld());It;++It) Cars+=FVector::Dist2D(It->GetActorLocation(),Bay)<400;
-            for (TActorIterator<APryorsAdminProp> It(PC.GetWorld());It;++It) ++Props;
+            constexpr int32 Model=7;
             if (!Asked)
             {
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
-                Asked=Runner.Clock();
-                PC.ServerTestZoneCar(7);
+                Asked=FPlatformTime::Seconds();
+                PC.ServerTestZoneCar(Model);
                 PC.ServerAdminItem(FPryorsAdminMenu::AssetMesh,0,TEXT("/Game/Pryors/Equipment/SM_Jack.SM_Jack"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }
                 return;
             }
             // The flight must hold from the first moment, not only when the car and the object arrive.
             if (!Runner.GetCharacterMovement()->IsFlying()) { Finish(TEXT("server corrected the flight")); return; }
-            if (Runner.Clock()<Asked+1. || ((!Cars || !Props) && Runner.Clock()<Asked+6.)) return;
-            if (!Cars || !Props) { Finish(FString::Printf(TEXT("admin requests cars=%d props=%d"),Cars,Props)); return; }
+            const double Elapsed=FPlatformTime::Seconds()-Asked;
+            if (Elapsed<1.) return;
+            UWorld* World=PC.GetWorld();
+            const auto* State=World->GetGameState<APryorsGameState>();
+            if (!State || !State->Block) { Finish(TEXT("missing guest TestZone")); return; }
+            int32 Cars=0,Props=0,Spot=0;
+            for (TActorIterator<APryorsCar> It(World);It;++It)
+            {
+                if (It->GetOwner()!=&PC || It->FleetIndex()!=Model) continue;
+                ++Cars;
+                for (int32 I=0;I<5;++I)
+                    if (FVector::Dist2D(It->GetActorLocation(),State->Block->Bay(*World,I).GetLocation())<100)
+                        Spot=I+1;
+            }
+            for (TActorIterator<APryorsAdminProp> It(World);It;++It) ++Props;
+            if ((!Spot || !Props) && Elapsed<6.) return;
+            if (Cars!=1 || !Spot || !Props)
+            {
+                Finish(FString::Printf(TEXT("admin requests cars=%d props=%d bay=%d elapsed=%.2f"),Cars,Props,Spot,Elapsed));
+                return;
+            }
             PC.ToggleAdminFlight(Runner);
-            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET admin cars=%d props=%d flight=1"),Cars,Props);
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET admin cars=%d props=%d flight=1 bay=%d elapsed=%.2f"),Cars,Props,Spot,Elapsed);
         }
         ++Visits;
         Shot(TEXT("room-guest.png"));

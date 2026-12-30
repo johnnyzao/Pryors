@@ -6,7 +6,9 @@ import time
 
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
-parser.add_argument('--project', type=Path, default=root / 'Pryors.uproject')
+target = parser.add_mutually_exclusive_group()
+target.add_argument('--project', type=Path, default=root / 'Pryors.uproject')
+target.add_argument('--executable', type=Path, help='Packaged Pryors/Binaries/Win64/Pryors.exe')
 parser.add_argument('--engine', type=Path, default=Path('E:/EpicGames/UE_5.9'))
 parser.add_argument('--port', type=int, default=18761)
 parser.add_argument('--solo', action='store_true')
@@ -17,7 +19,7 @@ if args.solo and args.scores:
 out = root / 'output' / ('ffa-' + time.strftime('%Y%m%d-%H%M%S'))
 out.mkdir()
 print(out, flush=True)
-exe = args.engine / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
+exe = args.executable.resolve(strict=True) if args.executable else args.engine / 'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 jobs = []
 
 
@@ -25,13 +27,14 @@ def start(role, place, *options):
     log = out / (role + '.log')
     render = ['-RenderOffscreen', '-windowed', '-ResX=1600', '-ResY=900',
               '-ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384', f'-FFAShots={out}']
-    cmd = [str(exe), str(args.project.resolve()), place, '-game', '-unattended',
+    scene = [place] if args.executable else [str(args.project.resolve()), place, '-game']
+    cmd = [str(exe), *scene, '-unattended',
            '-NoPryorsBooking', *(render if args.scores else ['-NullRHI']), '-NoSound', '-NoLiveCoding', '-nosplash',
            '-nop4', '-NoSteam', '-NoAnalytics', '-NoCrashDialog', '-multiprocess',
            '-NoAssetRegistryCacheWrite', '-forcelogflush', '-ExecCmds=t.MaxFPS 35',
            f'-ModelContextProtocolPort={args.port+10+len(jobs)}', f'-abslog={log}',
            f'-UserDir={out/role}', *options]
-    proc = subprocess.Popen(cmd, cwd=root, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
+    proc = subprocess.Popen(cmd, cwd=exe.parent if args.executable else root, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
                             creationflags=subprocess.CREATE_NO_WINDOW)
     jobs.append((proc, log))
     return log
