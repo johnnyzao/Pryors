@@ -102,6 +102,13 @@ void PryorsArena::TestPryorsArena(APryorsGameMode& Game)
         const int32 PackCash=Units(PC->SeizablePack(),Cash);
         const int32 Taken=Previous-Left;
         const bool Holding=Input==EPaymentInput::Hold;
+        if (Holding)
+        {
+            const FKey Key=PryorsKeys::Get(EPryorsAction::Use);
+            PC->InputKey(FInputKeyEventArgs(World->GetGameViewport()->Viewport,FInputDeviceId::CreateFromInternalId(0),
+                Key,IE_Repeat,1.f,false,FPlatformTime::Cycles64()));
+            if (PC->IsInputKeyDown(Key) || P->Ride) return Check(false,TEXT("payment_repeat_leaked"));
+        }
         const bool Valid=PackCash==Carried+Taken && P->ArenaBank==Banked &&
             (PC->bHoldingLoot==Holding || (Holding && !Left)) && (Taken==0 || Taken==FMath::Min(Previous,100000));
         constexpr double Timeout=SecondContact+PryorsLootReveal::ReachCycle;

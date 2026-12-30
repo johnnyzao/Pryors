@@ -1107,6 +1107,9 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
                 PryorsKeys::Is(EPryorsAction::CipherRight,Key) ? 3 : PryorsKeys::Is(EPryorsAction::Report,Key) ? 4 : 0;
             if (Choice) { ServerCityAction(Choice); return true; }
         }
+        // Loot handles the press and schedules its own holds. A keyboard repeat
+        // reaching Enhanced Input without that press can start vehicle entry.
+        if (Args.Event==IE_Repeat && PryorsKeys::Is(EPryorsAction::Use,Key)) return true;
         // A held key that was consumed by the menu only resumes on a fresh press.
         if (Args.Event==IE_Pressed) MenuKeys.Remove(Key);
         else if (MenuKeys.Contains(Key)) return true;
