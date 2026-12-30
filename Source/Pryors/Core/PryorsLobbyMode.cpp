@@ -47,6 +47,7 @@ void APryorsLobbyMode::BeginPlay()
     Super::BeginPlay();
     TravelArt=PryorsFlatMap::PreloadArt();
     Games.Start(*GetWorld());
+    Tables.Start(*GetWorld());
     UE_LOG(LogTemp,Display,TEXT("PRYORS_LOBBY ready"));
 }
 
@@ -54,6 +55,7 @@ void APryorsLobbyMode::EndPlay(const EEndPlayReason::Type Reason)
 {
     TravelArt.Reset();
     Games.Quit();
+    Tables.Quit();
     Super::EndPlay(Reason);
 }
 
@@ -264,7 +266,8 @@ void APryorsLobbyMode::Tick(float Dt)
     auto* PC=Cast<APryorsPlayerController>(GetWorld()->GetFirstPlayerController());
     auto* Player=PC ? Cast<APryorsCharacter>(PC->GetPawn()) : nullptr;
     if (!Player) return;
-    Games.Tick(*PC,Dt,Storage.IsOpen() || Away.Contains(PC) || PC->SettingsOpen());
+    Games.Tick(*PC,Dt,Modal() || Away.Contains(PC) || PC->SettingsOpen());
+    Tables.Tick(*PC,Dt);
     if (Storage.IsOpen())
     {
         Storage.Tick(*PC);
@@ -274,6 +277,7 @@ void APryorsLobbyMode::Tick(float Dt)
     if (bFell || Player->GetActorLocation().Z<-500)
     {
         bFell=false;
+        Tables.Leave(*PC,true);
         ResetRunner(Player,true);
         return;
     }
@@ -426,8 +430,16 @@ int32 APryorsLobbyMode::Spot(const APryorsPlayerController& PC)
     for (int32 I=0;I<Spots;++I)
     {
         const FUse Each=PryorsMatinePlan::Use(I);
-        const FVector Way=PryorsMatine::Point(Each.At.X,Each.At.Y)-Here;
-        const double Away=Way.Size2D()/100;
+        FVector Way=PryorsMatine::Point(Each.At.X,Each.At.Y)-Here;
+        double Away=Way.Size2D()/100;
+        if (I>=Roulette)
+        {
+            // Any free place around a table, looking at the table and not at the place.
+            const FTable& Table=PryorsMatinePlan::Tables[I-Roulette];
+            const FSpot Place=TablePlace(I-Roulette,{Here.Y/100,Here.X/100});
+            Away=(PryorsMatine::Point(Place.X,Place.Y)-Here).Size2D()/100;
+            Way=PryorsMatine::Point(Table.Frame.X,Table.Frame.Y)-Here;
+        }
         if (Away>Each.Reach || Away>=Nearest || FVector::DotProduct(Way.GetSafeNormal2D(),View)<.45) continue;
         Nearest=Away;
         Best=I;
@@ -454,6 +466,8 @@ bool APryorsLobbyMode::Use(APryorsPlayerController& PC,int32 Model,int32 Coat,in
             TEXT("Police / You are no longer on the list."));
         break;
     case Garage: RequestCar(PC,Model,Coat,Skin); break;
+    case Roulette: case Blackjack: Tables.Join(PC,Found-Roulette); break;
+    case Fights: break;
     default: PC.CityNotice(TEXT("Group / Nobody else is here yet.")); break;
     }
     // Closed counters and an empty group have no physical action.
@@ -492,10 +506,28 @@ void APryorsLobbyMode::Draw(AHUD& HUD,UCanvas& Canvas,const PryorsHUDCanvas::FHU
 {
     using namespace PryorsMatinePlan;
     if (Storage.IsOpen()) { Storage.Draw(HUD,Canvas,PC); return; }
+    if (Tables.Seated()) { Tables.Draw(HUD,Canvas,PC); return; }
     const int32 Found=Spot(PC);
     if (Found!=INDEX_NONE)
     {
         const FUse Place=PryorsMatinePlan::Use(Found);
+        if (Found>=Roulette)
+        {
+            // Over the edge of the table, on the side of the player.
+            const FVector Here=PC.GetPawn()->GetActorLocation();
+            const FTable& Table=PryorsMatinePlan::Tables[Found-Roulette];
+            const FSpot Nearest=TablePlace(Found-Roulette,{Here.Y/100,Here.X/100});
+            const FVector Stand=PryorsMatine::Point(Nearest.X,Nearest.Y);
+            const FVector Side=PryorsMatine::Point(-FMath::Sin(Table.Frame.Turn),FMath::Cos(Table.Frame.Turn))/100;
+            const double Across=FVector::DotProduct(Stand-PryorsMatine::Point(Table.Frame.X,Table.Frame.Y),Side);
+            // To the right of the body, which would hide it.
+            const FVector Aside=FRotationMatrix(FRotator(0,PC.GetControlRotation().Yaw,0)).GetUnitAxis(EAxis::Y);
+            const FVector Edge=Stand-Side*FMath::Sign(Across)*34+Aside*48+FVector(0,0,Place.High*100);
+            // Nobody fights in the yard yet, so that table has nothing to take.
+            if (Found==Fights) PryorsPrompt::Action(Board,PC,Edge,PryorsPrompt::Locked,TEXT("No fights yet"));
+            else PryorsPrompt::Action(Board,PC,Edge,Found==Roulette ? TEXT("Roulette") : TEXT("Blackjack"));
+            return;
+        }
         const FString What=Found==Cans ? TEXT("Open your film can") :
             Found==Police ? (PryorsRoles::Enlisted() ? TEXT("Leave the police list") : TEXT("Join the police next time")) :
             Found==Garage ? TEXT("Call your car") : Found==Group ? TEXT("Look for a group") : Games.Caption(Found);

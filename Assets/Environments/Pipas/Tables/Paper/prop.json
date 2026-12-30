@@ -1,0 +1,74 @@
+{
+ "id": "PaperTable",
+ "title": "Paper table",
+ "family": "BettingTable",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "tile": "x",
+ "size_cm": [
+  200,
+  140,
+  248
+ ],
+ "mount": "floor",
+ "budget": 6000,
+ "content": "Pipas/Tables",
+ "bevel_m": 1.4,
+ "moves": {},
+ "meshes": {
+  "": {
+   "parts": [
+    "Table",
+    "Gantry"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      46
+     ],
+     "size_cm": [
+      140,
+      200,
+      92
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      92.0,
+      168
+     ],
+     "size_cm": [
+      14,
+      12,
+      152
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -92.0,
+      168
+     ],
+     "size_cm": [
+      14,
+      12,
+      152
+     ]
+    }
+   ]
+  },
+  "Lens": {
+   "parts": [
+    "Lens"
+   ],
+   "glow": "M_BettingLens",
+   "collision": []
+  }
+ }
+}

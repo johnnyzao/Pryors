@@ -873,6 +873,12 @@ bool APryorsPlayerController::InputKey(const FInputKeyEventArgs& Args)
     if (IsLocalController())
         if (auto* Lobby=GetWorld()->GetAuthGameMode<APryorsLobbyMode>(); Lobby && Lobby->Modal())
         {
+            // At a betting table every key belongs to the table.
+            if (Lobby->Tables.Seated())
+            {
+                if (Args.Event==IE_Pressed || Args.Event==IE_DoubleClick) Lobby->Tables.Key(*this,Args.Key);
+                return true;
+            }
             if (Args.Key==EKeys::Escape || PryorsKeys::Is(EPryorsAction::Menu,Args.Key) ||
                 PryorsKeys::Is(EPryorsAction::Use,Args.Key) || PryorsKeys::Is(EPryorsAction::Inventory,Args.Key))
             {

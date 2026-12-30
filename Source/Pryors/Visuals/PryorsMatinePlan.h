@@ -42,8 +42,27 @@ namespace PryorsMatinePlan
     constexpr FSpot Screen{13.5,58};
     constexpr double ScreenWide=31,ScreenHigh=13.6,ScreenLow=4.1;
 
+    // The betting tables, in the open between the arrival and the cars. Paper is how far along the drawing lies from the middle.
+    struct FTable { FHouse Frame; double Long,Paper; };
+    constexpr double TableDeep=1.4,TableHigh=.91;
+    constexpr FTable Tables[]={{{14,2.6,4*Pi/180},3,.55},{{18.5,3.1,-3*Pi/180},2,0},{{22.6,2.5,5*Pi/180},2,0}};
+    // Three places on each long side. Front looks at the screen over the table.
+    constexpr double PlaceStep=.56,PlaceOut=.957;
+    inline FSpot TablePlace(int Table,FSpot From)
+    {
+        const FTable& T=Tables[Table];
+        FSpot Best{};
+        double Least=1e9;
+        for (int Side=-1;Side<=1;Side+=2) for (int I=-1;I<=1;++I)
+        {
+            const FSpot P=At(T.Frame,T.Paper+I*PlaceStep,Side*PlaceOut);
+            if (const double Gap=std::hypot(P.X-From.X,P.Y-From.Y); Gap<Least) { Least=Gap; Best=P; }
+        }
+        return Best;
+    }
+
     // What a player can use, with the height of the caption in metres.
-    enum ESpot : int { Shop,Cans,Police,Group,Garage,Popcorn,Spots };
+    enum ESpot : int { Shop,Cans,Police,Group,Garage,Popcorn,Roulette,Blackjack,Fights,Spots };
     struct FUse { FSpot At; double High,Reach; };
     inline FUse Use(int Spot)
     {
@@ -54,6 +73,7 @@ namespace PryorsMatinePlan
         case Police: return {At(Booth,0,-1.05),1.5,2.2};
         case Garage: return {CarMachine,1.55+BarFloor,2.4};
         case Popcorn: return {At(Bar,-4.5,-2.7),1.62,2.5};
+        case Roulette: case Blackjack: case Fights: return {TablePlace(Spot-Roulette,At(Tables[Spot-Roulette].Frame,Tables[Spot-Roulette].Paper,-2)),1.04,1.1};
         default: return {{9,9.95},1.25,1.7};
         }
     }

@@ -1,0 +1,20 @@
+{
+ "SM_BetPaperRoulette_L0": 1872,
+ "SM_BetPaperRoulette_L1": 384,
+ "SM_BetPaperRoulette_L2": 76,
+ "SM_BetPaperBlackjack_L0": 1852,
+ "SM_BetPaperBlackjack_L1": 364,
+ "SM_BetPaperBlackjack_L2": 66,
+ "SM_BetPaperFight_L0": 1872,
+ "SM_BetPaperFight_L1": 384,
+ "SM_BetPaperFight_L2": 76,
+ "SM_BetChip_L0": 92,
+ "SM_BetCard_L0": 12,
+ "SM_BetNumber_L0": 2,
+ "SM_BetChip_L1": 44,
+ "SM_BetCard_L1": 4,
+ "SM_BetNumber_L1": 2,
+ "SM_BetChip_L2": 24,
+ "SM_BetCard_L2": 4,
+ "SM_BetNumber_L2": 2
+}

@@ -31,6 +31,7 @@ int main()
     std::vector<FSolid> Solids={{Bar,0,0,BarWide,BarDeep},{Bar,-5.95,-5.2,.06,.06},{Bar,.95,-5.2,.06,.06},{Bar,-6.05,-3.25,.8,.8},{Bar,-7.4,-2.6,.9,.9},{Bar,7.2,-3.3,.6,.6},
         {Booth,0,.1,2.5,2.3},{{Screen.X,Screen.Y,0},0,.35,ScreenWide,1.6},{{39.5,51,0},0,0,5.4,.4},{{-3.3,10.8,0},0,0,.92,.92},{{-8.4,10.4,0},0,0,.92,.92},
         {{4.2,22.5,0},0,0,.15,.15},{{3.4,34,0},0,0,.15,.15},{Bar,MachineAlong,MachineOut,.78,.6}};
+    for (const FTable& T : Tables) Solids.push_back({T.Frame,0,0,T.Long,TableDeep});
     for (FSpot P : {FSpot{-3.4,10},FSpot{-2.3,10.8},FSpot{-4.1,11.2},FSpot{-7.6,10.4},FSpot{-8.9,9.7}}) Solids.push_back({{P.X,P.Y,0},0,0,.6,.6});
     // The parking rows have no speaker posts.
     std::vector<FSolid> Cars;
@@ -82,9 +83,19 @@ int main()
             Seen[Y*W+X]=1; Next.push(Y*W+X);
         }
     }
-    const char* Names[]={"counter","film cans","police","group","car machine","popcorn"};
-    static_assert(Spots==6 && Popcorn==5);
+    const char* Names[]={"counter","film cans","police","group","car machine","popcorn","roulette","blackjack","fight bets"};
+    static_assert(Spots==9 && Popcorn==5 && Fights==8);
     for (int S=0;S<Spots;++S) Check(Reach[S]<Use(S).Reach-.3,Names[S],Reach[S]);
+    // All six places of each table are free, with a way behind them.
+    for (int T=0;T<3;++T) for (double Side : {-2.,2.}) for (int I=-1;I<=1;++I)
+    {
+        const FTable& A=Tables[T];
+        const FSpot P=TablePlace(T,At(A.Frame,A.Paper+I*PlaceStep,Side));
+        double Behind=99;
+        for (auto& S : Solids) if (S.At.X!=A.Frame.X || S.At.Y!=A.Frame.Y) Behind=std::min(Behind,Off(S,P));
+        const double Own=Off({A.Frame,0,0,A.Long,TableDeep},P);
+        Check(Own>.25 && Own<.3 && Behind>.9,"place at a table, way behind it",Behind);
+    }
     const double Farthest=*std::max_element(CarReach.begin(),CarReach.end());
     Check(Farthest<.6,"every parked car can be reached",Farthest);
     // Every point of the line where the map opens is reached on foot.

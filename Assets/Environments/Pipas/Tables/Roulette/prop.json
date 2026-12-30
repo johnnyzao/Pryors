@@ -1,0 +1,98 @@
+{
+ "id": "RouletteTable",
+ "title": "Roulette table",
+ "family": "BettingTable",
+ "sheet": "..",
+ "atlas": [
+  2048,
+  2048
+ ],
+ "tile": "x",
+ "size_cm": [
+  300,
+  140,
+  248
+ ],
+ "mount": "floor",
+ "budget": 6000,
+ "content": "Pipas/Tables",
+ "bevel_m": 1.4,
+ "moves": {
+  "Rotor": {
+   "yaw": 90,
+   "pivot_cm": [
+    0,
+    88,
+    91
+   ],
+   "label": "Wheel",
+   "through": [
+    "Table"
+   ]
+  }
+ },
+ "meshes": {
+  "": {
+   "parts": [
+    "Table",
+    "Gantry"
+   ],
+   "collision": [
+    {
+     "centre_cm": [
+      0,
+      0,
+      46
+     ],
+     "size_cm": [
+      140,
+      300,
+      92
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      142.0,
+      168
+     ],
+     "size_cm": [
+      14,
+      12,
+      152
+     ]
+    },
+    {
+     "centre_cm": [
+      0,
+      -142.0,
+      168
+     ],
+     "size_cm": [
+      14,
+      12,
+      152
+     ]
+    }
+   ]
+  },
+  "Lens": {
+   "parts": [
+    "Lens"
+   ],
+   "glow": "M_BettingLens",
+   "collision": []
+  },
+  "Rotor": {
+   "parts": [
+    "Rotor"
+   ],
+   "pivot_cm": [
+    0,
+    88,
+    91
+   ],
+   "collision": []
+  }
+ }
+}

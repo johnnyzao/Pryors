@@ -3,6 +3,7 @@
 #include "CoreMinimal.h"
 #include "PryorsGameMode.h"
 #include "PryorsHomePanel.h"
+#include "PryorsBetTables.h"
 #include "PryorsYardGames.h"
 #include "PryorsLobbyMode.generated.h"
 
@@ -24,6 +25,7 @@ public:
     virtual void BeginPlay() override;
     virtual void EndPlay(const EEndPlayReason::Type Reason) override;
     FPryorsYardGames Games;
+    FPryorsBetTables Tables;
     virtual void Logout(AController* Exiting) override;
     virtual void RestartPlayer(AController* Player) override;
     virtual void Tick(float Dt) override;
@@ -32,7 +34,7 @@ public:
     virtual void Fall(APryorsCharacter* Victim) override;
 
     void CloseStorage(APryorsPlayerController& PC);
-    bool Modal() const { return Storage.IsOpen(); }
+    bool Modal() const { return Storage.IsOpen() || Tables.Seated(); }
     // PryorsMatinePlan::ESpot in reach, or INDEX_NONE. Needs no server, so the client knows whose key it is.
     static int32 Spot(const APryorsPlayerController& PC);
     // False when there is nothing to use in front of the player.

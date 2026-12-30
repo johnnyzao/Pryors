@@ -79,6 +79,8 @@ namespace PryorsCity
         int32 House=0, Safe=0, Pouch=0;
         // One-based private lease. Zero preserves existing purchases and the old save format.
         int32 RentalPlot=0;
+        // What the chips of the betting tables in the yard are worth.
+        int32 Chips=0;
         static constexpr int32 Basement=150000, SafeMost=200000, PouchMost=50000, OldPouchMost=100000;
         int32 HouseChoice() const { return House-1; }
         int32 HouseTier() const { return House==5 ? 2 : HouseChoice(); }

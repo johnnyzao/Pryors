@@ -1,0 +1,38 @@
+{
+ "LOD0": {
+  "SM_RouletteTable_Table_LOD0": 2852,
+  "SM_RouletteTable_Gantry_LOD0": 678,
+  "SM_RouletteTable_Lens_LOD0": 2,
+  "SM_RouletteTable_Rotor_LOD0": 784,
+  "total": 4316,
+  "size_cm": [
+   140.0,
+   300.0,
+   248.0
+  ]
+ },
+ "LOD1": {
+  "SM_RouletteTable_Table_LOD1": 1468,
+  "SM_RouletteTable_Gantry_LOD1": 250,
+  "SM_RouletteTable_Lens_LOD1": 2,
+  "SM_RouletteTable_Rotor_LOD1": 558,
+  "total": 2278,
+  "size_cm": [
+   140.0,
+   300.0,
+   248.0
+  ]
+ },
+ "LOD2": {
+  "SM_RouletteTable_Table_LOD2": 470,
+  "SM_RouletteTable_Gantry_LOD2": 170,
+  "SM_RouletteTable_Lens_LOD2": 2,
+  "SM_RouletteTable_Rotor_LOD2": 226,
+  "total": 868,
+  "size_cm": [
+   140.0,
+   300.0,
+   248.0
+  ]
+ }
+}

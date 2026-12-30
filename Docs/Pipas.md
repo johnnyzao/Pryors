@@ -16,6 +16,23 @@ The player tested and approved the three sample offers and their menus in game o
 
 Unlocking and buying require separate confirmations. Access survives using or losing an item. A purchase joins existing stacks before taking another space. With a house, storage takes priority over the backpack. Without a house, purchases go straight to the backpack. A refused purchase costs nothing. Safe uses the existing home money transfers. Talk explains payment and collection.
 
+## Betting tables
+
+The player approved the look of the steel tables and the way of joining them on 30 December 2026. Three stand between the arrival and the parked cars: Roulette, Blackjack and the one for the fights. Their places are in `PryorsMatinePlan.h`.
+
+Walk up to a free place and press Use. The camera goes over the paper and Backspace gives it back. No gesture was added. With a stake in play the table answers "Finish this round".
+
+| Table | Time to bet | Limit per spot | Rules |
+|---|---:|---:|---|
+| Roulette | 20 s, always running | 10 000 | One zero. Pays 35, 17, 11, 8, 5, 2 and 1 to 1 |
+| Blackjack | 12 s after the first chip | 10 000 | Six decks, blackjack pays 3 to 2, one split |
+
+Chips cost what they say, in notes of the protected pouch: 50, 100, 500, 1 000 and 2 500. They stay in the saved profile (`FBase::Chips`, field 21) until changed back in Exchange. The roulette result is saved when the bets close and a blackjack stake leaves the profile before the first card, so closing the game undoes nothing. A hand left in the middle stands and is paid.
+
+The yard still runs alone, so there are no other people at the tables and the money only moves in practice. The fight table has nothing to bet on until the ring is in the yard. It shows "No fights yet". The tables have no sounds.
+
+Sums are in `PryorsCasinoRules.h`, the bets of the paper in `PryorsBetLayout.h` and the tables in `PryorsBetTables.cpp`. Models are in [Tables](../Assets/Environments/Pipas/Tables/CONTROL.md). Run `Tests/casino.py`, and in the yard `Pryors.TestBetTables` with a `-UserDir` of its own and `-BetShots=<output directory>`.
+
 ## Yard
 
 The only car machine is beside the snack bar. Requests go through the lobby mode, which reserves one of 24 parking bays and checks occupancy. The car stays put if occupied. A full yard refuses the request. When returning from the map, the driver first tries the saved position, then a nearby clear space and then a free bay. If none fits, the driver returns on foot. The car remains outside until recalled.

@@ -1,0 +1,35 @@
+{
+ "LOD0": {
+  "SM_PaperTable_Table_LOD0": 1792,
+  "SM_PaperTable_Gantry_LOD0": 358,
+  "SM_PaperTable_Lens_LOD0": 2,
+  "total": 2152,
+  "size_cm": [
+   140.0,
+   200.0,
+   248.0
+  ]
+ },
+ "LOD1": {
+  "SM_PaperTable_Table_LOD1": 824,
+  "SM_PaperTable_Gantry_LOD1": 174,
+  "SM_PaperTable_Lens_LOD1": 2,
+  "total": 1000,
+  "size_cm": [
+   140.0,
+   200.0,
+   248.0
+  ]
+ },
+ "LOD2": {
+  "SM_PaperTable_Table_LOD2": 202,
+  "SM_PaperTable_Gantry_LOD2": 114,
+  "SM_PaperTable_Lens_LOD2": 2,
+  "total": 318,
+  "size_cm": [
+   140.0,
+   200.0,
+   248.0
+  ]
+ }
+}
