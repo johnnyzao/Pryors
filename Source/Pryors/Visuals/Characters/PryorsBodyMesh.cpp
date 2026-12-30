@@ -4318,18 +4318,19 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
     }
     // The wheel and the support grip can be over a quarter turn apart. Keep the
     // displayed transition out of the next grip solve, just like a hand gesture.
+    // It also runs from handlebars and under a weapon that rises to aim or fire: cut short, the arm jumped.
     if (bNeedToFlipSpaceBaseBuffers && IsInGameThread() && Mesh && Runner)
     {
         constexpr float Duration=.2f;
         if (Runner->Ride)
-            SeatRelease=Runner->Ride->IsMotorcycle() ? 0.f : Duration;
+            SeatRelease=Duration;
         else if (SeatRelease>0.f)
         {
             auto& Target=GetEditableComponentSpaceTransforms();
             const auto& Seen=GetComponentSpaceTransforms();
             const auto& Skeleton=Mesh->GetRefSkeleton();
             const float Before=SeatRelease;
-            SeatRelease=bHolding && !Runner->bHolstered && !Runner->Utility && ShootTarget<=0.f &&
+            SeatRelease=bHolding && !Runner->bHolstered && !Runner->Utility &&
                 !bLoot && !HandGesture.Moving && Seen.Num()==Target.Num() ?
                 FMath::Max(0.f,Before-PoseDelta) : 0.f;
             if (SeatRelease>0.f)

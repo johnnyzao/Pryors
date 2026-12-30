@@ -2,6 +2,7 @@
 #include "PryorsCharacter.h"
 #include "PryorsConnection.h"
 #include "PryorsCar.h"
+#include "InputKeyEventArgs.h"
 #include "Components/BoxComponent.h"
 #include "Components/SkeletalMeshComponent.h"
 #include "Engine/World.h"
@@ -10,16 +11,20 @@
 
 namespace PryorsExitArm
 {
-    void Start(UWorld* World)
+    // No argument: a car with both shoulders. Bike: both motorcycles. Press: the sight, then the
+    // trigger, pressed .05 s after the exit and again at rest, as the measure of a normal raise.
+    void Start(const TArray<FString>& Args,UWorld* World)
     {
+        const bool bBike=Args.Contains(TEXT("Bike")), bPress=Args.Contains(TEXT("Press"));
         if (!World || World->GetNetMode()!=NM_Standalone || !World->GetMapName().EndsWith(TEXT("TestZone"))) return;
         FTimerHandle Timer;
-        World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World]()
+        World->GetTimerManager().SetTimer(Timer,FTimerDelegate::CreateWeakLambda(World,[World,bBike,bPress]()
         {
             static int32 Take=0, Phase=0;
             static double At=0.;
             static TWeakObjectPtr<APryorsCar> Car;
             static uint64 Frame=0;
+            static bool bPressed=false;
             if (Frame==GFrameCounter || Take>=26) return;
             Frame=GFrameCounter;
             auto* PC=Cast<APryorsPlayerController>(World->GetFirstPlayerController());
@@ -42,14 +47,14 @@ namespace PryorsExitArm
                 }
                 P->SetActorLocation(Base+FVector(0,600,98));
                 if (!PC->EquipTestZoneItem(*P,Design)) return;
-                P->PerspectiveOptions.ShoulderMode=Take>=13 ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
+                P->PerspectiveOptions.ShoulderMode=Take>=13 && !bBike && !bPress ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
                 Phase=1;
                 At=Now;
             }
             else if (Phase==1 && Now-At>1.)
             {
                 Car=World->SpawnActor<APryorsCar>(Base+FVector(0,0,73),FRotator::ZeroRotator);
-                if (!Car.IsValid() || !Car->SelectFleetCar(7)) { FPlatformMisc::RequestExit(false); return; }
+                if (!Car.IsValid() || !Car->SelectFleetCar(bBike ? (Take>=13 ? 9 : 8) : 7)) { FPlatformMisc::RequestExit(false); return; }
                 P->Ride=Car.Get();
                 P->RideSeat=0;
                 Car->TakeWheel(P);
@@ -59,6 +64,17 @@ namespace PryorsExitArm
             else if (Phase>=2)
             {
                 if (Phase==2) Car->Speed=969;
+                if (Phase==3 && bPress)
+                {
+                    const double Age=Now-At;
+                    const bool bDown=(Age>=.05 && Age<.55) || (Age>=2. && Age<2.5);
+                    if (bDown!=bPressed)
+                    {
+                        bPressed=bDown;
+                        PC->InputKey(FInputKeyEventArgs::CreateSimulated(Take>=13 ? EKeys::LeftMouseButton : EKeys::RightMouseButton,
+                            bDown ? IE_Pressed : IE_Released,bDown ? 1.f : 0.f));
+                    }
+                }
                 if (Phase==3 || Now-At>.7)
                 {
                     FString Row;
@@ -77,7 +93,7 @@ namespace PryorsExitArm
                     Phase=3;
                     At=Now;
                 }
-                else if (Phase==3 && Now-At>1.1)
+                else if (Phase==3 && Now-At>(bPress ? 2.8 : 1.1))
                 {
                     Car->Destroy();
                     Phase=0;
@@ -86,7 +102,7 @@ namespace PryorsExitArm
             }
         }),.005f,true);
     }
-    FAutoConsoleCommandWithWorld Command(TEXT("Pryors.TestExitArm"),TEXT("Trace moving dismounts with every weapon."),
-        FConsoleCommandWithWorldDelegate::CreateStatic(&Start));
+    FAutoConsoleCommandWithWorldAndArgs Command(TEXT("Pryors.TestExitArm"),TEXT("Trace moving dismounts with every weapon."),
+        FConsoleCommandWithWorldAndArgsDelegate::CreateStatic(&Start));
 }
 #endif
