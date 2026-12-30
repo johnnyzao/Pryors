@@ -1,0 +1,297 @@
+{
+  "blender": "4.5.15 LTS",
+  "hosts": {
+    "Line": {
+      "sha256": "55c52580aca02b916abe29612a3c68691f7a9abadb7741120b8b6f3d999cfb78",
+      "file": "Environments/Guindais/SM_GuindaisLine.fbx"
+    },
+    "Wall": {
+      "sha256": "15df46f67c41ade6d0a208cbbd64608a39c8ac281ed477dd084d857b37b4dc9d",
+      "file": "Maps/PortoGaia/GuindaisWall/SM_GuindaisWall.fbx"
+    }
+  },
+  "meshes": {
+    "Line": [
+      {
+        "solids": 396,
+        "direct_contacts": 257,
+        "unsupported": 0,
+        "pieces": {
+          "Front ironwork": 50,
+          "Return ironwork": 50,
+          "Electrical service": 68,
+          "Canopy": 116,
+          "Step supports": 52,
+          "Signal conduit": 13,
+          "Arch hood": 47
+        },
+        "triangles": 5696,
+        "bounds_m": [
+          [
+            -2.5115,
+            -2.344,
+            -1.7005
+          ],
+          [
+            26.511499,
+            4.144,
+            10.402681
+          ]
+        ]
+      },
+      {
+        "solids": 274,
+        "direct_contacts": 217,
+        "unsupported": 0,
+        "pieces": {
+          "Front ironwork": 36,
+          "Return ironwork": 36,
+          "Electrical service": 54,
+          "Canopy": 78,
+          "Step supports": 32,
+          "Signal conduit": 11,
+          "Arch hood": 27
+        },
+        "triangles": 3368,
+        "bounds_m": [
+          [
+            -2.5115,
+            -2.341,
+            -1.7005
+          ],
+          [
+            26.511499,
+            4.144,
+            10.402681
+          ]
+        ]
+      },
+      {
+        "solids": 96,
+        "direct_contacts": 82,
+        "unsupported": 0,
+        "pieces": {
+          "Front ironwork": 12,
+          "Return ironwork": 12,
+          "Electrical service": 18,
+          "Canopy": 26,
+          "Step supports": 12,
+          "Signal conduit": 3,
+          "Arch hood": 13
+        },
+        "triangles": 1152,
+        "bounds_m": [
+          [
+            -2.5115,
+            -2.339,
+            -1.6765
+          ],
+          [
+            26.511499,
+            4.125,
+            10.388128
+          ]
+        ]
+      }
+    ],
+    "Wall": [
+      {
+        "solids": 186,
+        "direct_contacts": 141,
+        "unsupported": 0,
+        "pieces": {
+          "Tower dressings": 60,
+          "Tower cap": 8,
+          "End slit": 32,
+          "Lower embrasure": 10,
+          "Parapet drains": 32,
+          "Stair side ties": 20,
+          "Low repairs": 12,
+          "Upper return ties": 12
+        },
+        "triangles": 4136,
+        "bounds_m": [
+          [
+            -12.992,
+            -1.992,
+            1.855763
+          ],
+          [
+            12.992,
+            1.992,
+            11.185
+          ]
+        ]
+      },
+      {
+        "solids": 163,
+        "direct_contacts": 141,
+        "unsupported": 0,
+        "pieces": {
+          "Tower dressings": 60,
+          "Tower cap": 8,
+          "End slit": 32,
+          "Lower embrasure": 10,
+          "Parapet drains": 20,
+          "Stair side ties": 15,
+          "Low repairs": 9,
+          "Upper return ties": 9
+        },
+        "triangles": 2284,
+        "bounds_m": [
+          [
+            -12.992,
+            -1.992,
+            1.855763
+          ],
+          [
+            12.992,
+            1.992,
+            11.185
+          ]
+        ]
+      },
+      {
+        "solids": 72,
+        "direct_contacts": 67,
+        "unsupported": 0,
+        "pieces": {
+          "Tower dressings": 20,
+          "Tower cap": 4,
+          "End slit": 12,
+          "Lower embrasure": 10,
+          "Parapet drains": 16,
+          "Stair side ties": 10
+        },
+        "triangles": 1008,
+        "bounds_m": [
+          [
+            -12.992,
+            -1.992,
+            3.4945
+          ],
+          [
+            12.992,
+            1.992,
+            11.185
+          ]
+        ]
+      }
+    ]
+  },
+  "car": {
+    "SM_GuindaisAxleDown": {
+      "sha256": "e1ef911f57e9193c3d79244a7dd6fa71e90192923497ab1ba7198a89e12f5807",
+      "min_grade": -1.275732,
+      "bounds": [
+        [
+          -1.910783,
+          -1.01,
+          -1.681867
+        ],
+        [
+          -1.400783,
+          1.01,
+          -1.171867
+        ]
+      ]
+    },
+    "SM_GuindaisAxleUp": {
+      "sha256": "361219cf3e35f1ddc6c954cf28cc5c1be0fbe79a36809fe2ee8d44392d0f70e1",
+      "min_grade": -1.275732,
+      "bounds": [
+        [
+          1.289217,
+          -1.01,
+          -0.881867
+        ],
+        [
+          1.799217,
+          1.01,
+          -0.371867
+        ]
+      ]
+    },
+    "SM_GuindaisBellows": {
+      "sha256": "d51ccdee1545f90ec61d1c3df7db4d9edae7d2183848d6f22bbfbe4774b97064",
+      "min_grade": -0.897475,
+      "bounds": [
+        [
+          -2.123395,
+          -1.128,
+          -1.425413
+        ],
+        [
+          2.123395,
+          1.128,
+          -0.18
+        ]
+      ]
+    },
+    "SM_GuindaisCabin": {
+      "sha256": "ec42ac25675061a5323c2756358257604057df068ac6fadcda5780efc8486690",
+      "min_grade": -0.777,
+      "bounds": [
+        [
+          -2.4,
+          -1.4,
+          -0.18
+        ],
+        [
+          2.4,
+          1.4,
+          2.65
+        ]
+      ]
+    },
+    "SM_GuindaisChassis": {
+      "sha256": "b0c30988a58645997782e3147a0f0609d796376fdb4631fad05fa7ba7ca93bf5",
+      "min_grade": -1.086632,
+      "bounds": [
+        [
+          -2.34,
+          -1.105,
+          -1.625981
+        ],
+        [
+          2.34,
+          1.105,
+          -0.3174
+        ]
+      ]
+    },
+    "SM_GuindaisDoorLeft": {
+      "sha256": "94fe0026086fc5da3523d8441bd746688ca5aeda8559651cf0b1c83111a8baec",
+      "min_grade": 0.02125,
+      "bounds": [
+        [
+          -0.8,
+          1.32,
+          0.02
+        ],
+        [
+          0.0,
+          1.37,
+          2.25
+        ]
+      ]
+    },
+    "SM_GuindaisDoorRight": {
+      "sha256": "fb5ea35652c4d9144f9e609b6c14fa4cfc15729a262e2a54452caa28545dd45e",
+      "min_grade": -0.17875,
+      "bounds": [
+        [
+          0.0,
+          1.32,
+          0.02
+        ],
+        [
+          0.8,
+          1.37,
+          2.25
+        ]
+      ]
+    }
+  },
+  "payload_sha256": "73459ba2305497671edfff2f169019e6a84d326b26db1be1b2f86451393e11ee"
+}

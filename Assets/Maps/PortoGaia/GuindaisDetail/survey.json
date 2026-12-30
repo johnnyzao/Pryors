@@ -1,0 +1,132 @@
+{
+  "map_sha256": "2f73291db570e6ae11826e1a11d1239aa56dffbed506068e5a9a0ac8b5540988",
+  "baseline": [
+    "axis",
+    "cathedral",
+    "doors",
+    "junction_perf",
+    "market",
+    "spire",
+    "stadium"
+  ],
+  "inputs": {
+    "output/porto-renew-29/inventory.json": "65d125493497ea90d7a0458f990abcb7d5196d2ee31069f215393240d720f9c9",
+    "Assets/Maps/PortoGaia/Districts/plan.py": "652009849695c4a04f2a03158bda5298b817b5708e427006f55e123097109f7b",
+    "Assets/Maps/PortoGaia/River/terrain.json": "74ba982aa17219f401612ad09774fd6c4d725ab05b8de3cd2ec4efe45ce33d4b",
+    "Assets/Maps/PortoGaia/River/layout.json": "6b992a932c21b233b090c8f46dc8f3765051b65395ac90573fe3a21b623c07d9",
+    "Assets/Maps/PortoGaia/River/streets.bin": "dee25e0a17f81a0b334709500fc18085ef746a9deddd6763e196110678a37ff5",
+    "Assets/Maps/PortoGaia/River/surfaces.bin": "a1c4291fee6f0b6061648a0f2dec78912e2ec1fb87c36696c1b1ee8c347f8a1a",
+    "Source/Pryors/Gameplay/Modes/Simulation/PryorsFunicular.cpp": "1b9f167e6736b14d93f8711b89fd000c00d17f25f4aa3ee979bb1c1a7fe20e6f",
+    "Assets/Maps/PortoGaia/StreetLinks/fronts.json.gz": "c17438cfe60754257fa0525abfd5bd808a48f00b63626450e6abac811b961281",
+    "Assets/Maps/PortoGaia/StreetLinks/groups.json.gz": "db103cfc7adb587d0488a6ff0dc312823d5b3ae7f7a52654298637530629d700",
+    "Assets/Maps/PortoGaia/StreetLinks/paths.json.gz": "913c4a9c34d051dc3bab61b6737154cef61a4d70a6d0c54889e5606cdcacafc1"
+  },
+  "counts": {
+    "stairs": 1,
+    "road_corridors": 64,
+    "bridges": 43,
+    "above_datum_blocks": 522,
+    "streetlinks": 1000,
+    "front_pivots": 3218,
+    "path_hulls": 46,
+    "lots": 552
+  },
+  "geometry": "73459ba2305497671edfff2f169019e6a84d326b26db1be1b2f86451393e11ee",
+  "sites": {
+    "Line": {
+      "loc": [
+        98.2128,
+        -289.6072,
+        30.05
+      ],
+      "yaw": -104.03624725341803,
+      "lods": [
+        {
+          "triangles": 5696.0,
+          "axle_normal_m": 0.11692,
+          "car_box_m": 0.093,
+          "leaves_and_sensor_m": 0.11566,
+          "platform_m": 0.038,
+          "stair_lane_m": 0.048,
+          "datum_m": 28.3495,
+          "min_ground_vertex_m": 0.11562,
+          "min_ground_surface_m": 0.11562
+        },
+        {
+          "triangles": 3368.0,
+          "axle_normal_m": 0.11086,
+          "car_box_m": 0.093,
+          "leaves_and_sensor_m": 0.11566,
+          "platform_m": 0.038,
+          "stair_lane_m": 0.048,
+          "datum_m": 28.3495,
+          "min_ground_vertex_m": 0.11031,
+          "min_ground_surface_m": 0.11031
+        },
+        {
+          "triangles": 1152.0,
+          "axle_normal_m": 0.11086,
+          "car_box_m": 0.0935,
+          "leaves_and_sensor_m": 0.149,
+          "platform_m": 0.048,
+          "stair_lane_m": 0.0715,
+          "datum_m": 28.3735,
+          "min_ground_vertex_m": 0.14343,
+          "min_ground_surface_m": 0.14343
+        }
+      ],
+      "plan_clearance_m": {
+        "stairs": 0.506,
+        "road_corridors": 3.7924,
+        "bridges": 76.1829,
+        "above_datum_blocks": 2.4405,
+        "streetlinks": 43.3061,
+        "front_pivots": 18.361,
+        "path_hulls": 134.5998,
+        "lots": 2.6324
+      }
+    },
+    "Wall": {
+      "loc": [
+        127.8695,
+        -346.4394,
+        37.5
+      ],
+      "yaw": -35.34010696411134,
+      "lods": [
+        {
+          "triangles": 4136.0,
+          "side_route_m": 0.588,
+          "datum_m": 39.35576,
+          "min_ground_vertex_m": 0.98685,
+          "min_ground_surface_m": 0.98685
+        },
+        {
+          "triangles": 2284.0,
+          "side_route_m": 0.588,
+          "datum_m": 39.35576,
+          "min_ground_vertex_m": 0.98685,
+          "min_ground_surface_m": 0.98685
+        },
+        {
+          "triangles": 1008.0,
+          "side_route_m": 0.588,
+          "datum_m": 40.9945,
+          "min_ground_vertex_m": 3.02591,
+          "min_ground_surface_m": 3.02591
+        }
+      ],
+      "plan_clearance_m": {
+        "stairs": 1.508,
+        "road_corridors": 2.4138,
+        "bridges": 102.1665,
+        "above_datum_blocks": 3.8706,
+        "streetlinks": 7.9294,
+        "front_pivots": 21.2928,
+        "path_hulls": 99.3639,
+        "lots": 4.046
+      }
+    }
+  },
+  "separation_m": 30.8778
+}
