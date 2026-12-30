@@ -102,8 +102,8 @@ elif TEAM_FLEET:
     BANK = BANK.with_name("TeamAndFleet")
     NAMES = ["TF_" + cue for cue in (
         "Mark Danger AidStart AidFinish CarHorn BikeHorn Paint Wrench Fire Stand Fall "
-        "HaulerOpen HaulerClose GoliathOpen GoliathClose").split()]
-    LOOPS = {"TF_CarHorn", "TF_BikeHorn", "TF_Fire"}
+        "HaulerOpen HaulerClose GoliathOpen GoliathClose PoliceSiren").split()]
+    LOOPS = {"TF_CarHorn", "TF_BikeHorn", "TF_Fire", "TF_PoliceSiren"}
 elif RELOAD_CONTACTS:
     BANK = BANK.with_name("ReloadContacts")
     NAMES = ["Reload_" + cue for cue in "AWX MK4A KA47 PX9S MX7 R880 R880_Empty R880_Pump R38 T45 LB6 G200".split()]

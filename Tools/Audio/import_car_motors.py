@@ -1,12 +1,17 @@
-"""Import the engine layers of the drawn cars, seven per car. Existing cars keep theirs. Run through the pythonscript commandlet."""
+"""Import the engine layers of the drawn cars, seven per car. Existing cars keep theirs. Run through the pythonscript commandlet,
+with -CarMotors=<Model>,<Model> for a few cars only."""
 from pathlib import Path
+import re
 import wave
 import unreal as ue
 
 source = Path(__file__).resolve().parents[2] / "Assets/Vehicles/Audio/Engines"
 destination = "/Game/Pryors/Audio/Engines"
 MODELS = """Tartan_Mulligan Stern_Kanzler Nightline_Kaiju Kouki_Touge Sopra_Kaido
-Rennard_Blitz Proxity_Hauler Ironhorn_Goliath Auroch_Koloss""".split()
+Rennard_Blitz Proxity_Hauler Ironhorn_Goliath Auroch_Koloss Karsen_Scout Adler_Blitz Stahl_Vektor""".split()
+chosen = re.search(r"-CarMotors=(\S+)", ue.SystemLibrary.get_command_line(), re.I)
+if chosen:
+    MODELS = [model for model in MODELS if model in chosen.group(1).split(",")]
 LAYERS = "Idle KeyStart Torque Bass Exhaust Intake Shift".split()
 
 done = 0

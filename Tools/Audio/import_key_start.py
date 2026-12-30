@@ -16,6 +16,9 @@ for model in (
     "Rennard_Blitz",
     "Proxity_Hauler",
     "Ironhorn_Goliath",
+    "Karsen_Scout",
+    "Adler_Blitz",
+    "Stahl_Vektor",
 ):
     name = model + "_KeyStart"
     path = source / (name + ".wav")

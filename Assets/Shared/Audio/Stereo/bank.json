@@ -2714,5 +2714,53 @@
  "Inventory_Inv_Weapon_3.wav": {
   "package": "/Game/Pryors/Audio/Inventory/Inv_Weapon_3",
   "like": "/Game/Pryors/Audio/InventoryTransfer"
+ },
+ "Engines_Karsen_Scout_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Karsen_Scout_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Karsen_Scout_Idle"
+ },
+ "Engines_Karsen_Scout_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Karsen_Scout_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Karsen_Scout_Torque"
+ },
+ "Engines_Karsen_Scout_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Karsen_Scout_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Karsen_Scout_Exhaust"
+ },
+ "Engines_Karsen_Scout_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Karsen_Scout_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Karsen_Scout_Intake"
+ },
+ "Engines_Adler_Blitz_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Adler_Blitz_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Adler_Blitz_Idle"
+ },
+ "Engines_Adler_Blitz_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Adler_Blitz_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Adler_Blitz_Torque"
+ },
+ "Engines_Adler_Blitz_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Adler_Blitz_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Adler_Blitz_Exhaust"
+ },
+ "Engines_Adler_Blitz_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Adler_Blitz_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Adler_Blitz_Intake"
+ },
+ "Engines_Stahl_Vektor_Idle_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stahl_Vektor_Idle",
+  "like": "/Game/Pryors/Audio/Engines/Stahl_Vektor_Idle"
+ },
+ "Engines_Stahl_Vektor_Torque_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stahl_Vektor_Torque",
+  "like": "/Game/Pryors/Audio/Engines/Stahl_Vektor_Torque"
+ },
+ "Engines_Stahl_Vektor_Exhaust_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stahl_Vektor_Exhaust",
+  "like": "/Game/Pryors/Audio/Engines/Stahl_Vektor_Exhaust"
+ },
+ "Engines_Stahl_Vektor_Intake_Own.wav": {
+  "package": "/Game/Pryors/Audio/Engines/Own/Stahl_Vektor_Intake",
+  "like": "/Game/Pryors/Audio/Engines/Stahl_Vektor_Intake"
  }
 }
