@@ -19,6 +19,7 @@ namespace PryorsFieldInventoryUI
     // Field-only loot and visit tools. ID 109 is a dispatch code, not an inventory item.
     inline bool HasLootIcon(int32 Id)
     {
+        if (PryorsPortoFinds::Find(Id) || PryorsPortoKeys::Find(Id)) return true;
         return (Id>=64 && Id<=66) || (Id>=100 && Id<=108) || (Id>=110 && Id<=141) || PryorsFieldGrid::IsPracticeKey(Id) || PryorsFieldGrid::IsElectronicsGoods(Id) || PryorsFieldGrid::IsGrocery(Id);
     }
 

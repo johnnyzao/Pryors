@@ -86,6 +86,10 @@ namespace
     FTraits Traits(uint8 Kind)
     {
         using namespace PryorsFieldGrid;
+        if (const auto* Key=PryorsPortoKeys::Find(Kind))
+            return {PryorsPortoFinds::Location(Key->Site),Epic,1,1};
+        if (const auto* Local=PryorsPortoFinds::Find(Kind))
+            return {TEXT("Valuables"),Local->Rarity,Local->Width,Local->Height};
         if (const auto* V=BayHeists::FindValuable(Kind))
             return {TEXT("Valuables"),uint8(V->Rarity),uint8(V->Width),uint8(V->Height)};
         if (Kind==PoliceFile) return {TEXT("Take it to the dock"),Legendary,2,1};
@@ -191,7 +195,8 @@ bool PryorsFieldGrid::IsPistol(uint8 Kind)
 int32 PryorsFieldGrid::FencePrice(const FPryorsFieldItem& Item,int32 Point,int32 Count)
 {
     const uint8 Kind=Item.Kind;
-    if (!Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) || IsPracticeKey(Kind)) return 0;
+    if (!Valid(Kind) || Kind==Cash || (Item.bPersonal && IsTrialWeapon(Kind)) ||
+        IsPracticeKey(Kind) || PryorsPortoKeys::Find(Kind)) return 0;
     auto Lot=Item;
     if (Count!=INDEX_NONE) Lot.Count=Count;
     if (Lot.Count<=0 || Lot.Count>Item.Count) return 0;
@@ -240,6 +245,10 @@ PryorsFieldGrid::FDefinition PryorsFieldGrid::Describe(uint8 Kind)
     if (IsUtility(Kind)) return {Caldera::Label(Kind-UtilityBase),Shape.Detail,0,Shape.Rarity};
     if (IsAmmo(Kind)) return {Ammunition[Kind-AmmoBase].Name,Shape.Detail,0,Shape.Rarity};
     if (IsPouch(Kind)) return {TEXT("Pouch"),Shape.Detail,0,Shape.Rarity};
+    if (const auto* Key=PryorsPortoKeys::Find(Kind))
+        return {Key->Name,Shape.Detail,0,Shape.Rarity,Shape.Width,Shape.Height};
+    if (const auto* Local=PryorsPortoFinds::Find(Kind))
+        return {Local->Name,Shape.Detail,Local->Value,Shape.Rarity,Shape.Width,Shape.Height};
     if (const auto* V=BayHeists::FindValuable(Kind))
         return {UTF8_TO_TCHAR(V->Name),Shape.Detail,V->Credits,Shape.Rarity,Shape.Width,Shape.Height};
     FString Name;

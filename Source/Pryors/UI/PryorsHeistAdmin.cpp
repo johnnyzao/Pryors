@@ -52,6 +52,8 @@ namespace PryorsHeistAdmin
     {
         if (Index == Open) return TEXT("Open");
         if (Index == Item + BayHeists::DispatchCodeKind) return TEXT("Read code");
+        if (Index >= Item && (PryorsPortoFinds::Find(Index - Item) || PryorsPortoKeys::Find(Index - Item)))
+            return TEXT("Show location");
         if (Index < Piece) return TEXT("Add");
         if (Index < Site) return TEXT("Spawn");
         if (Index < Mission) return Commands[(Index - Site) % Actions];
@@ -71,6 +73,11 @@ namespace PryorsHeistAdmin
             const auto Def = Grid::Describe(uint8(Kind));
             Add(Loot, Item + Kind, Def.Name, Def.Detail);
         }
+        // Location-only entries stay outside the grant whitelist.
+        for (const auto& Find : PryorsPortoFinds::Items)
+            Add(Loot, Item + Find.Kind, Find.Name, PryorsPortoFinds::Location(Find.Site));
+        for (const auto& Key : PryorsPortoKeys::Items)
+            Add(Loot, Item + Key.Kind, Key.Name, TEXT("Found in Porto homes"));
         Add(Loot, Item + BayHeists::DispatchCodeKind, TEXT("Shipping code"), TEXT("Dock Warehouse"));
         for (int32 Model = 0; Model < ModelCount; ++Model)
             Add(Pieces, Piece + Model, Models[Model], StoresLoot(Model) ? TEXT("Loot container") : TEXT("Scenery"));
@@ -121,6 +128,16 @@ namespace PryorsHeistAdmin
         Menu.Status = TEXT("Action unavailable");
         UWorld* World = PC.GetWorld();
         if (!World || !PC.HasAuthority() || !PC.AdminMode() || PC.GetPawn() != &Runner || Index < Item) return;
+        if (PryorsPortoKeys::Find(Index - Item))
+        {
+            Menu.Status = TEXT("Found in Porto homes");
+            return;
+        }
+        if (const auto* Find = PryorsPortoFinds::Find(Index - Item))
+        {
+            Menu.Status = PryorsPortoFinds::Location(Find->Site);
+            return;
+        }
         if (Index == Item + BayHeists::DispatchCodeKind)
         {
             if (auto* Warehouse = FindSite(World, City::Warehouse); Warehouse && Warehouse->GrantCode(Runner))

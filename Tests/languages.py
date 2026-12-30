@@ -21,7 +21,9 @@ WORDS = re.compile(r"\b(?:com|para|uma|sem|mais|entrar|voltar|sair|sala|carro|ar
 ALLOWED = {"Português", "MATINÉ"}
 # Porto place names retain their spelling in both languages (Identity, Words).
 ALLOWED.update({"Ponte Luís I", "Praça da Ribeira", "Largo de São Domingos",
-                "Praça da Batalha", "Largo Joaquim Magalhães"})
+                "Praça da Batalha", "Largo Joaquim Magalhães", "São Bento", "Bolhão",
+                "Casa da Música", "Estádio do Dragão", "Bolhão Merchant's Ledger",
+                "Bolhão Gallery Safe Key", "Locked Bolhão gallery safe", "Bolhão gallery safe key required"})
 
 errors, english = [], {}
 for number, line in enumerate(TABLE.read_text(encoding="utf-8").splitlines(), 1):

@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "PryorsCaldera.h"
+#include "PryorsPortoFinds.h"
 #include "Heists/Events/EventRules.h"
 #include "PryorsFieldGrid.generated.h"
 
@@ -153,7 +154,7 @@ namespace PryorsFieldGrid
     bool IsPistol(uint8 Kind);
     bool IsVest(uint8 Kind);
     // Loot the thief sells at the dock for credits.
-    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind) || IsGrocery(Kind); }
+    inline bool IsValuable(uint8 Kind) { return Kind==Silk || Kind==Watch || Kind==Cash || (Kind>=110 && Kind<=137) || IsElectronicsGoods(Kind) || IsGrocery(Kind) || PryorsPortoFinds::Find(Kind); }
     // What the dock pays for the whole stack, without the event bonus. Zero for weapons and supplies.
     inline int32 SaleValue(const FPryorsFieldItem& Item) { return IsValuable(Item.Kind) ? Describe(Item.Kind).Value*Item.Count : 0; }
     int32 FencePrice(const FPryorsFieldItem& Item,int32 Point=INDEX_NONE,int32 Count=INDEX_NONE);
