@@ -244,3 +244,37 @@ The player accepted the weapon in the game without listing what they looked at. 
 ### Going back to the HD weapon
 
 Take `Content/Pryors/Equipment/Weapons/MK4A` from commit `f7eaaa17`. Do not run `import_MK4A.py` without `-MK4AVerify`: it puts the HD weapon back.
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the picture (magazine pair in a V, steel clamp) and the three icons. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | the approved gun, nothing added | 13 925 / 6 483 / 2 695 / 469 |
+| Enhanced `_L1` | tube sight, muzzle brake instead of the flash hider, hand stop | 16 561 / 7 688 / 3 021 / 617 |
+| Masterwork `_L2` | sight, hand stop, suppressor, flared magazine well, two curved magazines in a V in a bolted steel clamp | 21 267 / 8 814 / 3 687 / 863 |
+
+- Each level is one mesh with its own `_Fixed`. Only the Masterwork has its own `_Piece` (3 226 triangles); the others reload with the approved magazine.
+- `_L0_Open` to `_L2_Open` are the `_Fixed` of each level without the charging handle (772 triangles, the ones of `Pull/split.py`). The reload that pulls the handle asks for them: without them the magazine would not move at any level. If the cut in `Pull/split.py` changes, build these again.
+- Slot 0 keeps the approved sheet, on the gun and on both magazines, so finishes cover the pair too. Slot 1, `M_MK4A_Parts`, holds the new parts. The Standard has only slot 0.
+- The second magazine is the approved one again, hung on the right side (Y+ in the game). It is the spare to be seen: the Masterwork still holds 40 rounds and the reload changes the whole pair.
+- Second UV `Skin` for the finishes of the parts, with the plan in `Levels/skin.json`. Hardware, the clamp and the inside of the sight tube look at one unpainted place of that map (`bare` in `build.py`).
+- The sight is centred on the eye of the aimed view (`IronEye`, Z 21.08), 0.6 cm above the approved picture, so the dot sits in the middle of the screen. The iron sights stay up and are seen through the tube.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone. The cities keep `SM_MK4A`.
+- Make: `python Levels/paint.py <Levels>`, `blender -b Base/MK4A/final.blend --python-exit-code 1 -P Levels/build.py -- <Levels>`, then `Levels/import.py` in an isolated project with a copy of the MK4A folder.
+- Icons `T_Hotbar_MK4A_L0` to `_L2`: the approved drawing with only the parts changed (`output/mk4a-icons/`). No other icon changed.
+- Checked: Blender pictures of all sides and levels of detail, an isolated Unreal project (slots, levels of detail, Standard box equal to the approved gun, photographs of Standard and Masterwork with the textures fully loaded), icon shadow, catalogue, interface colour and name tests.
+- Not seen or heard in the game: hand on the pair, reload, left hand against the hand stop, carry with the wider pair, view through the sights, sound and flash by level, OPEN SEASON and the PRYORS finish with the new parts, network. Frame time not measured.
+
+### PRYORS finish on the new parts (30 December 2026)
+
+The player approved the picture. `Skins/Pryors/parts.py` paints `T_MK4A_Parts_Skin.png` (the drawing) and `T_MK4A_Parts_SkinMask.png` (what takes paint). The approved sheets of the gun did not change.
+
+- Painted: suppressor with broken concrete at the collar and ink runs, sight and mount, hand stop, magazine well, floors of both magazines. The two magazines wear the approved sheet of the gun.
+- Bare metal: steel clamp, bolts, turrets, suppressor collar and end cap, muzzle brake, rounds. The inside of the sight tube stays dark.
+- In the game: `Skins/Pryors/MI_MK4A_Pryors_Parts`, child of the shared `M_PryorsPartsFinish`, which belongs to the VX-9.
+- Photographed in an isolated Unreal project on the three levels and compared with the approved picture (`output/mk4a-skin/ue/`): equal.
+- Not seen in the game: putting the finish on and taking it off, each level with it, the reload with it.
