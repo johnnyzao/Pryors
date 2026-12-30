@@ -121,6 +121,20 @@ $held=$false
 $code=1
 $bulk=Join-Path $PSScriptRoot 'Bulk.py'
 $bulkRoot=Split-Path -Parent $Project
+. (Join-Path $PSScriptRoot 'EditorGate.ps1')
+function Get-PryorsSourceState([string]$root) {
+    $files=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
+        Where-Object Extension -in '.h','.hpp','.cpp','.inl','.cs' | Sort-Object FullName
+    $sha=[Security.Cryptography.SHA256]::Create()
+    try {
+        foreach ($file in $files) {
+            $hash=$sha.ComputeHash([IO.File]::ReadAllBytes($file.FullName))
+            "$($file.FullName) $($file.LastWriteTimeUtc.Ticks) $([Convert]::ToBase64String($hash))"
+        }
+    } finally { $sha.Dispose() }
+}
+$verify=$Target -eq 'PryorsEditor' -and $Configuration -eq 'Development'
+$gate=$null
 $registered=$false
 try {
     $held=Wait-Mutex $own 0
@@ -133,7 +147,9 @@ try {
     if ($done -and [long]$done.Started -ge $requested) {
         # It started after this request, so it read the same saved files.
         Write-Host "Already covered by a build that started after this request. Log: $log"
-        Get-Content -LiteralPath $log | Select-String -Pattern 'error|^Result:' | Select-Object -First 30 | ForEach-Object { Write-Host $_.Line }
+        if (Test-Path -LiteralPath $log) {
+            Get-Content -LiteralPath $log | Select-String -Pattern 'error|^Result:' | Select-Object -First 30 | ForEach-Object { Write-Host $_.Line }
+        }
         $code=[int]$done.Code
     } elseif (Test-KnownError) {
         $code=6
@@ -182,30 +198,77 @@ try {
         Push-Location (Join-Path $engine 'Source')
         try {
             $moved=@()
-            for ($try=1; $try -le 3; $try++) {
-                Wait-StartGap
-                if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
-                $started=[DateTime]::UtcNow.Ticks
-                & $dotnet.FullName $ubt $Target Win64 $Configuration "-Project=$Project" -NoMutex -NoHotReloadFromIDE -NoEngineChanges "-MaxParallelActions=$Actions" "-Log=$log" @ExtraArgs | Out-Host
-                $code=$LASTEXITCODE
-                if ($code -and $try -lt 3 -and (Test-Path -LiteralPath $log) -and
-                    (Select-String -LiteralPath $log -Pattern 'LNK1104.*UnrealEditor-Pryors\.(dll|pdb)|LNK1201' -Quiet)) {
-                    $aside=@(Move-HeldModule)
-                    if ($aside.Count) { $moved+=$aside; Write-Host 'Linking again.'; continue }
-                }
-                # A real compile error ends with a Result line. Without one, the tool itself crashed.
-                if (!$code -or ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^Result:' -Quiet))) { break }
-                if ($try -lt 3) { Write-Host "UnrealBuildTool stopped before finishing (exit $code). Trying again." }
+            $compileArgs=@($ExtraArgs)
+            if ($standard -and (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue)) {
+                do { $suffix=Get-Random -Minimum 1000 -Maximum 9999 }
+                while (Test-Path -LiteralPath "$binaries/UnrealEditor-Pryors-$suffix.dll")
+                $compileArgs+="-ModuleWithSuffix=Pryors,$suffix"
             }
-        } finally { Pop-Location }
+            if ($verify) {
+                $gate=New-PryorsStartupGate $bulkRoot
+                while (!(Wait-Mutex $gate 5000)) { }
+                $pending=Join-Path $bulkRoot 'Intermediate/PryorsEditor.pending'
+                [IO.File]::WriteAllText($pending,[string]$PID)
+            }
+            for ($attempt=1; $attempt -le 2; $attempt++) {
+                if ($verify) { $before=@(Get-PryorsSourceState $bulkRoot) }
+                for ($try=1; $try -le 3; $try++) {
+                    Wait-StartGap
+                    if (Test-Path -LiteralPath $log) { Remove-Item -LiteralPath $log }
+                    $started=[DateTime]::UtcNow.Ticks
+                    & $dotnet.FullName $ubt $Target Win64 $Configuration "-Project=$Project" -NoMutex -NoHotReloadFromIDE -NoEngineChanges "-MaxParallelActions=$Actions" "-Log=$log" @compileArgs | Out-Host
+                    $code=$LASTEXITCODE
+                    if ($code -and $try -lt 3 -and (Test-Path -LiteralPath $log) -and
+                        (Select-String -LiteralPath $log -Pattern 'LNK1104.*UnrealEditor-Pryors\.(dll|pdb)|LNK1201' -Quiet)) {
+                        $aside=@(Move-HeldModule)
+                        if ($aside.Count) { $moved+=$aside; Write-Host 'Linking again.'; continue }
+                    }
+                    # A real compile error ends with a Result line. Without one, the tool itself crashed.
+                    if (!$code -or ((Test-Path -LiteralPath $log) -and (Select-String -LiteralPath $log -Pattern '^Result:' -Quiet))) { break }
+                    if ($try -lt 3) { Write-Host "UnrealBuildTool stopped before finishing (exit $code). Trying again." }
+                }
+                if ($code -or !$verify) { break }
+                try {
+                    if (Compare-Object $before @(Get-PryorsSourceState $bulkRoot) -CaseSensitive) {
+                        throw 'Pryors source changed during compilation.'
+                    }
+                    $manifest=Join-Path $binaries 'UnrealEditor.modules'
+                    $moduleName=(Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).Modules.Pryors
+                    if ($moduleName -notmatch '^UnrealEditor-Pryors(-[0-9]+)?\.dll$') { throw 'Missing Development module.' }
+                    $module=Get-Item -LiteralPath (Join-Path $binaries $moduleName)
+                    if (!$module.Length) { throw 'Empty Development module.' }
+                    & (Join-Path $PSScriptRoot 'Test-PryorsObjects.ps1') -Module $module
+                    Remove-Item -LiteralPath $pending
+                    break
+                } catch {
+                    $code=1
+                    if ($attempt -eq 2) { throw }
+                    Write-Warning "$($_.Exception.Message) Rechecking dependencies and rebuilding once."
+                    if ($compileArgs -notcontains '-NoUBTMakefiles') { $compileArgs+='-NoUBTMakefiles' }
+                }
+            }
+        } finally {
+            Pop-Location
+            foreach ($item in $moved) {
+                if (!(Test-Path -LiteralPath $item.Path)) { Move-Item -LiteralPath $item.Aside -Destination $item.Path }
+            }
+        }
         # A memory of errors is a help. If it fails, the result of the build still counts.
-        if ($code) { & python $errors record --project $Project --store $failures --log $log --started $started | Out-Host }
+        if ($code) {
+            if (Test-Path -LiteralPath $log -PathType Leaf) {
+                & python $errors record --project $Project --store $failures --log $log --started $started | Out-Host
+            } else {
+                Write-Warning "UnrealBuildTool exited $code without writing $log. Retaining known errors."
+            }
+        }
         else { & python $errors clear --project $Project --store $failures | Out-Host }
-        # Never leave the project without the module it had.
-        foreach ($item in $moved) { if (!(Test-Path -LiteralPath $item.Path)) { Move-Item -LiteralPath $item.Aside -Destination $item.Path } }
         [PSCustomObject]@{Started=$started;Code=$code} | ConvertTo-Json | Set-Content -LiteralPath $last -Encoding utf8
     }
+} catch {
+    $code=1
+    throw
 } finally {
+    if ($gate) { $gate.ReleaseMutex(); $gate.Dispose() }
     if ($ticket) { Remove-Item -LiteralPath $ticket -Force -ErrorAction SilentlyContinue }
     if ($registered) {
         $result=if ($code -eq 0) { 'success' } else { 'failure' }

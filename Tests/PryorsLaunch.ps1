@@ -21,19 +21,15 @@ function New-FixtureFile([string]$Path, [string]$Content = '', [int]$AgeMinutes 
 
 try {
     [void][IO.Directory]::CreateDirectory($tools)
-    foreach ($name in 'Bulk.py', 'Pryors.ps1', 'Shortcuts.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
+    foreach ($name in 'Bulk.py', 'EditorGate.ps1', 'Get-PryorsMaps.ps1', 'Confirm-PryorsEditor.ps1', 'Pryors.ps1', 'Shortcuts.ps1', 'Wait-PryorsModule.ps1', 'Invoke-PryorsEditor.ps1','Test-PryorsObjects.ps1') {
         Copy-Item -LiteralPath (Join-Path "$PSScriptRoot/../Tools" $name) -Destination $tools
     }
-    # Keep both contenders on the same isolated mutex, away from real sessions.
-    $runner=Join-Path $tools 'Invoke-PryorsEditor.ps1'
-    $gateName='PryorsEditorStartup'
-    $copy=[IO.File]::ReadAllText($runner)
-    [IO.File]::WriteAllText($runner,$copy.Replace($gateName,($gateName+[guid]::NewGuid().ToString('N'))))
     New-FixtureFile 'Pryors.uproject' '{"EngineAssociation":"5.9"}'
     New-FixtureFile 'Content/Pryors/Maps/PortoGaia.umap'
     New-FixtureFile 'Content/Pryors/Maps/Menu.umap'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor.exe'
     New-FixtureFile 'Engine local/Engine/Binaries/Win64/UnrealEditor-Win64-DebugGame.exe'
+    New-FixtureFile 'Tools/GuildService.ps1' '# No service in this fixture.'
     New-FixtureFile 'vswhere.ps1' 'Write-Output "Fixture VS"'
     New-FixtureFile 'Binaries/Win64/UnrealEditor-Pryors.dll' -AgeMinutes 30
     New-FixtureFile 'Binaries/Win64/UnrealEditor-Pryors-selected-Win64-DebugGame.dll' -AgeMinutes 20
@@ -187,40 +183,36 @@ try {
     Confirm ($failure.Exception.Message -match 'PryorsPlayableFleet.cpp.obj predates') 'Mixed class layouts passed validation.'
     New-FixtureFile "$objects/PryorsPlayableFleet.cpp.obj" 'updated' 10
     $null=& (Join-Path $tools 'Wait-PryorsModule.ps1')
-    # Two independent processes contend for the real gate. The first build
-    # modifies a source once, so its retry must precede the next build.
-    New-FixtureFile 'fake-build.cmd' @'
-@echo off
-if /i not "%2"=="-WaitMutex" exit /b 31
-if "%1"=="fail" exit /b 32
-echo begin %1>>"%~dp0sequence.txt"
-if not exist "%~dp0edited" (
-  echo edit>>"%~dp0Source\Pryors\UI\PryorsMenu.cpp"
-  echo yes>"%~dp0edited"
-)
-powershell.exe -NoProfile -Command "Start-Sleep -Milliseconds 350"
-echo end %1>>"%~dp0sequence.txt"
-exit /b 0
-'@
-    $fake=Join-Path $fixture 'fake-build.cmd'
-    $jobs=foreach ($label in 'A','B') {
-        Start-Job -ArgumentList $runner,$fake,$label -ScriptBlock {
-            param($runner,$fake,$label)
-            & $runner -Build -FilePath $fake -ArgumentList @($label)
-        }
+    $resolver=Join-Path $tools 'Get-PryorsMaps.ps1'
+    $section='[/Script/UnrealEd.ProjectPackagingSettings]'
+    $row='+MapsToCook=(FilePath="/Game/Pryors/Maps/Menu")'
+    New-FixtureFile 'Content/Pryors/Maps/Marina.umap'
+    New-FixtureFile 'Config/DefaultGame.ini' "$section`n$row"
+    Confirm ((& $resolver -Root $fixture) -eq '/Game/Pryors/Maps/Menu') 'Resolver did not use the project INI.'
+    foreach ($invalid in '',"$row`n$row",$row.Replace('Menu','Missing'),$row.Replace('Menu','Marina'),'!MapsToCook=ClearArray',$row.Replace('Menu','../Menu')) {
+        New-FixtureFile 'Config/DefaultGame.ini' "$section`n$invalid"
+        $failure=$null
+        try { & $resolver -Root $fixture } catch { $failure=$_ }
+        Confirm ($null -ne $failure) "Invalid map row accepted: $invalid"
     }
-    try {
-        $jobs | Wait-Job | Receive-Job -ErrorAction Stop
-    } finally { $jobs | Remove-Job -Force }
-    $sequence=(Get-Content (Join-Path $fixture 'sequence.txt')) -join ','
-    Confirm ($sequence -in 'begin A,end A,begin A,end A,begin B,end B','begin B,end B,begin B,end B,begin A,end A') "Concurrent build sequence: $sequence"
+    # Exercise the actual launcher branch against an isolated queue stand-in.
+    New-FixtureFile 'Content/Pryors/Effects/NS_Ricochet.uasset'
+    New-FixtureFile 'Tools/Build.ps1' 'param($Project,$EngineRoot)
+if ($Project -ne (Join-Path (Split-Path -Parent $PSScriptRoot) "Pryors.uproject")) { throw "Wrong project" }
+Set-Content (Join-Path $PSScriptRoot "queue-called") $EngineRoot
+exit 0'
+    & $launcher Build -EngineRoot $engine
+    Confirm ((Get-Content "$tools/queue-called") -eq $engine) 'Build missed the shared queue.'
+    New-FixtureFile 'Tools/Build.ps1' 'exit 32'
     $failure=$null
-    try { & $runner -Build -FilePath $fake -ArgumentList @('fail') } catch { $failure=$_ }
-    Confirm ($failure.Exception.Message -match 'UnrealBuildTool: 32') 'Failed build was accepted.'
+    try { & $launcher Build -EngineRoot $engine } catch { $failure=$_ }
+    Confirm ($failure.Exception.Message -match 'queue failed: 32') 'Queue failure was accepted.'
+    # BuildQueue.ps1 covers concurrent builds, dependency retry and recovery.
+    New-FixtureFile 'Intermediate/PryorsEditor.pending' 'failed'
     $failure=$null
     try { & (Join-Path $tools 'Wait-PryorsModule.ps1') } catch { $failure=$_ }
     Confirm ($failure.Exception.Message -match 'Unverified') 'Failed build left an eligible DLL.'
-    & $runner -Build -FilePath $fake -ArgumentList @('recovery')
+    Remove-Item -LiteralPath "$fixture/Intermediate/PryorsEditor.pending"
     $null=& (Join-Path $tools 'Wait-PryorsModule.ps1')
     Write-Output 'Pryors launcher PASS'
 } finally {

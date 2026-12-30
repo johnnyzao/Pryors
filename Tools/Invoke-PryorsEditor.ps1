@@ -2,7 +2,6 @@ param(
     [Parameter(Mandatory)][string]$FilePath,
     [Parameter(Mandatory)][string[]]$ArgumentList,
     [ValidateSet('Normal','Hidden')][string]$WindowStyle='Hidden',
-    [switch]$Build,
     [switch]$Wait,
     [string]$ProjectRoot,
     [ValidateRange(120,600)][int]$ModuleTimeoutSeconds=120
@@ -11,67 +10,19 @@ $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 if ($ProjectRoot) { $root=(Get-Item -LiteralPath $ProjectRoot).FullName }
 $check=Join-Path $PSScriptRoot 'Wait-PryorsModule.ps1'
-function Get-PryorsSourceState {
-    $files=Get-ChildItem -LiteralPath (Join-Path $root 'Source') -Recurse -File |
-        Where-Object Extension -in '.h','.hpp','.cpp','.inl','.cs' | Sort-Object FullName
-    $sha=[Security.Cryptography.SHA256]::Create()
-    try {
-        foreach ($file in $files) {
-            $hash=$sha.ComputeHash([IO.File]::ReadAllBytes($file.FullName))
-            "$($file.FullName) $($file.LastWriteTimeUtc.Ticks) $([Convert]::ToBase64String($hash))"
-        }
-    } finally { $sha.Dispose() }
+. (Join-Path $PSScriptRoot 'EditorGate.ps1')
+$binary=Split-Path -Leaf $FilePath
+if ($binary -eq 'Pryors.exe') {
+    return Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru -Wait:$Wait
 }
-# Serialize project builds with startup, never with the whole game session.
-if (!$Build) {
-    $binary=Split-Path -Leaf $FilePath
-    if ($binary -eq 'Pryors.exe') {
-        return Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru -Wait:$Wait
-    }
-    if ($binary -notin 'UnrealEditor.exe','UnrealEditor-Cmd.exe' -or ($ArgumentList -join ' ') -match '(?:^|\s)-debug(?:game)?(?:\s|$)') {
-        throw 'Expected UnrealEditor Development or packaged Pryors.exe.'
-    }
-    & $check -WaitOnly -ProjectRoot $root
+if ($binary -notin 'UnrealEditor.exe','UnrealEditor-Cmd.exe' -or ($ArgumentList -join ' ') -match '(?:^|\s)-debug(?:game)?(?:\s|$)') {
+    throw 'Expected UnrealEditor Development or packaged Pryors.exe.'
 }
-$bulkResult=$null
-$gate=[Threading.Mutex]::new($false, 'Local\PryorsEditorStartup')
+& $check -WaitOnly -ProjectRoot $root
+$gate=New-PryorsStartupGate $root
 try {
     try { $null=$gate.WaitOne() } catch [Threading.AbandonedMutexException] { }
     try {
-        if ($Build) {
-            if ($ArgumentList -contains '-NoMutex') { throw 'PryorsEditor requires the UnrealBuildTool mutex.' }
-            if ($ArgumentList -notcontains '-WaitMutex') { $ArgumentList+='-WaitMutex' }
-            $bulk=Join-Path $PSScriptRoot 'Bulk.py'
-            & python $bulk start --root $root --pid $PID
-            if ($LASTEXITCODE) { throw 'Bulk: build deferred. Check Tools/Bulk.py status.' }
-            $bulkResult='failure'
-            $pending=Join-Path $root 'Intermediate/PryorsEditor.pending'
-            [void][IO.Directory]::CreateDirectory((Split-Path -Parent $pending))
-            for ($attempt=1; $attempt -le 2; $attempt++) {
-                $before=(Get-PryorsSourceState) -join [Environment]::NewLine
-                [IO.File]::WriteAllText($pending,[string]$PID)
-                & $FilePath @ArgumentList
-                if ($LASTEXITCODE) { throw "UnrealBuildTool: $LASTEXITCODE" }
-                try {
-                    if ($before -cne ((Get-PryorsSourceState) -join [Environment]::NewLine)) {
-                        throw 'Pryors source changed during compilation.'
-                    }
-                    $manifest=Join-Path $root 'Binaries/Win64/UnrealEditor.modules'
-                    $name=(Get-Content -Raw -LiteralPath $manifest | ConvertFrom-Json).Modules.Pryors
-                    if ($name -notmatch '^UnrealEditor-Pryors(-[0-9]+)?\.dll$') { throw 'Missing Development module.' }
-                    $module=Get-Item -LiteralPath (Join-Path $root "Binaries/Win64/$name")
-                    & (Join-Path $PSScriptRoot 'Test-PryorsObjects.ps1') -Module $module
-                    Remove-Item -LiteralPath $pending
-                    break
-                } catch {
-                    if ($attempt -eq 2) { throw }
-                    Write-Warning "$($_.Exception.Message) Rechecking dependencies and rebuilding once."
-                    if ($ArgumentList -notcontains '-NoUBTMakefiles') { $ArgumentList+='-NoUBTMakefiles' }
-                }
-            }
-            $bulkResult='success'
-            return
-        }
         $dll=& $check -ProjectRoot $root
         $unattended=($ArgumentList -join ' ') -match '(?:^|\s)-unattended(?:\s|$)'
         if ($unattended -and $env:PRYORS_QA_DIR -and !$PSBoundParameters.ContainsKey('ModuleTimeoutSeconds')) {
@@ -79,14 +30,7 @@ try {
         }
         $proc=Start-Process -FilePath $FilePath -ArgumentList $ArgumentList -WorkingDirectory $root -WindowStyle $WindowStyle -PassThru
         & (Join-Path $PSScriptRoot 'Confirm-PryorsEditor.ps1') -Proc $proc -Dll $dll -ModuleTimeoutSeconds $ModuleTimeoutSeconds -Unattended:$unattended
-    } finally {
-        try {
-            if ($Build -and $bulkResult) {
-                & python $bulk $bulkResult --root $root --pid $PID
-                if ($LASTEXITCODE) { throw 'Bulk: could not record build result.' }
-            }
-        } finally { $gate.ReleaseMutex() }
-    }
+    } finally { $gate.ReleaseMutex() }
 } finally { $gate.Dispose() }
 if ($Wait) { $proc.WaitForExit() }
 return $proc

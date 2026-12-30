@@ -37,6 +37,12 @@ if (!$SkipPackage) {
     if ($LASTEXITCODE) { throw "Package: $LASTEXITCODE" }
 }
 
+if ($SkipPackage) {
+    $engine=(& (Join-Path $root 'Tools/Pryors.ps1') Check).Root
+    & python -B (Join-Path $root 'Tools/RunTest.py') -n 1 -- (Join-Path $root 'Tests/packaged_levels.py') (Join-Path $binaries 'Pryors.exe') $engine
+    if ($LASTEXITCODE) { throw 'Packaged level checks failed.' }
+}
+
 # The testers may not have the Visual C++ runtime, so the game carries its own copy.
 $vswhere=Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio/Installer/vswhere.exe'
 $runtime=& $vswhere -products '*' -all -property installationPath |

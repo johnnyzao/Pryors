@@ -144,15 +144,8 @@ if (!$usePackage) {
     if (!$framework) { throw 'The Unreal Editor build requires the .NET Framework SDK (4.8 recommended).' }
 }
 function Build-PryorsEditor {
-    $build=Join-Path $EngineRoot "Engine/Build/BatchFiles/Build.bat"
-    $buildArgs=@('PryorsEditor','Win64','Development',"-Project=$project",'-WaitMutex','-NoHotReloadFromIDE')
-    if ($Action -in 'Build','Package' -and (Get-Process UnrealEditor,UnrealEditor-Cmd -ErrorAction SilentlyContinue)) {
-        # A regular build can also try to delete hot-reload DLLs held by live sessions.
-        do { $suffix=Get-Random -Minimum 1000 -Maximum 9999 }
-        while (Test-Path "$root/Binaries/Win64/UnrealEditor-Pryors-$suffix.dll")
-        $buildArgs+="-ModuleWithSuffix=Pryors,$suffix"
-    }
-    & $editorRunner -Build -FilePath $build -ArgumentList $buildArgs
+    & (Join-Path $PSScriptRoot 'Build.ps1') -Project $project -EngineRoot $EngineRoot
+    if ($LASTEXITCODE) { throw "Editor queue failed: $LASTEXITCODE" }
     # The Niagara template stays in the developer's engine installation.
     $effect=Join-Path $root 'Content/Pryors/Effects/NS_Ricochet.uasset'
     if (!(Test-Path -LiteralPath $effect)) {
@@ -336,6 +329,13 @@ if ($Action -eq 'Live') {
     $null=& $editorRunner -FilePath $editor -ArgumentList $options -WindowStyle Normal
     return
 }
+if ($Action -eq 'Package') {
+    & python -B (Join-Path $root 'Tests/package_maps.py')
+    if ($LASTEXITCODE) { throw 'Package map diagnostic failed.' }
+}
+if ($Action -eq 'Package') {
+    $cookMaps=& (Join-Path $PSScriptRoot 'Get-PryorsMaps.ps1') -Root $root
+}
 if (!$usePackage) { Build-PryorsEditor }
 if ($Action -eq 'Build') { return }
 if (!$usePackage -and ($Action -eq 'Map' -or !(Test-Path -LiteralPath $map))) { New-PryorsMap }
@@ -366,9 +366,11 @@ switch ($Action) {
     }
     'Package' {
         # Build-PryorsEditor has just run. A second editor build would fail with a Live window open.
-        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook -map=/Game/Pryors/Maps/PortoGaia+/Game/Pryors/Maps/Menu+/Game/Pryors/Maps/MenuBasement+/Game/Pryors/Maps/TestZone -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
+        & $uat -WaitForUATMutex BuildCookRun "-project=$project" -nop4 -platform=Win64 -clientconfig=Development "-ubtargs=-WaitMutex" -build -skipbuildeditor -cook "-map=$cookMaps" -stage -pak -archive "-archivedirectory=$dest" -unattended -utf8output
         if($LASTEXITCODE) { throw "RunUAT: $LASTEXITCODE" }
         if (!(Test-Path -LiteralPath $game)) { throw "Missing $game after packaging." }
+        & python -B (Join-Path $root 'Tools/RunTest.py') -n 1 -- (Join-Path $root 'Tests/packaged_levels.py') $game $EngineRoot
+        if ($LASTEXITCODE) { throw 'Packaged level checks failed.' }
         Copy-Item -LiteralPath $PSCommandPath -Destination (Join-Path $dest 'Windows/Pryors.ps1')
         Copy-Item -LiteralPath (Join-Path $root 'Docs/Team.md') -Destination (Join-Path $dest 'Windows/Team.md')
     }
