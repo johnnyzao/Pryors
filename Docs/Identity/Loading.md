@@ -10,7 +10,7 @@ On 29 December 2026 the player made the loading pages part of the identity of th
 | Porto | [Porto V4](../../Assets/Interface/Menu/Travel/T_PortoV4.png) | Approved, the reference |
 | My Base | [Base](../../Assets/Interface/Menu/Travel/T_Base.png) | Approved on 29 December 2026 |
 | FFA | [FFA](../../Assets/Interface/Menu/Travel/T_FFA.png) | Approved on 29 December 2026 |
-| TestZone | [TestZone](../../Assets/Interface/Menu/Travel/T_TestZone.png) | Approved on 29 December 2026 |
+| TestZone | [TestZone](../../Assets/Interface/Menu/Travel/T_TestZone.png) | The Result, approved on 30 December 2026 |
 | Menu and basement | [Painted wall](Entry.md) | Approved, stays apart |
 
 The Marina is on standby. It borrows Pipas until it returns with its own painting.
