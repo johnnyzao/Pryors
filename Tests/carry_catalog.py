@@ -41,13 +41,15 @@ def inspect(folder, models=MODELS, *, kit=None, transitions=False, full_skin=Fal
             props = {source.read(72)[:32].rstrip(b'\0').decode() for _ in range(int(count))}
             meshes[i].update(props)
             reloading = key[1].startswith('reload')
-            fixed = reloading and models[i]+'_Fixed' in props
+            # A weapon with a pull reloads with its body open, without the charging handle.
+            body = next((models[i]+part for part in ('_Fixed', '_Open') if models[i]+part in props), None)
+            fixed = reloading and body is not None
             if fixed:
                 split[key].append(tick)
                 parts[key].update(props)
             if models[i] in props or fixed:
                 observed[key].add(tick)
-            expected = {models[i]+'_Fixed' if fixed else models[i], 'SM_Duffel'}
+            expected = {body if fixed else models[i], 'SM_Duffel'}
             if models[i] in WEAPONS:
                 chosen = i%3+1 if kit is None else kit
                 if chosen:

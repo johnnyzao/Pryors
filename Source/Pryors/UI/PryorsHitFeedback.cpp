@@ -98,8 +98,8 @@ void FPryorsHitFeedback::Announce(UObject* Owner,bool bKnock)
     {
         // A knock has no kill count. A reset still cancels a pending kill cue.
         if (Count || bKnock)
-            // Half the gain of the old mono cues: the engine plays a mono wave at half volume on each side.
-            Voice=UGameplayStatics::SpawnSound2D(Owner,Cue.Get(),InBurst ? .325f : .095f);
+            // Loud enough to stay clear over the long tail of the player's own shots.
+            Voice=UGameplayStatics::SpawnSound2D(Owner,Cue.Get(),InBurst ? .55f : .16f);
     }),InBurst ? .110f : Contact,false);
 }
 

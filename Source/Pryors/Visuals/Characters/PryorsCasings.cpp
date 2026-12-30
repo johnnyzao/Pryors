@@ -1,6 +1,7 @@
 #include "PryorsCasings.h"
 #include "PryorsCharacter.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsWeaponBank.h"
 #include "Components/StaticMeshComponent.h"
 #include "Containers/Ticker.h"
 #include "Engine/StaticMesh.h"
@@ -34,8 +35,8 @@ namespace
         FVector At,Speed,Axis;
         FQuat Turn;
         float Spin=0,Age=-1;
-        int32 Look=0;
-        bool bRest=false;
+        int32 Look=0,Design=0;
+        bool bRest=false,bHeard=false;
     };
     struct FPool
     {
@@ -83,6 +84,11 @@ namespace
                 FHitResult Hit;
                 if (World->LineTraceSingleByChannel(Hit,Spent.At,To-FVector(0,0,Radius),ECC_Visibility,Query))
                 {
+                    if (!Spent.bHeard && Hit.ImpactNormal.Z>.6f)
+                    {
+                        Spent.bHeard=true;
+                        PryorsWeaponBank::Land(Spent.Shooter.Get(),Spent.Design);
+                    }
                     Spent.At=Hit.ImpactPoint+Hit.ImpactNormal*Radius;
                     Spent.Speed=FVector::VectorPlaneProject(Spent.Speed,Hit.ImpactNormal)*.5f-
                         Hit.ImpactNormal*((Spent.Speed|Hit.ImpactNormal)*.32f);
@@ -151,6 +157,8 @@ void PryorsCasings::Eject(const APryorsCharacter& Shooter,const FVector& Port,co
     const FVector Forward=FVector::CrossProduct(Right,FVector::UpVector).GetSafeNormal();
     Spent.Shooter=&Shooter;
     Spent.Look=Look;
+    Spent.Design=Design;
+    Spent.bHeard=false;
     Spent.At=Port;
     Spent.Speed=Shooter.GetVelocity()+Right*FMath::FRandRange(150.f,210.f)+FVector(0,0,FMath::FRandRange(130.f,180.f))-
         Forward*FMath::FRandRange(0.f,45.f);

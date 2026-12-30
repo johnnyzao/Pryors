@@ -458,12 +458,7 @@ private:
     UPROPERTY() TArray<TObjectPtr<class UStaticMesh>> Models;
 
     UPROPERTY() TArray<TObjectPtr<USoundBase>> ModelSounds;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> SnapShots;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> SnapReloads;
-    UPROPERTY() TArray<TObjectPtr<USoundBase>> EmptyReloads;
-
-    UPROPERTY() TObjectPtr<USoundBase> PumpCycle;
-    UPROPERTY() TObjectPtr<USoundBase> BoltCycle;
+    UPROPERTY() TArray<TObjectPtr<USoundBase>> WeaponTakes; // PryorsWeaponBank
     UPROPERTY() TArray<TObjectPtr<USoundBase>> PulpImpacts;
     TWeakObjectPtr<UAudioComponent> ReloadAudio, PumpAudio;
     FTimerHandle ReloadAudioStart;
@@ -548,6 +543,7 @@ private:
     int32 SeatModel=INDEX_NONE; // The weapon chosen in the seat, to hear each change.
     void Swap();
     UFUNCTION(Server, Reliable) void ServerReload();
+    void PlayReloadPiece(USoundBase* Cue,float Level,int32 Design,bool bEmpty,double Seconds,double Elapsed,int32 Index);
     UFUNCTION(Server, Reliable) void ServerSwap();
     UFUNCTION(Server, Reliable) void ServerDesign(uint8 Choice,bool bToggle=false);
     UFUNCTION(Server, Reliable) void ServerPendant();

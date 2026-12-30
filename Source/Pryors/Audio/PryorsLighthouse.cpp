@@ -35,11 +35,13 @@ void UPryorsLighthouse::NotifyActiveSoundCreated(FActiveSound& Sound)
     if (bTrace) UE_LOG(LogTemp,Display,TEXT("SOUND_TRACE cue=%s spatial=%d gain=%.4f"),*Path,int32(Sound.bAllowSpatialization),Sound.GetVolume());
 #endif
     // The player's own shot is left out on purpose: it never drops on a hit or a kill.
-    if (!Path.StartsWith(TEXT("/Game/Pryors/Audio/"))) return;
     const FString Name=Cue->GetName();
+    const bool bReload=Name.StartsWith(TEXT("Weapon_")) && Name.Contains(TEXT("_Reload"));
+    if (!bReload && !Path.StartsWith(TEXT("/Game/Pryors/Audio/"))) return;
     FVoice Voice;
     float Hold=0.f;
     if (Name==TEXT("EngineLoop") || Name.StartsWith(TEXT("GT_"))) Voice={-3.f,12.f,0.,true};
+    else if (bReload) Voice={0.f,7.92f};
     else if (Name.StartsWith(TEXT("Lambda0_shot")) || Name.StartsWith(TEXT("Pulp_reload")) || Name.StartsWith(TEXT("Reload_")))
         Voice={-1.f,7.92f};
     else if (Name.StartsWith(TEXT("Step")) || Name.StartsWith(TEXT("Hard")) ||

@@ -3,7 +3,7 @@
     // records the skin for Tests/skin.py and Tests/amplitudes.py. -ShellCase=<name> runs one case, -ShellView=close|hand|front|side.
     static void ShellTick(APryorsCharacter& R)
     {
-        struct FShellCase { const TCHAR* Name; int32 Input, Loaded, Design; double Shot, Length; int32 Shots=0; };
+        struct FShellCase { const TCHAR* Name; int32 Input, Loaded, Design; double Shot, Length; int32 Shots=0, Level=0; };
         static const FShellCase List[]={
             {TEXT("one"),Still,3,2,0.,1.9},{TEXT("six"),Still,0,2,0.,4.7},{TEXT("cut"),Still,0,2,1.43,2.6},
             {TEXT("walk"),W,0,2,0.,4.7},{TEXT("low"),Low,0,2,0.,4.7},{TEXT("lowwalk"),W|Low,2,2,0.,1.9},
@@ -15,12 +15,18 @@
             // The AWX with rounds left: the bolt once after each shot. Its reload waits for the empty magazine.
             {TEXT("cycle"),Still,5,3,0.,5.4,3},{TEXT("cyclewalk"),W,5,3,0.,5.4,3},{TEXT("cyclelow"),Low,5,3,0.,5.4,3},{TEXT("cycleaim"),Aim,5,3,0.,5.4,3}};
         static const FShellCase Contacts[]={
-            {TEXT("mk4"),Still,29,0,0.,1.95},{TEXT("ka47"),Still,29,4,0.,1.95},
-            {TEXT("px9"),Still,11,1,0.,1.65},{TEXT("mx7"),Still,31,5,0.,1.95},
+            {TEXT("mk4"),Still,29,0,0.,3.},{TEXT("ka47"),Still,29,4,0.,3.1},
+            {TEXT("px9"),Still,11,1,0.,2.9},{TEXT("mx7"),Still,31,5,0.,3.3},
+            {TEXT("vx9"),Still,31,7,0.,3.},{TEXT("hawk"),Still,6,8,0.,3.},{TEXT("gr12"),Still,11,6,0.,3.},{TEXT("gr12empty"),Still,0,6,0.,3.},
+            // The Masterwork is faster than its take.
+            {TEXT("mk4top"),Still,29,0,0.,3.,0,2},{TEXT("ka47top"),Still,29,4,0.,3.,0,2},{TEXT("px9top"),Still,11,1,0.,2.5,0,2},
+            {TEXT("mx7top"),Still,31,5,0.,3.,0,2},{TEXT("vx9top"),Still,31,7,0.,2.8,0,2},{TEXT("hawktop"),Still,6,8,0.,2.7,0,2},
+            {TEXT("gr12top"),Still,11,6,0.,2.8,0,2},{TEXT("t45top"),Still,49,10,0.,2.9,0,2},{TEXT("lb6top"),Still,59,11,0.,3.,0,2},
+            {TEXT("g200top"),Still,199,12,0.,5.,0,2},{TEXT("bolttop"),Still,0,3,0.,3.4,0,2},{TEXT("r38top"),Still,5,9,0.,2.8,0,2},
             {TEXT("one"),Still,3,2,0.,1.9},{TEXT("six"),Still,0,2,0.,4.7},
             {TEXT("shots"),Still,6,2,0.,1.9,1},{TEXT("bolt"),Still,0,3,0.,3.8},
-            {TEXT("t45"),Still,49,10,0.,1.95},{TEXT("lb6"),Still,59,11,0.,1.95},{TEXT("g200"),Still,199,12,0.,1.95},
-            {TEXT("r38"),Still,5,9,0.,1.65}};
+            {TEXT("t45"),Still,49,10,0.,3.1},{TEXT("lb6"),Still,59,11,0.,3.1},{TEXT("g200"),Still,199,12,0.,5.7},
+            {TEXT("r38"),Still,5,9,0.,3.2}};
         static const bool bContacts=FParse::Param(FCommandLine::Get(),TEXT("ReloadContactsTest"));
         // -WeaponCuesTest: the last round of every weapon into the floor, then the trigger on the empty chamber. For Tests/weapon_cues.py.
         static const bool bCues=FParse::Param(FCommandLine::Get(),TEXT("WeaponCuesTest"));
@@ -30,7 +36,11 @@
             for (int32 I=0;I<WeaponDesigns::Count;++I) All.Add({WeaponDesigns::Designs[I].Id,Still,1,I,0.,I==3 ? 3.2 : 2.,2});
             return All;
         }();
-        const FShellCase* Runs=bCues ? Cues.GetData() : bContacts ? Contacts : List;
+        // -ReloadPullTest: the hand on the handle while standing, walking, crouched, aiming, and cut by another weapon.
+        static const bool bPull=FParse::Param(FCommandLine::Get(),TEXT("ReloadPullTest"));
+        static const FShellCase Pulls[]={{TEXT("pull"),Still,20,0,0.,3.},{TEXT("pullwalk"),W,20,0,0.,3.},{TEXT("pulllow"),Low,20,0,0.,3.},
+            {TEXT("pulllowwalk"),W|Low,20,0,0.,3.},{TEXT("pullaim"),Aim,20,0,0.,3.},{TEXT("pullcut"),Still,20,0,2.05,3.}};
+        const FShellCase* Runs=bPull ? Pulls : bCues ? Cues.GetData() : bContacts ? Contacts : List;
         static const FVector Start(-14200,-11500,3598);
         static int32 Step=0;
         static double At=-1., Began=-1.;
@@ -40,7 +50,7 @@
         static TWeakObjectPtr<ACameraActor> Lens;
         auto* PC=Cast<APryorsPlayerController>(R.GetController());
         const double Now=R.GetWorld()->GetTimeSeconds();
-        const int32 Cases=bCues ? Cues.Num() : bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
+        const int32 Cases=bPull ? int32(UE_ARRAY_COUNT(Pulls)) : bCues ? Cues.Num() : bContacts ? UE_ARRAY_COUNT(Contacts) : UE_ARRAY_COUNT(List);
         if (!PC || Now<2. || Step>2*Cases) return;
         if (!Lens.IsValid())
         {
@@ -69,7 +79,7 @@
             return;
         }
         const FShellCase& Case=Runs[Step%Cases];
-        const bool Left=Step>=Cases;
+        const bool Left=Step>=Cases, bSwaps=Case.Design==3 || bPull;
         if (At<0.)
         {
             At=Now;
@@ -87,7 +97,8 @@
         }
         R.Utility=0;
         R.PerspectiveOptions.ShoulderMode=Left ? PryorsSettings::EShoulderMode::Left : PryorsSettings::EShoulderMode::Right;
-        if (!(bShot && Case.Design==3) && (R.DesignIndex()!=Case.Design || !PC->FieldOwnsDesign(Case.Design) || R.bHolstered) && !PC->EquipTestZoneItem(R,Case.Design))
+        if (!(bShot && bSwaps) && (R.DesignIndex()!=Case.Design || !PC->FieldOwnsDesign(Case.Design) || R.bHolstered || R.WeaponLevel()!=Case.Level) &&
+            !PC->EquipTestZoneItem(R,Case.Design,INDEX_NONE,Case.Level))
         {
             UE_LOG(LogTemp,Error,TEXT("PRYORS_TEST FAIL shell_reload equip=%d"),Case.Design);
             FPlatformMisc::RequestExit(false);
@@ -103,7 +114,7 @@
             if (R.Reserve()<12) PC->GrantFieldAmmo(PryorsFieldGrid::AmmoOf(R.DesignIndex())-PryorsFieldGrid::AmmoBase);
             if (!Case.Shots) R.Reload();
             Began=Now;
-            Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
+            Wanted=Case.Shots ? FMath::Max(0,Case.Loaded-Case.Shots) : Case.Design==3 || bPull ? R.Capacity() : bContacts && Case.Design!=2 ? R.Capacity() : Case.Loaded ? Case.Loaded+1 : R.Capacity();
         }
         if (Case.Shots)
         {
@@ -112,7 +123,7 @@
             else if (R.bFiring && Age>=.2+Gap*(Fired-1)+.1) R.StopFire();
         }
         // A shot never breaks the AWX's reload. Another weapon does, with the magazine still in the hand.
-        if (Case.Shot>0. && Age>=Case.Shot && !bShot && Case.Design==3) { bShot=true; PC->EquipTestZoneItem(R,0); Wanted=R.Ammo(); }
+        if (Case.Shot>0. && Age>=Case.Shot && !bShot && bSwaps) { bShot=true; PC->EquipTestZoneItem(R,Case.Design ? 0 : 4); Wanted=R.Ammo(); }
         else if (Case.Shot>0. && Age>=Case.Shot && !bShot) { bShot=true; Wanted=R.Ammo()-1; R.StartFire(); }
         else if (bShot && Age>Case.Shot+.1 && R.bFiring) R.StopFire();
         const TCHAR* Shoulder=Left ? TEXT("_l") : TEXT("");

@@ -111,10 +111,10 @@ for name, role in (('GestureA', 'owner'), ('GestureB', 'proxy')):
     strokes = len(pulled)
     if args.sound:
         local = int(role == 'owner')
-        starts = re.findall(rf'RELOAD_WAVE name=(Reload_R880(?:_Empty)?) local={local} ', content)
+        starts = re.findall(rf'RELOAD_WAVE name=(Weapon_R880_Reload_\d) local={local} ', content)
         pumps = [float(t) for t in re.findall(rf'RELOAD_PUMP local={local} time=([.0-9]+)', content)]
         print(role, 'shell sounds', starts, 'pump sounds', len(pumps))
-        if len(starts) < 6 or starts.count('Reload_R880_Empty') != 2*local:
+        if len(starts) < 6 or any(a == b for a, b in zip(starts, starts[1:])):
             failed.append(role + ' shell voices')
         if len(pumps) != strokes:
             failed.append(role + ' pump count')

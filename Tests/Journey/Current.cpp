@@ -52,7 +52,7 @@ void CurrentStorageAndRarity()
     namespace Evo=PryorsEvolution;
     int First=0,Second=0;
     constexpr int Mags[]={40,18,8,7,45,45,16,50,9,6,65,75,200};
-    constexpr double Times[]={1.25,.85,.45,2.4,1.25,1.12,1.20,1.15,.90,.85,1.20,1.22,4.25};
+    constexpr double Times[]={2.18,1.78,.45,2.4,2.27,2.2,2.09,2.,1.97,2.02,2.18,2.22,4.25};
     for (int D=0;D<13;++D)
     {
         FBase B;
@@ -91,6 +91,24 @@ void CurrentStorageAndRarity()
     }
     CHECK(First==333000 && Second==725000);
     CHECK(PryorsFps::ReloadSeconds(12,0)==5. && PryorsFps::ReloadSeconds(12,1)==5.);
+    // The reload take plays whole at its own speed. On the Masterwork every contact moves to its place in the gesture.
+    for (int D=0;D<13;++D) for (int Empty=0;Empty<2;++Empty)
+    {
+        PryorsFps::FReloadPiece Piece{};
+        const double Made=PryorsFps::ReloadSeconds(D), Fast=PryorsFps::ReloadSeconds(D,2);
+        CHECK(Fast<Made && PryorsFps::ReloadPiece(D,Empty,Made,0,Piece) && Piece.Start==0. && Piece.Offset==0.);
+        CHECK(!PryorsFps::ReloadPiece(D,Empty,Made,1,Piece));
+        double Before=-1.;
+        int Count=0;
+        for (;PryorsFps::ReloadPiece(D,Empty,Fast,Count,Piece);++Count)
+        {
+            const double Phase=PryorsFps::ReloadContacts(D,Empty).At[Count];
+            const double Heard=Piece.Start+Phase*Made-Piece.Offset;
+            CHECK(Piece.Start>Before && Piece.Offset>=0. && Heard>Phase*Fast-1e-9 && Heard<Phase*Fast+1e-9);
+            Before=Piece.Start;
+        }
+        CHECK(Count>=1);
+    }
     CHECK(!Evo::Price(-1,0) && !Evo::Price(13,1) && !Evo::Price(1,3));
 #include "RarityChecks.inl"
     constexpr uint8 Minimums[]={Uncommon,Legendary,Epic,Legendary,Epic,Epic,Uncommon,Legendary,Legendary,Uncommon,Epic,Mythic,Mythic};

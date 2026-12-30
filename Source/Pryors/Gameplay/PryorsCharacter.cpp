@@ -19,6 +19,7 @@
 #include "PryorsSfx.h"
 #include "PryorsTradeRules.h"
 #include "PryorsWeaponDesigns.h"
+#include "PryorsWeaponBank.h"
 #include "GameFramework/CharacterMovementComponent.h"
 #include "GameFramework/PlayerController.h"
 #include "Engine/World.h"
@@ -1190,12 +1191,9 @@ void APryorsCharacter::Tick(float DeltaSeconds)
         {
             BurstLeft=0;
             // Local feedback only: one click per press, so a held trigger does not rattle.
-            if (const TCHAR* Dry=WeaponDesigns::Designs[DesignIndex()].Dry; FreshPress && Dry && PryorsSfx::CanPlay(GetWorld()))
-                if (auto* Cue=LoadObject<USoundWave>(nullptr,Dry,nullptr,LOAD_NoWarn))
-                {
-                    PryorsSfx::Route(Cue);
-                    UGameplayStatics::PlaySound2D(this,Cue,.9f);
-                }
+            if (FreshPress && PryorsSfx::CanPlay(GetWorld()))
+                if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,DesignIndex(),PryorsWeaponBank::ECue::Dry))
+                    UGameplayStatics::PlaySound2D(this,Cue,PryorsWeaponBank::Gain(DesignIndex(),PryorsWeaponBank::ECue::Dry));
             if (bAutoReload && (FreshPress || Reserve()>0))
             {
                 Reload();

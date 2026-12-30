@@ -1,6 +1,6 @@
 # Weapon reload contacts
 
-Current runtime bank. Mono PCM16 at 48 kHz. Keep pitch and asset volume at unity. The R-880 uses the same shell seating contact in both states. Its pump after firing has a separate pair of contacts. AWX reads the original Direto 06 master from Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_Reload.wav. Only the spacing changes. The two cuts in the decay are at low-amplitude sample boundaries.
+Withdrawn on 29 December 2026. The game uses the [weapon bank](../../../../Docs/Identity/Weapon-Sound.md). This page only documents the older files. Mono PCM16 at 48 kHz. Keep pitch and asset volume at unity. The R-880 uses the same shell seating contact in both states. Its pump after firing has a separate pair of contacts. AWX reads the original Direto 06 master from Assets/Equipment/Weapons/AWX/Audio/Approved/AWX_Reload.wav. Only the spacing changes. The two cuts in the decay are at low-amplitude sample boundaries.
 
 ## Approved replacements
 

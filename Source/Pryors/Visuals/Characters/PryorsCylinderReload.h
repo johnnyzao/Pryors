@@ -44,7 +44,8 @@ private:
         FVector At=FVector::ZeroVector, Speed=FVector::ZeroVector, Axis=FVector::ForwardVector;
         FQuat Turn=FQuat::Identity;
         double Floor=0., Spin=0.;
-        bool bGone=false;
+        bool bGone=false, bHeard=false;
+        TWeakObjectPtr<const APryorsCharacter> Runner;
     };
     void Cases(APryorsCharacter& Runner,UStaticMeshComponent& Weapon,double U,double Seconds,double Degrees);
     bool Fall(float Dt);

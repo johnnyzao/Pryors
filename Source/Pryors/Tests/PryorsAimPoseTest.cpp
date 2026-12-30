@@ -542,7 +542,7 @@ struct FPryorsAimPoseTest
             R.Charge=Loaded;
             Reserve=R.Reserve();
             if (Case!=0) R.Reload();
-            const double Wait=Case==0 ? .15 : Case==3 ? .98 : Case==4 ? 2.02 : Case==5 ? 2.05 : .7;
+            const double Wait=Case==0 ? .15 : Case==3 ? PryorsFps::ReloadSeconds(Model)*PryorsFps::ReloadCommitPhase(Model,false)+.02 : Case==4 ? 2.02 : Case==5 ? 2.05 : .7;
             At=Now+Wait;
             Phase=2;
             return;

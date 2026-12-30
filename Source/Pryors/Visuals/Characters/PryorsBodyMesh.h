@@ -6,6 +6,7 @@
 #include "PryorsMotionPlayer.h"
 #include "PryorsFreeArm.h"
 #include "PryorsSkinClearance.h"
+#include "PryorsPullReload.h"
 #include "PryorsReloadView.h"
 #include "PryorsNpcPose.h"
 #include "PryorsBodyMesh.generated.h"
@@ -104,6 +105,8 @@ public:
         FTransform Part=FTransform::Identity, Last=FTransform::Identity;
     };
     const FMagLoad& Mag() const { return Magazine; }
+    // The hand that seats the magazine and pulls the charging handle.
+    const PryorsPull::FState& Pulling() const { return Pull; }
     // True when the body has the magazine in hand and places it itself.
     bool SetMagParts(class UStaticMeshComponent* Piece,class UStaticMeshComponent* Style,const FTransform& Bind);
     void SetShellParts(class UStaticMeshComponent* Fore,class UStaticMeshComponent* Hull,class UStaticMeshComponent* Head);
@@ -231,6 +234,7 @@ private:
     FBoltShot BoltShot;
     void UpdateBoltShot(const class APryorsCharacter& Runner);
     FMagLoad Magazine;
+    PryorsPull::FState Pull;
     void UpdateMag(const class APryorsCharacter& Runner);
     TWeakObjectPtr<class UStaticMeshComponent> MagPiece, MagStyle;
     FTransform MagBind=FTransform::Identity;

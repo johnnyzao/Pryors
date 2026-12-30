@@ -9,6 +9,9 @@ from unittest.mock import patch
 import teams
 from field_inventory import Probe, engine_editor
 from landing_steps import launch, position
+from test_weapon_bank import weapon_bank
+
+LEVELS = [levels for takes, levels in weapon_bank().values()]
 
 
 def events(player, offset):
@@ -25,8 +28,8 @@ def check_magazine(player, offset, local, design):
     assert len(matches) == 1, matches
     wave, clock, until, seek = matches[0]
     expected = {0:"MK4A", 3:"AWX", 4:"KA47", 1:"PX9S", 5:"MX7", 9:"R38", 10:"T45", 11:"LB6", 12:"G200"}[design]
-    assert wave == "Reload_"+expected, wave
-    error = float(clock) - float(until) + ({1: 1.05, 3: 2.8, 9: 1.05}.get(design, 1.32)) - float(seek)
+    assert re.fullmatch(f"Weapon_{expected}_Reload_\\d", wave), wave
+    error = float(clock) - float(until) + {0: 2.3, 1: 2.2, 3: 2.8, 4: 2.4, 5: 2.6, 9: 2.5, 10: 2.4, 11: 2.4, 12: 5.}[design] - float(seek)
     print(player.name, wave, "playback clock error ms", round(error * 1000, 1), flush=True)
     assert abs(error) < .05, matches
 
@@ -36,7 +39,7 @@ def shots(player, offset, design):
     with player.log.open("rb") as stream:
         stream.seek(offset)
         data = stream.read().decode("utf8", errors="replace")
-    return [(int(s), float(g)) for s, g in re.findall(rf"SOUND_TRACE cue=\S*/Weapon_{name}_Shot\.\S+ spatial=(\d) gain=([.\d]+)", data)]
+    return [(int(s), float(g)) for s, g in re.findall(rf"SOUND_TRACE cue=\S*/Weapon_{name}_Shot_\d\.\S+ spatial=(\d) gain=([.\d]+)", data)]
 
 
 def check_shot(host, viewer, probe, cm, design):
@@ -50,9 +53,10 @@ def check_shot(host, viewer, probe, cm, design):
     fired = ammo - probe.until(lambda s: s["ammo"] < ammo, "shot")["ammo"]
     time.sleep(1)
     a, b = shots(host, local, design), shots(viewer, remote, design)
+    level = LEVELS[design]
     print("shot", design, cm, fired, a, b, flush=True)
-    assert len(a) == fired and all(s == 0 and abs(g - 1.05 * {10: 1.14, 12: .95}.get(design, 1)) < .001 for s, g in a), a
-    assert len(b) == fired and all(s == 1 and abs(g - .7 * (1 - cm / 15000) ** 2) < .02 for s, g in b), b
+    assert len(a) == fired and all(s == 0 and abs(g - level["Shot"]) < .001 for s, g in a), a
+    assert len(b) == fired and all(s == 1 and abs(g - .7 * level["ShotWorld"] * (1 - cm / 15000) ** 2) < .02 for s, g in b), b
 
 
 def check(host, viewer, probe, cm, cancel=False, design=0):
@@ -80,7 +84,7 @@ def check(host, viewer, probe, cm, cancel=False, design=0):
     a, b = events(host, local), events(viewer, remote)
     print(cm, cancel, a, b, flush=True)
     assert viewer.check(humans=2)
-    owner_gain = .75 * {1: 1.25, 3: .90, 4: 1.35, 10: 1.30}.get(design, 1)
+    owner_gain = LEVELS[design]["Reload"]
     assert [e[3] for e in a if e[:2] == (b"start", b"1")] == [f"{owner_gain:.6f}".encode()]
     check_magazine(host, local, True, design)
     if cm >= 2000:
@@ -92,7 +96,7 @@ def check(host, viewer, probe, cm, cancel=False, design=0):
         if cancel:
             assert b[-1][0] == b"stop"
         assert b[0][1:3] == (b"0", a[0][2])
-        assert abs(float(b[0][3]) - .75 * (1 - cm / 2000)) < .001
+        assert abs(float(b[0][3]) - .75 * LEVELS[design]["ReloadWorld"] * (1 - cm / 2000)) < .001
 
 
 def run(folder, port):

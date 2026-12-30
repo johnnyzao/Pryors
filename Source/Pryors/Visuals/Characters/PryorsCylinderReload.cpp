@@ -1,4 +1,5 @@
 #include "PryorsCylinderReload.h"
+#include "PryorsWeaponBank.h"
 #include "PryorsCharacter.h"
 #include "PryorsFpsRules.h"
 #include "PryorsSupportGrip.h"
@@ -121,6 +122,7 @@ void FPryorsCylinder::Show(UStaticMeshComponent& Weapon,UStaticMeshComponent& In
         Part->SetHiddenInGame(true);
         Case.Start=-1.;
         Case.bGone=false;
+        Case.bHeard=false;
     }
 }
 
@@ -277,6 +279,7 @@ void FPryorsCylinder::Cases(APryorsCharacter& Runner,UStaticMeshComponent& Weapo
         }
         const FTransform Loose=At*FTransform(Gun.GetRotation(),Gun.GetLocation());
         const FQuat Level(FVector::UpVector,FMath::DegreesToRadians(Runner.GetActorRotation().Yaw));
+        Case.Runner=&Runner;
         Case.At=Loose.GetLocation();
         Case.Turn=Loose.GetRotation();
         Case.Speed=Loose.GetRotation().GetAxisX()*(-Pull*Way)+Runner.GetVelocity()+
@@ -302,6 +305,11 @@ void FPryorsCylinder::Place(FSpent& Case,int32 Index,double Age)
     constexpr double G=981.;
     const double Hit=(Case.Speed.Z+FMath::Sqrt(FMath::Max(0.,Case.Speed.Z*Case.Speed.Z+2.*G*(Case.At.Z-Case.Floor))))/G;
     const double Air=FMath::Min(Age,Hit), After=FMath::Max(0.,Age-Hit), Along=Air+.12*(1.-FMath::Exp(-After*6.));
+    if (!Case.bHeard && Age>=Hit)
+    {
+        Case.bHeard=true;
+        PryorsWeaponBank::Land(Case.Runner.Get(),PryorsTrialFit::R38);
+    }
     FVector At=Case.At+Case.Speed*Along;
     At.Z=After>0. ? Case.Floor+7.*FMath::Abs(FMath::Sin(After*13.))*FMath::Exp(-After*8.) : Case.At.Z+Case.Speed.Z*Age-.5*G*Age*Age;
     // It tumbles in the air and settles on its side.

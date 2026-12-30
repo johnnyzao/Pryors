@@ -1,4 +1,5 @@
 #include "PryorsReloadView.h"
+#include "PryorsPullReload.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsZingut.h"
 #include "PryorsGetaway.h"
@@ -291,7 +292,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     if (!Fixed.IsValid() || Current!=Design)
     {
         const auto& Art=WeaponDesigns::Designs[Design];
-        auto* A=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Fixed")));
+        auto* A=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(PryorsPull::Of(Design) ? TEXT("_Open") : TEXT("_Fixed")));
         auto* B=LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Piece")));
         if (!A || !B) return;
         if (!Fixed.IsValid())
@@ -303,7 +304,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
             Brass=Layer(Model);
         }
         Insert->SetStaticMesh(LoadObject<UStaticMesh>(nullptr,Design==AWX ? *Art.ReloadPath(TEXT("_Bolt")) :
-            Design==GR12 ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Pryors/Art/Clay/SM_Bevel")));
+            Design==GR12 || PryorsPull::Of(Design) ? *Art.ReloadPath(TEXT("_Handle")) : TEXT("/Game/Pryors/Art/Clay/SM_Bevel")));
         Insert->EmptyOverrideMaterials();
         if (bPistol) Insert->SetMaterial(0,LoadObject<UMaterialInterface>(nullptr,TEXT("/Game/Pryors/Equipment/Weapons/Shared/MI_coal")));
         Fixed->SetStaticMesh(A);
@@ -314,7 +315,7 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         {
             Fixed->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
             Piece->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
-            if (Design==AWX || Design==GR12) Insert->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
+            if (Design==AWX || Design==GR12 || PryorsPull::Of(Design)) Insert->SetMaterial(SlotIndex,Model.GetMaterial(SlotIndex));
         }
         Loose->SetStaticMesh(Slide ? LoadObject<UStaticMesh>(nullptr,TEXT("/Engine/BasicShapes/Cylinder")) :
             bCylinder ? LoadObject<UStaticMesh>(nullptr,*Art.ReloadPath(TEXT("_Rounds"))) : B);
@@ -388,7 +389,8 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         Pose=About(Pivot,FVector(3*Lift,-10*Lift,-(Travel+12)*Lift+1.1*Seat),FRotator(-15*Lift,6*Lift,9*Lift));
     }
     // The AWX's goes where the hand has it. The body places it with the final pose.
-    auto* Carrier=Design==AWX ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
+    const auto* Pulled=PryorsPull::Of(Design);
+    auto* Carrier=Design==AWX || Pulled ? Cast<UPryorsBodyMesh>(Model.GetAttachParent()) : nullptr;
     const bool bCarried=Carrier && Carrier->SetMagParts(Piece.Get(),Style.Get(),StyleBind);
     if (!bCarried) Piece->SetRelativeTransform(Pose);
     Piece->SetHiddenInGame(T>=Release && T<Reappear);
@@ -398,8 +400,8 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
         Style->SetHiddenInGame(Piece->bHiddenInGame);
     }
     const bool bInsert=bPistol && T>=.18 && T<=.72 && !Piece->bHiddenInGame;
-    // The bodies of the AWX and the GR-12 come without bolt and handle, so these show through the whole reload.
-    Insert->SetHiddenInGame(!bInsert && Design!=AWX && Design!=GR12);
+    // The bodies of the AWX, the GR-12 and the weapons with a pull come without bolt and handle, so these show through the whole reload.
+    Insert->SetHiddenInGame(!bInsert && Design!=AWX && Design!=GR12 && !Pulled);
     if (bInsert)
     {
         // Each magazine body leans with its own grip.
@@ -409,9 +411,10 @@ void FPryorsReloadView::PoseLayers(UStaticMeshComponent& Model,int32 Design,floa
     }
     else if (Design==AWX) Insert->SetRelativeTransform(bShotBolt ? Shooter->BoltState().Lever() : PryorsBolt::At(T));
     else if (Design==GR12) Insert->SetRelativeTransform(FTransform(FVector(bEmpty ? -PryorsDrum::Handle(T) : 0.,0,0)));
+    else if (Pulled) Insert->SetRelativeTransform(FTransform(FVector(-PryorsPull::Handle(*Pulled,T*Pulled->Length),0,0)));
     // Detached pieces fall in world space even if the camera turns.
-    // The AWX's reload became longer, but its magazine still falls at the pace of the 1.32 s it was made for.
-    const double Fall=(T-Release)*(Design==AWX ? PryorsFps::ReloadSeconds(AWX)/1.32 : 1.);
+    // The reloads became longer, but a magazine still falls at the pace of the cycle it was made for.
+    const double Fall=(T-Release)*PryorsFps::ReloadSeconds(Design)/(Design==PryorsTrialFit::G200 ? 5. : bPistol ? 1.05 : 1.32);
     const bool Drop=Fall>=0 && Fall<(Design==MX7 ? .32 : .55);
     Loose->SetHiddenInGame(!Drop);
 #if !UE_BUILD_SHIPPING

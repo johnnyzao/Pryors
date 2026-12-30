@@ -1,97 +1,85 @@
 # PRYORS · Sound identity of the weapons
 
-**Direto 06 · Approved on 13 December 2026.** The nine WAVs of [Direto 06](WeaponSounds/Reloads-Direct.zip) are the original Shipyard reload bank. These files are the mandatory reference for the sound of the weapons. Before creating, reviewing or integrating audio, listen to the originals and consult the [full selection](WeaponSounds/Reloads-Selection.zip).
+**Approved and closed by the player on 29 December 2026, on all thirteen firearms.** This is also the direction for every firearm made from now on. It replaces the earlier banks, Direto 06 included. Do not change these sounds unasked and do not go back to the older ones.
 
-## What to preserve
+The reference is what is in the game: `Assets/Equipment/Weapons/<ID>/Audio/Bank`. Listen to the weapon of the same class there before making or judging a new one.
 
-1. **Proximity and weight.** The contact sounds close to the player. Use recordings of objects with a clear attack, a short body and a natural tail that dies away before the next gesture. The wet texture of Polpa gives occasional weight to the touch. Listen to the MK4-A.
-2. **Silence between gestures.** Each sound has to correspond to a visible movement. Keep the space between contacts. Avoid continuous glove or fabric friction, running ratchets, scrapes and clicks without a gesture. Listen to the R-880 and the long pause of the AWX.
-3. **The same material in both directions.** The removal and the insertion have to sound like two actions of the same object. Vary the order and the strength of the touches, keeping the body, the resonance and the length of the tail. On the KA-47, the approved insertion is the one from revision 04. Revision 06 preserves it sample by sample and gives the removal the same colour, with a lighter secondary touch 16 ms after the main one.
-4. **Controlled highs.** The click has to be distinguishable without standing out as a tinkle. If a touch comes out shrill, isolate the recording responsible and correct that contact. On the MK4-A and the KA-47, the box closing replaced the sharp click. Keep the attacks and the dynamics of the other gestures.
-5. **Rhythm and fidelity.** For the nine existing sounds, import the complete original WAV, in 16-bit PCM, mono, at 48 kHz. Keep the number of samples, the silences and the tail. Use unity pitch and gain in the resource and leave the playback volume to the game mix. Preserve the source dynamics and playback at 1×. The gallery's volume matching serves only to compare proposals.
+## What a weapon sounds like
 
-For new sounds, listen to the equivalent gesture in the bank before choosing the takes. Compare the two sounds in isolation at the same perceived volume and then in the rhythm of the animation. Confirm the result in Unreal in first and third person. Check above all whether the contacts are synchronised, whether the transition between gestures is clean and whether repetition tires the ear. A new interpretation only replaces the reference after the player's approval.
+1. **The shot hits at once.** The boom leaves with the trigger, with no click before it. It starts within 8 ms and peaks within 60 ms, over a low punch that falls in pitch, with a short mechanical click just behind.
+2. **The low end carries it.** Below 150 Hz sits 35 to 60% of the energy, from 150 Hz to 1 kHz most of the rest. The highs give the edge and are never shrill.
+3. **It opens into the air.** Behind the hit comes a wide tail that only falls. It drops 40 dB in 1 to 2.5 s, and takes up to 3.7 s on the heaviest weapons. A shot never stops dead and never has a second hit in its tail.
+4. **Stereo for whoever fires.** The hit is centred and the tail spreads to both sides. The sum in mono loses no punch.
+5. **Each weapon is itself.** Its own pitch, low punch, click, timbre and length of tail. Heavy weapons are lower and longer, small ones shorter and drier.
+6. **The silencer is another recording.** It is never the open shot turned down. The boom goes, a tight body between 150 Hz and 1 kHz stays, with the action of the weapon audible, about 5 to 6 dB below the open shot.
+7. **A reload is many small pieces of metal.** Three phases: magazine out, magazine in, bolt. Each has several separate ticks about 25 to 35 ms apart, mostly above 1 kHz, with the ring of real metal and silence between phases. Never one blurred thud per phase.
+8. **The last round speaks.** The shot that empties the magazine carries a light metal layer. The trigger on an empty chamber is a small dry click.
+9. **The case lands.** Each empty case rings once, from its first contact with the ground, light and small. The R-38 drops its six in the reload. The player asked for it on 29 December 2026, and it replaces the older rule of silent cases.
+10. **No take repeats.** Five shots, five silenced shots and three of each handling sound. The same take never plays twice in a row.
 
-## Current reloads
+No cloth, breath, voice, hiss or synthetic tone.
 
-The current [runtime bank](../../Assets/Shared/Audio/ReloadContacts/README.md) uses PX9-S Cinema, R-38 Soft, T-45 Cinema (new release only), KA-47 round two Direct and MK4-A round two Latch. These five choices supersede the archived edits below. The R-38 still opens, ejects, seats and closes at 0.1755, 0.310, 0.567 and 0.766 s. Keep the R-880 pump separate from shell insertion. Only the owner hears the extra empty contact.
+## Timing
 
-The owner mix in PryorsRig.cpp trims shots and reloads by design before compression. Compare the loudest 100 ms of each action, keeping the character of each firearm. The GR-12 empty closure has a separate trim. Leave dry fire at 0.9 and Low Mist at 48% of the calibrated shot. The other listener retains the original gain and attenuation.
+A take starts with the reload cycle and plays at its own speed. The main contact of each phase lands on the gesture. Its tail may outlast the gesture. The durations are in `PryorsFps::ReloadTimes`, and `PryorsFps::ReloadContacts` holds the contacts as shares of the cycle. The longer reloads were asked by the player on 29 December 2026.
 
-AWX uses the original Direto 06 samples at unity pitch and gain in Reload_AWX. Align magazine release, seating, bolt pull and closure to 0.672, 1.960, 2.450 and 2.688 s within the 2.8 s cycle. Keep the shot bolt separate. GR-12, VX-9 and Desert Hawk retain their existing dedicated resources.
+A Masterwork reloads faster. Its take is never sped up: each contact is a piece of the same take that starts earlier, on its place in the gesture (`PryorsFps::ReloadPiece`).
 
-LB-6 and G-200 retain Direct with release at 0.3036 s and seating at 0.9372 and 0.9636 s respectively. The cases make no sound on the ground.
+| Weapon | Cycle (s) | Contacts from the start of the cycle (s) |
+| --- | --- | --- |
+| MK4-A, VX-9 | 2.3 | 0.53 out, 1.63 in |
+| MX7 | 2.6 | 0.60 out, 1.85 in |
+| T-45, LB-6 | 2.4 | 0.55 out, 1.70 in |
+| KA-47 | 2.4 | 0.55 out, 1.75 in |
+| PX9-S | 2.2 | 0.51 out, 1.61 in |
+| Desert Hawk | 2.3 | 0.53 out, 1.68 in |
+| GR-12 | 2.3 | 0.67 out, 1.63 in. From empty 0.61 out, 1.45 in and the handle closed at 1.93 |
+| AWX | 2.8 | 0.672 out, 1.960 in, 2.450 bolt back, 2.688 closed |
+| G-200 | 5.0 | 2.95 and 3.6 for the two main contacts of the belt, 3.9 for the bolt |
+| R-38 | 2.5 | cases from 0.31, cylinder closed at 1.825 |
+| R-880 | 0.55 | 0.407 for each shell |
 
-## The nine original references
+The magazine weapons sound the bolt at the end of every reload. The MK4-A shows it: the hand seats the magazine, pulls the charging handle on the first tick and lets it go on the last (`PryorsPullReload.h`, approved on 29 December 2026). The others wait for their own approved gesture. The R-880 pump knocks at 0.167 and 0.375 s of its own take and the AWX bolt between shots at 0.29 and 0.53 s, on the hand.
 
-The marks indicate the contact frames of the Dock 07 capture at 24 frames per second, numbered from zero. The assembly is quantised at 48 kHz, with 2 000 samples per frame. The peaks of the recordings may fall a few milliseconds either side of the mark. The duration includes the final slack of 140 ms.
+## Levels
 
-| File in the ZIP | Model and gesture | Marks | Duration | Samples |
-| --- | --- | --- | ---: | ---: |
-| `01-vaga.wav` | MK4-A | 6, 20 | 1.29 s | 61 920 |
-| `02-brasa.wav` | PX9-S | 5, 16 | 1.06 s | 50 880 |
-| `03-salina.wav` | R-880 · cycle | 4, 9 | 0.69 s | 33 120 |
-| `04-salina-vazio.wav` | R-880 · empty entry | 1, 4, 9 | 0.69 s | 33 120 |
-| `05-falesia.wav` | AWX | 8, 25, 29, 33 | 1.63 s | 78 240 |
-| `06-duna.wav` | KA-47 | 7, 23 | 1.47 s | 70 560 |
-| `07-norte.wav` | MX7 | 4, 14 | 0.95 s | 45 600 |
-| `08-basalto.wav` | GR-12 · cycle | 6, 11 | 0.87 s | 41 760 |
-| `09-basalto-vazio.wav` | GR-12 · empty entry | 1, 6, 11 | 0.87 s | 41 760 |
+Loudest 100 ms after the game compressor. The table is in [PryorsWeaponBank.inl](../../Source/Pryors/Audio/PryorsWeaponBank.inl). The files are peak normalised and never carry a level of their own.
 
-On the R-880 and the GR-12, the empty entry has an initial touch of its own. Use the file that matches the state of the game. The original listening session shared the same image capture between the two versions of each model.
+| Sound | Level |
+| --- | --- |
+| Shot | −9 to −12 LUFS, the level each weapon already had |
+| Silenced shot | −14 to −19 |
+| Pump and bolt between shots | −18 |
+| Reload | −20 |
+| Dry fire | −22 |
+| Case on the ground | −28 |
 
-The AWX also plays `Weapon_AWX_BoltCycle` after each shot with rounds left (24 December 2026): the bolt back at 0.79 s and closed at 1.03 s after the shot, at the gain of the reload. It is the approved `AWX_Bolt.wav` with its two contacts moved to the gesture, which the player preferred over five new ElevenLabs takes.
+- The player's own shot never drops when it hits or kills. If a confirmation gets covered, adjust the confirmation.
+- A reload gives way to a hit or kill confirmation, as before.
+- Up to four cases ring at once.
+- Up to ten shot tails of one player overlap. The oldest leaves in 150 ms, which changes a burst by less than 0.2 dB.
 
-Other players hear the standard reload take at the weapon user's position. Gain falls linearly from 0.75 to silence at 20 m, measured between pawns. Playback follows the replicated reload deadline and stops on interruption. The owner keeps the local mix and empty-magazine variants. Round counts remain private. Reloads do not add a visual sound indicator.
+## What the others hear
 
-### Shots and dry fire
+Mono takes at the weapon's owner, never the stereo ones. Shots reach 150 m, or 75 m with a silencer, and reloads 20 m, with the levels and curves the game already had. Others hear the standard reload, so the round count stays private. The empty click, the last round, the cases and the AWX bolt between shots are heard only by the owner.
 
-On 24 December 2026 the player chose the shot and the dry fire of the nine standard weapons. The sources are `Assets/Equipment/Weapons/<ID>/Audio/Chosen/<ID>_Shot.wav` and `<ID>_Empty.wav`, mono PCM16 at 48 kHz.
+## A new weapon
 
-- **Dry fire:** a short bright click and a quieter second one. One sound per class (assault rifles, pistols, submachine guns, shotguns, sniper), all at the same level in the game mix.
-- **Shot:** the previous shot with a deep body under the crack. MX7 and AWX have new ElevenLabs takes (`eleven_text_to_sound_v3`) instead. The KA-47 was redone the same day at the player's request: its earlier shot whole, with more depth under it and slightly softer highs. The MK4-A, R-880 and GR-12 then got the same treatment over their own earlier shots. The other five were compared with it and kept as they are.
-- **R-38, T-45, LB-6 and G-200** (27 December 2026): new ElevenLabs takes. Shot Direto on the R-38 and LB-6, Redondo on the T-45 and G-200. Dry fire Direto on all four. Each weapon keeps its takes and `recipe.json` in its `Audio` folder. `Tools/Audio/build_trial_sounds.py --check` rebuilds the files and compares them byte by byte.
-- The files already compensate the gain of each weapon and the compressor of the mix. Do not normalise them.
-- The player's own shot never drops when it hits or kills. That dip (5 dB on a hit, 12 dB on a kill) was removed at the player's request on 24 December 2026. Do not bring it back: if a confirmation gets covered, adjust the confirmation.
-- Import only these with `Tools/Audio/import_weapon_shots.py`. Add `-ShotsVerify` to only compare the packages with the sources.
+1. Pick the approved weapon of the same class and measure it: energy per band, fall of the tail, width, ticks of the reload.
+2. Generate in ElevenLabs (`eleven_text_to_sound_v3`), one physical event per prompt: close shot, body, open tail, silenced shot, magazine out, magazine in, bolt back, bolt forward, dry click. Ask for several takes of each. Every sound in the bank comes from these recordings.
+3. Build the shot in layers: hit, low punch, click, tail. Give it a pitch, a click and a tail that no other weapon has.
+4. Build the reload tick by tick on the contacts of its own animation.
+5. Match the levels above through the game compressor, compare it side by side with the approved weapon of its class and wait for the player's approval.
+6. Save lossless FLAC, PCM16 at 48 kHz, in `Audio/Bank`: `<ID>_<Cue>_<n>.flac` in stereo and `<ID>_<Cue>World_<n>.flac` in mono. Add its row to the table and import it.
 
-### Importing and checking in Unreal
-
-The [reload importer](../../Assets/Weapons/Shared/Audio/Lambda/import_pulp.py) uses the Direto 06 ZIP and validates the nine names and their SHA-256 hashes. The internal names `Pulp_reload*` keep the links from the match and Dock 07 to the existing resources.
-
-In the PRYORS root, with `UE_ROOT` set to the Unreal 5.9 installation, the following command **only checks** the installed resources. It reopens each SoundWave, compares the exported samples with the original PCM, checks direct loading into memory and confirms the pitch and volume of the resource at 1. The Unreal 5.9 exporter goes through floating point, so the export comparison allows one 16-bit quantisation step.
+## Import and check
 
 ```powershell
-$script = (Resolve-Path 'Assets/Weapons/Shared/Audio/Lambda/import_pulp.py').Path
-& "$env:UE_ROOT/Engine/Binaries/Win64/UnrealEditor-Cmd.exe" "$PWD/Pryors.uproject" -run=pythonscript "-script=$script" -NullRHI -unattended -NoSound -NoLiveCoding -PryorsVerifyWeaponAudio
+python Tools/Audio/unpack_weapon_bank.py
 ```
 
-To restore the nine reloads, run the same command without `-PryorsVerifyWeaponAudio` and add `'-ini:Editor:[AudioImporter]:EnableUEWavComp=False'`. This parameter stores the source WAV in the resource without the editor's internal transformation and lets you compare its content with the WAV in the ZIP. Check again in a second run with `-PryorsVerifyWeaponAudio`. The expected result is `PRYORS_DIRETO_PCM PASS 9 verify_only=True`. The check of the samples complements listening in a match.
+Then run [import_weapon_bank.py](../../Tools/Audio/import_weapon_bank.py) through the Python commandlet. `-only=KA47` limits it to one weapon, `-cue=Case` to one kind of sound, and `-BankVerify` only compares the saved packages with the sources, sample by sample. `python Tests/test_weapon_bank.py` checks the files, the table, the packages and the timing.
 
-## Identity selection
+## Impacts
 
-The [comparison archive](WeaponSounds/Reloads-Selection.zip) keeps the other four proposals and the previous version. Each folder contains the same nine names from the table. For a direct comparison, listen to the same file in each folder. Use the current reloads above for production.
-
-| Mix | What you hear |
-| --- | --- |
-| Direto 06 | Close contact, with little sustain and clear pauses. It is the production standard. |
-| Cinema | More low-end weight and a brief room reflection. |
-| Polpa | Wet compression in the foreground and a muffled tail. |
-| Trinco | Ratchet and more prominent clicks. |
-| Camurça | Fabric in the foreground and a damped closing. |
-| Anterior | The reload that preceded the selection, kept apart from the five proposals. |
-
-The shots and the contacts with wall, metal, wood and glass keep **Estalo**. For head and body impacts, the choice is **Polpa** from the [Impacts 02 bank](Impacts02/bank.js). That approval applies to the impacts. The reload archive also has an interpretation called Polpa, kept for comparison. Consult the [Lambda sources](../../Assets/Weapons/Shared/Audio/Lambda/README.md) and the [impact credits](Impacts02/credits.txt).
-
-## Checking and reproduction
-
-- [Direto 06 · SHA-256 per WAV](WeaponSounds/Direct-06.sha256) contains the checksum of the complete file, including the header. The approved ZIP has SHA-256 `ddc36e70ab12e951e266e2f8671d1f805e51161a4ac9ddc51f4f72eeaefcb767`. To check an import that rewrites the header, compare the PCM data and the format with the extracted WAV.
-- [Selection · 45 WAVs](WeaponSounds/Reloads-Selection.zip) includes `Selecao.sha256`, the credits and the generation parameters. The samples are those of the original listening session, with no volume matching baked in.
-- [Sources and assembly](WeaponSounds/Sources.zip) preserves the recordings, the five locally generated foley originals, the recipes, the scripts and the project dependencies used in the assembly. [Credits and licences](WeaponSounds/credits.txt) document the study phase. The later approval of Direto 06 is recorded on this page.
-
-The production combined buckle, ratchet, fabric, objects and fruit with local takes from Stable Audio 3 Small-SFX Base on the RTX 3060 Ti. The descriptions, the seeds and the model revision are in `FoleyCUDA/generation.json`. To reproduce the selection, use the WAVs already archived in `FoleyCUDA/`. The assembly needs neither the graphics card nor a new generation.
-
-1. Extract `Sources.zip` to an isolated folder inside `output/` in the PRYORS root. Work in the extracted folder, next to `LEIA-ME.txt`.
-2. Use Python with NumPy, SciPy, PyAV and pyloudnorm. The reproduction was verified with Python 3.13.15, NumPy 2.4.4, SciPy 1.18.1, PyAV 17.1.0 and pyloudnorm 0.2.0.
-3. Run `python -B Assets/Weapons/Shared/Audio/Lambda/reloads_preview.py --out output/recargas`. The five ZIPs and the listening bank are placed in `output/recargas/` inside the copy. The bank also contains the Anterior version.
-4. Check the SHA-256 hashes of the WAVs against the manifests. The original bank `banco.js` of Direto 06 on Windows has SHA-256 `25bbd9fb52196bf595e1087780cd91e4d5ddde227a7e2a35fe38ca28d1048472`. The rebuilt ZIPs may have different internal dates. Preserve the approved archive and clean up the temporary files of the check.
+The contacts with wall, metal, wood and glass and the impacts on the body are separate from the weapons. **Polpa**, from the [Impacts 02 bank](Impacts02/bank.js), stays for head and body ([credits](Impacts02/credits.txt)).

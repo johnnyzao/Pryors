@@ -1559,7 +1559,7 @@ bool UPryorsBodyMesh::SetMagParts(UStaticMeshComponent* Piece,UStaticMeshCompone
     MagPiece=Piece;
     MagStyle=Style;
     MagBind=Bind;
-    return Magazine.bOn;
+    return Magazine.bOn || Pull.bCarries;
 }
 
 void UPryorsBodyMesh::UpdateMag(const APryorsCharacter& Runner)
@@ -4188,6 +4188,30 @@ void UPryorsBodyMesh::FinalizeBoneTransform()
         const FTransform Model=bPlaced ? Held->GetRelativeTransform().GetRelativeTransform(Animated[Holding]) : FTransform::Identity;
         PryorsLootGesture::Apply(Animated,Ref,*Runner);
         // Already placed by the layers above: it goes with the hand that holds it.
+        const bool bInHand=Held && Held->GetAttachParent()==this && Held->GetAttachSocketName()==NAME_None;
+        const bool bPlacedInHand=bInHand || GetEditableComponentSpaceTransforms().IsValidIndex(GripBone);
+        PryorsPull::Update(Pull,Runner->DesignIndex(),Runner->ReloadUntil,Runner->Clock(),
+            PryorsFps::ReloadSeconds(Runner->DesignIndex(),Runner->WeaponLevel()),MirrorWeight>.5f,
+            bHolding && !bLoot && !Runner->Utility && !HandGesture.Moving && !Runner->HandsTaken() && !Runner->HasCase() &&
+                !Runner->LockerMoving() && !PryorsDrink::Active(*Runner),
+            bPlacedInHand && Runner->OnFootNow() && !Runner->Downed() && !IsSimulatingPhysics(),PoseDelta);
+        if (Pull.Gesture && Pull.Share>0.)
+        {
+            auto& Settled=GetEditableComponentSpaceTransforms();
+            const FTransform Weapon=bInHand ? Held->GetRelativeTransform() : HeldGrip*GripRight*Settled[GripBone];
+            // The limits of the next frame start from the arms underneath.
+            if (UnderGesture.Num()!=Settled.Num())
+            {
+                UnderGesture=Settled;
+                UnderWeapon=Held ? Held->GetRelativeTransform().GetRotation() : FQuat::Identity;
+            }
+            PryorsPull::Apply(Pull,Settled,Mesh->GetRefSkeleton(),Weapon,bRavenHands);
+        }
+        if (Pull.bCarries && MagPiece.IsValid())
+        {
+            MagPiece->SetRelativeTransform(Pull.Magazine);
+            if (MagStyle.IsValid()) MagStyle->SetRelativeTransform(MagBind*Pull.Magazine);
+        }
         if (bPlaced)
         {
             const FTransform Moved=Model*Animated[Holding];

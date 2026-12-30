@@ -26,6 +26,7 @@
 #include "PryorsCity.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsTrialFit.h"
+#include "PryorsWeaponBank.h"
 #include "PryorsCylinderReload.h"
 #include "PryorsPlateMotion.h"
 #include "PryorsConsume.h"
@@ -69,25 +70,6 @@ namespace PryorsAimPoseTest
     void Tick(APryorsCharacter&);
 }
 #endif
-
-namespace
-{
-    constexpr int32 SnapTakeCount=2;
-    void LoadSnapTakes(TArray<TObjectPtr<USoundBase>>& Cues,const FString& Key)
-    {
-        for (int32 Take=0;Take<SnapTakeCount;++Take)
-            Cues.Add(PryorsSfx::Load(*FString::Printf(TEXT("Lambda0_%s_%d"),*Key,Take)));
-    }
-
-    USoundBase* SnapTake(const TArray<TObjectPtr<USoundBase>>& Cues,int32 Index)
-    {
-        const int32 First=Index*SnapTakeCount;
-        if (!Cues.IsValidIndex(First+SnapTakeCount-1)) return nullptr;
-        const int32 Take=FMath::RandRange(0,SnapTakeCount-1);
-        USoundBase* Cue=Cues[First+Take];
-        return Cue ? Cue : Cues[First+(1-Take)].Get();
-    }
-}
 
 void APryorsCharacter::GetLifetimeReplicatedProps(TArray<FLifetimeProperty>& OutLifetimeProps) const
 {
@@ -393,24 +375,6 @@ void APryorsCharacter::ServerReload_Implementation()
 }
 namespace
 {
-    // Owner mix only. World cues keep their original gain and distance curves.
-    struct FOwnerLevels { float Shot, Reload; };
-    constexpr FOwnerLevels OwnerLevels[]={
-        {1.f,1.f},    // MK4-A
-        {1.10f,1.25f},// PX9-S
-        {.92f,1.35f}, // R-880
-        {.72f,.90f},  // AWX
-        {1.f,1.35f},  // KA-47
-        {1.30f,1.f},  // MX7
-        {1.f,1.f},    // GR-12
-        {1.25f,1.f},  // VX-9
-        {1.f,.25f},   // Desert Hawk
-        {1.f,1.f},    // R-38
-        {1.14f,1.30f},// T-45
-        {1.f,1.f},    // LB-6
-        {.95f,1.f}    // G-200
-    };
-    static_assert(UE_ARRAY_COUNT(OwnerLevels)==WeaponDesigns::Count);
     constexpr float ReloadReachCm=2000.f;
 
     float ReloadVolume(const APryorsCharacter& Source)
@@ -491,7 +455,7 @@ void APryorsCharacter::TickReload()
         const float Phase=1.f-float(ReloadUntil-Now)/Seconds;
         PlayReloadAudio(DesignIndex(),PryorsFps::LoadsByShell(DesignIndex()) ? FMath::Max(Phase,0.f) : Phase,Seconds);
     }
-    else if (auto* Voice=ReloadAudio.Get()) Voice->SetVolumeMultiplier(Volume);
+    else if (auto* Voice=ReloadAudio.Get()) Voice->SetVolumeMultiplier(Volume*PryorsWeaponBank::Gain(DesignIndex(),PryorsWeaponBank::ECue::ReloadWorld));
 }
 void APryorsCharacter::SeatTick(float Dt)
 {
@@ -531,38 +495,7 @@ void APryorsCharacter::LoadRig()
         if (auto* Bank=GetWorld()->GetSubsystem<UPryorsPanelAudio>()) Bank->Prepare();
     if (GetNetMode()!=NM_DedicatedServer)
     {
-        for (int32 Design=0;Design<WeaponDesigns::Count;++Design)
-        {
-            if (const TCHAR* Shot=WeaponDesigns::Designs[Design].Shot)
-            {
-                // One approved take fills both variation slots.
-                auto* Wave=LoadObject<USoundWave>(nullptr,Shot,nullptr,LOAD_NoWarn);
-                PryorsSfx::Route(Wave);
-                for (int32 Take=0;Take<SnapTakeCount;++Take) SnapShots.Add(Wave);
-            }
-            else LoadSnapTakes(SnapShots,FString::Printf(TEXT("shot%d"),Design));
-            if (const TCHAR* Reload=WeaponDesigns::Designs[Design].Reload)
-            {
-                auto* Wave=LoadObject<USoundWave>(nullptr,Reload,nullptr,LOAD_NoWarn);
-                PryorsSfx::Route(Wave);
-                for (int32 Take=0;Take<SnapTakeCount;++Take) SnapReloads.Add(Wave);
-            }
-            else LoadSnapTakes(SnapReloads,FString::Printf(TEXT("reload%d"),Design));
-            const TCHAR* Empty=WeaponDesigns::Designs[Design].ReloadEmpty;
-            auto* Wave=Empty ? LoadObject<USoundWave>(nullptr,Empty,nullptr,LOAD_NoWarn) : nullptr;
-            if (Wave) PryorsSfx::Route(Wave);
-            EmptyReloads.Add(Wave);
-        }
-        if (auto* Pump=LoadObject<USoundWave>(nullptr,PryorsWeaponAudio::PumpCycle))
-        {
-            PryorsSfx::Route(Pump);
-            PumpCycle=Pump;
-        }
-        if (auto* Bolt=LoadObject<USoundWave>(nullptr,PryorsWeaponAudio::BoltCycle,nullptr,LOAD_NoWarn))
-        {
-            PryorsSfx::Route(Bolt);
-            BoltCycle=Bolt;
-        }
+        PryorsWeaponBank::Load(WeaponTakes);
         for (const TCHAR* Key : PryorsWeaponAudio::PulpImpacts[0])
             PulpImpacts.Add(PryorsSfx::Load(Key));
     }
@@ -1131,51 +1064,60 @@ void APryorsCharacter::PlayReloadAudio(int32 Design,float Phase,float Seconds)
     const bool FollowingShell=PryorsFps::LoadsByShell(Design) && ReloadCycleUntil>0. &&
         FMath::IsNearlyEqual(double(ReloadUntil-ReloadCycleUntil),double(Seconds),.1);
     const bool Empty=Local && !FollowingShell && (bReloadEmpty || Ammo()==0);
-    USoundBase* Cue=Empty && EmptyReloads.IsValidIndex(Design) ? EmptyReloads[Design].Get() : nullptr;
-    if (!Cue) Cue=SnapTake(SnapReloads,Design);
+    // The next shell never cuts the tail of the last one.
+    if (PryorsFps::LoadsByShell(Design) && ReloadAudioUntil>0. && !ReloadAudioStart.IsValid() &&
+        FMath::IsNearlyEqual(double(ReloadUntil-ReloadAudioUntil),double(Seconds),.1)) ReloadAudio.Reset();
+    using PryorsWeaponBank::ECue;
+    ECue Kind=!Local ? ECue::ReloadWorld : Empty ? ECue::ReloadEmpty : ECue::Reload;
+    USoundBase* Cue=PryorsWeaponBank::Take(WeaponTakes,Design,Kind);
+    if (!Cue && Kind==ECue::ReloadEmpty) Cue=PryorsWeaponBank::Take(WeaponTakes,Design,Kind=ECue::Reload);
     ReloadAudioUntil=ReloadUntil;
     if (Cue)
     {
-        // Play the original take at its authored speed. Let shorter takes enter later so
-        // their final mechanical contact lands near the corresponding animation accent.
-        constexpr float FoleyTail=.14f;
-        const float Cycle=Cue->GetDuration()-FoleyTail;
-        if (Cycle>0.f)
-        {
-            const float Delay=FMath::Max(0.f,Seconds-Cycle)*PryorsWeaponAudio::ReloadAccent(Design)-Seconds*Phase;
-            const float Level=Empty && Design==6 ? .30f : OwnerLevels[Design].Reload;
-            auto Start=[this,Cue,Local,Level](float Offset)
-            {
-                const float Gain=Local ? .75f*Level : ReloadVolume(*this);
-                if (Gain<=0.f) return;
-                ReloadAudio=Local ? UGameplayStatics::SpawnSound2D(this,Cue,Gain,1.f,Offset) :
-                    UGameplayStatics::SpawnSoundAttached(Cue,GetRootComponent(),NAME_None,FVector::ZeroVector,
-                        EAttachLocation::KeepRelativeOffset,true,Gain,1.f,Offset,PryorsSfx::Direction());
-                if (ReloadAudio.IsValid())
-                {
-                    TraceReload(*this,TEXT("start"),Gain);
-#if !UE_BUILD_SHIPPING
-                    if (FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe")))
-                        UE_LOG(LogTemp,Display,TEXT("RELOAD_WAVE name=%s local=%d time=%.6f until=%.6f offset=%.6f"),
-                            *Cue->GetName(),int32(Local),Clock(),ReloadAudioUntil,Offset);
-#endif
-                }
-            };
-            if (Delay>0.f)
-            {
-                GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[this,Start]()
-                {
-                    ReloadAudioStart.Invalidate();
-                    if ((OnFootNow() || Ride) && ReloadUntil==ReloadAudioUntil)
-                        Start(0.f);
-                }),Delay,false);
-            }
-            else if (-Delay<Cue->GetDuration())
-                Start(-Delay);
-            return;
-        }
+        // Every take starts with the cycle, at its own speed. Its tail may outlast the gesture.
+        PlayReloadPiece(Cue,PryorsWeaponBank::Gain(Design,Kind),Design,Kind==ECue::ReloadEmpty,Seconds,Seconds*Phase,0);
+        return;
     }
     if (Local && Click) UGameplayStatics::PlaySound2D(this,Click,.74f);
+}
+
+void APryorsCharacter::PlayReloadPiece(USoundBase* Cue,float Level,int32 Design,bool bEmpty,double Seconds,double Elapsed,int32 Index)
+{
+    PryorsFps::FReloadPiece Piece, Next;
+    if (!Cue || !PryorsFps::ReloadPiece(Design,bEmpty,Seconds,Index,Piece)) return;
+    const bool bNext=PryorsFps::ReloadPiece(Design,bEmpty,Seconds,Index+1,Next);
+    if (bNext && Elapsed>=Next.Start) { PlayReloadPiece(Cue,Level,Design,bEmpty,Seconds,Elapsed,Index+1); return; }
+    if (Elapsed<Piece.Start)
+    {
+        GetWorldTimerManager().SetTimer(ReloadAudioStart,FTimerDelegate::CreateWeakLambda(this,[=,this]()
+        {
+            ReloadAudioStart.Invalidate();
+            // The server may correct the end of the reload by a few frames.
+            if ((OnFootNow() || Ride) && ReloadUntil>0. && FMath::Abs(ReloadUntil-ReloadAudioUntil)<.3)
+                PlayReloadPiece(Cue,Level,Design,bEmpty,Seconds,Piece.Start,Index);
+        }),float(Piece.Start-Elapsed),false);
+        return;
+    }
+    const bool Local=IsLocallyControlled() && !IsBot();
+    const float Offset=float(Piece.Offset+Elapsed-Piece.Start), Gain=Local ? Level : Level*ReloadVolume(*this);
+    if (Index>0)
+        if (auto* Voice=ReloadAudio.Get()) Voice->FadeOut(.012f,0.f);
+    if (Gain>0.f && Offset<Cue->GetDuration())
+    {
+        ReloadAudio=Local ? UGameplayStatics::SpawnSound2D(this,Cue,Gain,1.f,Offset) :
+            UGameplayStatics::SpawnSoundAttached(Cue,GetRootComponent(),NAME_None,FVector::ZeroVector,
+                EAttachLocation::KeepRelativeOffset,true,Gain,1.f,Offset,PryorsSfx::Direction());
+        if (ReloadAudio.IsValid())
+        {
+            if (!Index) TraceReload(*this,TEXT("start"),Gain);
+#if !UE_BUILD_SHIPPING
+            if (FParse::Param(FCommandLine::Get(),TEXT("PryorsReloadAudioProbe")))
+                UE_LOG(LogTemp,Display,TEXT("RELOAD_WAVE name=%s local=%d time=%.6f until=%.6f offset=%.6f piece=%d seconds=%.3f"),
+                    *Cue->GetName(),int32(Local),Clock(),ReloadAudioUntil,Offset,Index,Seconds);
+#endif
+        }
+    }
+    if (bNext) PlayReloadPiece(Cue,Level,Design,bEmpty,Seconds,Elapsed,Index+1);
 }
 
 void APryorsCharacter::RunnerImpact_Implementation(APryorsCharacter* Victim,FVector_NetQuantize10 Point,bool bHead,uint8 Take)
@@ -1206,14 +1148,18 @@ void APryorsCharacter::PlayPumpAudio(int32 Design)
     PumpAudio.Reset();
     if (Design==PryorsBolt::Design)
     {
-        if (BoltCycle && PryorsSfx::CanPlay(GetWorld())) PumpAudio=UGameplayStatics::SpawnSound2D(this,BoltCycle,.75f*.75f);
+        if (!PryorsSfx::CanPlay(GetWorld()) || !IsLocallyControlled() || IsBot()) return;
+        if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Design,PryorsWeaponBank::ECue::Cycle))
+            PumpAudio=UGameplayStatics::SpawnSound2D(this,Cue,PryorsWeaponBank::Gain(Design,PryorsWeaponBank::ECue::Cycle));
         return;
     }
-    if (Design==PryorsPump::Design && PumpCycle && PryorsSfx::CanPlay(GetWorld()))
+    if (Design==PryorsPump::Design && PryorsSfx::CanPlay(GetWorld()))
     {
         const bool Local=IsLocallyControlled() && !IsBot();
-        const float Gain=Local ? .75f*1.10f : ReloadVolume(*this);
-        if (Gain<=0.f) return;
+        const auto Kind=Local ? PryorsWeaponBank::ECue::Cycle : PryorsWeaponBank::ECue::CycleWorld;
+        const float Gain=PryorsWeaponBank::Gain(Design,Kind)*(Local ? 1.f : ReloadVolume(*this));
+        auto* PumpCycle=Gain>0.f ? PryorsWeaponBank::Take(WeaponTakes,Design,Kind) : nullptr;
+        if (!PumpCycle) return;
         PumpAudio=Local ? UGameplayStatics::SpawnSound2D(this,PumpCycle,Gain) :
             UGameplayStatics::SpawnSoundAttached(PumpCycle,GetRootComponent(),NAME_None,FVector::ZeroVector,
                 EAttachLocation::KeepRelativeOffset,true,Gain,1.f,0.f,PryorsSfx::Direction());
@@ -1319,9 +1265,15 @@ void APryorsCharacter::EmitPulse()
     if (Motion==0) { Kick*=.18f; KickSpeed*=.18f; }
     KickSpeed+=63.f*Design.Motion*(.17f/Design.Recovery)*FMath::Lerp(1.f,RecoilControl[Index],float(WeaponLevel()>=1))*(1-.46f*Aim)*PryorsFps::VisualKick(Motion);
     const float Gain=PryorsAccessories::Gain(ActiveKit());
-    if (auto* Cue=SnapTake(SnapShots,Index))
+    using PryorsWeaponBank::ECue;
+    const ECue Kind=Gain<1.f ? ECue::Silenced : ECue::Shot;
+    if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Index,Kind))
     {
-        UGameplayStatics::PlaySound2D(this,Cue,1.05f*Gain*Design.ShotGain*OwnerLevels[Index].Shot);
+        UGameplayStatics::PlaySound2D(this,Cue,PryorsWeaponBank::Gain(Index,Kind),1.f,0.f,PryorsWeaponBank::Tails(true),this,false);
+        // Called before the round leaves the magazine.
+        if (Ammo()==1)
+            if (auto* Last=PryorsWeaponBank::Take(WeaponTakes,Index,ECue::Last))
+                UGameplayStatics::PlaySound2D(this,Last,PryorsWeaponBank::Gain(Index,ECue::Last));
         return;
     }
     USoundBase* Cue=ModelSounds[Index];
@@ -1397,11 +1349,13 @@ void APryorsCharacter::RemotePulse_Implementation(const TArray<FVector_NetQuanti
     FPryorsArc::Emit(*this,EPryorsCue::Gunfire,GetActorLocation(),Reach);
     if (!PryorsSfx::CanPlay(GetWorld())) return;
     const int32 Index=DesignIndex();
-    const float Gain=.7f*Muzzle*PryorsWeaponAudio::ShotLevel(Distance,Reach)*WeaponDesigns::Designs[Index].ShotGain;
-    if (auto* Cue=SnapTake(SnapShots,Index))
-        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),Gain,1.f,0.f,PryorsSfx::Direction(true));
+    const float Gain=.7f*PryorsWeaponAudio::ShotLevel(Distance,Reach);
+    const auto Kind=Muzzle<1.f ? PryorsWeaponBank::ECue::SilencedWorld : PryorsWeaponBank::ECue::ShotWorld;
+    if (auto* Cue=PryorsWeaponBank::Take(WeaponTakes,Index,Kind))
+        UGameplayStatics::PlaySoundAtLocation(this,Cue,GetActorLocation(),FRotator::ZeroRotator,Gain*PryorsWeaponBank::Gain(Index,Kind),1.f,0.f,
+            PryorsSfx::Direction(true),PryorsWeaponBank::Tails(false),this);
     else if (ModelSounds.IsValidIndex(Index) && ModelSounds[Index])
-        UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain,FMath::FRandRange(.95f,1.02f),0.f,PryorsSfx::Direction(true));
+        UGameplayStatics::PlaySoundAtLocation(this,ModelSounds[Index],GetActorLocation(),Gain*Muzzle,FMath::FRandRange(.95f,1.02f),0.f,PryorsSfx::Direction(true));
 }
 
 void APryorsCharacter::Impact_Implementation(FVector_NetQuantize10 Point,FVector_NetQuantizeNormal Normal,uint8 Surface,bool bFixed,bool bCarPanel,bool bTyre,bool bLamp)

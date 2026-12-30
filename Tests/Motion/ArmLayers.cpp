@@ -15,6 +15,13 @@ namespace WeaponDesigns
     inline bool IsPistol(int32 Model) { return Model==1 || Model==8 || Model==9; }
     inline bool IsTrial(int32 Model) { return Model>=10; }
 }
+// Nobody reloads in these takes, so the pull after the magazine never starts.
+namespace PryorsPull
+{
+    struct FState { const void* Gesture=nullptr; double Share=0.; bool bCarries=false; FTransform Magazine; };
+    template<class... T> void Update(T&&...) {}
+    template<class... T> void Apply(T&&...) {}
+}
 namespace PryorsBolt { constexpr int32 Design=3; constexpr double ShotCut=.15; }
 namespace PryorsPump { constexpr int32 Design=2; }
 namespace PryorsFps { inline double ReloadSeconds(int32,int32) { return 2.4; } }
@@ -77,6 +84,9 @@ struct UPryorsBodyMesh:USceneComponent
 {
     struct FThrow { bool bHush=false; bool Active() const { return false; } } Throw;
     struct FMagazine { bool bOn=false; } Magazine;
+    PryorsPull::FState Pull;
+    struct FPart { bool IsValid() const { return false; } void SetRelativeTransform(const FTransform&) {} FPart* operator->() { return this; } } MagPiece, MagStyle;
+    FTransform MagBind;
     struct FLoad { double Body=0.; } Load;
     struct FBoltShot { double At=-1., Seen=-1., CutAt=-1., Seconds=0.; } BoltShot;
     FPryorsGesture10 HandGesture;

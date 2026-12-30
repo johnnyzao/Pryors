@@ -2765,7 +2765,7 @@ namespace PryorsWalkthrough
                         if (I>=8 && I<=10)
                         {
                             if (!Actor->ReloadUntil && I==8 && T<4.8) return;
-                            const double Fraction=1.-(Actor->ReloadUntil-Actor->Clock())/PryorsFps::Compact.ReloadSeconds;
+                            const double Fraction=1.-(Actor->ReloadUntil-Actor->Clock())/PryorsFps::ReloadSeconds(Actor->DesignIndex(),Actor->WeaponLevel());
                             if (Fraction<Sample.At) return;
                             if (Fraction>Sample.At+.19) return Finish(false);
                             UE_LOG(LogTemp,Display,TEXT("PRYORS_VIEW reload=%s progress=%.3f"),Sample.Name,Fraction);

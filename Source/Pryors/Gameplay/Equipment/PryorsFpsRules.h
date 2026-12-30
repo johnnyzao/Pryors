@@ -10,15 +10,6 @@ namespace PryorsFps
         return FMath::Clamp(Capacity-Loaded,0,Reserve);
     }
 
-    struct FMatchSlot
-    {
-        double ReloadSeconds;
-    };
-
-    // Two replicated pools: the primary weapon and the pistol.
-    inline constexpr FMatchSlot Primary{1.32};
-    inline constexpr FMatchSlot Compact{1.05};
-
     // Weapon design order. The last four models are R-38, T-45, LB-6 and G-200.
     // Keep their own capacities while borrowing the corresponding family performance.
     inline constexpr int32 Magazines[]={30,12,6,5,30,32,12,32,7,6,50,60,200};
@@ -29,20 +20,14 @@ namespace PryorsFps
             Magazines[Design]+(Level>=2 ? MagazineAdds[Design] : 0) : 0;
     }
 
-    inline constexpr const FMatchSlot& MatchSlot(bool bCompact) { return bCompact ? Compact : Primary; }
-
     // One reload cycle. The R-880 loads one shell per cycle and the AWX changes its magazine and works the bolt.
-    inline constexpr double ShellSeconds=.55, SniperReloadSeconds=2.8;
+    inline constexpr double ReloadTimes[]={2.3,2.2,.55,2.8,2.4,2.6,2.3,2.3,2.3,2.5,2.4,2.4,5.};
     inline constexpr bool LoadsByShell(int32 Design) { return Design==2; }
     inline constexpr double ReloadSeconds(int32 Design,int32 Level=0)
     {
         if (Design<0 || Design>=int32(UE_ARRAY_COUNT(Magazines))) return 0.;
-        constexpr double Masterwork[]={1.25,.85,.45,2.4,1.25,1.12,1.20,1.15,.90,.85,1.20,1.22,4.25};
-        if (Design==12) return Level>=2 ? Masterwork[Design] : 5.;
-        if (Level>=2) return Masterwork[Design];
-        if (LoadsByShell(Design)) return ShellSeconds;
-        if (Design==3) return SniperReloadSeconds;
-        return MatchSlot(Design==1 || Design==8 || Design==9).ReloadSeconds;
+        constexpr double Masterwork[]={2.18,1.78,.45,2.4,2.27,2.2,2.09,2.,1.97,2.02,2.18,2.22,4.25};
+        return Level>=2 ? Masterwork[Design] : ReloadTimes[Design];
     }
 
     // Phase (0..1) of the reload cycle when the rounds commit to the magazine.
@@ -55,6 +40,31 @@ namespace PryorsFps
         if (Design==6) return bEmpty ? .841 : .71;
         if (Design==0 || Design==5 || Design==7 || Design==10 || Design==11) return .71;
         return .73;
+    }
+
+    // The contacts of the hand that the reload take was made for, as phases of the cycle. Unused places are zero.
+    struct FReloadContacts { double At[4]; };
+    inline constexpr FReloadContacts ReloadContacts(int32 Design,bool bEmpty)
+    {
+        if (LoadsByShell(Design)) return {{.74}};
+        if (Design==3) return {{.24,.70,.875,.96}};
+        if (Design==6 && bEmpty) return {{.266,.632,.841}};
+        if (Design==6) return {{.29,.71}};
+        if (Design==9) return {{.73}};
+        if (Design==12) return {{.72}};
+        return {{.23,ReloadCommitPhase(Design,bEmpty)}};
+    }
+    // A Masterwork reloads faster than its take. Each contact keeps its own speed and moves to its place in the gesture.
+    struct FReloadPiece { double Start, Offset; };
+    inline constexpr double ReloadPieceLead=.03;
+    inline constexpr bool ReloadPiece(int32 Design,bool bEmpty,double Seconds,int32 Index,FReloadPiece& Out)
+    {
+        if (Index<0 || Index>=4) return false;
+        const double Phase=ReloadContacts(Design,bEmpty).At[Index], Made=ReloadSeconds(Design);
+        const bool bWhole=Seconds>Made-.001;
+        if (Phase<=0. || (Index>0 && bWhole)) return false;
+        Out={Index ? Phase*Seconds-ReloadPieceLead : 0.,bWhole ? 0. : Index ? Phase*Made-ReloadPieceLead : Phase*(Made-Seconds)};
+        return true;
     }
 
     // Minimum re-draw time when reversing a quick-switch that cancelled a committed reload (anti-macro floor).
