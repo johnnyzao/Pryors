@@ -1356,6 +1356,30 @@
     "framed": true
   },
   {
+    "item": "G-200 L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_G200_L0",
+    "file": "Textures/T_Hotbar_G200_L0.png",
+    "width": 512,
+    "height": 212,
+    "framed": true
+  },
+  {
+    "item": "G-200 L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_G200_L1",
+    "file": "Textures/T_Hotbar_G200_L1.png",
+    "width": 512,
+    "height": 212,
+    "framed": true
+  },
+  {
+    "item": "G-200 L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_G200_L2",
+    "file": "Textures/T_Hotbar_G200_L2.png",
+    "width": 512,
+    "height": 212,
+    "framed": true
+  },
+  {
     "item": "GR-12 L0",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_GR12_L0",
     "file": "Textures/T_Hotbar_GR12_L0.png",

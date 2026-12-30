@@ -66,3 +66,27 @@ The seven packages under [the weapon folder](../../../../Content/Pryors/Equipmen
 M_G200 uses T_G200_BaseColor in sRGB, T_G200_Normal with the green channel flipped once on import, and linear T_G200_RM with occlusion in R, roughness in G and metallic in B. Each map is 2048 × 2048. Both material ranges are 0 to 1. The source diagnostics stay outside Content.
 
 This is a new base with no prior asset to replace or measure a fit delta against. For recovery, restore this set together with its frozen source. Before first gameplay use, verify hand contacts, reload, accessories, live distance changes and frame time. Equipment and inventory registration, sound, game balance and rarities remain separate.
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the drawing ("Aço, sem silenciador": steel box, no silencer) and the three icons. The approved mesh, UV, sheets, sounds, hands and reload are only read, never changed. Sources in [Levels](Levels/).
+
+| Level | Shows | Number it stands for | LOD0 to LOD3 triangles |
+| --- | --- | --- | --- |
+| Standard `_L0` | barrel 6.6 cm shorter with a plain end, no brake, no bipod, canvas bag | the base | 13 842 / 6 954 / 2 546 / 552 |
+| Enhanced `_L1` | short barrel with the gun's own brake and bipod | climb 10% less, sideways recoil 8% less | 14 768 / 7 424 / 2 762 / 604 |
+| Masterwork `_L2` | the approved long barrel in a vented jacket, bipod, steel box with a lever | range 45 to 52 m, reload 5 to 4.25 s | 19 004 / 8 848 / 2 602 / 616 |
+
+- It holds 200 rounds at every level and Enhanced gives no quicker aim, so nothing on the gun suggests either.
+- No silencer: the shot of the Masterwork is open and heard to 150 m. The row in `PryorsWeaponLevels.h` is `{true,false,4}`.
+- Each level is one mesh with its own `_Fixed`. Only the Masterwork has its own `_Piece`. The others reload with the approved bag.
+- The steel box keeps the size of the bag, because the support hand rests under it. Only the lever is wider, Y ±6.62 instead of ±6.19.
+- Slot 0 keeps the approved sheet. Slot 1, `M_G200_Parts`, holds the new parts. Enhanced has only approved parts, so its two meshes have slot 0 alone.
+- The second UV, `Skin`, and `Levels/skin.json` are for skins that also paint the new parts. All 28 meshes were equal point by point before and after adding it.
+- Icons `T_Hotbar_G200_L0` to `_L2`, drawn over the vector of the approved icon. `T_Weapon_G200_Trial` is unchanged.
+- Make: `python Levels/paint.py <Levels>`, `blender -b --factory-startup -P Levels/build.py -- <Levels> <Base>`, then `Levels/import.py` in an isolated project with a copy of the weapon folder.
+- PRYORS finish on the steel box and the vented jacket, approved by the player on 29 December 2026 ("Aprovo a skin"). `Skins/Pryors/parts.py` paints `T_G200_Parts_Skin.png` and `T_G200_Parts_SkinMask.png`, and slot 1 wears `MI_G200_Pryors_Parts`. The breach of the receiver comes down into the box and both breaks fold round the corners. Latch, button, lever, rings and brake stay steel. The approved sheets of the gun did not change. Its parent `M_PryorsPartsFinish` belongs to the VX-9 work and has to be in the project first.
+- Only in the TestZone. The reload time belongs to the sound work and was not touched.
+- Not seen or heard in the game: hands on the steel box, reload, carry, sights, sound by level, the PRYORS finish on the new parts (putting it on, taking it off, during the reload), the other finishes beside them, frame time and network.
