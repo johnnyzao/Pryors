@@ -73,3 +73,27 @@ The model now has the parts to open for the approved reload. See Reload movement
 - Swapping the weapon cancels it. A shot does not. A swap after the rounds count keeps them.
 - `SettleArm` must read `FPryorsCylinder::Under`, the pose underneath. With the pose shown last, the arms chase the gesture and return late.
 - Measured in a separate copy, with both bodies, both shoulders, standing and crouched, and with two players. The player has not seen it in the game. High lag was not tested.
+
+## Levels you can see (30 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the drawing "A, cano longo" and the three icons: Standard bare, Enhanced and Masterwork with parts. The approved mesh, UV and sheets are only read, never changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 to LOD3 triangles |
+| --- | --- | --- |
+| Standard `_L0` | the approved gun, a copy of `SM_R38` | 9 582 / 4 912 / 1 344 / 568 |
+| Enhanced `_L1` | sight and a weight under the barrel | 11 304 / 5 606 / 1 436 / 628 |
+| Masterwork `_L2` | sight, long barrel with windows and rib, wide catch | 15 266 / 7 040 / 1 904 / 736 |
+
+- Six rounds at every level and no silencer. The cylinder, its rounds, the gesture and the sounds are the approved ones. The level parts were tested against the cylinder in 184 poses of its movement and never touch it.
+- Each level has its own `_Fixed`. All of them use the approved `SM_R38_Piece`.
+- Slot 0 keeps the approved sheet, so finishes still cover the gun. Slot 1, `M_R38_Parts`, holds the new parts, with a second UV, `Skin`, and its places in `Levels/skin.json`.
+- `PryorsWeaponLevels.h` chooses the mesh, only in the TestZone.
+- Make: `python Levels/paint.py`, `blender -b --factory-startup -P Levels/build.py`, then `Levels/import.py` in an isolated project.
+- Icons `T_Hotbar_R38_L0` to `_L2`. The gun is about 13% smaller on its tile than before, because the long barrel must fit the same frame.
+- Photographed in an isolated Unreal 5.9: colours and finish match the approved gun, no holes.
+- A plain blued tube runs inside the long barrel (approved 30 December 2026). It covers the name that the PRYORS finish prints on the gun's own barrel, so no cut letters show in the windows, and leaves "R-38" in sight. It is there with or without a finish, on LOD0 and LOD1, where the windows are open. No finish paints it: it has its own strip of the sheet, `plain`.
+- The PRYORS finish paints the new parts (approved 30 December 2026). `Skins/Pryors/parts.py` draws `T_R38_Parts_Skin.png` and the mask. The whole name goes once on the lower block of the long barrel, both sides. The catch, buttons and screws stay steel. In the project: `T_R38_Pryors_Parts`, `T_R38_Parts_SkinMask`, `MI_R38_Pryors_Parts`. The sheets of the gun did not change.
+- The Standard has one slot and no Skin UV, so the shared `skin_import.py` runs without its check of `_L0` (`output/r38-skin/skin_import.py`). An isolated project also needs the three MK4A sheets that `M_PryorsFinish` shows by default, or the body comes out as a grey checker.
+- Not seen in the game: putting the finish on and taking it off, the hand by the wide catch, aiming through the new sight, reload, carry, the size of the icons on the bar, the change of level by distance and the network.

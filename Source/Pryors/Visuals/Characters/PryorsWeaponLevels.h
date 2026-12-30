@@ -33,7 +33,7 @@ namespace PryorsWeaponLevels
         {true,false,3}, // GR-12
         {true,true,4},  // VX-9
         {true,true,0},  // Desert Hawk
-        {},            // R-38
+        {true,false,0}, // R-38
         {},            // T-45
         {},            // LB-6
         {}            // G-200
