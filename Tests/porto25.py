@@ -6,7 +6,8 @@ import subprocess
 import sys
 import time
 
-from pryors_editor import launch_game
+from pryors_editor import launch_game, run_game
+
 
 root = Path(__file__).resolve().parents[1]
 engine = Path(os.environ.get('UE_ROOT', 'E:/EpicGames/UE_5.9'))
@@ -67,7 +68,7 @@ def stage():
             '-NullRHI','-unattended','-nosplash','-nop4','-NoSound','-NoLiveCoding','-NoAnalytics',
             '-NoSteam','-ModelContextProtocolPort=19825','-multiprocess','-NoSaveConfig','-NoAssetRegistryCacheWrite',
             '-NoCrashDialog','-abslog='+str(log),'-forcelogflush']
-    subprocess.run(args,cwd=root,env={**os.environ,'PORTO25_MODE':'stage'},
+    run_game(args,cwd=root,env={**os.environ,'PORTO25_MODE':'stage'},
                    creationflags=subprocess.CREATE_NO_WINDOW,stdout=subprocess.DEVNULL,
                    stderr=subprocess.STDOUT,timeout=600)
     body = log.read_text(errors='ignore')

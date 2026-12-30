@@ -4,6 +4,8 @@ from pathlib import Path
 import subprocess
 import time
 
+from pryors_editor import launch_game
+
 root = Path(__file__).resolve().parents[1]
 parser = argparse.ArgumentParser()
 target = parser.add_mutually_exclusive_group()
@@ -34,8 +36,8 @@ def start(role, place, *options):
            '-NoAssetRegistryCacheWrite', '-forcelogflush', '-ExecCmds=t.MaxFPS 35',
            f'-ModelContextProtocolPort={args.port+10+len(jobs)}', f'-abslog={log}',
            f'-UserDir={out/role}', *options]
-    proc = subprocess.Popen(cmd, cwd=exe.parent if args.executable else root, stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT,
-                            creationflags=subprocess.CREATE_NO_WINDOW)
+    proc = launch_game(cmd, allow_copy=True, cwd=exe.parent if args.executable else root,
+                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT, creationflags=subprocess.CREATE_NO_WINDOW)
     jobs.append((proc, log))
     return log
 

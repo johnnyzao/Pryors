@@ -6,6 +6,8 @@ import statistics
 import subprocess
 import sys
 
+from pryors_editor import run_game
+
 ROOT=Path(__file__).resolve().parents[1]
 PROJECT=Path(sys.argv[3]).resolve() if len(sys.argv)>3 else ROOT
 OUT=ROOT/'output/porto33'/sys.argv[1]
@@ -37,12 +39,9 @@ options=dict(cwd=PROJECT,creationflags=subprocess.CREATE_NO_WINDOW,env={**os.env
              stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT,timeout=1200)
 if MODE=='refresh':
     options['env']['PORTO33_REFRESH']='1'
-if PROJECT==ROOT:
-    from pryors_editor import run_game
-    result=run_game(args,**options)
-else:
+if PROJECT != ROOT:
     assert 'Porto 33' in (PROJECT/'RESERVED.json').read_text()
-    result=subprocess.run(args,**options)
+result = run_game(args, allow_copy=True, **options)
 assert result.returncode==0,log
 if MODE in ('stage','refresh'):
     assert 'PORTO33 PASS' in log.read_text(errors='replace'),log

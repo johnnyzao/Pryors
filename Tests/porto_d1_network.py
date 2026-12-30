@@ -9,6 +9,8 @@ import sys
 import tempfile
 import time
 
+from pryors_editor import launch_game
+
 ROOT = Path(__file__).resolve().parents[1]
 LANES = [(53, -180, 710), (-360, -125, 280), (466, -125, 280),
          (-277, -420, -180), (383, -420, -180)]
@@ -121,7 +123,7 @@ def run(project):
                    '-unattended', '-nop4', '-nosplash', '-NoAnalytics', '-NoMCP', '-NoSaveOnExit',
                    '-NoVerifyGC', '-forceflush', '-ExecCmds=t.MaxFPS 90', '-PryorsD1Check', f'-abslog={evidence}/{role}.log',
                    f'-UserDir={evidence}/{role}', *extra]
-        processes.append(subprocess.Popen(command, cwd=base, creationflags=subprocess.CREATE_NO_WINDOW))
+        processes.append(launch_game(command, allow_copy=True, cwd=base, creationflags=subprocess.CREATE_NO_WINDOW))
 
     def read(role):
         path = evidence/f'{role}.log'

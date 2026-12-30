@@ -9,6 +9,8 @@ import subprocess
 import tempfile
 import time
 
+from pryors_editor import launch_game
+
 
 ROOT = Path(__file__).resolve().parents[1]
 OUTPUT = ROOT / 'output/porto-E2-build'
@@ -94,7 +96,7 @@ def run():
                 '-NoSteam', '-unattended', '-nop4', '-nosplash', '-NoAnalytics', '-NoSaveOnExit',
                 '-forceflush', '-PryorsE2Check', f'-ModelContextProtocolPort={19583+int(role=="guest")}',
                 f'-abslog={folder}/{role}.log', f'-UserDir={folder}/{role}', *extra]
-        processes.append(subprocess.Popen(args, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
+        processes.append(launch_game(args, allow_copy=True, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW,
                                           stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT))
 
     def wait(pattern, seconds):

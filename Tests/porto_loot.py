@@ -8,6 +8,7 @@ import subprocess
 import sys
 import tempfile
 import time
+from pryors_editor import launch_game
 
 ROOT = Path(__file__).resolve().parents[1]
 PROJECT = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else ROOT / "Pryors.uproject"
@@ -34,7 +35,7 @@ def run():
                 "-NoSteam", "-unattended", "-nop4", "-nosplash", "-NoAnalytics",
                 "-NoMCP", "-NoSaveOnExit", "-forceflush", "-PryorsPortoLootCheck",
                 f"-abslog={folder}/{role}.log", f"-UserDir={folder}/{role}", *extra]
-        processes.append(subprocess.Popen(args, cwd=PROJECT.parent, creationflags=subprocess.CREATE_NO_WINDOW))
+        processes.append(launch_game(args, allow_copy=True, cwd=PROJECT.parent, creationflags=subprocess.CREATE_NO_WINDOW))
 
     def wait(role, pattern):
         deadline = time.monotonic() + 300

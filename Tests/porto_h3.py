@@ -3,6 +3,8 @@ import sys,time,json,math,struct,gzip,subprocess
 from pathlib import Path
 from tempfile import mkdtemp
 
+from pryors_editor import launch_game
+
 root=Path(__file__).resolve().parents[1]
 src=root/'Assets/Environments/PortoH3'
 river=root/'Assets/Maps/PortoGaia/River'
@@ -53,7 +55,7 @@ if '--engine' in sys.argv:
           '-NoSound','-nullrhi','-forcelogflush','-ModelContextProtocolPort=18784',
           f'-UserDir={d}/player',f'-abslog={log}',f'-PryorsBayProbe={cmd}']
     print(log,flush=True)
-    proc=subprocess.Popen(args,cwd=root)
+    proc=launch_game(args,cwd=root)
     try:
         until=time.monotonic()+240
         while proc.poll() is None and time.monotonic()<until:

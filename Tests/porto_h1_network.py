@@ -8,6 +8,8 @@ import subprocess
 import tempfile
 import time
 
+from pryors_editor import launch_game
+
 
 ROOT = Path(__file__).resolve().parents[1]
 RESULT = re.compile(r'H1_RESULT frames=(\d+) views=(\d+) failures=(\d+)')
@@ -101,7 +103,7 @@ def main():
                 '-unattended', '-nop4', '-nosplash', '-NoAnalytics', '-NoMCP', '-NoSaveOnExit',
                 '-forceflush', '-PryorsH1Check', '-LogCmds=LogNetPlayerMovement Verbose',
                 f'-abslog={run}/{role}.log', f'-UserDir={run}/{role}', *extra]
-        processes.append(subprocess.Popen(args, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW))
+        processes.append(launch_game(args, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW))
 
     def read(role):
         return (run / f'{role}.log').read_text('utf8', errors='replace')

@@ -9,6 +9,8 @@ import sys
 import tempfile
 import time
 
+from pryors_editor import launch_game
+
 assert os.getenv('PRYORS_IN_QUEUE')
 root = Path(__file__).resolve().parents[1]
 project = Path(sys.argv[1]).resolve() if len(sys.argv) > 1 else root / 'Pryors.uproject'
@@ -37,7 +39,7 @@ def start(role, url, *extra):
             '-NoSound', '-NoLiveCoding', '-NoSteam', '-NoAnalytics', '-NoMCP', '-NoSaveOnExit',
             '-NoSaveConfig', '-NoAssetRegistryCacheWrite', '-multiprocess', '-forceflush',
             '-ExecCmds=t.MaxFPS 60', f'-abslog={run}/{role}.log', f'-UserDir={run}/{role}', *extra]
-    processes.append(subprocess.Popen(args, cwd=project.parent, creationflags=subprocess.CREATE_NO_WINDOW,
+    processes.append(launch_game(args, allow_copy=True, cwd=project.parent, creationflags=subprocess.CREATE_NO_WINDOW,
                                       stdout=subprocess.DEVNULL, stderr=subprocess.STDOUT))
 
 

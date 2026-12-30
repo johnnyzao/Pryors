@@ -2,24 +2,32 @@
 from contextlib import contextmanager
 import ctypes
 from ctypes import wintypes
+import hashlib
 import os
 from pathlib import Path
 import re
 import subprocess
 
 ROOT = Path(__file__).resolve().parents[1]
-GATE = r"Local\PryorsEditorStartup"
+
+
+def editor_gate(root):
+    name = r"Local\PryorsEditorStartup"
+    if not (root / ".git").exists() or re.search(r"\\output\\copies\\[123]$", str(root), re.I):
+        # Match Tools/EditorGate.ps1 in isolated copies.
+        name += "-" + hashlib.sha256(str(root).lower().encode()).digest().hex("-").upper()
+    return name
 
 
 @contextmanager
-def startup_gate():
+def startup_gate(root=ROOT):
     kernel = ctypes.WinDLL("kernel32", use_last_error=True)
     kernel.CreateMutexW.argtypes = [ctypes.c_void_p, wintypes.BOOL, wintypes.LPCWSTR]
     kernel.CreateMutexW.restype = wintypes.HANDLE
     kernel.WaitForSingleObject.argtypes = [wintypes.HANDLE, wintypes.DWORD]
     kernel.WaitForSingleObject.restype = wintypes.DWORD
     kernel.ReleaseMutex.argtypes = kernel.CloseHandle.argtypes = [wintypes.HANDLE]
-    handle = kernel.CreateMutexW(None, False, GATE)
+    handle = kernel.CreateMutexW(None, False, editor_gate(root))
     if not handle:
         raise ctypes.WinError(ctypes.get_last_error())
     try:
@@ -42,11 +50,15 @@ def powershell(script):
     )
 
 
+def ps_path(path):
+    return "'" + str(path).replace("'", "''") + "'"
+
+
 def confirm_module(pid, dll):
     # The validated basename is supplied by Wait-PryorsModule.ps1.
     timeout = 360 if os.environ.get("PRYORS_QA_DIR") else 120
     powershell(f"""
-        $target = (Get-Item -LiteralPath 'Binaries/Win64/{dll.name}').FullName
+        $target = (Get-Item -LiteralPath {ps_path(dll)}).FullName
         $p = Get-Process -Id {pid}
         $timer = [Diagnostics.Stopwatch]::StartNew()
         while (!$p.HasExited) {{
@@ -59,7 +71,7 @@ def confirm_module(pid, dll):
     """)
 
 
-def launch_game(args, **options):
+def launch_game(args, *, allow_copy=False, **options):
     binary = Path(args[0]).name.lower()
     if binary == "pryors.exe" and not any(str(arg).lower().endswith(".uproject") for arg in args):
         return subprocess.Popen(args, **options)  # Standalone package
@@ -67,16 +79,20 @@ def launch_game(args, **options):
         str(arg).lower() in ("-debug", "-debuggame") for arg in args
     ):
         raise ValueError("Pryors requires the Development editor")
-    if len(args) < 2 or Path(args[1]).resolve() != ROOT / "Pryors.uproject":
-        raise ValueError("Expected this checkout's Pryors.uproject")
-    # Avoid holding the shared gate while unrelated callers wait for an external build.
-    powershell("& ./Tools/Wait-PryorsModule.ps1 -WaitOnly")
-    with startup_gate():
-        name = powershell("(& ./Tools/Wait-PryorsModule.ps1).Name").splitlines()[-1].decode("ascii")
+    project = Path(args[1]).resolve() if len(args) > 1 else None
+    if project != ROOT / "Pryors.uproject":
+        copies = ROOT / "output/copies"
+        if not allow_copy or project not in {copies / n / "Pryors.uproject" for n in ("1", "2", "3")}:
+            raise ValueError("Expected this checkout or a fixed project copy")
+    root = project.parent
+    check = f"& ./Tools/Wait-PryorsModule.ps1 -ProjectRoot {ps_path(root)}"
+    powershell(check + " -WaitOnly")
+    with startup_gate(root):
+        name = powershell(f"({check}).Name").splitlines()[-1].decode("ascii")
         if not re.fullmatch(r"UnrealEditor-Pryors(?:-[0-9]+)?\.dll", name, re.I):
             raise RuntimeError("Unexpected Development module name")
-        dll = ROOT / "Binaries/Win64" / name
-        proc = subprocess.Popen(args, **options)
+        dll = root / "Binaries/Win64" / name
+        proc = subprocess.Popen([args[0], str(project), *args[2:]], **options)
         try:
             confirm_module(proc.pid, dll)
         except BaseException:

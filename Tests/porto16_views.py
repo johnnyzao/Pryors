@@ -7,6 +7,8 @@ import statistics
 import subprocess
 import sys
 
+from pryors_editor import run_game
+
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = Path(os.environ.get('UE_ROOT','E:/EpicGames/UE_5.9'))/'Engine/Binaries/Win64/UnrealEditor-Cmd.exe'
 CAMERAS = [(-16.,-1.6,4.2),(-5.3,-3.3,3.9),(5.5,21.,14.9)]
@@ -48,7 +50,7 @@ def main(copy,label,mode):
              '-NoMCP','-NoCrashDialog','-NoSaveConfig','-multiprocess','-forcelogflush',
              f'-abslog={log}',f'-UserDir={out}/profile']
     print('PORTO16',mode,project,out,flush=True)
-    subprocess.run(args,cwd=project,timeout=900,check=True,creationflags=subprocess.CREATE_NO_WINDOW,
+    run_game(args, allow_copy=True, cwd=project,timeout=900,check=True,creationflags=subprocess.CREATE_NO_WINDOW,
                    stdout=subprocess.DEVNULL,stderr=subprocess.STDOUT)
     report = log.read_text(errors='replace')
     if mode=='stage':

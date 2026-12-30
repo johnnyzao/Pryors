@@ -7,6 +7,8 @@ import subprocess
 import tempfile
 import time
 
+from pryors_editor import launch_game
+
 
 ROOT = Path(__file__).resolve().parents[1]
 ENGINE = Path(os.environ.get("UE_ROOT") or "E:/EpicGames/UE_5.9")
@@ -38,7 +40,7 @@ def check(scene, options):
         "-NoSaveOnExit", "-multiprocess", f"-port={port}", "-forceflush",
         "-ShelfInputTest", f"-abslog={log}", f"-UserDir={folder / 'user'}",
     ]
-    process = subprocess.Popen(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
+    process = launch_game(command, cwd=ROOT, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         deadline = time.monotonic() + 180
         while time.monotonic() < deadline:

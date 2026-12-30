@@ -38,12 +38,42 @@ class ProjectLayout(unittest.TestCase):
                 self.assertNotRegex(source, r"(?i)\bStart-Process\b|subprocess\.(Popen|run)\(\s*\[?(?:str\()?(?:(?:args\.)?editor|launch|command|cmd|args|opts)\b",
                                     relative)
 
+    def test_editor_copy_guard(self):
+        from unittest.mock import patch
+        import pryors_editor as editor
+
+        exe = "UnrealEditor-Cmd.exe"
+        copy = ROOT / "output/copies/1"
+        project = copy / "Pryors.uproject"
+        self.assertNotEqual(editor.editor_gate(copy), editor.editor_gate(ROOT))
+        with patch.object(editor, "powershell") as shell, patch.object(editor, "startup_gate") as gate, \
+                patch.object(editor.subprocess, "Popen") as spawn, patch.object(editor, "confirm_module") as confirm:
+            for path, enabled, extra in ((project, False, []), (ROOT.parent / "Pryors.uproject", True, []),
+                                         (project, True, ["-debuggame"])):
+                with self.assertRaises(ValueError):
+                    editor.launch_game([exe, path, *extra], allow_copy=enabled)
+            shell.assert_not_called()
+            spawn.assert_not_called()
+            shell.side_effect = [b"", b"UnrealEditor-Pryors-123.dll"]
+            proc = editor.launch_game([exe, project], allow_copy=True)
+            gate.assert_called_once_with(copy)
+            self.assertTrue(all(editor.ps_path(copy) in c.args[0] for c in shell.call_args_list))
+            confirm.assert_called_once_with(proc.pid, copy / "Binaries/Win64/UnrealEditor-Pryors-123.dll")
+            shell.side_effect = [b"", b"UnrealEditor-Pryors-Win64-DebugGame.dll"]
+            with self.assertRaises(RuntimeError):
+                editor.launch_game([exe, project], allow_copy=True)
+            self.assertEqual(spawn.call_count, 1)
+
     def test_editable_assets(self):
         for family in ("Weapons/Shared", "Grenades/Caldera",
                        "Characters", "Vehicles", "Wardrobe", "Equipment",
                        "Environments/Foz", "Interface", "Shared"):
             self.assertTrue((ASSETS / family).is_dir(), family)
-        for name in ("PortoGaia", "Marina", "Menu", "MenuBasement", "TestZone"):
+        ini = (ROOT / "Config/DefaultGame.ini").read_text(encoding="utf-8-sig")
+        maps = re.findall(r'^\+MapsToCook=\(FilePath="/Game/Pryors/Maps/(\w+)"\)', ini, re.M)
+        self.assertIn("FFA", maps)
+        self.assertNotIn("Marina", maps)
+        for name in ["Marina", *maps]:
             self.assertTrue((ROOT / "Content/Pryors/Maps" / f"{name}.umap").is_file(), name)
 
     def test_continuous_session(self):
@@ -55,11 +85,19 @@ class ProjectLayout(unittest.TestCase):
         self.assertEqual(re.findall(r"GS->bCity\s*=\s*([^;]+);", game), ["true"])
         # The TestZone's explicit VaultPractice option is solo-only. Keep the
         # network-mode restriction everywhere else, including city selection.
-        testzone = re.search(r'if\s*\(GetWorld\(\)->GetMapName\(\).EndsWith\(TEXT\("TestZone"\)\)\)\s*\{([^{}]*)\}', init)
+        testzone = re.search(
+            r'if\s*\(PryorsArena::Active\(GetWorld\(\)\)\s*\|\|\s*'
+            r'GetWorld\(\)->GetMapName\(\)\.EndsWith\(TEXT\("TestZone"\)\)\)\s*\{([^{}]*)\}', init)
         self.assertIsNotNone(testzone)
         practice = ('GS->Block->Shop.bLab=GS->bAlpha||GetNetMode()!=NM_Standalone||'
                     '!UGameplayStatics::HasOption(OptionsString,TEXT("VaultPractice"));')
-        self.assertIn(practice, "".join(testzone[1].split()))
+        block = "".join(testzone[1].split())
+        alpha = 'GS->bAlpha=PryorsArena::Active(GetWorld())||UGameplayStatics::HasOption(OptionsString,TEXT("Alpha"));'
+        self.assertIn(alpha, block)
+        self.assertIn(practice, block)
+        self.assertLess(block.index(alpha), block.index(practice))
+        self.assertEqual(block.count("GS->bAlpha="), 1)
+        self.assertEqual(block.count("GS->Block->Shop.bLab="), 1)
         self.assertEqual(init.count("NM_Standalone"), 1)
         self.assertIn('TEXT("TestZone")', init)
         suite = (ROOT / "Tools/Test-Pryors.ps1").read_text(encoding="utf-8-sig")

@@ -6,6 +6,7 @@ import re
 import subprocess
 import tempfile
 import time
+from pryors_editor import launch_game
 from pathlib import Path
 
 
@@ -22,7 +23,7 @@ def run():
             "-nop4", "-NoSaveOnExit", "-nosplash", "-NoAnalytics", "-RenderOffscreen",
             "-ResX=1280", "-ResY=720", "-windowed", "-forceflush", "-ExecCmds=t.MaxFPS 30",
             f"-abslog={log}", f"-UserDir={folder}/user", f"-PryorsPortoLootShots={folder}"]
-    p = subprocess.Popen(args, cwd=PROJECT.parent, creationflags=subprocess.CREATE_NO_WINDOW)
+    p = launch_game(args, allow_copy=True, cwd=PROJECT.parent, creationflags=subprocess.CREATE_NO_WINDOW)
     try:
         deadline = time.monotonic() + 480
         while time.monotonic() < deadline and p.poll() is None:
