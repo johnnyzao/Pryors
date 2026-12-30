@@ -179,12 +179,12 @@ void APryorsPlayerController::Probe()
                     auto* Patient=Helper->Patient.Get();
                     if (!Patient || Patient->Rescuer!=Helper || Helper->HP<=10) return;
                     const double End=Patient->RescueEnd;
-                    const double PreviousReaction=Helper->ReactAt;
+                    const double PreviousHurt=Helper->HurtAt;
                     Helper->ApplyEffectiveDamage(Helper->EffectiveHealth()-10,Helper->Armor);
                     Helper->UseStart=0;
                     Helper->React(FVector::RightVector);
                     Helper->ForceNetUpdate();
-                    if (Helper->ReactAt==PreviousReaction && Helper->HurtAt>PreviousReaction &&
+                    if (Helper->HurtAt>PreviousHurt &&
                         Patient->Rescuer==Helper && Patient->RescueEnd==End)
                         UE_LOG(LogTemp,Display,TEXT("REVIVE_HIT steady hp=%d"),Helper->HP);
                 }

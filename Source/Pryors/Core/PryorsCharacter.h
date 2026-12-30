@@ -287,7 +287,6 @@ public:
     bool ApplyArmorPlate();
     FPryorsHitFeedback Feedback;
     double HurtAt = -10;
-    double ReactAt = -10;
     double UseLength = 0;
     int32 UseRevision = -1;
     bool bRagdoll = false;

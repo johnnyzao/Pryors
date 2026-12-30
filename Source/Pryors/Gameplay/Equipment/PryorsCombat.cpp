@@ -296,12 +296,8 @@ void APryorsCharacter::HitRunner(APryorsCharacter* Other,TConstArrayView<FVector
 void APryorsCharacter::React_Implementation(FVector_NetQuantizeNormal Direction)
 {
     HurtAt=Clock();
-    // Keep the helper aligned with the patient without losing damage feedback.
-    if (!Patient)
-    {
-        ReactAt=HurtAt;
-        Reaction=Direction;
-    }
+    // Only the fall uses the direction. A hit never moves a standing body.
+    Reaction=Direction;
     if (IsLocallyControlled() && !IsBot() && !HurtCues.IsEmpty())
     {
         // Never the same sound twice in a row.
@@ -603,9 +599,7 @@ void APryorsCharacter::UpdateState(float Dt)
         if (bLit && !Utility) Flash->SetWorldLocation(MuzzlePoint());
         Flash->SetIntensity(bLit && !Utility ? 11.f*PryorsMuzzle::LightScale(DesignIndex(),ActiveKit(),OuterProp->GetStaticMesh()) : 0.f);
     }
-    const float Weight=FMath::Clamp(1.f-float(Now-ReactAt)*4.8f,0.f,1.f);
-    const FVector Local=GetActorTransform().InverseTransformVectorNoScale(Reaction);
-    BodyMesh->SetRelativeRotation(FRotator(Weight*Local.Y*13,-90,Weight*Local.X*12));
+    BodyMesh->SetRelativeRotation(FRotator(0,-90,0));
     if (IsBot() && HasAuthority() && GS->Elapsed()>=0) Think(Dt);
 }
 FRotator APryorsCharacter::GetBaseAimRotation() const
