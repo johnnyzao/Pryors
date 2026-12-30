@@ -1,0 +1,65 @@
+{
+  "blender": "4.5.15 LTS",
+  "units": "cm",
+  "tag": "PortoLiteraryDetail",
+  "screen_sizes": [
+    1.0,
+    0.78,
+    0.39
+  ],
+  "draw_distance_cm": 9400.0,
+  "sites": {
+    "Bookshop": {
+      "host": "/Game/Pryors/Environments/Porto11/SM_Porto11",
+      "asset": "/Game/Pryors/Art/PortoGaia/LiteraryDetail/SM_LiteraryBookshop",
+      "slots": {
+        "Quoin": "/Game/Pryors/Art/PortoGaia/LandmarkFinishes/M_Landmark_Quoin",
+        "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+        "Bronze": "/Game/Pryors/Art/PortoGaia/LandmarkFinishes/M_Landmark_Cast"
+      },
+      "bounds_cm": [
+        [
+          -1673.562,
+          948,
+          -2
+        ],
+        [
+          1651.75,
+          999.2,
+          426
+        ]
+      ],
+      "triangles": [
+        8912,
+        3944,
+        756
+      ]
+    },
+    "Chapel": {
+      "host": "/Game/Pryors/Environments/Porto14/SM_Chapel",
+      "asset": "/Game/Pryors/Art/PortoGaia/LiteraryDetail/SM_LiteraryChapel",
+      "slots": {
+        "Basalt": "/Game/Pryors/Art/PortoGaia/LandmarkFinishes/M_Landmark_Basalt",
+        "Iron": "/Game/Pryors/Environments/PortoBridge/M_Bridge_Iron",
+        "Quoin": "/Game/Pryors/Art/PortoGaia/LandmarkFinishes/M_Landmark_Quoin"
+      },
+      "bounds_cm": [
+        [
+          -1296,
+          -588,
+          2
+        ],
+        [
+          1234,
+          634.4,
+          667
+        ]
+      ],
+      "triangles": [
+        6204,
+        1896,
+        884
+      ]
+    }
+  }
+}
