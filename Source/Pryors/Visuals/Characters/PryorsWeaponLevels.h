@@ -35,7 +35,7 @@ namespace PryorsWeaponLevels
         {true,true,0},  // Desert Hawk
         {true,false,0}, // R-38
         {},            // T-45
-        {},            // LB-6
+        {true,false,4}, // LB-6
         {}            // G-200
     };
     static_assert(UE_ARRAY_COUNT(Parts)==WeaponDesigns::Count);

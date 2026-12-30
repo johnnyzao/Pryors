@@ -64,3 +64,37 @@ The seven packages under [the weapon folder](../../../../Content/Pryors/Equipmen
 M_LB6 uses T_LB6_BaseColor in sRGB, T_LB6_Normal with the green channel flipped once on import, and linear T_LB6_RM with occlusion in R, roughness in G and metallic in B. Each map is 2048 × 2048. Both material ranges are 0 to 1. The source diagnostics stay outside Content.
 
 This is a new base with no prior asset to replace or measure a fit delta against. For recovery, restore this set together with its frozen source. Before first gameplay use, verify hand contacts, reload, accessories, live distance changes and frame time. Equipment and inventory registration, sound, game balance and rarities remain separate.
+
+## Levels you can see (30 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player approved the drawing (pair of magazines with the steel block of the MK4-A, long heavy barrel, no silencer) and the three icons. The approved mesh, UV, sheets, sounds, hands and reload are only read, never changed. Sources in [Levels](Levels/).
+
+| Level | Shows | Number it stands for | LOD0 to LOD3 triangles |
+| --- | --- | --- | --- |
+| Standard `_L0` | iron sights, plain crowned end, a cover where the bipod folds | the base | 11 370 / 6 030 / 2 124 / 640 |
+| Enhanced `_L1` | the approved gun: optic, brake and bipod | aim 10% quicker, climb 12% less, sideways recoil 12% less | 14 932 / 7 496 / 2 556 / 692 |
+| Masterwork `_L2` | fluted heavy barrel with the brake 7 cm further out, wide mouth, pair of magazines | 60 to 75 rounds, reload 2.40 to 2.22 s, range 20% more | 19 871 / 9 572 / 2 916 / 880 |
+
+- No silencer. The row in `PryorsWeaponLevels.h` is `{true,false,4}`.
+- Each level is one mesh with its own `_Fixed`. Only the Masterwork has its own `_Piece`: both magazines, the block and the rounds.
+- The spare magazine is on the body side. On the other side it sits about 2 cm inside the firing forearm in nearly every pose. The mesh is not mirrored on a shoulder swap, so on the left shoulder the spare falls on the arm side and does that.
+- Measured on the right shoulder, spare deeper than 1.5 cm in the body: 10% of the aiming poses, 7% carrying, 54% drawing and stowing, 2.7 cm at worst. The approved magazine alone: 2%, 7% and 39%. The longer barrel enters the body in no pose.
+- Slot 0 keeps the approved sheet, spare magazine and moved brake included. Slot 1, `M_LB6_Parts`, holds the new parts. Enhanced has only approved parts, so its two meshes have slot 0 alone.
+- The second UV, `Skin`, and `Levels/skin.json` are for finishes that also paint the new parts. The PRYORS finish paints them, see below.
+- The muzzle follows the length of the mesh, so the longer barrel needs no code.
+- Icons `T_Hotbar_LB6_L0` to `_L2`: the approved drawing with the new parts of the model laid over it. `T_Weapon_LB6_Trial` is unchanged.
+- Make: `python Levels/paint.py <Levels>`, `blender -b --factory-startup -P Levels/build.py -- <Levels> <Base>`, then `Levels/import.py` in an isolated project with a copy of the weapon folder.
+- Only in the TestZone.
+- Not seen or heard in the game: hands on the pair, reload, carry, iron sights, sound by level, finishes beside the new parts, barrel near walls and vehicles, frame time and network.
+
+### PRYORS finish on the new parts (30 December 2026)
+
+The player approved the picture. `Skins/Pryors/parts.py` paints `T_LB6_Parts_Skin.png` (the drawing) and `T_LB6_Parts_SkinMask.png` (what takes paint). The approved sheets of the gun did not change.
+
+- Painted: the heavy barrel, the wide mouth and the cover of the Standard. The spare magazine and the moved brake wear the sheet of the gun.
+- Bare: the steel block with its bolts, the lips and rounds, the collars of the barrel, the iron sights and the plain end of the Standard barrel.
+- The round edges of the cover are painted whole. Worn spots stretch into bars there.
+- In the game: `Skins/Pryors/MI_LB6_Pryors_Parts`, child of the shared `M_PryorsPartsFinish`, which belongs to the VX-9.
+- Not seen in the game: putting the finish on and taking it off, each level with it, the reload with it.

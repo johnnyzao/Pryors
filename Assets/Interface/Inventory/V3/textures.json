@@ -1452,6 +1452,30 @@
     "framed": true
   },
   {
+    "item": "LB-6 L0",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_LB6_L0",
+    "file": "Textures/T_Hotbar_LB6_L0.png",
+    "width": 512,
+    "height": 238,
+    "framed": true
+  },
+  {
+    "item": "LB-6 L1",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_LB6_L1",
+    "file": "Textures/T_Hotbar_LB6_L1.png",
+    "width": 512,
+    "height": 238,
+    "framed": true
+  },
+  {
+    "item": "LB-6 L2",
+    "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_LB6_L2",
+    "file": "Textures/T_Hotbar_LB6_L2.png",
+    "width": 512,
+    "height": 238,
+    "framed": true
+  },
+  {
     "item": "Desert Hawk L0",
     "target": "Art/HUD/Hotbar/V3Adaptive/T_Hotbar_DesertHawk_L0",
     "file": "Textures/T_Hotbar_DesertHawk_L0.png",
