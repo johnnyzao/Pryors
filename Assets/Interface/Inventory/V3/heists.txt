@@ -59,3 +59,22 @@
 166 Pear
 167 Tangerine
 168 Cabbage
+169 Porto European Cup 1987
+170 Stationmaster's Watch
+171 Bolhão Merchant's Ledger
+172 Signed First Edition
+173 Beira-Rio Reserve
+174 Concert Master Recording
+175 Matchday Accreditation
+176 Stamped Rail Ticket
+177 Market Coffee Tin
+178 Bookbinder's Stamp
+179 Quayside Vintage
+180 Studio Headphones
+181 Stationmaster's Locker Key
+182 Bolhão Gallery Safe Key
+183 Rare Editions Cabinet Key
+184 Beira-Rio Cellar Key
+185 Recording Archive Card
+186 Trophy Vault Card
+187 Porto European Cup 2004

@@ -469,6 +469,139 @@
     "height": 256
   },
   {
+    "item": "Porto European Cup 1987",
+    "target": "Art/HUD/Inventory/T_Field_169",
+    "file": "Textures/T_Field_169.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Stationmaster's Watch",
+    "target": "Art/HUD/Inventory/T_Field_170",
+    "file": "Textures/T_Field_170.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bolhão Merchant's Ledger",
+    "target": "Art/HUD/Inventory/T_Field_171",
+    "file": "Textures/T_Field_171.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Signed First Edition",
+    "target": "Art/HUD/Inventory/T_Field_172",
+    "file": "Textures/T_Field_172.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Beira-Rio Reserve",
+    "target": "Art/HUD/Inventory/T_Field_173",
+    "file": "Textures/T_Field_173.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Concert Master Recording",
+    "target": "Art/HUD/Inventory/T_Field_174",
+    "file": "Textures/T_Field_174.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Matchday Accreditation",
+    "target": "Art/HUD/Inventory/T_Field_175",
+    "file": "Textures/T_Field_175.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Stamped Rail Ticket",
+    "target": "Art/HUD/Inventory/T_Field_176",
+    "file": "Textures/T_Field_176.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Market Coffee Tin",
+    "target": "Art/HUD/Inventory/T_Field_177",
+    "file": "Textures/T_Field_177.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bookbinder's Stamp",
+    "target": "Art/HUD/Inventory/T_Field_178",
+    "file": "Textures/T_Field_178.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Quayside Vintage",
+    "target": "Art/HUD/Inventory/T_Field_179",
+    "file": "Textures/T_Field_179.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Studio Headphones",
+    "target": "Art/HUD/Inventory/T_Field_180",
+    "file": "Textures/T_Field_180.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Stationmaster's Locker Key",
+    "target": "Art/HUD/Inventory/T_Field_181",
+    "file": "Textures/T_Field_181.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Bolhão Gallery Safe Key",
+    "target": "Art/HUD/Inventory/T_Field_182",
+    "file": "Textures/T_Field_182.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Rare Editions Cabinet Key",
+    "target": "Art/HUD/Inventory/T_Field_183",
+    "file": "Textures/T_Field_183.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Beira-Rio Cellar Key",
+    "target": "Art/HUD/Inventory/T_Field_184",
+    "file": "Textures/T_Field_184.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Recording Archive Card",
+    "target": "Art/HUD/Inventory/T_Field_185",
+    "file": "Textures/T_Field_185.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Trophy Vault Card",
+    "target": "Art/HUD/Inventory/T_Field_186",
+    "file": "Textures/T_Field_186.png",
+    "width": 256,
+    "height": 256
+  },
+  {
+    "item": "Porto European Cup 2004",
+    "target": "Art/HUD/Inventory/T_Field_187",
+    "file": "Textures/T_Field_187.png",
+    "width": 256,
+    "height": 256
+  },
+  {
     "item": "Cocaine",
     "target": "Art/HUD/Inventory/T_Field_18",
     "file": "Textures/T_Field_18.png",
