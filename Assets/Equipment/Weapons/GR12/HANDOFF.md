@@ -315,3 +315,25 @@ The right hand also has the thumb opposition at −0.489: the thumb sits flush w
 | 26 | [0.555, 0.589, 0.479, 0.011, 0] | [0.546, 0.608, 0.643, 0.693, 0.3] | 0.1/0 |
 | 27 | [0.555, 0.589, 0.479, 0.011, 0] | [0.645, 0.712, 0.745, 0.795, 0.3] | 0.1/0 |
 | 28 | [0.555, 0.589, 0.479, 0.011, 0] | [0.659, 0.727, 0.76, 0.81, 0.3] | 0.1/0 |
+
+## Levels you can see (29 December 2026)
+
+The player saw the three levels in the game on 30 December 2026 and approved them.
+
+The player chose the drawing ("1 com A"), approved the three icons and asked to keep the GR-12's own drum. No silencer: a shotgun does not get one. The approved mesh, UV, sheets, sounds and `SM_GR12_Handle` are not changed. Sources in `Levels/`.
+
+| Level | Shows | LOD0 triangles, whole gun |
+| --- | --- | --- |
+| Standard `_L0` | short muzzle, iron sights, new straight magazine of twelve | 13 254 |
+| Enhanced `_L1` | the same, with a sight and a hand stop | 15 734 |
+| Masterwork `_L2` | the same, with the approved drum of sixteen and a long choke | 20 373 |
+
+- Four levels of detail each, every one with `_Fixed`. `_L0_Piece` and `_L1_Piece` are the straight magazine (1 169 triangles). The Masterwork uses the approved `_Piece`.
+- Slot 0 keeps the approved sheet. Slot 1, `M_GR12_Parts`, holds the new parts. The PRYORS finish paints them too (approved 29 December 2026): `Skins/Pryors/parts.py` draws `T_GR12_Parts_Skin` on the second UV, `Skin`, and `MI_GR12_Pryors_Parts` goes on slot 1. The straight magazine, the sight and the hand stop are painted; the choke and the paddles are steel and stay bare. The drum keeps the paint it had.
+- Row in `PryorsWeaponLevels.h`: `{true,false,3}`. TestZone only.
+- Support hand in the reload: with the grip of the drum the hand stayed 7 cm away from the straight magazine. `PryorsSupportGrip::Box`, on the frame `PryorsDrum::Box`, closes it there. `PryorsBodyMesh.cpp` uses it only when the level brings its own magazine. The drum keeps its approved grip. Solved with the game's own code on Raven and Hush, standing and crouched, both shoulders, and looked at in pictures standing.
+- The hidden speck in slot 0 of the `_Piece` keeps the order of the slots on import. Do not remove it.
+- Icons `T_Hotbar_GR12_L0` to `_L2`, height 238 in `build.cjs`.
+- Make: `Levels/paint.py`, `Levels/build.py` in Blender, then `Levels/import.py` in an isolated project.
+- Open: aiming still looks through the iron sights.
+- Not seen in the game: models, hand in the moving reload, carry, flash at the long choke, network.
