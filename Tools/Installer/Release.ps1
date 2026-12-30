@@ -27,20 +27,26 @@ if ($Publish) {
     if ($published -contains "v$Version") { throw "Version $Version is already published. Choose the next number." }
 }
 
-if (!$SkipPackage) {
-    $ini=Join-Path $root 'Config/DefaultGame.ini'
-    $text=[IO.File]::ReadAllText($ini)
-    $next=[regex]::Replace($text,'(?m)^ProjectVersion=[^\r\n]*',"ProjectVersion=$Version")
-    if ($next -notmatch "(?m)^ProjectVersion=$([regex]::Escape($Version))\r?$") { throw 'ProjectVersion is missing from DefaultGame.ini.' }
-    if ($next -ne $text) { [IO.File]::WriteAllText($ini,$next,$utf8) }
-    & $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools/Pryors.ps1') Package
-    if ($LASTEXITCODE) { throw "Package: $LASTEXITCODE" }
-}
-
-if ($SkipPackage) {
-    $engine=(& (Join-Path $root 'Tools/Pryors.ps1') Check).Root
-    & python -B (Join-Path $root 'Tools/RunTest.py') -n 1 -- (Join-Path $root 'Tests/packaged_levels.py') (Join-Path $binaries 'Pryors.exe') $engine
-    if ($LASTEXITCODE) { throw 'Packaged level checks failed.' }
+$evidence=(New-Item -ItemType Directory -Path (Join-Path $root ('output/release-evidence-'+[guid]::NewGuid().ToString('N')))).FullName
+$candidate=Join-Path $PSScriptRoot 'candidate.py'
+$previousEvidence=$env:PRYORS_RELEASE_EVIDENCE
+try {
+    $env:PRYORS_RELEASE_EVIDENCE=$evidence
+    if (!$SkipPackage) {
+        $ini=Join-Path $root 'Config/DefaultGame.ini'
+        $text=[IO.File]::ReadAllText($ini)
+        $next=[regex]::Replace($text,'(?m)^ProjectVersion=[^\r\n]*',"ProjectVersion=$Version")
+        if ($next -notmatch "(?m)^ProjectVersion=$([regex]::Escape($Version))\r?$") { throw 'ProjectVersion is missing from DefaultGame.ini.' }
+        if ($next -ne $text) { [IO.File]::WriteAllText($ini,$next,$utf8) }
+        & $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tools/Pryors.ps1') Package
+        if ($LASTEXITCODE) { throw "Package: $LASTEXITCODE" }
+    } else {
+        $engine=(& (Join-Path $root 'Tools/Pryors.ps1') Check).Root
+        & python -B (Join-Path $root 'Tools/RunTest.py') -n 1 -- (Join-Path $root 'Tests/packaged_levels.py') (Join-Path $binaries 'Pryors.exe') $engine
+        if ($LASTEXITCODE) { throw 'Packaged level checks failed.' }
+    }
+} finally {
+    $env:PRYORS_RELEASE_EVIDENCE=$previousEvidence
 }
 
 # The testers may not have the Visual C++ runtime, so the game carries its own copy.
@@ -53,8 +59,10 @@ Get-ChildItem -LiteralPath $runtime.FullName -Filter *.dll | Copy-Item -Destinat
 
 # AlphaNet checks the actual runtime configuration, including on -SkipPackage.
 $gameExe=Join-Path $binaries 'Pryors.exe'
+& python -B $candidate stage $evidence --version $Version
+if ($LASTEXITCODE) { throw 'The packaged maps and runtime could not be tied to this candidate.' }
 $testedHash=(Get-FileHash -LiteralPath $gameExe -Algorithm SHA256).Hash
-& $powershell -NoProfile -ExecutionPolicy Bypass -File (Join-Path $root 'Tests/AlphaNet.ps1') -Executable $gameExe -ExpectVersion $Version
+& python -B (Join-Path $root 'Tools/RunTest.py') -n 2 -- (Join-Path $root 'Tests/AlphaNet.ps1') -Executable $gameExe -ExpectVersion $Version
 if ($LASTEXITCODE) { throw 'The packaged game failed the Alpha-Tester test. Nothing was published.' }
 
 $out=Join-Path $root "Builds/Release/$Version"
@@ -64,7 +72,6 @@ $zip=Join-Path $out $name
 if (Test-Path -LiteralPath $zip) { Remove-Item -LiteralPath $zip }
 Add-Type -AssemblyName System.IO.Compression,System.IO.Compression.FileSystem
 $base=(Resolve-Path -LiteralPath $windows).Path
-$unpacked=0L
 $archive=[IO.Compression.ZipFile]::Open($zip,'Create')
 try {
     foreach ($file in Get-ChildItem -LiteralPath $base -Recurse -File) {
@@ -72,7 +79,6 @@ try {
         # Saved holds the settings and progress of whoever played this copy.
         if ($relative -match '(^|/)Saved/|\.pdb$|^Manifest_') { continue }
         [IO.Compression.ZipFileExtensions]::CreateEntryFromFile($archive,$file.FullName,"PRYORS/$relative",'Optimal') | Out-Null
-        $unpacked+=$file.Length
     }
 } finally { $archive.Dispose() }
 $check=[IO.Compression.ZipFile]::OpenRead($zip)
@@ -84,11 +90,10 @@ try {
     finally { $stream.Dispose() }
     if ($packedHash -ne $testedHash) { throw 'Alpha executable differs from the tested Development build.' }
 } finally { $check.Dispose() }
-$hash=(Get-FileHash -LiteralPath $zip -Algorithm SHA256).Hash.ToLowerInvariant()
-$feed=[ordered]@{version=$Version;file=$name;sha256=$hash;size=(Get-Item -LiteralPath $zip).Length;unpacked=$unpacked} | ConvertTo-Json
-[IO.File]::WriteAllText((Join-Path $out 'latest.json'),$feed,$utf8)
 $setup=Join-Path $out 'PRYORS-Setup.exe'
 & (Join-Path $PSScriptRoot 'Build-Installer.ps1') -Repository $Repository -Output $setup
+& python -B $candidate seal $evidence --tested-hash $testedHash
+if ($LASTEXITCODE) { throw 'Candidate verification failed. Nothing was published.' }
 $message="**PRYORS $Version**`n"
 if ($Notes) { $message+="$Notes`n" }
 $message+="`nSe já tens o jogo, abre o atalho do jogo e ele atualiza-se sozinho.`nSe é a primeira vez, instala por aqui: https://github.com/$Repository/releases/latest/download/PRYORS-Setup.exe`n"

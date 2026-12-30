@@ -13,6 +13,7 @@ import os
 import pathlib
 import shutil
 import subprocess
+import sys
 import threading
 import time
 import uuid
@@ -77,6 +78,13 @@ def check(name, good):
     print(("PASS " if good else "FAIL ") + name)
     if not good:
         raise SystemExit((HOME / "setup.log").read_text(encoding="utf8") if (HOME / "setup.log").exists() else 1)
+
+
+def wait_for_removal(path):
+    # The running launcher schedules its own removal after exit.
+    deadline = time.monotonic() + 60
+    while path.exists() and time.monotonic() < deadline:
+        time.sleep(.25)
 
 
 BOX = WORK / f"box-{uuid.uuid4().hex[:8]}"
@@ -149,6 +157,22 @@ def opened(root):
     log.write_text("LogInit: Display: Engine is initialized. Leaving FEngineLoop::Init()\n")
 
 
+def retry_migration():
+    # A failed download leaves the existing copy usable with its original shortcut.
+    old_copy()
+    link(DESKTOP / OLD_LINK, OLD / OLD_LAUNCHER)
+    publish("0.8.2", sha256="0" * 64)
+    check("failed download: the old copy is untouched", box() == 2 and (OLD / OLD_EXE).read_text() == "0.7.3"
+          and list(links()) == ["Desktop/" + OLD_LINK] and key(WAS) == str(OLD))
+    publish("0.8.2")
+    ASKED.clear()
+    status = box()
+    saved = NEW / "game/Pryors/Saved/progress.sav"
+    if status or not saved.exists():
+        print(f"Retry exit={status} requests={len(ASKED)} installed={(NEW / 'version.txt').exists()} saved={saved.exists()}")
+    check("failed download: trying again works", status == 0 and saved.read_text() == "level 9")
+
+
 def migration():
     publish("0.8.0")
     old_copy()
@@ -197,14 +221,7 @@ def migration():
     check("interrupted: the next run finishes the registration", box() == 0 and key("PRYORS") == str(NEW) and key(WAS) is None
           and {"Desktop/PRYORS.lnk", "Start/PRYORS.lnk"} == set(links()))
 
-    # The download fails: the old copy still works, with its shortcut.
-    old_copy()
-    link(DESKTOP / OLD_LINK, OLD / OLD_LAUNCHER)
-    publish("0.8.2", sha256="0" * 64)
-    check("failed download: the old copy is untouched", box() == 2 and (OLD / OLD_EXE).read_text() == "0.7.3"
-          and list(links()) == ["Desktop/" + OLD_LINK] and key(WAS) == str(OLD))
-    publish("0.8.2")
-    check("failed download: trying again works", box() == 0 and (saved / "progress.sav").read_text() == "level 9")
+    retry_migration()
 
     # Another disk or folder, and no registry entry.
     games = BOX / "Jogos ção"
@@ -216,7 +233,7 @@ def migration():
     # Uninstall right after the change.
     check("uninstall: removes both copies, entries and shortcuts", box("--uninstall", exe=NEW / "PRYORS Launcher.exe") == 0
           and not OLD.exists() and not (NEW / "game").exists() and not links() and key("PRYORS") is None)
-    time.sleep(5)
+    wait_for_removal(NEW)
     check("uninstall: the new folder is gone", not NEW.exists())
 
     # A computer that never had the game.
@@ -237,6 +254,9 @@ try:
     subprocess.run(["powershell", "-NoProfile", "-ExecutionPolicy", "Bypass", "-File", str(ROOT / "Tools/Installer/Build-Installer.ps1"),
                     "-Repository", "example/example", "-Output", str(SETUP)], check=True)
     check("the installer fits in a Discord message", SETUP.stat().st_size < 2_000_000)
+    if sys.argv[1:] == ["--retry-only"]:
+        retry_migration()
+        raise SystemExit(0)
 
     publish("1.0.0")
     check("first installation", run() == 0 and installed() == ("1.0.0", "1.0.0") and LAUNCHER.exists())
@@ -279,7 +299,7 @@ try:
 
     (HOME / "my photo.txt").write_text("mine")
     check("uninstall", run("--uninstall", exe=LAUNCHER) == 0 and not (HOME / "game").exists())
-    time.sleep(5)
+    wait_for_removal(LAUNCHER)
     check("uninstall removes the launcher and nothing else", [p.name for p in HOME.iterdir()] == ["my photo.txt"])
     migration()
     print("PASS installer")

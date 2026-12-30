@@ -1,8 +1,11 @@
 """Verify Windows IoStore membership and open each playable level in Development."""
 import argparse
 import csv
+import json
+import os
 from pathlib import Path
 import subprocess
+import sys
 import tempfile
 import time
 
@@ -61,11 +64,22 @@ def main():
     (ROOT / "output").mkdir(exist_ok=True)
     folder = Path(tempfile.mkdtemp(prefix="packaged-levels-", dir=ROOT / "output"))
     print(folder, flush=True)
+    evidence = os.environ.get("PRYORS_RELEASE_EVIDENCE")
+    if evidence:
+        sys.path.insert(0, str(ROOT / "Tools/Installer"))
+        from candidate import package_files
+        receipt = {"configuration": "Development", "maps": maps, "loaded": [],
+                   "package": package_files(exe.parents[3])}
     verify_container(exe.parents[2] / "Content/Paks/Pryors-Windows.utoc",
                      args.engine / "Engine/Binaries/Win64/UnrealPak.exe", folder, set(maps))
     for level in maps:
         if level != "/Game/Pryors/Maps/MenuBasement":  # Streamed dependency, not a travel destination.
             visit(exe, level, folder / Path(level).name)
+            if evidence:
+                receipt["loaded"].append(level)
+    if evidence:
+        with (Path(evidence) / "levels.json").open("x", encoding="utf-8") as target:
+            json.dump(receipt, target)
 
 
 if __name__ == "__main__":

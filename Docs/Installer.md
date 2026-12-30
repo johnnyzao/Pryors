@@ -38,7 +38,9 @@ The suite stops at the first failure and hides what comes next. If a trial fails
 
 The notes are for players: two or three sentences in Portuguese about what changed and what to try, without file names or technical terms.
 
-The version folder ends up with `Pryors-Setup.exe`, the game zip, the `latest.json` that the installer checks and the `discord.txt`.
+The version folder contains `PRYORS-Setup.exe`, the game ZIP, the installer's `latest.json`, `discord.txt` and a local `candidate.json`. Keep the candidate manifest with the test record. It records the revision, service schema and code inputs, runtime DLLs, Development map loads, streamed basement dependency, executable, IoStore files, ZIP and installer digest. The preparation step checks the archived files against the tested package before writing the feed. A new run needs fresh map evidence even with `-SkipPackage`.
+
+Run `python -B Tests/release_candidate.py` for offline regression checks. They use synthetic files. Release qualification still needs the actual package and the installer update and migration tests. The manifest checks byte equality. The unsigned installer has no verified publisher identity. Selecting a trusted publisher and signing process remains a separate decision.
 
 ### 3. Ask for the yes
 
