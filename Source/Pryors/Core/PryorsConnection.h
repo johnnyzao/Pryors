@@ -148,6 +148,14 @@ public:
     double NextDirectPickup=0.;
     bool CanPickUpNow() const;
     void RecordPickup();
+    // Server: the hand that collects. Objects leave when it gets to them, one cycle after each other.
+    bool ReachesOn(const APryorsCharacter& Runner) const;
+    bool CanReachNow(const APryorsCharacter& Runner) const;
+    void BeginReach(const APryorsCharacter& Runner);
+    // Take runs as the hand arrives, and says whether anything was taken.
+    void TakeAtContact(APryorsCharacter& Runner,TFunction<bool()> Take);
+    FTimerHandle ReachTimer;
+    bool HasRoomFor(uint8 Kind,int32 Count) const;
     bool TryDirectLoot(APryorsCharacter& Runner,int32 Revision,bool bRepeat);
     void HoldDirectLoot(bool bPayment);
     bool bHoldingLoot=false,bHoldingPayment=false;
@@ -454,9 +462,8 @@ private:
     // What this player can take, in the order the hand passes. The rest stays on the boards.
     TArray<int32> ShelfPlan;
     int32 ShelfNext=0;
-    double ShelfSince=0;
-    // Gold cart of the last gesture and how many bars it took before this one.
-    TWeakObjectPtr<class APryorsFieldCache> ShelfPile;
+    // Start of the gesture, negative without one, and how many strokes it had before this one.
+    double ShelfSince=-1;
     int32 ShelfTurn=0;
     // Cash this action may still take.
     int32 ShelfCash=0;

@@ -72,6 +72,10 @@ namespace PryorsLootReveal
     constexpr double ReachLength(int Strokes) { return ReachIn+(Strokes-ReachRest)*ReachCycle+ReachOut; }
     // The hand shuts at the bag for the last time: the collection is over and only the way back is left.
     constexpr double ReachDone(int Strokes) { return ReachIn+(Strokes-1+ReachShut)*ReachCycle; }
+    // The hand gets to the object of a stroke, counted from 1. The object leaves and the ring is full.
+    constexpr double ReachTouch(int Stroke) { return ReachIn+.04+(Stroke-1)*ReachCycle; }
+    // Until then another object is one more stroke of the same gesture.
+    constexpr bool ReachGoesOn(double Age,int Strokes) { return Age>=0 && Age<ReachLength(Strokes)-ReachOut; }
     // First object of a stroke.
     constexpr int FirstOf(int Stroke,int Count) { return (Stroke*Count+ReachStrokes(Count)-1)/ReachStrokes(Count); }
     // With the key held on a pile, the next action joins the gesture this long before the hand shuts at the bag.

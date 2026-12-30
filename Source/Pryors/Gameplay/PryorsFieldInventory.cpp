@@ -1314,6 +1314,13 @@ bool APryorsPlayerController::GrantMissionPicks(int32 Count)
     return true;
 }
 
+bool APryorsPlayerController::HasRoomFor(uint8 Kind,int32 Count) const
+{
+    auto Pack=FieldPack;
+    int32 Id=MAX_int32-4;
+    return AddUnits(Pack,Kind,Count,false,[&Id]{ return Id++; },FieldPackCells());
+}
+
 bool APryorsPlayerController::GrantFieldCash(int32 Amount)
 {
     auto* Game=GetWorld()->GetAuthGameMode<APryorsGameMode>();
@@ -1770,7 +1777,7 @@ void APryorsPlayerController::ServerRecords_Implementation(APryorsRecords* Cabin
 void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache* Shelf,int32 ProductId)
 {
     auto* Runner=Cast<APryorsCharacter>(GetPawn());
-    if (!CanPickUpNow() || !Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || !Runner || FieldAuthorityMode || EmptyingShelf.IsValid() ||
+    if (!Runner || !CanReachNow(*Runner) || !Shelf || !Shelf->InSight() || Shelf->Stock.IsEmpty() || FieldAuthorityMode ||
         Runner->Surrendered() || Runner->InCustody() ||
         !Shelf->CanReach(*Runner) || (Shelf->IsCart() && Runner->GetVelocity().Size()>PryorsLootReveal::DragMoves)) return;
     // What will really go, tried on a copy of the backpack in the same order. The gesture lasts as long as these objects ask for.
@@ -1833,18 +1840,13 @@ void APryorsPlayerController::ServerEmptyShelf_Implementation(APryorsFieldCache*
     const bool bAllowed=FieldAuthorityMode==Mode(EMode::Loot) && FieldTarget.Get()==Shelf;
     ServerFieldAccess_Implementation(QuietRequest,0,nullptr);
     if (!bAllowed) return;
-    RecordPickup();
+    // Asked during the gesture, it is one more stroke of it, so asking often never makes it faster.
+    BeginReach(*Runner);
     EmptyingShelf=Shelf;
     ShelfRunner=Runner;
     ShelfPlan=MoveTemp(Plan);
     ShelfNext=0;
     ShelfCash=PryorsCashRules::Grab;
-    // Another bar during the gesture is one more stroke of it, so asking often never makes it faster.
-    const bool bGoesOn=Shelf->IsCart() && ShelfPile.Get()==Shelf &&
-        Runner->Clock()-ShelfSince<PryorsLootReveal::ReachLength(ShelfTurn+1)-PryorsLootReveal::ReachOut;
-    ShelfPile=Shelf->IsCart() ? Shelf : nullptr;
-    ShelfTurn=bGoesOn ? ShelfTurn+1 : 0;
-    if (!bGoesOn) ShelfSince=Runner->Clock();
     TArray<uint8> Kinds;
     // Each accepted request is one hand contact, regardless of the number of items.
     for (const int32 Id:ShelfPlan)
@@ -1876,7 +1878,7 @@ void APryorsPlayerController::AdvanceShelf()
     const auto Interrupt=[&]()
     {
         if (Runner) Runner->StopSweep();
-        ShelfPile.Reset();
+        ShelfSince=-1;
         ReleaseShelf();
     };
     // Walking away, a shot, the inventory or another piece of furniture ends it. What was taken stays taken.

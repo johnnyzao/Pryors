@@ -100,12 +100,50 @@ bool APryorsPlayerController::CashKey(FKey Key,EInputEvent Event)
 
 bool APryorsPlayerController::CanPickUpNow() const
 {
-    return !EmptyingShelf.IsValid() && GetWorld()->GetTimeSeconds()>=NextDirectPickup;
+    return !EmptyingShelf.IsValid() && !GetWorldTimerManager().IsTimerActive(ReachTimer) && GetWorld()->GetTimeSeconds()>=NextDirectPickup;
 }
 
 void APryorsPlayerController::RecordPickup()
 {
     NextDirectPickup=GetWorld()->GetTimeSeconds()+PryorsLootReveal::ReachCycle;
+}
+
+bool APryorsPlayerController::ReachesOn(const APryorsCharacter& Runner) const
+{
+    const double Age=Runner.Clock()-ShelfSince;
+    return ShelfSince>=0 && PryorsLootReveal::ReachGoesOn(Age,ShelfTurn+1) && Runner.ShotAge()>=Age;
+}
+
+bool APryorsPlayerController::CanReachNow(const APryorsCharacter& Runner) const
+{
+    if (EmptyingShelf.IsValid() || GetWorldTimerManager().IsTimerActive(ReachTimer)) return false;
+    const double Wait=ReachesOn(Runner) ? ShelfSince+PryorsLootReveal::ReachTouch(ShelfTurn+2)-Runner.Clock() : PryorsLootReveal::ReachTouch(1);
+    return GetWorld()->GetTimeSeconds()+Wait>=NextDirectPickup-.01;
+}
+
+void APryorsPlayerController::BeginReach(const APryorsCharacter& Runner)
+{
+    if (ReachesOn(Runner)) ++ShelfTurn;
+    else
+    {
+        ShelfSince=Runner.Clock();
+        ShelfTurn=0;
+    }
+    NextDirectPickup=GetWorld()->GetTimeSeconds()+ShelfSince+PryorsLootReveal::ReachTouch(ShelfTurn+2)-Runner.Clock();
+}
+
+void APryorsPlayerController::TakeAtContact(APryorsCharacter& Runner,TFunction<bool()> Take)
+{
+    BeginReach(Runner);
+    const double Asked=Runner.Clock(),Wait=ShelfSince+PryorsLootReveal::ReachTouch(ShelfTurn+1)-Asked;
+    GetWorldTimerManager().SetTimer(ReachTimer,FTimerDelegate::CreateWeakLambda(this,
+        [this,Asked,Hand=TWeakObjectPtr<APryorsCharacter>(&Runner),Take=MoveTemp(Take)]()
+        {
+            auto* Owner=Hand.Get();
+            if (Owner && GetPawn()==Owner && !Owner->Out() && !Owner->Downed() && Owner->ShotAge()>=Owner->Clock()-Asked && Take()) return;
+            ShelfSince=-1;
+            if (Owner) Owner->StopSweep();
+        }),FMath::Max(.001f,float(Wait)),false);
 }
 
 void APryorsPlayerController::HoldDirectLoot(bool bPayment)
