@@ -1,7 +1,8 @@
 """Run via python Tools/RunTest.py -n 1 -- Tests/weapon_cues.py output/<run>.
 
 Every weapon fires its last round into the floor and then pulls the trigger on the empty chamber, over both
-shoulders. Checks the shot, the dry fire, the weapon swap and the impact that the audio device received.
+shoulders, and walks away from the empty case. Checks the shot, the dry fire, the weapon swap and the impact that the audio device received,
+and that the case stays where it fell and gets quieter with every step.
 """
 import argparse
 import os
@@ -28,7 +29,7 @@ if not args.read:
                   "-game", "-unattended", "-AudioMixer", "-NoMCP", "-NoLiveCoding", "-NoSteam", "-NoAnalytics",
                   "-NoSaveConfig", "-nosplash", "-nop4", "-multiprocess", "-NoBots", "-NoPryorsFicha",
                   "-RenderOffscreen", "-windowed", "-ResX=640", "-ResY=360", "-UseFixedTimeStep", "-FPS=60",
-                  "-PryorsPoseMotionTest", "-PoseShells", "-WeaponCuesTest", "-PryorsSoundTrace",
+                  "-PryorsPoseMotionTest", "-PoseShells", "-WeaponCuesTest", "-CuesWalk", "-PryorsSoundTrace",
                   "-forcelogflush", f"-abslog={out / 'run.log'}", f"-UserDir={out / 'user'}"],
                  cwd=root, stdout=stream, stderr=subprocess.STDOUT, timeout=600, check=True)
 
@@ -38,6 +39,7 @@ gains = {weapon: levels for weapon, (takes, levels) in weapon_bank().items()}
 parts = re.split(r"CUE_CASE (\w+) design=\d+", log)[1:]
 assert len(gains) == 13 and len(parts) == 52, (len(gains), parts[::2])
 failures = []
+furthest = 0
 for weapon, data in zip(parts[::2], parts[1::2]):
     heard = [(path, float(gain)) for path, gain in re.findall(r"SOUND_TRACE cue=\S+/(\w+)\.\w+ spatial=\d gain=([.\d]+)", data)]
     names = [name for name, _ in heard]
@@ -54,12 +56,21 @@ for weapon, data in zip(parts[::2], parts[1::2]):
     ok = ok and all(flag == "1" for flag in placed)
     # The R-38 keeps its cases until the reload.
     ok = ok and len(cases) == (weapon != "R38") and all(abs(gain - gains[weapon]["Case"]) < .002 for gain in cases)
+    path = [(float(metres), float(level)) for metres, level in
+            re.findall(rf"CASE_LEVEL {weapon} metres=([.\d]+) level=([.\d]+)", data)]
+    if weapon != "R38":
+        near, far = min(path), max(path)
+        # Full while the player stands, up to 4 m from the camera. Then 40 dB down over the next 14 m.
+        ok = ok and near[1] > .99 and far[0] > 4.1 and far[1] < near[1]
+        ok = ok and all(abs(level - 10 ** (-max(metres - 4, 0) / 7)) < .003 for metres, level in path)
+        furthest = max(furthest, far[0])
+        print("  case", weapon, "near %.1f m %.2f" % near, "far %.1f m %.2f" % far)
     print("PASS" if ok else "FAIL", weapon, shots, "swap", swap, "impact", impacts, "case", cases, flush=True)
     if not ok:
         failures.append(weapon)
 missing = [line for line in log.splitlines() if re.search(r"(Failed to (find|load)|Can't find file|does not exist)", line)
            and re.search(r"Weapons/|Audio/", line)]
 print("missing resources", missing)
-if failures or missing:
+if failures or missing or furthest < 5:
     raise SystemExit("FAIL weapon cues")
 print("PASS shot, dry fire, swap and impact of 13 weapons, both shoulders")

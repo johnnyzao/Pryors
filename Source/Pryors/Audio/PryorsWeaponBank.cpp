@@ -1,6 +1,8 @@
 #include "PryorsWeaponBank.h"
 #include "PryorsCharacter.h"
 #include "PryorsSfx.h"
+#include "Containers/Ticker.h"
+#include "GameFramework/PlayerController.h"
 #include "Kismet/GameplayStatics.h"
 #include "Sound/SoundAttenuation.h"
 #include "Sound/SoundConcurrency.h"
@@ -70,16 +72,40 @@ namespace PryorsWeaponBank
             // Both sides of the take come from the same point, so it never spreads around the head.
             Rules.StereoSpread=0.f;
             Rules.bAttenuate=true;
-            Rules.AttenuationShapeExtents=FVector(600.f,0.f,0.f);
-            Rules.FalloffDistance=1800.f;
+            // Standing still, the camera is 3 to 4 m from the case. Every step away from there takes the sound down.
+            Rules.AttenuationShapeExtents=FVector(400.f,0.f,0.f);
+            Rules.FalloffDistance=1400.f;
+            Rules.DistanceAlgorithm=EAttenuationDistanceModel::NaturalSound;
+            Rules.dBAttenuationAtMax=-40.f;
+            Rules.FalloffMode=ENaturalSoundFalloffMode::Silent;
             Rules.bAttenuateWithLPF=true;
-            Rules.LPFRadiusMin=600.f;
-            Rules.LPFRadiusMax=2400.f;
+            Rules.LPFRadiusMin=400.f;
+            Rules.LPFRadiusMax=1800.f;
             Rules.LPFFrequencyAtMin=4500.f;
             Rules.LPFFrequencyAtMax=2000.f;
         }
         return Space.Get();
     }
+
+#if !UE_BUILD_SHIPPING
+    // The level of a landed case at the player's ears while it rings, for Tests/weapon_cues.py.
+    static void Follow(const APryorsCharacter* Shooter,int32 Design,const FVector& At)
+    {
+        static const bool bTrace=FParse::Param(FCommandLine::Get(),TEXT("PryorsSoundTrace"));
+        if (!bTrace) return;
+        FTSTicker::GetCoreTicker().AddTicker(FTickerDelegate::CreateLambda(
+            [Runner=TWeakObjectPtr<const APryorsCharacter>(Shooter),Design,At,Left=16](float) mutable
+            {
+                const auto* PC=Runner.IsValid() ? Cast<APlayerController>(Runner->GetController()) : nullptr;
+                if (!PC) return false;
+                FVector Ears,Front,Right;
+                PC->GetAudioListenerPosition(Ears,Front,Right);
+                UE_LOG(LogTemp,Display,TEXT("CASE_LEVEL %s metres=%.2f level=%.4f"),WeaponDesigns::Designs[Design].Id,
+                    FVector::Dist(Ears,At)/100.,Ground()->Attenuation.Evaluate(FTransform(At),Ears));
+                return --Left>0;
+            }),.1f);
+    }
+#endif
 
     void Land(const APryorsCharacter* Shooter,int32 Design,const FVector& At)
     {
@@ -96,7 +122,12 @@ namespace PryorsWeaponBank
         }
         // The runner keeps the whole bank loaded.
         if (auto* Cue=LoadObject<USoundWave>(nullptr,*Path(Design,int32(ECue::Case),Draw(Design,ECue::Case))))
+        {
             UGameplayStatics::PlaySoundAtLocation(Shooter,Cue,At,FRotator::ZeroRotator,Gain(Design,ECue::Case),1.f,0.f,Ground(),Rule.Get(),Shooter);
+#if !UE_BUILD_SHIPPING
+            Follow(Shooter,Design,At);
+#endif
+        }
     }
 
     USoundConcurrency* Tails(bool bOwn)

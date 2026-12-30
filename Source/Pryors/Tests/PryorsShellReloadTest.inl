@@ -106,7 +106,9 @@
             FPlatformMisc::RequestExit(false);
             return;
         }
-        Drive(R,Case.Input);
+        // -CuesWalk: the player backs away from the case that has just fallen.
+        static const bool bLeaves=FParse::Param(FCommandLine::Get(),TEXT("CuesWalk"));
+        Drive(R,bCues && bLeaves && Fired>1 ? int32(S) : Case.Input);
         auto* Body=CastChecked<UPryorsBodyMesh>(R.GetMesh());
         const double Age=Now-At-1.2;
         if (Age>=0. && !bAsked)
