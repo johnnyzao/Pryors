@@ -1,0 +1,210 @@
+{
+  "court": {
+    "boxes": 84,
+    "paths": {
+      "simple": {
+        "Fountain-1": true,
+        "Gallery-1": true,
+        "Cross-1": true,
+        "Fountain1": true,
+        "Gallery1": true,
+        "Cross1": true,
+        "Lookout": true,
+        "Front": true,
+        "Landing": true
+      },
+      "LOD0": {
+        "Fountain-1": true,
+        "Gallery-1": true,
+        "Cross-1": true,
+        "Fountain1": true,
+        "Gallery1": true,
+        "Cross1": true,
+        "Lookout": true,
+        "Front": true,
+        "Landing": true
+      },
+      "LOD1": {
+        "Fountain-1": true,
+        "Gallery-1": true,
+        "Cross-1": true,
+        "Fountain1": true,
+        "Gallery1": true,
+        "Cross1": true,
+        "Lookout": true,
+        "Front": true,
+        "Landing": true
+      },
+      "LOD2": {
+        "Fountain-1": true,
+        "Gallery-1": true,
+        "Cross-1": true,
+        "Fountain1": true,
+        "Gallery1": true,
+        "Cross1": true,
+        "Lookout": true,
+        "Front": true,
+        "Landing": true
+      }
+    },
+    "lines_of_fire": {
+      "simple": 19,
+      "LOD0": 19,
+      "LOD1": 19,
+      "LOD2": 19
+    },
+    "triangles": [
+      39862,
+      24962,
+      8306
+    ],
+    "opposing_capsule_gap_cm": 12.0,
+    "floor_clear_m2": 260.58,
+    "capsule_centres_m2": 211.48,
+    "deck_world_cm": [
+      20043.6,
+      31680.0,
+      3292.8
+    ],
+    "structural_height_cm": 384.8,
+    "room_m": [
+      16.5,
+      16.5
+    ],
+    "radius_cm": 42,
+    "larger_envelope_cm": 63,
+    "unreal_validated": false,
+    "sha256": {
+      "SerraCourt.json.gz": "e7bc580978dad32ea7e7f1b900cf0994be0ca069b644b1c23a9b3817bcf56640",
+      "SerraDetail.json.gz": "99b3158f96fa1f131e83b07f59a5e125e629d792c8eaf26dc9b7ed358a69f69c",
+      "SerraDetail.blend": "1bb6b6b4463d621caf9f742c5700d43ff1d99e01d3c4f109f461b026cdd16f3e"
+    }
+  },
+  "perimeter": {
+    "levels": [
+      {
+        "triangles": {
+          "Orders": 8924,
+          "Belvedere": 6898
+        },
+        "cross_clear_cm": [
+          43.0,
+          44.0
+        ],
+        "side_clear_cm": [
+          18.0,
+          18.0
+        ],
+        "stair_clear_cm": [
+          54.05,
+          74.16,
+          54.05
+        ]
+      },
+      {
+        "triangles": {
+          "Orders": 4370,
+          "Belvedere": 3840
+        },
+        "cross_clear_cm": [
+          43.0,
+          44.0
+        ],
+        "side_clear_cm": [
+          18.0,
+          19.0
+        ],
+        "stair_clear_cm": [
+          54.05,
+          118.0,
+          54.05
+        ]
+      },
+      {
+        "triangles": {
+          "Orders": 902,
+          "Belvedere": 752
+        },
+        "cross_clear_cm": [
+          43.0,
+          50.0
+        ],
+        "side_clear_cm": [
+          18.0,
+          23.0
+        ],
+        "stair_clear_cm": [
+          60.49,
+          127.2,
+          60.49
+        ]
+      }
+    ],
+    "totals": [
+      15822,
+      8210,
+      1654
+    ],
+    "sources_m": {
+      "Dock07/stone": 0.8,
+      "Dock07/lamp": 1.0
+    },
+    "street_clear_m": {
+      "groups": 6.34,
+      "groups_walks": 4.7,
+      "paths_walks": 93.554,
+      "front_origins": 5.644
+    },
+    "street_drop_from_deck_cm": [
+      73.55,
+      76.93,
+      80.31
+    ],
+    "street_source_sha256": "dee25e0a17f81a0b334709500fc18085ef746a9deddd6763e196110678a37ff5",
+    "mesh_sha256": "99b3158f96fa1f131e83b07f59a5e125e629d792c8eaf26dc9b7ed358a69f69c",
+    "source_map_sha256": "2f73291db570e6ae11826e1a11d1239aa56dffbed506068e5a9a0ac8b5540988",
+    "baseline_map_sha256": [
+      "2f73291db570e6ae11826e1a11d1239aa56dffbed506068e5a9a0ac8b5540988"
+    ],
+    "matches_baseline": true,
+    "baseline_cameras": [
+      "axis",
+      "cathedral",
+      "doors",
+      "junction_perf",
+      "market",
+      "spire",
+      "stadium"
+    ],
+    "unreal_tested": false
+  },
+  "mock_editor": {
+    "actors": 2,
+    "triangles": {
+      "Orders": [
+        8924,
+        4370,
+        902
+      ],
+      "Belvedere": [
+        6898,
+        3840,
+        752
+      ]
+    },
+    "trim_collision": false,
+    "trim_shadows": false,
+    "court": {
+      "triangles": [
+        24040,
+        16752,
+        6652
+      ],
+      "boxes": 84,
+      "mesh": "/Game/Pryors/Art/PortoGaia/SerraDetail/SM_SerraPilar",
+      "sweeps": 52,
+      "rays": 38,
+      "lamps": 8
+    }
+  }
+}
