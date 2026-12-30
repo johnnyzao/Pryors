@@ -293,4 +293,5 @@ These were removed from the game and do not return: first person, bandages, hack
 - Only the player opens a closed decision.
 - Keep names and measurements of other games out of this page and out of the repository.
 
+- **Porto 23 · Estádio do Dragão, 29 December 2026.** The player preferred the broader, rounder stadium to the long oval. Keep the paired white roof arches and the two levels of seating. The player approved the number and panel in [gate 01](Reference/PortoStadiumGate01.png). Preserve the raised light digits, dark panel, proportions and position above the entrance across gates 01 to 04. Light the entrances and interior. The stadium is a playable destination with a route through the concourse.
 - **Porto place names.** Keep real Portuguese street, square, stairway and bridge names in Portuguese in both languages. The street layout may differ from the real city. This exception does not extend to fictional names, voices or other text.
