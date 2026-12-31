@@ -207,3 +207,13 @@ The player chose the drawing "Cacho" (cluster) and approved the three icons. The
 - 30 December 2026: in the shared build. `weapon_catalog`, `icon_shadow`, `interface_colour` and `foreign_names` pass, and the project of the game loads the six meshes (four LODs, both slots) and the three icons.
 - PRYORS finish on the parts, approved by the player on 30 December 2026: `Skins/Pryors/parts.py` makes `T_R880_Parts_Skin.png` and `T_R880_Parts_SkinMask.png`. The broken wall of the fore-end goes on into the cluster, ink runs down its upper tube, and the sight and the lips of the loading port wear the plaster. Choke, steel, caps, shells, dot, butt plate and pad stay bare. The sheets of the gun did not change. In the game: `T_R880_Pryors_Parts`, `MI_R880_Pryors_Parts` and `T_R880_Parts_SkinMask`. Not seen in the game: putting it on and taking it off, each level, the reload.
 - Seen in Blender and in an isolated Unreal project. Not seen or heard in the game: hands, shell-by-shell reload and pump, carry, sights, shoulder on the Standard (its stock is about 2 cm shorter), weapon on the ground, sound by level and network.
+
+## Thin R880
+
+The approved model replaces the production meshes. Four holds and the matching reload records use the new grip space. Gameplay timings are unchanged.
+
+To regenerate, place the Slim scripts in output/armas-finas/R880 in a clean tree of b72365d4 with the original exports. Run build.py in Blender background mode. Use export as the source for the production FBX files.
+
+The production packages were reopened in Unreal. All 36 mesh levels match the approved thin study in triangle count and retain the original material slots and screen thresholds. Raven aim and reload were compared across 242 frames in Development. The arm check passed for both bodies.
+
+The wrist check flags both sprint sides for Hush, as in the accepted recordings. The pose check also flags aim on both shoulders for both bodies in the earlier and accepted recordings.

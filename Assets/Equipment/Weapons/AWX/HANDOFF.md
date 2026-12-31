@@ -256,3 +256,13 @@ The player approved the drawing with the magazine 5 cm deeper ("vamos com a 2") 
 - In the project since 30 December 2026: models, icons and the row `{true,true,4}` in `PryorsWeaponLevels.h`. Only in the TestZone. Imported and photographed in an isolated project first, 4 LODs each. Shared build and the tests icon_shadow, weapon_catalog, interface_colour and foreign_names passed.
 - The reload grip `Mag` was measured under the short magazine. On the long one the hand goes 5 cm lower, written by the VX-9 session in `PryorsBodyMesh.cpp`, which keeps the shared code. Not seen in the game.
 - Not seen or heard in the game: hand on the long magazine, reload, muzzle flash at the end of the silencer, carry, sights, sound by level, finishes beside the new parts, frame time and network.
+
+## Thin AWX
+
+The approved shortened model replaces the production meshes. Four holds and the matching reload records use the new grip space. Gameplay timings are unchanged.
+
+To regenerate, place the Slim scripts in output/armas-finas/AWX in a clean tree of b72365d4 with the original exports. Run build.py in Blender background mode, then render_short.py with -- export. Use export_short as the source for the production FBX files.
+
+The production packages were reopened in Unreal. All 44 mesh levels match the approved thin study in triangle count and retain the original material slots and screen thresholds. Raven aim and reload were compared across 206 frames in Development. The arm check reports the same 17 excesses as the final thin recordings, including the separate Hush take. The scope obscures the support hand in aim.
+
+The wrist check flags both sprint sides for Hush, as in the accepted recordings.

@@ -51,8 +51,8 @@ namespace PryorsAccessories
     // approved mesh, shared by all camera views. The pivots of the MK4-A, the PX9-S, the AWX, the MX7 and the Desert Hawk are the palm on the grip.
     struct FLayout { double Crown, BaseX, BaseZ, TipZ, Scale, Recess; };
     static constexpr FLayout Layout[Models]={
-        {10.8,18.,-7.1,13.4,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,3.45,.38,.6},
-        {16.,16.1,-1.,9.,.38,8.1}, {6,18.3,-7.1,5.44,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {11.,20.,-11.6,9.18,.38,4.},
+        {10.8,18.,-7.1,11.407,.40,3.2}, {7,1.6,-9,6.4,.31,1.25}, {15.,-14.,-11.,2.92236,.38,.6},
+        {16.,16.1,-1.,7.65,.38,8.1}, {6,18.3,-7.1,5.44,.41,1.8}, {-2.5,2.,-12.2,6.5,.36,4.8}, {11.,20.,-11.6,9.18,.38,4.},
         {11.,11.5,-7.5,10.9,.38,4.3}, {2.9,0,-6.5,7.1,.36,.5}};
     static FVector DetailScale(int32 Model,int32 Option)
     {
@@ -74,10 +74,10 @@ namespace PryorsAccessories
     // the imported end plane. The R-38 keeps its cases in the cylinder.
     struct FTrialLayout { double TipZ; FVector Port; };
     static const FTrialLayout Trials[]={
-        {7.,FVector::ZeroVector},          // R-38
+        {6.25064,FVector::ZeroVector},          // R-38
         {7.70,FVector(8.84,2.04,7.70)},   // T-45
         {10.81,FVector(-14.15,2.96,10.81)}, // LB-6
-        {11.14,FVector(22.93,2.91,11.14)}};  // G-200
+        {9.469,FVector(22.93,2.2116,9.469)}};  // G-200
     static_assert(Models+UE_ARRAY_COUNT(Trials)==WeaponDesigns::Count);
 
     FVector Muzzle(const UStaticMeshComponent& Display,int32 Model)
@@ -97,7 +97,7 @@ namespace PryorsAccessories
                 }
         // The approved meshes point along +X with the bore at the muzzle-piece height.
         return Display.GetComponentTransform().TransformPosition(
-            FVector(Original->GetBoundingBox().Max.X,0,Layout[Model].TipZ));
+            FVector(Original->GetBoundingBox().Max.X,Model==0 ? .05 : Model==3 ? -.02 : 0.,Layout[Model].TipZ));
     }
 
     FVector Port(const UStaticMeshComponent& Display,int32 Model)
@@ -105,7 +105,8 @@ namespace PryorsAccessories
         if (WeaponDesigns::IsTrial(Model))
             return Display.GetComponentTransform().TransformPosition(Trials[Model-Models].Port);
         if (Model<0 || Model>=Models) return Display.GetComponentLocation();
-        return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,Model==6 ? 1.8 : 2.5,Layout[Model].TipZ));
+        if (Model==2) return Display.GetComponentTransform().TransformPosition(FVector(15.,2.05,2.9394));
+        return Display.GetComponentTransform().TransformPosition(FVector(Layout[Model].Crown,Model==0 ? 1.814 : Model==3 ? 1.7944 : Model==6 ? 1.8 : 2.5,Layout[Model].TipZ));
     }
 
     bool Apply(UStaticMeshComponent* Parent,int32 Model,uint8 Bits)

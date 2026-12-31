@@ -90,3 +90,13 @@ The player approved the drawing ("Aço, sem silenciador": steel box, no silencer
 - PRYORS finish on the steel box and the vented jacket, approved by the player on 29 December 2026 ("Aprovo a skin"). `Skins/Pryors/parts.py` paints `T_G200_Parts_Skin.png` and `T_G200_Parts_SkinMask.png`, and slot 1 wears `MI_G200_Pryors_Parts`. The breach of the receiver comes down into the box and both breaks fold round the corners. Latch, button, lever, rings and brake stay steel. The approved sheets of the gun did not change. Its parent `M_PryorsPartsFinish` belongs to the VX-9 work and has to be in the project first.
 - Only in the TestZone. The reload time belongs to the sound work and was not touched.
 - Not seen or heard in the game: hands on the steel box, reload, carry, sights, sound by level, the PRYORS finish on the new parts (putting it on, taking it off, during the reload), the other finishes beside them, frame time and network.
+
+## Thin G200
+
+The approved shortened model replaces the production meshes. Four holds and the matching reload records use the new grip space. Gameplay timings are unchanged.
+
+To regenerate, place the Slim scripts in output/armas-finas/G200 in a clean tree of b72365d4 with the original exports. Run build.py in Blender background mode, then length.py. Use export_short as the source for the production FBX files.
+
+The production packages were reopened in Unreal. All 40 mesh levels match the approved thin study in triangle count and retain the original material slots and screen thresholds. Raven aim and reload were compared across 272 frames in Development. The arm check passed for both bodies. The box uses its own hand offset to preserve the fit from before the drum grip changed.
+
+The wrist check flags both sprint sides for Hush, as in the accepted recordings.

@@ -97,3 +97,13 @@ The player approved the drawing "A, cano longo" and the three icons: Standard ba
 - The PRYORS finish paints the new parts (approved 30 December 2026). `Skins/Pryors/parts.py` draws `T_R38_Parts_Skin.png` and the mask. The whole name goes once on the lower block of the long barrel, both sides. The catch, buttons and screws stay steel. In the project: `T_R38_Pryors_Parts`, `T_R38_Parts_SkinMask`, `MI_R38_Pryors_Parts`. The sheets of the gun did not change.
 - The Standard has one slot and no Skin UV, so the shared `skin_import.py` runs without its check of `_L0` (`output/r38-skin/skin_import.py`). An isolated project also needs the three MK4A sheets that `M_PryorsFinish` shows by default, or the body comes out as a grey checker.
 - Not seen in the game: putting the finish on and taking it off, the hand by the wide catch, aiming through the new sight, reload, carry, the size of the icons on the bar, the change of level by distance and the network.
+
+## Thin R38
+
+The approved model replaces the production meshes. Four holds and the matching reload records use the new grip space. Gameplay timings are unchanged.
+
+To regenerate, place the Slim scripts in output/armas-finas/R38 in a clean tree of b72365d4 with the original exports. Run build.py in Blender background mode, then threshold.py with a jogo subfolder for the two L2 LOD0 files. Use export as the source for the production FBX files.
+
+The production packages were reopened in Unreal. All 40 mesh levels match the approved thin study in triangle count and retain the original material slots and screen thresholds. Raven aim and reload were compared across 197 frames in Development. The arm check reports the same ten excesses for Hush as the accepted study. Import Rounds with Z translation -0.67236 cm to match the cylinder axis. Use the L0 exports for the base body and fixed body as well.
+
+The wrist check flags both sprint sides for Hush and Raven, as in the accepted recordings.

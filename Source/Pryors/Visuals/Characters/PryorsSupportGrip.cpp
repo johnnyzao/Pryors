@@ -44,8 +44,8 @@ namespace
         // R-880 (fore-end X 32.4..50.4, Y +-3.53, Z -3.4..3)
         // and MX7 (handguard X 12..21, Y +-3.14, Z 3.75..10) hold the handguard;
         // an empty entry (A=0) leaves the support hand free.
-        static const FSupportGrip Grips[]={{33.3,2.,10.,.09,13.52,3.7,3.76,30.},{},{36.,52.,28.,0.,-.2,3.45,3.2,0.,2.,0.},
-            {33.,6.,10.,0.,6.6,3.1,3.3,30.},
+        static const FSupportGrip Grips[]={{33.3,2.,10.,.05,11.492,2.664,3.196,30.},{},{36.,52.,28.,-.16,-.31859,2.57025,2.384,0.,2.,0.},
+            {33.,6.,10.,.55,5.42,2.232,2.805,30.},
             {31.,3.,10.,0.,4.96,2.17,2.6,30.},{17.,-10.,10.,0.,6.85,3.14,3.1,30.},{36.,20.,60.,0.,9.7325,2.448,4.25,0.},
             {35.,3.,10.,0.,11.65,2.97,2.87,30.},
             {},{}, // Desert Hawk and R-38 use the two-hand pistol hold.
@@ -54,7 +54,7 @@ namespace
             // The LB-6's fore-end (Y +-3.3, from Z 3.9 up) and the G-200's box (Y +-5.6, from Z -9.9 up, X 15..33) rest on
             // the palm. Only the height the fingers reach counts.
             {24.,5.,10.,0.,7.4,3.2,3.5,30.},
-            {24.,5.,10.,0.,-5.9,5.6,4.,30.,6.},
+            {24.,5.,10.,0.,-5.015,4.256,3.4,30.,6.},
             // Not weapons: the GR-12's drum (a cylinder, hence Power 2) and its charging handle, for the reload.
             {19.,0.,80.,0.,-2.75,10.1,9.9,20.,2.},{32.,0.,90.,-4.,14.,2.2,1.2,40.},
             // The R-880's shell lies along the fingers with the thumb behind the brass, ready to push.
@@ -474,6 +474,9 @@ bool PryorsSupportGrip::Apply(TArrayView<FTransform> Pose,const FReferenceSkelet
 {
     FSupportGrip G;
     if (Weight<=0. || !Grip(Design,G)) return false;
+    if (Design==2 && bRaven) { G.X=35.96; G.Y=0.; G.Z=-.18859; }
+    if (Design==3 && bRaven) { G.Y=.46; G.Z=5.65; }
+    if (bRight && (Design==0 || Design==2 || Design==3)) G.Y=-G.Y;
     // Raven's thinner palm needs less clearance below the KA-47 handguard.
     if (Design==4 && bRaven) G.B=1.9;
     // The thin handguard leaves Hush's fingertips no room: the box opens on their side only.
@@ -563,10 +566,10 @@ namespace
     // Fitted to each model by output/raven-pulso/fit2.py. The support hand wraps round the pistols, so theirs stays.
     struct FFiringFit { double Move[3], Rise, Trigger[2], Bend[3][2]; };
     constexpr FFiringFit FiringFits[]={
-        {{2.,0.,2.6},18.,{8.4,5.5},{{-5.,1.},{-6.,-2.},{-12.,-9.}}}, // MK4-A
+        {{2.,-.15,2.6},18.,{8.4,5.5},{{-5.,1.},{-6.,-2.},{-12.,-9.}}}, // MK4-A
         {{0.,0.,0.},8.,{7.9,1.6},{}}, // PX9-S
-        {{3.5,-1.4,-.7},33.,{5.,-3.8},{{2.,1.},{12.,11.},{19.,25.}}}, // R-880
-        {{2.7,0.,.2},9.,{4.9,.8},{{-18.,2.},{-25.,-3.},{-21.,-12.}}}, // AWX, the middle finger under the guard
+        {{3.5,-1.832,-.5224},33.,{5.,-3.8},{{2.,1.},{12.,11.},{19.,25.}}}, // R-880
+        {{3.124561893,.566944471,.75},9.,{4.9,.8},{{-18.,2.},{-25.,-3.},{-21.,-12.}}}, // AWX, the middle finger under the guard
         {{.6,-.65,2.75},19.,{5.1,.7},{{-3.,-1.},{2.,1.},{-18.,-12.}}}, // KA-47
         {{.2,-.4,1.5},18.,{4.6,3.2},{{-2.,1.},{-23.,5.},{-10.,-5.}}}, // MX7
         {{1.31,-.745,2.52},16.,{7.4,2.6},{{-1.,0.},{-2.,3.},{-16.,-6.}}}, // GR-12
@@ -611,7 +614,10 @@ void PryorsSupportGrip::Relax(TArrayView<FTransform> Pose,const FReferenceSkelet
     const FVector Fist=(Pose[Index].GetLocation()+Pose[Middle].GetLocation()+Pose[Knuckle].GetLocation())/3.;
     const FQuat Turn=FQuat(Up,FMath::DegreesToRadians(Out*Side*W))*FQuat(FVector::CrossProduct(Ahead,Up),FMath::DegreesToRadians(Rise*W));
     const FQuat Wanted=Turn*Pose[Hand].GetRotation();
-    const FVector Move=Fit ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0],Fit->Move[1]*Side,Fit->Move[2]))*W : FVector::ZeroVector;
+    // The box gun was fitted independently of the drum grip.
+    const FVector Move=Design==PryorsTrialFit::G200
+        ? Weapon.TransformVectorNoScale(FVector(1.65535,-.62145*Side,1.85605))*W
+        : Fit ? Weapon.TransformVectorNoScale(FVector(Fit->Move[0],Fit->Move[1]*Side,Fit->Move[2]))*W : FVector::ZeroVector;
     Reach(Pose,Ref,Top,Mid,Hand,Fist+Move+Turn.RotateVector(Pose[Hand].GetLocation()-Fist),Swing*Side*W);
     TurnBranch(Pose,Ref,Hand,(Wanted*Pose[Hand].GetRotation().Inverse()).GetNormalized());
     ShareTwist(Pose,Ref,Mid,Hand);

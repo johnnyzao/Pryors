@@ -163,7 +163,12 @@ bool PryorsPull::Apply(FState& S,TArray<FTransform>& Pose,const FReferenceSkelet
     if (!S.Gesture || S.Share<=0. || !Find(Ref,Pose.Num(),S.bRight,Arm)) return false;
     const FGesture& G=*S.Gesture;
     const FHand* Shapes=G.Hands[bRaven ? 0 : 1];
-    const FTransform OnMagazine=Place(Shapes[0]), OnHandle=Place(Shapes[2]);
+    FTransform OnMagazine=Place(Shapes[0]), OnHandle=Place(Shapes[2]);
+    if (G.Design==0)
+    {
+        OnMagazine.AddToTranslation(bRaven ? FVector(.0932,1.6752,1.1265) : FVector(-.6386,-.7936,1.1672));
+        OnHandle.AddToTranslation(FVector(-.1367,1.1287,-2.2713));
+    }
     const double T=S.Seconds;
     const auto Ease=[T](double A,double B){ return FMath::SmoothStep(A,B,T); };
 

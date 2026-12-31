@@ -23,16 +23,16 @@ namespace WeaponDesigns
     };
     inline const FDesign Designs[]={
         // MK4-A: the pivot is the palm on the grip, so the model needs no centring offset.
-        {TEXT("MK4A"),TEXT("MK4-A"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{0,0,0},{13,-2.9,12.7},
+        {TEXT("MK4A"),TEXT("MK4-A"),TEXT("Graphite and steel"),TEXT("light"),1.f,.17f,22,{0,0,0},{13,-2.074,10.795},
             TEXT("/Game/Pryors/Equipment/Weapons/MK4A/SM_MK4A")},
         // PX9-S: the pivot is the palm on the grip, as in the MK4-A.
         {TEXT("PX9S"),TEXT("PX9-S"),TEXT("Blackened steel"),TEXT("coral"),.83f,.15f,17,{0,0,0},{6,-2.5,5},
             TEXT("/Game/Pryors/Equipment/Weapons/PX9S/SM_PX9S")},
         // R-880: the pivot is the palm on the wrist of the stock.
-        {TEXT("R880"),TEXT("R-880"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-3,2.5},
+        {TEXT("R880"),TEXT("R-880"),TEXT("Walnut and steel"),TEXT("foam"),.92f,.19f,24,{0,0,0},{12,-2.46,2.13},
             TEXT("/Game/Pryors/Equipment/Weapons/R880/SM_R880")},
         // AWX: the pivot is the palm on the grip, as in the MK4-A.
-        {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("light"),1.28f,.27f,39,{0,0,0},{12,-3.3,5},
+        {TEXT("AWX"),TEXT("AWX"),TEXT("Olive green"),TEXT("light"),1.28f,.27f,39,{0,0,0},{12,-2.3816,4.25},
             TEXT("/Game/Pryors/Equipment/Weapons/AWX/SM_AWX")},
         // KA-47: the pivot is on the grip axis; one centimetre forward keeps the hand off the magazine.
         {TEXT("KA47"),TEXT("KA-47"),TEXT("Wood and steel"),TEXT("ochre"),1.16f,.21f,21,{1,0,0},{7,-3,7.9},

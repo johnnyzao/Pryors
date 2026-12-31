@@ -278,3 +278,13 @@ The player approved the picture. `Skins/Pryors/parts.py` paints `T_MK4A_Parts_Sk
 - In the game: `Skins/Pryors/MI_MK4A_Pryors_Parts`, child of the shared `M_PryorsPartsFinish`, which belongs to the VX-9.
 - Photographed in an isolated Unreal project on the three levels and compared with the approved picture (`output/mk4a-skin/ue/`): equal.
 - Not seen in the game: putting the finish on and taking it off, each level with it, the reload with it.
+
+## Thin MK4A
+
+The approved model replaces the production meshes. Four holds and the matching reload records use the new grip space. Gameplay timings are unchanged.
+
+To regenerate, place the Slim scripts in output/armas-finas/MK4A in a clean tree of b72365d4 with the original exports. Open MK4A/Levels/levels.blend in Blender background mode and run build.py. Use export as the source for the production FBX files.
+
+The production packages were reopened in Unreal. All 60 mesh levels match the approved thin study in triangle count and retain the original material slots and screen thresholds. Raven aim and reload were compared across 197 frames in Development. The arm check passed for both bodies.
+
+The wrist check flags both sprint sides for Hush, as in the accepted recordings.

@@ -1,9 +1,9 @@
 {
   "AWX": {
-    "T_AWX_BaseColor.png": "b8141640fa00b9b9a68f88e384d6f8606ece6250318a7f12ff9bcf5cbb9af2f5",
+    "T_AWX_BaseColor.png": "4c38c96aeae2bd1937a34499bb77c81607a971e80ecc3ec06274308e0719ca99",
     "T_AWX_Normal.png": "1dce886d8edb570ebc135fb3ec098cd59cdc28f1fca5012a62d393e0bb05cc19",
     "T_AWX_NormalDX.png": "6e53dfcf99081021c9f4aebc34d077b49e274cba40f349a292ba96f9eff980ef",
-    "T_AWX_ORM.png": "d4e3e2216faf7dfbd04a15274ef6dfeb31b6ac039aa1575220bd11653386d498"
+    "T_AWX_ORM.png": "a07629abbaf0f13bc99dde4fa0928b9c9bb53789fe736f8c7244d312b4539968"
   },
   "DesertHawk": {
     "T_DesertHawk_BaseColor.png": "59a6fc5e8176cc43c04d8e257442cc5b5636a34bbbc81883d600743b904fe973",
@@ -12,10 +12,10 @@
     "T_DesertHawk_ORM.png": "d1f73bdbbc5d07f7ad59a95861848db43bdf92695ef39787b0db1973f9130741"
   },
   "G200": {
-    "T_G200_BaseColor.png": "7a5537dfdb4e580a4182f7f6a45cc76a8f76e1aa489786aeb9f9a18f618a6490",
+    "T_G200_BaseColor.png": "966db706de93ff9f65336b6ba4f1e5268a63f1ec4556299f4ca72c4b11a1cbf1",
     "T_G200_Normal.png": "fb6869e00c6c40521ad641fedc0be8a006f12601c88b3721ae733acd7da724c4",
     "T_G200_NormalDX.png": "990f4e845a6923791e61007f367e8b69054716488a381623ced56e6114009659",
-    "T_G200_ORM.png": "77e41cede89cace5ec2e3d48fdf95a425f6ea66c1c3bb33c0e53709bc44019c9"
+    "T_G200_ORM.png": "682103bfa4b92fc62fe0e73974560029e6d98cac49e5675aa1e4722e4eaf52d8"
   },
   "GR12": {
     "T_GR12_BaseColor.png": "6d6c87bde88157f8538f48b8550c4247aaa62aed9c05db1506c0bff81b00e03f",
@@ -36,10 +36,10 @@
     "T_LB6_ORM.png": "3d0c299370cbf13bb3d51bc374b74582ec411045bc834fcd51c488b7ec83b83b"
   },
   "MK4A": {
-    "T_MK4A_BaseColor.png": "fee72728771460972633229df48368385db267747ab185801b55c5f476b2edca",
-    "T_MK4A_Normal.png": "0aab28cb5ecfd830380c36d4e667c2357f42157bef1e05f66d094ee8b61d184a",
-    "T_MK4A_NormalDX.png": "80cc9015fcba5f9b43d0859eaa5d747ceb4c6c01b2f8afcbd9034784ab79be45",
-    "T_MK4A_ORM.png": "f8187db1d80d0f1d01e03000fe010aacbd855aefe342f4bd019af35022667d74"
+    "T_MK4A_BaseColor.png": "206ab6ecfb77d8a7e563ec9bdea416c0ca5039dbcf1a997eea010feed46f717a",
+    "T_MK4A_Normal.png": "eeeee950641addc23b8d91cd13d6942dd3b63ac3a6f96219cb01725f6667aaeb",
+    "T_MK4A_NormalDX.png": "e361fcae200939d8919faa6ed55e1cb275edcaf1acb2d9bae259dd676bb7459c",
+    "T_MK4A_ORM.png": "f6090ef9d84c84817ba9b700de298559be220929c54451cc7436b22ef67912b6"
   },
   "MX7": {
     "T_MX7_BaseColor.png": "9b162e283432ab1ae88226c40c259c973784a07e74b27386f306c1dae02da7d5",
@@ -54,16 +54,16 @@
     "T_PX9S_ORM.png": "cad816c5d30d9b4f46231fb8891323658c049260e5ac272dcf8085468ff5f1fe"
   },
   "R38": {
-    "T_R38_BaseColor.png": "7a2efa8022b5a323f999004515d14da9a0a09d8421fc268b1ea31165fb2b81d6",
-    "T_R38_Normal.png": "97e377ac6dd35911367051e7e47bebc97c2b3bcdc5e4ca69caad52e63e68554e",
-    "T_R38_NormalDX.png": "fe58655b1a026f40b893e0611376df20127727148cb163397f4b81da8e90918b",
-    "T_R38_ORM.png": "e8da99a30911b88e0492938313c07fd09bc938d2498742cc883b4f36bd530fbf"
+    "T_R38_BaseColor.png": "870461a10381925e8ed9335b73f3b4c0cab2f8e83ee885a9c6f2995c7bfcee6a",
+    "T_R38_Normal.png": "f939856c909a2bfbc5cdedfc89627a9cc671bb0b2e7a65db604867042974fe64",
+    "T_R38_NormalDX.png": "6013b0dfe86dd1e2493a5902006fc6d27af664c8e40862b51de373b079dc9ecb",
+    "T_R38_ORM.png": "eff0bd98821e0bee0ca737b71baf587cc6554f3e6a6dd8c994c4588e10e6ad64"
   },
   "R880": {
-    "T_R880_BaseColor.png": "e59aa50d1c7ce38d4cf15eeb39ce0de7ebcc1823cfa78a0b27e6b5f5b97915e3",
+    "T_R880_BaseColor.png": "8bc21426002e6522f1beb75b43b10c10886d298c99b3fa346d4fb28106d866ed",
     "T_R880_Normal.png": "d165d57e6a6c026d891a63e25cb26f29f2606e9353d18d47021bcdfacf9aeed7",
     "T_R880_NormalDX.png": "ac80980695eadd25eb71fa1a5eaa496b8d95834df5a02f03af833ab5a6427b3e",
-    "T_R880_ORM.png": "71ee96e33e3b4a1ab90faa4fcc765ce9ccc7f387b66b98d058b2ffe36b0169f4"
+    "T_R880_ORM.png": "43b1904198993b8f52e09092c45b6ae7b9c41ee256ac95389094cb435a904b06"
   },
   "T45": {
     "T_T45_BaseColor.png": "e2685aea487726084e38def13fccc1ee744f0e8d635b39031c36377fb6d9c27f",
