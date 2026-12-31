@@ -1653,6 +1653,39 @@ namespace PryorsWalkthrough
             }
             if (!Car.IsValid()) return;
             if (Now-Changed>15.) return Finish(false);
+            if (FParse::Param(Args,TEXT("DriftNet")) && FParse::Param(Args,TEXT("RenderOffscreen")))
+            {
+                if (bObserver && !Runner.Ride)
+                {
+                    Runner.Ride=Car.Get();
+                    Runner.RideSeat=1;
+                    Runner.ForceNetUpdate();
+                }
+                static float PeakAngle=0;
+                PeakAngle=FMath::Max(PeakAngle,FMath::Abs(Car->Slip));
+                if (Step==1 && Client && Now-Changed>1.)
+                {
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::W,IE_Pressed,1.f));
+                    Step=2;
+                }
+                if (Step==2 && Car->Speed>1850)
+                {
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::A,IE_Pressed,1.f));
+                    PC->InputKey(FInputKeyEventArgs::CreateSimulated(EKeys::SpaceBar,IE_Pressed,1.f));
+                    Step=3;
+                }
+                if (Step<4 && PeakAngle>12.f)
+                {
+                    Changed=Now;
+                    Step=4;
+                }
+                if (Step==4 && Now-Changed>(bObserver ? 1.8 : 1.45))
+                {
+                    UE_LOG(LogTemp,Display,TEXT("PRYORS_CHECK driftNet client=%d angle=%.1f"),int32(Client),PeakAngle);
+                    return Finish(PeakAngle>15.f);
+                }
+                return;
+            }
             if (FParse::Param(Args,TEXT("RoadLatency")))
             {
                 // Both peers run on the same machine and share the platform clock.

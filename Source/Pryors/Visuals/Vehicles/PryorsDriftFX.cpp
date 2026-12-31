@@ -37,6 +37,12 @@ struct FPryorsDriftFX
         return Profiles[int32(Floor)];
     }
     static constexpr int32 Tracks=480, Clouds=112, Pieces=260;
+    // The smoke tile borders opaque debris. Coarse mip filtering can sample
+    // that neighbour. Fade the outer strip independently of texture residency.
+    static constexpr float CloudAxis[]={0.f,.125f,.875f,1.f};
+    static constexpr int32 CloudSide=UE_ARRAY_COUNT(CloudAxis);
+    static constexpr int32 CloudStride=CloudSide*CloudSide;
+    static constexpr int32 DebrisStart=4*Tracks+CloudStride*Clouds;
     struct FContact
     {
         FVector Point, Edge;
@@ -85,21 +91,31 @@ struct FPryorsDriftFX
         for (int32 I=0;I<Tracks+Clouds+Pieces;++I)
         {
             const bool Solid=I>=Tracks+Clouds;
-            for (int32 J=0;J<4;++J)
+            const bool Cloud=I>=Tracks && !Solid;
+            const int32 Side=Cloud ? CloudSide : 2;
+            const int32 K=Mesh.VertexCount();
+            for (int32 J=0;J<Side*Side;++J)
             {
                 Mesh.AppendVertex(Car.GetActorLocation());
-                UV->AppendElement(Solid ? FVector2f(.8125f,.5f) : FVector2f(J&1 ? .749f : .626f,J<2 ? .002f : .998f));
+                const FVector2f Tile=Cloud ?
+                    FVector2f(.626f+.123f*CloudAxis[J%Side],.002f+.996f*CloudAxis[J/Side]) :
+                    FVector2f(.8125f,.5f);
+                UV->AppendElement(Tile);
                 Colors->AppendElement(FVector4f(0,0,0,0));
             }
-            const int32 K=4*I;
             auto Face=[&](FIndex3i Tri)
             {
                 const int32 Id=Mesh.AppendTriangle(Tri);
                 UV->SetTriangle(Id,Tri);
                 Colors->SetTriangle(Id,Tri);
             };
-            Face({K,K+1,K+2});
-            Face({K+2,K+1,K+3});
+            for (int32 Row=0;Row<Side-1;++Row)
+                for (int32 Col=0;Col<Side-1;++Col)
+                {
+                    const int32 V=K+Row*Side+Col;
+                    Face({V,V+1,V+Side});
+                    Face({V+Side,V+1,V+Side+1});
+                }
             if (Solid)
             {
                 Face({K,K+2,K+3});
@@ -225,11 +241,13 @@ struct FPryorsDriftFX
             const float Alpha=2.85f*Spec.Density*P.Heat*FMath::Pow(FMath::Max(0.f,1-Age/Spec.Life),1.05f)*(.84f+.24f*P.V);
             if (Alpha>0) ++Puffs;
             else P.End=0;
-            for (int32 J=0;J<4;++J)
+            for (int32 J=0;J<CloudStride;++J)
             {
-                const int32 K=4*(Tracks+I)+J;
-                Mesh->SetVertex(K,Centre+(J&1 ? A : -A)+(J<2 ? B : -B));
-                Colors->SetElement(K,FVector4f(Spec.Dust,Alpha));
+                const int32 K=4*Tracks+CloudStride*I+J;
+                const float U=CloudAxis[J%CloudSide], V=CloudAxis[J/CloudSide];
+                const bool Border=U==0 || U==1 || V==0 || V==1;
+                Mesh->SetVertex(K,Centre+A*(2*U-1)+B*(1-2*V));
+                Colors->SetElement(K,FVector4f(Spec.Dust,Border ? 0.f : Alpha));
             }
         }
         for (int32 I=0;I<Pieces;++I)
@@ -239,7 +257,7 @@ struct FPryorsDriftFX
             const float Age=Time-P.Birth;
             const FVector Travel=P.Velocity*Age+FVector(0,0,2.5-490.5*Age*Age);
             const FVector Centre=P.Point+Travel;
-            const int32 K=4*(Tracks+Clouds+I);
+            const int32 K=DebrisStart+4*I;
             if (Travel.Z<0)
             {
                 P.Birth=-1;
