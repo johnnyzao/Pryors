@@ -596,13 +596,6 @@ void APryorsPlayerController::RoomInput(FKey Key)
     Link->bAlpha=!bFFA;
     Link->Notice.Reset();
     PryorsSfx::MenuCue(this,true);
-    FString Loadout;
-    if (RoomKit!=INDEX_NONE) Loadout+=FString::Printf(TEXT("?TestKit=%d"),RoomKit);
-    if (RoomRow==Create)
-        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,FString(PryorsAlpha::Room)+Loadout);
-    else
-        ClientTravel(RoomAddress+Loadout+TEXT("?Alpha?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
-}
     if (bFFA)
     {
         if (RoomRow==Create)
@@ -611,3 +604,10 @@ void APryorsPlayerController::RoomInput(FKey Key)
             ClientTravel(RoomAddress+TEXT("?FFARoom?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
         return;
     }
+    FString Loadout;
+    if (RoomKit!=INDEX_NONE) Loadout+=FString::Printf(TEXT("?TestKit=%d"),RoomKit);
+    if (RoomRow==Create)
+        UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/TestZone"),true,FString(PryorsAlpha::Room)+Loadout);
+    else
+        ClientTravel(RoomAddress+Loadout+TEXT("?Alpha?PryorsName=")+GetGameInstance()->GetSubsystem<UPryorsGuild>()->TravelName(),TRAVEL_Absolute);
+}
