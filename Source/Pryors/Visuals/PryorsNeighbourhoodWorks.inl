@@ -486,6 +486,8 @@ struct FNearGrass
             Batch->SetCanEverAffectNavigation(false);
             Batch->SetCullDistances(int32((Reach-9)*100),int32(Reach*100));
             Batch->RegisterComponent();
+            // Empty at registration. Recycled slots later shrink to .001 offstage.
+            PryorsSceneryDetail::RegisterGrowingBatch(*Batch,.65f);
             Kinds[I]=Batch;
         }
         return true;
@@ -505,8 +507,6 @@ struct FNearGrass
         {
             const FIntPoint C(Middle.X+I,Middle.Y+J);
             if (const double Away=Far(C); Away<Reach+6 && !Cells.Contains(C)) Missing.Add({Away,C});
-            // Empty at registration. Recycled slots later shrink to .001 offstage.
-            PryorsSceneryDetail::RegisterGrowingBatch(*Batch,.65f);
         }
         Missing.Sort([](const auto& A,const auto& B) { return A.Key<B.Key; });
         // A few cells each frame, the nearest first.
