@@ -19,8 +19,8 @@ namespace PryorsEvolution
     inline bool Research(FBase& Base,int32 Design,int32 Level)
     {
         const int32 Cost=ResearchCost(Design,Level);
-        if (!Cost || Known(Base,Design)!=Level || Base.Credits<Cost) return false;
-        Base.Credits-=Cost;
+        if (!Cost || Known(Base,Design)!=Level || Base.AvailableNotes()<Cost) return false;
+        Base.PayNotes(Cost);
         Base.WeaponResearch[Design]=uint8(Level+1);
         return true;
     }
@@ -32,13 +32,13 @@ namespace PryorsEvolution
     inline bool Buy(FBase& Base,int32 Design,int32 Level)
     {
         const int32 Cost=Price(Design,Level);
-        if (!Cost || Base.Credits<Cost || (Level && Known(Base,Design)<=Level) || !InStock(Base,Design)) return false;
+        if (!Cost || Base.AvailableNotes()<Cost || (Level && Known(Base,Design)<=Level) || !InStock(Base,Design)) return false;
         FPryorsFieldItem Item;
         Item.Kind=uint8(PryorsFieldGrid::WeaponBase+Design);
         Item.Rarity=PryorsFieldGrid::LowestRarity(Design);
         Item.Level=uint8(Level);
         if (!PryorsHomeStore::Arrive(Base,Item)) return false;
-        Base.Credits-=Cost;
+        Base.PayNotes(Cost);
         if (Design>=11) Base.MythicPurchaseDay[Design-11]=Today();
         return true;
     }
@@ -51,8 +51,8 @@ namespace PryorsEvolution
             const int32 Design=Item.Kind-PryorsFieldGrid::WeaponBase;
             if (Item.Level>=Level || Known(Base,Design)<=Level) return false;
             const int32 Cost=Price(Design,Level)-Price(Design,Item.Level);
-            if (Base.Credits<Cost) return false;
-            Base.Credits-=Cost;
+            if (Base.AvailableNotes()<Cost) return false;
+            Base.PayNotes(Cost);
             if (Item.Loaded==INDEX_NONE) Item.Loaded=PryorsFps::Magazine(Design,Item.Level);
             Item.Level=uint8(Level);
             return true;

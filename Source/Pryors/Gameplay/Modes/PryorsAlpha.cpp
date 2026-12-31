@@ -283,6 +283,7 @@ void APryorsPlayerController::EquipAlpha(APryorsCharacter& Runner,bool bRoomResp
         if (bFit) FieldPack=MoveTemp(Sorted);
     }
     FieldDefaultWeapon(Runner);
+    SyncLocalNotes(true);
     if (bFirstKit && !ApplyCombatKit(Runner,RoomKit))
         UE_LOG(LogTemp,Warning,TEXT("PRYORS_ALPHA failed to apply entry kit %d"),RoomKit);
     Runner.ForceNetUpdate();

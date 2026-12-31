@@ -431,6 +431,18 @@ FPryorsProfile& PryorsProfile::Local()
     return LocalDisk().Current;
 }
 
+bool PryorsProfile::ReadLegacyNotes(int32& Amount)
+{
+    // Do not create a plantation account when opening a new vault.
+    const FString Path=ProfilePath();
+    if (!IFileManager::Get().FileExists(*Path)) return false;
+    FString Raw;
+    FPryorsProfile Old;
+    if (!FFileHelper::LoadFileToString(Raw,*Path) || !Decode(Raw,Old) || Old.bInBay) return false;
+    Amount=Old.Credits;
+    return true;
+}
+
 bool PryorsProfile::Save()
 {
     return LocalDisk().Write();

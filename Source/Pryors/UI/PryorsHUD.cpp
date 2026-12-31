@@ -690,7 +690,7 @@ void APryorsHUD::DrawHUD()
         else if (GS->bCity && !GS->Block && Menu->SaleStart>=0 && P->OnFootNow())
         {
             const double Start=Now+Menu->SaleStart-GS->GetServerWorldTimeSeconds();
-            Progress(FString::Printf(TEXT("Selling at the dock   /   %d cr"),Menu->Goods().Value()),Start,Start+HoldSeconds,Sand);
+            Progress(FString::Printf(TEXT("Selling at the dock   /   $%d"),Menu->Goods().Value()),Start,Start+HoldSeconds,Sand);
         }
         if (const auto* Mine=P->GetPlayerState<APryorsPlayerState>(); Mine && Mine->SquadInviteFrom && !P->Downed() && !P->Surrendered())
             for (const APlayerState* Other : GetWorld()->GetGameState()->PlayerArray)

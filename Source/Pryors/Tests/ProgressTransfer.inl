@@ -44,6 +44,14 @@ struct FProgressTransferTest
             (Pair.Value.Player==First ? A : B)=PC;
         }
         if (!A || !B) return Fail(TEXT("participants"));
+        if (!Phase)
+        {
+            const FString Before=A->Wallet.Encode();
+            const int32 CashBefore=A->PocketCash();
+            if (UPryorsProgress::Of(A->GetWorld())!=&Progress || A->GiveBanknotes(500000)>=0 ||
+                Before!=A->Wallet.Encode() || A->PocketCash()!=CashBefore)
+                return Fail(TEXT("admin service isolation"));
+        }
         auto* One=Cast<APryorsCharacter>(A->GetPawn());
         auto* Two=Cast<APryorsCharacter>(B->GetPawn());
         if (!One || !Two || !One->OnFootNow() || !Two->OnFootNow()) return;

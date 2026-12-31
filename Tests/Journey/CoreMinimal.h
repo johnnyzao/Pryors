@@ -39,6 +39,8 @@ struct FString:std::string
     bool IsEmpty() const {return empty();}
     void Reset(){clear();}
     static FString FromInt(int n){return FString(std::to_string(n).c_str());}
+    bool StartsWith(const char* prefix,ESearchCase) const { return starts_with(prefix); }
+    FString Mid(int at) const { return substr(size_t(at)); }
     FString Mid(int at,int count) const { return FString(substr(size_t(at),size_t(count))); }
     static FString Printf(const char* format,...)
     {
@@ -63,6 +65,7 @@ constexpr int32 MAX_int32=INT32_MAX;
 namespace FCString { inline auto Strcmp=std::strcmp; }
 namespace FMath {
 template<class T> T Clamp(T x,T a,T b){return std::clamp(x,a,b);}
+template<class T> T Min3(T a,T b,T c){return std::min({a,b,c});}
 template<class T> T Min(T a,T b){return std::min(a,b);}
 template<class T> T Max(T a,T b){return std::max(a,b);}
 }

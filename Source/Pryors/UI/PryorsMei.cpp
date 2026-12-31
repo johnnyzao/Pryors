@@ -20,11 +20,11 @@ namespace PryorsMei
         if (Index>Account.MeiAccess+1) { Reason=TEXT("Unlock ORVEX first"); return false; }
         const auto& Offer=Goods[Index];
         const int32 Cost=Unlock ? Offer.Unlock : Offer.Price;
-        if (Account.Pouch<Cost) { Reason=TEXT("Not enough in pouch"); return false; }
+        if (Account.AvailableNotes()<Cost) { Reason=TEXT("Not enough money"); return false; }
         if (Unlock)
         {
             Account.MeiAccess=uint8(Index);
-            Account.Pouch-=Cost;
+            Account.PayNotes(Cost);
             return true;
         }
         FPryorsFieldItem Item{};
@@ -32,7 +32,7 @@ namespace PryorsMei
         Item.Count=1;
         Item.Rarity=PryorsFieldGrid::Describe(Item.Kind).Rarity;
         if (!PryorsHomeStore::Arrive(Account,Item)) { Reason=TEXT("No storage space"); return false; }
-        Account.Pouch-=Cost;
+        Account.PayNotes(Cost);
         return true;
     }
     PryorsTide::FLayout Confirmation(float W,float H)
@@ -115,7 +115,7 @@ void FPryorsHomePanel::TickMei(APryorsPlayerController& PC)
     if (Row==L.Rows-1) { BackToMei(); return; }
     if (Page==EPage::Conversation)
     {
-        Feedback=Row==0 ? TEXT("Cash only. Use your pouch.") : TEXT("Your locker. No house? Your backpack.");
+        Feedback=Row==0 ? TEXT("Banknotes") : TEXT("Your locker. No house? Your backpack.");
         FeedbackUntil=FPlatformTime::Seconds()+6;
         bError=false;
         return;
@@ -128,9 +128,9 @@ void FPryorsHomePanel::TickMei(APryorsPlayerController& PC)
         return;
     }
     bMeiUnlock=Row>Base.MeiAccess;
-    if (!bLoaded || Row>Base.MeiAccess+1 || Base.Pouch<(bMeiUnlock ? Goods[Row].Unlock : Goods[Row].Price))
+    if (!bLoaded || Row>Base.MeiAccess+1 || Base.AvailableNotes()<(bMeiUnlock ? Goods[Row].Unlock : Goods[Row].Price))
     {
-        Feedback=!bLoaded ? TEXT("Balance unavailable") : Row>Base.MeiAccess+1 ? TEXT("Unlock ORVEX first") : TEXT("Not enough in pouch");
+        Feedback=!bLoaded ? TEXT("Balance unavailable") : Row>Base.MeiAccess+1 ? TEXT("Unlock ORVEX first") : TEXT("Not enough money");
         FeedbackUntil=FPlatformTime::Seconds()+2.6;
         bError=true;
         return;
@@ -156,7 +156,7 @@ void FPryorsHomePanel::DrawMei(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCont
     };
     B.DrawLabel(Market ? TEXT("Black market") : TEXT("Mei"),L.X+16,L.Y-34,35,PryorsInk::Bone,
         Market ? 154 : Width-32,0,EFace::Name,0,PryorsInk::Ink);
-    if (Market) B.DrawLabel(PryorsText::Show(TEXT("Pouch"))+TEXT("  ")+FString::FromInt(Base.Pouch),
+    if (Market) B.DrawLabel(PryorsText::Show(TEXT("Balance"))+TEXT("  ")+FString::FromInt(Base.AvailableNotes()),
         L.X+Width-14,L.Y-32,19,PryorsInk::Bone,120,2,EFace::Label,0,PryorsInk::Ink);
     for (int32 I=0;I<L.Rows;++I)
     {

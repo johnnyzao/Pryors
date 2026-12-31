@@ -141,6 +141,7 @@ private:
     float Glide=1;
     FChips Have=FChips(InPlace,0);
     int32 Pouch=0,Pick=2,Tab=0;
+    int32 InPouch=0;
     bool bExchange=false;
     TOptional<PryorsBetLayout::FPlace> Over;
     // Set only by the probe, which has no mouse.

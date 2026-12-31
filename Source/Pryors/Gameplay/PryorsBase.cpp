@@ -16,6 +16,7 @@
 #include "PryorsNeighbourhoodSpots.h"
 #include "PryorsHomeSecurity.h"
 #include "PryorsVault.h"
+#include "PryorsProfile.h"
 #include "PryorsOnline.h"
 #include "PryorsCar.h"
 #include "PryorsGallery.h"
@@ -230,6 +231,26 @@ bool PryorsCity::FBase::Load()
     if (PryorsOnline::On()) return Decode(PryorsOnline::Wallet());
     FPryorsVaultSession Visit;
     if (!Visit.Open() || !Decode(Visit.Journal.Current)) return false;
+    // The old file remains an archive for outstanding farm receipts. Import and
+    // checkpoint in the same vault replacement, including any excess at the cap.
+    // Older bridge returns put banknotes in ordinary cargo.
+    const int32 Recovered=PryorsFieldGrid::TakeUnits(Rooms[Backpack],PryorsFieldGrid::Cash,
+        PryorsTrade::MostPackCells*PryorsFieldGrid::CashStack-PackNotes);
+    PackNotes+=Recovered;
+    int32 Legacy=LegacyRemainder;
+    if ((Legacy<0 && PryorsProfile::ReadLegacyNotes(Legacy)) ||
+        (Legacy>0 && Credits<PryorsTrade::Limit) || Recovered)
+    {
+        const int32 Moved=FMath::Min(PryorsTrade::Limit-Credits,FMath::Max(0,Legacy));
+        Credits+=Moved;
+        LegacyRemainder=Legacy-Moved;
+        const FString Imported=Encode();
+        FString Current,Stamp;
+        if (!Visit.Replace(Imported) || !Visit.Read(Current,Stamp) || Current!=Imported) return false;
+        LocalRevision=Stamp+TEXT("|")+Current;
+        ++NotesRevision;
+        return true;
+    }
     LocalRevision=Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current;
     return true;
 }
@@ -240,8 +261,26 @@ bool PryorsCity::FBase::Decode(const FString& Data)
     if (Data.Len()>TextMost) return false;
     TArray<FString> Values;
     Data.ParseIntoArray(Values,TEXT(","),false);
-    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19 && Values.Num()!=20 && Values.Num()!=21) return false;
     FBase Next;
+    if (!Values.IsEmpty() && Values.Last().StartsWith(TEXT("N"),ESearchCase::CaseSensitive))
+    {
+        FString PackText,LegacyText;
+        if (!Values.Last().Mid(1).Split(TEXT(":"),&PackText,&LegacyText)) return false;
+        auto Parse=[](const FString& Text,int32 Max,int32& Result)
+        {
+            if (Text.IsEmpty() || Text.Len()>10) return false;
+            for (TCHAR Digit : Text) if (Digit<'0' || Digit>'9') return false;
+            const int64 Value=FCString::Atoi64(*Text);
+            if (Value>Max) return false;
+            Result=int32(Value);
+            return true;
+        };
+        if (!Parse(PackText,PryorsTrade::MostPackCells*PryorsFieldGrid::CashStack,Next.PackNotes) ||
+            !Parse(LegacyText,PryorsTrade::Limit+1,Next.LegacyRemainder)) return false;
+        --Next.LegacyRemainder;
+        Values.Pop();
+    }
+    if (Values.Num()!=4 && Values.Num()!=9 && Values.Num()!=10 && Values.Num()!=11 && Values.Num()!=14 && Values.Num()!=15 && Values.Num()!=16 && Values.Num()!=17 && Values.Num()!=18 && Values.Num()!=19 && Values.Num()!=20 && Values.Num()!=21) return false;
     int32* Fields[]={&Next.Credits,&Next.Hauls,&Next.Arrests,&Next.Deliveries,&Next.Owned,&Next.Pack,&Next.Vest};
     for (int32 I=0;I<Values.Num();++I)
     {
@@ -360,6 +399,7 @@ FString PryorsCity::FBase::Encode() const
     if (bDoorsOrLease) Data+=Doors ? FString::Printf(TEXT(",%u"),Doors) : TEXT(",");
     if (RentalPlot || Chips) Data+=RentalPlot ? FString::Printf(TEXT(",%d"),RentalPlot) : TEXT(",");
     if (Chips) Data+=FString::Printf(TEXT(",%d"),Chips);
+    if (PackNotes || LegacyRemainder>=0) Data+=FString::Printf(TEXT(",N%d:%d"),PackNotes,LegacyRemainder+1);
     return Data;
 }
 
@@ -368,8 +408,10 @@ bool PryorsCity::FBase::Save() const
     if (PryorsOnline::On() || !Check() || LocalRevision.IsEmpty()) return false;
     FPryorsVaultSession Visit;
     FBase Valid;
-    return Visit.Open() && LocalRevision==Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current &&
+    const bool bSaved=Visit.Open() && LocalRevision==Visit.Journal.Revision+TEXT("|")+Visit.Journal.Current &&
         Valid.Decode(Encode()) && Visit.Replace(Encode());
+    if (bSaved) ++NotesRevision;
+    return bSaved;
 }
 
 void APryorsGallery::EnterGarage()

@@ -250,6 +250,11 @@ public:
     void EarnNotes(int32 Amount);
     // The profile always knows what is in the pouch, so leaving in any way keeps it.
     void KeepPouch();
+    int32 GiveBanknotes(int32 Amount);
+    void TakeCityNotes();
+    bool SyncLocalNotes(bool bOpening=false);
+    int32 MirroredPack=INDEX_NONE, MirroredPouch=INDEX_NONE;
+    uint64 NotesRevision=0;
     // What the visit does not sell goes to the storage at home. False when it does not all fit, and then nothing moves.
     bool TakeHome(APryorsCharacter& Runner,bool bMove,bool bHardcore=false);
     // The backpack prepared at home comes out for this visit. What does not fit stays at home.
@@ -357,6 +362,7 @@ public:
     bool MapOpen() const { return bMapOpen; }
     // Solo development, or every player of an Alpha-Tester room. Admin is the inventory and flight, never immunity.
     bool AdminMode() const;
+    bool SavedAdminSession() const;
     TSharedPtr<struct FPryorsAdminMenu> Admin;
     struct FPryorsAdminMenu& AdminMenu();
     // Flight of the admin. The server applies the same state, otherwise it corrects the client back to the ground.
@@ -414,6 +420,9 @@ private:
         TArray<FPryorsFieldItem> Pack,Pouch;
     } ReloadReceipt;
     UPROPERTY(Replicated)
+#if !UE_BUILD_SHIPPING
+    friend struct FPryorsSCProbe;
+#endif
     TArray<FPryorsFieldItem> FieldPack;
     UPROPERTY(Replicated)
     TArray<FPryorsFieldItem> FieldEquipment;

@@ -57,12 +57,13 @@ namespace PryorsSC
     class FCommerce
     {
     public:
-        explicit FCommerce(FString InProfilePath = {});
+        explicit FCommerce(FString InProfilePath = {}, bool bAlpha = false);
         // The simulated wallet has no account provider. Unknown eligibility denies purchase.
         bool CanBuyPryorsBundle() const { return bVerifiedAlphaTester && bBundleAvailable; }
 
         int32 Balance() const;
         int32 Balance(EOrigin Origin) const;
+        int32 GiftBalance() const;
         int32 Shortfall(int32 Id) const;
         bool Owns(int32 Id) const;
         bool Equipped(int32 Id) const;
@@ -89,7 +90,6 @@ namespace PryorsSC
         EResult ToggleFavorite(int32 Id);
         EResult Refund(int32 Id);
         EResult SetBalance(int32 Credits);
-        EResult AddCredits(int32 Credits);
         EResult Unlock(int32 Id);
         EResult UnlockAll();
         EResult Reset();
@@ -105,6 +105,7 @@ namespace PryorsSC
         friend class FBundleFixture;
 #endif
         // Session facts only. Never read tester status from the save, game mode or launch options.
+        bool bAlphaWallet = false;
         bool bVerifiedAlphaTester = false;
         bool bBundleAvailable = false;
 
@@ -127,6 +128,7 @@ namespace PryorsSC
 
         struct FState
         {
+            int32 Allowance = 0; // Session only. Never serialized.
             int64 Revision = 0;
             int32 Lots[OriginCount]{InitialBalance};
             uint32 Owned = 0;
@@ -146,6 +148,7 @@ namespace PryorsSC
 
         EResult Submit(const FPayment& Payment);
         EResult Apply(FState& Next, const FPayment& Payment) const;
+        static void Debit(FState& Next, int32 Price, FPurchase* Purchase = nullptr);
         static int32 Total(const FState& InState);
         static void Record(FState& Next, EReceipt Kind, int32 Id, int32 Delta, int32 Cents = 0);
         static void Serialize(FArchive& Ar, FState& Data, int32 Version);

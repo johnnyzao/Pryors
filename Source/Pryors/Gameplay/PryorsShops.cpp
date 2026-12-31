@@ -2,6 +2,7 @@
 #include "PryorsWeaponPrices.h"
 #include "Modes/Home/PryorsStorage.h"
 #include "PryorsProfile.h"
+#include "PryorsNotes.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsTradeRules.h"
 
@@ -89,7 +90,8 @@ PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const F
     const int32 Cost=Price(Shop,Offer.Kind,Offer.Rarity);
     if (Cost<=0 || Cost!=Offer.Price || Offer.Units!=(IsAmmo(Offer.Kind) ? BoxUnits(Offer.Kind) : 1) ||
         (!IsWeapon(Offer.Kind) && Offer.Rarity!=Describe(Offer.Kind).Rarity)) return EResult::NotSold;
-    if (Profile.Credits<Cost) return EResult::NoCredits;
+    auto Paid=Profile;
+    if (!PryorsNotes::Pay(Cost,Paid.Pack,Paid.Pouch,Paid.Credits)) return EResult::NoCredits;
 
     FPryorsFieldItem Item;
     Item.Kind=Offer.Kind;
@@ -103,7 +105,7 @@ PryorsShops::EResult PryorsShops::Buy(FPryorsProfile& Profile,EShop Shop,const F
         return false;
     };
     while (UsesId(Profile.Pack) || UsesId(Profile.Equipment) || UsesId(Profile.Pouch) || UsesId(Profile.Stash)) ++Item.Id;
-    if (!PryorsStorage::Put(bStash ? Profile.Stash : Profile.Pack,Item,bStash,PryorsStorage::PackCells(Profile))) return EResult::NoSpace;
-    Profile.Credits-=Cost;
+    if (!PryorsStorage::Put(bStash ? Paid.Stash : Paid.Pack,Item,bStash,PryorsStorage::PackCells(Paid))) return EResult::NoSpace;
+    Profile=MoveTemp(Paid);
     return EResult::Ok;
 }

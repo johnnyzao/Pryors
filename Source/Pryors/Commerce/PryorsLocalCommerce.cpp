@@ -96,12 +96,13 @@ const TCHAR* ReceiptText(EReceipt Kind)
 
 FCommerce& Get()
 {
-    static FCommerce Service(DefaultProfilePath());
+    constexpr bool AlphaStoreBalance = !UE_BUILD_SHIPPING;
+    static FCommerce Service(DefaultProfilePath(), AlphaStoreBalance);
     return Service;
 }
 
-FCommerce::FCommerce(FString InProfilePath)
-    : ProfilePath(MoveTemp(InProfilePath))
+FCommerce::FCommerce(FString InProfilePath, bool bAlpha)
+    : bAlphaWallet(bAlpha), ProfilePath(MoveTemp(InProfilePath))
 {
     for (int32 Slot = 0; Slot < 2; ++Slot)
     {
@@ -111,11 +112,17 @@ FCommerce::FCommerce(FString InProfilePath)
             State = MoveTemp(Snapshot);
         }
     }
+    if (bAlphaWallet)
+    {
+        // Old simulated orders have no approval controls in the alpha Store.
+        if (HasPending()) ResolvePending(false);
+        State.Allowance = MaxBalance - Total(State);
+    }
 }
 
 int32 FCommerce::Total(const FState& InState)
 {
-    int32 Sum = 0;
+    int32 Sum = InState.Allowance;
     for (const int32 Credits : InState.Lots)
     {
         Sum += Credits;
@@ -128,7 +135,12 @@ int32 FCommerce::Balance() const { return Total(State); }
 int32 FCommerce::Balance(EOrigin Origin) const
 {
     const int32 Index = static_cast<int32>(Origin);
-    return Index < OriginCount ? State.Lots[Index] : 0;
+    return Index < OriginCount ? State.Lots[Index] + (Index == TestLot ? State.Allowance : 0) : 0;
+}
+
+int32 FCommerce::GiftBalance() const
+{
+    return bAlphaWallet ? Balance() : Balance(EOrigin::Paid);
 }
 
 int32 FCommerce::Shortfall(int32 Id) const
@@ -153,6 +165,8 @@ bool FCommerce::HasPending() const { return State.Pending.Type != EOperation::No
 
 void FCommerce::Record(FState& Next, EReceipt Kind, int32 Id, int32 Delta, int32 Cents)
 {
+    // A refund, reward or pending payment displaces free session funds first.
+    Next.Allowance -= FMath::Clamp(Total(Next) - MaxBalance, 0, Next.Allowance);
     Next.History.Add({Kind, Id, Delta, Total(Next), Cents, Next.NextId++, FDateTime::UtcNow()});
 }
 
@@ -377,6 +391,21 @@ EResult FCommerce::ResolvePending(bool bApprove)
     return Saved == EResult::Ok ? Result : Saved;
 }
 
+void FCommerce::Debit(FState& Next, int32 Price, FPurchase* Purchase)
+{
+    const int32 Free = FMath::Min(Next.Allowance, Price);
+    Next.Allowance -= Free;
+    if (Purchase) Purchase->Spent[TestLot] = Free;
+    int32 Left = Price - Free;
+    for (const int32 Lot : SpendOrder)
+    {
+        const int32 Taken = FMath::Min(Next.Lots[Lot], Left);
+        Next.Lots[Lot] -= Taken;
+        if (Purchase) Purchase->Spent[Lot] += Taken;
+        Left -= Taken;
+    }
+}
+
 EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
 {
     const int32 Id = Payment.Id;
@@ -388,7 +417,7 @@ EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
     {
         if (Payment.BaseCredits <= 0 || Payment.Credits < Payment.BaseCredits ||
             Payment.Credits > CreditPacks[UE_ARRAY_COUNT(CreditPacks) - 1].Credits ||
-            Total(Next) > MaxBalance - Payment.Credits)
+            Total(Next) - Next.Allowance > MaxBalance - Payment.Credits)
         {
             return EResult::Invalid;
         }
@@ -424,11 +453,12 @@ EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
         {
             return EResult::Ineligible;
         }
-        if (Next.Lots[PaidLot] < Price)
+        if (GiftBalance() < Price)
         {
             return EResult::Insufficient;
         }
-        Next.Lots[PaidLot] -= Price;
+        if (bAlphaWallet) Debit(Next, Price);
+        else Next.Lots[PaidLot] -= Price;
         Next.RecipientOwned |= Bit(Id);
         Record(Next, EReceipt::Gift, Id, -Price);
         return EResult::Ok;
@@ -446,7 +476,7 @@ EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
         const bool bClub = Id == ClubId;
         const EOrigin Origin = bClub ? EOrigin::Club : EOrigin::Founder;
         const int32 Credits = bClub ? 1000 : 1500;
-        if (Total(Next) > MaxBalance - Credits)
+        if (Total(Next) - Next.Allowance > MaxBalance - Credits)
         {
             return EResult::Unavailable;
         }
@@ -464,16 +494,9 @@ EResult FCommerce::Apply(FState& Next, const FPayment& Payment) const
         return EResult::Insufficient;
     }
 
-    int32 Left = Price;
     FPurchase Purchase;
     Purchase.BoughtAtTicks = Now.GetTicks();
-    for (const int32 Lot : SpendOrder)
-    {
-        const int32 Debit = FMath::Min(Next.Lots[Lot], Left);
-        Next.Lots[Lot] -= Debit;
-        Purchase.Spent[Lot] = Debit;
-        Left -= Debit;
-    }
+    Debit(Next, Price, &Purchase);
     Next.Purchases[Id] = Purchase;
     Next.Owned |= Bit(Id);
     Record(Next, EReceipt::Purchase, Id, -Price);
@@ -594,22 +617,10 @@ EResult FCommerce::SetBalance(int32 Credits)
     }
     else
     {
-        int32 Left = -Difference;
-        for (const int32 Lot : SpendOrder)
-        {
-            const int32 Debit = FMath::Min(Next.Lots[Lot], Left);
-            Next.Lots[Lot] -= Debit;
-            Left -= Debit;
-        }
+        Debit(Next, -Difference);
     }
     Record(Next, EReceipt::Adjustment, INDEX_NONE, Difference);
     return Commit(MoveTemp(Next));
-}
-
-EResult FCommerce::AddCredits(int32 Credits)
-{
-    const int64 NewTotal = static_cast<int64>(Balance()) + Credits;
-    return NewTotal >= 0 && NewTotal <= MaxBalance ? SetBalance(static_cast<int32>(NewTotal)) : EResult::Invalid;
 }
 
 EResult FCommerce::Unlock(int32 Id)

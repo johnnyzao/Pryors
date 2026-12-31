@@ -10,7 +10,7 @@ The modular commerce service in ASP.NET Core and C# manages the catalogue, walle
 
 | Environment | Authority | Payments | K commerce tools |
 |---|---|---|---|
-| Local | Isolated simulated profile | Simulation | Available |
+| Local | Isolated simulated profile | Simulation | None |
 | Tests | Test backend and database | Steam sandbox | Only for authorised accounts |
 | Production | Backend and managed PostgreSQL | Commercial platform | No issuing permissions |
 

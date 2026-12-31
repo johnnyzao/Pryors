@@ -1,5 +1,6 @@
 #include "PryorsConnection.h"
 #include "PryorsArena.h"
+#include "PryorsProgress.h"
 #include "../Commerce/PryorsPryorsBundle.h"
 #include "PryorsSCView.h"
 #include "Heists/Missions/HeistMissions.h"
@@ -119,6 +120,15 @@ void APryorsPlayerController::PawnLeavingGame()
 bool APryorsPlayerController::AdminMode() const
 {
     return !PryorsArena::Active(GetWorld()) && (bAdminMode || PryorsAlpha::Active(GetWorld()));
+}
+
+bool APryorsPlayerController::SavedAdminSession() const
+{
+    const auto* World=GetWorld();
+    const auto* State=World ? World->GetGameState<APryorsGameState>() : nullptr;
+    // The local vault protocol can also persist a network city without the dedicated service.
+    return UPryorsProgress::Of(World) || (GetNetMode()!=NM_Standalone && State && State->bCity &&
+        !State->Block && !PryorsAlpha::Equips(World));
 }
 
 FPryorsAdminMenu& APryorsPlayerController::AdminMenu()

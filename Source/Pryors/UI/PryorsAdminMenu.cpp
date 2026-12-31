@@ -1,7 +1,5 @@
 #include "PryorsAdminMenu.h"
 #include "PryorsKoukiWorkshop.h"
-#include "PryorsPremiumStore.h"
-#include "../Commerce/PryorsLocalCommerce.h"
 #include "PryorsHeistAdmin.h"
 #include "PryorsFieldInventoryUI.h"
 #include "PryorsHomeMode.h"
@@ -41,15 +39,6 @@
 
 namespace
 {
-    using namespace PryorsAdminEconomy;
-    constexpr const TCHAR* SCLabels[]={
-        TEXT("Open store"),TEXT("Top up Pry"),TEXT("Add 500 Pry"),TEXT("Set 0 Pry"),
-        TEXT("Set 850 Pry"),TEXT("Set 10000 Pry"),TEXT("Pry history"),TEXT("Unlock all finishes"),
-        TEXT("Grant pass"),TEXT("Advance pass"),TEXT("Grant Club"),TEXT("Decline next payment"),
-        TEXT("Delay next payment"),TEXT("Approve pending"),TEXT("Cancel pending"),TEXT("Reset Pry profile")
-    };
-    static_assert(UE_ARRAY_COUNT(SCLabels)==Skin);
-
     FVector SpawnPointInFront(const APryorsCharacter& Runner, float Distance, float Lift = 0.f)
     {
         FVector Forward = Runner.GetActorForwardVector();
@@ -194,14 +183,11 @@ void FPryorsAdminMenu::RefreshCatalog()
         const FString Field = (PryorsTrade::Wear(Id) || Id == PryorsTrade::Syringe) ? FString(Rarities[Def.Rarity]) : Def.Detail;
         const FString Label = Field.IsEmpty() || Field == PryorsTrade::ItemName(Id) ? FString(KindLabel) :
             FString::Printf(TEXT("%s · %s"), KindLabel, *Field);
-        Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · %d cr"), *Label, PryorsTrade::Price[Id]),
+        Items.Add({PryorsTrade::ItemName(Id), FString::Printf(TEXT("%s · $%d"), *Label, PryorsTrade::Price[Id]),
             Id == PryorsTrade::Plate ? TEXT("/Game/Pryors/Equipment/ArmorPlate/SM_ArmorPlate.SM_ArmorPlate") : TEXT(""),
             Gear, TradeItem, Id});
     }
 
-    // Cash in the backpack: one amount per picture, up to a full stack. Index is the amount.
-    for (const int32 Amount : {5000, 10000, PryorsFieldGrid::CashStack})
-        Items.Add({FString::Printf(TEXT("Cash · %d cr"), Amount), TEXT("Banknotes"), {}, Gear, CashStack, Amount});
 
     // Ammunition: one box of each calibre, straight from the field inventory table.
     for (int32 Id = 0; Id < PryorsFieldGrid::AmmoCount; ++Id)
@@ -249,14 +235,8 @@ void FPryorsAdminMenu::RefreshCatalog()
         TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_KA47_5"),Weapons,SpecialFinish,PryorsGetaway::Design});
     Items.Add({TEXT("ZINGUT"),WeaponDesigns::Designs[PryorsZingut::Design].Name,
         TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_VX9_5"),Weapons,SpecialFinish,PryorsZingut::Design});
-    for (int32 Id=0;Id<Skin;++Id)
-        Items.Add({SCLabels[Id],TEXT("Simulated Pry only"),{},Economy,LocalEconomy,Id});
-    for (const auto& Product:PryorsSC::Products())
-    {
-        if (Product.Id>=PryorsSC::CosmeticCount) break;
-        const FString Icon=FString::Printf(TEXT("/Game/Pryors/Art/HUD/Inventory/Weapons/V3Adaptive/T_Weapon_%s_5"),WeaponDesigns::IdForName(Product.Weapon));
-        Items.Add({Product.Name,Product.Weapon,Icon,Economy,LocalEconomy,Skin+Product.Id});
-    }
+    for (const int32 Amount : MoneySteps)
+        Items.Add({TEXT("Money"),TEXT("Banknotes"),{},Economy,CashStack,Amount});
     PryorsHeistAdmin::Append(Items);
     Root.Reset();
 }
@@ -304,7 +284,6 @@ void FPryorsAdminMenu::SetOpen(APryorsPlayerController& PC, bool bEnable)
     }
     if (bEnable && !Root) BuildTree(PC);
     bOpen = bEnable;
-    ConfirmResetUntil = 0;
     Sure.Reset();
     Status.Reset();
     Query.Reset();
@@ -377,53 +356,6 @@ void FPryorsAdminMenu::Execute(APryorsPlayerController& PC, APryorsCharacter& Ru
         PryorsKoukiWorkshop::Open(PC,*Car);
         return;
     }
-    if (Entry.Kind==LocalEconomy)
-    {
-        if (!PC.IsLocalController() || PC.GetNetMode()!=NM_Standalone || !PC.AdminMode())
-        {
-            Status=TEXT("Private session only");
-            return;
-        }
-        using PryorsSC::EResult;
-        auto& Wallet=PryorsSC::Get();
-        EResult Result=EResult::Ok;
-        if (Entry.Index!=ResetProfile) ConfirmResetUntil=0;
-        switch (Entry.Index)
-        {
-        case Shop: case TopUp: case ShowHistory:
-            PryorsPremiumStore::Open(PC, Entry.Index==Shop ? 0 : Entry.Index==TopUp ? 6 : 5);
-            return;
-        case Grant: Result=Wallet.AddCredits(500); break;
-        case SetZero: Result=Wallet.SetBalance(0); break;
-        case Starter: Result=Wallet.SetBalance(850); break;
-        case SetTenK: Result=Wallet.SetBalance(10000); break;
-        case GrantAll: Result=Wallet.UnlockAll(); break;
-        case GrantPass: Result=Wallet.Unlock(PryorsSC::PassId); break;
-        case GrantClub: Result=Wallet.Unlock(PryorsSC::ClubId); break;
-        case LevelUp: Result=Wallet.AdvancePass(); break;
-        case DeclineNext: Wallet.SetNextPayment(EResult::Failed); break;
-        case DelayNext: Wallet.SetNextPayment(EResult::Pending); break;
-        case Complete: Result=Wallet.ResolvePending(true); break;
-        case Cancel: Result=Wallet.ResolvePending(false); break;
-        case ResetProfile:
-            if (ConfirmResetUntil<FPlatformTime::Seconds())
-            {
-                ConfirmResetUntil=FPlatformTime::Seconds()+4;
-                Status=TEXT("Repeat within 4 s to reset Pry and purchases");
-                return;
-            }
-            ConfirmResetUntil=0;
-            Result=Wallet.Reset();
-            break;
-        default:
-            const int32 Id=Entry.Index-Skin;
-            if (!Wallet.Owns(Id)) Result=Wallet.Unlock(Id);
-            if (Result==EResult::Ok) Result=Wallet.SetEquipped(Id,true);
-        }
-        Status=PryorsSC::ResultText(Result);
-        PryorsSfx::Menu(&PC,PryorsSfx::EMenu::Latch);
-        return;
-    }
     if (Entry.Kind==TestAction && (Entry.Index==3 || Entry.Index==4))
     {
         const auto* State=PC.GetWorld()->GetGameState<APryorsGameState>();
@@ -478,7 +410,6 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
 
     switch (Entry.Kind)
     {
-    case LocalEconomy: return;
     case WeaponDesign:
     {
         const int32 Design = Entry.Index & 0xff;
@@ -670,11 +601,14 @@ void FPryorsAdminMenu::Apply(APryorsPlayerController& PC, APryorsCharacter& Runn
     }
 
     case CashStack:
-        if (Entry.Index <= 0) return;
-        if (!PC.FieldReady()) Status = TEXT("Cash needs the backpack of the city or TestZone.");
-        else Status = PC.GrantFieldCash(Entry.Index) ? FString::Printf(TEXT("Added to the backpack: %d cr"), Entry.Index) :
-            FString(TEXT("Backpack full"));
+    {
+        if (!MakeArrayView(MoneySteps).Contains(Entry.Index)) return;
+        const int32 Added=PC.GiveBanknotes(Entry.Index);
+        Status=Added==-2 ? FString(TEXT("No money during a practice raid")) :
+            Added>0 ? FString::Printf(TEXT("Added to the backpack: $%d"),Added) :
+            FString(Added<0 ? TEXT("Could not save your money") : TEXT("Backpack full"));
         break;
+    }
 
     case AmmoStack:
         if (Entry.Index < 0 || Entry.Index >= PryorsFieldGrid::AmmoCount) return;
@@ -723,13 +657,9 @@ UTexture* FPryorsAdminMenu::Picture(const FEntry& Entry)
     {
     case WeaponDesign: return HotbarCutout(Entry.Index&255);
     case SpecialFinish: return HotbarCutout(Entry.Index<0 ? -1-Entry.Index : Entry.Index);
-    case LocalEconomy:
-        for (int32 I=0;Entry.Index>=Skin && I<WeaponDesigns::Count;++I)
-            if (Entry.Detail==WeaponDesigns::Designs[I].Name) return HotbarCutout(I);
-        return nullptr;
     case CalderaUtility: return GrenadePicture(Entry.Index);
     case AmmoStack: return AmmoPicture(Entry.Index);
-    case CashStack: return CashPicture(Entry.Index);
+    case CashStack: return CashPicture(Entry.Index ? Entry.Index : PryorsFieldGrid::CashStack);
     case PouchItem: return PouchPicture();
     case TestAction:
         return HasLootIcon(Entry.Index-PryorsHeistAdmin::Item) ? Load(*FieldIconPath(Entry.Index-PryorsHeistAdmin::Item)) : nullptr;

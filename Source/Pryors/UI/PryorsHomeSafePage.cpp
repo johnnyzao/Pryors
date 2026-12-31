@@ -244,7 +244,7 @@ void FPryorsHomePanel::DrawSafe(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
     if (OverPlace==INDEX_NONE || Left>0) return;
     FTip T;
     T.Name=OverPlace==Safe ? TEXT("Safe") : OverPlace==Pouch ? TEXT("Protected pouch") : TEXT("Money");
-    T.Figure=Thousands(Stacks(Base,OverPlace)[OverIndex])+TEXT(" cr");
+    T.Figure=TEXT("$")+Thousands(Stacks(Base,OverPlace)[OverIndex]);
     T.Notes={OverPlace==Safe ? TEXT("Raiders never take what is in the safe.") : OverPlace==Pouch ? TEXT("You take it to the city and keep it if you die.") : TEXT("Pays for the house. Raiders can take it.")};
     if (OverPlace==Pouch) T.Notes.Add(TEXT("Shops charge the money you carry."));
     T.Stop=Refusal(Base,OverPlace,Target(Base,OverPlace),bLoaded);
@@ -267,6 +267,26 @@ bool FPryorsHomeMoneyTest::RunTest(const FString&)
         TestTrue(TEXT("Older profile"),Kept.Decode(Old) && Kept.Encode()==Old && !Kept.House && !Kept.Safe && !Kept.Pouch);
     }
     FBase Base;
+    // Both releases must round-trip the same pre-choice residence, with or without the notes suffix.
+    for (const TCHAR* Record : {TEXT("31000,0,0,0,0,0,0,0,0,0,0,4,70000,5000"),
+        TEXT("31000,0,0,0,0,0,0,0,0,0,0,4,70000,5000,N125000:1")})
+    {
+        FBase Prior;
+        TestTrue(TEXT("Shared residence save format"),Prior.Decode(Record) && Prior.Encode()==Record &&
+            Prior.House==4 && Prior.Safe==70000 && Prior.Pouch==5000 && Prior.Credits==31000);
+    }
+    FBase Mixed;
+    Mixed.Credits=25000;
+    Mixed.PackNotes=75000;
+    Mixed.Pouch=25000;
+    Mixed.Safe=33000;
+    Mixed.LegacyRemainder=0;
+    TestTrue(TEXT("Carried stacks round trip"),Base.Decode(Mixed.Encode()) && Base.Encode()==Mixed.Encode());
+    TestTrue(TEXT("Pack before pouch"),Base.PayNotes(80000) && !Base.PackNotes && Base.Pouch==20000 && Base.Credits==25000);
+    TestTrue(TEXT("Safe excluded"),!Base.PayNotes(45001) && Base.Safe==33000 && Base.AvailableNotes()==45000);
+    TestTrue(TEXT("Mixed plot payment"),Apply(Mixed,EMove::Buy,0) && !Mixed.PackNotes && !Mixed.Pouch &&
+        Mixed.Credits==5000 && Mixed.Safe==33000);
+    Base={};
     Base.Credits=119999;
     TestFalse(TEXT("Too little for the plot"),Apply(Base,EMove::Buy,0));
     Base.Credits=1000000;

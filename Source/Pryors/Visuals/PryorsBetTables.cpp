@@ -450,7 +450,8 @@ bool FPryorsBetTables::Save(int64 Notes,int64 Chips)
     PryorsCity::FBase Account;
     if (PryorsOnline::On() || !Account.Load()) return false;
     const int64 Worth=Account.Chips+Chips;
-    int64 Kept=Account.Pouch+Notes;
+    if (Notes<0 && (Notes<-int64(Account.AvailableNotes()) || !Account.PayNotes(int32(-Notes)))) return false;
+    int64 Kept=Account.Pouch+FMath::Max<int64>(Notes,0);
     if (Worth<0 || Worth>PryorsTrade::Limit || Kept<0) return false;
     // The change of a blackjack goes home when the pouch is full.
     if (const int64 Rest=Kept-Account.PouchMost; Rest>0 && Notes>0)
@@ -462,7 +463,8 @@ bool FPryorsBetTables::Save(int64 Notes,int64 Chips)
     Account.Chips=int32(Worth);
     Account.Pouch=int32(Kept);
     if (!PryorsPlantation::WithVaultWrite([&]{ return Account.Save(); })) return false;
-    Pouch=Account.Pouch;
+    Pouch=Account.AvailableNotes();
+    InPouch=Account.Pouch;
     return true;
 }
 
@@ -489,7 +491,8 @@ bool FPryorsBetTables::Join(APryorsPlayerController& PC,int32 Table)
     Seat=Table;
     SeatedFor=0;
     ShowIn=0;
-    Pouch=Account.Pouch;
+    Pouch=Account.AvailableNotes();
+    InPouch=Account.Pouch;
     if (Held()!=Account.Chips) Have=Mix(Account.Chips);
     bExchange=Account.Chips==0;
     Tab=0;
@@ -980,7 +983,7 @@ void FPryorsBetTables::Touch(APryorsPlayerController& PC,int32 Id)
 void FPryorsBetTables::Exchange(int32 Value)
 {
     const int32 Worth=Worths[Value];
-    if (Tab ? Have[Value]<=0 || Pouch+Worth>PryorsCity::FBase::PouchMost : Pouch<Worth)
+    if (Tab ? Have[Value]<=0 || InPouch+Worth>PryorsCity::FBase::PouchMost : Pouch<Worth)
     {
         if (Tab && Have[Value]>0) Tell(TEXT("Pouch full"));
         return;
@@ -997,7 +1000,7 @@ void FPryorsBetTables::ExchangeAll()
     else for (int32 I=Values-1;I>=0;--I)
     {
         // Only what the pouch still holds. The rest stays in chips.
-        Moved[I]=FMath::Min<int64>(Have[I],(PryorsCity::FBase::PouchMost-Pouch-Sum)/Worths[I]);
+        Moved[I]=FMath::Min<int64>(Have[I],(PryorsCity::FBase::PouchMost-InPouch-Sum)/Worths[I]);
         Sum+=int64(Moved[I])*Worths[I];
     }
     if (!Sum) { if (Tab && Held()) Tell(TEXT("Pouch full")); return; }
@@ -1225,7 +1228,7 @@ void FPryorsBetTables::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     for (int32 I=0;I<Values;++I)
     {
         const float Y=T+134+I*62;
-        const bool bCan=Tab ? Have[I]>0 && Pouch+Worths[I]<=PryorsCity::FBase::PouchMost : Pouch>=Worths[I];
+        const bool bCan=Tab ? Have[I]>0 && InPouch+Worths[I]<=PryorsCity::FBase::PouchMost : Pouch>=Worths[I];
         const float Share=bCan ? 1.f : .32f;
         if (Zone(TouchRow+I,L+Pad,Y,Size-2*Pad,62) && bCan) B.Box(L+Pad,Y,Size-2*Pad,62,Dark.CopyWithNewOpacity(.08f));
         B.Box(L+Pad,Y,Size-2*Pad,2,Dark.CopyWithNewOpacity(.27f*Share));
@@ -1249,5 +1252,5 @@ void FPryorsBetTables::Draw(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerControl
     Mark(PryorsInk::EMark::Dab,L+Pad-6,T+457,Wide+12,104,Dark);
     Write(Every,L+Pad+Wide*.5f,T+492,25,PryorsInk::Bone,1,EFace::Name);
     Zone(TouchAll,L+Pad,T+470,Wide,46);
-    Write(PryorsText::Show(TEXT("Pouch"))+TEXT(" ")+Money(Pouch),L+Size-Pad,T+492,24,Dark,2,EFace::Label);
+    Write(PryorsText::Show(TEXT("Balance"))+TEXT(" ")+Money(Pouch),L+Size-Pad,T+492,24,Dark,2,EFace::Label);
 }

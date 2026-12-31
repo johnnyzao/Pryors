@@ -21,6 +21,7 @@ def prepare(dest, source, overlay, live_current=False):
         (dest / name).parent.mkdir(parents=True, exist_ok=True)
         (dest / name).write_text(data, encoding="utf-8")
 
+    write("PryorsNotes.h", read("Gameplay/PryorsNotes.h"))
     write("PryorsWeaponPrices.h",read("Gameplay/PryorsWeaponPrices.h"))
     # Only the visual labels depend on actors. Take design order from the game.
     equipment = "Gameplay/Equipment/Pryors"
@@ -43,6 +44,14 @@ def prepare(dest, source, overlay, live_current=False):
     write("PryorsTrade.h", '#pragma once\n#include "PryorsTradeRules.h"\n'
           'namespace PryorsTrade { inline const char* ItemName(int){return "";} }')
     write("PryorsFieldGrid.generated.h", "")
+    for header in ("PryorsPortoFinds.h", "PryorsTownLootRules.h"):
+        write(header, read("Gameplay/Modes/Simulation/" + header))
+    # Field sale rules need the price-list IDs but no actors or replicated desks.
+    for module, namespace, keys in (("Modes/PryorsArena", "PryorsArena", ("BuyerPriceList",)),
+                                    ("PryorsPortoSales", "PryorsPortoSales", ("Inventory", "CargoKind"))):
+        header = read("Gameplay/" + module + ".h")
+        ids = [re.search(r"constexpr (?:int32|uint8) " + key + r"=[^;]+;", header)[0] for key in keys]
+        write(namespace + ".h", "#pragma once\nnamespace " + namespace + " {" + " ".join(ids) + "}\n")
     # AdvanceDuty is the only city rule that does not require the actor types.
     city = read("Gameplay/PryorsCity.h")
     duty = re.search(r"constexpr int32 AdvanceDuty\(.*?\n    \}", city, re.S)
@@ -53,9 +62,9 @@ def prepare(dest, source, overlay, live_current=False):
         travel = read("Core/PryorsTravel.cpp")
         allowed = travel[travel.index("bool PryorsTravel::Allowed"):travel.index("bool PryorsTravel::Go")]
         house = travel[travel.index("PryorsTravel::EPlace PryorsTravel::Start"):]
-        write("LocalTravel.cpp", '#include "PryorsTravel.h"\n#include "PryorsProfile.h"\n' + allowed + house)
+        write("LocalTravel.cpp", '#include "PryorsTravel.h"\n#include "PryorsProfile.h"\n#include "PryorsNotes.h"\n' + allowed + house)
         if live_current:
-            for name in ("Gameplay/PryorsCity.h", "Gameplay/PryorsEvolution.h", "Gameplay/PryorsHomeStore.h",
+            for name in ("Gameplay/PryorsCity.h", "Gameplay/PryorsHouseRules.h", "Gameplay/PryorsEvolution.h", "Gameplay/PryorsHomeStore.h",
                          "Gameplay/PryorsHomeStore.cpp"):
                 write(Path(name).name, read(name))
         if (source / "Gameplay/Modes/Home/PryorsStorage.h").is_file():

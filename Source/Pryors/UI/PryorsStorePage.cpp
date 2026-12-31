@@ -6,7 +6,7 @@
 #include "PryorsSfx.h"
 #include "Kismet/GameplayStatics.h"
 
-// STORE in the main menu. The case is PryorsStoreCase; My base, the wardrobe and the administrator keep the flat Store.
+// STORE in the main menu. The case uses PryorsStoreCase. The flat Store remains a fallback when the room is unavailable.
 void APryorsGallery::OpenStore(int32 Finish,bool bAtOnce,int32 Tab)
 {
     if (!Basement || Basement->Missing()) { PryorsPremiumStore::Open(*this,Finish<0 ? 0 : 10+Finish); return; }

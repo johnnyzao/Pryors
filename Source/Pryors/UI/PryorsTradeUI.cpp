@@ -224,7 +224,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
     const FLinearColor Tints[]={PryorsPaper::RGB(0x67F835),PryorsPaper::RGB(0x67F835),PryorsPaper::RGB(0xE375FF),
         PryorsPaper::RGB(0xE375FF),PryorsPaper::RGB(0xFFB52E),PryorsPaper::RGB(0xFF5A4F)};
     Out.Title=Shop ? TEXT("Tide House") : TEXT("Your cargo");
-    Out.Corner=FString::Printf(TEXT("%d credits"),A.Credits);
+    Out.Corner=FString::Printf(TEXT("$%d"),User.Purse());
     Out.Empty=TEXT("No personal items.");
     Out.Row=User.ShopRow;
     if (Shop)
@@ -248,7 +248,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
             Card.Mark=TEXT("This visit only");
             int32 PriceNow=PryorsShops::Price(PryorsShops::EShop::Legal,Kind,Def.Rarity);
             if (const auto* Board=User.FindComponentByClass<UHeistMissions>()) PriceNow=Board->TradePrice(Kind,PriceNow);
-            Card.Price=FString::Printf(TEXT("%d cr"),PriceNow);
+            Card.Price=FString::Printf(TEXT("$%d"),PriceNow);
             Card.Body=FString::Printf(TEXT("%d × %d   ·   Stack limit %d   ·   Carrying %d"),Def.Width,Def.Height,
                 PryorsFieldGrid::StackLimit(Kind),PryorsFieldGrid::Units(User.SeizablePack(),Kind));
             continue;
@@ -263,7 +263,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
         if (Id>=Harbor && Id<=Riverside) Card.Body+=TEXT(". ")+PryorsText::Show(Walk(Id) ? TEXT("You can put it on while walking") : TEXT("Stop to put on the vest"));
         if (Id>=FirstStock) Card.Body+=TEXT(". ")+PryorsText::Show(FString::Printf(TEXT("%d slots per stack of %d   ·   Carrying %d"),Size[Id-FirstStock],Stack(Id),Amount(A.Carry,Id)));
         if (!Shop) Card.Price=FString::Printf(TEXT("× %d"),Amount(A.Carry,Id));
-        else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("%d cr"),Price[Id]);
+        else if (!A.Has(Id) && !Amount(A.Reserve,Id)) Card.Price=FString::Printf(TEXT("$%d"),Price[Id]);
         if (Shop) Card.Mark=Worn ? FString(TEXT("Equipped")) : A.Has(Id) ? FString(TEXT("Purchased")) : Amount(A.Reserve,Id) ?
             FString::Printf(TEXT("Reserve × %d"),Amount(A.Reserve,Id)) : FString();
     }
@@ -289,7 +289,7 @@ void PryorsTrade::Page(const APryorsPlayerController& User,PryorsStore::FPage& O
         Load.Own=A.Used();
         Load.Used=User.FieldReady() ? PryorsFieldGrid::Used(User.SeizablePack()) : Load.Own+G.Load();
         Load.Name=ItemName(A.Pack);
-        Load.Value=FString::Printf(TEXT("Dock sale   ·   %d cr"),G.Value());
+        Load.Value=FString::Printf(TEXT("Dock sale   ·   $%d"),G.Value());
         Load.Goods=FString::Printf(TEXT("Silk × %d     Watches × %d"),G.Cloth,G.Watches);
         Load.Note=PryorsText::Show(Shop ? TEXT("Your reserve stays in the shop. Changing backpacks keeps your cargo.") : TEXT("Only stolen goods can be dropped."))+
             TEXT("  ·  ")+PryorsText::Show(TEXT("Personal equipment is protected"));
@@ -325,6 +325,6 @@ void PryorsTrade::DrawMap(const PryorsHUDCanvas::FHUDText& B,const APryorsPlayer
         B.Label(FString::Printf(TEXT("%.0f m"),FVector::Dist(Position,At)/100),L+921,T+165+I*39,16,Ivory,67,true);
     }
     B.Note(TEXT("Green · Buy    Coral · Rob"),L+689,T+332,15,Muted,246);
-    B.Label(User.UsesNotes() ? FString::Printf(TEXT("With you   %d cr"),User.Purse()) : FString::Printf(TEXT("Balance   %d cr"),User.Purse()),L+689,T+382,18,Ivory,235);
-    B.Label(FString::Printf(TEXT("To sell   %d cr"),User.Goods().Value()),L+689,T+416,18,Yellow,235);
+    B.Label(User.UsesNotes() ? FString::Printf(TEXT("With you   $%d"),User.Purse()) : FString::Printf(TEXT("Balance   $%d"),User.Purse()),L+689,T+382,18,Ivory,235);
+    B.Label(FString::Printf(TEXT("To sell   $%d"),User.Goods().Value()),L+689,T+416,18,Yellow,235);
 }

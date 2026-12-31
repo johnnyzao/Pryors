@@ -10,12 +10,10 @@
 #include "PryorsHeistAdmin.h"
 #include "PryorsKeys.h"
 #include "PryorsMaps.h"
-#include "PryorsPremiumStore.h"
 #include "PryorsSfx.h"
 #include "PryorsText.h"
 #include "PryorsTrade.h"
 #include "PryorsWeaponDesigns.h"
-#include "../Commerce/PryorsLocalCommerce.h"
 #include "Engine/World.h"
 
 // The lists of the administrator menu and the keys that walk through them.
@@ -24,7 +22,6 @@ namespace
     using FMenu=FPryorsAdminMenu;
     using FNode=FMenu::FNode;
     using FRow=FMenu::FRow;
-    using namespace PryorsAdminEconomy;
 
     // Accents do not matter when searching.
     FString Plain(const FString& Source)
@@ -234,11 +231,6 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
         Rounds->Entries=Pick.All([](const FEntry& E) { return E.Kind==AmmoStack; });
         for (const auto& Entry : Rounds->Entries) Rounds->Values.Add(Entry.Name);
         if (!Rounds->Entries.IsEmpty()) Gears->Kids.Add(Rounds);
-        FRow Notes=Make(TEXT("Cash"),TEXT("Banknotes"),TEXT("Add"));
-        Notes->Label=TEXT("Amount");
-        Notes->Entries=Pick.All([](const FEntry& E) { return E.Kind==CashStack; });
-        for (const auto& Entry : Notes->Entries) Notes->Values.Add(Grouped(Entry.Index));
-        if (!Notes->Entries.IsEmpty()) Gears->Kids.Add(Notes);
     }
     Root->Kids.Add(Gears);
 
@@ -344,26 +336,16 @@ void FPryorsAdminMenu::BuildTree(const APryorsPlayerController& PC)
         if (const auto* Entry=Pick.One(TestAction,Each.Key)) Practice->Kids.Add(Single(*Entry,Each.Value));
     Root->Kids.Add(Practice);
 
-    FRow Money=List(TEXT("Economy"),TEXT("Simulated Pry only"));
+    FRow Money=List(TEXT("Economy"),TEXT("Banknotes"));
+    FRow Notes=Make(TEXT("Money"),TEXT("Banknotes"),TEXT("Add"));
+    Notes->Label=TEXT("Amount");
+    for (const auto& Entry : Pick.All([](const FEntry& E) { return E.Kind==CashStack; }))
     {
-        const TCHAR* Detail=TEXT("Simulated Pry only");
-        Add(*Money,Pick.Values(TEXT("Store##shop"),Detail,TEXT("Open##verb"),TEXT("Page"),LocalEconomy,{{TEXT("Shop"),Shop},{TEXT("Top up"),TopUp},{TEXT("History"),ShowHistory}}));
-        Add(*Money,Pick.Values(TEXT("Balance"),Detail,TEXT("Set"),TEXT("Pry"),LocalEconomy,{{TEXT("Add 500"),Grant},{TEXT("0"),SetZero},{TEXT("850"),Starter},{TEXT("10 000"),SetTenK}}));
-        Add(*Money,Pick.Values(TEXT("Unlock"),Detail,TEXT("Unlock"),TEXT("What"),LocalEconomy,{{TEXT("All finishes"),GrantAll},{TEXT("Pass"),GrantPass},{TEXT("Club"),GrantClub}}));
-        if (const auto* Entry=Pick.One(LocalEconomy,LevelUp)) Money->Kids.Add(Single(*Entry,TEXT("Advance")));
-        Add(*Money,Pick.Values(TEXT("Next payment"),Detail,TEXT("Set"),TEXT("Result"),LocalEconomy,{{TEXT("Decline"),DeclineNext},{TEXT("Delay"),DelayNext}}));
-        Add(*Money,Pick.Values(TEXT("Pending payment"),Detail,TEXT("Run"),TEXT("Order"),LocalEconomy,{{TEXT("Approve"),Complete},{TEXT("Cancel"),Cancel}}));
-        FRow Finishes=List(TEXT("Finishes"),TEXT("Unlocks the finish and wears it"));
-        for (const auto& Entry : Pick.All([](const FEntry& E) { return E.Kind==LocalEconomy && E.Index>=Skin; }))
-            Finishes->Kids.Add(Single(Entry,TEXT("Wear")));
-        Money->Kids.Add(Finishes);
-        if (const auto* Entry=Pick.One(LocalEconomy,ResetProfile))
-        {
-            FRow Out=Single(*Entry,TEXT("Reset"));
-            Out->bDanger=true;
-            Money->Kids.Add(Out);
-        }
+        Notes->Entries.Add(Entry);
+        Notes->Values.Add(!Entry.Index ? FString(TEXT("Fill the backpack")) : Grouped(Entry.Index));
     }
+    Notes->Value=1;
+    Money->Kids.Add(Notes);
     Root->Kids.Add(Money);
 
     // A new entry shows up in its section even before somebody gives it a place above.
@@ -622,8 +604,6 @@ void FPryorsAdminMenu::Use(APryorsPlayerController& PC)
     default:
         if (const FEntry* Entry=Now->Entry())
         {
-            // The catalogue keeps its own second press for the reset.
-            if (Now->bDanger) ConfirmResetUntil=FPlatformTime::Seconds()+4;
             Execute(PC,*Runner,FEntry(*Entry));
         }
     }

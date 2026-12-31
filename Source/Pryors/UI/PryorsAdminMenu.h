@@ -10,16 +10,6 @@ class APryorsPlayerController;
 class UCanvas;
 class UTexture;
 
-// Actions of the simulated economy. From Skin on, the index of a finish.
-namespace PryorsAdminEconomy
-{
-    enum EAction : int32
-    {
-        Shop, TopUp, Grant, SetZero, Starter, SetTenK, ShowHistory, GrantAll,
-        GrantPass, LevelUp, GrantClub, DeclineNext, DelayNext, Complete, Cancel, ResetProfile, Skin
-    };
-}
-
 // The administrator menu, direction Ink, chosen by the player on 29 December 2026. The world stays live behind it.
 // PryorsAdminMenu.cpp holds the catalogue and what each row does on the authority, PryorsAdminTree.cpp the order of the
 // lists and the keys, PryorsAdminEditor.cpp the objects in the world and PryorsAdminPanel.cpp the drawing.
@@ -38,7 +28,6 @@ struct FPryorsAdminMenu
         AmmoStack,
         PouchItem,
         TestAction,
-        LocalEconomy, // Beyond the accepted ServerAdminItem range.
         SpecialFinish,
         Helicopter
     };
@@ -83,7 +72,7 @@ struct FPryorsAdminMenu
 
     bool bOpen = false;
     FString Status;
-    double ConfirmResetUntil = 0;
+    inline static constexpr int32 MoneySteps[] = {10000,25000,100000,250000,500000,0};
     TArray<FEntry> Items;
     TArray<TWeakObjectPtr<AActor>> Spawned;
     // Items a client spawned through the server, as the server reports them.

@@ -29,9 +29,9 @@ namespace PryorsGateBox
     // At the computer of the house for now, so it can be tried. They arrive in the storage. Everything or nothing.
     inline bool Buy(FBase& Base,bool bAlarm,int32 Many)
     {
-        if (!Base.House || Many<1 || Base.Credits<Many*Price(bAlarm)) return false;
+        if (!Base.House || Many<1 || Base.AvailableNotes()<Many*Price(bAlarm)) return false;
         FBase Next=Base;
-        Next.Credits-=Many*Price(bAlarm);
+        Next.PayNotes(Many*Price(bAlarm));
         for (int32 Left=Many;Left>0;)
         {
             FPryorsFieldItem Item;

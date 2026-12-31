@@ -771,7 +771,7 @@ void FPryorsBlockShop::Page(const APryorsPlayerController& PC,PryorsStore::FPage
         Card.Photo=PryorsStudio::Weapon(Id);
         Card.Name=ItemName(Id);
         Card.Detail=FString(TEXT("Weapon   /   "))+WeaponDesigns::Designs[Id].Finish;
-        if (Buying) Card.Price=FString::Printf(TEXT("%d cr"),Prices[Id]);
+        if (Buying) Card.Price=FString::Printf(TEXT("$%d"),Prices[Id]);
         if (Slot!=INDEX_NONE && Id==Selected) Card.Mark=TEXT("In use");
         if (Slot!=INDEX_NONE && !bLab) Card.Corner=Digit(Slot);
     }

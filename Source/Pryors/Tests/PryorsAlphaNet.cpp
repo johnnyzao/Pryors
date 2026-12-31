@@ -850,6 +850,11 @@ void FPryorsAlphaNet::Host(UWorld& World)
             UE_LOG(LogTemp,Display,TEXT("ALPHA_NET entries loading=%.1f"),Controlled-Arrived);
         }
         if (Rival->Clock()<Controlled+PryorsAlpha::EntryProtection+1.) return;
+        if (FParse::Param(FCommandLine::Get(),TEXT("AdminMoneyRoom")))
+        {
+            if (Remote->PocketCash()!=25000 || PC->PocketCash()!=0) { Finish(TEXT("room cash isolation")); return; }
+            UE_LOG(LogTemp,Display,TEXT("ALPHA_NET cash guest=25000 host=0"));
+        }
         if (const FString Error=Duel(); !Error.IsEmpty()) { Finish(Error); return; }
         Hit(*Rival,*Own);
         if (Own->Armor>=100) { Finish(TEXT("guest cannot hurt the host")); return; }
@@ -970,6 +975,16 @@ void FPryorsAlphaNet::Guest(APryorsPlayerController& PC,APryorsCharacter& Runner
             {
                 if (!PC.AdminMode()) { Finish(TEXT("guest without admin")); return; }
                 Asked=FPlatformTime::Seconds();
+                if (FParse::Param(FCommandLine::Get(),TEXT("AdminMoneyRoom")) &&
+                    FPaths::IsUnderDirectory(FPaths::ConvertRelativePathToFull(FPaths::ProjectSavedDir()),
+                        FPaths::ConvertRelativePathToFull(FPaths::ProjectDir()/TEXT("output"))))
+                {
+                    auto& Menu=PC.AdminMenu();
+                    Menu.SetOpen(PC,true);
+                    if (!Menu.Find(FPryorsAdminMenu::CashStack,25000)) { Finish(TEXT("missing money")); return; }
+                    Menu.Input(PC,EKeys::Enter,IE_Pressed);
+                    Menu.SetOpen(PC,false);
+                }
                 PC.ServerTestZoneCar(Model);
                 PC.ServerAdminItem(FPryorsAdminMenu::AssetMesh,0,TEXT("/Game/Pryors/Equipment/SM_Jack.SM_Jack"),TEXT("Repair kit"),false);
                 if (!PC.ToggleAdminFlight(Runner)) { Finish(TEXT("flight did not start")); return; }

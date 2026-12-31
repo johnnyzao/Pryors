@@ -1,4 +1,5 @@
 ﻿#include "PryorsPremiumStore.h"
+#include "PryorsStoreCase.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsConnection.h"
 
@@ -179,7 +180,7 @@ void UPryorsPremiumStore::Activate(EAction Action, int32 Index)
         bStandalone = false;
         Order = Action == EAction::Gift ? EOrder::Gift : Action == EAction::Refund ? EOrder::Refund : EOrder::Buy;
         bGiftPacks = Order == EOrder::Gift;
-        ChangeDialog((bGiftPacks ? Wallet.Balance(EOrigin::Paid) < Products()[Item].PriceSC :
+        ChangeDialog((bGiftPacks ? Wallet.GiftBalance() < Products()[Item].PriceSC :
             Order == EOrder::Buy && Wallet.Shortfall(Item) > 0) ? EDialog::Packs : EDialog::Confirm);
         break;
     case EAction::Favorite: Result = Wallet.ToggleFavorite(Item); break;
@@ -509,12 +510,12 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         const int32 N = Targets.Add(FTarget{X,Y,W,H,Action,Index});
         return bKeyboard ? N == FocusIndex : PryorsPaper::In(Pointer,X,Y,W,H);
     };
-    const auto Button = [&](float X,float Y,float W,float H,const FString& Name,EAction Action,int32 Index = 0,bool bPrimary = false)
+    const auto Button = [&](float X,float Y,float W,float H,const FString& Name,EAction Action,int32 Index = 0,bool bPrimary = false,float Inset = 0)
     {
         const bool bHot = Target(X,Y,W,H,Action,Index);
         P.Box(X,Y,W,H,bHot ? Ivory : bPrimary ? Gold : LineColor);
         P.Box(X+1,Y+1,W-2,H-2,bPrimary ? (bHot ? Gold : RGB(0xDCDCDC)) : bHot ? RGB(0x263F5F) : PanelColor);
-        P.Label(X+W*.5f,Y+H*.5f,18,Show(Name).ToUpper(),bPrimary ? Deep : bHot ? Gold : Ivory,W-16,true);
+        P.Label(X+(W+Inset)*.5f,Y+H*.5f,18,Show(Name).ToUpper(),bPrimary ? Deep : bHot ? Gold : Ivory,W-16-Inset,true);
     };
     const auto Card = [&](int32 Id,float X,float Y,float W,float H)
     {
@@ -554,7 +555,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         }
         P.Label(X+60,32,17,Show(Tabs[I]).ToUpper(),bHot || Page==I ? Gold : Fog,110,true);
     }
-    Button(1030,11,200,42,Credits(Wallet.Balance())+TEXT("    +"),EAction::Page,6);
+    Button(1030,11,200,42,PryorsStoreCase::Price(Wallet.Balance())+TEXT("    +"),EAction::Page,6,false,30);
     P.Brass({1052,32},11);
     P.Box(0,674,1280,46,Deep);
     P.Note(50,697,15,TEXT("Simulation only. No charges."),Gold,345);
@@ -788,11 +789,11 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
     if (bPacks)
     {
         P.Title(242,164,32,Show(TEXT("Add Pry")).ToUpper(),Ivory,372);
-        const int32 Gap = bStandalone ? 0 : bGiftPacks ? FMath::Max(0,Product.PriceSC-Wallet.Balance(EOrigin::Paid)) : Wallet.Shortfall(Item);
+        const int32 Gap = bStandalone ? 0 : bGiftPacks ? FMath::Max(0,Product.PriceSC-Wallet.GiftBalance()) : Wallet.Shortfall(Item);
         if (Gap)
         {
             P.Label(630,165,21,Show(Product.Name)+TEXT("    /    ")+Show(TEXT("Missing"))+TEXT("  ")+Credits(Gap),Ivory,402);
-            if (bGiftPacks) P.Note(242,215,16,TEXT("Gifts use purchased Pry only. Up to 5 per day."),Fog,760);
+            if (bGiftPacks) P.Note(242,215,16,TEXT("Up to 5 gifts per day."),Fog,760);
             else
             {
                 Button(242,194,340,46,Show(TEXT("Exact"))+TEXT("   ")+Credits(Gap)+TEXT("    /    ")+Euros(Gap),EAction::Exact,0,true);
@@ -845,7 +846,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         FString Detail;
         if (bLoading) Detail=TEXT("Top-up only. Confirm the item separately.");
         else if (Order == EOrder::Gift)
-            Detail=Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Gifts use purchased Pry only. Up to 5 per day."));
+            Detail=Show(TEXT("Test recipient"))+TEXT("   /   ")+Show(TEXT("Up to 5 gifts per day."));
         else if (Order == EOrder::Refund) Detail=TEXT("Within 7 days. Up to 3 per year.");
         else if (Item == ClubId) Detail=TEXT("Monthly · 1000 Pry and cosmetics.");
         else if (Item == FounderId) Detail=TEXT("One-time pack · 1500 Pry.");
@@ -853,7 +854,7 @@ int32 UPryorsPremiumStore::NativePaint(const FPaintArgs& Args, const FGeometry& 
         else Detail=TEXT("Cosmetic only. Weapon stats stay the same.");
         P.Note(640,361,18,Detail,Fog,780,true);
         P.Label(640,385,21,Show(TEXT("Balance"))+TEXT("   ")+
-            Credits(Wallet.Balance())+TEXT("    >    ")+Credits(Wallet.Balance()+Delta),Ivory,768,true);
+            Credits(Wallet.Balance())+TEXT("    >    ")+Credits(FMath::Min(MaxBalance,Wallet.Balance()+Delta)),Ivory,768,true);
         P.Note(640,408,16,TEXT("Simulation only. No charges."),Gold,640,true);
         TideAction(Modal,TEXT("Back"),false,EAction::Back);
         TideAction(Modal,Show(TEXT("Hold to confirm"))+TEXT("  /  1 s"),true,EAction::Confirm);

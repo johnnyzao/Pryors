@@ -6,11 +6,11 @@
 
 ## Tide · development version
 
-Proposal 1 was chosen. Open the store from the menu or with F6. In the local base, K → Economy gives access to the test operations. A new profile receives 850 SC. To test the complete flow, choose Solstice for 1 200 SC, top up the missing 350 SC, confirm the purchase separately and equip the finish. The top-up alone does not deliver the skin. The Bahia money stays intact.
+Open the Store from the menu. The local Development wallet starts every process at 10 000 000 Pry. Buying Solstice costs 1 200 and leaves 9 998 800. The next launch restores the balance without a receipt. Existing purchases, favourites, equipment and history stay in the profile. On opening a local alpha wallet, any old simulated purchase, gift or top-up still pending is cancelled once without a charge, grant or receipt. With the alpha rule disabled, pending orders still await resolution. The session allowance is never serialized. Set AlphaStoreBalance to false in PryorsLocalCommerce.cpp before switching off this simulation.
 
-The [local](../../Source/Pryors/Commerce/PryorsLocalCommerce.cpp) provider stores the data in `Saved/CommerceSimulation`. The reset in K requires repeating the action within four seconds. The [sets](../../Source/Pryors/Commerce/PryorsSCOutfits.cpp) are kept separate by profession. The [viewer](../../Source/Pryors/UI/PryorsSCView.cpp) applies colour to the material of the existing model. The trial option uses the private TestZone and Esc returns to the store.
+The [local](../../Source/Pryors/Commerce/PryorsLocalCommerce.cpp) provider stores the data in `Saved/CommerceSimulation`. The [sets](../../Source/Pryors/Commerce/PryorsSCOutfits.cpp) are kept separate by profession. The [viewer](../../Source/Pryors/UI/PryorsSCView.cpp) applies colour to the material of the existing model. The trial option uses the private TestZone and Esc returns to the store.
 
-**Current coverage.** Six weapon finishes, SC packs, history, favourites, sets and simulations of the pass, Club, founder and a gift to a test recipient. No charges or real renewal. Ownership is local. There is no account recovery after reinstallation, synchronisation with other players or visual transfer in looting. The other 22 items of the pilot catalogue, the art production of the rewards and the network and performance validation are missing. The phases below still describe the complete goal.
+**Current coverage.** Six weapon finishes, Pry packs, history, favourites, sets and simulations of the pass, Club, founder and a gift to a test recipient. No charges or real renewal. Ownership is local. There is no account recovery after reinstallation, synchronisation with other players or visual transfer in looting. The other 22 items of the pilot catalogue, the art production of the rewards and the network and performance validation are missing. The phases below still describe the complete goal.
 
 **Reproducing in the root** with the Development module up to date and isolated profiles in `output/commerce-*`.
 
@@ -41,9 +41,9 @@ The following paths are relative to `Source/Pryors/`. They are proposed names fo
 | Commerce/PryorsCatalog, PryorsEntitlements | Offers and entitlements |
 | Commerce/PryorsCommerceSave | Isolated and versioned test profile |
 
-Integrate the Economy section in [PryorsAdminMenu.cpp](../../Source/Pryors/UI/PryorsAdminMenu.cpp) and [its header](../../Source/Pryors/UI/PryorsAdminMenu.h). Allow adding, setting and clearing test SC, unlocking one cosmetic or all of them, simulating pass and Club, purchase, refund, failure and pending state, viewing transactions and resetting the test account. The reset does not touch the game inventory. Review [module dependencies](../../Source/Pryors/Pryors.Build.cs) only if necessary.
+Keep the Store outside K. Use the isolated commerce fixtures for adjustments, payment outcomes, pass progression and resets. The six finishes cost 4 400 Pry in total. Gifts to the test recipient can use the simulated balance, with a limit of five per day. The bundle still requires verified tester status and availability.
 
-**Exit.** Granting 10 000 SC and spending 800 leaves 9 200. Repeating the order keeps the balance. Insufficient balance, failure and duplicates do not change ownership. Restarting keeps the test state. Resetting only deletes the selected simulated profile. Check the deadlines, the refund limit and the origin of the lots.
+**Exit.** Check ordinary purchases and gifts, duplicate refusal, pending payments and refunds at the ceiling. Test the original low-balance cases in an isolated wallet with the alpha allowance disabled.
 
 ## 2 · Playable store and pilot content
 
@@ -51,7 +51,7 @@ Integrate the Economy section in [PryorsAdminMenu.cpp](../../Source/Pryors/UI/Pr
 2. **Inspection and trial.** Reuse [Studio](../../Source/Pryors/UI/PryorsStudio.h) and [Wardrobe](../../Source/Pryors/UI/PryorsGalleryUI.cpp). Create Commerce/PryorsTrial for the private TestZone session. Keep selection, position and filters on return.
 3. **Collection.** UI/PryorsCollection, Commerce/PryorsCosmetics and PryorsLoadouts apply preferences, profiles, favourites, equipment and loot rules. No local selection can grant an entitlement.
 4. **Simulated benefits.** UI/PryorsSeasonPass, UI/PryorsClub and Commerce/PryorsRewards. Include ten trial levels, membership, founders, gifts between test profiles and history.
-5. **Languages and registration.** Add the translations in [PryorsPortuguese.inl](../../Source/Pryors/Core/PryorsPortuguese.inl). Check in K all the applicable new items, including spawning and equipping. Store the originals in Assets by family and distinguish temporary content from approved content.
+5. **Languages and registration.** Add the translations in [PryorsPortuguese.inl](../../Source/Pryors/Core/PryorsPortuguese.inl). Check store cosmetics in the Store and Collection. Store the originals in Assets by family and distinguish temporary content from approved content.
 
 | Pilot catalogue | Quantity |
 |---|---:|

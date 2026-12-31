@@ -44,10 +44,10 @@ for line in lines:
 if run.returncode or any(t in line for line in lines for t in ('SC_PROBE FAIL', 'Fatal error:', 'Ensure condition failed', 'LogAutomationController: Error','Result={Fail}')):
     sys.exit('Failed, inspect ' + str(log))
 if args.render:
-    expected = ['menu','store','packs','confirm','receipt','inspect','collection','admin','trial']
+    expected = ['menu','case','store','confirm','receipt','inspect','collection','admin','trial']
     if not any('SC_TRIAL id=1 ' in line for line in lines):
         sys.exit('Missing weapon trial')
-    if not any('SC_PROBE DONE balance=500' in l for l in lines) or not all((out/(x+'.png')).exists() for x in expected):
+    if not any('SC_PROBE DONE balance=9998800' in l for l in lines) or not all((out/(x+'.png')).exists() for x in expected):
         sys.exit('Incomplete SC probe')
 else:
     for case in ('Flow', 'Persistence', 'Outfits', 'PryorsBundle'):

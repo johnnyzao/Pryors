@@ -306,7 +306,7 @@ void APryorsPlayerController::ShowStatement(const PryorsCity::FBase& Next,int32 
     if (Job==PryorsCity::Thief && GetNetMode()!=NM_ListenServer)
     {
         GetGameInstance()->GetSubsystem<UPryorsConnection>()->LastSale=
-            FString::Printf(TEXT("Dock sale   +%d credits   ·   Balance updated"),Value);
+            FString::Printf(TEXT("Dock sale   +$%d   ·   Balance updated"),Value);
         UGameplayStatics::OpenLevel(this,TEXT("/Game/Pryors/Maps/Menu"),true,TEXT("Base"));
         return;
     }
@@ -442,10 +442,18 @@ bool APryorsPlayerController::LeavePorto(APryorsCharacter& Runner)
     using namespace PryorsFieldGrid;
     auto Next=Wallet;
     const bool Driver=Car->Driver==&Runner;
-    const auto Store=[&Next](const auto& Items)
+    const auto Store=[&Next,Notes=UsesNotes()](const auto& Items)
     {
         for (const auto& Item:Items)
-            if (!Item.bPersonal && IsValuable(Item.Kind) && !PryorsHomeStore::StoreCargo(Next,Item)) return false;
+        {
+            if (Item.bPersonal || !IsValuable(Item.Kind)) continue;
+            if (Notes && Item.Kind==Cash)
+            {
+                if (Item.Count>PryorsTrade::MostPackCells*CashStack-Next.PackNotes) return false;
+                Next.PackNotes+=Item.Count;
+            }
+            else if (!PryorsHomeStore::StoreCargo(Next,Item)) return false;
+        }
         return true;
     };
     const auto AddGoods=[&Next](uint8 Kind,int32 Count)

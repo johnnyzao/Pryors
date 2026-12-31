@@ -4,7 +4,7 @@
 # Use -Executable with the packaged Pryors/Binaries/Win64/Pryors.exe to test the delivery itself.
 [CmdletBinding()]
 param([string]$EngineRoot=$env:UE_ROOT,[int]$Port=17994,[ValidateRange(0,200)][int]$LagMs=0,
-    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$SellerAudio,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
+    [ValidateSet('Development','DebugGame')][string]$Configuration='Development',[switch]$KeepShots,[switch]$Money,[ValidatePattern('^[a-zA-Z0-9_-]+$')][string]$OutputFolder,[switch]$TeamsOnly,[switch]$Cars,[switch]$Sales,[switch]$SellerAudio,[switch]$Cargo,[string]$Executable,[switch]$Mismatch,[string]$ExpectVersion)
 $ErrorActionPreference='Stop'
 $root=Split-Path -Parent $PSScriptRoot
 $project=Join-Path $root 'Pryors.uproject'
@@ -29,6 +29,7 @@ function Start-AlphaPeer([string]$role) {
     $options="-game -NoPryorsBooking -PryorsAlphaNet=$role -PryorsAlphaPort=$Port -PryorsAlphaShots=`"$dir`" -RenderOffscreen -ini:Engine:[SystemSettings]:r.Streaming.PoolSize=384 -windowed -ResX=1280 -ResY=720 -ExecCmds=`"t.MaxFPS 45`""
     $options+=' -NoSound -nosplash -nop4 -NoLiveCoding -unattended -NoSteam -NoAnalytics -NoCrashDialog -forcelogflush -multiprocess -NoAssetRegistryCacheWrite'
     $options+=' -ModelContextProtocolPort='+($Port+10+$jobs.Count)+' -UserDir="'+(Join-Path $dir $role)+'" -abslog="'+$log+'"'
+    if ($Money) { $options+=' -AdminMoneyRoom -PryorsBayProbe="'+(Join-Path $dir $role)+'"' }
     if ($role -eq 'host') { $options+=" -port=$Port" }
     if ($Mismatch -and $role -eq 'guest') { $options+=' -ini:Game:[/Script/EngineSettings.GeneralProjectSettings]:ProjectVersion=9.9.9' }
     if ($LagMs) { $options+=" -PktLag=$LagMs" }
@@ -66,7 +67,13 @@ try {
     try { $held=$mutex.WaitOne(900000) } catch [Threading.AbandonedMutexException] { $held=$true }
     if (!$held) { throw 'Unreal queue timeout' }
     if (Get-NetUDPEndpoint -LocalPort $Port -ErrorAction SilentlyContinue) { throw "Port $Port busy" }
-    $dir=(New-Item -ItemType Directory -Path (Join-Path $root ('output/alpha-net-'+[guid]::NewGuid().ToString('N')))).FullName
+    $outputRoot=Join-Path $root 'output'
+    if ($OutputFolder) { $outputRoot=Join-Path $outputRoot $OutputFolder }
+    $dir=(New-Item -ItemType Directory -Path (Join-Path $outputRoot ('alpha-net-'+[guid]::NewGuid().ToString('N')))).FullName
+    if ($Money) {
+        [IO.File]::WriteAllText((Join-Path $dir 'host.base'),'35000,0,0,0')
+        [IO.File]::WriteAllText((Join-Path $dir 'guest.base'),'12000,0,0,0')
+    }
     Start-AlphaIdentities
     Start-AlphaPeer host
     Wait-AlphaLine host "ALPHA_NET room port=$Port" 240
@@ -106,6 +113,14 @@ try {
             Write-Output $line
         }
     }
+    if ($Money) {
+        foreach ($role in 'guest','host') {
+            $expected=if ($role -eq 'guest') { '12000' } else { '35000' }
+            $actual=(Get-Content -Raw -LiteralPath (Join-Path $dir "$role.base")).Split(',')[0]
+            if ($actual -ne $expected) { throw "$role balance $actual expected $expected" }
+            Write-Output "PASS $role balance $actual"
+        }
+    }
     Write-Output "PASS TestZone room, requested lag $LagMs ms"
     $passed=$true
     if ($KeepShots) { Write-Output "SHOTS $dir" }
@@ -118,12 +133,13 @@ try {
 } finally {
     foreach ($p in $jobs.Values) { if (!$p.HasExited) { $p.Kill(); $p.WaitForExit() } }
     if ($identityService -and !$identityService.HasExited) { $identityService.Kill(); $identityService.WaitForExit() }
-    if ($dir -and (Split-Path -Parent $dir) -eq (Join-Path $root 'output') -and (Split-Path -Leaf $dir) -match '^alpha-net-[a-f0-9]{32}$') {
+    if ($dir -and (Split-Path -Parent $dir) -eq $outputRoot -and (Split-Path -Leaf $dir) -match '^alpha-net-[a-f0-9]{32}$') {
         foreach ($private in 'service','host/Saved/Pryors','guest/Saved/Pryors') {
             $path=Join-Path $dir $private
             if (Test-Path -LiteralPath $path) { Remove-Item -LiteralPath $path -Recurse -Force }
         }
-        if ($Sales -or $Cargo) { Write-Output "Sale evidence $dir" }
+        if ($Money) { Write-Output "Money evidence $dir" }
+        elseif ($Sales -or $Cargo) { Write-Output "Sale evidence $dir" }
         elseif ($KeepShots) { Get-ChildItem -LiteralPath $dir | Where-Object Extension -ne '.png' | Remove-Item -Recurse -Force }
         else { Remove-Item -LiteralPath $dir -Recurse -Force }
     }

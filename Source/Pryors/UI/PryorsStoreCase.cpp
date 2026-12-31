@@ -2,7 +2,6 @@
 #include "PryorsMenuPen.h"
 #include "PryorsKeyArt.h"
 #include "PryorsMenu.h"
-#include "PryorsProfile.h"
 #include "PryorsText.h"
 #include "../Commerce/PryorsLocalCommerce.h"
 
@@ -33,7 +32,7 @@ namespace
         for (int32 I=0;I<CosmeticCount;++I) if (Wallet().Owns(I)) Out.Add(I);
         return Out;
     }
-    int32 GiftShort(int32 Id) { return FMath::Max(0,Products()[Id].PriceSC-Wallet().Balance(EOrigin::Paid)); }
+    int32 GiftShort(int32 Id) { return FMath::Max(0,Products()[Id].PriceSC-Wallet().GiftBalance()); }
     const FOutfit* Chosen(const FCase& C)
     {
         const auto List=Looks().List(Role());
@@ -41,7 +40,7 @@ namespace
         return C.Row>=0 && C.Row<SetsShown && List.IsValidIndex(I) ? &List[I] : nullptr;
     }
     bool OnFinish(const FCase& C) { return C.At==EAt::Main && (C.Tab==TabFinishes || (C.Tab==TabCollection && !C.bSets)) && Item(C)>=0; }
-    // The smallest pack that covers what is missing. A gift counts only purchased credits.
+    // The smallest pack that covers what is missing.
     int32 BestPack(const FCase& C)
     {
         const int32 Missing=Need(C);
@@ -889,11 +888,9 @@ int32 Draw(const FCase& C,const FGeometry& G,FSlateWindowElementList& Out,int32 
     if (C.Back>.005f) Put({FVector2D(PryorsMenu::Edge,BackMid),Say(TEXT("Esc")),BackText(C)},C.Back);
     if (C.At!=EAt::Move && C.At!=EAt::Inspect && C.bOpen)
     {
-        const FString Have=Price(Wallet().Balance()),Sim=Say(TEXT("Simulation only. No charges."));
+        const FString Have=Price(Wallet().Balance()),Sim=Say(TEXT("Simulation"));
         const float Left=PryorsMenu::Right-Pen.Width(Have,24);
         Pen.Label(Left,30,24,Have,Bone,0,false,true);
-        const FString Money=TEXT("$ ")+Number(PryorsProfile::Local().Credits);
-        Pen.Label(Left-16-Pen.Width(Money,24),30,24,Money,Ivory,0,false,true);
         Pen.Label(PryorsMenu::Right-Pen.Width(Sim,14),54,14,Sim,Ivory.CopyWithNewOpacity(.85f),0,false,true);
     }
     for (const FHint& Hint : Hints(C)) Put(Hint,1);

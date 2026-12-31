@@ -180,6 +180,93 @@ bool FPryorsCommercePersistenceTest::RunTest(const FString& Parameters)
     const FString Root = FPaths::Combine(FPaths::ProjectDir(), TEXT("output"),
         TEXT("commerce-") + FGuid::NewGuid().ToString(EGuidFormats::Digits));
     const FString Path = FPaths::Combine(Root, TEXT("TestProfile"));
+    const FString AlphaPath = Path + TEXT("-alpha");
+    {
+        FCommerce Existing(AlphaPath);
+        TestTrue(TEXT("Prior account purchase"), Existing.Buy(2) == EResult::Ok);
+        Existing.SetEquipped(2,true);
+        Existing.ToggleFavorite(2);
+        FCommerce Reopened(AlphaPath,true);
+        TestTrue(TEXT("Prior purchases survive alpha"), Reopened.Balance()==MaxBalance &&
+            Reopened.Owns(2) && Reopened.Equipped(2) && Reopened.IsFavorite(2) && Reopened.History().Num()==1);
+        TestTrue(TEXT("Prior purchase refundable"), Reopened.Refund(2)==EResult::Ok && Reopened.Balance()==MaxBalance);
+    }
+    Files.Delete(*(AlphaPath + TEXT(".0")));
+    Files.Delete(*(AlphaPath + TEXT(".1")));
+    enum class EQueued { Purchase, TopUp, Gift };
+    for (EQueued Kind : {EQueued::Purchase, EQueued::TopUp, EQueued::Gift})
+    {
+        {
+            FCommerce Old(AlphaPath);
+            TestTrue(TEXT("Seed paid lot"), Old.LoadPack(1) == EResult::Ok);
+            TestTrue(TEXT("Seed purchase"), Old.Buy(2) == EResult::Ok);
+            Old.ToggleFavorite(2);
+            Old.SetNextPayment(EResult::Pending);
+            const EResult Queued = Kind == EQueued::Purchase ? Old.Buy(5) :
+                Kind == EQueued::TopUp ? Old.LoadPack(1) : Old.Gift(5);
+            TestTrue(TEXT("Simulated order queued"), Queued == EResult::Pending);
+        }
+        TestTrue(TEXT("Non-alpha keeps order"), FCommerce(AlphaPath).HasPending());
+        {
+            FCommerce First(AlphaPath, true);
+            TestTrue(TEXT("Cancelled without granting"), !First.HasPending() && !First.Owns(5) &&
+                !First.RecipientOwns(5) && First.Owns(2) && First.IsFavorite(2));
+            TestEqual(TEXT("No cancellation receipt"), First.History().Num(), 2);
+            const FCommerce Saved(AlphaPath);
+            TestTrue(TEXT("Cancellation persisted without charge or credit"), !Saved.HasPending() && Saved.Balance() == 850);
+            TestTrue(TEXT("Buy after cancellation"), First.Buy(0) == EResult::Ok);
+            TestEqual(TEXT("One debit"), First.Balance(), MaxBalance - Products()[0].PriceSC);
+        }
+        const FCommerce Second(AlphaPath, true);
+        TestTrue(TEXT("Clean second start"), !Second.HasPending() && Second.Owns(0) && Second.Owns(2) &&
+            Second.IsFavorite(2) && Second.Balance() == MaxBalance && Second.History().Num() == 3);
+        Files.Delete(*(AlphaPath + TEXT(".0")));
+        Files.Delete(*(AlphaPath + TEXT(".1")));
+    }
+    int32 Receipts = 0;
+    {
+        FCommerce Alpha(AlphaPath, true);
+        int32 Expected = MaxBalance;
+        TestEqual(TEXT("Fresh alpha balance"), Alpha.Balance(), Expected);
+        for (int32 Id = 0; Id < CosmeticCount; ++Id)
+        {
+            TestTrue(TEXT("Normal finish purchase"), Alpha.Buy(Id) == EResult::Ok);
+            Expected -= Products()[Id].PriceSC;
+            TestEqual(TEXT("Charged list price"), Alpha.Balance(), Expected);
+        }
+        Alpha.SetEquipped(0, true);
+        Alpha.ToggleFavorite(0);
+        for (int32 Id = 0; Id < 5; ++Id)
+        {
+            TestTrue(TEXT("Simulated gift"), Alpha.Gift(Id) == EResult::Ok);
+            Expected -= Products()[Id].PriceSC;
+            TestEqual(TEXT("Gift debit"), Alpha.Balance(), Expected);
+        }
+        TestTrue(TEXT("Daily gift cap"), Alpha.Gift(5) == EResult::Ineligible);
+        TestTrue(TEXT("Bundle still protected"), Alpha.Buy(PryorsBundleId) == EResult::Ineligible);
+        TestTrue(TEXT("Pass"), Alpha.Buy(PassId) == EResult::Ok);
+        TestTrue(TEXT("Club"), Alpha.Buy(ClubId) == EResult::Ok);
+        Alpha.SetNextPayment(EResult::Pending);
+        TestTrue(TEXT("Queued pack"), Alpha.LoadPack(1) == EResult::Pending);
+        Receipts = Alpha.History().Num();
+    }
+    for (int32 Start = 0; Start < 2; ++Start)
+    {
+        FCommerce Alpha(AlphaPath, true);
+        TestEqual(TEXT("Refilled on restart"), Alpha.Balance(), MaxBalance);
+        TestEqual(TEXT("No startup receipts"), Alpha.History().Num(), Receipts);
+        TestTrue(TEXT("Preserved collection"), Alpha.Owns(0) && Alpha.Equipped(0) && Alpha.IsFavorite(0) &&
+            Alpha.Owns(PassId) && Alpha.Owns(ClubId) && !Alpha.HasPending());
+        if (Start == 1)
+        {
+            TestTrue(TEXT("No approval after cancellation"), Alpha.ResolvePending(true) == EResult::Invalid);
+            TestTrue(TEXT("Refund at ceiling"), Alpha.Refund(1) == EResult::Ok);
+            TestTrue(TEXT("Refund removes ownership"), !Alpha.Owns(1));
+            TestEqual(TEXT("Still capped"), Alpha.Balance(), MaxBalance);
+        }
+    }
+    Files.Delete(*(AlphaPath + TEXT(".0")));
+    Files.Delete(*(AlphaPath + TEXT(".1")));
     {
         FCommerce Wallet(Path);
         Wallet.SetNextPayment(EResult::Pending);

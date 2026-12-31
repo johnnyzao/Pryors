@@ -39,8 +39,8 @@ namespace PryorsHouseRules
     {
         if (Move==EMove::Buy)
         {
-            if (Phase<0 || Phase>=Phases || Base.House!=Phase || Base.Credits<Cost[Phase]) return false;
-            Base.Credits-=Cost[Phase];
+            if (Phase<0 || Phase>=Phases || Base.House!=Phase || Base.AvailableNotes()<Cost[Phase]) return false;
+            Base.PayNotes(Cost[Phase]);
             Base.House=Phase==3 ? 5 : Phase+1;
             // The works change the walls and leave every door shut.
             Base.Doors=0;

@@ -1,5 +1,6 @@
 #include "PryorsTravel.h"
 #include "PryorsProfile.h"
+#include "PryorsNotes.h"
 
 bool PryorsTravel::Allowed(EPlace Place,FString* Reason)
 {
@@ -26,11 +27,11 @@ PryorsTravel::EPlace PryorsTravel::Start()
 bool PryorsTravel::BuyHouse()
 {
     auto& Profile=PryorsProfile::Local();
-    if (Profile.bHouse || Profile.bInBay || Profile.Credits<HousePrice) return false;
-    Profile.Credits-=HousePrice;
+    if (Profile.bHouse || Profile.bInBay) return false;
+    auto Before=Profile;
+    if (!PryorsNotes::Pay(HousePrice,Profile.Pack,Profile.Pouch,Profile.Credits)) return false;
     Profile.bHouse=true;
     if (PryorsProfile::Save()) return true;
-    Profile.bHouse=false;
-    Profile.Credits+=HousePrice;
+    Profile=MoveTemp(Before);
     return false;
 }

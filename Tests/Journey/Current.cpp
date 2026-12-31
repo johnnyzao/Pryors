@@ -8,6 +8,7 @@ struct FDateTime
     int ToUnixTimestamp() const { return 20000*86400; }
 };
 #include "PryorsEvolution.h"
+#include "PryorsHouseRules.h"
 #include "PryorsFpsRules.h"
 #include "PryorsWeaponDesigns.h"
 #include "PryorsRoles.h"
@@ -255,6 +256,12 @@ void NoSpacePurchase()
     Profile.bHouse=true;
     CHECK(Buy(Profile,Shop,{Offer.Kind,Offer.Rarity,1,1},true)==EResult::NotSold);
     CHECK(Profile.Credits==10000 && Profile.Stash.IsEmpty());
+    auto Mixed=Profile;
+    Mixed.Credits=500;
+    Mixed.Pack.Add(Make(801,Cash,0,800));
+    Mixed.Pouch.Add(Make(802,Cash,0,400));
+    CHECK(Buy(Mixed,Shop,Offer,true)==EResult::Ok);
+    CHECK(Units(Mixed.Pack,Cash)==0 && Units(Mixed.Pouch,Cash)==0 && Mixed.Credits==200);
     Profile.Credits=1499;
     CHECK(Buy(Profile,Shop,Offer,true)==EResult::NoCredits);
     CHECK(Profile.Credits==1499 && Profile.Stash.IsEmpty());
@@ -349,8 +356,37 @@ void RolesAndInventory()
     }
 }
 
+void Banknotes()
+{
+    using namespace PryorsHouseRules;
+    for (int Plot : RentalPlots)
+    {
+        FBase Base;
+        Base.Credits=25000;
+        Base.PackNotes=75000;
+        Base.Pouch=25000;
+        Base.Safe=50000;
+        CHECK(Base.HomeLimit()==150000 && !Base.PayNotes(125001));
+        CHECK(Rent(Base,Plot) && Base.RentalPlot==Plot && !Base.PackNotes && !Base.Pouch && Base.Credits==5000);
+        CHECK(!Rent(Base,Plot) && Base.Safe==50000);
+        for (int Phase=1;Phase<Phases;++Phase)
+        {
+            Base.PackNotes=Cost[Phase]-10000;
+            Base.Credits=15000;
+            CHECK(Apply(Base,EMove::Buy,Phase) && !Base.PackNotes && Base.Credits==5000 && Base.Safe==50000);
+        }
+        CHECK(Base.House==5 && PryorsEvolution::Buy(Base,0,0) && Base.Credits==500);
+    }
+    FBase Rich;
+    Rich.Credits=T::Limit;
+    Rich.PackNotes=T::MostPackCells*CashStack;
+    Rich.Pouch=FBase::PouchMost;
+    CHECK(Rich.AvailableNotes()==2001400000 && Rich.PayNotes(1400000) && Rich.Credits==T::Limit);
+}
+
 int main()
 {
+    Banknotes();
     ProfileAndTravel();
     RolesAndInventory();
     CurrentStorageAndRarity();

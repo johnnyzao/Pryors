@@ -2,6 +2,7 @@
 
 #include "CoreMinimal.h"
 #include "PryorsFieldGrid.h"
+#include "PryorsNotes.h"
 #include "PryorsTradeRules.h"
 
 #include "PryorsRoles.h"
@@ -77,6 +78,14 @@ namespace PryorsCity
         // Practice only. Credits are the notes kept at home, or in the basement of the menu without a house.
         // House: 0 nothing bought, 1 to 3 the phase, 4 the owner of the street, 5 the fourth upgrade. Safe and Pouch are notes too.
         int32 House=0, Safe=0, Pouch=0;
+        // Outside a city visit this is the durable copy of the physical stacks.
+        int32 PackNotes=0;
+        int32 LegacyRemainder=INDEX_NONE;
+        inline static uint64 NotesRevision=0;
+        // Even at the vault limit, the largest pack and pouch fit in int32.
+        static_assert(int64(PryorsTrade::Limit)+PryorsTrade::MostPackCells*PryorsFieldGrid::CashStack+100000<MAX_int32);
+        int32 AvailableNotes() const { return PryorsNotes::Total(PackNotes,Pouch,Credits); }
+        bool PayNotes(int32 Price) { return PryorsNotes::Pay(Price,PackNotes,Pouch,Credits); }
         // One-based private lease. Zero preserves existing purchases and the old save format.
         int32 RentalPlot=0;
         // What the chips of the betting tables in the yard are worth.

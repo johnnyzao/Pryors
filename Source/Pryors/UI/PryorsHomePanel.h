@@ -43,6 +43,11 @@ private:
     void DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     int32 RentalNumber=0;
     void TickHouse(APryorsPlayerController& PC);
+    void HousePointer(APryorsPlayerController& PC,FVector2D Point,bool bPressed,bool bDown,double Now);
+#if !UE_BUILD_SHIPPING
+    friend struct FPryorsSCProbe;
+    void ProbePurchase(APryorsPlayerController& PC,int32 Phase);
+#endif
     void DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;
     void TickSafe(APryorsPlayerController& PC);
     void DrawSafe(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerController& PC) const;

@@ -294,7 +294,7 @@ int32 UPryorsGalleryUI::PaintMenu(const APryorsGallery& Player,const FGeometry& 
         }
         Round(810,80,394,270,12,Dark,Gold.CopyWithNewOpacity(.35f),1.f);
         Text(838,103,12,TEXT("VAULT    /    ON THIS PC"),Gold,FName("Bold"));
-        Text(836,133,32,*FString::Printf(TEXT("%d credits"),Player.Home.Credits),White,FName("Bold"));
+        Text(836,133,32,*FString::Printf(TEXT("$%d"),Player.Home.Credits),White,FName("Bold"));
         Round(838,201,338,1,0,Color(168,189,208,.28f));
         const int32 Counts[]={Player.Home.Hauls,Player.Home.Arrests,Player.Home.Deliveries};
         const TCHAR* Titles[]={TEXT("Bags extracted"),TEXT("Arrests"),TEXT("Deliveries")};

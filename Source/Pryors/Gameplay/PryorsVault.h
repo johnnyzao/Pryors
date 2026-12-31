@@ -3,7 +3,7 @@
 // Local, single-writer journal. The profile format and the network payload stay unchanged.
 namespace PryorsVault
 {
-    constexpr int Reserve=-5, Delivered=-6, Quote=-7, Cancel=-8;
+    constexpr int Reserve=-5, Delivered=-6, Quote=-7, Cancel=-8, Withdraw=-10;
     enum class EKind { Payment, Picks, Offer, Conflict };
 
     template<class Text> struct TRecord
@@ -61,6 +61,14 @@ namespace PryorsVault
             Text Disk,Stamp;
             const bool Read=Files.Read(Disk,Stamp);
             Conflict=Read && (Disk!=Current || Stamp!=Revision);
+            // The city bag is provisional until this local replacement succeeds.
+            // A refused withdrawal must never be replayed as a payment on open.
+            if (Job==Withdraw)
+            {
+                if (!Read || Conflict || Claim || Offered || Pending || !Files.Replace(Next)) return Reject();
+                Current=Next;
+                return Files.Read(Disk,Revision) && Disk==Next ? true : Reject();
+            }
             if (Job==Cancel)
             {
                 if (!Read || Conflict || Claim) return Reject();

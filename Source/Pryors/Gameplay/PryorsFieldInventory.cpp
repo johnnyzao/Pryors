@@ -49,6 +49,12 @@ namespace
     using namespace PryorsFieldGrid;
     using PryorsInventory::EMode;
     using PryorsInventory::EZone;
+    bool BlockHomeCash(APryorsPlayerController& PC,bool External,bool Notes)
+    {
+        if (!External || !Notes || !PC.GetWorld()->GetAuthGameMode<APryorsHomeMode>()) return false;
+        PC.CityNotice(TEXT("Keep banknotes in your bag at My Base"),true);
+        return true;
+    }
     constexpr int32 MissionId=MAX_int32;
     // Everyone starts with the KA-47 and the PX9-S. Other weapons come from the shop, loot or the administrator.
     constexpr uint8 StartRifle=4, StartPistol=1;
@@ -622,6 +628,8 @@ bool APryorsPlayerController::BeginField(APryorsCharacter& Runner,bool bHardcore
     DeliverReservedPicks(Runner);
     RestockFieldAmmo();
     if (!OpenHomePack(bHardcore)) return false;
+    if (!bHardcore) TakeCityNotes();
+    if (APryorsGameState::Peaceful(GetWorld())) SyncLocalNotes(true);
     Runner.ReloadUntil=Runner.EquipUntil=0;
     FieldDefaultWeapon(Runner);
     SyncMagazines(Runner);
@@ -968,6 +976,7 @@ void APryorsPlayerController::FieldTick(APryorsCharacter& Runner)
     if (!bFieldReady) return;
     SyncFieldPack(Runner);
     SyncMagazines(Runner);
+    SyncLocalNotes();
     KeepPouch();
     if (FieldAuthorityMode && (Runner.Surrendered() || Runner.InCustody()))
     {
@@ -1601,7 +1610,7 @@ int32 APryorsPlayerController::MoveToFieldPouch(APryorsCharacter& Runner,TArray<
     const int32 Spaces=FieldPouchSpaces();
     const bool bInside=&Source==&FieldPouch;
     if (!Spaces) return 0;
-    if (!FitsPouch(Item.Kind) || (Item.Kind==Cash && !UsesNotes())) return 0;
+    if (!FitsPouch(Item.Kind) || (Item.Kind==Cash && !UsesNotes() && MirroredPack<0)) return 0;
     if (Cell<INDEX_NONE || Cell>=Spaces || (bInside && Cell==INDEX_NONE)) return 0;
     const auto* Current=Find(Source,Item.Id);
     if (!Current || !(*Current==Item) || Item.Count<1 || Item.Count>StackLimit(Item.Kind) ||
@@ -1676,6 +1685,7 @@ void APryorsPlayerController::ClearFieldLoot(APryorsCharacter* Runner,bool bDrop
         Wallet.Carry=0;
         FieldPack.RemoveAll([](const FPryorsFieldItem& Item){ return Item.Kind!=Case; });
         if (bDrop) Wallet.Vest=0;
+        SyncLocalNotes();
         if (bPrivateStandalone)
         {
             if (!Wallet.Save()) UE_LOG(LogTemp,Error,TEXT("PRYORS_HARDCORE gear loss could not save the local profile"));
@@ -1987,6 +1997,7 @@ void APryorsPlayerController::ServerFieldMove_Implementation(int32 Request,int32
 {
     int32 Received=MoveFieldItem(Request,ItemId,RawZone,Cell);
     if (!Received && Cell>=0) Received=SwapFieldItem(Request,ItemId,RawZone,Cell);
+    if (Received) SyncLocalNotes();
     if (Request!=QuietRequest && Request==FieldAuthorityRequest && FieldAuthorityMode)
         ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
 }
@@ -2016,6 +2027,7 @@ int32 APryorsPlayerController::MoveFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const int32 LootCount=Item.Count;
     if (Source==&FieldEquipment && IsVest(Item.Kind)) Item.StoredArmor=Runner->Armor;
     const EZone Zone=static_cast<EZone>(RawZone);
+    if (BlockHomeCash(*this,Source==External || Zone==EZone::External,Item.Kind==Cash)) return 0;
     if (FieldAuthorityMode==Mode(EMode::ArenaSafe) && Zone==EZone::External)
     {
         auto* Room=GetWorld()->GetGameState<APryorsGameState>();
@@ -2519,6 +2531,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     const int32 OtherId=To==&FieldPouch ? PouchOccupant(FieldPouch,Item,Cell) : Occupant(*To,Item,Cell);
     if (!OtherId) return 0;
     const auto Other=*Find(*To,OtherId);
+    if (BlockHomeCash(*this,From==External || To==External,Item.Kind==Cash || Other.Kind==Cash)) return 0;
     // What is worn goes down where the other one was, and the other one is worn.
     if (From==&FieldEquipment)
         return To==&FieldPack && SameMount(Item.Kind,Other.Kind) &&
@@ -2551,7 +2564,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
     {
         if (Moving.Kind==Case) return false;
         if (Source==External && IsValuable(Moving.Kind) && !PryorsRoles::CanRob(*Runner)) return false;
-        if (Target==&FieldPouch && Moving.Kind==Cash && !UsesNotes()) return false;
+        if (Target==&FieldPouch && Moving.Kind==Cash && !UsesNotes() && MirroredPack<0) return false;
         if (!Moving.bPersonal || Target==&FieldPack) return true;
         if (Supplies(Moving.Kind)) return PryorsTrade::Amount(Wallet.Carry,Moving.Kind)>=Moving.Count;
         return Target==External && ((Moving.Kind==Silk && Cloth) || (Moving.Kind==Watch && Watches));
@@ -2581,6 +2594,7 @@ int32 APryorsPlayerController::SwapFieldItem(int32 Request,int32 ItemId,uint8 Ra
 void APryorsPlayerController::ServerFieldSplit_Implementation(int32 Request,int32 ItemId,uint8 RawZone,int32 Cell,int32 Count)
 {
     const int32 Received=SplitFieldItem(Request,ItemId,RawZone,Cell,Count);
+    if (Received) SyncLocalNotes();
     if (Request==FieldAuthorityRequest && FieldAuthorityMode) ClientFieldResult(Request,Received ? Received : ItemId,Received!=0);
 }
 
@@ -2599,6 +2613,7 @@ int32 APryorsPlayerController::SplitFieldItem(int32 Request,int32 ItemId,uint8 R
         External && Find(*External,ItemId) ? External : nullptr;
     if (!Source) return 0;
     auto Part=*Find(*Source,ItemId);
+    if (BlockHomeCash(*this,Source==External || Zone==EZone::External,Part.Kind==Cash)) return 0;
     if (Count>=Part.Count || Part.Count>StackLimit(Part.Kind)) return 0;
     auto* Box=Source==External ? Cast<APryorsFieldCache>(FieldTarget.Get()) : nullptr;
     if (Box && Box->IsHidden(ItemId)) return 0;

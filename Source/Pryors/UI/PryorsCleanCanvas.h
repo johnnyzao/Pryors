@@ -262,7 +262,7 @@ namespace PryorsClean
         Veil(B,A,1);
         B.DrawLabel(Caps(Title),A.X+Pad,A.Y+28,22,Paint(0xffffff),A.W*.62f,0,EFace::Title,0,Paint(0x060d18,.5f));
         if (Credits.IsEmpty()) return;
-        B.DrawLabel(TEXT("cr"),A.X+A.W-Pad,A.Y+28,19,Paint(0xa8bdd0),0,2,EFace::Label,0);
+        B.DrawLabel(TEXT("$"),A.X+A.W-Pad,A.Y+28,19,Paint(0xa8bdd0),0,2,EFace::Label,0);
         B.DrawLabel(Credits,A.X+A.W-Pad-22,A.Y+28,19,Paint(0xffffff),0,2,EFace::Label,0);
     }
 

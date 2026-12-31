@@ -90,7 +90,7 @@ namespace
     }
 
     FString Ratio(int Value,int Limit) { return FString::Printf(TEXT("%d / %d"),Value,Limit); }
-    FString Price(int Cost) { return FString::Printf(TEXT("%d credits"),Cost); }
+    FString Price(int Cost) { return FString::Printf(TEXT("$%d"),Cost); }
 
     FString Effect(int I)
     {
@@ -175,7 +175,7 @@ namespace
             if (!Available) C.Reason=TEXT("Nothing to collect");
         }
         if (Cost>0 && C.Reason.IsEmpty() && Credits<Cost)
-            C.Reason=Credits<0 ? TEXT("Balance unavailable") : TEXT("Not enough credits");
+            C.Reason=Credits<0 ? TEXT("Balance unavailable") : TEXT("Not enough money");
         return C;
     }
 

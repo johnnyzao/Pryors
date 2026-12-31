@@ -152,13 +152,13 @@ namespace PryorsHomeHousePage
         {
         case EPart::News:
             if (Base.House<Part.Index) return TEXT("Buy the previous one first");
-            return Base.Credits<Cost[Part.Index] ? TEXT("Not enough money at home") : TEXT("");
+            return Base.AvailableNotes()<Cost[Part.Index] ? TEXT("Not enough money") : TEXT("");
         case EPart::Ware:
         {
             const auto& Ware=Wares[Part.Index];
             FBase Trial=Base;
             if (!Base.House) return TEXT("The gate box comes with the plot");
-            if (Base.Credits<Ware.Many*Box::Price(Ware.bAlarm)) return TEXT("Not enough money at home");
+            if (Base.AvailableNotes()<Ware.Many*Box::Price(Ware.bAlarm)) return TEXT("Not enough money");
             return Box::Buy(Trial,Ware.bAlarm,Ware.Many) ? TEXT("") : TEXT("No room in the storage");
         }
         case EPart::Stock:
@@ -172,7 +172,7 @@ namespace PryorsHomeHousePage
             {
             case Guards::EStop::NoHouse: return TEXT("Guards come after the plot");
             case Guards::EStop::Full: return TEXT("Every post has a guard");
-            case Guards::EStop::Money: return TEXT("Not enough money at home");
+            case Guards::EStop::Money: return TEXT("Not enough money");
             default: return {};
             }
         default: return {};
@@ -238,8 +238,34 @@ void FPryorsHomePanel::TickHouse(APryorsPlayerController& PC)
     PC.GetViewportSize(W,H);
     if (W<=0 || H<=0 || !PC.GetMousePosition(X,Y)) { Hold={}; return; }
     const FLayout L(W,H);
-    const FPart Over=Under(Parts(L,Base,Stage),FVector2D(X,Y)/L.Page.Scale);
+    HousePointer(PC,FVector2D(X,Y)/L.Page.Scale,PC.WasInputKeyJustPressed(EKeys::LeftMouseButton),
+        PC.IsInputKeyDown(EKeys::LeftMouseButton),FPlatformTime::Seconds());
+}
+
+#if !UE_BUILD_SHIPPING
+void FPryorsHomePanel::ProbePurchase(APryorsPlayerController& PC,int32 Phase)
+{
+    using namespace PryorsHomeHousePage;
+    int32 W=0,H=0;
+    PC.GetViewportSize(W,H);
+    const FLayout L(W,H);
     const double Now=FPlatformTime::Seconds();
+    const auto Tab=L.Tab(Phase);
+    HousePointer(PC,{Tab.X+10,Tab.Y+10},true,true,Now);
+    const auto A=L.Fresh(Phase);
+    const FVector2D Point(A.X+A.W*.5f,A.Y+A.H*.5f);
+    HousePointer(PC,Point,true,true,Now);
+    HousePointer(PC,Point,false,true,Now+HoldSeconds+.1);
+}
+#endif
+
+void FPryorsHomePanel::HousePointer(APryorsPlayerController& PC,FVector2D Point,bool bPressed,bool bDown,double Now)
+{
+    using namespace PryorsHomeHousePage;
+    int32 W=0,H=0;
+    PC.GetViewportSize(W,H);
+    const FLayout L(W,H);
+    const FPart Over=Under(Parts(L,Base,Stage),Point);
     const auto Say=[&](const FString& Text,bool bBad) { Feedback=Text; bError=bBad; FeedbackUntil=Now+2.6; };
     const auto Save=[&](const TCHAR* Done,TFunctionRef<bool(FBase&)> Change)
     {
@@ -251,7 +277,7 @@ void FPryorsHomePanel::TickHouse(APryorsPlayerController& PC)
     // A second on the same place buys the phase or lets the guard go.
     if (Hold.What!=0)
     {
-        if (!PC.IsInputKeyDown(EKeys::LeftMouseButton) || int32(Over.What)!=Hold.What || Over.Index!=Hold.Index) { Hold={}; return; }
+        if (!bDown || int32(Over.What)!=Hold.What || Over.Index!=Hold.Index) { Hold={}; return; }
         if (Now-Hold.Since<HoldSeconds) return;
         Hold={};
         if (Over.What==EPart::Guard)
@@ -269,7 +295,7 @@ void FPryorsHomePanel::TickHouse(APryorsPlayerController& PC)
         return;
     }
 
-    if (!PC.WasInputKeyJustPressed(EKeys::LeftMouseButton) || Over.What==EPart::None) return;
+    if (!bPressed || Over.What==EPart::None) return;
     if (const FString Stop=Refusal(Base,Over,bLoaded); !Stop.IsEmpty())
     {
         Say(Stop,true);
@@ -337,13 +363,13 @@ void FPryorsHomePanel::DrawHouse(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCo
     const float Left=Pulse.Room==INDEX_NONE ? 0 : FMath::Clamp(1-float(Now-Pulse.At)/.55f,0.f,1.f);
     const auto Beat=[&](const FPart& Part) { return Pulse.Room==int32(Part.What) && Pulse.Cell==Part.Index ? (Pulse.bOk ? Left : -Left) : 0.f; };
     const auto Held=[&](const FPart& Part) { return Hold.What==int32(Part.What) && Hold.Index==Part.Index ? FMath::Clamp(float((Now-Hold.Since)/HoldSeconds),0.f,1.f) : 0.f; };
-    const auto Price=[](int32 Amount) { return Thousands(Amount)+TEXT(" cr"); };
+    const auto Price=[](int32 Amount) { return TEXT("$")+Thousands(Amount); };
     const auto Ink=[&](const FString& Text,float MidX,float MidY,float Size,FLinearColor C) { P.DrawLabel(Text,MidX,MidY,Size,C,0,1,EFace::Label,0,Paint(0x060d18,.9f)); };
     UTexture2D* const Pictures=Art[MoneyArt].Get();
 
     Dusk(P,L.Page.Width,L.Page.Height);
     Panel(P,L.House,TEXT("House"));
-    Panel(P,L.Store,TEXT("Storage"),Thousands(Base.Credits));
+    Panel(P,L.Store,TEXT("Balance"),Thousands(Base.AvailableNotes()));
     for (int32 I=0;I<Phases;++I)
     {
         const FArea A=L.Tab(I);

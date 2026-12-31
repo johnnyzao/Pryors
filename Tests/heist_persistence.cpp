@@ -241,6 +241,15 @@ static void WindowsFiles()
 
 int main()
 {
+    {
+        Storage Disk;
+        Visit Out,Back;
+        assert(Out.Open(Disk));
+        Disk.Writable=false;
+        assert(!Out.Apply(Disk,Bought,Withdraw));
+        Disk.Writable=true;
+        assert(Back.Open(Disk) && Back.Current==Old && !Disk.Record);
+    }
     Reservations();
     Sales();
     Divergence();

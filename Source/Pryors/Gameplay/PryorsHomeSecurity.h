@@ -60,7 +60,7 @@ namespace PryorsHomeSecurity
         if (At(D,Kind,Place)) return EStop::Here;
         if (Installed(D,Kind)>=Rules[Kind].Most) return EStop::NoMore;
         if (!Rules[Kind].bFree && Used(D)>=Slots(Base.House)) return EStop::Full;
-        return Spare(D,Kind) || Base.Credits>=Rules[Kind].Price ? EStop::None : EStop::Money;
+        return Spare(D,Kind) || Base.AvailableNotes()>=Rules[Kind].Price ? EStop::None : EStop::Money;
     }
 
     // Puts one that is out, or buys one. All of it or nothing.
@@ -69,7 +69,7 @@ namespace PryorsHomeSecurity
         if (Stops(Base,Kind,Place)!=EStop::None) return false;
         if (!Spare(Base.Security,Kind))
         {
-            Base.Credits-=Rules[Kind].Price;
+            Base.PayNotes(Rules[Kind].Price);
             ++Base.Security.Owned[Kind];
         }
         Base.Security.Places[Kind]|=1<<Place;
@@ -116,7 +116,7 @@ namespace PryorsHomeSecurity
     {
         const auto& D=Base.Security;
         if (!Bought(D)) return false;
-        return !D.Due || (D.bLate ? Fee(D)>0 && Base.Credits>=Fee(D) : D.Due<=Now);
+        return !D.Due || (D.bLate ? Fee(D)>0 && Base.AvailableNotes()>=Fee(D) : D.Due<=Now);
     }
     struct FBill { int32 Paid=0; bool bMissed=false,bCaught=false; };
     // Paid from the money at home. Late weeks are never a debt: one payment brings everything up to date.
@@ -129,7 +129,7 @@ namespace PryorsHomeSecurity
         if (!D.Due) { D.Due=Now+UpdateHours; return Bill; }
         if (D.bLate)
         {
-            Base.Credits-=Price;
+            Base.PayNotes(Price);
             D.Due=Now+UpdateHours;
             D.bLate=false;
             Bill.Paid=Price;
@@ -138,8 +138,8 @@ namespace PryorsHomeSecurity
         }
         while (D.Due<=Now)
         {
-            if (Base.Credits<Price) { D.bLate=Bill.bMissed=true; break; }
-            Base.Credits-=Price;
+            if (Base.AvailableNotes()<Price) { D.bLate=Bill.bMissed=true; break; }
+            Base.PayNotes(Price);
             Bill.Paid+=Price;
             D.Due+=UpdateHours;
         }

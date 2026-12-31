@@ -82,18 +82,18 @@ namespace
         const FString Reached=FString::Printf(TEXT("%d / %d"),Level,PassLevels);
         if (C.bOrder && C.Op==EOp::Gift)
         {
-            T.Foot=Calm(TEXT("GIFTS USE PURCHASED PRY ONLY. UP TO 5 PER DAY."));
+            T.Foot=Calm(TEXT("Up to 5 gifts per day."));
             Row(TEXT("Gift to"),Say(TEXT("Test recipient")));
-            Row(TEXT("Purchased Pry"),Price(W.Balance(EOrigin::Paid)));
+            Row(TEXT("Available Pry"),Price(W.GiftBalance()));
             if (bPaid) T.Stamp=Say(TEXT("Gift sent##stamp"));
-            else if (const int32 Missing=P.PriceSC-W.Balance(EOrigin::Paid);Missing>0 && !bAnswered) Short(Missing);
+            else if (const int32 Missing=P.PriceSC-W.GiftBalance();Missing>0 && !bAnswered) Short(Missing);
         }
         else if (C.bOrder && C.Op==EOp::Refund)
         {
             T.Foot=Calm(TEXT("REFUND. WITHIN 7 DAYS. UP TO 3 PER YEAR."));
             T.Price=TEXT("+")+Price(P.PriceSC);
             if (bPaid) T.Stamp=Say(TEXT("Refunded"));
-            else Two(Have,Have+P.PriceSC);
+            else Two(Have,FMath::Min(MaxBalance,Have+P.PriceSC));
         }
         else if (bPaid) T.Stamp=Say(TEXT("Paid"));
         else if (W.Owns(Id))
@@ -117,7 +117,7 @@ namespace
         {
             const int32 Given=Id==ClubId ? 1000 : 1500;
             Row(TEXT("You get"),Price(Given));
-            Row(TEXT("After"),Price(Have+Given));
+            Row(TEXT("After"),Price(FMath::Min(MaxBalance,Have+Given)));
         }
         else
         {
@@ -488,7 +488,7 @@ namespace
             Rule(70,988,1170,5);
             const float R=Lean(1168,1080,Price(W.Balance()),104,Ink,ESide::Right);
             FString Sum=Say(TEXT("Total"));
-            if (!W.HasPending()) Sum+=FString::Printf(TEXT("   (%s %s)"),*Say(TEXT("After")).ToLower(),*Number(W.Balance()+(C.Pack==PackExact ? Need(C) : Packs()[C.Pack].Credits)));
+            if (!W.HasPending()) Sum+=FString::Printf(TEXT("   (%s %s)"),*Say(TEXT("After")).ToLower(),*Number(FMath::Min(MaxBalance,W.Balance()+(C.Pack==PackExact ? Need(C) : Packs()[C.Pack].Credits))));
             Lean(72,1080,Sum,88,Ink,ESide::Left,1050-R);
         }
         void Sets(const FCase& C)
@@ -588,7 +588,7 @@ namespace
                 if (R.ProductId>=0) Big(1000,Y+56,NameOf(R.ProductId),50,Fore,ESide::Left,480);
                 Lean(1750,Y+56,Delta(R),58,R.Delta<0 && !bOn ? Red : Fore,ESide::Right);
                 if (R.PriceCents) Lean(2060,Y+56,Euros(R.PriceCents),56,Fore,ESide::Right);
-                Lean(2330,Y+56,Number(R.Balance),56,Fore,ESide::Right);
+                Lean(2330,Y+56,Number(R.Balance),56,Fore,ESide::Right,248);
             }
             if (History.Num()>8) Lean(2330,800,FString::Printf(TEXT("%d / %d"),C.ReceiptPage+1,FMath::DivideAndRoundUp(History.Num(),8)),44,Soft,ESide::Right);
         }

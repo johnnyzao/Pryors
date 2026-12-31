@@ -216,7 +216,7 @@ void FPryorsHomePanel::TickRent(APryorsPlayerController& PC)
         return;
     }
     if (!PC.WasInputKeyJustPressed(EKeys::E) && !(bClick && Modal.Button(true).Contains({X,Y}))) return;
-    if (!bLoaded || Base.House || Base.Credits<Cost[0]) return;
+    if (!bLoaded || Base.House || Base.AvailableNotes()<Cost[0]) return;
     if (!Commit(PC,[this](PryorsCity::FBase& Changed)
         {
             return Changed.LocalRevision==Base.LocalRevision && Rent(Changed,RentalNumber);
@@ -250,9 +250,9 @@ void FPryorsHomePanel::DrawRent(AHUD& HUD,UCanvas& Canvas,const APryorsPlayerCon
     {
         Board.DrawLabel(Line,Modal.X,Modal.Y+YOffset*S,18*S,Color,720*S,1,EFace::Label,0);
     };
-    Detail(32,PryorsText::Show(TEXT("Balance"))+TEXT("   ")+Thousands(Base.Credits)+TEXT("      /      ")+
+    Detail(32,PryorsText::Show(TEXT("Balance"))+TEXT("   ")+Thousands(Base.AvailableNotes())+TEXT("      /      ")+
         PryorsText::Show(TEXT("Weekly rent"))+TEXT("   ")+Thousands(WeeklyRent),PryorsInk::Bone);
-    const bool bShort=Base.Credits<Cost[0];
+    const bool bShort=Base.AvailableNotes()<Cost[0];
     const bool bFailed=bError && FPlatformTime::Seconds()<FeedbackUntil;
     Detail(60,!bLoaded ? TEXT("Balance unavailable") : Base.House ? TEXT("Already housed") : bShort ? TEXT("Not enough money at home") :
         bFailed ? TEXT("Not saved. Nothing changed.") : TEXT("First house included. Weekly payments paused."),

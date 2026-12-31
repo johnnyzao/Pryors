@@ -37,6 +37,7 @@ namespace PryorsProfile
     FPryorsProfile& Local();
     // Atomic. False when the file could not be written; the previous one stays.
     bool Save();
+    bool ReadLegacyNotes(int32& Amount);
     // Pure rule: what is left after a visit that started with Before and ended with Now.
     FPryorsProfile Settle(const FPryorsProfile& Before,const FPryorsProfile& Now,EEnd End);
 }

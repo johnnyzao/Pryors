@@ -50,7 +50,7 @@ void APryorsPlayerController::FinishOrder(int32 Id,bool Store)
         CityNotice(TEXT("Backpack full"),true);
         return;
     }
-    // The shop sees what the player carries, never what is at home.
+    // Use the same carried notes as the city quote.
     const int32 AtHome=Wallet.Credits,Balance=Purse();
     Wallet.Credits=Balance;
     if (bFieldReady)

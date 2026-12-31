@@ -32,14 +32,14 @@ namespace PryorsHomeGuards
     enum class EStop : uint8 { None, NoHouse, Full, Money };
     inline EStop Stops(const FBase& Base)
     {
-        return !Base.House ? EStop::NoHouse : Count(Base)>=Posts(Base) ? EStop::Full : Base.Credits<Hire ? EStop::Money : EStop::None;
+        return !Base.House ? EStop::NoHouse : Count(Base)>=Posts(Base) ? EStop::Full : Base.AvailableNotes()<Hire ? EStop::Money : EStop::None;
     }
     // The first free post. The first week is due seven days later.
     inline bool Take(FBase& Base,int32 Now)
     {
         if (Stops(Base)!=EStop::None) return false;
         for (int32& Due : Base.GuardsDue) if (!Due) { Due=Now+WeekHours; break; }
-        Base.Credits-=Hire;
+        Base.PayNotes(Hire);
         return true;
     }
     // The last post first, so the gate is the last one without a guard. Nothing is given back.
@@ -59,7 +59,7 @@ namespace PryorsHomeGuards
             int32* First=nullptr;
             for (int32& Due : Base.GuardsDue) if (Due && Due<=Now && (!First || Due<*First)) First=&Due;
             if (!First) return Result;
-            if (Base.Credits>=Week) { Base.Credits-=Week; Result.Paid+=Week; *First+=WeekHours; }
+            if (Base.AvailableNotes()>=Week) { Base.PayNotes(Week); Result.Paid+=Week; *First+=WeekHours; }
             else { *First=0; ++Result.Left; }
         }
     }

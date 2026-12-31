@@ -198,7 +198,7 @@ namespace
         const bool bVault=!Automatic();
         if (bVault && !Vault.Load()) return false;
         if (!PryorsRecord::Change([Keep](FFile& File) { return File.Burn(Keep); })) return false;
-        Vault.Credits=Vault.Owned=Vault.Pack=Vault.Vest=Vault.TableCash=Vault.MissionPicks=Vault.Safe=Vault.Pouch=0;
+        Vault.PackNotes=Vault.Credits=Vault.Owned=Vault.Pack=Vault.Vest=Vault.TableCash=Vault.MissionPicks=Vault.Safe=Vault.Pouch=0;
         Vault.Carry=Vault.Reserve=0;
         for (auto& Room : Vault.Rooms) Room.Reset();
         Vault.Security={};

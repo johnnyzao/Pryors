@@ -79,62 +79,27 @@ namespace
         return false;
     }
 
-    // During the lobby rollout the header can precede the actual codec. A stub
-    // encodes even a pristine profile as empty. Never fall back on a *load* error.
-    bool UsesProfile()
-    {
-#if __has_include("PryorsProfile.h")
-        // The profile API currently has no way to confirm that its path is isolated.
-        static const bool bReady=ProbePath().IsEmpty() && !PryorsProfile::Encode(PryorsProfile::Fresh()).IsEmpty();
-        return bReady;
-#else
-        return false;
-#endif
-    }
-
     class FLocalWallet final : public Wallet
     {
         FString LastRead;
     public:
         bool Read(int& Credits) override
         {
-#if __has_include("PryorsProfile.h")
-            if (UsesProfile())
-            {
-                const auto& Profile=PryorsProfile::Local();
-                LastRead=PryorsProfile::Encode(Profile);
-                Credits=Profile.Credits;
-                return !LastRead.IsEmpty() && Credits>=0;
-            }
-#endif
             // The plantation belongs to practice. Online money never pays for it.
             if (PryorsOnline::On()) return false;
             PryorsCity::FBase Home;
             if (!Home.Load()) return false;
             LastRead=Home.Encode();
-            Credits=Home.Credits;
+            Credits=Home.AvailableNotes();
             return true;
         }
 
         bool Debit(int Before,int After) override
         {
             if (PryorsOnline::On() || After<0 || After>=Before || LastRead.IsEmpty()) return false;
-#if __has_include("PryorsProfile.h")
-            if (UsesProfile())
-            {
-                auto& Profile=PryorsProfile::Local();
-                if (Profile.Credits!=Before || PryorsProfile::Encode(Profile)!=LastRead) return false;
-                Profile.Credits=After;
-                if (PryorsProfile::Save()) return true;
-                Profile.Credits=Before;
-                return false;
-            }
-#endif
             PryorsCity::FBase Home;
-            if (!Home.Load() || Home.Credits!=Before || Home.Encode()!=LastRead) return false;
-            Home.Credits=After;
-            // FBase::Save uses a move which can unlink the old vault before the rename.
-            return Home.Check() && Replace(SavePath(true),Home.Encode());
+            return Home.Load() && Home.AvailableNotes()==Before && Home.Encode()==LastRead &&
+                Home.PayNotes(Before-After) && Home.Save();
         }
     };
 
@@ -359,7 +324,7 @@ namespace
         int Source() const
         {
             if (&Account!=&LocalWallet()) return 3;
-            return UsesProfile() ? 2 : 1;
+            return 1;
         }
 
         bool Unchanged() const
@@ -428,7 +393,12 @@ namespace
             const FPurchase P=Current.Pending;
             if (!P.Active()) return true;
             int Credits=0;
-            if (P.Source!=Source() || P.After>=P.Before || !Account.Read(Credits) ||
+            bool Read=false;
+#if __has_include("PryorsProfile.h")
+            if (P.Source==2 && Source()==1) Read=PryorsProfile::ReadLegacyNotes(Credits);
+#endif
+            if (P.Source==Source()) Read=Account.Read(Credits);
+            if (!Read || P.After>=P.Before ||
                 (Credits!=P.Before && Credits!=P.After))
                 return Fail(TEXT("Plantation purchase pending. Check the vault balance."));
             FSnapshot Next=Current;
@@ -563,6 +533,7 @@ bool ValidCargo(const Stock& Items)
 {
     return ValidShipment(Items,true,false);
 }
+
 
 Wallet& LocalWallet()
 {
